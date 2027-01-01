@@ -1,7 +1,7 @@
 //! A file of journeys, as `e2e/qa/journeys/README.md` explains it. The same
 //! types go to the runner as JSON, names in the run's language.
 
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 use std::path::Path;
 
 use anyhow::Context as _;
@@ -30,10 +30,18 @@ pub struct File {
     /// Off for journeys whose result no look changes: they run once.
     #[serde(default = "yes")]
     pub every_look: bool,
+    /// With `every_look = false`, the first look of all (light, Bancada) in
+    /// every pass: for steps that go by where words are on the page.
+    #[serde(default)]
+    pub first_look: bool,
     /// Leaves the tour's offer on screen, for journeys about it; it is put
     /// away as Bardo opens otherwise.
     #[serde(default)]
     pub leave_offers: bool,
+    /// What Windows' environment says to Bardo beside what it says here: a
+    /// OneDrive that syncs a folder. Values take a path's places.
+    #[serde(default)]
+    pub environment: BTreeMap<String, String>,
     /// How long one run takes, when its steps do not tell (a long render).
     pub minutes: Option<u32>,
     #[serde(default)]
@@ -134,6 +142,9 @@ pub struct Step {
     pub double_click: Option<Target>,
     pub right_click: Option<Target>,
     pub hover: Option<Target>,
+    /// How far from the middle of what is clicked or pointed at, right and down: for what
+    /// has no place in the tree, as a link inside a text of the Guide.
+    pub away: Option<[i32; 2]>,
     pub drag: Option<Drag>,
     pub wheel: Option<Wheel>,
     /// `ctrl+k`, `enter`, `shift+tab`.
@@ -179,6 +190,8 @@ fn patience() -> u32 {
 #[serde(rename_all = "kebab-case")]
 pub enum Life {
     Open,
+    /// The Bardo that started itself again, as after a restore.
+    Again,
     /// As its close button does.
     Close,
     /// As a power cut does.
@@ -274,7 +287,8 @@ pub struct Condition {
     /// Bardo closed itself, after a question answered.
     pub closed: Option<bool>,
     /// The window as Windows has it: `maximized`, `minimized`, `half` (of the
-    /// screen), `moved` (since the step began) or its inner size, `640x600`.
+    /// screen), `moved` (since the step began) or its inner size, `640x600`;
+    /// or `file`, Windows' file window open over it.
     pub window: Option<String>,
 
     pub is: Option<String>,
@@ -415,6 +429,12 @@ pub fn problems(files: &[File]) -> Vec<String> {
                 file.name
             ));
         }
+        if file.first_look && file.every_look {
+            found.push(format!(
+                "{}: `first_look` is for a file with `every_look = false`",
+                file.name
+            ));
+        }
         if let Some(plants) = &file.plants {
             found.extend(calibration_problems(file, plants));
         } else if file.look.is_some() {
@@ -552,6 +572,9 @@ impl Step {
             }
             _ => {}
         }
+        if self.away.is_some() && self.click.is_none() && self.hover.is_none() {
+            found.push("`away` goes with a `click` or a `hover`".to_owned());
+        }
         if let Some(drag) = &self.drag
             && drag.to.is_some() == drag.by.is_some()
         {
@@ -686,7 +709,7 @@ impl Condition {
         } else if self.times.is_some() && self.asked.is_none() {
             Some("`times` is about a recording".to_owned())
         } else if let Some(window) = &self.window
-            && !["maximized", "minimized", "half", "moved"].contains(&window.as_str())
+            && !["maximized", "minimized", "half", "moved", "file"].contains(&window.as_str())
             && !window.split_once('x').is_some_and(|(width, height)| {
                 width.parse::<u32>().is_ok() && height.parse::<u32>().is_ok()
             })

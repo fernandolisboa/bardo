@@ -2306,6 +2306,7 @@ providers_title = "By provider"
 providers_hint = "Set a monthly budget per provider. From 80% the screens where you generate say so once; once a job would reach the budget, Bardo asks before starting it."
 channels_title = "By channel"
 videos_title = "Most expensive videos"
+no_channel = "Not for a channel"
 unknown_channel = "Unknown channel"
 unknown_video = "Removed video"
 project_keys_title = "Projects' own keys"
@@ -4511,7 +4512,7 @@ body = "A Short is a vertical video of 45 to 60 seconds; a long video is 16:9 an
 
 [tour.projects.mode]
 title = "How it is produced, and what it costs"
-body = "The mode says which scenes become AI clips and with which model: Economy keeps stills with motion, Animated hook animates the first 10 seconds, All animated and premium animate every scene. Each choice shows what the whole video would cost before anything is generated, and the cap makes Bardo ask before a step that would pass it: US$ 5 for a Short and US$ 20 for a long video unless you set your own. With the summary shown, the line under the video's name adds up what it has cost so far; Costs has the details."
+body = "The mode says which scenes become AI clips and with which model: Economy keeps stills with motion, Animated hook animates the first 10 seconds, All animated and premium animate every scene. Each choice shows what the whole video would cost before anything is generated, and the cap makes Bardo ask before a step that would pass it: US$ 5 for a Short and US$ 20 for a long video unless you set your own. The line under the video's name adds up what it has cost so far; Costs has the details."
 
 [tour.projects.edit]
 title = "Change the settings"
@@ -6672,7 +6673,7 @@ no_pictures = "There is no drawn picture to check yet."
 to_look_at = "To look at"
 notes_serious = "{n} serious notes"
 notes_serious_one = "1 serious note"
-notes_some = "Serious: {s} of {n}"
+notes_some = "Serious: {s}\u00a0of\u00a0{n}"
 current = "Notes on this picture"
 pending = "Notes on the new picture"
 change = "Change this picture"

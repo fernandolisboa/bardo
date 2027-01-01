@@ -1,0 +1,191 @@
+about = "A project on a second drive, and a channel moved to it"
+seed = "showcase"
+window = { width = 1260, height = 780 }
+every_look = false
+
+[[journey]]
+id = "project-second-drive"
+about = "Makes a project on a second drive and moves a channel there"
+
+[[journey.step]]
+do = "Connect a drive"
+harness = ["machine", "drive", "add", "Q", "4000"]
+
+[[journey.step]]
+do = "Make a folder on it"
+harness = ["machine", "write", "Q:/Films/notes.txt", "mine"]
+
+[[journey.step]]
+do = "Open the project switcher"
+click = { name = "Switch project", role = "button" }
+until = [{ shows = { name = "New project…", role = "button" } }]
+
+[[journey.step]]
+do = "Ask for a new project"
+click = { name = "New project…", role = "button" }
+until = [{ shows = { name = "Name", role = "edit" } }]
+
+[[journey.step]]
+do = "Name it"
+fill = { field = { name = "Name", role = "edit" }, text = "Second drive" }
+until = [{ field = { name = "Name", role = "edit" }, is = "Second drive" }]
+
+[[journey.step]]
+do = "Ask for another place"
+click = { name = "Choose…", role = "button" }
+until = [{ window = "file" }]
+within = 20
+
+[[journey.step]]
+do = "Pick the folder"
+choose_file = "Q:/Films"
+only_the_picture = "the form shows the place"
+within = 20
+
+[[journey.step]]
+do = "Create it"
+click = { name = "Create project", role = "button" }
+until = [{ query = "SELECT folder FROM project WHERE name = 'Second drive'", holds = "Films" }, { hides = { name = "Create project", role = "button" } }]
+within = 30
+evidence = [{ check = "S12.166" }]
+
+[[journey.step]]
+do = "List what its folder holds"
+harness = ["machine", "list", "{exports}/drive.txt", "Q:/Films"]
+until = [{ file = "{exports}/drive.txt", holds = "bardo-project.json" }]
+evidence = [{ check = "S12.166", files = ["{exports}/drive.txt"] }]
+
+[[journey.step]]
+do = "Open the project switcher"
+click = { name = "Switch project", role = "button" }
+until = [{ shows = { name = "New project…", role = "button" } }]
+
+[[journey.step]]
+do = "Open Archives"
+click = { name = "Archives", role = "radiobutton" }
+until = [{ hides = { name = "New project…", role = "button" } }]
+within = 20
+
+[[journey.step]]
+do = "Open Channels and accounts"
+click = { name = "Channels and accounts", role = "tabitem" }
+until = [{ chosen = { name = "Channels and accounts", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Give its video a large file"
+harness = ["machine", "big-file", "{projects}/Archives/Videos/O navio*/large.bin", "2500"]
+
+[[journey.step]]
+do = "Open Jobs"
+click = { name = "Jobs", role = "tabitem" }
+until = [{ chosen = { name = "Jobs", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Choose which jobs it lists"
+click = { name = "Project", role = "combobox" }
+until = [{ shows = { name = "All projects", role = "text" } }]
+
+[[journey.step]]
+do = "List those of every project"
+click = { name = "All projects", role = "text" }
+only_the_picture = "the list changes"
+
+[[journey.step]]
+do = "Pick the other channel"
+click = { name = "Vozes do Mar", role = "listitem" }
+until = [{ chosen = { name = "Vozes do Mar", role = "listitem" } }]
+
+[[journey.step]]
+do = "Open its menu"
+click = { name = "Item actions", role = "button" }
+until = [{ shows = { name = "Move to another project…", role = "text" } }]
+
+[[journey.step]]
+do = "Ask to move it"
+click = { name = "Move to another project…", role = "text" }
+until = [{ shows = { name = "Move channel", role = "button" } }]
+
+[[journey.step]]
+do = "Say where to"
+click = { name = "Project", nth = 1, role = "combobox" }
+until = [{ shows = { name = "Second drive", nth = 1, role = "text" } }]
+
+[[journey.step]]
+do = "Pick the project on the other drive"
+click = { name = "Second drive", nth = 1, role = "text" }
+only_the_picture = "the field shows the project"
+evidence = [{ check = "S12.168" }]
+
+[[journey.step]]
+do = "Move it"
+click = { name = "Move channel", role = "button" }
+until = [{ query = "SELECT state FROM job WHERE kind = 'move_media' ORDER BY created_at DESC LIMIT 1", is = "running" }]
+within = 20
+evidence = [{ check = "S12.168" }]
+
+[[journey.step]]
+do = "List the old folder while it copies"
+harness = ["machine", "list", "{exports}/old.txt", "{projects}/Archives/Videos"]
+until = [{ file = "{exports}/old.txt", holds = "large.bin" }]
+evidence = [{ check = "S12.168", files = ["{exports}/old.txt"] }]
+
+[[journey.step]]
+do = "Wait for the move"
+hover = { name = "Jobs", role = "tabitem" }
+until = [{ query = "SELECT state FROM job WHERE kind = 'move_media' ORDER BY created_at DESC LIMIT 1", is = "done" }]
+within = 120
+evidence = [{ check = "S12.168" }]
+
+[[journey.step]]
+do = "List the old folder after it"
+harness = ["machine", "list", "{exports}/old-after.txt", "{projects}/Archives/Videos"]
+until = [{ file = "{exports}/old-after.txt", holds = "(folder)" }]
+evidence = [{ check = "S12.168", files = ["{exports}/old-after.txt"] }]
+
+[[journey.step]]
+do = "List the new folder"
+harness = ["machine", "list", "{exports}/new.txt", "Q:/Films/Second drive"]
+until = [{ file = "{exports}/new.txt", holds = "large.bin" }]
+evidence = [{ check = "S12.168", files = ["{exports}/new.txt"] }]
+
+[[journey.step]]
+do = "Open the project switcher"
+click = { name = "Switch project", role = "button" }
+until = [{ shows = { name = "New project…", role = "button" } }]
+
+[[journey.step]]
+do = "Open Second drive"
+click = { name = "Second drive", role = "radiobutton" }
+until = [{ hides = { name = "New project…", role = "button" } }]
+within = 20
+
+[[journey.step]]
+do = "Open the project switcher"
+click = { name = "Switch project", role = "button" }
+until = [{ shows = { name = "New project…", role = "button" } }]
+
+[[journey.step]]
+do = "Open the menu of the open project"
+click = { name = "More actions", nth = 1, role = "button" }
+until = [{ shows = { name = "Show folder", role = "text" } }]
+
+[[journey.step]]
+do = "Pick Show folder"
+click = { name = "Show folder", role = "text" }
+until = [{ hides = { name = "Show folder", role = "text" } }]
+
+[[journey.step]]
+do = "Give Explorer a moment"
+press = "down"
+nothing_happens = "Explorer is a window of Windows"
+
+[[journey.step]]
+do = "Give Explorer a moment"
+press = "down"
+nothing_happens = "Explorer is a window of Windows"
+
+[[journey.step]]
+do = "Give Explorer a moment"
+press = "down"
+nothing_happens = "Explorer is a window of Windows"
+evidence = [{ check = "S12.166", screen = true }]

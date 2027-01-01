@@ -1,0 +1,81 @@
+about = "Answers in a shape Bardo does not know: the job fails plainly and the diagnostics say what was wrong"
+seed = "showcase"
+window = { width = 1260, height = 780 }
+prepare = [["save-keys"], ["set", "DELETE FROM project_budget; DELETE FROM project_key"]]
+cassettes = ["claude-ideas-field-gone:1", "claude-ideas-number:1"]
+every_look = false
+
+[[journey]]
+id = "jobs-odd-answers"
+about = "Asks for ideas, whose answer lacks a field, then has a number where a text was, then is right"
+
+[[journey.step]]
+do = "Open Ideas"
+click = { name = "Ideas", nth = 1, role = "tabitem" }
+until = [{ chosen = { name = "Ideas", nth = 1, role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open Jobs"
+click = { name = "Jobs", role = "tabitem" }
+until = [{ chosen = { name = "Jobs", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open Suggest ideas"
+click = { name = "Suggest ideas…", role = "button" }
+until = [{ shows = { starts = "Suggest ideas · ", role = "button" } }]
+
+[[journey.step]]
+do = "Ask for ideas: a field is gone"
+click = { starts = "Suggest ideas · ", role = "button" }
+until = [{ asked = "claude-ideas-field-gone" }, { query = "SELECT state || ' ' || COALESCE(failure_kind, '') FROM job WHERE kind = 'theme_suggestion' ORDER BY rowid DESC LIMIT 1", is = "failed unexpected_answer" }, { shows = { name = "Retry", role = "button" } }]
+within = 60
+evidence = [{ check = "G02.03" }]
+
+[[journey.step]]
+do = "Open Costs"
+click = { name = "Costs", role = "tabitem" }
+until = [{ chosen = { name = "Costs", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Read the details"
+click = { name = "Details", role = "button" }
+only_the_picture = "the details open"
+evidence = [{ check = "G02.03" }]
+
+[[journey.step]]
+do = "Close the details"
+press = "escape"
+only_the_picture = "they close"
+
+[[journey.step]]
+do = "Try again: a number is where a text was"
+click = { name = "Retry", role = "button" }
+until = [{ asked = "claude-ideas-number" }, { query = "SELECT state || ' ' || COALESCE(failure_kind, '') FROM job WHERE kind = 'theme_suggestion' ORDER BY rowid DESC LIMIT 1", is = "failed unexpected_answer" }, { shows = { name = "Retry", role = "button" } }]
+within = 60
+evidence = [{ check = "G02.03" }]
+
+[[journey.step]]
+do = "Read the details"
+click = { name = "Details", role = "button" }
+only_the_picture = "the details open"
+evidence = [{ check = "G02.03" }]
+
+[[journey.step]]
+do = "Close the details"
+press = "escape"
+only_the_picture = "they close"
+
+[[journey.step]]
+do = "Close Jobs"
+click = { name = "No jobs in progress", role = "button" }
+until = [{ hides = { name = "Retry", role = "button" } }]
+
+[[journey.step]]
+do = "Open Settings"
+click = { name = "Settings", nth = 1, role = "tabitem" }
+until = [{ chosen = { name = "Settings", nth = 1, role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open About"
+click = { name = "About", role = "listitem" }
+until = [{ chosen = { name = "About", role = "listitem" } }]

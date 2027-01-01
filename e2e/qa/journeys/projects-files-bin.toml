@@ -1,0 +1,57 @@
+about = "A video with a folder, deleted into the Recycle Bin"
+seed = "showcase"
+window = { width = 1260, height = 780 }
+every_look = false
+
+[[journey]]
+id = "video-to-the-bin"
+about = "Deletes a video that has a folder, which goes to the Recycle Bin"
+
+[[journey.step]]
+do = "Open Videos"
+click = { name = "Videos", role = "tabitem" }
+until = [{ shows = { name = "New video", role = "button" } }]
+
+[[journey.step]]
+do = "Open a video"
+click = { name = "The probe that never came back", role = "button" }
+until = [{ shows = { name = "All videos", role = "button" } }]
+
+[[journey.step]]
+do = "Open its menu"
+click = { name = "More actions", nth = 1, role = "button" }
+until = [{ shows = { name = "Delete…", role = "text" } }]
+
+[[journey.step]]
+do = "Ask to delete it"
+click = { name = "Delete…", role = "text" }
+until = [{ shows = { name = "Delete", role = "button" } }]
+evidence = [{ check = "S12.174" }]
+
+[[journey.step]]
+do = "Write its name"
+fill = { field = { name = "Type The probe that never came back to confirm", role = "edit" }, text = "The probe that never came back" }
+only_the_picture = "the name is in the field"
+evidence = [{ check = "S12.174" }]
+
+[[journey.step]]
+do = "Delete it"
+click = { name = "Delete", role = "button" }
+until = [{ query = "SELECT COUNT(*) FROM video_project WHERE title = 'The probe that never came back'", is = "0" }]
+within = 30
+evidence = [{ check = "S12.174" }]
+
+[[journey.step]]
+do = "Show the list"
+click = { name = "All videos", role = "button" }
+until = [{ shows = { name = "New video", role = "button" } }, { hides = { name = "The probe that never came back", role = "button" } }]
+within = 30
+evidence = [{ check = "S12.174" }]
+
+[[journey.step]]
+do = "List the Recycle Bin"
+harness = ["machine", "bin-list", "{exports}/bin.txt"]
+until = [{ file = "{exports}/bin.txt" }]
+evidence = [
+    { check = "S12.174", expect = [{ file = "{exports}/bin.txt", holds = "The probe" }], files = ["{exports}/bin.txt"] },
+]

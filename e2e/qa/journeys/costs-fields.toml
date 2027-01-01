@@ -1,0 +1,163 @@
+about = "Amounts typed in several rows of Costs at once, in every look"
+seed = "showcase"
+window = { width = 1260, height = 780 }
+prepare = [["save-keys"]]
+
+[[journey]]
+id = "costs-fields-budgets"
+about = "Sets two budgets side by side, each saved on its own row"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “Costs”"
+type = "Costs"
+until = [{ field = { name = "Search or go to…", role = "edit" }, is = "Costs" }, { shows = { name = "Costs", pt = "Custos", role = "text" } }]
+not_in = ["pt-BR"]
+
+[[journey.step]]
+do = "Write “Custos”"
+type = "Custos"
+until = [{ field = { name = "Search or go to…", role = "edit" }, is = "Custos" }, { shows = { name = "Costs", pt = "Custos", role = "text" } }]
+only_in = ["pt-BR"]
+
+[[journey.step]]
+do = "Go to Costs"
+click = { name = "Costs", pt = "Custos", role = "text" }
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Set a budget for ElevenLabs"
+click = { name = "Set budget", within = { name = "ElevenLabs", role = "group" }, role = "button" }
+until = [{ shows = { within = { name = "ElevenLabs", role = "group" }, role = "edit" } }]
+evidence = [{ check = "S12.750", look = true }]
+
+[[journey.step]]
+do = "Open Higgsfield's with nothing typed in the first"
+click = { name = "Set budget", within = { name = "Higgsfield", role = "group" }, role = "button" }
+until = [{ shows = { within = { name = "Higgsfield", role = "group" }, role = "edit" } }, { hides = { within = { name = "ElevenLabs", role = "group" }, role = "edit" } }]
+evidence = [{ check = "Q1011.04", look = true }]
+
+[[journey.step]]
+do = "Type Higgsfield's"
+fill = { field = { within = { name = "Higgsfield", role = "group" }, role = "edit" }, text = "15" }
+until = [{ field = { within = { name = "Higgsfield", role = "group" }, role = "edit" }, is = "15" }]
+
+[[journey.step]]
+do = "Open ElevenLabs' again"
+click = { name = "Set budget", within = { name = "ElevenLabs", role = "group" }, role = "button" }
+until = [{ shows = { within = { name = "ElevenLabs", role = "group" }, role = "edit" } }]
+
+[[journey.step]]
+do = "Type ElevenLabs'"
+fill = { field = { within = { name = "ElevenLabs", role = "group" }, role = "edit" }, text = "20" }
+until = [{ field = { within = { name = "ElevenLabs", role = "group" }, role = "edit" }, is = "20" }]
+evidence = [
+    { check = "Q1011.04", expect = [{ field = { within = { name = "Higgsfield", role = "group" }, role = "edit" }, is = "15" }], look = true },
+]
+
+[[journey.step]]
+do = "Save ElevenLabs'"
+click = { name = "Save", within = { name = "ElevenLabs", role = "group" }, role = "button" }
+until = [{ hides = { within = { name = "ElevenLabs", role = "group" }, role = "edit" } }, { query = "SELECT monthly_micros FROM budget WHERE provider = 'elevenlabs'", is = "20000000" }]
+evidence = [
+    { check = "Q1011.04", expect = [{ shows = { within = { name = "Higgsfield", role = "group" }, role = "edit" } }, { query = "SELECT COUNT(*) FROM budget WHERE provider = 'higgsfield'", is = "0" }], look = true },
+    { check = "S12.750", expect = [{ shows = { within = { name = "Higgsfield", role = "group" }, role = "edit" } }, { query = "SELECT COUNT(*) FROM budget WHERE provider = 'higgsfield'", is = "0" }], look = true },
+]
+
+[[journey.step]]
+do = "Save Higgsfield's"
+click = { name = "Save", within = { name = "Higgsfield", role = "group" }, role = "button" }
+until = [{ hides = { within = { name = "Higgsfield", role = "group" }, role = "edit" } }, { query = "SELECT monthly_micros FROM budget WHERE provider = 'higgsfield'", is = "15000000" }]
+evidence = [{ check = "Q1011.04", look = true }]
+
+[[journey.step]]
+do = "Change one with the pencil"
+click = { name = "Change", within = { name = "Higgsfield", role = "group" }, role = "button" }
+until = [{ shows = { within = { name = "Higgsfield", role = "group" }, role = "edit" } }]
+evidence = [{ check = "S12.750", look = true }]
+
+[[journey.step]]
+do = "Leave it as it was"
+click = { name = "Cancel", within = { name = "Higgsfield", role = "group" }, role = "button" }
+until = [{ hides = { within = { name = "Higgsfield", role = "group" }, role = "edit" } }]
+
+[[journey.step]]
+do = "Take it off with the bin"
+click = { name = "Remove", within = { name = "Higgsfield", role = "group" }, role = "button" }
+until = [{ query = "SELECT COUNT(*) FROM budget WHERE provider = 'higgsfield'", is = "0" }]
+evidence = [
+    { check = "S12.750", expect = [{ shows = { name = "Set budget", within = { name = "Higgsfield", role = "group" }, role = "button" } }], look = true },
+]
+
+[[journey]]
+id = "costs-fields-rates"
+about = "Edits two rates at once"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “Costs”"
+type = "Costs"
+until = [{ field = { name = "Search or go to…", role = "edit" }, is = "Costs" }, { shows = { name = "Costs", pt = "Custos", role = "text" } }]
+not_in = ["pt-BR"]
+
+[[journey.step]]
+do = "Write “Custos”"
+type = "Custos"
+until = [{ field = { name = "Search or go to…", role = "edit" }, is = "Custos" }, { shows = { name = "Costs", pt = "Custos", role = "text" } }]
+only_in = ["pt-BR"]
+
+[[journey.step]]
+do = "Go to Costs"
+click = { name = "Costs", pt = "Custos", role = "text" }
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Open Rates"
+click = { name = "Rates", role = "tabitem" }
+until = [{ chosen = { name = "Rates", role = "tabitem" } }]
+evidence = [{ check = "S12.750", look = true }]
+
+[[journey.step]]
+do = "Edit the first rate"
+click = { name = "Edit", pt = "Editar", nth = 1, role = "button" }
+until = [{ shows = { name = "Price (US$)", nth = 1, role = "edit" } }]
+
+[[journey.step]]
+do = "Type its price"
+fill = { field = { name = "Price (US$)", nth = 1, role = "edit" }, text = "0.11" }
+until = [{ field = { name = "Price (US$)", nth = 1, role = "edit" }, is = "0.11" }]
+
+[[journey.step]]
+do = "Edit another"
+click = { name = "Edit", pt = "Editar", nth = 2, role = "button" }
+until = [{ shows = { name = "Price (US$)", nth = 2, role = "edit" } }]
+
+[[journey.step]]
+do = "Type its price too"
+fill = { field = { name = "Price (US$)", nth = 2, role = "edit" }, text = "0.13" }
+until = [{ field = { name = "Price (US$)", nth = 2, role = "edit" }, is = "0.13" }]
+evidence = [
+    { check = "Q1011.04", expect = [{ field = { name = "Price (US$)", nth = 1, role = "edit" }, is = "0.11" }], look = true },
+]
+
+[[journey.step]]
+do = "Save the first"
+click = { name = "Save", nth = 1, role = "button" }
+until = [{ hides = { name = "Price (US$)", nth = 2, role = "edit" } }]
+evidence = [
+    { check = "Q1011.04", expect = [{ shows = { name = "Price (US$)", role = "edit" } }], look = true },
+]
+
+[[journey.step]]
+do = "Save the other"
+click = { name = "Save", role = "button" }
+until = [{ hides = { name = "Price (US$)", role = "edit" } }]
+evidence = [{ check = "Q1011.04", look = true }]

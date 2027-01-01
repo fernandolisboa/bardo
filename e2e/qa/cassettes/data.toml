@@ -171,6 +171,39 @@ path = "/repos/fernandolisboa/bardo/releases/latest"
 answer = "crates/ai/tests/fixtures/github-releases/latest.http"
 
 [[cassette]]
+id = "bardo-release-next"
+call = "A release of Bardo newer than any under test, with long notes"
+origin = "written"
+capture = false
+why_not_captured = "no such release is published"
+
+[[cassette.step]]
+method = "GET"
+host = "api.github.com"
+path = "/repos/fernandolisboa/bardo/releases/latest"
+answer = "e2e/qa/cassettes/answers/bardo-release-next.json"
+
+[[cassette]]
+id = "bardo-update-download"
+call = "Its installer: the checksum, then the file, which is no program"
+origin = "written"
+capture = false
+why_not_captured = "no such release is published"
+
+[[cassette.step]]
+method = "GET"
+host = "github.com"
+path = "/fernandolisboa/bardo/releases/download/v99.0.0/Bardo-Setup-99.0.0-x64.exe.sha256"
+answer = "e2e/qa/cassettes/answers/bardo-installer-checksum.http"
+
+[[cassette.step]]
+method = "GET"
+host = "github.com"
+path = "/fernandolisboa/bardo/releases/download/v99.0.0/Bardo-Setup-99.0.0-x64.exe"
+answer = "e2e/qa/cassettes/answers/bardo-installer.http"
+wait_ms = 9000
+
+[[cassette]]
 id = "bardo-release-none"
 call = "No release of Bardo to offer"
 origin = "captured"
@@ -183,3 +216,577 @@ method = "GET"
 host = "api.github.com"
 path = "/repos/fernandolisboa/bardo/releases/latest"
 answer = "crates/ai/tests/fixtures/github-releases/none.http"
+
+[[cassette]]
+id = "jev-ideas-any"
+call = "JEV ranking of up to ten ideas"
+origin = "written"
+capture = false
+why_not_captured = "the numbers of a journey: the call itself is captured once"
+
+[[cassette.step]]
+method = "POST"
+host = "api.typesafe.ai"
+path = "/v1/systemone"
+body = { "/questions/t0_fit" = { present = true } }
+answer = "e2e/qa/cassettes/answers/numbers/jev-ideas-few.http"
+
+[[cassette]]
+id = "openai-ideas-any"
+call = "OpenAI ideas, as Bardo reads them"
+origin = "written"
+capture = false
+why_not_captured = "the words of a journey: the call itself is captured once for each provider"
+
+[[cassette.step]]
+method = "POST"
+host = "api.openai.com"
+path = "/v1/responses"
+body = { "/model" = "gpt-6.{version}", "/text/format/schema/properties/themes" = { present = true } }
+answer = "e2e/qa/cassettes/answers/text/openai-ideas.http"
+
+[[cassette]]
+id = "claude-ideas-unanswered"
+call = "Claude ideas asked for, and no answer in time"
+origin = "written"
+capture = false
+why_not_captured = "a failure: a live call cannot be made to fail this way"
+
+[[cassette.step]]
+method = "POST"
+host = "api.anthropic.com"
+path = "/v1/messages"
+body = { "/model" = "claude-{version}", "/output_config/format/schema/properties/themes" = { present = true } }
+fails = "unanswered"
+
+[[cassette]]
+id = "openai-ideas-unanswered"
+call = "OpenAI ideas asked for, and no answer in time"
+origin = "written"
+capture = false
+why_not_captured = "a failure: a live call cannot be made to fail this way"
+
+[[cassette.step]]
+method = "POST"
+host = "api.openai.com"
+path = "/v1/responses"
+body = { "/model" = "gpt-6.{version}", "/text/format/schema/properties/themes" = { present = true } }
+fails = "unanswered"
+
+[[cassette]]
+id = "gemini-ideas-any"
+call = "Gemini ideas, as Bardo reads them"
+origin = "written"
+capture = false
+why_not_captured = "the words of a journey: the call itself is captured once for each provider"
+
+[[cassette.step]]
+method = "POST"
+host = "generativelanguage.googleapis.com"
+path = "/v1beta/models/{model}:streamGenerateContent"
+body = { "/generationConfig/responseJsonSchema/properties/themes" = { present = true } }
+answer = "e2e/qa/cassettes/answers/text/gemini-ideas.http"
+
+[[cassette]]
+id = "gemini-ideas-unanswered"
+call = "Gemini ideas asked for, and no answer in time"
+origin = "written"
+capture = false
+why_not_captured = "a failure: a live call cannot be made to fail this way"
+
+[[cassette.step]]
+method = "POST"
+host = "generativelanguage.googleapis.com"
+path = "/v1beta/models/{model}:streamGenerateContent"
+body = { "/generationConfig/responseJsonSchema/properties/themes" = { present = true } }
+fails = "unanswered"
+
+[[cassette]]
+id = "claude-ideas-field-gone"
+call = "Claude ideas with a field gone"
+origin = "written"
+capture = false
+why_not_captured = "a failure: a live call cannot be made to fail this way"
+
+[[cassette.step]]
+method = "POST"
+host = "api.anthropic.com"
+path = "/v1/messages"
+body = { "/model" = "claude-{version}", "/output_config/format/schema/properties/themes" = { present = true } }
+answer = "e2e/qa/cassettes/answers/text/claude-ideas-field-gone.http"
+
+[[cassette]]
+id = "claude-ideas-number"
+call = "Claude ideas with a number where a text was"
+origin = "written"
+capture = false
+why_not_captured = "a failure: a live call cannot be made to fail this way"
+
+[[cassette.step]]
+method = "POST"
+host = "api.anthropic.com"
+path = "/v1/messages"
+body = { "/model" = "claude-{version}", "/output_config/format/schema/properties/themes" = { present = true } }
+answer = "e2e/qa/cassettes/answers/text/claude-ideas-number.http"
+
+# How long a clip takes, for the journeys of Jobs that cancel one or close
+# Bardo while it is out.
+[[cassette]]
+id = "higgsfield-clip-waits-a"
+call = "The first of two Higgsfield clips: waits until it is cancelled"
+origin = "written"
+capture = false
+why_not_captured = "how long the provider takes is the journey's: the calls themselves are captured once"
+
+[[cassette.step]]
+method = "POST"
+host = "api.higgsfield.ai"
+path = "/kling-video/v3.0/{tier}/image-to-video"
+answer = "crates/ai/tests/fixtures/higgsfield/submit-queued.http"
+
+[[cassette.step]]
+method = "GET"
+host = "api.higgsfield.ai"
+path = "/requests/d7e6c0f3-6699-4f6c-bb45-2ad7fd9158ff/status"
+answer = "crates/ai/tests/fixtures/higgsfield/status-queued.http"
+many = true
+
+[[cassette.step]]
+method = "POST"
+host = "api.higgsfield.ai"
+path = "/requests/d7e6c0f3-6699-4f6c-bb45-2ad7fd9158ff/cancel"
+answer = "crates/ai/tests/fixtures/higgsfield/cancel-accepted.http"
+
+[[cassette]]
+id = "higgsfield-clip-arrives-a"
+call = "The first of two Higgsfield clips: waits a while, then arrives"
+origin = "written"
+capture = false
+why_not_captured = "how long the provider takes is the journey's: the calls themselves are captured once"
+
+[[cassette.step]]
+method = "POST"
+host = "api.higgsfield.ai"
+path = "/kling-video/v3.0/{tier}/image-to-video"
+answer = "crates/ai/tests/fixtures/higgsfield/submit-queued.http"
+
+[[cassette.step]]
+method = "GET"
+host = "api.higgsfield.ai"
+path = "/requests/d7e6c0f3-6699-4f6c-bb45-2ad7fd9158ff/status"
+answer = "crates/ai/tests/fixtures/higgsfield/status-queued.http"
+
+[[cassette.step]]
+method = "GET"
+host = "api.higgsfield.ai"
+path = "/requests/d7e6c0f3-6699-4f6c-bb45-2ad7fd9158ff/status"
+answer = "crates/ai/tests/fixtures/higgsfield/status-queued.http"
+
+[[cassette.step]]
+method = "GET"
+host = "api.higgsfield.ai"
+path = "/requests/d7e6c0f3-6699-4f6c-bb45-2ad7fd9158ff/status"
+answer = "crates/ai/tests/fixtures/higgsfield/status-queued.http"
+
+[[cassette.step]]
+method = "GET"
+host = "api.higgsfield.ai"
+path = "/requests/d7e6c0f3-6699-4f6c-bb45-2ad7fd9158ff/status"
+answer = "crates/ai/tests/fixtures/higgsfield/status-queued.http"
+
+[[cassette.step]]
+method = "GET"
+host = "api.higgsfield.ai"
+path = "/requests/d7e6c0f3-6699-4f6c-bb45-2ad7fd9158ff/status"
+answer = "crates/ai/tests/fixtures/higgsfield/status-completed.http"
+
+[[cassette.step]]
+method = "GET"
+host = "cdn.higgsfield.example"
+path = "/output/d7e6c0f3.mp4"
+answer = "crates/ai/tests/fixtures/higgsfield/download-clip.http"
+media = { file = "e2e/qa/cassettes/media/clip-8s-wide.mp4" }
+
+[[cassette]]
+id = "higgsfield-clip-cancel-unanswered-a"
+call = "The first of two Higgsfield clips: waits, the cancel does not get through, and it arrives later"
+origin = "written"
+capture = false
+why_not_captured = "how long the provider takes is the journey's: the calls themselves are captured once"
+
+[[cassette.step]]
+method = "POST"
+host = "api.higgsfield.ai"
+path = "/kling-video/v3.0/{tier}/image-to-video"
+answer = "crates/ai/tests/fixtures/higgsfield/submit-queued.http"
+
+[[cassette.step]]
+method = "GET"
+host = "api.higgsfield.ai"
+path = "/requests/d7e6c0f3-6699-4f6c-bb45-2ad7fd9158ff/status"
+answer = "crates/ai/tests/fixtures/higgsfield/status-queued.http"
+many = true
+
+[[cassette.step]]
+method = "POST"
+host = "api.higgsfield.ai"
+path = "/requests/d7e6c0f3-6699-4f6c-bb45-2ad7fd9158ff/cancel"
+fails = "not-sent"
+
+[[cassette.step]]
+method = "GET"
+host = "api.higgsfield.ai"
+path = "/requests/d7e6c0f3-6699-4f6c-bb45-2ad7fd9158ff/status"
+answer = "crates/ai/tests/fixtures/higgsfield/status-completed.http"
+
+[[cassette.step]]
+method = "GET"
+host = "cdn.higgsfield.example"
+path = "/output/d7e6c0f3.mp4"
+answer = "crates/ai/tests/fixtures/higgsfield/download-clip.http"
+media = { file = "e2e/qa/cassettes/media/clip-8s-wide.mp4" }
+
+[[cassette]]
+id = "higgsfield-clip-out-of-reach-a"
+call = "The first of two Higgsfield clips: sent, then out of reach until it is cancelled"
+origin = "written"
+capture = false
+why_not_captured = "how long the provider takes is the journey's: the calls themselves are captured once"
+
+[[cassette.step]]
+method = "POST"
+host = "api.higgsfield.ai"
+path = "/kling-video/v3.0/{tier}/image-to-video"
+answer = "crates/ai/tests/fixtures/higgsfield/submit-queued.http"
+
+[[cassette.step]]
+method = "GET"
+host = "api.higgsfield.ai"
+path = "/requests/d7e6c0f3-6699-4f6c-bb45-2ad7fd9158ff/status"
+fails = "not-sent"
+many = true
+
+[[cassette.step]]
+method = "POST"
+host = "api.higgsfield.ai"
+path = "/requests/d7e6c0f3-6699-4f6c-bb45-2ad7fd9158ff/cancel"
+answer = "crates/ai/tests/fixtures/higgsfield/cancel-accepted.http"
+
+[[cassette]]
+id = "kling-clip-waits-a"
+call = "The first of two Kling clips: waits, and nothing cancels it"
+origin = "written"
+capture = false
+why_not_captured = "how long the provider takes is the journey's: the calls themselves are captured once"
+
+[[cassette.step]]
+method = "POST"
+host = "api-singapore.klingai.com"
+path = "/image-to-video/kling-{version}"
+answer = "crates/ai/tests/fixtures/kling/submit-submitted.http"
+
+[[cassette.step]]
+method = "GET"
+host = "api-singapore.klingai.com"
+path = "/tasks"
+query = { task_ids = "893605946402811985" }
+answer = "crates/ai/tests/fixtures/kling/status-submitted.http"
+many = true
+
+[[cassette]]
+id = "higgsfield-clip-waits-b"
+call = "The second of two Higgsfield clips: waits until it is cancelled"
+origin = "written"
+capture = false
+why_not_captured = "how long the provider takes is the journey's: the calls themselves are captured once"
+
+[[cassette.step]]
+method = "POST"
+host = "api.higgsfield.ai"
+path = "/kling-video/v3.0/{tier}/image-to-video"
+answer = "e2e/qa/cassettes/answers/clips/higgsfield-submit-queued-b.http"
+
+[[cassette.step]]
+method = "GET"
+host = "api.higgsfield.ai"
+path = "/requests/d7e6c0f3-6699-4f6c-bb45-2ad7fd915900/status"
+answer = "e2e/qa/cassettes/answers/clips/higgsfield-status-queued-b.http"
+many = true
+
+[[cassette.step]]
+method = "POST"
+host = "api.higgsfield.ai"
+path = "/requests/d7e6c0f3-6699-4f6c-bb45-2ad7fd915900/cancel"
+answer = "crates/ai/tests/fixtures/higgsfield/cancel-accepted.http"
+
+[[cassette]]
+id = "higgsfield-clip-arrives-b"
+call = "The second of two Higgsfield clips: waits a while, then arrives"
+origin = "written"
+capture = false
+why_not_captured = "how long the provider takes is the journey's: the calls themselves are captured once"
+
+[[cassette.step]]
+method = "POST"
+host = "api.higgsfield.ai"
+path = "/kling-video/v3.0/{tier}/image-to-video"
+answer = "e2e/qa/cassettes/answers/clips/higgsfield-submit-queued-b.http"
+
+[[cassette.step]]
+method = "GET"
+host = "api.higgsfield.ai"
+path = "/requests/d7e6c0f3-6699-4f6c-bb45-2ad7fd915900/status"
+answer = "e2e/qa/cassettes/answers/clips/higgsfield-status-queued-b.http"
+
+[[cassette.step]]
+method = "GET"
+host = "api.higgsfield.ai"
+path = "/requests/d7e6c0f3-6699-4f6c-bb45-2ad7fd915900/status"
+answer = "e2e/qa/cassettes/answers/clips/higgsfield-status-queued-b.http"
+
+[[cassette.step]]
+method = "GET"
+host = "api.higgsfield.ai"
+path = "/requests/d7e6c0f3-6699-4f6c-bb45-2ad7fd915900/status"
+answer = "e2e/qa/cassettes/answers/clips/higgsfield-status-queued-b.http"
+
+[[cassette.step]]
+method = "GET"
+host = "api.higgsfield.ai"
+path = "/requests/d7e6c0f3-6699-4f6c-bb45-2ad7fd915900/status"
+answer = "e2e/qa/cassettes/answers/clips/higgsfield-status-queued-b.http"
+
+[[cassette.step]]
+method = "GET"
+host = "api.higgsfield.ai"
+path = "/requests/d7e6c0f3-6699-4f6c-bb45-2ad7fd915900/status"
+answer = "e2e/qa/cassettes/answers/clips/higgsfield-status-completed-b.http"
+
+[[cassette.step]]
+method = "GET"
+host = "cdn.higgsfield.example"
+path = "/output/d7e6c0f3-b.mp4"
+answer = "crates/ai/tests/fixtures/higgsfield/download-clip.http"
+media = { file = "e2e/qa/cassettes/media/clip-8s-wide.mp4" }
+
+[[cassette]]
+id = "higgsfield-clip-cancel-unanswered-b"
+call = "The second of two Higgsfield clips: waits, the cancel does not get through, and it arrives later"
+origin = "written"
+capture = false
+why_not_captured = "how long the provider takes is the journey's: the calls themselves are captured once"
+
+[[cassette.step]]
+method = "POST"
+host = "api.higgsfield.ai"
+path = "/kling-video/v3.0/{tier}/image-to-video"
+answer = "e2e/qa/cassettes/answers/clips/higgsfield-submit-queued-b.http"
+
+[[cassette.step]]
+method = "GET"
+host = "api.higgsfield.ai"
+path = "/requests/d7e6c0f3-6699-4f6c-bb45-2ad7fd915900/status"
+answer = "e2e/qa/cassettes/answers/clips/higgsfield-status-queued-b.http"
+many = true
+
+[[cassette.step]]
+method = "GET"
+host = "api.higgsfield.ai"
+path = "/requests/d7e6c0f3-6699-4f6c-bb45-2ad7fd915900/status"
+answer = "e2e/qa/cassettes/answers/clips/higgsfield-status-completed-b.http"
+
+[[cassette.step]]
+method = "GET"
+host = "cdn.higgsfield.example"
+path = "/output/d7e6c0f3-b.mp4"
+answer = "crates/ai/tests/fixtures/higgsfield/download-clip.http"
+media = { file = "e2e/qa/cassettes/media/clip-8s-wide.mp4" }
+
+[[cassette]]
+id = "higgsfield-clip-out-of-reach-b"
+call = "The second of two Higgsfield clips: sent, then out of reach until it is cancelled"
+origin = "written"
+capture = false
+why_not_captured = "how long the provider takes is the journey's: the calls themselves are captured once"
+
+[[cassette.step]]
+method = "POST"
+host = "api.higgsfield.ai"
+path = "/kling-video/v3.0/{tier}/image-to-video"
+answer = "e2e/qa/cassettes/answers/clips/higgsfield-submit-queued-b.http"
+
+[[cassette.step]]
+method = "GET"
+host = "api.higgsfield.ai"
+path = "/requests/d7e6c0f3-6699-4f6c-bb45-2ad7fd915900/status"
+fails = "not-sent"
+many = true
+
+[[cassette.step]]
+method = "POST"
+host = "api.higgsfield.ai"
+path = "/requests/d7e6c0f3-6699-4f6c-bb45-2ad7fd915900/cancel"
+answer = "crates/ai/tests/fixtures/higgsfield/cancel-accepted.http"
+
+[[cassette]]
+id = "kling-clip-waits-b"
+call = "The second of two Kling clips: waits, and nothing cancels it"
+origin = "written"
+capture = false
+why_not_captured = "how long the provider takes is the journey's: the calls themselves are captured once"
+
+[[cassette.step]]
+method = "POST"
+host = "api-singapore.klingai.com"
+path = "/image-to-video/kling-{version}"
+answer = "e2e/qa/cassettes/answers/clips/kling-submit-submitted-b.http"
+
+[[cassette.step]]
+method = "GET"
+host = "api-singapore.klingai.com"
+path = "/tasks"
+query = { task_ids = "893605946402811986" }
+answer = "e2e/qa/cassettes/answers/clips/kling-status-submitted-b.http"
+many = true
+
+[[cassette]]
+id = "claude-ideas-slow"
+call = "Claude ideas, slow enough for Bardo to be closed meanwhile"
+origin = "written"
+capture = false
+why_not_captured = "how long the provider takes is the journey's: the calls themselves are captured once"
+
+[[cassette.step]]
+method = "POST"
+host = "api.anthropic.com"
+path = "/v1/messages"
+body = { "/model" = "claude-opus-{version}", "/output_config/format/schema/properties/themes" = { present = true } }
+answer = "crates/ai/tests/fixtures/claude/messages-themes.http"
+wait_ms = 45000
+
+[[cassette]]
+id = "gemini-picture-slow"
+call = "Gemini picture, slow enough for Bardo to be closed meanwhile"
+origin = "written"
+capture = false
+why_not_captured = "how long the provider takes is the journey's: the calls themselves are captured once"
+
+[[cassette.step]]
+method = "POST"
+host = "generativelanguage.googleapis.com"
+path = "/v1beta/models/gemini-nano-banana-3:generateContent"
+answer = "crates/ai/tests/fixtures/gemini/generate-image-nano-banana-3.http"
+media = { file = "e2e/qa/cassettes/media/picture-wide.png", at = "/candidates/0/content/parts/2/inlineData/data" }
+wait_ms = 45000
+
+[[cassette]]
+id = "higgsfield-clip-network-down-a"
+call = "A Higgsfield clip: sent, then the network goes down for five questions, then it arrives"
+origin = "written"
+capture = false
+why_not_captured = "how long the provider takes is the journey's: the calls themselves are captured once"
+
+[[cassette.step]]
+method = "POST"
+host = "api.higgsfield.ai"
+path = "/kling-video/v3.0/{tier}/image-to-video"
+answer = "crates/ai/tests/fixtures/higgsfield/submit-queued.http"
+
+[[cassette.step]]
+method = "GET"
+host = "api.higgsfield.ai"
+path = "/requests/d7e6c0f3-6699-4f6c-bb45-2ad7fd9158ff/status"
+fails = "not-sent"
+
+[[cassette.step]]
+method = "GET"
+host = "api.higgsfield.ai"
+path = "/requests/d7e6c0f3-6699-4f6c-bb45-2ad7fd9158ff/status"
+fails = "not-sent"
+
+[[cassette.step]]
+method = "GET"
+host = "api.higgsfield.ai"
+path = "/requests/d7e6c0f3-6699-4f6c-bb45-2ad7fd9158ff/status"
+fails = "not-sent"
+
+[[cassette.step]]
+method = "GET"
+host = "api.higgsfield.ai"
+path = "/requests/d7e6c0f3-6699-4f6c-bb45-2ad7fd9158ff/status"
+fails = "not-sent"
+
+[[cassette.step]]
+method = "GET"
+host = "api.higgsfield.ai"
+path = "/requests/d7e6c0f3-6699-4f6c-bb45-2ad7fd9158ff/status"
+fails = "not-sent"
+
+[[cassette.step]]
+method = "GET"
+host = "api.higgsfield.ai"
+path = "/requests/d7e6c0f3-6699-4f6c-bb45-2ad7fd9158ff/status"
+answer = "crates/ai/tests/fixtures/higgsfield/status-completed.http"
+
+[[cassette.step]]
+method = "GET"
+host = "cdn.higgsfield.example"
+path = "/output/d7e6c0f3.mp4"
+answer = "crates/ai/tests/fixtures/higgsfield/download-clip.http"
+media = { file = "e2e/qa/cassettes/media/clip-8s-wide.mp4" }
+
+[[cassette]]
+id = "higgsfield-clip-network-down-b"
+call = "A Higgsfield clip: sent, then the network goes down for five questions, then it arrives"
+origin = "written"
+capture = false
+why_not_captured = "how long the provider takes is the journey's: the calls themselves are captured once"
+
+[[cassette.step]]
+method = "POST"
+host = "api.higgsfield.ai"
+path = "/kling-video/v3.0/{tier}/image-to-video"
+answer = "e2e/qa/cassettes/answers/clips/higgsfield-submit-queued-b.http"
+
+[[cassette.step]]
+method = "GET"
+host = "api.higgsfield.ai"
+path = "/requests/d7e6c0f3-6699-4f6c-bb45-2ad7fd915900/status"
+fails = "not-sent"
+
+[[cassette.step]]
+method = "GET"
+host = "api.higgsfield.ai"
+path = "/requests/d7e6c0f3-6699-4f6c-bb45-2ad7fd915900/status"
+fails = "not-sent"
+
+[[cassette.step]]
+method = "GET"
+host = "api.higgsfield.ai"
+path = "/requests/d7e6c0f3-6699-4f6c-bb45-2ad7fd915900/status"
+fails = "not-sent"
+
+[[cassette.step]]
+method = "GET"
+host = "api.higgsfield.ai"
+path = "/requests/d7e6c0f3-6699-4f6c-bb45-2ad7fd915900/status"
+fails = "not-sent"
+
+[[cassette.step]]
+method = "GET"
+host = "api.higgsfield.ai"
+path = "/requests/d7e6c0f3-6699-4f6c-bb45-2ad7fd915900/status"
+fails = "not-sent"
+
+[[cassette.step]]
+method = "GET"
+host = "api.higgsfield.ai"
+path = "/requests/d7e6c0f3-6699-4f6c-bb45-2ad7fd915900/status"
+answer = "e2e/qa/cassettes/answers/clips/higgsfield-status-completed-b.http"
+
+[[cassette.step]]
+method = "GET"
+host = "cdn.higgsfield.example"
+path = "/output/d7e6c0f3-b.mp4"
+answer = "crates/ai/tests/fixtures/higgsfield/download-clip.http"
+media = { file = "e2e/qa/cassettes/media/clip-8s-wide.mp4" }

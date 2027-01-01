@@ -1,0 +1,107 @@
+about = "The look of a profile from 0.5.1 after the update"
+seed = "showcase"
+window = { width = 1260, height = 780 }
+every_look = false
+
+[[journey]]
+id = "settings-update-workspace"
+about = "Opens a profile that was on Workspace with one theme always"
+
+[[journey.step]]
+do = "Close Bardo"
+bardo = "close"
+
+[[journey.step]]
+do = "Put back a profile of 0.5.1 on Workspace with fixed:sand"
+harness = ["seed-release", "v0.5.1", "UPDATE user_profile SET ui_layout = 'workspace', ui_theme = 'fixed:sand'"]
+
+[[journey.step]]
+do = "Open Bardo, which updates it"
+bardo = "open"
+
+[[journey.step]]
+do = "Look at it"
+evidence = [
+    { check = "S12.641", expect = [{ query = "SELECT ui_style FROM user_profile", is = "bancada" }, { query = "SELECT ui_theme FROM user_profile", holds = "sand" }] },
+    { check = "S12.800", expect = [{ query = "SELECT ui_style FROM user_profile", is = "bancada" }, { query = "SELECT ui_theme FROM user_profile", holds = "sand" }] },
+]
+
+[[journey.step]]
+do = "Open Settings"
+click = { name = "Settings", nth = 1, role = "tabitem" }
+until = [{ chosen = { name = "Settings", nth = 1, role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open Appearance"
+click = { name = "Appearance", role = "listitem" }
+until = [{ chosen = { name = "Appearance", role = "listitem" } }]
+evidence = [{ check = "S12.641" }, { check = "S12.800" }]
+
+[[journey.step]]
+do = "Show the mode and its themes"
+hover = { name = "Mode", role = "group" }
+only_the_picture = "it rolls into view"
+evidence = [{ check = "S12.800" }]
+
+[[journey.step]]
+do = "Show the scenes view"
+hover = { name = "The interface style's", role = "button" }
+only_the_picture = "it rolls into view"
+evidence = [
+    { check = "S12.641", expect = [{ query = "SELECT scenes_view FROM user_profile", is = "style" }] },
+]
+
+[[journey.step]]
+do = "Open Videos"
+click = { name = "Videos", nth = 1, role = "tabitem" }
+until = [{ chosen = { name = "Videos", nth = 1, role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open a video with scenes"
+click = { name = "The probe that never came back", role = "button" }
+until = [{ shows = { starts = "Scenes", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open its scenes"
+click = { starts = "Scenes", role = "tabitem" }
+until = [{ chosen = { starts = "Scenes", role = "tabitem" } }]
+evidence = [{ check = "S12.641" }]
+
+[[journey]]
+id = "settings-update-follows"
+about = "Opens one that followed Windows with two themes"
+
+[[journey.step]]
+do = "Close Bardo"
+bardo = "close"
+
+[[journey.step]]
+do = "Put back a profile of 0.5.1 on Studio with system:sand:slate"
+harness = ["seed-release", "v0.5.1", "UPDATE user_profile SET ui_layout = 'studio', ui_theme = 'system:sand:slate'"]
+
+[[journey.step]]
+do = "Open Bardo, which updates it"
+bardo = "open"
+
+[[journey.step]]
+do = "Look at it"
+evidence = [
+    { check = "S12.800", expect = [{ query = "SELECT ui_theme FROM user_profile", is = "system:sand:slate" }] },
+]
+
+[[journey.step]]
+do = "Open Settings"
+click = { name = "Settings", nth = 1, role = "tabitem" }
+until = [{ chosen = { name = "Settings", nth = 1, role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open Appearance"
+click = { name = "Appearance", role = "listitem" }
+until = [{ chosen = { name = "Appearance", role = "listitem" } }]
+evidence = [{ check = "S12.800" }]
+
+[[journey.step]]
+do = "Show the mode and its themes"
+hover = { name = "Mode", role = "group" }
+only_the_picture = "it rolls into view"
+evidence = [{ check = "S12.800" }]

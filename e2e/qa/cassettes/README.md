@@ -89,8 +89,9 @@ closed half-way, or its background agent, goes on where the run was.
   for that one sign-in, which no recording can hold, and a QA build cannot be
   pointed at the stand-in server yet. A journey starts signed in, with an
   access token that does not expire during it.
-- Bardo's installer and the models it downloads have no cassette. A journey
-  puts the models in place before it starts, and never installs an update.
+- The models Bardo downloads have no cassette: a journey puts them in place
+  before it starts. The installer's (`bardo-update-download`) is a line of
+  text: a journey downloads an update and never installs it.
 
 `media/` holds small files made with ffmpeg (test patterns and tones, and
 the sound of the recordings in `../recordings`);

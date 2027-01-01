@@ -6,6 +6,8 @@
 //! `archive_project`, `archive_video`, `delete_preview`, `deletion`); the
 //! deletion itself runs off the UI thread.
 
+use std::time::Duration;
+
 use bardo_app::bardo_domain::{Disposal, RemovalBlock};
 use bardo_app::{Bardo, DeletePreview, Removable, RemovalError, Text};
 use gpui_kit::component::input::{InputEvent, InputState};
@@ -20,6 +22,8 @@ use crate::appearance::look;
 use crate::kit::TextRoles as _;
 use crate::kit::{self, Tone};
 use crate::shell::tr;
+
+const POLL_EVERY: Duration = Duration::from_millis(250);
 
 /// What the dialog does.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -43,6 +47,8 @@ pub struct RemovalPanel {
     /// The name shown in the title, and typed to delete.
     name: String,
     blocks: Vec<RemovalBlock>,
+    /// The jobs as the blocks last saw them.
+    revision: u64,
     /// For a delete: the folder, its size and where it goes.
     preview: Option<DeletePreview>,
     compress: bool,
@@ -53,6 +59,7 @@ pub struct RemovalPanel {
     error: Option<Text>,
     /// The deletion running in the background.
     running: Option<Task<()>>,
+    _poll: Task<()>,
     _subscriptions: [Subscription; 2],
 }
 
@@ -95,7 +102,16 @@ impl RemovalPanel {
                 this.typed.update(cx, |typed, cx| typed.focus(window, cx));
             }
         });
+        let poll = cx.spawn(async move |this, cx| {
+            loop {
+                cx.background_executor().timer(POLL_EVERY).await;
+                if this.update(cx, |this, cx| this.follow_jobs(cx)).is_err() {
+                    break;
+                }
+            }
+        });
         let mut panel = Self {
+            revision: bardo.read(cx).jobs_revision(),
             bardo,
             target,
             mode,
@@ -108,6 +124,7 @@ impl RemovalPanel {
             focus,
             error: None,
             running: None,
+            _poll: poll,
             _subscriptions: [subscription, start],
         };
         panel.refresh(cx);
@@ -117,6 +134,26 @@ impl RemovalPanel {
     #[cfg(test)]
     pub fn typed_for_tests(&self, cx: &App) -> String {
         self.typed.read(cx).value().to_string()
+    }
+
+    /// A job it waits for ended, or one started: what blocks it is read
+    /// again, not kept from when it opened.
+    fn follow_jobs(&mut self, cx: &mut Context<Self>) {
+        let bardo = self.bardo.read(cx);
+        let revision = bardo.jobs_revision();
+        if self.revision == revision || self.running.is_some() {
+            return;
+        }
+        self.revision = revision;
+        let Ok(blocks) = bardo.removal_blocks(self.target) else {
+            return;
+        };
+        if blocks == self.blocks {
+            return;
+        }
+        // What the job wrote is in the folder now: its size is read again.
+        self.refresh(cx);
+        cx.notify();
     }
 
     /// Reads again what blocks it and, for a delete, where its folder goes.

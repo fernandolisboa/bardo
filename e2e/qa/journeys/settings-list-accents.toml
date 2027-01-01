@@ -1,0 +1,37 @@
+about = "The list's search in Portuguese, and with no accent"
+seed = "showcase"
+window = { width = 1260, height = 780 }
+prepare = [["save-keys"]]
+
+[[journey]]
+id = "settings-search-accents"
+about = "Writes a word with no accent in a Bardo in Portuguese"
+
+[[journey.step]]
+do = "Close Bardo"
+bardo = "close"
+
+[[journey.step]]
+do = "Put it in Portuguese"
+harness = ["look", "paper", "bancada", "pt-BR", "100"]
+
+[[journey.step]]
+do = "Open Bardo"
+bardo = "open"
+
+[[journey.step]]
+do = "Open Settings"
+click = { name = "Configurações", nth = 1, role = "tabitem" }
+until = [{ chosen = { name = "Configurações", nth = 1, role = "tabitem" } }]
+
+[[journey.step]]
+do = "Write “decisao” in the list's search"
+fill = { field = { name = "Buscar opções", role = "edit" }, text = "decisao" }
+until = [{ shows = { name = "Motor de decisão", role = "listitem" } }]
+evidence = [{ check = "Q906.03" }]
+
+[[journey.step]]
+do = "Open what is marked"
+press = "enter"
+until = [{ chosen = { name = "Quem faz o trabalho", role = "listitem" } }]
+evidence = [{ check = "Q906.03" }]

@@ -2448,7 +2448,9 @@ fn list_column(collection: Collection, fit: Fit, cx: &App) -> AnyElement {
         .h_full()
         .map(|column| {
             if whole {
-                column.w_full()
+                // Under the header, so less than the whole height: its
+                // last rows stay in the window.
+                column.w_full().min_h_0()
             } else {
                 column.w(kit::scaled(width)).flex_none()
             }
@@ -2495,7 +2497,7 @@ fn list_column(collection: Collection, fit: Fit, cx: &App) -> AnyElement {
             .h_full()
             .map(|around| {
                 if whole {
-                    around.w_full().pr(kit::scaled(fit.frame.start()))
+                    (around.w_full().min_h_0()).pr(kit::scaled(fit.frame.start()))
                 } else {
                     around.flex_none()
                 }
