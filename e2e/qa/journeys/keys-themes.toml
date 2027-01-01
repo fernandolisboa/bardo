@@ -24,14 +24,17 @@ press = "ctrl+k"
 until = [{ shows = { name = "Search or go to…", role = "edit" } }]
 
 [[journey.step]]
-do = "Write “Sand”"
-type = "Sand"
-until = [{ field = { name = "Search or go to…", role = "edit" }, is = "Sand" }]
+do = "Write “Theme: Sand”"
+type = "Theme: Sand"
+until = [{ field = { name = "Search or go to…", role = "edit" }, is = "Theme: Sand" }]
 
 [[journey.step]]
 do = "Pick it"
 press = "enter"
-until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+until = [
+    { hides = { name = "Search or go to…", role = "edit" } },
+    { query = "SELECT ui_theme LIKE 'light:sand:%' FROM user_profile", is = "1" },
+]
 evidence = [
     { check = "S12.754" },
     { check = "S12.765" },
@@ -43,14 +46,17 @@ press = "ctrl+k"
 until = [{ shows = { name = "Search or go to…", role = "edit" } }]
 
 [[journey.step]]
-do = "Write “Graphite”"
-type = "Graphite"
-until = [{ field = { name = "Search or go to…", role = "edit" }, is = "Graphite" }]
+do = "Write “Theme: High contrast light”"
+type = "Theme: High contrast light"
+until = [{ field = { name = "Search or go to…", role = "edit" }, is = "Theme: High contrast light" }]
 
 [[journey.step]]
 do = "Pick it"
 press = "enter"
-until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+until = [
+    { hides = { name = "Search or go to…", role = "edit" } },
+    { query = "SELECT ui_theme LIKE 'light:hc-light:%' FROM user_profile", is = "1" },
+]
 evidence = [
     { check = "S12.754" },
     { check = "S12.765" },
@@ -62,14 +68,17 @@ press = "ctrl+k"
 until = [{ shows = { name = "Search or go to…", role = "edit" } }]
 
 [[journey.step]]
-do = "Write “Slate”"
-type = "Slate"
-until = [{ field = { name = "Search or go to…", role = "edit" }, is = "Slate" }]
+do = "Write “Theme: Brass”"
+type = "Theme: Brass"
+until = [{ field = { name = "Search or go to…", role = "edit" }, is = "Theme: Brass" }]
 
 [[journey.step]]
 do = "Pick it"
 press = "enter"
-until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+until = [
+    { hides = { name = "Search or go to…", role = "edit" } },
+    { query = "SELECT ui_theme LIKE 'light:brass:%' FROM user_profile", is = "1" },
+]
 evidence = [
     { check = "S12.754" },
     { check = "S12.765" },
@@ -81,14 +90,17 @@ press = "ctrl+k"
 until = [{ shows = { name = "Search or go to…", role = "edit" } }]
 
 [[journey.step]]
-do = "Write “High contrast light”"
-type = "High contrast light"
-until = [{ field = { name = "Search or go to…", role = "edit" }, is = "High contrast light" }]
+do = "Write “Theme: Phosphor Light”"
+type = "Theme: Phosphor Light"
+until = [{ field = { name = "Search or go to…", role = "edit" }, is = "Theme: Phosphor Light" }]
 
 [[journey.step]]
 do = "Pick it"
 press = "enter"
-until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+until = [
+    { hides = { name = "Search or go to…", role = "edit" } },
+    { query = "SELECT ui_theme LIKE 'light:phosphor-light:%' FROM user_profile", is = "1" },
+]
 evidence = [
     { check = "S12.754" },
     { check = "S12.765" },
@@ -100,14 +112,35 @@ press = "ctrl+k"
 until = [{ shows = { name = "Search or go to…", role = "edit" } }]
 
 [[journey.step]]
-do = "Write “High contrast dark”"
-type = "High contrast dark"
-until = [{ field = { name = "Search or go to…", role = "edit" }, is = "High contrast dark" }]
+do = "Write “Mode: Dark”"
+type = "Mode: Dark"
+until = [{ field = { name = "Search or go to…", role = "edit" }, is = "Mode: Dark" }]
 
 [[journey.step]]
 do = "Pick it"
 press = "enter"
-until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+until = [
+    { hides = { name = "Search or go to…", role = "edit" } },
+    { query = "SELECT ui_theme LIKE 'dark:%' FROM user_profile", is = "1" },
+]
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “Theme: Graphite”"
+type = "Theme: Graphite"
+until = [{ field = { name = "Search or go to…", role = "edit" }, is = "Theme: Graphite" }]
+
+[[journey.step]]
+do = "Pick it"
+press = "enter"
+until = [
+    { hides = { name = "Search or go to…", role = "edit" } },
+    { query = "SELECT ui_theme LIKE 'dark:%:graphite' FROM user_profile", is = "1" },
+]
 evidence = [
     { check = "S12.754" },
     { check = "S12.765" },
@@ -119,14 +152,17 @@ press = "ctrl+k"
 until = [{ shows = { name = "Search or go to…", role = "edit" } }]
 
 [[journey.step]]
-do = "Write “Black Gold”"
-type = "Black Gold"
-until = [{ field = { name = "Search or go to…", role = "edit" }, is = "Black Gold" }]
+do = "Write “Theme: Slate”"
+type = "Theme: Slate"
+until = [{ field = { name = "Search or go to…", role = "edit" }, is = "Theme: Slate" }]
 
 [[journey.step]]
 do = "Pick it"
 press = "enter"
-until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+until = [
+    { hides = { name = "Search or go to…", role = "edit" } },
+    { query = "SELECT ui_theme LIKE 'dark:%:slate' FROM user_profile", is = "1" },
+]
 evidence = [
     { check = "S12.754" },
     { check = "S12.765" },
@@ -138,14 +174,17 @@ press = "ctrl+k"
 until = [{ shows = { name = "Search or go to…", role = "edit" } }]
 
 [[journey.step]]
-do = "Write “Brass”"
-type = "Brass"
-until = [{ field = { name = "Search or go to…", role = "edit" }, is = "Brass" }]
+do = "Write “Theme: High contrast dark”"
+type = "Theme: High contrast dark"
+until = [{ field = { name = "Search or go to…", role = "edit" }, is = "Theme: High contrast dark" }]
 
 [[journey.step]]
 do = "Pick it"
 press = "enter"
-until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+until = [
+    { hides = { name = "Search or go to…", role = "edit" } },
+    { query = "SELECT ui_theme LIKE 'dark:%:hc-dark' FROM user_profile", is = "1" },
+]
 evidence = [
     { check = "S12.754" },
     { check = "S12.765" },
@@ -157,14 +196,17 @@ press = "ctrl+k"
 until = [{ shows = { name = "Search or go to…", role = "edit" } }]
 
 [[journey.step]]
-do = "Write “Phosphor”"
-type = "Phosphor"
-until = [{ field = { name = "Search or go to…", role = "edit" }, is = "Phosphor" }]
+do = "Write “Theme: Black Gold”"
+type = "Theme: Black Gold"
+until = [{ field = { name = "Search or go to…", role = "edit" }, is = "Theme: Black Gold" }]
 
 [[journey.step]]
 do = "Pick it"
 press = "enter"
-until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+until = [
+    { hides = { name = "Search or go to…", role = "edit" } },
+    { query = "SELECT ui_theme LIKE 'dark:%:black-gold' FROM user_profile", is = "1" },
+]
 evidence = [
     { check = "S12.754" },
     { check = "S12.765" },
@@ -176,14 +218,17 @@ press = "ctrl+k"
 until = [{ shows = { name = "Search or go to…", role = "edit" } }]
 
 [[journey.step]]
-do = "Write “Phosphor Light”"
-type = "Phosphor Light"
-until = [{ field = { name = "Search or go to…", role = "edit" }, is = "Phosphor Light" }]
+do = "Write “Theme: Phosphor”"
+type = "Theme: Phosphor"
+until = [{ field = { name = "Search or go to…", role = "edit" }, is = "Theme: Phosphor" }]
 
 [[journey.step]]
 do = "Pick it"
 press = "enter"
-until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+until = [
+    { hides = { name = "Search or go to…", role = "edit" } },
+    { query = "SELECT ui_theme LIKE 'dark:%:phosphor' FROM user_profile", is = "1" },
+]
 evidence = [
     { check = "S12.754" },
     { check = "S12.765" },
@@ -195,18 +240,44 @@ press = "ctrl+k"
 until = [{ shows = { name = "Search or go to…", role = "edit" } }]
 
 [[journey.step]]
-do = "Write “Paper”"
-type = "Paper"
-until = [{ field = { name = "Search or go to…", role = "edit" }, is = "Paper" }]
+do = "Write “Mode: Light”"
+type = "Mode: Light"
+until = [{ field = { name = "Search or go to…", role = "edit" }, is = "Mode: Light" }]
 
 [[journey.step]]
 do = "Pick it"
 press = "enter"
-until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+until = [
+    { hides = { name = "Search or go to…", role = "edit" } },
+    { query = "SELECT ui_theme LIKE 'light:%' FROM user_profile", is = "1" },
+]
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “Theme: Paper”"
+type = "Theme: Paper"
+until = [{ field = { name = "Search or go to…", role = "edit" }, is = "Theme: Paper" }]
+
+[[journey.step]]
+do = "Pick it"
+press = "enter"
+until = [
+    { hides = { name = "Search or go to…", role = "edit" } },
+    { query = "SELECT ui_theme LIKE 'light:paper:%' FROM user_profile", is = "1" },
+]
 evidence = [
     { check = "S12.754" },
     { check = "S12.765" },
 ]
+
+[[journey.step]]
+do = "Start at the key field"
+click = { name = "sk-proj-…", role = "edit" }
+only_the_picture = "the caret stands in it"
 
 [[journey.step]]
 do = "Go to the next field with Tab"
@@ -258,14 +329,17 @@ press = "ctrl+k"
 until = [{ shows = { name = "Search or go to…", role = "edit" } }]
 
 [[journey.step]]
-do = "Write “Sand”"
-type = "Sand"
-until = [{ field = { name = "Search or go to…", role = "edit" }, is = "Sand" }]
+do = "Write “Theme: Sand”"
+type = "Theme: Sand"
+until = [{ field = { name = "Search or go to…", role = "edit" }, is = "Theme: Sand" }]
 
 [[journey.step]]
 do = "Pick it"
 press = "enter"
-until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+until = [
+    { hides = { name = "Search or go to…", role = "edit" } },
+    { query = "SELECT ui_theme LIKE 'light:sand:%' FROM user_profile", is = "1" },
+]
 evidence = [{ check = "S12.765" }]
 
 [[journey.step]]
@@ -274,14 +348,17 @@ press = "ctrl+k"
 until = [{ shows = { name = "Search or go to…", role = "edit" } }]
 
 [[journey.step]]
-do = "Write “Graphite”"
-type = "Graphite"
-until = [{ field = { name = "Search or go to…", role = "edit" }, is = "Graphite" }]
+do = "Write “Theme: High contrast light”"
+type = "Theme: High contrast light"
+until = [{ field = { name = "Search or go to…", role = "edit" }, is = "Theme: High contrast light" }]
 
 [[journey.step]]
 do = "Pick it"
 press = "enter"
-until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+until = [
+    { hides = { name = "Search or go to…", role = "edit" } },
+    { query = "SELECT ui_theme LIKE 'light:hc-light:%' FROM user_profile", is = "1" },
+]
 evidence = [{ check = "S12.765" }]
 
 [[journey.step]]
@@ -290,14 +367,17 @@ press = "ctrl+k"
 until = [{ shows = { name = "Search or go to…", role = "edit" } }]
 
 [[journey.step]]
-do = "Write “Slate”"
-type = "Slate"
-until = [{ field = { name = "Search or go to…", role = "edit" }, is = "Slate" }]
+do = "Write “Theme: Brass”"
+type = "Theme: Brass"
+until = [{ field = { name = "Search or go to…", role = "edit" }, is = "Theme: Brass" }]
 
 [[journey.step]]
 do = "Pick it"
 press = "enter"
-until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+until = [
+    { hides = { name = "Search or go to…", role = "edit" } },
+    { query = "SELECT ui_theme LIKE 'light:brass:%' FROM user_profile", is = "1" },
+]
 evidence = [{ check = "S12.765" }]
 
 [[journey.step]]
@@ -306,14 +386,17 @@ press = "ctrl+k"
 until = [{ shows = { name = "Search or go to…", role = "edit" } }]
 
 [[journey.step]]
-do = "Write “High contrast light”"
-type = "High contrast light"
-until = [{ field = { name = "Search or go to…", role = "edit" }, is = "High contrast light" }]
+do = "Write “Theme: Phosphor Light”"
+type = "Theme: Phosphor Light"
+until = [{ field = { name = "Search or go to…", role = "edit" }, is = "Theme: Phosphor Light" }]
 
 [[journey.step]]
 do = "Pick it"
 press = "enter"
-until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+until = [
+    { hides = { name = "Search or go to…", role = "edit" } },
+    { query = "SELECT ui_theme LIKE 'light:phosphor-light:%' FROM user_profile", is = "1" },
+]
 evidence = [{ check = "S12.765" }]
 
 [[journey.step]]
@@ -322,14 +405,35 @@ press = "ctrl+k"
 until = [{ shows = { name = "Search or go to…", role = "edit" } }]
 
 [[journey.step]]
-do = "Write “High contrast dark”"
-type = "High contrast dark"
-until = [{ field = { name = "Search or go to…", role = "edit" }, is = "High contrast dark" }]
+do = "Write “Mode: Dark”"
+type = "Mode: Dark"
+until = [{ field = { name = "Search or go to…", role = "edit" }, is = "Mode: Dark" }]
 
 [[journey.step]]
 do = "Pick it"
 press = "enter"
-until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+until = [
+    { hides = { name = "Search or go to…", role = "edit" } },
+    { query = "SELECT ui_theme LIKE 'dark:%' FROM user_profile", is = "1" },
+]
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “Theme: Graphite”"
+type = "Theme: Graphite"
+until = [{ field = { name = "Search or go to…", role = "edit" }, is = "Theme: Graphite" }]
+
+[[journey.step]]
+do = "Pick it"
+press = "enter"
+until = [
+    { hides = { name = "Search or go to…", role = "edit" } },
+    { query = "SELECT ui_theme LIKE 'dark:%:graphite' FROM user_profile", is = "1" },
+]
 evidence = [{ check = "S12.765" }]
 
 [[journey.step]]
@@ -338,14 +442,17 @@ press = "ctrl+k"
 until = [{ shows = { name = "Search or go to…", role = "edit" } }]
 
 [[journey.step]]
-do = "Write “Black Gold”"
-type = "Black Gold"
-until = [{ field = { name = "Search or go to…", role = "edit" }, is = "Black Gold" }]
+do = "Write “Theme: Slate”"
+type = "Theme: Slate"
+until = [{ field = { name = "Search or go to…", role = "edit" }, is = "Theme: Slate" }]
 
 [[journey.step]]
 do = "Pick it"
 press = "enter"
-until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+until = [
+    { hides = { name = "Search or go to…", role = "edit" } },
+    { query = "SELECT ui_theme LIKE 'dark:%:slate' FROM user_profile", is = "1" },
+]
 evidence = [{ check = "S12.765" }]
 
 [[journey.step]]
@@ -354,14 +461,17 @@ press = "ctrl+k"
 until = [{ shows = { name = "Search or go to…", role = "edit" } }]
 
 [[journey.step]]
-do = "Write “Brass”"
-type = "Brass"
-until = [{ field = { name = "Search or go to…", role = "edit" }, is = "Brass" }]
+do = "Write “Theme: High contrast dark”"
+type = "Theme: High contrast dark"
+until = [{ field = { name = "Search or go to…", role = "edit" }, is = "Theme: High contrast dark" }]
 
 [[journey.step]]
 do = "Pick it"
 press = "enter"
-until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+until = [
+    { hides = { name = "Search or go to…", role = "edit" } },
+    { query = "SELECT ui_theme LIKE 'dark:%:hc-dark' FROM user_profile", is = "1" },
+]
 evidence = [{ check = "S12.765" }]
 
 [[journey.step]]
@@ -370,14 +480,17 @@ press = "ctrl+k"
 until = [{ shows = { name = "Search or go to…", role = "edit" } }]
 
 [[journey.step]]
-do = "Write “Phosphor”"
-type = "Phosphor"
-until = [{ field = { name = "Search or go to…", role = "edit" }, is = "Phosphor" }]
+do = "Write “Theme: Black Gold”"
+type = "Theme: Black Gold"
+until = [{ field = { name = "Search or go to…", role = "edit" }, is = "Theme: Black Gold" }]
 
 [[journey.step]]
 do = "Pick it"
 press = "enter"
-until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+until = [
+    { hides = { name = "Search or go to…", role = "edit" } },
+    { query = "SELECT ui_theme LIKE 'dark:%:black-gold' FROM user_profile", is = "1" },
+]
 evidence = [{ check = "S12.765" }]
 
 [[journey.step]]
@@ -386,14 +499,17 @@ press = "ctrl+k"
 until = [{ shows = { name = "Search or go to…", role = "edit" } }]
 
 [[journey.step]]
-do = "Write “Phosphor Light”"
-type = "Phosphor Light"
-until = [{ field = { name = "Search or go to…", role = "edit" }, is = "Phosphor Light" }]
+do = "Write “Theme: Phosphor”"
+type = "Theme: Phosphor"
+until = [{ field = { name = "Search or go to…", role = "edit" }, is = "Theme: Phosphor" }]
 
 [[journey.step]]
 do = "Pick it"
 press = "enter"
-until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+until = [
+    { hides = { name = "Search or go to…", role = "edit" } },
+    { query = "SELECT ui_theme LIKE 'dark:%:phosphor' FROM user_profile", is = "1" },
+]
 evidence = [{ check = "S12.765" }]
 
 [[journey.step]]
@@ -402,14 +518,35 @@ press = "ctrl+k"
 until = [{ shows = { name = "Search or go to…", role = "edit" } }]
 
 [[journey.step]]
-do = "Write “Paper”"
-type = "Paper"
-until = [{ field = { name = "Search or go to…", role = "edit" }, is = "Paper" }]
+do = "Write “Mode: Light”"
+type = "Mode: Light"
+until = [{ field = { name = "Search or go to…", role = "edit" }, is = "Mode: Light" }]
 
 [[journey.step]]
 do = "Pick it"
 press = "enter"
-until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+until = [
+    { hides = { name = "Search or go to…", role = "edit" } },
+    { query = "SELECT ui_theme LIKE 'light:%' FROM user_profile", is = "1" },
+]
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “Theme: Paper”"
+type = "Theme: Paper"
+until = [{ field = { name = "Search or go to…", role = "edit" }, is = "Theme: Paper" }]
+
+[[journey.step]]
+do = "Pick it"
+press = "enter"
+until = [
+    { hides = { name = "Search or go to…", role = "edit" } },
+    { query = "SELECT ui_theme LIKE 'light:paper:%' FROM user_profile", is = "1" },
+]
 evidence = [{ check = "S12.765" }]
 
 [[journey]]
@@ -427,14 +564,17 @@ press = "ctrl+k"
 until = [{ shows = { name = "Search or go to…", role = "edit" } }]
 
 [[journey.step]]
-do = "Write “Sand”"
-type = "Sand"
-until = [{ field = { name = "Search or go to…", role = "edit" }, is = "Sand" }]
+do = "Write “Theme: Sand”"
+type = "Theme: Sand"
+until = [{ field = { name = "Search or go to…", role = "edit" }, is = "Theme: Sand" }]
 
 [[journey.step]]
 do = "Pick it"
 press = "enter"
-until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+until = [
+    { hides = { name = "Search or go to…", role = "edit" } },
+    { query = "SELECT ui_theme LIKE 'light:sand:%' FROM user_profile", is = "1" },
+]
 evidence = [{ check = "S12.754" }]
 
 [[journey.step]]
@@ -443,14 +583,17 @@ press = "ctrl+k"
 until = [{ shows = { name = "Search or go to…", role = "edit" } }]
 
 [[journey.step]]
-do = "Write “Graphite”"
-type = "Graphite"
-until = [{ field = { name = "Search or go to…", role = "edit" }, is = "Graphite" }]
+do = "Write “Theme: High contrast light”"
+type = "Theme: High contrast light"
+until = [{ field = { name = "Search or go to…", role = "edit" }, is = "Theme: High contrast light" }]
 
 [[journey.step]]
 do = "Pick it"
 press = "enter"
-until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+until = [
+    { hides = { name = "Search or go to…", role = "edit" } },
+    { query = "SELECT ui_theme LIKE 'light:hc-light:%' FROM user_profile", is = "1" },
+]
 evidence = [{ check = "S12.754" }]
 
 [[journey.step]]
@@ -459,14 +602,17 @@ press = "ctrl+k"
 until = [{ shows = { name = "Search or go to…", role = "edit" } }]
 
 [[journey.step]]
-do = "Write “Slate”"
-type = "Slate"
-until = [{ field = { name = "Search or go to…", role = "edit" }, is = "Slate" }]
+do = "Write “Theme: Brass”"
+type = "Theme: Brass"
+until = [{ field = { name = "Search or go to…", role = "edit" }, is = "Theme: Brass" }]
 
 [[journey.step]]
 do = "Pick it"
 press = "enter"
-until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+until = [
+    { hides = { name = "Search or go to…", role = "edit" } },
+    { query = "SELECT ui_theme LIKE 'light:brass:%' FROM user_profile", is = "1" },
+]
 evidence = [{ check = "S12.754" }]
 
 [[journey.step]]
@@ -475,14 +621,17 @@ press = "ctrl+k"
 until = [{ shows = { name = "Search or go to…", role = "edit" } }]
 
 [[journey.step]]
-do = "Write “High contrast light”"
-type = "High contrast light"
-until = [{ field = { name = "Search or go to…", role = "edit" }, is = "High contrast light" }]
+do = "Write “Theme: Phosphor Light”"
+type = "Theme: Phosphor Light"
+until = [{ field = { name = "Search or go to…", role = "edit" }, is = "Theme: Phosphor Light" }]
 
 [[journey.step]]
 do = "Pick it"
 press = "enter"
-until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+until = [
+    { hides = { name = "Search or go to…", role = "edit" } },
+    { query = "SELECT ui_theme LIKE 'light:phosphor-light:%' FROM user_profile", is = "1" },
+]
 evidence = [{ check = "S12.754" }]
 
 [[journey.step]]
@@ -491,14 +640,35 @@ press = "ctrl+k"
 until = [{ shows = { name = "Search or go to…", role = "edit" } }]
 
 [[journey.step]]
-do = "Write “High contrast dark”"
-type = "High contrast dark"
-until = [{ field = { name = "Search or go to…", role = "edit" }, is = "High contrast dark" }]
+do = "Write “Mode: Dark”"
+type = "Mode: Dark"
+until = [{ field = { name = "Search or go to…", role = "edit" }, is = "Mode: Dark" }]
 
 [[journey.step]]
 do = "Pick it"
 press = "enter"
-until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+until = [
+    { hides = { name = "Search or go to…", role = "edit" } },
+    { query = "SELECT ui_theme LIKE 'dark:%' FROM user_profile", is = "1" },
+]
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “Theme: Graphite”"
+type = "Theme: Graphite"
+until = [{ field = { name = "Search or go to…", role = "edit" }, is = "Theme: Graphite" }]
+
+[[journey.step]]
+do = "Pick it"
+press = "enter"
+until = [
+    { hides = { name = "Search or go to…", role = "edit" } },
+    { query = "SELECT ui_theme LIKE 'dark:%:graphite' FROM user_profile", is = "1" },
+]
 evidence = [{ check = "S12.754" }]
 
 [[journey.step]]
@@ -507,14 +677,17 @@ press = "ctrl+k"
 until = [{ shows = { name = "Search or go to…", role = "edit" } }]
 
 [[journey.step]]
-do = "Write “Black Gold”"
-type = "Black Gold"
-until = [{ field = { name = "Search or go to…", role = "edit" }, is = "Black Gold" }]
+do = "Write “Theme: Slate”"
+type = "Theme: Slate"
+until = [{ field = { name = "Search or go to…", role = "edit" }, is = "Theme: Slate" }]
 
 [[journey.step]]
 do = "Pick it"
 press = "enter"
-until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+until = [
+    { hides = { name = "Search or go to…", role = "edit" } },
+    { query = "SELECT ui_theme LIKE 'dark:%:slate' FROM user_profile", is = "1" },
+]
 evidence = [{ check = "S12.754" }]
 
 [[journey.step]]
@@ -523,14 +696,17 @@ press = "ctrl+k"
 until = [{ shows = { name = "Search or go to…", role = "edit" } }]
 
 [[journey.step]]
-do = "Write “Brass”"
-type = "Brass"
-until = [{ field = { name = "Search or go to…", role = "edit" }, is = "Brass" }]
+do = "Write “Theme: High contrast dark”"
+type = "Theme: High contrast dark"
+until = [{ field = { name = "Search or go to…", role = "edit" }, is = "Theme: High contrast dark" }]
 
 [[journey.step]]
 do = "Pick it"
 press = "enter"
-until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+until = [
+    { hides = { name = "Search or go to…", role = "edit" } },
+    { query = "SELECT ui_theme LIKE 'dark:%:hc-dark' FROM user_profile", is = "1" },
+]
 evidence = [{ check = "S12.754" }]
 
 [[journey.step]]
@@ -539,14 +715,17 @@ press = "ctrl+k"
 until = [{ shows = { name = "Search or go to…", role = "edit" } }]
 
 [[journey.step]]
-do = "Write “Phosphor”"
-type = "Phosphor"
-until = [{ field = { name = "Search or go to…", role = "edit" }, is = "Phosphor" }]
+do = "Write “Theme: Black Gold”"
+type = "Theme: Black Gold"
+until = [{ field = { name = "Search or go to…", role = "edit" }, is = "Theme: Black Gold" }]
 
 [[journey.step]]
 do = "Pick it"
 press = "enter"
-until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+until = [
+    { hides = { name = "Search or go to…", role = "edit" } },
+    { query = "SELECT ui_theme LIKE 'dark:%:black-gold' FROM user_profile", is = "1" },
+]
 evidence = [{ check = "S12.754" }]
 
 [[journey.step]]
@@ -555,14 +734,17 @@ press = "ctrl+k"
 until = [{ shows = { name = "Search or go to…", role = "edit" } }]
 
 [[journey.step]]
-do = "Write “Phosphor Light”"
-type = "Phosphor Light"
-until = [{ field = { name = "Search or go to…", role = "edit" }, is = "Phosphor Light" }]
+do = "Write “Theme: Phosphor”"
+type = "Theme: Phosphor"
+until = [{ field = { name = "Search or go to…", role = "edit" }, is = "Theme: Phosphor" }]
 
 [[journey.step]]
 do = "Pick it"
 press = "enter"
-until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+until = [
+    { hides = { name = "Search or go to…", role = "edit" } },
+    { query = "SELECT ui_theme LIKE 'dark:%:phosphor' FROM user_profile", is = "1" },
+]
 evidence = [{ check = "S12.754" }]
 
 [[journey.step]]
@@ -571,14 +753,35 @@ press = "ctrl+k"
 until = [{ shows = { name = "Search or go to…", role = "edit" } }]
 
 [[journey.step]]
-do = "Write “Paper”"
-type = "Paper"
-until = [{ field = { name = "Search or go to…", role = "edit" }, is = "Paper" }]
+do = "Write “Mode: Light”"
+type = "Mode: Light"
+until = [{ field = { name = "Search or go to…", role = "edit" }, is = "Mode: Light" }]
 
 [[journey.step]]
 do = "Pick it"
 press = "enter"
-until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+until = [
+    { hides = { name = "Search or go to…", role = "edit" } },
+    { query = "SELECT ui_theme LIKE 'light:%' FROM user_profile", is = "1" },
+]
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “Theme: Paper”"
+type = "Theme: Paper"
+until = [{ field = { name = "Search or go to…", role = "edit" }, is = "Theme: Paper" }]
+
+[[journey.step]]
+do = "Pick it"
+press = "enter"
+until = [
+    { hides = { name = "Search or go to…", role = "edit" } },
+    { query = "SELECT ui_theme LIKE 'light:paper:%' FROM user_profile", is = "1" },
+]
 evidence = [{ check = "S12.754" }]
 
 [[journey]]
@@ -601,14 +804,17 @@ press = "ctrl+k"
 until = [{ shows = { name = "Search or go to…", role = "edit" } }]
 
 [[journey.step]]
-do = "Write “Sand”"
-type = "Sand"
-until = [{ field = { name = "Search or go to…", role = "edit" }, is = "Sand" }]
+do = "Write “Theme: Sand”"
+type = "Theme: Sand"
+until = [{ field = { name = "Search or go to…", role = "edit" }, is = "Theme: Sand" }]
 
 [[journey.step]]
 do = "Pick it"
 press = "enter"
-until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+until = [
+    { hides = { name = "Search or go to…", role = "edit" } },
+    { query = "SELECT ui_theme LIKE 'light:sand:%' FROM user_profile", is = "1" },
+]
 evidence = [{ check = "S12.887" }]
 
 [[journey.step]]
@@ -617,14 +823,17 @@ press = "ctrl+k"
 until = [{ shows = { name = "Search or go to…", role = "edit" } }]
 
 [[journey.step]]
-do = "Write “Graphite”"
-type = "Graphite"
-until = [{ field = { name = "Search or go to…", role = "edit" }, is = "Graphite" }]
+do = "Write “Theme: High contrast light”"
+type = "Theme: High contrast light"
+until = [{ field = { name = "Search or go to…", role = "edit" }, is = "Theme: High contrast light" }]
 
 [[journey.step]]
 do = "Pick it"
 press = "enter"
-until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+until = [
+    { hides = { name = "Search or go to…", role = "edit" } },
+    { query = "SELECT ui_theme LIKE 'light:hc-light:%' FROM user_profile", is = "1" },
+]
 evidence = [{ check = "S12.887" }]
 
 [[journey.step]]
@@ -633,14 +842,17 @@ press = "ctrl+k"
 until = [{ shows = { name = "Search or go to…", role = "edit" } }]
 
 [[journey.step]]
-do = "Write “Slate”"
-type = "Slate"
-until = [{ field = { name = "Search or go to…", role = "edit" }, is = "Slate" }]
+do = "Write “Theme: Brass”"
+type = "Theme: Brass"
+until = [{ field = { name = "Search or go to…", role = "edit" }, is = "Theme: Brass" }]
 
 [[journey.step]]
 do = "Pick it"
 press = "enter"
-until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+until = [
+    { hides = { name = "Search or go to…", role = "edit" } },
+    { query = "SELECT ui_theme LIKE 'light:brass:%' FROM user_profile", is = "1" },
+]
 evidence = [{ check = "S12.887" }]
 
 [[journey.step]]
@@ -649,14 +861,17 @@ press = "ctrl+k"
 until = [{ shows = { name = "Search or go to…", role = "edit" } }]
 
 [[journey.step]]
-do = "Write “High contrast light”"
-type = "High contrast light"
-until = [{ field = { name = "Search or go to…", role = "edit" }, is = "High contrast light" }]
+do = "Write “Theme: Phosphor Light”"
+type = "Theme: Phosphor Light"
+until = [{ field = { name = "Search or go to…", role = "edit" }, is = "Theme: Phosphor Light" }]
 
 [[journey.step]]
 do = "Pick it"
 press = "enter"
-until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+until = [
+    { hides = { name = "Search or go to…", role = "edit" } },
+    { query = "SELECT ui_theme LIKE 'light:phosphor-light:%' FROM user_profile", is = "1" },
+]
 evidence = [{ check = "S12.887" }]
 
 [[journey.step]]
@@ -665,14 +880,35 @@ press = "ctrl+k"
 until = [{ shows = { name = "Search or go to…", role = "edit" } }]
 
 [[journey.step]]
-do = "Write “High contrast dark”"
-type = "High contrast dark"
-until = [{ field = { name = "Search or go to…", role = "edit" }, is = "High contrast dark" }]
+do = "Write “Mode: Dark”"
+type = "Mode: Dark"
+until = [{ field = { name = "Search or go to…", role = "edit" }, is = "Mode: Dark" }]
 
 [[journey.step]]
 do = "Pick it"
 press = "enter"
-until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+until = [
+    { hides = { name = "Search or go to…", role = "edit" } },
+    { query = "SELECT ui_theme LIKE 'dark:%' FROM user_profile", is = "1" },
+]
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “Theme: Graphite”"
+type = "Theme: Graphite"
+until = [{ field = { name = "Search or go to…", role = "edit" }, is = "Theme: Graphite" }]
+
+[[journey.step]]
+do = "Pick it"
+press = "enter"
+until = [
+    { hides = { name = "Search or go to…", role = "edit" } },
+    { query = "SELECT ui_theme LIKE 'dark:%:graphite' FROM user_profile", is = "1" },
+]
 evidence = [{ check = "S12.887" }]
 
 [[journey.step]]
@@ -681,14 +917,17 @@ press = "ctrl+k"
 until = [{ shows = { name = "Search or go to…", role = "edit" } }]
 
 [[journey.step]]
-do = "Write “Black Gold”"
-type = "Black Gold"
-until = [{ field = { name = "Search or go to…", role = "edit" }, is = "Black Gold" }]
+do = "Write “Theme: Slate”"
+type = "Theme: Slate"
+until = [{ field = { name = "Search or go to…", role = "edit" }, is = "Theme: Slate" }]
 
 [[journey.step]]
 do = "Pick it"
 press = "enter"
-until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+until = [
+    { hides = { name = "Search or go to…", role = "edit" } },
+    { query = "SELECT ui_theme LIKE 'dark:%:slate' FROM user_profile", is = "1" },
+]
 evidence = [{ check = "S12.887" }]
 
 [[journey.step]]
@@ -697,14 +936,17 @@ press = "ctrl+k"
 until = [{ shows = { name = "Search or go to…", role = "edit" } }]
 
 [[journey.step]]
-do = "Write “Brass”"
-type = "Brass"
-until = [{ field = { name = "Search or go to…", role = "edit" }, is = "Brass" }]
+do = "Write “Theme: High contrast dark”"
+type = "Theme: High contrast dark"
+until = [{ field = { name = "Search or go to…", role = "edit" }, is = "Theme: High contrast dark" }]
 
 [[journey.step]]
 do = "Pick it"
 press = "enter"
-until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+until = [
+    { hides = { name = "Search or go to…", role = "edit" } },
+    { query = "SELECT ui_theme LIKE 'dark:%:hc-dark' FROM user_profile", is = "1" },
+]
 evidence = [{ check = "S12.887" }]
 
 [[journey.step]]
@@ -713,14 +955,17 @@ press = "ctrl+k"
 until = [{ shows = { name = "Search or go to…", role = "edit" } }]
 
 [[journey.step]]
-do = "Write “Phosphor”"
-type = "Phosphor"
-until = [{ field = { name = "Search or go to…", role = "edit" }, is = "Phosphor" }]
+do = "Write “Theme: Black Gold”"
+type = "Theme: Black Gold"
+until = [{ field = { name = "Search or go to…", role = "edit" }, is = "Theme: Black Gold" }]
 
 [[journey.step]]
 do = "Pick it"
 press = "enter"
-until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+until = [
+    { hides = { name = "Search or go to…", role = "edit" } },
+    { query = "SELECT ui_theme LIKE 'dark:%:black-gold' FROM user_profile", is = "1" },
+]
 evidence = [{ check = "S12.887" }]
 
 [[journey.step]]
@@ -729,14 +974,17 @@ press = "ctrl+k"
 until = [{ shows = { name = "Search or go to…", role = "edit" } }]
 
 [[journey.step]]
-do = "Write “Phosphor Light”"
-type = "Phosphor Light"
-until = [{ field = { name = "Search or go to…", role = "edit" }, is = "Phosphor Light" }]
+do = "Write “Theme: Phosphor”"
+type = "Theme: Phosphor"
+until = [{ field = { name = "Search or go to…", role = "edit" }, is = "Theme: Phosphor" }]
 
 [[journey.step]]
 do = "Pick it"
 press = "enter"
-until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+until = [
+    { hides = { name = "Search or go to…", role = "edit" } },
+    { query = "SELECT ui_theme LIKE 'dark:%:phosphor' FROM user_profile", is = "1" },
+]
 evidence = [{ check = "S12.887" }]
 
 [[journey.step]]
@@ -745,12 +993,33 @@ press = "ctrl+k"
 until = [{ shows = { name = "Search or go to…", role = "edit" } }]
 
 [[journey.step]]
-do = "Write “Paper”"
-type = "Paper"
-until = [{ field = { name = "Search or go to…", role = "edit" }, is = "Paper" }]
+do = "Write “Mode: Light”"
+type = "Mode: Light"
+until = [{ field = { name = "Search or go to…", role = "edit" }, is = "Mode: Light" }]
 
 [[journey.step]]
 do = "Pick it"
 press = "enter"
-until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+until = [
+    { hides = { name = "Search or go to…", role = "edit" } },
+    { query = "SELECT ui_theme LIKE 'light:%' FROM user_profile", is = "1" },
+]
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “Theme: Paper”"
+type = "Theme: Paper"
+until = [{ field = { name = "Search or go to…", role = "edit" }, is = "Theme: Paper" }]
+
+[[journey.step]]
+do = "Pick it"
+press = "enter"
+until = [
+    { hides = { name = "Search or go to…", role = "edit" } },
+    { query = "SELECT ui_theme LIKE 'light:paper:%' FROM user_profile", is = "1" },
+]
 evidence = [{ check = "S12.887" }]

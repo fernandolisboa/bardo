@@ -51,7 +51,6 @@ do = "See what it costs"
 hover = { starts = "Animate · ", pt = "Animar · ", role = "button" }
 only_the_picture = "it rolls into view"
 evidence = [
-    { check = "S3.37" },
     { check = "S3.39" },
 ]
 
@@ -66,12 +65,19 @@ evidence = [{ check = "S3.39", expect = [{ asked = "higgsfield-plan-clip", times
 do = "Open Jobs"
 click = { name = "Jobs", role = "tabitem", nth = 1 }
 only_the_picture = "the panel opens"
+evidence = [{ check = "S3.39" }]
 
 [[journey.step]]
 do = "Open the details"
 click = { name = "Details", role = "button", nth = 2 }
 only_the_picture = "what the provider said"
 evidence = [{ check = "S3.39" }]
+
+[[journey.step]]
+do = "List what Higgsfield was asked"
+harness = ["machine", "sent", "{exports}/asked.txt", "{cassettes}"]
+until = [{ file = "{exports}/asked.txt" }]
+evidence = [{ check = "S3.39", files = ["{exports}/asked.txt"] }]
 
 [[journey]]
 id = "higgsfield-clip"
@@ -101,6 +107,12 @@ only_the_picture = "the stage is open"
 do = "Pick scene 1"
 click = { starts = "1 · In 1977", role = "listitem" }
 until = [{ chosen = { starts = "1 · In 1977", role = "listitem" } }]
+
+[[journey.step]]
+do = "See what it costs"
+hover = { starts = "Animate · ", pt = "Animar · ", role = "button" }
+only_the_picture = "the button lights"
+evidence = [{ check = "S3.37" }]
 
 [[journey.step]]
 do = "Animate it"

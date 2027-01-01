@@ -94,3 +94,17 @@ evidence = [
     { check = "S12.887", look = true },
     { check = "N01.05", look = true },
 ]
+
+[[journey.step]]
+do = "Open Appearance"
+click = { name = "Appearance", role = "listitem" }
+not_in = ["narrow"]
+until = [{ chosen = { name = "Appearance", role = "listitem" } }]
+evidence = [{ check = "N01.05" }]
+
+[[journey.step]]
+do = "Open Templates"
+click = { name = "Templates", pt = "Templates", nth = 1, role = "tabitem" }
+not_in = ["narrow"]
+until = [{ chosen = { name = "Templates", pt = "Templates", nth = 1, role = "tabitem" } }]
+evidence = [{ check = "N01.05" }]

@@ -38,3 +38,15 @@ do = "Open Jobs"
 click = { name = "Jobs", role = "tabitem", nth = 1 }
 only_the_picture = "the panel opens"
 evidence = [{ check = "S12.856", expect = [{ query = "SELECT provider FROM cost_record WHERE amount_micros = 0 ORDER BY rowid DESC LIMIT 1", is = "claude-plan" }] }]
+
+[[journey.step]]
+do = "Close Jobs"
+click = { name = "Jobs", nth = 1, role = "tabitem" }
+until = [{ hides = { name = "Tour this panel", role = "button" } }]
+evidence = [{ check = "S12.856" }]
+
+[[journey.step]]
+do = "Open Costs"
+click = { name = "Costs", nth = 1, role = "tabitem" }
+until = [{ chosen = { name = "Costs", nth = 1, role = "tabitem" } }]
+evidence = [{ check = "S12.856" }]

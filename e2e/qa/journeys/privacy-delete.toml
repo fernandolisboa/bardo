@@ -24,6 +24,10 @@ evidence = [{ check = "S13.19" }]
 do = "Open Performance"
 click = { name = "Performance", role = "tabitem", nth = 1 }
 until = [{ chosen = { name = "Performance", role = "tabitem", nth = 1 } }]
+
+[[journey.step]]
+do = "Let its numbers draw"
+harness = ["machine", "wait", "2"]
 evidence = [{ check = "S13.19" }]
 
 [[journey.step]]
@@ -65,4 +69,8 @@ evidence = [{ check = "S13.19" }]
 do = "Open Performance again"
 click = { name = "Performance", role = "tabitem", nth = 1 }
 until = [{ chosen = { name = "Performance", role = "tabitem", nth = 1 } }]
+
+[[journey.step]]
+do = "Let it draw"
+harness = ["machine", "wait", "2"]
 evidence = [{ check = "S13.19" }]

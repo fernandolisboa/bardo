@@ -10,6 +10,12 @@ id = "keys-project-while-queued"
 about = "Saves the key while a script waits its turn"
 
 [[journey.step]]
+do = "Open Costs first"
+click = { name = "Costs", nth = 1, role = "tabitem" }
+until = [{ chosen = { name = "Costs", nth = 1, role = "tabitem" } }]
+evidence = [{ check = "S12.251" }]
+
+[[journey.step]]
 do = "Open Videos"
 click = { name = "Videos", nth = 1, role = "tabitem" }
 until = [{ chosen = { name = "Videos", nth = 1, role = "tabitem" } }]

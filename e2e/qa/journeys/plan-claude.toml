@@ -107,7 +107,7 @@ evidence = [{ check = "S12.835", look = true, files = ["{exports}/programs.txt"]
 do = "Check the plan"
 click = { name = "Check", pt = "Conferir", role = "button", within = { name = "Plans you sign in to" } }
 only_the_picture = "it says it is checked"
-evidence = [
+evidence = [{ check = "S12.884" }, 
     { check = "S7.276", look = true },
     { check = "S12.842", look = true },
 ]

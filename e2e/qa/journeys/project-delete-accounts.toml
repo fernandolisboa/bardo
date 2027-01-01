@@ -73,3 +73,9 @@ evidence = [{ check = "S12.177", files = ["{exports}/keys-after.txt"] }]
 do = "Let the network answer"
 harness = ["machine", "wait", "3"]
 evidence = [{ check = "S12.177", expect = [{ asked = "youtube-disconnect" }] }]
+
+[[journey.step]]
+do = "List what the networks were asked"
+harness = ["machine", "sent", "{exports}/asked.txt", "{cassettes}"]
+until = [{ file = "{exports}/asked.txt", holds = "googleapis.com" }]
+evidence = [{ check = "S12.177", files = ["{exports}/asked.txt"] }]

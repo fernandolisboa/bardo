@@ -56,9 +56,9 @@ evidence = [{ check = "Q788.05" }]
 [[journey.step]]
 do = "Use the key for this job"
 click = { starts = "Use the Gemini key for this job", pt = "Usar", role = "button" }
-until = [{ asked = "guide-written", times = 1 }, { asked = "gemini-guide-fits", times = 1 }]
-within = 40
+until = [{ query = "SELECT count(*) FROM job WHERE state IN ('queued', 'running')", is = "0" }, { asked = "guide-written", times = 1 }, { asked = "gemini-guide-fits", times = 1 }]
 evidence = [{ check = "Q788.05" }]
+within = 30
 
 [[journey]]
 id = "guide-goes-to-key"
@@ -106,11 +106,17 @@ click = { starts = "1 · In 1977", role = "listitem" }
 until = [{ chosen = { starts = "1 · In 1977", role = "listitem" } }]
 
 [[journey.step]]
+do = "See what it costs"
+hover = { starts = "Make the guide again · ", pt = "Fazer o guia de novo · ", role = "button" }
+only_the_picture = "the button lights"
+evidence = [{ check = "Q788.05" }]
+
+[[journey.step]]
 do = "Make the guide again"
 click = { starts = "Make the guide again · ", pt = "Fazer", role = "button" }
-until = [{ asked = "guide-written", times = 1 }, { asked = "gemini-guide-fits", times = 1 }]
-within = 40
+until = [{ query = "SELECT count(*) FROM job WHERE state IN ('queued', 'running')", is = "0" }, { asked = "guide-written", times = 1 }, { asked = "gemini-guide-fits", times = 1 }]
 evidence = [{ check = "Q788.05" }]
+within = 30
 
 [[journey.step]]
 do = "Open Jobs"

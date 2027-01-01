@@ -53,7 +53,13 @@ only_the_picture = "the stage is open"
 do = "Look at YouTube's upload"
 hover = { name = "About: The upload review", role = "button" }
 only_the_picture = "what it waits for is there"
-evidence = [{ check = "S12.431" }]
+evidence = [{ check = "S12.687" }, { check = "S12.431" }]
+
+[[journey.step]]
+do = "See all that needs attention"
+click = { starts = "See all", pt = "Ver", role = "button" }
+only_the_picture = "its texts open"
+evidence = [{ check = "S12.687" }]
 
 [[journey.step]]
 do = "Review what waits"
@@ -104,4 +110,10 @@ do = "Schedule it"
 click = { name = "Upload and schedule", role = "button" }
 until = [{ hides = { name = "Upload and schedule", role = "button" } }, { query = "SELECT count(*) FROM publication WHERE network = 'youtube' AND upload_publish_at > 0 AND post_id IS NOT NULL AND upload_visibility IS NOT NULL", is = "1" }]
 within = 120
+evidence = [{ check = "S12.431" }]
+
+[[journey.step]]
+do = "Wait until YouTube has it"
+until = [{ query = "SELECT count(*) FROM job WHERE state IN ('queued', 'running')", is = "0" }]
+within = 60
 evidence = [{ check = "S12.431" }]

@@ -154,6 +154,17 @@ within = 40
 evidence = [{ check = "Q791.08" }]
 
 [[journey.step]]
+do = "See what checking all costs on the main model"
+click = { starts = "AI", nth = 1, role = "button" }
+until = [{ shows = { starts = "Check them all again", pt = "Conferir todas de novo", nth = 2, role = "button" } }]
+evidence = [{ check = "Q791.08" }]
+
+[[journey.step]]
+do = "Close the menu"
+press = "escape"
+only_the_picture = "it closes"
+
+[[journey.step]]
 do = "Delete the file of one clip"
 beside = ["delete-files", "{projects}/**/clip-2.mp4"]
 until = [{ no_file = "{projects}/**/clip-2.mp4" }]
@@ -179,6 +190,12 @@ evidence = [{ check = "Q792.08" }]
 do = "Open Jobs"
 click = { name = "Jobs", role = "tabitem", nth = 1 }
 only_the_picture = "the panel opens"
+evidence = [{ check = "Q792.08" }]
+
+[[journey.step]]
+do = "Open its details"
+click = { name = "Details", nth = 1, role = "button" }
+only_the_picture = "its details open"
 evidence = [{ check = "Q792.08" }]
 
 [[journey.step]]

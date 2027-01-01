@@ -136,3 +136,9 @@ do = "Open Narrators"
 click = { name = "Narrators", nth = 1, role = "tabitem" }
 until = [{ chosen = { name = "Narrators", nth = 1, role = "tabitem" } }]
 evidence = [{ check = "S13.21" }]
+
+[[journey.step]]
+do = "Open Channels and accounts"
+click = { name = "Channels and accounts", nth = 1, role = "tabitem" }
+until = [{ chosen = { name = "Channels and accounts", nth = 1, role = "tabitem" } }]
+evidence = [{ check = "S13.12" }]

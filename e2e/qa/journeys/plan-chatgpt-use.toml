@@ -83,6 +83,12 @@ only_the_picture = "the panel opens"
 evidence = [{ check = "S7.316", expect = [{ shows = { name = "See ChatGPT usage", role = "button" } }, { shows = { starts = "Use the API key for this job", role = "button", pt = "Usar" } }] }]
 
 [[journey.step]]
+do = "Open its details"
+click = { name = "Details", nth = 1, role = "button" }
+only_the_picture = "its details open"
+evidence = [{ check = "S7.316" }]
+
+[[journey.step]]
 do = "Ask for ChatGPT's usage"
 click = { name = "See ChatGPT usage", role = "button" }
 only_the_picture = "the browser opens"

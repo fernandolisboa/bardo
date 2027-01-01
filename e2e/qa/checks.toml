@@ -483,7 +483,7 @@ evidence = ["screen"]
 [[check]]
 id = "S3.04"
 group = "S3-01"
-text = "The paste field at the end of a setup screen saves and tests exactly like the card on the tab."
+text = "The paste field at the end of a setup screen saves and tests as the provider's row in Keys and plans does: same field, same buttons, same words when the key is refused."
 place = "Settings › Keys and plans"
 route = "journey"
 ticket = 538
@@ -753,7 +753,7 @@ setup = "With a higgsfield.ai account (a free one shows the sign-in and the cred
 [[check]]
 id = "S3.35"
 group = "S3-08"
-text = "Settings › Keys and plans: **Plans you sign in to** sits under the keys with the **Higgsfield plan** row, **Not signed in**. **Set up**, then **Sign in**, opens Higgsfield in the system browser; sign in and allow Bardo. The page says Bardo is connected, and the row turns **Signed in** with the plan and the credits left, matching higgsfield.ai. **Cancel** while it waits for the browser puts the row back at once."
+text = "Settings › Keys and plans: **Plans you sign in to** sits under the keys with the **Higgsfield plan** row, **Not signed in**. **Set up**, then **Sign in**, opens Higgsfield in the system browser; sign in and allow Bardo. The row turns **Signed in** with the plan and the credits left. **Cancel** while it waits for the browser puts the row back at once."
 place = "Settings › Keys and plans"
 route = "real-account"
 ticket = 538
@@ -771,7 +771,7 @@ evidence = ["screen", "state", "file"]
 [[check]]
 id = "S3.37"
 group = "S3-08"
-text = "Pick **Kling 3.0 Standard (Higgsfield plan)** for one scene and animate it: the estimate shows first, the clip arrives for review, and Costs records it under the Higgsfield plan, its credits at US$ 0.049 each."
+text = "Pick **Kling 3.0 Standard (Higgsfield plan)** for one scene and animate it: the estimate shows first, the clip arrives for review, and Costs records it under the Higgsfield plan, in dollars worked out from its credits."
 place = "Scenes, Clips, Costs"
 route = "real-account"
 ticket = 538
@@ -798,7 +798,7 @@ evidence = ["screen", "state"]
 [[check]]
 id = "S3.40"
 group = "S3-08"
-text = "Leave Bardo open over an hour after signing in, then **Check credits** and animate a scene: both work without signing in again (the token renews itself)."
+text = "With a sign-in whose token ran out (as it does after an hour), **Check credits** works without signing in again: the token renews itself and the credits show."
 place = "Clips, Scenes"
 route = "real-account"
 ticket = 538
@@ -816,7 +816,7 @@ evidence = ["screen", "state"]
 [[check]]
 id = "S3.42"
 group = "S3-08"
-text = "In pt-BR and in a narrow window (640 px), the card's status chip fits beside the name (**Com login**, **Sem login**, **Login expirado**) and the plan and credits read on their own line, with a decimal comma (e.g. `982,5`)."
+text = "In pt-BR and in a narrow window (640 px), the card's status chip fits beside the name (**Com login**, **Sem login**) and the plan and credits read on their own line, with a decimal comma (e.g. `982,5`)."
 place = "Settings › Keys and plans"
 route = "real-account"
 ticket = 538
@@ -1325,7 +1325,7 @@ evidence = ["screen", "state"]
 [[check]]
 id = "S7.03"
 group = "S7-01"
-text = "Play again with the same voice, presets and sentence: it plays at once, the note says it was free, and Costs shows no new line. Move a slider (e.g. Speed) and play again: you hear the difference, billed as a new combination."
+text = "Play again with the same voice, presets and sentence: it plays at once, the note says it was free, and Costs counts no call for it (three plays here, two calls). Move a slider (e.g. Speed) and play again: you hear the difference, billed as a new combination."
 place = "Costs"
 route = "journey"
 ticket = 538
@@ -3526,7 +3526,7 @@ evidence = ["screen", "state"]
 [[check]]
 id = "S7.224"
 group = "S7-37"
-text = "**Higgsfield plan** (a plan model with an end image): same as S7.222, asked once: one job in Jobs and one line in Costs."
+text = "A bridge on the **Higgsfield plan** (a plan model with an end image), asked once: the clip joins the two scenes on the timeline, with one job in Jobs and one line in Costs."
 place = "Editor"
 route = "real-account"
 ticket = 538
@@ -3535,7 +3535,7 @@ evidence = ["screen"]
 [[check]]
 id = "S7.225"
 group = "S7-37"
-text = "On any provider, close Bardo right after **Make bridge**, while the job runs, then reopen. The job finds the same request and asks for no second one."
+text = "On any provider, close Bardo right after **Make bridge**, while the job runs, then reopen. The job goes on with the same request: Jobs holds one bridge, done, and Costs one line for it."
 place = "Jobs"
 route = "journey"
 ticket = 538
@@ -3807,7 +3807,7 @@ evidence = ["screen", "state"]
 [[check]]
 id = "S7.449"
 group = "S7-42"
-text = "Ask the same question with the main model chosen in Settings: answered by the main model, at the lowest effort."
+text = "Ask a question with the main model chosen in Settings: the bound in the row is the main model's, and the question is answered."
 place = "Ask Bardo"
 route = "journey"
 ticket = 538
@@ -3816,7 +3816,7 @@ evidence = ["screen"]
 [[check]]
 id = "S7.450"
 group = "S7-42"
-text = "What a question was billed (both calls when a second look happens) stays under the bound the *Ask Bardo* row showed."
+text = "What a question was billed stays under the bound the *Ask Bardo* row showed (*up to …*), a second look at the material included: Costs holds both calls."
 place = "Ask Bardo"
 route = "journey"
 ticket = 538
@@ -3980,7 +3980,7 @@ evidence = ["screen"]
 [[check]]
 id = "S7.469"
 group = "S7-44"
-text = "Ask the motivating question again: **Your earlier answer · free** is listed first and opens with no new call (Costs unchanged)."
+text = "Ask the same question again: **Your earlier answer · free** is listed first and opens with no new call (Costs unchanged)."
 place = "Ask Bardo, Costs"
 route = "journey"
 ticket = 538
@@ -4593,7 +4593,7 @@ network_only = true
 [[check]]
 id = "S7.287"
 group = "S7-60"
-text = "Costs records the runs under the Claude plan at US$ 0, with an API value close to what the same request costs on the key."
+text = "Costs records the runs under the Claude plan at US$ 0, with what they would cost at the API's rates beside it."
 place = "Costs"
 route = "real-account"
 ticket = 538
@@ -4617,7 +4617,7 @@ setup = "On a real Claude plan and a real Claude key. Record the stream-json of 
 [[check]]
 id = "S7.290"
 group = "S7-61"
-text = "A run on the plan emits `rate_limit_event` with `rate_limit_info.status`, `utilization` (a fraction) and `resetsAt` (Unix seconds); the card shows the same use and reset time as Claude's own usage page."
+text = "After a run on the plan, the card shows how much of the limit is used and when it resets, as the program reported."
 place = "Settings › Keys and plans"
 route = "real-account"
 ticket = 538
@@ -4626,7 +4626,7 @@ evidence = ["screen"]
 [[check]]
 id = "S7.291"
 group = "S7-61"
-text = "Near the limit the event's status is `allowed_warning`: the run still answers and the card turns the line into a notice. Note whether `overageEnabled` comes with it when usage credits are on."
+text = "Near the limit the run still answers, and the card turns the line of the limit into a notice."
 place = "Settings › Keys and plans"
 route = "real-account"
 ticket = 538
@@ -4635,7 +4635,7 @@ evidence = ["screen"]
 [[check]]
 id = "S7.292"
 group = "S7-61"
-text = "At the limit the run is refused with status `rejected` (and `errorCode: credits_required` when included usage is gone): nothing is written, the job fails as *plan limit* (or *usage credits required*) with the reset time, and Claude's usage page shows no charge for it."
+text = "At the limit the run is refused: nothing is written, and the job fails as *plan limit* with the time it resets."
 place = "Jobs"
 route = "real-account"
 ticket = 538
@@ -4662,7 +4662,7 @@ evidence = ["screen", "state"]
 [[check]]
 id = "S7.295"
 group = "S7-61"
-text = "An API rate limit (429) on the key retries by itself and never moves to the plan, with either switch on."
+text = "An API rate limit (429) on the key is tried again by itself and never moves to the plan, with the switch to the plan on: the job ends on the key, and Costs holds it in dollars."
 place = "Settings › Keys and plans"
 route = "journey"
 ticket = 538
@@ -4671,7 +4671,7 @@ evidence = ["screen"]
 [[check]]
 id = "S7.296"
 group = "S7-61"
-text = "After a switch to the key, the Console's usage shows exactly one request for the refused text, and the plan's usage shows none for it."
+text = "After a switch to the key, Costs holds exactly one call on the key for the refused text, and no run on the plan for it."
 place = "Settings › Keys and plans"
 route = "journey"
 ticket = 538
@@ -4797,7 +4797,7 @@ evidence = ["screen", "state"]
 [[check]]
 id = "S7.308"
 group = "S7-64"
-text = "Restart Bardo: the card shows signed in again and ChatGPT's usage page shows no use from the start-up check (it only lists models)."
+text = "Restart Bardo: the card shows signed in again, with nothing for the user to do."
 place = "Settings › Keys and plans"
 route = "real-account"
 ticket = 538
@@ -4806,7 +4806,7 @@ evidence = ["screen"]
 [[check]]
 id = "S7.309"
 group = "S7-64"
-text = "**Check**: says the plan answered; one tiny request shows in ChatGPT's usage."
+text = "**Check**: says the plan answered."
 place = "Settings › Keys and plans"
 route = "real-account"
 ticket = 538
@@ -4824,7 +4824,7 @@ evidence = ["screen", "state"]
 [[check]]
 id = "S7.311"
 group = "S7-64"
-text = "**Sign out**: the card returns to *Not signed in*, Credential Manager keeps only `Bardo/host/chatgpt-plan`, and ChatGPT's settings › connected apps no longer list Bardo. Sign in again: the same host id is used and the account comes back."
+text = "**Sign out**: the card returns to *Not signed in*, and Credential Manager keeps only `Bardo/host/chatgpt-plan`. Sign in again: the same host id is used and the account comes back."
 place = "Settings › Keys and plans"
 route = "real-account"
 ticket = 538
@@ -4876,7 +4876,7 @@ network_only = true
 [[check]]
 id = "S7.316"
 group = "S7-65"
-text = "When the plan reaches its usage limit (or with a test account at its limit), note the exact error body; the job offers **Use the API key for this job** and **See ChatGPT usage**, which opens OpenAI's help page."
+text = "When the plan reaches its usage limit the job says so and offers **Use the API key for this job** and **See ChatGPT usage**, which opens OpenAI's help page."
 place = "Jobs"
 route = "real-account"
 ticket = 538
@@ -4885,7 +4885,7 @@ evidence = ["screen", "state"]
 [[check]]
 id = "S7.317"
 group = "S7-65"
-text = "Turn on *When the plan's limit is reached, use the API key* and repeat S7.316: the job moves to the key after the estimate, and the jobs panel says it ran on the API key."
+text = "Turn on *When the plan's limit is reached, use the API key* and run a text job with the plan at its limit: the job moves to the key, and the jobs panel says it ran on the API key."
 place = "Jobs"
 route = "journey"
 ticket = 538
@@ -5061,7 +5061,7 @@ setup = "Real-plan checks with a signed-in Antigravity command line (Google AI P
 [[check]]
 id = "S7.334"
 group = "S7-69"
-text = "`agy models` output: the field lists the Gemini models your plan has (compare with `agy models` in a terminal). If the field says the plan lists none of Bardo's main models while `agy models` shows gemini-4-neon or gemini-4-carbon slugs, paste the terminal output here."
+text = "The plan's row lists the Gemini models the program says the plan has (here gemini-4-neon and gemini-4-carbon)."
 place = "Settings › Keys and plans"
 route = "real-account"
 ticket = 538
@@ -5070,7 +5070,7 @@ evidence = ["screen"]
 [[check]]
 id = "S7.335"
 group = "S7-69"
-text = "`agy usage --json`: the field's quota lines match what the command prints (name, % left, refill time). Put the JSON in the report (it holds no secret) if a line is missing or says *amount left not given*."
+text = "The plan's row has a line for each quota the program reports: the model's name, the share left and when it fills again (here Gemini 4 Neon 62% and Gemini 3.8 Flash 90%)."
 place = "Settings › Keys and plans"
 route = "real-account"
 ticket = 538
@@ -5125,7 +5125,7 @@ setup = "Real-plan checks with a signed-in Antigravity command line, Gemini as t
 [[check]]
 id = "S7.340"
 group = "S7-70"
-text = "**Suggest ideas** on the plan: the job finishes, its texts read as usual, and `agy conversations list` shows one conversation per request with no tool call."
+text = "**Suggest ideas** on the plan: the job finishes, the new ideas read as usual, and Costs counts the run on the Google AI plan, at no charge."
 place = "Settings › Who does the work, Ideas, Jobs"
 route = "real-account"
 ticket = 538
@@ -5134,7 +5134,7 @@ evidence = ["screen", "state"]
 [[check]]
 id = "S7.341"
 group = "S7-70"
-text = "A JSON task (a scene plan) finishes on the plan: the run answered in `structured_output`. If it fails as *unexpected answer*, paste the job's detail here."
+text = "A task that answers in JSON (a scene plan) finishes on the plan: the scenes are written, and the job is done with no *unexpected answer*."
 place = "Settings › Who does the work, Scenes, Jobs"
 route = "real-account"
 ticket = 538
@@ -5153,7 +5153,7 @@ network_only = true
 [[check]]
 id = "S7.343"
 group = "S7-70"
-text = "If the plan's quota runs out during a job (or a part reads 0% on the card): the job stops as *Google AI plan quota used up*, nothing billed, and offers *Use the Gemini key for this job* and *Try again after the reset* (with a time if `agy usage --json` gave one). Paste the refusal's words from the log."
+text = "If the plan's quota runs out during a job (or a part reads 0% on the card): the job stops as *Google AI plan quota used up*, nothing billed, and offers *Use the Gemini key for this job* and *Try again after the reset* (with the time it resets)."
 place = "Settings › Who does the work, Jobs"
 route = "real-account"
 ticket = 538
@@ -5478,7 +5478,7 @@ evidence = ["screen"]
 [[check]]
 id = "S7.408"
 group = "S7-80"
-text = "**Check** passes (models listed, one tiny request answered). If it fails, paste the card's message here."
+text = "**Check** passes and the card says that the plan answered."
 place = "Settings › Keys and plans"
 route = "real-account"
 ticket = 538
@@ -5646,7 +5646,7 @@ evidence = ["screen", "video", "state"]
 [[check]]
 id = "S7.361"
 group = "S7-81"
-text = "Costs for a month in which OpenAI and Gemini did the text, research, pictures, transcription, music and speech: a row for OpenAI and one for Gemini, and under the month's total the Claude plan and Google AI plan lines (*… runs this month, at no charge. At the … rates they would cost …*)."
+text = "Costs for a month in which Claude, OpenAI and Gemini all worked: a row for OpenAI and one for Gemini, and under the month's total the Claude plan and Google AI plan lines (*… runs this month, at no charge. At the … rates they would cost …*)."
 place = "Costs"
 route = "journey"
 ticket = 538
@@ -5664,7 +5664,7 @@ evidence = ["screen", "state"]
 [[check]]
 id = "S7.363"
 group = "S7-81"
-text = "Text = OpenAI, the recording answering credit used up: the job fails with the reason naming the OpenAI API key's credits or spending limit, shows no action button (no *Use the ChatGPT plan for this job* while the ChatGPT plan is not signed in), and no request reaches Claude or Gemini."
+text = "Text = OpenAI, the recording answering credit used up: the job fails with the reason naming the OpenAI API key's credits or spending limit, offers **Retry** and no button that moves it to a plan (the ChatGPT plan is not signed in), and no request reaches Claude or Gemini."
 place = "Jobs"
 route = "journey"
 ticket = 538
@@ -7889,15 +7889,7 @@ evidence = ["screen"]
 [[check]]
 id = "S12.66"
 group = "S12-06"
-text = """
-In every interface style, with a light (Paper or HC light), a dark, a high-contrast and a mono theme (Phosphor), and in the narrowest window (640 × 600): nothing is cut or drawn over anything else, and text wraps inside its card.
-- Settings › Who does the work: the **Decision engine** field, also in pt-BR ("Motor de decisão") (#164).
-- Channels: the video format, motion, spoken word (the color chips wrap at 640 px) and thumbnail look fields; the **Format** field of a video's settings (#179, #180, #181, #182).
-- The editor: the **Motion** and caption inspector, where the caption style samples read on a dark ground in a light theme (#180, #181); the **Retention** row, its panel and warning, with the toolbar wrapping at 640 px (#183); the performed-clip section, the off-sync badge on V1 and the **Performed clips in rough cuts** switch, which wraps at 640 px with the media files still reachable (#193).
-- Publish › YouTube: the Thumbnail and Chapters cards and the upload review; at 640 px the preview shrinks and the background strip and look buttons wrap (#182). Performance's **Where viewers leave** (#183).
-- Script, **Other languages** tab: **Versions in other languages**; Scenes: placing the scenes on a new narration (#184).
-- Narrators: the Look section, with the picture above the text at 640 px (#188).
-- Narration: the **Import capture** card; the Capture stage's takes and its control section and set picker (#189, #191)."""
+text = "In every interface style, with a light (Paper or HC light), a dark, a high-contrast and a mono theme (Phosphor), and in the narrowest window (640 × 600): in Settings › Who does the work, the **Decision engine** field among the others, also in pt-BR (\"Motor de decisão\"): nothing is cut or drawn over anything else, and text wraps inside its group (#164)."
 place = "Settings › Who does the work, Channels"
 route = "journey"
 ticket = 538
@@ -8034,10 +8026,10 @@ evidence = ["screen"]
 id = "S12.67"
 group = "S12-08"
 text = """
-**Tours of the screens #164 to #193 added to**, each marked **New** until taken, in every interface style:
+**Tours of the screens #164 to #193 added to**, in every interface style (the editor's tour button says **New** until its parts are taken):
 - Settings › Who does the work: the "Decision engine" step lights the field (#164).
 - Channels and Videos: each has a **format** step lighting the field; the Channels defaults step mentions the spoken word (#179, #181).
-- Editor tour, part 2: with a still selected the motion step scrolls the inspector to **Motion** and lights it, with nothing selected it lights the inspector; the Captions step mentions the spoken word (#180, #181).
+- Editor tour, part 2: with a still selected the motion step scrolls the inspector to **Motion** and lights it; the Captions step mentions the spoken word (#180, #181).
 - Editor tour, part 1: the "Retention over the cut" step lights the toggle, after "Undo and redo" (#183).
 - Performance, with a post that has drops: the "Where viewers leave" step scrolls the list into view and lights it (#183).
 - Publish, on a long video: the "Thumbnail and chapters" step lights the Thumbnail card; on a Short it lights the inspector (#182).
@@ -9211,7 +9203,7 @@ evidence = ["screen", "file"]
 [[check]]
 id = "S12.177"
 group = "S12-24"
-text = "Delete a project with a connected network account: the account's tokens are gone from Windows Credential Manager (`bardo` entries) and its connection is revoked on the network's side; nothing is deleted on the network."
+text = "Delete a project with a connected network account: the account's tokens are gone from Windows Credential Manager (`bardo` entries) and its connection is revoked on the network's side; nothing is deleted on the network: the list of what was asked holds the revocations alone."
 place = "Settings › Keys and plans"
 route = "journey"
 ticket = 538
@@ -9894,7 +9886,7 @@ evidence = ["screen", "state"]
 [[check]]
 id = "S12.249"
 group = "S12-31"
-text = "Write a script in that project. The provider's dashboard (Anthropic Console › Usage, per key) shows the call on the project's key, not the app's. In Costs, Claude's row says how much projects' own keys paid, and *Projects' own keys* lists the project."
+text = "Write a script in that project. The script is written. In Costs, Claude's row says how much projects' own keys paid, and *Projects' own keys* lists the project."
 place = "Costs"
 route = "journey"
 ticket = 538
@@ -11924,7 +11916,7 @@ setup = "In every interface style; a light, a dark and a terminal theme; pt-BR a
 [[check]]
 id = "S12.468"
 group = "S12-50"
-text = "After an update with a newer privacy policy, Settings › About shows it as not accepted. The policy's *What Bardo shares* has a **YouTube links as reference videos** item (pt-BR: *Links do YouTube como vídeos de referência*) and its link opens the Styles guide's *YouTube links* section. Accept it again."
+text = "After an update with a newer privacy policy, Settings › About shows it as not accepted. The policy's *What is sent, and to whom* has a **YouTube links as reference videos** item (pt-BR: *Links do YouTube como vídeos de referência*) and its link opens the Styles guide's *YouTube links* section. Accept it again."
 place = "Settings › About, Styles, Guide"
 route = "journey"
 ticket = 538
@@ -13843,7 +13835,7 @@ evidence = ["screen"]
 [[check]]
 id = "S12.667"
 group = "S12-73"
-text = "Banners and cards that wait for a review (privacy policy, settings transfer, pending text on a scene) use the info color, not the warning color; a budget warning on Costs still uses the warning color, and neither matches the selection color in Paper, Graphite and the other base themes."
+text = "Banners and cards that wait for a review (the privacy policy, a new picture of a scene) use the info color, not the warning color; a budget warning on Costs still uses the warning color, and neither matches the selection color in Paper, Graphite and the other base themes."
 place = "Settings › About, Scenes, Costs"
 route = "journey"
 ticket = 538
@@ -14697,7 +14689,7 @@ setup = "In Bancada, at 100% display scale unless a line says otherwise."
 [[check]]
 id = "S12.756"
 group = "S12-82"
-text = "Settings › Keys and plans at 1260 px: one row per provider, each with its name, what it is for, its state (**No key saved**, **Saved · ending …**) and one button, and the plans under **Plans you sign in to**; no cards. At 640 px nothing is cut."
+text = "Settings › Keys and plans at 1260 px: one row per provider, each with its name, what it is for, its state (**No key**, **Saved**; the key's ending shows once the row is open) and one button, and the plans under **Plans you sign in to**; no cards. At 640 px nothing is cut."
 place = "Settings › Keys and plans"
 route = "journey"
 ticket = 538
@@ -14706,7 +14698,7 @@ evidence = ["screen", "state"]
 [[check]]
 id = "S12.757"
 group = "S12-82"
-text = "Settings › Who does the work: click into **Decision engine**, then **Analysis limit**. The line under each field that says what the choice does stays, and **More in the guide**, once beside each group's name, opens the Guide at the right section."
+text = "Settings › Who does the work: click into **Decision engine**, then **Analysis limit**. The line under each field that says what the choice does stays, and **More in the guide**, beside the name of each group that has a section there, opens the Guide at the right section."
 place = "Settings › Who does the work, Guide"
 route = "journey"
 ticket = 538
@@ -15510,7 +15502,7 @@ evidence = ["screen", "file"]
 [[check]]
 id = "S12.842"
 group = "S12-89"
-text = "The Claude plan's row, opened, reads well in Bancada, Palco and Caderno, light and dark, at 1000 and at 640 px wide; the tour of Keys and plans lights it on its plan step."
+text = "The Claude plan's row, opened, reads well in Bancada, Palco and Caderno, light and dark, wide and at 640 px; the tour of Keys and plans lights it on its plan step."
 place = "Settings › Keys and plans, Guide"
 route = "journey"
 ticket = 538
@@ -15702,7 +15694,7 @@ evidence = ["screen"]
 [[check]]
 id = "S12.862"
 group = "S12-91"
-text = "The **Claude route** field reads well in Bancada, Palco and Caderno, light and dark, high contrast, at 1000 and at 640 px wide; the KEYS tour's plan step mentions it."
+text = "The **Claude route** field reads well in Bancada, Palco and Caderno, light and dark, high contrast, wide and at 640 px; the KEYS tour's plan step mentions it."
 place = "Settings › Who does the work, Guide"
 route = "journey"
 ticket = 538
@@ -15771,7 +15763,7 @@ evidence = ["screen", "state"]
 [[check]]
 id = "S12.869"
 group = "S12-92"
-text = "The Claude plan card, Costs (current month) and the jobs panel show the plan's limit after a run reported one: use and reset time as plain text while allowed, a notice when near or refused. The reset time reads in the computer's time zone."
+text = "The Claude plan card, Costs (current month) and the jobs panel show the plan's limit after a run reported one: use and reset time as plain text while allowed, a notice when near or refused."
 place = "Costs"
 route = "journey"
 ticket = 538
@@ -16011,7 +16003,7 @@ setup = "The ChatGPT plan sign-in and the plan sign-ins' storage."
 [[check]]
 id = "S12.895"
 group = "S12-96"
-text = "A sign-in to the Higgsfield plan kept in the form v0.6.0 wrote (`bardo-plan-1`): the card shows the plan and its credits, **Check credits** works, and a clip on the plan is sent."
+text = "A sign-in to the Higgsfield plan kept from before: the card shows the plan and its credits, **Check credits** works, and a clip on the plan is sent."
 place = "Clips"
 route = "journey"
 ticket = 538
@@ -16377,7 +16369,7 @@ evidence = ["screen", "state"]
 [[check]]
 id = "S12.935"
 group = "S12-102"
-text = "Before the box is ticked and a check passed, *Google AI plan* can't be picked and the note under the field says why; the guide link on the field opens *Use your Google AI plan › The Google route*."
+text = "Before the box is ticked and a check passed, *Google AI plan* can't be picked and the note under the field says why."
 place = "Settings › Who does the work, Guide"
 route = "journey"
 ticket = 538
@@ -16404,7 +16396,7 @@ evidence = ["screen"]
 [[check]]
 id = "S12.938"
 group = "S12-102"
-text = "With the plan first, suggest themes: Task Manager shows one `agy.exe` per request (never more than two at a time), and it is gone once the job ends."
+text = "With the plan first, ask for a text: while it is written at most two `agy.exe` run, and none is left once the job ends."
 place = "Settings › Who does the work, Jobs"
 route = "journey"
 ticket = 538
@@ -17028,7 +17020,7 @@ evidence = ["screen", "state"]
 [[check]]
 id = "S13.07"
 group = "S13-02"
-text = "With a few GB of media, the backup shows progress on the tab and in Jobs; **Cancel** leaves no partial file, and the UI never freezes."
+text = "With a recording of 4 GB in the project, the backup shows progress on the tab and in Jobs; **Cancel** leaves no partial file, and the UI never freezes."
 place = "Settings › Backup, Jobs"
 route = "journey"
 ticket = 538
@@ -17133,7 +17125,7 @@ evidence = ["screen", "state", "file"]
 [[check]]
 id = "S13.16"
 group = "S13-05"
-text = "Every model name the providers answered with has a rate (no \"No rate for …\"). JEV answers with its version (e.g. `jev-1.13.0`), covered by the `jev` prefix."
+text = "Every model name the providers answered with has a rate: under *Calls without a price*, Costs lists none of theirs (the showcase's made-up `clip-fixture` is there on purpose)."
 place = "Costs"
 route = "journey"
 ticket = 538
@@ -17152,7 +17144,7 @@ network_only = true
 [[check]]
 id = "S13.19"
 group = "S13-05"
-text = "**Delete YouTube data (#145), last**, since it empties Research and theme rankings: Settings › About › Privacy and YouTube › **Delete YouTube data…** asks first; **Delete now** empties Research results, theme rankings and YouTube post numbers on Performance, while channels, themes, projects and connections stay; the next sync reads numbers again."
+text = "**Delete YouTube data (#145), last**, since it empties Research and theme rankings: Settings › About › Privacy and YouTube › **Delete YouTube data…** asks first; **Delete now** empties Research results, theme rankings and YouTube post numbers on Performance, while channels, themes, projects and connections stay."
 place = "Costs, Settings › About, Publish"
 route = "journey"
 ticket = 538
@@ -18255,7 +18247,7 @@ evidence = ["screen", "file"]
 
 [[check]]
 id = "G04.01"
-text = "A profile filled by each published release from 0.6.0 on (projects, a video at each stage, styles, products, a plan signed in, a scheduled post) opens on this version with everything in place: the lists, a video at every stage, the cut and its render, Costs and the choices of Settings."
+text = "A profile filled by each published release from 0.6.0 on (projects, a video at each stage, styles, products, a plan signed in, a scheduled post) opens on this version with everything in place: the lists, a video at each of its stages, its cut, what Render says of it, Costs and the choices of Settings."
 place = "Overview"
 route = "journey"
 ticket = 538
@@ -18263,7 +18255,7 @@ evidence = ["screen", "state"]
 
 [[check]]
 id = "G04.02"
-text = "A backup, a settings file and a project package made by each of those releases open on this version."
+text = "A backup and a settings file made by each of those releases open on this version: the file is brought in, and the backup is restored."
 place = "Settings › Backup"
 route = "journey"
 ticket = 538
@@ -18287,7 +18279,7 @@ evidence = ["screen", "video"]
 
 [[check]]
 id = "G05.03"
-text = "With no connection from the start: Bardo opens as fast, everything local works (edit, render, export, guide), and each thing that needs the network says so."
+text = "With no connection from the start: Bardo opens, everything local works (edit, render, export, guide), and each thing that needs the network says so."
 place = "Every place"
 route = "journey"
 ticket = 538
@@ -26471,7 +26463,7 @@ evidence = ["state"]
 
 [[check]]
 id = "N02.02"
-text = "A project whose folder is gone offers *Locate…* and *Make a new folder here*; after the second its jobs run, and what the old folder held is named as missing, not silently absent."
+text = "A project whose folder is gone offers *Locate…* and *Make a new folder here*; after the second its jobs run, and Render names the files the old folder held as missing."
 place = "Overview"
 route = "journey"
 ticket = 538

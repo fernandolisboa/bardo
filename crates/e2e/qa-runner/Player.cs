@@ -505,6 +505,8 @@ sealed class Player(Run run, Stage stage, string evidenceTo, string harnessTo)
         {
             // What only passes by (a job at work) is enough to go on.
             if (step.Evidence.Count == 0) return note;
+            // The screen says it a moment after.
+            if (step.Until.Any(one => one.Query is not null || one.Asked is not null || one.File is not null)) Thread.Sleep(2000);
             Still();
             Wait();
             return note;

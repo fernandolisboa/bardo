@@ -60,13 +60,13 @@ do = "Plan the scenes"
 click = { starts = "Plan scenes", pt = "Planejar", role = "button" }
 until = [{ query = "SELECT count(*) FROM job WHERE kind = 'scene_plan' AND state = 'done'", is = "1" }]
 within = 60
-evidence = [{ check = "S7.354" }]
+evidence = [{ check = "S7.341" }, { check = "S7.354" }]
 
 [[journey.step]]
 do = "Open Jobs"
 click = { name = "Jobs", role = "tabitem", nth = 1 }
 only_the_picture = "the panel opens"
-evidence = [{ check = "S7.354" }]
+evidence = [{ check = "S7.341" }, { check = "S7.354" }]
 
 [[journey.step]]
 do = "Open Costs"

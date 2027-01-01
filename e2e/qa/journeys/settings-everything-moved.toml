@@ -82,6 +82,7 @@ until = [{ chosen = { name = "Backup", role = "listitem" } }]
 do = "Ask for a settings file"
 click = { name = "Export settings…", role = "button" }
 until = [{ shows = { name = "Password again", role = "edit" } }]
+evidence = [{ check = "S7.253" }]
 
 [[journey.step]]
 do = "Write a password"
@@ -92,6 +93,7 @@ only_the_picture = "the text in the field"
 do = "Write it again"
 fill = { field = { name = "Password again", role = "edit" }, text = "tide pools at dawn" }
 only_the_picture = "the text in the field"
+evidence = [{ check = "S7.253" }]
 
 [[journey.step]]
 do = "Save it"

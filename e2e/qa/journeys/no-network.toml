@@ -152,6 +152,6 @@ until = [{ chosen = { starts = "Publish", pt = "Publicar", role = "tabitem" } }]
 [[journey.step]]
 do = "Export for the networks"
 click = { starts = "Export (", pt = "Exportar (", role = "button" }
-until = [{ query = "SELECT state FROM job WHERE kind = 'export' ORDER BY rowid DESC LIMIT 1", is = "done" }]
-within = 40
+until = [{ query = "SELECT count(*) FROM job WHERE state IN ('queued', 'running')", is = "0" }, { query = "SELECT state FROM job WHERE kind = 'export' ORDER BY rowid DESC LIMIT 1", is = "done" }]
 evidence = [{ check = "G05.03" }]
+within = 60

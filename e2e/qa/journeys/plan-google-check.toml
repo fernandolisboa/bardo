@@ -185,6 +185,12 @@ click = { name = "Who does the work", role = "listitem" }
 until = [{ chosen = { name = "Who does the work", role = "listitem" } }]
 
 [[journey.step]]
+do = "Show who writes"
+hover = { name = "Text", role = "group" }
+only_the_picture = "it rolls into view"
+evidence = [{ check = "S12.937" }]
+
+[[journey.step]]
 do = "Show the route"
 hover = { name = "When the plan's limit is reached, use the Gemini key", role = "checkbox" }
 only_the_picture = "it rolls into view"
@@ -231,6 +237,11 @@ until = [{ chosen = { name = "Settings", nth = 1, role = "tabitem" } }]
 do = "Open Google AI plan's row"
 click = { name = "Set up: Google AI plan", role = "button" }
 until = [{ shows = { name = "Close: Google AI plan", role = "button" } }]
+
+[[journey.step]]
+do = "Tick the terms"
+click = { name = "I read this and want Bardo to use my Google AI plan", role = "checkbox" }
+until = [{ chosen = { name = "I read this and want Bardo to use my Google AI plan", role = "checkbox" } }]
 
 [[journey.step]]
 do = "Check the plan"

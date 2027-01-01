@@ -50,6 +50,12 @@ click = { name = "Test key", role = "button" }
 until = [{ asked = "claude-key-check", times = 1 }]
 evidence = [{ check = "S3.04" }]
 
+[[journey.step]]
+do = "Go back to the list"
+click = { name = "Back to Keys and plans", role = "button" }
+until = [{ hides = { name = "Back to Keys and plans", role = "button" } }]
+evidence = [{ check = "S3.04" }]
+
 [[journey]]
 id = "keys-right-and-wrong"
 about = "Tests a key that works and one that is refused, then removes it"
@@ -67,6 +73,22 @@ evidence = [
     { check = "S12.886" },
     { check = "S12.758" },
 ]
+
+[[journey.step]]
+do = "Open its steps"
+click = { name = "Step by step", role = "button" }
+until = [{ shows = { name = "Back to Keys and plans", role = "button" } }]
+evidence = [{ check = "S12.886" }, { check = "S12.758" }]
+
+[[journey.step]]
+do = "Go back to the list"
+click = { name = "Back to Keys and plans", role = "button" }
+until = [{ hides = { name = "Back to Keys and plans", role = "button" } }]
+
+[[journey.step]]
+do = "Go to the empty field"
+click = { nth = 2, role = "edit" }
+only_the_picture = "the caret shows"
 
 [[journey.step]]
 do = "Write a key"

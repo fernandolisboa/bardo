@@ -1,6 +1,6 @@
 about = "The tours of the places where a video is made, and of who does the work"
 seed = "showcase"
-prepare = [["save-keys"]]
+prepare = [["save-keys"], ["render", "all"], ["set", "WITH RECURSIVE at(n) AS (SELECT 0 UNION ALL SELECT n + 1 FROM at WHERE n < 100) INSERT INTO retention_point (publication_id, elapsed, watch, read_at) SELECT p.id, n * 100, 10000 - n * 20 - (n > 12) * 1800 - (n > 47) * 1500 - (n > 71) * 1100, 1798700000000 FROM publication p, at WHERE p.network = 'youtube'"]]
 window = { width = 1260, height = 900 }
 
 [[journey]]
@@ -47,16 +47,19 @@ evidence = [{ check = "S12.67", look = true }]
 do = "Start its tour"
 press = "shift+f1"
 until = [{ shows = { name = "Next", role = "button", pt = "Próximo" } }]
+evidence = [{ check = "S12.67" }]
 
 [[journey.step]]
 do = "Go to step 2"
 press = "right"
 only_the_picture = "where the card stands is a picture"
+evidence = [{ check = "S12.67" }]
 
 [[journey.step]]
 do = "Go to step 3"
 press = "right"
 only_the_picture = "where the card stands is a picture"
+evidence = [{ check = "S12.67" }]
 
 [[journey.step]]
 do = "Go to step 4"
@@ -68,11 +71,13 @@ evidence = [{ check = "S12.67", look = true }]
 do = "Go to step 5"
 press = "right"
 only_the_picture = "where the card stands is a picture"
+evidence = [{ check = "S12.67" }]
 
 [[journey.step]]
 do = "Go to step 6"
 press = "right"
 only_the_picture = "where the card stands is a picture"
+evidence = [{ check = "S12.67" }]
 
 [[journey.step]]
 do = "Leave it"
@@ -109,16 +114,19 @@ until = [{ hides = { name = "Search or go to…", role = "edit" } }]
 do = "Start its tour"
 press = "shift+f1"
 until = [{ shows = { name = "Next", role = "button", pt = "Próximo" } }]
+evidence = [{ check = "S12.67" }]
 
 [[journey.step]]
 do = "Go to step 2"
 press = "right"
 only_the_picture = "where the card stands is a picture"
+evidence = [{ check = "S12.67" }]
 
 [[journey.step]]
 do = "Go to step 3"
 press = "right"
 only_the_picture = "where the card stands is a picture"
+evidence = [{ check = "S12.67" }]
 
 [[journey.step]]
 do = "Go to step 4"
@@ -130,21 +138,25 @@ evidence = [{ check = "S12.67", look = true }]
 do = "Go to step 5"
 press = "right"
 only_the_picture = "where the card stands is a picture"
+evidence = [{ check = "S12.67" }]
 
 [[journey.step]]
 do = "Go to step 6"
 press = "right"
 only_the_picture = "where the card stands is a picture"
+evidence = [{ check = "S12.67" }]
 
 [[journey.step]]
 do = "Go to step 7"
 press = "right"
 only_the_picture = "where the card stands is a picture"
+evidence = [{ check = "S12.67" }]
 
 [[journey.step]]
 do = "Go to step 8"
 press = "right"
 only_the_picture = "where the card stands is a picture"
+evidence = [{ check = "S12.67" }]
 
 [[journey.step]]
 do = "Leave it"
@@ -181,16 +193,19 @@ until = [{ hides = { name = "Search or go to…", role = "edit" } }]
 do = "Start its tour"
 press = "shift+f1"
 until = [{ shows = { name = "Next", role = "button", pt = "Próximo" } }]
+evidence = [{ check = "S12.67" }]
 
 [[journey.step]]
 do = "Go to step 2"
 press = "right"
 only_the_picture = "where the card stands is a picture"
+evidence = [{ check = "S12.67" }]
 
 [[journey.step]]
 do = "Go to step 3"
 press = "right"
 only_the_picture = "where the card stands is a picture"
+evidence = [{ check = "S12.67" }]
 
 [[journey.step]]
 do = "Go to step 4"
@@ -208,11 +223,13 @@ evidence = [{ check = "S12.67", look = true }]
 do = "Go to step 6"
 press = "right"
 only_the_picture = "where the card stands is a picture"
+evidence = [{ check = "S12.67" }]
 
 [[journey.step]]
 do = "Go to step 7"
 press = "right"
 only_the_picture = "where the card stands is a picture"
+evidence = [{ check = "S12.67" }]
 
 [[journey.step]]
 do = "Leave it"
@@ -249,16 +266,19 @@ until = [{ hides = { name = "Search or go to…", role = "edit" } }]
 do = "Start its tour"
 press = "shift+f1"
 until = [{ shows = { name = "Next", role = "button", pt = "Próximo" } }]
+evidence = [{ check = "S12.67" }]
 
 [[journey.step]]
 do = "Go to step 2"
 press = "right"
 only_the_picture = "where the card stands is a picture"
+evidence = [{ check = "S12.67" }]
 
 [[journey.step]]
 do = "Go to step 3"
 press = "right"
 only_the_picture = "where the card stands is a picture"
+evidence = [{ check = "S12.67" }]
 
 [[journey.step]]
 do = "Go to step 4"
@@ -270,6 +290,7 @@ evidence = [{ check = "S12.67", look = true }]
 do = "Go to step 5"
 press = "right"
 only_the_picture = "where the card stands is a picture"
+evidence = [{ check = "S12.67" }]
 
 [[journey.step]]
 do = "Leave it"
@@ -306,31 +327,37 @@ until = [{ hides = { name = "Search or go to…", role = "edit" } }]
 do = "Start its tour"
 press = "shift+f1"
 until = [{ shows = { name = "Next", role = "button", pt = "Próximo" } }]
+evidence = [{ check = "S12.67" }]
 
 [[journey.step]]
 do = "Go to step 2"
 press = "right"
 only_the_picture = "where the card stands is a picture"
+evidence = [{ check = "S12.67" }]
 
 [[journey.step]]
 do = "Go to step 3"
 press = "right"
 only_the_picture = "where the card stands is a picture"
+evidence = [{ check = "S12.67" }]
 
 [[journey.step]]
 do = "Go to step 4"
 press = "right"
 only_the_picture = "where the card stands is a picture"
+evidence = [{ check = "S12.67" }]
 
 [[journey.step]]
 do = "Go to step 5"
 press = "right"
 only_the_picture = "where the card stands is a picture"
+evidence = [{ check = "S12.67" }]
 
 [[journey.step]]
 do = "Go to step 6"
 press = "right"
 only_the_picture = "where the card stands is a picture"
+evidence = [{ check = "S12.67" }]
 
 [[journey.step]]
 do = "Go to step 7"
@@ -371,26 +398,31 @@ only_the_picture = "the stage is open"
 do = "Start its tour"
 press = "shift+f1"
 until = [{ shows = { name = "Next", role = "button", pt = "Próximo" } }]
+evidence = [{ check = "S12.67" }]
 
 [[journey.step]]
 do = "Go to step 2"
 press = "right"
 only_the_picture = "where the card stands is a picture"
+evidence = [{ check = "S12.67" }]
 
 [[journey.step]]
 do = "Go to step 3"
 press = "right"
 only_the_picture = "where the card stands is a picture"
+evidence = [{ check = "S12.67" }]
 
 [[journey.step]]
 do = "Go to step 4"
 press = "right"
 only_the_picture = "where the card stands is a picture"
+evidence = [{ check = "S12.67" }]
 
 [[journey.step]]
 do = "Go to step 5"
 press = "right"
 only_the_picture = "where the card stands is a picture"
+evidence = [{ check = "S12.67" }]
 
 [[journey.step]]
 do = "Go to step 6"
@@ -402,6 +434,7 @@ evidence = [{ check = "S12.67", look = true }]
 do = "Go to step 7"
 press = "right"
 only_the_picture = "where the card stands is a picture"
+evidence = [{ check = "S12.67" }]
 
 [[journey.step]]
 do = "Leave it"
@@ -418,21 +451,25 @@ evidence = [{ check = "S12.67", look = true }]
 do = "Start its tour"
 press = "shift+f1"
 until = [{ shows = { name = "Next", role = "button", pt = "Próximo" } }]
+evidence = [{ check = "S12.67" }]
 
 [[journey.step]]
 do = "Go to step 2"
 press = "right"
 only_the_picture = "where the card stands is a picture"
+evidence = [{ check = "S12.67" }]
 
 [[journey.step]]
 do = "Go to step 3"
 press = "right"
 only_the_picture = "where the card stands is a picture"
+evidence = [{ check = "S12.67" }]
 
 [[journey.step]]
 do = "Go to step 4"
 press = "right"
 only_the_picture = "where the card stands is a picture"
+evidence = [{ check = "S12.67" }]
 
 [[journey.step]]
 do = "Go to step 5"
@@ -444,6 +481,7 @@ evidence = [{ check = "S12.67", look = true }]
 do = "Go to step 6"
 press = "right"
 only_the_picture = "where the card stands is a picture"
+evidence = [{ check = "S12.67" }]
 
 [[journey.step]]
 do = "Leave it"
@@ -513,26 +551,31 @@ evidence = [{ check = "S12.67", look = true }]
 do = "Start its tour"
 press = "shift+f1"
 until = [{ shows = { name = "Next", role = "button", pt = "Próximo" } }]
+evidence = [{ check = "S12.67" }]
 
 [[journey.step]]
 do = "Go to step 2"
 press = "right"
 only_the_picture = "where the card stands is a picture"
+evidence = [{ check = "S12.67" }]
 
 [[journey.step]]
 do = "Go to step 3"
 press = "right"
 only_the_picture = "where the card stands is a picture"
+evidence = [{ check = "S12.67" }]
 
 [[journey.step]]
 do = "Go to step 4"
 press = "right"
 only_the_picture = "where the card stands is a picture"
+evidence = [{ check = "S12.67" }]
 
 [[journey.step]]
 do = "Go to step 5"
 press = "right"
 only_the_picture = "where the card stands is a picture"
+evidence = [{ check = "S12.67" }]
 
 [[journey.step]]
 do = "Go to step 6"
@@ -634,11 +677,13 @@ only_the_picture = "the stage is open"
 do = "Start its tour"
 press = "shift+f1"
 until = [{ shows = { name = "Next", role = "button", pt = "Próximo" } }]
+evidence = [{ check = "S12.67" }]
 
 [[journey.step]]
 do = "Go to step 2"
 press = "right"
 only_the_picture = "where the card stands is a picture"
+evidence = [{ check = "S12.67" }]
 
 [[journey.step]]
 do = "Go to step 3"
@@ -650,21 +695,25 @@ evidence = [{ check = "S12.67", look = true }]
 do = "Go to step 4"
 press = "right"
 only_the_picture = "where the card stands is a picture"
+evidence = [{ check = "S12.67" }]
 
 [[journey.step]]
 do = "Go to step 5"
 press = "right"
 only_the_picture = "where the card stands is a picture"
+evidence = [{ check = "S12.67" }]
 
 [[journey.step]]
 do = "Go to step 6"
 press = "right"
 only_the_picture = "where the card stands is a picture"
+evidence = [{ check = "S12.67" }]
 
 [[journey.step]]
 do = "Go to step 7"
 press = "right"
 only_the_picture = "where the card stands is a picture"
+evidence = [{ check = "S12.67" }]
 
 [[journey.step]]
 do = "Leave it"
@@ -705,26 +754,31 @@ evidence = [{ check = "S12.67", look = true }]
 do = "Go to step 2"
 press = "right"
 only_the_picture = "where the card stands is a picture"
+evidence = [{ check = "S12.67" }]
 
 [[journey.step]]
 do = "Go to step 3"
 press = "right"
 only_the_picture = "where the card stands is a picture"
+evidence = [{ check = "S12.67" }]
 
 [[journey.step]]
 do = "Go to step 4"
 press = "right"
 only_the_picture = "where the card stands is a picture"
+evidence = [{ check = "S12.67" }]
 
 [[journey.step]]
 do = "Go to step 5"
 press = "right"
 only_the_picture = "where the card stands is a picture"
+evidence = [{ check = "S12.67" }]
 
 [[journey.step]]
 do = "Go to step 6"
 press = "right"
 only_the_picture = "where the card stands is a picture"
+evidence = [{ check = "S12.67" }]
 
 [[journey.step]]
 do = "Go to step 7"
@@ -738,6 +792,11 @@ click = { name = "Finish", role = "button", pt = "Concluir" }
 until = [{ hides = { name = "Back", role = "button" } }]
 
 [[journey.step]]
+do = "Select a still"
+click = { starts = "Scene 1", pt = "Cena 1", role = "listitem" }
+only_the_picture = "the inspector shows it"
+
+[[journey.step]]
 do = "Start part 2"
 click = { starts = "Editor tour", pt = "Tour do editor", role = "button" }
 until = [{ shows = { name = "Next", role = "button", pt = "Próximo" } }]
@@ -745,14 +804,15 @@ evidence = [{ check = "S12.67", look = true }]
 
 [[journey.step]]
 do = "Go to step 2"
-press = "right"
-only_the_picture = "where the card stands is a picture"
-evidence = [{ check = "S12.67", look = true }]
+click = { name = "Next", pt = "Próximo", role = "button" }
+until = [{ shows = { name = "Back", role = "button" } }]
+evidence = [{ check = "S12.67" }]
 
 [[journey.step]]
 do = "Go to step 3"
 press = "right"
 only_the_picture = "where the card stands is a picture"
+evidence = [{ check = "S12.67" }]
 
 [[journey.step]]
 do = "Go to step 4"
@@ -764,16 +824,19 @@ evidence = [{ check = "S12.67", look = true }]
 do = "Go to step 5"
 press = "right"
 only_the_picture = "where the card stands is a picture"
+evidence = [{ check = "S12.67" }]
 
 [[journey.step]]
 do = "Go to step 6"
 press = "right"
 only_the_picture = "where the card stands is a picture"
+evidence = [{ check = "S12.67" }]
 
 [[journey.step]]
 do = "Go to step 7"
 press = "right"
 only_the_picture = "where the card stands is a picture"
+evidence = [{ check = "S12.67" }]
 
 [[journey.step]]
 do = "Finish part 2"

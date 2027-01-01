@@ -25,7 +25,6 @@ until = [{ query = "SELECT count(*) FROM job WHERE kind = 'theme_suggestion' AND
 within = 30
 evidence = [
     { check = "S7.340" },
-    { check = "S7.341" },
     { check = "S12.938" },
 ]
 
@@ -41,14 +40,13 @@ click = { name = "Jobs", role = "tabitem", nth = 1 }
 only_the_picture = "the panel opens"
 evidence = [
     { check = "S7.340" },
-    { check = "S7.341" },
 ]
 
 [[journey.step]]
 do = "Open Costs"
 click = { name = "Costs", role = "tabitem", nth = 1 }
 until = [{ chosen = { name = "Costs", role = "tabitem", nth = 1 } }]
-evidence = [{ check = "S12.940", expect = [{ query = "SELECT count(*) FROM cost_record WHERE provider = 'google-plan' AND amount_micros = 0", is = "1" }] }]
+evidence = [{ check = "S7.340" }, { check = "S12.940", expect = [{ query = "SELECT count(*) FROM cost_record WHERE provider = 'google-plan' AND amount_micros = 0", is = "1" }] }]
 
 [[journey]]
 id = "google-plan-quota"
@@ -90,6 +88,12 @@ evidence = [
     { check = "S7.343", expect = [{ shows = { starts = "Use the Gemini key for this job", pt = "Usar", role = "button" } }, { shows = { starts = "Try again after the reset", pt = "Tentar", role = "button" } }, { query = "SELECT count(*) FROM cost_record WHERE purpose = 'script' AND model NOT LIKE '%fixture%'", is = "0" }] },
     { check = "S7.362", expect = [{ shows = { starts = "Use the Gemini key for this job", pt = "Usar", role = "button" } }, { shows = { starts = "Try again after the reset", pt = "Tentar", role = "button" } }, { query = "SELECT count(*) FROM cost_record WHERE purpose = 'script' AND model NOT LIKE '%fixture%'", is = "0" }] },
 ]
+
+[[journey.step]]
+do = "Open its details"
+click = { name = "Details", nth = 1, role = "button" }
+only_the_picture = "its details open"
+evidence = [{ check = "S7.343" }]
 
 [[journey.step]]
 do = "Use the key for this job"

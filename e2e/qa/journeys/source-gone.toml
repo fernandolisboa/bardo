@@ -28,6 +28,7 @@ until = [{ shows = { name = "Remove", role = "button" } }]
 do = "Remove it"
 click = { name = "Remove", role = "button" }
 until = [{ query = "SELECT count(*) FROM source_video WHERE file_name = 'night-sky-live-ep-12.mp4'", is = "0" }]
+evidence = [{ check = "Q709.06" }]
 
 [[journey.step]]
 do = "Delete its file too"
@@ -47,7 +48,11 @@ evidence = [{ check = "Q709.06" }]
 [[journey.step]]
 do = "Open its cut"
 click = { starts = "Edit", pt = "Ed", role = "tabitem" }
-only_the_picture = "the editor opens"
+until = [{ shows = { name = "Split (S)", role = "button" } }]
+
+[[journey.step]]
+do = "Give the editor a moment"
+harness = ["machine", "wait", "4"]
 evidence = [{ check = "Q709.06" }]
 
 [[journey.step]]

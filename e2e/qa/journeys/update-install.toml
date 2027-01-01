@@ -25,6 +25,16 @@ click = { name = "Jobs", role = "tabitem", nth = 1 }
 only_the_picture = "the panel opens"
 
 [[journey.step]]
+do = "Open the list of projects"
+click = { name = "Project", role = "combobox" }
+until = [{ shows = { name = "All projects", role = "text" } }]
+
+[[journey.step]]
+do = "See the jobs of none too"
+click = { name = "All projects", role = "text" }
+only_the_picture = "the list closes"
+
+[[journey.step]]
 do = "Wait for the release to be read"
 until = [{ shows = { name = "Download", role = "button", nth = 1 } }]
 within = 60

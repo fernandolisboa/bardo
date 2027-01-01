@@ -156,6 +156,16 @@ until = [{ shows = { name = "Step by step", role = "button" } }]
 do = "Open BytePlus ModelArk's steps"
 click = { name = "Step by step", role = "button" }
 until = [{ shows = { name = "Back to Keys and plans", role = "button" } }]
+
+[[journey.step]]
+do = "Let its steps draw"
+harness = ["machine", "wait", "2"]
+evidence = [{ check = "S1.11" }]
+
+[[journey.step]]
+do = "Roll to the last steps"
+hover = { name = "Save key", role = "button" }
+only_the_picture = "they roll into view"
 evidence = [{ check = "S1.11" }]
 
 [[journey.step]]
@@ -246,4 +256,8 @@ evidence = [{ check = "S3.01" }]
 do = "Open the same in the guide"
 click = { name = "Open in the guide", role = "button" }
 until = [{ hides = { name = "Open in the guide", role = "button" } }]
+
+[[journey.step]]
+do = "Let the page draw"
+harness = ["machine", "wait", "2"]
 evidence = [{ check = "S3.01" }]

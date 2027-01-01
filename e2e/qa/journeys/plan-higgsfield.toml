@@ -76,6 +76,18 @@ until = [{ file = "{exports}/logs.txt" }]
 evidence = [{ check = "S3.36", files = ["{exports}/logs.txt"] }]
 
 [[journey.step]]
+do = "Look for the renewal too"
+harness = ["machine", "search", "{exports}/logs-refresh.txt", "plan-refresh", "{local}/logs"]
+until = [{ file = "{exports}/logs-refresh.txt" }]
+evidence = [{ check = "S3.36", files = ["{exports}/logs-refresh.txt"] }]
+
+[[journey.step]]
+do = "Look for the client id too"
+harness = ["machine", "search", "{exports}/logs-client.txt", "client_id", "{local}/logs"]
+until = [{ file = "{exports}/logs-client.txt" }]
+evidence = [{ check = "S3.36", files = ["{exports}/logs-client.txt"] }]
+
+[[journey.step]]
 do = "Close Bardo"
 bardo = "close"
 

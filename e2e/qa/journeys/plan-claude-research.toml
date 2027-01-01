@@ -18,6 +18,12 @@ id = "plan-dossier-research"
 about = "Researches a video's topic"
 
 [[journey.step]]
+do = "Open Costs first"
+click = { name = "Costs", nth = 1, role = "tabitem" }
+until = [{ chosen = { name = "Costs", nth = 1, role = "tabitem" } }]
+evidence = [{ check = "S7.297" }]
+
+[[journey.step]]
 do = "Open the search"
 press = "ctrl+k"
 until = [{ shows = { name = "Search or go to…", role = "edit" } }]
@@ -59,6 +65,12 @@ evidence = [{ check = "S7.297" }]
 [[journey]]
 id = "plan-product-research"
 about = "Researches a product"
+
+[[journey.step]]
+do = "Open Costs first"
+click = { name = "Costs", nth = 1, role = "tabitem" }
+until = [{ chosen = { name = "Costs", nth = 1, role = "tabitem" } }]
+evidence = [{ check = "S7.297" }]
 
 [[journey.step]]
 do = "Open Products"

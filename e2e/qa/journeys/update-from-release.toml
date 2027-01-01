@@ -64,7 +64,6 @@ evidence = [
     { check = "S12.431" },
     { check = "S12.907" },
     { check = "S12.915" },
-    { check = "S12.687" },
 ]
 
 [[journey.step]]
@@ -92,6 +91,17 @@ evidence = [
 do = "Read it"
 click = { name = "Read the privacy policy", role = "button" }
 until = [{ chosen = { name = "Guide", nth = 1, role = "tabitem" } }]
+evidence = [{ check = "S12.468" }]
+
+[[journey.step]]
+do = "Go to what is sent"
+click = { name = "What is sent, and to whom", role = "button" }
+only_the_picture = "the page rolls to it"
+
+[[journey.step]]
+do = "Roll to the item about YouTube links"
+wheel = { over = { at = [660, 700], role = "window" }, notches = -12 }
+only_the_picture = "it rolls into view"
 evidence = [{ check = "S12.468" }]
 
 [[journey.step]]

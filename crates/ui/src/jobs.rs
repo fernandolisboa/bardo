@@ -630,7 +630,7 @@ impl JobsPanel {
                         None => tr(bardo, Text::JobRetryAfterReset).to_string(),
                     };
                     buttons.push(
-                        kit::button(
+                        kit::long_button(
                             SharedString::from(format!("job-after-reset-{id}")),
                             SharedString::from(label),
                             kit::Rank::Secondary,
@@ -665,7 +665,7 @@ impl JobsPanel {
                         (ClaudeRoute::Plan, _) => tr(bardo, Text::JobUsePlan).to_string(),
                     };
                     buttons.push(
-                        kit::button(
+                        kit::long_button(
                             SharedString::from(format!("job-other-route-{id}")),
                             SharedString::from(label),
                             kit::Rank::Secondary,

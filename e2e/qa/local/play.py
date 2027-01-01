@@ -717,6 +717,11 @@ class Player:
                     held = time.time()
                     if held > until:
                         raise Stop(wrong)
+        if self.bardo and step["evidence"] and any(one.get(unseen) is not None for one in step["until"] for unseen in ("query", "asked", "file")):
+            # The screen says it a moment after.
+            time.sleep(2)
+            if wrong := next((why for holds, why in map(self.read, step["until"]) if not holds), None):
+                raise Stop(wrong)
         if self.bardo and (step["evidence"] or not step["until"]):
             self.settle()
         if before is not None and not self.changed(before):

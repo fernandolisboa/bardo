@@ -81,31 +81,31 @@ evidence = [{ check = "S12.52" }]
 do = "Go to step 2"
 press = "right"
 only_the_picture = "where the card stands is a picture"
-evidence = [{ check = "S12.52" }]
+evidence = [{ check = "S12.842" }, { check = "S12.862" }, { check = "S12.52" }]
 
 [[journey.step]]
 do = "Go to step 3"
 press = "right"
 only_the_picture = "where the card stands is a picture"
-evidence = [{ check = "S12.52" }]
+evidence = [{ check = "S12.842" }, { check = "S12.862" }, { check = "S12.52" }]
 
 [[journey.step]]
 do = "Go to step 4"
 press = "right"
 only_the_picture = "where the card stands is a picture"
-evidence = [{ check = "S12.52" }]
+evidence = [{ check = "S12.842" }, { check = "S12.862" }, { check = "S12.52" }]
 
 [[journey.step]]
 do = "Go to step 5"
 press = "right"
 only_the_picture = "where the card stands is a picture"
-evidence = [{ check = "S12.52" }]
+evidence = [{ check = "S12.842" }, { check = "S12.862" }, { check = "S12.52" }]
 
 [[journey.step]]
 do = "Go to step 6"
 press = "right"
 only_the_picture = "where the card stands is a picture"
-evidence = [{ check = "S12.52" }]
+evidence = [{ check = "S12.842" }, { check = "S12.862" }, { check = "S12.52" }]
 
 [[journey.step]]
 do = "Leave it"
@@ -179,19 +179,38 @@ until = [{ shows = { name = "Reset tours", role = "button" } }]
 do = "Reset the tours"
 click = { name = "Reset tours", role = "button" }
 until = [{ hides = { name = "Reset tours", role = "button" } }]
-evidence = [{ check = "S12.52" }]
 
 [[journey.step]]
 do = "Open Keys and plans"
 click = { name = "Keys and plans", role = "listitem" }
 until = [{ chosen = { name = "Keys and plans", role = "listitem" } }]
+
+[[journey.step]]
+do = "See New in the help menu"
+click = { name = "Tour this screen", role = "button" }
+until = [{ shows = { name = "Reset tours", role = "button" } }]
 evidence = [{ check = "S12.52" }]
+
+[[journey.step]]
+do = "Close the menu"
+press = "escape"
+until = [{ hides = { name = "Reset tours", role = "button" } }]
 
 [[journey.step]]
 do = "Open Networks"
 click = { name = "Networks", role = "listitem" }
 until = [{ chosen = { name = "Networks", role = "listitem" } }]
+
+[[journey.step]]
+do = "See New in the help menu"
+click = { name = "Tour this screen", role = "button" }
+until = [{ shows = { name = "Reset tours", role = "button" } }]
 evidence = [{ check = "S12.52" }]
+
+[[journey.step]]
+do = "Close the menu"
+press = "escape"
+until = [{ hides = { name = "Reset tours", role = "button" } }]
 
 [[journey]]
 id = "keys-f1"

@@ -1,6 +1,6 @@
 about = "Keys and plans in every look, with and without the Jobs panel"
 seed = "showcase"
-prepare = [["save-keys"]]
+prepare = [["save-keys"], ["machine", "forget-key", "kling"]]
 window = { width = 1260, height = 780 }
 
 [[journey]]

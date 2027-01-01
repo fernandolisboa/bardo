@@ -108,6 +108,18 @@ id = "lyria-sings"
 about = "Hears a track that is short and may sing before using it"
 
 [[journey.step]]
+do = "Close Bardo"
+bardo = "close"
+
+[[journey.step]]
+do = "Leave no budget in the way"
+harness = ["set", "DELETE FROM budget"]
+
+[[journey.step]]
+do = "Open Bardo"
+bardo = "open"
+
+[[journey.step]]
 do = "Open the search"
 press = "ctrl+k"
 until = [{ shows = { name = "Search or go to…", role = "edit" } }]

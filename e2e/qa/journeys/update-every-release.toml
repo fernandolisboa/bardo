@@ -107,25 +107,43 @@ evidence = [{ check = "G04.01" }]
 do = "Open its Scenes"
 click = { starts = "Scenes", pt = "Cenas", role = "tabitem" }
 only_the_picture = "the stage is open"
+
+[[journey.step]]
+do = "Let its Scenes draw"
+harness = ["machine", "wait", "1"]
 evidence = [{ check = "G04.01" }]
 
 [[journey.step]]
 do = "Open its Clips"
 click = { starts = "Clips", pt = "Clipes", role = "tabitem" }
 only_the_picture = "the stage is open"
+
+[[journey.step]]
+do = "Let its Clips draw"
+harness = ["machine", "wait", "1"]
 evidence = [{ check = "G04.01" }]
 
 [[journey.step]]
 do = "Open its Render"
 click = { starts = "Render", pt = "Renderizar", role = "tabitem" }
-only_the_picture = "the stage is open"
+until = [{ shows = { name = "Check again", role = "button" } }]
+evidence = [{ check = "G04.01" }]
+within = 60
+
+[[journey.step]]
+do = "Open its cut"
+click = { starts = "Edit", role = "tabitem" }
+until = [{ shows = { name = "Split (S)", role = "button" } }]
+
+[[journey.step]]
+do = "Let the cut draw"
+harness = ["machine", "wait", "4"]
 evidence = [{ check = "G04.01" }]
 
 [[journey.step]]
-do = "Open its Publish"
-click = { starts = "Publish", pt = "Publicar", role = "tabitem" }
-only_the_picture = "the stage is open"
-evidence = [{ check = "G04.01" }]
+do = "Leave the editor"
+click = { name = "Videos", nth = 1, role = "button" }
+until = [{ shows = { starts = "Render", role = "tabitem" } }]
 
 [[journey.step]]
 do = "Go back to the videos"
@@ -184,7 +202,7 @@ until = [{ window = "file" }]
 do = "Pick the one it made"
 choose_file = "{repository}/e2e/qa/profiles/v0.6.0.zip"
 until = [{ shows = { name = "Restore and restart", role = "button" } }]
-within = 60
+within = 40
 evidence = [{ check = "G04.02" }]
 
 [[journey.step]]
@@ -225,6 +243,48 @@ evidence = [{ check = "G04.02" }]
 do = "Open the list of projects"
 click = { name = "Switch project", role = "button" }
 only_the_picture = "the list is open"
+
+[[journey.step]]
+do = "Close the list of projects"
+press = "escape"
+only_the_picture = "it closes"
+
+[[journey.step]]
+do = "Open Settings"
+click = { name = "Settings", nth = 1, role = "tabitem" }
+until = [{ chosen = { name = "Settings", nth = 1, role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open Backup"
+click = { name = "Backup", role = "listitem" }
+until = [{ chosen = { name = "Backup", role = "listitem" } }]
+
+[[journey.step]]
+do = "Ask again for the backup to restore"
+click = { name = "Restore from a file…", role = "button" }
+until = [{ window = "file" }]
+
+[[journey.step]]
+do = "Pick it"
+choose_file = "{repository}/e2e/qa/profiles/v0.6.0.zip"
+until = [{ shows = { name = "Restore and restart", role = "button" } }]
+within = 40
+
+[[journey.step]]
+do = "Restore it"
+click = { name = "Restore and restart", role = "button" }
+until = [{ closed = true }]
+within = 90
+
+[[journey.step]]
+do = "Wait for Bardo to start again"
+bardo = "again"
+
+[[journey.step]]
+do = "Open what came back"
+click = { name = "Videos", nth = 1, role = "tabitem" }
+until = [{ chosen = { name = "Videos", nth = 1, role = "tabitem" } }]
+evidence = [{ check = "G04.02" }]
 
 [[journey]]
 id = "release-0-7-0"
@@ -328,25 +388,43 @@ evidence = [{ check = "G04.01" }]
 do = "Open its Scenes"
 click = { starts = "Scenes", pt = "Cenas", role = "tabitem" }
 only_the_picture = "the stage is open"
+
+[[journey.step]]
+do = "Let its Scenes draw"
+harness = ["machine", "wait", "1"]
 evidence = [{ check = "G04.01" }]
 
 [[journey.step]]
 do = "Open its Clips"
 click = { starts = "Clips", pt = "Clipes", role = "tabitem" }
 only_the_picture = "the stage is open"
+
+[[journey.step]]
+do = "Let its Clips draw"
+harness = ["machine", "wait", "1"]
 evidence = [{ check = "G04.01" }]
 
 [[journey.step]]
 do = "Open its Render"
 click = { starts = "Render", pt = "Renderizar", role = "tabitem" }
-only_the_picture = "the stage is open"
+until = [{ shows = { name = "Check again", role = "button" } }]
+evidence = [{ check = "G04.01" }]
+within = 60
+
+[[journey.step]]
+do = "Open its cut"
+click = { starts = "Edit", role = "tabitem" }
+until = [{ shows = { name = "Split (S)", role = "button" } }]
+
+[[journey.step]]
+do = "Let the cut draw"
+harness = ["machine", "wait", "4"]
 evidence = [{ check = "G04.01" }]
 
 [[journey.step]]
-do = "Open its Publish"
-click = { starts = "Publish", pt = "Publicar", role = "tabitem" }
-only_the_picture = "the stage is open"
-evidence = [{ check = "G04.01" }]
+do = "Leave the editor"
+click = { name = "Videos", nth = 1, role = "button" }
+until = [{ shows = { starts = "Render", role = "tabitem" } }]
 
 [[journey.step]]
 do = "Go back to the videos"
@@ -405,7 +483,7 @@ until = [{ window = "file" }]
 do = "Pick the one it made"
 choose_file = "{repository}/e2e/qa/profiles/v0.7.0.zip"
 until = [{ shows = { name = "Restore and restart", role = "button" } }]
-within = 60
+within = 40
 evidence = [{ check = "G04.02" }]
 
 [[journey.step]]
@@ -446,6 +524,48 @@ evidence = [{ check = "G04.02" }]
 do = "Open the list of projects"
 click = { name = "Switch project", role = "button" }
 only_the_picture = "the list is open"
+
+[[journey.step]]
+do = "Close the list of projects"
+press = "escape"
+only_the_picture = "it closes"
+
+[[journey.step]]
+do = "Open Settings"
+click = { name = "Settings", nth = 1, role = "tabitem" }
+until = [{ chosen = { name = "Settings", nth = 1, role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open Backup"
+click = { name = "Backup", role = "listitem" }
+until = [{ chosen = { name = "Backup", role = "listitem" } }]
+
+[[journey.step]]
+do = "Ask again for the backup to restore"
+click = { name = "Restore from a file…", role = "button" }
+until = [{ window = "file" }]
+
+[[journey.step]]
+do = "Pick it"
+choose_file = "{repository}/e2e/qa/profiles/v0.7.0.zip"
+until = [{ shows = { name = "Restore and restart", role = "button" } }]
+within = 40
+
+[[journey.step]]
+do = "Restore it"
+click = { name = "Restore and restart", role = "button" }
+until = [{ closed = true }]
+within = 90
+
+[[journey.step]]
+do = "Wait for Bardo to start again"
+bardo = "again"
+
+[[journey.step]]
+do = "Open what came back"
+click = { name = "Videos", nth = 1, role = "tabitem" }
+until = [{ chosen = { name = "Videos", nth = 1, role = "tabitem" } }]
+evidence = [{ check = "G04.02" }]
 
 [[journey]]
 id = "release-0-8-0"
@@ -549,25 +669,43 @@ evidence = [{ check = "G04.01" }]
 do = "Open its Scenes"
 click = { starts = "Scenes", pt = "Cenas", role = "tabitem" }
 only_the_picture = "the stage is open"
+
+[[journey.step]]
+do = "Let its Scenes draw"
+harness = ["machine", "wait", "1"]
 evidence = [{ check = "G04.01" }]
 
 [[journey.step]]
 do = "Open its Clips"
 click = { starts = "Clips", pt = "Clipes", role = "tabitem" }
 only_the_picture = "the stage is open"
+
+[[journey.step]]
+do = "Let its Clips draw"
+harness = ["machine", "wait", "1"]
 evidence = [{ check = "G04.01" }]
 
 [[journey.step]]
 do = "Open its Render"
 click = { starts = "Render", pt = "Renderizar", role = "tabitem" }
-only_the_picture = "the stage is open"
+until = [{ shows = { name = "Check again", role = "button" } }]
+evidence = [{ check = "G04.01" }]
+within = 60
+
+[[journey.step]]
+do = "Open its cut"
+click = { starts = "Edit", role = "tabitem" }
+until = [{ shows = { name = "Split (S)", role = "button" } }]
+
+[[journey.step]]
+do = "Let the cut draw"
+harness = ["machine", "wait", "4"]
 evidence = [{ check = "G04.01" }]
 
 [[journey.step]]
-do = "Open its Publish"
-click = { starts = "Publish", pt = "Publicar", role = "tabitem" }
-only_the_picture = "the stage is open"
-evidence = [{ check = "G04.01" }]
+do = "Leave the editor"
+click = { name = "Videos", nth = 1, role = "button" }
+until = [{ shows = { starts = "Render", role = "tabitem" } }]
 
 [[journey.step]]
 do = "Go back to the videos"
@@ -626,7 +764,7 @@ until = [{ window = "file" }]
 do = "Pick the one it made"
 choose_file = "{repository}/e2e/qa/profiles/v0.8.0.zip"
 until = [{ shows = { name = "Restore and restart", role = "button" } }]
-within = 60
+within = 40
 evidence = [{ check = "G04.02" }]
 
 [[journey.step]]
@@ -667,6 +805,48 @@ evidence = [{ check = "G04.02" }]
 do = "Open the list of projects"
 click = { name = "Switch project", role = "button" }
 only_the_picture = "the list is open"
+
+[[journey.step]]
+do = "Close the list of projects"
+press = "escape"
+only_the_picture = "it closes"
+
+[[journey.step]]
+do = "Open Settings"
+click = { name = "Settings", nth = 1, role = "tabitem" }
+until = [{ chosen = { name = "Settings", nth = 1, role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open Backup"
+click = { name = "Backup", role = "listitem" }
+until = [{ chosen = { name = "Backup", role = "listitem" } }]
+
+[[journey.step]]
+do = "Ask again for the backup to restore"
+click = { name = "Restore from a file…", role = "button" }
+until = [{ window = "file" }]
+
+[[journey.step]]
+do = "Pick it"
+choose_file = "{repository}/e2e/qa/profiles/v0.8.0.zip"
+until = [{ shows = { name = "Restore and restart", role = "button" } }]
+within = 40
+
+[[journey.step]]
+do = "Restore it"
+click = { name = "Restore and restart", role = "button" }
+until = [{ closed = true }]
+within = 90
+
+[[journey.step]]
+do = "Wait for Bardo to start again"
+bardo = "again"
+
+[[journey.step]]
+do = "Open what came back"
+click = { name = "Videos", nth = 1, role = "tabitem" }
+until = [{ chosen = { name = "Videos", nth = 1, role = "tabitem" } }]
+evidence = [{ check = "G04.02" }]
 
 [[journey]]
 id = "release-0-9-0"
@@ -770,25 +950,43 @@ evidence = [{ check = "G04.01" }]
 do = "Open its Scenes"
 click = { starts = "Scenes", pt = "Cenas", role = "tabitem" }
 only_the_picture = "the stage is open"
+
+[[journey.step]]
+do = "Let its Scenes draw"
+harness = ["machine", "wait", "1"]
 evidence = [{ check = "G04.01" }]
 
 [[journey.step]]
 do = "Open its Clips"
 click = { starts = "Clips", pt = "Clipes", role = "tabitem" }
 only_the_picture = "the stage is open"
+
+[[journey.step]]
+do = "Let its Clips draw"
+harness = ["machine", "wait", "1"]
 evidence = [{ check = "G04.01" }]
 
 [[journey.step]]
 do = "Open its Render"
 click = { starts = "Render", pt = "Renderizar", role = "tabitem" }
-only_the_picture = "the stage is open"
+until = [{ shows = { name = "Check again", role = "button" } }]
+evidence = [{ check = "G04.01" }]
+within = 60
+
+[[journey.step]]
+do = "Open its cut"
+click = { starts = "Edit", role = "tabitem" }
+until = [{ shows = { name = "Split (S)", role = "button" } }]
+
+[[journey.step]]
+do = "Let the cut draw"
+harness = ["machine", "wait", "4"]
 evidence = [{ check = "G04.01" }]
 
 [[journey.step]]
-do = "Open its Publish"
-click = { starts = "Publish", pt = "Publicar", role = "tabitem" }
-only_the_picture = "the stage is open"
-evidence = [{ check = "G04.01" }]
+do = "Leave the editor"
+click = { name = "Videos", nth = 1, role = "button" }
+until = [{ shows = { starts = "Render", role = "tabitem" } }]
 
 [[journey.step]]
 do = "Go back to the videos"
@@ -847,7 +1045,7 @@ until = [{ window = "file" }]
 do = "Pick the one it made"
 choose_file = "{repository}/e2e/qa/profiles/v0.9.0.zip"
 until = [{ shows = { name = "Restore and restart", role = "button" } }]
-within = 60
+within = 40
 evidence = [{ check = "G04.02" }]
 
 [[journey.step]]
@@ -888,3 +1086,45 @@ evidence = [{ check = "G04.02" }]
 do = "Open the list of projects"
 click = { name = "Switch project", role = "button" }
 only_the_picture = "the list is open"
+
+[[journey.step]]
+do = "Close the list of projects"
+press = "escape"
+only_the_picture = "it closes"
+
+[[journey.step]]
+do = "Open Settings"
+click = { name = "Settings", nth = 1, role = "tabitem" }
+until = [{ chosen = { name = "Settings", nth = 1, role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open Backup"
+click = { name = "Backup", role = "listitem" }
+until = [{ chosen = { name = "Backup", role = "listitem" } }]
+
+[[journey.step]]
+do = "Ask again for the backup to restore"
+click = { name = "Restore from a file…", role = "button" }
+until = [{ window = "file" }]
+
+[[journey.step]]
+do = "Pick it"
+choose_file = "{repository}/e2e/qa/profiles/v0.9.0.zip"
+until = [{ shows = { name = "Restore and restart", role = "button" } }]
+within = 40
+
+[[journey.step]]
+do = "Restore it"
+click = { name = "Restore and restart", role = "button" }
+until = [{ closed = true }]
+within = 90
+
+[[journey.step]]
+do = "Wait for Bardo to start again"
+bardo = "again"
+
+[[journey.step]]
+do = "Open what came back"
+click = { name = "Videos", nth = 1, role = "tabitem" }
+until = [{ chosen = { name = "Videos", nth = 1, role = "tabitem" } }]
+evidence = [{ check = "G04.02" }]

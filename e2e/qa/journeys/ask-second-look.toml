@@ -24,14 +24,35 @@ until = [{ shows = { name = "Search or ask", role = "edit" } }]
 do = "Ask “Can I use a voice recording I already have?”"
 fill = { field = { name = "Search or ask", role = "edit" }, text = "Can I use a voice recording I already have?" }
 until = [{ field = { name = "Search or ask", role = "edit" }, is = "Can I use a voice recording I already have?" }]
-evidence = [{ check = "S7.450" }]
+evidence = [{ check = "S7.468" }, { check = "S7.450" }]
 
 [[journey.step]]
 do = "Ask"
 press = "ctrl+enter"
 until = [{ shows = { name = "Copy", role = "button", nth = 1 } }]
 within = 40
-evidence = [{ check = "S7.450", expect = [{ query = "SELECT count(*) FROM cost_record WHERE purpose = 'help' AND model LIKE 'claude-%-5-%'", is = "2" }] }]
+evidence = [{ check = "S7.468" }, { check = "S7.450", expect = [{ query = "SELECT count(*) FROM cost_record WHERE purpose = 'help' AND model LIKE 'claude-%-5-%'", is = "2" }] }]
+
+[[journey.step]]
+do = "Empty the field"
+press = "escape"
+only_the_picture = "the question goes"
+
+[[journey.step]]
+do = "Close the panel"
+press = "escape"
+until = [{ hides = { name = "Search or ask", role = "edit" } }]
+
+[[journey.step]]
+do = "Open Costs before asking again"
+click = { name = "Costs", nth = 1, role = "tabitem" }
+until = [{ chosen = { name = "Costs", nth = 1, role = "tabitem" } }]
+evidence = [{ check = "S7.469" }, { check = "S7.450" }]
+
+[[journey.step]]
+do = "Open the Ask panel again"
+press = "ctrl+f1"
+until = [{ shows = { name = "Search or ask", role = "edit" } }]
 
 [[journey.step]]
 do = "Ask for the same again"
@@ -55,7 +76,7 @@ until = [{ hides = { name = "Search or ask", role = "edit" } }]
 do = "Open Costs"
 click = { name = "Costs", role = "tabitem", nth = 1 }
 until = [{ chosen = { name = "Costs", role = "tabitem", nth = 1 } }]
-evidence = [
+evidence = [{ check = "S7.468" }, 
     { check = "S7.450" },
     { check = "S7.469" },
 ]
@@ -148,11 +169,11 @@ until = [{ shows = { name = "Search or ask", role = "edit" } }]
 do = "Ask “How do I connect my YouTube channel?”"
 fill = { field = { name = "Search or ask", role = "edit" }, text = "How do I connect my YouTube channel?" }
 until = [{ field = { name = "Search or ask", role = "edit" }, is = "How do I connect my YouTube channel?" }]
-evidence = [{ check = "S7.449" }]
+evidence = [{ check = "S7.468" }, { check = "S7.449" }]
 
 [[journey.step]]
 do = "Ask"
 press = "ctrl+enter"
 until = [{ shows = { name = "Show me", role = "button", nth = 1 } }]
 within = 40
-evidence = [{ check = "S7.449", expect = [{ query = "SELECT model FROM cost_record WHERE purpose = 'help' ORDER BY rowid DESC LIMIT 1", holds = "opus" }] }]
+evidence = [{ check = "S7.468" }, { check = "S7.449", expect = [{ query = "SELECT model FROM cost_record WHERE purpose = 'help' ORDER BY rowid DESC LIMIT 1", holds = "opus" }] }]

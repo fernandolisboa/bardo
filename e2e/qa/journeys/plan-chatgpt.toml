@@ -211,7 +211,7 @@ until = [{ shows = { name = "Cancel", role = "button", within = { name = "Plans 
 do = "Say what the browser opened"
 harness = ["machine", "opened", "{exports}/browser-again.txt"]
 until = [{ file = "{exports}/browser-again.txt", holds = "auth.openai.com" }]
-evidence = [{ check = "S7.311", files = ["{exports}/browser-again.txt"] }]
+evidence = [{ check = "S7.311", files = ["{exports}/browser.txt", "{exports}/browser-again.txt"] }]
 
 [[journey.step]]
 do = "Allow Bardo on that page"

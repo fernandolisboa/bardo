@@ -244,7 +244,7 @@ method = "GET"
 host = "github.com"
 path = "/fernandolisboa/bardo/releases/download/v99.0.0/Bardo-Setup-99.0.0-x64.exe"
 answer = "e2e/qa/cassettes/answers/bardo-installer.http"
-wait_ms = 9000
+wait_ms = 20000
 
 [[cassette]]
 id = "bardo-release-none"

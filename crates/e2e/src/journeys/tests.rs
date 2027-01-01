@@ -187,7 +187,9 @@ fn a_pass_shows_every_kind_of_theme_and_every_style() {
 fn a_recording_of_each_language_goes_to_the_runs_in_it() {
     let names = Names::read(root()).unwrap();
     let mut file = file(PALETTE);
-    file.cassettes = ["both:2", "both-pt:2", "alone-pt", "alone"].map(str::to_owned).into();
+    file.cassettes = ["both:2", "both-pt:2", "alone-pt", "alone"]
+        .map(str::to_owned)
+        .into();
     let plan = plan(&[file], 0, &names).unwrap();
     let runs: Vec<_> = plan.shards.iter().flat_map(|shard| &shard.runs).collect();
     let holds = |at: usize, one: &str| runs[at].cassettes.iter().any(|id| id == one);

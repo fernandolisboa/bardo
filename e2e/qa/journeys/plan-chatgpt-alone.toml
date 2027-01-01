@@ -11,7 +11,7 @@ cassettes = [
     "chatgpt-skylab-script:1",
     "chatgpt-models:9",
 ]
-window = { width = 1260, height = 780 }
+window = { width = 1500, height = 780 }
 
 [[journey]]
 id = "chatgpt-not-alone"
@@ -59,5 +59,21 @@ evidence = [{ check = "S7.318", expect = [{ shows = { name = "Allow it and try a
 do = "Allow it"
 click = { name = "Allow it and try again", role = "button" }
 until = [{ query = "SELECT count(*) FROM job WHERE kind = 'script_generation' AND state = 'done'", is = "1" }, { query = "SELECT chatgpt_plan_on_its_own FROM user_profile", is = "1" }]
-within = 60
 evidence = [{ check = "S7.318" }]
+within = 60
+
+[[journey.step]]
+do = "Open Settings"
+click = { name = "Settings", nth = 1, role = "tabitem" }
+until = [{ chosen = { name = "Settings", nth = 1, role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open ChatGPT plan's row"
+click = { name = "Details: ChatGPT plan", role = "button" }
+until = [{ shows = { name = "Close: ChatGPT plan", role = "button" } }]
+
+[[journey.step]]
+do = "See the setting on"
+hover = { name = "Let Bardo use this plan while it works on its own", role = "checkbox" }
+only_the_picture = "it rolls into view"
+evidence = [{ check = "S7.318", expect = [{ chosen = { name = "Let Bardo use this plan while it works on its own", role = "checkbox" } }] }]

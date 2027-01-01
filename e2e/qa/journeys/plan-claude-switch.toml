@@ -50,6 +50,12 @@ only_the_picture = "the panel opens"
 evidence = [{ check = "S7.294", expect = [{ shows = { name = "Use the Claude plan for this job", role = "button" } }] }]
 
 [[journey.step]]
+do = "Open its details"
+click = { name = "Details", nth = 1, role = "button" }
+only_the_picture = "its details open"
+evidence = [{ check = "S7.294" }]
+
+[[journey.step]]
 do = "Use the plan for this job"
 click = { name = "Use the Claude plan for this job", role = "button" }
 until = [{ query = "SELECT count(*) FROM job WHERE kind = 'script_generation' AND state = 'done'", is = "1" }]

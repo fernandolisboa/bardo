@@ -83,3 +83,30 @@ do = "Remove it"
 click = { name = "Remove", role = "button" }
 until = [{ query = "SELECT count(*) FROM source_video WHERE file_name = 'night-sky-live-ep-12.mp4'", is = "0" }]
 evidence = [{ check = "Q706.09", expect = [{ query = "SELECT count(*) FROM reading", is = "0" }] }]
+
+[[journey.step]]
+do = "Ask for a new source again"
+click = { name = "New source video…", role = "button" }
+until = [{ shows = { name = "Choose the file…", role = "button" } }]
+
+[[journey.step]]
+do = "Ask for the file again"
+click = { name = "Choose the file…", role = "button" }
+until = [{ window = "file" }]
+
+[[journey.step]]
+do = "Pick it again"
+choose_file = "{local}/Source videos/night-sky-live-ep-12.mp4"
+until = [{ shows = { name = "Choose another…", role = "button" } }]
+
+[[journey.step]]
+do = "Add it again"
+click = { name = "Add the source", role = "button" }
+until = [{ query = "SELECT count(*) FROM source_video WHERE file_name = 'night-sky-live-ep-12.mp4'", is = "1" }]
+evidence = [{ check = "Q706.09" }]
+
+[[journey.step]]
+do = "See that nobody has read it"
+click = { name = "Transcript", role = "tabitem" }
+until = [{ chosen = { name = "Transcript", role = "tabitem" } }]
+evidence = [{ check = "Q706.09" }]

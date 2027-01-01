@@ -122,6 +122,12 @@ until = [{ chosen = { name = "Google AI plan", role = "button", within = { name 
 evidence = [{ check = "S12.941" }]
 
 [[journey.step]]
+do = "Let the plan take over when the credits run out"
+click = { name = "When the API credits run out, use the Claude plan", role = "checkbox" }
+until = [{ chosen = { name = "When the API credits run out, use the Claude plan", role = "checkbox" } }]
+evidence = [{ check = "S12.863" }]
+
+[[journey.step]]
 do = "Close Bardo"
 bardo = "close"
 
@@ -138,7 +144,7 @@ until = [{ chosen = { name = "Settings", nth = 1, role = "tabitem" } }]
 do = "Open Who does the work"
 click = { name = "Who does the work", role = "listitem" }
 until = [{ chosen = { name = "Who does the work", role = "listitem" } }]
-evidence = [
+evidence = [{ check = "S12.855" }, 
     { check = "S12.941", expect = [{ chosen = { name = "OpenAI", role = "button", within = { name = "Text", role = "group" } } }, { chosen = { name = "GPT-6.3 Astra", role = "button", within = { name = "Main model", role = "group" } } }, { chosen = { name = "OpenAI", role = "button", within = { name = "Research on the web", role = "group" } } }] },
     { check = "S12.903", expect = [{ shows = { starts = "Picture model: GPT Image 2.6 Sunburst Fine", pt = "Modelo", role = "button" } }] },
 ]
@@ -151,9 +157,9 @@ evidence = [{ check = "S12.941", expect = [{ chosen = { name = "Google", role = 
 
 [[journey.step]]
 do = "Show the routes"
-hover = { name = "Google AI plan", role = "button" }
+hover = { name = "When the API credits run out, use the Claude plan", role = "checkbox" }
 only_the_picture = "it rolls into view"
-evidence = [{ check = "S12.941", expect = [{ chosen = { name = "Claude plan", role = "button" } }, { chosen = { name = "Google AI plan", role = "button" } }] }]
+evidence = [{ check = "S12.863" }, { check = "S12.941", expect = [{ chosen = { name = "Claude plan", role = "button" } }, { chosen = { name = "Google AI plan", role = "button" } }] }]
 
 [[journey]]
 id = "work-other-choices"

@@ -71,6 +71,12 @@ until = [{ shows = { starts = "AI bridge", pt = "Ponte", role = "listitem" } }]
 evidence = [{ check = "S7.224" }]
 
 [[journey.step]]
+do = "Show it in the cut"
+click = { starts = "AI bridge", pt = "Ponte", role = "listitem" }
+only_the_picture = "the picture goes to it"
+evidence = [{ check = "S7.224" }]
+
+[[journey.step]]
 do = "Leave the editor"
 click = { name = "Videos", role = "button", nth = 1 }
 until = [{ shows = { name = "Jobs", role = "tabitem", nth = 1 } }]
@@ -130,6 +136,7 @@ until = [{ chosen = { name = "Kling 3.0 Standard", role = "radiobutton", nth = 2
 do = "Make the bridge"
 click = { starts = "Make bridge", pt = "Criar", role = "button", above = { name = "Split (S)", role = "button" } }
 until = [{ query = "SELECT state FROM job WHERE kind = 'bridge_clip' ORDER BY rowid DESC LIMIT 1", is = "running" }]
+evidence = [{ check = "S7.225" }]
 
 [[journey.step]]
 do = "Close Bardo"
