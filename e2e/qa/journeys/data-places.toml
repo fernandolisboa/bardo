@@ -1,0 +1,21 @@
+about = "Where the guide says that the data is, and what is there"
+seed = "showcase"
+window = { width = 1260, height = 780 }
+prepare = [["save-keys"]]
+every_look = false
+first_look = true
+
+[[journey]]
+id = "data-places"
+about = "Reads the page of the guide, then lists the folders it names"
+
+[[journey.step]]
+do = "Open Guide"
+click = { name = "Guide", nth = 1, role = "tabitem" }
+until = [{ chosen = { name = "Guide", nth = 1, role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open the page"
+click = { name = "Where your data and keys live", role = "listitem" }
+until = [{ chosen = { name = "Where your data and keys live", role = "listitem" } }]
+evidence = [{ check = "S12.64" }]

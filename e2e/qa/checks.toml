@@ -13841,7 +13841,7 @@ evidence = ["screen"]
 [[check]]
 id = "S12.663"
 group = "S12-73"
-text = "Segmented controls (scenes view Table / Gallery, period on Costs, filters on Jobs): the chosen option is raised, the others are flat, and the control keeps its height in every theme."
+text = "Segmented controls (the format on Ideas, and in Settings › Appearance the scenes view, density and size): the chosen option is raised, the others are flat, and the control keeps its height in every theme."
 place = "Costs, Jobs"
 route = "journey"
 ticket = 1039
@@ -15412,7 +15412,7 @@ evidence = ["screen"]
 [[check]]
 id = "S12.828"
 group = "S12-88"
-text = "No screen shows a panel or a card with a filled ground under the base themes: lists, forms and figures are told apart by thin rules and space. Forms and the text of a page (Settings, a narrator, a channel) keep to a column about 680 px wide; Costs and Jobs take the whole width."
+text = "No screen shows a panel or a card with a filled ground under the base themes: lists, forms and figures are told apart by thin rules and space; only what is open in place, such as a scene in the reading view, stands on a wash. Forms and the text of a page (Settings, a narrator, a channel) keep to a column about 680 px wide; Costs and Jobs take the whole width."
 place = "Costs, Jobs"
 route = "journey"
 ticket = 1039
