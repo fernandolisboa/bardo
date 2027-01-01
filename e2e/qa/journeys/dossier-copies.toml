@@ -1,0 +1,548 @@
+about = "Dossier: in a version in another language, in a backup and in a package taken to another computer"
+seed = "showcase"
+prepare = [
+    ["save-keys"],
+    ["change", "UPDATE user_profile SET offer_screen_tours = 0"],
+    ["change", "DELETE FROM budget; DELETE FROM project_budget; DELETE FROM project_key; UPDATE video_project SET spend_cap_micros = 900000000, spend_cap_kind = 'own'"],
+    ["change", "INSERT INTO dossier_entry (id, video_project_id, position, mark, kind, name, when_text, text, arrived, origin, state, added_at, changed_at) VALUES (lower(hex(randomblob(4)) || '-' || hex(randomblob(2)) || '-4' || substr(hex(randomblob(2)), 2) || '-8' || substr(hex(randomblob(2)), 2) || '-' || hex(randomblob(6))), (SELECT id FROM video_project WHERE title LIKE 'The probe that%'), 5, 'fact', 'point', NULL, NULL, 'The probe travelled alone for the whole of its voyage.', 'The probe travelled alone for the whole of its voyage.', 'model', 'suggested', unixepoch() * 1000, unixepoch() * 1000); INSERT INTO dossier_entry (id, video_project_id, position, mark, kind, name, when_text, text, arrived, origin, state, added_at, changed_at) VALUES (lower(hex(randomblob(4)) || '-' || hex(randomblob(2)) || '-4' || substr(hex(randomblob(2)), 2) || '-8' || substr(hex(randomblob(2)), 2) || '-' || hex(randomblob(6))), (SELECT id FROM video_project WHERE title LIKE 'The probe that%'), 6, 'fact', 'point', NULL, NULL, 'A second probe followed it all the way to Mars.', 'A second probe followed it all the way to Mars.', 'model', 'suggested', unixepoch() * 1000, unixepoch() * 1000); INSERT INTO dossier_entry (id, video_project_id, position, mark, kind, name, when_text, text, arrived, origin, state, added_at, changed_at) VALUES (lower(hex(randomblob(4)) || '-' || hex(randomblob(2)) || '-4' || substr(hex(randomblob(2)), 2) || '-8' || substr(hex(randomblob(2)), 2) || '-' || hex(randomblob(6))), (SELECT id FROM video_project WHERE title LIKE 'The probe that%'), 7, 'fact', 'point', NULL, NULL, 'The dish that listened for it stood in a desert.', 'The dish that listened for it stood in a desert.', 'model', 'suggested', unixepoch() * 1000, unixepoch() * 1000); INSERT INTO content_review (video_project_id, kind, thing, subject, findings, reviewed_at, model, job_id) SELECT (SELECT id FROM video_project WHERE title LIKE 'The probe that%'), 'dossier', id, '{\"entry\": \"[fact] Point: The probe travelled alone for the whole of its voyage.\", \"against\": [{\"id\": \"' || (SELECT id FROM dossier_entry WHERE text = 'A second probe followed it all the way to Mars.') || '\", \"entry\": \"[fact] Point: A second probe followed it all the way to Mars.\"}]}', '[{\"place\": 0, \"kind\": \"contradiction\", \"weight\": \"serious\", \"what\": \"One entry says it travelled alone, the other that a second probe followed it.\", \"why\": \"The script would say one thing and then the other.\", \"mend\": \"Keep the one the record holds.\", \"dismissed\": false}]', unixepoch() * 1000, 'claude-fixture', NULL FROM dossier_entry WHERE text = 'The probe travelled alone for the whole of its voyage.'; INSERT INTO content_review (video_project_id, kind, thing, subject, findings, reviewed_at, model, job_id) SELECT (SELECT id FROM video_project WHERE title LIKE 'The probe that%'), 'dossier', id, '{\"entry\": \"[fact] Point: A second probe followed it all the way to Mars.\", \"against\": []}', '[]', unixepoch() * 1000, 'claude-fixture', NULL FROM dossier_entry WHERE text = 'A second probe followed it all the way to Mars.'; INSERT INTO content_review (video_project_id, kind, thing, subject, findings, reviewed_at, model, job_id) SELECT (SELECT id FROM video_project WHERE title LIKE 'The probe that%'), 'dossier', id, '{\"entry\": \"[fact] Point: The dish that listened for it stood in a desert.\", \"against\": []}', '[{\"kind\": \"notes_differ\", \"weight\": \"minor\", \"what\": \"The entry says “in a desert”; the notes say only “in a dry valley”.\", \"why\": \"A picture would be drawn from it.\", \"mend\": \"Say “in a dry valley”.\", \"dismissed\": false}]', unixepoch() * 1000, 'claude-fixture', NULL FROM dossier_entry WHERE text = 'The dish that listened for it stood in a desert.'; INSERT INTO dossier_entry SELECT lower(hex(randomblob(4)) || '-' || hex(randomblob(2)) || '-4' || substr(hex(randomblob(2)), 2) || '-8' || substr(hex(randomblob(2)), 2) || '-' || hex(randomblob(6))), video_project_id, 8, mark, kind, name, when_text, 'The room fell quiet when the signal stopped.', 'The room fell quiet when the signal stopped.', origin, state, added_at, changed_at, world_item_id FROM dossier_entry WHERE text = 'The dish that listened for it stood in a desert.'; INSERT INTO content_review (video_project_id, kind, thing, subject, findings, reviewed_at, model, job_id) SELECT (SELECT id FROM video_project WHERE title LIKE 'The probe that%'), 'dossier', id, '{\"entry\": \"[fact] Point: The room fell quiet when the signal stopped.\", \"against\": []}', '[{\"kind\": \"not_in_notes\", \"weight\": \"minor\", \"what\": \"No note holds that the room fell quiet.\", \"why\": \"It is a scene nobody told.\", \"mend\": \"Leave it out, or find who said it.\", \"dismissed\": true}]', unixepoch() * 1000, 'claude-fixture', NULL FROM dossier_entry WHERE text = 'The room fell quiet when the signal stopped.'"],
+    ["change", "UPDATE media_candidate SET result_id = 'ksc_021706_lighthouse', page = 'https://images.nasa.gov/details/ksc_021706_lighthouse', file = 'https://images-api.nasa.gov/asset/ksc_021706_lighthouse' WHERE bank = 'nasa'"],
+]
+every_look = false
+window = { width = 1260, height = 780 }
+cassettes = [
+    "claude-version:1",
+    "nasa-look-up",
+    "nasa-files",
+    "nasa-footage-file",
+    "nasa-thumbnail",
+    "commons-thumbnail",
+    "seed-thumbnail-openverse",
+    "pixabay-thumbnail",
+    "seed-thumbnail-pexels",
+]
+
+[[journey]]
+id = "dossier-of-a-version"
+about = "Makes a version in another language, and changes its dossier alone"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for “The probe that never came back”"
+type = "the probe that"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "the probe that" },
+    { shows = { name = "The probe that never came back", role = "text" } },
+]
+
+[[journey.step]]
+do = "Open it"
+press = "enter"
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Open the Media tab"
+click = { name = "Media", role = "button" }
+until = [{ chosen = { name = "Media", role = "button" } }]
+
+[[journey.step]]
+do = "Approve a film"
+click = { name = "Approve", role = "button", nth = 3 }
+until = [{ query = "SELECT count(*) FROM media_candidate WHERE asset_id IS NOT NULL", is = "1" }]
+within = 40
+
+[[journey.step]]
+do = "Open Script"
+click = { starts = "Script · ", pt = "Roteiro · ", role = "tabitem" }
+until = [{ chosen = { starts = "Script · ", pt = "Roteiro · ", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open Other languages"
+click = { name = "Other languages", role = "button" }
+until = [{ chosen = { name = "Other languages", role = "button" } }]
+
+[[journey.step]]
+do = "Make the version"
+click = { starts = "Make version · ", role = "button" }
+until = [{ shows = { name = "Open", role = "button" } }]
+within = 60
+evidence = [{ check = "S12.453" }]
+
+[[journey.step]]
+do = "Open it"
+click = { name = "Open", role = "button" }
+until = [{ hides = { name = "Other languages", role = "button" } }]
+evidence = [
+    { check = "S12.453", expect = [{ query = "SELECT count(*) FROM dossier_entry WHERE video_project_id = (SELECT id FROM video_project WHERE title = 'A sonda que nunca voltou')", is = "9" }] },
+    { check = "Q794.06", expect = [{ query = "SELECT count(*) FROM dossier_entry WHERE video_project_id = (SELECT id FROM video_project WHERE title = 'A sonda que nunca voltou')", is = "9" }] },
+]
+
+[[journey.step]]
+do = "Open what the AI can do"
+click = { name = "AI", role = "button" }
+only_the_picture = "The card opens"
+evidence = [{ check = "Q794.06" }]
+
+[[journey.step]]
+do = "Open the Media tab"
+click = { name = "Media", role = "button" }
+until = [{ chosen = { name = "Media", role = "button" } }]
+evidence = [{ check = "S12.524" }]
+
+[[journey.step]]
+do = "Show the approved one"
+hover = { name = "Show 1 rejected", role = "button" }
+only_the_picture = "The page rolls to it where it was not on screen"
+evidence = [{ check = "S12.524" }, { check = "S12.511" }]
+
+[[journey.step]]
+do = "Open the declared imports"
+click = { name = "Declared imports", role = "button" }
+until = [{ shows = { name = "Change the basis", role = "button", nth = 1 } }]
+evidence = [{ check = "S12.511", expect = [{ query = "SELECT count(*) FROM declared_import WHERE project_id = (SELECT id FROM video_project WHERE title = 'A sonda que nunca voltou')", is = "2" }] }]
+
+[[journey.step]]
+do = "Show the second of them"
+hover = { name = "Change the basis", role = "button", nth = 2 }
+only_the_picture = "The page rolls to it where it was not on screen"
+evidence = [{ check = "S12.511" }]
+
+[[journey.step]]
+do = "Open the licenses' copy of the file"
+hover = { name = "Credits on screen", role = "button" }
+only_the_picture = "The page rolls to it"
+evidence = [{ check = "S12.524", expect = [{ query = "SELECT count(DISTINCT a.id) FROM media_candidate c JOIN media_asset a ON a.id = c.asset_id AND a.project_id = c.project_id", is = "2" }] }]
+
+[[journey.step]]
+do = "Open its entries"
+click = { starts = "Entries", pt = "Entradas", role = "button" }
+until = [{ shows = { name = "Add an entry", pt = "Adicionar entrada", role = "button" } }]
+
+[[journey.step]]
+do = "Open the menu of an entry"
+click = { name = "More actions", role = "button", nth = 2 }
+until = [{ shows = { name = "Delete", role = "menuitem" } }]
+
+[[journey.step]]
+do = "Ask to delete it"
+click = { name = "Delete", role = "menuitem" }
+until = [{ shows = { name = "Delete it", role = "button", pt = "Excluir" } }]
+
+[[journey.step]]
+do = "Delete it"
+click = { name = "Delete it", role = "button", pt = "Excluir" }
+until = [{ hides = { name = "Delete it", role = "button", pt = "Excluir" } }]
+evidence = [{ check = "S12.453", expect = [{ query = "SELECT count(*) FROM dossier_entry WHERE video_project_id = (SELECT id FROM video_project WHERE title = 'A sonda que nunca voltou')", is = "8" }, { query = "SELECT count(*) FROM dossier_entry WHERE video_project_id = (SELECT id FROM video_project WHERE title = 'The probe that never came back')", is = "9" }] }]
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for “The probe that never came back”"
+type = "the probe that"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "the probe that" },
+    { shows = { name = "The probe that never came back", role = "text" } },
+]
+
+[[journey.step]]
+do = "Open it"
+press = "enter"
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Show its first entries"
+hover = { name = "Waiting only", role = "button" }
+only_the_picture = "The button lights"
+evidence = [{ check = "S12.453", expect = [{ query = "SELECT count(*) FROM dossier_entry WHERE video_project_id = (SELECT id FROM video_project WHERE title = 'The probe that never came back')", is = "9" }] }]
+
+[[journey]]
+id = "dossier-typed-alone"
+about = "Opens a dossier whose entries were all typed"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for “The station that fell on Australia”"
+type = "the station that fell"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "the station that fell" },
+    { shows = { name = "The station that fell on Australia", role = "text" } },
+]
+
+[[journey.step]]
+do = "Open it"
+press = "enter"
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Open Dossier"
+click = { starts = "Dossier · ", pt = "Dossiê · ", role = "tabitem" }
+until = [{ chosen = { starts = "Dossier · ", pt = "Dossiê · ", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Start the dossier"
+click = { name = "Start the dossier", role = "button" }
+until = [{ shows = { name = "Add an entry", role = "button" } }]
+
+[[journey.step]]
+do = "Open the Research tab"
+click = { name = "Research", pt = "Pesquisa", role = "button" }
+until = [{ chosen = { name = "Research", pt = "Pesquisa", role = "button" } }]
+
+[[journey.step]]
+do = "Open the entries"
+click = { starts = "Entries", pt = "Entradas", role = "button" }
+until = [{ chosen = { starts = "Entries", pt = "Entradas", role = "button" } }]
+
+[[journey.step]]
+do = "Add an entry"
+click = { name = "Add an entry", pt = "Adicionar entrada", role = "button" }
+until = [{ shows = { name = "Save and confirm", role = "button" } }]
+
+[[journey.step]]
+do = "Fill What it says"
+fill = { field = { name = "What it says", role = "edit", pt = "O que diz" }, text = "Pieces came down near Esperance." }
+until = [{ field = { name = "What it says", role = "edit", pt = "O que diz" }, is = "Pieces came down near Esperance." }]
+
+[[journey.step]]
+do = "Save it"
+click = { name = "Save and confirm", role = "button" }
+until = [{ hides = { name = "Save and confirm", role = "button" } }]
+evidence = [{ check = "Q794.06", expect = [{ query = "SELECT count(*) FROM dossier_entry WHERE video_project_id = (SELECT id FROM video_project WHERE title = 'The station that fell on Australia')", is = "1" }] }]
+
+[[journey]]
+id = "dossier-restored"
+about = "Backs Bardo up, deletes an entry and a declared import, and restores it"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “Backup”"
+type = "Backup"
+until = [{ field = { name = "Search or go to…", role = "edit" }, is = "Backup" }]
+
+[[journey.step]]
+do = "Open Backup"
+press = "enter"
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Ask for a backup"
+click = { name = "Back up…", role = "button" }
+until = [{ window = "file" }]
+
+[[journey.step]]
+do = "Say where"
+choose_file = "{work}/whole.zip"
+until = [{ shows = { name = "Show in folder", role = "button" } }, { file = "{work}/whole.zip" }]
+within = 90
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for “The probe that never came back”"
+type = "the probe that"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "the probe that" },
+    { shows = { name = "The probe that never came back", role = "text" } },
+]
+
+[[journey.step]]
+do = "Open it"
+press = "enter"
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Open the menu of an entry"
+click = { name = "More actions", role = "button", nth = 2 }
+until = [{ shows = { name = "Delete", role = "menuitem" } }]
+
+[[journey.step]]
+do = "Ask to delete it"
+click = { name = "Delete", role = "menuitem" }
+until = [{ shows = { name = "Delete it", role = "button", pt = "Excluir" } }]
+
+[[journey.step]]
+do = "Delete it"
+click = { name = "Delete it", role = "button", pt = "Excluir" }
+until = [{ query = "SELECT count(*) FROM dossier_entry WHERE video_project_id = (SELECT id FROM video_project WHERE title = 'The probe that never came back')", is = "8" }]
+
+[[journey.step]]
+do = "Open the Media tab"
+click = { name = "Media", role = "button" }
+until = [{ chosen = { name = "Media", role = "button" } }]
+
+[[journey.step]]
+do = "Open the declared imports"
+click = { name = "Declared imports", role = "button" }
+until = [{ shows = { name = "Change the basis", role = "button", nth = 1 } }]
+
+[[journey.step]]
+do = "Remove one"
+click = { name = "Remove", role = "button", nth = 1 }
+only_the_picture = "It asks first"
+
+[[journey.step]]
+do = "Yes"
+click = { name = "Remove it", role = "button", pt = "Remover" }
+until = [{ query = "SELECT count(*) FROM declared_import WHERE project_id = (SELECT id FROM video_project WHERE title = 'The probe that never came back')", is = "1" }]
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “Backup”"
+type = "Backup"
+until = [{ field = { name = "Search or go to…", role = "edit" }, is = "Backup" }]
+
+[[journey.step]]
+do = "Open Backup"
+press = "enter"
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Ask for a backup to restore"
+click = { name = "Restore from a file…", role = "button" }
+until = [{ window = "file" }]
+
+[[journey.step]]
+do = "Pick it"
+choose_file = "{work}/whole.zip"
+until = [{ shows = { name = "Restore and restart", role = "button" } }]
+within = 40
+
+[[journey.step]]
+do = "Restore it"
+click = { name = "Restore and restart", role = "button" }
+until = [{ closed = true }]
+within = 90
+
+[[journey.step]]
+do = "Wait for Bardo to start again"
+bardo = "again"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for “The probe that never came back”"
+type = "the probe that"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "the probe that" },
+    { shows = { name = "The probe that never came back", role = "text" } },
+]
+
+[[journey.step]]
+do = "Open it"
+press = "enter"
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Show its entries"
+hover = { name = "Waiting only", role = "button" }
+only_the_picture = "The button lights"
+evidence = [{ check = "S12.453", expect = [{ query = "SELECT count(*) FROM dossier_entry WHERE video_project_id = (SELECT id FROM video_project WHERE title = 'The probe that never came back')", is = "9" }] }]
+
+[[journey.step]]
+do = "Open the Media tab"
+click = { name = "Media", role = "button" }
+until = [{ chosen = { name = "Media", role = "button" } }]
+
+[[journey.step]]
+do = "Show the approved one"
+hover = { name = "Show 1 rejected", role = "button" }
+only_the_picture = "The page rolls to it where it was not on screen"
+evidence = [{ check = "S12.511" }]
+
+[[journey.step]]
+do = "Open the declared imports"
+click = { name = "Declared imports", role = "button" }
+until = [{ shows = { name = "Change the basis", role = "button", nth = 1 } }]
+evidence = [{ check = "S12.511", expect = [{ query = "SELECT count(*) FROM declared_import WHERE project_id = (SELECT id FROM video_project WHERE title = 'The probe that never came back')", is = "2" }] }]
+
+[[journey.step]]
+do = "Show the second of them"
+hover = { name = "Change the basis", role = "button", nth = 2 }
+only_the_picture = "The page rolls to it where it was not on screen"
+evidence = [{ check = "S12.511" }]
+
+[[journey]]
+id = "dossier-in-a-package"
+about = "Deletes the version, exports the project, and opens it on another computer"
+
+[[journey.step]]
+do = "Open the project switcher"
+click = { name = "Switch project", role = "button" }
+until = [{ shows = { name = "New project…", role = "button" } }]
+
+[[journey.step]]
+do = "Open the menu of the open project"
+click = { name = "More actions", role = "button", nth = 1 }
+until = [{ shows = { name = "Export project…", role = "menuitem" } }]
+
+[[journey.step]]
+do = "Ask for a package"
+click = { name = "Export project…", role = "menuitem" }
+until = [{ window = "file" }]
+
+[[journey.step]]
+do = "Say where"
+choose_file = "{work}/archives.zip"
+until = [
+    { file = "{work}/archives.zip" },
+    { query = "SELECT state FROM job WHERE kind = 'project_export' ORDER BY rowid DESC LIMIT 1", is = "done" },
+]
+within = 90
+evidence = [{ check = "S12.453" }, { check = "S12.511" }]
+
+[[journey.step]]
+do = "Close Bardo"
+bardo = "close"
+
+[[journey.step]]
+do = "Start over, as another user of Windows"
+harness = ["start-over"]
+
+[[journey.step]]
+do = "Open Bardo"
+bardo = "open"
+
+[[journey.step]]
+do = "Open the project switcher"
+click = { name = "Switch project", role = "button" }
+until = [{ shows = { name = "New project…", role = "button" } }]
+
+[[journey.step]]
+do = "Ask for what there is"
+click = { name = "Open or import…", role = "button" }
+until = [{ shows = { name = "Import a project package…", role = "menuitem" } }]
+
+[[journey.step]]
+do = "Ask for a package"
+click = { name = "Import a project package…", role = "menuitem" }
+until = [{ window = "file" }]
+
+[[journey.step]]
+do = "Pick it"
+choose_file = "{work}/archives.zip"
+until = [{ shows = { name = "Import", role = "button" } }]
+within = 60
+evidence = [{ check = "S12.453" }, { check = "S12.511" }]
+
+[[journey.step]]
+do = "Show its button"
+wheel = { over = { name = "Choose…", role = "button" }, notches = -20 }
+only_the_picture = "The card rolls"
+
+[[journey.step]]
+do = "Import it"
+click = { name = "Import", role = "button" }
+until = [{ query = "SELECT count(*) FROM project WHERE name = 'Archives'", is = "1" }]
+within = 90
+evidence = [
+    { check = "S12.453", expect = [{ query = "SELECT count(*) FROM dossier_entry WHERE video_project_id = (SELECT id FROM video_project WHERE title = 'The probe that never came back')", is = "9" }] },
+    { check = "S12.511", expect = [{ query = "SELECT count(*) FROM dossier_entry WHERE video_project_id = (SELECT id FROM video_project WHERE title = 'The probe that never came back')", is = "9" }] },
+]
+
+[[journey.step]]
+do = "Open it"
+click = { starts = "Archives", role = "radiobutton" }
+until = [{ hides = { name = "New project…", role = "button" } }]
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for “The probe that never came back”"
+type = "the probe that"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "the probe that" },
+    { shows = { name = "The probe that never came back", role = "text" } },
+]
+
+[[journey.step]]
+do = "Open it"
+press = "enter"
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Show its entries"
+hover = { name = "Waiting only", role = "button" }
+only_the_picture = "The button lights"
+evidence = [
+    { check = "S12.453", expect = [{ query = "SELECT count(*) FROM dossier_entry WHERE video_project_id = (SELECT id FROM video_project WHERE title = 'The probe that never came back')", is = "9" }] },
+    { check = "Q794.06", expect = [{ query = "SELECT count(*) FROM dossier_entry WHERE video_project_id = (SELECT id FROM video_project WHERE title = 'The probe that never came back')", is = "9" }] },
+]
+
+[[journey.step]]
+do = "Open what the AI can do"
+click = { name = "AI", role = "button" }
+only_the_picture = "The card opens"
+evidence = [{ check = "Q794.06", expect = [{ query = "SELECT count(*) FROM content_review WHERE kind = 'dossier'", is = "6" }] }]
+
+[[journey.step]]
+do = "Open the Media tab"
+click = { name = "Media", role = "button" }
+until = [{ chosen = { name = "Media", role = "button" } }]
+evidence = [{ check = "S12.524" }]
+
+[[journey.step]]
+do = "Show the approved one"
+hover = { name = "Show 1 rejected", role = "button" }
+only_the_picture = "The page rolls to it where it was not on screen"
+evidence = [{ check = "S12.524" }, { check = "S12.511" }]
+
+[[journey.step]]
+do = "Open the declared imports"
+click = { name = "Declared imports", role = "button" }
+until = [{ shows = { name = "Change the basis", role = "button", nth = 1 } }]
+evidence = [{ check = "S12.511", expect = [{ query = "SELECT count(*) FROM declared_import WHERE project_id = (SELECT id FROM video_project WHERE title = 'The probe that never came back')", is = "2" }] }]
+
+[[journey.step]]
+do = "Show the second of them"
+hover = { name = "Change the basis", role = "button", nth = 2 }
+only_the_picture = "The page rolls to it where it was not on screen"
+evidence = [{ check = "S12.511" }]
+
+[[journey.step]]
+do = "Open the video's menu"
+click = { name = "More actions", role = "button", nth = 1 }
+until = [{ shows = { name = "Delete…", role = "menuitem" } }]
+
+[[journey.step]]
+do = "Ask to delete it"
+click = { name = "Delete…", role = "menuitem" }
+until = [{ shows = { name = "Cancel", role = "button" } }]
+evidence = [{ check = "S12.453" }]
+
+[[journey.step]]
+do = "Type its name"
+type = "The probe that never came back"
+only_the_picture = "The name is typed"
+
+[[journey.step]]
+do = "Delete it"
+click = { name = "Delete", role = "button" }
+until = [{ query = "SELECT count(*) FROM video_project WHERE title = 'The probe that never came back'", is = "0" }]
+evidence = [{ check = "S12.453", expect = [{ query = "SELECT count(*) FROM dossier_entry WHERE text LIKE 'The probe went silent%' AND video_project_id NOT IN (SELECT id FROM video_project)", is = "0" }] }]

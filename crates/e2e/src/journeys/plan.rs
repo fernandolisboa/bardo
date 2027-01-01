@@ -1,5 +1,7 @@
 //! Which looks each file of journeys runs in, and which job runs it.
 
+use std::collections::BTreeMap;
+
 use anyhow::{Context as _, ensure};
 use bardo_domain::{InterfaceSize, ThemeFamily, ThemeMode, UiLanguage, UiStyle, UiTheme};
 use serde::Serialize;
@@ -36,6 +38,7 @@ pub struct Run {
     pub prepare: Vec<Vec<String>>,
     pub cassettes: Vec<String>,
     pub leave_offers: bool,
+    pub environment: BTreeMap<String, String>,
     /// The button that puts the tour's offer away, in the run's language.
     pub not_now: String,
     pub must_go_wrong: Option<String>,
@@ -272,6 +275,7 @@ fn run(file: &File, mut look: Look, names: &Names, kept: Kept) -> anyhow::Result
         prepare: file.prepare.clone(),
         cassettes,
         leave_offers: file.leave_offers,
+        environment: file.environment.clone(),
         not_now,
         must_go_wrong: file.must_go_wrong.clone(),
         // About 1 s a step (`docs/spikes/ui-automation.md`), 5 s to open

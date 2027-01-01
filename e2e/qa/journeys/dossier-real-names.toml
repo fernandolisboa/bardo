@@ -1,0 +1,201 @@
+about = "A real person of the dossier named in a prompt: told under each, and never sent"
+seed = "showcase"
+prepare = [
+    ["save-keys"],
+    ["change", "UPDATE user_profile SET offer_screen_tours = 0"],
+    ["change", "DELETE FROM budget; DELETE FROM project_budget; DELETE FROM project_key; UPDATE video_project SET spend_cap_micros = 900000000, spend_cap_kind = 'own'"],
+    ["render", "youtube"],
+    ["change", "UPDATE video_project SET video_format = 'long' WHERE title = 'The probe that never came back'"],
+]
+every_look = false
+window = { width = 1260, height = 780 }
+cassettes = ["claude-scene-chat-named:1"]
+
+[[journey]]
+id = "real-person-named"
+about = "Writes the name of a real person in the prompts of a picture, a clip, a thumbnail and a bridge, and asks for each"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for “The probe that never came back”"
+type = "the probe that"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "the probe that" },
+    { shows = { name = "The probe that never came back", role = "text" } },
+]
+
+[[journey.step]]
+do = "Open it"
+press = "enter"
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Open Scenes"
+click = { starts = "Scenes · ", pt = "Cenas · ", role = "tabitem" }
+until = [{ chosen = { starts = "Scenes · ", pt = "Cenas · ", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Pick the first scene"
+click = { starts = "1 · ", role = "listitem" }
+until = [{ shows = { name = "“1977” at the end of the prompt may be drawn as text.", role = "group" } }]
+
+[[journey.step]]
+do = "Edit its prompt"
+click = { name = "Edit prompt", role = "button", within = { name = "Image prompt", role = "group" } }
+until = [{ shows = { name = "Image prompt", role = "edit" } }]
+
+[[journey.step]]
+do = "Fill Image prompt"
+fill = { field = { name = "Image prompt", role = "edit" }, text = "A small probe on a launch pad, with ada HARWICK in front of it, 1977" }
+until = [{ field = { name = "Image prompt", role = "edit" }, is = "A small probe on a launch pad, with ada HARWICK in front of it, 1977" }]
+evidence = [{ check = "S12.452" }]
+
+[[journey.step]]
+do = "Save it"
+click = { name = "Save prompt", role = "button" }
+until = [{ hides = { name = "Image prompt", role = "edit" } }]
+evidence = [{ check = "S12.452" }]
+
+[[journey.step]]
+do = "Show the line under it"
+hover = { starts = "Draw again · ", pt = "Desenhar de novo · ", role = "button" }
+only_the_picture = "The page rolls to it"
+evidence = [{ check = "S12.452" }]
+
+[[journey.step]]
+do = "Ask to draw it"
+click = { starts = "Draw again · ", pt = "Desenhar de novo · ", role = "button" }
+until = [{ query = "SELECT state FROM job WHERE kind = 'scene_images' ORDER BY rowid DESC LIMIT 1", is = "failed" }]
+evidence = [{ check = "S12.452" }]
+
+[[journey.step]]
+do = "Show what it says"
+hover = { name = "Drawn", role = "button" }
+only_the_picture = "The page rolls to it"
+evidence = [{ check = "S12.452", expect = [{ query = "SELECT count(*) FROM job WHERE kind = 'scene_images' AND state = 'failed' AND paid_call = 1", is = "0" }] }]
+
+[[journey.step]]
+do = "Edit it again"
+click = { name = "Edit prompt", role = "button", within = { name = "Image prompt", role = "group" } }
+until = [{ shows = { name = "Image prompt", role = "edit" } }]
+
+[[journey.step]]
+do = "Fill Image prompt"
+fill = { field = { name = "Image prompt", role = "edit" }, text = "A small probe on a launch pad, with the flight director in front of it, 1977" }
+until = [{ field = { name = "Image prompt", role = "edit" }, is = "A small probe on a launch pad, with the flight director in front of it, 1977" }]
+
+[[journey.step]]
+do = "Save it again"
+click = { name = "Save prompt", role = "button" }
+until = [{ hides = { name = "Image prompt", role = "edit" } }]
+evidence = [{ check = "S12.452" }]
+
+[[journey.step]]
+do = "Open the chat of the scene"
+click = { name = "Adjust with AI", role = "button" }
+until = [{ shows = { name = "e.g. make the cup on the table white", role = "edit" } }]
+
+[[journey.step]]
+do = "Ask for who read it"
+fill = { field = { name = "e.g. make the cup on the table white", role = "edit" }, text = "Show who read the last telemetry" }
+only_the_picture = "The field holds it"
+
+[[journey.step]]
+do = "Send it"
+click = { starts = "Send · ", role = "button" }
+until = [{ asked = "claude-scene-chat-named" }]
+within = 30
+evidence = [{ check = "S12.452" }]
+
+[[journey.step]]
+do = "Show what it offers"
+wheel = { over = { name = "Back to the scene", role = "button" }, notches = -20 }
+only_the_picture = "The panel rolls"
+evidence = [{ check = "S12.452" }]
+
+[[journey.step]]
+do = "Open Clips"
+click = { starts = "Clips · ", pt = "Clipes · ", role = "tabitem" }
+until = [{ chosen = { starts = "Clips · ", pt = "Clipes · ", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Edit its motion"
+click = { name = "Edit motion", role = "button" }
+until = [{ shows = { name = "Motion", role = "edit" } }]
+
+[[journey.step]]
+do = "Fill Motion"
+fill = { field = { name = "Motion", role = "edit" }, text = "ada HARWICK walks around the probe" }
+until = [{ field = { name = "Motion", role = "edit" }, is = "ada HARWICK walks around the probe" }]
+evidence = [{ check = "S12.452" }]
+
+[[journey.step]]
+do = "Save it"
+click = { name = "Save prompt", role = "button" }
+until = [{ hides = { name = "Motion", role = "edit" } }]
+evidence = [{ check = "S12.452" }]
+
+[[journey.step]]
+do = "Ask to animate it"
+click = { starts = "Animate · ", pt = "Animar · ", role = "button" }
+until = [{ query = "SELECT state FROM job WHERE kind = 'scene_clips' ORDER BY rowid DESC LIMIT 1", is = "failed" }]
+evidence = [{ check = "S12.452" }]
+
+[[journey.step]]
+do = "Show what it says"
+hover = { name = "Edit motion", role = "button" }
+only_the_picture = "The page rolls to it"
+evidence = [{ check = "S12.452" }]
+
+[[journey.step]]
+do = "Open Publish"
+click = { starts = "Publish · ", pt = "Publicação · ", role = "tabitem" }
+until = [{ chosen = { starts = "Publish · ", pt = "Publicação · ", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Write the background of the thumbnail"
+fill = { field = { name = "Background prompt", role = "edit" }, text = "ada HARWICK at her console, 1990s" }
+only_the_picture = "The field holds it"
+evidence = [{ check = "S12.452" }]
+
+[[journey.step]]
+do = "Ask to draw it"
+click = { starts = "Draw a background · ", pt = "Desenhar um fundo · ", role = "button" }
+only_the_picture = "It says why it was not sent"
+evidence = [{ check = "S12.452" }]
+
+[[journey.step]]
+do = "Open the editor"
+click = { starts = "Edit · ", pt = "Edição · ", role = "tabitem" }
+until = [{ shows = { name = "Transition (T)", role = "button" } }]
+within = 20
+
+[[journey.step]]
+do = "Pick the cut into scene 2"
+click = { name = "Transition (T)", role = "button" }
+until = [{ shows = { name = "Smooth with AI", role = "button" } }]
+
+[[journey.step]]
+do = "Show the rest of the inspector"
+wheel = { over = { name = "Crossfade", role = "radiobutton" }, notches = -5 }
+only_the_picture = "The panel rolls"
+
+[[journey.step]]
+do = "Ask for a bridge"
+click = { name = "Smooth with AI", role = "button" }
+until = [{ shows = { name = "Note for the model (optional)", role = "edit" } }]
+
+[[journey.step]]
+do = "Show the note"
+wheel = { over = { name = "Length: more", role = "button", nth = 1 }, notches = -4 }
+only_the_picture = "The panel rolls"
+
+[[journey.step]]
+do = "Write a note with the name"
+fill = { field = { name = "Note for the model (optional)", role = "edit" }, text = "ada HARWICK turns to the camera" }
+only_the_picture = "A line names the person"
+evidence = [{ check = "S12.452" }]

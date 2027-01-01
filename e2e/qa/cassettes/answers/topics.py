@@ -19,6 +19,7 @@ CALLS = {
     "entries check": ("You check the entries of a video's dossier", "held"),
     "media review": ("You review pictures found in open media banks", "reviews"),
     "ideas": ("You develop video ideas for a faceless YouTube channel", "themes"),
+    "scene chat": ("You help the user adjust one scene", "options"),
     "help": ("You answer questions about how to use Bardo", "steps"),
 }
 
@@ -223,6 +224,11 @@ def seen(number, fit, summary, reason, look, entries=(), warnings=()):
             "warnings": list(warnings)}
 
 
+# The chat of the probe's first scene, which proposes a picture with a real person of its dossier in it.
+SCENE_NAMED = {"reply": "I can put the flight director at the front, or leave the room empty.", "kind": "proposal", "recommended": 1, "options": [
+    {"kind": "edit_image", "instruction": "Put the flight director, Ada Harwick, at the front console.", "prompt": "Ada Harwick at the front console of a 1990s control room, archival photo", "motion": ""},
+    {"kind": "edit_image", "instruction": "Turn the launch pad into an empty control room at night.", "prompt": "An empty 1990s control room at night, one lamp on, archival photo", "motion": ""}]}
+
 PICTURES = [
     (88, "A space probe in a clean room, with two people in white beside it.", "Shows the craft itself, at the right time.",
      "A colour photograph of the 1990s, soft light from above, fine grain."),
@@ -237,6 +243,15 @@ MEDIA_REVIEW = {
         for n in range(12)
     ]
 }
+
+
+# The review of what a run ahead found: the fits around the line it approves at, and the two warnings.
+def run_review(fits, warnings):
+    return {"reviews": [seen(n + 1, fits[n] if n < len(fits) else 40, *PICTURES[n % 4][1:], warnings=warnings.get(n + 1, [])) for n in range(12)]}
+
+
+REVIEW_OF_A_RUN = run_review([70, 69, 96, 94, 88], {3: ["watermark"], 4: ["person"]})
+REVIEW_PASSING_NONE = run_review([69, 64, 96, 52, 40], {3: ["watermark"]})
 
 
 # Ideas for "space history".
@@ -330,9 +345,12 @@ ANSWERS = [
     ("claude-entries-check", "claude", "entries check", SKYLAB_NOTES, 0),
     ("claude-entries-check-first", "claude", "entries check", ALL_HELD, 0),
     ("claude-entries-check-rest", "claude", "entries check", REST_HELD, 0),
+    ("claude-scene-chat-named", "claude", "scene chat", SCENE_NAMED, 0),
     ("claude-media-review", "claude", "media review", MEDIA_REVIEW, 0),
     ("claude-media-review-again", "claude", "media review", MEDIA_REVIEW, 0),
     ("claude-media-review-slow", "claude", "media review", MEDIA_REVIEW, 30_000),
+    ("claude-media-review-run", "claude", "media review", REVIEW_OF_A_RUN, 0),
+    ("claude-media-review-none", "claude", "media review", REVIEW_PASSING_NONE, 0),
     ("openai-media-review", "openai", "media review", MEDIA_REVIEW, 0),
     ("openai-media-review-slow", "openai", "media review", MEDIA_REVIEW, 8_000),
     ("claude-ideas-short", "claude", "ideas", {"themes": SHORT_IDEAS}, 0),

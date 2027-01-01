@@ -199,6 +199,30 @@ def empty(folder):
     raise SystemExit(f"{folder} does not go: is a Bardo of an earlier run still open on it?")
 
 
+class Adopted:
+    """A process this one did not start, asked as `Popen` is."""
+    def __init__(self, pid):
+        self.pid, self.returncode = pid, None
+
+    def poll(self):
+        try:
+            state = Path(f"/proc/{self.pid}/stat").read_text().rsplit(")", 1)[1].split()[0]
+        except OSError:
+            state = "Z"
+        return 0 if state == "Z" else None
+
+    def wait(self, timeout=20):
+        until = time.time() + timeout
+        while self.poll() is None:
+            if time.time() > until:
+                raise subprocess.TimeoutExpired("bardo", timeout)
+            time.sleep(0.05)
+        return 0
+
+    def kill(self):
+        os.kill(self.pid, 9)
+
+
 class Player:
     def __init__(self, options, run):
         self.options, self.run = options, run
@@ -260,7 +284,7 @@ class Player:
                         BARDO_QA_CASSETTES=str(self.cassettes), BARDO_QA_SECRETS=str(home / "secrets.json"))
 
     def fill(self, text):
-        places = {"{exports}": self.home / "Videos/Bardo", "{data}": self.home / "data/Bardo Dev", "{projects}": self.home / "Documents/Bardo Dev",
+        places = {"{exports}": self.home / "Videos/Bardo", "{data}": self.home / "data/Bardo Dev", "{projects}": self.home / "Documents/Bardo Dev", "{documents}": self.home / "Documents",
                   "{work}": self.home / "work", "{repository}": REPOSITORY}
         for name, place in places.items():
             text = str(text).replace(name, str(place))
@@ -293,7 +317,27 @@ class Player:
         opener.write_text(f'#!/bin/sh\necho "$1" >> "{self.home}/opened.log"\n')
         opener.chmod(0o755)
         self.env["PATH"] = f"{opener.parent}:{os.environ['PATH']}"
-        self.bardo = subprocess.Popen([self.program / "bardo"], env=self.env, cwd=self.home, stdout=open(self.home / "bardo.log", "a"), stderr=subprocess.STDOUT)
+        self.bardo = subprocess.Popen([self.program / "bardo"], env=self.env | {name: self.fill(value) for name, value in self.run["environment"].items()}, cwd=self.home, stdout=open(self.home / "bardo.log", "a"), stderr=subprocess.STDOUT)
+        self.opened()
+
+    def again(self):
+        """The Bardo that started itself again, as after a restore."""
+        if self.bardo:
+            raise Stop("Bardo is open already")
+        until, program = time.time() + 30, str(self.program / "bardo")
+        while time.time() < until and not self.bardo:
+            for place in Path("/proc").glob("[0-9]*"):
+                try:
+                    if os.readlink(place / "exe") == program and f"HOME={self.home}".encode() in (place / "environ").read_bytes().split(b"\0"):
+                        self.bardo = Adopted(int(place.name))
+                except OSError:
+                    pass
+            time.sleep(0.1)
+        if not self.bardo:
+            raise Stop("Bardo did not start again within 30 s")
+        self.opened()
+
+    def opened(self):
         self.tree = Tree(self.bardo.pid)
         until = time.time() + 40
         while not (found := self.x("search", "--onlyvisible", "--pid", self.bardo.pid).split()):
@@ -470,14 +514,18 @@ class Player:
             pass
 
     def act(self, step):
+        off = step.get("away") or (0, 0)
         if step.get("click"):
-            self.press_at(self.reach(step["click"]))
+            x, y = self.reach(step["click"])
+            self.press_at((x + off[0], y + off[1]))
         elif step.get("double_click"):
             self.press_at(self.reach(step["double_click"]), times=2)
         elif step.get("right_click"):
             self.press_at(self.reach(step["right_click"]), button=3)
         elif step.get("hover"):
-            self.point(*self.reach(step["hover"]))
+            x, y = self.reach(step["hover"])
+            self.point(x + off[0], y + off[1])
+            time.sleep(0.8)  # a tooltip comes half a second after the pointer
         elif step.get("drag"):
             x, y = self.reach(step["drag"]["from"])
             to = self.reach(step["drag"]["to"]) if step["drag"].get("to") else (x + step["drag"]["by"][0], y + step["drag"]["by"][1])
@@ -508,6 +556,8 @@ class Player:
             self.command(*step["harness"])
         elif step.get("bardo") == "open":
             self.open()
+        elif step.get("bardo") == "again":
+            self.again()
         elif step.get("bardo") == "kill":
             self.kill()
         elif step.get("bardo") == "close":
@@ -561,6 +611,10 @@ class Player:
                 return False, "Bardo is still open"
             self.bardo = None
             return True, ""
+        if condition.get("window") == "file":
+            return Path(os.environ["BARDO_QA_CHOSEN"]).with_suffix(".open").exists(), "no file window is open"
+        if re.fullmatch(r"\d+x\d+", condition.get("window") or ""):
+            return condition["window"] == "{}x{}".format(*self.size), f"the window is {self.size}"
         if condition.get("window"):
             raise Cannot("only Windows has a title bar and borders to try")
         if condition.get("opened"):
@@ -632,6 +686,10 @@ class Player:
                 self.open()
                 for at, step in enumerate(steps):
                     self.take(step)
+                    if self.options.steps and self.bardo and self.bardo.poll() is None:
+                        self.settle()
+                        self.picture(f"{journey['id']}-step-{at + 1:02}")
+                        self.tell(self.shots / f"{journey['id']}-step-{at + 1:02}.txt")
                     for evidence in step["evidence"]:
                         for holds, why in map(self.read, evidence["expect"]):
                             if not holds and (journey.get("must_stop") or "\0") not in why:
@@ -682,6 +740,7 @@ def main():
     options.add_argument("--look", help="only the looks whose name holds this (bancada, pt-BR, narrow); the first without it, `all` for each")
     options.add_argument("--only", action="append", help="only this journey (the ones before it are not played)")
     options.add_argument("--tree", action="store_true", help="keep the tree each journey ends on")
+    options.add_argument("--steps", action="store_true", help="keep the tree and a picture of every step")
     options.add_argument("--pass", dest="turn", default="0", help="the pass, which turns the looks over")
     options.add_argument("--work", type=Path, default=Path("/tmp/bardo-qa"))
     options.add_argument("--shots", type=Path)

@@ -10,6 +10,7 @@ every_look = false
 window = { width = 1260, height = 780 }
 cassettes = [
     "commons-pictures:1",
+    "commons-footage:1",
     "openverse-search:1",
     "nasa-search:1",
     "openverse-search-not-sent",
