@@ -216,8 +216,6 @@ pub struct GuideScreen {
     answer_keys: FocusHandle,
     /// The scroll of the Ask panel's body (#423).
     panel_scroll: ScrollHandle,
-    /// The answer page's action the keyboard is on.
-    answer_at: Option<usize>,
     follow_up: Entity<InputState>,
     follow_text: String,
     /// The language the follow-up field's placeholder is in.
@@ -321,7 +319,6 @@ impl GuideScreen {
             answer: RefCell::default(),
             answer_keys: cx.focus_handle(),
             panel_scroll: ScrollHandle::new(),
-            answer_at: None,
             follow_up,
             follow_text: String::new(),
             follow_language: None,
@@ -371,7 +368,6 @@ impl GuideScreen {
     pub fn open_answer(&mut self, conversation: HelpConversationId, cx: &mut Context<Self>) {
         if self.view != View::Answer(conversation) {
             self.budget = None;
-            self.answer_at = None;
             self.copied = None;
             self.follow_text.clear();
             self.follow_offered.replace(None);
@@ -847,9 +843,6 @@ impl GuideScreen {
                 let stroke = &event.keystroke;
                 if answer_open && stroke.key == "tab" && !stroke.modifiers.shift {
                     this.answer_keys.focus(window, cx);
-                    this.answer_at = Some(0);
-                    cx.stop_propagation();
-                    cx.notify();
                 }
             }))
             .child(
@@ -1102,52 +1095,22 @@ impl GuideScreen {
         cx.notify();
     }
 
-    /// Tab, ↑/↓, Enter and Esc over the answer page.
+    /// ↑/↓ over the answer page go through its buttons, as Tab does, and
+    /// Esc goes back to the field.
     fn on_answer_key(&mut self, event: &KeyDownEvent, window: &mut Window, cx: &mut Context<Self>) {
-        let View::Answer(conversation) = self.view else {
-            return;
-        };
-        // Keys typed in the follow-up field are the field's: a space or
-        // Enter there never presses the ringed button.
-        if !self.answer_keys.is_focused(window) {
+        // Keys typed in the follow-up field are the field's.
+        if event.keystroke.modifiers.modified()
+            || self.follow_up.focus_handle(cx).is_focused(window)
+        {
             return;
         }
-        let Some(page) = self.help_page(conversation, cx) else {
-            return;
-        };
-        let actions = page.actions();
-        let stroke = &event.keystroke;
-        if stroke.modifiers.control || stroke.modifiers.alt || stroke.modifiers.platform {
-            return;
-        }
-        let shown: Vec<usize> = (0..actions.len()).collect();
-        match stroke.key.as_str() {
-            "tab" if stroke.modifiers.shift => match self.answer_at {
-                Some(0) | None => {
-                    self.answer_at = None;
-                    self.focus_search(window, cx);
-                }
-                Some(at) => self.answer_at = Some(at - 1),
-            },
-            "tab" | "down" => {
-                self.answer_at = bardo_app::step_selection(&shown, self.answer_at, Step::Next);
-            }
-            "up" => {
-                self.answer_at = bardo_app::step_selection(&shown, self.answer_at, Step::Previous);
-            }
-            "enter" | "space" => {
-                if let Some(action) = self.answer_at.and_then(|at| actions.get(at)) {
-                    self.act(*action, window, cx);
-                }
-            }
-            "escape" => {
-                self.answer_at = None;
-                self.focus_search(window, cx);
-            }
+        match event.keystroke.key.as_str() {
+            "down" => kit::tab(false, window, cx),
+            "up" => kit::tab(true, window, cx),
+            "escape" => self.focus_search(window, cx),
             _ => return,
         }
         cx.stop_propagation();
-        cx.notify();
     }
 
     /// The contents by group, with the saved questions; or the rows under
@@ -1403,24 +1366,16 @@ impl GuideScreen {
             .into_any_element()
     }
 
-    /// A button on the answer page: drawn with the focus ring while the
-    /// keyboard is on its action.
+    /// A button on the answer page.
     fn action_button(
         &self,
         action: AnswerAction,
-        actions: &[AnswerAction],
         button: Button,
         cx: &mut Context<Self>,
     ) -> AnyElement {
-        let at = actions.iter().position(|known| *known == action);
-        let focused = at.is_some() && self.answer_at == at;
-        let t = look(cx).tokens;
         div()
-            .rounded(t.radius)
-            .when(focused, |ring| ring.border_2().border_color(t.focus))
             .child(
                 button.on_click(cx.listener(move |this, _: &ClickEvent, window, cx| {
-                    this.answer_at = at;
                     this.act(action, window, cx);
                 })),
             )
@@ -1428,13 +1383,7 @@ impl GuideScreen {
     }
 
     /// One saved question and its answer.
-    fn turn(
-        &self,
-        ix: usize,
-        turn: &TurnView,
-        actions: &[AnswerAction],
-        cx: &mut Context<Self>,
-    ) -> AnyElement {
+    fn turn(&self, ix: usize, turn: &TurnView, cx: &mut Context<Self>) -> AnyElement {
         let t = look(cx).tokens;
         let bardo = self.bardo.read(cx);
         let mut body: Vec<AnyElement> = vec![question_bubble(&turn.question, cx)];
@@ -1476,7 +1425,6 @@ impl GuideScreen {
                             turn: ix,
                             step: number,
                         },
-                        actions,
                         button,
                         cx,
                     )
@@ -1548,7 +1496,6 @@ impl GuideScreen {
                                 turn: ix,
                                 source: number,
                             },
-                            actions,
                             button,
                             cx,
                         )
@@ -1601,7 +1548,7 @@ impl GuideScreen {
                 copy_label,
                 kit::Rank::Quiet,
             );
-            self.action_button(AnswerAction::Copy { turn: ix }, actions, button, cx)
+            self.action_button(AnswerAction::Copy { turn: ix }, button, cx)
         });
         let ask_again = turn.older_version.then(|| {
             let button = kit::button(
@@ -1609,7 +1556,7 @@ impl GuideScreen {
                 tr(self.bardo.read(cx), Text::HelpAnswerAskAgain),
                 kit::Rank::Secondary,
             );
-            self.action_button(AnswerAction::AskAgain { turn: ix }, actions, button, cx)
+            self.action_button(AnswerAction::AskAgain { turn: ix }, button, cx)
         });
         body.push(
             h_flex()
@@ -1650,10 +1597,9 @@ impl GuideScreen {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) -> AnyElement {
-        let actions = page.actions();
         let mut blocks: Vec<AnyElement> = Vec::new();
         for (ix, turn) in page.turns.iter().enumerate() {
-            blocks.push(self.turn(ix, turn, &actions, cx));
+            blocks.push(self.turn(ix, turn, cx));
         }
         if let Some(pending) = &page.pending {
             let bardo = self.bardo.read(cx);
@@ -1690,7 +1636,7 @@ impl GuideScreen {
             };
             let button = kit::button(id, tr(bardo, label), kit::Rank::Secondary);
             pending_blocks.push(line.into_any_element());
-            pending_blocks.push(self.action_button(action, &actions, button, cx));
+            pending_blocks.push(self.action_button(action, button, cx));
             blocks.push(
                 v_flex()
                     .gap_3()
@@ -1699,9 +1645,10 @@ impl GuideScreen {
                     .into_any_element(),
             );
         }
-        blocks.push(self.follow_up_part(page, &actions, window, cx));
+        blocks.push(self.follow_up_part(page, window, cx));
         v_flex()
             .id("help-answer-page")
+            .debug_selector(|| "help-answer-page".into())
             .track_focus(&self.answer_keys)
             .on_key_down(cx.listener(Self::on_answer_key))
             .on_mouse_down(
@@ -1722,7 +1669,6 @@ impl GuideScreen {
     fn follow_up_part(
         &mut self,
         page: &HelpPage,
-        actions: &[AnswerAction],
         window: &mut Window,
         cx: &mut Context<Self>,
     ) -> AnyElement {
@@ -1742,7 +1688,7 @@ impl GuideScreen {
                     .gap_2()
                     .items_start()
                     .child(line)
-                    .child(self.action_button(AnswerAction::NewQuestion, actions, button, cx))
+                    .child(self.action_button(AnswerAction::NewQuestion, button, cx))
                     .into_any_element()
             }
             FollowUp::Waiting | FollowUp::Open => {
@@ -1775,10 +1721,6 @@ impl GuideScreen {
                         input.set_placeholder(placeholder, window, cx)
                     });
                 }
-                let at = actions
-                    .iter()
-                    .position(|known| *known == AnswerAction::FollowUp);
-                let focused = at.is_some() && self.answer_at == at;
                 let t = look(cx).tokens;
                 // The field keeps its placeholder whole: where the panel
                 // does not hold the button beside it, it goes under (#880).
@@ -1797,9 +1739,16 @@ impl GuideScreen {
                     .flex_basis(asks)
                     .min_w_0()
                     .rounded(t.radius)
-                    .when(focused, |ring| ring.border_2().border_color(t.focus))
+                    .capture_action(|_: &MoveDown, window, cx| {
+                        kit::tab(false, window, cx);
+                        cx.stop_propagation();
+                    })
+                    .capture_action(|_: &MoveUp, window, cx| {
+                        kit::tab(true, window, cx);
+                        cx.stop_propagation();
+                    })
                     .capture_action(cx.listener(|this, _: &Escape, window, cx| {
-                        this.answer_keys.focus(window, cx);
+                        this.focus_search(window, cx);
                         cx.stop_propagation();
                     }))
                     .child(kit::input(&self.follow_up).disabled(waiting));
@@ -1902,7 +1851,7 @@ impl GuideScreen {
 
     /// Beside an answer: where questions are kept, and *Clear my
     /// questions*.
-    fn answer_aside(&self, actions: &[AnswerAction], cx: &mut Context<Self>) -> AnyElement {
+    fn answer_aside(&self, cx: &mut Context<Self>) -> AnyElement {
         let t = look(cx).tokens;
         let bardo = self.bardo.read(cx);
         let clear = kit::button(
@@ -1910,7 +1859,7 @@ impl GuideScreen {
             tr(bardo, Text::HelpAnswerClear),
             kit::Rank::Secondary,
         );
-        let clear = self.action_button(AnswerAction::Clear, actions, clear, cx);
+        let clear = self.action_button(AnswerAction::Clear, clear, cx);
         let bardo = self.bardo.read(cx);
         v_flex()
             .gap_3()
@@ -2135,7 +2084,7 @@ impl GuideScreen {
                     kit::Rank::Quiet,
                 )
                 .px(start);
-                self.action_button(AnswerAction::Delete, &actions, button, cx)
+                self.action_button(AnswerAction::Delete, button, cx)
             });
             let clear = kit::button(
                 "help-clear-questions",
@@ -2143,7 +2092,7 @@ impl GuideScreen {
                 kit::Rank::Quiet,
             )
             .px(start);
-            let clear = self.action_button(AnswerAction::Clear, &actions, clear, cx);
+            let clear = self.action_button(AnswerAction::Clear, clear, cx);
             body.push(
                 h_flex()
                     .pt_3()
@@ -2310,12 +2259,11 @@ impl Render for GuideScreen {
                         tr(bardo, Text::HelpAnswerDelete),
                         kit::Rank::Quiet,
                     );
-                    header.controls =
-                        vec![self.action_button(AnswerAction::Delete, &actions, button, cx)];
+                    header.controls = vec![self.action_button(AnswerAction::Delete, button, cx)];
                 }
                 let mut parts = ScreenParts::new(header);
                 parts.content = vec![self.answer_content(answer, window, cx)];
-                parts.aside = vec![self.answer_aside(&actions, cx)];
+                parts.aside = vec![self.answer_aside(cx)];
                 parts
             }
             None => {

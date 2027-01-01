@@ -309,7 +309,7 @@ pub const LOOKS: [&str; 10] = [
     "pt-BR",
 ];
 
-const ROLES: [&str; 27] = [
+const ROLES: [&str; 28] = [
     "button",
     "checkbox",
     "combobox",
@@ -334,6 +334,7 @@ const ROLES: [&str; 27] = [
     "tabitem",
     "table",
     "text",
+    "tooltip",
     "tree",
     "treeitem",
     "window",

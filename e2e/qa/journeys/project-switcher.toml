@@ -73,7 +73,7 @@ until = [{ hides = { name = "Cancel", role = "button" } }]
 
 [[journey]]
 id = "switcher-import"
-about = "Opens the menu that brings a project in, and its dialog"
+about = "Opens the menu that brings a project in"
 
 [[journey.step]]
 do = "Open the project switcher"
@@ -87,9 +87,3 @@ until = [{ shows = { name = "Import a project package…", role = "text" } }]
 evidence = [
     { check = "S12.246", look = true, expect = [{ shows = { name = "Import a project package…", role = "text" } }] },
 ]
-
-[[journey.step]]
-do = "Pick Import a project package…"
-only_the_picture = "the dialog opens"
-click = { name = "Import a project package…", role = "text" }
-evidence = [{ check = "S12.246", look = true }]

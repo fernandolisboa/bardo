@@ -10,6 +10,16 @@ id = "ask-stopped"
 about = "Stops a question, and asks it again"
 
 [[journey.step]]
+do = "Open the project switcher"
+click = { name = "Switch project", role = "button" }
+until = [{ shows = { name = "New project…", role = "button" } }]
+
+[[journey.step]]
+do = "Close the project"
+click = { name = "No project", role = "radiobutton" }
+until = [{ hides = { name = "New project…", role = "button" } }]
+
+[[journey.step]]
 do = "Open the Ask panel"
 press = "ctrl+f1"
 until = [{ shows = { name = "Search or ask", role = "edit" } }]
@@ -27,9 +37,24 @@ do = "Ask"
 press = "ctrl+enter"
 until = [{ shows = { name = "Stop", role = "button" } }]
 evidence = [
+    { check = "S12.435", expect = [{ shows = { name = "Stop", role = "button" } }] },
     { check = "S12.440", expect = [{ shows = { name = "Stop", role = "button" } }] },
     { check = "S12.643", expect = [{ shows = { name = "Stop", role = "button" } }] },
 ]
+
+[[journey.step]]
+do = "Ask “a channel”"
+fill = { field = { name = "Search or ask", role = "edit" }, text = "a channel" }
+until = [
+    { field = { name = "Search or ask", role = "edit" }, is = "a channel" },
+    { shows = { name = "Ask Bardo", role = "listitem" } },
+]
+evidence = [{ check = "S12.435", expect = [{ shows = { name = "Ask Bardo", role = "listitem" } }] }]
+
+[[journey.step]]
+do = "Go back to the question"
+press = "escape"
+until = [{ shows = { name = "Stop", role = "button" } }]
 
 [[journey.step]]
 do = "Stop it"

@@ -127,9 +127,9 @@ covers = ["S4.08", "S4.09", "S8.26", "S12.651", "S12.959", "S13.03", "S14.27"]
 [[item]]
 id = "M05"
 session = "A"
-title = "Bardo at 125%, 150% and 200% of Windows scaling"
+title = "Windows' own scaling, colours and taskbar"
 kind = "only"
-why = "Windows applies a new scale per sign-in and per monitor; the runner stays at 100%. If the spike (#528) finds a way, this item shrinks to a double check of sharpness."
+why = "Windows applies a new scale per sign-in and per monitor; the runner stays at 100%. If the spike (#528) finds a way, this item shrinks to a double check of sharpness. It does not change Windows' colours or pin to the taskbar either."
 steps = [
   "**Windows Settings › System › Display › Scale**: 125%. Open Bardo.",
   "Walk Overview, Videos, a video's Scenes and Publish, the editor, Products (a product's **Sheet** and **Ad angles**), Settings and the Guide.",
