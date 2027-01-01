@@ -4,3 +4,5 @@ crates/domain/src/bank_description/example.yaml text eol=lf
 crates/app/src/composed_plan/fixtures/*.txt text eol=lf
 # Batch files need CRLF for cmd to find their labels.
 *.cmd text eol=crlf
+# What the QA plays and seeds from is the same, byte for byte, on Windows.
+e2e/qa/** text=auto eol=lf
