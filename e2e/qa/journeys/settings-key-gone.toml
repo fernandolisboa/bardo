@@ -43,7 +43,7 @@ only_in = ["narrow"]
 
 [[journey.step]]
 do = "Open Gemini's row"
-click = { name = "Add key: Gemini" }
+click = { name = "Add key: Gemini", pt = "Adicionar: Gemini" }
 until = [{ shows = { name = "Save key" } }]
 
 [[journey.step]]

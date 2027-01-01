@@ -1951,6 +1951,7 @@ mod tests {
                 costs: Arc::clone(&first.db) as _,
                 themes: Arc::clone(&first.db) as _,
                 in_flight: std::sync::Arc::default(),
+                spent: std::sync::Arc::default(),
                 route: Default::default(),
             },
         };

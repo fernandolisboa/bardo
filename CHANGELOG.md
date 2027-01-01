@@ -635,6 +635,11 @@ with the same issue numbers; `cargo test -p xtask` checks that the two match.
   or go to lists the ideas you have not approved or discarded yet, and
   picking one opens Ideas on its card. Before, the title found nothing and
   Enter opened help.
+- **The Overview and Videos open at once with a large library** (#1039):
+  the next step of each video read every cost of the month again to say
+  what it would spend, so hundreds of videos and thousands of costs held
+  the window. The month is now added up once, and again only after
+  something is saved.
 
 ### Jobs
 

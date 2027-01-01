@@ -169,6 +169,15 @@ impl Database {
 }
 
 impl CostRepository for Database {
+    /// What other connections wrote, and what this one did.
+    fn unchanged_since(&self) -> Option<(i64, u64)> {
+        let conn = self.conn();
+        let others = conn
+            .query_row("PRAGMA data_version", [], |row| row.get(0))
+            .ok()?;
+        Some((others, conn.total_changes()))
+    }
+
     fn record_cost(&self, record: &CostRecord) -> Result<(), RepositoryError> {
         let usage = &record.usage;
         self.conn()
@@ -555,6 +564,38 @@ mod tests {
             origin: Default::default(),
             paid_by: KeyPayer::App,
         }
+    }
+
+    #[test]
+    fn the_mark_of_what_is_saved_moves_with_every_write_of_any_connection() {
+        let folder = tempfile::tempdir().unwrap();
+        let path = folder.path().join("bardo.db");
+        let (here, agent) = (
+            Database::open(&path).unwrap(),
+            Database::open(&path).unwrap(),
+        );
+        let profile = UserProfile::new(UiLanguage::EnUs);
+        here.save(&profile).unwrap();
+        let spent = || {
+            record(
+                profile.id,
+                CostPurpose::Script,
+                Cost::Estimated(Money::from_cents(5)),
+                at(1_000),
+            )
+        };
+
+        let before = here.unchanged_since();
+        assert!(before.is_some());
+        here.budgets(profile.id).unwrap();
+        assert_eq!(here.unchanged_since(), before, "reading moves nothing");
+
+        here.record_cost(&spent()).unwrap();
+        let mine = here.unchanged_since();
+        assert_ne!(mine, before);
+
+        agent.record_cost(&spent()).unwrap();
+        assert_ne!(here.unchanged_since(), mine, "the agent wrote it");
     }
 
     #[test]
