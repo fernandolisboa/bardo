@@ -208,6 +208,23 @@ until = [{ hides = { name = "Save to global library", role = "button", within = 
 evidence = [{ check = "S12.571" }, { check = "S12.491" }]
 
 [[journey.step]]
+do = "Open who appears"
+click = { starts = "Who appears: ", pt = "Quem aparece: ", role = "button" }
+until = [{ shows = { name = "Remove", role = "button" } }]
+evidence = [{ check = "S12.491" }]
+
+[[journey.step]]
+do = "Take her out of the video"
+click = { name = "Remove", role = "button" }
+until = [{ hides = { name = "Remove", role = "button" } }]
+evidence = [{ check = "S12.491" }]
+
+[[journey.step]]
+do = "Close the settings"
+click = { name = "Close", role = "button" }
+until = [{ hides = { name = "Save graphics", role = "button" } }]
+
+[[journey.step]]
 do = "Open Global library"
 click = { name = "Global library", role = "tabitem" }
 until = [{ chosen = { name = "Global library", role = "tabitem" } }]
