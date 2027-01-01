@@ -4000,9 +4000,9 @@ pub(crate) mod testing {
         /// What the next figures come back as, in order; a drawn one once
         /// there is none left.
         pub(crate) figure_answers: Mutex<std::collections::VecDeque<FigureAnswer>>,
-        /// The figure asked for after this many waits while it is set.
         /// A model its catalog no longer offers for figures.
         pub(crate) no_figures: Mutex<Option<bardo_domain::ImageModelRef>>,
+        /// The figure asked for after this many waits while it is set.
         pub(crate) hold_figure: Mutex<Option<usize>>,
     }
 

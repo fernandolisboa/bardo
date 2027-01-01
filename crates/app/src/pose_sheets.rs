@@ -112,6 +112,15 @@ impl Asked {
     }
 }
 
+/// Whether a kept first pose has settled `sheet` on another model than
+/// `model`, one that is still offered: a picture on `model` would show
+/// another face.
+fn settled_otherwise(sheet: &PoseSheet, model: &ImageModelRef, pictures: &PictureChoice) -> bool {
+    sheet
+        .model()
+        .is_some_and(|own| own != *model && pictures.draws_figures(&own))
+}
+
 /// The places the sheet job `job` was asked to draw; `None` for a job of
 /// another kind.
 pub(crate) fn asked_slots(job: &Job) -> Option<Vec<PoseSlot>> {
@@ -217,6 +226,13 @@ impl PoseSheetHandler {
                 slot.pose
             ))
         })?;
+        // A job that failed, run again after another first pose was kept.
+        if settled_otherwise(sheet, model, &self.pictures) {
+            return Err(unexpected(format!(
+                "the sheet is drawn with another model than {}",
+                model.model()
+            )));
+        }
         let folder = self.book.folder(item.owner_project);
         let files = |detail: String| JobFailure::new(JobFailureKind::Files, detail);
         if !self.book.reachable(&folder) {
@@ -826,6 +842,31 @@ impl Bardo {
             })
     }
 
+    /// Whether `picture` is a first pose, and a job at work draws another
+    /// one on another model: kept now, it would settle the sheet's model,
+    /// and that job's picture would change it again.
+    fn draws_first_otherwise(
+        &self,
+        character: WorldItemId,
+        sheet: PoseSheetId,
+        picture: &PosePicture,
+    ) -> bool {
+        let Some(drawing) = picture
+            .drawing()
+            .filter(|_| picture.slot == PoseSlot::FIRST)
+        else {
+            return false;
+        };
+        let work = Work::PoseSheet(character.to_string());
+        self.jobs()
+            .iter()
+            .filter(|job| self.at_work(job) && Work::of(job).as_ref() == Some(&work))
+            .filter(|job| self.pose_job_asks(job).is_some_and(|(of, _)| of == sheet))
+            .filter(|job| self.pose_slots_left(job).contains(&PoseSlot::FIRST))
+            .filter_map(|job| crate::pictures::pinned(job.payload()))
+            .any(|model| (model.provider(), model.model()) != (drawing.provider, &drawing.model))
+    }
+
     /// Keeps a waiting picture, in place of the one kept before; the
     /// mouths of an old pose go with it.
     pub fn keep_pose(
@@ -838,7 +879,11 @@ impl Bardo {
         let dropped = sheet
             .dropped_by_keeping(picture)
             .ok_or(WorldError::NothingWaiting)?;
-        if self.draws_from(character, &dropped) {
+        if self.draws_from(character, &dropped)
+            || sheet
+                .picture(picture)
+                .is_some_and(|picture| self.draws_first_otherwise(character, sheet.id, picture))
+        {
             return Err(WorldError::Busy.into());
         }
         let ids: Vec<PosePictureId> = dropped.iter().map(|picture| picture.id).collect();
@@ -1009,19 +1054,21 @@ impl Bardo {
     }
 
     /// Whether `job` is a sheet job with a picture left to draw from one
-    /// that is no longer kept.
+    /// that is no longer kept, or on another model than the sheet's.
     pub(crate) fn poses_moved_on(&self, job: JobId) -> bool {
-        self.jobs()
-            .iter()
-            .find(|found| found.id() == job)
-            .and_then(|job| self.poses_left(job))
-            .is_some_and(|(sheet, left)| {
-                left.iter().any(|asked| {
-                    !sheet
-                        .as_ref()
-                        .is_some_and(|sheet| asked.source(sheet).is_ok())
-                })
-            })
+        let Some(job) = self.jobs().into_iter().find(|found| found.id() == job) else {
+            return false;
+        };
+        let Some((sheet, left)) = self.poses_left(&job) else {
+            return false;
+        };
+        let Some(sheet) = sheet else {
+            return !left.is_empty();
+        };
+        let otherwise = crate::pictures::pinned(job.payload())
+            .is_some_and(|model| settled_otherwise(&sheet, &model, &self.pictures));
+        left.iter()
+            .any(|asked| otherwise || asked.source(&sheet).is_err())
     }
 }
 

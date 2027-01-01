@@ -1,9 +1,12 @@
 use bardo_domain::{
-    CopyKind, LibraryItem, PoseState, ProviderFailure, ProviderFailureKind, VisualStyle,
+    CopyKind, CostPurpose, LibraryItem, PoseState, ProviderFailure, ProviderFailureKind,
+    VisualStyle,
 };
 
 use super::*;
-use crate::scenes::tests::{Harness, done};
+use crate::costs::PlannedCall;
+use crate::jobs::JobActionError;
+use crate::scenes::tests::{Harness, done, wait_done};
 use crate::testing::FigureAnswer;
 use crate::world::tests::{character, owner};
 use crate::{BudgetConsent, UiLanguage};
@@ -418,6 +421,71 @@ fn the_kept_first_pose_settles_the_model_of_the_sheet() {
     let models: Vec<_> = h.images.figures().into_iter().map(|f| f.model).collect();
     assert_eq!(models[1], default.model());
     assert!(models[2..].iter().all(|model| model == flare().model()));
+}
+
+/// A first pose on another model, asked for before one was kept, never
+/// gets to change what the kept one settled.
+#[test]
+fn a_first_pose_on_another_model_does_not_unsettle_the_sheet() {
+    let (h, mut app, rosa) = start();
+    app.save_provider_key(Provider::OpenAi, OPENAI_KEY).unwrap();
+    first_with(&app, &rosa, &flare());
+    let default = screen(&app, &rosa).models[0].id.clone();
+    let ask = || {
+        let slots = [PoseSlot::FIRST];
+        let (picked, consent) = (Some(&default), BudgetConsent::Ask);
+        app.draw_poses_with(rosa.id, &LOOK, &slots, true, picked, consent)
+            .unwrap()
+    };
+    let keep = || {
+        let now = screen(&app, &rosa);
+        let waiting = now.sheet.as_ref().unwrap().waiting(PoseSlot::FIRST);
+        app.keep_pose(rosa.id, now.sheet.as_ref().unwrap().id, waiting.unwrap().id)
+    };
+
+    // While it is being drawn, the one waiting cannot be kept.
+    *h.images.hold_figure.lock().unwrap() = Some(1);
+    h.images
+        .next_figure(FigureAnswer::Failed(ProviderFailure::new(
+            ProviderFailureKind::Rejected,
+            "no",
+        )));
+    let job = ask();
+    while h.images.figures().len() < 2 {
+        std::thread::sleep(std::time::Duration::from_millis(2));
+    }
+    assert!(matches!(
+        keep(),
+        Err(PoseDrawError::World(WorldError::Busy))
+    ));
+    *h.images.hold_figure.lock().unwrap() = None;
+    wait_done(&app, job);
+
+    // It failed: the waiting one settles the sheet, and it stays so.
+    keep().unwrap();
+    assert!(matches!(
+        app.retry_job(job),
+        Err(JobActionError::PosesMovedOn)
+    ));
+    assert_eq!(h.images.figures().len(), 2);
+    assert_eq!(screen(&app, &rosa).model, Some(flare()));
+}
+
+/// A first pose drawn from words alone takes less in than every picture
+/// drawn from it.
+#[test]
+fn a_first_pose_from_words_alone_does_not_make_the_others_look_cheaper() {
+    let (_h, mut app, rosa) = start();
+    app.save_provider_key(Provider::OpenAi, OPENAI_KEY).unwrap();
+    let guess = crate::pictures::first_figure(Provider::OpenAi);
+    let call = PlannedCall {
+        model: flare().model().to_owned().into(),
+        ..PlannedCall::new(Provider::OpenAi, CostPurpose::PoseSheet, 1)
+    };
+    let typical = || app.cost_book.typical(&call).unwrap();
+    assert_eq!(typical(), guess);
+    first_with(&app, &rosa, &flare());
+    assert!(typical().input_tokens >= guess.input_tokens);
 }
 
 #[test]

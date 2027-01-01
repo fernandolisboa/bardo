@@ -606,7 +606,7 @@ paid = [
     { at = "POST api.openai.com/v1/images/generations", most = 10 },
     { at = "POST api.openai.com/v1/images/edits", most = 58 },
 ]
-rehearse = ["openai-figure", "openai-figure-from"]
+rehearse = ["elevenlabs-voices", "openai-figure", "openai-figure-from"]
 
 [[step]]
 id = "google-voice"

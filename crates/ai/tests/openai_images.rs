@@ -345,8 +345,9 @@ fn figure(references: Vec<ReferenceImage>) -> FigureRequest {
 /// The whole request: see-through, a pose's size, the prompt untouched.
 #[test]
 fn a_first_pose_is_asked_with_exactly_this_request() {
-    let adapter = images(&["generated"]);
-    adapter.draw_figure(&key(), &figure(Vec::new())).unwrap();
+    let adapter = images(&["figure"]);
+    let drawn = adapter.draw_figure(&key(), &figure(Vec::new())).unwrap();
+    assert_eq!(drawn.usage.image_tokens, 1_070);
     let sent = &adapter.transport().sent()[0];
     assert_eq!(sent.url, GENERATIONS_URL);
     assert_eq!(
@@ -365,7 +366,7 @@ fn a_first_pose_is_asked_with_exactly_this_request() {
 
 #[test]
 fn a_pose_drawn_from_another_is_an_edit_openai_does_not_keep() {
-    let adapter = images(&["edited"]);
+    let adapter = images(&["figure-edited"]);
     let from = vec![reference(PICTURE, ImageFormat::Png)];
     adapter.draw_figure(&key(), &figure(from)).unwrap();
     let sent = &adapter.transport().sent()[0];

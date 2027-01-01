@@ -1444,7 +1444,7 @@ impl CostBook {
 
     /// What `call` would use, from the last calls for the same purpose or
     /// a first guess, with what is known before the job in place.
-    fn typical(&self, call: &PlannedCall) -> Result<Metered, RepositoryError> {
+    pub(crate) fn typical(&self, call: &PlannedCall) -> Result<Metered, RepositoryError> {
         self.typical_at(call, &self.rates()?)
     }
 
@@ -1470,8 +1470,13 @@ impl CostBook {
             .map(|record| record.usage)
             .filter(|usage| rates.price(call.provider, &call.model, usage).is_some())
             .collect();
-        let usage = Metered::mean(&samples)
-            .unwrap_or_else(|| first_guess(call.purpose, call.provider, &call.model));
+        let guess = first_guess(call.purpose, call.provider, &call.model);
+        let mut usage = Metered::mean(&samples).unwrap_or(guess);
+        if call.purpose == CostPurpose::PoseSheet {
+            // A first pose drawn from words alone says nothing of what the
+            // picture sent with every other one takes (#828).
+            usage.input_tokens = usage.input_tokens.max(guess.input_tokens);
+        }
         Ok(call.known(usage).times(call.calls))
     }
 

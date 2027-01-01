@@ -156,9 +156,9 @@ const DAY: Duration = Duration::from_secs(24 * 60 * 60);
 /// sends, the opening text on screen among it (#863).
 /// Version 52: the policy says what the decision engine reads to pick a
 /// video's title (#861).
-/// Version 54: the policy says that a pose sheet may be drawn by OpenAI,
+/// Version 53: the policy says that a pose sheet may be drawn by OpenAI,
 /// and what it is asked not to keep (#828).
-pub const PRIVACY_POLICY_VERSION: u32 = 54;
+pub const PRIVACY_POLICY_VERSION: u32 = 53;
 
 /// The privacy policy the user accepted, and when.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

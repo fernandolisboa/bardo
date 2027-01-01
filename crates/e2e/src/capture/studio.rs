@@ -1045,8 +1045,9 @@ const SPIKE: [(&str, VisualStyle, &str); 5] = [
 
 /// The comparison of #828: each of OpenAI's models offered for poses draws
 /// the characters of the spike, every pose from its first one. A character
-/// that stops halfway, for a picture refused or lost, says so and leaves
-/// the rest to the others.
+/// whose picture is refused or lost goes on with what it has, which is part
+/// of the answer. Any other failure leaves the rest to the others, and the
+/// step says at the end that it did not do all it should.
 pub fn pose_models(run: &Run) -> anyhow::Result<()> {
     at_work(run, "pose-models", |studio| {
         let models: Vec<ImageModelRef> = studio
@@ -1059,18 +1060,25 @@ pub fn pose_models(run: &Run) -> anyhow::Result<()> {
             .map(|option| option.model.id)
             .collect();
         ensure!(!models.is_empty(), "no model of OpenAI's is offered");
+        let mut failed = Vec::new();
         for model in models {
             let of = model.model().replace(['/', '.'], "-");
-            let mut whole = 0;
             for (name, style, appearance) in SPIKE {
                 let name = format!("{of}-{name}");
-                match compared_sheet(studio, &name, style, appearance, &model) {
-                    Ok(()) => whole += 1,
-                    Err(error) => run.note(&format!("{name}: stopped: {error:#}")),
+                let Err(error) = compared_sheet(studio, &name, style, appearance, &model) else {
+                    continue;
+                };
+                // A refused key, no credit, or a run or a step that is
+                // over: nothing more may be asked for.
+                if error.is::<Refused>() {
+                    return Err(error);
                 }
+                studio.mind()?;
+                run.note(&format!("{name}: stopped: {error:#}"));
+                failed.push(name);
             }
-            ensure!(whole > 0, "{} finished no character", model.model());
         }
+        ensure!(failed.is_empty(), "stopped: {}", failed.join(", "));
         Ok(())
     })
 }
@@ -1090,8 +1098,14 @@ fn compared_sheet(
     if !name.ends_with("teacher") {
         mouths.retain(|slot| slot.pose == PoseKey::Rest);
     }
-    for slots in [vec![PoseSlot::FIRST], PoseSlot::second_step(), mouths] {
-        pose(studio, id, name, &look, &slots, Some(model))?;
+    pose(studio, id, name, &look, &[PoseSlot::FIRST], Some(model))?;
+    for mut slots in [PoseSlot::second_step(), mouths] {
+        // What was refused or lost has nothing drawn from it.
+        let sheets = studio.app.pose_sheets(id).why()?;
+        slots.retain(|slot| sheets.iter().any(|sheet| sheet.source(*slot).is_ok()));
+        if !slots.is_empty() {
+            pose(studio, id, name, &look, &slots, Some(model))?;
+        }
     }
     let screen = studio.app.pose_screen(id, &look, None).why()?;
     for card in &screen.poses {

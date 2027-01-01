@@ -633,7 +633,7 @@ pub(crate) fn first_picture(provider: Provider, model: &str) -> Metered {
 /// [`first_picture`] of a pose of a character (#823), at 1K and with the
 /// picture it is drawn from in. OpenAI says what a picture of this size
 /// takes at standard quality, but not what one sent to it does: the input
-/// is a guess, which the first real picture replaces.
+/// is a guess, and no estimate goes under it.
 pub(crate) fn first_figure(provider: Provider) -> Metered {
     let (input_tokens, output_tokens, image_tokens) = match provider {
         Provider::OpenAi => (1_700, 0, 1_070),
