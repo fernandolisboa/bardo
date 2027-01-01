@@ -6,7 +6,8 @@
 
 use std::ops::Range;
 
-use crate::scene::{ends_sentence, sentence_spans};
+use crate::scene::sentence_spans;
+use crate::sentence_end::{ends_sentence, has_end_mark};
 
 /// A script as its page shows it.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
@@ -21,9 +22,11 @@ pub fn lined_script(text: &str) -> LinedScript {
     let words = crate::spoken_words(text);
     let mut lined = LinedScript::default();
     let mut from = 0;
-    for pair in words.windows(2) {
+    for (index, pair) in words.windows(2).enumerate() {
         let next = pair[1].start;
-        if text[pair[0].end..next].contains('\n') || !ends_sentence(&text[pair[0].clone()]) {
+        let before = (index.checked_sub(1)).map(|before| &text[words[before].clone()]);
+        let [word, after] = [&text[pair[0].clone()], &text[pair[1].clone()]];
+        if text[pair[0].end..next].contains('\n') || !ends_sentence(before, word, Some(after)) {
             continue;
         }
         lined.text.push_str(&text[from..next]);
@@ -76,7 +79,7 @@ fn breaks_off(before: &str, line: &str, breaks: &[usize]) -> bool {
         return false;
     };
     let over = before[..start].rsplit('\n').next().unwrap_or_default();
-    let ends = (line.split_whitespace().next_back()).is_some_and(ends_sentence);
+    let ends = (line.split_whitespace().next_back()).is_some_and(has_end_mark);
     !ends && !over.trim().is_empty() && breaks.binary_search(&start).is_err()
 }
 
@@ -205,6 +208,15 @@ mod tests {
         assert_eq!(
             lined_script(text).text,
             "It left in 1977. \nWho heard it? \n“Nobody.” \nThey\n\nDecades later… \nit spoke."
+        );
+    }
+
+    #[test]
+    fn a_name_stays_on_the_line_of_its_title() {
+        let text = "Ask Dr. Voss. “Sra. Lima?” She met J. Hall at 5 p.m. Then she left.";
+        assert_eq!(
+            lined_script(text).text,
+            "Ask Dr. Voss. \n“Sra. Lima?” \nShe met J. Hall at 5 p.m. \nThen she left."
         );
     }
 

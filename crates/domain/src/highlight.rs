@@ -11,7 +11,7 @@ use std::collections::HashMap;
 use std::ops::Range;
 use std::time::{Duration, SystemTime};
 
-use crate::reading::ends_sentence;
+use crate::reading::sentence_ends_at;
 use crate::source_video::one_line;
 use crate::{
     Confidence, JobId, ProfileId, ReadText, ReadWord, Reason, RepositoryError, Score, SourceRange,
@@ -518,7 +518,7 @@ impl ReadText {
                     open.words.end = index + 1;
                     open.end = open.end.max(word.end);
                     open.speaker = open.speaker.or(word.speaker);
-                    closed = ends_sentence(&word.text);
+                    closed = sentence_ends_at(&self.words, index);
                     continue;
                 }
             }
@@ -528,7 +528,7 @@ impl ReadText {
                 end: word.end,
                 speaker: word.speaker,
             });
-            closed = ends_sentence(&word.text);
+            closed = sentence_ends_at(&self.words, index);
         }
         sentences
     }

@@ -12,6 +12,7 @@ use std::ops::Range;
 use std::time::Duration;
 
 use crate::narration::key;
+use crate::sentence_end::ends_sentence;
 use crate::source_video::one_line;
 use crate::{
     HeardSound, HeardWord, ProfileId, Provider, RepositoryError, SourceRange, Transcript,
@@ -511,10 +512,16 @@ impl ReadText {
     }
 }
 
-/// Whether a word ends a sentence.
-pub(crate) fn ends_sentence(text: &str) -> bool {
-    text.trim_end_matches(['"', '\'', '”', '’', ')', '»'])
-        .ends_with(['.', '!', '?', '…', '。', '！', '？'])
+/// Whether the word at `index` ends a sentence.
+pub(crate) fn sentence_ends_at(words: &[ReadWord], index: usize) -> bool {
+    let word = |index: usize| words.get(index).map(|word| word.text.trim());
+    let Some(said) = word(index) else {
+        return false;
+    };
+    ends_sentence(index.checked_sub(1).and_then(word), said, word(index + 1))
+        || said
+            .trim_end_matches(['"', '\'', '”', '’', ')', '»'])
+            .ends_with(['。', '！', '？'])
 }
 
 fn passages(words: &[ReadWord], sounds: &[HeardSound], shots: &[Duration]) -> Vec<Passage> {
@@ -574,7 +581,7 @@ fn passages(words: &[ReadWord], sounds: &[HeardSound], shots: &[Duration]) -> Ve
         if let Piece::Word(index) = piece {
             open.speaker = open.speaker.or(speaker);
             count += 1;
-            closed = ends_sentence(&words[index].text);
+            closed = sentence_ends_at(words, index);
         }
     }
     passages

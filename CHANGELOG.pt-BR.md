@@ -334,6 +334,15 @@ as versões anteriores estão só no `CHANGELOG.md`.
   Bardo pede que você a aceite de novo antes de usar o YouTube.
 - **Os botões do prompt de música só ligam quando fazem algo** (#1019):
   **Salvar** e **Descartar alterações** ficam desligados até o prompt mudar.
+- **Uma frase não termina mais depois de "Dr."** (#1050): o ponto de um
+  título, de uma inicial ou de uma abreviação (*Dr. Voss*, *J. Hall*,
+  *5 p.m. on Monday*, *Sra. Lima*, *p. ex.*) era tomado pelo fim de uma
+  frase. Por isso uma cena, uma legenda ou uma tomada podia começar entre
+  *Dr.* e o nome, e as checagens e os prompts contavam uma frase a mais.
+  Agora todo o Bardo divide frases por uma regra só, em inglês e em
+  português, e uma frase que termina mesmo numa abreviação continua
+  terminando ali. Cenas, legendas e tomadas já feitas ficam como estão, e
+  as notas das checagens já feitas continuam nas suas frases.
 
 ### Narração
 

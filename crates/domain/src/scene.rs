@@ -13,10 +13,12 @@
 //! references, so the place, the light and the look hold from one scene to
 //! the next.
 
+use std::collections::BTreeSet;
 use std::ops::Range;
 use std::sync::Arc;
 use std::time::{Duration, SystemTime};
 
+use crate::sentence_end::{ends_sentence, has_end_mark};
 use crate::{
     AspectRatio, BackdropId, ClipModelRef, ComposedClip, ComposedShot, Composition,
     ContentLanguage, CustomScene, CustomState, DepthFit, DrawnReference, FoundShot, Generation,
@@ -51,11 +53,38 @@ pub struct Sentence {
 
 /// The sentences of the narration, in order: a word ending with `.`, `!`,
 /// `?` or `…` (closing quotes and brackets aside) or followed by a line
-/// break ends one, and none runs longer than `MAX_SENTENCE_WORDS`.
+/// break ends one, and none runs longer than `MAX_SENTENCE_WORDS`. The full
+/// stop of an abbreviation or an initial ends none (#1050).
 pub fn sentences(narration: &Narration) -> Vec<Sentence> {
+    timed_sentences(narration, sentence_spans)
+}
+
+/// The sentences a version of `narration`'s video is adapted by: those of
+/// [`sentences`], unless two scenes of `plan` start inside one of them, as
+/// in a plan made when every full stop ended a sentence. Then it is those,
+/// so that each scene still has words of its own.
+pub fn sentences_under(plan: &ScenePlan, narration: &Narration) -> Vec<Sentence> {
+    let apart = |sentences: &[Sentence]| {
+        let mut starts = crate::scene_sentences(plan, sentences);
+        starts.dedup();
+        starts.len()
+    };
+    let now = sentences(narration);
+    let before = timed_sentences(narration, spans_at_every_stop);
+    if apart(&before) > apart(&now) {
+        before
+    } else {
+        now
+    }
+}
+
+fn timed_sentences(
+    narration: &Narration,
+    spans: impl Fn(&str, &[Range<usize>]) -> Vec<Range<usize>>,
+) -> Vec<Sentence> {
     let words = narration.words.as_slice();
     let ranges: Vec<Range<usize>> = words.iter().map(|word| word.text.clone()).collect();
-    sentence_spans(narration.text.as_str(), &ranges)
+    spans(narration.text.as_str(), &ranges)
         .into_iter()
         .map(|span| {
             let (opening, closing) = (&words[span.start], &words[span.end - 1]);
@@ -73,12 +102,53 @@ pub fn sentences(narration: &Narration) -> Vec<Sentence> {
 /// `text`, in order), by the rules of [`sentences`]. They depend on the
 /// text alone, not on when it is spoken.
 pub(crate) fn sentence_spans(text: &str, words: &[Range<usize>]) -> Vec<Range<usize>> {
+    spans_ending(text, words, |index| {
+        let word = |index: usize| words.get(index).map(|word| &text[word.clone()]);
+        let before = index.checked_sub(1).and_then(word);
+        ends_sentence(before, &text[words[index].clone()], word(index + 1))
+    })
+}
+
+/// The sentences as they were cut until #1050, when the full stop of `Dr.`
+/// ended one: what was numbered and planned by then goes by these.
+pub(crate) fn spans_at_every_stop(text: &str, words: &[Range<usize>]) -> Vec<Range<usize>> {
+    spans_ending(text, words, |index| {
+        has_end_mark(&text[words[index].clone()])
+    })
+}
+
+/// Where each sentence of `text` as it was cut until #1050 is among its
+/// sentences now.
+pub fn moved_sentences(text: &str) -> Vec<usize> {
+    let words = spoken_words(text);
+    let now = sentence_spans(text, &words);
+    spans_at_every_stop(text, &words)
+        .iter()
+        .map(|was| now.partition_point(|span| span.end <= was.start))
+        .collect()
+}
+
+/// `sentence` cut after every word with the mark of an end, as sentences
+/// were until #1050.
+pub fn pieces_at_every_stop(sentence: &str) -> Vec<&str> {
+    let words = spoken_words(sentence);
+    spans_at_every_stop(sentence, &words)
+        .into_iter()
+        .map(|span| &sentence[words[span.start].start..words[span.end - 1].end])
+        .collect()
+}
+
+fn spans_ending(
+    text: &str,
+    words: &[Range<usize>],
+    ends_at: impl Fn(usize) -> bool,
+) -> Vec<Range<usize>> {
     let mut spans = Vec::new();
     let mut first = 0;
     for (index, word) in words.iter().enumerate() {
         let next = words.get(index + 1);
         let ends = next.is_none_or(|next| {
-            ends_sentence(&text[word.clone()])
+            ends_at(index)
                 || text[word.end..next.start].contains('\n')
                 || index + 1 - first >= MAX_SENTENCE_WORDS
         });
@@ -88,13 +158,6 @@ pub(crate) fn sentence_spans(text: &str, words: &[Range<usize>]) -> Vec<Range<us
         }
     }
     spans
-}
-
-/// A word that ends a sentence: `.`, `!`, `?` or `…`, past closing quotes
-/// and brackets.
-pub(crate) fn ends_sentence(word: &str) -> bool {
-    word.trim_end_matches(['"', '\'', '”', '’', '»', ')', ']', '*'])
-        .ends_with(['.', '!', '?', '…'])
 }
 
 /// Why prompt text is not valid.
@@ -3406,12 +3469,14 @@ impl ScenePlan {
     /// Where each scene's words start in `text` (byte offsets), when the
     /// scenes' words, in order, are all of `text` (nothing before, between
     /// or after them but white space) and every scene with words starts a
-    /// sentence of `text`, as planned scenes do. `None` when `text` reads
+    /// sentence of `text`, as planned scenes do, by the cut of today or the
+    /// one a plan may be from (#1050). `None` when `text` reads
     /// anything else, or breaks into sentences elsewhere.
     fn scene_offsets(&self, text: &str) -> Option<Vec<usize>> {
         let words = spoken_words(text);
-        let sentences: Vec<usize> = sentence_spans(text, &words)
+        let sentences: BTreeSet<usize> = sentence_spans(text, &words)
             .iter()
+            .chain(&spans_at_every_stop(text, &words))
             .map(|span| words[span.start].start)
             .collect();
         let mut offsets = Vec::with_capacity(self.scenes.len());
@@ -3422,7 +3487,7 @@ impl ScenePlan {
             if !text[at..].starts_with(scene.text.as_str()) {
                 return None;
             }
-            if !scene.text.is_empty() && sentences.binary_search(&at).is_err() {
+            if !scene.text.is_empty() && !sentences.contains(&at) {
                 return None;
             }
             offsets.push(at);
@@ -4378,6 +4443,72 @@ mod tests {
         );
         let second = &sentences(&n)[1];
         assert_eq!(second.start, ms(1000));
+    }
+
+    /// Two sentences, which were four while every full stop ended one.
+    const TITLED: &str = "It is worth US$ 5 today. Dr. Amelia Voss kept one. She met J. Hall.";
+
+    /// The plan a planner gave on `narration` by the cut of every full stop:
+    /// a scene at each of its sentences.
+    fn planned_at_every_stop(narration: &Narration) -> ScenePlan {
+        let was = timed_sentences(narration, spans_at_every_stop);
+        // A narration whose sentences are those, to plan on.
+        let broken: String = was
+            .iter()
+            .map(|sentence| &narration.text.as_str()[sentence.text.clone()])
+            .collect::<Vec<_>>()
+            .join("\n");
+        let apart = Narration {
+            text: ScriptText::new(&broken).unwrap(),
+            ..narration.clone()
+        };
+        let drafts = (0..was.len()).map(|at| draft(at, "A scene.")).collect();
+        plan(&apart, drafts)
+    }
+
+    #[test]
+    fn a_title_and_an_initial_end_no_sentence() {
+        let n = narration(TITLED, 0);
+        let texts: Vec<_> = sentences(&n)
+            .iter()
+            .map(|s| &TITLED[s.text.clone()])
+            .collect();
+        assert_eq!(
+            texts,
+            [
+                "It is worth US$ 5 today.",
+                "Dr. Amelia Voss kept one.",
+                "She met J. Hall."
+            ]
+        );
+        // `Dr.` and `She met J.` were sentences of their own.
+        assert_eq!(moved_sentences(TITLED), [0, 1, 1, 2, 2]);
+        assert_eq!(moved_sentences(STORY), [0, 1, 2, 3]);
+        assert_eq!(
+            pieces_at_every_stop("Dr. Amelia Voss kept one."),
+            ["Dr.", "Amelia Voss kept one."]
+        );
+    }
+
+    #[test]
+    fn a_plan_with_a_scene_after_a_title_still_fits_its_text() {
+        let n = narration(TITLED, 0);
+        let plan = planned_at_every_stop(&n);
+        assert_eq!(plan.scenes()[2].text, "Amelia Voss kept one.");
+        assert!(plan.reads(TITLED));
+        let fitted = plan
+            .fitted_to(&read_again(&n, 250, 0), SystemTime::UNIX_EPOCH)
+            .unwrap();
+        assert_eq!(fitted.scenes().len(), 5);
+    }
+
+    #[test]
+    fn a_version_of_such_a_plan_keeps_words_for_each_scene() {
+        let n = narration(TITLED, 0);
+        let old = planned_at_every_stop(&n);
+        assert_eq!(sentences_under(&old, &n).len(), 5);
+        let new = plan(&n, (0..3).map(|at| draft(at, "A scene.")).collect());
+        assert_eq!(sentences_under(&new, &n), sentences(&n));
     }
 
     #[test]

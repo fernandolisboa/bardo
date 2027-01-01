@@ -572,7 +572,7 @@ impl EditorScreen {
             editor.view().timeline.as_ref().is_some_and(|timeline| {
                 timeline.touches().closer
                     && (timeline.line_at(editor.playhead()))
-                        .is_some_and(|line| timeline.closer_lines().contains(&line))
+                        .is_some_and(|line| timeline.is_closer_in(line))
             })
         })
     }

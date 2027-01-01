@@ -184,7 +184,13 @@ const MIGRATIONS: &[&str] = &[
     include_str!("../migrations/0180_first_steps.sql"),
     include_str!("../migrations/0181_unsaved_text.sql"),
     include_str!("../migrations/0182_script_of_your_own.sql"),
+    include_str!("../migrations/0183_moved_sentences.sql"),
 ];
+
+/// The migration that moves the saved numbers of sentences, which takes the
+/// domain's rule of where one ends: [`crate::moved_sentences::run`] follows
+/// its SQL.
+const MOVES_SENTENCES: usize = 183;
 
 /// The schema version this build migrates every database to (SQLite's
 /// `user_version` after `run`), shown in an exported diagnostic.
@@ -220,6 +226,9 @@ pub(crate) fn run(conn: &mut Connection) -> Result<(), MigrationError> {
                 continue;
             }
             tx.execute_batch(sql)?;
+            if index + 1 == MOVES_SENTENCES {
+                crate::moved_sentences::run(&tx)?;
+            }
             let broken = {
                 let mut check = tx.prepare("PRAGMA foreign_key_check")?;
                 let mut rows = check.query([])?;
@@ -1768,6 +1777,100 @@ mod tests {
             .query_row("SELECT count(*) FROM script", [], |row| row.get(0))
             .unwrap();
         assert_eq!(left, 1);
+    }
+
+    #[test]
+    fn what_was_saved_by_the_number_of_a_sentence_keeps_its_sentence() {
+        let mut conn = Connection::open_in_memory().unwrap();
+        for sql in &MIGRATIONS[..MOVES_SENTENCES - 1] {
+            conn.execute_batch(sql).unwrap();
+        }
+        conn.pragma_update(None, "user_version", MOVES_SENTENCES as i64 - 1)
+            .unwrap();
+        conn.pragma_update(None, "foreign_keys", false).unwrap();
+        // Sentences were 0 `It is old.`, 1 `Dr.`, 2 `Voss kept one.`, 3 `She
+        // left.`; the last two are 1 and 2 now.
+        conn.execute_batch(
+            "INSERT INTO claims_check (project_id, script, text, brief_at, notes, checked_at,
+                 model)
+             VALUES ('v', 'current', 'It is old. Dr. Voss kept one. She left.', 0, '', 0, 'm'),
+                    ('w', 'current', 'One. Two. Three. Four.', 0, '', 0, 'm');
+             INSERT INTO claims_check_statement (project_id, script, position, sentence, says)
+             VALUES ('v', 'current', 0, 0, 'a'), ('v', 'current', 1, 1, 'b'),
+                    ('v', 'current', 2, 2, 'c'), ('v', 'current', 3, 3, 'd'),
+                    ('v', 'current', 4, NULL, 'e'), ('w', 'current', 0, 3, 'f');
+             INSERT INTO dossier_check (video_project_id, script, text, entries, checked_at,
+                 model)
+             VALUES ('v', 'pending', 'It is old. Dr. Voss kept one. She left.', '', 0, 'm');
+             INSERT INTO dossier_check_statement (video_project_id, script, position, sentence,
+                 says, framed)
+             VALUES ('v', 'pending', 0, 3, 'a', 'true');
+             INSERT INTO content_review (video_project_id, kind, thing, subject, findings,
+                 reviewed_at, model)
+             VALUES ('v', 'script', 'current', 'It is old. Dr. Voss kept one. She left.',
+                     '[{\"place\":2,\"weight\":\"minor\"},{\"weight\":\"minor\"}]', 0, 'm'),
+                    ('v', 'narration', 'current',
+                     'id 1 9' || char(10) || 'It is old. Dr. Voss kept one. She left.',
+                     '[{\"place\":3,\"weight\":\"minor\"}]', 0, 'm'),
+                    ('v', 'pictures', 'current', 'It is old. Dr. Voss kept one. She left.',
+                     '[{\"place\":3,\"weight\":\"minor\"}]', 0, 'm');
+             INSERT INTO narration (source, project_id, id, profile_id, text, voice_provider, voice_id,
+                 voice_name, stability, similarity, style, speed, model, billed_characters,
+                 audio_file, duration_ms, generated_at)
+             VALUES ('generated', 'v', 'n', 'p', 'It is old. Dr. Voss kept one. She left.', 'elevenlabs',
+                 'x', 'X', 50, 75, 0, 100, 'm', 3, 'n.mp3', 900, 0);
+             INSERT INTO commentary_excerpt (id, project_id, asset_id, stretches, purpose_words,
+                 ties, placing, created_at)
+             VALUES ('e', 'v', 'a', '[]', '',
+                 '[{\"text\":\"Dr.\",\"place\":1},{\"text\":\"Voss kept one.\",\"place\":2}]',
+                 'over-voice', 0);",
+        )
+        .unwrap();
+
+        crate::moved_sentences::run(&conn).unwrap();
+
+        let all = |sql: &str| -> Vec<String> {
+            conn.prepare(sql)
+                .unwrap()
+                .query_map([], |row| row.get(0))
+                .unwrap()
+                .collect::<Result<_, _>>()
+                .unwrap()
+        };
+        assert_eq!(
+            all("SELECT says || ifnull(sentence, '-') FROM claims_check_statement ORDER BY says"),
+            ["a0", "b1", "c1", "d2", "e-", "f3"]
+        );
+        assert_eq!(
+            all("SELECT says || sentence FROM dossier_check_statement"),
+            ["a2"]
+        );
+        assert_eq!(
+            all(
+                "SELECT kind || ifnull(json_extract(findings, '$[0].place'), '-') ||
+                        ifnull(json_extract(findings, '$[1].weight'), '')
+                 FROM content_review ORDER BY kind"
+            ),
+            ["narration2", "pictures3", "script1minor"]
+        );
+        assert_eq!(
+            all(
+                "SELECT json_extract(ties, '$[0].text') || json_extract(ties, '$[0].place') ||
+                        json_array_length(ties)
+                 FROM commentary_excerpt"
+            ),
+            ["Dr. Voss kept one.11"]
+        );
+        // And a database that stops before it goes through it.
+        conn.execute_batch(
+            "DELETE FROM commentary_excerpt; DELETE FROM narration;
+             DELETE FROM content_review; DELETE FROM dossier_check_statement;
+             DELETE FROM dossier_check; DELETE FROM claims_check_statement;
+             DELETE FROM claims_check;",
+        )
+        .unwrap();
+        run(&mut conn).unwrap();
+        assert_eq!(user_version(&conn), MIGRATIONS.len());
     }
 
     #[test]

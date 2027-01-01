@@ -25980,6 +25980,37 @@ ticket = 540
 evidence = ["file"]
 
 [[line]]
+id = "Q1050"
+work = "script"
+title = "A full stop that ends no sentence"
+built = true
+issues = [1050]
+
+[[check]]
+id = "Q1050.01"
+text = "A script with *It is worth US$ 5 today. Dr. Amelia Voss kept one. She met J. Hall at 5 p.m. Then she left.*: the page has four lines, *Dr.* and *J.* stay with their names and *Then she left.* has a line of its own. Narrated, **Show prompt** on Music lists the same four sentences, each with its time. In Portuguese, *A Sra. Lima viu moedas, selos, etc. Depois saiu.* has two lines."
+place = "Script, Music"
+route = "journey"
+ticket = 535
+evidence = ["screen", "state"]
+
+[[check]]
+id = "Q1050.02"
+text = "On the cut of that narration no caption ends on *Dr.*, and the scene plan starts no scene at *Amelia*. A video whose scenes were planned and captioned by 0.9.0, with a scene that starts right after *Dr.*, opens in this version with the same scenes, times and captions, and its narration made again keeps the scenes and their pictures."
+place = "Editor, Scenes"
+route = "journey"
+ticket = 535
+evidence = ["screen", "state"]
+
+[[check]]
+id = "Q1050.03"
+text = "A script with *Dr.* before its middle, checked by 0.9.0 (the AI check, and the claims or the dossier) with a note on a sentence after it: opened in this version, each note is on the sentence it was on, and no check says it is out of date."
+place = "Script"
+route = "journey"
+ticket = 535
+evidence = ["screen", "state"]
+
+[[line]]
 id = "Q853"
 work = "script"
 title = "A script's length, and what nobody checked, before the narration is paid"

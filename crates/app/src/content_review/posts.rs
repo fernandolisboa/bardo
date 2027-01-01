@@ -524,7 +524,12 @@ impl Bardo {
         accounts: &[NetworkAccount],
     ) -> Result<PostsRead, RepositoryError> {
         let (said, starts) = self.said_in_video(video)?;
-        let heard = fingerprint(said.iter().map(String::as_str));
+        // By every full stop, as sentences were cut until #1050, so that the
+        // reviews made by then still read what the video says.
+        let heard = fingerprint(
+            said.iter()
+                .flat_map(|sentence| bardo_domain::pieces_at_every_stop(sentence)),
+        );
         let posts = self.posts_as_shown(video.id)?;
         let language = self
             .video_details(video)?

@@ -322,6 +322,15 @@ with the same issue numbers; `cargo test -p xtask` checks that the two match.
   Bardo asks you to accept it again before using YouTube.
 - **The music prompt's buttons are on only when they do something** (#1019):
   **Save** and **Discard changes** stay off until the prompt changed.
+- **A sentence no longer ends after "Dr."** (#1050): the full stop of a
+  title, an initial or an abbreviation (*Dr. Voss*, *J. Hall*, *5 p.m. on
+  Monday*, *Sra. Lima*, *p. ex.*) was taken for the end of a sentence, so
+  a scene, a caption or a take could start between *Dr.* and the name, and
+  the checks and the prompts counted one sentence too many. Every part of
+  Bardo now cuts sentences by one rule, in English and in Portuguese, and
+  a sentence that does end on an abbreviation still ends there. Scenes,
+  captions and takes already made stay as they are, and the notes of
+  checks already made stay on their sentences.
 
 ### Narration
 

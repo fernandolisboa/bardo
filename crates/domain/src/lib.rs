@@ -186,6 +186,7 @@ mod schedule;
 mod script;
 mod script_length;
 mod script_lines;
+mod sentence_end;
 mod sharing;
 mod shot_look;
 mod shown_picture;
@@ -338,7 +339,7 @@ pub use clip_reference::{
 };
 pub use commentary::{
     CommentaryExcerpt, CommentaryExcerptId, CommentaryExcerptRepository, PURPOSE_WORDS_MAX,
-    Placing, Purpose, PurposeKind, SpokenSentence, TiedSentence, held, spoken_sentences,
+    Placing, Purpose, PurposeKind, SpokenSentence, TiedSentence, held, moved_tie, spoken_sentences,
 };
 pub use commentary_cut::{AllTracks, ExcerptFootage};
 pub use commentary_measures::{
@@ -753,7 +754,8 @@ pub use scene::{
     PlaceRecord, PlanDraft, PlannedCompositions, PortraitsUsed, ProductCheckError, ProductChecks,
     Scene, SceneCamera, SceneClip, SceneDraft, SceneFieldError, SceneImage, SceneObject, ScenePlan,
     ScenePlanId, ScenePlanRecord, ScenePlanRepository, ScenePrompt, SceneRecord, SceneSetting,
-    Sentence, scene_image_prompt, sentences,
+    Sentence, moved_sentences, pieces_at_every_stop, scene_image_prompt, sentences,
+    sentences_under,
 };
 pub use scene_chat::{
     Applied, CHAT_HISTORY_MESSAGES, ChatApplyError, ChatEntry, ChatOption, ChatOptionKind,

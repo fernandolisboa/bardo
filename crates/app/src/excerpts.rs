@@ -13,7 +13,7 @@ use std::time::{Duration, SystemTime};
 use bardo_domain::{
     CommentaryExcerpt, CommentaryExcerptId, ExcerptFootage, ExcerptLimit, ExcerptLimits,
     ExcerptMeasures, ExcerptWarning, KeptTie, MediaAsset, MediaAssetId, MediaRights, Narration,
-    Placing, Purpose, PurposeKind, RepositoryError, SavedTimeline, ScenePlan, ShownClip,
+    Placing, Purpose, PurposeKind, RepositoryError, SavedTimeline, ScenePlan, Sentence, ShownClip,
     ShownExcerpts, ShownPercent, SourceRange, SpokenSentence, TiedSentence, Timeline, UserProfile,
     VideoProjectId, sentences, spoken_sentences,
 };
@@ -319,14 +319,15 @@ pub(crate) fn copied_excerpts(
     version: VideoProjectId,
     copies: &std::collections::HashMap<MediaAssetId, MediaAssetId>,
     narration: &Narration,
+    spoken: &[Sentence],
     adapted: &[String],
 ) -> Vec<CommentaryExcerpt> {
-    let said: Vec<SpokenSentence> = sentences(narration)
-        .into_iter()
+    let said: Vec<SpokenSentence> = spoken
+        .iter()
         .enumerate()
         .map(|(place, sentence)| SpokenSentence {
             place,
-            text: narration.text.as_str()[sentence.text].to_owned(),
+            text: narration.text.as_str()[sentence.text.clone()].to_owned(),
             at: sentence.start,
             until: sentence.end,
         })

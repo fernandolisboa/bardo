@@ -21,12 +21,13 @@ use bardo_domain::{
     MusicTrack, MusicTrackRepository, Narration, NarrationRepository, NewVersion, PlacedScene,
     ProductChecks, ProfileId, ProjectFiles, Provider, RenderedPrompt, RepositoryError, Scene,
     SceneClip, SceneImage, ScenePlan, ScenePlanId, ScenePlanRecord, ScenePlanRepository,
-    SceneRecord, Script, ScriptRepository, SecretStore, ShotBackdrop, ShotBackdropDrawing,
-    ShotLook, SourceSentence, Stop, TemplateKind, TemplateUsed, TemplateValues, TemplateVariable,
-    TemplateVersion, TemplateVersionId, TextEffort, TextFormat, TextGenerator, TextRequest, Theme,
-    ThemeIdea, ThemeRepository, TimelineRepository, Touches, UiLanguage, VideoProject,
-    VideoProjectId, adaptation_gaps, join_adapted, localized_cut, place_scenes, placed_scene_notes,
-    scene_sentences, sentence_times, sentence_words, sentences, source_gaps,
+    SceneRecord, Script, ScriptRepository, SecretStore, Sentence, ShotBackdrop,
+    ShotBackdropDrawing, ShotLook, SourceSentence, Stop, TemplateKind, TemplateUsed,
+    TemplateValues, TemplateVariable, TemplateVersion, TemplateVersionId, TextEffort, TextFormat,
+    TextGenerator, TextRequest, Theme, ThemeIdea, ThemeRepository, TimelineRepository, Touches,
+    UiLanguage, VideoProject, VideoProjectId, adaptation_gaps, join_adapted, localized_cut,
+    place_scenes, placed_scene_notes, scene_sentences, sentence_times, sentence_words,
+    sentences_under, source_gaps,
 };
 use serde::{Deserialize, Serialize};
 
@@ -345,10 +346,10 @@ fn sentence_lines(sentences: &[SourceSentence], length: Duration) -> String {
         .join("\n")
 }
 
-/// The narration's sentences, as a version keeps them.
-fn source_sentences(narration: &Narration) -> Vec<SourceSentence> {
+/// The narration's sentences `spoken`, as a version keeps them.
+fn source_sentences(narration: &Narration, spoken: &[Sentence]) -> Vec<SourceSentence> {
     let text = narration.text.as_str();
-    sentences(narration)
+    spoken
         .iter()
         .map(|sentence| SourceSentence {
             text: text[sentence.text.clone()]
@@ -873,7 +874,7 @@ impl LocalizationHandler {
                 "the channel speaks the project's language to its country",
             ));
         }
-        let spoken = sentences(&narration);
+        let spoken = sentences_under(&plan, &narration);
         let gaps = source_gaps(&narration, &spoken);
 
         // The adaptation is billed on the channel when it arrives, and its
@@ -1093,6 +1094,7 @@ impl LocalizationHandler {
                 version,
                 &ids,
                 &narration,
+                &spoken,
                 &adapted.sentences,
             );
             // And its pool, each candidate under its copied asset (#440).
@@ -1120,7 +1122,7 @@ impl LocalizationHandler {
                 source_language: source_channel.details.language(),
                 source_country: source_channel.details.country(),
                 source_length: narration_length(&narration),
-                sentences: source_sentences(&narration),
+                sentences: source_sentences(&narration, &spoken),
                 plan: new_plan.id,
                 scene_sentences: scene_sentences(&plan, &spoken),
                 cut: carried,
@@ -1521,7 +1523,7 @@ impl Bardo {
         let mut targets = Vec::new();
         if let (None, Some(narration), Some(plan)) = (blocked, &narration, &plan) {
             let template = self.channel_template(TemplateKind::Localization, project.channel)?;
-            let sentences = source_sentences(narration);
+            let sentences = source_sentences(narration, &sentences_under(plan, narration));
             let facts = SourceFacts {
                 language: own.details.language(),
                 country: own.details.country(),
@@ -1635,7 +1637,7 @@ impl Bardo {
             return Err(LocalizationError::MissingKey(Provider::Claude));
         }
         let template = self.channel_template(TemplateKind::Localization, project.channel)?;
-        let sentences = source_sentences(&narration);
+        let sentences = source_sentences(&narration, &sentences_under(&plan, &narration));
         let facts = SourceFacts {
             language: own.details.language(),
             country: own.details.country(),
