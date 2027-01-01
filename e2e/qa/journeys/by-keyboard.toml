@@ -1,0 +1,144 @@
+about = "The scenes of a video, as a table and as a gallery, and the tabs of the library, with the keyboard"
+seed = "showcase"
+window = { width = 1600, height = 900 }
+every_look = false
+
+[[journey]]
+id = "scenes-by-keyboard"
+about = "Moves in the table and in the gallery: the ring and the chosen one"
+
+[[journey.step]]
+do = "Open Videos"
+click = { name = "Videos", role = "tabitem" }
+until = [{ shows = { name = "New video", role = "button" } }]
+
+[[journey.step]]
+do = "Open a video"
+click = { name = "The probe that never came back", role = "button" }
+until = [{ shows = { starts = "Scenes · ", pt = "Cenas · ", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open its scenes"
+click = { starts = "Scenes · ", pt = "Cenas · ", role = "tabitem" }
+until = [{ chosen = { starts = "Scenes · ", pt = "Cenas · ", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Show them as a gallery"
+click = { name = "Scenes view: Gallery", role = "button" }
+until = [{ chosen = { name = "Scenes view: Gallery", role = "button" } }]
+not_in = ["palco"]
+
+[[journey.step]]
+do = "Click a scene"
+only_the_picture = "no ring is drawn"
+click = { starts = "2 · ", pt = "2 · ", role = "listitem" }
+evidence = [{ check = "S12.664" }]
+
+[[journey.step]]
+do = "Go to the next"
+only_the_picture = "the ring is a picture"
+press = "down"
+evidence = [{ check = "S12.664" }]
+
+[[journey.step]]
+do = "And the next"
+only_the_picture = "the ring is a picture"
+press = "down"
+evidence = [{ check = "S12.664" }]
+
+[[journey.step]]
+do = "Show them as a table"
+click = { name = "Scenes view: Table", role = "button" }
+until = [{ chosen = { name = "Scenes view: Table", role = "button" } }]
+
+[[journey.step]]
+do = "Click a scene"
+only_the_picture = "no ring is drawn"
+click = { starts = "2 · ", pt = "2 · ", role = "listitem" }
+evidence = [{ check = "S12.664" }]
+
+[[journey.step]]
+do = "Go to the next"
+only_the_picture = "the ring is a picture"
+press = "down"
+evidence = [{ check = "S12.664" }]
+
+[[journey.step]]
+do = "And the next"
+only_the_picture = "the ring is a picture"
+press = "down"
+evidence = [{ check = "S12.664" }]
+
+[[journey]]
+id = "library-tabs-by-keyboard"
+about = "Moves between the tabs of the library with the arrows"
+
+[[journey.step]]
+do = "Open the library"
+click = { name = "Global library", role = "tabitem" }
+until = [{ chosen = { name = "Global library", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Pick the styles"
+click = { name = "Styles", nth = 2, role = "tabitem" }
+until = [{ chosen = { name = "Styles", nth = 2, role = "tabitem" } }]
+
+[[journey.step]]
+do = "Press Tab, up to the tabs"
+only_the_picture = "the ring is a picture"
+press = "tab"
+
+[[journey.step]]
+do = "Press Tab, up to the tabs"
+only_the_picture = "the ring is a picture"
+press = "tab"
+
+[[journey.step]]
+do = "Press Tab, up to the tabs"
+only_the_picture = "the ring is a picture"
+press = "tab"
+
+[[journey.step]]
+do = "Press Tab, up to the tabs"
+only_the_picture = "the ring is a picture"
+press = "tab"
+
+[[journey.step]]
+do = "Press Tab, up to the tabs"
+only_the_picture = "the ring is a picture"
+press = "tab"
+
+[[journey.step]]
+do = "Press Tab, up to the tabs"
+only_the_picture = "the ring is a picture"
+press = "tab"
+
+[[journey.step]]
+do = "Press Tab, up to the tabs"
+only_the_picture = "the ring is a picture"
+press = "tab"
+
+[[journey.step]]
+do = "Press Tab, up to the tabs"
+only_the_picture = "the ring is a picture"
+press = "tab"
+
+[[journey.step]]
+do = "Go to the next tab"
+only_the_picture = "the ring is a picture"
+press = "right"
+evidence = [{ check = "S12.684" }]
+
+[[journey.step]]
+do = "Open it"
+press = "enter"
+until = [{ chosen = { name = "Narrators", nth = 2, role = "tabitem" } }]
+evidence = [
+    { check = "S12.684", expect = [{ chosen = { name = "Narrators", nth = 2, role = "tabitem" } }] },
+]
+
+[[journey.step]]
+do = "Go back to the first"
+only_the_picture = "the ring is a picture"
+press = "home"
+evidence = [{ check = "S12.684" }]

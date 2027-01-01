@@ -7,6 +7,15 @@ id = "overview-resume"
 about = "Opens a video from the Overview, which then features it"
 
 [[journey.step]]
+do = "Look at the Overview"
+only_the_picture = "the pointer rests on it"
+hover = { name = "O navio que sumiu duas vezes", role = "button" }
+evidence = [
+    { check = "S12.155", expect = [{ shows = { name = "The probe that never came back", role = "button" } }, { shows = { name = "The lamp that makes your desk a set", role = "button" } }] },
+    { check = "S12.17", expect = [{ shows = { name = "The probe that never came back", role = "button" } }, { shows = { name = "The lamp that makes your desk a set", role = "button" } }] },
+]
+
+[[journey.step]]
 do = "Open another video"
 click = { name = "O navio que sumiu duas vezes", role = "button" }
 until = [{ shows = { starts = "Scenes · ", pt = "Cenas · ", role = "tabitem" } }]
