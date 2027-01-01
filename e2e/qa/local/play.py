@@ -232,14 +232,15 @@ class FileWindow:
         GLib.MainLoop.new(context, False).run()
 
     def answer(self, path):
-        """Chooses `path`, or cancels with none."""
+        """Chooses `path` (or several, each in quotes, as Windows' own window takes them), or cancels with none."""
         until = time.time() + 10
         while not self.waiting:
             if time.time() > until:
                 raise Stop("no file window opened")
             time.sleep(0.1)
         bus, request = self.waiting.pop()
-        chosen = {"uris": GLib.Variant("as", [Path(path).as_uri()])} if path else {}
+        paths = re.findall('"([^"]+)"', path or "") or [path]
+        chosen = {"uris": GLib.Variant("as", [Path(one).as_uri() for one in paths])} if path else {}
         bus.emit_signal(None, request, "org.freedesktop.portal.Request", "Response", GLib.Variant("(ua{sv})", (0 if path else 1, chosen)))
 
 
@@ -516,6 +517,8 @@ class Player:
             notches = step["wheel"]["notches"]
             self.point(*self.reach(step["wheel"]["over"]))
             self.x("click", "--repeat", abs(notches), "--delay", 20, 4 if notches > 0 else 5)
+        elif step.get("press") == "escape" and Player.files and Player.files.waiting:
+            Player.files.answer(None)
         elif step.get("press"):
             self.keys(step["press"])
         elif step.get("type"):
