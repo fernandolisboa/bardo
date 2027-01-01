@@ -1,7 +1,7 @@
 about = "Templates: its list, the hints of its fields, and when a version can be saved, by the mouse and by the keyboard alone"
 seed = "showcase"
 window = { width = 1260, height = 780 }
-prepare = [["save-keys"]]
+prepare = [["save-keys", "app"]]
 
 [[journey]]
 id = "templates-save"

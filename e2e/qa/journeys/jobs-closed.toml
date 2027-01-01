@@ -1,7 +1,7 @@
 about = "Bardo is closed while a job waits, and while its request is out"
 seed = "showcase"
 window = { width = 1260, height = 780 }
-prepare = [["save-keys"], ["set", "DELETE FROM project_budget; DELETE FROM project_key"], ["set", "UPDATE video_project SET spend_cap_micros = 900000000, spend_cap_kind = 'own'"]]
+prepare = [["save-keys", "app"], ["set", "DELETE FROM project_budget; DELETE FROM project_key"], ["set", "UPDATE video_project SET spend_cap_micros = 900000000, spend_cap_kind = 'own'"]]
 cassettes = ["claude-text-overloaded:8", "claude-ideas-slow:1", "claude-text-json:1", "gemini-picture-slow:1", "gemini-pictures-nano-banana-3:1", "jev-ideas-any:2"]
 every_look = false
 minutes = 6

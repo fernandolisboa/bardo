@@ -1,7 +1,7 @@
 about = "A project's own key and budget: what they say on the screens, and what asks first"
 seed = "showcase"
 window = { width = 1260, height = 780 }
-prepare = [["save-keys"]]
+prepare = [["save-keys", "app"]]
 every_look = false
 
 [[journey]]

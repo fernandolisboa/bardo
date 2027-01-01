@@ -1,0 +1,386 @@
+about = "The prompt of a video's music, before and after its narration, and a track by Lyria"
+seed = "showcase"
+window = { width = 1260, height = 780 }
+prepare = [["save-keys"], ["seed-texts"]]
+cassettes = ["claude-script:1", "claude-music-prompt:9", "lyria-track:1", "elevenlabs-moon:1"]
+every_look = false
+
+[[journey]]
+id = "track"
+about = "Has Lyria compose the music of a short video"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “The cent that should not exist”"
+type = "The cent that should not exist"
+until = [
+    { shows = { name = "The cent that should not exist", role = "text", nth = 1 } },
+    { field = { name = "Search or go to…", role = "edit" }, is = "The cent that should not exist" },
+]
+
+[[journey.step]]
+do = "Open the video"
+click = { name = "The cent that should not exist", role = "text", nth = 1 }
+until = [
+    { shows = { starts = "Script", pt = "Roteiro", role = "tabitem" } },
+    { hides = { name = "Search or go to…", role = "edit" } },
+]
+
+[[journey.step]]
+do = "Open its script"
+click = { starts = "Script", pt = "Roteiro", role = "tabitem" }
+until = [{ shows = { name = "Script", role = "edit" } }]
+
+[[journey.step]]
+do = "Open the music"
+click = { starts = "Music", role = "button" }
+until = [{ hides = { name = "Script", role = "edit" } }]
+
+[[journey.step]]
+do = "Have its prompt written"
+within = 30
+click = { starts = "Generate music prompt", role = "button" }
+until = [{ shows = { name = "Music prompt", role = "edit" } }]
+
+[[journey.step]]
+do = "Choose Lyria"
+click = { starts = "Lyria (Google)", role = "button" }
+until = [{ chosen = { starts = "Lyria (Google)", role = "button" } }]
+evidence = [{ check = "S7.359" }]
+
+[[journey.step]]
+do = "Compose the track"
+within = 30
+click = { starts = "Generate music ·", role = "button" }
+until = [{ shows = { name = "Use this track", role = "button" } }]
+evidence = [{ check = "S7.359", expect = [{ asked = "lyria-track" }] }]
+
+[[journey.step]]
+do = "See what it cost"
+click = { name = "Costs", role = "tabitem", nth = 1 }
+until = [{ shows = { name = "Budgets", role = "tabitem" } }]
+evidence = [
+    { check = "S7.359", expect = [{ query = "SELECT amount_micros FROM cost_record WHERE model LIKE 'lyria%'", is = "100000" }] },
+]
+
+[[journey.step]]
+do = "Read what the track cost"
+harness = ["machine", "rows", "{exports}/track-cost.txt", "SELECT provider, model, purpose, basis, amount_micros AS millionths_of_a_dollar FROM cost_record WHERE model LIKE 'lyria%' ORDER BY at, rowid"]
+until = [{ file = "{exports}/track-cost.txt" }]
+evidence = [{ check = "S7.359", files = ["{exports}/track-cost.txt"] }]
+
+[[journey]]
+id = "over"
+about = "Looks for Lyria on a narration longer than its songs, and has it picked already"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “The cent that should not exist”"
+type = "The cent that should not exist"
+until = [
+    { shows = { name = "The cent that should not exist", role = "text", nth = 1 } },
+    { field = { name = "Search or go to…", role = "edit" }, is = "The cent that should not exist" },
+]
+
+[[journey.step]]
+do = "Open the video"
+click = { name = "The cent that should not exist", role = "text", nth = 1 }
+until = [
+    { shows = { starts = "Script", pt = "Roteiro", role = "tabitem" } },
+    { hides = { name = "Search or go to…", role = "edit" } },
+]
+
+[[journey.step]]
+do = "Open its script"
+click = { starts = "Script", pt = "Roteiro", role = "tabitem" }
+until = [{ shows = { name = "Script", role = "edit" } }]
+
+[[journey.step]]
+do = "Open the music"
+click = { starts = "Music", role = "button" }
+until = [{ hides = { name = "Script", role = "edit" } }]
+
+[[journey.step]]
+do = "Choose Lyria"
+only_the_picture = "the choice moves"
+click = { starts = "Lyria (Google)", role = "button" }
+evidence = [{ check = "S12.911" }]
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “One night over Neptune”"
+type = "One night over Neptune"
+until = [
+    { shows = { name = "One night over Neptune", role = "text", nth = 1 } },
+    { field = { name = "Search or go to…", role = "edit" }, is = "One night over Neptune" },
+]
+
+[[journey.step]]
+do = "Open the video"
+click = { name = "One night over Neptune", role = "text", nth = 1 }
+until = [
+    { shows = { starts = "Script", pt = "Roteiro", role = "tabitem" } },
+    { hides = { name = "Search or go to…", role = "edit" } },
+]
+
+[[journey.step]]
+do = "Open its script"
+click = { starts = "Script", pt = "Roteiro", role = "tabitem" }
+until = [{ shows = { name = "Script", role = "edit" } }]
+
+[[journey.step]]
+do = "Open the music"
+click = { starts = "Music", role = "button" }
+until = [{ hides = { name = "Script", role = "edit" } }]
+
+[[journey.step]]
+do = "Have its prompt written"
+within = 30
+click = { starts = "Generate music prompt", role = "button" }
+until = [{ shows = { name = "Music prompt", role = "edit" } }]
+evidence = [{ check = "S12.911" }]
+
+[[journey]]
+id = "prompt"
+about = "Reads the prompt of a long video with no narration, and again once it is narrated"
+
+[[journey.step]]
+do = "Open Ideas"
+click = { name = "Ideas", role = "tabitem", nth = 1 }
+until = [{ shows = { name = "Approve", role = "button", nth = 2 } }]
+
+[[journey.step]]
+do = "Approve the second idea"
+click = { name = "Approve", role = "button", nth = 2 }
+until = [{ shows = { name = "The last message from Mars 3", role = "radiobutton" } }]
+
+[[journey.step]]
+do = "Open the video"
+click = { name = "Open video", role = "button", nth = 1 }
+until = [{ shows = { starts = "Generate script", pt = "Gerar roteiro", role = "button" } }]
+
+[[journey.step]]
+do = "Open the settings of the video"
+click = { name = "Edit", role = "button", nth = 1 }
+until = [{ shows = { name = "Format", role = "combobox" } }]
+
+[[journey.step]]
+do = "Open Format"
+click = { name = "Format", role = "combobox" }
+until = [{ shows = { name = "Long", role = "text" } }]
+
+[[journey.step]]
+do = "Choose Long"
+only_the_picture = "the list closed on the choice"
+click = { name = "Long", role = "text", nth = 1 }
+
+[[journey.step]]
+do = "Close the settings"
+click = { name = "Close", role = "button" }
+until = [{ hides = { name = "Length", role = "combobox" } }]
+
+[[journey.step]]
+do = "Write the script"
+within = 30
+click = { starts = "Generate script", pt = "Gerar roteiro", role = "button" }
+until = [{ shows = { name = "Script", role = "edit" } }]
+
+[[journey.step]]
+do = "Open the music"
+click = { starts = "Music", role = "button" }
+until = [{ hides = { name = "Script", role = "edit" } }]
+
+[[journey.step]]
+do = "Have the prompt of its music written"
+within = 30
+click = { starts = "Generate music prompt", role = "button" }
+until = [{ shows = { name = "Music prompt", role = "edit" } }]
+
+[[journey.step]]
+do = "Show its prompt"
+click = { name = "Show prompt", role = "button", nth = 1 }
+until = [{ shows = { name = "Hide prompt", role = "button" } }]
+
+[[journey.step]]
+do = "Roll to what it asks for"
+only_the_picture = "the page and the two boxes are rolled"
+wheel = { over = { name = "Hide prompt", role = "button" }, notches = -40 }
+evidence = [
+    { check = "Q855.01", expect = [{ query = "SELECT prompt FROM generation JOIN video_project ON video_project.id = generation.project_id WHERE title = 'The last message from Mars 3' ORDER BY generated_at DESC, generation.rowid DESC LIMIT 1", holds = "Video length: not known yet" }, { query = "SELECT prompt FROM generation JOIN video_project ON video_project.id = generation.project_id WHERE title = 'The last message from Mars 3' ORDER BY generated_at DESC, generation.rowid DESC LIMIT 1", holds = "<script>" }, { query = "SELECT instr((SELECT prompt FROM generation JOIN video_project ON video_project.id = generation.project_id WHERE title = 'The last message from Mars 3' ORDER BY generated_at DESC, generation.rowid DESC LIMIT 1), '[0] 0:')", is = "0" }] },
+]
+
+[[journey.step]]
+do = "Hide it"
+click = { name = "Hide prompt", role = "button" }
+until = [{ hides = { name = "Hide prompt", role = "button" } }]
+
+[[journey.step]]
+do = "Go to Narration"
+click = { starts = "Narration", pt = "Narração", role = "tabitem" }
+until = [{ chosen = { starts = "Narration", pt = "Narração", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Narrate it"
+within = 40
+click = { starts = "Generate narration", role = "button" }
+until = [{ shows = { starts = "Generate again", role = "button" } }]
+
+[[journey.step]]
+do = "Go to Script"
+click = { starts = "Script", pt = "Roteiro", role = "tabitem" }
+until = [{ shows = { name = "Script", role = "edit" } }]
+
+[[journey.step]]
+do = "Open the music"
+click = { starts = "Music", role = "button" }
+until = [{ hides = { name = "Script", role = "edit" } }]
+
+[[journey.step]]
+do = "Have the prompt written again"
+within = 30
+click = { starts = "Generate again", role = "button" }
+until = [
+    { query = "SELECT prompt FROM generation JOIN video_project ON video_project.id = generation.project_id WHERE title = 'The last message from Mars 3' ORDER BY generated_at DESC, generation.rowid DESC LIMIT 1", holds = "[0] 0:00-" },
+]
+
+[[journey.step]]
+do = "Show its prompt"
+click = { name = "Show prompt", role = "button", nth = 1 }
+until = [{ shows = { name = "Hide prompt", role = "button" } }]
+
+[[journey.step]]
+do = "Roll to what it asks for"
+only_the_picture = "the page and the two boxes are rolled"
+wheel = { over = { name = "Hide prompt", role = "button" }, notches = -40 }
+evidence = [
+    { check = "Q855.01", expect = [{ query = "SELECT prompt FROM generation JOIN video_project ON video_project.id = generation.project_id WHERE title = 'The last message from Mars 3' ORDER BY generated_at DESC, generation.rowid DESC LIMIT 1", holds = "[0] 0:00-" }, { query = "SELECT prompt FROM generation JOIN video_project ON video_project.id = generation.project_id WHERE title = 'The last message from Mars 3' ORDER BY generated_at DESC, generation.rowid DESC LIMIT 1", holds = "Video length:" }, { query = "SELECT instr((SELECT prompt FROM generation JOIN video_project ON video_project.id = generation.project_id WHERE title = 'The last message from Mars 3' ORDER BY generated_at DESC, generation.rowid DESC LIMIT 1), 'not known yet')", is = "0" }] },
+]
+
+[[journey.step]]
+do = "Hide it"
+click = { name = "Hide prompt", role = "button" }
+until = [{ hides = { name = "Hide prompt", role = "button" } }]
+
+[[journey.step]]
+do = "Open the script"
+click = { starts = "Script", role = "button" }
+until = [{ shows = { name = "Script", role = "edit" } }]
+
+[[journey.step]]
+do = "Put the caret in the first line"
+only_the_picture = "a caret, and the ring of the field"
+click = { role = "edit", name = "Script", at = [0.018, 0.04] }
+
+[[journey.step]]
+do = "Change its first sentence"
+type = "Look up. "
+until = [{ shows = { name = "Save", role = "button" } }]
+
+[[journey.step]]
+do = "Save it"
+click = { name = "Save", role = "button" }
+until = [{ hides = { name = "Save", role = "button" } }]
+
+[[journey.step]]
+do = "Open the music"
+click = { starts = "Music", role = "button" }
+until = [{ hides = { name = "Script", role = "edit" } }]
+
+[[journey.step]]
+do = "Have the prompt written again"
+only_the_picture = "the button goes as it is written"
+click = { starts = "Generate again", role = "button" }
+
+[[journey.step]]
+do = "Show its prompt"
+click = { name = "Show prompt", role = "button", nth = 1 }
+until = [{ shows = { name = "Hide prompt", role = "button" } }]
+
+[[journey.step]]
+do = "Roll to what it asks for"
+only_the_picture = "the page and the two boxes are rolled"
+wheel = { over = { name = "Hide prompt", role = "button" }, notches = -40 }
+evidence = [
+    { check = "Q855.01", expect = [{ query = "SELECT prompt FROM generation JOIN video_project ON video_project.id = generation.project_id WHERE title = 'The last message from Mars 3' ORDER BY generated_at DESC, generation.rowid DESC LIMIT 1", holds = "[0] 0:00-" }, { query = "SELECT instr((SELECT prompt FROM generation JOIN video_project ON video_project.id = generation.project_id WHERE title = 'The last message from Mars 3' ORDER BY generated_at DESC, generation.rowid DESC LIMIT 1), 'Look up.')", is = "0" }] },
+]
+
+[[journey.step]]
+do = "Hide it"
+click = { name = "Hide prompt", role = "button" }
+until = [{ hides = { name = "Hide prompt", role = "button" } }]
+
+[[journey]]
+id = "no-script"
+about = "Asks for the music of a video with no script"
+
+[[journey.step]]
+do = "Open the project switcher"
+click = { name = "Switch project", role = "button" }
+until = [{ shows = { name = "New project…", role = "button" } }]
+
+[[journey.step]]
+do = "Choose Kitchen Lab"
+click = { name = "Kitchen Lab", role = "radiobutton" }
+until = [{ hides = { name = "New project…", role = "button" } }, { query = "SELECT name FROM project ORDER BY opened_at DESC LIMIT 1", is = "Kitchen Lab" }]
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “The knife you are ruining”"
+type = "The knife you are ruining"
+until = [
+    { shows = { name = "The knife you are ruining", role = "text", nth = 1 } },
+    { field = { name = "Search or go to…", role = "edit" }, is = "The knife you are ruining" },
+]
+
+[[journey.step]]
+do = "Open the video"
+click = { name = "The knife you are ruining", role = "text", nth = 1 }
+until = [
+    { shows = { starts = "Generate script", pt = "Gerar roteiro", role = "button" } },
+    { hides = { name = "Search or go to…", role = "edit" } },
+]
+
+[[journey.step]]
+do = "Open the music"
+click = { starts = "Music", role = "button" }
+until = [{ hides = { starts = "Generate script", pt = "Gerar roteiro", role = "button" } }]
+
+[[journey.step]]
+do = "Have its prompt written"
+within = 30
+click = { starts = "Generate music prompt", role = "button" }
+until = [{ shows = { name = "Music prompt", role = "edit" } }]
+
+[[journey.step]]
+do = "Show its prompt"
+click = { name = "Show prompt", role = "button", nth = 1 }
+until = [{ shows = { name = "Hide prompt", role = "button" } }]
+
+[[journey.step]]
+do = "Roll to what it asks for"
+only_the_picture = "the page and the two boxes are rolled"
+wheel = { over = { name = "Hide prompt", role = "button" }, notches = -40 }
+evidence = [
+    { check = "Q855.01", expect = [{ query = "SELECT prompt FROM generation JOIN video_project ON video_project.id = generation.project_id WHERE title = 'The knife you are ruining' ORDER BY generated_at DESC, generation.rowid DESC LIMIT 1", holds = "no script yet" }] },
+]
+
+[[journey.step]]
+do = "Hide it"
+click = { name = "Hide prompt", role = "button" }
+until = [{ hides = { name = "Hide prompt", role = "button" } }]

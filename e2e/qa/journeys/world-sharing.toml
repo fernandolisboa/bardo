@@ -1,0 +1,129 @@
+about = "What the menu of an item opens for other projects, the global library and the world with no project"
+seed = "showcase"
+window = { width = 1260, height = 780 }
+
+[[journey]]
+id = "world-sharing-boxes"
+about = "Opens the boxes of a character's menu that share it"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “World”"
+not_in = ["pt-BR"]
+type = "World"
+until = [
+    { shows = { name = "World", pt = "Mundo", role = "text", nth = 1 } },
+    { field = { name = "Search or go to…", role = "edit" }, is = "World" },
+]
+
+[[journey.step]]
+do = "Write “Mundo”"
+only_in = ["pt-BR"]
+type = "Mundo"
+until = [
+    { shows = { name = "World", pt = "Mundo", role = "text", nth = 1 } },
+    { field = { name = "Search or go to…", role = "edit" }, is = "Mundo" },
+]
+
+[[journey.step]]
+do = "Open World"
+click = { name = "World", pt = "Mundo", role = "text", nth = 1 }
+until = [
+    { shows = { name = "Captain Vega", role = "listitem" } },
+    { hides = { name = "Search or go to…", role = "edit" } },
+]
+
+[[journey.step]]
+do = "Look at the list beside the character"
+only_in = ["palco"]
+only_the_picture = "the pointer is over the row"
+hover = { name = "Captain Vega", role = "listitem" }
+evidence = [{ check = "S12.815" }]
+
+[[journey.step]]
+do = "Open its menu"
+click = { name = "Item actions", role = "button" }
+until = [{ shows = { name = "Export to another project", role = "text" } }]
+evidence = [{ check = "S12.725" }, { check = "S12.730", look = true }]
+
+[[journey.step]]
+do = "Ask to export it"
+click = { name = "Export to another project", role = "text" }
+until = [{ shows = { name = "Name of the copy", role = "edit" } }]
+evidence = [
+    { check = "Q867.04", expect = [{ off = { name = "Export to another project", role = "button" } }], look = true },
+    { check = "S12.223", expect = [{ off = { name = "Export to another project", role = "button" } }], look = true },
+]
+
+[[journey.step]]
+do = "Pick the project"
+click = { name = "Kitchen Lab", role = "button" }
+until = [{ chosen = { name = "Kitchen Lab", role = "button" } }]
+evidence = [{ check = "Q867.04", look = true }]
+
+[[journey.step]]
+do = "Close it"
+click = { name = "Cancel", role = "button" }
+until = [{ hides = { name = "Name of the copy", role = "edit" } }]
+
+[[journey.step]]
+do = "Open its menu"
+click = { name = "Item actions", role = "button" }
+until = [{ shows = { name = "Make global", role = "text" } }]
+
+[[journey.step]]
+do = "Ask to make it global"
+click = { name = "Make global", role = "text" }
+until = [{ shows = { name = "Name in the global library", role = "edit" } }]
+evidence = [{ check = "Q867.04", look = true }, { check = "S12.223", look = true }]
+
+[[journey.step]]
+do = "Close it"
+click = { name = "Cancel", role = "button" }
+until = [{ hides = { name = "Name in the global library", role = "edit" } }]
+
+[[journey.step]]
+do = "Mark it for other projects"
+click = { name = "Shareable", role = "checkbox" }
+until = [{ chosen = { name = "Shareable", role = "checkbox" } }]
+evidence = [{ check = "S12.223", look = true }]
+
+[[journey.step]]
+do = "Open the objects"
+click = { name = "Objects", role = "button" }
+until = [{ shows = { name = "Brass compass", role = "listitem" } }]
+
+[[journey.step]]
+do = "Mark one for other projects"
+click = { name = "Shareable", role = "checkbox" }
+until = [{ chosen = { name = "Shareable", role = "checkbox" } }]
+
+[[journey.step]]
+do = "Open the project switcher"
+click = { name = "Switch project", role = "button" }
+until = [{ shows = { name = "New project…", role = "button" } }]
+
+[[journey.step]]
+do = "Choose another project"
+click = { name = "Kitchen Lab", role = "radiobutton" }
+until = [{ hides = { name = "New project…", role = "button" } }, { query = "SELECT name FROM project ORDER BY opened_at DESC LIMIT 1", is = "Kitchen Lab" }]
+
+[[journey.step]]
+do = "Show its characters"
+click = { name = "Characters", pt = "Personagens", role = "button" }
+until = [{ chosen = { name = "Characters", pt = "Personagens", role = "button" } }]
+
+[[journey.step]]
+do = "Open the menu"
+click = { name = "Item actions", role = "button" }
+until = [{ shows = { name = "Import from another project", role = "text" } }]
+
+[[journey.step]]
+do = "Ask what other projects share"
+only_the_picture = "the box lists what is shared"
+click = { name = "Import from another project", role = "text" }
+evidence = [{ check = "S12.223", look = true }]

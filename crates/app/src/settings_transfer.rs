@@ -2228,7 +2228,10 @@ impl Bardo {
         {
             self.bring_ai_choice(entry);
         }
-        // Channels after personas, which their default persona names.
+        // Channels after personas, which their default persona names. A
+        // project made for one of them takes the file's other channels of it,
+        // also when its name here is another (an archived one holds it).
+        let mut made_projects = BTreeMap::new();
         for choice in &choices {
             let SettingsItem::Channel(index) = choice.item else {
                 continue;
@@ -2248,7 +2251,7 @@ impl Bardo {
                     _ => None,
                 })
                 .collect();
-            match self.bring_channel(entry, &signed_in) {
+            match self.bring_channel(entry, &signed_in, &mut made_projects) {
                 Ok(failed_sign_ins) => {
                     record(choice, Ok(()));
                     for other in &choices {
@@ -2794,6 +2797,7 @@ impl Bardo {
         &self,
         entry: &ChannelEntry,
         signed_in: &[Network],
+        made_projects: &mut BTreeMap<String, bardo_domain::ProjectId>,
     ) -> Result<Vec<Network>, Text> {
         let failed = Text::SettingsFileItemFailed;
         entry.draft(None).ok_or(Text::SettingsFileItemNotRead)?;
@@ -2807,7 +2811,14 @@ impl Bardo {
         let project = entry.project.as_deref().unwrap_or(&entry.name);
         let owner = match &existing {
             Some(existing) => existing.project,
-            None => self.project_named(project).map_err(|_| failed)?,
+            None => match made_projects.get(&project.to_lowercase()) {
+                Some(made) => *made,
+                None => {
+                    let owner = self.project_named(project).map_err(|_| failed)?;
+                    made_projects.insert(project.to_lowercase(), owner);
+                    owner
+                }
+            },
         };
         let persona = match (&entry.narrator, &entry.default_persona) {
             // The project's own narrator: the one of that name the project
@@ -3969,6 +3980,49 @@ pub(crate) mod tests {
         assert_eq!(terceiro.name(), brand.name());
         assert_ne!(terceiro.id, mine.id);
         assert_eq!(other.open_project().unwrap().unwrap().id, mine.id);
+    }
+
+    #[test]
+    fn channels_of_one_project_stay_together_where_an_archived_one_holds_its_name() {
+        let dir = tempfile::tempdir().unwrap();
+        let source = Harness::new();
+        let app = set_up(&source);
+        let brand = bardo_domain::ProjectDraft {
+            name: "Marca".into(),
+            ..Default::default()
+        };
+        app.create_project(brand.clone()).unwrap();
+        for name in ["Segundo", "Terceiro"] {
+            app.create_channel(ChannelDraft {
+                name: name.into(),
+                ..ChannelDraft::default()
+            })
+            .unwrap();
+        }
+        let path = export(&app, &ticked(&app.settings_to_export()), dir.path());
+        let target = Harness::new();
+        let mut other = target.start();
+        let archived = other.create_project(brand).unwrap();
+        other.archive_project(archived.id, false).unwrap();
+
+        let file = open(&other, &path);
+        let all = ticked(&other.settings_to_import(&file));
+        other.import_settings(&file, &all);
+
+        let owners: Vec<_> = other
+            .all_channels()
+            .unwrap()
+            .into_iter()
+            .filter(|channel| {
+                ["Segundo", "Terceiro"]
+                    .iter()
+                    .any(|name| channel.details.same_name(name))
+            })
+            .map(|channel| channel.project)
+            .collect();
+        assert_eq!(owners.len(), 2);
+        assert_eq!(owners[0], owners[1]);
+        assert_ne!(owners[0], archived.id);
     }
 
     #[test]

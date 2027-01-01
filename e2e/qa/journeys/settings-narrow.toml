@@ -1,7 +1,7 @@
 about = "Settings in the narrowest window, with the keyboard alone"
 seed = "showcase"
 window = { width = 640, height = 600 }
-prepare = [["save-keys"]]
+prepare = [["save-keys", "app"]]
 
 [[journey]]
 id = "settings-narrow-keys"

@@ -1,0 +1,121 @@
+# The pictures drawn for a narrator's look and for the characters, places and
+# objects of the World: a tall frame for who and what, a wide one for where.
+
+[[cassette]]
+id = "gemini-look"
+call = "Gemini picture: a narrator's look or a character's portrait"
+origin = "written"
+capture = false
+why_not_captured = "the pictures of a journey: the call itself is captured with Nano Banana 3"
+
+[[cassette.step]]
+method = "POST"
+host = "generativelanguage.googleapis.com"
+path = "/v1beta/models/gemini-nano-banana-3:generateContent"
+body = { "/generationConfig/imageConfig/aspectRatio" = "2:3" }
+answer = "crates/ai/tests/fixtures/gemini/generate-image-nano-banana-3.http"
+media = { file = "e2e/qa/cassettes/media/look-keeper.png", at = "/candidates/0/content/parts/2/inlineData/data" }
+
+[[cassette]]
+id = "gemini-look-figure"
+call = "Gemini picture: the portrait of the figure in figures.toml"
+origin = "written"
+capture = false
+why_not_captured = "the pictures of a journey: the call itself is captured with Nano Banana 3"
+
+[[cassette.step]]
+method = "POST"
+host = "generativelanguage.googleapis.com"
+path = "/v1beta/models/gemini-nano-banana-3:generateContent"
+body = { "/generationConfig/imageConfig/aspectRatio" = "2:3" }
+answer = "crates/ai/tests/fixtures/gemini/generate-image-nano-banana-3.http"
+media = { file = "e2e/qa/cassettes/media/figure-portrait.png", at = "/candidates/0/content/parts/2/inlineData/data" }
+
+[[cassette]]
+id = "gemini-look-again"
+call = "Gemini picture: the same, drawn another way"
+origin = "written"
+capture = false
+why_not_captured = "the pictures of a journey: the call itself is captured with Nano Banana 3"
+
+[[cassette.step]]
+method = "POST"
+host = "generativelanguage.googleapis.com"
+path = "/v1beta/models/gemini-nano-banana-3:generateContent"
+body = { "/generationConfig/imageConfig/aspectRatio" = "2:3" }
+answer = "crates/ai/tests/fixtures/gemini/generate-image-nano-banana-3.http"
+media = { file = "e2e/qa/cassettes/media/look-keeper-again.png", at = "/candidates/0/content/parts/2/inlineData/data" }
+
+[[cassette]]
+id = "gemini-object"
+call = "Gemini picture: an object of the World"
+origin = "written"
+capture = false
+why_not_captured = "the pictures of a journey: the call itself is captured with Nano Banana 3"
+
+[[cassette.step]]
+method = "POST"
+host = "generativelanguage.googleapis.com"
+path = "/v1beta/models/gemini-nano-banana-3:generateContent"
+body = { "/generationConfig/imageConfig/aspectRatio" = "2:3" }
+answer = "crates/ai/tests/fixtures/gemini/generate-image-nano-banana-3.http"
+media = { file = "e2e/qa/cassettes/media/object-lantern.png", at = "/candidates/0/content/parts/2/inlineData/data" }
+
+[[cassette]]
+id = "gemini-place"
+call = "Gemini picture: a place of the World"
+origin = "written"
+capture = false
+why_not_captured = "the pictures of a journey: the call itself is captured with Nano Banana 3"
+
+[[cassette.step]]
+method = "POST"
+host = "generativelanguage.googleapis.com"
+path = "/v1beta/models/gemini-nano-banana-3:generateContent"
+body = { "/generationConfig/imageConfig/aspectRatio" = "16:9" }
+answer = "crates/ai/tests/fixtures/gemini/generate-image-nano-banana-3.http"
+media = { file = "e2e/qa/cassettes/media/place-lighthouse.png", at = "/candidates/0/content/parts/2/inlineData/data" }
+
+[[cassette]]
+id = "gemini-place-refused"
+call = "Gemini picture: a place the model will not draw"
+origin = "written"
+capture = false
+why_not_captured = "the refusal itself is gemini-pictures-declined; this one waits for a place"
+
+[[cassette.step]]
+method = "POST"
+host = "generativelanguage.googleapis.com"
+path = "/v1beta/models/gemini-nano-banana-3:generateContent"
+body = { "/generationConfig/imageConfig/aspectRatio" = "16:9" }
+answer = "crates/ai/tests/fixtures/gemini/generate-image-safety.http"
+
+[[cassette]]
+id = "gemini-picture-scene-slow"
+call = "Gemini picture of a scene that takes its time"
+origin = "written"
+capture = false
+why_not_captured = "the pictures of a journey: the call itself is captured with Nano Banana 3"
+
+[[cassette.step]]
+method = "POST"
+host = "generativelanguage.googleapis.com"
+path = "/v1beta/models/gemini-nano-banana-3:generateContent"
+body = { "/generationConfig/imageConfig/aspectRatio" = "9:16" }
+answer = "crates/ai/tests/fixtures/gemini/generate-image-nano-banana-3.http"
+wait_ms = 15000
+
+[[cassette]]
+id = "gemini-picture-held"
+call = "Gemini picture of a scene held back for a minute"
+origin = "written"
+capture = false
+why_not_captured = "the pictures of a journey: the call itself is captured with Nano Banana 3"
+
+[[cassette.step]]
+method = "POST"
+host = "generativelanguage.googleapis.com"
+path = "/v1beta/models/gemini-nano-banana-3:generateContent"
+body = { "/generationConfig/imageConfig/aspectRatio" = "9:16" }
+answer = "crates/ai/tests/fixtures/gemini/generate-image-nano-banana-3.http"
+wait_ms = 60000

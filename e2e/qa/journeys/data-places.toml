@@ -1,7 +1,7 @@
 about = "Where the guide says that the data is, and what is there"
 seed = "showcase"
 window = { width = 1260, height = 780 }
-prepare = [["save-keys"]]
+prepare = [["save-keys", "app"]]
 every_look = false
 first_look = true
 

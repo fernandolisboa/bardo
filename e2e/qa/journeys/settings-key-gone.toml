@@ -1,7 +1,7 @@
 about = "A project's key deleted by hand from Windows' keychain"
 seed = "showcase"
 window = { width = 1260, height = 780 }
-prepare = [["save-keys"]]
+prepare = [["save-keys", "app"]]
 
 [[journey]]
 id = "settings-key-gone"

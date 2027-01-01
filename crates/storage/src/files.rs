@@ -97,7 +97,13 @@ impl LocalProjectFiles {
                 }
             }
         }
-        folder.join(name)
+        let place = folder.join(name);
+        // A version's were kept before it was saved and had a folder.
+        let old = self.old_folder(project).join(name);
+        if old != place && !place.exists() && old.is_file() {
+            return old;
+        }
+        place
     }
 
     /// Where a video's file goes, made if it is not there; never in the
@@ -237,18 +243,12 @@ impl ProjectFiles for LocalProjectFiles {
     }
 
     fn list(&self, project: VideoProjectId) -> Result<Vec<String>, ProjectFileError> {
-        let folder = self.folder(project);
         let failed = |e| error(&project.to_string(), e);
-        let entries = match std::fs::read_dir(&folder) {
-            Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Ok(Vec::new()),
-            entries => entries.map_err(failed)?,
-        };
-        let mut names = Vec::new();
-        for entry in entries {
-            let entry = entry.map_err(failed)?;
-            if entry.file_type().map_err(failed)?.is_file() {
-                names.extend(entry.file_name().into_string());
-            }
+        let (folder, old) = (self.folder(project), self.old_folder(project));
+        let mut names = names_in(&folder).map_err(failed)?;
+        if old != folder {
+            let kept = names_in(&old).map_err(failed)?;
+            names.extend(kept.into_iter().filter(|name| !folder.join(name).exists()));
         }
         Ok(names)
     }
@@ -262,15 +262,71 @@ impl ProjectFiles for LocalProjectFiles {
 
     fn remove(&self, project: VideoProjectId, name: &str) -> Result<(), ProjectFileError> {
         let name = checked(name)?;
-        match std::fs::remove_file(self.at(project, name)) {
-            Err(e) if e.kind() != std::io::ErrorKind::NotFound => Err(error(name, e)),
-            _ => Ok(()),
+        // And the one left where it was copied from, which would be read in
+        // its place.
+        for path in [self.at(project, name), self.old_folder(project).join(name)] {
+            match std::fs::remove_file(path) {
+                Err(e) if e.kind() != std::io::ErrorKind::NotFound => return Err(error(name, e)),
+                _ => {}
+            }
         }
+        Ok(())
     }
 
     fn path(&self, project: VideoProjectId, name: &str) -> PathBuf {
         self.at(project, name)
     }
+
+    fn gather(&self, project: VideoProjectId) {
+        let old = self.old_folder(project);
+        // A folder that is gone for now leaves them where they are.
+        if self.folder(project) == old || self.made(project).is_err() {
+            return;
+        }
+        let names = names_in(&old).unwrap_or_else(|e| {
+            tracing::warn!("could not read {}: {e}", old.display());
+            Vec::new()
+        });
+        for name in names {
+            let (from, to) = (old.join(&name), self.folder(project).join(&name));
+            // What was made since is newer.
+            if to.exists() {
+                continue;
+            }
+            let moved = match std::fs::rename(&from, &to) {
+                // On another volume.
+                Err(e) if e.kind() == std::io::ErrorKind::CrossesDevices => self
+                    .copy_in(project, &name, &from)
+                    .and_then(|()| std::fs::remove_file(&from).map_err(|e| error(&name, e))),
+                moved => moved.map_err(|e| error(&name, e)),
+            };
+            // It is read where it is (`at`).
+            if let Err(e) = moved {
+                tracing::warn!(
+                    "could not move {} into the video's folder: {e}",
+                    from.display()
+                );
+            }
+        }
+        // Only once it is empty.
+        let _ = std::fs::remove_dir(&old);
+    }
+}
+
+/// The names of the files in `folder`; none where it is not there.
+fn names_in(folder: &Path) -> std::io::Result<Vec<String>> {
+    let entries = match std::fs::read_dir(folder) {
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Ok(Vec::new()),
+        entries => entries?,
+    };
+    let mut names = Vec::new();
+    for entry in entries {
+        let entry = entry?;
+        if entry.file_type()?.is_file() {
+            names.extend(entry.file_name().into_string());
+        }
+    }
+    Ok(names)
 }
 
 /// Project files kept in memory, for tests. Paths point nowhere, unless a
@@ -279,6 +335,7 @@ impl ProjectFiles for LocalProjectFiles {
 pub struct MemoryProjectFiles {
     files: Mutex<HashMap<(VideoProjectId, String), Vec<u8>>>,
     root: OnceLock<PathBuf>,
+    gathered: Mutex<Vec<VideoProjectId>>,
 }
 
 impl MemoryProjectFiles {
@@ -286,6 +343,14 @@ impl MemoryProjectFiles {
     /// them by their path.
     pub fn keep_on_disk(&self, root: impl Into<PathBuf>) {
         let _ = self.root.set(root.into());
+    }
+
+    /// The videos whose files were gathered, in order.
+    pub fn gathered(&self) -> Vec<VideoProjectId> {
+        self.gathered
+            .lock()
+            .unwrap_or_else(|p| p.into_inner())
+            .clone()
     }
 
     /// The names of a project's files, sorted.
@@ -302,6 +367,13 @@ impl MemoryProjectFiles {
 }
 
 impl ProjectFiles for MemoryProjectFiles {
+    fn gather(&self, project: VideoProjectId) {
+        self.gathered
+            .lock()
+            .unwrap_or_else(|p| p.into_inner())
+            .push(project);
+    }
+
     fn write(
         &self,
         project: VideoProjectId,
@@ -458,6 +530,67 @@ mod tests {
             files.old_folder(moved),
             dir.path().join("projects").join(moved.to_string())
         );
+    }
+
+    #[test]
+    fn files_kept_before_a_video_had_its_folder_are_brought_into_it() {
+        let dir = tempfile::tempdir().unwrap();
+        let root = dir.path().join("projects");
+        let (version, other) = (VideoProjectId::new(), VideoProjectId::new());
+        // Before it is saved, a video has no folder to name.
+        let before = LocalProjectFiles::new(&root);
+        for name in ["scene-1.png", "clip-1.mp4"] {
+            before.write(version, name, b"copied").unwrap();
+        }
+        before.write(other, "scene-1.png", b"other").unwrap();
+
+        let folder = dir.path().join("Space").join("Videos").join("Sonda");
+        let files =
+            LocalProjectFiles::with_folders(&root, Arc::new(OneMoved(version, folder.clone())));
+        files.gather(version);
+        assert!(
+            before.exists(version, "scene-1.png"),
+            "they wait while the project's folder is gone"
+        );
+
+        std::fs::create_dir(dir.path().join("Space")).unwrap();
+        files.write(version, "clip-1.mp4", b"newer").unwrap();
+        files.gather(version);
+        assert_eq!(files.read(version, "scene-1.png").unwrap(), b"copied");
+        assert_eq!(files.read(version, "clip-1.mp4").unwrap(), b"newer");
+        assert!(folder.join("scene-1.png").is_file());
+        assert!(!before.exists(version, "scene-1.png"));
+        assert_eq!(files.read(other, "scene-1.png").unwrap(), b"other");
+        files.gather(version);
+
+        // Taken out, the one it replaced does not come back.
+        files.remove(version, "clip-1.mp4").unwrap();
+        assert!(!files.exists(version, "clip-1.mp4"));
+    }
+
+    /// A version made before its files were gathered (issue #1038).
+    #[test]
+    fn a_file_left_in_the_old_folder_is_read_there() {
+        let dir = tempfile::tempdir().unwrap();
+        let root = dir.path().join("projects");
+        let version = VideoProjectId::new();
+        let before = LocalProjectFiles::new(&root);
+        for name in ["scene-1.png", "clip-1.mp4"] {
+            before.write(version, name, b"copied").unwrap();
+        }
+        let space = dir.path().join("Space");
+        std::fs::create_dir(&space).unwrap();
+        let folder = space.join("Videos").join("Sonda");
+        let files = LocalProjectFiles::with_folders(&root, Arc::new(OneMoved(version, folder)));
+        files.write(version, "clip-1.mp4", b"newer").unwrap();
+
+        assert_eq!(files.read(version, "scene-1.png").unwrap(), b"copied");
+        assert_eq!(files.read(version, "clip-1.mp4").unwrap(), b"newer");
+        let mut names = files.list(version).unwrap();
+        names.sort();
+        assert_eq!(names, ["clip-1.mp4", "scene-1.png"]);
+        files.remove(version, "scene-1.png").unwrap();
+        assert!(!files.exists(version, "scene-1.png"));
     }
 
     #[test]

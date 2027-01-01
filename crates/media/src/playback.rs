@@ -110,7 +110,15 @@ pub struct DeviceAudio {
 
 impl AudioOutput for DeviceAudio {
     fn open(&self, path: &Path) -> Result<Box<dyn Playback>, PlaybackError> {
-        let (sink, player) = DeviceAudio::open_player()?;
+        let (sink, player) = match DeviceAudio::open_player() {
+            Ok((sink, player)) => (Heard::Device(sink), player),
+            #[cfg(feature = "qa-replay")]
+            Err(PlaybackError::NoOutput(_)) => {
+                let (nowhere, player) = nowhere::open_player();
+                (Heard::Nowhere(nowhere), player)
+            }
+            Err(error) => return Err(error),
+        };
         let mut playback = DevicePlayback {
             _sink: sink,
             player,
@@ -316,9 +324,61 @@ fn decoder<R: Read + Seek + Send + Sync + 'static>(
         .map_err(|error| PlaybackError::Unreadable(error.to_string()))
 }
 
+/// Where a file's sound goes. Dropping it closes that.
+enum Heard {
+    Device(#[allow(dead_code)] MixerDeviceSink),
+    #[cfg(feature = "qa-replay")]
+    Nowhere(#[allow(dead_code)] nowhere::Nowhere),
+}
+
+/// What stands in for the sound device a QA machine has not: it takes the
+/// sound at the pace it would be heard, so that the words of a narration
+/// light up in time.
+#[cfg(feature = "qa-replay")]
+mod nowhere {
+    use std::time::Instant;
+
+    use super::*;
+
+    const RATE: u32 = 44_100;
+    const PACE: Duration = Duration::from_millis(5);
+
+    pub struct Nowhere(Arc<AtomicBool>);
+
+    impl Drop for Nowhere {
+        fn drop(&mut self) {
+            self.0.store(true, Ordering::Release);
+        }
+    }
+
+    pub fn open_player() -> (Nowhere, Arc<Player>) {
+        let one = NonZero::new(1).expect("a channel");
+        let rate = NonZero::new(RATE).expect("a rate");
+        let (mixer, mut sound) = rodio::mixer::mixer(one, rate);
+        let player = Player::connect_new(&mixer);
+        player.pause();
+        let closed = Arc::new(AtomicBool::new(false));
+        let over = Arc::clone(&closed);
+        std::thread::spawn(move || {
+            // The mixer ends with no source in it; the player keeps one.
+            let _mixer = mixer;
+            let (start, mut taken) = (Instant::now(), 0);
+            while !over.load(Ordering::Acquire) {
+                let due = start.elapsed().as_millis() as u64 * u64::from(RATE) / 1_000;
+                for _ in taken..due {
+                    sound.next();
+                }
+                taken = due;
+                std::thread::sleep(PACE);
+            }
+        });
+        (Nowhere(closed), Arc::new(player))
+    }
+}
+
 struct DevicePlayback {
-    /// Dropping it closes the device; kept for as long as the player.
-    _sink: MixerDeviceSink,
+    /// Kept for as long as the player.
+    _sink: Heard,
     player: Arc<Player>,
     floor: Arc<Floor<Player>>,
     path: PathBuf,
@@ -424,6 +484,30 @@ mod tests {
         let channels = decoder.channels().get() as u64;
         let samples = decoder.count() as u64;
         Duration::from_nanos(samples * 1_000_000_000 / (rate * channels))
+    }
+
+    #[cfg(feature = "qa-replay")]
+    #[test]
+    fn with_no_sound_device_a_file_is_played_in_time() {
+        let (_nowhere, player) = nowhere::open_player();
+        player.append(decoder(Cursor::new(TONE.to_vec()), None).unwrap());
+        std::thread::sleep(Duration::from_millis(100));
+        assert_eq!(player.get_pos(), Duration::ZERO, "paused until played");
+        let started = std::time::Instant::now();
+        player.play();
+        while player.get_pos() < Duration::from_millis(300) {
+            assert!(
+                started.elapsed() < Duration::from_secs(20),
+                "it stands still"
+            );
+            std::thread::sleep(Duration::from_millis(20));
+        }
+        let at = player.get_pos();
+        // What is taken at once is less than half a second.
+        let most = started.elapsed() + Duration::from_millis(500);
+        assert!(at < most, "{at:?} of {most:?}");
+        player.try_seek(Duration::from_millis(100)).unwrap();
+        assert!(player.get_pos() < at);
     }
 
     #[test]

@@ -1,7 +1,7 @@
 about = "A bridge between two clips: refused, tried again, and cancelled while it is made"
 seed = "showcase"
 window = { width = 1260, height = 780 }
-prepare = [["save-keys"], ["set", "UPDATE video_project SET own_clip_provider = 'kling', own_clip_model = 'kling-3.0/720p' WHERE title = 'The probe that never came back'"], ["set", "UPDATE video_project SET spend_cap_micros = 900000000, spend_cap_kind = 'own'"]]
+prepare = [["save-keys", "app"], ["set", "UPDATE video_project SET own_clip_provider = 'kling', own_clip_model = 'kling-3.0/720p' WHERE title = 'The probe that never came back'"], ["set", "UPDATE video_project SET spend_cap_micros = 900000000, spend_cap_kind = 'own'"]]
 cassettes = ["kling-clip-wrong-key:1", "kling-clip-waits-a:1"]
 every_look = false
 

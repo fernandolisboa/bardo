@@ -1,0 +1,104 @@
+about = "A project with a pose sheet taken to another copy of Bardo in its package"
+seed = "showcase"
+window = { width = 1260, height = 780 }
+prepare = [["save-keys"], ["set", "UPDATE pose_sheet_picture SET state = 'kept' WHERE pose = 'point'"]]
+every_look = false
+
+[[journey]]
+id = "poses-packed"
+about = "Exports the project, starts over and imports it"
+
+[[journey.step]]
+do = "Open the project switcher"
+click = { name = "Switch project", role = "button" }
+until = [{ shows = { name = "New project…", role = "button" } }]
+
+[[journey.step]]
+do = "Open the menu of the open project"
+click = { name = "More actions", role = "button", nth = 1 }
+until = [{ shows = { name = "Export project…", role = "text" } }]
+
+[[journey.step]]
+do = "Pick Export project…"
+within = 20
+click = { name = "Export project…", role = "text" }
+until = [{ window = "file" }]
+
+[[journey.step]]
+do = "Say where"
+within = 120
+choose_file = "{work}/Archives.bardo-project"
+until = [
+    { query = "SELECT state FROM job WHERE kind = 'project_export' ORDER BY created_at DESC LIMIT 1", is = "done" },
+    { file = "{work}/Archives.bardo-project" },
+]
+
+[[journey.step]]
+do = "Close Bardo"
+bardo = "close"
+
+[[journey.step]]
+do = "Start over, as another user of Windows"
+harness = ["start-over"]
+
+[[journey.step]]
+do = "Open Bardo"
+bardo = "open"
+
+[[journey.step]]
+do = "Open the project switcher"
+click = { name = "Switch project", role = "button" }
+until = [{ shows = { name = "New project…", role = "button" } }]
+
+[[journey.step]]
+do = "Open the ways to bring one in"
+click = { name = "Open or import…", role = "button" }
+until = [{ shows = { name = "Import a project package…", role = "text" } }]
+
+[[journey.step]]
+do = "Pick Import a project package…"
+within = 20
+click = { name = "Import a project package…", role = "text" }
+until = [{ window = "file" }]
+
+[[journey.step]]
+do = "Pick the package"
+within = 30
+choose_file = "{work}/Archives.bardo-project"
+until = [{ shows = { name = "Import", role = "button" } }]
+
+[[journey.step]]
+do = "Read the whole form"
+only_the_picture = "it rolls to its end"
+wheel = { over = { name = "Script", role = "checkbox" }, notches = -20 }
+
+[[journey.step]]
+do = "Import it"
+within = 120
+click = { name = "Import", role = "button" }
+until = [
+    { query = "SELECT state FROM job WHERE kind = 'project_import' ORDER BY created_at DESC LIMIT 1", is = "done" },
+]
+
+[[journey.step]]
+do = "Open the project that came in"
+within = 20
+click = { name = "Archives", role = "radiobutton" }
+until = [{ hides = { name = "New project…", role = "button" } }, { query = "SELECT name FROM project ORDER BY opened_at DESC LIMIT 1", is = "Archives" }]
+
+[[journey.step]]
+do = "Open World"
+click = { name = "World", role = "tabitem", nth = 1 }
+until = [{ shows = { starts = "At rest", role = "radiobutton" } }]
+
+[[journey.step]]
+do = "See the sheet"
+only_the_picture = "the page is rolled there"
+hover = { starts = "Explaining", role = "radiobutton" }
+evidence = [{ check = "Q823.06" }]
+
+[[journey.step]]
+do = "See its mouths"
+click = { name = "Wide open", role = "button" }
+until = [{ chosen = { name = "Wide open", role = "button" } }]
+evidence = [{ check = "Q823.06" }]

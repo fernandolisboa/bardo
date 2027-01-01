@@ -1,0 +1,298 @@
+about = "What is heard in a narration beside its script: the notes, their marks over the wave, and the script and the narration changed after them"
+seed = "showcase"
+window = { width = 1260, height = 780 }
+prepare = [["save-keys"], ["seed-texts"]]
+cassettes = ["elevenlabs-coin-heard:1", "elevenlabs-coin-edited:1"]
+every_look = false
+
+[[journey]]
+id = "narration-notes"
+about = "Has a narration with six slips checked, hears each and puts one aside"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “The cent that should not exist”"
+type = "The cent that should not exist"
+until = [
+    { shows = { name = "The cent that should not exist", role = "text", nth = 1 } },
+    { field = { name = "Search or go to…", role = "edit" }, is = "The cent that should not exist" },
+]
+
+[[journey.step]]
+do = "Open the video"
+click = { name = "The cent that should not exist", role = "text", nth = 1 }
+until = [
+    { shows = { starts = "Script", pt = "Roteiro", role = "tabitem" } },
+    { hides = { name = "Search or go to…", role = "edit" } },
+]
+
+[[journey.step]]
+do = "Go to Narration"
+click = { starts = "Narration", pt = "Narração", role = "tabitem" }
+until = [{ shows = { name = "Play", pt = "Tocar", role = "button" } }]
+
+[[journey.step]]
+do = "See what the check costs"
+only_the_picture = "the button is lit"
+hover = { starts = "Check the narration", pt = "Comparar com o roteiro", role = "button" }
+evidence = [{ check = "Q795.02" }]
+
+[[journey.step]]
+do = "Check it"
+within = 30
+click = { starts = "Check the narration", pt = "Comparar com o roteiro", role = "button" }
+until = [
+    { shows = { name = "Play from here", pt = "Tocar daqui", role = "button", within = { name = "forty", role = "group" } } },
+]
+evidence = [
+    { check = "Q795.02", expect = [{ asked = "elevenlabs-coin-heard" }] },
+    { check = "Q904.03", expect = [{ asked = "elevenlabs-coin-heard" }] },
+]
+
+[[journey.step]]
+do = "Hear the note of “forty”"
+click = { name = "Play from here", pt = "Tocar daqui", role = "button", within = { name = "forty", role = "group" } }
+until = [{ shows = { name = "Pause", role = "button", within = { name = "forty", role = "group" } } }]
+evidence = [{ check = "Q795.02", video = true }]
+
+[[journey.step]]
+do = "Hear the note of “letter”"
+click = { name = "Play from here", pt = "Tocar daqui", role = "button", within = { name = "letter", role = "group" } }
+until = [{ shows = { name = "Pause", role = "button", within = { name = "letter", role = "group" } } }]
+evidence = [{ check = "Q795.02", video = true }]
+
+[[journey.step]]
+do = "Hear the note of “to see the coin.”"
+click = { name = "Play from here", pt = "Tocar daqui", role = "button", within = { name = "to see the coin.", role = "group" } }
+until = [{ shows = { name = "Pause", role = "button", within = { name = "to see the coin.", role = "group" } } }]
+evidence = [{ check = "Q795.02", video = true }]
+
+[[journey.step]]
+do = "Hear the note of “was … copper.”"
+click = { name = "Play from here", pt = "Tocar daqui", role = "button", within = { name = "was … copper.", role = "group" } }
+until = [{ shows = { name = "Pause", role = "button", within = { name = "was … copper.", role = "group" } } }]
+evidence = [{ check = "Q795.02", video = true }]
+
+[[journey.step]]
+do = "Unfold the minor ones"
+click = { name = "2 minor notes", pt = "2 notas leves", role = "button" }
+until = [
+    { shows = { name = "Play from here", pt = "Tocar daqui", role = "button", within = { name = "Voss", role = "group" } } },
+]
+evidence = [{ check = "Q795.02" }]
+
+[[journey.step]]
+do = "Hear the note of “Voss”"
+click = { name = "Play from here", pt = "Tocar daqui", role = "button", within = { name = "Voss", role = "group" } }
+until = [{ shows = { name = "Pause", role = "button", within = { name = "Voss", role = "group" } } }]
+evidence = [{ check = "Q795.02", video = true }]
+
+[[journey.step]]
+do = "Hear the note of “about”"
+click = { name = "Play from here", pt = "Tocar daqui", role = "button", within = { name = "about", role = "group" } }
+until = [{ shows = { name = "Pause", role = "button", within = { name = "about", role = "group" } } }]
+evidence = [{ check = "Q795.02", video = true }]
+
+[[journey.step]]
+do = "Stop it"
+click = { name = "Pause", role = "button", within = { name = "about", role = "group" } }
+until = [
+    { shows = { name = "Play from here", pt = "Tocar daqui", role = "button", within = { name = "about", role = "group" } } },
+]
+
+[[journey]]
+id = "marks"
+about = "Picks the marks over the wave"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “The cent that should not exist”"
+type = "The cent that should not exist"
+until = [
+    { shows = { name = "The cent that should not exist", role = "text", nth = 1 } },
+    { field = { name = "Search or go to…", role = "edit" }, is = "The cent that should not exist" },
+]
+
+[[journey.step]]
+do = "Open the video"
+click = { name = "The cent that should not exist", role = "text", nth = 1 }
+until = [
+    { shows = { starts = "Script", pt = "Roteiro", role = "tabitem" } },
+    { hides = { name = "Search or go to…", role = "edit" } },
+]
+
+[[journey.step]]
+do = "Go to Narration"
+click = { starts = "Narration", pt = "Narração", role = "tabitem" }
+until = [{ shows = { name = "Play", pt = "Tocar", role = "button" } }]
+
+[[journey.step]]
+do = "Pick the mark of the last serious one"
+only_the_picture = "its note is in view"
+click = { name = "0:13 · Said otherwise", pt = "0:13 · Dito de outro jeito", role = "button" }
+evidence = [{ check = "Q904.03", video = true }]
+
+[[journey.step]]
+do = "Press a mark twice"
+only_the_picture = "its note is in view"
+double_click = { name = "0:10 · Said twice", pt = "0:10 · Dito duas vezes", role = "button" }
+evidence = [
+    { check = "Q904.03", expect = [{ shows = { name = "Dismiss", pt = "Dispensar", role = "button", within = { name = "about", role = "group" } } }], video = true },
+]
+
+[[journey]]
+id = "changed"
+about = "Changes the script after the check, and then the narration"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “The cent that should not exist”"
+type = "The cent that should not exist"
+until = [
+    { shows = { name = "The cent that should not exist", role = "text", nth = 1 } },
+    { field = { name = "Search or go to…", role = "edit" }, is = "The cent that should not exist" },
+]
+
+[[journey.step]]
+do = "Open the video"
+click = { name = "The cent that should not exist", role = "text", nth = 1 }
+until = [
+    { shows = { starts = "Script", pt = "Roteiro", role = "tabitem" } },
+    { hides = { name = "Search or go to…", role = "edit" } },
+]
+
+[[journey.step]]
+do = "Go to the script"
+click = { starts = "Script", pt = "Roteiro", role = "tabitem" }
+until = [{ shows = { name = "Script", role = "edit" } }]
+
+[[journey.step]]
+do = "Go to its last letter"
+only_the_picture = "the caret is there"
+click = { name = "Script", role = "edit" }
+
+[[journey.step]]
+do = "Go to the end"
+only_the_picture = "the caret is there"
+press = "ctrl+end"
+
+[[journey.step]]
+do = "Write one more sentence"
+type = " It always was."
+until = [{ shows = { name = "Save", role = "button" } }]
+
+[[journey.step]]
+do = "Save it"
+click = { name = "Save", role = "button" }
+until = [{ hides = { name = "Save", role = "button" } }]
+
+[[journey.step]]
+do = "Go to Narration"
+click = { starts = "Narration", pt = "Narração", role = "tabitem" }
+until = [{ shows = { starts = "Generate again", pt = "Gerar de novo", role = "button" } }]
+evidence = [{ check = "Q795.05" }]
+
+[[journey.step]]
+do = "Roll to the line and the notes"
+only_the_picture = "the button is lit"
+hover = { name = "Play from here", pt = "Tocar daqui", role = "button", within = { name = "forty", role = "group" } }
+evidence = [{ check = "Q795.05" }]
+
+[[journey]]
+id = "again"
+about = "Has the changed script narrated, and looks at the check with the key gone"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “The cent that should not exist”"
+type = "The cent that should not exist"
+until = [
+    { shows = { name = "The cent that should not exist", role = "text", nth = 1 } },
+    { field = { name = "Search or go to…", role = "edit" }, is = "The cent that should not exist" },
+]
+
+[[journey.step]]
+do = "Open the video"
+click = { name = "The cent that should not exist", role = "text", nth = 1 }
+until = [
+    { shows = { starts = "Generate again", pt = "Gerar de novo", role = "button" } },
+    { hides = { name = "Search or go to…", role = "edit" } },
+]
+
+[[journey.step]]
+do = "Narrate it again"
+within = 30
+click = { starts = "Generate again", pt = "Gerar de novo", role = "button" }
+until = [
+    { hides = { name = "Play from here", pt = "Tocar daqui", role = "button", within = { name = "forty", role = "group" } } },
+]
+
+[[journey.step]]
+do = "See the top of the card"
+only_the_picture = "the button is lit"
+hover = { name = "Dismiss", pt = "Dispensar", role = "button", within = { name = "forty", role = "group" } }
+evidence = [{ check = "Q795.05" }]
+
+[[journey.step]]
+do = "See what the check says now"
+only_the_picture = "the button is lit"
+hover = { starts = "Check again", pt = "Conferir de novo", role = "button" }
+evidence = [{ check = "Q795.05", expect = [{ asked = "elevenlabs-coin-heard", times = 0 }] }]
+
+[[journey.step]]
+do = "Open Settings"
+click = { name = "Settings", role = "tabitem", nth = 1 }
+until = [{ shows = { name = "Change: ElevenLabs", role = "button" } }]
+
+[[journey.step]]
+do = "Open the ElevenLabs key"
+click = { name = "Change: ElevenLabs", role = "button" }
+until = [{ shows = { name = "Remove", pt = "Remover", role = "button" } }]
+
+[[journey.step]]
+do = "Take the key out"
+click = { name = "Remove", pt = "Remover", role = "button" }
+until = [{ hides = { name = "Remove", pt = "Remover", role = "button" } }]
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “The cent that should not exist”"
+type = "The cent that should not exist"
+until = [
+    { shows = { name = "The cent that should not exist", role = "text", nth = 1 } },
+    { field = { name = "Search or go to…", role = "edit" }, is = "The cent that should not exist" },
+]
+
+[[journey.step]]
+do = "Open the video"
+click = { name = "The cent that should not exist", role = "text", nth = 1 }
+until = [
+    { shows = { starts = "Generate again", pt = "Gerar de novo", role = "button" } },
+    { hides = { name = "Search or go to…", role = "edit" } },
+]
+
+[[journey.step]]
+do = "Ask for the check"
+only_the_picture = "a line under it says what is missing"
+click = { starts = "Check again", pt = "Conferir de novo", role = "button" }
+evidence = [{ check = "Q795.05" }]

@@ -1,7 +1,7 @@
 about = "A project taken to another copy of Bardo in its package"
 seed = "showcase"
 window = { width = 1260, height = 780 }
-prepare = [["save-keys"]]
+prepare = [["save-keys", "app"]]
 cassettes = ["commons-thumbnail", "commons-picture-file", "nasa-picture-file", "pixabay-thumbnail", "seeded-footage-thumbnail"]
 every_look = false
 

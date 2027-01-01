@@ -1,0 +1,145 @@
+about = "The check of a recording longer than one request takes: Bardo closed between its parts, and the check cancelled before the last"
+seed = "showcase"
+window = { width = 1260, height = 780 }
+prepare = [["save-keys"], ["seed-recording"], ["set", "UPDATE user_profile SET transcription_provider = 'google'"]]
+cassettes = ["gemini-neptune-heard:1"]
+every_look = false
+
+[[journey]]
+id = "parts"
+about = "Has a recording of over forty minutes heard in three parts"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “Forty minutes at Neptune”"
+type = "Forty minutes at Neptune"
+until = [
+    { shows = { name = "Forty minutes at Neptune", role = "text", nth = 1 } },
+    { field = { name = "Search or go to…", role = "edit" }, is = "Forty minutes at Neptune" },
+]
+
+[[journey.step]]
+do = "Open the video"
+click = { name = "Forty minutes at Neptune", role = "text", nth = 1 }
+until = [
+    { shows = { starts = "Script", pt = "Roteiro", role = "tabitem" } },
+    { hides = { name = "Search or go to…", role = "edit" } },
+]
+
+[[journey.step]]
+do = "Go to Narration"
+within = 90
+click = { starts = "Narration", pt = "Narração", role = "tabitem" }
+until = [{ shows = { name = "Play", pt = "Tocar", role = "button" } }]
+
+[[journey.step]]
+do = "See what the check costs"
+only_the_picture = "the button is lit"
+hover = { starts = "Check the narration", pt = "Comparar com o roteiro", role = "button" }
+evidence = [{ check = "Q795.03" }]
+
+[[journey.step]]
+do = "Ask for it"
+click = { starts = "Check the narration", pt = "Comparar com o roteiro", role = "button" }
+until = [{ hides = { starts = "Check the narration", pt = "Comparar com o roteiro", role = "button" } }]
+
+[[journey.step]]
+do = "Look at Jobs once a part was heard"
+within = 90
+click = { name = "Jobs", role = "tabitem", nth = 1 }
+until = [
+    { shows = { name = "Cancel", role = "button" } },
+    { query = "SELECT COUNT(*) FROM cost_record WHERE purpose = 'narration_review'", is = "1" },
+]
+evidence = [{ check = "Q795.03" }]
+
+[[journey.step]]
+do = "Close Bardo"
+bardo = "close"
+until = [{ closed = true }]
+
+[[journey.step]]
+do = "Open it again"
+within = 90
+bardo = "open"
+until = [{ shows = { name = "Videos", role = "tabitem", nth = 1 } }]
+
+[[journey.step]]
+do = "Look at Jobs, where the second part is lost"
+within = 60
+click = { name = "Jobs", role = "tabitem", nth = 1 }
+until = [{ shows = { name = "Retry", role = "button" } }]
+evidence = [{ check = "Q795.03" }]
+
+[[journey.step]]
+do = "Go on with it"
+within = 90
+click = { name = "Retry", role = "button" }
+until = [
+    { shows = { name = "Cancel", role = "button" } },
+    { query = "SELECT COUNT(*) FROM cost_record WHERE purpose = 'narration_review'", is = "3" },
+]
+evidence = [{ check = "Q795.03" }]
+
+[[journey.step]]
+do = "Cancel it before the last part"
+within = 60
+click = { name = "Cancel", role = "button" }
+until = [{ hides = { name = "Cancel", role = "button" } }]
+evidence = [{ check = "Q795.03" }]
+
+[[journey.step]]
+do = "Close Jobs"
+click = { name = "Jobs", role = "tabitem", nth = 1 }
+until = [{ hides = { name = "Tour this panel", role = "button" } }]
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “Forty minutes at Neptune”"
+type = "Forty minutes at Neptune"
+until = [
+    { shows = { name = "Forty minutes at Neptune", role = "text", nth = 1 } },
+    { field = { name = "Search or go to…", role = "edit" }, is = "Forty minutes at Neptune" },
+]
+
+[[journey.step]]
+do = "Open the video"
+click = { name = "Forty minutes at Neptune", role = "text", nth = 1 }
+until = [
+    { shows = { starts = "Script", pt = "Roteiro", role = "tabitem" } },
+    { hides = { name = "Search or go to…", role = "edit" } },
+]
+
+[[journey.step]]
+do = "Go to Narration"
+within = 90
+click = { starts = "Narration", pt = "Narração", role = "tabitem" }
+until = [{ shows = { name = "Play", pt = "Tocar", role = "button" } }]
+
+[[journey.step]]
+do = "See what is left to pay"
+only_the_picture = "the button is lit"
+hover = { starts = "Check the narration", pt = "Comparar com o roteiro", role = "button" }
+evidence = [{ check = "Q795.03" }]
+
+[[journey.step]]
+do = "Look at Costs"
+click = { name = "Costs", role = "tabitem", nth = 1 }
+until = [{ shows = { name = "Gemini", role = "group" } }]
+evidence = [
+    { check = "Q795.03", expect = [{ query = "SELECT COUNT(*) FROM cost_record WHERE purpose = 'narration_review'", is = "3" }] },
+]
+
+[[journey.step]]
+do = "Read what Bardo keeps of the cost"
+harness = ["machine", "rows", "{exports}/parts-heard.txt", "SELECT provider, model, purpose, basis, amount_micros AS millionths_of_a_dollar FROM cost_record WHERE purpose = 'narration_review' ORDER BY at, rowid"]
+until = [{ file = "{exports}/parts-heard.txt", holds = "estimated" }]
+evidence = [{ check = "Q795.03", files = ["{exports}/parts-heard.txt"] }]

@@ -1,0 +1,197 @@
+about = "A script written by the model: where it came from, asked again, with a note, kept and accepted"
+seed = "showcase"
+window = { width = 1260, height = 780 }
+prepare = [["save-keys"], ["seed-texts"]]
+cassettes = ["claude-script:1", "claude-script-again:9"]
+every_look = false
+
+[[journey]]
+id = "write"
+about = "Approves an idea, writes its script, reads where it came from and asks for another"
+
+[[journey.step]]
+do = "Open Ideas"
+click = { name = "Ideas", role = "tabitem", nth = 1 }
+until = [{ shows = { starts = "Suggest ideas", pt = "Sugerir", role = "button" } }]
+
+[[journey.step]]
+do = "Approve the second idea"
+click = { name = "Approve", role = "button", nth = 2 }
+until = [{ shows = { name = "The last message from Mars 3", role = "radiobutton" } }]
+
+[[journey.step]]
+do = "Open the video"
+click = { name = "Open video", role = "button", nth = 1 }
+until = [{ shows = { starts = "Script", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Write the script"
+within = 30
+click = { starts = "Generate script", pt = "Gerar roteiro", role = "button" }
+until = [{ shows = { name = "Script", role = "edit" } }]
+evidence = [
+    { check = "S3.16", expect = [{ asked = "claude-script" }] },
+    { check = "S12.556", expect = [{ asked = "claude-script" }] },
+]
+
+[[journey.step]]
+do = "See who wrote it"
+only_the_picture = "the card of the details is a picture"
+click = { name = "Details", pt = "Detalhes", role = "button", nth = 2 }
+evidence = [{ check = "S3.16" }]
+
+[[journey.step]]
+do = "Close the card"
+only_the_picture = "the card closed"
+press = "escape"
+
+[[journey.step]]
+do = "Show the prompt"
+click = { name = "Show prompt", role = "button" }
+until = [{ shows = { name = "Hide prompt", role = "button" } }]
+evidence = [
+    { check = "S3.16", expect = [{ query = "SELECT prompt FROM generation JOIN video_project ON video_project.id = generation.project_id WHERE title = 'The last message from Mars 3' ORDER BY generated_at DESC, generation.rowid DESC LIMIT 1", holds = "Mars 3" }] },
+]
+
+[[journey.step]]
+do = "Hide it"
+click = { name = "Hide prompt", role = "button" }
+until = [{ shows = { name = "Show prompt", role = "button" } }]
+
+[[journey.step]]
+do = "Ask for another"
+within = 30
+click = { starts = "Regenerate", pt = "Gerar de novo", role = "button" }
+until = [{ shows = { name = "Accept new script", role = "button" } }]
+evidence = [{ check = "S3.17", expect = [{ asked = "claude-script-again" }] }]
+
+[[journey.step]]
+do = "Roll to the one in use"
+only_the_picture = "the page is rolled"
+wheel = { over = { name = "Keep current", role = "button" }, notches = -6 }
+evidence = [{ check = "S3.17" }]
+
+[[journey.step]]
+do = "Keep the one in use"
+click = { name = "Keep current", role = "button" }
+until = [{ hides = { name = "Keep current", role = "button" } }]
+evidence = [
+    { check = "S3.17", expect = [{ query = "SELECT script.text FROM script JOIN video_project ON video_project.id = script.project_id WHERE title = 'The last message from Mars 3'", holds = "slips a little farther" }] },
+]
+
+[[journey.step]]
+do = "Ask for another again"
+within = 30
+click = { starts = "Regenerate", pt = "Gerar de novo", role = "button" }
+until = [{ shows = { name = "Accept new script", role = "button" } }]
+
+[[journey.step]]
+do = "Accept it"
+click = { name = "Accept new script", role = "button" }
+until = [{ hides = { name = "Accept new script", role = "button" } }]
+evidence = [
+    { check = "S3.17", expect = [{ query = "SELECT script.text FROM script JOIN video_project ON video_project.id = script.project_id WHERE title = 'The last message from Mars 3'", holds = "Tonight the Moon" }] },
+]
+
+[[journey]]
+id = "note"
+about = "Says what should change and has the script written again with it"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “The last message from Mars 3”"
+type = "The last message from Mars 3"
+until = [
+    { shows = { name = "The last message from Mars 3", role = "text", nth = 1 } },
+    { field = { name = "Search or go to…", role = "edit" }, is = "The last message from Mars 3" },
+]
+
+[[journey.step]]
+do = "Open the video"
+click = { name = "The last message from Mars 3", role = "text", nth = 1 }
+until = [
+    { shows = { starts = "Script", pt = "Roteiro", role = "tabitem" } },
+    { hides = { name = "Search or go to…", role = "edit" } },
+]
+
+[[journey.step]]
+do = "Open its script"
+click = { starts = "Script", pt = "Roteiro", role = "tabitem" }
+until = [{ shows = { name = "Script", role = "edit" } }]
+
+[[journey.step]]
+do = "Put the caret in the first line"
+only_the_picture = "a caret, and the ring of the field"
+click = { role = "edit", name = "Script", at = [0.018, 0.04] }
+
+[[journey.step]]
+do = "Go to its start"
+only_the_picture = "the caret moves"
+press = "ctrl+home"
+
+[[journey.step]]
+do = "Type a word of its own"
+type = "Look up. "
+until = [{ shows = { name = "Save", role = "button" } }]
+
+[[journey.step]]
+do = "Save it"
+click = { name = "Save", role = "button" }
+until = [
+    { shows = { starts = "Regenerate", pt = "Gerar de novo", role = "button" } },
+    { hides = { name = "Save", role = "button" } },
+]
+evidence = [{ check = "Q854.01" }]
+
+[[journey.step]]
+do = "Say what should change"
+only_the_picture = "the price follows the note"
+fill = { field = { name = "What should change (optional)", role = "edit" }, text = "Open with the storm and name the year" }
+evidence = [{ check = "Q854.01" }]
+
+[[journey.step]]
+do = "Have it written again"
+within = 30
+click = { starts = "Regenerate", pt = "Gerar de novo", role = "button" }
+until = [{ shows = { name = "Accept new script", role = "button" } }]
+evidence = [
+    { check = "Q854.01", expect = [{ query = "SELECT prompt FROM generation JOIN video_project ON video_project.id = generation.project_id WHERE title = 'The last message from Mars 3' ORDER BY generated_at DESC, generation.rowid DESC LIMIT 1", holds = "Look up. " }, { query = "SELECT prompt FROM generation JOIN video_project ON video_project.id = generation.project_id WHERE title = 'The last message from Mars 3' ORDER BY generated_at DESC, generation.rowid DESC LIMIT 1", holds = "Open with the storm and name the year" }, { query = "SELECT script.text FROM script JOIN video_project ON video_project.id = script.project_id WHERE title = 'The last message from Mars 3'", holds = "Look up." }] },
+]
+
+[[journey.step]]
+do = "Show its prompt"
+click = { name = "Show prompt", role = "button", nth = 1 }
+until = [{ shows = { name = "Hide prompt", role = "button" } }]
+
+[[journey.step]]
+do = "Roll to the end of the prompt"
+only_the_picture = "the page and the two boxes are rolled"
+wheel = { over = { name = "Hide prompt", role = "button" }, notches = -40 }
+evidence = [{ check = "Q854.01" }]
+
+[[journey.step]]
+do = "Accept the new script"
+click = { name = "Accept new script", role = "button" }
+until = [{ hides = { name = "Accept new script", role = "button" } }]
+evidence = [
+    { check = "Q854.01", expect = [{ field = { name = "What should change (optional)", role = "edit" }, is = "" }] },
+]
+
+[[journey.step]]
+do = "Ask for another with no note"
+within = 30
+click = { starts = "Regenerate", pt = "Gerar de novo", role = "button" }
+until = [{ shows = { name = "Accept new script", role = "button" } }]
+evidence = [
+    { check = "Q854.01", expect = [{ query = "SELECT instr((SELECT prompt FROM generation JOIN video_project ON video_project.id = generation.project_id WHERE title = 'The last message from Mars 3' ORDER BY generated_at DESC, generation.rowid DESC LIMIT 1), 'name the year')", is = "0" }] },
+]
+
+[[journey.step]]
+do = "Read what each request held"
+harness = ["machine", "rows", "{exports}/each-request.txt", "SELECT prompt AS each_request_in_order FROM generation WHERE project_id = (SELECT id FROM video_project WHERE title = 'The last message from Mars 3') ORDER BY generated_at, rowid"]
+until = [{ file = "{exports}/each-request.txt", holds = "Open with the storm" }]
+evidence = [{ check = "Q854.01", files = ["{exports}/each-request.txt"] }]

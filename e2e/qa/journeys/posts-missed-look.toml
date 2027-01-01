@@ -1,0 +1,14 @@
+about = "The list of scheduled posts that did not go out, with its tour, in every look"
+seed = "showcase"
+window = { width = 1260, height = 780 }
+prepare = [["set", "UPDATE publication SET network = 'instagram_reels', account_id = (SELECT id FROM network_account WHERE network = 'instagram_reels'), kind = 'uploaded', post_id = NULL, url = NULL, checked_at = NULL, upload_status = 'failed', upload_failure = 'schedule_missed', upload_visibility = 'public', upload_publish_at = (strftime('%s', 'now') - 7200) * 1000, upload_job = id WHERE project_id = (SELECT id FROM video_project WHERE title = 'Voices from Apollo 13')"]]
+
+[[journey]]
+id = "missed-list"
+about = "Sees the list Bardo opens with, and its tour"
+
+[[journey.step]]
+do = "Look at the list"
+only_the_picture = "the ring moves to the next of its buttons"
+press = "tab"
+evidence = [{ check = "Q867.04", look = true }]

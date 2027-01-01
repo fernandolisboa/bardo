@@ -1,0 +1,81 @@
+about = "A sheet with no Google key, with another picture model, and with a budget in its way"
+seed = "showcase"
+window = { width = 1260, height = 780 }
+prepare = [["seed-world"]]
+every_look = false
+
+[[journey]]
+id = "poses-no-key"
+about = "Goes from the section to the key it needs"
+
+[[journey.step]]
+do = "Open World"
+click = { name = "World", role = "tabitem", nth = 1 }
+until = [{ shows = { name = "New character", role = "button" } }]
+
+[[journey.step]]
+do = "See which key is missing"
+only_the_picture = "the page is rolled there"
+hover = { name = "Add the key", role = "button" }
+evidence = [
+    { check = "Q824.04", expect = [{ off = { starts = "Draw the first pose", pt = "Desenhar a primeira pose", role = "button" } }] },
+    { check = "Q823.04", expect = [{ off = { starts = "Draw the first pose", pt = "Desenhar a primeira pose", role = "button" } }] },
+]
+
+[[journey.step]]
+do = "Add the key"
+click = { name = "Add the key", role = "button" }
+until = [{ hides = { name = "Add the key", role = "button" } }]
+evidence = [{ check = "Q824.04" }]
+
+[[journey.step]]
+do = "Write the key"
+only_the_picture = "the field hides it"
+fill = { field = { name = "Gemini", role = "edit" }, text = "AIzaSyQaJourney0000000000000000000000000" }
+
+[[journey.step]]
+do = "Save it"
+only_the_picture = "the card says it is saved"
+click = { name = "Save key", role = "button" }
+
+[[journey.step]]
+do = "Open World"
+click = { name = "World", role = "tabitem", nth = 1 }
+until = [{ shows = { name = "New character", role = "button" } }]
+
+[[journey.step]]
+do = "See the first step open"
+only_the_picture = "the page is rolled there"
+hover = { starts = "Draw the first pose", pt = "Desenhar a primeira pose", role = "button" }
+evidence = [{ check = "Q824.04", expect = [{ hides = { name = "Add the key", role = "button" } }] }]
+
+[[journey.step]]
+do = "Open Settings"
+click = { name = "Settings", role = "tabitem", nth = 1 }
+until = [{ shows = { name = "Who does the work", role = "listitem" } }]
+
+[[journey.step]]
+do = "Open who does the work"
+click = { name = "Who does the work", role = "listitem" }
+until = [{ shows = { starts = "Picture model", pt = "Modelo de imagem", role = "button" } }]
+
+[[journey.step]]
+do = "Open the picture models"
+click = { starts = "Picture model", pt = "Modelo de imagem", role = "button" }
+until = [{ shows = { starts = "Nano Banana Pro", role = "menuitem" } }]
+
+[[journey.step]]
+do = "Pick Nano Banana Pro"
+click = { starts = "Nano Banana Pro", role = "menuitem" }
+until = [{ hides = { starts = "Nano Banana Pro", role = "menuitem" } }]
+
+[[journey.step]]
+do = "Open World"
+click = { name = "World", role = "tabitem", nth = 1 }
+until = [{ shows = { name = "New character", role = "button" } }]
+
+[[journey.step]]
+do = "See both models named"
+only_the_picture = "the page is rolled there"
+hover = { starts = "Draw the first pose", pt = "Desenhar a primeira pose", role = "button" }
+evidence = [{ check = "Q824.04" }]

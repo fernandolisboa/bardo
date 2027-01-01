@@ -1,7 +1,7 @@
 about = "About and This project: updates, the policy, YouTube's data, and a test job followed in Jobs"
 seed = "showcase"
 window = { width = 1260, height = 780 }
-prepare = [["save-keys"]]
+prepare = [["save-keys", "app"]]
 cassettes = ["bardo-release-none"]
 every_look = false
 

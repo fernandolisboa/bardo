@@ -1,0 +1,62 @@
+# What Claude says of a video's clips: the AI check of them and the chat of a
+# scene on *Clips*. Written for the journeys, whose clips are test patterns.
+
+[[cassette]]
+id = "claude-clips-checked"
+call = "Claude check of the clips: two notes on the first one it reads"
+origin = "written"
+capture = false
+why_not_captured = "the journeys' clips are test patterns; claude-text-json captures an answer of this shape"
+
+[[cassette.step]]
+method = "POST"
+host = "api.anthropic.com"
+path = "/v1/messages"
+body = { "/output_config/format/schema/properties/findings/items/properties/clip" = { present = true } }
+answer = "e2e/qa/cassettes/answers/claude-said.json"
+media = { file = "e2e/qa/cassettes/texts/clips-checked.json", at = "/content/0/text" }
+
+[[cassette]]
+id = "claude-clips-fine"
+call = "Claude check of the clips: nothing to say"
+origin = "written"
+capture = false
+why_not_captured = "the journeys' clips are test patterns; claude-text-json captures an answer of this shape"
+
+[[cassette.step]]
+method = "POST"
+host = "api.anthropic.com"
+path = "/v1/messages"
+body = { "/output_config/format/schema/properties/findings/items/properties/clip" = { present = true } }
+answer = "e2e/qa/cassettes/answers/claude-said.json"
+media = { file = "e2e/qa/cassettes/texts/clips-fine.json", at = "/content/0/text" }
+
+[[cassette]]
+id = "claude-clip-chat"
+call = "Claude in the chat of a scene's clip: a new clip, an edit of it, or its picture edited first"
+origin = "written"
+capture = false
+why_not_captured = "the journeys' scenes are test patterns; claude-text-json captures an answer of this shape"
+
+[[cassette.step]]
+method = "POST"
+host = "api.anthropic.com"
+path = "/v1/messages"
+body = { "/output_config/format/schema/properties/options/items/properties/motion" = { present = true } }
+answer = "e2e/qa/cassettes/answers/claude-said.json"
+media = { file = "e2e/qa/cassettes/texts/clip-chat.json", at = "/content/0/text" }
+
+[[cassette]]
+id = "claude-clip-chat-question"
+call = "Claude in the chat of a scene's clip: a question back"
+origin = "written"
+capture = false
+why_not_captured = "the journeys' scenes are test patterns; claude-text-json captures an answer of this shape"
+
+[[cassette.step]]
+method = "POST"
+host = "api.anthropic.com"
+path = "/v1/messages"
+body = { "/output_config/format/schema/properties/options/items/properties/motion" = { present = true } }
+answer = "e2e/qa/cassettes/answers/claude-said.json"
+media = { file = "e2e/qa/cassettes/texts/clip-chat-question.json", at = "/content/0/text" }

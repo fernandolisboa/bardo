@@ -1,0 +1,108 @@
+about = "The script of an ad and its claims check, in every look"
+seed = "showcase"
+window = { width = 1260, height = 780 }
+prepare = [["save-keys"]]
+cassettes = ["claude-ad-script:1", "claude-claims-check:1", "claude-claims-check-backed:1"]
+
+[[journey]]
+id = "claims"
+about = "Has the script of an ad written and reads what its claims check found"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “The lamp that makes your desk a set”"
+type = "The lamp that makes your desk a set"
+until = [
+    { shows = { name = "The lamp that makes your desk a set", role = "text", nth = 1 } },
+    { field = { name = "Search or go to…", role = "edit" }, is = "The lamp that makes your desk a set" },
+]
+
+[[journey.step]]
+do = "Open the video"
+click = { name = "The lamp that makes your desk a set", role = "text", nth = 1 }
+until = [
+    { shows = { name = "Confirm the brief", pt = "Confirmar o briefing", role = "button" } },
+    { hides = { name = "Search or go to…", role = "edit" } },
+]
+
+[[journey.step]]
+do = "Confirm the brief"
+click = { name = "Confirm the brief", pt = "Confirmar o briefing", role = "button" }
+until = [{ shows = { name = "Go to the script", role = "button" } }]
+
+[[journey.step]]
+do = "Go to the script"
+click = { name = "Go to the script", role = "button" }
+until = [{ shows = { starts = "Generate script", pt = "Gerar roteiro", role = "button" } }]
+
+[[journey.step]]
+do = "Write the script"
+within = 40
+click = { starts = "Generate script", pt = "Gerar roteiro", role = "button" }
+until = [{ shows = { name = "Script", role = "edit" } }]
+evidence = [{ check = "S12.92", look = true }, { check = "S12.98", look = true }]
+
+[[journey.step]]
+do = "See what the check found"
+only_the_picture = "the page is rolled there, or the button is lit"
+hover = { name = "Show in the text", pt = "Mostrar no texto", role = "button", nth = 1 }
+evidence = [{ check = "S12.92", look = true }, { check = "S12.98", look = true }]
+
+[[journey.step]]
+do = "See the claims it uses and the button to check again"
+only_the_picture = "the page is rolled there, or the button is lit"
+hover = { starts = "Check again", pt = "Conferir de novo", role = "button" }
+evidence = [{ check = "Q875.02" }, { check = "S12.92", look = true }, { check = "S12.98", look = true }]
+
+[[journey.step]]
+do = "Go to Narration"
+click = { starts = "Narration", pt = "Narração", role = "tabitem" }
+until = [{ chosen = { starts = "Narration", pt = "Narração", role = "tabitem" } }]
+evidence = [{ check = "S12.95", look = true }]
+
+[[journey.step]]
+do = "Go back to the script"
+click = { starts = "Script", role = "tabitem" }
+until = [{ shows = { name = "Script", role = "edit" } }]
+
+[[journey.step]]
+do = "Put the caret in it"
+only_the_picture = "a caret, and the ring of the field"
+click = { name = "Script", role = "edit" }
+
+[[journey.step]]
+do = "Go to its start"
+only_the_picture = "the caret moves"
+press = "ctrl+home"
+
+[[journey.step]]
+do = "Type a word"
+type = "Look. "
+until = [{ shows = { name = "Save", role = "button" } }]
+
+[[journey.step]]
+do = "See the check wait for the save"
+only_the_picture = "the button is lit"
+hover = { starts = "Regenerate", role = "button" }
+evidence = [{ check = "S12.98", look = true }]
+
+[[journey.step]]
+do = "Save it"
+click = { name = "Save", role = "button" }
+until = [{ hides = { name = "Save", role = "button" } }]
+
+[[journey.step]]
+do = "Check its claims again"
+within = 30
+click = { starts = "Check again", pt = "Conferir de novo", role = "button" }
+until = [{ hides = { name = "Show in the text", role = "button" } }]
+
+[[journey.step]]
+do = "See everything backed"
+only_the_picture = "the button is lit"
+hover = { starts = "Check again", pt = "Conferir de novo", role = "button" }
+evidence = [{ check = "S12.98", look = true }, { check = "S12.92", look = true }]

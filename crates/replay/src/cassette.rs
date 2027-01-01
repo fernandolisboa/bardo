@@ -129,13 +129,13 @@ pub enum Failure {
 }
 
 /// A real picture, clip or sound in place of the recording's stand-in
-/// bytes.
+/// bytes, or what a model said (`.json`, `.txt`) in place of its words.
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Media {
     pub file: String,
-    /// Where its base64 goes in a JSON body, by JSON pointer; without it
-    /// the file is the whole body.
+    /// Where its base64 goes in a JSON body, by JSON pointer, or its text
+    /// as it is; without it the file is the whole body.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub at: Option<String>,
 }

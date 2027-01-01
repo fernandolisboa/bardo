@@ -1,0 +1,152 @@
+about = "Presses at the very edge of a field, of one line and of several, and of one that cannot be changed"
+seed = "showcase"
+window = { width = 1260, height = 780 }
+prepare = [["save-keys"]]
+cassettes = ["gemini-picture-held:1"]
+
+[[journey]]
+id = "edges"
+about = "Presses 3 px inside each edge and types"
+
+[[journey.step]]
+do = "Open World"
+click = { name = "World", role = "tabitem", nth = 1 }
+until = [{ shows = { name = "Appearance", role = "edit" } }]
+
+[[journey.step]]
+do = "Press the left edge of Name"
+only_the_picture = "the ring of the field"
+click = { name = "Name", role = "edit", at = [0.006, 0.5] }
+
+[[journey.step]]
+do = "Type there"
+only_the_picture = "the field shows it"
+type = "Aa "
+evidence = [{ check = "Q867.03" }]
+
+[[journey.step]]
+do = "Press the right edge of Name"
+only_the_picture = "the ring of the field"
+click = { name = "Name", role = "edit", at = [0.994, 0.5] }
+
+[[journey.step]]
+do = "Type there"
+only_the_picture = "the field shows it"
+type = " zz"
+evidence = [{ check = "Q867.03" }]
+
+[[journey.step]]
+do = "Press the left edge of Appearance"
+only_the_picture = "the ring of the field"
+click = { name = "Appearance", role = "edit", at = [0.006, 0.25] }
+
+[[journey.step]]
+do = "Type there"
+only_the_picture = "the field shows it"
+type = "Aa "
+evidence = [{ check = "Q867.03" }]
+
+[[journey.step]]
+do = "Press the right edge of Appearance"
+only_the_picture = "the ring of the field"
+click = { name = "Appearance", role = "edit", at = [0.994, 0.25] }
+
+[[journey.step]]
+do = "Type there"
+only_the_picture = "the field shows it"
+type = " zz"
+evidence = [{ check = "Q867.03" }]
+
+[[journey.step]]
+do = "See both"
+only_the_picture = "the button is lit"
+hover = { name = "Save changes", role = "button" }
+evidence = [{ check = "Q867.03" }]
+
+[[journey.step]]
+do = "Save them"
+click = { name = "Save changes", role = "button" }
+until = [{ off = { name = "Save changes", role = "button" } }]
+
+[[journey]]
+id = "edge-off"
+about = "Presses inside the edges of a field that is off while a picture is drawn"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “The probe that never came back”"
+type = "The probe that never came back"
+until = [
+    { shows = { name = "The probe that never came back", role = "text", nth = 1 } },
+    { field = { name = "Search or go to…", role = "edit" }, is = "The probe that never came back" },
+]
+
+[[journey.step]]
+do = "Open the video"
+click = { name = "The probe that never came back", role = "text", nth = 1 }
+until = [
+    { shows = { starts = "Script", pt = "Roteiro", role = "tabitem" } },
+    { hides = { name = "Search or go to…", role = "edit" } },
+]
+
+[[journey.step]]
+do = "Open its scenes"
+click = { starts = "Scenes", pt = "Cenas", role = "tabitem" }
+until = [{ chosen = { starts = "Scenes", pt = "Cenas", role = "tabitem" } }]
+
+[[journey.step]]
+do = "See the scenes in a gallery"
+only_in = ["caderno"]
+click = { name = "Scenes view: Gallery", role = "button" }
+until = [{ hides = { name = "Scenes view: Reading", role = "button" } }]
+
+[[journey.step]]
+do = "Open the first"
+click = { starts = "1 ·", role = "listitem" }
+until = [{ chosen = { starts = "1 ·", role = "listitem" } }]
+
+[[journey.step]]
+do = "Draw the first again"
+within = 20
+click = { starts = "Draw again", pt = "Desenhar de novo", role = "button" }
+until = [{ shows = { name = "Continue anyway", pt = "Continuar mesmo assim", role = "button" } }]
+
+[[journey.step]]
+do = "Say yes, over the cap"
+click = { name = "Continue anyway", pt = "Continuar mesmo assim", role = "button" }
+until = [{ hides = { name = "Continue anyway", pt = "Continuar mesmo assim", role = "button" } }]
+
+[[journey.step]]
+do = "Open the composed scene"
+click = { starts = "5 ·", role = "listitem" }
+until = [{ chosen = { starts = "5 ·", role = "listitem" } }]
+
+[[journey.step]]
+do = "Press the left edge of Title"
+nothing_happens = "the field takes no caret"
+click = { name = "Title", role = "edit", at = [0.006, 0.5] }
+
+[[journey.step]]
+do = "Type there"
+nothing_happens = "the field takes no key"
+type = "zz"
+
+[[journey.step]]
+do = "Press the right edge of Title"
+nothing_happens = "the field takes no caret"
+click = { name = "Title", role = "edit", at = [0.994, 0.5] }
+
+[[journey.step]]
+do = "Type there"
+nothing_happens = "the field takes no key"
+type = "zz"
+
+[[journey.step]]
+do = "See it as it was"
+only_the_picture = "the pointer moved"
+hover = { name = "Subtitle", role = "edit" }
+evidence = [{ check = "Q867.03" }]
