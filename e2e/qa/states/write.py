@@ -207,3 +207,75 @@ state("lamp-pictures", "The lamp cut out, in a photo too small for the frame, an
     (0, "photo", "lamp-cut-out.png", "image/png", 1200, 1600, 1), (1, "photo", "lamp-small.jpg", "image/jpeg", 600, 600, 0),
     (2, "screen", "lamp-phone.png", "image/png", 1080, 2340, 0)))
 state("lamp-computer", "The lamp's second picture is its app on a computer.", pictures((1, "screen", "lamp-computer.png", "image/png", 1920, 1080, 0)))
+
+
+def custom_page(sentence, line, **more):
+    """A page of a custom scene: a rule, a ring and `line`, each on a word of `sentence`."""
+    said = [word.strip(".,?!").lower() for word in sentence.split()]
+    on = [0, 2, len(said) - 1]
+    html = f"""<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><style>
+body{{margin:0;width:1080px;height:1920px;background:linear-gradient(var(--ground),var(--ground2))}}
+svg{{position:absolute;inset:0}}
+text{{font-family:Barlow;font-weight:700;font-size:84px;fill:var(--ink)}}
+.in{{animation:in .4s both}}
+@keyframes in{{from{{opacity:0}}}}
+</style></head><body><svg viewBox="0 0 1080 1920" width="1080" height="1920">
+<path d="M120 1180H960" stroke="var(--muted)" stroke-width="10" class="in" style="animation-delay:var(--w{on[0]})"/>
+<circle cx="540" cy="860" r="220" stroke="var(--accent)" stroke-width="26" fill="none" class="in" style="animation-delay:var(--w{on[1]})"/>
+<text x="120" y="480" class="in" style="animation-delay:var(--w{on[2]})">{line}</text>
+</svg></body></html>"""
+    return {"page": html, "contract": 1, "shape": "9:16", "faces": "poster", "language": "en",
+            "slots": {"slots": [{"slot": at, "at": at, "word": said[at]} for at in on]},
+            "writer": CLAUDE, "checker": CLAUDE, "corrections": 0, **more}
+
+
+CLAUDE = {"provider": "claude", "model": "claude-opus-5-6"}
+CLIP, FRAME = "e2e/qa/cassettes/media/clip-8s-tall.mp4", "e2e/qa/cassettes/media/picture-tall.png"
+
+
+def clip(name):
+    return {"file": name, "fingerprint": "state", "length_ms": 8000, "browser": "Edge 149"}
+
+
+def custom(subject, **more):
+    return {"format": 1, "subject": subject, "former": "drawn", **more}
+
+
+def custom_scenes(video, sentences, scenes, files):
+    """A plan whose scenes hold what `scenes` says; `files` are kept in the video's folder under their names."""
+    kept = "".join(f"\nSELECT keep(id, {text(file)}, {text(name)}) FROM video_project WHERE title = {text(video)};" for name, file in files)
+    return planned(video, sentences, [
+        {"prompt": one["subject"] or "A dish under the stars", "custom": json.dumps(one) if one["subject"] else None, "picture": None if kind == "custom" else TALL, "kind": kind} for kind, one in scenes]) + "\n" + kept
+
+
+WRONG = {"page": custom_page(TEN[6], "They waited", corrections=2), "frames": [{"file": f"attempt-{n}.png", "at_ms": 500 + 900 * n} for n in range(3)],
+         "faults": [{"source": "checked", "text": "The ring covers the rule while the line is read."}, {"source": "checked", "text": "The line leaves the frame on the right."}]}
+HALF = {"subject": "A gauge whose needle falls as the years pass.", "next": "check", "corrections": 0, "answered": 1, "writer": CLAUDE, "checker": CLAUDE,
+        "code": {"text": custom_page(TEN[2], "Years of it")["page"]}}
+OFF_ITS_WORDS = custom_page(TEN[4], "A hundred people", clip=clip("custom-words.mp4"))
+OFF_ITS_WORDS["slots"]["slots"][1]["word"] = "engineers"
+state("custom-every", "A plan with a custom scene in each state one can wait in.", narrated(COSMONAUT, TEN), custom_scenes(COSMONAUT, TEN, [
+    ("custom", custom("A small craft leaving a large sphere, and the line of its way out.", in_use=custom_page(TEN[0], "To the edge"))),
+    ("custom", custom("Two dishes facing each other, and what one says reaching the other late.", proposed=True)),
+    ("custom", custom(HALF["subject"], writing={**HALF, "stopped": {"why": "not_answered", "detail": "The key for Claude is not valid (401)."}})),
+    ("custom", custom("A dish turning to keep a dot in sight.", writing={**HALF, "subject": "A dish turning to keep a dot in sight.", "sent": "check", "stopped": {"why": "answer_lost"}})),
+    ("custom", custom("A hundred dots, and the lamps beside them.", in_use=OFF_ITS_WORDS)),
+    ("custom", custom("A night drawn as a bar longer than the others.", in_use=custom_page(TEN[5], "The longest", corrections=1, clip=clip("custom-used.mp4")),
+                      waiting=custom_page(TEN[5], "The longest night", corrections=2, note="Make the words bigger.", clip=clip("custom-new.mp4")))),
+    ("drawn", custom("A clock with people around it.", attempt=WRONG)),
+    ("drawn", custom("A map with the flag of each country that listened.", attempt={"cannot": "A map needs real coastlines, and the flags are not mine to draw."})),
+    ("custom", custom("An antenna turning in the dark.", in_use=custom_page(TEN[8], "Still turning", contract=99, clip=clip("custom-newer.mp4")))),
+    ("custom", custom("A needle leaving zero and passing 3,000.", in_use=custom_page(TEN[9], "3,000", corrections=2,
+                      numbers=[{"number": "3,000", "from": "entry", "id": None}, {"number": "14", "from": "scale"}],
+                      findings=[{"kind": "small", "text": "Still turning", "pixels": 28}, {"kind": "no_origin", "number": "3,000"}]))),
+], [(f"custom-{name}.mp4", CLIP) for name in ("words", "used", "new", "newer")] + [(f"attempt-{n}.png", FRAME) for n in range(3)]))
+state("custom-to-film", "Custom scenes whose clip was made from other colors, or never made.", narrated(COSMONAUT, TEN[:3]), custom_scenes(COSMONAUT, TEN[:3], [
+    ("custom", custom("A small craft leaving a large sphere.", in_use=custom_page(TEN[0], "To the edge", clip=clip("custom-used.mp4")))),
+    ("custom", custom("Two dishes facing each other.", in_use=custom_page(TEN[1], "A whisper"))),
+    ("custom", custom("A gauge whose needle falls.", proposed=True)),
+], [("custom-used.mp4", CLIP)]))
+state("custom-in-cut", "A plan whose first scene is custom, its clip made from other colors, and the others drawn.", narrated(COSMONAUT, TEN[:3]), custom_scenes(COSMONAUT, TEN[:3], [
+    ("custom", custom("A small craft leaving a large sphere.", in_use=custom_page(TEN[0], "To the edge", clip=clip("custom-used.mp4")))),
+    ("drawn", custom("")), ("drawn", custom("")),
+], [("custom-used.mp4", CLIP)]))

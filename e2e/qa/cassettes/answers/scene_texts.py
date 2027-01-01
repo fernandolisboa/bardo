@@ -293,6 +293,36 @@ PICTURES = [
     ("scenes-picture-unreachable", "out of reach", "a failure: a live call cannot be made to fail this way", 'fails = "not-sent"\n'),
 ]
 
+# The narration of the state `custom-in-cut`, read again: with its words, and
+# with one of them changed. The sound is the start of `voice-moon.mp3`.
+SATELLITE = ("A satellite as small as a car left for the edge of the map. Its dish was made to whisper across the dark. "
+             "For years the whisper was all we had.")
+VOICES = [("voice-satellite", SATELLITE), ("voice-satellite-words", SATELLITE.replace("a car", "a bus"))]
+VOICE = """[[cassette]]
+id = "{name}"
+call = "ElevenLabs narration with its timings, of a state's script"
+origin = "written"
+capture = false
+why_not_captured = "the words of a journey: the call itself is captured as elevenlabs-speech"
+
+[[cassette.step]]
+method = "POST"
+host = "api.elevenlabs.io"
+path = "/v1/text-to-speech/{{voice}}/with-timestamps"
+body = {{ "/text" = {{ contains = "{says}" }} }}
+answer = "e2e/qa/cassettes/answers/scenes/{name}.http"
+media = {{ file = "e2e/qa/cassettes/media/voice-satellite.mp3", at = "/audio_base64" }}
+"""
+
+
+def spoken(text):
+    """Each letter of `text` with when it is said, evenly over ten seconds and a half."""
+    each = 10.5 / len(text)
+    timed = {"characters": list(text), "character_start_times_seconds": [round(at * each, 3) for at in range(len(text))],
+             "character_end_times_seconds": [round((at + 1) * each, 3) for at in range(len(text))]}
+    said = json.dumps({"audio_base64": "", "alignment": timed, "normalized_alignment": timed}, separators=(",", ":"))
+    return f"HTTP/2 200\ncontent-type: application/json; charset=utf-8\ncharacter-cost: {len(text)}\n\n{said}"
+
 
 def main():
     texts.CALLS.update(CALLS)
@@ -313,6 +343,9 @@ def main():
                    f'why_not_captured = "the words of a journey: the call itself is captured once for each provider"\n\n[[cassette.step]]\n'
                    f'{texts.request(who, call)}answer = "e2e/qa/cassettes/answers/scenes/{name}.http"\n' + (f"wait_ms = {wait}\n" if wait else ""))
     out += [PICTURE.format(name=name, how=how, why=why, answer=answer) for name, how, why, answer in PICTURES]
+    for name, said in VOICES:
+        (folder / f"{name}.http").write_text(spoken(said), newline="\n")
+        out.append(VOICE.format(name=name, says=said[:38]))
     (HERE.parent / "scenes.toml").write_text("\n".join(out), newline="\n")
 
 
