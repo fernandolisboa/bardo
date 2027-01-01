@@ -27,7 +27,7 @@ evidence = [{ check = "S12.961" }]
 [[journey.step]]
 do = "Turn the C++ one on again"
 click = { name = "Offer this renderer", within = { name = "Motion guide (C++)", role = "group" }, role = "checkbox" }
-until = [{ query = "SELECT guide_cpp_on FROM user_profile", is = "1" }]
+until = [{ query = "SELECT guide_cpp_on FROM user_profile", is = "1" }, { chosen = { name = "Offer this renderer", within = { name = "Motion guide (C++)", role = "group" }, role = "checkbox" } }]
 
 [[journey.step]]
 do = "Make C++ the default"
