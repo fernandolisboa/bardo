@@ -21,7 +21,7 @@ record Step(
     Fill? Fill, List<string>? Places, string? ChooseFile, string? Bardo, List<string>? Harness, int[]? Resize,
     List<Condition> Until, string? OnlyThePicture, string? NothingHappens, int Within, List<Evidence> Evidence);
 
-record Drag(Target From, Target? To, int[]? By);
+record Drag(Target From, Target? To, int[]? By, string? Holding, double? Rest);
 record Wheel(Target Over, int Notches);
 record Fill(Target Field, string Text);
 record Condition(Target? Shows, Target? Hides, Target? Chosen, Target? Off, Target? Field, string? Query, string? File, string? Asked,

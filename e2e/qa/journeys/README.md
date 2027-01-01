@@ -46,12 +46,12 @@ At most one action, then what it brings about:
 | `fill = { field, text }` | Clicks the field and replaces what it holds. |
 | `type`, `press` | Text for what has the keyboard; keys (`ctrl+k`, `shift+tab`, `f1`). |
 | `places` | Keys by where they are on the keyboard (scan codes: `["27", "shift+28", "altgr+03"]`), for a layout. |
-| `drag = { from, to }` or `{ from, by = [x, y] }` | |
+| `drag = { from, to }` or `{ from, by = [x, y] }` | `holding = "alt"` (or `ctrl`, `shift`) keeps a key down all along; `rest = 1.5` keeps the pointer where it got to for so many seconds before it lets go, for a `video` of what a drag shows. |
 | `wheel = { over, notches }` | Down when negative. A target out of sight is rolled into view by itself. |
 | `choose_file` | Answers Windows' own file window with a path. |
 | `resize = [w, h]` | |
 | `bardo` | `open`, `close` (its close button) or `kill` (a power cut). With `until`, `close` waits for Bardo's question; the step that answers it waits for `{ closed = true }`. |
-| `harness` | A `bardo-e2e` command, with Bardo closed. |
+| `harness` | A `bardo-e2e` command, with Bardo closed; `file`, `disk` and `measure` (below) also beside an open one. |
 
 **`until` names the result.** The step ends when all of it holds at once, within `within` seconds (10); with evidence, it must still hold when the picture is taken. When all of it already held before the action it proves nothing, and the runner stops there: name something the step changes. (What held in part is noted in `steps.json`; `bardo` and `harness` steps are not asked.) Only when no machine can tell, `only_the_picture = "why"` takes a changed picture instead; a caret that blinks is no change, an animation is, and so is the highlight under the pointer, which any key puts away. When the action has to do nothing (a click outside a dialog, a shortcut that is off), `nothing_happens = "why"` stops the runner if anything in the tree changed within a second.
 

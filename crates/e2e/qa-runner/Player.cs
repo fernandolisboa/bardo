@@ -478,7 +478,7 @@ sealed class Player(Run run, Stage stage, string evidenceTo, string harnessTo)
         else if (step.Drag is { } drag)
         {
             var from = At(drag.From);
-            Hand.Drag(from, drag.To is { } to ? At(to) : new(from.X + (int)(drag.By![0] * scale), from.Y + (int)(drag.By[1] * scale)));
+            Hand.Drag(from, drag.To is { } to ? At(to) : new(from.X + (int)(drag.By![0] * scale), from.Y + (int)(drag.By[1] * scale)), drag.Holding, drag.Rest ?? 0);
         }
         else if (step.Wheel is { } wheel) Hand.Wheel(At(wheel.Over), wheel.Notches);
         else if (step.Press is { } keys) Keys.Press(keys);
@@ -495,7 +495,7 @@ sealed class Player(Run run, Stage stage, string evidenceTo, string harnessTo)
         else if (step.Resize is [var width, var height]) Resize(width, height);
         else if (step.Harness is { } command)
         {
-            if (process is not null) throw new Stop("bardo-e2e needs Bardo closed");
+            if (process is not null && command[0] is not ("file" or "disk" or "measure")) throw new Stop($"bardo-e2e {command[0]} needs Bardo closed");
             stage.Harness(command);
         }
         else if (step.Bardo == "open") Open();

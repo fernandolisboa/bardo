@@ -206,6 +206,11 @@ pub struct Drag {
     pub to: Option<Target>,
     /// Pixels at 100%, in place of `to`.
     pub by: Option<[i32; 2]>,
+    /// A key held all along: `alt`, `ctrl` or `shift`.
+    pub holding: Option<String>,
+    /// Seconds the pointer rests where it got to before it lets go: what a
+    /// video has to show of a drag.
+    pub rest: Option<f32>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -483,6 +488,13 @@ impl Step {
             && drag.to.is_some() == drag.by.is_some()
         {
             found.push("a drag goes `to` something or `by` pixels".to_owned());
+        }
+        if let Some(Drag {
+            holding: Some(key), ..
+        }) = &self.drag
+            && !["alt", "ctrl", "shift"].contains(&key.as_str())
+        {
+            found.push(format!("a drag holds alt, ctrl or shift, not {key}"));
         }
         for condition in self.conditions() {
             found.extend(condition.problem());

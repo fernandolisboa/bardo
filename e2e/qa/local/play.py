@@ -237,7 +237,14 @@ class Player:
             if run["seed"] != "first-start":
                 self.command("cassettes", "pack", str(self.cassettes), *run["cassettes"])
                 if run["seed"] == "showcase":
-                    self.command("seed-showcase")
+                    # What every prepared showcase starts from.
+                    plain = kept / f"{self.options.home.name}-showcase.tar"
+                    if plain != seed and plain.exists() and plain.stat().st_mtime > program:
+                        subprocess.run(["tar", "-xf", plain, "-C", place], check=True)
+                    else:
+                        self.command("seed-showcase")
+                        if plain != seed:
+                            subprocess.run(["tar", "-cf", plain, "-C", place, "."], check=True)
                 for command in run["prepare"]:
                     self.command(*command)
             shutil.rmtree(self.cassettes, ignore_errors=True)
@@ -459,12 +466,18 @@ class Player:
             x, y = self.reach(step["drag"]["from"])
             to = self.reach(step["drag"]["to"]) if step["drag"].get("to") else (x + step["drag"]["by"][0], y + step["drag"]["by"][1])
             self.point(x, y)
+            if held := step["drag"].get("holding"):
+                self.x("keydown", held)
             self.x("mousedown", 1)
             for n in range(1, 13):
                 self.point(x + (to[0] - x) * n // 12, y + (to[1] - y) * n // 12)
                 time.sleep(0.02)
-            time.sleep(0.15)
+            time.sleep(0.15 + step["drag"].get("rest", 0))
+            if step["drag"].get("rest"):
+                self.picture(f"{self.at}-held")
             self.x("mouseup", 1)
+            if held:
+                self.x("keyup", held)
         elif step.get("wheel"):
             notches = step["wheel"]["notches"]
             self.point(*self.reach(step["wheel"]["over"]))
@@ -589,6 +602,7 @@ class Player:
             try:
                 self.open()
                 for at, step in enumerate(steps):
+                    self.at = f"{journey['id']}-{at + 1:02}"
                     self.take(step)
                     for evidence in step["evidence"]:
                         for holds, why in map(self.read, evidence["expect"]):
