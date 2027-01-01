@@ -149,7 +149,7 @@ until = [{ window = "file" }]
 [[journey.step]]
 do = "Pick it"
 choose_file = "{work}/mine.bardo-settings"
-until = [{ shows = { name = "Open", role = "button" } }]
+until = [{ shows = { name = "Password", role = "edit" } }]
 
 [[journey.step]]
 do = "Write its password"

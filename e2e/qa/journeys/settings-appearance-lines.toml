@@ -37,8 +37,7 @@ evidence = [{ check = "Q878.03" }]
 
 [[journey.step]]
 do = "Point at “Density”"
-hover = { name = "Density", role = "group" }
-away = [-104, -27]
+hover = { name = "Density", role = "group", at = [0.07, -0.45] }
 only_the_picture = "a tooltip is a picture"
 evidence = [{ check = "Q878.03" }]
 
@@ -62,8 +61,7 @@ evidence = [{ check = "Q878.03" }]
 
 [[journey.step]]
 do = "Point at “Sidebar”"
-hover = { name = "Sidebar", role = "group" }
-away = [-136, -27]
+hover = { name = "Sidebar", role = "group", at = [0.07, -0.45] }
 only_the_picture = "a tooltip is a picture"
 evidence = [{ check = "Q878.03" }]
 
@@ -93,8 +91,7 @@ evidence = [{ check = "Q878.03" }]
 
 [[journey.step]]
 do = "Point at “Scenes view”"
-hover = { name = "Scenes view", role = "group" }
-away = [-136, -27]
+hover = { name = "Scenes view", role = "group", at = [0.07, -0.45] }
 only_the_picture = "a tooltip is a picture"
 evidence = [{ check = "Q878.03" }]
 
@@ -112,8 +109,7 @@ evidence = [{ check = "Q878.03" }]
 
 [[journey.step]]
 do = "Point at “Start screen”"
-hover = { name = "Start screen", role = "group" }
-away = [-65, -27]
+hover = { name = "Start screen", role = "group", at = [0.07, -0.45] }
 only_the_picture = "a tooltip is a picture"
 evidence = [{ check = "Q878.03" }]
 
@@ -137,8 +133,7 @@ evidence = [{ check = "Q878.03" }]
 
 [[journey.step]]
 do = "Point at “Scene chat”"
-hover = { name = "Scene chat", role = "group" }
-away = [-120, -27]
+hover = { name = "Scene chat", role = "group", at = [0.07, -0.45] }
 only_the_picture = "a tooltip is a picture"
 evidence = [{ check = "Q878.03" }]
 
