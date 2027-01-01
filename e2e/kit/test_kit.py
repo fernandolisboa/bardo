@@ -86,6 +86,8 @@ class Steps(InAFolder):
         create = workflow.split("gh release create", 1)[1]
         self.assertIn("--prerelease", create)
         self.assertIn("--latest=false", create)
+        # GitHub refused it once main's workflows had moved on.
+        self.assertNotIn("--target", create)
 
     def test_the_card_is_told_from_the_fallback(self):
         text = (

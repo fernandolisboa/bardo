@@ -88,7 +88,15 @@ Escolha uma pose para vê-la grande. Ela abre na primeira boca que espera por vo
 
 Se você cancelar um passo, ou ele falhar no meio, o que foi desenhado fica: começar de novo desenha só o que falta. Tudo é pago no projeto do personagem, em **Folha de poses** nos [Custos](costs.md).
 
-As poses precisam de fundo transparente, que só alguns modelos de imagem entregam. O Bardo as desenha com um que entrega, na sua chave do Gemini, e avisa com o preço quando suas imagens são desenhadas por outro modelo; essa escolha não muda. Se o modelo de uma folha deixar de ser oferecido, a folha continua em uso, e adicionar algo a ela pede outra primeira pose.
+<a id="poses-model"></a>
+## O modelo de uma folha de poses
+
+As poses precisam de fundo transparente, que só alguns modelos de imagem entregam. **Modelo** lista os que o Bardo oferece enquanto nenhuma primeira pose está em uso; a primeira pose que você mantiver define o modelo da folha inteira, já que outro desenharia outro rosto.
+
+- **Nano Banana 3**, do Google, na sua [chave do Gemini](get-api-keys.md#gemini), é por onde toda folha começa. Ele foi testado com vários personagens e manteve o rosto, as roupas e o tamanho de uma pose para outra.
+- **GPT Image 2.6 Sunburst** e **Flare**, da OpenAI, na qualidade padrão, na sua [chave da OpenAI](get-api-keys.md#openai). Os dois vêm marcados *ainda não comparado*: ninguém os comparou com o primeiro em manter um personagem igual. Olhe bem a primeira pose e mais uma antes de desenhar o resto. A marca continua ao lado de **Desenhada com** depois que a pose está em uso.
+
+O preço ao lado de cada botão acompanha o modelo. Para trocar o modelo de uma folha em uso, remova a folha. O [modelo de imagem](ai-providers.md#pictures) que desenha todo o resto continua como você escolheu, e a seção avisa quando o Bardo não oferece esse para poses. Se o modelo de uma folha deixar de ser oferecido, a folha continua em uso, e adicionar algo a ela pede outra primeira pose.
 
 Editar a **aparência** deixa as folhas em uso, marcadas como desenhadas de uma descrição anterior. Cópias, pacotes de projeto e backups as levam; uma cópia vinculada mostra as do original e não desenha nenhuma. Um arquivo de item (`.bardo-item`) as deixa de fora, porque as imagens são grandes demais para ele.
 

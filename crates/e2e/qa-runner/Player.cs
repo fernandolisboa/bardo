@@ -16,6 +16,7 @@ sealed class Player(Run run, Stage stage, string evidenceTo, string harnessTo)
     IntPtr window;
     Tree? tree;
     bool offerPutAway;
+    Journey? playing;
     /// How often each recording had answered when the journey began.
     readonly Dictionary<string, int> askedBefore = [];
 
@@ -60,7 +61,15 @@ sealed class Player(Run run, Stage stage, string evidenceTo, string harnessTo)
     void Open()
     {
         if (process is not null) throw new Stop("Bardo is open already");
-        process = Process.Start(new ProcessStartInfo(stage.Bardo) { UseShellExecute = false })!;
+        var start = new ProcessStartInfo(stage.Bardo) { UseShellExecute = false };
+        // The calibration's: Bardo draws the defects the file names, and
+        // says beside it which it drew.
+        if (playing!.Plants.Count > 0)
+        {
+            Json.Write(Planted(playing, "json"), playing.Plants);
+            start.Environment["BARDO_QA_PLANT"] = Planted(playing, "json");
+        }
+        process = Process.Start(start)!;
         try { window = Win.Of(process.Id); }
         catch (TimeoutException error) { throw new Stop(error.Message); }
         tree = new Tree(window);
@@ -322,8 +331,19 @@ sealed class Player(Run run, Stage stage, string evidenceTo, string harnessTo)
     record Moment(DateTime Acted, DateTime Taken);
     record Clip(string Check, string Name, DateTime From, DateTime To);
 
+    string Planted(Journey journey, string kind) => Path.GetFullPath(Path.Combine(harnessTo, $"{journey.Id}.plants.{kind}"));
+
+    /// A defect that met nothing on screen would pass for a reviewer's miss.
+    void AllDrawn(Journey journey)
+    {
+        var drawn = File.Exists(Planted(journey, "drawn")) ? File.ReadAllLines(Planted(journey, "drawn")) : [];
+        for (var n = 0; n < journey.Plants.Count; n++)
+            if (!drawn.Contains($"{n}")) wrong.Add($"{journey.Id}: nothing drew {journey.Plants[n]}");
+    }
+
     JourneyResult Play(Journey journey)
     {
+        playing = journey;
         var checks = new List<CheckResult>();
         var steps = new List<object>();
         var moments = new List<Moment>();
@@ -371,6 +391,7 @@ sealed class Player(Run run, Stage stage, string evidenceTo, string harnessTo)
         // A crash after the last step would be lost otherwise.
         if (stopped is null && process is { HasExited: true }) stopped = $"Bardo closed by itself, with {process.ExitCode}";
         Kill();
+        AllDrawn(journey);
         Json.Write(Path.Combine(harnessTo, $"{journey.Id}.steps.json"), steps);
         if (journey.MustStop is { } must)
         {
@@ -455,8 +476,9 @@ sealed class Player(Run run, Stage stage, string evidenceTo, string harnessTo)
         return note;
     }
 
-    /// What is in the tree and how it stands, wherever it is.
-    HashSet<string> Standing() => Seen().All().Select(node => $"{node.Type} “{node.Name}” {node.Value} {node.State}")
+    /// What is in the tree and how it stands, wherever it is. A tooltip comes
+    /// and goes with the pointer alone.
+    HashSet<string> Standing() => Seen().All().Where(node => node.Type != "ToolTip").Select(node => $"{node.Type} “{node.Name}” {node.Value} {node.State}")
         .GroupBy(said => said).SelectMany(alike => alike.Select((said, n) => $"{said} ({n + 1})")).ToHashSet();
 
     /// The step's action; what lies over its target, when something does.
@@ -601,6 +623,11 @@ sealed class Player(Run run, Stage stage, string evidenceTo, string harnessTo)
         var about = new FileInfo(file);
         var plain = $"{name}-{Stage.Plain(about.Name)}";
         if (about.Length <= 25_000_000) File.Copy(file, plain, true);
+        foreach (var (holds, instead) in playing!.InFiles)
+        {
+            if (!File.ReadAllText(plain).Contains(holds)) return $"{about.Name} does not hold “{holds}” to plant in";
+            File.WriteAllText(plain, File.ReadAllText(plain).Replace(holds, instead));
+        }
         JsonElement? media = null;
         string? wrong = about.Length == 0 ? $"{about.Name} is empty" : null;
         if (about.Extension.ToLowerInvariant() is ".mp4" or ".mp3" or ".wav" or ".m4a" or ".mov" or ".webm")
@@ -615,7 +642,7 @@ sealed class Player(Run run, Stage stage, string evidenceTo, string harnessTo)
                 || !said.TryGetProperty("streams", out var streams) || streams.GetArrayLength() == 0)
                 wrong ??= $"{about.Name} is no video or sound that can be read";
         }
-        Json.Write($"{plain}.about.json", new { file = about.Name, bytes = about.Length, media });
+        Json.Write($"{plain}.about.json", new { file = about.Name, bytes = playing.InFiles.Count > 0 ? new FileInfo(plain).Length : about.Length, media });
         return wrong;
     }
 }

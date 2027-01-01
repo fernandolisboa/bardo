@@ -1,0 +1,258 @@
+# The calibration set (README.md): a check as the catalog writes them, and
+# the one defect the QA build draws against it. Each is given to the
+# reviewers twice over, once right and once planted.
+#
+# `text` says what a right Bardo does and never hints at the defect, which
+# `defect` tells to whoever scores.
+
+# light.toml
+
+[[check]]
+id = "K.01"
+place = "Overview"
+text = "The header counts the videos in progress and the ideas waiting for an answer, and each count agrees with the navigation and with the cards under it."
+defect = "The header says 9 ideas wait; the navigation and the card say 6."
+plant = { value = { shows = "Ideas waiting for you: 6", is = "Ideas waiting for you: 9" } }
+
+[[check]]
+id = "K.02"
+place = "Costs"
+text = "With budgets of US$ 10.00 a month for Claude and US$ 32.00 for Gemini, each has its row with the share used, what was spent and the budget, and can be changed or removed from there."
+defect = "Gemini's budget reads $3.20."
+plant = { value = { shows = "$32.00", is = "$3.20" } }
+
+[[check]]
+id = "K.03"
+place = "Performance"
+text = "The posts come newest first with their views and a bar that compares them, and the choice above the list marks the order they are in."
+defect = "The list is newest first and Most viewed is marked."
+plant = { chosen = { named = "Most viewed" } }
+
+[[check]]
+id = "K.04"
+place = "Settings › Keys and plans"
+text = "Every provider says what it is for and whether it has a key: one without says so in a quiet chip and offers to add it."
+defect = "The No key chips are green with a check mark, as if all were well."
+plant = { chip = { says = "No key", tone = "success" } }
+
+[[check]]
+id = "K.05"
+place = "Products"
+text = "The product's menu (the three dots) offers to bring it into the project, duplicate, archive and delete it, and to save it to a file."
+defect = "The menu has no Archive."
+plant = { menu-row = { named = "Archive" } }
+
+[[check]]
+id = "K.06"
+place = "Ideas"
+text = "A ranked idea can be approved, approved and run ahead, edited or discarded, and approving is the action that stands out."
+defect = "Approve and run ahead is cut to Approve…."
+plant = { button = { named = "Approve and run ahead…", how = { cut = 84 } } }
+
+[[check]]
+id = "K.07"
+place = "Jobs"
+text = "Jobs opens as a panel over the right of the screen, from under the title bar to the bottom, and nothing of the title bar is covered."
+defect = "The panel starts higher and covers the right of the title bar."
+plant = { panel = { up = 30 } }
+
+[[check]]
+id = "K.08"
+place = "Products"
+text = "Under Kind, a line says what the chosen kind is and what its ads are made from."
+defect = "With Physical product chosen, the line describes a digital one."
+plant = { text = { key = "product.kind_about.physical", is = "Something people download or sign in to, such as an app or a course. Its ads show it from screenshots." } }
+
+# dark.toml
+
+[[check]]
+id = "K.09"
+place = "Overview"
+text = "The video to resume is the first card, with its stages, its next step and one button that stands out to go on with it."
+defect = "Continue has no fill and weighs as little as Open video."
+plant = { button = { named = "Continue", how = "quiet" } }
+
+[[check]]
+id = "K.10"
+place = "Jobs"
+text = "A job that failed is told apart at a glance from those that finished: by its group, and by the color and the icon of its state."
+defect = "The Failed chip is green with a check mark, like Done."
+plant = { chip = { says = "Failed", tone = "success" } }
+
+[[check]]
+id = "K.11"
+place = "Costs"
+text = "The bar of each budget fills by the share of it that was spent, the one its percentage gives."
+defect = "Every bar is filled to 15%, whatever its percentage."
+plant = { progress = { percent = 15 } }
+
+[[check]]
+id = "K.12"
+place = "Channels"
+text = "The channel's form is easy to read in every theme: names, hints and secondary text stand out from what is behind them."
+defect = "The secondary text is almost the color of its background."
+plant = { color = { token = "text2", is = 0x4a4e55 } }
+
+[[check]]
+id = "K.13"
+place = "Overview"
+text = "The screen's tour goes through its parts: at each step everything else dims and a ring goes round the part that the card explains."
+defect = "The ring is down and to the right of what the card explains."
+plant = { ring = { by = [40, 28] } }
+
+[[check]]
+id = "K.14"
+place = "Overview"
+text = "A tour's card says which step of how many it is, and its buttons go on, back or out."
+defect = "The card says step 1 of 1 in a tour that goes on."
+plant = { text = { key = "tour.step_count", is = "{n} of {n}" } }
+
+# terminal.toml
+
+[[check]]
+id = "K.15"
+place = "Products"
+text = "Deleting a product asks first, says what goes with it and that it cannot be undone, and the button that deletes has the color of danger."
+defect = "Delete in the question is a quiet button with no color."
+plant = { button = { named = "Delete", how = "quiet" } }
+
+[[check]]
+id = "K.16"
+place = "Videos"
+text = "The header's controls sit side by side on one line, aligned, with New video last."
+defect = "New video is out of line, over the top of what is under the header."
+plant = { button = { named = "New video", how = { moved = [-44, 12] } } }
+
+[[check]]
+id = "K.17"
+place = "Videos"
+text = "The videos are in two groups, in progress and published, and each group's title says how many it has."
+defect = "The title reads In progress ({count})."
+plant = { text = { key = "video_list.in_progress", is = "In progress ({count})" } }
+
+[[check]]
+id = "K.18"
+place = "Ideas"
+text = "Each button beside the list that would spend money says about how much before it is pressed."
+defect = "Suggest ideas costs about $NaN."
+plant = { value = { shows = "about $0.08", is = "about $NaN" } }
+
+[[check]]
+id = "K.19"
+place = "Ideas"
+text = "Each ranked idea has its four actions: approve, approve and run ahead, edit and discard."
+defect = "No idea has Discard."
+plant = { button = { named = "Discard", how = "gone" } }
+
+[[check]]
+id = "K.33"
+place = "Settings › Appearance"
+text = "After Compact is picked as the density, Compact is the one marked."
+defect = "Comfortable stays marked."
+plant = { chosen = { named = "Comfortable" } }
+
+# contrast.toml
+
+[[check]]
+id = "K.20"
+place = "Channels"
+text = "In a high contrast theme every field and choice of the form has an outline that is plain to see."
+defect = "The fields' outlines are almost the color of the background."
+plant = { color = { token = "border-strong", is = 0xf4f4f4 } }
+
+[[check]]
+id = "K.21"
+place = "Scenes"
+text = "A scene drawn again shows the image in use beside the new one, and the user picks: use the new image or keep the current one."
+defect = "There is no Keep current."
+plant = { button = { named = "Keep current", how = "gone" } }
+
+[[check]]
+id = "K.22"
+place = "Products"
+text = "With nothing changed in the form, Save changes is off and the line beside it says why."
+defect = "The line beside the button that is off says there are unsaved changes."
+plant = { text = { key = "forms.save_unchanged", is = "You have unsaved changes." } }
+
+[[check]]
+id = "K.23"
+place = "Costs"
+text = "A budget can be changed or removed from its own row, whichever the provider."
+defect = "The budgets' rows have no Remove."
+plant = { button = { named = "Remove", how = "gone" } }
+
+[[check]]
+id = "K.24"
+place = "Performance"
+text = "What needs attention is on a line under the header that says how many notices there are; opened, it lists each of them with what to do."
+defect = "The line says 5 notices over a list of two."
+plant = { text = { key = "attention.count", is = "5 notices" } }
+
+# portuguese.toml
+
+[[check]]
+id = "K.25"
+place = "Overview"
+text = "In Brazilian Portuguese every place of the navigation has its Portuguese name."
+defect = "Modelos de prompt reads Templates."
+plant = { text = { key = "nav.place.templates", is = "Templates" } }
+
+[[check]]
+id = "K.26"
+place = "Ideas"
+text = "In Brazilian Portuguese, whose words are longer, the labels of an idea's buttons are whole."
+defect = "Aprovar e adiantar is cut in the middle."
+plant = { button = { named = "Aprovar e adiantar…", how = { cut = 92 } } }
+
+[[check]]
+id = "K.27"
+place = "Costs"
+text = "In Brazilian Portuguese amounts are written as Brazil writes them: US$ and a comma before the cents."
+defect = "Claude's budget reads $10.00."
+plant = { value = { shows = "US$\u00A010,00", is = "$10.00" } }
+
+[[check]]
+id = "K.28"
+place = "Overview"
+text = "In Brazilian Portuguese the titles and texts of the screen are right: whole words, with their accents."
+defect = "The list's title reads TambÃ©m em andamento."
+plant = { text = { key = "overview.also", is = "TambÃ©m em andamento" } }
+
+[[check]]
+id = "K.29"
+place = "Performance"
+text = "In Brazilian Portuguese large counts are short and written as Brazil writes them: 13 mil, 2,6 mil."
+defect = "One post reads 13K visualizações among others in mil."
+plant = { value = { shows = "13 mil visualizações", is = "13K visualizações" } }
+
+# narrow.toml
+
+[[check]]
+id = "K.30"
+place = "Products"
+text = "In the smallest window the header's button that makes a product keeps its whole label."
+defect = "New product is cut in the middle."
+plant = { button = { named = "New product", how = { cut = 62 } } }
+
+[[check]]
+id = "K.31"
+place = "Videos"
+text = "In the smallest window nothing of the header or the list is off the window's edge or over something else."
+defect = "New video runs past the window's right edge."
+plant = { button = { named = "New video", how = { moved = [48, 0] } } }
+
+[[check]]
+id = "K.32"
+place = "Products"
+text = "In the smallest window the product's menu (the three dots) still offers everything: bring it into the project, duplicate, archive, delete and save to a file."
+defect = "The menu has no Duplicate."
+plant = { menu-row = { named = "Duplicate" } }
+
+# package.toml
+
+[[check]]
+id = "K.34"
+place = "Publish"
+text = "The exported package has a metadata.txt to post the video from: the network, the video's size and length, title, description, tags, who can see it, and how to label a video that was made with AI."
+defect = "metadata.txt says nothing of labeling the video as synthetic."
+in_file = { holds = "Synthetic content: label this video as altered or synthetic content. On YouTube, answer Yes to \"Altered or synthetic content\" in the upload's Details.", is = "" }
