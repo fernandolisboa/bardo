@@ -105,3 +105,152 @@ method = "POST"
 host = "open.tiktokapis.com"
 path = "/v2/video/query/"
 answer = "crates/publish/tests/fixtures/tiktok-video-query/query-ok.http"
+
+[[cassette]]
+id = "tiktok-connect-scope-left-out"
+call = "TikTok sign-in with a permission unticked, and what was granted revoked"
+origin = "written"
+capture = false
+why_not_captured = "a network: the capture run signs in to nobody's account and posts nothing"
+
+[[cassette.step]]
+method = "POST"
+host = "open.tiktokapis.com"
+path = "/v2/oauth/token/"
+answer = "crates/publish/tests/fixtures/tiktok-oauth/token-exchange-missing-scope.http"
+
+[[cassette.step]]
+method = "POST"
+host = "open.tiktokapis.com"
+path = "/v2/oauth/revoke/"
+answer = "crates/publish/tests/fixtures/tiktok-oauth/revoke-ok.http"
+
+[[cassette]]
+id = "tiktok-slot-expired"
+call = "TikTok upload slot gone when the file is sent: a new one is asked"
+origin = "written"
+capture = false
+why_not_captured = "a refusal: nobody makes a network refuse on purpose"
+
+[[cassette.step]]
+method = "POST"
+host = "open.tiktokapis.com"
+path = "/v2/post/publish/inbox/video/init/"
+answer = "crates/publish/tests/fixtures/tiktok-upload/init-ok.http"
+
+[[cassette.step]]
+method = "PUT"
+host = "open-upload.tiktokapis.com"
+path = "/video/"
+answer = "crates/publish/tests/fixtures/tiktok-upload/chunk-expired.http"
+
+[[cassette.step]]
+method = "POST"
+host = "open.tiktokapis.com"
+path = "/v2/post/publish/inbox/video/init/"
+answer = "crates/publish/tests/fixtures/tiktok-upload/init-again.http"
+
+[[cassette.step]]
+method = "PUT"
+host = "open-upload.tiktokapis.com"
+path = "/video/"
+answer = "crates/publish/tests/fixtures/tiktok-upload/chunk-complete.http"
+many = true
+
+[[cassette.step]]
+method = "POST"
+host = "open.tiktokapis.com"
+path = "/v2/post/publish/status/fetch/"
+answer = "crates/publish/tests/fixtures/tiktok-upload/status-inbox.http"
+many = true
+
+[[cassette]]
+id = "tiktok-upload-outage"
+call = "TikTok upload whose file the network drops; the same slot takes it again"
+origin = "written"
+capture = false
+why_not_captured = "a refusal: nobody makes a network refuse on purpose"
+
+[[cassette.step]]
+method = "POST"
+host = "open.tiktokapis.com"
+path = "/v2/post/publish/inbox/video/init/"
+answer = "crates/publish/tests/fixtures/tiktok-upload/init-ok.http"
+
+[[cassette.step]]
+method = "PUT"
+host = "open-upload.tiktokapis.com"
+path = "/video/"
+fails = "unanswered"
+
+[[cassette.step]]
+method = "PUT"
+host = "open-upload.tiktokapis.com"
+path = "/video/"
+fails = "not-sent"
+
+[[cassette.step]]
+method = "PUT"
+host = "open-upload.tiktokapis.com"
+path = "/video/"
+answer = "crates/publish/tests/fixtures/tiktok-upload/chunk-complete.http"
+many = true
+
+[[cassette.step]]
+method = "POST"
+host = "open.tiktokapis.com"
+path = "/v2/post/publish/status/fetch/"
+answer = "crates/publish/tests/fixtures/tiktok-upload/status-inbox.http"
+many = true
+
+[[cassette]]
+id = "tiktok-signed-out"
+call = "TikTok upload whose access was taken back"
+origin = "written"
+capture = false
+why_not_captured = "a refusal: nobody makes a network refuse on purpose"
+
+[[cassette.step]]
+method = "POST"
+host = "open.tiktokapis.com"
+path = "/v2/post/publish/inbox/video/init/"
+answer = "crates/publish/tests/fixtures/tiktok-upload/init-invalid-token.http"
+
+[[cassette]]
+id = "tiktok-no-permission"
+call = "TikTok upload without the permission to upload"
+origin = "written"
+capture = false
+why_not_captured = "a refusal: nobody makes a network refuse on purpose"
+
+[[cassette.step]]
+method = "POST"
+host = "open.tiktokapis.com"
+path = "/v2/post/publish/inbox/video/init/"
+answer = "crates/publish/tests/fixtures/tiktok-upload/init-scope-not-authorized.http"
+
+[[cassette]]
+id = "tiktok-file-refused"
+call = "TikTok could not take the file"
+origin = "written"
+capture = false
+why_not_captured = "a refusal: nobody makes a network refuse on purpose"
+
+[[cassette.step]]
+method = "POST"
+host = "open.tiktokapis.com"
+path = "/v2/post/publish/inbox/video/init/"
+answer = "crates/publish/tests/fixtures/tiktok-upload/init-ok.http"
+
+[[cassette.step]]
+method = "PUT"
+host = "open-upload.tiktokapis.com"
+path = "/video/"
+answer = "crates/publish/tests/fixtures/tiktok-upload/chunk-complete.http"
+many = true
+
+[[cassette.step]]
+method = "POST"
+host = "open.tiktokapis.com"
+path = "/v2/post/publish/status/fetch/"
+answer = "crates/publish/tests/fixtures/tiktok-upload/status-failed.http"

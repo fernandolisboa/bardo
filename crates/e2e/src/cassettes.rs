@@ -15,7 +15,8 @@ pub fn run(args: &[String]) -> anyhow::Result<()> {
             Ok(())
         }
         [command, out, wanted @ ..] if command == "pack" && !wanted.is_empty() => {
-            pack(&Library::read(Path::new("."))?, wanted, Path::new(out))
+            pack(&Library::read(Path::new("."))?, wanted, Path::new(out))?;
+            crate::sent::never_sent(Path::new(out))
         }
         [command, folder] if command == "check" => check(Path::new(folder)),
         _ => {
@@ -62,6 +63,11 @@ fn check(folder: &Path) -> anyhow::Result<()> {
         report.unmatched.is_empty(),
         "{} request(s) had no recording",
         report.unmatched.len()
+    );
+    ensure!(
+        report.private.is_empty(),
+        "{} request(s) held what none may",
+        report.private.len()
     );
     Ok(())
 }

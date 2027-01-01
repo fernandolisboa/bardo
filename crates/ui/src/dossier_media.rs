@@ -112,6 +112,8 @@ pub struct DossierMediaPanel {
     media: Option<DossierMedia>,
     /// The form, while open, with the file's name.
     form: Option<(Target, String)>,
+    /// Why the form was not taken, said under its buttons.
+    refused: Option<SharedString>,
     /// What the form opened with, as saved.
     form_was: DeclarationDraft,
     /// What was typed in the form for a file it is not open on now (#1011).
@@ -167,6 +169,7 @@ impl DossierMediaPanel {
             video: None,
             media: None,
             form: None,
+            refused: None,
             form_was: nothing(),
             aside: Aside::default(),
             shown_words: None,
@@ -305,6 +308,7 @@ impl DossierMediaPanel {
 
     fn close_form(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         self.form = None;
+        self.refused = None;
         self.confirmed = false;
         self.basis = BasisKind::PublisherRules;
         self.credit_filled.clear();
@@ -436,6 +440,8 @@ impl DossierMediaPanel {
             return;
         };
         let draft = self.draft(cx);
+        self.said = None;
+        self.refused = None;
         match target {
             Target::Existing(asset) => {
                 let saved = self.bardo.read(cx).declare_basis(video, asset, &draft);
@@ -447,7 +453,7 @@ impl DossierMediaPanel {
                     }
                     Err(error) => {
                         let says = self.bardo.read(cx).declared_error_text(&error);
-                        self.said = Some(Said::Error(says.into()));
+                        self.refused = Some(says.into());
                     }
                 }
                 self.reload(cx);
@@ -457,12 +463,11 @@ impl DossierMediaPanel {
                     Ok(import) => import,
                     Err(error) => {
                         let says = self.bardo.read(cx).declared_error_text(&error);
-                        self.said = Some(Said::Error(says.into()));
+                        self.refused = Some(says.into());
                         cx.notify();
                         return;
                     }
                 };
-                self.said = None;
                 let file = path.clone();
                 let task = cx.spawn_in(window, async move |this, cx| {
                     let copied = file.clone();
@@ -507,7 +512,7 @@ impl DossierMediaPanel {
             }
             Err(error) if here => {
                 let says = self.bardo.read(cx).declared_error_text(&error);
-                self.said = Some(Said::Error(says.into()));
+                self.refused = Some(says.into());
             }
             // The form is there, as it was, when the video opens again.
             Err(_) => {}
@@ -694,6 +699,9 @@ impl DossierMediaPanel {
                     cx.notify();
                 })),
             )
+            // By the button that was pressed: at the top of the page it was
+            // scrolled out of view.
+            .children((self.refused.clone()).map(|says| kit::notice(Tone::Danger, says, cx)))
             .child(
                 h_flex()
                     .flex_wrap()
@@ -1113,6 +1121,18 @@ impl DossierMediaPanel {
     ) {
         let name = file_name(&path);
         self.open_form(Target::New(path), name, None, window, cx);
+    }
+
+    /// Presses *Declare* with the form as it is.
+    #[cfg(test)]
+    pub(crate) fn press_for_tests(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        self.save(window, cx);
+    }
+
+    /// Why the open form was not taken.
+    #[cfg(test)]
+    pub(crate) fn refused_for_tests(&self) -> Option<SharedString> {
+        self.refused.clone()
     }
 
     /// Ticks the confirmation and presses *Import*.

@@ -1,0 +1,491 @@
+about = "What of products and styles goes to another copy of Bardo, and what a backup brings back"
+seed = "empty"
+window = { width = 1260, height = 1040 }
+prepare = [["backup", "{work}/empty.zip"], ["seed-showcase"], ["backup", "{work}/database.zip"], ["backup", "{work}/all.zip", "media"]]
+every_look = false
+
+[[journey]]
+id = "copies-settings"
+about = "Takes the settings to a Bardo with nothing in it"
+
+[[journey.step]]
+do = "Open the project switcher"
+click = { name = "Switch project", role = "button" }
+until = [{ shows = { name = "New project…", role = "button" } }]
+
+[[journey.step]]
+do = "Open Archives"
+click = { name = "Archives", role = "radiobutton" }
+until = [{ hides = { name = "New project…", role = "button" } }]
+
+[[journey.step]]
+do = "Open Styles"
+click = { name = "Styles", role = "tabitem" }
+until = [{ chosen = { name = "Styles", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open the style's menu"
+click = { name = "Item actions", role = "button" }
+until = [{ shows = { name = "Save to file…", role = "menuitem" } }]
+
+[[journey.step]]
+do = "Save it to a file"
+only_the_picture = "Windows' own file window opens over Bardo"
+click = { name = "Save to file…", role = "menuitem" }
+
+[[journey.step]]
+do = "Say where"
+choose_file = "{work}/deep-space.bardo-item"
+until = [{ file = "{work}/deep-space.bardo-item" }]
+
+[[journey.step]]
+do = "Open Settings"
+click = { name = "Settings", nth = 1, role = "tabitem" }
+until = [{ chosen = { name = "Settings", nth = 1, role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open Backup"
+click = { name = "Backup", role = "listitem" }
+until = [{ chosen = { name = "Backup", role = "listitem" } }]
+
+[[journey.step]]
+do = "Export settings"
+click = { name = "Export settings…", role = "button" }
+until = [{ shows = { name = "Password again", role = "edit" } }]
+
+[[journey.step]]
+do = "Type a password"
+only_the_picture = "a password shows as dots"
+fill = { field = { name = "Password", role = "edit" }, text = "lamp and orbit 12" }
+
+[[journey.step]]
+do = "Type it again"
+only_the_picture = "a password shows as dots"
+fill = { field = { name = "Password again", role = "edit" }, text = "lamp and orbit 12" }
+
+[[journey.step]]
+do = "Look at what goes"
+only_the_picture = "the page rolls"
+hover = { name = "Space Archives", role = "checkbox" }
+evidence = [{ check = "S12.73" }, { check = "S12.392" }]
+
+[[journey.step]]
+do = "Save the file"
+only_the_picture = "Windows' own file window opens over Bardo"
+click = { name = "Save file…", role = "button" }
+
+[[journey.step]]
+do = "Say where"
+choose_file = "{work}/settings.bardo-settings"
+until = [{ file = "{work}/settings.bardo-settings" }, { shows = { name = "Show in folder", role = "button" } }]
+
+[[journey.step]]
+do = "Import settings"
+only_the_picture = "Windows' own file window opens over Bardo"
+click = { name = "Import settings…", role = "button" }
+
+[[journey.step]]
+do = "Pick the file"
+choose_file = "{work}/settings.bardo-settings"
+until = [{ shows = { name = "Password", role = "edit" } }]
+
+[[journey.step]]
+do = "Type its password"
+only_the_picture = "a password shows as dots"
+fill = { field = { name = "Password", role = "edit" }, text = "lamp and orbit 12" }
+
+[[journey.step]]
+do = "Open it"
+click = { name = "Open", role = "button" }
+until = [{ shows = { name = "Import", role = "button" } }]
+
+[[journey.step]]
+do = "Roll to the products and the channels"
+only_the_picture = "the page rolls"
+hover = { name = "Import", role = "button" }
+evidence = [{ check = "S12.73" }]
+
+[[journey.step]]
+do = "Import it"
+click = { name = "Import", role = "button" }
+until = [{ hides = { name = "Import", role = "button" } }]
+
+[[journey.step]]
+do = "Open Products"
+click = { name = "Products", role = "tabitem" }
+until = [{ chosen = { name = "Products", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Roll to the images"
+only_the_picture = "the page rolls"
+hover = { name = "Remove logo", role = "button" }
+evidence = [
+    { check = "S12.73", expect = [{ query = "SELECT COUNT(*) FROM product_image WHERE product_id = (SELECT id FROM product WHERE name = 'Orbit Desk Lamp')", is = "2" }] },
+]
+
+[[journey.step]]
+do = "Close Bardo"
+bardo = "close"
+
+[[journey.step]]
+do = "Become a Bardo with nothing in it"
+harness = ["restore", "{work}/empty.zip"]
+
+[[journey.step]]
+do = "Open it again"
+bardo = "open"
+until = [{ shows = { name = "Settings", nth = 1, role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open Overview"
+click = { name = "Overview", role = "tabitem" }
+until = [{ chosen = { name = "Overview", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open Settings"
+click = { name = "Settings", nth = 1, role = "tabitem" }
+until = [{ chosen = { name = "Settings", nth = 1, role = "tabitem" } }]
+
+[[journey.step]]
+do = "Import settings"
+only_the_picture = "Windows' own file window opens over Bardo"
+click = { name = "Import settings…", role = "button" }
+
+[[journey.step]]
+do = "Pick the file"
+choose_file = "{work}/settings.bardo-settings"
+until = [{ shows = { name = "Password", role = "edit" } }]
+
+[[journey.step]]
+do = "Type its password"
+only_the_picture = "a password shows as dots"
+fill = { field = { name = "Password", role = "edit" }, text = "lamp and orbit 12" }
+
+[[journey.step]]
+do = "Open it"
+click = { name = "Open", role = "button" }
+until = [{ shows = { name = "Import", role = "button" } }]
+
+[[journey.step]]
+do = "Roll to the products and the channels"
+only_the_picture = "the page rolls"
+hover = { name = "Import", role = "button" }
+evidence = [{ check = "S12.73" }, { check = "S12.392" }]
+
+[[journey.step]]
+do = "Import it"
+click = { name = "Import", role = "button" }
+until = [{ hides = { name = "Import", role = "button" } }]
+
+[[journey.step]]
+do = "Open the Global library"
+click = { name = "Global library", role = "tabitem" }
+until = [{ shows = { name = "Templates", nth = 2, role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open its products"
+click = { name = "Products", nth = 2, role = "tabitem" }
+until = [{ shows = { name = "Orbit Desk Lamp", role = "listitem" } }]
+
+[[journey.step]]
+do = "Pick the lamp"
+click = { name = "Orbit Desk Lamp", role = "listitem" }
+until = [{ chosen = { name = "Orbit Desk Lamp", role = "listitem" } }]
+
+[[journey.step]]
+do = "Roll to the images"
+only_the_picture = "the page rolls"
+hover = { name = "Add logo…", role = "button" }
+evidence = [
+    { check = "S12.73", expect = [{ query = "SELECT COUNT(*) FROM product_image WHERE product_id = (SELECT id FROM product WHERE name = 'Orbit Desk Lamp')", is = "0" }] },
+]
+
+[[journey.step]]
+do = "Open Channels and accounts"
+click = { name = "Channels and accounts", role = "tabitem" }
+until = [{ chosen = { name = "Channels and accounts", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Look at the channel's default style"
+only_the_picture = "the page rolls"
+hover = { name = "Learned style", role = "combobox" }
+evidence = [
+    { check = "S12.392", expect = [{ query = "SELECT COUNT(*) FROM channel_style c JOIN channel h ON h.id = c.channel_id JOIN learned_style s ON s.id = c.style_id WHERE h.name = 'Space Archives' AND s.name = 'Deep-space documentary' AND s.owner_project_id IS NULL", is = "0" }, { query = "SELECT COUNT(*) FROM channel WHERE name = 'Space Archives'", is = "1" }] },
+]
+
+[[journey]]
+id = "copies-default-style"
+about = "Takes the settings to a Bardo whose global library has a style of the same name"
+
+[[journey.step]]
+do = "Close Bardo"
+bardo = "close"
+
+[[journey.step]]
+do = "Become a Bardo with nothing in it"
+harness = ["restore", "{work}/empty.zip"]
+
+[[journey.step]]
+do = "Open it again"
+bardo = "open"
+until = [{ shows = { name = "Settings", nth = 1, role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open Overview"
+click = { name = "Overview", role = "tabitem" }
+until = [{ chosen = { name = "Overview", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open the Global library"
+click = { name = "Global library", role = "tabitem" }
+until = [{ shows = { name = "Templates", nth = 2, role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open its styles"
+click = { name = "Styles", nth = 2, role = "tabitem" }
+until = [{ chosen = { name = "Styles", nth = 2, role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open the menu"
+click = { name = "Item actions", role = "button" }
+until = [{ shows = { name = "Open item file…", role = "menuitem" } }]
+
+[[journey.step]]
+do = "Open an item file"
+only_the_picture = "Windows' own file window opens over Bardo"
+click = { name = "Open item file…", role = "menuitem" }
+
+[[journey.step]]
+do = "Pick the style"
+choose_file = "{work}/deep-space.bardo-item"
+until = [{ shows = { name = "Deep-space documentary", role = "listitem" } }]
+evidence = [{ check = "S12.392" }]
+
+[[journey.step]]
+do = "Point at text 1"
+only_the_picture = "the button lights up"
+hover = { name = "Accept", nth = 1, role = "button" }
+
+[[journey.step]]
+do = "Accept text 1"
+click = { name = "Accept", nth = 1, role = "button" }
+until = [{ chosen = { name = "Text · 6 waiting", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Point at text 2"
+only_the_picture = "the button lights up"
+hover = { name = "Accept", nth = 1, role = "button" }
+
+[[journey.step]]
+do = "Accept text 2"
+click = { name = "Accept", nth = 1, role = "button" }
+until = [{ chosen = { name = "Text · 5 waiting", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Point at text 3"
+only_the_picture = "the button lights up"
+hover = { name = "Accept", nth = 1, role = "button" }
+
+[[journey.step]]
+do = "Accept text 3"
+click = { name = "Accept", nth = 1, role = "button" }
+until = [{ chosen = { name = "Text · 4 waiting", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Point at text 4"
+only_the_picture = "the button lights up"
+hover = { name = "Accept", nth = 1, role = "button" }
+
+[[journey.step]]
+do = "Accept text 4"
+click = { name = "Accept", nth = 1, role = "button" }
+until = [{ chosen = { name = "Text · 3 waiting", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Point at text 5"
+only_the_picture = "the button lights up"
+hover = { name = "Accept", nth = 1, role = "button" }
+
+[[journey.step]]
+do = "Accept text 5"
+click = { name = "Accept", nth = 1, role = "button" }
+until = [{ chosen = { name = "Text · 2 waiting", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Point at text 6"
+only_the_picture = "the button lights up"
+hover = { name = "Accept", nth = 1, role = "button" }
+
+[[journey.step]]
+do = "Accept text 6"
+click = { name = "Accept", nth = 1, role = "button" }
+until = [{ chosen = { name = "Text · 1 waiting", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Point at text 7"
+only_the_picture = "the button lights up"
+hover = { name = "Accept", nth = 1, role = "button" }
+
+[[journey.step]]
+do = "Accept text 7"
+click = { name = "Accept", nth = 1, role = "button" }
+until = [{ chosen = { name = "Text", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open Settings"
+click = { name = "Settings", nth = 1, role = "tabitem" }
+until = [{ chosen = { name = "Settings", nth = 1, role = "tabitem" } }]
+
+[[journey.step]]
+do = "Import settings"
+only_the_picture = "Windows' own file window opens over Bardo"
+click = { name = "Import settings…", role = "button" }
+
+[[journey.step]]
+do = "Pick the file"
+choose_file = "{work}/settings.bardo-settings"
+until = [{ shows = { name = "Password", role = "edit" } }]
+
+[[journey.step]]
+do = "Type its password"
+only_the_picture = "a password shows as dots"
+fill = { field = { name = "Password", role = "edit" }, text = "lamp and orbit 12" }
+
+[[journey.step]]
+do = "Open it"
+click = { name = "Open", role = "button" }
+until = [{ shows = { name = "Import", role = "button" } }]
+
+[[journey.step]]
+do = "Roll to the products and the channels"
+only_the_picture = "the page rolls"
+hover = { name = "Import", role = "button" }
+evidence = [{ check = "S12.392" }]
+
+[[journey.step]]
+do = "Import it"
+click = { name = "Import", role = "button" }
+until = [{ hides = { name = "Import", role = "button" } }]
+
+[[journey.step]]
+do = "Open Channels and accounts"
+click = { name = "Channels and accounts", role = "tabitem" }
+until = [{ chosen = { name = "Channels and accounts", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Look at the channel's default style"
+only_the_picture = "the page rolls"
+hover = { name = "Learned style", role = "combobox" }
+evidence = [
+    { check = "S12.392", expect = [{ query = "SELECT COUNT(*) FROM channel_style c JOIN channel h ON h.id = c.channel_id JOIN learned_style s ON s.id = c.style_id WHERE h.name = 'Space Archives' AND s.name = 'Deep-space documentary' AND s.owner_project_id IS NULL", is = "1" }] },
+]
+
+[[journey.step]]
+do = "Look at its sections"
+only_the_picture = "the page rolls"
+wheel = { over = { name = "Learned style", role = "combobox" }, notches = -12 }
+evidence = [
+    { check = "S12.392", expect = [{ chosen = { name = "Script", role = "checkbox" } }, { chosen = { name = "Pacing", role = "checkbox" } }, { chosen = { name = "Music", role = "checkbox" } }, { chosen = { name = "Narration", role = "checkbox" } }] },
+]
+
+[[journey]]
+id = "copies-backups"
+about = "Brings back a backup of the database alone, then one with the media"
+
+[[journey.step]]
+do = "Close Bardo"
+bardo = "close"
+
+[[journey.step]]
+do = "Become a Bardo with nothing in it"
+harness = ["restore", "{work}/empty.zip"]
+
+[[journey.step]]
+do = "Open it again"
+bardo = "open"
+until = [{ shows = { name = "Settings", nth = 1, role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open Overview"
+click = { name = "Overview", role = "tabitem" }
+until = [{ chosen = { name = "Overview", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Close Bardo"
+bardo = "close"
+
+[[journey.step]]
+do = "Restore the backup of the database alone"
+harness = ["restore", "{work}/database.zip"]
+
+[[journey.step]]
+do = "Open it again"
+bardo = "open"
+until = [{ shows = { name = "Settings", nth = 1, role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open Overview"
+click = { name = "Overview", role = "tabitem" }
+until = [{ chosen = { name = "Overview", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open Products"
+click = { name = "Products", role = "tabitem" }
+until = [{ chosen = { name = "Products", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Roll to the images"
+only_the_picture = "the page rolls"
+hover = { name = "Remove logo", role = "button" }
+evidence = [
+    { check = "S12.73", expect = [{ query = "SELECT COUNT(*) FROM product_image WHERE product_id = (SELECT id FROM product WHERE name = 'Orbit Desk Lamp')", is = "2" }] },
+]
+
+[[journey.step]]
+do = "Close Bardo"
+bardo = "close"
+
+[[journey.step]]
+do = "Become a Bardo with nothing in it"
+harness = ["restore", "{work}/empty.zip"]
+
+[[journey.step]]
+do = "Open it again"
+bardo = "open"
+until = [{ shows = { name = "Settings", nth = 1, role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open Overview"
+click = { name = "Overview", role = "tabitem" }
+until = [{ chosen = { name = "Overview", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Close Bardo"
+bardo = "close"
+
+[[journey.step]]
+do = "Restore the backup of the database and the media"
+harness = ["restore", "{work}/all.zip"]
+
+[[journey.step]]
+do = "Open it again"
+bardo = "open"
+until = [{ shows = { name = "Settings", nth = 1, role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open Overview"
+click = { name = "Overview", role = "tabitem" }
+until = [{ chosen = { name = "Overview", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open Products"
+click = { name = "Products", role = "tabitem" }
+until = [{ chosen = { name = "Products", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Roll to the images"
+only_the_picture = "the page rolls"
+hover = { name = "Remove logo", role = "button" }
+evidence = [
+    { check = "S12.73", expect = [{ query = "SELECT COUNT(*) FROM product_image WHERE product_id = (SELECT id FROM product WHERE name = 'Orbit Desk Lamp')", is = "2" }] },
+]

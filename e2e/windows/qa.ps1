@@ -38,9 +38,11 @@ function Block-Network {
     if (& $reach $blocked) { throw 'the firewall let a blocked program through' }
 }
 
-$code = Install-Bardo (Get-ChildItem "$Build/Bardo-Setup-*.exe" | Select-Object -First 1).FullName '' "$Out/install.log"
+# A journey may run it again (`machine set-up`).
+$env:BARDO_QA_SETUP = (Get-ChildItem "$Build/Bardo-Setup-*.exe" | Select-Object -First 1).FullName
+$code = Install-Bardo $env:BARDO_QA_SETUP '' "$Out/install.log"
 if ($code -ne 0) { throw "the install failed with $code" }
-Copy-Item "$Build/bardo.exe", "$Build/bardo-e2e.exe" $paths.Program -Force
+Copy-Item "$Build/bardo.exe", "$Build/bardo-e2e.exe", "$Build/claude-standin.exe" $paths.Program -Force
 Block-Network $paths.Exe, (Join-Path $paths.Program 'bardo-e2e.exe')
 
 # For the Windows user, too: Task Scheduler starts the background agent

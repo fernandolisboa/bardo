@@ -12,7 +12,6 @@
 
 use std::path::Path;
 use std::sync::Arc;
-use std::time::SystemTime;
 
 use bardo_domain::{
     AssetSource, MediaAsset, MediaAssetId, MediaAssetRepository, MediaKind, PictureSize, ProfileId,
@@ -154,7 +153,7 @@ impl MediaImport {
             name,
             duration: info.duration,
             picture,
-            imported_at: SystemTime::now(),
+            imported_at: bardo_domain::now(),
         })
     }
 }
@@ -195,6 +194,7 @@ mod tests {
     use std::path::PathBuf;
     use std::sync::atomic::Ordering;
     use std::time::Duration;
+    use std::time::SystemTime;
 
     use bardo_domain::{ChannelDraft, VideoProject};
     use bardo_media::ffmpeg::{AudioStream, MediaInfo, VideoStream};

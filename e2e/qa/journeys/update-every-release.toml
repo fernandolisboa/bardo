@@ -1,0 +1,1110 @@
+about = "What each release from 0.6.0 left, opened by this one"
+seed = "showcase"
+every_look = false
+upkeep = ["find-preview-nasa", "find-preview-commons", "find-preview-commons-clip", "find-preview-pexels", "find-preview-pixabay", "youtube-numbers", "youtube-video-numbers"]
+minutes = 25
+window = { width = 1260, height = 780 }
+
+[[journey]]
+id = "release-0-6-0"
+about = "Opens what Bardo 0.6.0 left, and goes through it"
+
+[[journey.step]]
+do = "Close Bardo"
+bardo = "close"
+
+[[journey.step]]
+do = "Put back what Bardo 0.6.0 left, on the Claude plan"
+harness = ["seed-release", "v0.6.0", "UPDATE user_profile SET claude_route = 'claude-plan', claude_switch_to_key = 1"]
+
+[[journey.step]]
+do = "Put its Claude Code there"
+harness = ["machine", "stand-in", "claude", "claude-plan/signed-in", "e2e/qa/plans/claude-script"]
+
+[[journey.step]]
+do = "Open Bardo"
+bardo = "open"
+evidence = [{ check = "G04.01" }]
+
+[[journey.step]]
+do = "Open Ideas"
+click = { name = "Ideas", nth = 1, role = "tabitem" }
+until = [{ chosen = { name = "Ideas", nth = 1, role = "tabitem" } }]
+evidence = [{ check = "G04.01" }]
+
+[[journey.step]]
+do = "Open Videos"
+click = { name = "Videos", nth = 1, role = "tabitem" }
+until = [{ chosen = { name = "Videos", nth = 1, role = "tabitem" } }]
+evidence = [{ check = "G04.01" }]
+
+[[journey.step]]
+do = "Open World"
+click = { name = "World", nth = 1, role = "tabitem" }
+until = [{ chosen = { name = "World", nth = 1, role = "tabitem" } }]
+evidence = [{ check = "G04.01" }]
+
+[[journey.step]]
+do = "Open Styles"
+click = { name = "Styles", nth = 1, role = "tabitem" }
+until = [{ chosen = { name = "Styles", nth = 1, role = "tabitem" } }]
+evidence = [{ check = "G04.01" }]
+
+[[journey.step]]
+do = "Open Narrators"
+click = { name = "Narrators", nth = 1, role = "tabitem" }
+until = [{ chosen = { name = "Narrators", nth = 1, role = "tabitem" } }]
+evidence = [{ check = "G04.01" }]
+
+[[journey.step]]
+do = "Open Products"
+click = { name = "Products", nth = 1, role = "tabitem" }
+until = [{ chosen = { name = "Products", nth = 1, role = "tabitem" } }]
+evidence = [{ check = "G04.01" }]
+
+[[journey.step]]
+do = "Open Channels and accounts"
+click = { name = "Channels and accounts", nth = 1, role = "tabitem" }
+until = [{ chosen = { name = "Channels and accounts", nth = 1, role = "tabitem" } }]
+evidence = [{ check = "G04.01" }]
+
+[[journey.step]]
+do = "Open Costs"
+click = { name = "Costs", nth = 1, role = "tabitem" }
+until = [{ chosen = { name = "Costs", nth = 1, role = "tabitem" } }]
+evidence = [{ check = "G04.01" }]
+
+[[journey.step]]
+do = "Open Videos"
+click = { name = "Videos", nth = 1, role = "tabitem" }
+until = [{ chosen = { name = "Videos", nth = 1, role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open “The probe that never came back”"
+click = { name = "The probe that never came back", role = "button" }
+until = [{ shows = { starts = "Script", pt = "Roteiro", role = "tabitem" } }]
+evidence = [{ check = "G04.01" }]
+
+[[journey.step]]
+do = "Open its Dossier"
+click = { starts = "Dossier", pt = "Dossiê", role = "tabitem" }
+only_the_picture = "the stage is open"
+evidence = [{ check = "G04.01" }]
+
+[[journey.step]]
+do = "Open its Script"
+click = { starts = "Script", pt = "Roteiro", role = "tabitem" }
+only_the_picture = "the stage is open"
+evidence = [{ check = "G04.01" }]
+
+[[journey.step]]
+do = "Open its Narration"
+click = { starts = "Narration", pt = "Narração", role = "tabitem" }
+only_the_picture = "the stage is open"
+evidence = [{ check = "G04.01" }]
+
+[[journey.step]]
+do = "Open its Scenes"
+click = { starts = "Scenes", pt = "Cenas", role = "tabitem" }
+only_the_picture = "the stage is open"
+
+[[journey.step]]
+do = "Let its Scenes draw"
+harness = ["machine", "wait", "1"]
+evidence = [{ check = "G04.01" }]
+
+[[journey.step]]
+do = "Open its Clips"
+click = { starts = "Clips", pt = "Clipes", role = "tabitem" }
+only_the_picture = "the stage is open"
+
+[[journey.step]]
+do = "Let its Clips draw"
+harness = ["machine", "wait", "1"]
+evidence = [{ check = "G04.01" }]
+
+[[journey.step]]
+do = "Open its Render"
+click = { starts = "Render", pt = "Renderizar", role = "tabitem" }
+until = [{ shows = { name = "Check again", role = "button" } }]
+evidence = [{ check = "G04.01" }]
+within = 60
+
+[[journey.step]]
+do = "Open its cut"
+click = { starts = "Edit", role = "tabitem" }
+until = [{ shows = { name = "Split (S)", role = "button" } }]
+
+[[journey.step]]
+do = "Let the cut draw"
+harness = ["machine", "wait", "4"]
+evidence = [{ check = "G04.01" }]
+
+[[journey.step]]
+do = "Leave the editor"
+click = { name = "Videos", nth = 1, role = "button" }
+until = [{ shows = { starts = "Render", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Go back to the videos"
+click = { name = "All videos", role = "button" }
+until = [{ shows = { name = "New video", role = "button" } }]
+
+[[journey.step]]
+do = "Open “Voices from Apollo 13”"
+click = { name = "Voices from Apollo 13", role = "button" }
+until = [{ shows = { starts = "Script", pt = "Roteiro", role = "tabitem" } }]
+evidence = [{ check = "G04.01" }]
+
+[[journey.step]]
+do = "Go back to the videos"
+click = { name = "All videos", role = "button" }
+until = [{ shows = { name = "New video", role = "button" } }]
+
+[[journey.step]]
+do = "Open “The station that fell on Australia”"
+click = { name = "The station that fell on Australia", role = "button" }
+until = [{ shows = { starts = "Script", pt = "Roteiro", role = "tabitem" } }]
+evidence = [{ check = "G04.01" }]
+
+[[journey.step]]
+do = "Go back to the videos"
+click = { name = "All videos", role = "button" }
+until = [{ shows = { name = "New video", role = "button" } }]
+
+[[journey.step]]
+do = "Open Settings"
+click = { name = "Settings", nth = 1, role = "tabitem" }
+until = [{ chosen = { name = "Settings", nth = 1, role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open Who does the work"
+click = { name = "Who does the work", role = "listitem" }
+until = [{ chosen = { name = "Who does the work", role = "listitem" } }]
+
+[[journey.step]]
+do = "Show its route"
+hover = { name = "Claude route", role = "group" }
+only_the_picture = "it rolls into view"
+evidence = [{ check = "G04.01", expect = [{ chosen = { name = "Claude plan", role = "button" } }] }]
+
+[[journey.step]]
+do = "Open Backup"
+click = { name = "Backup", role = "listitem" }
+until = [{ chosen = { name = "Backup", role = "listitem" } }]
+
+[[journey.step]]
+do = "Ask for a backup to restore"
+click = { name = "Restore from a file…", role = "button" }
+until = [{ window = "file" }]
+
+[[journey.step]]
+do = "Pick the one it made"
+choose_file = "{repository}/e2e/qa/profiles/v0.6.0.zip"
+until = [{ shows = { name = "Restore and restart", role = "button" } }]
+within = 40
+evidence = [{ check = "G04.02" }]
+
+[[journey.step]]
+do = "Leave it"
+click = { name = "Cancel", role = "button" }
+until = [{ hides = { name = "Restore and restart", role = "button" } }]
+
+[[journey.step]]
+do = "Ask for a settings file to bring in"
+click = { name = "Import settings…", role = "button" }
+until = [{ window = "file" }]
+
+[[journey.step]]
+do = "Pick the one it made"
+choose_file = "{repository}/e2e/qa/profiles/v0.6.0.bardo-settings"
+until = [{ shows = { name = "Open", role = "button" } }]
+
+[[journey.step]]
+do = "Write its password"
+fill = { field = { name = "Password", role = "edit" }, text = "tide pools at dawn" }
+only_the_picture = "the text in the field"
+
+[[journey.step]]
+do = "Open it"
+click = { name = "Open", role = "button" }
+until = [{ shows = { name = "Import", role = "button" } }]
+within = 30
+evidence = [{ check = "G04.02" }]
+
+[[journey.step]]
+do = "Bring it in"
+click = { name = "Import", role = "button" }
+until = [{ hides = { name = "Import", role = "button" } }]
+within = 30
+evidence = [{ check = "G04.02" }]
+
+[[journey.step]]
+do = "Open the list of projects"
+click = { name = "Switch project", role = "button" }
+only_the_picture = "the list is open"
+
+[[journey.step]]
+do = "Close the list of projects"
+press = "escape"
+only_the_picture = "it closes"
+
+[[journey.step]]
+do = "Ask again for the backup to restore"
+click = { name = "Restore from a file…", role = "button" }
+until = [{ window = "file" }]
+
+[[journey.step]]
+do = "Pick it"
+choose_file = "{repository}/e2e/qa/profiles/v0.6.0.zip"
+until = [{ shows = { name = "Restore and restart", role = "button" } }]
+within = 40
+
+[[journey.step]]
+do = "Restore it"
+click = { name = "Restore and restart", role = "button" }
+until = [{ closed = true }]
+within = 90
+
+[[journey.step]]
+do = "Wait for Bardo to start again"
+bardo = "again"
+
+[[journey.step]]
+do = "Read what it says of the restore"
+harness = ["machine", "wait", "3"]
+evidence = [{ check = "G04.02" }]
+
+[[journey.step]]
+do = "Open what came back"
+click = { name = "Videos", nth = 1, role = "tabitem" }
+until = [{ chosen = { name = "Videos", nth = 1, role = "tabitem" } }]
+evidence = [{ check = "G04.02" }]
+
+[[journey]]
+id = "release-0-7-0"
+about = "Opens what Bardo 0.7.0 left, and goes through it"
+
+[[journey.step]]
+do = "Close Bardo"
+bardo = "close"
+
+[[journey.step]]
+do = "Put back what Bardo 0.7.0 left, on the Claude plan"
+harness = ["seed-release", "v0.7.0", "UPDATE user_profile SET claude_route = 'claude-plan', claude_switch_to_key = 1"]
+
+[[journey.step]]
+do = "Put its Claude Code there"
+harness = ["machine", "stand-in", "claude", "claude-plan/signed-in", "e2e/qa/plans/claude-script"]
+
+[[journey.step]]
+do = "Open Bardo"
+bardo = "open"
+evidence = [{ check = "G04.01" }]
+
+[[journey.step]]
+do = "Open Ideas"
+click = { name = "Ideas", nth = 1, role = "tabitem" }
+until = [{ chosen = { name = "Ideas", nth = 1, role = "tabitem" } }]
+evidence = [{ check = "G04.01" }]
+
+[[journey.step]]
+do = "Open Videos"
+click = { name = "Videos", nth = 1, role = "tabitem" }
+until = [{ chosen = { name = "Videos", nth = 1, role = "tabitem" } }]
+evidence = [{ check = "G04.01" }]
+
+[[journey.step]]
+do = "Open World"
+click = { name = "World", nth = 1, role = "tabitem" }
+until = [{ chosen = { name = "World", nth = 1, role = "tabitem" } }]
+evidence = [{ check = "G04.01" }]
+
+[[journey.step]]
+do = "Open Styles"
+click = { name = "Styles", nth = 1, role = "tabitem" }
+until = [{ chosen = { name = "Styles", nth = 1, role = "tabitem" } }]
+evidence = [{ check = "G04.01" }]
+
+[[journey.step]]
+do = "Open Narrators"
+click = { name = "Narrators", nth = 1, role = "tabitem" }
+until = [{ chosen = { name = "Narrators", nth = 1, role = "tabitem" } }]
+evidence = [{ check = "G04.01" }]
+
+[[journey.step]]
+do = "Open Products"
+click = { name = "Products", nth = 1, role = "tabitem" }
+until = [{ chosen = { name = "Products", nth = 1, role = "tabitem" } }]
+evidence = [{ check = "G04.01" }]
+
+[[journey.step]]
+do = "Open Channels and accounts"
+click = { name = "Channels and accounts", nth = 1, role = "tabitem" }
+until = [{ chosen = { name = "Channels and accounts", nth = 1, role = "tabitem" } }]
+evidence = [{ check = "G04.01" }]
+
+[[journey.step]]
+do = "Open Costs"
+click = { name = "Costs", nth = 1, role = "tabitem" }
+until = [{ chosen = { name = "Costs", nth = 1, role = "tabitem" } }]
+evidence = [{ check = "G04.01" }]
+
+[[journey.step]]
+do = "Open Videos"
+click = { name = "Videos", nth = 1, role = "tabitem" }
+until = [{ chosen = { name = "Videos", nth = 1, role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open “The probe that never came back”"
+click = { name = "The probe that never came back", role = "button" }
+until = [{ shows = { starts = "Script", pt = "Roteiro", role = "tabitem" } }]
+evidence = [{ check = "G04.01" }]
+
+[[journey.step]]
+do = "Open its Dossier"
+click = { starts = "Dossier", pt = "Dossiê", role = "tabitem" }
+only_the_picture = "the stage is open"
+evidence = [{ check = "G04.01" }]
+
+[[journey.step]]
+do = "Open its Script"
+click = { starts = "Script", pt = "Roteiro", role = "tabitem" }
+only_the_picture = "the stage is open"
+evidence = [{ check = "G04.01" }]
+
+[[journey.step]]
+do = "Open its Narration"
+click = { starts = "Narration", pt = "Narração", role = "tabitem" }
+only_the_picture = "the stage is open"
+evidence = [{ check = "G04.01" }]
+
+[[journey.step]]
+do = "Open its Scenes"
+click = { starts = "Scenes", pt = "Cenas", role = "tabitem" }
+only_the_picture = "the stage is open"
+
+[[journey.step]]
+do = "Let its Scenes draw"
+harness = ["machine", "wait", "1"]
+evidence = [{ check = "G04.01" }]
+
+[[journey.step]]
+do = "Open its Clips"
+click = { starts = "Clips", pt = "Clipes", role = "tabitem" }
+only_the_picture = "the stage is open"
+
+[[journey.step]]
+do = "Let its Clips draw"
+harness = ["machine", "wait", "1"]
+evidence = [{ check = "G04.01" }]
+
+[[journey.step]]
+do = "Open its Render"
+click = { starts = "Render", pt = "Renderizar", role = "tabitem" }
+until = [{ shows = { name = "Check again", role = "button" } }]
+evidence = [{ check = "G04.01" }]
+within = 60
+
+[[journey.step]]
+do = "Open its cut"
+click = { starts = "Edit", role = "tabitem" }
+until = [{ shows = { name = "Split (S)", role = "button" } }]
+
+[[journey.step]]
+do = "Let the cut draw"
+harness = ["machine", "wait", "4"]
+evidence = [{ check = "G04.01" }]
+
+[[journey.step]]
+do = "Leave the editor"
+click = { name = "Videos", nth = 1, role = "button" }
+until = [{ shows = { starts = "Render", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Go back to the videos"
+click = { name = "All videos", role = "button" }
+until = [{ shows = { name = "New video", role = "button" } }]
+
+[[journey.step]]
+do = "Open “Voices from Apollo 13”"
+click = { name = "Voices from Apollo 13", role = "button" }
+until = [{ shows = { starts = "Script", pt = "Roteiro", role = "tabitem" } }]
+evidence = [{ check = "G04.01" }]
+
+[[journey.step]]
+do = "Go back to the videos"
+click = { name = "All videos", role = "button" }
+until = [{ shows = { name = "New video", role = "button" } }]
+
+[[journey.step]]
+do = "Open “The station that fell on Australia”"
+click = { name = "The station that fell on Australia", role = "button" }
+until = [{ shows = { starts = "Script", pt = "Roteiro", role = "tabitem" } }]
+evidence = [{ check = "G04.01" }]
+
+[[journey.step]]
+do = "Go back to the videos"
+click = { name = "All videos", role = "button" }
+until = [{ shows = { name = "New video", role = "button" } }]
+
+[[journey.step]]
+do = "Open Settings"
+click = { name = "Settings", nth = 1, role = "tabitem" }
+until = [{ chosen = { name = "Settings", nth = 1, role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open Who does the work"
+click = { name = "Who does the work", role = "listitem" }
+until = [{ chosen = { name = "Who does the work", role = "listitem" } }]
+
+[[journey.step]]
+do = "Show its route"
+hover = { name = "Claude route", role = "group" }
+only_the_picture = "it rolls into view"
+evidence = [{ check = "G04.01", expect = [{ chosen = { name = "Claude plan", role = "button" } }] }]
+
+[[journey.step]]
+do = "Open Backup"
+click = { name = "Backup", role = "listitem" }
+until = [{ chosen = { name = "Backup", role = "listitem" } }]
+
+[[journey.step]]
+do = "Ask for a backup to restore"
+click = { name = "Restore from a file…", role = "button" }
+until = [{ window = "file" }]
+
+[[journey.step]]
+do = "Pick the one it made"
+choose_file = "{repository}/e2e/qa/profiles/v0.7.0.zip"
+until = [{ shows = { name = "Restore and restart", role = "button" } }]
+within = 40
+evidence = [{ check = "G04.02" }]
+
+[[journey.step]]
+do = "Leave it"
+click = { name = "Cancel", role = "button" }
+until = [{ hides = { name = "Restore and restart", role = "button" } }]
+
+[[journey.step]]
+do = "Ask for a settings file to bring in"
+click = { name = "Import settings…", role = "button" }
+until = [{ window = "file" }]
+
+[[journey.step]]
+do = "Pick the one it made"
+choose_file = "{repository}/e2e/qa/profiles/v0.7.0.bardo-settings"
+until = [{ shows = { name = "Open", role = "button" } }]
+
+[[journey.step]]
+do = "Write its password"
+fill = { field = { name = "Password", role = "edit" }, text = "tide pools at dawn" }
+only_the_picture = "the text in the field"
+
+[[journey.step]]
+do = "Open it"
+click = { name = "Open", role = "button" }
+until = [{ shows = { name = "Import", role = "button" } }]
+within = 30
+evidence = [{ check = "G04.02" }]
+
+[[journey.step]]
+do = "Bring it in"
+click = { name = "Import", role = "button" }
+until = [{ hides = { name = "Import", role = "button" } }]
+within = 30
+evidence = [{ check = "G04.02" }]
+
+[[journey.step]]
+do = "Open the list of projects"
+click = { name = "Switch project", role = "button" }
+only_the_picture = "the list is open"
+
+[[journey.step]]
+do = "Close the list of projects"
+press = "escape"
+only_the_picture = "it closes"
+
+[[journey.step]]
+do = "Ask again for the backup to restore"
+click = { name = "Restore from a file…", role = "button" }
+until = [{ window = "file" }]
+
+[[journey.step]]
+do = "Pick it"
+choose_file = "{repository}/e2e/qa/profiles/v0.7.0.zip"
+until = [{ shows = { name = "Restore and restart", role = "button" } }]
+within = 40
+
+[[journey.step]]
+do = "Restore it"
+click = { name = "Restore and restart", role = "button" }
+until = [{ closed = true }]
+within = 90
+
+[[journey.step]]
+do = "Wait for Bardo to start again"
+bardo = "again"
+
+[[journey.step]]
+do = "Read what it says of the restore"
+harness = ["machine", "wait", "3"]
+evidence = [{ check = "G04.02" }]
+
+[[journey.step]]
+do = "Open what came back"
+click = { name = "Videos", nth = 1, role = "tabitem" }
+until = [{ chosen = { name = "Videos", nth = 1, role = "tabitem" } }]
+evidence = [{ check = "G04.02" }]
+
+[[journey]]
+id = "release-0-8-0"
+about = "Opens what Bardo 0.8.0 left, and goes through it"
+
+[[journey.step]]
+do = "Close Bardo"
+bardo = "close"
+
+[[journey.step]]
+do = "Put back what Bardo 0.8.0 left, on the Claude plan"
+harness = ["seed-release", "v0.8.0", "UPDATE user_profile SET claude_route = 'claude-plan', claude_switch_to_key = 1"]
+
+[[journey.step]]
+do = "Put its Claude Code there"
+harness = ["machine", "stand-in", "claude", "claude-plan/signed-in", "e2e/qa/plans/claude-script"]
+
+[[journey.step]]
+do = "Open Bardo"
+bardo = "open"
+evidence = [{ check = "G04.01" }]
+
+[[journey.step]]
+do = "Open Ideas"
+click = { name = "Ideas", nth = 1, role = "tabitem" }
+until = [{ chosen = { name = "Ideas", nth = 1, role = "tabitem" } }]
+evidence = [{ check = "G04.01" }]
+
+[[journey.step]]
+do = "Open Videos"
+click = { name = "Videos", nth = 1, role = "tabitem" }
+until = [{ chosen = { name = "Videos", nth = 1, role = "tabitem" } }]
+evidence = [{ check = "G04.01" }]
+
+[[journey.step]]
+do = "Open World"
+click = { name = "World", nth = 1, role = "tabitem" }
+until = [{ chosen = { name = "World", nth = 1, role = "tabitem" } }]
+evidence = [{ check = "G04.01" }]
+
+[[journey.step]]
+do = "Open Styles"
+click = { name = "Styles", nth = 1, role = "tabitem" }
+until = [{ chosen = { name = "Styles", nth = 1, role = "tabitem" } }]
+evidence = [{ check = "G04.01" }]
+
+[[journey.step]]
+do = "Open Narrators"
+click = { name = "Narrators", nth = 1, role = "tabitem" }
+until = [{ chosen = { name = "Narrators", nth = 1, role = "tabitem" } }]
+evidence = [{ check = "G04.01" }]
+
+[[journey.step]]
+do = "Open Products"
+click = { name = "Products", nth = 1, role = "tabitem" }
+until = [{ chosen = { name = "Products", nth = 1, role = "tabitem" } }]
+evidence = [{ check = "G04.01" }]
+
+[[journey.step]]
+do = "Open Channels and accounts"
+click = { name = "Channels and accounts", nth = 1, role = "tabitem" }
+until = [{ chosen = { name = "Channels and accounts", nth = 1, role = "tabitem" } }]
+evidence = [{ check = "G04.01" }]
+
+[[journey.step]]
+do = "Open Costs"
+click = { name = "Costs", nth = 1, role = "tabitem" }
+until = [{ chosen = { name = "Costs", nth = 1, role = "tabitem" } }]
+evidence = [{ check = "G04.01" }]
+
+[[journey.step]]
+do = "Open Videos"
+click = { name = "Videos", nth = 1, role = "tabitem" }
+until = [{ chosen = { name = "Videos", nth = 1, role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open “The probe that never came back”"
+click = { name = "The probe that never came back", role = "button" }
+until = [{ shows = { starts = "Script", pt = "Roteiro", role = "tabitem" } }]
+evidence = [{ check = "G04.01" }]
+
+[[journey.step]]
+do = "Open its Dossier"
+click = { starts = "Dossier", pt = "Dossiê", role = "tabitem" }
+only_the_picture = "the stage is open"
+evidence = [{ check = "G04.01" }]
+
+[[journey.step]]
+do = "Open its Script"
+click = { starts = "Script", pt = "Roteiro", role = "tabitem" }
+only_the_picture = "the stage is open"
+evidence = [{ check = "G04.01" }]
+
+[[journey.step]]
+do = "Open its Narration"
+click = { starts = "Narration", pt = "Narração", role = "tabitem" }
+only_the_picture = "the stage is open"
+evidence = [{ check = "G04.01" }]
+
+[[journey.step]]
+do = "Open its Scenes"
+click = { starts = "Scenes", pt = "Cenas", role = "tabitem" }
+only_the_picture = "the stage is open"
+
+[[journey.step]]
+do = "Let its Scenes draw"
+harness = ["machine", "wait", "1"]
+evidence = [{ check = "G04.01" }]
+
+[[journey.step]]
+do = "Open its Clips"
+click = { starts = "Clips", pt = "Clipes", role = "tabitem" }
+only_the_picture = "the stage is open"
+
+[[journey.step]]
+do = "Let its Clips draw"
+harness = ["machine", "wait", "1"]
+evidence = [{ check = "G04.01" }]
+
+[[journey.step]]
+do = "Open its Render"
+click = { starts = "Render", pt = "Renderizar", role = "tabitem" }
+until = [{ shows = { name = "Check again", role = "button" } }]
+evidence = [{ check = "G04.01" }]
+within = 60
+
+[[journey.step]]
+do = "Open its cut"
+click = { starts = "Edit", role = "tabitem" }
+until = [{ shows = { name = "Split (S)", role = "button" } }]
+
+[[journey.step]]
+do = "Let the cut draw"
+harness = ["machine", "wait", "4"]
+evidence = [{ check = "G04.01" }]
+
+[[journey.step]]
+do = "Leave the editor"
+click = { name = "Videos", nth = 1, role = "button" }
+until = [{ shows = { starts = "Render", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Go back to the videos"
+click = { name = "All videos", role = "button" }
+until = [{ shows = { name = "New video", role = "button" } }]
+
+[[journey.step]]
+do = "Open “Voices from Apollo 13”"
+click = { name = "Voices from Apollo 13", role = "button" }
+until = [{ shows = { starts = "Script", pt = "Roteiro", role = "tabitem" } }]
+evidence = [{ check = "G04.01" }]
+
+[[journey.step]]
+do = "Go back to the videos"
+click = { name = "All videos", role = "button" }
+until = [{ shows = { name = "New video", role = "button" } }]
+
+[[journey.step]]
+do = "Open “The station that fell on Australia”"
+click = { name = "The station that fell on Australia", role = "button" }
+until = [{ shows = { starts = "Script", pt = "Roteiro", role = "tabitem" } }]
+evidence = [{ check = "G04.01" }]
+
+[[journey.step]]
+do = "Go back to the videos"
+click = { name = "All videos", role = "button" }
+until = [{ shows = { name = "New video", role = "button" } }]
+
+[[journey.step]]
+do = "Open Settings"
+click = { name = "Settings", nth = 1, role = "tabitem" }
+until = [{ chosen = { name = "Settings", nth = 1, role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open Who does the work"
+click = { name = "Who does the work", role = "listitem" }
+until = [{ chosen = { name = "Who does the work", role = "listitem" } }]
+
+[[journey.step]]
+do = "Show its route"
+hover = { name = "Claude route", role = "group" }
+only_the_picture = "it rolls into view"
+evidence = [{ check = "G04.01", expect = [{ chosen = { name = "Claude plan", role = "button" } }] }]
+
+[[journey.step]]
+do = "Open Backup"
+click = { name = "Backup", role = "listitem" }
+until = [{ chosen = { name = "Backup", role = "listitem" } }]
+
+[[journey.step]]
+do = "Ask for a backup to restore"
+click = { name = "Restore from a file…", role = "button" }
+until = [{ window = "file" }]
+
+[[journey.step]]
+do = "Pick the one it made"
+choose_file = "{repository}/e2e/qa/profiles/v0.8.0.zip"
+until = [{ shows = { name = "Restore and restart", role = "button" } }]
+within = 40
+evidence = [{ check = "G04.02" }]
+
+[[journey.step]]
+do = "Leave it"
+click = { name = "Cancel", role = "button" }
+until = [{ hides = { name = "Restore and restart", role = "button" } }]
+
+[[journey.step]]
+do = "Ask for a settings file to bring in"
+click = { name = "Import settings…", role = "button" }
+until = [{ window = "file" }]
+
+[[journey.step]]
+do = "Pick the one it made"
+choose_file = "{repository}/e2e/qa/profiles/v0.8.0.bardo-settings"
+until = [{ shows = { name = "Open", role = "button" } }]
+
+[[journey.step]]
+do = "Write its password"
+fill = { field = { name = "Password", role = "edit" }, text = "tide pools at dawn" }
+only_the_picture = "the text in the field"
+
+[[journey.step]]
+do = "Open it"
+click = { name = "Open", role = "button" }
+until = [{ shows = { name = "Import", role = "button" } }]
+within = 30
+evidence = [{ check = "G04.02" }]
+
+[[journey.step]]
+do = "Bring it in"
+click = { name = "Import", role = "button" }
+until = [{ hides = { name = "Import", role = "button" } }]
+within = 30
+evidence = [{ check = "G04.02" }]
+
+[[journey.step]]
+do = "Open the list of projects"
+click = { name = "Switch project", role = "button" }
+only_the_picture = "the list is open"
+
+[[journey.step]]
+do = "Close the list of projects"
+press = "escape"
+only_the_picture = "it closes"
+
+[[journey.step]]
+do = "Ask again for the backup to restore"
+click = { name = "Restore from a file…", role = "button" }
+until = [{ window = "file" }]
+
+[[journey.step]]
+do = "Pick it"
+choose_file = "{repository}/e2e/qa/profiles/v0.8.0.zip"
+until = [{ shows = { name = "Restore and restart", role = "button" } }]
+within = 40
+
+[[journey.step]]
+do = "Restore it"
+click = { name = "Restore and restart", role = "button" }
+until = [{ closed = true }]
+within = 90
+
+[[journey.step]]
+do = "Wait for Bardo to start again"
+bardo = "again"
+
+[[journey.step]]
+do = "Read what it says of the restore"
+harness = ["machine", "wait", "3"]
+evidence = [{ check = "G04.02" }]
+
+[[journey.step]]
+do = "Open what came back"
+click = { name = "Videos", nth = 1, role = "tabitem" }
+until = [{ chosen = { name = "Videos", nth = 1, role = "tabitem" } }]
+evidence = [{ check = "G04.02" }]
+
+[[journey]]
+id = "release-0-9-0"
+about = "Opens what Bardo 0.9.0 left, and goes through it"
+
+[[journey.step]]
+do = "Close Bardo"
+bardo = "close"
+
+[[journey.step]]
+do = "Put back what Bardo 0.9.0 left, on the Claude plan"
+harness = ["seed-release", "v0.9.0", "UPDATE user_profile SET claude_route = 'claude-plan', claude_switch_to_key = 1"]
+
+[[journey.step]]
+do = "Put its Claude Code there"
+harness = ["machine", "stand-in", "claude", "claude-plan/signed-in", "e2e/qa/plans/claude-script"]
+
+[[journey.step]]
+do = "Open Bardo"
+bardo = "open"
+evidence = [{ check = "G04.01" }]
+
+[[journey.step]]
+do = "Open Ideas"
+click = { name = "Ideas", nth = 1, role = "tabitem" }
+until = [{ chosen = { name = "Ideas", nth = 1, role = "tabitem" } }]
+evidence = [{ check = "G04.01" }]
+
+[[journey.step]]
+do = "Open Videos"
+click = { name = "Videos", nth = 1, role = "tabitem" }
+until = [{ chosen = { name = "Videos", nth = 1, role = "tabitem" } }]
+evidence = [{ check = "G04.01" }]
+
+[[journey.step]]
+do = "Open World"
+click = { name = "World", nth = 1, role = "tabitem" }
+until = [{ chosen = { name = "World", nth = 1, role = "tabitem" } }]
+evidence = [{ check = "G04.01" }]
+
+[[journey.step]]
+do = "Open Styles"
+click = { name = "Styles", nth = 1, role = "tabitem" }
+until = [{ chosen = { name = "Styles", nth = 1, role = "tabitem" } }]
+evidence = [{ check = "G04.01" }]
+
+[[journey.step]]
+do = "Open Narrators"
+click = { name = "Narrators", nth = 1, role = "tabitem" }
+until = [{ chosen = { name = "Narrators", nth = 1, role = "tabitem" } }]
+evidence = [{ check = "G04.01" }]
+
+[[journey.step]]
+do = "Open Products"
+click = { name = "Products", nth = 1, role = "tabitem" }
+until = [{ chosen = { name = "Products", nth = 1, role = "tabitem" } }]
+evidence = [{ check = "G04.01" }]
+
+[[journey.step]]
+do = "Open Channels and accounts"
+click = { name = "Channels and accounts", nth = 1, role = "tabitem" }
+until = [{ chosen = { name = "Channels and accounts", nth = 1, role = "tabitem" } }]
+evidence = [{ check = "G04.01" }]
+
+[[journey.step]]
+do = "Open Costs"
+click = { name = "Costs", nth = 1, role = "tabitem" }
+until = [{ chosen = { name = "Costs", nth = 1, role = "tabitem" } }]
+evidence = [{ check = "G04.01" }]
+
+[[journey.step]]
+do = "Open Videos"
+click = { name = "Videos", nth = 1, role = "tabitem" }
+until = [{ chosen = { name = "Videos", nth = 1, role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open “The probe that never came back”"
+click = { name = "The probe that never came back", role = "button" }
+until = [{ shows = { starts = "Script", pt = "Roteiro", role = "tabitem" } }]
+evidence = [{ check = "G04.01" }]
+
+[[journey.step]]
+do = "Open its Dossier"
+click = { starts = "Dossier", pt = "Dossiê", role = "tabitem" }
+only_the_picture = "the stage is open"
+evidence = [{ check = "G04.01" }]
+
+[[journey.step]]
+do = "Open its Script"
+click = { starts = "Script", pt = "Roteiro", role = "tabitem" }
+only_the_picture = "the stage is open"
+evidence = [{ check = "G04.01" }]
+
+[[journey.step]]
+do = "Open its Narration"
+click = { starts = "Narration", pt = "Narração", role = "tabitem" }
+only_the_picture = "the stage is open"
+evidence = [{ check = "G04.01" }]
+
+[[journey.step]]
+do = "Open its Scenes"
+click = { starts = "Scenes", pt = "Cenas", role = "tabitem" }
+only_the_picture = "the stage is open"
+
+[[journey.step]]
+do = "Let its Scenes draw"
+harness = ["machine", "wait", "1"]
+evidence = [{ check = "G04.01" }]
+
+[[journey.step]]
+do = "Open its Clips"
+click = { starts = "Clips", pt = "Clipes", role = "tabitem" }
+only_the_picture = "the stage is open"
+
+[[journey.step]]
+do = "Let its Clips draw"
+harness = ["machine", "wait", "1"]
+evidence = [{ check = "G04.01" }]
+
+[[journey.step]]
+do = "Open its Render"
+click = { starts = "Render", pt = "Renderizar", role = "tabitem" }
+until = [{ shows = { name = "Check again", role = "button" } }]
+evidence = [{ check = "G04.01" }]
+within = 60
+
+[[journey.step]]
+do = "Open its cut"
+click = { starts = "Edit", role = "tabitem" }
+until = [{ shows = { name = "Split (S)", role = "button" } }]
+
+[[journey.step]]
+do = "Let the cut draw"
+harness = ["machine", "wait", "4"]
+evidence = [{ check = "G04.01" }]
+
+[[journey.step]]
+do = "Leave the editor"
+click = { name = "Videos", nth = 1, role = "button" }
+until = [{ shows = { starts = "Render", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Go back to the videos"
+click = { name = "All videos", role = "button" }
+until = [{ shows = { name = "New video", role = "button" } }]
+
+[[journey.step]]
+do = "Open “Voices from Apollo 13”"
+click = { name = "Voices from Apollo 13", role = "button" }
+until = [{ shows = { starts = "Script", pt = "Roteiro", role = "tabitem" } }]
+evidence = [{ check = "G04.01" }]
+
+[[journey.step]]
+do = "Go back to the videos"
+click = { name = "All videos", role = "button" }
+until = [{ shows = { name = "New video", role = "button" } }]
+
+[[journey.step]]
+do = "Open “The station that fell on Australia”"
+click = { name = "The station that fell on Australia", role = "button" }
+until = [{ shows = { starts = "Script", pt = "Roteiro", role = "tabitem" } }]
+evidence = [{ check = "G04.01" }]
+
+[[journey.step]]
+do = "Go back to the videos"
+click = { name = "All videos", role = "button" }
+until = [{ shows = { name = "New video", role = "button" } }]
+
+[[journey.step]]
+do = "Open Settings"
+click = { name = "Settings", nth = 1, role = "tabitem" }
+until = [{ chosen = { name = "Settings", nth = 1, role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open Who does the work"
+click = { name = "Who does the work", role = "listitem" }
+until = [{ chosen = { name = "Who does the work", role = "listitem" } }]
+
+[[journey.step]]
+do = "Show its route"
+hover = { name = "Claude route", role = "group" }
+only_the_picture = "it rolls into view"
+evidence = [{ check = "G04.01", expect = [{ chosen = { name = "Claude plan", role = "button" } }] }]
+
+[[journey.step]]
+do = "Open Backup"
+click = { name = "Backup", role = "listitem" }
+until = [{ chosen = { name = "Backup", role = "listitem" } }]
+
+[[journey.step]]
+do = "Ask for a backup to restore"
+click = { name = "Restore from a file…", role = "button" }
+until = [{ window = "file" }]
+
+[[journey.step]]
+do = "Pick the one it made"
+choose_file = "{repository}/e2e/qa/profiles/v0.9.0.zip"
+until = [{ shows = { name = "Restore and restart", role = "button" } }]
+within = 40
+evidence = [{ check = "G04.02" }]
+
+[[journey.step]]
+do = "Leave it"
+click = { name = "Cancel", role = "button" }
+until = [{ hides = { name = "Restore and restart", role = "button" } }]
+
+[[journey.step]]
+do = "Ask for a settings file to bring in"
+click = { name = "Import settings…", role = "button" }
+until = [{ window = "file" }]
+
+[[journey.step]]
+do = "Pick the one it made"
+choose_file = "{repository}/e2e/qa/profiles/v0.9.0.bardo-settings"
+until = [{ shows = { name = "Open", role = "button" } }]
+
+[[journey.step]]
+do = "Write its password"
+fill = { field = { name = "Password", role = "edit" }, text = "tide pools at dawn" }
+only_the_picture = "the text in the field"
+
+[[journey.step]]
+do = "Open it"
+click = { name = "Open", role = "button" }
+until = [{ shows = { name = "Import", role = "button" } }]
+within = 30
+evidence = [{ check = "G04.02" }]
+
+[[journey.step]]
+do = "Bring it in"
+click = { name = "Import", role = "button" }
+until = [{ hides = { name = "Import", role = "button" } }]
+within = 30
+evidence = [{ check = "G04.02" }]
+
+[[journey.step]]
+do = "Open the list of projects"
+click = { name = "Switch project", role = "button" }
+only_the_picture = "the list is open"
+
+[[journey.step]]
+do = "Close the list of projects"
+press = "escape"
+only_the_picture = "it closes"
+
+[[journey.step]]
+do = "Ask again for the backup to restore"
+click = { name = "Restore from a file…", role = "button" }
+until = [{ window = "file" }]
+
+[[journey.step]]
+do = "Pick it"
+choose_file = "{repository}/e2e/qa/profiles/v0.9.0.zip"
+until = [{ shows = { name = "Restore and restart", role = "button" } }]
+within = 40
+
+[[journey.step]]
+do = "Restore it"
+click = { name = "Restore and restart", role = "button" }
+until = [{ closed = true }]
+within = 90
+
+[[journey.step]]
+do = "Wait for Bardo to start again"
+bardo = "again"
+
+[[journey.step]]
+do = "Read what it says of the restore"
+harness = ["machine", "wait", "3"]
+evidence = [{ check = "G04.02" }]
+
+[[journey.step]]
+do = "Open what came back"
+click = { name = "Videos", nth = 1, role = "tabitem" }
+until = [{ chosen = { name = "Videos", nth = 1, role = "tabitem" } }]
+evidence = [{ check = "G04.02" }]

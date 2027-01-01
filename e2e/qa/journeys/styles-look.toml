@@ -1,0 +1,388 @@
+about = "A learned style on screen: its text and what waits in it, its videos and its sharing, and the ways in"
+seed = "showcase"
+window = { width = 1260, height = 780 }
+
+[[journey]]
+id = "style-text-look"
+about = "Reads a style's text, with three texts of Bardo's waiting, from its name to its suggested settings"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “Styles”"
+type = "Styles"
+not_in = ["pt-BR"]
+until = [{ field = { name = "Search or go to…", role = "edit" }, is = "Styles" }, { shows = { name = "Styles", role = "text" } }]
+
+[[journey.step]]
+do = "Write “Estilos”"
+type = "Estilos"
+only_in = ["pt-BR"]
+until = [{ field = { name = "Search or go to…", role = "edit" }, is = "Estilos" }, { shows = { name = "Styles", role = "text" } }]
+
+[[journey.step]]
+do = "Open Styles"
+press = "enter"
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+evidence = [
+    { check = "S12.427", expect = [{ shows = { name = "Accept", role = "button" } }], look = true },
+    { check = "S12.612", expect = [{ shows = { name = "Accept", role = "button" } }], look = true },
+    { check = "S12.766", expect = [{ shows = { name = "Accept", role = "button" } }], look = true },
+    { check = "S12.615", expect = [{ shows = { name = "Accept", role = "button" } }], look = true },
+    { check = "S12.775", expect = [{ shows = { name = "Accept", role = "button" } }], look = true },
+    { check = "S12.752", expect = [{ shows = { name = "Accept", role = "button" } }], look = true },
+    { check = "Q880.03", expect = [{ shows = { name = "Accept", role = "button" } }], look = true },
+    { check = "S12.621", expect = [{ shows = { name = "Accept", role = "button" } }], look = true },
+    { check = "S12.397", expect = [{ shows = { name = "Accept", role = "button" } }], look = true },
+    { check = "S12.379", expect = [{ shows = { name = "Accept", role = "button" } }], look = true },
+]
+
+[[journey.step]]
+do = "Open the text that waits, to change it"
+click = { name = "Edit", pt = "Editar", nth = 1, role = "button" }
+until = [{ shows = { name = "Show the changes", role = "button" } }]
+evidence = [
+    { check = "Q880.03", expect = [{ shows = { name = "Show the changes", role = "button" } }], look = true },
+    { check = "S12.621", expect = [{ shows = { name = "Show the changes", role = "button" } }], look = true },
+    { check = "S12.427", expect = [{ shows = { name = "Show the changes", role = "button" } }], look = true },
+]
+
+[[journey.step]]
+do = "Go back to its changes"
+click = { name = "Show the changes", role = "button" }
+until = [{ hides = { name = "Show the changes", role = "button" } }]
+evidence = [
+    { check = "Q880.03", expect = [{ hides = { name = "Show the changes", role = "button" } }], look = true },
+    { check = "S12.621", expect = [{ hides = { name = "Show the changes", role = "button" } }], look = true },
+]
+
+[[journey.step]]
+do = "Roll back to the top"
+only_the_picture = "the form rolls to its top"
+wheel = { over = { name = "Accept", nth = 1, role = "button" }, notches = 30 }
+only_in = ["narrow"]
+
+[[journey.step]]
+do = "Jump to the script's"
+only_the_picture = "the form rolls to the script's text"
+click = { name = "Script", role = "button" }
+evidence = [{ check = "S12.612", look = true }, { check = "S12.427", look = true }, { check = "S12.615", look = true }]
+
+[[journey.step]]
+do = "Jump to the music's"
+only_the_picture = "the form rolls to the music's text"
+click = { name = "Music", role = "button" }
+evidence = [{ check = "S12.612", look = true }, { check = "S12.427", look = true }, { check = "S12.618", look = true }]
+
+[[journey.step]]
+do = "Roll to the end of the form"
+only_the_picture = "the form rolls"
+wheel = { over = { name = "Suggested settings", role = "group" }, notches = -60 }
+evidence = [
+    { check = "S12.766", look = true },
+    { check = "S12.615", look = true },
+    { check = "S12.628", look = true },
+    { check = "S12.775", look = true },
+]
+
+[[journey.step]]
+do = "Roll back a little"
+only_the_picture = "the form rolls"
+wheel = { over = { name = "Suggested settings", role = "group" }, notches = 3 }
+evidence = [
+    { check = "S12.766", look = true },
+    { check = "S12.615", look = true },
+    { check = "S12.628", look = true },
+    { check = "S12.775", look = true },
+]
+
+[[journey.step]]
+do = "Write in the name"
+click = { name = "Name", role = "edit" }
+until = [{ shows = { name = "More in the guide", role = "hyperlink" } }]
+evidence = [{ check = "S12.768", look = true }, { check = "S12.766", look = true }]
+
+[[journey]]
+id = "style-videos-look"
+about = "Goes through the style's videos, one of them open with its board, and who uses the style"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “Styles”"
+type = "Styles"
+not_in = ["pt-BR"]
+until = [{ field = { name = "Search or go to…", role = "edit" }, is = "Styles" }, { shows = { name = "Styles", role = "text" } }]
+
+[[journey.step]]
+do = "Write “Estilos”"
+type = "Estilos"
+only_in = ["pt-BR"]
+until = [{ field = { name = "Search or go to…", role = "edit" }, is = "Estilos" }, { shows = { name = "Styles", role = "text" } }]
+
+[[journey.step]]
+do = "Open Styles"
+press = "enter"
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Open its reference videos"
+click = { name = "Reference videos", role = "tabitem" }
+until = [{ chosen = { name = "Reference videos", role = "tabitem" } }]
+evidence = [
+    { check = "S12.610", expect = [{ chosen = { name = "Reference videos", role = "tabitem" } }], look = true },
+    { check = "S12.612", expect = [{ chosen = { name = "Reference videos", role = "tabitem" } }], look = true },
+    { check = "S12.615", expect = [{ chosen = { name = "Reference videos", role = "tabitem" } }], look = true },
+    { check = "S12.752", expect = [{ chosen = { name = "Reference videos", role = "tabitem" } }], look = true },
+    { check = "S12.475", expect = [{ chosen = { name = "Reference videos", role = "tabitem" } }], look = true },
+]
+
+[[journey.step]]
+do = "Open the first one"
+click = { name = "Details", nth = 1, role = "button" }
+until = [{ shows = { name = "Hide details", role = "button" } }]
+evidence = [{ check = "S12.622", look = true }]
+
+[[journey.step]]
+do = "Write in its label"
+click = { name = "Label", role = "edit" }
+until = [{ shows = { name = "More in the guide", role = "hyperlink" } }]
+evidence = [{ check = "S12.768", look = true }]
+
+[[journey.step]]
+do = "Look at its board"
+only_the_picture = "the page rolls to the board"
+hover = { name = "Details", nth = 1, role = "button" }
+evidence = [{ check = "S12.622", look = true }, { check = "S12.627", look = true }]
+
+[[journey.step]]
+do = "Open the menu of the tabs that did not fit"
+click = { name = "More tabs", role = "button" }
+only_in = ["narrow"]
+until = [{ shows = { name = "Use and sharing", role = "menuitem" } }]
+evidence = [{ check = "S12.615", look = true }, { check = "S12.610", look = true }]
+
+[[journey.step]]
+do = "Open where it is used"
+click = { name = "Use and sharing", role = "menuitem" }
+only_in = ["narrow"]
+until = [{ shows = { name = "Shareable", role = "checkbox" } }]
+evidence = [
+    { check = "S12.610", look = true },
+    { check = "S12.612", look = true },
+    { check = "S12.615", look = true },
+    { check = "S12.752", look = true },
+]
+
+[[journey.step]]
+do = "Open where it is used"
+click = { name = "Use and sharing", role = "tabitem" }
+not_in = ["narrow"]
+until = [{ chosen = { name = "Use and sharing", role = "tabitem" } }]
+evidence = [
+    { check = "S12.610", expect = [{ chosen = { name = "Use and sharing", role = "tabitem" } }], look = true },
+    { check = "S12.612", expect = [{ chosen = { name = "Use and sharing", role = "tabitem" } }], look = true },
+    { check = "S12.615", expect = [{ chosen = { name = "Use and sharing", role = "tabitem" } }], look = true },
+    { check = "S12.752", expect = [{ chosen = { name = "Use and sharing", role = "tabitem" } }], look = true },
+]
+
+[[journey]]
+id = "style-ways-look"
+about = "The two ways into a new style, and the 26 visual styles"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “Styles”"
+type = "Styles"
+not_in = ["pt-BR"]
+until = [{ field = { name = "Search or go to…", role = "edit" }, is = "Styles" }, { shows = { name = "Styles", role = "text" } }]
+
+[[journey.step]]
+do = "Write “Estilos”"
+type = "Estilos"
+only_in = ["pt-BR"]
+until = [{ field = { name = "Search or go to…", role = "edit" }, is = "Estilos" }, { shows = { name = "Styles", role = "text" } }]
+
+[[journey.step]]
+do = "Open Styles"
+press = "enter"
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Start a new one"
+click = { name = "New learned style", role = "button" }
+until = [{ shows = { name = "Write by hand", role = "button" } }]
+evidence = [{ check = "S12.773", look = true }, { check = "S12.615", look = true }, { check = "S12.475", look = true }]
+
+[[journey.step]]
+do = "Write a link"
+fill = { field = { name = "YouTube link", role = "edit" }, text = "https://youtu.be/dQw4w9WgXcQ" }
+until = [{ field = { name = "YouTube link", role = "edit" }, is = "https://youtu.be/dQw4w9WgXcQ" }]
+
+[[journey.step]]
+do = "Add it"
+click = { name = "Add link", role = "button" }
+until = [{ shows = { name = "Leave out", pt = "Deixar de fora", role = "button" } }]
+evidence = [{ check = "S12.475", look = true }]
+
+[[journey.step]]
+do = "Look at the button that starts"
+only_the_picture = "the page rolls"
+hover = { name = "Write by hand", role = "button" }
+evidence = [{ check = "S12.773", look = true }, { check = "S12.475", look = true }]
+
+[[journey.step]]
+do = "Ask for a file too"
+only_the_picture = "Windows' own file window opens over Bardo"
+click = { name = "Choose video files", role = "button" }
+
+[[journey.step]]
+do = "Pick one"
+choose_file = "{repository}/e2e/qa/cassettes/media/clip-8s-wide.mp4"
+until = [{ shows = { name = "Leave out", pt = "Deixar de fora", nth = 2, role = "button" } }]
+evidence = [{ check = "S12.409", look = true }, { check = "S12.471", look = true }]
+
+[[journey.step]]
+do = "Roll to the confirmation"
+only_the_picture = "the page rolls"
+hover = { name = "Write by hand", role = "button" }
+evidence = [{ check = "S12.409", look = true }, { check = "S12.471", look = true }]
+
+[[journey.step]]
+do = "Write by hand"
+click = { name = "Write by hand", role = "button" }
+until = [{ shows = { name = "Back to the two ways", role = "button" } }]
+evidence = [{ check = "S12.773", look = true }, { check = "S12.615", look = true }]
+
+[[journey.step]]
+do = "Write in the name"
+click = { name = "Name", role = "edit" }
+until = [{ shows = { name = "More in the guide", role = "hyperlink" } }]
+evidence = [{ check = "S12.768", look = true }]
+
+[[journey.step]]
+do = "Write in the render line"
+only_the_picture = "the line with the link goes under the render line"
+click = { name = "Render line", role = "edit" }
+evidence = [{ check = "S12.768", look = true }]
+
+[[journey.step]]
+do = "Open the visual styles"
+click = { name = "Visual styles", role = "button" }
+until = [{ chosen = { name = "Visual styles", role = "button" } }]
+evidence = [{ check = "S12.366", look = true }, { check = "S12.379", look = true }]
+
+[[journey]]
+id = "style-in-use-look"
+about = "The card of a channel's default style, and the choice in a video's settings"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “Channels and accounts”"
+type = "Channels and accounts"
+not_in = ["pt-BR"]
+until = [{ field = { name = "Search or go to…", role = "edit" }, is = "Channels and accounts" }, { shows = { name = "Channels and accounts", role = "text" } }]
+
+[[journey.step]]
+do = "Write “Canais e contas”"
+type = "Canais e contas"
+only_in = ["pt-BR"]
+until = [{ field = { name = "Search or go to…", role = "edit" }, is = "Canais e contas" }, { shows = { name = "Channels and accounts", role = "text" } }]
+
+[[journey.step]]
+do = "Open Channels and accounts"
+press = "enter"
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Roll to its default style"
+only_the_picture = "the page rolls"
+hover = { name = "Learned style", role = "combobox" }
+evidence = [{ check = "S12.397", look = true }]
+
+[[journey.step]]
+do = "Roll through its sections"
+only_the_picture = "the page rolls"
+wheel = { over = { name = "Learned style", role = "combobox" }, notches = -8 }
+evidence = [{ check = "S12.397", look = true }]
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “The probe that never came back”"
+type = "The probe that never came back"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "The probe that never came back" },
+    { shows = { name = "The probe that never came back", role = "text" } },
+]
+
+[[journey.step]]
+do = "Open The probe that never came back"
+press = "enter"
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Open its settings"
+click = { name = "Edit", pt = "Editar", nth = 1, role = "button" }
+until = [{ shows = { name = "Mode", pt = "Modo", role = "combobox" } }]
+
+[[journey.step]]
+do = "Open the choice"
+click = { name = "Change", pt = "Trocar", role = "button" }
+until = [{ shows = { name = "Learned style", role = "combobox" } }]
+evidence = [{ check = "S12.397", look = true }]
+
+[[journey.step]]
+do = "Roll the popup"
+only_the_picture = "the popup rolls"
+wheel = { over = { name = "Learned style", role = "combobox" }, notches = -10 }
+evidence = [{ check = "S12.397", look = true }]
+
+[[journey]]
+id = "style-idea-look"
+about = "An idea in the line of a style"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “Ideas”"
+type = "Ideas"
+not_in = ["pt-BR"]
+until = [{ field = { name = "Search or go to…", role = "edit" }, is = "Ideas" }, { shows = { name = "Ideas", role = "text" } }]
+
+[[journey.step]]
+do = "Write “Ideias”"
+type = "Ideias"
+only_in = ["pt-BR"]
+until = [{ field = { name = "Search or go to…", role = "edit" }, is = "Ideias" }, { shows = { name = "Ideas", role = "text" } }]
+
+[[journey.step]]
+do = "Open Ideas"
+press = "enter"
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look at the second idea"
+only_the_picture = "the pointer lights it"
+hover = { name = "Edit", pt = "Editar", nth = 2, role = "button" }
+evidence = [{ check = "S12.636", look = true }]

@@ -13,7 +13,7 @@
 //! Writing calls Claude, so it runs as a job.
 
 use std::sync::Arc;
-use std::time::{Duration, SystemTime};
+use std::time::Duration;
 
 use bardo_domain::{
     ApiKey, Chapter, ChapterFieldError, ChapterProblem, ChapterRepository, Chapters, CostPurpose,
@@ -374,7 +374,7 @@ impl ChaptersHandler {
                 "no chapter at a sentence of the narration".into(),
             ));
         }
-        let now = SystemTime::now();
+        let now = bardo_domain::now();
         let generation = Generation {
             id: GenerationId::new(),
             owner: self.owner,
@@ -660,7 +660,7 @@ impl Bardo {
         let mut include = chapters.include;
         change(&mut list, &mut include)?;
         let changed = chapters
-            .edit(list, include, SystemTime::now())
+            .edit(list, include, bardo_domain::now())
             .map_err(|invalid| ChaptersError::Invalid(invalid.error))?;
         if changed {
             self.chapters.save_chapters(&chapters)?;

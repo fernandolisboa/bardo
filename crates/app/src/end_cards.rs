@@ -3,8 +3,6 @@
 //! lines the user typed, in Bardo's fonts. Free: no model is asked, and
 //! nothing here is sent anywhere.
 
-use std::time::SystemTime;
-
 use bardo_domain::{
     AdBrief, AdRepository, AspectRatio, CardDesign, CardFieldError, CardLayout, CardLogoPlace,
     CardRecipe, CardTextPlace, ComposedShot, EndCard, EndCardRepository, JobFailure,
@@ -142,7 +140,7 @@ impl SceneHandler {
             return Ok(());
         };
         // The scene waits for this design's picture from now on.
-        if plan.set_end_card(card.clone(), SystemTime::now()) == Some(index) {
+        if plan.set_end_card(card.clone(), bardo_domain::now()) == Some(index) {
             self.plans.save_scene(&plan, index).map_err(unexpected)?;
         }
         let Ok(scene) = plan.scene(index) else {
@@ -169,7 +167,7 @@ impl SceneHandler {
             Ok(composed) => composed,
             Err(failure) => {
                 if let Some(mut plan) = self.saved_plan(project, plan_id)? {
-                    plan.scene_mut(index, SystemTime::now())
+                    plan.scene_mut(index, bardo_domain::now())
                         .map_err(unexpected)?
                         .fail(failure.kind);
                     self.plans.save_scene(&plan, index).map_err(unexpected)?;
@@ -197,7 +195,7 @@ impl SceneHandler {
             return Ok(());
         }
         let unused = plan
-            .scene_mut(index, SystemTime::now())
+            .scene_mut(index, bardo_domain::now())
             .map_err(unexpected)?
             .add_shot(ComposedShot {
                 file,
@@ -456,7 +454,7 @@ impl Bardo {
         if self.scenes_busy(project.id) || self.clips_running(project.id) {
             return Ok(None);
         }
-        let Some(index) = plan.set_end_card(inputs.fingerprint(), SystemTime::now()) else {
+        let Some(index) = plan.set_end_card(inputs.fingerprint(), bardo_domain::now()) else {
             return Ok(None);
         };
         self.scene_plans.save_scene(&plan, index)?;

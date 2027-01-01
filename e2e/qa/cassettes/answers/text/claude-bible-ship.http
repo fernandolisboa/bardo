@@ -1,0 +1,66 @@
+HTTP/2 200
+content-type: text/event-stream; charset=utf-8
+
+event: message_start
+data: {"type":"message_start","message":{"id":"msg_01ClaudeBibleShip","type":"message","role":"assistant","model":"claude-opus-5-6","content":[],"stop_reason":null,"stop_sequence":null,"usage":{"input_tokens":1460,"cache_creation_input_tokens":0,"cache_read_input_tokens":0,"output_tokens":1}}}
+
+event: content_block_start
+data: {"type":"content_block_start","index":0,"content_block":{"type":"text","text":""}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"{\"entries\": [{\"kind\": \"person\", \"name\": \"Inês Calado\", \"when"}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"\": \"\", \"text\": \"A menina que se esconde no porão do navio e "}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"vê tudo o que os outros não contam.\"}, {\"kind\": \"person\", \"n"}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"ame\": \"Mestre Anselmo\", \"when\": \"\", \"text\": \"O velho piloto,"}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":" que jura já ter visto este navio afundar.\"}, {\"kind\": \"plac"}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"e\", \"name\": \"O porão das velas\", \"when\": \"\", \"text\": \"O cant"}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"o seco do navio onde Inês dorme, entre lonas e cordas.\"}, {\""}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"kind\": \"event\", \"name\": \"O sino\", \"when\": \"Dia 1, à noite\", "}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"\"text\": \"O sino toca sozinho, e ninguém estava perto dele.\"}"}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":", {\"kind\": \"event\", \"name\": \"O outro navio\", \"when\": \"Dia 2,"}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":" ao amanhecer\", \"text\": \"Anselmo vê na névoa um navio igual "}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"ao seu, com ele mesmo no leme.\"}, {\"kind\": \"event\", \"name\": "}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"\"O bote\", \"when\": \"Dia 3\", \"text\": \"Todos descem para o bote"}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":", menos Inês.\"}, {\"kind\": \"point\", \"name\": \"\", \"when\": \"\", \""}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"text\": \"Nesta história, quem diz o nome do navio em voz alta"}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":" esquece o próprio.\"}]}"}}
+
+event: content_block_stop
+data: {"type":"content_block_stop","index":0}
+
+event: message_delta
+data: {"type":"message_delta","delta":{"stop_reason":"end_turn","stop_sequence":null},"usage":{"output_tokens":550}}
+
+event: message_stop
+data: {"type":"message_stop"}
+

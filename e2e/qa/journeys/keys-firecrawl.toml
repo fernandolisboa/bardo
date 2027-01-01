@@ -1,0 +1,115 @@
+about = "Firecrawl's key and the two indexes it opens"
+seed = "showcase"
+every_look = false
+prepare = [["save-keys"]]
+cassettes = ["firecrawl-key-check:1"]
+window = { width = 1260, height = 780 }
+
+[[journey]]
+id = "firecrawl-key-and-indexes"
+about = "Tests the key, turns each index off and on, and removes the key"
+
+[[journey.step]]
+do = "Open Settings"
+click = { name = "Settings", nth = 1, role = "tabitem" }
+until = [{ chosen = { name = "Settings", nth = 1, role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open Firecrawl's row"
+click = { name = "Change: Firecrawl", role = "button" }
+until = [{ shows = { name = "Close: Firecrawl", role = "button" } }]
+evidence = [{ check = "S12.971" }]
+
+[[journey.step]]
+do = "Test it"
+click = { name = "Test key", role = "button" }
+until = [{ asked = "firecrawl-key-check", times = 1 }]
+evidence = [{ check = "S12.971" }]
+
+[[journey.step]]
+do = "Open Dossier"
+click = { name = "Dossier", role = "listitem" }
+until = [{ chosen = { name = "Dossier", role = "listitem" } }]
+evidence = [{ check = "S12.971", expect = [{ chosen = { name = "Research papers", role = "checkbox" } }, { chosen = { name = "US government publications", role = "checkbox" } }] }]
+
+[[journey.step]]
+do = "Turn the papers off"
+click = { name = "Research papers", role = "checkbox" }
+until = [{ query = "SELECT index_papers_on FROM user_profile", is = "0" }]
+evidence = [{ check = "S12.971" }]
+
+[[journey.step]]
+do = "Close Bardo"
+bardo = "close"
+
+[[journey.step]]
+do = "Open Bardo"
+bardo = "open"
+
+[[journey.step]]
+do = "Open Settings"
+click = { name = "Settings", nth = 1, role = "tabitem" }
+until = [{ chosen = { name = "Settings", nth = 1, role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open Dossier"
+click = { name = "Dossier", role = "listitem" }
+until = [{ chosen = { name = "Dossier", role = "listitem" } }]
+evidence = [{ check = "S12.971", expect = [{ query = "SELECT index_papers_on FROM user_profile", is = "0" }] }]
+
+[[journey.step]]
+do = "Turn the papers on again"
+click = { name = "Research papers", role = "checkbox" }
+until = [{ query = "SELECT index_papers_on FROM user_profile", is = "1" }]
+
+[[journey.step]]
+do = "Turn the government's off"
+click = { name = "US government publications", role = "checkbox" }
+until = [{ query = "SELECT index_government_on FROM user_profile", is = "0" }]
+evidence = [{ check = "S12.971" }]
+
+[[journey.step]]
+do = "Close Bardo"
+bardo = "close"
+
+[[journey.step]]
+do = "Open Bardo"
+bardo = "open"
+
+[[journey.step]]
+do = "Open Settings"
+click = { name = "Settings", nth = 1, role = "tabitem" }
+until = [{ chosen = { name = "Settings", nth = 1, role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open Dossier"
+click = { name = "Dossier", role = "listitem" }
+until = [{ chosen = { name = "Dossier", role = "listitem" } }]
+evidence = [{ check = "S12.971", expect = [{ query = "SELECT index_government_on FROM user_profile", is = "0" }] }]
+
+[[journey.step]]
+do = "Turn it on again"
+click = { name = "US government publications", role = "checkbox" }
+until = [{ query = "SELECT index_government_on FROM user_profile", is = "1" }]
+
+[[journey.step]]
+do = "Open Keys and plans"
+click = { name = "Keys and plans", role = "listitem" }
+until = [{ chosen = { name = "Keys and plans", role = "listitem" } }]
+
+[[journey.step]]
+do = "Open Firecrawl's row"
+click = { name = "Change: Firecrawl", role = "button" }
+until = [{ shows = { name = "Close: Firecrawl", role = "button" } }]
+
+[[journey.step]]
+do = "Remove the key"
+click = { name = "Remove", role = "button" }
+until = [{ hides = { name = "Test key", role = "button" } }]
+evidence = [{ check = "S12.971" }]
+
+[[journey.step]]
+do = "Open Dossier"
+click = { name = "Dossier", role = "listitem" }
+until = [{ chosen = { name = "Dossier", role = "listitem" } }]
+evidence = [{ check = "S12.971" }]

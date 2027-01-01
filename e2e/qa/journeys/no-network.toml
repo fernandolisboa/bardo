@@ -1,0 +1,157 @@
+about = "No connection from the start: what is on the computer works, and the rest says so"
+seed = "showcase"
+every_look = false
+window = { width = 1260, height = 1000 }
+prepare = [
+    ["save-keys"],
+    ["put", "no-caps"],
+    ["set", "DELETE FROM budget"],
+    ["set", "DELETE FROM project_budget"],
+]
+cassettes = ["no-network-get:60", "no-network-post:60"]
+
+[[journey]]
+id = "no-network-asks"
+about = "Opens, and asks for what needs the network"
+
+[[journey.step]]
+do = "Look at what opens"
+hover = { name = "Ideas", nth = 1, role = "tabitem" }
+only_the_picture = "it rolls into view"
+evidence = [{ check = "G05.03" }]
+
+[[journey.step]]
+do = "Open Settings"
+click = { name = "Settings", nth = 1, role = "tabitem" }
+until = [{ chosen = { name = "Settings", nth = 1, role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open Claude's row"
+click = { name = "Change: Claude", role = "button" }
+until = [{ shows = { name = "Close: Claude", role = "button" } }]
+
+[[journey.step]]
+do = "Test the key"
+click = { name = "Test key", role = "button" }
+only_the_picture = "it says there is no connection"
+within = 40
+evidence = [{ check = "G05.03" }]
+
+[[journey.step]]
+do = "Open About"
+click = { name = "About", role = "listitem" }
+until = [{ chosen = { name = "About", role = "listitem" } }]
+
+[[journey.step]]
+do = "Look for a newer Bardo"
+click = { name = "Check now", role = "button" }
+only_the_picture = "it says there is no connection"
+evidence = [{ check = "G05.03" }]
+
+[[journey.step]]
+do = "Open Videos"
+click = { name = "Videos", nth = 1, role = "tabitem" }
+until = [{ chosen = { name = "Videos", nth = 1, role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open the video"
+click = { name = "The station that fell on Australia", role = "button" }
+until = [{ shows = { starts = "Generate script", pt = "Gerar roteiro", role = "button" } }]
+
+[[journey.step]]
+do = "Ask for the script"
+click = { starts = "Generate script", pt = "Gerar roteiro", role = "button" }
+until = [{ query = "SELECT count(*) FROM job WHERE kind = 'script_generation' AND state = 'failed'", is = "1" }]
+within = 60
+
+[[journey.step]]
+do = "Open Jobs"
+click = { name = "Jobs", role = "tabitem", nth = 1 }
+only_the_picture = "the panel opens"
+evidence = [{ check = "G05.03" }]
+
+[[journey]]
+id = "no-network-works"
+about = "Reads the guide, edits, renders and saves a copy"
+
+[[journey.step]]
+do = "Open Guide"
+click = { name = "Guide", nth = 1, role = "tabitem" }
+until = [{ chosen = { name = "Guide", nth = 1, role = "tabitem" } }]
+evidence = [{ check = "G05.03" }]
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “The probe that never came back”"
+type = "The probe that never came back"
+until = [{ field = { name = "Search or go to…", role = "edit" }, is = "The probe that never came back" }, { shows = { name = "The probe that never came back", role = "text", nth = 1 } }, { hides = { name = "World", role = "text" } }]
+
+[[journey.step]]
+do = "Open it"
+click = { name = "The probe that never came back", role = "text", nth = 1 }
+until = [{ hides = { name = "Search or go to…", role = "edit" } }, { shows = { starts = "Edit", pt = "Edição", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open Edit"
+click = { starts = "Edit", pt = "Edição", role = "tabitem" }
+until = [{ shows = { name = "Split (S)", role = "button" } }]
+
+[[journey.step]]
+do = "Give the editor a moment"
+harness = ["machine", "wait", "4"]
+
+[[journey.step]]
+do = "Play the cut"
+click = { name = "Play", role = "button" }
+until = [{ shows = { name = "Pause", role = "button" } }]
+within = 30
+evidence = [{ check = "G05.03" }]
+
+[[journey.step]]
+do = "Stop it"
+click = { name = "Pause", role = "button" }
+until = [{ shows = { name = "Play", role = "button" } }]
+
+[[journey.step]]
+do = "Leave the editor"
+click = { name = "Videos", role = "button", nth = 1 }
+until = [{ shows = { starts = "Render", pt = "Renderizar", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open Render"
+click = { starts = "Render", pt = "Renderizar", role = "tabitem" }
+until = [{ chosen = { starts = "Render", pt = "Renderizar", role = "tabitem" } }, { shows = { name = "Check again", role = "button" } }]
+within = 60
+
+[[journey.step]]
+do = "Press Render"
+click = { starts = "Render (", pt = "Renderizar (", role = "button" }
+until = [{ shows = { name = "Render now", role = "button" } }]
+evidence = [{ check = "G05.03" }]
+
+[[journey.step]]
+do = "Render now"
+click = { name = "Render now", role = "button" }
+until = [{ shows = { name = "Cancel", role = "button" } }]
+
+[[journey.step]]
+do = "Wait for the file"
+until = [{ shows = { name = "Check again", role = "button" } }, { query = "SELECT count(*) FROM job WHERE kind = 'render' AND state = 'done'", is = "1" }]
+within = 240
+evidence = [{ check = "G05.03" }]
+
+[[journey.step]]
+do = "Open Publish"
+click = { starts = "Publish", pt = "Publicação", role = "tabitem" }
+until = [{ chosen = { starts = "Publish", pt = "Publicação", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Export for the networks"
+click = { starts = "Export (", pt = "Exportar (", role = "button" }
+until = [{ query = "SELECT count(*) FROM job WHERE state IN ('queued', 'running')", is = "0" }, { query = "SELECT state FROM job WHERE kind = 'export' ORDER BY rowid DESC LIMIT 1", is = "done" }]
+evidence = [{ check = "G05.03" }]
+within = 60

@@ -1,0 +1,5 @@
+HTTP/2 200
+content-type: text/event-stream; charset=utf-8
+
+data: {"candidates": [{"content": {"parts": [{"text": "{\"findings\": [{\"clip\": 1, \"kind\": \"changes_on_the_way\", \"weight\": \"serious\", \"what\": \"The antenna on the left bends near the end.\", \"why\": \"Metal that bends reads as a mistake.\", \"mend\": \"Keep the antennas rigid from the first frame to the last.\"}, {\"clip\": 1, \"kind\": \"comes_and_goes\", \"weight\": \"minor\", \"what\": \"A light on the tower goes out halfway.\", \"why\": \"Nothing turns it off.\", \"mend\": \"Keep the light on through the whole shot.\"}]}"}], "role": "model"}, "index": 0, "finishReason": "STOP"}], "usageMetadata": {"promptTokenCount": 2600, "candidatesTokenCount": 200, "thoughtsTokenCount": 120, "totalTokenCount": 2920}, "modelVersion": "gemini-4-neon", "responseId": "clips"}
+

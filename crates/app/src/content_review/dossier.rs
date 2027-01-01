@@ -279,7 +279,7 @@ impl ReviewHandler {
                 },
                 subject: String::new(),
                 findings: Vec::new(),
-                reviewed_at: crate::publications::whole_millis(SystemTime::now()),
+                reviewed_at: crate::publications::whole_millis(bardo_domain::now()),
                 model: generated.model,
                 job: Some(cx.id()),
             },

@@ -538,6 +538,7 @@ mod tests {
             depth: None,
             slowed: None,
             offset: Duration::ZERO,
+            last_frame: None,
             finish: bardo_domain::Finish::None,
         };
         let line = |place| CreditText {

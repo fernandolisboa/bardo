@@ -160,6 +160,11 @@ fn a_long_narration_is_heard_in_parts_and_each_is_kept() {
     let job = check_now(&app, video.id);
     assert_eq!(job.state(), JobState::Failed);
     assert_eq!(check_of(&app, video.id).review, None);
+    assert_eq!(
+        job.progress().permille(),
+        817,
+        "cutting the next part's sound puts nothing back"
+    );
     assert_eq!(paid(&h, video.id)[0].usage, Metered::audio_seconds(860));
     let left = app.narration_review_left(&ReviewPayload::of(&job).unwrap(), video.id);
     assert_eq!(left.unwrap()[0].audio_seconds, Some(140));

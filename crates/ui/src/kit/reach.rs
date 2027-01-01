@@ -546,11 +546,31 @@ impl RenderOnce for Scroll {
                 .read(cx)
                 .clone()
         });
+        let scrolls = self.base.style().overflow.y == Some(gpui_kit::Overflow::Scroll);
+        let was = Rc::new(Cell::new(fixed(0.)));
+        let (wheel, before) = (handle.clone(), Rc::clone(&was));
+        let base = self.base.when(scrolls, |base| {
+            base.on_scroll_wheel(move |_, _, cx| {
+                if moved(&wheel, &before) {
+                    cx.stop_propagation();
+                }
+            })
+        });
         Around {
-            child: self.base.track_scroll(&handle).into_any_element(),
-            what: What::Scroll(handle),
+            child: base.track_scroll(&handle).into_any_element(),
+            what: What::Scroll(handle, was),
         }
     }
+}
+
+/// Whether what `handle` scrolls is elsewhere than it `was`, which is then
+/// where it is. GPUI turns every scroll under the pointer at once: one that
+/// moves keeps the wheel for itself, and at its end the one around it goes on.
+fn moved(handle: &ScrollHandle, was: &Cell<Pixels>) -> bool {
+    let most = handle.max_offset().y;
+    let within = |at: Pixels| at.clamp(-most, fixed(0.));
+    let now = within(handle.offset().y);
+    within(was.replace(now)) != now
 }
 
 /// How a control's own focus is found.
@@ -925,7 +945,8 @@ impl<D: SearchableListDelegate + 'static> Reached<Select<D>> {
 }
 
 enum What {
-    Scroll(ScrollHandle),
+    /// With where it was as last drawn, or as last turned.
+    Scroll(ScrollHandle, Rc<Cell<Pixels>>),
     List(ListState),
     Control {
         focus: FocusHandle,
@@ -1026,7 +1047,7 @@ impl Element for Around {
     ) {
         let before = asks();
         #[cfg(test)]
-        let _inside = (matches!(self.what, What::Scroll(_) | What::List(_))).then(seen::enter);
+        let _inside = (matches!(self.what, What::Scroll(..) | What::List(_))).then(seen::enter);
         if let What::Over(focus, holds) = &self.what {
             super::stops::note_over(focus, bounds, *holds);
         }
@@ -1034,7 +1055,7 @@ impl Element for Around {
             super::stops::note_card(focus);
         }
         match &self.what {
-            What::Scroll(_) | What::List(_) => {
+            What::Scroll(..) | What::List(_) => {
                 super::stops::in_view(bounds, || {
                     self.child.prepaint(window, cx);
                 });
@@ -1048,7 +1069,10 @@ impl Element for Around {
         }
         match &self.what {
             What::Over(..) | What::Beside(_) | What::Group(_) => {}
-            What::Scroll(scroll) => answer(scroll, before, window),
+            What::Scroll(scroll, was) => {
+                was.set(scroll.offset().y);
+                answer(scroll, before, window);
+            }
             What::List(list) => answer_in_list(list, before, window),
             What::Control {
                 focus, kind, leads, ..

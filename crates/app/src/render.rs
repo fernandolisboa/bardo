@@ -13,11 +13,9 @@
 //! loudness to the preset's target. Each finished file is recorded and
 //! checkpointed; a cancelled or failed render resumes with the targets left.
 
-use std::collections::BTreeSet;
-use std::ffi::OsStr;
 use std::path::PathBuf;
 use std::sync::Arc;
-use std::time::{Duration, SystemTime};
+use std::time::Duration;
 
 use bardo_domain::{
     AspectRatio, Bitrate, CutFacts, FPS, Gate, Job, JobFailure, JobFailureKind, JobId, JobKind,
@@ -40,7 +38,7 @@ use crate::excerpts::files_shown;
 use crate::jobs::{JobContext, JobHandler};
 use crate::proxies::{ProxyKind, proxy_name};
 use crate::scenes::{id, parse, to_json};
-use crate::still_depths::{self, DepthMaker, LoadedDepth};
+use crate::still_depths::DepthMaker;
 use crate::{Bardo, Text};
 
 /// How far under the true-peak ceiling normalization aims: AAC encoding
@@ -1469,56 +1467,15 @@ impl RenderHandler {
     }
 }
 
-impl RenderHandler {
-    /// Makes the depths `plans` draw with that are not there yet (#480),
-    /// and leaves out those that cannot be made: how many stills then move
-    /// without theirs. `None` when it stops here, to go on later or not.
-    fn ready_depths(
-        &self,
-        project: VideoProjectId,
-        plans: &mut [CutPlan],
-        cx: &mut JobContext,
-    ) -> Option<usize> {
-        let mut loaded = LoadedDepth::default();
-        let mut left_out = BTreeSet::new();
-        for clip in plans.iter_mut().flat_map(|plan| &mut plan.plan.video) {
-            let ClipSource::Still(still) = &clip.source else {
-                continue;
-            };
-            let Some(still) = still.file_name().and_then(OsStr::to_str) else {
-                continue;
-            };
-            if clip.depth.is_none() || self.depths.exists(project, still) {
-                continue;
-            }
-            if !left_out.contains(still) {
-                if cx.should_stop() {
-                    return None;
-                }
-                let Some(_analyzing) = self.depths.local_models.analyze() else {
-                    cx.defer(SystemTime::now() + still_depths::CUT_WAIT);
-                    return None;
-                };
-                match self.depths.make(project, still, &mut loaded) {
-                    Ok(()) => continue,
-                    Err(failure) => {
-                        let detail = failure.detail;
-                        tracing::warn!(still, detail, "a still is rendered without its depth");
-                        left_out.insert(still.to_owned());
-                    }
-                }
-            }
-            clip.depth = None;
-        }
-        Some(left_out.len())
-    }
-}
-
 impl JobHandler for RenderHandler {
     fn run(&self, payload: &str, cx: &mut JobContext) -> Result<(), JobFailure> {
         let mut payload: RenderPayload = parse(payload)?;
         let project: VideoProjectId = id(&payload.project)?;
-        let Some(left_out) = self.ready_depths(project, &mut payload.plans, cx) else {
+        let Some(left_out) = self.depths.ready(
+            project,
+            payload.plans.iter_mut().map(|cut| &mut cut.plan),
+            cx,
+        ) else {
             return Ok(());
         };
         let mut checkpoint: RenderCheckpoint = match cx.checkpoint() {
@@ -1626,7 +1583,7 @@ impl JobHandler for RenderHandler {
                     .into_iter()
                     .chain((left_out > 0).then_some(Gate::DepthLeftOut(left_out)))
                     .collect(),
-                rendered_at: SystemTime::now(),
+                rendered_at: bardo_domain::now(),
             };
             self.renders
                 .save_render(&render)
@@ -2462,6 +2419,7 @@ pub(crate) mod tests {
                 depth: None,
                 slowed: None,
                 offset: std::time::Duration::ZERO,
+                last_frame: None,
                 finish: bardo_domain::Finish::None,
             }],
             audio: vec![bardo_media::ffmpeg::AudioTrack {

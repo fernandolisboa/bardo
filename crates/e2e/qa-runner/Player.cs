@@ -277,13 +277,28 @@ sealed class Player(Run run, Stage stage, string evidenceTo, string harnessTo)
         var spot = Spot(node, target);
         // The window itself: its borders are outside what Bardo draws.
         if (node.Depth == 0) return spot;
+        // What just opened may still be finding its place.
+        for (var looks = 0; looks < 10; looks++)
+        {
+            Thread.Sleep(60);
+            var was = spot;
+            spot = Spot(One(target), target);
+            if (spot == was) break;
+        }
         var inside = new Rectangle(Point.Empty, Win.Client(window).Size);
         var (top, bottom) = ((int)(200 * scale), inside.Height - (int)(90 * scale));
+        var middle = inside.Height / 2;
+        if (target.Above is { } edge)
+        {
+            bottom = One(edge).Y - (int)(12 * scale);
+            middle = bottom - (int)(60 * scale);
+        }
         bool Clear() => spot.Y >= top && spot.Y < bottom;
         // The title bar never rolls, and a menu closes when it is left. What
-        // begins above the window is part of a page that rolled under the bar.
-        if (Clear() || node.Type == "MenuItem" || (inside.Contains(spot) && node.Y >= 0 && spot.Y < 32 * scale)) return Inside();
-        var over = OnScreen(new(Math.Clamp(spot.X, 4, inside.Width - 4), inside.Height / 2));
+        // rolled behind the bar stands lower than the bar's own controls.
+        var bar = node.Y >= 0 && node.Y <= 4 * scale && spot.Y < 32 * scale && inside.Contains(spot);
+        if (Clear() || node.Type == "MenuItem" || bar) return Inside();
+        var over = OnScreen(new(Math.Clamp(spot.X, 4, inside.Width - 4), middle));
         Hand.Move(over);
         Still(atMost: 500);
         var (up, untouched) = (spot.Y < top, Pixels());
@@ -291,7 +306,7 @@ sealed class Player(Run run, Stage stage, string evidenceTo, string harnessTo)
         // no part of one. What is out of the window has to come: a field
         // under the pointer first rolls its own text, then the page.
         var still = 0;
-        for (var rolls = 0; rolls < 60 && !Clear() && spot.Y < top == up; rolls++)
+        for (var rolls = 0; rolls < 150 && !Clear() && spot.Y < top == up; rolls++)
         {
             var notches = (up ? 1 : -1) * (rolls == 0 ? 1 : 2);
             Hand.Wheel(over, notches);
@@ -479,10 +494,10 @@ sealed class Player(Run run, Stage stage, string evidenceTo, string harnessTo)
         var lives = step.Bardo is not null || step.Harness is not null;
         var acts = lives || step.Click is not null || step.DoubleClick is not null || step.RightClick is not null || step.Hover is not null
             || step.Drag is not null || step.Wheel is not null || step.Press is not null || step.Text is not null || step.Fill is not null
-            || step.Places is not null || step.ChooseFile is not null || step.Resize is not null;
+            || step.Beside is not null || step.Places is not null || step.ChooseFile is not null || step.Resize is not null;
         // Before the conditions are read: `moved` counts from here.
         if (!lives) stoodAt = Win.Outer(window).Location;
-        var held = acts && !lives ? step.Until.Count(condition => Read(condition).Holds) : 0;
+        var held = acts && !lives && step.Beside is null ? step.Until.Count(condition => Read(condition).Holds) : 0;
         if (held > 0 && held == step.Until.Count) throw new Stop("what it waits for held before it: it would prove nothing");
         var before = lives ? null : Pixels();
         var stood = step.NothingHappens is null ? null : Standing();
@@ -505,6 +520,8 @@ sealed class Player(Run run, Stage stage, string evidenceTo, string harnessTo)
         {
             // What only passes by (a job at work) is enough to go on.
             if (step.Evidence.Count == 0) return note;
+            // The screen says it a moment after.
+            if (step.Until.Any(one => one.Query is not null || one.Asked is not null || one.File is not null)) Thread.Sleep(2000);
             Still();
             Wait();
             return note;
@@ -576,7 +593,7 @@ sealed class Player(Run run, Stage stage, string evidenceTo, string harnessTo)
         else if (step.Drag is { } drag)
         {
             var from = At(drag.From);
-            Hand.Drag(from, drag.To is { } to ? At(to) : new(from.X + (int)(drag.By![0] * scale), from.Y + (int)(drag.By[1] * scale)));
+            Hand.Drag(from, drag.To is { } to ? At(to) : new(from.X + (int)(drag.By![0] * scale), from.Y + (int)(drag.By[1] * scale)), drag.Holding, drag.Rest ?? 0);
         }
         else if (step.Wheel is { } wheel) Hand.Wheel(At(wheel.Over), wheel.Notches);
         else if (step.Press is { } keys) Keys.Press(keys);
@@ -595,9 +612,10 @@ sealed class Player(Run run, Stage stage, string evidenceTo, string harnessTo)
         else if (step.Harness is { } command)
         {
             // What is done to the computer around it never opens Bardo's data.
-            if (process is not null && command[0] != "machine") throw new Stop("bardo-e2e needs Bardo closed");
+            if (process is not null && command[0] is not ("machine" or "file" or "disk" or "measure" or "wait")) throw new Stop($"bardo-e2e {command[0]} needs Bardo closed");
             stage.Harness(command);
         }
+        else if (step.Beside is { } beside) stage.Harness(beside);
         else if (step.Bardo == "open") Open();
         else if (step.Bardo == "again") Again();
         else if (step.Bardo == "kill")
@@ -645,13 +663,18 @@ sealed class Player(Run run, Stage stage, string evidenceTo, string harnessTo)
         }
         Window(open: true);
         Thread.Sleep(700);
-        Keys.Press("ctrl+a");
-        Hand.Type(path);
-        Thread.Sleep(200);
-        Keys.Press("enter");
-        // A folder typed whole may only be gone into: the next Enter takes
-        // the folder the window is in.
-        if (Directory.Exists(path) && !Gone(within: 2_000)) Keys.Press("enter");
+        if (path.Length == 0) Keys.Press("escape");
+        else
+        {
+            Keys.Press("ctrl+a");
+            var files = path.Split('\n', StringSplitOptions.RemoveEmptyEntries);
+            Hand.Type(files.Length == 1 ? path : string.Join(" ", files.Select(file => $"\"{file}\"")));
+            Thread.Sleep(200);
+            Keys.Press("enter");
+            // A folder typed whole may only be gone into: the next Enter takes
+            // the folder the window is in.
+            if (Directory.Exists(path) && !Gone(within: 2_000)) Keys.Press("enter");
+        }
         Window(open: false);
     }
 

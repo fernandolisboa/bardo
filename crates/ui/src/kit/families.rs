@@ -248,6 +248,8 @@ pub struct Segment {
     pub icon: Option<crate::icons::Lucide>,
     /// What a tour or a pointer lights when it is about this choice.
     pub anchor: Option<TourAnchor>,
+    /// Why it cannot be picked now, as its tooltip.
+    pub held_because: Option<SharedString>,
 }
 
 impl<T: Into<SharedString>> From<T> for Segment {
@@ -257,6 +259,7 @@ impl<T: Into<SharedString>> From<T> for Segment {
             disabled: false,
             icon: None,
             anchor: None,
+            held_because: None,
         }
     }
 }
@@ -271,6 +274,13 @@ impl Segment {
     /// ink all the same, since it still says what is in force.
     pub fn disabled(mut self, disabled: bool) -> Self {
         self.disabled = disabled;
+        self
+    }
+
+    /// [`Self::disabled`] while there is a reason, which the pointer shows.
+    pub fn held_because(mut self, why: Option<String>) -> Self {
+        self.disabled |= why.is_some();
+        self.held_because = why.map(SharedString::from);
         self
     }
 
@@ -497,7 +507,10 @@ fn in_a_well(
                         .when(chosen, |label| label.font_semibold())
                         .child(segment.label),
                 )
-                .into_any_element(),
+                .map(|button| match segment.held_because {
+                    Some(why) if !chosen => button.tip(why).into_any_element(),
+                    _ => button.into_any_element(),
+                }),
         };
         let choice =
             in_group(button, ix, count).when(lie != Lie::Row, |choice| choice.max_w_full());

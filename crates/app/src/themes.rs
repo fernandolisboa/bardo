@@ -32,7 +32,6 @@
 //! history its request is the same as before too.
 
 use std::sync::Arc;
-use std::time::SystemTime;
 
 use bardo_domain::{
     ApiKey, Channel, ChannelId, CostPurpose, DecisionEngineId, Decisions, EvidenceScope, Job,
@@ -1045,7 +1044,7 @@ impl ThemeHandler {
         let ideas = usable_ideas(&generated.text, &existing, past)
             .map_err(crate::text_choice::written_by(generated.provider))?;
 
-        let now = SystemTime::now();
+        let now = bardo_domain::now();
         let themes: Vec<Theme> = ideas
             .into_iter()
             .enumerate()
@@ -1161,7 +1160,7 @@ impl ThemeHandler {
                 Some(channel),
                 None,
             );
-            let ranked_at = SystemTime::now();
+            let ranked_at = bardo_domain::now();
 
             let mut ranked = Vec::new();
             for (index, theme) in batch.iter().enumerate() {
@@ -1660,7 +1659,7 @@ impl Bardo {
             channel.id,
             niche,
             idea,
-            SystemTime::now(),
+            bardo_domain::now(),
             0,
             None,
         )
@@ -1707,7 +1706,7 @@ impl Bardo {
     /// the channel, niche and theme.
     pub fn approve_theme(&self, id: ThemeId) -> Result<VideoProject, ThemeError> {
         let mut theme = self.own_theme(id)?;
-        let project = theme.approve(SystemTime::now())?;
+        let project = theme.approve(bardo_domain::now())?;
         self.themes.start_project(&theme, &project)?;
         Ok(project)
     }
@@ -1747,7 +1746,7 @@ impl Bardo {
             return Err(ThemeError::ThemeNotFound);
         }
         let project = theme
-            .start_again(SystemTime::now())
+            .start_again(bardo_domain::now())
             .ok_or(ThemeError::ThemeNotFound)?;
         self.themes.start_project(&theme, &project)?;
         Ok(project)
@@ -1757,6 +1756,7 @@ impl Bardo {
 #[cfg(test)]
 mod tests {
     use std::sync::Arc;
+    use std::time::SystemTime;
     use std::time::{Duration, Instant};
 
     use bardo_domain::{

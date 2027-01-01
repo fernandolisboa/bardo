@@ -1,0 +1,109 @@
+about = "What the Guide says about Scenes"
+seed = "showcase"
+window = { width = 1260, height = 780 }
+
+[[journey]]
+id = "scenes-guide"
+about = "Opens the sections of the Guide about the scenes"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for the video"
+type = "the probe that"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "the probe that" },
+    { shows = { name = "The probe that never came back", role = "text" } },
+    { hides = { name = "World", role = "text" } },
+]
+
+[[journey.step]]
+do = "Open it"
+press = "enter"
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Open Scenes"
+click = { starts = "Scenes · ", pt = "Cenas · ", role = "tabitem" }
+until = [{ chosen = { starts = "Scenes · ", pt = "Cenas · ", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open the Guide from the stage"
+press = "f1"
+until = [{ shows = { name = "Search or ask", role = "edit" } }]
+evidence = [{ check = "S12.977", look = true }]
+
+[[journey.step]]
+do = "Ask the Guide for “Ajustar com IA”"
+fill = { field = { name = "Search or ask", role = "edit" }, text = "Ajustar com IA" }
+only_in = ["pt-BR"]
+until = [
+    { field = { name = "Search or ask", role = "edit" }, is = "Ajustar com IA" },
+    { shows = { name = "Scenes and images › Adjusting with AI", pt = "Cenas e imagens › Ajustar com IA", role = "listitem" } },
+]
+
+[[journey.step]]
+do = "Ask the Guide for “Adjusting with AI”"
+fill = { field = { name = "Search or ask", role = "edit" }, text = "Adjusting with AI" }
+not_in = ["pt-BR"]
+until = [
+    { field = { name = "Search or ask", role = "edit" }, is = "Adjusting with AI" },
+    { shows = { name = "Scenes and images › Adjusting with AI", pt = "Cenas e imagens › Ajustar com IA", role = "listitem" } },
+]
+
+[[journey.step]]
+do = "Open “Adjusting with AI”"
+only_the_picture = "the page is a text"
+click = { name = "Scenes and images › Adjusting with AI", pt = "Cenas e imagens › Ajustar com IA", role = "listitem" }
+evidence = [{ check = "S12.321", look = true }]
+
+[[journey.step]]
+do = "Ask the Guide for “Objetos que voltam”"
+fill = { field = { name = "Search or ask", role = "edit" }, text = "Objetos que voltam" }
+only_in = ["pt-BR"]
+until = [
+    { field = { name = "Search or ask", role = "edit" }, is = "Objetos que voltam" },
+    { shows = { name = "Scenes and images › Objects that come back", pt = "Cenas e imagens › Objetos que voltam", role = "listitem" } },
+]
+
+[[journey.step]]
+do = "Ask the Guide for “Objects that come back”"
+fill = { field = { name = "Search or ask", role = "edit" }, text = "Objects that come back" }
+not_in = ["pt-BR"]
+until = [
+    { field = { name = "Search or ask", role = "edit" }, is = "Objects that come back" },
+    { shows = { name = "Scenes and images › Objects that come back", pt = "Cenas e imagens › Objetos que voltam", role = "listitem" } },
+]
+
+[[journey.step]]
+do = "Open “Objects that come back”"
+only_the_picture = "the page is a text"
+click = { name = "Scenes and images › Objects that come back", pt = "Cenas e imagens › Objetos que voltam", role = "listitem" }
+evidence = [{ check = "S12.282", look = true }]
+
+[[journey.step]]
+do = "Ask the Guide for “Folha de três vistas”"
+fill = { field = { name = "Search or ask", role = "edit" }, text = "Folha de três vistas" }
+only_in = ["pt-BR"]
+until = [
+    { field = { name = "Search or ask", role = "edit" }, is = "Folha de três vistas" },
+    { shows = { name = "Scenes and images › Three-view sheet", pt = "Cenas e imagens › Folha de três vistas", role = "listitem" } },
+]
+
+[[journey.step]]
+do = "Ask the Guide for “Three-view sheet”"
+fill = { field = { name = "Search or ask", role = "edit" }, text = "Three-view sheet" }
+not_in = ["pt-BR"]
+until = [
+    { field = { name = "Search or ask", role = "edit" }, is = "Three-view sheet" },
+    { shows = { name = "Scenes and images › Three-view sheet", pt = "Cenas e imagens › Folha de três vistas", role = "listitem" } },
+]
+
+[[journey.step]]
+do = "Open “Three-view sheet”"
+only_the_picture = "the page is a text"
+click = { name = "Scenes and images › Three-view sheet", pt = "Cenas e imagens › Folha de três vistas", role = "listitem" }
+evidence = [{ check = "S12.977", look = true }]

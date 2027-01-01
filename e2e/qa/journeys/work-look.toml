@@ -1,0 +1,110 @@
+about = "Who does the work in every look"
+seed = "showcase"
+prepare = [["save-keys"], ["set", "UPDATE user_profile SET text_provider = 'openai'"]]
+window = { width = 1260, height = 780 }
+
+[[journey]]
+id = "work-in-every-look"
+about = "Goes through the screen from its start to its end"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “Settings”"
+type = "Settings"
+until = [{ field = { name = "Search or go to…", role = "edit" }, is = "Settings" }, { shows = { name = "Settings", role = "text", pt = "Configurações" } }]
+not_in = ["pt-BR"]
+
+[[journey.step]]
+do = "Write “Configurações”"
+type = "Configurações"
+until = [{ field = { name = "Search or go to…", role = "edit" }, is = "Configurações" }, { shows = { name = "Settings", role = "text", pt = "Configurações" } }]
+only_in = ["pt-BR"]
+
+[[journey.step]]
+do = "Go to Settings"
+click = { name = "Settings", role = "text", pt = "Configurações" }
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Open Who does the work"
+click = { name = "Who does the work", role = "listitem" }
+until = [{ chosen = { name = "Who does the work", role = "listitem" } }]
+not_in = ["narrow"]
+evidence = [
+    { check = "S12.66", look = true },
+    { check = "S12.887", look = true },
+    { check = "N01.05", look = true },
+]
+
+[[journey.step]]
+do = "Open Who does the work"
+click = { name = "Who does the work", role = "listitem" }
+until = [{ hides = { name = "Who does the work", role = "listitem" } }]
+only_in = ["narrow"]
+evidence = [
+    { check = "S12.66", look = true },
+    { check = "S12.887", look = true },
+    { check = "N01.05", look = true },
+]
+
+[[journey.step]]
+do = "Show research and ranking"
+hover = { name = "Research on the web", pt = "Pesquisa na web", role = "group" }
+only_the_picture = "it rolls into view"
+evidence = [
+    { check = "S12.66", look = true },
+    { check = "S12.887", look = true },
+    { check = "N01.05", look = true },
+]
+
+[[journey.step]]
+do = "Show the pictures' models"
+hover = { name = "AI models of each video", role = "group" }
+only_the_picture = "it rolls into view"
+evidence = [{ check = "N01.05", look = true }]
+
+[[journey.step]]
+do = "Show the voice and the videos"
+hover = { name = "Video analysis", role = "group" }
+only_the_picture = "it rolls into view"
+evidence = [
+    { check = "S12.949", look = true },
+    { check = "S12.908", look = true },
+    { check = "N01.05", look = true },
+]
+
+[[journey.step]]
+do = "Show the routes"
+hover = { name = "Google route", role = "group" }
+only_the_picture = "it rolls into view"
+evidence = [
+    { check = "S12.887", look = true },
+    { check = "N01.05", look = true },
+]
+
+[[journey.step]]
+do = "Show the last route"
+hover = { name = "OpenAI route", role = "group" }
+only_the_picture = "it rolls into view"
+evidence = [
+    { check = "S12.887", look = true },
+    { check = "N01.05", look = true },
+]
+
+[[journey.step]]
+do = "Open Appearance"
+click = { name = "Appearance", role = "listitem" }
+not_in = ["narrow"]
+until = [{ chosen = { name = "Appearance", role = "listitem" } }]
+evidence = [{ check = "N01.05" }]
+
+[[journey.step]]
+do = "Open Templates"
+click = { name = "Templates", pt = "Modelos de prompt", nth = 1, role = "tabitem" }
+not_in = ["narrow"]
+until = [{ chosen = { name = "Templates", pt = "Modelos de prompt", nth = 1, role = "tabitem" } }]
+evidence = [{ check = "N01.05" }]

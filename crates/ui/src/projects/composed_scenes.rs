@@ -49,6 +49,10 @@ pub(super) struct ComposedForm {
     subscriptions: HashMap<DraftField, Subscription>,
     /// The element whose word is being picked.
     pub picking: Option<CueSlot>,
+    /// What has the keyboard once a pick closes: the button it came from,
+    /// or what comes next. Without it Tab starts the window over.
+    next: Option<NextButton>,
+    next_focus: Rc<Cell<bool>>,
     /// The value whose dossier entry is being picked.
     pub choosing: Option<EntrySlot>,
     /// *Save* was pressed with something wrong: every error shows.
@@ -61,11 +65,22 @@ pub(super) struct ComposedForm {
     pub character: CharacterPart,
 }
 
+/// A button of the form that the keyboard goes to when what was pressed
+/// leaves with its pick.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(super) enum NextButton {
+    PickWord(CueSlot),
+    ChangePose(usize),
+    AddPose,
+}
+
 /// The settled frame the form shows.
 #[derive(Default)]
 struct Preview {
-    /// What it shows, or is being drawn for.
-    of: Option<Composition>,
+    /// What it shows, or is being drawn for, with what the scene's clip was
+    /// made from: a pose kept or graphics changed elsewhere compose the clip
+    /// again and leave the composition as it is.
+    of: Option<(Composition, Option<String>)>,
     image: Option<Arc<RenderImage>>,
     drawing: bool,
     failed: bool,
@@ -93,12 +108,28 @@ impl ComposedForm {
             inputs: HashMap::new(),
             subscriptions: HashMap::new(),
             picking: None,
+            next: None,
+            next_focus: Rc::default(),
             choosing: None,
             tried: false,
             show_refusal: Rc::default(),
             preview: Preview::default(),
             character: CharacterPart::default(),
         }
+    }
+
+    /// A press with the mouse leaves the keyboard where it is: no ring
+    /// shows for it.
+    pub(super) fn lead_to(&mut self, next: NextButton, window: &Window) {
+        if window.last_input_was_keyboard() {
+            self.next = Some(next);
+            self.next_focus.set(true);
+        }
+    }
+
+    /// What `button` takes the keyboard by, when it is the one to.
+    pub(super) fn led_to(&self, button: NextButton) -> Option<&Rc<Cell<bool>>> {
+        (self.next == Some(button)).then_some(&self.next_focus)
     }
 
     /// Whether *Save* would keep anything other than what the scene
@@ -608,29 +639,32 @@ impl ProjectsScreen {
         let Some(composition) = form.draft.preview_composition() else {
             return;
         };
-        if form.preview.of.as_ref() == Some(&composition) {
+        let index = form.index;
+        let clip = (self.scenes.as_ref())
+            .and_then(|view| view.plan.as_ref()?.scenes().get(index)?.composed_clip())
+            .map(|clip| clip.fingerprint.clone());
+        let of = (composition, clip);
+        if form.preview.of.as_ref() == Some(&of) {
             return;
         }
-        let index = form.index;
-        let preview =
-            match self
-                .bardo
-                .read(cx)
-                .composed_preview(project, index, composition.clone())
-            {
-                Ok(preview) => preview,
-                Err(_) => {
-                    form.preview.of = Some(composition);
-                    form.preview.drawing = false;
-                    form.preview.failed = true;
-                    return;
-                }
-            };
+        let preview = match self
+            .bardo
+            .read(cx)
+            .composed_preview(project, index, of.0.clone())
+        {
+            Ok(preview) => preview,
+            Err(_) => {
+                form.preview.of = Some(of);
+                form.preview.drawing = false;
+                form.preview.failed = true;
+                return;
+            }
+        };
         let places = form.draft.preview_poses();
         form.preview.left_out = (preview.poses_left_out().into_iter())
             .filter_map(|index| places.get(index).copied())
             .collect();
-        form.preview.of = Some(composition.clone());
+        form.preview.of = Some(of.clone());
         form.preview.drawing = true;
         form.preview.failed = false;
         cx.spawn(async move |this, cx| {
@@ -643,7 +677,7 @@ impl ProjectsScreen {
                     return;
                 };
                 // A newer drawing was asked for meanwhile.
-                if form.index != index || form.preview.of.as_ref() != Some(&composition) {
+                if form.index != index || form.preview.of.as_ref() != Some(&of) {
                     return;
                 }
                 form.preview.drawing = false;
@@ -1311,6 +1345,9 @@ impl ProjectsScreen {
                             )
                             .selected(picking)
                             .disabled(locked)
+                            .when_some(form.led_to(NextButton::PickWord(slot)), |button, next| {
+                                button.taking_focus(next)
+                            })
                             .on_click(cx.listener(
                                 move |this, _: &ClickEvent, _, cx| {
                                     this.edit_composed_form(cx, |form| {
@@ -1331,10 +1368,11 @@ impl ProjectsScreen {
                             )
                             .disabled(locked)
                             .on_click(cx.listener(
-                                move |this, _: &ClickEvent, _, cx| {
+                                move |this, _: &ClickEvent, window, cx| {
                                     this.edit_composed_form(cx, |form| {
                                         form.draft.set_cue(slot, None);
                                         form.picking = None;
+                                        form.lead_to(NextButton::PickWord(slot), window);
                                     });
                                 },
                             )),
@@ -1364,7 +1402,7 @@ impl ProjectsScreen {
                         )
                     }),
                     picked,
-                    cx.listener(move |this, at: &usize, _, cx| {
+                    cx.listener(move |this, at: &usize, window, cx| {
                         let cue = this
                             .scenes
                             .as_ref()
@@ -1372,6 +1410,7 @@ impl ProjectsScreen {
                         this.edit_composed_form(cx, |form| {
                             form.draft.set_cue(slot, cue);
                             form.picking = None;
+                            form.lead_to(NextButton::PickWord(slot), window);
                         });
                     }),
                     cx,

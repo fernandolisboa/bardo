@@ -42,6 +42,49 @@ path = "/v1/systemone"
 answer = "crates/ai/tests/fixtures/jev/systemone-answers.http"
 
 [[cassette]]
+id = "jev-cuts"
+call = "JEV scores of up to 240 points where a cut could go"
+origin = "written"
+capture = false
+why_not_captured = "its answers are to the points of a journey's own cut; jev-answers captures the call"
+
+[[cassette.step]]
+method = "POST"
+host = "api.typesafe.ai"
+path = "/v1/systemone"
+body = { "/questions" = { contains = "_pace" } }
+answer = "crates/ai/tests/fixtures/jev/systemone-cuts.json"
+
+[[cassette]]
+id = "jev-cuts-slow"
+call = "JEV scores of cut points, eight seconds later"
+origin = "written"
+capture = false
+why_not_captured = "its answers are to the points of a journey's own cut; jev-answers captures the call"
+
+[[cassette.step]]
+method = "POST"
+host = "api.typesafe.ai"
+path = "/v1/systemone"
+body = { "/questions" = { contains = "_pace" } }
+answer = "crates/ai/tests/fixtures/jev/systemone-cuts.json"
+wait_ms = 8000
+
+[[cassette]]
+id = "jev-rank"
+call = "JEV scores of up to 20 ideas"
+origin = "written"
+capture = false
+why_not_captured = "its answers are to the ideas of a journey's own channel; jev-answers captures the call"
+
+[[cassette.step]]
+method = "POST"
+host = "api.typesafe.ai"
+path = "/v1/systemone"
+body = { "/questions" = { contains = "t0_fit" } }
+answer = "crates/ai/tests/fixtures/jev/systemone-ideas.json"
+
+[[cassette]]
 id = "jev-answers-rate-limited"
 call = "JEV decision refused for too many requests"
 origin = "written"
@@ -201,7 +244,7 @@ method = "GET"
 host = "github.com"
 path = "/fernandolisboa/bardo/releases/download/v99.0.0/Bardo-Setup-99.0.0-x64.exe"
 answer = "e2e/qa/cassettes/answers/bardo-installer.http"
-wait_ms = 9000
+wait_ms = 20000
 
 [[cassette]]
 id = "bardo-release-none"
@@ -244,6 +287,32 @@ host = "api.openai.com"
 path = "/v1/responses"
 body = { "/model" = "gpt-6.{version}", "/text/format/schema/properties/themes" = { present = true } }
 answer = "e2e/qa/cassettes/answers/text/openai-ideas.http"
+
+[[cassette]]
+id = "bardo-release-offline"
+call = "The look for a newer Bardo with no network"
+origin = "written"
+capture = false
+why_not_captured = "a computer with no network, which no run of ours has"
+
+[[cassette.step]]
+method = "GET"
+host = "api.github.com"
+path = "/repos/fernandolisboa/bardo/releases/latest"
+fails = "not-sent"
+
+[[cassette]]
+id = "jev-title"
+call = "JEV picks the second of three titles"
+origin = "written"
+capture = false
+why_not_captured = "the words are the journey's own, so a live answer would not fit it"
+
+[[cassette.step]]
+method = "POST"
+host = "api.typesafe.ai"
+path = "/v1/systemone"
+answer = "e2e/qa/cassettes/answers/jev-title.http"
 
 [[cassette]]
 id = "claude-ideas-unanswered"
@@ -790,3 +859,29 @@ host = "cdn.higgsfield.example"
 path = "/output/d7e6c0f3-b.mp4"
 answer = "crates/ai/tests/fixtures/higgsfield/download-clip.http"
 media = { file = "e2e/qa/cassettes/media/clip-8s-wide.mp4" }
+
+[[cassette]]
+id = "no-network-get"
+call = "Any GET with no network"
+origin = "written"
+capture = false
+why_not_captured = "a computer with no network, which no run of ours has"
+
+[[cassette.step]]
+method = "GET"
+host = "{host...}"
+path = "/{path...}"
+fails = "not-sent"
+
+[[cassette]]
+id = "no-network-post"
+call = "Any POST with no network"
+origin = "written"
+capture = false
+why_not_captured = "a computer with no network, which no run of ours has"
+
+[[cassette.step]]
+method = "POST"
+host = "{host...}"
+path = "/{path...}"
+fails = "not-sent"

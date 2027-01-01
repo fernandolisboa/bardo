@@ -1,0 +1,60 @@
+about = "The question about the cap comes into view, in every look"
+seed = "showcase"
+window = { width = 1260, height = 780 }
+prepare = [["save-keys"], ["seed-texts"]]
+
+[[journey]]
+id = "view"
+about = "Asks for another script from below the checks, past the cap"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “The cent that should not exist”"
+type = "The cent that should not exist"
+until = [
+    { shows = { name = "The cent that should not exist", role = "text", nth = 1 } },
+    { field = { name = "Search or go to…", role = "edit" }, is = "The cent that should not exist" },
+]
+
+[[journey.step]]
+do = "Open the video"
+click = { name = "The cent that should not exist", role = "text", nth = 1 }
+until = [
+    { shows = { starts = "Script", pt = "Roteiro", role = "tabitem" } },
+    { hides = { name = "Search or go to…", role = "edit" } },
+]
+
+[[journey.step]]
+do = "Open its script"
+click = { starts = "Script", pt = "Roteiro", role = "tabitem" }
+until = [{ shows = { name = "Script", role = "edit" } }]
+
+[[journey.step]]
+do = "Open the settings of the video"
+click = { name = "Edit", pt = "Editar", role = "button", nth = 1 }
+until = [{ shows = { name = "Cap", pt = "Teto", role = "edit" } }]
+
+[[journey.step]]
+do = "Cap it at 0.01"
+only_the_picture = "the field holds it"
+fill = { field = { name = "Cap", pt = "Teto", role = "edit" }, text = "0.01" }
+
+[[journey.step]]
+do = "Save the cap"
+only_the_picture = "the button goes off or the notice comes"
+click = { name = "Save", pt = "Salvar", role = "button" }
+
+[[journey.step]]
+do = "Close the settings"
+click = { name = "Close", pt = "Fechar", role = "button" }
+until = [{ hides = { name = "Cap", pt = "Teto", role = "edit" } }]
+
+[[journey.step]]
+do = "Ask for another"
+click = { starts = "Regenerate", pt = "Gerar de novo", role = "button" }
+until = [{ shows = { name = "Continue anyway", pt = "Continuar mesmo assim", role = "button" } }]
+evidence = [{ check = "Q955.02", look = true }]

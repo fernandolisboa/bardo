@@ -1,0 +1,426 @@
+about = "Uploads stopped half-way: one goes on from the last piece, one whose render changed is reviewed again, and one YouTube takes over an hour with"
+seed = "showcase"
+window = { width = 1260, height = 1000 }
+every_look = false
+prepare = [["save-keys"], ["save-app-credentials"], ["connect", "all"], ["render", "all"], ["write", "UPDATE video_project SET spend_cap_kind = 'off' WHERE title = 'The probe that never came back'"]]
+cassettes = ["x-upload-long:2", "x-upload-only:1", "x-post-created:1", "youtube-upload-long-processing:1", "tiktok-slot-expired:1"]
+upkeep = ["find-preview-nasa", "find-preview-commons", "find-preview-commons-clip", "find-preview-pexels", "find-preview-pixabay", "youtube-account-read", "youtube-numbers", "instagram-numbers", "tiktok-numbers", "youtube-video-numbers"]
+
+[[journey]]
+id = "resume-x"
+about = "Stops a post on X half-way, and it goes on from the last piece"
+
+[[journey.step]]
+do = "The file of X grows, as a long video's would"
+beside = ["grow-files", "{projects}/**/render-x.mp4", "14"]
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for The probe that never came back"
+type = "the probe that"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "the probe that" },
+    { shows = { name = "The probe that never came back", role = "text" } },
+    { hides = { name = "World", role = "text" } },
+]
+
+[[journey.step]]
+do = "Open The probe that never came back"
+click = { name = "The probe that never came back", role = "text" }
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Open Publish"
+click = { starts = "Publish · ", pt = "Publicar · ", role = "tabitem" }
+until = [{ shows = { starts = "Export (", pt = "Exportar (", role = "button" } }]
+
+[[journey.step]]
+do = "Pick X"
+click = { name = "X", role = "listitem" }
+until = [{ chosen = { name = "X", role = "listitem" } }]
+
+[[journey.step]]
+do = "Review the upload to X"
+click = { name = "Review upload", role = "button" }
+until = [{ shows = { starts = "Upload and post", pt = "Enviar e postar", role = "button" } }]
+
+[[journey.step]]
+do = "Send it to X"
+click = { starts = "Upload and post", pt = "Enviar e postar", role = "button" }
+until = [
+    { hides = { starts = "Upload and post", pt = "Enviar e postar", role = "button" } },
+    { shows = { name = "Stop", role = "button" } },
+]
+
+[[journey.step]]
+do = "Stop it with two pieces sent"
+click = { name = "Stop", role = "button" }
+within = 20
+until = [{ shows = { name = "Resume", role = "button" } }]
+evidence = [
+    { check = "S10.59", expect = [{ query = "SELECT state FROM job WHERE kind = 'upload' ORDER BY rowid DESC LIMIT 1", is = "cancelled" }] },
+]
+
+[[journey.step]]
+do = "Go on with it"
+click = { name = "Resume", role = "button" }
+within = 30
+until = [
+    { asked = "x-upload-long" },
+    { query = "SELECT upload_status FROM publication WHERE network = 'x' AND upload_status IS NOT NULL ORDER BY rowid DESC LIMIT 1", is = "published" },
+]
+evidence = [{ check = "S10.59" }]
+
+[[journey.step]]
+do = "See the post up"
+only_the_picture = "the picture tells"
+hover = { name = "About: The upload review", role = "button" }
+evidence = [{ check = "S10.59" }]
+
+[[journey]]
+id = "resume-changed"
+about = "Renders again while an upload is stopped, and it does not go on with the new file"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for The probe that never came back"
+type = "the probe that"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "the probe that" },
+    { shows = { name = "The probe that never came back", role = "text" } },
+    { hides = { name = "World", role = "text" } },
+]
+
+[[journey.step]]
+do = "Open The probe that never came back"
+click = { name = "The probe that never came back", role = "text" }
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Open Publish"
+click = { starts = "Publish · ", pt = "Publicar · ", role = "tabitem" }
+until = [{ shows = { starts = "Export (", pt = "Exportar (", role = "button" } }]
+
+[[journey.step]]
+do = "Pick X"
+click = { name = "X", role = "listitem" }
+until = [{ chosen = { name = "X", role = "listitem" } }]
+
+[[journey.step]]
+do = "Review the upload to X"
+click = { name = "Upload again", role = "button" }
+until = [{ shows = { starts = "Upload and post", pt = "Enviar e postar", role = "button" } }]
+
+[[journey.step]]
+do = "Agree to replace the earlier one"
+click = { starts = "Replace the earlier upload", pt = "Substituir o envio", role = "checkbox" }
+until = [
+    { chosen = { starts = "Replace the earlier upload", pt = "Substituir o envio", role = "checkbox" } },
+]
+
+[[journey.step]]
+do = "Send it to X"
+click = { starts = "Upload and post", pt = "Enviar e postar", role = "button" }
+until = [
+    { hides = { starts = "Upload and post", pt = "Enviar e postar", role = "button" } },
+    { shows = { name = "Stop", role = "button" } },
+]
+
+[[journey.step]]
+do = "Stop it with two pieces sent"
+click = { name = "Stop", role = "button" }
+within = 20
+until = [{ shows = { name = "Resume", role = "button" } }]
+evidence = [{ check = "S10.06" }]
+
+[[journey.step]]
+do = "Open Render"
+click = { starts = "Render · ", pt = "Renderização · ", role = "tabitem" }
+until = [{ shows = { starts = "X · ", pt = "X · ", role = "checkbox" } }]
+
+[[journey.step]]
+do = "Tick X"
+click = { starts = "X · ", pt = "X · ", role = "checkbox" }
+until = [{ shows = { name = "Render (1)", role = "button" } }]
+
+[[journey.step]]
+do = "Render it"
+click = { name = "Render (1)", role = "button" }
+until = [{ shows = { name = "Render now", role = "button" } }]
+
+[[journey.step]]
+do = "Render it again"
+click = { name = "Render now", role = "button" }
+within = 90
+until = [{ query = "SELECT count(*) FROM job WHERE kind = 'render' AND state = 'done'", is = "2" }]
+
+[[journey.step]]
+do = "Go back to Publish"
+click = { starts = "Publish · ", pt = "Publicar · ", role = "tabitem" }
+until = [{ shows = { name = "Resume", role = "button" } }]
+
+[[journey.step]]
+do = "Go on with it"
+click = { name = "Resume", role = "button" }
+within = 30
+until = [
+    { query = "SELECT upload_status FROM publication WHERE network = 'x' AND upload_status IS NOT NULL ORDER BY rowid DESC LIMIT 1", is = "failed" },
+]
+
+[[journey.step]]
+do = "See that the render changed"
+only_the_picture = "the picture tells"
+hover = { name = "About: The upload review", role = "button" }
+evidence = [{ check = "S10.06" }]
+
+[[journey.step]]
+do = "Review the new file"
+click = { name = "Review upload", role = "button" }
+until = [{ shows = { starts = "Upload and post", pt = "Enviar e postar", role = "button" } }]
+
+[[journey.step]]
+do = "Agree to replace the earlier one"
+click = { starts = "Replace the earlier upload", pt = "Substituir o envio", role = "checkbox" }
+until = [
+    { chosen = { starts = "Replace the earlier upload", pt = "Substituir o envio", role = "checkbox" } },
+]
+
+[[journey.step]]
+do = "Send the new file"
+click = { starts = "Upload and post", pt = "Enviar e postar", role = "button" }
+until = [
+    { hides = { starts = "Upload and post", pt = "Enviar e postar", role = "button" } },
+    { asked = "x-upload-only" },
+    { query = "SELECT upload_status FROM publication WHERE network = 'x' AND upload_status IS NOT NULL ORDER BY rowid DESC LIMIT 1", is = "published" },
+]
+evidence = [{ check = "S10.06" }]
+
+[[journey]]
+id = "long-processing"
+about = "YouTube takes over an hour with a video, and has it once asked again"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for The probe that never came back"
+type = "the probe that"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "the probe that" },
+    { shows = { name = "The probe that never came back", role = "text" } },
+    { hides = { name = "World", role = "text" } },
+]
+
+[[journey.step]]
+do = "Open The probe that never came back"
+click = { name = "The probe that never came back", role = "text" }
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Open Publish"
+click = { starts = "Publish · ", pt = "Publicar · ", role = "tabitem" }
+until = [{ shows = { starts = "Export (", pt = "Exportar (", role = "button" } }]
+
+[[journey.step]]
+do = "Review the upload to YouTube"
+click = { name = "Review upload", role = "button" }
+until = [{ shows = { name = "Upload", role = "button" } }]
+
+[[journey.step]]
+do = "Send it to YouTube"
+click = { name = "Upload", role = "button" }
+until = [
+    { hides = { name = "Upload", role = "button" } },
+    { query = "SELECT upload_status FROM publication WHERE network = 'youtube' AND upload_status IS NOT NULL ORDER BY rowid DESC LIMIT 1", is = "processing" },
+]
+
+[[journey.step]]
+do = "Six minutes go by"
+beside = ["clock", "+6m"]
+
+[[journey.step]]
+do = "Six minutes go by"
+beside = ["clock", "+6m"]
+
+[[journey.step]]
+do = "Six minutes go by"
+beside = ["clock", "+6m"]
+
+[[journey.step]]
+do = "Six minutes go by"
+beside = ["clock", "+6m"]
+
+[[journey.step]]
+do = "Six minutes go by"
+beside = ["clock", "+6m"]
+
+[[journey.step]]
+do = "Six minutes go by"
+beside = ["clock", "+6m"]
+
+[[journey.step]]
+do = "Six minutes go by"
+beside = ["clock", "+6m"]
+
+[[journey.step]]
+do = "Six minutes go by"
+beside = ["clock", "+6m"]
+
+[[journey.step]]
+do = "Six minutes go by"
+beside = ["clock", "+6m"]
+
+[[journey.step]]
+do = "Six minutes go by"
+beside = ["clock", "+6m"]
+
+[[journey.step]]
+do = "Six minutes go by"
+beside = ["clock", "+6m"]
+
+[[journey.step]]
+do = "Six minutes go by"
+beside = ["clock", "+6m"]
+
+[[journey.step]]
+do = "Six minutes go by"
+beside = ["clock", "+6m"]
+
+[[journey.step]]
+do = "Six minutes go by"
+beside = ["clock", "+6m"]
+
+[[journey.step]]
+do = "Six minutes go by"
+beside = ["clock", "+6m"]
+
+[[journey.step]]
+do = "Six minutes go by"
+beside = ["clock", "+6m"]
+
+[[journey.step]]
+do = "Six minutes go by"
+beside = ["clock", "+6m"]
+
+[[journey.step]]
+do = "Six minutes go by"
+beside = ["clock", "+6m"]
+
+[[journey.step]]
+do = "Six minutes go by"
+beside = ["clock", "+6m"]
+
+[[journey.step]]
+do = "Six minutes go by"
+beside = ["clock", "+6m"]
+
+[[journey.step]]
+do = "Six minutes go by"
+beside = ["clock", "+6m"]
+
+[[journey.step]]
+do = "Six minutes go by"
+beside = ["clock", "+6m"]
+
+[[journey.step]]
+do = "Six minutes go by"
+beside = ["clock", "+6m"]
+
+[[journey.step]]
+do = "Six minutes go by"
+beside = ["clock", "+6m"]
+
+[[journey.step]]
+do = "Six minutes go by"
+beside = ["clock", "+6m"]
+
+[[journey.step]]
+do = "Over an hour has gone by"
+beside = ["clock", "+6m"]
+within = 20
+until = [{ shows = { name = "Check again", role = "button" } }]
+
+[[journey.step]]
+do = "See that it still processes"
+only_the_picture = "the picture tells"
+hover = { name = "About: The upload review", role = "button" }
+evidence = [{ check = "S10.07" }]
+
+[[journey.step]]
+do = "Ask again later"
+click = { name = "Check again", role = "button" }
+until = [
+    { query = "SELECT upload_status FROM publication WHERE network = 'youtube' AND upload_status IS NOT NULL ORDER BY rowid DESC LIMIT 1", is = "restricted" },
+]
+evidence = [{ check = "S10.07" }]
+
+[[journey.step]]
+do = "See it up"
+only_the_picture = "the picture tells"
+hover = { name = "About: The upload review", role = "button" }
+evidence = [{ check = "S10.07" }]
+
+[[journey]]
+id = "slot-expired"
+about = "TikTok no longer has the slot of an upload, and a new one is asked"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for The probe that never came back"
+type = "the probe that"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "the probe that" },
+    { shows = { name = "The probe that never came back", role = "text" } },
+    { hides = { name = "World", role = "text" } },
+]
+
+[[journey.step]]
+do = "Open The probe that never came back"
+click = { name = "The probe that never came back", role = "text" }
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Open Publish"
+click = { starts = "Publish · ", pt = "Publicar · ", role = "tabitem" }
+until = [{ shows = { starts = "Export (", pt = "Exportar (", role = "button" } }]
+
+[[journey.step]]
+do = "Pick TikTok"
+click = { name = "TikTok", role = "listitem" }
+until = [{ chosen = { name = "TikTok", role = "listitem" } }]
+
+[[journey.step]]
+do = "Review the upload to TikTok"
+click = { name = "Review upload", role = "button" }
+until = [{ shows = { name = "Send to TikTok inbox", role = "button" } }]
+
+[[journey.step]]
+do = "Send it to TikTok"
+click = { name = "Send to TikTok inbox", role = "button" }
+until = [
+    { hides = { name = "Send to TikTok inbox", role = "button" } },
+    { asked = "tiktok-slot-expired" },
+    { query = "SELECT upload_status FROM publication WHERE network = 'tiktok' AND upload_status IS NOT NULL ORDER BY rowid DESC LIMIT 1", is = "draft_sent" },
+]
+
+[[journey.step]]
+do = "See the draft sent"
+only_the_picture = "the picture tells"
+hover = { name = "About: The upload review", role = "button" }
+evidence = [
+    { check = "S10.47", expect = [{ query = "SELECT attempts FROM job WHERE kind = 'upload' ORDER BY rowid DESC LIMIT 1", is = "1" }] },
+]

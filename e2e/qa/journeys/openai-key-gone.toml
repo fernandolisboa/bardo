@@ -1,0 +1,52 @@
+about = "OpenAI writes, and its key is gone"
+seed = "showcase"
+every_look = false
+window = { width = 1260, height = 1000 }
+prepare = [["save-keys"], ["set", "UPDATE user_profile SET text_provider = 'openai'"]]
+
+[[journey]]
+id = "openai-key-gone"
+about = "The key is removed: the next script says which one is missing"
+
+[[journey.step]]
+do = "Open Settings"
+click = { name = "Settings", nth = 1, role = "tabitem" }
+until = [{ chosen = { name = "Settings", nth = 1, role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open OpenAI's row"
+click = { name = "Change: OpenAI", role = "button" }
+until = [{ shows = { name = "Remove", role = "button" } }]
+
+[[journey.step]]
+do = "Remove the key"
+click = { name = "Remove", role = "button" }
+until = [{ hides = { name = "Test key", role = "button" } }]
+
+[[journey.step]]
+do = "Open Videos"
+click = { name = "Videos", nth = 1, role = "tabitem" }
+until = [{ chosen = { name = "Videos", nth = 1, role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open the video"
+click = { name = "The station that fell on Australia", role = "button" }
+until = [{ shows = { starts = "Generate script", pt = "Gerar roteiro", role = "button" } }]
+
+[[journey.step]]
+do = "Ask for the script"
+click = { starts = "Generate script", pt = "Gerar roteiro", role = "button" }
+only_the_picture = "what it answers"
+evidence = [{ check = "S7.305" }]
+
+[[journey.step]]
+do = "Open Jobs"
+click = { name = "Jobs", role = "tabitem", nth = 1 }
+only_the_picture = "the panel opens"
+evidence = [{ check = "S7.305" }]
+
+[[journey.step]]
+do = "Open Costs"
+click = { name = "Costs", role = "tabitem", nth = 1 }
+until = [{ chosen = { name = "Costs", role = "tabitem", nth = 1 } }]
+evidence = [{ check = "S7.305" }]

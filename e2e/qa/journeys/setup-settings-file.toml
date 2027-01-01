@@ -1,0 +1,86 @@
+about = "A settings file picked in the installer is offered when Bardo first opens"
+seed = "showcase"
+every_look = false
+window = { width = 1260, height = 1000 }
+prepare = [["save-keys"]]
+leave_offers = true
+
+[[journey]]
+id = "setup-settings-file"
+about = "Opens with the file the installer was given, and goes to choose what to import"
+
+[[journey.step]]
+do = "Open Settings"
+click = { name = "Settings", nth = 1, role = "tabitem" }
+until = [{ chosen = { name = "Settings", nth = 1, role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open Backup"
+click = { name = "Backup", role = "listitem" }
+until = [{ chosen = { name = "Backup", role = "listitem" } }]
+
+[[journey.step]]
+do = "Ask for a settings file"
+click = { name = "Export settings…", role = "button" }
+until = [{ shows = { name = "Password again", role = "edit" } }]
+
+[[journey.step]]
+do = "Fill “Password”"
+fill = { field = { name = "Password", role = "edit" }, text = "tide pools at dawn" }
+only_the_picture = "a password is not in the tree"
+
+[[journey.step]]
+do = "Fill “Password again”"
+fill = { field = { name = "Password again", role = "edit" }, text = "tide pools at dawn" }
+only_the_picture = "a password is not in the tree"
+
+[[journey.step]]
+do = "Save it"
+click = { name = "Save file…", role = "button" }
+until = [{ window = "file" }]
+
+[[journey.step]]
+do = "Say where"
+choose_file = "{work}/mine.bardo-settings"
+until = [{ hides = { name = "Password again", role = "edit" } }, { file = "{work}/mine.bardo-settings" }]
+
+[[journey.step]]
+do = "Close Bardo"
+bardo = "close"
+
+[[journey.step]]
+do = "Start over, as another user of Windows"
+harness = ["start-over"]
+
+[[journey.step]]
+do = "Leave what the installer leaves"
+harness = ["machine", "setup-choices", "{work}/mine.bardo-settings"]
+
+[[journey.step]]
+do = "Open Bardo"
+bardo = "open"
+until = [{ shows = { name = "Choose what to import", role = "button" } }]
+within = 30
+evidence = [
+    { check = "S13.14" },
+    { check = "S12.667" },
+]
+
+[[journey.step]]
+do = "Choose what to import"
+click = { name = "Choose what to import", role = "button" }
+until = [{ shows = { name = "Password", role = "edit" } }]
+evidence = [{ check = "S13.14" }]
+
+[[journey.step]]
+do = "Type the password where the keyboard is"
+type = "tide pools at dawn"
+only_the_picture = "a password is not in the tree"
+evidence = [{ check = "S13.14" }]
+
+[[journey.step]]
+do = "Open it"
+click = { name = "Open", role = "button" }
+until = [{ shows = { name = "Import", role = "button" } }]
+within = 30
+evidence = [{ check = "S13.14" }]

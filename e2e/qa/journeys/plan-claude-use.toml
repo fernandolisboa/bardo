@@ -1,0 +1,278 @@
+about = "Scripts written on the Claude plan: paid at nothing, near its limit, at it and after it"
+seed = "showcase"
+prepare = [
+    ["save-keys"],
+    ["machine", "stand-in", "claude", "claude-plan/signed-in", "e2e/qa/plans/claude-script"],
+    ["set", "UPDATE user_profile SET claude_route = 'claude-plan'"],
+]
+every_look = false
+window = { width = 1500, height = 780 }
+
+[[journey]]
+id = "claude-plan-script"
+about = "Writes a script on the plan and sees what it cost and what the plan has left"
+
+[[journey.step]]
+do = "Open Videos"
+click = { name = "Videos", nth = 1, role = "tabitem" }
+until = [{ chosen = { name = "Videos", nth = 1, role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open the video"
+click = { name = "The station that fell on Australia", role = "button" }
+until = [{ shows = { starts = "Generate script", pt = "Gerar roteiro", role = "button" } }]
+
+[[journey.step]]
+do = "Ask for the script"
+click = { starts = "Generate script", pt = "Gerar roteiro", role = "button" }
+until = [{ query = "SELECT count(*) FROM job WHERE kind = 'script_generation' AND state = 'done'", is = "1" }]
+
+[[journey.step]]
+do = "Open Jobs"
+click = { name = "Jobs", role = "tabitem", nth = 1 }
+only_the_picture = "the panel opens"
+evidence = [
+    { check = "S7.287" },
+    { check = "S7.353" },
+    { check = "S12.869" },
+]
+
+[[journey.step]]
+do = "Open Costs"
+click = { name = "Costs", role = "tabitem", nth = 1 }
+until = [{ chosen = { name = "Costs", role = "tabitem", nth = 1 } }]
+evidence = [
+    { check = "S7.287", expect = [{ query = "SELECT provider||' '||amount_micros FROM cost_record ORDER BY rowid DESC LIMIT 1", is = "claude-plan 0" }] },
+    { check = "S7.353", expect = [{ query = "SELECT provider||' '||amount_micros FROM cost_record ORDER BY rowid DESC LIMIT 1", is = "claude-plan 0" }] },
+    { check = "S12.860", expect = [{ query = "SELECT provider||' '||amount_micros FROM cost_record ORDER BY rowid DESC LIMIT 1", is = "claude-plan 0" }] },
+    { check = "S12.869", expect = [{ query = "SELECT provider||' '||amount_micros FROM cost_record ORDER BY rowid DESC LIMIT 1", is = "claude-plan 0" }] },
+]
+
+[[journey.step]]
+do = "Open Settings"
+click = { name = "Settings", nth = 1, role = "tabitem" }
+until = [{ chosen = { name = "Settings", nth = 1, role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open Claude plan's row"
+click = { name = "Details: Claude plan", role = "button" }
+until = [{ shows = { name = "Close: Claude plan", role = "button" } }]
+
+[[journey.step]]
+do = "Show the plan's use"
+hover = { name = "Check", pt = "Conferir", role = "button", within = { name = "Plans you sign in to" } }
+only_the_picture = "it rolls into view"
+evidence = [
+    { check = "S7.290" },
+    { check = "S12.869" },
+]
+
+[[journey]]
+id = "claude-plan-near-limit"
+about = "Writes again near the plan's limit"
+
+[[journey.step]]
+do = "Let the plan come near its limit"
+harness = ["machine", "stand-in", "claude", "claude-plan/signed-in", "e2e/qa/plans/claude-script", "e2e/qa/plans/claude-script-near"]
+
+[[journey.step]]
+do = "Open Videos"
+click = { name = "Videos", nth = 1, role = "tabitem" }
+until = [{ chosen = { name = "Videos", nth = 1, role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open the video"
+click = { name = "The station that fell on Australia", role = "button" }
+until = [{ shows = { starts = "Script", pt = "Roteiro", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Look at another stage first"
+click = { starts = "Dossier", pt = "Dossiê", role = "tabitem" }
+until = [{ chosen = { starts = "Dossier", pt = "Dossiê", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open its script"
+click = { starts = "Script", pt = "Roteiro", role = "tabitem" }
+until = [{ shows = { starts = "Regenerate", pt = "Gerar", role = "button" } }]
+
+[[journey.step]]
+do = "Ask for it again"
+click = { starts = "Regenerate", pt = "Gerar", role = "button" }
+until = [{ query = "SELECT count(*) FROM job WHERE kind = 'script_generation' AND state = 'done'", is = "2" }]
+
+[[journey.step]]
+do = "Open Jobs"
+click = { name = "Jobs", role = "tabitem", nth = 1 }
+only_the_picture = "the panel opens"
+evidence = [{ check = "S7.291", expect = [{ query = "SELECT provider||' '||amount_micros FROM cost_record ORDER BY rowid DESC LIMIT 1", is = "claude-plan 0" }] }]
+
+[[journey.step]]
+do = "Open Settings"
+click = { name = "Settings", nth = 1, role = "tabitem" }
+until = [{ chosen = { name = "Settings", nth = 1, role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open Claude plan's row"
+click = { name = "Details: Claude plan", role = "button" }
+until = [{ shows = { name = "Close: Claude plan", role = "button" } }]
+
+[[journey.step]]
+do = "Show the plan's use"
+hover = { name = "Check", pt = "Conferir", role = "button", within = { name = "Plans you sign in to" } }
+only_the_picture = "it rolls into view"
+evidence = [
+    { check = "S7.291" },
+    { check = "S12.869" },
+]
+
+[[journey.step]]
+do = "Open Costs"
+click = { name = "Costs", role = "tabitem", nth = 1 }
+until = [{ chosen = { name = "Costs", role = "tabitem", nth = 1 } }]
+evidence = [{ check = "S12.869" }]
+
+[[journey]]
+id = "claude-plan-at-limit"
+about = "Writes again with the plan's limit reached: nothing is written or charged"
+
+[[journey.step]]
+do = "Open Videos"
+click = { name = "Videos", nth = 1, role = "tabitem" }
+until = [{ chosen = { name = "Videos", nth = 1, role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open the video"
+click = { name = "The station that fell on Australia", role = "button" }
+until = [{ shows = { starts = "Script", pt = "Roteiro", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Look at another stage first"
+click = { starts = "Dossier", pt = "Dossiê", role = "tabitem" }
+until = [{ chosen = { starts = "Dossier", pt = "Dossiê", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open its script"
+click = { starts = "Script", pt = "Roteiro", role = "tabitem" }
+until = [{ shows = { starts = "Regenerate", pt = "Gerar", role = "button" } }]
+
+[[journey.step]]
+do = "Let the plan reach its limit"
+harness = ["machine", "stand-in", "claude", "claude-plan/signed-in", "claude-plan/limit-refused"]
+
+[[journey.step]]
+do = "Ask for it again"
+click = { starts = "Regenerate", pt = "Gerar", role = "button" }
+until = [{ query = "SELECT count(*) FROM job WHERE kind = 'script_generation' AND state = 'failed'", is = "1" }]
+
+[[journey.step]]
+do = "Open Jobs"
+click = { name = "Jobs", role = "tabitem", nth = 1 }
+only_the_picture = "the panel opens"
+evidence = [
+    { check = "S7.292", expect = [{ query = "SELECT failure_kind FROM job ORDER BY rowid DESC LIMIT 1", is = "plan_limit" }, { query = "SELECT count(*) FROM cost_record WHERE provider = 'claude-plan' AND purpose = 'script' AND model NOT LIKE '%fixture%'", is = "2" }] },
+    { check = "S12.869", expect = [{ query = "SELECT failure_kind FROM job ORDER BY rowid DESC LIMIT 1", is = "plan_limit" }, { query = "SELECT count(*) FROM cost_record WHERE provider = 'claude-plan' AND purpose = 'script' AND model NOT LIKE '%fixture%'", is = "2" }] },
+]
+
+[[journey.step]]
+do = "Open Settings"
+click = { name = "Settings", nth = 1, role = "tabitem" }
+until = [{ chosen = { name = "Settings", nth = 1, role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open Claude plan's row"
+click = { name = "Details: Claude plan", role = "button" }
+until = [{ shows = { name = "Close: Claude plan", role = "button" } }]
+
+[[journey.step]]
+do = "Show the plan's use"
+hover = { name = "Check", pt = "Conferir", role = "button", within = { name = "Plans you sign in to" } }
+only_the_picture = "it rolls into view"
+evidence = [
+    { check = "S7.292" },
+    { check = "S12.869" },
+]
+
+[[journey.step]]
+do = "Open Costs"
+click = { name = "Costs", role = "tabitem", nth = 1 }
+until = [{ chosen = { name = "Costs", role = "tabitem", nth = 1 } }]
+evidence = [{ check = "S12.869" }]
+
+[[journey]]
+id = "claude-plan-limit-resets"
+about = "Checks at the limit, waits for it to reset and writes"
+
+[[journey.step]]
+do = "Let the plan reach a limit that resets soon"
+harness = ["machine", "stand-in", "claude", "claude-plan/signed-in", "e2e/qa/plans/claude-limit-short"]
+
+[[journey.step]]
+do = "Open Settings"
+click = { name = "Settings", nth = 1, role = "tabitem" }
+until = [{ chosen = { name = "Settings", nth = 1, role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open Claude plan's row"
+click = { name = "Details: Claude plan", role = "button" }
+until = [{ shows = { name = "Close: Claude plan", role = "button" } }]
+
+[[journey.step]]
+do = "Check the plan"
+click = { name = "Check", pt = "Conferir", role = "button", within = { name = "Plans you sign in to" } }
+only_the_picture = "it says the limit is reached"
+
+[[journey.step]]
+do = "Show what it found"
+hover = { name = "Pick key or plan", role = "hyperlink" }
+only_the_picture = "it rolls into view"
+evidence = [{ check = "S7.293" }]
+
+[[journey.step]]
+do = "Let the plan answer once the limit resets"
+harness = ["machine", "stand-in", "claude", "claude-plan/signed-in", "e2e/qa/plans/claude-script"]
+
+[[journey.step]]
+do = "Open Videos"
+click = { name = "Videos", nth = 1, role = "tabitem" }
+until = [{ chosen = { name = "Videos", nth = 1, role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open the video"
+click = { name = "The station that fell on Australia", role = "button" }
+until = [{ shows = { starts = "Script", pt = "Roteiro", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Look at another stage first"
+click = { starts = "Dossier", pt = "Dossiê", role = "tabitem" }
+until = [{ chosen = { starts = "Dossier", pt = "Dossiê", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open its script"
+click = { starts = "Script", pt = "Roteiro", role = "tabitem" }
+until = [{ shows = { starts = "Regenerate", pt = "Gerar", role = "button" } }]
+
+[[journey.step]]
+do = "Wait until it has reset"
+harness = ["machine", "wait", "50"]
+
+[[journey.step]]
+do = "Ask for it again"
+click = { starts = "Regenerate", pt = "Gerar", role = "button" }
+until = [{ query = "SELECT count(*) FROM job WHERE kind = 'script_generation' AND state = 'done'", is = "3" }]
+
+[[journey.step]]
+do = "Open Jobs"
+click = { name = "Jobs", role = "tabitem", nth = 1 }
+only_the_picture = "the panel opens"
+evidence = [{ check = "S7.293", expect = [{ query = "SELECT provider||' '||amount_micros FROM cost_record ORDER BY rowid DESC LIMIT 1", is = "claude-plan 0" }] }]
+
+[[journey.step]]
+do = "Open Settings"
+click = { name = "Settings", nth = 1, role = "tabitem" }
+until = [{ chosen = { name = "Settings", nth = 1, role = "tabitem" } }]
+
+[[journey.step]]
+do = "Show that the plan answers again"
+hover = { name = "Pick key or plan", role = "hyperlink" }
+only_the_picture = "it rolls into view"
+evidence = [{ check = "S7.293" }]

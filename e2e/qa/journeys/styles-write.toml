@@ -1,0 +1,269 @@
+about = "Learned styles written by hand: what is saved, what is refused, and what is kept"
+seed = "showcase"
+window = { width = 1260, height = 780 }
+every_look = false
+
+[[journey]]
+id = "style-by-hand"
+about = "Writes a style, sees it after a restart, and what its form says while it changes"
+
+[[journey.step]]
+do = "Open Styles"
+click = { name = "Styles", role = "tabitem" }
+until = [{ chosen = { name = "Styles", role = "tabitem" } }]
+evidence = [{ check = "S12.365" }]
+
+[[journey.step]]
+do = "Start a new one"
+click = { name = "New learned style", role = "button" }
+until = [{ shows = { name = "Write by hand", role = "button" } }]
+evidence = [{ check = "S12.607" }, { check = "S12.773" }, { check = "S12.607", expect = [{ off = { name = "Create and learn", role = "button" } }] }]
+
+[[journey.step]]
+do = "Name it"
+fill = { field = { name = "Name", role = "edit" }, text = "Paper theatre" }
+until = [{ field = { name = "Name", role = "edit" }, is = "Paper theatre" }]
+evidence = [{ check = "S12.607" }, { check = "S12.773", expect = [{ off = { name = "Create and learn", role = "button" } }] }]
+
+[[journey.step]]
+do = "Write by hand"
+click = { name = "Write by hand", role = "button" }
+until = [{ shows = { name = "Create style", role = "button" } }]
+evidence = [{ check = "S12.609" }, { check = "S12.773", expect = [{ shows = { name = "Back to the two ways", role = "button" } }] }]
+
+[[journey.step]]
+do = "Write a render line of two lines"
+fill = { field = { name = "Render line", role = "edit" }, text = "Cut paper in layers, warm side light" }
+until = [{ field = { name = "Render line", role = "edit" }, is = "Cut paper in layers, warm side light" }]
+
+[[journey.step]]
+do = "Write how it cuts"
+fill = { field = { name = "Pacing", role = "edit" }, text = "Scenes of four to six seconds." }
+until = [{ field = { name = "Pacing", role = "edit" }, is = "Scenes of four to six seconds." }]
+
+[[journey.step]]
+do = "Write the music"
+fill = { field = { name = "Music", role = "edit" }, text = "Soft clarinet and plucked strings." }
+until = [{ field = { name = "Music", role = "edit" }, is = "Soft clarinet and plucked strings." }]
+
+[[journey.step]]
+do = "Go back to the two ways"
+click = { name = "Back to the two ways", role = "button" }
+until = [{ shows = { name = "Write by hand", role = "button" } }]
+evidence = [{ check = "S12.609" }, { check = "S12.773" }]
+
+[[journey.step]]
+do = "And forward again"
+click = { name = "Write by hand", role = "button" }
+until = [{ shows = { name = "Create style", role = "button" } }]
+evidence = [
+    { check = "S12.609", expect = [{ field = { name = "Pacing", role = "edit" }, is = "Scenes of four to six seconds." }, { field = { name = "Render line", role = "edit" }, is = "Cut paper in layers, warm side light" }] },
+]
+
+[[journey.step]]
+do = "Create it"
+click = { name = "Create style", role = "button" }
+until = [{ shows = { name = "Paper theatre", role = "listitem" } }, { shows = { name = "Save style", role = "button" } }]
+evidence = [{ check = "S12.367" }]
+
+[[journey.step]]
+do = "Close Bardo"
+bardo = "close"
+
+[[journey.step]]
+do = "Open it again"
+bardo = "open"
+until = [{ shows = { name = "Settings", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open Styles"
+click = { name = "Styles", role = "tabitem" }
+until = [{ chosen = { name = "Styles", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open the style"
+click = { name = "Paper theatre", role = "listitem" }
+until = [{ shows = { name = "Use and sharing", role = "tabitem" } }, { field = { name = "Name", role = "edit" }, is = "Paper theatre" }]
+evidence = [
+    { check = "S12.367", expect = [{ query = "SELECT render_line FROM learned_style WHERE name = 'Paper theatre'", is = "Cut paper in layers, warm side light" }, { field = { name = "Pacing", role = "edit" }, is = "Scenes of four to six seconds." }] },
+]
+
+[[journey.step]]
+do = "Point at Save"
+only_the_picture = "the button lights, or says why it is off"
+hover = { name = "Save style", role = "button" }
+evidence = [{ check = "S12.611", expect = [{ off = { name = "Save style", role = "button" } }] }]
+
+[[journey.step]]
+do = "Change a section"
+fill = { field = { name = "Narration", role = "edit" }, text = "Warm, close to the microphone." }
+until = [{ field = { name = "Narration", role = "edit" }, is = "Warm, close to the microphone." }]
+evidence = [{ check = "S12.611", expect = [{ shows = { name = "Save style", role = "button" } }] }]
+
+[[journey.step]]
+do = "Save it"
+click = { name = "Save style", role = "button" }
+until = [
+    { off = { name = "Save style", role = "button" } },
+    { query = "SELECT narration FROM learned_style WHERE name = 'Paper theatre'", is = "Warm, close to the microphone." },
+]
+evidence = [{ check = "S12.611" }]
+
+[[journey]]
+id = "style-names"
+about = "Names a style may not hold, and names two styles may not share"
+
+[[journey.step]]
+do = "Open Styles"
+click = { name = "Styles", role = "tabitem" }
+until = [{ chosen = { name = "Styles", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open the style"
+click = { name = "Paper theatre", role = "listitem" }
+until = [{ field = { name = "Name", role = "edit" }, is = "Paper theatre" }, { chosen = { name = "Paper theatre", role = "listitem" } }]
+
+[[journey.step]]
+do = "Name a studio in the render line"
+fill = { field = { name = "Render line", role = "edit" }, text = "Cut paper in layers, in the manner of Pixar" }
+until = [{ field = { name = "Render line", role = "edit" }, is = "Cut paper in layers, in the manner of Pixar" }]
+
+[[journey.step]]
+do = "Name another in a section"
+fill = { field = { name = "Visual", role = "edit" }, text = "Slow pans, like a Ghibli film." }
+until = [{ field = { name = "Visual", role = "edit" }, is = "Slow pans, like a Ghibli film." }]
+
+[[journey.step]]
+do = "Save it"
+only_the_picture = "both fields say which name to take out"
+click = { name = "Save style", role = "button" }
+evidence = [
+    { check = "S12.368", expect = [{ query = "SELECT render_line FROM learned_style WHERE name = 'Paper theatre'", is = "Cut paper in layers, warm side light" }, { query = "SELECT visual FROM learned_style WHERE name = 'Paper theatre'", is = "" }] },
+]
+
+[[journey.step]]
+do = "End Bardo"
+bardo = "kill"
+
+[[journey.step]]
+do = "Open it again"
+bardo = "open"
+until = [{ shows = { name = "Settings", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open Styles"
+click = { name = "Styles", role = "tabitem" }
+until = [{ chosen = { name = "Styles", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open the style"
+click = { name = "Paper theatre", role = "listitem" }
+until = [{ field = { name = "Name", role = "edit" }, is = "Paper theatre" }, { chosen = { name = "Paper theatre", role = "listitem" } }]
+evidence = [{ check = "S12.368", expect = [{ field = { name = "Render line", role = "edit" }, is = "Cut paper in layers, warm side light" }] }]
+
+[[journey.step]]
+do = "Write the line with no name"
+fill = { field = { name = "Render line", role = "edit" }, text = "Cut paper in layers, hand-made edges" }
+until = [{ field = { name = "Render line", role = "edit" }, is = "Cut paper in layers, hand-made edges" }]
+
+[[journey.step]]
+do = "And the section"
+fill = { field = { name = "Visual", role = "edit" }, text = "Slow pans over the layers." }
+until = [{ field = { name = "Visual", role = "edit" }, is = "Slow pans over the layers." }]
+
+[[journey.step]]
+do = "Save it"
+click = { name = "Save style", role = "button" }
+until = [
+    { off = { name = "Save style", role = "button" } },
+    { query = "SELECT render_line FROM learned_style WHERE name = 'Paper theatre'", is = "Cut paper in layers, hand-made edges" },
+]
+evidence = [
+    { check = "S12.368", expect = [{ query = "SELECT visual FROM learned_style WHERE name = 'Paper theatre'", is = "Slow pans over the layers." }] },
+]
+
+[[journey.step]]
+do = "Begin the line as a catalog style"
+fill = { field = { name = "Render line", role = "edit" }, text = "Watercolor painting: soft washes on rough paper" }
+until = [{ field = { name = "Render line", role = "edit" }, is = "Watercolor painting: soft washes on rough paper" }]
+
+[[journey.step]]
+do = "Save it"
+only_the_picture = "the field says why"
+click = { name = "Save style", role = "button" }
+evidence = [
+    { check = "S12.369", expect = [{ query = "SELECT render_line FROM learned_style WHERE name = 'Paper theatre'", is = "Cut paper in layers, hand-made edges" }] },
+]
+
+[[journey.step]]
+do = "Put the line back"
+fill = { field = { name = "Render line", role = "edit" }, text = "Cut paper in layers, hand-made edges" }
+until = [{ field = { name = "Render line", role = "edit" }, is = "Cut paper in layers, hand-made edges" }]
+
+[[journey.step]]
+do = "Give it another style's name"
+fill = { field = { name = "Name", role = "edit" }, text = "DEEP-SPACE documentary" }
+until = [{ field = { name = "Name", role = "edit" }, is = "DEEP-SPACE documentary" }]
+
+[[journey.step]]
+do = "Save it"
+only_the_picture = "the field says why"
+click = { name = "Save style", role = "button" }
+evidence = [{ check = "S12.370", expect = [{ query = "SELECT COUNT(*) FROM learned_style WHERE name = 'Paper theatre'", is = "1" }] }]
+
+[[journey.step]]
+do = "Give it a global style's name"
+fill = { field = { name = "Name", role = "edit" }, text = "fast explainer" }
+until = [{ field = { name = "Name", role = "edit" }, is = "fast explainer" }]
+
+[[journey.step]]
+do = "Save it"
+click = { name = "Save style", role = "button" }
+until = [{ shows = { name = "fast explainer", role = "listitem" } }]
+evidence = [
+    { check = "S12.370", expect = [{ shows = { name = "fast explainer", role = "listitem" } }, { shows = { name = "Fast explainer", role = "listitem" } }] },
+]
+
+[[journey]]
+id = "style-no-project"
+about = "With no project open, a style goes to the Global library"
+
+[[journey.step]]
+do = "Open the project switcher"
+click = { name = "Switch project", role = "button" }
+until = [{ shows = { name = "New project…", role = "button" } }]
+
+[[journey.step]]
+do = "Close the project"
+click = { name = "No project", role = "radiobutton" }
+until = [{ hides = { name = "New project…", role = "button" } }]
+
+[[journey.step]]
+do = "Open Styles"
+click = { name = "Styles", role = "tabitem" }
+until = [{ chosen = { name = "Styles", role = "tabitem" } }]
+evidence = [{ check = "S12.578" }]
+
+[[journey.step]]
+do = "Point at the button"
+only_the_picture = "the pointer moves over the form"
+hover = { name = "Create in the global library", role = "button" }
+evidence = [{ check = "S12.395", expect = [{ off = { name = "Create in the global library", role = "button" } }] }]
+
+[[journey.step]]
+do = "Name it"
+fill = { field = { name = "Name", role = "edit" }, text = "Line and wash" }
+until = [{ field = { name = "Name", role = "edit" }, is = "Line and wash" }]
+
+[[journey.step]]
+do = "Write how it cuts"
+fill = { field = { name = "Pacing", role = "edit" }, text = "One slow scene after another." }
+until = [{ field = { name = "Pacing", role = "edit" }, is = "One slow scene after another." }]
+
+[[journey.step]]
+do = "Create it"
+click = { name = "Create in the global library", role = "button" }
+until = [{ shows = { name = "Line and wash", role = "listitem" } }, { chosen = { name = "Global library", role = "tabitem" } }]
+evidence = [
+    { check = "S12.395", expect = [{ chosen = { name = "Global library", role = "tabitem" } }, { query = "SELECT COUNT(*) FROM learned_style WHERE name = 'Line and wash' AND owner_project_id IS NULL", is = "1" }] },
+]

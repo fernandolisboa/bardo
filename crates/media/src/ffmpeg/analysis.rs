@@ -106,6 +106,8 @@ impl Ffmpeg {
             .arg(path_arg(source))
             .args(["-filter_complex", &graph(&notes)])
             .args(["-map", "[small]", "-map", "0:a:0?", "-sn", "-dn"])
+            // A phone writes where a video was filmed beside it.
+            .args(["-map_metadata", "-1", "-map_chapters", "-1"])
             // Software, so the copy is the same on every machine.
             .args(VideoEncoder::OpenH264.args(ANALYSIS_BITRATE, ANALYSIS_FPS * 2))
             .args(["-ac", "1", "-c:a", "aac", "-b:a"])

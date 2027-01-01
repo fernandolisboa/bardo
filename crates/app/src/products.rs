@@ -421,7 +421,7 @@ impl Bardo {
             match self.products.sheet(original.id)? {
                 Some(sheet) => self.products.save_sheet(&sheet.for_product(
                     copy.id,
-                    crate::publications::whole_millis(SystemTime::now()),
+                    crate::publications::whole_millis(bardo_domain::now()),
                 )),
                 None => Ok(()),
             }
@@ -502,7 +502,7 @@ impl Bardo {
             id,
             picture,
             ProductImageKind::Photo,
-            crate::publications::whole_millis(SystemTime::now()),
+            crate::publications::whole_millis(bardo_domain::now()),
         );
         if !self.products.add_image(&image)? {
             return Err(ProductError::TooManyImages);
@@ -600,7 +600,7 @@ impl Bardo {
         let logo = ProductLogo {
             product: id,
             picture,
-            confirmed_at: crate::publications::whole_millis(SystemTime::now()),
+            confirmed_at: crate::publications::whole_millis(bardo_domain::now()),
         };
         self.products.save_logo(&logo)?;
         tracing::info!("imported a product logo");
@@ -623,6 +623,32 @@ impl Bardo {
         } else {
             Err(ProductError::NoLogo)
         }
+    }
+}
+
+impl Bardo {
+    /// Why a picture was refused, with its size in the sentence.
+    pub fn product_image_reason(&self, reason: ProductImageError) -> String {
+        let (width, height) = match reason {
+            ProductImageError::TooSmall { width, height }
+            | ProductImageError::TooLarge { width, height }
+            | ProductImageError::Shape { width, height } => (width, height),
+            ProductImageError::NotAnImage
+            | ProductImageError::LogoNotPng
+            | ProductImageError::FileTooLarge(_) => (0, 0),
+        };
+        let megabytes = match reason {
+            ProductImageError::FileTooLarge(bytes) => bytes.div_ceil(1_000_000),
+            _ => 0,
+        };
+        self.text_with(
+            Text::ProductImageReason(reason),
+            &[
+                ("width", &width.to_string()),
+                ("height", &height.to_string()),
+                ("mb", &megabytes.to_string()),
+            ],
+        )
     }
 }
 
@@ -897,6 +923,8 @@ mod tests {
             })
         );
         assert_eq!(small.form_message(), Some(Text::ProductImageRefused));
+        let said = app.product_image_reason(small.image_reason().unwrap());
+        assert!(said.contains("599×900 px"), "{said}");
         assert_eq!(
             refused("wide.jpg", &jpeg(3000, 900)).image_reason(),
             Some(ProductImageError::Shape {

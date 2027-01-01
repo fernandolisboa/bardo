@@ -132,8 +132,6 @@ impl Preset {
     }
 }
 
-/// The width of the preview button in the voice picker.
-const PREVIEW_BUTTON: f32 = 20.;
 /// The room of a preset's value beside its slider, in px at 100%: the
 /// longest one, 120%, in every style and theme.
 const PRESET_VALUE: f32 = 44.;
@@ -421,6 +419,12 @@ impl PersonasScreen {
                 .update(cx, |look, cx| look.show(Some(id), window, cx));
         }
         self.reload_usage(cx);
+        // A key saved or taken out meanwhile forgets the voices listed
+        // before it, and an open list would wait for them for ever.
+        if self.picker_open && self.listing.is_none() && self.bardo.read(cx).voice_list().is_none()
+        {
+            self.load_voices(cx);
+        }
         cx.notify();
     }
 
@@ -956,17 +960,26 @@ impl PersonasScreen {
             }
         };
         let bardo = self.bardo.clone();
+        let keys = bardo.read(cx).voice_keys();
         let task = cx.spawn(async move |this, cx| {
             let list = cx
                 .background_executor()
                 .spawn(async move { listing.run() })
                 .await;
-            bardo.update(cx, |bardo, cx| {
-                bardo.record_voice_list(list);
-                cx.notify();
+            let current = bardo.update(cx, |bardo, cx| {
+                let current = bardo.voice_keys() == keys;
+                if current {
+                    bardo.record_voice_list(list);
+                    cx.notify();
+                }
+                current
             });
             let _ = this.update(cx, |this, cx| {
                 this.listing = None;
+                if !current {
+                    // A key was saved or taken out meanwhile.
+                    return this.load_voices(cx);
+                }
                 // The listing may have cleared or set voice flags.
                 this.reload_list(cx);
                 cx.notify();
@@ -1507,7 +1520,9 @@ impl PersonasScreen {
                     ))
                 }) {
                     Some(button) => button.into_any_element(),
-                    None => div().w(kit::scaled(PREVIEW_BUTTON)).into_any_element(),
+                    None => div()
+                        .w(crate::appearance::tokens().control)
+                        .into_any_element(),
                 };
                 kit::list_row(("voice", ix), selected, cx)
                     .child(

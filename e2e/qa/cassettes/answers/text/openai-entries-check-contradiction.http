@@ -1,0 +1,33 @@
+HTTP/2 200
+content-type: text/event-stream; charset=utf-8
+
+event: response.created
+data: {"type":"response.created","response":{"id":"resp_openaientriescheckcontradiction","object":"response","created_at":1765600000,"status":"in_progress","error":null,"incomplete_details":null,"model":"gpt-6.2-sol-2026-11-20","output":[],"store":false,"usage":null},"sequence_number":0}
+
+event: response.output_item.added
+data: {"type":"response.output_item.added","output_index":0,"item":{"id":"msg_openaientriescheckcontradiction","type":"message","status":"in_progress","role":"assistant","content":[]},"sequence_number":1}
+
+event: response.output_text.delta
+data: {"type":"response.output_text.delta","item_id":"msg_openaientriescheckcontradiction","output_index":0,"content_index":0,"delta":"{\"findings\": [{\"entry\": 4, \"other\": 6, \"kind\": \"contradictio","logprobs":[],"sequence_number":2}
+
+event: response.output_text.delta
+data: {"type":"response.output_text.delta","item_id":"msg_openaientriescheckcontradiction","output_index":0,"content_index":0,"delta":"n\", \"weight\": \"serious\", \"what\": \"One entry says “around Esp","logprobs":[],"sequence_number":3}
+
+event: response.output_text.delta
+data: {"type":"response.output_text.delta","item_id":"msg_openaientriescheckcontradiction","output_index":0,"content_index":0,"delta":"erance”, the other that most pieces were found elsewhere.\", ","logprobs":[],"sequence_number":4}
+
+event: response.output_text.delta
+data: {"type":"response.output_text.delta","item_id":"msg_openaientriescheckcontradiction","output_index":0,"content_index":0,"delta":"\"why\": \"The script would say one thing and then the other.\",","logprobs":[],"sequence_number":5}
+
+event: response.output_text.delta
+data: {"type":"response.output_text.delta","item_id":"msg_openaientriescheckcontradiction","output_index":0,"content_index":0,"delta":" \"mend\": \"Keep the one the record holds.\"}], \"held\": [1, 2, ","logprobs":[],"sequence_number":6}
+
+event: response.output_text.delta
+data: {"type":"response.output_text.delta","item_id":"msg_openaientriescheckcontradiction","output_index":0,"content_index":0,"delta":"3, 5]}","logprobs":[],"sequence_number":7}
+
+event: response.output_text.done
+data: {"type":"response.output_text.done","item_id":"msg_openaientriescheckcontradiction","output_index":0,"content_index":0,"text":"{\"findings\": [{\"entry\": 4, \"other\": 6, \"kind\": \"contradiction\", \"weight\": \"serious\", \"what\": \"One entry says “around Esperance”, the other that most pieces were found elsewhere.\", \"why\": \"The script would say one thing and then the other.\", \"mend\": \"Keep the one the record holds.\"}], \"held\": [1, 2, 3, 5]}","logprobs":[],"sequence_number":8}
+
+event: response.completed
+data: {"type":"response.completed","response":{"id":"resp_openaientriescheckcontradiction","object":"response","created_at":1765600000,"status":"completed","error":null,"incomplete_details":null,"model":"gpt-6.2-sol-2026-11-20","output":[{"id":"msg_openaientriescheckcontradiction","type":"message","status":"completed","role":"assistant","content":[{"type":"output_text","text":"{\"findings\": [{\"entry\": 4, \"other\": 6, \"kind\": \"contradiction\", \"weight\": \"serious\", \"what\": \"One entry says “around Esperance”, the other that most pieces were found elsewhere.\", \"why\": \"The script would say one thing and then the other.\", \"mend\": \"Keep the one the record holds.\"}], \"held\": [1, 2, 3, 5]}","annotations":[],"logprobs":[]}]}],"store":false,"usage":{"input_tokens":1380,"input_tokens_details":{"cached_tokens":0,"cache_write_tokens":0},"output_tokens":356,"output_tokens_details":{"reasoning_tokens":280},"total_tokens":1736}},"sequence_number":9}
+

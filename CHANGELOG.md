@@ -461,6 +461,27 @@ with the same issue numbers; `cargo test -p xtask` checks that the two match.
   It works for a product alone and whole in the photo, on a plain surface
   or against a wall.
 
+### Products
+
+- **Deleting a product says all that goes with it** (#1037): the question
+  named its images and logo only; its concept image, sheet, audiences and
+  ad angles go too.
+- **A photo goes to a provider without what the camera wrote in it**
+  (#538): a product's photo up to 3.5 MB, and a small photo used as a
+  reference, went as they came, with the place they were taken when the
+  phone had noted it. They are now rewritten first, and one that cannot be
+  rewritten is not sent; your file stays as it is. The copy of a reference
+  video sent for its analysis loses its place too.
+- **What research needs is said whole** (#538): with a plan first and no
+  key, the product sheet says that research on the web needs its
+  provider's key, and that the rest can be written on the plan.
+
+### Learned styles
+
+- **A linked copy no longer offers Refuse again** (#1037): under **Names
+  kept out**, the button of a copy that only follows its original did
+  nothing but say so.
+
 ### Backup
 
 - **A restore no longer waits for a job nobody runs** (#294): after Bardo
@@ -471,6 +492,9 @@ with the same issue numbers; `cargo test -p xtask` checks that the two match.
 
 ### Projects
 
+- **Esc closes the project list after an import** (#1048): once an import
+  started from the list, the keyboard was nowhere and Esc did nothing. The
+  list's search now takes it.
 - **Text you did not save is kept on every stage** (#953): a scene's
   prompts, a take's prompt, an ad's brief, end card and texts for the ad
   manager, each network's post, the thumbnail's text and prompt and a
@@ -635,6 +659,24 @@ with the same issue numbers; `cargo test -p xtask` checks that the two match.
   or go to lists the ideas you have not approved or discarded yet, and
   picking one opens Ideas on its card. Before, the title found nothing and
   Enter opened help.
+- **A version in another language keeps the original's pictures and sound**
+  (#1038): they were copied to a folder the new video does not use, so its
+  scenes, clips and music read as gone. Versions already made show them
+  again.
+- **The check of a long narration no longer goes back to 0%** (#1038): its
+  progress started over each time the sound of the next part was prepared.
+- **The list of voices loads after a key is saved** (#1038): with the list
+  open while an ElevenLabs or Gemini key was added or removed, it waited
+  for ever.
+- **A list inside a page scrolls by itself** (#1038): the wheel moved the
+  list and the page together. Now the page waits for the end of the list.
+- **The preview of a composed scene follows its clip** (#1038): made again
+  for a pose kept or graphics changed elsewhere, the clip was new and the
+  preview beside it still the old drawing.
+- **A picture World refuses says its size** (#1038): the message had a gap
+  where the width and height go, as they show on Products.
+- **Small amounts read "under $0.01"** (#1038), no longer "up to under
+  $0.01".
 - **Costs says when money was spent for no channel** (#1059): a learned
   style, a product or a narrator's look read as an unknown channel. The
   count of notes under a scene is also whole in a narrow window.
@@ -656,6 +698,9 @@ with the same issue numbers; `cargo test -p xtask` checks that the two match.
   it is back.
 - **Esc closes the project menu after a package is imported** (#1039): the
   keyboard was left in the form that had just closed.
+- **Import and Cancel stay in view for a package with much in it**
+  (#538): a long list pushed both out of the window. The list now rolls
+  above them, and the keyboard goes back to the projects when it closes.
 
 ### Jobs
 
@@ -691,6 +736,12 @@ with the same issue numbers; `cargo test -p xtask` checks that the two match.
 - **A cancelled job no longer shows a cost that was given back** (#1039):
   when the provider cancelled the clips, Costs took them out but the row
   in Jobs kept the amount.
+- **A limit says whose it is** (#538): a plan that ran out, or an account
+  with no credit, only told of YouTube's quotas, which come back at
+  midnight. The text now covers the three.
+- **A refusal for lack of permission says so** (#538): when a key or a
+  plan is valid but may not do what was asked, the job says so for a plan
+  too, and where in Settings to check it.
 
 ### Settings
 
@@ -736,6 +787,19 @@ with the same issue numbers; `cargo test -p xtask` checks that the two match.
   under 960 px the list of places ran past the bottom of the window by
   the height of the header, so **This project** was cut or out of reach.
   The list now ends with the window, in every interface style.
+- **Check waits for a program that is there** (#538): with a program file
+  you chose and later moved, a plan's **Check** ran and failed. It is now
+  off until the file is found or another is chosen.
+- **Who does the work says which key is missing** (#538): a provider that
+  cannot be picked yet names, on hover, the key it needs.
+- **A failed job's long buttons wrap** (#538): **Try again after the
+  reset**, with its date, ran past the edge of the Jobs panel. It now takes
+  the lines it needs.
+- **BytePlus ModelArk's steps are numbered right** (#538): a line that went
+  on with step 5 showed as another step 5.
+- **The privacy policy names X and GitHub** (#538): X was missing among
+  the networks that get what you post, and GitHub as where Bardo looks
+  for its new versions. What is sent did not change.
 
 ### Models
 
@@ -1260,6 +1324,13 @@ with the same issue numbers; `cargo test -p xtask` checks that the two match.
   prompt it had as a drawing.
 - **Scenes and Clips no longer draw themselves over and over** (#967) while
   the plan has a custom scene with a clip, which kept the processor busy.
+- **Choosing a pose or a word by keyboard keeps your place** (#1048): in a
+  composed scene's form, the keyboard went back to the top of the window
+  after each pose or word chosen. It now goes on from the button that opened
+  the list, or from the new pose's **Pick a word**.
+- **The progress of several composed scenes only goes up** (#1048): Jobs
+  showed 100% at the end of each scene and then went back. It now counts from
+  the start all the scenes still to compose.
 
 ### Custom scenes
 

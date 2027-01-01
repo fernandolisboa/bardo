@@ -1,0 +1,197 @@
+about = "A recording of one's own as the narration: what is taken, what it costs, how it is heard and what it replaces"
+seed = "showcase"
+window = { width = 1260, height = 780 }
+prepare = [["save-keys"]]
+cassettes = ["claude-script:1", "elevenlabs-moon-aligned:2"]
+every_look = false
+
+[[journey]]
+id = "mp3"
+about = "Imports an MP3 after a file Bardo does not take, and hears it"
+
+[[journey.step]]
+do = "Open Ideas"
+click = { name = "Ideas", role = "tabitem", nth = 1 }
+until = [{ shows = { starts = "Suggest ideas", role = "button" } }]
+
+[[journey.step]]
+do = "Approve the second idea"
+click = { name = "Approve", role = "button", nth = 2 }
+until = [{ shows = { name = "The last message from Mars 3", role = "radiobutton" } }]
+
+[[journey.step]]
+do = "Open the video"
+click = { name = "Open video", role = "button", nth = 1 }
+until = [{ shows = { starts = "Generate script", pt = "Gerar roteiro", role = "button" } }]
+
+[[journey.step]]
+do = "Write the script"
+within = 30
+click = { starts = "Generate script", pt = "Gerar roteiro", role = "button" }
+until = [{ shows = { name = "Script", role = "edit" } }]
+
+[[journey.step]]
+do = "Go to Narration"
+click = { starts = "Narration", pt = "Narração", role = "tabitem" }
+until = [{ shows = { starts = "Generate narration", pt = "Gerar narração", role = "button" } }]
+
+[[journey.step]]
+do = "Ask to import a recording"
+only_the_picture = "the button waits for the file window"
+click = { name = "Import recording", pt = "Importar gravação", role = "button" }
+evidence = [{ check = "S7.12", screen = true }]
+
+[[journey.step]]
+do = "Choose recording.m4a"
+only_the_picture = "the line under the title says what it takes"
+choose_file = "{repository}/e2e/qa/cassettes/media/recording.m4a"
+evidence = [{ check = "S7.12" }]
+
+[[journey.step]]
+do = "Ask to import a recording"
+only_the_picture = "the button waits for the file window"
+click = { name = "Import recording", pt = "Importar gravação", role = "button" }
+evidence = [{ check = "S7.12", screen = true }]
+
+[[journey.step]]
+do = "Choose voice-moon.mp3"
+choose_file = "{repository}/e2e/qa/cassettes/media/voice-moon.mp3"
+until = [{ shows = { starts = "Use this recording", pt = "Usar esta gravação", role = "button" } }]
+evidence = [{ check = "S7.12" }]
+
+[[journey.step]]
+do = "Use it"
+within = 30
+click = { starts = "Use this recording", pt = "Usar esta gravação", role = "button" }
+until = [{ shows = { name = "Play", role = "button" } }]
+evidence = [{ check = "S7.12", expect = [{ asked = "elevenlabs-moon-aligned" }] }]
+
+[[journey.step]]
+do = "Hear it"
+click = { name = "Play", role = "button" }
+until = [{ shows = { name = "Pause", role = "button" } }]
+evidence = [{ check = "S7.14", video = true }]
+
+[[journey.step]]
+do = "Go to a word in the middle"
+only_the_picture = "another word is lit"
+click = { name = "dinosaurs", role = "button" }
+evidence = [{ check = "S7.14", video = true }]
+
+[[journey.step]]
+do = "See the next words lit"
+only_the_picture = "another word is lit"
+hover = { name = "dinosaurs", role = "button" }
+evidence = [{ check = "S7.14", video = true }]
+
+[[journey.step]]
+do = "Stop it"
+click = { name = "Pause", role = "button" }
+until = [{ shows = { name = "Play", role = "button" } }]
+
+[[journey]]
+id = "wav"
+about = "Puts a WAV in its place, hears its end and looks at the folder of the video"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “The last message from Mars 3”"
+type = "The last message from Mars 3"
+until = [
+    { shows = { name = "The last message from Mars 3", role = "text", nth = 1 } },
+    { field = { name = "Search or go to…", role = "edit" }, is = "The last message from Mars 3" },
+]
+
+[[journey.step]]
+do = "Open the video"
+click = { name = "The last message from Mars 3", role = "text", nth = 1 }
+until = [
+    { shows = { starts = "Script", pt = "Roteiro", role = "tabitem" } },
+    { hides = { name = "Search or go to…", role = "edit" } },
+]
+
+[[journey.step]]
+do = "Go to Narration"
+click = { starts = "Narration", pt = "Narração", role = "tabitem" }
+until = [{ shows = { starts = "Generate again", pt = "Gerar de novo", role = "button" } }]
+
+[[journey.step]]
+do = "Ask to import a recording"
+only_the_picture = "the button waits for the file window"
+click = { name = "Import recording", pt = "Importar gravação", role = "button" }
+evidence = [{ check = "S7.17", screen = true }]
+
+[[journey.step]]
+do = "Choose voice-moon.wav"
+choose_file = "{repository}/e2e/qa/cassettes/media/voice-moon.wav"
+until = [{ shows = { starts = "Use this recording", pt = "Usar esta gravação", role = "button" } }]
+evidence = [{ check = "S7.17" }]
+
+[[journey.step]]
+do = "Use it"
+within = 30
+click = { starts = "Use this recording", pt = "Usar esta gravação", role = "button" }
+until = [
+    { shows = { name = "Play", role = "button" } },
+    { hides = { starts = "Use this recording", pt = "Usar esta gravação", role = "button" } },
+]
+evidence = [{ check = "S7.17", expect = [{ asked = "elevenlabs-moon-aligned", times = 1 }] }]
+
+[[journey.step]]
+do = "Go near the end"
+only_the_picture = "another word is lit"
+click = { role = "slider", nth = 1, at = [0.9, 0.5] }
+evidence = [{ check = "S7.14", video = true }, { check = "Q904.02", video = true }]
+
+[[journey.step]]
+do = "Hear the end"
+click = { name = "Play", role = "button" }
+until = [{ shows = { name = "Pause", role = "button" } }]
+evidence = [{ check = "S7.14", video = true }, { check = "Q904.02", video = true }]
+
+[[journey.step]]
+do = "Go to a word said before"
+only_the_picture = "another word is lit"
+click = { name = "dinosaurs", role = "button" }
+evidence = [{ check = "S7.14", video = true }]
+
+[[journey.step]]
+do = "Stop it"
+click = { name = "Pause", role = "button" }
+until = [{ shows = { name = "Play", role = "button" } }]
+
+[[journey.step]]
+do = "Open the menu of the video"
+click = { name = "More actions", role = "button", nth = 1 }
+until = [{ shows = { name = "Show folder", role = "text" } }]
+
+[[journey.step]]
+do = "Show its folder"
+within = 20
+click = { name = "Show folder", role = "text" }
+until = [{ hides = { name = "Show folder", role = "text" } }]
+
+[[journey.step]]
+do = "Leave where the menu was"
+only_the_picture = "the row is lit"
+hover = { name = "Styles", role = "tabitem" }
+
+[[journey.step]]
+do = "Give Explorer a moment"
+nothing_happens = "Explorer is a window of Windows"
+press = "down"
+
+[[journey.step]]
+do = "Give Explorer a moment"
+nothing_happens = "Explorer is a window of Windows"
+press = "down"
+
+[[journey.step]]
+do = "Give Explorer a moment"
+nothing_happens = "Explorer is a window of Windows"
+press = "down"
+evidence = [{ check = "S7.17", screen = true }]

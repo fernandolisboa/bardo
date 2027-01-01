@@ -1,0 +1,226 @@
+about = "Reference pictures: drawn, drawn again, kept, imported and copied"
+seed = "showcase"
+window = { width = 1260, height = 780 }
+prepare = [["save-keys"]]
+cassettes = ["gemini-look:1", "gemini-look-again:1", "gemini-place:1"]
+every_look = false
+
+[[journey]]
+id = "picture-drawn"
+about = "Draws a character twice before keeping it, past a budget"
+
+[[journey.step]]
+do = "Open Costs"
+click = { name = "Costs", role = "tabitem" }
+until = [{ chosen = { name = "Costs", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open the budget of Gemini"
+click = { name = "Change", role = "button", within = { name = "Gemini", role = "group" } }
+until = [{ shows = { role = "edit", within = { name = "Gemini", role = "group" } } }]
+
+[[journey.step]]
+do = "Type less than the month has spent"
+fill = { field = { role = "edit", within = { name = "Gemini", role = "group" } }, text = "28.61" }
+until = [{ field = { role = "edit", within = { name = "Gemini", role = "group" } }, is = "28.61" }]
+
+[[journey.step]]
+do = "Save it"
+press = "enter"
+until = [{ hides = { role = "edit", within = { name = "Gemini", role = "group" } } }]
+
+[[journey.step]]
+do = "Open World"
+click = { name = "World", role = "tabitem", nth = 1 }
+until = [{ shows = { name = "New character", role = "button" } }]
+
+[[journey.step]]
+do = "See what a picture costs"
+only_the_picture = "the button is lit"
+hover = { starts = "Draw picture ·", pt = "Desenhar imagem ·", role = "button" }
+evidence = [{ check = "S12.184" }]
+
+[[journey.step]]
+do = "Draw one"
+click = { starts = "Draw picture ·", pt = "Desenhar imagem ·", role = "button" }
+until = [{ shows = { name = "Continue anyway", role = "button" } }]
+
+[[journey.step]]
+do = "Read what it asks"
+only_the_picture = "the page is rolled there"
+hover = { name = "Continue anyway", role = "button" }
+evidence = [
+    { check = "S12.184", expect = [{ query = "SELECT COUNT(*) FROM job WHERE kind = 'world_picture' AND state = 'done'", is = "0" }] },
+]
+
+[[journey.step]]
+do = "Say yes"
+within = 40
+click = { name = "Continue anyway", role = "button" }
+until = [{ shows = { name = "Discard", role = "button" } }]
+
+[[journey.step]]
+do = "See the first"
+only_the_picture = "the button is lit"
+hover = { name = "Discard", role = "button" }
+evidence = [{ check = "S12.184" }, { check = "S12.185" }]
+
+[[journey.step]]
+do = "Draw another"
+click = { starts = "Draw picture ·", pt = "Desenhar imagem ·", role = "button" }
+until = [{ shows = { name = "Continue anyway", role = "button" } }]
+
+[[journey.step]]
+do = "Say yes again"
+within = 40
+click = { name = "Continue anyway", role = "button" }
+until = [{ query = "SELECT COUNT(*) FROM job WHERE kind = 'world_picture' AND state = 'done'", is = "2" }]
+
+[[journey.step]]
+do = "See the second in the place of the first"
+only_the_picture = "the button is lit"
+hover = { name = "Discard", role = "button" }
+evidence = [{ check = "S12.185" }]
+
+[[journey.step]]
+do = "Keep it"
+click = { name = "Keep", role = "button" }
+until = [{ hides = { name = "Discard", role = "button" } }]
+evidence = [
+    { check = "S12.184", files = ["{projects}/Archives/World/world-*"] },
+    { check = "S12.185", files = ["{projects}/Archives/World/world-*"] },
+]
+
+[[journey.step]]
+do = "Open Jobs"
+only_the_picture = "the panel opens"
+click = { name = "Jobs", role = "tabitem" }
+evidence = [{ check = "S12.184" }]
+
+[[journey.step]]
+do = "Open Costs again"
+click = { name = "Costs", role = "tabitem" }
+until = [{ chosen = { name = "Costs", role = "tabitem" } }]
+evidence = [{ check = "S12.184" }]
+
+[[journey]]
+id = "picture-imported"
+about = "Brings a picture of a place, replaces it, tries one too large and copies the place"
+
+[[journey.step]]
+do = "Open World"
+click = { name = "World", role = "tabitem", nth = 1 }
+until = [{ shows = { name = "New character", role = "button" } }]
+
+[[journey.step]]
+do = "See no import for a character"
+only_the_picture = "the button is lit"
+hover = { starts = "Draw picture ·", pt = "Desenhar imagem ·", role = "button" }
+evidence = [{ check = "S12.194" }]
+
+[[journey.step]]
+do = "Open Places"
+click = { name = "Places", role = "button" }
+until = [{ chosen = { name = "Places", role = "button" } }]
+
+[[journey.step]]
+do = "Ask to import a picture"
+click = { name = "Import picture…", role = "button" }
+until = [
+    { shows = { name = "I may use this picture in my videos, and it shows no real person.", role = "checkbox" } },
+]
+evidence = [{ check = "S12.194", expect = [{ off = { name = "Choose picture…", role = "button" } }] }]
+
+[[journey.step]]
+do = "Say it may be used"
+click = { name = "I may use this picture in my videos, and it shows no real person.", role = "checkbox" }
+until = [
+    { chosen = { name = "I may use this picture in my videos, and it shows no real person.", role = "checkbox" } },
+]
+evidence = [{ check = "S12.194" }]
+
+[[journey.step]]
+do = "Choose a picture"
+click = { name = "Choose picture…", role = "button" }
+until = [{ off = { name = "Choose picture…", role = "button" } }]
+
+[[journey.step]]
+do = "Give it the file"
+choose_file = "{repository}/e2e/qa/cassettes/media/picture-wide.jpg"
+until = [{ shows = { name = "Remove", pt = "Remover", role = "button" } }]
+evidence = [{ check = "S12.194", video = true, files = ["{projects}/Archives/World/*"] }]
+
+[[journey.step]]
+do = "Ask to import a picture"
+click = { name = "Import picture…", role = "button" }
+until = [
+    { shows = { name = "I may use this picture in my videos, and it shows no real person.", role = "checkbox" } },
+]
+
+[[journey.step]]
+do = "Say it may be used"
+click = { name = "I may use this picture in my videos, and it shows no real person.", role = "checkbox" }
+until = [
+    { chosen = { name = "I may use this picture in my videos, and it shows no real person.", role = "checkbox" } },
+]
+
+[[journey.step]]
+do = "Choose a picture"
+click = { name = "Choose picture…", role = "button" }
+until = [{ off = { name = "Choose picture…", role = "button" } }]
+
+[[journey.step]]
+do = "Give it the file"
+choose_file = "{repository}/e2e/qa/cassettes/media/place-lighthouse.png"
+until = [
+    { hides = { name = "I may use this picture in my videos, and it shows no real person.", role = "checkbox" } },
+]
+evidence = [{ check = "S12.194", files = ["{projects}/Archives/World/*"] }]
+
+[[journey.step]]
+do = "Ask to import a picture"
+click = { name = "Import picture…", role = "button" }
+until = [
+    { shows = { name = "I may use this picture in my videos, and it shows no real person.", role = "checkbox" } },
+]
+
+[[journey.step]]
+do = "Say it may be used"
+click = { name = "I may use this picture in my videos, and it shows no real person.", role = "checkbox" }
+until = [
+    { chosen = { name = "I may use this picture in my videos, and it shows no real person.", role = "checkbox" } },
+]
+
+[[journey.step]]
+do = "Choose a picture"
+click = { name = "Choose picture…", role = "button" }
+until = [{ off = { name = "Choose picture…", role = "button" } }]
+
+[[journey.step]]
+do = "Give it the file"
+only_the_picture = "a line says why not"
+choose_file = "{repository}/e2e/qa/cassettes/media/picture-huge.png"
+
+[[journey.step]]
+do = "Read why not"
+only_the_picture = "the page is rolled there"
+hover = { name = "Name", role = "edit" }
+evidence = [{ check = "S12.194", video = true }]
+
+[[journey.step]]
+do = "Close the card"
+click = { name = "Cancel", role = "button" }
+until = [
+    { hides = { name = "I may use this picture in my videos, and it shows no real person.", role = "checkbox" } },
+]
+
+[[journey.step]]
+do = "Open its menu"
+click = { name = "Item actions", role = "button" }
+until = [{ shows = { name = "Duplicate", role = "menuitem" } }]
+
+[[journey.step]]
+do = "Duplicate it"
+click = { name = "Duplicate", role = "menuitem" }
+until = [{ shows = { starts = "The bridge (2)", role = "listitem" } }]
+evidence = [{ check = "S12.195" }]

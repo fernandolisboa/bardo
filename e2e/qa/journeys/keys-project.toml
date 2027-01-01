@@ -1,0 +1,128 @@
+about = "A project's own key: saved, tested, paid on and removed"
+seed = "showcase"
+every_look = false
+prepare = [["save-keys"], ["set", "DELETE FROM project_key"]]
+cassettes = ["claude-key-check:1", "claude-skylab-script:2"]
+window = { width = 1260, height = 780 }
+
+[[journey]]
+id = "keys-project-saved"
+about = "Saves and tests a Claude key for the project"
+
+[[journey.step]]
+do = "Open Settings"
+click = { name = "Settings", nth = 1, role = "tabitem" }
+until = [{ chosen = { name = "Settings", nth = 1, role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open This project"
+click = { name = "This project", role = "listitem" }
+until = [{ chosen = { name = "This project", role = "listitem" } }]
+evidence = [{ check = "S12.248", expect = [{ shows = { name = "Add key: Claude", role = "button" } }] }]
+
+[[journey.step]]
+do = "Open Claude's row"
+click = { name = "Add key: Claude", role = "button" }
+until = [{ shows = { name = "Close: Claude", role = "button" } }]
+evidence = [{ check = "S12.248" }]
+
+[[journey.step]]
+do = "Write a key"
+fill = { field = { name = "sk-ant-…", role = "edit" }, text = "sk-ant-api03-qa-project-00000000000000009876" }
+only_the_picture = "the text in the field"
+
+[[journey.step]]
+do = "Save it"
+click = { name = "Save key", role = "button" }
+until = [{ shows = { name = "Test key", role = "button" } }]
+evidence = [{ check = "S12.248" }]
+
+[[journey.step]]
+do = "Test it"
+click = { name = "Test key", role = "button" }
+until = [{ asked = "claude-key-check", times = 1 }]
+evidence = [{ check = "S12.248" }]
+
+[[journey.step]]
+do = "List what the keychain holds"
+harness = ["machine", "keys", "{exports}/keys-saved.txt"]
+until = [{ file = "{exports}/keys-saved.txt", holds = "project" }]
+evidence = [{ check = "S12.248", files = ["{exports}/keys-saved.txt"] }]
+
+[[journey]]
+id = "keys-project-pays"
+about = "Writes a script on the project's key"
+
+[[journey.step]]
+do = "Open Videos"
+click = { name = "Videos", nth = 1, role = "tabitem" }
+until = [{ chosen = { name = "Videos", nth = 1, role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open the video"
+click = { name = "The station that fell on Australia", role = "button" }
+until = [{ shows = { starts = "Generate script", pt = "Gerar roteiro", role = "button" } }]
+
+[[journey.step]]
+do = "Ask for the script"
+click = { starts = "Generate script", pt = "Gerar roteiro", role = "button" }
+until = [{ query = "SELECT count(*) FROM job WHERE kind = 'script_generation' AND state = 'done'", is = "1" }]
+within = 30
+
+[[journey.step]]
+do = "Open Jobs"
+click = { name = "Jobs", role = "tabitem", nth = 1 }
+only_the_picture = "the panel opens"
+
+[[journey.step]]
+do = "Open Costs"
+click = { name = "Costs", role = "tabitem", nth = 1 }
+until = [{ chosen = { name = "Costs", role = "tabitem", nth = 1 } }]
+evidence = [{ check = "S12.249" }]
+
+[[journey]]
+id = "keys-project-removed"
+about = "Removes the key with its budget"
+
+[[journey.step]]
+do = "Open Settings"
+click = { name = "Settings", nth = 1, role = "tabitem" }
+until = [{ chosen = { name = "Settings", nth = 1, role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open This project"
+click = { name = "This project", role = "listitem" }
+until = [{ chosen = { name = "This project", role = "listitem" } }]
+
+[[journey.step]]
+do = "Open Claude's row"
+click = { name = "Change: Claude", role = "button" }
+until = [{ shows = { name = "Close: Claude", role = "button" } }]
+
+[[journey.step]]
+do = "Ask for a budget"
+click = { name = "Change", role = "button" }
+until = [{ shows = { name = "Monthly budget for this key", role = "edit" } }]
+
+[[journey.step]]
+do = "Write 5"
+fill = { field = { name = "Monthly budget for this key", role = "edit" }, text = "5" }
+only_the_picture = "the text in the field"
+
+[[journey.step]]
+do = "Save it"
+press = "enter"
+until = [{ query = "SELECT monthly_micros FROM project_budget WHERE provider = 'claude' AND project_id = (SELECT project_id FROM project_key)", is = "5000000" }]
+evidence = [{ check = "S12.253" }]
+
+[[journey.step]]
+do = "Remove the key"
+click = { name = "Remove", role = "button" }
+until = [{ query = "SELECT count(*) FROM project_key", is = "0" }]
+evidence = [{ check = "S12.253", expect = [{ query = "SELECT count(*) FROM project_budget WHERE provider = 'claude' AND project_id = (SELECT id FROM project WHERE name = 'Archives')", is = "0" }] }]
+
+[[journey.step]]
+do = "List what the keychain holds"
+harness = ["machine", "keys", "{exports}/keys-removed.txt"]
+until = [{ file = "{exports}/keys-removed.txt" }]
+evidence = [{ check = "S12.253", files = ["{exports}/keys-removed.txt"] }]

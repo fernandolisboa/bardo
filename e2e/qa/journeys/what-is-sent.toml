@@ -1,0 +1,89 @@
+about = "What a script and a product's sheet send: nothing of the computer, of another project or of another provider"
+seed = "showcase"
+every_look = false
+window = { width = 1260, height = 1000 }
+prepare = [
+    ["save-keys"],
+    ["put", "no-caps"],
+    ["set", "DELETE FROM budget"],
+    ["set", "DELETE FROM project_budget"],
+]
+cassettes = [
+    "claude-skylab-script:1",
+    "claude-research:1",
+    "claude-product-sheet:1",
+]
+
+[[journey]]
+id = "sent-script"
+about = "Writes a script in one project, with another beside it"
+
+[[journey.step]]
+do = "Say what belongs to other projects"
+harness = ["machine", "never-send", "{cassettes}", "Kitchen Lab", "Product Ads", "Vozes do Mar", "O navio que sumiu duas vezes"]
+until = [{ file = "{cassettes}/never-sent.txt", holds = "Kitchen Lab" }]
+
+[[journey.step]]
+do = "Open Videos"
+click = { name = "Videos", nth = 1, role = "tabitem" }
+until = [{ chosen = { name = "Videos", nth = 1, role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open the video"
+click = { name = "The station that fell on Australia", role = "button" }
+until = [{ shows = { starts = "Generate script", pt = "Gerar roteiro", role = "button" } }]
+
+[[journey.step]]
+do = "Ask for the script"
+click = { starts = "Generate script", pt = "Gerar roteiro", role = "button" }
+until = [{ query = "SELECT count(*) FROM job WHERE kind = 'script_generation' AND state = 'done'", is = "1" }]
+within = 60
+evidence = [{ check = "G07.02" }]
+
+[[journey]]
+id = "sent-photo"
+about = "Adds a phone's photo, which says where it was taken, to a product and researches it"
+
+[[journey.step]]
+do = "Open Products"
+click = { name = "Products", role = "tabitem", nth = 1 }
+until = [{ chosen = { name = "Products", role = "tabitem", nth = 1 } }]
+
+[[journey.step]]
+do = "Ask to add a photo"
+click = { name = "Add image…", role = "button" }
+until = [{ shows = { name = "I may use this picture and the brand it shows in ads.", role = "checkbox" } }]
+
+[[journey.step]]
+do = "Say it may be used"
+click = { name = "I may use this picture and the brand it shows in ads.", role = "checkbox" }
+until = [{ chosen = { name = "I may use this picture and the brand it shows in ads.", role = "checkbox" } }]
+
+[[journey.step]]
+do = "Ask for the file"
+click = { name = "Choose image…", role = "button" }
+only_the_picture = "the window to choose a file"
+
+[[journey.step]]
+do = "Choose the phone's photo"
+choose_file = "{repository}/e2e/qa/files/phone-photo.jpg"
+until = [{ query = "SELECT COUNT(*) FROM product_image i JOIN product p ON p.id = i.product_id WHERE p.name = 'Orbit Desk Lamp' AND length(i.image) = 24411", is = "1" }]
+evidence = [{ check = "G07.02" }]
+
+[[journey.step]]
+do = "Open the sheet"
+click = { name = "Sheet", role = "button" }
+until = [{ chosen = { name = "Sheet", role = "button" } }]
+
+[[journey.step]]
+do = "Research on the web"
+click = { starts = "Research on the web", role = "button" }
+until = [{ shows = { name = "Open the page", role = "hyperlink", nth = 2 } }]
+within = 40
+evidence = [{ check = "G07.02" }]
+
+[[journey.step]]
+do = "List what was asked and what the bodies held"
+harness = ["machine", "sent", "{exports}/what-was-sent.txt", "{cassettes}"]
+until = [{ file = "{exports}/what-was-sent.txt", holds = "Bodies that held any of it: 0" }, { file = "{exports}/what-was-sent.txt", holds = "POST api.anthropic.com/v1/messages" }]
+evidence = [{ check = "G07.02", files = ["{exports}/what-was-sent.txt"] }]

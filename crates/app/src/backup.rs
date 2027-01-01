@@ -156,7 +156,7 @@ impl JobHandler for RestoreHandler {
             .map_err(unexpected)?;
         match self.restore(&payload.from, cx) {
             Ok(true) => {
-                let now = SystemTime::now();
+                let now = bardo_domain::now();
                 if let Err(error) = self.jobs.hold(now, now + RESTART_HOLD) {
                     tracing::warn!("could not keep the database hold: {error}");
                 }
@@ -181,10 +181,10 @@ impl RestoreHandler {
     /// to stop.
     fn restore(&self, from: &Path, cx: &JobContext) -> Result<bool, JobFailure> {
         self.renew_hold()?;
-        let mut renewed = SystemTime::now();
+        let mut renewed = bardo_domain::now();
         let staged = self.backups.stage(from, &mut |progress| {
             if renewed.elapsed().unwrap_or_default() >= self.tick && self.renew_hold().is_ok() {
-                renewed = SystemTime::now();
+                renewed = bardo_domain::now();
             }
             let scaled = u32::from(progress.permille()) * u32::from(UNPACKED) / 1000;
             cx.report_progress(Progress::from_permille(scaled as u16));
@@ -199,7 +199,7 @@ impl RestoreHandler {
         // can be swapped only then.
         loop {
             self.renew_hold()?;
-            let now = SystemTime::now();
+            let now = bardo_domain::now();
             let others = self
                 .jobs
                 .runners(now.checked_sub(RUNNER_ALIVE).unwrap_or(now))
@@ -215,7 +215,7 @@ impl RestoreHandler {
     }
 
     fn renew_hold(&self) -> Result<(), JobFailure> {
-        let now = SystemTime::now();
+        let now = bardo_domain::now();
         match self.jobs.hold(now, now + RESTORE_HOLD) {
             Ok(true) => Ok(()),
             Ok(false) => Err(JobFailure::unexpected("another Bardo holds the database")),
@@ -425,7 +425,7 @@ pub(crate) fn end_cut_short_restores(
         return Ok(());
     }
     jobs.clear_hold()?;
-    let now = SystemTime::now();
+    let now = bardo_domain::now();
     for mut job in jobs.list(owner)? {
         if job.kind() != JobKind::Restore || !job.state().is_active() {
             continue;
@@ -648,7 +648,7 @@ impl Bardo {
         if pending {
             return;
         }
-        let now = SystemTime::now();
+        let now = bardo_domain::now();
         let due = match self.backups.automatic() {
             Ok(saved) => saved.first().is_none_or(|newest| {
                 now.duration_since(newest.created_at)
@@ -751,7 +751,7 @@ impl Bardo {
         if let Some(block) = self.restore_block(&self.jobs()) {
             return Err(BackupStartError::Blocked(block));
         }
-        let now = SystemTime::now();
+        let now = bardo_domain::now();
         if !self.jobs.hold(now, now + RESTORE_HOLD)? {
             return Err(BackupStartError::Blocked(RestoreBlock::Restoring));
         }

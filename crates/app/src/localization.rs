@@ -918,7 +918,7 @@ impl LocalizationHandler {
                 return Ok(false);
             }
 
-            let now = SystemTime::now();
+            let now = bardo_domain::now();
             let mut theme = Theme::suggested(
                 self.owner,
                 target.id,
@@ -1181,6 +1181,9 @@ impl LocalizationHandler {
                 remove_copies(&copied);
                 return Err(unexpected(error));
             }
+            // Saved, it has a folder of its own, which the copies were made
+            // without.
+            self.files.gather(version);
             // And its source's style in use, as its own (#383): what it
             // plans and scores next belongs with what it carries.
             if let Err(error) = crate::style_in_use::carry_style_to_version(
@@ -1272,7 +1275,7 @@ impl LocalizationHandler {
             serde_json::from_str(&generated.text).map_err(|e| not_usable(&e.to_string()))?;
         let adaptation =
             join_adapted(&adapted.sentences, &gaps).map_err(|e| not_usable(&e.to_string()))?;
-        let now = SystemTime::now();
+        let now = bardo_domain::now();
         let generation = Generation {
             id: GenerationId::new(),
             owner: self.owner,
@@ -1880,7 +1883,7 @@ impl Bardo {
             .ok_or(LocalizationError::NothingToPlace)?;
         let words = sentence_words(&adaptation.output, &starts, &narration);
         let times = sentence_times(&words, &narration);
-        let now = SystemTime::now();
+        let now = bardo_domain::now();
         let placed = place_scenes(
             &plan,
             &localization.scene_sentences,
@@ -2112,6 +2115,7 @@ mod tests {
             assert!(h.files.exists(version.id, &copy.file));
             assert!(h.files.exists(source.id, &original.file));
         }
+        assert_eq!(h.files.gathered(), [version.id]);
         // The source is as it was.
         assert_eq!(app.scenes(source.id).unwrap().plan.unwrap(), plan);
 

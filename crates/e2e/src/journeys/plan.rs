@@ -1,6 +1,6 @@
 //! Which looks each file of journeys runs in, and which job runs it.
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 
 use anyhow::{Context as _, ensure};
 use bardo_domain::{InterfaceSize, ThemeFamily, ThemeMode, UiLanguage, UiStyle, UiTheme};
@@ -38,6 +38,8 @@ pub struct Run {
     pub seed: Seed,
     pub prepare: Vec<Vec<String>>,
     pub cassettes: Vec<String>,
+    /// Those of `cassettes` nobody has to ask for.
+    pub upkeep: Vec<String>,
     pub leave_offers: bool,
     pub environment: BTreeMap<String, String>,
     /// The button that puts the tour's offer away, in the run's language.
@@ -297,6 +299,15 @@ fn run(file: &File, mut look: Look, names: &Names, kept: Kept) -> anyhow::Result
     }
     let steps: usize = journeys.iter().map(|journey| journey.step.len()).sum();
     let mut cassettes = file.cassettes.clone();
+    // Of two recordings of one answer, `x` and `x-pt`, the run's language's.
+    let id = |one: &str| one.split(':').next().unwrap_or(one).to_owned();
+    let ids: BTreeSet<String> = cassettes.iter().map(|one| id(one)).collect();
+    let in_portuguese = look.language == UiLanguage::PtBr.tag();
+    cassettes.retain(|one| match id(one).strip_suffix("-pt") {
+        Some(english) => in_portuguese || !ids.contains(english),
+        None => !in_portuguese || !ids.contains(&format!("{}-pt", id(one))),
+    });
+    cassettes.extend(file.upkeep.clone());
     // An installed Bardo asks for a newer one when it opens.
     if !cassettes.iter().any(|id| id.starts_with("bardo-release")) {
         cassettes.push("bardo-release-none".to_owned());
@@ -314,6 +325,7 @@ fn run(file: &File, mut look: Look, names: &Names, kept: Kept) -> anyhow::Result
         seed: file.seed,
         prepare: file.prepare.clone(),
         cassettes,
+        upkeep: file.upkeep.clone(),
         leave_offers: file.leave_offers,
         environment: file.environment.clone(),
         not_now,

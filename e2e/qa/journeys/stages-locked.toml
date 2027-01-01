@@ -1,0 +1,179 @@
+about = "The strip of the stages with the keyboard, where some are locked, under Ask Bardo and on a narrow window"
+seed = "showcase"
+window = { width = 1260, height = 780 }
+prepare = [["save-keys"], ["seed-texts"]]
+every_look = false
+
+[[journey]]
+id = "locked"
+about = "Goes over the locked stages and opens one"
+
+[[journey.step]]
+do = "Open the project switcher"
+click = { name = "Switch project", role = "button" }
+until = [{ shows = { name = "New project…", role = "button" } }]
+
+[[journey.step]]
+do = "Choose Kitchen Lab"
+click = { name = "Kitchen Lab", role = "radiobutton" }
+until = [{ hides = { name = "New project…", role = "button" } }]
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “7 facts about honey you did not know”"
+type = "7 facts about honey you did not know"
+until = [
+    { shows = { name = "7 facts about honey you did not know", role = "text", nth = 1 } },
+    { field = { name = "Search or go to…", role = "edit" }, is = "7 facts about honey you did not know" },
+]
+
+[[journey.step]]
+do = "Open the video"
+click = { name = "7 facts about honey you did not know", role = "text", nth = 1 }
+until = [
+    { shows = { starts = "Publish", role = "tabitem" } },
+    { hides = { name = "Search or go to…", role = "edit" } },
+]
+
+[[journey.step]]
+do = "Open its script"
+click = { starts = "Script", role = "tabitem" }
+until = [{ shows = { name = "Script", role = "edit" } }]
+
+[[journey.step]]
+do = "Put the keys in the script"
+only_the_picture = "the caret is there"
+click = { name = "Script", role = "edit" }
+
+[[journey.step]]
+do = "Press Shift+Tab"
+only_the_picture = "the ring moved"
+press = "shift+tab"
+
+[[journey.step]]
+do = "Press Shift+Tab"
+only_the_picture = "the ring moved"
+press = "shift+tab"
+
+[[journey.step]]
+do = "Press Shift+Tab"
+only_the_picture = "the ring moved"
+press = "shift+tab"
+
+[[journey.step]]
+do = "Press Shift+Tab"
+only_the_picture = "the ring moved"
+press = "shift+tab"
+
+[[journey.step]]
+do = "Go to the strip with Shift+Tab"
+only_the_picture = "the ring moved"
+press = "shift+tab"
+evidence = [{ check = "Q937.02" }]
+
+[[journey.step]]
+do = "Go to the next stage"
+only_the_picture = "the ring moved"
+press = "right"
+evidence = [{ check = "Q937.02" }]
+
+[[journey.step]]
+do = "Go over the locked ones"
+only_the_picture = "the ring moved"
+press = "right"
+evidence = [{ check = "Q937.02" }]
+
+[[journey.step]]
+do = "Go back over them"
+only_the_picture = "the ring moved"
+press = "left"
+evidence = [{ check = "Q937.02" }]
+
+[[journey.step]]
+do = "Open it"
+press = "enter"
+until = [{ shows = { name = "Import recording", role = "button" } }]
+evidence = [{ check = "Q937.02" }]
+
+[[journey.step]]
+do = "Leave the strip by Tab"
+only_the_picture = "the ring moved"
+press = "tab"
+evidence = [{ check = "Q937.02" }]
+
+[[journey]]
+id = "strip-under-ask"
+about = "Opens Ask Bardo over the end of the strip"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “7 facts about honey you did not know”"
+type = "7 facts about honey you did not know"
+until = [
+    { shows = { name = "7 facts about honey you did not know", role = "text", nth = 1 } },
+    { field = { name = "Search or go to…", role = "edit" }, is = "7 facts about honey you did not know" },
+]
+
+[[journey.step]]
+do = "Open the video"
+click = { name = "7 facts about honey you did not know", role = "text", nth = 1 }
+until = [
+    { shows = { starts = "Publish", role = "tabitem" } },
+    { hides = { name = "Search or go to…", role = "edit" } },
+]
+
+[[journey.step]]
+do = "Open its script"
+click = { starts = "Script", role = "tabitem" }
+until = [{ shows = { name = "Script", role = "edit" } }]
+
+[[journey.step]]
+do = "Open Ask Bardo"
+press = "ctrl+f1"
+until = [{ shows = { name = "Search or ask", role = "edit" } }]
+
+[[journey.step]]
+do = "Put the keys in the script"
+only_the_picture = "the caret is there"
+click = { name = "Script", role = "edit" }
+
+[[journey.step]]
+do = "Press Shift+Tab"
+only_the_picture = "the ring moved"
+press = "shift+tab"
+
+[[journey.step]]
+do = "Press Shift+Tab"
+only_the_picture = "the ring moved"
+press = "shift+tab"
+
+[[journey.step]]
+do = "Press Shift+Tab"
+only_the_picture = "the ring moved"
+press = "shift+tab"
+
+[[journey.step]]
+do = "Go to the strip with Shift+Tab"
+only_the_picture = "the ring moved"
+press = "shift+tab"
+evidence = [{ check = "Q937.02" }]
+
+[[journey.step]]
+do = "Go to the last that opens"
+only_the_picture = "the ring moved"
+press = "end"
+evidence = [{ check = "Q937.02" }]
+
+[[journey.step]]
+do = "Go to the first"
+only_the_picture = "the ring moved"
+press = "home"
+evidence = [{ check = "Q937.02" }]

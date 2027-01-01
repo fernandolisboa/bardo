@@ -1,0 +1,129 @@
+about = "A character of the global library, in an ad and in a loose video"
+seed = "showcase"
+window = { width = 1260, height = 1000 }
+prepare = [["save-keys"], ["put", "scenes-table", "no-caps", "lamp-planned", "moon-narrated", "moon-planned", "captain-in-ink"]]
+cassettes = ["bardo-release-none"]
+every_look = false
+
+[[journey]]
+id = "character-global"
+about = "Makes the captain global, and stands her in an ad and in a loose video"
+
+[[journey.step]]
+do = "Open the World"
+click = { name = "World", role = "tabitem" }
+until = [{ chosen = { name = "World", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open the menu of the captain"
+click = { name = "Item actions", role = "button" }
+until = [{ shows = { name = "Make global", role = "menuitem" } }]
+
+[[journey.step]]
+do = "Make her global"
+click = { name = "Make global", role = "menuitem" }
+until = [{ hides = { name = "Make global", role = "menuitem" } }, { shows = { name = "Make global", role = "button" } }]
+
+[[journey.step]]
+do = "Say yes"
+click = { name = "Make global", role = "button" }
+until = [
+    { hides = { name = "Make global", role = "button" } },
+    { query = "SELECT owner_project_id IS NULL FROM character WHERE name = 'Captain Vega'", is = "1" },
+]
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for the video"
+type = "the lamp that"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "the lamp that" },
+    { shows = { name = "The lamp that makes your desk a set", role = "text" } },
+    { hides = { name = "World", role = "text" } },
+]
+
+[[journey.step]]
+do = "Open it"
+press = "enter"
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Pick scene 1"
+click = { starts = "1 · Your desk", pt = "1 · Your desk", role = "listitem" }
+until = [{ chosen = { starts = "1 · Your desk", pt = "1 · Your desk", role = "listitem" } }]
+
+[[journey.step]]
+do = "Show a composed scene"
+click = { name = "Composed", role = "button" }
+until = [{ chosen = { name = "Composed", role = "button" } }, { shows = { name = "Title", pt = "Título", role = "button" } }]
+
+[[journey.step]]
+do = "Open the designs"
+click = { name = "Title", pt = "Título", role = "button" }
+until = [{ shows = { name = "Character", pt = "Personagem", role = "menuitem" } }]
+
+[[journey.step]]
+do = "Choose Character"
+click = { name = "Character", pt = "Personagem", role = "menuitem" }
+until = [{ hides = { name = "Character", pt = "Personagem", role = "menuitem" } }, { chosen = { name = "Captain Vega", role = "button" } }]
+
+[[journey.step]]
+do = "Look at the character and the line about claims"
+only_the_picture = "it comes into view"
+hover = { name = "Captain Vega", role = "button" }
+evidence = [
+    { check = "Q826.06", expect = [{ chosen = { name = "Captain Vega", role = "button" } }, { query = "SELECT owner_project_id IS NULL FROM character WHERE name = 'Captain Vega'", is = "1" }] },
+]
+
+[[journey.step]]
+do = "Open the projects"
+click = { name = "Switch project", role = "button" }
+until = [{ shows = { name = "No project", role = "radiobutton" } }]
+
+[[journey.step]]
+do = "Go to the loose videos"
+click = { name = "No project", role = "radiobutton" }
+until = [{ hides = { name = "No project", role = "radiobutton" } }]
+
+[[journey.step]]
+do = "Open the loose video"
+click = { name = "Continue", role = "button" }
+until = [{ shows = { starts = "Scenes · ", pt = "Scenes · ", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open Scenes"
+click = { starts = "Scenes · ", pt = "Scenes · ", role = "tabitem" }
+until = [{ chosen = { starts = "Scenes · ", pt = "Scenes · ", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Show a composed scene"
+click = { name = "Composed", role = "button" }
+until = [{ chosen = { name = "Composed", role = "button" } }, { shows = { name = "Title", pt = "Título", role = "button" } }]
+
+[[journey.step]]
+do = "Open the designs"
+click = { name = "Title", pt = "Título", role = "button" }
+until = [{ shows = { name = "Character", pt = "Personagem", role = "menuitem" } }]
+
+[[journey.step]]
+do = "Choose Character"
+click = { name = "Character", pt = "Personagem", role = "menuitem" }
+until = [{ hides = { name = "Character", pt = "Personagem", role = "menuitem" } }, { chosen = { name = "Captain Vega", role = "button" } }]
+
+[[journey.step]]
+do = "Look at the character"
+only_the_picture = "it comes into view"
+hover = { name = "Captain Vega", role = "button" }
+evidence = [
+    { check = "Q826.06", expect = [{ chosen = { name = "Captain Vega", role = "button" } }, { query = "SELECT owner_project_id IS NULL FROM character WHERE name = 'Captain Vega'", is = "1" }] },
+]
+
+[[journey.step]]
+do = "Open her in the World"
+click = { starts = "Open Captain Vega", pt = "Abrir Captain Vega", role = "button" }
+until = [{ hides = { name = "Composed", role = "button" } }, { chosen = { name = "Global library", role = "tabitem" } }]
+evidence = [{ check = "Q826.06", expect = [{ chosen = { name = "Global library", role = "tabitem" } }] }]

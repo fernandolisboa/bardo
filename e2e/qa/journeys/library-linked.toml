@@ -1,0 +1,355 @@
+about = "Linked copies that follow their original as it changes: a narrator, a product and a character"
+seed = "showcase"
+window = { width = 1260, height = 780 }
+prepare = [["save-keys"]]
+cassettes = ["elevenlabs-voices:9", "gemini-look:1"]
+every_look = false
+
+[[journey]]
+id = "linked-narrator"
+about = "Changes the tone of a narrator that another project follows"
+
+[[journey.step]]
+do = "Open Narrators"
+click = { name = "Narrators", role = "tabitem", nth = 1 }
+until = [{ chosen = { name = "Narrators", role = "tabitem", nth = 1 } }]
+
+[[journey.step]]
+do = "Open the menu of the item"
+click = { name = "Item actions", role = "button", nth = 1 }
+until = [{ shows = { name = "Bring into the project", role = "menuitem" } }]
+
+[[journey.step]]
+do = "Pick Bring into the project"
+click = { name = "Bring into the project", role = "menuitem" }
+until = [{ shows = { name = "Bring it", role = "button" } }]
+
+[[journey.step]]
+do = "Name the copy"
+fill = { field = { name = "Name in this project", role = "edit" }, text = "Night archivist" }
+until = [{ field = { name = "Name in this project", role = "edit" }, is = "Night archivist" }]
+
+[[journey.step]]
+do = "Bring it"
+click = { name = "Bring it", role = "button" }
+until = [{ shows = { name = "Night archivist", role = "listitem" } }]
+
+[[journey.step]]
+do = "Share it"
+click = { name = "Shareable", role = "checkbox" }
+until = [{ chosen = { name = "Shareable", role = "checkbox" } }]
+
+[[journey.step]]
+do = "Open the project switcher"
+click = { name = "Switch project", role = "button" }
+until = [{ shows = { name = "New project…", role = "button" } }]
+
+[[journey.step]]
+do = "Choose Kitchen Lab"
+click = { name = "Kitchen Lab", role = "radiobutton" }
+until = [{ hides = { name = "New project…", role = "button" } }]
+
+[[journey.step]]
+do = "Open the menu of the item"
+click = { name = "Item actions", role = "button", nth = 1 }
+until = [{ shows = { name = "Import from another project", role = "menuitem" } }]
+
+[[journey.step]]
+do = "Pick Import from another project"
+click = { name = "Import from another project", role = "menuitem" }
+until = [{ shows = { name = "Linked copy", role = "button" } }]
+
+[[journey.step]]
+do = "Bring a linked copy"
+click = { name = "Linked copy", role = "button" }
+until = [{ shows = { name = "Night archivist", role = "listitem" } }]
+
+[[journey.step]]
+do = "See it there"
+only_the_picture = "the row is lit"
+hover = { name = "Templates", role = "tabitem", nth = 1 }
+evidence = [{ check = "S12.216" }]
+
+[[journey.step]]
+do = "Open the project switcher"
+click = { name = "Switch project", role = "button" }
+until = [{ shows = { name = "New project…", role = "button" } }]
+
+[[journey.step]]
+do = "Choose Archives"
+click = { name = "Archives", role = "radiobutton" }
+until = [{ hides = { name = "New project…", role = "button" } }]
+
+[[journey.step]]
+do = "Pick the original"
+click = { starts = "Night archivist", role = "listitem" }
+until = [{ shows = { name = "Shareable", role = "checkbox" } }]
+
+[[journey.step]]
+do = "Write another tone"
+fill = { field = { name = "Tone", role = "edit" }, text = "Dry and quick." }
+until = [{ field = { name = "Tone", role = "edit" }, is = "Dry and quick." }]
+
+[[journey.step]]
+do = "Save it"
+click = { name = "Save changes", role = "button" }
+until = [{ off = { name = "Save changes", role = "button" } }]
+evidence = [{ check = "S12.216" }]
+
+[[journey.step]]
+do = "Open the project switcher"
+click = { name = "Switch project", role = "button" }
+until = [{ shows = { name = "New project…", role = "button" } }]
+
+[[journey.step]]
+do = "Choose Kitchen Lab"
+click = { name = "Kitchen Lab", role = "radiobutton" }
+until = [{ hides = { name = "New project…", role = "button" } }]
+
+[[journey.step]]
+do = "Pick the copy"
+click = { starts = "Night archivist", role = "listitem" }
+until = [{ field = { name = "Tone", role = "edit" }, holds = "Dry and quick." }]
+evidence = [{ check = "S12.216" }]
+
+[[journey]]
+id = "linked-product"
+about = "Changes what a product says and its picture, which another project follows"
+
+[[journey.step]]
+do = "Open the project switcher"
+click = { name = "Switch project", role = "button" }
+until = [{ shows = { name = "New project…", role = "button" } }]
+
+[[journey.step]]
+do = "Choose Archives"
+click = { name = "Archives", role = "radiobutton" }
+until = [{ hides = { name = "New project…", role = "button" } }]
+
+[[journey.step]]
+do = "Open Products"
+click = { name = "Products", role = "tabitem", nth = 1 }
+until = [{ chosen = { name = "Products", role = "tabitem", nth = 1 } }]
+
+[[journey.step]]
+do = "Open the menu of the item"
+click = { name = "Item actions", role = "button", nth = 1 }
+until = [{ shows = { name = "Bring into the project", role = "menuitem" } }]
+
+[[journey.step]]
+do = "Pick Bring into the project"
+click = { name = "Bring into the project", role = "menuitem" }
+until = [{ shows = { name = "Bring it", role = "button" } }]
+
+[[journey.step]]
+do = "Name the copy"
+fill = { field = { name = "Name in this project", role = "edit" }, text = "Lamp of ours" }
+until = [{ field = { name = "Name in this project", role = "edit" }, is = "Lamp of ours" }]
+
+[[journey.step]]
+do = "Bring it"
+click = { name = "Bring it", role = "button" }
+until = [{ shows = { name = "Lamp of ours", role = "listitem" } }]
+
+[[journey.step]]
+do = "Share it"
+click = { name = "Shareable", role = "checkbox" }
+until = [{ chosen = { name = "Shareable", role = "checkbox" } }]
+
+[[journey.step]]
+do = "Open the project switcher"
+click = { name = "Switch project", role = "button" }
+until = [{ shows = { name = "New project…", role = "button" } }]
+
+[[journey.step]]
+do = "Choose Kitchen Lab"
+click = { name = "Kitchen Lab", role = "radiobutton" }
+until = [{ hides = { name = "New project…", role = "button" } }]
+
+[[journey.step]]
+do = "Open the menu of the item"
+click = { name = "Item actions", role = "button", nth = 1 }
+until = [{ shows = { name = "Import from another project", role = "menuitem" } }]
+
+[[journey.step]]
+do = "Pick Import from another project"
+click = { name = "Import from another project", role = "menuitem" }
+until = [{ shows = { name = "Linked copy", role = "button" } }]
+
+[[journey.step]]
+do = "Bring a linked copy"
+click = { name = "Linked copy", role = "button" }
+until = [{ shows = { name = "Lamp of ours", role = "listitem" } }]
+
+[[journey.step]]
+do = "See it there"
+only_the_picture = "the row is lit"
+hover = { name = "Templates", role = "tabitem", nth = 1 }
+evidence = [{ check = "S12.216" }]
+
+[[journey.step]]
+do = "Open the project switcher"
+click = { name = "Switch project", role = "button" }
+until = [{ shows = { name = "New project…", role = "button" } }]
+
+[[journey.step]]
+do = "Choose Archives"
+click = { name = "Archives", role = "radiobutton" }
+until = [{ hides = { name = "New project…", role = "button" } }]
+
+[[journey.step]]
+do = "Say what it is another way"
+only_the_picture = "the field holds it"
+fill = { field = { name = "What it is", role = "edit" }, text = "A lamp with a ring of light." }
+
+[[journey.step]]
+do = "Say another fact"
+only_the_picture = "the field holds it"
+fill = { field = { name = "Facts you stand behind", role = "edit" }, text = "It dims to one percent." }
+
+[[journey.step]]
+do = "Ask to take the logo out"
+click = { name = "Remove logo", role = "button" }
+until = [{ shows = { name = "Cancel", role = "button" } }]
+
+[[journey.step]]
+do = "Take the logo out"
+click = { name = "Remove logo", role = "button", nth = 1 }
+until = [{ hides = { name = "Cancel", role = "button" } }]
+
+[[journey.step]]
+do = "Ask to take an image out"
+click = { name = "Remove image", role = "button", nth = 2 }
+until = [{ shows = { name = "Cancel", role = "button" } }]
+
+[[journey.step]]
+do = "Take the image out"
+click = { name = "Remove image", role = "button", nth = 2 }
+until = [{ hides = { name = "Cancel", role = "button" } }]
+
+[[journey.step]]
+do = "Save it"
+click = { name = "Save changes", role = "button" }
+until = [{ off = { name = "Save changes", role = "button" } }]
+evidence = [{ check = "S12.216" }]
+
+[[journey.step]]
+do = "Open the project switcher"
+click = { name = "Switch project", role = "button" }
+until = [{ shows = { name = "New project…", role = "button" } }]
+
+[[journey.step]]
+do = "Choose Kitchen Lab"
+click = { name = "Kitchen Lab", role = "radiobutton" }
+until = [{ hides = { name = "New project…", role = "button" } }]
+
+[[journey.step]]
+do = "See the copy"
+only_the_picture = "the field is lit"
+hover = { name = "What it is", role = "edit" }
+evidence = [{ check = "S12.216" }]
+
+[[journey.step]]
+do = "See its facts"
+only_the_picture = "the page is rolled there"
+hover = { name = "Facts you stand behind", role = "edit" }
+evidence = [{ check = "S12.216" }]
+
+[[journey.step]]
+do = "See its images"
+only_the_picture = "the page is rolled there"
+wheel = { over = { name = "Facts you stand behind", role = "edit" }, notches = -12 }
+evidence = [{ check = "S12.216" }]
+
+[[journey]]
+id = "linked-character"
+about = "Keeps another picture of a character that another project follows"
+
+[[journey.step]]
+do = "Open the project switcher"
+click = { name = "Switch project", role = "button" }
+until = [{ shows = { name = "New project…", role = "button" } }]
+
+[[journey.step]]
+do = "Choose Archives"
+click = { name = "Archives", role = "radiobutton" }
+until = [{ hides = { name = "New project…", role = "button" } }]
+
+[[journey.step]]
+do = "Open World"
+click = { name = "World", role = "tabitem", nth = 1 }
+until = [{ chosen = { name = "World", role = "tabitem", nth = 1 } }]
+
+[[journey.step]]
+do = "Share Captain Vega"
+click = { name = "Shareable", role = "checkbox" }
+until = [{ chosen = { name = "Shareable", role = "checkbox" } }]
+
+[[journey.step]]
+do = "Open the project switcher"
+click = { name = "Switch project", role = "button" }
+until = [{ shows = { name = "New project…", role = "button" } }]
+
+[[journey.step]]
+do = "Choose Kitchen Lab"
+click = { name = "Kitchen Lab", role = "radiobutton" }
+until = [{ hides = { name = "New project…", role = "button" } }]
+
+[[journey.step]]
+do = "Open the menu of the item"
+click = { name = "Item actions", role = "button", nth = 1 }
+until = [{ shows = { name = "Import from another project", role = "menuitem" } }]
+
+[[journey.step]]
+do = "Pick Import from another project"
+click = { name = "Import from another project", role = "menuitem" }
+until = [{ shows = { name = "Linked copy", role = "button" } }]
+
+[[journey.step]]
+do = "Bring a linked copy"
+click = { name = "Linked copy", role = "button" }
+until = [{ shows = { starts = "Captain Vega", role = "listitem" } }]
+
+[[journey.step]]
+do = "See it there"
+only_the_picture = "the row is lit"
+hover = { name = "Templates", role = "tabitem", nth = 1 }
+evidence = [{ check = "S12.216" }]
+
+[[journey.step]]
+do = "Open the project switcher"
+click = { name = "Switch project", role = "button" }
+until = [{ shows = { name = "New project…", role = "button" } }]
+
+[[journey.step]]
+do = "Choose Archives"
+click = { name = "Archives", role = "radiobutton" }
+until = [{ hides = { name = "New project…", role = "button" } }]
+
+[[journey.step]]
+do = "Draw another picture of the original"
+within = 40
+click = { starts = "Draw picture ·", pt = "Desenhar imagem ·", role = "button" }
+until = [{ shows = { name = "Discard", role = "button" } }]
+
+[[journey.step]]
+do = "Keep it"
+click = { name = "Keep", role = "button" }
+until = [{ hides = { name = "Discard", role = "button" } }]
+evidence = [{ check = "S12.216" }]
+
+[[journey.step]]
+do = "Open the project switcher"
+click = { name = "Switch project", role = "button" }
+until = [{ shows = { name = "New project…", role = "button" } }]
+
+[[journey.step]]
+do = "Choose Kitchen Lab"
+click = { name = "Kitchen Lab", role = "radiobutton" }
+until = [{ hides = { name = "New project…", role = "button" } }]
+
+[[journey.step]]
+do = "See the copy"
+only_the_picture = "the field is lit"
+hover = { name = "Name", role = "edit" }
+evidence = [{ check = "S12.216" }]

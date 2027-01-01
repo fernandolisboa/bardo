@@ -14,11 +14,13 @@
    export CARGO_PROFILE_DEV_DEBUG=0
    cargo build -p bardo-ui --features showcase,qa-replay
    cargo build -p bardo-e2e --features bardo-app/qa-replay
-   mkdir -p /tmp/bardo-qa/program && cp target/debug/bardo target/debug/bardo-e2e /tmp/bardo-qa/program/
+   cargo build -p bardo-ai --bin claude-standin
+   mkdir -p /tmp/bardo-qa/program && cp target/debug/bardo target/debug/bardo-e2e target/debug/claude-standin /tmp/bardo-qa/program/
    ```
 
    Again after a change to `crates/`; a change to a journey or a recording needs neither.
 3. ffmpeg, where `cargo xtask fetch-ffmpeg` puts it or with `--ffmpeg <folder>`.
+4. For the journeys that cut a product out of its photo, the model Bardo downloads, which is in no commit: the `file` of `crates/vision/cutout.toml`, from its `mirror`, into `.models/`.
 
 With no graphics card, `export VK_ICD_FILENAMES=/usr/share/vulkan/icd.d/lvp_icd.json`.
 

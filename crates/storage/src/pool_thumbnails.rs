@@ -57,7 +57,7 @@ impl PoolThumbnails for LocalPoolThumbnails {
     fn thumbnail(&self, candidate: CandidateId) -> Option<PathBuf> {
         let file = self.file(candidate);
         let modified = std::fs::metadata(&file).ok()?.modified().ok()?;
-        fresh(modified, SystemTime::now()).then_some(file)
+        fresh(modified, bardo_domain::now()).then_some(file)
     }
 
     fn bytes(&self, candidate: CandidateId) -> Option<Vec<u8>> {
@@ -68,7 +68,7 @@ impl PoolThumbnails for LocalPoolThumbnails {
         let Ok(entries) = std::fs::read_dir(&self.dir) else {
             return;
         };
-        let now = SystemTime::now();
+        let now = bardo_domain::now();
         for entry in entries.flatten() {
             let old = entry
                 .metadata()
@@ -106,25 +106,25 @@ impl MemoryPoolThumbnails {
 impl PoolThumbnails for MemoryPoolThumbnails {
     fn keep(&self, candidate: CandidateId, jpeg: &[u8]) -> Result<(), RepositoryError> {
         let mut kept = self.kept.lock().unwrap_or_else(|e| e.into_inner());
-        kept.insert(candidate, (jpeg.to_vec(), SystemTime::now()));
+        kept.insert(candidate, (jpeg.to_vec(), bardo_domain::now()));
         Ok(())
     }
 
     fn thumbnail(&self, candidate: CandidateId) -> Option<PathBuf> {
         let kept = self.kept.lock().unwrap_or_else(|e| e.into_inner());
         let (_, at) = kept.get(&candidate)?;
-        fresh(*at, SystemTime::now())
+        fresh(*at, bardo_domain::now())
             .then(|| PathBuf::from(format!("/memory/thumbnails/{candidate}.jpg")))
     }
 
     fn bytes(&self, candidate: CandidateId) -> Option<Vec<u8>> {
         let kept = self.kept.lock().unwrap_or_else(|e| e.into_inner());
         let (jpeg, at) = kept.get(&candidate)?;
-        fresh(*at, SystemTime::now()).then(|| jpeg.clone())
+        fresh(*at, bardo_domain::now()).then(|| jpeg.clone())
     }
 
     fn sweep(&self) {
-        let now = SystemTime::now();
+        let now = bardo_domain::now();
         let mut kept = self.kept.lock().unwrap_or_else(|e| e.into_inner());
         kept.retain(|_, (_, at)| fresh(*at, now));
     }

@@ -1,0 +1,217 @@
+# What the journeys of keys and plans ask for (`plan-*.toml`, `keys-*.toml`): one
+# script of the showcase's Skylab video, as each provider and plan writes it.
+
+[[cassette]]
+id = "claude-skylab-script"
+call = "Claude script of the Skylab video"
+origin = "written"
+capture = false
+why_not_captured = "the words of a journey: the call itself is captured once for each provider"
+
+[[cassette.step]]
+method = "POST"
+host = "api.anthropic.com"
+path = "/v1/messages"
+body = { "/model" = "claude-opus-{version}", "/output_config/format" = { present = false } }
+answer = "e2e/qa/cassettes/answers/plans/claude-script.http"
+
+[[cassette]]
+id = "claude-skylab-script-slow"
+call = "Claude script that takes half a minute, while another job waits its turn"
+origin = "written"
+capture = false
+why_not_captured = "the words of a journey: the call itself is captured once for each provider"
+
+[[cassette.step]]
+method = "POST"
+host = "api.anthropic.com"
+path = "/v1/messages"
+body = { "/model" = "claude-opus-{version}", "/output_config/format" = { present = false } }
+answer = "e2e/qa/cassettes/answers/plans/claude-script.http"
+wait_ms = 30000
+
+[[cassette]]
+id = "openai-skylab-script"
+call = "OpenAI script of the Skylab video"
+origin = "written"
+capture = false
+why_not_captured = "the words of a journey: the call itself is captured once for each provider"
+
+[[cassette.step]]
+method = "POST"
+host = "api.openai.com"
+path = "/v1/responses"
+body = { "/model" = "gpt-6.{version}", "/text/format/type" = "text" }
+answer = "e2e/qa/cassettes/answers/plans/openai-script.http"
+
+[[cassette]]
+id = "gemini-skylab-script"
+call = "Gemini script of the Skylab video"
+origin = "written"
+capture = false
+why_not_captured = "the words of a journey: the call itself is captured once for each provider"
+
+[[cassette.step]]
+method = "POST"
+host = "generativelanguage.googleapis.com"
+path = "/v1beta/models/{gemini-4-neon|gemini-4-carbon|gemini-helium}:streamGenerateContent"
+body = { "/generationConfig/responseMimeType" = "text/plain" }
+answer = "e2e/qa/cassettes/answers/plans/gemini-script.http"
+
+[[cassette]]
+id = "chatgpt-skylab-script"
+call = "ChatGPT plan script of the Skylab video"
+auth = "plan"
+origin = "written"
+capture = false
+why_not_captured = "a plan: a runner signs in to nobody's plan"
+
+[[cassette.step]]
+method = "POST"
+host = "api.openai.com"
+path = "/v1/responses"
+body = { "/model" = "gpt-6{version}", "/text/format/type" = "text" }
+answer = "e2e/qa/cassettes/answers/plans/chatgpt-script.http"
+
+# A whole sign-in to ChatGPT: `machine browser-answers` writes the token
+# answer, which holds the nonce of that sign-in.
+[[cassette]]
+id = "chatgpt-sign-in"
+call = "ChatGPT plan sign-in, its token answered by the run"
+origin = "written"
+capture = false
+why_not_captured = "a plan: a runner signs in to nobody's plan"
+
+[[cassette.step]]
+method = "POST"
+host = "auth.openai.com"
+path = "/api/accounts/oauth/token"
+answer = "e2e/qa/cassettes/answers/plans/chatgpt-token.json"
+
+[[cassette.step]]
+method = "GET"
+host = "auth.openai.com"
+path = "/.well-known/jwks.json"
+answer = "crates/ai/tests/fixtures/chatgpt-plan/jwks.json"
+
+[[cassette]]
+id = "chatgpt-sign-out"
+call = "ChatGPT plan sign-out"
+origin = "written"
+capture = false
+why_not_captured = "a plan: a runner signs in to nobody's plan"
+
+[[cassette.step]]
+method = "POST"
+host = "auth.openai.com"
+path = "/api/accounts/oauth/revoke"
+answer = "e2e/qa/cassettes/answers/plans/chatgpt-revoked.http"
+
+[[cassette]]
+id = "chatgpt-models"
+call = "The models of a ChatGPT plan"
+auth = "plan"
+origin = "written"
+capture = false
+why_not_captured = "a plan: a runner signs in to nobody's plan"
+
+[[cassette.step]]
+method = "GET"
+host = "api.openai.com"
+path = "/v1/models"
+answer = "e2e/qa/cassettes/answers/plans/chatgpt-models.json"
+many = true
+
+[[cassette]]
+id = "chatgpt-tiny-answer"
+call = "ChatGPT plan check, one word"
+auth = "plan"
+origin = "written"
+capture = false
+why_not_captured = "a plan: a runner signs in to nobody's plan"
+
+[[cassette.step]]
+method = "POST"
+host = "api.openai.com"
+path = "/v1/responses"
+body = { "/model" = "gpt-6{version}", "/input" = "Say ok." }
+answer = "crates/ai/tests/fixtures/chatgpt-plan-text/plan-prose.http"
+
+[[cassette]]
+id = "chatgpt-themes"
+call = "ChatGPT plan ideas, JSON by schema"
+auth = "plan"
+origin = "written"
+capture = false
+why_not_captured = "a plan: a runner signs in to nobody's plan"
+
+[[cassette.step]]
+method = "POST"
+host = "api.openai.com"
+path = "/v1/responses"
+body = { "/model" = "gpt-6{version}", "/text/format/type" = "json_schema" }
+answer = "e2e/qa/cassettes/answers/plans/chatgpt-themes.http"
+
+[[cassette]]
+id = "chatgpt-limit-then-key"
+call = "ChatGPT plan at its limit, then the same script on the OpenAI key"
+origin = "written"
+capture = false
+why_not_captured = "a plan: a runner signs in to nobody's plan"
+
+[[cassette.step]]
+method = "POST"
+host = "api.openai.com"
+path = "/v1/responses"
+body = { "/model" = "gpt-6{version}" }
+answer = "crates/ai/tests/fixtures/chatgpt-plan-text/plan-usage-limit.http"
+
+[[cassette.step]]
+method = "POST"
+host = "api.openai.com"
+path = "/v1/responses"
+body = { "/model" = "gpt-6{version}" }
+answer = "e2e/qa/cassettes/answers/plans/openai-script.http"
+
+[[cassette]]
+id = "chatgpt-unavailable"
+call = "ChatGPT plan out of reach for a moment"
+auth = "plan"
+origin = "written"
+capture = false
+why_not_captured = "a plan: a runner signs in to nobody's plan"
+
+[[cassette.step]]
+method = "POST"
+host = "api.openai.com"
+path = "/v1/responses"
+body = { "/model" = "gpt-6{version}" }
+answer = "crates/ai/tests/fixtures/chatgpt-plan-text/plan-bare-503.http"
+
+[[cassette]]
+id = "jev-three-ideas"
+call = "JEV ranks the three ideas a plan suggested"
+origin = "written"
+capture = false
+why_not_captured = "the ideas of a journey: the decision itself is captured once"
+
+[[cassette.step]]
+method = "POST"
+host = "api.typesafe.ai"
+path = "/v1/systemone"
+body = { "/questions/t0_hook" = { present = true } }
+answer = "e2e/qa/cassettes/answers/plans/jev-ideas.json"
+
+[[cassette]]
+id = "openai-lamp-sheet"
+call = "The lamp's product sheet, from a research"
+origin = "written"
+capture = false
+why_not_captured = "a plan: a runner signs in to nobody's plan"
+
+[[cassette.step]]
+method = "POST"
+host = "api.openai.com"
+path = "/v1/responses"
+body = { "/model" = "gpt-6{version}", "/text/format/schema/properties/claims" = { present = true } }
+answer = "e2e/qa/cassettes/answers/plans/openai-sheet.http"

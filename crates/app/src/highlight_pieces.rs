@@ -9,7 +9,7 @@
 
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
-use std::time::{Duration, SystemTime};
+use std::time::Duration;
 
 use bardo_domain::{
     HeardSound, HighlightId, HighlightPiece, HighlightPieceId, HighlightPieceRepository, ProfileId,
@@ -165,7 +165,7 @@ impl PieceCutter {
                     .filter(|sound| held(sound))
                     .map(|sound| in_piece(*sound, cut.start, cut.length))
                     .collect(),
-                made_at: SystemTime::now(),
+                made_at: bardo_domain::now(),
                 dub: None,
             };
             let before = self.pieces.highlight_piece(order.project)?;

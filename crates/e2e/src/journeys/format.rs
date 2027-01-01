@@ -27,6 +27,11 @@ pub struct File {
     /// (`bardo-e2e cassettes pack`).
     #[serde(default)]
     pub cassettes: Vec<String>,
+    /// What Bardo asks in its own time (a post's numbers, an account read
+    /// again): answered after `cassettes`, and not missed when it is not
+    /// asked.
+    #[serde(default)]
+    pub upkeep: Vec<String>,
     /// Off for journeys whose result no look changes: they run once.
     #[serde(default = "yes")]
     pub every_look: bool,
@@ -161,6 +166,9 @@ pub struct Step {
     pub bardo: Option<Life>,
     /// A `bardo-e2e` command. Bardo must be closed.
     pub harness: Option<Vec<String>>,
+    /// A `bardo-e2e` command run beside Bardo, open or not: what happens
+    /// around it (the clock, the network's page, a file that goes).
+    pub beside: Option<Vec<String>>,
     pub resize: Option<[u32; 2]>,
 
     /// What the step brings about, all of it. Waited for.
@@ -221,6 +229,9 @@ pub struct Element {
     pub role: Option<String>,
     /// The element it is in, by name: a card's group, a dialog.
     pub within: Option<Box<Target>>,
+    /// What stands right under the panel it scrolls in: it is rolled clear
+    /// of it before the action, for the tree also places what is hidden.
+    pub above: Option<Box<Target>>,
     /// Which one, from 1 and in the tree's order, where no name tells.
     pub nth: Option<usize>,
     /// Where on it, from 0 to 1 across and down; its middle otherwise.
@@ -246,6 +257,11 @@ pub struct Drag {
     pub to: Option<Target>,
     /// Pixels at 100%, in place of `to`.
     pub by: Option<[i32; 2]>,
+    /// A key held all along: `alt`, `ctrl` or `shift`.
+    pub holding: Option<String>,
+    /// Seconds the pointer rests where it got to before it lets go: what a
+    /// video has to show of a drag.
+    pub rest: Option<f32>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -530,6 +546,7 @@ impl Step {
             self.choose_file.is_some(),
             self.bardo.is_some(),
             self.harness.is_some(),
+            self.beside.is_some(),
             self.resize.is_some(),
         ]
         .iter()
@@ -559,11 +576,18 @@ impl Step {
             (true, None) if actions == 0 && self.evidence.is_empty() => {
                 found.push("it does nothing".to_owned());
             }
-            (true, None) if actions == 1 && !waits && self.nothing_happens.is_none() => found.push(
-                "say what it brings about (`until`), or why only the picture tells \
+            (true, None)
+                if actions == 1
+                    && !waits
+                    && self.beside.is_none()
+                    && self.nothing_happens.is_none() =>
+            {
+                found.push(
+                    "say what it brings about (`until`), or why only the picture tells \
                  (`only_the_picture`)"
-                    .to_owned(),
-            ),
+                        .to_owned(),
+                )
+            }
             (_, Some(_)) if waits => {
                 found.push("nothing was on screen to compare a picture with".to_owned());
             }
@@ -579,6 +603,13 @@ impl Step {
             && drag.to.is_some() == drag.by.is_some()
         {
             found.push("a drag goes `to` something or `by` pixels".to_owned());
+        }
+        if let Some(Drag {
+            holding: Some(key), ..
+        }) = &self.drag
+            && !["alt", "ctrl", "shift"].contains(&key.as_str())
+        {
+            found.push(format!("a drag holds alt, ctrl or shift, not {key}"));
         }
         for condition in self.conditions() {
             found.extend(condition.problem());
@@ -739,6 +770,9 @@ impl Element {
         {
             return Some(format!("{role} is no role"));
         }
-        self.within.as_ref()?.element().problem()
+        [&self.within, &self.above]
+            .into_iter()
+            .flatten()
+            .find_map(|other| other.element().problem())
     }
 }

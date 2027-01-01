@@ -307,6 +307,20 @@ answer = "e2e/qa/cassettes/answers/picture.http"
 media = { file = "e2e/qa/cassettes/media/picture-wide.jpg" }
 
 [[cassette]]
+id = "pexels-footage-thumbnail"
+call = "A thumbnail of a Pexels clip, from its host"
+origin = "written"
+capture = false
+why_not_captured = "a file of our own: the bank's file is not kept in the repository"
+
+[[cassette.step]]
+method = "GET"
+host = "vod-progressive.akamaized.net"
+path = "/{file...}"
+answer = "e2e/qa/cassettes/answers/picture.http"
+media = { file = "e2e/qa/cassettes/media/picture-wide.jpg" }
+
+[[cassette]]
 id = "pexels-footage-file"
 call = "A clip downloaded from Pexels"
 origin = "written"
@@ -453,3 +467,78 @@ method = "GET"
 host = "publish.x.com"
 path = "/oembed"
 answer = "crates/banks/fixtures/oembed-x.json"
+
+[[cassette]]
+id = "find-preview-nasa"
+call = "A find of the showcase has its preview downloaded again, once the kept one is a day old"
+origin = "written"
+capture = false
+why_not_captured = "a find the seed made up: its address leads nowhere"
+
+[[cassette.step]]
+method = "GET"
+host = "images-assets.nasa.gov"
+path = "/seed/{find}-thumb.jpg"
+answer = "e2e/qa/cassettes/answers/picture.http"
+many = true
+media = { file = "e2e/qa/cassettes/media/picture-wide.jpg" }
+
+[[cassette]]
+id = "find-preview-commons"
+call = "A find of the showcase has its preview downloaded again, once the kept one is a day old"
+origin = "written"
+capture = false
+why_not_captured = "a find the seed made up: its address leads nowhere"
+
+[[cassette.step]]
+method = "GET"
+host = "thumb.wikimedia.org"
+path = "/seed/{find}-thumb.jpg"
+answer = "e2e/qa/cassettes/answers/picture.http"
+many = true
+media = { file = "e2e/qa/cassettes/media/picture-wide.jpg" }
+
+[[cassette]]
+id = "find-preview-commons-clip"
+call = "A find of the showcase has its preview downloaded again, once the kept one is a day old"
+origin = "written"
+capture = false
+why_not_captured = "a find the seed made up: its address leads nowhere"
+
+[[cassette.step]]
+method = "GET"
+host = "upload.wikimedia.org"
+path = "/seed/{find}-thumb.jpg"
+answer = "e2e/qa/cassettes/answers/picture.http"
+many = true
+media = { file = "e2e/qa/cassettes/media/picture-wide.jpg" }
+
+[[cassette]]
+id = "find-preview-pexels"
+call = "A find of the showcase has its preview downloaded again, once the kept one is a day old"
+origin = "written"
+capture = false
+why_not_captured = "a find the seed made up: its address leads nowhere"
+
+[[cassette.step]]
+method = "GET"
+host = "vod-progressive.akamaized.net"
+path = "/seed/{find}-thumb.jpg"
+answer = "e2e/qa/cassettes/answers/picture.http"
+many = true
+media = { file = "e2e/qa/cassettes/media/picture-wide.jpg" }
+
+[[cassette]]
+id = "find-preview-pixabay"
+call = "A find of the showcase has its preview downloaded again, once the kept one is a day old"
+origin = "written"
+capture = false
+why_not_captured = "a find the seed made up: its address leads nowhere"
+
+[[cassette.step]]
+method = "GET"
+host = "cdn.pixabay.com"
+path = "/seed/{find}-thumb.jpg"
+answer = "e2e/qa/cassettes/answers/picture.http"
+many = true
+media = { file = "e2e/qa/cassettes/media/picture-wide.jpg" }

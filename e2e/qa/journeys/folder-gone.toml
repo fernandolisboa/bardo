@@ -1,0 +1,86 @@
+about = "A project whose folder is gone"
+seed = "showcase"
+window = { width = 1260, height = 780 }
+every_look = false
+prepare = [["save-keys"]]
+cassettes = ["claude-skylab-script:2"]
+
+[[journey]]
+id = "folder-gone"
+about = "Says so, gives it a new folder, and works again"
+
+[[journey.step]]
+do = "Close Bardo"
+bardo = "close"
+
+[[journey.step]]
+do = "Take the project's folder away"
+harness = ["machine", "move", "{projects}/Archives", "{work}/old-archives"]
+
+[[journey.step]]
+do = "Open Bardo"
+bardo = "open"
+
+[[journey.step]]
+do = "Show what it offers"
+hover = { name = "Make a new folder here…", role = "button" }
+only_the_picture = "it rolls into view"
+evidence = [{ check = "N02.02" }]
+
+[[journey.step]]
+do = "Ask for a new folder"
+click = { name = "Make a new folder here…", role = "button" }
+until = [{ window = "file" }]
+
+[[journey.step]]
+do = "Say where"
+choose_file = "{work}"
+until = [{ hides = { name = "Locate…", role = "button" } }]
+within = 30
+evidence = [{ check = "N02.02" }]
+
+[[journey.step]]
+do = "Open Videos"
+click = { name = "Videos", nth = 1, role = "tabitem" }
+until = [{ chosen = { name = "Videos", nth = 1, role = "tabitem" } }]
+evidence = [{ check = "N02.02" }]
+
+[[journey.step]]
+do = "Open a video"
+click = { name = "The probe that never came back", role = "button" }
+until = [{ shows = { starts = "Scenes", pt = "Cenas", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open its scenes"
+click = { starts = "Scenes", pt = "Cenas", role = "tabitem" }
+only_the_picture = "the stage is open"
+evidence = [{ check = "N02.02" }]
+
+[[journey.step]]
+do = "Open its render"
+click = { starts = "Render", pt = "Render", role = "tabitem" }
+only_the_picture = "the stage is open"
+evidence = [{ check = "N02.02" }]
+
+[[journey.step]]
+do = "Read its notices"
+click = { starts = "See all", pt = "Ver", role = "button" }
+only_the_picture = "they open"
+evidence = [{ check = "N02.02" }]
+
+[[journey.step]]
+do = "Go back to the videos"
+click = { name = "All videos", role = "button" }
+until = [{ shows = { name = "New video", role = "button" } }]
+
+[[journey.step]]
+do = "Open one to write"
+click = { name = "The station that fell on Australia", role = "button" }
+until = [{ shows = { starts = "Generate script", pt = "Gerar roteiro", role = "button" } }]
+
+[[journey.step]]
+do = "Ask for its script"
+click = { starts = "Generate script", pt = "Gerar roteiro", role = "button" }
+until = [{ query = "SELECT count(*) FROM job WHERE kind = 'script_generation' AND state = 'done'", is = "1" }]
+within = 30
+evidence = [{ check = "N02.02" }]

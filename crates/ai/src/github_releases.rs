@@ -111,7 +111,7 @@ fn rate_limit_reset(response: &HttpResponse) -> Option<SystemTime> {
         .header("retry-after")
         .and_then(|value| value.trim().parse::<u64>().ok())
     {
-        return Some(SystemTime::now() + Duration::from_secs(seconds));
+        return Some(bardo_domain::now() + Duration::from_secs(seconds));
     }
     response
         .header("x-ratelimit-reset")

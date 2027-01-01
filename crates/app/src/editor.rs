@@ -47,7 +47,7 @@
 use std::collections::HashMap;
 use std::path::PathBuf;
 use std::sync::Arc;
-use std::time::{Duration, Instant, SystemTime};
+use std::time::{Duration, Instant};
 
 use bardo_domain::{
     AspectRatio, AudioLane, CROP_STEPS, CaptionHighlight, CaptionLanguage, CaptionSources,
@@ -2267,6 +2267,7 @@ pub(crate) fn timeline_plan(
                 depth,
                 slowed,
                 offset: item.source.from(),
+                last_frame: item.source.last_frame(),
                 finish: timeline.clip_finish(index),
             };
             let faces = view.faces.as_ref().filter(|_| item.shows_piece());
@@ -2302,6 +2303,7 @@ pub(crate) fn timeline_plan(
             depth: None,
             slowed: None,
             offset: Duration::ZERO,
+            last_frame: None,
             finish: Finish::None,
         });
     }
@@ -3308,7 +3310,7 @@ impl Bardo {
         if view.timeline.as_ref().is_some_and(|cut| !cut.is_empty())
             && let Err(error) = self
                 .themes
-                .cut_opened(project, whole_millis(SystemTime::now()))
+                .cut_opened(project, whole_millis(bardo_domain::now()))
         {
             tracing::warn!(%error, "could not note that a cut was opened");
         }
@@ -3441,7 +3443,7 @@ impl Bardo {
             project,
             self.profile.id,
             basis,
-            SystemTime::now(),
+            bardo_domain::now(),
         ))
     }
 
@@ -5085,6 +5087,7 @@ pub(crate) mod testing {
 #[cfg(test)]
 mod tests {
     use std::sync::atomic::Ordering;
+    use std::time::SystemTime;
 
     use bardo_domain::JobState;
     use bardo_media::ffmpeg::ClipSource;

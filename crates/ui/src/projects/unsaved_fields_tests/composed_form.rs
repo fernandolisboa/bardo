@@ -463,3 +463,44 @@ fn a_prompt_under_a_new_form_is_still_the_scenes(cx: &mut TestAppContext) {
     e.compose(0);
     assert_eq!(e.draft(0).title, "Agua fria");
 }
+
+/// The word picked with the keyboard leaves with the list it was in: the
+/// keyboard goes back to *Pick a word*, not to the top of the window.
+#[gpui_kit::test]
+fn a_word_picked_by_key_gives_the_keyboard_back(cx: &mut TestAppContext) {
+    let folder = tempfile::tempdir().unwrap();
+    let mut e = Open::new(folder.path(), false, cx);
+    let last = e.last();
+    e.video(e.video, Stage::Scenes);
+    e.pick(last);
+    let pick: &'static str = format!("composed-pick-word-{}", last * 100 + 90).leak();
+    let on_the_button = |e: &mut Open| {
+        let on = (e.cx).update(|window, cx| kit::reach::seen::focused(window, cx));
+        let at = e.cx.debug_bounds(pick).expect(pick);
+        on.is_some_and(|on| at.contains(&on.bounds.center()))
+    };
+    for _ in 0..150 {
+        kit::reach::seen::tab(false, e.cx);
+        if on_the_button(&mut e) {
+            break;
+        }
+    }
+    assert!(on_the_button(&mut e), "Tab reaches it");
+    let before = e.draft(last);
+    // A button answers as the key comes up.
+    let enter = |e: &mut Open| {
+        e.cx.simulate_keystrokes("enter");
+        e.cx.simulate_event(gpui_kit::KeyUpEvent {
+            keystroke: gpui_kit::Keystroke::parse("enter").unwrap(),
+        });
+        e.cx.run_until_parked();
+    };
+    enter(&mut e);
+    // *With the scene*, then the first word it may be on.
+    for _ in 0..2 {
+        kit::reach::seen::tab(false, e.cx);
+    }
+    enter(&mut e);
+    assert_ne!(e.draft(last).title_cue, before.title_cue);
+    assert!(on_the_button(&mut e));
+}

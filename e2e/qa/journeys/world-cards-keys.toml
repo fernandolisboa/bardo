@@ -1,0 +1,60 @@
+about = "Cards two across, in the order they are read"
+seed = "showcase"
+window = { width = 1900, height = 1000 }
+prepare = [["save-keys"], ["seed-world"]]
+
+[[journey]]
+id = "cards-in-order"
+about = "Goes through cards two across with the arrows"
+only_in = ["palco"]
+
+[[journey.step]]
+do = "Open World"
+click = { name = "World", role = "tabitem", nth = 1 }
+until = [{ shows = { name = "New character", role = "button" } }]
+
+[[journey.step]]
+do = "Open the places"
+click = { name = "Places", role = "button" }
+until = [{ shows = { starts = "The archive", role = "listitem" } }]
+
+[[journey.step]]
+do = "Open the second"
+click = { starts = "The bridge", role = "listitem" }
+until = [{ chosen = { starts = "The bridge", role = "listitem" } }]
+
+[[journey.step]]
+do = "Press left"
+press = "left"
+until = [{ chosen = { starts = "The archive", role = "listitem" } }]
+evidence = [{ check = "Q988.08" }]
+
+[[journey.step]]
+do = "Press right"
+press = "right"
+until = [{ chosen = { starts = "The bridge", role = "listitem" } }]
+evidence = [{ check = "Q988.08" }]
+
+[[journey.step]]
+do = "Press right"
+press = "right"
+until = [{ chosen = { starts = "The dish", role = "listitem" } }]
+evidence = [{ check = "Q988.08" }]
+
+[[journey.step]]
+do = "Press right"
+press = "right"
+until = [{ chosen = { starts = "The pier", role = "listitem" } }]
+evidence = [{ check = "Q988.08" }]
+
+[[journey.step]]
+do = "Press left"
+press = "left"
+until = [{ chosen = { starts = "The dish", role = "listitem" } }]
+evidence = [{ check = "Q988.08" }]
+
+[[journey.step]]
+do = "Press left"
+press = "left"
+until = [{ chosen = { starts = "The bridge", role = "listitem" } }]
+evidence = [{ check = "Q988.08" }]

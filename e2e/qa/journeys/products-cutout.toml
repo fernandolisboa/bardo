@@ -1,0 +1,565 @@
+about = "Bardo cuts a product out of its photo: the model downloaded, the cut stopped, kept, taken back, and what the ad shows of it"
+seed = "showcase"
+window = { width = 1260, height = 1040 }
+prepare = [["put", "lamp-planned", "lamp-on-plain-ground", "no-caps", "scenes-table"]]
+cassettes = ["bardo-release-none", "cutout-model-offline:1", "cutout-model-slow:1", "cutout-model:1"]
+every_look = false
+minutes = 20
+
+[[journey]]
+id = "cutout-ad-before"
+about = "Composes the ad with the photo on a card"
+
+[[journey.step]]
+do = "Open the project switcher"
+click = { name = "Switch project", role = "button" }
+until = [{ shows = { name = "New project…", role = "button" } }]
+
+[[journey.step]]
+do = "Open Archives"
+click = { name = "Archives", role = "radiobutton" }
+until = [{ hides = { name = "New project…", role = "button" } }]
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for the ad"
+type = "the lamp that"
+until = [{ shows = { name = "The lamp that makes your desk a set", role = "text" } }, { hides = { name = "World", role = "text" } }]
+
+[[journey.step]]
+do = "Open it"
+press = "enter"
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Pick a product shot"
+click = { starts = "3 · It has", role = "listitem" }
+until = [{ chosen = { starts = "3 · It has", role = "listitem" } }]
+
+[[journey.step]]
+do = "Compose what waits"
+click = { starts = "Compose now", nth = 1, role = "button" }
+within = 30
+until = [{ hides = { starts = "Compose now", role = "button" } }, { query = "SELECT COUNT(*) FROM job WHERE state IN ('queued', 'running')", is = "0" }]
+evidence = [{ check = "N03.02" }]
+
+[[journey.step]]
+do = "Look at the end card"
+click = { starts = "5 · Get", role = "listitem" }
+until = [{ chosen = { starts = "5 · Get", role = "listitem" } }]
+evidence = [{ check = "N03.02" }]
+
+[[journey]]
+id = "cutout-none"
+about = "Has no network, then stops the download"
+
+[[journey.step]]
+do = "Open Products"
+click = { name = "Products", role = "tabitem" }
+until = [{ chosen = { name = "Products", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open Jobs"
+click = { name = "Jobs", role = "tabitem" }
+until = [{ shows = { name = "Project", role = "combobox" } }]
+
+[[journey.step]]
+do = "Open its list of projects"
+click = { name = "Project", role = "combobox" }
+until = [{ shows = { name = "Not for a project", role = "text" } }]
+
+[[journey.step]]
+do = "Show the jobs of every project"
+click = { name = "All projects", role = "text" }
+until = [{ hides = { name = "Not for a project", role = "text" } }]
+
+[[journey.step]]
+do = "Roll to the images"
+only_the_picture = "the page rolls"
+hover = { name = "Add image…", role = "button" }
+
+[[journey.step]]
+do = "Cut out with no network"
+click = { name = "Cut out", role = "button" }
+until = [
+    { shows = { name = "Cut out again", role = "button" } },
+    { query = "SELECT state FROM job WHERE kind = 'product_cutout' ORDER BY rowid DESC LIMIT 1", is = "failed" },
+    { no_file = "{local}/models/**/*" },
+]
+
+[[journey.step]]
+do = "Roll to the images"
+only_the_picture = "the page rolls"
+hover = { name = "Add image…", role = "button" }
+evidence = [
+    { check = "Q300.04", expect = [{ shows = { name = "Cut out again", role = "button" } }, { no_file = "{local}/models/**/*" }, { query = "SELECT cutout IS NULL FROM product_image WHERE product_id = (SELECT id FROM product WHERE name = 'Orbit Desk Lamp') AND position = 0", is = "1" }] },
+]
+
+[[journey.step]]
+do = "Cut out again"
+click = { name = "Cut out again", role = "button" }
+until = [{ shows = { name = "Cancel", role = "button" } }, { hides = { name = "Cut out again", role = "button" } }]
+evidence = [{ check = "Q300.04" }]
+
+[[journey.step]]
+do = "Stop the download"
+click = { name = "Cancel", nth = 1, role = "button" }
+within = 20
+until = [
+    { shows = { name = "Cut out again", role = "button" } },
+    { query = "SELECT state FROM job WHERE kind = 'product_cutout' ORDER BY rowid DESC LIMIT 1", is = "cancelled" },
+    { no_file = "{local}/models/**/*" },
+]
+evidence = [
+    { check = "Q300.04", expect = [{ shows = { name = "Cut out again", role = "button" } }, { no_file = "{local}/models/**/*" }, { query = "SELECT cutout IS NULL FROM product_image WHERE product_id = (SELECT id FROM product WHERE name = 'Orbit Desk Lamp') AND position = 0", is = "1" }] },
+]
+
+[[journey]]
+id = "cutout-first"
+about = "Downloads the model and cuts"
+
+[[journey.step]]
+do = "Open Products"
+click = { name = "Products", role = "tabitem" }
+until = [{ chosen = { name = "Products", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Roll to the images"
+only_the_picture = "the page rolls"
+hover = { name = "Add image…", role = "button" }
+
+[[journey.step]]
+do = "Open Jobs"
+click = { name = "Jobs", role = "tabitem" }
+until = [{ shows = { name = "Project", role = "combobox" } }]
+
+[[journey.step]]
+do = "Open its list of projects"
+click = { name = "Project", role = "combobox" }
+until = [{ shows = { name = "Not for a project", role = "text" } }]
+
+[[journey.step]]
+do = "Show the jobs of every project"
+click = { name = "All projects", role = "text" }
+until = [{ hides = { name = "Not for a project", role = "text" } }]
+
+[[journey.step]]
+do = "Cut the product out"
+click = { name = "Cut out", role = "button" }
+until = [{ shows = { name = "Cancel", role = "button" } }, { query = "SELECT state FROM job WHERE kind = 'product_cutout' ORDER BY rowid DESC LIMIT 1", is = "running" }]
+evidence = [{ check = "Q300.01" }]
+
+[[journey.step]]
+do = "Turn to its sheet while it cuts"
+click = { name = "Sheet", role = "button" }
+until = [{ chosen = { name = "Sheet", role = "button" } }, { query = "SELECT state FROM job WHERE kind = 'product_cutout' ORDER BY rowid DESC LIMIT 1", is = "running" }]
+evidence = [{ check = "Q300.01" }]
+
+[[journey.step]]
+do = "Turn back"
+click = { name = "Brief", role = "button" }
+until = [{ chosen = { name = "Brief", role = "button" } }]
+
+[[journey.step]]
+do = "Wait for the cut"
+hover = { name = "Brief", role = "button" }
+within = 120
+until = [
+    { shows = { name = "Use the cutout", role = "button" } },
+    { file = "{local}/models/**/*.onnx" },
+    { query = "SELECT state FROM job WHERE kind = 'product_cutout' ORDER BY rowid DESC LIMIT 1", is = "done" },
+]
+
+[[journey.step]]
+do = "Roll to the images"
+only_the_picture = "the page rolls"
+hover = { name = "Use the cutout", role = "button" }
+evidence = [
+    { check = "Q300.01", expect = [{ shows = { name = "Use the cutout", role = "button" } }, { shows = { name = "Stay with the card", role = "button" } }, { file = "{local}/models/**/*.onnx" }] },
+]
+
+[[journey]]
+id = "cutout-closed"
+about = "Closes Bardo while it cuts"
+
+[[journey.step]]
+do = "Open Products"
+click = { name = "Products", role = "tabitem" }
+until = [{ chosen = { name = "Products", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Roll to the images"
+only_the_picture = "the page rolls"
+hover = { name = "Add image…", role = "button" }
+
+[[journey.step]]
+do = "Stay with the card"
+click = { name = "Stay with the card", role = "button" }
+until = [{ hides = { name = "Stay with the card", role = "button" } }]
+
+[[journey.step]]
+do = "Cut it out again"
+click = { starts = "Cut out", role = "button" }
+until = [
+    { shows = { name = "Cancel", nth = 1, role = "button" } },
+    { query = "SELECT state FROM job WHERE kind = 'product_cutout' ORDER BY rowid DESC LIMIT 1", is = "running" },
+]
+
+[[journey.step]]
+do = "Close Bardo half-way"
+bardo = "close"
+
+[[journey.step]]
+do = "Open it again"
+bardo = "open"
+until = [{ shows = { name = "Settings", nth = 1, role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open Products"
+click = { name = "Products", role = "tabitem" }
+until = [{ chosen = { name = "Products", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Roll to the images"
+only_the_picture = "the page rolls"
+hover = { name = "Add image…", role = "button" }
+evidence = [
+    { check = "Q300.05", expect = [{ query = "SELECT cutout IS NULL FROM product_image WHERE product_id = (SELECT id FROM product WHERE name = 'Orbit Desk Lamp') AND position = 0", is = "1" }] },
+]
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for the ad"
+type = "the lamp that"
+until = [{ shows = { name = "The lamp that makes your desk a set", role = "text" } }, { hides = { name = "World", role = "text" } }]
+
+[[journey.step]]
+do = "Open it"
+press = "enter"
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+evidence = [
+    { check = "Q300.05", expect = [{ query = "SELECT s.shot_file IS NOT NULL FROM scene s JOIN scene_plan p ON p.id = s.plan_id JOIN video_project v ON v.id = p.project_id WHERE v.title LIKE 'The lamp%' AND s.position = 2", is = "1" }] },
+]
+
+[[journey.step]]
+do = "Open Products"
+click = { name = "Products", role = "tabitem" }
+until = [{ chosen = { name = "Products", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Wait for the cut"
+within = 120
+until = [
+    { shows = { name = "Use the cutout", role = "button" } },
+    { query = "SELECT state FROM job WHERE kind = 'product_cutout' ORDER BY rowid DESC LIMIT 1", is = "done" },
+]
+
+[[journey.step]]
+do = "Roll to the images"
+only_the_picture = "the page rolls"
+hover = { name = "Use the cutout", role = "button" }
+evidence = [
+    { check = "Q300.05", expect = [{ query = "SELECT cutout IS NULL FROM product_image WHERE product_id = (SELECT id FROM product WHERE name = 'Orbit Desk Lamp') AND position = 0", is = "1" }] },
+]
+
+[[journey]]
+id = "cutout-use"
+about = "Uses the cutout in the ad, then takes it away"
+
+[[journey.step]]
+do = "Open Products"
+click = { name = "Products", role = "tabitem" }
+until = [{ chosen = { name = "Products", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Roll to the images"
+only_the_picture = "the page rolls"
+hover = { name = "Add image…", role = "button" }
+
+[[journey.step]]
+do = "Use the cutout"
+click = { name = "Use the cutout", role = "button" }
+until = [
+    { shows = { name = "Go back to the card", role = "button" } },
+    { query = "SELECT cutout IS NOT NULL FROM product_image WHERE product_id = (SELECT id FROM product WHERE name = 'Orbit Desk Lamp') AND position = 0", is = "1" },
+]
+evidence = [
+    { check = "Q300.02", expect = [{ query = "SELECT hex(substr(image, -16, 4)) || length(image) FROM product_image WHERE product_id = (SELECT id FROM product WHERE name = 'Orbit Desk Lamp') AND position = 0", is = "7FC7AA8480215" }, { query = "SELECT cutout IS NOT NULL FROM product_image WHERE product_id = (SELECT id FROM product WHERE name = 'Orbit Desk Lamp') AND position = 0", is = "1" }] },
+]
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for the ad"
+type = "the lamp that"
+until = [{ shows = { name = "The lamp that makes your desk a set", role = "text" } }, { hides = { name = "World", role = "text" } }]
+
+[[journey.step]]
+do = "Open it"
+press = "enter"
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+evidence = [
+    { check = "Q300.02", expect = [{ shows = { starts = "Compose now (2)", role = "button" } }] },
+    { check = "N03.02", expect = [{ shows = { starts = "Compose now (2)", role = "button" } }] },
+]
+
+[[journey.step]]
+do = "Pick the product shot"
+click = { starts = "3 · It has", role = "listitem" }
+until = [{ chosen = { starts = "3 · It has", role = "listitem" } }]
+
+[[journey.step]]
+do = "Compose what waits"
+click = { starts = "Compose now", nth = 1, role = "button" }
+within = 30
+until = [{ hides = { starts = "Compose now", role = "button" } }, { query = "SELECT COUNT(*) FROM job WHERE state IN ('queued', 'running')", is = "0" }]
+evidence = [
+    { check = "Q300.02", expect = [{ chosen = { name = "Cut out", role = "button" } }, { query = "SELECT COUNT(*) FROM cost_record WHERE at > (SELECT created_at FROM job WHERE kind = 'product_cutout' ORDER BY rowid DESC LIMIT 1)", is = "0" }] },
+]
+
+[[journey.step]]
+do = "Look at the end card"
+click = { starts = "5 · Get", role = "listitem" }
+until = [{ chosen = { starts = "5 · Get", role = "listitem" } }]
+evidence = [{ check = "Q300.02" }]
+
+[[journey.step]]
+do = "Look at the product shot"
+click = { starts = "3 · It has", role = "listitem" }
+until = [{ chosen = { starts = "3 · It has", role = "listitem" } }]
+evidence = [{ check = "Q300.02" }, { check = "N03.02" }]
+
+[[journey.step]]
+do = "Look at Costs"
+click = { name = "Costs", role = "tabitem" }
+until = [{ chosen = { name = "Costs", role = "tabitem" } }]
+evidence = [{ check = "Q300.02" }]
+
+[[journey]]
+id = "cutout-screen"
+about = "Marks the photo as a screen"
+
+[[journey.step]]
+do = "Open Products"
+click = { name = "Products", role = "tabitem" }
+until = [{ chosen = { name = "Products", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Roll to the images"
+only_the_picture = "the page rolls"
+hover = { name = "Add image…", role = "button" }
+
+[[journey.step]]
+do = "Mark it as a screen"
+click = { name = "Screen", nth = 1, role = "button" }
+until = [{ chosen = { name = "Screen", nth = 1, role = "button" } }]
+evidence = [{ check = "N03.02" }]
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for the ad"
+type = "the lamp that"
+until = [{ shows = { name = "The lamp that makes your desk a set", role = "text" } }, { hides = { name = "World", role = "text" } }]
+
+[[journey.step]]
+do = "Open it"
+press = "enter"
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+evidence = [{ check = "N03.02", expect = [{ shows = { starts = "Compose now (2)", role = "button" } }] }]
+
+[[journey.step]]
+do = "Pick the product shot"
+click = { starts = "3 · It has", role = "listitem" }
+until = [{ chosen = { starts = "3 · It has", role = "listitem" } }]
+
+[[journey.step]]
+do = "Compose what waits"
+click = { starts = "Compose now", nth = 1, role = "button" }
+within = 30
+until = [{ hides = { starts = "Compose now", role = "button" } }, { query = "SELECT COUNT(*) FROM job WHERE state IN ('queued', 'running')", is = "0" }]
+
+[[journey.step]]
+do = "Look at the end card"
+click = { starts = "5 · Get", role = "listitem" }
+until = [{ chosen = { starts = "5 · Get", role = "listitem" } }]
+evidence = [{ check = "N03.02" }]
+
+[[journey.step]]
+do = "Look at the product shot"
+click = { starts = "3 · It has", role = "listitem" }
+until = [{ chosen = { starts = "3 · It has", role = "listitem" } }]
+evidence = [{ check = "N03.02" }]
+
+[[journey]]
+id = "cutout-again"
+about = "Cuts with no download, then a photo whose product runs off its edge"
+
+[[journey.step]]
+do = "Open the project switcher"
+click = { name = "Switch project", role = "button" }
+until = [{ shows = { name = "New project…", role = "button" } }]
+
+[[journey.step]]
+do = "Open Product Ads"
+click = { name = "Product Ads", role = "radiobutton" }
+until = [{ hides = { name = "New project…", role = "button" } }]
+
+[[journey.step]]
+do = "Open Products"
+click = { name = "Products", role = "tabitem" }
+until = [{ chosen = { name = "Products", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Name it"
+fill = { field = { name = "Name", role = "edit" }, text = "Tide Bottle" }
+until = [{ field = { name = "Name", role = "edit" }, is = "Tide Bottle" }]
+
+[[journey.step]]
+do = "Say what it is"
+fill = { field = { name = "What it is", role = "edit" }, text = "A steel bottle that keeps water cold for a day." }
+until = [{ field = { name = "What it is", role = "edit" }, is = "A steel bottle that keeps water cold for a day." }]
+
+[[journey.step]]
+do = "Say who it is for"
+fill = { field = { name = "Who it is for", role = "edit" }, text = "People who train outside." }
+until = [{ field = { name = "Who it is for", role = "edit" }, is = "People who train outside." }]
+
+[[journey.step]]
+do = "Create it"
+click = { name = "Create product", role = "button" }
+until = [{ shows = { name = "Tide Bottle", role = "listitem" } }]
+
+[[journey.step]]
+do = "Ask to add a photo"
+click = { name = "Add image…", role = "button" }
+until = [{ shows = { name = "I may use this picture and the brand it shows in ads.", role = "checkbox" } }]
+
+[[journey.step]]
+do = "Say it may be used"
+click = { name = "I may use this picture and the brand it shows in ads.", role = "checkbox" }
+until = [{ chosen = { name = "I may use this picture and the brand it shows in ads.", role = "checkbox" } }]
+
+[[journey.step]]
+do = "Ask for the file"
+only_the_picture = "Windows' own window opens"
+click = { name = "Choose image…", role = "button" }
+
+[[journey.step]]
+do = "Choose the photo"
+choose_file = "{repository}/e2e/qa/files/product-on-plain-ground.png"
+until = [{ shows = { name = "Cut out", role = "button" } }]
+
+[[journey.step]]
+do = "Cut it out"
+click = { name = "Cut out", role = "button" }
+until = [{ shows = { name = "Cancel", role = "button" } }, { query = "SELECT state FROM job WHERE kind = 'product_cutout' ORDER BY rowid DESC LIMIT 1", is = "running" }]
+evidence = [{ check = "Q300.03" }]
+
+[[journey.step]]
+do = "Wait for the cut"
+within = 120
+until = [
+    { shows = { name = "Use the cutout", role = "button" } },
+    { query = "SELECT state FROM job WHERE kind = 'product_cutout' ORDER BY rowid DESC LIMIT 1", is = "done" },
+]
+
+[[journey.step]]
+do = "Roll to the images"
+only_the_picture = "the page rolls"
+hover = { name = "Use the cutout", role = "button" }
+evidence = [{ check = "Q300.03", expect = [{ shows = { name = "Use the cutout", role = "button" } }, { asked = "cutout-model", times = 0 }] }]
+
+[[journey.step]]
+do = "Start another product"
+click = { name = "New product", role = "button" }
+until = [{ shows = { name = "Create product", role = "button" } }]
+
+[[journey.step]]
+do = "Name it"
+fill = { field = { name = "Name", role = "edit" }, text = "Cut Bottle" }
+until = [{ field = { name = "Name", role = "edit" }, is = "Cut Bottle" }]
+
+[[journey.step]]
+do = "Say what it is"
+fill = { field = { name = "What it is", role = "edit" }, text = "A steel bottle that keeps water cold for a day." }
+until = [{ field = { name = "What it is", role = "edit" }, is = "A steel bottle that keeps water cold for a day." }]
+
+[[journey.step]]
+do = "Say who it is for"
+fill = { field = { name = "Who it is for", role = "edit" }, text = "People who train outside." }
+until = [{ field = { name = "Who it is for", role = "edit" }, is = "People who train outside." }]
+
+[[journey.step]]
+do = "Create it"
+click = { name = "Create product", role = "button" }
+until = [{ shows = { name = "Cut Bottle", role = "listitem" } }]
+
+[[journey.step]]
+do = "Ask to add a photo"
+click = { name = "Add image…", role = "button" }
+until = [{ shows = { name = "I may use this picture and the brand it shows in ads.", role = "checkbox" } }]
+
+[[journey.step]]
+do = "Say it may be used"
+click = { name = "I may use this picture and the brand it shows in ads.", role = "checkbox" }
+until = [{ chosen = { name = "I may use this picture and the brand it shows in ads.", role = "checkbox" } }]
+
+[[journey.step]]
+do = "Ask for the file"
+only_the_picture = "Windows' own window opens"
+click = { name = "Choose image…", role = "button" }
+
+[[journey.step]]
+do = "Choose the photo"
+choose_file = "{repository}/e2e/qa/files/product-off-the-edge.png"
+until = [{ shows = { name = "Cut out", role = "button" } }]
+
+[[journey.step]]
+do = "Cut it out"
+click = { name = "Cut out", role = "button" }
+until = [{ shows = { name = "Cancel", role = "button" } }, { query = "SELECT state FROM job WHERE kind = 'product_cutout' ORDER BY rowid DESC LIMIT 1", is = "running" }]
+
+[[journey.step]]
+do = "Wait for the cut"
+within = 120
+until = [
+    { shows = { name = "Use the cutout", role = "button" } },
+    { query = "SELECT state FROM job WHERE kind = 'product_cutout' ORDER BY rowid DESC LIMIT 1", is = "done" },
+]
+
+[[journey.step]]
+do = "Roll to the images"
+only_the_picture = "the page rolls"
+hover = { name = "Use the cutout", role = "button" }
+evidence = [{ check = "Q300.07" }]
+
+[[journey.step]]
+do = "Use it all the same"
+click = { name = "Use the cutout", role = "button" }
+until = [{ shows = { name = "Go back to the card", role = "button" } }]
+evidence = [
+    { check = "Q300.07", expect = [{ query = "SELECT COUNT(*) FROM product_image i JOIN product p ON p.id = i.product_id WHERE p.name = 'Cut Bottle' AND i.cutout IS NOT NULL", is = "1" }] },
+]
+
+[[journey.step]]
+do = "Go back to the card"
+click = { name = "Go back to the card", role = "button" }
+until = [{ hides = { name = "Go back to the card", role = "button" } }]
+evidence = [
+    { check = "Q300.07", expect = [{ shows = { name = "Cut out", role = "button" } }, { query = "SELECT COUNT(*) FROM product_image i JOIN product p ON p.id = i.product_id WHERE p.name = 'Cut Bottle' AND i.cutout IS NOT NULL", is = "0" }] },
+]

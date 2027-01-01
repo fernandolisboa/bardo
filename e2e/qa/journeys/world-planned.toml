@@ -1,0 +1,295 @@
+about = "Scenes planned and drawn with who was picked, and a place and a character of the plan kept for other videos"
+seed = "showcase"
+window = { width = 1260, height = 780 }
+prepare = [["save-keys"], ["seed-texts"]]
+cassettes = [
+    "claude-scene-plan-world:3",
+    "gemini-object:1",
+    "gemini-look:1",
+    "gemini-look-again:1",
+    "gemini-place:1",
+    "gemini-pictures-nano-banana-3:10",
+    "gemini-picture-scene-slow:1",
+]
+every_look = false
+
+[[journey]]
+id = "world-planned"
+about = "Plans with a character, a place and an object, draws, and keeps what the plan made up"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “The probe that never came back”"
+type = "The probe that never came back"
+until = [
+    { shows = { name = "The probe that never came back", role = "text", nth = 1 } },
+    { field = { name = "Search or go to…", role = "edit" }, is = "The probe that never came back" },
+]
+
+[[journey.step]]
+do = "Open the video"
+click = { name = "The probe that never came back", role = "text", nth = 1 }
+until = [
+    { shows = { starts = "Script", pt = "Roteiro", role = "tabitem" } },
+    { hides = { name = "Search or go to…", role = "edit" } },
+]
+
+[[journey.step]]
+do = "Go to Scenes"
+click = { starts = "Scenes", pt = "Cenas", role = "tabitem" }
+until = [{ chosen = { starts = "Scenes", pt = "Cenas", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open who appears"
+click = { starts = "Who appears", pt = "Quem aparece", role = "button" }
+until = [{ shows = { name = "Visual style", role = "combobox" } }]
+
+[[journey.step]]
+do = "Pick Brass compass"
+click = { name = "+ Brass compass", role = "button" }
+until = [{ hides = { name = "+ Brass compass", role = "button" } }]
+
+[[journey.step]]
+do = "Close the settings"
+click = { name = "Close", role = "button" }
+until = [{ hides = { name = "Visual style", role = "combobox" } }]
+
+[[journey.step]]
+do = "Ask to plan"
+click = { starts = "Plan again", pt = "Planejar de novo", role = "button" }
+until = [{ shows = { starts = "Plan again and discard", pt = "Planejar de novo e descartar", role = "button" } }]
+
+[[journey.step]]
+do = "Say the files may go"
+click = { starts = "Plan again and discard", pt = "Planejar de novo e descartar", role = "button" }
+until = [{ shows = { name = "Continue anyway", role = "button" } }]
+
+[[journey.step]]
+do = "Say the cap may be passed"
+within = 40
+click = { name = "Continue anyway", role = "button" }
+until = [{ query = "SELECT state FROM job WHERE kind = 'scene_plan' ORDER BY rowid DESC LIMIT 1", is = "done" }]
+
+[[journey.step]]
+do = "Open scene 1"
+click = { starts = "1 ·", role = "listitem" }
+until = [{ chosen = { starts = "1 ·", role = "listitem" } }]
+
+[[journey.step]]
+do = "See the captain and the bridge, from the World"
+only_the_picture = "the panel is rolled there"
+hover = { starts = "Draw portrait again", pt = "Desenhar o retrato de novo", role = "button" }
+evidence = [{ check = "S12.188" }, { check = "S12.197" }]
+
+[[journey.step]]
+do = "See that 8 pictures are missing"
+only_the_picture = "the button is lit"
+hover = { starts = "Generate 8 images", pt = "Gerar 8 imagens", role = "button" }
+evidence = [{ check = "S12.197" }, { check = "S12.188" }]
+
+[[journey.step]]
+do = "Draw them"
+click = { starts = "Generate 8 images", pt = "Gerar 8 imagens", role = "button" }
+until = [{ shows = { name = "Continue anyway", role = "button" } }]
+
+[[journey.step]]
+do = "Say the cap may be passed"
+within = 60
+click = { name = "Continue anyway", role = "button" }
+until = [{ shows = { name = "Scenes · 5 of 5 images", pt = "Cenas · 5 de 5 imagens", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open scene 4"
+click = { starts = "4 ·", role = "listitem" }
+until = [{ chosen = { starts = "4 ·", role = "listitem" } }]
+
+[[journey.step]]
+do = "See the place of the plan"
+only_the_picture = "the panel is rolled there"
+hover = { name = "Save to World", role = "button", nth = 1 }
+evidence = [{ check = "S12.200" }]
+
+[[journey.step]]
+do = "Save the place to the World"
+only_the_picture = "the place is tagged"
+click = { name = "Save to World", role = "button", nth = 1 }
+evidence = [{ check = "S12.200" }]
+
+[[journey.step]]
+do = "Save the engineer too"
+click = { name = "Save to World", role = "button" }
+until = [{ hides = { name = "Save to World", role = "button" } }]
+evidence = [{ check = "S12.189" }]
+
+[[journey.step]]
+do = "Open who appears"
+click = { starts = "Who appears", pt = "Quem aparece", role = "button" }
+until = [{ shows = { name = "Visual style", role = "combobox" } }]
+
+[[journey.step]]
+do = "See the engineer picked"
+only_the_picture = "the field is lit"
+hover = { name = "Instruction for this video", pt = "Instrução para este vídeo", role = "edit", nth = 2 }
+evidence = [{ check = "S12.189" }]
+
+[[journey.step]]
+do = "See the room picked"
+only_the_picture = "the panel is rolled there"
+hover = { name = "Instruction for this video", pt = "Instrução para este vídeo", role = "edit", nth = 4 }
+evidence = [{ check = "S12.200" }]
+
+[[journey.step]]
+do = "Close the settings"
+click = { name = "Close", role = "button" }
+until = [{ hides = { name = "Visual style", role = "combobox" } }]
+
+[[journey.step]]
+do = "Change what the place looks like"
+click = { name = "Edit place", pt = "Editar lugar", role = "button" }
+until = [{ shows = { name = "Save prompt", role = "button" } }]
+
+[[journey.step]]
+do = "Write another place"
+only_the_picture = "the field holds it"
+fill = { field = { name = "The listening room", role = "edit" }, text = "A wide white room with rows of desks" }
+
+[[journey.step]]
+do = "Save it"
+click = { name = "Save prompt", role = "button" }
+until = [{ hides = { name = "Save prompt", role = "button" } }]
+
+[[journey.step]]
+do = "See it is the video's own again"
+only_the_picture = "the button is lit"
+hover = { name = "Edit place", pt = "Editar lugar", role = "button" }
+evidence = [{ check = "S12.200" }]
+
+[[journey.step]]
+do = "Open Costs"
+click = { name = "Costs", role = "tabitem", nth = 1 }
+until = [{ chosen = { name = "Costs", role = "tabitem", nth = 1 } }]
+evidence = [
+    { check = "S12.197", expect = [{ query = "SELECT COUNT(*) FROM cost_record WHERE purpose = 'world_picture' AND video_title = 'The probe that never came back'", is = "2" }] },
+]
+
+[[journey]]
+id = "world-second"
+about = "Plans another video with the same picks, and keeps its engineer for every project"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “The cent that should not exist”"
+type = "The cent that should not exist"
+until = [
+    { shows = { name = "The cent that should not exist", role = "text", nth = 1 } },
+    { field = { name = "Search or go to…", role = "edit" }, is = "The cent that should not exist" },
+]
+
+[[journey.step]]
+do = "Open the video"
+click = { name = "The cent that should not exist", role = "text", nth = 1 }
+until = [
+    { shows = { starts = "Script", pt = "Roteiro", role = "tabitem" } },
+    { hides = { name = "Search or go to…", role = "edit" } },
+]
+
+[[journey.step]]
+do = "Open who appears"
+click = { starts = "Who appears", pt = "Quem aparece", role = "button" }
+until = [{ shows = { name = "Visual style", role = "combobox" } }]
+
+[[journey.step]]
+do = "Pick Captain Vega"
+click = { name = "+ Captain Vega", role = "button" }
+until = [{ hides = { name = "+ Captain Vega", role = "button" } }]
+
+[[journey.step]]
+do = "Pick The bridge"
+click = { name = "+ The bridge", role = "button" }
+until = [{ hides = { name = "+ The bridge", role = "button" } }]
+
+[[journey.step]]
+do = "Pick Brass compass"
+click = { name = "+ Brass compass", role = "button" }
+until = [{ hides = { name = "+ Brass compass", role = "button" } }]
+
+[[journey.step]]
+do = "Close the settings"
+click = { name = "Close", role = "button" }
+until = [{ hides = { name = "Visual style", role = "combobox" } }]
+
+[[journey.step]]
+do = "Plan its scenes"
+within = 40
+click = { starts = "Plan scenes", pt = "Planejar cenas", role = "button" }
+until = [{ shows = { starts = "Generate 6 images", pt = "Gerar 6 imagens", role = "button" } }]
+
+[[journey.step]]
+do = "See that only the engineer is missing"
+only_the_picture = "the button is lit"
+hover = { starts = "Generate 6 images", pt = "Gerar 6 imagens", role = "button" }
+evidence = [{ check = "S12.198" }]
+
+[[journey.step]]
+do = "Draw them"
+within = 60
+click = { starts = "Generate 6 images", pt = "Gerar 6 imagens", role = "button" }
+until = [{ shows = { name = "Scenes · 5 of 5 images", pt = "Cenas · 5 de 5 imagens", role = "tabitem" } }]
+evidence = [{ check = "S12.198" }]
+
+[[journey.step]]
+do = "Open scene 4"
+click = { starts = "4 ·", role = "listitem" }
+until = [{ chosen = { starts = "4 ·", role = "listitem" } }]
+
+[[journey.step]]
+do = "See the engineer"
+only_the_picture = "the panel is rolled there"
+hover = { name = "Save to World", role = "button", nth = 1 }
+evidence = [{ check = "S12.189" }]
+
+[[journey.step]]
+do = "Draw the scene again"
+only_the_picture = "the scene says it is being drawn"
+click = { starts = "Draw again", pt = "Desenhar de novo", role = "button" }
+
+[[journey.step]]
+do = "See that nothing can be saved meanwhile"
+only_the_picture = "the button is lit"
+hover = { name = "Edit prompt", role = "button" }
+evidence = [{ check = "S12.189", expect = [{ hides = { name = "Save to World", role = "button", nth = 1 } }] }]
+
+[[journey.step]]
+do = "Wait for it"
+within = 60
+until = [{ query = "SELECT state FROM job ORDER BY rowid DESC LIMIT 1", is = "done" }]
+
+[[journey.step]]
+do = "Save the engineer for every project"
+only_the_picture = "the engineer is tagged"
+click = { name = "Save to global library", role = "button", nth = 2 }
+
+[[journey.step]]
+do = "See it"
+only_the_picture = "the panel is rolled there"
+hover = { name = "Edit look", role = "button" }
+evidence = [{ check = "S12.189" }]
+
+[[journey.step]]
+do = "Open the global library"
+click = { name = "Global library", role = "tabitem" }
+until = [{ chosen = { name = "Global library", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open its World"
+click = { name = "World", role = "tabitem", nth = 2 }
+until = [{ shows = { starts = "The engineer", role = "listitem" } }]
+evidence = [{ check = "S12.189" }]

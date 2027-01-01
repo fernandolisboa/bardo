@@ -1,0 +1,42 @@
+about = "The Claude plan first, with no key for the research"
+seed = "showcase"
+prepare = [["machine", "stand-in", "claude", "claude-plan/signed-in", "e2e/qa/plans/claude-script"], ["set", "UPDATE user_profile SET claude_route = 'claude-plan'"]]
+window = { width = 1260, height = 780 }
+
+[[journey]]
+id = "plan-claude-no-key"
+about = "Opens the plan's row, which warns that research has nobody to do it"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “Settings”"
+type = "Settings"
+until = [{ field = { name = "Search or go to…", role = "edit" }, is = "Settings" }, { shows = { name = "Settings", role = "text", pt = "Configurações" } }]
+not_in = ["pt-BR"]
+
+[[journey.step]]
+do = "Write “Configurações”"
+type = "Configurações"
+until = [{ field = { name = "Search or go to…", role = "edit" }, is = "Configurações" }, { shows = { name = "Settings", role = "text", pt = "Configurações" } }]
+only_in = ["pt-BR"]
+
+[[journey.step]]
+do = "Go to Settings"
+click = { name = "Settings", role = "text", pt = "Configurações" }
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Open Keys and plans"
+click = { name = "Keys and plans", role = "listitem" }
+until = [{ hides = { name = "Keys and plans", role = "listitem" } }]
+only_in = ["narrow"]
+
+[[journey.step]]
+do = "Open Claude plan's row"
+click = { name = "Details: Claude plan", role = "button", pt = "Detalhes: Plano Claude" }
+only_the_picture = "the row opens"
+evidence = [{ check = "S12.885", look = true }]

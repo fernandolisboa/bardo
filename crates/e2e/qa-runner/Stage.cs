@@ -20,27 +20,37 @@ sealed class Stage(string program, string repository, string cassettes, string w
         Path.Combine(Folder(Environment.SpecialFolder.MyDocuments), "Bardo"),
         Path.Combine(Folder(Environment.SpecialFolder.UserProfile), "Bardo"),
     ];
+    // Where the plans' own installers put their programs: `machine stand-in`
+    // plays one there (`crates/e2e/src/accounts.rs`).
+    static readonly string[] PlanPrograms =
+    [
+        Path.Combine(Folder(Environment.SpecialFolder.UserProfile), ".local", "bin"),
+        Path.Combine(Folder(Environment.SpecialFolder.LocalApplicationData), "agy"),
+    ];
     static string Projects => ProjectFolders.FirstOrDefault(Directory.Exists) ?? ProjectFolders[0];
 
     public string Bardo { get; } = Path.Combine(program, "bardo.exe");
     readonly string harness = Path.Combine(program, "bardo-e2e.exe");
     public string Tool(string name) => Directory.EnumerateFiles(Path.Combine(program, "ffmpeg"), name, SearchOption.AllDirectories).First();
 
-    /// `{exports}/x`, `{data}`, `{projects}`, `{documents}`, `{work}` (the
-    /// journeys' own files) and `{repository}` in a path.
+    /// `{exports}/x`, `{data}`, `{local}`, `{projects}`, `{documents}`, `{work}` (the
+    /// journeys' own files), `{program}` (where Bardo is installed), `{repository}` and `{cassettes}`
+    /// (the run's recordings and requests) in a path.
     public string Fill(string text) => text
-        .Replace("{exports}", Exports).Replace("{data}", Roaming).Replace("{projects}", Projects)
-        .Replace("{documents}", Folder(Environment.SpecialFolder.MyDocuments)).Replace("{work}", work).Replace("{repository}", repository);
+        .Replace("{exports}", Exports).Replace("{data}", Roaming).Replace("{local}", Local).Replace("{projects}", Projects)
+        .Replace("{documents}", Folder(Environment.SpecialFolder.MyDocuments)).Replace("{work}", work).Replace("{program}", program).Replace("{repository}", repository).Replace("{cassettes}", cassettes);
 
-    /// The files a path stands for: `*` in its last piece, `**/` before it.
+    /// The files a path stands for: `*` in a piece of it, `**` in place of one
+    /// for every folder under it.
     public List<string> Files(string pattern)
     {
         var path = Fill(pattern).Replace('/', '\\');
-        var (folder, name) = (Path.GetDirectoryName(path)!, Path.GetFileName(path));
-        var deep = Path.GetFileName(folder) == "**";
-        if (deep) folder = Path.GetDirectoryName(folder)!;
-        if (!Directory.Exists(folder)) return [];
-        return Directory.EnumerateFiles(folder, name, deep ? SearchOption.AllDirectories : SearchOption.TopDirectoryOnly).Order().ToList();
+        List<string> folders = [Path.GetPathRoot(path)!];
+        foreach (var piece in Path.GetDirectoryName(path)![folders[0].Length..].Split('\\', StringSplitOptions.RemoveEmptyEntries))
+            folders = piece == "**" ? folders.SelectMany(one => Directory.EnumerateDirectories(one, "*", SearchOption.AllDirectories).Prepend(one)).ToList()
+                : piece.Contains('*') ? folders.SelectMany(one => Directory.EnumerateDirectories(one, piece)).ToList()
+                : folders.Select(one => Path.Combine(one, piece)).Where(Directory.Exists).ToList();
+        return folders.SelectMany(one => Directory.EnumerateFiles(one, Path.GetFileName(path))).Order().ToList();
     }
 
     /// A Bardo as new, its recordings in place, seeded and in the run's look.
@@ -52,7 +62,7 @@ sealed class Stage(string program, string repository, string cassettes, string w
             one.WaitForExit(15_000);
         }
         Command("schtasks.exe", 60, "/Delete", "/F", "/TN", $"Bardo publishing agent ({Environment.UserName})");
-        foreach (var folder in ProjectFolders.Concat([Roaming, Local, Exports, cassettes, work])) Remove(folder);
+        foreach (var folder in ProjectFolders.Concat(PlanPrograms).Concat([Roaming, Local, Exports, cassettes, work])) Remove(folder);
         Vault.Empty();
         Directory.CreateDirectory(work);
         Harness(["cassettes", "pack", cassettes, .. run.Cassettes]);
@@ -82,14 +92,38 @@ sealed class Stage(string program, string repository, string cassettes, string w
             RedirectStandardError = true,
             StandardOutputEncoding = System.Text.Encoding.UTF8,
         })!;
-        var said = process.StandardOutput.ReadToEndAsync();
-        var error = process.StandardError.ReadToEndAsync();
+        var (said, error) = (new Said(), new Said());
+        process.OutputDataReceived += (_, line) => said.Add(line.Data);
+        process.ErrorDataReceived += (_, line) => error.Add(line.Data);
+        process.BeginOutputReadLine();
+        process.BeginErrorReadLine();
         if (!process.WaitForExit(seconds * 1000))
         {
             process.Kill(true);
             throw new Stop($"{Path.GetFileName(file)} {string.Join(' ', arguments)} did not end within {seconds} s");
         }
-        return (process.ExitCode, said.Result, error.Result);
+        // What it leaves running (`machine second-bardo`) may hold the pipes
+        // open: the end of what it said is not waited for.
+        return (process.ExitCode, said.Text(), error.Text());
+    }
+
+    /// What a program writes, line by line, with its end waited for a moment.
+    sealed class Said
+    {
+        readonly System.Text.StringBuilder text = new();
+        readonly ManualResetEventSlim ended = new();
+
+        public void Add(string? line)
+        {
+            if (line is null) { ended.Set(); return; }
+            lock (text) text.AppendLine(line);
+        }
+
+        public string Text()
+        {
+            ended.Wait(2000);
+            lock (text) return text.ToString();
+        }
     }
 
     public string Harness(IReadOnlyList<string> arguments)
@@ -148,14 +182,16 @@ sealed class Stage(string program, string repository, string cassettes, string w
         if (said.Trim() == "") return ([$"the requests cannot be read: {error.Trim()}"], []);
         var report = JsonSerializer.Deserialize<JsonElement>(said);
         var wrong = report.GetProperty("unmatched").EnumerateArray().Select(one => $"no recording for {one.GetString()}").ToList();
+        wrong.AddRange(report.GetProperty("private").EnumerateArray().Select(one => $"sent what no request may: {one.GetString()}"));
         if (report.GetProperty("unreadable").GetInt32() is > 0 and var lines) wrong.Add($"{lines} lines of the requests cannot be read");
         // A recording nobody asked for: the journeys did not do what they were
-        // written for. Bardo's look for a newer release comes in its own time.
+        // written for. `upkeep` and
+        // Bardo's look for a newer release come in their own time.
         var silent = run.Journeys.SelectMany(journey => journey.Step)
             .SelectMany(step => step.Until.Concat(step.Evidence.SelectMany(one => one.Expect)))
             .Where(one => one.Times == 0).Select(one => one.Asked).ToHashSet();
         foreach (var one in report.GetProperty("never_played").EnumerateArray().Select(one => one.GetString()!))
-            if (!silent.Contains(one) && !one.StartsWith("bardo-release")) wrong.Add($"nothing asked for the recording {one}");
+            if (!silent.Contains(one) && !run.Upkeep.Contains(one) && !one.StartsWith("bardo-release")) wrong.Add($"nothing asked for the recording {one}");
         return (wrong, report.GetProperty("played_by_origin").Deserialize<Dictionary<string, int>>()!);
     }
 

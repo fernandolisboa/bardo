@@ -478,6 +478,28 @@ as versões anteriores estão só no `CHANGELOG.md`.
   para um produto sozinho e inteiro na foto, numa superfície lisa ou
   contra uma parede.
 
+### Produtos
+
+- **A pergunta ao excluir um produto diz tudo que vai junto** (#1037): ela
+  citava só as imagens e o logo; a imagem de conceito, a ficha, os públicos
+  e os ângulos de anúncio também vão.
+- **Uma foto vai para o provedor sem o que a câmera anotou nela**
+  (#538): a foto de um produto de até 3,5 MB, e uma foto pequena usada
+  como referência, iam como chegaram, com o local em que foram tiradas
+  quando o celular o anotou. Agora são regravadas antes, e a que não pode
+  ser regravada não é enviada; o seu arquivo fica como está. A cópia de um
+  vídeo de referência enviada para análise também perde o local.
+- **O que a pesquisa precisa é dito por inteiro** (#538): com um plano em
+  primeiro lugar e sem chave, a ficha do produto diz que a pesquisa na
+  web precisa da chave do provedor dela, e que o resto pode ser escrito
+  no plano.
+
+### Estilos aprendidos
+
+- **Uma cópia vinculada não oferece mais Recusar de novo** (#1037): em
+  **Nomes mantidos de fora**, o botão de uma cópia que só segue o original não fazia
+  nada além de dizer isso.
+
 ### Backup
 
 - **A restauração não espera mais por uma tarefa parada** (#294): depois
@@ -488,6 +510,9 @@ as versões anteriores estão só no `CHANGELOG.md`.
 
 ### Projetos
 
+- **Esc fecha a lista de projetos depois de importar** (#1048): quando uma
+  importação começava pela lista, o teclado ficava sem lugar e o Esc não
+  fazia nada. Agora a busca da lista recebe o teclado.
 - **O texto que você não salvou fica guardado em todas as etapas** (#953):
   os prompts de uma cena, o prompt de uma tomada, o briefing, o cartão
   final e os textos para o gerenciador de um anúncio, o post de cada rede,
@@ -663,6 +688,24 @@ as versões anteriores estão só no `CHANGELOG.md`.
   ou ir para lista as ideias que você ainda não aprovou nem descartou, e
   escolher uma abre Ideias no cartão dela. Antes, o título não achava nada
   e o Enter abria a ajuda.
+- **Uma versão em outro idioma mantém as imagens e o som do original**
+  (#1038): eles eram copiados para uma pasta que o vídeo novo não usa, e as
+  cenas, os clipes e a música apareciam como perdidos. As versões já feitas
+  voltam a mostrá-los.
+- **A conferência de uma narração longa não volta mais a 0%** (#1038): o
+  progresso recomeçava cada vez que o som da parte seguinte era preparado.
+- **A lista de vozes carrega depois que uma chave é salva** (#1038): com a
+  lista aberta enquanto uma chave da ElevenLabs ou do Gemini era adicionada
+  ou removida, ela esperava para sempre.
+- **Uma lista dentro de uma página rola sozinha** (#1038): a roda do mouse
+  movia a lista e a página juntas. Agora a página espera o fim da lista.
+- **A prévia de uma cena composta acompanha o clipe dela** (#1038): refeito
+  por causa de uma pose mantida ou de gráficos mudados em outro lugar, o
+  clipe era novo e a prévia ao lado ainda era o desenho antigo.
+- **Uma imagem que o Mundo recusa diz o tamanho dela** (#1038): a mensagem
+  tinha um buraco no lugar da largura e da altura, que em Produtos aparecem.
+- **Valores pequenos aparecem como "menos de US$ 0,01"** (#1038), e não mais
+  como "até menos de US$ 0,01".
 - **Custos diz quando um gasto não foi de um canal** (#1059): um estilo
   aprendido, um produto ou a aparência de um narrador apareciam como canal
   desconhecido. A contagem de notas embaixo de uma cena também aparece
@@ -686,6 +729,10 @@ as versões anteriores estão só no `CHANGELOG.md`.
   volta.
 - **Esc fecha o menu de projetos depois de importar um pacote** (#1039): o
   teclado ficava no formulário que tinha acabado de fechar.
+- **Importar e Cancelar ficam à vista num pacote com muita coisa**
+  (#538): uma lista longa empurrava os dois para fora da janela. Agora a
+  lista rola acima deles, e o teclado volta aos projetos quando ela
+  fecha.
 
 ### Tarefas
 
@@ -723,6 +770,12 @@ as versões anteriores estão só no `CHANGELOG.md`.
 - **Uma tarefa cancelada não mostra mais um custo que foi devolvido**
   (#1039): quando o provedor cancelava os clipes, eles saíam de Custos, mas
   a linha em Tarefas mantinha o valor.
+- **Um limite diz de quem é** (#538): um plano que acabou, ou uma conta
+  sem crédito, só falava das cotas do YouTube, que voltam à meia-noite.
+  O texto agora cobre os três casos.
+- **Uma recusa por falta de permissão diz isso** (#538): quando a chave
+  ou o plano vale mas não pode fazer o que foi pedido, a tarefa diz isso
+  também do plano, e onde conferir em Configurações.
 
 ### Configurações
 
@@ -772,6 +825,21 @@ as versões anteriores estão só no `CHANGELOG.md`.
   na altura do cabeçalho, e **Este projeto** ficava cortado ou fora de
   alcance. Agora a lista termina junto com a janela, em todos os estilos
   da interface.
+- **Verificar espera um programa que exista** (#538): com um arquivo de
+  programa escolhido e depois movido, o **Verificar** de um plano rodava
+  e falhava. Agora fica desligado até o arquivo ser achado ou outro ser
+  escolhido.
+- **Quem faz o trabalho diz qual chave falta** (#538): um provedor que
+  ainda não pode ser escolhido diz, ao passar o mouse, a chave de que
+  precisa.
+- **Os botões longos de uma tarefa que falhou quebram a linha** (#538):
+  o de tentar de novo depois que o limite volta, com a data, passava da
+  borda do painel de Tarefas. Agora ocupa as linhas de que precisa.
+- **Os passos da BytePlus ModelArk têm a numeração certa** (#538): uma
+  linha que continuava o passo 5 aparecia como outro passo 5.
+- **A política de privacidade cita o X e o GitHub** (#538): faltava o X
+  entre as redes que recebem o que você posta, e o GitHub como o lugar em
+  que o Bardo procura as versões novas. O que é enviado não mudou.
 
 ### Modelos
 
@@ -1326,6 +1394,13 @@ as versões anteriores estão só no `CHANGELOG.md`.
   cena composta em vez do prompt de imagem que ela tinha antes.
 - **Cenas e Clipes não se redesenham mais sem parar** (#967) enquanto o plano
   tem uma cena livre com clipe, o que mantinha o processador ocupado.
+- **Escolher uma pose ou uma palavra pelo teclado mantém você no lugar**
+  (#1048): no formulário de uma cena composta, o teclado voltava ao topo da
+  janela a cada pose ou palavra escolhida. Agora ele segue do botão que abriu
+  a lista, ou do **Escolher palavra** da pose nova.
+- **O progresso de várias cenas compostas só sobe** (#1048): Tarefas
+  mostrava 100% no fim de cada cena e depois voltava. Agora conta desde o
+  começo todas as cenas que faltam compor.
 
 ### Cenas livres
 

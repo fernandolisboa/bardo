@@ -104,9 +104,11 @@ jobs:
           $PSNativeCommandUseErrorActionPreference = $true
           # Its Bardo answers from the recordings, too.
           cargo build -p bardo-e2e --release --locked --features bardo-app/qa-replay
+          # The programs of a plan, which journeys put in place.
+          cargo build -p bardo-ai --bin claude-standin --release --locked
           New-Item -ItemType Directory -Force out | Out-Null
           Copy-Item qa-build/* out/
-          Copy-Item target/release/bardo-e2e.exe out/
+          Copy-Item target/release/bardo-e2e.exe, target/release/claude-standin.exe out/
           dotnet publish crates/e2e/qa-runner -c Release -o out/runner -p:RestoreLockedMode=true
       - name: Plan
         id: plan
@@ -153,6 +155,27 @@ jobs:
             crates/ai/tests/fixtures
             crates/banks/fixtures
             crates/publish/tests/fixtures
+            crates/vision
+      # 90 MB, in no commit: `e2e/qa/cassettes/products.toml` plays its
+      # download from here.
+      - name: Cache the model that cuts a product out
+        uses: actions/cache@v4
+        with:
+          path: .models
+          key: cutout-${{ hashFiles('crates/vision/cutout.toml') }}
+      - name: Fetch it from Bardo's release
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $pin = Get-Content -Raw crates/vision/cutout.toml
+          $file = [regex]::Match($pin, '(?m)^file = "(.+)"').Groups[1].Value
+          $mirror = [regex]::Match($pin, '(?m)^mirror = "(.+)"').Groups[1].Value
+          $wanted = [regex]::Match($pin.Substring($pin.LastIndexOf('[[model]]')), '(?m)^sha256 = "(.+)"').Groups[1].Value
+          if (-not (Test-Path ".models/$file")) {
+            New-Item -ItemType Directory -Force .models | Out-Null
+            Invoke-WebRequest "$mirror/$file" -OutFile ".models/$file" -MaximumRetryCount 5 -RetryIntervalSec 10
+          }
+          if ((Get-FileHash ".models/$file" -Algorithm SHA256).Hash -ne $wanted) { throw "$file is not the one cutout.toml pins" }
       - uses: actions/download-artifact@v4
         with:
           name: qa-build

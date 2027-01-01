@@ -92,7 +92,12 @@ impl Player {
     /// for. Blocking.
     pub fn answer(&self, request: &Request<'_>) -> Result<Answer, NoAnswer> {
         let parts = Parts::of(request);
-        let (answer, wait) = self.find(&parts)?;
+        let holds = self
+            .folder
+            .as_deref()
+            .map(|folder| crate::private::held(folder, request.body))
+            .unwrap_or_default();
+        let (answer, wait) = self.find(&parts, holds)?;
         std::thread::sleep(wait);
         answer
     }
@@ -100,7 +105,11 @@ impl Player {
     /// Picks the step and writes it down, with the log held; the wait
     /// comes after, so a slow answer keeps no other request waiting.
     #[allow(clippy::type_complexity)]
-    fn find(&self, parts: &Parts) -> Result<(Result<Answer, NoAnswer>, Duration), NoAnswer> {
+    fn find(
+        &self,
+        parts: &Parts,
+        holds: Vec<String>,
+    ) -> Result<(Result<Answer, NoAnswer>, Duration), NoAnswer> {
         let unmatched =
             |why: String| NoAnswer::Unmatched(format!("qa-replay: {}: {why}", parts.address()));
         let unwritten = |error: std::io::Error| unmatched(format!("the log: {error}"));
@@ -111,6 +120,7 @@ impl Player {
         };
         let mut log = Held::open(folder).map_err(unwritten)?;
         let mut entry = Entry::of(parts);
+        entry.holds = holds;
         let found = match &self.cassettes {
             Ok(cassettes) => choose(cassettes, &log.entries, parts),
             Err(why) => Err(why.clone()),
@@ -284,7 +294,12 @@ impl Recording {
                         .with_context(|| format!("{path} is not JSON, and media goes in it"))?;
                     match body.pointer_mut(at) {
                         Some(Value::String(held)) => {
-                            *held = base64::engine::general_purpose::STANDARD.encode(bytes);
+                            *held = if is_text(&media.file) {
+                                String::from_utf8(bytes)
+                                    .with_context(|| format!("{} is not text", media.file))?
+                            } else {
+                                base64::engine::general_purpose::STANDARD.encode(bytes)
+                            };
                         }
                         _ => bail!("{path} has no text at {at}"),
                     }
@@ -300,6 +315,13 @@ impl Recording {
         }
         Ok(Self { answer })
     }
+}
+
+/// Whether a model said what `file` holds (a plan, a page), rather than
+/// sent it: it goes in an answer as it is.
+fn is_text(file: &str) -> bool {
+    let kind = Path::new(file).extension().and_then(|kind| kind.to_str());
+    matches!(kind, Some("json" | "txt"))
 }
 
 /// A recorded response: the status line, headers, a blank line and the

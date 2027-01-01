@@ -1,0 +1,162 @@
+about = "The Claude plan, from Claude Code found to the plan chosen"
+seed = "showcase"
+prepare = [["save-keys"], ["machine", "stand-in", "claude", "claude-plan/signed-in"]]
+window = { width = 1260, height = 780 }
+
+[[journey]]
+id = "claude-plan-before"
+about = "The plan cannot be chosen before a check"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “Settings”"
+type = "Settings"
+until = [{ field = { name = "Search or go to…", role = "edit" }, is = "Settings" }, { shows = { name = "Settings", role = "text", pt = "Configurações" } }]
+not_in = ["pt-BR"]
+
+[[journey.step]]
+do = "Write “Configurações”"
+type = "Configurações"
+until = [{ field = { name = "Search or go to…", role = "edit" }, is = "Configurações" }, { shows = { name = "Settings", role = "text", pt = "Configurações" } }]
+only_in = ["pt-BR"]
+
+[[journey.step]]
+do = "Go to Settings"
+click = { name = "Settings", role = "text", pt = "Configurações" }
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Open Who does the work"
+click = { name = "Who does the work", role = "listitem" }
+until = [{ chosen = { name = "Who does the work", role = "listitem" } }]
+not_in = ["narrow"]
+
+[[journey.step]]
+do = "Open Who does the work"
+click = { name = "Who does the work", role = "listitem" }
+until = [{ hides = { name = "Who does the work", role = "listitem" } }]
+only_in = ["narrow"]
+
+[[journey.step]]
+do = "Show the Claude route"
+hover = { name = "When the API credits run out, use the Claude plan", role = "checkbox" }
+only_the_picture = "it rolls into view"
+evidence = [
+    { check = "S12.855", look = true, expect = [{ off = { name = "Claude plan", role = "button" } }] },
+    { check = "S12.862", look = true, expect = [{ off = { name = "Claude plan", role = "button" } }] },
+    { check = "S12.863", look = true },
+]
+
+[[journey]]
+id = "claude-plan-checked"
+about = "Finds Claude Code, checks it and sees the plan signed in"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “Settings”"
+type = "Settings"
+until = [{ field = { name = "Search or go to…", role = "edit" }, is = "Settings" }, { shows = { name = "Settings", role = "text", pt = "Configurações" } }]
+not_in = ["pt-BR"]
+
+[[journey.step]]
+do = "Write “Configurações”"
+type = "Configurações"
+until = [{ field = { name = "Search or go to…", role = "edit" }, is = "Configurações" }, { shows = { name = "Settings", role = "text", pt = "Configurações" } }]
+only_in = ["pt-BR"]
+
+[[journey.step]]
+do = "Go to Settings"
+click = { name = "Settings", role = "text", pt = "Configurações" }
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Open Keys and plans"
+click = { name = "Keys and plans", role = "listitem" }
+until = [{ hides = { name = "Keys and plans", role = "listitem" } }]
+only_in = ["narrow"]
+
+[[journey.step]]
+do = "Open Claude plan's row"
+click = { name = "Set up: Claude plan", role = "button" }
+until = [{ shows = { name = "Close: Claude plan", role = "button" } }, { shows = { name = "Check", pt = "Conferir", role = "button", within = { name = "Plans you sign in to" } } }]
+evidence = [
+    { check = "S12.835", look = true },
+    { check = "S12.842", look = true },
+]
+
+[[journey.step]]
+do = "Say where the program is"
+harness = ["machine", "programs", "{exports}/programs.txt"]
+until = [{ file = "{exports}/programs.txt", holds = "its folder not on PATH" }]
+
+[[journey.step]]
+do = "Show what was found"
+hover = { name = "Choose file…", role = "button" }
+only_the_picture = "it rolls into view"
+evidence = [{ check = "S12.835", look = true, files = ["{exports}/programs.txt"] }]
+
+[[journey.step]]
+do = "Check the plan"
+click = { name = "Check", pt = "Conferir", role = "button", within = { name = "Plans you sign in to" } }
+only_the_picture = "it says it is checked"
+evidence = [{ check = "S12.884" }, 
+    { check = "S7.276", look = true },
+    { check = "S12.842", look = true },
+]
+
+[[journey.step]]
+do = "Go back to the list"
+click = { name = "Settings", role = "button" }
+until = [{ shows = { name = "Keys and plans", role = "listitem" } }]
+only_in = ["narrow"]
+
+[[journey.step]]
+do = "Open Who does the work"
+click = { name = "Who does the work", role = "listitem" }
+until = [{ chosen = { name = "Who does the work", role = "listitem" } }]
+not_in = ["narrow"]
+
+[[journey.step]]
+do = "Open Who does the work"
+click = { name = "Who does the work", role = "listitem" }
+until = [{ hides = { name = "Who does the work", role = "listitem" } }]
+only_in = ["narrow"]
+
+[[journey.step]]
+do = "Choose the plan"
+click = { name = "Claude plan", role = "button", within = { name = "Claude route", role = "group" } }
+until = [{ chosen = { name = "Claude plan", role = "button", within = { name = "Claude route", role = "group" } } }]
+evidence = [
+    { check = "S12.855", look = true, expect = [{ chosen = { name = "Claude plan", role = "button", within = { name = "Claude route", role = "group" } } }, { query = "SELECT claude_route FROM user_profile", is = "claude-plan" }] },
+    { check = "S12.862", look = true, expect = [{ chosen = { name = "Claude plan", role = "button", within = { name = "Claude route", role = "group" } } }, { query = "SELECT claude_route FROM user_profile", is = "claude-plan" }] },
+]
+
+[[journey.step]]
+do = "Go back to the list"
+click = { name = "Settings", role = "button" }
+until = [{ shows = { name = "Who does the work", role = "listitem" } }]
+only_in = ["narrow"]
+
+[[journey.step]]
+do = "Open Keys and plans"
+click = { name = "Keys and plans", role = "listitem" }
+until = [{ shows = { name = "Details: Claude plan", role = "button" } }]
+
+[[journey.step]]
+do = "Open its row again"
+click = { name = "Details: Claude plan", role = "button" }
+until = [{ shows = { name = "Close: Claude plan", role = "button" } }, { shows = { name = "Check", pt = "Conferir", role = "button", within = { name = "Plans you sign in to" } } }]
+
+[[journey.step]]
+do = "Show what the row says of research"
+hover = { name = "Choose file…", role = "button" }
+only_the_picture = "it rolls into view"
+evidence = [{ check = "S12.884", look = true }]

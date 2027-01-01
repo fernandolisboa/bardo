@@ -1,0 +1,299 @@
+about = "What a channel's first and next batch of highlights start with, and options saved by name"
+seed = "showcase"
+every_look = false
+window = { width = 1260, height = 1000 }
+prepare = [["save-keys"], ["set", "UPDATE highlight SET state = 'kept' WHERE title IN ('Four sentences in a week', 'Quieter than the bulb in your fridge'); UPDATE highlight SET source_id = (SELECT id FROM source_video WHERE file_name LIKE 'club%'), start_ms = 60000, end_ms = 90000 WHERE title = 'You cannot turn up what you cannot find'"]]
+
+[[journey]]
+id = "highlights-first-batch"
+about = "Opens the first batch of the channel, turns two options off, names them and makes the videos"
+
+[[journey.step]]
+do = "Open Highlights"
+click = { name = "Highlights", role = "tabitem", nth = 1 }
+until = [{ chosen = { name = "Highlights", role = "tabitem", nth = 1 } }]
+
+[[journey.step]]
+do = "Open what they will be"
+click = { starts = "Make 2 highlight", pt = "Criar 2 corte", role = "button" }
+until = [{ shows = { name = "Save these options…", role = "button" } }]
+evidence = [{ check = "Q711.07" }]
+
+[[journey.step]]
+do = "Roll to the rhythm"
+hover = { name = "Open on the strongest line", role = "checkbox" }
+only_the_picture = "it rolls into view"
+evidence = [{ check = "Q711.07" }]
+
+[[journey.step]]
+do = "Turn the opening line off"
+click = { name = "Off", role = "button", within = { name = "Opening line on screen", role = "group" } }
+until = [{ chosen = { name = "Off", role = "button", within = { name = "Opening line on screen", role = "group" } } }]
+
+[[journey.step]]
+do = "Leave the pauses as they are"
+click = { name = "Shorten long pauses", role = "checkbox" }
+only_the_picture = "the box is empty"
+evidence = [{ check = "Q711.07" }]
+
+[[journey.step]]
+do = "Ask to name the options"
+click = { name = "Save these options…", role = "button" }
+until = [{ shows = { name = "Name", role = "edit" } }]
+
+[[journey.step]]
+do = "Name them"
+fill = { field = { name = "Name", role = "edit" }, text = "Plain cuts" }
+until = [{ field = { name = "Name", role = "edit" }, is = "Plain cuts" }]
+
+[[journey.step]]
+do = "Save them"
+click = { name = "Save", role = "button", nth = 1 }
+until = [{ query = "SELECT count(*) FROM highlight_option_set", is = "1" }]
+evidence = [{ check = "Q711.07" }]
+
+[[journey.step]]
+do = "Open how far to go"
+click = { name = "How far to go", role = "combobox" }
+until = [{ shows = { name = "Ready to edit", role = "text" } }]
+
+[[journey.step]]
+do = "Go as far as the edit"
+click = { name = "Ready to edit", role = "text" }
+only_the_picture = "it is picked"
+
+[[journey.step]]
+do = "Make them"
+click = { starts = "Make 2 video", pt = "Criar 2 vídeo", role = "button" }
+until = [{ query = "SELECT count(*) FROM video_project WHERE title IN ('Four sentences in a week', 'Quieter than the bulb in your fridge')", is = "2" }]
+within = 90
+evidence = [{ check = "Q711.07" }]
+
+[[journey.step]]
+do = "Wait for what is under way"
+harness = ["wait-jobs"]
+
+[[journey]]
+id = "highlights-next-batch"
+about = "The next batch starts as the last one was left"
+
+[[journey.step]]
+do = "Open Highlights"
+click = { name = "Highlights", role = "tabitem", nth = 1 }
+until = [{ chosen = { name = "Highlights", role = "tabitem", nth = 1 } }]
+
+[[journey.step]]
+do = "Keep one more"
+click = { name = "Keep", role = "button", nth = 1 }
+until = [{ shows = { starts = "Make 1 highlight", pt = "Criar 1 corte", role = "button" } }]
+evidence = [{ check = "Q711.07" }]
+
+[[journey.step]]
+do = "Open what it will be"
+click = { starts = "Make 1 highlight", pt = "Criar 1 corte", role = "button" }
+until = [{ shows = { name = "Save these options…", role = "button" } }]
+evidence = [{ check = "Q711.07" }]
+
+[[journey.step]]
+do = "Roll to the rhythm"
+hover = { name = "Open on the strongest line", role = "checkbox" }
+only_the_picture = "it rolls into view"
+evidence = [{ check = "Q711.07", expect = [{ chosen = { name = "Off", role = "button", within = { name = "Opening line on screen", role = "group" } } }] }]
+
+[[journey.step]]
+do = "Turn the opening line on again"
+click = { name = "First 3 seconds", role = "button", within = { name = "Opening line on screen", role = "group" } }
+until = [{ chosen = { name = "First 3 seconds", role = "button", within = { name = "Opening line on screen", role = "group" } } }]
+
+[[journey.step]]
+do = "Shorten the pauses again"
+click = { name = "Shorten long pauses", role = "checkbox" }
+until = [{ chosen = { name = "Shorten long pauses", role = "checkbox" } }]
+evidence = [{ check = "Q711.07" }]
+
+[[journey.step]]
+do = "Make it"
+click = { starts = "Make 1 video", pt = "Criar 1 vídeo", role = "button" }
+until = [{ query = "SELECT count(*) FROM video_project WHERE title = 'The day Voyager stopped making sense'", is = "1" }]
+within = 90
+
+[[journey.step]]
+do = "Wait for what is under way"
+harness = ["wait-jobs"]
+
+[[journey]]
+id = "highlights-saved-set"
+about = "The saved options are used on another source"
+
+[[journey.step]]
+do = "Open Highlights"
+click = { name = "Highlights", role = "tabitem", nth = 1 }
+until = [{ chosen = { name = "Highlights", role = "tabitem", nth = 1 } }]
+
+[[journey.step]]
+do = "Open the other source"
+click = { name = "club-meeting-2026-11.mp4", role = "listitem" }
+until = [{ chosen = { name = "club-meeting-2026-11.mp4", role = "listitem" } }]
+
+[[journey.step]]
+do = "Open its highlights"
+click = { name = "Highlights", role = "tabitem", nth = 2 }
+until = [{ chosen = { name = "Highlights", role = "tabitem", nth = 2 } }]
+
+[[journey.step]]
+do = "Open what it will be"
+click = { starts = "Make 1 highlight", pt = "Criar 1 corte", role = "button" }
+until = [{ shows = { name = "Save these options…", role = "button" } }]
+evidence = [{ check = "Q711.07" }]
+
+[[journey.step]]
+do = "Roll to the rhythm"
+hover = { name = "Open on the strongest line", role = "checkbox" }
+only_the_picture = "it rolls into view"
+evidence = [{ check = "Q711.07", expect = [{ chosen = { name = "First 3 seconds", role = "button", within = { name = "Opening line on screen", role = "group" } } }, { chosen = { name = "Shorten long pauses", role = "checkbox" } }] }]
+
+[[journey.step]]
+do = "Open the saved options"
+click = { name = "Saved options", role = "combobox" }
+until = [{ shows = { name = "Plain cuts", role = "text" } }]
+
+[[journey.step]]
+do = "Pick them"
+click = { name = "Plain cuts", role = "text" }
+until = [{ chosen = { name = "Off", role = "button", within = { name = "Opening line on screen", role = "group" } } }]
+evidence = [{ check = "Q711.07" }]
+
+[[journey.step]]
+do = "Roll to the rhythm again"
+hover = { name = "Open on the strongest line", role = "checkbox" }
+only_the_picture = "it rolls into view"
+evidence = [{ check = "Q711.07", expect = [{ chosen = { name = "Off", role = "button", within = { name = "Opening line on screen", role = "group" } } }] }]
+
+[[journey]]
+id = "highlights-set-carried"
+about = "The settings file carries the saved options to a Bardo without them"
+
+[[journey.step]]
+do = "Open Settings"
+click = { name = "Settings", nth = 1, role = "tabitem" }
+until = [{ chosen = { name = "Settings", nth = 1, role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open Backup"
+click = { name = "Backup", role = "listitem" }
+until = [{ chosen = { name = "Backup", role = "listitem" } }]
+
+[[journey.step]]
+do = "Ask for a settings file"
+click = { name = "Export settings…", role = "button" }
+until = [{ shows = { name = "Password again", role = "edit" } }]
+
+[[journey.step]]
+do = "Write a password"
+fill = { field = { name = "Password", role = "edit" }, text = "tide pools at dawn" }
+only_the_picture = "the text in the field"
+
+[[journey.step]]
+do = "Write it again"
+fill = { field = { name = "Password again", role = "edit" }, text = "tide pools at dawn" }
+only_the_picture = "the text in the field"
+
+[[journey.step]]
+do = "Save it"
+click = { name = "Save file…", role = "button" }
+until = [{ window = "file" }]
+
+[[journey.step]]
+do = "Say where"
+choose_file = "{work}/mine.bardo-settings"
+until = [{ hides = { name = "Password again", role = "edit" } }, { file = "{work}/mine.bardo-settings" }]
+
+[[journey.step]]
+do = "Open Highlights"
+click = { name = "Highlights", role = "tabitem", nth = 1 }
+until = [{ chosen = { name = "Highlights", role = "tabitem", nth = 1 } }]
+
+[[journey.step]]
+do = "Open the other source"
+click = { name = "club-meeting-2026-11.mp4", role = "listitem" }
+until = [{ chosen = { name = "club-meeting-2026-11.mp4", role = "listitem" } }]
+
+[[journey.step]]
+do = "Open its highlights"
+click = { name = "Highlights", role = "tabitem", nth = 2 }
+until = [{ chosen = { name = "Highlights", role = "tabitem", nth = 2 } }]
+
+[[journey.step]]
+do = "Open what it will be"
+click = { starts = "Make 1 highlight", pt = "Criar 1 corte", role = "button" }
+until = [{ shows = { name = "Save these options…", role = "button" } }]
+
+[[journey.step]]
+do = "Open the saved options"
+click = { name = "Saved options", role = "combobox" }
+until = [{ shows = { name = "Plain cuts", role = "text" } }]
+
+[[journey.step]]
+do = "Pick them"
+click = { name = "Plain cuts", role = "text" }
+until = [{ shows = { name = "Delete these saved options", role = "button" } }]
+
+[[journey.step]]
+do = "Delete them"
+click = { name = "Delete these saved options", role = "button" }
+until = [{ query = "SELECT count(*) FROM highlight_option_set", is = "0" }]
+evidence = [{ check = "Q711.07" }]
+
+[[journey.step]]
+do = "Open Settings"
+click = { name = "Settings", nth = 1, role = "tabitem" }
+until = [{ chosen = { name = "Settings", nth = 1, role = "tabitem" } }]
+
+[[journey.step]]
+do = "Ask for a settings file to bring in"
+click = { name = "Import settings…", role = "button" }
+until = [{ window = "file" }]
+
+[[journey.step]]
+do = "Pick it"
+choose_file = "{work}/mine.bardo-settings"
+until = [{ shows = { name = "Open", role = "button" } }]
+
+[[journey.step]]
+do = "Write its password"
+fill = { field = { name = "Password", role = "edit" }, text = "tide pools at dawn" }
+only_the_picture = "the text in the field"
+
+[[journey.step]]
+do = "Open it"
+click = { name = "Open", role = "button" }
+until = [{ shows = { name = "Import", role = "button" } }]
+within = 30
+
+[[journey.step]]
+do = "Bring it in"
+click = { name = "Import", role = "button" }
+until = [{ hides = { name = "Import", role = "button" } }, { query = "SELECT count(*) FROM highlight_option_set", is = "1" }]
+within = 40
+evidence = [{ check = "Q711.07" }]
+
+[[journey.step]]
+do = "Go back to Highlights"
+click = { name = "Highlights", role = "tabitem", nth = 1 }
+until = [{ chosen = { name = "Highlights", role = "tabitem", nth = 1 } }]
+
+[[journey.step]]
+do = "Close what it was"
+click = { name = "Cancel", role = "button" }
+until = [{ hides = { name = "Save these options…", role = "button" } }]
+
+[[journey.step]]
+do = "Open what it will be again"
+click = { starts = "Make 1 highlight", pt = "Criar 1 corte", role = "button" }
+until = [{ shows = { name = "Save these options…", role = "button" } }]
+
+[[journey.step]]
+do = "Open the saved options again"
+click = { name = "Saved options", role = "combobox" }
+until = [{ shows = { name = "Plain cuts", role = "text" } }]
+evidence = [{ check = "Q711.07" }]

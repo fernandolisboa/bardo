@@ -1,0 +1,221 @@
+about = "Signs in to the ChatGPT plan, checks it, signs in as somebody else and signs out"
+seed = "showcase"
+every_look = false
+cassettes = [
+    "chatgpt-sign-in:3",
+    "chatgpt-sign-out:2",
+    "chatgpt-models:9",
+    "chatgpt-tiny-answer:1",
+]
+window = { width = 1260, height = 780 }
+
+[[journey]]
+id = "chatgpt-sign-in"
+about = "Signs in through the browser; the plan can then be chosen"
+
+[[journey.step]]
+do = "Open Settings"
+click = { name = "Settings", nth = 1, role = "tabitem" }
+until = [{ chosen = { name = "Settings", nth = 1, role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open Who does the work"
+click = { name = "Who does the work", role = "listitem" }
+until = [{ chosen = { name = "Who does the work", role = "listitem" } }]
+
+[[journey.step]]
+do = "Show the OpenAI route"
+hover = { name = "ChatGPT plan", role = "button", within = { name = "OpenAI route", role = "group" } }
+only_the_picture = "it rolls into view"
+evidence = [{ check = "S7.313", expect = [{ off = { name = "ChatGPT plan", role = "button", within = { name = "OpenAI route", role = "group" } } }] }]
+
+[[journey.step]]
+do = "Open Keys and plans"
+click = { name = "Keys and plans", role = "listitem" }
+until = [{ chosen = { name = "Keys and plans", role = "listitem" } }]
+
+[[journey.step]]
+do = "Open ChatGPT plan's row"
+click = { name = "Set up: ChatGPT plan", role = "button" }
+until = [{ shows = { name = "Close: ChatGPT plan", role = "button" } }]
+evidence = [
+    { check = "S7.307" },
+    { check = "S7.407" },
+]
+
+[[journey.step]]
+do = "Sign in"
+click = { name = "Sign in", role = "button", within = { name = "Plans you sign in to" } }
+until = [{ shows = { name = "Cancel", role = "button", within = { name = "Plans you sign in to" } } }]
+evidence = [
+    { check = "S7.307", screen = true },
+    { check = "S7.407", screen = true },
+]
+
+[[journey.step]]
+do = "Say what the browser opened"
+harness = ["machine", "opened", "{exports}/browser.txt"]
+until = [{ file = "{exports}/browser.txt", holds = "auth.openai.com" }]
+evidence = [
+    { check = "S7.307", files = ["{exports}/browser.txt"] },
+    { check = "S7.407", files = ["{exports}/browser.txt"] },
+]
+
+[[journey.step]]
+do = "Allow Bardo on that page"
+harness = ["machine", "browser-answers", "allowed", "user@example.com"]
+until = [{ shows = { name = "Sign out", role = "button", within = { name = "Plans you sign in to" } } }]
+within = 30
+evidence = [
+    { check = "S7.307" },
+    { check = "S7.407" },
+]
+
+[[journey.step]]
+do = "List what the keychain holds"
+harness = ["machine", "keys", "{exports}/signed-in.txt"]
+until = [{ file = "{exports}/signed-in.txt" }]
+evidence = [{ check = "S7.307", files = ["{exports}/signed-in.txt"] }]
+
+[[journey.step]]
+do = "Check the plan"
+click = { name = "Check", role = "button", within = { name = "Plans you sign in to" }, pt = "Conferir", nth = 1 }
+only_the_picture = "it says the plan answered"
+evidence = [
+    { check = "S7.309", expect = [{ asked = "chatgpt-tiny-answer", times = 1 }] },
+    { check = "S7.408", expect = [{ asked = "chatgpt-tiny-answer", times = 1 }] },
+]
+
+[[journey.step]]
+do = "Show the choice that starts off"
+hover = { name = "Let Bardo use this plan while it works on its own", role = "checkbox" }
+only_the_picture = "it rolls into view"
+evidence = [{ check = "S7.310" }]
+
+[[journey.step]]
+do = "Turn it on"
+click = { name = "Let Bardo use this plan while it works on its own", role = "checkbox" }
+until = [{ chosen = { name = "Let Bardo use this plan while it works on its own", role = "checkbox" } }, { query = "SELECT chatgpt_plan_on_its_own FROM user_profile", is = "1" }]
+evidence = [{ check = "S7.310" }]
+
+[[journey.step]]
+do = "Open Who does the work"
+click = { name = "Who does the work", role = "listitem" }
+until = [{ chosen = { name = "Who does the work", role = "listitem" } }]
+
+[[journey.step]]
+do = "Choose the plan"
+click = { name = "ChatGPT plan", role = "button", within = { name = "OpenAI route", role = "group" } }
+until = [{ chosen = { name = "ChatGPT plan", role = "button", within = { name = "OpenAI route", role = "group" } } }]
+evidence = [{ check = "S7.313" }]
+
+[[journey.step]]
+do = "Close Bardo"
+bardo = "close"
+
+[[journey.step]]
+do = "Open Bardo"
+bardo = "open"
+until = [{ asked = "chatgpt-tiny-answer", times = 1 }]
+
+[[journey.step]]
+do = "Open Settings"
+click = { name = "Settings", nth = 1, role = "tabitem" }
+until = [{ chosen = { name = "Settings", nth = 1, role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open ChatGPT plan's row"
+click = { name = "Details: ChatGPT plan", role = "button" }
+until = [{ shows = { name = "Close: ChatGPT plan", role = "button" } }]
+evidence = [
+    { check = "S7.308", expect = [{ asked = "chatgpt-tiny-answer", times = 1 }, { chosen = { name = "Let Bardo use this plan while it works on its own", role = "checkbox" } }] },
+    { check = "S7.310", expect = [{ asked = "chatgpt-tiny-answer", times = 1 }, { chosen = { name = "Let Bardo use this plan while it works on its own", role = "checkbox" } }] },
+]
+
+[[journey.step]]
+do = "Turn it off"
+click = { name = "Let Bardo use this plan while it works on its own", role = "checkbox" }
+until = [{ query = "SELECT chatgpt_plan_on_its_own FROM user_profile", is = "0" }]
+evidence = [{ check = "S7.310" }]
+
+[[journey.step]]
+do = "Open Who does the work"
+click = { name = "Who does the work", role = "listitem" }
+until = [{ chosen = { name = "Who does the work", role = "listitem" } }]
+
+[[journey.step]]
+do = "Show the route after the restart"
+hover = { name = "ChatGPT plan", role = "button", within = { name = "OpenAI route", role = "group" } }
+only_the_picture = "it rolls into view"
+evidence = [{ check = "S7.313", expect = [{ chosen = { name = "ChatGPT plan", role = "button", within = { name = "OpenAI route", role = "group" } } }] }]
+
+[[journey]]
+id = "chatgpt-other-account"
+about = "Signs in with another account over the first"
+
+[[journey.step]]
+do = "Open Settings"
+click = { name = "Settings", nth = 1, role = "tabitem" }
+until = [{ chosen = { name = "Settings", nth = 1, role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open ChatGPT plan's row"
+click = { name = "Details: ChatGPT plan", role = "button" }
+until = [{ shows = { name = "Close: ChatGPT plan", role = "button" } }]
+evidence = [{ check = "S7.312" }]
+
+[[journey.step]]
+do = "Sign in again"
+click = { name = "Sign in again", role = "button", within = { name = "Plans you sign in to" } }
+until = [{ shows = { name = "Cancel", role = "button", within = { name = "Plans you sign in to" } } }]
+
+[[journey.step]]
+do = "Allow it as somebody else"
+harness = ["machine", "browser-answers", "allowed", "other@example.com"]
+until = [{ shows = { name = "Sign out", role = "button", within = { name = "Plans you sign in to" } } }]
+within = 30
+evidence = [{ check = "S7.312" }]
+
+[[journey]]
+id = "chatgpt-sign-out"
+about = "Signs out, then in again as the same account"
+
+[[journey.step]]
+do = "Open Settings"
+click = { name = "Settings", nth = 1, role = "tabitem" }
+until = [{ chosen = { name = "Settings", nth = 1, role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open ChatGPT plan's row"
+click = { name = "Details: ChatGPT plan", role = "button" }
+until = [{ shows = { name = "Close: ChatGPT plan", role = "button" } }]
+
+[[journey.step]]
+do = "Sign out"
+click = { name = "Sign out", role = "button", within = { name = "Plans you sign in to" } }
+until = [{ hides = { name = "Sign out", role = "button", within = { name = "Plans you sign in to" } } }, { shows = { name = "Sign in", role = "button", within = { name = "Plans you sign in to" } } }]
+evidence = [{ check = "S7.311" }]
+
+[[journey.step]]
+do = "List what the keychain holds"
+harness = ["machine", "keys", "{exports}/signed-out.txt"]
+until = [{ file = "{exports}/signed-out.txt" }]
+evidence = [{ check = "S7.311", files = ["{exports}/signed-out.txt"] }]
+
+[[journey.step]]
+do = "Sign in"
+click = { name = "Sign in", role = "button", within = { name = "Plans you sign in to" } }
+until = [{ shows = { name = "Cancel", role = "button", within = { name = "Plans you sign in to" } } }]
+
+[[journey.step]]
+do = "Say what the browser opened"
+harness = ["machine", "opened", "{exports}/browser-again.txt"]
+until = [{ file = "{exports}/browser-again.txt", holds = "auth.openai.com" }]
+evidence = [{ check = "S7.311", files = ["{exports}/browser.txt", "{exports}/browser-again.txt"] }]
+
+[[journey.step]]
+do = "Allow Bardo on that page"
+harness = ["machine", "browser-answers", "allowed", "user@example.com"]
+until = [{ shows = { name = "Sign out", role = "button", within = { name = "Plans you sign in to" } } }]
+within = 30
+evidence = [{ check = "S7.311" }]

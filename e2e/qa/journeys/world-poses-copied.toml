@@ -1,0 +1,135 @@
+about = "A character with a pose sheet duplicated, linked into another project, packed and backed up"
+seed = "showcase"
+window = { width = 1260, height = 780 }
+prepare = [["save-keys"], ["set", "UPDATE pose_sheet_picture SET state = 'kept' WHERE pose = 'point'"]]
+cassettes = ["figure-think:1"]
+every_look = false
+
+[[journey]]
+id = "poses-duplicated"
+about = "Duplicates the captain and finds the sheet in the copy"
+
+[[journey.step]]
+do = "Open World"
+click = { name = "World", role = "tabitem", nth = 1 }
+until = [{ shows = { starts = "Draw the poses", pt = "Desenhar as poses", role = "button" } }]
+
+[[journey.step]]
+do = "Open the menu of the item"
+click = { name = "Item actions", role = "button", nth = 1 }
+until = [{ shows = { name = "Duplicate", role = "menuitem" } }]
+
+[[journey.step]]
+do = "Pick Duplicate"
+click = { name = "Duplicate", role = "menuitem" }
+until = [{ shows = { starts = "Captain Vega (2)", role = "listitem" } }]
+
+[[journey.step]]
+do = "See the sheet of the copy"
+only_the_picture = "the page is rolled there"
+hover = { starts = "Explaining", role = "radiobutton" }
+evidence = [{ check = "Q823.06" }]
+
+[[journey.step]]
+do = "See its mouths"
+click = { name = "Wide open", role = "button" }
+until = [{ chosen = { name = "Wide open", role = "button" } }]
+evidence = [{ check = "Q823.06" }]
+
+[[journey]]
+id = "poses-linked"
+about = "Links the captain into another project and keeps one more pose of the original"
+
+[[journey.step]]
+do = "Open World"
+click = { name = "World", role = "tabitem", nth = 1 }
+until = [{ chosen = { name = "World", role = "tabitem", nth = 1 } }]
+
+[[journey.step]]
+do = "Share Captain Vega"
+click = { name = "Shareable", role = "checkbox" }
+until = [{ chosen = { name = "Shareable", role = "checkbox" } }]
+
+[[journey.step]]
+do = "Open the project switcher"
+click = { name = "Switch project", role = "button" }
+until = [{ shows = { name = "New project…", role = "button" } }]
+
+[[journey.step]]
+do = "Choose Kitchen Lab"
+click = { name = "Kitchen Lab", role = "radiobutton" }
+until = [{ hides = { name = "New project…", role = "button" } }]
+
+[[journey.step]]
+do = "Open the menu of the item"
+click = { name = "Item actions", role = "button", nth = 1 }
+until = [{ shows = { name = "Import from another project", role = "menuitem" } }]
+
+[[journey.step]]
+do = "Pick Import from another project"
+click = { name = "Import from another project", role = "menuitem" }
+until = [{ shows = { name = "Linked copy", role = "button" } }]
+
+[[journey.step]]
+do = "Bring a linked copy"
+click = { name = "Linked copy", role = "button" }
+until = [{ shows = { starts = "Captain Vega", role = "listitem" } }]
+
+[[journey.step]]
+do = "See it there"
+only_the_picture = "the row is lit"
+hover = { name = "Templates", role = "tabitem", nth = 1 }
+
+[[journey.step]]
+do = "See the sheet of the linked copy"
+only_the_picture = "the page is rolled there"
+hover = { starts = "At rest", role = "radiobutton" }
+evidence = [{ check = "Q823.06" }]
+
+[[journey.step]]
+do = "See that nothing can be drawn here"
+only_the_picture = "the page is rolled there"
+hover = { name = "See it speak", role = "button" }
+evidence = [{ check = "Q823.06" }]
+
+[[journey.step]]
+do = "Open the project switcher"
+click = { name = "Switch project", role = "button" }
+until = [{ shows = { name = "New project…", role = "button" } }]
+
+[[journey.step]]
+do = "Choose Archives"
+click = { name = "Archives", role = "radiobutton" }
+until = [{ hides = { name = "New project…", role = "button" } }]
+
+[[journey.step]]
+do = "Draw one more pose"
+within = 40
+click = { starts = "Draw the poses", pt = "Desenhar as poses", role = "button" }
+until = [{ shows = { name = "Thinking: To review", pt = "Pensando: A revisar", role = "radiobutton" } }]
+
+[[journey.step]]
+do = "Pick it"
+click = { starts = "Thinking", role = "radiobutton" }
+until = [{ shows = { name = "Discard", role = "button" } }]
+
+[[journey.step]]
+do = "Keep it"
+click = { name = "Keep", role = "button" }
+until = [{ hides = { name = "Discard", role = "button" } }]
+
+[[journey.step]]
+do = "Open the project switcher"
+click = { name = "Switch project", role = "button" }
+until = [{ shows = { name = "New project…", role = "button" } }]
+
+[[journey.step]]
+do = "Choose Kitchen Lab"
+click = { name = "Kitchen Lab", role = "radiobutton" }
+until = [{ hides = { name = "New project…", role = "button" } }]
+
+[[journey.step]]
+do = "See it in the linked copy"
+only_the_picture = "the page is rolled there"
+hover = { starts = "Thinking", role = "radiobutton" }
+evidence = [{ check = "Q823.06" }]

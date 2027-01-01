@@ -17,7 +17,7 @@
 //! written at a time per scene (`Work::SceneChat`).
 
 use std::sync::Arc;
-use std::time::{Duration, SystemTime};
+use std::time::Duration;
 
 use bardo_domain::{
     ApiKey, CHAT_HISTORY_MESSAGES, ChatApplyError, ChatOption, ChatOptionKind, ChatOutcome,
@@ -36,7 +36,7 @@ use crate::costs::{BudgetConsent, CostBook, PaidCall, PlannedCall, SpendEstimate
 use crate::jobs::{JobContext, JobHandler, Kept, Work};
 use crate::production::StepMakes;
 use crate::scene_guides::GuidePrice;
-use crate::scenes::{clock, id, images_call, parse, to_json, unexpected};
+use crate::scenes::{Outgoing, clock, id, images_call, parse, to_json, unexpected};
 use crate::{Bardo, KeyState, SceneError, ScriptError, TemplateError, Text};
 
 /// What Claude answers with: a reply for the user, and a question or the
@@ -638,12 +638,21 @@ fn chat_image(
     project: VideoProjectId,
     file: &str,
 ) -> Result<TextImage, JobFailure> {
-    if let Some(bytes) = crate::scenes::small_copy(files, media, project, file) {
-        return Ok(TextImage {
-            bytes,
-            format: ImageFormat::Jpeg,
-            label: None,
-        });
+    match crate::scenes::small_copy(files, media, project, file) {
+        Outgoing::Copy(bytes) => {
+            return Ok(TextImage {
+                bytes,
+                format: ImageFormat::Jpeg,
+                label: None,
+            });
+        }
+        Outgoing::AsSaved => {}
+        Outgoing::Withheld => {
+            return Err(JobFailure::new(
+                JobFailureKind::Files,
+                "the scene's image may say where it was taken, and will not be rewritten",
+            ));
+        }
     }
     let format = crate::scenes::saved_format(file).ok_or_else(|| {
         JobFailure::new(
@@ -978,7 +987,7 @@ impl JobHandler for SceneChatHandler {
             &text,
             reply,
             cx.id(),
-            SystemTime::now(),
+            bardo_domain::now(),
         );
         self.chats.save_chat_message(&message).map_err(unexpected)?;
         Kept::settle(cx);
@@ -1478,7 +1487,7 @@ impl Bardo {
         let plan = self.own_plan(project)?;
         self.chat_open(&plan, index, target)?;
         let mut request =
-            SceneChatMessage::request(plan.id, index, target, text, SystemTime::now())
+            SceneChatMessage::request(plan.id, index, target, text, bardo_domain::now())
                 .map_err(SceneChatError::Invalid)?;
         let work = Work::SceneChat {
             project: project.to_string(),
@@ -1733,7 +1742,7 @@ impl Bardo {
                     .and_then(|_| bardo_domain::ScenePrompt::new(&option.prompt).ok());
                 if let Some(prompt) = prompt
                     && plan
-                        .scene_mut(index, SystemTime::now())?
+                        .scene_mut(index, bardo_domain::now())?
                         .edit_prompt(prompt)
                 {
                     self.scene_plans.save_scene(plan, index)?;
@@ -1757,7 +1766,7 @@ impl Bardo {
                     .and_then(|motion| bardo_domain::ScenePrompt::new(motion).ok());
                 if let Some(motion) = motion
                     && plan
-                        .scene_mut(index, SystemTime::now())?
+                        .scene_mut(index, bardo_domain::now())?
                         .set_motion_prompt(Some(motion))
                 {
                     self.scene_plans.save_scene(plan, index)?;

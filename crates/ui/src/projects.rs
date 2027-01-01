@@ -317,6 +317,8 @@ struct LedTo {
     ad: Rc<Cell<bool>>,
     /// Why a button did nothing, said away from it (#965).
     refusal: Rc<Cell<bool>>,
+    /// A post just sent: its review, often longer than the page, closed.
+    post: Rc<Cell<bool>>,
 }
 
 impl LedTo {
@@ -335,6 +337,7 @@ impl LedTo {
         self.chapters.set(false);
         self.ad.set(false);
         self.refusal.set(false);
+        self.post.set(false);
     }
 }
 
@@ -589,7 +592,6 @@ pub struct ProjectsScreen {
     thumbnail_error: Option<Text>,
     /// Why a press on the thumbnail card did nothing, under its button.
     thumbnail_refused: Option<(youtube::ThumbnailButton, Text)>,
-    thumbnail_notice: Option<Text>,
     /// Writing or drawing waiting on a budget answer.
     thumbnail_ask: Option<(youtube::ThumbnailCall, SpendEstimate)>,
     /// The picture being made off the UI thread; dropping it stops
@@ -1280,7 +1282,6 @@ impl ProjectsScreen {
             thumbnail_loaded: None,
             thumbnail_error: None,
             thumbnail_refused: None,
-            thumbnail_notice: None,
             thumbnail_ask: None,
             thumbnail_saving: None,
             chapters: None,
@@ -1620,7 +1621,6 @@ impl ProjectsScreen {
         self.music_provider = Provider::ElevenLabs;
         self.thumbnail_error = None;
         self.thumbnail_refused = None;
-        self.thumbnail_notice = None;
         self.thumbnail_ask = None;
         self.thumbnail_saving = None;
         self.chapters_error = None;

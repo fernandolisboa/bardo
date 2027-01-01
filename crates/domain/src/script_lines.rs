@@ -23,7 +23,8 @@ pub fn lined_script(text: &str) -> LinedScript {
     let mut from = 0;
     for pair in words.windows(2) {
         let next = pair[1].start;
-        if text[pair[0].end..next].contains('\n') || !ends_sentence(&text[pair[0].clone()]) {
+        let word = &text[pair[0].clone()];
+        if text[pair[0].end..next].contains('\n') || !ends_sentence(word) || is_title(word) {
             continue;
         }
         lined.text.push_str(&text[from..next]);
@@ -33,6 +34,17 @@ pub fn lined_script(text: &str) -> LinedScript {
     }
     lined.text.push_str(&text[from..]);
     lined
+}
+
+/// Whether `word` is how somebody is called before their name, as `Dr.`:
+/// its full stop ends no sentence.
+fn is_title(word: &str) -> bool {
+    const TITLES: [&str; 11] = [
+        "dr", "dra", "mr", "mrs", "ms", "prof", "profa", "sr", "sra", "srta", "st",
+    ];
+    word.trim_start_matches(|ch: char| !ch.is_alphanumeric())
+        .strip_suffix('.')
+        .is_some_and(|title| TITLES.contains(&title.to_lowercase().as_str()))
 }
 
 /// The script that `lined` shows: without the `breaks` of the page. One
@@ -205,6 +217,15 @@ mod tests {
         assert_eq!(
             lined_script(text).text,
             "It left in 1977. \nWho heard it? \n“Nobody.” \nThey\n\nDecades later… \nit spoke."
+        );
+    }
+
+    #[test]
+    fn a_name_stays_on_the_line_of_its_title() {
+        let text = "Ask Dr. Voss. “Sra. Lima?” She met Mr. Hall on the first. Then left.";
+        assert_eq!(
+            lined_script(text).text,
+            "Ask Dr. Voss. \n“Sra. Lima?” \nShe met Mr. Hall on the first. \nThen left."
         );
     }
 

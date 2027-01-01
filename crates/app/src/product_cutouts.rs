@@ -15,7 +15,7 @@
 //! other use keeps the user's own file.
 
 use std::sync::{Arc, Mutex, RwLock, RwLockReadGuard, RwLockWriteGuard, TryLockError};
-use std::time::{Duration, SystemTime};
+use std::time::Duration;
 
 use bardo_domain::{
     BackdropDirection, BackdropPaint, CardLayout, CardRecipe, CardTextAlign, CutoutModel,
@@ -304,14 +304,14 @@ impl JobHandler for ProductCutoutHandler {
             Ok(slot) => slot,
             Err(TryLockError::Poisoned(slot)) => slot.into_inner(),
             Err(TryLockError::WouldBlock) => {
-                cx.defer(SystemTime::now() + CUT_WAIT);
+                cx.defer(bardo_domain::now() + CUT_WAIT);
                 return Ok(());
             }
         };
         // Before anything is read: while an analysis runs, the memory it
         // uses is not this photo's to judge, and the wait may be long.
         if self.local_models.cut().is_none() {
-            cx.defer(SystemTime::now() + CUT_WAIT);
+            cx.defer(bardo_domain::now() + CUT_WAIT);
             return Ok(());
         }
         let Some(photo) = self.photo_to_cut(product, image)? else {
@@ -339,7 +339,7 @@ impl JobHandler for ProductCutoutHandler {
             return Ok(());
         }
         let Some(_alone) = self.local_models.cut() else {
-            cx.defer(SystemTime::now() + CUT_WAIT);
+            cx.defer(bardo_domain::now() + CUT_WAIT);
             return Ok(());
         };
         // What was free may have been taken while the model came in.
@@ -383,7 +383,7 @@ impl JobHandler for ProductCutoutHandler {
                 picture,
                 doubts: mask.doubts(),
                 job: Some(cx.id()),
-                made_at: crate::publications::whole_millis(SystemTime::now()),
+                made_at: crate::publications::whole_millis(bardo_domain::now()),
             })
             .map_err(unexpected)?;
         tracing::info!("cut a product out of its photo, waiting for the user's choice");

@@ -89,6 +89,7 @@ fn plan(picture: &Path, sound: &Path, from: Duration, length: f64) -> RenderPlan
             depth: None,
             slowed: None,
             offset: Duration::ZERO,
+            last_frame: None,
             finish: Finish::None,
         }],
         audio: vec![AudioTrack {

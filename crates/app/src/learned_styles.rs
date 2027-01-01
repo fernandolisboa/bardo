@@ -8,8 +8,6 @@
 //! whose default it is and by a video whose own style it is
 //! (`style_in_use`, #383).
 
-use std::time::SystemTime;
-
 use bardo_domain::{
     CopyKind, LearnedStyle, LearnedStyleDraft, LearnedStyleId, LearnedStyleText, LibraryItem,
     NameNotAllowed, PendingChange, PendingText, ProjectId, RepositoryError, StyleField,
@@ -222,7 +220,7 @@ impl Bardo {
             self.profile.id,
             owner,
             text,
-            SystemTime::now(),
+            bardo_domain::now(),
         ))
     }
 
@@ -253,7 +251,7 @@ impl Bardo {
         }
         self.line_change_seen(&style, text.render_line(), confirmed)?;
         style.text = text;
-        style.updated_at = SystemTime::now();
+        style.updated_at = bardo_domain::now();
         self.styles.save_style(&style)?;
         Ok(style)
     }
@@ -472,7 +470,7 @@ impl Bardo {
             StyleField::Section(section) => *draft.section_mut(section) = text,
         }
         style.text = LearnedStyleText::restore(draft);
-        style.updated_at = SystemTime::now();
+        style.updated_at = bardo_domain::now();
         self.styles.save_style(&style)?;
         self.styles.discard_pending_text(id, field)?;
         tracing::info!("accepted a style's pending text");
@@ -544,6 +542,7 @@ impl Bardo {
 #[cfg(test)]
 mod tests {
     use std::sync::Arc;
+    use std::time::SystemTime;
 
     use bardo_domain::{
         LibraryKind, ProjectColor, ProjectDraft, StyleField, StyleSection, VisualStyle,

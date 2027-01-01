@@ -21,7 +21,7 @@
 //! (`Timeline::use_music`).
 
 use std::sync::Arc;
-use std::time::{Duration, SystemTime};
+use std::time::Duration;
 
 use bardo_domain::{
     ApiKey, AssetSource, CostPurpose, EditError, Job, JobFailure, JobFailureKind, JobId, JobKind,
@@ -449,7 +449,7 @@ impl MusicHandler {
                 )
             })?
             .duration();
-        let now = SystemTime::now();
+        let now = bardo_domain::now();
         let asset = MediaAsset {
             id,
             project,
@@ -800,7 +800,7 @@ impl Bardo {
         // Chosen first: should the cut not take it, it is in the media bin
         // to place by hand.
         self.music_tracks
-            .choose_music_track(asset, SystemTime::now())?;
+            .choose_music_track(asset, bardo_domain::now())?;
         let view = self.editor_view(project.id)?;
         if let (Some(timeline), Some(basis)) = (&view.timeline, view.basis) {
             let used = timeline
@@ -849,7 +849,7 @@ impl Bardo {
         let playback = self.audio.open(&self.files.path(project.id, &asset.file))?;
         // Played: a track that may sing can now be chosen.
         self.music_tracks
-            .hear_music_track(asset.id, SystemTime::now())?;
+            .hear_music_track(asset.id, bardo_domain::now())?;
         Ok(MusicTrackPlayer { asset, playback })
     }
 }

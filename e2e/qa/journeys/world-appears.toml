@@ -1,0 +1,142 @@
+about = "Who appears in a video: as many as a video takes, what each brings, and what it is told"
+seed = "showcase"
+window = { width = 1260, height = 780 }
+prepare = [["seed-world"]]
+every_look = false
+
+[[journey]]
+id = "appears-picked"
+about = "Picks characters, places and objects up to the most of each"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “The probe that never came back”"
+type = "The probe that never came back"
+until = [
+    { shows = { name = "The probe that never came back", role = "text", nth = 1 } },
+    { field = { name = "Search or go to…", role = "edit" }, is = "The probe that never came back" },
+]
+
+[[journey.step]]
+do = "Open the video"
+click = { name = "The probe that never came back", role = "text", nth = 1 }
+until = [
+    { shows = { starts = "Script", pt = "Roteiro", role = "tabitem" } },
+    { hides = { name = "Search or go to…", role = "edit" } },
+]
+
+[[journey.step]]
+do = "Go to Scenes"
+click = { starts = "Scenes", pt = "Cenas", role = "tabitem" }
+until = [{ chosen = { starts = "Scenes", pt = "Cenas", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open who appears"
+click = { starts = "Who appears", pt = "Quem aparece", role = "button" }
+until = [{ shows = { name = "Visual style", role = "combobox" } }]
+
+[[journey.step]]
+do = "See what goes with who is picked"
+only_the_picture = "the panel is rolled there"
+hover = { name = "+ Flight log", role = "button" }
+evidence = [{ check = "S12.196" }]
+
+[[journey.step]]
+do = "Pick Ada Quill"
+click = { name = "+ Ada Quill", role = "button" }
+until = [{ hides = { name = "+ Ada Quill", role = "button" } }]
+
+[[journey.step]]
+do = "Pick The keeper"
+click = { name = "+ The keeper", role = "button" }
+until = [{ hides = { name = "+ The keeper", role = "button" } }]
+
+[[journey.step]]
+do = "See that a fourth cannot be picked"
+only_the_picture = "the panel is rolled there"
+hover = { name = "+ Orbit the cat", role = "button" }
+evidence = [
+    { check = "S12.187", expect = [{ off = { name = "+ Orbit the cat", role = "button" } }] },
+    { check = "S12.196", expect = [{ off = { name = "+ Orbit the cat", role = "button" } }] },
+]
+
+[[journey.step]]
+do = "Tell one what to do"
+only_the_picture = "the field holds it"
+fill = { field = { name = "Instruction for this video", pt = "Instrução para este vídeo", role = "edit", nth = 2 }, text = "Hears the signal last" }
+
+[[journey.step]]
+do = "Leave the field"
+only_the_picture = "the panel says it is saved"
+press = "tab"
+
+[[journey.step]]
+do = "Pick The dish"
+click = { name = "+ The dish", role = "button" }
+until = [{ hides = { name = "+ The dish", role = "button" } }]
+
+[[journey.step]]
+do = "Pick The archive"
+click = { name = "+ The archive", role = "button" }
+until = [{ hides = { name = "+ The archive", role = "button" } }]
+
+[[journey.step]]
+do = "See that a fourth place cannot be picked"
+only_the_picture = "the panel is rolled there"
+hover = { name = "+ The pier", role = "button" }
+evidence = [{ check = "S12.196", expect = [{ off = { name = "+ The pier", role = "button" } }] }]
+
+[[journey.step]]
+do = "Pick Flight log"
+click = { name = "+ Flight log", role = "button" }
+until = [{ hides = { name = "+ Flight log", role = "button" } }]
+
+[[journey.step]]
+do = "Pick Brass compass"
+click = { name = "+ Brass compass", role = "button" }
+until = [{ hides = { name = "+ Brass compass", role = "button" } }]
+
+[[journey.step]]
+do = "Pick Golden record"
+click = { name = "+ Golden record", role = "button" }
+until = [{ hides = { name = "+ Golden record", role = "button" } }]
+
+[[journey.step]]
+do = "Pick Headphones"
+click = { name = "+ Headphones", role = "button" }
+until = [{ hides = { name = "+ Headphones", role = "button" } }]
+
+[[journey.step]]
+do = "Pick Red lamp"
+click = { name = "+ Red lamp", role = "button" }
+until = [{ hides = { name = "+ Red lamp", role = "button" } }]
+
+[[journey.step]]
+do = "Pick Star chart"
+click = { name = "+ Star chart", role = "button" }
+until = [{ hides = { name = "+ Star chart", role = "button" } }]
+
+[[journey.step]]
+do = "See that a seventh object cannot be picked"
+only_the_picture = "the panel is rolled there"
+hover = { name = "+ Tea glass", role = "button" }
+evidence = [
+    { check = "S12.196", expect = [{ off = { name = "+ Tea glass", role = "button" } }] },
+    { check = "S12.187", expect = [{ off = { name = "+ Tea glass", role = "button" } }] },
+]
+
+[[journey.step]]
+do = "Point at a line above"
+only_the_picture = "the field is lit"
+hover = { name = "Instruction for this video", pt = "Instrução para este vídeo", role = "edit", nth = 12 }
+evidence = [{ check = "S12.187" }]
+
+[[journey.step]]
+do = "Go back to the top"
+only_the_picture = "the panel is rolled there"
+hover = { name = "About: Who appears", pt = "Sobre: Quem aparece", role = "button" }
+evidence = [{ check = "S12.187" }]

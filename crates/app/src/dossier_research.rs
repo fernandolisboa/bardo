@@ -1335,7 +1335,7 @@ impl JobHandler for DossierResearchHandler {
         if cx.should_stop() || saved.taken.is_some() {
             return Ok(());
         }
-        let now = crate::publications::whole_millis(SystemTime::now());
+        let now = crate::publications::whole_millis(bardo_domain::now());
         let pages: Vec<PageRead> = saved.passes.iter().flat_map(SavedPass::pages).collect();
         // Taking the answer in adds to the dossier and changes nothing it
         // holds, so an attempt that saved and stopped before the queue
@@ -1460,7 +1460,7 @@ impl DossierResearchHandler {
         if cx.should_stop() || saved.taken.is_some() {
             return Ok(());
         }
-        let now = crate::publications::whole_millis(SystemTime::now());
+        let now = crate::publications::whole_millis(bardo_domain::now());
         // Taking the answer in adds and changes nothing the dossier holds,
         // so an attempt that saved and stopped before the queue knew can
         // run again.

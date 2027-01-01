@@ -225,7 +225,7 @@ impl ReviewHandler {
                 Err(Unfinished::Stopped) => return Ok(()),
                 Err(Unfinished::Failed(failure)) => return Err(failure),
             };
-            let permille = part.end.as_secs_f64() / narration.duration.as_secs_f64() * 950.0;
+            let permille = heard_permille(part.end, &narration);
             heard.parts.push(part);
             // Kept even when the job was cancelled meanwhile: it is paid for.
             keep_heard(&*self.files, project, &narration.audio_file, &heard)?;
@@ -248,7 +248,7 @@ impl ReviewHandler {
                     narration.duration,
                     payload.language(),
                 ),
-                reviewed_at: crate::publications::whole_millis(SystemTime::now()),
+                reviewed_at: crate::publications::whole_millis(bardo_domain::now()),
                 model: heard.models().join(" + "),
                 job: Some(cx.id()),
             })
@@ -301,7 +301,8 @@ impl ReviewHandler {
             end = pause.clamp(mark - window, mark);
         }
         let length = end - from;
-        let audio = self.sound(&audio_file, from, length, cx)?;
+        let done = heard_permille(from, narration);
+        let audio = self.sound(&audio_file, from, length, done, cx)?;
         if cx.should_stop() {
             return Err(Unfinished::Stopped);
         }
@@ -346,12 +347,14 @@ impl ReviewHandler {
         })
     }
 
-    /// `length` of the audio at `path` from `from`, as a small MP3.
+    /// `length` of the audio at `path` from `from`, as a small MP3, with
+    /// the job `done` out of 1000.
     fn sound(
         &self,
         path: &Path,
         from: Duration,
         length: Duration,
+        done: f64,
         cx: &JobContext,
     ) -> Result<Vec<u8>, Unfinished> {
         let temporary = |error: std::io::Error| {
@@ -366,7 +369,7 @@ impl ReviewHandler {
         // is the parts'.
         let monitor = StretchMonitor {
             cx,
-            from: 0.0,
+            from: done,
             share: 0.0,
         };
         self.media
@@ -374,6 +377,11 @@ impl ReviewHandler {
             .map_err(|error| media_failed(&error, path))?;
         Ok(std::fs::read(&sound).map_err(temporary)?)
     }
+}
+
+/// How far the job is once `narration` was heard up to `end`, out of 1000.
+fn heard_permille(end: Duration, narration: &Narration) -> f64 {
+    end.as_secs_f64() / narration.duration.as_secs_f64() * 950.0
 }
 
 /// Hearing what is left of a narration, before anything is sent.

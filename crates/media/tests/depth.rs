@@ -46,6 +46,7 @@ fn plan(still: &str, kind: MotionKind, depth: bool) -> RenderPlan {
             depth: depth.then(|| fixture(&format!("{still}-depth.png"))),
             slowed: None,
             offset: Duration::ZERO,
+            last_frame: None,
             finish: Finish::None,
         }],
         audio: Vec::new(),

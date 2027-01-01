@@ -61,9 +61,19 @@ fn the_journeys_in_the_repository_hold_together() {
     let database = folder.join("bardo.db");
     let _open = Database::open(&database).unwrap();
     for file in &files {
-        for cassette in &file.cassettes {
+        for cassette in file.cassettes.iter().chain(&file.upkeep) {
             let id = cassette.split(':').next().unwrap();
             assert!(library.get(id).is_some(), "{}: no {id}", file.name);
+        }
+        let harness = file.journey.iter().flat_map(|journey| &journey.step);
+        let harness = harness.filter_map(|step| step.harness.as_ref());
+        for command in file.prepare.iter().chain(harness) {
+            for state in command.iter().skip(1).filter(|_| command[0] == "put") {
+                let sql = root()
+                    .join(crate::states::FOLDER)
+                    .join(format!("{state}.sql"));
+                assert!(sql.exists(), "{}: no state {state}", file.name);
+            }
         }
         for step in file.journey.iter().flat_map(|journey| &journey.step) {
             for sql in step.queries() {
@@ -171,6 +181,23 @@ fn a_pass_shows_every_kind_of_theme_and_every_style() {
     }
     assert_eq!(themes.len(), 10, "every theme comes round");
     assert!(pairs.len() > 20, "and meets other styles: {}", pairs.len());
+}
+
+#[test]
+fn a_recording_of_each_language_goes_to_the_runs_in_it() {
+    let names = Names::read(root()).unwrap();
+    let mut file = file(PALETTE);
+    file.cassettes = ["both:2", "both-pt:2", "alone-pt", "alone"]
+        .map(str::to_owned)
+        .into();
+    let plan = plan(&[file], 0, &names).unwrap();
+    let runs: Vec<_> = plan.shards.iter().flat_map(|shard| &shard.runs).collect();
+    let holds = |at: usize, one: &str| runs[at].cassettes.iter().any(|id| id == one);
+    for (at, run) in runs.iter().enumerate() {
+        let portuguese = run.look.language == "pt-BR";
+        assert_eq!(holds(at, "both-pt:2"), portuguese);
+        assert_eq!(holds(at, "both:2"), !portuguese);
+    }
 }
 
 #[test]

@@ -415,7 +415,7 @@ impl FindingHandler {
                 owner: self.owner,
                 provider: self.analyst.provider(),
                 owner_project: payload.project(),
-                staged_at: SystemTime::now(),
+                staged_at: bardo_domain::now(),
             })
             .map_err(|error| Unfinished::from(unexpected(error)))
             .and_then(|()| {
@@ -435,7 +435,7 @@ impl FindingHandler {
             &*self.analyst,
             &*self.secrets,
             &self.in_use,
-            SystemTime::now(),
+            bardo_domain::now(),
         ) {
             tracing::warn!(detail = %failure.detail, "provider files stay listed for removal");
         }

@@ -21,7 +21,7 @@ A notice that asks for a key means the step needs a provider whose key is not sa
 <a id="quota"></a>
 ## A quota is used up
 
-"A quota or rate limit stopped the provider" means the provider is refusing calls for now, not that anything is broken. YouTube's quotas, for the Data API and for uploads, reset daily at midnight Pacific time; research results are kept for seven days, so running again within a week costs none. A provider that runs on credits stops when they run out: add credit in its dashboard. Jobs stopped by a rate limit retry by themselves first; when they give up, **Retry** them later.
+"The provider stopped at a limit" means the provider is refusing calls for now, not that anything is broken. **Details** has its own words: a plan's credits, for example, say how many the clip needs and how many are left. YouTube's quotas, for the Data API and for uploads, reset daily at midnight Pacific time; research results are kept for seven days, so running again within a week costs none. A provider that runs on credits stops when they run out: add credit in its dashboard. Jobs stopped by a rate limit retry by themselves first; when they give up, **Retry** them later.
 
 <a id="answer-lost"></a>
 ## A paid request got no answer

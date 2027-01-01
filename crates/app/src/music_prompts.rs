@@ -10,7 +10,7 @@
 //! like the script job.
 
 use std::sync::Arc;
-use std::time::{Duration, SystemTime};
+use std::time::Duration;
 
 use bardo_domain::{
     ApiKey, CostPurpose, Generation, GenerationId, Job, JobFailure, JobFailureKind, JobId, JobKind,
@@ -213,7 +213,7 @@ impl MusicPromptHandler {
             project,
         );
         let writer = crate::text_choice::provider_name(generated.provider);
-        let now = SystemTime::now();
+        let now = bardo_domain::now();
         let generation = Generation {
             id: GenerationId::new(),
             owner: self.owner,
@@ -406,7 +406,7 @@ impl Bardo {
             .music_prompt(project.id)?
             .ok_or(MusicPromptError::NoPrompt)?;
         if prompt
-            .edit(text, SystemTime::now())
+            .edit(text, bardo_domain::now())
             .map_err(MusicPromptError::Invalid)?
         {
             self.music_prompts.save_music_prompt(&prompt)?;
@@ -418,6 +418,7 @@ impl Bardo {
 #[cfg(test)]
 mod tests {
     use std::time::Instant;
+    use std::time::SystemTime;
 
     use bardo_domain::{
         ChannelDraft, ContentLanguage, Country, JobState, Narration, NarrationId,

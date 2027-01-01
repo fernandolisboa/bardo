@@ -1,0 +1,399 @@
+about = "Depth of stills: read once as a cut is made, kept, and left off where a style would bend"
+seed = "showcase"
+window = { width = 1600, height = 960 }
+prepare = [["save-keys"], ["stage", "depth"], ["proxies"], ["wait-jobs"]]
+cassettes = ["gemini-pictures-nano-banana-3:2"]
+every_look = false
+
+[[journey]]
+id = "depth-new"
+about = "A new cut of three photographs moves every one with depth, read once and for nothing"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “Three photographs with”"
+type = "Three photographs with"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "Three photographs with" },
+    { shows = { name = "Three photographs with depth", role = "text" } },
+]
+
+[[journey.step]]
+do = "Open “Three photographs with depth”"
+click = { name = "Three photographs with depth", role = "text" }
+until = [
+    { hides = { name = "Search or go to…", role = "edit" } },
+    { shows = { starts = "Edit · ", pt = "Edição · ", role = "tabitem" } },
+]
+
+[[journey.step]]
+do = "Open the editor"
+click = { starts = "Edit · ", pt = "Edição · ", role = "tabitem" }
+until = [
+    { shows = { name = "Review & render", role = "button" } },
+    { hides = { starts = "Publish · ", pt = "Publicação · ", role = "tabitem" } },
+]
+evidence = [
+    { check = "Q480.01", expect = [{ query = "SELECT count(*) FROM job WHERE kind='still_depth' AND video_title='Three photographs with depth'", is = "1" }] },
+]
+
+[[journey.step]]
+do = "Play it"
+press = "space"
+until = [{ shows = { name = "Pause", role = "button" } }]
+
+[[journey.step]]
+do = "Let it play for 4 s"
+harness = ["wait", "4"]
+evidence = [{ check = "Q480.01", video = true, since = 1 }]
+
+[[journey.step]]
+do = "Pause it"
+press = "space"
+until = [{ shows = { name = "Play", role = "button" } }]
+
+[[journey.step]]
+do = "Wait until each is read"
+within = 60
+until = [
+    { query = "SELECT state FROM job WHERE kind='still_depth' AND video_title='Three photographs with depth' ORDER BY rowid DESC LIMIT 1", is = "done" },
+]
+
+[[journey.step]]
+do = "Go back to the start"
+only_the_picture = "the playhead goes back"
+press = "home"
+
+[[journey.step]]
+do = "Play it with its depth"
+press = "space"
+until = [{ shows = { name = "Pause", role = "button" } }]
+
+[[journey.step]]
+do = "Let it play for 10 s"
+harness = ["wait", "10"]
+evidence = [
+    { check = "Q480.01", video = true, expect = [{ query = "SELECT count(*) FROM job WHERE kind='still_depth' AND video_title='Three photographs with depth'", is = "1" }, { query = "SELECT count(*) FROM cost_record WHERE project_id=(SELECT id FROM video_project WHERE title='Three photographs with depth')", is = "0" }], since = 1 },
+]
+
+[[journey.step]]
+do = "Stop it"
+press = "space"
+until = [{ shows = { name = "Play", role = "button" } }]
+
+[[journey.step]]
+do = "Pick scene 1"
+click = { name = "Scene 1", role = "radiobutton" }
+until = [{ chosen = { name = "Scene 1", role = "radiobutton" } }]
+
+[[journey.step]]
+do = "Roll to what it says"
+only_the_picture = "what the switch says shows"
+wheel = { over = { name = "With depth", above = { name = "Split (S)", role = "button" }, role = "button" }, notches = -5 }
+evidence = [{ check = "Q480.01", expect = [{ chosen = { name = "With depth", role = "button" } }] }]
+
+[[journey.step]]
+do = "Go back to the video"
+click = { name = "Videos", role = "button" }
+until = [
+    { hides = { name = "Review & render", role = "button" } },
+    { shows = { starts = "Edit · ", pt = "Edição · ", role = "tabitem" } },
+]
+
+[[journey.step]]
+do = "Open Jobs"
+click = { name = "Jobs", role = "tabitem" }
+until = [{ shows = { name = "Tour this panel", role = "button" } }]
+evidence = [
+    { check = "Q480.01", expect = [{ query = "SELECT count(*) FROM job WHERE kind='still_depth' AND video_title='Three photographs with depth'", is = "1" }] },
+]
+
+[[journey]]
+id = "depth-kept"
+about = "Another motion, strength, a split and the editor opened again read nothing; a new picture is read and the old one's depth goes"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “Three photographs with”"
+type = "Three photographs with"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "Three photographs with" },
+    { shows = { name = "Three photographs with depth", role = "text" } },
+]
+
+[[journey.step]]
+do = "Open “Three photographs with depth”"
+click = { name = "Three photographs with depth", role = "text" }
+until = [
+    { hides = { name = "Search or go to…", role = "edit" } },
+    { shows = { starts = "Edit · ", pt = "Edição · ", role = "tabitem" } },
+]
+
+[[journey.step]]
+do = "Open the editor"
+click = { starts = "Edit · ", pt = "Edição · ", role = "tabitem" }
+until = [
+    { shows = { name = "Review & render", role = "button" } },
+    { hides = { starts = "Publish · ", pt = "Publicação · ", role = "tabitem" } },
+]
+
+[[journey.step]]
+do = "Select “Scene 1”"
+click = { name = "Scene 1", role = "listitem", at = [0.5, 0.5] }
+until = [{ chosen = { name = "Scene 1", role = "listitem" } }]
+evidence = [{ check = "Q480.02", expect = [{ file = "{projects}/**/Three photographs with depth*/depth-scene-1.png.png" }] }]
+
+[[journey.step]]
+do = "Pick “Pan →”"
+click = { name = "Pan →", above = { name = "Split (S)", role = "button" }, role = "radiobutton" }
+until = [{ chosen = { name = "Pan →", role = "radiobutton" } }]
+
+[[journey.step]]
+do = "Pick “Strong”"
+click = { name = "Strong", above = { name = "Split (S)", role = "button" }, role = "radiobutton" }
+until = [{ chosen = { name = "Strong", role = "radiobutton" } }]
+
+[[journey.step]]
+do = "Split it"
+press = "s"
+until = [
+    { query = "SELECT count(*) FROM timeline_item WHERE project_id=(SELECT id FROM video_project WHERE title='Three photographs with depth') AND track='video'", is = "4" },
+]
+evidence = [
+    { check = "Q480.02", expect = [{ query = "SELECT count(*) FROM job WHERE kind='still_depth' AND video_title='Three photographs with depth'", is = "1" }] },
+]
+
+[[journey.step]]
+do = "Go back to the video"
+click = { name = "Videos", role = "button" }
+until = [
+    { hides = { name = "Review & render", role = "button" } },
+    { shows = { starts = "Edit · ", pt = "Edição · ", role = "tabitem" } },
+]
+
+[[journey.step]]
+do = "Open the editor"
+click = { starts = "Edit · ", pt = "Edição · ", role = "tabitem" }
+until = [
+    { shows = { name = "Review & render", role = "button" } },
+    { hides = { starts = "Publish · ", pt = "Publicação · ", role = "tabitem" } },
+]
+
+[[journey.step]]
+do = "Let it play for 3 s"
+harness = ["wait", "3"]
+evidence = [
+    { check = "Q480.02", expect = [{ query = "SELECT count(*) FROM job WHERE kind='still_depth' AND video_title='Three photographs with depth'", is = "1" }] },
+]
+
+[[journey.step]]
+do = "Go back to the video"
+click = { name = "Videos", role = "button" }
+until = [
+    { hides = { name = "Review & render", role = "button" } },
+    { shows = { starts = "Edit · ", pt = "Edição · ", role = "tabitem" } },
+]
+
+[[journey.step]]
+do = "Open its Scenes"
+click = { starts = "Scenes · ", pt = "Cenas · ", role = "tabitem" }
+until = [{ chosen = { starts = "Scenes · ", pt = "Cenas · ", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Draw the first again"
+click = { starts = "Draw again · about", pt = "Desenhar de novo · cerca", role = "button" }
+within = 40
+until = [{ shows = { name = "Use new image", role = "button" } }]
+
+[[journey.step]]
+do = "Use the new picture"
+click = { name = "Use new image", role = "button" }
+until = [{ hides = { name = "Use new image", role = "button" } }]
+
+[[journey.step]]
+do = "Open the editor"
+click = { starts = "Edit · ", pt = "Edição · ", role = "tabitem" }
+until = [
+    { shows = { name = "Review & render", role = "button" } },
+    { hides = { starts = "Publish · ", pt = "Publicação · ", role = "tabitem" } },
+]
+
+[[journey.step]]
+do = "Wait for its reading"
+within = 60
+until = [
+    { query = "SELECT count(*) FROM job WHERE kind='still_depth' AND video_title='Three photographs with depth'", is = "2" },
+    { query = "SELECT state FROM job WHERE kind='still_depth' AND video_title='Three photographs with depth' ORDER BY rowid DESC LIMIT 1", is = "done" },
+]
+
+[[journey.step]]
+do = "Let it play for 1 s"
+harness = ["wait", "1"]
+evidence = [
+    { check = "Q480.02", files = ["{projects}/**/Three photographs with depth*/depth-*"], expect = [{ query = "SELECT count(*) FROM job WHERE kind='still_depth' AND video_title='Three photographs with depth'", is = "2" }] },
+]
+
+[[journey]]
+id = "depth-ink"
+about = "Manga stills start with no depth; the switch warns before and after, and varying a mixed cut leaves them without it"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “Three pages of ink”"
+type = "Three pages of ink"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "Three pages of ink" },
+    { shows = { name = "Three pages of ink", role = "text" } },
+]
+
+[[journey.step]]
+do = "Open “Three pages of ink”"
+click = { name = "Three pages of ink", role = "text" }
+until = [
+    { hides = { name = "Search or go to…", role = "edit" } },
+    { shows = { starts = "Edit · ", pt = "Edição · ", role = "tabitem" } },
+]
+
+[[journey.step]]
+do = "Open the editor"
+click = { starts = "Edit · ", pt = "Edição · ", role = "tabitem" }
+until = [
+    { shows = { name = "Review & render", role = "button" } },
+    { hides = { starts = "Publish · ", pt = "Publicação · ", role = "tabitem" } },
+]
+
+[[journey.step]]
+do = "Pick scene 1"
+click = { name = "Scene 1", role = "radiobutton" }
+until = [{ chosen = { name = "Scene 1", role = "radiobutton" } }]
+
+[[journey.step]]
+do = "Roll to what it says"
+only_the_picture = "what the switch says shows"
+wheel = { over = { name = "With depth", above = { name = "Split (S)", role = "button" }, role = "button" }, notches = -5 }
+evidence = [
+    { check = "Q480.05", expect = [{ query = "SELECT count(*) FROM job WHERE kind='still_depth' AND video_title='Three pages of ink'", is = "0" }] },
+]
+
+[[journey.step]]
+do = "Turn it on for this one"
+click = { name = "With depth", above = { name = "Split (S)", role = "button" }, role = "button" }
+until = [{ chosen = { name = "With depth", role = "button" } }]
+evidence = [{ check = "Q480.05", expect = [{ chosen = { name = "With depth", role = "button" } }] }]
+
+[[journey.step]]
+do = "Go back to the video"
+click = { name = "Videos", role = "button" }
+until = [
+    { hides = { name = "Review & render", role = "button" } },
+    { shows = { starts = "Edit · ", pt = "Edição · ", role = "tabitem" } },
+]
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “Photographs between pa”"
+type = "Photographs between pa"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "Photographs between pa" },
+    { shows = { name = "Photographs between pages of ink", role = "text" } },
+]
+
+[[journey.step]]
+do = "Open “Photographs between pages of ink”"
+click = { name = "Photographs between pages of ink", role = "text" }
+until = [
+    { hides = { name = "Search or go to…", role = "edit" } },
+    { shows = { starts = "Edit · ", pt = "Edição · ", role = "tabitem" } },
+]
+
+[[journey.step]]
+do = "Open the editor"
+click = { starts = "Edit · ", pt = "Edição · ", role = "tabitem" }
+until = [
+    { shows = { name = "Review & render", role = "button" } },
+    { hides = { starts = "Publish · ", pt = "Publicação · ", role = "tabitem" } },
+]
+
+[[journey.step]]
+do = "Pick scene 4"
+click = { name = "Scene 4", role = "radiobutton" }
+until = [{ chosen = { name = "Scene 4", role = "radiobutton" } }]
+
+[[journey.step]]
+do = "Pick “Zoom out”"
+click = { name = "Zoom out", above = { name = "Split (S)", role = "button" }, role = "radiobutton" }
+until = [{ chosen = { name = "Zoom out", role = "radiobutton" } }]
+
+[[journey.step]]
+do = "Pick scene 1"
+click = { name = "Scene 1", role = "radiobutton" }
+until = [{ chosen = { name = "Scene 1", role = "radiobutton" } }]
+
+[[journey.step]]
+do = "Vary every still from a photograph"
+click = { name = "Vary every still", above = { name = "Split (S)", role = "button" }, role = "button" }
+until = [
+    { query = "SELECT motion<>'zoom_out' FROM timeline_item WHERE project_id=(SELECT id FROM video_project WHERE title='Photographs between pages of ink') AND track='video' AND position=3", is = "1" },
+]
+
+[[journey.step]]
+do = "Roll to what it says"
+only_the_picture = "what the switch says shows"
+wheel = { over = { name = "With depth", above = { name = "Split (S)", role = "button" }, role = "button" }, notches = -5 }
+evidence = [
+    { check = "Q480.05", expect = [{ query = "SELECT group_concat(motion_depth,'') FROM (SELECT motion_depth FROM timeline_item WHERE project_id=(SELECT id FROM video_project WHERE title='Photographs between pages of ink') AND track='video' ORDER BY position)", is = "1001" }] },
+]
+
+[[journey.step]]
+do = "Pick scene 3"
+click = { name = "Scene 3", role = "radiobutton" }
+until = [{ chosen = { name = "Scene 3", role = "radiobutton" } }]
+
+[[journey.step]]
+do = "Roll to what it says"
+only_the_picture = "what the switch says shows"
+wheel = { over = { name = "With depth", above = { name = "Split (S)", role = "button" }, role = "button" }, notches = -5 }
+evidence = [{ check = "Q480.05" }]
+
+[[journey.step]]
+do = "Pick scene 2"
+click = { name = "Scene 2", role = "radiobutton" }
+until = [{ chosen = { name = "Scene 2", role = "radiobutton" } }]
+
+[[journey.step]]
+do = "Turn it on for a manga one"
+click = { name = "With depth", above = { name = "Split (S)", role = "button" }, role = "button" }
+until = [{ chosen = { name = "With depth", role = "button" } }]
+
+[[journey.step]]
+do = "Vary every still from it"
+only_the_picture = "each still takes another motion"
+click = { name = "Vary every still", above = { name = "Split (S)", role = "button" }, role = "button" }
+
+[[journey.step]]
+do = "Let it play for 1 s"
+harness = ["wait", "1"]
+
+[[journey.step]]
+do = "Roll to what it says"
+only_the_picture = "what the switch says shows"
+wheel = { over = { name = "With depth", above = { name = "Split (S)", role = "button" }, role = "button" }, notches = -5 }
+evidence = [
+    { check = "Q480.05", expect = [{ chosen = { name = "With depth", role = "button" } }, { query = "SELECT group_concat(motion_depth,'') FROM (SELECT motion_depth FROM timeline_item WHERE project_id=(SELECT id FROM video_project WHERE title='Photographs between pages of ink') AND track='video' ORDER BY position)", is = "1101" }] },
+]

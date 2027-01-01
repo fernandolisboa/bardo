@@ -2270,7 +2270,7 @@ impl SettingsScreen {
             kit::Rank::Secondary,
         )
         .loading(checking)
-        .disabled(status.in_use.is_none() || checking)
+        .disabled(status.in_use.is_none() || status.chosen_missing || checking)
         // One field among many: none is the screen's primary action.
         .outline()
         .on_click(cx.listener(|this, _: &ClickEvent, _, cx| this.check_claude_plan(cx)));
@@ -2501,7 +2501,7 @@ impl SettingsScreen {
             kit::Rank::Secondary,
         )
         .loading(checking)
-        .disabled(status.in_use.is_none() || checking)
+        .disabled(status.in_use.is_none() || status.chosen_missing || checking)
         // One field among many: none is the screen's primary action.
         .outline()
         .on_click(cx.listener(|this, _: &ClickEvent, _, cx| this.check_google_plan(cx)));
@@ -2643,8 +2643,10 @@ impl SettingsScreen {
         let bardo = self.bardo.read(cx);
         let chosen = bardo.ai_choice().text;
         let segments = TextProvider::ALL.map(|option| {
-            kit::Segment::from(tr(bardo, Text::TextProviderOption(option)))
-                .disabled(option != chosen && !bardo.text_provider_ready(option))
+            kit::Segment::from(tr(bardo, Text::TextProviderOption(option))).held_because(
+                (option != chosen && !bardo.text_provider_ready(option))
+                    .then(|| crate::priced_picker::needs_key(bardo, option.provider())),
+            )
         });
         let picker = kit::segmented(
             "text-provider",
@@ -2833,7 +2835,14 @@ impl SettingsScreen {
         let chosen = bardo.ai_choice().research;
         let segments = ResearchProvider::ALL.map(|option| {
             kit::Segment::from(tr(bardo, Text::ResearchProviderOption(option)))
-                .disabled(option != chosen && !bardo.research_provider_ready(option))
+                // The line under the field says why it never researches.
+                .disabled(option != chosen && !option.offered())
+                .held_because(
+                    (option != chosen
+                        && option.offered()
+                        && !bardo.research_provider_ready(option))
+                    .then(|| crate::priced_picker::needs_key(bardo, option.provider())),
+                )
         });
         let picker = kit::segmented(
             "research-provider",
@@ -2876,8 +2885,10 @@ impl SettingsScreen {
         let bardo = self.bardo.read(cx);
         let chosen = bardo.ai_choice().transcription;
         let segments = TranscriptionProvider::ALL.map(|option| {
-            kit::Segment::from(tr(bardo, Text::TranscriptionProviderOption(option)))
-                .disabled(option != chosen && !bardo.transcription_provider_ready(option))
+            kit::Segment::from(tr(bardo, Text::TranscriptionProviderOption(option))).held_because(
+                (option != chosen && !bardo.transcription_provider_ready(option))
+                    .then(|| crate::priced_picker::needs_key(bardo, option.provider())),
+            )
         });
         let picker = kit::segmented(
             "transcription-provider",
@@ -2957,8 +2968,10 @@ impl SettingsScreen {
         let bardo = self.bardo.read(cx);
         let chosen = bardo.ai_choice().video_analysis;
         let segments = VideoAnalysisProvider::ALL.map(|option| {
-            kit::Segment::from(tr(bardo, Text::VideoAnalysisProviderOption(option)))
-                .disabled(option != chosen && !bardo.video_analysis_provider_ready(option))
+            kit::Segment::from(tr(bardo, Text::VideoAnalysisProviderOption(option))).held_because(
+                (option != chosen && !bardo.video_analysis_provider_ready(option))
+                    .then(|| crate::priced_picker::needs_key(bardo, option.provider())),
+            )
         });
         let picker = kit::segmented(
             "video-analysis-provider",
@@ -4144,7 +4157,7 @@ impl SettingsScreen {
             return;
         };
         let display = display_info(window, cx);
-        let name = bardo_app::diagnostics_file_name(std::time::SystemTime::now());
+        let name = bardo_app::diagnostics_file_name(bardo_app::now());
         let chosen = cx.prompt_for_new_path(&bardo_app::diagnostics_folder(), Some(&name));
         self.diagnostics_notice = None;
         self.diagnostics = Some(cx.spawn(async move |this, cx| {
