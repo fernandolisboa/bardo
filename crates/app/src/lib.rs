@@ -2156,6 +2156,7 @@ impl Bardo {
             costs: cost_book.clone(),
         };
         let placement_handler = crate::placements::PlacementHandler {
+            depths: depth_maker.clone(),
             scenes: scene_handler.clone(),
             ad_exports: Arc::clone(&ad_exports),
             export_files: Arc::clone(&export_files),
