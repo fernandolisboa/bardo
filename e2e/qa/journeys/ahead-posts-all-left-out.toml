@@ -113,19 +113,19 @@ click = { name = "Accounts", role = "tabitem" }
 until = [{ chosen = { name = "Accounts", role = "tabitem" } }]
 
 [[journey.step]]
-do = "Disconnect YouTube"
-click = { name = "Disconnect", role = "button", within = { name = "YouTube", role = "group" } }
-within = 20
-until = [
-    { hides = { name = "Disconnect", role = "button", within = { name = "YouTube", role = "group" } } },
-]
-
-[[journey.step]]
 do = "Disconnect TikTok"
 click = { name = "Disconnect", role = "button", within = { name = "TikTok", role = "group" } }
 within = 20
 until = [
     { hides = { name = "Disconnect", role = "button", within = { name = "TikTok", role = "group" } } },
+]
+
+[[journey.step]]
+do = "Disconnect YouTube"
+click = { name = "Disconnect", role = "button", within = { name = "YouTube", role = "group" } }
+within = 20
+until = [
+    { hides = { name = "Disconnect", role = "button", within = { name = "YouTube", role = "group" } } },
 ]
 
 [[journey.step]]

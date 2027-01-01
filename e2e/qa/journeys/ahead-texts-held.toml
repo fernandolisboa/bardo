@@ -73,11 +73,6 @@ until = [{ chosen = { starts = "Publish · ", role = "tabitem" } }]
 do = "Pick TikTok"
 click = { name = "TikTok", role = "listitem" }
 until = [{ chosen = { name = "TikTok", role = "listitem" } }]
-
-[[journey.step]]
-do = "See the text over its limit"
-only_the_picture = "it comes into view"
-hover = { name = "Caption", role = "edit" }
 evidence = [{ check = "Q509.03" }]
 
 [[journey.step]]

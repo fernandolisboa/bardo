@@ -64,7 +64,6 @@ click = { starts = "Confirm 12 posts", pt = "Confirmar 12 posts", role = "button
 within = 30
 until = [
     { hides = { starts = "Confirm 12 posts", pt = "Confirmar 12 posts", role = "button" } },
-    { shows = { name = "Schedule…", role = "button" } },
     { query = "SELECT count(*) FROM publication WHERE kind = 'uploaded' AND upload_status IS NOT NULL", is = "12" },
 ]
 

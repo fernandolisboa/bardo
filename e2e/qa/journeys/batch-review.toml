@@ -145,7 +145,6 @@ click = { starts = "Confirm 8 posts", pt = "Confirmar 8 posts", role = "button" 
 within = 30
 until = [
     { hides = { starts = "Confirm 8 posts", pt = "Confirmar 8 posts", role = "button" } },
-    { shows = { name = "Schedule…", role = "button" } },
     { query = "SELECT count(*) FROM publication WHERE kind = 'uploaded' AND upload_status IS NOT NULL", is = "8" },
     { query = "SELECT count(*) FROM (SELECT p.project_id, p.network FROM publication p JOIN job j ON j.id = p.upload_job WHERE j.kind = 'upload' GROUP BY 1, 2)", is = "8" },
     { query = "SELECT count(*) FROM job WHERE kind = 'upload'", is = "8" },

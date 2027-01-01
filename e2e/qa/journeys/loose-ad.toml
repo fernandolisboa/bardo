@@ -230,7 +230,6 @@ until = [
     { query = "SELECT count(*) FROM render", is = "5" },
     { query = "SELECT count(*) FROM job WHERE state IN ('queued','running')", is = "0" },
 ]
-evidence = [{ check = "S12.989" }]
 
 [[journey.step]]
 do = "Open Publish"

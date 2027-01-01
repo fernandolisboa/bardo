@@ -239,7 +239,7 @@ evidence = [{ check = "Q510.06" }]
 [[journey.step]]
 do = "Close the list"
 press = "escape"
-until = [{ hides = { name = "Mark all seen", role = "button" } }]
+until = [{ hides = { name = "Mark seen", role = "button" } }]
 
 [[journey]]
 id = "ahead-posts-again"
@@ -292,7 +292,7 @@ evidence = [{ check = "Q510.01" }]
 [[journey.step]]
 do = "See the rest of its settings"
 only_the_picture = "it comes into view"
-hover = { name = "Also show in Feed", role = "checkbox" }
+hover = { name = "Cover", role = "edit" }
 evidence = [{ check = "Q510.01" }]
 
 [[journey.step]]
