@@ -1,0 +1,39 @@
+about = "Channels and accounts at 1599 pixels: each account's preset on the line of its network"
+seed = "showcase"
+prepare = [["save-keys"], ["change", "UPDATE user_profile SET offer_screen_tours = 0"]]
+window = { width = 1599, height = 900 }
+
+[[journey]]
+id = "presets-in-line"
+about = "Opens the accounts of a channel"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “Channels and accounts”"
+type = "Channels and accounts"
+until = [{ field = { name = "Search or go to…", role = "edit" }, is = "Channels and accounts" }]
+not_in = ["pt-BR"]
+
+[[journey.step]]
+do = "Write “Canais e contas”"
+type = "Canais e contas"
+until = [{ field = { name = "Search or go to…", role = "edit" }, is = "Canais e contas" }]
+only_in = ["pt-BR"]
+
+[[journey.step]]
+do = "Open Channels and accounts"
+press = "enter"
+until = [
+    { hides = { name = "Search or go to…", role = "edit" } },
+    { shows = { name = "Accounts", role = "tabitem" } },
+]
+
+[[journey.step]]
+do = "Open Accounts"
+click = { name = "Accounts", role = "tabitem" }
+until = [{ chosen = { name = "Accounts", role = "tabitem" } }]
+evidence = [{ check = "Q879.03", look = true }]

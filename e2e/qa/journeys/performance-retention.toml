@@ -100,7 +100,24 @@ evidence = [{ check = "S11.06" }, { check = "S12.780" }]
 do = "Show where viewers leave"
 hover = { name = "Show in editor", role = "button" }
 only_the_picture = "The page rolls to it"
-evidence = [{ check = "S11.40" }]
+evidence = [{ check = "S11.40" }, { check = "S12.780" }]
+
+[[journey.step]]
+do = "Open the help"
+click = { name = "Help", pt = "Ajuda", role = "button" }
+until = [{ shows = { name = "User guide", role = "button" } }]
+evidence = [{ check = "S12.780" }]
+
+[[journey.step]]
+do = "Show the sentences of the figures"
+wheel = { over = { name = "More in the guide", role = "button", nth = 1 }, notches = -60 }
+only_the_picture = "The sentences roll inside the menu"
+evidence = [{ check = "S12.780" }]
+
+[[journey.step]]
+do = "Close the help"
+press = "escape"
+until = [{ hides = { name = "User guide", role = "button" } }]
 
 [[journey.step]]
 do = "Press Show in editor"

@@ -68,9 +68,106 @@ click = { name = "Open Videos", role = "button" }
 until = [{ shows = { name = "New video", role = "button" } }]
 evidence = [{ check = "Q869.02" }]
 
+[[journey]]
+id = "jobs-over-the-button"
+about = "Presses the Jobs panel where a button is beneath it, in a small window, and closes the project"
+
+[[journey.step]]
+do = "Make the window small"
+resize = [640, 600]
+only_the_picture = "The window is small"
+
 [[journey.step]]
 do = "Open Ideas"
 click = { name = "Ideas", role = "tabitem" }
+until = [{ shows = { name = "Research…", role = "button" } }]
+
+[[journey.step]]
+do = "Open its ideas"
+click = { name = "Ideas", role = "tabitem", nth = 2 }
+until = [{ shows = { name = "Suggest ideas…", role = "button" } }]
+evidence = [{ check = "Q869.06" }]
+
+[[journey.step]]
+do = "Open Jobs"
+click = { name = "Jobs", role = "tabitem" }
+only_the_picture = "The panel opens over the button"
+evidence = [{ check = "Q869.06" }]
+
+[[journey.step]]
+do = "Take the pointer off the button of Jobs"
+hover = { role = "window", at = [0.7, 0.9] }
+only_the_picture = "Its tooltip goes"
+
+[[journey.step]]
+do = "Press the panel where the button is"
+click = { role = "window", at = [0.58, 0.637] }
+nothing_happens = "the panel takes the press"
+evidence = [{ check = "Q869.06", expect = [{ query = "SELECT count(*) FROM job WHERE kind = 'theme_suggestion'", is = "0" }] }]
+
+[[journey.step]]
+do = "Close Jobs"
+click = { name = "Jobs", role = "tabitem" }
+only_the_picture = "The panel closes"
+
+[[journey.step]]
+do = "Open the project switcher"
+click = { name = "Switch project", role = "button" }
+until = [{ shows = { name = "New project…", role = "button" } }]
+
+[[journey.step]]
+do = "Open No project"
+click = { name = "No project", role = "radiobutton" }
+until = [{ hides = { name = "New project…", role = "button" } }]
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “Channels and accounts”"
+type = "Channels and accounts"
+until = [{ field = { name = "Search or go to…", role = "edit" }, is = "Channels and accounts" }]
+not_in = ["pt-BR"]
+
+[[journey.step]]
+do = "Write “Canais e contas”"
+type = "Canais e contas"
+until = [{ field = { name = "Search or go to…", role = "edit" }, is = "Canais e contas" }]
+only_in = ["pt-BR"]
+
+[[journey.step]]
+do = "Open Channels and accounts"
+press = "enter"
+until = [
+    { hides = { name = "Search or go to…", role = "edit" } },
+    { shows = { name = "Open a project", role = "button" } },
+]
+evidence = [{ check = "Q869.06" }]
+
+[[journey]]
+id = "new-video"
+about = "Starts a video from an idea of one's own and reads what each stage waits for"
+
+[[journey.step]]
+do = "Open the project switcher"
+click = { name = "Switch project", role = "button" }
+until = [{ shows = { name = "New project…", role = "button" } }]
+
+[[journey.step]]
+do = "Open Deep Sea"
+click = { name = "Deep Sea", role = "radiobutton" }
+until = [{ hides = { name = "New project…", role = "button" } }]
+
+[[journey.step]]
+do = "Open Ideas"
+click = { name = "Ideas", role = "tabitem" }
+until = [{ shows = { name = "Run research", role = "button" } }]
+
+[[journey.step]]
+do = "Open its ideas"
+click = { name = "Ideas", role = "tabitem", nth = 2 }
 until = [{ shows = { name = "Write my own idea", role = "button" } }]
 
 [[journey.step]]
@@ -143,28 +240,3 @@ do = "Open Narration"
 click = { starts = "Narration · ", pt = "Narração · ", role = "tabitem" }
 until = [{ chosen = { starts = "Narration · ", pt = "Narração · ", role = "tabitem" } }]
 evidence = [{ check = "Q869.02" }]
-
-[[journey]]
-id = "jobs-over-the-button"
-about = "Presses the Jobs panel where a button is beneath it, in a small window"
-
-[[journey.step]]
-do = "Make the window small"
-resize = [640, 600]
-only_the_picture = "The window is small"
-
-[[journey.step]]
-do = "Open Ideas"
-click = { name = "Ideas", role = "tabitem" }
-until = [{ shows = { name = "Research…", role = "button" } }]
-
-[[journey.step]]
-do = "Open its ideas"
-click = { name = "Ideas", role = "tabitem", nth = 2 }
-until = [{ shows = { name = "Suggest ideas…", role = "button" } }]
-
-[[journey.step]]
-do = "Open Jobs"
-click = { name = "Jobs", role = "tabitem" }
-only_the_picture = "The panel opens"
-evidence = [{ check = "Q869.06" }]

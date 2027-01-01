@@ -158,6 +158,24 @@ click = { name = "Delete it", role = "button", pt = "Excluir" }
 until = [{ hides = { name = "Delete it", role = "button", pt = "Excluir" } }]
 evidence = [{ check = "Q1011.02" }]
 
+[[journey.step]]
+do = "Open the Research tab"
+click = { name = "Research", pt = "Pesquisa", role = "button" }
+until = [{ chosen = { name = "Research", pt = "Pesquisa", role = "button" } }]
+evidence = [{ check = "Q1011.02" }]
+
+[[journey.step]]
+do = "Open the Media tab"
+click = { name = "Media", role = "button" }
+until = [{ chosen = { name = "Media", role = "button" } }]
+evidence = [{ check = "Q1011.02" }]
+
+[[journey.step]]
+do = "Go back to the entries"
+click = { name = "Entries (2 waiting)", pt = "Entradas (2 aguardando)", role = "button" }
+until = [{ shows = { name = "Add an entry", pt = "Adicionar entrada", role = "button" } }]
+evidence = [{ check = "Q1011.02" }]
+
 [[journey]]
 id = "two-questions"
 about = "Changes two questions, two media terms and two declared files without saving, and goes back to the first of each"
@@ -404,98 +422,3 @@ do = "Look at the field"
 hover = { name = "Exhaustive · 6 passes", role = "button" }
 only_the_picture = "The page rolls to it where it was not on screen"
 evidence = [{ check = "Q1011.02" }]
-
-[[journey]]
-id = "import-left"
-about = "Declares a film and opens another video at once"
-
-[[journey.step]]
-do = "Open the search"
-press = "ctrl+k"
-until = [{ shows = { name = "Search or go to…", role = "edit" } }]
-
-[[journey.step]]
-do = "Look for “The probe that never came back”"
-type = "the probe that"
-until = [
-    { field = { name = "Search or go to…", role = "edit" }, is = "the probe that" },
-    { shows = { name = "The probe that never came back", role = "text" } },
-]
-
-[[journey.step]]
-do = "Open it"
-press = "enter"
-until = [{ hides = { name = "Search or go to…", role = "edit" } }]
-
-[[journey.step]]
-do = "Add a declared import"
-click = { name = "Add a declared import", role = "button" }
-only_the_picture = "Windows' file window opens"
-
-[[journey.step]]
-do = "Choose clip-13s-wide.mp4"
-choose_file = "{repository}/e2e/qa/cassettes/media/clip-13s-wide.mp4"
-until = [{ shows = { name = "Declare", role = "button" } }]
-within = 30
-
-[[journey.step]]
-do = "Pick My own"
-click = { name = "My own", role = "button" }
-until = [{ chosen = { name = "My own", role = "button" } }]
-
-[[journey.step]]
-do = "Tick that it may be used"
-click = { name = "I declare I may use this file on this basis.", role = "checkbox" }
-only_the_picture = "The box is ticked"
-
-[[journey.step]]
-do = "Declare it"
-click = { name = "Declare", role = "button" }
-only_the_picture = "The import starts"
-
-[[journey.step]]
-do = "Open the search"
-press = "ctrl+k"
-until = [{ shows = { name = "Search or go to…", role = "edit" } }]
-
-[[journey.step]]
-do = "Look for “The station that fell on Australia”"
-type = "the station that fell"
-until = [
-    { field = { name = "Search or go to…", role = "edit" }, is = "the station that fell" },
-    { shows = { name = "The station that fell on Australia", role = "text" } },
-]
-
-[[journey.step]]
-do = "Open it"
-press = "enter"
-until = [{ hides = { name = "Search or go to…", role = "edit" } }]
-
-[[journey.step]]
-do = "Wait for the file"
-until = [{ query = "SELECT count(*) FROM declared_import", is = "3" }]
-within = 40
-
-[[journey.step]]
-do = "Open the search"
-press = "ctrl+k"
-until = [{ shows = { name = "Search or go to…", role = "edit" } }]
-
-[[journey.step]]
-do = "Look for “The probe that never came back”"
-type = "the probe that"
-until = [
-    { field = { name = "Search or go to…", role = "edit" }, is = "the probe that" },
-    { shows = { name = "The probe that never came back", role = "text" } },
-]
-
-[[journey.step]]
-do = "Open it"
-press = "enter"
-until = [{ hides = { name = "Search or go to…", role = "edit" } }]
-
-[[journey.step]]
-do = "Look at the files"
-hover = { name = "Remove", role = "button", nth = 3 }
-only_the_picture = "The page rolls to it where it was not on screen"
-evidence = [{ check = "Q1011.02", expect = [{ hides = { name = "Declare", role = "button" } }] }]

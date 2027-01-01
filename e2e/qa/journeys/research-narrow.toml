@@ -1,0 +1,69 @@
+about = "Research: results of any length and older than a week, in a narrow window"
+seed = "showcase"
+prepare = [
+    ["save-keys"],
+    ["change", "UPDATE user_profile SET offer_screen_tours = 0"],
+    ["change", "UPDATE niche_research SET format = 'any', fetched_at = (unixepoch() - 3600) * 1000 WHERE niche IN ('space history','lost missions'); UPDATE niche_research SET fetched_at = (unixepoch() - 9 * 86400) * 1000 WHERE niche = 'cold war science'"],
+]
+window = { width = 640, height = 600 }
+
+[[journey]]
+id = "any-length-narrow"
+about = "Reads results of any length and older than a week, and the line of the ideas"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “Ideas”"
+type = "Ideas"
+until = [{ field = { name = "Search or go to…", role = "edit" }, is = "Ideas" }]
+not_in = ["pt-BR"]
+
+[[journey.step]]
+do = "Write “Ideias”"
+type = "Ideias"
+until = [{ field = { name = "Search or go to…", role = "edit" }, is = "Ideias" }]
+only_in = ["pt-BR"]
+
+[[journey.step]]
+do = "Open Ideas"
+press = "enter"
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Open Research"
+click = { name = "Research", pt = "Pesquisa", role = "tabitem" }
+only_the_picture = "The results show"
+evidence = [{ check = "Q857.04", look = true }, { check = "Q892.02", look = true }]
+
+[[journey.step]]
+do = "Open the side panel"
+click = { name = "Research…", role = "button" }
+until = [{ shows = { name = "Run research", role = "button" } }]
+evidence = [{ check = "Q857.04", look = true }]
+
+[[journey.step]]
+do = "Close the side panel"
+click = { name = "Close the details", role = "button" }
+until = [{ hides = { name = "Run research", role = "button" } }]
+
+[[journey.step]]
+do = "Show the last result"
+hover = { name = "Suggest ideas", role = "button", nth = 4 }
+only_the_picture = "The page rolls where it was not on screen"
+evidence = [{ check = "Q857.04", look = true }, { check = "Q892.02", look = true }]
+
+[[journey.step]]
+do = "Show the first"
+wheel = { over = { name = "Suggest ideas", role = "button", nth = 4 }, notches = 60 }
+only_the_picture = "The page rolls back"
+evidence = [{ check = "Q857.04", look = true }, { check = "Q892.02", look = true }]
+
+[[journey.step]]
+do = "Open the ideas"
+click = { name = "Ideas", role = "tabitem", nth = 2 }
+only_the_picture = "The ideas show"
+evidence = [{ check = "Q857.04", look = true }]

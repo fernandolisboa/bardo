@@ -120,7 +120,7 @@ until = [{ chosen = { name = "The probe that never came back", role = "listitem"
 do = "Show where viewers leave"
 hover = { name = "Show in editor", role = "button" }
 only_the_picture = "The page rolls to it"
-evidence = [{ check = "S11.41", video = true }]
+evidence = [{ check = "S11.41", video = true }, { check = "S11.42" }]
 
 [[journey]]
 id = "post-from-before"

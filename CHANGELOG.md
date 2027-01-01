@@ -1727,6 +1727,13 @@ with the same issue numbers; `cargo test -p xtask` checks that the two match.
   refused while a research ran left its message there after the research
   ended, and the line under Open questions was cut short in a narrow
   window.
+- **A research that cannot start says why beside its button** (#534): with
+  no key saved, **Research** and the story bible of the dossier wrote the
+  reason at the top of the page, out of view, and seemed to do nothing.
+- **A missing key is asked for only where it is missing** (#534): after
+  Scenes asked for the key that plans them, the other stages of the video
+  went on asking for it. And with OpenAI writing, Bardo now says "Save your
+  OpenAI key", not "a OpenAI key".
 
 ## 0.9.0
 

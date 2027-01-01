@@ -422,6 +422,17 @@ class Player:
             seen = now
         return changed
 
+    def still(self, most=1.5):
+        """The tree can be ahead of what is drawn; what turns for good is not waited for."""
+        until, before = time.time() + most, None
+        while time.time() < until:
+            self.jog()
+            time.sleep(0.15)
+            now = self.pixels()
+            if now == before:
+                return
+            before = now
+
     def standing(self):
         return {f"{node.type} “{node.name}” {node.state}" for node in self.nodes()}
 
@@ -700,6 +711,7 @@ class Player:
                                 bad.append(f"{journey['id']} {evidence['check']}: no file {pattern}")
                                 print("   broke:", bad[-1])
                     if step["evidence"] and self.bardo:
+                        self.still()
                         self.picture(f"{journey['id']}-{at + 1:02}-{'+'.join(one['check'] for one in step['evidence'])[:80]}")
             except (Stop, Cannot) as error:
                 stopped = f"step {at + 1} ({steps[at]['do'] if steps else ''}): {error}"

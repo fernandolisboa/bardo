@@ -1,0 +1,164 @@
+about = "What the help of Ideas, of a dossier's entries and of its media says, and where it leads"
+seed = "showcase"
+prepare = [["save-keys"], ["change", "UPDATE user_profile SET offer_screen_tours = 0"]]
+every_look = false
+window = { width = 1260, height = 780 }
+
+[[journey]]
+id = "help-of-ideas"
+about = "The help of Research and of Ideas, and the guide they open"
+
+[[journey.step]]
+do = "Open Ideas"
+click = { name = "Ideas", role = "tabitem" }
+until = [{ shows = { name = "Niche", role = "combobox" } }]
+
+[[journey.step]]
+do = "Open Research"
+click = { name = "Research", role = "tabitem", pt = "Pesquisa" }
+until = [{ shows = { name = "Run research", role = "button" } }]
+evidence = [{ check = "S12.747" }]
+
+[[journey.step]]
+do = "Open the help"
+click = { name = "Help", pt = "Ajuda", role = "button" }
+until = [{ shows = { name = "User guide", role = "button" } }]
+evidence = [{ check = "S12.747" }]
+
+[[journey.step]]
+do = "Follow More in the guide"
+click = { name = "More in the guide", role = "button", nth = 1 }
+until = [{ hides = { name = "User guide", role = "button" } }]
+evidence = [{ check = "S12.747" }]
+
+[[journey.step]]
+do = "Open Ideas"
+click = { name = "Ideas", role = "tabitem" }
+until = [{ shows = { name = "Niche", role = "combobox" } }]
+evidence = [{ check = "S12.747" }]
+
+[[journey.step]]
+do = "Open the help again"
+click = { name = "Help", pt = "Ajuda", role = "button" }
+until = [{ shows = { name = "User guide", role = "button" } }]
+evidence = [{ check = "S12.747" }]
+
+[[journey.step]]
+do = "Follow More in the guide again"
+click = { name = "More in the guide", role = "button", nth = 1 }
+until = [{ hides = { name = "User guide", role = "button" } }]
+evidence = [{ check = "S12.747" }]
+
+[[journey]]
+id = "help-of-a-dossier"
+about = "The help of the entries and of the media of a dossier"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for “The probe that never came back”"
+type = "the probe that"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "the probe that" },
+    { shows = { name = "The probe that never came back", role = "text" } },
+]
+
+[[journey.step]]
+do = "Open it"
+press = "enter"
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Open the help"
+click = { name = "Help", pt = "Ajuda", role = "button" }
+until = [{ shows = { name = "User guide", role = "button" } }]
+evidence = [{ check = "S12.784" }]
+
+[[journey.step]]
+do = "Close it"
+press = "escape"
+until = [{ hides = { name = "User guide", role = "button" } }]
+
+[[journey.step]]
+do = "Open the Media tab"
+click = { name = "Media", role = "button" }
+until = [{ chosen = { name = "Media", role = "button" } }]
+
+[[journey.step]]
+do = "Open the help of the media"
+click = { name = "Help", pt = "Ajuda", role = "button" }
+until = [{ shows = { name = "User guide", role = "button" } }]
+evidence = [{ check = "S12.785" }]
+
+[[journey.step]]
+do = "Show the rest of it"
+wheel = { over = { name = "More in the guide", role = "button", nth = 1 }, notches = -60 }
+only_the_picture = "The sentences roll inside the menu"
+evidence = [{ check = "S12.785" }]
+
+[[journey.step]]
+do = "Close it too"
+press = "escape"
+until = [{ hides = { name = "User guide", role = "button" } }]
+
+[[journey]]
+id = "guide-of-a-dossier"
+about = "F1 on the dossier and on its settings"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for “The probe that never came back”"
+type = "the probe that"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "the probe that" },
+    { shows = { name = "The probe that never came back", role = "text" } },
+]
+
+[[journey.step]]
+do = "Open it"
+press = "enter"
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Press F1"
+press = "f1"
+until = [{ shows = { name = "Search or ask", role = "edit" } }]
+evidence = [{ check = "S12.454" }]
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “Settings dossier”"
+type = "Settings dossier"
+until = [{ field = { name = "Search or go to…", role = "edit" }, is = "Settings dossier" }]
+not_in = ["pt-BR"]
+
+[[journey.step]]
+do = "Write “Configurações dossiê”"
+type = "Configurações dossiê"
+until = [{ field = { name = "Search or go to…", role = "edit" }, is = "Configurações dossiê" }]
+only_in = ["pt-BR"]
+
+[[journey.step]]
+do = "Open Settings dossier"
+press = "enter"
+until = [
+    { hides = { name = "Search or go to…", role = "edit" } },
+    { chosen = { starts = "Full · ", role = "button" } },
+]
+
+[[journey.step]]
+do = "Press F1 there"
+press = "f1"
+until = [{ shows = { name = "Search or ask", role = "edit" } }]
+evidence = [{ check = "S12.458" }]

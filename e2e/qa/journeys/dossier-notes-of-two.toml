@@ -94,7 +94,7 @@ evidence = [{ check = "Q794.03" }]
 
 [[journey.step]]
 do = "Show the two"
-wheel = { over = { name = "More actions", role = "button", nth = 5 }, notches = -20 }
+wheel = { over = { role = "window", at = [0.5, 0.7] }, notches = 3 }
 only_the_picture = "The list rolls"
 evidence = [{ check = "Q794.03" }]
 

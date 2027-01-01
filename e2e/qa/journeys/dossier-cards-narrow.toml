@@ -1,0 +1,121 @@
+about = "Dossier: the cards of its Research tab, its depth in Settings, an entry to save and a logo, 640 wide"
+seed = "showcase"
+window = { width = 640, height = 600 }
+prepare = [
+    ["save-keys"],
+    ["change", "UPDATE user_profile SET offer_screen_tours = 0"],
+    ["change", "DELETE FROM budget; DELETE FROM project_budget; DELETE FROM project_key; UPDATE video_project SET spend_cap_micros = 900000000, spend_cap_kind = 'own'"],
+    ["change", "INSERT INTO dossier_entry (id, video_project_id, position, mark, kind, name, when_text, text, arrived, origin, state, added_at, changed_at) VALUES (lower(hex(randomblob(4)) || '-' || hex(randomblob(2)) || '-4' || substr(hex(randomblob(2)), 2) || '-8' || substr(hex(randomblob(2)), 2) || '-' || hex(randomblob(6))), (SELECT id FROM video_project WHERE title LIKE 'The probe that%'), 5, 'fiction', 'person', 'Odd Lindqvist', NULL, 'A night guard who talks to the dish, tall, in a grey wool coat, with a radio on his belt.', 'A night guard who talks to the dish, tall, in a grey wool coat, with a radio on his belt.', 'model', 'confirmed', unixepoch() * 1000, unixepoch() * 1000); INSERT INTO dossier_entry (id, video_project_id, position, mark, kind, name, when_text, text, arrived, origin, state, added_at, changed_at) VALUES (lower(hex(randomblob(4)) || '-' || hex(randomblob(2)) || '-4' || substr(hex(randomblob(2)), 2) || '-8' || substr(hex(randomblob(2)), 2) || '-' || hex(randomblob(6))), (SELECT id FROM video_project WHERE title LIKE 'The probe that%'), 6, 'fiction', 'person', 'Mira Sol', NULL, 'A radio amateur who hears the probe first.', 'A radio amateur who hears the probe first.', 'model', 'suggested', unixepoch() * 1000, unixepoch() * 1000); INSERT INTO dossier_entry (id, video_project_id, position, mark, kind, name, when_text, text, arrived, origin, state, added_at, changed_at) VALUES (lower(hex(randomblob(4)) || '-' || hex(randomblob(2)) || '-4' || substr(hex(randomblob(2)), 2) || '-8' || substr(hex(randomblob(2)), 2) || '-' || hex(randomblob(6))), (SELECT id FROM video_project WHERE title LIKE 'The probe that%'), 7, 'fiction', 'place', 'The Listening Hill', NULL, 'A bare hill with one white dish and a wooden hut.', 'A bare hill with one white dish and a wooden hut.', 'model', 'confirmed', unixepoch() * 1000, unixepoch() * 1000); INSERT INTO dossier_entry (id, video_project_id, position, mark, kind, name, when_text, text, arrived, origin, state, added_at, changed_at) VALUES (lower(hex(randomblob(4)) || '-' || hex(randomblob(2)) || '-4' || substr(hex(randomblob(2)), 2) || '-8' || substr(hex(randomblob(2)), 2) || '-' || hex(randomblob(6))), (SELECT id FROM video_project WHERE title LIKE 'The probe that%'), 8, 'fiction', 'place', 'The Archive Cellar', NULL, 'A low cellar of steel shelves under a yellow lamp.', 'A low cellar of steel shelves under a yellow lamp.', 'model', 'confirmed', unixepoch() * 1000, unixepoch() * 1000); INSERT INTO dossier_entry (id, video_project_id, position, mark, kind, name, when_text, text, arrived, origin, state, added_at, changed_at) VALUES (lower(hex(randomblob(4)) || '-' || hex(randomblob(2)) || '-4' || substr(hex(randomblob(2)), 2) || '-8' || substr(hex(randomblob(2)), 2) || '-' || hex(randomblob(6))), (SELECT id FROM video_project WHERE title LIKE 'The probe that%'), 9, 'fiction', 'place', 'Pier Nine', NULL, 'A wet pier with a single crane, at dawn.', 'A wet pier with a single crane, at dawn.', 'model', 'confirmed', unixepoch() * 1000, unixepoch() * 1000); INSERT INTO dossier_entry (id, video_project_id, position, mark, kind, name, when_text, text, arrived, origin, state, added_at, changed_at) VALUES (lower(hex(randomblob(4)) || '-' || hex(randomblob(2)) || '-4' || substr(hex(randomblob(2)), 2) || '-8' || substr(hex(randomblob(2)), 2) || '-' || hex(randomblob(6))), (SELECT id FROM video_project WHERE title LIKE 'The probe that%'), 10, 'fiction', 'event', 'The second signal', NULL, 'The dish hears three knocks.', 'The dish hears three knocks.', 'model', 'confirmed', unixepoch() * 1000, unixepoch() * 1000); INSERT INTO dossier_entry (id, video_project_id, position, mark, kind, name, when_text, text, arrived, origin, state, added_at, changed_at) VALUES (lower(hex(randomblob(4)) || '-' || hex(randomblob(2)) || '-4' || substr(hex(randomblob(2)), 2) || '-8' || substr(hex(randomblob(2)), 2) || '-' || hex(randomblob(6))), (SELECT id FROM video_project WHERE title LIKE 'The probe that%'), 11, 'fiction', 'point', NULL, NULL, 'Nobody in the hut may speak the name of the probe.', 'Nobody in the hut may speak the name of the probe.', 'model', 'confirmed', unixepoch() * 1000, unixepoch() * 1000); INSERT INTO dossier_entry (id, video_project_id, position, mark, kind, name, when_text, text, arrived, origin, state, added_at, changed_at) VALUES (lower(hex(randomblob(4)) || '-' || hex(randomblob(2)) || '-4' || substr(hex(randomblob(2)), 2) || '-8' || substr(hex(randomblob(2)), 2) || '-' || hex(randomblob(6))), (SELECT id FROM video_project WHERE title LIKE 'The probe that%'), 12, 'fiction', 'person', 'Young Ada Harwick', NULL, 'Ada as a girl, with a toy radio.', 'Ada as a girl, with a toy radio.', 'model', 'confirmed', unixepoch() * 1000, unixepoch() * 1000)"],
+    ["change", "UPDATE media_candidate SET reviewed_at = unixepoch() * 1000, review_model = 'claude-opus-5-6', summary = 'A space probe with the mark of its maker on its side.', look_line = 'A colour photograph, soft light.', fit = 90, fit_reason = 'Shows the craft itself.', illustrates = '', warnings = 'logo' WHERE id = (SELECT id FROM media_candidate WHERE state = 'waiting' ORDER BY rowid LIMIT 1)"],
+]
+
+[[journey]]
+id = "cards-narrow"
+about = "The Research tab to its end, Settings, and an entry the World can take"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for “The probe that never came back”"
+type = "the probe that"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "the probe that" },
+    { shows = { name = "The probe that never came back", role = "text" } },
+]
+
+[[journey.step]]
+do = "Open it"
+press = "enter"
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Show Save to World"
+hover = { name = "Save to World", role = "button", nth = 1 }
+only_the_picture = "The page rolls to it where it was not on screen"
+evidence = [{ check = "S12.493", look = true }]
+
+[[journey.step]]
+do = "Open the Research tab"
+click = { name = "Research", pt = "Pesquisa", role = "button" }
+until = [{ chosen = { name = "Research", pt = "Pesquisa", role = "button" } }]
+evidence = [{ check = "S12.467", look = true }]
+
+[[journey.step]]
+do = "Show the research"
+hover = { starts = "Research again · ", pt = "Pesquisar de novo · ", role = "button" }
+only_the_picture = "The page rolls to it where it was not on screen"
+evidence = [{ check = "S12.467", look = true }]
+
+[[journey.step]]
+do = "Show the questions"
+hover = { name = "Add question", role = "button" }
+only_the_picture = "The page rolls to it where it was not on screen"
+evidence = [{ check = "S12.467", look = true }]
+
+[[journey.step]]
+do = "Show the runs"
+wheel = { over = { name = "A question the research should answer", role = "edit" }, notches = -60 }
+only_the_picture = "The page rolls"
+evidence = [{ check = "S12.467", look = true }]
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “Settings dossier”"
+type = "Settings dossier"
+until = [{ field = { name = "Search or go to…", role = "edit" }, is = "Settings dossier" }]
+not_in = ["pt-BR"]
+
+[[journey.step]]
+do = "Write “Configurações dossiê”"
+type = "Configurações dossiê"
+until = [{ field = { name = "Search or go to…", role = "edit" }, is = "Configurações dossiê" }]
+only_in = ["pt-BR"]
+
+[[journey.step]]
+do = "Open Settings dossier"
+press = "enter"
+until = [
+    { hides = { name = "Search or go to…", role = "edit" } },
+    { chosen = { name = "Full · 3 passes", role = "button" } },
+]
+evidence = [{ check = "S12.467", look = true }]
+
+[[journey]]
+id = "logo-narrow"
+about = "A candidate that shows a logo"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for “The probe that never came back”"
+type = "the probe that"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "the probe that" },
+    { shows = { name = "The probe that never came back", role = "text" } },
+]
+
+[[journey.step]]
+do = "Open it"
+press = "enter"
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Open the Media tab"
+click = { name = "Media", role = "button" }
+until = [{ chosen = { name = "Media", role = "button" } }]
+
+[[journey.step]]
+do = "Show its card"
+hover = { name = "Reject", role = "button", nth = 1 }
+only_the_picture = "The page rolls to it where it was not on screen"
+evidence = [{ check = "S12.550", look = true }]

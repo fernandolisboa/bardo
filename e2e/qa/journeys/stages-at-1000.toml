@@ -8,6 +8,7 @@ prepare = [
     ["render", "youtube"],
     ["connect", "youtube"],
 ]
+cassettes = ["youtube-refresh", "youtube-own-channel", "youtube-video-status"]
 
 [[journey]]
 id = "four-stages-at-1000"

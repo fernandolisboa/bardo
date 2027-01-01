@@ -1,0 +1,51 @@
+about = "A post that is uploading, and the guide its line opens"
+seed = "showcase"
+every_look = false
+window = { width = 1260, height = 780 }
+prepare = [
+    ["save-keys"],
+    ["change", "UPDATE user_profile SET offer_screen_tours = 0"],
+    ["change", "DELETE FROM budget; DELETE FROM project_budget; DELETE FROM project_key; UPDATE video_project SET spend_cap_micros = 900000000, spend_cap_kind = 'own'"],
+    ["render", "instagram_reels"],
+    ["connect", "instagram_reels"],
+    ["change", "INSERT INTO publication (id, project_id, network, profile_id, account_id, render_id, kind, upload_status, upload_failure, upload_visibility, upload_publish_at, upload_job, posted_at, linked_at) SELECT lower(hex(randomblob(4)) || '-' || hex(randomblob(2)) || '-4' || substr(hex(randomblob(2)), 2) || '-8' || substr(hex(randomblob(2)), 2) || '-' || hex(randomblob(6))), v.id, a.network, a.profile_id, a.id, (SELECT render_id FROM publication LIMIT 1), 'uploaded', 'uploading', NULL, 'public', NULL, lower(hex(randomblob(4)) || '-' || hex(randomblob(2)) || '-4' || substr(hex(randomblob(2)), 2) || '-8' || substr(hex(randomblob(2)), 2) || '-' || hex(randomblob(6))), unixepoch() * 1000, unixepoch() * 1000 FROM video_project v, network_account a WHERE v.title LIKE 'The probe%' AND a.network = 'instagram_reels'"],
+]
+
+[[journey]]
+id = "post-uploading"
+about = "Opens the guide from a post that is uploading"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for “The probe that never came back”"
+type = "the probe that"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "the probe that" },
+    { shows = { name = "The probe that never came back", role = "text" } },
+]
+
+[[journey.step]]
+do = "Open it"
+press = "enter"
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Open Publish"
+click = { starts = "Publish · ", pt = "Publicação · ", role = "tabitem" }
+until = [{ chosen = { starts = "Publish · ", pt = "Publicação · ", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open Instagram Reels"
+click = { name = "Instagram Reels", role = "listitem" }
+only_the_picture = "Its post shows"
+evidence = [{ check = "S12.779" }]
+
+[[journey.step]]
+do = "Follow its link"
+click = { name = "More in the guide", role = "hyperlink", nth = 1 }
+until = [{ shows = { name = "Search or ask", role = "edit" } }]
+evidence = [{ check = "S12.779" }]

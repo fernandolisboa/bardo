@@ -3,7 +3,7 @@
 //! the bar.
 
 use bardo_app::bardo_domain::{EntryState, Stage, UiLanguage, UiStyle};
-use bardo_app::{Control, GuidePlace, Text, TourAnchor};
+use bardo_app::{BudgetConsent, Control, GuidePlace, Text, TourAnchor};
 use gpui_kit::{Bounds, Entity, Modifiers, Pixels, TestAppContext, point};
 
 use super::{DossierPanel, DossierTab, Notice};
@@ -240,5 +240,24 @@ fn that_the_dossier_is_busy_is_no_longer_said_once_it_is_not(cx: &mut TestAppCon
         panel.seen = (Vec::new(), true, None);
         panel.poll(cx);
         assert!(panel.notice.is_none());
+    });
+}
+
+#[gpui_kit::test]
+fn a_research_that_cannot_start_says_why_beside_its_button(cx: &mut TestAppContext) {
+    let folder = tempfile::tempdir().unwrap();
+    let (shell, cx) = shell_on(folder.path(), cx);
+    let mut screen = Screen { shell, cx };
+    screen.open(UiStyle::Bancada, DOSSIER, 1260., 780.);
+    let panel = panel(&mut screen);
+    // No key is saved here. At the top of the page, what it says would be
+    // out of sight.
+    screen.cx.update(|window, cx| {
+        panel.update(cx, |panel, cx| {
+            panel.research(BudgetConsent::Confirmed, window, cx);
+            assert!(panel.refused.is_some() && panel.notice.is_none());
+            panel.write_bible(BudgetConsent::Confirmed, window, cx);
+            assert!(panel.bible_refused.is_some() && panel.notice.is_none());
+        })
     });
 }

@@ -1,0 +1,145 @@
+about = "The age of a template's version, of a post, of a check, of an export and of a video in its header"
+seed = "showcase"
+every_look = false
+window = { width = 1260, height = 780 }
+prepare = [
+    ["save-keys"],
+    ["change", "UPDATE user_profile SET offer_screen_tours = 0"],
+    ["change", "DELETE FROM budget; DELETE FROM project_budget; DELETE FROM project_key; UPDATE video_project SET spend_cap_micros = 900000000, spend_cap_kind = 'own'"],
+    ["render", "tiktok"],
+    ["change", "UPDATE template_version SET created_at = (unixepoch() - 25 * 3600) * 1000; UPDATE dossier_check SET checked_at = (unixepoch() - 144 * 3600) * 1000; UPDATE publication SET posted_at = (unixepoch() - 47 * 3600) * 1000 WHERE post_id = (SELECT post_id FROM publication ORDER BY posted_at DESC LIMIT 1); UPDATE video_project SET created_at = (unixepoch() - 23 * 3600) * 1000 WHERE title LIKE 'The probe that%'"],
+]
+
+[[journey]]
+id = "ages-of-the-rest"
+about = "Rests on the age of a template's version, a post, a check, an export and a video"
+
+[[journey.step]]
+do = "Open Templates"
+click = { name = "Templates", role = "tabitem", pt = "Modelos de prompt" }
+until = [{ chosen = { name = "Templates", role = "tabitem", pt = "Modelos de prompt" } }]
+
+[[journey.step]]
+do = "Rest on the age of a template's version"
+hover = { name = "Version 1", pt = "Versão 1", role = "listitem", at = [0.12, 0.5] }
+only_the_picture = "The exact time shows"
+evidence = [{ check = "Q879.22" }]
+
+[[journey.step]]
+do = "Open Performance"
+click = { name = "Performance", role = "tabitem" }
+until = [{ chosen = { name = "Performance", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Rest on the age of a post"
+hover = { name = "Voices from Apollo 13", at = [0.5, 0.45] }
+only_the_picture = "The exact time shows"
+evidence = [{ check = "Q879.22" }]
+
+[[journey.step]]
+do = "Rest on the age of an older post"
+hover = { name = "The station that fell on Australia", at = [0.5, 0.45] }
+only_the_picture = "The exact time shows"
+evidence = [{ check = "Q879.22" }]
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for “The probe that never came back”"
+type = "the probe that"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "the probe that" },
+    { shows = { name = "The probe that never came back", role = "text" } },
+]
+
+[[journey.step]]
+do = "Open it"
+press = "enter"
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Open the rest of its header"
+click = { starts = "8 more: ", pt = "mais 8: ", role = "button" }
+only_the_picture = "The menu opens"
+evidence = [{ check = "Q879.22" }]
+
+[[journey.step]]
+do = "Close it"
+press = "escape"
+only_the_picture = "It closes"
+
+[[journey.step]]
+do = "Open Script"
+click = { starts = "Script · ", pt = "Roteiro · ", role = "tabitem" }
+until = [{ chosen = { starts = "Script · ", pt = "Roteiro · ", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Rest on the age of the dossier check"
+hover = { role = "window", at = [0.76, 0.663] }
+only_the_picture = "The exact time shows"
+evidence = [{ check = "Q879.22" }]
+
+[[journey.step]]
+do = "Open Publish"
+click = { starts = "Publish · ", pt = "Publicação · ", role = "tabitem" }
+until = [{ chosen = { starts = "Publish · ", pt = "Publicação · ", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open TikTok"
+click = { name = "TikTok", role = "listitem" }
+only_the_picture = "Its post shows"
+
+[[journey.step]]
+do = "Export it"
+click = { name = "Export", role = "button" }
+until = [{ shows = { name = "Mark as posted", role = "button" } }]
+within = 30
+
+[[journey.step]]
+do = "Close Bardo"
+bardo = "close"
+
+[[journey.step]]
+do = "Make the export a day old"
+harness = ["change", "UPDATE export SET exported_at = (unixepoch() - 25 * 3600) * 1000"]
+
+[[journey.step]]
+do = "Open Bardo"
+bardo = "open"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for “The probe that never came back”"
+type = "the probe that"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "the probe that" },
+    { shows = { name = "The probe that never came back", role = "text" } },
+]
+
+[[journey.step]]
+do = "Open it"
+press = "enter"
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Open Publish"
+click = { starts = "Publish · ", pt = "Publicação · ", role = "tabitem" }
+until = [{ chosen = { starts = "Publish · ", pt = "Publicação · ", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open TikTok again"
+click = { name = "TikTok", role = "listitem" }
+only_the_picture = "Its post shows"
+
+[[journey.step]]
+do = "Rest on the age of the export"
+hover = { role = "window", at = [0.44, 0.39] }
+only_the_picture = "The exact time shows"
+evidence = [{ check = "Q879.22" }]

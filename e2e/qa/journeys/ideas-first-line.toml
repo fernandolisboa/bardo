@@ -23,7 +23,7 @@ do = "Press Suggest ideas"
 click = { starts = "Suggest ideas · ", pt = "Sugerir ideias · ", role = "button" }
 until = [{ asked = "claude-ideas-one-mute" }, { asked = "jev-ideas-one-mute" }]
 within = 40
-evidence = [{ check = "Q859.02" }]
+evidence = [{ check = "Q859.02" }, { check = "S11.31" }]
 
 [[journey.step]]
 do = "Show the card with no first line"
@@ -69,7 +69,7 @@ within = 40
 do = "Show it ranked"
 hover = { name = "Approve", role = "button", within = { name = "The dog they told us had come home", role = "group" } }
 only_the_picture = "The page rolls to it"
-evidence = [{ check = "Q859.02" }]
+evidence = [{ check = "Q859.02" }, { check = "S11.31" }]
 
 [[journey]]
 id = "ideas-learned"

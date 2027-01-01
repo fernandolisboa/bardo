@@ -246,19 +246,19 @@ click = { name = "Settings", role = "tabitem" }
 until = [{ shows = { name = "Keys and plans", role = "listitem" } }]
 
 [[journey.step]]
-do = "Open Checks"
-click = { name = "Checks", role = "listitem" }
-until = [{ chosen = { name = "Checks", role = "listitem" } }]
+do = "Open Dossier"
+click = { name = "Dossier", role = "listitem" }
+until = [{ chosen = { name = "Dossier", role = "listitem" } }]
 
 [[journey.step]]
-do = "Open what “Checks that run by themselves” says"
-click = { name = "About: Checks that run by themselves", role = "button" }
-until = [{ shows = { name = "More in the guide", role = "hyperlink" } }]
+do = "Open what “Research depth” says"
+click = { name = "About: Research depth", role = "button" }
+until = [{ shows = { name = "More in the guide", role = "hyperlink", nth = 4 } }]
 evidence = [{ check = "S12.59" }]
 
 [[journey.step]]
 do = "Follow its link"
-click = { name = "More in the guide", role = "hyperlink" }
+click = { name = "More in the guide", role = "hyperlink", nth = 4 }
 until = [{ shows = { name = "Search or ask", role = "edit" } }]
 evidence = [{ check = "S12.59" }]
 

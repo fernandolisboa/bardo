@@ -6,8 +6,8 @@ prepare = [
     ["change", "DELETE FROM budget; DELETE FROM project_budget; DELETE FROM project_key; UPDATE video_project SET spend_cap_micros = 900000000, spend_cap_kind = 'own'"],
 ]
 every_look = false
-window = { width = 1260, height = 780 }
-cassettes = ["claude-script:3"]
+window = { width = 1280, height = 1000 }
+cassettes = ["claude-script:3", "claude-ad-script:1", "claude-claims-check", "claude-dossier-check-none"]
 
 [[journey]]
 id = "dossier-in-templates"
@@ -109,6 +109,23 @@ evidence = [
 ]
 
 [[journey.step]]
+do = "Show the prompt"
+click = { name = "Show prompt", role = "button" }
+until = [{ shows = { name = "Hide prompt", role = "button" } }]
+
+[[journey.step]]
+do = "Show the end of what was sent"
+wheel = { over = { role = "window", at = [0.85, 0.9] }, notches = -80 }
+only_the_picture = "The panel rolls"
+evidence = [{ check = "S12.451" }]
+
+[[journey.step]]
+do = "Show what comes before it"
+wheel = { over = { role = "window", at = [0.85, 0.9] }, notches = 7 }
+only_the_picture = "The panel rolls back"
+evidence = [{ check = "S12.451" }]
+
+[[journey.step]]
 do = "Open Dossier"
 click = { starts = "Dossier · ", pt = "Dossiê · ", role = "tabitem" }
 until = [{ chosen = { starts = "Dossier · ", pt = "Dossiê · ", role = "tabitem" } }]
@@ -147,6 +164,32 @@ within = 60
 evidence = [{ check = "S12.451", expect = [{ query = "SELECT prompt LIKE '%What is known about this video''s topic, from its dossier%' FROM generation WHERE project_id = (SELECT id FROM video_project WHERE title LIKE 'The station%') ORDER BY rowid DESC LIMIT 1", is = "1" }] }]
 
 [[journey.step]]
+do = "Accept it"
+click = { name = "Accept new script", role = "button" }
+until = [{ hides = { name = "Accept new script", role = "button" } }]
+
+[[journey.step]]
+do = "Show the prompt"
+click = { name = "Show prompt", role = "button" }
+until = [{ shows = { name = "Hide prompt", role = "button" } }]
+
+[[journey.step]]
+do = "Show the end of what was sent"
+wheel = { over = { role = "window", at = [0.85, 0.9] }, notches = -80 }
+only_the_picture = "The panel rolls"
+evidence = [{ check = "S12.451" }]
+
+[[journey.step]]
+do = "Show what comes before it"
+wheel = { over = { role = "window", at = [0.85, 0.9] }, notches = 7 }
+only_the_picture = "The panel rolls back"
+evidence = [{ check = "S12.451" }]
+
+[[journey]]
+id = "no-dossier-no-card"
+about = "Writes the script of a video with no dossier and of an ad: neither shows a check against a dossier"
+
+[[journey.step]]
 do = "Open the search"
 press = "ctrl+k"
 until = [{ shows = { name = "Search or go to…", role = "edit" } }]
@@ -165,9 +208,10 @@ press = "enter"
 until = [{ hides = { name = "Search or go to…", role = "edit" } }]
 
 [[journey.step]]
-do = "Open Script"
-click = { starts = "Script · ", pt = "Roteiro · ", role = "tabitem" }
-until = [{ chosen = { starts = "Script · ", pt = "Roteiro · ", role = "tabitem" } }]
+do = "Write the script"
+click = { starts = "Generate script · ", pt = "Gerar roteiro · ", role = "button" }
+until = [{ shows = { name = "Script", role = "edit" } }]
+within = 60
 evidence = [{ check = "S12.495" }]
 
 [[journey.step]]
@@ -189,7 +233,18 @@ press = "enter"
 until = [{ hides = { name = "Search or go to…", role = "edit" } }]
 
 [[journey.step]]
-do = "Open Script"
-click = { starts = "Script · ", pt = "Roteiro · ", role = "tabitem" }
-until = [{ chosen = { starts = "Script · ", pt = "Roteiro · ", role = "tabitem" } }]
+do = "Confirm the brief"
+click = { name = "Confirm the brief", role = "button" }
+until = [{ shows = { name = "Go to the script", role = "button" } }]
+
+[[journey.step]]
+do = "Go to the script"
+click = { name = "Go to the script", role = "button" }
+until = [{ shows = { starts = "Generate script · ", pt = "Gerar roteiro · ", role = "button" } }]
+
+[[journey.step]]
+do = "Write the ad"
+click = { starts = "Generate script · ", pt = "Gerar roteiro · ", role = "button" }
+until = [{ shows = { name = "Script", role = "edit" } }]
+within = 60
 evidence = [{ check = "S12.495" }]

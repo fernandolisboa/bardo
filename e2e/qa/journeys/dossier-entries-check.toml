@@ -7,7 +7,14 @@ prepare = [
 ]
 every_look = false
 window = { width = 1260, height = 780 }
-cassettes = ["claude-research-skylab:1", "claude-plan-skylab:1", "claude-entries-skylab:1", "claude-entries-check:1"]
+cassettes = [
+    "claude-research-skylab:1",
+    "claude-plan-skylab:1",
+    "claude-entries-skylab:1",
+    "claude-entries-check:1",
+    "firecrawl-papers-lookup",
+    "firecrawl-government-lookup",
+]
 
 [[journey]]
 id = "entries-check"
@@ -87,7 +94,7 @@ evidence = [{ check = "Q794.01", expect = [{ query = "SELECT group_concat(DISTIN
 [[journey.step]]
 do = "Close the card"
 click = { name = "AI", role = "button" }
-until = [{ hides = { starts = "Check them all again · ", pt = "Conferir todas de novo · ", role = "button" } }]
+until = [{ hides = { starts = "Check them all again · ", pt = "Pedir outra revisão da IA · ", role = "button" } }]
 
 [[journey.step]]
 do = "Show the entries with notes"

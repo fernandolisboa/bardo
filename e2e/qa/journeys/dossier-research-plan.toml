@@ -9,7 +9,7 @@ prepare = [
 ]
 every_look = false
 window = { width = 1260, height = 780 }
-cassettes = ["claude-text-credit-used-up"]
+cassettes = ["claude-text-credit-used-up", "firecrawl-papers-lookup", "firecrawl-government-lookup"]
 
 [[journey]]
 id = "plan-and-no-key"
@@ -124,3 +124,46 @@ until = [
     { hides = { name = "Use the Claude plan for this job", role = "button" } },
 ]
 evidence = [{ check = "S7.299" }]
+
+[[journey]]
+id = "start-and-research"
+about = "Starts the dossier of a video that has none and its research in one press"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for “Who really built the first rocket”"
+type = "who really built"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "who really built" },
+    { shows = { name = "Who really built the first rocket", role = "text" } },
+]
+
+[[journey.step]]
+do = "Open it"
+press = "enter"
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Open Dossier"
+click = { starts = "Dossier · ", pt = "Dossiê · ", role = "tabitem" }
+until = [{ chosen = { starts = "Dossier · ", pt = "Dossiê · ", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Press Start and research"
+click = { name = "Start and research", role = "button" }
+until = [
+    { hides = { name = "Start and research", role = "button" } },
+    { query = "SELECT count(*) FROM job WHERE kind = 'dossier_research' AND video_title LIKE 'Who really built%'", is = "1" },
+]
+within = 30
+evidence = [{ check = "S12.462" }]
+
+[[journey.step]]
+do = "Show the run"
+hover = { name = "A question the research should answer", role = "edit" }
+only_the_picture = "The page rolls to it"
+evidence = [{ check = "S12.462" }]

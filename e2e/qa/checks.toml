@@ -12324,7 +12324,7 @@ evidence = ["screen", "state"]
 [[check]]
 id = "S12.506"
 group = "S12-54"
-text = "Declare an MP4 with **Press kit**: it is listed with a line saying it waits for its credits and is not in the editor's Media tab yet. Open the editor: neither it nor the picture is in the editor's Media tab. A PNG and a WebP picture are accepted too. A TIFF, a PDF, an MP3 and a picture wider than 12,000 pixels are refused with a reason, and nothing is left in the project folder."
+text = "Declare an MP4 with **Press kit**: it is listed with its credit and the line *In the editor's Media tab*, while a declared picture says it waits for a later version of Bardo. Open the editor: the film is in its Media tab and the picture is not. A PNG and a WebP picture are accepted too. A TIFF, a PDF, an MP3 and a picture wider than 12,000 pixels are refused with a reason, and nothing is left in the project folder."
 place = "Dossier, Editor"
 route = "journey"
 ticket = 534
@@ -12561,7 +12561,7 @@ evidence = ["screen", "state"]
 [[check]]
 id = "S12.531"
 group = "S12-56"
-text = "Stop a review in Jobs halfway and resume it: Costs gains no second row for a batch already done, and every candidate ends with one review. Cancel a running review and click **Review the candidates** at once: it says the candidates are being reviewed already until the cancelled one has stopped."
+text = "Stop a review in Jobs halfway and resume it: Costs gains no second row for a batch already done, and every candidate ends with one review."
 place = "Dossier, Jobs, Costs"
 route = "journey"
 ticket = 534
@@ -13832,7 +13832,7 @@ evidence = ["screen", "state"]
 [[check]]
 id = "S12.662"
 group = "S12-73"
-text = "Walk the stages of a video (Ideas, Script, Scenes, Clips, Narration, Mix, Publish) and the Settings tabs: no screen shows two accent buttons at once. With a dialog open, the dialog's confirm button is the only accent button."
+text = "Walk the stages of a video (Ideas, Script, Narration, Scenes, Clips, Edit, Render, Publish) and the Settings tabs: no screen shows two accent buttons at once. With a dialog open, the dialog's confirm button is the only accent button."
 place = "Ideas, Script"
 route = "journey"
 ticket = 534

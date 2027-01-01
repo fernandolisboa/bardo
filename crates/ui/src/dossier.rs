@@ -203,12 +203,16 @@ pub struct DossierPanel {
     estimate: Option<(SpendEstimate, Option<Money>)>,
     /// A run past a budget, asking first.
     ask: Option<SpendEstimate>,
+    /// Why the run asked for did not start.
+    refused: Option<Text>,
     /// What the story bible should be, when typed.
     wish: Entity<InputState>,
     /// What a story bible costs at most, and usually costs.
     bible_estimate: Option<(SpendEstimate, Option<Money>)>,
     /// A story bible past a budget, asking first.
     bible_ask: Option<SpendEstimate>,
+    /// Why the story bible asked for did not start.
+    bible_refused: Option<Text>,
     /// A question typed to add.
     new_question: Entity<InputState>,
     /// The question being edited, as it is saved: a run may move it.
@@ -313,6 +317,8 @@ impl DossierPanel {
             wish,
             bible_estimate: None,
             bible_ask: None,
+            refused: None,
+            bible_refused: None,
             new_question,
             editing_question: None,
             question_edit,
@@ -363,6 +369,8 @@ impl DossierPanel {
             self.asking_confirm_all = false;
             self.ask = None;
             self.bible_ask = None;
+            self.refused = None;
+            self.bible_refused = None;
             self.review_open = false;
             self.review_ask = None;
             self.review_refused = None;
@@ -482,6 +490,7 @@ impl DossierPanel {
             return;
         };
         self.ask = None;
+        self.refused = None;
         self.notice = None;
         let instruction = self.instruction.read(cx).value().to_string();
         let started =
@@ -496,7 +505,7 @@ impl DossierPanel {
                 cx.emit(DossierChanged);
             }
             Err(DossierError::OverBudget(estimate)) => self.ask = Some(*estimate),
-            Err(error) => self.notice = error.message().map(Notice::Error),
+            Err(error) => self.refused = error.message(),
         }
         cx.notify();
     }
@@ -507,6 +516,7 @@ impl DossierPanel {
             return;
         };
         self.bible_ask = None;
+        self.bible_refused = None;
         self.notice = None;
         let wish = self.wish.read(cx).value().to_string();
         match self.bardo.read(cx).write_story_bible(video, &wish, consent) {
@@ -517,7 +527,7 @@ impl DossierPanel {
                 cx.emit(DossierChanged);
             }
             Err(DossierError::OverBudget(estimate)) => self.bible_ask = Some(*estimate),
-            Err(error) => self.notice = error.message().map(Notice::Error),
+            Err(error) => self.bible_refused = error.message(),
         }
         cx.notify();
     }
@@ -1424,6 +1434,7 @@ impl DossierPanel {
             ))
             .children(ask)
             .child(buttons)
+            .children(self.refused.map(|why| check_refusal(bardo, why, cx)))
             // The index lookups a run makes cost nothing: said beside
             // what the run can cost.
             .children((!leads.is_empty()).then(|| {
@@ -1537,6 +1548,7 @@ impl DossierPanel {
             ))
             .children(ask)
             .child(buttons)
+            .children(self.bible_refused.map(|why| check_refusal(bardo, why, cx)))
             .children(self.render_run_status(view, true, cx));
         kit::anchor(TourAnchor::Control(Control::DossierBible), card).into_any_element()
     }

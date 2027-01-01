@@ -14,6 +14,8 @@ cassettes = [
     "claude-entries-check-first:1",
     "claude-text-refused:1",
     "claude-entries-check-rest:1",
+    "firecrawl-papers-lookup",
+    "firecrawl-government-lookup",
 ]
 
 [[journey]]

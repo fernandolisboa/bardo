@@ -168,7 +168,7 @@ evidence = [{ check = "S12.450" }, { check = "S12.569" }]
 
 [[journey.step]]
 do = "Show the rejected person"
-hover = { name = "The flight director who read the last telemetry aloud to the room.", role = "group" }
+hover = { name = "Confirm", role = "button", within = { name = "The flight director who read the last telemetry aloud to the room.", role = "group" } }
 only_the_picture = "The row under the pointer shows"
 evidence = [{ check = "S12.569", look = true }, { check = "S12.570", look = true }]
 

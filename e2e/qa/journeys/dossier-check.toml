@@ -50,6 +50,36 @@ until = [{ chosen = { starts = "Script · ", pt = "Roteiro · ", role = "tabitem
 evidence = [{ check = "S12.496" }]
 
 [[journey.step]]
+do = "Open what its ⓘ says"
+click = { name = "About: The dossier check", role = "button" }
+until = [{ shows = { name = "More in the guide", role = "hyperlink" } }]
+evidence = [{ check = "S12.496" }]
+
+[[journey.step]]
+do = "Follow its link"
+click = { name = "More in the guide", role = "hyperlink" }
+until = [{ shows = { name = "Search or ask", role = "edit" } }]
+evidence = [{ check = "S12.496" }]
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for “The probe that never came back”"
+type = "the probe that"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "the probe that" },
+    { shows = { name = "The probe that never came back", role = "text" } },
+]
+
+[[journey.step]]
+do = "Open it"
+press = "enter"
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
 do = "Write the script again"
 fill = { field = { name = "Script", pt = "Roteiro", role = "edit" }, text = "The probe went silent in August 1993. One last picture came down, and it was kept secret. An engineer called Tom had painted the antenna red." }
 until = [{ off = { name = "Check against the dossier", pt = "Conferir com o dossiê", role = "button" } }]
@@ -79,6 +109,11 @@ evidence = [
 do = "Open Narration"
 click = { starts = "Narration · ", pt = "Narração · ", role = "tabitem" }
 until = [{ chosen = { starts = "Narration · ", pt = "Narração · ", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Show what stands beside its price"
+hover = { name = "Import recording", pt = "Importar gravação", role = "button" }
+only_the_picture = "The page rolls to it"
 evidence = [{ check = "S12.500" }]
 
 [[journey.step]]
@@ -102,6 +137,11 @@ evidence = [{ check = "S12.498" }]
 do = "Open Narration"
 click = { starts = "Narration · ", pt = "Narração · ", role = "tabitem" }
 until = [{ chosen = { starts = "Narration · ", pt = "Narração · ", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Show what stands beside its price"
+hover = { name = "Import recording", pt = "Importar gravação", role = "button" }
+only_the_picture = "The page rolls to it"
 evidence = [{ check = "S12.500" }]
 
 [[journey.step]]

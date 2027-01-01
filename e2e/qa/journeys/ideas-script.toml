@@ -6,8 +6,8 @@ prepare = [
     ["change", "DELETE FROM budget; DELETE FROM project_budget; DELETE FROM project_key; UPDATE video_project SET spend_cap_micros = 900000000, spend_cap_kind = 'own'"],
 ]
 every_look = false
-window = { width = 1260, height = 780 }
-cassettes = ["claude-script:4"]
+window = { width = 1280, height = 1000 }
+cassettes = ["claude-script:5", "claude-ad-script:1", "claude-claims-check"]
 
 [[journey]]
 id = "script-opens-on-the-line"
@@ -38,7 +38,18 @@ evidence = [{ check = "Q859.04", expect = [{ query = "SELECT (length(prompt) - l
 [[journey.step]]
 do = "Show the prompt"
 click = { name = "Show prompt", role = "button" }
-only_the_picture = "The prompt opens"
+until = [{ shows = { name = "Hide prompt", role = "button" } }]
+
+[[journey.step]]
+do = "Show the end of what was sent"
+wheel = { over = { role = "window", at = [0.85, 0.9] }, notches = -80 }
+only_the_picture = "The panel rolls"
+evidence = [{ check = "Q859.04" }]
+
+[[journey.step]]
+do = "Show what comes before it"
+wheel = { over = { role = "window", at = [0.85, 0.9] }, notches = 7 }
+only_the_picture = "The panel rolls back"
 evidence = [{ check = "Q859.04" }]
 
 [[journey.step]]
@@ -63,6 +74,153 @@ until = [{ shows = { name = "Script", role = "edit" } }]
 within = 40
 evidence = [{ check = "Q859.04", expect = [{ query = "SELECT prompt LIKE '%first_line%' FROM generation WHERE project_id = (SELECT id FROM video_project ORDER BY rowid DESC LIMIT 1) ORDER BY rowid DESC LIMIT 1", is = "0" }] }]
 
+[[journey.step]]
+do = "Show the prompt"
+click = { name = "Show prompt", role = "button" }
+until = [{ shows = { name = "Hide prompt", role = "button" } }]
+
+[[journey.step]]
+do = "Show the end of what was sent"
+wheel = { over = { role = "window", at = [0.85, 0.9] }, notches = -80 }
+only_the_picture = "The panel rolls"
+evidence = [{ check = "Q859.04" }]
+
+[[journey.step]]
+do = "Show what comes before it"
+wheel = { over = { role = "window", at = [0.85, 0.9] }, notches = 7 }
+only_the_picture = "The panel rolls back"
+evidence = [{ check = "Q859.04" }]
+
+[[journey]]
+id = "script-with-no-idea"
+about = "Writes the script of an ad and of a loose video, which open on no idea's line"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for “The lamp that makes your desk a set”"
+type = "the lamp that"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "the lamp that" },
+    { shows = { name = "The lamp that makes your desk a set", role = "text" } },
+]
+
+[[journey.step]]
+do = "Open it"
+press = "enter"
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Confirm the brief"
+click = { name = "Confirm the brief", role = "button" }
+until = [{ shows = { name = "Go to the script", role = "button" } }]
+
+[[journey.step]]
+do = "Go to the script"
+click = { name = "Go to the script", role = "button" }
+until = [{ shows = { starts = "Generate script · ", pt = "Gerar roteiro · ", role = "button" } }]
+
+[[journey.step]]
+do = "Write the ad"
+click = { starts = "Generate script · ", pt = "Gerar roteiro · ", role = "button" }
+until = [{ shows = { name = "Script", role = "edit" } }]
+within = 40
+evidence = [{ check = "Q859.04", expect = [{ query = "SELECT prompt LIKE '%first_line%' FROM generation WHERE project_id = (SELECT id FROM video_project WHERE title LIKE 'The lamp that%') ORDER BY rowid LIMIT 1", is = "0" }] }]
+
+[[journey.step]]
+do = "Show the prompt"
+click = { name = "Show prompt", role = "button" }
+until = [{ shows = { name = "Hide prompt", role = "button" } }]
+
+[[journey.step]]
+do = "Show the end of what was sent"
+wheel = { over = { role = "window", at = [0.85, 0.9] }, notches = -80 }
+only_the_picture = "The panel rolls"
+evidence = [{ check = "Q859.04" }]
+
+[[journey.step]]
+do = "Show what comes before it"
+wheel = { over = { role = "window", at = [0.85, 0.9] }, notches = 7 }
+only_the_picture = "The panel rolls back"
+evidence = [{ check = "Q859.04" }]
+
+[[journey.step]]
+do = "Open the project switcher"
+click = { name = "Switch project", role = "button" }
+until = [{ shows = { name = "New project…", role = "button" } }]
+
+[[journey.step]]
+do = "Open No project"
+click = { name = "No project", role = "radiobutton" }
+until = [{ hides = { name = "New project…", role = "button" } }]
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “Videos”"
+type = "Videos"
+until = [{ field = { name = "Search or go to…", role = "edit" }, is = "Videos" }]
+not_in = ["pt-BR"]
+
+[[journey.step]]
+do = "Write “Vídeos”"
+type = "Vídeos"
+until = [{ field = { name = "Search or go to…", role = "edit" }, is = "Vídeos" }]
+only_in = ["pt-BR"]
+
+[[journey.step]]
+do = "Open Videos"
+press = "enter"
+until = [
+    { hides = { name = "Search or go to…", role = "edit" } },
+    { shows = { name = "New loose video", role = "button" } },
+]
+
+[[journey.step]]
+do = "Press New loose video"
+click = { name = "New loose video", role = "button" }
+until = [{ shows = { name = "Start the video", role = "button" } }]
+
+[[journey.step]]
+do = "Fill Title"
+fill = { field = { name = "Title", role = "edit" }, text = "The lighthouse that moved" }
+until = [{ field = { name = "Title", role = "edit" }, is = "The lighthouse that moved" }]
+
+[[journey.step]]
+do = "Start it"
+click = { name = "Start the video", role = "button" }
+until = [{ shows = { starts = "Generate script · ", pt = "Gerar roteiro · ", role = "button" } }]
+
+[[journey.step]]
+do = "Write its script"
+click = { starts = "Generate script · ", pt = "Gerar roteiro · ", role = "button" }
+until = [{ shows = { name = "Script", role = "edit" } }]
+within = 40
+evidence = [{ check = "Q859.04", expect = [{ query = "SELECT prompt LIKE '%first_line%' FROM generation WHERE project_id = (SELECT id FROM video_project ORDER BY rowid DESC LIMIT 1) ORDER BY rowid DESC LIMIT 1", is = "0" }] }]
+
+[[journey.step]]
+do = "Show the prompt"
+click = { name = "Show prompt", role = "button" }
+until = [{ shows = { name = "Hide prompt", role = "button" } }]
+
+[[journey.step]]
+do = "Show the end of what was sent"
+wheel = { over = { role = "window", at = [0.85, 0.9] }, notches = -80 }
+only_the_picture = "The panel rolls"
+evidence = [{ check = "Q859.04" }]
+
+[[journey.step]]
+do = "Show what comes before it"
+wheel = { over = { role = "window", at = [0.85, 0.9] }, notches = 7 }
+only_the_picture = "The panel rolls back"
+evidence = [{ check = "Q859.04" }]
+
 [[journey]]
 id = "script-edited-template"
 about = "Writes with a template edited before first lines, and with one that places it"
@@ -81,6 +239,16 @@ harness = [
 [[journey.step]]
 do = "Open Bardo"
 bardo = "open"
+
+[[journey.step]]
+do = "Open the project switcher"
+click = { name = "Switch project", role = "button" }
+until = [{ shows = { name = "New project…", role = "button" } }]
+
+[[journey.step]]
+do = "Open Archives"
+click = { name = "Archives", role = "radiobutton" }
+until = [{ hides = { name = "New project…", role = "button" } }]
 
 [[journey.step]]
 do = "Open Ideas"
@@ -103,6 +271,23 @@ click = { starts = "Generate script · ", pt = "Gerar roteiro · ", role = "butt
 until = [{ shows = { name = "Script", role = "edit" } }]
 within = 40
 evidence = [{ check = "Q859.04", expect = [{ query = "SELECT (length(prompt) - length(replace(prompt, 'They passed every test the astronauts did. Then the program was cancelled.', ''))) / 74 FROM generation WHERE project_id = (SELECT id FROM video_project ORDER BY rowid DESC LIMIT 1) ORDER BY rowid DESC LIMIT 1", is = "1" }] }]
+
+[[journey.step]]
+do = "Show the prompt"
+click = { name = "Show prompt", role = "button" }
+until = [{ shows = { name = "Hide prompt", role = "button" } }]
+
+[[journey.step]]
+do = "Show the end of what was sent"
+wheel = { over = { role = "window", at = [0.85, 0.9] }, notches = -80 }
+only_the_picture = "The panel rolls"
+evidence = [{ check = "Q859.04" }]
+
+[[journey.step]]
+do = "Show what comes before it"
+wheel = { over = { role = "window", at = [0.85, 0.9] }, notches = 7 }
+only_the_picture = "The panel rolls back"
+evidence = [{ check = "Q859.04" }]
 
 [[journey.step]]
 do = "Close Bardo"
@@ -140,3 +325,20 @@ click = { starts = "Generate script · ", pt = "Gerar roteiro · ", role = "butt
 until = [{ shows = { name = "Script", role = "edit" } }]
 within = 40
 evidence = [{ check = "Q859.04", expect = [{ query = "SELECT (length(prompt) - length(replace(prompt, 'The first machine to land on Mars spoke for twenty seconds, and never again.', ''))) / 76 FROM generation WHERE project_id = (SELECT id FROM video_project ORDER BY rowid DESC LIMIT 1) ORDER BY rowid DESC LIMIT 1", is = "1" }] }]
+
+[[journey.step]]
+do = "Show the prompt"
+click = { name = "Show prompt", role = "button" }
+until = [{ shows = { name = "Hide prompt", role = "button" } }]
+
+[[journey.step]]
+do = "Show the end of what was sent"
+wheel = { over = { role = "window", at = [0.85, 0.9] }, notches = -80 }
+only_the_picture = "The panel rolls"
+evidence = [{ check = "Q859.04" }]
+
+[[journey.step]]
+do = "Show what comes before it"
+wheel = { over = { role = "window", at = [0.85, 0.9] }, notches = 7 }
+only_the_picture = "The panel rolls back"
+evidence = [{ check = "Q859.04" }]

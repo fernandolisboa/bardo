@@ -116,5 +116,21 @@ only_the_picture = "The question opens"
 [[journey.step]]
 do = "Confirm them"
 click = { name = "Confirm them", pt = "Confirmar", role = "button", nth = 1 }
+until = [{ query = "SELECT count(*) FROM dossier_entry WHERE state = 'suggested' AND video_project_id = (SELECT id FROM video_project WHERE title = 'The probe that never came back')", is = "3" }]
+evidence = [{ check = "Q969.02", look = true }]
+
+[[journey.step]]
+do = "Confirm one of those with a serious note"
+click = { name = "Confirm", role = "button", nth = 1 }
+until = [{ query = "SELECT count(*) FROM dossier_entry WHERE state = 'suggested' AND video_project_id = (SELECT id FROM video_project WHERE title = 'The probe that never came back')", is = "2" }]
+
+[[journey.step]]
+do = "Confirm another of those with a serious note"
+click = { name = "Confirm", role = "button", nth = 1 }
+until = [{ query = "SELECT count(*) FROM dossier_entry WHERE state = 'suggested' AND video_project_id = (SELECT id FROM video_project WHERE title = 'The probe that never came back')", is = "1" }]
+
+[[journey.step]]
+do = "Confirm the last of those with a serious note"
+click = { name = "Confirm", role = "button", nth = 1 }
 until = [{ query = "SELECT count(*) FROM dossier_entry WHERE state = 'suggested' AND video_project_id = (SELECT id FROM video_project WHERE title = 'The probe that never came back')", is = "0" }]
 evidence = [{ check = "Q969.02", look = true }]

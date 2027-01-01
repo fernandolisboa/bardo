@@ -64,6 +64,7 @@ evidence = [{ check = "S12.228" }]
 do = "Open Edit"
 click = { starts = "Edit · ", pt = "Edição · ", role = "tabitem" }
 until = [{ shows = { name = "Undo", role = "button" } }]
+evidence = [{ check = "S12.228" }]
 
 [[journey.step]]
 do = "Leave the editor"

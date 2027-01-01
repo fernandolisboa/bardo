@@ -137,7 +137,7 @@ evidence = [{ check = "Q969.02", look = true }]
 
 [[journey]]
 id = "opened-by-the-keyboard"
-about = "Opens what the bar opens with the list at its end, by the keyboard alone"
+about = "Opens what the bar opens with the list at its end, by the keyboard"
 
 [[journey.step]]
 do = "Close Bardo"
@@ -173,14 +173,84 @@ press = "enter"
 until = [{ hides = { name = "Search or go to…", role = "edit" } }]
 
 [[journey.step]]
-do = "Press the button once to stand on it"
-click = { name = "Confirm all waiting", role = "button" }
-only_the_picture = "The question opens"
+do = "Add an entry, which stands on its first field"
+click = { name = "Add an entry", pt = "Adicionar entrada", role = "button" }
+until = [{ shows = { name = "Save and confirm", role = "button" } }]
 
 [[journey.step]]
-do = "Close it with Enter"
-press = "enter"
-only_the_picture = "The question closes"
+do = "Go back to Point"
+press = "shift+tab"
+only_the_picture = "The ring moves"
+
+[[journey.step]]
+do = "Go back to Thing"
+press = "shift+tab"
+only_the_picture = "The ring moves"
+
+[[journey.step]]
+do = "Go back to Work"
+press = "shift+tab"
+only_the_picture = "The ring moves"
+
+[[journey.step]]
+do = "Go back to Place"
+press = "shift+tab"
+only_the_picture = "The ring moves"
+
+[[journey.step]]
+do = "Go back to Person"
+press = "shift+tab"
+only_the_picture = "The ring moves"
+
+[[journey.step]]
+do = "Go back to Event"
+press = "shift+tab"
+only_the_picture = "The ring moves"
+
+[[journey.step]]
+do = "Go back to Fiction"
+press = "shift+tab"
+only_the_picture = "The ring moves"
+
+[[journey.step]]
+do = "Go back to Myths and legends"
+press = "shift+tab"
+only_the_picture = "The ring moves"
+
+[[journey.step]]
+do = "Go back to Real facts"
+press = "shift+tab"
+only_the_picture = "The ring moves"
+
+[[journey.step]]
+do = "Go back to With AI notes"
+press = "shift+tab"
+only_the_picture = "The ring moves"
+
+[[journey.step]]
+do = "Go back to Waiting only"
+press = "shift+tab"
+only_the_picture = "The ring moves"
+
+[[journey.step]]
+do = "Go back to All kinds"
+press = "shift+tab"
+only_the_picture = "The ring moves"
+
+[[journey.step]]
+do = "Go back to All marks"
+press = "shift+tab"
+only_the_picture = "The ring moves"
+
+[[journey.step]]
+do = "Go back to Confirm all waiting"
+press = "shift+tab"
+only_the_picture = "The ring moves"
+
+[[journey.step]]
+do = "Close the form, which leaves the ring where it is"
+click = { name = "Cancel", role = "button" }
+until = [{ hides = { name = "Save and confirm", role = "button" } }]
 
 [[journey.step]]
 do = "Go to the end of the list"
@@ -212,13 +282,13 @@ evidence = [{ check = "Q969.02" }]
 [[journey.step]]
 do = "Open the check with Enter"
 press = "enter"
-until = [{ shows = { starts = "Check them all again · ", role = "button" } }]
+until = [{ shows = { starts = "Check them all again · ", pt = "Pedir outra revisão da IA · ", role = "button" } }]
 evidence = [{ check = "Q969.02" }]
 
 [[journey.step]]
 do = "Close the check with Enter"
 press = "enter"
-until = [{ hides = { starts = "Check them all again · ", role = "button" } }]
+until = [{ hides = { starts = "Check them all again · ", pt = "Pedir outra revisão da IA · ", role = "button" } }]
 evidence = [{ check = "Q969.02" }]
 
 [[journey.step]]

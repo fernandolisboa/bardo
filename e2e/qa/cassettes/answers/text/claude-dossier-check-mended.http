@@ -17,7 +17,7 @@ event: content_block_delta
 data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"e\": 2, \"says\": \"one last picture was sent and kept secret\", "}}
 
 event: content_block_delta
-data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"\"framed\": \"legend\", \"entry\": 3}]}"}}
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"\"framed\": \"claim\", \"entry\": 3}]}"}}
 
 event: content_block_stop
 data: {"type":"content_block_stop","index":0}

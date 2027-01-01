@@ -180,7 +180,7 @@ PROBE_LONG_TOLD = {
 PROBE_MENDED = {
     "statements": [
         said(1, "the probe went silent in August 1993", "true", 1),
-        said(2, "one last picture was sent and kept secret", "legend", 3),
+        said(2, "one last picture was sent and kept secret", "claim", 3),
     ]
 }
 
@@ -338,6 +338,8 @@ ANSWERS = [
     ("claude-ideas-short", "claude", "ideas", {"themes": SHORT_IDEAS}, 0),
     ("claude-ideas-long", "claude", "ideas", {"themes": LONG_IDEAS}, 0),
     ("claude-ideas-learned", "claude", "ideas", {"themes": WITH_A_COPY}, 0),
+    ("claude-ideas-many", "claude", "ideas", {"themes": LONG_IDEAS}, 0),
+    ("claude-ideas-line", "claude", "ideas", {"themes": SHORT_IDEAS}, 0),
     ("claude-ideas-unresearched", "claude", "ideas", {"themes": SHORT_IDEAS}, 0),
     ("claude-ideas-one-mute", "claude", "ideas", {"themes": ONE_MUTE}, 0),
     ("openai-ideas", "openai", "ideas", {"themes": SHORT_IDEAS}, 0),
@@ -374,7 +376,12 @@ PAST = (
     "{x}How this channel's own published videos did in their first 7 days, newest first.{x}- \"{x}\" (niche: {x}): {x} the channel's usual, {x} views{x}"
     "propose more of that. Copy none of these videos{x}"
 )
+# Forty-two videos with a first week: the forty newest are listed. Few `{x}`, or
+# trying each place of each of them in so long a text takes minutes.
+MANY = "{x}in their first 7 days, newest first.{x}- and 2 older videos{x}propose more of that. Copy none of these videos{x}"
 ASKED = {
+    "claude-ideas-many": MANY,
+    "claude-ideas-line": "{x}- and 2 older videos{x}Propose these ideas in the territory of a way of making videos the channel learned{x}<style_themes>{x}",
     "claude-ideas-short": "{x}Format of these video ideas: a Short, a vertical video of under a minute{x}under 4 minutes long): competition {x}"
     "Each idea is for a Short of under a minute{x}the first line: the very words{x}",
     "claude-ideas-long": "{x}Format of these video ideas: a long video, 8 to 10 minutes in landscape{x}Each idea is for a video of 8 to 10 minutes{x}"
