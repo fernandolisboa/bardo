@@ -30,9 +30,21 @@ click = { name = "And everybody in the room stood up", role = "text" }
 until = [{ hides = { name = "Search or go to…", role = "edit" } }]
 
 [[journey.step]]
+do = "See the text of YouTube"
+only_the_picture = "it comes into view"
+hover = { name = "Tags", role = "edit" }
+evidence = [{ check = "Q709.03" }]
+
+[[journey.step]]
 do = "Pick TikTok"
 click = { name = "TikTok", role = "listitem" }
 until = [{ chosen = { name = "TikTok", role = "listitem" } }]
+evidence = [{ check = "Q709.03" }]
+
+[[journey.step]]
+do = "See the credit on TikTok's picture"
+only_the_picture = "it comes into view"
+hover = { name = "Open the edit", role = "button" }
 evidence = [{ check = "Q709.03" }]
 
 [[journey.step]]
@@ -52,3 +64,73 @@ do = "Pick Kick"
 click = { name = "Kick", role = "listitem" }
 until = [{ chosen = { name = "Kick", role = "listitem" } }]
 evidence = [{ check = "Q709.03" }]
+
+[[journey.step]]
+do = "See the credit on Kick's picture"
+only_the_picture = "it comes into view"
+hover = { name = "Open the edit", role = "button" }
+evidence = [{ check = "Q709.03" }]
+
+[[journey.step]]
+do = "Export them all"
+click = { name = "Export (5)", role = "button" }
+within = 60
+until = [
+    { hides = { name = "Export (5)", role = "button" } },
+    { query = "SELECT count(*) FROM job WHERE state IN ('queued','running')", is = "0" },
+]
+evidence = [
+    { check = "Q709.03", files = ["{exports}/And everybody in the room stood up (*)/**/metadata.txt"] },
+]
+
+[[journey]]
+id = "batch-credit-card"
+about = "Reads the posts of another video with a found picture, whose credit the networks without a text for it get on a closing card"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for The probe that never came back"
+type = "the probe that"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "the probe that" },
+    { shows = { name = "The probe that never came back", role = "text" } },
+    { hides = { name = "World", role = "text" } },
+]
+
+[[journey.step]]
+do = "Open The probe that never came back"
+click = { name = "The probe that never came back", role = "text" }
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Open Publish"
+click = { starts = "Publish · ", pt = "Publicar · ", role = "tabitem" }
+until = [{ chosen = { starts = "Publish · ", pt = "Publicar · ", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Pick TikTok"
+click = { name = "TikTok", role = "listitem" }
+until = [{ chosen = { name = "TikTok", role = "listitem" } }]
+evidence = [{ check = "Q709.03" }]
+
+[[journey.step]]
+do = "Pick Kick"
+click = { name = "Kick", role = "listitem" }
+until = [{ chosen = { name = "Kick", role = "listitem" } }]
+evidence = [{ check = "Q709.03" }]
+
+[[journey.step]]
+do = "Export them all"
+click = { name = "Export (5)", role = "button" }
+within = 60
+until = [
+    { hides = { name = "Export (5)", role = "button" } },
+    { query = "SELECT count(*) FROM job WHERE state IN ('queued','running')", is = "0" },
+]
+evidence = [
+    { check = "Q709.03", files = ["{exports}/The probe that never came back (*)/**/metadata.txt"] },
+]

@@ -1,8 +1,8 @@
 about = "The posts of a run ahead, in its form, where it ended and in the list, in every look"
 seed = "showcase"
 prepare = [["save-keys"], ["save-app-credentials"], ["connect", "all"], ["write", "DELETE FROM project_key"], ["write", "INSERT INTO network_account (id, profile_id, channel_id, network, handle, description_footer, visibility, created_at, updated_at) SELECT 'b3a5d3a0-6d2c-4c55-9d53-0c6f9b6f2c11', profile_id, channel_id, 'kick', handle, '', 'public', created_at, updated_at FROM network_account WHERE network = 'x' AND handle = 'space_archives'"], ["write", "UPDATE dossier_entry SET state = 'confirmed' WHERE video_project_id = (SELECT id FROM video_project WHERE title = 'The probe that never came back')"], ["write", "UPDATE scene SET pending_file = NULL, pending_generation_id = NULL WHERE plan_id = (SELECT id FROM scene_plan WHERE project_id = (SELECT id FROM video_project WHERE title = 'The probe that never came back'))"], ["write", "UPDATE scene_clip SET slot = 'current' WHERE plan_id = (SELECT id FROM scene_plan WHERE project_id = (SELECT id FROM video_project WHERE title = 'The probe that never came back'))"], ["write", "DELETE FROM capture WHERE project_id = (SELECT id FROM video_project WHERE title = 'The probe that never came back')"], ["write", "UPDATE narration SET source = 'generated', recording_name = NULL, aligner = NULL, model = 'eleven_multilingual_v2', billed_characters = 260 WHERE project_id = (SELECT id FROM video_project WHERE title = 'The probe that never came back')"], ["write", "UPDATE video_project SET spend_cap_kind = 'off'"], ["write", "DELETE FROM budget"], ["write", "DELETE FROM project_budget"], ["write", "DELETE FROM metrics_snapshot WHERE publication_id IN (SELECT id FROM publication WHERE project_id = (SELECT id FROM video_project WHERE title = 'The cosmonaut who was erased'))"], ["write", "DELETE FROM publication WHERE project_id = (SELECT id FROM video_project WHERE title = 'The cosmonaut who was erased')"], ["write", "UPDATE network_connection SET connected_at = 1836288000000"], ["render", "all"]]
-cassettes = ["instagram-limit-full:1", "instagram-limit-room", "batch-youtube-03-11-09:1", "batch-youtube-03-11-13:1", "tiktok-upload:2"]
-upkeep = ["find-preview-nasa", "find-preview-commons", "find-preview-commons-clip", "find-preview-pexels", "find-preview-pixabay", "youtube-account-read", "youtube-numbers", "instagram-numbers", "tiktok-numbers", "youtube-video-numbers"]
+cassettes = ["instagram-limit-room:1", "instagram-limit-full", "batch-youtube-03-11-09:1", "batch-youtube-03-11-13:1", "tiktok-upload:2"]
+upkeep = ["find-preview-nasa", "find-preview-commons", "find-preview-commons-clip", "find-preview-pexels", "find-preview-pixabay", "youtube-account-read", "youtube-numbers", "instagram-numbers", "tiktok-numbers", "youtube-video-numbers", "batch-youtube-03-11-09-live"]
 
 [[journey]]
 id = "ahead-looks-form"
@@ -81,4 +81,188 @@ evidence = [{ check = "Q510.07", look = true }]
 do = "Roll the form to its end"
 only_the_picture = "the form is scrolled"
 wheel = { over = { role = "window", at = [0.58, 0.6] }, notches = -30 }
+evidence = [{ check = "Q510.07", look = true }]
+
+[[journey.step]]
+do = "Write a day to come"
+fill = { field = { name = "Date", role = "edit", nth = 2 }, text = "03/11/2028" }
+until = [{ field = { name = "Date", role = "edit", nth = 2 }, is = "03/11/2028" }]
+
+[[journey.step]]
+do = "Write a cover within the video"
+fill = { field = { name = "Cover", role = "edit" }, text = "0:01" }
+until = [{ field = { name = "Cover", role = "edit" }, is = "0:01" }]
+
+[[journey.step]]
+do = "Write the day of YouTube"
+fill = { field = { name = "Date", role = "edit", nth = 1 }, text = "03/11/2028" }
+until = [{ field = { name = "Date", role = "edit", nth = 1 }, is = "03/11/2028" }]
+
+[[journey.step]]
+do = "Write its time"
+fill = { field = { name = "Time", pt = "Hora", role = "edit", nth = 1 }, text = "9:00 AM" }
+until = [{ field = { name = "Time", pt = "Hora", role = "edit", nth = 1 }, is = "9:00 AM" }]
+
+[[journey.step]]
+do = "Roll the form to its end"
+only_the_picture = "the form is scrolled"
+wheel = { over = { role = "window", at = [0.58, 0.6] }, notches = -30 }
+
+[[journey.step]]
+do = "Accept the risks"
+click = { name = "I accept these risks", role = "checkbox" }
+until = [{ chosen = { name = "I accept these risks", role = "checkbox" } }]
+
+[[journey.step]]
+do = "Accept the posts"
+click = { name = "I accept that Bardo posts this video without my review", role = "checkbox" }
+until = [
+    { chosen = { name = "I accept that Bardo posts this video without my review", role = "checkbox" } },
+]
+
+[[journey.step]]
+do = "Start it"
+click = { name = "Start", pt = "Começar", role = "button" }
+within = 40
+until = [
+    { hides = { name = "Start", pt = "Começar", role = "button" } },
+    { query = "SELECT state FROM run_ahead WHERE project_id = (SELECT id FROM video_project WHERE title = 'The probe that never came back') ORDER BY started_at DESC LIMIT 1", is = "reached" },
+]
+
+[[journey.step]]
+do = "See what each account got"
+click = { name = "Details", role = "button", nth = 1 }
+until = [{ shows = { name = "Collapse", role = "button" } }]
+evidence = [{ check = "Q510.07", look = true }]
+
+[[journey.step]]
+do = "Open the list of what nobody saw"
+click = { starts = "Unseen: ", pt = "Não vistos: ", role = "button" }
+until = [{ shows = { name = "Mark all seen", role = "button" } }]
+evidence = [{ check = "Q510.07", look = true }]
+
+[[journey.step]]
+do = "See the last of the list"
+only_the_picture = "it comes into view"
+hover = { name = "Mark seen", role = "button", nth = 3 }
+evidence = [{ check = "Q510.07", look = true }]
+
+[[journey]]
+id = "ahead-looks-left-out"
+about = "Runs it ahead again with no room left for the Reel, which is left out, and sees in the form what is no longer offered"
+
+[[journey.step]]
+do = "Close Bardo"
+bardo = "close"
+
+[[journey.step]]
+do = "Forget the run ahead"
+harness = ["write", "DELETE FROM run_ahead"]
+
+[[journey.step]]
+do = "Forget its posts"
+harness = ["write", "DELETE FROM publication WHERE kind = 'uploaded' AND upload_status IS NOT NULL"]
+
+[[journey.step]]
+do = "Open Bardo"
+bardo = "open"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for The probe that never came back"
+type = "the probe that"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "the probe that" },
+    { shows = { name = "The probe that never came back", role = "text" } },
+    { hides = { name = "World", role = "text" } },
+]
+
+[[journey.step]]
+do = "Open The probe that never came back"
+click = { name = "The probe that never came back", role = "text" }
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Open the form of a run ahead"
+click = { name = "Run ahead…", role = "button" }
+until = [
+    { shows = { name = "Start", pt = "Começar", role = "button" } },
+    { chosen = { name = "Publish", role = "button" } },
+]
+
+[[journey.step]]
+do = "Tick YouTube"
+click = { name = "YouTube: Arquivos do Espaço", role = "checkbox" }
+until = [{ chosen = { name = "YouTube: Arquivos do Espaço", role = "checkbox" } }]
+
+[[journey.step]]
+do = "Write another time"
+fill = { field = { name = "Time", pt = "Hora", role = "edit" }, text = "1:00 PM" }
+until = [{ field = { name = "Time", pt = "Hora", role = "edit" }, is = "1:00 PM" }]
+
+[[journey.step]]
+do = "Tick Instagram Reels"
+click = { name = "Instagram Reels: @spacearchives", role = "checkbox" }
+until = [{ chosen = { name = "Instagram Reels: @spacearchives", role = "checkbox" } }]
+
+[[journey.step]]
+do = "Send the Reel once it is processed"
+click = { name = "Once processed", role = "button", nth = 2 }
+until = [{ hides = { name = "Date", role = "edit", nth = 2 } }]
+
+[[journey.step]]
+do = "Tick TikTok"
+click = { name = "TikTok: Arquivos do Espaço", role = "checkbox" }
+until = [{ chosen = { name = "TikTok: Arquivos do Espaço", role = "checkbox" } }]
+evidence = [{ check = "Q510.07", look = true }]
+
+[[journey.step]]
+do = "Roll the form to its end"
+only_the_picture = "the form is scrolled"
+wheel = { over = { role = "window", at = [0.58, 0.6] }, notches = -30 }
+
+[[journey.step]]
+do = "Accept the risks"
+click = { name = "I accept these risks", role = "checkbox" }
+until = [{ chosen = { name = "I accept these risks", role = "checkbox" } }]
+
+[[journey.step]]
+do = "Accept the posts"
+click = { name = "I accept that Bardo posts this video without my review", role = "checkbox" }
+until = [
+    { chosen = { name = "I accept that Bardo posts this video without my review", role = "checkbox" } },
+]
+
+[[journey.step]]
+do = "Start it"
+click = { name = "Start", pt = "Começar", role = "button" }
+within = 40
+until = [
+    { hides = { name = "Start", pt = "Começar", role = "button" } },
+    { query = "SELECT state FROM run_ahead WHERE project_id = (SELECT id FROM video_project WHERE title = 'The probe that never came back') ORDER BY started_at DESC LIMIT 1", is = "reached" },
+]
+
+[[journey.step]]
+do = "See which one was left out"
+click = { name = "Details", role = "button", nth = 1 }
+until = [{ shows = { name = "Collapse", role = "button" } }]
+evidence = [{ check = "Q510.07", look = true }]
+
+[[journey.step]]
+do = "Open the form of a run ahead"
+click = { name = "Run ahead…", role = "button" }
+until = [
+    { shows = { name = "Start", pt = "Começar", role = "button" } },
+    { chosen = { name = "Publish", role = "button" } },
+]
+evidence = [{ check = "Q510.07", look = true }]
+
+[[journey.step]]
+do = "See what is no longer offered"
+only_the_picture = "it comes into view"
+hover = { name = "Instagram Reels: @spacearchives", role = "checkbox" }
 evidence = [{ check = "Q510.07", look = true }]

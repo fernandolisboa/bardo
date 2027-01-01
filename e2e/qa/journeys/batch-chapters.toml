@@ -1,0 +1,172 @@
+about = "A highlight in the long format: its chapters typed by hand and a drawn background for its thumbnail"
+seed = "showcase"
+window = { width = 1260, height = 1000 }
+every_look = false
+prepare = [["save-keys"], ["save-app-credentials"], ["connect", "all"], ["write", "DELETE FROM project_key"], ["write", "UPDATE video_project SET spend_cap_kind = 'off'"], ["write", "DELETE FROM budget"], ["write", "DELETE FROM project_budget"], ["write", "UPDATE video_project SET video_format = 'long', spend_cap_kind = 'off' WHERE title = 'And everybody in the room stood up'"], ["write", "UPDATE video_project SET title = 'The other probe' WHERE title = 'The probe that never came back'"], ["write", "UPDATE video_project SET title = 'The probe that never came back' WHERE title = 'And everybody in the room stood up'"], ["render", "youtube"], ["write", "UPDATE video_project SET title = 'And everybody in the room stood up' WHERE title = 'The probe that never came back'"], ["write", "UPDATE video_project SET title = 'The probe that never came back' WHERE title = 'The other probe'"], ["render", "youtube"], ["write", "UPDATE video_project SET video_format = 'long', spend_cap_kind = 'off' WHERE id = (SELECT id FROM video_project WHERE title = 'The probe that never came back')"], ["write", "DELETE FROM narration WHERE project_id = (SELECT id FROM video_project WHERE title = 'The probe that never came back')"]]
+cassettes = ["claude-post-texts:1", "gemini-pictures-nano-banana-3"]
+upkeep = ["find-preview-nasa", "find-preview-commons", "find-preview-commons-clip", "find-preview-pexels", "find-preview-pixabay", "youtube-account-read", "youtube-numbers", "instagram-numbers", "tiktok-numbers", "youtube-video-numbers"]
+
+[[journey]]
+id = "batch-long-post"
+about = "Reads what Chapters and Background say, types the times, and draws a background"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for And everybody in the room stood up"
+type = "and everybody in the r"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "and everybody in the r" },
+    { shows = { name = "And everybody in the room stood up", role = "text" } },
+    { hides = { name = "World", role = "text" } },
+]
+
+[[journey.step]]
+do = "Open And everybody in the room stood up"
+click = { name = "And everybody in the room stood up", role = "text" }
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Read what Chapters says with no metadata"
+only_the_picture = "it comes into view"
+hover = { name = "Top left", role = "button" }
+evidence = [{ check = "Q909.01" }]
+
+[[journey.step]]
+do = "See what Background offers"
+only_the_picture = "it comes into view"
+hover = { name = "Save thumbnail", role = "button" }
+evidence = [{ check = "Q909.01" }]
+
+[[journey.step]]
+do = "Write the metadata"
+click = { starts = "Write metadata · ", pt = "Escrever metadados · ", role = "button" }
+within = 30
+until = [
+    { shows = { name = "Description", role = "edit" } },
+    { query = "SELECT count(*) FROM job WHERE state IN ('queued','running')", is = "0" },
+]
+
+[[journey.step]]
+do = "Write the description again"
+fill = { field = { name = "Description", role = "edit" }, text = "The talk, from its first word." }
+until = [{ shows = { name = "Save", role = "button" } }]
+
+[[journey.step]]
+do = "Start a line for “0:00 Opening”"
+only_the_picture = "the cursor goes down"
+press = "enter"
+
+[[journey.step]]
+do = "Type “0:00 Opening”"
+only_the_picture = "the line shows"
+type = "0:00 Opening"
+
+[[journey.step]]
+do = "Start a line for “0:10 The signal”"
+only_the_picture = "the cursor goes down"
+press = "enter"
+
+[[journey.step]]
+do = "Type “0:10 The signal”"
+only_the_picture = "the line shows"
+type = "0:10 The signal"
+
+[[journey.step]]
+do = "Start a line for “0:20 The room stands up”"
+only_the_picture = "the cursor goes down"
+press = "enter"
+
+[[journey.step]]
+do = "Type “0:20 The room stands up”"
+only_the_picture = "the line shows"
+type = "0:20 The room stands up"
+evidence = [{ check = "Q909.01" }]
+
+[[journey.step]]
+do = "Save it"
+click = { name = "Save", role = "button" }
+until = [{ hides = { name = "Save", role = "button" } }]
+
+[[journey.step]]
+do = "Read what Chapters says now"
+only_the_picture = "it comes into view"
+hover = { name = "Text", role = "edit" }
+evidence = [{ check = "Q909.01" }]
+
+[[journey.step]]
+do = "Type a prompt for a background"
+fill = { field = { name = "Background prompt", role = "edit" }, text = "A dish antenna under a night sky, wide and quiet" }
+until = [{ shows = { name = "Apply", role = "button" } }]
+
+[[journey.step]]
+do = "Apply it"
+click = { name = "Apply", role = "button" }
+until = [{ hides = { name = "Apply", role = "button" } }]
+
+[[journey.step]]
+do = "Draw it"
+click = { starts = "Draw a background · ", pt = "Desenhar um fundo · ", role = "button" }
+within = 30
+until = [
+    { chosen = { name = "Drawn background 1", role = "radiobutton" } },
+    { asked = "gemini-pictures-nano-banana-3" },
+    { query = "SELECT count(*) FROM job WHERE state IN ('queued','running')", is = "0" },
+]
+evidence = [{ check = "Q909.01" }]
+
+[[journey.step]]
+do = "Save the thumbnail on it"
+click = { name = "Save thumbnail", role = "button" }
+within = 20
+until = [{ hides = { name = "Go to the thumbnail", role = "button" } }]
+evidence = [{ check = "Q909.01" }]
+
+[[journey.step]]
+do = "Export it"
+click = { name = "Export (1)", role = "button" }
+within = 60
+until = [
+    { hides = { name = "Export (1)", role = "button" } },
+    { query = "SELECT count(*) FROM job WHERE state IN ('queued','running')", is = "0" },
+]
+evidence = [
+    { check = "Q909.01", files = ["{exports}/And everybody in the room stood up (*)/YouTube/*.txt", "{exports}/And everybody in the room stood up (*)/YouTube/*.jpg"] },
+]
+
+[[journey]]
+id = "batch-other-long"
+about = "Another long video with no narration is still asked for one"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for The probe that never came back"
+type = "the probe that"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "the probe that" },
+    { shows = { name = "The probe that never came back", role = "text" } },
+    { hides = { name = "World", role = "text" } },
+]
+
+[[journey.step]]
+do = "Open The probe that never came back"
+click = { name = "The probe that never came back", role = "text" }
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Open Publish"
+click = { starts = "Publish · ", pt = "Publicar · ", role = "tabitem" }
+until = [{ chosen = { starts = "Publish · ", pt = "Publicar · ", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Read what Chapters says"
+only_the_picture = "it comes into view"
+hover = { name = "Top left", role = "button" }
+evidence = [{ check = "Q909.01" }]
