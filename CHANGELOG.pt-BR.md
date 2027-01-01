@@ -354,6 +354,10 @@ as versões anteriores estão só no `CHANGELOG.md`.
   o Edge, Chrome, Brave ou Helium que já está no computador: sem janela,
   sem rede, sem nenhum dado da sua navegação e sem deixar nada para trás
   quando termina.
+- **Os estados de uma cena não aparecem mais cortados na tabela** (#535):
+  um mais longo, como *Palavras mudaram* ou *Livre falhou*, continua numa
+  segunda linha, e a revisão do render diz que os valores sem apoio no
+  dossiê também podem estar em cenas livres.
 
 ### Canais
 
@@ -465,6 +469,8 @@ as versões anteriores estão só no `CHANGELOG.md`.
   **N**, não Tab. As listas de vídeos, os projetos no seletor, os cortes
   encontrados, as cores e os fundos para escolher e o **Nesta página** do
   guia são alcançados do mesmo jeito.
+- **O editor diz quando um clipe é mídia encontrada** (#535): o cartão e
+  os detalhes diziam que a cena não tinha imagem.
 
 ### Anúncios
 
@@ -1089,6 +1095,9 @@ as versões anteriores estão só no `CHANGELOG.md`.
 - **As setas e o Esc funcionam em toda a resposta** (#533): depois que o Tab
   estava num botão de uma resposta do Pergunte ao Bardo, ↑ ↓ e Esc não
   faziam nada. Agora seguem dali e voltam ao campo.
+- **Configurações diz o que a Barra lateral faz no Caderno** (#533):
+  recolhida, ela é um menu ali. O texto prometia ícones em todo estilo da
+  interface.
 - **A linha acesa do Buscar ou ir para é fácil de ver** (#940): ela tem uma
   barra no começo, na cor do foco, em todo tema. Só o fundo dela mal se
   distinguia do da lista, menos ainda no Alto contraste e no Grafite. E, num
@@ -1616,6 +1625,18 @@ as versões anteriores estão só no `CHANGELOG.md`.
 - A política de privacidade diz que planejar as cenas envia o que essas poses
   mostram, então o Bardo pede que você a aceite de novo antes de usar o
   YouTube (#827).
+- **Uma folha de poses pode ser desenhada pelos modelos da OpenAI** (#828):
+  antes de a primeira pose ser mantida, **Modelo** oferece o GPT Image 2.6
+  Sunburst e o Flare ao lado do Nano Banana 3, por onde toda folha continua
+  começando. Os dois dizem *ainda não comparado*: ninguém os comparou em
+  manter um personagem igual de uma pose para outra. O preço acompanha o
+  modelo, e a primeira pose que você mantiver o define para a folha inteira.
+- O Bardo pede à OpenAI que não guarde os pedidos que enviam uma imagem a
+  ela, em toda imagem desenhada a partir de outra (#828). A OpenAI os
+  guardava por 30 dias.
+- A política de privacidade diz que uma folha de poses pode ser desenhada
+  pela OpenAI, então o Bardo pede que você a aceite de novo antes de usar o
+  YouTube (#828).
 
 ### Os dez primeiros segundos de um Short
 
@@ -1791,6 +1812,9 @@ as versões anteriores estão só no `CHANGELOG.md`.
   que não é de um post na rede, o teclado vai para o campo e o motivo fica
   logo abaixo dele. **Trocar link** abre com o teclado no campo, Enter nele
   salva o link, e o teclado segue para **Abrir publicação**.
+- **Salvar os ajustes de uma rede mantém a escolha das outras** (#535):
+  no Render, isso marcava de novo as redes que você tinha deixado de
+  fora.
 
 ## 0.9.0
 

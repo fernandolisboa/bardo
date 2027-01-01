@@ -2,7 +2,7 @@
 
 A journey is what a user does with Bardo to see one thing work, written as steps in a TOML file. The AI QA (`docs/spec/ai-qa.md`) plays it on a Windows runner against the installed QA build, with real mouse and keyboard input and every provider answered from recordings (`../cassettes/`), and keeps evidence for the checks each step names.
 
-Files here are played by every pass (a push to `qa/pass-N`) and by a pull request that changes them. `../runner/` has the same format and proves the runner itself; its checks (`R.01`…) are not in the catalog. `.github/workflows/qa.yml` is the workflow, `e2e/windows/qa.ps1` one job of it, `crates/e2e/qa-runner` the runner.
+Files here are played by every pass (a push to `qa/pass-N`) and by a pull request that changes them. `../runner/` has the same format and proves the runner itself; its checks (`R.01`…) are not in the catalog. `../calibration/` has it too, with defects put in on purpose to try the reviewers on (`K.01`…). `.github/workflows/qa.yml` is the workflow, `e2e/windows/qa.ps1` one job of it, `crates/e2e/qa-runner` the runner.
 
 ## A file
 
@@ -27,8 +27,12 @@ evidence = [{ check = "S12.682", look = true }]
 
 | Key of the file | What it does |
 | --- | --- |
+<<<<<<< HEAD
 | `every_look` | `false` for journeys whose result no look changes (a paid call, a render): they run once, in a look that moves on with the file. Otherwise each runs in a light, a dark, a terminal and a high contrast theme, the interface styles turned over them. |
 | `upkeep` | Recordings of what Bardo asks in its own time once a post is up or an account connected (`youtube-numbers`, `youtube-account-read`): they answer after those of `cassettes`, and a run does not fail when nobody asked. |
+=======
+| `every_look` | `false` for journeys whose result no look changes (a paid call, a render): they run once, in a look that moves on with the file and the pass, so they have to work in all three interface styles (`play.sh --pass 1` and `--pass 2` play the other two). Otherwise each runs in a light, a dark, a terminal and a high contrast theme, the interface styles turned over them. |
+>>>>>>> origin/claude/project-thread-66nq6z
 | `window` | `width`, `height` (inner pixels at 100%, 1000 × 700 unless told; times the scale it must fit in 1920 × 1080), `scale` (Windows' display scale, up to 175) and `keyboard` (a layout's id: `00010416` is ABNT2). |
 | `minutes` | How long a run takes, where its steps do not tell (a long render): 40 at most, a job's share. |
 | `leave_offers` | `true` leaves the tour's offer on screen; the runner puts it away otherwise. |
@@ -51,7 +55,7 @@ At most one action, then what it brings about:
 | `wheel = { over, notches }` | Down when negative. A target out of sight is rolled into view by itself. |
 | `choose_file` | Answers Windows' own file window with a path. |
 | `resize = [w, h]` | |
-| `bardo` | `open`, `close` (its close button) or `kill` (a power cut). With `until`, `close` waits for Bardo's question; the step that answers it waits for `{ closed = true }`. |
+| `bardo` | `open`, `close` (its close button), `kill` (a power cut) or `again` (the Bardo that started itself again after a step that waited for `{ closed = true }`, as a restore does). With `until`, `close` waits for Bardo's question; the step that answers it waits for `{ closed = true }`. |
 | `harness` | A `bardo-e2e` command, with Bardo closed. |
 | `beside` | One that opens no Bardo, run while the window is open: `["clock", "+3d2h"]` (or a time of the computer's zone) moves Bardo's clock and its agent's ahead, `["consent", "allow"]` or `"deny"` (or `"error:<code>"`) answers the page of a sign-in just begun, which a QA build opens in no browser, `["timezone", "America/New_York"]`, `["hold-port", "47147"]` and `["free-port", "47147"]`, `["delete-files", "{projects}/**/render-*.mp4"]`, `["rename-files", …, ".away"]`. |
 
@@ -77,7 +81,7 @@ Paths take `{exports}`, `{projects}`, `{data}`, `{local}` (what stays on this co
 
 A name, or `{ name, role, within, nth, at }`; it must be the only one, or the runner stops and says how many there are.
 
-- `name` is the whole name in en-US, `starts` its start (`"Draw again · about "`, whose price moves), which needs a `pt` where the journey runs in pt-BR. There the name is looked up in `crates/app/locales`, values included; a user's own words stay. Where a text has two translations the plan asks which: give it as `pt`.
+- `name` is the whole name in en-US, `starts` its start (`"Draw again · about "`, whose price moves) and `contains` a part of it (`" more: "`, whose number moves), which need a `pt` where the journey runs in pt-BR. There the name is looked up in `crates/app/locales`, values included; a user's own words stay. Where a text has two translations the plan asks which: give it as `pt`.
 - `role` is UI Automation's: `button`, `tabitem`, `edit`, `listitem`, `checkbox`, `combobox`, `group`, `text`…
 - `within` is the card or dialog it is in, another target.
 - `nth` counts from 1, only where no name tells two apart.
@@ -101,6 +105,7 @@ Reviewers get `qa-evidence`: nothing in it, names included, says what the harnes
 ## Traps
 
 - Esc in a search with text empties it; a second one closes it.
+- High contrast draws in Windows' own font, which the local player does not have: how many facts a header puts away, or whether a button keeps its label, may differ there. Name the part that stays, or give the window more room.
 - A picture shows what is on screen, not all that is in the tree: `hover` what it has to show, which rolls it into view.
 - "Save changes" on a product already used asks again ("Save anyway").
 - The search's button and its field have the same name: tell them apart by `role`.

@@ -1,0 +1,219 @@
+about = "One picture, one clip, one file, and two of each"
+seed = "showcase"
+window = { width = 1600, height = 1000 }
+prepare = [["save-keys"], ["put", "figures-narrated", "pictures-eight", "scenes-table", "no-caps"]]
+cassettes = ["bardo-release-none", "scenes-plan-composed", "gemini-pictures-nano-banana-3:1"]
+minutes = 15
+
+[[journey]]
+id = "counts-images"
+about = "Draws what is left of a plan, two pictures and then one"
+only_in = ["bancada"]
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for the video"
+type = "the station that"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "the station that" },
+    { shows = { name = "The station that fell on Australia", role = "text" } },
+    { hides = { name = "World", role = "text" } },
+]
+
+[[journey.step]]
+do = "Open it"
+press = "enter"
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Plan the scenes"
+within = 60
+click = { starts = "Plan scenes · about", pt = "Planejar cenas · cerca de", role = "button" }
+until = [
+    { query = "SELECT s.composed_file IS NOT NULL FROM scene s JOIN scene_plan p ON p.id = s.plan_id JOIN video_project v ON v.id = p.project_id WHERE v.title LIKE 'The station%' AND s.position = 0", is = "1" },
+    { query = "SELECT s.composed_file IS NOT NULL FROM scene s JOIN scene_plan p ON p.id = s.plan_id JOIN video_project v ON v.id = p.project_id WHERE v.title LIKE 'The station%' AND s.position = 1", is = "1" },
+    { query = "SELECT s.composed_file IS NOT NULL FROM scene s JOIN scene_plan p ON p.id = s.plan_id JOIN video_project v ON v.id = p.project_id WHERE v.title LIKE 'The station%' AND s.position = 2", is = "1" },
+    { query = "SELECT COUNT(*) FROM job WHERE state IN ('queued', 'running')", is = "0" },
+]
+evidence = [{ check = "Q966.01", look = true }]
+
+[[journey.step]]
+do = "Pick scene 3"
+click = { starts = "3 · Carl", pt = "3 · Carl", role = "listitem" }
+not_in = ["caderno"]
+until = [{ chosen = { starts = "3 · Carl", pt = "3 · Carl", role = "listitem" } }]
+
+[[journey.step]]
+do = "Pick scene 4"
+click = { starts = "4 · The signal", pt = "4 · The signal", role = "listitem" }
+until = [{ chosen = { starts = "4 · The signal", pt = "4 · The signal", role = "listitem" } }]
+
+[[journey.step]]
+do = "Pick Composed"
+click = { name = "Composed", role = "button" }
+until = [{ shows = { name = "Title", pt = "Título", role = "edit" } }]
+
+[[journey.step]]
+do = "Type “Silence”"
+fill = { field = { name = "Title", pt = "Título", role = "edit" }, text = "Silence" }
+until = [
+    { field = { name = "Title", pt = "Título", role = "edit" }, is = "Silence" },
+    { shows = { name = "Scenes · not saved", pt = "Cenas · não salvo", role = "tabitem" } },
+]
+
+[[journey.step]]
+do = "Save it"
+within = 30
+click = { name = "Save", pt = "Salvar", role = "button" }
+until = [
+    { shows = { starts = "Generate 1 image · ", pt = "Gerar 1 imagem · ", role = "button" } },
+    { query = "SELECT COUNT(*) FROM job WHERE state IN ('queued', 'running')", is = "0" },
+]
+evidence = [{ check = "Q966.01", look = true }]
+
+[[journey.step]]
+do = "Draw it"
+within = 30
+click = { starts = "Generate 1 image · ", pt = "Gerar 1 imagem · ", role = "button" }
+until = [
+    { query = "SELECT COUNT(*) FROM job WHERE state IN ('queued', 'running')", is = "0" },
+    { hides = { starts = "Generate 1 image · ", pt = "Gerar 1 imagem · ", role = "button" } },
+]
+
+[[journey.step]]
+do = "Open Render"
+click = { starts = "Render · ", pt = "Render · ", role = "tabitem" }
+until = [{ shows = { starts = "YouTube · ", pt = "YouTube · ", role = "checkbox" } }]
+
+[[journey.step]]
+do = "Leave TikTok out"
+only_the_picture = "the mark goes"
+click = { starts = "TikTok · ", pt = "TikTok · ", role = "checkbox" }
+
+[[journey.step]]
+do = "Leave Instagram Reels out"
+only_the_picture = "the mark goes"
+click = { starts = "Instagram Reels · ", pt = "Instagram Reels · ", role = "checkbox" }
+
+[[journey.step]]
+do = "Leave X out"
+only_the_picture = "the mark goes"
+click = { starts = "X · ", pt = "X · ", role = "checkbox" }
+
+[[journey.step]]
+do = "Show the settings of YouTube"
+click = { name = "YouTube", role = "listitem" }
+until = [{ chosen = { name = "YouTube", role = "listitem" } }]
+
+[[journey.step]]
+do = "Type “-21”"
+fill = { field = { name = "Loudness target (LUFS)", pt = "Loudness alvo (LUFS)", role = "edit" }, text = "-21" }
+until = [{ field = { name = "Loudness target (LUFS)", pt = "Loudness alvo (LUFS)", role = "edit" }, is = "-21" }]
+
+[[journey.step]]
+do = "Save them"
+only_the_picture = "what is checked changes"
+click = { name = "Save settings", pt = "Salvar ajustes", role = "button" }
+
+[[journey.step]]
+do = "Ask for the file"
+within = 30
+click = { name = "Render (1)", pt = "Renderizar (1)", role = "button" }
+until = [{ shows = { name = "Render now", pt = "Renderizar agora", role = "button" } }]
+evidence = [{ check = "Q966.01", look = true }]
+
+[[journey.step]]
+do = "Add TikTok"
+click = { starts = "TikTok · ", pt = "TikTok · ", role = "checkbox" }
+until = [{ hides = { name = "Render now", pt = "Renderizar agora", role = "button" } }]
+
+[[journey.step]]
+do = "Ask for both files"
+within = 30
+click = { name = "Render (2)", pt = "Renderizar (2)", role = "button" }
+until = [{ shows = { name = "Render now", pt = "Renderizar agora", role = "button" } }]
+evidence = [{ check = "Q966.01", look = true }]
+
+[[journey]]
+id = "counts-clips"
+about = "Turns drawn scenes into composed ones until one clip is left"
+only_in = ["bancada"]
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for the video"
+type = "the cosmonaut"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "the cosmonaut" },
+    { shows = { name = "The cosmonaut who was erased", role = "text" } },
+    { hides = { name = "World", role = "text" } },
+]
+
+[[journey.step]]
+do = "Open it"
+press = "enter"
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Pick scene 1"
+click = { starts = "1 · A satellite", pt = "1 · A satellite", role = "listitem" }
+until = [{ chosen = { starts = "1 · A satellite", pt = "1 · A satellite", role = "listitem" } }]
+
+[[journey.step]]
+do = "Pick Composed"
+click = { name = "Composed", role = "button" }
+until = [{ shows = { name = "Title", pt = "Título", role = "edit" } }]
+
+[[journey.step]]
+do = "Type “Silence”"
+fill = { field = { name = "Title", pt = "Título", role = "edit" }, text = "Silence" }
+until = [
+    { field = { name = "Title", pt = "Título", role = "edit" }, is = "Silence" },
+    { shows = { name = "Scenes · not saved", pt = "Cenas · não salvo", role = "tabitem" } },
+]
+
+[[journey.step]]
+do = "Save it"
+within = 30
+click = { name = "Save", pt = "Salvar", role = "button" }
+until = [
+    { query = "SELECT COUNT(*) FROM job WHERE state IN ('queued', 'running')", is = "0" },
+    { query = "SELECT s.composed_file IS NOT NULL FROM scene s JOIN scene_plan p ON p.id = s.plan_id JOIN video_project v ON v.id = p.project_id WHERE v.title LIKE 'The cosmonaut%' AND s.position = 0", is = "1" },
+]
+evidence = [{ check = "Q966.01", look = true }]
+
+[[journey.step]]
+do = "Pick scene 3"
+click = { starts = "3 · For years", pt = "3 · For years", role = "listitem" }
+until = [{ chosen = { starts = "3 · For years", pt = "3 · For years", role = "listitem" } }]
+
+[[journey.step]]
+do = "Pick Composed"
+click = { name = "Composed", role = "button" }
+until = [{ shows = { name = "Title", pt = "Título", role = "edit" } }]
+
+[[journey.step]]
+do = "Type “Silence”"
+fill = { field = { name = "Title", pt = "Título", role = "edit" }, text = "Silence" }
+until = [
+    { field = { name = "Title", pt = "Título", role = "edit" }, is = "Silence" },
+    { shows = { name = "Scenes · not saved", pt = "Cenas · não salvo", role = "tabitem" } },
+]
+
+[[journey.step]]
+do = "Save it"
+within = 30
+click = { name = "Save", pt = "Salvar", role = "button" }
+until = [
+    { query = "SELECT COUNT(*) FROM job WHERE state IN ('queued', 'running')", is = "0" },
+    { query = "SELECT s.composed_file IS NOT NULL FROM scene s JOIN scene_plan p ON p.id = s.plan_id JOIN video_project v ON v.id = p.project_id WHERE v.title LIKE 'The cosmonaut%' AND s.position = 2", is = "1" },
+]
+evidence = [{ check = "Q966.01", look = true }]

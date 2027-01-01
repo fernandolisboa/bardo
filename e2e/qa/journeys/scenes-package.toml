@@ -1,0 +1,441 @@
+about = "A custom scene through a package, a backup and another project"
+seed = "showcase"
+window = { width = 1600, height = 1000 }
+prepare = [["save-keys"], ["put", "scenes-table", "no-caps", "probe-custom", "probe-free"]]
+cassettes = ["bardo-release-none"]
+every_look = false
+minutes = 20
+
+[[journey]]
+id = "package-probe"
+about = "Films the scene, sends its project through a package, and looks at the copy"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for the video"
+type = "the probe that"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "the probe that" },
+    { shows = { name = "The probe that never came back", role = "text" } },
+    { hides = { name = "World", role = "text" } },
+]
+
+[[journey.step]]
+do = "Open it"
+press = "enter"
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Open Scenes"
+click = { starts = "Scenes · ", pt = "Cenas · ", role = "tabitem" }
+until = [{ chosen = { starts = "Scenes · ", pt = "Cenas · ", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Put the pointer on a scene while Bardo tries the browser"
+within = 60
+hover = { starts = "1 · In 1977", pt = "1 · In 1977", role = "listitem" }
+until = [{ file = "{local}/browsers.json", holds = "\": \"" }]
+
+[[journey.step]]
+do = "Pick scene 1"
+click = { starts = "1 · In 1977", pt = "1 · In 1977", role = "listitem" }
+until = [{ chosen = { starts = "1 · In 1977", pt = "1 · In 1977", role = "listitem" } }]
+
+[[journey.step]]
+do = "Film it"
+within = 60
+click = { name = "Film now", pt = "Filmar agora", role = "button" }
+until = [
+    { query = "SELECT s.custom FROM scene s JOIN scene_plan p ON p.id = s.plan_id JOIN video_project v ON v.id = p.project_id WHERE v.title LIKE 'The probe%' AND s.position = 0", holds = "\"file\":\"filmed-" },
+    { query = "SELECT COUNT(*) FROM job WHERE kind = 'filming' AND state = 'done'", is = "1" },
+    { query = "SELECT COUNT(*) FROM job WHERE state IN ('queued', 'running')", is = "0" },
+]
+
+[[journey.step]]
+do = "Open Overview"
+click = { name = "Overview", role = "tabitem" }
+until = [{ chosen = { name = "Overview", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open the project switcher"
+click = { name = "Switch project", role = "button" }
+until = [{ shows = { name = "New project…", role = "button" } }]
+
+[[journey.step]]
+do = "Open the menu of Archives"
+click = { name = "More actions", role = "button", nth = 1 }
+until = [{ shows = { name = "Export project…", role = "menuitem" } }]
+
+[[journey.step]]
+do = "Ask for its package"
+only_the_picture = "Windows' own window opens"
+click = { name = "Export project…", role = "menuitem" }
+
+[[journey.step]]
+do = "Say where it goes"
+within = 60
+choose_file = "{work}/archives.bardo"
+until = [
+    { query = "SELECT COUNT(*) FROM job WHERE kind = 'project_export' AND state = 'done'", is = "1" },
+    { query = "SELECT COUNT(*) FROM job WHERE state IN ('queued', 'running')", is = "0" },
+]
+
+[[journey.step]]
+do = "Open what else there is"
+click = { name = "Open or import…", role = "button" }
+until = [{ shows = { name = "Import a project package…", role = "menuitem" } }]
+
+[[journey.step]]
+do = "Ask for a package"
+only_the_picture = "Windows' own window opens"
+click = { name = "Import a project package…", role = "menuitem" }
+
+[[journey.step]]
+do = "Pick it"
+within = 30
+choose_file = "{work}/archives.bardo"
+until = [{ shows = { name = "Script", role = "checkbox" } }]
+
+[[journey.step]]
+do = "Roll to its end"
+only_the_picture = "the list rolls"
+wheel = { over = { name = "Choose…", role = "button" }, notches = -20 }
+
+[[journey.step]]
+do = "Import it"
+within = 60
+click = { name = "Import", role = "button" }
+until = [
+    { query = "SELECT COUNT(*) FROM job WHERE kind = 'project_import' AND state = 'done'", is = "1" },
+    { hides = { name = "Script", role = "checkbox" } },
+    { query = "SELECT COUNT(*) FROM job WHERE state IN ('queued', 'running')", is = "0" },
+]
+
+[[journey.step]]
+do = "Pick Archives (2)"
+click = { name = "Archives (2)", role = "radiobutton" }
+until = [{ hides = { name = "New project…", role = "button" } }]
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for the video"
+type = "the probe that"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "the probe that" },
+    { shows = { name = "The probe that never came back", role = "text" } },
+    { hides = { name = "World", role = "text" } },
+]
+
+[[journey.step]]
+do = "Open it"
+press = "enter"
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Open Scenes"
+click = { starts = "Scenes · ", pt = "Cenas · ", role = "tabitem" }
+until = [{ chosen = { starts = "Scenes · ", pt = "Cenas · ", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Pick scene 1"
+click = { starts = "1 · In 1977", pt = "1 · In 1977", role = "listitem" }
+until = [{ chosen = { starts = "1 · In 1977", pt = "1 · In 1977", role = "listitem" } }]
+evidence = [
+    { check = "Q741.08", expect = [{ query = "SELECT COUNT(*) FROM scene WHERE kind = 'custom' AND custom LIKE '%\"page\":%' AND custom LIKE '%\"file\":\"filmed-%'", is = "2" }, { query = "SELECT COUNT(DISTINCT created_at) FROM job WHERE kind = 'filming'", is = "1" }] },
+]
+
+[[journey.step]]
+do = "Show its page"
+click = { name = "Show", pt = "Mostrar", role = "button" }
+until = [{ shows = { name = "Hide", pt = "Ocultar", role = "button" } }]
+evidence = [
+    { check = "Q741.08", expect = [{ shows = { name = "Hide", pt = "Ocultar", role = "button" } }, { query = "SELECT COUNT(DISTINCT created_at) FROM job WHERE kind = 'filming'", is = "1" }] },
+]
+
+[[journey.step]]
+do = "Open the editor"
+within = 60
+click = { starts = "Edit · ", pt = "Edit · ", role = "tabitem" }
+until = [{ shows = { name = "Review & render", role = "button" } }]
+
+[[journey.step]]
+do = "Go to scene 1"
+click = { name = "Scene 1", role = "radiobutton" }
+until = [{ chosen = { name = "Scene 1", role = "radiobutton" } }]
+
+[[journey.step]]
+do = "Put the pointer on Play while Bardo makes its light copies"
+within = 60
+hover = { name = "Play", role = "button" }
+until = [{ query = "SELECT COUNT(*) FROM job WHERE state IN ('queued', 'running')", is = "0" }, { shows = { role = "tooltip" } }]
+
+[[journey.step]]
+do = "Play the cut"
+click = { name = "Play", role = "button" }
+until = [{ shows = { name = "Pause", role = "button" } }]
+evidence = [
+    { check = "Q741.08", video = true, expect = [{ shows = { name = "Pause", role = "button" } }, { query = "SELECT COUNT(DISTINCT created_at) FROM job WHERE kind = 'filming'", is = "1" }] },
+]
+
+[[journey]]
+id = "package-move"
+about = "Moves the channel of the video to another project"
+
+[[journey.step]]
+do = "Open the project switcher"
+click = { name = "Switch project", role = "button" }
+until = [{ shows = { name = "New project…", role = "button" } }]
+
+[[journey.step]]
+do = "Pick Archives"
+click = { name = "Archives", role = "radiobutton" }
+until = [{ hides = { name = "New project…", role = "button" } }]
+
+[[journey.step]]
+do = "Open Channels and accounts"
+click = { name = "Channels and accounts", role = "tabitem" }
+until = [{ chosen = { name = "Channels and accounts", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open what the channel offers"
+click = { name = "Item actions", role = "button" }
+until = [{ shows = { name = "Move to another project…", role = "menuitem" } }]
+
+[[journey.step]]
+do = "Ask to move it"
+click = { name = "Move to another project…", role = "menuitem" }
+until = [{ shows = { name = "Move channel", role = "button" } }]
+
+[[journey.step]]
+do = "Open the projects it can go to"
+click = { name = "Project", role = "combobox" }
+until = [{ shows = { name = "Search the list", role = "edit" } }]
+
+[[journey.step]]
+do = "Pick Kitchen Lab"
+click = { name = "Kitchen Lab", role = "text" }
+until = [{ hides = { name = "Search the list", role = "edit" } }]
+
+[[journey.step]]
+do = "Move it"
+within = 40
+click = { name = "Move channel", role = "button" }
+until = [
+    { query = "SELECT p.name FROM channel c JOIN project p ON p.id = c.owner_project_id JOIN project q ON q.name = 'Kitchen Lab' WHERE c.name = 'Space Archives' AND p.id = q.id LIMIT 1", is = "Kitchen Lab" },
+    { query = "SELECT COUNT(*) FROM job WHERE state IN ('queued', 'running')", is = "0" },
+]
+evidence = [{ check = "Q741.08" }]
+
+[[journey.step]]
+do = "Open the project switcher"
+click = { name = "Switch project", role = "button" }
+until = [{ shows = { name = "New project…", role = "button" } }]
+
+[[journey.step]]
+do = "Pick Kitchen Lab"
+click = { name = "Kitchen Lab", role = "radiobutton" }
+until = [{ hides = { name = "New project…", role = "button" } }]
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for the video"
+type = "the probe that"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "the probe that" },
+    { shows = { name = "The probe that never came back", role = "text" } },
+    { hides = { name = "World", role = "text" } },
+]
+
+[[journey.step]]
+do = "Open it"
+press = "enter"
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Open Scenes"
+click = { starts = "Scenes · ", pt = "Cenas · ", role = "tabitem" }
+until = [{ chosen = { starts = "Scenes · ", pt = "Cenas · ", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Pick scene 1"
+click = { starts = "1 · In 1977", pt = "1 · In 1977", role = "listitem" }
+until = [{ chosen = { starts = "1 · In 1977", pt = "1 · In 1977", role = "listitem" } }]
+evidence = [
+    { check = "Q741.08", expect = [{ query = "SELECT COUNT(*) FROM scene WHERE kind = 'custom' AND custom LIKE '%\"page\":%' AND custom LIKE '%\"file\":\"filmed-%'", is = "2" }, { query = "SELECT COUNT(DISTINCT created_at) FROM job WHERE kind = 'filming'", is = "1" }] },
+]
+
+[[journey.step]]
+do = "Show its page"
+click = { name = "Show", pt = "Mostrar", role = "button" }
+until = [{ shows = { name = "Hide", pt = "Ocultar", role = "button" } }]
+evidence = [
+    { check = "Q741.08", expect = [{ shows = { name = "Hide", pt = "Ocultar", role = "button" } }, { query = "SELECT COUNT(DISTINCT created_at) FROM job WHERE kind = 'filming'", is = "1" }] },
+]
+
+[[journey.step]]
+do = "Open the editor"
+within = 60
+click = { starts = "Edit · ", pt = "Edit · ", role = "tabitem" }
+until = [{ shows = { name = "Review & render", role = "button" } }]
+
+[[journey.step]]
+do = "Go to scene 1"
+click = { name = "Scene 1", role = "radiobutton" }
+until = [{ chosen = { name = "Scene 1", role = "radiobutton" } }]
+
+[[journey.step]]
+do = "Put the pointer on Play while Bardo makes its light copies"
+within = 60
+hover = { name = "Play", role = "button" }
+until = [{ query = "SELECT COUNT(*) FROM job WHERE state IN ('queued', 'running')", is = "0" }, { shows = { role = "tooltip" } }]
+
+[[journey.step]]
+do = "Play the cut"
+click = { name = "Play", role = "button" }
+until = [{ shows = { name = "Pause", role = "button" } }]
+evidence = [
+    { check = "Q741.08", video = true, expect = [{ shows = { name = "Pause", role = "button" } }, { query = "SELECT COUNT(DISTINCT created_at) FROM job WHERE kind = 'filming'", is = "1" }] },
+]
+
+[[journey]]
+id = "package-backup"
+about = "Makes a backup and restores it"
+
+[[journey.step]]
+do = "Open Settings"
+click = { name = "Settings", role = "tabitem", nth = 1 }
+until = [{ chosen = { name = "Settings", role = "tabitem", nth = 1 } }]
+
+[[journey.step]]
+do = "Open Backup"
+click = { name = "Backup", role = "listitem" }
+until = [{ chosen = { name = "Backup", role = "listitem" } }]
+
+[[journey.step]]
+do = "Ask for a backup"
+only_the_picture = "Windows' own window opens"
+click = { name = "Back up…", role = "button" }
+
+[[journey.step]]
+do = "Say where it goes"
+within = 60
+choose_file = "{work}/whole.zip"
+until = [{ file = "{work}/whole.zip" }, { query = "SELECT COUNT(*) FROM job WHERE state IN ('queued', 'running')", is = "0" }]
+
+[[journey.step]]
+do = "Ask for a backup to restore"
+only_the_picture = "Windows' own window opens"
+click = { name = "Restore from a file…", role = "button" }
+
+[[journey.step]]
+do = "Pick it"
+within = 30
+choose_file = "{work}/whole.zip"
+until = [{ shows = { name = "Restore and restart", role = "button" } }]
+
+[[journey.step]]
+do = "Restore it"
+within = 60
+click = { name = "Restore and restart", role = "button" }
+until = [{ closed = true }]
+
+[[journey.step]]
+do = "Wait for Bardo to start again"
+bardo = "again"
+
+[[journey.step]]
+do = "Open the project switcher"
+click = { name = "Switch project", role = "button" }
+until = [{ shows = { name = "New project…", role = "button" } }]
+
+[[journey.step]]
+do = "Pick Archives"
+click = { name = "Archives", role = "radiobutton" }
+until = [{ hides = { name = "New project…", role = "button" } }]
+
+[[journey.step]]
+do = "Open the project switcher"
+click = { name = "Switch project", role = "button" }
+until = [{ shows = { name = "New project…", role = "button" } }]
+
+[[journey.step]]
+do = "Pick Kitchen Lab"
+click = { name = "Kitchen Lab", role = "radiobutton" }
+until = [{ hides = { name = "New project…", role = "button" } }]
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for the video"
+type = "the probe that"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "the probe that" },
+    { shows = { name = "The probe that never came back", role = "text" } },
+    { hides = { name = "World", role = "text" } },
+]
+
+[[journey.step]]
+do = "Open it"
+press = "enter"
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Open Scenes"
+click = { starts = "Scenes · ", pt = "Cenas · ", role = "tabitem" }
+until = [{ chosen = { starts = "Scenes · ", pt = "Cenas · ", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Pick scene 1"
+click = { starts = "1 · In 1977", pt = "1 · In 1977", role = "listitem" }
+until = [{ chosen = { starts = "1 · In 1977", pt = "1 · In 1977", role = "listitem" } }]
+evidence = [
+    { check = "Q741.08", expect = [{ query = "SELECT COUNT(*) FROM scene WHERE kind = 'custom' AND custom LIKE '%\"page\":%' AND custom LIKE '%\"file\":\"filmed-%'", is = "2" }, { query = "SELECT COUNT(DISTINCT created_at) FROM job WHERE kind = 'filming'", is = "1" }] },
+]
+
+[[journey.step]]
+do = "Show its page"
+click = { name = "Show", pt = "Mostrar", role = "button" }
+until = [{ shows = { name = "Hide", pt = "Ocultar", role = "button" } }]
+evidence = [
+    { check = "Q741.08", expect = [{ shows = { name = "Hide", pt = "Ocultar", role = "button" } }, { query = "SELECT COUNT(DISTINCT created_at) FROM job WHERE kind = 'filming'", is = "1" }] },
+]
+
+[[journey.step]]
+do = "Open the editor"
+within = 60
+click = { starts = "Edit · ", pt = "Edit · ", role = "tabitem" }
+until = [{ shows = { name = "Review & render", role = "button" } }]
+
+[[journey.step]]
+do = "Go to scene 1"
+click = { name = "Scene 1", role = "radiobutton" }
+until = [{ chosen = { name = "Scene 1", role = "radiobutton" } }]
+
+[[journey.step]]
+do = "Put the pointer on Play while Bardo makes its light copies"
+within = 60
+hover = { name = "Play", role = "button" }
+until = [{ query = "SELECT COUNT(*) FROM job WHERE state IN ('queued', 'running')", is = "0" }, { shows = { role = "tooltip" } }]
+
+[[journey.step]]
+do = "Play the cut"
+click = { name = "Play", role = "button" }
+until = [{ shows = { name = "Pause", role = "button" } }]
+evidence = [
+    { check = "Q741.08", video = true, expect = [{ shows = { name = "Pause", role = "button" } }, { query = "SELECT COUNT(DISTINCT created_at) FROM job WHERE kind = 'filming'", is = "1" }] },
+]

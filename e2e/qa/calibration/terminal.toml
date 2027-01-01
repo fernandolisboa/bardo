@@ -1,0 +1,78 @@
+about = "The calibration set in a terminal theme"
+seed = "showcase"
+look = "terminal"
+
+[[journey]]
+id = "k-15"
+about = "The question before a product is deleted"
+
+[[journey.step]]
+do = "Open Products"
+click = { name = "Products", role = "tabitem" }
+until = [{ chosen = { name = "Products", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open the product's menu"
+click = { name = "Item actions", role = "button" }
+until = [{ shows = { name = "Delete…", role = "text" } }]
+
+[[journey.step]]
+do = "Ask to delete it"
+click = { name = "Delete…", role = "text" }
+until = [{ shows = { name = "Delete", role = "button" } }]
+evidence = [{ check = "K.15" }]
+
+[[journey]]
+id = "k-16"
+about = "Videos"
+
+[[journey.step]]
+do = "Open Videos"
+click = { name = "Videos", role = "tabitem" }
+until = [{ chosen = { name = "Videos", role = "tabitem" } }]
+evidence = [{ check = "K.16" }]
+
+[[journey]]
+id = "k-17"
+about = "Videos"
+
+[[journey.step]]
+do = "Open Videos"
+click = { name = "Videos", role = "tabitem" }
+until = [{ chosen = { name = "Videos", role = "tabitem" } }]
+evidence = [{ check = "K.17" }]
+
+[[journey]]
+id = "k-18"
+about = "Ideas and what they cost"
+
+[[journey.step]]
+do = "Open Ideas"
+click = { name = "Ideas", role = "tabitem" }
+until = [{ shows = { name = "The satellite that fell on Canada", role = "group" } }]
+evidence = [{ check = "K.18" }]
+
+[[journey]]
+id = "k-19"
+about = "Ideas"
+
+[[journey.step]]
+do = "Open Ideas"
+click = { name = "Ideas", role = "tabitem" }
+until = [{ shows = { name = "The satellite that fell on Canada", role = "group" } }]
+evidence = [{ check = "K.19" }]
+
+[[journey]]
+id = "k-33"
+about = "Another density"
+
+[[journey.step]]
+do = "Open Appearance"
+click = { name = "Appearance", role = "button" }
+until = [{ shows = { name = "Compact", role = "button" } }]
+
+[[journey.step]]
+do = "Pick Compact"
+click = { name = "Compact", role = "button" }
+until = [{ query = "SELECT ui_density FROM user_profile", is = "compact" }]
+evidence = [{ check = "K.33" }]

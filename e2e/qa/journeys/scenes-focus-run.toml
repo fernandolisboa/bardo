@@ -1,0 +1,504 @@
+about = "The ring inside the dialogs of a video"
+seed = "showcase"
+window = { width = 1600, height = 1000 }
+prepare = [["save-keys"], ["put", "probe-unseen", "nothing-posted", "pictures-eight", "lamp-planned", "lamp-pictures", "lamp-cutout", "no-caps"]]
+cassettes = ["bardo-release-none"]
+every_look = false
+
+[[journey]]
+id = "focus-unseen"
+about = "Goes round the settings of a video and the list of what nobody looked at, with the keyboard alone"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for the video"
+type = "the probe that"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "the probe that" },
+    { shows = { name = "The probe that never came back", role = "text" } },
+    { hides = { name = "World", role = "text" } },
+]
+
+[[journey.step]]
+do = "Open it"
+press = "enter"
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Go on with Tab"
+only_the_picture = "the ring moves"
+press = "tab"
+
+[[journey.step]]
+do = "Go on with Tab"
+only_the_picture = "the ring moves"
+press = "tab"
+
+[[journey.step]]
+do = "Go on with Tab"
+only_the_picture = "the ring moves"
+press = "tab"
+
+[[journey.step]]
+do = "Go on with Tab"
+only_the_picture = "the ring moves"
+press = "tab"
+
+[[journey.step]]
+do = "Go on with Tab"
+only_the_picture = "the ring moves"
+press = "tab"
+
+[[journey.step]]
+do = "Go on with Tab"
+only_the_picture = "the ring moves"
+press = "tab"
+
+[[journey.step]]
+do = "Go on with Tab"
+only_the_picture = "the ring moves"
+press = "tab"
+
+[[journey.step]]
+do = "Go on with Tab"
+only_the_picture = "the ring moves"
+press = "tab"
+
+[[journey.step]]
+do = "Open the video's settings"
+press = "enter"
+until = [{ shows = { name = "Visual style", role = "combobox" } }]
+evidence = [{ check = "Q931.03", expect = [{ shows = { name = "Visual style", role = "combobox" } }] }]
+
+[[journey.step]]
+do = "Go to its first control"
+only_the_picture = "the ring moves"
+press = "tab"
+evidence = [{ check = "Q931.03" }]
+
+[[journey.step]]
+do = "Go back past it"
+only_the_picture = "the ring comes round to the last one"
+press = "shift+tab"
+evidence = [{ check = "Q931.03" }]
+
+[[journey.step]]
+do = "Go on with Tab"
+only_the_picture = "the ring moves"
+press = "tab"
+evidence = [{ check = "Q931.03" }]
+
+[[journey.step]]
+do = "Go on with Tab"
+only_the_picture = "the ring moves"
+press = "tab"
+
+[[journey.step]]
+do = "Go on with Tab"
+only_the_picture = "the ring moves"
+press = "tab"
+evidence = [{ check = "Q931.03" }]
+
+[[journey.step]]
+do = "Go on with Tab"
+only_the_picture = "the ring moves"
+press = "tab"
+
+[[journey.step]]
+do = "Go on with Tab"
+only_the_picture = "the ring moves"
+press = "tab"
+evidence = [{ check = "Q931.03" }]
+
+[[journey.step]]
+do = "Leave with Esc"
+press = "escape"
+until = [{ hides = { name = "Visual style", role = "combobox" } }]
+evidence = [{ check = "Q931.03", expect = [{ hides = { name = "Visual style", role = "combobox" } }] }]
+
+[[journey.step]]
+do = "Go on with Tab"
+only_the_picture = "the ring moves"
+press = "tab"
+
+[[journey.step]]
+do = "Go on with Tab"
+only_the_picture = "the ring moves"
+press = "tab"
+
+[[journey.step]]
+do = "Go on with Tab"
+only_the_picture = "the ring moves"
+press = "tab"
+
+[[journey.step]]
+do = "Go on with Tab"
+only_the_picture = "the ring moves"
+press = "tab"
+
+[[journey.step]]
+do = "Open what nobody looked at"
+press = "enter"
+until = [{ shows = { name = "Mark all seen", role = "button" } }]
+evidence = [{ check = "Q931.03", expect = [{ shows = { name = "Mark all seen", role = "button" } }] }]
+
+[[journey.step]]
+do = "Go to its first control"
+only_the_picture = "the ring moves"
+press = "tab"
+evidence = [{ check = "Q931.03" }]
+
+[[journey.step]]
+do = "Go back past it"
+only_the_picture = "the ring comes round to the last one"
+press = "shift+tab"
+evidence = [{ check = "Q931.03" }]
+
+[[journey.step]]
+do = "Go on with Tab"
+only_the_picture = "the ring moves"
+press = "tab"
+evidence = [{ check = "Q931.03" }]
+
+[[journey.step]]
+do = "Go on with Tab"
+only_the_picture = "the ring moves"
+press = "tab"
+
+[[journey.step]]
+do = "Go on with Tab"
+only_the_picture = "the ring moves"
+press = "tab"
+
+[[journey.step]]
+do = "Go on with Tab"
+only_the_picture = "the ring moves"
+press = "tab"
+
+[[journey.step]]
+do = "Go on with Tab"
+only_the_picture = "the ring moves"
+press = "tab"
+
+[[journey.step]]
+do = "Go on with Tab"
+only_the_picture = "the ring moves"
+press = "tab"
+
+[[journey.step]]
+do = "Go on with Tab"
+only_the_picture = "the ring moves"
+press = "tab"
+evidence = [{ check = "Q931.03" }]
+
+[[journey.step]]
+do = "Go on with Tab"
+only_the_picture = "the ring moves"
+press = "tab"
+
+[[journey.step]]
+do = "Go on with Tab"
+only_the_picture = "the ring moves"
+press = "tab"
+
+[[journey.step]]
+do = "Go on with Tab"
+only_the_picture = "the ring moves"
+press = "tab"
+
+[[journey.step]]
+do = "Go on with Tab"
+only_the_picture = "the ring moves"
+press = "tab"
+
+[[journey.step]]
+do = "Go on with Tab"
+only_the_picture = "the ring moves"
+press = "tab"
+evidence = [{ check = "Q931.03" }]
+
+[[journey.step]]
+do = "Leave with Esc"
+press = "escape"
+until = [{ hides = { name = "Mark all seen", role = "button" } }]
+evidence = [{ check = "Q931.03", expect = [{ hides = { name = "Mark all seen", role = "button" } }] }]
+
+[[journey]]
+id = "focus-run"
+about = "Goes round the form of Run ahead"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for the video"
+type = "the cosmonaut"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "the cosmonaut" },
+    { shows = { name = "The cosmonaut who was erased", role = "text" } },
+    { hides = { name = "World", role = "text" } },
+]
+
+[[journey.step]]
+do = "Open it"
+press = "enter"
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Go on with Tab"
+only_the_picture = "the ring moves"
+press = "tab"
+
+[[journey.step]]
+do = "Go on with Tab"
+only_the_picture = "the ring moves"
+press = "tab"
+
+[[journey.step]]
+do = "Go on with Tab"
+only_the_picture = "the ring moves"
+press = "tab"
+
+[[journey.step]]
+do = "Go on with Tab"
+only_the_picture = "the ring moves"
+press = "tab"
+
+[[journey.step]]
+do = "Go on with Tab"
+only_the_picture = "the ring moves"
+press = "tab"
+
+[[journey.step]]
+do = "Go on with Tab"
+only_the_picture = "the ring moves"
+press = "tab"
+
+[[journey.step]]
+do = "Go on with Tab"
+only_the_picture = "the ring moves"
+press = "tab"
+
+[[journey.step]]
+do = "Go on with Tab"
+only_the_picture = "the ring moves"
+press = "tab"
+
+[[journey.step]]
+do = "Go on with Tab"
+only_the_picture = "the ring moves"
+press = "tab"
+
+[[journey.step]]
+do = "Go on with Tab"
+only_the_picture = "the ring moves"
+press = "tab"
+
+[[journey.step]]
+do = "Go on with Tab"
+only_the_picture = "the ring moves"
+press = "tab"
+
+[[journey.step]]
+do = "Open Run ahead"
+press = "enter"
+until = [{ shows = { name = "Start", role = "button" } }]
+evidence = [{ check = "Q931.03", expect = [{ shows = { name = "Start", role = "button" } }] }]
+
+[[journey.step]]
+do = "Go to its first control"
+only_the_picture = "the ring moves"
+press = "tab"
+evidence = [{ check = "Q931.03" }]
+
+[[journey.step]]
+do = "Go back past it"
+only_the_picture = "the ring comes round to the last one"
+press = "shift+tab"
+evidence = [{ check = "Q931.03" }]
+
+[[journey.step]]
+do = "Go on with Tab"
+only_the_picture = "the ring moves"
+press = "tab"
+evidence = [{ check = "Q931.03" }]
+
+[[journey.step]]
+do = "Go on with Tab"
+only_the_picture = "the ring moves"
+press = "tab"
+
+[[journey.step]]
+do = "Go on with Tab"
+only_the_picture = "the ring moves"
+press = "tab"
+
+[[journey.step]]
+do = "Go on with Tab"
+only_the_picture = "the ring moves"
+press = "tab"
+
+[[journey.step]]
+do = "Go on with Tab"
+only_the_picture = "the ring moves"
+press = "tab"
+
+[[journey.step]]
+do = "Go on with Tab"
+only_the_picture = "the ring moves"
+press = "tab"
+
+[[journey.step]]
+do = "Go on with Tab"
+only_the_picture = "the ring moves"
+press = "tab"
+evidence = [{ check = "Q931.03" }]
+
+[[journey.step]]
+do = "Go on with Tab"
+only_the_picture = "the ring moves"
+press = "tab"
+
+[[journey.step]]
+do = "Go on with Tab"
+only_the_picture = "the ring moves"
+press = "tab"
+
+[[journey.step]]
+do = "Go on with Tab"
+only_the_picture = "the ring moves"
+press = "tab"
+
+[[journey.step]]
+do = "Go on with Tab"
+only_the_picture = "the ring moves"
+press = "tab"
+
+[[journey.step]]
+do = "Go on with Tab"
+only_the_picture = "the ring moves"
+press = "tab"
+
+[[journey.step]]
+do = "Go on with Tab"
+only_the_picture = "the ring moves"
+press = "tab"
+evidence = [{ check = "Q931.03" }]
+
+[[journey.step]]
+do = "Leave with Esc"
+press = "escape"
+until = [{ hides = { name = "Start", role = "button" } }]
+evidence = [{ check = "Q931.03", expect = [{ hides = { name = "Start", role = "button" } }] }]
+
+[[journey]]
+id = "focus-cutout"
+about = "Goes round the enlarged cutout of a product"
+
+[[journey.step]]
+do = "Open Products"
+click = { name = "Products", role = "tabitem" }
+until = [{ chosen = { name = "Products", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Put the keyboard in the last field"
+only_the_picture = "the field takes the keyboard"
+click = { name = "An ad must never say", role = "edit" }
+
+[[journey.step]]
+do = "Go on with Tab"
+only_the_picture = "the ring moves"
+press = "tab"
+
+[[journey.step]]
+do = "Go on with Tab"
+only_the_picture = "the ring moves"
+press = "tab"
+
+[[journey.step]]
+do = "Go on with Tab"
+only_the_picture = "the ring moves"
+press = "tab"
+
+[[journey.step]]
+do = "Go on with Tab"
+only_the_picture = "the ring moves"
+press = "tab"
+
+[[journey.step]]
+do = "Go on with Tab"
+only_the_picture = "the ring moves"
+press = "tab"
+
+[[journey.step]]
+do = "Go on with Tab"
+only_the_picture = "the ring moves"
+press = "tab"
+
+[[journey.step]]
+do = "Go on with Tab"
+only_the_picture = "the ring moves"
+press = "tab"
+
+[[journey.step]]
+do = "Go on with Tab"
+only_the_picture = "the ring moves"
+press = "tab"
+
+[[journey.step]]
+do = "Go on with Tab"
+only_the_picture = "the ring moves"
+press = "tab"
+
+[[journey.step]]
+do = "Open the cutout"
+press = "enter"
+until = [{ shows = { name = "Light backdrop", role = "button" } }]
+evidence = [{ check = "Q931.03", expect = [{ shows = { name = "Light backdrop", role = "button" } }] }]
+
+[[journey.step]]
+do = "Go to its first control"
+only_the_picture = "the ring moves"
+press = "tab"
+evidence = [{ check = "Q931.03" }]
+
+[[journey.step]]
+do = "Go back past it"
+only_the_picture = "the ring comes round to the last one"
+press = "shift+tab"
+evidence = [{ check = "Q931.03" }]
+
+[[journey.step]]
+do = "Go on with Tab"
+only_the_picture = "the ring moves"
+press = "tab"
+evidence = [{ check = "Q931.03" }]
+
+[[journey.step]]
+do = "Go on with Tab"
+only_the_picture = "the ring moves"
+press = "tab"
+
+[[journey.step]]
+do = "Go on with Tab"
+only_the_picture = "the ring moves"
+press = "tab"
+evidence = [{ check = "Q931.03" }]
+
+[[journey.step]]
+do = "Go on with Tab"
+only_the_picture = "the ring moves"
+press = "tab"
+evidence = [{ check = "Q931.03" }]
+
+[[journey.step]]
+do = "Leave with Esc"
+press = "escape"
+until = [{ hides = { name = "Light backdrop", role = "button" } }]
+evidence = [{ check = "Q931.03", expect = [{ hides = { name = "Light backdrop", role = "button" } }] }]

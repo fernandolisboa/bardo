@@ -341,9 +341,9 @@ id = "guide-pages-in-portuguese-more"
 about = "Opens the other pages, in Portuguese"
 
 [[journey.step]]
-do = "Go to the first page"
-only_the_picture = "the page is a text"
-click = { name = "Sobre o Bardo", pt = "Sobre o Bardo", role = "listitem" }
+do = "Open the Guide"
+press = "f1"
+until = [{ shows = { name = "Buscar ou perguntar", pt = "Buscar ou perguntar", role = "edit" } }]
 
 [[journey.step]]
 do = "Open “Instalar o Bardo”"

@@ -7,9 +7,9 @@ use std::path::PathBuf;
 use std::sync::Arc;
 
 use bardo_domain::{
-    ImageModelRef, Job, JobId, JobState, Look, MAX_POSES, Mouth, MouthPatch, OwnPose, OwnPoseError,
-    PoseKey, PosePicture, PosePictureId, PoseSheet, PoseSheetError, PoseSheetId, PoseSlot,
-    Provider, WorldFiles, WorldItem, WorldItemId,
+    Figures, ImageModel, ImageModelRef, Job, JobId, JobState, Look, MAX_POSES, Mouth, MouthPatch,
+    OwnPose, OwnPoseError, PoseKey, PosePicture, PosePictureId, PoseSheet, PoseSheetError,
+    PoseSheetId, PoseSlot, Provider, WorldFiles, WorldItem, WorldItemId,
 };
 use bardo_media::pose::{self, PoseFrame};
 
@@ -142,6 +142,14 @@ pub struct PoseWork {
     pub total: usize,
 }
 
+/// The model that drew a first pose.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct PoseDrawnWith {
+    pub model: ImageModelRef,
+    /// Nobody has compared it at drawing poses yet (#828).
+    pub not_compared: bool,
+}
+
 /// The section on a character, in one look.
 #[derive(Debug, Clone, PartialEq)]
 pub struct PoseScreen {
@@ -161,11 +169,20 @@ pub struct PoseScreen {
     pub missing_key: Option<Provider>,
     /// The model poses are drawn with here.
     pub model: Option<ImageModelRef>,
-    /// The user's own choice for pictures, when poses are not drawn with
-    /// it.
+    /// The models the first pose can be drawn with (#828), while none is
+    /// kept or the sheet's is no longer offered; the kept one's model draws
+    /// the rest. Empty when there is nothing to choose.
+    pub models: Vec<ImageModel>,
+    /// The user's own choice for pictures, when Bardo does not offer it for
+    /// poses.
     pub chosen_model: Option<ImageModelRef>,
     /// The sheet's model, when it is no longer offered.
     pub retired: Option<ImageModelRef>,
+    /// What drew the kept first pose, and so the sheet.
+    pub drawn_with: Option<PoseDrawnWith>,
+    /// What drew the first pose that waits, when keeping it would settle
+    /// the sheet on a model it does not have yet.
+    pub waiting_with: Option<PoseDrawnWith>,
 }
 
 impl PoseScreen {
@@ -184,6 +201,25 @@ impl PoseScreen {
     pub fn is_blank(&self) -> bool {
         self.card(PoseKey::Rest)
             .is_none_or(|card| card.place.is_empty())
+    }
+
+    /// The model to warn of, since nobody has compared it at drawing poses
+    /// yet: the one in force while the user can pick it, else the one that
+    /// drew the first pose waiting.
+    pub fn not_compared(&self) -> Option<&ImageModelRef> {
+        let in_force = self.models.iter().find(|model| {
+            Some(&model.id) == self.model.as_ref() && model.figures == Some(Figures::NotCompared)
+        });
+        let waiting = self.waiting_with.as_ref().filter(|with| with.not_compared);
+        in_force
+            .map(|model| &model.id)
+            .or(waiting.map(|with| &with.model))
+    }
+
+    /// The model that drew the first pose waiting, when another is picked:
+    /// keeping it settles the sheet on that one, not on the one picked.
+    pub fn waiting_with_another(&self) -> Option<&PoseDrawnWith> {
+        (self.waiting_with.as_ref()).filter(|with| Some(&with.model) != self.model.as_ref())
     }
 
     /// Whether more may be drawn from the sheet at all.
@@ -468,11 +504,13 @@ impl Bardo {
             .collect())
     }
 
-    /// The section on `character` in `look`.
+    /// The section on `character` in `look`, with the model the user
+    /// `picked` for the first pose, if any.
     pub fn pose_screen(
         &self,
         character: WorldItemId,
         look: &Look,
+        picked: Option<&ImageModelRef>,
     ) -> Result<PoseScreen, WorldError> {
         let item = self.own_item(character)?;
         let sheet = self
@@ -483,9 +521,18 @@ impl Bardo {
             .as_ref()
             .and_then(PoseSheet::model)
             .filter(|model| !self.pictures.draws_figures(model));
-        let model = match (&retired, sheet.as_ref().and_then(PoseSheet::model)) {
-            (None, Some(own)) => Some(own),
-            _ => self.pictures.figure_model(),
+        let linked = self.is_linked_copy(bardo_domain::LibraryItem::World(character));
+        let (model, models) = match (&retired, sheet.as_ref().and_then(PoseSheet::model)) {
+            (None, Some(own)) => (Some(own), Vec::new()),
+            _ => {
+                let models = self.pictures.figure_models();
+                let picked = picked.filter(|picked| models.iter().any(|m| m.id == **picked));
+                let model = picked
+                    .cloned()
+                    .or_else(|| self.first_pose_model(sheet.as_ref()));
+                let choice = !linked && models.len() > 1;
+                (model, if choice { models } else { Vec::new() })
+            }
         };
         let missing_key = model
             .as_ref()
@@ -497,14 +544,24 @@ impl Bardo {
             .pictures
             .in_force_for_channel(look.channel())
             .ok()
-            .filter(|chosen| model.as_ref().is_some_and(|model| model != chosen));
+            .filter(|chosen| model.is_some() && !self.pictures.draws_figures(chosen));
         let (work, stopped) = self.pose_work(character, sheet.as_ref());
+        let drawn_with = |model: ImageModelRef| PoseDrawnWith {
+            not_compared: (self.pictures.figure_models().iter())
+                .any(|m| m.id == model && m.figures == Some(Figures::NotCompared)),
+            model,
+        };
+        let settled = sheet.as_ref().and_then(PoseSheet::model);
+        let waiting = (sheet.as_ref())
+            .and_then(|sheet| sheet.waiting(PoseSlot::FIRST)?.drawing())
+            .and_then(|drawn| ImageModelRef::new(drawn.provider, &drawn.model).ok())
+            .filter(|waiting| settled.as_ref() != Some(waiting));
         Ok(PoseScreen {
             poses: sheet
                 .as_ref()
                 .map(|sheet| self.pose_cards(&item, sheet))
                 .unwrap_or_default(),
-            linked: self.is_linked_copy(bardo_domain::LibraryItem::World(character)),
+            linked,
             work,
             stopped,
             older_description: sheet
@@ -513,8 +570,11 @@ impl Bardo {
             photographic: matches!(look, Look::Style(style) if style.is_photographic()),
             missing_key,
             model,
+            models,
             chosen_model,
             retired,
+            drawn_with: settled.map(drawn_with),
+            waiting_with: waiting.map(drawn_with),
             sheet,
         })
     }

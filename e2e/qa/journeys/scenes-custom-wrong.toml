@@ -86,7 +86,19 @@ evidence = [
 ]
 
 [[journey.step]]
-do = "Play it"
-only_the_picture = "the clip plays"
+do = "Open the editor"
+within = 60
+click = { starts = "Edit · ", pt = "Edit · ", role = "tabitem" }
+until = [{ shows = { name = "Review & render", role = "button" } }]
+
+[[journey.step]]
+do = "Put the pointer on Play while Bardo makes its light copies"
+within = 60
+hover = { name = "Play", role = "button" }
+until = [{ query = "SELECT COUNT(*) FROM job WHERE state IN ('queued', 'running')", is = "0" }, { shows = { role = "tooltip" } }]
+
+[[journey.step]]
+do = "Play the cut"
 click = { name = "Play", role = "button" }
-evidence = [{ check = "Q741.03", video = true, expect = [{ shows = { name = "Play", role = "button" } }] }]
+until = [{ shows = { name = "Pause", role = "button" } }]
+evidence = [{ check = "Q741.03", video = true, expect = [{ shows = { name = "Pause", role = "button" } }] }]

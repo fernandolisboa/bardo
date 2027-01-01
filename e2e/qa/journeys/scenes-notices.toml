@@ -1,0 +1,231 @@
+about = "The one line that holds a video's notices"
+seed = "showcase"
+window = { width = 1600, height = 1000 }
+prepare = [["save-keys"], ["put", "probe-notices", "pictures-eight", "scenes-table"]]
+cassettes = ["bardo-release-none"]
+every_look = false
+
+[[journey]]
+id = "notices-open"
+about = "Reads the line, opens it, uses its buttons and folds it, by mouse and by keyboard"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for the video"
+type = "the probe that"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "the probe that" },
+    { shows = { name = "The probe that never came back", role = "text" } },
+    { hides = { name = "World", role = "text" } },
+]
+
+[[journey.step]]
+do = "Open it"
+press = "enter"
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Open Scenes"
+click = { starts = "Scenes · ", pt = "Cenas · ", role = "tabitem" }
+until = [{ chosen = { starts = "Scenes · ", pt = "Cenas · ", role = "tabitem" } }]
+evidence = [
+    { check = "Q899.01", expect = [{ shows = { name = "See all", pt = "Ver todos", role = "button" } }, { shows = { starts = "Unseen: ", pt = "Não vistos: ", role = "button" } }] },
+]
+
+[[journey.step]]
+do = "See them all"
+click = { name = "See all", pt = "Ver todos", role = "button" }
+until = [{ shows = { name = "Collapse", pt = "Recolher", role = "button" } }]
+evidence = [{ check = "Q899.01", expect = [{ shows = { name = "Collapse", pt = "Recolher", role = "button" } }] }]
+
+[[journey.step]]
+do = "Roll to the last ones"
+only_the_picture = "the list rolls"
+wheel = { over = { starts = "Draw them again · ", pt = "Desenhar todas de novo · ", role = "button", nth = 1 }, notches = -12 }
+evidence = [{ check = "Q899.01" }]
+
+[[journey.step]]
+do = "Mark the plan seen"
+click = { name = "Mark seen", pt = "Marcar como visto", role = "button" }
+until = [
+    { hides = { name = "Mark seen", pt = "Marcar como visto", role = "button" } },
+    { query = "SELECT COUNT(*) FROM unseen WHERE seen_at IS NULL", is = "3" },
+]
+evidence = [{ check = "Q899.01", expect = [{ query = "SELECT COUNT(*) FROM unseen WHERE seen_at IS NULL", is = "3" }] }]
+
+[[journey.step]]
+do = "Ask for the ones with an older face again"
+only_the_picture = "the question shows over the scenes"
+click = { starts = "Draw them again · ", pt = "Desenhar todas de novo · ", role = "button", nth = 2 }
+evidence = [{ check = "Q899.01" }]
+
+[[journey.step]]
+do = "Fold them"
+click = { name = "Collapse", pt = "Recolher", role = "button" }
+until = [{ shows = { name = "See all", pt = "Ver todos", role = "button" } }, { hides = { name = "Collapse", pt = "Recolher", role = "button" } }]
+evidence = [{ check = "Q899.01", expect = [{ hides = { name = "Collapse", pt = "Recolher", role = "button" } }] }]
+
+[[journey.step]]
+do = "Open the unseen ones"
+click = { starts = "Unseen: ", pt = "Não vistos: ", role = "button" }
+until = [{ shows = { name = "Mark all seen", pt = "Marcar tudo como visto", role = "button" } }]
+evidence = [{ check = "Q899.01", expect = [{ shows = { name = "Mark all seen", pt = "Marcar tudo como visto", role = "button" } }] }]
+
+[[journey.step]]
+do = "Close them"
+press = "escape"
+until = [{ hides = { name = "Mark all seen", pt = "Marcar tudo como visto", role = "button" } }]
+
+[[journey.step]]
+do = "Go on with Tab"
+only_the_picture = "the ring moves"
+press = "tab"
+
+[[journey.step]]
+do = "Go on with Tab"
+only_the_picture = "the ring moves"
+press = "tab"
+
+[[journey.step]]
+do = "Go on with Tab"
+only_the_picture = "the ring moves"
+press = "tab"
+
+[[journey.step]]
+do = "Go on with Tab"
+only_the_picture = "the ring moves"
+press = "tab"
+
+[[journey.step]]
+do = "Go on with Tab"
+only_the_picture = "the ring moves"
+press = "tab"
+
+[[journey.step]]
+do = "Go on with Tab"
+only_the_picture = "the ring moves"
+press = "tab"
+
+[[journey.step]]
+do = "Go on with Tab"
+only_the_picture = "the ring moves"
+press = "tab"
+
+[[journey.step]]
+do = "Go on with Tab"
+only_the_picture = "the ring moves"
+press = "tab"
+
+[[journey.step]]
+do = "Go on with Tab"
+only_the_picture = "the ring moves"
+press = "tab"
+
+[[journey.step]]
+do = "Go on with Tab"
+only_the_picture = "the ring moves"
+press = "tab"
+
+[[journey.step]]
+do = "Go on with Tab"
+only_the_picture = "the ring moves"
+press = "tab"
+
+[[journey.step]]
+do = "Go on with Tab"
+only_the_picture = "the ring moves"
+press = "tab"
+
+[[journey.step]]
+do = "Go on with Tab"
+only_the_picture = "the ring moves"
+press = "tab"
+evidence = [{ check = "Q899.01" }]
+
+[[journey.step]]
+do = "Open them by the keyboard"
+press = "enter"
+until = [{ shows = { name = "Collapse", pt = "Recolher", role = "button" } }]
+evidence = [{ check = "Q899.01", expect = [{ shows = { name = "Collapse", pt = "Recolher", role = "button" } }] }]
+
+[[journey.step]]
+do = "Fold them by the keyboard"
+press = "enter"
+until = [{ shows = { name = "See all", pt = "Ver todos", role = "button" } }]
+evidence = [{ check = "Q899.01", expect = [{ hides = { name = "Collapse", pt = "Recolher", role = "button" } }] }]
+
+[[journey.step]]
+do = "Open Render"
+click = { starts = "Render · ", pt = "Render · ", role = "tabitem" }
+until = [{ chosen = { starts = "Render · ", pt = "Render · ", role = "tabitem" } }]
+evidence = [{ check = "Q899.01" }]
+
+[[journey]]
+id = "notices-none"
+about = "Opens a video with one notice, and the same with none"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for the video"
+type = "the cosmonaut"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "the cosmonaut" },
+    { shows = { name = "The cosmonaut who was erased", role = "text" } },
+    { hides = { name = "World", role = "text" } },
+]
+
+[[journey.step]]
+do = "Open it"
+press = "enter"
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look at Clips"
+click = { starts = "Clips · ", pt = "Clips · ", role = "tabitem" }
+until = [{ chosen = { starts = "Clips · ", pt = "Clips · ", role = "tabitem" } }]
+evidence = [{ check = "Q899.01", expect = [{ chosen = { starts = "Clips · ", pt = "Clips · ", role = "tabitem" } }] }]
+
+[[journey.step]]
+do = "Close Bardo"
+bardo = "close"
+
+[[journey.step]]
+do = "Take the budgets of the month away"
+harness = ["put", "no-budgets"]
+
+[[journey.step]]
+do = "Open Bardo"
+bardo = "open"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for the video"
+type = "the cosmonaut"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "the cosmonaut" },
+    { shows = { name = "The cosmonaut who was erased", role = "text" } },
+    { hides = { name = "World", role = "text" } },
+]
+
+[[journey.step]]
+do = "Open it"
+press = "enter"
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look at Clips again"
+click = { starts = "Clips · ", pt = "Clips · ", role = "tabitem" }
+until = [{ chosen = { starts = "Clips · ", pt = "Clips · ", role = "tabitem" } }]
+evidence = [{ check = "Q899.01", expect = [{ chosen = { starts = "Clips · ", pt = "Clips · ", role = "tabitem" } }] }]

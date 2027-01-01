@@ -1,0 +1,296 @@
+about = "Tours where what a step points at is not on screen"
+seed = "showcase"
+window = { width = 1600, height = 1000 }
+prepare = [["save-keys"], ["put", "scenes-table", "no-caps", "probe-rendered", "narrator-silent"]]
+cassettes = ["bardo-release-none"]
+every_look = false
+minutes = 15
+
+[[journey]]
+id = "tours-empty"
+about = "Takes the tours of Scenes, Narration, Publish, the accounts and Costs"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for the video"
+type = "the probe that"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "the probe that" },
+    { shows = { name = "The probe that never came back", role = "text" } },
+    { hides = { name = "World", role = "text" } },
+]
+
+[[journey.step]]
+do = "Open it"
+press = "enter"
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Open Scenes"
+click = { starts = "Scenes · ", pt = "Cenas · ", role = "tabitem" }
+until = [{ chosen = { starts = "Scenes · ", pt = "Cenas · ", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Pick scene 4"
+click = { starts = "4 · Engineers", pt = "4 · Engineers", role = "listitem" }
+until = [{ chosen = { starts = "4 · Engineers", pt = "4 · Engineers", role = "listitem" } }]
+
+[[journey.step]]
+do = "Pick scene 3"
+click = { starts = "3 · Then the", pt = "3 · Then the", role = "listitem" }
+until = [{ chosen = { starts = "3 · Then the", pt = "3 · Then the", role = "listitem" } }]
+
+[[journey.step]]
+do = "Keep the new picture"
+click = { name = "Use new image", pt = "Usar a nova imagem", role = "button" }
+until = [{ hides = { name = "Use new image", pt = "Usar a nova imagem", role = "button" } }]
+
+[[journey.step]]
+do = "Show what is pending, which is nothing"
+click = { name = "Pending 0", role = "button" }
+until = [{ chosen = { name = "Pending 0", role = "button" } }, { hides = { starts = "3 · Then the", pt = "3 · Then the", role = "listitem" } }]
+
+[[journey.step]]
+do = "Start the tour"
+press = "shift+f1"
+until = [{ shows = { name = "Next", role = "button" } }]
+
+[[journey.step]]
+do = "Go on to “Plan and draw”"
+only_the_picture = "the card moves"
+press = "right"
+
+[[journey.step]]
+do = "Go on to “The scenes”"
+only_the_picture = "the card moves"
+press = "right"
+evidence = [{ check = "S12.51" }]
+
+[[journey.step]]
+do = "Go on to “A scene”"
+only_the_picture = "the card moves"
+press = "right"
+evidence = [{ check = "S12.51" }]
+
+[[journey.step]]
+do = "Leave the tour"
+press = "escape"
+until = [{ hides = { name = "Skip tour", role = "button" } }]
+
+[[journey.step]]
+do = "Open Narration"
+click = { starts = "Narration · ", pt = "Narração · ", role = "tabitem" }
+until = [{ chosen = { starts = "Narration · ", pt = "Narração · ", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Start the tour"
+press = "shift+f1"
+until = [{ shows = { name = "Next", role = "button" } }]
+evidence = [{ check = "S12.51" }]
+
+[[journey.step]]
+do = "Leave the tour"
+press = "escape"
+until = [{ hides = { name = "Skip tour", role = "button" } }]
+
+[[journey.step]]
+do = "Open Publish"
+click = { starts = "Publish · ", pt = "Publicar · ", role = "tabitem" }
+until = [{ chosen = { starts = "Publish · ", pt = "Publicar · ", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Roll down the post"
+only_the_picture = "the page rolls"
+wheel = { over = { name = "Title", role = "edit" }, notches = -10 }
+
+[[journey.step]]
+do = "Start the tour"
+press = "shift+f1"
+until = [{ shows = { name = "Next", role = "button" } }]
+
+[[journey.step]]
+do = "Go on to “What to do next”"
+only_the_picture = "the card moves"
+press = "right"
+
+[[journey.step]]
+do = "Go on to “The post”"
+only_the_picture = "the card moves"
+press = "right"
+
+[[journey.step]]
+do = "Go on to “Metadata and its limits”"
+only_the_picture = "the card moves"
+press = "right"
+
+[[journey.step]]
+do = "Go on to “Thumbnail and chapters”"
+only_the_picture = "the card moves"
+press = "right"
+
+[[journey.step]]
+do = "Go on to “What every post must say”"
+only_the_picture = "the card moves"
+press = "right"
+evidence = [{ check = "S12.51" }]
+
+[[journey.step]]
+do = "Go on to “Export”"
+only_the_picture = "the card moves"
+press = "right"
+evidence = [{ check = "S12.51" }]
+
+[[journey.step]]
+do = "Leave the tour"
+press = "escape"
+until = [{ hides = { name = "Skip tour", role = "button" } }]
+
+[[journey.step]]
+do = "Open Channels and accounts"
+click = { name = "Channels and accounts", role = "tabitem" }
+until = [{ chosen = { name = "Channels and accounts", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open Accounts"
+click = { name = "Accounts", role = "tabitem" }
+until = [{ chosen = { name = "Accounts", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Pick the channel with no account"
+click = { name = "Vozes do Mar", role = "listitem" }
+until = [{ shows = { name = "Add YouTube", role = "button" } }]
+
+[[journey.step]]
+do = "Open the guide, at the page of where it was"
+click = { name = "Guide", role = "tabitem" }
+until = [{ chosen = { name = "Guide", role = "tabitem" } }, { chosen = { name = "Network accounts", role = "listitem" } }]
+
+[[journey.step]]
+do = "Show me"
+click = { name = "Show me", role = "button" }
+until = [{ shows = { name = "Next", role = "button" } }]
+evidence = [{ check = "S12.51" }]
+
+[[journey.step]]
+do = "Go on to “One account per network”"
+only_the_picture = "the card moves"
+press = "right"
+evidence = [{ check = "S12.51" }]
+
+[[journey.step]]
+do = "Go on to “Metadata defaults”"
+only_the_picture = "the card moves"
+press = "right"
+evidence = [{ check = "S12.51" }]
+
+[[journey.step]]
+do = "Go on to “Render preset”"
+only_the_picture = "the card moves"
+press = "right"
+evidence = [{ check = "S12.51" }]
+
+[[journey.step]]
+do = "Go on to “Add a network”"
+only_the_picture = "the card moves"
+press = "right"
+evidence = [{ check = "S12.51" }]
+
+[[journey.step]]
+do = "Leave the tour"
+press = "escape"
+until = [{ hides = { name = "Skip tour", role = "button" } }]
+
+[[journey.step]]
+do = "Open Costs"
+click = { name = "Costs", role = "tabitem" }
+until = [{ chosen = { name = "Costs", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Start the tour"
+press = "shift+f1"
+until = [{ shows = { name = "Next", role = "button" } }]
+
+[[journey.step]]
+do = "Go on to “What the month spent”"
+only_the_picture = "the card moves"
+press = "right"
+evidence = [{ check = "S12.51" }]
+
+[[journey.step]]
+do = "Go on to “Budgets”"
+only_the_picture = "the card moves"
+press = "right"
+evidence = [{ check = "S12.51" }]
+
+[[journey.step]]
+do = "Go on to “Rates”"
+only_the_picture = "the card moves"
+press = "right"
+evidence = [{ check = "S12.51" }]
+
+[[journey.step]]
+do = "Leave the tour"
+press = "escape"
+until = [{ hides = { name = "Skip tour", role = "button" } }]
+
+[[journey.step]]
+do = "Open the guide"
+click = { name = "Guide", role = "tabitem" }
+until = [{ chosen = { name = "Guide", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open “Jobs”"
+click = { name = "Jobs", role = "listitem" }
+until = [{ chosen = { name = "Jobs", role = "listitem" } }]
+
+[[journey.step]]
+do = "Show me"
+click = { name = "Show me", role = "button" }
+until = [{ shows = { name = "Next", role = "button" } }]
+evidence = [{ check = "S12.51" }]
+
+[[journey.step]]
+do = "Leave the tour"
+press = "escape"
+until = [{ hides = { name = "Skip tour", role = "button" } }]
+
+[[journey.step]]
+do = "Open Settings"
+click = { name = "Settings", role = "tabitem", nth = 1 }
+until = [{ chosen = { name = "Settings", role = "tabitem", nth = 1 } }]
+
+[[journey.step]]
+do = "Open Networks"
+click = { name = "Networks", role = "listitem" }
+until = [{ chosen = { name = "Networks", role = "listitem" } }]
+
+[[journey.step]]
+do = "Start the tour"
+press = "shift+f1"
+until = [{ shows = { name = "Next", role = "button" } }]
+evidence = [{ check = "S12.51" }]
+
+[[journey.step]]
+do = "Leave the tour"
+press = "escape"
+until = [{ hides = { name = "Skip tour", role = "button" } }]
+
+[[journey.step]]
+do = "Open Publishing, beside it"
+click = { name = "Publishing", role = "listitem" }
+until = [{ chosen = { name = "Publishing", role = "listitem" } }]
+
+[[journey.step]]
+do = "Start the tour"
+press = "shift+f1"
+until = [{ shows = { name = "Next", role = "button" } }]
+evidence = [{ check = "S12.51" }]
+
+[[journey.step]]
+do = "Leave the tour"
+press = "escape"
+until = [{ hides = { name = "Skip tour", role = "button" } }]

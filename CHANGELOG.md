@@ -341,6 +341,10 @@ with the same issue numbers; `cargo test -p xtask` checks that the two match.
   wrote, refuse what it does not know, and film it with the Edge, Chrome,
   Brave or Helium already on the computer: no window, no network, none of
   your browsing data, and nothing left behind when it ends.
+- **States of a scene are no longer cut in the table** (#535): a longer
+  one, such as *Words changed* or *Failed custom*, goes on to a second
+  line, and the review of a render says that the values no entry of the
+  dossier backs may be in custom scenes too.
 
 ### Channels
 
@@ -448,6 +452,8 @@ with the same issue numbers; `cargo test -p xtask` checks that the two match.
   is **N** now, not Tab. The lists of videos, the projects in the
   switcher, the highlights found, the colors and backgrounds to choose
   and the guide's **On this page** are reached the same way.
+- **The editor says when a clip is found media** (#535): its card and its
+  details called it a scene with no image.
 
 ### Ads
 
@@ -1042,6 +1048,8 @@ with the same issue numbers; `cargo test -p xtask` checks that the two match.
 - **The arrows and Esc work on all of an answer** (#533): once Tab was on a
   button of an answer of Ask Bardo, ↑ ↓ and Esc did nothing. They now move
   on from it and go back to the field.
+- **Settings says what Sidebar does in Caderno** (#533): collapsed, it is a
+  menu there. The text promised icons in every interface style.
 - **The lit row of Search or go to is easy to see** (#940): it has a bar at
   its start in the focus color, in every theme. Its ground alone was a
   shade off the list's, faintest in High contrast and Graphite. And on a
@@ -1539,6 +1547,16 @@ with the same issue numbers; `cargo test -p xtask` checks that the two match.
   no such character, and in every ad, the plan is asked for as before.
 - The privacy policy says that planning scenes sends what those poses show,
   so Bardo asks you to accept it again before using YouTube (#827).
+- **A pose sheet can be drawn by OpenAI's models** (#828): before the first
+  pose is kept, **Model** offers GPT Image 2.6 Sunburst and Flare beside
+  Nano Banana 3, which stays where every sheet starts. The two say *not
+  compared yet*: nobody has compared them at keeping a character the same
+  from pose to pose. The price follows the model, and the first pose you
+  keep settles it for the whole sheet.
+- Bardo asks OpenAI not to keep the requests that send it a picture, for
+  every picture drawn from another (#828). OpenAI kept them for 30 days.
+- The privacy policy says that a pose sheet may be drawn by OpenAI, so
+  Bardo asks you to accept it again before using YouTube (#828).
 
 ### A Short's first ten seconds
 
@@ -1706,6 +1724,8 @@ with the same issue numbers; `cargo test -p xtask` checks that the two match.
   that is not a post on the network, the keyboard goes to the field and the
   reason is right under it. **Change link** opens with the keyboard in it,
   Enter in it saves the link, and the keyboard goes on to **Open post**.
+- **Saving one network's settings keeps the choices of the others**
+  (#535): on Render, it ticked again the networks you had left out.
 
 ## 0.9.0
 

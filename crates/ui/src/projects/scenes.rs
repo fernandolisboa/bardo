@@ -5518,6 +5518,7 @@ impl ProjectsScreen {
                     ))
                     .children(plan_note.map(|note| {
                         kit::anchor_in(TourAnchor::Control(Control::ClipCost), note, scroll)
+                            .max_w_full()
                     })),
             )
             .children(paid_note)

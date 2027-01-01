@@ -1,0 +1,60 @@
+about = "A product shot of a wide screen"
+seed = "showcase"
+window = { width = 1260, height = 1000 }
+prepare = [["save-keys"], ["put", "lamp-planned", "lamp-pictures", "lamp-computer", "no-caps", "scenes-table"]]
+cassettes = ["bardo-release-none"]
+every_look = false
+
+[[journey]]
+id = "shot-computer"
+about = "Shows the screen of a computer in a product shot"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for the video"
+type = "the lamp that"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "the lamp that" },
+    { shows = { name = "The lamp that makes your desk a set", role = "text" } },
+    { hides = { name = "World", role = "text" } },
+]
+
+[[journey.step]]
+do = "Open it"
+press = "enter"
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Pick a product shot"
+click = { starts = "3 · It has", pt = "3 · It has", role = "listitem" }
+until = [{ chosen = { starts = "3 · It has", pt = "3 · It has", role = "listitem" } }]
+
+[[journey.step]]
+do = "Compose what waits"
+within = 20
+click = { starts = "Compose now", pt = "Compor agora", role = "button", nth = 1 }
+until = [
+    { hides = { starts = "Compose now", pt = "Compor agora", role = "button" } },
+    { query = "SELECT s.shot_file IS NOT NULL FROM scene s JOIN scene_plan p ON p.id = s.plan_id JOIN video_project v ON v.id = p.project_id WHERE v.title LIKE 'The lamp%' AND s.position = 2", is = "1" },
+    { query = "SELECT COUNT(*) FROM job WHERE state IN ('queued', 'running')", is = "0" },
+]
+
+[[journey.step]]
+do = "Show the computer"
+click = { name = "2 · Screen", pt = "2 · Tela", role = "button" }
+until = [
+    { chosen = { name = "2 · Screen", pt = "2 · Tela", role = "button" } },
+    { chosen = { name = "Device", pt = "Aparelho", role = "button" } },
+    { query = "SELECT COUNT(*) FROM job WHERE state IN ('queued', 'running')", is = "0" },
+    { query = "SELECT COALESCE(s.look,'default|center|auto') = s.shot_look AND s.shot_image_id IS s.product_image_id AND s.shot_file IS NOT NULL FROM scene s JOIN scene_plan p ON p.id = s.plan_id JOIN video_project v ON v.id = p.project_id WHERE v.title LIKE 'The lamp%' AND s.position = 2", is = "1" },
+]
+
+[[journey.step]]
+do = "Look at the shot"
+only_the_picture = "the pointer leaves the choice"
+hover = { starts = "2 · Turn the", pt = "2 · Turn the", role = "listitem" }
+evidence = [{ check = "S12.108", expect = [{ chosen = { name = "Device", pt = "Aparelho", role = "button" } }] }]

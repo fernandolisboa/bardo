@@ -38,6 +38,8 @@ mod look_at;
 mod manual;
 mod media;
 mod motion_guide;
+mod plants;
+mod review;
 mod sheets;
 mod shots;
 mod states;
@@ -53,6 +55,7 @@ const USAGE: &str = "usage: bardo-e2e <state | save-keys | save-app-credentials 
                      | cassettes <list | pack <out> <id>[:plays]... | check <folder>> \
                      | capture <plan | prices | rehearse | run | gate | merge> \
                      | journeys <plan <out.json> <pass> <folder>... | report <folder>> \
+                      | review <deal <run> <out> | again <out> | tally <out> | score <out>> \
                      | connect <network> | clock <+3d2h|time> | consent <allow|deny> \
                      | timezone <zone> | hold-port <port> | free-port <port> | delete-files <pattern> \
                      | rename-files <pattern> <suffix> | grow-files <pattern> <megabytes> | hold-files <pattern> \
@@ -104,6 +107,10 @@ fn main() -> anyhow::Result<()> {
     if command == "journeys" {
         return journeys::run(&args[1..]);
     }
+    // What the blind reviewers get and said: no Bardo opens.
+    if command == "review" {
+        return review::run(&args[1..]);
+    }
     // What happens around an open Bardo in a journey.
     if let Some(out) = beside::run(&args) {
         println!("{}", serde_json::to_string_pretty(&out?)?);
@@ -131,8 +138,7 @@ fn main() -> anyhow::Result<()> {
         && !names.is_empty()
     {
         let home = bardo_storage::data_home();
-        let places =
-            bardo_storage::folder_places(home, bardo_storage::default_projects_dir()?);
+        let places = bardo_storage::folder_places(home, bardo_storage::default_projects_dir()?);
         let videos = places.documents.map(|folder| folder.join(home.folder()));
         let out = states::put(
             &bardo_storage::default_database_path()?,
