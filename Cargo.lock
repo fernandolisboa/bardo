@@ -724,6 +724,7 @@ dependencies = [
  "tiny-skia",
  "wgpu",
  "win32job",
+ "zip",
 ]
 
 [[package]]

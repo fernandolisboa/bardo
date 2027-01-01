@@ -92,7 +92,7 @@ fn plate(scene: &ThreeDScene, look: &Look, finish: DrawFinish) -> DrawnPlate {
     DrawnPlate {
         file: "plate.mp4".into(),
         of: PlateOf::Map {
-            map: scene.map().unwrap().clone(),
+            map: Box::new(scene.map().unwrap().clone()),
             ground: scene.ground().unwrap().clone(),
         },
         finish,
@@ -434,7 +434,7 @@ fn names_of_a_map_point_where_they_are() {
         entry: None,
     });
     scene.set_map(map);
-    let ground = GroundGrid::new(3, vec![800.0; 9], vec![false; 9]).unwrap();
+    let ground = GroundGrid::new(3, vec![800.0; 9], vec![false; 9], 0.0).unwrap();
     let tracks = name_tracks(&scene, Some(&ground), &look.wants()).unwrap();
     let frames = drawn_frames(look.length) as usize;
     let (name, rise) = (&tracks[0], &tracks[1]);

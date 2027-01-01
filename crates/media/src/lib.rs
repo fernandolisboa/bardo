@@ -9,7 +9,8 @@
 //! browser on the computer (`filmer`); 3D scenes drawn by the user's own
 //! Blender behind a wall (`blender`); motion guides drawn and encoded
 //! (`motion_guide`), the C++ engine among their renderers as a sidecar
-//! (`cpp_guide`).
+//! (`cpp_guide`); what Bardo makes of a 3D scene itself, its ground, its
+//! model's file and its names (`three_d`).
 
 pub mod audio;
 pub mod blender;
@@ -28,6 +29,7 @@ mod playback;
 pub mod pose;
 mod product_shot;
 mod still_depth;
+pub mod three_d;
 pub mod voice;
 
 pub use audio::{AudioFormat, AudioInfo, ProbeError};

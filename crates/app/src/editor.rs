@@ -4782,6 +4782,15 @@ pub(crate) mod testing {
 
         /// Counts a motion guide's RGB frames; writes its file once
         /// finished.
+        fn plate_writer(
+            &self,
+            _: &Path,
+            _: (u32, u32),
+            _: bardo_media::ffmpeg::VideoEncoder,
+        ) -> Result<Box<dyn bardo_media::ffmpeg::FrameSink>, MediaError> {
+            Err(MediaError::Missing)
+        }
+
         fn guide_writer(
             &self,
             destination: &Path,

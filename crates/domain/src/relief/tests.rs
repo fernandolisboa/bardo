@@ -40,7 +40,7 @@ fn hills(high: f32) -> GroundGrid {
             high * (0.5 + 0.5 * (x * 0.31).sin() * (y * 0.23).cos())
         })
         .collect();
-    GroundGrid::new(side, heights, vec![false; side * side]).unwrap()
+    GroundGrid::new(side, heights, vec![false; side * side], 0.0).unwrap()
 }
 
 #[test]
@@ -175,7 +175,7 @@ fn a_grid_is_kept_and_read_again() {
     let side = 9;
     let heights: Vec<f32> = (0..81).map(|at| at as f32 * 100.0 - 3_000.0).collect();
     let sea: Vec<bool> = (0..81).map(|at| at < 30).collect();
-    let grid = GroundGrid::new(side, heights, sea.clone()).unwrap();
+    let grid = GroundGrid::new(side, heights, sea.clone(), 0.0).unwrap();
     let bytes = grid.to_bytes();
     let read = GroundGrid::read(&bytes).unwrap();
     assert_eq!(read.sea(), sea);

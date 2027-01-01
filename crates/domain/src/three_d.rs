@@ -104,7 +104,7 @@ pub struct ThreeDWants<'a> {
 #[serde(rename_all = "snake_case")]
 pub enum PlateOf {
     Map {
-        map: ReliefMap,
+        map: Box<ReliefMap>,
         ground: Ground,
     },
     Model {
@@ -169,6 +169,21 @@ pub struct PlateAsk {
     look: String,
     times: Vec<Option<u64>>,
     scene_ms: u64,
+}
+
+impl PlateAsk {
+    /// When each word what it draws waits for is said, in seconds: the four
+    /// of [`ReliefMap::drawn_cues`], none for a 3D model.
+    pub fn seconds(&self) -> [Option<f64>; 4] {
+        std::array::from_fn(|at| {
+            let time = self.times.get(at).copied().flatten()?;
+            Some(time as f64 / 1_000.0)
+        })
+    }
+
+    pub fn frames(&self) -> u32 {
+        drawn_frames(Duration::from_millis(self.scene_ms))
+    }
 }
 
 /// The clip that plays: the plate with the names over it, or the plate's own

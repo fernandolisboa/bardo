@@ -69,18 +69,26 @@ pub struct GroundGrid {
     side: usize,
     heights: Vec<f32>,
     sea: Vec<bool>,
+    /// How high the sea stands: 0 but for the Caspian.
+    level: f32,
 }
 
 impl GroundGrid {
     /// `None` for what is no square of heights of the Earth.
-    pub fn new(side: usize, heights: Vec<f32>, sea: Vec<bool>) -> Option<Self> {
+    pub fn new(side: usize, heights: Vec<f32>, sea: Vec<bool>, level: f32) -> Option<Self> {
         let whole = (2..=MOST).contains(&side)
             && heights.len() == side * side
             && sea.len() == heights.len()
+            && (-100.0..=0.0).contains(&level)
             && heights
                 .iter()
                 .all(|height| (DEEPEST..=HIGHEST).contains(height));
-        whole.then_some(Self { side, heights, sea })
+        whole.then_some(Self {
+            side,
+            heights,
+            sea,
+            level,
+        })
     }
 
     pub fn side(&self) -> usize {
@@ -95,13 +103,26 @@ impl GroundGrid {
         &self.sea
     }
 
+    /// How high the sea stands, in metres.
+    pub fn level(&self) -> f32 {
+        self.level
+    }
+
+    /// The ground at a point of the grid, or the sea's surface over it.
+    pub fn top(&self, index: usize) -> f32 {
+        let height = self.heights[index];
+        if self.sea[index] {
+            height.max(self.level)
+        } else {
+            height
+        }
+    }
+
     /// The lowest and the highest ground, where the sea counts as its
     /// surface.
     pub fn range(&self) -> (f32, f32) {
-        self.heights
-            .iter()
-            .zip(&self.sea)
-            .map(|(height, sea)| if *sea { height.max(0.0) } else { *height })
+        (0..self.heights.len())
+            .map(|index| self.top(index))
             .fold((f32::MAX, f32::MIN), |(low, high), height| {
                 (low.min(height), high.max(height))
             })
@@ -121,15 +142,7 @@ impl GroundGrid {
             (y as usize).min(self.side - 2),
         );
         let (right, below) = (x - left as f64, y - top as f64);
-        let at = |x: usize, y: usize| {
-            let index = y * self.side + x;
-            let height = f64::from(self.heights[index]);
-            if self.sea[index] {
-                height.max(0.0)
-            } else {
-                height
-            }
-        };
+        let at = |x: usize, y: usize| f64::from(self.top(y * self.side + x));
         let upper = at(left, top) * (1.0 - right) + at(left + 1, top) * right;
         let lower = at(left, top + 1) * (1.0 - right) + at(left + 1, top + 1) * right;
         (upper * (1.0 - below) + lower * below) as f32
@@ -144,11 +157,12 @@ impl GroundGrid {
                 (low.min(*height), high.max(*height))
             });
         let step = ((high - low) / f32::from(u16::MAX)).max(1e-3);
-        let mut bytes = Vec::with_capacity(20 + self.heights.len() * 2 + self.sea.len() / 8 + 1);
+        let mut bytes = Vec::with_capacity(24 + self.heights.len() * 2 + self.sea.len() / 8 + 1);
         bytes.extend(MARK);
         bytes.extend((self.side as u32).to_le_bytes());
         bytes.extend(low.to_le_bytes());
         bytes.extend(step.to_le_bytes());
+        bytes.extend(self.level.to_le_bytes());
         for height in &self.heights {
             let share = ((height - low) / step).round().clamp(0.0, 65_535.0) as u16;
             bytes.extend(share.to_le_bytes());
@@ -168,10 +182,10 @@ impl GroundGrid {
     /// read like any other from outside: refused whole when it is anything
     /// else.
     pub fn read(bytes: &[u8]) -> Result<Self, NotAGrid> {
-        let (head, rest) = bytes.split_at_checked(20).ok_or(NotAGrid)?;
+        let (head, rest) = bytes.split_at_checked(24).ok_or(NotAGrid)?;
         let four = |at: usize| <[u8; 4]>::try_from(&head[at..at + 4]).expect("four bytes");
         let side = u32::from_le_bytes(four(8)) as usize;
-        let (low, step) = (f32::from_le_bytes(four(12)), f32::from_le_bytes(four(16)));
+        let [low, step, level] = [12, 16, 20].map(|at| f32::from_le_bytes(four(at)));
         let count = side
             .checked_mul(side)
             .filter(|_| &head[..8] == MARK && (2..=MOST).contains(&side))
@@ -181,7 +195,9 @@ impl GroundGrid {
         }
         let (heights, sea) = rest.split_at(count * 2);
         let heights = heights
-            .chunks_exact(2)
+            .as_chunks::<2>()
+            .0
+            .iter()
             .map(|two| {
                 (low + step * f32::from(u16::from_le_bytes([two[0], two[1]])))
                     // The last step may round past the highest there is.
@@ -191,6 +207,6 @@ impl GroundGrid {
         let sea = (0..count)
             .map(|at| sea[at / 8] >> (at % 8) & 1 == 1)
             .collect();
-        Self::new(side, heights, sea).ok_or(NotAGrid)
+        Self::new(side, heights, sea, level).ok_or(NotAGrid)
     }
 }

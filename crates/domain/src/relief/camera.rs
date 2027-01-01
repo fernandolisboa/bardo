@@ -72,7 +72,7 @@ impl Pose {
         if depth <= 1e-6 {
             return None;
         }
-        let (half_width, half_height) = halves(size);
+        let (half_width, half_height) = frame_halves(size);
         Some((
             0.5 + dot(from, self.right()) / (depth * half_width * 2.0),
             0.5 - dot(from, self.up()) / (depth * half_height * 2.0),
@@ -82,7 +82,7 @@ impl Pose {
     /// Whether every corner of the frame looks at a level of `low` inside a
     /// square of `half` on each side of the middle.
     fn stays_inside(&self, size: (u32, u32), low: f64, half: f64) -> bool {
-        let (wide, tall) = halves(size);
+        let (wide, tall) = frame_halves(size);
         let (ahead, right, up) = (self.ahead(), self.right(), self.up());
         [(-1.0, -1.0), (1.0, -1.0), (-1.0, 1.0), (1.0, 1.0)]
             .iter()
@@ -99,7 +99,7 @@ impl Pose {
 }
 
 /// Half of each side of a frame, at a distance of one.
-fn halves((width, height): (u32, u32)) -> (f64, f64) {
+pub fn frame_halves((width, height): (u32, u32)) -> (f64, f64) {
     let longest = f64::from(width.max(height));
     (
         HALF * f64::from(width) / longest,

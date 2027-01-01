@@ -23,7 +23,7 @@ use std::path::{Path, PathBuf};
 use std::sync::{Mutex, MutexGuard, TryLockError};
 use std::time::Duration;
 
-pub use drawing::{Drawn, Still};
+pub use drawing::{Drawn, SinkMaker, Still, Stills};
 pub use finding::{BlenderProgram, Version, found};
 pub use results::Refused;
 pub use trial::{DeviceTrial, Fault, Passed, Timed, Trial, TrialStep};
@@ -321,11 +321,22 @@ fn system() -> String {
             .args(["/d", "/c", "ver"])
             .stdin(std::process::Stdio::null())
             .output()
-            .map(|said| String::from_utf8_lossy(&said.stdout).trim().to_owned())
+            .map(|said| windows_of(&String::from_utf8_lossy(&said.stdout)))
             .unwrap_or_default()
     }
     #[cfg(not(windows))]
     sysinfo::System::long_os_version().unwrap_or_default()
+}
+
+/// Windows by the numbers `ver` says: the words around them are in the
+/// language of the system, written in its own letters.
+#[cfg(any(windows, test))]
+fn windows_of(said: &str) -> String {
+    let numbers = said
+        .split(|letter: char| !letter.is_ascii_digit() && letter != '.')
+        .find(|part| part.contains('.') && part.starts_with(|letter: char| letter.is_ascii_digit()))
+        .unwrap_or_default();
+    format!("Windows {numbers}").trim_end().to_owned()
 }
 
 /// Each graphics card with its driver's version.
