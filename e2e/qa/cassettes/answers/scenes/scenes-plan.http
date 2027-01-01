@@ -1,0 +1,135 @@
+HTTP/2 200
+content-type: text/event-stream; charset=utf-8
+
+event: message_start
+data: {"type":"message_start","message":{"id":"msg_01ScenesPlan","type":"message","role":"assistant","model":"claude-opus-5-6","content":[],"stop_reason":null,"stop_sequence":null,"usage":{"input_tokens":1460,"cache_creation_input_tokens":0,"cache_read_input_tokens":0,"output_tokens":1}}}
+
+event: content_block_start
+data: {"type":"content_block_start","index":0,"content_block":{"type":"text","text":""}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"{\"story\": \"A probe leaves Earth, falls silent, and an engine"}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"er who never stops listening hears it again beside her blue "}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"mug.\", \"cast\": [{\"name\": \"the engineer\", \"description\": \"a w"}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"oman of about fifty with grey hair in a bun, round glasses, "}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"a thin face, a beige cardigan over a white blouse\"}], \"place"}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"s\": [{\"name\": \"the control room\", \"description\": \"a low cont"}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"rol room of 1977 at night: two rows of consoles with round g"}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"reen screens, a wall clock, one desk lamp\"}], \"props\": [{\"na"}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"me\": \"the blue mug\", \"description\": \"a squat enamel mug, 9 c"}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"m tall, cobalt blue with a white rim and a chip on the handl"}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"e\"}], \"scenes\": [{\"first_sentence\": 0, \"place\": -1, \"prompt\""}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":": \"A small probe rising over a dark launch pad, wide, from t"}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"he ground\", \"cast\": [], \"motion\": \"The camera tilts up slowl"}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"y\", \"objects\": [], \"props\": [], \"continues\": false, \"camera\""}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":": {\"position\": \"low, on the pad\", \"lens\": \"24 mm\", \"move\": \""}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"tilt up\", \"learns\": \"how small the probe is\"}}, {\"first_sent"}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"ence\": 1, \"place\": -1, \"prompt\": \"The probe seen from behind"}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":" with Mars small beyond its antenna\", \"cast\": [], \"motion\": "}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"\"Slow push in\", \"objects\": [], \"props\": [], \"continues\": fal"}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"se, \"camera\": {\"position\": \"behind the probe\", \"lens\": \"50 m"}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"m\", \"move\": \"slow push in\", \"learns\": \"how far it has come\"}"}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"}, {\"first_sentence\": 2, \"place\": 0, \"prompt\": \"the engineer"}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":" leans over a round green screen that goes flat, the blue mu"}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"g by her hand\", \"cast\": [0], \"motion\": \"She leans closer\", \""}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"objects\": [], \"props\": [0], \"continues\": false, \"camera\": {\""}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"position\": \"at her shoulder\", \"lens\": \"35 mm\", \"move\": \"stat"}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"ic\", \"learns\": \"the signal is gone\"}}, {\"first_sentence\": 3,"}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":" \"place\": 0, \"prompt\": \"the engineer alone at the consoles w"}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"ith headphones on, the blue mug steaming beside her\", \"cast\""}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":": [0], \"motion\": \"Steam rises from the mug\", \"objects\": [], "}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"\"props\": [0], \"continues\": true, \"camera\": {\"position\": \"acr"}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"oss the room\", \"lens\": \"35 mm\", \"move\": \"slow push in\", \"lea"}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"rns\": \"she has not given up\"}}, {\"first_sentence\": 4, \"place"}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"\": 0, \"prompt\": \"the engineer turns to the window at dawn, t"}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"he blue mug in both hands, a thin line moving on the screen\""}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":", \"cast\": [0], \"motion\": \"She lifts her head\", \"objects\": []"}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":", \"props\": [0], \"continues\": false, \"camera\": {\"position\": \""}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"at the window\", \"lens\": \"50 mm\", \"move\": \"static\", \"learns\":"}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":" \"the voice is back\"}}]}"}}
+
+event: content_block_stop
+data: {"type":"content_block_stop","index":0}
+
+event: message_delta
+data: {"type":"message_delta","delta":{"stop_reason":"end_turn","stop_sequence":null},"usage":{"output_tokens":896}}
+
+event: message_stop
+data: {"type":"message_stop"}
+

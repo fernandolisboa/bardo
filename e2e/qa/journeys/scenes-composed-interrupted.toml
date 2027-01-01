@@ -1,0 +1,75 @@
+about = "Bardo closed while the clips of a plan are made"
+seed = "showcase"
+window = { width = 1260, height = 1000 }
+prepare = [["save-keys"], ["put", "figures-narrated", "scenes-table", "no-caps"]]
+cassettes = ["bardo-release-none", "scenes-plan-composed"]
+every_look = false
+
+[[journey]]
+id = "composed-interrupted"
+about = "Closes Bardo between a plan and its clips"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for the video"
+type = "the station that"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "the station that" },
+    { shows = { name = "The station that fell on Australia", role = "text" } },
+    { hides = { name = "World", role = "text" } },
+]
+
+[[journey.step]]
+do = "Open it"
+press = "enter"
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Plan the scenes"
+within = 30
+click = { starts = "Plan scenes · about", pt = "Planejar cenas · cerca de", role = "button" }
+until = [
+    { query = "SELECT group_concat(kind, ' ') FROM (SELECT s.kind FROM scene s JOIN scene_plan p ON p.id = s.plan_id JOIN video_project v ON v.id = p.project_id WHERE v.title LIKE 'The station%' ORDER BY s.position)", is = "composed composed composed drawn drawn" },
+]
+
+[[journey.step]]
+do = "Cut the power"
+bardo = "kill"
+
+[[journey.step]]
+do = "Open Bardo again"
+bardo = "open"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for the video"
+type = "the station that"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "the station that" },
+    { shows = { name = "The station that fell on Australia", role = "text" } },
+    { hides = { name = "World", role = "text" } },
+]
+
+[[journey.step]]
+do = "Open it"
+press = "enter"
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Wait for the clips left"
+within = 60
+hover = { starts = "3 · Carl", pt = "3 · Carl", role = "listitem" }
+until = [
+    { query = "SELECT COUNT(*) FROM scene s JOIN scene_plan p ON p.id = s.plan_id JOIN video_project v ON v.id = p.project_id WHERE v.title LIKE 'The station%' AND s.composed_file IS NOT NULL", is = "3" },
+]
+evidence = [
+    { check = "Q474.05", expect = [{ query = "SELECT COUNT(*) FROM scene s JOIN scene_plan p ON p.id = s.plan_id JOIN video_project v ON v.id = p.project_id WHERE v.title LIKE 'The station%' AND s.composed_file IS NOT NULL", is = "3" }, { asked = "scenes-plan-composed", times = 1 }] },
+]

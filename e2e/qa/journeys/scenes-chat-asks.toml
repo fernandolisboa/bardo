@@ -1,0 +1,165 @@
+about = "A request Claude asks about, and what each scene keeps"
+seed = "showcase"
+window = { width = 1260, height = 1000 }
+prepare = [["save-keys"], ["put", "no-caps", "scenes-table"]]
+cassettes = ["bardo-release-none", "scene-chat-question:1", "scene-chat-answered:1", "scenes-plan-again:1"]
+every_look = false
+
+[[journey]]
+id = "scene-chat-question"
+about = "Sends something unclear and answers the question"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for the video"
+type = "the probe that"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "the probe that" },
+    { shows = { name = "The probe that never came back", role = "text" } },
+    { hides = { name = "World", role = "text" } },
+]
+
+[[journey.step]]
+do = "Open it"
+press = "enter"
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Open Scenes"
+click = { starts = "Scenes · ", pt = "Cenas · ", role = "tabitem" }
+until = [{ chosen = { starts = "Scenes · ", pt = "Cenas · ", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Pick scene 1"
+click = { starts = "1 · In 1977", pt = "1 · In 1977", role = "listitem" }
+until = [{ chosen = { starts = "1 · In 1977", pt = "1 · In 1977", role = "listitem" } }]
+
+[[journey.step]]
+do = "Open the chat of the scene"
+click = { name = "Adjust with AI", pt = "Ajustar com IA", role = "button" }
+until = [{ shows = { name = "Back to the scene", pt = "Voltar para a cena", role = "button" } }]
+
+[[journey.step]]
+do = "Write what should change"
+fill = { field = { name = "e.g. make the cup on the table white", pt = "ex.: deixe a xícara da mesa branca", role = "edit" }, text = "Make it better" }
+until = [
+    { field = { name = "e.g. make the cup on the table white", pt = "ex.: deixe a xícara da mesa branca", role = "edit" }, is = "Make it better" },
+]
+
+[[journey.step]]
+do = "Send it"
+click = { starts = "Send · about", pt = "Enviar · cerca de", role = "button" }
+until = [{ query = "SELECT COUNT(*) FROM scene_chat_message WHERE author = 'reply'", is = "1" }, { asked = "scene-chat-question", times = 1 }]
+evidence = [{ check = "S12.310" }]
+
+[[journey.step]]
+do = "See the question with no button under it"
+only_the_picture = "the conversation comes into view"
+hover = { name = "e.g. make the cup on the table white", pt = "ex.: deixe a xícara da mesa branca", role = "edit" }
+evidence = [
+    { check = "S12.310", expect = [{ hides = { starts = "Apply · about", pt = "Aplicar · cerca de", role = "button" } }, { shows = { starts = "Send · about", pt = "Enviar · cerca de", role = "button" } }] },
+]
+
+[[journey.step]]
+do = "Write what should change"
+fill = { field = { name = "e.g. make the cup on the table white", pt = "ex.: deixe a xícara da mesa branca", role = "edit" }, text = "The one by the window" }
+until = [
+    { field = { name = "e.g. make the cup on the table white", pt = "ex.: deixe a xícara da mesa branca", role = "edit" }, is = "The one by the window" },
+]
+
+[[journey.step]]
+do = "Send it"
+click = { starts = "Send · about", pt = "Enviar · cerca de", role = "button" }
+until = [{ shows = { starts = "Apply · about", pt = "Aplicar · cerca de", role = "button" } }, { asked = "scene-chat-answered", times = 1 }]
+evidence = [{ check = "S12.310", expect = [{ shows = { starts = "Apply · about", pt = "Aplicar · cerca de", role = "button" } }] }]
+
+[[journey.step]]
+do = "Pick another scene"
+click = { starts = "4 · Engineers", pt = "4 · Engineers", role = "listitem" }
+until = [{ chosen = { starts = "4 · Engineers", pt = "4 · Engineers", role = "listitem" } }]
+evidence = [{ check = "S12.315", expect = [{ hides = { starts = "Apply · about", pt = "Aplicar · cerca de", role = "button" } }] }]
+
+[[journey.step]]
+do = "Open its chat"
+click = { name = "Adjust with AI", pt = "Ajustar com IA", role = "button" }
+until = [{ shows = { name = "Back to the scene", pt = "Voltar para a cena", role = "button" } }]
+evidence = [
+    { check = "S12.315", expect = [{ shows = { name = "Back to the scene", pt = "Voltar para a cena", role = "button" } }, { hides = { starts = "Apply · about", pt = "Aplicar · cerca de", role = "button" } }] },
+]
+
+[[journey.step]]
+do = "Go back to the first scene"
+click = { starts = "1 · In 1977", pt = "1 · In 1977", role = "listitem" }
+until = [{ chosen = { starts = "1 · In 1977", pt = "1 · In 1977", role = "listitem" } }]
+
+[[journey.step]]
+do = "Open its chat again"
+click = { name = "Adjust with AI", pt = "Ajustar com IA", role = "button" }
+until = [{ shows = { starts = "Apply · about", pt = "Aplicar · cerca de", role = "button" } }]
+evidence = [{ check = "S12.315", expect = [{ shows = { starts = "Apply · about", pt = "Aplicar · cerca de", role = "button" } }] }]
+
+[[journey.step]]
+do = "Close Bardo"
+bardo = "close"
+
+[[journey.step]]
+do = "Open Bardo again"
+bardo = "open"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for the video"
+type = "the probe that"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "the probe that" },
+    { shows = { name = "The probe that never came back", role = "text" } },
+    { hides = { name = "World", role = "text" } },
+]
+
+[[journey.step]]
+do = "Open it"
+press = "enter"
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Open Scenes"
+click = { starts = "Scenes · ", pt = "Cenas · ", role = "tabitem" }
+until = [{ chosen = { starts = "Scenes · ", pt = "Cenas · ", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Pick scene 1"
+click = { starts = "1 · In 1977", pt = "1 · In 1977", role = "listitem" }
+until = [{ chosen = { starts = "1 · In 1977", pt = "1 · In 1977", role = "listitem" } }]
+
+[[journey.step]]
+do = "Open the chat of the scene"
+click = { name = "Adjust with AI", pt = "Ajustar com IA", role = "button" }
+until = [{ shows = { name = "Back to the scene", pt = "Voltar para a cena", role = "button" } }]
+
+[[journey.step]]
+do = "See the messages kept"
+only_the_picture = "the conversation comes into view"
+hover = { starts = "Apply · about", pt = "Aplicar · cerca de", role = "button" }
+evidence = [{ check = "S12.315", expect = [{ shows = { starts = "Apply · about", pt = "Aplicar · cerca de", role = "button" } }] }]
+
+[[journey.step]]
+do = "Plan again"
+click = { starts = "Plan again · about", pt = "Planejar de novo · cerca de", role = "button" }
+until = [
+    { shows = { starts = "Plan again and discard the files · about", pt = "Planejar de novo e descartar os arquivos · cerca de", role = "button" } },
+]
+
+[[journey.step]]
+do = "Say yes to discarding the images"
+within = 30
+click = { starts = "Plan again and discard the files · about", pt = "Planejar de novo e descartar os arquivos · cerca de", role = "button" }
+until = [{ query = "SELECT COUNT(*) FROM scene_chat_message", is = "0" }, { asked = "scenes-plan-again", times = 1 }]
+evidence = [{ check = "S12.317", expect = [{ query = "SELECT COUNT(*) FROM scene_chat_message", is = "0" }] }]
