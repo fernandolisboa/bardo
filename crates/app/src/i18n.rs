@@ -24924,6 +24924,7 @@ pub(crate) mod tests {
                 "scenes.composed.problem.too_long",
                 "scenes.composed.problem.items",
                 "scenes.three_d.made_by",
+                "scenes.three_d.finding.heavy",
                 "scenes.three_d.map.height_said",
                 "scenes.three_d.map.height_times",
                 "scenes.three_d.model.triangles",

@@ -1001,36 +1001,49 @@ impl ProjectsScreen {
                         .w_full()
                         .child(clip_frame(bardo, picture, self.frame(true, cx), cx)),
                 )
-                .children(play)
+                .children(play.map(kit::line_start))
         };
-        let versions = h_flex()
-            .gap_2()
-            .items_start()
-            .when(custom.in_use().is_some(), |row| {
-                row.child(shown(
-                    ChangeOf::InUse,
-                    Text::SceneCurrentImage,
-                    Text::CustomPlayCurrent,
-                ))
-            })
-            .child(shown(
-                ChangeOf::Waiting,
-                Text::SceneNewImage,
-                Text::CustomPlayNew,
-            ))
-            // Alone it keeps the size it has beside another, so that the
-            // decision stays in view.
-            .when(custom.in_use().is_none(), |row| {
-                row.child(div().flex_1().min_w_0())
-            });
-        let mut section = InspectorSection::new(tr(bardo, Text::CustomReviewTitle)).body(versions);
-        if kind == CodeKind::Script {
-            // Its clip comes after the choice: these frames are all there is
-            // to judge it by.
-            section = section
-                .children_body(self.script_frames(scene, ChangeOf::Waiting, cx))
-                .body(kit::field_note(tr(bardo, Text::ThreeDFramesHint), cx));
-        }
+        // One alone keeps the size it has beside another, so that the
+        // decision stays in view.
+        let half = || div().flex_1().min_w_0();
+        let current = custom.in_use().is_some().then(|| {
+            shown(
+                ChangeOf::InUse,
+                Text::SceneCurrentImage,
+                Text::CustomPlayCurrent,
+            )
+        });
+        let mut section = InspectorSection::new(tr(bardo, Text::CustomReviewTitle));
+        let current = match kind {
+            CodeKind::Page => {
+                let alone = current.is_none();
+                let versions = h_flex()
+                    .gap_2()
+                    .items_start()
+                    .children(current)
+                    .child(shown(
+                        ChangeOf::Waiting,
+                        Text::SceneNewImage,
+                        Text::CustomPlayNew,
+                    ))
+                    .when(alone, |row| row.child(half()));
+                section = section.body(versions);
+                None
+            }
+            CodeKind::Script => {
+                // Its clip comes after the choice: these frames are all
+                // there is to judge it by. The one in use follows the
+                // buttons, to keep them in view.
+                let new = v_flex()
+                    .gap_1()
+                    .child(super::scenes::field_label(tr(bardo, Text::SceneNewImage)))
+                    .children(self.script_frames(scene, ChangeOf::Waiting, cx));
+                section = section
+                    .body(new)
+                    .body(kit::field_note(tr(bardo, Text::ThreeDFramesHint), cx));
+                current.map(|current| h_flex().gap_2().items_start().child(current).child(half()))
+            }
+        };
         if let Some(new) = custom.waiting() {
             if let Some(note) = &new.note {
                 let asked = bardo.text_with(Text::CustomChangeAsked, &[("note", note)]);
@@ -1087,6 +1100,7 @@ impl ProjectsScreen {
                     .child(keep)
                     .children(self.change_button((kind, index), ChangeOf::Waiting, busy, cx)),
             )
+            .children_body(current.map(IntoElement::into_any_element))
             .anchor(TourAnchor::Control(match kind {
                 CodeKind::Page => Control::SceneCustomClip,
                 CodeKind::Script => Control::SceneThreeDClip,
@@ -2125,7 +2139,7 @@ fn finding_said(bardo: &Bardo, finding: &CodeFinding) -> String {
             &[("n", &bardo.compact_count(*triangles))],
         ),
         CodeFinding::Slow { seconds } => {
-            let took = bardo.seconds(Duration::from_secs(*seconds));
+            let took = bardo.text_with(Text::EditorSeconds, &[("n", &seconds.to_string())]);
             bardo.text_with(Text::ThreeDFindingSlow, &[("seconds", &took)])
         }
     }

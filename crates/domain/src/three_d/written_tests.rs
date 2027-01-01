@@ -210,6 +210,7 @@ fn a_later_script_waits_while_the_one_in_use_plays() {
     assert_eq!(scene.state(&look.wants()), ThreeDState::ToDraw);
     assert_eq!(scene.clip().unwrap().file, "one.mp4", "still to look at");
     assert!(scene.written().unwrap().replaced().is_some());
+    assert!(scene.plays_another_script(), "that clip is the former's");
 
     let mut back = scene.clone();
     assert!(back.go_back());
@@ -219,12 +220,14 @@ fn a_later_script_waits_while_the_one_in_use_plays() {
         ThreeDState::Review,
         "with its clip"
     );
+    assert!(!back.plays_another_script());
     assert!(!back.go_back(), "once");
 
     draw(&mut scene, &look, "two.mp4");
     assert_eq!(scene.state(&look.wants()), READY);
     assert!(!scene.go_back(), "the new clip is drawn");
     assert_eq!(files(&scene), ["two.jpg", "two.mp4"]);
+    assert!(!scene.plays_another_script());
 }
 
 #[test]

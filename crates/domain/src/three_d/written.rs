@@ -334,6 +334,15 @@ impl ThreeDScene {
         }
     }
 
+    /// Whether its clip was drawn from another script than the one in use,
+    /// whose frames then stand for it: that clip is the former version's.
+    pub fn plays_another_script(&self) -> bool {
+        let Some(used) = self.script().filter(|_| self.is_written()) else {
+            return false;
+        };
+        self.plate.is_some() && self.shown_script().as_ref() != Some(&used.page)
+    }
+
     /// Its make is about to be *Written scene*: what it shows now is where
     /// it goes back to, when there is something to go back to.
     pub(super) fn leaves_for_written(&mut self) {

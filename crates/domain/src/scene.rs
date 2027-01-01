@@ -1976,14 +1976,16 @@ impl Scene {
         if let Some(file) = self.picture() {
             return Some((file, None));
         }
-        match self.standing_frame() {
+        let another = (self.three_d_scene().filter(|_| self.is_three_d_scene()))
+            .is_some_and(ThreeDScene::plays_another_script);
+        match self.standing_frame().filter(|_| !another) {
             Some((file, at)) => Some((file, Some(at))),
             None => self.script_frame().map(|file| (file, None)),
         }
     }
 
-    /// The middle one of the frames a written 3D scene with no clip yet was
-    /// accepted on (#736).
+    /// The middle one of the frames a written 3D scene whose clip is still
+    /// to be drawn was accepted on (#736).
     fn script_frame(&self) -> Option<&str> {
         let scene = self.three_d_scene().filter(|_| self.is_three_d_scene())?;
         let frames = &scene.script().filter(|_| scene.is_written())?.frames;

@@ -651,25 +651,34 @@ impl ProjectsScreen {
     /// Where scene `index` stands as a 3D scene, in a word; `None` when
     /// nothing of it waits, or it is another kind.
     pub(super) fn three_d_state_said(&self, index: usize, cx: &App) -> Option<State> {
+        (self.script_aside_state(index, cx)).or_else(|| self.three_d_own_state(index, cx))
+    }
+
+    /// What a script left on a scene that shows something else now.
+    fn script_aside_state(&self, index: usize, cx: &App) -> Option<State> {
         let view = self.scenes.as_ref()?;
         let scene = view.plan.as_ref()?.scenes().get(index)?;
-        let code = CodeKind::Script.record(scene);
-        let attempt = code.is_some_and(|code| code.attempt().is_some());
-        let aside = !CodeKind::Script.is_shown(scene);
+        let code =
+            (CodeKind::Script.record(scene)).filter(|_| !CodeKind::Script.is_shown(scene))?;
         let writing = (view.three_d.written.scene(index)).is_some_and(|s| s.being_written);
-        if aside && let Some(code) = code {
-            // What a script left on a scene that shows something else now.
-            let left = match () {
-                () if writing => Some((Tone::Info, Text::CustomStateWriting)),
-                () if code.writing().is_some() => Some((Tone::Warning, Text::ThreeDAsideStopped)),
-                () if code.waiting().is_some() => Some((Tone::Info, Text::ThreeDAsideReview)),
-                () if attempt => Some((Tone::Warning, Text::ThreeDAsideAttempt)),
-                () => None,
-            };
-            if let Some((tone, text)) = left {
-                return Some(State::toned(tone, tr(self.bardo.read(cx), text)));
-            }
-        }
+        let (tone, text) = match () {
+            () if writing => (Tone::Info, Text::CustomStateWriting),
+            () if code.writing().is_some() => (Tone::Warning, Text::ThreeDAsideStopped),
+            () if code.waiting().is_some() => (Tone::Info, Text::ThreeDAsideReview),
+            () if code.attempt().is_some() => (Tone::Warning, Text::ThreeDAsideAttempt),
+            () => return None,
+        };
+        Some(State::toned(tone, tr(self.bardo.read(cx), text)))
+    }
+
+    /// Where scene `index` stands as what it shows now.
+    fn three_d_own_state(&self, index: usize, cx: &App) -> Option<State> {
+        let view = self.scenes.as_ref()?;
+        let scene = view.plan.as_ref()?.scenes().get(index)?;
+        let code = (CodeKind::Script.record(scene)).filter(|_| CodeKind::Script.is_shown(scene));
+        let attempt = code.is_some_and(|code| code.attempt().is_some());
+        let writing = code.is_some()
+            && (view.three_d.written.scene(index)).is_some_and(|scene| scene.being_written);
         let state = view.three_d.scene(index)?;
         let failed = (Some(Tone::Warning), Text::CustomAttemptTitle);
         let (tone, text) = match (state.work, state.hold) {
@@ -689,7 +698,7 @@ impl ProjectsScreen {
             (None, None) => match state.state {
                 ThreeDState::Review => (Some(Tone::Info), Text::SceneCardReview),
                 ThreeDState::Stopped { .. } => (Some(Tone::Warning), Text::CustomStateStopped),
-                _ if attempt && !aside => failed,
+                _ if attempt => failed,
                 ThreeDState::Ready { quick: true } => (Some(Tone::Info), Text::ThreeDStateQuick),
                 _ => return None,
             },
@@ -868,6 +877,7 @@ impl ProjectsScreen {
         if !notes.is_empty() {
             rest.push(InspectorSection::of(notes).ruled());
         }
+        rest.extend(self.script_notes(kept, state, cx));
         let form = (self.three_d_form.as_ref()).filter(|form| form.index == index);
         if let Some(form) = form {
             rest.push(self.make_section(index, kept.make(), form, locked, cx));
@@ -878,7 +888,16 @@ impl ProjectsScreen {
                 }
                 Make::Written => {
                     let script = (CodeKind::Script, index);
-                    rest.extend(self.subject_section(script, code, locked, cx));
+                    let subject = self.subject_section(script, code, locked, cx);
+                    if state.hold == Some(ThreeDHold::ToWrite) && !writing {
+                        // What there is to do on it: before the narration.
+                        lead.extend(subject.map(|section| InspectorSection {
+                            ruled: false,
+                            ..section
+                        }));
+                    } else {
+                        rest.extend(subject);
+                    }
                     let used = code.and_then(|code| code.in_use());
                     rest.extend(used.map(|used| self.page_section(script, used, cx)));
                 }
@@ -897,7 +916,8 @@ impl ProjectsScreen {
     ) -> InspectorSection {
         let bardo = self.bardo.read(cx);
         let mut media = InspectorSection::new(tr(bardo, Text::ThreeDTitle));
-        if let Some(said) = self.three_d_state_said(index, cx) {
+        // What a script left under a map or a model is said where that is.
+        if let Some(said) = self.three_d_own_state(index, cx) {
             media = media.beside(kit::state(&said, cx));
         }
         let clip = self
@@ -912,7 +932,7 @@ impl ProjectsScreen {
             .and_then(|view| view.three_d.written.scene(index))
             .is_some_and(|scene| scene.being_written);
         // Who wrote it, and having it written otherwise.
-        let written = |media: InspectorSection, has_play: bool| {
+        let written = |media: InspectorSection| {
             let Some(used) = used else {
                 return media;
             };
@@ -921,12 +941,12 @@ impl ProjectsScreen {
                 return media;
             }
             let change = self.change_button(script, ChangeOf::InUse, locked, cx);
-            let first = !has_play && change.is_some();
+            let first = change.is_some();
             media.body(
                 kit::buttons()
                     .children(change.map(|change| kit::line_start_if(first, change)))
                     .child(kit::line_start_if(
-                        !has_play && !first,
+                        !first,
                         self.rewrite_button(index, locked, cx),
                     )),
             )
@@ -945,7 +965,7 @@ impl ProjectsScreen {
                 None if CodeKind::Script.is_shown(scene) => media,
                 None => media.body(kit::field_note(tr(bardo, Text::ThreeDHint), cx)),
             };
-            return written(media, false).anchor(anchor);
+            return written(media).anchor(anchor);
         };
         let frame = self.frame(false, cx);
         let picture = (self.standing_picture(scene, cx))
@@ -975,7 +995,7 @@ impl ProjectsScreen {
             );
             media = media.body(kit::field_note(said, cx));
         }
-        written(media, true)
+        written(media)
             .action(
                 kit::button(
                     ("three-d-play", index),
@@ -1008,7 +1028,7 @@ impl ProjectsScreen {
                 .into_any_element()]));
         }
         let keep = || {
-            (kept.plate().is_some()).then(|| {
+            (kept.plate().is_some() && !kept.plays_another_script()).then(|| {
                 kit::button(
                     ("three-d-keep", index),
                     tr(bardo, Text::CustomKeepClip),
@@ -1259,16 +1279,6 @@ impl ProjectsScreen {
         if beside && kept.plate().is_some_and(|plate| plate.quick) && state.hold.is_none() {
             notes.push(kit::field_note(tr(bardo, Text::ThreeDQuickHint), cx).into_any_element());
         }
-        if let Some(used) = kept.script().filter(|_| kept.is_written()) {
-            notes.extend(findings_list(bardo, &used.findings, cx));
-            if state.other_frame {
-                notes.push(
-                    kit::said(Tone::Info, Text::CustomOtherFrame, bardo, cx)
-                        .text_caption()
-                        .into_any_element(),
-                );
-            }
-        }
         // Each is said on its name once the form shows what is saved.
         let edited = (self.three_d_form.as_ref()).is_some_and(|form| form.changed(kept.make()));
         if edited && !state.flags.is_empty() {
@@ -1277,6 +1287,31 @@ impl ProjectsScreen {
             notes.push(v_flex().children(flags).into_any_element());
         }
         notes
+    }
+
+    /// *Check this scene*: what the free checks saw in the script in use.
+    fn script_notes(
+        &self,
+        kept: &ThreeDScene,
+        state: &ThreeDSceneView,
+        cx: &App,
+    ) -> Option<InspectorSection> {
+        let bardo = self.bardo.read(cx);
+        let used = kept.script().filter(|_| kept.is_written())?;
+        let other_frame = state.other_frame.then(|| {
+            kit::said(Tone::Info, Text::CustomOtherFrame, bardo, cx)
+                .text_caption()
+                .into_any_element()
+        });
+        let notes: Vec<_> = (findings_list(bardo, &used.findings, cx).into_iter())
+            .chain(other_frame)
+            .collect();
+        if notes.is_empty() {
+            return None;
+        }
+        let mut section = InspectorSection::new(tr(bardo, Text::CustomFindingsTitle));
+        section.body = notes;
+        Some(section.ruled())
     }
 
     fn make_section(

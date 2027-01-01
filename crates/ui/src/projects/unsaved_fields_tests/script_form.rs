@@ -136,12 +136,12 @@ fn a_written_scene_says_where_it_stands(cx: &mut TestAppContext) {
         ("to draw", "3d", record(Some(ONE), None), Some("To draw")),
         ("replaced", "3d", replaced, Some("To draw")),
         ("outside", "3d", outside, Some("To draw")),
-        ("aside", "drawn", stopped, Some("Stopped 3D")),
+        ("aside", "drawn", stopped, Some("Stopped writing")),
         (
             "aside new",
             "drawn",
             record(None, Some(ONE)),
-            Some("Review 3D"),
+            Some("Review writing"),
         ),
         (
             "aside, nothing waits",

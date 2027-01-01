@@ -16,7 +16,7 @@ use super::setup::Setup;
 use super::{ThreeDSceneError, ThreeDStage, Wanted};
 use crate::blender_room::NotReady;
 use crate::composed_scenes::{PreviewFrame, scene_words};
-use crate::custom_scenes::{CodeKind, WritingEstimate, WritingsView};
+use crate::custom_scenes::{CodeKind, WritingsView};
 use crate::{Bardo, Text};
 
 /// Why a 3D scene holds its video's Scenes stage and the render.
@@ -117,10 +117,6 @@ pub struct ThreeDSceneView {
     pub quick: Option<Duration>,
     /// Whether it has all a drawing needs, whatever clip it has.
     pub can_draw: bool,
-    /// Whether the job at work now writes its script, or will.
-    pub being_written: bool,
-    /// What *Write it* or *Go on* costs, when one of them is there.
-    pub estimate: Option<WritingEstimate>,
     /// Its script was written for another frame than the video's: its clip
     /// plays whole, with bars.
     pub other_frame: bool,
@@ -517,7 +513,7 @@ impl Bardo {
         };
         let may = self.blender.may_draw();
         let offered = !matches!(may, Err(NotReady::Test));
-        let mut view = ThreeDScenesView {
+        let view = ThreeDScenesView {
             written: self.writings_view(CodeKind::Script, video, plan)?,
             not_ready: may.err(),
             offered,
@@ -536,7 +532,6 @@ impl Bardo {
         if !(plan.scenes().iter()).any(|scene| scene.is_three_d_scene() || aside(scene).is_some()) {
             return Ok(view);
         }
-        let mut writings = std::mem::take(&mut view.written.scenes).into_iter();
         let look = self.three_d.look_of(video)?;
         let narration = self.narrations.narration(video.id)?;
         let mut flags = self.flagged_names(video, plan)?;
@@ -573,7 +568,6 @@ impl Bardo {
             .map(|(index, scene)| {
                 let wanted = Wanted::of(scene, narration.as_ref(), &look);
                 let wants = wanted.wants();
-                let writing = writings.next().unwrap_or_default();
                 let state = scene.three_d_state(&wants).or_else(|| aside(scene))?;
                 let kept = scene.three_d_scene();
                 let shown = kept.filter(|_| scene.is_three_d_scene());
@@ -592,8 +586,6 @@ impl Bardo {
                     full: time(scene, make, DrawFinish::Full),
                     quick: time(scene, make, DrawFinish::Quick),
                     can_draw: shown.is_some_and(|kept| kept.plate_ask(&wants).is_some()),
-                    being_written: writing.being_written,
-                    estimate: writing.estimate,
                     other_frame: shown
                         .filter(|kept| kept.make() == Make::Written)
                         .and_then(ThreeDScene::script)
@@ -615,9 +607,11 @@ impl Bardo {
         })
     }
 
-    /// Where the clip of 3D `scene` is, while it has one.
+    /// Where the clip of 3D `scene` is, while it has one of the version in
+    /// use: that of a former script is no longer what the scene is.
     pub fn three_d_clip_path(&self, project: VideoProjectId, scene: &Scene) -> Option<PathBuf> {
-        let clip = scene.three_d()?.clip()?;
+        let former = (scene.three_d_scene()).is_some_and(ThreeDScene::plays_another_script);
+        let clip = scene.three_d()?.clip().filter(|_| !former)?;
         Some(self.files.path(project, &clip.file))
     }
 

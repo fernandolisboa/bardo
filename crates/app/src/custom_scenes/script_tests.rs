@@ -16,8 +16,8 @@ use crate::stages::StageNote;
 use crate::testing::arriving::wait_until;
 use crate::three_d::tests::pass;
 use crate::{
-    Bardo, BudgetConsent, CustomOrder, CustomSceneError, ThreeDHold, ThreeDSceneError,
-    ThreeDSceneView,
+    Bardo, BudgetConsent, CustomOrder, CustomSceneError, SceneWritingView, ThreeDHold,
+    ThreeDSceneError, ThreeDSceneView,
 };
 
 pub(crate) const SUBJECT: &str = "A satellite unfolds its two panels.";
@@ -108,6 +108,12 @@ impl Set {
     pub(crate) fn view(&self) -> ThreeDSceneView {
         let view = self.app.scenes(self.video).unwrap();
         view.three_d.scene(0).unwrap().clone()
+    }
+
+    /// What the interface reads of its writing.
+    fn writing(&self) -> SceneWritingView {
+        let view = self.app.scenes(self.video).unwrap();
+        view.three_d.written.scene(0).unwrap().clone()
     }
 
     fn scene(&self) -> Scene {
@@ -264,8 +270,9 @@ fn a_blender_that_cannot_run_stops_the_writing_and_costs_nothing() {
     assert_eq!(s.sent(), 1);
     assert_eq!(s.view().state, ThreeDState::Stopped { has_script: false });
     assert_eq!(s.view().hold, Some(ThreeDHold::Stopped));
-    let left = s.view().estimate.unwrap();
-    let whole = Set::new().view().estimate.unwrap();
+    // What the scene's own button shows, less than the whole writing.
+    let left = s.writing().estimate.unwrap();
+    let whole = Set::new().writing().estimate.unwrap();
     assert!(left.most.total() < whole.most.total());
 
     *s.h.blender.fails.lock().unwrap() = None;
@@ -273,6 +280,23 @@ fn a_blender_that_cannot_run_stops_the_writing_and_costs_nothing() {
     assert_eq!(s.order(CustomOrder::GoOn).state(), JobState::Done);
     assert_eq!(s.sent(), 2);
     assert_eq!(s.view().state, ThreeDState::ToDraw);
+}
+
+#[test]
+fn a_scene_at_work_is_said_to_be_written() {
+    let s = Set::new();
+    assert!(!s.writing().being_written);
+    s.answers([written("one"), right()]);
+    s.h.blender.hold.store(true, Ordering::SeqCst);
+    let job = (s.app).write_three_d_scenes(s.video, BudgetConsent::Ask);
+    wait_until("it draws the frames", || {
+        !s.h.blender.asked.lock().unwrap().is_empty()
+    });
+    assert!(s.writing().being_written);
+    assert!(s.app.scenes(s.video).unwrap().is_busy());
+    s.h.blender.hold.store(false, Ordering::SeqCst);
+    done(&s.app, job.unwrap());
+    assert!(!s.writing().being_written);
 }
 
 #[test]
@@ -327,7 +351,13 @@ fn a_change_waits_beside_the_clip_in_use_and_can_be_taken_back() {
 
     s.app.use_new_script(s.video, 0).unwrap();
     assert_eq!(s.view().state, ThreeDState::ToDraw);
-    // The former clip is there until the new one is drawn.
+    // The former clip is kept until the new one is drawn, and what the
+    // scene shows is the new one's frames.
+    assert_eq!(s.kept().clip().unwrap().file, first);
+    assert_eq!(s.app.three_d_clip_path(s.video, &s.scene()), None);
+    let scene = s.scene();
+    let shown = s.app.scene_miniature(s.video, &scene).unwrap();
+    assert_eq!(shown, (waiting[1].clone(), None));
     s.app.go_back_to_script(s.video, 0).unwrap();
     assert_eq!(s.view().state, ThreeDState::Review);
     assert_eq!(s.kept().script().unwrap().page, script("one"));
