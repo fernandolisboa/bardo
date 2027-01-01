@@ -188,3 +188,22 @@ state("pictures-eight", "Eight drawn scenes, the second with a new picture waiti
 state("wide-drawn", "A long video of ten drawn scenes.", narrated(COSMONAUT, TEN), planned(COSMONAUT, TEN, [
     {**one, "kind": "drawn", "composition": None, "picture": WIDE} for one in TEN_SCENES]),
       f"UPDATE video_project SET video_format = 'long' WHERE title = {text(COSMONAUT)};")
+
+
+def pictures(*rows):
+    """The lamp's pictures, in place of those of the showcase: (number, kind, file, format, width, height, see-through)."""
+    product = "(SELECT id FROM product WHERE name = 'Orbit Desk Lamp')"
+    puts = []
+    for at, kind, file, kept, width, height, through in rows:
+        held = f"kind = '{kind}', image = bytes_of('e2e/qa/states/media/{file}'), format = '{kept}', width = {width}, height = {height}, see_through = {through}, cutout = NULL"
+        puts.append(f"UPDATE product_image SET {held} WHERE product_id = {product} AND position = {at};" if at < 2 else
+                    "INSERT INTO product_image (id, product_id, position, kind, image, format, width, height, confirmed_at, see_through)\n"
+                    f"SELECT new_id(), product_id, {at}, '{kind}', bytes_of('e2e/qa/states/media/{file}'), '{kept}', {width}, {height}, confirmed_at, {through} "
+                    f"FROM product_image WHERE product_id = {product} AND position = 0;")
+    return "\n".join(puts)
+
+
+state("lamp-pictures", "The lamp cut out, in a photo too small for the frame, and its app on a phone.", pictures(
+    (0, "photo", "lamp-cut-out.png", "image/png", 1200, 1600, 1), (1, "photo", "lamp-small.jpg", "image/jpeg", 600, 600, 0),
+    (2, "screen", "lamp-phone.png", "image/png", 1080, 2340, 0)))
+state("lamp-computer", "The lamp's second picture is its app on a computer.", pictures((1, "screen", "lamp-computer.png", "image/png", 1920, 1080, 0)))

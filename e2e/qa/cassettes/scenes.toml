@@ -453,3 +453,45 @@ host = "api.anthropic.com"
 path = "/v1/messages"
 body = { "/model" = "claude-opus-{version}", "/system" = { contains = "was written under the contract above and filmed" }, "/output_config/format/schema/properties/right" = { present = true } }
 answer = "e2e/qa/cassettes/answers/scenes/custom-wrong-still.http"
+
+[[cassette]]
+id = "scenes-picture-tall"
+call = "Gemini picture on Nano Banana 3, upright"
+origin = "written"
+capture = false
+why_not_captured = "same call as Nano Banana 3, with an upright picture"
+
+[[cassette.step]]
+method = "POST"
+host = "generativelanguage.googleapis.com"
+path = "/v1beta/models/gemini-nano-banana-3:generateContent"
+answer = "crates/ai/tests/fixtures/gemini/generate-image-nano-banana-3.http"
+media = { file = "e2e/qa/cassettes/media/picture-tall.png", at = "/candidates/0/content/parts/2/inlineData/data" }
+
+[[cassette]]
+id = "scenes-picture-slow"
+call = "Gemini picture on Nano Banana 3, slowly"
+origin = "written"
+capture = false
+why_not_captured = "how long a live call takes cannot be chosen"
+
+[[cassette.step]]
+method = "POST"
+host = "generativelanguage.googleapis.com"
+path = "/v1beta/models/gemini-nano-banana-3:generateContent"
+answer = "crates/ai/tests/fixtures/gemini/generate-image-nano-banana-3.http"
+media = { file = "e2e/qa/cassettes/media/picture-tall.png", at = "/candidates/0/content/parts/2/inlineData/data" }
+wait_ms = 20000
+
+[[cassette]]
+id = "scenes-picture-unreachable"
+call = "Gemini picture on Nano Banana 3, out of reach"
+origin = "written"
+capture = false
+why_not_captured = "a failure: a live call cannot be made to fail this way"
+
+[[cassette.step]]
+method = "POST"
+host = "generativelanguage.googleapis.com"
+path = "/v1beta/models/gemini-nano-banana-3:generateContent"
+fails = "not-sent"

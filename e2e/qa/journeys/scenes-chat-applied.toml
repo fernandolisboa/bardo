@@ -1,0 +1,128 @@
+about = "An edit from the chat, used and then kept out"
+seed = "showcase"
+window = { width = 1260, height = 1000 }
+prepare = [["save-keys"], ["put", "no-caps", "scenes-table"]]
+cassettes = ["bardo-release-none", "scene-chat-edit:1", "scene-chat-edit-again:1", "gemini-pictures-nano-banana-3:9"]
+every_look = false
+
+[[journey]]
+id = "scene-chat-used"
+about = "Applies an edit and uses it, then applies another and keeps the current image"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for the video"
+type = "the probe that"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "the probe that" },
+    { shows = { name = "The probe that never came back", role = "text" } },
+    { hides = { name = "World", role = "text" } },
+]
+
+[[journey.step]]
+do = "Open it"
+press = "enter"
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Open Scenes"
+click = { starts = "Scenes · ", pt = "Cenas · ", role = "tabitem" }
+until = [{ chosen = { starts = "Scenes · ", pt = "Cenas · ", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Pick scene 1"
+click = { starts = "1 · In 1977", pt = "1 · In 1977", role = "listitem" }
+until = [{ chosen = { starts = "1 · In 1977", pt = "1 · In 1977", role = "listitem" } }]
+
+[[journey.step]]
+do = "Open the chat of the scene"
+click = { name = "Adjust with AI", pt = "Ajustar com IA", role = "button" }
+until = [{ shows = { name = "Back to the scene", pt = "Voltar para a cena", role = "button" } }]
+
+[[journey.step]]
+do = "Write what should change"
+fill = { field = { name = "e.g. make the cup on the table white", pt = "ex.: deixe a xícara da mesa branca", role = "edit" }, text = "Make the mug on the table white" }
+until = [
+    { field = { name = "e.g. make the cup on the table white", pt = "ex.: deixe a xícara da mesa branca", role = "edit" }, is = "Make the mug on the table white" },
+]
+
+[[journey.step]]
+do = "Send it"
+click = { starts = "Send · about", pt = "Enviar · cerca de", role = "button" }
+until = [{ shows = { starts = "Apply · about", pt = "Aplicar · cerca de", role = "button" } }, { asked = "scene-chat-edit", times = 1 }]
+
+[[journey.step]]
+do = "Apply it"
+click = { starts = "Apply · about", pt = "Aplicar · cerca de", role = "button" }
+until = [
+    { shows = { name = "Use new image", pt = "Usar a nova imagem", role = "button" } },
+    { off = { starts = "Apply · about", pt = "Aplicar · cerca de", role = "button" } },
+]
+evidence = [
+    { check = "S12.311", expect = [{ query = "SELECT COUNT(*) FROM scene s JOIN scene_plan p ON p.id = s.plan_id JOIN video_project v ON v.id = p.project_id WHERE v.title LIKE 'The probe%' AND s.pending_file IS NOT NULL", is = "2" }, { off = { starts = "Apply · about", pt = "Aplicar · cerca de", role = "button" } }] },
+    { check = "S12.322", expect = [{ off = { starts = "Apply · about", pt = "Aplicar · cerca de", role = "button" } }] },
+]
+
+[[journey.step]]
+do = "Use the new image"
+click = { name = "Use new image", pt = "Usar a nova imagem", role = "button" }
+until = [{ hides = { name = "Use new image", pt = "Usar a nova imagem", role = "button" } }]
+evidence = [
+    { check = "S12.312", expect = [{ off = { starts = "Apply · about", pt = "Aplicar · cerca de", role = "button" } }, { query = "SELECT prompt FROM scene JOIN scene_plan p ON p.id = plan_id JOIN video_project v ON v.id = p.project_id WHERE v.title LIKE 'The probe%' AND position = 0", holds = "white mug" }] },
+]
+
+[[journey.step]]
+do = "See the line under the option"
+only_the_picture = "the answer comes into view"
+hover = { starts = "Apply · about", pt = "Aplicar · cerca de", role = "button" }
+evidence = [{ check = "S12.312" }]
+
+[[journey.step]]
+do = "Write what should change"
+fill = { field = { name = "e.g. make the cup on the table white", pt = "ex.: deixe a xícara da mesa branca", role = "edit" }, text = "Warm the light a little" }
+until = [
+    { field = { name = "e.g. make the cup on the table white", pt = "ex.: deixe a xícara da mesa branca", role = "edit" }, is = "Warm the light a little" },
+]
+
+[[journey.step]]
+do = "Send it"
+click = { starts = "Send · about", pt = "Enviar · cerca de", role = "button" }
+until = [
+    { shows = { starts = "Apply · about", pt = "Aplicar · cerca de", role = "button", nth = 2 } },
+    { asked = "scene-chat-edit-again", times = 1 },
+]
+
+[[journey.step]]
+do = "Apply the second edit"
+click = { starts = "Apply · about", pt = "Aplicar · cerca de", role = "button", nth = 2 }
+until = [
+    { shows = { name = "Use new image", pt = "Usar a nova imagem", role = "button" } },
+    { off = { starts = "Apply · about", pt = "Aplicar · cerca de", role = "button", nth = 2 } },
+]
+
+[[journey.step]]
+do = "Keep the current image"
+click = { name = "Keep current", pt = "Manter a atual", role = "button" }
+until = [{ hides = { name = "Use new image", pt = "Usar a nova imagem", role = "button" } }]
+evidence = [
+    { check = "S12.313", expect = [{ query = "SELECT prompt FROM scene JOIN scene_plan p ON p.id = plan_id JOIN video_project v ON v.id = p.project_id WHERE v.title LIKE 'The probe%' AND position = 0", holds = "white mug" }] },
+]
+
+[[journey.step]]
+do = "See that it can be applied again"
+only_the_picture = "the answer comes into view"
+hover = { starts = "Apply · about", pt = "Aplicar · cerca de", role = "button", nth = 2 }
+evidence = [{ check = "S12.313" }]
+
+[[journey.step]]
+do = "Apply it again"
+click = { starts = "Apply · about", pt = "Aplicar · cerca de", role = "button", nth = 2 }
+until = [
+    { shows = { name = "Use new image", pt = "Usar a nova imagem", role = "button" } },
+    { off = { starts = "Apply · about", pt = "Aplicar · cerca de", role = "button", nth = 2 } },
+]
+evidence = [{ check = "S12.313", expect = [{ asked = "gemini-pictures-nano-banana-3", times = 3 }] }]

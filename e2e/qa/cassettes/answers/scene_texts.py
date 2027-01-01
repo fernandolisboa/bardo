@@ -79,20 +79,20 @@ def number(value, cue, **more):
 
 # A year, a comparison and a quotation that hold, a number nobody says and a
 # design Bardo does not have.
-PROBE_COMPOSED = {
-    "story": "Figures tell where the probe is, and the engineers tell why it mattered.",
+STATION_COMPOSED = {
+    "story": "Figures tell where the probe is, and a quotation tells why it mattered.",
     "cast": [], "places": [], "props": [],
     "scenes": [
-        scene(0, "A small probe on a launch pad at night, wide", composed=number("1977", "In 1977", title="The launch")),
-        scene(1, "The probe passing the red disc of Mars", composed={
-            "design": "comparison", "title": "Two first years", "title_cue_words": "", "unit": "planets", "grouping": False,
-            "items": [{"label": "The probe", "value": "2", "cue_words": "two planets", "entry": 0},
-                      {"label": "The one before", "value": "1", "cue_words": "one", "entry": 0}], "footnote": ""}),
-        scene(2, "A radio operator with his hand on a dial, close", composed={
-            "design": "quote", "text": "It is still out there", "cue_words": "it is still", "by": "An engineer", "role": "", "by_cue_words": "",
-            "entry": 0, "footnote": ""}),
-        scene(3, "A dish turning under the stars", composed=number("160", "", unit="bits per second", grouping=True, count=True)),
-        scene(4, "An antenna field at sunrise", composed={
+        scene(0, "A small probe on a launch pad at night, wide", composed=number("1977", "in 1977", title="The launch")),
+        scene(1, "The probe far past the last planet, a thin line behind it", composed={
+            "design": "comparison", "title": "How far they are", "title_cue_words": "", "unit": "billion km", "grouping": True,
+            "items": [{"label": "The first", "value": "24.9", "cue_words": "24.9 billion", "entry": 0},
+                      {"label": "The second", "value": "20.8", "cue_words": "the second", "entry": 0}], "footnote": ""}),
+        scene(3, "A man in a turtleneck before a wall of stars, seen from behind", composed={
+            "design": "quote", "text": "We are made of star stuff", "cue_words": "we are made", "by": "Carl Sagan", "role": "",
+            "by_cue_words": "Sagan", "entry": 0, "footnote": ""}),
+        scene(4, "A dish turning under the stars", composed=number("160", "", unit="bits per second", grouping=True, count=True)),
+        scene(5, "An antenna field at sunrise", composed={
             "design": "pie_chart", "title": "Listening", "title_cue_words": "", "subtitle": "", "subtitle_cue_words": "", "footnote": ""}),
     ],
 }
@@ -240,7 +240,7 @@ ANSWERS = [
     ("scenes-plan-slow", "claude", "scene plan", PROBE_AGAIN, 15_000),
     ("scenes-plan-openai", "openai", "scene plan", PROBE, 0),
     ("scenes-plan-gemini", "gemini", "scene plan", PROBE_AGAIN, 0),
-    ("scenes-plan-composed", "claude", "scene plan with composed scenes", PROBE_COMPOSED, 0),
+    ("scenes-plan-composed", "claude", "scene plan with composed scenes", STATION_COMPOSED, 0),
     ("scenes-plan-character", "claude", "scene plan with composed scenes", PROBE_CHARACTER, 0),
     ("scenes-plan-ad", "claude", "scene plan of an ad", LAMP, 0),
     ("scenes-plan-check", "claude", "check of a scene plan", PLAN_TEN, 0),
@@ -271,6 +271,29 @@ ANSWERS = [
 ]
 
 
+# Pictures that take their time, and one the provider never heard of.
+PICTURE = """[[cassette]]
+id = "{name}"
+call = "Gemini picture on Nano Banana 3, {how}"
+origin = "written"
+capture = false
+why_not_captured = "{why}"
+
+[[cassette.step]]
+method = "POST"
+host = "generativelanguage.googleapis.com"
+path = "/v1beta/models/gemini-nano-banana-3:generateContent"
+{answer}"""
+DRAWN = """answer = "crates/ai/tests/fixtures/gemini/generate-image-nano-banana-3.http"
+media = { file = "e2e/qa/cassettes/media/picture-tall.png", at = "/candidates/0/content/parts/2/inlineData/data" }
+"""
+PICTURES = [
+    ("scenes-picture-tall", "upright", "same call as Nano Banana 3, with an upright picture", DRAWN),
+    ("scenes-picture-slow", "slowly", "how long a live call takes cannot be chosen", DRAWN + "wait_ms = 20000\n"),
+    ("scenes-picture-unreachable", "out of reach", "a failure: a live call cannot be made to fail this way", 'fails = "not-sent"\n'),
+]
+
+
 def main():
     texts.CALLS.update(CALLS)
     folder = HERE / "scenes"
@@ -289,6 +312,7 @@ def main():
         out.append(f'[[cassette]]\nid = "{name}"\ncall = "{texts.WHO[who]} {call}{slowly}"\norigin = "written"\ncapture = false\n'
                    f'why_not_captured = "the words of a journey: the call itself is captured once for each provider"\n\n[[cassette.step]]\n'
                    f'{texts.request(who, call)}answer = "e2e/qa/cassettes/answers/scenes/{name}.http"\n' + (f"wait_ms = {wait}\n" if wait else ""))
+    out += [PICTURE.format(name=name, how=how, why=why, answer=answer) for name, how, why, answer in PICTURES]
     (HERE.parent / "scenes.toml").write_text("\n".join(out), newline="\n")
 
 

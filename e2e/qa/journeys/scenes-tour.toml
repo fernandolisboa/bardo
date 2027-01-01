@@ -1,0 +1,89 @@
+about = "The tour of Scenes, step by step"
+seed = "showcase"
+window = { width = 1260, height = 780 }
+
+[[journey]]
+id = "scenes-tour"
+about = "Takes the tour of Scenes with a scene picked"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for the video"
+type = "the probe that"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "the probe that" },
+    { shows = { name = "The probe that never came back", role = "text" } },
+    { hides = { name = "World", role = "text" } },
+]
+
+[[journey.step]]
+do = "Open it"
+press = "enter"
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Open Scenes"
+click = { starts = "Scenes · ", pt = "Cenas · ", role = "tabitem" }
+until = [{ chosen = { starts = "Scenes · ", pt = "Cenas · ", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Pick scene 1"
+click = { starts = "1 · In 1977", pt = "1 · In 1977", role = "listitem" }
+not_in = ["caderno"]
+until = [{ chosen = { starts = "1 · In 1977", pt = "1 · In 1977", role = "listitem" } }]
+
+[[journey.step]]
+do = "Open scene 1"
+click = { starts = "1 · In 1977", pt = "1 · In 1977", role = "listitem" }
+only_in = ["caderno"]
+until = [{ hides = { starts = "1 · In 1977", pt = "1 · In 1977", role = "listitem" } }]
+
+[[journey.step]]
+do = "Start the tour"
+press = "shift+f1"
+until = [{ shows = { name = "Next", pt = "Próximo", role = "button" } }]
+evidence = [{ check = "S12.723", look = true }]
+
+[[journey.step]]
+do = "Go on to “Plan and draw”"
+only_the_picture = "where the card stands is a picture"
+press = "right"
+evidence = [{ check = "S12.723", look = true }]
+
+[[journey.step]]
+do = "Go on to “The scenes”"
+only_the_picture = "where the card stands is a picture"
+press = "right"
+evidence = [{ check = "S12.723", look = true }, { check = "S12.282", look = true }]
+
+[[journey.step]]
+do = "Go on to “A scene”"
+only_the_picture = "where the card stands is a picture"
+press = "right"
+evidence = [
+    { check = "S12.723", look = true },
+    { check = "Q840.01", look = true },
+    { check = "S12.282", look = true },
+    { check = "S12.977", look = true },
+]
+
+[[journey.step]]
+do = "Go on to “Draw again or adjust with AI”"
+only_the_picture = "where the card stands is a picture"
+press = "right"
+evidence = [{ check = "S12.723", look = true }, { check = "S12.321", look = true }]
+
+[[journey.step]]
+do = "Go on to “A composed or custom scene”"
+only_the_picture = "where the card stands is a picture"
+press = "right"
+evidence = [{ check = "S12.723", look = true }, { check = "Q840.01", look = true }]
+
+[[journey.step]]
+do = "Leave it"
+press = "escape"
+until = [{ hides = { name = "Back", pt = "Voltar", role = "button" } }]
