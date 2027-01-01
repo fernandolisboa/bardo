@@ -8,7 +8,7 @@ tour: themes
 
 # Ideas and ranking
 
-[Ideas](bardo:go/themes) turns a niche into video ideas. Claude writes the ideas; the decision engine (TypeSafe) ranks them for your channel with its reasons; you decide which become videos. You need a Claude key to have ideas written and a TypeSafe key to have them ranked ([Your API keys](api-keys.md#providers)). [Show me the screen](bardo:tour/themes).
+[Ideas](bardo:go/themes) turns a niche into video ideas. The text model writes the ideas; the decision engine (TypeSafe) ranks them for your channel with its reasons; you decide which become videos. You need a key for the text model to have ideas written and a TypeSafe key to have them ranked ([Your API keys](api-keys.md#providers)). [Show me the screen](bardo:tour/themes).
 
 <a id="pick"></a>
 ## Channel, niche and format
@@ -22,7 +22,7 @@ The research numbers are those of the picked format, or of videos of any length 
 <a id="suggest"></a>
 ## Suggest ideas and rank again
 
-**Suggest ideas** asks Claude for 10 ideas for videos of the picked format, written for the channel's niche, audience, style and language: a Short's fit one moment told whole, a long video's hold enough to open one question after another. Each idea has a title, an angle and the **first line** of its video, the words the narrator opens with. The decision engine then ranks every idea of the niche that has no ranking yet. Both run as a job; the estimated cost shows before you start, and a budget you set on [Costs](bardo:go/costs) asks first when the run would pass it.
+**Suggest ideas** asks the text model for 10 ideas for videos of the picked format, written for the channel's niche, audience, style and language: a Short's fit one moment told whole, a long video's hold enough to open one question after another. Each idea has a title, an angle and the **first line** of its video, the words the narrator opens with. The decision engine then ranks every idea of the niche that has no ranking yet. Both run as a job; the estimated cost shows before you start, and a budget you set on [Costs](bardo:go/costs) asks first when the run would pass it.
 
 **Rank again** shows when ideas are waiting: ones you edited, ones whose ranking failed, or ones ranked before your videos had numbers. It ranks only those, without asking for new ideas.
 
@@ -31,12 +31,12 @@ A ranking is made from YouTube data, so it goes with that data 30 days after it 
 <a id="learning"></a>
 ## Ideas that learn from your results
 
-The ideas learn from your channel's own results. Once a published video is two days old and its numbers are synced, the request tells Claude how your last videos did, 40 at most: each one's title, its niche, its views in the first week and where that stands against your channel's usual. Claude looks for what the best ones share and proposes more of that, copying none of them. A line under **Suggest ideas** says how many videos count. **Suggest in the line of a style** learns from them too, within the style's territory. With none, nothing of this is sent and the ideas come from the channel, the niche and its research alone. It is the same list the ranking reads for [past performance](#reasons).
+The ideas learn from your channel's own results. Once a published video is two days old and its numbers are synced, the request tells the text model how your last videos did, 40 at most: each one's title, its niche, its views in the first week and where that stands against your channel's usual. The text model looks for what the best ones share and proposes more of that, copying none of them. A line under **Suggest ideas** says how many videos count. **Suggest in the line of a style** learns from them too, within the style's territory. With none, nothing of this is sent and the ideas come from the channel, the niche and its research alone. It is the same list the ranking reads for [past performance](#reasons).
 
 <a id="in-line"></a>
 ## Suggest in the line of a style
 
-**Suggest in the line of a style** ([show me](bardo:show/themes#themes-in-line)) shows beside **Suggest ideas** when a [learned style](styles.md) of the project, or a global one, has a **Themes** section. Pick the style (the channel's [default style](channels.md#default-style) comes first when it has one) and **Suggest**: Claude proposes 10 new ideas in the style's territory, its subjects, kinds of angle and patterns of title and hook, written for the channel as any suggestion is. The subjects of the style's reference videos go with the request as ones never to retell, with every name the style keeps out of Themes left out ([Names kept out](styles.md#names)). The style's own name is not sent.
+**Suggest in the line of a style** ([show me](bardo:show/themes#themes-in-line)) shows beside **Suggest ideas** when a [learned style](styles.md) of the project, or a global one, has a **Themes** section. Pick the style (the channel's [default style](channels.md#default-style) comes first when it has one) and **Suggest**: the text model proposes 10 new ideas in the style's territory, its subjects, kinds of angle and patterns of title and hook, written for the channel as any suggestion is. The subjects of the style's reference videos go with the request as ones never to retell, with every name the style keeps out of Themes left out ([Names kept out](styles.md#names)). The style's own name is not sent.
 
 The decision engine ranks these ideas as it ranks any, with the same reasons. Each card says **In the line of** and the style's name, as it was named then. Approving one starts a video as any idea does: the style is not set on it, so the video follows its channel's default style or the one you choose for it ([Style for this video](projects.md#learned-style)). A plain **Suggest ideas** sends nothing of any style, even on a channel with a default style.
 

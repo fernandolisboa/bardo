@@ -968,6 +968,7 @@ impl ProjectsScreen {
                 .into_any_element()
         });
         let failure = view.and_then(SceneChatView::failure).map(|failure| {
+            let _named = bardo_app::naming_who_failed(failure);
             kit::notice(
                 Tone::Danger,
                 failed_line(bardo, Text::SceneChatReplyFailed, failure),
@@ -1117,6 +1118,8 @@ impl ProjectsScreen {
         let theme = cx.theme();
         let message = &line.message;
         let request = message.is_request();
+        // A reply keeps the name of who wrote it, whoever writes now.
+        let _named = line.by.map(bardo_app::naming);
         let who = if request {
             Text::SceneChatYou
         } else {

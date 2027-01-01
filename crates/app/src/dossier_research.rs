@@ -657,12 +657,9 @@ struct BibleAnswer {
 /// The entries of a story bible's answer, at most [`BIBLE_ENTRIES_MAX`],
 /// and how many of those were left out because their kind is not one
 /// Bardo knows.
-fn read_bible(answer: &str) -> Result<(Vec<BibleEntry>, usize), JobFailure> {
+fn read_bible(answer: &str, by: Option<Provider>) -> Result<(Vec<BibleEntry>, usize), JobFailure> {
     let answer: BibleAnswer = serde_json::from_str(answer).map_err(|e| {
-        JobFailure::new(
-            JobFailureKind::UnexpectedAnswer,
-            format!("Claude: the story bible is not usable ({e})"),
-        )
+        crate::text_choice::unusable(by, format!("the story bible is not usable ({e})"))
     })?;
     let filled = |text: String| {
         let text = text.trim().to_owned();
@@ -716,12 +713,9 @@ struct WritingAnswer {
 type Plan = (Vec<String>, Vec<(String, String)>);
 
 /// The questions and terms in a planning call's answer.
-fn read_plan(answer: &str) -> Result<Plan, JobFailure> {
+fn read_plan(answer: &str, by: Option<Provider>) -> Result<Plan, JobFailure> {
     let answer: PlanAnswer = serde_json::from_str(answer).map_err(|e| {
-        JobFailure::new(
-            JobFailureKind::UnexpectedAnswer,
-            format!("Claude: the dossier's plan is not usable ({e})"),
-        )
+        crate::text_choice::unusable(by, format!("the dossier's plan is not usable ({e})"))
     })?;
     Ok((
         answer
@@ -741,12 +735,12 @@ fn read_plan(answer: &str) -> Result<Plan, JobFailure> {
 /// The entries in a writing call's answer, and how many were left out
 /// because their mark or kind is not one Bardo knows; what the sources of
 /// the others are worth is decided when the dossier takes them in.
-fn read_entries(answer: &str) -> Result<(Vec<WrittenEntry>, usize), JobFailure> {
+fn read_entries(
+    answer: &str,
+    by: Option<Provider>,
+) -> Result<(Vec<WrittenEntry>, usize), JobFailure> {
     let answer: WritingAnswer = serde_json::from_str(answer).map_err(|e| {
-        JobFailure::new(
-            JobFailureKind::UnexpectedAnswer,
-            format!("Claude: the dossier's entries are not usable ({e})"),
-        )
+        crate::text_choice::unusable(by, format!("the dossier's entries are not usable ({e})"))
     })?;
     let filled = |text: String| {
         let text = text.trim().to_owned();
@@ -1248,7 +1242,7 @@ impl JobHandler for DossierResearchHandler {
                 continue;
             }
             if let Some(answer) = saved.planned.as_ref().filter(|_| !saved.planned_taken) {
-                let (questions, terms) = read_plan(answer)?;
+                let (questions, terms) = read_plan(answer, None)?;
                 let mut dossier = self.dossier(project)?;
                 let (asked, termed) = dossier.take_planned(&questions, &terms);
                 self.dossiers.save_dossier(&dossier).map_err(unexpected)?;
@@ -1319,7 +1313,7 @@ impl JobHandler for DossierResearchHandler {
             return Ok(());
         }
         let (entries, unknown) = match &saved.written {
-            Some(answer) => read_entries(answer)?,
+            Some(answer) => read_entries(answer, None)?,
             None => {
                 let dossier = self.dossier(project)?;
                 let topic = self.topic(&video, &dossier)?;
@@ -1429,7 +1423,7 @@ impl DossierResearchHandler {
             return Ok(());
         }
         let (entries, unknown) = match &saved.written {
-            Some(answer) => read_bible(answer)?,
+            Some(answer) => read_bible(answer, None)?,
             None => {
                 let dossier = self.dossier(project)?;
                 // Fiction was unticked while nothing of it was kept (a
@@ -1442,14 +1436,14 @@ impl DossierResearchHandler {
                 }
                 let topic = bible_topic(self.topic(video, &dossier)?, &dossier);
                 let request = bible_request(&topic, &dossier, instruction);
-                let answer = self.ask(
+                let (answer, by) = self.ask(
                     &request,
                     CostPurpose::StoryBible,
                     project,
                     cx.id(),
                     &cx.stop(),
                 )?;
-                let entries = read_bible(&answer)?;
+                let entries = read_bible(&answer, Some(by))?;
                 // Kept only once it reads as entries.
                 saved.written = Some(answer);
                 cx.save_checkpoint(to_json(&saved), Progress::of(1, 2))
@@ -1713,7 +1707,7 @@ impl DossierResearchHandler {
         project: VideoProjectId,
         job: JobId,
         stop: &Stop,
-    ) -> Result<String, JobFailure> {
+    ) -> Result<(String, Provider), JobFailure> {
         let key = self.key()?;
         let call = PlannedCall::text(purpose, request);
         let paying = self.costs.paying_for_project(job, &call, project)?;
@@ -1738,7 +1732,7 @@ impl DossierResearchHandler {
             },
             project,
         );
-        Ok(generated.text)
+        Ok((generated.text, generated.provider))
     }
 
     /// The planning call, after the first pass: its answer, once it reads
@@ -1752,8 +1746,8 @@ impl DossierResearchHandler {
         stop: &Stop,
     ) -> Result<String, JobFailure> {
         let request = planning_request(topic, first);
-        let answer = self.ask(&request, CostPurpose::DossierResearch, project, job, stop)?;
-        read_plan(&answer)?;
+        let (answer, by) = self.ask(&request, CostPurpose::DossierResearch, project, job, stop)?;
+        read_plan(&answer, Some(by))?;
         Ok(answer)
     }
 
@@ -1767,8 +1761,8 @@ impl DossierResearchHandler {
         stop: &Stop,
     ) -> Result<(String, (Vec<WrittenEntry>, usize)), JobFailure> {
         let request = writing_request(topic, passes);
-        let answer = self.ask(&request, CostPurpose::DossierWriting, project, job, stop)?;
-        let entries = read_entries(&answer)?;
+        let (answer, by) = self.ask(&request, CostPurpose::DossierWriting, project, job, stop)?;
+        let entries = read_entries(&answer, Some(by))?;
         Ok((answer, entries))
     }
 }

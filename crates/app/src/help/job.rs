@@ -108,12 +108,10 @@ pub(crate) struct HelpQuestionHandler {
 /// two calls, and each retry at most two more.
 const JOB_RECORDS: usize = 200;
 
-/// The reply did not read as the answer asked for.
+/// The reply did not read as the answer asked for. A kept reply may have
+/// been read back, so nobody is named.
 fn unusable(why: impl std::fmt::Display) -> JobFailure {
-    JobFailure::new(
-        JobFailureKind::UnexpectedAnswer,
-        format!("Claude: the answer is not usable ({why})"),
-    )
+    crate::text_choice::unusable(None, format!("the answer is not usable ({why})"))
 }
 
 impl JobHandler for HelpQuestionHandler {
@@ -132,7 +130,8 @@ impl JobHandler for HelpQuestionHandler {
         }
         let language = payload.sent.language;
         let guide = Guide::load(language);
-        let texts = Catalog::load(language);
+        let mut texts = Catalog::load(language);
+        texts.set_who_works(self.costs.text_provider(), self.costs.research_provider());
         let model = HelpModel::from_code_or_default(&payload.model).text_model();
         let mut kept = HelpKept::read(cx);
 

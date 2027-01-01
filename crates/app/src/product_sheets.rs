@@ -393,12 +393,9 @@ struct SheetAnswer {
 /// The sheet in a model's answer. A claim whose kind or source is not one
 /// Bardo knows is left out; where a claim comes from is checked when the
 /// sheet takes it in.
-fn read_sheet(answer: &str) -> Result<WrittenSheet, JobFailure> {
+fn read_sheet(answer: &str, by: Option<Provider>) -> Result<WrittenSheet, JobFailure> {
     let answer: SheetAnswer = serde_json::from_str(answer).map_err(|e| {
-        JobFailure::new(
-            JobFailureKind::UnexpectedAnswer,
-            format!("Claude: the product sheet is not usable ({e})"),
-        )
+        crate::text_choice::unusable(by, format!("the product sheet is not usable ({e})"))
     })?;
     let claims = answer
         .claims
@@ -588,7 +585,7 @@ impl JobHandler for ProductSheetHandler {
         // sheet is written from the brief the user last saved.
         let product = self.product(product_id)?;
         let written = match &saved.sheet {
-            Some(answer) => read_sheet(answer)?,
+            Some(answer) => read_sheet(answer, None)?,
             None => {
                 let (answer, written) =
                     self.write(&product, saved.notes.as_ref(), cx.id(), &cx.stop())?;
@@ -838,7 +835,7 @@ impl ProductSheetHandler {
             None,
             None,
         );
-        let written = read_sheet(&generated.text)?;
+        let written = read_sheet(&generated.text, Some(generated.provider))?;
         Ok((generated.text, written))
     }
 }
@@ -2281,7 +2278,7 @@ mod tests {
         let mut claims = usual_claims();
         claims.push(claim("Odd", "slogan", "brief", "", false));
         claims.push(claim("Odder", "feature", "rumor", "", false));
-        let written = read_sheet(&sheet_answer(claims)).unwrap();
+        let written = read_sheet(&sheet_answer(claims), None).unwrap();
         assert_eq!(written.claims.len(), 3);
         assert_eq!(written.text.restricted, None);
     }

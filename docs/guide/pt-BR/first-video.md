@@ -26,16 +26,16 @@ Em [Pesquisa](bardo:go/research), escolha o canal e digite alguns nichos ou pala
 <a id="theme"></a>
 ## 4. Escolha uma ideia de vídeo
 
-Em [Ideias](bardo:go/themes), peça ideias para um nicho. O Claude sugere títulos e ângulos, e o motor de decisão ranqueia as ideias pelo encaixe com o canal, pela tendência e pela concorrência, e também pelo desempenho dos seus vídeos quando já houver algum. Edite uma ideia, descarte ou aprove: **aprovar começa um projeto de vídeo**, e **Abrir vídeo** leva você até ele.
+Em [Ideias](bardo:go/themes), peça ideias para um nicho. O modelo de texto sugere títulos e ângulos, e o motor de decisão ranqueia as ideias pelo encaixe com o canal, pela tendência e pela concorrência, e também pelo desempenho dos seus vídeos quando já houver algum. Edite uma ideia, descarte ou aprove: **aprovar começa um projeto de vídeo**, e **Abrir vídeo** leva você até ele.
 
 <a id="project"></a>
 ## 5. Produza, etapa por etapa
 
 Um [projeto](bardo:go/videos) passa por etapas, mostradas no alto. Cada uma pode ser revisada e alterada antes da próxima:
 
-- **[Roteiro](bardo:go/videos/script)**: o Claude escreve a partir da ideia, do narrador e do canal, ou você [escreve o seu](script.md#own). Edite à vontade; uma versão nova espera ao lado da atual até você aceitar.
+- **[Roteiro](bardo:go/videos/script)**: o modelo de texto escreve a partir da ideia, do narrador e do canal, ou você [escreve o seu](script.md#own). Edite à vontade; uma versão nova espera ao lado da atual até você aceitar.
 - **[Narração](bardo:go/videos/narration)**: o narrador lê o roteiro, com o tempo de cada palavra. Você também pode importar a sua própria gravação.
-- **[Cenas](bardo:go/videos/scenes)**: o Claude divide a narração em cenas, cada uma com um prompt de imagem que você pode editar, e cada cena ganha a sua imagem.
+- **[Cenas](bardo:go/videos/scenes)**: o modelo de texto divide a narração em cenas, cada uma com um prompt de imagem que você pode editar, e cada cena ganha a sua imagem.
 - **[Clipes](bardo:go/videos/clips)**: vídeos curtos opcionais feitos a partir da imagem de uma cena, com o custo mostrado antes de gerar.
 
 Quando um roteiro ou uma narração muda, o que foi feito a partir deles aparece como desatualizado, então você sempre sabe o que gerar de novo.
@@ -55,7 +55,7 @@ Para a música, a etapa Roteiro escreve um prompt de música e, com um plano pag
 <a id="publish"></a>
 ## 8. Publique
 
-Na etapa [Publicação](bardo:go/videos/publish), o Claude escreve o título, a descrição e as tags de cada rede, e você edita dentro dos limites de cada uma. Depois, uma de duas:
+Na etapa [Publicação](bardo:go/videos/publish), o modelo de texto escreve o título, a descrição e as tags de cada rede, e você edita dentro dos limites de cada uma. Depois, uma de duas:
 
 - **Exportar** uma pasta por rede com o arquivo e um texto para copiar, e postar à mão; cole de volta o link do post para o Bardo acompanhar os números. Veja [Exportação](exporting.md).
 - **Enviar** para o YouTube, o Instagram Reels ou o TikTok (como rascunho que você termina no app do TikTok), depois de conectar a conta do canal em [Contas](bardo:go/accounts), com o seu próprio app salvo em [Configurações › Redes](app-credentials.md). Todo envio passa antes por uma revisão, e os do YouTube e do Instagram podem ser agendados. Veja [Envio e agendamento](uploading.md).

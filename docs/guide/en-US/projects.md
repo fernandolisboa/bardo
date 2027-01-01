@@ -53,7 +53,7 @@ What the cap has to say that needs you (the default cap offered to an older vide
 <a id="narrator"></a>
 ## The narrator
 
-The narrator reads the video's narration, and its tone and script style shape the script Claude writes. A project uses its channel's default narrator until you pick another one in **Narrator**, for this video only. Change the channel's default on [Channels](bardo:go/channels); create and tune narrators on [Narrators](personas.md).
+The narrator reads the video's narration, and its tone and script style shape the script the text model writes. A project uses its channel's default narrator until you pick another one in **Narrator**, for this video only. Change the channel's default on [Channels](bardo:go/channels); create and tune narrators on [Narrators](personas.md).
 
 <a id="format"></a>
 ## Short or long

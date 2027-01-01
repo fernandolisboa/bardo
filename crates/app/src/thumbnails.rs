@@ -402,9 +402,9 @@ impl ThumbnailHandler {
             project,
         );
         let not_usable = |detail: String| {
-            JobFailure::new(
-                JobFailureKind::UnexpectedAnswer,
-                format!("Claude: the thumbnail is not usable ({detail})"),
+            crate::text_choice::unusable(
+                Some(generated.provider),
+                format!("the thumbnail is not usable ({detail})"),
             )
         };
         let answer: Answer =

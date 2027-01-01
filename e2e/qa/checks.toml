@@ -24381,6 +24381,53 @@ route = "journey"
 ticket = 535
 evidence = ["screen"]
 
+[[line]]
+id = "Q1055"
+work = "models-per-video"
+title = "Texts name the AI in use"
+issues = [1055]
+built = true
+
+[[check]]
+id = "Q1055.01"
+text = "With OpenAI picked for Text and for Research on the web in Settings, go through Ideas, Script, Scenes, Music, Publish with its metadata, thumbnail and chapters, Products and the Dossier, in both languages: every text that says who writes or researches names OpenAI, as **an OpenAI** in English and **a OpenAI**, **da OpenAI**, **ela** in Portuguese, and none names Claude. Back on Claude, each reads as before."
+place = "Ideas, Script, Scenes, Publish, Products, Dossier"
+route = "journey"
+ticket = 534
+evidence = ["screen"]
+
+[[check]]
+id = "Q1055.02"
+text = "Claude writes in Settings and one video has Gemini as its own text model: the texts of its stages, its dossier and the tours opened over it name Gemini; Ideas, and another video, still name Claude. With Research on the web on OpenAI, the dossier's research names OpenAI and the entries it writes name Gemini."
+place = "Videos, Dossier, Ideas"
+route = "journey"
+ticket = 535
+evidence = ["screen"]
+
+[[check]]
+id = "Q1055.03"
+text = "Ask for a change in a scene's chat with Claude, change the video's text model to an OpenAI one and ask again: each reply is signed by who wrote it, and the first keeps Claude's name. An answer that cannot be used says it was OpenAI that did not reply, and its job in Jobs says OpenAI too."
+place = "Scenes, Jobs"
+route = "journey"
+ticket = 535
+evidence = ["screen", "state"]
+
+[[check]]
+id = "Q1055.04"
+text = "With an OpenAI picture model on a video, the line over its scenes says GPT Image draws them and OpenAI bills them, and a character's look names the picture model of Settings."
+place = "Scenes, World"
+route = "journey"
+ticket = 535
+evidence = ["screen"]
+
+[[check]]
+id = "Q1055.05"
+text = "The texts of this line with OpenAI picked, in Portuguese and English, in the three interface styles, at 1260 x 780 and 640 x 600: each reads whole or wraps, and no button is cut."
+place = "Script, Scenes, Publish, Products"
+route = "journey"
+ticket = 533
+evidence = ["screen"]
+
 # ==== models
 #
 # The models each provider's work is done with, as they are replaced by

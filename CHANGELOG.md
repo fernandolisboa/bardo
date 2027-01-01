@@ -1328,6 +1328,14 @@ with the same issue numbers; `cargo test -p xtask` checks that the two match.
 - **AI models of each video**, under Settings › Who does the work, set to **Always
   the channel's** makes every video with its channel's models (#607).
 
+- **Texts on screen name the AI you picked** (#1055): about seventy texts,
+  tours included, said that Claude writes, researches or answers whoever
+  was picked. They now name the provider in use, the video's own when it
+  has one, and the picture model where they tell who draws. A reply in a
+  scene's chat keeps the name of who wrote it, and a failed job says
+  which provider gave the answer it could not use. The guide says *the
+  text model* instead of a name.
+
 ### AI checks
 
 - **What was written can be checked by another model** (#787): **AI

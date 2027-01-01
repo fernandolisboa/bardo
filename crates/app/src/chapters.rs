@@ -351,9 +351,9 @@ impl ChaptersHandler {
             project,
         );
         let not_usable = |detail: String| {
-            JobFailure::new(
-                JobFailureKind::UnexpectedAnswer,
-                format!("Claude: the chapters are not usable ({detail})"),
+            crate::text_choice::unusable(
+                Some(generated.provider),
+                format!("the chapters are not usable ({detail})"),
             )
         };
         let answer: Answer =

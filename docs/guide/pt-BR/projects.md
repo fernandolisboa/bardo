@@ -53,7 +53,7 @@ O que o teto tem a dizer e precisa de você (o teto padrão oferecido a um víde
 <a id="narrator"></a>
 ## O narrador
 
-O narrador lê a narração do vídeo, e o tom e o estilo de roteiro dele dão forma ao roteiro que o Claude escreve. Um projeto usa o narrador padrão do canal até você escolher outro em **Narrador**, só para este vídeo. Mude o padrão do canal em [Canais](bardo:go/channels); crie e ajuste narradores em [Narradores](personas.md).
+O narrador lê a narração do vídeo, e o tom e o estilo de roteiro dele dão forma ao roteiro que o modelo de texto escreve. Um projeto usa o narrador padrão do canal até você escolher outro em **Narrador**, só para este vídeo. Mude o padrão do canal em [Canais](bardo:go/channels); crie e ajuste narradores em [Narradores](personas.md).
 
 <a id="format"></a>
 ## Short ou longo

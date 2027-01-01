@@ -998,6 +998,11 @@ impl CostBook {
         (call.purpose == CostPurpose::CustomScenes).then(|| self.route.choice.writing_scenes())
     }
 
+    /// Who writes text now.
+    pub(crate) fn text_provider(&self) -> bardo_domain::TextProvider {
+        self.route.choice.text()
+    }
+
     /// Who researches on the web now (#570).
     pub(crate) fn research_provider(&self) -> bardo_domain::ResearchProvider {
         self.route.choice.research()

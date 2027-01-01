@@ -26,16 +26,16 @@ On [Research](bardo:go/research), pick the channel and enter a few seed niches o
 <a id="theme"></a>
 ## 4. Pick a video idea
 
-On [Ideas](bardo:go/themes), ask for ideas for a niche. Claude suggests titles and angles, and the decision engine ranks them by fit with the channel, trend and competition, plus how your past videos did once you have some. Edit an idea, discard it, or approve it: **approving starts a video project**, and **Open video** takes you to it.
+On [Ideas](bardo:go/themes), ask for ideas for a niche. The text model suggests titles and angles, and the decision engine ranks them by fit with the channel, trend and competition, plus how your past videos did once you have some. Edit an idea, discard it, or approve it: **approving starts a video project**, and **Open video** takes you to it.
 
 <a id="project"></a>
 ## 5. Produce it, stage by stage
 
 A [project](bardo:go/videos) moves through stages, shown across its top. Each one can be reviewed and changed before the next:
 
-- **[Script](bardo:go/videos/script)**: Claude writes it from the idea, the narrator and the channel, or you [write it yourself](script.md#own). Edit it freely; a new version waits beside the current one until you accept it.
+- **[Script](bardo:go/videos/script)**: the text model writes it from the idea, the narrator and the channel, or you [write it yourself](script.md#own). Edit it freely; a new version waits beside the current one until you accept it.
 - **[Narration](bardo:go/videos/narration)**: the narrator reads the script, with the timing of every word. You can also import your own recording.
-- **[Scenes](bardo:go/videos/scenes)**: Claude splits the narration into scenes, each with an image prompt you can edit, and each scene gets its image.
+- **[Scenes](bardo:go/videos/scenes)**: the text model splits the narration into scenes, each with an image prompt you can edit, and each scene gets its image.
 - **[Clips](bardo:go/videos/clips)**: optional short videos made from a scene's image, with the cost shown before you generate.
 
 When a script or a narration changes, what was made from it shows as out of date, so you always know what to generate again.
@@ -55,7 +55,7 @@ For the music, the Script stage writes a music prompt and, with a paid ElevenLab
 <a id="publish"></a>
 ## 8. Publish
 
-At the [Publish](bardo:go/videos/publish) stage Claude writes each network's title, description and tags, which you edit within each network's limits. Then either:
+At the [Publish](bardo:go/videos/publish) stage the text model writes each network's title, description and tags, which you edit within each network's limits. Then either:
 
 - **Export** a folder per network with the file and a text file to copy from, and post by hand; paste the post's link back so Bardo can follow its numbers. See [Exporting](exporting.md).
 - **Upload** to YouTube, Instagram Reels or TikTok (as a draft you finish in the TikTok app), once the channel's account is connected on [Accounts](bardo:go/accounts) with your own app saved in [Settings › Networks](app-credentials.md). Every upload shows a review first, and YouTube and Instagram uploads can be scheduled. See [Uploading and scheduling](uploading.md).

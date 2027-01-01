@@ -542,7 +542,7 @@ pub use take_stands::{TakePart, TakeStand, TestStand, making_held};
 pub use templates::{TemplateError, TemplateInUse, default_template};
 pub use text_choice::{
     AiChoice, AiChoiceError, OtherProviders, TextResearcher, TextWriter, Writing, main_models,
-    model_name, working_with, writing_with,
+    model_name, naming, naming_who_failed, working_with, writing_with,
 };
 pub use themes::{LineStyle, NicheStanding, SUGGESTIONS_PER_RUN, ThemeError, ThemesView};
 pub use thumbnails::{
@@ -1592,7 +1592,7 @@ impl Bardo {
         let others = jobs.runners(now.checked_sub(RUNNER_ALIVE).unwrap_or(now))?;
         let opened_at = running_since(now, &others);
         let mut catalog = Catalog::load(profile.ui_language);
-        catalog.set_text_provider(profile.text_provider);
+        catalog.set_who_works(profile.text_provider, profile.research_provider);
         let guide = Guide::load(profile.ui_language);
         let tours = TourBook::load(profile.id, tours);
         let redactor = Redactor::new();
@@ -2554,7 +2554,8 @@ impl Bardo {
         self.profiles.save(&updated)?;
         self.profile = updated;
         self.catalog = Catalog::load(language);
-        self.catalog.set_text_provider(self.profile.text_provider);
+        self.catalog
+            .set_who_works(self.profile.text_provider, self.profile.research_provider);
         self.guide = Guide::load(language);
         Ok(())
     }

@@ -13,12 +13,12 @@ tour: language-settings
 <a id="language"></a>
 ## Idioma da interface
 
-O idioma da interface define as palavras do próprio Bardo: as telas, as mensagens e este guia. Num perfil novo ele segue o Windows quando o Windows está em português, e fica em inglês nos outros casos. Ele não muda o que o Claude escreve para um canal: isso segue o idioma do próprio canal, definido em [Canais](channels.md#market).
+O idioma da interface define as palavras do próprio Bardo: as telas, as mensagens e este guia. Num perfil novo ele segue o Windows quando o Windows está em português, e fica em inglês nos outros casos. Ele não muda o que o modelo de texto escreve para um canal: isso segue o idioma do próprio canal, definido em [Canais](channels.md#market).
 
 <a id="help-model"></a>
 ## Pergunte ao Bardo
 
-Qual modelo responde o [Pergunte ao Bardo](ask-bardo.md): o **modelo rápido** (o padrão), que responde em poucos segundos por uma fração de centavo por pergunta, ou o **modelo principal**, com que o Bardo escreve todo o resto, mais lento e alguns centavos por pergunta. Os dois são pagos com a chave do Claude do app, e cada pergunta mostra o preço antes de você perguntar. [Mostre para mim](bardo:show/settings/language#appearance-help-model).
+Qual modelo responde o [Pergunte ao Bardo](ask-bardo.md): o **modelo rápido** (o padrão), que responde em poucos segundos por uma fração de centavo por pergunta, ou o **modelo principal**, com que o Bardo escreve todo o resto, mais lento e alguns centavos por pergunta. Os dois são pagos com a chave do app para o seu modelo de texto, e cada pergunta mostra o preço antes de você perguntar. [Mostre para mim](bardo:show/settings/language#appearance-help-model).
 
 <a id="tours"></a>
 ## Dicas

@@ -471,6 +471,23 @@ impl crate::Bardo {
         })
     }
 
+    /// Who draws `video`'s pictures now (Settings' model with none), as a
+    /// text names them: the model's family, and who bills it (#1055).
+    pub fn picture_maker(&self, video: Option<VideoProjectId>) -> (String, &'static str) {
+        let model = self.estimate_picture_model(video);
+        let family = self
+            .pictures
+            .images
+            .models()
+            .into_iter()
+            .find(|offered| offered.id == model)
+            .map_or_else(
+                || model.model().to_owned(),
+                |offered| offered.name.family().to_owned(),
+            );
+        (family, provider_name(model.provider()))
+    }
+
     /// Whether the picture model picked for `video` is still offered.
     pub(crate) fn picture_model_offered(
         &self,

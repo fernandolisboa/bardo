@@ -448,6 +448,7 @@ impl ScriptHandler {
             project,
         );
         let now = SystemTime::now();
+        let by = generated.provider;
         let generation = Generation {
             id: GenerationId::new(),
             owner: self.owner,
@@ -463,10 +464,7 @@ impl ScriptHandler {
             job: Some(job),
         };
         let generated = GeneratedScript::new(generation).map_err(|error| {
-            JobFailure::new(
-                JobFailureKind::UnexpectedAnswer,
-                format!("Claude: the script is not usable ({error:?})"),
-            )
+            crate::text_choice::unusable(Some(by), format!("the script is not usable ({error:?})"))
         })?;
 
         let text = generated.text().clone();

@@ -2140,6 +2140,8 @@ impl ChannelsScreen {
             .wide();
         let niche = FormField::new(tr(bardo, Text::ChannelNiche), kit::input(&self.niche))
             .error(error_for(NICHE_ERRORS));
+        // The notes are read by who writes this channel's videos.
+        let writing = bardo_app::writing_with(self.text_model.clone());
         let look_fields = [
             FormField::new(
                 tr(bardo, Text::ChannelStyle),
@@ -2159,6 +2161,7 @@ impl ChannelsScreen {
             )
             .error(error_for(AESTHETIC_NOTES_ERRORS)),
         ];
+        drop(writing);
         let market = [
             FormField::new(
                 tr(bardo, Text::ChannelLanguage),

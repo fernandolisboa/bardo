@@ -371,9 +371,9 @@ impl ProductConceptHandler {
             None,
         );
         let answer: Answer = serde_json::from_str(&generated.text).map_err(|e| {
-            JobFailure::new(
-                JobFailureKind::UnexpectedAnswer,
-                format!("Claude: the concept prompt is not usable ({e})"),
+            crate::text_choice::unusable(
+                Some(generated.provider),
+                format!("the concept prompt is not usable ({e})"),
             )
         })?;
         let prompt = answer
@@ -382,9 +382,9 @@ impl ProductConceptHandler {
             .collect::<Vec<_>>()
             .join(" ");
         if prompt.is_empty() {
-            return Err(JobFailure::new(
-                JobFailureKind::UnexpectedAnswer,
-                "Claude: the concept prompt is empty",
+            return Err(crate::text_choice::unusable(
+                Some(generated.provider),
+                "the concept prompt is empty",
             ));
         }
         Ok(Written {

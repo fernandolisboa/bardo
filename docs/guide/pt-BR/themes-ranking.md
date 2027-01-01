@@ -8,7 +8,7 @@ tour: themes
 
 # Ideias e ranqueamento
 
-[Ideias](bardo:go/themes) transforma um nicho em ideias de vídeo. O Claude escreve as ideias; o motor de decisão (TypeSafe) as ranqueia para o seu canal, com os motivos; você decide quais viram vídeo. Você precisa de uma chave do Claude para receber ideias e de uma chave da TypeSafe para ranqueá-las ([Suas chaves de API](api-keys.md#providers)). [Mostre a tela para mim](bardo:tour/themes).
+[Ideias](bardo:go/themes) transforma um nicho em ideias de vídeo. O modelo de texto escreve as ideias; o motor de decisão (TypeSafe) as ranqueia para o seu canal, com os motivos; você decide quais viram vídeo. Você precisa de uma chave do modelo de texto para receber ideias e de uma chave da TypeSafe para ranqueá-las ([Suas chaves de API](api-keys.md#providers)). [Mostre a tela para mim](bardo:tour/themes).
 
 <a id="pick"></a>
 ## Canal, nicho e formato
@@ -22,7 +22,7 @@ Os números da pesquisa são os do formato escolhido, ou de vídeos de qualquer 
 <a id="suggest"></a>
 ## Sugerir ideias e ranquear de novo
 
-**Sugerir ideias** pede ao Claude 10 ideias para vídeos do formato escolhido, escritas para o nicho, o público, o estilo e o idioma do canal: as de um Short cabem num momento contado por inteiro, as de um vídeo longo têm o bastante para abrir uma pergunta depois da outra. Cada ideia tem um título, um ângulo e a **primeira frase** do vídeo, as palavras com que o narrador abre. Depois, o motor de decisão ranqueia todas as ideias do nicho que ainda não têm ranqueamento. As duas coisas rodam como tarefa; o custo estimado aparece antes de você começar, e um orçamento definido em [Custos](bardo:go/costs) pergunta antes quando a execução passaria dele.
+**Sugerir ideias** pede ao modelo de texto 10 ideias para vídeos do formato escolhido, escritas para o nicho, o público, o estilo e o idioma do canal: as de um Short cabem num momento contado por inteiro, as de um vídeo longo têm o bastante para abrir uma pergunta depois da outra. Cada ideia tem um título, um ângulo e a **primeira frase** do vídeo, as palavras com que o narrador abre. Depois, o motor de decisão ranqueia todas as ideias do nicho que ainda não têm ranqueamento. As duas coisas rodam como tarefa; o custo estimado aparece antes de você começar, e um orçamento definido em [Custos](bardo:go/costs) pergunta antes quando a execução passaria dele.
 
 **Ranquear de novo** aparece quando há ideias esperando: as que você editou, as cujo ranqueamento falhou ou as ranqueadas antes de os seus vídeos terem números. Ele ranqueia só essas, sem pedir ideias novas.
 
@@ -31,12 +31,12 @@ Um ranqueamento é feito com dados do YouTube, então vai embora junto com eles 
 <a id="learning"></a>
 ## Ideias que aprendem com os seus resultados
 
-As ideias aprendem com os resultados do próprio canal. Quando um vídeo publicado tem dois dias e os números dele foram sincronizados, o pedido conta ao Claude como foram os seus últimos vídeos, 40 no máximo: o título de cada um, o nicho, as visualizações da primeira semana e onde isso fica em relação ao normal do canal. O Claude procura o que os melhores têm em comum e propõe mais disso, sem copiar nenhum. Uma linha abaixo de **Sugerir ideias** diz quantos vídeos contam. **Sugerir na linha de um estilo** também aprende com eles, dentro do território do estilo. Sem nenhum, nada disso é enviado, e as ideias saem só do canal, do nicho e da pesquisa dele. É a mesma lista que o ranqueamento lê para o [desempenho passado](#reasons).
+As ideias aprendem com os resultados do próprio canal. Quando um vídeo publicado tem dois dias e os números dele foram sincronizados, o pedido conta ao modelo de texto como foram os seus últimos vídeos, 40 no máximo: o título de cada um, o nicho, as visualizações da primeira semana e onde isso fica em relação ao normal do canal. O modelo de texto procura o que os melhores têm em comum e propõe mais disso, sem copiar nenhum. Uma linha abaixo de **Sugerir ideias** diz quantos vídeos contam. **Sugerir na linha de um estilo** também aprende com eles, dentro do território do estilo. Sem nenhum, nada disso é enviado, e as ideias saem só do canal, do nicho e da pesquisa dele. É a mesma lista que o ranqueamento lê para o [desempenho passado](#reasons).
 
 <a id="in-line"></a>
 ## Sugerir na linha de um estilo
 
-**Sugerir na linha de um estilo** ([mostrar](bardo:show/themes#themes-in-line)) aparece ao lado de **Sugerir ideias** quando um [estilo aprendido](styles.md) do projeto, ou um global, tem seção **Temas**. Escolha o estilo (o [estilo padrão](channels.md#default-style) do canal vem primeiro quando ele tem um) e clique em **Sugerir**: o Claude propõe 10 ideias novas no território do estilo, os assuntos, os tipos de ângulo e os padrões de título e de gancho, escritas para o canal como qualquer sugestão. Os assuntos dos vídeos de referência do estilo vão junto no pedido como assuntos que nunca devem ser recontados, sem nenhum nome que o estilo deixa de fora de Temas ([Os nomes ficam de fora](styles.md#names)). O nome do próprio estilo não é enviado.
+**Sugerir na linha de um estilo** ([mostrar](bardo:show/themes#themes-in-line)) aparece ao lado de **Sugerir ideias** quando um [estilo aprendido](styles.md) do projeto, ou um global, tem seção **Temas**. Escolha o estilo (o [estilo padrão](channels.md#default-style) do canal vem primeiro quando ele tem um) e clique em **Sugerir**: o modelo de texto propõe 10 ideias novas no território do estilo, os assuntos, os tipos de ângulo e os padrões de título e de gancho, escritas para o canal como qualquer sugestão. Os assuntos dos vídeos de referência do estilo vão junto no pedido como assuntos que nunca devem ser recontados, sem nenhum nome que o estilo deixa de fora de Temas ([Os nomes ficam de fora](styles.md#names)). O nome do próprio estilo não é enviado.
 
 O motor de decisão ranqueia essas ideias como ranqueia qualquer uma, com os mesmos motivos. Cada cartão diz **Na linha de** e o nome do estilo, como ele se chamava então. Aprovar uma inicia um vídeo como qualquer ideia: o estilo não é definido nele, então o vídeo segue o estilo padrão do canal ou o que você escolher para ele ([Estilo deste vídeo](projects.md#learned-style)). Um **Sugerir ideias** simples não envia nada de estilo nenhum, mesmo num canal com estilo padrão.
 

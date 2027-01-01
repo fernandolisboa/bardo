@@ -1394,6 +1394,15 @@ as versões anteriores estão só no `CHANGELOG.md`.
 - **Modelos de IA de cada vídeo**, em Configurações › Quem faz o trabalho, em
   **Sempre os do canal** faz todo vídeo com os modelos do canal (#607).
 
+- **Os textos na tela dizem a IA que você escolheu** (#1055): cerca de
+  setenta textos, com os dos tours, diziam que o Claude escreve, pesquisa
+  ou responde, fosse quem fosse o escolhido. Agora eles dizem o provedor
+  em uso, o do próprio vídeo quando ele tem um, e o modelo de imagem onde
+  contam quem desenha. Uma resposta no chat de uma cena mantém o nome de
+  quem a escreveu, e uma tarefa que falhou diz qual provedor deu a
+  resposta que não serviu. O guia diz *o modelo de texto* em vez de um
+  nome.
+
 ### Revisão por IA
 
 - **O que foi escrito pode ser conferido por outro modelo** (#787):

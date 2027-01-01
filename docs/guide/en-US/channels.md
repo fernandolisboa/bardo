@@ -35,9 +35,9 @@ How the channel's videos should look and feel: the palette, the mood, the period
 
 How the channel's pictures are drawn. Pick one of 26 styles: Photorealistic, Cinematic film, Documentary photo, Vintage film, Film noir, 3D animation, 2D cartoon, Anime, Manga, Comic book, Storybook illustration, Watercolor, Oil painting, Pencil sketch, Ink drawing, Flat vector, Paper cut-out, Clay stop motion, Pixel art, Low poly, Isometric, Neon cyberpunk, Synthwave, Dark fantasy, Woodblock print and Chalkboard. The menu filters as you type.
 
-Bardo adds the style's own wording to every scene image, every cast portrait and the thumbnail's background, and tells Claude which style it is, so the scene prompts describe what is seen and leave the drawing to the style. Every image is asked for the same look in the same words, without any prompt having to repeat it. With a style chosen, keep the aesthetic notes to what the style does not decide: the mood, the period, what to avoid.
+Bardo adds the style's own wording to every scene image, every cast portrait and the thumbnail's background, and tells the text model which style it is, so the scene prompts describe what is seen and leave the drawing to the style. Every image is asked for the same look in the same words, without any prompt having to repeat it. With a style chosen, keep the aesthetic notes to what the style does not decide: the mood, the period, what to avoid.
 
-**From the channel's notes** adds nothing: the look comes from the aesthetic notes as Claude reads them and repeats them in each prompt, as every channel worked before styles. Channels made before styles keep it until you pick one.
+**From the channel's notes** adds nothing: the look comes from the aesthetic notes as the text model reads them and repeats them in each prompt, as every channel worked before styles. Channels made before styles keep it until you pick one.
 
 Each project follows its channel's style unless it picks its own ([Projects](projects.md#style)). Changing the style draws nothing and changes nothing already drawn; the [Scenes](scenes.md#style) stage says how many scenes are in another style and offers to draw them again. That holds for every video that follows the channel, finished ones included: a video you want to keep as it is needs nothing, and one still being drawn continues in the new style unless you pick the earlier one on the project.
 
@@ -60,7 +60,7 @@ The [narrator](personas.md) of the channel's videos: its voice, tone and script 
 - **Short (9:16, under a minute)**: a vertical video of 45 to 60 seconds, which every network takes. New channels start here.
 - **Long (16:9, 8 to 10 min)**: a wide video of 8 to 10 minutes, for YouTube. The other networks keep their presets (vertical, except Kick's 16:9), and a cut longer than one of them takes is [blocked](render.md#gates) for that network alone, so a long video is really a YouTube video.
 
-The format decides how long Claude writes the script, the shape the scene images and clips are made in, the shape of a new cut in the editor and which [render preset](render.md#targets) YouTube uses. It also sets the length of the videos [Research](niche-research.md#format) measures. Each project follows its channel's format unless it picks the other ([Projects](projects.md#format)). Changing it applies to what is made next; scripts, images and cuts already made keep their shape.
+The format decides how long the text model writes the script, the shape the scene images and clips are made in, the shape of a new cut in the editor and which [render preset](render.md#targets) YouTube uses. It also sets the length of the videos [Research](niche-research.md#format) measures. Each project follows its channel's format unless it picks the other ([Projects](projects.md#format)). Changing it applies to what is made next; scripts, images and cuts already made keep their shape.
 
 <a id="production"></a>
 ## Production mode

@@ -678,12 +678,12 @@ impl LookSection {
                         .gap_2()
                         .items_center()
                         .child(Spinner::new().small())
-                        .child(
-                            div()
-                                .text_body()
-                                .text_color(theme.muted_foreground)
-                                .child(tr(bardo, Text::LookDrawing)),
-                        )
+                        .child(div().text_body().text_color(theme.muted_foreground).child(
+                            bardo.text_with(
+                                Text::LookDrawing,
+                                &[("pictures", &bardo.picture_maker(None).0)],
+                            ),
+                        ))
                         .into_any_element(),
                 );
             }
@@ -736,7 +736,10 @@ impl LookSection {
                     .text_color(theme.muted_foreground)
                     .child(SharedString::from(bardo.text_with(
                         Text::LookDrawHint,
-                        &[("n", &view.template.number.to_string())],
+                        &[
+                            ("n", &view.template.number.to_string()),
+                            ("pictures", &bardo.picture_maker(None).0),
+                        ],
                     ))),
             )
             .child(

@@ -27,12 +27,12 @@ Uma chamada que não entregou nada ainda pode custar dinheiro, e ela é contada.
 
 A análise de um [vídeo de referência](styles.md#reference-videos) é paga ao Gemini por tokens, e um vídeo custa cerca de 100 tokens por segundo de trecho. Ela fica registrada no projeto do estilo e sem vídeo; a de um estilo global não tem projeto. O Bardo a confere com o orçamento do Gemini antes de o aprendizado começar, e o preço que ele mostra ali é o máximo em que a chamada chega a ser registrada.
 
-A **escrita de estilo** que vem depois é paga ao Claude por tokens: uma chamada por aprendizado, registrada do mesmo jeito. O preço dela aparece junto com o das análises antes da execução, e a execução confere os dois orçamentos uma vez só.
+A **escrita de estilo** que vem depois é paga ao provedor do seu modelo de texto por tokens: uma chamada por aprendizado, registrada do mesmo jeito. O preço dela aparece junto com o das análises antes da execução, e a execução confere os dois orçamentos uma vez só.
 
 <a id="ask-bardo"></a>
 ## Pergunte ao Bardo
 
-Uma pergunta ao [Pergunte ao Bardo](ask-bardo.md) é paga ao Claude com a chave do app, nunca com a de um projeto, e registrada sem projeto e sem canal, então o limite de gasto de um vídeo não a conta. A linha dela mostra o máximo que a pergunta pode custar antes de você perguntar, o orçamento do Claude do app é conferido com esse valor, e a resposta mostra o que foi cobrado.
+Uma pergunta ao [Pergunte ao Bardo](ask-bardo.md) é paga ao provedor do seu modelo de texto com a chave do app, nunca com a de um projeto, e registrada sem projeto e sem canal, então o limite de gasto de um vídeo não a conta. A linha dela mostra o máximo que a pergunta pode custar antes de você perguntar, o orçamento do app para esse provedor é conferido com esse valor, e a resposta mostra o que foi cobrado.
 
 <a id="cost-line"></a>
 ## O preço em um botão pago
@@ -82,7 +82,7 @@ Um passo pago que chamaria um modelo sem preço pergunta antes de começar e diz
 <a id="projects"></a>
 ## Gasto por projeto
 
-**Por projeto** mostra quanto cada [projeto](your-projects.md) gastou no mês, com a cor dele; chamadas feitas para nenhum projeto, como a amostra de voz de um narrador ou uma resposta do Pergunte ao Bardo (sempre paga com a chave do Claude do app, seja qual for o projeto aberto), contam como **Fora de projetos**. O filtro **Projeto** embaixo escolhe de quem são os canais e vídeos que **Por canal** e **Vídeos mais caros** mostram. Ele começa no projeto aberto; os números do topo e os orçamentos continuam sendo do perfil inteiro, porque os provedores cobram o perfil. Um custo guarda os nomes do projeto, do canal e do vídeo para que foi, como eram quando foi pago.
+**Por projeto** mostra quanto cada [projeto](your-projects.md) gastou no mês, com a cor dele; chamadas feitas para nenhum projeto, como a amostra de voz de um narrador ou uma resposta do Pergunte ao Bardo (sempre paga com a chave do app, seja qual for o projeto aberto), contam como **Fora de projetos**. O filtro **Projeto** embaixo escolhe de quem são os canais e vídeos que **Por canal** e **Vídeos mais caros** mostram. Ele começa no projeto aberto; os números do topo e os orçamentos continuam sendo do perfil inteiro, porque os provedores cobram o perfil. Um custo guarda os nomes do projeto, do canal e do vídeo para que foi, como eram quando foi pago.
 
 <a id="deleted"></a>
 ## Projetos e vídeos excluídos

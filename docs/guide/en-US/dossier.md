@@ -36,9 +36,9 @@ With **Real facts** ticked in a video whose look reads as a photograph (a photog
 <a id="research"></a>
 ## Researching the topic
 
-**Research** on the Research tab has Claude search the web about the topic, in **passes**. Each pass has one focus and makes at most 8 searches and reads at most 5 pages: first the **instruction** you typed for this run, if any (up to 300 characters, such as *what changed after 2020*), then an **overview** of the topic, then its **legends** when the video uses Myths and legends, then each [open question](#questions) in order. A run makes as many passes as its [depth](#research-depth) allows, and ends early when no focus is left. After the first pass, Claude plans up to five questions for later passes and up to twelve search terms for pictures and footage, which the [media search](#media) and the [media review](#media-review) use; web addresses are taken out of both.
+**Research** on the Research tab has the research model search the web about the topic, in **passes**. Each pass has one focus and makes at most 8 searches and reads at most 5 pages: first the **instruction** you typed for this run, if any (up to 300 characters, such as *what changed after 2020*), then an **overview** of the topic, then its **legends** when the video uses Myths and legends, then each [open question](#questions) in order. A run makes as many passes as its [depth](#research-depth) allows, and ends early when no focus is left. After the first pass, the text model plans up to five questions for later passes and up to twelve search terms for pictures and footage, which the [media search](#media) and the [media review](#media-review) use; web addresses are taken out of both.
 
-Then Claude writes the entries from every pass's notes, and Bardo takes them in:
+Then the text model writes the entries from every pass's notes, and Bardo takes them in:
 
 - A fact or a myth keeps only the pages a pass actually read; one with no such page is left out. A page a search result named is dated with the run.
 - An entry with a mark the video does not use, or a field over its limit, is left out.
@@ -73,7 +73,7 @@ The questions later passes look up, at most 30, each up to 200 characters. The f
 <a id="story-bible"></a>
 ## Story bible
 
-With **Fiction** ticked, **Write the story bible** on the Research tab has Claude invent the video's fiction in one call, with no web search: its characters (as persons), its places, the events of the plot in the order they happen (each with a *when* that orders it, such as *Day 3, at dawn*) and the rules of its world (as points). It writes at most 60 entries, every one marked Fiction, with no source, and waiting for you like any entry a model writes.
+With **Fiction** ticked, **Write the story bible** on the Research tab has the text model invent the video's fiction in one call, with no web search: its characters (as persons), its places, the events of the plot in the order they happen (each with a *when* that orders it, such as *Day 3, at dawn*) and the rules of its world (as points). It writes at most 60 entries, every one marked Fiction, with no source, and waiting for you like any entry a model writes.
 
 What the call reads is the title, the angle, the channel's niche, language and notes, and the marks; your **wish** for the story when you type one (up to 300 characters, such as *a lighthouse keeper's last winter*); the facts and myths you confirmed, which the story keeps exactly as they are; and the fiction you already confirmed, which it builds on and does not write again. Never the script or your files. A **dramatized** video, with Real facts and Fiction together, keeps its facts and invents around them; every post of it will say it contains dramatized scenes.
 

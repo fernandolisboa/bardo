@@ -16144,6 +16144,9 @@ fn source(language: UiLanguage) -> &'static str {
 /// Where a text names who writes Bardo's text (#570).
 const TEXT_PROVIDER: &str = "{text_provider}";
 
+/// Where a text names who researches on the web (#1055).
+const RESEARCH_PROVIDER: &str = "{research_provider}";
+
 /// The text providers' names, in `TextProvider::ALL` order: brands, the
 /// same in every language.
 const TEXT_PROVIDER_NAMES: [&str; 3] = ["Claude", "OpenAI", "Gemini"];
@@ -16157,6 +16160,70 @@ pub fn text_provider_name(provider: bardo_domain::TextProvider) -> &'static str 
     }
 }
 
+/// `provider` as people call it.
+pub fn research_provider_name(provider: bardo_domain::ResearchProvider) -> &'static str {
+    match provider {
+        bardo_domain::ResearchProvider::Claude => TEXT_PROVIDER_NAMES[0],
+        bardo_domain::ResearchProvider::OpenAi => TEXT_PROVIDER_NAMES[1],
+        bardo_domain::ResearchProvider::Google => TEXT_PROVIDER_NAMES[2],
+    }
+}
+
+/// The word before a name, in the form the name asks for (#1055): the texts
+/// are written for *Claude*, and "a Claude key" and "o Claude" read wrong
+/// with OpenAI, which takes "an" in English and is feminine in Portuguese.
+fn before_openai(language: UiLanguage, word: &str) -> Option<&'static str> {
+    Some(match (language, word) {
+        (UiLanguage::EnUs, "a") => "an",
+        (UiLanguage::EnUs, "A") => "An",
+        (UiLanguage::PtBr, "o") => "a",
+        (UiLanguage::PtBr, "O") => "A",
+        (UiLanguage::PtBr, "do") => "da",
+        (UiLanguage::PtBr, "ao") => "à",
+        (UiLanguage::PtBr, "pelo") => "pela",
+        (UiLanguage::PtBr, "no") => "na",
+        _ => return None,
+    })
+}
+
+/// Puts `name` after what `out` holds, with the article before it in the
+/// form the name asks for.
+fn push_name(language: UiLanguage, out: &mut String, name: &str) {
+    if name == TEXT_PROVIDER_NAMES[1]
+        && let Some(before) = out.strip_suffix(' ')
+    {
+        let start = before.rfind(|c: char| !c.is_alphabetic()).map_or(0, |at| {
+            at + before[at..].chars().next().map_or(1, char::len_utf8)
+        });
+        if let Some(word) = before_openai(language, &before[start..]) {
+            out.truncate(start);
+            out.push_str(word);
+            out.push(' ');
+        }
+    }
+    out.push_str(name);
+}
+
+/// `text` with every `placeholder` naming `name`, and every pronoun that
+/// stands for it (`{text_provider_ele}`, Portuguese only) in its gender.
+fn named(language: UiLanguage, text: &str, placeholder: &str, name: &str) -> String {
+    let mut parts = text.split(placeholder);
+    let mut out = parts.next().unwrap_or_default().to_owned();
+    for part in parts {
+        push_name(language, &mut out, name);
+        out.push_str(part);
+    }
+    let pronoun = if name == TEXT_PROVIDER_NAMES[1] {
+        "ela"
+    } else {
+        "ele"
+    };
+    out.replace(
+        &format!("{}_ele}}", placeholder.trim_end_matches('}')),
+        pronoun,
+    )
+}
+
 /// Strings of one language, keyed by dotted path (`app.name`).
 #[derive(Debug, Clone)]
 pub struct Catalog {
@@ -16165,6 +16232,8 @@ pub struct Catalog {
     /// The name `{text_provider}` stands for in a text that names who
     /// writes (#570): Claude until the user picks another.
     text_provider: &'static str,
+    /// The same of `{research_provider}` and who researches (#1055).
+    research_provider: &'static str,
 }
 
 /// A length on a clock: `0:34`, `12:05`, `1:02:09`. The same in every
@@ -16203,6 +16272,7 @@ impl Catalog {
             language,
             strings: strings.clone(),
             text_provider: TEXT_PROVIDER_NAMES[0],
+            research_provider: TEXT_PROVIDER_NAMES[0],
         }
     }
 
@@ -16214,9 +16284,15 @@ impl Catalog {
         })
     }
 
-    /// Names `provider` wherever a text says who writes.
-    pub fn set_text_provider(&mut self, provider: bardo_domain::TextProvider) {
-        self.text_provider = text_provider_name(provider);
+    /// Names `text` wherever a text says who writes, and `research`
+    /// wherever one says who researches on the web.
+    pub fn set_who_works(
+        &mut self,
+        text: bardo_domain::TextProvider,
+        research: bardo_domain::ResearchProvider,
+    ) {
+        self.text_provider = text_provider_name(text);
+        self.research_provider = research_provider_name(research);
     }
 
     pub fn language(&self) -> UiLanguage {
@@ -16235,10 +16311,18 @@ impl Catalog {
         #[cfg(feature = "qa-plant")]
         crate::plant::asked(&key);
         match self.strings.get(key.as_ref()) {
-            Some(text) if text.contains(TEXT_PROVIDER) => {
-                Cow::Owned(text.replace(TEXT_PROVIDER, self.who_writes()))
+            Some(text) => {
+                let mut text = Cow::Borrowed(text.as_str());
+                if text.contains(TEXT_PROVIDER) {
+                    let name = self.who_writes();
+                    text = Cow::Owned(named(self.language, &text, TEXT_PROVIDER, name));
+                }
+                if text.contains(RESEARCH_PROVIDER) {
+                    let name = self.research_provider;
+                    text = Cow::Owned(named(self.language, &text, RESEARCH_PROVIDER, name));
+                }
+                text
             }
-            Some(text) => Cow::Borrowed(text.as_str()),
             None => Cow::Owned(key.into_owned()),
         }
     }
@@ -16261,7 +16345,7 @@ impl Catalog {
             });
             match filled {
                 Some((value, close)) => {
-                    out.push_str(value);
+                    push_name(self.language, &mut out, value);
                     rest = &after[close + 1..];
                 }
                 None => {
@@ -24082,6 +24166,10 @@ pub(crate) mod tests {
         "network",
         "networks",
         "text_provider",
+        "text_provider_ele",
+        "research_provider",
+        "research_provider_ele",
+        "pictures",
         "provider",
         "name",
         "model",
@@ -25070,5 +25158,133 @@ pub(crate) mod tests {
         let en = Catalog::load(UiLanguage::EnUs);
         let pt = Catalog::load(UiLanguage::PtBr);
         assert_ne!(en.get(Text::AppTagline), pt.get(Text::AppTagline));
+    }
+
+    /// The texts that may name Claude whoever writes: the plan and the key
+    /// of Claude itself, the rows that list every provider, and the help's
+    /// own models. Anything else says `{text_provider}` or
+    /// `{research_provider}` (#1055).
+    const ABOUT_CLAUDE: &[&str] = &[
+        "job.use_plan",
+        "job.ran_on_plan",
+        "job.failure.plan_",
+        "job.failure.api_credits_used_up",
+        "provider.claude",
+        "scenes.custom.missing_key.claude",
+        "plan.hint",
+        "claude_plan.",
+        "checker.missing_key.claude",
+        "checker.gone.claude",
+        "ai_providers.text_other_hint",
+        "ai_providers.text.claude",
+        "ai_providers.research.claude",
+        "claude_route.",
+        "tour.keys.plan",
+        "tour.work-settings.text.body",
+        "tour.work-settings.research.body",
+        "tour.work-settings.route.body",
+        "first_steps.ai_nothing",
+        "ask.on_plan",
+        "help_model.description.quick",
+    ];
+
+    #[test]
+    fn a_text_names_claude_only_where_claude_is_what_it_is_about() {
+        let mut wrong = Vec::new();
+        for language in UiLanguage::ALL {
+            for (key, text) in Catalog::load(language).strings.iter() {
+                let about = ABOUT_CLAUDE.iter().any(|prefix| key.starts_with(prefix));
+                if text.contains("Claude") && !about {
+                    wrong.push(format!("{language} {key}: {text}"));
+                }
+            }
+        }
+        assert!(
+            wrong.is_empty(),
+            "say {{text_provider}} or {{research_provider}}, as another may be picked:\n{}",
+            wrong.join("\n")
+        );
+    }
+
+    #[test]
+    fn a_text_reads_right_with_each_who_may_work() {
+        use bardo_domain::{ResearchProvider, TextProvider};
+        for language in UiLanguage::ALL {
+            let mut catalog = Catalog::load(language);
+            for (text, research) in [
+                (TextProvider::Claude, ResearchProvider::OpenAi),
+                (TextProvider::OpenAi, ResearchProvider::Claude),
+                (TextProvider::Google, ResearchProvider::Claude),
+            ] {
+                catalog.set_who_works(text, research);
+                for key in all_texts() {
+                    let said = catalog.get(key);
+                    assert!(
+                        !said.contains("_provider"),
+                        "{language} {key:?} is left unfilled: {said}"
+                    );
+                    let words: Vec<&str> = said.split_whitespace().collect();
+                    for pair in words
+                        .windows(2)
+                        .filter(|pair| pair[1].starts_with("OpenAI"))
+                    {
+                        assert_eq!(
+                            before_openai(language, pair[0]),
+                            None,
+                            "{language} {key:?}: {said}"
+                        );
+                    }
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn who_writes_and_who_researches_are_named_apart() {
+        use bardo_domain::{ResearchProvider, TextProvider};
+        let mut en = Catalog::load(UiLanguage::EnUs);
+        let mut pt = Catalog::load(UiLanguage::PtBr);
+        assert_eq!(en.get(Text::ThumbnailWrite), "Write with Claude");
+        assert_eq!(pt.get(Text::ThumbnailWrite), "Escrever com o Claude");
+        for catalog in [&mut en, &mut pt] {
+            catalog.set_who_works(TextProvider::OpenAi, ResearchProvider::Claude);
+        }
+        assert_eq!(pt.get(Text::ThumbnailWrite), "Escrever com a OpenAI");
+        let hint = pt.get(Text::MetadataGenerateHint);
+        assert!(hint.starts_with("A OpenAI escreve"), "{hint}");
+        assert!(hint.contains("YouTube ela escreve"), "{hint}");
+        let research = pt.get(Text::SheetResearchHint);
+        assert!(research.starts_with("O Claude lê"), "{research}");
+        assert!(research.contains("O que ele encontra"), "{research}");
+        for catalog in [&mut en, &mut pt] {
+            catalog.set_who_works(TextProvider::Google, ResearchProvider::OpenAi);
+        }
+        assert_eq!(en.get(Text::ThumbnailWrite), "Write with Gemini");
+        let research = pt.get(Text::SheetResearchHint);
+        assert!(research.starts_with("A OpenAI lê"), "{research}");
+        assert!(research.contains("O que ela encontra"), "{research}");
+    }
+
+    /// A name that fills a text takes the article it asks for too.
+    #[test]
+    fn a_name_that_fills_a_text_takes_its_article() {
+        let said = |language, before: &str, name: &str| {
+            let mut out = before.to_owned();
+            push_name(language, &mut out, name);
+            out
+        };
+        let pt = UiLanguage::PtBr;
+        assert_eq!(said(pt, "Cobrado pelo ", "OpenAI"), "Cobrado pela OpenAI");
+        assert_eq!(said(pt, "Vai ao ", "OpenAI"), "Vai à OpenAI");
+        assert_eq!(said(pt, "Vai ao ", "Gemini"), "Vai ao Gemini");
+        assert_eq!(said(pt, "“o ", "OpenAI"), "“a OpenAI");
+        // Only the whole word before it, and only right before it.
+        assert_eq!(said(pt, "Como ", "OpenAI"), "Como OpenAI");
+        assert_eq!(said(pt, "não ", "OpenAI"), "não OpenAI");
+        assert_eq!(said(pt, "o", "OpenAI"), "oOpenAI");
+        let en = UiLanguage::EnUs;
+        assert_eq!(said(en, "Save a ", "OpenAI"), "Save an OpenAI");
+        assert_eq!(said(en, "Save a ", "Claude"), "Save a Claude");
+        assert_eq!(said(en, "", "OpenAI"), "OpenAI");
     }
 }

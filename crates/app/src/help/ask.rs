@@ -124,7 +124,9 @@ impl Bardo {
         if self.catalog.language() == sent.language {
             HelpEstimate::of(&guide, &self.catalog, sent)
         } else {
-            HelpEstimate::of(&guide, &Catalog::load(sent.language), sent)
+            let mut texts = Catalog::load(sent.language);
+            texts.set_who_works(self.profile.text_provider, self.profile.research_provider);
+            HelpEstimate::of(&guide, &texts, sent)
         }
     }
 
