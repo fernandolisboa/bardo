@@ -234,6 +234,6 @@ evidence = [{ check = "S12.533" }, { check = "S12.523" }]
 
 [[journey.step]]
 do = "List where thumbnails are kept"
-harness = ["machine", "look-in", "{exports}/thumbnails.txt", "{data}/cache/thumbnails"]
+harness = ["machine", "look-in", "{exports}/thumbnails.txt", "{local}/cache/thumbnails"]
 until = [{ file = "{exports}/thumbnails.txt", holds = "files" }]
 evidence = [{ check = "S12.523", files = ["{exports}/thumbnails.txt"] }]
