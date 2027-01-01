@@ -411,6 +411,16 @@ Every check whose harness run finished goes to **two reviewers** who work apart:
 
 **Calibration first.** Before the pass counts, a `qa-plant` build plants known defects (a label cut in pt-BR, a button that draws in the wrong rank, a missing menu item, a wrong total, a theme colour off, a tour ring off its control, a dock that covers the title bar): about 30 of them. Reviewers must catch at least 90% of them with no more than 5% false failures on an unplanted run before their verdicts close checks. The planted set stays as a test of the reviewers for later passes.
 
+**As built (#541).** The briefs are `docs/qa/reviewer.md` and `docs/qa/coordinator.md`; `bardo-e2e review` makes batches of a run's evidence (`deal`, `again`), reads the verdict files, closes checks by the rule above (`tally`) and scores a calibration (`score`). Where it departs from the plan:
+
+- **One QA build, not two.** `qa-plant` is a feature of the same build and does nothing until the runner names a file of defects (`e2e/qa/calibration/README.md`). Right and planted pictures come from the same program, and a defect is a line of data, not a build of an hour. `cargo xtask package` refuses it as it refuses the recordings.
+- **Checks of its own.** The 34 planted checks are written like the catalog's and are not in it, so the set can be played with no journey of the pass written yet.
+- **Every look of a check is one item**, and a batch holds a place's checks up to 60 pictures, with no check's id in it: the ids lead to the catalog and its journeys.
+- **No reviewer sees a check both right and planted.** The set is dealt in two hands, half of each planted, with two reviewers for each.
+- The score counts each reviewer's own verdicts, so the rule of two, which catches more, comes on top of it.
+
+Its runs are in `docs/qa/calibration.md`.
+
 ### The coordinator
 
 One coordinator session runs a pass: it starts the QA workflow (a workflow dispatch, or a push to a `qa/pass-N` branch where a dispatch is refused), watches the jobs, downloads the packs, hands them to reviewers in batches by place, tallies verdicts, files bugs, writes the verdict table and, at the end, closes the regression issues it settled with a link to the table. It never retries a capture run, never changes a check's text to make it pass, and stops after two failed runs of the same journey to report.

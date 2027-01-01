@@ -16195,6 +16195,8 @@ impl Catalog {
                 .unwrap_or_else(|e| panic!("locales/{language}.toml is invalid: {e}"));
             let mut strings = BTreeMap::new();
             flatten("", &table, &mut strings);
+            #[cfg(feature = "qa-plant")]
+            crate::plant::texts(&mut strings);
             Arc::new(strings)
         });
         Self {
@@ -16230,6 +16232,8 @@ impl Catalog {
     /// instead of blank.
     pub fn get(&self, text: Text) -> Cow<'_, str> {
         let key = text.key();
+        #[cfg(feature = "qa-plant")]
+        crate::plant::asked(&key);
         match self.strings.get(key.as_ref()) {
             Some(text) if text.contains(TEXT_PROVIDER) => {
                 Cow::Owned(text.replace(TEXT_PROVIDER, self.who_writes()))
@@ -16267,6 +16271,8 @@ impl Catalog {
             }
         }
         out.push_str(rest);
+        #[cfg(feature = "qa-plant")]
+        let out = crate::plant::value(out);
         out
     }
 

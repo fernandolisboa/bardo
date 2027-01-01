@@ -38,6 +38,8 @@ mod machine;
 mod manual;
 mod media;
 mod motion_guide;
+mod plants;
+mod review;
 mod seed_texts;
 mod sheets;
 mod shots;
@@ -56,6 +58,7 @@ const USAGE: &str = "usage: bardo-e2e <state | save-keys | save-app-credentials 
                      | seed-library | start-over | seed-release <version> [sql]... | set <sql> \
                      | machine <forget-key | keys | look-in | search | edge-debugging | recycle-bin | drive | move | remove | copy | write> ... \
                      | look <theme> <style> <language> <size> | query <sql> | held \
+                     | review <deal <run> <out> | again <out> | tally <out> | score <out>> \
                      | change <sql> | connect <network>... | remove-keys <provider>...>";
 
 /// The channel and account names `seed-channel` makes, which a diagnostic
@@ -100,6 +103,10 @@ fn main() -> anyhow::Result<()> {
     // The QA runner's plan and its report: no Bardo opens.
     if command == "journeys" {
         return journeys::run(&args[1..]);
+    }
+    // What the blind reviewers get and said: no Bardo opens.
+    if command == "review" {
+        return review::run(&args[1..]);
     }
     // Reads the database beside an open Bardo.
     let read = match (command.as_str(), &args[1..]) {
