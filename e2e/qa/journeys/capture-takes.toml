@@ -1,0 +1,340 @@
+# A capture from its import to its removal: its takes, their cuts, their
+# analysis on the processor (a runner has no graphics card), their control
+# videos as Recording, and the approval. The recording is
+# `../recordings/upright.mp4`: three takes, the last one too long.
+about = "A capture: takes, cuts, analysis, control videos"
+seed = "empty"
+prepare = [["save-keys"], ["seed-capture"]]
+cassettes = ["elevenlabs-capture-upright:1", "elevenlabs-narration-heard:1"]
+every_look = false
+window = { width = 1400, height = 960 }
+minutes = 35
+
+[[journey]]
+id = "capture-import"
+about = "Imports a recording and waits for its takes"
+
+[[journey.step]]
+do = "Open Videos"
+click = { name = "Videos", role = "tabitem" }
+until = [{ shows = { name = "New video", role = "button" } }]
+
+[[journey.step]]
+do = "Open the video"
+click = { name = "The light nobody sees", role = "button" }
+until = [{ shows = { name = "Import capture", role = "button" } }]
+
+[[journey.step]]
+do = "Ask for a file"
+click = { name = "Import capture", role = "button" }
+only_the_picture = "Windows' own file window opens over it"
+
+[[journey.step]]
+do = "Choose the recording"
+choose_file = "{repository}/e2e/qa/recordings/upright.mp4"
+within = 30
+until = [{ shows = { name = "This recording shows only me.", role = "checkbox" } }]
+
+[[journey.step]]
+do = "Say who it shows"
+click = { name = "This recording shows only me.", role = "checkbox" }
+until = [{ chosen = { name = "This recording shows only me.", role = "checkbox" } }]
+
+[[journey.step]]
+do = "Import it"
+click = { starts = "Import this capture", role = "button" }
+within = 180
+until = [
+    { asked = "elevenlabs-capture-upright", times = 1 },
+    { query = "SELECT state FROM job WHERE kind = 'capture' ORDER BY rowid DESC LIMIT 1", is = "done" },
+    { shows = { name = "Capture · 1 to fix", role = "tabitem" } },
+]
+evidence = [
+    { check = "Q706.06", files = ["{projects}/**/narration-*.mp3"], expect = [
+        { asked = "elevenlabs-capture-upright", times = 1 },
+    ] },
+]
+
+[[journey.step]]
+do = "Open Capture"
+click = { name = "Capture · 1 to fix", role = "tabitem" }
+until = [
+    { shows = { name = "Take 1", role = "group" } },
+    { shows = { name = "Take 2", role = "group" } },
+    { shows = { name = "Take 3", role = "group" } },
+]
+
+[[journey.step]]
+do = "Wait for an analysis to be under way"
+within = 120
+until = [
+    { query = "SELECT count(*) > 0 FROM job WHERE kind = 'take_analysis' AND state = 'running' AND progress > 0", is = "1" },
+]
+
+[[journey.step]]
+do = "Look at it"
+hover = { name = "Take 1", role = "group" }
+only_the_picture = "its progress moves"
+evidence = [
+    { check = "S14.25", video = true, since = 1, expect = [
+        { query = "SELECT count(*) FROM job WHERE kind = 'take_analysis' AND state IN ('queued', 'running', 'done')", is = "3" },
+    ] },
+]
+
+[[journey.step]]
+do = "Wait for every take to be ready"
+within = 900
+until = [
+    { query = "SELECT count(*) FROM job WHERE kind IN ('take_analysis', 'control_video') AND state = 'done'", is = "6" },
+    { query = "SELECT count(*) FROM control_video", is = "3" },
+]
+
+[[journey.step]]
+do = "Open what is done of the first take"
+click = { name = "1 step done", role = "button", within = { name = "Take 1", role = "group" } }
+until = [{ shows = { name = "Recording", role = "button", within = { name = "Take 1", role = "group" } } }]
+evidence = [
+    { check = "S14.17", files = ["{projects}/**/take-*-001-r1.face_landmarks.json"], expect = [
+        { file = "{projects}/**/take-*-001-r1.face_landmarks.json" },
+    ] },
+    { check = "S14.25", expect = [
+        { query = "SELECT count(*) FROM take_analysis WHERE device = 'cpu'", is = "3" },
+    ] },
+]
+
+[[journey.step]]
+do = "Play its control video"
+click = { name = "Play", role = "button", within = { name = "Take 1", role = "group" } }
+only_the_picture = "the control video plays"
+evidence = [
+    { check = "S14.26", video = true, files = ["{projects}/**/control-*-001-r1-*.mp4"], expect = [
+        { query = "SELECT bytes < 100000000 FROM control_video ORDER BY bytes DESC LIMIT 1", is = "1" },
+    ] },
+]
+
+[[journey.step]]
+do = "Leave for the script"
+click = { starts = "Script · ", role = "tabitem" }
+until = [{ hides = { name = "Take 1", role = "group" } }]
+
+[[journey.step]]
+do = "Come back: it does not play"
+click = { starts = "Capture · ", role = "tabitem" }
+until = [{ shows = { name = "Play", role = "button", within = { name = "Take 1", role = "group" } } }]
+evidence = [{ check = "S14.32", video = true, since = 2 }]
+
+[[journey.step]]
+do = "Play it again"
+click = { name = "Play", role = "button", within = { name = "Take 1", role = "group" } }
+within = 20
+until = [{ shows = { name = "Stop", role = "button", within = { name = "Take 1", role = "group" } } }]
+
+[[journey.step]]
+do = "Ask for the other project"
+click = { name = "Switch project", role = "button" }
+until = [{ shows = { name = "Day Sky", role = "radiobutton" } }]
+
+[[journey.step]]
+do = "Go there while it plays"
+click = { name = "Day Sky", role = "radiobutton" }
+until = [{ hides = { name = "Take 1", role = "group" } }]
+
+[[journey.step]]
+do = "Ask for the first one"
+click = { name = "Switch project", role = "button" }
+until = [{ shows = { name = "Night Sky", role = "radiobutton" } }]
+
+[[journey.step]]
+do = "Go back to it"
+click = { name = "Night Sky", role = "radiobutton" }
+until = [{ hides = { name = "Day Sky", role = "radiobutton" } }]
+evidence = [{ check = "S14.32", video = true, since = 4 }]
+
+[[journey]]
+id = "capture-cuts"
+about = "Approves a take, moves its cut and sees both takes made again"
+
+[[journey.step]]
+do = "Open Videos"
+click = { name = "Videos", role = "tabitem" }
+until = [{ shows = { name = "New video", role = "button" } }]
+
+[[journey.step]]
+do = "Open the video"
+click = { name = "The light nobody sees", role = "button" }
+until = [{ shows = { name = "Take 1", role = "group" } }]
+
+[[journey.step]]
+do = "See why the first cut cannot go later"
+hover = { name = "Cut later", role = "button", nth = 1 }
+only_the_picture = "the reason shows"
+evidence = [{ check = "S14.13", expect = [{ off = { name = "Cut later", role = "button", nth = 1 } }] }]
+
+[[journey.step]]
+do = "Approve the first take"
+click = { name = "Approve", role = "button", within = { name = "Take 1", role = "group" } }
+until = [{ query = "SELECT count(*) FROM control_video WHERE approved_at IS NOT NULL", is = "1" }]
+
+[[journey.step]]
+do = "Move the first cut to the pause before"
+click = { name = "Cut earlier", role = "button", nth = 1 }
+until = [{ query = "SELECT count(*) FROM capture_take WHERE revision = 2", is = "2" }]
+evidence = [
+    { check = "S14.12", video = true, since = 1, expect = [
+        { query = "SELECT end_ms < 20000 FROM capture_take WHERE position = 0", is = "1" },
+        { shows = { name = "Capture · 1 to fix", role = "tabitem" } },
+    ] },
+    { check = "S14.24" },
+]
+
+[[journey.step]]
+do = "Wait for both to be made again"
+within = 900
+until = [
+    { query = "SELECT count(*) FROM job WHERE kind IN ('take_analysis', 'control_video') AND state = 'done'", is = "10" },
+]
+
+[[journey.step]]
+do = "Look at the first take"
+hover = { name = "Take 1", role = "group" }
+only_the_picture = "the highlight under the pointer"
+evidence = [
+    { check = "S14.31", expect = [
+        { shows = { name = "Approve", role = "button", within = { name = "Take 1", role = "group" } } },
+        { query = "SELECT replaced_approval FROM control_video WHERE position = 0", is = "1" },
+    ] },
+    { check = "S14.24", files = ["{projects}/**/take-*-001-r2.face_landmarks.json", "{projects}/**/take-*-002-r2.face_landmarks.json"], expect = [
+        { no_file = "{projects}/**/take-*-001-r1.*" },
+        { no_file = "{projects}/**/take-*-002-r1.*" },
+    ] },
+]
+
+[[journey.step]]
+do = "Approve the new build"
+click = { name = "Approve", role = "button", within = { name = "Take 1", role = "group" } }
+until = [{ query = "SELECT count(*) FROM control_video WHERE approved_at IS NOT NULL", is = "1" }]
+evidence = [{ check = "S14.31" }]
+
+[[journey]]
+id = "capture-again"
+about = "Finds the analyses after a restart, changes the script and removes the capture"
+
+[[journey.step]]
+do = "Open Videos"
+click = { name = "Videos", role = "tabitem" }
+until = [{ shows = { name = "New video", role = "button" } }]
+
+[[journey.step]]
+do = "Open the video"
+click = { name = "The light nobody sees", role = "button" }
+until = [{ shows = { name = "Take 1", role = "group" } }]
+
+[[journey.step]]
+do = "Open what is done of the second take"
+click = { name = "1 step done", role = "button", within = { name = "Take 2", role = "group" } }
+until = [{ shows = { name = "Recording", role = "button", within = { name = "Take 2", role = "group" } } }]
+evidence = [
+    { check = "S14.18", expect = [
+        { query = "SELECT count(*) FROM take_analysis", is = "3" },
+        { query = "SELECT count(*) FROM job WHERE kind = 'take_analysis'", is = "5" },
+    ] },
+]
+
+[[journey.step]]
+do = "Open the script"
+click = { starts = "Script · ", role = "tabitem" }
+until = [{ shows = { role = "edit", name = "Script" } }]
+
+[[journey.step]]
+do = "Put the keyboard in it"
+click = { role = "edit", name = "Script" }
+only_the_picture = "the caret goes there"
+
+[[journey.step]]
+do = "Select it all"
+press = "ctrl+a"
+only_the_picture = "the text is selected"
+
+[[journey.step]]
+do = "Go to its end"
+press = "right"
+only_the_picture = "the selection goes, and the caret is at the end"
+
+[[journey.step]]
+do = "Add a sentence"
+type = " Good night."
+until = [{ shows = { name = "Save", role = "button" } }]
+
+[[journey.step]]
+do = "Save it"
+click = { name = "Save", role = "button" }
+until = [{ query = "SELECT count(*) FROM script WHERE text LIKE '%Good night.'", is = "1" }]
+
+[[journey.step]]
+do = "See what Capture says of it"
+click = { starts = "Capture · ", role = "tabitem" }
+until = [{ shows = { name = "Take 1", role = "group" } }]
+evidence = [{ check = "S14.14", expect = [{ shows = { name = "Capture · Out of date", role = "tabitem" } }] }]
+
+[[journey.step]]
+do = "Ask to remove the capture"
+click = { name = "Remove capture", role = "button" }
+until = [{ shows = { name = "Keep it", role = "button" } }]
+evidence = [{ check = "S14.89" }]
+
+[[journey.step]]
+do = "Keep it"
+click = { name = "Keep it", role = "button" }
+until = [{ hides = { name = "Keep it", role = "button" } }]
+
+[[journey.step]]
+do = "Ask again"
+click = { name = "Remove capture", role = "button" }
+until = [{ shows = { name = "Keep it", role = "button" } }]
+
+[[journey.step]]
+do = "Remove it"
+click = { name = "Remove capture", role = "button" }
+within = 20
+until = [
+    { hides = { starts = "Capture · ", role = "tabitem" } },
+    { query = "SELECT count(*) FROM capture", is = "0" },
+]
+evidence = [
+    { check = "S14.89", video = true, since = 3, files = ["{projects}/**/narration-*.mp3"], expect = [
+        { no_file = "{projects}/**/capture-*" },
+        { no_file = "{projects}/**/take-*" },
+        { no_file = "{projects}/**/control-*" },
+        { shows = { starts = "Narration · ", role = "tabitem" } },
+    ] },
+]
+
+[[journey]]
+id = "narration-heard"
+about = "Checks a narration against its script: the other thing heard with no speakers asked for"
+
+[[journey.step]]
+do = "Open Videos"
+click = { name = "Videos", role = "tabitem" }
+until = [{ shows = { name = "New video", role = "button" } }]
+
+[[journey.step]]
+do = "Open the video"
+click = { name = "Who keeps the light", role = "button" }
+until = [{ shows = { starts = "Narration · ", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open Narration"
+click = { starts = "Narration · ", role = "tabitem" }
+until = [{ shows = { starts = "Check the narration", role = "button" } }]
+
+[[journey.step]]
+do = "Check it"
+click = { starts = "Check the narration", role = "button" }
+within = 60
+until = [{ asked = "elevenlabs-narration-heard", times = 1 }]
+evidence = [
+    { check = "Q706.06", files = ["{projects}/**/narration-1.mp3"], expect = [
+        { asked = "elevenlabs-narration-heard", times = 1 },
+    ] },
+]

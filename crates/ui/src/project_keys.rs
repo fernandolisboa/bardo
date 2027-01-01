@@ -838,22 +838,8 @@ impl ProjectKeysPanel {
             // What it is in a word; the error is under the field.
             KeyState::Unreadable => kit::chip(Tone::Danger, tr(bardo, Text::KeyRowUnread), cx),
         };
-        let check = status.key.last_check.filter(|_| !testing).map(|check| {
-            h_flex()
-                .gap_2()
-                .flex_wrap()
-                .child(kit::chip(
-                    crate::settings::outcome_tone(check.outcome),
-                    tr(bardo, Text::KeyCheckOutcome(check.outcome)),
-                    cx,
-                ))
-                .children(check.detail.map(|detail| {
-                    kit::field_note(
-                        bardo.text_with(Text::KeyCheckDetail, &[("detail", &detail)]),
-                        cx,
-                    )
-                }))
-        });
+        let check = (status.key.last_check.filter(|_| !testing))
+            .map(|check| crate::settings::key_check_line(check, bardo, cx));
         // YouTube's key waits for the privacy policy (ADR-0012).
         let consent = (provider == Provider::YouTubeData && !bardo.privacy_accepted())
             .then(|| crate::privacy::consent(&self.bardo, "project-key", cx));
