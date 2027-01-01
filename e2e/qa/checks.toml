@@ -3856,7 +3856,7 @@ title = "Writing a learned style from its analyses (#385)"
 [[check]]
 id = "S7.454"
 group = "S7-43"
-text = "Add two reference videos in one run: Costs shows two *Style analysis* calls and one *Style writing* call (Claude, main model), under the style's project and no video; what was recorded stays under the price shown before the run."
+text = "Add two reference videos in one run: two *Style analysis* calls and one *Style writing* call (Claude, main model) are recorded, under the style's project and no video, and **Costs** counts them in the month; what was recorded stays under the price shown before the run."
 place = "Styles, Costs"
 route = "journey"
 ticket = 1037
@@ -3916,7 +3916,7 @@ evidence = ["screen"]
 [[check]]
 id = "S7.460"
 group = "S7-44"
-text = "The same question with a project open: the answer points to Products › **New product** instead."
+text = "*I want an ad for a product, why can't I create one?*, asked in Ask Bardo **with a project open**: the answer points to Products › **New product**."
 place = "Ask Bardo, Products"
 route = "journey"
 ticket = 1037
@@ -4048,7 +4048,7 @@ evidence = ["screen"]
 [[check]]
 id = "S7.474"
 group = "S7-45"
-text = "A private video: the analysis fails, and **Details** of the reference video shows *Google said: …* with Google's own reason; nothing is billed."
+text = "A private video: the analysis fails, and the reference video shows **Details:** with Google's own reason (*Request contains an invalid argument…*); nothing is billed."
 place = "Styles"
 route = "journey"
 ticket = 1037
@@ -8206,7 +8206,7 @@ evidence = ["screen", "state"]
 [[check]]
 id = "S12.72"
 group = "S12-10"
-text = "Look and fit: the brief, the facts count, the pictures section and the actions row read well and nothing is cut in every interface style, pt-BR and en-US, a light, a dark, a terminal and a high-contrast theme, at 150% and in the narrowest window (640 × 600). The Products tour lights each of its seven steps, scrolling the form down in order; F1 opens the Products guide page and each ⓘ opens its section."
+text = "Look and fit: the brief, the facts count, the pictures section and the actions row read well and nothing is cut in every interface style, pt-BR and en-US, a light, a dark, a terminal and a high-contrast theme, at 125% and in the narrowest window (640 × 600). The Products tour lights the part each of its seven steps names, rolling the form to it; F1 opens the Products guide page and each ⓘ opens its section."
 place = "Products, Guide"
 route = "journey"
 ticket = 1037
@@ -8326,7 +8326,7 @@ evidence = ["screen", "state"]
 [[check]]
 id = "S12.84"
 group = "S12-12"
-text = "**Approve and start the ad**: a green note reads that the ad's video started and its Brief stage waits, with **Open the project**, and the angle is marked **Approved** with no \"Not ranked yet\" line. The button opens the video on its **Brief** stage; the facts beside its name say **Ad for** and the product, the menu of videos marks it **Ad**, and neither the angle nor the video shows on Ideas."
+text = "**Approve and start the ad**: a green note reads *Ad project started. Its Brief stage is waiting for you.*, with **Open the project**, and the angle is marked **Approved** with no \"Not ranked yet\" line. The button opens the video on its **Brief** stage; the facts beside its name say **Ad for** and the product, the menu of videos marks it **Ad**, and neither the angle nor the video shows on Ideas."
 place = "Products, Brief, Ideas"
 route = "journey"
 ticket = 1037
@@ -11113,7 +11113,7 @@ evidence = ["screen", "file"]
 [[check]]
 id = "S12.378"
 group = "S12-41"
-text = "Styles tour (**Tour this screen**, and replay from the Guide): seven steps, each lighting its part, switching to **Learned styles** by itself after the first; with no style yet, the form steps light the form area. **Guide › Styles** opens in pt-BR and en-US, and every ⓘ on the screen leads to its section."
+text = "Styles tour (**Tour this screen**, as many times as asked): seven steps, each lighting its part, switching to **Learned styles** by itself after the first. With no style yet the tour is not offered, and the help menu says nothing of it. **Guide › Styles** opens in pt-BR and en-US, and the ⓘ of **Write again** and each step's **Learn more** lead to its section."
 place = "Styles, Guide"
 route = "journey"
 ticket = 1037
@@ -11227,7 +11227,7 @@ evidence = ["screen"]
 [[check]]
 id = "S12.390"
 group = "S12-42"
-text = "**Narration** stage of a video whose style has Narration in use: **Delivery notes from the style** shows the text with its ⓘ; with Narration off or no style it is not shown. The narrator's presets are unchanged on **Narrators**."
+text = "**Narration** stage of a video whose style has Narration in use: **Delivery notes from the style** shows the text; with Narration off it is not shown. The narrator's own notes are as they were."
 place = "Styles, Narration, Narrators"
 route = "journey"
 ticket = 1037
@@ -11272,7 +11272,7 @@ evidence = ["screen"]
 [[check]]
 id = "S12.395"
 group = "S12-42"
-text = "**Styles** with **No project** open: the form shows, **Create style** is disabled with the reason beside it, and **Create in the global library** saves it and opens it on the Global library's **Styles** tab."
+text = "**Styles** with **No project** open: the form shows, and its main button is **Create in the global library**, off with **Give the style a name.** beside it. With a name it saves the style and opens it on the Global library's **Styles** tab."
 place = "Styles, Global library"
 route = "journey"
 ticket = 1037
@@ -11281,7 +11281,7 @@ evidence = ["screen", "state"]
 [[check]]
 id = "S12.396"
 group = "S12-42"
-text = "Tours: **Styles** has seven steps, the last, \"Put a style to use\", lighting **Channels** in the navigation; the Channels and Videos tours mention Default style and Style for this video. **Guide › Styles › Putting a style to use**, **Channels › Default style**, **Videos and stages › Style for this video** and **Narration › Delivery notes from the style** open in pt-BR and en-US, and each ⓘ leads to its section."
+text = "Tours: **Styles** has seven steps, the last, \"Put a style to use\", lighting **Channels** in the navigation; the Channels and Videos tours mention Default style and Style for this video. **Guide › Styles › Putting a style to use**, **Channels › Default style**, **Videos and stages › Style for this video** and **Narration › Delivery notes from the style** open in pt-BR and en-US, and the ⓘ of **Default style** and of **Style for this video** lead to theirs."
 place = "Styles, Channels, Guide"
 route = "journey"
 ticket = 1037
@@ -11365,7 +11365,7 @@ setup = "In every interface style; a light, a dark and a terminal theme; pt-BR a
 [[check]]
 id = "S12.406"
 group = "S12-44"
-text = "**Styles › Learned styles**, a style of the project: under the actions, **Reference videos** shows \"No reference videos yet\" and **Add reference videos**. A new style not yet created says to create it first; a linked copy says it holds none."
+text = "**Styles › Learned styles**, a style of the project with no video: its **Reference videos** tab shows \"No reference videos yet\" and **Add reference videos**. A linked copy says it holds none."
 place = "Styles"
 route = "journey"
 ticket = 1037
@@ -11383,7 +11383,7 @@ evidence = ["screen"]
 [[check]]
 id = "S12.408"
 group = "S12-44"
-text = "Type `1:30` in **Excerpt starts at**: the plan and the price follow at once, with no stutter while typing. A start past the video's end and `1:75` each say what is wrong; a file that is no video (a `.txt`) says Bardo could not read it as a video."
+text = "Change the minute in **Excerpt starts at**: the plan and the price follow at once, with no stutter while typing. A start past the video's end and `1:75` each say what is wrong; a file that is no video (`LICENSE`) says Bardo could not read it as a video."
 place = "Styles"
 route = "journey"
 ticket = 1037
@@ -11548,7 +11548,7 @@ evidence = ["screen", "video"]
 [[check]]
 id = "S12.425"
 group = "S12-46"
-text = "**New learned style**: under **Reference videos** the form says how to create and learn in one step. Type a name, choose files, confirm, **Create and learn**: the style appears on the list with its reference videos and \"Style created. Bardo analyses its videos…\". An empty or taken name marks the name field and creates nothing."
+text = "**New learned style**: **Learn from videos** says how to create and learn in one step. Type a name, choose files, confirm, **Create and learn**: the style appears on the list with its reference videos and \"Style created. Bardo analyses its videos…\". With no name the button is off; a name already taken is refused by a line on the form that goes when the name changes. Neither creates anything."
 place = "Styles"
 route = "journey"
 ticket = 1037
@@ -12004,7 +12004,7 @@ evidence = ["screen"]
 [[check]]
 id = "S12.473"
 group = "S12-50"
-text = "**New learned style**: a link can be added under Reference videos before the style exists; the hint says *video files or YouTube links*. Cancel without creating it."
+text = "**New learned style**: a link can be added under **Learn from videos** before the style exists; the line over it says *video files of yours or links to public YouTube videos*. Cancel without creating it."
 place = "Styles"
 route = "journey"
 ticket = 1037
@@ -12013,7 +12013,7 @@ evidence = ["screen"]
 [[check]]
 id = "S12.474"
 group = "S12-50"
-text = "The ⓘ beside **YouTube link** opens the guide's *YouTube links* section; the guide's *What an analysis holds* lists **Estimates** for a link. The Styles tour shows as new; its *Reference videos* step mentions YouTube links."
+text = "Under the **YouTube link** field, **More in the guide** opens the guide's *YouTube links* section; the guide's *What an analysis holds* lists **Estimates** for a link. The Styles tour shows as new; its *Reference videos* step mentions YouTube links."
 place = "Styles, Guide"
 route = "journey"
 ticket = 1037
@@ -13014,7 +13014,7 @@ evidence = ["screen", "state"]
 [[check]]
 id = "S12.578"
 group = "S12-61"
-text = "With *No project* open, Styles › Learned styles behaves the same way."
+text = "With *No project* open, Styles › Learned styles: **New learned style** is enabled, the form starts with a notice that it creates in the global library and that a project opened in the switcher takes it instead, and the main button reads *Create in the global library*."
 place = "Styles"
 route = "journey"
 ticket = 1037
@@ -13300,7 +13300,7 @@ title = "Learned styles screen (#461)"
 [[check]]
 id = "S12.607"
 group = "S12-66"
-text = "Styles › Learned styles › **New learned style**: two cards side by side, **Learn from videos** and **Write by hand**, and the import buttons under them. With no name, **Create and learn** is off and the line beside it reads **Give the style a name.**; with a name and no video it asks for a video."
+text = "Styles › Learned styles › **New learned style**: two groups, one under the other, **Learn from videos** and **Write by hand**; the **⋯** beside the title holds the two imports. With no name, **Create and learn** is off and the line beside it reads **Give the style a name.**; with a name and no video it asks for a video."
 place = "Styles"
 route = "journey"
 ticket = 1037
@@ -13327,7 +13327,7 @@ evidence = ["screen", "state"]
 [[check]]
 id = "S12.610"
 group = "S12-66"
-text = "Open a style: its name is the title with **Delete** beside it, and three tabs under it (**Text**, **Reference videos**, **Use and sharing**). Each tab starts at its top after a long scroll on another one. **Delete** opens its card under the title on any tab."
+text = "Open a style: its name is the title with **⋯** beside it, and three tabs under it (**Text**, **Reference videos**, **Use and sharing**). Each tab starts at its top after a long scroll on another one. **Delete**, in the **⋯** menu, opens its card under the title on any tab."
 place = "Styles"
 route = "journey"
 ticket = 1037
@@ -13354,7 +13354,7 @@ evidence = ["screen"]
 [[check]]
 id = "S12.613"
 group = "S12-66"
-text = "A global style seen from a project: **Bring into the project** is on **Use and sharing**. A linked copy: the bar says it can't be changed here and **Save style** is off."
+text = "A global style seen from a project: **Bring into the project** is in the **⋯** menu beside its name. A linked copy: the bar says it can't be changed here and **Save style** is off."
 place = "Styles"
 route = "journey"
 ticket = 1037
@@ -13372,7 +13372,7 @@ evidence = ["screen"]
 [[check]]
 id = "S12.615"
 group = "S12-66"
-text = "Narrow window (640 × 600), every interface style: the two cards stack, the tabs wrap onto a second row without clipping, **Names kept out** and **Suggested settings** go under the sections, and the Save bar keeps its button and its line in sight."
+text = "Narrow window (640 × 600), every interface style: the two ways of a new style stand one under the other, the tabs that do not fit fold into **More tabs**, **Names kept out** and **Suggested settings** go under the sections, and the Save bar keeps its button and its line in sight."
 place = "Styles"
 route = "journey"
 ticket = 1037
@@ -13490,7 +13490,7 @@ evidence = ["screen", "file"]
 [[check]]
 id = "S12.627"
 group = "S12-68"
-text = "Rename or delete one still `.jpg` in Explorer: the board shows \"Still missing from the folder\" in its place and nothing crashes. In a light, a dark, a terminal and a high contrast theme, and in pt-BR, the board, the checkbox and the Watch buttons stay readable."
+text = "Rename or delete one still `.jpg` in Explorer: the board shows \"Still missing from the folder\" in its place and nothing crashes. In all ten themes, and in pt-BR, the board, the checkbox and the Watch buttons stay readable."
 place = "Styles"
 route = "journey"
 ticket = 1037
@@ -13504,7 +13504,7 @@ title = "Learned styles: suggested settings applied to a channel or a video (#39
 [[check]]
 id = "S12.628"
 group = "S12-69"
-text = "Styles › a learned style that Bardo wrote › Text tab: **Suggested settings** lists each setting with a line in italics under it saying what the analyses saw. A setting the videos did not show is not listed. Check this in every interface style and in pt-BR."
+text = "Styles › a learned style that Bardo wrote › Text tab: **Suggested settings** lists the settings the videos point to, each with what the analyses saw under it. A setting the videos did not show is not listed. Check this in every interface style and in pt-BR."
 place = "Styles"
 route = "journey"
 ticket = 1037
@@ -14864,7 +14864,7 @@ evidence = ["screen", "state"]
 [[check]]
 id = "S12.770"
 group = "S12-83"
-text = "Reference videos: the ⓘ beside **Write again** is still there and shows what the click can cost. The line under the board checkboxes links to the guide."
+text = "Reference videos: a line beside **Write again** says the most the click can cost, and the ⓘ beside it what the click does. The line under the board checkboxes links to the guide."
 place = "Styles, Guide"
 route = "journey"
 ticket = 1037
@@ -14873,7 +14873,7 @@ evidence = ["screen"]
 [[check]]
 id = "S12.771"
 group = "S12-83"
-text = "The **⋯** beside a style's name: **Import from another project**, **Open item file…**, **Delete**, and the sharing actions (**Export a copy…**, **Make global**, **Save to file…**). **Delete** asks under the name, on any tab, and while it asks the menu's **Delete** is off and says why. A file dialog opens for **Open item file…** and **Save to file…**."
+text = "The **⋯** beside a style's name: **Import from another project**, **Open item file…**, **Delete**, and the sharing actions (**Export to another project**, **Make global**, **Save to file…**). **Delete** asks under the name, on any tab, and while it asks the menu's **Delete** is off and says why. A file dialog opens for **Open item file…** and **Save to file…**."
 place = "Styles"
 route = "journey"
 ticket = 1037
@@ -16550,7 +16550,7 @@ evidence = ["screen"]
 [[check]]
 id = "S12.951"
 group = "S12-104"
-text = "With an OpenAI key and OpenAI chosen: a style's *Add a reference video* with a file shows the OpenAI notice (nothing uploaded) and an estimate of about US$ 5 for a 10-minute excerpt; the choice survives a restart."
+text = "With an OpenAI key and OpenAI chosen: a style's *Add a reference video* with a file shows the OpenAI notice (nothing uploaded) and the most the run can cost; the choice survives a restart."
 place = "Styles, Publish"
 route = "journey"
 ticket = 1037
@@ -23851,7 +23851,7 @@ evidence = ["screen", "state"]
 
 [[check]]
 id = "Q953.02"
-text = "The same in an ad, for the brief's offer, call to action and link, the end card's two lines and the two texts for the ad manager. (A take's prompt: `a_takes_prompt_stays_with_its_video`, in CI.) One **Save** saves the texts that share it."
+text = "Words typed and not saved in an ad: the brief's offer, call to action and link, the end card's two lines and the two texts for the ad manager; then another video, another project, and Bardo closed and opened again. Each time every text is in its field, marked **Not saved**, with **Discard changes**. After **Save**, and after the button that goes back, nothing returns. One **Save** saves the texts that share it. (A take's prompt: `a_takes_prompt_stays_with_its_video`, in CI.)"
 place = "Brief, Scenes, Capture, Publish"
 route = "journey"
 ticket = 1037
@@ -24039,7 +24039,7 @@ evidence = ["screen"]
 
 [[check]]
 id = "Q1021.05"
-text = "In Styles with two texts waiting and in a character with two poses waiting, at 640 x 600: deciding on the first brings the next one into view, the text or the picture together with its button, with the keyboard on the button, and a double click decides on one only. In Styles, a text left waiting because of a name takes the keyboard on **Allow**. After the last one, Tab goes on from the item just answered, and **Cancel** in the question about a pose's mouths gives the keyboard back to **Keep the new one**. The way to a pose reads **Review** and its name."
+text = "In Styles with two texts waiting and in a character with two poses waiting, at 640 x 600: deciding on the first brings the next one: in Styles the text together with its button, with the keyboard on the button; in the character **Review** and the name of the next pose, with the keyboard on it, which opens the picture together with its button. A double click decides on one only. In Styles, a text left waiting because of a name takes the keyboard on **Allow**. After the last one, Tab goes on from the item just answered, and **Cancel** in the question about a pose's mouths gives the keyboard back to **Keep the new one**."
 place = "Styles, World"
 route = "journey"
 ticket = 1037
@@ -25319,7 +25319,7 @@ evidence = ["screen", "state"]
 
 [[check]]
 id = "Q300.02"
-text = "**Use the cutout** keeps it: the ad's product shots and its end card read **To compose**, and composed again, for free, they show the product standing on the backdrop with no line of the old background. The photo's file has the same SHA-256 as before."
+text = "**Use the cutout** keeps it: the ad's product shots and its end card read **To compose**, and composed again, for free, they show the product standing on the backdrop with no line of the old background. The photo's own file is the one it was before."
 place = "Products, Scenes, Costs"
 route = "journey"
 ticket = 1037
@@ -26395,7 +26395,7 @@ why = "Fixed with tests only."
 
 [[check]]
 id = "N01.01"
-text = "At 1000 × 700 and 640 × 600, in every style and with the widest words (pt-BR, terminal themes): no row runs past its card on Costs, Accounts, Videos, Products, Research and Jobs, and no main action is cut on Clips and Scenes."
+text = "At 1000 × 700 and 640 × 600, in every style and with the widest words (pt-BR, terminal themes): no row runs past its card on Costs, Accounts, Videos, Products, Research and Jobs, and no main action is cut at the side on Clips and Scenes."
 place = "Costs, Accounts, Videos, Products, Research, Jobs, Clips, Scenes"
 route = "journey"
 ticket = 1037

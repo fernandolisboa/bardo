@@ -297,6 +297,12 @@ click = { name = "A style's three tabs", role = "button" }
 evidence = [{ check = "S12.614" }]
 
 [[journey.step]]
+do = "Go to “Write again”"
+only_the_picture = "the page moves to the section"
+click = { name = "Write again", role = "button" }
+evidence = [{ check = "S12.621" }]
+
+[[journey.step]]
 do = "Go to “Text Bardo wrote: pending text”"
 only_the_picture = "the page moves to the section"
 click = { name = "Text Bardo wrote: pending text", role = "button" }
@@ -443,6 +449,12 @@ click = { name = "As três abas de um estilo", pt = "As três abas de um estilo"
 evidence = [{ check = "S12.614" }]
 
 [[journey.step]]
+do = "Go to “Write again”"
+only_the_picture = "the page moves to the section"
+click = { name = "Escrever de novo", pt = "Escrever de novo", role = "button" }
+evidence = [{ check = "S12.621" }]
+
+[[journey.step]]
 do = "Go to “Text Bardo wrote: pending text”"
 only_the_picture = "the page moves to the section"
 click = { name = "Texto que o Bardo escreveu: texto pendente", pt = "Texto que o Bardo escreveu: texto pendente", role = "button" }
@@ -554,6 +566,24 @@ until = [{ shows = { name = "Reset tours", role = "button" } }]
 evidence = [{ check = "S12.769" }]
 
 [[journey.step]]
+do = "Roll on through it"
+only_the_picture = "the menu rolls"
+wheel = { over = { name = "More in the guide", nth = 1, role = "button" }, notches = -5 }
+evidence = [{ check = "S12.769" }]
+
+[[journey.step]]
+do = "Roll on through it"
+only_the_picture = "the menu rolls"
+wheel = { over = { name = "More in the guide", nth = 1, role = "button" }, notches = -5 }
+evidence = [{ check = "S12.769" }]
+
+[[journey.step]]
+do = "Roll on through it"
+only_the_picture = "the menu rolls"
+wheel = { over = { name = "More in the guide", nth = 1, role = "button" }, notches = -5 }
+evidence = [{ check = "S12.769" }]
+
+[[journey.step]]
 do = "Roll to what it says of names and settings"
 only_the_picture = "the menu rolls"
 wheel = { over = { name = "More in the guide", nth = 1, role = "button" }, notches = -40 }
@@ -590,6 +620,12 @@ evidence = [{ check = "S12.769" }]
 do = "Roll back to its top"
 only_the_picture = "the menu rolls"
 wheel = { over = { name = "More in the guide", nth = 4, role = "button" }, notches = 40 }
+evidence = [{ check = "S12.769" }]
+
+[[journey.step]]
+do = "Roll to the middle of it"
+only_the_picture = "the menu rolls"
+wheel = { over = { name = "More in the guide", nth = 1, role = "button" }, notches = -6 }
 evidence = [{ check = "S12.769" }]
 
 [[journey.step]]
@@ -631,6 +667,50 @@ until = [{ chosen = { name = "Styles", role = "listitem" } }]
 evidence = [{ check = "S12.770" }, { check = "S12.378" }]
 
 [[journey.step]]
+do = "Open Channels and accounts"
+click = { name = "Channels and accounts", role = "tabitem" }
+until = [{ chosen = { name = "Channels and accounts", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open what Default style is"
+click = { name = "About: Default style", role = "button" }
+until = [{ shows = { name = "More in the guide", role = "hyperlink" } }]
+evidence = [{ check = "S12.396" }]
+
+[[journey.step]]
+do = "Follow it"
+click = { name = "More in the guide", role = "hyperlink" }
+until = [{ chosen = { name = "Channels", role = "listitem" } }]
+evidence = [{ check = "S12.396" }]
+
+[[journey.step]]
+do = "Open Videos"
+click = { name = "Videos", role = "tabitem" }
+until = [{ chosen = { name = "Videos", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open a video"
+click = { name = "The probe that never came back", role = "button" }
+until = [{ shows = { name = "All videos", role = "button" } }]
+
+[[journey.step]]
+do = "Open its settings"
+click = { name = "Edit", role = "button" }
+until = [{ shows = { name = "Mode", role = "combobox" } }]
+
+[[journey.step]]
+do = "Open what Style for this video is"
+click = { name = "About: Style for this video", role = "button" }
+until = [{ shows = { name = "More in the guide", role = "hyperlink" } }]
+evidence = [{ check = "S12.396" }]
+
+[[journey.step]]
+do = "Follow it"
+click = { name = "More in the guide", role = "hyperlink" }
+until = [{ chosen = { name = "Videos and stages", role = "listitem" } }]
+evidence = [{ check = "S12.396" }]
+
+[[journey.step]]
 do = "Open Styles"
 click = { name = "Styles", role = "tabitem" }
 until = [{ chosen = { name = "Styles", role = "tabitem" } }]
@@ -644,13 +724,13 @@ until = [{ shows = { name = "YouTube link", role = "edit" } }]
 do = "Write in the field"
 click = { name = "YouTube link", role = "edit" }
 until = [{ shows = { name = "More in the guide", role = "hyperlink" } }]
-evidence = [{ check = "S12.474" }]
+evidence = [{ check = "S12.474" }, { check = "S12.768" }]
 
 [[journey.step]]
 do = "Follow the link under YouTube link"
 click = { name = "More in the guide", role = "hyperlink" }
 until = [{ chosen = { name = "Styles", role = "listitem" } }]
-evidence = [{ check = "S12.474" }]
+evidence = [{ check = "S12.474" }, { check = "S12.768" }]
 
 [[journey.step]]
 do = "Open Styles"

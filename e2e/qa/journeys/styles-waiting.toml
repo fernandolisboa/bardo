@@ -1,6 +1,7 @@
 about = "Texts of a style waiting for an answer, decided one after the other in a window of 640 by 600"
 seed = "showcase"
 window = { width = 640, height = 600 }
+prepare = [["put", "poses-two-waiting"]]
 
 [[journey]]
 id = "styles-waiting-decide"
@@ -20,6 +21,7 @@ until = [{ field = { name = "Search or go to…", role = "edit" }, is = "Styles"
 do = "Open Styles"
 press = "enter"
 until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+evidence = [{ check = "Q1020.01", expect = [{ shows = { name = "Accept", nth = 1, role = "button" } }] }]
 
 [[journey.step]]
 do = "Look at the oldest"
@@ -83,10 +85,39 @@ press = "enter"
 until = [{ hides = { name = "Search or go to…", role = "edit" } }]
 
 [[journey.step]]
-do = "Go to it"
-click = { name = "Review “Pointing”", role = "button" }
+do = "Go to the first"
+only_the_picture = "the page rolls to the picture"
+click = { name = "Review “At rest”", nth = 1, role = "button" }
+evidence = [{ check = "Q1021.05" }]
+
+[[journey.step]]
+do = "Keep it with the keyboard: its mouths go, so it asks"
+press = "enter"
+until = [{ shows = { name = "Cancel", role = "button" } }]
+evidence = [{ check = "Q1021.05" }]
+
+[[journey.step]]
+do = "Cancel"
+press = "enter"
+until = [{ hides = { name = "Cancel", role = "button" } }]
+evidence = [{ check = "Q1021.05" }]
+
+[[journey.step]]
+do = "Ask again, with the keyboard where it was"
+press = "enter"
+until = [{ shows = { name = "Cancel", role = "button" } }]
+
+[[journey.step]]
+do = "Keep it with a double click"
+double_click = { name = "Keep the new one", nth = 2, role = "button" }
+until = [{ hides = { name = "Keep the new one", role = "button" } }]
+evidence = [{ check = "Q1021.05", expect = [{ query = "SELECT COUNT(*) FROM pose_sheet_picture WHERE state = 'waiting'", is = "1" }] }]
+
+[[journey.step]]
+do = "Go to the next with the keyboard, already on its button"
+press = "enter"
 until = [{ shows = { name = "Keep", role = "button" } }]
-evidence = [{ check = "Q1021.05", expect = [{ shows = { name = "Keep", role = "button" } }] }]
+evidence = [{ check = "Q1021.05" }]
 
 [[journey.step]]
 do = "Keep it with the keyboard"
@@ -126,12 +157,19 @@ hover = { starts = "Suggest ideas · about ", role = "button" }
 [[journey.step]]
 do = "Roll to the offer"
 only_the_picture = "the page rolls"
-hover = { name = "Suggest in the line of a style", role = "button" }
+hover = { name = "About: Suggest in the line of a style", role = "button" }
 evidence = [{ check = "S12.638" }]
 
 [[journey.step]]
 do = "Open it"
 click = { name = "Suggest in the line of a style", role = "button" }
+not_in = ["caderno"]
+until = [{ shows = { name = "Learned style", role = "combobox" } }]
+
+[[journey.step]]
+do = "Open it, by its short name"
+click = { name = "In a style's line", role = "button" }
+only_in = ["caderno"]
 until = [{ shows = { name = "Learned style", role = "combobox" } }]
 
 [[journey.step]]

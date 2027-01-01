@@ -116,7 +116,7 @@ until = [
     { chosen = { name = "Text · 7 waiting", role = "tabitem" } },
     { shows = { name = "Script", role = "button" } },
 ]
-evidence = [{ check = "S12.767" }]
+evidence = [{ check = "S12.767" }, { check = "S12.618" }]
 
 [[journey.step]]
 do = "Jump to Script"
@@ -275,6 +275,17 @@ hover = { starts = "Write again · up to ", role = "button" }
 evidence = [{ check = "S12.616" }]
 
 [[journey.step]]
+do = "Open the second video"
+click = { name = "Details", nth = 2, role = "button" }
+until = [{ shows = { name = "Hide details", role = "button" } }]
+evidence = [{ check = "S12.617", expect = [{ shows = { name = "Remove", role = "button" } }] }]
+
+[[journey.step]]
+do = "Roll to the button again"
+only_the_picture = "the page rolls"
+hover = { starts = "Write again · up to ", role = "button" }
+
+[[journey.step]]
 do = "Write again"
 click = { starts = "Write again · up to ", role = "button" }
 until = [{ shows = { name = "Continue anyway", role = "button" } }]
@@ -302,8 +313,14 @@ until = [
     { off = { name = "Add reference videos", role = "button" } },
 ]
 evidence = [
-    { check = "S12.617", expect = [{ query = "SELECT state FROM job WHERE kind = 'style_learning' ORDER BY rowid DESC LIMIT 1", is = "running" }, { hides = { starts = "Write again · up to ", role = "button" } }, { off = { name = "Add reference videos", role = "button" } }] },
+    { check = "S12.617", expect = [{ query = "SELECT state FROM job WHERE kind = 'style_learning' ORDER BY rowid DESC LIMIT 1", is = "running" }, { hides = { starts = "Write again · up to ", role = "button" } }, { off = { name = "Add reference videos", role = "button" } }, { off = { name = "Remove", role = "button" } }] },
 ]
+
+[[journey.step]]
+do = "Look at the second video, which can't be removed now"
+only_the_picture = "the page rolls"
+hover = { name = "Remove", role = "button" }
+evidence = [{ check = "S12.617", expect = [{ off = { name = "Remove", role = "button" } }] }]
 
 [[journey.step]]
 do = "Open Jobs"

@@ -261,3 +261,16 @@ host = "api.anthropic.com"
 path = "/v1/messages"
 body = { "/model" = "claude-haiku-{version}" }
 answer = "e2e/qa/cassettes/answers/styles/help-ideas.http"
+
+[[cassette]]
+id = "jev-ideas"
+call = "JEV ranking up to ten ideas"
+origin = "written"
+capture = false
+why_not_captured = "its answer holds the questions of the ideas on screen; jev-answers' capture confirms the shape"
+
+[[cassette.step]]
+method = "POST"
+host = "api.typesafe.ai"
+path = "/v1/systemone"
+answer = "e2e/qa/cassettes/answers/styles/ideas-ranking.http"

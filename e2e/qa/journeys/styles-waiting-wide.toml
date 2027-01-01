@@ -20,6 +20,7 @@ until = [{ field = { name = "Search or go to…", role = "edit" }, is = "Styles"
 do = "Open Styles"
 press = "enter"
 until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+evidence = [{ check = "Q1020.01", expect = [{ shows = { name = "Accept", nth = 1, role = "button" } }] }]
 
 [[journey.step]]
 do = "Look at the oldest"

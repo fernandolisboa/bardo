@@ -52,3 +52,94 @@ do = "Draw a concept"
 only_the_picture = "it says which key to add"
 click = { starts = "Draw a concept", role = "button" }
 evidence = [{ check = "S12.120", expect = [{ query = "SELECT COUNT(*) FROM job WHERE kind = 'product_concept'", is = "0" }] }]
+
+[[journey.step]]
+do = "Open the sign of the section"
+only_the_picture = "what it is opens beside the sign"
+click = { name = "About: A concept image for an idea", role = "button" }
+evidence = [{ check = "S12.124" }]
+
+[[journey.step]]
+do = "Follow it"
+click = { name = "More in the guide", nth = 2, role = "hyperlink" }
+until = [{ chosen = { name = "Products", role = "listitem" } }]
+evidence = [{ check = "S12.124" }]
+
+[[journey]]
+id = "concept-no-claude-key"
+about = "Asks for a drawing with every key but Claude's"
+
+[[journey.step]]
+do = "Close Bardo"
+bardo = "close"
+
+[[journey.step]]
+do = "Save the keys"
+harness = ["save-keys"]
+
+[[journey.step]]
+do = "Open it again"
+bardo = "open"
+until = [{ shows = { name = "Settings", nth = 1, role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open Settings"
+click = { name = "Settings", nth = 1, role = "tabitem" }
+until = [{ shows = { name = "Change: Claude", role = "button" } }]
+
+[[journey.step]]
+do = "Open Claude's key"
+click = { name = "Change: Claude", role = "button" }
+until = [{ shows = { name = "Remove", role = "button" } }]
+
+[[journey.step]]
+do = "Remove it"
+click = { name = "Remove", role = "button" }
+until = [{ hides = { name = "Remove", role = "button" } }]
+evidence = [{ check = "S12.120" }]
+
+[[journey.step]]
+do = "Open the project switcher"
+click = { name = "Switch project", role = "button" }
+until = [{ shows = { name = "New project…", role = "button" } }]
+
+[[journey.step]]
+do = "Open Product Ads"
+click = { name = "Product Ads", role = "radiobutton" }
+until = [{ hides = { name = "New project…", role = "button" } }]
+
+[[journey.step]]
+do = "Open Products"
+click = { name = "Products", role = "tabitem" }
+until = [{ chosen = { name = "Products", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Say it is an idea"
+click = { name = "Idea", role = "button" }
+until = [{ chosen = { name = "Idea", role = "button" } }]
+
+[[journey.step]]
+do = "Write Name"
+fill = { field = { name = "Name", role = "edit" }, text = "Rain Lamp" }
+until = [{ field = { name = "Name", role = "edit" }, is = "Rain Lamp" }]
+
+[[journey.step]]
+do = "Write What it is"
+fill = { field = { name = "What it is", role = "edit" }, text = "A lamp that looks like a cloud." }
+until = [{ field = { name = "What it is", role = "edit" }, is = "A lamp that looks like a cloud." }]
+
+[[journey.step]]
+do = "Write Who it is for"
+fill = { field = { name = "Who it is for", role = "edit" }, text = "People who read at home." }
+until = [{ field = { name = "Who it is for", role = "edit" }, is = "People who read at home." }]
+
+[[journey.step]]
+do = "Create it"
+click = { name = "Create product", role = "button" }
+until = [{ shows = { starts = "Draw a concept", role = "button" } }, { shows = { name = "Rain Lamp", role = "listitem" } }]
+
+[[journey.step]]
+do = "Draw a concept"
+only_the_picture = "it says which key to add"
+click = { starts = "Draw a concept", role = "button" }
+evidence = [{ check = "S12.120", expect = [{ query = "SELECT COUNT(*) FROM job WHERE kind = 'product_concept'", is = "0" }] }]

@@ -1,0 +1,418 @@
+about = "The form of a learned style, its videos, and the choice of a style, in the smallest window and in Portuguese"
+seed = "showcase"
+window = { width = 640, height = 600 }
+every_look = false
+
+[[journey]]
+id = "styles-pt-bancada"
+about = "Reads them in Bancada"
+
+[[journey.step]]
+do = "Close Bardo"
+bardo = "close"
+
+[[journey.step]]
+do = "Put it in paper, bancada, pt-BR"
+harness = ["look", "paper", "bancada", "pt-BR", "100"]
+
+[[journey.step]]
+do = "Open it again"
+bardo = "open"
+until = [{ shows = { name = "Buscar ou ir para…", role = "button" } }]
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Buscar ou ir para…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “Estilos”"
+type = "Estilos"
+until = [{ shows = { name = "Estilos", nth = 1, role = "text" } }, { hides = { name = "Mundo", role = "text" } }]
+
+[[journey.step]]
+do = "Open Estilos"
+press = "enter"
+until = [{ hides = { name = "Buscar ou ir para…", role = "edit" } }]
+evidence = [{ check = "S12.379" }, { check = "S12.615" }, { check = "S12.621" }, { check = "S12.628" }]
+
+[[journey.step]]
+do = "Roll to the end of the form"
+only_the_picture = "the form rolls"
+wheel = { over = { name = "Ajustes sugeridos", role = "group" }, notches = -60 }
+evidence = [{ check = "S12.379" }, { check = "S12.628" }]
+
+[[journey.step]]
+do = "Roll back a little"
+only_the_picture = "the form rolls"
+wheel = { over = { name = "Ajustes sugeridos", role = "group" }, notches = 4 }
+evidence = [{ check = "S12.379" }, { check = "S12.628" }]
+
+[[journey.step]]
+do = "Start a new one"
+click = { name = "Novo estilo aprendido", role = "button" }
+until = [{ shows = { name = "Escrever à mão", role = "button" } }]
+evidence = [{ check = "S12.379" }, { check = "S12.475" }, { check = "S12.615" }]
+
+[[journey.step]]
+do = "Write a link"
+fill = { field = { name = "Link do YouTube", role = "edit" }, text = "https://youtu.be/dQw4w9WgXcQ" }
+until = [{ field = { name = "Link do YouTube", role = "edit" }, is = "https://youtu.be/dQw4w9WgXcQ" }]
+
+[[journey.step]]
+do = "Add it"
+click = { name = "Adicionar link", role = "button" }
+until = [{ shows = { name = "Deixar de fora", role = "button" } }]
+evidence = [{ check = "S12.475" }]
+
+[[journey.step]]
+do = "Look at its card"
+only_the_picture = "the page rolls"
+hover = { name = "Deixar de fora", role = "button" }
+evidence = [{ check = "S12.475" }]
+
+[[journey.step]]
+do = "Open the visual styles"
+click = { name = "Estilos visuais", role = "button" }
+until = [{ chosen = { name = "Estilos visuais", role = "button" } }]
+evidence = [{ check = "S12.379" }]
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Buscar ou ir para…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “Canais e contas”"
+type = "Canais e contas"
+until = [{ shows = { name = "Canais e contas", nth = 1, role = "text" } }, { hides = { name = "Mundo", role = "text" } }]
+
+[[journey.step]]
+do = "Open Canais e contas"
+press = "enter"
+until = [{ hides = { name = "Buscar ou ir para…", role = "edit" } }]
+
+[[journey.step]]
+do = "Roll to its default style"
+only_the_picture = "the page rolls"
+hover = { name = "Estilo aprendido", role = "combobox" }
+evidence = [{ check = "S12.397" }]
+
+[[journey.step]]
+do = "Roll through its sections"
+only_the_picture = "the page rolls"
+wheel = { over = { name = "Estilo aprendido", role = "combobox" }, notches = -8 }
+evidence = [{ check = "S12.397" }]
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Buscar ou ir para…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “Vídeos”"
+type = "Videos"
+until = [{ shows = { name = "Vídeos", nth = 1, role = "text" } }, { hides = { name = "Mundo", role = "text" } }]
+
+[[journey.step]]
+do = "Open Vídeos"
+press = "enter"
+until = [{ hides = { name = "Buscar ou ir para…", role = "edit" } }]
+
+[[journey.step]]
+do = "Open a video"
+click = { name = "The probe that never came back", role = "button" }
+until = [{ hides = { name = "Novo vídeo", role = "button" } }]
+
+[[journey.step]]
+do = "Open its settings"
+click = { name = "Editar", nth = 1, role = "button" }
+until = [{ shows = { name = "Modo", role = "combobox" } }]
+
+[[journey.step]]
+do = "Open the choice"
+click = { name = "Alterar", role = "button" }
+until = [{ shows = { name = "Estilo aprendido", role = "combobox" } }]
+evidence = [{ check = "S12.397" }]
+
+[[journey.step]]
+do = "Roll the popup"
+only_the_picture = "the popup rolls"
+wheel = { over = { name = "Estilo aprendido", role = "combobox" }, notches = -10 }
+evidence = [{ check = "S12.397" }]
+
+[[journey]]
+id = "styles-pt-palco"
+about = "Reads them in Palco"
+
+[[journey.step]]
+do = "Close Bardo"
+bardo = "close"
+
+[[journey.step]]
+do = "Put it in graphite, palco, pt-BR"
+harness = ["look", "graphite", "palco", "pt-BR", "100"]
+
+[[journey.step]]
+do = "Open it again"
+bardo = "open"
+until = [{ shows = { name = "Buscar ou ir para…", role = "button" } }]
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Buscar ou ir para…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “Estilos”"
+type = "Estilos"
+until = [{ shows = { name = "Estilos", nth = 1, role = "text" } }, { hides = { name = "Mundo", role = "text" } }]
+
+[[journey.step]]
+do = "Open Estilos"
+press = "enter"
+until = [{ hides = { name = "Buscar ou ir para…", role = "edit" } }]
+evidence = [{ check = "S12.379" }, { check = "S12.615" }, { check = "S12.621" }, { check = "S12.628" }]
+
+[[journey.step]]
+do = "Roll to the end of the form"
+only_the_picture = "the form rolls"
+wheel = { over = { name = "Ajustes sugeridos", role = "group" }, notches = -60 }
+evidence = [{ check = "S12.379" }, { check = "S12.628" }]
+
+[[journey.step]]
+do = "Roll back a little"
+only_the_picture = "the form rolls"
+wheel = { over = { name = "Ajustes sugeridos", role = "group" }, notches = 4 }
+evidence = [{ check = "S12.379" }, { check = "S12.628" }]
+
+[[journey.step]]
+do = "Start a new one"
+click = { name = "Novo estilo aprendido", role = "button" }
+until = [{ shows = { name = "Escrever à mão", role = "button" } }]
+evidence = [{ check = "S12.379" }, { check = "S12.475" }, { check = "S12.615" }]
+
+[[journey.step]]
+do = "Write a link"
+fill = { field = { name = "Link do YouTube", role = "edit" }, text = "https://youtu.be/dQw4w9WgXcQ" }
+until = [{ field = { name = "Link do YouTube", role = "edit" }, is = "https://youtu.be/dQw4w9WgXcQ" }]
+
+[[journey.step]]
+do = "Add it"
+click = { name = "Adicionar link", role = "button" }
+until = [{ shows = { name = "Deixar de fora", role = "button" } }]
+evidence = [{ check = "S12.475" }]
+
+[[journey.step]]
+do = "Look at its card"
+only_the_picture = "the page rolls"
+hover = { name = "Deixar de fora", role = "button" }
+evidence = [{ check = "S12.475" }]
+
+[[journey.step]]
+do = "Open the visual styles"
+click = { name = "Estilos visuais", role = "button" }
+until = [{ chosen = { name = "Estilos visuais", role = "button" } }]
+evidence = [{ check = "S12.379" }]
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Buscar ou ir para…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “Canais e contas”"
+type = "Canais e contas"
+until = [{ shows = { name = "Canais e contas", nth = 1, role = "text" } }, { hides = { name = "Mundo", role = "text" } }]
+
+[[journey.step]]
+do = "Open Canais e contas"
+press = "enter"
+until = [{ hides = { name = "Buscar ou ir para…", role = "edit" } }]
+
+[[journey.step]]
+do = "Roll to its default style"
+only_the_picture = "the page rolls"
+hover = { name = "Estilo aprendido", role = "combobox" }
+evidence = [{ check = "S12.397" }]
+
+[[journey.step]]
+do = "Roll through its sections"
+only_the_picture = "the page rolls"
+wheel = { over = { name = "Estilo aprendido", role = "combobox" }, notches = -8 }
+evidence = [{ check = "S12.397" }]
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Buscar ou ir para…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “Vídeos”"
+type = "Videos"
+until = [{ shows = { name = "Vídeos", nth = 1, role = "text" } }, { hides = { name = "Mundo", role = "text" } }]
+
+[[journey.step]]
+do = "Open Vídeos"
+press = "enter"
+until = [{ hides = { name = "Buscar ou ir para…", role = "edit" } }]
+
+[[journey.step]]
+do = "Open a video"
+click = { name = "The probe that never came back", role = "button" }
+until = [{ hides = { name = "Novo vídeo", role = "button" } }]
+
+[[journey.step]]
+do = "Open its settings"
+click = { name = "Editar", nth = 1, role = "button" }
+until = [{ shows = { name = "Modo", role = "combobox" } }]
+
+[[journey.step]]
+do = "Open the choice"
+click = { name = "Alterar", role = "button" }
+until = [{ shows = { name = "Estilo aprendido", role = "combobox" } }]
+evidence = [{ check = "S12.397" }]
+
+[[journey.step]]
+do = "Roll the popup"
+only_the_picture = "the popup rolls"
+wheel = { over = { name = "Estilo aprendido", role = "combobox" }, notches = -10 }
+evidence = [{ check = "S12.397" }]
+
+[[journey]]
+id = "styles-pt-caderno"
+about = "Reads them in Caderno"
+
+[[journey.step]]
+do = "Close Bardo"
+bardo = "close"
+
+[[journey.step]]
+do = "Put it in sand, caderno, pt-BR"
+harness = ["look", "sand", "caderno", "pt-BR", "100"]
+
+[[journey.step]]
+do = "Open it again"
+bardo = "open"
+until = [{ shows = { name = "Buscar ou ir para…", role = "button" } }]
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Buscar ou ir para…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “Estilos”"
+type = "Estilos"
+until = [{ shows = { name = "Estilos", nth = 1, role = "text" } }, { hides = { name = "Mundo", role = "text" } }]
+
+[[journey.step]]
+do = "Open Estilos"
+press = "enter"
+until = [{ hides = { name = "Buscar ou ir para…", role = "edit" } }]
+evidence = [{ check = "S12.379" }, { check = "S12.615" }, { check = "S12.621" }, { check = "S12.628" }]
+
+[[journey.step]]
+do = "Roll to the end of the form"
+only_the_picture = "the form rolls"
+wheel = { over = { name = "Ajustes sugeridos", role = "group" }, notches = -60 }
+evidence = [{ check = "S12.379" }, { check = "S12.628" }]
+
+[[journey.step]]
+do = "Roll back a little"
+only_the_picture = "the form rolls"
+wheel = { over = { name = "Ajustes sugeridos", role = "group" }, notches = 4 }
+evidence = [{ check = "S12.379" }, { check = "S12.628" }]
+
+[[journey.step]]
+do = "Start a new one"
+click = { name = "Novo estilo aprendido", role = "button" }
+until = [{ shows = { name = "Escrever à mão", role = "button" } }]
+evidence = [{ check = "S12.379" }, { check = "S12.475" }, { check = "S12.615" }]
+
+[[journey.step]]
+do = "Write a link"
+fill = { field = { name = "Link do YouTube", role = "edit" }, text = "https://youtu.be/dQw4w9WgXcQ" }
+until = [{ field = { name = "Link do YouTube", role = "edit" }, is = "https://youtu.be/dQw4w9WgXcQ" }]
+
+[[journey.step]]
+do = "Add it"
+click = { name = "Adicionar link", role = "button" }
+until = [{ shows = { name = "Deixar de fora", role = "button" } }]
+evidence = [{ check = "S12.475" }]
+
+[[journey.step]]
+do = "Look at its card"
+only_the_picture = "the page rolls"
+hover = { name = "Deixar de fora", role = "button" }
+evidence = [{ check = "S12.475" }]
+
+[[journey.step]]
+do = "Open the visual styles"
+click = { name = "Estilos visuais", role = "button" }
+until = [{ chosen = { name = "Estilos visuais", role = "button" } }]
+evidence = [{ check = "S12.379" }]
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Buscar ou ir para…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “Canais e contas”"
+type = "Canais e contas"
+until = [{ shows = { name = "Canais e contas", nth = 1, role = "text" } }, { hides = { name = "Mundo", role = "text" } }]
+
+[[journey.step]]
+do = "Open Canais e contas"
+press = "enter"
+until = [{ hides = { name = "Buscar ou ir para…", role = "edit" } }]
+
+[[journey.step]]
+do = "Roll to its default style"
+only_the_picture = "the page rolls"
+hover = { name = "Estilo aprendido", role = "combobox" }
+evidence = [{ check = "S12.397" }]
+
+[[journey.step]]
+do = "Roll through its sections"
+only_the_picture = "the page rolls"
+wheel = { over = { name = "Estilo aprendido", role = "combobox" }, notches = -8 }
+evidence = [{ check = "S12.397" }]
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Buscar ou ir para…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “Vídeos”"
+type = "Videos"
+until = [{ shows = { name = "Vídeos", nth = 1, role = "text" } }, { hides = { name = "Mundo", role = "text" } }]
+
+[[journey.step]]
+do = "Open Vídeos"
+press = "enter"
+until = [{ hides = { name = "Buscar ou ir para…", role = "edit" } }]
+
+[[journey.step]]
+do = "Open a video"
+click = { name = "The probe that never came back", role = "button" }
+until = [{ hides = { name = "Novo vídeo", role = "button" } }]
+
+[[journey.step]]
+do = "Open its settings"
+click = { name = "Editar", nth = 1, role = "button" }
+until = [{ shows = { name = "Modo", role = "combobox" } }]
+
+[[journey.step]]
+do = "Open the choice"
+click = { name = "Alterar", role = "button" }
+until = [{ shows = { name = "Estilo aprendido", role = "combobox" } }]
+evidence = [{ check = "S12.397" }]
+
+[[journey.step]]
+do = "Roll the popup"
+only_the_picture = "the popup rolls"
+wheel = { over = { name = "Estilo aprendido", role = "combobox" }, notches = -10 }
+evidence = [{ check = "S12.397" }]

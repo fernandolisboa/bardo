@@ -42,13 +42,29 @@ wheel = { over = { name = "USB-C powered", role = "group" }, notches = -20 }
 evidence = [{ check = "S12.85" }]
 
 [[journey.step]]
+do = "Pick 15 seconds"
+click = { name = "15 seconds", role = "button" }
+until = [{ chosen = { name = "15 seconds", role = "button" } }]
+
+[[journey.step]]
+do = "Open the video's settings"
+click = { name = "Edit", nth = 1, role = "button" }
+until = [{ shows = { name = "Length", role = "combobox" } }]
+evidence = [{ check = "S12.85" }]
+
+[[journey.step]]
+do = "Close them"
+press = "escape"
+until = [{ hides = { name = "Length", role = "combobox" } }]
+
+[[journey.step]]
 do = "Pick 1 minute"
 click = { name = "1 minute", role = "button" }
 until = [{ chosen = { name = "1 minute", role = "button" } }]
 
 [[journey.step]]
 do = "Open the video's settings"
-click = { starts = "9 more", role = "button" }
+click = { name = "Edit", nth = 1, role = "button" }
 until = [{ shows = { name = "Length", role = "combobox" } }]
 evidence = [{ check = "S12.85" }]
 
@@ -64,7 +80,7 @@ until = [{ chosen = { name = "3 minutes", role = "button" } }]
 
 [[journey.step]]
 do = "Open the video's settings"
-click = { starts = "9 more", role = "button" }
+click = { name = "Edit", nth = 1, role = "button" }
 until = [{ shows = { name = "Length", role = "combobox" } }]
 evidence = [{ check = "S12.85" }]
 
@@ -80,7 +96,7 @@ until = [{ chosen = { name = "30 seconds", role = "button" } }]
 
 [[journey.step]]
 do = "Open the video's settings"
-click = { starts = "9 more", role = "button" }
+click = { name = "Edit", nth = 1, role = "button" }
 until = [{ shows = { name = "Length", role = "combobox" } }]
 evidence = [{ check = "S12.85" }]
 
@@ -256,3 +272,94 @@ do = "Delete it"
 click = { name = "Delete", role = "button" }
 until = [{ hides = { name = "Delete", role = "button" } }]
 evidence = [{ check = "S12.88", expect = [{ query = "SELECT COUNT(*) FROM product WHERE name = 'Orbit Desk Lamp'", is = "1" }] }]
+
+[[journey]]
+id = "brief-top"
+about = "Rolls a long page, then changes stage and project: the next page starts at its top"
+
+[[journey.step]]
+do = "Open Products"
+click = { name = "Products", role = "tabitem" }
+until = [{ chosen = { name = "Products", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open its angles"
+click = { name = "Ad angles", role = "button" }
+until = [{ chosen = { name = "Ad angles", role = "button" } }]
+
+[[journey.step]]
+do = "Open the ad it made"
+click = { name = "Open the project", role = "button" }
+until = [{ shows = { starts = "Brief", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open its brief"
+click = { starts = "Brief", role = "tabitem" }
+until = [{ chosen = { starts = "Brief", role = "tabitem" } }]
+evidence = [{ check = "S12.88" }]
+
+[[journey.step]]
+do = "Roll to the end of the brief"
+only_the_picture = "the page is at its end"
+wheel = { over = { name = "Offer (optional)", role = "edit" }, notches = -30 }
+evidence = [{ check = "S12.88" }]
+
+[[journey.step]]
+do = "Open Script"
+click = { starts = "Script", role = "tabitem" }
+until = [{ chosen = { starts = "Script", role = "tabitem" } }]
+evidence = [{ check = "S12.88" }]
+
+[[journey.step]]
+do = "Open its brief"
+click = { starts = "Brief", role = "tabitem" }
+until = [{ chosen = { starts = "Brief", role = "tabitem" } }]
+evidence = [{ check = "S12.88" }]
+
+[[journey.step]]
+do = "Roll to the end of the brief"
+only_the_picture = "the page is at its end"
+wheel = { over = { name = "Offer (optional)", role = "edit" }, notches = -30 }
+evidence = [{ check = "S12.88" }]
+
+[[journey.step]]
+do = "Open the project switcher"
+click = { name = "Switch project", role = "button" }
+until = [{ shows = { name = "New project…", role = "button" } }]
+
+[[journey.step]]
+do = "Open Product Ads"
+click = { name = "Product Ads", role = "radiobutton" }
+until = [{ hides = { name = "New project…", role = "button" } }]
+evidence = [{ check = "S12.88" }]
+
+[[journey.step]]
+do = "Open the project switcher"
+click = { name = "Switch project", role = "button" }
+until = [{ shows = { name = "New project…", role = "button" } }]
+
+[[journey.step]]
+do = "Open Archives"
+click = { name = "Archives", role = "radiobutton" }
+until = [{ hides = { name = "New project…", role = "button" } }]
+
+[[journey.step]]
+do = "Open Products"
+click = { name = "Products", role = "tabitem" }
+until = [{ chosen = { name = "Products", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open its angles"
+click = { name = "Ad angles", role = "button" }
+until = [{ chosen = { name = "Ad angles", role = "button" } }]
+
+[[journey.step]]
+do = "Open the ad it made"
+click = { name = "Open the project", role = "button" }
+until = [{ shows = { starts = "Brief", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open its brief"
+click = { starts = "Brief", role = "tabitem" }
+until = [{ chosen = { starts = "Brief", role = "tabitem" } }]
+evidence = [{ check = "S12.88" }]

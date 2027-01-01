@@ -526,6 +526,30 @@ do = "Read the name of Configurações"
 until = [{ shows = { role = "tooltip" } }]
 evidence = [{ check = "S12.90" }]
 
+[[journey.step]]
+do = "Point at the page"
+only_the_picture = "the pointer moves"
+hover = { role = "window", at = [0.6, 0.5] }
+
+[[journey.step]]
+do = "Wait for the name to go"
+until = [{ hides = { role = "tooltip" } }]
+
+[[journey.step]]
+do = "Roll the rail"
+only_the_picture = "the icons roll"
+wheel = { over = { name = "Produtos", role = "tabitem" }, notches = -10 }
+
+[[journey.step]]
+do = "Point at Desempenho"
+only_the_picture = "the light moves"
+hover = { name = "Desempenho", role = "tabitem" }
+
+[[journey.step]]
+do = "Read the name of Desempenho"
+until = [{ shows = { role = "tooltip" } }]
+evidence = [{ check = "S12.90" }]
+
 [[journey]]
 id = "rows-small-caderno"
 about = "Goes through the places with rows in Caderno, in Portuguese"

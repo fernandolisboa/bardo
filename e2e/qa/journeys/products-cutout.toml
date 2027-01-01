@@ -210,6 +210,14 @@ until = [
 ]
 
 [[journey.step]]
+do = "Look at it cutting"
+only_the_picture = "the page rolls"
+hover = { name = "Cancel", nth = 1, role = "button" }
+evidence = [
+    { check = "Q300.05", expect = [{ query = "SELECT state FROM job WHERE kind = 'product_cutout' ORDER BY rowid DESC LIMIT 1", is = "running" }] },
+]
+
+[[journey.step]]
 do = "Close Bardo half-way"
 bardo = "close"
 

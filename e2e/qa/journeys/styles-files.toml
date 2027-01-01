@@ -63,11 +63,6 @@ id = "style-package"
 about = "Exports the project as a package and brings it back: its style comes, with what uses it"
 
 [[journey.step]]
-do = "Open Styles"
-click = { name = "Styles", role = "tabitem" }
-until = [{ chosen = { name = "Styles", role = "tabitem" } }]
-
-[[journey.step]]
 do = "Open the project switcher"
 click = { name = "Switch project", role = "button" }
 until = [{ shows = { name = "New project…", role = "button" } }]
@@ -76,6 +71,56 @@ until = [{ shows = { name = "New project…", role = "button" } }]
 do = "Open Archives"
 click = { name = "Archives", role = "radiobutton" }
 until = [{ hides = { name = "New project…", role = "button" } }]
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “The probe that never came back”"
+type = "The probe that never came back"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "The probe that never came back" },
+    { shows = { name = "The probe that never came back", role = "text" } },
+]
+
+[[journey.step]]
+do = "Open The probe that never came back"
+press = "enter"
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Open its settings"
+click = { name = "Edit", role = "button" }
+until = [{ shows = { name = "Mode", role = "combobox" } }]
+
+[[journey.step]]
+do = "Change its style"
+click = { name = "Change", role = "button" }
+until = [{ shows = { name = "Learned style", role = "combobox" } }]
+
+[[journey.step]]
+do = "Leave the music out"
+only_the_picture = "the box empties"
+click = { name = "Music", role = "checkbox" }
+
+[[journey.step]]
+do = "Save the style as the video's own"
+click = { name = "Save", nth = 1, role = "button" }
+until = [
+    { query = "SELECT COALESCE(s.choice, '') || ' ' || COALESCE(l.name, '') FROM video_project v LEFT JOIN video_style s ON s.video_project_id = v.id LEFT JOIN learned_style l ON l.id = s.style_id WHERE v.title = 'The probe that never came back'", is = "own Deep-space documentary" },
+]
+
+[[journey.step]]
+do = "Close the settings"
+press = "escape"
+until = [{ hides = { name = "Mode", role = "combobox" } }]
+
+[[journey.step]]
+do = "Open Styles"
+click = { name = "Styles", role = "tabitem" }
+until = [{ chosen = { name = "Styles", role = "tabitem" } }]
 
 [[journey.step]]
 do = "Open the project switcher"
@@ -186,6 +231,42 @@ do = "Look at the channel's default style"
 only_the_picture = "the page rolls"
 hover = { name = "Learned style", role = "combobox" }
 evidence = [{ check = "S12.393" }]
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “The probe that never came back”"
+type = "The probe that never came back"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "The probe that never came back" },
+    { shows = { name = "The probe that never came back", role = "text" } },
+]
+
+[[journey.step]]
+do = "Open The probe that never came back"
+press = "enter"
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Open its settings"
+click = { name = "Edit", role = "button" }
+until = [{ shows = { name = "Mode", role = "combobox" } }]
+
+[[journey.step]]
+do = "Look at its style"
+only_the_picture = "the page rolls"
+hover = { name = "Change", role = "button" }
+evidence = [
+    { check = "S12.393", expect = [{ query = "SELECT COUNT(*) FROM video_style c JOIN learned_style s ON s.id = c.style_id WHERE c.choice = 'own' AND s.owner_project_id = (SELECT id FROM project WHERE name = 'Archives (2)')", is = "1" }] },
+]
+
+[[journey.step]]
+do = "Close the settings"
+press = "escape"
+until = [{ hides = { name = "Mode", role = "combobox" } }]
 
 [[journey]]
 id = "style-file"
@@ -350,6 +431,42 @@ do = "Look at the channel's default style"
 only_the_picture = "the page rolls"
 hover = { name = "Learned style", role = "combobox" }
 evidence = [{ check = "S12.389" }]
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “The probe that never came back”"
+type = "The probe that never came back"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "The probe that never came back" },
+    { shows = { name = "The probe that never came back", role = "text" } },
+]
+
+[[journey.step]]
+do = "Open The probe that never came back"
+press = "enter"
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Open its settings"
+click = { name = "Edit", role = "button" }
+until = [{ shows = { name = "Mode", role = "combobox" } }]
+
+[[journey.step]]
+do = "Look at its style"
+only_the_picture = "the page rolls"
+hover = { name = "Change", role = "button" }
+evidence = [
+    { check = "S12.389", expect = [{ query = "SELECT COALESCE(s.choice, '') || ' ' || COALESCE(l.name, '') FROM video_project v LEFT JOIN video_style s ON s.video_project_id = v.id LEFT JOIN learned_style l ON l.id = s.style_id WHERE v.title = 'The probe that never came back'", is = "own Deep-space, for all" }] },
+]
+
+[[journey.step]]
+do = "Close the settings"
+press = "escape"
+until = [{ hides = { name = "Mode", role = "combobox" } }]
 
 [[journey.step]]
 do = "Open Styles"

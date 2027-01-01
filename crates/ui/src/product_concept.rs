@@ -165,6 +165,11 @@ impl ConceptSection {
         }
     }
 
+    /// Whether this product's image is being drawn.
+    pub fn is_drawing(&self) -> bool {
+        self.view.as_ref().is_some_and(ConceptView::is_drawing)
+    }
+
     fn dismiss_job(&mut self) {
         self.dismissed = self
             .view

@@ -177,10 +177,16 @@ until = [{ shows = { name = "More in the guide", role = "hyperlink" } }]
 evidence = [{ check = "S12.768", look = true }]
 
 [[journey.step]]
+do = "Roll to the way to write it again"
+only_the_picture = "the page rolls"
+hover = { starts = "Write again · ", pt = "Escrever de novo · ", role = "button" }
+evidence = [{ check = "S12.621", look = true }, { check = "S12.775", look = true }]
+
+[[journey.step]]
 do = "Look at its board"
 only_the_picture = "the page rolls to the board"
 hover = { name = "Details", nth = 1, role = "button" }
-evidence = [{ check = "S12.622", look = true }, { check = "S12.627", look = true }]
+evidence = [{ check = "S12.622", look = true }, { check = "S12.627", look = true }, { check = "S12.775", look = true }]
 
 [[journey.step]]
 do = "Open the menu of the tabs that did not fit"
@@ -254,7 +260,7 @@ until = [{ field = { name = "YouTube link", role = "edit" }, is = "https://youtu
 do = "Add it"
 click = { name = "Add link", role = "button" }
 until = [{ shows = { name = "Leave out", pt = "Deixar de fora", role = "button" } }]
-evidence = [{ check = "S12.475", look = true }]
+evidence = [{ check = "S12.475", look = true }, { check = "S12.627", look = true }]
 
 [[journey.step]]
 do = "Look at the button that starts"
@@ -277,13 +283,13 @@ evidence = [{ check = "S12.409", look = true }, { check = "S12.471", look = true
 do = "Roll to the confirmation"
 only_the_picture = "the page rolls"
 hover = { name = "Write by hand", role = "button" }
-evidence = [{ check = "S12.409", look = true }, { check = "S12.471", look = true }]
+evidence = [{ check = "S12.409", look = true }, { check = "S12.471", look = true }, { check = "S12.627", look = true }]
 
 [[journey.step]]
 do = "Write by hand"
 click = { name = "Write by hand", role = "button" }
 until = [{ shows = { name = "Back to the two ways", role = "button" } }]
-evidence = [{ check = "S12.773", look = true }, { check = "S12.615", look = true }]
+evidence = [{ check = "S12.773", look = true }, { check = "S12.615", look = true }, { check = "S12.609", look = true }]
 
 [[journey.step]]
 do = "Write in the name"

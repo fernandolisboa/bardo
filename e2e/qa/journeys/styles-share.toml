@@ -152,6 +152,61 @@ id = "style-delete-original"
 about = "Deletes a style another project follows, and a channel uses"
 
 [[journey.step]]
+do = "Open the project switcher"
+click = { name = "Switch project", role = "button" }
+until = [{ shows = { name = "New project…", role = "button" } }]
+
+[[journey.step]]
+do = "Open Archives"
+click = { name = "Archives", role = "radiobutton" }
+until = [{ hides = { name = "New project…", role = "button" } }]
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “The probe that never came back”"
+type = "The probe that never came back"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "The probe that never came back" },
+    { shows = { name = "The probe that never came back", role = "text" } },
+]
+
+[[journey.step]]
+do = "Open The probe that never came back"
+press = "enter"
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Open its settings"
+click = { name = "Edit", role = "button" }
+until = [{ shows = { name = "Mode", role = "combobox" } }]
+
+[[journey.step]]
+do = "Change its style"
+click = { name = "Change", role = "button" }
+until = [{ shows = { name = "Learned style", role = "combobox" } }]
+
+[[journey.step]]
+do = "Leave the music out"
+only_the_picture = "the box empties"
+click = { name = "Music", role = "checkbox" }
+
+[[journey.step]]
+do = "Save the style as the video's own"
+click = { name = "Save", nth = 1, role = "button" }
+until = [
+    { query = "SELECT COALESCE(s.choice, '') || ' ' || COALESCE(l.name, '') FROM video_project v LEFT JOIN video_style s ON s.video_project_id = v.id LEFT JOIN learned_style l ON l.id = s.style_id WHERE v.title = 'The probe that never came back'", is = "own Deep-space documentary" },
+]
+
+[[journey.step]]
+do = "Close the settings"
+press = "escape"
+until = [{ hides = { name = "Mode", role = "combobox" } }]
+
+[[journey.step]]
 do = "Open Styles"
 click = { name = "Styles", role = "tabitem" }
 until = [{ chosen = { name = "Styles", role = "tabitem" } }]
@@ -243,6 +298,12 @@ until = [{ hides = { name = "New project…", role = "button" } }]
 evidence = [{ check = "S12.373", expect = [{ query = "SELECT COUNT(*) FROM learned_style WHERE linked_from IS NOT NULL", is = "0" }] }]
 
 [[journey.step]]
+do = "Open Use and sharing"
+click = { name = "Use and sharing", role = "tabitem" }
+until = [{ chosen = { name = "Use and sharing", role = "tabitem" } }]
+evidence = [{ check = "S12.373" }]
+
+[[journey.step]]
 do = "Open the project switcher"
 click = { name = "Switch project", role = "button" }
 until = [{ shows = { name = "New project…", role = "button" } }]
@@ -262,6 +323,42 @@ do = "Look at the channel's default style"
 only_the_picture = "the page rolls"
 hover = { name = "Learned style", role = "combobox" }
 evidence = [{ check = "S12.384" }]
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “The probe that never came back”"
+type = "The probe that never came back"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "The probe that never came back" },
+    { shows = { name = "The probe that never came back", role = "text" } },
+]
+
+[[journey.step]]
+do = "Open The probe that never came back"
+press = "enter"
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Open its settings"
+click = { name = "Edit", role = "button" }
+until = [{ shows = { name = "Mode", role = "combobox" } }]
+
+[[journey.step]]
+do = "Look at its style"
+only_the_picture = "the page rolls"
+hover = { name = "Change", role = "button" }
+evidence = [
+    { check = "S12.384", expect = [{ query = "SELECT COALESCE(s.choice, '') || ' ' || COALESCE(l.name, '') FROM video_project v LEFT JOIN video_style s ON s.video_project_id = v.id LEFT JOIN learned_style l ON l.id = s.style_id WHERE v.title = 'The probe that never came back'", is = "own " }] },
+]
+
+[[journey.step]]
+do = "Close the settings"
+press = "escape"
+until = [{ hides = { name = "Mode", role = "combobox" } }]
 
 [[journey]]
 id = "style-global"
@@ -326,18 +423,29 @@ evidence = [{ check = "S12.371" }, { check = "S12.613" }]
 do = "Open the style's menu"
 click = { name = "Item actions", role = "button" }
 until = [{ shows = { name = "Delete", role = "menuitem" } }]
+evidence = [{ check = "S12.772" }, { check = "S12.613" }]
 
 [[journey.step]]
 do = "Bring into the project"
 click = { name = "Bring into the project", role = "menuitem" }
 until = [{ shows = { name = "Name in this project", role = "edit" } }]
-evidence = [{ check = "S12.371" }, { check = "S12.772" }]
+evidence = [{ check = "S12.371" }, { check = "S12.772" }, { check = "S12.613" }]
 
 [[journey.step]]
 do = "Bring it under the same name"
 click = { name = "Bring it", role = "button" }
 until = [{ query = "SELECT COUNT(*) FROM learned_style WHERE name = 'Night trains'", is = "2" }]
 evidence = [{ check = "S12.371" }]
+
+[[journey.step]]
+do = "Rename the one brought"
+fill = { field = { name = "Name", role = "edit" }, text = "Night trains, ours" }
+until = [{ field = { name = "Name", role = "edit" }, is = "Night trains, ours" }]
+
+[[journey.step]]
+do = "Save it"
+click = { name = "Save style", role = "button" }
+until = [{ shows = { name = "Night trains, ours", role = "listitem" } }]
 
 [[journey.step]]
 do = "Open the explainer, a global one"
@@ -356,8 +464,8 @@ until = [{ shows = { name = "Name in this project", role = "edit" } }]
 
 [[journey.step]]
 do = "Give it a name that is taken"
-fill = { field = { name = "Name in this project", role = "edit" }, text = "Night trains" }
-until = [{ field = { name = "Name in this project", role = "edit" }, is = "Night trains" }]
+fill = { field = { name = "Name in this project", role = "edit" }, text = "Night trains, ours" }
+until = [{ field = { name = "Name in this project", role = "edit" }, is = "Night trains, ours" }]
 
 [[journey.step]]
 do = "Bring it"
@@ -372,8 +480,8 @@ until = [{ hides = { name = "Name in this project", role = "edit" } }]
 
 [[journey.step]]
 do = "Open the project's own"
-click = { name = "Night trains", nth = 2, role = "listitem" }
-until = [{ chosen = { name = "Night trains", nth = 2, role = "listitem" } }]
+click = { name = "Night trains, ours", role = "listitem" }
+until = [{ chosen = { name = "Night trains, ours", role = "listitem" } }]
 
 [[journey.step]]
 do = "Open the style's menu"

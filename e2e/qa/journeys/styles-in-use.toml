@@ -66,6 +66,11 @@ evidence = [
 ]
 
 [[journey.step]]
+do = "Change it again"
+click = { name = "Change", role = "button" }
+until = [{ shows = { name = "Learned style", role = "combobox" } }]
+
+[[journey.step]]
 do = "Leave the music out"
 only_the_picture = "the box empties"
 click = { name = "Music", role = "checkbox" }
@@ -122,6 +127,49 @@ do = "Save it"
 click = { name = "Save", nth = 1, role = "button" }
 until = [
     { query = "SELECT COALESCE(s.choice, '') || ' ' || COALESCE(l.name, '') FROM video_project v LEFT JOIN video_style s ON s.video_project_id = v.id LEFT JOIN learned_style l ON l.id = s.style_id WHERE v.title = 'Voices from Apollo 13'", is = "none " },
+]
+evidence = [{ check = "S12.383" }]
+
+[[journey.step]]
+do = "Close the settings"
+press = "escape"
+until = [{ hides = { name = "Mode", role = "combobox" } }]
+
+[[journey.step]]
+do = "Go back to the videos"
+click = { name = "All videos", role = "button" }
+until = [{ shows = { name = "New video", role = "button" } }]
+
+[[journey.step]]
+do = "Open a third"
+click = { name = "The station that fell on Australia", role = "button" }
+until = [{ shows = { name = "All videos", role = "button" } }]
+
+[[journey.step]]
+do = "Open its settings"
+click = { name = "Edit", role = "button" }
+until = [{ shows = { name = "Mode", role = "combobox" } }]
+
+[[journey.step]]
+do = "Change its style"
+click = { name = "Change", role = "button" }
+until = [{ shows = { name = "Learned style", role = "combobox" } }]
+
+[[journey.step]]
+do = "Open the list of styles"
+click = { name = "Learned style", role = "combobox" }
+until = [{ shows = { name = "Pick a learned style", role = "edit" } }]
+
+[[journey.step]]
+do = "Pick Fast explainer"
+click = { name = "Fast explainer · Global library", role = "text" }
+until = [{ hides = { name = "Pick a learned style", role = "edit" } }]
+
+[[journey.step]]
+do = "Save it"
+click = { name = "Save", nth = 1, role = "button" }
+until = [
+    { query = "SELECT COALESCE(s.choice, '') || ' ' || COALESCE(l.name, '') FROM video_project v LEFT JOIN video_style s ON s.video_project_id = v.id LEFT JOIN learned_style l ON l.id = s.style_id WHERE v.title = 'The station that fell on Australia'", is = "own Fast explainer" },
 ]
 evidence = [{ check = "S12.383" }]
 
@@ -252,6 +300,32 @@ press = "escape"
 until = [{ hides = { name = "Mode", role = "combobox" } }]
 
 [[journey.step]]
+do = "Go back to the videos"
+click = { name = "All videos", role = "button" }
+until = [{ shows = { name = "New video", role = "button" } }]
+
+[[journey.step]]
+do = "Open the one with the other style"
+click = { name = "The station that fell on Australia", role = "button" }
+until = [{ shows = { name = "All videos", role = "button" } }]
+
+[[journey.step]]
+do = "Open its settings"
+click = { name = "Edit", role = "button" }
+until = [{ shows = { name = "Mode", role = "combobox" } }]
+
+[[journey.step]]
+do = "Look at its style"
+only_the_picture = "the page rolls"
+hover = { name = "Change", role = "button" }
+evidence = [{ check = "S12.383" }]
+
+[[journey.step]]
+do = "Close the settings"
+press = "escape"
+until = [{ hides = { name = "Mode", role = "combobox" } }]
+
+[[journey.step]]
 do = "Open Styles"
 click = { name = "Styles", role = "tabitem" }
 until = [{ chosen = { name = "Styles", role = "tabitem" } }]
@@ -344,6 +418,22 @@ click = { name = "The probe that never came back", role = "button" }
 until = [{ shows = { name = "All videos", role = "button" } }]
 
 [[journey.step]]
+do = "Open the editor"
+click = { starts = "Edit · ", role = "tabitem" }
+until = [{ shows = { name = "Review & render", role = "button" } }]
+
+[[journey.step]]
+do = "Look at the cut, before"
+only_the_picture = "the pointer lights it"
+hover = { name = "Media", role = "radiobutton" }
+evidence = [{ check = "S12.632" }]
+
+[[journey.step]]
+do = "Leave the editor"
+click = { name = "Videos", role = "button" }
+until = [{ shows = { name = "All videos", role = "button" } }]
+
+[[journey.step]]
 do = "Open its settings"
 click = { name = "Edit", role = "button" }
 until = [{ shows = { name = "Mode", role = "combobox" } }]
@@ -370,6 +460,37 @@ do = "Look at the format"
 only_the_picture = "the page rolls"
 hover = { name = "Format", role = "combobox" }
 evidence = [{ check = "S12.632" }]
+
+[[journey.step]]
+do = "Close the settings"
+press = "escape"
+until = [{ hides = { name = "Mode", role = "combobox" } }]
+
+[[journey.step]]
+do = "Open the editor"
+click = { starts = "Edit · ", role = "tabitem" }
+until = [{ shows = { name = "Review & render", role = "button" } }]
+
+[[journey.step]]
+do = "Look at the cut, as it was"
+only_the_picture = "the pointer lights it"
+hover = { name = "Media", role = "radiobutton" }
+evidence = [{ check = "S12.632" }]
+
+[[journey.step]]
+do = "Leave the editor"
+click = { name = "Videos", role = "button" }
+until = [{ shows = { name = "All videos", role = "button" } }]
+
+[[journey.step]]
+do = "Open its settings"
+click = { name = "Edit", role = "button" }
+until = [{ shows = { name = "Mode", role = "combobox" } }]
+
+[[journey.step]]
+do = "Change its style"
+click = { name = "Change", role = "button" }
+until = [{ shows = { name = "Learned style", role = "combobox" } }]
 
 [[journey.step]]
 do = "Follow the channel again"
@@ -463,6 +584,16 @@ evidence = [{ check = "S12.631" }]
 do = "Close the settings"
 press = "escape"
 until = [{ hides = { name = "Mode", role = "combobox" } }]
+evidence = [{ check = "S12.631" }]
+
+[[journey.step]]
+do = "Point at the rest of its facts"
+only_the_picture = "the pointer moves"
+hover = { contains = " more: ", role = "text" }
+
+[[journey.step]]
+do = "Read them"
+until = [{ shows = { role = "tooltip" } }]
 evidence = [{ check = "S12.631" }]
 
 [[journey]]

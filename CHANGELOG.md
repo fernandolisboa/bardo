@@ -466,12 +466,27 @@ with the same issue numbers; `cargo test -p xtask` checks that the two match.
 - **Deleting a product says all that goes with it** (#1037): the question
   named its images and logo only; its concept image, sheet, audiences and
   ad angles go too.
+- **A refused deletion stops saying so once the drawing ends** (#1037):
+  *A concept image is already being drawn for this product* stayed there
+  with nothing being drawn any more.
 
 ### Learned styles
 
 - **A linked copy no longer offers Refuse again** (#1037): under **Names
   kept out**, the button of a copy that only follows its original did
   nothing but say so.
+- **A refused address or name goes when you type again** (#1037): what was
+  wrong with the last one stayed under the field, even with the field
+  empty.
+- **A waiting text stays open while you take a name out of it** (#1037):
+  it closed at the first letter typed over the name, and the rest of what
+  was typed went nowhere.
+
+### World
+
+- **A double click on "Keep the new one" keeps a pose once** (#1037): the
+  second click asked for it again, and the page said that the picture was
+  no longer there, though it had been kept.
 
 ### Backup
 

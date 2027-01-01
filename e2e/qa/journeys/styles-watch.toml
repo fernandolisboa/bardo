@@ -26,7 +26,7 @@ until = [{ shows = { name = "Hide details", role = "button" } }]
 do = "Roll to its board"
 only_the_picture = "the page rolls"
 hover = { name = "Watch on YouTube", nth = 1, role = "button" }
-evidence = [{ check = "S12.624" }]
+evidence = [{ check = "S12.624" }, { check = "S12.627" }]
 
 [[journey.step]]
 do = "Watch it"

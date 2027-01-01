@@ -641,6 +641,12 @@ until = [{ hides = { name = "Theme", role = "combobox" } }]
 evidence = [{ check = "S12.633" }]
 
 [[journey.step]]
+do = "Point at Apply"
+only_the_picture = "the pointer lights it"
+hover = { name = "Apply to this channel", role = "button" }
+evidence = [{ check = "S12.633" }]
+
+[[journey.step]]
 do = "Open the Appearance panel"
 click = { name = "Appearance", role = "button" }
 until = [{ shows = { name = "Theme", role = "combobox" } }]
@@ -753,6 +759,12 @@ until = [{ hides = { name = "Phosphor", role = "text" } }, { shows = { name = "T
 do = "Close the panel"
 press = "escape"
 until = [{ hides = { name = "Theme", role = "combobox" } }]
+evidence = [{ check = "S12.633" }]
+
+[[journey.step]]
+do = "Point at Apply"
+only_the_picture = "the pointer lights it"
+hover = { name = "Apply to this channel", role = "button" }
 evidence = [{ check = "S12.633" }]
 
 [[journey]]

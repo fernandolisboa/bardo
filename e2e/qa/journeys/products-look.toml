@@ -54,8 +54,8 @@ press = "escape"
 
 [[journey.step]]
 do = "Open its angles"
-click = { name = "Ad angles", role = "button" }
-until = [{ chosen = { name = "Ad angles", role = "button" } }]
+click = { name = "Ad angles", pt = "Ângulos de anúncio", role = "button" }
+until = [{ chosen = { name = "Ad angles", pt = "Ângulos de anúncio", role = "button" } }]
 evidence = [{ check = "S12.72", look = true }, { check = "S12.982", look = true }]
 
 [[journey.step]]

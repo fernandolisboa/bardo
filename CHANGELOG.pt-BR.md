@@ -483,12 +483,27 @@ as versões anteriores estão só no `CHANGELOG.md`.
 - **A pergunta ao excluir um produto diz tudo que vai junto** (#1037): ela
   citava só as imagens e o logo; a imagem de conceito, a ficha, os públicos
   e os ângulos de anúncio também vão.
+- **Uma exclusão recusada para de avisar quando o desenho acaba** (#1037):
+  *Uma imagem de conceito já está sendo desenhada para este produto* ficava
+  ali com nada mais sendo desenhado.
 
 ### Estilos aprendidos
 
 - **Uma cópia vinculada não oferece mais Recusar de novo** (#1037): em
   **Nomes mantidos de fora**, o botão de uma cópia que só segue o original não fazia
   nada além de dizer isso.
+- **Um endereço ou nome recusado some quando você digita de novo**
+  (#1037): o que havia de errado no anterior ficava sob o campo, mesmo
+  com o campo vazio.
+- **Um texto que espera fica aberto enquanto você tira um nome dele**
+  (#1037): ele fechava na primeira letra digitada sobre o nome, e o resto
+  do que se digitava se perdia.
+
+### Mundo
+
+- **Um clique duplo em "Manter a nova" mantém a pose uma vez só** (#1037):
+  o segundo clique pedia de novo, e a página dizia que a imagem não existia
+  mais, embora ela tivesse sido mantida.
 
 ### Backup
 

@@ -87,6 +87,37 @@ click = { name = "Appearance", role = "button" }
 until = [{ shows = { name = "Theme", role = "combobox" } }]
 
 [[journey.step]]
+do = "Follow Windows"
+click = { name = "Windows", within = { name = "Mode", role = "group" }, role = "button" }
+until = [{ chosen = { name = "Windows", within = { name = "Mode", role = "group" }, role = "button" } }]
+
+[[journey.step]]
+do = "Pick Light"
+click = { name = "Light", within = { name = "Mode", role = "group" }, role = "button" }
+until = [{ chosen = { name = "Light", within = { name = "Mode", role = "group" }, role = "button" } }]
+
+[[journey.step]]
+do = "Open the list of themes"
+click = { name = "Theme", role = "combobox" }
+until = [{ shows = { name = "Phosphor Light", role = "text" } }]
+
+[[journey.step]]
+do = "Pick Sand"
+click = { name = "Sand", role = "text" }
+until = [{ hides = { name = "Phosphor Light", role = "text" } }, { shows = { name = "Theme", role = "combobox" } }]
+
+[[journey.step]]
+do = "Close the panel"
+press = "escape"
+until = [{ hides = { name = "Theme", role = "combobox" } }]
+evidence = [{ check = "S12.123" }]
+
+[[journey.step]]
+do = "Open the Appearance panel"
+click = { name = "Appearance", role = "button" }
+until = [{ shows = { name = "Theme", role = "combobox" } }]
+
+[[journey.step]]
 do = "Pick Dark"
 click = { name = "Dark", within = { name = "Mode", role = "group" }, role = "button" }
 until = [{ chosen = { name = "Dark", within = { name = "Mode", role = "group" }, role = "button" } }]
@@ -217,9 +248,9 @@ click = { name = "Videos", role = "tabitem" }
 until = [{ chosen = { name = "Videos", role = "tabitem" } }]
 
 [[journey.step]]
-do = "Point at the mark"
-only_the_picture = "the tip says what the mark is"
-hover = { name = "The desk that looks finished", role = "button", at = [1.6, 0.5] }
+do = "Look at the list"
+only_the_picture = "the row lights"
+hover = { name = "The desk that looks finished", role = "button" }
 evidence = [{ check = "S12.122" }]
 
 [[journey.step]]
@@ -268,6 +299,16 @@ evidence = [{ check = "S12.123" }]
 do = "Open the video"
 click = { name = "The desk that looks finished", role = "button" }
 until = [{ shows = { starts = "Brief", role = "tabitem" } }]
+evidence = [{ check = "S12.122" }]
+
+[[journey.step]]
+do = "Point at the mark"
+only_the_picture = "the pointer moves"
+hover = { name = "Switch video", role = "button", at = [-1.1, 0.5] }
+
+[[journey.step]]
+do = "Read what it says"
+until = [{ shows = { role = "tooltip" } }]
 evidence = [{ check = "S12.122" }]
 
 [[journey.step]]

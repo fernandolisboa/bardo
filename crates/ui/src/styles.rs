@@ -669,6 +669,9 @@ impl StylesScreen {
             return;
         };
         let text = self.pending_areas[ix].read(cx).value().to_string();
+        // What held the text open was its name: with the name gone in the
+        // middle of typing, the field stays.
+        self.pending_open[ix] |= self.pending_problems[ix].is_some();
         self.pending_problems[ix] = self
             .edited_style()
             .and_then(|style| field_problem(field, &text, &style.names));

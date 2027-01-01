@@ -65,6 +65,84 @@ until = [{ hides = { name = "Back", role = "button" } }]
 do = "Start the tour"
 press = "shift+f1"
 until = [{ shows = { name = "Skip tour", role = "button" } }]
+
+[[journey.step]]
+do = "Point at the way to the Guide"
+only_the_picture = "the pointer lights it"
+hover = { name = "Learn more", role = "button" }
+
+[[journey.step]]
+do = "Follow step 1 to the Guide"
+click = { name = "Learn more", role = "button" }
+until = [{ chosen = { name = "Products", role = "listitem" } }]
+evidence = [{ check = "S12.79" }]
+
+[[journey.step]]
+do = "Open Products"
+click = { name = "Products", role = "tabitem" }
+until = [{ chosen = { name = "Products", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Start the tour"
+press = "shift+f1"
+until = [{ shows = { name = "Skip tour", role = "button" } }]
+
+[[journey.step]]
+do = "Go to step 2"
+only_the_picture = "where the card stands is a picture"
+press = "right"
+
+[[journey.step]]
+do = "Point at the way to the Guide"
+only_the_picture = "the pointer lights it"
+hover = { name = "Learn more", role = "button" }
+
+[[journey.step]]
+do = "Follow step 2 to the Guide"
+click = { name = "Learn more", role = "button" }
+until = [{ chosen = { name = "Products", role = "listitem" } }]
+evidence = [{ check = "S12.79" }]
+
+[[journey.step]]
+do = "Open Products"
+click = { name = "Products", role = "tabitem" }
+until = [{ chosen = { name = "Products", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Start the tour"
+press = "shift+f1"
+until = [{ shows = { name = "Skip tour", role = "button" } }]
+
+[[journey.step]]
+do = "Go to step 2"
+only_the_picture = "where the card stands is a picture"
+press = "right"
+
+[[journey.step]]
+do = "Go to step 3"
+only_the_picture = "where the card stands is a picture"
+press = "right"
+
+[[journey.step]]
+do = "Point at the way to the Guide"
+only_the_picture = "the pointer lights it"
+hover = { name = "Learn more", role = "button" }
+
+[[journey.step]]
+do = "Follow step 3 to the Guide"
+click = { name = "Learn more", role = "button" }
+until = [{ chosen = { name = "Products", role = "listitem" } }]
+evidence = [{ check = "S12.79" }]
+
+[[journey.step]]
+do = "Open Products"
+click = { name = "Products", role = "tabitem" }
+until = [{ chosen = { name = "Products", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Start the tour"
+press = "shift+f1"
+until = [{ shows = { name = "Skip tour", role = "button" } }]
 evidence = [{ check = "S12.79" }]
 
 [[journey.step]]
@@ -83,6 +161,84 @@ evidence = [{ check = "S12.79" }]
 do = "Leave it"
 press = "right"
 until = [{ hides = { name = "Back", role = "button" } }]
+
+[[journey.step]]
+do = "Start the tour"
+press = "shift+f1"
+until = [{ shows = { name = "Skip tour", role = "button" } }]
+
+[[journey.step]]
+do = "Point at the way to the Guide"
+only_the_picture = "the pointer lights it"
+hover = { name = "Learn more", role = "button" }
+
+[[journey.step]]
+do = "Follow step 1 to the Guide"
+click = { name = "Learn more", role = "button" }
+until = [{ chosen = { name = "Products", role = "listitem" } }]
+evidence = [{ check = "S12.87" }]
+
+[[journey.step]]
+do = "Open Products"
+click = { name = "Products", role = "tabitem" }
+until = [{ chosen = { name = "Products", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Start the tour"
+press = "shift+f1"
+until = [{ shows = { name = "Skip tour", role = "button" } }]
+
+[[journey.step]]
+do = "Go to step 2"
+only_the_picture = "where the card stands is a picture"
+press = "right"
+
+[[journey.step]]
+do = "Point at the way to the Guide"
+only_the_picture = "the pointer lights it"
+hover = { name = "Learn more", role = "button" }
+
+[[journey.step]]
+do = "Follow step 2 to the Guide"
+click = { name = "Learn more", role = "button" }
+until = [{ chosen = { name = "Products", role = "listitem" } }]
+evidence = [{ check = "S12.87" }]
+
+[[journey.step]]
+do = "Open Products"
+click = { name = "Products", role = "tabitem" }
+until = [{ chosen = { name = "Products", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Start the tour"
+press = "shift+f1"
+until = [{ shows = { name = "Skip tour", role = "button" } }]
+
+[[journey.step]]
+do = "Go to step 2"
+only_the_picture = "where the card stands is a picture"
+press = "right"
+
+[[journey.step]]
+do = "Go to step 3"
+only_the_picture = "where the card stands is a picture"
+press = "right"
+
+[[journey.step]]
+do = "Point at the way to the Guide"
+only_the_picture = "the pointer lights it"
+hover = { name = "Learn more", role = "button" }
+
+[[journey.step]]
+do = "Follow step 3 to the Guide"
+click = { name = "Learn more", role = "button" }
+until = [{ chosen = { name = "Products", role = "listitem" } }]
+evidence = [{ check = "S12.87" }]
+
+[[journey.step]]
+do = "Open Products"
+click = { name = "Products", role = "tabitem" }
+until = [{ chosen = { name = "Products", role = "tabitem" } }]
 
 [[journey.step]]
 do = "Start the tour"
@@ -111,6 +267,120 @@ until = [{ hides = { name = "Back", role = "button" } }]
 do = "Open the ad"
 click = { name = "Open the project", role = "button" }
 until = [{ shows = { starts = "Brief", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Start the tour"
+press = "shift+f1"
+until = [{ shows = { name = "Skip tour", role = "button" } }]
+
+[[journey.step]]
+do = "Point at the way to the Guide"
+only_the_picture = "the pointer lights it"
+hover = { name = "Learn more", role = "button" }
+
+[[journey.step]]
+do = "Follow step 1 to the Guide"
+click = { name = "Learn more", role = "button" }
+until = [{ chosen = { name = "Brief", role = "listitem" } }]
+evidence = [{ check = "S12.87" }]
+
+[[journey.step]]
+do = "Go back to the brief"
+click = { name = "Go to Videos › Brief", role = "button" }
+until = [{ chosen = { starts = "Brief", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Start the tour"
+press = "shift+f1"
+until = [{ shows = { name = "Skip tour", role = "button" } }]
+
+[[journey.step]]
+do = "Go to step 2"
+only_the_picture = "where the card stands is a picture"
+press = "right"
+
+[[journey.step]]
+do = "Point at the way to the Guide"
+only_the_picture = "the pointer lights it"
+hover = { name = "Learn more", role = "button" }
+
+[[journey.step]]
+do = "Follow step 2 to the Guide"
+click = { name = "Learn more", role = "button" }
+until = [{ chosen = { name = "Brief", role = "listitem" } }]
+evidence = [{ check = "S12.87" }]
+
+[[journey.step]]
+do = "Go back to the brief"
+click = { name = "Go to Videos › Brief", role = "button" }
+until = [{ chosen = { starts = "Brief", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Start the tour"
+press = "shift+f1"
+until = [{ shows = { name = "Skip tour", role = "button" } }]
+
+[[journey.step]]
+do = "Go to step 2"
+only_the_picture = "where the card stands is a picture"
+press = "right"
+
+[[journey.step]]
+do = "Go to step 3"
+only_the_picture = "where the card stands is a picture"
+press = "right"
+
+[[journey.step]]
+do = "Point at the way to the Guide"
+only_the_picture = "the pointer lights it"
+hover = { name = "Learn more", role = "button" }
+
+[[journey.step]]
+do = "Follow step 3 to the Guide"
+click = { name = "Learn more", role = "button" }
+until = [{ chosen = { name = "Brief", role = "listitem" } }]
+evidence = [{ check = "S12.87" }]
+
+[[journey.step]]
+do = "Go back to the brief"
+click = { name = "Go to Videos › Brief", role = "button" }
+until = [{ chosen = { starts = "Brief", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Start the tour"
+press = "shift+f1"
+until = [{ shows = { name = "Skip tour", role = "button" } }]
+
+[[journey.step]]
+do = "Go to step 2"
+only_the_picture = "where the card stands is a picture"
+press = "right"
+
+[[journey.step]]
+do = "Go to step 3"
+only_the_picture = "where the card stands is a picture"
+press = "right"
+
+[[journey.step]]
+do = "Go to step 4"
+only_the_picture = "where the card stands is a picture"
+press = "right"
+
+[[journey.step]]
+do = "Point at the way to the Guide"
+only_the_picture = "the pointer lights it"
+hover = { name = "Learn more", role = "button" }
+
+[[journey.step]]
+do = "Follow step 4 to the Guide"
+click = { name = "Learn more", role = "button" }
+until = [{ chosen = { name = "Brief", role = "listitem" } }]
+evidence = [{ check = "S12.87" }]
+
+[[journey.step]]
+do = "Go back to the brief"
+click = { name = "Go to Videos › Brief", role = "button" }
+until = [{ chosen = { starts = "Brief", role = "tabitem" } }]
 
 [[journey.step]]
 do = "Start the tour"
@@ -145,6 +415,38 @@ until = [{ hides = { name = "Back", role = "button" } }]
 do = "Ask for the Guide"
 press = "f1"
 until = [{ chosen = { name = "Brief", role = "listitem" } }]
+evidence = [{ check = "S12.87" }]
+
+[[journey.step]]
+do = "Open Videos"
+click = { name = "Videos", role = "tabitem" }
+until = [{ chosen = { name = "Videos", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Go to the list"
+click = { name = "All videos", role = "button" }
+until = [{ shows = { name = "New video", role = "button" } }]
+
+[[journey.step]]
+do = "Open one that is no ad"
+click = { name = "The probe that never came back", role = "button" }
+until = [{ shows = { name = "All videos", role = "button" } }]
+
+[[journey.step]]
+do = "Ask for the Guide"
+press = "f1"
+until = [{ shows = { name = "Brief", role = "listitem" } }]
+
+[[journey.step]]
+do = "Open what it says of Brief"
+click = { name = "Brief", role = "listitem" }
+until = [{ chosen = { name = "Brief", role = "listitem" } }]
+evidence = [{ check = "S12.87" }]
+
+[[journey.step]]
+do = "Go to it"
+click = { name = "Go to Videos › Brief", role = "button" }
+until = [{ chosen = { starts = "Brief", role = "tabitem" } }]
 evidence = [{ check = "S12.87" }]
 
 [[journey]]

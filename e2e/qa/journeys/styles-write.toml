@@ -20,6 +20,17 @@ until = [{ shows = { name = "Write by hand", role = "button" } }]
 evidence = [{ check = "S12.607" }, { check = "S12.773" }, { check = "S12.607", expect = [{ off = { name = "Create and learn", role = "button" } }] }]
 
 [[journey.step]]
+do = "Open the menu beside the title"
+click = { name = "Item actions", role = "button" }
+until = [{ shows = { name = "Open item file…", role = "menuitem" } }]
+evidence = [{ check = "S12.607" }, { check = "S12.773" }]
+
+[[journey.step]]
+do = "Close it"
+press = "escape"
+until = [{ hides = { name = "Open item file…", role = "menuitem" } }]
+
+[[journey.step]]
 do = "Name it"
 fill = { field = { name = "Name", role = "edit" }, text = "Paper theatre" }
 until = [{ field = { name = "Name", role = "edit" }, is = "Paper theatre" }]
@@ -267,3 +278,99 @@ until = [{ shows = { name = "Line and wash", role = "listitem" } }, { chosen = {
 evidence = [
     { check = "S12.395", expect = [{ chosen = { name = "Global library", role = "tabitem" } }, { query = "SELECT COUNT(*) FROM learned_style WHERE name = 'Line and wash' AND owner_project_id IS NULL", is = "1" }] },
 ]
+
+[[journey]]
+id = "style-catalog"
+about = "Reads the 26 visual styles"
+
+[[journey.step]]
+do = "Open the project switcher"
+click = { name = "Switch project", role = "button" }
+until = [{ shows = { name = "New project…", role = "button" } }]
+
+[[journey.step]]
+do = "Open Archives"
+click = { name = "Archives", role = "radiobutton" }
+until = [{ hides = { name = "New project…", role = "button" } }]
+
+[[journey.step]]
+do = "Open Styles"
+click = { name = "Styles", role = "tabitem" }
+until = [{ chosen = { name = "Styles", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open the visual styles"
+click = { name = "Visual styles", role = "button" }
+until = [{ chosen = { name = "Visual styles", role = "button" } }]
+evidence = [{ check = "S12.366" }]
+
+[[journey.step]]
+do = "Roll on through the list"
+only_the_picture = "the list rolls"
+wheel = { over = { role = "window", at = [0.25, 0.6] }, notches = -7 }
+evidence = [{ check = "S12.366" }]
+
+[[journey.step]]
+do = "Roll on through the list"
+only_the_picture = "the list rolls"
+wheel = { over = { role = "window", at = [0.25, 0.6] }, notches = -7 }
+evidence = [{ check = "S12.366" }]
+
+[[journey.step]]
+do = "Roll on through the list"
+only_the_picture = "the list rolls"
+wheel = { over = { role = "window", at = [0.25, 0.6] }, notches = -7 }
+evidence = [{ check = "S12.366" }]
+
+[[journey.step]]
+do = "Roll on through the list"
+only_the_picture = "the list rolls"
+wheel = { over = { role = "window", at = [0.25, 0.6] }, notches = -7 }
+evidence = [{ check = "S12.366" }]
+
+[[journey.step]]
+do = "Pick one of the last"
+click = { name = "Woodblock print", role = "listitem" }
+until = [{ chosen = { name = "Woodblock print", role = "listitem" } }]
+evidence = [{ check = "S12.366" }]
+
+[[journey.step]]
+do = "Roll back"
+only_the_picture = "the list rolls"
+wheel = { over = { role = "window", at = [0.25, 0.6] }, notches = 60 }
+
+[[journey.step]]
+do = "Pick one that is a photograph"
+click = { name = "Documentary photo", role = "listitem" }
+until = [{ chosen = { name = "Documentary photo", role = "listitem" } }]
+evidence = [{ check = "S12.366" }]
+
+[[journey]]
+id = "style-box-marks"
+about = "Takes a name out of a text that waits, and writes it again"
+
+[[journey.step]]
+do = "Open Styles"
+click = { name = "Styles", role = "tabitem" }
+until = [{ chosen = { name = "Styles", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Look at the one that holds a name"
+only_the_picture = "the page rolls"
+hover = { name = "Discard", nth = 2, role = "button" }
+evidence = [{ check = "S12.427" }]
+
+[[journey.step]]
+do = "Write it with no name"
+fill = { field = { name = "Script", role = "edit" }, text = "Opens with a question, then three short parts." }
+until = [
+    { hides = { name = "Allow “Deep Field Weekly” in this section", role = "button" } },
+    { field = { name = "Script", role = "edit" }, is = "Opens with a question, then three short parts." },
+]
+evidence = [{ check = "S12.427" }]
+
+[[journey.step]]
+do = "Write the name again"
+fill = { field = { name = "Script", role = "edit" }, text = "Opens like Deep Field Weekly: a question." }
+until = [{ shows = { name = "Allow “Deep Field Weekly” in this section", role = "button" } }]
+evidence = [{ check = "S12.427" }]

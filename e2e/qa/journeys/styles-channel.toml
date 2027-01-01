@@ -172,6 +172,13 @@ until = [{ shows = { name = "Pick a learned style", role = "edit" } }]
 do = "Pick Fast explainer"
 click = { name = "Fast explainer · Global library", role = "text" }
 until = [{ hides = { name = "Pick a learned style", role = "edit" } }]
+evidence = [{ check = "S12.630" }]
+
+[[journey.step]]
+do = "Look at what it suggests now"
+only_the_picture = "the page rolls"
+wheel = { over = { name = "Learned style", role = "combobox" }, notches = -10 }
+evidence = [{ check = "S12.630" }]
 
 [[journey.step]]
 do = "Open the list of styles"
@@ -271,6 +278,7 @@ evidence = [{ check = "S12.477" }]
 do = "Tick Visual"
 only_the_picture = "the box is ticked"
 click = { name = "Visual", role = "checkbox" }
+evidence = [{ check = "S12.477" }]
 
 [[journey.step]]
 do = "Look at the warning"
@@ -282,6 +290,7 @@ evidence = [{ check = "S12.477" }]
 do = "Untick it"
 only_the_picture = "the box empties"
 click = { name = "Visual", role = "checkbox" }
+evidence = [{ check = "S12.477" }]
 
 [[journey.step]]
 do = "Look where the warning was"
@@ -293,6 +302,7 @@ evidence = [{ check = "S12.477" }]
 do = "Tick it again"
 only_the_picture = "the box is ticked"
 click = { name = "Visual", role = "checkbox" }
+evidence = [{ check = "S12.477" }]
 
 [[journey.step]]
 do = "Save it"
@@ -309,6 +319,16 @@ until = [{ shows = { name = "New video", role = "button" } }]
 do = "Open “The probe that never came back”"
 click = { name = "The probe that never came back", role = "button" }
 until = [{ shows = { name = "All videos", role = "button" } }]
+
+[[journey.step]]
+do = "Point at the rest of its facts"
+only_the_picture = "the pointer moves"
+hover = { contains = " more: ", role = "text" }
+
+[[journey.step]]
+do = "Read them"
+until = [{ shows = { role = "tooltip" } }]
+evidence = [{ check = "S12.478" }]
 
 [[journey.step]]
 do = "Open its settings"

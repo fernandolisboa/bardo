@@ -116,8 +116,7 @@ fn main() -> anyhow::Result<()> {
         && !names.is_empty()
     {
         let home = bardo_storage::data_home();
-        let places =
-            bardo_storage::folder_places(home, bardo_storage::default_projects_dir()?);
+        let places = bardo_storage::folder_places(home, bardo_storage::default_projects_dir()?);
         let videos = places.documents.map(|folder| folder.join(home.folder()));
         let out = states::put(
             &bardo_storage::default_database_path()?,
