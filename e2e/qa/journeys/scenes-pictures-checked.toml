@@ -1,0 +1,240 @@
+about = "The check of the pictures, and its notes"
+seed = "showcase"
+window = { width = 1600, height = 1000 }
+prepare = [["save-keys"], ["put", "pictures-eight", "scenes-table", "no-caps"]]
+cassettes = ["bardo-release-none", "scenes-pictures-check:1", "scenes-pictures-check-rest:1", "scenes-pictures-check-fine", "scenes-picture-tall"]
+every_look = false
+minutes = 20
+
+[[journey]]
+id = "pictures-checked"
+about = "Checks nine pictures in two requests"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for the video"
+type = "the cosmonaut"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "the cosmonaut" },
+    { shows = { name = "The cosmonaut who was erased", role = "text" } },
+    { hides = { name = "World", role = "text" } },
+]
+
+[[journey.step]]
+do = "Open it"
+press = "enter"
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Open the AI card"
+click = { name = "AI", role = "button" }
+until = [{ shows = { starts = "Check the pictures · about", pt = "Pedir revisão da IA · cerca de", role = "button" } }]
+evidence = [
+    { check = "Q791.01", expect = [{ shows = { starts = "Check the pictures · about", pt = "Pedir revisão da IA · cerca de", role = "button" } }, { asked = "scenes-pictures-check", times = 0 }] },
+]
+
+[[journey.step]]
+do = "Check the pictures"
+within = 30
+click = { starts = "Check the pictures · about", pt = "Pedir revisão da IA · cerca de", role = "button" }
+until = [
+    { asked = "scenes-pictures-check-rest", times = 1 },
+    { shows = { name = "Dismiss", pt = "Dispensar", role = "button" } },
+    { query = "SELECT COUNT(*) FROM job WHERE state IN ('queued', 'running')", is = "0" },
+]
+evidence = [
+    { check = "Q791.01", expect = [{ asked = "scenes-pictures-check", times = 1 }, { asked = "scenes-pictures-check-rest", times = 1 }, { shows = { name = "Dismiss", pt = "Dispensar", role = "button" } }] },
+]
+
+[[journey.step]]
+do = "Go to scene 1"
+click = { starts = "1 · A satellite", pt = "1 · A satellite", role = "listitem" }
+until = [
+    { chosen = { starts = "1 · A satellite", pt = "1 · A satellite", role = "listitem" } },
+    { shows = { name = "Change this picture", pt = "Mudar esta imagem", role = "button" } },
+]
+evidence = [
+    { check = "Q791.01", expect = [{ asked = "scenes-pictures-check", times = 1 }, { asked = "scenes-pictures-check-rest", times = 1 }, { shows = { name = "Dismiss", pt = "Dispensar", role = "button" } }] },
+]
+
+[[journey.step]]
+do = "Show the gallery"
+click = { name = "Scenes view: Gallery", pt = "Visão das cenas: Galeria", role = "button" }
+until = [{ chosen = { name = "Scenes view: Gallery", pt = "Visão das cenas: Galeria", role = "button" } }]
+evidence = [{ check = "Q791.01" }]
+
+[[journey.step]]
+do = "Back to the table"
+click = { name = "Scenes view: Table", pt = "Visão das cenas: Tabela", role = "button" }
+until = [{ chosen = { name = "Scenes view: Table", pt = "Visão das cenas: Tabela", role = "button" } }]
+
+[[journey.step]]
+do = "Open Jobs"
+click = { name = "Jobs", role = "tabitem" }
+until = [{ chosen = { name = "Jobs", role = "tabitem" } }]
+evidence = [{ check = "Q791.01" }]
+
+[[journey.step]]
+do = "Open Costs"
+click = { name = "Costs", role = "tabitem" }
+until = [{ chosen = { name = "Costs", role = "tabitem" } }]
+evidence = [{ check = "Q791.01" }]
+
+[[journey]]
+id = "pictures-changed"
+about = "Takes a note to the chat, before and after words of its own"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for the video"
+type = "the cosmonaut"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "the cosmonaut" },
+    { shows = { name = "The cosmonaut who was erased", role = "text" } },
+    { hides = { name = "World", role = "text" } },
+]
+
+[[journey.step]]
+do = "Open it"
+press = "enter"
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Change this picture"
+click = { name = "Change this picture", pt = "Mudar esta imagem", role = "button" }
+until = [{ shows = { name = "e.g. make the cup on the table white", pt = "ex.: deixe a xícara da mesa branca", role = "edit" } }]
+evidence = [
+    { check = "Q791.04", expect = [{ shows = { name = "e.g. make the cup on the table white", pt = "ex.: deixe a xícara da mesa branca", role = "edit" } }, { field = { name = "e.g. make the cup on the table white", pt = "ex.: deixe a xícara da mesa branca", role = "edit" }, holds = "antenna" }, { asked = "scenes-pictures-check-fine", times = 0 }] },
+]
+
+[[journey.step]]
+do = "Type “Keep the light.”"
+fill = { field = { name = "e.g. make the cup on the table white", pt = "ex.: deixe a xícara da mesa branca", role = "edit" }, text = "Keep the light." }
+until = [
+    { field = { name = "e.g. make the cup on the table white", pt = "ex.: deixe a xícara da mesa branca", role = "edit" }, is = "Keep the light." },
+]
+
+[[journey.step]]
+do = "Change it again"
+click = { name = "Change this picture", pt = "Mudar esta imagem", role = "button" }
+until = [{ field = { name = "e.g. make the cup on the table white", pt = "ex.: deixe a xícara da mesa branca", role = "edit" }, holds = "antenna" }]
+evidence = [
+    { check = "Q791.04", expect = [{ field = { name = "e.g. make the cup on the table white", pt = "ex.: deixe a xícara da mesa branca", role = "edit" }, holds = "Keep the light." }] },
+]
+
+[[journey.step]]
+do = "Put the chat away"
+click = { name = "Back to the scene", pt = "Voltar para a cena", role = "button" }
+until = [{ hides = { name = "e.g. make the cup on the table white", pt = "ex.: deixe a xícara da mesa branca", role = "edit" } }]
+
+[[journey.step]]
+do = "Edit its prompt"
+click = { name = "Edit prompt", pt = "Editar prompt", role = "button" }
+until = [
+    { shows = { name = "Save prompt", pt = "Salvar prompt", role = "button" } },
+    { hides = { name = "Change this picture", pt = "Mudar esta imagem", role = "button" } },
+]
+evidence = [{ check = "Q791.04", expect = [{ hides = { name = "Change this picture", pt = "Mudar esta imagem", role = "button" } }] }]
+
+[[journey.step]]
+do = "Leave it"
+click = { name = "Cancel", pt = "Cancelar", role = "button" }
+until = [{ hides = { name = "Save prompt", pt = "Salvar prompt", role = "button" } }]
+
+[[journey]]
+id = "pictures-redrawn"
+about = "Draws one with a note again, and uses the new one"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for the video"
+type = "the cosmonaut"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "the cosmonaut" },
+    { shows = { name = "The cosmonaut who was erased", role = "text" } },
+    { hides = { name = "World", role = "text" } },
+]
+
+[[journey.step]]
+do = "Open it"
+press = "enter"
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Go to scene 1"
+click = { starts = "1 · A satellite", pt = "1 · A satellite", role = "listitem" }
+until = [
+    { chosen = { starts = "1 · A satellite", pt = "1 · A satellite", role = "listitem" } },
+    { shows = { name = "Change this picture", pt = "Mudar esta imagem", role = "button" } },
+]
+
+[[journey.step]]
+do = "Draw it again"
+within = 30
+click = { starts = "Draw again · about", pt = "Desenhar de novo · cerca de", role = "button" }
+until = [
+    { shows = { name = "Use new image", pt = "Usar a nova imagem", role = "button" } },
+    { query = "SELECT COUNT(*) FROM job WHERE state IN ('queued', 'running')", is = "0" },
+]
+evidence = [
+    { check = "Q791.03", expect = [{ shows = { name = "Use new image", pt = "Usar a nova imagem", role = "button" } }, { shows = { name = "Change this picture", pt = "Mudar esta imagem", role = "button" } }] },
+    { check = "Q791.04", expect = [{ shows = { name = "Use new image", pt = "Usar a nova imagem", role = "button" } }] },
+]
+
+[[journey.step]]
+do = "Open the AI card"
+click = { name = "AI", role = "button" }
+until = [{ shows = { starts = "Check the new pictures · about", pt = "Pedir revisão das imagens novas · cerca de", role = "button" } }]
+
+[[journey.step]]
+do = "Check the new one"
+within = 30
+click = { starts = "Check the new pictures · about", pt = "Pedir revisão das imagens novas · cerca de", role = "button" }
+until = [
+    { asked = "scenes-pictures-check-fine", times = 1 },
+    { query = "SELECT COUNT(*) FROM job WHERE state IN ('queued', 'running')", is = "0" },
+    { hides = { starts = "Check the new pictures · about", pt = "Pedir revisão das imagens novas · cerca de", role = "button" } },
+]
+evidence = [
+    { check = "Q791.03", expect = [{ asked = "scenes-pictures-check-fine", times = 1 }, { shows = { name = "Change this picture", pt = "Mudar esta imagem", role = "button" } }] },
+]
+
+[[journey.step]]
+do = "Use the new image"
+click = { name = "Use new image", pt = "Usar a nova imagem", role = "button" }
+until = [
+    { hides = { name = "Use new image", pt = "Usar a nova imagem", role = "button" } },
+    { hides = { name = "Change this picture", pt = "Mudar esta imagem", role = "button" } },
+]
+evidence = [{ check = "Q791.03", expect = [{ hides = { name = "Change this picture", pt = "Mudar esta imagem", role = "button" } }] }]
+
+[[journey.step]]
+do = "Go to scene 2"
+click = { starts = "2 · Its dish", pt = "2 · Its dish", role = "listitem" }
+until = [
+    { chosen = { starts = "2 · Its dish", pt = "2 · Its dish", role = "listitem" } },
+    { shows = { name = "Keep current", pt = "Manter a atual", role = "button" } },
+]
+
+[[journey.step]]
+do = "Keep the current one of scene 2"
+click = { name = "Keep current", pt = "Manter a atual", role = "button" }
+until = [
+    { hides = { name = "Keep current", pt = "Manter a atual", role = "button" } },
+    { shows = { name = "Change this picture", pt = "Mudar esta imagem", role = "button" } },
+]
+evidence = [
+    { check = "Q791.03", expect = [{ hides = { name = "Keep current", pt = "Manter a atual", role = "button" } }, { shows = { name = "Change this picture", pt = "Mudar esta imagem", role = "button" } }] },
+]

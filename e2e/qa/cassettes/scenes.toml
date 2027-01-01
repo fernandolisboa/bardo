@@ -143,6 +143,34 @@ body = { "/model" = "claude-opus-{version}", "/system" = { contains = "You read 
 answer = "e2e/qa/cassettes/answers/scenes/scenes-plan-check-fine.http"
 
 [[cassette]]
+id = "scenes-plan-check-full"
+call = "Claude check of a scene plan"
+origin = "written"
+capture = false
+why_not_captured = "the words of a journey: the call itself is captured once for each provider"
+
+[[cassette.step]]
+method = "POST"
+host = "api.anthropic.com"
+path = "/v1/messages"
+body = { "/model" = "claude-opus-{version}", "/system" = { contains = "You read the plan of a video" }, "/output_config/format/schema/properties/findings/items/properties/scene" = { present = true } }
+answer = "e2e/qa/cassettes/answers/scenes/scenes-plan-check-full.http"
+
+[[cassette]]
+id = "scenes-pictures-check-full"
+call = "Claude check of pictures"
+origin = "written"
+capture = false
+why_not_captured = "the words of a journey: the call itself is captured once for each provider"
+
+[[cassette.step]]
+method = "POST"
+host = "api.anthropic.com"
+path = "/v1/messages"
+body = { "/model" = "claude-opus-{version}", "/system" = { contains = "You look over the still pictures" }, "/output_config/format/schema/properties/findings/items/properties/picture" = { present = true } }
+answer = "e2e/qa/cassettes/answers/scenes/scenes-pictures-check-full.http"
+
+[[cassette]]
 id = "scenes-plan-check-many"
 call = "Claude check of a scene plan"
 origin = "written"
@@ -229,6 +257,20 @@ answer = "e2e/qa/cassettes/answers/scenes/scenes-pictures-check-rest-slow.http"
 wait_ms = 20000
 
 [[cassette]]
+id = "scenes-pictures-check-rest-lost"
+call = "Claude check of pictures, out of reach"
+origin = "written"
+capture = false
+why_not_captured = "a failure: a live call cannot be made to fail this way"
+
+[[cassette.step]]
+method = "POST"
+host = "api.anthropic.com"
+path = "/v1/messages"
+body = { "/model" = "claude-opus-{version}", "/system" = { contains = "You look over the still pictures" }, "/output_config/format/schema/properties/findings/items/properties/picture" = { present = true } }
+fails = "not-sent"
+
+[[cassette]]
 id = "scenes-pictures-check-fine"
 call = "Claude check of pictures"
 origin = "written"
@@ -241,6 +283,20 @@ host = "api.anthropic.com"
 path = "/v1/messages"
 body = { "/model" = "claude-opus-{version}", "/system" = { contains = "You look over the still pictures" }, "/output_config/format/schema/properties/findings/items/properties/picture" = { present = true } }
 answer = "e2e/qa/cassettes/answers/scenes/scenes-pictures-check-fine.http"
+
+[[cassette]]
+id = "scenes-plan-check-many-lost"
+call = "Claude check of a scene plan, out of reach"
+origin = "written"
+capture = false
+why_not_captured = "a failure: a live call cannot be made to fail this way"
+
+[[cassette.step]]
+method = "POST"
+host = "api.anthropic.com"
+path = "/v1/messages"
+body = { "/model" = "claude-opus-{version}", "/system" = { contains = "You read the plan of a video" }, "/output_config/format/schema/properties/findings/items/properties/scene" = { present = true } }
+fails = "not-sent"
 
 [[cassette]]
 id = "scene-chat-edit"

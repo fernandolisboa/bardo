@@ -167,15 +167,41 @@ def picture(number):
     return {"picture": number}
 
 
-# Of eight scenes, one with a new picture: six pictures, then three.
+# Of eight scenes, the second with a new picture: six pictures, then three.
 PICTURES_FIRST = {"findings": [
     note(picture(1), "wrong_count", "serious", "The probe has three antennas.", "It has one in every other scene.", "Leave one antenna."),
-    note(picture(4), "out_of_place", "minor", "A flat screen stands on the desk.", "The scene is of 1977.", "Make it a rounded glass monitor."),
+    note(picture(2), "out_of_place", "minor", "A flat screen stands on the desk.", "The scene is of 1977.", "Make it a rounded glass monitor."),
+    note(picture(3), "broken_text", "minor", "The label on the dish spells nothing.", "Up close, viewers read it.", "Leave the dish with no label."),
 ]}
 PICTURES_REST = {"findings": [
     note(picture(2), "broken_text", "minor", "The dial has letters that spell nothing.", "Up close, viewers read it and notice.", "Leave the dial with no letters."),
 ]}
 NOTHING = {"findings": []}
+
+
+# A scene with seven notes, beside one with a serious and a minor note.
+FULL = [
+    ("not_the_scene", "serious", "The dish points at the ground, and the narration follows the sky.", "The viewer sees it asleep.", "Raise the dish."),
+    ("looks_alike", "serious", "The same dish from the same side as scene 4.", "The cut does nothing.", "Come close to the receiver at its center."),
+    ("hard_to_draw", "minor", "“A hundred technicians” is more people than a picture holds.", "The crowd comes out as melted faces.", "Show three of them."),
+    ("two_ways", "minor", "The coats are white here and grey in scene 8.", "They are the same people.", "Say grey in both."),
+    ("hard_to_draw", "minor", "The consoles are to show readable numbers.", "Drawn figures often come out wrong.", "Leave the screens dark."),
+    ("two_ways", "minor", "It is day here and night in the scene before.", "They sleep at night.", "Say night."),
+    ("hard_to_draw", "minor", "A clock that reads ten past three.", "Hands come out anywhere.", "Turn the clock away."),
+]
+PLAN_FULL = {"findings": [*PLAN_TEN["findings"][:2], *(note(on(5, 4) if what == "looks_alike" else on(5), what, *rest) for what, *rest in FULL)]}
+PICTURES_FULL = {"findings": [
+    *PICTURES_FIRST["findings"],
+    *(note(picture(5), *rest) for rest in [
+        ("wrong_count", "serious", "The man in front has six fingers.", "The hand is in the light.", "Give it five fingers."),
+        ("broken_text", "serious", "The sign over the door spells nothing.", "It is the largest thing in the picture.", "Leave the door with no sign."),
+        ("out_of_place", "minor", "A laptop stands on the second console.", "The scene is of 1977.", "Take the laptop away."),
+        ("broken_text", "minor", "The badge on the coat has letters that are none.", "It shows up close.", "Leave the coat with no badge."),
+        ("wrong_count", "minor", "The chair has five legs.", "It is a small thing, and viewers find it.", "Give it four."),
+        ("out_of_place", "minor", "A paper cup with a plastic lid.", "Those came later.", "Make it a mug."),
+        ("out_of_place", "minor", "The lamp is a strip of small lights.", "It dates the room wrong.", "Make it a bulb under a shade."),
+    ]),
+]}
 
 CHAT_EDIT = {"reply": "I can make the mug white and leave everything else as it is.", "kind": "proposal", "recommended": 0, "options": [
     {"kind": "edit_image", "instruction": "Make the mug on the table white. Keep the framing, the light and everything else as they are.",
@@ -245,13 +271,17 @@ ANSWERS = [
     ("scenes-plan-ad", "claude", "scene plan of an ad", LAMP, 0),
     ("scenes-plan-check", "claude", "check of a scene plan", PLAN_TEN, 0),
     ("scenes-plan-check-fine", "claude", "check of a scene plan", NOTHING, 0),
+    ("scenes-plan-check-full", "claude", "check of a scene plan", PLAN_FULL, 0),
+    ("scenes-pictures-check-full", "claude", "check of pictures", PICTURES_FULL, 0),
     ("scenes-plan-check-many", "claude", "check of a scene plan", PLAN_MANY_FIRST, 0),
     ("scenes-plan-check-many-slow", "claude", "check of a scene plan", PLAN_MANY_REST, 20_000),
     ("scenes-plan-check-many-rest", "claude", "check of a scene plan", PLAN_MANY_REST, 0),
     ("scenes-pictures-check", "claude", "check of pictures", PICTURES_FIRST, 0),
     ("scenes-pictures-check-rest", "claude", "check of pictures", PICTURES_REST, 0),
     ("scenes-pictures-check-rest-slow", "claude", "check of pictures", PICTURES_REST, 20_000),
+    ("scenes-pictures-check-rest-lost", "claude", "check of pictures", PICTURES_REST, "lost"),
     ("scenes-pictures-check-fine", "claude", "check of pictures", NOTHING, 0),
+    ("scenes-plan-check-many-lost", "claude", "check of a scene plan", PLAN_MANY_REST, "lost"),
     ("scene-chat-edit", "claude", "chat of a scene", CHAT_EDIT, 0),
     ("scene-chat-edit-again", "claude", "chat of a scene", CHAT_EDIT_AGAIN, 0),
     ("scene-chat-question", "claude", "chat of a scene", CHAT_QUESTION, 0),
@@ -338,6 +368,11 @@ def main():
         # A page is long: in larger pieces, for a smaller file.
         texts.pieces.__defaults__ = (60 if len(text) < 4000 else 400,)
         (folder / f"{name}.http").write_text(head + write(name, text), newline="\n")
+        if wait == "lost":
+            (folder / f"{name}.http").unlink()
+            out.append(f'[[cassette]]\nid = "{name}"\ncall = "{texts.WHO[who]} {call}, out of reach"\norigin = "written"\ncapture = false\n'
+                       f'why_not_captured = "a failure: a live call cannot be made to fail this way"\n\n[[cassette.step]]\n{texts.request(who, call)}fails = "not-sent"\n')
+            continue
         slowly = ", slowly" if wait else ""
         out.append(f'[[cassette]]\nid = "{name}"\ncall = "{texts.WHO[who]} {call}{slowly}"\norigin = "written"\ncapture = false\n'
                    f'why_not_captured = "the words of a journey: the call itself is captured once for each provider"\n\n[[cassette.step]]\n'

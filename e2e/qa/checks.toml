@@ -20094,7 +20094,7 @@ evidence = ["screen", "state"]
 
 [[check]]
 id = "Q741.05"
-text = "With a custom scene in the cut, the channel's colours changed and the narration made again with the same words: each time the scene films again by itself, and Costs gains nothing. With one of its words changed in the script it reads Words changed, and films only when told to."
+text = "With a custom scene in the cut, the channel's colours changed and the narration made again with the same words: each time the scene films again by itself, and Costs gains nothing. With a word its page waits for changed, as in another version of the video (state `custom-every`), it reads Words changed, and films only when told to."
 place = "Scenes, Channels, Narration"
 route = "journey"
 ticket = 535
