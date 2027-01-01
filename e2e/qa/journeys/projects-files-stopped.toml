@@ -56,9 +56,9 @@ evidence = [{ check = "S12.236" }]
 
 [[journey.step]]
 do = "List what is beside it"
-harness = ["machine", "look-in", "{exports}/after-cancel.txt", "{work}"]
-until = [{ file = "{exports}/after-cancel.txt", holds = "0 files" }]
-evidence = [{ check = "S12.236", files = ["{exports}/after-cancel.txt"] }]
+harness = ["machine", "look-in", "{data}/after-cancel.txt", "{work}"]
+until = [{ file = "{data}/after-cancel.txt", holds = "0 files" }]
+evidence = [{ check = "S12.236", files = ["{data}/after-cancel.txt"] }]
 
 [[journey.step]]
 do = "Choose which jobs it lists"
@@ -110,7 +110,7 @@ within = 20
 [[journey.step]]
 do = "Pick the package"
 choose_file = "{work}/Big.bardo-project"
-until = [{ shows = { name = "Import", role = "button" } }, { shows = { name = "Name", role = "edit" } }]
+until = [{ shows = { name = "Teal", role = "radiobutton" } }]
 within = 30
 
 [[journey.step]]
@@ -144,9 +144,9 @@ evidence = [{ check = "S12.241" }]
 
 [[journey.step]]
 do = "List the projects' folders"
-harness = ["machine", "look-in", "{exports}/after-cancelled-import.txt", "{projects}"]
-until = [{ file = "{exports}/after-cancelled-import.txt", holds = "Archives/" }]
-evidence = [{ check = "S12.241", files = ["{exports}/after-cancelled-import.txt"] }]
+harness = ["machine", "look-in", "{data}/after-cancelled-import.txt", "{projects}"]
+until = [{ file = "{data}/after-cancelled-import.txt", holds = "Archives/" }]
+evidence = [{ check = "S12.241", files = ["{data}/after-cancelled-import.txt"] }]
 
 [[journey.step]]
 do = "Open the project switcher"
@@ -167,7 +167,7 @@ within = 20
 [[journey.step]]
 do = "Pick the package"
 choose_file = "{work}/Big.bardo-project"
-until = [{ shows = { name = "Import", role = "button" } }, { shows = { name = "Name", role = "edit" } }]
+until = [{ shows = { name = "Teal", role = "radiobutton" } }]
 within = 30
 
 [[journey.step]]
@@ -220,9 +220,9 @@ evidence = [
 
 [[journey.step]]
 do = "List the projects' folders"
-harness = ["machine", "look-in", "{exports}/after-resumed-import.txt", "{projects}"]
-until = [{ file = "{exports}/after-resumed-import.txt", holds = "Third Archives/" }]
-evidence = [{ check = "S12.241", files = ["{exports}/after-resumed-import.txt"] }]
+harness = ["machine", "look-in", "{data}/after-resumed-import.txt", "{projects}"]
+until = [{ file = "{data}/after-resumed-import.txt", holds = "Third Archives/" }]
+evidence = [{ check = "S12.241", files = ["{data}/after-resumed-import.txt"] }]
 
 [[journey.step]]
 do = "Open the project switcher"
