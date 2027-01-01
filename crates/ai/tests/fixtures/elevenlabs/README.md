@@ -71,6 +71,9 @@ with a real key):
 
 - `stt-words.http`: "Hi, you. It is 1969." as words, with the spacing
   entries and a sound event (`audio_event`) between them.
+- `tts-probe.json`, `tts-probe-rewritten.json`: written, the showcase's probe
+  read aloud, and with another first sentence; the sound comes from the
+  recording.
 - `stt-crew.json`: written, two people over five minutes, for the journeys of
   the footage map (`elevenlabs-crew`).
 - `stt-speakers.http`: an answer to `diarize` and `tag_audio_events`

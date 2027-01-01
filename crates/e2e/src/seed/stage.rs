@@ -7,6 +7,7 @@
 //! flashes and claps together at every full second.
 
 use super::*;
+use bardo_domain::{PostRetention, RetentionCurve, RetentionPoint, Share};
 
 /// What the stages work with.
 struct Stage<'a> {
@@ -408,12 +409,13 @@ impl Stage<'_> {
                 .map(|n| (SENTENCES[n % SENTENCES.len()].to_owned(), lasts[n]))
                 .collect()
         };
-        self.stills(
+        let (two, ..) = self.stills(
             "Two stills that stand too long",
             VideoFormat::Long,
             &lines(&[6_000, 14_000, 7_000, 12_000, 6_000]),
             false,
         )?;
+        self.posted_with_a_curve(&two)?;
         self.stills(
             "Twelve stills that stand too long",
             VideoFormat::Long,
@@ -471,6 +473,46 @@ impl Stage<'_> {
         ));
         ReferenceVideoRepository::save_reference_video(&self.db, &second)?;
         Ok(json!({ "composed": settles.id.to_string(), "cue": heard }))
+    }
+
+    /// Posts `video` on YouTube by its link, with the curve of who stayed:
+    /// one steep drop at a third of it.
+    fn posted_with_a_curve(&self, video: &VideoProject) -> anyhow::Result<()> {
+        let publication = Publication {
+            id: PublicationId::new(),
+            owner: self.bardo.profile().id,
+            project: video.id,
+            account: NetworkAccountId::new(),
+            network: Network::YouTube,
+            render: RenderId::new(),
+            link: Some(
+                PostLink::parse(
+                    Network::YouTube,
+                    "https://www.youtube.com/watch?v=e2eStills01",
+                )
+                .valid()?,
+            ),
+            kind: PublicationKind::Manual,
+            insights_id: None,
+            posted_at: self.now - DAY * 5,
+            linked_at: self.now - DAY * 5,
+            checked_at: Some(self.now),
+            missing_since: None,
+        };
+        self.db.save_publication(&publication)?;
+        let points = (1..=100_u32)
+            .map(|n| RetentionPoint {
+                elapsed: Share::from_ten_thousandths(n * 100),
+                watch: Share::from_ten_thousandths(9_000 - 40 * n - if n > 33 { 900 } else { 0 }),
+                relative: None,
+            })
+            .collect();
+        self.db.save_retention(&[PostRetention {
+            publication: publication.id,
+            read_at: self.now,
+            curve: RetentionCurve::of(points),
+        }])?;
+        Ok(())
     }
 
     /// Composes scene `index` of `video` as `composition`, and waits for it.
@@ -666,8 +708,26 @@ impl Stage<'_> {
                 .and_then(|import| import.run(&file))
                 .map_err(|error| anyhow!("{name}: {error:?}"))?;
         }
+        self.leave(&dir)?;
         std::fs::remove_dir_all(&dir)?;
         Ok(json!({ "files": 3 }))
+    }
+
+    /// Leaves the films as the person keeps them, in `{projects}/Films`, for
+    /// a journey that picks one in Windows' own window.
+    fn leave(&self, films: &Path) -> anyhow::Result<()> {
+        let projects = self.bardo.video_folder(self.probe()?.id);
+        let kept = projects
+            .ancestors()
+            .nth(3)
+            .ok_or_else(|| anyhow!("no folder of projects"))?
+            .join("Films");
+        std::fs::create_dir_all(&kept)?;
+        for film in std::fs::read_dir(films)? {
+            let film = film?;
+            std::fs::copy(film.path(), kept.join(film.file_name()))?;
+        }
+        Ok(())
     }
 
     /// An empty folder of this run's, for what is imported from it.

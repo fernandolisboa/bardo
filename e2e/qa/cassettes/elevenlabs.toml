@@ -144,6 +144,36 @@ body = { "/model_id" = "scribe_{version}" }
 answer = "crates/ai/tests/fixtures/elevenlabs/stt-words.http"
 
 [[cassette]]
+id = "elevenlabs-speech-probe"
+call = "ElevenLabs narration with its timings, of the showcase's probe"
+origin = "written"
+capture = false
+why_not_captured = "the words of a journey; elevenlabs-speech captures the call"
+
+[[cassette.step]]
+method = "POST"
+host = "api.elevenlabs.io"
+path = "/v1/text-to-speech/{voice}/with-timestamps"
+body = { "/text" = { contains = "In 1977 a small probe" } }
+answer = "crates/ai/tests/fixtures/elevenlabs/tts-probe.json"
+media = { file = "e2e/qa/cassettes/media/speech-probe.mp3", at = "/audio_base64" }
+
+[[cassette]]
+id = "elevenlabs-speech-probe-rewritten"
+call = "ElevenLabs narration with its timings, of the probe's script with another first sentence"
+origin = "written"
+capture = false
+why_not_captured = "the words of a journey; elevenlabs-speech captures the call"
+
+[[cassette.step]]
+method = "POST"
+host = "api.elevenlabs.io"
+path = "/v1/text-to-speech/{voice}/with-timestamps"
+body = { "/text" = { contains = "In 1977 a machine" } }
+answer = "crates/ai/tests/fixtures/elevenlabs/tts-probe-rewritten.json"
+media = { file = "e2e/qa/cassettes/media/speech-probe-rewritten.mp3", at = "/audio_base64" }
+
+[[cassette]]
 id = "elevenlabs-crew"
 call = "ElevenLabs transcription of five minutes, two speakers"
 origin = "written"

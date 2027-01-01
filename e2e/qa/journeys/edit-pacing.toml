@@ -1,0 +1,396 @@
+about = "The stretches of a cut where nothing moves: counted, listed, mended, and the limit they are counted by"
+seed = "showcase"
+window = { width = 1600, height = 960 }
+prepare = [["stage", "pacing"], ["proxies"], ["wait-jobs"]]
+every_look = false
+
+[[journey]]
+id = "pacing-style"
+about = "Counts by the style's own references, then by the format once the style's pacing is off"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “Two stills that stand ”"
+type = "Two stills that stand "
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "Two stills that stand " },
+    { shows = { name = "Two stills that stand too long", role = "text" } },
+]
+
+[[journey.step]]
+do = "Open “Two stills that stand too long”"
+click = { name = "Two stills that stand too long", role = "text" }
+until = [
+    { hides = { name = "Search or go to…", role = "edit" } },
+    { shows = { starts = "Edit · ", pt = "Edição · ", role = "tabitem" } },
+]
+
+[[journey.step]]
+do = "Open the editor"
+click = { starts = "Edit · ", pt = "Edição · ", role = "tabitem" }
+until = [
+    { shows = { name = "Review & render", role = "button" } },
+    { hides = { starts = "Publish · ", pt = "Publicação · ", role = "tabitem" } },
+]
+evidence = [
+    { check = "Q475.06", expect = [{ shows = { name = "At 0:20, for 7.0 s", role = "radiobutton" } }, { shows = { name = "At 0:06, for 14.0 s", role = "radiobutton" } }] },
+]
+
+[[journey.step]]
+do = "Back to the video"
+click = { name = "Videos", role = "button" }
+until = [{ shows = { starts = "Render · ", pt = "Render · ", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open the video's settings"
+click = { starts = "4 more:", pt = "Mais 4:", role = "button" }
+until = [{ shows = { name = "Close", role = "button" } }]
+
+[[journey.step]]
+do = "Open its style"
+click = { name = "Change", role = "button" }
+until = [{ shows = { name = "Pacing", role = "checkbox" } }]
+
+[[journey.step]]
+do = "Untick Pacing"
+click = { name = "Pacing", role = "checkbox" }
+until = [{ off = { name = "Apply to this video", role = "button" } }]
+evidence = [{ check = "Q475.06" }]
+
+[[journey.step]]
+do = "Save it"
+click = { name = "Save", role = "button", nth = 1 }
+until = [{ hides = { name = "Pacing", role = "checkbox" } }]
+
+[[journey.step]]
+do = "Close the settings"
+click = { name = "Close", role = "button" }
+until = [{ hides = { name = "Close", role = "button" } }]
+
+[[journey.step]]
+do = "Open the editor"
+click = { starts = "Edit · ", pt = "Edição · ", role = "tabitem" }
+until = [
+    { shows = { name = "Review & render", role = "button" } },
+    { hides = { name = "At 0:20, for 7.0 s", role = "radiobutton" } },
+    { shows = { name = "At 0:06, for 14.0 s", role = "radiobutton" } },
+]
+evidence = [
+    { check = "Q475.06", expect = [{ hides = { name = "At 0:20, for 7.0 s", role = "radiobutton" } }, { shows = { name = "At 0:27, for 12.0 s", role = "radiobutton" } }] },
+]
+
+[[journey]]
+id = "pacing-list"
+about = "Two stills of more than ten seconds: the line, the list, and a click on each"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “Two stills that stand ”"
+type = "Two stills that stand "
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "Two stills that stand " },
+    { shows = { name = "Two stills that stand too long", role = "text" } },
+]
+
+[[journey.step]]
+do = "Open “Two stills that stand too long”"
+click = { name = "Two stills that stand too long", role = "text" }
+until = [
+    { hides = { name = "Search or go to…", role = "edit" } },
+    { shows = { starts = "Edit · ", pt = "Edição · ", role = "tabitem" } },
+]
+
+[[journey.step]]
+do = "Open the editor"
+click = { starts = "Edit · ", pt = "Edição · ", role = "tabitem" }
+until = [
+    { shows = { name = "Review & render", role = "button" } },
+    { hides = { starts = "Publish · ", pt = "Publicação · ", role = "tabitem" } },
+]
+evidence = [
+    { check = "Q475.01", expect = [{ shows = { name = "At 0:06, for 14.0 s", role = "radiobutton" } }, { shows = { name = "At 0:27, for 12.0 s", role = "radiobutton" } }] },
+]
+
+[[journey.step]]
+do = "Select “Scene 3”"
+click = { name = "Scene 3", role = "listitem", at = [0.5, 0.5] }
+until = [{ chosen = { name = "Scene 3", role = "listitem" } }]
+
+[[journey.step]]
+do = "Show them from a clip"
+click = { name = "Show them", role = "button" }
+until = [
+    { shows = { name = "About: Pacing check", role = "button" } },
+    { hides = { name = "Show them", role = "button" } },
+]
+evidence = [
+    { check = "Q475.01", expect = [{ shows = { name = "About: Pacing check", role = "button" } }] },
+    { check = "Q475.03", expect = [{ shows = { name = "About: Pacing check", role = "button" } }] },
+]
+
+[[journey.step]]
+do = "Go to the second"
+click = { name = "At 0:27, for 12.0 s", role = "radiobutton" }
+until = [{ chosen = { name = "At 0:27, for 12.0 s", role = "radiobutton" } }]
+evidence = [{ check = "Q475.01", expect = [{ chosen = { name = "At 0:27, for 12.0 s", role = "radiobutton" } }] }]
+
+[[journey.step]]
+do = "Go to the first"
+click = { name = "At 0:06, for 14.0 s", role = "radiobutton" }
+until = [{ chosen = { name = "At 0:06, for 14.0 s", role = "radiobutton" } }]
+evidence = [{ check = "Q475.01", expect = [{ chosen = { name = "At 0:06, for 14.0 s", role = "radiobutton" } }] }]
+
+[[journey.step]]
+do = "Turn Retention on"
+click = { name = "Retention", role = "button" }
+until = [{ shows = { name = "Show them", role = "button" } }]
+
+[[journey.step]]
+do = "Show them from there"
+click = { name = "Show them", role = "button" }
+until = [{ shows = { name = "About: Pacing check", role = "button" } }]
+evidence = [{ check = "Q475.03", expect = [{ chosen = { name = "At 0:06, for 14.0 s", role = "radiobutton" } }] }]
+
+[[journey.step]]
+do = "Turn the cut suggestions on"
+click = { name = "AI cut suggestions", role = "button" }
+until = [{ shows = { name = "Show them", role = "button" } }]
+
+[[journey.step]]
+do = "Show them from there too"
+click = { name = "Show them", role = "button" }
+until = [{ shows = { name = "About: Pacing check", role = "button" } }]
+evidence = [{ check = "Q475.03", expect = [{ chosen = { name = "At 0:06, for 14.0 s", role = "radiobutton" } }] }]
+
+[[journey.step]]
+do = "Zoom in"
+only_the_picture = "the timeline grows"
+click = { name = "Zoom in", role = "button" }
+
+[[journey.step]]
+do = "Zoom in"
+only_the_picture = "the timeline grows"
+click = { name = "Zoom in", role = "button" }
+
+[[journey.step]]
+do = "Zoom in"
+only_the_picture = "the timeline grows"
+click = { name = "Zoom in", role = "button" }
+
+[[journey.step]]
+do = "Zoom in"
+only_the_picture = "the timeline grows"
+click = { name = "Zoom in", role = "button" }
+
+[[journey.step]]
+do = "Zoom in"
+only_the_picture = "the timeline grows"
+click = { name = "Zoom in", role = "button" }
+
+[[journey.step]]
+do = "Go to the second"
+click = { name = "At 0:27, for 12.0 s", role = "radiobutton" }
+until = [{ chosen = { name = "At 0:27, for 12.0 s", role = "radiobutton" } }]
+evidence = [{ check = "Q475.03", expect = [{ chosen = { name = "At 0:27, for 12.0 s", role = "radiobutton" } }] }]
+
+[[journey]]
+id = "pacing-mend"
+about = "A zoom on one, and another picture in the middle of the other: each leaves the list, and comes back with Undo"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “Two stills that stand ”"
+type = "Two stills that stand "
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "Two stills that stand " },
+    { shows = { name = "Two stills that stand too long", role = "text" } },
+]
+
+[[journey.step]]
+do = "Open “Two stills that stand too long”"
+click = { name = "Two stills that stand too long", role = "text" }
+until = [
+    { hides = { name = "Search or go to…", role = "edit" } },
+    { shows = { starts = "Edit · ", pt = "Edição · ", role = "tabitem" } },
+]
+
+[[journey.step]]
+do = "Open the editor"
+click = { starts = "Edit · ", pt = "Edição · ", role = "tabitem" }
+until = [
+    { shows = { name = "Review & render", role = "button" } },
+    { hides = { starts = "Publish · ", pt = "Publicação · ", role = "tabitem" } },
+]
+
+[[journey.step]]
+do = "Select “Scene 2”"
+click = { name = "Scene 2", role = "listitem", at = [0.5, 0.5] }
+until = [{ chosen = { name = "Scene 2", role = "listitem" } }]
+
+[[journey.step]]
+do = "Give it a zoom"
+click = { name = "Zoom in", above = { name = "Split (S)", role = "button" }, role = "radiobutton" }
+until = [
+    { query = "SELECT motion FROM timeline_item WHERE project_id=(SELECT id FROM video_project WHERE title='Two stills that stand too long') AND track='video' AND position=1", is = "zoom-in" },
+]
+
+[[journey.step]]
+do = "Show what is left"
+click = { name = "Show them", role = "button" }
+until = [
+    { shows = { name = "About: Pacing check", role = "button" } },
+    { hides = { name = "At 0:06, for 14.0 s", role = "radiobutton" } },
+]
+evidence = [{ check = "Q475.02", expect = [{ shows = { name = "At 0:27, for 12.0 s", role = "radiobutton" } }] }]
+
+[[journey.step]]
+do = "Select “Scene 4”"
+click = { name = "Scene 4", role = "listitem", at = [0.5, 0.5] }
+until = [{ chosen = { name = "Scene 4", role = "listitem" } }]
+
+[[journey.step]]
+do = "Split it"
+press = "s"
+until = [
+    { query = "SELECT count(*) FROM timeline_item WHERE project_id=(SELECT id FROM video_project WHERE title='Two stills that stand too long') AND track='video'", is = "6" },
+]
+
+[[journey.step]]
+do = "Show them"
+click = { name = "Show them", role = "button" }
+until = [{ shows = { name = "About: Pacing check", role = "button" } }]
+evidence = [{ check = "Q475.02", expect = [{ shows = { name = "At 0:27, for 12.0 s", role = "radiobutton" } }] }]
+
+[[journey.step]]
+do = "Pick the second half"
+click = { name = "Scene 4", role = "listitem", nth = 2 }
+until = [{ chosen = { name = "Scene 4", role = "listitem" } }]
+
+[[journey.step]]
+do = "Move it past the next picture"
+press = "alt+right"
+until = [{ hides = { name = "Show them", role = "button" } }]
+evidence = [{ check = "Q475.02", expect = [{ hides = { name = "Show them", role = "button" } }] }]
+
+[[journey.step]]
+do = "Undo the move"
+press = "ctrl+z"
+until = [{ shows = { name = "Show them", role = "button" } }]
+evidence = [{ check = "Q475.02", expect = [{ shows = { name = "Show them", role = "button" } }] }]
+
+[[journey.step]]
+do = "Undo the split"
+press = "ctrl+z"
+until = [
+    { query = "SELECT count(*) FROM timeline_item WHERE project_id=(SELECT id FROM video_project WHERE title='Two stills that stand too long') AND track='video'", is = "5" },
+]
+
+[[journey.step]]
+do = "Undo the zoom"
+press = "ctrl+z"
+until = [{ off = { name = "Undo", role = "button" } }]
+
+[[journey.step]]
+do = "Let go of the clip"
+press = "escape"
+until = [{ shows = { name = "About: Pacing check", role = "button" } }]
+evidence = [
+    { check = "Q475.02", expect = [{ shows = { name = "At 0:06, for 14.0 s", role = "radiobutton" } }, { shows = { name = "At 0:27, for 12.0 s", role = "radiobutton" } }] },
+]
+
+[[journey]]
+id = "pacing-many"
+about = "Twelve stretches: eight show, and the rest at a click"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “Twelve stills that sta”"
+type = "Twelve stills that sta"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "Twelve stills that sta" },
+    { shows = { name = "Twelve stills that stand too long", role = "text" } },
+]
+
+[[journey.step]]
+do = "Open “Twelve stills that stand too long”"
+click = { name = "Twelve stills that stand too long", role = "text" }
+until = [
+    { hides = { name = "Search or go to…", role = "edit" } },
+    { shows = { starts = "Edit · ", pt = "Edição · ", role = "tabitem" } },
+]
+
+[[journey.step]]
+do = "Open the editor"
+click = { starts = "Edit · ", pt = "Edição · ", role = "tabitem" }
+until = [
+    { shows = { name = "Review & render", role = "button" } },
+    { hides = { starts = "Publish · ", pt = "Publicação · ", role = "tabitem" } },
+]
+evidence = [{ check = "Q475.03", expect = [{ shows = { name = "Show all (12)", role = "button" } }] }]
+
+[[journey.step]]
+do = "Show all"
+click = { name = "Show all (12)", role = "button" }
+until = [{ shows = { name = "Show fewer", role = "button" } }]
+
+[[journey.step]]
+do = "Roll to the end"
+only_the_picture = "the list rolls"
+wheel = { over = { starts = "At 0:11, for", pt = "Em 0:11, por", role = "radiobutton" }, notches = -8 }
+evidence = [{ check = "Q475.03", expect = [{ shows = { name = "Show fewer", role = "button" } }] }]
+
+[[journey]]
+id = "pacing-composed"
+about = "A drawn scene counts from where its last element has settled"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “A title that settles l”"
+type = "A title that settles l"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "A title that settles l" },
+    { shows = { name = "A title that settles late", role = "text" } },
+]
+
+[[journey.step]]
+do = "Open “A title that settles late”"
+click = { name = "A title that settles late", role = "text" }
+until = [
+    { hides = { name = "Search or go to…", role = "edit" } },
+    { shows = { starts = "Edit · ", pt = "Edição · ", role = "tabitem" } },
+]
+
+[[journey.step]]
+do = "Open the editor"
+click = { starts = "Edit · ", pt = "Edição · ", role = "tabitem" }
+until = [
+    { shows = { name = "Review & render", role = "button" } },
+    { hides = { starts = "Publish · ", pt = "Publicação · ", role = "tabitem" } },
+]
+evidence = [{ check = "Q475.05", expect = [{ shows = { name = "About: Pacing check", role = "button" } }] }]
+
+[[journey.step]]
+do = "Go to it"
+click = { starts = "At 0:1", pt = "Em 0:1", role = "radiobutton" }
+until = [{ chosen = { starts = "At 0:1", pt = "Em 0:1", role = "radiobutton" } }]
+evidence = [{ check = "Q475.05", expect = [{ chosen = { starts = "At 0:1", pt = "Em 0:1", role = "radiobutton" } }] }]

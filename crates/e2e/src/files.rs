@@ -8,38 +8,64 @@ use std::path::{Path, PathBuf};
 use anyhow::{Context as _, bail};
 use serde_json::{Value, json};
 
-/// The files `pattern` stands for: `*` in its last piece, `**/` before it
-/// for every folder under it.
+/// The files `pattern` stands for: `*` in a piece of it, `**` in place of
+/// one for every folder under it, at any depth.
 pub fn find(pattern: &str) -> anyhow::Result<Vec<PathBuf>> {
     let path = Path::new(pattern);
     let name = path
         .file_name()
         .and_then(|name| name.to_str())
         .with_context(|| format!("{pattern} names no file"))?;
-    let mut folder = path.parent().unwrap_or(Path::new("."));
-    let deep = folder.ends_with("**");
-    if deep {
-        folder = folder.parent().unwrap_or(Path::new("."));
-    }
-    let mut found = Vec::new();
-    let mut folders = vec![folder.to_path_buf()];
-    while let Some(folder) = folders.pop() {
-        let Ok(entries) = std::fs::read_dir(&folder) else {
-            continue;
+    let mut folders = vec![PathBuf::new()];
+    for piece in path.parent().into_iter().flat_map(Path::components) {
+        let says = piece.as_os_str().to_string_lossy();
+        folders = match &*says {
+            "**" => folders.iter().flat_map(|one| under(one)).collect(),
+            says if says.contains('*') => folders
+                .iter()
+                .flat_map(|one| inside(one))
+                .filter(|path| path.is_dir() && named(says, path))
+                .collect(),
+            _ => folders.into_iter().map(|one| one.join(piece)).collect(),
         };
-        for entry in entries.filter_map(Result::ok) {
-            let path = entry.path();
-            if path.is_dir() {
-                if deep {
-                    folders.push(path);
-                }
-            } else if matches(name, &entry.file_name().to_string_lossy()) {
-                found.push(path);
-            }
-        }
     }
+    let mut found: Vec<PathBuf> = folders
+        .iter()
+        .flat_map(|folder| inside(folder))
+        .filter(|path| !path.is_dir() && named(name, path))
+        .collect();
     found.sort();
     Ok(found)
+}
+
+/// What is in `folder`, nothing when it is not there.
+fn inside(folder: &Path) -> Vec<PathBuf> {
+    let folder = if folder == Path::new("") {
+        Path::new(".")
+    } else {
+        folder
+    };
+    std::fs::read_dir(folder)
+        .into_iter()
+        .flatten()
+        .filter_map(|entry| Some(entry.ok()?.path()))
+        .collect()
+}
+
+/// `folder` and every folder under it.
+fn under(folder: &Path) -> Vec<PathBuf> {
+    let mut all = vec![folder.to_path_buf()];
+    let mut next = 0;
+    while let Some(folder) = all.get(next).cloned() {
+        all.extend(inside(&folder).into_iter().filter(|path| path.is_dir()));
+        next += 1;
+    }
+    all
+}
+
+fn named(pattern: &str, path: &Path) -> bool {
+    path.file_name()
+        .is_some_and(|name| matches(pattern, &name.to_string_lossy()))
 }
 
 /// Whether `name` is as `pattern` says, `*` being any run of letters.
@@ -119,6 +145,11 @@ pub fn file(arguments: &[String]) -> anyhow::Result<Value> {
             }
             over.len()
         }
+        // A whole folder, such as Bardo's data: what is left is a new user's.
+        ["move", folder, to] => {
+            std::fs::rename(folder, to).with_context(|| format!("moving {folder}"))?;
+            1
+        }
         ["spoil", pattern] => {
             let files = some(pattern)?;
             for file in &files {
@@ -126,7 +157,7 @@ pub fn file(arguments: &[String]) -> anyhow::Result<Value> {
             }
             files.len()
         }
-        _ => bail!("file <aside | back | remove | copy | spoil> …"),
+        _ => bail!("file <aside | back | remove | copy | move | spoil> …"),
     };
     Ok(json!({ "files": done }))
 }
@@ -208,5 +239,24 @@ mod tests {
         assert_eq!(std::fs::read(deep.join("scene-1.png")).unwrap(), b"one");
         run(&["spoil", &pattern]).unwrap();
         assert_ne!(std::fs::read(deep.join("scene-1.png")).unwrap(), b"one");
+    }
+
+    #[test]
+    fn a_star_in_a_folder_stands_for_its_name() {
+        let dir = tempfile::tempdir().unwrap();
+        for one in ["first-1/a.mp4", "first-2/deep/b.mp4", "second/c.mp4"] {
+            let file = dir.path().join(one);
+            std::fs::create_dir_all(file.parent().unwrap()).unwrap();
+            std::fs::write(file, "film").unwrap();
+        }
+        let found = |pattern: &str| -> Vec<String> {
+            let found = find(&format!("{}/{pattern}", dir.path().display())).unwrap();
+            let name = |path: PathBuf| path.file_name().unwrap().to_str().unwrap().to_owned();
+            found.into_iter().map(name).collect()
+        };
+        assert_eq!(found("first-*/*.mp4"), ["a.mp4"]);
+        assert_eq!(found("first-*/**/*.mp4"), ["a.mp4", "b.mp4"]);
+        assert_eq!(found("**/*.mp4"), ["a.mp4", "b.mp4", "c.mp4"]);
+        assert!(found("none/*.mp4").is_empty());
     }
 }

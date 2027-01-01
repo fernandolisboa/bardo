@@ -487,7 +487,7 @@ class Player:
             for n in range(1, 13):
                 self.point(x + (to[0] - x) * n // 12, y + (to[1] - y) * n // 12)
                 time.sleep(0.02)
-            time.sleep(0.15 + step["drag"].get("rest", 0))
+            time.sleep(0.15 + (step["drag"].get("rest") or 0))
             if step["drag"].get("rest"):
                 self.picture(f"{self.at}-held")
             self.x("mouseup", 1)

@@ -32,15 +32,17 @@ sealed class Stage(string program, string repository, string cassettes, string w
         .Replace("{exports}", Exports).Replace("{data}", Roaming).Replace("{projects}", Projects)
         .Replace("{work}", work).Replace("{repository}", repository);
 
-    /// The files a path stands for: `*` in its last piece, `**/` before it.
+    /// The files a path stands for: `*` in a piece of it, `**` in place of one
+    /// for every folder under it.
     public List<string> Files(string pattern)
     {
         var path = Fill(pattern).Replace('/', '\\');
-        var (folder, name) = (Path.GetDirectoryName(path)!, Path.GetFileName(path));
-        var deep = Path.GetFileName(folder) == "**";
-        if (deep) folder = Path.GetDirectoryName(folder)!;
-        if (!Directory.Exists(folder)) return [];
-        return Directory.EnumerateFiles(folder, name, deep ? SearchOption.AllDirectories : SearchOption.TopDirectoryOnly).Order().ToList();
+        List<string> folders = [Path.GetPathRoot(path)!];
+        foreach (var piece in Path.GetDirectoryName(path)![folders[0].Length..].Split('\\', StringSplitOptions.RemoveEmptyEntries))
+            folders = piece == "**" ? folders.SelectMany(one => Directory.EnumerateDirectories(one, "*", SearchOption.AllDirectories).Prepend(one)).ToList()
+                : piece.Contains('*') ? folders.SelectMany(one => Directory.EnumerateDirectories(one, piece)).ToList()
+                : folders.Select(one => Path.Combine(one, piece)).Where(Directory.Exists).ToList();
+        return folders.SelectMany(one => Directory.EnumerateFiles(one, Path.GetFileName(path))).Order().ToList();
     }
 
     /// A Bardo as new, its recordings in place, seeded and in the run's look.
