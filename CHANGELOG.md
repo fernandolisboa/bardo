@@ -1042,6 +1042,8 @@ with the same issue numbers; `cargo test -p xtask` checks that the two match.
 - **The arrows and Esc work on all of an answer** (#533): once Tab was on a
   button of an answer of Ask Bardo, ↑ ↓ and Esc did nothing. They now move
   on from it and go back to the field.
+- **Settings says what Sidebar does in Caderno** (#533): collapsed, it is a
+  menu there. The text promised icons in every interface style.
 - **The lit row of Search or go to is easy to see** (#940): it has a bar at
   its start in the focus color, in every theme. Its ground alone was a
   shade off the list's, faintest in High contrast and Graphite. And on a

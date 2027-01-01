@@ -2866,9 +2866,9 @@ collapsed = "Always collapsed"
 not_saved = "Could not save how the sidebar shows. Try again."
 
 [appearance.sidebar.description]
-automatic = "Whole from 960 px of window width, collapsed to icons below."
+automatic = "Whole from 960 px of window width, collapsed to icons below (in Caderno, to a menu)."
 whole = "Whole in every window, however narrow."
-collapsed = "Icons only in every window. Each icon says its place when you point at it."
+collapsed = "Icons only in every window; each says its place when you point at it. In Caderno, a menu in their place."
 
 [appearance.start_screen]
 title = "Start screen"
