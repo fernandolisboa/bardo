@@ -63,6 +63,11 @@ until = [{ chosen = { name = "Space Archives", role = "listitem" } }]
 do = "Look at the one of a channel from before"
 only_the_picture = "it comes into view"
 hover = { name = "Propose custom scenes", pt = "Propor cenas livres", role = "checkbox" }
+
+[[journey.step]]
+do = "Roll on to the end of what it says"
+only_the_picture = "its last line comes clear of the foot"
+wheel = { over = { name = "Propose custom scenes", pt = "Propor cenas livres", role = "checkbox" }, notches = -2 }
 evidence = [{ check = "Q742.07", expect = [{ query = "SELECT SUM(propose_custom) FROM channel", is = "0" }] }]
 
 [[journey.step]]
@@ -84,6 +89,11 @@ until = [{ hides = { starts = "GPT-6.3 Astra · OpenAI", pt = "GPT-6.3 Astra · 
 do = "Look at the price with another text model"
 only_the_picture = "it comes into view"
 hover = { name = "Propose custom scenes", pt = "Propor cenas livres", role = "checkbox" }
+
+[[journey.step]]
+do = "Roll on to the end of what it says"
+only_the_picture = "its last line comes clear of the foot"
+wheel = { over = { name = "Propose custom scenes", pt = "Propor cenas livres", role = "checkbox" }, notches = -2 }
 evidence = [{ check = "Q742.07" }]
 
 [[journey.step]]
@@ -106,6 +116,11 @@ until = [{ hides = { starts = "Gemini 4 Neon · Gemini", pt = "Gemini 4 Neon · 
 do = "Look at the price with another checker"
 only_the_picture = "it comes into view"
 hover = { name = "Propose custom scenes", pt = "Propor cenas livres", role = "checkbox" }
+
+[[journey.step]]
+do = "Roll on to the end of what it says"
+only_the_picture = "its last line comes clear of the foot"
+wheel = { over = { name = "Propose custom scenes", pt = "Propor cenas livres", role = "checkbox" }, notches = -2 }
 evidence = [{ check = "Q742.07" }]
 
 [[journey.step]]
@@ -166,6 +181,11 @@ until = [{ shows = { name = "Propose custom scenes", pt = "Propor cenas livres",
 do = "Look at the switch"
 only_the_picture = "it comes into view"
 hover = { name = "Propose custom scenes", pt = "Propor cenas livres", role = "checkbox" }
+
+[[journey.step]]
+do = "Roll on to the end of what it says"
+only_the_picture = "its last line comes clear of the foot"
+wheel = { over = { name = "Propose custom scenes", pt = "Propor cenas livres", role = "checkbox" }, notches = -2 }
 evidence = [{ check = "Q742.07" }]
 
 [[journey.step]]

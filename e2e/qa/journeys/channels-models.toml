@@ -213,6 +213,12 @@ press = "enter"
 until = [{ hides = { name = "Search or go to…", role = "edit" } }]
 
 [[journey.step]]
+do = "Read the facts folded beside the name, all of the channel"
+hover = { contains = "Visual style: ", pt = "Estilo visual: ", role = "button" }
+until = [{ shows = { role = "tooltip" } }]
+evidence = [{ check = "Q607.04" }]
+
+[[journey.step]]
 do = "Open its settings"
 click = { name = "Edit", pt = "Editar", role = "button", nth = 1 }
 until = [{ shows = { starts = "Text: ", pt = "Text: ", role = "button" } }]
@@ -221,6 +227,12 @@ until = [{ shows = { starts = "Text: ", pt = "Text: ", role = "button" } }]
 do = "Look at its models"
 only_the_picture = "it comes into view"
 hover = { name = "Cap", pt = "Teto", role = "edit" }
+evidence = [{ check = "Q607.04" }]
+
+[[journey.step]]
+do = "Look at the picture model"
+only_the_picture = "it comes into view"
+hover = { starts = "Pictures: ", pt = "Imagens: ", role = "button" }
 evidence = [{ check = "Q607.04" }]
 
 [[journey.step]]
@@ -249,6 +261,12 @@ until = [
 evidence = [{ check = "Q607.04", expect = [{ query = "SELECT COUNT(*) FROM video_project WHERE own_text_provider IS NOT NULL", is = "1" }] }]
 
 [[journey.step]]
+do = "Read the facts folded beside the name, one of its own"
+hover = { contains = "Visual style: ", pt = "Estilo visual: ", role = "button" }
+until = [{ shows = { role = "tooltip" } }]
+evidence = [{ check = "Q607.04" }]
+
+[[journey.step]]
 do = "Open them again"
 click = { name = "Edit", pt = "Editar", role = "button", nth = 1 }
 until = [{ shows = { starts = "Text: ", pt = "Text: ", role = "button" } }]
@@ -271,3 +289,9 @@ until = [
     { query = "SELECT COUNT(*) FROM video_project WHERE own_text_provider IS NOT NULL", is = "0" },
 ]
 evidence = [{ check = "Q607.04", expect = [{ query = "SELECT COUNT(*) FROM video_project WHERE own_text_provider IS NOT NULL", is = "0" }] }]
+
+[[journey.step]]
+do = "Read the facts folded beside the name, back to the default"
+hover = { contains = "Visual style: ", pt = "Estilo visual: ", role = "button" }
+until = [{ shows = { role = "tooltip" } }]
+evidence = [{ check = "Q607.04" }]

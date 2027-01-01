@@ -67,4 +67,10 @@ fn a_loose_video_names_no_channel_in_what_it_follows() {
         assert!(says(false).contains("hannel"), "{}", says(false));
         assert_eq!(says(true), "Default: Archivist");
     }
+    for text in [
+        Text::ProjectLooseDefaultNotes,
+        Text::ProjectLooseDefaultNone,
+    ] {
+        assert!(!bardo.text(text).contains("hannel"), "{}", bardo.text(text));
+    }
 }

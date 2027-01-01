@@ -84,7 +84,7 @@ until = [
     { query = "SELECT count(*) FROM render WHERE project_id=(SELECT id FROM video_project WHERE title='Three photographs with depth')", is = "2" },
 ]
 evidence = [
-    { check = "Q480.06", expect = [{ file = "{projects}/**/Three photographs*/depth-*.png" }, { query = "SELECT count(*) FROM render WHERE project_id=(SELECT id FROM video_project WHERE title='Three photographs with depth')", is = "2" }] },
+    { check = "Q480.06", files = ["{projects}/**/Three photographs*/depth-*.png"], expect = [{ file = "{projects}/**/Three photographs*/depth-*.png" }, { query = "SELECT count(*) FROM render WHERE project_id=(SELECT id FROM video_project WHERE title='Three photographs with depth')", is = "2" }] },
 ]
 
 [[journey.step]]
@@ -198,3 +198,9 @@ hover = { name = "Show in folder", role = "button" }
 evidence = [
     { check = "Q480.06", expect = [{ query = "SELECT count(*) FROM job WHERE kind='render' AND state='done' AND video_title='Three photographs with depth'", is = "2" }] },
 ]
+
+[[journey.step]]
+do = "Read what was made"
+within = 60
+harness = ["measure", "{projects}/**/Three photographs*/render-*.mp4", "{exports}/unreadable"]
+evidence = [{ check = "Q480.06", files = ["{exports}/unreadable/*"] }]

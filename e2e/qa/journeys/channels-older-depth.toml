@@ -1,6 +1,7 @@
 about = "A cut, a file and a settings file from before depth"
 seed = "showcase"
 window = { width = 1600, height = 1000 }
+upkeep = ["youtube-video-numbers", "youtube-account-read", "youtube-numbers", "find-preview-nasa", "find-preview-commons", "find-preview-commons-clip", "find-preview-pexels", "find-preview-pixabay"]
 every_look = false
 
 [[journey]]

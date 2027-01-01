@@ -2,7 +2,8 @@ about = "The check of each new clip, by itself on a channel"
 seed = "showcase"
 window = { width = 1600, height = 1000 }
 prepare = [["save-keys"], ["put", "no-caps", "scenes-table"], ["write", "UPDATE video_project SET own_clip_provider = 'kling', own_clip_model = 'kling-3.0/720p', production_mode = 'animated' WHERE title = 'The probe that never came back'"]]
-cassettes = ["bardo-release-none", "kling-clip:4", "claude-clips-checked:1", "claude-clips-fine:3", "claude-clip-chat:1", "higgsfield-clip-estimate:9"]
+cassettes = ["bardo-release-none", "kling-clip:4", "claude-clips-checked:1", "claude-clips-fine:3", "claude-clip-chat:1"]
+upkeep = ["higgsfield-clip-estimate"]
 every_look = false
 minutes = 20
 
@@ -131,7 +132,7 @@ until = [
     { query = "SELECT COUNT(*) FROM job WHERE state IN ('queued', 'running')", is = "0" },
 ]
 evidence = [
-    { check = "Q792.07", expect = [{ asked = "kling-clip", times = 2 }, { asked = "claude-clips-checked", times = 1 }, { query = "SELECT COUNT(*) FROM job WHERE kind = 'content_review' AND video_title = 'The probe that never came back'", is = "1" }] },
+    { check = "Q792.07", expect = [{ asked = "kling-clip", times = 2 }, { asked = "claude-clips-checked", times = 1 }, { query = "SELECT COUNT(*) FROM job WHERE kind = 'content_review' AND video_title = 'The probe that never came back'", is = "1" }, { query = "SELECT json_array_length(payload, '$.clips.clips') FROM job WHERE kind = 'content_review' AND video_title = 'The probe that never came back' ORDER BY created_at DESC LIMIT 1", is = "2" }] },
 ]
 
 [[journey.step]]
@@ -176,7 +177,7 @@ until = [
     { query = "SELECT COUNT(*) FROM job WHERE state IN ('queued', 'running')", is = "0" },
 ]
 evidence = [
-    { check = "Q792.07", expect = [{ asked = "kling-clip", times = 3 }, { asked = "claude-clips-fine", times = 1 }, { query = "SELECT COUNT(*) FROM job WHERE kind = 'content_review' AND video_title = 'The probe that never came back'", is = "2" }] },
+    { check = "Q792.07", expect = [{ asked = "kling-clip", times = 3 }, { asked = "claude-clips-fine", times = 1 }, { query = "SELECT COUNT(*) FROM job WHERE kind = 'content_review' AND video_title = 'The probe that never came back'", is = "2" }, { query = "SELECT json_array_length(payload, '$.clips.clips') FROM job WHERE kind = 'content_review' AND video_title = 'The probe that never came back' ORDER BY created_at DESC LIMIT 1", is = "1" }] },
 ]
 
 [[journey.step]]
@@ -202,6 +203,12 @@ wheel = { over = { name = "Use on every cut", pt = "Usar em todos os cortes", ro
 evidence = [{ check = "Q792.07" }]
 
 [[journey.step]]
+do = "Look at the price of the bridge"
+only_the_picture = "the button is lit"
+hover = { starts = "Make bridge · about", pt = "Fazer ponte · cerca de", role = "button" }
+evidence = [{ check = "Q792.07" }]
+
+[[journey.step]]
 do = "Make the bridge"
 within = 90
 click = { starts = "Make bridge · about", pt = "Fazer ponte · cerca de", role = "button" }
@@ -211,7 +218,7 @@ until = [
     { query = "SELECT COUNT(*) FROM job WHERE state IN ('queued', 'running')", is = "0" },
 ]
 evidence = [
-    { check = "Q792.07", expect = [{ asked = "kling-clip", times = 4 }, { asked = "claude-clips-fine", times = 2 }, { query = "SELECT COUNT(*) FROM job WHERE kind = 'content_review' AND video_title = 'The probe that never came back'", is = "3" }] },
+    { check = "Q792.07", expect = [{ asked = "kling-clip", times = 4 }, { asked = "claude-clips-fine", times = 2 }, { query = "SELECT COUNT(*) FROM job WHERE kind = 'content_review' AND video_title = 'The probe that never came back'", is = "3" }, { query = "SELECT json_array_length(payload, '$.clips.clips') FROM job WHERE kind = 'content_review' AND video_title = 'The probe that never came back' ORDER BY created_at DESC LIMIT 1", is = "1" }] },
 ]
 
 [[journey.step]]

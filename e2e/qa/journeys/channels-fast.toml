@@ -52,7 +52,10 @@ until = [{ shows = { name = "Search or go to…", role = "edit" } }]
 do = "Look at it"
 only_the_picture = "the row under the pointer is marked"
 hover = { name = "Overview", role = "text", nth = 1 }
-evidence = [{ check = "Q944.01", look = true, expect = [{ shows = { name = "Search or go to…", role = "edit" } }] }]
+evidence = [
+    { check = "Q944.01", look = true, expect = [{ shows = { name = "Search or go to…", role = "edit" } }] },
+    { check = "Q944.01", video = true, since = 2 },
+]
 
 [[journey.step]]
 do = "Close it"
@@ -102,7 +105,10 @@ until = [{ shows = { name = "Search or go to…", role = "edit" } }]
 do = "Look at it"
 only_the_picture = "the row under the pointer is marked"
 hover = { name = "Overview", role = "text", nth = 1 }
-evidence = [{ check = "Q944.01", look = true, expect = [{ shows = { name = "Search or go to…", role = "edit" } }] }]
+evidence = [
+    { check = "Q944.01", look = true, expect = [{ shows = { name = "Search or go to…", role = "edit" } }] },
+    { check = "Q944.01", video = true, since = 2 },
+]
 
 [[journey.step]]
 do = "Close it"
@@ -156,7 +162,10 @@ until = [{ shows = { name = "Search or go to…", role = "edit" } }]
 do = "Look at it"
 only_the_picture = "the row under the pointer is marked"
 hover = { name = "Overview", role = "text", nth = 1 }
-evidence = [{ check = "Q944.01", look = true, expect = [{ shows = { name = "Search or go to…", role = "edit" } }] }]
+evidence = [
+    { check = "Q944.01", look = true, expect = [{ shows = { name = "Search or go to…", role = "edit" } }] },
+    { check = "Q944.01", video = true, since = 2 },
+]
 
 [[journey.step]]
 do = "Close it"
@@ -194,7 +203,10 @@ until = [{ shows = { name = "Search or go to…", role = "edit" } }]
 do = "Look at it"
 only_the_picture = "the row under the pointer is marked"
 hover = { name = "Overview", role = "text", nth = 1 }
-evidence = [{ check = "Q944.01", look = true, expect = [{ shows = { name = "Search or go to…", role = "edit" } }] }]
+evidence = [
+    { check = "Q944.01", look = true, expect = [{ shows = { name = "Search or go to…", role = "edit" } }] },
+    { check = "Q944.01", video = true, since = 2 },
+]
 
 [[journey.step]]
 do = "Close it"

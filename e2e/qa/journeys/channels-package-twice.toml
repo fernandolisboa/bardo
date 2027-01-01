@@ -1,7 +1,6 @@
 about = "A project package brought into the profile it came from"
 seed = "showcase"
 window = { width = 1260, height = 900 }
-cassettes = ["commons-thumbnail", "commons-picture-file", "nasa-picture-file", "pixabay-thumbnail", "seeded-footage-thumbnail"]
 every_look = false
 
 [[journey]]
@@ -70,10 +69,11 @@ until = [
     { query = "SELECT state FROM job WHERE kind = 'project_import' ORDER BY created_at DESC LIMIT 1", is = "done" },
     { query = "SELECT COUNT(*) FROM project WHERE name = 'Archives (2)'", is = "1" },
     { query = "SELECT COUNT(*) FROM channel WHERE name = 'Space Archives (Archives (2))'", is = "1" },
+    { query = "SELECT COUNT(DISTINCT folder) FROM project WHERE name IN ('Archives', 'Archives (2)') AND folder <> ''", is = "2" },
     { shows = { name = "Archives (2)", role = "radiobutton" } },
 ]
 evidence = [
-    { check = "S12.239", expect = [{ query = "SELECT COUNT(*) FROM project WHERE name = 'Archives (2)'", is = "1" }, { query = "SELECT COUNT(*) FROM channel WHERE name = 'Space Archives (Archives (2))'", is = "1" }] },
+    { check = "S12.239", expect = [{ query = "SELECT COUNT(*) FROM project WHERE name = 'Archives (2)'", is = "1" }, { query = "SELECT COUNT(*) FROM channel WHERE name = 'Space Archives (Archives (2))'", is = "1" }, { query = "SELECT COUNT(DISTINCT folder) FROM project WHERE name IN ('Archives', 'Archives (2)') AND folder <> ''", is = "2" }] },
 ]
 
 [[journey.step]]
@@ -92,7 +92,7 @@ do = "Open Channels, on the one that came"
 click = { name = "Channels and accounts", role = "tabitem" }
 until = [{ chosen = { name = "Space Archives (Archives (2))", role = "listitem" } }]
 evidence = [
-    { check = "S12.239", expect = [{ query = "SELECT COUNT(*) FROM project WHERE name = 'Archives (2)'", is = "1" }, { query = "SELECT COUNT(*) FROM channel WHERE name = 'Space Archives (Archives (2))'", is = "1" }] },
+    { check = "S12.239", expect = [{ query = "SELECT COUNT(*) FROM project WHERE name = 'Archives (2)'", is = "1" }, { query = "SELECT COUNT(*) FROM channel WHERE name = 'Space Archives (Archives (2))'", is = "1" }, { query = "SELECT COUNT(DISTINCT folder) FROM project WHERE name IN ('Archives', 'Archives (2)') AND folder <> ''", is = "2" }] },
 ]
 
 [[journey.step]]

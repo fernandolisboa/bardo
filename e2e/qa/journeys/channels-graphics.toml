@@ -38,6 +38,13 @@ hover = { name = "Background", pt = "Fundo", role = "edit" }
 evidence = [{ check = "Q504.01", look = true }, { check = "Q504.08", look = true }]
 
 [[journey.step]]
+do = "Roll up to the sample"
+only_the_picture = "the sample stands over its fields"
+wheel = { over = { name = "Start from", pt = "Começar de", role = "combobox" }, notches = 5 }
+only_in = ["narrow"]
+evidence = [{ check = "Q504.01", look = true }, { check = "Q504.08", look = true }]
+
+[[journey.step]]
 do = "Open Start from"
 click = { name = "Start from", pt = "Começar de", role = "combobox" }
 until = [{ shows = { name = "Paper: news, finance", pt = "Papel: notícias, finanças", role = "text" } }]
@@ -76,6 +83,13 @@ not_in = ["bancada", "palco"]
 evidence = [{ check = "Q504.01", look = true }]
 
 [[journey.step]]
+do = "Roll up to the sample of Paper"
+only_the_picture = "the sample stands over its fields"
+wheel = { over = { name = "Start from", pt = "Começar de", role = "combobox" }, notches = 5 }
+only_in = ["narrow"]
+evidence = [{ check = "Q504.01", look = true }, { check = "Q504.08", look = true }]
+
+[[journey.step]]
 do = "Open Type"
 click = { name = "Type", pt = "Fontes", role = "combobox" }
 until = [{ shows = { name = "Technical: monospace", pt = "Técnica: monoespaçada", role = "text" } }]
@@ -90,7 +104,7 @@ press = "down"
 do = "Pick Technical: monospace"
 only_the_picture = "the sample is a picture"
 press = "enter"
-evidence = [{ check = "Q504.01", look = true }]
+evidence = [{ check = "Q504.01", look = true }, { check = "Q504.01", video = true }]
 
 [[journey.step]]
 do = "Open Corners"
@@ -112,7 +126,7 @@ press = "down"
 do = "Pick Round"
 only_the_picture = "the sample is a picture"
 press = "enter"
-evidence = [{ check = "Q504.01", look = true }]
+evidence = [{ check = "Q504.01", look = true }, { check = "Q504.01", video = true }]
 
 [[journey.step]]
 do = "Open Line weight"
@@ -129,13 +143,26 @@ press = "down"
 do = "Pick Bold"
 only_the_picture = "the sample is a picture"
 press = "enter"
-evidence = [{ check = "Q504.01", look = true }]
+evidence = [{ check = "Q504.01", look = true }, { check = "Q504.01", video = true }]
 
 [[journey.step]]
 do = "Type #1f7a4d in Accent"
 only_the_picture = "the sample is a picture"
 fill = { field = { name = "Accent", pt = "Destaque", role = "edit" }, text = "#1f7a4d" }
 evidence = [{ check = "Q504.01", look = true }, { check = "Q504.08", look = true }, { check = "Q504.01", video = true }]
+
+[[journey.step]]
+do = "Go back to the sample"
+only_the_picture = "it comes into view"
+hover = { name = "Start from", pt = "Começar de", role = "combobox" }
+only_in = ["narrow"]
+
+[[journey.step]]
+do = "Roll up to the sample with all that changed"
+only_the_picture = "the sample stands over its fields"
+wheel = { over = { name = "Start from", pt = "Começar de", role = "combobox" }, notches = 5 }
+only_in = ["narrow"]
+evidence = [{ check = "Q504.01", look = true }, { check = "Q504.08", look = true }]
 
 [[journey.step]]
 do = "Open Content language"
@@ -177,6 +204,13 @@ not_in = ["bancada", "palco"]
 evidence = [{ check = "Q504.01", look = true }]
 
 [[journey.step]]
+do = "Roll up to the sample in the other language"
+only_the_picture = "the sample stands over its fields"
+wheel = { over = { name = "Start from", pt = "Começar de", role = "combobox" }, notches = 5 }
+only_in = ["narrow"]
+evidence = [{ check = "Q504.01", look = true }, { check = "Q504.08", look = true }]
+
+[[journey.step]]
 do = "Open Video format"
 click = { name = "Video format", pt = "Formato do vídeo", role = "combobox" }
 until = [{ shows = { name = "Long (16:9, 8 to 10 min)", pt = "Longo (16:9, 8 a 10 min)", role = "text" } }]
@@ -213,6 +247,13 @@ hover = { name = "Background", pt = "Fundo", role = "edit" }
 only_in = ["narrow"]
 not_in = ["bancada", "palco"]
 evidence = [{ check = "Q504.01", look = true }]
+
+[[journey.step]]
+do = "Roll up to the sample in the other shape"
+only_the_picture = "the sample stands over its fields"
+wheel = { over = { name = "Start from", pt = "Começar de", role = "combobox" }, notches = 5 }
+only_in = ["narrow"]
+evidence = [{ check = "Q504.01", look = true }, { check = "Q504.08", look = true }]
 
 [[journey.step]]
 do = "Save it"

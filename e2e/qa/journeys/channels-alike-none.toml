@@ -34,7 +34,9 @@ until = [
     { hides = { name = "Search or go to…", role = "edit" } },
     { hides = { starts = "Music prompt (", pt = "Prompt da música (", role = "hyperlink" } },
 ]
-evidence = [{ check = "Q476.05", expect = [{ hides = { starts = "Music prompt (", pt = "Prompt da música (", role = "hyperlink" } }] }]
+evidence = [
+    { check = "Q476.05", expect = [{ hides = { starts = "Music prompt (", pt = "Prompt da música (", role = "hyperlink" } }, { query = "SELECT COUNT(*) FROM video_project WHERE title LIKE 'The probe that%' AND title <> 'The probe that never came back'", is = "4" }, { query = "SELECT COUNT(DISTINCT r.project_id) FROM render r JOIN video_project v ON v.id = r.project_id WHERE title LIKE 'The probe that%' AND title <> 'The probe that never came back'", is = "4" }] },
+]
 
 [[journey.step]]
 do = "Open the search"
@@ -106,7 +108,9 @@ until = [
     { hides = { name = "Search or go to…", role = "edit" } },
     { hides = { starts = "Music prompt (", pt = "Prompt da música (", role = "hyperlink" } },
 ]
-evidence = [{ check = "Q476.05", expect = [{ hides = { starts = "Music prompt (", pt = "Prompt da música (", role = "hyperlink" } }] }]
+evidence = [
+    { check = "Q476.05", expect = [{ hides = { starts = "Music prompt (", pt = "Prompt da música (", role = "hyperlink" } }, { query = "SELECT COUNT(*) FROM video_project WHERE title LIKE 'The probe that%' AND title <> 'The probe that never came back'", is = "5" }, { query = "SELECT COUNT(DISTINCT r.project_id) FROM render r JOIN video_project v ON v.id = r.project_id WHERE title LIKE 'The probe that%' AND title <> 'The probe that never came back'", is = "4" }] },
+]
 
 [[journey.step]]
 do = "Close Bardo"
@@ -145,7 +149,9 @@ until = [
     { hides = { name = "Search or go to…", role = "edit" } },
     { shows = { starts = "Music prompt (", pt = "Prompt da música (", role = "hyperlink" } },
 ]
-evidence = [{ check = "Q476.05", expect = [{ shows = { starts = "Music prompt (", pt = "Prompt da música (", role = "hyperlink" } }] }]
+evidence = [
+    { check = "Q476.05", expect = [{ shows = { starts = "Music prompt (", pt = "Prompt da música (", role = "hyperlink" } }, { query = "SELECT COUNT(*) FROM video_project WHERE title LIKE 'The probe that%' AND title <> 'The probe that never came back'", is = "5" }, { query = "SELECT COUNT(DISTINCT r.project_id) FROM render r JOIN video_project v ON v.id = r.project_id WHERE title LIKE 'The probe that%' AND title <> 'The probe that never came back'", is = "5" }] },
+]
 
 [[journey]]
 id = "alike-archived"
@@ -213,7 +219,9 @@ until = [
     { hides = { name = "Search or go to…", role = "edit" } },
     { shows = { starts = "Music prompt (", pt = "Prompt da música (", role = "hyperlink" } },
 ]
-evidence = [{ check = "Q476.05", expect = [{ shows = { starts = "Music prompt (", pt = "Prompt da música (", role = "hyperlink" } }] }]
+evidence = [
+    { check = "Q476.05", expect = [{ shows = { starts = "Music prompt (", pt = "Prompt da música (", role = "hyperlink" } }, { query = "SELECT (SELECT COUNT(*) FROM publication p WHERE p.project_id = v.id) || ' posts, archived ' || (archived_at IS NOT NULL) FROM video_project v WHERE title = 'The probe that lost its way'", is = "1 posts, archived 1" }] },
+]
 
 [[journey.step]]
 do = "Open the search"
@@ -277,7 +285,9 @@ until = [
     { hides = { name = "Search or go to…", role = "edit" } },
     { hides = { starts = "Music prompt (", pt = "Prompt da música (", role = "hyperlink" } },
 ]
-evidence = [{ check = "Q476.05", expect = [{ hides = { starts = "Music prompt (", pt = "Prompt da música (", role = "hyperlink" } }] }]
+evidence = [
+    { check = "Q476.05", expect = [{ hides = { starts = "Music prompt (", pt = "Prompt da música (", role = "hyperlink" } }, { query = "SELECT (SELECT COUNT(*) FROM publication p WHERE p.project_id = v.id) || ' posts, archived ' || (archived_at IS NOT NULL) FROM video_project v WHERE title = 'The probe that heard a storm'", is = "0 posts, archived 1" }] },
+]
 
 [[journey]]
 id = "alike-others"

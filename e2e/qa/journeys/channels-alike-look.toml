@@ -47,168 +47,143 @@ evidence = [{ check = "Q476.07", look = true }]
 do = "Tab, 1 times"
 only_the_picture = "the ring moves"
 press = "tab"
-not_in = ["narrow"]
 
 [[journey.step]]
 do = "Tab, 2 times"
 only_the_picture = "the ring moves"
 press = "tab"
-not_in = ["narrow"]
 
 [[journey.step]]
 do = "Tab, 3 times"
 only_the_picture = "the ring moves"
 press = "tab"
-not_in = ["narrow"]
 
 [[journey.step]]
 do = "Tab, 4 times"
 only_the_picture = "the ring moves"
 press = "tab"
-not_in = ["narrow"]
 
 [[journey.step]]
 do = "Tab, 5 times"
 only_the_picture = "the ring moves"
 press = "tab"
-not_in = ["narrow"]
 
 [[journey.step]]
 do = "Tab, 6 times"
 only_the_picture = "the ring moves"
 press = "tab"
-not_in = ["narrow"]
 
 [[journey.step]]
 do = "Tab, 7 times"
 only_the_picture = "the ring moves"
 press = "tab"
-not_in = ["narrow"]
 
 [[journey.step]]
 do = "Tab, 8 times"
 only_the_picture = "the ring moves"
 press = "tab"
-not_in = ["narrow"]
 evidence = [{ check = "Q476.07" }]
 
 [[journey.step]]
 do = "Tab, 9 times"
 only_the_picture = "the ring moves"
 press = "tab"
-not_in = ["narrow"]
 evidence = [{ check = "Q476.07" }]
 
 [[journey.step]]
 do = "Tab, 10 times"
 only_the_picture = "the ring moves"
 press = "tab"
-not_in = ["narrow"]
 evidence = [{ check = "Q476.07" }]
 
 [[journey.step]]
 do = "Tab, 11 times"
 only_the_picture = "the ring moves"
 press = "tab"
-not_in = ["narrow"]
 evidence = [{ check = "Q476.07" }]
 
 [[journey.step]]
 do = "Tab, 12 times"
 only_the_picture = "the ring moves"
 press = "tab"
-not_in = ["narrow"]
 evidence = [{ check = "Q476.07" }]
 
 [[journey.step]]
 do = "Tab, 13 times"
 only_the_picture = "the ring moves"
 press = "tab"
-not_in = ["narrow"]
 evidence = [{ check = "Q476.07" }]
 
 [[journey.step]]
 do = "Tab, 14 times"
 only_the_picture = "the ring moves"
 press = "tab"
-not_in = ["narrow"]
 evidence = [{ check = "Q476.07" }]
 
 [[journey.step]]
 do = "Tab, 15 times"
 only_the_picture = "the ring moves"
 press = "tab"
-not_in = ["narrow"]
 evidence = [{ check = "Q476.07" }]
 
 [[journey.step]]
 do = "Tab, 16 times"
 only_the_picture = "the ring moves"
 press = "tab"
-not_in = ["narrow"]
 evidence = [{ check = "Q476.07" }]
 
 [[journey.step]]
 do = "Tab, 17 times"
 only_the_picture = "the ring moves"
 press = "tab"
-not_in = ["narrow"]
 evidence = [{ check = "Q476.07" }]
 
 [[journey.step]]
 do = "Tab, 18 times"
 only_the_picture = "the ring moves"
 press = "tab"
-not_in = ["narrow"]
 evidence = [{ check = "Q476.07" }]
 
 [[journey.step]]
 do = "Tab, 19 times"
 only_the_picture = "the ring moves"
 press = "tab"
-not_in = ["narrow"]
 evidence = [{ check = "Q476.07" }]
 
 [[journey.step]]
 do = "Tab, 20 times"
 only_the_picture = "the ring moves"
 press = "tab"
-not_in = ["narrow"]
 evidence = [{ check = "Q476.07" }]
 
 [[journey.step]]
 do = "Tab, 21 times"
 only_the_picture = "the ring moves"
 press = "tab"
-not_in = ["narrow"]
 evidence = [{ check = "Q476.07" }]
 
 [[journey.step]]
 do = "Tab, 22 times"
 only_the_picture = "the ring moves"
 press = "tab"
-not_in = ["narrow"]
 evidence = [{ check = "Q476.07" }]
 
 [[journey.step]]
 do = "Tab, 23 times"
 only_the_picture = "the ring moves"
 press = "tab"
-not_in = ["narrow"]
 evidence = [{ check = "Q476.07" }]
 
 [[journey.step]]
 do = "Tab, 24 times"
 only_the_picture = "the ring moves"
 press = "tab"
-not_in = ["narrow"]
 evidence = [{ check = "Q476.07" }]
 
 [[journey.step]]
 do = "Tab, 25 times"
 only_the_picture = "the ring moves"
 press = "tab"
-not_in = ["narrow"]
 evidence = [{ check = "Q476.07" }]
 
 [[journey]]
@@ -273,6 +248,107 @@ do = "Look at what it says of the notice"
 only_the_picture = "it comes into view"
 hover = { starts = "Music prompt (", pt = "Prompt da música (", role = "hyperlink" }
 evidence = [{ check = "Q476.07", look = true }]
+
+[[journey.step]]
+do = "Tab, 1 times"
+only_the_picture = "the ring moves"
+press = "tab"
+evidence = [{ check = "Q476.07" }]
+
+[[journey.step]]
+do = "Tab, 2 times"
+only_the_picture = "the ring moves"
+press = "tab"
+evidence = [{ check = "Q476.07" }]
+
+[[journey.step]]
+do = "Tab, 3 times"
+only_the_picture = "the ring moves"
+press = "tab"
+evidence = [{ check = "Q476.07" }]
+
+[[journey.step]]
+do = "Tab, 4 times"
+only_the_picture = "the ring moves"
+press = "tab"
+evidence = [{ check = "Q476.07" }]
+
+[[journey.step]]
+do = "Tab, 5 times"
+only_the_picture = "the ring moves"
+press = "tab"
+evidence = [{ check = "Q476.07" }]
+
+[[journey.step]]
+do = "Tab, 6 times"
+only_the_picture = "the ring moves"
+press = "tab"
+evidence = [{ check = "Q476.07" }]
+
+[[journey.step]]
+do = "Tab, 7 times"
+only_the_picture = "the ring moves"
+press = "tab"
+evidence = [{ check = "Q476.07" }]
+
+[[journey.step]]
+do = "Tab, 8 times"
+only_the_picture = "the ring moves"
+press = "tab"
+evidence = [{ check = "Q476.07" }]
+
+[[journey.step]]
+do = "Tab, 9 times"
+only_the_picture = "the ring moves"
+press = "tab"
+evidence = [{ check = "Q476.07" }]
+
+[[journey.step]]
+do = "Tab, 10 times"
+only_the_picture = "the ring moves"
+press = "tab"
+evidence = [{ check = "Q476.07" }]
+
+[[journey.step]]
+do = "Tab, 11 times"
+only_the_picture = "the ring moves"
+press = "tab"
+evidence = [{ check = "Q476.07" }]
+
+[[journey.step]]
+do = "Tab, 12 times"
+only_the_picture = "the ring moves"
+press = "tab"
+evidence = [{ check = "Q476.07" }]
+
+[[journey.step]]
+do = "Tab, 13 times"
+only_the_picture = "the ring moves"
+press = "tab"
+evidence = [{ check = "Q476.07" }]
+
+[[journey.step]]
+do = "Tab, 14 times"
+only_the_picture = "the ring moves"
+press = "tab"
+evidence = [{ check = "Q476.07" }]
+
+[[journey.step]]
+do = "Tab, 15 times"
+only_the_picture = "the ring moves"
+press = "tab"
+evidence = [{ check = "Q476.07" }]
+
+[[journey.step]]
+do = "Tab, 16 times"
+only_the_picture = "the ring moves"
+press = "tab"
+evidence = [{ check = "Q476.07" }]
+
+[[journey.step]]
+do = "Close the review"
+press = "escape"
+until = [{ hides = { name = "Send to TikTok inbox", role = "button" } }]
 
 [[journey.step]]
 do = "Open the search"

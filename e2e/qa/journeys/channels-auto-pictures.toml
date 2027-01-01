@@ -110,7 +110,7 @@ until = [
     { query = "SELECT COUNT(*) FROM job WHERE state IN ('queued', 'running')", is = "0" },
 ]
 evidence = [
-    { check = "Q791.05", expect = [{ asked = "scenes-pictures-check", times = 1 }, { query = "SELECT COUNT(*) FROM job WHERE kind = 'content_review' AND video_title = 'The cosmonaut who was erased'", is = "1" }] },
+    { check = "Q791.05", expect = [{ asked = "scenes-pictures-check", times = 1 }, { query = "SELECT COUNT(*) FROM job WHERE kind = 'content_review' AND video_title = 'The cosmonaut who was erased'", is = "1" }, { query = "SELECT json_array_length(payload, '$.pictures.pictures') FROM job WHERE kind = 'content_review' AND video_title = 'The cosmonaut who was erased' ORDER BY created_at DESC LIMIT 1", is = "10" }] },
 ]
 
 [[journey.step]]
@@ -134,7 +134,7 @@ until = [
     { query = "SELECT COUNT(*) FROM job WHERE state IN ('queued', 'running')", is = "0" },
 ]
 evidence = [
-    { check = "Q791.05", expect = [{ asked = "scenes-pictures-check-fine", times = 2 }, { query = "SELECT COUNT(*) FROM job WHERE kind = 'content_review' AND video_title = 'The cosmonaut who was erased'", is = "2" }] },
+    { check = "Q791.05", expect = [{ asked = "scenes-pictures-check-fine", times = 2 }, { query = "SELECT COUNT(*) FROM job WHERE kind = 'content_review' AND video_title = 'The cosmonaut who was erased'", is = "2" }, { query = "SELECT json_array_length(payload, '$.pictures.pictures') FROM job WHERE kind = 'content_review' AND video_title = 'The cosmonaut who was erased' ORDER BY created_at DESC LIMIT 1", is = "1" }] },
 ]
 
 [[journey.step]]
@@ -166,6 +166,12 @@ until = [
 evidence = [{ check = "Q791.05", expect = [{ shows = { starts = "Apply · about", pt = "Aplicar · cerca de", role = "button" } }] }]
 
 [[journey.step]]
+do = "Look at the price of the change"
+only_the_picture = "the button is lit"
+hover = { starts = "Apply · about", pt = "Aplicar · cerca de", role = "button" }
+evidence = [{ check = "Q791.05" }]
+
+[[journey.step]]
 do = "Apply it"
 within = 40
 click = { starts = "Apply · about", pt = "Aplicar · cerca de", role = "button" }
@@ -176,7 +182,7 @@ until = [
     { query = "SELECT COUNT(*) FROM job WHERE state IN ('queued', 'running')", is = "0" },
 ]
 evidence = [
-    { check = "Q791.05", expect = [{ asked = "scenes-pictures-check-fine", times = 3 }, { query = "SELECT COUNT(*) FROM job WHERE kind = 'content_review' AND video_title = 'The cosmonaut who was erased'", is = "3" }] },
+    { check = "Q791.05", expect = [{ asked = "scenes-pictures-check-fine", times = 3 }, { query = "SELECT COUNT(*) FROM job WHERE kind = 'content_review' AND video_title = 'The cosmonaut who was erased'", is = "3" }, { query = "SELECT json_array_length(payload, '$.pictures.pictures') FROM job WHERE kind = 'content_review' AND video_title = 'The cosmonaut who was erased' ORDER BY created_at DESC LIMIT 1", is = "1" }] },
 ]
 
 [[journey.step]]
@@ -189,3 +195,64 @@ evidence = [{ check = "Q791.05" }]
 do = "Close Jobs"
 click = { name = "Jobs", role = "tabitem", nth = 1 }
 until = [{ hides = { name = "Tour this panel", role = "button" } }]
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for “channels and”"
+type = "channels and"
+not_in = ["pt-BR"]
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "channels and" },
+    { shows = { name = "Channels and accounts", role = "text" } },
+]
+
+[[journey.step]]
+do = "Look for “canais e”"
+type = "canais e"
+only_in = ["pt-BR"]
+until = [{ field = { name = "Search or go to…", role = "edit" }, is = "canais e" }, { shows = { name = "Channels and accounts", role = "text" } }]
+
+[[journey.step]]
+do = "Open Channels and accounts"
+click = { name = "Channels and accounts", role = "text" }
+until = [{ hides = { name = "Search or go to…", role = "edit" } }, { shows = { name = "New channel", role = "button" } }]
+
+[[journey.step]]
+do = "Clear the check"
+only_the_picture = "the box is ticked"
+click = { name = "Check each new picture", pt = "Pedir revisão da IA para cada imagem nova", role = "checkbox" }
+
+[[journey.step]]
+do = "Save the channel"
+click = { name = "Save changes", role = "button" }
+until = [{ off = { name = "Save changes", role = "button" } }, { query = "SELECT reviews FROM channel WHERE name = 'Space Archives'", is = "" }]
+evidence = [{ check = "Q791.05", expect = [{ query = "SELECT reviews FROM channel WHERE name = 'Space Archives'", is = "" }] }]
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for the video"
+type = "the cosmonaut"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "the cosmonaut" },
+    { shows = { name = "The cosmonaut who was erased", role = "text" } },
+    { hides = { name = "World", role = "text" } },
+]
+
+[[journey.step]]
+do = "Open it"
+press = "enter"
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look at the price of another with the switch off"
+only_the_picture = "the button is lit"
+hover = { starts = "Draw again · about", pt = "Desenhar de novo · cerca de", role = "button" }
+evidence = [{ check = "Q791.05" }]

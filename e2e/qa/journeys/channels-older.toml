@@ -2,6 +2,7 @@ about = "Channels of a profile from 0.9.0: what they had chosen stays"
 seed = "showcase"
 window = { width = 1600, height = 1000 }
 cassettes = ["openai-pictures-references:1", "kling-clip:1", "claude-script:1", "kling-key-check:1"]
+upkeep = ["youtube-video-numbers", "youtube-account-read", "youtube-numbers", "find-preview-nasa", "find-preview-commons", "find-preview-commons-clip", "find-preview-pexels", "find-preview-pixabay"]
 every_look = false
 minutes = 20
 
@@ -98,6 +99,12 @@ click = { starts = "Scenes · ", pt = "Cenas · ", role = "tabitem" }
 until = [{ chosen = { starts = "Scenes · ", pt = "Cenas · ", role = "tabitem" } }]
 
 [[journey.step]]
+do = "Read the facts folded beside the name"
+hover = { contains = "Visual style: ", pt = "Estilo visual: ", role = "button" }
+until = [{ shows = { role = "tooltip" } }]
+evidence = [{ check = "Q607.08" }]
+
+[[journey.step]]
 do = "Keep the picture it has"
 click = { name = "Keep current", pt = "Manter a atual", role = "button" }
 until = [{ hides = { name = "Keep current", pt = "Manter a atual", role = "button" } }]
@@ -153,10 +160,20 @@ until = [{ hides = { name = "Search or go to…", role = "edit" } }]
 do = "Write its script"
 within = 40
 click = { starts = "Generate script", pt = "Gerar roteiro", role = "button" }
-until = [{ asked = "claude-script", times = 1 }, { query = "SELECT COUNT(*) FROM job WHERE state IN ('queued', 'running')", is = "0" }]
+until = [
+    { asked = "claude-script", times = 1 },
+    { query = "SELECT COUNT(*) FROM job WHERE state IN ('queued', 'running')", is = "0" },
+    { shows = { starts = "Regenerate · about", pt = "Gerar de novo · cerca de", role = "button" } },
+]
 evidence = [
     { check = "Q607.08", expect = [{ asked = "claude-script", times = 1 }, { query = "SELECT COUNT(*) FROM video_project WHERE own_picture_provider IS NOT NULL OR own_clip_provider IS NOT NULL OR own_text_provider IS NOT NULL", is = "0" }] },
 ]
+
+[[journey.step]]
+do = "Read the facts folded beside the name"
+hover = { contains = "Visual style: ", pt = "Estilo visual: ", role = "button" }
+until = [{ shows = { role = "tooltip" } }]
+evidence = [{ check = "Q607.08" }]
 
 [[journey]]
 id = "older-seedance"

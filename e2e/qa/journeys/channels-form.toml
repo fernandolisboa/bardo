@@ -145,6 +145,24 @@ evidence = [
 ]
 
 [[journey.step]]
+do = "Look at the groups below"
+only_the_picture = "it comes into view"
+hover = { name = "Production defaults", pt = "Padrões de produção", role = "button" }
+only_in = ["narrow"]
+evidence = [{ check = "Q871.01", look = true }, { check = "Q975.04", look = true }]
+
+[[journey.step]]
+do = "Look at the last groups"
+only_the_picture = "it comes into view"
+hover = { name = "Graphics", pt = "Grafismo", role = "button" }
+
+[[journey.step]]
+do = "Roll on to the end of the form"
+only_the_picture = "the last groups are whole"
+wheel = { over = { name = "Graphics", pt = "Grafismo", role = "button" }, notches = -10 }
+evidence = [{ check = "Q871.01", look = true }, { check = "Q975.04", look = true }]
+
+[[journey.step]]
 do = "Open Look and themes"
 click = { name = "Look and themes", pt = "Visual e temas", role = "button" }
 until = [{ shows = { name = "Visual style", pt = "Estilo visual", role = "combobox" } }]
@@ -154,6 +172,7 @@ evidence = [{ check = "Q871.01", look = true }]
 do = "Close it"
 click = { name = "Look and themes", pt = "Visual e temas", role = "button" }
 until = [{ hides = { name = "Visual style", pt = "Estilo visual", role = "combobox" } }]
+evidence = [{ check = "Q871.01", look = true }]
 
 [[journey.step]]
 do = "Tab to the niche"

@@ -154,7 +154,7 @@ until = [
     { query = "SELECT COUNT(*) FROM job WHERE state IN ('queued', 'running')", is = "0" },
 ]
 evidence = [
-    { check = "Q794.05", expect = [{ asked = "dossier-entries", times = 1 }, { asked = "dossier-entries-check", times = 1 }, { query = "SELECT COUNT(*) FROM job WHERE kind = 'content_review' AND video_title = 'The station that fell on Australia'", is = "1" }] },
+    { check = "Q794.05", expect = [{ asked = "dossier-entries", times = 1 }, { asked = "dossier-entries-check", times = 1 }, { query = "SELECT COUNT(*) FROM job WHERE kind = 'content_review' AND video_title = 'The station that fell on Australia'", is = "1" }, { query = "SELECT json_array_length(payload, '$.batches[0].things') FROM job WHERE kind = 'content_review' AND video_title = 'The station that fell on Australia' ORDER BY created_at DESC LIMIT 1", is = "4" }] },
 ]
 
 [[journey.step]]

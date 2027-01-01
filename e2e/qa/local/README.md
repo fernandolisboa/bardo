@@ -19,6 +19,7 @@
 
    Again after a change to `crates/`; a change to a journey or a recording needs neither.
 3. ffmpeg, where `cargo xtask fetch-ffmpeg` puts it or with `--ffmpeg <folder>`.
+4. For journeys with depth or a cutout, the vision models in `.models`, at the top of the repository (git leaves it out).
 
 With no graphics card, `export VK_ICD_FILENAMES=/usr/share/vulkan/icd.d/lvp_icd.json`.
 

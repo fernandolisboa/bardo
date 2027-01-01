@@ -225,7 +225,7 @@ def main():
         assert was in said, was
         said = said.replace(was, now)
     (folder / "dossier-research.http").write_text(said, newline="\n")
-    for name, said_of, wait in (("dossier-research", "", ""), ("dossier-research-slow", ", slowly", "wait_ms = 20000\n")):
+    for name, said_of, wait in (("dossier-research", "", ""), ("dossier-research-slow", ", slowly", "wait_ms = 40000\n")):
         out.append(f"""[[cassette]]
 id = "{name}"
 call = "Claude research of a dossier{said_of}"

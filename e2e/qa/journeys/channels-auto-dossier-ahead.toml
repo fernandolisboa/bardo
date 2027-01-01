@@ -69,7 +69,14 @@ until = [
     { asked = "claude-script", times = 1 },
     { asked = "dossier-entries-check", times = 1 },
     { query = "SELECT COUNT(*) FROM job WHERE state IN ('queued', 'running')", is = "0" },
+    { shows = { starts = "Unseen: ", pt = "Não vistos: ", role = "button" } },
 ]
 evidence = [
     { check = "Q794.05", expect = [{ asked = "claude-script", times = 1 }, { asked = "dossier-entries-check", times = 1 }, { query = "SELECT COUNT(*) FROM job WHERE kind = 'content_review' AND video_title = 'The station that fell on Australia'", is = "1" }] },
 ]
+
+[[journey.step]]
+do = "Open what is unseen"
+click = { starts = "Unseen: ", pt = "Não vistos: ", role = "button" }
+until = [{ shows = { name = "Mark all seen", pt = "Marcar tudo como visto", role = "button" } }]
+evidence = [{ check = "Q794.05" }]

@@ -27,7 +27,7 @@ method = "POST"
 host = "api.anthropic.com"
 path = "/v1/messages"
 body = { "/model" = "claude-opus-{version}", "/tools" = { contains = "web_search" } }
-wait_ms = 20000
+wait_ms = 40000
 answer = "e2e/qa/cassettes/answers/channels/dossier-research.http"
 
 [[cassette]]

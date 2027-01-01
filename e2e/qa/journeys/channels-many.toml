@@ -1,6 +1,6 @@
 about = "A list of channels longer than the window, and tabs by the keyboard"
 seed = "showcase"
-window = { width = 1260, height = 780 }
+window = { width = 1600, height = 780 }
 prepare = [["save-app-credentials"], ["connect", "all"], ["put", "channels-many"]]
 upkeep = ["youtube-account-read", "youtube-numbers", "instagram-numbers", "tiktok-numbers", "youtube-video-numbers"]
 
@@ -99,6 +99,14 @@ evidence = [{ check = "Q988.01", look = true }]
 [[journey.step]]
 do = "Open the help menu"
 click = { name = "Tour this screen", role = "button" }
+not_in = ["narrow"]
+until = [{ shows = { name = "User guide", role = "button" } }]
+evidence = [{ check = "Q988.01", look = true }]
+
+[[journey.step]]
+do = "Open the help"
+click = { name = "Help", role = "button" }
+only_in = ["narrow"]
 until = [{ shows = { name = "User guide", role = "button" } }]
 evidence = [{ check = "Q988.01", look = true }]
 
@@ -169,6 +177,14 @@ evidence = [{ check = "Q988.01", look = true }, { check = "Q988.10", look = true
 [[journey.step]]
 do = "Open the help menu"
 click = { name = "Tour this screen", role = "button" }
+not_in = ["narrow"]
+until = [{ shows = { name = "User guide", role = "button" } }]
+evidence = [{ check = "Q988.01", look = true }, { check = "Q988.10", look = true }]
+
+[[journey.step]]
+do = "Open the help"
+click = { name = "Help", role = "button" }
+only_in = ["narrow"]
 until = [{ shows = { name = "User guide", role = "button" } }]
 evidence = [{ check = "Q988.01", look = true }, { check = "Q988.10", look = true }]
 
@@ -212,9 +228,17 @@ until = [
 ]
 
 [[journey.step]]
-do = "Open Settings › Metrics|Configurações › Métricas"
+do = "Open Settings › Metrics"
 click = { name = "Settings › Metrics", pt = "Configurações › Métricas", role = "text" }
+not_in = ["narrow"]
 until = [{ hides = { name = "Search or go to…", role = "edit" } }, { chosen = { name = "Metrics", role = "listitem" } }]
+evidence = [{ check = "Q988.10", look = true }]
+
+[[journey.step]]
+do = "Open Settings › Metrics, narrow"
+click = { name = "Settings › Metrics", pt = "Configurações › Métricas", role = "text" }
+only_in = ["narrow"]
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
 evidence = [{ check = "Q988.10", look = true }]
 
 [[journey.step]]
@@ -241,9 +265,17 @@ until = [
 ]
 
 [[journey.step]]
-do = "Open Settings › This project|Configurações › Este projeto"
+do = "Open Settings › This project"
 click = { name = "Settings › This project", pt = "Configurações › Este projeto", role = "text" }
+not_in = ["narrow"]
 until = [{ hides = { name = "Search or go to…", role = "edit" } }, { chosen = { name = "This project", role = "listitem" } }]
+evidence = [{ check = "Q988.10", look = true }]
+
+[[journey.step]]
+do = "Open Settings › This project, narrow"
+click = { name = "Settings › This project", pt = "Configurações › Este projeto", role = "text" }
+only_in = ["narrow"]
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
 evidence = [{ check = "Q988.10", look = true }]
 
 [[journey]]
@@ -469,6 +501,6 @@ evidence = [{ check = "Q988.10", look = true, expect = [{ chosen = { name = "Spa
 
 [[journey.step]]
 do = "Make it larger again"
-resize = [1260, 780]
-until = [{ window = "1260x780" }]
+resize = [1600, 780]
+until = [{ window = "1600x780" }]
 evidence = [{ check = "Q988.10", look = true, expect = [{ chosen = { name = "Space Archives", role = "listitem" } }] }]
