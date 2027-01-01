@@ -225,6 +225,7 @@ The first ticket was a **spike** that settled this on `windows-latest`. Real inp
 - A journey may be kept to some looks (`only_in`, `not_in`), and the four looks that exist for pictures alone (pt-BR, 90%, 125%, 640 px) play only the journeys with such a picture.
 - An action that has to do nothing (a shortcut that is off, a click the tour keeps) says `nothing_happens`, and the runner compares the whole tree before and after it.
 - The title bar and the borders are Windows' own, so a journey reaches them by their place on the window and reads the window itself: maximized, minimized, half of the screen, moved, or its size.
+- Where what matters is outside the window (its place on the screen, Explorer, Bardo closed), the evidence says `screen = true` and is a picture of the whole screen.
 - Every option of an open select has its name in the tree, so a journey picks one as a user does.
 
 ### Computer use beside the driver

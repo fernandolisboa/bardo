@@ -1,0 +1,544 @@
+about = "The language of the interface, and the Guide read in Portuguese"
+seed = "showcase"
+window = { width = 1260, height = 780 }
+every_look = false
+
+[[journey]]
+id = "language-switch"
+about = "Turns the interface to Portuguese, and every place follows"
+
+[[journey.step]]
+do = "Open Settings"
+click = { name = "Settings", nth = 1, role = "tabitem" }
+until = [{ chosen = { name = "Settings", nth = 1, role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open Language and help"
+click = { name = "Language and help", role = "listitem" }
+until = [{ chosen = { name = "Language and help", role = "listitem" } }]
+
+[[journey.step]]
+do = "Pick Português (Brasil)"
+click = { name = "Português (Brasil)", pt = "Português (Brasil)", role = "button" }
+until = [
+    { chosen = { name = "Português (Brasil)", pt = "Português (Brasil)", role = "button" } },
+    { shows = { name = "Visão geral", pt = "Visão geral", role = "tabitem" } },
+    { hides = { name = "Overview", role = "tabitem" } },
+]
+evidence = [
+    { check = "S12.16", expect = [{ shows = { name = "Visão geral", pt = "Visão geral", role = "tabitem" } }] },
+]
+
+[[journey.step]]
+do = "Open Videos"
+click = { name = "Vídeos", pt = "Vídeos", role = "tabitem" }
+until = [{ chosen = { name = "Vídeos", pt = "Vídeos", role = "tabitem" } }]
+evidence = [
+    { check = "S12.16", expect = [{ chosen = { name = "Vídeos", pt = "Vídeos", role = "tabitem" } }] },
+    { check = "S12.17", expect = [{ chosen = { name = "Vídeos", pt = "Vídeos", role = "tabitem" } }] },
+]
+
+[[journey.step]]
+do = "Open World"
+click = { name = "Mundo", pt = "Mundo", role = "tabitem" }
+until = [{ chosen = { name = "Mundo", pt = "Mundo", role = "tabitem" } }]
+evidence = [
+    { check = "S12.16", expect = [{ chosen = { name = "Mundo", pt = "Mundo", role = "tabitem" } }] },
+    { check = "S12.17", expect = [{ chosen = { name = "Mundo", pt = "Mundo", role = "tabitem" } }] },
+]
+
+[[journey.step]]
+do = "Open Costs"
+click = { name = "Custos", pt = "Custos", role = "tabitem" }
+until = [{ chosen = { name = "Custos", pt = "Custos", role = "tabitem" } }]
+evidence = [
+    { check = "S12.16", expect = [{ chosen = { name = "Custos", pt = "Custos", role = "tabitem" } }] },
+    { check = "S12.17", expect = [{ chosen = { name = "Custos", pt = "Custos", role = "tabitem" } }] },
+]
+
+[[journey.step]]
+do = "Open Overview"
+click = { name = "Visão geral", pt = "Visão geral", role = "tabitem" }
+until = [{ chosen = { name = "Visão geral", pt = "Visão geral", role = "tabitem" } }]
+evidence = [
+    { check = "S12.16", expect = [{ chosen = { name = "Visão geral", pt = "Visão geral", role = "tabitem" } }] },
+    { check = "S12.17", expect = [{ chosen = { name = "Visão geral", pt = "Visão geral", role = "tabitem" } }] },
+]
+
+[[journey]]
+id = "guide-in-portuguese"
+about = "Finds words with accents typed without them, and opens one"
+
+[[journey.step]]
+do = "Open the Guide"
+press = "f1"
+until = [{ shows = { name = "Buscar ou perguntar", pt = "Buscar ou perguntar", role = "edit" } }]
+
+[[journey.step]]
+do = "Ask “narracao”"
+fill = { field = { name = "Buscar ou perguntar", pt = "Buscar ou perguntar", role = "edit" }, text = "narracao" }
+until = [
+    { field = { name = "Buscar ou perguntar", pt = "Buscar ou perguntar", role = "edit" }, is = "narracao" },
+    { shows = { starts = "Narração › ", pt = "Narração › ", role = "listitem" } },
+]
+evidence = [
+    { check = "S12.60", expect = [{ shows = { starts = "Narração › ", pt = "Narração › ", role = "listitem" } }] },
+]
+
+[[journey.step]]
+do = "Ask “orcamento”"
+fill = { field = { name = "Buscar ou perguntar", pt = "Buscar ou perguntar", role = "edit" }, text = "orcamento" }
+until = [
+    { field = { name = "Buscar ou perguntar", pt = "Buscar ou perguntar", role = "edit" }, is = "orcamento" },
+    { shows = { starts = "Custos e orçamentos › ", pt = "Custos e orçamentos › ", role = "listitem" } },
+]
+evidence = [
+    { check = "S12.60", expect = [{ shows = { starts = "Custos e orçamentos › ", pt = "Custos e orçamentos › ", role = "listitem" } }] },
+]
+
+[[journey.step]]
+do = "Go down"
+only_the_picture = "the row lit is a picture"
+press = "down"
+evidence = [{ check = "S12.60" }]
+
+[[journey.step]]
+do = "Go up"
+only_the_picture = "the row lit is a picture"
+press = "up"
+evidence = [{ check = "S12.60" }]
+
+[[journey.step]]
+do = "Open it at its section"
+only_the_picture = "the page is a text"
+press = "enter"
+evidence = [{ check = "S12.60" }]
+
+[[journey.step]]
+do = "Ask again"
+fill = { field = { name = "Buscar ou perguntar", pt = "Buscar ou perguntar", role = "edit" }, text = "narracao" }
+until = [{ shows = { starts = "Narração › ", pt = "Narração › ", role = "listitem" } }]
+
+[[journey.step]]
+do = "Empty the field"
+press = "escape"
+until = [
+    { field = { name = "Buscar ou perguntar", pt = "Buscar ou perguntar", role = "edit" }, is = "" },
+]
+evidence = [
+    { check = "S12.60", expect = [{ field = { name = "Buscar ou perguntar", pt = "Buscar ou perguntar", role = "edit" }, is = "" }] },
+]
+
+[[journey]]
+id = "guide-pages-in-portuguese"
+about = "Opens the pages of the Guide in Portuguese"
+
+[[journey.step]]
+do = "Open the Guide"
+press = "f1"
+until = [{ shows = { name = "Buscar ou perguntar", pt = "Buscar ou perguntar", role = "edit" } }]
+
+[[journey.step]]
+do = "Open “Sobre o Bardo”"
+only_the_picture = "the page is a text"
+click = { name = "Sobre o Bardo", pt = "Sobre o Bardo", role = "listitem" }
+evidence = [{ check = "G09.02" }]
+
+[[journey.step]]
+do = "Open “Escolher quem faz o trabalho de IA”"
+only_the_picture = "the page is a text"
+click = { name = "Escolher quem faz o trabalho de IA", pt = "Escolher quem faz o trabalho de IA", role = "listitem" }
+evidence = [{ check = "G09.02" }]
+
+[[journey.step]]
+do = "Open “Revisões por IA do seu trabalho”"
+only_the_picture = "the page is a text"
+click = { name = "Revisões por IA do seu trabalho", pt = "Revisões por IA do seu trabalho", role = "listitem" }
+evidence = [{ check = "G09.02" }]
+
+[[journey.step]]
+do = "Open “Suas chaves de API”"
+only_the_picture = "the page is a text"
+click = { name = "Suas chaves de API", pt = "Suas chaves de API", role = "listitem" }
+evidence = [{ check = "G09.02" }]
+
+[[journey.step]]
+do = "Open “Credenciais de app das redes”"
+only_the_picture = "the page is a text"
+click = { name = "Credenciais de app das redes", pt = "Credenciais de app das redes", role = "listitem" }
+evidence = [{ check = "G09.02" }]
+
+[[journey.step]]
+do = "Open “Pergunte ao Bardo”"
+only_the_picture = "the page is a text"
+click = { name = "Pergunte ao Bardo", pt = "Pergunte ao Bardo", role = "listitem" }
+evidence = [{ check = "G09.02" }]
+
+[[journey.step]]
+do = "Open “Publicar com o Bardo fechado”"
+only_the_picture = "the page is a text"
+click = { name = "Publicar com o Bardo fechado", pt = "Publicar com o Bardo fechado", role = "listitem" }
+evidence = [{ check = "G09.02" }]
+
+[[journey.step]]
+do = "Open “Backup e restauração”"
+only_the_picture = "the page is a text"
+click = { name = "Backup e restauração", pt = "Backup e restauração", role = "listitem" }
+evidence = [{ check = "G09.02" }]
+
+[[journey.step]]
+do = "Open “Briefing”"
+only_the_picture = "the page is a text"
+click = { name = "Briefing", pt = "Briefing", role = "listitem" }
+evidence = [{ check = "G09.02" }]
+
+[[journey.step]]
+do = "Open “Captura de atuação”"
+only_the_picture = "the page is a text"
+click = { name = "Captura de atuação", pt = "Captura de atuação", role = "listitem" }
+evidence = [{ check = "G09.02" }]
+
+[[journey.step]]
+do = "Open “Canais”"
+only_the_picture = "the page is a text"
+click = { name = "Canais", pt = "Canais", role = "listitem" }
+evidence = [{ check = "G09.02" }]
+
+[[journey.step]]
+do = "Open “Usar o seu plano do ChatGPT”"
+only_the_picture = "the page is a text"
+click = { name = "Usar o seu plano do ChatGPT", pt = "Usar o seu plano do ChatGPT", role = "listitem" }
+evidence = [{ check = "G09.02" }]
+
+[[journey.step]]
+do = "Open “Configurações das checagens”"
+only_the_picture = "the page is a text"
+click = { name = "Configurações das checagens", pt = "Configurações das checagens", role = "listitem" }
+evidence = [{ check = "G09.02" }]
+
+[[journey.step]]
+do = "Open “Usar o seu plano Claude”"
+only_the_picture = "the page is a text"
+click = { name = "Usar o seu plano Claude", pt = "Usar o seu plano Claude", role = "listitem" }
+evidence = [{ check = "G09.02" }]
+
+[[journey.step]]
+do = "Open “Clipes”"
+only_the_picture = "the page is a text"
+click = { name = "Clipes", pt = "Clipes", role = "listitem" }
+evidence = [{ check = "G09.02" }]
+
+[[journey.step]]
+do = "Open “Conectar o Instagram”"
+only_the_picture = "the page is a text"
+click = { name = "Conectar o Instagram", pt = "Conectar o Instagram", role = "listitem" }
+evidence = [{ check = "G09.02" }]
+
+[[journey.step]]
+do = "Open “Conectar o TikTok”"
+only_the_picture = "the page is a text"
+click = { name = "Conectar o TikTok", pt = "Conectar o TikTok", role = "listitem" }
+evidence = [{ check = "G09.02" }]
+
+[[journey.step]]
+do = "Open “Conectar o X”"
+only_the_picture = "the page is a text"
+click = { name = "Conectar o X", pt = "Conectar o X", role = "listitem" }
+evidence = [{ check = "G09.02" }]
+
+[[journey.step]]
+do = "Open “Conectar o YouTube”"
+only_the_picture = "the page is a text"
+click = { name = "Conectar o YouTube", pt = "Conectar o YouTube", role = "listitem" }
+evidence = [{ check = "G09.02" }]
+
+[[journey.step]]
+do = "Open “Custos e orçamentos”"
+only_the_picture = "the page is a text"
+click = { name = "Custos e orçamentos", pt = "Custos e orçamentos", role = "listitem" }
+evidence = [{ check = "G09.02" }]
+
+[[journey.step]]
+do = "Open “Cenas livres”"
+only_the_picture = "the page is a text"
+click = { name = "Cenas livres", pt = "Cenas livres", role = "listitem" }
+evidence = [{ check = "G09.02" }]
+
+[[journey.step]]
+do = "Open “Onde ficam seus dados e chaves”"
+only_the_picture = "the page is a text"
+click = { name = "Onde ficam seus dados e chaves", pt = "Onde ficam seus dados e chaves", role = "listitem" }
+evidence = [{ check = "G09.02" }]
+
+[[journey.step]]
+do = "Open “Configurações do dossiê”"
+only_the_picture = "the page is a text"
+click = { name = "Configurações do dossiê", pt = "Configurações do dossiê", role = "listitem" }
+evidence = [{ check = "G09.02" }]
+
+[[journey.step]]
+do = "Open “Dossiê”"
+only_the_picture = "the page is a text"
+click = { name = "Dossiê", pt = "Dossiê", role = "listitem" }
+evidence = [{ check = "G09.02" }]
+
+[[journey.step]]
+do = "Open “O editor”"
+only_the_picture = "the page is a text"
+click = { name = "O editor", pt = "O editor", role = "listitem" }
+evidence = [{ check = "G09.02" }]
+
+[[journey.step]]
+do = "Open “Exportação”"
+only_the_picture = "the page is a text"
+click = { name = "Exportação", pt = "Exportação", role = "listitem" }
+evidence = [{ check = "G09.02" }]
+
+[[journey.step]]
+do = "Open “Seu primeiro vídeo”"
+only_the_picture = "the page is a text"
+click = { name = "Seu primeiro vídeo", pt = "Seu primeiro vídeo", role = "listitem" }
+evidence = [{ check = "G09.02" }]
+
+[[journey.step]]
+do = "Open “Como obter cada chave de API”"
+only_the_picture = "the page is a text"
+click = { name = "Como obter cada chave de API", pt = "Como obter cada chave de API", role = "listitem" }
+evidence = [{ check = "G09.02" }]
+
+[[journey.step]]
+do = "Open “Biblioteca global”"
+only_the_picture = "the page is a text"
+click = { name = "Biblioteca global", pt = "Biblioteca global", role = "listitem" }
+evidence = [{ check = "G09.02" }]
+
+[[journey.step]]
+do = "Open “Glossário”"
+only_the_picture = "the page is a text"
+click = { name = "Glossário", pt = "Glossário", role = "listitem" }
+evidence = [{ check = "G09.02" }]
+
+[[journey.step]]
+do = "Open “Usar o seu plano Google AI”"
+only_the_picture = "the page is a text"
+click = { name = "Usar o seu plano Google AI", pt = "Usar o seu plano Google AI", role = "listitem" }
+evidence = [{ check = "G09.02" }]
+
+[[journey.step]]
+do = "Open “Corte: um vídeo tirado de outro mais longo”"
+only_the_picture = "the page is a text"
+click = { name = "Corte: um vídeo tirado de outro mais longo", pt = "Corte: um vídeo tirado de outro mais longo", role = "listitem" }
+evidence = [{ check = "G09.02" }]
+
+[[journey.step]]
+do = "Open “Cortes: os melhores momentos de um vídeo longo”"
+only_the_picture = "the page is a text"
+click = { name = "Cortes: os melhores momentos de um vídeo longo", pt = "Cortes: os melhores momentos de um vídeo longo", role = "listitem" }
+evidence = [{ check = "G09.02" }]
+
+[[journey]]
+id = "guide-pages-in-portuguese-more"
+about = "Opens the other pages, in Portuguese"
+
+[[journey.step]]
+do = "Go to the first page"
+only_the_picture = "the page is a text"
+click = { name = "Sobre o Bardo", pt = "Sobre o Bardo", role = "listitem" }
+
+[[journey.step]]
+do = "Open “Instalar o Bardo”"
+only_the_picture = "the page is a text"
+click = { name = "Instalar o Bardo", pt = "Instalar o Bardo", role = "listitem" }
+evidence = [{ check = "G09.02" }]
+
+[[journey.step]]
+do = "Open “Tarefas”"
+only_the_picture = "the page is a text"
+click = { name = "Tarefas", pt = "Tarefas", role = "listitem" }
+evidence = [{ check = "G09.02" }]
+
+[[journey.step]]
+do = "Open “Idioma e ajuda”"
+only_the_picture = "the page is a text"
+click = { name = "Idioma e ajuda", pt = "Idioma e ajuda", role = "listitem" }
+evidence = [{ check = "G09.02" }]
+
+[[journey.step]]
+do = "Open “Acervos de mídia”"
+only_the_picture = "the page is a text"
+click = { name = "Acervos de mídia", pt = "Acervos de mídia", role = "listitem" }
+evidence = [{ check = "G09.02" }]
+
+[[journey.step]]
+do = "Open “Sincronizar métricas”"
+only_the_picture = "the page is a text"
+click = { name = "Sincronizar métricas", pt = "Sincronizar métricas", role = "listitem" }
+evidence = [{ check = "G09.02" }]
+
+[[journey.step]]
+do = "Open “Posts perdidos”"
+only_the_picture = "the page is a text"
+click = { name = "Posts perdidos", pt = "Posts perdidos", role = "listitem" }
+evidence = [{ check = "G09.02" }]
+
+[[journey.step]]
+do = "Open “Guias de movimento”"
+only_the_picture = "the page is a text"
+click = { name = "Guias de movimento", pt = "Guias de movimento", role = "listitem" }
+evidence = [{ check = "G09.02" }]
+
+[[journey.step]]
+do = "Open “Narração”"
+only_the_picture = "the page is a text"
+click = { name = "Narração", pt = "Narração", role = "listitem" }
+evidence = [{ check = "G09.02" }]
+
+[[journey.step]]
+do = "Open “Contas de rede”"
+only_the_picture = "the page is a text"
+click = { name = "Contas de rede", pt = "Contas de rede", role = "listitem" }
+evidence = [{ check = "G09.02" }]
+
+[[journey.step]]
+do = "Open “Pesquisa de nichos”"
+only_the_picture = "the page is a text"
+click = { name = "Pesquisa de nichos", pt = "Pesquisa de nichos", role = "listitem" }
+evidence = [{ check = "G09.02" }]
+
+[[journey.step]]
+do = "Open “Visão geral”"
+only_the_picture = "the page is a text"
+click = { name = "Visão geral", pt = "Visão geral", role = "listitem" }
+evidence = [{ check = "G09.02" }]
+
+[[journey.step]]
+do = "Open “Desempenho e métricas”"
+only_the_picture = "the page is a text"
+click = { name = "Desempenho e métricas", pt = "Desempenho e métricas", role = "listitem" }
+evidence = [{ check = "G09.02" }]
+
+[[journey.step]]
+do = "Open “Narradores”"
+only_the_picture = "the page is a text"
+click = { name = "Narradores", pt = "Narradores", role = "listitem" }
+evidence = [{ check = "G09.02" }]
+
+[[journey.step]]
+do = "Open “Auditorias e revisões das plataformas”"
+only_the_picture = "the page is a text"
+click = { name = "Auditorias e revisões das plataformas", pt = "Auditorias e revisões das plataformas", role = "listitem" }
+evidence = [{ check = "G09.02" }]
+
+[[journey.step]]
+do = "Open “Política de privacidade”"
+only_the_picture = "the page is a text"
+click = { name = "Política de privacidade", pt = "Política de privacidade", role = "listitem" }
+evidence = [{ check = "G09.02" }]
+
+[[journey.step]]
+do = "Open “Produtos”"
+only_the_picture = "the page is a text"
+click = { name = "Produtos", pt = "Produtos", role = "listitem" }
+evidence = [{ check = "G09.02" }]
+
+[[journey.step]]
+do = "Open “As chaves próprias de um projeto”"
+only_the_picture = "the page is a text"
+click = { name = "As chaves próprias de um projeto", pt = "As chaves próprias de um projeto", role = "listitem" }
+evidence = [{ check = "G09.02" }]
+
+[[journey.step]]
+do = "Open “Vídeos e etapas”"
+only_the_picture = "the page is a text"
+click = { name = "Vídeos e etapas", pt = "Vídeos e etapas", role = "listitem" }
+evidence = [{ check = "G09.02" }]
+
+[[journey.step]]
+do = "Open “Revisão e render”"
+only_the_picture = "the page is a text"
+click = { name = "Revisão e render", pt = "Revisão e render", role = "listitem" }
+evidence = [{ check = "G09.02" }]
+
+[[journey.step]]
+do = "Open “Adiantar”"
+only_the_picture = "the page is a text"
+click = { name = "Adiantar", pt = "Adiantar", role = "listitem" }
+evidence = [{ check = "G09.02" }]
+
+[[journey.step]]
+do = "Open “Cenas e imagens”"
+only_the_picture = "the page is a text"
+click = { name = "Cenas e imagens", pt = "Cenas e imagens", role = "listitem" }
+evidence = [{ check = "G09.02" }]
+
+[[journey.step]]
+do = "Open “Roteiro”"
+only_the_picture = "the page is a text"
+click = { name = "Roteiro", pt = "Roteiro", role = "listitem" }
+evidence = [{ check = "G09.02" }]
+
+[[journey.step]]
+do = "Open “Configurações”"
+only_the_picture = "the page is a text"
+click = { name = "Configurações", pt = "Configurações", role = "listitem" }
+evidence = [{ check = "G09.02" }]
+
+[[journey.step]]
+do = "Open “Atalhos de teclado”"
+only_the_picture = "the page is a text"
+click = { name = "Atalhos de teclado", pt = "Atalhos de teclado", role = "listitem" }
+evidence = [{ check = "G09.02" }]
+
+[[journey.step]]
+do = "Open “Armazenamento”"
+only_the_picture = "the page is a text"
+click = { name = "Armazenamento", pt = "Armazenamento", role = "listitem" }
+evidence = [{ check = "G09.02" }]
+
+[[journey.step]]
+do = "Open “Estilos”"
+only_the_picture = "the page is a text"
+click = { name = "Estilos", pt = "Estilos", role = "listitem" }
+evidence = [{ check = "G09.02" }]
+
+[[journey.step]]
+do = "Open “Modelos de prompt”"
+only_the_picture = "the page is a text"
+click = { name = "Modelos de prompt", pt = "Modelos de prompt", role = "listitem" }
+evidence = [{ check = "G09.02" }]
+
+[[journey.step]]
+do = "Open “Ideias e ranqueamento”"
+only_the_picture = "the page is a text"
+click = { name = "Ideias e ranqueamento", pt = "Ideias e ranqueamento", role = "listitem" }
+evidence = [{ check = "G09.02" }]
+
+[[journey.step]]
+do = "Open “Solução de problemas”"
+only_the_picture = "the page is a text"
+click = { name = "Solução de problemas", pt = "Solução de problemas", role = "listitem" }
+evidence = [{ check = "G09.02" }]
+
+[[journey.step]]
+do = "Open “Envio e agendamento”"
+only_the_picture = "the page is a text"
+click = { name = "Envio e agendamento", pt = "Envio e agendamento", role = "listitem" }
+evidence = [{ check = "G09.02" }]
+
+[[journey.step]]
+do = "Open “O que é o Bardo”"
+only_the_picture = "the page is a text"
+click = { name = "O que é o Bardo", pt = "O que é o Bardo", role = "listitem" }
+evidence = [{ check = "G09.02" }]
+
+[[journey.step]]
+do = "Open “Mundo: personagens, lugares e objetos”"
+only_the_picture = "the page is a text"
+click = { name = "Mundo: personagens, lugares e objetos", pt = "Mundo: personagens, lugares e objetos", role = "listitem" }
+evidence = [{ check = "G09.02" }]
+
+[[journey.step]]
+do = "Open “Seus projetos”"
+only_the_picture = "the page is a text"
+click = { name = "Seus projetos", pt = "Seus projetos", role = "listitem" }
+evidence = [{ check = "G09.02" }]

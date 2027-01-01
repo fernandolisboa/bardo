@@ -1,0 +1,45 @@
+about = "The folder of a video, opened in Explorer"
+seed = "showcase"
+window = { width = 1260, height = 780 }
+every_look = false
+
+[[journey]]
+id = "show-folder"
+about = "Opens the folder of a video from its menu"
+
+[[journey.step]]
+do = "Open Videos"
+click = { name = "Videos", role = "tabitem" }
+until = [{ shows = { name = "New video", role = "button" } }]
+
+[[journey.step]]
+do = "Open a video"
+click = { name = "The probe that never came back", role = "button" }
+until = [{ shows = { starts = "Scenes · ", pt = "Cenas · ", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open its menu"
+click = { name = "More actions", nth = 1, role = "button" }
+until = [{ shows = { name = "Show folder", role = "text" } }]
+
+[[journey.step]]
+do = "Pick Show folder"
+click = { name = "Show folder", role = "text" }
+within = 20
+until = [{ hides = { name = "Show folder", role = "text" } }]
+
+[[journey.step]]
+do = "Give Explorer a moment"
+press = "down"
+nothing_happens = "Explorer is a window of Windows"
+
+[[journey.step]]
+do = "Give Explorer a moment"
+press = "down"
+nothing_happens = "Explorer is a window of Windows"
+
+[[journey.step]]
+do = "Give Explorer a moment"
+press = "down"
+nothing_happens = "Explorer is a window of Windows"
+evidence = [{ check = "S12.289", screen = true }]

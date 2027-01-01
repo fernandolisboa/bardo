@@ -15,12 +15,13 @@ until = [{ chosen = { name = "Videos", role = "tabitem" } }]
 do = "Open the Ask panel"
 press = "ctrl+f1"
 until = [{ shows = { name = "Search or ask", role = "edit" } }]
+evidence = [{ check = "S12.432", expect = [{ shows = { name = "Search or ask", role = "edit" } }] }]
 
 [[journey.step]]
 do = "Close it"
 press = "escape"
 until = [{ hides = { name = "Search or ask", role = "edit" } }]
-evidence = [{ check = "S12.432" }, { check = "S12.698" }]
+evidence = [{ check = "S12.698" }]
 
 [[journey.step]]
 do = "Open Settings"
@@ -31,12 +32,13 @@ until = [{ chosen = { name = "Settings", nth = 1, role = "tabitem" } }]
 do = "Open the Ask panel"
 press = "ctrl+f1"
 until = [{ shows = { name = "Search or ask", role = "edit" } }]
+evidence = [{ check = "S12.432", expect = [{ shows = { name = "Search or ask", role = "edit" } }] }]
 
 [[journey.step]]
 do = "Close it"
 press = "escape"
 until = [{ hides = { name = "Search or ask", role = "edit" } }]
-evidence = [{ check = "S12.432" }, { check = "S12.698" }]
+evidence = [{ check = "S12.698" }]
 
 [[journey.step]]
 do = "Open the library"
@@ -47,12 +49,13 @@ until = [{ chosen = { name = "Global library", role = "tabitem" } }]
 do = "Open the Ask panel"
 press = "ctrl+f1"
 until = [{ shows = { name = "Search or ask", role = "edit" } }]
+evidence = [{ check = "S12.432", expect = [{ shows = { name = "Search or ask", role = "edit" } }] }]
 
 [[journey.step]]
 do = "Close it"
 press = "escape"
 until = [{ hides = { name = "Search or ask", role = "edit" } }]
-evidence = [{ check = "S12.432" }, { check = "S12.698" }]
+evidence = [{ check = "S12.698" }]
 
 [[journey.step]]
 do = "Open the Ask panel"
@@ -63,7 +66,33 @@ until = [{ shows = { name = "Search or ask", role = "edit" } }]
 do = "Press F1, which opens the Guide instead"
 press = "f1"
 until = [{ shows = { name = "What Bardo is", role = "listitem" } }]
-evidence = [{ check = "S12.698" }, { check = "S12.683" }]
+evidence = [{ check = "S12.698" }]
+
+[[journey]]
+id = "ask-from-the-menu"
+about = "Opens the panel from the help menu"
+
+[[journey.step]]
+do = "Open Videos"
+click = { name = "Videos", role = "tabitem" }
+until = [{ chosen = { name = "Videos", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open a video"
+click = { name = "The probe that never came back", role = "button" }
+until = [{ hides = { name = "New video", role = "button" } }]
+
+[[journey.step]]
+do = "Open the help menu"
+click = { name = "Tour this stage", role = "button" }
+until = [{ shows = { name = "Ask Bardo…", role = "button" } }]
+evidence = [{ check = "S12.432", expect = [{ shows = { name = "Ask Bardo…", role = "button" } }] }]
+
+[[journey.step]]
+do = "Pick Ask Bardo…"
+click = { name = "Ask Bardo…", role = "button" }
+until = [{ shows = { name = "Search or ask", role = "edit" } }]
+evidence = [{ check = "S12.432", expect = [{ shows = { name = "Search or ask", role = "edit" } }] }]
 
 [[journey]]
 id = "ask-no-key"
