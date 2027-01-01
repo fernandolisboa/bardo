@@ -223,7 +223,7 @@ until = [
 
 [[journey.step]]
 do = "Plan again"
-click = { starts = "Plan again · about", pt = "Planejar de novo · cerca de", role = "button" }
+click = { starts = "Plan again · ", pt = "Planejar de novo · ", role = "button" }
 until = [
     { shows = { starts = "Plan again and replace the scenes · about", pt = "Planejar de novo e substituir as cenas · cerca de", role = "button" } },
 ]

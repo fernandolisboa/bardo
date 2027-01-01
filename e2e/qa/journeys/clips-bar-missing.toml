@@ -28,8 +28,8 @@ until = [{ hides = { name = "Search or go to…", role = "edit" } }]
 
 [[journey.step]]
 do = "Open Clips"
-click = { starts = "Clips · ", pt = "Clips · ", role = "tabitem" }
-until = [{ chosen = { starts = "Clips · ", pt = "Clips · ", role = "tabitem" } }]
+click = { starts = "Clips · ", pt = "Clipes · ", role = "tabitem" }
+until = [{ chosen = { starts = "Clips · ", pt = "Clipes · ", role = "tabitem" } }]
 
 [[journey.step]]
 do = "Make the window 1900 wide"

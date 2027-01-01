@@ -153,6 +153,12 @@ press = "shift+tab"
 evidence = [{ check = "Q931.01" }]
 
 [[journey.step]]
+do = "Open the navigation, a menu in this style"
+click = { name = "Open the navigation", role = "button" }
+only_in = ["caderno"]
+until = [{ shows = { name = "Close the navigation", role = "button" } }]
+
+[[journey.step]]
 do = "Open the jobs panel"
 click = { name = "Jobs", role = "tabitem" }
 until = [{ shows = { name = "Project", pt = "Projeto", role = "combobox" } }]
@@ -341,9 +347,15 @@ id = "keys-ideas"
 about = "Goes round the forms over Research and over Ideas"
 
 [[journey.step]]
+do = "Open the navigation, a menu in this style"
+click = { name = "Open the navigation", role = "button" }
+only_in = ["caderno"]
+until = [{ shows = { name = "Close the navigation", role = "button" } }]
+
+[[journey.step]]
 do = "Open Ideas"
 click = { name = "Ideas", role = "tabitem", nth = 1 }
-until = [{ chosen = { name = "Ideas", role = "tabitem", nth = 1 } }]
+until = [{ shows = { name = "Suggest ideas…", role = "button" } }]
 
 [[journey.step]]
 do = "Open the other tab"
@@ -467,6 +479,13 @@ evidence = [{ check = "Q931.01" }]
 [[journey.step]]
 do = "Open the other tab"
 click = { name = "Ideas", role = "tabitem", nth = 2 }
+not_in = ["caderno"]
+until = [{ shows = { name = "Suggest ideas…", role = "button" } }]
+
+[[journey.step]]
+do = "Open the other tab"
+click = { name = "Ideas", role = "tabitem" }
+only_in = ["caderno"]
 until = [{ shows = { name = "Suggest ideas…", role = "button" } }]
 
 [[journey.step]]

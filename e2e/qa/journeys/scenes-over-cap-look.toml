@@ -34,6 +34,11 @@ hover = { starts = "Clips · ", pt = "Clipes · ", role = "tabitem" }
 until = [{ file = "{local}/browsers.json", holds = "\": \"" }]
 
 [[journey.step]]
+do = "Let the page come to rest"
+only_the_picture = "the line on the browser goes, and the rows move up"
+hover = { starts = "Scenes · ", pt = "Cenas · ", role = "tabitem" }
+
+[[journey.step]]
 do = "Pick scene 2"
 click = { starts = "2 · Its dish", pt = "2 · Its dish", role = "listitem" }
 not_in = ["caderno"]
@@ -47,9 +52,9 @@ until = [{ hides = { starts = "2 · Its dish", pt = "2 · Its dish", role = "lis
 
 [[journey.step]]
 do = "Put the panel away"
-click = { name = "Close", pt = "Fechar", role = "button" }
+click = { name = "Close the details", pt = "Fechar os detalhes", role = "button" }
 only_in = ["narrow"]
-until = [{ hides = { name = "Close", pt = "Fechar", role = "button" } }]
+until = [{ hides = { name = "Close the details", pt = "Fechar os detalhes", role = "button" } }]
 
 [[journey.step]]
 do = "Pick scene 1"

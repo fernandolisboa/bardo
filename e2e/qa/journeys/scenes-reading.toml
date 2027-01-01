@@ -34,10 +34,10 @@ until = [{ chosen = { starts = "Scenes · ", pt = "Cenas · ", role = "tabitem" 
 
 [[journey.step]]
 do = "Show the reading view"
-click = { name = "Scenes view: Reading", pt = "Visão das cenas: Leitura", role = "button" }
+click = { name = "Scenes view: Reading", pt = "Visualização das cenas: Leitura", role = "button" }
 not_in = ["caderno"]
 until = [
-    { chosen = { name = "Scenes view: Reading", pt = "Visão das cenas: Leitura", role = "button" } },
+    { chosen = { name = "Scenes view: Reading", pt = "Visualização das cenas: Leitura", role = "button" } },
     { hides = { starts = "3 · Then the", pt = "3 · Then the", role = "listitem" } },
 ]
 
@@ -67,8 +67,8 @@ evidence = [{ check = "S12.830" }]
 
 [[journey.step]]
 do = "Open Clips"
-click = { starts = "Clips · ", pt = "Clips · ", role = "tabitem" }
-until = [{ chosen = { starts = "Clips · ", pt = "Clips · ", role = "tabitem" } }]
+click = { starts = "Clips · ", pt = "Clipes · ", role = "tabitem" }
+until = [{ chosen = { starts = "Clips · ", pt = "Clipes · ", role = "tabitem" } }]
 evidence = [{ check = "S12.830" }]
 
 [[journey.step]]
@@ -227,7 +227,7 @@ evidence = [{ check = "S12.832" }]
 
 [[journey.step]]
 do = "Open the views"
-click = { name = "Scenes view: Table", pt = "Visão das cenas: Tabela", role = "button" }
+click = { name = "Scenes view: Table", pt = "Visualização das cenas: Tabela", role = "button" }
 until = [
     { shows = { name = "Reading: the window is too narrow for it, so the scenes show as the table", pt = "Leitura: a janela está estreita demais para ela, então as cenas aparecem na tabela", role = "menuitem" } },
 ]

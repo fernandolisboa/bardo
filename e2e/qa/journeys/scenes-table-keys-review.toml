@@ -52,8 +52,8 @@ evidence = [
 
 [[journey.step]]
 do = "Show the gallery"
-click = { name = "Scenes view: Gallery", pt = "Visão das cenas: Galeria", role = "button" }
-until = [{ chosen = { name = "Scenes view: Gallery", pt = "Visão das cenas: Galeria", role = "button" } }]
+click = { name = "Scenes view: Gallery", pt = "Visualização das cenas: Galeria", role = "button" }
+until = [{ chosen = { name = "Scenes view: Gallery", pt = "Visualização das cenas: Galeria", role = "button" } }]
 
 [[journey.step]]
 do = "Pick the fourth"

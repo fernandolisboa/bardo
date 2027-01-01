@@ -42,23 +42,23 @@ until = [
 
 [[journey.step]]
 do = "Show the gallery"
-click = { name = "Scenes view: Gallery", pt = "Visão das cenas: Galeria", role = "button" }
+click = { name = "Scenes view: Gallery", pt = "Visualização das cenas: Galeria", role = "button" }
 not_in = ["palco"]
-until = [{ chosen = { name = "Scenes view: Gallery", pt = "Visão das cenas: Galeria", role = "button" } }]
-evidence = [{ check = "Q967.01", expect = [{ chosen = { name = "Scenes view: Gallery", pt = "Visão das cenas: Galeria", role = "button" } }] }]
+until = [{ chosen = { name = "Scenes view: Gallery", pt = "Visualização das cenas: Galeria", role = "button" } }]
+evidence = [{ check = "Q967.01", expect = [{ chosen = { name = "Scenes view: Gallery", pt = "Visualização das cenas: Galeria", role = "button" } }] }]
 
 [[journey.step]]
 do = "Show the reading view"
-click = { name = "Scenes view: Reading", pt = "Visão das cenas: Leitura", role = "button" }
+click = { name = "Scenes view: Reading", pt = "Visualização das cenas: Leitura", role = "button" }
 not_in = ["caderno"]
-until = [{ chosen = { name = "Scenes view: Reading", pt = "Visão das cenas: Leitura", role = "button" } }]
-evidence = [{ check = "Q967.01", expect = [{ chosen = { name = "Scenes view: Reading", pt = "Visão das cenas: Leitura", role = "button" } }] }]
+until = [{ chosen = { name = "Scenes view: Reading", pt = "Visualização das cenas: Leitura", role = "button" } }]
+evidence = [{ check = "Q967.01", expect = [{ chosen = { name = "Scenes view: Reading", pt = "Visualização das cenas: Leitura", role = "button" } }] }]
 
 [[journey.step]]
 do = "Show the table"
-click = { name = "Scenes view: Table", pt = "Visão das cenas: Tabela", role = "button" }
-until = [{ chosen = { name = "Scenes view: Table", pt = "Visão das cenas: Tabela", role = "button" } }]
-evidence = [{ check = "Q967.01", expect = [{ chosen = { name = "Scenes view: Table", pt = "Visão das cenas: Tabela", role = "button" } }] }]
+click = { name = "Scenes view: Table", pt = "Visualização das cenas: Tabela", role = "button" }
+until = [{ chosen = { name = "Scenes view: Table", pt = "Visualização das cenas: Tabela", role = "button" } }]
+evidence = [{ check = "Q967.01", expect = [{ chosen = { name = "Scenes view: Table", pt = "Visualização das cenas: Tabela", role = "button" } }] }]
 
 [[journey.step]]
 do = "Draw the two that are left"
@@ -71,27 +71,27 @@ until = [
 
 [[journey.step]]
 do = "Open Clips"
-click = { starts = "Clips · ", pt = "Clips · ", role = "tabitem" }
-until = [{ chosen = { starts = "Clips · ", pt = "Clips · ", role = "tabitem" } }]
-evidence = [{ check = "Q967.01", expect = [{ chosen = { starts = "Clips · ", pt = "Clips · ", role = "tabitem" } }] }]
+click = { starts = "Clips · ", pt = "Clipes · ", role = "tabitem" }
+until = [{ chosen = { starts = "Clips · ", pt = "Clipes · ", role = "tabitem" } }]
+evidence = [{ check = "Q967.01", expect = [{ chosen = { starts = "Clips · ", pt = "Clipes · ", role = "tabitem" } }] }]
 
 [[journey.step]]
 do = "Show the gallery of clips"
-click = { name = "Scenes view: Gallery", pt = "Visão das cenas: Galeria", role = "button" }
-until = [{ chosen = { name = "Scenes view: Gallery", pt = "Visão das cenas: Galeria", role = "button" } }]
-evidence = [{ check = "Q967.01", expect = [{ chosen = { name = "Scenes view: Gallery", pt = "Visão das cenas: Galeria", role = "button" } }] }]
+click = { name = "Scenes view: Gallery", pt = "Visualização das cenas: Galeria", role = "button" }
+until = [{ chosen = { name = "Scenes view: Gallery", pt = "Visualização das cenas: Galeria", role = "button" } }]
+evidence = [{ check = "Q967.01", expect = [{ chosen = { name = "Scenes view: Gallery", pt = "Visualização das cenas: Galeria", role = "button" } }] }]
 
 [[journey.step]]
 do = "Show the clips to read"
-click = { name = "Scenes view: Reading", pt = "Visão das cenas: Leitura", role = "button" }
-until = [{ chosen = { name = "Scenes view: Reading", pt = "Visão das cenas: Leitura", role = "button" } }]
-evidence = [{ check = "Q967.01", expect = [{ chosen = { name = "Scenes view: Reading", pt = "Visão das cenas: Leitura", role = "button" } }] }]
+click = { name = "Scenes view: Reading", pt = "Visualização das cenas: Leitura", role = "button" }
+until = [{ chosen = { name = "Scenes view: Reading", pt = "Visualização das cenas: Leitura", role = "button" } }]
+evidence = [{ check = "Q967.01", expect = [{ chosen = { name = "Scenes view: Reading", pt = "Visualização das cenas: Leitura", role = "button" } }] }]
 
 [[journey.step]]
 do = "Show the table of clips"
-click = { name = "Scenes view: Table", pt = "Visão das cenas: Tabela", role = "button" }
-until = [{ chosen = { name = "Scenes view: Table", pt = "Visão das cenas: Tabela", role = "button" } }]
-evidence = [{ check = "Q967.01", expect = [{ chosen = { name = "Scenes view: Table", pt = "Visão das cenas: Tabela", role = "button" } }] }]
+click = { name = "Scenes view: Table", pt = "Visualização das cenas: Tabela", role = "button" }
+until = [{ chosen = { name = "Scenes view: Table", pt = "Visualização das cenas: Tabela", role = "button" } }]
+evidence = [{ check = "Q967.01", expect = [{ chosen = { name = "Scenes view: Table", pt = "Visualização das cenas: Tabela", role = "button" } }] }]
 
 [[journey]]
 id = "shown-places"
@@ -212,9 +212,9 @@ until = [{ hides = { name = "Search or go to…", role = "edit" } }]
 
 [[journey.step]]
 do = "Open Scenes"
-click = { starts = "Scenes · ", pt = "Scenes · ", role = "tabitem" }
-until = [{ chosen = { starts = "Scenes · ", pt = "Scenes · ", role = "tabitem" } }]
-evidence = [{ check = "Q967.03", expect = [{ chosen = { starts = "Scenes · ", pt = "Scenes · ", role = "tabitem" } }] }]
+click = { starts = "Scenes · ", pt = "Cenas · ", role = "tabitem" }
+until = [{ chosen = { starts = "Scenes · ", pt = "Cenas · ", role = "tabitem" } }]
+evidence = [{ check = "Q967.03", expect = [{ chosen = { starts = "Scenes · ", pt = "Cenas · ", role = "tabitem" } }] }]
 
 [[journey.step]]
 do = "Pick scene 2"
@@ -225,6 +225,6 @@ evidence = [{ check = "Q967.03", expect = [{ chosen = { starts = "2 · The first
 [[journey.step]]
 do = "Open the editor"
 within = 60
-click = { starts = "Edit · ", pt = "Edit · ", role = "tabitem" }
+click = { starts = "Edit · ", pt = "Edição · ", role = "tabitem" }
 until = [{ shows = { name = "Review & render", pt = "Revisar e renderizar", role = "button" } }]
 evidence = [{ check = "Q967.03" }]

@@ -57,7 +57,9 @@ do = "Write it"
 within = 60
 click = { starts = "Write it · about", pt = "Escrever · cerca de", role = "button" }
 until = [{ asked = "custom-right-slow", times = 1 }]
-evidence = [{ check = "Q742.04", expect = [{ asked = "custom-right-slow", times = 1 }, { shows = { name = "Stop", pt = "Parar", role = "button" } }] }]
+evidence = [
+    { check = "Q742.04", expect = [{ asked = "custom-right-slow", times = 1 }, { shows = { name = "1 job in progress", pt = "1 tarefa em andamento", role = "button" } }] },
+]
 
 [[journey.step]]
 do = "Cut the power"
@@ -85,6 +87,20 @@ until = [
 do = "Open it"
 press = "enter"
 until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Open Scenes"
+click = { starts = "Scenes · ", pt = "Cenas · ", role = "tabitem" }
+until = [{ chosen = { starts = "Scenes · ", pt = "Cenas · ", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Pick scene 1, where the call was lost"
+within = 60
+click = { starts = "1 · In 1977", pt = "1 · In 1977", role = "listitem" }
+until = [
+    { chosen = { starts = "1 · In 1977", pt = "1 · In 1977", role = "listitem" } },
+    { shows = { starts = "Go on · about", pt = "Continuar · cerca de", role = "button" } },
+]
 
 [[journey.step]]
 do = "Look at where it stopped"
