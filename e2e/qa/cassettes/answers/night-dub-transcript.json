@@ -1,0 +1,107 @@
+{
+ "source_language": "en",
+ "target_language": "pt-BR",
+ "revision": 0,
+ "segments": [
+  {
+   "id": "seg_1",
+   "speaker_id": "speaker_0",
+   "start_s": 0.5,
+   "end_s": 3.78,
+   "source_text": "Um, so who was in the room that night?",
+   "translation": "Quem estava na sala naquela noite?",
+   "disabled": false,
+   "disabled_reason": null
+  },
+  {
+   "id": "seg_2",
+   "speaker_id": "speaker_1",
+   "start_s": 4.18,
+   "end_s": 7.58,
+   "source_text": "Two of us and a damn cold coffee machine.",
+   "translation": "Dois de nós e uma cafeteira gelada.",
+   "disabled": false,
+   "disabled_reason": null
+  },
+  {
+   "id": "seg_3",
+   "speaker_id": "speaker_0",
+   "start_s": 9.18,
+   "end_s": 11.46,
+   "source_text": "And what did you hear first?",
+   "translation": "E o que vocês ouviram primeiro?",
+   "disabled": false,
+   "disabled_reason": null
+  },
+  {
+   "id": "seg_4",
+   "speaker_id": "speaker_1",
+   "start_s": 11.74,
+   "end_s": 17.74,
+   "source_text": "Nothing for an hour. Then, um, one tone, thinner than a hair.",
+   "translation": "Nada por uma hora. Depois um tom, mais fino que um fio de cabelo.",
+   "disabled": false,
+   "disabled_reason": null
+  },
+  {
+   "id": "seg_5",
+   "speaker_id": "speaker_1",
+   "start_s": 18.14,
+   "end_s": 24.18,
+   "source_text": "It had been calling us all along, and we were the ones who stopped listening.",
+   "translation": "Ele nos chamava o tempo todo, e fomos nós que paramos de ouvir.",
+   "disabled": false,
+   "disabled_reason": null
+  },
+  {
+   "id": "seg_6",
+   "speaker_id": "speaker_0",
+   "start_s": 25.58,
+   "end_s": 28.74,
+   "source_text": "A year of silence for one wrong setting?",
+   "translation": "Um ano de silêncio por um ajuste errado?",
+   "disabled": false,
+   "disabled_reason": null
+  },
+  {
+   "id": "seg_7",
+   "speaker_id": "speaker_1",
+   "start_s": 29.02,
+   "end_s": 33.06,
+   "source_text": "One damned number in one file. Like, a single digit.",
+   "translation": "Um número em um arquivo. Um único dígito.",
+   "disabled": false,
+   "disabled_reason": null
+  },
+  {
+   "id": "seg_8",
+   "speaker_id": "speaker_0",
+   "start_s": 33.46,
+   "end_s": 36.02,
+   "source_text": "What did it sound like to you?",
+   "translation": "Como ele soava para você?",
+   "disabled": false,
+   "disabled_reason": null
+  },
+  {
+   "id": "seg_9",
+   "speaker_id": "speaker_1",
+   "start_s": 36.3,
+   "end_s": 39.62,
+   "source_text": "Like rain on a tin roof, very far away.",
+   "translation": "Como chuva num telhado de zinco, muito longe.",
+   "disabled": false,
+   "disabled_reason": null
+  },
+  {
+   "id": "seg_10",
+   "speaker_id": "speaker_1",
+   "start_s": 39.9,
+   "end_s": 43.94,
+   "source_text": "We wrote it on the wall, and it is still there.",
+   "translation": "Escrevemos na parede, e ainda está lá.",
+   "disabled": false,
+   "disabled_reason": null
+  }
+ ]
+}

@@ -275,12 +275,14 @@ impl Stage<'_> {
         people: &[Person],
         said: &Said,
     ) -> anyhow::Result<()> {
+        // The longest one is heard, not looked at, and takes the time of four.
+        let size = if seconds > 300 { "640x360" } else { "1280x720" };
         let dir = self.scratch("talk")?;
         let sound = dir.join("said.wav");
         std::fs::write(&sound, voiced(&said.words, seconds))?;
         let mut args: Vec<String> = ["-f", "lavfi", "-i"].map(Into::into).into();
         args.push(format!(
-            "{ground}:s=1280x720:r={RATE}:d={seconds},{under}null"
+            "{ground}:s={size}:r={RATE}:d={seconds},{under}null"
         ));
         args.extend(["-i".into(), sound.display().to_string()]);
         let mut graph = String::new();
@@ -411,6 +413,9 @@ impl Stage<'_> {
         let seconds = 92;
         let mut people = Vec::new();
         let mut drawing = [0.; 2];
+        // Each alone before a wall of their own: a change of picture that
+        // moves nobody's surroundings is no change of shot to ffmpeg.
+        let mut walls = String::new();
         for (n, (from, shot)) in said.shots.iter().enumerate() {
             let to = said.shots.get(n + 1).map_or(seconds as f64, |next| next.0);
             let someone = |speaker, x: f64, tall| Person {
@@ -426,6 +431,14 @@ impl Stage<'_> {
                 Shot::Guest => people.push(someone(2, 0.6, 0.9)),
                 Shot::Drawing => drawing = [*from, to],
             }
+            let wall = match shot {
+                Shot::Host => "0xcfdde4",
+                Shot::Guest => "0x16313a",
+                Shot::Both | Shot::Drawing => continue,
+            };
+            walls += &format!(
+                "drawbox=color={wall}@1:t=fill:enable='gte(t,{from:.3})*lt(t,{to:.3})',"
+            );
         }
         let on = format!("enable='gte(t,{:.3})*lt(t,{:.3})'", drawing[0], drawing[1]);
         let dish: String = [
@@ -443,7 +456,7 @@ impl Stage<'_> {
         .collect();
         self.film(
             (&file, seconds),
-            ["gradients=c0=0x1b2a41:c1=0xb98a5a:speed=0.001", "", &dish],
+            ["gradients=c0=0x1b2a41:c1=0xb98a5a:speed=0.001", &walls, &dish],
             &people,
             &said,
         )?;
