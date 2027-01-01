@@ -349,11 +349,14 @@ fn staying_after_a_refused_save_leads_to_the_field(cx: &mut TestAppContext) {
     let (shell, cx) = shell_over(bardo, cx);
     let mut screen = Screen { shell, cx };
     let channels = (screen.shell).read_with(screen.cx, |shell, _| shell.channels_for_tests());
-    let (_, niche) = channels.read_with(screen.cx, |channels, _| channels.fields_for_tests());
+    let (name, niche) = channels.read_with(screen.cx, |channels, _| channels.fields_for_tests());
     for (style, (width, height)) in looks() {
         let said = format!("{style:?} {width}x{height}");
         let place = GuidePlace::Screen(Destination::Channels);
         screen.open(style, place, width, height);
+        set(&mut screen, &name, |name, window, cx| {
+            name.set_value("Deep Time", window, cx)
+        });
         set(&mut screen, &niche, |niche, window, cx| {
             niche.set_value("x".repeat(2_000), window, cx)
         });
