@@ -2,7 +2,7 @@ about = "Linked copies that follow their original as it changes: a narrator, a p
 seed = "showcase"
 window = { width = 1260, height = 780 }
 prepare = [["save-keys"]]
-cassettes = ["elevenlabs-voices:9", "gemini-look:1"]
+cassettes = ["gemini-look:1"]
 every_look = false
 
 [[journey]]
@@ -140,6 +140,7 @@ until = [{ shows = { name = "Bring into the project", role = "menuitem" } }]
 do = "Pick Bring into the project"
 click = { name = "Bring into the project", role = "menuitem" }
 until = [{ shows = { name = "Bring it", role = "button" } }]
+evidence = [{ check = "S12.208" }]
 
 [[journey.step]]
 do = "Name the copy"
@@ -150,6 +151,7 @@ until = [{ field = { name = "Name in this project", role = "edit" }, is = "Lamp 
 do = "Bring it"
 click = { name = "Bring it", role = "button" }
 until = [{ shows = { name = "Lamp of ours", role = "listitem" } }]
+evidence = [{ check = "S12.208" }]
 
 [[journey.step]]
 do = "Share it"
@@ -201,7 +203,7 @@ until = [{ hides = { name = "New project…", role = "button" } }, { query = "SE
 do = "See its logo and its images"
 only_the_picture = "the page is rolled there"
 hover = { name = "Remove logo", role = "button" }
-evidence = [{ check = "S12.216" }]
+evidence = [{ check = "S12.208" }, { check = "S12.216" }]
 
 [[journey.step]]
 do = "Say what it is another way"
@@ -251,8 +253,8 @@ until = [{ hides = { name = "New project…", role = "button" } }, { query = "SE
 
 [[journey.step]]
 do = "See the copy"
-only_the_picture = "the field is lit"
-hover = { name = "What it is", role = "edit" }
+only_the_picture = "the button is lit"
+hover = { name = "Sheet", role = "button" }
 evidence = [{ check = "S12.216" }]
 
 [[journey.step]]

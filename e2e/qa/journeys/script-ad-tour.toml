@@ -77,6 +77,11 @@ evidence = [{ check = "S12.97" }]
 do = "Follow its link"
 click = { name = "Learn more", role = "button" }
 until = [{ shows = { name = "Search or ask", role = "edit" } }]
+
+[[journey.step]]
+do = "See the section it opened"
+only_the_picture = "the page is rolled to the section, and the button is lit"
+hover = { name = "Show me", role = "button" }
 evidence = [{ check = "S12.97" }]
 
 [[journey.step]]
@@ -110,6 +115,11 @@ evidence = [{ check = "S12.97" }]
 do = "Follow its link"
 click = { name = "More in the guide", role = "hyperlink" }
 until = [{ shows = { name = "Search or ask", role = "edit" } }]
+
+[[journey.step]]
+do = "See the section it opened"
+only_the_picture = "the page is rolled to the section, and the button is lit"
+hover = { name = "Show me", role = "button" }
 evidence = [{ check = "S12.97" }]
 
 [[journey]]

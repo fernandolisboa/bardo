@@ -5,8 +5,6 @@ prepare = [["save-keys"], ["seed-texts"]]
 cassettes = [
     "claude-ad-script:1",
     "claude-claims-check:1",
-    "commons-thumbnail:1",
-    "pexels-footage-thumbnail:1",
     "elevenlabs-moon-short:1",
 ]
 every_look = false

@@ -293,3 +293,9 @@ do = "Open its World"
 click = { name = "World", role = "tabitem", nth = 2 }
 until = [{ shows = { starts = "The engineer", role = "listitem" } }]
 evidence = [{ check = "S12.189" }]
+
+[[journey.step]]
+do = "Read what was paid for"
+harness = ["machine", "rows", "{exports}/world-pictures.txt", "SELECT provider, model, purpose, video_title, amount_micros AS millionths_of_a_dollar FROM cost_record WHERE purpose = 'world_picture' ORDER BY at, rowid"]
+until = [{ file = "{exports}/world-pictures.txt" }]
+evidence = [{ check = "S12.197", files = ["{exports}/world-pictures.txt"] }]

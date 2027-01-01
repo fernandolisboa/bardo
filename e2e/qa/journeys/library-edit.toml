@@ -81,6 +81,7 @@ evidence = [{ check = "S12.207" }, { check = "S12.204" }]
 do = "Open the global one again"
 only_the_picture = "another narrator is open"
 click = { name = "Archivist", role = "listitem", nth = 1 }
+evidence = [{ check = "S12.206" }]
 
 [[journey.step]]
 do = "Open its menu"

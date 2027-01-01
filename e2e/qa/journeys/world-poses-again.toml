@@ -104,6 +104,7 @@ until = [{ shows = { name = "Explaining: To review", pt = "Explicando: A revisar
 do = "See the new one beside the one in use"
 only_the_picture = "the page is rolled there"
 hover = { name = "Discard", role = "button" }
+evidence = [{ check = "Q823.05" }]
 
 [[journey.step]]
 do = "Ask to keep it"
@@ -114,13 +115,13 @@ until = [{ shows = { name = "Cancel", role = "button" } }]
 do = "Read what goes with it"
 only_the_picture = "the panel is rolled there"
 hover = { name = "Cancel", role = "button" }
-evidence = [{ check = "Q824.03" }]
+evidence = [{ check = "Q823.05" }, { check = "Q824.03" }]
 
 [[journey.step]]
 do = "Keep it"
 click = { name = "Keep the new one", role = "button", nth = 2 }
 until = [{ hides = { name = "Discard", role = "button" } }]
-evidence = [{ check = "Q824.03" }]
+evidence = [{ check = "Q823.05" }, { check = "Q824.03" }]
 
 [[journey.step]]
 do = "Pick the first pose"
@@ -158,4 +159,4 @@ until = [{ hides = { name = "Discard", role = "button" } }]
 do = "See the other marked, and what drawing it again costs"
 only_the_picture = "the page is rolled there"
 hover = { starts = "Draw them again", pt = "Desenhá-las de novo", role = "button" }
-evidence = [{ check = "Q824.03" }]
+evidence = [{ check = "Q823.05" }, { check = "Q824.03" }]

@@ -65,7 +65,7 @@ until = [{ shows = { name = "AI", role = "button" } }]
 do = "Open its checks"
 click = { name = "AI", role = "button" }
 until = [{ shows = { name = "About: The picture check", pt = "Sobre: A revisão das imagens", role = "button" } }]
-evidence = [{ check = "Q866.01", look = true }]
+evidence = [{ check = "S12.815", look = true }, { check = "Q866.01", look = true }]
 
 [[journey.step]]
 do = "Go to Clips"

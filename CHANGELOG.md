@@ -661,6 +661,8 @@ with the same issue numbers; `cargo test -p xtask` checks that the two match.
   preview beside it still the old drawing.
 - **A picture World refuses says its size** (#1038): the message had a gap
   where the width and height go, as they show on Products.
+- **A narrow editor says whole that it is making light copies** (#1038): in
+  a 640-pixel window the lines over the preview were cut above and below.
 - **Small amounts read "under $0.01"** (#1038), no longer "up to under
   $0.01".
 - **Costs says when money was spent for no channel** (#1059): a learned

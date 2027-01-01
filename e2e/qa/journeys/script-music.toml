@@ -67,6 +67,12 @@ evidence = [
     { check = "S7.359", expect = [{ query = "SELECT amount_micros FROM cost_record WHERE model LIKE 'lyria%'", is = "100000" }] },
 ]
 
+[[journey.step]]
+do = "Read what the track cost"
+harness = ["machine", "rows", "{exports}/track-cost.txt", "SELECT provider, model, purpose, basis, amount_micros AS millionths_of_a_dollar FROM cost_record WHERE model LIKE 'lyria%' ORDER BY at, rowid"]
+until = [{ file = "{exports}/track-cost.txt" }]
+evidence = [{ check = "S7.359", files = ["{exports}/track-cost.txt"] }]
+
 [[journey]]
 id = "over"
 about = "Looks for Lyria on a narration longer than its songs, and has it picked already"
@@ -106,6 +112,7 @@ until = [{ hides = { name = "Script", role = "edit" } }]
 do = "Choose Lyria"
 only_the_picture = "the choice moves"
 click = { starts = "Lyria (Google)", role = "button" }
+evidence = [{ check = "S12.911" }]
 
 [[journey.step]]
 do = "Open the search"

@@ -123,6 +123,11 @@ until = [{ shows = { name = "Script", role = "edit" } }]
 evidence = [{ check = "Q901.03" }]
 
 [[journey.step]]
+do = "Take the pointer off the stages"
+only_the_picture = "the field is lit, or the tooltip is gone"
+hover = { name = "Script", role = "edit" }
+
+[[journey.step]]
 do = "Make the window narrower"
 only_the_picture = "the window is smaller"
 resize = [1260, 780]
@@ -145,6 +150,11 @@ do = "Open the dossier"
 click = { starts = "Dossier", pt = "Dossiê", role = "tabitem" }
 until = [{ shows = { name = "Add an entry", role = "button" } }]
 evidence = [{ check = "Q901.03" }]
+
+[[journey.step]]
+do = "Take the pointer off the stages again"
+only_the_picture = "the button is lit"
+hover = { name = "Add an entry", role = "button" }
 
 [[journey.step]]
 do = "Make the window narrower"

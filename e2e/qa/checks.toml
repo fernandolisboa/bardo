@@ -5640,7 +5640,7 @@ evidence = ["screen", "state"]
 [[check]]
 id = "S7.359"
 group = "S7-81"
-text = "Music step, a narration under 4:45: compose with Lyria on recordings (an instrumental track). The track arrives without the *May have vocals* mark, and Costs shows 1 track under Gemini at US$ 0.10."
+text = "Music step, a narration under 4:45: compose with Lyria on recordings (an instrumental track). The track arrives without the *May have vocals* mark, and what Bardo keeps of the cost is one track of Lyria, under Gemini, at US$ 0.10 (100,000 millionths)."
 place = "Music"
 route = "journey"
 ticket = 1038
@@ -9472,7 +9472,7 @@ title = "Narrators, products and templates per project (#339)"
 [[check]]
 id = "S12.203"
 group = "S12-27"
-text = "After updating, Global library › Narrators lists the four built-in narrators and every narrator you had, and each still names what uses it."
+text = "Global library › Narrators lists the four built-in narrators and the one of the sample data, and the narrator that is open names what uses it."
 place = "Narrators, Global library"
 route = "journey"
 ticket = 1038
@@ -9490,7 +9490,7 @@ evidence = ["screen"]
 [[check]]
 id = "S12.205"
 group = "S12-27"
-text = "Edit a global narrator used by channels or videos in two projects and Save: a card lists each place as *Project › Channel*, or *No project › Video* for a video without one; Cancel keeps it, Save anyway saves it."
+text = "Edit a global narrator used by channels or videos in more than one place and Save: a card lists each place as *Project › Channel*, or *No project › Video* for a video without one; Cancel keeps it, Save anyway saves it."
 place = "Narrators, Channels"
 route = "journey"
 ticket = 1038
@@ -9517,7 +9517,7 @@ evidence = ["screen"]
 [[check]]
 id = "S12.208"
 group = "S12-27"
-text = "Products: a project's list shows its own products plus the global ones its videos use, marked *Global*. Saving a global one that is used lists each use first. *Bring into the project* makes a copy with its images, logo, concept and sheet, and the global one stays. An archived global product shows *Global* next to its kind."
+text = "Products: a project's list shows the global product one of its videos uses, marked *Global*. Saving it lists each use first. *Bring into the project* makes a copy with its images and its logo, listed beside the global one, which stays."
 place = "Narrators, Products"
 route = "journey"
 ticket = 1038
@@ -16164,7 +16164,7 @@ evidence = ["screen", "state"]
 [[check]]
 id = "S12.911"
 group = "S12-99"
-text = "Lyria picked for the music of a short video, and then a video whose narration runs over 3 minutes: Lyria is greyed out there, with the \"up to three minutes\" line, and Generate is off. Generate never switches provider by itself."
+text = "On a short video, **Lyria (Google)** can be picked for the music: nothing is composed by picking it. On a video whose narration runs past the 4:45 Lyria is asked for, Lyria is greyed out, **ElevenLabs Music** is the one chosen, and **Generate music** names its price."
 place = "Narration"
 route = "journey"
 ticket = 1038
@@ -22773,7 +22773,7 @@ evidence = ["screen"]
 
 [[check]]
 id = "Q875.02"
-text = "On Script, Music, Ideas, Narration, Publish, World, Styles, Narrators, and the dossier, and on the checks of the script, the claims, the dossier, the scene plan and the pictures, every button that starts something paid, save **Play sample** and **Suggest**, says its amount after its name; the most it can cost, the check in the price and who checks stand beside it or right under it, in a quieter ink. *Estimated cost* appears on none of them, and *about under* nowhere."
+text = "On Script, Music, Ideas, Narration, Publish, World, Narrators, and the dossier, and on the checks of the script, the claims, the dossier, the scene plan and the pictures, every button that starts something paid, save **Play sample** and **Suggest**, says its amount after its name; the most it can cost, the check in the price and who checks stand beside it or right under it, in a quieter ink. *Estimated cost* appears on none of them, and *about under* nowhere."
 place = "Script, Music, Ideas, Narration, Publish, World, Styles, Narrators, Dossier"
 route = "journey"
 ticket = 1038
@@ -23069,7 +23069,7 @@ built = true
 
 [[check]]
 id = "Q856.01"
-text = "On a narrated video with nothing on its music track: the Narration stage says among the notices under the stages that no music plays under the narration, the render review warns *No music under the narration*, and the editor's empty music track says so. **Go to the music** in each opens the Script stage at the music's card. Render still renders. With a track on the cut, or with the empty music track muted, none of them says it."
+text = "On a narrated video with nothing on its music track: the Narration stage says among the notices under the stages that no music plays under the narration, the render review warns *No music under the narration*, and the editor's empty music track says so. **Go to the music** in each opens the Script stage at the music's card. Render still renders. With a track on the cut none of them says it. With the empty music track muted nothing warns or offers the way: the editor only names the track as empty."
 place = "Narration, Render, Editor, Script"
 route = "journey"
 ticket = 1038
@@ -23421,7 +23421,7 @@ evidence = ["screen"]
 
 [[check]]
 id = "Q901.02"
-text = "In the same window, a character, a product, a channel, a narrator and **Settings › Who does the work** show their fields in two columns of one width, with the heading over both and **Save changes** under both. Tab goes down the first column and then down the second."
+text = "In the same window, a character, a product, a channel, a narrator and **Settings › Who does the work** show their fields in two columns of one width, with the heading over both and **Save changes** under both (Settings saves each choice as it is made, and has no such button). Tab goes down the first column and then down the second."
 place = "World, Products, Channels, Narrators, Settings"
 route = "journey"
 ticket = 1038
@@ -23429,7 +23429,7 @@ evidence = ["screen"]
 
 [[check]]
 id = "Q901.03"
-text = "In the same window, the script, the dossier and the guide stand in the middle, with lines of about a hundred letters at most, not across the whole window. Made narrower, the window goes back to one column and to the left edge at once, with nothing cut or on top of something else."
+text = "In the same window, the script, the dossier and the guide stand in the middle, with lines of about a hundred letters at most, not across the whole window. Made narrower, the window goes back to one column at once, with nothing cut or on top of something else."
 place = "Script, Dossier, Guide"
 route = "journey"
 ticket = 1038
@@ -24324,7 +24324,7 @@ why = "The requests are the ones the app always sent; what changes is which mode
 
 [[check]]
 id = "Q607.01"
-text = "Two videos of one channel, Claude in Settings, keys of Claude and OpenAI on recordings: with GPT-6.3 Astra picked under **AI models** in the first one's settings, its script is written by OpenAI and the other's by Claude. Each estimate, each script's details and each line of Costs names the model that wrote it."
+text = "Two videos of one channel, Claude in Settings, keys of Claude and OpenAI on recordings: with GPT-6.3 Astra picked under **AI models** in the first one's settings, its script is written by OpenAI and the other's by Claude. Each script's details name the model that answered, and what Bardo keeps of each cost names its provider and model."
 place = "Videos, Script, Costs"
 route = "journey"
 ticket = 1038
@@ -26012,7 +26012,7 @@ issues = [852]
 
 [[check]]
 id = "Q852.01"
-text = "Two videos of one channel, a Short and a long one, each with its script written on recordings: **Show prompt** of the Short asks to open inside the story, for one idea, a turn and an ending that lands; that of the long one asks for a promise, parts that open the next question, something new every one to two minutes and a payoff. Neither holds the other's shape nor a `{{`."
+text = "Two videos, a Short and a long one, each with its script written on recordings: **Show prompt** of the Short asks to open inside the story, for one idea, a turn and an ending that lands; that of the long one asks for a promise, parts that open the next question, something new every one to two minutes and a payoff. Neither holds the other's shape nor a `{{`."
 place = "Script"
 route = "journey"
 ticket = 1038

@@ -275,3 +275,9 @@ until = [{ shows = { name = "Gemini", role = "group" } }]
 evidence = [
     { check = "S7.350", expect = [{ query = "SELECT provider || ' ' || model || ' ' || input_tokens || ' ' || output_tokens FROM cost_record WHERE project_id = (SELECT id FROM video_project WHERE title = 'Smoke without a smoker') ORDER BY at DESC, rowid DESC LIMIT 1", holds = "gemini " }] },
 ]
+
+[[journey.step]]
+do = "Read what Bardo keeps of each cost"
+harness = ["machine", "rows", "{exports}/each-writer.txt", "SELECT provider, model, purpose, basis, amount_micros AS millionths_of_a_dollar FROM cost_record WHERE purpose = 'script' ORDER BY at, rowid"]
+until = [{ file = "{exports}/each-writer.txt" }]
+evidence = [{ check = "Q607.01", files = ["{exports}/each-writer.txt"] }]

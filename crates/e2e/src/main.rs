@@ -47,7 +47,6 @@ const USAGE: &str = "usage: bardo-e2e <state | save-keys | save-app-credentials 
                      | export-settings <file> <password> | import-settings <file> <password> \
                      | diagnostics <zip> | agent <on|off|start> | backup <zip> [media] \
                      | restore <zip> | window-lock | seed-showcase | seed-texts | seed-recording | seed-world | block-world \
-                     | restore <zip> | window-lock | seed-showcase \
                      | seed-capture | capture-scenes <title> | expire-staged | large-picture <file> \
                      | check-shots <folder> | sheets <folder> <out> | proxies | edit-cut | cut-state \
                      | render <networks|all> [cancel-second] | wait-jobs \

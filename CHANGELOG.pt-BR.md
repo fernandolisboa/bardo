@@ -690,6 +690,9 @@ as versões anteriores estão só no `CHANGELOG.md`.
   clipe era novo e a prévia ao lado ainda era o desenho antigo.
 - **Uma imagem que o Mundo recusa diz o tamanho dela** (#1038): a mensagem
   tinha um buraco no lugar da largura e da altura, que em Produtos aparecem.
+- **Um editor estreito diz por inteiro que está fazendo cópias leves**
+  (#1038): em uma janela de 640 pixels as linhas sobre a prévia saíam
+  cortadas em cima e embaixo.
 - **Valores pequenos aparecem como "menos de US$ 0,01"** (#1038), e não mais
   como "até menos de US$ 0,01".
 - **Custos diz quando um gasto não foi de um canal** (#1059): um estilo

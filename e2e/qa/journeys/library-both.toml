@@ -2,7 +2,7 @@ about = "A narrator and a product open in a project and in the global library at
 seed = "showcase"
 window = { width = 1260, height = 780 }
 prepare = [["save-keys"]]
-cassettes = ["elevenlabs-voices:9", "claude-look-prompt:1", "gemini-look:1"]
+cassettes = ["claude-look-prompt:1", "gemini-look:1"]
 every_look = false
 
 [[journey]]
@@ -98,8 +98,8 @@ evidence = [{ check = "Q1008.01" }]
 
 [[journey.step]]
 do = "See the notes that were kept"
-only_the_picture = "the page is rolled there"
-hover = { name = "Tone", role = "edit" }
+only_the_picture = "the button is lit"
+hover = { name = "Choose a voice", role = "button" }
 evidence = [{ check = "Q1008.01" }]
 
 [[journey.step]]
@@ -110,8 +110,8 @@ evidence = [{ check = "Q1008.01", expect = [{ shows = { name = "Archivist IV", r
 
 [[journey.step]]
 do = "See the notes there too"
-only_the_picture = "the page is rolled there"
-hover = { name = "Tone", role = "edit" }
+only_the_picture = "the button is lit"
+hover = { name = "Choose a voice", role = "button" }
 evidence = [
     { check = "Q1008.01", expect = [{ field = { name = "Name", role = "edit" }, is = "Archivist IV" }, { field = { name = "Tone", role = "edit" }, is = "Warm, and never in a hurry." }] },
 ]
@@ -173,6 +173,7 @@ evidence = [{ check = "S12.727" }]
 do = "Save it"
 click = { name = "Save changes", role = "button" }
 until = [{ shows = { name = "Save anyway", role = "button" } }]
+evidence = [{ check = "S12.208" }]
 
 [[journey.step]]
 do = "Save it everywhere"

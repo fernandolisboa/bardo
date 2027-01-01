@@ -2,7 +2,6 @@ about = "A sheet with no Google key, with another picture model, and with a budg
 seed = "showcase"
 window = { width = 1260, height = 780 }
 prepare = [["seed-world"]]
-cassettes = ["gemini-key-check:2"]
 every_look = false
 
 [[journey]]

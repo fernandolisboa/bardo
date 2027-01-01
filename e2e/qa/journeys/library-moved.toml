@@ -2,7 +2,6 @@ about = "A channel that cannot leave its project, and a project deleted with wha
 seed = "showcase"
 window = { width = 1260, height = 780 }
 prepare = [["save-keys"], ["seed-texts"]]
-cassettes = ["elevenlabs-voices:9"]
 every_look = false
 
 [[journey]]

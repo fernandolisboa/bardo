@@ -2,7 +2,6 @@ about = "What every button that spends says: its amount after its name, and besi
 seed = "showcase"
 window = { width = 1260, height = 780 }
 prepare = [["save-keys"], ["seed-texts"]]
-cassettes = ["commons-thumbnail:9", "pexels-footage-thumbnail:9", "pixabay-thumbnail:9"]
 every_look = false
 
 [[journey]]
@@ -68,6 +67,12 @@ until = [{ hides = { name = "Import recording", role = "button" } }]
 do = "Open its research"
 only_the_picture = "the entries gave way to it"
 click = { name = "Research", role = "button", nth = 1 }
+evidence = [{ check = "Q875.02" }]
+
+[[journey.step]]
+do = "Roll to its button"
+only_the_picture = "the page is rolled there"
+wheel = { over = { name = "Full · 3 passes", role = "button" }, notches = -40 }
 evidence = [{ check = "Q875.02" }]
 
 [[journey.step]]

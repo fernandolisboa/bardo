@@ -133,8 +133,8 @@ until = [{ shows = { name = "Script", role = "edit" } }, { hides = { name = "Sea
 
 [[journey.step]]
 do = "Ask for the claims check"
-only_the_picture = "the line under it says what is missing"
 click = { starts = "Check again", role = "button" }
+until = [{ shows = { name = "Open Keys and plans", role = "button" } }]
 evidence = [{ check = "Q879.24" }]
 
 [[journey.step]]
@@ -165,8 +165,8 @@ until = [{ shows = { name = "Script", role = "edit" } }]
 
 [[journey.step]]
 do = "Ask for the script check"
-only_the_picture = "the line under it says what is missing"
 click = { starts = "Check again", role = "button", nth = 2 }
+until = [{ shows = { name = "Open Keys and plans", role = "button" } }]
 evidence = [{ check = "Q879.24" }]
 
 [[journey.step]]
@@ -176,8 +176,8 @@ until = [{ shows = { starts = "Make version", role = "button" } }]
 
 [[journey.step]]
 do = "Ask for a version"
-only_the_picture = "the line under it says what is missing"
 click = { starts = "Make version", role = "button" }
+until = [{ shows = { name = "Open Keys and plans", role = "button" } }]
 evidence = [{ check = "Q879.24" }]
 
 [[journey.step]]
@@ -192,8 +192,8 @@ until = [{ shows = { starts = "Check them all again", role = "button" } }]
 
 [[journey.step]]
 do = "Ask for it"
-only_the_picture = "the line under it says what is missing"
 click = { starts = "Check them all again", role = "button" }
+until = [{ shows = { name = "Open Keys and plans", role = "button" } }]
 evidence = [{ check = "Q879.24" }]
 
 [[journey.step]]
@@ -208,8 +208,8 @@ until = [{ shows = { starts = "Check the new pictures", role = "button" } }]
 
 [[journey.step]]
 do = "Ask for the check of the scene plan"
-only_the_picture = "the line under it says what is missing"
 click = { starts = "Check them all again", role = "button" }
+until = [{ shows = { name = "Open Keys and plans", role = "button" } }]
 evidence = [{ check = "Q879.24" }]
 
 [[journey.step]]
@@ -250,6 +250,6 @@ until = [{ shows = { starts = "Check the post texts", role = "button" } }]
 
 [[journey.step]]
 do = "Ask for the check of the texts"
-only_the_picture = "the line under it says what is missing"
 click = { starts = "Check the post texts", role = "button" }
+until = [{ shows = { name = "Open Keys and plans", role = "button" } }]
 evidence = [{ check = "Q879.24" }]

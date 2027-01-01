@@ -3,7 +3,6 @@ seed = "showcase"
 window = { width = 1260, height = 780 }
 prepare = [["save-keys"]]
 cassettes = [
-    "elevenlabs-sample-pt",
     "elevenlabs-sample",
     "gemini-sample",
     "elevenlabs-voices:9",

@@ -34,7 +34,7 @@ evidence = [{ check = "S12.729" }]
 do = "Create it"
 click = { name = "Create character", role = "button" }
 until = [{ shows = { name = "Zoé", role = "listitem" } }]
-evidence = [{ check = "S12.183", expect = [{ query = "SELECT count(*) FROM character WHERE name = 'Zoé'", is = "1" }] }]
+evidence = [{ check = "Q971.01" }, { check = "S12.183", expect = [{ query = "SELECT count(*) FROM character WHERE name = 'Zoé'", is = "1" }] }]
 
 [[journey.step]]
 do = "Start another"

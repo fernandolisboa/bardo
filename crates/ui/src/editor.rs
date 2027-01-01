@@ -2172,7 +2172,10 @@ impl EditorScreen {
                                     .w(gpui_kit::relative(fraction)),
                             ),
                     )
-                    .child(line(tr(bardo, Text::EditorKeepEditing), TEXT_3))
+                    // A narrow editor's preview holds no more than the line above.
+                    .children(
+                        (!compact(cx)).then(|| line(tr(bardo, Text::EditorKeepEditing), TEXT_3)),
+                    )
                     .into_any_element(),
             );
         }

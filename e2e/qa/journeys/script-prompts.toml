@@ -61,6 +61,12 @@ evidence = [
 ]
 
 [[journey.step]]
+do = "Read the whole request"
+harness = ["machine", "rows", "{exports}/short.txt", "SELECT prompt AS each_request_in_order FROM generation WHERE project_id = (SELECT id FROM video_project WHERE title = 'The knife you are ruining') ORDER BY generated_at, rowid"]
+until = [{ file = "{exports}/short.txt" }]
+evidence = [{ check = "Q852.01", files = ["{exports}/short.txt"] }]
+
+[[journey.step]]
 do = "Hide it"
 click = { name = "Hide prompt", role = "button" }
 until = [{ hides = { name = "Hide prompt", role = "button" } }]
@@ -169,6 +175,12 @@ evidence = [
     { check = "Q852.01", expect = [{ query = "SELECT prompt FROM generation JOIN video_project ON video_project.id = generation.project_id WHERE title = 'One night over Neptune' ORDER BY generated_at DESC, generation.rowid DESC LIMIT 1", holds = "Something new about every one to two minutes" }, { query = "SELECT prompt FROM generation JOIN video_project ON video_project.id = generation.project_id WHERE title = 'One night over Neptune' ORDER BY generated_at DESC, generation.rowid DESC LIMIT 1", holds = "A promise:" }, { query = "SELECT prompt FROM generation JOIN video_project ON video_project.id = generation.project_id WHERE title = 'One night over Neptune' ORDER BY generated_at DESC, generation.rowid DESC LIMIT 1", holds = "A payoff:" }, { query = "SELECT prompt FROM generation JOIN video_project ON video_project.id = generation.project_id WHERE title = 'One night over Neptune' ORDER BY generated_at DESC, generation.rowid DESC LIMIT 1", holds = "none yet" }, { query = "SELECT instr((SELECT prompt FROM generation JOIN video_project ON video_project.id = generation.project_id WHERE title = 'One night over Neptune' ORDER BY generated_at DESC, generation.rowid DESC LIMIT 1), 'Open inside the story')", is = "0" }, { query = "SELECT instr((SELECT prompt FROM generation JOIN video_project ON video_project.id = generation.project_id WHERE title = 'One night over Neptune' ORDER BY generated_at DESC, generation.rowid DESC LIMIT 1), '{{')", is = "0" }] },
     { check = "Q852.03", expect = [{ query = "SELECT prompt FROM generation JOIN video_project ON video_project.id = generation.project_id WHERE title = 'One night over Neptune' ORDER BY generated_at DESC, generation.rowid DESC LIMIT 1", holds = "Something new about every one to two minutes" }, { query = "SELECT prompt FROM generation JOIN video_project ON video_project.id = generation.project_id WHERE title = 'One night over Neptune' ORDER BY generated_at DESC, generation.rowid DESC LIMIT 1", holds = "A promise:" }, { query = "SELECT prompt FROM generation JOIN video_project ON video_project.id = generation.project_id WHERE title = 'One night over Neptune' ORDER BY generated_at DESC, generation.rowid DESC LIMIT 1", holds = "A payoff:" }, { query = "SELECT prompt FROM generation JOIN video_project ON video_project.id = generation.project_id WHERE title = 'One night over Neptune' ORDER BY generated_at DESC, generation.rowid DESC LIMIT 1", holds = "none yet" }, { query = "SELECT instr((SELECT prompt FROM generation JOIN video_project ON video_project.id = generation.project_id WHERE title = 'One night over Neptune' ORDER BY generated_at DESC, generation.rowid DESC LIMIT 1), 'Open inside the story')", is = "0" }, { query = "SELECT instr((SELECT prompt FROM generation JOIN video_project ON video_project.id = generation.project_id WHERE title = 'One night over Neptune' ORDER BY generated_at DESC, generation.rowid DESC LIMIT 1), '{{')", is = "0" }] },
 ]
+
+[[journey.step]]
+do = "Read the whole request"
+harness = ["machine", "rows", "{exports}/long.txt", "SELECT prompt AS each_request_in_order FROM generation WHERE project_id = (SELECT id FROM video_project WHERE title = 'One night over Neptune') ORDER BY generated_at, rowid"]
+until = [{ file = "{exports}/long.txt" }]
+evidence = [{ check = "Q852.01", files = ["{exports}/long.txt"] }]
 
 [[journey.step]]
 do = "Hide it"
