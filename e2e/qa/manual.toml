@@ -116,13 +116,16 @@ why = "The runner draws and encodes on the processor; smooth playback, the card'
 steps = [
   "Open any video in **Edit**, put **Use** on every cut with a 2 s **Crossfade**, and play from the start.",
   "Open **Jobs** over the screen, then the **?** menu at the right of the header, and look at the edges and the ground behind them.",
+  "In **Edit › Media**, import one clip from your OneDrive folder, and look at its size and date in Explorer before and after.",
+  "Play the same cut at 16:9 and at 9:16 with the sound on; step with ← and →, press Home and End, and play again from the middle.",
   "On **Render**, read the **Encoder** line of a network, render it, and play the file in the Windows player.",
+  "Render a Short whose stills move, note how long it took, set every still to **None**, render it again and note that time.",
   "Do the same once for an account set to HEVC.",
   "On **Clips** of a landscape video pick **Motion guide (C++)** and make a guide for one scene.",
   "**Settings › About › Export diagnostics**, and open `system.txt` in the zip.",
 ]
-expect = "Playback starts within about a second and does not stutter at the cuts; panels are clean; the encoder names your card; both files play; the guide's job names your card, not *Microsoft Basic Render Driver*; `system.txt` names the card, its driver and `DirectX 11`."
-covers = ["S4.08", "S4.09", "S8.26", "S12.651", "S12.959", "S13.03", "S14.27"]
+expect = "Playback starts within about a second and does not stutter at the cuts; panels are clean; the clip in OneDrive is as it was; the sound stays with the picture, after a jump too; the encoder names your card; every file plays and is as long as Render said; the render with motion takes longer, but not several times as long; the guide's job names your card, not *Microsoft Basic Render Driver*; `system.txt` names the card, its driver and `DirectX 11`."
+covers = ["S4.04", "S4.05", "S4.08", "S4.09", "S8.15", "S8.26", "S9.14", "S12.651", "S12.959", "S13.03", "S14.27"]
 
 [[item]]
 id = "M05"
@@ -432,9 +435,10 @@ steps = [
   "Upload the video of session D as **Unlisted**, with its thumbnail; stop it at about half and press **Resume**.",
   "Upload a Short as **Public**, scheduled 30 minutes ahead; press **Change time** once to push it 10 minutes; then close Bardo.",
   "Open both in YouTube Studio.",
+  "Before you upload, press **Copy** beside each text on Publish and paste it in the upload form of YouTube Studio, and the caption in TikTok's and Instagram's, on the web.",
 ]
-expect = "On Publish the highlighted button is **Review upload** before, **Change time** once scheduled and **Open post** at the end. Both finish and play; the thumbnail is there (or Bardo says the channel is not verified); the Short is a Short and goes live at the local time you set, with Bardo closed. If YouTube keeps either private, Bardo says so."
-covers = ["Q984.03", "S5.36", "S5.37", "S10.03", "S10.04", "S10.11-S10.13", "S10.76", "S10.77", "S10.79"]
+expect = "On Publish the highlighted button is **Review upload** before, **Change time** once scheduled and **Open post** at the end. Both finish and play; the thumbnail is there (or Bardo says the channel is not verified); the Short is a Short and goes live at the local time you set, with Bardo closed. If YouTube keeps either private, Bardo says so. What you paste is what Publish shows, hashtags included."
+covers = ["Q984.03", "S9.10", "S5.36", "S5.37", "S10.03", "S10.04", "S10.11-S10.13", "S10.76", "S10.77", "S10.79"]
 
 [[item]]
 id = "M26"

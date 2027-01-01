@@ -42,6 +42,49 @@ path = "/v1/systemone"
 answer = "crates/ai/tests/fixtures/jev/systemone-answers.http"
 
 [[cassette]]
+id = "jev-cuts"
+call = "JEV scores of up to 240 points where a cut could go"
+origin = "written"
+capture = false
+why_not_captured = "its answers are to the points of a journey's own cut; jev-answers captures the call"
+
+[[cassette.step]]
+method = "POST"
+host = "api.typesafe.ai"
+path = "/v1/systemone"
+body = { "/questions" = { contains = "_pace" } }
+answer = "crates/ai/tests/fixtures/jev/systemone-cuts.json"
+
+[[cassette]]
+id = "jev-cuts-slow"
+call = "JEV scores of cut points, eight seconds later"
+origin = "written"
+capture = false
+why_not_captured = "its answers are to the points of a journey's own cut; jev-answers captures the call"
+
+[[cassette.step]]
+method = "POST"
+host = "api.typesafe.ai"
+path = "/v1/systemone"
+body = { "/questions" = { contains = "_pace" } }
+answer = "crates/ai/tests/fixtures/jev/systemone-cuts.json"
+wait_ms = 8000
+
+[[cassette]]
+id = "jev-rank"
+call = "JEV scores of up to 20 ideas"
+origin = "written"
+capture = false
+why_not_captured = "its answers are to the ideas of a journey's own channel; jev-answers captures the call"
+
+[[cassette.step]]
+method = "POST"
+host = "api.typesafe.ai"
+path = "/v1/systemone"
+body = { "/questions" = { contains = "t0_fit" } }
+answer = "crates/ai/tests/fixtures/jev/systemone-ideas.json"
+
+[[cassette]]
 id = "jev-answers-rate-limited"
 call = "JEV decision refused for too many requests"
 origin = "written"

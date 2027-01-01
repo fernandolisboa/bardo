@@ -115,7 +115,6 @@ impl AppearanceButton {
         self.set_open(false, window, cx);
     }
 
-    #[cfg(test)]
     pub fn is_open(&self) -> bool {
         self.open
     }

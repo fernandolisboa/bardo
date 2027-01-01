@@ -1,0 +1,82 @@
+about = "An edit without the mouse, and what Space, Enter and Esc do with the ring on a button"
+seed = "showcase"
+window = { width = 1600, height = 960 }
+prepare = [["proxies"], ["wait-jobs"]]
+every_look = false
+
+[[journey]]
+id = "keys-edit"
+about = "Goes to a clip, splits it, changes tracks, picks a pace, a motion and a transition, removes, undoes and goes to Render"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “The probe that never c”"
+type = "The probe that never c"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "The probe that never c" },
+    { shows = { name = "The probe that never came back", role = "text" } },
+]
+
+[[journey.step]]
+do = "Open “The probe that never came back”"
+click = { name = "The probe that never came back", role = "text" }
+until = [
+    { hides = { name = "Search or go to…", role = "edit" } },
+    { shows = { starts = "Edit · ", pt = "Edição · ", role = "tabitem" } },
+]
+
+[[journey.step]]
+do = "Open the editor"
+click = { starts = "Edit · ", pt = "Edição · ", role = "tabitem" }
+until = [
+    { shows = { name = "Review & render", role = "button" } },
+    { hides = { starts = "Publish · ", pt = "Publicação · ", role = "tabitem" } },
+]
+
+[[journey.step]]
+do = "Wait for its light copies"
+within = 90
+until = [{ hides = { starts = "Light copies ", pt = "Cópias leves ", role = "button" } }]
+
+[[journey.step]]
+do = "Select the first clip"
+only_the_picture = "a clip is chosen"
+press = "ctrl+right"
+evidence = [{ check = "Q1016.03" }]
+
+[[journey.step]]
+do = "Select the next"
+only_the_picture = "the next clip is chosen"
+press = "ctrl+right"
+evidence = [{ check = "Q1016.03" }]
+
+[[journey.step]]
+do = "Two seconds ahead"
+only_the_picture = "the playhead goes ahead"
+press = "shift+right"
+
+[[journey.step]]
+do = "Split it"
+press = "s"
+until = [
+    { query = "SELECT count(*) FROM timeline_item WHERE project_id=(SELECT id FROM video_project WHERE title='The probe that never came back') AND track='video'", is = "7" },
+]
+evidence = [
+    { check = "Q1016.03", expect = [{ query = "SELECT count(*) FROM timeline_item WHERE project_id=(SELECT id FROM video_project WHERE title='The probe that never came back') AND track='video'", is = "7" }] },
+]
+
+[[journey.step]]
+do = "Go to the narration"
+only_the_picture = "the narration is chosen"
+press = "down"
+evidence = [{ check = "Q1016.03" }]
+
+[[journey.step]]
+do = "Go back to the clips"
+only_the_picture = "a clip is chosen"
+press = "up"
+evidence = [{ check = "Q1016.03" }]

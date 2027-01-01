@@ -22,7 +22,7 @@ use bardo_domain::{
     AgentTask, AgentTaskError, ChannelDraft, ContentLanguage, Country, JobId, Network,
     NetworkAccountDraft, Provider,
 };
-use bardo_e2e::{JOB_PATIENCE, seed, wait_for};
+use bardo_e2e::{JOB_PATIENCE, files, measure, seed, wait_for};
 use bardo_storage::{DataPaths, Database};
 use serde_json::{Value, json};
 
@@ -48,7 +48,7 @@ mod states;
 const USAGE: &str = "usage: bardo-e2e <state | save-keys | save-app-credentials | seed-channel \
                      | export-settings <file> <password> | import-settings <file> <password> \
                      | diagnostics <zip> | agent <on|off|start> | backup <zip> [media] \
-                     | restore <zip> | window-lock | seed-showcase \
+                     | restore <zip> | window-lock | seed-showcase | stage <name> \
                      | check-shots <folder> | sheets <folder> <out> | proxies | edit-cut | cut-state \
                      | render <networks|all> [cancel-second] | wait-jobs \
                      | media-fixtures <folder> | import-media <file>... | export <networks|all> [title] \
@@ -64,7 +64,9 @@ const USAGE: &str = "usage: bardo-e2e <state | save-keys | save-app-credentials 
                      | rename-files <pattern> <suffix> | grow-files <pattern> <megabytes> | hold-files <pattern> \
                      | slow-start <pattern> | slow-speech <pattern> \
                      | look <theme> <style> <language> <size> | put <state>... \
-                     | query <sql> | write <sql> | held>";
+                     | query <sql> | write <sql> | held \
+                     | file <aside | back | remove | copy | move | spoil | grow> … | disk <fill | free> … \
+                     | measure <files> <folder> [<from>-<to>]>";
 
 /// The channel and account names `seed-channel` makes, which a diagnostic
 /// export must never show.
@@ -164,6 +166,29 @@ fn main() -> anyhow::Result<()> {
         println!("{}", serde_json::to_string_pretty(&out)?);
         return Ok(());
     }
+    // What happens to files beside Bardo, open or not.
+    let beside = match (command.as_str(), &args[1..]) {
+        ("file", words) => Some(files::file(words)?),
+        ("disk", words) => Some(files::disk(words)?),
+        ("wait", [seconds]) => {
+            let seconds: f32 = seconds.parse().context("wait takes seconds")?;
+            anyhow::ensure!(
+                (0.0..=120.0).contains(&seconds),
+                "wait takes 0 to 120 seconds"
+            );
+            std::thread::sleep(std::time::Duration::from_secs_f32(seconds));
+            Some(serde_json::json!({ "waited": seconds }))
+        }
+        ("measure", [pattern, folder]) => Some(measure::measure(pattern, Path::new(folder), None)?),
+        ("measure", [pattern, folder, stretch]) => {
+            Some(measure::measure(pattern, Path::new(folder), Some(stretch))?)
+        }
+        _ => None,
+    };
+    if let Some(out) = beside {
+        println!("{}", serde_json::to_string_pretty(&out)?);
+        return Ok(());
+    }
     // Runs the installed C++ motion-guide engine only: no Bardo opens.
     if let ("motion-guide-cpp", []) = (command.as_str(), &args[1..]) {
         let out = motion_guide::motion_guide_cpp()?;
@@ -186,6 +211,7 @@ fn main() -> anyhow::Result<()> {
         ("restore", [zip]) => restore(&bardo, zip)?,
         ("seed-showcase", []) => seed::seed_showcase(&mut bardo, &DataPaths::local_default()?)?,
         ("seed-library", []) => seed::seed_library(&mut bardo, &DataPaths::local_default()?)?,
+        ("stage", [name]) => seed::stage::stage(&mut bardo, &DataPaths::local_default()?, name)?,
         ("look", [theme, style, language, size]) => {
             look_at::look(&mut bardo, [theme, style, language, size])?
         }

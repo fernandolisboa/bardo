@@ -1,0 +1,274 @@
+about = "Render and Publish in every look: the facts of the header, the networks, the figures, the player, the settings, and a file gone"
+seed = "showcase"
+window = { width = 1260, height = 780 }
+prepare = [["save-keys"], ["stage", "ahead"], ["wait-jobs"]]
+cassettes = ["claude-posts"]
+minutes = 12
+
+[[journey]]
+id = "look-render"
+about = "Render before and after its files, with an upright network and a wide one"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “Ahead to YouTube and K”"
+type = "Ahead to YouTube and K"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "Ahead to YouTube and K" },
+    { shows = { name = "Ahead to YouTube and Kick", role = "text" } },
+]
+
+[[journey.step]]
+do = "Open “Ahead to YouTube and Kick”"
+click = { name = "Ahead to YouTube and Kick", role = "text" }
+until = [
+    { hides = { name = "Search or go to…", role = "edit" } },
+    { shows = { starts = "Edit · ", pt = "Edição · ", role = "tabitem" } },
+]
+
+[[journey.step]]
+do = "Let it play for 2 s"
+harness = ["wait", "2"]
+evidence = [
+    { check = "S12.882", look = true },
+    { check = "N01.04", look = true },
+    { check = "Q856.04", look = true },
+    { check = "S12.272", look = true },
+    { check = "Q905.07", look = true },
+    { check = "S12.284", look = true },
+    { check = "N01.02", look = true },
+]
+
+[[journey.step]]
+do = "Point at the channel"
+not_in = ["narrow", "caderno"]
+hover = { starts = "Channel: ", pt = "Canal: ", role = "button" }
+until = [{ shows = { role = "tooltip" } }]
+evidence = [{ check = "S12.284", look = true }]
+
+[[journey.step]]
+do = "Point at the narrator"
+not_in = ["narrow", "caderno"]
+hover = { starts = "Narrator: ", pt = "Narrador: ", role = "button" }
+until = [{ shows = { role = "tooltip" } }]
+evidence = [{ check = "S12.284", look = true }]
+
+[[journey.step]]
+do = "Point at the format"
+not_in = ["narrow", "caderno"]
+hover = { starts = "Format: ", pt = "Formato: ", role = "button" }
+until = [{ shows = { role = "tooltip" } }]
+evidence = [{ check = "S12.284", look = true }]
+
+[[journey.step]]
+do = "Go down the networks"
+only_in = ["narrow"]
+only_the_picture = "the list rolls"
+wheel = { over = { name = "YouTube", role = "listitem" }, notches = -10 }
+evidence = [
+    { check = "S12.882", look = true },
+    { check = "Q856.04", look = true },
+]
+
+[[journey.step]]
+do = "Press Render (2)"
+click = { name = "Render (2)", role = "button" }
+until = [{ shows = { name = "Render now", role = "button" } }]
+
+[[journey.step]]
+do = "Render now"
+click = { name = "Render now", role = "button" }
+until = [
+    { shows = { name = "Cancel", role = "button" } },
+    { hides = { name = "Check again", pt = "Verificar de novo", role = "button" } },
+]
+
+[[journey.step]]
+do = "Wait for the files"
+within = 240
+until = [
+    { query = "SELECT count(*) FROM render WHERE project_id=(SELECT id FROM video_project WHERE title='Ahead to YouTube and Kick')", is = "2" },
+    { shows = { name = "Go to Publish", role = "button" } },
+]
+
+[[journey.step]]
+do = "Show Kick"
+click = { name = "Kick", role = "listitem", at = [0.3, 0.3] }
+until = [{ chosen = { name = "Kick", role = "listitem" } }]
+evidence = [{ check = "S12.882", look = true }]
+
+[[journey.step]]
+do = "Bring the player in sight"
+only_the_picture = "the page rolls to the player"
+hover = { name = "Open the edit", role = "button" }
+evidence = [
+    { check = "Q905.07", look = true },
+    { check = "Q856.04", look = true },
+]
+
+[[journey.step]]
+do = "Show YouTube"
+click = { name = "YouTube", role = "listitem", at = [0.3, 0.3] }
+until = [{ chosen = { name = "YouTube", role = "listitem" } }]
+
+[[journey.step]]
+do = "Bring the player in sight"
+only_the_picture = "the page rolls to the player"
+hover = { name = "Open the edit", role = "button" }
+evidence = [{ check = "Q905.07", look = true }]
+
+[[journey.step]]
+do = "Pick 16:9"
+only_the_picture = "16:9 is picked"
+click = { name = "16:9", role = "button" }
+evidence = [{ check = "S12.272", look = true }]
+
+[[journey.step]]
+do = "Pick 720p"
+only_the_picture = "720p is picked"
+click = { name = "720p", role = "button" }
+
+[[journey.step]]
+do = "Write 6"
+fill = { field = { name = "Bitrate (Mbps)", role = "edit" }, text = "6" }
+until = [{ field = { name = "Bitrate (Mbps)", role = "edit" }, is = "6" }]
+evidence = [{ check = "S12.272", look = true }]
+
+[[journey.step]]
+do = "Save it"
+click = { name = "Save settings", role = "button" }
+until = [{ off = { name = "Save settings", role = "button" } }]
+evidence = [{ check = "S12.272", look = true }]
+
+[[journey.step]]
+do = "Bring the last file in sight"
+only_the_picture = "the page rolls to the last file"
+hover = { name = "Show in folder", role = "button" }
+evidence = [{ check = "S12.272", look = true }]
+
+[[journey.step]]
+do = "Restore the defaults"
+only_the_picture = "the network's own settings are back"
+click = { name = "Restore defaults", role = "button" }
+
+[[journey]]
+id = "look-publish"
+about = "Publish with its texts, then with a file gone"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “Ahead to YouTube and K”"
+type = "Ahead to YouTube and K"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "Ahead to YouTube and K" },
+    { shows = { name = "Ahead to YouTube and Kick", role = "text" } },
+]
+
+[[journey.step]]
+do = "Open “Ahead to YouTube and Kick”"
+click = { name = "Ahead to YouTube and Kick", role = "text" }
+until = [
+    { hides = { name = "Search or go to…", role = "edit" } },
+    { shows = { starts = "Edit · ", pt = "Edição · ", role = "tabitem" } },
+]
+
+[[journey.step]]
+do = "Open its Publish"
+click = { starts = "Publish · ", pt = "Publicação · ", role = "tabitem" }
+until = [{ chosen = { starts = "Publish · ", pt = "Publicação · ", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Write its texts"
+click = { starts = "Write metadata", pt = "Escrever metadados", role = "button" }
+within = 60
+until = [{ shows = { name = "YouTube", role = "checkbox" } }]
+
+[[journey.step]]
+do = "Let it play for 1 s"
+harness = ["wait", "1"]
+evidence = [
+    { check = "S12.882", look = true },
+    { check = "N01.04", look = true },
+    { check = "Q856.04", look = true },
+]
+
+[[journey.step]]
+do = "Bring the player in sight"
+only_the_picture = "the page rolls to the player"
+hover = { name = "Open the edit", role = "button" }
+evidence = [
+    { check = "Q905.07", look = true },
+    { check = "N01.04", look = true },
+]
+
+[[journey.step]]
+do = "Open Overview"
+click = { name = "Overview", role = "tabitem" }
+until = [{ chosen = { name = "Overview", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Delete YouTube's file"
+harness = ["file", "remove", "{projects}/Archives/Videos/Ahead to YouTube*/render-youtube.mp4"]
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “Ahead to YouTube and K”"
+type = "Ahead to YouTube and K"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "Ahead to YouTube and K" },
+    { shows = { name = "Ahead to YouTube and Kick", role = "text" } },
+]
+
+[[journey.step]]
+do = "Open “Ahead to YouTube and Kick”"
+click = { name = "Ahead to YouTube and Kick", role = "text" }
+until = [
+    { hides = { name = "Search or go to…", role = "edit" } },
+    { shows = { starts = "Edit · ", pt = "Edição · ", role = "tabitem" } },
+]
+
+[[journey.step]]
+do = "Let it play for 1 s"
+harness = ["wait", "1"]
+evidence = [{ check = "Q962.04", look = true }]
+
+[[journey.step]]
+do = "Show its notices"
+click = { name = "See all", role = "button" }
+until = [{ shows = { name = "Collapse", role = "button" } }]
+evidence = [{ check = "Q962.04", look = true }]
+
+[[journey.step]]
+do = "Put them away"
+click = { name = "Collapse", role = "button" }
+until = [{ hides = { name = "Collapse", role = "button" } }]
+
+[[journey.step]]
+do = "Show YouTube"
+only_the_picture = "YouTube's post is shown"
+click = { name = "YouTube", role = "listitem", at = [0.3, 0.3] }
+evidence = [{ check = "Q962.04", look = true }]
+
+[[journey.step]]
+do = "Go down to the file"
+only_the_picture = "the page rolls to the file"
+wheel = { over = { role = "window", at = [0.6, 0.7] }, notches = -15 }
+evidence = [{ check = "Q962.04", look = true }]
+
+[[journey.step]]
+do = "Open its Render"
+click = { name = "Open Render", role = "button" }
+until = [{ chosen = { starts = "Render · ", pt = "Render · ", role = "tabitem" } }]
+evidence = [{ check = "Q962.04", look = true }]

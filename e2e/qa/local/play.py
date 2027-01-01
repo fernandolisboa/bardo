@@ -90,7 +90,7 @@ class FileWindow:
             time.sleep(0.05)
         time.sleep(0.2)
         sender, handle = self.asked.pop(0)
-        found = {"uris": GLib.Variant("as", [GLib.filename_to_uri(path)])} if path else {}
+        found = {"uris": GLib.Variant("as", [GLib.filename_to_uri(one) for one in path.splitlines()])} if path else {}
         self.bus.emit_signal(sender, handle, "org.freedesktop.portal.Request", "Response", GLib.Variant("(ua{sv})", (0 if path else 1, found)))
 
 
@@ -275,7 +275,7 @@ class Player:
         self.program = options.work / "program"
         self.cassettes = self.home / "cassettes"
         self.env = dict(os.environ, HOME=str(self.home), XDG_DATA_HOME=str(self.home / "data"), XDG_CONFIG_HOME=str(self.home / "config"),
-                        BARDO_FFMPEG_DIR=str(options.ffmpeg), BARDO_QA_CASSETTES=str(self.cassettes), BARDO_QA_SECRETS=str(self.home / "secrets.json"))
+                        BARDO_FFMPEG_DIR=str(options.ffmpeg), BARDO_MODELS_DIR=str(REPOSITORY / ".models"), BARDO_QA_CASSETTES=str(self.cassettes), BARDO_QA_SECRETS=str(self.home / "secrets.json"))
         self.bardo = self.tree = self.window = None
         self.put_away = False
         self.shots = options.shots / run["name"]
@@ -325,6 +325,7 @@ class Player:
         self.home.mkdir(parents=True)
         subprocess.run(["tar", "-xf", seed, "-C", self.home], check=True)
         (self.home / "work").mkdir(exist_ok=True)
+        shutil.rmtree(self.cassettes, ignore_errors=True)
         self.command("cassettes", "pack", str(self.cassettes), *run["cassettes"])
         if run["seed"] != "first-start":
             look = run["look"]
@@ -492,13 +493,27 @@ class Player:
             # Its own node says no size here.
             return tuple(round(part * side) for part, side in zip(at, self.size))
         node = self.one(target)
-        x, y = node.middle(at)
         width, height = self.size
-        top, bottom = 200, height - 90
+        # The window itself: the tree does not say where it is.
+        if node.depth == 0:
+            across, down = at or (0.5, 0.5)
+            return round(across * (width - 1)), round(down * (height - 1))
+        x, y = node.middle(at)
+        # What just opened may still be finding its place.
+        for _ in range(10):
+            self.jog()
+            time.sleep(0.1)
+            was, (x, y) = (x, y), self.one(target).middle(at)
+            if was == (x, y):
+                break
+        top, bottom, middle = 200, height - 90, height // 2
+        if isinstance(target, dict) and target.get("above"):
+            bottom = self.one(target["above"]).y - 12
+            middle = bottom - 60
         # What rolled behind the title bar stands lower than the bar's own controls.
         if top <= y < bottom or node.type == "MenuItem" or (0 <= node.y <= 4 and y < 32):
             return x, y
-        self.point(min(max(x, 4), width - 4), height // 2)
+        self.point(min(max(x, 4), width - 4), middle)
         time.sleep(0.1)
         up, still = y < top, 0
         for roll in range(60):
@@ -564,12 +579,18 @@ class Player:
             x, y = self.reach(step["drag"]["from"])
             to = self.reach(step["drag"]["to"]) if step["drag"].get("to") else (x + step["drag"]["by"][0], y + step["drag"]["by"][1])
             self.point(x, y)
+            if held := step["drag"].get("holding"):
+                self.x("keydown", held)
             self.x("mousedown", 1)
             for n in range(1, 13):
                 self.point(x + (to[0] - x) * n // 12, y + (to[1] - y) * n // 12)
                 time.sleep(0.02)
-            time.sleep(0.15)
+            time.sleep(0.15 + (step["drag"].get("rest") or 0))
+            if step["drag"].get("rest"):
+                self.picture(f"{self.at}-held")
             self.x("mouseup", 1)
+            if held:
+                self.x("keyup", held)
         elif step.get("wheel"):
             notches = step["wheel"]["notches"]
             self.point(*self.reach(step["wheel"]["over"]))
@@ -701,9 +722,12 @@ class Player:
                 continue
             self.before = {one.split(":")[0]: self.asked(one.split(":")[0]) for one in self.run["cassettes"]}
             began, at, stopped, steps = time.time(), 0, None, journey["step"]
+            for old in self.shots.glob(f"{journey['id']}-*"):
+                old.unlink()
             try:
                 self.open()
                 for at, step in enumerate(steps):
+                    self.at = f"{journey['id']}-{at + 1:02}"
                     self.take(step)
                     if self.options.steps and self.bardo and self.bardo.poll() is None:
                         self.settle()

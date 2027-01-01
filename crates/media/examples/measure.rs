@@ -271,6 +271,7 @@ fn plan(clips: &[PathBuf], sources: &Sources) -> RenderPlan {
                 depth: None,
                 slowed: None,
                 offset: std::time::Duration::ZERO,
+                last_frame: None,
                 finish: Finish::None,
             })
             .collect(),

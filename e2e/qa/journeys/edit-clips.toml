@@ -1,0 +1,150 @@
+about = "Clips in the editor: the frame of each, and its end past what it holds"
+seed = "showcase"
+window = { width = 1600, height = 960 }
+prepare = [["stage", "clips"], ["proxies"], ["wait-jobs"]]
+every_look = false
+
+[[journey]]
+id = "clips-frame"
+about = "Frames an animated clip for the vertical cut by hand"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “The probe that never c”"
+type = "The probe that never c"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "The probe that never c" },
+    { shows = { name = "The probe that never came back", role = "text" } },
+]
+
+[[journey.step]]
+do = "Open “The probe that never came back”"
+click = { name = "The probe that never came back", role = "text" }
+until = [
+    { hides = { name = "Search or go to…", role = "edit" } },
+    { shows = { starts = "Edit · ", pt = "Edição · ", role = "tabitem" } },
+]
+
+[[journey.step]]
+do = "Open the editor"
+click = { starts = "Edit · ", pt = "Edição · ", role = "tabitem" }
+until = [
+    { shows = { name = "Review & render", role = "button" } },
+    { hides = { starts = "Publish · ", pt = "Publicação · ", role = "tabitem" } },
+]
+
+[[journey.step]]
+do = "Cut in “Vertical (9:16)”"
+click = { name = "Vertical (9:16)", role = "radiobutton" }
+until = [
+    { query = "SELECT aspect FROM timeline WHERE project_id=(SELECT id FROM video_project WHERE title='The probe that never came back')", is = "9:16" },
+]
+
+[[journey.step]]
+do = "Select “Scene 2”"
+click = { name = "Scene 2", role = "listitem", at = [0.06, 0.5] }
+until = [{ chosen = { name = "Scene 2", role = "listitem" } }]
+evidence = [
+    { check = "S8.48" },
+    { check = "S8.24" },
+]
+
+[[journey.step]]
+do = "Drag the window over the picture and hold it there"
+drag = { from = { role = "window", at = [0.52, 0.3] }, by = [70, 0], rest = 1.5 }
+until = [
+    { query = "SELECT crop_x<>500 FROM timeline_item WHERE project_id=(SELECT id FROM video_project WHERE title='The probe that never came back') AND track='video' AND scene=1", is = "1" },
+]
+evidence = [
+    { check = "S8.23", video = true, expect = [{ query = "SELECT crop_x<>500 FROM timeline_item WHERE project_id=(SELECT id FROM video_project WHERE title='The probe that never came back') AND track='video' AND scene=1", is = "1" }] },
+    { check = "S8.24" },
+]
+
+[[journey.step]]
+do = "Drag it out of the preview and let go there"
+drag = { from = { role = "window", at = [0.52, 0.3] }, by = [620, 0], rest = 1 }
+until = [
+    { query = "SELECT crop_x FROM timeline_item WHERE project_id=(SELECT id FROM video_project WHERE title='The probe that never came back') AND track='video' AND scene=1", is = "1000" },
+]
+evidence = [
+    { check = "S8.23", video = true, expect = [{ query = "SELECT crop_x FROM timeline_item WHERE project_id=(SELECT id FROM video_project WHERE title='The probe that never came back') AND track='video' AND scene=1", is = "1000" }] },
+]
+
+[[journey.step]]
+do = "Go to the frame after"
+only_the_picture = "the frame shows where it was dropped"
+press = "right"
+evidence = [{ check = "S8.23" }]
+
+[[journey]]
+id = "clips-stretch"
+about = "Stretches a clip past its length"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “The probe that never c”"
+type = "The probe that never c"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "The probe that never c" },
+    { shows = { name = "The probe that never came back", role = "text" } },
+]
+
+[[journey.step]]
+do = "Open “The probe that never came back”"
+click = { name = "The probe that never came back", role = "text" }
+until = [
+    { hides = { name = "Search or go to…", role = "edit" } },
+    { shows = { starts = "Edit · ", pt = "Edição · ", role = "tabitem" } },
+]
+
+[[journey.step]]
+do = "Open the editor"
+click = { starts = "Edit · ", pt = "Edição · ", role = "tabitem" }
+until = [
+    { shows = { name = "Review & render", role = "button" } },
+    { hides = { starts = "Publish · ", pt = "Publicação · ", role = "tabitem" } },
+]
+
+[[journey.step]]
+do = "Select “Scene 2”"
+click = { name = "Scene 2", role = "listitem", at = [0.5, 0.5] }
+until = [{ chosen = { name = "Scene 2", role = "listitem" } }]
+
+[[journey.step]]
+do = "Drag its end three seconds to the right"
+drag = { from = { name = "Scene 2", role = "listitem", at = [0.996, 0.5] }, by = [140, 0], rest = 1 }
+until = [
+    { query = "SELECT duration_ns>6000000000 FROM timeline_item WHERE project_id=(SELECT id FROM video_project WHERE title='The probe that never came back') AND track='video' AND scene=1", is = "1" },
+]
+evidence = [
+    { check = "S8.07", video = true, expect = [{ query = "SELECT duration_ns>6000000000 FROM timeline_item WHERE project_id=(SELECT id FROM video_project WHERE title='The probe that never came back') AND track='video' AND scene=1", is = "1" }] },
+]
+
+[[journey.step]]
+do = "Put the playhead past the clip's own five seconds"
+only_the_picture = "the playhead goes there"
+click = { name = "Scene 2", role = "listitem", at = [0.9, 0.5] }
+evidence = [{ check = "S8.07" }]
+
+[[journey.step]]
+do = "Play to the clip after"
+press = "space"
+until = [{ shows = { name = "Pause", role = "button" } }]
+
+[[journey.step]]
+do = "Let it play for 2.5 s"
+harness = ["wait", "2.5"]
+evidence = [{ check = "S8.07", video = true, since = 1 }]
+
+[[journey.step]]
+do = "Pause it"
+press = "space"
+until = [{ shows = { name = "Play", role = "button" } }]

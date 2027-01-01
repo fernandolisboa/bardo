@@ -74,6 +74,7 @@ fn framed(picture: &Path, from: f64, length: f64, framing: Framing) -> RenderPla
             depth: None,
             slowed: None,
             offset: Duration::ZERO,
+            last_frame: None,
             finish: Finish::None,
         }],
         audio: Vec::new(),

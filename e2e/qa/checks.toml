@@ -331,7 +331,7 @@ id = "S2.04"
 group = "S2-01"
 text = "Media Foundation (`h264_mf`) either works or is skipped cleanly on this PC (an N edition of Windows has none). _(Windows CI checks a runner that has it.)_"
 place = "Editor"
-route = "journey"
+route = "ci"
 ticket = 536
 evidence = ["screen"]
 
@@ -871,8 +871,8 @@ id = "S4.04"
 group = "S4-01"
 text = "**Decides (D3D11 shared texture, in the real editor).** The preview holds 30 fps at 16:9 and at 9:16, and CPU stays reasonable. If it misses, that is the ADR-0007 trigger, together with the S2 checks' probe."
 place = "Editor"
-route = "journey"
-ticket = 536
+route = "person-hardware"
+ticket = 543
 evidence = ["screen"]
 
 [[check]]
@@ -880,8 +880,8 @@ id = "S4.05"
 group = "S4-01"
 text = "Sound plays through the default device in sync with the picture. Seek and frame steps (← →, Home, End) restart both together."
 place = "Editor"
-route = "journey"
-ticket = 536
+route = "person-hardware"
+ticket = 543
 evidence = ["screen", "video", "state"]
 
 [[check]]
@@ -3553,7 +3553,7 @@ evidence = ["screen", "state"]
 [[check]]
 id = "S7.226"
 group = "S7-37"
-text = "Add a note (\"a slow pan to the right\") on one bridge. The motion follows the note while still landing on the last frame."
+text = "Add a note (\"a slow pan to the right\") on one bridge. The note is sent with the two pictures, and the clip that comes back plays from the one to the other."
 place = "Editor"
 route = "journey"
 ticket = 536
@@ -5965,8 +5965,8 @@ id = "S8.15"
 group = "S8-03"
 text = "A file on OneDrive imports, and the original is unchanged (size and modified time). _(Windows CI checks another drive, a network share, accents and spaces, and read-only originals.)_"
 place = "Editor"
-route = "journey"
-ticket = 536
+route = "person-hardware"
+ticket = 543
 evidence = ["screen"]
 
 [[check]]
@@ -6079,7 +6079,7 @@ id = "S8.27"
 group = "S8-06"
 text = "Opening the test project after the update: the saved cut opens as it was, all cuts and no transitions, and the channel's **Default transition** reads Crossfade, 0.5 s."
 place = "Editor"
-route = "journey"
+route = "ci"
 ticket = 536
 evidence = ["screen", "state"]
 
@@ -6148,7 +6148,7 @@ id = "S8.43"
 group = "S8-07"
 text = "**Existing channel.** The channel made before the update (S1.14) reads **Motion on stills: None** and **Strength: Medium**. Only with a video from before the setting existed: in **Edit** its stills do not move, and a render made before it still shows as current on **Render**."
 place = "Editor, Render"
-route = "journey"
+route = "ci"
 ticket = 536
 evidence = ["screen"]
 
@@ -6200,7 +6200,7 @@ evidence = ["screen"]
 [[check]]
 id = "S8.49"
 group = "S8-07"
-text = "**Odd file names.** Import a picture named like `it's [test], 100%.png`, put it on V1 with a motion, preview it and render it."
+text = "**Odd file names.** Import a film named like `it's [test], 100%.mp4`, put it on V1, preview it and render it."
 place = "Editor, Render"
 route = "journey"
 ticket = 536
@@ -6217,7 +6217,7 @@ id = "S8.50"
 group = "S8-08"
 text = "**Existing channel.** The channel made before the update (S1.14) reads **Spoken word: Off**. Only with a video from before the setting existed: its captions show whole, as before, and a render made before it still shows as current."
 place = "Editor, Render"
-route = "journey"
+route = "ci"
 ticket = 536
 evidence = ["screen"]
 
@@ -6274,7 +6274,7 @@ title = "Edge cases (#20)"
 [[check]]
 id = "S8.35"
 group = "S8-09"
-text = "Disable the sound device and press Play: the preview plays on the wall clock with a \"no sound\" note."
+text = "With no sound device, press Play: the preview plays on the wall clock with a \"no sound\" note."
 place = "Editor"
 route = "journey"
 ticket = 536
@@ -6298,7 +6298,7 @@ setup = "A TypeSafe key."
 [[check]]
 id = "S8.37"
 group = "S8-10"
-text = "**Suggest cuts**: the job runs with progress; pins appear with varied scores and sensible reasons (sentence ends above mid-sentence pauses). Costs shows the TypeSafe call(s) under \"Cut suggestions\"."
+text = "**Suggest cuts**: the job runs with progress; pins appear with varied scores and sensible reasons (sentence ends above mid-sentence pauses). Costs shows what the TypeSafe call(s) cost, and Jobs the job under \"Cut suggestions\"."
 place = "Editor, Jobs, Costs"
 route = "journey"
 ticket = 536
@@ -6352,7 +6352,7 @@ evidence = ["screen"]
 [[check]]
 id = "S8.42"
 group = "S8-10"
-text = "With suggestions on, Tab moves between pins and A and R act on the focused pin; with them off, Tab behaves as before."
+text = "With suggestions on, N moves between pins and A and R act on the pin in hand; with them off, Tab behaves as before."
 place = "Editor"
 route = "journey"
 ticket = 536
@@ -6379,7 +6379,7 @@ id = "S9.02"
 group = "S9-01"
 text = "If a GPU encoder fails mid-render (old driver, or the GPU busy with a game), the file still renders in software, and the last-file line shows the software encoder."
 place = "Render"
-route = "journey"
+route = "ci"
 ticket = 536
 evidence = ["screen"]
 
@@ -6406,8 +6406,8 @@ id = "S9.14"
 group = "S9-01"
 text = "**Motion on stills (#180).** Render a Short (1080×1920) with motion: it plays smoothly in your usual player and is as long as the review says. Note the render time, and the time for the same cut with every still at **None**: the reference-machine cost of motion for ADR-0019. Watch peak memory in Task Manager during a Long render (16:9, 60 or more stills)."
 place = "Render"
-route = "journey"
-ticket = 536
+route = "person-hardware"
+ticket = 543
 evidence = ["screen", "video"]
 
 [[check]]
@@ -6438,9 +6438,10 @@ id = "S9.10"
 group = "S9-02"
 text = "Each field's Copy button pastes correctly into the network's real upload form; for TikTok and Instagram the hashtags are already in the caption."
 place = "Publish"
-route = "journey"
-ticket = 536
+route = "real-account"
+ticket = 543
 evidence = ["screen"]
+network_only = true
 
 [[check]]
 id = "S9.11"
@@ -8042,7 +8043,7 @@ evidence = ["screen"]
 [[check]]
 id = "S12.54"
 group = "S12-08"
-text = "Editor: **Editor tour** (with New) shows once the cut has something; Shift+F1 starts it and pauses playback. It reads well over the editor in Paper or Sand and in high contrast. Finishing part 1 offers part 2. Esc midway, then the tour button, returns to that step. The title bar's buttons work during the tour."
+text = "Editor: **Editor tour** (with New) shows once the cut has something; Shift+F1 starts it and pauses playback. It reads well over the editor in Paper or Sand and in high contrast. Finishing part 1 offers part 2. Esc midway, then the tour button, returns to that step. The title bar's buttons work during the tour: **Appearance** closes it, and the tour button goes back to its step."
 place = "Editor, Title bar, Guide"
 route = "journey"
 ticket = 536
@@ -8785,7 +8786,7 @@ evidence = ["screen"]
 [[check]]
 id = "S12.130"
 group = "S12-18"
-text = "On Render, while the card reads **To compose**, the review says the end card must be composed first and no target can be rendered. Compose it (Scenes, **Compose picture**) and the render starts."
+text = "On Render, while the card reads **To compose**, the review says the end card must be composed first and no target can be rendered. Compose it (**Compose now** there, or **Compose picture** on Scenes) and the render starts."
 place = "Render, Scenes"
 route = "journey"
 ticket = 536
@@ -10346,7 +10347,7 @@ evidence = ["screen"]
 [[check]]
 id = "S12.296"
 group = "S12-36"
-text = "**Smooth with AI** opens the panel. Only models that end on a frame are listed (Kling 3.0, Kling 2.6/2.5 Turbo at 1080p, Higgsfield's), with the channel's model first. **Length** steps only through lengths that fit the cut, and the price line follows the length. A cut between two very short clips says they are too short. Without any such key it says to set one up in Settings."
+text = "**Smooth with AI** opens the panel. Only models that end on a frame are listed (Kling 3.0, O3 and 4.0, Kling 2.6/2.5 Turbo at 1080p, Seedance, MiniMax, Higgsfield's), with the channel's model first. **Length** steps only through lengths that fit the cut, and the price line follows the length. A cut between two very short clips says they are too short. Without any such key it says to set one up in Settings."
 place = "Editor"
 route = "journey"
 ticket = 536
@@ -12317,7 +12318,7 @@ evidence = ["screen"]
 [[check]]
 id = "S12.505"
 group = "S12-54"
-text = "**Add a declared import** opens the Windows file dialog titled *Choose a picture or footage to declare*. Pick a JPEG photo: a form opens with the file's name, the basis (Publisher's content rules, Press kit, Permission granted, My own, Other), its detail field, the credit line, the notice and *I declare I may use this file on this basis.* **Declare** (pt-BR: *Declarar*) is refused, with the reason under the form, until the box is ticked, a credit line is typed (not for My own) and the detail is filled (an `https://` address for Publisher's content rules and Press kit, who granted it for Permission granted, what it is for Other). The picture is then listed with its basis, credit and notice, and *Pictures reach the timeline in a later version of Bardo.*"
+text = "**Add a declared import** opens the Windows file dialog titled *Choose a picture or footage to declare*. Pick a JPEG photo: a form opens with the file's name, the basis (Publisher's content rules, Press kit, Permission granted, My own, Other), its detail field, the credit line, the notice and *I declare I may use this file on this basis.* **Declare** (pt-BR: *Declarar*) is refused, with the reason in the form, over its buttons, until the box is ticked, a credit line is typed (not for My own) and the detail is filled (an `https://` address for Publisher's content rules and Press kit, who granted it for Permission granted, what it is for Other). The picture is then listed with its basis, credit and notice, and *Pictures reach the timeline in a later version of Bardo.*"
 place = "Editor"
 route = "journey"
 ticket = 536
@@ -12335,7 +12336,7 @@ evidence = ["screen", "state"]
 [[check]]
 id = "S12.507"
 group = "S12-54"
-text = "Import footage in the editor the usual way and place it on the cut. On the dossier's Media tab it is listed as your own, with a line saying to take it off the cut before declaring another basis, and **Declare another basis** (pt-BR: *Declarar outra base*). Declaring Press kit for it is refused, naming the cut; declaring it as your own works, and its **Remove** is disabled, with the reason in its tooltip."
+text = "Import footage in the editor the usual way and place it on the cut. On the dossier's Media tab it is listed as your own, with **Declare another basis** (pt-BR: *Declarar outra base*). Declaring Press kit for it works while it is on the cut: it moves to **Declared imports** with its credit and the cut keeps it, and its **Remove** is disabled there, with the reason in its tooltip."
 place = "Editor, Dossier"
 route = "journey"
 ticket = 536
@@ -14121,7 +14122,7 @@ evidence = ["screen", "state"]
 [[check]]
 id = "S12.692"
 group = "S12-76"
-text = "The help button's menu (**?**) › **Ask Bardo…** opens the same panel; on the Guide it puts the keyboard in the Guide's own field (no panel); in the editor, Ctrl+F1 does nothing and the menu opens the Guide over the editor."
+text = "The help button's menu (**?**) › **Ask Bardo…** opens the same panel; on the Guide it puts the keyboard in the Guide's own field (no panel); in the editor, which has no **?**, Ctrl+F1 does nothing and the row **Ask Bardo** of Ctrl+K opens the Guide over it, with the same menu."
 place = "Editor, Ask Bardo, Guide"
 route = "journey"
 ticket = 536
@@ -22182,7 +22183,7 @@ evidence = ["screen"]
 
 [[check]]
 id = "Q877.03"
-text = "With nothing selected, the panel's heading is **The cut** (**O corte** in Portuguese), with the length, the finish and the captions' style; a caption style chosen there changes every caption, and **Ctrl+Z** takes it back. The bin has the tabs **Scenes** and **Media** only. A composed scene with no clip yet shows a film icon with **To compose**, and a scene waiting for its clip shows **No clip**."
+text = "With nothing selected, the panel's heading is **The cut** (**O corte** in Portuguese), with the length, the finish and the captions' style; a caption style chosen there changes every caption, and **Ctrl+Z** takes it back. The bin has the tabs **Scenes**, **Text and rhythm** (where there is one) and **Media** only. A composed scene with no clip yet shows an icon with **To compose**, and a scene waiting for its clip shows **No clip**."
 place = "Editor"
 route = "journey"
 ticket = 536
@@ -22198,7 +22199,7 @@ evidence = ["screen"]
 
 [[check]]
 id = "Q877.05"
-text = "**Editor tour** at 1000 x 700 with the keyboard alone: **→** and **Enter** go from the first step to the last, **←** goes back, and the playhead does not move. At **Retention over the cut**, whose tool waits in the menu at that width, **⋯** is lit."
+text = "**Editor tour** at 1000 x 700 with the keyboard alone: **→** and **Enter** go from the first step to the last, **←** goes back, and the playhead does not move. At **Captions**, in the second part, whose switch waits in the menu at that width, **⋯** is lit."
 place = "Editor"
 route = "journey"
 ticket = 536
@@ -24763,7 +24764,7 @@ evidence = ["screen", "state", "file"]
 
 [[check]]
 id = "Q863.02"
-text = "A long video, a video whose idea has no first line and a loose one start with it off. The first line typed shows for 3 seconds; one of 150 characters is shortened to whole sentences or to words with an ellipsis. So does a new Short whose first scene is composed or custom, and turned on there the tab says a scene under the line has text of its own. An ad's editor has no **Text and rhythm** tab."
+text = "A long video, a video whose idea has no first line and a loose one start with it off. The first line typed shows for 3 seconds; one of 150 characters is shortened to whole sentences or to words with an ellipsis. So does a new Short whose first scene is composed, and turned on there the tab says a scene under the line has text of its own. An ad's editor has no **Text and rhythm** tab."
 place = "Editor"
 route = "journey"
 ticket = 536
@@ -24831,7 +24832,7 @@ evidence = ["screen", "state"]
 
 [[check]]
 id = "Q475.02"
-text = "With the list open, one of those stills gets a zoom and the other is split and its second half swapped for another picture: each leaves the list at once, the line above the timeline goes with the last one, and Undo brings them back. A still split in two and left alone stays one stretch."
+text = "With the list open, one of those stills gets a zoom and the other is split and its second half moved past the next picture: each leaves the list at once, the line above the timeline goes with the last one, and Undo brings them back. A still split in two and left alone stays one stretch."
 place = "Editor"
 route = "journey"
 ticket = 536
@@ -25680,7 +25681,7 @@ why = "The render is the stage's own job on the bundled ffmpeg: nothing here nee
 
 [[check]]
 id = "Q508.01"
-text = "A video with a YouTube and a Kick account, **Run ahead…** with **Render** as last stage and **Compose the music** off, started at the script: after the clips the line says it is checking the cut, then that it renders, with one job marked **Run ahead** in Jobs that costs nothing. It ends as reached, both files play, no other network has one, and Bardo stays responsive through the check."
+text = "A video with a YouTube and a Kick account, **Run ahead…** with **Render** as last stage and **Compose the music** off, started once its scenes are drawn: the line says it is checking the cut, then that it renders, with one job marked **Run ahead** in Jobs that costs nothing. It ends as reached, both files play, no other network has one, and Bardo stays responsive through the check."
 place = "Videos, Render, Jobs, Costs"
 route = "journey"
 ticket = 536
