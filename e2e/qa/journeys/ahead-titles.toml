@@ -1,0 +1,303 @@
+about = "A run ahead writes the post texts with an engine that answers, one that refuses the key, one that does not answer, and with no key"
+seed = "showcase"
+window = { width = 1260, height = 1000 }
+every_look = false
+prepare = [["save-keys"], ["save-app-credentials"], ["write", "DELETE FROM project_key"], ["write", "DELETE FROM network_account WHERE network NOT IN ('youtube', 'tiktok', 'instagram_reels')"], ["write", "UPDATE dossier_entry SET state = 'confirmed' WHERE video_project_id = (SELECT id FROM video_project WHERE title = 'The probe that never came back')"], ["write", "UPDATE scene SET pending_file = NULL, pending_generation_id = NULL WHERE plan_id = (SELECT id FROM scene_plan WHERE project_id = (SELECT id FROM video_project WHERE title = 'The probe that never came back'))"], ["write", "UPDATE scene_clip SET slot = 'current' WHERE plan_id = (SELECT id FROM scene_plan WHERE project_id = (SELECT id FROM video_project WHERE title = 'The probe that never came back'))"], ["write", "DELETE FROM capture WHERE project_id = (SELECT id FROM video_project WHERE title = 'The probe that never came back')"], ["write", "UPDATE narration SET source = 'generated', recording_name = NULL, aligner = NULL, model = 'eleven_multilingual_v2', billed_characters = 260 WHERE project_id = (SELECT id FROM video_project WHERE title = 'The probe that never came back')"], ["write", "UPDATE video_project SET spend_cap_kind = 'off'"], ["write", "DELETE FROM budget"], ["write", "DELETE FROM project_budget"], ["render", "all"], ["write", "DELETE FROM video_metadata WHERE project_id = (SELECT id FROM video_project WHERE title = 'The probe that never came back')"]]
+cassettes = ["run-posts-probe:4", "jev-title:1", "jev-answers-wrong-key:1", "jev-answers-overloaded"]
+upkeep = ["find-preview-nasa", "find-preview-commons", "find-preview-commons-clip", "find-preview-pexels", "find-preview-pixabay", "youtube-account-read", "youtube-numbers", "instagram-numbers", "tiktok-numbers", "youtube-video-numbers"]
+
+[[journey]]
+id = "ahead-title-picked"
+about = "The engine picks the second title, and it is the one exported"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for The probe that never came back"
+type = "the probe that"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "the probe that" },
+    { shows = { name = "The probe that never came back", role = "text" } },
+    { hides = { name = "World", role = "text" } },
+]
+
+[[journey.step]]
+do = "Open The probe that never came back"
+click = { name = "The probe that never came back", role = "text" }
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Open the form of a run ahead"
+click = { name = "Run ahead…", role = "button" }
+until = [
+    { shows = { name = "Start", role = "button" } },
+    { chosen = { name = "Publish", role = "button" } },
+]
+
+[[journey.step]]
+do = "Roll the form to its end"
+only_the_picture = "the form is scrolled"
+wheel = { over = { role = "window", at = [0.58, 0.6] }, notches = -30 }
+
+[[journey.step]]
+do = "Accept the risks"
+click = { name = "I accept these risks", role = "checkbox" }
+until = [{ chosen = { name = "I accept these risks", role = "checkbox" } }]
+
+[[journey.step]]
+do = "Start it"
+click = { name = "Start", role = "button" }
+within = 60
+until = [
+    { hides = { name = "Start", role = "button" } },
+    { query = "SELECT state FROM run_ahead WHERE project_id = (SELECT id FROM video_project WHERE title = 'The probe that never came back') ORDER BY started_at DESC LIMIT 1", is = "reached" },
+]
+
+[[journey.step]]
+do = "Open Publish"
+click = { starts = "Publish · ", role = "tabitem" }
+until = [{ chosen = { starts = "Publish · ", role = "tabitem" } }]
+evidence = [
+    { check = "Q861.03", expect = [{ query = "SELECT title FROM video_metadata WHERE network = 'youtube'", is = "The quiet morning a lost probe phoned home" }, { asked = "jev-title", times = 1 }, { query = "SELECT count(*) FROM job WHERE kind = 'metadata' AND state = 'done'", is = "1" }], files = ["{exports}/**/metadata.txt"] },
+]
+
+[[journey.step]]
+do = "Close Bardo"
+bardo = "close"
+
+[[journey.step]]
+do = "Forget the run ahead"
+harness = ["write", "DELETE FROM run_ahead"]
+
+[[journey.step]]
+do = "Forget its post texts"
+harness = ["write", "DELETE FROM video_metadata WHERE project_id = (SELECT id FROM video_project WHERE title = 'The probe that never came back')"]
+
+[[journey.step]]
+do = "Open Bardo"
+bardo = "open"
+
+[[journey]]
+id = "ahead-title-key-refused"
+about = "The key is refused: the first title stays"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for The probe that never came back"
+type = "the probe that"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "the probe that" },
+    { shows = { name = "The probe that never came back", role = "text" } },
+    { hides = { name = "World", role = "text" } },
+]
+
+[[journey.step]]
+do = "Open The probe that never came back"
+click = { name = "The probe that never came back", role = "text" }
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Open the form of a run ahead"
+click = { name = "Run ahead…", role = "button" }
+until = [
+    { shows = { name = "Start", role = "button" } },
+    { chosen = { name = "Publish", role = "button" } },
+]
+
+[[journey.step]]
+do = "Roll the form to its end"
+only_the_picture = "the form is scrolled"
+wheel = { over = { role = "window", at = [0.58, 0.6] }, notches = -30 }
+
+[[journey.step]]
+do = "Accept the risks"
+click = { name = "I accept these risks", role = "checkbox" }
+until = [{ chosen = { name = "I accept these risks", role = "checkbox" } }]
+
+[[journey.step]]
+do = "Start it"
+click = { name = "Start", role = "button" }
+within = 60
+until = [
+    { hides = { name = "Start", role = "button" } },
+    { query = "SELECT state FROM run_ahead WHERE project_id = (SELECT id FROM video_project WHERE title = 'The probe that never came back') ORDER BY started_at DESC LIMIT 1", is = "reached" },
+]
+
+[[journey.step]]
+do = "Open Publish"
+click = { starts = "Publish · ", role = "tabitem" }
+until = [{ chosen = { starts = "Publish · ", role = "tabitem" } }]
+evidence = [
+    { check = "Q861.03", expect = [{ query = "SELECT title FROM video_metadata WHERE network = 'youtube'", is = "A probe went silent. This is who heard it" }, { asked = "jev-answers-wrong-key", times = 1 }, { query = "SELECT count(*) FROM job WHERE kind = 'metadata' AND state = 'done'", is = "2" }], files = ["{exports}/**/metadata.txt"] },
+]
+
+[[journey.step]]
+do = "Close Bardo"
+bardo = "close"
+
+[[journey.step]]
+do = "Forget the run ahead"
+harness = ["write", "DELETE FROM run_ahead"]
+
+[[journey.step]]
+do = "Forget its post texts"
+harness = ["write", "DELETE FROM video_metadata WHERE project_id = (SELECT id FROM video_project WHERE title = 'The probe that never came back')"]
+
+[[journey.step]]
+do = "Open Bardo"
+bardo = "open"
+
+[[journey]]
+id = "ahead-title-no-answer"
+about = "The engine does not answer: the first title stays"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for The probe that never came back"
+type = "the probe that"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "the probe that" },
+    { shows = { name = "The probe that never came back", role = "text" } },
+    { hides = { name = "World", role = "text" } },
+]
+
+[[journey.step]]
+do = "Open The probe that never came back"
+click = { name = "The probe that never came back", role = "text" }
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Open the form of a run ahead"
+click = { name = "Run ahead…", role = "button" }
+until = [
+    { shows = { name = "Start", role = "button" } },
+    { chosen = { name = "Publish", role = "button" } },
+]
+
+[[journey.step]]
+do = "Roll the form to its end"
+only_the_picture = "the form is scrolled"
+wheel = { over = { role = "window", at = [0.58, 0.6] }, notches = -30 }
+
+[[journey.step]]
+do = "Accept the risks"
+click = { name = "I accept these risks", role = "checkbox" }
+until = [{ chosen = { name = "I accept these risks", role = "checkbox" } }]
+
+[[journey.step]]
+do = "Start it"
+click = { name = "Start", role = "button" }
+within = 60
+until = [
+    { hides = { name = "Start", role = "button" } },
+    { query = "SELECT state FROM run_ahead WHERE project_id = (SELECT id FROM video_project WHERE title = 'The probe that never came back') ORDER BY started_at DESC LIMIT 1", is = "reached" },
+]
+
+[[journey.step]]
+do = "Open Publish"
+click = { starts = "Publish · ", role = "tabitem" }
+until = [{ chosen = { starts = "Publish · ", role = "tabitem" } }]
+evidence = [
+    { check = "Q861.03", expect = [{ query = "SELECT title FROM video_metadata WHERE network = 'youtube'", is = "A probe went silent. This is who heard it" }, { asked = "jev-answers-overloaded" }, { query = "SELECT count(*) FROM job WHERE kind = 'metadata' AND state = 'done'", is = "3" }], files = ["{exports}/**/metadata.txt"] },
+]
+
+[[journey.step]]
+do = "Close Bardo"
+bardo = "close"
+
+[[journey.step]]
+do = "Forget the run ahead"
+harness = ["write", "DELETE FROM run_ahead"]
+
+[[journey.step]]
+do = "Forget its post texts"
+harness = ["write", "DELETE FROM video_metadata WHERE project_id = (SELECT id FROM video_project WHERE title = 'The probe that never came back')"]
+
+[[journey.step]]
+do = "Open Bardo"
+bardo = "open"
+
+[[journey]]
+id = "ahead-title-no-key"
+about = "With the TypeSafe key removed: the first title stays, and nothing is asked"
+
+[[journey.step]]
+do = "Open Settings"
+click = { name = "Settings", role = "tabitem" }
+until = [{ shows = { name = "Change: TypeSafe (JEV)", role = "button" } }]
+
+[[journey.step]]
+do = "Open TypeSafe's row"
+click = { name = "Change: TypeSafe (JEV)", role = "button" }
+until = [{ shows = { name = "Remove", role = "button" } }]
+
+[[journey.step]]
+do = "Remove its key"
+click = { name = "Remove", role = "button" }
+until = [{ hides = { name = "Remove", role = "button" } }]
+evidence = [{ check = "Q861.03" }]
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for The probe that never came back"
+type = "the probe that"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "the probe that" },
+    { shows = { name = "The probe that never came back", role = "text" } },
+    { hides = { name = "World", role = "text" } },
+]
+
+[[journey.step]]
+do = "Open The probe that never came back"
+click = { name = "The probe that never came back", role = "text" }
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Open the form of a run ahead"
+click = { name = "Run ahead…", role = "button" }
+until = [
+    { shows = { name = "Start", role = "button" } },
+    { chosen = { name = "Publish", role = "button" } },
+]
+
+[[journey.step]]
+do = "Roll the form to its end"
+only_the_picture = "the form is scrolled"
+wheel = { over = { role = "window", at = [0.58, 0.6] }, notches = -30 }
+
+[[journey.step]]
+do = "Accept the risks"
+click = { name = "I accept these risks", role = "checkbox" }
+until = [{ chosen = { name = "I accept these risks", role = "checkbox" } }]
+
+[[journey.step]]
+do = "Start it"
+click = { name = "Start", role = "button" }
+within = 60
+until = [
+    { hides = { name = "Start", role = "button" } },
+    { query = "SELECT state FROM run_ahead WHERE project_id = (SELECT id FROM video_project WHERE title = 'The probe that never came back') ORDER BY started_at DESC LIMIT 1", is = "reached" },
+]
+
+[[journey.step]]
+do = "Open Publish"
+click = { starts = "Publish · ", role = "tabitem" }
+until = [{ chosen = { starts = "Publish · ", role = "tabitem" } }]
+evidence = [
+    { check = "Q861.03", expect = [{ query = "SELECT title FROM video_metadata WHERE network = 'youtube'", is = "A probe went silent. This is who heard it" }, { asked = "jev-answers-overloaded", times = 0 }, { query = "SELECT count(*) FROM job WHERE kind = 'metadata' AND state = 'done'", is = "4" }], files = ["{exports}/**/metadata.txt"] },
+]

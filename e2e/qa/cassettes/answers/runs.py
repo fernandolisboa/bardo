@@ -72,6 +72,7 @@ PROBE = [
     post("x", "", "A probe went quiet in 1977. Decades later the antennas heard it again.", ("space",)),
     post("kick", "A probe went silent. This is who heard it", "The story of the probe that never came back, and of who was listening."),
 ]
+PROBE_SHORT = [*(text for text in PROBE if text is not PROBE_TIKTOK), post("tiktok", "", "Nobody expected it to answer. It did.", ("space", "probe"))]
 
 MUSIC = "Slow, sparse documentary score for a story of 1961. Low strings, a distant piano, a muted pulse under it. Melancholy, never grand. No vocals."
 
@@ -142,9 +143,10 @@ TEXTS = [
      {f"{SCHEMA}/posts": "{ present = true }", f"{SCHEMA}/ad": "{ present = false }"}, {"posts": [YOUTUBE, TIKTOK, REELS, X, KICK]}, 10_000),
     ("run-posts-long", "Claude post texts of the probe's video, TikTok's over its limit", None,
      {f"{SCHEMA}/posts": "{ present = true }", f"{SCHEMA}/ad": "{ present = false }"}, {"posts": PROBE}),
-    ("run-posts-waiting", "Claude post texts of the probe's video, slow enough for its accounts to change meanwhile", None,
-     {f"{SCHEMA}/posts": "{ present = true }", f"{SCHEMA}/ad": "{ present = false }"},
-     {"posts": [*(text for text in PROBE if text is not PROBE_TIKTOK), {**PROBE_TIKTOK, "description": "Nobody expected it to answer. It did."}]}, 40_000),
+    ("run-posts-probe", "Claude post texts of the probe's video, every one within its limit", None,
+     {f"{SCHEMA}/posts": "{ present = true }", f"{SCHEMA}/ad": "{ present = false }"}, {"posts": PROBE_SHORT}),
+    ("run-posts-waiting", "The same, slow enough for the accounts of the video to change meanwhile", None,
+     {f"{SCHEMA}/posts": "{ present = true }", f"{SCHEMA}/ad": "{ present = false }"}, {"posts": PROBE_SHORT}, 60_000),
     ("run-posts-no-tiktok", "Claude post texts of the cosmonaut's video with none for TikTok", None,
      {f"{SCHEMA}/posts": "{ present = true }", f"{SCHEMA}/ad": "{ present = false }"}, {"posts": [YOUTUBE, REELS, X, KICK]}),
     ("run-post-notes", "Claude check of the post texts of the cosmonaut's video: one serious note and one minor", None,
