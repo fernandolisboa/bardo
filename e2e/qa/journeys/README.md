@@ -113,7 +113,7 @@ Reviewers get `qa-evidence`: nothing in it, names included, says what the harnes
 - What a pop-up's own box scrolls out of sight still has a place inside the window, so the runner clicks there, on what is behind: `wheel` over the box first.
 - Typing is not instant: the list under a field follows letter by letter, and what a step waits for may hold before the last one. Wait for the field too (`{ field = …, is = "the whole text" }`), or the next step acts on a list that still moves.
 - Windows plays a release build: what only a development copy offers (*3D scenes* in Settings and in the Guide, until the installed Bardo offers them) is not there, although the local player, a debug build, shows it.
-- While a video plays, a step on Windows takes up to twenty seconds. Don't pause a video at a moment: let it play to its end, and wait for *Pause* to leave.
+- While a video plays, a step on Windows takes from four to twenty seconds, and a short video is over two steps later. To show it playing, click *Play* and then *Pause*, with nothing between; near its end, wait for *Pause* to leave by itself.
 - What loads by itself moves what is under it: in the form of a composed scene, wait for the line about browsers to leave before a click.
 - A theme of high contrast or of the terminal brings its own accent, so *Accent* is not in the Appearance panel; Caderno folds the channel of a video's header into “+11”, its narrow window has a menu in place of the rail, and it opens a scene in the list, not beside it. Say `not_in` or `only_in` where a step meets one.
 - A file's recordings have to be asked for in every look its journeys run in: paid journeys go in a file with no `look` evidence, and `every_look = false` where no look changes their result.

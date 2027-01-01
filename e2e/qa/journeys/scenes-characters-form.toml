@@ -201,9 +201,8 @@ click = { name = "Play", role = "button" }
 until = [{ shows = { name = "Pause", pt = "Pausar", role = "button" } }]
 
 [[journey.step]]
-do = "Let it play to its end"
-within = 90
-hover = { name = "Open the edit", role = "button" }
+do = "Pause it"
+click = { name = "Pause", pt = "Pausar", role = "button" }
 until = [{ hides = { name = "Pause", pt = "Pausar", role = "button" } }]
 evidence = [{ check = "Q826.04", video = true, since = 2 }]
 
@@ -286,9 +285,8 @@ click = { name = "Play", role = "button" }
 until = [{ shows = { name = "Pause", pt = "Pausar", role = "button" } }]
 
 [[journey.step]]
-do = "Let it play to its end"
-within = 90
-hover = { name = "Open the edit", role = "button" }
+do = "Pause it"
+click = { name = "Pause", pt = "Pausar", role = "button" }
 until = [{ hides = { name = "Pause", pt = "Pausar", role = "button" } }]
 evidence = [{ check = "Q826.04", video = true, since = 2 }]
 
@@ -499,9 +497,8 @@ click = { name = "Play", role = "button" }
 until = [{ shows = { name = "Pause", pt = "Pausar", role = "button" } }]
 
 [[journey.step]]
-do = "Let it play to its end"
-within = 90
-hover = { name = "Open the edit", role = "button" }
+do = "Pause it"
+click = { name = "Pause", pt = "Pausar", role = "button" }
 until = [{ hides = { name = "Pause", pt = "Pausar", role = "button" } }]
 evidence = [{ check = "Q826.04", video = true, since = 2 }]
 
@@ -584,8 +581,7 @@ click = { name = "Play", role = "button" }
 until = [{ shows = { name = "Pause", pt = "Pausar", role = "button" } }]
 
 [[journey.step]]
-do = "Let it play to its end"
-within = 90
-hover = { name = "Open the edit", role = "button" }
+do = "Pause it"
+click = { name = "Pause", pt = "Pausar", role = "button" }
 until = [{ hides = { name = "Pause", pt = "Pausar", role = "button" } }]
 evidence = [{ check = "Q826.04", video = true, since = 2 }]
