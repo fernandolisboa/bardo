@@ -1,0 +1,32 @@
+about = "The search on a Brazilian keyboard, whose accents are keys of their own"
+seed = "showcase"
+every_look = false
+window = { width = 1260, height = 780, keyboard = "00010416" }
+
+[[journey]]
+id = "search-accents"
+about = "Writes with the cedilla and with dead keys, and without them"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “configurações” key by key"
+places = ["2E", "18", "31", "21", "17", "22", "16", "13", "1E", "27", "28", "18", "12", "1F"]
+until = [{ field = { name = "Search or go to…", role = "edit" }, is = "configurações" }]
+evidence = [
+    { check = "S12.846", expect = [{ field = { name = "Search or go to…", role = "edit" }, is = "configurações" }] },
+]
+
+[[journey.step]]
+do = "Empty the field"
+press = "escape"
+until = [{ field = { name = "Search or go to…", role = "edit" }, is = "" }]
+
+[[journey.step]]
+do = "Write “é”"
+places = ["1A", "12"]
+until = [{ field = { name = "Search or go to…", role = "edit" }, is = "é" }]
+evidence = [{ check = "S12.846" }]

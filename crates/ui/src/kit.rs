@@ -144,7 +144,7 @@ pub use refusal::{
 pub use sections::{inspector_heading, inspector_section, notice_line, state, unseen_eye};
 pub use sheet::{SheetWords, reading_column, sheet, sheet_mark, sheet_state};
 pub use sought::{seek, sought, stop_seeking};
-pub use spoken::{As, Spoken, about, called, row_name, with_label};
+pub use spoken::{As, Spoken, about, called, option_name, row_name, with_label};
 pub use steps::steps;
 pub use stock::{
     Tipped, checkbox, checkbox_alone, dated, menu_item, menu_item_held, progress, tip,
@@ -827,6 +827,10 @@ impl SearchableListItem for FilterChoice {
 
     fn title(&self) -> SharedString {
         self.title.clone()
+    }
+
+    fn render(&self, _: &mut Window, _: &mut App) -> impl IntoElement {
+        option_name(self.title())
     }
 
     fn value(&self) -> &ProjectFilter {

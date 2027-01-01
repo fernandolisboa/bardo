@@ -1,0 +1,591 @@
+about = "Every place of the navigation, as it opens"
+seed = "showcase"
+window = { width = 1260, height = 780 }
+
+[[journey]]
+id = "places-work"
+about = "Opens the places of the project, one after the other"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “Ideas”"
+type = "Ideas"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "Ideas" },
+    { shows = { name = "Ideas", role = "text" } },
+]
+not_in = ["pt-BR"]
+
+[[journey.step]]
+do = "Write “Ideias”"
+type = "Ideias"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "Ideias" },
+    { shows = { name = "Ideas", role = "text" } },
+]
+only_in = ["pt-BR"]
+
+[[journey.step]]
+do = "Open Ideas"
+press = "enter"
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+evidence = [
+    { check = "G01.01", look = true },
+    { check = "G09.01", look = true },
+    { check = "Q529.01", look = true },
+    { check = "S12.17", look = true },
+    { check = "G01.02", look = true },
+    { check = "S12.154", look = true },
+    { check = "Q985.01", look = true },
+]
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “Videos”"
+type = "Videos"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "Videos" },
+    { shows = { name = "Videos", role = "text" } },
+]
+not_in = ["pt-BR"]
+
+[[journey.step]]
+do = "Write “Vídeos”"
+type = "Vídeos"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "Vídeos" },
+    { shows = { name = "Videos", role = "text" } },
+]
+only_in = ["pt-BR"]
+
+[[journey.step]]
+do = "Open Videos"
+press = "enter"
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+evidence = [
+    { check = "G01.01", look = true },
+    { check = "G09.01", look = true },
+    { check = "Q529.01", look = true },
+    { check = "S12.17", look = true },
+    { check = "S12.704", look = true },
+    { check = "S12.821", look = true },
+    { check = "S12.816", look = true },
+    { check = "Q985.01", look = true },
+]
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “Highlights”"
+type = "Highlights"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "Highlights" },
+    { shows = { name = "Highlights", role = "text" } },
+]
+not_in = ["pt-BR"]
+
+[[journey.step]]
+do = "Write “Cortes”"
+type = "Cortes"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "Cortes" },
+    { shows = { name = "Highlights", role = "text" } },
+]
+only_in = ["pt-BR"]
+
+[[journey.step]]
+do = "Open Highlights"
+press = "enter"
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+evidence = [
+    { check = "G01.01", look = true },
+    { check = "G09.01", look = true },
+    { check = "Q529.01", look = true },
+    { check = "S12.17", look = true },
+    { check = "Q931.04", look = true },
+]
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “World”"
+type = "World"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "World" },
+    { shows = { name = "World", role = "text" } },
+]
+not_in = ["pt-BR"]
+
+[[journey.step]]
+do = "Write “Mundo”"
+type = "Mundo"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "Mundo" },
+    { shows = { name = "World", role = "text" } },
+]
+only_in = ["pt-BR"]
+
+[[journey.step]]
+do = "Open World"
+press = "enter"
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+evidence = [
+    { check = "G01.01", look = true },
+    { check = "G09.01", look = true },
+    { check = "Q529.01", look = true },
+    { check = "S12.17", look = true },
+    { check = "S12.654", look = true },
+    { check = "S12.655", look = true },
+    { check = "S12.812", look = true },
+]
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “Styles”"
+type = "Styles"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "Styles" },
+    { shows = { name = "Styles", role = "text" } },
+]
+not_in = ["pt-BR"]
+
+[[journey.step]]
+do = "Write “Estilos”"
+type = "Estilos"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "Estilos" },
+    { shows = { name = "Styles", role = "text" } },
+]
+only_in = ["pt-BR"]
+
+[[journey.step]]
+do = "Open Styles"
+press = "enter"
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+evidence = [
+    { check = "G01.01", look = true },
+    { check = "G09.01", look = true },
+    { check = "Q529.01", look = true },
+    { check = "S12.17", look = true },
+    { check = "S12.658", look = true },
+    { check = "S12.679", look = true },
+]
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “Narrators”"
+type = "Narrators"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "Narrators" },
+    { shows = { name = "Narrators", role = "text" } },
+]
+not_in = ["pt-BR"]
+
+[[journey.step]]
+do = "Write “Narradores”"
+type = "Narradores"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "Narradores" },
+    { shows = { name = "Narrators", role = "text" } },
+]
+only_in = ["pt-BR"]
+
+[[journey.step]]
+do = "Open Narrators"
+press = "enter"
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+evidence = [
+    { check = "G01.01", look = true },
+    { check = "G09.01", look = true },
+    { check = "Q529.01", look = true },
+    { check = "S12.17", look = true },
+    { check = "S12.813", look = true },
+    { check = "S12.820", look = true },
+]
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “Products”"
+type = "Products"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "Products" },
+    { shows = { name = "Products", role = "text" } },
+]
+not_in = ["pt-BR"]
+
+[[journey.step]]
+do = "Write “Produtos”"
+type = "Produtos"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "Produtos" },
+    { shows = { name = "Products", role = "text" } },
+]
+only_in = ["pt-BR"]
+
+[[journey.step]]
+do = "Open Products"
+press = "enter"
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+evidence = [
+    { check = "G01.01", look = true },
+    { check = "G09.01", look = true },
+    { check = "Q529.01", look = true },
+    { check = "S12.17", look = true },
+]
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “Templates”"
+type = "Templates"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "Templates" },
+    { shows = { name = "Templates", pt = "Modelos de prompt", role = "text" } },
+]
+not_in = ["pt-BR"]
+
+[[journey.step]]
+do = "Write “Modelos de prompt”"
+type = "Modelos de prompt"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "Modelos de prompt" },
+    { shows = { name = "Templates", pt = "Modelos de prompt", role = "text" } },
+]
+only_in = ["pt-BR"]
+
+[[journey.step]]
+do = "Open Templates"
+press = "enter"
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+evidence = [
+    { check = "G01.01", look = true },
+    { check = "G09.01", look = true },
+    { check = "Q529.01", look = true },
+    { check = "S12.17", look = true },
+    { check = "S12.814", look = true },
+]
+
+[[journey]]
+id = "places-rest"
+about = "Opens the other places"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “Channels and accounts”"
+type = "Channels and accounts"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "Channels and accounts" },
+    { shows = { name = "Channels and accounts", role = "text" } },
+]
+not_in = ["pt-BR"]
+
+[[journey.step]]
+do = "Write “Canais e contas”"
+type = "Canais e contas"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "Canais e contas" },
+    { shows = { name = "Channels and accounts", role = "text" } },
+]
+only_in = ["pt-BR"]
+
+[[journey.step]]
+do = "Open Channels and accounts"
+press = "enter"
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+evidence = [
+    { check = "G01.01", look = true },
+    { check = "G09.01", look = true },
+    { check = "Q529.01", look = true },
+    { check = "S12.17", look = true },
+    { check = "S12.677", look = true },
+    { check = "S12.154", look = true },
+    { check = "Q985.01", look = true },
+]
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “Performance”"
+type = "Performance"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "Performance" },
+    { shows = { name = "Performance", role = "text" } },
+]
+not_in = ["pt-BR"]
+
+[[journey.step]]
+do = "Write “Desempenho”"
+type = "Desempenho"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "Desempenho" },
+    { shows = { name = "Performance", role = "text" } },
+]
+only_in = ["pt-BR"]
+
+[[journey.step]]
+do = "Open Performance"
+press = "enter"
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+evidence = [
+    { check = "G01.01", look = true },
+    { check = "G09.01", look = true },
+    { check = "Q529.01", look = true },
+    { check = "S12.17", look = true },
+    { check = "Q985.01", look = true },
+]
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “Global library”"
+type = "Global library"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "Global library" },
+    { shows = { name = "Global library", role = "text" } },
+]
+not_in = ["pt-BR"]
+
+[[journey.step]]
+do = "Write “Biblioteca global”"
+type = "Biblioteca global"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "Biblioteca global" },
+    { shows = { name = "Global library", role = "text" } },
+]
+only_in = ["pt-BR"]
+
+[[journey.step]]
+do = "Open Global library"
+press = "enter"
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+evidence = [
+    { check = "G01.01", look = true },
+    { check = "G09.01", look = true },
+    { check = "Q529.01", look = true },
+    { check = "S12.17", look = true },
+    { check = "S12.684", look = true },
+]
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “Costs”"
+type = "Costs"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "Costs" },
+    { shows = { name = "Costs", role = "text" } },
+]
+not_in = ["pt-BR"]
+
+[[journey.step]]
+do = "Write “Custos”"
+type = "Custos"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "Custos" },
+    { shows = { name = "Costs", role = "text" } },
+]
+only_in = ["pt-BR"]
+
+[[journey.step]]
+do = "Open Costs"
+press = "enter"
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+evidence = [
+    { check = "G01.01", look = true },
+    { check = "G09.01", look = true },
+    { check = "Q529.01", look = true },
+    { check = "S12.17", look = true },
+    { check = "S12.821", look = true },
+    { check = "S12.670", look = true },
+    { check = "Q873.04", look = true },
+    { check = "Q985.01", look = true },
+]
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “Guide”"
+type = "Guide"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "Guide" },
+    { shows = { name = "Guide", role = "text" } },
+]
+not_in = ["pt-BR"]
+
+[[journey.step]]
+do = "Write “Guia”"
+type = "Guia"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "Guia" },
+    { shows = { name = "Guide", role = "text" } },
+]
+only_in = ["pt-BR"]
+
+[[journey.step]]
+do = "Open Guide"
+press = "enter"
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+evidence = [
+    { check = "G01.01", look = true },
+    { check = "G09.01", look = true },
+    { check = "Q529.01", look = true },
+    { check = "S12.17", look = true },
+]
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “Settings”"
+type = "Settings"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "Settings" },
+    { shows = { name = "Settings", role = "text" } },
+]
+not_in = ["pt-BR"]
+
+[[journey.step]]
+do = "Write “Configurações”"
+type = "Configurações"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "Configurações" },
+    { shows = { name = "Settings", role = "text" } },
+]
+only_in = ["pt-BR"]
+
+[[journey.step]]
+do = "Open Settings"
+press = "enter"
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+evidence = [
+    { check = "G01.01", look = true },
+    { check = "G09.01", look = true },
+    { check = "Q529.01", look = true },
+    { check = "S12.17", look = true },
+    { check = "S12.654", look = true },
+    { check = "S12.576", look = true },
+]
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “Overview”"
+type = "Overview"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "Overview" },
+    { shows = { name = "Overview", role = "text" } },
+]
+not_in = ["pt-BR"]
+
+[[journey.step]]
+do = "Write “Visão geral”"
+type = "Visão geral"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "Visão geral" },
+    { shows = { name = "Overview", role = "text" } },
+]
+only_in = ["pt-BR"]
+
+[[journey.step]]
+do = "Open Overview"
+press = "enter"
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+evidence = [
+    { check = "G01.01", look = true },
+    { check = "G09.01", look = true },
+    { check = "Q529.01", look = true },
+    { check = "S12.17", look = true },
+    { check = "S12.668", look = true },
+    { check = "S12.701", look = true },
+    { check = "S12.710", look = true },
+    { check = "S12.659", look = true },
+    { check = "S12.652", look = true },
+    { check = "S12.812", look = true },
+    { check = "S12.813", look = true },
+]
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “Jobs”"
+type = "Jobs"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "Jobs" },
+    { shows = { name = "Jobs", role = "text" } },
+]
+not_in = ["pt-BR"]
+
+[[journey.step]]
+do = "Write “Tarefas”"
+type = "Tarefas"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "Tarefas" },
+    { shows = { name = "Jobs", role = "text" } },
+]
+only_in = ["pt-BR"]
+
+[[journey.step]]
+do = "Open Jobs"
+press = "enter"
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+evidence = [
+    { check = "G01.01", look = true },
+    { check = "G09.01", look = true },
+    { check = "Q529.01", look = true },
+    { check = "S12.17", look = true },
+    { check = "S12.671", look = true },
+    { check = "S12.676", look = true },
+]

@@ -56,6 +56,35 @@ body = { "/model" = "claude-haiku-{version}" }
 answer = "crates/ai/tests/fixtures/claude/messages-quick-help.http"
 
 [[cassette]]
+id = "claude-text-quick-slow"
+call = "Claude text on the quick model, slow enough to be stopped"
+origin = "written"
+capture = false
+why_not_captured = "the answer of claude-text-quick, held back"
+
+[[cassette.step]]
+method = "POST"
+host = "api.anthropic.com"
+path = "/v1/messages"
+body = { "/model" = "claude-haiku-{version}" }
+answer = "crates/ai/tests/fixtures/claude/messages-quick-help.http"
+wait_ms = 20000
+
+[[cassette]]
+id = "claude-text-quick-steps"
+call = "Claude text on the quick model, an answer of five steps"
+origin = "written"
+capture = false
+why_not_captured = "an answer to a question is not the same twice: this one has the steps a journey follows"
+
+[[cassette.step]]
+method = "POST"
+host = "api.anthropic.com"
+path = "/v1/messages"
+body = { "/model" = "claude-haiku-{version}" }
+answer = "crates/ai/tests/fixtures/claude/messages-quick-help-steps.http"
+
+[[cassette]]
 id = "claude-take-prompt"
 call = "Claude writes a take's prompt"
 origin = "written"

@@ -1084,6 +1084,18 @@ as versões anteriores estão só no `CHANGELOG.md`.
   Pergunte ao Bardo enquanto outra coisa responde.
 - **Ctrl+K** com o seletor de projetos ou o painel Aparência aberto fecha o
   que estava aberto, em vez de deixá-lo atrás da lista (#870).
+- **Um clique em Buscar ou ir para sempre abre a linha clicada** (#533):
+  um clique logo depois da última letra digitada podia abrir a primeira
+  linha da lista no lugar dela.
+- **Cada opção de uma lista aberta tem nome** (#533): um leitor de tela
+  agora diz cada opção de uma lista como Tema ou Canal. Antes ele lia
+  linhas sem nada dentro.
+- **As setas e o Esc funcionam em toda a resposta** (#533): depois que o Tab
+  estava num botão de uma resposta do Pergunte ao Bardo, ↑ ↓ e Esc não
+  faziam nada. Agora seguem dali e voltam ao campo.
+- **Configurações diz o que a Barra lateral faz no Caderno** (#533):
+  recolhida, ela é um menu ali. O texto prometia ícones em todo estilo da
+  interface.
 - **A linha acesa do Buscar ou ir para é fácil de ver** (#940): ela tem uma
   barra no começo, na cor do foco, em todo tema. Só o fundo dela mal se
   distinguia do da lista, menos ainda no Alto contraste e no Grafite. E, num

@@ -1,9 +1,11 @@
 //! *Search or go to…* over the whole window (#870): the navigation's names
 //! typed in it, what it closes as it opens, and the icons of its rows.
 
-use bardo_app::bardo_domain::{ScenesForm, UiStyle};
+use bardo_app::bardo_domain::{InterfaceSize, ScenesForm, UiStyle};
 use bardo_app::{Destination, GuidePlace, NavEntry, SettingsTab, ShowcasePlace, Stage, Text};
-use gpui_kit::{AssetSource as _, Entity, TestAppContext, VisualTestContext, size};
+use gpui_kit::{
+    AssetSource as _, Entity, Modifiers, TestAppContext, VisualTestContext, point, size,
+};
 
 use crate::attention_tests::{shell_on, shell_over};
 use crate::command_palette::take_lit_marks;
@@ -243,4 +245,34 @@ fn the_lit_row_has_a_mark_that_follows_the_keys(cx: &mut TestAppContext) {
             cx.simulate_keystrokes("escape");
         }
     }
+}
+
+/// Issue #533: a click that came before the first row was lit ran that
+/// row, whatever was clicked.
+#[gpui_kit::test]
+fn a_click_runs_its_own_row_however_soon_it_comes(cx: &mut TestAppContext) {
+    let (shell, cx) = shell_over(headless::bardo(), cx);
+    let size_now =
+        |cx: &mut VisualTestContext| shell.read_with(cx, |shell, cx| shell.size_for_tests(cx));
+    assert_eq!(size_now(cx), InterfaceSize::Standard);
+    let mark = |cx: &mut VisualTestContext| {
+        cx.run_until_parked();
+        take_lit_marks();
+        cx.update(|window, cx| {
+            window.refresh();
+            window.draw(cx).clear(cx);
+        });
+        take_lit_marks()[0].center()
+    };
+    cx.simulate_keystrokes("ctrl-k");
+    let first = mark(cx);
+    cx.simulate_keystrokes("down");
+    let row = mark(cx).y - first.y;
+    cx.simulate_input("interface size");
+    cx.run_until_parked();
+    // The fourth and last of the sizes.
+    let last = point(first.x + kit::fixed(60.), first.y + row * 3.);
+    cx.simulate_click(last, Modifiers::none());
+    cx.run_until_parked();
+    assert_eq!(size_now(cx), InterfaceSize::Largest);
 }

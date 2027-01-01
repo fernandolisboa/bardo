@@ -1,0 +1,88 @@
+about = "The navigation with the keyboard alone, whole, as a rail and as a menu"
+seed = "showcase"
+window = { width = 1260, height = 780 }
+
+[[journey]]
+id = "nav-by-keyboard"
+about = "Walks the places with the arrows and opens one with Enter"
+
+[[journey.step]]
+do = "Put the keyboard on the first control"
+only_the_picture = "the ring is a picture"
+press = "tab"
+
+[[journey.step]]
+do = "Press tab"
+only_the_picture = "the ring is a picture"
+press = "tab"
+
+[[journey.step]]
+do = "Press tab"
+only_the_picture = "the ring is a picture"
+press = "tab"
+
+[[journey.step]]
+do = "Press tab"
+only_the_picture = "the ring is a picture"
+press = "tab"
+
+[[journey.step]]
+do = "Press tab"
+only_the_picture = "the ring is a picture"
+press = "tab"
+evidence = [{ check = "S12.678" }, { check = "Q931.04" }]
+
+[[journey.step]]
+do = "Press down"
+only_the_picture = "the ring is a picture"
+press = "down"
+evidence = [
+    { check = "Q937.01", expect = [{ chosen = { name = "Overview", role = "tabitem" } }] },
+    { check = "S12.664", expect = [{ chosen = { name = "Overview", role = "tabitem" } }] },
+    { check = "Q937.03", expect = [{ chosen = { name = "Overview", role = "tabitem" } }] },
+]
+
+[[journey.step]]
+do = "Press end"
+only_the_picture = "the ring is a picture"
+press = "end"
+evidence = [{ check = "Q937.01", expect = [{ chosen = { name = "Overview", role = "tabitem" } }] }]
+
+[[journey.step]]
+do = "Press up"
+only_the_picture = "the ring is a picture"
+press = "up"
+
+[[journey.step]]
+do = "Press home"
+only_the_picture = "the ring is a picture"
+press = "home"
+evidence = [
+    { check = "Q937.01", expect = [{ chosen = { name = "Overview", role = "tabitem" } }] },
+    { check = "S12.664", expect = [{ chosen = { name = "Overview", role = "tabitem" } }] },
+]
+
+[[journey.step]]
+do = "Press down"
+only_the_picture = "the ring is a picture"
+press = "down"
+
+[[journey.step]]
+do = "Press down"
+only_the_picture = "the ring is a picture"
+press = "down"
+
+[[journey.step]]
+do = "Open the one with the ring"
+press = "enter"
+until = [{ chosen = { name = "Videos", role = "tabitem" } }]
+evidence = [
+    { check = "Q937.01", expect = [{ chosen = { name = "Videos", role = "tabitem" } }] },
+    { check = "Q937.03", expect = [{ chosen = { name = "Videos", role = "tabitem" } }] },
+]
+
+[[journey.step]]
+do = "Click the place on screen, and take its ring away"
+click = { name = "Videos", role = "tabitem" }
+only_the_picture = "the ring is a picture"
+evidence = [{ check = "Q937.03" }, { check = "S12.664" }]

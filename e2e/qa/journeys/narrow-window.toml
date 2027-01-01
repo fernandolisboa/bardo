@@ -1,0 +1,47 @@
+about = "A narrow window: the rail of icons, the menu of Caderno, the panels over a list"
+seed = "showcase"
+window = { width = 700, height = 640 }
+
+[[journey]]
+id = "narrow-rail"
+about = "Points at the icons of the rail"
+not_in = ["caderno"]
+
+[[journey.step]]
+do = "Point at Ideas"
+hover = { name = "Ideas", role = "tabitem" }
+until = [{ shows = { role = "tooltip" } }]
+evidence = [{ check = "S12.673" }, { check = "S12.822" }]
+
+[[journey.step]]
+do = "Move away"
+only_the_picture = "the highlight leaves"
+hover = { role = "window", at = [0.5, 0.5] }
+
+[[journey.step]]
+do = "Point at Costs"
+hover = { name = "Costs", role = "tabitem" }
+until = [{ shows = { role = "tooltip" } }]
+evidence = [{ check = "S12.673" }, { check = "S12.822" }]
+
+[[journey.step]]
+do = "Move away"
+only_the_picture = "the highlight leaves"
+hover = { role = "window", at = [0.5, 0.5] }
+
+[[journey.step]]
+do = "Point at Jobs"
+hover = { name = "Jobs", role = "tabitem" }
+until = [{ shows = { role = "tooltip" } }]
+evidence = [{ check = "S12.673" }, { check = "S12.822" }]
+
+[[journey.step]]
+do = "Move away"
+only_the_picture = "the highlight leaves"
+hover = { role = "window", at = [0.5, 0.5] }
+
+[[journey.step]]
+do = "Point at the project switcher"
+hover = { name = "Switch project", role = "button" }
+until = [{ shows = { role = "tooltip" } }]
+evidence = [{ check = "S12.673" }, { check = "S12.656" }]

@@ -50,16 +50,17 @@ impl Names {
             self.in_portuguese(within)?;
         }
         let given = element.pt.take();
-        let is_start = element.starts.is_some();
-        let Some(name) = element.name.as_mut().or(element.starts.as_mut()) else {
+        let is_part = element.starts.is_some() || element.contains.is_some();
+        let named = element.name.as_mut().or(element.starts.as_mut());
+        let Some(name) = named.or(element.contains.as_mut()) else {
             return Ok(());
         };
         *name = match given {
             Some(given) => given,
-            // A start is seldom a whole text, and one left in English would
+            // A part is seldom a whole text, and one left in English would
             // find nothing, or let a `hides` hold.
-            None if is_start && !self.knows(name) => {
-                bail!("{name:?} is only the start of a name: say its start in pt-BR with `pt`")
+            None if is_part && !self.knows(name) => {
+                bail!("{name:?} is only a part of a name: say it in pt-BR with `pt`")
             }
             None => self.of_text(name)?,
         };

@@ -1,0 +1,92 @@
+about = "The details over a list, and the header of a video, in a narrow window"
+seed = "showcase"
+window = { width = 760, height = 640 }
+
+[[journey]]
+id = "header-and-details"
+about = "Opens the notices of a video, and puts the details of a scene away and brings them back"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “Videos”"
+type = "Videos"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "Videos" },
+    { shows = { name = "Videos", role = "text" } },
+]
+not_in = ["pt-BR"]
+
+[[journey.step]]
+do = "Write “Vídeos”"
+type = "Vídeos"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "Vídeos" },
+    { shows = { name = "Videos", role = "text" } },
+]
+only_in = ["pt-BR"]
+
+[[journey.step]]
+do = "Open Videos"
+press = "enter"
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Open a video"
+click = { name = "The probe that never came back", role = "button" }
+until = [{ shows = { starts = "Scenes · ", pt = "Cenas · ", role = "tabitem" } }]
+evidence = [{ check = "S12.292" }, { check = "S12.564" }]
+
+[[journey.step]]
+do = "Open what is behind the notices"
+only_the_picture = "they unfold"
+click = { name = "See all", role = "button" }
+evidence = [{ check = "S12.564", look = true }]
+
+[[journey.step]]
+do = "Close them"
+click = { name = "Collapse", role = "button" }
+until = [{ shows = { name = "See all", role = "button" } }]
+
+[[journey.step]]
+do = "Open its scenes"
+click = { starts = "Scenes · ", pt = "Cenas · ", role = "tabitem" }
+until = [{ chosen = { starts = "Scenes · ", pt = "Cenas · ", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Pick a scene"
+click = { starts = "2 · ", pt = "2 · ", role = "listitem" }
+until = [{ shows = { name = "Close the details", role = "button" } }]
+evidence = [{ check = "S12.674" }]
+not_in = ["caderno"]
+
+[[journey.step]]
+do = "Close the details"
+click = { name = "Close the details", role = "button" }
+until = [{ hides = { name = "Close the details", role = "button" } }]
+evidence = [{ check = "S12.674" }]
+not_in = ["caderno"]
+
+[[journey.step]]
+do = "Pick another"
+click = { starts = "4 · ", pt = "4 · ", role = "listitem" }
+until = [{ shows = { name = "Close the details", role = "button" } }]
+evidence = [{ check = "S12.674" }]
+not_in = ["caderno"]
+
+[[journey.step]]
+do = "Close them with Esc"
+press = "escape"
+until = [{ hides = { name = "Close the details", role = "button" } }]
+evidence = [{ check = "S12.674" }]
+not_in = ["caderno"]
+
+[[journey.step]]
+do = "Go to the next with the keyboard"
+press = "down"
+until = [{ shows = { name = "Close the details", role = "button" } }]
+evidence = [{ check = "S12.674" }]
+not_in = ["caderno"]

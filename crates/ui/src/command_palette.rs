@@ -331,11 +331,12 @@ impl CommandPalette {
 
     /// Runs what was confirmed. Enter pressed right after a letter comes
     /// before the first row is lit, while the library still holds the
-    /// position of the list before: the first row is what it meant.
+    /// position of the list before: the first row is what it meant. A
+    /// click says which row by itself, however soon it comes.
     fn confirm(&mut self, path: IndexPath, window: &mut Window, cx: &mut Context<Self>) {
         let path = match self.settling {
-            Some(_) => self.first(),
-            None => Some(path),
+            Some(_) if window.last_input_was_keyboard() => self.first(),
+            _ => Some(path),
         };
         if let Some(path) = path {
             self.run(path, window, cx);

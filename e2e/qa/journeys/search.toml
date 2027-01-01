@@ -1,0 +1,87 @@
+about = "Search or go to…: what it lists and how it reads"
+seed = "showcase"
+window = { width = 1260, height = 780 }
+
+[[journey]]
+id = "search-list"
+about = "Opens the search over a screen, finds a video and its scenes, and closes it"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+evidence = [
+    { check = "S12.854", look = true, expect = [{ shows = { name = "World", role = "text" } }] },
+    { check = "Q870.03", look = true, expect = [{ shows = { name = "World", role = "text" } }] },
+    { check = "S12.843", look = true, expect = [{ shows = { name = "World", role = "text" } }] },
+    { check = "S12.845", look = true, expect = [{ shows = { name = "World", role = "text" } }] },
+]
+
+[[journey.step]]
+do = "Go down a row"
+only_the_picture = "which row is lit is not in the tree of this list"
+press = "down"
+evidence = [{ check = "Q940.01", look = true }, { check = "S12.845", look = true }]
+
+[[journey.step]]
+do = "Close it"
+press = "escape"
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for a video by its title"
+type = "the probe that"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "the probe that" },
+    { shows = { name = "The probe that never came back", role = "text" } },
+    { hides = { name = "World", role = "text" } },
+]
+
+[[journey.step]]
+do = "Open it"
+press = "enter"
+until = [{ shows = { starts = "Scenes · ", pt = "Cenas · ", role = "tabitem" } }]
+evidence = [{ check = "S12.849", look = true }]
+
+[[journey.step]]
+do = "Open its scenes"
+click = { starts = "Scenes · ", pt = "Cenas · ", role = "tabitem" }
+until = [{ chosen = { starts = "Scenes · ", pt = "Cenas · ", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open the search over them"
+press = "ctrl+k"
+until = [{ shows = { name = "Plan again", role = "text" } }]
+evidence = [
+    { check = "S12.847", look = true, expect = [{ shows = { name = "Show folder", role = "text" } }] },
+    { check = "Q870.03", look = true, expect = [{ shows = { name = "Show folder", role = "text" } }] },
+]
+
+[[journey.step]]
+do = "Close it"
+press = "escape"
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Go to World"
+click = { name = "World", role = "tabitem" }
+until = [{ chosen = { name = "World", role = "tabitem" } }]
+not_in = ["narrow"]
+
+[[journey.step]]
+do = "Open the search on another screen"
+press = "ctrl+k"
+until = [
+    { shows = { name = "Search or go to…", role = "edit" } },
+    { shows = { name = "The probe that never came back", role = "text" } },
+]
+evidence = [
+    { check = "Q870.02", look = true, expect = [{ shows = { name = "The probe that never came back", role = "text" } }] },
+    { check = "Q870.03", look = true, expect = [{ shows = { name = "The probe that never came back", role = "text" } }] },
+]
+not_in = ["narrow"]

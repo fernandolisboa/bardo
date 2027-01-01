@@ -133,6 +133,10 @@ impl SearchableListItem for LookChoice {
         self.title.clone()
     }
 
+    fn render(&self, _: &mut Window, _: &mut App) -> impl IntoElement {
+        kit::option_name(self.title())
+    }
+
     fn value(&self) -> &Look {
         &self.value
     }
@@ -152,6 +156,10 @@ impl SearchableListItem for OwnerChoice {
 
     fn title(&self) -> SharedString {
         self.title.clone()
+    }
+
+    fn render(&self, _: &mut Window, _: &mut App) -> impl IntoElement {
+        kit::option_name(self.title())
     }
 
     fn value(&self) -> &Option<WorldItemId> {
