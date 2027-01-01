@@ -738,7 +738,7 @@ fn the_review_opens_under_the_networks_name(cx: &mut TestAppContext) {
         let end = screen.publish_scroll.max_offset().y;
         screen
             .publish_scroll
-            .set_offset(gpui_kit::point(px(0.), -end));
+            .set_offset(gpui_kit::point(gpui_kit::px(0.), -end));
         screen.upload_draft = None;
         screen.led_to.post.set(true);
         cx.notify();
