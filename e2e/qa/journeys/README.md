@@ -75,7 +75,7 @@ Paths take `{exports}`, `{projects}`, `{data}`, `{work}` (an empty folder for th
 
 A name, or `{ name, role, within, nth, at }`; it must be the only one, or the runner stops and says how many there are.
 
-- `name` is the whole name in en-US, `starts` its start (`"Draw again · about "`, whose price moves), which needs a `pt` where the journey runs in pt-BR. There the name is looked up in `crates/app/locales`, values included; a user's own words stay. Where a text has two translations the plan asks which: give it as `pt`.
+- `name` is the whole name in en-US, `starts` its start (`"Draw again · about "`, whose price moves) and `contains` a part of it (`" more: "`, whose number moves), which need a `pt` where the journey runs in pt-BR. There the name is looked up in `crates/app/locales`, values included; a user's own words stay. Where a text has two translations the plan asks which: give it as `pt`.
 - `role` is UI Automation's: `button`, `tabitem`, `edit`, `listitem`, `checkbox`, `combobox`, `group`, `text`…
 - `within` is the card or dialog it is in, another target.
 - `nth` counts from 1, only where no name tells two apart.
@@ -99,6 +99,7 @@ Reviewers get `qa-evidence`: nothing in it, names included, says what the harnes
 ## Traps
 
 - Esc in a search with text empties it; a second one closes it.
+- High contrast draws in Windows' own font, which the local player does not have: how many facts a header puts away, or whether a button keeps its label, may differ there. Name the part that stays, or give the window more room.
 - A picture shows what is on screen, not all that is in the tree: `hover` what it has to show, which rolls it into view.
 - "Save changes" on a product already used asks again ("Save anyway").
 - The search's button and its field have the same name: tell them apart by `role`.

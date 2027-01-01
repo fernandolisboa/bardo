@@ -1,6 +1,6 @@
 about = "The folder of a video, opened in Explorer"
 seed = "showcase"
-window = { width = 1260, height = 780 }
+window = { width = 940, height = 780 }
 every_look = false
 
 [[journey]]
@@ -30,16 +30,26 @@ until = [{ hides = { name = "Show folder", role = "text" } }]
 
 [[journey.step]]
 do = "Give Explorer a moment"
-press = "down"
+press = "f22"
 nothing_happens = "Explorer is a window of Windows"
 
 [[journey.step]]
 do = "Give Explorer a moment"
-press = "down"
+press = "f23"
 nothing_happens = "Explorer is a window of Windows"
 
 [[journey.step]]
 do = "Give Explorer a moment"
-press = "down"
+press = "f24"
+nothing_happens = "Explorer is a window of Windows"
+
+[[journey.step]]
+do = "Put Explorer on the right half of the screen"
+press = "win+right"
+nothing_happens = "Explorer is a window of Windows"
+
+[[journey.step]]
+do = "Put away what Windows offers for the left half"
+press = "escape"
 nothing_happens = "Explorer is a window of Windows"
 evidence = [{ check = "S12.289", screen = true }]
