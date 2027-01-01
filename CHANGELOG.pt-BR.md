@@ -1838,6 +1838,14 @@ as versões anteriores estão só no `CHANGELOG.md`.
   botão.
 - **As tabelas do Guia não cortam palavras** (#537): uma coluna curta ao lado
   de uma longa partia "Instagram" em dois.
+- **Uma conta com o acesso retirado avisa uma vez só** (#537): depois de
+  **Verificar**, o cartão dela dava o mesmo motivo duas vezes. E os passos
+  para gerar o token do Instagram, no Guia, não contam mais o passo 3 duas
+  vezes.
+- **Um duplo clique em Mudar horário deixa o teclado na data** (#537): o
+  segundo clique o tirava de lá, e o que se digitava se perdia.
+- **Um Reel agendado diz o horário enquanto o Instagram o processa** (#537):
+  ele dizia que o Bardo publicaria assim que ficasse pronto. No X também.
 
 ## 0.9.0
 

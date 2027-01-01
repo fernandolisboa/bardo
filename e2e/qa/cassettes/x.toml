@@ -36,11 +36,17 @@ answer = "crates/publish/tests/fixtures/x-oauth/token-refresh-rotated.http"
 
 [[cassette]]
 id = "x-disconnect"
-call = "X disconnected"
+call = "X disconnected: the refresh token, then the access token"
 origin = "captured"
 captured_on = "2026-10-14"
 capture = false
 why_not_captured = "a network: the capture run signs in to nobody's account and posts nothing"
+
+[[cassette.step]]
+method = "POST"
+host = "api.x.com"
+path = "/2/oauth2/revoke"
+answer = "crates/publish/tests/fixtures/x-oauth/revoke-ok.http"
 
 [[cassette.step]]
 method = "POST"
@@ -425,3 +431,77 @@ method = "POST"
 host = "api.x.com"
 path = "/2/tweets"
 answer = "crates/publish/tests/fixtures/x-upload/post-created.http"
+
+[[cassette]]
+id = "x-account-read"
+call = "X account read again for a connection already made"
+origin = "written"
+capture = false
+why_not_captured = "a network: the capture run signs in to nobody's account and posts nothing"
+
+[[cassette.step]]
+method = "GET"
+host = "api.x.com"
+path = "/2/users/me"
+answer = "crates/publish/tests/fixtures/x-oauth/users-me.http"
+
+[[cassette]]
+id = "x-refresh-refused"
+call = "X access that was taken back"
+origin = "written"
+capture = false
+why_not_captured = "a refusal: nobody makes a network refuse on purpose"
+
+[[cassette.step]]
+method = "POST"
+host = "api.x.com"
+path = "/2/oauth2/token"
+body = { "/grant_type" = "refresh_token" }
+answer = "crates/publish/tests/fixtures/x-oauth/token-refresh-invalid-token.http"
+
+[[cassette]]
+id = "x-upload-waits"
+call = "X video sent and processed, and asked for again until its post's time"
+origin = "written"
+capture = false
+why_not_captured = "a network: the capture run signs in to nobody's account and posts nothing"
+
+[[cassette.step]]
+method = "POST"
+host = "api.x.com"
+path = "/2/media/upload/initialize"
+answer = "crates/publish/tests/fixtures/x-upload/initialize-ok.http"
+
+[[cassette.step]]
+method = "POST"
+host = "api.x.com"
+path = "/2/media/upload/{media}/append"
+answer = "crates/publish/tests/fixtures/x-upload/append-ok.http"
+many = true
+
+[[cassette.step]]
+method = "POST"
+host = "api.x.com"
+path = "/2/media/upload/{media}/finalize"
+answer = "crates/publish/tests/fixtures/x-upload/finalize-processing.http"
+
+[[cassette.step]]
+method = "GET"
+host = "api.x.com"
+path = "/2/media/upload"
+query = { command = "STATUS" }
+answer = "crates/publish/tests/fixtures/x-upload/status-succeeded.http"
+many = true
+
+[[cassette]]
+id = "x-post-video-too-long"
+call = "X post refused for a video longer than the account may post"
+origin = "written"
+capture = false
+why_not_captured = "a refusal: nobody makes a network refuse on purpose"
+
+[[cassette.step]]
+method = "POST"
+host = "api.x.com"
+path = "/2/tweets"
+answer = "crates/publish/tests/fixtures/x-upload/post-video-too-long.http"

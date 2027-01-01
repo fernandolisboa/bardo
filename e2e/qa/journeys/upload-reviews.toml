@@ -183,7 +183,7 @@ until = [
 do = "See the draft"
 only_the_picture = "the picture tells"
 hover = { name = "About: The upload review", role = "button" }
-evidence = [{ check = "S10.45" }]
+evidence = [{ check = "S10.49", expect = [{ query = "SELECT upload_status FROM publication WHERE network = 'tiktok' AND upload_status IS NOT NULL ORDER BY rowid DESC LIMIT 1", is = "draft_sent" }] }, { check = "S5.35" }, { check = "S10.45" }]
 
 [[journey.step]]
 do = "Copy the caption"

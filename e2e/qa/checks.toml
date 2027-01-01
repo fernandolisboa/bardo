@@ -1056,7 +1056,7 @@ text = "Save the app ID and secret on the Instagram card. Generate a user token 
 place = "Settings › Networks, Guide"
 route = "real-account"
 ticket = 537
-evidence = ["screen", "file"]
+evidence = ["screen", "state"]
 
 [[check]]
 id = "S5.17"
@@ -21317,7 +21317,7 @@ id = "Q712.07"
 text = "On real networks: a batch over two accounts and several days goes out once each, at the times of the calendar, with its credit."
 place = "Highlights"
 route = "real-account"
-ticket = 537
+ticket = 1054
 evidence = ["screen"]
 
 # --- 713 --------------------------------------------------------------
@@ -25868,7 +25868,7 @@ id = "Q510.08"
 text = "On a real YouTube channel: a Short run ahead from its script to a private upload. The video is on the channel, private, with the title and description of the Publish stage and the synthetic-content label; what it spent is under the cap and near the form's estimate; and its link in the unseen list opens it. Delete it from YouTube Studio afterwards."
 place = "Videos, Publish, Costs"
 route = "real-account"
-ticket = 537
+ticket = 1054
 evidence = ["screen"]
 
 [[line]]

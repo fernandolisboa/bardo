@@ -1,0 +1,4 @@
+HTTP/2 200 
+content-type: application/json; charset=UTF-8
+
+{ "kind": "youtube#video", "etag": "FIXTURE-etag", "id": "Xb7kQ2mN9pA", "snippet": { "publishedAt": "2028-03-10T09:12:00Z", "channelId": "UCx9Fixture-Channel-Id01", "title": "The probe that never came back", "description": "In 1977 a probe left Earth and went silent.", "categoryId": "28" }, "status": { "uploadStatus": "processed", "privacyStatus": "private", "license": "youtube", "embeddable": true, "publicStatsViewable": true, "madeForKids": false, "selfDeclaredMadeForKids": false, "containsSyntheticMedia": true } }

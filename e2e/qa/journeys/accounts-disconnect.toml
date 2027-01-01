@@ -1,0 +1,278 @@
+about = "Disconnecting each network, one with two accounts on the same app"
+seed = "showcase"
+window = { width = 1260, height = 1000 }
+every_look = false
+prepare = [["save-keys"], ["save-app-credentials"]]
+cassettes = ["youtube-connect:1", "youtube-disconnect:1", "tiktok-connect:1", "tiktok-refresh:1", "tiktok-disconnect:1", "x-connect:1", "x-disconnect:1", "instagram-connect:2", "instagram-disconnect:1", "bardo-release-none"]
+upkeep = ["find-preview-nasa", "find-preview-commons", "find-preview-commons-clip", "find-preview-pexels", "find-preview-pixabay", "youtube-account-read", "youtube-numbers", "instagram-numbers", "tiktok-numbers", "youtube-video-numbers"]
+
+[[journey]]
+id = "disconnect-youtube"
+about = "Connects YouTube, then disconnects it"
+
+[[journey.step]]
+do = "Open Channels and accounts"
+click = { name = "Channels and accounts", role = "tabitem" }
+until = [{ shows = { name = "Accounts", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open its Accounts"
+click = { name = "Accounts", role = "tabitem" }
+until = [{ shows = { name = "YouTube", role = "group" } }]
+
+[[journey.step]]
+do = "Connect YouTube"
+click = { name = "Connect", role = "button", within = { name = "YouTube", role = "group" } }
+until = [
+    { shows = { name = "Cancel", role = "button", within = { name = "YouTube", role = "group" } } },
+]
+
+[[journey.step]]
+do = "Allow on the page"
+beside = ["consent", "allow"]
+until = [
+    { shows = { name = "Disconnect", role = "button", within = { name = "YouTube", role = "group" } } },
+]
+
+[[journey.step]]
+do = "List what the vault holds while it is connected"
+beside = ["list-tokens"]
+evidence = [
+    { check = "S10.16", expect = [{ file = "{logs}/tokens.txt", holds = "youtube spacearchives: access token" }], files = ["{logs}/tokens.txt"] },
+]
+
+[[journey.step]]
+do = "Disconnect YouTube"
+click = { name = "Disconnect", role = "button", within = { name = "YouTube", role = "group" } }
+until = [
+    { shows = { name = "Connect", role = "button", within = { name = "YouTube", role = "group" } } },
+]
+evidence = [
+    { check = "S10.16", expect = [{ query = "SELECT count(*) FROM network_connection JOIN network_account ON network_account.id = network_connection.account_id WHERE network_account.network = 'youtube'", is = "0" }, { asked = "youtube-disconnect", times = 1 }] },
+]
+
+[[journey.step]]
+do = "List what the vault holds"
+beside = ["list-tokens"]
+evidence = [
+    { check = "S10.16", expect = [{ file = "{logs}/tokens.txt", holds = "youtube spacearchives: no tokens" }], files = ["{logs}/tokens.txt"] },
+]
+
+[[journey]]
+id = "disconnect-x"
+about = "Connects X, then disconnects it"
+
+[[journey.step]]
+do = "Open Channels and accounts"
+click = { name = "Channels and accounts", role = "tabitem" }
+until = [{ shows = { name = "Accounts", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open its Accounts"
+click = { name = "Accounts", role = "tabitem" }
+until = [{ shows = { name = "YouTube", role = "group" } }]
+
+[[journey.step]]
+do = "Connect X"
+click = { name = "Connect", role = "button", within = { name = "X", role = "group" } }
+until = [{ shows = { name = "Cancel", role = "button", within = { name = "X", role = "group" } } }]
+
+[[journey.step]]
+do = "Allow on the page"
+beside = ["consent", "allow"]
+until = [
+    { shows = { name = "Disconnect", role = "button", within = { name = "X", role = "group" } } },
+]
+
+[[journey.step]]
+do = "List what the vault holds while it is connected"
+beside = ["list-tokens"]
+evidence = [
+    { check = "S10.66", expect = [{ file = "{logs}/tokens.txt", holds = "x space_archives: access token" }], files = ["{logs}/tokens.txt"] },
+]
+
+[[journey.step]]
+do = "Disconnect X"
+click = { name = "Disconnect", role = "button", within = { name = "X", role = "group" } }
+until = [{ shows = { name = "Connect", role = "button", within = { name = "X", role = "group" } } }]
+evidence = [
+    { check = "S10.66", expect = [{ query = "SELECT count(*) FROM network_connection JOIN network_account ON network_account.id = network_connection.account_id WHERE network_account.network = 'x'", is = "0" }, { asked = "x-disconnect", times = 1 }] },
+]
+
+[[journey.step]]
+do = "List what the vault holds"
+beside = ["list-tokens"]
+evidence = [
+    { check = "S10.66", expect = [{ file = "{logs}/tokens.txt", holds = "x space_archives: no tokens" }], files = ["{logs}/tokens.txt"] },
+]
+
+[[journey]]
+id = "disconnect-tiktok"
+about = "Connects TikTok, then disconnects it a day later, once its access ran out"
+
+[[journey.step]]
+do = "Open Channels and accounts"
+click = { name = "Channels and accounts", role = "tabitem" }
+until = [{ shows = { name = "Accounts", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open its Accounts"
+click = { name = "Accounts", role = "tabitem" }
+until = [{ shows = { name = "YouTube", role = "group" } }]
+
+[[journey.step]]
+do = "Connect TikTok"
+click = { name = "Connect", role = "button", within = { name = "TikTok", role = "group" } }
+until = [
+    { shows = { name = "Cancel", role = "button", within = { name = "TikTok", role = "group" } } },
+]
+
+[[journey.step]]
+do = "Allow on the page"
+beside = ["consent", "allow"]
+until = [
+    { shows = { name = "Disconnect", role = "button", within = { name = "TikTok", role = "group" } } },
+]
+
+[[journey.step]]
+do = "List what the vault holds while it is connected"
+beside = ["list-tokens"]
+evidence = [
+    { check = "S10.54", expect = [{ file = "{logs}/tokens.txt", holds = "tiktok spacearchives: access token" }], files = ["{logs}/tokens.txt"] },
+]
+
+[[journey.step]]
+do = "25 hours go by"
+beside = ["clock", "+25h"]
+
+[[journey.step]]
+do = "Disconnect TikTok"
+click = { name = "Disconnect", role = "button", within = { name = "TikTok", role = "group" } }
+until = [
+    { shows = { name = "Connect", role = "button", within = { name = "TikTok", role = "group" } } },
+    { asked = "tiktok-refresh" },
+]
+evidence = [
+    { check = "S10.54", expect = [{ query = "SELECT count(*) FROM network_connection JOIN network_account ON network_account.id = network_connection.account_id WHERE network_account.network = 'tiktok'", is = "0" }, { asked = "tiktok-disconnect", times = 1 }] },
+]
+
+[[journey.step]]
+do = "List what the vault holds"
+beside = ["list-tokens"]
+evidence = [
+    { check = "S10.54", expect = [{ file = "{logs}/tokens.txt", holds = "tiktok spacearchives: no tokens" }], files = ["{logs}/tokens.txt"] },
+]
+
+[[journey]]
+id = "disconnect-instagram"
+about = "Connects two channels' Instagram accounts through one app, and disconnects one, then the other"
+
+[[journey.step]]
+do = "Open Channels and accounts"
+click = { name = "Channels and accounts", role = "tabitem" }
+until = [{ shows = { name = "Accounts", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open its Accounts"
+click = { name = "Accounts", role = "tabitem" }
+until = [{ shows = { name = "YouTube", role = "group" } }]
+
+[[journey.step]]
+do = "Connect Instagram"
+click = { name = "Connect", role = "button", within = { name = "Instagram Reels", role = "group" } }
+until = [{ shows = { name = "User access token", role = "edit" } }]
+
+[[journey.step]]
+do = "Paste a token"
+only_the_picture = "the picture tells"
+fill = { field = { name = "User access token", role = "edit" }, text = "EAABqa1token" }
+
+[[journey.step]]
+do = "Connect with it"
+click = { name = "Connect", role = "button", within = { name = "Instagram Reels", role = "group" } }
+until = [
+    { shows = { name = "Connect this one", role = "button", within = { name = "Instagram Reels", role = "group" }, nth = 2 } },
+]
+
+[[journey.step]]
+do = "Take the second account"
+click = { name = "Connect this one", role = "button", within = { name = "Instagram Reels", role = "group" }, nth = 2 }
+until = [
+    { shows = { name = "Disconnect", role = "button", within = { name = "Instagram Reels", role = "group" } } },
+]
+
+[[journey.step]]
+do = "Pick the other channel"
+click = { name = "Vozes do Mar", role = "listitem" }
+until = [{ shows = { name = "Add Instagram Reels", role = "button" } }]
+
+[[journey.step]]
+do = "Add its Instagram account"
+click = { name = "Add Instagram Reels", role = "button" }
+until = [{ shows = { name = "Handle", role = "edit" } }]
+
+[[journey.step]]
+do = "Name it"
+only_the_picture = "the picture tells"
+fill = { field = { name = "Handle", role = "edit" }, text = "arquivosdoespaco" }
+
+[[journey.step]]
+do = "Save it"
+click = { name = "Add account", role = "button" }
+until = [
+    { shows = { name = "Connect", role = "button", within = { name = "Instagram Reels", role = "group" } } },
+]
+
+[[journey.step]]
+do = "Connect Instagram"
+click = { name = "Connect", role = "button", within = { name = "Instagram Reels", role = "group" } }
+until = [{ shows = { name = "User access token", role = "edit" } }]
+
+[[journey.step]]
+do = "Paste a token"
+only_the_picture = "the picture tells"
+fill = { field = { name = "User access token", role = "edit" }, text = "EAABqa2token" }
+
+[[journey.step]]
+do = "Connect with it"
+click = { name = "Connect", role = "button", within = { name = "Instagram Reels", role = "group" } }
+until = [
+    { shows = { name = "Connect this one", role = "button", within = { name = "Instagram Reels", role = "group" }, nth = 2 } },
+]
+
+[[journey.step]]
+do = "Take the first account"
+click = { name = "Connect this one", role = "button", within = { name = "Instagram Reels", role = "group" }, nth = 1 }
+until = [
+    { shows = { name = "Disconnect", role = "button", within = { name = "Instagram Reels", role = "group" } } },
+]
+evidence = [
+    { check = "S10.35", expect = [{ query = "SELECT count(*) FROM network_connection JOIN network_account ON network_account.id = network_connection.account_id WHERE network_account.network = 'instagram_reels'", is = "2" }] },
+]
+
+[[journey.step]]
+do = "Disconnect it"
+click = { name = "Disconnect", role = "button", within = { name = "Instagram Reels", role = "group" } }
+until = [
+    { shows = { name = "Connect", role = "button", within = { name = "Instagram Reels", role = "group" } } },
+]
+evidence = [
+    { check = "S10.35", expect = [{ query = "SELECT count(*) FROM network_connection JOIN network_account ON network_account.id = network_connection.account_id WHERE network_account.network = 'instagram_reels'", is = "1" }, { asked = "instagram-disconnect", times = 0 }] },
+]
+
+[[journey.step]]
+do = "Go back to the first channel"
+click = { name = "Space Archives", role = "listitem" }
+until = [
+    { shows = { name = "Disconnect", role = "button", within = { name = "Instagram Reels", role = "group" } } },
+]
+
+[[journey.step]]
+do = "Disconnect the last one"
+click = { name = "Disconnect", role = "button", within = { name = "Instagram Reels", role = "group" } }
+until = [
+    { shows = { name = "Connect", role = "button", within = { name = "Instagram Reels", role = "group" } } },
+]
+evidence = [
+    { check = "S10.35", expect = [{ query = "SELECT count(*) FROM network_connection JOIN network_account ON network_account.id = network_connection.account_id WHERE network_account.network = 'instagram_reels'", is = "0" }, { asked = "instagram-disconnect", times = 1 }] },
+]

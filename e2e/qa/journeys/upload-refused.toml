@@ -102,7 +102,7 @@ until = [
 do = "See what TikTok says: the sign-in no longer holds"
 only_the_picture = "the picture tells"
 hover = { name = "About: The upload review", role = "button" }
-evidence = [{ check = "G02.02" }]
+evidence = [{ check = "S10.49", expect = [{ query = "SELECT upload_status FROM publication WHERE network = 'tiktok' AND upload_status IS NOT NULL ORDER BY rowid DESC LIMIT 1", is = "failed" }] }, { check = "G02.02" }]
 
 [[journey.step]]
 do = "Pick X"

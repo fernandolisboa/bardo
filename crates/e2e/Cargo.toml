@@ -27,6 +27,8 @@ serde_json.workspace = true
 sha2 = "0.10"
 # Reads `e2e/qa/*.toml` (`manual`, and the tests that guard them).
 toml.workspace = true
+# The ids of the accounts whose tokens are listed (`beside`).
+uuid.workspace = true
 # Reads the look job's screenshots (`check-shots`) and writes the design
 # sheets (`sheets`).
 image = { version = "0.25", default-features = false, features = ["png", "jpeg"] }

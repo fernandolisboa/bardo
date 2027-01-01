@@ -1748,6 +1748,13 @@ with the same issue numbers; `cargo test -p xtask` checks that the two match.
   one, said so at the top of the page, out of sight of the button.
 - **The Guide's tables keep words whole** (#537): a short column beside a long
   one broke "Instagram" in two.
+- **An account whose access was taken back says so once** (#537): after
+  **Check**, its card gave the same reason twice. And the steps to generate
+  Instagram's token, in the Guide, no longer count step 3 twice.
+- **A double click on Change time leaves the keyboard on the date** (#537):
+  its second press took it away, and what was typed went nowhere.
+- **A scheduled Reel says its time while Instagram processes it** (#537): it
+  said that Bardo would publish it as soon as it was ready. X the same.
 
 ## 0.9.0
 

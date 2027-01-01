@@ -183,6 +183,7 @@ until = [{ shows = { name = "Date", role = "edit" } }]
 do = "Give it a day"
 only_the_picture = "the picture tells"
 fill = { field = { name = "Date", role = "edit" }, text = "03/22/2028" }
+evidence = [{ check = "S10.39" }]
 
 [[journey.step]]
 do = "Schedule it"
@@ -260,7 +261,14 @@ do = "See what the agent posted"
 only_the_picture = "hovering changes nothing but the view"
 hover = { name = "About: The upload review", role = "button" }
 evidence = [
+    { check = "S10.39", expect = [{ query = "SELECT count(*) FROM job WHERE kind = 'upload' AND state = 'done'", is = "2" }] },
     { check = "S10.40", expect = [{ query = "SELECT strftime('%Y-%m-%d', upload_publish_at / 1000, 'unixepoch') FROM publication WHERE upload_status = 'published' AND network = 'instagram_reels'", is = "2028-03-22" }, { asked = "instagram-upload-scheduled", times = 1 }], files = ["{logs}/agent.log", "{logs}/bardo.log"] },
     { check = "S10.41", expect = [{ query = "SELECT state FROM job WHERE kind = 'upload' ORDER BY rowid DESC LIMIT 1", is = "done" }], files = ["{logs}/agent.log", "{logs}/bardo.log"] },
     { check = "S10.42", expect = [{ file = "{logs}/agent.log", holds = "the connections are renewed" }], files = ["{logs}/agent.log", "{logs}/bardo.log"] },
 ]
+
+[[journey.step]]
+do = "See its upload in Jobs"
+click = { name = "Jobs", role = "tabitem" }
+until = [{ shows = { name = "Tour this panel", role = "button" } }]
+evidence = [{ check = "S10.39" }]
