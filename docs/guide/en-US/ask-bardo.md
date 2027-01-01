@@ -26,7 +26,7 @@ Bardo checks the answer against what it sent: a place, control or section the gu
 
 Under the answer are what it cost and the model that answered, and **Copy**, which copies it as text; **Delete** is at the top of the page. While Bardo reads the guide, **Stop** gives the question up, and nothing more is paid unless you **Try again**. A question that failed says why and offers **Try again**, which never pays again for a reply already received.
 
-Everything on the page works from the keyboard: Tab and Shift+Tab, or ↑ ↓, move between its buttons and links, **Clear my questions** included, Enter or Space presses the one with the ring, and Esc goes back to the field.
+Everything on the page works from the keyboard: Tab and Shift+Tab move between its buttons and links, **Clear my questions** included; from a step to the follow-up field ↑ ↓ do too. Enter or Space presses the one with the ring, and Esc goes back to the field.
 
 <a id="panel"></a>
 ## The Ask panel

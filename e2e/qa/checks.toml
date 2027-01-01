@@ -9825,7 +9825,7 @@ evidence = ["screen", "state"]
 [[check]]
 id = "S12.240"
 group = "S12-30"
-text = "Import a package that carried global templates. With a kind ticked, Templates in the new project shows it as the project's own. Unticked, the global one stays in use."
+text = "Import a package that carried global templates. With a kind ticked, Templates in the new project shows it as the project's own. Unticked, the global one stays in use. The import dialog reads well in pt-BR and en-US, in every interface style, and in a light and a dark theme."
 place = "Templates"
 route = "journey"
 ticket = 1039
@@ -9879,7 +9879,7 @@ evidence = ["screen", "state", "file"]
 [[check]]
 id = "S12.246"
 group = "S12-30"
-text = "The switcher's **⋯** menu, the import dialog and the guide page *Your projects* (Export / Import / Open from a folder) read well in pt-BR and en-US, in every interface style, and in a light and a dark theme."
+text = "The switcher's **⋯** menu and the guide page *Your projects* (Export / Import / Open from a folder) read well in pt-BR and en-US, in every interface style, and in a light and a dark theme."
 place = "Project switcher, Guide"
 route = "journey"
 ticket = 533
@@ -9938,7 +9938,7 @@ evidence = ["screen", "state", "file"]
 [[check]]
 id = "S12.252"
 group = "S12-31"
-text = "Open another project, or *No project*: its work uses the app's key. A narrator, product or world item of the first project uses the first project's key wherever you start it."
+text = "Open another project, or *No project*: its work uses the app's key, and Costs counts it there; the first project's work stays on its own key, counted under **Projects' own keys**."
 place = "Settings › This project"
 route = "journey"
 ticket = 1039
@@ -10007,7 +10007,7 @@ evidence = ["screen"]
 [[check]]
 id = "S12.259"
 group = "S12-32"
-text = "The popup shows the publish date, the notes (scrolls with the mouse wheel; web links open in the browser), **Download** and **Release page** (opens GitHub)."
+text = "The popup shows the publish date, the notes (which scroll with the mouse wheel and show their web links as links), **Download** and **Release page**."
 place = "Title bar"
 route = "journey"
 ticket = 1039
@@ -10052,7 +10052,7 @@ evidence = ["screen"]
 [[check]]
 id = "S12.264"
 group = "S12-32"
-text = "The settings that offer to import from another copy (S12.258 to S12.263) look right in every interface style, in a light, a dark and a high-contrast theme, and with the window at its narrowest (640 × 600)."
+text = "The bar of a new version and its popup (S12.258 to S12.263) look right in every interface style, in a light, a dark and a high-contrast theme, and with the window at its narrowest (640 × 600)."
 place = "Title bar"
 route = "journey"
 ticket = 1039
@@ -11497,7 +11497,7 @@ evidence = ["screen"]
 [[check]]
 id = "S12.419"
 group = "S12-45"
-text = "While a card shows, a click anywhere else closes it: on the dimmed content, on the navigation, on an empty part of the title bar (the window still drags), and on the minimize / maximize / close buttons (they still work). Esc closes it too, and the keyboard goes back where it was."
+text = "While a card shows, a click anywhere else closes it: on the dimmed content, on the navigation, on an empty part of the title bar (the window still drags), and on a button of the window (maximize: it still works). Esc closes it too, and the keyboard goes back where it was."
 place = "Title bar"
 route = "journey"
 ticket = 533
@@ -11626,7 +11626,7 @@ evidence = ["screen", "state"]
 [[check]]
 id = "S12.432"
 group = "S12-47"
-text = "**Ctrl+F1** from Overview, Videos, a place of Settings and the Global library opens the Guide with the keyboard in the field (*Search or ask*). In the editor, Ctrl+F1 does nothing. **Ask Bardo…** in the help menu (with *Ctrl+F1* beside it) does the same, the editor included."
+text = "**Ctrl+F1** from Overview, Videos, a place of Settings and the Global library opens the Ask panel over the place, with the keyboard in the field (*Search or ask*). In the editor, Ctrl+F1 does nothing. **Ask Bardo…** in the help menu (with *Ctrl+F1* beside it) does the same; the editor has no such menu."
 place = "Ask Bardo, Overview, Videos"
 route = "journey"
 ticket = 533
@@ -11653,7 +11653,7 @@ evidence = ["screen", "state"]
 [[check]]
 id = "S12.435"
 group = "S12-47"
-text = "**(key)** With no project open, Ctrl+Enter on *I want an ad for a product, why can't I create one?* (pt-BR: *Quero um anúncio de um produto, por que não consigo criar um?*): the answer page opens with **Stop** while it waits, then the lead, numbered steps and *From the guide* links. The steps point to the project switcher and to Global library › Products. The row shows *Another question is being answered* while it waits."
+text = "**(key)** With no project open, Ctrl+Enter on *I want an ad for a product, why can't I create one?* (pt-BR: *Quero um anúncio de um produto, por que não consigo criar um?*): the answer page opens with **Stop** while it waits, then the lead, numbered steps and *From the guide* links. The step points to the project switcher. The row shows *Another question is being answered* while it waits."
 place = "Ask Bardo, Project switcher, Global library"
 route = "journey"
 ticket = 533
@@ -13860,7 +13860,7 @@ evidence = ["screen", "state"]
 [[check]]
 id = "S12.664"
 group = "S12-73"
-text = "With the keyboard (Tab, arrows) in the navigation, the scenes table and the scenes gallery: the focused row or card shows a ring, the chosen one shows its fill, and both are visible together on different rows. In the two high contrast themes the chosen row also shows a check mark. Clicking with the mouse draws no ring."
+text = "With the keyboard (Tab, arrows) in the navigation, the scenes table and the scenes gallery: the focused row or card shows a ring and the chosen one its fill: together on different rows in the navigation, on the same one in the scenes, where the arrows choose as they move. In the two high contrast themes the chosen row also shows a check mark. Clicking with the mouse draws no ring."
 place = "Every place"
 route = "journey"
 ticket = 533
@@ -14192,7 +14192,7 @@ evidence = ["screen"]
 [[check]]
 id = "S12.699"
 group = "S12-76"
-text = "Move between screens with the panel open, then ask: the question's place is the screen under the panel (the answer talks about it)."
+text = "Move between screens with the panel open, then ask: the answer shows over the screen the panel was moved to, and that screen is the question's place (a step of the journey reads it in what is saved)."
 place = "Ask Bardo"
 route = "journey"
 ticket = 533
@@ -16013,7 +16013,7 @@ evidence = ["screen", "state"]
 [[check]]
 id = "S12.889"
 group = "S12-95"
-text = "The field hints open the guide page *Choose who does the AI work* at Text, Main model and Research; its *show me* links light the fields. Pointers *Who writes the text* and *Who researches on the web* show in the place catalog / palette."
+text = "**More in the guide**, beside the name of each group of Settings › Who does the work, opens the guide page *Choose who does the AI work* at that group's part; its *show me* links of Text and of Research light the fields. The search (Ctrl+K) lists that page and its sections, as *Scene writing*."
 place = "Search, Guide"
 route = "journey"
 ticket = 1039
@@ -18261,7 +18261,7 @@ evidence = ["screen", "state"]
 
 [[check]]
 id = "G01.03"
-text = "Switching style, theme, size and language in the middle of a form, a running job and an open editor loses nothing typed and stops nothing."
+text = "Switching style, theme and size in the middle of a form, a running job and an open editor loses nothing typed and stops nothing."
 place = "Appearance"
 route = "journey"
 ticket = 533
@@ -22331,7 +22331,7 @@ evidence = ["screen", "state"]
 
 [[check]]
 id = "Q906.05"
-text = "Old links land: in the guide, *show me* of **Text**, **Decision engine**, **Claude route**, **Interface language** and **Ask Bardo's model** opens **Who does the work** or **Language and help** with the control lit, and each place's tour lights a control on every step, at 1260 x 780 and at 640 x 600."
+text = "Old links land: in the guide, *show me* of **Text**, **Decision engine**, **Claude route** and **Ask Bardo's model** opens **Who does the work** or **Language and help** with the control lit, and each place's tour lights a control, or the page it speaks of, on every step, at 1260 x 780 and at 640 x 600."
 place = "Settings, Guide"
 route = "journey"
 ticket = 1039

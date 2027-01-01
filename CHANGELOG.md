@@ -635,6 +635,11 @@ with the same issue numbers; `cargo test -p xtask` checks that the two match.
   or go to lists the ideas you have not approved or discarded yet, and
   picking one opens Ideas on its card. Before, the title found nothing and
   Enter opened help.
+- **The Overview and Videos open at once with a large library** (#1039):
+  the next step of each video read every cost of the month again to say
+  what it would spend, so hundreds of videos and thousands of costs held
+  the window. The month is now added up once, and again only after
+  something is saved.
 
 ### Jobs
 
@@ -659,6 +664,11 @@ with the same issue numbers; `cargo test -p xtask` checks that the two match.
 - **A missing model is no longer blamed on ffmpeg** (#1019): when the model
   that reads the depth of the stills, or the face in a narrator's look, is
   missing or does not run, the job now says so and what to do.
+- **Forgetting a deleted project's name reaches the open Jobs panel**
+  (#1039): the name left Costs but stayed in the panel's rows and filter
+  until something else changed. It now leaves both at once. In Costs, the
+  row of a deleted project wraps, so its name is no longer cut by its date.
+
 
 ### Settings
 
@@ -697,6 +707,10 @@ with the same issue numbers; `cargo test -p xtask` checks that the two match.
   says what your choice does, its name's tooltip says what the setting is,
   and **More in the guide** stands once beside each group's name. The
   themes stand five to a row, or three and two in less room.
+- **The last place of Settings can be reached in a narrow window** (#1039):
+  under 960 px the list of places ran past the bottom of the window by
+  the height of the header, so **This project** was cut or out of reach.
+  The list now ends with the window, in every interface style.
 
 ### Models
 
@@ -1043,6 +1057,9 @@ with the same issue numbers; `cargo test -p xtask` checks that the two match.
 - **Every option of an open list has a name** (#533): a screen reader now
   says each option of a list such as Theme or Channel. It read them as
   rows with nothing in them.
+- **The arrows and Esc work on all of an answer** (#533): once Tab was on a
+  button of an answer of Ask Bardo, ↑ ↓ and Esc did nothing. They now move
+  on from it and go back to the field.
 - **The lit row of Search or go to is easy to see** (#940): it has a bar at
   its start in the focus color, in every theme. Its ground alone was a
   shade off the list's, faintest in High contrast and Graphite. And on a

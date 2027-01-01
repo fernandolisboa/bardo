@@ -22,6 +22,10 @@ serde.workspace = true
 serde_json.workspace = true
 # Reads `e2e/qa/*.toml` (`manual`, and the tests that guard them).
 toml.workspace = true
+# Opens the backups old releases made of their own data (`seed-release`).
+tempfile = "3"
+uuid.workspace = true
+zip.workspace = true
 # Reads the look job's screenshots (`check-shots`) and writes the design
 # sheets (`sheets`).
 image = { version = "0.25", default-features = false, features = ["png", "jpeg"] }
@@ -52,7 +56,6 @@ qa-capture = [
 [dev-dependencies]
 # Checks the patterns of the capture run's secret gate (`e2e/qa/checks.toml`).
 regex.workspace = true
-tempfile = "3"
 
 [lints]
 workspace = true

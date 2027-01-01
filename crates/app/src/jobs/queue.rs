@@ -1163,6 +1163,11 @@ impl JobQueue {
         self.shared.revision.load(Ordering::Acquire)
     }
 
+    /// Says that the names jobs show have changed, though no job did.
+    pub(crate) fn renamed(&self) {
+        self.shared.changed();
+    }
+
     pub(crate) fn enqueue(&self, job: Job) -> Result<JobId, RepositoryError> {
         let job = of_its_run(job);
         let mut state = self.shared.state();

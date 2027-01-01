@@ -171,6 +171,39 @@ path = "/repos/fernandolisboa/bardo/releases/latest"
 answer = "crates/ai/tests/fixtures/github-releases/latest.http"
 
 [[cassette]]
+id = "bardo-release-next"
+call = "A release of Bardo newer than any under test, with long notes"
+origin = "written"
+capture = false
+why_not_captured = "no such release is published"
+
+[[cassette.step]]
+method = "GET"
+host = "api.github.com"
+path = "/repos/fernandolisboa/bardo/releases/latest"
+answer = "e2e/qa/cassettes/answers/bardo-release-next.json"
+
+[[cassette]]
+id = "bardo-update-download"
+call = "Its installer: the checksum, then the file, which is no program"
+origin = "written"
+capture = false
+why_not_captured = "no such release is published"
+
+[[cassette.step]]
+method = "GET"
+host = "github.com"
+path = "/fernandolisboa/bardo/releases/download/v99.0.0/Bardo-Setup-99.0.0-x64.exe.sha256"
+answer = "e2e/qa/cassettes/answers/bardo-installer-checksum.http"
+
+[[cassette.step]]
+method = "GET"
+host = "github.com"
+path = "/fernandolisboa/bardo/releases/download/v99.0.0/Bardo-Setup-99.0.0-x64.exe"
+answer = "e2e/qa/cassettes/answers/bardo-installer.http"
+wait_ms = 9000
+
+[[cassette]]
 id = "bardo-release-none"
 call = "No release of Bardo to offer"
 origin = "captured"
@@ -183,3 +216,31 @@ method = "GET"
 host = "api.github.com"
 path = "/repos/fernandolisboa/bardo/releases/latest"
 answer = "crates/ai/tests/fixtures/github-releases/none.http"
+
+[[cassette]]
+id = "jev-ideas-any"
+call = "JEV ranking of up to ten ideas"
+origin = "written"
+capture = false
+why_not_captured = "the numbers of a journey: the call itself is captured once"
+
+[[cassette.step]]
+method = "POST"
+host = "api.typesafe.ai"
+path = "/v1/systemone"
+body = { "/questions/t0_fit" = { present = true } }
+answer = "e2e/qa/cassettes/answers/numbers/jev-ideas-few.http"
+
+[[cassette]]
+id = "openai-ideas-any"
+call = "OpenAI ideas, as Bardo reads them"
+origin = "written"
+capture = false
+why_not_captured = "the words of a journey: the call itself is captured once for each provider"
+
+[[cassette.step]]
+method = "POST"
+host = "api.openai.com"
+path = "/v1/responses"
+body = { "/model" = "gpt-6.{version}", "/text/format/schema/properties/themes" = { present = true } }
+answer = "e2e/qa/cassettes/answers/text/openai-ideas.http"

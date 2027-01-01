@@ -2517,6 +2517,7 @@ mod tests {
             // Run here, outside the queue: no job runs to note a call on.
             costs: crate::costs::CostBook {
                 in_flight: Arc::default(),
+                spent: Arc::default(),
                 ..app.cost_book.clone()
             },
         }

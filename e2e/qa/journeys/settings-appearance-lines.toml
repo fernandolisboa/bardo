@@ -1,0 +1,160 @@
+about = "The line under each choice of Appearance, and what its name says"
+seed = "showcase"
+window = { width = 1260, height = 780 }
+every_look = false
+
+[[journey]]
+id = "settings-appearance-lines"
+about = "Picks each choice in turn and reads the line under it"
+
+[[journey.step]]
+do = "Open Settings"
+click = { name = "Settings", nth = 1, role = "tabitem" }
+until = [{ chosen = { name = "Settings", nth = 1, role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open Appearance"
+click = { name = "Appearance", role = "listitem" }
+until = [{ chosen = { name = "Appearance", role = "listitem" } }]
+
+[[journey.step]]
+do = "Pick Compact"
+click = { name = "Compact", role = "button" }
+until = [{ chosen = { name = "Compact", role = "button" } }]
+evidence = [{ check = "Q878.03" }]
+
+[[journey.step]]
+do = "Pick Spacious"
+click = { name = "Spacious", role = "button" }
+until = [{ chosen = { name = "Spacious", role = "button" } }]
+evidence = [{ check = "Q878.03" }]
+
+[[journey.step]]
+do = "Pick Comfortable"
+click = { name = "Comfortable", role = "button" }
+until = [{ chosen = { name = "Comfortable", role = "button" } }]
+evidence = [{ check = "Q878.03" }]
+
+[[journey.step]]
+do = "Point at “Density”"
+hover = { name = "Density", role = "group" }
+away = [-104, -27]
+only_the_picture = "a tooltip is a picture"
+evidence = [{ check = "Q878.03" }]
+
+[[journey.step]]
+do = "Pick Always collapsed"
+click = { name = "Always collapsed", role = "button" }
+until = [{ chosen = { name = "Always collapsed", role = "button" } }]
+evidence = [{ check = "Q878.03" }]
+
+[[journey.step]]
+do = "Pick Always whole"
+click = { name = "Always whole", role = "button" }
+until = [{ chosen = { name = "Always whole", role = "button" } }]
+evidence = [{ check = "Q878.03" }]
+
+[[journey.step]]
+do = "Pick Automatic@2"
+click = { name = "Automatic", nth = 2, role = "button" }
+until = [{ chosen = { name = "Automatic", nth = 2, role = "button" } }]
+evidence = [{ check = "Q878.03" }]
+
+[[journey.step]]
+do = "Point at “Sidebar”"
+hover = { name = "Sidebar", role = "group" }
+away = [-136, -27]
+only_the_picture = "a tooltip is a picture"
+evidence = [{ check = "Q878.03" }]
+
+[[journey.step]]
+do = "Pick Table"
+click = { name = "Table", role = "button" }
+until = [{ chosen = { name = "Table", role = "button" } }]
+evidence = [{ check = "Q878.03" }]
+
+[[journey.step]]
+do = "Pick Gallery"
+click = { name = "Gallery", role = "button" }
+until = [{ chosen = { name = "Gallery", role = "button" } }]
+evidence = [{ check = "Q878.03" }]
+
+[[journey.step]]
+do = "Pick Reading"
+click = { name = "Reading", role = "button" }
+until = [{ chosen = { name = "Reading", role = "button" } }]
+evidence = [{ check = "Q878.03" }]
+
+[[journey.step]]
+do = "Pick The interface style's"
+click = { name = "The interface style's", role = "button" }
+until = [{ chosen = { name = "The interface style's", role = "button" } }]
+evidence = [{ check = "Q878.03" }]
+
+[[journey.step]]
+do = "Point at “Scenes view”"
+hover = { name = "Scenes view", role = "group" }
+away = [-136, -27]
+only_the_picture = "a tooltip is a picture"
+evidence = [{ check = "Q878.03" }]
+
+[[journey.step]]
+do = "Pick Last video open"
+click = { name = "Last video open", role = "button" }
+until = [{ chosen = { name = "Last video open", role = "button" } }]
+evidence = [{ check = "Q878.03" }]
+
+[[journey.step]]
+do = "Pick Overview"
+click = { name = "Overview", role = "button" }
+until = [{ chosen = { name = "Overview", role = "button" } }]
+evidence = [{ check = "Q878.03" }]
+
+[[journey.step]]
+do = "Point at “Start screen”"
+hover = { name = "Start screen", role = "group" }
+away = [-65, -27]
+only_the_picture = "a tooltip is a picture"
+evidence = [{ check = "Q878.03" }]
+
+[[journey.step]]
+do = "Pick At the bottom"
+click = { name = "At the bottom", role = "button" }
+until = [{ chosen = { name = "At the bottom", role = "button" } }]
+evidence = [{ check = "Q878.03" }]
+
+[[journey.step]]
+do = "Pick Floating"
+click = { name = "Floating", role = "button" }
+until = [{ chosen = { name = "Floating", role = "button" } }]
+evidence = [{ check = "Q878.03" }]
+
+[[journey.step]]
+do = "Pick Beside the scene"
+click = { name = "Beside the scene", role = "button" }
+until = [{ chosen = { name = "Beside the scene", role = "button" } }]
+evidence = [{ check = "Q878.03" }]
+
+[[journey.step]]
+do = "Point at “Scene chat”"
+hover = { name = "Scene chat", role = "group" }
+away = [-120, -27]
+only_the_picture = "a tooltip is a picture"
+evidence = [{ check = "Q878.03" }]
+
+[[journey.step]]
+do = "Open Language and help"
+click = { name = "Language and help", role = "listitem" }
+until = [{ chosen = { name = "Language and help", role = "listitem" } }]
+
+[[journey.step]]
+do = "Turn the tours on new screens off"
+click = { name = "Offer tours on new screens", role = "checkbox" }
+only_the_picture = "the box and the line under it change"
+evidence = [{ check = "Q878.03" }]
+
+[[journey.step]]
+do = "Open Publishing"
+click = { name = "Publishing", role = "listitem" }
+until = [{ chosen = { name = "Publishing", role = "listitem" } }]
+evidence = [{ check = "Q878.03" }]
