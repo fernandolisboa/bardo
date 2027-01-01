@@ -1460,7 +1460,7 @@ evidence = ["screen", "state"]
 [[check]]
 id = "S7.43"
 group = "S7-03"
-text = "Costs: both calls show under the *Narrator look* purpose and **Unknown channel**."
+text = "Costs: both calls show under the *Narrator look* purpose and **Not for a channel**."
 place = "Narrators, Costs"
 route = "capture"
 ticket = 540
@@ -23977,6 +23977,29 @@ text = "A source with moments suggested opens at 640 x 600 and 800 x 700 with th
 place = "Highlights"
 route = "journey"
 ticket = 1036
+evidence = ["screen"]
+
+[[line]]
+id = "Q1059"
+work = "interface"
+title = "What was spent for no channel, and the count of notes under a scene"
+built = true
+issues = [1059]
+
+[[check]]
+id = "Q1059.01"
+text = "**Costs**, By channel: what a learned style, a product or a narrator cost reads **Not for a channel** (*Fora de canais*), in the three interface styles and both languages."
+place = "Costs"
+route = "journey"
+ticket = 1039
+evidence = ["screen"]
+
+[[check]]
+id = "Q1059.02"
+text = "**Clips** at 640 x 600, in the three interface styles and both languages: the count of notes under a scene (*Serious: 1 of 2*) is whole."
+place = "Clips"
+route = "journey"
+ticket = 1039
 evidence = ["screen"]
 
 [[line]]

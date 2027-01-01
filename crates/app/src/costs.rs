@@ -1833,10 +1833,13 @@ pub struct ProjectKeySpend {
 }
 
 /// Spend on one channel or video. `name` is `None` when what it was for
-/// is gone (or, for a channel, when the call was for none).
+/// is gone and left no name, or when there is none to name (`for_none`).
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct SpendRow {
     pub name: Option<String>,
+    /// For a channel's row: what was spent on things of no channel, such as
+    /// a learned style or a narrator.
+    pub for_none: bool,
     /// For a video, its channel's name.
     pub channel: Option<String>,
     pub amount: Money,
@@ -2270,6 +2273,7 @@ impl Bardo {
             };
             channels.push(SpendRow {
                 name,
+                for_none: channel.is_none(),
                 channel: None,
                 amount: *amount,
                 deleted: None,
@@ -2288,6 +2292,7 @@ impl Bardo {
                         None => None,
                     },
                     name: Some(project.title),
+                    for_none: false,
                     amount: *amount,
                     deleted: None,
                 },
@@ -2303,6 +2308,7 @@ impl Bardo {
                         } else {
                             kept_titles.get(video).cloned()
                         },
+                        for_none: false,
                         channel: record.and_then(|record| record.origin.channel_name.clone()),
                         amount: *amount,
                         deleted,
