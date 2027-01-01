@@ -113,6 +113,7 @@ impl Yard {
     fn still(&self, script: &str) -> Result<Vec<Still>, DrawError> {
         self.blenders
             .stills(&self.blender, PROCESSOR, &scene(script), &[1], &())
+            .map(|stills| stills.frames)
     }
 }
 
@@ -560,7 +561,7 @@ fn a_bardo_of_its_own() {
         panic!("it ended");
     }
     let drawn = blenders.stills(&blender, PROCESSOR, &scene(CUBE), &[1, 2, 3, 4], &());
-    assert_eq!(drawn.unwrap().len(), 4);
+    assert_eq!(drawn.unwrap().frames.len(), 4);
 }
 
 fn another_bardo(yard: &Yard, what: &str) -> Child {
@@ -598,7 +599,7 @@ fn runs_of_two_bardos_draw_side_by_side() {
     let drawn = yard
         .blenders
         .stills(&yard.blender, PROCESSOR, &scene(CUBE), &[1, 2, 3, 4], &());
-    assert_eq!(drawn.unwrap().len(), 4);
+    assert_eq!(drawn.unwrap().frames.len(), 4);
     for other in &mut others {
         assert!(other.wait().unwrap().success());
     }
@@ -836,4 +837,174 @@ fn the_cards_are_listed_without_ending_blender() {
         )
         .unwrap();
     assert!(ended.went_well(), "{}", ended.log);
+}
+
+#[test]
+fn windows_is_told_by_its_numbers_in_any_language() {
+    let said = "\r\nMicrosoft Windows [vers\u{fffd}o 10.0.26200.7462]\r\n";
+    assert_eq!(windows_of(said), "Windows 10.0.26200.7462");
+    assert_eq!(windows_of(""), "Windows");
+}
+
+/// A real map and a real model, behind the real wall. `BARDO_KEEP_PICTURES`
+/// names a folder that keeps the pictures, to look at.
+mod made {
+    use super::*;
+    use crate::three_d::relief;
+    use bardo_domain::{GeoPoint, Graphics, GroundGrid, MapCentre, MapRoute, ModelShot, ReliefMap};
+
+    fn keep(name: &str, picture: &bardo_domain::RgbFrame) {
+        let Some(folder) = std::env::var_os("BARDO_KEEP_PICTURES") else {
+            return;
+        };
+        image::RgbImage::from_raw(picture.width, picture.height, picture.rgb.clone())
+            .unwrap()
+            .save(Path::new(&folder).join(name))
+            .unwrap();
+    }
+
+    fn island() -> GroundGrid {
+        let side = 200;
+        let heights: Vec<f32> = (0..side * side)
+            .map(|at| {
+                let (x, y) = ((at % side) as f32 - 100.0, (at / side) as f32 - 100.0);
+                2_400.0 * (-(x * x + y * y) / 900.0).exp() - 200.0
+            })
+            .collect();
+        let sea = heights.iter().map(|height| *height <= 0.0).collect();
+        GroundGrid::new(side, heights, sea, 0.0).unwrap()
+    }
+
+    #[test]
+    fn a_relief_map_is_drawn_from_its_arrays() {
+        let Some(yard) = yard() else { return };
+        let at = |latitude, longitude| GeoPoint::new(latitude, longitude).unwrap();
+        let mut map = ReliefMap::around(
+            MapCentre {
+                name: None,
+                at: at(28.3, -16.6),
+            },
+            60,
+        );
+        map.route = Some(MapRoute {
+            points: vec![at(28.3, -16.75), at(28.3, -16.45)],
+            from: None,
+            to: None,
+        });
+        let grid = island();
+        let times = [Some(0.5), Some(1.0), None, None];
+        let files = relief::files(&map, &grid, &Graphics::default(), (320, 180), 60, times);
+        let files: Vec<(&str, &[u8])> = files
+            .iter()
+            .map(|(name, bytes)| (*name, bytes.as_slice()))
+            .collect();
+        let scene = Scene {
+            script: relief::SCRIPT,
+            files: &files,
+            size: (320, 180),
+            frames: 60,
+            fps: 30,
+            samples: 8,
+        };
+        let drawn = yard
+            .blenders
+            .stills(&yard.blender, PROCESSOR, &scene, &[1, 60], &())
+            .unwrap()
+            .frames;
+        keep("map-1.png", &drawn[0].picture);
+        keep("map-60.png", &drawn[1].picture);
+        let colour = |picture: &bardo_domain::RgbFrame, x: u32, y: u32| {
+            let at = ((y * picture.width + x) * 3) as usize;
+            [0, 1, 2].map(|part| i32::from(picture.rgb[at + part]))
+        };
+        // Sea in a corner, land in the middle.
+        let [red, _, blue] = colour(&drawn[0].picture, 4, 4);
+        assert!(blue > red + 20, "{red} {blue}");
+        // The route is there only once its word was said.
+        let warm = |picture: &bardo_domain::RgbFrame| {
+            picture
+                .rgb
+                .as_chunks::<3>()
+                .0
+                .iter()
+                .filter(|part| i32::from(part[0]) > i32::from(part[1]) + 90)
+                .count()
+        };
+        assert_eq!(warm(&drawn[0].picture), 0);
+        assert!(warm(&drawn[1].picture) > 60);
+        yard.is_clean();
+    }
+
+    #[test]
+    fn a_model_is_shown_and_told_of() {
+        use crate::three_d::model;
+        use bardo_domain::{
+            BasisKind, DeclarationDraft, ImportedModel, MODEL_PITCH, ModelDeclaration, ModelFormat,
+            Pose,
+        };
+        let Some(yard) = yard() else { return };
+        let file = model::tests::boxed();
+        let shot = ModelShot::new(ImportedModel {
+            file: "model.glb".to_owned(),
+            name: "box.glb".to_owned(),
+            format: ModelFormat::Glb,
+            digest: "0".repeat(64),
+            declaration: ModelDeclaration::new(
+                &DeclarationDraft {
+                    basis: BasisKind::MyOwn,
+                    detail: String::new(),
+                    credit_line: String::new(),
+                    notice: String::new(),
+                    confirmed: true,
+                },
+                0,
+            )
+            .unwrap(),
+        });
+        let moves = [(f64::from(shot.angle), 1.0)];
+        let files = model::files(&shot, file, &Graphics::default(), (320, 180), &moves, true);
+        let files: Vec<(&str, &[u8])> = files
+            .iter()
+            .map(|(name, bytes)| (*name, bytes.as_slice()))
+            .collect();
+        let scene = Scene {
+            script: model::SCRIPT,
+            files: &files,
+            size: (320, 180),
+            frames: 1,
+            fps: 30,
+            samples: 8,
+        };
+        let drawn = yard
+            .blenders
+            .stills(&yard.blender, PROCESSOR, &scene, &[1], &())
+            .unwrap();
+        keep("model.png", &drawn.frames[0].picture);
+        // glTF is in metres with y up: 2 across, 1 deep, 3 high.
+        let facts = model::facts(&drawn.told).unwrap();
+        assert_eq!(
+            (facts.triangles, facts.size_mm),
+            (12, [2_000, 1_000, 3_000])
+        );
+        let hits = model::hits(&drawn.told).unwrap();
+        assert!(hits.at(0.5, 0.5).is_some() && hits.at(0.02, 0.02).is_none());
+        let middle = (90 * 320 + 160) * 3;
+        let rgb = &drawn.frames[0].picture.rgb[middle..middle + 3];
+        assert!(rgb[0] > rgb[2].saturating_add(60), "{rgb:?}");
+        // A name on a place the picture showed lands on it again.
+        let [x, y, z] = hits
+            .at(0.53, 0.4)
+            .unwrap()
+            .map(|at| f64::from(at) / 1_000.0);
+        let (sin, cos) = moves[0].0.to_radians().sin_cos();
+        let distance = f64::from(facts.distance) / 1_000.0;
+        let pose = Pose::looking_at([0.0; 3], distance, 0.0, MODEL_PITCH.to_radians());
+        let place = [x * cos - y * sin, x * sin + y * cos, z];
+        let (across, down) = pose.sees(place, (320, 180)).unwrap();
+        assert!(
+            (across - 0.53).abs() < 0.02 && (down - 0.4).abs() < 0.02,
+            "{across} {down}"
+        );
+        yard.is_clean();
+    }
 }

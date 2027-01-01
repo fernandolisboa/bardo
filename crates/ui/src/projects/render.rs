@@ -591,6 +591,11 @@ impl ProjectsScreen {
                 &review.custom_scenes,
                 Text::RenderCustomScenes,
             ),
+            (
+                "render-three-d",
+                &review.three_d_scenes,
+                Text::RenderThreeDScenes,
+            ),
         ];
         for (id, scenes, says) in holds {
             let Some(&first) = scenes.first() else {
@@ -664,6 +669,17 @@ impl ProjectsScreen {
             notices.push(match (gate, &review.pacing) {
                 (Gate::StillStretches { .. }, Some(pacing)) => {
                     notice.body(self.render_stretches(review.project, pacing, cx))
+                }
+                (Gate::QuickVersions(_), _) if let Some(&first) = review.quick_versions.first() => {
+                    let n = (first + 1).to_string();
+                    notice.action(Action::on(
+                        "render-quick",
+                        bardo.text_with(Text::RenderSeeScene, &[("n", &n)]),
+                        kit::Rank::Quiet,
+                        cx.listener(move |this, _: &ClickEvent, window, cx| {
+                            this.show_scene(first, window, cx);
+                        }),
+                    ))
                 }
                 (Gate::NoMusic, _) => notice.action(self.music_action("render-music", cx)),
                 _ => notice,

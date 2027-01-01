@@ -45,6 +45,10 @@ const COMPOSED_USUALLY: u64 = 60;
 /// scene.
 const CUSTOM_AT_MOST: u64 = 120;
 const CUSTOM_USUALLY: u64 = 20;
+/// The same when it may propose relief maps (#735): a place, a width and a
+/// sentence.
+const MAPS_AT_MOST: u64 = 110;
+const MAPS_USUALLY: u64 = 20;
 /// The thought before a plan, which is billed as output: about this much
 /// for a short plan, and half as much as the answer for a long one. An
 /// assumption until plans of every length have been paid for.
@@ -63,6 +67,8 @@ pub struct ScenePlanSize {
     proposes_composed: bool,
     /// The plan may propose custom scenes (#741).
     proposes_custom: bool,
+    /// The plan may propose relief maps (#735).
+    proposes_maps: bool,
 }
 
 impl ScenePlanSize {
@@ -74,6 +80,7 @@ impl ScenePlanSize {
             fast_opening: false,
             proposes_composed: false,
             proposes_custom: false,
+            proposes_maps: false,
         }
     }
 
@@ -97,6 +104,7 @@ impl ScenePlanSize {
             fast_opening: false,
             proposes_composed: false,
             proposes_custom: false,
+            proposes_maps: false,
         }
     }
 
@@ -159,6 +167,30 @@ impl ScenePlanSize {
         self.proposes_custom
     }
 
+    /// The size with room for relief maps when the plan proposes them
+    /// (#735) too; never an ad's.
+    pub fn proposing_maps(self, proposes: bool) -> Self {
+        Self {
+            proposes_maps: proposes && !self.a_scene_a_sentence,
+            ..self
+        }
+    }
+
+    /// [`ScenePlanSize::proposing_maps`] when that still fits in `longest`
+    /// tokens: these give way before custom scenes.
+    pub fn proposing_maps_within(self, proposes: bool, longest: u64) -> Self {
+        let proposing = self.proposing_maps(proposes);
+        match proposing.answer_tokens_at_most() <= longest {
+            true => proposing,
+            false => self,
+        }
+    }
+
+    /// Whether it leaves room for relief maps.
+    pub fn proposes_maps(self) -> bool {
+        self.proposes_maps
+    }
+
     pub fn of(narration: &Narration) -> Self {
         Self::new(sentences(narration).len(), narration.duration)
     }
@@ -174,6 +206,7 @@ impl ScenePlanSize {
             fast_opening: false,
             proposes_composed: false,
             proposes_custom: false,
+            proposes_maps: false,
         }
     }
 
@@ -219,6 +252,10 @@ impl ScenePlanSize {
             true => SCENE_AT_MOST + CUSTOM_AT_MOST,
             false => SCENE_AT_MOST,
         };
+        let scene = match self.proposes_maps {
+            true => scene + MAPS_AT_MOST,
+            false => scene,
+        };
         ONCE_AT_MOST
             .saturating_add(scenes.saturating_mul(scene))
             .saturating_add(composed.saturating_mul(COMPOSED_AT_MOST))
@@ -232,6 +269,10 @@ impl ScenePlanSize {
         };
         let scene = match self.proposes_custom {
             true => scene + CUSTOM_USUALLY,
+            false => scene,
+        };
+        let scene = match self.proposes_maps {
+            true => scene + MAPS_USUALLY,
             false => scene,
         };
         ONCE_USUALLY.saturating_add(self.scenes_usually().saturating_mul(scene))

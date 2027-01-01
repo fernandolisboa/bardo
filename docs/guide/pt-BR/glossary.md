@@ -118,6 +118,14 @@ As palavras que o Bardo usa, em termos simples.
 
 **Cena livre**: uma cena desenhada por uma página que se move, escrita só para ela por um modelo de texto, filmada por um navegador do seu computador e conferida nos quadros ([Cenas livres](scenes.md#custom)).
 
+**Cena 3D**: uma cena que o Blender desenha no seu computador, de um mapa em relevo ou de um modelo 3D ([Cenas 3D](scenes.md#3d)).
+
+**Mapa em relevo**: um mapa de um lugar real desenhado com a altura dele, a partir de alturas do terreno buscadas uma vez ([Mapas em relevo](scenes.md#3d-map)).
+
+**Terreno**: as alturas da área de um mapa em relevo, guardadas com o vídeo para o mapa ser desenhado sem internet.
+
+**Versão rápida**: o clipe de uma cena 3D desenhado com metade do tamanho, para avaliar o movimento antes do clipe cheio.
+
 **Clipe**: um vídeo curto que um modelo de vídeo faz a partir da imagem de uma cena. Opcional.
 
 **Clipe em câmera lenta**: um clipe feito um pouco mais curto que a cena e reproduzido mais devagar para terminar junto com ela, pagando menos segundos. Só com modelos de vídeo de durações fixas; o canal define até quanto um clipe pode esticar, ou desliga ([Clipes em câmera lenta](clips.md#stretch)).

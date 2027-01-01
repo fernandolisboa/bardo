@@ -272,6 +272,8 @@ pub struct ComposedInCut {
     pub scene: usize,
     /// It is a custom scene's: a page a model wrote, filmed (#741).
     pub custom: bool,
+    /// It is a 3D scene's: drawn by the user's Blender (#735).
+    pub three_d: bool,
     /// A trim or an outgoing transition ends it before every element has
     /// settled: *An element is still moving at the cut*.
     pub moving_at_cut: bool,
@@ -377,8 +379,10 @@ impl SceneWaits {
         if *source != VideoSource::Missing {
             return None;
         }
-        let composed =
-            scene.shows_composed_shot() || scene.is_composed_scene() || scene.is_custom_scene();
+        let composed = scene.shows_composed_shot()
+            || scene.is_composed_scene()
+            || scene.is_custom_scene()
+            || scene.is_three_d_scene();
         Some(if composed {
             Self::Composing
         } else {
@@ -608,7 +612,8 @@ impl EditorView {
                 shows: clip.shows.clone(),
                 file: clip.file.clone(),
                 media: clip.media.clone(),
-                custom: (clip.composed_scene.as_ref()).is_some_and(|scene| scene.custom),
+                custom: (clip.composed_scene.as_ref())
+                    .is_some_and(|scene| scene.custom || scene.three_d),
             })
             .collect()
     }
@@ -2993,10 +2998,15 @@ impl Bardo {
                 let composed_scene = item
                     .scene()
                     .zip(scene)
-                    .filter(|(_, scene)| scene.is_composed_scene() || scene.is_custom_scene())
+                    .filter(|(_, scene)| {
+                        scene.is_composed_scene()
+                            || scene.is_custom_scene()
+                            || scene.is_three_d_scene()
+                    })
                     .map(|(at, scene)| ComposedInCut {
                         scene: at,
                         custom: scene.is_custom_scene(),
+                        three_d: scene.is_three_d_scene(),
                         character: crate::shown_pictures::character_of(scene).is_some(),
                         // When the entrances of a written page end is not
                         // known.
@@ -3105,10 +3115,13 @@ impl Bardo {
                         end: scene.end,
                         duration: scene.duration(),
                         source: shown[index].clone(),
-                        prompt: (scene.custom_scene())
-                            .filter(|_| scene.is_custom_scene())
-                            .map_or(scene.prompt().as_str(), |custom| custom.subject())
-                            .to_owned(),
+                        prompt: (self.three_d_said(scene)).unwrap_or_else(|| {
+                            (scene.custom_scene())
+                                .filter(|_| scene.is_custom_scene())
+                                .map(bardo_domain::CustomScene::subject)
+                                .unwrap_or(scene.prompt().as_str())
+                                .to_owned()
+                        }),
                         design: (scene.composition())
                             .filter(|_| scene.is_composed_scene())
                             .and_then(StoredComposition::composition)
@@ -4079,6 +4092,19 @@ pub(crate) mod testing {
         }
     }
 
+    /// The frames Blender drew (#735), written nowhere.
+    struct FakePlate;
+
+    impl FrameSink for FakePlate {
+        fn write(&mut self, _: &[u8]) -> Result<(), MediaError> {
+            Ok(())
+        }
+
+        fn finish(self: Box<Self>) -> Result<(), MediaError> {
+            Ok(())
+        }
+    }
+
     /// One filmed clip written (#741).
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub(crate) struct FilmedCall {
@@ -4798,6 +4824,15 @@ pub(crate) mod testing {
 
         /// Counts a motion guide's RGB frames; writes its file once
         /// finished.
+        fn plate_writer(
+            &self,
+            _: &Path,
+            _: (u32, u32),
+            _: bardo_media::ffmpeg::VideoEncoder,
+        ) -> Result<Box<dyn bardo_media::ffmpeg::FrameSink>, MediaError> {
+            Ok(Box::new(FakePlate))
+        }
+
         fn guide_writer(
             &self,
             destination: &Path,

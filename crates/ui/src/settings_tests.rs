@@ -212,7 +212,7 @@ fn window(width: f32, cx: &mut VisualTestContext) {
 /// What a place draws that the search leaves out on purpose: a name that
 /// is there twice, which its group or its row answers for, and a heading
 /// over options that each have their own.
-const LEFT_OUT: [Text; 12] = [
+const LEFT_OUT: [Text; 13] = [
     Text::ClaudeSwitchesLabel,
     Text::SettingsReuseThreshold,
     Text::SettingsVarietyThreshold,
@@ -225,6 +225,8 @@ const LEFT_OUT: [Text; 12] = [
     Text::WorkGroupRecordings,
     Text::WorkGroupRoutes,
     Text::BanksKeyLabel,
+    // Only where a Blender is installed, and found by its group's name.
+    Text::BlenderChoice,
 ];
 
 #[gpui_kit::test]
@@ -242,7 +244,10 @@ fn the_search_knows_every_option_a_place_draws(cx: &mut TestAppContext) {
         (bardo.settings_options(), left_out)
     });
     let mut wrong = Vec::new();
-    for tab in SettingsTab::offered().filter(|tab| *tab != SettingsTab::Project) {
+    for tab in SettingsTab::ALL
+        .into_iter()
+        .filter(|tab| *tab != SettingsTab::Project)
+    {
         take_seekable();
         screen.update(cx, |screen, cx| screen.show_tab(tab, cx));
         cx.run_until_parked();

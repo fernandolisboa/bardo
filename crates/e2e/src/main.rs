@@ -439,6 +439,7 @@ fn seed_channel(bardo: &Bardo) -> anyhow::Result<Value> {
             text_model: None,
             checker: None,
             reviews: Default::default(),
+            propose_maps: None,
             caption_style: Default::default(),
             caption_highlight: Default::default(),
             transition: Default::default(),

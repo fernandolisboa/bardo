@@ -333,6 +333,7 @@ impl FilmingWatch {
                         | JobKind::SceneClips
                         | JobKind::SceneWriting
                         | JobKind::Filming
+                        | JobKind::ThreeDDrawing
                         | JobKind::Narration
                         | JobKind::NarrationImport
                         | JobKind::Capture
@@ -361,14 +362,15 @@ impl FilmingWatch {
 }
 
 impl Bardo {
-    /// Films what the jobs that ended since the last call left waiting:
-    /// free, in the background. Call it whenever a job ends.
+    /// Films what the jobs that ended since the last call left waiting, and
+    /// writes the names of 3D scenes: free, in the background. Call it whenever a job ends.
     pub fn film_after_jobs(&self) {
         for video in self
             .filming_watch
             .moved(&self.jobs(), |job| self.at_work(job))
         {
             self.film_waiting_quietly(video);
+            self.name_waiting_quietly(video);
         }
     }
 

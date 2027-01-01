@@ -670,8 +670,9 @@ impl Bardo {
     }
 
     /// The user made scene `index` of `plan` another kind: they looked at
-    /// the plan, and at what a writing left on the scene.
+    /// the plan, and at what a writing or a drawing left on the scene.
     pub(crate) fn saw_scene(&self, plan: &ScenePlan, index: usize) -> Result<(), RepositoryError> {
+        self.saw_drawn(plan, index)?;
         let written = plan.scenes().get(index).map(made_on).unwrap_or_default();
         self.saw_custom(plan, &written)
     }

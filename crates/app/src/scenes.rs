@@ -403,6 +403,8 @@ pub struct ScenesView {
     /// Its custom scenes (#741): where each stands and what writing them
     /// costs.
     pub custom: crate::CustomScenesView,
+    /// Its 3D scenes (#735): where each stands and how long drawing takes.
+    pub three_d: crate::ThreeDScenesView,
     /// What drawing one person's three-view sheet would cost (#680): one
     /// picture. `None` without a plan.
     pub sheet_estimate: Option<SpendEstimate>,
@@ -419,13 +421,15 @@ pub struct ScenesView {
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
 pub struct ReplanLoss {
     /// Its images and clips, without the clips of composed scenes, which
-    /// are drawn again for free, and those of custom scenes.
+    /// are drawn again for free, and those of custom and 3D scenes.
     pub files: usize,
     /// Its composed scenes made or edited by hand (#474).
     pub by_hand: usize,
     /// Its scenes with something of a custom scene that was paid for
     /// (#741).
     pub custom: usize,
+    /// Its 3D scenes someone set up or drew (#735).
+    pub three_d: usize,
 }
 
 impl ReplanLoss {
@@ -439,16 +443,21 @@ impl ReplanLoss {
             .filter_map(|scene| scene.custom())
             .map(|custom| custom.files().count())
             .sum::<usize>();
+        let three_d = (plan.scenes().iter())
+            .filter_map(|scene| scene.three_d())
+            .map(|scene| scene.files().count())
+            .sum::<usize>();
         Self {
-            files: plan.files().count() - composed - custom,
+            files: plan.files().count() - composed - custom - three_d,
             by_hand: plan.composed_by_hand(),
             custom: plan.paid_custom_scenes(),
+            three_d: plan.three_d_by_hand(),
         }
     }
 
     /// Whether there is anything to ask about.
     pub fn asks(self) -> bool {
-        self.files > 0 || self.by_hand > 0 || self.custom > 0
+        self.files > 0 || self.by_hand > 0 || self.custom > 0 || self.three_d > 0
     }
 
     /// The question, saying what goes.
@@ -479,6 +488,11 @@ impl ReplanLoss {
             Text::ReplanScenesCustomOne,
             Text::ReplanScenesCustomMany,
         );
+        add(
+            self.three_d,
+            Text::ReplanScenesThreeDOne,
+            Text::ReplanScenesThreeDMany,
+        );
         question
     }
 
@@ -503,6 +517,8 @@ struct PlanExtras {
     proposals: Option<crate::composed_plan::Proposals>,
     /// Whether it may propose custom scenes (#741).
     custom: bool,
+    /// Whether it may propose relief maps (#735).
+    maps: bool,
 }
 
 impl PlanExtras {
@@ -510,6 +526,7 @@ impl PlanExtras {
         Proposes {
             composed: self.proposals.is_some(),
             custom: self.custom,
+            maps: self.maps,
         }
     }
 }
@@ -519,6 +536,7 @@ impl PlanExtras {
 struct Proposes {
     composed: bool,
     custom: bool,
+    maps: bool,
 }
 
 /// Claude's call that plans the scenes of a narration of `size`. What the
@@ -540,14 +558,16 @@ enum Pace {
 }
 
 /// The size of the plan of `narration` at `pace`; one that `proposes`
-/// composed (#474) or custom scenes (#741) leaves room for them.
+/// composed (#474) or custom scenes (#741) or relief maps (#735) leaves
+/// room for them.
 fn plan_size(narration: &Narration, pace: Pace, proposes: Proposes) -> ScenePlanSize {
     match pace {
         Pace::Ad => ScenePlanSize::of_ad(narration),
         Pace::Video(format) => ScenePlanSize::of(narration)
             .built_as(format)
             .proposing(proposes.composed)
-            .proposing_custom(proposes.custom),
+            .proposing_custom(proposes.custom)
+            .proposing_maps(proposes.maps),
     }
 }
 
@@ -810,6 +830,9 @@ struct PlannedScene {
     /// Read as any JSON value: one of another shape draws the scene.
     #[serde(default)]
     custom: Option<serde_json::Value>,
+    /// The relief map it proposes (#735); null for every other scene.
+    #[serde(default)]
+    map: Option<serde_json::Value>,
 }
 
 /// How a planned scene is shot (#605).
@@ -881,6 +904,9 @@ struct PlanPayload {
     /// Whether the plan may propose custom scenes (#741).
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     custom: bool,
+    /// Whether the plan may propose relief maps (#735).
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    maps: bool,
 }
 
 impl PlanPayload {
@@ -896,6 +922,7 @@ impl PlanPayload {
         Proposes {
             composed: self.composed.is_some(),
             custom: self.custom,
+            maps: self.maps,
         }
     }
 }
@@ -1675,6 +1702,11 @@ impl SceneHandler {
             .filter_map(|id| uuid::Uuid::parse_str(id).ok())
             .map(bardo_domain::WorldItemId::from)
             .collect();
+        let map_names = match payload.maps {
+            true => crate::three_d::plan::names_language(&*self.themes, &*self.channels, project)
+                .map_err(unexpected)?,
+            false => bardo_domain::UiLanguage::default(),
+        };
         let scenes: Vec<SceneDraft> = planned
             .scenes
             .into_iter()
@@ -1712,6 +1744,8 @@ impl SceneHandler {
                         .custom
                         .as_ref()
                         .and_then(crate::custom_scenes::plan::subject),
+                    map: (scene.map.as_ref())
+                        .and_then(|map| crate::three_d::plan::planned(map, map_names)),
                     camera: scene
                         .camera
                         .map(|camera| {
@@ -1787,6 +1821,7 @@ impl SceneHandler {
             // The found media by the request's numbers (#444).
             // The compositions, read against the request's entries (#474).
             custom: payload.custom,
+            maps: payload.maps,
             composed: self
                 .planned_compositions(project, &picked_places, payload.composed.as_ref())
                 .map_err(unexpected)?,
@@ -1877,16 +1912,19 @@ impl SceneHandler {
             prompt: payload.prompt.clone(),
             images: Vec::new(),
             format: TextFormat::Json {
-                schema: crate::custom_scenes::plan::plan_schema(
-                    crate::composed_plan::plan_schema(
-                        crate::found_scenes::plan_schema(
-                            crate::ad_scenes::plan_schema(PLAN_SCHEMA, payload.ad.as_ref()),
-                            !payload.found.is_empty(),
-                            payload.reconstructions,
+                schema: crate::three_d::plan::plan_schema(
+                    crate::custom_scenes::plan::plan_schema(
+                        crate::composed_plan::plan_schema(
+                            crate::found_scenes::plan_schema(
+                                crate::ad_scenes::plan_schema(PLAN_SCHEMA, payload.ad.as_ref()),
+                                !payload.found.is_empty(),
+                                payload.reconstructions,
+                            ),
+                            payload.composed.as_ref(),
                         ),
-                        payload.composed.as_ref(),
+                        payload.custom,
                     ),
-                    payload.custom,
+                    payload.maps,
                 ),
             },
         };
@@ -3337,7 +3375,9 @@ impl Bardo {
                     .ok()
                     .flatten()
                     .is_some_and(|plan| {
-                        !plan.paid_pictures().is_empty() || plan.composed_by_hand() > 0
+                        !plan.paid_pictures().is_empty()
+                            || plan.composed_by_hand() > 0
+                            || plan.three_d_by_hand() > 0
                     }) =>
             {
                 Some(JobActionError::AsksFirst)
@@ -3431,6 +3471,7 @@ impl Bardo {
             None => Vec::new(),
         };
         let custom = self.custom_scenes_view(&project, plan.as_ref())?;
+        let three_d = self.three_d_scenes_view(&project, plan.as_ref())?;
         let kinds = self.scene_kinds(project.id)?;
         let style = &self.video_look(&project)?;
         let learned_style = match style.learned() {
@@ -3560,6 +3601,7 @@ impl Bardo {
             characters,
             missing_pictures,
             custom,
+            three_d,
             sheet_estimate,
         })
     }
@@ -3610,10 +3652,12 @@ impl Bardo {
         let mut found = self.found_media_of(project)?;
         found.truncate(crate::found_scenes::PLAN_POOL_MAX);
         let proposals = self.proposals(project, narration)?;
+        let custom = self.proposes_custom(project, narration, proposals.is_some())?;
         Ok(PlanExtras {
             found,
             reconstructions: self.plans_reconstructions(project.id)?,
-            custom: self.proposes_custom(project, narration, proposals.is_some())?,
+            custom,
+            maps: self.proposes_maps(project, narration, (proposals.is_some(), custom))?,
             proposals,
         })
     }
@@ -3731,10 +3775,11 @@ impl Bardo {
             &extras.found,
             extras.reconstructions,
         );
-        // And the rules for composed scenes (#474) and custom ones (#741),
-        // last.
+        // And the rules for composed scenes (#474), custom ones (#741) and
+        // relief maps (#735), last.
         crate::composed_plan::add_to_request(&mut rendered.prompt, extras.proposals.as_ref());
         crate::custom_scenes::plan::add_to_request(&mut rendered.prompt, extras.custom);
+        crate::three_d::plan::add_to_request(&mut rendered.prompt, extras.maps);
         Ok((rendered, ad))
     }
 
@@ -3798,6 +3843,7 @@ impl Bardo {
             reconstructions,
             proposals,
             custom,
+            maps,
         } = extras;
         let found_stretch = match found.is_empty() {
             true => None,
@@ -3854,6 +3900,7 @@ impl Bardo {
                 .as_ref()
                 .map(crate::composed_plan::PlanComposed::of),
             custom,
+            maps,
         });
         // The same plan was asked for and answered, and is not the
         // project's plan (its job was cancelled as the answer arrived, or
@@ -4721,6 +4768,11 @@ pub(crate) mod tests {
         pub(crate) cutter: Arc<crate::product_cutouts::testing::FakeCutter>,
         /// The browser custom scenes are filmed with (#741).
         pub(crate) filmer: Arc<crate::custom_scenes::testing::FakeFilmer>,
+        /// The Blender 3D scenes are drawn with (#735); none until a test
+        /// installs it.
+        pub(crate) blender: Arc<crate::three_d::testing::FakeBlender>,
+        /// Where the ground of a relief map comes from.
+        pub(crate) tiles: Arc<crate::three_d::testing::FakeTiles>,
         pub(crate) installer_runner: Arc<dyn bardo_domain::InstallerRunner>,
         /// Who says who made a pasted link's video (#705).
         pub(crate) credit_lookup: Arc<crate::source_videos::testing::FakeLookup>,
@@ -4762,6 +4814,8 @@ pub(crate) mod tests {
                 vision: Arc::default(),
                 cutter: Arc::default(),
                 filmer: Arc::default(),
+                blender: Arc::default(),
+                tiles: Arc::default(),
                 more_clips: Vec::new(),
                 closing_wait: None,
                 retry_delay: None,
@@ -4974,7 +5028,8 @@ pub(crate) mod tests {
                 antigravity: Arc::new(crate::google_plan::testing::FakeAntigravity::default()),
                 consent: Arc::new(crate::connections::testing::NoConsent),
                 filming: crate::custom_scenes::testing::room(&self.filmer),
-                blender: crate::BlenderRoom::none(),
+                blender: crate::three_d::testing::room(&self.blender),
+                elevation: Arc::clone(&self.tiles) as _,
                 uploaders: vec![
                     Arc::clone(&self.uploader) as _,
                     Arc::clone(&self.reels) as _,
@@ -5112,6 +5167,7 @@ pub(crate) mod tests {
                 // `composed_plan`'s tests turn on.
                 propose_composed: Some(false),
                 propose_custom: None,
+                propose_maps: None,
                 ..ChannelDraft::default()
             })
             .unwrap();
@@ -5443,6 +5499,7 @@ pub(crate) mod tests {
             reconstructions: false,
             composed: None,
             custom: false,
+            maps: false,
         };
         let job = Job::new(app.profile.id, JobKind::ScenePlan, to_json(&payload));
         let job = wait_done(&app, app.jobs.enqueue(job).unwrap());
@@ -8344,6 +8401,14 @@ pub(crate) mod tests {
                 index: usize,
             ) -> Result<(), RepositoryError> {
                 self.inner.save_custom_scene(plan, index)
+            }
+
+            fn save_three_d_scene(
+                &self,
+                plan: &ScenePlan,
+                index: usize,
+            ) -> Result<(), RepositoryError> {
+                self.inner.save_three_d_scene(plan, index)
             }
 
             fn save_scene(&self, plan: &ScenePlan, index: usize) -> Result<(), RepositoryError> {

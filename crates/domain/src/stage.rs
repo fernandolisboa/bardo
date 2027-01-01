@@ -112,6 +112,12 @@ pub enum StepKind {
     CheckWords(usize),
     /// Film the custom scenes whose clip is missing or old: free.
     FilmScenes(usize),
+    /// Give the relief maps their ground and the 3D models their file
+    /// (#735).
+    SetUpThreeD(usize),
+    /// Have Blender draw the 3D scenes whose clip is missing or old: free,
+    /// and minutes long.
+    DrawThreeD(usize),
     ReviewImages(usize),
     DrawImages(usize),
     ReviewClips(usize),

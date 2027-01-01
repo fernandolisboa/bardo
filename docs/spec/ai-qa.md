@@ -132,7 +132,7 @@ Everything still open that changes the app is built before the pass, so the plan
 
 The guard fails when an id repeats, a line has no check, a new call has no capture row, or a check left to a person is on no list.
 
-What each line of work brought (all built but #735 and #736, which wait for M38):
+What each line of work brought (all built on 2027-01-01 but #736):
 
 | Line of work | Issues | What it adds to the pass |
 | --- | --- | --- |
@@ -429,19 +429,19 @@ One coordinator session runs a pass: it starts the QA workflow (a workflow dispa
 
 ### What stays with a person
 
-One guided list replaces the fourteen sessions: `e2e/qa/manual.toml`, printed on **#226**. It holds 39 items in six sittings, about eight and a half hours in all, each with its steps, what is right, and why it is a person's:
+One guided list replaces the fourteen sessions: `e2e/qa/manual.toml`, printed on **#226**. It holds 40 items in six sittings, about eight and a half hours in all, each with its steps, what is right, and why it is a person's:
 
 | Sitting | Items | Why a person |
 | --- | ---: | --- |
-| A. This computer | 9 | A graphics card, Windows display scaling, a second monitor, SmartScreen on a downloaded file |
+| A. This computer | 10 | A graphics card, Windows display scaling, a second monitor, SmartScreen on a downloaded file |
 | B. Keys, plans and bills | 8 | Consoles, plans and invoices behind the owner's sign-in |
 | C. Watch and listen | 4 | Second looks at what the capture run made |
 | D. A video of your own | 5 | A person's own face, photos, voice and taste |
 | E. The networks, day one | 9 | Real accounts, real posts, a computer that sleeps |
 | F. The networks, three days later | 4 | Numbers and time |
 
-- **Only what the pass cannot do**: 32 items. The audits left 324 checks to a person; 114 of those turned out to be the pass's after all (an ABNT2 keyboard can be loaded, the runner has no sound device, a replay counts requests and sees which key each carries, an analysis runs on the processor) and are listed in `docs/qa/regression-audit-2026-12.md` with the reason. The rest are named by the item that covers them.
-- **Double checks**: 6 items the pass covers too, marked as such, where a second human look is worth its time: the golden video, the golden highlights, narration and music by ear, one real video end to end, one batch of highlights, and one paid clip closed half-way.
+- **Only what the pass cannot do**: 33 items. The audits left 324 checks to a person; 114 of those turned out to be the pass's after all (an ABNT2 keyboard can be loaded, the runner has no sound device, a replay counts requests and sees which key each carries, an analysis runs on the processor) and are listed in `docs/qa/regression-audit-2026-12.md` with the reason. The rest are named by the item that covers them.
+- **Double checks**: 7 items the pass covers too, marked as such, where a second human look is worth its time: the golden video, the golden highlights, narration and music by ear, one real video end to end, one batch of highlights, one paid clip closed half-way, and the picture models of the characters.
 - **The hardware kit** (ticket 16, `e2e/kit/`) turns about twenty measurements into one double-click: `.github/workflows/hardware-kit.yml` builds a zip with the probes, their models and test files, tries it on a runner and publishes it as the release `hardware-kit-<n>`, so its link does not expire. `run.cmd` (M03) measures on the graphics card and leaves a `report.zip` on the desktop; `take.cmd` (M22) and `portrait.cmd` (M23) do it with the person's own recording and look, and leave `report-take.zip` and `report-portrait.zip`, with numbers and none of their pictures. It runs by the person's hand; nothing drives their computer, and it sends nothing. A step that fails is written down and the next one runs. The cutout is measured at 768 × 768 alone, the size the app came to use, so the 512 × 512 half of `S2.18` is dropped.
 - Nothing leaves the list unseen: the catalog's guard fails when a check whose route is a person's is on no item.
 

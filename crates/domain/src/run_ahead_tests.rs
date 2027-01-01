@@ -22,7 +22,9 @@ fn every_step() -> Vec<StepKind> {
         PlanAgain => Some(WriteCustomScenes(1)),
         WriteCustomScenes(_) => Some(CheckWords(1)),
         CheckWords(_) => Some(FilmScenes(1)),
-        FilmScenes(_) => Some(ReviewImages(1)),
+        FilmScenes(_) => Some(SetUpThreeD(1)),
+        SetUpThreeD(_) => Some(DrawThreeD(1)),
+        DrawThreeD(_) => Some(ReviewImages(1)),
         ReviewImages(_) => Some(DrawImages(1)),
         DrawImages(_) => Some(ReviewClips(1)),
         ReviewClips(_) => Some(AnimateClips(1)),
@@ -85,7 +87,7 @@ fn halted(reason: HaltReason, step: RunStepKind) -> RunMove {
 fn every_step_is_taken_or_left_to_the_user() {
     let choices = RunAheadChoices::default();
     let steps = every_step();
-    assert_eq!(steps.len(), 30);
+    assert_eq!(steps.len(), 32);
     for step in steps {
         let mut facts = at(Stage::Script, step);
         let own = DossierEntryId::new();
@@ -93,6 +95,7 @@ fn every_step_is_taken_or_left_to_the_user() {
         let scene = scene(ScenePlanId::new(), 3);
         facts.to_write = vec![scene];
         facts.to_film = vec![scene];
+        facts.to_draw_in_3d = vec![scene];
         facts.to_draw = vec![scene];
         facts.to_animate = vec![scene];
         let clip = GenerationId::new();
@@ -114,6 +117,7 @@ fn every_step_is_taken_or_left_to_the_user() {
                 RunMove::Take(RunStep::WriteCustomScenes(vec![scene]))
             }
             StepKind::FilmScenes(_) => RunMove::Take(RunStep::FilmScenes(vec![scene])),
+            StepKind::DrawThreeD(_) => RunMove::Take(RunStep::DrawThreeD(vec![scene])),
             StepKind::DrawImages(_) => RunMove::Take(RunStep::DrawImages(vec![scene])),
             StepKind::ReviewClips(_) => RunMove::Take(RunStep::AcceptClips(vec![clip])),
             StepKind::AnimateClips(_) => RunMove::Take(RunStep::AnimateClips(vec![scene])),

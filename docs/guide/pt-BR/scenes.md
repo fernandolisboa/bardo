@@ -175,6 +175,64 @@ Uma [versão](#place) em outro idioma leva a cena com os textos no idioma de ori
 
 Com **Propor cenas livres** ligado no [grafismo do canal](channels.md#graphics) ou nas [configurações de um vídeo avulso](projects.md#graphics), **Planejar cenas** pode pedir algumas, no máximo uma cena em cada cinco e nunca duas seguidas. Vem desligado até você ligar. O plano não escreve nenhuma: cada uma chega como **A escrever**, com o que deve mostrar para você ler e mudar, e volta a **Desenhada** com um clique.
 
+<a id="3d"></a>
+## Cenas 3D
+
+Uma **cena 3D** é desenhada pelo [Blender](3d-scene-settings.md) neste computador, de graça: um **mapa em relevo** de um lugar real ou um **modelo 3D** que você traz. O clipe dela toca no corte. Ela nunca é desenhada pelo modelo de imagem, nunca é [animada](clips.md#animate) ("Desenhada neste computador, nunca animada") e não tem [chat](#chat). Nenhuma imagem dela vai para um modelo de IA.
+
+**3D** ([mostrar](bardo:show/videos/scenes#scene-three-d)) fica ao lado de **Livre** em **O que mostra**, em todo vídeo que não é anúncio, depois que um Blender [passou no teste](3d-scene-settings.md#test). Tornar uma cena 3D e voltar atrás guarda tudo o que ela tinha. Preencha o formulário, **Salvar**, e desenhe:
+
+- **Desenhar** faz o clipe em tamanho cheio. O tempo é dito antes: minutos em uma placa de vídeo, muitas vezes horas no processador.
+- **Versão rápida** tem metade do tamanho e sai bem antes, para avaliar o movimento. Ela toca no corte, e a [revisão da renderização](render.md#gates) a lista até você desenhar a cena em tamanho cheio.
+- **Desenhar cenas 3D (n)**, na barra, desenha todas as que esperam, uma de cada vez.
+
+Nada que leve minutos começa sem você pedir, ou sem chegar a vez dela em um [adiantamento](run-ahead.md) que você começou. Enquanto o Blender desenha, a cena diz o quadro e o tempo que falta. Cancelado, ou interrompido ao fechar o Bardo, um desenho continua do último quadro bom.
+
+| Estado | O que ela espera |
+| --- | --- |
+| **A preparar** | Um lugar e o terreno dele, ou um modelo 3D que o Blender já olhou |
+| **A desenhar** | **Desenhar** ou **Versão rápida** |
+| **Não desenhada** | O Blender parou: a cena diz se a falha é dela ou do Blender |
+| **Escrevendo** | Nada: o Bardo escreve os nomes em segundos, sem o Blender |
+| **Palavras mudaram** | A narração mudou, e uma palavra que a cena espera agora é outra. **Usar estas palavras**, ou escolha de novo |
+| **Rápida** | Ela toca. Desenhe em tamanho cheio antes de publicar |
+
+Um clipe fica desatualizado quando muda algo que ele desenha. **Manter este clipe** fica com o que ela tem mesmo assim. Palavras que mudam até 0,2 segundo de lugar em uma nova narração não mudam nada. Os nomes, as palavras deles e a fonte são escritos sobre o desenho, então mudá-los nunca desenha a cena de novo.
+
+O que você digita e não salva [fica com a cena dele](projects.md#unsaved), marcado como **Não salvo**. Uma [versão](#place) em outro idioma leva a cena com os nomes como estavam, marcados como **Texto no idioma de origem**.
+
+<a id="3d-map"></a>
+## Mapas em relevo
+
+**Mapa em relevo** desenha o terreno real de um lugar, com as montanhas e o mar dele.
+
+1. **Centro**: uma cidade, montanha, rio, mar ou país. A lista está dentro do Bardo, e nada do que você digita ali é enviado. Uma latitude e longitude, como `36.1, -112.1`, também serve.
+2. **Largura, em km**, de 5 a 1.500: cerca de 30 mostra uma cidade, 60 uma montanha, 400 uma região.
+3. **Buscar o terreno** ([mostrar](bardo:show/videos/scenes#scene-three-d-ground)) baixa uma vez as alturas dessa área, de 1 a 8 MB, do acervo público Terrain Tiles na Amazon. [A Amazon vê o seu endereço e a área](privacy.md#shared). Daí em diante o mapa é desenhado sem internet, e o terreno viaja com o pacote do vídeo.
+
+O mapa aparece então **visto de cima**, desenhado pelo próprio Bardo, antes de qualquer Blender. Sobre ele vão:
+
+- **Nomes**, até 6, e uma **rota** de 2 a 12 pontos: digite um lugar, ou selecione **Marcar no mapa** e clique nele. Cada um entra em uma palavra da narração, ou com a cena. O mapa de cima mostra mais chão do que o vídeo: um lugar fora da imagem na hora de aparecer avisa.
+- **Água**, de 1 a 1.000 m acima do mar de hoje. Ela enche todo o terreno abaixo desse nível, ligado ao mar ou não: é um retrato de altura, **não uma previsão de inundação**.
+- **Altura desenhada**, de como é até 10 vezes. Acima da altura real a cena avisa: diga isso no vídeo também quando a altura importar.
+- **Câmera**: aproximar voando, girar em volta, seguir a rota, ou olhar de cima e depois ao longe.
+
+Fronteiras, ruas e imagens de satélite não são desenhadas. Em um vídeo cujo dossiê usa *Fatos reais*, um nome ou nível com um número que nenhuma entrada confirmada sustenta é sinalizado, como em uma [cena composta](#composed). O crédito de cada levantamento de onde veio o terreno entra sozinho nos [créditos do post](uploading.md#credits). Confira um mapa como confere um fato: o Bardo sabe as alturas, não se este é o lugar de que a sua história fala.
+
+Com **Propor mapas em relevo** ligado no [grafismo do canal](channels.md#graphics) ou nas [configurações de um vídeo avulso](projects.md#graphics), **Planejar cenas** pode propor alguns, no máximo uma cena em cada cinco e nunca duas seguidas. O plano diz o nome do lugar e a largura; o Bardo acha as coordenadas na lista dele. Cada um chega como **A preparar**, sem nada buscado nem desenhado.
+
+<a id="3d-model"></a>
+## Modelos 3D
+
+**Modelo 3D** mostra um objeto de um arquivo seu: **GLB** ou **USDZ**, até 200 MB. O Bardo lê o arquivo antes de o Blender abrir, e recusa `.blend`, OBJ, FBX, STL e PLY dizendo por quê: exporte como GLB, com tudo embutido.
+
+1. **Escolher um modelo 3D…**, e declare [com que base](dossier.md#declared-imports) você pode mostrá-lo. A linha de crédito e o aviso dele vão com o post. Um que não é seu conta como material reaproveitado.
+2. O Blender o olha por alguns segundos, e a cena mostra como ele fica, com os triângulos e o tamanho real. Com menos de 1 cm ou mais de 100 m, quase sempre foi feito em outra unidade; o Bardo enquadra pelo contorno, então o desenho sai igual.
+3. Escolha o **movimento** (a câmera gira em volta, ou se aproxima), onde ela **começa**, a **luz**, e se ele fica sobre um chão nas cores do canal.
+4. Adicione até 4 **nomes**: **Marcar na imagem**, e clique no que cada um aponta. O nome acompanha esse lugar enquanto a câmera se move.
+
+O modelo fica parado: a animação, as luzes e as câmeras dele ficam de fora. Em um vídeo cujo dossiê usa *Fatos reais*, ele liga o [aviso de conteúdo sintético](uploading.md#disclosure); um mapa em relevo não.
+
 <a id="ad"></a>
 ## As cenas de um anúncio
 

@@ -1396,6 +1396,7 @@ impl ChannelsScreen {
             graphics: self.graphics.read(cx).graphics(cx),
             propose_composed: Some(self.graphics.read(cx).propose_composed()),
             propose_custom: Some(self.graphics.read(cx).propose_custom()),
+            propose_maps: Some(self.graphics.read(cx).propose_maps()),
             name: self.name.read(cx).value().to_string(),
             niche: self.niche.read(cx).value().to_string(),
             themes: self

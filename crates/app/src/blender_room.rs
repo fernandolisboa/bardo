@@ -11,32 +11,13 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex, PoisonError};
 use std::time::Duration;
 
+use bardo_domain::{DrawFinish, Make};
 use bardo_media::blender::{
-    BlenderProgram, Blenders, Device, DeviceTrial, DrawsWith, Failure, Fault, Passed, Timed, Trial,
-    TrialStep,
+    BlenderProgram, Blenders, Device, DeviceTrial, DrawError, Drawn, DrawsWith, Failure, Fault,
+    Passed, Scene, SinkMaker, Stills, Timed, Trial, TrialStep,
 };
 use bardo_media::ffmpeg::Monitor;
-use bardo_storage::DataHome;
 use serde::{Deserialize, Serialize};
-
-/// Whether the installed Bardo offers 3D scenes. Off until something can be
-/// drawn (#735): turning it on is that slice's, with the line about the tab
-/// on the guide's Settings page.
-pub(crate) const THREE_D_IN_RELEASES: bool = false;
-
-/// Whether this copy of Bardo offers 3D scenes: Settings › 3D scenes with
-/// its guide page, its tour and its place in the catalog. A copy that was
-/// built and not installed does.
-pub fn three_d_offered() -> bool {
-    offered(
-        THREE_D_IN_RELEASES || cfg!(debug_assertions),
-        bardo_storage::data_home(),
-    )
-}
-
-fn offered(on: bool, home: DataHome) -> bool {
-    on || home == DataHome::Development
-}
 
 /// Where Blender is downloaded.
 pub const BLENDER_URL: &str = "https://www.blender.org/download/";
@@ -58,6 +39,28 @@ pub trait BlenderRunner: Send + Sync {
 
     /// What a test was made with: Blender, Windows and the drivers.
     fn fingerprint(&self, blender: &BlenderProgram) -> String;
+
+    /// Frames of `scene`, drawn on their own.
+    fn stills(
+        &self,
+        blender: &BlenderProgram,
+        with: DrawsWith,
+        scene: &Scene<'_>,
+        frames: &[u32],
+        monitor: &dyn Monitor,
+    ) -> Result<Stills, DrawError>;
+
+    /// The whole of `scene` into `sink`, its frames kept in the folder
+    /// `kept` until then.
+    fn clip(
+        &self,
+        blender: &BlenderProgram,
+        with: DrawsWith,
+        scene: &Scene<'_>,
+        kept: &Path,
+        sink: SinkMaker<'_>,
+        monitor: &dyn Monitor,
+    ) -> Result<Drawn, DrawError>;
 
     /// Removes what the runs of a Bardo that was killed left.
     fn sweep(&self);
@@ -83,6 +86,29 @@ impl BlenderRunner for Blenders {
 
     fn fingerprint(&self, blender: &BlenderProgram) -> String {
         bardo_media::blender::fingerprint(blender)
+    }
+
+    fn stills(
+        &self,
+        blender: &BlenderProgram,
+        with: DrawsWith,
+        scene: &Scene<'_>,
+        frames: &[u32],
+        monitor: &dyn Monitor,
+    ) -> Result<Stills, DrawError> {
+        Blenders::stills(self, blender, with, scene, frames, monitor)
+    }
+
+    fn clip(
+        &self,
+        blender: &BlenderProgram,
+        with: DrawsWith,
+        scene: &Scene<'_>,
+        kept: &Path,
+        sink: SinkMaker<'_>,
+        monitor: &dyn Monitor,
+    ) -> Result<Drawn, DrawError> {
+        Blenders::clip(self, blender, with, scene, kept, sink, monitor)
     }
 
     fn sweep(&self) {
@@ -125,6 +151,71 @@ struct Kept {
     /// The Blenders that passed, by where they are.
     #[serde(default)]
     passed: BTreeMap<PathBuf, KeptTest>,
+    /// The seconds a frame of a 3D scene took the last time, by what drew it
+    /// and what it was ([`Pace::key`]).
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    paces: BTreeMap<String, f64>,
+}
+
+/// What a frame of a 3D scene takes as long as.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) struct Pace {
+    pub device: Device,
+    pub make: Make,
+    pub finish: DrawFinish,
+}
+
+impl Pace {
+    fn key(self) -> String {
+        let make = match self.make {
+            Make::Map => "map",
+            Make::Model => "model",
+        };
+        let finish = match self.finish {
+            DrawFinish::Full => "full",
+            DrawFinish::Quick => "quick",
+        };
+        format!("{} {make} {finish}", self.device.code())
+    }
+
+    /// What it is taken to be before one was drawn here, from what a frame
+    /// of the test map took: a relief map at 1920 x 1080 took a card 18
+    /// times as long, and a processor 35.
+    fn guess(self, test: Duration) -> Duration {
+        let whole = match self.device {
+            Device::Processor => test * 35,
+            _ => test * 18,
+        };
+        match self.finish {
+            DrawFinish::Full => whole,
+            // A sixteenth of the light, and the same scene to get ready.
+            DrawFinish::Quick => (whole / 16).max(LEAST_FRAME),
+        }
+    }
+}
+
+/// No frame takes less, whatever is in it.
+const LEAST_FRAME: Duration = Duration::from_millis(300);
+
+/// How long the frames of a drawing that stopped wait for it to go on.
+const FRAMES_WAIT: Duration = Duration::from_secs(14 * 24 * 60 * 60);
+
+/// Why nothing is drawn with the Blender in force.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum NotReady {
+    /// It did not pass its test, or something changed since.
+    Test,
+    /// The card that was picked did not pass.
+    Card(Device),
+}
+
+/// What draws, once it is known to.
+#[derive(Debug, Clone)]
+pub(crate) struct Ready {
+    program: BlenderProgram,
+    pub with: DrawsWith,
+    /// As Blender says it.
+    pub version: String,
 }
 
 /// How the Blender in force stands.
@@ -225,9 +316,18 @@ impl BlenderRoom {
             |local| local.join("blender"),
         );
         let runner: Arc<dyn BlenderRunner> = Arc::new(Blenders::new(runs));
-        let sweeper = Arc::clone(&runner);
-        std::thread::spawn(move || sweeper.sweep());
-        Self::new(runner, local.map(|local| local.join("blender.json")))
+        let room = Self::new(runner, local.map(|local| local.join("blender.json")));
+        let sweeper = room.clone();
+        std::thread::spawn(move || {
+            sweeper.runner.sweep();
+            sweep_frames(&sweeper.frames());
+            // One that passed offers 3D scenes as soon as it is known to be
+            // the same.
+            if !locked(&sweeper.kept).passed.is_empty() && sweeper.begin_look() {
+                sweeper.look();
+            }
+        });
+        room
     }
 
     /// A computer with no Blender, for tests.
@@ -251,6 +351,27 @@ impl BlenderRoom {
             }
             fn fingerprint(&self, _: &BlenderProgram) -> String {
                 String::new()
+            }
+            fn stills(
+                &self,
+                _: &BlenderProgram,
+                _: DrawsWith,
+                _: &Scene<'_>,
+                _: &[u32],
+                _: &dyn Monitor,
+            ) -> Result<Stills, DrawError> {
+                Err(Failure::Closed.into())
+            }
+            fn clip(
+                &self,
+                _: &BlenderProgram,
+                _: DrawsWith,
+                _: &Scene<'_>,
+                _: &Path,
+                _: SinkMaker<'_>,
+                _: &dyn Monitor,
+            ) -> Result<Drawn, DrawError> {
+                Err(Failure::Closed.into())
             }
             fn sweep(&self) {}
         }
@@ -484,6 +605,119 @@ impl BlenderRoom {
         })
     }
 
+    /// Whether a drawing may be asked for, for a screen: nothing is looked
+    /// at. With a test that passed and no look yet in this run, the job
+    /// looks: `None` is what it draws with then.
+    pub fn may_draw(&self) -> Result<Option<Device>, NotReady> {
+        match self.draws_with() {
+            Ok(with) => Ok(Some(with.device)),
+            Err(Some(card)) => Err(NotReady::Card(card)),
+            Err(None) => match self.standing() {
+                BlenderStanding::Looking if !self.devices().is_empty() => Ok(None),
+                _ => Err(NotReady::Test),
+            },
+        }
+    }
+
+    /// The device that draws, as the last test left it: what a time is
+    /// worked out for.
+    fn likely_device(&self) -> Option<Device> {
+        self.chosen_device()
+            .or_else(|| Some(self.devices().first()?.device))
+    }
+
+    /// Whether a drawing asked for now would be made by a graphics card.
+    pub(crate) fn draws_on_a_card(&self) -> bool {
+        let device = match self.may_draw() {
+            Ok(Some(device)) => Some(device),
+            Ok(None) => self.likely_device(),
+            Err(_) => None,
+        };
+        device.is_some_and(|device| device != Device::Processor)
+    }
+
+    /// How long `frames` of a scene take, as far as Bardo can tell. `None`
+    /// with no test that passed.
+    pub(crate) fn time_for(&self, make: Make, finish: DrawFinish, frames: u32) -> Option<Duration> {
+        let device = self.likely_device()?;
+        let frame = self.frame_time(Pace {
+            device,
+            make,
+            finish,
+        })?;
+        Some(frame * frames)
+    }
+
+    /// What draws now. The first time in a run of Bardo it looks for
+    /// Blender, which takes a moment: for a job.
+    pub(crate) fn ready(&self) -> Result<Ready, NotReady> {
+        if matches!(self.standing(), BlenderStanding::Looking) {
+            // Another look may be at work, and its end is not waited for.
+            self.look();
+        }
+        let with = self.draws_with().map_err(|card| match card {
+            Some(card) => NotReady::Card(card),
+            None => NotReady::Test,
+        })?;
+        Ok(Ready {
+            program: self.program().ok_or(NotReady::Test)?,
+            with,
+            version: self.version().unwrap_or_default(),
+        })
+    }
+
+    pub(crate) fn stills(
+        &self,
+        ready: &Ready,
+        scene: &Scene<'_>,
+        frames: &[u32],
+        monitor: &dyn Monitor,
+    ) -> Result<Stills, DrawError> {
+        self.runner
+            .stills(&ready.program, ready.with, scene, frames, monitor)
+    }
+
+    /// Draws the whole of `scene` into `sink`. What was drawn of it stays in
+    /// a folder called `slot` when it stops, and it goes on from there.
+    pub(crate) fn clip(
+        &self,
+        ready: &Ready,
+        scene: &Scene<'_>,
+        slot: &str,
+        sink: SinkMaker<'_>,
+        monitor: &dyn Monitor,
+    ) -> Result<Drawn, DrawError> {
+        let kept = self.frames().join(slot);
+        self.runner
+            .clip(&ready.program, ready.with, scene, &kept, sink, monitor)
+    }
+
+    /// Where the frames of drawings under way are kept.
+    fn frames(&self) -> PathBuf {
+        let beside = self.file.as_ref().and_then(|file| file.parent());
+        beside
+            .map_or_else(std::env::temp_dir, Path::to_path_buf)
+            .join("blender-frames")
+    }
+
+    /// What a frame at `pace` takes: as the last one here did, or a guess
+    /// from the test. `None` with no test that passed.
+    pub(crate) fn frame_time(&self, pace: Pace) -> Option<Duration> {
+        let learned = locked(&self.kept).paces.get(&pace.key()).copied();
+        if let Some(learned) = learned.and_then(|secs| Duration::try_from_secs_f64(secs).ok()) {
+            return Some(learned);
+        }
+        let devices = self.devices();
+        let tested = devices.iter().find(|one| one.device == pace.device)?;
+        Some(pace.guess(tested.frame))
+    }
+
+    pub(crate) fn learn_pace(&self, pace: Pace, frame: Duration) {
+        self.learn(|kept| {
+            kept.paces.insert(pace.key(), frame.as_secs_f64());
+        });
+    }
+
     pub fn is_testing(&self) -> bool {
         locked(&self.seen).testing.is_some()
     }
@@ -577,6 +811,21 @@ impl BlenderRoom {
     }
 }
 
+/// Removes the frames of drawings nobody went on with.
+fn sweep_frames(frames: &Path) {
+    let Ok(folders) = std::fs::read_dir(frames) else {
+        return;
+    };
+    for folder in folders.flatten() {
+        let old = (folder.metadata().and_then(|about| about.modified()).ok())
+            .and_then(|at| at.elapsed().ok())
+            .is_some_and(|age| age > FRAMES_WAIT);
+        if old && let Err(error) = std::fs::remove_dir_all(folder.path()) {
+            tracing::warn!("could not remove the frames of an old drawing: {error}");
+        }
+    }
+}
+
 fn kept_device(trial: DeviceTrial) -> KeptDevice {
     let timed = trial.outcome.ok();
     KeptDevice {
@@ -664,6 +913,28 @@ mod tests {
             locked(&self.fingerprint).clone()
         }
 
+        fn stills(
+            &self,
+            _: &BlenderProgram,
+            _: DrawsWith,
+            _: &Scene<'_>,
+            _: &[u32],
+            _: &dyn Monitor,
+        ) -> Result<Stills, DrawError> {
+            Err(Failure::Closed.into())
+        }
+        fn clip(
+            &self,
+            _: &BlenderProgram,
+            _: DrawsWith,
+            _: &Scene<'_>,
+            _: &Path,
+            _: SinkMaker<'_>,
+            _: &dyn Monitor,
+        ) -> Result<Drawn, DrawError> {
+            Err(Failure::Closed.into())
+        }
+
         fn sweep(&self) {}
     }
 
@@ -726,13 +997,6 @@ mod tests {
         assert!(room.begin_test());
         assert!(!room.begin_test(), "one at a time");
         room.test();
-    }
-
-    #[test]
-    fn an_installed_bardo_does_not_offer_it_yet() {
-        assert!(!offered(THREE_D_IN_RELEASES, DataHome::Installed));
-        assert!(offered(THREE_D_IN_RELEASES, DataHome::Development));
-        assert!(offered(true, DataHome::Installed));
     }
 
     #[test]

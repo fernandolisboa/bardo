@@ -11,6 +11,7 @@
 
 mod commons;
 mod described;
+mod elevation;
 mod fetcher;
 mod nasa;
 mod oembed;
@@ -29,6 +30,7 @@ use bardo_domain::{
 };
 pub use commons::Commons;
 pub use described::Described;
+pub use elevation::{ElevationTile, ElevationTiles, TerrainTiles};
 pub use fetcher::{
     Fetcher, KeyHeader, Wire, WireAnswer, WireError, is_public, redacted, reencode, user_agent,
 };

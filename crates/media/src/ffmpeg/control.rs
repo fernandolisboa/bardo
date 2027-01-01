@@ -206,6 +206,8 @@ impl Ffmpeg {
 /// The bitrate of a composed clip: flat colours and sharp text, kept
 /// clean before the render encodes them again.
 pub const COMPOSED_BITRATE: u32 = 8_000_000;
+/// And of a 3D scene before its names.
+const PLATE_BITRATE: u32 = 40_000_000;
 
 impl Ffmpeg {
     /// Starts a composed clip at `destination` (#503): RGBA frames of
@@ -304,6 +306,29 @@ impl Ffmpeg {
         fps: u32,
         encoder: VideoEncoder,
     ) -> Result<Box<dyn FrameSink>, MediaError> {
+        self.rgb_writer(destination, size, fps, encoder, COMPOSED_BITRATE)
+    }
+
+    /// Starts the silent MP4 of what Blender drew at `destination` (#735),
+    /// as a motion guide's but finer: its names are written over it later,
+    /// in a clip of its own.
+    pub fn plate_writer(
+        &self,
+        destination: &Path,
+        size: (u32, u32),
+        encoder: VideoEncoder,
+    ) -> Result<Box<dyn FrameSink>, MediaError> {
+        self.rgb_writer(destination, size, bardo_domain::FPS, encoder, PLATE_BITRATE)
+    }
+
+    fn rgb_writer(
+        &self,
+        destination: &Path,
+        size: (u32, u32),
+        fps: u32,
+        encoder: VideoEncoder,
+        bitrate: u32,
+    ) -> Result<Box<dyn FrameSink>, MediaError> {
         let (width, height) = size;
         let mut command = self.ffmpeg();
         command
@@ -319,7 +344,7 @@ impl Ffmpeg {
                 "-vf",
                 "scale=out_color_matrix=bt709:out_range=tv,format=yuv420p",
             ])
-            .args(encoder.args(COMPOSED_BITRATE, fps))
+            .args(encoder.args(bitrate, fps))
             .args([
                 "-colorspace",
                 "bt709",

@@ -1044,13 +1044,13 @@ impl StoredCustomScene {
 
 /// Whether `name` is one of a folder's own files, never a path: a record
 /// that came in a package is read like any other text from outside.
-fn names_a_file(name: &str) -> bool {
+pub(crate) fn names_a_file(name: &str) -> bool {
     !name.is_empty() && !name.contains(['/', '\\', ':']) && !name.contains("..")
 }
 
 /// The names under a `file` key anywhere in `value`: what a newer Bardo's
 /// scene holds has to travel and go with it.
-fn files_in(value: &Value, files: &mut Vec<String>) {
+pub(crate) fn files_in(value: &Value, files: &mut Vec<String>) {
     match value {
         Value::Object(map) => {
             for (key, value) in map {

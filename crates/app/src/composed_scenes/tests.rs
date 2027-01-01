@@ -636,6 +636,7 @@ fn the_cut_says_when_it_ends_a_composed_scene_before_it_settles() {
         clip.composed_scene,
         Some(crate::ComposedInCut {
             custom: false,
+            three_d: false,
             scene: 0,
             character: false,
             moving_at_cut: false,

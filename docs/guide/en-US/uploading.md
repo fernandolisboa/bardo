@@ -120,7 +120,7 @@ When the narrator's voice is flagged as a clone or a realistic synthetic voice, 
 
 An export's metadata file says where to set the label on each network.
 
-In a video whose [dossier](dossier.md#marks) uses *Real facts*, the disclosure is also on, with the reason listed beside it, when the cut shows a [reconstruction](scenes.md#found) (a drawn scene of a real event or person), drawn scenes in a look that reads as a photograph (a photographic catalog style, a learned look, or a look from the channel's notes), or a clip a video model made from found media. You may turn it off; the review still says why it was on. The upload and export reviews also show [someone else's material](editor.md#reuse) in the cut.
+In a video whose [dossier](dossier.md#marks) uses *Real facts*, the disclosure is also on, with the reason listed beside it, when the cut shows a [reconstruction](scenes.md#found) (a drawn scene of a real event or person), drawn scenes in a look that reads as a photograph (a photographic catalog style, a learned look, or a look from the channel's notes), a clip a video model made from found media, or a [3D model](scenes.md#3d-model). You may turn it off; the review still says why it was on. The upload and export reviews also show [someone else's material](editor.md#reuse) in the cut.
 
 <a id="variety"></a>
 ## Variety notice
@@ -146,7 +146,7 @@ The limit (75% of what was compared) and how many videos are compared are Bardo'
 <a id="credits"></a>
 ## Credits
 
-Whatever a render shows that is not your own (found footage, a clip adapted from it, a declared import other than My own) is credited in every post. The picked network's **Credits** shows the block and where it goes:
+Whatever a render shows that is not your own (found footage, a clip adapted from it, a declared import other than My own, the ground of a [relief map](scenes.md#3d-map)) is credited in every post. The picked network's **Credits** shows the block and where it goes:
 
 - **At the end of the post's text**, after the footer, when it fits within the network's limit.
 - **On a credits card** the video ends on, when the text has no room for it: black pages of white text, at least 3 seconds each, counted in the network's length limit, and the text says where the credits are when it has room for that line. Kick and TikTok always get the card; YouTube, Instagram and X get it when the block would take more than half of their text limit, or did not fit the text written when the video was rendered.

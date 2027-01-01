@@ -258,6 +258,7 @@ mod tests {
                 consent: Arc::new(crate::connections::testing::NoConsent),
                 filming: crate::custom_scenes::testing::room(&Arc::default()),
                 blender: crate::BlenderRoom::none(),
+                elevation: crate::three_d::testing::no_tiles(),
                 uploaders: Vec::new(),
                 analytics: Vec::new(),
                 post_insights: Vec::new(),

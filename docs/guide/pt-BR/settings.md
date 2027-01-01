@@ -35,6 +35,7 @@ As Configurações são uma lista de lugares em cinco grupos, no lado da tela, e
 - **Acervos de mídia**: onde a mídia de um dossiê é buscada. Veja [Acervos de mídia](media-banks.md).
 - **Guias de movimento**: quais renderizadores desenham guias de movimento e qual desenha por padrão. Veja [Guias de movimento](motion-guide-settings.md).
 - **Cenas livres**: qual navegador filma as cenas livres, e o teste dele. Veja [Cenas livres](custom-scene-settings.md).
+- **Cenas 3D**: o Blender que desenha as [cenas 3D](scenes.md#3d), o teste dele e a placa que desenha. Veja [Cenas 3D](3d-scene-settings.md).
 
 **Publicação**
 

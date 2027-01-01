@@ -121,6 +121,9 @@ pub struct ChannelDraft {
     /// for a new channel's: off, since they are paid; on an edit, what the
     /// channel has.
     pub propose_custom: Option<bool>,
+    /// Whether the scene planner may propose relief maps (#735). `None` for
+    /// a new channel's: off; on an edit, what the channel has.
+    pub propose_maps: Option<bool>,
 }
 
 /// Why a draft is not a valid channel. One entry per offending field, so a
@@ -179,6 +182,7 @@ pub struct ChannelDetails {
     graphics: crate::Graphics,
     propose_composed: bool,
     propose_custom: bool,
+    propose_maps: bool,
 }
 
 impl ChannelDetails {
@@ -256,6 +260,7 @@ impl ChannelDetails {
             graphics: draft.graphics.unwrap_or_default(),
             propose_composed: draft.propose_composed.unwrap_or(true),
             propose_custom: draft.propose_custom.unwrap_or(false),
+            propose_maps: draft.propose_maps.unwrap_or(false),
         })
     }
 
@@ -412,6 +417,12 @@ impl ChannelDetails {
         self.propose_custom
     }
 
+    /// Whether the scene planner may propose relief maps (#735): off until
+    /// the user turns it on.
+    pub fn propose_maps(&self) -> bool {
+        self.propose_maps
+    }
+
     /// The limit the channel's next clips stretch within; `None` when
     /// every clip covers its scene.
     pub fn clip_stretch(&self) -> Option<StretchLimit> {
@@ -461,6 +472,7 @@ impl From<&ChannelDetails> for ChannelDraft {
             graphics: Some(details.graphics),
             propose_composed: Some(details.propose_composed),
             propose_custom: Some(details.propose_custom),
+            propose_maps: Some(details.propose_maps),
         }
     }
 }
@@ -678,6 +690,7 @@ mod tests {
             production: ProductionMode::Economy,
             style: StyleChoice::Catalog(crate::VisualStyle::Manga),
             propose_custom: Some(true),
+            propose_maps: Some(true),
             clip_fit: ClipFit::Cover,
             stretch_limit: StretchLimit::new(25),
             clip_drafts: true,
@@ -691,6 +704,7 @@ mod tests {
         let fresh = ChannelDetails::validate(draft("New")).unwrap();
         assert!(fresh.propose_composed(), "on for a new channel");
         assert!(!fresh.propose_custom(), "off for every channel: it is paid");
+        assert!(!fresh.propose_maps(), "off for every channel");
         assert_eq!(details.graphics(), crate::STARTING_GRAPHICS[3].graphics);
         assert_eq!(details.clip_fit(), ClipFit::Cover);
         assert_eq!(details.stretch_limit(), StretchLimit::new(25));

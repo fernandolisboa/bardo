@@ -167,6 +167,11 @@ fn open_notes(bardo: &Bardo, stage: Stage, unseen: &UnseenList) -> Vec<SharedStr
                 Text::UnseenCustomFlagsOne,
                 Text::UnseenCustomFlags,
             ),
+            (
+                unseen.three_d_flags,
+                Text::UnseenThreeDFlagsOne,
+                Text::UnseenThreeDFlags,
+            ),
         ],
         Stage::Clips => vec![(
             unseen.clip_findings,

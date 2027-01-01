@@ -730,7 +730,10 @@ impl Bardo {
         };
         let plan = self.scene_plans.scene_plan(project)?;
         let custom = match &plan {
-            Some(plan) => self.flagged_numbers(&video, plan)?,
+            Some(plan) => {
+                let names = self.flagged_names(&video, plan)?;
+                self.flagged_numbers(&video, plan)? + names.iter().map(Vec::len).sum::<usize>()
+            }
             None => 0,
         };
         Ok(self.composed_scenes_view(&video, plan.as_ref())?.flagged() + custom)
@@ -957,6 +960,8 @@ impl Bardo {
         }
         // A composing job that just started films what is left as it ends.
         self.film_waiting_quietly(project);
+        // So do the names of 3D scenes (#735), which no Blender writes.
+        self.name_waiting_quietly(project);
     }
 }
 

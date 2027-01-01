@@ -123,6 +123,7 @@ pub(crate) mod publish_tests;
 mod settings_tests;
 mod stage_help;
 mod stage_video;
+mod three_d_scenes;
 #[cfg(test)]
 mod titles_tests;
 mod unsaved;
@@ -507,6 +508,8 @@ pub struct ProjectsScreen {
     composed_form: Option<composed_scenes::ComposedForm>,
     /// What the inspector holds open of a custom scene (#742).
     custom_form: Option<custom_scenes::CustomForm>,
+    /// The form of the 3D scene shown (#735).
+    three_d_form: Option<three_d_scenes::ThreeDForm>,
     /// The frames that stand for the scenes that are only a clip.
     scene_frames: crate::miniatures::MiniatureLoader,
     /// The pictures of a capture's takes.
@@ -1261,6 +1264,7 @@ impl ProjectsScreen {
             found_slider: None,
             composed_form: None,
             custom_form: None,
+            three_d_form: None,
             take_frames: Default::default(),
             scene_frames: Default::default(),
             scene_editor,
@@ -5258,6 +5262,7 @@ impl Render for ProjectsScreen {
                 self.prepare_found_slider(current, window, cx);
                 self.prepare_composed_form(current, window, cx);
                 self.prepare_custom_form(current, window, cx);
+                self.prepare_three_d_form(current, window, cx);
                 self.refill_scene_chat(window, cx);
                 self.scene_parts(current, &mut parts, cx)
             }

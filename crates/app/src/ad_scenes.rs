@@ -214,11 +214,12 @@ pub(crate) fn kind_lines(pictures: &ProductPictures) -> String {
                     "the ad's last picture and only the last scene, over the call to action."
                 }
                 // An ad never shows found media (#444), and its planner is
-                // never offered a composed (#472) or a custom scene (#741):
-                // none is listed.
+                // never offered a composed (#472), a custom (#741) or a 3D
+                // scene (#735): none is listed.
                 SceneKind::Found => "found media, shown as it is.",
                 SceneKind::Composed => "a scene Bardo draws from a composition.",
                 SceneKind::Custom => "a scene written as a page.",
+                SceneKind::ThreeD => "a scene drawn in 3D.",
             };
             format!("- {}: {what}", kind.code())
         })

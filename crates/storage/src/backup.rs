@@ -961,14 +961,18 @@ pub(crate) fn clean(conn: &Connection, restored_at: Option<SystemTime>) -> Resul
         )
         .map_err(database_error)?;
         // So may the calls a writing of custom scenes had still to make
-        // (#741): the user goes on with it.
+        // (#741): the user goes on with it. And drawing 3D scenes takes
+        // minutes of a card, and getting one ready may ask the network, on a
+        // computer where nobody asked for either (#735).
         conn.execute(
             "UPDATE job SET state = 'failed', failure_kind = ?1,
                             failure_detail = 'under way in a restored backup', retry_at = NULL
-             WHERE kind = ?2 AND state IN ('queued', 'running')",
+             WHERE kind IN (?2, ?3, ?4) AND state IN ('queued', 'running')",
             [
                 JobFailureKind::CutShort.code(),
                 JobKind::SceneWriting.code(),
+                JobKind::ThreeDDrawing.code(),
+                JobKind::ThreeDSetup.code(),
             ],
         )
         .map_err(database_error)?;
