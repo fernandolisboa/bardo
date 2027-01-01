@@ -308,7 +308,9 @@ class Player:
         if self.run["leave_offers"]:
             return
         for _ in range(2 if self.put_away else 12):
-            if offer := [node for node in self.nodes() if node.name == self.run["not_now"]]:
+            offer = [node for node in self.nodes() if node.name == self.run["not_now"]]
+            # The tree may still say where it stood before the window took its size.
+            if offer and offer[0].x < self.size[0] and offer[0].y < self.size[1]:
                 self.press_at(offer[0].middle())
                 self.put_away = True
                 time.sleep(1)
@@ -415,7 +417,7 @@ class Player:
             x, y = self.one(target).middle(at)
             # A Bardo short of processor moves a little after the wheel.
             still = still + 1 if (x, y) == was else 0
-            if still == 4 or top <= y < bottom or (y < top) != up:
+            if still == 10 or top <= y < bottom or (y < top) != up:
                 break
         self.settle(1)
         x, y = self.one(target).middle(at)

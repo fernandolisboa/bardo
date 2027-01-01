@@ -30,7 +30,7 @@ until = [{ hides = { name = "Search or go to…", role = "edit" } }]
 
 [[journey.step]]
 do = "Open Publish"
-click = { starts = "Publish · ", pt = "Publicar · ", role = "tabitem" }
+click = { starts = "Publish · ", pt = "Publicação · ", role = "tabitem" }
 until = [{ shows = { starts = "Export (", pt = "Exportar (", role = "button" } }]
 
 [[journey.step]]

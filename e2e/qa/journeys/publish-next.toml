@@ -229,6 +229,12 @@ until = [{ query = "SELECT count(*) FROM job WHERE kind = 'export' AND state = '
 evidence = [{ check = "Q962.03", look = true }]
 
 [[journey.step]]
+do = "Roll the networks"
+only_the_picture = "the picture tells"
+wheel = { over = { name = "YouTube", role = "listitem" }, notches = -10 }
+only_in = ["narrow"]
+
+[[journey.step]]
 do = "Pick Kick, exported before the change"
 click = { name = "Kick", role = "listitem" }
 until = [{ chosen = { name = "Kick", role = "listitem" } }]

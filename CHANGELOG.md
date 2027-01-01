@@ -1720,7 +1720,9 @@ with the same issue numbers; `cargo test -p xtask` checks that the two match.
   Enter in it saves the link, and the keyboard goes on to **Open post**.
 - **Publish says why, and where** (#537): playing every check of the stage
   found small faults, now fixed.
-  - A post X refused, as a duplicate for one, shows X's own reason.
+  - A post X refused, as a duplicate for one, shows X's own reason, and one
+    refused for a missing permission says what to check on that network, where
+    it spoke of a key.
   - An account that cannot be removed while it is connected says so in its
     own card, not at the end of the page.
   - After you confirm an upload in a long review, how the post goes comes
@@ -1744,6 +1746,8 @@ with the same issue numbers; `cargo test -p xtask` checks that the two match.
 - **Why a recording was not imported is in view** (#537): on Narration, a
   recording or a capture that could not be imported, for want of a key for
   one, said so at the top of the page, out of sight of the button.
+- **The Guide's tables keep words whole** (#537): a short column beside a long
+  one broke "Instagram" in two.
 
 ## 0.9.0
 
