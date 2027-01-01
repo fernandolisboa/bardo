@@ -1,0 +1,327 @@
+name: QA capture (pays real providers)
+
+# Issue #540, `docs/spec/ai-qa.md` *The capture run*: asks each provider
+# once for the answers the QA replays and the reviewers judge. IT SPENDS
+# REAL MONEY. By hand only, from main only, never twice for one run, and
+# only after a person approves the environment `qa-capture`, which holds the
+# keys. The run's own stop is in `crates/replay/src/capture.rs`: a paid
+# request leaves only when its step has it in `e2e/qa/capture.toml`, is
+# written in the ledger first, and never leaves twice.
+#
+# The actions are pinned: they build and run the program that is given the
+# keys.
+#
+# Nothing here is run on a pull request: `ci.yml` rehearses the run with
+# recorded answers and no key.
+
+on:
+  workflow_dispatch:
+    inputs:
+      prices_read:
+        description: The day every price page was read again (YYYY-MM-DD, at most two days ago)
+        required: true
+      steps:
+        description: Only these steps, by comma (empty for all that nobody paid for yet)
+        default: ""
+      again:
+        description: Steps to PAY FOR ONCE MORE although an earlier run did
+        default: ""
+      ceiling_usd:
+        description: The most this run and the earlier ones may cost together
+        default: "67"
+      accounted_runs:
+        description: Earlier runs with no ledger left whose cost a person took off the ceiling
+        default: ""
+
+# Two runs at once would each see the other's money as unspent.
+concurrency:
+  group: qa-capture
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+env:
+  CARGO_TERM_COLOR: always
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  before:
+    name: What earlier runs paid
+    # A re-run would pay again for what its first attempt did: start a new
+    # run, which reads the first one's ledger.
+    if: github.ref == 'refs/heads/main' && github.run_attempt == 1
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      actions: read
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - name: The environment asks a person first
+        # GitHub makes a missing environment on the spot, with no reviewer.
+        run: |
+          gh api "repos/$GH_REPO/environments/qa-capture" > environment
+          if ! jq -e '[.protection_rules[] | select(.type == "required_reviewers") | .reviewers[]] | length > 0' environment > /dev/null; then
+            echo "::error::The environment qa-capture has no required reviewer."
+            exit 1
+          fi
+          gh api "repos/$GH_REPO/environments/qa-capture/deployment-branch-policies" > branches || echo '{}' > branches
+          if ! jq -e '[.branch_policies[]?.name] == ["main"]' branches > /dev/null; then
+            echo "::error::The environment qa-capture must take the branch main and no other."
+            exit 1
+          fi
+      - name: Every earlier run's ledger
+        env:
+          ACCOUNTED: ${{ inputs.accounted_runs }}
+        run: |
+          mkdir -p earlier/ledgers earlier/made
+          gh api --paginate "repos/$GH_REPO/actions/workflows/qa-capture.yml/runs?per_page=100" \
+            --jq '.workflow_runs[].id' | sort -n > runs
+          while read -r run; do
+            [ "$run" = "$GITHUB_RUN_ID" ] && continue
+            asked=$(gh api "repos/$GH_REPO/actions/runs/$run/jobs?per_page=100&filter=all" \
+              --jq '[.jobs[].steps[]? | select(.name == "Ask the providers" and .conclusion != "skipped" and .started_at != null)] | length')
+            [ "$asked" = 0 ] && continue
+            if gh run download "$run" --name "capture-ledger-$run" --dir "earlier/ledgers/$run"; then
+              for ledger in "earlier/ledgers/$run"/*.jsonl; do
+                mv "$ledger" "earlier/ledgers/$run-$(basename "$ledger")"
+              done
+              rm -r "earlier/ledgers/$run"
+              gh run download "$run" --name "capture-made-$run" --dir earlier/made-new || true
+              if [ -d earlier/made-new ]; then
+                cp -r earlier/made-new/. earlier/made/
+                rm -r earlier/made-new
+              fi
+            elif [[ ",${ACCOUNTED// /}," == *",$run,"* ]]; then
+              echo "Run $run left no ledger; a person accounted for it." >> "$GITHUB_STEP_SUMMARY"
+            else
+              echo "::error::Run $run asked the providers and its ledger is gone. Read the accounts' usage pages, take its cost off ceiling_usd, and name it in accounted_runs."
+              exit 1
+            fi
+          done < runs
+          # An empty folder is not uploaded.
+          touch earlier/ledgers/.keep earlier/made/.keep
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: capture-earlier
+          path: earlier
+          include-hidden-files: true
+          retention-days: 3
+
+  build:
+    name: Build, rehearse and say what it may cost
+    needs: before
+    if: github.ref == 'refs/heads/main' && github.run_attempt == 1
+    runs-on: windows-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: dtolnay/rust-toolchain@e3de266d830a87de7ef0d2a8fd0427848d6e58f1 # stable
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2
+      - name: Fetch the pinned ffmpeg and vision models
+        run: |
+          cargo xtask fetch-ffmpeg
+          cargo xtask fetch-models
+      - name: Build the capture
+        run: cargo build -p bardo-e2e --features qa-capture --locked
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          name: capture-earlier
+          path: earlier
+      - name: The whole run with recorded answers and no key
+        run: |
+          here=$(pwd -W)
+          export BARDO_FFMPEG_DIR="$here/.ffmpeg/bin" BARDO_MODELS_DIR="$here/.models"
+          target/debug/bardo-e2e.exe capture rehearse --out rehearsal
+      - name: What the reviewer approves
+        env:
+          STEPS: ${{ inputs.steps }}
+          AGAIN: ${{ inputs.again }}
+          CEILING: ${{ inputs.ceiling_usd }}
+        run: |
+          target/debug/bardo-e2e.exe capture plan --earlier earlier/ledgers \
+            --only "$STEPS" --again "$AGAIN" --ceiling "$CEILING" | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: Put the program and what it needs together
+        run: |
+          mkdir -p program
+          cp target/debug/bardo-e2e.exe program/
+          cp target/debug/*.dll program/ 2>/dev/null || true
+          cp -r .ffmpeg program/ffmpeg
+          cp -r .models program/models
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: capture-program
+          path: program
+          if-no-files-found: error
+          retention-days: 3
+
+  capture:
+    name: Capture
+    needs: [before, build]
+    # On each job: "Re-run failed jobs" does not ask `before` again.
+    if: github.ref == 'refs/heads/main' && github.run_attempt == 1
+    # Waits here for the reviewer. Its secrets reach two steps alone.
+    environment: qa-capture
+    runs-on: windows-latest
+    timeout-minutes: 350
+    outputs:
+      gated: ${{ steps.upload.outcome }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          name: capture-program
+          path: program
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          name: capture-earlier
+          path: earlier
+      - name: The program works where it will be paid for
+        # Its libraries, ffmpeg and vision models, with recorded answers.
+        run: |
+          here=$(pwd -W)
+          export BARDO_FFMPEG_DIR="$here/program/ffmpeg/bin" BARDO_MODELS_DIR="$here/program/models"
+          program/bardo-e2e.exe capture rehearse --only characters --out tried
+          rm -r tried
+      - name: The interview, before any key is read
+        run: |
+          address=$(sed -n 's/^address = "\(.*\)"$/\1/p' e2e/qa/golden-highlights.toml)
+          curl -sSfL --retry 3 --max-time 900 -o interview.mp4 "$address"
+      - name: Ask the providers
+        id: ask
+        timeout-minutes: 310
+        env:
+          QA_ANTHROPIC_API_KEY: ${{ secrets.QA_ANTHROPIC_API_KEY }}
+          QA_OPENAI_API_KEY: ${{ secrets.QA_OPENAI_API_KEY }}
+          QA_GEMINI_API_KEY: ${{ secrets.QA_GEMINI_API_KEY }}
+          QA_ELEVENLABS_API_KEY: ${{ secrets.QA_ELEVENLABS_API_KEY }}
+          QA_HIGGSFIELD_KEY_ID: ${{ secrets.QA_HIGGSFIELD_KEY_ID }}
+          QA_HIGGSFIELD_KEY_SECRET: ${{ secrets.QA_HIGGSFIELD_KEY_SECRET }}
+          QA_KLING_API_KEY: ${{ secrets.QA_KLING_API_KEY }}
+          QA_TYPESAFE_API_KEY: ${{ secrets.QA_TYPESAFE_API_KEY }}
+          QA_YOUTUBE_API_KEY: ${{ secrets.QA_YOUTUBE_API_KEY }}
+          PRICES_READ: ${{ inputs.prices_read }}
+          STEPS: ${{ inputs.steps }}
+          AGAIN: ${{ inputs.again }}
+          CEILING: ${{ inputs.ceiling_usd }}
+        run: |
+          [ "$GITHUB_RUN_ATTEMPT" = 1 ] || { echo "::error::Start a new run: a re-run would pay again."; exit 1; }
+          # The keys go in by standard input: no program the capture starts
+          # is given them.
+          keys=$(printenv | grep '^QA_')
+          for name in ${!QA_@}; do unset "$name"; done
+          here=$(pwd -W)
+          export BARDO_FFMPEG_DIR="$here/program/ffmpeg/bin" BARDO_MODELS_DIR="$here/program/models"
+          printf '%s\n' "$keys" | BARDO_QA_CASSETTES=network program/bardo-e2e.exe capture run \
+            --out out --name "$GITHUB_RUN_ID" --minutes 280 --interview interview.mp4 \
+            --earlier earlier/ledgers --made earlier/made --prices-read "$PRICES_READ" \
+            --only "$STEPS" --again "$AGAIN" --ceiling "$CEILING"
+      - name: Search what it made for the keys
+        id: gate
+        # Whatever became of the run: what it paid for must be known.
+        if: always() && steps.ask.outcome != 'skipped'
+        env:
+          QA_ANTHROPIC_API_KEY: ${{ secrets.QA_ANTHROPIC_API_KEY }}
+          QA_OPENAI_API_KEY: ${{ secrets.QA_OPENAI_API_KEY }}
+          QA_GEMINI_API_KEY: ${{ secrets.QA_GEMINI_API_KEY }}
+          QA_ELEVENLABS_API_KEY: ${{ secrets.QA_ELEVENLABS_API_KEY }}
+          QA_HIGGSFIELD_KEY_ID: ${{ secrets.QA_HIGGSFIELD_KEY_ID }}
+          QA_HIGGSFIELD_KEY_SECRET: ${{ secrets.QA_HIGGSFIELD_KEY_SECRET }}
+          QA_KLING_API_KEY: ${{ secrets.QA_KLING_API_KEY }}
+          QA_TYPESAFE_API_KEY: ${{ secrets.QA_TYPESAFE_API_KEY }}
+          QA_YOUTUBE_API_KEY: ${{ secrets.QA_YOUTUBE_API_KEY }}
+        run: |
+          keys=$(printenv | grep '^QA_')
+          for name in ${!QA_@}; do unset "$name"; done
+          search() { printf '%s\n' "$keys" | program/bardo-e2e.exe capture gate --out "$1"; }
+          # The ledger alone first: it goes up even when the rest may not.
+          mkdir -p books/ledger
+          if [ ! -e out ]; then
+            # It refused to begin: nothing was asked and nothing was made.
+            touch "books/ledger/$GITHUB_RUN_ID.jsonl"
+            echo "ledger=clean" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          cp -r out/ledger/. books/ledger/
+          search books
+          echo "ledger=clean" >> "$GITHUB_OUTPUT"
+          search out
+          echo "result=clean" >> "$GITHUB_OUTPUT"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        if: always() && steps.gate.outputs.ledger == 'clean'
+        with:
+          name: capture-ledger-${{ github.run_id }}
+          path: books/ledger
+          if-no-files-found: error
+          retention-days: 90
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        id: upload
+        if: always() && steps.gate.outputs.result == 'clean'
+        with:
+          name: capture-result
+          path: out/result
+          if-no-files-found: error
+          retention-days: 14
+
+  hand-over:
+    name: Hand it over
+    needs: capture
+    if: always() && needs.capture.outputs.gated == 'success'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      issues: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      RUN: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+    steps:
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          name: capture-result
+          path: result
+      - name: What each provider should have billed
+        run: |
+          mkdir -p result/videos result/listen result/made
+          cat result/billed.md >> "$GITHUB_STEP_SUMMARY"
+          printf 'The capture run has ended. What each account should show for the day (M14) is the table of its summary: %s\n' "$RUN" > comment
+          gh api "repos/$GH_REPO/issues/226/comments" -F body=@comment > /dev/null
+      - name: A bug for each answer whose shape nobody expected
+        run: |
+          [ -d result/contract ] || exit 0
+          gh api --paginate "repos/$GH_REPO/issues?state=open&labels=bug&per_page=100" --jq '.[].title' > open
+          for found in result/contract/*.md; do
+            title="Live answer differs from its fixture: $(basename "$found" .md)"
+            grep -qxF "$title" open && continue
+            { cat "$found"; printf '\nFound by %s (#540).\n' "$RUN"; } > body
+            gh api "repos/$GH_REPO/issues" -f title="$title" -F body=@body -f 'labels[]=bug' > /dev/null
+          done
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: capture-made-${{ github.run_id }}
+          path: result/made
+          if-no-files-found: ignore
+          retention-days: 90
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: capture-videos
+          path: |
+            result/videos
+            result/listen
+          if-no-files-found: ignore
+          retention-days: 90
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: capture-cassettes
+          path: |
+            result/cassettes
+            result/billed.md
+            result/run.json
+          retention-days: 90

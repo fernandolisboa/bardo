@@ -26,6 +26,8 @@ use bardo_e2e::{JOB_PATIENCE, seed, wait_for};
 use bardo_storage::{DataPaths, Database};
 use serde_json::{Value, json};
 
+#[cfg(feature = "qa-capture")]
+mod capture;
 mod cassettes;
 #[cfg(test)]
 mod catalog;
@@ -48,6 +50,7 @@ const USAGE: &str = "usage: bardo-e2e <state | save-keys | save-app-credentials 
                      | media-fixtures <folder> | import-media <file>... | export <networks|all> [title] \
                      | motion-guide-cpp | manual \
                      | cassettes <list | pack <out> <id>[:plays]... | check <folder>> \
+                     | capture <plan | prices | rehearse | run | gate | merge> \
                      | journeys <plan <out.json> <pass> <folder>... | report <folder>> \
                      | review <deal <run> <out> | again <out> | tally <out> | score <out>> \
                      | look <theme> <style> <language> <size> | query <sql> | held>";
@@ -85,6 +88,11 @@ fn main() -> anyhow::Result<()> {
     // The recorded answers of a QA run: no Bardo opens.
     if command == "cassettes" {
         return cassettes::run(&args[1..]);
+    }
+    // The capture run, or its rehearsal: on a Bardo of its own.
+    #[cfg(feature = "qa-capture")]
+    if command == "capture" {
+        return capture::run(&args[1..]);
     }
     // The QA runner's plan and its report: no Bardo opens.
     if command == "journeys" {

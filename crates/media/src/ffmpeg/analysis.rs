@@ -48,13 +48,14 @@ pub(super) fn look(notes: &Path) -> String {
 }
 
 /// The filter graph of an analysis copy: one decoded picture, split into
-/// the copy and the frames where the shot changes.
+/// the copy and the frames where the shot changes. Those end in the graph:
+/// as an output they would fail a video in one shot, which has none.
 fn graph(notes: &Path) -> String {
     let look = look(notes);
     format!(
         "[0:v:0]split=2[copy][look];\
          [copy]fps={ANALYSIS_FPS},scale=-2:{ANALYSIS_LINES}:flags=bilinear,setsar=1[small];\
-         [look]{look}[shots]"
+         [look]{look},nullsink"
     )
 }
 
@@ -110,8 +111,7 @@ impl Ffmpeg {
             .args(["-ac", "1", "-c:a", "aac", "-b:a"])
             .arg(ANALYSIS_AUDIO_BITRATE.to_string())
             .args(["-movflags", "+faststart", "-f", "mp4"])
-            .arg(path_arg(&partial))
-            .args(["-map", "[shots]", "-f", "null", "-"]);
+            .arg(path_arg(&partial));
         let ran = process::run(command, monitor, Span::whole(length));
         let read = std::fs::read_to_string(&notes);
         remove_partial(&notes);
@@ -182,7 +182,7 @@ mod tests {
         let graph = graph(Path::new(r"C:\Users\me\copy.shots"));
         assert!(graph.contains(r"select=gt(scene\,0.3)"), "{graph}");
         assert!(
-            graph.contains(r"metadata=mode=print:file=C\\:/Users/me/copy.shots[shots]"),
+            graph.contains(r"metadata=mode=print:file=C\\:/Users/me/copy.shots,nullsink"),
             "{graph}"
         );
         assert!(graph.contains("fps=2,scale=-2:360"));

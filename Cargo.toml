@@ -72,6 +72,16 @@ opt-level = 3
 [profile.dev.package.tiny-skia-path]
 opt-level = 3
 
+# The capture run's gate (#540) searches every byte it made for its keys.
+[profile.dev.package.memchr]
+opt-level = 3
+
+[profile.dev.package.aho-corasick]
+opt-level = 3
+
+[profile.dev.package.regex-automata]
+opt-level = 3
+
 # Product shots (#278) read and scale pictures of up to 6000 px a side.
 [profile.dev.package.image]
 opt-level = 3

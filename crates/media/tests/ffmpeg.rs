@@ -2642,6 +2642,22 @@ fn an_analysis_copy_is_small_and_says_where_the_shot_changes() {
 }
 
 #[test]
+fn a_video_in_one_shot_has_an_analysis_copy_too() {
+    let ffmpeg = ffmpeg();
+    let dir = scratch("analysis-one-shot");
+    let short = two_shots(&ffmpeg, &dir);
+    let copy = dir.join("copy.mp4");
+
+    let changes = ffmpeg
+        .analysis_copy(&short, Duration::ZERO, secs(1.0), &copy, &())
+        .unwrap();
+
+    assert!(changes.is_empty(), "{changes:?}");
+    assert!(ffmpeg.probe(&copy).unwrap().video.is_some());
+    assert_eq!(std::fs::read_dir(&dir).unwrap().count(), 2);
+}
+
+#[test]
 fn a_cancelled_analysis_copy_leaves_no_file() {
     let ffmpeg = ffmpeg();
     let dir = scratch("analysis-cancel");

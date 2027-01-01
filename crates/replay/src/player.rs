@@ -44,14 +44,17 @@ pub struct Player {
 
 /// The player of the folder `BARDO_QA_CASSETTES` names, decided once for
 /// the process. None, so the network, only when the variable says
-/// [`crate::NETWORK`]. Without the variable the player refuses everything:
+/// [`crate::NETWORK`] and a capture guards what leaves
+/// ([`crate::install`]). Without the variable the player refuses everything:
 /// the background agent is started by Task Scheduler, not by Bardo, and
 /// must not post for real because nobody told it of the recordings.
 pub fn active() -> Option<&'static Player> {
     static ACTIVE: OnceLock<Option<Player>> = OnceLock::new();
     ACTIVE
         .get_or_init(|| match std::env::var_os(crate::FOLDER_VARIABLE) {
-            Some(value) if value == crate::NETWORK => None,
+            Some(value) if value == crate::NETWORK => {
+                crate::capture().is_none().then(Player::unguarded)
+            }
             Some(folder) => Some(Player::open(folder)),
             None => Some(Player::untold()),
         })
@@ -73,6 +76,15 @@ impl Player {
         Self {
             folder: None,
             cassettes: Err(format!("{} is not set", crate::FOLDER_VARIABLE)),
+        }
+    }
+
+    /// One in a process told to reach the network with nothing to keep what
+    /// it pays for within bounds: only the capture run has that.
+    fn unguarded() -> Self {
+        Self {
+            folder: None,
+            cassettes: Err("only a capture run reaches the network".into()),
         }
     }
 
