@@ -635,6 +635,9 @@ with the same issue numbers; `cargo test -p xtask` checks that the two match.
   or go to lists the ideas you have not approved or discarded yet, and
   picking one opens Ideas on its card. Before, the title found nothing and
   Enter opened help.
+- **Costs says when money was spent for no channel** (#1059): a learned
+  style, a product or a narrator's look read as an unknown channel. The
+  count of notes under a scene is also whole in a narrow window.
 - **The Overview and Videos open at once with a large library** (#1039):
   the next step of each video read every cost of the month again to say
   what it would spend, so hundreds of videos and thousands of costs held

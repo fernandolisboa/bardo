@@ -427,16 +427,16 @@ pub fn problems(files: &[File]) -> Vec<String> {
                 file.name
             ));
         }
-        if let Some(plants) = &file.plants {
-            found.extend(calibration_problems(file, plants));
-        } else if file.look.is_some() {
-            found.push(format!("{}: `look` is the calibration's", file.name));
-        }
         if file.first_look && file.every_look {
             found.push(format!(
                 "{}: `first_look` is for a file with `every_look = false`",
                 file.name
             ));
+        }
+        if let Some(plants) = &file.plants {
+            found.extend(calibration_problems(file, plants));
+        } else if file.look.is_some() {
+            found.push(format!("{}: `look` is the calibration's", file.name));
         }
         for journey in &file.journey {
             let at = format!("{}, {}", file.name, journey.id);

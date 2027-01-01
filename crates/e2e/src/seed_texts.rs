@@ -22,6 +22,7 @@ const NEPTUNE_MP3: [&[u8]; 2] = [
     include_bytes!("../../../e2e/qa/cassettes/media/voice-neptune-1.mp3"),
     include_bytes!("../../../e2e/qa/cassettes/media/voice-neptune-2.mp3"),
 ];
+const CLIP: &[u8] = include_bytes!("../../../e2e/qa/cassettes/media/clip-8s-tall.mp4");
 const NEPTUNE_TIMES: [&str; 2] = [
     include_str!("../../../e2e/qa/cassettes/answers/voice/elevenlabs-neptune-1.http"),
     include_str!("../../../e2e/qa/cassettes/answers/voice/elevenlabs-neptune-2.http"),
@@ -127,6 +128,12 @@ pub fn seed_texts(bardo: &Bardo, paths: &DataPaths) -> anyhow::Result<Value> {
         )?;
         if n < 5 {
             seed.rendered(&video, &facts)?;
+        } else {
+            // The file a render of it would leave, for the journey that
+            // gives it one with `set`.
+            let folder = seed.bardo.video_folder(video.id);
+            std::fs::create_dir_all(&folder)?;
+            std::fs::write(folder.join("render-youtube.mp4"), CLIP)?;
         }
     }
     Ok(json!({ "coin": coin.to_string(), "neptune": neptune.to_string() }))

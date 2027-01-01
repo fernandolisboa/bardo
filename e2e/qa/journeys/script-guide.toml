@@ -99,3 +99,14 @@ do = "Follow its first place"
 click = { name = "Show me", role = "button", nth = 1 }
 until = [{ shows = { name = "New narrator", role = "button" } }]
 evidence = [{ check = "S12.162" }]
+
+[[journey.step]]
+do = "Go back to the answer"
+click = { name = "Back to the answer", role = "button" }
+until = [{ shows = { name = "Show me", role = "button", nth = 2 } }]
+
+[[journey.step]]
+do = "Follow its second place"
+click = { name = "Show me", role = "button", nth = 2 }
+until = [{ shows = { name = "Got it", role = "button" } }]
+evidence = [{ check = "S12.162" }]

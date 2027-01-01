@@ -11,6 +11,7 @@ no evidence: README.md beside it says what it cannot tell.
 
 import argparse
 import glob
+import hashlib
 import json
 import os
 import re
@@ -19,7 +20,6 @@ import subprocess
 import sys
 import threading
 import time
-import zlib
 from pathlib import Path
 
 import gi
@@ -292,8 +292,9 @@ class Player:
     def set(self):
         """As `Stage.Set`, with the seed kept between tries."""
         run, kept = self.run, self.options.work / "seeds"
-        made = json.dumps([run["seed"], run["prepare"]])
-        key = re.sub(r"[^a-z0-9]+", "-", made.lower()).strip("-")[:120] + f"-{zlib.crc32(made.encode()):08x}"
+        # Two preparations can start alike for longer than a name may be.
+        wanted = json.dumps([run["seed"], run["prepare"]])
+        key = f"{run['seed']}-{hashlib.sha256(wanted.encode()).hexdigest()[:16]}"
         program = max((self.program / name).stat().st_mtime for name in ("bardo", "bardo-e2e"))
         empty(self.home)
         seed = kept / f"{self.options.home.name}-{key}.tar"

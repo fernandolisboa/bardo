@@ -1,0 +1,20 @@
+about = "The navigation of Caderno: a column of text"
+seed = "showcase"
+window = { width = 1260, height = 780 }
+prepare = [["save-keys"]]
+
+[[journey]]
+id = "column"
+about = "Goes down the navigation with Tab and opens a place with Enter"
+only_in = ["caderno"]
+
+[[journey.step]]
+do = "Open Videos"
+click = { name = "Videos", role = "tabitem", nth = 1 }
+until = [{ chosen = { name = "Videos", role = "tabitem", nth = 1 } }]
+evidence = [{ check = "S12.825" }]
+
+[[journey.step]]
+do = "Put the keys on the navigation"
+only_the_picture = "the ring moved"
+press = "tab"

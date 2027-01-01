@@ -1,0 +1,109 @@
+about = "The template of an ad's script: its variables, a misspelled one, and Bardo's own brought back"
+seed = "showcase"
+window = { width = 1260, height = 780 }
+prepare = [["save-keys"]]
+cassettes = ["claude-ad-script:1", "claude-claims-check:1"]
+
+[[journey]]
+id = "ad-template"
+about = "Reads the variables of the ad script and misspells one"
+
+[[journey.step]]
+do = "Open Templates"
+click = { name = "Templates", role = "tabitem", nth = 1 }
+until = [{ shows = { name = "Prompt", role = "edit" } }]
+
+[[journey.step]]
+do = "Open the ad script"
+click = { name = "Ad script", pt = "Roteiro de anúncio", role = "listitem" }
+until = [{ chosen = { name = "Ad script", pt = "Roteiro de anúncio", role = "listitem" } }]
+evidence = [{ check = "S12.96" }]
+
+[[journey.step]]
+do = "Put the caret in the prompt"
+only_the_picture = "the ring of the field"
+click = { name = "Prompt", role = "edit" }
+
+[[journey.step]]
+do = "Go to its end"
+only_the_picture = "the field is rolled to its end"
+press = "ctrl+end"
+
+[[journey.step]]
+do = "Misspell a variable"
+only_the_picture = "the field holds it"
+type = " {{brief_claim}}"
+
+[[journey.step]]
+do = "Try to save it"
+only_the_picture = "Bardo says why not"
+click = { name = "Save as new version", role = "button" }
+evidence = [
+    { check = "S12.96", expect = [{ query = "SELECT COUNT(*) FROM template_version WHERE kind = 'ad_script'", is = "1" }] },
+]
+
+[[journey.step]]
+do = "Roll to the variables"
+only_the_picture = "the page is rolled"
+wheel = { over = { name = "Save as new version", role = "button" }, notches = -30 }
+evidence = [{ check = "S12.96" }]
+
+[[journey.step]]
+do = "Bring the default back"
+only_the_picture = "the texts are Bardo's again"
+click = { name = "Load Bardo's default", role = "button" }
+evidence = [{ check = "S12.96" }]
+
+[[journey]]
+id = "claims-job"
+about = "Has an ad written and finds its check in Jobs and in what was spent"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “The lamp that makes your desk a set”"
+type = "The lamp that makes your desk a set"
+until = [
+    { shows = { name = "The lamp that makes your desk a set", role = "text", nth = 1 } },
+    { field = { name = "Search or go to…", role = "edit" }, is = "The lamp that makes your desk a set" },
+]
+
+[[journey.step]]
+do = "Open the video"
+click = { name = "The lamp that makes your desk a set", role = "text", nth = 1 }
+until = [
+    { shows = { name = "Confirm the brief", pt = "Confirmar o briefing", role = "button" } },
+    { hides = { name = "Search or go to…", role = "edit" } },
+]
+
+[[journey.step]]
+do = "Confirm the brief"
+click = { name = "Confirm the brief", pt = "Confirmar o briefing", role = "button" }
+until = [{ shows = { name = "Go to the script", role = "button" } }]
+
+[[journey.step]]
+do = "Go to the script"
+click = { name = "Go to the script", role = "button" }
+until = [{ shows = { starts = "Generate script", pt = "Gerar roteiro", role = "button" } }]
+
+[[journey.step]]
+do = "Write the script"
+within = 40
+click = { starts = "Generate script", pt = "Gerar roteiro", role = "button" }
+until = [{ shows = { name = "Script", role = "edit" } }]
+
+[[journey.step]]
+do = "Wait for its check"
+within = 30
+until = [{ shows = { name = "Show in the text", pt = "Mostrar no texto", role = "button", nth = 1 } }]
+
+[[journey.step]]
+do = "Open Jobs"
+click = { name = "Jobs", role = "tabitem", nth = 1 }
+until = [{ chosen = { name = "Jobs", role = "tabitem", nth = 1 } }]
+evidence = [
+    { check = "S12.96", expect = [{ query = "SELECT purpose FROM cost_record ORDER BY rowid DESC LIMIT 1", is = "claims_check" }] },
+]
