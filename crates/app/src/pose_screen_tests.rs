@@ -372,7 +372,7 @@ fn the_first_pose_offers_the_models_and_says_which_were_not_compared() {
     let picked = pick(&app, &rosa, &flare());
     assert_eq!(picked.model, Some(flare()));
     assert_eq!(picked.missing_key, Some(Provider::OpenAi));
-    assert_eq!(picked.not_compared().unwrap().id, flare());
+    assert_eq!(picked.not_compared(), Some(&flare()));
     let refused = app.draw_poses_with(
         rosa.id,
         &LOOK,
@@ -400,12 +400,20 @@ fn the_kept_first_pose_settles_the_model_of_the_sheet() {
     assert_eq!((waiting.models.len(), &waiting.model), (3, &Some(flare())));
     // A model the user turned to draws it again.
     let default = waiting.models[0].id.clone();
+    assert!(waiting.waiting_with_another().is_none());
+    // Keeping it would settle the sheet on what drew it, whatever is
+    // picked now, and the screen has to say so.
+    let turned = pick(&app, &rosa, &default);
+    assert_eq!(turned.waiting_with_another().unwrap().model, flare());
+    assert_eq!(turned.not_compared(), Some(&flare()));
     first_with(&app, &rosa, &default);
     first_with(&app, &rosa, &flare());
     keep_plain(&app, &rosa);
 
     let kept = screen(&app, &rosa);
-    assert!(kept.models.is_empty());
+    assert!(kept.models.is_empty() && kept.waiting_with.is_none());
+    let drawn_with = kept.drawn_with.as_ref().unwrap();
+    assert!(drawn_with.model == flare() && drawn_with.not_compared);
     assert_eq!(pick(&app, &rosa, &default).model, Some(flare()));
     let step = app
         .pose_step_with(

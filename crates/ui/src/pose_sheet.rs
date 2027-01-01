@@ -16,8 +16,9 @@ use bardo_app::bardo_domain::{
     PoseSlot, PoseState, WorldItemId,
 };
 use bardo_app::{
-    Bardo, BudgetConsent, PoseCard, PoseDrawError, PoseFaces, PoseFrame, PosePlace, PoseScreen,
-    PoseView, SetupTarget, SpendEstimate, TALK, TALK_STEP, Text, WorldError, nearest_mouth,
+    Bardo, BudgetConsent, PoseCard, PoseDrawError, PoseDrawnWith, PoseFaces, PoseFrame, PosePlace,
+    PoseScreen, PoseView, SetupTarget, SpendEstimate, TALK, TALK_STEP, Text, WorldError,
+    nearest_mouth,
 };
 use gpui_kit::component::input::{InputState, TextareaState};
 use gpui_kit::component::searchable_list::{SearchableListItem, SearchableVec};
@@ -1347,6 +1348,14 @@ impl PoseSheetPanel {
                     .into_any_element(),
             );
         }
+        // After the key, which nothing is drawn without.
+        if let Some(model) = screen.not_compared() {
+            let name = bardo.picture_model_name(model);
+            said.push(say(
+                Tone::Warning,
+                bardo.text_with(Text::PoseNotCompared, &[("model", &name)]),
+            ));
+        }
         if let Some(retired) = &screen.retired {
             let name = bardo.picture_model_name(retired);
             said.push(say(
@@ -1809,6 +1818,22 @@ impl PoseSheetPanel {
             self.keep_row(slot, row)
         });
         let bardo = self.bardo.read(cx);
+        // What keeping a first pose settles, beside the button that does.
+        let with = screen.waiting_with.as_ref().filter(|_| is_first);
+        let with = with.map(|with| self.drawn_with(with, cx));
+        let settles = (screen.waiting_with_another())
+            .filter(|_| is_first && !screen.linked)
+            .zip(screen.model.as_ref())
+            .map(|(with, picked)| {
+                let text = bardo.text_with(
+                    Text::PoseKeepSettles,
+                    &[
+                        ("drawn", &bardo.picture_model_name(&with.model)),
+                        ("model", &bardo.picture_model_name(picked)),
+                    ],
+                );
+                kit::notice(Tone::Warning, text, cx)
+            });
         Some(
             v_flex()
                 .min_w_0()
@@ -1821,6 +1846,8 @@ impl PoseSheetPanel {
                         .child(kit::chip(Tone::Warning, tr(bardo, Text::PoseWaiting), cx))
                         .children(Self::marks(view, bardo, cx)),
                 )
+                .children(with)
+                .children(settles)
                 .children(actions)
                 .children(self.scenes_line(self.scenes_again(id), false, cx))
                 .into_any_element(),
@@ -2301,8 +2328,20 @@ impl PoseSheetPanel {
             .into_any_element()
     }
 
-    /// The models the first pose can be drawn with, and what to know of the
-    /// one in force; nothing once a kept pose settled it.
+    /// *Drawn with* and the model of a first pose, marked while nobody has
+    /// compared it.
+    fn drawn_with(&self, with: &PoseDrawnWith, cx: &App) -> impl IntoElement + use<> {
+        let bardo = self.bardo.read(cx);
+        let mut name = bardo.picture_model_name(&with.model);
+        if with.not_compared {
+            name = bardo.text_with(Text::PoseModelNotCompared, &[("model", &name)]);
+        }
+        let text = bardo.text_with(Text::PoseDrawnWith, &[("model", &name)]);
+        Self::muted(SharedString::from(text), cx)
+    }
+
+    /// The models the first pose can be drawn with; nothing once a kept pose
+    /// settled it.
     fn render_models(&self, screen: &PoseScreen, cx: &mut Context<Self>) -> Option<AnyElement> {
         if screen.models.is_empty() {
             return None;
@@ -2335,24 +2374,14 @@ impl PoseSheetPanel {
             }),
             cx,
         );
-        let warning = screen.not_compared().map(|model| {
-            let text =
-                bardo.text_with(Text::PoseNotCompared, &[("model", &model.name.to_string())]);
-            kit::notice(Tone::Warning, text, cx)
-        });
         let hint = Self::muted(tr(bardo, Text::PoseModelHint), cx);
-        Some(
-            v_flex()
-                .gap_2()
-                .child(kit::field(
-                    tr(bardo, Text::PoseModel),
-                    None,
-                    choices.into_any_element(),
-                    Some(hint.into_any_element()),
-                ))
-                .children(warning)
-                .into_any_element(),
-        )
+        let field = kit::field(
+            tr(bardo, Text::PoseModel),
+            None,
+            choices.into_any_element(),
+            Some(hint.into_any_element()),
+        );
+        Some(field.into_any_element())
     }
 
     fn render_first_step(&self, screen: &PoseScreen, cx: &mut Context<Self>) -> AnyElement {
@@ -2722,17 +2751,7 @@ impl Render for PoseSheetPanel {
         body.extend(self.render_mouths_step(&screen, cx));
         body.extend(self.render_remove_sheet(&screen, cx));
         let bardo = self.bardo.read(cx);
-        let drawn_with = screen
-            .sheet
-            .as_ref()
-            .and_then(|sheet| sheet.model())
-            .map(|model| {
-                let name = bardo.picture_model_name(&model);
-                Self::muted(
-                    SharedString::from(bardo.text_with(Text::PoseDrawnWith, &[("model", &name)])),
-                    cx,
-                )
-            });
+        let drawn_with = (screen.drawn_with.as_ref()).map(|with| self.drawn_with(with, cx));
         kit::card(cx)
             .relative()
             .p_4()

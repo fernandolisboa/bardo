@@ -142,6 +142,14 @@ pub struct PoseWork {
     pub total: usize,
 }
 
+/// The model that drew a first pose.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct PoseDrawnWith {
+    pub model: ImageModelRef,
+    /// Nobody has compared it at drawing poses yet (#828).
+    pub not_compared: bool,
+}
+
 /// The section on a character, in one look.
 #[derive(Debug, Clone, PartialEq)]
 pub struct PoseScreen {
@@ -170,6 +178,11 @@ pub struct PoseScreen {
     pub chosen_model: Option<ImageModelRef>,
     /// The sheet's model, when it is no longer offered.
     pub retired: Option<ImageModelRef>,
+    /// What drew the kept first pose, and so the sheet.
+    pub drawn_with: Option<PoseDrawnWith>,
+    /// What drew the first pose that waits, when keeping it would settle
+    /// the sheet on a model it does not have yet.
+    pub waiting_with: Option<PoseDrawnWith>,
 }
 
 impl PoseScreen {
@@ -190,12 +203,23 @@ impl PoseScreen {
             .is_none_or(|card| card.place.is_empty())
     }
 
-    /// The model in force, when the user can pick it and nobody has
-    /// compared it at drawing poses yet.
-    pub fn not_compared(&self) -> Option<&ImageModel> {
-        self.models.iter().find(|model| {
+    /// The model to warn of, since nobody has compared it at drawing poses
+    /// yet: the one in force while the user can pick it, else the one that
+    /// drew the first pose waiting.
+    pub fn not_compared(&self) -> Option<&ImageModelRef> {
+        let in_force = self.models.iter().find(|model| {
             Some(&model.id) == self.model.as_ref() && model.figures == Some(Figures::NotCompared)
-        })
+        });
+        let waiting = self.waiting_with.as_ref().filter(|with| with.not_compared);
+        in_force
+            .map(|model| &model.id)
+            .or(waiting.map(|with| &with.model))
+    }
+
+    /// The model that drew the first pose waiting, when another is picked:
+    /// keeping it settles the sheet on that one, not on the one picked.
+    pub fn waiting_with_another(&self) -> Option<&PoseDrawnWith> {
+        (self.waiting_with.as_ref()).filter(|with| Some(&with.model) != self.model.as_ref())
     }
 
     /// Whether more may be drawn from the sheet at all.
@@ -522,6 +546,16 @@ impl Bardo {
             .ok()
             .filter(|chosen| model.is_some() && !self.pictures.draws_figures(chosen));
         let (work, stopped) = self.pose_work(character, sheet.as_ref());
+        let drawn_with = |model: ImageModelRef| PoseDrawnWith {
+            not_compared: (self.pictures.figure_models().iter())
+                .any(|m| m.id == model && m.figures == Some(Figures::NotCompared)),
+            model,
+        };
+        let settled = sheet.as_ref().and_then(PoseSheet::model);
+        let waiting = (sheet.as_ref())
+            .and_then(|sheet| sheet.waiting(PoseSlot::FIRST)?.drawing())
+            .and_then(|drawn| ImageModelRef::new(drawn.provider, &drawn.model).ok())
+            .filter(|waiting| settled.as_ref() != Some(waiting));
         Ok(PoseScreen {
             poses: sheet
                 .as_ref()
@@ -539,6 +573,8 @@ impl Bardo {
             models,
             chosen_model,
             retired,
+            drawn_with: settled.map(drawn_with),
+            waiting_with: waiting.map(drawn_with),
             sheet,
         })
     }

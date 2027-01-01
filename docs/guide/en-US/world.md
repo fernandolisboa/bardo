@@ -94,7 +94,7 @@ If you cancel a step, or it fails midway, what was drawn stays: starting it agai
 Poses need a see-through ground, which only some picture models give. **Model** lists those Bardo offers while no first pose is in use; the first pose you keep settles the model for the whole sheet, since another one would draw another face.
 
 - **Nano Banana 3**, Google's, on your [Gemini key](get-api-keys.md#gemini), is where every sheet starts. It was tried with several characters and kept their face, clothes and size from pose to pose.
-- **GPT Image 2.6 Sunburst** and **Flare**, OpenAI's, at standard quality, on your [OpenAI key](get-api-keys.md#openai). Both are marked *not compared yet*: nobody has compared them with the first one at keeping a character the same. Look closely at the first pose and at one more before you draw the rest.
+- **GPT Image 2.6 Sunburst** and **Flare**, OpenAI's, at standard quality, on your [OpenAI key](get-api-keys.md#openai). Both are marked *not compared yet*: nobody has compared them with the first one at keeping a character the same. Look closely at the first pose and at one more before you draw the rest. The mark stays beside **Drawn with** once the pose is in use.
 
 The price by each button follows the model. To change the model of a sheet in use, remove the sheet. The [picture model](ai-providers.md#pictures) that draws everything else stays as you chose it, and the section says so when Bardo does not offer that one for poses. If the model of a sheet stops being offered, the sheet stays in use, and adding to it asks for another first pose.
 

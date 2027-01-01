@@ -441,8 +441,8 @@ pub use pointers::{
     OfferKind, PointerError, PointerMove, PointerOffer, PointerTarget, PointerView,
 };
 pub use pose_screen::{
-    PoseCard, PoseFaces, PoseMark, PosePlace, PoseScreen, PoseTalk, PoseView, PoseWork, TALK,
-    TALK_STEP, nearest_mouth,
+    PoseCard, PoseDrawnWith, PoseFaces, PoseMark, PosePlace, PoseScreen, PoseTalk, PoseView,
+    PoseWork, TALK, TALK_STEP, nearest_mouth,
 };
 pub use pose_sheets::{PoseDrawError, PoseStep};
 pub use posting::{
