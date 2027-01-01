@@ -74,3 +74,30 @@ fn new_puts_the_keyboard_in_the_name(cx: &mut TestAppContext) {
         assert_eq!(screen.form_scroll.offset().y, kit::fixed(0.));
     });
 }
+
+/// The list stayed open on the voices of before, or on the line that it
+/// was loading them, after a key was saved on Settings (issue #1038).
+#[gpui_kit::test]
+fn an_open_list_of_voices_follows_the_keys(cx: &mut TestAppContext) {
+    let make = |bardo, window: &mut Window, cx: &mut Context<PersonasScreen>| {
+        PersonasScreen::new(bardo, LibraryScope::Global, window, cx)
+    };
+    let (screen, cx) = screen(headless::bardo(), make, cx);
+    screen.update(cx, |screen, cx| screen.toggle_picker(cx));
+    screen.read_with(cx, |screen, _| assert!(screen.picker_error.is_some()));
+
+    // Google's voices are ready-made: listing them sends nothing.
+    screen.update_in(cx, |screen, window, cx| {
+        screen.bardo.update(cx, |bardo, _| {
+            bardo
+                .save_provider_key(Provider::Gemini, "AIza-a-key-of-the-tests")
+                .unwrap();
+        });
+        screen.reload(window, cx);
+    });
+    cx.run_until_parked();
+    screen.read_with(cx, |screen, cx| {
+        assert_eq!(screen.picker_error, None);
+        assert!(screen.bardo.read(cx).voice_list().is_some());
+    });
+}

@@ -7,8 +7,8 @@ use gpui_kit::component::input::{InputState, TextareaState};
 use gpui_kit::component::searchable_list::{SearchableListItem, SearchableVec};
 use gpui_kit::component::select::SelectState;
 use gpui_kit::{
-    Bounds, Context, FocusHandle, ListAlignment, ListState, Modifiers, TestAppContext,
-    VisualTestContext, list, point, size,
+    Bounds, Context, FocusHandle, ListAlignment, ListState, Modifiers, ScrollDelta,
+    ScrollWheelEvent, TestAppContext, VisualTestContext, list, point, size,
 };
 
 use super::choice_tests::sources;
@@ -392,4 +392,35 @@ fn a_refused_save_keeps_the_focus_on_its_button(cx: &mut TestAppContext) {
         assert_eq!(window.focused(cx), focus);
         assert!(reach::seen::focused(window, cx).is_some(), "another button");
     });
+}
+
+/// The wheel over a list inside a page turned both at once (issue #1038).
+#[gpui_kit::test]
+fn the_wheel_turns_one_scroll_at_a_time(cx: &mut TestAppContext) {
+    init(cx);
+    let (page, cx) = cx.add_window_view(Page::new);
+    cx.simulate_resize(size(fixed(400.), fixed(300.)));
+    cx.run_until_parked();
+    let (outer, inner) = page.read_with(cx, |page, _| (page.outer.clone(), page.inner.clone()));
+    outer.set_offset(point(fixed(0.), fixed(-800.)));
+    page.update(cx, |_, cx| cx.notify());
+    cx.run_until_parked();
+
+    let start = outer.offset().y;
+    let turn = |by: f32, cx: &mut VisualTestContext| {
+        cx.simulate_event(ScrollWheelEvent {
+            position: inner.bounds().center(),
+            delta: ScrollDelta::Pixels(point(fixed(0.), fixed(by))),
+            ..ScrollWheelEvent::default()
+        });
+        cx.run_until_parked();
+    };
+    turn(-60., cx);
+    assert_eq!((inner.offset().y, outer.offset().y), (fixed(-60.), start));
+    // At its end, the page goes on.
+    turn(-5000., cx);
+    assert_eq!(outer.offset().y, start);
+    turn(-60., cx);
+    assert_eq!(inner.offset().y, -inner.max_offset().y);
+    assert_eq!(outer.offset().y, start - fixed(60.));
 }

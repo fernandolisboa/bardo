@@ -148,3 +148,30 @@ path = "/v1beta/interactions"
 body = { "/model" = "gemini-{version}-tts", "/input/0/content/0/text" = { contains = "I'm the narrator of this channel" } }
 answer = "crates/ai/tests/fixtures/gemini-speech/speech.http"
 media = { file = "e2e/qa/cassettes/media/voice-sample.wav", at = "/steps/1/content/0/data" }
+
+[[cassette]]
+id = "elevenlabs-preview-long"
+call = "ElevenLabs sample of a voice, long enough to be stopped halfway"
+origin = "written"
+capture = false
+why_not_captured = "the words of a journey: the call itself is captured as elevenlabs-preview"
+
+[[cassette.step]]
+method = "GET"
+host = "storage.googleapis.com"
+path = "/eleven-public-prod/{file}"
+answer = "crates/ai/tests/fixtures/elevenlabs/preview-ok.http"
+media = { file = "e2e/qa/cassettes/media/voice-moon.mp3" }
+
+[[cassette]]
+id = "elevenlabs-voices-wrong-key"
+call = "ElevenLabs voices refused for a key that stopped working"
+origin = "written"
+capture = false
+why_not_captured = "a failure: a live call cannot be made to fail this way"
+
+[[cassette.step]]
+method = "GET"
+host = "api.elevenlabs.io"
+path = "/v2/voices"
+answer = "crates/ai/tests/fixtures/key-check/elevenlabs-rejected.http"

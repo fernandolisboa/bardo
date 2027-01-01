@@ -419,6 +419,12 @@ impl PersonasScreen {
                 .update(cx, |look, cx| look.show(Some(id), window, cx));
         }
         self.reload_usage(cx);
+        // A key saved or taken out meanwhile forgets the voices listed
+        // before it, and an open list would wait for them for ever.
+        if self.picker_open && self.listing.is_none() && self.bardo.read(cx).voice_list().is_none()
+        {
+            self.load_voices(cx);
+        }
         cx.notify();
     }
 
