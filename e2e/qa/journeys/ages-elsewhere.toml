@@ -62,7 +62,7 @@ until = [{ hides = { name = "Search or go to…", role = "edit" } }]
 
 [[journey.step]]
 do = "Open the rest of its header"
-click = { starts = "8 more: ", pt = "mais 8: ", role = "button" }
+click = { starts = "7 more: ", pt = "Mais 7: ", role = "button" }
 only_the_picture = "The menu opens"
 evidence = [{ check = "Q879.22" }]
 

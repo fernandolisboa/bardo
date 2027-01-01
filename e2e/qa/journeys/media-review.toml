@@ -15,6 +15,12 @@ id = "media-review"
 about = "Reviews the candidates, stopped after the first batch and resumed"
 
 [[journey.step]]
+do = "Open Costs"
+click = { name = "Costs", role = "tabitem" }
+until = [{ shows = { name = "Budgets", role = "tabitem" } }]
+evidence = [{ check = "S12.528" }]
+
+[[journey.step]]
 do = "Open the search"
 press = "ctrl+k"
 until = [{ shows = { name = "Search or go to…", role = "edit" } }]
@@ -108,3 +114,9 @@ do = "Hide them"
 click = { name = "Hide watermarked ones", role = "button" }
 until = [{ shows = { name = "Show 2 hidden for a watermark", role = "button" } }]
 evidence = [{ check = "S12.529" }]
+
+[[journey.step]]
+do = "Open Costs"
+click = { name = "Costs", role = "tabitem" }
+until = [{ shows = { name = "Budgets", role = "tabitem" } }]
+evidence = [{ check = "S12.528" }]

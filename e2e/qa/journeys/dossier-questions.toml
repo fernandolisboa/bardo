@@ -169,11 +169,6 @@ click = { starts = "Dossier · ", pt = "Dossiê · ", role = "tabitem" }
 until = [{ chosen = { starts = "Dossier · ", pt = "Dossiê · ", role = "tabitem" } }]
 
 [[journey.step]]
-do = "Open the Research tab"
-click = { name = "Research", role = "button" }
-until = [{ chosen = { name = "Research", role = "button" } }]
-
-[[journey.step]]
 do = "Fill A question the research should answer"
 fill = { field = { name = "A question the research should answer", role = "edit" }, text = "Who found the last piece?" }
 until = [{ field = { name = "A question the research should answer", role = "edit" }, is = "Who found the last piece?" }]

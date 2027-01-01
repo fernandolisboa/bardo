@@ -21,6 +21,12 @@ id = "check-told"
 about = "A script that tells a myth as fact and adds a detail no entry holds, and the same with the legend told as one"
 
 [[journey.step]]
+do = "Open Costs"
+click = { name = "Costs", role = "tabitem" }
+until = [{ shows = { name = "Budgets", role = "tabitem" } }]
+evidence = [{ check = "S12.497" }]
+
+[[journey.step]]
 do = "Open the search"
 press = "ctrl+k"
 until = [{ shows = { name = "Search or go to…", role = "edit" } }]
@@ -196,6 +202,23 @@ do = "Open Script"
 click = { starts = "Script · ", pt = "Roteiro · ", role = "tabitem" }
 until = [{ chosen = { starts = "Script · ", pt = "Roteiro · ", role = "tabitem" } }]
 evidence = [{ check = "S12.498" }]
+
+[[journey.step]]
+do = "Open the jobs"
+click = { name = "Jobs", role = "tabitem" }
+until = [{ chosen = { name = "Jobs", role = "tabitem" } }]
+evidence = [{ check = "S12.497" }]
+
+[[journey.step]]
+do = "Close the jobs"
+click = { name = "Jobs", role = "tabitem" }
+until = [{ hides = { name = "Project", role = "combobox" } }]
+
+[[journey.step]]
+do = "Open Costs"
+click = { name = "Costs", role = "tabitem" }
+until = [{ shows = { name = "Budgets", role = "tabitem" } }]
+evidence = [{ check = "S12.497" }]
 
 [[journey]]
 id = "check-written"
