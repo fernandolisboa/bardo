@@ -244,11 +244,6 @@ until = [
 evidence = [{ check = "S8.04", expect = [{ shows = { name = "Play", role = "button" } }] }]
 
 [[journey.step]]
-do = "Select nothing"
-only_the_picture = "nothing is selected"
-press = "escape"
-
-[[journey.step]]
 do = "Put the keyboard on the cut's panel"
 only_the_picture = "the button has the keyboard"
 click = { name = "None", role = "radiobutton" }
@@ -369,7 +364,11 @@ press = "delete"
 until = [
     { query = "SELECT count(*) FROM timeline_item WHERE project_id=(SELECT id FROM video_project WHERE title='The signal from a dead probe') AND track='video'", is = "3" },
 ]
-evidence = [{ check = "S8.05", video = true }]
+
+[[journey.step]]
+do = "Let it play for 1 s"
+harness = ["wait", "1"]
+evidence = [{ check = "S8.05", video = true, since = 1 }]
 
 [[journey.step]]
 do = "Bring it back"
@@ -377,7 +376,11 @@ press = "ctrl+z"
 until = [
     { query = "SELECT count(*) FROM timeline_item WHERE project_id=(SELECT id FROM video_project WHERE title='The signal from a dead probe') AND track='video'", is = "4" },
 ]
-evidence = [{ check = "S8.05", video = true }]
+
+[[journey.step]]
+do = "Let it play for 1 s"
+harness = ["wait", "1"]
+evidence = [{ check = "S8.05", video = true, since = 1 }]
 
 [[journey]]
 id = "everyday-gone"
@@ -385,7 +388,7 @@ about = "A scene's picture deleted from the folder is named, and the preview say
 
 [[journey.step]]
 do = "Take the picture of scene 1 away"
-harness = ["file", "aside", "{projects}/Archives/Videos/How long a signal lasts*/scene-0*.png", "{work}/gone"]
+harness = ["file", "aside", "{projects}/Archives/Videos/How long a signal*/scene-1.png", "{work}/gone"]
 
 [[journey.step]]
 do = "Open the search"

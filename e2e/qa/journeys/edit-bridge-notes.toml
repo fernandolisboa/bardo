@@ -580,14 +580,15 @@ do = "Delete the clip"
 press = "delete"
 until = [
     { query = "SELECT count(*) FROM timeline_item WHERE project_id=(SELECT id FROM video_project WHERE title='The probe that never came back') AND track='video'", is = "4" },
-    { shows = { name = "Copy", role = "button" } },
+    { shows = { name = "Discard", role = "button" } },
 ]
+evidence = [{ check = "Q1013.02", expect = [{ shows = { name = "Discard", role = "button" } }] }]
 
 [[journey.step]]
 do = "Discard the note"
 click = { name = "Discard", role = "button" }
-until = [{ hides = { name = "Copy", role = "button" } }]
-evidence = [{ check = "Q1013.02", expect = [{ hides = { name = "Copy", role = "button" } }] }]
+until = [{ hides = { name = "Discard", role = "button" } }]
+evidence = [{ check = "Q1013.02", expect = [{ hides = { name = "Discard", role = "button" } }] }]
 
 [[journey.step]]
 do = "Bring the clip back"

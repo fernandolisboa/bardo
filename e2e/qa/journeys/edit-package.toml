@@ -211,7 +211,7 @@ until = [{ shows = { name = "New project…", role = "button" } }]
 
 [[journey.step]]
 do = "Open the menu of the open project"
-click = { name = "More actions", role = "button", nth = 1 }
+click = { name = "More actions", role = "button" }
 until = [{ shows = { name = "Export project…", role = "text" } }]
 
 [[journey.step]]
