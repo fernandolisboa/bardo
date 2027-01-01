@@ -1,0 +1,242 @@
+about = "The check of a scene plan, and its notes"
+seed = "showcase"
+window = { width = 1600, height = 1000 }
+prepare = [["save-keys"], ["put", "plan-ten", "scenes-table", "no-caps"]]
+cassettes = ["bardo-release-none", "scenes-plan-check:1", "scenes-plan-check-fine", "scenes-plan-again:1"]
+every_look = false
+minutes = 20
+
+[[journey]]
+id = "plan-checked"
+about = "Checks a plan of ten scenes, edits two and checks the rest"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for the video"
+type = "the cosmonaut"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "the cosmonaut" },
+    { shows = { name = "The cosmonaut who was erased", role = "text" } },
+    { hides = { name = "World", role = "text" } },
+]
+
+[[journey.step]]
+do = "Open it"
+press = "enter"
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Open the AI card"
+click = { name = "AI", role = "button" }
+until = [{ shows = { starts = "Check the plan · about", pt = "Pedir revisão da IA · cerca de", role = "button" } }]
+evidence = [
+    { check = "Q793.01", expect = [{ shows = { starts = "Check the plan · about", pt = "Pedir revisão da IA · cerca de", role = "button" } }, { shows = { starts = "Generate 8 images · ", pt = "Gerar 8 imagens · ", role = "button" } }, { asked = "scenes-plan-check", times = 0 }] },
+    { check = "Q899.02", expect = [{ shows = { starts = "Check the plan · about", pt = "Pedir revisão da IA · cerca de", role = "button" } }] },
+]
+
+[[journey.step]]
+do = "Check the plan"
+within = 30
+click = { starts = "Check the plan · about", pt = "Pedir revisão da IA · cerca de", role = "button" }
+until = [
+    { asked = "scenes-plan-check", times = 1 },
+    { shows = { starts = "Check them all again · about", pt = "Pedir outra revisão de todos · cerca de", role = "button" } },
+    { shows = { name = "Dismiss", pt = "Dispensar", role = "button" } },
+    { query = "SELECT COUNT(*) FROM job WHERE state IN ('queued', 'running')", is = "0" },
+]
+evidence = [
+    { check = "Q793.01", expect = [{ asked = "scenes-plan-check", times = 1 }, { shows = { starts = "Generate 8 images · ", pt = "Gerar 8 imagens · ", role = "button" } }, { shows = { name = "Dismiss", pt = "Dispensar", role = "button" } }] },
+    { check = "Q899.02", expect = [{ shows = { name = "Dismiss", pt = "Dispensar", role = "button" } }] },
+]
+
+[[journey.step]]
+do = "Go to scene 5"
+click = { starts = "5 · A hundred", pt = "5 · A hundred", role = "listitem" }
+until = [
+    { chosen = { starts = "5 · A hundred", pt = "5 · A hundred", role = "listitem" } },
+    { shows = { name = "See scene 4", pt = "Ver a cena 4", role = "button" } },
+]
+evidence = [{ check = "Q793.01", expect = [{ shows = { name = "Dismiss", pt = "Dispensar", role = "button" } }] }]
+
+[[journey.step]]
+do = "See scene 4"
+click = { name = "See scene 4", pt = "Ver a cena 4", role = "button" }
+until = [{ chosen = { starts = "4 · A dish", pt = "4 · A dish", role = "listitem" } }]
+evidence = [{ check = "Q793.04", expect = [{ chosen = { starts = "4 · A dish", pt = "4 · A dish", role = "listitem" } }] }]
+
+[[journey.step]]
+do = "Show the pending ones only"
+click = { name = "Pending 9", role = "button" }
+until = [{ chosen = { name = "Pending 9", role = "button" } }]
+
+[[journey.step]]
+do = "Go to scene 5"
+click = { starts = "5 · A hundred", pt = "5 · A hundred", role = "listitem" }
+until = [{ chosen = { starts = "5 · A hundred", pt = "5 · A hundred", role = "listitem" } }]
+
+[[journey.step]]
+do = "See scene 4 among them"
+click = { name = "See scene 4", role = "button" }
+until = [{ chosen = { starts = "4 · A dish", pt = "4 · A dish", role = "listitem" } }]
+evidence = [
+    { check = "Q793.04", expect = [{ chosen = { starts = "4 · A dish", pt = "4 · A dish", role = "listitem" } }, { chosen = { name = "Pending 9", role = "button" } }] },
+]
+
+[[journey.step]]
+do = "Edit its prompt"
+click = { name = "Edit prompt", pt = "Editar prompt", role = "button" }
+until = [{ shows = { name = "Save prompt", pt = "Salvar prompt", role = "button" } }]
+
+[[journey.step]]
+do = "Write another"
+fill = { field = { name = "Image prompt", role = "edit" }, text = "The receiver of a dish at dusk, close" }
+until = [{ field = { name = "Image prompt", role = "edit" }, is = "The receiver of a dish at dusk, close" }]
+
+[[journey.step]]
+do = "Save it"
+click = { name = "Save prompt", pt = "Salvar prompt", role = "button" }
+until = [{ hides = { name = "Save prompt", pt = "Salvar prompt", role = "button" } }]
+
+[[journey.step]]
+do = "Go to scene 5"
+click = { starts = "5 · A hundred", pt = "5 · A hundred", role = "listitem" }
+until = [{ chosen = { starts = "5 · A hundred", pt = "5 · A hundred", role = "listitem" } }, { hides = { name = "See scene 4", role = "button" } }]
+evidence = [
+    { check = "Q793.04", expect = [{ hides = { name = "See scene 4", role = "button" } }, { shows = { name = "Dismiss", pt = "Dispensar", role = "button" } }] },
+]
+
+[[journey.step]]
+do = "Go to scene 1"
+click = { starts = "1 · A satellite", pt = "1 · A satellite", role = "listitem" }
+until = [
+    { chosen = { starts = "1 · A satellite", pt = "1 · A satellite", role = "listitem" } },
+    { shows = { name = "Dismiss", pt = "Dispensar", role = "button" } },
+]
+
+[[journey.step]]
+do = "Press Edit prompt on a note"
+click = { name = "Edit prompt", pt = "Editar prompt", role = "button", nth = 1 }
+until = [{ shows = { name = "Save prompt", pt = "Salvar prompt", role = "button" } }]
+evidence = [{ check = "Q793.03", expect = [{ shows = { name = "Save prompt", pt = "Salvar prompt", role = "button" } }] }]
+
+[[journey.step]]
+do = "Save it as it was"
+click = { name = "Save prompt", pt = "Salvar prompt", role = "button" }
+until = [{ hides = { name = "Save prompt", pt = "Salvar prompt", role = "button" } }]
+evidence = [
+    { check = "Q793.03", expect = [{ hides = { name = "Save prompt", pt = "Salvar prompt", role = "button" } }, { shows = { name = "Dismiss", pt = "Dispensar", role = "button" } }] },
+]
+
+[[journey.step]]
+do = "Press it again"
+click = { name = "Edit prompt", pt = "Editar prompt", role = "button", nth = 1 }
+until = [{ shows = { name = "Save prompt", pt = "Salvar prompt", role = "button" } }]
+
+[[journey.step]]
+do = "Write another prompt"
+fill = { field = { name = "Image prompt", role = "edit" }, text = "A small probe leaving, wide" }
+until = [{ field = { name = "Image prompt", role = "edit" }, is = "A small probe leaving, wide" }]
+
+[[journey.step]]
+do = "Save it"
+click = { name = "Save prompt", pt = "Salvar prompt", role = "button" }
+until = [
+    { hides = { name = "Save prompt", pt = "Salvar prompt", role = "button" } },
+    { hides = { name = "Dismiss", pt = "Dispensar", role = "button" } },
+    { shows = { starts = "Check the rest · about", pt = "Revisar o que falta · cerca de", role = "button" } },
+]
+evidence = [
+    { check = "Q793.03", expect = [{ hides = { name = "Dismiss", pt = "Dispensar", role = "button" } }, { shows = { starts = "Check the rest · about", pt = "Revisar o que falta · cerca de", role = "button" } }] },
+]
+
+[[journey.step]]
+do = "Go to scene 5"
+click = { starts = "5 · A hundred", pt = "5 · A hundred", role = "listitem" }
+until = [
+    { chosen = { starts = "5 · A hundred", pt = "5 · A hundred", role = "listitem" } },
+    { shows = { name = "Dismiss", pt = "Dispensar", role = "button" } },
+]
+evidence = [{ check = "Q793.03", expect = [{ shows = { name = "Dismiss", pt = "Dispensar", role = "button" } }] }]
+
+[[journey.step]]
+do = "Check the rest"
+within = 30
+click = { starts = "Check the rest · about", pt = "Revisar o que falta · cerca de", role = "button" }
+until = [
+    { asked = "scenes-plan-check-fine", times = 1 },
+    { query = "SELECT COUNT(*) FROM job WHERE state IN ('queued', 'running')", is = "0" },
+    { hides = { starts = "Check the rest · about", pt = "Revisar o que falta · cerca de", role = "button" } },
+]
+evidence = [{ check = "Q793.03", expect = [{ asked = "scenes-plan-check-fine", times = 1 }] }]
+
+[[journey.step]]
+do = "Dismiss a note"
+click = { name = "Dismiss", pt = "Dispensar", role = "button" }
+until = [{ hides = { name = "Dismiss", pt = "Dispensar", role = "button" } }]
+
+[[journey.step]]
+do = "Open Jobs"
+click = { name = "Jobs", role = "tabitem" }
+until = [{ chosen = { name = "Jobs", role = "tabitem" } }]
+evidence = [{ check = "Q793.01" }]
+
+[[journey.step]]
+do = "Open Costs"
+click = { name = "Costs", role = "tabitem" }
+until = [{ chosen = { name = "Costs", role = "tabitem" } }]
+evidence = [{ check = "Q793.01" }]
+
+[[journey]]
+id = "plan-checked-again"
+about = "Plans again over a checked plan"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for the video"
+type = "the cosmonaut"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "the cosmonaut" },
+    { shows = { name = "The cosmonaut who was erased", role = "text" } },
+    { hides = { name = "World", role = "text" } },
+]
+
+[[journey.step]]
+do = "Open it"
+press = "enter"
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Go to scene 9"
+click = { starts = "9 · Out there", pt = "9 · Out there", role = "listitem" }
+until = [
+    { chosen = { starts = "9 · Out there", pt = "9 · Out there", role = "listitem" } },
+    { shows = { name = "Dismiss", pt = "Dispensar", role = "button" } },
+]
+
+[[journey.step]]
+do = "Plan again"
+click = { starts = "Plan again · ", pt = "Planejar de novo · ", role = "button" }
+until = [
+    { shows = { starts = "Plan again and replace the scenes · about", pt = "Planejar de novo e substituir as cenas · cerca de", role = "button" } },
+]
+
+[[journey.step]]
+do = "Say yes"
+within = 30
+click = { starts = "Plan again and replace the scenes · about", pt = "Planejar de novo e substituir as cenas · cerca de", role = "button" }
+until = [
+    { asked = "scenes-plan-again", times = 1 },
+    { hides = { starts = "Plan again and replace the scenes · about", pt = "Planejar de novo e substituir as cenas · cerca de", role = "button" } },
+    { query = "SELECT COUNT(*) FROM job WHERE state IN ('queued', 'running')", is = "0" },
+]
+evidence = [
+    { check = "Q793.06", expect = [{ asked = "scenes-plan-again", times = 1 }, { hides = { name = "Dismiss", pt = "Dispensar", role = "button" } }, { query = "SELECT COUNT(*) FROM scene s JOIN scene_plan p ON p.id = s.plan_id JOIN video_project v ON v.id = p.project_id WHERE v.title LIKE 'The cosmonaut%'", is = "5" }] },
+]

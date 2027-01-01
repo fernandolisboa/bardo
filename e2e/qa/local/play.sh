@@ -7,7 +7,7 @@ kill -0 "$(cat "/tmp/.X$screen-lock" 2>/dev/null)" 2>/dev/null || {
     rm -f "/tmp/.X$screen-lock" "/tmp/.X11-unix/X$screen"
     Xvfb ":$screen" -screen 0 1920x1080x24 >/dev/null 2>&1 & sleep 1
 }
-export DISPLAY=":$screen" NO_AT_BRIDGE=0 PYTHONUNBUFFERED=1
+export DISPLAY=":$screen" BARDO_QA_CHOSEN="/tmp/bardo-qa-chosen-$screen" NO_AT_BRIDGE=0 PYTHONUNBUFFERED=1
 unset WAYLAND_DISPLAY
 # A key for each letter of Portuguese: xdotool lends one to a letter that has none, and takes it back before Bardo reads it.
 xkbcomp -w 0 - "$DISPLAY" 2>/dev/null <<'END'

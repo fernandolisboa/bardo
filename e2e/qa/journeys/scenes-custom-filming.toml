@@ -1,0 +1,112 @@
+about = "Filming stopped half-way"
+seed = "showcase"
+window = { width = 1260, height = 1000 }
+prepare = [["save-keys"], ["put", "custom-to-film", "scenes-table", "no-caps"]]
+cassettes = ["bardo-release-none"]
+every_look = false
+
+[[journey]]
+id = "custom-filming-cancelled"
+about = "Stops the filming, then ends Bardo during it"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for the video"
+type = "the cosmonaut"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "the cosmonaut" },
+    { shows = { name = "The cosmonaut who was erased", role = "text" } },
+    { hides = { name = "World", role = "text" } },
+]
+
+[[journey.step]]
+do = "Open it"
+press = "enter"
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Film the two"
+click = { starts = "Film now (", pt = "Filmar agora (", role = "button" }
+until = [{ shows = { name = "See all", role = "button" } }]
+
+[[journey.step]]
+do = "See all notices"
+click = { name = "See all", role = "button" }
+until = [
+    { shows = { name = "Stop", pt = "Parar", role = "button" } },
+    { query = "SELECT COUNT(*) FROM job WHERE kind = 'filming' AND state = 'running'", is = "1" },
+]
+evidence = [{ check = "Q740.01", screen = true, expect = [{ shows = { name = "Stop", pt = "Parar", role = "button" } }] }]
+
+[[journey.step]]
+do = "Stop it"
+click = { name = "Stop", pt = "Parar", role = "button" }
+until = [
+    { hides = { name = "Stop", pt = "Parar", role = "button" } },
+    { query = "SELECT COUNT(*) FROM job WHERE state IN ('queued', 'running')", is = "0" },
+]
+evidence = [
+    { check = "Q740.02", expect = [{ query = "SELECT COUNT(*) FROM job WHERE kind = 'filming' AND state = 'done'", is = "0" }, { shows = { starts = "Film now (", pt = "Filmar agora (", role = "button" } }] },
+]
+
+[[journey.step]]
+do = "Put the notices away"
+click = { name = "Collapse", role = "button" }
+until = [{ hides = { name = "Collapse", role = "button" } }]
+evidence = [
+    { check = "Q740.02", expect = [{ query = "SELECT COUNT(*) FROM job WHERE kind = 'filming' AND state = 'done'", is = "0" }, { shows = { name = "Film now", pt = "Filmar agora", role = "button" } }] },
+]
+
+[[journey.step]]
+do = "Film the two again"
+click = { starts = "Film now (", pt = "Filmar agora (", role = "button" }
+until = [{ query = "SELECT COUNT(*) FROM job WHERE kind = 'filming' AND state = 'running'", is = "1" }]
+
+[[journey.step]]
+do = "Cut the power"
+bardo = "kill"
+
+[[journey.step]]
+do = "Open Bardo again"
+bardo = "open"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for the video"
+type = "the cosmonaut"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "the cosmonaut" },
+    { shows = { name = "The cosmonaut who was erased", role = "text" } },
+    { hides = { name = "World", role = "text" } },
+]
+
+[[journey.step]]
+do = "Open it"
+press = "enter"
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look at the scene"
+only_the_picture = "it comes into view"
+hover = { name = "Ask for a change", pt = "Pedir uma mudança", role = "button" }
+evidence = [{ check = "Q740.02" }]
+
+[[journey.step]]
+do = "Wait for what it does next"
+within = 90
+hover = { starts = "Scenes · ", pt = "Cenas · ", role = "tabitem" }
+until = [
+    { query = "SELECT COUNT(*) FROM job WHERE state IN ('queued', 'running')", is = "0" },
+    { query = "SELECT COUNT(*) FROM job WHERE kind = 'filming' AND state = 'done'", is = "1" },
+]
+evidence = [
+    { check = "Q740.02", expect = [{ query = "SELECT COUNT(*) FROM job WHERE kind = 'filming' AND state = 'done'", is = "1" }, { hides = { name = "Film now", pt = "Filmar agora", role = "button" } }] },
+]

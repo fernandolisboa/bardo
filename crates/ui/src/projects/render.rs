@@ -1379,7 +1379,12 @@ impl ProjectsScreen {
 
     /// Saves this video's settings for the shown network (or clears them,
     /// with `restore`), then reads the review again.
-    fn save_render_settings(&mut self, restore: bool, window: &mut Window, cx: &mut Context<Self>) {
+    pub(super) fn save_render_settings(
+        &mut self,
+        restore: bool,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
         let (Some(project), Some((network, draft))) =
             (self.project, self.render_settings_draft(cx))
         else {
@@ -1401,8 +1406,15 @@ impl ProjectsScreen {
             .bardo
             .read(cx)
             .set_render_settings(project, network, &settings);
-        // The review chooses again from what is out of date now.
-        self.render_choices.clear();
+        // This network's files are out of date now, so the review chooses
+        // them again; what was ticked or left out of the others stays.
+        let changed: Vec<_> = (self.render_review.iter())
+            .flat_map(|review| &review.targets)
+            .filter(|target| target.network == network)
+            .map(|target| target.account)
+            .collect();
+        self.render_choices
+            .retain(|(account, _)| !changed.contains(account));
         self.confirm_render = false;
         match saved {
             Ok(()) => self.render_error = None,

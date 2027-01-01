@@ -1,0 +1,101 @@
+about = "A cutout chosen in the scene that shows the photo"
+seed = "showcase"
+window = { width = 1600, height = 1000 }
+prepare = [["save-keys"], ["put", "lamp-planned", "lamp-pictures", "lamp-cutout", "scenes-table", "no-caps"]]
+cassettes = ["bardo-release-none"]
+every_look = false
+
+[[journey]]
+id = "shot-cutout"
+about = "Chooses the cutout that waits in a product shot"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for the video"
+type = "the lamp that"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "the lamp that" },
+    { shows = { name = "The lamp that makes your desk a set", role = "text" } },
+    { hides = { name = "World", role = "text" } },
+]
+
+[[journey.step]]
+do = "Open it"
+press = "enter"
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Pick scene 4"
+click = { starts = "4 · It runs", pt = "4 · It runs", role = "listitem" }
+until = [{ chosen = { starts = "4 · It runs", pt = "4 · It runs", role = "listitem" } }]
+
+[[journey.step]]
+do = "Show the third image"
+within = 30
+click = { name = "3 · Screen", role = "button" }
+until = [
+    { chosen = { name = "3 · Screen", role = "button" } },
+    { query = "SELECT s.shot_file IS NOT NULL FROM scene s JOIN scene_plan p ON p.id = s.plan_id JOIN video_project v ON v.id = p.project_id WHERE v.title LIKE 'The lamp%' AND s.position = 3", is = "1" },
+    { query = "SELECT COUNT(*) FROM job WHERE state IN ('queued', 'running')", is = "0" },
+]
+evidence = [{ check = "Q300.08", expect = [{ chosen = { name = "3 · Screen", role = "button" } }] }]
+
+[[journey.step]]
+do = "Show the second photo"
+within = 30
+click = { name = "2 · Photo", role = "button" }
+until = [
+    { chosen = { name = "2 · Photo", role = "button" } },
+    { shows = { name = "Use the cutout", role = "button" } },
+    { query = "SELECT COUNT(*) FROM job WHERE state IN ('queued', 'running')", is = "0" },
+]
+evidence = [{ check = "Q300.08", expect = [{ shows = { name = "Use the cutout", role = "button" } }] }]
+
+[[journey.step]]
+do = "Pick scene 3"
+click = { starts = "3 · It has", pt = "3 · It has", role = "listitem" }
+until = [{ chosen = { starts = "3 · It has", pt = "3 · It has", role = "listitem" } }]
+
+[[journey.step]]
+do = "Show the second photo"
+within = 30
+click = { name = "2 · Photo", role = "button" }
+until = [
+    { chosen = { name = "2 · Photo", role = "button" } },
+    { query = "SELECT s.shot_file IS NOT NULL FROM scene s JOIN scene_plan p ON p.id = s.plan_id JOIN video_project v ON v.id = p.project_id WHERE v.title LIKE 'The lamp%' AND s.position = 2", is = "1" },
+    { query = "SELECT COUNT(*) FROM job WHERE state IN ('queued', 'running')", is = "0" },
+]
+
+[[journey.step]]
+do = "Look at the cutout beside the card"
+only_the_picture = "it comes into view"
+hover = { name = "Use the cutout", role = "button" }
+evidence = [{ check = "Q300.08" }]
+
+[[journey.step]]
+do = "Use the cutout"
+within = 30
+click = { name = "Use the cutout", role = "button" }
+until = [
+    { hides = { name = "Use the cutout", role = "button" } },
+    { query = "SELECT COUNT(*) FROM product_cutout", is = "0" },
+    { query = "SELECT COUNT(*) FROM job WHERE state IN ('queued', 'running')", is = "0" },
+]
+evidence = [
+    { check = "Q300.08", expect = [{ query = "SELECT COUNT(*) FROM product_cutout", is = "0" }, { query = "SELECT s.shot_file IS NOT NULL FROM scene s JOIN scene_plan p ON p.id = s.plan_id JOIN video_project v ON v.id = p.project_id WHERE v.title LIKE 'The lamp%' AND s.position = 2", is = "1" }, { query = "SELECT s.shot_file IS NOT NULL FROM scene s JOIN scene_plan p ON p.id = s.plan_id JOIN video_project v ON v.id = p.project_id WHERE v.title LIKE 'The lamp%' AND s.position = 3", is = "1" }] },
+]
+
+[[journey.step]]
+do = "Go back to the card"
+within = 30
+click = { name = "Go back to the card", role = "button" }
+until = [
+    { hides = { name = "Go back to the card", role = "button" } },
+    { shows = { name = "Cut out", role = "button", nth = 1 } },
+    { query = "SELECT COUNT(*) FROM job WHERE state IN ('queued', 'running')", is = "0" },
+]
+evidence = [{ check = "Q300.08", expect = [{ shows = { name = "Cut out", role = "button", nth = 1 } }] }]

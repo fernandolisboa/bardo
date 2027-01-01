@@ -1,0 +1,178 @@
+about = "What is paid for waits for the words it would use"
+seed = "showcase"
+window = { width = 1600, height = 1000 }
+prepare = [["save-keys"], ["put", "pictures-seven", "scenes-table", "no-caps"]]
+cassettes = ["bardo-release-none"]
+every_look = false
+
+[[journey]]
+id = "paid-waits"
+about = "Edits a prompt and a lens, looks at the buttons that wait for them, and opens Bardo again"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for the video"
+type = "the cosmonaut"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "the cosmonaut" },
+    { shows = { name = "The cosmonaut who was erased", role = "text" } },
+    { hides = { name = "World", role = "text" } },
+]
+
+[[journey.step]]
+do = "Open it"
+press = "enter"
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Pick scene 2"
+click = { starts = "2 · ", pt = "2 · ", role = "listitem" }
+until = [{ chosen = { starts = "2 · ", pt = "2 · ", role = "listitem" } }]
+
+[[journey.step]]
+do = "Pick scene 1"
+click = { starts = "1 · ", pt = "1 · ", role = "listitem" }
+until = [{ chosen = { starts = "1 · ", pt = "1 · ", role = "listitem" } }]
+
+[[journey.step]]
+do = "Edit its prompt"
+click = { name = "Edit prompt", pt = "Editar prompt", role = "button" }
+until = [{ shows = { name = "Image prompt", pt = "Prompt da imagem", role = "edit" } }]
+
+[[journey.step]]
+do = "Type “A small satellite over a dark sea”"
+fill = { field = { name = "Image prompt", pt = "Prompt da imagem", role = "edit" }, text = "A small satellite over a dark sea" }
+until = [
+    { field = { name = "Image prompt", pt = "Prompt da imagem", role = "edit" }, is = "A small satellite over a dark sea" },
+    { shows = { name = "Scenes · not saved", pt = "Cenas · não salvo", role = "tabitem" } },
+]
+
+[[journey.step]]
+do = "Point at what draws the images"
+hover = { starts = "Generate 1 image", pt = "Generate 1 image", role = "button" }
+until = [{ shows = { role = "tooltip" } }]
+evidence = [{ check = "Q953.03", expect = [{ off = { starts = "Generate 1 image", pt = "Generate 1 image", role = "button" } }] }]
+
+[[journey.step]]
+do = "Let the page come to rest"
+only_the_picture = "it comes into view"
+hover = { starts = "Clips · ", pt = "Clipes · ", role = "tabitem" }
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for the video"
+type = "the probe that"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "the probe that" },
+    { shows = { name = "The probe that never came back", role = "text" } },
+    { hides = { name = "World", role = "text" } },
+]
+
+[[journey.step]]
+do = "Open it"
+press = "enter"
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Open Clips"
+click = { starts = "Clips · ", pt = "Cenas · ", role = "tabitem" }
+until = [{ chosen = { starts = "Clips · ", pt = "Cenas · ", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Pick scene 1"
+click = { starts = "1 · In 1977", pt = "1 · In 1977", role = "listitem" }
+until = [{ chosen = { starts = "1 · In 1977", pt = "1 · In 1977", role = "listitem" } }]
+
+[[journey.step]]
+do = "Edit its lens"
+click = { name = "Edit", pt = "Editar", role = "button", nth = 3 }
+until = [{ shows = { name = "Lens", pt = "Lente", role = "edit" } }]
+
+[[journey.step]]
+do = "Type “A wide lens, close to the floor”"
+fill = { field = { name = "Lens", pt = "Lente", role = "edit" }, text = "A wide lens, close to the floor" }
+until = [
+    { field = { name = "Lens", pt = "Lente", role = "edit" }, is = "A wide lens, close to the floor" },
+    { chosen = { name = "Clips · not saved", pt = "Clipes · não salvo", role = "tabitem" } },
+]
+
+[[journey.step]]
+do = "Point at what animates the hook"
+hover = { starts = "Animate the hook", pt = "Animate the hook", role = "button" }
+until = [{ shows = { role = "tooltip" } }]
+evidence = [{ check = "Q953.03", expect = [{ off = { starts = "Animate the hook", pt = "Animate the hook", role = "button" } }] }]
+
+[[journey.step]]
+do = "Close Bardo at once"
+bardo = "close"
+
+[[journey.step]]
+do = "Open Bardo again"
+bardo = "open"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for the video"
+type = "the probe that"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "the probe that" },
+    { shows = { name = "The probe that never came back", role = "text" } },
+    { hides = { name = "World", role = "text" } },
+]
+
+[[journey.step]]
+do = "Open it"
+press = "enter"
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Open Clips"
+click = { starts = "Clips · ", pt = "Cenas · ", role = "tabitem" }
+until = [{ chosen = { starts = "Clips · ", pt = "Cenas · ", role = "tabitem" } }]
+
+[[journey.step]]
+do = "See the lens as it was left"
+only_the_picture = "it comes into view"
+hover = { name = "Lens", pt = "Lente", role = "edit" }
+evidence = [
+    { check = "Q953.03", expect = [{ field = { name = "Lens", pt = "Lente", role = "edit" }, is = "A wide lens, close to the floor" }, { chosen = { name = "Clips · not saved", pt = "Clipes · não salvo", role = "tabitem" } }] },
+]
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for the video"
+type = "the cosmonaut"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "the cosmonaut" },
+    { shows = { name = "The cosmonaut who was erased", role = "text" } },
+    { hides = { name = "World", role = "text" } },
+]
+
+[[journey.step]]
+do = "Open it"
+press = "enter"
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "See the prompt as it was left"
+only_the_picture = "it comes into view"
+hover = { name = "Image prompt", pt = "Prompt da imagem", role = "edit" }
+evidence = [
+    { check = "Q953.03", expect = [{ field = { name = "Image prompt", pt = "Prompt da imagem", role = "edit" }, is = "A small satellite over a dark sea" }, { chosen = { name = "Scenes · not saved", pt = "Cenas · não salvo", role = "tabitem" } }] },
+]

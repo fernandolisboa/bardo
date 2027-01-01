@@ -236,6 +236,15 @@ The first ticket was a **spike** that settled this on `windows-latest`. Real inp
 - A condition `no_file` tells that a file is gone.
 - The answers of BytePlus and of the Higgsfield plan are written from their documentation: the journeys prove what Bardo sends, shows, counts and deletes, not what the real provider accepts, draws or charges.
 
+**As built (#535).**
+
+- A **state** (`e2e/qa/states/`) is where a journey starts when getting there by hand would take many steps or a provider: one file of SQL, put on the showcase with Bardo closed (`bardo-e2e put`). What the journey is there to prove is never put.
+- What a model says in a journey is written by a script, one recording for each thing it says (`e2e/qa/cassettes/answers/`), so that the plan, the notes and the chat of a video read as one story.
+- A custom scene is filmed for real, by the browser of the computer that plays the journey; a journey waits until Bardo has tried it.
+- After a restore Bardo starts itself again, and `bardo = "again"` takes up that one.
+- A file window of Windows cannot be read from the tree: the step before `choose_file` names what its picture shows.
+- **Play** on a scene opens the computer's own player, which no journey sees, so a clip is seen moving in the cut.
+
 ### Computer use beside the driver
 
 A computer-use agent (a model that looks at screenshots and answers with mouse and keyboard actions) needs no accessibility tree, which is the driver's main risk. It does not replace the scripted driver for the whole pass:
@@ -529,6 +538,6 @@ In order; each is one pull request unless it says otherwise.
 15. **The pass:** run, review, file bugs, write the verdict table, close the regression issues.
 16. **The manual regression's kit:** `bardo-hardware-kit.zip` and its workflow (`e2e/kit/`), and #226 printed again from `manual.toml` just before the pass.
 17. *(Optional, after the pass)* **Exploratory agent** on the runner.
-18. **Journeys: clips and Highlights** (#1036), **19. styles, products and the brief** (#1037), **20. world, narrators, script and narration** (#1038), **21. settings, Jobs, Costs and the shared places** (#1039), **22. what is left of Capture** (#1073).
+18. **Journeys: clips and Highlights** (#1036), **19. styles, products and the brief** (#1037), **20. world, narrators, script and narration** (#1038), **21. settings, Jobs, Costs and the shared places** (#1039), **22. characters, objects, sheets and motion guides in Scenes** (#1048), **23. styles, models and help across a video's stages** (#1049), **24. what is left of Capture** (#1073).
 
-Items 6 and 8 had two thirds of the checks between them, over every screen. Item 6 keeps what its line names; the rest went by place to the journey items above and to items 18 to 22, so that two groups never write journeys for the same screen. The dossier went to item 7, item 8 keeps the scenes. The `ticket` of each check in the catalog is what counts.
+Items 6 and 8 had two thirds of the checks between them, over every screen. Item 6 keeps what its line names; the rest went by place to the journey items above and to items 18 to 24, so that two groups never write journeys for the same screen. The dossier went to item 7, item 8 keeps the scenes. The `ticket` of each check in the catalog is what counts.

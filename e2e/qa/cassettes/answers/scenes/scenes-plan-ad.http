@@ -1,0 +1,99 @@
+HTTP/2 200
+content-type: text/event-stream; charset=utf-8
+
+event: message_start
+data: {"type":"message_start","message":{"id":"msg_01ScenesPlanAd","type":"message","role":"assistant","model":"claude-opus-5-6","content":[],"stop_reason":null,"stop_sequence":null,"usage":{"input_tokens":1460,"cache_creation_input_tokens":0,"cache_read_input_tokens":0,"output_tokens":1}}}
+
+event: content_block_start
+data: {"type":"content_block_start","index":0,"content_block":{"type":"text","text":""}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"{\"story\": \"A desk that felt like an office at night turns in"}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"to a small warm world around a lamp.\", \"cast\": [], \"places\":"}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":" [], \"props\": [], \"scenes\": [{\"first_sentence\": 0, \"place\": "}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"-1, \"prompt\": \"A bare desk at night under a hard white light"}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":", wide\", \"cast\": [], \"motion\": \"Slow push in\", \"objects\": []"}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":", \"props\": [], \"continues\": false, \"camera\": {\"position\": \"\""}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":", \"lens\": \"\", \"move\": \"\", \"learns\": \"\"}, \"kind\": \"drawn\", \"p"}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"roduct_image\": -1}, {\"first_sentence\": 1, \"place\": -1, \"prom"}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"pt\": \"A hand turning the ring of the lamp, the light falling"}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":" on an open notebook\", \"cast\": [], \"motion\": \"Slow push in\","}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":" \"objects\": [], \"props\": [], \"continues\": false, \"camera\": {"}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"\"position\": \"\", \"lens\": \"\", \"move\": \"\", \"learns\": \"\"}, \"kind"}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"\": \"product_in_use\", \"product_image\": -1}, {\"first_sentence\""}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":": 2, \"place\": -1, \"prompt\": \"The lamp alone\", \"cast\": [], \"m"}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"otion\": \"Slow push in\", \"objects\": [], \"props\": [], \"continu"}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"es\": false, \"camera\": {\"position\": \"\", \"lens\": \"\", \"move\": \""}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"\", \"learns\": \"\"}, \"kind\": \"product_shot\", \"product_image\": 0"}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"}, {\"first_sentence\": 3, \"place\": -1, \"prompt\": \"The lamp fr"}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"om the side\", \"cast\": [], \"motion\": \"Slow push in\", \"objects"}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"\": [], \"props\": [], \"continues\": false, \"camera\": {\"position"}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"\": \"\", \"lens\": \"\", \"move\": \"\", \"learns\": \"\"}, \"kind\": \"produ"}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"ct_shot\", \"product_image\": 1}, {\"first_sentence\": 4, \"place\""}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":": -1, \"prompt\": \"The lamp and the call to action\", \"cast\": ["}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"], \"motion\": \"Slow push in\", \"objects\": [], \"props\": [], \"co"}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"ntinues\": false, \"camera\": {\"position\": \"\", \"lens\": \"\", \"mov"}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"e\": \"\", \"learns\": \"\"}, \"kind\": \"end_card\", \"product_image\": "}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"0}]}"}}
+
+event: content_block_stop
+data: {"type":"content_block_stop","index":0}
+
+event: message_delta
+data: {"type":"message_delta","delta":{"stop_reason":"end_turn","stop_sequence":null},"usage":{"output_tokens":711}}
+
+event: message_stop
+data: {"type":"message_stop"}
+

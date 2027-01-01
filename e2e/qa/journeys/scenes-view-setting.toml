@@ -1,0 +1,306 @@
+about = "The view of the scenes, chosen in Settings and on the stage"
+seed = "showcase"
+window = { width = 1600, height = 1000 }
+prepare = [["save-keys"], ["put", "pictures-eight", "no-caps"]]
+cassettes = ["bardo-release-none"]
+every_look = false
+
+[[journey]]
+id = "view-setting"
+about = "Chooses the gallery in Settings and the table on the stage, for every video"
+
+[[journey.step]]
+do = "Open Settings"
+click = { name = "Settings", role = "tabitem", nth = 1 }
+until = [{ chosen = { name = "Settings", role = "tabitem", nth = 1 } }]
+
+[[journey.step]]
+do = "Open Appearance"
+click = { name = "Appearance", role = "listitem" }
+until = [{ chosen = { name = "Appearance", role = "listitem" } }]
+
+[[journey.step]]
+do = "Look at the choice of view"
+only_the_picture = "the place scrolls to it"
+hover = { name = "Table", role = "button", within = { name = "Scenes view", role = "group" } }
+evidence = [
+    { check = "S12.722", expect = [{ chosen = { name = "The interface style's", role = "button", within = { name = "Scenes view", role = "group" } } }] },
+    { check = "S12.829", expect = [{ shows = { name = "Reading", role = "button", within = { name = "Scenes view", role = "group" } } }] },
+]
+
+[[journey.step]]
+do = "Choose the gallery there"
+click = { name = "Gallery", role = "button", within = { name = "Scenes view", role = "group" } }
+until = [{ chosen = { name = "Gallery", role = "button", within = { name = "Scenes view", role = "group" } } }]
+evidence = [
+    { check = "S12.722", expect = [{ chosen = { name = "Gallery", role = "button", within = { name = "Scenes view", role = "group" } } }] },
+    { check = "S12.644", expect = [{ chosen = { name = "Gallery", role = "button", within = { name = "Scenes view", role = "group" } } }] },
+]
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for the video"
+type = "the probe that"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "the probe that" },
+    { shows = { name = "The probe that never came back", role = "text" } },
+    { hides = { name = "World", role = "text" } },
+]
+
+[[journey.step]]
+do = "Open it"
+press = "enter"
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Open Scenes"
+click = { starts = "Scenes · ", pt = "Cenas · ", role = "tabitem" }
+until = [{ chosen = { starts = "Scenes · ", pt = "Cenas · ", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Let the page come to rest"
+only_the_picture = "it comes into view"
+hover = { starts = "Clips · ", pt = "Clipes · ", role = "tabitem" }
+evidence = [
+    { check = "S12.644", expect = [{ chosen = { name = "Scenes view: Gallery", pt = "Visualização das cenas: Galeria", role = "button" } }] },
+    { check = "S12.722", expect = [{ chosen = { name = "Scenes view: Gallery", pt = "Visualização das cenas: Galeria", role = "button" } }] },
+]
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for the video"
+type = "the cosmonaut"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "the cosmonaut" },
+    { shows = { name = "The cosmonaut who was erased", role = "text" } },
+    { hides = { name = "World", role = "text" } },
+]
+
+[[journey.step]]
+do = "Open it"
+press = "enter"
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Let the page come to rest"
+only_the_picture = "it comes into view"
+hover = { starts = "Clips · ", pt = "Clipes · ", role = "tabitem" }
+evidence = [
+    { check = "S12.644", expect = [{ chosen = { name = "Scenes view: Gallery", pt = "Visualização das cenas: Galeria", role = "button" } }] },
+    { check = "S12.722", expect = [{ chosen = { name = "Scenes view: Gallery", pt = "Visualização das cenas: Galeria", role = "button" } }] },
+]
+
+[[journey.step]]
+do = "Open Clips"
+click = { starts = "Clips · ", pt = "Clipes · ", role = "tabitem" }
+until = [{ chosen = { starts = "Clips · ", pt = "Clipes · ", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Let the page come to rest"
+only_the_picture = "it comes into view"
+hover = { starts = "Scenes · ", pt = "Cenas · ", role = "tabitem" }
+evidence = [{ check = "S12.644", expect = [{ chosen = { name = "Scenes view: Gallery", pt = "Visualização das cenas: Galeria", role = "button" } }] }]
+
+[[journey.step]]
+do = "Choose the table there"
+click = { name = "Scenes view: Table", pt = "Visualização das cenas: Tabela", role = "button" }
+until = [{ chosen = { name = "Scenes view: Table", pt = "Visualização das cenas: Tabela", role = "button" } }]
+
+[[journey.step]]
+do = "Open Settings"
+click = { name = "Settings", role = "tabitem", nth = 1 }
+until = [{ chosen = { name = "Settings", role = "tabitem", nth = 1 } }]
+evidence = [
+    { check = "S12.644", expect = [{ chosen = { name = "Table", role = "button", within = { name = "Scenes view", role = "group" } } }] },
+    { check = "S12.722", expect = [{ chosen = { name = "Table", role = "button", within = { name = "Scenes view", role = "group" } } }] },
+]
+
+[[journey]]
+id = "view-styles"
+about = "Keeps the table while the interface style changes"
+
+[[journey.step]]
+do = "Open the Appearance panel"
+click = { name = "Appearance", role = "button" }
+until = [{ shows = { name = "Density", role = "group" } }]
+
+[[journey.step]]
+do = "Pick Caderno"
+click = { name = "Caderno", role = "radiobutton" }
+not_in = ["caderno"]
+until = [{ chosen = { name = "Caderno", role = "radiobutton" } }]
+
+[[journey.step]]
+do = "Close the panel"
+press = "escape"
+until = [{ hides = { name = "Density", role = "group" } }]
+
+[[journey.step]]
+do = "Open the Appearance panel"
+click = { name = "Appearance", role = "button" }
+until = [{ shows = { name = "Density", role = "group" } }]
+
+[[journey.step]]
+do = "Pick Bancada"
+click = { name = "Bancada", role = "radiobutton" }
+until = [{ chosen = { name = "Bancada", role = "radiobutton" } }]
+
+[[journey.step]]
+do = "Close the panel"
+press = "escape"
+until = [{ hides = { name = "Density", role = "group" } }]
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for the video"
+type = "the probe that"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "the probe that" },
+    { shows = { name = "The probe that never came back", role = "text" } },
+    { hides = { name = "World", role = "text" } },
+]
+
+[[journey.step]]
+do = "Open it"
+press = "enter"
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Open Scenes"
+click = { starts = "Scenes · ", pt = "Cenas · ", role = "tabitem" }
+until = [{ chosen = { starts = "Scenes · ", pt = "Cenas · ", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Let the page come to rest"
+only_the_picture = "it comes into view"
+hover = { starts = "Clips · ", pt = "Clipes · ", role = "tabitem" }
+evidence = [{ check = "S12.818", expect = [{ chosen = { name = "Scenes view: Table", pt = "Visualização das cenas: Tabela", role = "button" } }] }]
+
+[[journey.step]]
+do = "Open the Appearance panel"
+click = { name = "Appearance", role = "button" }
+until = [{ shows = { name = "Density", role = "group" } }]
+
+[[journey.step]]
+do = "Pick Palco"
+click = { name = "Palco", role = "radiobutton" }
+until = [{ chosen = { name = "Palco", role = "radiobutton" } }]
+
+[[journey.step]]
+do = "Close the panel"
+press = "escape"
+until = [{ hides = { name = "Density", role = "group" } }]
+
+[[journey.step]]
+do = "Let the page come to rest"
+only_the_picture = "it comes into view"
+hover = { starts = "Clips · ", pt = "Clipes · ", role = "tabitem" }
+evidence = [{ check = "S12.818", expect = [{ chosen = { name = "Scenes view: Table", pt = "Visualização das cenas: Tabela", role = "button" } }] }]
+
+[[journey.step]]
+do = "Open the Appearance panel"
+click = { name = "Appearance", role = "button" }
+until = [{ shows = { name = "Density", role = "group" } }]
+
+[[journey.step]]
+do = "Pick Bancada"
+click = { name = "Bancada", role = "radiobutton" }
+until = [{ chosen = { name = "Bancada", role = "radiobutton" } }]
+
+[[journey.step]]
+do = "Close the panel"
+press = "escape"
+until = [{ hides = { name = "Density", role = "group" } }]
+
+[[journey.step]]
+do = "Let the page come to rest"
+only_the_picture = "it comes into view"
+hover = { starts = "Clips · ", pt = "Clipes · ", role = "tabitem" }
+evidence = [{ check = "S12.818", expect = [{ chosen = { name = "Scenes view: Table", pt = "Visualização das cenas: Tabela", role = "button" } }] }]
+
+[[journey.step]]
+do = "Move away"
+hover = { starts = "2 · It crossed", pt = "2 · It crossed", role = "listitem" }
+until = [{ hides = { role = "tooltip" } }]
+
+[[journey.step]]
+do = "Point at the gallery in the switch"
+hover = { name = "Scenes view: Gallery", pt = "Visualização das cenas: Galeria", role = "button" }
+until = [{ shows = { role = "tooltip" } }]
+evidence = [{ check = "S12.686" }]
+
+[[journey.step]]
+do = "Move away"
+hover = { starts = "2 · It crossed", pt = "2 · It crossed", role = "listitem" }
+until = [{ hides = { role = "tooltip" } }]
+
+[[journey.step]]
+do = "Point at the reading view in the switch"
+hover = { name = "Scenes view: Reading", pt = "Visualização das cenas: Leitura", role = "button" }
+until = [{ shows = { role = "tooltip" } }]
+evidence = [{ check = "S12.686" }]
+
+[[journey.step]]
+do = "Choose the gallery"
+click = { name = "Scenes view: Gallery", pt = "Visualização das cenas: Galeria", role = "button" }
+until = [{ chosen = { name = "Scenes view: Gallery", pt = "Visualização das cenas: Galeria", role = "button" } }]
+
+[[journey.step]]
+do = "Make the window 900 wide"
+only_the_picture = "the page takes the new width"
+resize = [900, 800]
+
+[[journey.step]]
+do = "Open a scene"
+click = { starts = "2 · It crossed", pt = "2 · It crossed", role = "listitem" }
+until = [{ shows = { name = "Close the details", role = "button" } }]
+
+[[journey.step]]
+do = "See it over the scenes"
+only_the_picture = "it comes into view"
+hover = { name = "Close the details", role = "button" }
+evidence = [{ check = "S12.721" }]
+
+[[journey.step]]
+do = "Put it away"
+click = { name = "Close the details", role = "button" }
+until = [{ hides = { name = "Close the details", role = "button" } }]
+
+[[journey.step]]
+do = "Make the window 640 wide"
+only_the_picture = "the page takes the new width"
+resize = [640, 600]
+
+[[journey.step]]
+do = "Open the views"
+click = { name = "Scenes view: Table", pt = "Visualização das cenas: Tabela", role = "button" }
+until = [{ shows = { name = "Gallery: the window is too narrow for it, so the scenes show as the table", role = "menuitem" } }]
+evidence = [{ check = "S12.721" }]
+
+[[journey.step]]
+do = "Close them"
+press = "escape"
+until = [{ hides = { name = "Gallery: the window is too narrow for it, so the scenes show as the table", role = "menuitem" } }]
+
+[[journey.step]]
+do = "Open the picked scene"
+click = { starts = "2 · It crossed", pt = "2 · It crossed", role = "listitem" }
+until = [{ shows = { name = "Close the details", role = "button" } }]
+
+[[journey.step]]
+do = "See it over the scenes"
+only_the_picture = "it comes into view"
+hover = { name = "Close the details", role = "button" }
+evidence = [{ check = "S12.721" }]

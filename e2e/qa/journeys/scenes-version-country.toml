@@ -1,0 +1,96 @@
+about = "A video made again in the same language for another country"
+seed = "showcase"
+window = { width = 1600, height = 1000 }
+prepare = [["save-keys"], ["put", "scenes-table", "no-caps", "probe-custom", "channel-british"]]
+cassettes = ["bardo-release-none", "scenes-version-british:1", "voice-probe-british:1", "commons-thumbnail", "commons-picture-file", "pixabay-thumbnail", "nasa-picture-file", "pexels-thumbnail-vod"]
+every_look = false
+minutes = 20
+
+[[journey]]
+id = "version-country"
+about = "Makes the probe for the United Kingdom, and looks at its composed scene"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for the video"
+type = "the probe that"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "the probe that" },
+    { shows = { name = "The probe that never came back", role = "text" } },
+    { hides = { name = "World", role = "text" } },
+]
+
+[[journey.step]]
+do = "Open it"
+press = "enter"
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Open Script"
+click = { starts = "Script · ", pt = "Cenas · ", role = "tabitem" }
+until = [{ chosen = { starts = "Script · ", pt = "Cenas · ", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Look at the other languages"
+click = { name = "Other languages", role = "button" }
+until = [{ shows = { starts = "Make version · ", pt = "Make version · ", role = "button" } }]
+
+[[journey.step]]
+do = "Make the version"
+within = 30
+click = { starts = "Make version · ", pt = "Make version · ", role = "button" }
+until = [
+    { asked = "scenes-version-british", times = 1 },
+    { shows = { name = "Open", role = "button" } },
+    { query = "SELECT COUNT(*) FROM job WHERE state IN ('queued', 'running')", is = "0" },
+]
+
+[[journey.step]]
+do = "Open it"
+click = { name = "Open", role = "button" }
+until = [{ chosen = { starts = "Dossier · ", pt = "Dossiê · ", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open Narration"
+click = { starts = "Narration · ", pt = "Narração · ", role = "tabitem" }
+until = [{ chosen = { starts = "Narration · ", pt = "Narração · ", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Narrate it"
+within = 40
+click = { starts = "Generate narration", pt = "Generate narration", role = "button" }
+until = [
+    { asked = "voice-probe-british", times = 1 },
+    { hides = { starts = "Generate narration", pt = "Generate narration", role = "button" } },
+    { query = "SELECT COUNT(*) FROM job WHERE state IN ('queued', 'running')", is = "0" },
+]
+
+[[journey.step]]
+do = "Open Scenes"
+click = { starts = "Scenes · ", pt = "Cenas · ", role = "tabitem" }
+until = [{ shows = { name = "Place scenes on this narration", role = "button" } }]
+evidence = [{ check = "S12.744", expect = [{ shows = { name = "Place scenes on this narration", role = "button" } }] }]
+
+[[journey.step]]
+do = "Place the scenes"
+within = 60
+click = { name = "Place scenes on this narration", role = "button" }
+until = [
+    { hides = { name = "Place scenes on this narration", role = "button" } },
+    { query = "SELECT COUNT(*) FROM job WHERE state IN ('queued', 'running')", is = "0" },
+]
+
+[[journey.step]]
+do = "Pick scene 5"
+click = { starts = "5 · Decades", pt = "5 · Decades", role = "listitem" }
+until = [{ chosen = { starts = "5 · Decades", pt = "5 · Decades", role = "listitem" } }]
+
+[[journey.step]]
+do = "Let its preview be drawn"
+only_the_picture = "the preview is drawn under the pointer"
+hover = { name = "Play", pt = "Reproduzir", role = "button" }
+evidence = [{ check = "S12.744", expect = [{ chosen = { name = "Composed", role = "button" } }] }]

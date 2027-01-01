@@ -1028,6 +1028,9 @@ pub struct Collection {
     pub upright: bool,
     /// The room a `List` takes.
     pub room: ListRoom,
+    /// A question stands over the items and waits for its answer: they give
+    /// it the room its buttons need.
+    pub asked: bool,
 }
 
 /// The room a list takes on its screen.
@@ -1060,6 +1063,7 @@ impl Collection {
             keys: None,
             upright: false,
             room: ListRoom::default(),
+            asked: false,
         }
     }
 

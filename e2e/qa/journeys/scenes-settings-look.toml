@@ -1,0 +1,261 @@
+about = "A video's facts and its settings, in every look"
+seed = "showcase"
+window = { width = 1260, height = 1000 }
+prepare = [["save-keys"], ["put", "scenes-table"]]
+minutes = 30
+
+[[journey]]
+id = "facts-tooltips"
+about = "Points at what a video's header puts away"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for the video"
+type = "the probe that"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "the probe that" },
+    { shows = { name = "The probe that never came back", role = "text" } },
+    { hides = { name = "World", role = "text" } },
+]
+
+[[journey.step]]
+do = "Open it"
+press = "enter"
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Open Scenes"
+click = { starts = "Scenes · ", pt = "Cenas · ", role = "tabitem" }
+until = [{ chosen = { starts = "Scenes · ", pt = "Cenas · ", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Make the window 640 wide"
+only_the_picture = "the page takes the new width"
+resize = [640, 600]
+
+[[journey.step]]
+do = "Put the pointer away"
+only_the_picture = "no tooltip is left from the tab it was on"
+hover = { starts = "2 · ", pt = "2 · ", role = "listitem" }
+
+[[journey.step]]
+do = "Point at the facts put away"
+hover = { contains = "space history", pt = "space history", role = "button" }
+until = [{ shows = { role = "tooltip" } }]
+evidence = [{ check = "Q779.01", look = true }, { check = "Q782.01", look = true }]
+
+[[journey.step]]
+do = "Move away"
+hover = { starts = "2 · ", pt = "2 · ", role = "listitem" }
+until = [{ hides = { role = "tooltip" } }]
+
+[[journey.step]]
+do = "Point at the menu of the video"
+hover = { name = "More actions", role = "button", nth = 1 }
+until = [{ shows = { role = "tooltip" } }]
+evidence = [{ check = "Q779.01", look = true }]
+
+[[journey.step]]
+do = "Move away again"
+hover = { starts = "2 · ", pt = "2 · ", role = "listitem" }
+until = [{ hides = { role = "tooltip" } }]
+
+[[journey.step]]
+do = "Make the window 1260 wide"
+only_the_picture = "the page takes the new width"
+resize = [1260, 1000]
+
+[[journey.step]]
+do = "Point at the facts put away at 1260"
+hover = { contains = "space history", pt = "space history", role = "button" }
+until = [{ shows = { role = "tooltip" } }]
+evidence = [{ check = "Q779.01", look = true }]
+
+[[journey]]
+id = "settings-menus"
+about = "The menus of a video's settings"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for the video"
+type = "the probe that"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "the probe that" },
+    { shows = { name = "The probe that never came back", role = "text" } },
+    { hides = { name = "World", role = "text" } },
+]
+
+[[journey.step]]
+do = "Open it"
+press = "enter"
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Open Scenes"
+click = { starts = "Scenes · ", pt = "Cenas · ", role = "tabitem" }
+until = [{ chosen = { starts = "Scenes · ", pt = "Cenas · ", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open its settings"
+click = { name = "Edit", pt = "Editar", role = "button", nth = 1 }
+until = [{ shows = { name = "Mode", pt = "Modo", role = "combobox" } }]
+
+[[journey.step]]
+do = "Look at the models"
+only_the_picture = "the models come into view"
+hover = { starts = "AI checks: ", pt = "Revisão por IA: ", role = "button" }
+evidence = [{ check = "Q779.02", look = true }]
+
+[[journey.step]]
+do = "Look at how it is produced"
+only_the_picture = "the mode comes into view"
+hover = { name = "Mode", pt = "Modo", role = "combobox" }
+evidence = [{ check = "Q779.03", look = true }, { check = "Q782.01", look = true }]
+
+[[journey.step]]
+do = "Open the modes"
+only_the_picture = "the list is a picture"
+click = { name = "Mode", pt = "Modo", role = "combobox" }
+evidence = [{ check = "Q779.03", look = true }]
+
+[[journey.step]]
+do = "Go down to the next"
+only_the_picture = "the list is a picture"
+press = "down"
+
+[[journey.step]]
+do = "Pick Economy"
+only_the_picture = "the mode is a picture"
+press = "enter"
+evidence = [{ check = "Q779.03", look = true }]
+
+[[journey.step]]
+do = "Open the modes"
+only_the_picture = "the list is a picture"
+click = { name = "Mode", pt = "Modo", role = "combobox" }
+
+[[journey.step]]
+do = "Go down to the next"
+only_the_picture = "the list is a picture"
+press = "down"
+
+[[journey.step]]
+do = "Pick Animated hook"
+only_the_picture = "the mode is a picture"
+press = "enter"
+evidence = [{ check = "Q779.03", look = true }]
+
+[[journey.step]]
+do = "Open the modes"
+only_the_picture = "the list is a picture"
+click = { name = "Mode", pt = "Modo", role = "combobox" }
+
+[[journey.step]]
+do = "Go down to the next"
+only_the_picture = "the list is a picture"
+press = "down"
+
+[[journey.step]]
+do = "Pick All animated"
+only_the_picture = "the mode is a picture"
+press = "enter"
+evidence = [{ check = "Q779.03", look = true }]
+
+[[journey.step]]
+do = "Open the modes"
+only_the_picture = "the list is a picture"
+click = { name = "Mode", pt = "Modo", role = "combobox" }
+
+[[journey.step]]
+do = "Go down to the next"
+only_the_picture = "the list is a picture"
+press = "down"
+
+[[journey.step]]
+do = "Pick All animated, premium"
+only_the_picture = "the mode is a picture"
+press = "enter"
+evidence = [{ check = "Q779.03", look = true }]
+
+[[journey.step]]
+do = "Open the modes"
+only_the_picture = "the list is a picture"
+click = { name = "Mode", pt = "Modo", role = "combobox" }
+
+[[journey.step]]
+do = "Go down to the next"
+only_the_picture = "the list is a picture"
+press = "down"
+
+[[journey.step]]
+do = "Pick All animated, channel's model"
+only_the_picture = "the mode is a picture"
+press = "enter"
+evidence = [{ check = "Q779.03", look = true }]
+
+[[journey]]
+id = "channel-menus"
+about = "The menus of a channel"
+
+[[journey.step]]
+do = "Open the channels"
+click = { name = "Channels and accounts", role = "tabitem" }
+until = [{ chosen = { name = "Channels and accounts", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Look at the models"
+only_the_picture = "the models come into view"
+hover = { starts = "AI checks: ", pt = "Revisão por IA: ", role = "button" }
+evidence = [{ check = "Q779.02", look = true }]
+
+[[journey]]
+id = "prices-in-lines"
+about = "Costs and a page of the Guide"
+
+[[journey.step]]
+do = "Open Costs"
+click = { name = "Costs", role = "tabitem" }
+until = [{ chosen = { name = "Costs", role = "tabitem" } }]
+evidence = [{ check = "Q782.01", look = true }]
+
+[[journey.step]]
+do = "Open the Guide"
+press = "f1"
+until = [{ shows = { name = "Search or ask", role = "edit" } }]
+
+[[journey.step]]
+do = "Ask the Guide for “Transcrição”"
+fill = { field = { name = "Search or ask", role = "edit" }, text = "Transcrição" }
+only_in = ["pt-BR"]
+until = [
+    { field = { name = "Search or ask", role = "edit" }, is = "Transcrição" },
+    { shows = { name = "Choose who does the AI work › Transcription", pt = "Escolher quem faz o trabalho de IA › Transcrição", role = "listitem" } },
+]
+
+[[journey.step]]
+do = "Ask the Guide for “Transcription”"
+fill = { field = { name = "Search or ask", role = "edit" }, text = "Transcription" }
+not_in = ["pt-BR"]
+until = [
+    { field = { name = "Search or ask", role = "edit" }, is = "Transcription" },
+    { shows = { name = "Choose who does the AI work › Transcription", pt = "Escolher quem faz o trabalho de IA › Transcrição", role = "listitem" } },
+]
+
+[[journey.step]]
+do = "Open “Transcription”"
+only_the_picture = "the page is a text, and it moves to the section"
+click = { name = "Choose who does the AI work › Transcription", pt = "Escolher quem faz o trabalho de IA › Transcrição", role = "listitem" }
+
+[[journey.step]]
+do = "Read it once the page has come to rest"
+only_the_picture = "the section is at the top of the page"
+hover = { name = "Search or ask", role = "edit" }
+evidence = [{ check = "Q782.01", look = true }]

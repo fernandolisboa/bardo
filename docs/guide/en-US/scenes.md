@@ -101,7 +101,7 @@ What you did in the form and did not save [stays with its scene](projects.md#uns
 
 The preview shows the scene's last frame, with every element in place, as the form changes; **Play** opens the scene's clip once Bardo has made it. That last frame is also the scene's picture wherever scenes are listed, here, at [Clips](clips.md) and in the [editor](editor.md). Bardo makes that clip by itself, for free, whenever the scene changes; the stage counts the scenes **To compose**, and **Compose now** makes those that wait or were stopped ([show me](bardo:show/videos/scenes#compose-now)).
 
-A [version](#place) in another language copies the composed scenes with their texts as written, marked **Text in the source language** until you write them in the version's language and save the form; a version's narration moves each cue to the word at the same place, marked **Check the cues** until the form is saved. A composition made by a newer Bardo plays as it was made and offers nothing to edit.
+A [version](#place) in another language copies the composed scenes with their texts as written, marked **Text in the source language** until you write them in the version's language and save the form; a version's narration moves each cue to the word at the same place, and where that is another word the scene is marked **Check the cues** until the form is saved. A composition made by a newer Bardo plays as it was made and offers nothing to edit.
 
 <a id="composed-character"></a>
 ## A character in a composed scene

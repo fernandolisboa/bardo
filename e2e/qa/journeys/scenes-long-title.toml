@@ -1,0 +1,46 @@
+about = "A title longer than a small window"
+seed = "showcase"
+window = { width = 640, height = 600 }
+prepare = [["save-keys"], ["put", "lamp-narrated", "long-title"]]
+cassettes = ["bardo-release-none"]
+every_look = false
+
+[[journey]]
+id = "long-title"
+about = "Points at a title that had to be shortened"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for the video"
+type = "the lamp that"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "the lamp that" },
+    { shows = { starts = "The lamp that makes", pt = "The lamp that makes", role = "text" } },
+    { hides = { name = "World", role = "text" } },
+]
+
+[[journey.step]]
+do = "Open it"
+press = "enter"
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "See it shortened"
+hover = { starts = "Brief · ", pt = "Brief · ", role = "tabitem" }
+until = [{ shows = { role = "tooltip" } }]
+evidence = [{ check = "Q900.01" }]
+
+[[journey.step]]
+do = "Move away"
+hover = { role = "window", at = [0.6, 0.6] }
+until = [{ hides = { role = "tooltip" } }]
+
+[[journey.step]]
+do = "Point at the title"
+hover = { role = "window", at = [0.25, 0.095] }
+until = [{ shows = { role = "tooltip" } }]
+evidence = [{ check = "Q900.01" }]

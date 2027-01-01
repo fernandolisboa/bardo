@@ -73,6 +73,11 @@ fn the_render_counts_the_ticks_and_offers_what_it_waits_for(cx: &mut TestAppCont
         assert!(all.len() > 1, "one network says nothing of a count");
         screen.toggle_target(all[0], false, cx);
         assert_eq!(screen.chosen_targets(), all[1..]);
+        // Another network's settings leave it out still.
+        screen.selected_target = Some(all[1]);
+        screen.fill_render_settings(true, window, cx);
+        screen.save_render_settings(false, window, cx);
+        assert_eq!(screen.chosen_targets(), all[1..]);
         all.len()
     });
     assert!(shows("render-start", cx));

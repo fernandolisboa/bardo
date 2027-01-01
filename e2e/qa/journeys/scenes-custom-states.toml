@@ -1,0 +1,257 @@
+about = "A custom scene in each state it can wait in"
+seed = "showcase"
+window = { width = 1260, height = 1000 }
+prepare = [["save-keys"], ["put", "custom-every", "no-caps"]]
+
+[[journey]]
+id = "custom-every-state"
+about = "Opens a custom scene in each state"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for the video"
+type = "the cosmonaut"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "the cosmonaut" },
+    { shows = { name = "The cosmonaut who was erased", role = "text" } },
+    { hides = { name = "World", role = "text" } },
+]
+
+[[journey.step]]
+do = "Open it"
+press = "enter"
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Pick scene 2"
+click = { starts = "2 · Its dish", pt = "2 · Its dish", role = "listitem" }
+not_in = ["caderno"]
+until = [{ chosen = { starts = "2 · Its dish", pt = "2 · Its dish", role = "listitem" } }]
+evidence = [{ check = "Q742.09", look = true }]
+
+[[journey.step]]
+do = "Open scene 2"
+click = { starts = "2 · Its dish", pt = "2 · Its dish", role = "listitem" }
+only_in = ["caderno"]
+until = [{ hides = { starts = "2 · Its dish", pt = "2 · Its dish", role = "listitem" } }]
+evidence = [{ check = "Q742.09", look = true }]
+
+[[journey.step]]
+do = "Look at its buttons"
+only_the_picture = "it comes into view"
+hover = { starts = "Write it · about", pt = "Escrever · cerca de", role = "button" }
+evidence = [{ check = "Q742.09", look = true }]
+
+[[journey.step]]
+do = "Put the panel away"
+click = { name = "Close the details", pt = "Fechar os detalhes", role = "button" }
+only_in = ["narrow"]
+until = [{ hides = { name = "Close the details", pt = "Fechar os detalhes", role = "button" } }]
+
+[[journey.step]]
+do = "Pick scene 3"
+click = { starts = "3 · For years", pt = "3 · For years", role = "listitem" }
+not_in = ["caderno"]
+until = [{ chosen = { starts = "3 · For years", pt = "3 · For years", role = "listitem" } }]
+evidence = [{ check = "Q742.09", look = true }]
+
+[[journey.step]]
+do = "Open scene 3"
+click = { starts = "3 · For years", pt = "3 · For years", role = "listitem" }
+only_in = ["caderno"]
+until = [{ hides = { starts = "3 · For years", pt = "3 · For years", role = "listitem" } }]
+evidence = [{ check = "Q742.09", look = true }]
+
+[[journey.step]]
+do = "Look at its buttons"
+only_the_picture = "it comes into view"
+hover = { starts = "Go on · about", pt = "Continuar · cerca de", role = "button" }
+evidence = [{ check = "Q742.09", look = true }]
+
+[[journey.step]]
+do = "Put the panel away"
+click = { name = "Close the details", pt = "Fechar os detalhes", role = "button" }
+only_in = ["narrow"]
+until = [{ hides = { name = "Close the details", pt = "Fechar os detalhes", role = "button" } }]
+
+[[journey.step]]
+do = "Pick scene 4"
+click = { starts = "4 · A dish", pt = "4 · A dish", role = "listitem" }
+not_in = ["caderno"]
+until = [{ chosen = { starts = "4 · A dish", pt = "4 · A dish", role = "listitem" } }]
+evidence = [{ check = "Q742.09", look = true }]
+
+[[journey.step]]
+do = "Open scene 4"
+click = { starts = "4 · A dish", pt = "4 · A dish", role = "listitem" }
+only_in = ["caderno"]
+until = [{ hides = { starts = "4 · A dish", pt = "4 · A dish", role = "listitem" } }]
+evidence = [{ check = "Q742.09", look = true }]
+
+[[journey.step]]
+do = "Put the panel away"
+click = { name = "Close the details", pt = "Fechar os detalhes", role = "button" }
+only_in = ["narrow"]
+until = [{ hides = { name = "Close the details", pt = "Fechar os detalhes", role = "button" } }]
+
+[[journey.step]]
+do = "Pick scene 5"
+click = { starts = "5 · A hundred", pt = "5 · A hundred", role = "listitem" }
+not_in = ["caderno"]
+until = [{ chosen = { starts = "5 · A hundred", pt = "5 · A hundred", role = "listitem" } }]
+evidence = [{ check = "Q742.09", look = true }]
+
+[[journey.step]]
+do = "Open scene 5"
+click = { starts = "5 · A hundred", pt = "5 · A hundred", role = "listitem" }
+only_in = ["caderno"]
+until = [{ hides = { starts = "5 · A hundred", pt = "5 · A hundred", role = "listitem" } }]
+evidence = [{ check = "Q742.09", look = true }]
+
+[[journey.step]]
+do = "Look at its buttons"
+only_the_picture = "it comes into view"
+hover = { name = "Film it with the new words", pt = "Filmar com as novas palavras", role = "button" }
+evidence = [{ check = "Q742.09", look = true }]
+
+[[journey.step]]
+do = "Put the panel away"
+click = { name = "Close the details", pt = "Fechar os detalhes", role = "button" }
+only_in = ["narrow"]
+until = [{ hides = { name = "Close the details", pt = "Fechar os detalhes", role = "button" } }]
+
+[[journey.step]]
+do = "Pick scene 6"
+click = { starts = "6 · Then came", pt = "6 · Then came", role = "listitem" }
+not_in = ["caderno"]
+until = [{ chosen = { starts = "6 · Then came", pt = "6 · Then came", role = "listitem" } }]
+evidence = [{ check = "Q742.09", look = true }]
+
+[[journey.step]]
+do = "Open scene 6"
+click = { starts = "6 · Then came", pt = "6 · Then came", role = "listitem" }
+only_in = ["caderno"]
+until = [{ hides = { starts = "6 · Then came", pt = "6 · Then came", role = "listitem" } }]
+evidence = [{ check = "Q742.09", look = true }]
+
+[[journey.step]]
+do = "Look at its buttons"
+only_the_picture = "it comes into view"
+hover = { name = "Use new", pt = "Usar a nova", role = "button" }
+not_in = ["narrow"]
+evidence = [{ check = "Q742.09", look = true }]
+
+[[journey.step]]
+do = "Look at its buttons"
+only_the_picture = "it comes into view"
+hover = { name = "Ask for a change", pt = "Pedir uma mudança", role = "button" }
+only_in = ["narrow"]
+evidence = [{ check = "Q742.09", look = true }]
+
+[[journey.step]]
+do = "Put the panel away"
+click = { name = "Close the details", pt = "Fechar os detalhes", role = "button" }
+only_in = ["narrow"]
+until = [{ hides = { name = "Close the details", pt = "Fechar os detalhes", role = "button" } }]
+
+[[journey.step]]
+do = "Pick scene 7"
+click = { starts = "7 · Old film", pt = "7 · Old film", role = "listitem" }
+not_in = ["caderno"]
+until = [{ chosen = { starts = "7 · Old film", pt = "7 · Old film", role = "listitem" } }]
+evidence = [{ check = "Q742.09", look = true }]
+
+[[journey.step]]
+do = "Open scene 7"
+click = { starts = "7 · Old film", pt = "7 · Old film", role = "listitem" }
+only_in = ["caderno"]
+until = [{ hides = { starts = "7 · Old film", pt = "7 · Old film", role = "listitem" } }]
+evidence = [{ check = "Q742.09", look = true }]
+
+[[journey.step]]
+do = "Look at its buttons"
+only_the_picture = "it comes into view"
+hover = { name = "Use it anyway", pt = "Usar assim mesmo", role = "button" }
+evidence = [{ check = "Q742.09", look = true }]
+
+[[journey.step]]
+do = "Put the panel away"
+click = { name = "Close the details", pt = "Fechar os detalhes", role = "button" }
+only_in = ["narrow"]
+until = [{ hides = { name = "Close the details", pt = "Fechar os detalhes", role = "button" } }]
+
+[[journey.step]]
+do = "Pick scene 8"
+click = { starts = "8 · Nobody", pt = "8 · Nobody", role = "listitem" }
+not_in = ["caderno"]
+until = [{ chosen = { starts = "8 · Nobody", pt = "8 · Nobody", role = "listitem" } }]
+evidence = [{ check = "Q742.09", look = true }]
+
+[[journey.step]]
+do = "Open scene 8"
+click = { starts = "8 · Nobody", pt = "8 · Nobody", role = "listitem" }
+only_in = ["caderno"]
+until = [{ hides = { starts = "8 · Nobody", pt = "8 · Nobody", role = "listitem" } }]
+evidence = [{ check = "Q742.09", look = true }]
+
+[[journey.step]]
+do = "Look at its buttons"
+only_the_picture = "it comes into view"
+hover = { name = "Discard", pt = "Descartar", role = "button" }
+evidence = [{ check = "Q742.09", look = true }]
+
+[[journey.step]]
+do = "Put the panel away"
+click = { name = "Close the details", pt = "Fechar os detalhes", role = "button" }
+only_in = ["narrow"]
+until = [{ hides = { name = "Close the details", pt = "Fechar os detalhes", role = "button" } }]
+
+[[journey.step]]
+do = "Pick scene 9"
+click = { starts = "9 · Out there", pt = "9 · Out there", role = "listitem" }
+not_in = ["caderno"]
+until = [{ chosen = { starts = "9 · Out there", pt = "9 · Out there", role = "listitem" } }]
+evidence = [{ check = "Q742.09", look = true }]
+
+[[journey.step]]
+do = "Open scene 9"
+click = { starts = "9 · Out there", pt = "9 · Out there", role = "listitem" }
+only_in = ["caderno"]
+until = [{ hides = { starts = "9 · Out there", pt = "9 · Out there", role = "listitem" } }]
+evidence = [{ check = "Q742.09", look = true }]
+
+[[journey.step]]
+do = "Put the panel away"
+click = { name = "Close the details", pt = "Fechar os detalhes", role = "button" }
+only_in = ["narrow"]
+until = [{ hides = { name = "Close the details", pt = "Fechar os detalhes", role = "button" } }]
+
+[[journey.step]]
+do = "Pick scene 10"
+click = { starts = "10 · And in", pt = "10 · And in", role = "listitem" }
+not_in = ["caderno"]
+until = [{ chosen = { starts = "10 · And in", pt = "10 · And in", role = "listitem" } }]
+evidence = [{ check = "Q742.09", look = true }]
+
+[[journey.step]]
+do = "Open scene 10"
+click = { starts = "10 · And in", pt = "10 · And in", role = "listitem" }
+only_in = ["caderno"]
+until = [{ hides = { starts = "10 · And in", pt = "10 · And in", role = "listitem" } }]
+evidence = [{ check = "Q742.09", look = true }]
+
+[[journey.step]]
+do = "Look at its buttons"
+only_the_picture = "it comes into view"
+hover = { name = "Ask for a change", pt = "Pedir uma mudança", role = "button" }
+evidence = [{ check = "Q742.09", look = true }]
+
+[[journey.step]]
+do = "Put the panel away"
+click = { name = "Close the details", pt = "Fechar os detalhes", role = "button" }
+only_in = ["narrow"]
+until = [{ hides = { name = "Close the details", pt = "Fechar os detalhes", role = "button" } }]
