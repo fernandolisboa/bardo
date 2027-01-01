@@ -67,10 +67,18 @@ sealed class Player(Run run, Stage stage, string evidenceTo, string harnessTo)
         {
             if (found is not null)
             {
-                // Held, or how it ends could not be asked.
-                _ = found.SafeHandle;
-                process = found;
-                break;
+                try
+                {
+                    // Held, or how it ends could not be asked.
+                    _ = found.SafeHandle;
+                    if (!found.HasExited)
+                    {
+                        process = found;
+                        break;
+                    }
+                }
+                // The one before, on its way out.
+                catch (Exception error) when (error is InvalidOperationException or System.ComponentModel.Win32Exception) { }
             }
             if (clock.ElapsedMilliseconds > 30_000) throw new Stop("Bardo did not start again within 30 s");
             Thread.Sleep(100);

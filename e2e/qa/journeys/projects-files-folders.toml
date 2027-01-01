@@ -8,8 +8,16 @@ id = "project-folder-moved"
 about = "Moves a project's folder behind Bardo's back, and finds it again"
 
 [[journey.step]]
+do = "Close Bardo, which holds what it shows"
+bardo = "close"
+
+[[journey.step]]
 do = "Move the folder away"
 harness = ["machine", "move", "{projects}/Archives", "{work}/Elsewhere"]
+
+[[journey.step]]
+do = "Open Bardo"
+bardo = "open"
 
 [[journey.step]]
 do = "Open the project switcher"
@@ -52,8 +60,16 @@ press = "escape"
 until = [{ hides = { name = "New project…", role = "button" } }]
 
 [[journey.step]]
+do = "Close Bardo, which holds what it shows"
+bardo = "close"
+
+[[journey.step]]
 do = "Move it back"
 harness = ["machine", "move", "{work}/Elsewhere", "{projects}/Archives"]
+
+[[journey.step]]
+do = "Open Bardo"
+bardo = "open"
 
 [[journey.step]]
 do = "Open the project switcher"
