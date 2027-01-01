@@ -280,7 +280,9 @@ sealed class Player(Run run, Stage stage, string evidenceTo, string harnessTo)
         Still(atMost: 500);
         var (up, untouched) = (spot.Y < top, Pixels());
         // What does not move any further is in sight: at its list's end, or
-        // no part of one.
+        // no part of one. What is out of the window has to come: a field
+        // under the pointer first rolls its own text, then the page.
+        var still = 0;
         for (var rolls = 0; rolls < 60 && !Clear() && spot.Y < top == up; rolls++)
         {
             var notches = (up ? 1 : -1) * (rolls == 0 ? 1 : 2);
@@ -288,7 +290,12 @@ sealed class Player(Run run, Stage stage, string evidenceTo, string harnessTo)
             Thread.Sleep(120);
             var before = spot;
             spot = Spot(One(target), target);
-            if (spot != before) continue;
+            if (spot != before)
+            {
+                still = 0;
+                continue;
+            }
+            if (!inside.Contains(spot) && ++still < 12) continue;
             // It rolled what lies beside: back, as it was.
             if (rolls == 0 && Differ(untouched, Pixels())) Hand.Wheel(over, -notches);
             break;
