@@ -66,7 +66,7 @@ until = [{ shows = { name = "Show me", pt = "Mostre para mim", role = "button" }
 do = "See where it is"
 click = { name = "Show me", pt = "Mostre para mim", role = "button" }
 until = [{ shows = { name = "Got it", pt = "Entendi", role = "button" } }]
-evidence = [{ check = "S12.595", look = true, expect = [{ shows = { name = "Got it", pt = "Entendi", role = "button" } }] }]
+evidence = [{ check = "S12.595", look = true, expect = [{ shows = { name = "Got it", pt = "Entendi", role = "button" } }], video = true }]
 
 [[journey.step]]
 do = "Put the card away"

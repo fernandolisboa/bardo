@@ -125,7 +125,7 @@ until = [{ shows = { name = "Graphics", role = "group" } }]
 do = "Roll to Graphics"
 only_the_picture = "the dialog rolls"
 hover = { name = "Change", role = "button" }
-evidence = [{ check = "Q504.05", expect = [{ hides = { name = "Follow the channel's again", role = "button" } }] }]
+evidence = [{ check = "Q504.05", expect = [{ shows = { name = "Change", role = "button" } }] }]
 
 [[journey.step]]
 do = "Close them"

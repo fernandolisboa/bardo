@@ -39,7 +39,7 @@ resize = [640, 600]
 
 [[journey.step]]
 do = "Point at the facts put away"
-hover = { starts = "11 more: ", pt = "Mais 11: ", role = "button" }
+hover = { contains = "space history", pt = "space history", role = "button" }
 until = [{ shows = { role = "tooltip" } }]
 evidence = [{ check = "Q779.01", look = true }, { check = "Q782.01", look = true }]
 
@@ -51,6 +51,22 @@ until = [{ hides = { role = "tooltip" } }]
 [[journey.step]]
 do = "Point at the menu of the video"
 hover = { name = "More actions", role = "button", nth = 1 }
+until = [{ shows = { role = "tooltip" } }]
+evidence = [{ check = "Q779.01", look = true }]
+
+[[journey.step]]
+do = "Move away again"
+hover = { starts = "2 · ", pt = "2 · ", role = "listitem" }
+until = [{ hides = { role = "tooltip" } }]
+
+[[journey.step]]
+do = "Make the window 1260 wide"
+only_the_picture = "the page takes the new width"
+resize = [1260, 1000]
+
+[[journey.step]]
+do = "Point at the facts put away at 1260"
+hover = { contains = "space history", pt = "space history", role = "button" }
 until = [{ shows = { role = "tooltip" } }]
 evidence = [{ check = "Q779.01", look = true }]
 

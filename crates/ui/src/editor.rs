@@ -1418,7 +1418,9 @@ impl EditorScreen {
                     };
                     let shows = match scene.design {
                         Some(design) => design_line(bardo, design),
-                        None if scene.found => SharedString::from(bardo.text(Text::SceneCardFound).into_owned()),
+                        None if scene.found => {
+                            SharedString::from(bardo.text(Text::SceneCardFound).into_owned())
+                        }
                         None => SharedString::from(scene.prompt.clone()),
                     };
                     let name =

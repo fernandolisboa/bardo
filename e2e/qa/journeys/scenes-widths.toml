@@ -69,7 +69,7 @@ evidence = [
     { check = "Q900.04", look = true },
     { check = "S12.817", look = true },
     { check = "S12.713", look = true },
-    { check = "S12.716", look = true },
+    { check = "S12.716", look = true, expect = [{ shows = { starts = "Pending", pt = "Pendentes", role = "button" } }] },
 ]
 
 [[journey.step]]

@@ -99,3 +99,9 @@ do = "Close the settings"
 press = "escape"
 until = [{ hides = { name = "Visual style", role = "combobox" } }]
 evidence = [{ check = "S12.717" }]
+
+[[journey.step]]
+do = "Read the notice"
+click = { name = "See all", role = "button" }
+until = [{ shows = { starts = "Draw them again", pt = "Draw them again", role = "button" } }]
+evidence = [{ check = "S12.717", expect = [{ shows = { starts = "Draw them again", pt = "Draw them again", role = "button" } }] }]

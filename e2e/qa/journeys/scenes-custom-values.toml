@@ -1,0 +1,51 @@
+about = "A number of a custom scene that no entry of the dossier backs"
+seed = "showcase"
+window = { width = 1900, height = 1040 }
+prepare = [["save-keys"], ["put", "custom-every", "custom-dossier", "scenes-table", "no-caps"]]
+cassettes = ["bardo-release-none"]
+every_look = false
+
+[[journey]]
+id = "custom-values"
+about = "Looks at the number nothing backs, in the scene, in the bar of Scenes and in the review of the render"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for the video"
+type = "the cosmonaut"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "the cosmonaut" },
+    { shows = { name = "The cosmonaut who was erased", role = "text" } },
+    { hides = { name = "World", role = "text" } },
+]
+
+[[journey.step]]
+do = "Open it"
+press = "enter"
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Pick the scene with the number"
+click = { starts = "10 · And in", pt = "10 · And in", role = "listitem" }
+until = [{ chosen = { starts = "10 · And in", pt = "10 · And in", role = "listitem" } }, { shows = { name = "Numbers on screen", role = "group" } }]
+
+[[journey.step]]
+do = "Look at where its numbers come from"
+only_the_picture = "it comes into view"
+hover = { name = "Numbers on screen", role = "group" }
+evidence = [{ check = "Q742.06" }]
+
+[[journey.step]]
+do = "Open Render"
+click = { starts = "Render · ", pt = "Renderizar · ", role = "tabitem" }
+until = [{ chosen = { starts = "Render · ", pt = "Renderizar · ", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Read the notices"
+click = { name = "See all", role = "button" }
+until = [{ shows = { name = "Collapse", role = "button" } }]
+evidence = [{ check = "Q742.06" }]

@@ -400,6 +400,10 @@ SELECT p.id, 0, 'the engineer', 'a woman of about fifty with grey hair in a bun'
 FROM scene_plan p JOIN video_project v ON v.id = p.project_id WHERE v.title = {text(PROBE)};
 UPDATE scene SET cast_members = '0', image_portraits = '0:' || (SELECT id FROM generation WHERE output = 'state-portrait.png'), clip_provider = 'higgsfield-plan', clip_model = 'seedance_2_0/1080p'
 WHERE position = 0 AND plan_id = (SELECT p.id FROM scene_plan p JOIN video_project v ON v.id = p.project_id WHERE v.title = {text(PROBE)});""")
+state("custom-dossier", "The video of the custom scenes has a dossier with one confirmed fact, and no entry says 3,000.",
+      f"INSERT INTO dossier (video_project_id, marks, created_at) SELECT id, 'fact', created_at FROM video_project WHERE title = {text(COSMONAUT)};",
+      f"""INSERT INTO dossier_entry (id, video_project_id, position, mark, kind, text, arrived, origin, state, added_at, changed_at)
+SELECT new_id(), id, 0, 'fact', 'point', 'The satellite left in 1977.', 'The satellite left in 1977.', 'typed', 'confirmed', created_at, created_at FROM video_project WHERE title = {text(COSMONAUT)};""")
 state("probe-free", "The narrators, the products and the learned style belong to no project, so the channel of the probe can move to another one.",
       "UPDATE persona SET owner_project_id = NULL;\nUPDATE product SET owner_project_id = NULL;\nUPDATE learned_style SET owner_project_id = NULL;")
 

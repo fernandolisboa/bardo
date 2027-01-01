@@ -396,28 +396,7 @@ evidence = [{ check = "Q931.01" }]
 do = "Go on"
 only_the_picture = "the ring moves"
 press = "tab"
-
-[[journey.step]]
-do = "Go on"
-only_the_picture = "the ring moves"
-press = "tab"
 evidence = [{ check = "Q931.01" }]
-
-[[journey.step]]
-do = "Go on"
-only_the_picture = "the ring moves"
-press = "tab"
-
-[[journey.step]]
-do = "Go on"
-only_the_picture = "the ring moves"
-press = "tab"
-evidence = [{ check = "Q931.01" }]
-
-[[journey.step]]
-do = "Go on"
-only_the_picture = "the ring moves"
-press = "tab"
 
 [[journey.step]]
 do = "Go on"
@@ -446,6 +425,11 @@ press = "tab"
 do = "Go on"
 only_the_picture = "the ring moves"
 press = "tab"
+
+[[journey.step]]
+do = "Go on"
+only_the_picture = "the ring moves"
+press = "tab"
 evidence = [{ check = "Q931.01" }]
 
 [[journey.step]]
@@ -457,7 +441,22 @@ press = "tab"
 do = "Go on"
 only_the_picture = "the ring moves"
 press = "tab"
+
+[[journey.step]]
+do = "Go on"
+only_the_picture = "the ring moves"
+press = "tab"
 evidence = [{ check = "Q931.01" }]
+
+[[journey.step]]
+do = "Go on"
+only_the_picture = "the ring moves"
+press = "tab"
+
+[[journey.step]]
+do = "Go on"
+only_the_picture = "the ring moves"
+press = "tab"
 
 [[journey.step]]
 do = "Go on"
@@ -516,28 +515,7 @@ evidence = [{ check = "Q931.01" }]
 do = "Go on"
 only_the_picture = "the ring moves"
 press = "tab"
-
-[[journey.step]]
-do = "Go on"
-only_the_picture = "the ring moves"
-press = "tab"
 evidence = [{ check = "Q931.01" }]
-
-[[journey.step]]
-do = "Go on"
-only_the_picture = "the ring moves"
-press = "tab"
-
-[[journey.step]]
-do = "Go on"
-only_the_picture = "the ring moves"
-press = "tab"
-evidence = [{ check = "Q931.01" }]
-
-[[journey.step]]
-do = "Go on"
-only_the_picture = "the ring moves"
-press = "tab"
 
 [[journey.step]]
 do = "Go on"
@@ -566,6 +544,11 @@ press = "tab"
 do = "Go on"
 only_the_picture = "the ring moves"
 press = "tab"
+
+[[journey.step]]
+do = "Go on"
+only_the_picture = "the ring moves"
+press = "tab"
 evidence = [{ check = "Q931.01" }]
 
 [[journey.step]]
@@ -577,7 +560,22 @@ press = "tab"
 do = "Go on"
 only_the_picture = "the ring moves"
 press = "tab"
+
+[[journey.step]]
+do = "Go on"
+only_the_picture = "the ring moves"
+press = "tab"
 evidence = [{ check = "Q931.01" }]
+
+[[journey.step]]
+do = "Go on"
+only_the_picture = "the ring moves"
+press = "tab"
+
+[[journey.step]]
+do = "Go on"
+only_the_picture = "the ring moves"
+press = "tab"
 
 [[journey.step]]
 do = "Go on"

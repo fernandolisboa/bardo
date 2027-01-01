@@ -246,6 +246,157 @@ until = [{ chosen = { name = "Costs", role = "tabitem" } }]
 evidence = [{ check = "S12.109" }, { check = "S12.101" }]
 
 [[journey]]
+id = "ad-choice-keys"
+about = "Picks a layout with the keyboard alone, presses the one in force, and looks at both while a job holds the scene"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for the video"
+type = "the lamp that"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "the lamp that" },
+    { shows = { name = "The lamp that makes your desk a set", role = "text" } },
+    { hides = { name = "World", role = "text" } },
+]
+
+[[journey.step]]
+do = "Open it"
+press = "enter"
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Open Scenes"
+click = { starts = "Scenes · ", pt = "Cenas · ", role = "tabitem" }
+until = [{ chosen = { starts = "Scenes · ", pt = "Cenas · ", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Pick a drawn scene"
+click = { starts = "1 · Your desk", pt = "1 · Your desk", role = "listitem" }
+until = [{ chosen = { starts = "1 · Your desk", pt = "1 · Your desk", role = "listitem" } }]
+
+[[journey.step]]
+do = "Pick a product shot"
+click = { starts = "3 · It has", pt = "3 · It has", role = "listitem" }
+until = [{ chosen = { starts = "3 · It has", pt = "3 · It has", role = "listitem" } }]
+
+[[journey.step]]
+do = "Go on with Tab"
+only_the_picture = "the ring moves"
+press = "tab"
+
+[[journey.step]]
+do = "Go on with Tab"
+only_the_picture = "the ring moves"
+press = "tab"
+
+[[journey.step]]
+do = "Go on with Tab"
+only_the_picture = "the ring moves"
+press = "tab"
+
+[[journey.step]]
+do = "Go on with Tab"
+only_the_picture = "the ring moves"
+press = "tab"
+
+[[journey.step]]
+do = "Go on with Tab"
+only_the_picture = "the ring moves"
+press = "tab"
+
+[[journey.step]]
+do = "Go on with Tab"
+only_the_picture = "the ring moves"
+press = "tab"
+
+[[journey.step]]
+do = "Go on with Tab"
+only_the_picture = "the ring moves"
+press = "tab"
+
+[[journey.step]]
+do = "Go on with Tab"
+only_the_picture = "the ring moves"
+press = "tab"
+
+[[journey.step]]
+do = "Go on with Tab"
+only_the_picture = "the ring moves"
+press = "tab"
+
+[[journey.step]]
+do = "Go on with Tab"
+only_the_picture = "the ring moves"
+press = "tab"
+
+[[journey.step]]
+do = "Go on with Tab"
+only_the_picture = "the ring moves"
+press = "tab"
+
+[[journey.step]]
+do = "Go on with Tab"
+only_the_picture = "the ring moves"
+press = "tab"
+
+[[journey.step]]
+do = "Go on with Tab"
+only_the_picture = "the ring moves"
+press = "tab"
+evidence = [{ check = "Q868.02" }]
+
+[[journey.step]]
+do = "Take Card with Enter"
+press = "enter"
+until = [
+    { chosen = { name = "Card", pt = "Cartão", role = "button" } },
+    { query = "SELECT COUNT(*) FROM job WHERE state IN ('queued', 'running')", is = "0" },
+    { query = "SELECT COALESCE(s.look,'default|center|auto') = s.shot_look AND s.shot_image_id IS s.product_image_id AND s.shot_file IS NOT NULL FROM scene s JOIN scene_plan p ON p.id = s.plan_id JOIN video_project v ON v.id = p.project_id WHERE v.title LIKE 'The lamp%' AND s.position = 2", is = "1" },
+]
+evidence = [
+    { check = "Q868.02", expect = [{ chosen = { name = "Card", pt = "Cartão", role = "button" } }, { query = "SELECT COALESCE(s.look,'default|center|auto') = s.shot_look AND s.shot_image_id IS s.product_image_id AND s.shot_file IS NOT NULL FROM scene s JOIN scene_plan p ON p.id = s.plan_id JOIN video_project v ON v.id = p.project_id WHERE v.title LIKE 'The lamp%' AND s.position = 2", is = "1" }] },
+]
+
+[[journey.step]]
+do = "Press Card again"
+nothing_happens = "Card is in force already"
+click = { name = "Card", pt = "Cartão", role = "button" }
+evidence = [
+    { check = "Q868.02", expect = [{ chosen = { name = "Card", pt = "Cartão", role = "button" } }, { query = "SELECT COALESCE(s.look,'default|center|auto') = s.shot_look AND s.shot_image_id IS s.product_image_id AND s.shot_file IS NOT NULL FROM scene s JOIN scene_plan p ON p.id = s.plan_id JOIN video_project v ON v.id = p.project_id WHERE v.title LIKE 'The lamp%' AND s.position = 2", is = "1" }] },
+]
+
+[[journey.step]]
+do = "Pick the drawn scene"
+click = { starts = "1 · Your desk", pt = "1 · Your desk", role = "listitem" }
+until = [{ chosen = { starts = "1 · Your desk", pt = "1 · Your desk", role = "listitem" } }]
+
+[[journey.step]]
+do = "Draw it again"
+click = { starts = "Draw again · about", pt = "Desenhar de novo · cerca de", role = "button" }
+until = [{ asked = "scenes-picture-slow", times = 1 }]
+
+[[journey.step]]
+do = "Pick the product shot while it draws"
+click = { starts = "3 · It has", pt = "3 · It has", role = "listitem" }
+until = [
+    { chosen = { starts = "3 · It has", pt = "3 · It has", role = "listitem" } },
+    { off = { name = "Cut out", pt = "Recortado", role = "button" } },
+]
+evidence = [
+    { check = "Q868.02", expect = [{ chosen = { name = "Card", pt = "Cartão", role = "button" } }, { off = { name = "Cut out", pt = "Recortado", role = "button" } }, { off = { name = "Left", pt = "Esquerda", role = "button" } }] },
+]
+
+[[journey.step]]
+do = "Wait for the picture"
+within = 40
+hover = { name = "Card", pt = "Cartão", role = "button" }
+until = [{ query = "SELECT COUNT(*) FROM job WHERE state IN ('queued', 'running')", is = "0" }]
+
+[[journey]]
 id = "ad-end-card"
 about = "Looks at the end card, turns it off and on"
 
