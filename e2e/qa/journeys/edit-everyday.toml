@@ -1,0 +1,595 @@
+about = "The editor's first preview, its keys wherever the focus is, a picture gone, and music past the end"
+seed = "showcase"
+window = { width = 1600, height = 960 }
+prepare = [["stage", "opening"], ["stage", "films"], ["proxies"], ["wait-jobs"]]
+every_look = false
+
+[[journey]]
+id = "everyday-first"
+about = "The first preview after Bardo starts has its captions, no window of ffmpeg shows, and it plays with no sound device"
+
+[[journey.step]]
+do = "Close Bardo"
+bardo = "close"
+until = [{ closed = true }]
+
+[[journey.step]]
+do = "Open Bardo"
+bardo = "open"
+until = [{ shows = { name = "Overview", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “The signal from a dead”"
+type = "The signal from a dead"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "The signal from a dead" },
+    { shows = { name = "The signal from a dead probe", role = "text" } },
+]
+
+[[journey.step]]
+do = "Open “The signal from a dead probe”"
+click = { name = "The signal from a dead probe", role = "text" }
+until = [
+    { hides = { name = "Search or go to…", role = "edit" } },
+    { shows = { starts = "Edit · ", pt = "Edição · ", role = "tabitem" } },
+]
+
+[[journey.step]]
+do = "Open the editor"
+click = { starts = "Edit · ", pt = "Edição · ", role = "tabitem" }
+until = [
+    { shows = { name = "Review & render", role = "button" } },
+    { hides = { starts = "Publish · ", pt = "Publicação · ", role = "tabitem" } },
+]
+evidence = [
+    { check = "S4.07", video = true },
+    { check = "S4.06", video = true, screen = true },
+]
+
+[[journey.step]]
+do = "Let it play for 1 s"
+harness = ["wait", "1"]
+evidence = [
+    { check = "S4.07" },
+    { check = "S4.06", screen = true },
+]
+
+[[journey.step]]
+do = "Play it"
+press = "space"
+until = [{ shows = { name = "Pause", role = "button" } }]
+
+[[journey.step]]
+do = "Let it play for 3 s"
+harness = ["wait", "3"]
+evidence = [
+    { check = "S8.35", video = true, expect = [{ shows = { name = "Pause", role = "button" } }], since = 1 },
+    { check = "S4.06", video = true, screen = true, since = 1 },
+]
+
+[[journey.step]]
+do = "Pause it"
+press = "space"
+until = [{ shows = { name = "Play", role = "button" } }]
+
+[[journey]]
+id = "everyday-undo"
+about = "Undo and redo with the keyboard on the bin, on the play button, on the timeline and in the inspector"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “The signal from a dead”"
+type = "The signal from a dead"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "The signal from a dead" },
+    { shows = { name = "The signal from a dead probe", role = "text" } },
+]
+
+[[journey.step]]
+do = "Open “The signal from a dead probe”"
+click = { name = "The signal from a dead probe", role = "text" }
+until = [
+    { hides = { name = "Search or go to…", role = "edit" } },
+    { shows = { starts = "Edit · ", pt = "Edição · ", role = "tabitem" } },
+]
+
+[[journey.step]]
+do = "Open the editor"
+click = { starts = "Edit · ", pt = "Edição · ", role = "tabitem" }
+until = [
+    { shows = { name = "Review & render", role = "button" } },
+    { hides = { starts = "Publish · ", pt = "Publicação · ", role = "tabitem" } },
+]
+
+[[journey.step]]
+do = "Wait for its light copies"
+within = 90
+until = [{ hides = { starts = "Light copies ", pt = "Cópias leves ", role = "button" } }]
+
+[[journey.step]]
+do = "Select “Scene 2”"
+click = { name = "Scene 2", role = "listitem", at = [0.5, 0.5] }
+until = [{ chosen = { name = "Scene 2", role = "listitem" } }]
+
+[[journey.step]]
+do = "Split it"
+press = "s"
+until = [
+    { query = "SELECT count(*) FROM timeline_item WHERE project_id=(SELECT id FROM video_project WHERE title='The signal from a dead probe') AND track='video'", is = "4" },
+]
+
+[[journey.step]]
+do = "Put the keyboard on the clip"
+click = { name = "Scene 1", role = "listitem", at = [0.8, 0.5] }
+until = [{ chosen = { name = "Scene 1", role = "listitem" } }]
+
+[[journey.step]]
+do = "Undo it"
+press = "ctrl+z"
+until = [
+    { query = "SELECT count(*) FROM timeline_item WHERE project_id=(SELECT id FROM video_project WHERE title='The signal from a dead probe') AND track='video'", is = "3" },
+]
+evidence = [{ check = "S8.04" }]
+
+[[journey.step]]
+do = "Redo it"
+press = "ctrl+y"
+until = [
+    { query = "SELECT count(*) FROM timeline_item WHERE project_id=(SELECT id FROM video_project WHERE title='The signal from a dead probe') AND track='video'", is = "4" },
+]
+evidence = [{ check = "S8.04" }]
+
+[[journey.step]]
+do = "Undo it again"
+press = "ctrl+z"
+until = [
+    { query = "SELECT count(*) FROM timeline_item WHERE project_id=(SELECT id FROM video_project WHERE title='The signal from a dead probe') AND track='video'", is = "3" },
+]
+evidence = [{ check = "S8.04" }]
+
+[[journey.step]]
+do = "Redo it with Shift"
+press = "ctrl+shift+z"
+until = [
+    { query = "SELECT count(*) FROM timeline_item WHERE project_id=(SELECT id FROM video_project WHERE title='The signal from a dead probe') AND track='video'", is = "4" },
+]
+evidence = [{ check = "S8.04" }]
+
+[[journey.step]]
+do = "Put the keyboard on the bin"
+click = { name = "Media", role = "radiobutton" }
+until = [{ chosen = { name = "Media", role = "radiobutton" } }]
+
+[[journey.step]]
+do = "Undo it"
+press = "ctrl+z"
+until = [
+    { query = "SELECT count(*) FROM timeline_item WHERE project_id=(SELECT id FROM video_project WHERE title='The signal from a dead probe') AND track='video'", is = "3" },
+]
+evidence = [{ check = "S8.04", expect = [{ chosen = { name = "Media", role = "radiobutton" } }] }]
+
+[[journey.step]]
+do = "Redo it"
+press = "ctrl+y"
+until = [
+    { query = "SELECT count(*) FROM timeline_item WHERE project_id=(SELECT id FROM video_project WHERE title='The signal from a dead probe') AND track='video'", is = "4" },
+]
+evidence = [{ check = "S8.04", expect = [{ chosen = { name = "Media", role = "radiobutton" } }] }]
+
+[[journey.step]]
+do = "Undo it again"
+press = "ctrl+z"
+until = [
+    { query = "SELECT count(*) FROM timeline_item WHERE project_id=(SELECT id FROM video_project WHERE title='The signal from a dead probe') AND track='video'", is = "3" },
+]
+evidence = [{ check = "S8.04", expect = [{ chosen = { name = "Media", role = "radiobutton" } }] }]
+
+[[journey.step]]
+do = "Redo it with Shift"
+press = "ctrl+shift+z"
+until = [
+    { query = "SELECT count(*) FROM timeline_item WHERE project_id=(SELECT id FROM video_project WHERE title='The signal from a dead probe') AND track='video'", is = "4" },
+]
+evidence = [{ check = "S8.04", expect = [{ chosen = { name = "Media", role = "radiobutton" } }] }]
+
+[[journey.step]]
+do = "Put the keyboard on the player"
+click = { name = "Play", role = "button" }
+until = [{ shows = { name = "Pause", role = "button" } }]
+
+[[journey.step]]
+do = "Stop it there"
+click = { name = "Pause", role = "button" }
+until = [{ shows = { name = "Play", role = "button" } }]
+
+[[journey.step]]
+do = "Undo it"
+press = "ctrl+z"
+until = [
+    { query = "SELECT count(*) FROM timeline_item WHERE project_id=(SELECT id FROM video_project WHERE title='The signal from a dead probe') AND track='video'", is = "3" },
+]
+evidence = [{ check = "S8.04", expect = [{ shows = { name = "Play", role = "button" } }] }]
+
+[[journey.step]]
+do = "Redo it"
+press = "ctrl+y"
+until = [
+    { query = "SELECT count(*) FROM timeline_item WHERE project_id=(SELECT id FROM video_project WHERE title='The signal from a dead probe') AND track='video'", is = "4" },
+]
+evidence = [{ check = "S8.04", expect = [{ shows = { name = "Play", role = "button" } }] }]
+
+[[journey.step]]
+do = "Undo it again"
+press = "ctrl+z"
+until = [
+    { query = "SELECT count(*) FROM timeline_item WHERE project_id=(SELECT id FROM video_project WHERE title='The signal from a dead probe') AND track='video'", is = "3" },
+]
+evidence = [{ check = "S8.04", expect = [{ shows = { name = "Play", role = "button" } }] }]
+
+[[journey.step]]
+do = "Redo it with Shift"
+press = "ctrl+shift+z"
+until = [
+    { query = "SELECT count(*) FROM timeline_item WHERE project_id=(SELECT id FROM video_project WHERE title='The signal from a dead probe') AND track='video'", is = "4" },
+]
+evidence = [{ check = "S8.04", expect = [{ shows = { name = "Play", role = "button" } }] }]
+
+[[journey.step]]
+do = "Put the keyboard on the cut's panel"
+nothing_happens = "the cut has no finish already, and its button takes the keyboard"
+click = { name = "None", role = "radiobutton" }
+
+[[journey.step]]
+do = "Undo it"
+press = "ctrl+z"
+until = [
+    { query = "SELECT count(*) FROM timeline_item WHERE project_id=(SELECT id FROM video_project WHERE title='The signal from a dead probe') AND track='video'", is = "3" },
+]
+evidence = [{ check = "S8.04" }]
+
+[[journey.step]]
+do = "Redo it"
+press = "ctrl+y"
+until = [
+    { query = "SELECT count(*) FROM timeline_item WHERE project_id=(SELECT id FROM video_project WHERE title='The signal from a dead probe') AND track='video'", is = "4" },
+]
+evidence = [{ check = "S8.04" }]
+
+[[journey.step]]
+do = "Undo it again"
+press = "ctrl+z"
+until = [
+    { query = "SELECT count(*) FROM timeline_item WHERE project_id=(SELECT id FROM video_project WHERE title='The signal from a dead probe') AND track='video'", is = "3" },
+]
+evidence = [{ check = "S8.04" }]
+
+[[journey.step]]
+do = "Redo it with Shift"
+press = "ctrl+shift+z"
+until = [
+    { query = "SELECT count(*) FROM timeline_item WHERE project_id=(SELECT id FROM video_project WHERE title='The signal from a dead probe') AND track='video'", is = "4" },
+]
+evidence = [{ check = "S8.04" }]
+
+[[journey]]
+id = "everyday-edits"
+about = "Each edit shows in the picture at once, playing and paused"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “The signal from a dead”"
+type = "The signal from a dead"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "The signal from a dead" },
+    { shows = { name = "The signal from a dead probe", role = "text" } },
+]
+
+[[journey.step]]
+do = "Open “The signal from a dead probe”"
+click = { name = "The signal from a dead probe", role = "text" }
+until = [
+    { hides = { name = "Search or go to…", role = "edit" } },
+    { shows = { starts = "Edit · ", pt = "Edição · ", role = "tabitem" } },
+]
+
+[[journey.step]]
+do = "Open the editor"
+click = { starts = "Edit · ", pt = "Edição · ", role = "tabitem" }
+until = [
+    { shows = { name = "Review & render", role = "button" } },
+    { hides = { starts = "Publish · ", pt = "Publicação · ", role = "tabitem" } },
+]
+
+[[journey.step]]
+do = "Wait for its light copies"
+within = 90
+until = [{ hides = { starts = "Light copies ", pt = "Cópias leves ", role = "button" } }]
+
+[[journey.step]]
+do = "Select nothing"
+only_the_picture = "nothing is selected"
+press = "escape"
+
+[[journey.step]]
+do = "Play it"
+press = "space"
+until = [{ shows = { name = "Pause", role = "button" } }]
+
+[[journey.step]]
+do = "Let it play for 1 s"
+harness = ["wait", "1"]
+
+[[journey.step]]
+do = "Give the cut a finish"
+click = { name = "Vivid", role = "radiobutton" }
+until = [
+    { query = "SELECT finish FROM timeline WHERE project_id=(SELECT id FROM video_project WHERE title='The signal from a dead probe')", is = "vivid" },
+]
+evidence = [{ check = "S8.05", video = true, since = 1, expect = [{ shows = { name = "Pause", role = "button" } }] }]
+
+[[journey.step]]
+do = "Box the captions"
+click = { name = "Boxed", role = "radiobutton" }
+until = [
+    { query = "SELECT caption_style FROM timeline WHERE project_id=(SELECT id FROM video_project WHERE title='The signal from a dead probe')", is = "boxed" },
+]
+evidence = [{ check = "S8.05", video = true, expect = [{ shows = { name = "Pause", role = "button" } }] }]
+
+[[journey.step]]
+do = "Pause it"
+press = "space"
+until = [{ shows = { name = "Play", role = "button" } }]
+
+[[journey.step]]
+do = "Take the scene under the playhead off"
+only_the_picture = "the scene is chosen"
+click = { name = "Scene 1", role = "listitem", nth = 1 }
+
+[[journey.step]]
+do = "Remove it"
+press = "delete"
+until = [
+    { query = "SELECT count(*) FROM timeline_item WHERE project_id=(SELECT id FROM video_project WHERE title='The signal from a dead probe') AND track='video'", is = "3" },
+]
+
+[[journey.step]]
+do = "Let it play for 1 s"
+harness = ["wait", "1"]
+evidence = [{ check = "S8.05", video = true, since = 1 }]
+
+[[journey.step]]
+do = "Bring it back"
+press = "ctrl+z"
+until = [
+    { query = "SELECT count(*) FROM timeline_item WHERE project_id=(SELECT id FROM video_project WHERE title='The signal from a dead probe') AND track='video'", is = "4" },
+]
+
+[[journey.step]]
+do = "Let it play for 1 s"
+harness = ["wait", "1"]
+evidence = [{ check = "S8.05", video = true, since = 1 }]
+
+[[journey]]
+id = "everyday-gone"
+about = "A scene's picture deleted from the folder is named, and the preview says so"
+
+[[journey.step]]
+do = "Take the picture of scene 1 away"
+harness = ["file", "aside", "{projects}/Archives/Videos/How long a signal*/scene-1.png", "{work}/gone"]
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “How long a signal last”"
+type = "How long a signal last"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "How long a signal last" },
+    { shows = { name = "How long a signal lasts", role = "text" } },
+]
+
+[[journey.step]]
+do = "Open “How long a signal lasts”"
+click = { name = "How long a signal lasts", role = "text" }
+until = [
+    { hides = { name = "Search or go to…", role = "edit" } },
+    { shows = { starts = "Edit · ", pt = "Edição · ", role = "tabitem" } },
+]
+
+[[journey.step]]
+do = "Open the editor"
+click = { starts = "Edit · ", pt = "Edição · ", role = "tabitem" }
+until = [
+    { shows = { name = "Review & render", role = "button" } },
+    { hides = { starts = "Publish · ", pt = "Publicação · ", role = "tabitem" } },
+]
+
+[[journey.step]]
+do = "Let it play for 2 s"
+harness = ["wait", "2"]
+evidence = [{ check = "S8.36", expect = [{ shows = { name = "Review & render", role = "button" } }] }]
+
+[[journey.step]]
+do = "Go back to the video"
+click = { name = "Videos", role = "button" }
+until = [
+    { hides = { name = "Review & render", role = "button" } },
+    { shows = { starts = "Edit · ", pt = "Edição · ", role = "tabitem" } },
+]
+
+[[journey.step]]
+do = "Put it back"
+harness = ["file", "back", "{work}/gone"]
+
+[[journey.step]]
+do = "Open the editor again"
+click = { starts = "Edit · ", pt = "Edição · ", role = "tabitem" }
+until = [
+    { shows = { name = "Review & render", role = "button" } },
+    { hides = { starts = "Publish · ", pt = "Publicação · ", role = "tabitem" } },
+]
+
+[[journey.step]]
+do = "Let it play for 2 s"
+harness = ["wait", "2"]
+evidence = [{ check = "S8.36", expect = [{ shows = { name = "Review & render", role = "button" } }] }]
+
+[[journey]]
+id = "everyday-music"
+about = "Music of a minute ends with a cut of twelve seconds, fading"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “A year of silence”"
+type = "A year of silence"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "A year of silence" },
+    { shows = { name = "A year of silence", role = "text" } },
+]
+
+[[journey.step]]
+do = "Open “A year of silence”"
+click = { name = "A year of silence", role = "text" }
+until = [
+    { hides = { name = "Search or go to…", role = "edit" } },
+    { shows = { starts = "Edit · ", pt = "Edição · ", role = "tabitem" } },
+]
+
+[[journey.step]]
+do = "Open the editor"
+click = { starts = "Edit · ", pt = "Edição · ", role = "tabitem" }
+until = [
+    { shows = { name = "Review & render", role = "button" } },
+    { hides = { starts = "Publish · ", pt = "Publicação · ", role = "tabitem" } },
+]
+
+[[journey.step]]
+do = "Wait for its light copies"
+within = 90
+until = [{ hides = { starts = "Light copies ", pt = "Cópias leves ", role = "button" } }]
+
+[[journey.step]]
+do = "Open Media"
+click = { name = "Media", role = "radiobutton" }
+until = [{ chosen = { name = "Media", role = "radiobutton" } }]
+
+[[journey.step]]
+do = "Import files"
+only_the_picture = "the button is pressed"
+click = { name = "Import files…", role = "button" }
+
+[[journey.step]]
+do = "Choose Long bed.wav"
+choose_file = "{projects}/Films/Long bed.wav"
+within = 60
+until = [
+    { query = "SELECT count(*) FROM media_asset WHERE project_id=(SELECT id FROM video_project WHERE title='A year of silence') AND name LIKE 'Long bed%'", is = "1" },
+]
+
+[[journey.step]]
+do = "Put it on the music"
+click = { name = "+ Music", above = { name = "Split (S)", role = "button" }, role = "button" }
+until = [
+    { query = "SELECT count(*) FROM timeline_item WHERE project_id=(SELECT id FROM video_project WHERE title='A year of silence') AND track='music'", is = "1" },
+]
+
+[[journey.step]]
+do = "Let it play for 1 s"
+harness = ["wait", "1"]
+evidence = [{ check = "S12.914" }]
+
+[[journey.step]]
+do = "Go to the end"
+only_the_picture = "the playhead is at the end"
+press = "end"
+
+[[journey.step]]
+do = "Two seconds back"
+only_the_picture = "the playhead goes back"
+press = "shift+left"
+
+[[journey.step]]
+do = "Two seconds back"
+only_the_picture = "the playhead goes back"
+press = "shift+left"
+
+[[journey.step]]
+do = "Two seconds back"
+only_the_picture = "the playhead goes back"
+press = "shift+left"
+
+[[journey.step]]
+do = "Play it"
+press = "space"
+until = [{ shows = { name = "Pause", role = "button" } }]
+
+[[journey.step]]
+do = "Let it play for 3 s"
+harness = ["wait", "3"]
+evidence = [{ check = "S12.914", video = true, since = 1 }]
+
+[[journey.step]]
+do = "Review it"
+click = { name = "Review & render", role = "button" }
+within = 60
+until = [
+    { shows = { name = "Check again", role = "button" } },
+    { hides = { name = "Review & render", role = "button" } },
+]
+
+[[journey.step]]
+do = "Untick TikTok"
+click = { name = "TikTok · spacearchives", role = "checkbox" }
+until = [{ hides = { name = "Render (4)", role = "button" } }]
+
+[[journey.step]]
+do = "Untick Instagram Reels"
+click = { name = "Instagram Reels · spacearchives", role = "checkbox" }
+until = [{ hides = { name = "Render (3)", role = "button" } }]
+
+[[journey.step]]
+do = "Untick X"
+click = { name = "X · space_archives", role = "checkbox" }
+until = [{ hides = { name = "Render (2)", role = "button" } }]
+
+[[journey.step]]
+do = "Press Render"
+click = { name = "Render (1)", role = "button" }
+until = [{ shows = { name = "Render now", role = "button" } }]
+
+[[journey.step]]
+do = "Render now"
+click = { name = "Render now", role = "button" }
+until = [
+    { shows = { name = "Cancel", role = "button" } },
+    { hides = { name = "Check again", role = "button" } },
+]
+
+[[journey.step]]
+do = "Wait for the files"
+within = 240
+until = [{ shows = { name = "Check again", role = "button" } }]
+
+[[journey.step]]
+do = "Measure the file"
+harness = ["measure", "{projects}/**/A year of silence*/render-youtube.mp4", "{work}/bed"]
+evidence = [{ check = "S12.914", files = ["{work}/bed/*wave.png", "{work}/bed/*spectrum.png", "{work}/bed/*.txt"] }]

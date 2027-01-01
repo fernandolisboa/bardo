@@ -100,6 +100,46 @@ fn every_control_has_a_name(style: UiStyle) {
     assert!(wrong.is_empty(), "in {style:?}: {wrong:#?}");
 }
 
+/// Issue #533: the library gives the rows of an open select no name, and
+/// the options of every one of them were silent.
+#[test]
+fn every_option_of_a_select_says_its_name() {
+    fn sources(folder: &std::path::Path, found: &mut Vec<std::path::PathBuf>) {
+        for entry in std::fs::read_dir(folder).unwrap() {
+            let path = entry.unwrap().path();
+            if path.is_dir() {
+                sources(&path, found);
+            } else if path.extension().is_some_and(|it| it == "rs") {
+                found.push(path);
+            }
+        }
+    }
+    let mut found = Vec::new();
+    sources(
+        &std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("src"),
+        &mut found,
+    );
+    let mut said = 0;
+    for path in &found {
+        if path.to_string_lossy().ends_with("_tests.rs") {
+            continue;
+        }
+        let code = std::fs::read_to_string(path).unwrap();
+        // Tests at a file's end make options of their own.
+        let code = code.split("mod tests {").next().unwrap();
+        for option in code.split("SearchableListItem for").skip(1) {
+            let option = option.split("\n}\n").next().unwrap();
+            assert!(
+                option.contains("option_name("),
+                "{}: an option with no name in the tree:{option}",
+                path.display()
+            );
+            said += 1;
+        }
+    }
+    assert!(said > 15, "the options were found: {said}");
+}
+
 /// What stays a control while it is disabled and takes neither the focus nor
 /// a press.
 const PRESSED_OR_TYPED: [Role; 10] = [

@@ -260,6 +260,11 @@ fn a_press_on_the_jobs_panel_does_not_reach_the_button_under_it(cx: &mut TestApp
             Destination::Themes,
             "{style:?}"
         );
+        // Over the button that opened it, it closes from its own.
+        let close = cx.debug_bounds("jobs-close").unwrap();
+        cx.simulate_click(close.center(), Modifiers::none());
+        cx.run_until_parked();
+        assert!(!shell.read_with(cx, |shell, cx| shell.over_for_tests(cx)).1);
     }
 }
 

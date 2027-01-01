@@ -1,0 +1,89 @@
+about = "The project switcher: how it reads, with its menu and its dialogs"
+seed = "showcase"
+window = { width = 1260, height = 780 }
+
+[[journey]]
+id = "switcher-menu"
+about = "Opens the switcher, the menu of the open project and its two dialogs"
+
+[[journey.step]]
+do = "Open the project switcher"
+click = { name = "Switch project", role = "button" }
+until = [{ shows = { name = "New project…", role = "button" } }]
+evidence = [
+    { check = "S12.656", look = true, expect = [{ shows = { name = "Open or import…", role = "button" } }] },
+    { check = "S12.666", look = true, expect = [{ shows = { name = "Open or import…", role = "button" } }] },
+    { check = "S12.873", look = true, expect = [{ shows = { name = "Open or import…", role = "button" } }] },
+    { check = "Q931.04", look = true, expect = [{ shows = { name = "Open or import…", role = "button" } }] },
+    { check = "Q880.02", look = true, expect = [{ shows = { name = "Open or import…", role = "button" } }] },
+]
+
+[[journey.step]]
+do = "Open the menu of the open project"
+click = { name = "More actions", nth = 1, role = "button" }
+until = [{ shows = { name = "Archive project…", role = "text" } }]
+evidence = [
+    { check = "Q880.02", look = true, expect = [{ shows = { name = "Show folder", role = "text" } }, { shows = { name = "Keys and budgets…", role = "text" } }, { shows = { name = "Export project…", role = "text" } }, { shows = { name = "Delete project…", role = "text" } }] },
+    { check = "S12.246", look = true, expect = [{ shows = { name = "Show folder", role = "text" } }, { shows = { name = "Keys and budgets…", role = "text" } }, { shows = { name = "Export project…", role = "text" } }, { shows = { name = "Delete project…", role = "text" } }] },
+    { check = "S12.666", look = true, expect = [{ shows = { name = "Show folder", role = "text" } }, { shows = { name = "Keys and budgets…", role = "text" } }, { shows = { name = "Export project…", role = "text" } }, { shows = { name = "Delete project…", role = "text" } }] },
+]
+
+[[journey.step]]
+do = "Ask to archive it"
+click = { name = "Archive project…", role = "text" }
+until = [{ shows = { name = "Archive", role = "button" } }]
+evidence = [
+    { check = "S12.180", look = true, expect = [{ shows = { name = "Cancel", role = "button" } }] },
+    { check = "Q1010.01", look = true, expect = [{ shows = { name = "Cancel", role = "button" } }] },
+]
+
+[[journey.step]]
+do = "Close the dialog"
+press = "escape"
+until = [{ hides = { name = "Archive", role = "button" } }]
+evidence = [{ check = "Q1010.01" }]
+
+[[journey]]
+id = "switcher-delete"
+about = "Asks to delete the open project"
+
+[[journey.step]]
+do = "Open the project switcher"
+click = { name = "Switch project", role = "button" }
+until = [{ shows = { name = "New project…", role = "button" } }]
+
+[[journey.step]]
+do = "Open the menu of the open project"
+click = { name = "More actions", nth = 1, role = "button" }
+until = [{ shows = { name = "Delete project…", role = "text" } }]
+
+[[journey.step]]
+do = "Ask to delete it"
+click = { name = "Delete project…", role = "text" }
+until = [{ hides = { name = "Delete project…", role = "text" } }]
+evidence = [
+    { check = "S12.180", look = true, expect = [{ shows = { name = "Cancel", role = "button" } }] },
+    { check = "Q1010.01", look = true, expect = [{ shows = { name = "Cancel", role = "button" } }] },
+]
+
+[[journey.step]]
+do = "Close the dialog"
+press = "escape"
+until = [{ hides = { name = "Cancel", role = "button" } }]
+
+[[journey]]
+id = "switcher-import"
+about = "Opens the menu that brings a project in"
+
+[[journey.step]]
+do = "Open the project switcher"
+click = { name = "Switch project", role = "button" }
+until = [{ shows = { name = "New project…", role = "button" } }]
+
+[[journey.step]]
+do = "Open the menu"
+click = { name = "Open or import…", role = "button" }
+until = [{ shows = { name = "Import a project package…", role = "text" } }]
+evidence = [
+    { check = "S12.246", look = true, expect = [{ shows = { name = "Import a project package…", role = "text" } }] },
+]

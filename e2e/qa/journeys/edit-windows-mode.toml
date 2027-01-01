@@ -1,0 +1,108 @@
+about = "Bardo in the mode Windows is in, while it changes and as it starts"
+seed = "showcase"
+window = { width = 1260, height = 780 }
+prepare = [["proxies"], ["wait-jobs"]]
+every_look = false
+
+[[journey]]
+id = "windows-mode"
+about = "Windows goes dark and light over the open editor, and Bardo starts in the dark with no flash"
+
+[[journey.step]]
+do = "Put Windows in its light mode"
+harness = ["windows-mode", "light"]
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “The probe that never c”"
+type = "The probe that never c"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "The probe that never c" },
+    { shows = { name = "The probe that never came back", role = "text" } },
+]
+
+[[journey.step]]
+do = "Open “The probe that never came back”"
+click = { name = "The probe that never came back", role = "text" }
+until = [
+    { hides = { name = "Search or go to…", role = "edit" } },
+    { shows = { starts = "Edit · ", pt = "Edição · ", role = "tabitem" } },
+]
+
+[[journey.step]]
+do = "Open the editor"
+click = { starts = "Edit · ", pt = "Edição · ", role = "tabitem" }
+until = [
+    { shows = { name = "Review & render", role = "button" } },
+    { hides = { starts = "Publish · ", pt = "Publicação · ", role = "tabitem" } },
+]
+
+[[journey.step]]
+do = "Wait for its light copies"
+within = 90
+until = [{ hides = { starts = "Light copies ", pt = "Cópias leves ", role = "button" } }]
+
+[[journey.step]]
+do = "Open the Appearance panel"
+click = { name = "Appearance", role = "button" }
+until = [{ shows = { name = "Theme", role = "combobox" } }]
+
+[[journey.step]]
+do = "Follow Windows"
+click = { name = "Windows", within = { name = "Mode", role = "group" }, role = "button" }
+until = [{ chosen = { name = "Windows", within = { name = "Mode", role = "group" }, role = "button" } }]
+
+[[journey.step]]
+do = "Press Esc"
+press = "escape"
+until = [{ hides = { name = "Theme", role = "combobox" } }]
+
+[[journey.step]]
+do = "Let it play for 1 s"
+harness = ["wait", "1"]
+evidence = [{ check = "S12.14" }]
+
+[[journey.step]]
+do = "Put Windows in its dark mode"
+harness = ["windows-mode", "dark"]
+
+[[journey.step]]
+do = "Let it play for 1 s"
+harness = ["wait", "1"]
+evidence = [{ check = "S12.14", video = true, since = 1 }]
+
+[[journey.step]]
+do = "Put Windows back in its light mode"
+harness = ["windows-mode", "light"]
+
+[[journey.step]]
+do = "Let it play for 1 s"
+harness = ["wait", "1"]
+evidence = [{ check = "S12.14", video = true, since = 1 }]
+
+[[journey.step]]
+do = "Put Windows in its dark mode again"
+harness = ["windows-mode", "dark"]
+
+[[journey.step]]
+do = "Close Bardo"
+bardo = "close"
+until = [{ closed = true }]
+
+[[journey.step]]
+do = "Open Bardo"
+bardo = "open"
+until = [{ shows = { name = "Overview", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Let it play for 1 s"
+harness = ["wait", "1"]
+evidence = [{ check = "S12.14", video = true, since = 2 }]
+
+[[journey.step]]
+do = "Leave Windows in its light mode"
+harness = ["windows-mode", "light"]

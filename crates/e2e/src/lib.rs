@@ -8,6 +8,8 @@ use bardo_app::Bardo;
 use bardo_domain::JobId;
 use serde_json::{Value, json};
 
+pub mod files;
+pub mod measure;
 pub mod seed;
 
 /// How long a job may take before the command gives up on it.

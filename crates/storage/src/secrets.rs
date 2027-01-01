@@ -22,7 +22,7 @@ pub fn platform_secret_store() -> Result<Box<dyn SecretStore>, SecretStoreError>
     }
     #[cfg(not(windows))]
     {
-        Ok(Box::new(MemorySecretStore::default()))
+        Ok(Box::new(elsewhere("keys")))
     }
 }
 
@@ -35,7 +35,7 @@ pub fn platform_connection_secrets() -> Result<Box<dyn ConnectionSecrets>, Secre
     }
     #[cfg(not(windows))]
     {
-        Ok(Box::new(MemorySecretStore::default()))
+        Ok(Box::new(elsewhere("connections")))
     }
 }
 
@@ -48,29 +48,28 @@ pub fn platform_bank_keys() -> Result<Box<dyn BankKeys>, SecretStoreError> {
     }
     #[cfg(not(windows))]
     {
-        Ok(Box::new(MemorySecretStore::default()))
+        Ok(Box::new(elsewhere("banks")))
     }
+}
+
+#[cfg(not(windows))]
+fn elsewhere(_kind: &str) -> MemorySecretStore {
+    #[cfg(feature = "qa-replay")]
+    return MemorySecretStore::of_the_trial(_kind);
+    #[cfg(not(feature = "qa-replay"))]
+    MemorySecretStore::default()
 }
 
 /// Keys in process memory only. For tests and non-Windows development.
 /// Keeps Credential Manager's size limit, so tests see what Windows does.
 #[derive(Default)]
 pub struct MemorySecretStore {
-    keys: Mutex<HashMap<(ProfileId, Provider), ApiKey>>,
-    /// Projects' own keys (#343).
-    project_keys: Mutex<HashMap<(ProfileId, ProjectId, Provider), ApiKey>>,
-    /// App credentials and tokens, by credential name.
+    /// Everything kept, by credential name.
     blobs: Mutex<HashMap<String, Zeroizing<String>>>,
+    #[cfg(all(feature = "qa-replay", not(windows)))]
+    file: Option<std::path::PathBuf>,
     /// Refuses every write of a credential, as a locked or full store would.
     fail_writes: std::sync::atomic::AtomicBool,
-}
-
-impl MemorySecretStore {
-    fn keys(&self) -> std::sync::MutexGuard<'_, HashMap<(ProfileId, Provider), ApiKey>> {
-        self.keys
-            .lock()
-            .unwrap_or_else(|poisoned| poisoned.into_inner())
-    }
 }
 
 impl MemorySecretStore {
@@ -78,6 +77,13 @@ impl MemorySecretStore {
     pub fn fail_writes(&self, fail: bool) {
         self.fail_writes
             .store(fail, std::sync::atomic::Ordering::SeqCst);
+    }
+
+    fn key(&self, target: &str, provider: Provider) -> Result<Option<ApiKey>, SecretStoreError> {
+        self.blobs()
+            .get(target)
+            .map(|stored| ApiKey::parse(provider, stored).map_err(|_| malformed("key")))
+            .transpose()
     }
 
     fn blobs(&self) -> std::sync::MutexGuard<'_, HashMap<String, Zeroizing<String>>> {
@@ -93,8 +99,60 @@ impl MemorySecretStore {
         if value.len() > MAX_BLOB_BYTES {
             return Err(too_long(value.len()));
         }
-        self.blobs().insert(target, value);
+        self.keep(target, value);
         Ok(())
+    }
+
+    fn keep(&self, target: String, value: Zeroizing<String>) {
+        let mut blobs = self.blobs();
+        blobs.insert(target, value);
+        self.write_down(&blobs);
+    }
+
+    fn forget(&self, target: &str) {
+        let mut blobs = self.blobs();
+        blobs.remove(target);
+        self.write_down(&blobs);
+    }
+
+    #[cfg(not(all(feature = "qa-replay", not(windows))))]
+    fn write_down(&self, _: &HashMap<String, Zeroizing<String>>) {}
+}
+
+/// A QA build tried on Linux (`e2e/qa/local`) keeps its stand-in keys from
+/// one start to the next, as Credential Manager does on the Windows runner:
+/// in the file `BARDO_QA_SECRETS` names. No other build has this.
+#[cfg(all(feature = "qa-replay", not(windows)))]
+impl MemorySecretStore {
+    fn of_the_trial(kind: &str) -> Self {
+        let file = std::env::var_os("BARDO_QA_SECRETS")
+            .map(|file| std::path::PathBuf::from(file).with_extension(kind));
+        let kept: HashMap<String, String> = file
+            .as_ref()
+            .and_then(|file| std::fs::read(file).ok())
+            .and_then(|kept| serde_json::from_slice(&kept).ok())
+            .unwrap_or_default();
+        let blobs = kept
+            .into_iter()
+            .map(|(target, value)| (target, Zeroizing::new(value)))
+            .collect();
+        Self {
+            blobs: Mutex::new(blobs),
+            file,
+            ..Self::default()
+        }
+    }
+
+    fn write_down(&self, blobs: &HashMap<String, Zeroizing<String>>) {
+        let Some(file) = &self.file else { return };
+        let plain: HashMap<&str, &str> = blobs
+            .iter()
+            .map(|(target, value)| (target.as_str(), value.as_str()))
+            .collect();
+        let written = serde_json::to_vec(&plain).map(|kept| std::fs::write(file, kept));
+        if !matches!(written, Ok(Ok(()))) {
+            tracing::warn!("the trial's keys were not kept");
+        }
     }
 }
 
@@ -126,7 +184,7 @@ impl BankKeys for MemorySecretStore {
         if self.fail_writes.load(std::sync::atomic::Ordering::SeqCst) {
             return Err(SecretStoreError("the store refused the change".into()));
         }
-        self.blobs().remove(&bank_target(owner, bank));
+        self.forget(&bank_target(owner, bank));
         Ok(())
     }
 }
@@ -159,7 +217,7 @@ impl ConnectionSecrets for MemorySecretStore {
         owner: ProfileId,
         network: Network,
     ) -> Result<(), SecretStoreError> {
-        self.blobs().remove(&app_credentials_target(owner, network));
+        self.forget(&app_credentials_target(owner, network));
         Ok(())
     }
 
@@ -191,7 +249,7 @@ impl ConnectionSecrets for MemorySecretStore {
         owner: ProfileId,
         account: NetworkAccountId,
     ) -> Result<(), SecretStoreError> {
-        self.blobs().remove(&tokens_target(owner, account));
+        self.forget(&tokens_target(owner, account));
         Ok(())
     }
 
@@ -242,7 +300,7 @@ impl split::Blobs for MemorySecretStore {
     }
 
     fn remove_blob(&self, target: &str) -> Result<(), SecretStoreError> {
-        self.blobs().remove(target);
+        self.forget(target);
         Ok(())
     }
 }
@@ -427,7 +485,7 @@ impl SecretStore for MemorySecretStore {
         owner: ProfileId,
         provider: Provider,
     ) -> Result<Option<ApiKey>, SecretStoreError> {
-        Ok(self.keys().get(&(owner, provider)).cloned())
+        self.key(&credential_target(owner, provider), provider)
     }
 
     fn set(
@@ -436,12 +494,15 @@ impl SecretStore for MemorySecretStore {
         provider: Provider,
         key: &ApiKey,
     ) -> Result<(), SecretStoreError> {
-        self.keys().insert((owner, provider), key.clone());
+        self.keep(
+            credential_target(owner, provider),
+            Zeroizing::new(key.expose().to_owned()),
+        );
         Ok(())
     }
 
     fn delete(&self, owner: ProfileId, provider: Provider) -> Result<(), SecretStoreError> {
-        self.keys().remove(&(owner, provider));
+        self.forget(&credential_target(owner, provider));
         Ok(())
     }
 
@@ -451,12 +512,10 @@ impl SecretStore for MemorySecretStore {
         project: ProjectId,
         provider: Provider,
     ) -> Result<Option<ApiKey>, SecretStoreError> {
-        Ok(self
-            .project_keys
-            .lock()
-            .unwrap_or_else(|poisoned| poisoned.into_inner())
-            .get(&(owner, project, provider))
-            .cloned())
+        self.key(
+            &project_credential_target(owner, project, provider),
+            provider,
+        )
     }
 
     fn set_project_key(
@@ -469,10 +528,10 @@ impl SecretStore for MemorySecretStore {
         if self.fail_writes.load(std::sync::atomic::Ordering::SeqCst) {
             return Err(SecretStoreError("the store refused the write".into()));
         }
-        self.project_keys
-            .lock()
-            .unwrap_or_else(|poisoned| poisoned.into_inner())
-            .insert((owner, project, provider), key.clone());
+        self.keep(
+            project_credential_target(owner, project, provider),
+            Zeroizing::new(key.expose().to_owned()),
+        );
         Ok(())
     }
 
@@ -485,10 +544,7 @@ impl SecretStore for MemorySecretStore {
         if self.fail_writes.load(std::sync::atomic::Ordering::SeqCst) {
             return Err(SecretStoreError("the store refused the change".into()));
         }
-        self.project_keys
-            .lock()
-            .unwrap_or_else(|poisoned| poisoned.into_inner())
-            .remove(&(owner, project, provider));
+        self.forget(&project_credential_target(owner, project, provider));
         Ok(())
     }
 }

@@ -70,6 +70,7 @@ fn short_plan() -> RenderPlan {
                 depth: None,
                 slowed: None,
                 offset: std::time::Duration::ZERO,
+                last_frame: None,
                 finish: Finish::None,
             },
             VideoClip {
@@ -82,6 +83,7 @@ fn short_plan() -> RenderPlan {
                 depth: None,
                 slowed: None,
                 offset: std::time::Duration::ZERO,
+                last_frame: None,
                 finish: Finish::None,
             },
         ],
@@ -523,6 +525,7 @@ fn music_plan() -> RenderPlan {
             depth: None,
             slowed: None,
             offset: std::time::Duration::ZERO,
+            last_frame: None,
             finish: Finish::None,
         }],
         audio: vec![AudioTrack {
@@ -875,6 +878,7 @@ fn rough_cut_plan() -> RenderPlan {
                 depth: None,
                 slowed: None,
                 offset: std::time::Duration::ZERO,
+                last_frame: None,
                 finish: Finish::None,
             },
             VideoClip {
@@ -887,6 +891,7 @@ fn rough_cut_plan() -> RenderPlan {
                 depth: None,
                 slowed: None,
                 offset: std::time::Duration::ZERO,
+                last_frame: None,
                 finish: Finish::None,
             },
             VideoClip {
@@ -899,6 +904,7 @@ fn rough_cut_plan() -> RenderPlan {
                 depth: None,
                 slowed: None,
                 offset: std::time::Duration::ZERO,
+                last_frame: None,
                 finish: Finish::None,
             },
         ],
@@ -974,6 +980,7 @@ fn captioned_plan(style: CaptionStyle) -> RenderPlan {
             depth: None,
             slowed: None,
             offset: std::time::Duration::ZERO,
+            last_frame: None,
             finish: Finish::None,
         }],
         audio: Vec::new(),
@@ -1450,6 +1457,7 @@ fn renders_each_clip_through_its_crop_window_at_the_output_size() {
                 depth: None,
                 slowed: None,
                 offset: std::time::Duration::ZERO,
+                last_frame: None,
                 finish: Finish::None,
             }
         })
@@ -1464,6 +1472,7 @@ fn renders_each_clip_through_its_crop_window_at_the_output_size() {
         depth: None,
         slowed: None,
         offset: std::time::Duration::ZERO,
+        last_frame: None,
         finish: Finish::None,
     });
     let plan = RenderPlan {
@@ -1546,6 +1555,7 @@ fn transition_plan(kind: TransitionKind) -> RenderPlan {
                 depth: None,
                 slowed: None,
                 offset: std::time::Duration::ZERO,
+                last_frame: None,
                 finish: Finish::None,
             },
             VideoClip {
@@ -1562,6 +1572,7 @@ fn transition_plan(kind: TransitionKind) -> RenderPlan {
                 depth: None,
                 slowed: None,
                 offset: std::time::Duration::ZERO,
+                last_frame: None,
                 finish: Finish::None,
             },
         ],
@@ -1684,6 +1695,7 @@ fn panning_plan() -> RenderPlan {
             depth: None,
             slowed: None,
             offset: std::time::Duration::ZERO,
+            last_frame: None,
             finish: Finish::None,
         }],
         audio: Vec::new(),
@@ -1894,6 +1906,7 @@ fn a_slowed_clip_plays_over_its_whole_length_and_repeats_no_frame() {
             depth: None,
             slowed,
             offset: std::time::Duration::ZERO,
+            last_frame: None,
             finish: Finish::None,
         }],
         audio: Vec::new(),
@@ -1987,6 +2000,7 @@ fn a_slowed_clip_crossfades_with_stills_and_plain_clips() {
         depth: None,
         slowed: None,
         offset: std::time::Duration::ZERO,
+        last_frame: None,
         finish: Finish::None,
     };
     let plan = RenderPlan {
@@ -2738,6 +2752,7 @@ fn finished_plan(source: ClipSource, seconds: f64, framing: Framing, finish: Fin
             depth: None,
             slowed: None,
             offset: Duration::ZERO,
+            last_frame: None,
             finish,
         }],
         audio: Vec::new(),

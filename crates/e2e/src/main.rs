@@ -22,7 +22,7 @@ use bardo_domain::{
     AgentTask, AgentTaskError, ChannelDraft, ContentLanguage, Country, JobId, Network,
     NetworkAccountDraft, Provider,
 };
-use bardo_e2e::{JOB_PATIENCE, seed, wait_for};
+use bardo_e2e::{JOB_PATIENCE, files, measure, seed, wait_for};
 use bardo_storage::{DataPaths, Database};
 use serde_json::{Value, json};
 
@@ -44,7 +44,7 @@ mod shots;
 const USAGE: &str = "usage: bardo-e2e <state | save-keys | save-app-credentials | seed-channel \
                      | export-settings <file> <password> | import-settings <file> <password> \
                      | diagnostics <zip> | agent <on|off|start> | backup <zip> [media] \
-                     | restore <zip> | window-lock | seed-showcase \
+                     | restore <zip> [now] | window-lock | seed-showcase | stage <name> \
                      | check-shots <folder> | sheets <folder> <out> | proxies | edit-cut | cut-state \
                      | render <networks|all> [cancel-second] | wait-jobs \
                      | media-fixtures <folder> | import-media <file>... | export <networks|all> [title] \
@@ -53,7 +53,9 @@ const USAGE: &str = "usage: bardo-e2e <state | save-keys | save-app-credentials 
                      | capture <plan | prices | rehearse | run | gate | merge> \
                      | journeys <plan <out.json> <pass> <folder>... | report <folder>> \
                      | review <deal <run> <out> | again <out> | tally <out> | score <out>> \
-                     | look <theme> <style> <language> <size> | query <sql> | held>";
+                     | look <theme> <style> <language> <size> | query <sql> | write <sql> | held \
+                     | file <aside | back | remove | copy | move | spoil | grow> … | disk <fill | free> … \
+                     | windows-mode <light | dark> | wait <seconds> | measure <files> <folder> [<from>-<to>]>";
 
 /// The channel and account names `seed-channel` makes, which a diagnostic
 /// export must never show.
@@ -108,10 +110,38 @@ fn main() -> anyhow::Result<()> {
             &bardo_storage::default_database_path()?,
             sql,
         )?),
+        ("write", [sql]) => Some(look_at::write(
+            &bardo_storage::default_database_path()?,
+            sql,
+        )?),
         ("held", []) => Some(look_at::held(&bardo_storage::default_database_path()?)?),
         _ => None,
     };
     if let Some(out) = read {
+        println!("{}", serde_json::to_string_pretty(&out)?);
+        return Ok(());
+    }
+    // What happens to files beside Bardo, open or not.
+    let beside = match (command.as_str(), &args[1..]) {
+        ("file", words) => Some(files::file(words)?),
+        ("disk", words) => Some(files::disk(words)?),
+        ("windows-mode", [mode]) => Some(files::windows_mode(mode)?),
+        ("wait", [seconds]) => {
+            let seconds: f32 = seconds.parse().context("wait takes seconds")?;
+            anyhow::ensure!(
+                (0.0..=120.0).contains(&seconds),
+                "wait takes 0 to 120 seconds"
+            );
+            std::thread::sleep(std::time::Duration::from_secs_f32(seconds));
+            Some(serde_json::json!({ "waited": seconds }))
+        }
+        ("measure", [pattern, folder]) => Some(measure::measure(pattern, Path::new(folder), None)?),
+        ("measure", [pattern, folder, stretch]) => {
+            Some(measure::measure(pattern, Path::new(folder), Some(stretch))?)
+        }
+        _ => None,
+    };
+    if let Some(out) = beside {
         println!("{}", serde_json::to_string_pretty(&out)?);
         return Ok(());
     }
@@ -134,7 +164,20 @@ fn main() -> anyhow::Result<()> {
         ("backup", [zip]) => backup(&bardo, zip, false)?,
         ("backup", [zip, media]) if media == "media" => backup(&bardo, zip, true)?,
         ("restore", [zip]) => restore(&bardo, zip)?,
+        // In place at once, as the next start of Bardo would put it: for a
+        // journey that starts from the data of an older Bardo.
+        ("restore", [zip, now]) if now == "now" => {
+            let staged = restore(&bardo, zip)?;
+            drop(bardo);
+            let paths = DataPaths::local_default()?;
+            let outcome = bardo_storage::apply_pending_restore(&paths)
+                .with_context(|| format!("no restore was staged: {staged}"))?;
+            anyhow::ensure!(outcome.succeeded(), "the backup did not go in place");
+            println!("{}", serde_json::to_string_pretty(&staged)?);
+            return Ok(());
+        }
         ("seed-showcase", []) => seed::seed_showcase(&mut bardo, &DataPaths::local_default()?)?,
+        ("stage", [name]) => seed::stage::stage(&mut bardo, &DataPaths::local_default()?, name)?,
         ("look", [theme, style, language, size]) => {
             look_at::look(&mut bardo, [theme, style, language, size])?
         }
@@ -291,6 +334,19 @@ fn save_keys(bardo: &mut Bardo) -> anyhow::Result<Value> {
             .save_provider_key(provider, &key)
             .map_err(|error| anyhow!("saving the {} key: {error:?}", provider.code()))?;
         saved.insert(provider.code().to_owned(), json!(key));
+    }
+    // A project of the showcase notes a key of its own, and only notes it:
+    // without one, nothing it pays for can be asked.
+    for project in bardo.projects()? {
+        for status in bardo.project_keys(project.id) {
+            let provider = status.key.provider;
+            if matches!(status.key.state, KeyState::NotSet | KeyState::Saved { .. }) {
+                continue;
+            }
+            bardo
+                .save_project_key(project.id, provider, &fixture_key(provider, &profile))
+                .map_err(|error| anyhow!("the project's {} key: {error:?}", provider.code()))?;
+        }
     }
     Ok(json!({ "profile": profile, "keys": saved }))
 }

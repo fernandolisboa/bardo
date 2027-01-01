@@ -1,0 +1,268 @@
+about = "The header of a video: its settings, its menu and the counts beside the places"
+seed = "showcase"
+window = { width = 1260, height = 780 }
+every_look = false
+
+[[journey]]
+id = "video-cap"
+about = "Gives the video a cap of its own, leaves one unsaved and goes back to the usual one"
+
+[[journey.step]]
+do = "Open Videos"
+click = { name = "Videos", role = "tabitem" }
+until = [{ shows = { name = "New video", role = "button" } }]
+
+[[journey.step]]
+do = "Open a video"
+click = { name = "The probe that never came back", role = "button" }
+until = [{ shows = { starts = "Scenes · ", pt = "Cenas · ", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Point at the facts put away"
+hover = { contains = " more: ", role = "button" }
+until = [{ shows = { role = "tooltip" } }]
+evidence = [{ check = "S12.681" }]
+
+[[journey.step]]
+do = "Open its settings"
+click = { name = "Edit", nth = 1, role = "button" }
+until = [{ shows = { name = "Cap", role = "edit" } }]
+
+[[journey.step]]
+do = "Type a cap"
+fill = { field = { name = "Cap", role = "edit" }, text = "12.50" }
+until = [{ field = { name = "Cap", role = "edit" }, is = "12.50" }]
+
+[[journey.step]]
+do = "Save it"
+click = { name = "Save", role = "button" }
+until = [{ shows = { starts = "Use the default", pt = "Usar o padrão", role = "button" } }]
+evidence = [{ check = "S12.286" }]
+
+[[journey.step]]
+do = "Type another"
+fill = { field = { name = "Cap", role = "edit" }, text = "99" }
+until = [{ field = { name = "Cap", role = "edit" }, is = "99" }]
+
+[[journey.step]]
+do = "Close without saving"
+press = "escape"
+until = [{ hides = { name = "Cap", role = "edit" } }]
+
+[[journey.step]]
+do = "Open its settings again"
+click = { name = "Edit", nth = 1, role = "button" }
+until = [{ shows = { name = "Cap", role = "edit" } }]
+evidence = [
+    { check = "S12.286", expect = [{ field = { name = "Cap", role = "edit" }, holds = "12.5" }] },
+]
+
+[[journey.step]]
+do = "Use the default"
+only_the_picture = "the cap reads as it did"
+click = { starts = "Use the default", pt = "Usar o padrão", role = "button" }
+evidence = [{ check = "S12.286" }]
+
+[[journey.step]]
+do = "Press F1, which closes them"
+press = "f1"
+until = [
+    { hides = { name = "Cap", role = "edit" } },
+    { shows = { name = "Search or ask", role = "edit" } },
+]
+evidence = [{ check = "S12.291" }]
+
+[[journey.step]]
+do = "Go back to the video"
+click = { name = "Videos", role = "tabitem" }
+until = [{ shows = { starts = "Scenes · ", pt = "Cenas · ", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open its settings"
+click = { name = "Edit", nth = 1, role = "button" }
+until = [{ shows = { name = "Cap", role = "edit" } }]
+
+[[journey.step]]
+do = "Start the tour of the stage"
+press = "shift+f1"
+until = [
+    { hides = { name = "Cap", role = "edit" } },
+    { shows = { name = "Next", pt = "Próximo", role = "button" } },
+]
+evidence = [{ check = "S12.291" }]
+
+[[journey.step]]
+do = "Leave it"
+press = "escape"
+until = [{ hides = { name = "Next", pt = "Próximo", role = "button" } }]
+
+[[journey.step]]
+do = "Open its settings"
+click = { name = "Edit", nth = 1, role = "button" }
+until = [{ shows = { name = "Cap", role = "edit" } }]
+
+[[journey.step]]
+do = "Open Costs"
+click = { name = "Costs", role = "tabitem" }
+until = [
+    { hides = { name = "Cap", role = "edit" } },
+    { chosen = { name = "Costs", role = "tabitem" } },
+]
+evidence = [{ check = "S12.291" }]
+
+[[journey]]
+id = "video-menu"
+about = "Archives a video from its menu and brings it back, and asks to delete it"
+
+[[journey.step]]
+do = "Open Videos"
+click = { name = "Videos", role = "tabitem" }
+until = [{ shows = { name = "New video", role = "button" } }]
+
+[[journey.step]]
+do = "Open a video"
+click = { name = "The probe that never came back", role = "button" }
+until = [{ shows = { starts = "Scenes · ", pt = "Cenas · ", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open its menu"
+click = { name = "More actions", nth = 1, role = "button" }
+until = [{ shows = { name = "Archive…", role = "text" } }]
+evidence = [
+    { check = "S12.289", expect = [{ shows = { name = "Show folder", role = "text" } }, { shows = { name = "Delete…", role = "text" } }] },
+    { check = "Q748.01", expect = [{ shows = { name = "Show folder", role = "text" } }, { shows = { name = "Delete…", role = "text" } }] },
+]
+
+[[journey.step]]
+do = "Ask to archive it"
+click = { name = "Archive…", role = "text" }
+until = [{ shows = { name = "Archive", role = "button" } }]
+evidence = [{ check = "S12.289" }]
+
+[[journey.step]]
+do = "Archive it"
+click = { name = "Archive", role = "button" }
+until = [{ hides = { name = "Archive", role = "button" } }]
+evidence = [{ check = "S12.669" }]
+
+[[journey.step]]
+do = "Go back to the list"
+click = { name = "All videos", role = "button" }
+until = [{ shows = { name = "New video", role = "button" } }]
+
+[[journey.step]]
+do = "Open the menu of the list"
+click = { name = "More actions", role = "button" }
+until = [{ shows = { name = "Show archived", role = "text" } }]
+evidence = [{ check = "S12.289", expect = [{ shows = { name = "Show archived", role = "text" } }] }]
+
+[[journey.step]]
+do = "Show the archived"
+click = { name = "Show archived", role = "text" }
+until = [{ shows = { name = "The probe that never came back", role = "button" } }]
+
+[[journey.step]]
+do = "Open it"
+click = { name = "The probe that never came back", role = "button" }
+until = [{ shows = { starts = "Scenes · ", pt = "Cenas · ", role = "tabitem" } }]
+evidence = [{ check = "Q880.04" }]
+
+[[journey.step]]
+do = "Open its menu"
+click = { name = "More actions", nth = 1, role = "button" }
+until = [{ shows = { name = "Unarchive", role = "text" } }]
+evidence = [{ check = "S12.289", expect = [{ shows = { name = "Unarchive", role = "text" } }] }]
+
+[[journey.step]]
+do = "Close the menu"
+press = "escape"
+until = [{ hides = { name = "Unarchive", role = "text" } }]
+
+[[journey.step]]
+do = "Open the notices"
+click = { name = "See all", role = "button" }
+until = [{ shows = { name = "Unarchive", role = "button" } }]
+
+[[journey.step]]
+do = "Bring it back"
+click = { name = "Unarchive", role = "button" }
+until = [{ hides = { name = "Unarchive", role = "button" } }]
+evidence = [{ check = "Q880.04" }]
+
+[[journey.step]]
+do = "Open its menu"
+click = { name = "More actions", nth = 1, role = "button" }
+until = [{ shows = { name = "Delete…", role = "text" } }]
+
+[[journey.step]]
+do = "Ask to delete it"
+click = { name = "Delete…", role = "text" }
+until = [{ hides = { name = "Delete…", role = "text" } }]
+evidence = [{ check = "S12.289", expect = [{ shows = { name = "Cancel", role = "button" } }] }]
+
+[[journey]]
+id = "counts-follow"
+about = "Discards an idea and switches the project, and the numbers beside the places follow"
+
+[[journey.step]]
+do = "Open Ideas"
+click = { name = "Ideas", nth = 1, role = "tabitem" }
+until = [{ chosen = { name = "Ideas", nth = 1, role = "tabitem" } }]
+
+[[journey.step]]
+do = "Discard an idea"
+only_the_picture = "the number is a picture"
+click = { name = "Discard", nth = 1, role = "button" }
+evidence = [{ check = "S12.669" }]
+
+[[journey.step]]
+do = "Open the project switcher"
+click = { name = "Switch project", role = "button" }
+until = [{ shows = { name = "New project…", role = "button" } }]
+
+[[journey.step]]
+do = "Switch to another"
+click = { name = "Kitchen Lab", role = "radiobutton" }
+until = [{ hides = { name = "New project…", role = "button" } }]
+evidence = [{ check = "S12.669" }]
+
+[[journey.step]]
+do = "Open the project switcher"
+click = { name = "Switch project", role = "button" }
+until = [{ shows = { name = "New project…", role = "button" } }]
+
+[[journey.step]]
+do = "Close the project"
+click = { name = "No project", role = "radiobutton" }
+until = [{ hides = { name = "New project…", role = "button" } }]
+evidence = [{ check = "S12.669" }]
+
+[[journey]]
+id = "project-keys-menu"
+about = "Opens the project's keys from the switcher"
+
+[[journey.step]]
+do = "Open the project switcher"
+click = { name = "Switch project", role = "button" }
+until = [{ shows = { name = "New project…", role = "button" } }]
+
+[[journey.step]]
+do = "Open the project"
+click = { name = "Archives", role = "radiobutton" }
+until = [{ hides = { name = "New project…", role = "button" } }]
+
+[[journey.step]]
+do = "Open the project switcher"
+click = { name = "Switch project", role = "button" }
+until = [{ shows = { name = "New project…", role = "button" } }]
+
+[[journey.step]]
+do = "Open the menu of the open project"
+click = { name = "More actions", nth = 1, role = "button" }
+until = [{ shows = { name = "Keys and budgets…", role = "text" } }]
+
+[[journey.step]]
+do = "Open its keys"
+click = { name = "Keys and budgets…", role = "text" }
+until = [{ chosen = { name = "Settings", nth = 1, role = "tabitem" } }]
+evidence = [{ check = "S12.247" }]

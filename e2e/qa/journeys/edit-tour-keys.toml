@@ -1,0 +1,160 @@
+about = "The editor's tour by the keyboard alone in a window of 1000 x 700"
+seed = "showcase"
+window = { width = 1000, height = 700 }
+prepare = [["proxies"], ["wait-jobs"]]
+every_look = false
+
+[[journey]]
+id = "editor-tour-keys"
+about = "The arrows and Enter go through both parts and the playhead stays"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “The probe that never c”"
+type = "The probe that never c"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "The probe that never c" },
+    { shows = { name = "The probe that never came back", role = "text" } },
+]
+
+[[journey.step]]
+do = "Open “The probe that never came back”"
+click = { name = "The probe that never came back", role = "text" }
+until = [
+    { hides = { name = "Search or go to…", role = "edit" } },
+    { shows = { starts = "Edit · ", pt = "Edição · ", role = "tabitem" } },
+]
+
+[[journey.step]]
+do = "Open the editor"
+click = { starts = "Edit · ", pt = "Edição · ", role = "tabitem" }
+until = [
+    { shows = { name = "Review & render", role = "button" } },
+    { hides = { starts = "Publish · ", pt = "Publicação · ", role = "tabitem" } },
+]
+
+[[journey.step]]
+do = "Wait for its light copies"
+within = 90
+until = [{ hides = { starts = "Light copies ", pt = "Cópias leves ", role = "button" } }]
+
+[[journey.step]]
+do = "Move the playhead"
+only_the_picture = "the playhead goes ahead"
+press = "shift+right"
+evidence = [{ check = "Q877.05" }]
+
+[[journey.step]]
+do = "Start the tour"
+press = "shift+f1"
+until = [{ shows = { name = "Next", pt = "Próximo", role = "button" } }]
+evidence = [{ check = "Q877.05", expect = [{ shows = { name = "Next", pt = "Próximo", role = "button" } }] }]
+
+[[journey.step]]
+do = "Go to the next step (1)"
+only_the_picture = "the card goes to the next step"
+press = "right"
+evidence = [{ check = "Q877.05" }]
+
+[[journey.step]]
+do = "Go to the next step (1)"
+only_the_picture = "the card goes to the next step"
+press = "enter"
+evidence = [{ check = "Q877.05" }]
+
+[[journey.step]]
+do = "Go back a step"
+only_the_picture = "the card goes back"
+press = "left"
+evidence = [{ check = "Q877.05" }]
+
+[[journey.step]]
+do = "Go to the next step (1)"
+only_the_picture = "the card goes to the next step"
+press = "right"
+evidence = [{ check = "Q877.05" }]
+
+[[journey.step]]
+do = "Go to the next step (2)"
+only_the_picture = "the card goes to the next step"
+press = "right"
+evidence = [{ check = "Q877.05" }]
+
+[[journey.step]]
+do = "Go to the next step (3)"
+only_the_picture = "the card goes to the next step"
+press = "right"
+evidence = [{ check = "Q877.05" }]
+
+[[journey.step]]
+do = "Go to the next step (4)"
+only_the_picture = "the card goes to the next step"
+press = "right"
+evidence = [{ check = "Q877.05" }]
+
+[[journey.step]]
+do = "Go to the last step"
+press = "enter"
+until = [{ shows = { name = "Finish", role = "button" } }]
+evidence = [{ check = "Q877.05", expect = [{ shows = { name = "Finish", role = "button" } }] }]
+
+[[journey.step]]
+do = "Finish it"
+press = "enter"
+until = [
+    { hides = { name = "Finish", role = "button" } },
+    { shows = { name = "Editor tour, part 2", role = "button" } },
+]
+evidence = [{ check = "Q877.05", expect = [{ shows = { name = "Editor tour, part 2", role = "button" } }] }]
+
+[[journey.step]]
+do = "Start the second part"
+press = "shift+f1"
+until = [{ shows = { name = "Next", pt = "Próximo", role = "button" } }]
+evidence = [{ check = "Q877.05", expect = [{ shows = { name = "Next", pt = "Próximo", role = "button" } }] }]
+
+[[journey.step]]
+do = "Go to the next step (1)"
+only_the_picture = "the card goes to the next step"
+press = "right"
+evidence = [{ check = "Q877.05" }]
+
+[[journey.step]]
+do = "Go to the next step (2)"
+only_the_picture = "the card goes to the next step"
+press = "right"
+evidence = [{ check = "Q877.05" }]
+
+[[journey.step]]
+do = "Go to the next step (3)"
+only_the_picture = "the card goes to the next step"
+press = "right"
+evidence = [{ check = "Q877.05" }]
+
+[[journey.step]]
+do = "Go to the next step (4)"
+only_the_picture = "the card goes to the next step"
+press = "right"
+evidence = [{ check = "Q877.05" }]
+
+[[journey.step]]
+do = "Go to the next step (5)"
+only_the_picture = "the card goes to the next step"
+press = "right"
+evidence = [{ check = "Q877.05" }]
+
+[[journey.step]]
+do = "Go to the last step"
+press = "enter"
+until = [{ shows = { name = "Finish", role = "button" } }]
+evidence = [{ check = "Q877.05", expect = [{ shows = { name = "Finish", role = "button" } }] }]
+
+[[journey.step]]
+do = "Finish it"
+press = "enter"
+until = [{ hides = { name = "Finish", role = "button" } }]
+evidence = [{ check = "Q877.05", expect = [{ hides = { name = "Finish", role = "button" } }] }]

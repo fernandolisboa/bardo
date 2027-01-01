@@ -648,9 +648,12 @@ pub enum JobFailureKind {
     /// A scheduled job's time passed without it (Bardo was closed, or busy):
     /// it waits for the user to send it now or give it a new time.
     Missed,
-    /// Reading or writing files failed: a full disk, a folder gone, a
-    /// backup file that is not whole. Retrying fails until that changes.
+    /// Reading or writing files failed: a folder gone, a backup file that
+    /// is not whole. Retrying fails until that changes.
     Files,
+    /// The disk has no room left for what the job writes. Nothing already
+    /// made is lost, and a retry goes on once there is room.
+    DiskFull,
     /// The project's folder went away while the job ran (a drive
     /// unplugged, a share gone, #348): nothing was let go or drawn again.
     /// The job waits for the folder and goes on once it is back.
@@ -746,7 +749,7 @@ pub enum JobFailureKind {
 }
 
 impl JobFailureKind {
-    pub const ALL: [JobFailureKind; 39] = [
+    pub const ALL: [JobFailureKind; 40] = [
         JobFailureKind::Simulated,
         JobFailureKind::Unexpected,
         JobFailureKind::MissingKey,
@@ -764,6 +767,7 @@ impl JobFailureKind {
         JobFailureKind::Files,
         JobFailureKind::CutShort,
         JobFailureKind::Restored,
+        JobFailureKind::DiskFull,
         JobFailureKind::Checksum,
         JobFailureKind::OffScript,
         JobFailureKind::VisionModels,
@@ -809,6 +813,7 @@ impl JobFailureKind {
             JobFailureKind::FolderAway => "folder_away",
             JobFailureKind::CutShort => "cut_short",
             JobFailureKind::Restored => "restored",
+            JobFailureKind::DiskFull => "disk_full",
             JobFailureKind::Checksum => "checksum",
             JobFailureKind::OffScript => "off_script",
             JobFailureKind::VisionModels => "vision_models",
@@ -856,6 +861,7 @@ impl JobFailureKind {
             | JobFailureKind::Files
             | JobFailureKind::CutShort
             | JobFailureKind::Restored
+            | JobFailureKind::DiskFull
             | JobFailureKind::Checksum
             | JobFailureKind::OffScript
             | JobFailureKind::VisionModels
@@ -995,6 +1001,21 @@ impl FromStr for JobFailureKind {
     }
 }
 
+/// Whether `detail` is that of a write the disk had no room for: the
+/// system's error number (its words follow the system's language), or what
+/// SQLite and ffmpeg say.
+fn says_disk_full(detail: &str) -> bool {
+    let of_the_system: &[&str] = if cfg!(windows) {
+        &["(os error 112)", "(os error 39)"]
+    } else {
+        &["(os error 28)"]
+    };
+    of_the_system
+        .iter()
+        .chain(&["database or disk is full", "No space left on device"])
+        .any(|said| detail.contains(said))
+}
+
 /// A failed attempt.
 #[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]
 #[error("{}: {detail}", kind.code())]
@@ -1005,11 +1026,21 @@ pub struct JobFailure {
 }
 
 impl JobFailure {
+    /// A failure of `kind`. One that would only say that something inside
+    /// Bardo, a file or ffmpeg failed says that the disk is full instead,
+    /// when the detail does.
     pub fn new(kind: JobFailureKind, detail: impl Into<String>) -> Self {
-        Self {
+        let detail = detail.into();
+        let vague = matches!(
             kind,
-            detail: detail.into(),
-        }
+            JobFailureKind::Unexpected | JobFailureKind::Files | JobFailureKind::Media
+        );
+        let kind = if vague && says_disk_full(&detail) {
+            JobFailureKind::DiskFull
+        } else {
+            kind
+        };
+        Self { kind, detail }
     }
 
     pub fn unexpected(detail: impl Into<String>) -> Self {
@@ -1718,6 +1749,32 @@ pub trait JobRepository: Send + Sync {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_failure_for_want_of_room_says_the_disk_is_full() {
+        let number = if cfg!(windows) { 112 } else { 28 };
+        let system = std::io::Error::from_raw_os_error(number).to_string();
+        for detail in [
+            format!("project file scene.png: {system}"),
+            "storage failed: database or disk is full".to_owned(),
+            "ffmpeg: Error writing trailer: No space left on device".to_owned(),
+        ] {
+            for kind in [
+                JobFailureKind::Unexpected,
+                JobFailureKind::Files,
+                JobFailureKind::Media,
+            ] {
+                let failure = JobFailure::new(kind, detail.clone());
+                assert_eq!(failure.kind, JobFailureKind::DiskFull, "{detail}");
+                assert_eq!(failure.detail, detail);
+            }
+        }
+        // What a provider says of itself stays the provider's.
+        let declined = JobFailure::new(JobFailureKind::RequestFailed, "No space left on device");
+        assert_eq!(declined.kind, JobFailureKind::RequestFailed);
+        let gone = JobFailure::new(JobFailureKind::Files, "scene.png is not there");
+        assert_eq!(gone.kind, JobFailureKind::Files);
+    }
 
     #[test]
     fn a_limit_with_its_reason_fails_the_job_by_that_reason() {

@@ -1,0 +1,91 @@
+about = "An AI bridge beside found media with a person in it"
+seed = "showcase"
+window = { width = 1600, height = 960 }
+prepare = [["save-keys"], ["stage", "clips"]]
+cassettes = ["commons-picture-file"]
+every_look = false
+
+[[journey]]
+id = "found-person"
+about = "A scene shows a picture the review flagged for a person: the panel says why and lists no model"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “The probe that never c”"
+type = "The probe that never c"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "The probe that never c" },
+    { shows = { name = "The probe that never came back", role = "text" } },
+]
+
+[[journey.step]]
+do = "Open “The probe that never came back”"
+click = { name = "The probe that never came back", role = "text" }
+until = [
+    { hides = { name = "Search or go to…", role = "edit" } },
+    { shows = { starts = "Edit · ", pt = "Edição · ", role = "tabitem" } },
+]
+
+[[journey.step]]
+do = "Open its media"
+click = { name = "Media", pt = "Mídia", role = "button" }
+until = [{ shows = { name = "Search the banks", role = "button" } }]
+
+[[journey.step]]
+do = "Approve the clean room"
+only_the_picture = "it downloads"
+click = { name = "Approve", role = "button", nth = 2 }
+
+[[journey.step]]
+do = "Wait for its file"
+within = 60
+until = [{ query = "SELECT state FROM job WHERE kind='media_download' ORDER BY rowid DESC LIMIT 1", is = "done" }]
+
+[[journey.step]]
+do = "Open its Scenes"
+click = { starts = "Scenes · ", pt = "Cenas · ", role = "tabitem" }
+until = [{ chosen = { starts = "Scenes · ", pt = "Cenas · ", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open scene 1"
+click = { starts = "1 · In 1977", role = "listitem" }
+until = [{ chosen = { starts = "1 · In 1977", role = "listitem" } }]
+
+[[journey.step]]
+do = "Show found media"
+click = { name = "Found media", role = "button" }
+until = [{ chosen = { name = "Found media", role = "button" } }]
+
+[[journey.step]]
+do = "Pick the clean room"
+click = { starts = "3 · Picture", role = "button" }
+until = [{ chosen = { starts = "3 · Picture", role = "button" } }]
+evidence = [{ check = "S12.592", expect = [{ chosen = { starts = "3 · Picture", role = "button" } }] }]
+
+[[journey.step]]
+do = "Open the editor"
+click = { starts = "Edit · ", pt = "Edição · ", role = "tabitem" }
+until = [
+    { shows = { name = "Review & render", role = "button" } },
+    { hides = { starts = "Publish · ", pt = "Publicação · ", role = "tabitem" } },
+]
+
+[[journey.step]]
+do = "Pick the clip after it"
+click = { name = "Scene 2", role = "listitem" }
+until = [{ chosen = { name = "Scene 2", role = "listitem" } }]
+
+[[journey.step]]
+do = "Roll to the bridge"
+only_the_picture = "the bridge is in sight"
+wheel = { over = { role = "window", at = [0.87, 0.42] }, notches = -4 }
+
+[[journey.step]]
+do = "Open the bridge"
+click = { name = "Smooth with AI", role = "button" }
+until = [{ hides = { name = "Smooth with AI", role = "button" } }]
+evidence = [{ check = "S12.592", expect = [{ hides = { name = "Smooth with AI", role = "button" } }] }]

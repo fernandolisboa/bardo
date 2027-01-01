@@ -60,9 +60,12 @@ sealed class Tree : IDisposable
         object? Property(FlaUI.Core.Identifiers.PropertyId id) =>
             element.FrameworkAutomationElement.TryGetPropertyValue(id, out var value) ? value : null;
         var of = automation.PropertyLibrary;
-        var state = does.Contains("toggle") ? Property(of.Toggle.ToggleState)?.ToString()
+        // Windows gives a state as its number.
+        string? Named<T>(FlaUI.Core.Identifiers.PropertyId id) where T : struct, Enum =>
+            Property(id) is { } value ? Enum.GetName(typeof(T), Convert.ToInt32(value)) : null;
+        var state = does.Contains("toggle") ? Named<FlaUI.Core.Definitions.ToggleState>(of.Toggle.ToggleState)
             : does.Contains("select") ? (Property(of.SelectionItem.IsSelected) is true ? "selected" : "not selected")
-            : does.Contains("expand") ? Property(of.ExpandCollapse.ExpandCollapseState)?.ToString() : null;
+            : does.Contains("expand") ? Named<FlaUI.Core.Definitions.ExpandCollapseState>(of.ExpandCollapse.ExpandCollapseState) : null;
         return new Node(depth, is_.ControlType.ValueOrDefault.ToString(), is_.Name.ValueOrDefault ?? "", is_.AutomationId.ValueOrDefault ?? "",
             box.X - origin.X, box.Y - origin.Y, box.Width, box.Height,
             is_.IsEnabled.ValueOrDefault, is_.IsOffscreen.ValueOrDefault, is_.IsKeyboardFocusable.ValueOrDefault, is_.HasKeyboardFocus.ValueOrDefault,
@@ -77,7 +80,13 @@ sealed class Tree : IDisposable
         void Walk(AutomationElement element, int depth)
         {
             nodes.Add(Read(element, depth, origin));
-            foreach (var child in element.CachedChildren) Walk(child, depth + 1);
+            foreach (var child in element.CachedChildren)
+            {
+                // Windows' own bar is there at times, drawn by nobody: its
+                // buttons have the names of Bardo's.
+                if (depth == 0 && child.Properties.AutomationId.ValueOrDefault == "TitleBar") continue;
+                Walk(child, depth + 1);
+            }
         }
         using (everything.Activate())
         {
@@ -112,6 +121,8 @@ sealed class Tree : IDisposable
     /// The nodes `target` names, in the tree's order.
     public static List<Node> Find(List<Node> nodes, Target target)
     {
+        // To UI Automation a dialog is a window too: the role alone is Bardo's.
+        if (target is { Role: "window", Name: null, Starts: null, Contains: null }) return [nodes[0]];
         IEnumerable<Node> among = nodes;
         if (target.Within is { } outer)
         {
@@ -123,6 +134,7 @@ sealed class Tree : IDisposable
         var found = among.Where(node =>
             (target.Name is null || node.Name == target.Name)
             && (target.Starts is null || node.Name.StartsWith(target.Starts, StringComparison.Ordinal))
+            && (target.Contains is null || node.Name.Contains(target.Contains, StringComparison.Ordinal))
             && (target.Role is null || node.Type.Equals(target.Role, StringComparison.OrdinalIgnoreCase))).ToList();
         if (target.Nth is not { } nth) return found;
         return nth <= found.Count ? [found[nth - 1]] : [];

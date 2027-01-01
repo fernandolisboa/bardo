@@ -219,6 +219,23 @@ The first ticket was a **spike** that settled this on `windows-latest`. Real inp
 - `bardo.exe` and `bardo-e2e.exe` are behind a firewall rule, proved in each job by a blocked copy of `curl`.
 - The bounds the QA build was to report for controls outside the tree were not needed: since #529 every control has a name, and `at` reaches a part of one.
 
+**As built (#533).**
+
+- `e2e/qa/local/` plays the same plan on Linux, for writing journeys: it reads Bardo's tree over AT-SPI and acts with `xdotool`. It gives no evidence. For it, and only on systems other than Windows, the QA build keeps its stand-in keys in a file of the run.
+- A journey may be kept to some looks (`only_in`, `not_in`), and the four looks that exist for pictures alone (pt-BR, 90%, 125%, 640 px) play only the journeys with such a picture.
+- An action that has to do nothing (a shortcut that is off, a click the tour keeps) says `nothing_happens`, and the runner compares the whole tree before and after it.
+- The title bar and the borders are Windows' own, so a journey reaches them by their place on the window and reads the window itself: maximized, minimized, half of the screen, moved, or its size.
+- Where what matters is outside the window (its place on the screen, Explorer, Bardo closed), the evidence says `screen = true` and is a picture of the whole screen.
+- Every option of an open select has its name in the tree, so a journey picks one as a user does.
+
+**As built (#536).**
+
+- The journeys of the editor and of Render start from stages (`bardo-e2e stage <name>`), which make in Rust what takes days of use: forty minutes in 180 scenes, an ad with its cut, videos ready to be run ahead, films to import.
+- What is proved in a file Bardo made is measured: `bardo-e2e measure` writes frames, a picture, the loudness and the silences of each file, which go to the reviewers in place of a film they would have to hear.
+- A full disk, a file out of reach, a model that is missing and Windows' own light and dark mode are commands a journey runs beside an open Bardo.
+- A check about a file of the version before starts from data that version made (`e2e/qa/profiles/0.9.0`), never from a copy written by hand.
+- Ten checks no journey can answer moved: five are proved by CI's tests, four need a person's hardware and one a paid account.
+
 ### Computer use beside the driver
 
 A computer-use agent (a model that looks at screenshots and answers with mouse and keyboard actions) needs no accessibility tree, which is the driver's main risk. It does not replace the scripted driver for the whole pass:
@@ -512,3 +529,6 @@ In order; each is one pull request unless it says otherwise.
 15. **The pass:** run, review, file bugs, write the verdict table, close the regression issues.
 16. **The manual regression's kit:** `bardo-hardware-kit.zip` and its workflow (`e2e/kit/`), and #226 printed again from `manual.toml` just before the pass.
 17. *(Optional, after the pass)* **Exploratory agent** on the runner.
+18. **Journeys: clips and Highlights** (#1036), **19. styles, products and the brief** (#1037), **20. world, narrators, script and narration** (#1038), **21. settings, Jobs, Costs and the shared places** (#1039).
+
+Items 6 and 8 had two thirds of the checks between them, over every screen. Item 6 keeps what its line names; the rest went by place to the journey items above and to items 18 to 21, so that two groups never write journeys for the same screen. The dossier went to item 7, item 8 keeps the scenes. The `ticket` of each check in the catalog is what counts.

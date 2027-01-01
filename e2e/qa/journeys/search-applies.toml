@@ -1,0 +1,600 @@
+about = "Search or go to…: what it changes at once, and what it never starts by itself"
+seed = "showcase"
+window = { width = 1260, height = 780 }
+every_look = false
+
+[[journey]]
+id = "search-applies-looks"
+about = "Changes the style, the theme, the accent, the density and the size from the search"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “palco”"
+type = "palco"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "palco" },
+    { shows = { name = "Interface style: Palco", role = "text" } },
+    { hides = { name = "World", role = "text" } },
+]
+
+[[journey.step]]
+do = "Pick “Interface style: Palco”"
+press = "enter"
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+evidence = [
+    { check = "S12.850", expect = [{ query = "SELECT ui_style FROM user_profile", is = "palco" }] },
+]
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for it again"
+type = "palco"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "palco" },
+    { shows = { name = "Interface style: Palco", role = "text" } },
+    { hides = { name = "World", role = "text" } },
+]
+evidence = [{ check = "S12.850" }]
+
+[[journey.step]]
+do = "Empty the field"
+press = "escape"
+until = [{ field = { name = "Search or go to…", role = "edit" }, is = "" }]
+
+[[journey.step]]
+do = "Close it"
+press = "escape"
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “dark”"
+type = "dark"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "dark" },
+    { shows = { name = "Mode: Dark", role = "text" } },
+    { hides = { name = "World", role = "text" } },
+]
+
+[[journey.step]]
+do = "Pick “Mode: Dark”"
+press = "enter"
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+evidence = [
+    { check = "S12.850", expect = [{ query = "SELECT ui_theme FROM user_profile", holds = "dark:" }] },
+]
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for it again"
+type = "dark"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "dark" },
+    { shows = { name = "Mode: Dark", role = "text" } },
+    { hides = { name = "World", role = "text" } },
+]
+evidence = [{ check = "S12.850" }]
+
+[[journey.step]]
+do = "Empty the field"
+press = "escape"
+until = [{ field = { name = "Search or go to…", role = "edit" }, is = "" }]
+
+[[journey.step]]
+do = "Close it"
+press = "escape"
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “graphite”"
+type = "graphite"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "graphite" },
+    { shows = { name = "Theme: Graphite", role = "text" } },
+    { hides = { name = "World", role = "text" } },
+]
+
+[[journey.step]]
+do = "Pick “Theme: Graphite”"
+press = "enter"
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+evidence = [
+    { check = "S12.850", expect = [{ query = "SELECT ui_theme FROM user_profile", holds = "graphite" }] },
+]
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for it again"
+type = "graphite"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "graphite" },
+    { shows = { name = "Theme: Graphite", role = "text" } },
+    { hides = { name = "World", role = "text" } },
+]
+evidence = [{ check = "S12.850" }]
+
+[[journey.step]]
+do = "Empty the field"
+press = "escape"
+until = [{ field = { name = "Search or go to…", role = "edit" }, is = "" }]
+
+[[journey.step]]
+do = "Close it"
+press = "escape"
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “violet”"
+type = "violet"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "violet" },
+    { shows = { name = "Accent: Violet", role = "text" } },
+    { hides = { name = "World", role = "text" } },
+]
+
+[[journey.step]]
+do = "Pick “Accent: Violet”"
+press = "enter"
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+evidence = [
+    { check = "S12.850", expect = [{ query = "SELECT ui_accent FROM user_profile", is = "violet" }] },
+]
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for it again"
+type = "violet"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "violet" },
+    { shows = { name = "Accent: Violet", role = "text" } },
+    { hides = { name = "World", role = "text" } },
+]
+evidence = [{ check = "S12.850" }]
+
+[[journey.step]]
+do = "Empty the field"
+press = "escape"
+until = [{ field = { name = "Search or go to…", role = "edit" }, is = "" }]
+
+[[journey.step]]
+do = "Close it"
+press = "escape"
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “spacious”"
+type = "spacious"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "spacious" },
+    { shows = { name = "Density: Spacious", role = "text" } },
+    { hides = { name = "World", role = "text" } },
+]
+
+[[journey.step]]
+do = "Pick “Density: Spacious”"
+press = "enter"
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+evidence = [
+    { check = "S12.850", expect = [{ query = "SELECT ui_density FROM user_profile", is = "spacious" }] },
+]
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for it again"
+type = "spacious"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "spacious" },
+    { shows = { name = "Density: Spacious", role = "text" } },
+    { hides = { name = "World", role = "text" } },
+]
+evidence = [{ check = "S12.850" }]
+
+[[journey.step]]
+do = "Empty the field"
+press = "escape"
+until = [{ field = { name = "Search or go to…", role = "edit" }, is = "" }]
+
+[[journey.step]]
+do = "Close it"
+press = "escape"
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “interface size 125”"
+type = "interface size 125"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "interface size 125" },
+    { shows = { name = "Interface size: 125%", role = "text" } },
+    { hides = { name = "World", role = "text" } },
+]
+
+[[journey.step]]
+do = "Pick “Interface size: 125%”"
+press = "enter"
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+evidence = [
+    { check = "S12.879", expect = [{ query = "SELECT ui_size FROM user_profile", is = "125" }] },
+]
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for it again"
+type = "interface size 125"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "interface size 125" },
+    { shows = { name = "Interface size: 125%", role = "text" } },
+    { hides = { name = "World", role = "text" } },
+]
+evidence = [{ check = "S12.879" }]
+
+[[journey.step]]
+do = "Empty the field"
+press = "escape"
+until = [{ field = { name = "Search or go to…", role = "edit" }, is = "" }]
+
+[[journey.step]]
+do = "Close it"
+press = "escape"
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “interface size 100”"
+type = "interface size 100"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "interface size 100" },
+    { shows = { name = "Interface size: 100%", role = "text" } },
+    { hides = { name = "World", role = "text" } },
+]
+
+[[journey.step]]
+do = "Pick “Interface size: 100%”"
+press = "enter"
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+evidence = [
+    { check = "S12.879", expect = [{ query = "SELECT ui_size FROM user_profile", is = "100" }] },
+]
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for it again"
+type = "interface size 100"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "interface size 100" },
+    { shows = { name = "Interface size: 100%", role = "text" } },
+    { hides = { name = "World", role = "text" } },
+]
+evidence = [{ check = "S12.879" }]
+
+[[journey.step]]
+do = "Empty the field"
+press = "escape"
+until = [{ field = { name = "Search or go to…", role = "edit" }, is = "" }]
+
+[[journey.step]]
+do = "Close it"
+press = "escape"
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “appearance…”"
+type = "appearance…"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "appearance…" },
+    { shows = { name = "Appearance…", role = "text" } },
+    { hides = { name = "World", role = "text" } },
+]
+
+[[journey.step]]
+do = "Open it"
+press = "enter"
+until = [{ shows = { name = "Density", role = "group" } }]
+evidence = [{ check = "S12.850", expect = [{ shows = { name = "Accent", role = "group" } }] }]
+
+[[journey]]
+id = "search-paid"
+about = "Picks a paid action, which the screen asks about first"
+
+[[journey.step]]
+do = "Open Videos"
+click = { name = "Videos", role = "tabitem" }
+until = [{ shows = { name = "New video", role = "button" } }]
+
+[[journey.step]]
+do = "Open “The probe that never came back”"
+click = { name = "The probe that never came back", role = "button" }
+until = [{ shows = { starts = "Scenes · ", pt = "Cenas · ", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open its scenes"
+click = { starts = "Scenes · ", pt = "Cenas · ", role = "tabitem" }
+until = [{ chosen = { starts = "Scenes · ", pt = "Cenas · ", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “plan again”"
+type = "plan again"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "plan again" },
+    { shows = { name = "Plan again", role = "text" } },
+    { hides = { name = "Show folder", role = "text" } },
+]
+evidence = [{ check = "S12.847" }]
+
+[[journey.step]]
+do = "Pick it"
+press = "enter"
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+evidence = [
+    { check = "S12.847", expect = [{ query = "SELECT COUNT(*) FROM job WHERE kind IN ('scene_plan', 'scene_images') AND state IN ('queued', 'running')", is = "0" }] },
+]
+
+[[journey]]
+id = "search-asks"
+about = "Hands a question to Ask Bardo without sending it, and opens a section of the guide"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write a question"
+type = "how do I render"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "how do I render" },
+    { shows = { name = "Ask Bardo: “how do I render”", role = "text" } },
+    { hides = { name = "World", role = "text" } },
+]
+evidence = [{ check = "S12.851" }]
+
+[[journey.step]]
+do = "Pick the question"
+click = { name = "Ask Bardo: “how do I render”", role = "text" }
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+evidence = [
+    { check = "S12.851", expect = [{ query = "SELECT COUNT(*) FROM job WHERE kind = 'help_question' AND state IN ('queued', 'running')", is = "0" }, { field = { name = "Search or ask", role = "edit" }, holds = "how do I render" }] },
+]
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write a subject of the guide"
+type = "interface size"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "interface size" },
+    { shows = { name = "Interface size", role = "text" } },
+    { hides = { name = "World", role = "text" } },
+]
+
+[[journey.step]]
+do = "Pick its section"
+click = { name = "Interface size", role = "text" }
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+evidence = [
+    { check = "S12.851", expect = [{ shows = { name = "The places of Settings", role = "button" } }] },
+]
+
+[[journey]]
+id = "search-gives-way"
+about = "Closes at a click elsewhere, and lets every panel and shortcut through"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Click outside the list"
+click = { name = "Overview", role = "tabitem" }
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+evidence = [
+    { check = "S12.852", expect = [{ hides = { name = "Search or go to…", role = "edit" } }] },
+]
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Open the project switcher"
+click = { name = "Switch project", role = "button" }
+until = [
+    { hides = { name = "Search or go to…", role = "edit" } },
+    { shows = { name = "New project…", role = "button" } },
+]
+evidence = [{ check = "S12.852" }]
+
+[[journey.step]]
+do = "Open the search over it"
+press = "ctrl+k"
+until = [
+    { shows = { name = "Search or go to…", role = "edit" } },
+    { hides = { name = "New project…", role = "button" } },
+]
+evidence = [
+    { check = "Q870.04", expect = [{ hides = { name = "New project…", role = "button" } }] },
+]
+
+[[journey.step]]
+do = "Write"
+type = "wor"
+until = [{ field = { name = "Search or go to…", role = "edit" }, is = "wor" }]
+evidence = [
+    { check = "Q870.04", expect = [{ field = { name = "Search or go to…", role = "edit" }, is = "wor" }] },
+]
+
+[[journey.step]]
+do = "Empty the field"
+press = "escape"
+until = [{ field = { name = "Search or go to…", role = "edit" }, is = "" }]
+
+[[journey.step]]
+do = "Close it"
+press = "escape"
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+evidence = [
+    { check = "Q870.04", expect = [{ hides = { name = "New project…", role = "button" } }] },
+]
+
+[[journey.step]]
+do = "Open the project switcher"
+click = { name = "Switch project", role = "button" }
+until = [{ shows = { name = "New project…", role = "button" } }]
+
+[[journey.step]]
+do = "Open the menu of the open project"
+click = { name = "More actions", role = "button", nth = 1 }
+until = [{ shows = { name = "Show folder", role = "text" } }]
+
+[[journey.step]]
+do = "Open the search over both"
+press = "ctrl+k"
+until = [
+    { shows = { name = "Search or go to…", role = "edit" } },
+    { hides = { name = "New project…", role = "button" } },
+]
+evidence = [
+    { check = "Q870.04", expect = [{ hides = { name = "New project…", role = "button" } }] },
+]
+
+[[journey.step]]
+do = "Open the Appearance panel"
+click = { name = "Appearance", role = "button" }
+until = [
+    { hides = { name = "Search or go to…", role = "edit" } },
+    { shows = { name = "Density", role = "group" } },
+]
+evidence = [{ check = "S12.852" }]
+
+[[journey.step]]
+do = "Open the search over it"
+press = "ctrl+k"
+until = [
+    { shows = { name = "Search or go to…", role = "edit" } },
+    { hides = { name = "Density", role = "group" } },
+]
+evidence = [{ check = "Q870.04", expect = [{ hides = { name = "Density", role = "group" } }] }]
+
+[[journey.step]]
+do = "Open the jobs"
+click = { name = "No jobs in progress", role = "button" }
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+evidence = [{ check = "S12.852" }]
+
+[[journey.step]]
+do = "Open the search over them"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Press F1"
+press = "f1"
+until = [
+    { hides = { name = "Search or go to…", role = "edit" } },
+    { shows = { name = "Search or ask", role = "edit" } },
+]
+evidence = [{ check = "S12.852" }]
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Press Ctrl+F1"
+press = "ctrl+f1"
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+evidence = [{ check = "S12.852" }]
+
+[[journey.step]]
+do = "Go to Costs"
+click = { name = "Costs", role = "tabitem" }
+until = [{ chosen = { name = "Costs", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Press Shift+F1"
+press = "shift+f1"
+until = [
+    { hides = { name = "Search or go to…", role = "edit" } },
+    { shows = { name = "Next", role = "button" } },
+]
+evidence = [{ check = "S12.852" }]

@@ -1,0 +1,132 @@
+about = "The footage map in every look: unread, with a stretch marked, being read, read, and with a search"
+seed = "showcase"
+window = { width = 1260, height = 780 }
+prepare = [["stage", "map"], ["save-keys"], ["proxies"], ["wait-jobs"]]
+cassettes = ["elevenlabs-crew"]
+minutes = 12
+
+[[journey]]
+id = "look-map"
+about = "A film of twenty minutes unread and marked, and the crew's read and searched"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “The probe that never c”"
+type = "The probe that never c"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "The probe that never c" },
+    { shows = { name = "The probe that never came back", role = "text" } },
+]
+
+[[journey.step]]
+do = "Open “The probe that never came back”"
+click = { name = "The probe that never came back", role = "text" }
+until = [
+    { hides = { name = "Search or go to…", role = "edit" } },
+    { shows = { starts = "Edit · ", pt = "Edição · ", role = "tabitem" } },
+]
+
+[[journey.step]]
+do = "Open the editor"
+click = { starts = "Edit · ", pt = "Edição · ", role = "tabitem" }
+until = [
+    { shows = { name = "Review & render", role = "button" } },
+    { hides = { starts = "Publish · ", pt = "Publicação · ", role = "tabitem" } },
+]
+
+[[journey.step]]
+do = "Open Media"
+click = { name = "Media", role = "radiobutton" }
+until = [{ chosen = { name = "Media", role = "radiobutton" } }]
+
+[[journey.step]]
+do = "Open the map of A night at the dish.mp4"
+click = { name = "Open the map", above = { name = "Split (S)", role = "button" }, role = "button", nth = 5 }
+until = [{ shows = { name = "Close the map", role = "button" } }]
+evidence = [{ check = "Q477.07", look = true }]
+
+[[journey.step]]
+do = "Mark where it starts"
+press = "i"
+until = [{ shows = { name = "Clear the selection", role = "button" } }]
+
+[[journey.step]]
+do = "A second forward"
+only_the_picture = "the film goes forward a second"
+press = "right"
+
+[[journey.step]]
+do = "A second forward"
+only_the_picture = "the film goes forward a second"
+press = "right"
+
+[[journey.step]]
+do = "A second forward"
+only_the_picture = "the film goes forward a second"
+press = "right"
+
+[[journey.step]]
+do = "Mark where it ends"
+only_the_picture = "the stretch has its end"
+press = "o"
+evidence = [{ check = "Q477.07", look = true }]
+
+[[journey.step]]
+do = "Bring the button in sight"
+only_the_picture = "the map rolls to its button"
+hover = { name = "Add to the cut", role = "button" }
+evidence = [{ check = "Q477.07", look = true }]
+
+[[journey.step]]
+do = "Close the map"
+click = { name = "Close the map", role = "button" }
+until = [{ hides = { name = "Close the map", role = "button" } }]
+
+[[journey.step]]
+do = "Open the map of Five minutes with the crew.mp4"
+click = { name = "Open the map", above = { name = "Split (S)", role = "button" }, role = "button", nth = 6 }
+until = [{ shows = { name = "Close the map", role = "button" } }]
+
+[[journey.step]]
+do = "Read it"
+click = { starts = "Read speech and shots", pt = "Ler falas e cortes de câmera", role = "button" }
+until = [{ hides = { starts = "Read speech and shots", pt = "Ler falas e cortes de câmera", role = "button" } }]
+evidence = [{ check = "Q477.07", look = true }]
+
+[[journey.step]]
+do = "Wait for the reading"
+within = 90
+until = [
+    { shows = { name = "Search what is said", role = "edit" } },
+    { query = "SELECT state FROM job WHERE kind='source_reading' ORDER BY rowid DESC LIMIT 1", is = "done" },
+]
+evidence = [{ check = "Q477.07", look = true }]
+
+[[journey.step]]
+do = "Look for a word"
+fill = { field = { name = "Search what is said", role = "edit" }, text = "signal" }
+until = [
+    { field = { name = "Search what is said", role = "edit" }, is = "signal" },
+    { shows = { name = "Next", pt = "Próxima", role = "button" } },
+]
+evidence = [{ check = "Q477.07", look = true }]
+
+[[journey.step]]
+do = "Go to the next place"
+only_the_picture = "the next place is in sight"
+click = { name = "Next", pt = "Próxima", role = "button" }
+evidence = [{ check = "Q477.07", look = true }]
+
+[[journey.step]]
+do = "Go down the list"
+only_the_picture = "the list rolls to its end"
+wheel = { over = { role = "window", at = [0.8, 0.53] }, notches = -60 }
+
+[[journey.step]]
+do = "Let its pictures come"
+harness = ["wait", "4"]
+evidence = [{ check = "Q477.07", look = true }]

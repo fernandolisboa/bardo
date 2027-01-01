@@ -7,7 +7,7 @@ use crate::timeline::tests::{image, ms, narration, plan, scene};
 use crate::{
     AspectRatio, ElementMotion, Entrance, Finish, Framing, Motion, MotionKind, MotionStrength,
     Picture, StillLimit, StillLimits, StillStretch, Timeline, Transition, TransitionKind,
-    VideoFormat, VideoItem, VideoMeasures, VideoSource, style_still_limit,
+    VideoFormat, VideoItem, VideoMeasures, VideoSource, frame_at, frame_time, style_still_limit,
 };
 
 const LIMIT: Duration = Duration::from_secs(5);
@@ -266,4 +266,19 @@ fn a_stretch_that_reads_as_long_as_the_limit_is_not_listed() {
     assert_eq!(found(5_000), 0);
     assert_eq!(found(5_049), 0, "it reads 5.0 s");
     assert_eq!(found(5_050), 1);
+}
+
+/// An element settles between two frames; a playhead sent to where the
+/// stretch starts stands on the first of them, and its row is lit.
+#[test]
+fn a_playhead_sent_to_a_stretch_is_on_it() {
+    let stretch = StillStretch {
+        at: Duration::from_millis(13_850),
+        length: Duration::from_millis(12_150),
+    };
+    let sent = frame_time(frame_at(stretch.at));
+    assert!(sent < stretch.at);
+    assert!(stretch.holds(sent));
+    assert!(!stretch.holds(frame_time(frame_at(stretch.at) - 1)));
+    assert!(!stretch.holds(stretch.end()));
 }

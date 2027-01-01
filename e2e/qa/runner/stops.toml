@@ -59,6 +59,21 @@ press = "f8"
 only_the_picture = "the runner has to notice that it does not"
 
 [[journey]]
+id = "runner-stop-something-happens"
+about = "Says twice that nothing happens, and is right once"
+must_stop = "something happened"
+
+[[journey.step]]
+do = "Press a key that does nothing"
+press = "f8"
+nothing_happens = "no place has it"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+nothing_happens = "the runner has to notice that it does"
+
+[[journey]]
 id = "runner-stop-broken-check"
 about = "Expects of a check what is not so"
 must_stop = "still shows"

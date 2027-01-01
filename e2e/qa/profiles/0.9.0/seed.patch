@@ -1,0 +1,294 @@
+diff --git a/crates/e2e/src/media.rs b/crates/e2e/src/media.rs
+index f01b9ac8..6cd60d1c 100644
+--- a/crates/e2e/src/media.rs
++++ b/crates/e2e/src/media.rs
+@@ -16,11 +16,12 @@ use crate::{JOB_PATIENCE, wait_for, wait_for_handler};
+ 
+ /// The seeded project.
+ fn project(bardo: &Bardo) -> anyhow::Result<VideoProjectId> {
++    let title = std::env::var("BARDO_VIDEO").unwrap_or_else(|_| PROJECT_TITLE.to_owned());
+     for channel in bardo.channels()? {
+         let projects = bardo
+             .video_projects(channel.id)
+             .map_err(|error| anyhow!("listing projects: {error:?}"))?;
+-        if let Some(project) = projects.iter().find(|p| p.title == PROJECT_TITLE) {
++        if let Some(project) = projects.iter().find(|p| p.title == title) {
+             return Ok(project.id);
+         }
+     }
+diff --git a/crates/e2e/src/seed.rs b/crates/e2e/src/seed.rs
+index a169f9e3..ec1dd00f 100644
+--- a/crates/e2e/src/seed.rs
++++ b/crates/e2e/src/seed.rs
+@@ -48,12 +48,22 @@ const DAY: Duration = Duration::from_secs(24 * 3600);
+ /// The project the media job renders and exports.
+ pub const PROJECT_TITLE: &str = "The probe that never came back";
+ 
++/// The performed video, and what each of the three that are cut is.
++pub const PERFORMED_TITLE: &str = "The keeper of the dish";
++
++#[derive(Clone, Copy, PartialEq)]
++enum Kind {
++    Narrated,
++    Ad,
++    Performed,
++}
++
+ /// The narration's words, read over [`NARRATION_MS`].
+ const NARRATION: &str = "In 1977 a small probe left Earth on a mission nobody expected to last. \
+     It crossed the orbit of Mars within a year. Then the signal grew faint. \
+     Engineers listened every night for a voice from the dark. \
+     Decades later, one quiet morning, the antennas heard it again.";
+-const NARRATION_MS: u64 = 24_000;
++const NARRATION_MS: u64 = 14_000;
+ /// The recording the narration was captured from, as the user named it.
+ const CAPTURE_NAME: &str = "IMG_4412.MOV";
+ /// The persona's made-up voice.
+@@ -162,9 +172,13 @@ pub fn seed_showcase(bardo: &mut Bardo) -> anyhow::Result<Value> {
+          Dez anos depois, um navio com o mesmo nome desapareceu de novo.",
+         now,
+     )?;
+-    let probe = render_ready(&db, &templates, &space, &projects_dir, &ffmpeg, now)?;
++    let probe = start_project(&db, profile, &space, "space history", PROJECT_TITLE, now)?;
++    render_ready(&db, &templates, &probe, Kind::Narrated, &projects_dir, &ffmpeg, now)?;
+     dossier(&db, &probe, now)?;
+-    products(&db, profile, &space, &ffmpeg, now)?;
++    let ad = products(&db, profile, &space, &ffmpeg, now)?;
++    render_ready(&db, &templates, &ad, Kind::Ad, &projects_dir, &ffmpeg, now)?;
++    let performed = start_project(&db, profile, &space, "space history", PERFORMED_TITLE, now)?;
++    render_ready(&db, &templates, &performed, Kind::Performed, &projects_dir, &ffmpeg, now)?;
+     spend(&db, profile, &space, &sea, &probe, &ship, now)?;
+     jobs(&db, profile, now)?;
+     // The projects get their folders and the media moves into them, as
+@@ -324,7 +338,7 @@ fn products(
+     channel: &Channel,
+     ffmpeg: &Path,
+     now: SystemTime,
+-) -> anyhow::Result<()> {
++) -> anyhow::Result<VideoProject> {
+     let brief = ProductBrief::validate(ProductDraft {
+         name: "Orbit Desk Lamp".into(),
+         kind: ProductKind::Physical,
+@@ -397,7 +411,7 @@ fn products(
+             confirmed_at: now,
+         },
+     )?;
+-    ad(db, profile, channel, &product, now)?;
++    let ad = ad(db, profile, channel, &product, now)?;
+ 
+     let idea = ProductBrief::validate(ProductDraft {
+         name: "Moon Calendar".into(),
+@@ -413,7 +427,7 @@ fn products(
+             ..Product::new(profile, idea)
+         },
+     )?;
+-    Ok(())
++    Ok(ad)
+ }
+ 
+ /// The product's sheet as its facts make it, two ranked ad angles for
+@@ -426,7 +440,7 @@ fn ad(
+     channel: &Channel,
+     product: &Product,
+     now: SystemTime,
+-) -> anyhow::Result<()> {
++) -> anyhow::Result<VideoProject> {
+     let earlier = now - Duration::from_secs(24 * 3600);
+     let mut sheet = ProductSheet::empty(product.id, earlier);
+     sheet.take_facts(product.brief.facts(), earlier);
+@@ -487,7 +501,7 @@ fn ad(
+         .map_err(|error| anyhow!("approving the ad angle: {error:?}"))?;
+     let brief = AdBrief::start(start.project.id, product, angles[0].id, &sheet, earlier);
+     AdRepository::start_ad_project(db, &angles[0], &start, &brief)?;
+-    Ok(())
++    Ok(start.project)
+ }
+ 
+ fn project(
+@@ -1349,13 +1363,13 @@ fn capture(
+ fn render_ready(
+     db: &Database,
+     templates: &Templates,
+-    channel: &Channel,
++    project: &VideoProject,
++    kind: Kind,
+     projects_dir: &Path,
+     ffmpeg: &Path,
+     now: SystemTime,
+-) -> anyhow::Result<VideoProject> {
++) -> anyhow::Result<()> {
+     let profile = templates.script.owner;
+-    let project = start_project(db, profile, channel, "space history", PROJECT_TITLE, now)?;
+     let template = &templates.image;
+     let generation = |provider: Provider, model: &str, template: &TemplateVersion| Generation {
+         id: GenerationId::new(),
+@@ -1375,7 +1389,7 @@ fn render_ready(
+         job: None,
+     };
+ 
+-    script(db, templates, &project, NARRATION, now)?;
++    script(db, templates, project, NARRATION, now)?;
+ 
+     let dir = projects_dir.join(project.id.to_string());
+     std::fs::create_dir_all(&dir)?;
+@@ -1434,7 +1448,7 @@ fn render_ready(
+         job: None,
+     };
+     db.save_narration(&narration)?;
+-    capture(db, ffmpeg, &dir, profile, &project, &narration, voice, now)?;
++    capture(db, ffmpeg, &dir, profile, project, &narration, voice, now)?;
+ 
+     let prompts = [
+         "A small probe on a launch pad, archival photo, 1977",
+@@ -1457,7 +1471,10 @@ fn render_ready(
+         drafts,
+         now,
+     )?;
+-    let colors = ["0x1d3557", "0x7a2e1f", "0x1f4d3a", "0x3a2a5c", "0x5c4a1f"];
++    let mut colors = ["0x1d3557", "0x7a2e1f", "0x1f4d3a", "0x3a2a5c", "0x5c4a1f"];
++    if kind == Kind::Ad {
++        colors = ["0xe0b040", "0xd06030", "0x40a0c0", "0xc050a0", "0x60b060"];
++    }
+     for (index, color) in colors.iter().enumerate().take(plan.scenes().len()) {
+         let file = format!("scene-{}.png", index + 1);
+         make(
+@@ -1558,26 +1575,38 @@ fn render_ready(
+             "-f",
+             "lavfi",
+             "-i",
+-            "testsrc2=s=1080x1920:d=4:r=30",
++            "testsrc2=s=540x960:d=4:r=30",
+             "-pix_fmt",
+             "yuv420p",
+             "-c:v",
+             "mpeg4",
+             "-q:v",
+-            "4",
++            "31",
+         ],
+         MediaKind::Video,
+         4,
+-        Some(PictureSize::new(1080, 1920)),
++        Some(PictureSize::new(540, 960)),
+     )?;
+     // Its stills move as a new channel's do, so the render draws them.
+-    let mut timeline = Timeline::rough_cut(&plan, &narration, AspectRatio::Landscape)
++    let aspect = if kind == Kind::Narrated {
++        AspectRatio::Landscape
++    } else {
++        AspectRatio::Vertical
++    };
++    let mut timeline = Timeline::rough_cut(&plan, &narration, aspect)
+         .with_motion(MotionDefault::default());
++    if kind == Kind::Performed {
++        let places = performed(db, ffmpeg, &dir, project, now)?;
++        timeline = timeline.with_performed_takes(&places);
++    }
+     for (asset, track, at) in [
+         (&music, Track::Music, Duration::from_secs(2)),
+         (&hit, Track::Sfx, Duration::from_millis(9_600)),
+         (&footage, Track::Video, Duration::from_secs(10)),
+     ] {
++        if kind == Kind::Performed && track == Track::Video {
++            continue;
++        }
+         let (edit, _) = timeline
+             .place(asset, track, at)
+             .map_err(|error| anyhow!("placing {}: {error:?}", asset.name))?;
+@@ -1603,7 +1632,7 @@ fn render_ready(
+             VideoMetadata::generated(
+                 network,
+                 VideoMetadataDraft {
+-                    title: PROJECT_TITLE.into(),
++                    title: project.title.clone(),
+                     description: "In 1977 a probe left Earth and went silent. Decades later, \
+                         the antennas heard it again. Narração e música: Bardo e2e."
+                         .into(),
+@@ -1615,7 +1644,86 @@ fn render_ready(
+         })
+         .collect();
+     db.save_video_metadata(&metadata)?;
+-    Ok(project)
++    Ok(())
++}
++
++/// A clip of each take, as a take model made it, used in the video.
++fn performed(
++    db: &Database,
++    ffmpeg: &Path,
++    dir: &Path,
++    project: &VideoProject,
++    now: SystemTime,
++) -> anyhow::Result<Vec<bardo_domain::PerformedPlace>> {
++    let capture = db.capture(project.id)?.context("no capture")?;
++    let mut places = Vec::new();
++    for (index, take) in capture.takes.as_slice().iter().enumerate() {
++        let id = MediaAssetId::new();
++        let file = MediaAsset::file_name(id, "take.mp4");
++        let length = take.end - take.start;
++        make(
++            ffmpeg,
++            &[
++                "-f",
++                "lavfi",
++                "-i",
++                &format!(
++                    "color=c=0x6a4030:s=720x1280:d={}:r=30,\
++                     drawbox=x='200+60*sin(t*2)':y=300:w=300:h=420:color=0xe0b090:t=fill,\
++                     drawbox=x='260+60*sin(t*2)':y=560:w=180:h='20+40*abs(sin(t*9))':color=0x702020:t=fill",
++                    length.as_secs_f64()
++                ),
++                "-pix_fmt",
++                "yuv420p",
++                "-c:v",
++                "mpeg4",
++                "-q:v",
++                "20",
++            ],
++            &dir.join(&file),
++        )?;
++        let asset = MediaAsset {
++            id,
++            project: project.id,
++            owner: project.owner,
++            kind: MediaKind::Video,
++            source: AssetSource::Performed,
++            file: file.clone(),
++            name: format!("Take {}", index + 1),
++            duration: length,
++            picture: Some(PictureSize::new(720, 1280)),
++            imported_at: now,
++        };
++        db.save_performed_clip(
++            &asset,
++            &bardo_domain::PerformedClip {
++                asset: id,
++                project: project.id,
++                capture: capture.id,
++                position: index as u32,
++                model: bardo_domain::ClipModelRef::new(
++                    Provider::Higgsfield,
++                    "kling-video/v3/motion-control/pro",
++                )?,
++                realistic: true,
++                used_at: now,
++                stretch: Some(bardo_domain::TakeStretch {
++                    narration: capture.narration,
++                    start: take.start,
++                    end: take.end,
++                }),
++                face: None,
++            },
++        )?;
++        places.push(bardo_domain::PerformedPlace {
++            file,
++            length,
++            start: take.start,
++            end: take.end,
++            framing: bardo_domain::Framing::default(),
++        });
++    }
++    Ok(places)
+ }
+ 
+ /// The last scene of the render-ready video is composed (#473): a title
