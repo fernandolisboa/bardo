@@ -62,6 +62,9 @@ jobs:
         env:
           # The C++ engine's golden frames must run here, not skip.
           BARDO_REQUIRE_MOTION_GUIDE: "1"
+      - name: Disk left after the tests
+        if: always()
+        run: Get-PSDrive C, D | Format-Table Name, Used, Free
       - name: Tests, the QA build's recorded answers
         run: cargo test -p bardo-ai -p bardo-banks -p bardo-publish --locked --features bardo-ai/qa-replay,bardo-banks/qa-replay,bardo-publish/qa-replay --test qa_replay
       - name: Tests, the QA build's player
