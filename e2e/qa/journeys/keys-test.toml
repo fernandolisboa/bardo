@@ -26,7 +26,7 @@ until = [{ shows = { name = "Step by step", role = "button" } }]
 [[journey.step]]
 do = "Open its steps"
 click = { name = "Step by step", role = "button" }
-until = [{ shows = { name = "Save key", role = "button" } }]
+until = [{ shows = { name = "Back to Keys and plans", role = "button" } }]
 evidence = [{ check = "S3.04" }]
 
 [[journey.step]]
@@ -87,9 +87,9 @@ until = [{ asked = "openai-key-check", times = 1 }]
 evidence = [{ check = "S12.886" }]
 
 [[journey.step]]
-do = "Replace it"
-click = { name = "Replace key", role = "button" }
-until = [{ shows = { name = "Save key", role = "button" } }]
+do = "Go to the field"
+click = { name = "sk-proj-…", role = "edit" }
+only_the_picture = "the caret is in it"
 
 [[journey.step]]
 do = "Write a key"
@@ -97,9 +97,9 @@ type = "sk-proj-qa-openai-0000000000009999"
 only_the_picture = "the key is hidden by dots"
 
 [[journey.step]]
-do = "Save it"
-click = { name = "Save key", role = "button" }
-until = [{ shows = { name = "Test key", role = "button" } }]
+do = "Replace the key"
+click = { name = "Replace key", role = "button" }
+until = [{ shows = { starts = "Key saved, ending in …9999", pt = "Chave", role = "text" } }]
 
 [[journey.step]]
 do = "Test the wrong one"

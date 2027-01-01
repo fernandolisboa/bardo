@@ -39,8 +39,7 @@ pub fn stand_in_at(to: &Path, scenarios: &[&str]) -> anyhow::Result<()> {
     let folder = to.parent().context("no folder")?;
     std::fs::create_dir_all(folder)?;
     let suffix = std::env::consts::EXE_SUFFIX;
-    let from = std::env::current_exe()?
-        .with_file_name(format!("claude-standin{suffix}"));
+    let from = std::env::current_exe()?.with_file_name(format!("claude-standin{suffix}"));
     let script = to.extension().is_some_and(|e| e == "cmd");
     let program = if script {
         let name = format!("claude-program{suffix}");
@@ -49,7 +48,10 @@ pub fn stand_in_at(to: &Path, scenarios: &[&str]) -> anyhow::Result<()> {
             std::fs::write(to, format!("@ECHO off\r\n\"%~dp0{name}\" %*\r\n"))?;
         } else {
             std::fs::copy(&from, to)?;
-            std::fs::write(to, format!("#!/bin/sh\nexec \"$(dirname \"$0\")/{name}\" \"$@\"\n"))?;
+            std::fs::write(
+                to,
+                format!("#!/bin/sh\nexec \"$(dirname \"$0\")/{name}\" \"$@\"\n"),
+            )?;
         }
         folder.join(name)
     } else {
@@ -78,7 +80,10 @@ pub fn stand_in_at(to: &Path, scenarios: &[&str]) -> anyhow::Result<()> {
     }
     ensure!(!scenarios.is_empty(), "name what the program answers");
     for scenario in scenarios {
-        let from = if scenario.contains(':') || scenario.starts_with('/') || scenario.starts_with("e2e/") {
+        let from = if scenario.contains(':')
+            || scenario.starts_with('/')
+            || scenario.starts_with("e2e/")
+        {
             PathBuf::from(scenario)
         } else {
             Path::new(SCENARIOS).join(scenario)
@@ -97,7 +102,8 @@ pub fn stand_in_at(to: &Path, scenarios: &[&str]) -> anyhow::Result<()> {
 /// hours or tomorrow, a sign-in ends in 45 days.
 fn from_now(text: &str) -> anyhow::Result<String> {
     let clock = rusqlite::Connection::open_in_memory()?;
-    let at = |sql: &str| clock.query_row(&format!("SELECT {sql}"), [], |row| row.get::<_, String>(0));
+    let at =
+        |sql: &str| clock.query_row(&format!("SELECT {sql}"), [], |row| row.get::<_, String>(0));
     Ok(text
         // A limit to wait out: it resets while the journey looks.
         .replace("1797785000", &at("strftime('%s', 'now', '+45 seconds')")?)
@@ -155,7 +161,10 @@ pub fn sign_in(plan: &str, minutes: u64) -> anyhow::Result<()> {
     let provider = plan.parse::<Provider>()?;
     let database = bardo_storage::default_database_path()?;
     let owner = look_at::query(&database, "SELECT id FROM user_profile")?;
-    let owner = owner.as_str().context("no profile")?.parse::<uuid::Uuid>()?;
+    let owner = owner
+        .as_str()
+        .context("no profile")?
+        .parse::<uuid::Uuid>()?;
     let owner = ProfileId::from(owner);
     let tokens = TokenSet::granted(
         &TokenGrant {
@@ -174,7 +183,9 @@ pub fn sign_in(plan: &str, minutes: u64) -> anyhow::Result<()> {
             name: "user@example.com".into(),
         };
         let scopes = CHATGPT_SCOPES.map(str::to_owned).to_vec();
-        session = session.with_sign_in(who, scopes, None).context("no identity")?;
+        session = session
+            .with_sign_in(who, scopes, None)
+            .context("no identity")?;
         secrets
             .set_plan_host_id(provider, "bardo-0a1b2c3d-0000-4000-8000-000000000538")
             .map_err(|error| anyhow!("{error:?}"))?;
@@ -209,14 +220,19 @@ pub fn browser_answers(account: Option<&str>) -> anyhow::Result<()> {
             .with_context(|| format!("the consent page has no {name}"))
     };
     let back = decoded(asked("redirect_uri")?);
-    let rest = back.strip_prefix("http://").context("not a page of this computer's")?;
+    let rest = back
+        .strip_prefix("http://")
+        .context("not a page of this computer's")?;
     let (host, path) = rest.split_once('/').unwrap_or((rest, ""));
     let mut what = match account {
         Some(_) => "code=qa-code-0001".to_owned(),
         None => "error=access_denied".to_owned(),
     };
     if let (Some(account), Ok(nonce)) = (account, asked("nonce")) {
-        let client = format!("oaiapp_{}", account.replace(|c: char| !c.is_alphanumeric(), ""));
+        let client = format!(
+            "oaiapp_{}",
+            account.replace(|c: char| !c.is_alphanumeric(), "")
+        );
         // A later sign-in asks as the client its first one was given.
         let client = match asked("client_id")? {
             "dynamic_agent_client" => client,
@@ -241,7 +257,9 @@ pub fn browser_answers(account: Option<&str>) -> anyhow::Result<()> {
 /// is open, whose command line then names only the first.
 pub fn close_browser() -> anyhow::Result<()> {
     if cfg!(windows) {
-        let _ = Command::new("taskkill").args(["/F", "/IM", "msedge.exe"]).output()?;
+        let _ = Command::new("taskkill")
+            .args(["/F", "/IM", "msedge.exe"])
+            .output()?;
     } else if let Some(file) = std::env::var_os("BARDO_QA_OPENED") {
         std::fs::write(file, "")?;
     }
@@ -258,7 +276,9 @@ fn identify(account: &str, client: &str, nonce: &str) -> anyhow::Result<()> {
     use base64::Engine as _;
     use base64::engine::general_purpose::URL_SAFE_NO_PAD;
 
-    let now = SystemTime::now().duration_since(SystemTime::UNIX_EPOCH)?.as_secs();
+    let now = SystemTime::now()
+        .duration_since(SystemTime::UNIX_EPOCH)?
+        .as_secs();
     let claims = json!({
         "iss": "https://auth.openai.com", "aud": client, "sub": format!("user-{account}"),
         "email": account, "exp": now + 3600, "nonce": nonce,
@@ -330,11 +350,18 @@ fn decoded(text: &str) -> String {
 /// What Task Manager lists under `names`, counted by name.
 pub fn running(names: &[&str]) -> anyhow::Result<String> {
     let done = if cfg!(windows) {
-        Command::new("tasklist").args(["/FO", "CSV", "/NH"]).output()?
+        Command::new("tasklist")
+            .args(["/FO", "CSV", "/NH"])
+            .output()?
     } else {
-        Command::new("ps").args(["-eo", "comm="]).output()?
+        Command::new("ps")
+            .args(["-eo", "pid=,ppid=,args="])
+            .output()?
     };
-    let said = String::from_utf8_lossy(&done.stdout).to_lowercase();
+    let mut said = String::from_utf8_lossy(&done.stdout).to_lowercase();
+    if !cfg!(windows) {
+        said = held_by_bardo(&said);
+    }
     let mut out = String::new();
     for name in names {
         let count = said
@@ -345,6 +372,35 @@ pub fn running(names: &[&str]) -> anyhow::Result<String> {
         out += &format!("{name}: {count} running\n");
     }
     Ok(out)
+}
+
+/// The names of the processes a Bardo still holds, of `ps`'s list. Only
+/// Windows holds a run in a job object, so on the local player what a run
+/// started outlives it: that does not count, nor does a program of the
+/// computer itself.
+fn held_by_bardo(listed: &str) -> String {
+    let all: Vec<(&str, &str, &str)> = listed
+        .lines()
+        .filter_map(|line| {
+            let mut words = line.split_whitespace();
+            let (id, parent, program) = (words.next()?, words.next()?, words.next()?);
+            Some((id, parent, program.rsplit('/').next()?))
+        })
+        .collect();
+    let held = |parent: &str| {
+        let mut parent = parent.to_owned();
+        while let Some(one) = all.iter().find(|one| one.0 == parent) {
+            if one.2 == "bardo" {
+                return true;
+            }
+            parent = one.1.to_owned();
+        }
+        false
+    };
+    all.iter()
+        .filter(|one| held(one.1))
+        .map(|one| format!("{}\n", one.2))
+        .collect()
 }
 
 #[cfg(test)]
@@ -358,6 +414,12 @@ mod tests {
             "http://127.0.0.1:4100/back"
         );
         assert_eq!(decoded("100%"), "100%");
+    }
+
+    #[test]
+    fn only_what_bardo_holds_is_counted() {
+        let listed = " 1 0 /sbin/init\n 7 1 /x/bardo --minimized\n 8 7 /x/claude -p\n 9 8 /x/claude\n 20 1 claude\n 21 20 /x/claude\n";
+        assert_eq!(held_by_bardo(listed), "claude\nclaude\n");
     }
 
     #[test]

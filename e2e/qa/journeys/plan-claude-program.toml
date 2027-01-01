@@ -231,7 +231,7 @@ evidence = [{ check = "S12.840" }]
 [[journey.step]]
 do = "List what runs"
 harness = ["machine", "running", "{exports}/checking.txt", "claude", "node", "cmd"]
-until = [{ file = "{exports}/checking.txt", holds = "claude: " }]
+until = [{ file = "{exports}/checking.txt", holds = "claude: 2 running" }]
 evidence = [{ check = "S12.840", files = ["{exports}/checking.txt"] }]
 
 [[journey.step]]

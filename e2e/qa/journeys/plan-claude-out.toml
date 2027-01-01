@@ -109,8 +109,16 @@ id = "claude-writing-cancelled"
 about = "Cancels a script while the plan writes it"
 
 [[journey.step]]
-do = "Put a slow Claude Code there"
-harness = ["machine", "stand-in", "claude", "claude-plan/signed-in", "claude-plan/writing-slowly"]
+do = "Close Bardo"
+bardo = "close"
+
+[[journey.step]]
+do = "Put a Claude Code that writes there"
+harness = ["machine", "stand-in", "claude", "claude-plan/signed-in", "e2e/qa/plans/claude-script"]
+
+[[journey.step]]
+do = "Open Bardo"
+bardo = "open"
 
 [[journey.step]]
 do = "Open Videos"
@@ -130,7 +138,22 @@ only_the_picture = "the panel opens"
 [[journey.step]]
 do = "Ask for the script"
 click = { starts = "Generate script", pt = "Gerar roteiro", role = "button" }
+until = [{ query = "SELECT count(*) FROM job WHERE kind = 'script_generation' AND state = 'done'", is = "1" }]
+within = 30
+
+[[journey.step]]
+do = "Let the next answer never end"
+harness = ["machine", "stand-in", "claude", "claude-plan/signed-in", "claude-plan/writing-slowly"]
+
+[[journey.step]]
+do = "Ask for it again"
+click = { starts = "Regenerate", pt = "Gerar", role = "button" }
 until = [{ query = "SELECT count(*) FROM job WHERE kind = 'script_generation' AND state = 'running'", is = "1" }]
+within = 20
+
+[[journey.step]]
+do = "Give it a second"
+harness = ["machine", "wait", "3"]
 
 [[journey.step]]
 do = "List what runs"

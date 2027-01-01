@@ -1,0 +1,81 @@
+about = "The lines under the fields of Who does the work, and their links to the guide"
+seed = "showcase"
+every_look = false
+prepare = [["save-keys"]]
+window = { width = 1260, height = 780 }
+
+[[journey]]
+id = "work-lines"
+about = "Clicks into two fields: the lines stay; the links open the guide"
+
+[[journey.step]]
+do = "Open Settings"
+click = { name = "Settings", nth = 1, role = "tabitem" }
+until = [{ chosen = { name = "Settings", nth = 1, role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open Who does the work"
+click = { name = "Who does the work", role = "listitem" }
+until = [{ chosen = { name = "Who does the work", role = "listitem" } }]
+
+[[journey.step]]
+do = "Open the decision engine"
+click = { name = "Decision engine", role = "combobox" }
+only_the_picture = "its list is open"
+evidence = [{ check = "S12.757" }]
+
+[[journey.step]]
+do = "Close it"
+press = "escape"
+only_the_picture = "the list is gone"
+evidence = [{ check = "S12.757" }]
+
+[[journey.step]]
+do = "Click into the analysis limit"
+click = { name = "Analysis limit", role = "edit" }
+only_the_picture = "the caret is in it"
+evidence = [{ check = "S12.757" }]
+
+[[journey.step]]
+do = "Show the link of Writing and checks"
+hover = { name = "More in the guide", role = "hyperlink", within = { name = "Writing and checks", role = "group" } }
+only_the_picture = "it rolls into view"
+evidence = [{ check = "S12.757" }]
+
+[[journey.step]]
+do = "Open it"
+click = { name = "More in the guide", role = "hyperlink", within = { name = "Writing and checks", role = "group" } }
+until = [{ hides = { name = "More in the guide", role = "hyperlink", within = { name = "Writing and checks", role = "group" } } }]
+evidence = [{ check = "S12.757" }]
+
+[[journey.step]]
+do = "Open Settings"
+click = { name = "Settings", nth = 1, role = "tabitem" }
+until = [{ chosen = { name = "Settings", nth = 1, role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open Who does the work"
+click = { name = "Who does the work", role = "listitem" }
+until = [{ chosen = { name = "Who does the work", role = "listitem" } }]
+
+[[journey.step]]
+do = "Show the link of Key or plan"
+hover = { name = "More in the guide", role = "hyperlink", within = { name = "Key or plan", role = "group" } }
+only_the_picture = "it rolls into view"
+evidence = [{ check = "S12.757" }]
+
+[[journey.step]]
+do = "Open it"
+click = { name = "More in the guide", role = "hyperlink", within = { name = "Key or plan", role = "group" } }
+until = [{ hides = { name = "More in the guide", role = "hyperlink", within = { name = "Key or plan", role = "group" } } }]
+evidence = [{ check = "S12.757" }]
+
+[[journey.step]]
+do = "Open Settings"
+click = { name = "Settings", nth = 1, role = "tabitem" }
+until = [{ chosen = { name = "Settings", nth = 1, role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open Who does the work"
+click = { name = "Who does the work", role = "listitem" }
+until = [{ chosen = { name = "Who does the work", role = "listitem" } }]

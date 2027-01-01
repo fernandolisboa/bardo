@@ -1,0 +1,144 @@
+about = "What Who does the work says with no key and no plan"
+seed = "showcase"
+every_look = false
+prepare = [["set", "DELETE FROM project_key"]]
+window = { width = 1260, height = 780 }
+
+[[journey]]
+id = "work-nothing-to-pick"
+about = "Every choice that cannot answer is there, off, and says what it lacks"
+
+[[journey.step]]
+do = "Open Settings"
+click = { name = "Settings", nth = 1, role = "tabitem" }
+until = [{ chosen = { name = "Settings", nth = 1, role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open Who does the work"
+click = { name = "Who does the work", role = "listitem" }
+until = [{ chosen = { name = "Who does the work", role = "listitem" } }]
+evidence = [
+    { check = "S12.942", expect = [{ off = { name = "OpenAI", role = "button", within = { name = "Text", role = "group" } } }, { off = { name = "Gemini", role = "button", within = { name = "Text", role = "group" } } }, { off = { name = "OpenAI", role = "button", within = { name = "Research on the web", role = "group" } } }, { off = { name = "Gemini", role = "button", within = { name = "Research on the web", role = "group" } } }] },
+    { check = "S12.888", expect = [{ off = { name = "OpenAI", role = "button", within = { name = "Text", role = "group" } } }, { off = { name = "Gemini", role = "button", within = { name = "Text", role = "group" } } }, { off = { name = "OpenAI", role = "button", within = { name = "Research on the web", role = "group" } } }, { off = { name = "Gemini", role = "button", within = { name = "Research on the web", role = "group" } } }] },
+]
+
+[[journey.step]]
+do = "Point at OpenAI for Text"
+hover = { name = "OpenAI", role = "button", within = { name = "Text", role = "group" } }
+until = [{ shows = { role = "tooltip" } }]
+evidence = [
+    { check = "S12.942" },
+    { check = "S12.888" },
+]
+
+[[journey.step]]
+do = "Point away"
+hover = { name = "Search settings", role = "edit" }
+until = [{ hides = { role = "tooltip" } }]
+
+[[journey.step]]
+do = "Point at Gemini for Text"
+hover = { name = "Gemini", role = "button", within = { name = "Text", role = "group" } }
+until = [{ shows = { role = "tooltip" } }]
+evidence = [{ check = "S12.942" }]
+
+[[journey.step]]
+do = "Point away"
+hover = { name = "Search settings", role = "edit" }
+until = [{ hides = { role = "tooltip" } }]
+
+[[journey.step]]
+do = "Point at OpenAI for Research on the web"
+hover = { name = "OpenAI", role = "button", within = { name = "Research on the web", role = "group" } }
+until = [{ shows = { role = "tooltip" } }]
+evidence = [
+    { check = "S12.942" },
+    { check = "S12.888" },
+]
+
+[[journey.step]]
+do = "Point away"
+hover = { name = "Search settings", role = "edit" }
+until = [{ hides = { role = "tooltip" } }]
+
+[[journey.step]]
+do = "Point at Gemini for Research on the web"
+hover = { name = "Gemini", role = "button", within = { name = "Research on the web", role = "group" } }
+until = [{ shows = { role = "tooltip" } }]
+evidence = [{ check = "S12.942" }]
+
+[[journey.step]]
+do = "Point away"
+hover = { name = "Search settings", role = "edit" }
+until = [{ hides = { role = "tooltip" } }]
+
+[[journey.step]]
+do = "Open the picture models"
+click = { starts = "Picture model: ", pt = "Modelo", role = "button" }
+until = [{ shows = { starts = "Nano Banana Pro", pt = "Nano Banana Pro", role = "menuitem" } }]
+evidence = [
+    { check = "S12.942" },
+    { check = "S12.902" },
+]
+
+[[journey.step]]
+do = "Close them"
+press = "escape"
+until = [{ hides = { starts = "Nano Banana Pro", pt = "Nano Banana Pro", role = "menuitem" } }]
+
+[[journey.step]]
+do = "Open who checks"
+click = { starts = "AI checks: ", pt = "Checagens", role = "button" }
+until = [{ shows = { starts = "GPT-6.2 Sol", pt = "GPT-6.2 Sol", role = "menuitem" } }]
+evidence = [{ check = "S12.942" }]
+
+[[journey.step]]
+do = "Close it"
+press = "escape"
+until = [{ hides = { starts = "GPT-6.2 Sol", pt = "GPT-6.2 Sol", role = "menuitem" } }]
+
+[[journey.step]]
+do = "Show the voice and the videos"
+hover = { name = "Video analysis", role = "group" }
+only_the_picture = "it rolls into view"
+evidence = [{ check = "S12.942", expect = [{ off = { name = "Google", role = "button", within = { name = "Transcription", role = "group" } } }] }]
+
+[[journey.step]]
+do = "Point at Google for Transcription"
+hover = { name = "Google", role = "button", within = { name = "Transcription", role = "group" } }
+until = [{ shows = { role = "tooltip" } }]
+evidence = [
+    { check = "S12.942" },
+    { check = "S12.908" },
+]
+
+[[journey.step]]
+do = "Point away"
+hover = { name = "Search settings", role = "edit" }
+until = [{ hides = { role = "tooltip" } }]
+
+[[journey.step]]
+do = "Point at OpenAI for Video analysis"
+hover = { name = "OpenAI", role = "button", within = { name = "Video analysis", role = "group" } }
+until = [{ shows = { role = "tooltip" } }]
+evidence = [
+    { check = "S12.942" },
+    { check = "S12.949" },
+]
+
+[[journey.step]]
+do = "Point away"
+hover = { name = "Search settings", role = "edit" }
+until = [{ hides = { role = "tooltip" } }]
+
+[[journey.step]]
+do = "Show the routes"
+hover = { name = "Google AI plan", role = "button" }
+only_the_picture = "it rolls into view"
+evidence = [{ check = "S12.942", expect = [{ off = { name = "Claude plan", role = "button" } }, { off = { name = "Google AI plan", role = "button" } }] }]
+
+[[journey.step]]
+do = "Show the last route"
+hover = { name = "ChatGPT plan", role = "button" }
+only_the_picture = "it rolls into view"
+evidence = [{ check = "S12.942", expect = [{ off = { name = "ChatGPT plan", role = "button" } }] }]
