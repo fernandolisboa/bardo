@@ -44,7 +44,7 @@ evidence = [{ check = "S7.243" }]
 [[journey.step]]
 do = "Draw the pictures"
 click = { starts = "Generate 5 images", pt = "Gerar 5 imagens", role = "button" }
-until = [{ query = "SELECT state FROM job WHERE kind = 'scene_images' ORDER BY rowid DESC LIMIT 1", is = "done" }]
+until = [{ asked = "gemini-pictures-nano-banana-3", times = 5 }, { hides = { starts = "Generate ", pt = "Gerar ", role = "button" } }]
 within = 90
 evidence = [{ check = "S7.243", expect = [{ query = "SELECT count(*) FROM reference_picture r JOIN character c ON c.id = r.character_id WHERE c.name = 'Captain Vega'", is = "1" }, { asked = "gemini-pictures-nano-banana-3", times = 5 }] }]
 
@@ -58,7 +58,10 @@ evidence = [{ check = "S7.243" }]
 do = "Open Costs"
 click = { name = "Costs", role = "tabitem", nth = 1 }
 until = [{ chosen = { name = "Costs", role = "tabitem", nth = 1 } }]
-evidence = [{ check = "S7.243" }]
+evidence = [
+    { check = "S7.243" },
+    { check = "S13.16", expect = [{ query = "SELECT count(*) FROM cost_record WHERE basis = 'unpriced'", is = "0" }] },
+]
 
 [[journey]]
 id = "portrait-drawn"
@@ -104,4 +107,20 @@ evidence = [{ check = "S7.243" }]
 do = "Turn Visual off"
 click = { name = "Visual", role = "checkbox" }
 only_the_picture = "the box is empty"
+evidence = [{ check = "S7.243" }]
+
+[[journey.step]]
+do = "Save it"
+click = { name = "Save", role = "button", nth = 1 }
+only_the_picture = "the style is saved"
+evidence = [{ check = "S7.243" }]
+
+[[journey.step]]
+do = "Close the settings"
+click = { name = "Close", role = "button" }
+until = [{ hides = { name = "Visual style", role = "combobox" } }]
+
+[[journey.step]]
+do = "Give it a moment"
+harness = ["machine", "wait", "1"]
 evidence = [{ check = "S7.243" }]

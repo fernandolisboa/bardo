@@ -81,4 +81,7 @@ evidence = [{ check = "S7.03", expect = [{ asked = "elevenlabs-sample-fast", tim
 do = "Open Costs"
 click = { name = "Costs", role = "tabitem", nth = 1 }
 until = [{ chosen = { name = "Costs", role = "tabitem", nth = 1 } }]
-evidence = [{ check = "S7.03" }]
+evidence = [
+    { check = "S7.03" },
+    { check = "S13.16", expect = [{ query = "SELECT count(*) FROM cost_record WHERE basis = 'unpriced'", is = "0" }] },
+]

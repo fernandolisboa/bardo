@@ -1,0 +1,84 @@
+about = "From the welcome screen to a first script, following only what the screen says"
+seed = "first-start"
+every_look = false
+window = { width = 1260, height = 1000 }
+leave_offers = true
+cassettes = ["claude-skylab-script:1", "claude-key-check:1"]
+
+[[journey]]
+id = "first-script"
+about = "Creates a channel, connects Claude, writes an idea and asks for its script"
+
+[[journey.step]]
+do = "Create a channel"
+click = { name = "Create a channel", role = "button" }
+until = [{ shows = { name = "Name", role = "edit" } }]
+evidence = [{ check = "G05.02", video = true }]
+
+[[journey.step]]
+do = "Name it"
+fill = { field = { name = "Name", role = "edit" }, text = "Falling Space" }
+only_the_picture = "the text in the field"
+
+[[journey.step]]
+do = "Say its niche"
+fill = { field = { name = "Niche", role = "edit" }, text = "space history" }
+only_the_picture = "the text in the field"
+
+[[journey.step]]
+do = "Create it"
+click = { starts = "Create", pt = "Criar", role = "button" }
+only_the_picture = "the channel is in the list"
+evidence = [{ check = "G05.02", video = true }]
+
+[[journey.step]]
+do = "Go back to the steps"
+click = { name = "Overview", role = "tabitem", nth = 1 }
+until = [{ shows = { name = "Connect", role = "button" } }]
+evidence = [{ check = "G05.02", video = true }]
+
+[[journey.step]]
+do = "Connect the AI"
+click = { name = "Connect", role = "button" }
+until = [{ hides = { name = "Connect", role = "button" } }]
+evidence = [{ check = "G05.02", video = true }]
+
+[[journey.step]]
+do = "Open Claude's row"
+click = { name = "Add key: Claude", role = "button" }
+until = [{ shows = { name = "Save key", role = "button" } }]
+evidence = [{ check = "G05.02", video = true }]
+
+[[journey.step]]
+do = "Paste a key"
+fill = { field = { role = "edit", nth = 2 }, text = "sk-ant-api03-e2e0e2e0e2e0e2e0e2e0e2e0e2e0e2e0e2e0e2e0e2e0" }
+only_the_picture = "a key is not in the tree"
+
+[[journey.step]]
+do = "Save it"
+click = { name = "Save key", role = "button" }
+until = [{ hides = { name = "Save key", role = "button" } }]
+evidence = [{ check = "G05.02", video = true }]
+
+[[journey.step]]
+do = "Go back to the steps again"
+click = { name = "Overview", role = "tabitem", nth = 1 }
+until = [{ shows = { name = "Open Ideas", role = "button" } }]
+evidence = [{ check = "G05.02", video = true }]
+
+[[journey.step]]
+do = "Open Ideas"
+click = { name = "Open Ideas", role = "button" }
+until = [{ hides = { name = "Open Ideas", role = "button" } }]
+evidence = [{ check = "G05.02", video = true }]
+
+[[journey.step]]
+do = "Write an idea"
+click = { name = "Write my own idea", role = "button" }
+until = [{ shows = { name = "Title", role = "edit" } }]
+evidence = [{ check = "G05.02", video = true }]
+
+[[journey.step]]
+do = "Say what it is"
+fill = { field = { name = "Title", role = "edit" }, text = "The station that fell on Australia" }
+only_the_picture = "the text in the field"

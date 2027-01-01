@@ -1,0 +1,183 @@
+about = "A backup and a restore with the background agent holding the same data"
+seed = "showcase"
+window = { width = 1260, height = 1000 }
+every_look = false
+prepare = [
+    ["save-keys"],
+    ["save-app-credentials"],
+    ["connect", "all"],
+    ["render", "all"],
+]
+upkeep = [
+    "find-preview-nasa",
+    "find-preview-commons",
+    "find-preview-commons-clip",
+    "find-preview-pexels",
+    "find-preview-pixabay",
+    "youtube-account-read",
+    "youtube-numbers",
+    "instagram-numbers",
+    "tiktok-numbers",
+    "youtube-video-numbers",
+]
+
+[[journey]]
+id = "backup-agent"
+about = "Turns the agent on, schedules a Reel, backs up with the media and restores on the same computer"
+
+[[journey.step]]
+do = "Open Settings"
+click = { name = "Settings", nth = 1, role = "tabitem" }
+until = [{ chosen = { name = "Settings", nth = 1, role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open Publishing"
+click = { name = "Publishing", role = "listitem" }
+until = [{ chosen = { name = "Publishing", role = "listitem" } }]
+
+[[journey.step]]
+do = "Turn the agent on"
+click = { name = "Publish while Bardo is closed", role = "checkbox" }
+until = [{ chosen = { name = "Publish while Bardo is closed", role = "checkbox" } }, { query = "SELECT background_agent FROM user_profile", is = "1" }]
+within = 30
+
+[[journey.step]]
+do = "Give it time to start"
+harness = ["machine", "wait", "8"]
+
+[[journey.step]]
+do = "List Bardo's programs"
+harness = ["machine", "running", "{exports}/before.txt", "bardo"]
+until = [{ file = "{exports}/before.txt" }]
+evidence = [
+    { check = "S13.06", files = ["{exports}/before.txt"] },
+    { check = "S13.11", files = ["{exports}/before.txt"] },
+]
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “The probe that never came back”"
+type = "The probe that never came back"
+until = [{ field = { name = "Search or go to…", role = "edit" }, is = "The probe that never came back" }, { shows = { name = "The probe that never came back", role = "text", nth = 1 } }, { hides = { name = "World", role = "text" } }]
+
+[[journey.step]]
+do = "Open it"
+click = { name = "The probe that never came back", role = "text", nth = 1 }
+until = [{ hides = { name = "Search or go to…", role = "edit" } }, { shows = { starts = "Publish", pt = "Publicar", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open Publish"
+click = { starts = "Publish", pt = "Publicar", role = "tabitem" }
+only_the_picture = "the stage is open"
+
+[[journey.step]]
+do = "Pick Instagram Reels"
+click = { name = "Instagram Reels", role = "listitem" }
+until = [{ chosen = { name = "Instagram Reels", role = "listitem" } }]
+
+[[journey.step]]
+do = "Review the upload"
+click = { name = "Review upload", role = "button" }
+until = [{ shows = { name = "Upload and publish", role = "button" } }]
+
+[[journey.step]]
+do = "Pick a time for it"
+click = { name = "Schedule", role = "button" }
+until = [{ shows = { name = "Date", role = "edit" } }]
+
+[[journey.step]]
+do = "Schedule it"
+click = { name = "Schedule in Bardo", role = "button" }
+until = [{ shows = { name = "Change time", role = "button" } }]
+evidence = [{ check = "S13.06" }]
+
+[[journey.step]]
+do = "Open Settings"
+click = { name = "Settings", nth = 1, role = "tabitem" }
+until = [{ chosen = { name = "Settings", nth = 1, role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open Backup"
+click = { name = "Backup", role = "listitem" }
+until = [{ chosen = { name = "Backup", role = "listitem" } }]
+
+[[journey.step]]
+do = "Take the media too"
+click = { name = "Include media", role = "checkbox" }
+until = [{ chosen = { name = "Include media", role = "checkbox" } }]
+evidence = [{ check = "S13.06" }]
+
+[[journey.step]]
+do = "Ask for a backup"
+click = { name = "Back up…", role = "button" }
+until = [{ window = "file" }]
+evidence = [{ check = "S13.06", screen = true }]
+
+[[journey.step]]
+do = "Say where"
+choose_file = "{work}/with-agent.zip"
+until = [{ shows = { name = "Show in folder", role = "button" } }, { file = "{work}/with-agent.zip" }]
+within = 120
+evidence = [{ check = "S13.06", expect = [{ file = "{work}/with-agent.zip" }] }]
+
+[[journey.step]]
+do = "Ask for a backup to restore"
+click = { name = "Restore from a file…", role = "button" }
+until = [{ window = "file" }]
+
+[[journey.step]]
+do = "Pick it"
+choose_file = "{work}/with-agent.zip"
+until = [{ shows = { name = "Restore and restart", role = "button" } }]
+within = 60
+evidence = [{ check = "S13.11" }]
+
+[[journey.step]]
+do = "Restore it"
+click = { name = "Restore and restart", role = "button" }
+until = [{ shows = { starts = "Waiting for the background agent", pt = "Esperando o agente", role = "text" } }]
+evidence = [{ check = "S13.11" }]
+
+[[journey.step]]
+do = "Wait for Bardo to close"
+until = [{ closed = true }]
+within = 120
+
+[[journey.step]]
+do = "Wait for Bardo to start again"
+bardo = "again"
+
+[[journey.step]]
+do = "Look at what it says"
+until = [{ chosen = { name = "Backup", role = "listitem" } }, { shows = { starts = "Bardo now has the backup", pt = "O Bardo agora", role = "text" } }]
+within = 40
+evidence = [{ check = "S13.11", expect = [{ query = "SELECT background_agent FROM user_profile", is = "1" }] }]
+
+[[journey.step]]
+do = "Give the agent time to start"
+harness = ["machine", "wait", "8"]
+
+[[journey.step]]
+do = "List Bardo's programs"
+harness = ["machine", "running", "{exports}/after.txt", "bardo"]
+until = [{ file = "{exports}/after.txt" }]
+evidence = [{ check = "S13.11", files = ["{exports}/after.txt"] }]
+
+[[journey.step]]
+do = "Open Settings"
+click = { name = "Settings", nth = 1, role = "tabitem" }
+until = [{ chosen = { name = "Settings", nth = 1, role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open Publishing"
+click = { name = "Publishing", role = "listitem" }
+until = [{ chosen = { name = "Publishing", role = "listitem" } }]
+
+[[journey.step]]
+do = "Turn the agent off"
+click = { name = "Publish while Bardo is closed", role = "checkbox" }
+until = [{ query = "SELECT background_agent FROM user_profile", is = "0" }]

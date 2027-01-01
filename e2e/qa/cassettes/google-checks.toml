@@ -56,3 +56,17 @@ host = "generativelanguage.googleapis.com"
 path = "/v1beta/models/{gemini-4-neon|gemini-4-carbon|gemini-helium}:streamGenerateContent"
 body = { "/systemInstruction/parts/0/text" = { contains = "You look over the short clips" } }
 answer = "e2e/qa/cassettes/answers/google-checks/clips.http"
+
+[[cassette]]
+id = "gemini-post-notes"
+call = "Gemini check of the post texts, the thumbnail's picture with them"
+origin = "written"
+capture = false
+why_not_captured = "the words of a journey: the call itself is captured once for each provider"
+
+[[cassette.step]]
+method = "POST"
+host = "generativelanguage.googleapis.com"
+path = "/v1beta/models/{gemini-4-neon|gemini-4-carbon|gemini-helium}:streamGenerateContent"
+body = { "/systemInstruction/parts/0/text" = { contains = "You review the texts a video is posted with" } }
+answer = "e2e/qa/cassettes/answers/google-checks/post-notes.http"

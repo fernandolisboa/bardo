@@ -2,14 +2,69 @@ about = "What a channel's first and next batch of highlights start with, and opt
 seed = "showcase"
 every_look = false
 window = { width = 1260, height = 1000 }
-prepare = [["save-keys"], ["set", "UPDATE highlight SET state = 'kept' WHERE title IN ('Four sentences in a week', 'Quieter than the bulb in your fridge')"]]
+prepare = [["save-keys"], ["set", "UPDATE highlight SET state = 'kept' WHERE title IN ('Four sentences in a week', 'Quieter than the bulb in your fridge'); UPDATE highlight SET source_id = (SELECT id FROM source_video WHERE file_name LIKE 'club%'), start_ms = 60000, end_ms = 90000 WHERE title = 'You cannot turn up what you cannot find'"]]
 
 [[journey]]
 id = "highlights-first-batch"
-about = "Opens the first batch of the channel, turns two options off and makes the videos"
+about = "Opens the first batch of the channel, turns two options off, names them and makes the videos"
 
 [[journey.step]]
 do = "Open Highlights"
 click = { name = "Highlights", role = "tabitem", nth = 1 }
 until = [{ chosen = { name = "Highlights", role = "tabitem", nth = 1 } }]
+
+[[journey.step]]
+do = "Open what they will be"
+click = { starts = "Make 2 highlight", pt = "Criar 2 corte", role = "button" }
+until = [{ shows = { name = "Save these options…", role = "button" } }]
+evidence = [{ check = "Q711.07" }]
+
+[[journey.step]]
+do = "Roll to the rhythm"
+hover = { name = "Open on the strongest line", role = "checkbox" }
+only_the_picture = "it rolls into view"
+evidence = [{ check = "Q711.07" }]
+
+[[journey.step]]
+do = "Turn the opening line off"
+click = { name = "Off", role = "button", within = { name = "Opening line on screen", role = "group" } }
+until = [{ chosen = { name = "Off", role = "button", within = { name = "Opening line on screen", role = "group" } } }]
+
+[[journey.step]]
+do = "Leave the pauses as they are"
+click = { name = "Shorten long pauses", role = "checkbox" }
+only_the_picture = "the box is empty"
+evidence = [{ check = "Q711.07" }]
+
+[[journey.step]]
+do = "Ask to name the options"
+click = { name = "Save these options…", role = "button" }
+until = [{ shows = { name = "Name", role = "edit" } }]
+
+[[journey.step]]
+do = "Name them"
+fill = { field = { name = "Name", role = "edit" }, text = "Plain cuts" }
+until = [{ field = { name = "Name", role = "edit" }, is = "Plain cuts" }]
+
+[[journey.step]]
+do = "Save them"
+click = { name = "Save", role = "button", nth = 1 }
+until = [{ query = "SELECT count(*) FROM highlight_option_set", is = "1" }]
+evidence = [{ check = "Q711.07" }]
+
+[[journey.step]]
+do = "Open how far to go"
+click = { name = "How far to go", role = "combobox" }
+until = [{ shows = { name = "Ready to edit", role = "text" } }]
+
+[[journey.step]]
+do = "Go as far as the edit"
+click = { name = "Ready to edit", role = "text" }
+only_the_picture = "it is picked"
+
+[[journey.step]]
+do = "Make them"
+click = { starts = "Make 2 video", pt = "Criar 2 vídeo", role = "button" }
+until = [{ query = "SELECT count(*) FROM job WHERE state IN ('queued', 'running')", is = "0" }]
+within = 90
 evidence = [{ check = "Q711.07" }]

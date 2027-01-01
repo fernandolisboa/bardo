@@ -207,6 +207,7 @@ pub fn machine(what: &[String]) -> anyhow::Result<Value> {
         ["browser-answers", "denied"] => accounts::browser_answers(None)?,
         ["browser-answers", "allowed", account] => accounts::browser_answers(Some(account))?,
         ["close-browser"] => accounts::close_browser()?,
+        ["set-up", program] => set_up(Path::new(program))?,
         ["setup-choices", file] => setup_choices(file)?,
         ["opened", to] => write(to, &(accounts::opened()?.join("\n") + "\n"))?,
         ["running", to, ref names @ ..] => write(to, &accounts::running(names)?)?,
@@ -215,6 +216,20 @@ pub fn machine(what: &[String]) -> anyhow::Result<Value> {
         _ => bail!("no such change: machine {}", words.join(" ")),
     }
     Ok(json!({ "done": words.join(" ") }))
+}
+
+/// Runs the installer of this build again over `program`, with Bardo
+/// closed, and puts the QA build back in the installed one's place, as the
+/// run's start does.
+fn set_up(program: &Path) -> anyhow::Result<()> {
+    let installer = std::env::var_os("BARDO_QA_SETUP").context("no installer: BARDO_QA_SETUP")?;
+    let bardo = program.join("bardo.exe");
+    let played = std::fs::read(&bardo)?;
+    let done = Command::new(installer)
+        .args(["/VERYSILENT", "/SUPPRESSMSGBOXES", "/NORESTART"])
+        .status()?;
+    ensure!(done.success(), "the installer ended with {done}");
+    Ok(std::fs::write(bardo, played)?)
 }
 
 /// What the installer leaves for Bardo's first start after a settings file

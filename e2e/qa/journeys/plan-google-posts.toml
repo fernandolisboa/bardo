@@ -1,0 +1,182 @@
+about = "The Google AI plan checks the post texts: without the thumbnail's picture, then with it on the key"
+seed = "showcase"
+every_look = false
+window = { width = 1260, height = 1000 }
+prepare = [
+    ["save-keys"],
+    ["save-app-credentials"],
+    ["connect", "all"],
+    ["render", "all"],
+    ["machine", "forget-key", "gemini"],
+    ["machine", "stand-in", "agy", "google-plan/signed-in", "e2e/qa/plans/google-post-notes"],
+    ["set", "UPDATE user_profile SET google_route = 'google-plan', google_plan_terms_at = 1798761600000"],
+    ["set", "UPDATE user_profile SET checker = 'google:gemini-4-neon'; UPDATE video_project SET video_format = 'long', spend_cap_kind = 'off' WHERE id = (SELECT id FROM video_project WHERE title = 'The probe that never came back'); DELETE FROM video_metadata WHERE network IN ('instagram_reels', 'kick') AND project_id = (SELECT id FROM video_project WHERE title = 'The probe that never came back'); DELETE FROM content_review WHERE kind = 'post_texts' AND video_project_id = (SELECT id FROM video_project WHERE title = 'The probe that never came back'); DELETE FROM budget; DELETE FROM project_budget; DELETE FROM project_key"],
+]
+cassettes = ["claude-thumbnail-text:1", "gemini-post-notes:1"]
+upkeep = [
+    "find-preview-nasa",
+    "find-preview-commons",
+    "find-preview-commons-clip",
+    "find-preview-pexels",
+    "find-preview-pixabay",
+    "youtube-account-read",
+    "youtube-numbers",
+    "instagram-numbers",
+    "tiktok-numbers",
+    "youtube-video-numbers",
+]
+
+[[journey]]
+id = "google-posts-plan"
+about = "With no Gemini key, the plan reads the texts and not the picture"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “The probe that never came back”"
+type = "The probe that never came back"
+until = [{ field = { name = "Search or go to…", role = "edit" }, is = "The probe that never came back" }, { shows = { name = "The probe that never came back", role = "text", nth = 1 } }, { hides = { name = "World", role = "text" } }]
+
+[[journey.step]]
+do = "Open it"
+click = { name = "The probe that never came back", role = "text", nth = 1 }
+until = [{ hides = { name = "Search or go to…", role = "edit" } }, { shows = { starts = "Publish", pt = "Publicar", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open Publish"
+click = { starts = "Publish", pt = "Publicar", role = "tabitem" }
+only_the_picture = "the stage is open"
+
+[[journey.step]]
+do = "Write the thumbnail's text"
+click = { starts = "Write with Claude · ", pt = "Escrever", role = "button" }
+until = [{ asked = "claude-thumbnail-text", times = 1 }]
+within = 20
+
+[[journey.step]]
+do = "Pick a scene image"
+click = { name = "Scene image 2", role = "radiobutton" }
+until = [{ chosen = { name = "Scene image 2", role = "radiobutton" } }]
+
+[[journey.step]]
+do = "Save the thumbnail"
+click = { name = "Save thumbnail", role = "button" }
+only_the_picture = "it is saved"
+
+[[journey.step]]
+do = "Wait for what is under way"
+harness = ["wait-jobs"]
+
+[[journey.step]]
+do = "See what would be read, and by whom"
+hover = { starts = "Check the post texts", pt = "Verificar", role = "button" }
+only_the_picture = "it rolls into view"
+evidence = [{ check = "Q796.08" }]
+
+[[journey.step]]
+do = "Have them read"
+click = { starts = "Check the post texts", pt = "Verificar", role = "button" }
+until = [{ query = "SELECT count(*) FROM job WHERE kind = 'content_review' AND state = 'done'", is = "1" }]
+within = 40
+evidence = [{ check = "Q796.08", expect = [{ asked = "gemini-post-notes", times = 0 }] }]
+
+[[journey.step]]
+do = "Open Jobs"
+click = { name = "Jobs", role = "tabitem", nth = 1 }
+only_the_picture = "the panel opens"
+evidence = [{ check = "Q796.08" }]
+
+[[journey.step]]
+do = "Open Costs"
+click = { name = "Costs", role = "tabitem", nth = 1 }
+until = [{ chosen = { name = "Costs", role = "tabitem", nth = 1 } }]
+evidence = [{ check = "Q796.08", expect = [{ query = "SELECT count(*) FROM cost_record WHERE provider = 'google-plan' AND amount_micros = 0", is = "1" }] }]
+
+[[journey]]
+id = "google-posts-key"
+about = "With the key and the switch, the picture goes on the key"
+
+[[journey.step]]
+do = "Open Settings"
+click = { name = "Settings", nth = 1, role = "tabitem" }
+until = [{ chosen = { name = "Settings", nth = 1, role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open Gemini's row"
+click = { name = "Add key: Gemini", role = "button" }
+until = [{ shows = { name = "Save key", role = "button" } }]
+
+[[journey.step]]
+do = "Paste a key"
+fill = { field = { role = "edit", nth = 2 }, text = "AIzaSyE2E0e2e0e2e0e2e0e2e0e2e0e2e0e2e0e" }
+only_the_picture = "a key is not in the tree"
+
+[[journey.step]]
+do = "Save it"
+click = { name = "Save key", role = "button" }
+until = [{ hides = { name = "Save key", role = "button" } }]
+
+[[journey.step]]
+do = "Open Who does the work"
+click = { name = "Who does the work", role = "listitem" }
+until = [{ chosen = { name = "Who does the work", role = "listitem" } }]
+
+[[journey.step]]
+do = "Let the key take over"
+click = { name = "When the plan's limit is reached, use the Gemini key", role = "checkbox" }
+until = [{ chosen = { name = "When the plan's limit is reached, use the Gemini key", role = "checkbox" } }]
+evidence = [{ check = "Q796.08" }]
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “The probe that never came back”"
+type = "The probe that never came back"
+until = [{ field = { name = "Search or go to…", role = "edit" }, is = "The probe that never came back" }, { shows = { name = "The probe that never came back", role = "text", nth = 1 } }, { hides = { name = "World", role = "text" } }]
+
+[[journey.step]]
+do = "Open it"
+click = { name = "The probe that never came back", role = "text", nth = 1 }
+until = [{ hides = { name = "Search or go to…", role = "edit" } }, { shows = { starts = "Publish", pt = "Publicar", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open Publish"
+click = { starts = "Publish", pt = "Publicar", role = "tabitem" }
+only_the_picture = "the stage is open"
+
+[[journey.step]]
+do = "See what would be read, and for how much"
+hover = { starts = "Check again", pt = "Verificar de novo", role = "button" }
+only_the_picture = "it rolls into view"
+evidence = [{ check = "Q796.08" }]
+
+[[journey.step]]
+do = "Have them read again"
+click = { starts = "Check again", pt = "Verificar de novo", role = "button" }
+until = [{ query = "SELECT count(*) FROM job WHERE kind = 'content_review' AND state = 'done'", is = "2" }, { asked = "gemini-post-notes", times = 1 }]
+within = 40
+evidence = [{ check = "Q796.08" }]
+
+[[journey.step]]
+do = "See the note on the thumbnail"
+hover = { starts = "Write the thumbnail again", pt = "Escrever a miniatura", role = "button" }
+only_the_picture = "it rolls into view"
+evidence = [{ check = "Q796.08" }]
+
+[[journey.step]]
+do = "Open Jobs"
+click = { name = "Jobs", role = "tabitem", nth = 1 }
+only_the_picture = "the panel opens"
+evidence = [{ check = "Q796.08" }]
+
+[[journey.step]]
+do = "Open Costs"
+click = { name = "Costs", role = "tabitem", nth = 1 }
+until = [{ chosen = { name = "Costs", role = "tabitem", nth = 1 } }]
+evidence = [{ check = "Q796.08", expect = [{ query = "SELECT provider FROM cost_record ORDER BY rowid DESC LIMIT 1", is = "gemini" }] }]

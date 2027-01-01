@@ -272,11 +272,6 @@ press = "right"
 only_the_picture = "where the card stands is a picture"
 
 [[journey.step]]
-do = "Go to step 6"
-press = "right"
-only_the_picture = "where the card stands is a picture"
-
-[[journey.step]]
 do = "Leave it"
 press = "escape"
 until = [{ hides = { name = "Back", role = "button" } }]
@@ -541,11 +536,6 @@ only_the_picture = "where the card stands is a picture"
 
 [[journey.step]]
 do = "Go to step 6"
-press = "right"
-only_the_picture = "where the card stands is a picture"
-
-[[journey.step]]
-do = "Go to step 7"
 press = "right"
 only_the_picture = "where the card stands is a picture"
 evidence = [{ check = "S12.67", look = true }]

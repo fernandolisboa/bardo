@@ -163,15 +163,6 @@ route = "person-hardware"
 ticket = 543
 evidence = ["screen", "file"]
 
-[[check]]
-id = "S1.02"
-group = "S1-01"
-text = "**Source checkout** for the S2 checks (its probes are cargo examples) and for the settings-file imports: Rust stable with the MSVC toolchain and `cargo xtask fetch-ffmpeg` once. A source build (`cargo run -p bardo-ui --release`) keeps its own data as **Bardo Dev** (#162), so the test project lives in the installed copy."
-place = "Installer"
-route = "journey"
-ticket = 538
-evidence = ["screen", "state"]
-
 [[group]]
 id = "S1-02"
 issue = 227
@@ -253,7 +244,7 @@ evidence = ["screen"]
 [[check]]
 id = "S1.15"
 group = "S1-02"
-text = "After the update, `%LOCALAPPDATA%\\Programs\\Bardo` holds `DirectML.dll` beside `bardo.exe`, and `models\\` holds 8 `.onnx` files and `NOTICES.txt`, about 228 MB in all (#190)."
+text = "After an install over the one before, `%LOCALAPPDATA%\\Programs\\Bardo` holds `DirectML.dll` beside `bardo.exe`, and `models\\` holds 8 `.onnx` files and `NOTICES.txt`, about 228 MB in all (#190)."
 place = "Title bar"
 route = "journey"
 ticket = 538
@@ -3825,29 +3816,11 @@ evidence = ["screen"]
 [[check]]
 id = "S7.450"
 group = "S7-42"
-text = "What a question was billed (both calls when a second look happens) stays under the bound the *Ask Bardo* row showed. Note the bound and the bill for 5 questions in each language."
+text = "What a question was billed (both calls when a second look happens) stays under the bound the *Ask Bardo* row showed."
 place = "Ask Bardo"
 route = "journey"
 ticket = 538
 evidence = ["screen", "state"]
-
-[[check]]
-id = "S7.451"
-group = "S7-42"
-text = "The estimate's token factor: compare the input tokens Costs records with the estimate's first call (3.5 characters a token in en-US, 3 in pt-BR, each non-ASCII character a token). Note the ratio for each language."
-place = "Ask Bardo, Costs"
-route = "journey"
-ticket = 538
-evidence = ["screen", "state"]
-
-[[check]]
-id = "S7.452"
-group = "S7-42"
-text = "Answer time: note how long a one-call and a two-call question take."
-place = "Ask Bardo"
-route = "journey"
-ticket = 538
-evidence = ["screen"]
 
 [[check]]
 id = "S7.453"
@@ -3998,7 +3971,7 @@ evidence = ["screen"]
 [[check]]
 id = "S7.468"
 group = "S7-44"
-text = "Each answer's cost line stays under the bound the row showed before asking; note bound and bill for each."
+text = "Each answer's cost line stays under the bound the row showed before asking."
 place = "Ask Bardo"
 route = "journey"
 ticket = 538
@@ -17160,20 +17133,11 @@ evidence = ["screen", "state", "file"]
 [[check]]
 id = "S13.16"
 group = "S13-05"
-text = "Every model name the providers answered with has a rate (no \"No rate for …\"). JEV answers with its version (e.g. `jev-1.13.0`), covered by the `jev` prefix. Note the TypeSafe input tokens of the four-question ranking call against the old three-question calls (#33)."
+text = "Every model name the providers answered with has a rate (no \"No rate for …\"). JEV answers with its version (e.g. `jev-1.13.0`), covered by the `jev` prefix."
 place = "Costs"
 route = "journey"
 ticket = 538
 evidence = ["screen"]
-
-[[check]]
-id = "S13.17"
-group = "S13-05"
-text = "Re-record the fixtures that were written from docs, keys and ids stripped, and check the parsers still read them: `crates/ai/tests/fixtures/market-data` (only if research misbehaved), `claude/messages-themes.http`, `jev/systemone-answers.http`, `elevenlabs/` (as its README describes; `voices-page-1.http` only if the listing misbehaved), `gemini/generate-image.http` plus a safety block, `google-clips/`, `kling/`, `higgsfield/` (take models) and `byteplus/`, each as its README lists. Open a bug with any failing response."
-place = "Costs"
-route = "journey"
-ticket = 538
-evidence = ["screen", "file"]
 
 [[check]]
 id = "S13.18"
@@ -17190,15 +17154,6 @@ id = "S13.19"
 group = "S13-05"
 text = "**Delete YouTube data (#145), last**, since it empties Research and theme rankings: Settings › About › Privacy and YouTube › **Delete YouTube data…** asks first; **Delete now** empties Research results, theme rankings and YouTube post numbers on Performance, while channels, themes, projects and connections stay; the next sync reads numbers again."
 place = "Costs, Settings › About, Publish"
-route = "journey"
-ticket = 538
-evidence = ["screen"]
-
-[[check]]
-id = "S13.20"
-group = "S13-05"
-text = "Post a short summary on #226: what failed, which **Decides** steps changed a plan, and the numbers for `docs/spec/mvp.md`, ADR-0019 (motion on stills) and `docs/spikes/vision.md`."
-place = "Costs"
 route = "journey"
 ticket = 538
 evidence = ["screen"]
@@ -18468,8 +18423,8 @@ evidence = ["screen", "state"]
 
 [[check]]
 id = "G12.02"
-text = "On a Windows account named *José Ação*, with projects in a folder with spaces, accents and a path near the limit: install, make, import, render, export, back up and update."
-place = "Setup"
+text = "With a project in a folder with spaces, accents and a long path (*José Ação*): it is found there, edited, takes an import, renders, exports and is backed up. _(Windows CI installs to a path with accents.)_"
+place = "Edit, Render, Publish, Settings › Backup"
 route = "journey"
 ticket = 538
 evidence = ["screen", "file"]
@@ -26868,6 +26823,36 @@ placeholder = "upload_id=qa.placeholder"
 # ==== retired
 #
 # Checks of the audits that hold no more.
+
+[[retired]]
+id = "S1.02"
+issue = 538
+text = "**Source checkout** for the S2 checks (its probes are cargo examples) and for the settings-file imports: Rust stable with the MSVC toolchain and `cargo xtask fetch-ffmpeg` once. A source build (`cargo run -p bardo-ui --release`) keeps its own data as **Bardo Dev** (#162), so the test project lives in the installed copy."
+why = "It sets up a source copy on a person's computer for checks that no longer need one: every CI run builds from source, and Bardo Dev's own data is in the checks of the settings file"
+
+[[retired]]
+id = "S13.17"
+issue = 538
+text = "Re-record the fixtures that were written from docs, keys and ids stripped, and check the parsers still read them: `crates/ai/tests/fixtures/market-data` (only if research misbehaved), `claude/messages-themes.http`, `jev/systemone-answers.http`, `elevenlabs/` (as its README describes; `voices-page-1.http` only if the listing misbehaved), `gemini/generate-image.http` plus a safety block, `google-clips/`, `kling/`, `higgsfield/` (take models) and `byteplus/`, each as its README lists. Open a bug with any failing response."
+why = "The capture run (#540) keeps the providers' real answers, and its own guard reads them with the parsers"
+
+[[retired]]
+id = "S13.20"
+issue = 538
+text = "Post a short summary on #226: what failed, which **Decides** steps changed a plan, and the numbers for `docs/spec/mvp.md`, ADR-0019 (motion on stills) and `docs/spikes/vision.md`."
+why = "It is the report of the pass (#542), not something to record in it"
+
+[[retired]]
+id = "S7.451"
+issue = 538
+text = "The estimate's token factor: compare the input tokens Costs records with the estimate's first call (3.5 characters a token in en-US, 3 in pt-BR, each non-ASCII character a token). Note the ratio for each language."
+why = "A measurement with nothing to compare it with: no picture could say it passed"
+
+[[retired]]
+id = "S7.452"
+issue = 538
+text = "Answer time: note how long a one-call and a two-call question take."
+why = "A measurement with nothing to compare it with: no picture could say it passed"
 
 [[retired]]
 id = "S12.287"
