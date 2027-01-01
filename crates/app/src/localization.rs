@@ -1181,6 +1181,11 @@ impl LocalizationHandler {
                 remove_copies(&copied);
                 return Err(unexpected(error));
             }
+            // Saved, it has a folder of its own, which the copies were made
+            // without. What fails here is tried again as Bardo opens.
+            if let Err(error) = self.files.gather() {
+                tracing::warn!("could not bring the version's files into its folder: {error}");
+            }
             // And its source's style in use, as its own (#383): what it
             // plans and scores next belongs with what it carries.
             if let Err(error) = crate::style_in_use::carry_style_to_version(

@@ -1,0 +1,109 @@
+about = "The strip of the stages on a window of 640 pixels: a name under its stage or its tooltip, never both"
+seed = "showcase"
+window = { width = 640, height = 780 }
+prepare = [["save-keys"], ["seed-texts"]]
+every_look = false
+
+[[journey]]
+id = "narrow"
+about = "Goes through the stages with the keys and then points at one"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “The probe that never came back”"
+type = "The probe that never came back"
+until = [
+    { shows = { name = "The probe that never came back", role = "text", nth = 1 } },
+    { field = { name = "Search or go to…", role = "edit" }, is = "The probe that never came back" },
+]
+
+[[journey.step]]
+do = "Open the video"
+click = { name = "The probe that never came back", role = "text", nth = 1 }
+until = [
+    { shows = { starts = "Script", pt = "Roteiro", role = "tabitem" } },
+    { hides = { name = "Search or go to…", role = "edit" } },
+]
+
+[[journey.step]]
+do = "Open its script"
+click = { starts = "Script", role = "tabitem" }
+until = [{ shows = { name = "Script", role = "edit" } }]
+
+[[journey.step]]
+do = "Put the keys in the script"
+only_the_picture = "the caret is there"
+click = { name = "Script", role = "edit" }
+
+[[journey.step]]
+do = "Press Shift+Tab"
+only_the_picture = "the ring moved"
+press = "shift+tab"
+
+[[journey.step]]
+do = "Press Shift+Tab"
+only_the_picture = "the ring moved"
+press = "shift+tab"
+
+[[journey.step]]
+do = "Press Shift+Tab"
+only_the_picture = "the ring moved"
+press = "shift+tab"
+
+[[journey.step]]
+do = "Press Shift+Tab"
+only_the_picture = "the ring moved"
+press = "shift+tab"
+
+[[journey.step]]
+do = "Go to the strip with Shift+Tab"
+only_the_picture = "the ring moved"
+press = "shift+tab"
+evidence = [{ check = "Q937.02" }]
+
+[[journey.step]]
+do = "Go to the next stage"
+only_the_picture = "the ring moved"
+press = "right"
+evidence = [{ check = "Q937.02" }]
+
+[[journey.step]]
+do = "Go to the one after"
+only_the_picture = "the ring moved"
+press = "right"
+evidence = [{ check = "Q937.02" }]
+
+[[journey.step]]
+do = "Go to the third"
+only_the_picture = "the ring moved"
+press = "right"
+evidence = [{ check = "Q937.02" }]
+
+[[journey.step]]
+do = "Go to the last that opens"
+only_the_picture = "the ring moved"
+press = "end"
+evidence = [{ check = "Q937.02" }]
+
+[[journey.step]]
+do = "Go back one"
+only_the_picture = "the ring moved"
+press = "left"
+evidence = [{ check = "Q937.02" }]
+
+[[journey.step]]
+do = "Point at a stage"
+hover = { starts = "Scenes", role = "tabitem" }
+until = [{ shows = { role = "tooltip" } }]
+evidence = [{ check = "Q937.02" }]
+
+[[journey.step]]
+do = "Open the editor from its stage"
+within = 40
+click = { starts = "Edit", role = "tabitem" }
+until = [{ shows = { name = "Review & render", role = "button" } }]
+evidence = [{ check = "Q937.02" }]

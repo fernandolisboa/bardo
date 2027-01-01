@@ -46,7 +46,7 @@ mod shots;
 const USAGE: &str = "usage: bardo-e2e <state | save-keys | save-app-credentials | seed-channel \
                      | export-settings <file> <password> | import-settings <file> <password> \
                      | diagnostics <zip> | agent <on|off|start> | backup <zip> [media] \
-                     | restore <zip> | window-lock | seed-showcase | seed-texts | seed-world | block-world \
+                     | restore <zip> | window-lock | seed-showcase | seed-texts | seed-recording | seed-world | block-world \
                      | check-shots <folder> | sheets <folder> <out> | proxies | edit-cut | cut-state \
                      | render <networks|all> [cancel-second] | wait-jobs \
                      | media-fixtures <folder> | import-media <file>... | export <networks|all> [title] \
@@ -153,6 +153,7 @@ fn main() -> anyhow::Result<()> {
         ("seed-showcase", []) => seed::seed_showcase(&mut bardo, &DataPaths::local_default()?)?,
         ("seed-texts", []) => seed_texts::seed_texts(&bardo, &DataPaths::local_default()?)?,
         ("block-world", []) => seed_texts::block_world(&bardo)?,
+        ("seed-recording", []) => seed_texts::seed_recording(&bardo, &DataPaths::local_default()?)?,
         ("seed-world", []) => seed_texts::seed_world(&bardo)?,
         ("seed-library", []) => seed::seed_library(&mut bardo, &DataPaths::local_default()?)?,
         ("look", [theme, style, language, size]) => {

@@ -2,7 +2,7 @@ about = "The template of an ad's script: its variables, a misspelled one, and Ba
 seed = "showcase"
 window = { width = 1260, height = 780 }
 prepare = [["save-keys"]]
-cassettes = ["claude-ad-script:1", "claude-claims-check:1"]
+cassettes = ["claude-ad-script:1", "claude-claims-check:2"]
 
 [[journey]]
 id = "ad-template"
@@ -96,9 +96,10 @@ click = { starts = "Generate script", pt = "Gerar roteiro", role = "button" }
 until = [{ shows = { name = "Script", role = "edit" } }]
 
 [[journey.step]]
-do = "Wait for its check"
+do = "Check its claims again"
 within = 30
-until = [{ shows = { name = "Show in the text", pt = "Mostrar no texto", role = "button", nth = 1 } }]
+click = { starts = "Check again", pt = "Conferir de novo", role = "button" }
+until = [{ query = "SELECT COUNT(*) FROM cost_record WHERE purpose = 'claims_check'", is = "2" }]
 
 [[journey.step]]
 do = "Open Jobs"

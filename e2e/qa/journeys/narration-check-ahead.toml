@@ -1,0 +1,253 @@
+about = "A video run ahead with its narration checked by itself, a note put aside kept after Bardo closes, and the check in the package of its project"
+seed = "showcase"
+window = { width = 1260, height = 780 }
+prepare = [["save-keys"], ["seed-texts"], ["set", "UPDATE channel SET reviews = 'narration' WHERE name = 'Space Archives'"], ["set", "UPDATE script SET text = text || ' It always was.' WHERE project_id = (SELECT id FROM video_project WHERE title = 'The cent that should not exist')"], ["set", "DELETE FROM narration WHERE project_id = (SELECT id FROM video_project WHERE title = 'The cent that should not exist')"]]
+cassettes = ["elevenlabs-coin-edited:1", "elevenlabs-coin-heard:1", "claude-scene-plan:1", "run-picture:20"]
+every_look = false
+
+[[journey]]
+id = "ahead"
+about = "Runs a video ahead through its narration, puts a note aside and takes the project to another copy of Bardo"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “The cent that should not exist”"
+type = "The cent that should not exist"
+until = [
+    { shows = { name = "The cent that should not exist", role = "text", nth = 1 } },
+    { field = { name = "Search or go to…", role = "edit" }, is = "The cent that should not exist" },
+]
+
+[[journey.step]]
+do = "Open the video"
+click = { name = "The cent that should not exist", role = "text", nth = 1 }
+until = [
+    { shows = { starts = "Script", pt = "Roteiro", role = "tabitem" } },
+    { hides = { name = "Search or go to…", role = "edit" } },
+]
+
+[[journey.step]]
+do = "Open Run ahead"
+click = { starts = "Run ahead", role = "button" }
+until = [{ shows = { name = "I accept these risks", role = "checkbox" } }]
+
+[[journey.step]]
+do = "Choose Scenes as the last stage"
+click = { name = "Scenes", role = "button" }
+until = [{ chosen = { name = "Scenes", role = "button" } }]
+evidence = [{ check = "Q795.06" }]
+
+[[journey.step]]
+do = "Accept the risks"
+click = { name = "I accept these risks", role = "checkbox" }
+until = [{ chosen = { name = "I accept these risks", role = "checkbox" } }]
+
+[[journey.step]]
+do = "Start it"
+within = 60
+click = { name = "Start", role = "button" }
+until = [{ shows = { starts = "Unseen: ", role = "button" } }]
+
+[[journey.step]]
+do = "Open what was not seen"
+only_the_picture = "the list is open"
+click = { starts = "Unseen: ", role = "button", nth = 1 }
+evidence = [{ check = "Q795.06" }]
+
+[[journey.step]]
+do = "Close it"
+only_the_picture = "the list is closed"
+press = "escape"
+
+[[journey.step]]
+do = "Put a note aside"
+click = { name = "Dismiss", pt = "Dispensar", role = "button", within = { name = "forty", role = "group" } }
+until = [{ shows = { name = "1 dismissed", role = "button" } }]
+
+[[journey.step]]
+do = "Put another aside"
+click = { name = "Dismiss", pt = "Dispensar", role = "button", within = { name = "letter", role = "group" } }
+until = [{ shows = { name = "2 dismissed", role = "button" } }]
+
+[[journey.step]]
+do = "Look at the ones put aside"
+click = { name = "2 dismissed", role = "button" }
+until = [{ shows = { name = "Bring back", role = "button", within = { name = "letter", role = "group" } } }]
+
+[[journey.step]]
+do = "Bring one back"
+click = { name = "Bring back", role = "button", within = { name = "letter", role = "group" } }
+until = [{ shows = { name = "1 dismissed", role = "button" } }]
+evidence = [{ check = "Q795.06" }]
+
+[[journey.step]]
+do = "Close Bardo"
+bardo = "close"
+until = [{ closed = true }]
+
+[[journey.step]]
+do = "Open it again"
+within = 40
+bardo = "open"
+until = [{ shows = { name = "Videos", role = "tabitem", nth = 1 } }]
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “The cent that should not exist”"
+type = "The cent that should not exist"
+until = [
+    { shows = { name = "The cent that should not exist", role = "text", nth = 1 } },
+    { field = { name = "Search or go to…", role = "edit" }, is = "The cent that should not exist" },
+]
+
+[[journey.step]]
+do = "Open the video"
+click = { name = "The cent that should not exist", role = "text", nth = 1 }
+until = [
+    { shows = { starts = "Script", pt = "Roteiro", role = "tabitem" } },
+    { hides = { name = "Search or go to…", role = "edit" } },
+]
+
+[[journey.step]]
+do = "Go to Narration"
+only_the_picture = "the stage is open"
+click = { starts = "Narration", pt = "Narração", role = "tabitem" }
+
+[[journey.step]]
+do = "Look at the one put aside"
+click = { name = "1 dismissed", role = "button" }
+until = [{ shows = { name = "Bring back", role = "button", within = { name = "forty", role = "group" } } }]
+evidence = [{ check = "Q795.06" }]
+
+[[journey.step]]
+do = "Go to the overview"
+click = { name = "Overview", role = "tabitem", nth = 1 }
+until = [{ shows = { name = "Open video", role = "button" } }]
+
+[[journey.step]]
+do = "Open the project switcher"
+click = { name = "Switch project", role = "button" }
+until = [{ shows = { name = "New project…", role = "button" } }]
+
+[[journey.step]]
+do = "Open the menu of the open project"
+click = { name = "More actions", role = "button", nth = 1 }
+until = [{ shows = { name = "Export project…", role = "text" } }]
+
+[[journey.step]]
+do = "Pick Export project…"
+within = 20
+click = { name = "Export project…", role = "text" }
+until = [{ window = "file" }]
+
+[[journey.step]]
+do = "Say where"
+within = 120
+choose_file = "{work}/Archives.bardo-project"
+until = [
+    { query = "SELECT state FROM job WHERE kind = 'project_export' ORDER BY created_at DESC LIMIT 1", is = "done" },
+    { file = "{work}/Archives.bardo-project" },
+]
+
+[[journey.step]]
+do = "Close Bardo"
+bardo = "close"
+
+[[journey.step]]
+do = "Start over, as another user of Windows"
+harness = ["start-over"]
+
+[[journey.step]]
+do = "Save the keys"
+harness = ["save-keys"]
+
+[[journey.step]]
+do = "Open Bardo"
+bardo = "open"
+
+[[journey.step]]
+do = "Open the project switcher"
+click = { name = "Switch project", role = "button" }
+until = [{ shows = { name = "New project…", role = "button" } }]
+
+[[journey.step]]
+do = "Open the ways to bring one in"
+click = { name = "Open or import…", role = "button" }
+until = [{ shows = { name = "Import a project package…", role = "text" } }]
+
+[[journey.step]]
+do = "Pick Import a project package…"
+within = 20
+click = { name = "Import a project package…", role = "text" }
+until = [{ window = "file" }]
+
+[[journey.step]]
+do = "Pick the package"
+within = 30
+choose_file = "{work}/Archives.bardo-project"
+until = [{ shows = { name = "Import", role = "button" } }]
+
+[[journey.step]]
+do = "Read the whole form"
+only_the_picture = "it rolls to its end"
+wheel = { over = { name = "Script", role = "checkbox" }, notches = -20 }
+
+[[journey.step]]
+do = "Import it"
+within = 120
+click = { name = "Import", role = "button" }
+until = [
+    { query = "SELECT state FROM job WHERE kind = 'project_import' ORDER BY created_at DESC LIMIT 1", is = "done" },
+]
+
+[[journey.step]]
+do = "Open the project that came in"
+within = 20
+click = { name = "Archives", role = "radiobutton" }
+until = [{ hides = { name = "New project…", role = "button" } }]
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “The cent that should not exist”"
+type = "The cent that should not exist"
+until = [
+    { shows = { name = "The cent that should not exist", role = "text", nth = 1 } },
+    { field = { name = "Search or go to…", role = "edit" }, is = "The cent that should not exist" },
+]
+
+[[journey.step]]
+do = "Open the video"
+click = { name = "The cent that should not exist", role = "text", nth = 1 }
+until = [
+    { shows = { starts = "Script", pt = "Roteiro", role = "tabitem" } },
+    { hides = { name = "Search or go to…", role = "edit" } },
+]
+
+[[journey.step]]
+do = "Go to Narration"
+only_the_picture = "the stage is open"
+click = { starts = "Narration", pt = "Narração", role = "tabitem" }
+
+[[journey.step]]
+do = "See the check that came along"
+only_the_picture = "the button is lit"
+hover = { name = "Dismiss", pt = "Dispensar", role = "button", within = { name = "letter", role = "group" } }
+evidence = [{ check = "Q795.06" }]
+
+[[journey.step]]
+do = "See that nothing is left to check"
+only_the_picture = "the button is lit"
+hover = { name = "1 dismissed", role = "button" }
+evidence = [{ check = "Q795.06", expect = [{ asked = "elevenlabs-coin-heard", times = 1 }] }]

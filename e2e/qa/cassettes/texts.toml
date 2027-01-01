@@ -284,6 +284,20 @@ body = { "/model" = "claude-opus-{version}", "/system" = { contains = "You adapt
 answer = "e2e/qa/cassettes/answers/text/claude-version.http"
 
 [[cassette]]
+id = "claude-version-line"
+call = "Claude version"
+origin = "written"
+capture = false
+why_not_captured = "the words of a journey: the call itself is captured once for each provider"
+
+[[cassette.step]]
+method = "POST"
+host = "api.anthropic.com"
+path = "/v1/messages"
+body = { "/model" = "claude-opus-{version}", "/system" = { contains = "You adapt the narration of a faceless YouTube video" }, "/output_config/format/schema/properties/sentences" = { present = true } }
+answer = "e2e/qa/cassettes/answers/text/claude-version-line.http"
+
+[[cassette]]
 id = "claude-look-prompt"
 call = "Claude look prompt"
 origin = "written"

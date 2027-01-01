@@ -139,6 +139,92 @@ pub fn seed_texts(bardo: &Bardo, paths: &DataPaths) -> anyhow::Result<Value> {
     Ok(json!({ "coin": coin.to_string(), "neptune": neptune.to_string() }))
 }
 
+/// `seed-recording`: a long video narrated by a recording of over forty
+/// minutes, longer than one request to a transcriber takes: the sound of
+/// Neptune's narration over and over, in three stretches of 14:29.
+pub fn seed_recording(bardo: &Bardo, paths: &DataPaths) -> anyhow::Result<Value> {
+    let seed = Seed {
+        bardo,
+        db: Database::open(&paths.database)?,
+        now: SystemTime::now(),
+    };
+    let space = seed
+        .bardo
+        .channels()?
+        .into_iter()
+        .find(|channel| channel.details.name() == "Space Archives")
+        .context("seed-recording goes after seed-showcase")?;
+    let video = seed.video(
+        &space,
+        "Forty minutes at Neptune",
+        Some(VideoFormat::Long),
+        1,
+    )?;
+    let (letters, sound) = read_neptune(&[0, 1, 0].repeat(3))?;
+    let text: String = letters.iter().map(|(text, _, _)| text.as_str()).collect();
+    seed.script(&video, &text)?;
+    seed.narration(
+        &video,
+        &text,
+        letters,
+        &sound,
+        NarrationSource::Imported {
+            file_name: "forty minutes.mp3".into(),
+            aligner: Provider::ElevenLabs,
+            model: "scribe_v2".into(),
+        },
+    )?;
+    Ok(json!({ "video": video.id.to_string() }))
+}
+
+/// The source of a narration the showcase's narrator read.
+fn read_aloud(text: &str) -> anyhow::Result<NarrationSource> {
+    Ok(NarrationSource::Generated {
+        voice: VoiceRef::new(
+            Provider::ElevenLabs,
+            "e2eVoiceArchivist01",
+            "Archivist (made up)",
+        )?,
+        presets: GenerationPresets::default(),
+        model: "eleven_multilingual_v2".into(),
+        billed_characters: text.chars().count() as u64,
+    })
+}
+
+/// The parts of Neptune's narration named by `parts`, one after the other:
+/// when each letter is said, and the sound.
+fn read_neptune(parts: &[usize]) -> anyhow::Result<(Vec<(String, f64, f64)>, Vec<u8>)> {
+    let mut letters: Vec<(String, f64, f64)> = Vec::new();
+    for &part in parts {
+        let (answer, sound) = (NEPTUNE_TIMES[part], NEPTUNE_MP3[part]);
+        let body = answer
+            .split_once("\n\n")
+            .context("an answer with no body")?
+            .1;
+        let times = serde_json::from_str::<Answer>(body)?.alignment;
+        // What parts the two is of the script and of neither part.
+        let from = letters.last().map_or(0., |(_, _, end)| *end);
+        if from > 0. {
+            letters.extend(["\n", "\n"].map(|gap| (gap.to_owned(), from, from)));
+        }
+        let ends = times.character_end_times_seconds;
+        letters.extend(
+            times
+                .characters
+                .into_iter()
+                .zip(times.character_start_times_seconds.into_iter().zip(ends))
+                .map(|(letter, (start, end))| (letter, from + start, from + end)),
+        );
+        // The next part begins where the sound of this one ends.
+        let length = mp3::frames(sound)?.duration().as_secs_f64();
+        if let Some(last) = letters.last_mut() {
+            last.2 = from + length;
+        }
+    }
+    let sounds: Vec<&[u8]> = parts.iter().map(|&part| NEPTUNE_MP3[part]).collect();
+    Ok((letters, mp3::join(&sounds)?.bytes))
+}
+
 /// `block-world`: a file where the World folder of Archives was, so that
 /// no picture of the World can be kept, as in a folder that takes no
 /// files.
@@ -320,6 +406,7 @@ impl Seed<'_> {
         text: &str,
         letters: Vec<(String, f64, f64)>,
         sound: &[u8],
+        source: NarrationSource,
     ) -> anyhow::Result<()> {
         let folder = self.bardo.video_folder(video.id);
         std::fs::create_dir_all(&folder)?;
@@ -339,16 +426,7 @@ impl Seed<'_> {
             project: video.id,
             owner: video.owner,
             text: ScriptText::new(text).map_err(|error| anyhow!("{error:?}"))?,
-            source: NarrationSource::Generated {
-                voice: VoiceRef::new(
-                    Provider::ElevenLabs,
-                    "e2eVoiceArchivist01",
-                    "Archivist (made up)",
-                )?,
-                presets: GenerationPresets::default(),
-                model: "eleven_multilingual_v2".into(),
-                billed_characters: text.chars().count() as u64,
-            },
+            source,
             audio_file: "narration-1.mp3".into(),
             duration: mp3::frames(sound)?.duration(),
             words: WordTimings::from_alignment(text, &alignment),
@@ -365,7 +443,13 @@ impl Seed<'_> {
         let read: Read = serde_json::from_str(COIN)?;
         let video = self.video(channel, "The cent that should not exist", None, 3)?;
         self.script(&video, &read.text)?;
-        self.narration(&video, &read.text, read.letters, COIN_MP3)?;
+        self.narration(
+            &video,
+            &read.text,
+            read.letters,
+            COIN_MP3,
+            read_aloud(&read.text)?,
+        )?;
         Ok(video.id)
     }
 
@@ -381,34 +465,8 @@ impl Seed<'_> {
         )?;
         let text = NEPTUNE.trim_end();
         self.script(&video, text)?;
-        let mut letters: Vec<(String, f64, f64)> = Vec::new();
-        for (answer, sound) in NEPTUNE_TIMES.iter().zip(NEPTUNE_MP3) {
-            let body = answer
-                .split_once("\n\n")
-                .context("an answer with no body")?
-                .1;
-            let times = serde_json::from_str::<Answer>(body)?.alignment;
-            // What parts the two is of the script and of neither part.
-            let from = letters.last().map_or(0., |(_, _, end)| *end);
-            if from > 0. {
-                letters.extend(["\n", "\n"].map(|gap| (gap.to_owned(), from, from)));
-            }
-            let ends = times.character_end_times_seconds;
-            letters.extend(
-                times
-                    .characters
-                    .into_iter()
-                    .zip(times.character_start_times_seconds.into_iter().zip(ends))
-                    .map(|(letter, (start, end))| (letter, from + start, from + end)),
-            );
-            // The next part begins where the sound of this one ends.
-            let length = mp3::frames(sound)?.duration().as_secs_f64();
-            if let Some(last) = letters.last_mut() {
-                last.2 = from + length;
-            }
-        }
-        let joined = mp3::join(&NEPTUNE_MP3)?;
-        self.narration(&video, text, letters, &joined.bytes)?;
+        let (letters, sound) = read_neptune(&[0, 1])?;
+        self.narration(&video, text, letters, &sound, read_aloud(text)?)?;
 
         let script = ScriptText::new(text).map_err(|error| anyhow!("{error:?}"))?;
         let sentences = script.sentences();

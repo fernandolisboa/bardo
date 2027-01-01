@@ -216,6 +216,7 @@ ANSWERS = [
     ("claude-music-prompt", "claude", "music prompt", MUSIC, 0),
     ("claude-music-prompt-again", "claude", "music prompt", MUSIC_AGAIN, 0),
     ("claude-version", "claude", "version", PROBE_PT, 0),
+    ("claude-version-line", "claude", "version", dict(PROBE_PT, opening_text="Ninguém ouviu ela se calar."), 0),
     ("claude-look-prompt", "claude", "look prompt", KEEPER, 0),
     ("claude-thumbnail", "claude", "thumbnail", THUMBNAIL, 0),
 ]
@@ -308,8 +309,6 @@ def request(who, call):
 def main():
     folder = HERE / "text"
     folder.mkdir(exist_ok=True)
-    for old in folder.glob("*.http"):
-        old.unlink()
     out = ["# What the writer and the checker say in the journeys, about the videos of the showcase.\n"
            "# Written by `answers/texts.py`: change it there.\n"]
     for name, who, call, says, wait in ANSWERS:

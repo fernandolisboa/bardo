@@ -2,7 +2,7 @@ about = "The notice that a video is much like the last ones of its channel, unti
 seed = "showcase"
 window = { width = 1260, height = 780 }
 prepare = [["save-keys"], ["seed-texts"], ["set", "INSERT INTO render (id, project_id, profile_id, account_id, network, aspect, resolution, codec, bitrate_kbps, max_duration_secs, loudness_tenths, file, encoder, duration_ns, size_bytes, integrated_cents, true_peak_cents, cut, rendered_at, credited_files, card, card_length_ns, graphics, job_id, warnings) SELECT '5f0c6b8e-7a55-4b0e-9d55-0a1b2c3d4e61', (SELECT id FROM video_project WHERE title LIKE '%butter%'), profile_id, account_id, network, aspect, resolution, codec, bitrate_kbps, max_duration_secs, loudness_tenths, file, encoder, duration_ns, size_bytes, integrated_cents, true_peak_cents, cut, rendered_at, credited_files, card, card_length_ns, graphics, job_id, warnings FROM render WHERE project_id = (SELECT id FROM video_project WHERE title LIKE '%vinegar%')"], ["set", "INSERT INTO rendered_cut (render_id, project_id, length_ns, aspect, cut, timing, excerpts) SELECT '5f0c6b8e-7a55-4b0e-9d55-0a1b2c3d4e61', (SELECT id FROM video_project WHERE title LIKE '%butter%'), length_ns, aspect, cut, timing, excerpts FROM rendered_cut WHERE project_id = (SELECT id FROM video_project WHERE title LIKE '%vinegar%')"]]
-cassettes = ["run-posts:1"]
+cassettes = ["run-posts:1", "jev-answers:9"]
 every_look = false
 
 [[journey]]

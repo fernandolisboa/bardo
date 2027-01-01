@@ -618,20 +618,19 @@ impl ProjectsScreen {
         if form.preview.of.as_ref() == Some(&of) {
             return;
         }
-        let preview =
-            match self
-                .bardo
-                .read(cx)
-                .composed_preview(project, index, of.0.clone())
-            {
-                Ok(preview) => preview,
-                Err(_) => {
-                    form.preview.of = Some(of);
-                    form.preview.drawing = false;
-                    form.preview.failed = true;
-                    return;
-                }
-            };
+        let preview = match self
+            .bardo
+            .read(cx)
+            .composed_preview(project, index, of.0.clone())
+        {
+            Ok(preview) => preview,
+            Err(_) => {
+                form.preview.of = Some(of);
+                form.preview.drawing = false;
+                form.preview.failed = true;
+                return;
+            }
+        };
         let places = form.draft.preview_poses();
         form.preview.left_out = (preview.poses_left_out().into_iter())
             .filter_map(|index| places.get(index).copied())

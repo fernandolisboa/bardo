@@ -182,20 +182,7 @@ impl ProjectFiles for LocalProjectFiles {
     }
 
     fn list(&self, project: VideoProjectId) -> Result<Vec<String>, ProjectFileError> {
-        let folder = self.folder(project);
-        let failed = |e| error(&project.to_string(), e);
-        let entries = match std::fs::read_dir(&folder) {
-            Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Ok(Vec::new()),
-            entries => entries.map_err(failed)?,
-        };
-        let mut names = Vec::new();
-        for entry in entries {
-            let entry = entry.map_err(failed)?;
-            if entry.file_type().map_err(failed)?.is_file() {
-                names.extend(entry.file_name().into_string());
-            }
-        }
-        Ok(names)
+        names_in(&self.folder(project)).map_err(|e| error(&project.to_string(), e))
     }
 
     fn size(&self, project: VideoProjectId, name: &str) -> Result<u64, ProjectFileError> {
@@ -216,6 +203,58 @@ impl ProjectFiles for LocalProjectFiles {
     fn path(&self, project: VideoProjectId, name: &str) -> PathBuf {
         self.folder(project).join(name)
     }
+
+    fn gather(&self) -> Result<(), ProjectFileError> {
+        let failed = |e| error("projects", e);
+        let old = match std::fs::read_dir(&self.root) {
+            Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Ok(()),
+            entries => entries.map_err(failed)?,
+        };
+        for entry in old {
+            let folder = entry.map_err(failed)?.path();
+            let project = folder
+                .file_name()
+                .and_then(|name| uuid::Uuid::parse_str(name.to_str()?).ok())
+                .map(VideoProjectId::from);
+            let Some(project) = project else { continue };
+            // A folder that is gone for now keeps its files waiting here.
+            if self.folder(project) == folder || self.made(project).is_err() {
+                continue;
+            }
+            for name in names_in(&folder).map_err(failed)? {
+                let to = self.folder(project).join(&name);
+                // What was made since is newer.
+                if to.exists() {
+                    continue;
+                }
+                let from = folder.join(&name);
+                if std::fs::rename(&from, &to).is_err() {
+                    // On another volume.
+                    self.copy_in(project, &name, &from)?;
+                    std::fs::remove_file(&from).map_err(|e| error(&name, e))?;
+                }
+            }
+            // Only once it is empty.
+            let _ = std::fs::remove_dir(&folder);
+        }
+        Ok(())
+    }
+}
+
+/// The names of the files in `folder`; none where it is not there.
+fn names_in(folder: &Path) -> std::io::Result<Vec<String>> {
+    let entries = match std::fs::read_dir(folder) {
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Ok(Vec::new()),
+        entries => entries?,
+    };
+    let mut names = Vec::new();
+    for entry in entries {
+        let entry = entry?;
+        if entry.file_type()?.is_file() {
+            names.extend(entry.file_name().into_string());
+        }
+    }
+    Ok(names)
 }
 
 /// Project files kept in memory, for tests. Paths point nowhere, unless a
@@ -397,6 +436,37 @@ mod tests {
             files.old_folder(moved),
             dir.path().join("projects").join(moved.to_string())
         );
+    }
+
+    #[test]
+    fn files_kept_before_a_video_had_its_folder_are_brought_into_it() {
+        let dir = tempfile::tempdir().unwrap();
+        let root = dir.path().join("projects");
+        let (version, other) = (VideoProjectId::new(), VideoProjectId::new());
+        // Before it is saved, a video has no folder to name.
+        let before = LocalProjectFiles::new(&root);
+        for name in ["scene-1.png", "clip-1.mp4"] {
+            before.write(version, name, b"copied").unwrap();
+        }
+        before.write(other, "scene-1.png", b"other").unwrap();
+
+        let folder = dir.path().join("Space").join("Videos").join("Sonda");
+        let files =
+            LocalProjectFiles::with_folders(&root, Arc::new(OneMoved(version, folder.clone())));
+        files.gather().unwrap();
+        assert!(
+            before.exists(version, "scene-1.png"),
+            "they wait while the project's folder is gone"
+        );
+
+        std::fs::create_dir(dir.path().join("Space")).unwrap();
+        files.write(version, "clip-1.mp4", b"newer").unwrap();
+        files.gather().unwrap();
+        assert_eq!(files.read(version, "scene-1.png").unwrap(), b"copied");
+        assert_eq!(files.read(version, "clip-1.mp4").unwrap(), b"newer");
+        assert!(!before.exists(version, "scene-1.png"));
+        assert_eq!(files.read(other, "scene-1.png").unwrap(), b"other");
+        files.gather().unwrap();
     }
 
     #[test]

@@ -205,9 +205,9 @@ click = { name = "Global library", role = "tabitem" }
 until = [{ shows = { name = "Narrators", role = "tabitem", nth = 2 } }]
 
 [[journey.step]]
-do = "Open its Narrators"
-click = { name = "Narrators", role = "tabitem", nth = 2 }
-until = [{ chosen = { name = "Narrators", role = "tabitem", nth = 2 } }]
+do = "See its narrators"
+only_the_picture = "the button is lit"
+hover = { name = "New narrator", role = "button" }
 evidence = [{ check = "S12.212" }]
 
 [[journey.step]]
@@ -219,5 +219,27 @@ evidence = [{ check = "S12.212" }]
 [[journey.step]]
 do = "Open the project switcher"
 click = { name = "Switch project", role = "button" }
-until = [{ shows = { name = "New project…", role = "button" } }]
+until = [{ shows = { name = "Archives 2", role = "radiobutton" } }]
+evidence = [{ check = "S12.212" }]
+
+[[journey.step]]
+do = "Open the other project that came"
+click = { name = "Archives 2", role = "radiobutton" }
+until = [{ hides = { name = "New project…", role = "button" } }]
+
+[[journey.step]]
+do = "Open the channels"
+click = { name = "Channels and accounts", role = "tabitem", nth = 1 }
+until = [{ shows = { name = "Niche", role = "edit" } }]
+
+[[journey.step]]
+do = "See the one that came and its narrator"
+only_the_picture = "the page is rolled there"
+hover = { name = "Default narrator", role = "combobox" }
+evidence = [{ check = "S12.212" }]
+
+[[journey.step]]
+do = "Open the narrators of its project"
+click = { name = "Narrators", role = "tabitem", nth = 1 }
+until = [{ shows = { name = "Salt Voice", role = "listitem" } }]
 evidence = [{ check = "S12.212" }]

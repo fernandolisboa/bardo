@@ -71,6 +71,12 @@ pub trait ProjectFiles: Send + Sync {
 
     /// Where the file is, for players and tools that open it themselves.
     fn path(&self, project: VideoProjectId, name: &str) -> PathBuf;
+
+    /// Brings into each video's folder the files that were kept for it
+    /// before it was saved and had one, as a version's are.
+    fn gather(&self) -> Result<(), ProjectFileError> {
+        Ok(())
+    }
 }
 
 impl<T: ProjectFiles + ?Sized> ProjectFiles for Arc<T> {
@@ -131,5 +137,9 @@ impl<T: ProjectFiles + ?Sized> ProjectFiles for Arc<T> {
 
     fn path(&self, project: VideoProjectId, name: &str) -> PathBuf {
         (**self).path(project, name)
+    }
+
+    fn gather(&self) -> Result<(), ProjectFileError> {
+        (**self).gather()
     }
 }
