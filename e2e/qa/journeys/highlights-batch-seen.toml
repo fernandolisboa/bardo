@@ -15,7 +15,7 @@ until = [{ chosen = { name = "Highlights", role = "tabitem", nth = 1 } }]
 
 [[journey.step]]
 do = "Open what it will be"
-click = { starts = "Make 1 highlight", pt = "Criar 1 corte", role = "button" }
+click = { starts = "Make 2 highlight", pt = "Criar 2 corte", role = "button" }
 until = [{ shows = { name = "Save these options…", role = "button" } }]
 evidence = [{ check = "Q711.07" }]
 

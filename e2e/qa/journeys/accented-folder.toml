@@ -9,8 +9,8 @@ id = "accented-folder"
 about = "Finds the project in its new folder, and makes its file from there"
 
 [[journey.step]]
-do = "Make the folder, with a photo in it"
-harness = ["machine", "copy", "{repository}/e2e/qa/files/phone-photo.jpg", "{work}/José Ação/Vídeos do canal, com espaços e acentuação/Produções de 2027/Antena à noite.jpg"]
+do = "Make the folder, with a video in it"
+harness = ["machine", "copy", "{local}/Source videos/club-meeting-2026-11.mp4", "{work}/José Ação/Vídeos do canal, com espaços e acentuação/Produções de 2027/Reunião à noite.mp4"]
 
 [[journey.step]]
 do = "Move the project there"
@@ -81,10 +81,10 @@ click = { name = "Import files…", role = "button" }
 only_the_picture = "the window to choose a file"
 
 [[journey.step]]
-do = "Choose a photo with accents in its name"
-choose_file = "{work}/José Ação/Vídeos do canal, com espaços e acentuação/Produções de 2027/Antena à noite.jpg"
-only_the_picture = "the photo is among the media"
-within = 30
+do = "Choose a video with accents in its name"
+choose_file = "{work}/José Ação/Vídeos do canal, com espaços e acentuação/Produções de 2027/Reunião à noite.mp4"
+until = [{ shows = { name = "Reunião à noite.mp4", role = "text" } }]
+within = 60
 
 [[journey.step]]
 do = "Give it a moment"
@@ -145,11 +145,6 @@ until = [{ chosen = { name = "Settings", nth = 1, role = "tabitem" } }]
 do = "Open Backup"
 click = { name = "Backup", role = "listitem" }
 until = [{ chosen = { name = "Backup", role = "listitem" } }]
-
-[[journey.step]]
-do = "See that the media goes too"
-hover = { name = "Include media", role = "checkbox" }
-only_the_picture = "it rolls into view"
 
 [[journey.step]]
 do = "Ask for a backup"

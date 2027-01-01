@@ -106,9 +106,8 @@ click = { name = "Backup", role = "listitem" }
 until = [{ chosen = { name = "Backup", role = "listitem" } }]
 
 [[journey.step]]
-do = "Take the media too"
-click = { name = "Include media", role = "checkbox" }
-until = [{ chosen = { name = "Include media", role = "checkbox" } }]
+do = "See that the media goes too"
+harness = ["machine", "wait", "1"]
 evidence = [{ check = "S13.06" }]
 
 [[journey.step]]

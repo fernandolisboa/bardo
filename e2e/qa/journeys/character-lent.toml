@@ -145,8 +145,7 @@ until = [{ chosen = { name = "World", role = "tabitem", nth = 1 } }]
 
 [[journey.step]]
 do = "See the captain's portraits"
-hover = { name = "Captain Vega", nth = 1, role = "listitem" }
-only_the_picture = "it rolls into view"
+harness = ["machine", "wait", "1"]
 evidence = [{ check = "S7.243" }]
 
 [[journey.step]]

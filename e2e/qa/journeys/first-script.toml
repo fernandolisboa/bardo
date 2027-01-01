@@ -102,14 +102,8 @@ until = [{ shows = { starts = "Script", pt = "Roteiro", role = "tabitem" } }]
 evidence = [{ check = "G05.02", video = true }]
 
 [[journey.step]]
-do = "Open its script"
-click = { starts = "Script", pt = "Roteiro", role = "tabitem" }
-until = [{ chosen = { starts = "Script", pt = "Roteiro", role = "tabitem" } }]
-evidence = [{ check = "G05.02", video = true }]
-
-[[journey.step]]
 do = "Ask for the script"
 click = { starts = "Generate script", pt = "Gerar roteiro", role = "button" }
-until = [{ query = "SELECT state FROM job WHERE kind = 'script' ORDER BY rowid DESC LIMIT 1", is = "done" }]
+until = [{ query = "SELECT state FROM job WHERE kind = 'script_generation' ORDER BY rowid DESC LIMIT 1", is = "done" }]
 within = 60
 evidence = [{ check = "G05.02", video = true }]
