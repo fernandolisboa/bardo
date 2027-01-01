@@ -86,6 +86,12 @@ evidence = [{ check = "S7.468" },
     { check = "S7.469" },
 ]
 
+[[journey.step]]
+do = "List what was asked"
+harness = ["machine", "sent", "{exports}/asked.txt", "{cassettes}"]
+until = [{ file = "{exports}/asked.txt" }]
+evidence = [{ check = "S7.469", files = ["{exports}/asked.txt"] }, { check = "S7.450", files = ["{exports}/asked.txt"] }]
+
 [[journey]]
 id = "ask-failed-job"
 about = "Asks why a narration failed"

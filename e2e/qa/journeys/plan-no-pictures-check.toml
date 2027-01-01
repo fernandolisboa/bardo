@@ -252,3 +252,9 @@ do = "Open Costs"
 click = { name = "Costs", role = "tabitem", nth = 1 }
 until = [{ chosen = { name = "Costs", role = "tabitem", nth = 1 } }]
 evidence = [{ check = "Q791.08", expect = [{ query = "SELECT model FROM cost_record ORDER BY rowid DESC LIMIT 1", holds = "flash-lite" }] }]
+
+[[journey.step]]
+do = "List what was asked"
+harness = ["machine", "sent", "{exports}/asked.txt", "{cassettes}"]
+until = [{ file = "{exports}/asked.txt" }]
+evidence = [{ check = "Q791.08", files = ["{exports}/asked.txt"] }, { check = "Q792.08", files = ["{exports}/asked.txt"] }]

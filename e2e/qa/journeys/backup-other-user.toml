@@ -2,7 +2,7 @@ about = "A backup and a settings file on another user's computer"
 seed = "showcase"
 window = { width = 1260, height = 780 }
 every_look = false
-prepare = [["save-keys"], ["save-app-credentials"]]
+prepare = [["save-keys"], ["save-app-credentials"], ["connect", "all"]]
 
 [[journey]]
 id = "backup-another-user"
@@ -126,7 +126,7 @@ click = { name = "Backup", role = "listitem" }
 until = [{ chosen = { name = "Backup", role = "listitem" } }]
 
 [[journey.step]]
-do = "Open the last"
+do = "Open the app of a network"
 click = { name = "Open", role = "button", nth = 12 }
 only_the_picture = "it goes to the networks"
 evidence = [{ check = "S13.12" }]
@@ -138,7 +138,17 @@ until = [{ chosen = { name = "Narrators", nth = 1, role = "tabitem" } }]
 evidence = [{ check = "S13.21" }]
 
 [[journey.step]]
-do = "Open Channels and accounts"
-click = { name = "Channels and accounts", nth = 1, role = "tabitem" }
-until = [{ chosen = { name = "Channels and accounts", nth = 1, role = "tabitem" } }]
+do = "Open Settings"
+click = { name = "Settings", nth = 1, role = "tabitem" }
+until = [{ chosen = { name = "Settings", nth = 1, role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open Backup"
+click = { name = "Backup", role = "listitem" }
+until = [{ chosen = { name = "Backup", role = "listitem" } }]
+
+[[journey.step]]
+do = "Open the last"
+click = { name = "Open", nth = 19, role = "button" }
+until = [{ chosen = { name = "Accounts", role = "tabitem" } }]
 evidence = [{ check = "S13.12" }]

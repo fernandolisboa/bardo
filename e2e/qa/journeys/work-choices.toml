@@ -128,6 +128,12 @@ until = [{ chosen = { name = "When the API credits run out, use the Claude plan"
 evidence = [{ check = "S12.863" }]
 
 [[journey.step]]
+do = "Let the key take over at the limit too"
+click = { name = "When the plan's limit is reached, use the API key", nth = 1, role = "checkbox" }
+until = [{ chosen = { name = "When the plan's limit is reached, use the API key", nth = 1, role = "checkbox" } }]
+evidence = [{ check = "S12.863" }]
+
+[[journey.step]]
 do = "Close Bardo"
 bardo = "close"
 
@@ -159,7 +165,7 @@ evidence = [{ check = "S12.941", expect = [{ chosen = { name = "Google", role = 
 do = "Show the routes"
 hover = { name = "When the API credits run out, use the Claude plan", role = "checkbox" }
 only_the_picture = "it rolls into view"
-evidence = [{ check = "S12.863" }, { check = "S12.941", expect = [{ chosen = { name = "Claude plan", role = "button" } }, { chosen = { name = "Google AI plan", role = "button" } }] }]
+evidence = [{ check = "S12.855" }, { check = "S12.863" }, { check = "S12.941", expect = [{ chosen = { name = "Claude plan", role = "button" } }, { chosen = { name = "Google AI plan", role = "button" } }] }]
 
 [[journey]]
 id = "work-other-choices"

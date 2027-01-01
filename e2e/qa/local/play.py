@@ -723,6 +723,9 @@ class Player:
             if wrong := next((why for holds, why in map(self.read, step["until"]) if not holds), None):
                 raise Stop(wrong)
         if self.bardo and (step["evidence"] or not step["until"]):
+            if step["evidence"]:
+                # Without a graphics card the next frame may still be on its way.
+                time.sleep(1)
             self.settle()
         if before is not None and not self.changed(before):
             raise Stop("nothing changed on screen")

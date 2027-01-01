@@ -35,6 +35,12 @@ do = "Delete its file too"
 harness = ["machine", "remove", "{local}/Source videos/night-sky-live-ep-12.mp4"]
 
 [[journey.step]]
+do = "List what is left"
+harness = ["machine", "look-in", "{exports}/sources.txt", "{local}/Source videos"]
+until = [{ file = "{exports}/sources.txt" }]
+evidence = [{ check = "Q709.06", files = ["{exports}/sources.txt"] }]
+
+[[journey.step]]
 do = "Open Videos"
 click = { name = "Videos", nth = 1, role = "tabitem" }
 until = [{ chosen = { name = "Videos", nth = 1, role = "tabitem" } }]
@@ -82,6 +88,18 @@ within = 20
 do = "Wait for the file"
 until = [{ query = "SELECT state FROM job WHERE kind = 'render' ORDER BY rowid DESC LIMIT 1", is = "done" }, { shows = { name = "Check again", role = "button" } }]
 within = 240
+evidence = [{ check = "Q709.06" }]
+
+[[journey.step]]
+do = "Open Publish"
+click = { starts = "Publish", pt = "Publicar", role = "tabitem" }
+until = [{ chosen = { starts = "Publish", pt = "Publicar", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Export for the networks"
+click = { starts = "Export (", pt = "Exportar (", role = "button" }
+until = [{ query = "SELECT state FROM job WHERE kind = 'export' ORDER BY rowid DESC LIMIT 1", is = "done" }]
+within = 60
 evidence = [{ check = "Q709.06" }]
 
 [[journey.step]]

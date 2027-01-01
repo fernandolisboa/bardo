@@ -44,7 +44,7 @@ do = "Ask “I want an ad for a product, why can't I create one?”"
 fill = { field = { name = "Search or ask", role = "edit" }, text = "I want an ad for a product, why can't I create one?" }
 until = [{ field = { name = "Search or ask", role = "edit" }, is = "I want an ad for a product, why can't I create one?" }]
 not_in = ["pt-BR"]
-evidence = [
+evidence = [{ check = "S7.450" }, { check = "S7.468" }, 
     { check = "S7.450", look = true },
     { check = "S7.468", look = true },
 ]
@@ -54,7 +54,7 @@ do = "Ask “Quero um anúncio de um produto, por que não consigo criar um?”"
 fill = { field = { name = "Search or ask", role = "edit" }, text = "Quero um anúncio de um produto, por que não consigo criar um?" }
 until = [{ field = { name = "Search or ask", role = "edit" }, is = "Quero um anúncio de um produto, por que não consigo criar um?" }]
 only_in = ["pt-BR"]
-evidence = [
+evidence = [{ check = "S7.450" }, { check = "S7.468" }, 
     { check = "S7.450", look = true },
     { check = "S7.468", look = true },
 ]

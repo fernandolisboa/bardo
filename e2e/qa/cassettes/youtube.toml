@@ -100,6 +100,41 @@ query = { part = "snippet,status" }
 answer = "crates/publish/tests/fixtures/youtube-upload/videos-processed-private.http"
 
 [[cassette]]
+id = "youtube-upload-scheduled"
+call = "YouTube upload kept private until its time, and the two reads after it"
+origin = "written"
+capture = false
+why_not_captured = "a network: the capture run signs in to nobody's account and posts nothing"
+
+[[cassette.step]]
+method = "POST"
+host = "www.googleapis.com"
+path = "/upload/youtube/v3/videos"
+query = { uploadType = "resumable" }
+answer = "crates/publish/tests/fixtures/youtube-upload/session-started.http"
+
+[[cassette.step]]
+method = "PUT"
+host = "www.googleapis.com"
+path = "/upload/youtube/v3/videos"
+query = { upload_id = { present = true } }
+answer = "crates/publish/tests/fixtures/youtube-upload/upload-complete.http"
+
+[[cassette.step]]
+method = "GET"
+host = "www.googleapis.com"
+path = "/youtube/v3/videos"
+query = { part = "snippet,status" }
+answer = "crates/publish/tests/fixtures/youtube-upload/videos-processing.http"
+
+[[cassette.step]]
+method = "GET"
+host = "www.googleapis.com"
+path = "/youtube/v3/videos"
+query = { part = "snippet,status" }
+answer = "e2e/qa/cassettes/answers/youtube-scheduled.http"
+
+[[cassette]]
 id = "youtube-upload-quota"
 call = "YouTube upload refused for the day's quota"
 origin = "written"

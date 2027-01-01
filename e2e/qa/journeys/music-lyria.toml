@@ -48,10 +48,15 @@ until = [{ query = "SELECT count(*) FROM job WHERE kind = 'music_prompt' AND sta
 within = 30
 
 [[journey.step]]
-do = "Point at the hint for ElevenLabs"
-hover = { name = "About: Music from the prompt", role = "button" }
-until = [{ shows = { role = "tooltip" } }]
+do = "Read the hint for ElevenLabs"
+click = { name = "About: Music from the prompt", role = "button" }
+only_the_picture = "its text opens"
 evidence = [{ check = "S12.910" }]
+
+[[journey.step]]
+do = "Close it"
+press = "escape"
+only_the_picture = "its text closes"
 
 [[journey.step]]
 do = "Pick Lyria"
@@ -60,10 +65,15 @@ until = [{ chosen = { starts = "Lyria (Google)", role = "button" } }]
 evidence = [{ check = "S12.910" }]
 
 [[journey.step]]
-do = "Point at the hint for Lyria"
-hover = { name = "About: Music from the prompt", role = "button" }
-until = [{ shows = { role = "tooltip" } }]
+do = "Read the hint for Lyria"
+click = { name = "About: Music from the prompt", role = "button" }
+only_the_picture = "its text opens"
 evidence = [{ check = "S12.910" }]
+
+[[journey.step]]
+do = "Close it"
+press = "escape"
+only_the_picture = "its text closes"
 
 [[journey.step]]
 do = "Pick ElevenLabs again"

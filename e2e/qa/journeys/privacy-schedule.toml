@@ -11,7 +11,7 @@ prepare = [
     ["set", "DELETE FROM project_budget"],
     ["set", "UPDATE user_profile SET privacy_version = 1"],
 ]
-cassettes = ["youtube-upload:1"]
+cassettes = ["youtube-upload-scheduled:1"]
 upkeep = [
     "youtube-account-read",
     "youtube-numbers",

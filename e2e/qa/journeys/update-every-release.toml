@@ -271,6 +271,11 @@ do = "Wait for Bardo to start again"
 bardo = "again"
 
 [[journey.step]]
+do = "Read what it says of the restore"
+harness = ["machine", "wait", "3"]
+evidence = [{ check = "G04.02" }]
+
+[[journey.step]]
 do = "Open what came back"
 click = { name = "Videos", nth = 1, role = "tabitem" }
 until = [{ chosen = { name = "Videos", nth = 1, role = "tabitem" } }]
@@ -540,6 +545,11 @@ within = 90
 [[journey.step]]
 do = "Wait for Bardo to start again"
 bardo = "again"
+
+[[journey.step]]
+do = "Read what it says of the restore"
+harness = ["machine", "wait", "3"]
+evidence = [{ check = "G04.02" }]
 
 [[journey.step]]
 do = "Open what came back"
@@ -813,6 +823,11 @@ do = "Wait for Bardo to start again"
 bardo = "again"
 
 [[journey.step]]
+do = "Read what it says of the restore"
+harness = ["machine", "wait", "3"]
+evidence = [{ check = "G04.02" }]
+
+[[journey.step]]
 do = "Open what came back"
 click = { name = "Videos", nth = 1, role = "tabitem" }
 until = [{ chosen = { name = "Videos", nth = 1, role = "tabitem" } }]
@@ -1082,6 +1097,11 @@ within = 90
 [[journey.step]]
 do = "Wait for Bardo to start again"
 bardo = "again"
+
+[[journey.step]]
+do = "Read what it says of the restore"
+harness = ["machine", "wait", "3"]
+evidence = [{ check = "G04.02" }]
 
 [[journey.step]]
 do = "Open what came back"

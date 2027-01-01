@@ -56,6 +56,11 @@ only_the_picture = "its details open"
 evidence = [{ check = "S7.294" }]
 
 [[journey.step]]
+do = "Close them"
+press = "escape"
+only_the_picture = "they close"
+
+[[journey.step]]
 do = "Use the plan for this job"
 click = { name = "Use the Claude plan for this job", role = "button" }
 until = [{ query = "SELECT count(*) FROM job WHERE kind = 'script_generation' AND state = 'done'", is = "1" }]
@@ -79,7 +84,7 @@ until = [{ chosen = { name = "Who does the work", role = "listitem" } }]
 do = "Let the plan take over"
 click = { name = "When the API credits run out, use the Claude plan", role = "checkbox" }
 until = [{ chosen = { name = "When the API credits run out, use the Claude plan", role = "checkbox" } }]
-evidence = [{ check = "S7.294" }]
+evidence = [{ check = "S7.295" }, { check = "S7.294" }]
 
 [[journey.step]]
 do = "Open Videos"
@@ -158,6 +163,12 @@ do = "Open Costs"
 click = { name = "Costs", role = "tabitem", nth = 1 }
 until = [{ chosen = { name = "Costs", role = "tabitem", nth = 1 } }]
 evidence = [{ check = "S7.295" }]
+
+[[journey.step]]
+do = "List what was asked"
+harness = ["machine", "sent", "{exports}/asked.txt", "{cassettes}"]
+until = [{ file = "{exports}/asked.txt" }]
+evidence = [{ check = "S7.295", files = ["{exports}/asked.txt"] }]
 
 [[journey]]
 id = "claude-moves-to-key"
