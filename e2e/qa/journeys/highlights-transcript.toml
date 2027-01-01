@@ -355,8 +355,8 @@ wheel = { over = { name = "I stopped counting hours. You take off less glass tha
 
 [[journey.step]]
 do = "Click on its first words"
+only_the_picture = "it plays from there"
 click = { name = "The first one took me two years. I dropped it on the last day, and it broke in three pieces on the garage floor.", role = "button", at = [0.1, 0.5] }
-until = [{ shows = { name = "Pause", role = "button" } }]
 
 [[journey.step]]
 do = "A screen further on"

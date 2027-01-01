@@ -1709,3 +1709,38 @@ host = "ark-content-generation-{region}.bytepluses.com"
 path = "/dreamina-seedance-{version}/{file}"
 answer = "crates/ai/tests/fixtures/byteplus-clips/download-clip.http"
 media = { file = "e2e/qa/cassettes/media/clip-8s-tall.mp4" }
+
+[[cassette]]
+id = "kling-clip-tall-slowly"
+call = "Kling clip of an upright scene that takes ten seconds more"
+origin = "written"
+capture = false
+why_not_captured = "kling-clip captures the same call"
+
+[[cassette.step]]
+method = "POST"
+host = "api-singapore.klingai.com"
+path = "/image-to-video/kling-{version}"
+answer = "crates/ai/tests/fixtures/kling/submit-submitted.http"
+
+[[cassette.step]]
+method = "GET"
+host = "api-singapore.klingai.com"
+path = "/tasks"
+query = { task_ids = { present = true } }
+answer = "crates/ai/tests/fixtures/kling/status-processing.http"
+
+[[cassette.step]]
+method = "GET"
+host = "api-singapore.klingai.com"
+path = "/tasks"
+query = { task_ids = { present = true } }
+answer = "crates/ai/tests/fixtures/kling/status-succeeded.http"
+wait_ms = 10000
+
+[[cassette.step]]
+method = "GET"
+host = "cdn.kling.example"
+path = "/output/893605946402811985.mp4"
+answer = "crates/ai/tests/fixtures/kling/download-clip.http"
+media = { file = "e2e/qa/cassettes/media/clip-8s-tall.mp4" }

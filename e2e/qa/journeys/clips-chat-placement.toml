@@ -91,6 +91,11 @@ press = "shift+f1"
 until = [{ shows = { name = "Next", pt = "Próximo", role = "button" } }]
 
 [[journey.step]]
+do = "The tour's card comes to rest"
+only_the_picture = "the pointer is on its button"
+hover = { name = "Next", pt = "Próximo", role = "button" }
+
+[[journey.step]]
 do = "Go on to “Motion”"
 press = "right"
 until = [{ shows = { name = "Back", pt = "Voltar", role = "button" } }]
@@ -120,6 +125,11 @@ evidence = [{ check = "S12.364" }]
 do = "Leave the tour"
 press = "escape"
 until = [{ hides = { name = "Back", pt = "Voltar", role = "button" } }]
+
+[[journey.step]]
+do = "Back to the top of the chat"
+only_the_picture = "the chat is scrolled to its start"
+wheel = { over = { starts = "Apply · about", pt = "Aplicar · cerca de", role = "button", nth = 2 }, notches = 8 }
 
 [[journey.step]]
 do = "Open the menu of where the chat shows"

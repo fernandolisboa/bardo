@@ -82,14 +82,16 @@ evidence = [{ check = "S12.741", expect = [{ shows = { starts = "Compose now", r
 do = "Compose what is left"
 click = { starts = "Compose now", role = "button" }
 within = 90
-until = [{ query = "SELECT count(*) FROM scene WHERE kind = 'composed' AND composed_file IS NULL", is = "0" }]
+until = [
+    { query = "SELECT count(*) FROM scene WHERE kind = 'composed' AND composed_file IS NULL", is = "0" },
+    { query = "SELECT count(*) FROM job WHERE state IN ('queued', 'running') AND kind = 'scene_images'", is = "0" },
+]
 evidence = [{ check = "S12.741", expect = [{ hides = { starts = "Compose now", role = "button" } }] }]
 
 [[journey.step]]
 do = "The scenes that were made"
+only_the_picture = "the scenes are at rest"
 hover = { name = "Tour this stage", role = "button" }
-within = 30
-until = [{ query = "SELECT count(*) FROM job WHERE state IN ('queued', 'running') AND kind = 'scene_images'", is = "0" }]
 evidence = [{ check = "S12.741" }]
 
 [[journey]]

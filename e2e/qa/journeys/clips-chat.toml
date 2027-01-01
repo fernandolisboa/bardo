@@ -3,7 +3,7 @@ seed = "showcase"
 window = { width = 1260, height = 780 }
 prepare = [["save-keys"], ["put", "no-caps", "scenes-table"]]
 every_look = false
-cassettes = ["claude-clip-chat-motion:1", "claude-clip-chat-picture:2", "claude-clip-chat:2", "kling-clip-tall:1", "kling-clip-second:1", "kling-clip-third:1", "kling-clip-declined:1", "kling-clip-held:1", "gemini-pictures-nano-banana-3:2"]
+cassettes = ["claude-clip-chat-motion:1", "claude-clip-chat-picture:2", "claude-clip-chat:2", "kling-clip-tall-slowly:1", "kling-clip-second:1", "kling-clip-third:1", "kling-clip-declined:1", "kling-clip-held:1", "gemini-pictures-nano-banana-3:2"]
 
 [[journey]]
 id = "a-slower-camera"
@@ -109,8 +109,8 @@ do = "Wait for the clip"
 within = 40
 until = [{ shows = { name = "Use new clip", role = "button" } }]
 evidence = [
-    { check = "S12.330", expect = [{ query = "SELECT count(*) || ' of ' || sum(amount_micros) FROM cost_record WHERE provider = 'kling'", is = "1 of 560000" }, { asked = "kling-clip-tall", times = 1 }] },
-    { check = "S7.228", expect = [{ query = "SELECT count(*) || ' of ' || sum(amount_micros) FROM cost_record WHERE provider = 'kling'", is = "1 of 560000" }, { asked = "kling-clip-tall", times = 1 }] },
+    { check = "S12.330", expect = [{ query = "SELECT count(*) || ' of ' || sum(amount_micros) FROM cost_record WHERE provider = 'kling'", is = "1 of 560000" }, { asked = "kling-clip-tall-slowly", times = 1 }] },
+    { check = "S7.228", expect = [{ query = "SELECT count(*) || ' of ' || sum(amount_micros) FROM cost_record WHERE provider = 'kling'", is = "1 of 560000" }, { asked = "kling-clip-tall-slowly", times = 1 }] },
 ]
 
 [[journey.step]]
@@ -498,6 +498,11 @@ do = "Send it"
 click = { starts = "Send", role = "button" }
 within = 20
 until = [{ shows = { starts = "Apply", nth = 8, role = "button" } }]
+
+[[journey.step]]
+do = "The new clip"
+only_the_picture = "the pointer is on it"
+hover = { starts = "Apply", nth = 6, role = "button" }
 
 [[journey.step]]
 do = "Apply the new clip"

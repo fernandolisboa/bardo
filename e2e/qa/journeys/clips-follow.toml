@@ -339,8 +339,8 @@ until = [{ chosen = { name = "Scene 2", role = "listitem" } }]
 
 [[journey.step]]
 do = "The picture comes"
-only_the_picture = "the preview is drawn"
-hover = { name = "Scene 1", role = "listitem" }
+only_the_picture = "the pointer is on a button"
+hover = { name = "Editor tour", role = "button" }
 
 [[journey.step]]
 do = "Its still is in the cut"

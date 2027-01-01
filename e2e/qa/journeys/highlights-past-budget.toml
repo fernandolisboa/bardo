@@ -3,7 +3,7 @@ seed = "showcase"
 window = { width = 1260, height = 780 }
 prepare = [["save-keys"], ["put", "budgets-of-nothing"], ["save-app-credentials"], ["connect", "all"], ["render", "all"], ["put", "scenes-table"]]
 every_look = false
-cassettes = []
+cassettes = ["posts-youtube-channel"]
 
 [[journey]]
 id = "same-words"
@@ -62,7 +62,7 @@ evidence = [{ check = "Q707.01", expect = [{ shows = { name = "Continue anyway",
 
 [[journey.step]]
 do = "Leave it"
-click = { name = "Cancel", role = "button" }
+click = { name = "Cancel", nth = 1, role = "button" }
 until = [{ hides = { name = "Continue anyway", role = "button" } }]
 
 [[journey.step]]

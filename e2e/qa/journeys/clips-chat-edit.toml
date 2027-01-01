@@ -330,6 +330,11 @@ hover = { starts = "Apply", nth = 7, role = "button" }
 evidence = [{ check = "S12.349", expect = [{ asked = "omni-clip-failed", times = 1 }] }]
 
 [[journey.step]]
+do = "The way that was not recommended"
+only_the_picture = "the pointer is on it"
+hover = { starts = "Apply", nth = 8, role = "button" }
+
+[[journey.step]]
 do = "Apply the way that was not recommended"
 click = { starts = "Apply", nth = 8, role = "button" }
 until = [{ shows = { name = "Continue anyway", role = "button" } }]

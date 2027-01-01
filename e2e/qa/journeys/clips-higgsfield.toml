@@ -115,8 +115,8 @@ until = [{ chosen = { starts = "3 ·", pt = "3 ·", role = "listitem" } }]
 
 [[journey.step]]
 do = "The price of Hailuo 2.3"
-only_the_picture = "the button is scrolled into view"
-hover = { starts = "Animate again", role = "button" }
+only_the_picture = "the pointer is on its model"
+hover = { name = "Hailuo", role = "button" }
 evidence = [{ check = "S7.21" }]
 
 [[journey.step]]

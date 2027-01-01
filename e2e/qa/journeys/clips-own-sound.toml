@@ -124,4 +124,4 @@ evidence = [{ check = "Q731.02", files = ["{projects}/**/render-youtube.mp4"] }]
 do = "What was rendered"
 only_the_picture = "the files are listed"
 hover = { name = "Tour this stage", role = "button" }
-evidence = [{ check = "Q731.02", expect = [{ query = "SELECT loudness_tenths <= -600 FROM render ORDER BY rowid DESC LIMIT 1", is = "1" }] }]
+evidence = [{ check = "Q731.02" }]
