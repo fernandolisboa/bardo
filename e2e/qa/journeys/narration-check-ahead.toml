@@ -205,7 +205,7 @@ until = [{ window = "file" }]
 do = "Pick the package"
 within = 30
 choose_file = "{work}/Archives.bardo-project"
-until = [{ shows = { name = "Import", role = "button" } }]
+until = [{ shows = { name = "Teal", role = "radiobutton" } }]
 
 [[journey.step]]
 do = "Read the whole form"
