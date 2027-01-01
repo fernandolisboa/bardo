@@ -17451,7 +17451,7 @@ title = "Control video and its free review (#191)"
 [[check]]
 id = "S14.26"
 group = "S14-04"
-text = "**Recording mode.** Once a take's face mesh is done, its control video builds by itself: \"Built: N MB\" appears, the file is under 100 MB, and **Play** shows the take with its voice in sync, through the default sound device."
+text = "**Recording mode.** Once a take's face mesh is done, its control video builds by itself: \"Built: N MB\" appears, the file is under 100 MB, and **Play** shows the take. The file has its voice, in sync; a computer with no sound device says that it plays muted."
 place = "Capture"
 route = "journey"
 ticket = 539

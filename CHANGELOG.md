@@ -662,6 +662,9 @@ with the same issue numbers; `cargo test -p xtask` checks that the two match.
 
 ### Settings
 
+- **What a provider says of a refused key shows whole** (#539): under
+  **Test key**, a long answer ran past the window's edge. It now wraps in
+  the key's row, in **Keys and plans** and in **This project**.
 - **ElevenLabs' key steps name what recording yourself needs** (#226):
   the card and the guide listed only the permissions of narration and
   music, so a key made by following them was refused at a capture's

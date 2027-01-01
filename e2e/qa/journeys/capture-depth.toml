@@ -65,15 +65,9 @@ until = [
 [[journey.step]]
 do = "Play its control video"
 click = { name = "Play", role = "button", within = { name = "Take 2", role = "group" } }
-within = 20
-until = [{ shows = { name = "Stop", role = "button", within = { name = "Take 2", role = "group" } } }]
-
-[[journey.step]]
-do = "Watch it"
-hover = { name = "Stop", role = "button", within = { name = "Take 2", role = "group" } }
-only_the_picture = "the picture moves"
+only_the_picture = "the control video plays"
 evidence = [
-    { check = "S14.28", video = true, since = 1, files = ["{projects}/**/control-*-002-r1-*.mp4"], expect = [
+    { check = "S14.28", video = true, files = ["{projects}/**/control-*-002-r1-*.mp4"], expect = [
         { query = "SELECT uncovered FROM control_video WHERE position = 1", is = "0" },
     ] },
 ]
@@ -157,19 +151,13 @@ until = [
 [[journey.step]]
 do = "Play its control video"
 click = { name = "Play", role = "button", within = { name = "Take 2", role = "group" } }
-within = 20
-until = [{ shows = { name = "Stop", role = "button", within = { name = "Take 2", role = "group" } } }]
-
-[[journey.step]]
-do = "Watch it"
-hover = { name = "Stop", role = "button", within = { name = "Take 2", role = "group" } }
-only_the_picture = "the picture moves"
+only_the_picture = "the control video plays"
 evidence = [
-    { check = "S14.20", video = true, since = 1, files = ["{projects}/**/take-*-002-r1.depth.mkv"], expect = [
+    { check = "S14.20", video = true, files = ["{projects}/**/take-*-002-r1.depth.mkv"], expect = [
         { query = "SELECT d.frames = f.frames FROM take_analysis d JOIN take_analysis f ON f.position = d.position AND f.part = 'face' WHERE d.part = 'depth'", is = "1" },
     ] },
     { check = "S14.23", files = ["{projects}/**/take-*-002-r1.depth.mkv"] },
-    { check = "S14.29", video = true, since = 1, files = ["{projects}/**/control-*-002-r1-*.mp4"] },
+    { check = "S14.29", video = true, files = ["{projects}/**/control-*-002-r1-*.mp4"] },
 ]
 
 [[journey]]
@@ -239,15 +227,9 @@ evidence = [
 [[journey.step]]
 do = "Play its control video"
 click = { name = "Play", role = "button", within = { name = "Take 2", role = "group" } }
-within = 20
-until = [{ shows = { name = "Stop", role = "button", within = { name = "Take 2", role = "group" } } }]
-
-[[journey.step]]
-do = "Watch it"
-hover = { name = "Stop", role = "button", within = { name = "Take 2", role = "group" } }
-only_the_picture = "the picture moves"
+only_the_picture = "the control video plays"
 evidence = [
-    { check = "S14.30", video = true, since = 1, files = ["{projects}/**/control-*-002-r1-*.mp4"], expect = [
+    { check = "S14.30", video = true, files = ["{projects}/**/control-*-002-r1-*.mp4"], expect = [
         { query = "SELECT set_source FROM capture_take WHERE position = 1", is = "scene" },
     ] },
 ]
@@ -274,15 +256,9 @@ until = [
 [[journey.step]]
 do = "Play its control video"
 click = { name = "Play", role = "button", within = { name = "Take 2", role = "group" } }
-within = 20
-until = [{ shows = { name = "Stop", role = "button", within = { name = "Take 2", role = "group" } } }]
-
-[[journey.step]]
-do = "Watch it"
-hover = { name = "Stop", role = "button", within = { name = "Take 2", role = "group" } }
-only_the_picture = "the picture moves"
+only_the_picture = "the control video plays"
 evidence = [
-    { check = "S14.30", video = true, since = 1, files = ["{projects}/**/control-*-002-r1-*.mp4"], expect = [
+    { check = "S14.30", video = true, files = ["{projects}/**/control-*-002-r1-*.mp4"], expect = [
         { query = "SELECT set_source FROM capture_take WHERE position = 1", is = "imported" },
     ] },
 ]
@@ -322,11 +298,6 @@ do = "Play its control video"
 click = { name = "Play", role = "button", within = { name = "Take 2", role = "group" } }
 within = 20
 until = [{ shows = { name = "Stop", role = "button", within = { name = "Take 2", role = "group" } } }]
-
-[[journey.step]]
-do = "Watch it"
-hover = { name = "Stop", role = "button", within = { name = "Take 2", role = "group" } }
-only_the_picture = "the picture moves"
 
 [[journey.step]]
 do = "Open the editor while it plays"

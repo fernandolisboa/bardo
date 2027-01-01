@@ -236,9 +236,9 @@ click = { name = "The light nobody sees", role = "button" }
 until = [{ shows = { name = "Take 1", role = "group" } }]
 
 [[journey.step]]
-do = "Look at the takes"
-hover = { name = "Take 1", role = "group" }
-only_the_picture = "the highlight under the pointer"
+do = "Open what is done of the second take"
+click = { name = "1 step done", role = "button", within = { name = "Take 2", role = "group" } }
+until = [{ shows = { name = "Recording", role = "button", within = { name = "Take 2", role = "group" } } }]
 evidence = [
     { check = "S14.18", expect = [
         { query = "SELECT count(*) FROM take_analysis", is = "3" },

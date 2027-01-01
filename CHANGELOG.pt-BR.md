@@ -690,6 +690,10 @@ as versões anteriores estão só no `CHANGELOG.md`.
 
 ### Configurações
 
+- **O que o provedor diz de uma chave recusada aparece inteiro** (#539):
+  abaixo de **Testar chave**, uma resposta longa passava da borda da
+  janela. Agora ela quebra a linha dentro da chave, em **Chaves e planos**
+  e em **Este projeto**.
 - **Os passos da chave da ElevenLabs dizem o que a gravação de você
   precisa** (#226): o cartão e o guia listavam só as permissões da
   narração e da música, então uma chave feita por eles era recusada na

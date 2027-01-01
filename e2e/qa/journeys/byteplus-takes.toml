@@ -143,14 +143,8 @@ evidence = [
 [[journey.step]]
 do = "Play it"
 click = { name = "Play draft", role = "button", within = { name = "Take 1", role = "group" } }
-within = 20
-until = [{ shows = { name = "Stop", role = "button", within = { name = "Take 1", role = "group" } } }]
-
-[[journey.step]]
-do = "Watch it"
-hover = { name = "Stop", role = "button", within = { name = "Take 1", role = "group" } }
-only_the_picture = "the picture moves"
-evidence = [{ check = "S14.65", video = true, since = 1, files = ["{projects}/**/*draft*.mp4"] }]
+only_the_picture = "the draft plays"
+evidence = [{ check = "S14.65", video = true, files = ["{projects}/**/*draft*.mp4"] }]
 
 [[journey.step]]
 do = "Approve it"
