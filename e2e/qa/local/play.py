@@ -11,6 +11,7 @@ no evidence: README.md beside it says what it cannot tell.
 
 import argparse
 import glob
+import hashlib
 import json
 import os
 import re
@@ -222,7 +223,8 @@ class Player:
     def set(self):
         """As `Stage.Set`, with the seed kept between tries."""
         run, kept = self.run, self.options.work / "seeds"
-        key = re.sub(r"[^a-z0-9]+", "-", json.dumps([run["seed"], run["prepare"]]).lower()).strip("-")[:150]
+        made = json.dumps([run["seed"], run["prepare"]])
+        key = re.sub(r"[^a-z0-9]+", "-", made.lower()).strip("-")[:100] + "-" + hashlib.sha256(made.encode()).hexdigest()[:12]
         program = max((self.program / name).stat().st_mtime for name in ("bardo", "bardo-e2e"))
         empty(self.home)
         seed = kept / f"{self.options.home.name}-{key}.tar"
@@ -398,7 +400,8 @@ class Player:
         x, y = node.middle(at)
         width, height = self.size
         top, bottom = 200, height - 90
-        if top <= y < bottom or node.type == "MenuItem" or 0 <= y < 32:
+        # What rolled behind the title bar stands lower than the bar's own controls.
+        if top <= y < bottom or node.type == "MenuItem" or (0 <= node.y <= 4 and y < 32):
             return x, y
         self.point(min(max(x, 4), width - 4), height // 2)
         time.sleep(0.1)

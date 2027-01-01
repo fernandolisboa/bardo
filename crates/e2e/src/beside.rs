@@ -11,8 +11,11 @@ use std::time::{Duration, SystemTime};
 use anyhow::{Context as _, anyhow, bail, ensure};
 use serde_json::{Value, json};
 
-/// How long `hold-port` holds one that nobody frees.
+/// How long `hold-port` holds one that nobody frees, and `hold-files` its files.
 const HELD: Duration = Duration::from_secs(120);
+/// What a player lets others do with the file it plays.
+#[cfg(windows)]
+const FILE_SHARE_READ: u32 = 1;
 /// What `free-port` says to the program that holds it.
 const FREE: &str = "free";
 
@@ -30,6 +33,9 @@ pub fn run(args: &[String]) -> Option<anyhow::Result<Value>> {
         ["rename-files", pattern, suffix] => change_files(pattern, Some(suffix)),
         ["grow-files", pattern, megabytes] => grow_files(pattern, megabytes),
         ["slow-start", pattern] => slow_start(pattern),
+        ["slow-speech", pattern] => slow_speech(pattern),
+        ["hold-files", pattern] => hold_files(pattern),
+        ["holding-file", file] => holding_file(Path::new(file)),
         _ => return None,
     })
 }
@@ -210,17 +216,61 @@ fn grow_files(pattern: &str, megabytes: &str) -> anyhow::Result<Value> {
     Ok(json!({ "files": found }))
 }
 
+/// Opens the files `pattern` names as a player does: others may read them,
+/// and on Windows nobody can write or delete them meanwhile.
+fn hold_files(pattern: &str) -> anyhow::Result<Value> {
+    let found = files(pattern)?;
+    for file in &found {
+        let mut holder = Command::new(std::env::current_exe()?)
+            .arg("holding-file")
+            .arg(file)
+            .stdin(Stdio::null())
+            .stdout(Stdio::piped())
+            .stderr(Stdio::null())
+            .spawn()?;
+        let mut said = [0; 4];
+        let out = holder.stdout.as_mut().context("the holder's output")?;
+        out.read_exact(&mut said)
+            .with_context(|| format!("{} was not opened", file.display()))?;
+    }
+    Ok(json!({ "held": found }))
+}
+
+fn holding_file(file: &Path) -> anyhow::Result<Value> {
+    let mut options = std::fs::OpenOptions::new();
+    options.read(true);
+    #[cfg(windows)]
+    std::os::windows::fs::OpenOptionsExt::share_mode(&mut options, FILE_SHARE_READ);
+    let _held = options.open(file)?;
+    let mut out = std::io::stdout();
+    out.write_all(b"held")?;
+    out.flush()?;
+    std::thread::sleep(HELD);
+    Ok(json!({ "held": file }))
+}
+
 /// A video as another program would save it: its index at the end.
 fn slow_start(pattern: &str) -> anyhow::Result<Value> {
+    remake(pattern, ".mp4", &["-c", "copy"])
+}
+
+/// A narration said twice as slowly, for a video as long as its chapters
+/// need: what the database keeps of it is the journey's to write.
+fn slow_speech(pattern: &str) -> anyhow::Result<Value> {
+    remake(pattern, ".mp3", &["-af", "atempo=0.5"])
+}
+
+/// Passes each file `pattern` names through ffmpeg, with these arguments.
+fn remake(pattern: &str, suffix: &str, how: &[&str]) -> anyhow::Result<Value> {
     let ffmpeg = bardo_media::ffmpeg::Ffmpeg::locate()
         .map_err(|error| anyhow!("the bundled ffmpeg: {error:?}"))?;
     let found = files(pattern)?;
     for file in &found {
-        let to = beside(file, ".mp4");
+        let to = beside(file, suffix);
         let done = Command::new(ffmpeg.ffmpeg_path())
             .args(["-v", "error", "-y", "-i"])
             .arg(file)
-            .args(["-c", "copy"])
+            .args(how)
             .arg(&to)
             .status()?;
         ensure!(done.success(), "ffmpeg ended with {done}");
