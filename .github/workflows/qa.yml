@@ -169,7 +169,7 @@ jobs:
           $pin = Get-Content -Raw crates/vision/cutout.toml
           $file = [regex]::Match($pin, '(?m)^file = "(.+)"').Groups[1].Value
           $mirror = [regex]::Match($pin, '(?m)^mirror = "(.+)"').Groups[1].Value
-          $wanted = [regex]::Match($pin.Substring($pin.IndexOf('[[model]]')), '(?m)^sha256 = "(.+)"').Groups[1].Value
+          $wanted = [regex]::Match($pin.Substring($pin.LastIndexOf('[[model]]')), '(?m)^sha256 = "(.+)"').Groups[1].Value
           if (-not (Test-Path ".models/$file")) {
             New-Item -ItemType Directory -Force .models | Out-Null
             Invoke-WebRequest "$mirror/$file" -OutFile ".models/$file" -MaximumRetryCount 5 -RetryIntervalSec 10
