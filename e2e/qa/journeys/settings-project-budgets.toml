@@ -14,11 +14,11 @@ until = [{ chosen = { name = "Settings", nth = 1, role = "tabitem" } }]
 [[journey.step]]
 do = "Open This project"
 click = { name = "This project", role = "listitem" }
-until = [{ chosen = { name = "This project", role = "listitem" } }]
+until = [{ shows = { name = "Add key: OpenAI", pt = "Adicionar: OpenAI", role = "button" } }]
 
 [[journey.step]]
 do = "Open OpenAI's key"
-click = { name = "Add key: OpenAI", role = "button" }
+click = { name = "Add key: OpenAI", pt = "Adicionar: OpenAI", role = "button" }
 until = [{ shows = { name = "Close: OpenAI", role = "button" } }]
 
 [[journey.step]]

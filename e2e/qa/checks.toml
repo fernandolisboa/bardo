@@ -16003,7 +16003,7 @@ evidence = ["screen", "state"]
 [[check]]
 id = "S12.889"
 group = "S12-95"
-text = "**More in the guide**, beside the name of each group of Settings › Who does the work, opens the guide page *Choose who does the AI work* at that group's part; its *show me* links of Text and of Research light the fields. The search (Ctrl+K) lists that page and its sections, as *Research on the web*."
+text = "**More in the guide**, beside the name of each group of Settings › Who does the work, opens the guide page *Choose who does the AI work* at that group's part; its *show me* links of Text and of Research light the fields. The search (Ctrl+K) lists that page and its sections, as *Scene writing*."
 place = "Search, Guide"
 route = "journey"
 ticket = 1039

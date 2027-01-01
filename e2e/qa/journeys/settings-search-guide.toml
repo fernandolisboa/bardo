@@ -24,13 +24,13 @@ press = "escape"
 until = [{ hides = { name = "Choose who does the AI work", role = "text" } }]
 
 [[journey.step]]
-do = "Write “research on”"
-type = "research on"
-until = [{ field = { name = "Search or go to…", role = "edit" }, is = "research on" }, { shows = { name = "Research on the web", role = "text" } }]
+do = "Write “scene wr”"
+type = "scene wr"
+until = [{ field = { name = "Search or go to…", role = "edit" }, is = "scene wr" }, { shows = { name = "Scene writing", role = "text" } }]
 evidence = [{ check = "S12.889" }]
 
 [[journey.step]]
 do = "Open the section"
-click = { name = "Research on the web", role = "text" }
+click = { name = "Scene writing", role = "text" }
 until = [{ hides = { name = "Search or go to…", role = "edit" } }, { chosen = { name = "Guide", nth = 1, role = "tabitem" } }]
 evidence = [{ check = "S12.889" }]
