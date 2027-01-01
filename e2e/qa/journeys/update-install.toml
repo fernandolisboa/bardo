@@ -25,6 +25,11 @@ click = { name = "Jobs", role = "tabitem", nth = 1 }
 only_the_picture = "the panel opens"
 
 [[journey.step]]
+do = "Wait for the release to be read"
+until = [{ shows = { name = "Download", role = "button", nth = 1 } }]
+within = 60
+
+[[journey.step]]
 do = "Download it"
 click = { name = "Download", role = "button", nth = 1 }
 until = [{ hides = { name = "Download", role = "button", nth = 1 } }]
@@ -75,7 +80,7 @@ until = [{ chosen = { name = "About", role = "listitem" } }]
 
 [[journey.step]]
 do = "Open Bardo a second time"
-harness = ["machine", "second-bardo", "20"]
+harness = ["machine", "second-bardo", "40"]
 
 [[journey.step]]
 do = "Give it a moment"
@@ -87,14 +92,19 @@ click = { name = "Install…", role = "button" }
 until = [{ off = { name = "Install and restart", role = "button" } }]
 
 [[journey.step]]
-do = "Roll to what stands in the way"
+do = "Roll past the question"
 wheel = { over = { name = "Check now", role = "button" }, notches = -20 }
-only_the_picture = "the question and its buttons are in view"
+only_the_picture = "the page's end"
+
+[[journey.step]]
+do = "Roll back to what stands in the way"
+hover = { name = "Cancel", role = "button" }
+only_the_picture = "it rolls into view"
 evidence = [{ check = "S1.07" }]
 
 [[journey.step]]
 do = "Close the other one"
-harness = ["machine", "wait", "20"]
+harness = ["machine", "wait", "40"]
 
 [[journey.step]]
 do = "Look again"
