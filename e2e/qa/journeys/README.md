@@ -43,7 +43,7 @@ At most one action, then what it brings about:
 | Action | |
 | --- | --- |
 | `click`, `double_click`, `right_click`, `hover` | A target (below). |
-| `fill = { field, text }` | Clicks the field and replaces what it holds. |
+| `fill = { field, text }` | Clicks the field and replaces what it holds. `\n` in the text presses Enter. |
 | `type`, `press` | Text for what has the keyboard; keys (`ctrl+k`, `shift+tab`, `f1`). |
 | `places` | Keys by where they are on the keyboard (scan codes: `["27", "shift+28", "altgr+03"]`), for a layout. |
 | `drag = { from, to }` or `{ from, by = [x, y] }` | |

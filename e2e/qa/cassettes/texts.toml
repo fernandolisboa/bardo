@@ -880,6 +880,20 @@ body = { "/model" = "claude-opus-{version}", "/system" = { contains = "You devel
 answer = "e2e/qa/cassettes/answers/text/claude-ideas-learned.http"
 
 [[cassette]]
+id = "claude-ideas-unresearched"
+call = "Claude ideas"
+origin = "written"
+capture = false
+why_not_captured = "the words of a journey: the call itself is captured once for each provider"
+
+[[cassette.step]]
+method = "POST"
+host = "api.anthropic.com"
+path = "/v1/messages"
+body = { "/model" = "claude-opus-{version}", "/system" = { contains = "You develop video ideas for a faceless YouTube channel" }, "/output_config/format/schema/properties/themes" = { present = true }, "/messages/0/content" = "{x}YouTube research on this niche: not run yet.{x}" }
+answer = "e2e/qa/cassettes/answers/text/claude-ideas-unresearched.http"
+
+[[cassette]]
 id = "claude-ideas-one-mute"
 call = "Claude ideas"
 origin = "written"

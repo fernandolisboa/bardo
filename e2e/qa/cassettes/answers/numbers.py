@@ -99,6 +99,23 @@ def public(name, call, without=()):
 public("youtube-posts", "YouTube public numbers of the showcase's posts: one hides its likes, one its comments")
 public("youtube-posts-one-gone", "YouTube public numbers of the showcase's posts, one of them made private", ["e2eArchive2"])
 
+MARKET = "crates/ai/tests/fixtures/market-data"
+
+
+def market(name, told, duration, search, wait=None):
+    """One niche: the search of one length, then the videos' and the channels' numbers."""
+    host, steps = "www.googleapis.com", []
+    steps.append(step("GET", host, "/youtube/v3/search", f"{MARKET}/{search}.http", query=f'{{ type = "video", videoDuration = "{duration}" }}'))
+    if wait:
+        steps[0].append(("wait_ms", str(wait)))
+    steps.append(step("GET", host, "/youtube/v3/videos", f"{MARKET}/videos-space-history.http"))
+    steps.append(step("GET", host, "/youtube/v3/channels", f"{MARKET}/channels-space-history.http"))
+    cassette(name, f"YouTube market data of a niche, {told}", OWN, *steps)
+
+
+market("youtube-market-short", "videos under 4 minutes", "short", "search-space-history-short")
+market("youtube-market-long", "videos of 4 to 20 minutes", "medium", "search-space-history-medium")
+
 cassette("youtube-own-channel", "YouTube tells whose channel an account is", NETWORK, step(
     "GET", "www.googleapis.com", "/youtube/v3/channels", f"{PUBLISH}/google-oauth/channels-mine.http", query='{ mine = "true" }'))
 

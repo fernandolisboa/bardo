@@ -189,12 +189,6 @@ only_the_picture = "What is lit is a picture"
 evidence = [{ check = "S12.50", look = true }]
 
 [[journey.step]]
-do = "Go on: “Place the scenes”"
-press = "right"
-only_the_picture = "What is lit is a picture"
-evidence = [{ check = "S12.50", look = true }]
-
-[[journey.step]]
 do = "Leave it"
 press = "escape"
 until = [{ hides = { name = "Back", pt = "Voltar", role = "button" } }]
@@ -253,8 +247,8 @@ press = "escape"
 until = [{ hides = { name = "Back", pt = "Voltar", role = "button" } }]
 
 [[journey]]
-id = "tour-render-publish"
-about = "The tours of Render and of Publish"
+id = "tour-render-editor"
+about = "The tours of Render and of the editor, in its two parts"
 
 [[journey.step]]
 do = "Open the search"
@@ -277,7 +271,8 @@ until = [{ hides = { name = "Search or go to…", role = "edit" } }]
 [[journey.step]]
 do = "Open Render"
 click = { starts = "Render · ", pt = "Render · ", role = "tabitem" }
-until = [{ chosen = { starts = "Render · ", pt = "Render · ", role = "tabitem" } }]
+until = [{ shows = { name = "Check again", role = "button", pt = "Verificar de novo" } }]
+within = 60
 
 [[journey.step]]
 do = "Start the tour of the screen"
@@ -328,84 +323,9 @@ press = "escape"
 until = [{ hides = { name = "Back", pt = "Voltar", role = "button" } }]
 
 [[journey.step]]
-do = "Open Publish"
-click = { starts = "Publish · ", pt = "Publicação · ", role = "tabitem" }
-until = [{ chosen = { starts = "Publish · ", pt = "Publicação · ", role = "tabitem" } }]
-
-[[journey.step]]
-do = "Start the tour of the screen"
-press = "shift+f1"
-until = [{ shows = { name = "Next", pt = "Próximo", role = "button" } }]
-within = 20
-evidence = [{ check = "S12.50", look = true, expect = [{ shows = { name = "Next", pt = "Próximo", role = "button" } }] }]
-
-[[journey.step]]
-do = "Go on: “Metadata and its limits”"
-press = "right"
-until = [{ shows = { name = "Back", pt = "Voltar", role = "button" } }]
-evidence = [{ check = "S12.50", look = true }]
-
-[[journey.step]]
-do = "Go on: “Thumbnail and chapters”"
-press = "right"
-only_the_picture = "What is lit is a picture"
-evidence = [{ check = "S12.50", look = true }]
-
-[[journey.step]]
-do = "Go on: “What every post must say”"
-press = "right"
-only_the_picture = "What is lit is a picture"
-evidence = [{ check = "S12.50", look = true }]
-
-[[journey.step]]
-do = "Go on: “What to do next”"
-press = "right"
-only_the_picture = "What is lit is a picture"
-evidence = [{ check = "S12.50", look = true }]
-
-[[journey.step]]
-do = "Go on: “Export”"
-press = "right"
-only_the_picture = "What is lit is a picture"
-evidence = [{ check = "S12.50", look = true }]
-
-[[journey.step]]
-do = "Go on: “The post”"
-press = "right"
-only_the_picture = "What is lit is a picture"
-evidence = [{ check = "S12.50", look = true }]
-
-[[journey.step]]
-do = "Leave it"
-press = "escape"
-until = [{ hides = { name = "Back", pt = "Voltar", role = "button" } }]
-
-[[journey]]
-id = "tour-editor"
-about = "The tour of the editor, in its two parts"
-
-[[journey.step]]
-do = "Open the search"
-press = "ctrl+k"
-until = [{ shows = { name = "Search or go to…", role = "edit" } }]
-
-[[journey.step]]
-do = "Look for “The probe that never came back”"
-type = "the probe that"
-until = [
-    { field = { name = "Search or go to…", role = "edit" }, is = "the probe that" },
-    { shows = { name = "The probe that never came back", role = "text" } },
-]
-
-[[journey.step]]
-do = "Open it"
-press = "enter"
-until = [{ hides = { name = "Search or go to…", role = "edit" } }]
-
-[[journey.step]]
 do = "Open Edit"
 click = { starts = "Edit · ", pt = "Edição · ", role = "tabitem" }
-until = [{ chosen = { starts = "Edit · ", pt = "Edição · ", role = "tabitem" } }]
+until = [{ shows = { name = "Undo", role = "button" } }]
 
 [[journey.step]]
 do = "Start the tour of the screen"
@@ -446,6 +366,54 @@ evidence = [{ check = "S12.50", look = true }]
 
 [[journey.step]]
 do = "Go on: “Retention over the cut”"
+press = "right"
+only_the_picture = "What is lit is a picture"
+evidence = [{ check = "S12.50", look = true }]
+
+[[journey.step]]
+do = "Finish it"
+press = "right"
+until = [{ hides = { name = "Back", pt = "Voltar", role = "button" } }]
+
+[[journey.step]]
+do = "Start the tour of the screen"
+press = "shift+f1"
+until = [{ shows = { name = "Next", pt = "Próximo", role = "button" } }]
+within = 20
+evidence = [{ check = "S12.50", look = true, expect = [{ shows = { name = "Next", pt = "Próximo", role = "button" } }] }]
+
+[[journey.step]]
+do = "Go on: “Captions”"
+press = "right"
+until = [{ shows = { name = "Back", pt = "Voltar", role = "button" } }]
+evidence = [{ check = "S12.50", look = true }]
+
+[[journey.step]]
+do = "Go on: “16:9 or 9:16”"
+press = "right"
+only_the_picture = "What is lit is a picture"
+evidence = [{ check = "S12.50", look = true }]
+
+[[journey.step]]
+do = "Go on: “Motion on stills”"
+press = "right"
+only_the_picture = "What is lit is a picture"
+evidence = [{ check = "S12.50", look = true }]
+
+[[journey.step]]
+do = "Go on: “Performed clips”"
+press = "right"
+only_the_picture = "What is lit is a picture"
+evidence = [{ check = "S12.50", look = true }]
+
+[[journey.step]]
+do = "Go on: “Cut suggestions”"
+press = "right"
+only_the_picture = "What is lit is a picture"
+evidence = [{ check = "S12.50", look = true }]
+
+[[journey.step]]
+do = "Go on: “Review and render”"
 press = "right"
 only_the_picture = "What is lit is a picture"
 evidence = [{ check = "S12.50", look = true }]

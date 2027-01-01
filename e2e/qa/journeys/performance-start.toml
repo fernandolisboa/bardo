@@ -29,12 +29,12 @@ until = [
 [[journey.step]]
 do = "Open “Sync on start”"
 click = { name = "Sync on start", role = "combobox" }
-until = [{ shows = { name = "Never", role = "listitem" } }]
+until = [{ shows = { name = "Never", role = "text" } }]
 
 [[journey.step]]
 do = "Pick “Never”"
-click = { name = "Never", role = "listitem" }
-until = [{ hides = { name = "Never", role = "listitem" } }]
+click = { name = "Never", role = "text" }
+until = [{ hides = { name = "Never", role = "text" } }]
 evidence = [{ check = "S11.05" }]
 
 [[journey.step]]
@@ -67,12 +67,12 @@ until = [
 [[journey.step]]
 do = "Open “Sync on start”"
 click = { name = "Sync on start", role = "combobox" }
-until = [{ shows = { name = "When older than 1 hour", role = "listitem" } }]
+until = [{ shows = { name = "When older than 1 hour", role = "text" } }]
 
 [[journey.step]]
 do = "Pick “When older than 1 hour”"
-click = { name = "When older than 1 hour", role = "listitem" }
-until = [{ hides = { name = "When older than 1 hour", role = "listitem" } }]
+click = { name = "When older than 1 hour", role = "text" }
+until = [{ hides = { name = "When older than 1 hour", role = "text" } }]
 evidence = [{ check = "S11.05" }]
 
 [[journey.step]]

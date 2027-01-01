@@ -452,7 +452,11 @@ class Player:
         return (spent() - was) / seconds
 
     def write(self, text):
-        self.x("type", "--delay", 12, "--", self.fill(text))
+        for at, line in enumerate(self.fill(text).split("\n")):
+            if at:
+                self.keys("enter")
+            if line:
+                self.x("type", "--delay", 12, "--", line)
         # What a field holds cannot be read here, so its list gets the time
         # the journey gives it with a `field` condition.
         time.sleep(0.5)

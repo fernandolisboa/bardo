@@ -1,0 +1,152 @@
+about = "Ask Bardo about the dossier: the answer leads to the card"
+seed = "showcase"
+prepare = [
+    ["save-keys"],
+    ["change", "UPDATE user_profile SET offer_screen_tours = 0"],
+    ["change", "DELETE FROM budget; DELETE FROM project_budget; DELETE FROM project_key; UPDATE video_project SET spend_cap_micros = 900000000, spend_cap_kind = 'own'"],
+]
+every_look = false
+window = { width = 1260, height = 780 }
+cassettes = ["claude-help-research:1", "claude-help-bible:1", "claude-help-dossier-check:1", "claude-help-banks:1"]
+
+[[journey]]
+id = "ask-dossier"
+about = "Asks how to research, to write a story bible, to check the script and to find pictures"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for “The probe that never came back”"
+type = "the probe that"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "the probe that" },
+    { shows = { name = "The probe that never came back", role = "text" } },
+]
+
+[[journey.step]]
+do = "Open it"
+press = "enter"
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Open the Ask panel"
+press = "ctrl+f1"
+until = [{ shows = { name = "Search or ask", role = "edit" } }]
+
+[[journey.step]]
+do = "Ask “how do I research the facts of my video?”"
+fill = { field = { name = "Search or ask", role = "edit" }, text = "how do I research the facts of my video?" }
+until = [{ field = { name = "Search or ask", role = "edit" }, is = "how do I research the facts of my video?" }]
+
+[[journey.step]]
+do = "Ask"
+press = "ctrl+enter"
+until = [
+    { shows = { name = "Show me", role = "button", nth = 2 } },
+    { query = "SELECT count(*) FROM job WHERE kind = 'help_question' AND state = 'done'", is = "1" },
+]
+within = 40
+evidence = [{ check = "S12.454" }, { check = "S12.466" }]
+
+[[journey.step]]
+do = "Follow the step"
+click = { name = "Show me", role = "button", nth = 1 }
+until = [{ shows = { name = "Show the answer", role = "button" } }]
+evidence = [{ check = "S12.454" }, { check = "S12.466" }]
+
+[[journey.step]]
+do = "Go back to the answer"
+click = { name = "Show the answer", role = "button" }
+until = [{ hides = { name = "Show the answer", role = "button" } }]
+
+[[journey.step]]
+do = "Follow the second step"
+click = { name = "Show me", role = "button", nth = 2 }
+until = [{ shows = { name = "Show the answer", role = "button" } }]
+evidence = [{ check = "S12.454" }, { check = "S12.466" }]
+
+[[journey.step]]
+do = "Put the card away"
+press = "escape"
+until = [{ hides = { name = "Show the answer", role = "button" } }]
+
+[[journey.step]]
+do = "Ask “how do I write a story bible?”"
+fill = { field = { name = "Search or ask", role = "edit" }, text = "how do I write a story bible?" }
+until = [{ field = { name = "Search or ask", role = "edit" }, is = "how do I write a story bible?" }]
+
+[[journey.step]]
+do = "Ask"
+press = "ctrl+enter"
+until = [
+    { shows = { name = "Show me", role = "button" } },
+    { query = "SELECT count(*) FROM job WHERE kind = 'help_question' AND state = 'done'", is = "2" },
+]
+within = 40
+evidence = [{ check = "S12.492" }]
+
+[[journey.step]]
+do = "Follow the step"
+click = { name = "Show me", role = "button" }
+until = [{ shows = { name = "Show the answer", role = "button" } }]
+evidence = [{ check = "S12.492" }]
+
+[[journey.step]]
+do = "Put the card away"
+press = "escape"
+until = [{ hides = { name = "Show the answer", role = "button" } }]
+
+[[journey.step]]
+do = "Ask “how do I check the script against the dossier?”"
+fill = { field = { name = "Search or ask", role = "edit" }, text = "how do I check the script against the dossier?" }
+until = [{ field = { name = "Search or ask", role = "edit" }, is = "how do I check the script against the dossier?" }]
+
+[[journey.step]]
+do = "Ask"
+press = "ctrl+enter"
+until = [
+    { shows = { name = "Show me", role = "button" } },
+    { query = "SELECT count(*) FROM job WHERE kind = 'help_question' AND state = 'done'", is = "3" },
+]
+within = 40
+evidence = [{ check = "S12.502" }]
+
+[[journey.step]]
+do = "Follow the step"
+click = { name = "Show me", role = "button" }
+until = [{ shows = { name = "Show the answer", role = "button" } }]
+evidence = [{ check = "S12.502" }]
+
+[[journey.step]]
+do = "Put the card away"
+press = "escape"
+until = [{ hides = { name = "Show the answer", role = "button" } }]
+
+[[journey.step]]
+do = "Ask “how do I find open-licensed pictures for my video?”"
+fill = { field = { name = "Search or ask", role = "edit" }, text = "how do I find open-licensed pictures for my video?" }
+until = [{ field = { name = "Search or ask", role = "edit" }, is = "how do I find open-licensed pictures for my video?" }]
+
+[[journey.step]]
+do = "Ask"
+press = "ctrl+enter"
+until = [
+    { shows = { name = "Show me", role = "button" } },
+    { query = "SELECT count(*) FROM job WHERE kind = 'help_question' AND state = 'done'", is = "4" },
+]
+within = 40
+evidence = [{ check = "S12.525" }]
+
+[[journey.step]]
+do = "Follow the step"
+click = { name = "Show me", role = "button" }
+until = [{ shows = { name = "Show the answer", role = "button" } }]
+evidence = [{ check = "S12.525" }]
+
+[[journey.step]]
+do = "Put the card away"
+press = "escape"
+until = [{ hides = { name = "Show the answer", role = "button" } }]

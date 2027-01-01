@@ -111,12 +111,6 @@ only_the_picture = "What is lit is a picture"
 evidence = [{ check = "S12.50", look = true }]
 
 [[journey.step]]
-do = "Go on: “Plans you sign in to”"
-press = "right"
-only_the_picture = "What is lit is a picture"
-evidence = [{ check = "S12.50", look = true }]
-
-[[journey.step]]
 do = "Leave it"
 press = "escape"
 until = [{ hides = { name = "Back", pt = "Voltar", role = "button" } }]

@@ -262,12 +262,13 @@ static class Hand
         Thread.Sleep(20);
     }
 
-    /// Text whatever the layout is.
+    /// Text whatever the layout is. A new line is the Enter key.
     public static void Type(string text, int apart = 10)
     {
         foreach (var unit in text)
         {
-            Send(Stroke(0, unit, KeyUnicode), Stroke(0, unit, KeyUnicode | KeyUp));
+            if (unit == '\n') Press(0x0D);
+            else Send(Stroke(0, unit, KeyUnicode), Stroke(0, unit, KeyUnicode | KeyUp));
             if (apart > 0) Thread.Sleep(apart);
         }
     }

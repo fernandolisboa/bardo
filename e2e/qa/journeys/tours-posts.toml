@@ -1,0 +1,87 @@
+about = "The tours of Publish and of the posts that were missed"
+seed = "showcase"
+window = { width = 1260, height = 780 }
+prepare = [
+    ["render", "youtube"],
+    ["change", "INSERT INTO publication (id, project_id, network, profile_id, account_id, render_id, kind, upload_status, upload_failure, upload_visibility, upload_publish_at, linked_at) SELECT lower(hex(randomblob(4)) || '-' || hex(randomblob(2)) || '-4' || substr(hex(randomblob(2)), 2) || '-8' || substr(hex(randomblob(2)), 2) || '-' || hex(randomblob(6))), v.id, a.network, a.profile_id, a.id, (SELECT render_id FROM publication LIMIT 1), 'upload', 'failed', 'schedule_missed', 'public', (unixepoch() - 3 * 3600) * 1000, (unixepoch() - 86400) * 1000 FROM video_project v, network_account a WHERE v.title LIKE 'Who%' AND a.network = 'x' AND a.handle = 'space_archives'; INSERT INTO publication (id, project_id, network, profile_id, account_id, render_id, kind, upload_status, upload_failure, upload_visibility, upload_publish_at, linked_at) SELECT lower(hex(randomblob(4)) || '-' || hex(randomblob(2)) || '-4' || substr(hex(randomblob(2)), 2) || '-8' || substr(hex(randomblob(2)), 2) || '-' || hex(randomblob(6))), v.id, a.network, a.profile_id, a.id, (SELECT render_id FROM publication LIMIT 1), 'upload', 'failed', 'schedule_missed', 'public', (unixepoch() - 5 * 3600) * 1000, (unixepoch() - 86400) * 1000 FROM video_project v, network_account a WHERE v.title LIKE 'The cos%' AND a.network = 'instagram_reels' AND a.handle = 'spacearchives'"],
+]
+
+[[journey]]
+id = "tour-missed-publish"
+about = "The tour of the missed posts, then the one of Publish"
+
+[[journey.step]]
+do = "See the missed posts"
+hover = { name = "Help", role = "button" }
+only_the_picture = "x"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for “The probe that never came back”"
+type = "the probe that"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "the probe that" },
+    { shows = { name = "The probe that never came back", role = "text" } },
+]
+
+[[journey.step]]
+do = "Open it"
+press = "enter"
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Open Publish"
+click = { starts = "Publish · ", pt = "Publicação · ", role = "tabitem" }
+until = [{ chosen = { starts = "Publish · ", pt = "Publicação · ", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Start the tour of the screen"
+press = "shift+f1"
+until = [{ shows = { name = "Next", pt = "Próximo", role = "button" } }]
+within = 20
+evidence = [{ check = "S12.50", look = true, expect = [{ shows = { name = "Next", pt = "Próximo", role = "button" } }] }]
+
+[[journey.step]]
+do = "Go on: “Metadata and its limits”"
+press = "right"
+until = [{ shows = { name = "Back", pt = "Voltar", role = "button" } }]
+evidence = [{ check = "S12.50", look = true }]
+
+[[journey.step]]
+do = "Go on: “Thumbnail and chapters”"
+press = "right"
+only_the_picture = "What is lit is a picture"
+evidence = [{ check = "S12.50", look = true }]
+
+[[journey.step]]
+do = "Go on: “What every post must say”"
+press = "right"
+only_the_picture = "What is lit is a picture"
+evidence = [{ check = "S12.50", look = true }]
+
+[[journey.step]]
+do = "Go on: “What to do next”"
+press = "right"
+only_the_picture = "What is lit is a picture"
+evidence = [{ check = "S12.50", look = true }]
+
+[[journey.step]]
+do = "Go on: “Export”"
+press = "right"
+only_the_picture = "What is lit is a picture"
+evidence = [{ check = "S12.50", look = true }]
+
+[[journey.step]]
+do = "Go on: “The post”"
+press = "right"
+only_the_picture = "What is lit is a picture"
+evidence = [{ check = "S12.50", look = true }]
+
+[[journey.step]]
+do = "Leave it"
+press = "escape"
+until = [{ hides = { name = "Back", pt = "Voltar", role = "button" } }]

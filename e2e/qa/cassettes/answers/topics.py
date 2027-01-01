@@ -344,6 +344,7 @@ ANSWERS = [
     ("claude-ideas-short", "claude", "ideas", {"themes": SHORT_IDEAS}, 0),
     ("claude-ideas-long", "claude", "ideas", {"themes": LONG_IDEAS}, 0),
     ("claude-ideas-learned", "claude", "ideas", {"themes": WITH_A_COPY}, 0),
+    ("claude-ideas-unresearched", "claude", "ideas", {"themes": SHORT_IDEAS}, 0),
     ("claude-ideas-one-mute", "claude", "ideas", {"themes": ONE_MUTE}, 0),
     ("claude-ideas-with-a-copy", "claude", "ideas", {"themes": WITH_A_COPY}, 0),
     ("openai-ideas", "openai", "ideas", {"themes": SHORT_IDEAS}, 0),
@@ -386,5 +387,6 @@ ASKED = {
     "claude-ideas-long": "{x}Format of these video ideas: a long video, 8 to 10 minutes in landscape{x}Each idea is for a video of 8 to 10 minutes{x}"
     "the first line: the very words{x}",
     "claude-ideas-learned": PAST,
+    "claude-ideas-unresearched": "{x}YouTube research on this niche: not run yet.{x}",
     **{name: "{x}" + asked + "{x}" for name, asked, _ in HELP},
 }

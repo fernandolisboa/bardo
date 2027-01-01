@@ -87,6 +87,58 @@ query = { part = "statistics,snippet" }
 answer = "e2e/qa/cassettes/answers/numbers/youtube-posts-one-gone.http"
 
 [[cassette]]
+id = "youtube-market-short"
+call = "YouTube market data of a niche, videos under 4 minutes"
+origin = "written"
+capture = false
+why_not_captured = "the numbers of a journey: the call itself is captured once"
+
+[[cassette.step]]
+method = "GET"
+host = "www.googleapis.com"
+path = "/youtube/v3/search"
+query = { type = "video", videoDuration = "short" }
+answer = "crates/ai/tests/fixtures/market-data/search-space-history-short.http"
+
+[[cassette.step]]
+method = "GET"
+host = "www.googleapis.com"
+path = "/youtube/v3/videos"
+answer = "crates/ai/tests/fixtures/market-data/videos-space-history.http"
+
+[[cassette.step]]
+method = "GET"
+host = "www.googleapis.com"
+path = "/youtube/v3/channels"
+answer = "crates/ai/tests/fixtures/market-data/channels-space-history.http"
+
+[[cassette]]
+id = "youtube-market-long"
+call = "YouTube market data of a niche, videos of 4 to 20 minutes"
+origin = "written"
+capture = false
+why_not_captured = "the numbers of a journey: the call itself is captured once"
+
+[[cassette.step]]
+method = "GET"
+host = "www.googleapis.com"
+path = "/youtube/v3/search"
+query = { type = "video", videoDuration = "medium" }
+answer = "crates/ai/tests/fixtures/market-data/search-space-history-medium.http"
+
+[[cassette.step]]
+method = "GET"
+host = "www.googleapis.com"
+path = "/youtube/v3/videos"
+answer = "crates/ai/tests/fixtures/market-data/videos-space-history.http"
+
+[[cassette.step]]
+method = "GET"
+host = "www.googleapis.com"
+path = "/youtube/v3/channels"
+answer = "crates/ai/tests/fixtures/market-data/channels-space-history.http"
+
+[[cassette]]
 id = "youtube-own-channel"
 call = "YouTube tells whose channel an account is"
 origin = "written"

@@ -7,7 +7,7 @@ prepare = [
 ]
 every_look = false
 window = { width = 1260, height = 780 }
-cassettes = ["claude-ideas-one-mute:1", "claude-ideas-learned:1", "jev-ideas-one-mute:1", "jev-ideas-few"]
+cassettes = ["claude-ideas-one-mute:1", "claude-ideas-learned:1", "jev-ideas-one-mute:1", "jev-ideas", "jev-ideas-few"]
 
 [[journey]]
 id = "ideas-mute"
