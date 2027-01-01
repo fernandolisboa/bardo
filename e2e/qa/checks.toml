@@ -23063,7 +23063,7 @@ built = true
 
 [[check]]
 id = "Q871.01"
-text = "With two channels and a video in each: open a video of one, then **Channels**: that channel is on the form. Pick the other, leave and come back: it stays. **New channel** shows name, niche, language, country and narrator, then five closed groups, each with its values on one line. Each opens and closes by its name, with the mouse and with Tab and Enter. In the three interface styles, at 1260 and at 640 px."
+text = "With two channels and a video in each: open a video of one, then **Channels**: that channel is on the form. Pick the other, leave and come back: it stays. **New channel** shows name, niche, language, country and narrator, then five closed groups, each with its values under its name. Each opens and closes by its name, with the mouse and with Tab and Enter. In the three interface styles, at 1260 and at 640 px."
 place = "Channels"
 route = "journey"
 ticket = 1053
@@ -23431,7 +23431,7 @@ evidence = ["screen"]
 
 [[check]]
 id = "Q944.02"
-text = "**New channel**, at 1260 and at 640 px, in the three interface styles: a press on the line of values under a closed group's name opens it. With *zz* typed as a graphics color, **Create channel** scrolls to the field and the red line under it, both whole over the bar. The tour of Channels, at **Ideas and look**, opens that group and lights it; on a saved channel it lights the group that has them."
+text = "**New channel**, at 1260 and at 640 px, in the three interface styles: a press on the line of values under a closed group's name opens it. With *zz* typed as a graphics color, **Create channel** scrolls to the field and the red line under it, both whole over the bar. The tour of Channels, at **Themes and look**, opens that group and lights it; on a saved channel it lights the group that has them."
 place = "Channels"
 route = "journey"
 ticket = 1053

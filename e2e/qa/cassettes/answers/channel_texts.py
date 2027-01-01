@@ -21,6 +21,7 @@ ROOT = HERE.parents[3]
 CALLS = {
     "plan of a dossier": ("You plan the next steps of a research", "media_terms"),
     "entries of a dossier": ("You write the entries of a video's dossier", "entries"),
+    "scene plan with a custom scene": ("You plan the visuals of a faceless YouTube video", "scenes/items/properties/custom"),
     "check of a dossier's entries": ("You check the entries of a video's dossier", "held"),
 }
 
@@ -74,6 +75,17 @@ ANSWERS = [
                       "why": "The size of what fell is what the video is about.",
                       "mend": "Write the weight the agency's page gives."}],
         "held": [1, 3, 4],
+    }),
+    # "The probe that never came back": five sentences, the third explained by a drawing made for it.
+    ("channel-plan-custom", "scene plan with a custom scene", {
+        "story": "A probe leaves Earth, falls silent, and is heard again.",
+        "cast": [], "places": [], "props": [],
+        "scenes": [scene_texts.scene(at, prompt, custom=shows) for at, (prompt, shows) in enumerate([
+            ("A small probe on a launch pad at night, wide", None),
+            ("The probe passing Mars, a thin line behind it", None),
+            ("A faint wave on a round green screen", {"subject": "A wave runs from a small probe to a dish. As the probe moves away the wave grows flatter, until it is a line."}),
+            ("A dish turning under the stars", None),
+            ("An antenna field at sunrise", None)])],
     }),
 ]
 

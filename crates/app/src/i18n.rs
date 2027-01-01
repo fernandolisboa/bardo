@@ -668,6 +668,10 @@ pub enum Text {
     /// Placeholder: `{name}`.
     ProjectNarratorChannel,
     ProjectNarratorChannelNone,
+    /// What a video with no channel uses unless told otherwise.
+    ProjectLooseDefault,
+    ProjectLooseDefaultNone,
+    ProjectLooseDefaultNotes,
     ProjectNarratorHint,
     ProjectFormat,
     /// Placeholder: `{format}`.
@@ -11023,6 +11027,9 @@ impl Text {
             Text::ProjectNarrator => "projects.narrator",
             Text::ProjectNarratorChannel => "projects.narrator_channel",
             Text::ProjectNarratorChannelNone => "projects.narrator_channel_none",
+            Text::ProjectLooseDefault => "projects.loose_default",
+            Text::ProjectLooseDefaultNone => "projects.loose_default_none",
+            Text::ProjectLooseDefaultNotes => "projects.loose_default_notes",
             Text::ProjectNarratorHint => "projects.narrator_hint",
             Text::ProjectFormat => "projects.format",
             Text::ProjectFormatChannel => "projects.format_channel",
@@ -18380,6 +18387,9 @@ pub(crate) mod tests {
             Text::ProjectNarrator,
             Text::ProjectNarratorChannel,
             Text::ProjectNarratorChannelNone,
+            Text::ProjectLooseDefault,
+            Text::ProjectLooseDefaultNone,
+            Text::ProjectLooseDefaultNotes,
             Text::ProjectNarratorHint,
             Text::ProjectFormat,
             Text::ProjectFormatChannel,

@@ -641,6 +641,9 @@ with the same issue numbers; `cargo test -p xtask` checks that the two match.
   or go to lists the ideas you have not approved or discarded yet, and
   picking one opens Ideas on its card. Before, the title found nothing and
   Enter opened help.
+- **A video outside a channel no longer speaks of one** (#1053): its
+  settings said *Channel default* and *Channel's* beside the narrator, the
+  format, the style and the mode it would use. They now say *Default*.
 
 ### Jobs
 

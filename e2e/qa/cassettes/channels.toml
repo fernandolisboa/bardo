@@ -58,6 +58,20 @@ body = { "/model" = "claude-opus-{version}", "/system" = { contains = "You check
 answer = "e2e/qa/cassettes/answers/channels/dossier-entries-check.http"
 
 [[cassette]]
+id = "channel-plan-custom"
+call = "Claude scene plan with a custom scene"
+origin = "written"
+capture = false
+why_not_captured = "the words of a journey: the call itself is captured once for each provider"
+
+[[cassette.step]]
+method = "POST"
+host = "api.anthropic.com"
+path = "/v1/messages"
+body = { "/model" = "claude-opus-{version}", "/system" = { contains = "You plan the visuals of a faceless YouTube video" }, "/output_config/format/schema/properties/scenes/items/properties/custom" = { present = true } }
+answer = "e2e/qa/cassettes/answers/channels/channel-plan-custom.http"
+
+[[cassette]]
 id = "kling-clip-long"
 call = "Kling clip from its first frame, long in the making"
 origin = "written"

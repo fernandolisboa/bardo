@@ -669,6 +669,10 @@ as versões anteriores estão só no `CHANGELOG.md`.
   ou ir para lista as ideias que você ainda não aprovou nem descartou, e
   escolher uma abre Ideias no cartão dela. Antes, o título não achava nada
   e o Enter abria a ajuda.
+- **Um vídeo fora de um canal não fala mais de um canal** (#1053): as
+  configurações dele diziam *Padrão do canal* e *Do canal* ao lado do
+  narrador, do formato, do estilo e do modo que ele usaria. Agora dizem
+  *Padrão*.
 
 ### Tarefas
 
