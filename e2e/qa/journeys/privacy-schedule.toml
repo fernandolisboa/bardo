@@ -1,0 +1,107 @@
+about = "After an update YouTube waits for the privacy policy; once accepted, a post is scheduled there"
+seed = "showcase"
+every_look = false
+window = { width = 1260, height = 1000 }
+prepare = [
+    ["save-keys"],
+    ["save-app-credentials"],
+    ["connect", "all"],
+    ["render", "all"],
+    ["set", "DELETE FROM budget"],
+    ["set", "DELETE FROM project_budget"],
+    ["set", "UPDATE user_profile SET privacy_version = 1"],
+]
+cassettes = ["youtube-upload:1"]
+upkeep = [
+    "youtube-account-read",
+    "youtube-numbers",
+    "instagram-numbers",
+    "tiktok-numbers",
+    "youtube-video-numbers",
+    "find-preview-nasa",
+    "find-preview-commons",
+    "find-preview-commons-clip",
+    "find-preview-pexels",
+    "find-preview-pixabay",
+]
+
+[[journey]]
+id = "privacy-schedule"
+about = "Sees YouTube held back, accepts the policy, and schedules a post"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “The probe that never came back”"
+type = "The probe that never came back"
+until = [{ field = { name = "Search or go to…", role = "edit" }, is = "The probe that never came back" }, { shows = { name = "The probe that never came back", role = "text", nth = 1 } }, { hides = { name = "World", role = "text" } }]
+
+[[journey.step]]
+do = "Open it"
+click = { name = "The probe that never came back", role = "text", nth = 1 }
+until = [{ hides = { name = "Search or go to…", role = "edit" } }, { shows = { starts = "Publish", pt = "Publicar", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open Publish"
+click = { starts = "Publish", pt = "Publicar", role = "tabitem" }
+only_the_picture = "the stage is open"
+
+[[journey.step]]
+do = "Look at YouTube's upload"
+hover = { name = "About: The upload review", role = "button" }
+only_the_picture = "what it waits for is there"
+evidence = [{ check = "S12.431" }]
+
+[[journey.step]]
+do = "Review what waits"
+click = { name = "Review", role = "button" }
+until = [{ chosen = { name = "About", role = "listitem" } }, { shows = { name = "Accept the privacy policy", role = "button" } }]
+evidence = [{ check = "S12.431" }]
+
+[[journey.step]]
+do = "Accept it"
+click = { name = "Accept the privacy policy", role = "button" }
+until = [{ hides = { name = "Accept the privacy policy", role = "button" } }, { hides = { name = "Review", role = "button" } }]
+evidence = [{ check = "S12.431" }]
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “The probe that never came back”"
+type = "The probe that never came back"
+until = [{ field = { name = "Search or go to…", role = "edit" }, is = "The probe that never came back" }, { shows = { name = "The probe that never came back", role = "text", nth = 1 } }, { hides = { name = "World", role = "text" } }]
+
+[[journey.step]]
+do = "Open it"
+click = { name = "The probe that never came back", role = "text", nth = 1 }
+until = [{ hides = { name = "Search or go to…", role = "edit" } }, { shows = { starts = "Publish", pt = "Publicar", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open Publish"
+click = { starts = "Publish", pt = "Publicar", role = "tabitem" }
+only_the_picture = "the stage is open"
+
+[[journey.step]]
+do = "Review the upload"
+click = { name = "Review upload", role = "button" }
+until = [{ shows = { name = "Schedule", role = "button" } }]
+evidence = [{ check = "S12.431" }]
+
+[[journey.step]]
+do = "Pick a time for it"
+click = { name = "Schedule", role = "button" }
+until = [{ shows = { name = "Date", role = "edit" } }]
+evidence = [{ check = "S12.431" }]
+
+[[journey.step]]
+do = "Schedule it"
+click = { name = "Upload and schedule", role = "button" }
+until = [{ hides = { name = "Upload and schedule", role = "button" } }, { query = "SELECT count(*) FROM publication WHERE network = 'youtube' AND upload_publish_at > 0 AND post_id IS NOT NULL AND upload_visibility IS NOT NULL", is = "1" }]
+within = 40
+evidence = [{ check = "S12.431" }]

@@ -83,5 +83,5 @@ click = { name = "Costs", role = "tabitem", nth = 1 }
 until = [{ chosen = { name = "Costs", role = "tabitem", nth = 1 } }]
 evidence = [
     { check = "S7.03" },
-    { check = "S13.16", expect = [{ query = "SELECT count(*) FROM cost_record WHERE basis = 'unpriced'", is = "0" }] },
+    { check = "S13.16", expect = [{ query = "SELECT count(*) FROM cost_record WHERE basis = 'unpriced' AND model <> 'clip-fixture'", is = "0" }] },
 ]

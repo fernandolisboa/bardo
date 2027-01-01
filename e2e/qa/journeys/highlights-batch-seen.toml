@@ -1,0 +1,26 @@
+about = "A channel's first batch with a highlight found in what is seen leaves the pauses alone"
+seed = "showcase"
+every_look = false
+window = { width = 1260, height = 1000 }
+prepare = [["save-keys"], ["set", "UPDATE highlight SET state = 'kept', found_in = 'picture' WHERE title = 'Four sentences in a week'"]]
+
+[[journey]]
+id = "highlights-batch-seen"
+about = "Opens the first batch of the channel"
+
+[[journey.step]]
+do = "Open Highlights"
+click = { name = "Highlights", role = "tabitem", nth = 1 }
+until = [{ chosen = { name = "Highlights", role = "tabitem", nth = 1 } }]
+
+[[journey.step]]
+do = "Open what it will be"
+click = { starts = "Make 1 highlight", pt = "Criar 1 corte", role = "button" }
+until = [{ shows = { name = "Save these options…", role = "button" } }]
+evidence = [{ check = "Q711.07" }]
+
+[[journey.step]]
+do = "Roll to the rhythm"
+hover = { name = "Open on the strongest line", role = "checkbox" }
+only_the_picture = "it rolls into view"
+evidence = [{ check = "Q711.07", expect = [{ chosen = { name = "First 3 seconds", role = "button", within = { name = "Opening line on screen", role = "group" } } }] }]

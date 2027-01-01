@@ -219,3 +219,15 @@ do = "Ask for help over the keys"
 press = "f1"
 until = [{ shows = { name = "Search or ask", role = "edit" } }]
 evidence = [{ check = "S12.57" }]
+
+[[journey.step]]
+do = "Go back to the keys from the page"
+click = { starts = "Go to Settings › Keys", pt = "Ir para", role = "button" }
+until = [{ chosen = { name = "Settings", nth = 1, role = "tabitem" } }]
+evidence = [{ check = "S12.57" }]
+
+[[journey.step]]
+do = "Ask for help once more"
+press = "f1"
+until = [{ shows = { name = "Search or ask", role = "edit" } }]
+evidence = [{ check = "S12.57" }]

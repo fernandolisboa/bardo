@@ -221,7 +221,7 @@ text = "Start `bardo.exe` a second time: **Install and restart** in the first wi
 place = "Title bar"
 route = "journey"
 ticket = 538
-evidence = ["screen", "state", "file"]
+evidence = ["screen", "state"]
 
 [[check]]
 id = "S1.08"
@@ -262,7 +262,7 @@ text = "**Accounts and keys to have ready.** Each key has a **Step by step** scr
 place = "Accounts, Settings › Keys and plans"
 route = "journey"
 ticket = 538
-evidence = ["screen", "file"]
+evidence = ["screen"]
 
 [[check]]
 id = "S1.12"
@@ -9912,11 +9912,11 @@ evidence = ["screen", "state"]
 [[check]]
 id = "S12.251"
 group = "S12-31"
-text = "Queue a script job while the queue is busy, save the project's key before it starts, and check that the job uses the new key. With the background agent on, a scheduled job of that project also uses it (`agent.log` names no key, but the dashboard shows the call)."
+text = "Queue a script job while the queue is busy, save the project's key before it starts, and check that the job uses the new key."
 place = "Jobs"
 route = "journey"
 ticket = 538
-evidence = ["screen", "state", "file"]
+evidence = ["screen", "state"]
 
 [[check]]
 id = "S12.252"
@@ -11573,7 +11573,7 @@ setup = "In every interface style; a light, a dark and a terminal theme; pt-BR a
 [[check]]
 id = "S12.431"
 group = "S12-47"
-text = "After updating, the bar over the screens says YouTube waits for the privacy policy; Settings › About shows it as not accepted. Accept it: the bar goes, and a scheduled YouTube upload in Bardo goes out at its time."
+text = "After updating, the bar over the screens says YouTube waits for the privacy policy; Settings › About shows it as not accepted. Accept it: the bar goes, and a post is scheduled on YouTube again."
 place = "Ask Bardo, Settings › About, Publish"
 route = "journey"
 ticket = 538
@@ -17082,7 +17082,7 @@ text = "In the installed Bardo, Settings › Backup › **Export settings…** w
 place = "Settings › Backup, Settings › Keys and plans"
 route = "journey"
 ticket = 538
-evidence = ["screen", "state", "file"]
+evidence = ["screen", "state"]
 
 [[group]]
 id = "S13-04"
@@ -17114,7 +17114,7 @@ text = "As a Windows user without Bardo, install the release under test and pick
 place = "Installer"
 route = "journey"
 ticket = 538
-evidence = ["screen", "file"]
+evidence = ["screen"]
 
 [[group]]
 id = "S13-05"

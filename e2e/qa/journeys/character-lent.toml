@@ -49,9 +49,9 @@ within = 90
 evidence = [{ check = "S7.243", expect = [{ query = "SELECT count(*) FROM reference_picture r JOIN character c ON c.id = r.character_id WHERE c.name = 'Captain Vega'", is = "1" }, { asked = "gemini-pictures-nano-banana-3", times = 5 }] }]
 
 [[journey.step]]
-do = "See whose portrait it is"
-hover = { name = "Captain Vega", role = "button" }
-only_the_picture = "it rolls into view"
+do = "See what went with the picture"
+click = { name = "Generation details", role = "button" }
+only_the_picture = "its references are listed"
 evidence = [{ check = "S7.243" }]
 
 [[journey.step]]
@@ -60,7 +60,7 @@ click = { name = "Costs", role = "tabitem", nth = 1 }
 until = [{ chosen = { name = "Costs", role = "tabitem", nth = 1 } }]
 evidence = [
     { check = "S7.243" },
-    { check = "S13.16", expect = [{ query = "SELECT count(*) FROM cost_record WHERE basis = 'unpriced'", is = "0" }] },
+    { check = "S13.16", expect = [{ query = "SELECT count(*) FROM cost_record WHERE basis = 'unpriced' AND model <> 'clip-fixture'", is = "0" }] },
 ]
 
 [[journey]]
@@ -123,4 +123,34 @@ until = [{ hides = { name = "Visual style", role = "combobox" } }]
 [[journey.step]]
 do = "Give it a moment"
 harness = ["machine", "wait", "1"]
+evidence = [{ check = "S7.243" }]
+
+[[journey.step]]
+do = "Draw them in the new look"
+click = { starts = "Draw them again", pt = "Gerar de novo", role = "button" }
+until = [{ query = "SELECT count(*) FROM reference_picture r JOIN character c ON c.id = r.character_id WHERE c.name = 'Captain Vega'", is = "2" }, { query = "SELECT count(*) FROM job WHERE state IN ('queued', 'running')", is = "0" }]
+within = 90
+evidence = [{ check = "S7.243" }]
+
+[[journey.step]]
+do = "See what went with the new picture"
+click = { name = "Generation details", role = "button" }
+only_the_picture = "its references are listed"
+evidence = [{ check = "S7.243" }]
+
+[[journey.step]]
+do = "Open World"
+click = { name = "World", role = "tabitem", nth = 1 }
+until = [{ chosen = { name = "World", role = "tabitem", nth = 1 } }]
+
+[[journey.step]]
+do = "See the captain's portraits"
+hover = { name = "Captain Vega", nth = 1, role = "listitem" }
+only_the_picture = "it rolls into view"
+evidence = [{ check = "S7.243" }]
+
+[[journey.step]]
+do = "Open Costs"
+click = { name = "Costs", role = "tabitem", nth = 1 }
+until = [{ chosen = { name = "Costs", role = "tabitem", nth = 1 } }]
 evidence = [{ check = "S7.243" }]

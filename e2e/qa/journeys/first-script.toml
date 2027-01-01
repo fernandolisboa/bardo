@@ -3,7 +3,7 @@ seed = "first-start"
 every_look = false
 window = { width = 1260, height = 1000 }
 leave_offers = true
-cassettes = ["claude-skylab-script:1", "claude-key-check:1"]
+cassettes = ["claude-skylab-script:1"]
 
 [[journey]]
 id = "first-script"
@@ -82,3 +82,34 @@ evidence = [{ check = "G05.02", video = true }]
 do = "Say what it is"
 fill = { field = { name = "Title", role = "edit" }, text = "The station that fell on Australia" }
 only_the_picture = "the text in the field"
+
+[[journey.step]]
+do = "Add it"
+click = { name = "Add the idea", role = "button" }
+until = [{ shows = { name = "Approve", role = "button" } }]
+evidence = [{ check = "G05.02", video = true }]
+
+[[journey.step]]
+do = "Approve it"
+click = { name = "Approve", role = "button" }
+until = [{ hides = { name = "Approve", role = "button" } }]
+evidence = [{ check = "G05.02", video = true }]
+
+[[journey.step]]
+do = "Open the video"
+click = { name = "Open video", role = "button", nth = 1 }
+until = [{ shows = { starts = "Script", pt = "Roteiro", role = "tabitem" } }]
+evidence = [{ check = "G05.02", video = true }]
+
+[[journey.step]]
+do = "Open its script"
+click = { starts = "Script", pt = "Roteiro", role = "tabitem" }
+until = [{ chosen = { starts = "Script", pt = "Roteiro", role = "tabitem" } }]
+evidence = [{ check = "G05.02", video = true }]
+
+[[journey.step]]
+do = "Ask for the script"
+click = { starts = "Generate script", pt = "Gerar roteiro", role = "button" }
+until = [{ query = "SELECT state FROM job WHERE kind = 'script' ORDER BY rowid DESC LIMIT 1", is = "done" }]
+within = 60
+evidence = [{ check = "G05.02", video = true }]
