@@ -21,10 +21,11 @@ use crate::kit::Button;
 use bardo_app::bardo_domain::{
     Accent, AntigravityFailureKind, AppCredentialsFieldError, BYTEPLUS_DEFAULT_REGION,
     BytePlusField, BytePlusFieldError, ChatPlacement, ClaudeRoute, DecisionEngineId, Density,
-    HelpModel, IndexKind, InterfaceSize, KeyCheckOutcome, LicenceCode, MetricsSyncOnStart,
-    ModeChoice, NarrationModel, Network, PlanLimitStatus, Provider, ResearchDepth,
-    ResearchProvider, ReviewModel, ScenesView, SidebarMode, StartScreen, TextProvider, ThemeFamily,
-    ThemeMode, TranscriptionProvider, UiLanguage, UiStyle, UiTheme, VideoAnalysisProvider,
+    HelpModel, IndexKind, InterfaceSize, KeyCheck, KeyCheckOutcome, LicenceCode,
+    MetricsSyncOnStart, ModeChoice, NarrationModel, Network, PlanLimitStatus, Provider,
+    ResearchDepth, ResearchProvider, ReviewModel, ScenesView, SidebarMode, StartScreen,
+    TextProvider, ThemeFamily, ThemeMode, TranscriptionProvider, UiLanguage, UiStyle, UiTheme,
+    VideoAnalysisProvider,
 };
 use bardo_app::{
     AgentStatus, AiChoiceError, AppCredentialsStatus, Bardo, ClaudeCodePick, ClaudePlanOutcome,
@@ -1736,22 +1737,8 @@ impl SettingsScreen {
         };
         let scroll = Some(&self.scroll);
 
-        let check = status.last_check.filter(|_| !testing).map(|check| {
-            h_flex()
-                .gap_2()
-                .flex_wrap()
-                .child(kit::chip(
-                    outcome_tone(check.outcome),
-                    tr(bardo, Text::KeyCheckOutcome(check.outcome)),
-                    cx,
-                ))
-                .children(check.detail.map(|detail| {
-                    kit::field_note(
-                        bardo.text_with(Text::KeyCheckDetail, &[("detail", &detail)]),
-                        cx,
-                    )
-                }))
-        });
+        let check =
+            (status.last_check.filter(|_| !testing)).map(|check| key_check_line(check, bardo, cx));
 
         let test_label = if testing {
             Text::TestingKey
@@ -4812,6 +4799,28 @@ impl SettingsScreen {
         )
         .rounded(t.radius_lg)
     }
+}
+
+/// How a key's last test ended, with what the provider said of it: its
+/// words wrap in the row, however long they are.
+pub(crate) fn key_check_line(check: KeyCheck, bardo: &Bardo, cx: &App) -> gpui_kit::Div {
+    h_flex()
+        .gap_2()
+        .flex_wrap()
+        .child(kit::chip(
+            outcome_tone(check.outcome),
+            tr(bardo, Text::KeyCheckOutcome(check.outcome)),
+            cx,
+        ))
+        .children(check.detail.map(|detail| {
+            kit::field_note(
+                bardo.text_with(Text::KeyCheckDetail, &[("detail", &detail)]),
+                cx,
+            )
+            .min_w_0()
+            .max_w_full()
+            .debug_selector(|| "key-check-detail".to_owned())
+        }))
 }
 
 pub(crate) fn outcome_tone(outcome: KeyCheckOutcome) -> Tone {
