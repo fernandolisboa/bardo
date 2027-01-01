@@ -183,6 +183,12 @@ click = { name = "All options in Settings › Appearance", role = "hyperlink" }
 until = [{ shows = { name = "Interface size", role = "group" } }]
 
 [[journey.step]]
+do = "Go to the pages of Settings"
+click = { name = "Settings", role = "button" }
+only_in = ["narrow"]
+until = [{ shows = { name = "Search settings", role = "edit" } }]
+
+[[journey.step]]
 do = "Empty Search settings"
 fill = { field = { name = "Search settings", pt = "Buscar opções", role = "edit" }, text = "" }
 until = [{ field = { name = "Search settings", pt = "Buscar opções", role = "edit" }, is = "" }]

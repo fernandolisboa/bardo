@@ -361,21 +361,21 @@ type = "checks"
 not_in = ["pt-BR"]
 until = [
     { field = { name = "Search or go to…", role = "edit" }, is = "checks" },
-    { shows = { name = "Settings › Checks", pt = "Configurações › Verificações", role = "text" } },
+    { shows = { name = "Settings › Checks", pt = "Configurações › Checagens", role = "text" } },
 ]
 
 [[journey.step]]
-do = "Look for “verificaç”"
-type = "verificaç"
+do = "Look for “checagens”"
+type = "checagens"
 only_in = ["pt-BR"]
 until = [
-    { field = { name = "Search or go to…", role = "edit" }, is = "verificaç" },
-    { shows = { name = "Settings › Checks", pt = "Configurações › Verificações", role = "text" } },
+    { field = { name = "Search or go to…", role = "edit" }, is = "checagens" },
+    { shows = { name = "Settings › Checks", pt = "Configurações › Checagens", role = "text" } },
 ]
 
 [[journey.step]]
-do = "Open Settings › Checks|Configurações › Verificações"
-click = { name = "Settings › Checks", pt = "Configurações › Verificações", role = "text" }
+do = "Open Settings › Checks|Configurações › Checagens"
+click = { name = "Settings › Checks", pt = "Configurações › Checagens", role = "text" }
 until = [{ hides = { name = "Search or go to…", role = "edit" } }, { shows = { name = "Notice above", pt = "Avisar acima de", role = "edit" } }]
 evidence = [{ check = "Q476.07", look = true }]
 
@@ -389,7 +389,7 @@ evidence = [{ check = "Q476.07", look = true }]
 [[journey.step]]
 do = "Click its number"
 only_the_picture = "the ring moves"
-click = { name = "Notice above", pt = "Avisar acima de", role = "edit", nth = 1 }
+click = { name = "Notice above", pt = "Avisar acima de", role = "edit", nth = 2 }
 
 [[journey.step]]
 do = "Back to its link by the keyboard"

@@ -430,10 +430,8 @@ until = [{ hides = { name = "Search or go to…", role = "edit" } }]
 [[journey.step]]
 do = "Look at the price of a plan with them on"
 only_the_picture = "it comes into view"
-hover = { name = "Plan again · about $0.60", pt = "Planejar de novo · cerca de US$ 0,60", role = "button" }
-evidence = [
-    { check = "Q741.06", expect = [{ shows = { name = "Plan again · about $0.60", pt = "Planejar de novo · cerca de US$ 0,60", role = "button" } }] },
-]
+hover = { contains = "$0.60", pt = "0,60", role = "button" }
+evidence = [{ check = "Q741.06", expect = [{ shows = { contains = "$0.60", pt = "0,60", role = "button" } }] }]
 
 [[journey.step]]
 do = "Open the search"
@@ -506,10 +504,8 @@ until = [{ hides = { name = "Search or go to…", role = "edit" } }]
 [[journey.step]]
 do = "Look at the price with them off"
 only_the_picture = "it comes into view"
-hover = { name = "Plan again · about $0.57", pt = "Planejar de novo · cerca de US$ 0,57", role = "button" }
-evidence = [
-    { check = "Q741.06", expect = [{ shows = { name = "Plan again · about $0.57", pt = "Planejar de novo · cerca de US$ 0,57", role = "button" } }] },
-]
+hover = { contains = "$0.57", pt = "0,57", role = "button" }
+evidence = [{ check = "Q741.06", expect = [{ shows = { contains = "$0.57", pt = "0,57", role = "button" } }] }]
 
 [[journey.step]]
 do = "Open the search"

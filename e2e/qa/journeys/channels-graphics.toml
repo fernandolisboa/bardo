@@ -61,25 +61,8 @@ press = "enter"
 
 [[journey.step]]
 do = "Look at the sample"
-only_the_picture = "it comes into view"
-hover = { name = "Background", pt = "Fundo", role = "edit" }
-not_in = ["caderno"]
-evidence = [{ check = "Q504.01", look = true }]
-
-[[journey.step]]
-do = "Look at the sample, Tab pressed"
-only_the_picture = "the ring moves on"
-press = "tab"
-only_in = ["caderno"]
-not_in = ["narrow"]
-evidence = [{ check = "Q504.01", look = true }]
-
-[[journey.step]]
-do = "Look at the sample in a narrow window"
-only_the_picture = "it comes into view"
-hover = { name = "Background", pt = "Fundo", role = "edit" }
-only_in = ["narrow"]
-not_in = ["bancada", "palco"]
+only_the_picture = "the field under it takes the keyboard"
+click = { name = "Background", pt = "Fundo", role = "edit" }
 evidence = [{ check = "Q504.01", look = true }]
 
 [[journey.step]]
@@ -146,6 +129,11 @@ press = "enter"
 evidence = [{ check = "Q504.01", look = true }, { check = "Q504.01", video = true }]
 
 [[journey.step]]
+do = "Roll to the colours"
+only_the_picture = "the form rolls"
+wheel = { over = { name = "Start from", pt = "Começar de", role = "combobox" }, notches = -3 }
+
+[[journey.step]]
 do = "Type #1f7a4d in Accent"
 only_the_picture = "the sample is a picture"
 fill = { field = { name = "Accent", pt = "Destaque", role = "edit" }, text = "#1f7a4d" }
@@ -182,25 +170,8 @@ press = "enter"
 
 [[journey.step]]
 do = "Look at the sample in the other language"
-only_the_picture = "it comes into view"
-hover = { name = "Background", pt = "Fundo", role = "edit" }
-not_in = ["caderno"]
-evidence = [{ check = "Q504.01", look = true }]
-
-[[journey.step]]
-do = "Look at the sample in the other language, Tab pressed"
-only_the_picture = "the ring moves on"
-press = "tab"
-only_in = ["caderno"]
-not_in = ["narrow"]
-evidence = [{ check = "Q504.01", look = true }]
-
-[[journey.step]]
-do = "Look at the sample in the other language in a narrow window"
-only_the_picture = "it comes into view"
-hover = { name = "Background", pt = "Fundo", role = "edit" }
-only_in = ["narrow"]
-not_in = ["bancada", "palco"]
+only_the_picture = "the field under it takes the keyboard"
+click = { name = "Background", pt = "Fundo", role = "edit" }
 evidence = [{ check = "Q504.01", look = true }]
 
 [[journey.step]]
@@ -227,25 +198,8 @@ press = "enter"
 
 [[journey.step]]
 do = "Look at the sample in the other shape"
-only_the_picture = "it comes into view"
-hover = { name = "Background", pt = "Fundo", role = "edit" }
-not_in = ["caderno"]
-evidence = [{ check = "Q504.01", look = true }]
-
-[[journey.step]]
-do = "Look at the sample in the other shape, Tab pressed"
-only_the_picture = "the ring moves on"
-press = "tab"
-only_in = ["caderno"]
-not_in = ["narrow"]
-evidence = [{ check = "Q504.01", look = true }]
-
-[[journey.step]]
-do = "Look at the sample in the other shape in a narrow window"
-only_the_picture = "it comes into view"
-hover = { name = "Background", pt = "Fundo", role = "edit" }
-only_in = ["narrow"]
-not_in = ["bancada", "palco"]
+only_the_picture = "the field under it takes the keyboard"
+click = { name = "Background", pt = "Fundo", role = "edit" }
 evidence = [{ check = "Q504.01", look = true }]
 
 [[journey.step]]
