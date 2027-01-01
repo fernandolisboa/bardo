@@ -53,7 +53,7 @@ until = [{ shows = { name = "Continue anyway", role = "button" } }]
 [[journey.step]]
 do = "Go down to the question"
 only_the_picture = "the question comes into view"
-wheel = { over = { starts = "Make bridge", pt = "Fazer ponte", role = "button" }, notches = -12 }
+wheel = { over = { name = "Note for the model (optional)", role = "edit" }, notches = -12 }
 
 [[journey.step]]
 do = "Past the cap, go on"

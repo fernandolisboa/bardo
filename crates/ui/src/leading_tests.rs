@@ -244,7 +244,7 @@ fn one_file_dropped_on_highlights_starts_a_source(cx: &mut TestAppContext) {
     open(&shell, GuidePlace::Screen(Destination::Highlights), cx);
     let (one, two) = (folder.path().join("one.mp4"), folder.path().join("two.mp4"));
     let drop = |files: &[&std::path::PathBuf], cx: &mut VisualTestContext| {
-        let position = point(px(700.), px(400.));
+        let position = point(kit::fixed(700.), kit::fixed(400.));
         let paths = ExternalPaths(files.iter().map(|file| (*file).clone()).collect());
         cx.simulate_event(FileDropEvent::Entered { position, paths });
         cx.simulate_event(FileDropEvent::Submit { position });

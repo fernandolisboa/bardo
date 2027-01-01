@@ -143,7 +143,6 @@ pub fn add_source(
 
 #[cfg(test)]
 mod tests {
-    use bardo_storage::Database;
 
     use super::*;
 
