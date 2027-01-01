@@ -1,0 +1,70 @@
+about = "The post texts of an ad for a product that is still an idea"
+seed = "showcase"
+window = { width = 1260, height = 1000 }
+every_look = false
+prepare = [["save-keys"], ["render", "youtube"], ["write", "DELETE FROM project_key"], ["write", "UPDATE video_project SET product_id = (SELECT product_id FROM ad_brief WHERE project_id = (SELECT id FROM video_project WHERE title = 'The lamp that makes your desk a set')), video_format = 'short', spend_cap_kind = 'off' WHERE id = (SELECT id FROM video_project WHERE title = 'The probe that never came back')"], ["write", "INSERT INTO ad_brief (project_id, product_id, angle_id, offer, call_to_action, link, confirmed_at, changed_at, concept) SELECT (SELECT id FROM video_project WHERE title = 'The probe that never came back'), product_id, angle_id, '', '', '', changed_at, changed_at, 1 FROM ad_brief WHERE project_id = (SELECT id FROM video_project WHERE title = 'The lamp that makes your desk a set')"], ["write", "UPDATE product SET archived = 0 WHERE name = 'Moon Calendar'"], ["write", "UPDATE ad_brief SET product_id = (SELECT id FROM product WHERE name = 'Moon Calendar') WHERE project_id = (SELECT id FROM video_project WHERE title = 'The probe that never came back')"], ["write", "UPDATE video_project SET product_id = (SELECT id FROM product WHERE name = 'Moon Calendar') WHERE id = (SELECT id FROM video_project WHERE title = 'The probe that never came back')"]]
+cassettes = ["claude-ad-idea-texts:1", "claude-ad-claims-none:1"]
+upkeep = ["find-preview-nasa", "find-preview-commons", "find-preview-commons-clip", "find-preview-pexels", "find-preview-pixabay", "youtube-account-read", "youtube-numbers", "instagram-numbers", "tiktok-numbers", "youtube-video-numbers"]
+
+[[journey]]
+id = "idea-texts"
+about = "Writes them: the request forbids saying that it can be bought today"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for The probe that never came back"
+type = "the probe that"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "the probe that" },
+    { shows = { name = "The probe that never came back", role = "text" } },
+    { hides = { name = "World", role = "text" } },
+]
+
+[[journey.step]]
+do = "Open The probe that never came back"
+click = { name = "The probe that never came back", role = "text" }
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Open Publish"
+click = { starts = "Publish", pt = "Publicação", role = "tabitem" }
+until = [
+    { shows = { starts = "Write all again · about ", pt = "Escrever todos de novo · cerca de ", role = "button" } },
+]
+
+[[journey.step]]
+do = "Write the texts"
+click = { starts = "Write all again · about ", pt = "Escrever todos de novo · cerca de ", role = "button" }
+within = 20
+until = [
+    { query = "SELECT count(*) FROM job WHERE kind = 'metadata' AND state = 'done'", is = "1" },
+]
+evidence = [{ check = "S7.221", expect = [{ asked = "claude-ad-idea-texts", times = 1 }] }]
+
+[[journey.step]]
+do = "See YouTube's"
+only_the_picture = "hovering changes nothing but the view"
+hover = { name = "Description", role = "edit" }
+evidence = [{ check = "S7.221" }]
+
+[[journey.step]]
+do = "Pick TikTok"
+click = { name = "TikTok", role = "listitem" }
+until = [{ chosen = { name = "TikTok", role = "listitem" } }]
+evidence = [{ check = "S7.221" }]
+
+[[journey.step]]
+do = "Pick Instagram Reels"
+click = { name = "Instagram Reels", role = "listitem" }
+until = [{ chosen = { name = "Instagram Reels", role = "listitem" } }]
+evidence = [{ check = "S7.221" }]
+
+[[journey.step]]
+do = "Pick X"
+click = { name = "X", role = "listitem" }
+until = [{ chosen = { name = "X", role = "listitem" } }]
+evidence = [{ check = "S7.221" }]

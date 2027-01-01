@@ -258,6 +258,7 @@ impl Bardo {
         if !app_open && renewed_at.is_none_or(|at| at.elapsed() >= RENEW_CONNECTIONS_EVERY) {
             self.connection_renewal().run();
             self.youtube_upkeep().run();
+            tracing::info!("the connections are renewed");
             *renewed_at = Some(Instant::now());
         }
         true

@@ -58,7 +58,7 @@ evidence = [{ check = "Q874.05", look = true }, { check = "Q796.09", look = true
 do = "See the file"
 only_the_picture = "hovering changes nothing but the view"
 hover = { name = "Open the edit", role = "button" }
-evidence = [{ check = "Q984.04", look = true }]
+evidence = [{ check = "Q984.04", look = true }, { check = "S10.69", look = true }]
 
 [[journey.step]]
 do = "Pick TikTok"
@@ -173,6 +173,7 @@ hover = { name = "Back", role = "button" }
 evidence = [
     { check = "Q953.04", expect = [{ off = { name = "Upload", pt = "Enviar", role = "button" } }], look = true },
     { check = "Q796.09", expect = [{ off = { name = "Upload", pt = "Enviar", role = "button" } }], look = true },
+    { check = "S10.69", expect = [{ off = { name = "Upload", pt = "Enviar", role = "button" } }], look = true },
 ]
 
 [[journey.step]]

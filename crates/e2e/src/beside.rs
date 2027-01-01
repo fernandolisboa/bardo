@@ -31,6 +31,7 @@ pub fn run(args: &[String]) -> Option<anyhow::Result<Value>> {
         ["holding-port", port] => holding_port(port),
         ["delete-files", pattern] => change_files(pattern, None),
         ["rename-files", pattern, suffix] => change_files(pattern, Some(suffix)),
+        ["copy-file", pattern, to] => copy_file(pattern, Path::new(to)),
         ["grow-files", pattern, megabytes] => grow_files(pattern, megabytes),
         ["slow-start", pattern] => slow_start(pattern),
         ["slow-speech", pattern] => slow_speech(pattern),
@@ -200,6 +201,15 @@ fn change_files(pattern: &str, suffix: Option<&str>) -> anyhow::Result<Value> {
         }
     }
     Ok(json!({ "files": found }))
+}
+
+/// The one file `pattern` names, by a path a journey knows, as `choose_file`
+/// needs.
+fn copy_file(pattern: &str, to: &Path) -> anyhow::Result<Value> {
+    let found = files(pattern)?;
+    ensure!(found.len() == 1, "{pattern} names {} files", found.len());
+    std::fs::copy(&found[0], to)?;
+    Ok(json!({ "file": to }))
 }
 
 /// A video of `megabytes` more, as a long render would be: an empty box at

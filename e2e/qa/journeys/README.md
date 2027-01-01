@@ -53,7 +53,7 @@ At most one action, then what it brings about:
 | `resize = [w, h]` | |
 | `bardo` | `open`, `close` (its close button) or `kill` (a power cut). With `until`, `close` waits for Bardo's question; the step that answers it waits for `{ closed = true }`. |
 | `harness` | A `bardo-e2e` command, with Bardo closed. |
-| `beside` | One that opens no Bardo, run while the window is open: `["clock", "+3d2h"]` (or a time of the computer's zone) moves Bardo's clock and its agent's ahead, `["consent", "allow"]` or `"deny"` (or `"error:<code>"`) answers the page of a sign-in just begun, which a QA build opens in no browser, `["timezone", "America/New_York"]`, `["hold-port", "47147"]` and `["free-port", "47147"]`, `["delete-files", "{projects}/**/render-*.mp4"]`, `["rename-files", …, ".away"]`. |
+| `beside` | One that opens no Bardo, run while the window is open: `["clock", "+3d2h"]` (or a time of the computer's zone) moves Bardo's clock and its agent's ahead, `["consent", "allow"]` or `"deny"` (or `"error:<code>"`) answers the page of a sign-in just begun, which a QA build opens in no browser, `["timezone", "America/New_York"]`, `["hold-port", "47147"]` and `["free-port", "47147"]`, `["delete-files", "{projects}/**/render-*.mp4"]`, `["rename-files", …, ".away"]`, `["copy-file", "{projects}/**/capture-*.mov", "{work}/mine.mov"]` (one file, by a path `choose_file` can take), `["grow-files", …, "70"]` (megabytes more, for an upload in many pieces), `["hold-files", …]` (a player has them open for two minutes). `["slow-start", …]` puts a video's index at its end, and `["slow-speech", …]` makes a narration last twice as long. |
 
 **`until` names the result.** The step ends when all of it holds at once, within `within` seconds (10); with evidence, it must still hold when the picture is taken. When all of it already held before the action it proves nothing, and the runner stops there: name something the step changes. (What held in part is noted in `steps.json`; `bardo`, `harness` and `beside` steps are not asked, and may go without `until`.) Only when no machine can tell, `only_the_picture = "why"` takes a changed picture instead; a caret that blinks is no change, an animation is, and so is the highlight under the pointer, which any key puts away. When the action has to do nothing (a click outside a dialog, a shortcut that is off), `nothing_happens = "why"` stops the runner if anything in the tree changed within a second.
 
@@ -69,7 +69,7 @@ At most one action, then what it brings about:
 | `closed = true` | Bardo ended by itself, with no error |
 | `window` | Windows has the window so: `"maximized"`, `"minimized"`, `"half"` of the screen, `"moved"` since the step began, or its inner size at 100% (`"640x600"`) |
 
-Paths take `{exports}`, `{projects}`, `{data}`, `{work}` (an empty folder for the run) and `{repository}`, `*` in the last piece and `**/` before it.
+Paths take `{exports}`, `{projects}`, `{data}`, `{logs}` (of Bardo and its agent), `{work}` (an empty folder for the run) and `{repository}`, `*` in the last piece and `**/` before it.
 
 `only_in` and `not_in` keep a step to looks: `light`, `dark`, `terminal`, `contrast`, `bancada`, `palco`, `caderno`, `en-US`, `pt-BR`, `narrow`.
 

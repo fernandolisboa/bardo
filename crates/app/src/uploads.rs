@@ -1592,6 +1592,7 @@ impl UploadHandler {
         if let Some(issue) = &post.issue {
             tracing::info!(network = network.code(), %issue, "published with an issue");
         }
+        tracing::info!(network = network.code(), "a post is up");
         if network.bills_posts() {
             self.record_post(payload, job);
         }

@@ -1706,6 +1706,32 @@ with the same issue numbers; `cargo test -p xtask` checks that the two match.
   that is not a post on the network, the keyboard goes to the field and the
   reason is right under it. **Change link** opens with the keyboard in it,
   Enter in it saves the link, and the keyboard goes on to **Open post**.
+- **Publish says why, and where** (#537): playing every check of the stage
+  found small faults, now fixed.
+  - A post X refused, as a duplicate for one, shows X's own reason.
+  - An account that cannot be removed while it is connected says so in its
+    own card, not at the end of the page.
+  - After you confirm an upload in a long review, how the post goes comes
+    into view.
+  - TikTok's limit of drafts says when the next one can go also under a
+    draft already sent.
+  - The time zone under a post's date is the one of that date, on either
+    side of a clock change.
+  - **Edit** on a note about the thumbnail or a chapter brings its field into
+    view, and **Enter** saves a chapter's name.
+  - The stage looks for the rendered files again each time it opens, and no
+    longer says twice that a thumbnail is saved.
+- **Changed credits put the render out of date at once** (#537): turning a
+  credit on, or taking a declared import away, on Dossier left Render and
+  Publish saying the old file was current until the video was opened again.
+- **Export for ads makes the depth it draws with** (#537): an ad whose
+  camera move uses depth failed in the shapes for ads when its depth maps
+  were not made yet.
+- **Costs follows the month** (#537): left open over the turn of a month, it
+  opens on the new one. A month you picked stays.
+- **Why a recording was not imported is in view** (#537): on Narration, a
+  recording or a capture that could not be imported, for want of a key for
+  one, said so at the top of the page, out of sight of the button.
 
 ## 0.9.0
 

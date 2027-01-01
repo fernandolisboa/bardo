@@ -168,6 +168,22 @@ hover = { name = "About: The upload review", role = "button" }
 evidence = [{ check = "G02.02" }]
 
 [[journey.step]]
+do = "Open its menu"
+click = { name = "More actions", role = "button", nth = 1 }
+until = [{ shows = { name = "Archive…", role = "text" } }]
+
+[[journey.step]]
+do = "Try to archive the video while an upload waits"
+click = { name = "Archive…", role = "text" }
+until = [{ off = { name = "Archive", role = "button" } }]
+evidence = [{ check = "S12.173", expect = [{ off = { name = "Archive", role = "button" } }] }]
+
+[[journey.step]]
+do = "Leave it"
+click = { name = "Cancel", role = "button", nth = 1 }
+until = [{ hides = { name = "Archive", role = "button" } }]
+
+[[journey.step]]
 do = "Two hours go by"
 beside = ["clock", "+2h"]
 until = [{ asked = "instagram-upload" }, { asked = "tiktok-upload" }]

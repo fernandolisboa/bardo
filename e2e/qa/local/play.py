@@ -262,7 +262,7 @@ class Player:
 
     def fill(self, text):
         places = {"{exports}": self.home / "Videos/Bardo", "{data}": self.home / "data/Bardo Dev", "{projects}": self.home / "Documents/Bardo Dev",
-                  "{work}": self.home / "work", "{repository}": REPOSITORY}
+                  "{logs}": self.home / "data/Bardo Dev/logs", "{work}": self.home / "work", "{repository}": REPOSITORY}
         for name, place in places.items():
             text = str(text).replace(name, str(place))
         return text

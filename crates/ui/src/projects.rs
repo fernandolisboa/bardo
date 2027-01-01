@@ -2566,6 +2566,13 @@ impl ProjectsScreen {
         cx.notify();
     }
 
+    /// Why an import did nothing, in view: it is said at the top of the page,
+    /// and the button is under the narration.
+    fn refuse_narration(&mut self, why: Text) {
+        self.led_to.refusal.set(true);
+        self.narration_error = Some(why);
+    }
+
     /// Asks for a recording of the script, then reads it in the
     /// background to show its length and cost before importing.
     fn choose_recording(&mut self, cx: &mut Context<Self>) {
@@ -2590,7 +2597,7 @@ impl ProjectsScreen {
                 let _ = this.update(cx, |this, cx| {
                     this.choosing_recording = None;
                     if failed {
-                        this.narration_error = Some(Text::FileDialogFailed);
+                        this.refuse_narration(Text::FileDialogFailed);
                     }
                     cx.notify();
                 });
@@ -2612,7 +2619,7 @@ impl ProjectsScreen {
                     Ok((recording, estimate))
                 }) {
                     Ok(chosen) => this.recording = Some(chosen),
-                    Err(error) => this.narration_error = Some(error.message()),
+                    Err(error) => this.refuse_narration(error.message()),
                 }
                 cx.notify();
             });
@@ -2650,7 +2657,7 @@ impl ProjectsScreen {
             Err(NarrationError::OverBudget(estimate)) => {
                 self.import_ask = Some(NarrationAsk::Budget(pictures, estimate));
             }
-            Err(error) => self.narration_error = Some(error.message()),
+            Err(error) => self.refuse_narration(error.message()),
         }
         self.load(window, cx);
         cx.notify();
@@ -2668,7 +2675,7 @@ impl ProjectsScreen {
             let id = self.project?;
             match self.bardo.read(cx).play_narration(id) {
                 Ok(player) => self.player = Some(player),
-                Err(error) => self.narration_error = Some(error.message()),
+                Err(error) => self.refuse_narration(error.message()),
             }
         }
         self.player.as_mut()
