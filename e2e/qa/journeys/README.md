@@ -2,7 +2,7 @@
 
 A journey is what a user does with Bardo to see one thing work, written as steps in a TOML file. The AI QA (`docs/spec/ai-qa.md`) plays it on a Windows runner against the installed QA build, with real mouse and keyboard input and every provider answered from recordings (`../cassettes/`), and keeps evidence for the checks each step names.
 
-Files here are played by every pass (a push to `qa/pass-N`) and by a pull request that changes them. `../runner/` has the same format and proves the runner itself; its checks (`R.01`…) are not in the catalog. `.github/workflows/qa.yml` is the workflow, `e2e/windows/qa.ps1` one job of it, `crates/e2e/qa-runner` the runner.
+Files here are played by every pass (a push to `qa/pass-N`) and by a pull request that changes them. `../runner/` has the same format and proves the runner itself; its checks (`R.01`…) are not in the catalog. `../calibration/` has it too, with defects put in on purpose to try the reviewers on (`K.01`…). `.github/workflows/qa.yml` is the workflow, `e2e/windows/qa.ps1` one job of it, `crates/e2e/qa-runner` the runner.
 
 ## A file
 
