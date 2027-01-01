@@ -72,15 +72,20 @@ sealed class Tree : IDisposable
             does.Contains("value") ? Property(of.Value.Value)?.ToString() : null, state, does.ToArray());
     }
 
+    /// Windows says that nobody answered in time in two ways.
+    static bool Late(Exception error) => error is TimeoutException or System.ComponentModel.Win32Exception { NativeErrorCode: 1460 or unchecked((int)0x800705B4) };
+
     /// Every element in the window now, in the tree's order. A Bardo that is
-    /// busy drawing may not answer the first request in time.
+    /// busy drawing may not answer the first request in time, and one that
+    /// saves while a large file is written waits for the disk, half a minute on
+    /// a runner.
     public List<Node> All()
     {
-        var until = DateTime.UtcNow.AddSeconds(15);
+        var until = DateTime.UtcNow.AddSeconds(60);
         while (true)
         {
             try { return Once(); }
-            catch (TimeoutException) when (DateTime.UtcNow < until) { Thread.Sleep(200); }
+            catch (Exception error) when (Late(error) && DateTime.UtcNow < until) { Thread.Sleep(200); }
         }
     }
 
@@ -107,7 +112,7 @@ sealed class Tree : IDisposable
                 return nodes;
             }
             // A machine busy with something else answers late now and then.
-            catch (TimeoutException) when (tries < 3) { nodes.Clear(); Thread.Sleep(500); }
+            catch (Exception error) when (Late(error) && tries < 3) { nodes.Clear(); Thread.Sleep(500); }
         }
     }
 
