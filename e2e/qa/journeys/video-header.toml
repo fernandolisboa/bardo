@@ -18,8 +18,29 @@ click = { name = "The probe that never came back", role = "button" }
 until = [{ shows = { starts = "Scenes · ", pt = "Cenas · ", role = "tabitem" } }]
 
 [[journey.step]]
+do = "Point at the facts put away"
+hover = { starts = "8 more: ", pt = "Mais 8: ", role = "button" }
+until = [{ shows = { role = "tooltip" } }]
+evidence = [{ check = "S12.681" }]
+only_in = ["bancada"]
+
+[[journey.step]]
+do = "Point at the facts put away"
+hover = { starts = "10 more: ", pt = "Mais 10: ", role = "button" }
+until = [{ shows = { role = "tooltip" } }]
+evidence = [{ check = "S12.681" }]
+only_in = ["palco"]
+
+[[journey.step]]
+do = "Point at the facts put away"
+hover = { starts = "11 more: ", pt = "Mais 11: ", role = "button" }
+until = [{ shows = { role = "tooltip" } }]
+evidence = [{ check = "S12.681" }]
+only_in = ["caderno"]
+
+[[journey.step]]
 do = "Open its settings"
-click = { name = "Channel: Space Archives", role = "button" }
+click = { name = "Edit", nth = 1, role = "button" }
 until = [{ shows = { name = "Cap", role = "edit" } }]
 
 [[journey.step]]
@@ -45,7 +66,7 @@ until = [{ hides = { name = "Cap", role = "edit" } }]
 
 [[journey.step]]
 do = "Open its settings again"
-click = { name = "Channel: Space Archives", role = "button" }
+click = { name = "Edit", nth = 1, role = "button" }
 until = [{ shows = { name = "Cap", role = "edit" } }]
 evidence = [
     { check = "S12.286", expect = [{ field = { name = "Cap", role = "edit" }, holds = "12.5" }] },
@@ -73,7 +94,7 @@ until = [{ shows = { starts = "Scenes · ", pt = "Cenas · ", role = "tabitem" }
 
 [[journey.step]]
 do = "Open its settings"
-click = { name = "Channel: Space Archives", role = "button" }
+click = { name = "Edit", nth = 1, role = "button" }
 until = [{ shows = { name = "Cap", role = "edit" } }]
 
 [[journey.step]]
@@ -92,7 +113,7 @@ until = [{ hides = { name = "Next", pt = "Próximo", role = "button" } }]
 
 [[journey.step]]
 do = "Open its settings"
-click = { name = "Channel: Space Archives", role = "button" }
+click = { name = "Edit", nth = 1, role = "button" }
 until = [{ shows = { name = "Cap", role = "edit" } }]
 
 [[journey.step]]
@@ -148,6 +169,7 @@ until = [{ shows = { name = "New video", role = "button" } }]
 do = "Open the menu of the list"
 click = { name = "More actions", role = "button" }
 until = [{ shows = { name = "Show archived", role = "text" } }]
+evidence = [{ check = "S12.289", expect = [{ shows = { name = "Show archived", role = "text" } }] }]
 
 [[journey.step]]
 do = "Show the archived"

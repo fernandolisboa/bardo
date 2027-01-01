@@ -35,10 +35,11 @@ press = "enter"
 until = [{ hides = { name = "Search or go to…", role = "edit" } }]
 evidence = [
     { check = "G01.01", look = true },
-    { check = "G01.02", look = true },
-    { check = "S12.17", look = true },
-    { check = "S12.154", look = true },
     { check = "G09.01", look = true },
+    { check = "Q529.01", look = true },
+    { check = "S12.17", look = true },
+    { check = "G01.02", look = true },
+    { check = "S12.154", look = true },
     { check = "Q985.01", look = true },
 ]
 
@@ -71,6 +72,9 @@ press = "enter"
 until = [{ hides = { name = "Search or go to…", role = "edit" } }]
 evidence = [
     { check = "G01.01", look = true },
+    { check = "G09.01", look = true },
+    { check = "Q529.01", look = true },
+    { check = "S12.17", look = true },
     { check = "S12.704", look = true },
     { check = "S12.821", look = true },
     { check = "S12.816", look = true },
@@ -104,7 +108,13 @@ only_in = ["pt-BR"]
 do = "Open Highlights"
 press = "enter"
 until = [{ hides = { name = "Search or go to…", role = "edit" } }]
-evidence = [{ check = "G01.01", look = true }, { check = "Q931.04", look = true }]
+evidence = [
+    { check = "G01.01", look = true },
+    { check = "G09.01", look = true },
+    { check = "Q529.01", look = true },
+    { check = "S12.17", look = true },
+    { check = "Q931.04", look = true },
+]
 
 [[journey.step]]
 do = "Open the search"
@@ -135,6 +145,9 @@ press = "enter"
 until = [{ hides = { name = "Search or go to…", role = "edit" } }]
 evidence = [
     { check = "G01.01", look = true },
+    { check = "G09.01", look = true },
+    { check = "Q529.01", look = true },
+    { check = "S12.17", look = true },
     { check = "S12.654", look = true },
     { check = "S12.655", look = true },
     { check = "S12.812", look = true },
@@ -169,6 +182,9 @@ press = "enter"
 until = [{ hides = { name = "Search or go to…", role = "edit" } }]
 evidence = [
     { check = "G01.01", look = true },
+    { check = "G09.01", look = true },
+    { check = "Q529.01", look = true },
+    { check = "S12.17", look = true },
     { check = "S12.658", look = true },
     { check = "S12.679", look = true },
 ]
@@ -202,6 +218,9 @@ press = "enter"
 until = [{ hides = { name = "Search or go to…", role = "edit" } }]
 evidence = [
     { check = "G01.01", look = true },
+    { check = "G09.01", look = true },
+    { check = "Q529.01", look = true },
+    { check = "S12.17", look = true },
     { check = "S12.813", look = true },
     { check = "S12.820", look = true },
 ]
@@ -233,7 +252,12 @@ only_in = ["pt-BR"]
 do = "Open Products"
 press = "enter"
 until = [{ hides = { name = "Search or go to…", role = "edit" } }]
-evidence = [{ check = "G01.01", look = true }, { check = "S12.17", look = true }]
+evidence = [
+    { check = "G01.01", look = true },
+    { check = "G09.01", look = true },
+    { check = "Q529.01", look = true },
+    { check = "S12.17", look = true },
+]
 
 [[journey.step]]
 do = "Open the search"
@@ -262,7 +286,13 @@ only_in = ["pt-BR"]
 do = "Open Templates"
 press = "enter"
 until = [{ hides = { name = "Search or go to…", role = "edit" } }]
-evidence = [{ check = "G01.01", look = true }, { check = "S12.814", look = true }]
+evidence = [
+    { check = "G01.01", look = true },
+    { check = "G09.01", look = true },
+    { check = "Q529.01", look = true },
+    { check = "S12.17", look = true },
+    { check = "S12.814", look = true },
+]
 
 [[journey]]
 id = "places-rest"
@@ -297,6 +327,9 @@ press = "enter"
 until = [{ hides = { name = "Search or go to…", role = "edit" } }]
 evidence = [
     { check = "G01.01", look = true },
+    { check = "G09.01", look = true },
+    { check = "Q529.01", look = true },
+    { check = "S12.17", look = true },
     { check = "S12.677", look = true },
     { check = "S12.154", look = true },
     { check = "Q985.01", look = true },
@@ -329,7 +362,13 @@ only_in = ["pt-BR"]
 do = "Open Performance"
 press = "enter"
 until = [{ hides = { name = "Search or go to…", role = "edit" } }]
-evidence = [{ check = "G01.01", look = true }, { check = "Q985.01", look = true }]
+evidence = [
+    { check = "G01.01", look = true },
+    { check = "G09.01", look = true },
+    { check = "Q529.01", look = true },
+    { check = "S12.17", look = true },
+    { check = "Q985.01", look = true },
+]
 
 [[journey.step]]
 do = "Open the search"
@@ -360,6 +399,8 @@ press = "enter"
 until = [{ hides = { name = "Search or go to…", role = "edit" } }]
 evidence = [
     { check = "G01.01", look = true },
+    { check = "G09.01", look = true },
+    { check = "Q529.01", look = true },
     { check = "S12.17", look = true },
     { check = "S12.684", look = true },
 ]
@@ -393,6 +434,9 @@ press = "enter"
 until = [{ hides = { name = "Search or go to…", role = "edit" } }]
 evidence = [
     { check = "G01.01", look = true },
+    { check = "G09.01", look = true },
+    { check = "Q529.01", look = true },
+    { check = "S12.17", look = true },
     { check = "S12.821", look = true },
     { check = "S12.670", look = true },
     { check = "Q873.04", look = true },
@@ -426,7 +470,12 @@ only_in = ["pt-BR"]
 do = "Open Guide"
 press = "enter"
 until = [{ hides = { name = "Search or go to…", role = "edit" } }]
-evidence = [{ check = "G01.01", look = true }, { check = "S12.17", look = true }]
+evidence = [
+    { check = "G01.01", look = true },
+    { check = "G09.01", look = true },
+    { check = "Q529.01", look = true },
+    { check = "S12.17", look = true },
+]
 
 [[journey.step]]
 do = "Open the search"
@@ -457,6 +506,9 @@ press = "enter"
 until = [{ hides = { name = "Search or go to…", role = "edit" } }]
 evidence = [
     { check = "G01.01", look = true },
+    { check = "G09.01", look = true },
+    { check = "Q529.01", look = true },
+    { check = "S12.17", look = true },
     { check = "S12.654", look = true },
     { check = "S12.576", look = true },
 ]
@@ -490,6 +542,9 @@ press = "enter"
 until = [{ hides = { name = "Search or go to…", role = "edit" } }]
 evidence = [
     { check = "G01.01", look = true },
+    { check = "G09.01", look = true },
+    { check = "Q529.01", look = true },
+    { check = "S12.17", look = true },
     { check = "S12.668", look = true },
     { check = "S12.701", look = true },
     { check = "S12.710", look = true },
@@ -528,6 +583,8 @@ press = "enter"
 until = [{ hides = { name = "Search or go to…", role = "edit" } }]
 evidence = [
     { check = "G01.01", look = true },
+    { check = "G09.01", look = true },
+    { check = "Q529.01", look = true },
     { check = "S12.17", look = true },
     { check = "S12.671", look = true },
     { check = "S12.676", look = true },

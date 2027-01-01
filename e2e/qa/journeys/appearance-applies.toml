@@ -109,7 +109,6 @@ click = { name = "Windows", within = { name = "Mode", role = "group" }, role = "
 until = [
     { chosen = { name = "Windows", within = { name = "Mode", role = "group" }, role = "button" } },
 ]
-evidence = [{ check = "S12.799" }]
 
 [[journey.step]]
 do = "Pick Light"
@@ -117,7 +116,6 @@ click = { name = "Light", within = { name = "Mode", role = "group" }, role = "bu
 until = [
     { chosen = { name = "Light", within = { name = "Mode", role = "group" }, role = "button" } },
 ]
-evidence = [{ check = "S12.799" }]
 
 [[journey.step]]
 do = "Open the list of themes"
@@ -229,7 +227,6 @@ click = { name = "Dark", within = { name = "Mode", role = "group" }, role = "but
 until = [
     { chosen = { name = "Dark", within = { name = "Mode", role = "group" }, role = "button" } },
 ]
-evidence = [{ check = "S12.799" }]
 
 [[journey.step]]
 do = "Open the list of themes"

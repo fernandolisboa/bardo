@@ -70,6 +70,12 @@ id = "budget-reached"
 about = "Sets a budget already reached, which the notices say"
 
 [[journey.step]]
+do = "Point at Costs, with a budget near its limit"
+hover = { name = "Costs", role = "tabitem" }
+until = [{ shows = { role = "tooltip" } }]
+evidence = [{ check = "S12.670" }]
+
+[[journey.step]]
 do = "Open Costs"
 click = { name = "Costs", role = "tabitem" }
 until = [{ chosen = { name = "Costs", role = "tabitem" } }]
@@ -88,6 +94,12 @@ until = [{ field = { within = { name = "Claude", role = "group" }, role = "edit"
 do = "Save it"
 press = "enter"
 until = [{ hides = { within = { name = "Claude", role = "group" }, role = "edit" } }]
+
+[[journey.step]]
+do = "Point at Costs, with one reached"
+hover = { name = "Costs", role = "tabitem" }
+until = [{ shows = { role = "tooltip" } }]
+evidence = [{ check = "S12.670" }]
 
 [[journey.step]]
 do = "Open Videos"

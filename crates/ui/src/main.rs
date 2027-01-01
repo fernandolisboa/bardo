@@ -8,6 +8,8 @@
 mod accounts;
 mod ad_angles;
 mod amounts;
+#[cfg(test)]
+mod answer_keys_tests;
 mod appearance;
 mod appearance_choices;
 mod appearance_panel;
