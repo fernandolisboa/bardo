@@ -132,8 +132,8 @@ answer = "e2e/qa/cassettes/answers/claude-said.json"
 media = { file = "e2e/qa/cassettes/texts/guide-check-fixes.json", at = "/content/0/text" }
 
 [[cassette]]
-id = "guide-check-lost"
-call = "Bardo is closed while OpenAI checks a motion guide that Claude wrote; the check is sent again"
+id = "guide-written-before-the-lost-check"
+call = "Claude writes the motion guide whose check by OpenAI is lost"
 origin = "written"
 capture = false
 why_not_captured = "written for the journeys; the capture run has no motion guide, and a live answer would change what the pictures show"
@@ -144,6 +144,13 @@ host = "api.anthropic.com"
 path = "/v1/messages"
 answer = "e2e/qa/cassettes/answers/claude-said.json"
 media = { file = "e2e/qa/cassettes/texts/guide-wide.json", at = "/content/0/text" }
+
+[[cassette]]
+id = "guide-check-lost"
+call = "Bardo is closed while OpenAI checks a motion guide that Claude wrote; the check is sent again"
+origin = "written"
+capture = false
+why_not_captured = "written for the journeys; the capture run has no motion guide, and a live answer would change what the pictures show"
 
 [[cassette.step]]
 method = "POST"

@@ -3,7 +3,7 @@ seed = "showcase"
 window = { width = 1260, height = 780 }
 prepare = [["save-keys"], ["put", "scenes-for-guides", "scenes-table"]]
 every_look = false
-cassettes = ["guide-checked-by-openai:1", "guide-corrected-by-claude:1", "guide-checked-by-claude:1", "guide-checked-by-gemini:1", "guide-written-by-gemini:1", "guide-checked-by-its-writer:2", "guide-check-lost:1", "guide-correction-lost:1"]
+cassettes = ["guide-checked-by-openai:1", "guide-corrected-by-claude:1", "guide-checked-by-claude:1", "guide-checked-by-gemini:1", "guide-written-by-gemini:1", "guide-checked-by-its-writer:2", "guide-written-before-the-lost-check:1", "guide-check-lost:1", "guide-correction-lost:1"]
 
 [[journey]]
 id = "fits"
@@ -520,7 +520,10 @@ until = [{ chosen = { starts = "4 ·", pt = "4 ·", role = "listitem" } }]
 do = "Make the guide"
 click = { starts = "Make the guide again", role = "button" }
 within = 60
-until = [{ query = "SELECT count(*) FROM cost_record WHERE purpose = 'motion_guide' AND provider = 'claude'", is = "11" }]
+until = [
+    { query = "SELECT count(*) FROM cost_record WHERE purpose = 'motion_guide' AND provider = 'claude'", is = "11" },
+    { asked = "guide-check-lost", times = 1 },
+]
 
 [[journey.step]]
 do = "Open Jobs"
