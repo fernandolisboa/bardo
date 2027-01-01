@@ -228,6 +228,16 @@ pub fn stage_segments(line: &StageLine, named: bool, cx: &App) -> Div {
         })
 }
 
+/// The line of `stages` with no names, in a place of its height that stays
+/// while they are not read yet (#1058).
+pub fn stages_kept(stages: Option<&StageLine>, cx: &App) -> Div {
+    div()
+        .w_full()
+        .flex_none()
+        .h(scaled(SEGMENT))
+        .children(stages.map(|stages| stage_segments(stages, false, cx)))
+}
+
 /// The names under [`stage_segments`]: all of them, each under its
 /// segment, or the one on screen alone ([`bardo_app::stage_names_fit`]).
 fn stage_names(names: Vec<SharedString>, current: Option<usize>) -> Line {

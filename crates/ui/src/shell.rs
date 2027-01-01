@@ -2964,6 +2964,11 @@ impl Shell {
     }
 
     #[cfg(test)]
+    pub(crate) fn highlights_for_tests(&self) -> Entity<HighlightsScreen> {
+        self.highlights.clone()
+    }
+
+    #[cfg(test)]
     pub(crate) fn projects_for_tests(&self) -> Entity<ProjectsScreen> {
         self.projects.clone()
     }
