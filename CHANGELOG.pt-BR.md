@@ -530,6 +530,9 @@ as versões anteriores estão só no `CHANGELOG.md`.
 
 ### Projetos
 
+- **O post de outra rede abre do começo em Publicação** (#1049): ele abria
+  na altura em que o anterior tinha ficado, com **Revisar envio** fora da
+  vista.
 - **O texto que você não salvou fica guardado em todas as etapas** (#953):
   os prompts de uma cena, o prompt de uma tomada, o briefing, o cartão
   final e os textos para o gerenciador de um anúncio, o post de cada rede,

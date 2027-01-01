@@ -5,7 +5,7 @@ use bardo_app::bardo_domain::{
     CaptionStyle, Job, JobKind, Network, ScenesForm, UiLanguage, UiStyle, VideoProject,
 };
 use bardo_app::{Bardo, EditAction, TextRole};
-use gpui_kit::{AppContext as _, Entity, FontWeight, TestAppContext, VisualTestContext, size};
+use gpui_kit::{AppContext as _, Entity, FontWeight, TestAppContext, VisualTestContext, point, px, size};
 
 use super::export::Rewrite;
 use super::{ProjectsScreen, Stage};
@@ -140,6 +140,24 @@ fn one_networks_texts_ask_before_they_replace_what_is_typed(cx: &mut TestAppCont
         screen.pick_network(Network::TikTok, window, cx);
         assert_eq!(screen.confirm_metadata, None);
         screen.use_title("x".to_owned(), window, cx);
+    });
+}
+
+/// The next post opened as far down as the last one was left, past the
+/// button that sends it.
+#[gpui_kit::test]
+fn another_network_shows_its_post_from_the_top(cx: &mut TestAppContext) {
+    let folder = tempfile::tempdir().unwrap();
+    let (screen, cx) = on_stage(folder.path(), Stage::Publish, cx);
+    screen.update_in(cx, |screen, window, cx| {
+        screen.pick_network(Network::YouTube, window, cx);
+        let down = point(px(0.), px(-120.));
+        screen.publish_scroll.set_offset(down);
+        // The one already shown stays where it is being read.
+        screen.pick_network(Network::YouTube, window, cx);
+        assert_eq!(screen.publish_scroll.offset(), down);
+        screen.pick_network(Network::TikTok, window, cx);
+        assert_eq!(screen.publish_scroll.offset().y, px(0.));
     });
 }
 

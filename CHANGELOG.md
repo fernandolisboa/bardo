@@ -510,6 +510,9 @@ with the same issue numbers; `cargo test -p xtask` checks that the two match.
 
 ### Projects
 
+- **Another network's post opens from its top in Publish** (#1049): it
+  opened as far down as the last one was left, with **Review upload** out
+  of sight.
 - **Text you did not save is kept on every stage** (#953): a scene's
   prompts, a take's prompt, an ad's brief, end card and texts for the ad
   manager, each network's post, the thumbnail's text and prompt and a
