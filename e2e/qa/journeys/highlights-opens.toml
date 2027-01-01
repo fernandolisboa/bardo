@@ -1,0 +1,187 @@
+about = "How a source with moments suggested opens (#879, #968, #1020): on Highlights, with the first Keep in sight, in windows of three widths; then decided by keyboard."
+seed = "showcase"
+window = { width = 1260, height = 780 }
+prepare = [["save-keys"], ["put", "highlights-suggested"]]
+
+[[journey]]
+id = "opens-on-highlights"
+about = "The first Keep leads; a tab that was picked stays from one source to the next."
+
+[[journey.step]]
+do = "Open Highlights"
+click = { name = "Highlights", role = "tabitem" }
+until = [{ shows = { name = "New source video…", role = "button" } }]
+evidence = [
+    { check = "Q968.04", expect = [{ shows = { name = "Keep", within = { name = "Quieter than the bulb in your fridge", role = "button" }, role = "button" } }, { chosen = { name = "Highlights", nth = 2, role = "tabitem" } }] },
+    { check = "Q879.32", expect = [{ shows = { name = "Keep", within = { name = "Quieter than the bulb in your fridge", role = "button" }, role = "button" } }, { chosen = { name = "Highlights", nth = 2, role = "tabitem" } }] },
+    { check = "Q1020.05", expect = [{ shows = { name = "Keep", within = { name = "Quieter than the bulb in your fridge", role = "button" }, role = "button" } }, { chosen = { name = "Highlights", nth = 2, role = "tabitem" } }] },
+]
+
+[[journey.step]]
+do = "Open the jobs beside it"
+click = { name = "Jobs", role = "tabitem" }
+until = [{ shows = { name = "Tour this panel", role = "button" } }]
+evidence = [{ check = "Q1020.05", expect = [{ shows = { name = "Larger picture", role = "button" } }] }]
+
+[[journey.step]]
+do = "Close them"
+click = { name = "Jobs", role = "tabitem" }
+until = [{ hides = { name = "Tour this panel", role = "button" } }]
+
+[[journey.step]]
+do = "A window of 800 by 700"
+only_the_picture = "the place is arranged again"
+resize = [800, 700]
+evidence = [
+    { check = "Q879.32", expect = [{ shows = { name = "Keep", within = { name = "Quieter than the bulb in your fridge", role = "button" }, role = "button" } }] },
+    { check = "Q1020.05", expect = [{ shows = { name = "Keep", within = { name = "Quieter than the bulb in your fridge", role = "button" }, role = "button" } }] },
+]
+
+[[journey.step]]
+do = "A window of 640 by 600"
+only_the_picture = "the place is arranged again"
+resize = [640, 600]
+evidence = [
+    { check = "Q879.32", expect = [{ shows = { name = "Keep", within = { name = "Quieter than the bulb in your fridge", role = "button" }, role = "button" } }] },
+    { check = "Q1020.05", expect = [{ shows = { name = "Keep", within = { name = "Quieter than the bulb in your fridge", role = "button" }, role = "button" } }] },
+]
+
+[[journey.step]]
+do = "The first window again"
+only_the_picture = "the place is arranged again"
+resize = [1260, 780]
+
+[[journey.step]]
+do = "Pick Details"
+click = { name = "Details", role = "tabitem" }
+until = [{ chosen = { name = "Details", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open another source"
+click = { name = "club-meeting-2026-11.mp4", role = "listitem" }
+until = [{ chosen = { name = "club-meeting-2026-11.mp4", role = "listitem" } }]
+evidence = [{ check = "Q968.04", expect = [{ chosen = { name = "Details", role = "tabitem" } }] }]
+
+[[journey.step]]
+do = "Come back"
+click = { name = "What we still hear from Voyager, with the people who listen", role = "listitem" }
+until = [{ chosen = { name = "What we still hear from Voyager, with the people who listen", role = "listitem" } }]
+evidence = [{ check = "Q968.04", expect = [{ chosen = { name = "Details", role = "tabitem" } }] }]
+
+[[journey.step]]
+do = "One with none suggested"
+click = { name = "club-meeting-2026-11.mp4", role = "listitem" }
+until = [{ chosen = { name = "club-meeting-2026-11.mp4", role = "listitem" } }]
+
+[[journey.step]]
+do = "Its highlights"
+click = { name = "Highlights", nth = 2, role = "tabitem" }
+until = [{ chosen = { name = "Highlights", nth = 2, role = "tabitem" } }]
+evidence = [{ check = "Q968.04" }]
+
+[[journey]]
+id = "decided-by-keyboard"
+about = "A moment opens and closes with Enter; each Enter on Keep keeps one more, and after the last the button that makes them has the ring."
+
+[[journey.step]]
+do = "Open Highlights"
+click = { name = "Highlights", role = "tabitem" }
+until = [{ shows = { name = "New source video…", role = "button" } }]
+
+[[journey.step]]
+do = "Leave the tab"
+click = { name = "Transcript", role = "tabitem" }
+until = [{ chosen = { name = "Transcript", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open the highlights"
+click = { name = "Highlights", nth = 2, role = "tabitem" }
+until = [{ chosen = { name = "Highlights", nth = 2, role = "tabitem" } }]
+
+[[journey.step]]
+do = "Tab to the mark"
+only_the_picture = "the ring is a picture"
+press = "tab"
+
+[[journey.step]]
+do = "Tab to the first moment"
+only_the_picture = "the ring is a picture"
+press = "tab"
+
+[[journey.step]]
+do = "Open it"
+press = "enter"
+until = [{ shows = { name = "Title", role = "edit" } }]
+evidence = [{ check = "Q1016.05", expect = [{ shows = { name = "Title", role = "edit" } }] }]
+
+[[journey.step]]
+do = "Close it"
+press = "enter"
+until = [{ hides = { name = "Title", role = "edit" } }]
+evidence = [{ check = "Q1016.05", expect = [{ hides = { name = "Title", role = "edit" } }] }]
+
+[[journey.step]]
+do = "Tab to Play"
+only_the_picture = "the ring is a picture"
+press = "tab"
+
+[[journey.step]]
+do = "Tab to Keep"
+only_the_picture = "the ring is a picture"
+press = "tab"
+evidence = [{ check = "Q879.32" }]
+
+[[journey.step]]
+do = "Keep one more, 4 left"
+press = "enter"
+until = [{ query = "SELECT count(*) FROM highlight WHERE state = 'suggested'", is = "4" }]
+evidence = [{ check = "Q879.32", expect = [{ query = "SELECT count(*) FROM highlight WHERE state = 'suggested'", is = "4" }] }]
+
+[[journey.step]]
+do = "Keep one more, 3 left"
+press = "enter"
+until = [{ query = "SELECT count(*) FROM highlight WHERE state = 'suggested'", is = "3" }]
+evidence = [{ check = "Q879.32", expect = [{ query = "SELECT count(*) FROM highlight WHERE state = 'suggested'", is = "3" }] }]
+
+[[journey.step]]
+do = "Keep one more, 2 left"
+press = "enter"
+until = [{ query = "SELECT count(*) FROM highlight WHERE state = 'suggested'", is = "2" }]
+evidence = [{ check = "Q879.32", expect = [{ query = "SELECT count(*) FROM highlight WHERE state = 'suggested'", is = "2" }] }]
+
+[[journey.step]]
+do = "Tab to Discard"
+only_the_picture = "the ring is a picture"
+press = "tab"
+
+[[journey.step]]
+do = "Discard it"
+press = "enter"
+until = [{ query = "SELECT count(*) FROM highlight WHERE state = 'suggested'", is = "1" }]
+evidence = [{ check = "Q879.32", expect = [{ query = "SELECT count(*) FROM highlight WHERE state = 'suggested'", is = "1" }, { query = "SELECT count(*) FROM highlight WHERE state = 'kept' AND origin = 'suggested'", is = "3" }] }]
+
+[[journey.step]]
+do = "Discard the last"
+press = "enter"
+until = [{ query = "SELECT count(*) FROM highlight WHERE state = 'suggested'", is = "0" }]
+evidence = [{ check = "Q879.32", expect = [{ query = "SELECT count(*) FROM highlight WHERE state = 'suggested'", is = "0" }, { query = "SELECT count(*) FROM highlight WHERE state = 'kept' AND origin = 'suggested'", is = "3" }] }]
+
+[[journey]]
+id = "decided-by-mouse"
+about = "The mouse draws no ring."
+
+[[journey.step]]
+do = "Open Highlights"
+click = { name = "Highlights", role = "tabitem" }
+until = [{ shows = { name = "New source video…", role = "button" } }]
+
+[[journey.step]]
+do = "Show what was discarded"
+click = { name = "Discarded (2)", role = "hyperlink" }
+until = [{ shows = { name = "Keep", nth = 4, role = "button" } }]
+
+[[journey.step]]
+do = "Keep one with the mouse"
+only_the_picture = "it goes to the kept ones"
+click = { name = "Keep", nth = 4, role = "button" }
+evidence = [{ check = "Q879.32" }]

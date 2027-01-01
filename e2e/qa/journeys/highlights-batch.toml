@@ -3,7 +3,7 @@ seed = "showcase"
 window = { width = 1260, height = 780 }
 prepare = [["save-keys"], ["put", "highlights-kept"]]
 every_look = false
-cassettes = ["highlight-posts-one-refused:1"]
+cassettes = ["highlight-posts-refused:1", "highlight-posts"]
 
 [[journey]]
 id = "asked-once"
@@ -54,7 +54,11 @@ evidence = [
 do = "Stop them"
 click = { name = "Stop", role = "button" }
 within = 30
-until = [{ query = "SELECT count(*) FROM job WHERE state IN ('queued', 'running')", is = "0" }]
+until = [
+    { query = "SELECT count(*) FROM job WHERE state IN ('queued', 'running')", is = "0" },
+    { shows = { name = "Continue all that stopped", role = "button" } },
+    { hides = { name = "Stop", role = "button" } },
+]
 evidence = [{ check = "Q711.10", expect = [{ query = "SELECT count(*) FROM job WHERE state = 'running'", is = "0" }, { shows = { name = "Continue all that stopped", role = "button" } }, { query = "SELECT count(*) FROM job WHERE kind = 'highlight_making' AND state = 'done'", is = "5" }] }]
 
 [[journey.step]]
@@ -104,7 +108,7 @@ click = { name = "Continue all that stopped", role = "button" }
 within = 280
 until = [
     { query = "SELECT count(*) FROM job WHERE kind = 'render' AND state = 'done'", is = "4" },
-    { query = "SELECT count(*) FROM job WHERE kind = 'metadata' AND state = 'done'", is = "2" },
+    { query = "SELECT count(*) FROM job WHERE kind = 'metadata' AND state = 'done'", is = "3" },
     { query = "SELECT count(*) FROM job WHERE kind = 'metadata' AND state = 'failed'", is = "1" },
     { query = "SELECT count(*) FROM job WHERE state IN ('queued', 'running')", is = "0" },
 ]
@@ -155,10 +159,10 @@ do = "Try it again"
 click = { name = "Try again", role = "button" }
 within = 40
 until = [
-    { query = "SELECT count(*) FROM job WHERE kind = 'metadata' AND state = 'done'", is = "3" },
+    { query = "SELECT count(*) FROM job WHERE kind = 'metadata' AND state = 'done'", is = "4" },
     { hides = { name = "Try again", role = "button" } },
 ]
-evidence = [{ check = "Q711.02", expect = [{ query = "SELECT count(*) FROM job WHERE kind = 'render' AND state = 'done'", is = "4" }, { query = "SELECT count(*) FROM job WHERE kind = 'metadata' AND state = 'done'", is = "3" }, { hides = { name = "Try again", role = "button" } }, { query = "SELECT count(*) FROM job WHERE kind LIKE '%upload%'", is = "0" }] }]
+evidence = [{ check = "Q711.02", expect = [{ query = "SELECT count(*) FROM job WHERE kind = 'render' AND state = 'done'", is = "4" }, { query = "SELECT count(*) FROM job WHERE kind = 'metadata' AND state = 'done'", is = "4" }, { hides = { name = "Try again", role = "button" } }, { query = "SELECT count(*) FROM job WHERE kind LIKE '%upload%'", is = "0" }] }]
 
 [[journey]]
 id = "watched"

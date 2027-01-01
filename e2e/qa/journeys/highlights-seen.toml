@@ -43,7 +43,7 @@ evidence = [{ check = "Q716.01", expect = [{ shows = { name = "Everybody leans i
 [[journey.step]]
 do = "Open Costs"
 click = { name = "Costs", role = "tabitem" }
-until = [{ shows = { name = "Google", role = "group" } }]
+until = [{ shows = { name = "Rates", role = "tabitem" } }]
 evidence = [{ check = "Q716.01" }]
 
 [[journey]]
@@ -58,7 +58,7 @@ until = [{ shows = { name = "New source video…", role = "button" } }]
 [[journey.step]]
 do = "Start a new source"
 click = { name = "New source video…", role = "button" }
-until = [{ shows = { name = "Link to the original (optional)", role = "edit" } }]
+until = [{ shows = { name = "Add the source", role = "button" } }]
 
 [[journey.step]]
 do = "Paste a YouTube link"
@@ -89,8 +89,8 @@ evidence = [{ check = "Q716.02", expect = [{ shows = { name = "Watch on YouTube"
 
 [[journey.step]]
 do = "Where each opens"
+only_the_picture = "its name shows"
 hover = { name = "Watch on YouTube", within = { name = "The gate opens by itself", role = "button" }, role = "button" }
-until = [{ shows = { role = "tooltip" } }]
 evidence = [{ check = "Q716.02" }]
 
 [[journey.step]]
@@ -178,12 +178,17 @@ until = [{ hides = { name = "Use this file", role = "button" } }]
 evidence = [{ check = "Q716.03", expect = [{ query = "SELECT group_concat(start_ms, ' ') FROM (SELECT h.start_ms FROM highlight h JOIN source_video s ON s.id = h.source_id WHERE s.file_name = 'half-an-hour.mp4' ORDER BY h.start_ms)", is = "92000 1240000" }] }]
 
 [[journey.step]]
-do = "Open its highlights"
-click = { name = "Highlights", nth = 2, role = "tabitem" }
-until = [{ chosen = { name = "Highlights", nth = 2, role = "tabitem" } }]
-evidence = [{ check = "Q716.03", expect = [{ shows = { name = "The gate opens by itself", role = "button" } }] }]
+do = "With no captions"
+click = { name = "Make without captions", role = "button" }
+within = 60
+until = [
+    { shows = { starts = "Highlight ·", role = "tabitem" } },
+    { query = "SELECT count(*) FROM job WHERE state IN ('queued', 'running')", is = "0" },
+]
+evidence = [{ check = "Q716.03", expect = [{ asked = "watched-link", times = 1 }] }]
 
 [[journey.step]]
-do = "Make the video"
-only_the_picture = "the card opens"
-click = { name = "Make video", role = "button" }
+do = "Its first moment in the file"
+only_the_picture = "the preview shows its first frame"
+hover = { name = "Edit", role = "tabitem" }
+evidence = [{ check = "Q716.03" }]

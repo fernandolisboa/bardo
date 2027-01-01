@@ -1,0 +1,210 @@
+about = "The options of a batch of highlights (#717, #718): two windows, a saved set, a dub and its captions. Every answer is a recording."
+seed = "showcase"
+window = { width = 1260, height = 780 }
+prepare = [["save-keys", "but", "elevenlabs"]]
+every_look = false
+cassettes = ["captions-refused:1", "captions-translated"]
+
+[[journey]]
+id = "framing"
+about = "Two windows are offered only for 9:16 with the window on who speaks, are remembered and saved under a name, and are on in the video made."
+
+[[journey.step]]
+do = "Open Highlights"
+click = { name = "Highlights", role = "tabitem" }
+until = [{ shows = { name = "New source video…", role = "button" } }]
+
+[[journey.step]]
+do = "Keep one"
+click = { name = "Keep", within = { name = "Quieter than the bulb in your fridge", role = "button" }, role = "button" }
+until = [{ hides = { name = "Keep", within = { name = "Quieter than the bulb in your fridge", role = "button" }, role = "button" } }]
+
+[[journey.step]]
+do = "The list settles"
+only_the_picture = "the pointer leaves the list"
+hover = { name = "club-meeting-2026-11.mp4", role = "listitem" }
+
+[[journey.step]]
+do = "Open the options"
+click = { name = "Make 2 highlights…", role = "button" }
+until = [{ shows = { name = "How far to go", role = "combobox" } }]
+
+[[journey.step]]
+do = "The framing"
+only_the_picture = "the form is scrolled to it"
+hover = { name = "Closer on strong lines", role = "checkbox" }
+evidence = [{ check = "Q717.06", expect = [{ shows = { name = "Two windows where they fit", role = "checkbox" } }, { shows = { name = "Closer on strong lines", role = "checkbox" } }] }]
+
+[[journey.step]]
+do = "Ask for a wide video"
+click = { name = "Horizontal (16:9)", role = "button" }
+until = [{ hides = { name = "Two windows where they fit", role = "checkbox" } }]
+
+[[journey.step]]
+do = "What is left of the framing"
+only_the_picture = "the form is scrolled to it"
+hover = { name = "Closer on strong lines", role = "checkbox" }
+evidence = [{ check = "Q717.06", expect = [{ hides = { name = "Two windows where they fit", role = "checkbox" } }, { shows = { name = "Closer on strong lines", role = "checkbox" } }] }]
+
+[[journey.step]]
+do = "Go back to a tall one"
+click = { name = "Vertical (9:16)", role = "button" }
+until = [{ shows = { name = "Two windows where they fit", role = "checkbox" } }]
+
+[[journey.step]]
+do = "Open the vertical frame"
+click = { name = "Vertical frame", role = "combobox" }
+until = [{ shows = { name = "Stay in the middle", role = "text" } }]
+
+[[journey.step]]
+do = "Pick Stay in the middle"
+click = { name = "Stay in the middle", role = "text" }
+until = [{ hides = { name = "Stay in the middle", role = "text" } }]
+
+[[journey.step]]
+do = "The framing again"
+only_the_picture = "the form is scrolled to it"
+hover = { name = "Closer on strong lines", role = "checkbox" }
+evidence = [{ check = "Q717.06", expect = [{ hides = { name = "Two windows where they fit", role = "checkbox" } }] }]
+
+[[journey.step]]
+do = "Open the vertical frame"
+click = { name = "Vertical frame", role = "combobox" }
+until = [{ shows = { name = "Follow who speaks", role = "text" } }]
+
+[[journey.step]]
+do = "Pick Follow who speaks"
+click = { name = "Follow who speaks", role = "text" }
+until = [{ hides = { name = "Follow who speaks", role = "text" } }]
+
+[[journey.step]]
+do = "The framing once more"
+only_the_picture = "the form is scrolled to it"
+hover = { name = "Closer on strong lines", role = "checkbox" }
+evidence = [{ check = "Q717.06", expect = [{ shows = { name = "Two windows where they fit", role = "checkbox" } }] }]
+
+[[journey.step]]
+do = "Ask for two windows"
+click = { name = "Two windows where they fit", role = "checkbox" }
+until = [{ chosen = { name = "Two windows where they fit", role = "checkbox" } }]
+
+[[journey.step]]
+do = "And closer on strong lines"
+click = { name = "Closer on strong lines", role = "checkbox" }
+until = [{ chosen = { name = "Closer on strong lines", role = "checkbox" } }]
+evidence = [{ check = "Q717.06", expect = [{ chosen = { name = "Two windows where they fit", role = "checkbox" } }, { chosen = { name = "Closer on strong lines", role = "checkbox" } }] }]
+
+[[journey.step]]
+do = "Save them"
+click = { name = "Save these options…", role = "button" }
+until = [{ shows = { name = "Name", role = "edit" } }]
+
+[[journey.step]]
+do = "Name them"
+only_the_picture = "a field's text is not read on every system"
+fill = { field = { name = "Name", role = "edit" }, text = "Two windows, closer" }
+
+[[journey.step]]
+do = "Save"
+click = { name = "Save", role = "button" }
+until = [{ shows = { name = "Saved options", role = "combobox" } }]
+evidence = [{ check = "Q717.06", expect = [{ shows = { name = "Saved options", role = "combobox" } }] }]
+
+[[journey.step]]
+do = "Open how far to go"
+click = { name = "How far to go", role = "combobox" }
+until = [{ shows = { name = "Ready to edit", role = "text" } }]
+
+[[journey.step]]
+do = "Pick Ready to edit"
+click = { name = "Ready to edit", role = "text" }
+until = [{ hides = { name = "Ready to edit", role = "text" } }]
+
+[[journey.step]]
+do = "Make them"
+click = { starts = "Make 2 video", role = "button" }
+within = 90
+until = [
+    { query = "SELECT count(*) FROM job WHERE kind = 'highlight_making' AND state = 'done'", is = "3" },
+    { query = "SELECT count(*) FROM job WHERE state IN ('queued', 'running')", is = "0" },
+]
+
+[[journey.step]]
+do = "Keep another"
+click = { name = "Keep", within = { name = "The day Voyager stopped making sense", role = "button" }, role = "button" }
+until = [{ hides = { name = "Keep", within = { name = "The day Voyager stopped making sense", role = "button" }, role = "button" } }]
+
+[[journey.step]]
+do = "Open the options"
+click = { name = "Make 1 highlight…", role = "button" }
+until = [{ shows = { name = "How far to go", role = "combobox" } }]
+
+[[journey.step]]
+do = "They are remembered"
+only_the_picture = "the form is scrolled to it"
+hover = { name = "Closer on strong lines", role = "checkbox" }
+evidence = [{ check = "Q717.06", expect = [{ chosen = { name = "Two windows where they fit", role = "checkbox" } }, { chosen = { name = "Closer on strong lines", role = "checkbox" } }] }]
+
+[[journey]]
+id = "captions"
+about = "A dub names the key it lacks before anything starts; captions that fail say so and leave the other video going."
+
+[[journey.step]]
+do = "Open Highlights"
+click = { name = "Highlights", role = "tabitem" }
+until = [{ shows = { name = "New source video…", role = "button" } }]
+
+[[journey.step]]
+do = "Keep the last"
+click = { name = "Keep", within = { name = "Four sentences in a week", role = "button" }, role = "button" }
+until = [{ hides = { name = "Keep", within = { name = "Four sentences in a week", role = "button" }, role = "button" } }]
+
+[[journey.step]]
+do = "Open the options"
+click = { name = "Make 2 highlights…", role = "button" }
+until = [{ shows = { name = "How far to go", role = "combobox" } }]
+
+[[journey.step]]
+do = "Ask for a dub"
+click = { name = "Dub it", role = "button" }
+until = [{ shows = { name = "Open Keys and plans", role = "button" } }]
+evidence = [{ check = "Q718.07", expect = [{ off = { starts = "Make 2 videos", role = "button" } }] }]
+
+[[journey.step]]
+do = "What it costs and lacks"
+only_the_picture = "the form is scrolled to its end"
+hover = { name = "Open Keys and plans", role = "button" }
+evidence = [{ check = "Q718.07", expect = [{ off = { starts = "Make 2 videos", role = "button" } }, { shows = { name = "Open Keys and plans", role = "button" } }] }]
+
+[[journey.step]]
+do = "Keep the voice as filmed"
+click = { name = "As filmed", role = "button" }
+until = [{ hides = { name = "Open Keys and plans", role = "button" } }]
+
+[[journey.step]]
+do = "Translate the captions"
+click = { name = "Translated", role = "button" }
+until = [{ shows = { name = "Into", role = "combobox" } }]
+evidence = [{ check = "Q718.07" }]
+
+[[journey.step]]
+do = "Make them"
+click = { starts = "Make 2 video", role = "button" }
+within = 120
+until = [
+    { asked = "captions-refused" },
+    { query = "SELECT count(*) FROM job WHERE kind = 'highlight_making' AND state = 'done'", is = "5" },
+    { query = "SELECT count(*) FROM job WHERE state IN ('queued', 'running')", is = "0" },
+]
+
+[[journey.step]]
+do = "One failed and the other went on"
+only_the_picture = "the pointer leaves the form"
+hover = { name = "club-meeting-2026-11.mp4", role = "listitem" }
+evidence = [{ check = "Q718.07", expect = [{ query = "SELECT group_concat(state, ' ') FROM (SELECT state FROM highlight_making ORDER BY asked_at DESC LIMIT 2) ORDER BY state", is = "halted reached" }] }]
+
+[[journey.step]]
+do = "The reason"
+only_the_picture = "the results are scrolled to it"
+hover = { name = "Try again", role = "button" }
+evidence = [{ check = "Q718.07", expect = [{ shows = { name = "Try again", role = "button" } }] }]

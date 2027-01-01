@@ -1,0 +1,83 @@
+about = "A source with no sound (#716), from the moment marked by hand to the rendered file. Free: nothing is sent."
+seed = "showcase"
+window = { width = 1260, height = 780 }
+prepare = [["save-keys"], ["add-source", "no-sound", "Space Archives", "", "Ana"]]
+every_look = false
+cassettes = []
+
+[[journey]]
+id = "no-sound"
+about = "What is seen is picked by itself; a moment marked by hand is cut, opens in the editor and is rendered, with silence for its voice."
+
+[[journey.step]]
+do = "Open Highlights"
+click = { name = "Highlights", role = "tabitem" }
+until = [{ shows = { name = "New source video…", role = "button" } }]
+
+[[journey.step]]
+do = "Open its highlights"
+click = { name = "Highlights", nth = 2, role = "tabitem" }
+until = [{ chosen = { name = "What is seen", role = "button" } }]
+evidence = [{ check = "Q716.06", expect = [{ chosen = { name = "What is seen", role = "button" } }] }]
+
+[[journey.step]]
+do = "Go to a fifth of it"
+only_the_picture = "the line of the player moves"
+click = { name = "Playback position", role = "group", at = [0.2, 0.5] }
+
+[[journey.step]]
+do = "It starts here"
+only_the_picture = "the start is marked"
+click = { name = "Highlight starts here", role = "button" }
+
+[[journey.step]]
+do = "Go half a minute on"
+only_the_picture = "the line of the player moves"
+click = { name = "Playback position", role = "group", at = [0.4, 0.5] }
+
+[[journey.step]]
+do = "It ends here"
+only_the_picture = "the end is marked"
+click = { name = "Highlight ends here", role = "button" }
+
+[[journey.step]]
+do = "Make it a highlight"
+click = { name = "Mark as a highlight", role = "button" }
+until = [{ shows = { name = "Title", role = "edit" } }]
+evidence = [{ check = "Q716.06" }]
+
+[[journey.step]]
+do = "Make the video"
+click = { name = "Make video", role = "button" }
+within = 60
+until = [
+    { shows = { name = "Open in the editor", role = "button" } },
+    { query = "SELECT count(*) FROM job WHERE state IN ('queued', 'running')", is = "0" },
+]
+evidence = [{ check = "Q716.06", expect = [{ shows = { name = "Open in the editor", role = "button" } }] }]
+
+[[journey.step]]
+do = "Open the editor"
+click = { name = "Open in the editor", role = "button" }
+until = [{ shows = { name = "Split", role = "button" } }]
+evidence = [{ check = "Q716.06" }]
+
+[[journey.step]]
+do = "Go to its render"
+click = { starts = "Render", role = "tabitem" }
+until = [{ shows = { starts = "Render (", role = "button" } }]
+
+[[journey.step]]
+do = "Render it"
+click = { starts = "Render (", role = "button" }
+until = [{ shows = { name = "Render now", role = "button" } }]
+
+[[journey.step]]
+do = "Render now"
+click = { name = "Render now", role = "button" }
+within = 120
+until = [
+    { query = "SELECT count(*) FROM job WHERE kind = 'render' AND state = 'done'", is = "1" },
+    { query = "SELECT count(*) FROM job WHERE state IN ('queued', 'running')", is = "0" },
+]
+evidence = [{ check = "Q716.06", expect = [{ query = "SELECT count(*) FROM job WHERE kind = 'render' AND state = 'done'", is = "1" }], files = ["{projects}/**/render-*.mp4"] }]

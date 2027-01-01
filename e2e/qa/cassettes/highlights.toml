@@ -136,6 +136,33 @@ wait_ms = 20000
 many = true
 
 [[cassette]]
+id = "heard-club-google"
+call = "Gemini Transcribe hears a club's meeting of 25 minutes: three speakers and no sounds"
+origin = "written"
+capture = false
+why_not_captured = "written for the journeys; the capture run has the same call from the live provider"
+
+[[cassette.step]]
+method = "POST"
+host = "generativelanguage.googleapis.com"
+path = "/v1beta/interactions"
+body = { "/model" = "gemini-transcribe-{version}" }
+answer = "e2e/qa/cassettes/answers/heard-club-google.json"
+
+[[cassette]]
+id = "heard-a-highlight"
+call = "ElevenLabs hears the seconds of one highlight that nobody read"
+origin = "written"
+capture = false
+why_not_captured = "written for the journeys; the capture run has the same call from the live provider"
+
+[[cassette.step]]
+method = "POST"
+host = "api.elevenlabs.io"
+path = "/v1/speech-to-text"
+answer = "e2e/qa/cassettes/answers/heard-a-highlight.json"
+
+[[cassette]]
 id = "heard-five-minutes"
 call = "ElevenLabs hears the first five minutes of a video"
 origin = "written"
@@ -311,11 +338,10 @@ path = "/v1/messages"
 body = { "/output_config/format/schema/properties/posts" = { present = true } }
 answer = "e2e/qa/cassettes/answers/claude-said.json"
 media = { file = "e2e/qa/cassettes/texts/highlight-posts.json", at = "/content/0/text" }
-many = true
 
 [[cassette]]
-id = "highlight-posts-one-refused"
-call = "Claude writes the posts of one highlight, refuses those of the next, and writes all the others"
+id = "highlight-posts-refused"
+call = "Claude refuses to write the posts of one highlight for its used up credit (goes before highlight-posts)"
 origin = "written"
 capture = false
 why_not_captured = "written for the journeys; the capture run has the same call from the live provider"
@@ -324,25 +350,8 @@ why_not_captured = "written for the journeys; the capture run has the same call 
 method = "POST"
 host = "api.anthropic.com"
 path = "/v1/messages"
-body = { "/output_config/format/schema/properties/posts" = { present = true } }
-answer = "e2e/qa/cassettes/answers/claude-said.json"
-media = { file = "e2e/qa/cassettes/texts/highlight-posts.json", at = "/content/0/text" }
-
-[[cassette.step]]
-method = "POST"
-host = "api.anthropic.com"
-path = "/v1/messages"
-body = { "/output_config/format/schema/properties/posts" = { present = true } }
+body = { "/output_config/format/schema/properties/posts" = { present = true }, "/messages/0/content" = { contains = "what runs a watch" } }
 answer = "crates/ai/tests/fixtures/claude/messages-credit-balance.http"
-
-[[cassette.step]]
-method = "POST"
-host = "api.anthropic.com"
-path = "/v1/messages"
-body = { "/output_config/format/schema/properties/posts" = { present = true } }
-answer = "e2e/qa/cassettes/answers/claude-said.json"
-media = { file = "e2e/qa/cassettes/texts/highlight-posts.json", at = "/content/0/text" }
-many = true
 
 [[cassette]]
 id = "watched-club"
@@ -562,11 +571,10 @@ path = "/v1/messages"
 body = { "/output_config/format/schema/properties/sentences" = { present = true } }
 answer = "e2e/qa/cassettes/answers/claude-said.json"
 media = { file = "e2e/qa/cassettes/texts/opening.json", at = "/content/0/text" }
-many = true
 
 [[cassette]]
-id = "opening-two-refused"
-call = "Claude writes what is said before one of three highlights, refuses the other two for its used up credit, and writes them later"
+id = "opening-refused"
+call = "Claude refuses to write what is said before one highlight for its used up credit (goes before opening-written)"
 origin = "written"
 capture = false
 why_not_captured = "written for the journeys; the capture run has the same call from the live provider"
@@ -575,36 +583,12 @@ why_not_captured = "written for the journeys; the capture run has the same call 
 method = "POST"
 host = "api.anthropic.com"
 path = "/v1/messages"
-body = { "/output_config/format/schema/properties/sentences" = { present = true } }
-answer = "e2e/qa/cassettes/answers/claude-said.json"
-media = { file = "e2e/qa/cassettes/texts/opening.json", at = "/content/0/text" }
-
-[[cassette.step]]
-method = "POST"
-host = "api.anthropic.com"
-path = "/v1/messages"
-body = { "/output_config/format/schema/properties/sentences" = { present = true } }
+body = { "/output_config/format/schema/properties/sentences" = { present = true }, "/messages/0/content" = { contains = "The day Voyager stopped" } }
 answer = "crates/ai/tests/fixtures/claude/messages-credit-balance.http"
-
-[[cassette.step]]
-method = "POST"
-host = "api.anthropic.com"
-path = "/v1/messages"
-body = { "/output_config/format/schema/properties/sentences" = { present = true } }
-answer = "crates/ai/tests/fixtures/claude/messages-credit-balance.http"
-
-[[cassette.step]]
-method = "POST"
-host = "api.anthropic.com"
-path = "/v1/messages"
-body = { "/output_config/format/schema/properties/sentences" = { present = true } }
-answer = "e2e/qa/cassettes/answers/claude-said.json"
-media = { file = "e2e/qa/cassettes/texts/opening.json", at = "/content/0/text" }
-many = true
 
 [[cassette]]
-id = "opening-one-unfounded"
-call = "Claude writes what is said before two highlights: the second names a person and a year that the highlight does not say"
+id = "opening-refused-too"
+call = "Claude refuses to write what is said before another one (goes before opening-written)"
 origin = "written"
 capture = false
 why_not_captured = "written for the journeys; the capture run has the same call from the live provider"
@@ -613,15 +597,21 @@ why_not_captured = "written for the journeys; the capture run has the same call 
 method = "POST"
 host = "api.anthropic.com"
 path = "/v1/messages"
-body = { "/output_config/format/schema/properties/sentences" = { present = true } }
-answer = "e2e/qa/cassettes/answers/claude-said.json"
-media = { file = "e2e/qa/cassettes/texts/opening.json", at = "/content/0/text" }
+body = { "/output_config/format/schema/properties/sentences" = { present = true }, "/messages/0/content" = { contains = "You cannot turn up" } }
+answer = "crates/ai/tests/fixtures/claude/messages-credit-balance.http"
+
+[[cassette]]
+id = "opening-unfounded"
+call = "Claude names a person and a year that the highlight does not say (goes before opening-written)"
+origin = "written"
+capture = false
+why_not_captured = "written for the journeys; the capture run has the same call from the live provider"
 
 [[cassette.step]]
 method = "POST"
 host = "api.anthropic.com"
 path = "/v1/messages"
-body = { "/output_config/format/schema/properties/sentences" = { present = true } }
+body = { "/output_config/format/schema/properties/sentences" = { present = true }, "/messages/0/content" = { contains = "Four sentences in a week" } }
 answer = "e2e/qa/cassettes/answers/claude-said.json"
 media = { file = "e2e/qa/cassettes/texts/opening-named.json", at = "/content/0/text" }
 
@@ -639,7 +629,6 @@ path = "/v1/text-to-speech/{voice}/with-timestamps"
 body = { "/text" = { contains = "Somebody has to sit down" } }
 answer = "e2e/qa/cassettes/answers/opening-spoken.json"
 media = { file = "e2e/qa/cassettes/media/speech-4s.mp3", at = "/audio_base64" }
-many = true
 
 [[cassette]]
 id = "opening-spoken-edited"
@@ -657,8 +646,8 @@ answer = "e2e/qa/cassettes/answers/opening-spoken-edited.json"
 media = { file = "e2e/qa/cassettes/media/speech-4s.mp3", at = "/audio_base64" }
 
 [[cassette]]
-id = "captions-one-refused"
-call = "Claude refuses to translate the captions of one highlight for its used up credit, and translates those of the next"
+id = "captions-refused"
+call = "Claude refuses to translate the captions of one highlight for its used up credit (goes before captions-translated)"
 origin = "written"
 capture = false
 why_not_captured = "written for the journeys; the capture run has the same call from the live provider"
@@ -669,6 +658,13 @@ host = "api.anthropic.com"
 path = "/v1/messages"
 body = { "/output_config/format/schema/properties/captions" = { present = true } }
 answer = "crates/ai/tests/fixtures/claude/messages-credit-balance.http"
+
+[[cassette]]
+id = "captions-translated"
+call = "Claude translates the captions of any number of highlights"
+origin = "written"
+capture = false
+why_not_captured = "written for the journeys; the capture run has the same call from the live provider"
 
 [[cassette.step]]
 method = "POST"

@@ -1,0 +1,270 @@
+about = "Highlights in every look (#705 to #716): the sources and their forms, the transcript, the moments found, the options and the results, and the stage of a highlight."
+seed = "showcase"
+window = { width = 1260, height = 780 }
+prepare = [["save-keys"]]
+
+[[journey]]
+id = "sources-look"
+about = "A source with its credit, one with none and one with no file, and the form of each."
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for Highlights"
+type = "Highlights"
+until = [{ shows = { name = "Highlights", role = "text" } }]
+
+[[journey.step]]
+do = "Go there"
+click = { name = "Highlights", role = "text" }
+until = [{ shows = { name = "New source video…", role = "button" } }]
+
+[[journey.step]]
+do = "The place as it opens"
+only_the_picture = "it comes into view"
+hover = { name = "What we still hear from Voyager, with the people who listen", role = "listitem" }
+evidence = [{ check = "Q705.11", look = true }, { check = "Q711.08", look = true }]
+
+[[journey.step]]
+do = "Open its details"
+click = { name = "Details", role = "tabitem" }
+until = [{ chosen = { name = "Details", role = "tabitem" } }]
+evidence = [{ check = "Q705.11", look = true }]
+
+[[journey.step]]
+do = "The end of its form"
+only_the_picture = "it comes into view"
+hover = { name = "Title", role = "edit" }
+evidence = [{ check = "Q705.11", look = true }]
+
+[[journey.step]]
+do = "Pick the one with no credit"
+click = { name = "club-meeting-2026-11.mp4", role = "listitem" }
+until = [{ chosen = { name = "club-meeting-2026-11.mp4", role = "listitem" } }]
+
+[[journey.step]]
+do = "The one with no credit"
+only_the_picture = "it comes into view"
+hover = { name = "club-meeting-2026-11.mp4", role = "listitem" }
+evidence = [{ check = "Q705.11", look = true }]
+
+[[journey.step]]
+do = "The end of its form"
+only_the_picture = "it comes into view"
+hover = { name = "Title", role = "edit" }
+evidence = [{ check = "Q705.11", look = true }]
+
+[[journey.step]]
+do = "Pick the one with no file"
+click = { name = "An hour with a telescope maker", role = "listitem" }
+until = [{ chosen = { name = "An hour with a telescope maker", role = "listitem" } }]
+
+[[journey.step]]
+do = "The one with no file"
+only_the_picture = "it comes into view"
+hover = { name = "An hour with a telescope maker", role = "listitem" }
+evidence = [{ check = "Q705.11", look = true }]
+
+[[journey.step]]
+do = "The end of its form"
+only_the_picture = "it comes into view"
+hover = { name = "Title", role = "edit" }
+evidence = [{ check = "Q705.11", look = true }]
+
+[[journey]]
+id = "transcript-look"
+about = "The transcript not read, partly read, read and with the file away, a word heard and the places found."
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for Highlights"
+type = "Highlights"
+until = [{ shows = { name = "Highlights", role = "text" } }]
+
+[[journey.step]]
+do = "Go there"
+click = { name = "Highlights", role = "text" }
+until = [{ shows = { name = "New source video…", role = "button" } }]
+
+[[journey.step]]
+do = "Open its transcript"
+click = { name = "Transcript", role = "tabitem" }
+until = [{ chosen = { name = "Transcript", role = "tabitem" } }]
+evidence = [{ check = "Q706.10", look = true }]
+
+[[journey.step]]
+do = "Look for a word"
+only_the_picture = "the places found are marked"
+fill = { field = { name = "Find in the transcript", role = "edit" }, text = "Voyager" }
+evidence = [{ check = "Q706.10", look = true }]
+
+[[journey.step]]
+do = "Hear a word a tenth of the way"
+only_the_picture = "the line of the player moves"
+click = { name = "Playback position", role = "group", at = [0.1, 0.5] }
+
+[[journey.step]]
+do = "A word heard and the places found"
+only_the_picture = "it comes into view"
+hover = { name = "Transcript", role = "tabitem" }
+evidence = [{ check = "Q706.10", look = true }]
+
+[[journey.step]]
+do = "Pick the one not read"
+click = { name = "club-meeting-2026-11.mp4", role = "listitem" }
+until = [{ chosen = { name = "club-meeting-2026-11.mp4", role = "listitem" } }]
+evidence = [{ check = "Q706.10", look = true }]
+
+[[journey.step]]
+do = "Pick the one with no file"
+click = { name = "An hour with a telescope maker", role = "listitem" }
+until = [{ chosen = { name = "An hour with a telescope maker", role = "listitem" } }]
+evidence = [{ check = "Q706.10", look = true }]
+
+[[journey]]
+id = "moments-look"
+about = "The moments found, one of them open, one marked over the player, and nothing found yet."
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for Highlights"
+type = "Highlights"
+until = [{ shows = { name = "Highlights", role = "text" } }]
+
+[[journey.step]]
+do = "Go there"
+click = { name = "Highlights", role = "text" }
+until = [{ shows = { name = "New source video…", role = "button" } }]
+
+[[journey.step]]
+do = "Show what is inside one"
+only_the_picture = "it opens"
+click = { name = "The day Voyager stopped making sense", role = "button" }
+evidence = [{ check = "Q707.12", look = true }]
+
+[[journey.step]]
+do = "Go to a third of it"
+only_the_picture = "the line of the player moves"
+click = { name = "Playback position", role = "group", at = [0.3, 0.5] }
+
+[[journey.step]]
+do = "It starts here"
+only_the_picture = "the start is marked"
+click = { name = "Highlight starts here", role = "button" }
+
+[[journey.step]]
+do = "Go a minute on"
+only_the_picture = "the line of the player moves"
+click = { name = "Playback position", role = "group", at = [0.32, 0.5] }
+
+[[journey.step]]
+do = "It ends here"
+only_the_picture = "the end is marked"
+click = { name = "Highlight ends here", role = "button" }
+evidence = [{ check = "Q707.12", look = true }]
+
+[[journey.step]]
+do = "Pick the one with nothing found"
+click = { name = "club-meeting-2026-11.mp4", role = "listitem" }
+until = [{ chosen = { name = "club-meeting-2026-11.mp4", role = "listitem" } }]
+
+[[journey.step]]
+do = "Nothing found yet"
+only_the_picture = "it comes into view"
+hover = { name = "Highlights", nth = 2, role = "tabitem" }
+evidence = [{ check = "Q707.12", look = true }, { check = "Q716.07", look = true }]
+
+[[journey.step]]
+do = "Look in what is seen"
+click = { name = "What is seen", role = "button" }
+until = [{ chosen = { name = "What is seen", role = "button" } }]
+evidence = [{ check = "Q716.07", look = true }]
+
+[[journey]]
+id = "options-look"
+about = "The options of the highlights kept, from the first to the price."
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for Highlights"
+type = "Highlights"
+until = [{ shows = { name = "Highlights", role = "text" } }]
+
+[[journey.step]]
+do = "Go there"
+click = { name = "Highlights", role = "text" }
+until = [{ shows = { name = "New source video…", role = "button" } }]
+
+[[journey.step]]
+do = "Open the options"
+click = { name = "Make 1 highlight…", role = "button" }
+until = [{ shows = { name = "How far to go", role = "combobox" } }]
+evidence = [{ check = "Q711.08", look = true }]
+
+[[journey.step]]
+do = "More of the options"
+only_the_picture = "it comes into view"
+hover = { name = "Soundtrack", role = "combobox" }
+evidence = [{ check = "Q711.08", look = true }]
+
+[[journey.step]]
+do = "More of the options"
+only_the_picture = "it comes into view"
+hover = { name = "Show captions", role = "checkbox" }
+evidence = [{ check = "Q711.08", look = true }]
+
+[[journey.step]]
+do = "More of the options"
+only_the_picture = "it comes into view"
+hover = { starts = "Make 1 video", pt = "Fazer 1 vídeo", role = "button" }
+evidence = [{ check = "Q711.08", look = true }]
+
+[[journey]]
+id = "stage-look"
+about = "The stage of a highlight already cut, with its player, and its source gone."
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for it"
+type = "And everybody in the room stood up"
+until = [{ shows = { name = "And everybody in the room stood up", role = "text" } }]
+
+[[journey.step]]
+do = "Go there"
+press = "enter"
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Open its stage"
+only_the_picture = "the stage opens"
+click = { starts = "Highlight ·", pt = "Corte ·", role = "tabitem" }
+evidence = [
+    { check = "Q709.12", look = true },
+    { check = "Q905.03", look = true },
+    { check = "Q1020.04", look = true },
+]
+
+[[journey.step]]
+do = "The credit of its own"
+only_the_picture = "it comes into view"
+hover = { name = "Same credit as the source", role = "button" }
+evidence = [{ check = "Q709.12", look = true }, { check = "Q905.03", look = true }]

@@ -205,6 +205,32 @@ fn a_closed_panel_with_a_new_clip_says_so(cx: &mut TestAppContext) {
     }
 }
 
+/// A source video plays only where it can be stopped: not under the stage
+/// of a video, nor under another place.
+#[gpui_kit::test]
+fn a_source_stops_as_its_place_is_left(cx: &mut TestAppContext) {
+    let folder = tempfile::tempdir().unwrap();
+    let (shell, cx) = shell_on(folder.path(), cx);
+    let sources = shell.read_with(cx, |shell, _| shell.sources().clone());
+    for left_for in [
+        GuidePlace::Stage(Stage::Highlight),
+        GuidePlace::Screen(Destination::Overview),
+    ] {
+        open(&shell, GuidePlace::Screen(Destination::Highlights), cx);
+        sources.update_in(cx, |sources, window, cx| {
+            sources.open_for_tests(true, window, cx);
+            sources.play_for_tests(cx);
+        });
+        let plays = |cx: &mut VisualTestContext| {
+            cx.run_until_parked();
+            sources.read_with(cx, |sources, _| sources.is_playing())
+        };
+        assert!(plays(cx), "it plays where it is open");
+        open(&shell, left_for, cx);
+        assert!(!plays(cx), "it stops for {left_for:?}");
+    }
+}
+
 /// The moments to decide on come before the videos made of others, and by
 /// keyboard each decision goes to the next.
 #[gpui_kit::test]

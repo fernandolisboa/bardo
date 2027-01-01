@@ -1,0 +1,209 @@
+about = "A highlight's own stage (#709, #711): nothing read where it was marked, its credit, its cut stopped or failed, and the video taken away. Every answer is a recording."
+seed = "showcase"
+window = { width = 1260, height = 780 }
+prepare = [["save-keys"]]
+every_look = false
+cassettes = ["heard-a-highlight:1"]
+
+[[journey]]
+id = "nothing-read"
+about = "A moment marked where nothing was read: made without captions it sends nothing; taken away and made again, its sound is heard once."
+
+[[journey.step]]
+do = "Open Highlights"
+click = { name = "Highlights", role = "tabitem" }
+until = [{ shows = { name = "New source video…", role = "button" } }]
+
+[[journey.step]]
+do = "Pick the source"
+click = { name = "club-meeting-2026-11.mp4", role = "listitem" }
+until = [{ chosen = { name = "club-meeting-2026-11.mp4", role = "listitem" } }]
+
+[[journey.step]]
+do = "Open its tab"
+click = { name = "Highlights", nth = 2, role = "tabitem" }
+until = [{ chosen = { name = "Highlights", nth = 2, role = "tabitem" } }]
+
+[[journey.step]]
+do = "Go to where it starts"
+only_the_picture = "the line of the player moves"
+click = { name = "Playback position", role = "group", at = [0.2, 0.5] }
+
+[[journey.step]]
+do = "It starts here"
+only_the_picture = "the start is marked"
+click = { name = "Highlight starts here", role = "button" }
+
+[[journey.step]]
+do = "Go to where it ends"
+only_the_picture = "the line of the player moves"
+click = { name = "Playback position", role = "group", at = [0.22, 0.5] }
+
+[[journey.step]]
+do = "It ends here"
+only_the_picture = "the end is marked"
+click = { name = "Highlight ends here", role = "button" }
+
+[[journey.step]]
+do = "Make it a highlight"
+click = { name = "Mark as a highlight", role = "button" }
+until = [{ shows = { name = "Make without captions", role = "button" } }]
+
+[[journey.step]]
+do = "Its own fields"
+only_the_picture = "the pointer is on its title"
+hover = { name = "Title", role = "edit" }
+evidence = [{ check = "Q709.11", expect = [{ shows = { name = "Title", role = "edit" } }, { shows = { name = "Start: half a second earlier", role = "button" } }] }]
+
+[[journey.step]]
+do = "What making it sends"
+only_the_picture = "the pointer is on its button"
+hover = { starts = "Make video · ", role = "button" }
+evidence = [{ check = "Q709.09", expect = [{ shows = { starts = "Make video · under $0.01", role = "button" } }, { asked = "heard-a-highlight", times = 0 }] }]
+
+[[journey.step]]
+do = "With no captions"
+click = { name = "Make without captions", role = "button" }
+within = 60
+until = [
+    { shows = { name = "Open in the editor", role = "button" } },
+    { query = "SELECT count(*) FROM job WHERE state IN ('queued', 'running')", is = "0" },
+]
+evidence = [{ check = "Q709.09", expect = [{ asked = "heard-a-highlight", times = 0 }] }]
+
+[[journey.step]]
+do = "Go back to Highlights"
+click = { name = "Highlights", role = "tabitem" }
+until = [
+    { shows = { name = "Open the video", role = "button" } },
+    { off = { name = "Start: half a second earlier", role = "button" } },
+]
+evidence = [{ check = "Q709.11", expect = [{ shows = { name = "Open the video", role = "button" } }, { off = { name = "Start: half a second earlier", role = "button" } }] }]
+
+[[journey.step]]
+do = "Open the video"
+click = { name = "Open the video", role = "button" }
+until = [{ shows = { name = "Open in the editor", role = "button" } }]
+evidence = [{ check = "Q709.11" }]
+
+[[journey.step]]
+do = "Open what else it does"
+click = { name = "More actions", role = "button" }
+until = [{ shows = { name = "Delete…", role = "menuitem" } }]
+
+[[journey.step]]
+do = "Delete it"
+only_the_picture = "it asks first"
+click = { name = "Delete…", role = "menuitem" }
+
+[[journey.step]]
+do = "Type its name"
+only_the_picture = "the button can be pressed now"
+fill = { field = { name = "Type Highlight at 4:58 to confirm", role = "edit" }, text = "Highlight at 4:58" }
+
+[[journey.step]]
+do = "Delete it for good"
+click = { name = "Delete", role = "button" }
+until = [{ hides = { name = "Delete", role = "button" } }]
+
+[[journey.step]]
+do = "Go to Highlights once more"
+click = { name = "Highlights", role = "tabitem" }
+until = [{ shows = { starts = "Make video · under $0.01", role = "button" } }]
+evidence = [{ check = "Q709.11", expect = [{ shows = { starts = "Make video · under $0.01", role = "button" } }, { hides = { name = "Open the video", role = "button" } }] }]
+
+[[journey.step]]
+do = "Make it with captions"
+click = { starts = "Make video · under", role = "button" }
+within = 60
+until = [
+    { asked = "heard-a-highlight" },
+    { shows = { name = "Open in the editor", role = "button" } },
+    { query = "SELECT count(*) FROM job WHERE state IN ('queued', 'running')", is = "0" },
+]
+evidence = [{ check = "Q709.09", expect = [{ asked = "heard-a-highlight", times = 1 }] }]
+
+[[journey]]
+id = "stopped-and-failed"
+about = "A long cut stopped while it goes, then refused because the source's file moved; cut again, nothing is heard twice."
+
+[[journey.step]]
+do = "Open Highlights"
+click = { name = "Highlights", role = "tabitem" }
+until = [{ shows = { name = "New source video…", role = "button" } }]
+
+[[journey.step]]
+do = "Pick the source"
+click = { name = "club-meeting-2026-11.mp4", role = "listitem" }
+until = [{ chosen = { name = "club-meeting-2026-11.mp4", role = "listitem" } }]
+
+[[journey.step]]
+do = "Open its tab"
+click = { name = "Highlights", nth = 2, role = "tabitem" }
+until = [{ chosen = { name = "Highlights", nth = 2, role = "tabitem" } }]
+
+[[journey.step]]
+do = "Go to where it starts"
+only_the_picture = "the line of the player moves"
+click = { name = "Playback position", role = "group", at = [0.3, 0.5] }
+
+[[journey.step]]
+do = "It starts here"
+only_the_picture = "the start is marked"
+click = { name = "Highlight starts here", role = "button" }
+
+[[journey.step]]
+do = "Go to where it ends"
+only_the_picture = "the line of the player moves"
+click = { name = "Playback position", role = "group", at = [0.69, 0.5] }
+
+[[journey.step]]
+do = "It ends here"
+only_the_picture = "the end is marked"
+click = { name = "Highlight ends here", role = "button" }
+
+[[journey.step]]
+do = "Make it a highlight"
+click = { name = "Mark as a highlight", role = "button" }
+until = [{ shows = { name = "Make without captions", role = "button" } }]
+
+[[journey.step]]
+do = "With no captions"
+click = { name = "Make without captions", role = "button" }
+until = [{ shows = { name = "Stop", role = "button" } }]
+
+[[journey.step]]
+do = "Stop it"
+click = { name = "Stop", role = "button" }
+within = 20
+until = [
+    { shows = { name = "Cut it again", role = "button" } },
+    { query = "SELECT count(*) FROM job WHERE state IN ('queued', 'running')", is = "0" },
+]
+evidence = [{ check = "Q709.10", expect = [{ shows = { name = "Cut it again", role = "button" } }] }]
+
+[[journey.step]]
+do = "Close Bardo"
+bardo = "close"
+until = [{ closed = true }]
+
+[[journey.step]]
+do = "The source's file moves"
+harness = ["put", "club-file-away"]
+
+[[journey.step]]
+do = "Open it again"
+bardo = "open"
+until = [{ shows = { name = "Continue", nth = 1, role = "button" } }]
+
+[[journey.step]]
+do = "Go on with the video"
+click = { name = "Continue", nth = 1, role = "button" }
+until = [{ shows = { name = "Cut it again", role = "button" } }]
+
+[[journey.step]]
+do = "Cut it again"
+only_the_picture = "it says why it failed"
+click = { name = "Cut it again", role = "button" }
+within = 20
+evidence = [{ check = "Q709.10", expect = [{ shows = { name = "Cut it again", role = "button" } }] }]

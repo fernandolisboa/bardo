@@ -919,7 +919,7 @@ impl HighlightsScreen {
         }
     }
 
-    fn toggle_playing(&mut self, cx: &mut Context<Self>) {
+    pub(super) fn toggle_playing(&mut self, cx: &mut Context<Self>) {
         self.with_player(cx, |player| {
             if player.is_playing() {
                 player.stop();

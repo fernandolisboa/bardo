@@ -1621,6 +1621,12 @@ impl HighlightsScreen {
         self.edit(id.expect("a source like it"), window, cx);
     }
 
+    /// Plays the open source from where it is.
+    #[cfg(test)]
+    pub(crate) fn play_for_tests(&mut self, cx: &mut Context<Self>) {
+        self.toggle_playing(cx);
+    }
+
     /// How many moments of the source shown wait for a decision.
     pub(crate) fn suggested_for_tests(&self) -> usize {
         self.finding.suggested()

@@ -1467,11 +1467,6 @@ impl Shell {
         if !self.palette.read(cx).is_open() && !self.palette_offered(cx) {
             return;
         }
-        // A source video plays only where it can be stopped.
-        if self.screen != Destination::Highlights || self.editor.is_some() {
-            self.highlights
-                .update(cx, |highlights, cx| highlights.stop_playing(cx));
-        }
         let over_editor = self.editor.is_some() && !self.guide_over_editor;
         let projects = self.projects.read(cx);
         // A video counts as open until Videos goes back to its list,
@@ -2279,6 +2274,11 @@ impl Shell {
 
 impl Render for Shell {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        // A source video plays only where it can be stopped.
+        if self.screen != Destination::Highlights || self.editor.is_some() {
+            self.highlights
+                .update(cx, |highlights, cx| highlights.stop_playing(cx));
+        }
         // The tour's anchors are recorded afresh as this frame prepaints.
         crate::tour::begin_frame(window, cx);
         // Who may be the primary action is settled a frame at a time (#397).

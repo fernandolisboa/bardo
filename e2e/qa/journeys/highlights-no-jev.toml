@@ -1,0 +1,81 @@
+about = "Moments found with no decision engine's key, and with no project open (#707): nobody scores them, and no channel is asked about. Every answer is a recording."
+seed = "showcase"
+window = { width = 1260, height = 780 }
+prepare = [["save-keys", "but", "jev"]]
+every_look = false
+cassettes = ["heard-club:1", "found-in-club:1", "found-in-talk:1"]
+
+[[journey]]
+id = "not-scored"
+about = "The tab says first that nobody will score them, and they stand in the source's order."
+
+[[journey.step]]
+do = "Open Highlights"
+click = { name = "Highlights", role = "tabitem" }
+until = [{ shows = { name = "New source video…", role = "button" } }]
+
+[[journey.step]]
+do = "Open the search"
+click = { name = "Find again…", role = "button" }
+until = [{ shows = { starts = "Find highlights · about", role = "button" } }]
+evidence = [{ check = "Q707.06" }]
+
+[[journey.step]]
+do = "Find highlights"
+click = { starts = "Find highlights · about", role = "button" }
+within = 60
+until = [
+    { query = "SELECT count(*) FROM highlight WHERE state = 'suggested' AND hook_score IS NULL", is = "3" },
+    { query = "SELECT count(*) FROM job WHERE state IN ('queued', 'running')", is = "0" },
+]
+evidence = [{ check = "Q707.06", expect = [{ asked = "found-in-talk", times = 1 }] }]
+
+[[journey]]
+id = "no-channel"
+about = "With no project open the same source asks about no channel."
+
+[[journey.step]]
+do = "Close Bardo"
+bardo = "close"
+until = [{ closed = true }]
+
+[[journey.step]]
+do = "The source belongs to no project"
+harness = ["put", "source-no-project"]
+
+[[journey.step]]
+do = "Open it again"
+bardo = "open"
+until = [{ shows = { name = "Switch project", role = "button" } }]
+
+[[journey.step]]
+do = "Open the project switcher"
+click = { name = "Switch project", role = "button" }
+until = [{ shows = { name = "New project…", role = "button" } }]
+
+[[journey.step]]
+do = "Close the project"
+click = { name = "No project", role = "radiobutton" }
+until = [{ hides = { name = "New project…", role = "button" } }]
+
+[[journey.step]]
+do = "Open Highlights"
+click = { name = "Highlights", role = "tabitem" }
+until = [{ shows = { name = "New source video…", role = "button" } }]
+
+[[journey.step]]
+do = "Open its details"
+click = { name = "Details", role = "tabitem" }
+until = [{ chosen = { name = "Details", role = "tabitem" } }]
+evidence = [{ check = "Q707.06" }]
+
+[[journey.step]]
+do = "Open its highlights"
+click = { name = "Highlights", nth = 2, role = "tabitem" }
+until = [{ chosen = { name = "Highlights", nth = 2, role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open the search"
+click = { name = "Find again…", role = "button" }
+until = [{ shows = { starts = "Find highlights · about", role = "button" } }]
+evidence = [{ check = "Q707.06" }]

@@ -1,0 +1,65 @@
+HTTP/2 200
+content-type: application/json; charset=UTF-8
+
+{
+ "steps": [
+  {
+   "type": "user_input",
+   "content": [
+    {
+     "type": "image",
+     "mime_type": "image/png"
+    },
+    {
+     "type": "text",
+     "text": "Animate this image..."
+    }
+   ]
+  },
+  {
+   "type": "thought",
+   "content": [
+    {
+     "type": "thought",
+     "text": "Planning a slow push in."
+    }
+   ]
+  },
+  {
+   "type": "model_output",
+   "content": [
+    {
+     "type": "video",
+     "mime_type": "video/mp4",
+     "data": "AAAAGGZ0eXBpc29tY2xpcC1ieXRlcw=="
+    }
+   ]
+  }
+ ],
+ "id": "v1_ChdHb29nbGVPbW5pQmFyZG9UZXN0MDAz",
+ "status": "completed",
+ "model": "gemini-omni-1.2-flash",
+ "object": "interaction",
+ "usage": {
+  "total_input_tokens": 1290,
+  "input_tokens_by_modality": [
+   {
+    "modality": "image",
+    "tokens": 1258
+   },
+   {
+    "modality": "text",
+    "tokens": 32
+   }
+  ],
+  "total_output_tokens": 40544,
+  "output_tokens_by_modality": [
+   {
+    "modality": "video",
+    "tokens": 40544
+   }
+  ],
+  "total_thought_tokens": 118,
+  "total_tokens": 41952
+ }
+}

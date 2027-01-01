@@ -85,8 +85,8 @@ until = [{ shows = { name = "3.0", role = "button" } }]
 
 [[journey.step]]
 do = "Turn the end off"
+only_the_picture = "the box is cleared"
 click = { name = "and end on this scene's image", role = "checkbox" }
-until = [{ off = { name = "and end on this scene's image", role = "checkbox" } }]
 
 [[journey.step]]
 do = "Turn the start off"
@@ -112,7 +112,27 @@ until = [{ closed = true }]
 [[journey.step]]
 do = "Open it again"
 bardo = "open"
-until = [{ shows = { starts = "2 ·", role = "listitem" } }]
+until = [{ shows = { name = "Open video", role = "button" } }]
+
+[[journey.step]]
+do = "Go somewhere else first"
+click = { name = "Guide", role = "tabitem" }
+until = [{ chosen = { name = "Guide", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Go to the Overview"
+click = { name = "Overview", role = "tabitem" }
+until = [{ shows = { name = "Open video", role = "button" } }]
+
+[[journey.step]]
+do = "Open the video"
+click = { name = "Open video", role = "button" }
+until = [{ shows = { starts = "Clips", pt = "Clipes", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open Clips"
+click = { starts = "Clips", pt = "Clipes", role = "tabitem" }
+until = [{ shows = { starts = "1 ·", role = "listitem" } }]
 
 [[journey.step]]
 do = "Pick scene 1"
@@ -132,8 +152,8 @@ evidence = [{ check = "S12.602", expect = [{ chosen = { name = "Start from the p
 
 [[journey.step]]
 do = "Turn the end off"
+only_the_picture = "the box is cleared"
 click = { name = "and end on this scene's image", role = "checkbox" }
-until = [{ off = { name = "and end on this scene's image", role = "checkbox" } }]
 
 [[journey]]
 id = "made-in-order"

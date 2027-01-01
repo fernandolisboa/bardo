@@ -1,0 +1,192 @@
+about = "Whom a highlight credits (#709): the source's author corrected after two videos were rendered, one with a credit of its own; and a video that credits nobody. Free: nothing is sent."
+seed = "showcase"
+window = { width = 1260, height = 780 }
+prepare = [["save-keys"]]
+every_look = false
+cassettes = []
+
+[[journey]]
+id = "author-corrected"
+about = "The video that follows the source changes with it and reads out of date; the one with a credit of its own does not."
+
+[[journey.step]]
+do = "Open Highlights"
+click = { name = "Highlights", role = "tabitem" }
+until = [{ shows = { name = "New source video…", role = "button" } }]
+
+[[journey.step]]
+do = "Open one that is kept"
+click = { name = "You cannot turn up what you cannot find", role = "button" }
+until = [{ shows = { name = "Title", role = "edit" } }]
+
+[[journey.step]]
+do = "Make a video of it"
+click = { name = "Make video", role = "button" }
+within = 60
+until = [
+    { shows = { name = "Open in the editor", role = "button" } },
+    { query = "SELECT count(*) FROM job WHERE state IN ('queued', 'running')", is = "0" },
+]
+
+[[journey.step]]
+do = "Give it a credit of its own"
+click = { name = "Same credit as the source", role = "checkbox" }
+until = [{ shows = { name = "Author", role = "edit" } }]
+
+[[journey.step]]
+do = "Name somebody else"
+only_the_picture = "a field's text is not read on every system"
+fill = { field = { name = "Author", role = "edit" }, text = "The listening room" }
+evidence = [{ check = "Q709.04" }]
+
+[[journey.step]]
+do = "Go to its render"
+click = { starts = "Render", role = "tabitem" }
+until = [{ shows = { starts = "Render (", role = "button" } }]
+
+[[journey.step]]
+do = "Render it"
+click = { starts = "Render (", role = "button" }
+until = [{ shows = { name = "Render now", role = "button" } }]
+
+[[journey.step]]
+do = "Render now"
+click = { name = "Render now", role = "button" }
+within = 150
+until = [
+    { query = "SELECT count(*) FROM job WHERE kind = 'render' AND state = 'done'", is = "1" },
+    { query = "SELECT count(*) FROM job WHERE state IN ('queued', 'running')", is = "0" },
+]
+
+[[journey.step]]
+do = "Go to Highlights"
+click = { name = "Highlights", role = "tabitem" }
+until = [{ shows = { name = "New source video…", role = "button" } }]
+
+[[journey.step]]
+do = "Open its video"
+click = { name = "Open the video", within = { name = "And everybody in the room stood up", role = "button" }, role = "button" }
+until = [{ shows = { starts = "Highlight ·", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Go to its render"
+click = { starts = "Render", role = "tabitem" }
+until = [{ shows = { starts = "Render (", role = "button" } }]
+
+[[journey.step]]
+do = "Render it"
+click = { starts = "Render (", role = "button" }
+until = [{ shows = { name = "Render now", role = "button" } }]
+
+[[journey.step]]
+do = "Render now"
+click = { name = "Render now", role = "button" }
+within = 150
+until = [
+    { query = "SELECT count(*) FROM job WHERE kind = 'render' AND state = 'done'", is = "2" },
+    { query = "SELECT count(*) FROM job WHERE state IN ('queued', 'running')", is = "0" },
+]
+
+[[journey.step]]
+do = "Go to Highlights"
+click = { name = "Highlights", role = "tabitem" }
+until = [{ shows = { name = "New source video…", role = "button" } }]
+
+[[journey.step]]
+do = "Open its details"
+click = { name = "Details", role = "tabitem" }
+until = [{ chosen = { name = "Details", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Correct the author"
+only_the_picture = "a field's text is not read on every system"
+fill = { field = { name = "Author", role = "edit" }, text = "Night Sky Live with Ana Reis" }
+
+[[journey.step]]
+do = "Save it"
+click = { name = "Save", role = "button" }
+until = [{ query = "SELECT group_concat(author, ' | ') FROM (SELECT author FROM highlight_video ORDER BY author)", is = "Night Sky Live with Ana Reis | The listening room" }]
+evidence = [{ check = "Q709.04" }]
+
+[[journey.step]]
+do = "Go back to its highlights"
+click = { name = "Highlights", nth = 2, role = "tabitem" }
+until = [{ chosen = { name = "Highlights", nth = 2, role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open its video"
+click = { name = "Open the video", within = { name = "And everybody in the room stood up", role = "button" }, role = "button" }
+until = [{ shows = { starts = "Highlight ·", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Look at its render"
+only_the_picture = "the stage opens"
+click = { starts = "Render", role = "tabitem" }
+evidence = [{ check = "Q709.04" }]
+
+[[journey.step]]
+do = "Go to Highlights"
+click = { name = "Highlights", role = "tabitem" }
+until = [{ shows = { name = "New source video…", role = "button" } }]
+
+[[journey.step]]
+do = "Open its video"
+click = { name = "Open the video", within = { name = "You cannot turn up what you cannot find", role = "button" }, role = "button" }
+until = [{ shows = { starts = "Highlight ·", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Look at the other's render"
+only_the_picture = "the stage opens"
+click = { starts = "Render", role = "tabitem" }
+evidence = [{ check = "Q709.04" }]
+
+[[journey]]
+id = "credits-nobody"
+about = "Every place of the credit switched off: it renders and waits to be published, and nothing warns."
+
+[[journey.step]]
+do = "Open Highlights"
+click = { name = "Highlights", role = "tabitem" }
+until = [{ shows = { name = "New source video…", role = "button" } }]
+
+[[journey.step]]
+do = "Open its video"
+click = { name = "Open the video", within = { name = "And everybody in the room stood up", role = "button" }, role = "button" }
+until = [{ shows = { starts = "Highlight ·", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Not in the post's text"
+only_the_picture = "it is switched off"
+click = { name = "In the post's text", role = "checkbox" }
+
+[[journey.step]]
+do = "Not over the picture"
+click = { name = "Off", within = { name = "Over the picture", role = "group" }, role = "button" }
+until = [{ chosen = { name = "Off", within = { name = "Over the picture", role = "group" }, role = "button" } }]
+evidence = [{ check = "Q709.05" }]
+
+[[journey.step]]
+do = "Go to its render"
+click = { starts = "Render", role = "tabitem" }
+until = [{ shows = { starts = "Render (", role = "button" } }]
+
+[[journey.step]]
+do = "Render it"
+click = { starts = "Render (", role = "button" }
+until = [{ shows = { name = "Render now", role = "button" } }]
+
+[[journey.step]]
+do = "Render now"
+click = { name = "Render now", role = "button" }
+within = 150
+until = [
+    { query = "SELECT count(*) FROM job WHERE kind = 'render' AND state = 'done'", is = "3" },
+    { query = "SELECT count(*) FROM job WHERE state IN ('queued', 'running')", is = "0" },
+]
+evidence = [{ check = "Q709.05", files = ["{projects}/**/render-*.mp4"] }]
+
+[[journey.step]]
+do = "Go to its posts"
+only_the_picture = "the stage opens"
+click = { starts = "Publish", role = "tabitem" }
+evidence = [{ check = "Q709.05" }]
