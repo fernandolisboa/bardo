@@ -592,6 +592,20 @@ fn a_tour_shows_the_part_it_lights(cx: &mut TestAppContext) {
 /// makes one, not alone on the line under it (#1047).
 #[gpui_kit::test]
 fn the_mark_of_a_draft_stands_beside_its_button(cx: &mut TestAppContext) {
+    stands_beside(&[TakeStep::Test], TakeStand::ToDraft, cx);
+}
+
+/// As above, in the row of a draft already made, after *Play* and *Approve*.
+#[gpui_kit::test]
+fn the_mark_of_another_draft_stands_beside_its_button(cx: &mut TestAppContext) {
+    stands_beside(
+        &[TakeStep::Test, TakeStep::Draft],
+        TakeStand::DraftToReview,
+        cx,
+    );
+}
+
+fn stands_beside(made: &'static [TakeStep], stand: TakeStand, cx: &mut TestAppContext) {
     let folder = tempfile::tempdir().unwrap();
     let (screen, cx) = open(folder.path(), Some(&[0, 8, 16]), cx);
     let (video, files, model) = screen.update(cx, |screen, cx| {
@@ -606,10 +620,10 @@ fn the_mark_of_a_draft_stands_beside_its_button(cx: &mut TestAppContext) {
         screen.set_take_model(0, Some(model.clone()), window, cx)
     });
     let db = Database::open(&folder.path().join("bardo.db")).unwrap();
-    prompted(&db, &files, video, &model, |_| &[TakeStep::Test]);
+    prompted(&db, &files, video, &model, |_| made);
     reload(&screen, cx);
     let stands = screen.update(cx, |screen, _| screen.take_stands());
-    assert_eq!(stands[0], TakeStand::ToDraft);
+    assert_eq!(stands[0], stand);
 
     for style in STYLES {
         cx.update(|_, cx| layout::show(style, ScenesForm::Table, cx));

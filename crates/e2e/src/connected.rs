@@ -4,7 +4,7 @@
 
 use std::time::Duration;
 
-use anyhow::{anyhow, bail};
+use anyhow::anyhow;
 use bardo_app::Bardo;
 use bardo_domain::{
     ConnectedIdentity, ConnectionStatus, Network, NetworkConnection, NetworkConnectionRepository,
@@ -50,19 +50,22 @@ fn identity(network: Network) -> (&'static str, &'static str) {
     }
 }
 
-/// Connects every account of `list` (`youtube`, `instagram`, `tiktok`, `x`
-/// or `all`) for longer than any journey.
+/// Connects every account of `list` (`youtube`, `instagram_reels`, `tiktok`,
+/// `x` or `all`) for longer than any journey.
 pub fn connect(bardo: &mut Bardo, list: &str) -> anyhow::Result<Value> {
     let db = Database::open(&DataPaths::local_default()?.database)?;
     let secrets = bardo_storage::platform_connection_secrets()?;
     let (owner, now) = (bardo.profile().id, std::time::SystemTime::now());
-    let networks: Vec<Network> = Network::sign_in_networks()
-        .into_iter()
-        .filter(|network| list == "all" || list.split(',').any(|one| one == network.code()))
-        .collect();
-    if networks.is_empty() {
-        bail!("no network is {list}");
-    }
+    let networks: Vec<Network> = match list {
+        "all" => Network::sign_in_networks().collect(),
+        list => (list.split(','))
+            .map(|one| {
+                Network::sign_in_networks()
+                    .find(|network| network.code() == one)
+                    .ok_or_else(|| anyhow!("no network is {one}"))
+            })
+            .collect::<Result<_, _>>()?,
+    };
     let mut connected = Vec::new();
     for channel in bardo.channels()? {
         for account in bardo.network_accounts(channel.id)? {

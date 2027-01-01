@@ -20696,7 +20696,7 @@ text = "A file of several gigabytes is read and added in moments; the project fo
 place = "Highlights"
 route = "journey"
 ticket = 1036
-evidence = ["screen", "state", "file"]
+evidence = ["screen", "state"]
 
 [[check]]
 id = "Q705.03"
@@ -20720,7 +20720,7 @@ text = "Only the pasted link's own network was asked, once, for its oEmbed answe
 place = "Highlights"
 route = "journey"
 ticket = 1036
-evidence = ["file"]
+evidence = ["state"]
 
 [[check]]
 id = "Q705.06"
@@ -20778,7 +20778,7 @@ text = "The Transcript tab says how much sound is sent, to whom and what it cost
 place = "Highlights › Transcript"
 route = "journey"
 ticket = 1036
-evidence = ["screen", "file"]
+evidence = ["screen", "state"]
 
 [[check]]
 id = "Q706.02"
@@ -20802,7 +20802,7 @@ text = "A 2-hour source with its second part's answer lost: the first part's wor
 place = "Highlights › Transcript"
 route = "journey"
 ticket = 1036
-evidence = ["state", "file"]
+evidence = ["state"]
 
 [[check]]
 id = "Q706.05"
@@ -20860,7 +20860,7 @@ text = "The Highlights tab of a read source asks how many, the length and what t
 place = "Highlights › Highlights"
 route = "journey"
 ticket = 1036
-evidence = ["screen", "file"]
+evidence = ["screen", "state"]
 
 [[check]]
 id = "Q707.02"
@@ -20892,7 +20892,7 @@ text = "With no key at all and no reading, a highlight is marked from two moment
 place = "Highlights › Highlights"
 route = "journey"
 ticket = 1036
-evidence = ["screen", "file"]
+evidence = ["screen", "state"]
 
 [[check]]
 id = "Q707.06"

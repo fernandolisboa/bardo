@@ -2982,20 +2982,27 @@ impl ProjectsScreen {
                                 }),
                             ))
                             .child(
-                                kit::button(
-                                    ("use-take", index),
-                                    tr(bardo, Text::UsePerformedTake),
-                                    turn.asked(TakeStand::ToUse),
-                                )
-                                .debug_selector(move || format!("use-take-{index}"))
-                                .disabled(busy)
-                                .on_click(cx.listener(move |this, _: &ClickEvent, window, cx| {
-                                    this.use_performed_take(index, window, cx)
-                                }))
-                                .tip_if(("use-take", index), busy_says.clone()),
+                                h_flex()
+                                    .gap_1()
+                                    .items_center()
+                                    .child(
+                                        kit::button(
+                                            ("use-take", index),
+                                            tr(bardo, Text::UsePerformedTake),
+                                            turn.asked(TakeStand::ToUse),
+                                        )
+                                        .debug_selector(move || format!("use-take-{index}"))
+                                        .disabled(busy)
+                                        .on_click(cx.listener(
+                                            move |this, _: &ClickEvent, window, cx| {
+                                                this.use_performed_take(index, window, cx)
+                                            },
+                                        ))
+                                        .tip_if(("use-take", index), busy_says.clone()),
+                                    )
+                                    // The note under the row tells of a final due.
+                                    .children(told.take_if(|_| !final_due)),
                             )
-                            // The note under the row tells of a final due.
-                            .children(told.take_if(|_| !final_due))
                             .when(final_due, |row| {
                                 row.child(make(
                                     "make-final-again",

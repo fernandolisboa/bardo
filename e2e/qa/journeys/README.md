@@ -34,7 +34,7 @@ evidence = [{ check = "S12.682", look = true }]
 
 Three more commands for `prepare`, beside `change` (a state of `e2e/qa/states/`):
 
-- `["source-file", "<name>"]` puts a made recording where a journey's file window finds it: two hours, a tall one, one with no sound, one that no player reads.
+- `["source-file", "<name>"]` puts a made recording where a journey's file window finds it: two hours, one with no sound, one that no player reads.
 - `["add-source", "<name>", "<channel>", "<link>", "<author>"]` adds that recording to Highlights, as the form would.
 - `["connect", "<network>"]` signs the channel in to a network, with a made account.
 

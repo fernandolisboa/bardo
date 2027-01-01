@@ -148,7 +148,7 @@ until = [{ hides = { name = "Use new clip", role = "button" } }]
 do = "The scenes around the cut"
 only_the_picture = "the pointer is on the scene"
 hover = { starts = "3 ·", role = "listitem" }
-evidence = [{ check = "Q494.03", expect = [{ query = "SELECT seconds FROM scene_clip WHERE position = 2 AND slot = 'current'", is = "3" }] }]
+evidence = [{ check = "Q494.03", expect = [{ query = "SELECT seconds FROM scene_clip WHERE position = 2 AND slot = 'current'", is = "3" }], files = ["{projects}/**/clip-*-*-*-*.mp4"] }]
 
 [[journey.step]]
 do = "Open the editor"

@@ -54,8 +54,6 @@ as versões anteriores estão só no `CHANGELOG.md`.
 - **Cada referência deixada de fora de um clipe guarda o motivo** (#1036):
   **Referências** perdia o motivo de um clipe que começa ou termina num
   quadro exato, e os nomes que vinham depois.
-- **A linha de preço de um rascunho quebra dentro do painel** (#1036): num
-  painel estreito, o fim dela ficava cortado.
 
 ### Cortes
 

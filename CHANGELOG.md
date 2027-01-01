@@ -53,8 +53,6 @@ with the same issue numbers; `cargo test -p xtask` checks that the two match.
 - **Every reference left out of a clip keeps its reason** (#1036): **References**
   lost the reason of a clip that starts or ends on an exact frame, and the
   names after it.
-- **The price line of a draft wraps inside its panel** (#1036): in a
-  narrow panel its end was cut.
 
 ### Highlights
 

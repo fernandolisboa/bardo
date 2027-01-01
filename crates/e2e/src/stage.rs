@@ -5,7 +5,7 @@ use std::path::{Path, PathBuf};
 
 use anyhow::anyhow;
 use bardo_app::Bardo;
-use bardo_domain::CreditFound;
+use bardo_domain::CreditField;
 use serde_json::{Value, json};
 
 use crate::seed::make;
@@ -105,8 +105,7 @@ fn grow(file: &Path, size: u64) -> anyhow::Result<()> {
 }
 
 /// Adds the source video `name`, as the form does, to the channel `channel`
-/// (none under *No project*), with `link` as if its network had not
-/// answered and `author` typed.
+/// (none under *No project*), with its `link` and its `author` typed.
 pub fn add_source(
     bardo: &mut Bardo,
     name: &str,
@@ -131,14 +130,10 @@ pub fn add_source(
             .inspect(&file)
             .map_err(|error| anyhow!("{name}: {error}"))?,
     );
-    if let Some(link) = form.set_link(link) {
-        form.answered(
-            &link,
-            &CreditFound {
-                author: (!author.is_empty()).then(|| author.to_owned()),
-                ..CreditFound::default()
-            },
-        );
+    // Nobody asks the network who made it.
+    let _ = form.set_link(link);
+    if !author.is_empty() {
+        form.type_credit(CreditField::Author, author);
     }
     bardo
         .save_source_video(&form)
