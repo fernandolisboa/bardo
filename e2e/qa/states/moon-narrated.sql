@@ -1,5 +1,8 @@
--- The loose video with a script and its narration, and no plan.
+-- The loose video with a folder of its own, a script and its narration, and no plan.
 -- Written by write.py.
+
+UPDATE video_project SET loose_folder = (SELECT replace(folder, 'Archives', 'Global') || '/Loose videos' FROM project WHERE name = 'Archives'), folder_name = 'moon-' || substr(id, 1, 8) WHERE title = 'Why the Moon drifts away';
+SELECT keep_in(loose_folder || '/' || folder_name, 'e2e/qa/cassettes/media/picture-tall.png', 'folder.png') FROM video_project WHERE title = 'Why the Moon drifts away';
 
 DELETE FROM scene_plan WHERE project_id IN (SELECT id FROM video_project WHERE title = 'Why the Moon drifts away');
 DELETE FROM narration WHERE project_id IN (SELECT id FROM video_project WHERE title = 'Why the Moon drifts away');

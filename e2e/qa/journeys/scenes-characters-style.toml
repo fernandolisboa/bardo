@@ -1,0 +1,310 @@
+about = "A character's scene when the video's style changes"
+seed = "showcase"
+window = { width = 1260, height = 1000 }
+prepare = [["save-keys"], ["put", "scenes-table", "no-caps", "captain-in-ink"]]
+cassettes = ["bardo-release-none", "cast-captain:1"]
+every_look = false
+
+[[journey]]
+id = "character-style"
+about = "Changes the video's style, draws the sheet of the new one and turns the scene to it"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for the video"
+type = "the probe that"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "the probe that" },
+    { shows = { name = "The probe that never came back", role = "text" } },
+    { hides = { name = "World", role = "text" } },
+]
+
+[[journey.step]]
+do = "Open it"
+press = "enter"
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Open Scenes"
+click = { starts = "Scenes · ", pt = "Cenas · ", role = "tabitem" }
+until = [{ chosen = { starts = "Scenes · ", pt = "Cenas · ", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Pick scene 1"
+click = { starts = "1 · In 1977", pt = "1 · In 1977", role = "listitem" }
+until = [{ chosen = { starts = "1 · In 1977", pt = "1 · In 1977", role = "listitem" } }]
+
+[[journey.step]]
+do = "Show a composed scene"
+click = { name = "Composed", role = "button" }
+until = [{ chosen = { name = "Composed", role = "button" } }, { shows = { name = "Title", pt = "Título", role = "button" } }]
+
+[[journey.step]]
+do = "Open the designs"
+click = { name = "Title", pt = "Título", role = "button" }
+until = [{ shows = { name = "Character", pt = "Personagem", role = "menuitem" } }]
+
+[[journey.step]]
+do = "Choose Character"
+click = { name = "Character", pt = "Personagem", role = "menuitem" }
+until = [
+    { hides = { name = "Character", pt = "Personagem", role = "menuitem" } },
+    { shows = { name = "Add a pose", pt = "Adicionar uma pose", role = "button" } },
+]
+
+[[journey.step]]
+do = "Look at the preview"
+only_the_picture = "it comes into view"
+hover = { name = "Every element in place", pt = "Todos os elementos no lugar", role = "group", at = [0.5, 0.03] }
+
+[[journey.step]]
+do = "Add a pose"
+click = { name = "Add a pose", pt = "Adicionar uma pose", role = "button" }
+until = [{ shows = { name = "Explaining", role = "radiobutton" } }]
+
+[[journey.step]]
+do = "Choose Explaining"
+click = { name = "Explaining", role = "radiobutton" }
+until = [{ hides = { name = "Explaining", role = "radiobutton" } }, { shows = { name = "Pick a word", pt = "Escolher palavra", role = "button" } }]
+
+[[journey.step]]
+do = "Put it on “small”"
+click = { name = "small", role = "button" }
+until = [{ hides = { name = "small", role = "button" } }]
+
+[[journey.step]]
+do = "Save"
+within = 60
+click = { name = "Save", pt = "Salvar", role = "button" }
+until = [
+    { query = "SELECT s.composed_file IS NOT NULL FROM scene s JOIN scene_plan p ON p.id = s.plan_id JOIN video_project v ON v.id = p.project_id WHERE v.title LIKE 'The probe%' AND s.position = 0", is = "1" },
+    { query = "SELECT s.composition FROM scene s JOIN scene_plan p ON p.id = s.plan_id JOIN video_project v ON v.id = p.project_id WHERE v.title LIKE 'The probe%' AND s.position = 0", holds = "\"design\":\"character\"" },
+    { query = "SELECT COUNT(*) FROM job WHERE kind = 'scene_images' AND state = 'done'", is = "2" },
+    { query = "SELECT COUNT(*) FROM job WHERE state IN ('queued', 'running')", is = "0" },
+]
+
+[[journey.step]]
+do = "Open the settings of the video"
+click = { name = "Edit", pt = "Editar", role = "button" }
+until = [{ shows = { name = "Visual style", role = "combobox" } }]
+
+[[journey.step]]
+do = "Open the styles"
+click = { name = "Visual style", role = "combobox" }
+until = [{ shows = { name = "Watercolor", role = "text" } }]
+
+[[journey.step]]
+do = "Choose Watercolor"
+click = { name = "Watercolor", role = "text" }
+until = [
+    { hides = { name = "Watercolor", role = "text" } },
+    { query = "SELECT visual_style FROM video_project WHERE title LIKE 'The probe%'", is = "watercolor" },
+]
+
+[[journey.step]]
+do = "Close them"
+click = { name = "Close", pt = "Fechar", role = "button" }
+until = [{ hides = { name = "Visual style", role = "combobox" } }]
+
+[[journey.step]]
+do = "Look at who it shows"
+only_the_picture = "it comes into view"
+hover = { name = "Captain Vega", role = "button" }
+evidence = [
+    { check = "Q826.05", expect = [{ query = "SELECT COUNT(*) FROM job WHERE kind = 'scene_images' AND state = 'done'", is = "2" }, { query = "SELECT s.composed_file IS NOT NULL FROM scene s JOIN scene_plan p ON p.id = s.plan_id JOIN video_project v ON v.id = p.project_id WHERE v.title LIKE 'The probe%' AND s.position = 0", is = "1" }] },
+]
+
+[[journey.step]]
+do = "Open Render"
+within = 90
+click = { starts = "Render", pt = "Render", role = "tabitem" }
+until = [
+    { chosen = { starts = "Render", pt = "Render", role = "tabitem" } },
+    { shows = { name = "The video as it is now", pt = "O vídeo como está agora", role = "slider" } },
+    { query = "SELECT COUNT(*) FROM job WHERE state IN ('queued', 'running')", is = "0" },
+]
+
+[[journey.step]]
+do = "Go to its start"
+only_the_picture = "the frame of that moment"
+click = { name = "The video as it is now", pt = "O vídeo como está agora", role = "slider", at = [0.018, 0.5] }
+
+[[journey.step]]
+do = "Look at its start"
+only_the_picture = "the frame stays, and the button says what it does"
+hover = { name = "Play", role = "button" }
+evidence = [{ check = "Q826.05", expect = [{ query = "SELECT COUNT(*) FROM job WHERE kind = 'scene_images' AND state = 'done'", is = "2" }] }]
+
+[[journey.step]]
+do = "Go to its end"
+only_the_picture = "the frame of that moment"
+click = { name = "The video as it is now", pt = "O vídeo como está agora", role = "slider", at = [0.143, 0.5] }
+
+[[journey.step]]
+do = "Look at its end"
+only_the_picture = "the frame stays, and the button says what it does"
+hover = { name = "Play", role = "button" }
+evidence = [{ check = "Q826.05", expect = [{ query = "SELECT COUNT(*) FROM job WHERE kind = 'scene_images' AND state = 'done'", is = "2" }] }]
+
+[[journey.step]]
+do = "Go to the start again"
+only_the_picture = "the frame of that moment"
+click = { name = "The video as it is now", pt = "O vídeo como está agora", role = "slider", at = [0.018, 0.5] }
+
+[[journey.step]]
+do = "Play it"
+click = { name = "Play", role = "button" }
+until = [{ shows = { name = "Pause", pt = "Pausar", role = "button" } }]
+
+[[journey.step]]
+do = "Let it play"
+only_the_picture = "the video goes on"
+hover = { name = "Open the edit", role = "button" }
+
+[[journey.step]]
+do = "Let it play"
+only_the_picture = "the video goes on"
+hover = { name = "The video as it is now", pt = "O vídeo como está agora", role = "slider" }
+
+[[journey.step]]
+do = "Pause it"
+click = { name = "Pause", pt = "Pausar", role = "button" }
+until = [{ hides = { name = "Pause", pt = "Pausar", role = "button" } }]
+evidence = [{ check = "Q826.05", video = true, since = 3 }]
+
+[[journey.step]]
+do = "Open Scenes"
+click = { starts = "Scenes · ", pt = "Cenas · ", role = "tabitem" }
+until = [{ chosen = { starts = "Scenes · ", pt = "Cenas · ", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open the captain in the World"
+click = { starts = "Open Captain Vega", pt = "Abrir Captain Vega", role = "button" }
+until = [
+    { hides = { name = "Composed", role = "button" } },
+    { shows = { starts = "Draw the first pose · ", pt = "Desenhar a primeira pose · ", role = "button" } },
+]
+evidence = [{ check = "Q826.05" }]
+
+[[journey.step]]
+do = "Draw its first pose"
+within = 60
+click = { starts = "Draw the first pose · ", pt = "Desenhar a primeira pose · ", role = "button" }
+until = [
+    { asked = "cast-captain", times = 1 },
+    { shows = { name = "Keep", pt = "Manter", role = "button" } },
+    { query = "SELECT COUNT(*) FROM job WHERE state IN ('queued', 'running')", is = "0" },
+]
+
+[[journey.step]]
+do = "Keep it"
+click = { name = "Keep", pt = "Manter", role = "button" }
+until = [{ hides = { name = "Keep", pt = "Manter", role = "button" } }]
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Go back to the open video"
+press = "enter"
+until = [{ hides = { name = "Search or go to…", role = "edit" } }, { shows = { name = "Composed", role = "button" } }]
+
+[[journey.step]]
+do = "Look at the way to the new sheet"
+only_the_picture = "it comes into view"
+hover = { name = "Use the one in this video's style", pt = "Usar a do estilo deste vídeo", role = "button" }
+evidence = [{ check = "Q826.05" }]
+
+[[journey.step]]
+do = "Use the one of this style"
+click = { name = "Use the one in this video's style", pt = "Usar a do estilo deste vídeo", role = "button" }
+until = [
+    { hides = { name = "Use the one in this video's style", pt = "Usar a do estilo deste vídeo", role = "button" } },
+    { chosen = { name = "Watercolor", role = "button" } },
+]
+evidence = [{ check = "Q826.05", expect = [{ chosen = { name = "Watercolor", role = "button" } }] }]
+
+[[journey.step]]
+do = "Look at the pose it lacks"
+only_the_picture = "it comes into view"
+hover = { name = "Pick a word", pt = "Escolher palavra", role = "button" }
+evidence = [{ check = "Q826.05" }]
+
+[[journey.step]]
+do = "Look at the preview"
+only_the_picture = "it comes into view"
+hover = { name = "Every element in place", pt = "Todos os elementos no lugar", role = "group", at = [0.5, 0.03] }
+evidence = [{ check = "Q826.05" }]
+
+[[journey.step]]
+do = "Save"
+within = 60
+click = { name = "Save", pt = "Salvar", role = "button" }
+until = [
+    { query = "SELECT COUNT(*) FROM job WHERE kind = 'scene_images' AND state = 'done'", is = "3" },
+    { query = "SELECT COUNT(*) FROM job WHERE state IN ('queued', 'running')", is = "0" },
+]
+
+[[journey.step]]
+do = "Open Render"
+within = 90
+click = { starts = "Render", pt = "Render", role = "tabitem" }
+until = [
+    { chosen = { starts = "Render", pt = "Render", role = "tabitem" } },
+    { shows = { name = "The video as it is now", pt = "O vídeo como está agora", role = "slider" } },
+    { query = "SELECT COUNT(*) FROM job WHERE state IN ('queued', 'running')", is = "0" },
+]
+
+[[journey.step]]
+do = "Go to its start"
+only_the_picture = "the frame of that moment"
+click = { name = "The video as it is now", pt = "O vídeo como está agora", role = "slider", at = [0.018, 0.5] }
+
+[[journey.step]]
+do = "Look at its start"
+only_the_picture = "the frame stays, and the button says what it does"
+hover = { name = "Play", role = "button" }
+evidence = [{ check = "Q826.05" }]
+
+[[journey.step]]
+do = "Go to its end"
+only_the_picture = "the frame of that moment"
+click = { name = "The video as it is now", pt = "O vídeo como está agora", role = "slider", at = [0.143, 0.5] }
+
+[[journey.step]]
+do = "Look at its end"
+only_the_picture = "the frame stays, and the button says what it does"
+hover = { name = "Play", role = "button" }
+evidence = [{ check = "Q826.05" }]
+
+[[journey.step]]
+do = "Go to the start again"
+only_the_picture = "the frame of that moment"
+click = { name = "The video as it is now", pt = "O vídeo como está agora", role = "slider", at = [0.018, 0.5] }
+
+[[journey.step]]
+do = "Play it"
+click = { name = "Play", role = "button" }
+until = [{ shows = { name = "Pause", pt = "Pausar", role = "button" } }]
+
+[[journey.step]]
+do = "Let it play"
+only_the_picture = "the video goes on"
+hover = { name = "Open the edit", role = "button" }
+
+[[journey.step]]
+do = "Let it play"
+only_the_picture = "the video goes on"
+hover = { name = "The video as it is now", pt = "O vídeo como está agora", role = "slider" }
+
+[[journey.step]]
+do = "Pause it"
+click = { name = "Pause", pt = "Pausar", role = "button" }
+until = [{ hides = { name = "Pause", pt = "Pausar", role = "button" } }]
+evidence = [{ check = "Q826.05", video = true, since = 3 }]

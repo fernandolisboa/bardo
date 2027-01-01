@@ -49,6 +49,10 @@ pub(super) struct ComposedForm {
     subscriptions: HashMap<DraftField, Subscription>,
     /// The element whose word is being picked.
     pub picking: Option<CueSlot>,
+    /// What has the keyboard once a pick closes: the button it came from,
+    /// or what comes next. Without it Tab starts the window over.
+    next: Option<NextButton>,
+    next_focus: Rc<Cell<bool>>,
     /// The value whose dossier entry is being picked.
     pub choosing: Option<EntrySlot>,
     /// *Save* was pressed with something wrong: every error shows.
@@ -59,6 +63,15 @@ pub(super) struct ComposedForm {
     preview: Preview,
     /// What only a posed character's part of the form keeps (#826).
     pub character: CharacterPart,
+}
+
+/// A button of the form that the keyboard goes to when what was pressed
+/// leaves with its pick.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(super) enum NextButton {
+    PickWord(CueSlot),
+    ChangePose(usize),
+    AddPose,
 }
 
 /// The settled frame the form shows.
@@ -93,12 +106,28 @@ impl ComposedForm {
             inputs: HashMap::new(),
             subscriptions: HashMap::new(),
             picking: None,
+            next: None,
+            next_focus: Rc::default(),
             choosing: None,
             tried: false,
             show_refusal: Rc::default(),
             preview: Preview::default(),
             character: CharacterPart::default(),
         }
+    }
+
+    /// A press with the mouse leaves the keyboard where it is: no ring
+    /// shows for it.
+    pub(super) fn lead_to(&mut self, next: NextButton, window: &Window) {
+        if window.last_input_was_keyboard() {
+            self.next = Some(next);
+            self.next_focus.set(true);
+        }
+    }
+
+    /// What `button` takes the keyboard by, when it is the one to.
+    pub(super) fn led_to(&self, button: NextButton) -> Option<&Rc<Cell<bool>>> {
+        (self.next == Some(button)).then_some(&self.next_focus)
     }
 
     /// Whether *Save* would keep anything other than what the scene
@@ -1311,6 +1340,9 @@ impl ProjectsScreen {
                             )
                             .selected(picking)
                             .disabled(locked)
+                            .when_some(form.led_to(NextButton::PickWord(slot)), |button, next| {
+                                button.taking_focus(next)
+                            })
                             .on_click(cx.listener(
                                 move |this, _: &ClickEvent, _, cx| {
                                     this.edit_composed_form(cx, |form| {
@@ -1331,10 +1363,11 @@ impl ProjectsScreen {
                             )
                             .disabled(locked)
                             .on_click(cx.listener(
-                                move |this, _: &ClickEvent, _, cx| {
+                                move |this, _: &ClickEvent, window, cx| {
                                     this.edit_composed_form(cx, |form| {
                                         form.draft.set_cue(slot, None);
                                         form.picking = None;
+                                        form.lead_to(NextButton::PickWord(slot), window);
                                     });
                                 },
                             )),
@@ -1364,7 +1397,7 @@ impl ProjectsScreen {
                         )
                     }),
                     picked,
-                    cx.listener(move |this, at: &usize, _, cx| {
+                    cx.listener(move |this, at: &usize, window, cx| {
                         let cue = this
                             .scenes
                             .as_ref()
@@ -1372,6 +1405,7 @@ impl ProjectsScreen {
                         this.edit_composed_form(cx, |form| {
                             form.draft.set_cue(slot, cue);
                             form.picking = None;
+                            form.lead_to(NextButton::PickWord(slot), window);
                         });
                     }),
                     cx,

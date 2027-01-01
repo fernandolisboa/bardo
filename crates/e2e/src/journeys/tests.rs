@@ -69,7 +69,9 @@ fn the_journeys_in_the_repository_hold_together() {
         let harness = harness.filter_map(|step| step.harness.as_ref());
         for command in file.prepare.iter().chain(harness) {
             for state in command.iter().skip(1).filter(|_| command[0] == "put") {
-                let sql = root().join(crate::states::FOLDER).join(format!("{state}.sql"));
+                let sql = root()
+                    .join(crate::states::FOLDER)
+                    .join(format!("{state}.sql"));
                 assert!(sql.exists(), "{}: no state {state}", file.name);
             }
         }
