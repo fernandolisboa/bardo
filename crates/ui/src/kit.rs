@@ -50,6 +50,8 @@ mod line;
 mod miniature;
 #[cfg(test)]
 pub(crate) mod paid_drawn;
+#[cfg(feature = "qa-plant")]
+pub mod plant;
 pub(crate) mod player;
 mod press;
 #[cfg(test)]

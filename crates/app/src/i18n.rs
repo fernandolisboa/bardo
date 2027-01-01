@@ -2203,6 +2203,11 @@ pub enum Text {
     PoseLookOne,
     PoseLookMany,
     PoseDrawnWith,
+    PoseModel,
+    PoseModelHint,
+    PoseModelNotCompared,
+    PoseNotCompared,
+    PoseKeepSettles,
     PoseLinked,
     PoseSaveFirst,
     PoseMissingKey,
@@ -10211,6 +10216,11 @@ impl Text {
             Text::PoseLookOne => "world.poses.look_one",
             Text::PoseLookMany => "world.poses.look_many",
             Text::PoseDrawnWith => "world.poses.drawn_with",
+            Text::PoseModel => "world.poses.model",
+            Text::PoseModelHint => "world.poses.model_hint",
+            Text::PoseModelNotCompared => "world.poses.model_not_compared",
+            Text::PoseNotCompared => "world.poses.not_compared",
+            Text::PoseKeepSettles => "world.poses.keep_settles",
             Text::PoseLinked => "world.poses.linked",
             Text::PoseSaveFirst => "world.poses.save_first",
             Text::PoseMissingKey => "world.poses.missing_key",
@@ -16187,6 +16197,8 @@ impl Catalog {
                 .unwrap_or_else(|e| panic!("locales/{language}.toml is invalid: {e}"));
             let mut strings = BTreeMap::new();
             flatten("", &table, &mut strings);
+            #[cfg(feature = "qa-plant")]
+            crate::plant::texts(&mut strings);
             Arc::new(strings)
         });
         Self {
@@ -16222,6 +16234,8 @@ impl Catalog {
     /// instead of blank.
     pub fn get(&self, text: Text) -> Cow<'_, str> {
         let key = text.key();
+        #[cfg(feature = "qa-plant")]
+        crate::plant::asked(&key);
         match self.strings.get(key.as_ref()) {
             Some(text) if text.contains(TEXT_PROVIDER) => {
                 Cow::Owned(text.replace(TEXT_PROVIDER, self.who_writes()))
@@ -16259,6 +16273,8 @@ impl Catalog {
             }
         }
         out.push_str(rest);
+        #[cfg(feature = "qa-plant")]
+        let out = crate::plant::value(out);
         out
     }
 
@@ -17898,6 +17914,11 @@ pub(crate) mod tests {
             Text::PoseLookOne,
             Text::PoseLookMany,
             Text::PoseDrawnWith,
+            Text::PoseModel,
+            Text::PoseModelHint,
+            Text::PoseModelNotCompared,
+            Text::PoseNotCompared,
+            Text::PoseKeepSettles,
             Text::PoseLinked,
             Text::PoseSaveFirst,
             Text::PoseMissingKey,

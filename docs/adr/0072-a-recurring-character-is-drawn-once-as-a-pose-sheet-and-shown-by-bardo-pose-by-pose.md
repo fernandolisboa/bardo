@@ -22,7 +22,7 @@ The spike drew five characters in three styles. Asked for one pose at a time wit
 4. **Bardo moves the mouth, on the computer**, from the word timings, tempered by loudness, in steps of a twelfth of a second. No model animates the character, and no frame of it reaches one.
 5. **`character` is a design of composed scenes, in format 2.** It names a sheet and the keys of its poses, each on a word of the narration, with up to three lines of text beside it and a place's picture or the graphics behind. The other designs stay in format 1, so older versions of Bardo still read them. Composing stays free, with no key, budget or consent.
 6. **What was drawn does not change by itself.** A sheet outlives a change of the character's description and of the visual style, and is marked. A scene names its sheet, so it never changes face because a style changed. A video that went out keeps the pictures it was made with, as it keeps its graphics, and no picture's file goes while a scene, a render or such a video shows it.
-7. **One model draws a whole sheet, and only a model shown to hold a character is offered.** Today that is Nano Banana 3, asked through Google's Interactions API with storage off. The others wait for a comparison with real keys.
+7. **One model draws a whole sheet; the user picks it at the first pose, among those that draw on a see-through ground, and one nobody has compared says so there.** Every sheet starts on Nano Banana 3, which the spike showed to hold a character, asked through Google's Interactions API with storage off. OpenAI's GPT Image 2.6 Sunburst and Flare are offered beside it since #828, not compared yet; the capture run compares them, and one that does not hold a character is taken out of the catalog, its sheets staying in use. (Amended on 2027-01-01. This point first offered only a model already shown to hold a character. Waiting for a paid comparison kept a working choice from a user who pays for each picture and sees it before the next, and the cost of a poor model is a first pose or two.)
 8. **The planner may propose a posed character only from *Who appears***, under *Propose composed scenes*, and never flips it or picks a sheet.
 
 ## Consequences
@@ -30,7 +30,7 @@ The spike drew five characters in three styles. Asked for one pose at a time wit
 - A channel can have a face in every video for the price of about eight scene pictures, paid once. Showing it more often costs nothing.
 - `bardo-media` draws pictures inside a design for the first time, and a composed clip is no longer still once its texts settled, so these clips take longer to make than the others.
 - The character stands, gestures and talks. It does not walk, blink or act; an action stays a drawn scene, and the portrait given to both keeps them alike only as far as the model does.
-- A user with no Gemini key cannot draw a sheet until the later slice, which may find no other model that works.
+- A user with no Gemini key can draw a sheet on an OpenAI key, with a model whose hold on a character is not known yet.
 - A user who changes style draws a new sheet for the new one, or keeps the old face on purpose.
 - The World gains files that must outlive their place in it, and links from scenes, renders and published videos that say for how long. A channel no longer moves to another project while its scenes show a character of the one it leaves.
 - The mouth follows the narration as it was read. A cut that moves one from the other breaks it, and Bardo says so rather than drawing the clip again for each cut.
