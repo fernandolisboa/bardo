@@ -84,12 +84,12 @@ harness = ["machine", "wait", "4"]
 [[journey.step]]
 do = "Review the install"
 click = { name = "Install…", role = "button" }
-until = [{ shows = { name = "Install and restart", role = "button" } }]
+until = [{ off = { name = "Install and restart", role = "button" } }]
 
 [[journey.step]]
-do = "Install"
-click = { name = "Install and restart", role = "button" }
-until = [{ shows = { name = "Another Bardo window is open. Close it, then install." } }]
+do = "Roll to what stands in the way"
+wheel = { over = { name = "Check now", role = "button" }, notches = -20 }
+only_the_picture = "the question and its buttons are in view"
 evidence = [{ check = "S1.07" }]
 
 [[journey.step]]
