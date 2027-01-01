@@ -485,21 +485,6 @@ hover = { name = "Use the cutout", role = "button" }
 evidence = [{ check = "Q300.03", expect = [{ shows = { name = "Use the cutout", role = "button" } }, { asked = "cutout-model", times = 0 }] }]
 
 [[journey.step]]
-do = "Open the project switcher"
-click = { name = "Switch project", role = "button" }
-until = [{ shows = { name = "New project…", role = "button" } }]
-
-[[journey.step]]
-do = "Open Product Ads"
-click = { name = "Product Ads", role = "radiobutton" }
-until = [{ hides = { name = "New project…", role = "button" } }]
-
-[[journey.step]]
-do = "Open Products"
-click = { name = "Products", role = "tabitem" }
-until = [{ chosen = { name = "Products", role = "tabitem" } }]
-
-[[journey.step]]
 do = "Start another product"
 click = { name = "New product", role = "button" }
 until = [{ shows = { name = "Create product", role = "button" } }]

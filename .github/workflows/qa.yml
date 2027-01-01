@@ -147,6 +147,27 @@ jobs:
             crates/ai/tests/fixtures
             crates/banks/fixtures
             crates/publish/tests/fixtures
+            crates/vision
+      # 90 MB, in no commit: `e2e/qa/cassettes/products.toml` plays its
+      # download from here.
+      - name: Cache the model that cuts a product out
+        uses: actions/cache@v4
+        with:
+          path: .models
+          key: cutout-${{ hashFiles('crates/vision/cutout.toml') }}
+      - name: Fetch it from Bardo's release
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $pin = Get-Content -Raw crates/vision/cutout.toml
+          $file = [regex]::Match($pin, '(?m)^file = "(.+)"').Groups[1].Value
+          $mirror = [regex]::Match($pin, '(?m)^mirror = "(.+)"').Groups[1].Value
+          $wanted = [regex]::Match($pin.Substring($pin.IndexOf('[[model]]')), '(?m)^sha256 = "(.+)"').Groups[1].Value
+          if (-not (Test-Path ".models/$file")) {
+            New-Item -ItemType Directory -Force .models | Out-Null
+            Invoke-WebRequest "$mirror/$file" -OutFile ".models/$file" -MaximumRetryCount 5 -RetryIntervalSec 10
+          }
+          if ((Get-FileHash ".models/$file" -Algorithm SHA256).Hash -ne $wanted) { throw "$file is not the one cutout.toml pins" }
       - uses: actions/download-artifact@v4
         with:
           name: qa-build

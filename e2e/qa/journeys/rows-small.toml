@@ -18,48 +18,22 @@ harness = ["look", "phosphor", "bancada", "pt-BR", "100"]
 [[journey.step]]
 do = "Open it again"
 bardo = "open"
-until = [{ shows = { name = "Configurações", role = "tabitem" } }]
+until = [{ shows = { name = "Ajuda", role = "button" } }]
 
 [[journey.step]]
-do = "Point at Ideias"
-hover = { name = "Ideias", role = "tabitem" }
-until = [{ shows = { role = "tooltip" } }]
-evidence = [{ check = "S12.90" }]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Buscar ou ir para…", role = "edit" } }]
 
 [[journey.step]]
-do = "Point at Vídeos"
-hover = { name = "Vídeos", role = "tabitem" }
-until = [{ shows = { role = "tooltip" } }]
-evidence = [{ check = "S12.90" }]
-
-[[journey.step]]
-do = "Point at Produtos"
-hover = { name = "Produtos", role = "tabitem" }
-until = [{ shows = { role = "tooltip" } }]
-evidence = [{ check = "S12.90" }]
-
-[[journey.step]]
-do = "Point at Desempenho"
-hover = { name = "Desempenho", role = "tabitem" }
-until = [{ shows = { role = "tooltip" } }]
-evidence = [{ check = "S12.90" }]
-
-[[journey.step]]
-do = "Point at Guia"
-hover = { name = "Guia", role = "tabitem" }
-until = [{ shows = { role = "tooltip" } }]
-evidence = [{ check = "S12.90" }]
-
-[[journey.step]]
-do = "Point at Configurações"
-hover = { name = "Configurações", role = "tabitem" }
-until = [{ shows = { role = "tooltip" } }]
-evidence = [{ check = "S12.90" }]
+do = "Write “Custos”"
+type = "Custos"
+until = [{ shows = { name = "Custos", nth = 1, role = "text" } }, { hides = { name = "Mundo", role = "text" } }]
 
 [[journey.step]]
 do = "Open Custos"
-click = { name = "Custos", role = "tabitem" }
-until = [{ chosen = { name = "Custos", role = "tabitem" } }]
+press = "enter"
+until = [{ hides = { name = "Buscar ou ir para…", role = "edit" } }]
 evidence = [{ check = "N01.01" }]
 
 [[journey.step]]
@@ -69,9 +43,19 @@ hover = { name = "Projeto", role = "combobox" }
 evidence = [{ check = "N01.01" }]
 
 [[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Buscar ou ir para…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “Canais e contas”"
+type = "Canais e contas"
+until = [{ shows = { name = "Canais e contas", nth = 1, role = "text" } }, { hides = { name = "Mundo", role = "text" } }]
+
+[[journey.step]]
 do = "Open Canais e contas"
-click = { name = "Canais e contas", role = "tabitem" }
-until = [{ chosen = { name = "Canais e contas", role = "tabitem" } }]
+press = "enter"
+until = [{ hides = { name = "Buscar ou ir para…", role = "edit" } }]
 
 [[journey.step]]
 do = "Open its accounts"
@@ -80,15 +64,35 @@ until = [{ chosen = { name = "Contas", role = "tabitem" } }]
 evidence = [{ check = "N01.01" }]
 
 [[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Buscar ou ir para…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “Produtos”"
+type = "Produtos"
+until = [{ shows = { name = "Produtos", nth = 1, role = "text" } }, { hides = { name = "Mundo", role = "text" } }]
+
+[[journey.step]]
 do = "Open Produtos"
-click = { name = "Produtos", role = "tabitem" }
-until = [{ chosen = { name = "Produtos", role = "tabitem" } }]
+press = "enter"
+until = [{ hides = { name = "Buscar ou ir para…", role = "edit" } }]
 evidence = [{ check = "N01.01" }]
 
 [[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Buscar ou ir para…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “Ideias”"
+type = "Ideias"
+until = [{ shows = { name = "Ideias", nth = 1, role = "text" } }, { hides = { name = "Mundo", role = "text" } }]
+
+[[journey.step]]
 do = "Open Ideias"
-click = { name = "Ideias", role = "tabitem" }
-until = [{ chosen = { name = "Ideias", role = "tabitem" } }]
+press = "enter"
+until = [{ hides = { name = "Buscar ou ir para…", role = "edit" } }]
 
 [[journey.step]]
 do = "Open Pesquisa"
@@ -97,9 +101,19 @@ until = [{ chosen = { name = "Pesquisa", role = "tabitem" } }]
 evidence = [{ check = "N01.01" }]
 
 [[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Buscar ou ir para…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “Vídeos”"
+type = "Vídeos"
+until = [{ shows = { name = "Vídeos", nth = 1, role = "text" } }, { hides = { name = "Mundo", role = "text" } }]
+
+[[journey.step]]
 do = "Open Vídeos"
-click = { name = "Vídeos", role = "tabitem" }
-until = [{ chosen = { name = "Vídeos", role = "tabitem" } }]
+press = "enter"
+until = [{ hides = { name = "Buscar ou ir para…", role = "edit" } }]
 
 [[journey.step]]
 do = "Look at the list"
@@ -125,15 +139,96 @@ until = [{ chosen = { starts = "Clipes ·", role = "tabitem" } }]
 evidence = [{ check = "N01.01" }]
 
 [[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Buscar ou ir para…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “Tarefas”"
+type = "Tarefas"
+until = [{ shows = { name = "Tarefas", nth = 1, role = "text" } }, { hides = { name = "Mundo", role = "text" } }]
+
+[[journey.step]]
 do = "Open Tarefas"
-click = { name = "Tarefas", role = "tabitem" }
-until = [{ shows = { name = "Tour deste painel", role = "button" } }]
+press = "enter"
+until = [{ hides = { name = "Buscar ou ir para…", role = "edit" } }]
 evidence = [{ check = "N01.01" }]
 
 [[journey.step]]
-do = "Close it"
-click = { name = "Tarefas", role = "tabitem" }
-until = [{ hides = { name = "Tour deste painel", role = "button" } }]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Buscar ou ir para…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “Tarefas”"
+type = "Tarefas"
+until = [{ shows = { name = "Tarefas", nth = 1, role = "text" } }, { hides = { name = "Mundo", role = "text" } }]
+
+[[journey.step]]
+do = "Open Tarefas"
+press = "enter"
+until = [{ hides = { name = "Buscar ou ir para…", role = "edit" } }]
+
+[[journey.step]]
+do = "Point at Ideias"
+hover = { name = "Ideias", role = "tabitem" }
+until = [{ shows = { role = "tooltip" } }]
+evidence = [{ check = "S12.90" }]
+
+[[journey.step]]
+do = "Point at the page"
+hover = { role = "window", at = [0.6, 0.5] }
+until = [{ hides = { role = "tooltip" } }]
+
+[[journey.step]]
+do = "Point at Vídeos"
+hover = { name = "Vídeos", role = "tabitem" }
+until = [{ shows = { role = "tooltip" } }]
+evidence = [{ check = "S12.90" }]
+
+[[journey.step]]
+do = "Point at the page"
+hover = { role = "window", at = [0.6, 0.5] }
+until = [{ hides = { role = "tooltip" } }]
+
+[[journey.step]]
+do = "Point at Produtos"
+hover = { name = "Produtos", role = "tabitem" }
+until = [{ shows = { role = "tooltip" } }]
+evidence = [{ check = "S12.90" }]
+
+[[journey.step]]
+do = "Point at the page"
+hover = { role = "window", at = [0.6, 0.5] }
+until = [{ hides = { role = "tooltip" } }]
+
+[[journey.step]]
+do = "Point at Desempenho"
+hover = { name = "Desempenho", role = "tabitem" }
+until = [{ shows = { role = "tooltip" } }]
+evidence = [{ check = "S12.90" }]
+
+[[journey.step]]
+do = "Point at the page"
+hover = { role = "window", at = [0.6, 0.5] }
+until = [{ hides = { role = "tooltip" } }]
+
+[[journey.step]]
+do = "Point at Guia"
+hover = { name = "Guia", role = "tabitem" }
+until = [{ shows = { role = "tooltip" } }]
+evidence = [{ check = "S12.90" }]
+
+[[journey.step]]
+do = "Point at the page"
+hover = { role = "window", at = [0.6, 0.5] }
+until = [{ hides = { role = "tooltip" } }]
+
+[[journey.step]]
+do = "Point at Configurações"
+hover = { name = "Configurações", role = "tabitem" }
+until = [{ shows = { role = "tooltip" } }]
+evidence = [{ check = "S12.90" }]
 
 [[journey]]
 id = "rows-small-palco"
@@ -150,48 +245,22 @@ harness = ["look", "phosphor-light", "palco", "pt-BR", "100"]
 [[journey.step]]
 do = "Open it again"
 bardo = "open"
-until = [{ shows = { name = "Configurações", role = "tabitem" } }]
+until = [{ shows = { name = "Ajuda", role = "button" } }]
 
 [[journey.step]]
-do = "Point at Ideias"
-hover = { name = "Ideias", role = "tabitem" }
-until = [{ shows = { role = "tooltip" } }]
-evidence = [{ check = "S12.90" }]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Buscar ou ir para…", role = "edit" } }]
 
 [[journey.step]]
-do = "Point at Vídeos"
-hover = { name = "Vídeos", role = "tabitem" }
-until = [{ shows = { role = "tooltip" } }]
-evidence = [{ check = "S12.90" }]
-
-[[journey.step]]
-do = "Point at Produtos"
-hover = { name = "Produtos", role = "tabitem" }
-until = [{ shows = { role = "tooltip" } }]
-evidence = [{ check = "S12.90" }]
-
-[[journey.step]]
-do = "Point at Desempenho"
-hover = { name = "Desempenho", role = "tabitem" }
-until = [{ shows = { role = "tooltip" } }]
-evidence = [{ check = "S12.90" }]
-
-[[journey.step]]
-do = "Point at Guia"
-hover = { name = "Guia", role = "tabitem" }
-until = [{ shows = { role = "tooltip" } }]
-evidence = [{ check = "S12.90" }]
-
-[[journey.step]]
-do = "Point at Configurações"
-hover = { name = "Configurações", role = "tabitem" }
-until = [{ shows = { role = "tooltip" } }]
-evidence = [{ check = "S12.90" }]
+do = "Write “Custos”"
+type = "Custos"
+until = [{ shows = { name = "Custos", nth = 1, role = "text" } }, { hides = { name = "Mundo", role = "text" } }]
 
 [[journey.step]]
 do = "Open Custos"
-click = { name = "Custos", role = "tabitem" }
-until = [{ chosen = { name = "Custos", role = "tabitem" } }]
+press = "enter"
+until = [{ hides = { name = "Buscar ou ir para…", role = "edit" } }]
 evidence = [{ check = "N01.01" }]
 
 [[journey.step]]
@@ -201,9 +270,19 @@ hover = { name = "Projeto", role = "combobox" }
 evidence = [{ check = "N01.01" }]
 
 [[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Buscar ou ir para…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “Canais e contas”"
+type = "Canais e contas"
+until = [{ shows = { name = "Canais e contas", nth = 1, role = "text" } }, { hides = { name = "Mundo", role = "text" } }]
+
+[[journey.step]]
 do = "Open Canais e contas"
-click = { name = "Canais e contas", role = "tabitem" }
-until = [{ chosen = { name = "Canais e contas", role = "tabitem" } }]
+press = "enter"
+until = [{ hides = { name = "Buscar ou ir para…", role = "edit" } }]
 
 [[journey.step]]
 do = "Open its accounts"
@@ -212,15 +291,35 @@ until = [{ chosen = { name = "Contas", role = "tabitem" } }]
 evidence = [{ check = "N01.01" }]
 
 [[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Buscar ou ir para…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “Produtos”"
+type = "Produtos"
+until = [{ shows = { name = "Produtos", nth = 1, role = "text" } }, { hides = { name = "Mundo", role = "text" } }]
+
+[[journey.step]]
 do = "Open Produtos"
-click = { name = "Produtos", role = "tabitem" }
-until = [{ chosen = { name = "Produtos", role = "tabitem" } }]
+press = "enter"
+until = [{ hides = { name = "Buscar ou ir para…", role = "edit" } }]
 evidence = [{ check = "N01.01" }]
 
 [[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Buscar ou ir para…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “Ideias”"
+type = "Ideias"
+until = [{ shows = { name = "Ideias", nth = 1, role = "text" } }, { hides = { name = "Mundo", role = "text" } }]
+
+[[journey.step]]
 do = "Open Ideias"
-click = { name = "Ideias", role = "tabitem" }
-until = [{ chosen = { name = "Ideias", role = "tabitem" } }]
+press = "enter"
+until = [{ hides = { name = "Buscar ou ir para…", role = "edit" } }]
 
 [[journey.step]]
 do = "Open Pesquisa"
@@ -229,9 +328,19 @@ until = [{ chosen = { name = "Pesquisa", role = "tabitem" } }]
 evidence = [{ check = "N01.01" }]
 
 [[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Buscar ou ir para…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “Vídeos”"
+type = "Vídeos"
+until = [{ shows = { name = "Vídeos", nth = 1, role = "text" } }, { hides = { name = "Mundo", role = "text" } }]
+
+[[journey.step]]
 do = "Open Vídeos"
-click = { name = "Vídeos", role = "tabitem" }
-until = [{ chosen = { name = "Vídeos", role = "tabitem" } }]
+press = "enter"
+until = [{ hides = { name = "Buscar ou ir para…", role = "edit" } }]
 
 [[journey.step]]
 do = "Go back to the list"
@@ -262,15 +371,96 @@ until = [{ chosen = { starts = "Clipes ·", role = "tabitem" } }]
 evidence = [{ check = "N01.01" }]
 
 [[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Buscar ou ir para…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “Tarefas”"
+type = "Tarefas"
+until = [{ shows = { name = "Tarefas", nth = 1, role = "text" } }, { hides = { name = "Mundo", role = "text" } }]
+
+[[journey.step]]
 do = "Open Tarefas"
-click = { name = "Tarefas", role = "tabitem" }
-until = [{ shows = { name = "Tour deste painel", role = "button" } }]
+press = "enter"
+until = [{ hides = { name = "Buscar ou ir para…", role = "edit" } }]
 evidence = [{ check = "N01.01" }]
 
 [[journey.step]]
-do = "Close it"
-click = { name = "Tarefas", role = "tabitem" }
-until = [{ hides = { name = "Tour deste painel", role = "button" } }]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Buscar ou ir para…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “Tarefas”"
+type = "Tarefas"
+until = [{ shows = { name = "Tarefas", nth = 1, role = "text" } }, { hides = { name = "Mundo", role = "text" } }]
+
+[[journey.step]]
+do = "Open Tarefas"
+press = "enter"
+until = [{ hides = { name = "Buscar ou ir para…", role = "edit" } }]
+
+[[journey.step]]
+do = "Point at Ideias"
+hover = { name = "Ideias", role = "tabitem" }
+until = [{ shows = { role = "tooltip" } }]
+evidence = [{ check = "S12.90" }]
+
+[[journey.step]]
+do = "Point at the page"
+hover = { role = "window", at = [0.6, 0.5] }
+until = [{ hides = { role = "tooltip" } }]
+
+[[journey.step]]
+do = "Point at Vídeos"
+hover = { name = "Vídeos", role = "tabitem" }
+until = [{ shows = { role = "tooltip" } }]
+evidence = [{ check = "S12.90" }]
+
+[[journey.step]]
+do = "Point at the page"
+hover = { role = "window", at = [0.6, 0.5] }
+until = [{ hides = { role = "tooltip" } }]
+
+[[journey.step]]
+do = "Point at Produtos"
+hover = { name = "Produtos", role = "tabitem" }
+until = [{ shows = { role = "tooltip" } }]
+evidence = [{ check = "S12.90" }]
+
+[[journey.step]]
+do = "Point at the page"
+hover = { role = "window", at = [0.6, 0.5] }
+until = [{ hides = { role = "tooltip" } }]
+
+[[journey.step]]
+do = "Point at Desempenho"
+hover = { name = "Desempenho", role = "tabitem" }
+until = [{ shows = { role = "tooltip" } }]
+evidence = [{ check = "S12.90" }]
+
+[[journey.step]]
+do = "Point at the page"
+hover = { role = "window", at = [0.6, 0.5] }
+until = [{ hides = { role = "tooltip" } }]
+
+[[journey.step]]
+do = "Point at Guia"
+hover = { name = "Guia", role = "tabitem" }
+until = [{ shows = { role = "tooltip" } }]
+evidence = [{ check = "S12.90" }]
+
+[[journey.step]]
+do = "Point at the page"
+hover = { role = "window", at = [0.6, 0.5] }
+until = [{ hides = { role = "tooltip" } }]
+
+[[journey.step]]
+do = "Point at Configurações"
+hover = { name = "Configurações", role = "tabitem" }
+until = [{ shows = { role = "tooltip" } }]
+evidence = [{ check = "S12.90" }]
 
 [[journey]]
 id = "rows-small-caderno"
@@ -287,48 +477,22 @@ harness = ["look", "phosphor", "caderno", "pt-BR", "100"]
 [[journey.step]]
 do = "Open it again"
 bardo = "open"
-until = [{ shows = { name = "Configurações", role = "tabitem" } }]
+until = [{ shows = { name = "Ajuda", role = "button" } }]
 
 [[journey.step]]
-do = "Point at Ideias"
-hover = { name = "Ideias", role = "tabitem" }
-until = [{ shows = { role = "tooltip" } }]
-evidence = [{ check = "S12.90" }]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Buscar ou ir para…", role = "edit" } }]
 
 [[journey.step]]
-do = "Point at Vídeos"
-hover = { name = "Vídeos", role = "tabitem" }
-until = [{ shows = { role = "tooltip" } }]
-evidence = [{ check = "S12.90" }]
-
-[[journey.step]]
-do = "Point at Produtos"
-hover = { name = "Produtos", role = "tabitem" }
-until = [{ shows = { role = "tooltip" } }]
-evidence = [{ check = "S12.90" }]
-
-[[journey.step]]
-do = "Point at Desempenho"
-hover = { name = "Desempenho", role = "tabitem" }
-until = [{ shows = { role = "tooltip" } }]
-evidence = [{ check = "S12.90" }]
-
-[[journey.step]]
-do = "Point at Guia"
-hover = { name = "Guia", role = "tabitem" }
-until = [{ shows = { role = "tooltip" } }]
-evidence = [{ check = "S12.90" }]
-
-[[journey.step]]
-do = "Point at Configurações"
-hover = { name = "Configurações", role = "tabitem" }
-until = [{ shows = { role = "tooltip" } }]
-evidence = [{ check = "S12.90" }]
+do = "Write “Custos”"
+type = "Custos"
+until = [{ shows = { name = "Custos", nth = 1, role = "text" } }, { hides = { name = "Mundo", role = "text" } }]
 
 [[journey.step]]
 do = "Open Custos"
-click = { name = "Custos", role = "tabitem" }
-until = [{ chosen = { name = "Custos", role = "tabitem" } }]
+press = "enter"
+until = [{ hides = { name = "Buscar ou ir para…", role = "edit" } }]
 evidence = [{ check = "N01.01" }]
 
 [[journey.step]]
@@ -338,9 +502,19 @@ hover = { name = "Projeto", role = "combobox" }
 evidence = [{ check = "N01.01" }]
 
 [[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Buscar ou ir para…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “Canais e contas”"
+type = "Canais e contas"
+until = [{ shows = { name = "Canais e contas", nth = 1, role = "text" } }, { hides = { name = "Mundo", role = "text" } }]
+
+[[journey.step]]
 do = "Open Canais e contas"
-click = { name = "Canais e contas", role = "tabitem" }
-until = [{ chosen = { name = "Canais e contas", role = "tabitem" } }]
+press = "enter"
+until = [{ hides = { name = "Buscar ou ir para…", role = "edit" } }]
 
 [[journey.step]]
 do = "Open its accounts"
@@ -349,15 +523,35 @@ until = [{ chosen = { name = "Contas", role = "tabitem" } }]
 evidence = [{ check = "N01.01" }]
 
 [[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Buscar ou ir para…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “Produtos”"
+type = "Produtos"
+until = [{ shows = { name = "Produtos", nth = 1, role = "text" } }, { hides = { name = "Mundo", role = "text" } }]
+
+[[journey.step]]
 do = "Open Produtos"
-click = { name = "Produtos", role = "tabitem" }
-until = [{ chosen = { name = "Produtos", role = "tabitem" } }]
+press = "enter"
+until = [{ hides = { name = "Buscar ou ir para…", role = "edit" } }]
 evidence = [{ check = "N01.01" }]
 
 [[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Buscar ou ir para…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “Ideias”"
+type = "Ideias"
+until = [{ shows = { name = "Ideias", nth = 1, role = "text" } }, { hides = { name = "Mundo", role = "text" } }]
+
+[[journey.step]]
 do = "Open Ideias"
-click = { name = "Ideias", role = "tabitem" }
-until = [{ chosen = { name = "Ideias", role = "tabitem" } }]
+press = "enter"
+until = [{ hides = { name = "Buscar ou ir para…", role = "edit" } }]
 
 [[journey.step]]
 do = "Open Pesquisa"
@@ -366,9 +560,19 @@ until = [{ chosen = { name = "Pesquisa", role = "tabitem" } }]
 evidence = [{ check = "N01.01" }]
 
 [[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Buscar ou ir para…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “Vídeos”"
+type = "Vídeos"
+until = [{ shows = { name = "Vídeos", nth = 1, role = "text" } }, { hides = { name = "Mundo", role = "text" } }]
+
+[[journey.step]]
 do = "Open Vídeos"
-click = { name = "Vídeos", role = "tabitem" }
-until = [{ chosen = { name = "Vídeos", role = "tabitem" } }]
+press = "enter"
+until = [{ hides = { name = "Buscar ou ir para…", role = "edit" } }]
 
 [[journey.step]]
 do = "Go back to the list"
@@ -399,12 +603,43 @@ until = [{ chosen = { starts = "Clipes ·", role = "tabitem" } }]
 evidence = [{ check = "N01.01" }]
 
 [[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Buscar ou ir para…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “Tarefas”"
+type = "Tarefas"
+until = [{ shows = { name = "Tarefas", nth = 1, role = "text" } }, { hides = { name = "Mundo", role = "text" } }]
+
+[[journey.step]]
 do = "Open Tarefas"
-click = { name = "Tarefas", role = "tabitem" }
-until = [{ shows = { name = "Tour deste painel", role = "button" } }]
+press = "enter"
+until = [{ hides = { name = "Buscar ou ir para…", role = "edit" } }]
 evidence = [{ check = "N01.01" }]
 
 [[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Buscar ou ir para…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “Tarefas”"
+type = "Tarefas"
+until = [{ shows = { name = "Tarefas", nth = 1, role = "text" } }, { hides = { name = "Mundo", role = "text" } }]
+
+[[journey.step]]
+do = "Open Tarefas"
+press = "enter"
+until = [{ hides = { name = "Buscar ou ir para…", role = "edit" } }]
+
+[[journey.step]]
+do = "Open the navigation"
+click = { name = "Abrir a navegação", role = "button" }
+until = [{ shows = { name = "Fechar a navegação", role = "button" } }]
+evidence = [{ check = "S12.90" }]
+
+[[journey.step]]
 do = "Close it"
-click = { name = "Tarefas", role = "tabitem" }
-until = [{ hides = { name = "Tour deste painel", role = "button" } }]
+click = { name = "Fechar a navegação", role = "button" }
+until = [{ hides = { name = "Fechar a navegação", role = "button" } }]
