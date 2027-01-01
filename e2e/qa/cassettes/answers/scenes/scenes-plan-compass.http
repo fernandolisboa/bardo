@@ -1,0 +1,120 @@
+HTTP/2 200
+content-type: text/event-stream; charset=utf-8
+
+event: message_start
+data: {"type":"message_start","message":{"id":"msg_01ScenesPlanCompass","type":"message","role":"assistant","model":"claude-opus-5-6","content":[],"stop_reason":null,"stop_sequence":null,"usage":{"input_tokens":1460,"cache_creation_input_tokens":0,"cache_read_input_tokens":0,"output_tokens":1}}}
+
+event: content_block_start
+data: {"type":"content_block_start","index":0,"content_block":{"type":"text","text":""}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"{\"story\": \"An engineer keeps a compass beside her mug, and f"}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"inds her way back to a lost probe.\", \"cast\": [{\"name\": \"the "}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"engineer\", \"description\": \"a woman of about fifty with grey "}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"hair in a bun, round glasses, a thin face, a beige cardigan "}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"over a white blouse\"}], \"places\": [{\"name\": \"the control roo"}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"m\", \"description\": \"a low control room of 1977 at night: two"}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":" rows of consoles with round green screens, a wall clock, on"}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"e desk lamp\"}], \"props\": [{\"name\": \"Brass compass\", \"descrip"}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"tion\": \"a brass compass\"}, {\"name\": \"the blue mug\", \"descrip"}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"tion\": \"a squat enamel mug, 9 cm tall, cobalt blue with a wh"}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"ite rim and a chip on the handle\"}], \"scenes\": [{\"first_sent"}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"ence\": 0, \"place\": -1, \"prompt\": \"A small probe rising over "}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"a dark launch pad, wide, from the ground\", \"cast\": [], \"moti"}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"on\": \"The camera tilts up slowly\", \"objects\": [], \"props\": ["}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"], \"continues\": false, \"camera\": {\"position\": \"\", \"lens\": \"\""}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":", \"move\": \"\", \"learns\": \"\"}}, {\"first_sentence\": 1, \"place\":"}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":" -1, \"prompt\": \"The probe seen from behind with Mars small b"}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"eyond its antenna\", \"cast\": [], \"motion\": \"Slow push in\", \"o"}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"bjects\": [], \"props\": [], \"continues\": false, \"camera\": {\"po"}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"sition\": \"\", \"lens\": \"\", \"move\": \"\", \"learns\": \"\"}}, {\"first"}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"_sentence\": 2, \"place\": 0, \"prompt\": \"the engineer leans ove"}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"r a round green screen that goes flat\", \"cast\": [0], \"motion"}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"\": \"She leans closer\", \"objects\": [1], \"props\": [1], \"contin"}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"ues\": false, \"camera\": {\"position\": \"\", \"lens\": \"\", \"move\": "}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"\"\", \"learns\": \"\"}}, {\"first_sentence\": 3, \"place\": 0, \"promp"}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"t\": \"the engineer alone at the consoles at night\", \"cast\": ["}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"0], \"motion\": \"She writes something down\", \"objects\": [], \"p"}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"rops\": [0, 1], \"continues\": false, \"camera\": {\"position\": \"\""}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":", \"lens\": \"\", \"move\": \"\", \"learns\": \"\"}}, {\"first_sentence\":"}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":" 4, \"place\": 0, \"prompt\": \"the engineer turns to the window "}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"at dawn, a thin line moving on the screen\", \"cast\": [0], \"mo"}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"tion\": \"She lifts her head\", \"objects\": [], \"props\": [0], \"c"}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"ontinues\": false, \"camera\": {\"position\": \"\", \"lens\": \"\", \"mo"}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"ve\": \"\", \"learns\": \"\"}}]}"}}
+
+event: content_block_stop
+data: {"type":"content_block_stop","index":0}
+
+event: message_delta
+data: {"type":"message_delta","delta":{"stop_reason":"end_turn","stop_sequence":null},"usage":{"output_tokens":821}}
+
+event: message_stop
+data: {"type":"message_stop"}
+

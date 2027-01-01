@@ -27,6 +27,13 @@ CALLS = {
     "check of a custom scene": ("was written under the contract above and filmed", "right"),
 }
 
+# Of the journeys of the cast, the objects and the motion guides.
+CALLS.update({
+    "answer about Bardo": ("You answer questions about how to use Bardo", None),
+    "motion guide": ("You write motion guides for a video model", None),
+    "check of a motion guide": ("You check a motion guide you wrote", "fits"),
+})
+
 
 # The narration of "The probe that never came back" has five sentences.
 
@@ -132,6 +139,82 @@ LAMP = {
         scene(4, "The lamp and the call to action", kind="end_card", product_image=0),
     ],
 }
+
+
+# --- Characters, objects, sheets and motion guides (#1048) ---
+
+HEADPHONES = {"name": "the headphones", "description": "heavy black headphones of the seventies with a coiled grey cord and a dent in the left cup"}
+NOTEBOOK = {"name": "the notebook", "description": "a thick green notebook with a cloth spine and a pencil tied to it with string"}
+RADIO = {"name": "the radio", "description": "a small cream radio with one round dial and a bent antenna"}
+CLOCK = {"name": "the wall clock", "description": "a round white wall clock with black hands and a crack at the two"}
+COMPASS = {"name": "Brass compass", "description": "a brass compass"}
+
+
+def told_by_her(story, props, shown, **more):
+    """The engineer's story with `props`, each scene showing those of `shown`."""
+    scenes = [
+        scene(0, "A small probe rising over a dark launch pad, wide, from the ground", "The camera tilts up slowly"),
+        scene(1, "The probe seen from behind with Mars small beyond its antenna"),
+        scene(2, "the engineer leans over a round green screen that goes flat", "She leans closer", cast=[0], place=0),
+        scene(3, "the engineer alone at the consoles at night", "She writes something down", cast=[0], place=0),
+        scene(4, "the engineer turns to the window at dawn, a thin line moving on the screen", "She lifts her head", cast=[0], place=0),
+    ]
+    for at, numbers in shown.items():
+        scenes[at]["props"] = numbers
+    for at, numbers in more.get("fixed", {}).items():
+        scenes[at]["objects"] = numbers
+    return {"story": story, "cast": [ENGINEER], "places": [ROOM], "props": props, "scenes": scenes}
+
+
+# Five things that come back, one more than a video keeps, and four of them
+# in one scene, one more than a scene is drawn with.
+MANY_OBJECTS = told_by_her("An engineer listens for years, with the same few things on her desk.",
+                           [MUG, HEADPHONES, NOTEBOOK, RADIO, CLOCK], {2: [0, 1], 3: [0, 1, 2, 3], 4: [0, 2, 3, 4]})
+# The compass is an object of the World that the video picked: named again
+# among the objects that come back, and by its number in the third scene.
+WITH_COMPASS = told_by_her("An engineer keeps a compass beside her mug, and finds her way back to a lost probe.",
+                           [COMPASS, MUG], {2: [1], 3: [0, 1], 4: [0]}, fixed={2: [1]})
+
+# The ad again, with an object of its own that comes back beside the product.
+LAMP_WITH_NOTEBOOK = {**LAMP, "props": [{"name": "the open notebook", "description": "an open notebook with cream pages and a red ribbon"}],
+                      "scenes": [{**one, "props": [0]} if at < 2 else one for at, one in enumerate(LAMP["scenes"])]}
+
+# The character plan with ten scenes of hers, over ten sentences.
+TEN_CHARACTERS = {
+    "story": "Captain Vega tells the whole story herself.",
+    "cast": [], "places": [], "props": [],
+    "scenes": [scene(at, f"The captain at her console, moment {at + 1}", composed=character([("", "rest" if at % 2 else "explain")])) for at in range(10)],
+}
+
+
+def guide(first, second):
+    """A launch in two shots: wide, then close on the probe; `first` and `second` are the camera's lenses."""
+    key = lambda at, position, target, lens, **more: {"at": at, "position": position, "target": target, "lens": lens, **more}
+    still = lambda position, size: [{"at": 0, "position": position, "size": size}]
+    return {
+        "format": "bardo.motion-guide/1", "fps": 24,
+        "world": {"sky_low": [150, 156, 166], "sky_high": [70, 78, 96], "sun": [0.4, 0.8, 0.5]},
+        "shots": [
+            {"name": "Launch pad", "frames": 60, "camera": [key(0, [0, 1.2, 15], [0, 3, 0], first, ease="smooth"), key(59, [0, 1.2, 12], [0, 5, 0], first)]},
+            {"name": "The probe", "frames": 48, "camera": [key(0, [3, 7, 6], [0, 7.4, 0], second), key(47, [2, 9, 5], [0, 9.6, 0], second)]},
+        ],
+        "shapes": [
+            {"name": "ground", "kind": "box", "group": "ground", "color": "#7c8088", "keys": still([0, -0.1, 0], [60, 0.2, 60])},
+            {"name": "tower", "kind": "box", "group": "set", "color": "#9a5a4a", "keys": still([-2.2, 3.5, -1], [0.8, 7, 0.8])},
+            {"name": "rocket", "kind": "tube", "group": "lead", "color": "#e8e8e4",
+             "keys": [{"at": 0, "position": [0, 2.6, 0], "size": [0.7, 5, 0.5]}, {"at": 107, "position": [0, 5.6, 0]}]},
+            {"name": "probe", "kind": "box", "group": "lead", "color": "#d8a648", "keys": [{"at": 0, "position": [0, 5.5, 0], "size": [1, 0.8, 1]}, {"at": 107, "position": [0, 8.5, 0]}]},
+            {"name": "dish", "kind": "ball", "group": "lead", "color": "#f4f4f0", "keys": [{"at": 0, "position": [0, 6.2, 0], "size": [0.9, 0.3, 0.9]}, {"at": 107, "position": [0, 9.2, 0]}]},
+        ],
+    }
+
+
+GUIDE = guide(28, 50)
+# An answer of Ask Bardo whose step points at the motion guide of a scene.
+WHERE_GUIDE = {"kind": "answer", "reply": "On the clip of a scene, under Motion guide.", "steps": [
+    {"text": "Open a scene on the Clips stage and make its motion guide.", "place": "videos/clips", "anchor": "clip-motion-guide"}],
+    "sources": ["clips#motion-guide"], "look": []}
+FITS = {"fits": True, "note": "", "guide": ""}
 
 
 def note(at, kind, weight, what, why, mend, **more):
@@ -270,6 +353,17 @@ ANSWERS = [
     ("custom-wrong-still", "claude", "check of a custom scene", refused("The probe covers the end of the line.", FIRST_PAGE), 0),
 ]
 
+# Of the cast, the objects and the motion guides (#1048).
+ANSWERS += [
+    ("scenes-plan-objects", "claude", "scene plan", MANY_OBJECTS, 0),
+    ("scenes-plan-ad-notebook", "claude", "scene plan of an ad", LAMP_WITH_NOTEBOOK, 0),
+    ("scenes-plan-compass", "claude", "scene plan", WITH_COMPASS, 0),
+    ("scenes-plan-characters", "claude", "scene plan with composed scenes", TEN_CHARACTERS, 0),
+    ("guide-written", "claude", "motion guide", GUIDE, 0),
+    ("guide-asked", "claude", "answer about Bardo", WHERE_GUIDE, 0),
+    ("guide-fits", "claude", "check of a motion guide", FITS, 0),
+]
+
 
 # Pictures that take their time, and one the provider never heard of.
 PICTURE = """[[cassette]]
@@ -292,6 +386,53 @@ PICTURES = [
     ("scenes-picture-slow", "slowly", "how long a live call takes cannot be chosen", DRAWN + "wait_ms = 20000\n"),
     ("scenes-picture-unreachable", "out of reach", "a failure: a live call cannot be made to fail this way", 'fails = "not-sent"\n'),
 ]
+
+# Pictures told by what their prompt asks for: who and what comes back alone,
+# and the scenes that show them. `draw_cast.py` draws them.
+DRAWN_FOR = """[[cassette]]
+id = "{name}"
+call = "Gemini picture on Nano Banana 3, of {what}"
+origin = "written"
+capture = false
+why_not_captured = "same call as Nano Banana 3, with the picture of a journey"
+
+[[cassette.step]]
+method = "POST"
+host = "generativelanguage.googleapis.com"
+path = "/v1beta/models/gemini-nano-banana-3:generateContent"
+body = {{ "/contents/0/parts/0/text" = {{ contains = "{says}" }} }}
+answer = "crates/ai/tests/fixtures/gemini/generate-image-nano-banana-3.http"
+media = {{ file = "e2e/qa/cassettes/media/{file}.png", at = "/candidates/0/content/parts/2/inlineData/data" }}
+"""
+FIGURE = """[[cassette]]
+id = "cast-captain"
+call = "Gemini figure on a clear background, a captain whole"
+origin = "written"
+capture = false
+why_not_captured = "same call as gemini-figure, with the picture of a journey"
+
+[[cassette.step]]
+method = "POST"
+host = "generativelanguage.googleapis.com"
+path = "/v1beta/interactions"
+body = { "/model" = "gemini-nano-banana-3", "/response_format/type" = "image" }
+answer = "crates/ai/tests/fixtures/gemini-figures/drawn.http"
+media = { file = "e2e/qa/cassettes/media/cast-captain.png", at = "/steps/1/content/0/data" }
+"""
+CAST_PICTURES = [
+    ("cast-engineer", "the engineer alone", "A reference portrait of one character of a video, the engineer", "cast-engineer"),
+    ("cast-engineer-sheet", "the engineer from three sides", "A three-view reference sheet of one character of a video, the engineer", "cast-engineer-sheet"),
+    ("cast-mug", "the blue mug alone", "one object of a video, the blue mug: a squat enamel mug", "cast-mug"),
+    ("cast-mug-red", "the mug alone, red", "one object of a video, the blue mug: A squat red mug", "cast-mug-red"),
+    *((f"cast-{thing}", f"the {thing} alone", f"one object of a video, the {thing}", f"cast-{thing}") for thing in ("headphones", "notebook", "radio")),
+    ("cast-scene-both", "a scene with the blue mug and the brass compass", ": the blue mug, a squat enamel mug", "cast-scene-both"),
+    ("cast-scene-compass", "a scene with the brass compass", "Brass compass", "cast-scene-compass"),
+    ("cast-scene-words", "a scene with the mug from its description", "The recurring objects in this scene look like this:\\nthe blue mug", "cast-scene-words"),
+    ("cast-scene-red", "a scene with the red mug", ": the blue mug, A squat red mug", "cast-scene-red"),
+    ("cast-scene-blue", "a scene with the blue mug", ": the blue mug, a squat enamel mug", "cast-scene-blue"),
+    ("cast-scene-room", "a scene with no object that comes back", " ", "cast-scene-room"),
+]
+
 
 # The narration of the state `custom-in-cut`, read again: with its words, and
 # with one of them changed. The sound is the start of `voice-moon.mp3`.
@@ -341,8 +482,9 @@ def main():
         slowly = ", slowly" if wait else ""
         out.append(f'[[cassette]]\nid = "{name}"\ncall = "{texts.WHO[who]} {call}{slowly}"\norigin = "written"\ncapture = false\n'
                    f'why_not_captured = "the words of a journey: the call itself is captured once for each provider"\n\n[[cassette.step]]\n'
-                   f'{texts.request(who, call)}answer = "e2e/qa/cassettes/answers/scenes/{name}.http"\n' + (f"wait_ms = {wait}\n" if wait else ""))
+                   f'{texts.request(who, call).replace("claude-opus-", "claude-haiku-" if call == "answer about Bardo" else "claude-opus-")}answer = "e2e/qa/cassettes/answers/scenes/{name}.http"\n' + (f"wait_ms = {wait}\n" if wait else ""))
     out += [PICTURE.format(name=name, how=how, why=why, answer=answer) for name, how, why, answer in PICTURES]
+    out += [DRAWN_FOR.format(name=name, what=what, says=says, file=file) for name, what, says, file in CAST_PICTURES] + [FIGURE]
     for name, said in VOICES:
         (folder / f"{name}.http").write_text(spoken(said), newline="\n")
         out.append(VOICE.format(name=name, says=said[:38]))

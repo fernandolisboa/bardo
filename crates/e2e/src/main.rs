@@ -51,7 +51,7 @@ const USAGE: &str = "usage: bardo-e2e <state | save-keys | save-app-credentials 
                      | cassettes <list | pack <out> <id>[:plays]... | check <folder>> \
                      | capture <plan | prices | rehearse | run | gate | merge> \
                      | journeys <plan <out.json> <pass> <folder>... | report <folder>> \
-                     | look <theme> <style> <language> <size> | put <state>... \
+                     | look <theme> <style> <language> <size> | put <state>... | set-aside \
                      | query <sql> | held>";
 
 /// The channel and account names `seed-channel` makes, which a diagnostic
@@ -114,15 +114,20 @@ fn main() -> anyhow::Result<()> {
     if let ("put", names) = (command.as_str(), &args[1..])
         && !names.is_empty()
     {
-        let home = bardo_storage::data_home();
-        let places =
-            bardo_storage::folder_places(home, bardo_storage::default_projects_dir()?);
-        let videos = places.documents.map(|folder| folder.join(home.folder()));
         let out = states::put(
             &bardo_storage::default_database_path()?,
-            &videos.unwrap_or(places.old_media),
+            &projects_folder()?,
             Path::new("."),
             names,
+        )?;
+        println!("{}", serde_json::to_string_pretty(&out)?);
+        return Ok(());
+    }
+    // Leaves a closed Bardo as one never opened: no Bardo opens.
+    if let ("set-aside", []) = (command.as_str(), &args[1..]) {
+        let out = states::set_aside(
+            &bardo_storage::default_database_path()?,
+            &projects_folder()?,
         )?;
         println!("{}", serde_json::to_string_pretty(&out)?);
         return Ok(());
@@ -166,6 +171,14 @@ fn main() -> anyhow::Result<()> {
     };
     println!("{}", serde_json::to_string_pretty(&out)?);
     Ok(())
+}
+
+/// Where the folders of the projects are.
+fn projects_folder() -> anyhow::Result<PathBuf> {
+    let home = bardo_storage::data_home();
+    let places = bardo_storage::folder_places(home, bardo_storage::default_projects_dir()?);
+    let projects = places.documents.map(|folder| folder.join(home.folder()));
+    Ok(projects.unwrap_or(places.old_media))
 }
 
 /// Opens Bardo as the window does, logging where it logs.

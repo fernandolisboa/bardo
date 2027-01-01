@@ -129,7 +129,7 @@ written = false
 [[ticket]]
 number = 1048
 what = "Journeys: characters, objects, sheets and motion guides in Scenes"
-written = false
+written = true
 
 [[ticket]]
 number = 1049
@@ -10180,7 +10180,7 @@ evidence = ["screen"]
 [[check]]
 id = "S12.277"
 group = "S12-34"
-text = "**Edit description** on an object, then **Draw picture again**: the scenes drawn with the older picture get the **Older reference** mark and the \"Scenes showing an older face or object\" notice."
+text = "**Edit description** on an object lets its picture go, and **Draw picture again** draws another: after either, the scenes drawn with the older picture get the **Older reference** mark and the \"Scenes showing an older face or object\" notice."
 place = "Scenes"
 route = "journey"
 ticket = 1048
@@ -10211,16 +10211,16 @@ text = "Pick a World object under **Who appears** before planning: the planner d
 place = "Scenes, World"
 route = "journey"
 ticket = 1048
-evidence = ["screen"]
+evidence = ["screen", "state"]
 
 [[check]]
 id = "S12.281"
 group = "S12-34"
-text = "An ad's scene plan never lists the product as a recurring object."
+text = "An ad's scene plan never lists the product as a recurring object: the request says so, and the plan lists another object without it."
 place = "Scenes"
 route = "journey"
 ticket = 1048
-evidence = ["screen"]
+evidence = ["screen", "state"]
 
 [[check]]
 id = "S12.282"
@@ -16702,17 +16702,17 @@ evidence = ["screen", "video", "state"]
 [[check]]
 id = "S12.964"
 group = "S12-109"
-text = "*Approve guide*: the chip reads *Approved*. Change the scene's camera motion: the chip goes back to waiting. *Remove*: the block offers *Make a motion guide* again and the MP4 and PNG are gone from the project folder."
-place = "Scenes, Guide"
+text = "*Approve guide*: the block says that it is approved and goes with the scene's clips. Change the scene's camera motion: it waits for approval again. *Remove guide*: the block offers *Make a motion guide* again and the MP4 and PNG are gone from the project folder."
+place = "Clips, Guide"
 route = "journey"
 ticket = 1048
-evidence = ["screen"]
+evidence = ["screen", "state"]
 
 [[check]]
 id = "S12.965"
 group = "S12-109"
-text = "Settings › Motion guides › *Ask each time*: the scene offers one button a renderer. With a 9:16 video, the C++ button is not offered and the block says C++ draws landscape videos only. Both renderers off: no guide block on any scene."
-place = "Scenes, Settings › Motion guides, Guide"
+text = "Settings › Motion guides › *Ask each time*: a landscape scene offers one button a renderer, and a 9:16 one only Rust. With C++ as the default, a 9:16 scene says that C++ draws landscape videos only and offers Rust. Both renderers off: no guide block on any scene."
+place = "Clips, Settings › Motion guides, Guide"
 route = "journey"
 ticket = 1048
 evidence = ["screen"]
@@ -16720,8 +16720,8 @@ evidence = ["screen"]
 [[check]]
 id = "S12.966"
 group = "S12-109"
-text = "Look of the guide block in Bancada, Palco and Caderno, table and gallery, all ten themes, light and dark; the *Show me* link in Guide › Clips › Motion guide lights the block."
-place = "Scenes, Clips, Guide"
+text = "Look of the guide block in Bancada, Palco and Caderno, table and gallery, all ten themes, light and dark; *Show me* in an answer of Ask Bardo about motion guides lights the block."
+place = "Clips, Ask Bardo"
 route = "journey"
 ticket = 1048
 evidence = ["screen"]
@@ -16793,7 +16793,7 @@ evidence = ["screen", "state"]
 [[check]]
 id = "S12.975"
 group = "S12-111"
-text = "**Draw portrait again** or an edit of the person's description lets the sheet go; **Remove sheet** lets it go for free. The scene's pictures are not marked as old by any of the three."
+text = "**Draw portrait again** or an edit of the person's description lets the sheet go; **Remove sheet** lets it go for free. Drawing or removing a sheet never marks the scene's pictures as old; a new portrait or description marks them, because the face changed."
 place = "Scenes"
 route = "journey"
 ticket = 1048
@@ -16826,8 +16826,8 @@ setup = "A video whose scenes use Seedance 2.0 on the Higgsfield plan."
 [[check]]
 id = "S12.978"
 group = "S12-112"
-text = "Clips, a drawn scene with a motion guide and no clip: **Adjust with AI** opens on the clip; the empty chat says to animate the scene or make its guide first only when the scene has neither."
-place = "Scenes, Clips, Guide"
+text = "Clips, a drawn scene with a motion guide and no clip: **Adjust with AI** opens on the clip. A scene with neither does not offer it, and a chat left open when the guide is removed says to animate the scene or make its guide first."
+place = "Clips, Guide"
 route = "journey"
 ticket = 1048
 evidence = ["screen"]
@@ -16836,7 +16836,7 @@ evidence = ["screen"]
 id = "S12.979"
 group = "S12-112"
 text = "A guide of two or more shots lists **Shots** under it (number, name, from–to in seconds) in every interface style (Bancada, Palco, Caderno) and in a light and a dark theme; nothing overlaps at the narrow window (640 × 600)."
-place = "Scenes, Guide"
+place = "Clips, Guide"
 route = "journey"
 ticket = 1048
 evidence = ["screen", "state"]
@@ -16844,8 +16844,8 @@ evidence = ["screen", "state"]
 [[check]]
 id = "S12.980"
 group = "S12-112"
-text = "Before approval each shot says *Approve the guide to fix its shots one by one*; with a 480p draft clip it says the clip is a draft; with a final clip made with the approved guide each shot shows **Fix this shot · <price>**."
-place = "Scenes, Clips, Guide"
+text = "Before approval the list of shots says *Approve the guide to fix its shots one by one*; with a 480p draft clip it says the clip is a draft; with a final clip made with the approved guide each shot shows **Fix this shot · <price>**."
+place = "Clips, Guide"
 route = "journey"
 ticket = 1048
 evidence = ["screen"]
@@ -25149,7 +25149,7 @@ evidence = ["screen", "state"]
 [[check]]
 id = "Q825.05"
 text = "With the character's file taken out of the World folder by hand, the scene keeps its clip and the video still renders. With its title changed, the scene waits and the render is held; with the file back, it composes."
-place = "Scenes, Publish"
+place = "Scenes, Render"
 route = "journey"
 ticket = 1048
 evidence = ["screen", "state"]
@@ -25179,24 +25179,24 @@ evidence = ["screen", "state"]
 
 [[check]]
 id = "Q826.02"
-text = "A scene that has a drawing and a clip is turned to Character, saved and played, then turned back to Drawn: the drawing and the clip are there, and nothing appears in Costs. Turned to Character again, the clip plays without being composed again."
-place = "Scenes, Clips, Costs"
+text = "A scene that has a drawing and a clip is turned to Character and saved, and the cut plays it; then it is turned back to Drawn: the drawing and the clip are there, and nothing appears in Costs. Turned to Character again, the cut plays its clip without composing it again."
+place = "Scenes, Clips, Render, Costs"
 route = "journey"
 ticket = 1048
 evidence = ["screen", "state"]
 
 [[check]]
 id = "Q826.03"
-text = "Three poses are placed on words with the mouse and with the keyboard alone: words before the pose before it cannot be picked, a pose with no word does not save and the reason stands beside Save, and one with no time left says so. Play shows each pose on its word."
-place = "Scenes"
+text = "Three poses are placed on words with the mouse and with the keyboard alone: words before the pose before it cannot be picked, a pose with no word does not save and the reason stands beside Save, and one with no time left says so. The cut in Render shows each pose on its word."
+place = "Scenes, Render"
 route = "journey"
 ticket = 1048
 evidence = ["screen", "state"]
 
 [[check]]
 id = "Q826.04"
-text = "Side, Face the other way, Mouth follows the voice, a place behind, a title and three lines each change the preview, in 16:9 and in 9:16. In 9:16 the character stands in the middle and no text covers its face."
-place = "Scenes"
+text = "Side, Face the other way, a place behind, a title and three lines each change the preview, in 16:9 and in 9:16 (the side only in 16:9). In 9:16 the character stands in the middle and no text covers its face. Mouth follows the voice shows in the cut: the mouth moves with it and stays closed without it."
+place = "Scenes, Render"
 route = "journey"
 ticket = 1048
 evidence = ["screen", "state"]
@@ -25204,7 +25204,7 @@ evidence = ["screen", "state"]
 [[check]]
 id = "Q826.05"
 text = "With the video's style changed, the scene keeps its clip and the form says Drawn in another style, with the way to draw a sheet in the new one. With that sheet drawn, one click turns to it, and a pose it lacks is marked and shows the first one."
-place = "Scenes, World"
+place = "Scenes, World, Render"
 route = "journey"
 ticket = 1048
 evidence = ["screen", "state"]
@@ -25242,7 +25242,7 @@ built = true
 
 [[check]]
 id = "Q827.01"
-text = "On a recording, a video with Rosa in Who appears, her pose sheet in the video's style with three poses in use, and a place of the World with a kept picture, is planned from an answer with a character scene at that place, one with a pose the sheet lacks and one with a year nobody says. The first comes back Composed, with its clip made, the place behind it and nothing To compose; the other two are Drawn with their prompts. Costs lists one scene plan and nothing else."
+text = "On a recording, a video with a character in Who appears, its pose sheet in the video's style with three poses in use, and a place of the World with a kept picture, is planned from an answer with a character scene at that place, one with a pose the sheet lacks and one with a year nobody says. The first comes back Composed, with its clip made, the place behind it and nothing To compose; the other two are Drawn with their prompts. The job's only cost is one scene plan, and Costs rises by it alone."
 place = "Scenes, Costs"
 route = "journey"
 ticket = 1048
@@ -25250,8 +25250,8 @@ evidence = ["screen", "state"]
 
 [[check]]
 id = "Q827.02"
-text = "That scene opens in the form with who it is, each pose on its word, the place behind it, its title and its lines; Play shows each pose on its word and the mouth on the voice. Drawn turns it back with the plan's image prompt, and Composed brings it again."
-place = "Scenes"
+text = "That scene opens in the form with who it is, each pose on its word, the place behind it, its title and its lines; the cut in Render shows each pose on its word and the mouth on the voice. Drawn turns it back with the plan's image prompt, and Composed brings it again."
+place = "Scenes, Render"
 route = "journey"
 ticket = 1048
 evidence = ["screen", "state"]

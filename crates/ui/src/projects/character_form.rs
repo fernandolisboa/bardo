@@ -18,7 +18,7 @@ use gpui_kit::{
     Window, div, img,
 };
 
-use super::composed_scenes::ComposedForm;
+use super::composed_scenes::{ComposedForm, NextButton};
 use super::{OpenWorld, ProjectsScreen};
 use crate::kit::TextRoles as _;
 use crate::kit::{self, Tone};
@@ -424,6 +424,9 @@ impl ProjectsScreen {
                     )
                     .selected(picking)
                     .disabled(locked || sheet.is_none())
+                    .when_some(form.led_to(NextButton::ChangePose(n)), |button, next| {
+                        button.taking_focus(next)
+                    })
                     .on_click(cx.listener(
                         move |this, _: &ClickEvent, _, cx| {
                             this.edit_composed_form(cx, |form| {
@@ -443,11 +446,12 @@ impl ProjectsScreen {
                     )
                     .disabled(locked)
                     .on_click(cx.listener(
-                        move |this, _: &ClickEvent, _, cx| {
+                        move |this, _: &ClickEvent, window, cx| {
                             this.edit_composed_form(cx, |form| {
                                 form.draft.remove_pose(n);
                                 form.picking = None;
                                 form.character.posing = None;
+                                form.lead_to(NextButton::AddPose, window);
                             });
                         },
                     )),
@@ -486,6 +490,9 @@ impl ProjectsScreen {
                 )
                 .selected(adding)
                 .disabled(locked)
+                .when_some(form.led_to(NextButton::AddPose), |button, next| {
+                    button.taking_focus(next)
+                })
                 .on_click(cx.listener(move |this, _: &ClickEvent, _, cx| {
                     this.edit_composed_form(cx, |form| {
                         form.character.posing = (!adding).then_some(Posing::New);
@@ -524,16 +531,20 @@ impl ProjectsScreen {
                 width: POSE + 4.,
                 chosen: chosen == Some(key),
                 locked,
-                on_pick: Box::new(cx.listener(move |this, _: &(), _, cx| {
+                on_pick: Box::new(cx.listener(move |this, _: &(), window, cx| {
                     this.edit_composed_form(cx, |form| match posing {
                         Posing::Another(n) => {
                             form.draft.set_pose(n, key);
                             form.character.posing = None;
+                            form.lead_to(NextButton::ChangePose(n), window);
                         }
                         Posing::New => {
                             // Its word is the next thing to pick.
                             form.picking = form.draft.add_pose(key);
                             form.character.posing = None;
+                            if let Some(slot) = form.picking {
+                                form.lead_to(NextButton::PickWord(slot), window);
+                            }
                         }
                     });
                 })),

@@ -51,7 +51,7 @@ At most one action, then what it brings about:
 | `choose_file` | Answers Windows' own file window with a path. |
 | `resize = [w, h]` | |
 | `bardo` | `open`, `close` (its close button) or `kill` (a power cut). With `until`, `close` waits for Bardo's question; the step that answers it waits for `{ closed = true }`. |
-| `harness` | A `bardo-e2e` command, with Bardo closed. |
+| `harness` | A `bardo-e2e` command, with Bardo closed: `put` and its states, or `set-aside`, after which Bardo opens as one never opened, with `{work}` and `{exports}` as they were. |
 
 **`until` names the result.** The step ends when all of it holds at once, within `within` seconds (10); with evidence, it must still hold when the picture is taken. When all of it already held before the action it proves nothing, and the runner stops there: name something the step changes. (What held in part is noted in `steps.json`; `bardo` and `harness` steps are not asked.) Only when no machine can tell, `only_the_picture = "why"` takes a changed picture instead; a caret that blinks is no change, an animation is, and so is the highlight under the pointer, which any key puts away. When the action has to do nothing (a click outside a dialog, a shortcut that is off), `nothing_happens = "why"` stops the runner if anything in the tree changed within a second.
 
@@ -63,6 +63,7 @@ At most one action, then what it brings about:
 | `field` with `is` or `holds` | the field has that text |
 | `query` with `is` or `holds` | that SQL's first value is that (Bardo's own database, read only) |
 | `file`, with `holds` if its text matters | the file is there |
+| `no_file` | no such file is there (any more: a step before it, or its own, must have seen or made one) |
 | `asked`, with `times` | that recording was started since the journey began, so many times |
 | `closed = true` | Bardo ended by itself, with no error |
 | `window` | Windows has the window so: `"maximized"`, `"minimized"`, `"half"` of the screen, `"moved"` since the step began, or its inner size at 100% (`"640x600"`) |
@@ -107,6 +108,8 @@ Reviewers get `qa-evidence`: nothing in it, names included, says what the harnes
 - A request with no recording fails the run, even when every step went well.
 - A run fails too when nothing asked for one of its recordings, unless a condition says `asked` with `times = 0`: a step that asks for one belongs in every look its file runs in.
 
+- *Play* on a scene's clip opens the computer's own video player: no picture of Bardo shows the clip. The cut's player in Render does: click its slider at a fraction of its width, hover its *Play*, and photograph the frame.
+- What a pop-up's own box scrolls out of sight still has a place inside the window, so the runner clicks there, on what is behind: `wheel` over the box first.
 - Typing is not instant: the list under a field follows letter by letter, and what a step waits for may hold before the last one. Wait for the field too (`{ field = …, is = "the whole text" }`), or the next step acts on a list that still moves.
 - Windows plays a release build: what only a development copy offers (*3D scenes* in Settings and in the Guide, until the installed Bardo offers them) is not there, although the local player, a debug build, shows it.
 - A theme of high contrast or of the terminal brings its own accent, so *Accent* is not in the Appearance panel; Caderno folds the channel of a video's header into “+11”, its narrow window has a menu in place of the rail, and it opens a scene in the list, not beside it. Say `not_in` or `only_in` where a step meets one.

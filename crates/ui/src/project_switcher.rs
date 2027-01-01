@@ -816,7 +816,7 @@ impl ProjectSwitcher {
     }
 
     /// Queues the import chosen in the dialog.
-    fn import(&mut self, _window: &mut Window, cx: &mut Context<Self>) {
+    fn import(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         let Some(form) = &self.import else {
             return;
         };
@@ -837,6 +837,10 @@ impl ProjectSwitcher {
         match queued {
             Ok(_) => {
                 self.import = None;
+                // The form had the focus: the list takes it, so that Esc
+                // still closes it.
+                self.search
+                    .update(cx, |search, cx| search.focus(window, cx));
                 let bardo = self.bardo.read(cx);
                 self.notice = Some(bardo.text_with(Text::PackageImportStarted, &[("name", &name)]));
             }

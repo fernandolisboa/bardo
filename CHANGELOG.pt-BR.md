@@ -488,6 +488,9 @@ as versões anteriores estão só no `CHANGELOG.md`.
 
 ### Projetos
 
+- **Esc fecha a lista de projetos depois de importar** (#1048): quando uma
+  importação começava pela lista, o teclado ficava sem lugar e o Esc não
+  fazia nada. Agora a busca da lista recebe o teclado.
 - **O texto que você não salvou fica guardado em todas as etapas** (#953):
   os prompts de uma cena, o prompt de uma tomada, o briefing, o cartão
   final e os textos para o gerenciador de um anúncio, o post de cada rede,
@@ -1275,6 +1278,13 @@ as versões anteriores estão só no `CHANGELOG.md`.
   cena composta em vez do prompt de imagem que ela tinha antes.
 - **Cenas e Clipes não se redesenham mais sem parar** (#967) enquanto o plano
   tem uma cena livre com clipe, o que mantinha o processador ocupado.
+- **Escolher uma pose ou uma palavra pelo teclado mantém você no lugar**
+  (#1048): no formulário de uma cena composta, o teclado voltava ao topo da
+  janela a cada pose ou palavra escolhida. Agora ele segue do botão que abriu
+  a lista, ou do **Escolher palavra** da pose nova.
+- **O progresso de várias cenas compostas só sobe** (#1048): Tarefas
+  mostrava 100% no fim de cada cena e depois voltava. Agora conta desde o
+  começo todas as cenas que faltam compor.
 
 ### Cenas livres
 

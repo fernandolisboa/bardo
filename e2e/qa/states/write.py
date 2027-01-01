@@ -144,7 +144,12 @@ state("figures-narrated", "A Short with figures and a quotation in its narration
       f"UPDATE video_project SET video_format = 'short' WHERE title = {text(STATION)};")
 state("long-narrated", "The same narration in a long video, and no plan.", narrated(STATION, FIGURES),
       f"UPDATE video_project SET video_format = 'long' WHERE title = {text(STATION)};")
-state("moon-narrated", "The loose video with a script and its narration, and no plan.", narrated(MOON, FIGURES))
+# A loose video has no folder before something is made in it.
+LOOSE = "(SELECT replace(folder, 'Archives', 'Global') || '/Loose videos' FROM project WHERE name = 'Archives')"
+state("moon-narrated", "The loose video with a folder of its own, a script and its narration, and no plan.",
+      f"""UPDATE video_project SET loose_folder = {LOOSE}, folder_name = 'moon-' || substr(id, 1, 8) WHERE title = {text(MOON)};
+SELECT keep_in(loose_folder || '/' || folder_name, {text(TALL)}, 'folder.png') FROM video_project WHERE title = {text(MOON)};""",
+      narrated(MOON, FIGURES))
 
 TEN = [
     "A satellite as small as a car left for the edge of the map.",
@@ -279,3 +284,131 @@ state("custom-in-cut", "A plan whose first scene is custom, its clip made from o
     ("custom", custom("A small craft leaving a large sphere.", in_use=custom_page(TEN[0], "To the edge", clip=clip("custom-used.mp4")))),
     ("drawn", custom("")), ("drawn", custom("")),
 ], [("custom-used.mp4", CLIP)]))
+
+
+# --- Characters, objects, sheets and motion guides (#1048) ---
+
+CAST = "e2e/qa/cassettes/media/cast-"
+# The World folder of the showcase's space project, where its items' pictures are.
+WORLD = "(SELECT folder || '/World' FROM project WHERE name = 'Archives')"
+
+
+def pictured(item, file, name, look="ink"):
+    """A kept picture of an item of the World; `look` is a style's code, or `notes` for the look of the space channel's own notes."""
+    channel, notes = ("look_channel", "look_notes") if look == "notes" else ("NULL", "NULL")
+    return f"""INSERT INTO reference_picture (id, character_id, look, look_channel, look_notes, file, provider, model, prompt, origin, generated_at, kept)
+SELECT new_id(), c.id, {text(look)}, r.{channel}, r.{notes}, keep_in({WORLD}, {text(CAST + file)}, {text(name)}), r.provider, r.model, c.appearance, r.origin, r.generated_at, 1
+FROM character c, reference_picture r JOIN character v ON v.id = r.character_id
+WHERE c.name = {text(item)} AND v.name = 'Captain Vega' AND r.look = 'notes';""".replace("r.NULL", "NULL")
+
+
+def of_video(video):
+    return f"(SELECT p.id FROM scene_plan p JOIN video_project v ON v.id = p.project_id WHERE v.title = {text(video)})"
+
+
+def comes_back(video, position, name, look, file=None, kind="person", alone=0):
+    """Someone or something that comes back in the plan of `video`, with a picture when `file` is given; `alone`, drawn from the words alone."""
+    portrait = f"state-portrait-{position}.png"
+    made = f"(SELECT id FROM generation WHERE output = {text(portrait)})"
+    return (drawing(video, portrait, name) + "\n" if file else "") + f"""INSERT INTO scene_cast (plan_id, position, name, generated_description, description, kind, described_only, portrait_file, portrait_generation_id)
+SELECT p.id, {position}, {text(name)}, {text(look)}, {text(look)}, {text(kind)}, {alone}, {f"keep(v.id, {text(CAST + file)}, {text(portrait)})" if file else "NULL"}, {made if file else "NULL"}
+FROM scene_plan p JOIN video_project v ON v.id = p.project_id WHERE v.title = {text(video)};"""
+
+
+ENGINEER = "a woman of about fifty with grey hair in a bun, round glasses, a thin face, a beige cardigan over a white blouse"
+state("world-pictures", "The compass and the bridge of the space project have a picture in the look of its channel.",
+      pictured("Brass compass", "compass.png", "character-state-compass.png", "notes"), pictured("The bridge", "bridge.png", "character-state-bridge.png", "notes"))
+# What a plan kept before objects came back in it: people, and nothing of an object.
+state("plan-before-objects", "The probe's plan as it was kept before recurring objects: one face, drawn, and no object anywhere.",
+      comes_back(PROBE, 0, "the engineer", ENGINEER, "engineer.png"),
+      f"UPDATE scene SET cast_members = '0', image_portraits = '0:' || (SELECT id FROM generation WHERE output = 'state-portrait-0.png') WHERE position >= 2 AND plan_id = {of_video(PROBE)};")
+state("plan-with-cast", "The probe's fourth scene shows three people (with a portrait, from the words alone, not drawn yet) and a mug with its picture; its second, the first of them and the mug.",
+      comes_back(PROBE, 0, "the engineer", ENGINEER, "engineer.png"),
+      comes_back(PROBE, 1, "the night guard", "a tall man of about sixty with a grey moustache and a dark blue uniform", alone=1),
+      comes_back(PROBE, 2, "the student", "a young man with curly hair and a yellow jumper"),
+      comes_back(PROBE, 3, "the blue mug", "a squat enamel mug, 9 cm tall, cobalt blue with a white rim and a chip on the handle", "mug.png", "object"),
+      f"""UPDATE scene SET cast_members = '0,1,2,3', image_portraits = '0:' || (SELECT id FROM generation WHERE output = 'state-portrait-0.png') || ',1:-,2:-,3:'
+    || (SELECT id FROM generation WHERE output = 'state-portrait-3.png') WHERE position = 3 AND plan_id = {of_video(PROBE)};
+UPDATE scene SET cast_members = '0,3', image_portraits = '0:' || (SELECT id FROM generation WHERE output = 'state-portrait-0.png') || ',3:'
+    || (SELECT id FROM generation WHERE output = 'state-portrait-3.png') WHERE position = 1 AND plan_id = {of_video(PROBE)};""")
+GUIDED = "'higgsfield-plan', clip_model = 'seedance_2_0/1080p'"
+state("guide-model", "The probe's first and fourth scenes are animated by a model that takes a motion guide.",
+      f"UPDATE scene SET clip_provider = {GUIDED} WHERE position IN (0, 3) AND plan_id = {of_video(PROBE)};")
+
+
+def guided(video, position, approved, clip=None):
+    """The drawn guide of two shots on a scene, and the clip made with it: `draft`, `final` or none."""
+    file, made = f"state-guide-{position}.mp4", f"state-clip-{position}.mp4"
+    here = f"position = {position} AND plan_id = {of_video(video)}"
+    out = [f"""UPDATE scene SET clip_provider = {GUIDED}, motion_guide = json_object(
+    'guide', trim(text_of('e2e/qa/states/media/guide.json'), char(10)), 'renderer', 'rust', 'device', 'cpu',
+    'file', (SELECT keep(id, 'e2e/qa/states/media/guide.mp4', {text(file)}) FROM video_project WHERE title = {text(video)}),
+    'sheet', (SELECT keep(id, 'e2e/qa/states/media/guide-sheet.png', {text(file.replace(".mp4", "-sheet.png"))}) FROM video_project WHERE title = {text(video)}),
+    'shape', '9:16', 'length_ms', end_ms - start_ms, 'approved', json({text("true" if approved else "false")})) WHERE {here};
+DELETE FROM scene_clip WHERE {here};"""]
+    if clip:
+        draft = "'state-draft', 'higgsfield-plan:seedance_2_0/1080p', 'upscale'" if clip == "draft" else "NULL, NULL, NULL"
+        out.append(drawing(video, made, "The probe rises").replace("'gemini', 'gemini-nano-banana-3'", "'higgsfield-plan', 'seedance_2_0/" + ("480p'" if clip == "draft" else "1080p'")))
+        out.append(f"""INSERT INTO scene_clip (plan_id, position, slot, file, seconds, source_image_id, generation_id, draft_handle, draft_model, draft_final)
+SELECT s.plan_id, s.position, 'current', keep(v.id, {text(CLIP)}, {text(made)}), 8, s.image_generation_id,
+    (SELECT id FROM generation WHERE output = {text(made)}), {draft}
+FROM scene s JOIN scene_plan p ON p.id = s.plan_id JOIN video_project v ON v.id = p.project_id WHERE v.title = {text(video)} AND s.position = {position};""")
+    return "\n".join(out)
+
+
+state("guide-shots", "Guides of two shots on the probe's scenes: waiting on the first, approved with a final clip on the second and with a draft on the fourth.",
+      guided(PROBE, 0, False), guided(PROBE, 1, True, "final"), guided(PROBE, 3, True, "draft"))
+state("guide-wide", "The cosmonaut's first scene, in a long video, is animated by a model that takes a motion guide (put `wide-drawn` before).",
+      f"UPDATE scene SET clip_provider = {GUIDED} WHERE position = 0 AND plan_id = {of_video(COSMONAUT)};")
+state("captain-in-ink", "The probe is drawn in ink, as the captain's pose sheet is, with three poses in use; the bridge has a picture in ink too.",
+      f"""UPDATE video_project SET visual_style = 'ink' WHERE title = {text(PROBE)};
+UPDATE pose_sheet_picture SET state = 'kept' WHERE pose = 'point';""", pictured("The bridge", "bridge.png", "character-state-bridge-ink.png"))
+
+
+def told_of_her(name, about, poses=3, style="'ink'", picked=True, proposed=1):
+    """What decides whether a plan is told of the captain: her poses in use, the video's style, Who appears and the channel's choice."""
+    state(name, about, f"""UPDATE pose_sheet_picture SET state = CASE WHEN pose = 'rest' OR {poses} > 1 THEN 'kept' ELSE 'waiting' END;
+UPDATE video_project SET visual_style = {style} WHERE title = {text(PROBE)};
+DELETE FROM video_cast_pick WHERE character_id IN (SELECT id FROM character WHERE kind = 'character') AND project_id IN (SELECT id FROM video_project WHERE title = {text(PROBE)});""",
+          f"""INSERT INTO video_cast_pick (project_id, character_id, position, instruction)
+SELECT v.id, c.id, (SELECT coalesce(max(position), -1) + 1 FROM video_cast_pick WHERE project_id = v.id), ''
+FROM video_project v, character c WHERE v.title = {text(PROBE)} AND c.name = 'Captain Vega';""" if picked else "",
+          f"UPDATE channel SET propose_composed = {proposed} WHERE id IN (SELECT channel_id FROM video_project WHERE title = {text(PROBE)});")
+
+
+told_of_her("captain-one-pose", "The captain has one pose in use.", poses=1)
+told_of_her("captain-other-style", "The probe is in the channel's own look, and the captain's pose sheet in ink.", style="NULL")
+told_of_her("captain-not-picked", "Nobody is picked in Who appears of the probe.", picked=False)
+told_of_her("captain-not-proposed", "The channel does not propose composed scenes.", proposed=0)
+state("no-characters", "No character in the World of any project nor in the global library.",
+      "DELETE FROM video_cast_pick WHERE character_id IN (SELECT id FROM character WHERE kind = 'character');\nDELETE FROM character WHERE kind = 'character';")
+state("captain-in-ad", "The captain is picked for the lamp's ad, which is drawn in ink.",
+      f"""UPDATE video_project SET visual_style = 'ink' WHERE title = {text(LAMP)};
+INSERT INTO video_cast_pick (project_id, character_id, position, instruction)
+SELECT v.id, c.id, 0, '' FROM video_project v, character c WHERE v.title = {text(LAMP)} AND c.name = 'Captain Vega';""")
+state("moon-planned", "The loose video planned, with a picture for each scene (put `moon-narrated` before).", planned(MOON, FIGURES, [
+    {"prompt": one, "picture": TALL} for one in ("The Moon low over the sea", "A dish turned to the sky", "People in a dark room", "A man at a desk of papers", "A needle falling to zero", "An empty chair by a window")[:len(FIGURES)]]))
+# Ten sentences of five seconds each.
+HER_STORY = [
+    "I was on the bridge the night the small probe left the Earth for good.",
+    "We gave it four years to live and a camera the size of a shoe.",
+    "Nobody in the control room thought that it would still be talking to us.",
+    "It passed Mars in a year and sent one grey picture of its shadow.",
+    "Then came the long dark between the planets, with nothing at all to see.",
+    "We listened every night with our headphones on and the lights turned down low.",
+    "In the winter the signal went quiet and half of us went home early.",
+    "I stayed with a cold cup of tea and a green line gone flat.",
+    "One morning, with no warning, the needle moved and the old printer woke up.",
+    "It said only that it was still there, and that was enough for me.",
+]
+state("captain-tells", "The cosmonaut in ink, told in ten sentences of five seconds, with the captain picked and no plan (put `captain-in-ink` with it).",
+      narrated(COSMONAUT, HER_STORY), f"""UPDATE video_project SET visual_style = 'ink' WHERE title = {text(COSMONAUT)};
+INSERT INTO video_cast_pick (project_id, character_id, position, instruction)
+SELECT v.id, c.id, 0, '' FROM video_project v, character c WHERE v.title = {text(COSMONAUT)} AND c.name = 'Captain Vega';""")
+POSE = "pose_sheet_picture p JOIN character c ON c.id = p.character_id JOIN project o ON o.id = c.owner_project_id WHERE c.name = 'Captain Vega' AND p.file IS NOT NULL"
+state("captain-file-away", "The files of the captain's poses were taken out of the World folder by hand.",
+      f"SELECT COUNT(rename_in(o.folder || '/World', p.file, '../away-' || p.file)) FROM {POSE};")
+state("captain-file-back", "The files of the captain's poses are in the World folder again.",
+      f"SELECT COUNT(rename_in(o.folder || '/World', '../away-' || p.file, p.file)) FROM {POSE};")
+state("no-found-media", "Nothing was found in the banks: no thumbnail of theirs is asked for again in a Bardo that never had it.",
+      "DELETE FROM media_candidate;")

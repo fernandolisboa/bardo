@@ -1,0 +1,102 @@
+HTTP/2 200
+content-type: text/event-stream; charset=utf-8
+
+event: message_start
+data: {"type":"message_start","message":{"id":"msg_01ScenesPlanAdNotebook","type":"message","role":"assistant","model":"claude-opus-5-6","content":[],"stop_reason":null,"stop_sequence":null,"usage":{"input_tokens":1460,"cache_creation_input_tokens":0,"cache_read_input_tokens":0,"output_tokens":1}}}
+
+event: content_block_start
+data: {"type":"content_block_start","index":0,"content_block":{"type":"text","text":""}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"{\"story\": \"A desk that felt like an office at night turns in"}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"to a small warm world around a lamp.\", \"cast\": [], \"places\":"}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":" [], \"props\": [{\"name\": \"the open notebook\", \"description\": "}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"\"an open notebook with cream pages and a red ribbon\"}], \"sce"}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"nes\": [{\"first_sentence\": 0, \"place\": -1, \"prompt\": \"A bare "}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"desk at night under a hard white light, wide\", \"cast\": [], \""}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"motion\": \"Slow push in\", \"objects\": [], \"props\": [0], \"conti"}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"nues\": false, \"camera\": {\"position\": \"\", \"lens\": \"\", \"move\":"}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":" \"\", \"learns\": \"\"}, \"kind\": \"drawn\", \"product_image\": -1}, {"}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"\"first_sentence\": 1, \"place\": -1, \"prompt\": \"A hand turning "}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"the ring of the lamp, the light falling on an open notebook\""}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":", \"cast\": [], \"motion\": \"Slow push in\", \"objects\": [], \"prop"}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"s\": [0], \"continues\": false, \"camera\": {\"position\": \"\", \"len"}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"s\": \"\", \"move\": \"\", \"learns\": \"\"}, \"kind\": \"product_in_use\","}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":" \"product_image\": -1}, {\"first_sentence\": 2, \"place\": -1, \"p"}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"rompt\": \"The lamp alone\", \"cast\": [], \"motion\": \"Slow push i"}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"n\", \"objects\": [], \"props\": [], \"continues\": false, \"camera\""}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":": {\"position\": \"\", \"lens\": \"\", \"move\": \"\", \"learns\": \"\"}, \"k"}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"ind\": \"product_shot\", \"product_image\": 0}, {\"first_sentence\""}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":": 3, \"place\": -1, \"prompt\": \"The lamp from the side\", \"cast\""}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":": [], \"motion\": \"Slow push in\", \"objects\": [], \"props\": [], "}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"\"continues\": false, \"camera\": {\"position\": \"\", \"lens\": \"\", \""}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"move\": \"\", \"learns\": \"\"}, \"kind\": \"product_shot\", \"product_i"}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"mage\": 1}, {\"first_sentence\": 4, \"place\": -1, \"prompt\": \"The"}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":" lamp and the call to action\", \"cast\": [], \"motion\": \"Slow p"}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"ush in\", \"objects\": [], \"props\": [], \"continues\": false, \"ca"}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"mera\": {\"position\": \"\", \"lens\": \"\", \"move\": \"\", \"learns\": \"\""}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"}, \"kind\": \"end_card\", \"product_image\": 0}]}"}}
+
+event: content_block_stop
+data: {"type":"content_block_stop","index":0}
+
+event: message_delta
+data: {"type":"message_delta","delta":{"stop_reason":"end_turn","stop_sequence":null},"usage":{"output_tokens":736}}
+
+event: message_stop
+data: {"type":"message_stop"}
+

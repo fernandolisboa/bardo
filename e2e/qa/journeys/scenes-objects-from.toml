@@ -1,0 +1,284 @@
+about = "Objects of the World, of an ad and of an old plan"
+seed = "showcase"
+window = { width = 1260, height = 1000 }
+prepare = [["save-keys"], ["put", "scenes-table", "no-caps", "world-pictures", "plan-before-objects", "lamp-planned"]]
+cassettes = ["bardo-release-none", "scenes-plan-compass:1", "scenes-plan-ad-notebook:1", "cast-mug:1", "cast-engineer:1", "cast-scene-both:2", "cast-scene-compass:1", "cast-scene-room:2"]
+every_look = false
+
+[[journey]]
+id = "objects-before"
+about = "Opens a plan kept before objects came back in it"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for the video"
+type = "the probe that"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "the probe that" },
+    { shows = { name = "The probe that never came back", role = "text" } },
+    { hides = { name = "World", role = "text" } },
+]
+
+[[journey.step]]
+do = "Open it"
+press = "enter"
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Open Scenes"
+click = { starts = "Scenes · ", pt = "Cenas · ", role = "tabitem" }
+until = [{ chosen = { starts = "Scenes · ", pt = "Cenas · ", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Pick scene 1"
+click = { starts = "1 · In 1977", pt = "1 · In 1977", role = "listitem" }
+until = [{ chosen = { starts = "1 · In 1977", pt = "1 · In 1977", role = "listitem" } }]
+
+[[journey.step]]
+do = "Pick scene 3"
+click = { starts = "3 · Then the", pt = "3 · Then the", role = "listitem" }
+until = [{ chosen = { starts = "3 · Then the", pt = "3 · Then the", role = "listitem" } }]
+
+[[journey.step]]
+do = "Look at who and what it shows"
+only_the_picture = "it comes into view"
+hover = { starts = "Draw portrait again", pt = "Desenhar retrato de novo", role = "button" }
+evidence = [
+    { check = "S12.283", expect = [{ query = "SELECT COUNT(*) FROM scene_cast c JOIN scene_plan p ON p.id = c.plan_id JOIN video_project v ON v.id = p.project_id WHERE v.title LIKE 'The probe%' AND 1", is = "1" }, { query = "SELECT COUNT(*) FROM scene_cast c JOIN scene_plan p ON p.id = c.plan_id JOIN video_project v ON v.id = p.project_id WHERE v.title LIKE 'The probe%' AND c.kind = 'object'", is = "0" }] },
+]
+
+[[journey.step]]
+do = "Pick scene 4"
+click = { starts = "4 · Engineers", pt = "4 · Engineers", role = "listitem" }
+until = [{ chosen = { starts = "4 · Engineers", pt = "4 · Engineers", role = "listitem" } }]
+
+[[journey.step]]
+do = "Look at who and what it shows"
+only_the_picture = "it comes into view"
+hover = { starts = "Draw portrait again", pt = "Desenhar retrato de novo", role = "button" }
+evidence = [
+    { check = "S12.283", expect = [{ query = "SELECT COUNT(*) FROM scene_cast c JOIN scene_plan p ON p.id = c.plan_id JOIN video_project v ON v.id = p.project_id WHERE v.title LIKE 'The probe%' AND 1", is = "1" }, { query = "SELECT COUNT(*) FROM scene_cast c JOIN scene_plan p ON p.id = c.plan_id JOIN video_project v ON v.id = p.project_id WHERE v.title LIKE 'The probe%' AND c.kind = 'object'", is = "0" }] },
+]
+
+[[journey]]
+id = "objects-picked"
+about = "Picks a compass of the World before planning, and draws the scenes that show it"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for the video"
+type = "the probe that"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "the probe that" },
+    { shows = { name = "The probe that never came back", role = "text" } },
+    { hides = { name = "World", role = "text" } },
+]
+
+[[journey.step]]
+do = "Open it"
+press = "enter"
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Open Scenes"
+click = { starts = "Scenes · ", pt = "Cenas · ", role = "tabitem" }
+until = [{ chosen = { starts = "Scenes · ", pt = "Cenas · ", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open who appears"
+click = { name = "Edit", pt = "Editar", role = "button" }
+until = [{ shows = { name = "+ Brass compass", role = "button" } }]
+
+[[journey.step]]
+do = "Pick the compass"
+click = { name = "+ Brass compass", role = "button" }
+until = [{ hides = { name = "+ Brass compass", role = "button" } }]
+evidence = [{ check = "S12.280" }]
+
+[[journey.step]]
+do = "Close the settings"
+click = { name = "Close", pt = "Fechar", role = "button" }
+until = [{ hides = { name = "Close", pt = "Fechar", role = "button" } }]
+
+[[journey.step]]
+do = "Ask for a new plan"
+click = { starts = "Plan again · ", pt = "Planejar de novo · ", role = "button" }
+until = [{ shows = { starts = "Plan again and", pt = "Planejar de novo e", role = "button" } }]
+
+[[journey.step]]
+do = "Plan again"
+within = 30
+click = { starts = "Plan again and", pt = "Planejar de novo e", role = "button" }
+until = [
+    { asked = "scenes-plan-compass", times = 1 },
+    { query = "SELECT COUNT(*) FROM job WHERE state IN ('queued', 'running')", is = "0" },
+    { query = "SELECT COUNT(*) FROM scene_cast c JOIN scene_plan p ON p.id = c.plan_id JOIN video_project v ON v.id = p.project_id WHERE v.title LIKE 'The probe%' AND c.kind = 'object'", is = "1" },
+]
+
+[[journey.step]]
+do = "Pick scene 1"
+click = { starts = "1 · In 1977", pt = "1 · In 1977", role = "listitem" }
+until = [{ chosen = { starts = "1 · In 1977", pt = "1 · In 1977", role = "listitem" } }]
+
+[[journey.step]]
+do = "Pick scene 4"
+click = { starts = "4 · Engineers", pt = "4 · Engineers", role = "listitem" }
+until = [{ chosen = { starts = "4 · Engineers", pt = "4 · Engineers", role = "listitem" } }]
+
+[[journey.step]]
+do = "Look at its objects"
+only_the_picture = "it comes into view"
+hover = { name = "Edit description", pt = "Editar descrição", role = "button", nth = 1 }
+evidence = [
+    { check = "S12.280", expect = [{ query = "SELECT COUNT(*) FROM scene_cast c JOIN scene_plan p ON p.id = c.plan_id JOIN video_project v ON v.id = p.project_id WHERE v.title LIKE 'The probe%' AND c.name LIKE '%compass%'", is = "0" }, { asked = "scenes-plan-compass", times = 1 }] },
+]
+
+[[journey.step]]
+do = "Draw them all"
+within = 90
+click = { starts = "Generate ", pt = "Gerar ", role = "button" }
+until = [
+    { query = "SELECT COUNT(*) FROM job WHERE state IN ('queued', 'running')", is = "0" },
+    { hides = { starts = "Generate ", pt = "Gerar ", role = "button" } },
+    { asked = "cast-scene-compass", times = 1 },
+]
+
+[[journey.step]]
+do = "Pick scene 3"
+click = { starts = "3 · Then the", pt = "3 · Then the", role = "listitem" }
+until = [{ chosen = { starts = "3 · Then the", pt = "3 · Then the", role = "listitem" } }]
+
+[[journey.step]]
+do = "Look at its image"
+only_the_picture = "the panel rolls to its start"
+wheel = { over = { name = "Edit prompt", pt = "Editar prompt", role = "button" }, notches = 12 }
+evidence = [
+    { check = "S12.280", expect = [{ query = "SELECT s.image_references FROM scene s JOIN scene_plan p ON p.id = s.plan_id JOIN video_project v ON v.id = p.project_id WHERE v.title LIKE 'The probe%' AND s.position = 2", holds = "Brass compass" }, { query = "SELECT COUNT(*) FROM generation WHERE prompt LIKE '%one object of a video, %compass%'", is = "0" }] },
+]
+
+[[journey.step]]
+do = "Pick scene 4"
+click = { starts = "4 · Engineers", pt = "4 · Engineers", role = "listitem" }
+until = [{ chosen = { starts = "4 · Engineers", pt = "4 · Engineers", role = "listitem" } }]
+
+[[journey.step]]
+do = "Look at its image"
+only_the_picture = "the panel rolls to its start"
+wheel = { over = { name = "Edit prompt", pt = "Editar prompt", role = "button" }, notches = 12 }
+evidence = [
+    { check = "S12.280", expect = [{ query = "SELECT s.image_references FROM scene s JOIN scene_plan p ON p.id = s.plan_id JOIN video_project v ON v.id = p.project_id WHERE v.title LIKE 'The probe%' AND s.position = 3", holds = "Brass compass" }, { query = "SELECT COUNT(*) FROM generation WHERE prompt LIKE '%one object of a video, %compass%'", is = "0" }] },
+]
+
+[[journey.step]]
+do = "Pick scene 5"
+click = { starts = "5 · Decades", pt = "5 · Decades", role = "listitem" }
+until = [{ chosen = { starts = "5 · Decades", pt = "5 · Decades", role = "listitem" } }]
+
+[[journey.step]]
+do = "Look at its image"
+only_the_picture = "the panel rolls to its start"
+wheel = { over = { name = "Edit prompt", pt = "Editar prompt", role = "button" }, notches = 12 }
+evidence = [
+    { check = "S12.280", expect = [{ query = "SELECT s.image_references FROM scene s JOIN scene_plan p ON p.id = s.plan_id JOIN video_project v ON v.id = p.project_id WHERE v.title LIKE 'The probe%' AND s.position = 4", holds = "Brass compass" }, { query = "SELECT COUNT(*) FROM generation WHERE prompt LIKE '%one object of a video, %compass%'", is = "0" }] },
+]
+
+[[journey]]
+id = "objects-ad"
+about = "Plans an ad again: the notebook comes back, the product is not an object"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for the video"
+type = "the lamp that"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "the lamp that" },
+    { shows = { name = "The lamp that makes your desk a set", role = "text" } },
+    { hides = { name = "World", role = "text" } },
+]
+
+[[journey.step]]
+do = "Open it"
+press = "enter"
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Ask for a new plan"
+click = { starts = "Plan again · ", pt = "Planejar de novo · ", role = "button" }
+until = [{ shows = { starts = "Plan again and", pt = "Planejar de novo e", role = "button" } }]
+
+[[journey.step]]
+do = "Plan again"
+within = 30
+click = { starts = "Plan again and", pt = "Planejar de novo e", role = "button" }
+until = [
+    { asked = "scenes-plan-ad-notebook", times = 1 },
+    { query = "SELECT COUNT(*) FROM scene_cast c JOIN scene_plan p ON p.id = c.plan_id JOIN video_project v ON v.id = p.project_id WHERE v.title LIKE 'The lamp%'", is = "1" },
+    { query = "SELECT s.shot_file IS NOT NULL FROM scene s JOIN scene_plan p ON p.id = s.plan_id JOIN video_project v ON v.id = p.project_id WHERE v.title LIKE 'The lamp%' AND s.position = 2", is = "1" },
+    { query = "SELECT s.shot_file IS NOT NULL FROM scene s JOIN scene_plan p ON p.id = s.plan_id JOIN video_project v ON v.id = p.project_id WHERE v.title LIKE 'The lamp%' AND s.position = 3", is = "1" },
+    { query = "SELECT s.shot_file IS NOT NULL FROM scene s JOIN scene_plan p ON p.id = s.plan_id JOIN video_project v ON v.id = p.project_id WHERE v.title LIKE 'The lamp%' AND s.position = 4", is = "1" },
+    { query = "SELECT COUNT(*) FROM job WHERE state IN ('queued', 'running')", is = "0" },
+]
+
+[[journey.step]]
+do = "Pick scene 1"
+click = { starts = "1 · Your desk", pt = "1 · Your desk", role = "listitem" }
+until = [{ chosen = { starts = "1 · Your desk", pt = "1 · Your desk", role = "listitem" } }]
+
+[[journey.step]]
+do = "Look at its objects"
+only_the_picture = "it comes into view"
+hover = { name = "Edit description", pt = "Editar descrição", role = "button", nth = 1 }
+evidence = [
+    { check = "S12.281", expect = [{ query = "SELECT g.instructions || g.prompt FROM generation g JOIN scene_plan p ON p.generation_id = g.id JOIN video_project v ON v.id = p.project_id WHERE v.title LIKE 'The lamp%'", holds = "The product is never listed in `props`" }, { query = "SELECT c.name FROM scene_cast c JOIN scene_plan p ON p.id = c.plan_id JOIN video_project v ON v.id = p.project_id WHERE v.title LIKE 'The lamp%'", is = "the open notebook" }] },
+]
+
+[[journey.step]]
+do = "Pick scene 2"
+click = { starts = "2 · Turn the", pt = "2 · Turn the", role = "listitem" }
+until = [{ chosen = { starts = "2 · Turn the", pt = "2 · Turn the", role = "listitem" } }]
+
+[[journey.step]]
+do = "Look at its objects"
+only_the_picture = "it comes into view"
+hover = { name = "Edit description", pt = "Editar descrição", role = "button", nth = 1 }
+evidence = [
+    { check = "S12.281", expect = [{ query = "SELECT g.instructions || g.prompt FROM generation g JOIN scene_plan p ON p.generation_id = g.id JOIN video_project v ON v.id = p.project_id WHERE v.title LIKE 'The lamp%'", holds = "The product is never listed in `props`" }, { query = "SELECT c.name FROM scene_cast c JOIN scene_plan p ON p.id = c.plan_id JOIN video_project v ON v.id = p.project_id WHERE v.title LIKE 'The lamp%'", is = "the open notebook" }] },
+]
+
+[[journey.step]]
+do = "Pick scene 3"
+click = { starts = "3 · It has", pt = "3 · It has", role = "listitem" }
+until = [{ chosen = { starts = "3 · It has", pt = "3 · It has", role = "listitem" } }]
+
+[[journey.step]]
+do = "Look at the end of what it shows"
+only_the_picture = "the panel rolls to its end, where objects would be"
+wheel = { over = { name = "Product shot", pt = "Foto do produto", role = "button" }, notches = -30 }
+evidence = [
+    { check = "S12.281", expect = [{ query = "SELECT g.instructions || g.prompt FROM generation g JOIN scene_plan p ON p.generation_id = g.id JOIN video_project v ON v.id = p.project_id WHERE v.title LIKE 'The lamp%'", holds = "The product is never listed in `props`" }, { query = "SELECT COUNT(*) FROM scene_cast c JOIN scene_plan p ON p.id = c.plan_id JOIN video_project v ON v.id = p.project_id WHERE v.title LIKE 'The lamp%'  AND c.name LIKE '%lamp%'", is = "0" }] },
+]
+
+[[journey.step]]
+do = "Pick scene 5"
+click = { starts = "5 · Get yours", pt = "5 · Get yours", role = "listitem" }
+until = [{ chosen = { starts = "5 · Get yours", pt = "5 · Get yours", role = "listitem" } }]
+
+[[journey.step]]
+do = "Look at the end of what it shows"
+only_the_picture = "the panel rolls to its end, where objects would be"
+wheel = { over = { name = "Product shot", pt = "Foto do produto", role = "button" }, notches = -30 }
+evidence = [
+    { check = "S12.281", expect = [{ query = "SELECT g.instructions || g.prompt FROM generation g JOIN scene_plan p ON p.generation_id = g.id JOIN video_project v ON v.id = p.project_id WHERE v.title LIKE 'The lamp%'", holds = "The product is never listed in `props`" }, { query = "SELECT COUNT(*) FROM scene_cast c JOIN scene_plan p ON p.id = c.plan_id JOIN video_project v ON v.id = p.project_id WHERE v.title LIKE 'The lamp%'  AND c.name LIKE '%lamp%'", is = "0" }] },
+]

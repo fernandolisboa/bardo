@@ -1,0 +1,182 @@
+about = "The three-view sheet of a person of the video: who has one, and when it goes"
+seed = "showcase"
+window = { width = 1260, height = 1000 }
+prepare = [["save-keys"], ["put", "scenes-table", "no-caps", "plan-with-cast"]]
+cassettes = ["bardo-release-none", "cast-engineer-sheet:3", "cast-engineer:1"]
+every_look = false
+
+[[journey]]
+id = "sheet-who"
+about = "Looks at who of a scene is offered a three-view sheet, and reads what it is"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for the video"
+type = "the probe that"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "the probe that" },
+    { shows = { name = "The probe that never came back", role = "text" } },
+    { hides = { name = "World", role = "text" } },
+]
+
+[[journey.step]]
+do = "Open it"
+press = "enter"
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Open Scenes"
+click = { starts = "Scenes · ", pt = "Cenas · ", role = "tabitem" }
+until = [{ chosen = { starts = "Scenes · ", pt = "Cenas · ", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Pick scene 4"
+click = { starts = "4 · Engineers", pt = "4 · Engineers", role = "listitem" }
+until = [{ chosen = { starts = "4 · Engineers", pt = "4 · Engineers", role = "listitem" } }]
+
+[[journey.step]]
+do = "Look at the person with a portrait"
+only_the_picture = "it comes into view"
+hover = { starts = "Draw sheet", pt = "Desenhar folha", role = "button" }
+evidence = [{ check = "S12.973", expect = [{ shows = { starts = "Draw sheet", pt = "Desenhar folha", role = "button" } }] }]
+
+[[journey.step]]
+do = "Look at who has none, and at the mug"
+only_the_picture = "it comes into view"
+hover = { name = "Edit description", pt = "Editar descrição", role = "button", nth = 1 }
+evidence = [
+    { check = "S12.973", expect = [{ query = "SELECT c.sheet_file IS NOT NULL FROM scene_cast c JOIN scene_plan p ON p.id = c.plan_id JOIN video_project v ON v.id = p.project_id WHERE v.title LIKE 'The probe%' AND c.name = 'the engineer'", is = "0" }] },
+]
+
+[[journey.step]]
+do = "Read what a sheet is"
+click = { name = "About: Three-view sheet", pt = "Sobre: Ficha de três vistas", role = "button" }
+until = [{ shows = { name = "More in the guide", pt = "Mais no guia", role = "hyperlink" } }]
+evidence = [{ check = "S12.973", expect = [{ shows = { name = "More in the guide", pt = "Mais no guia", role = "hyperlink" } }] }]
+
+[[journey.step]]
+do = "Open its section"
+click = { name = "More in the guide", pt = "Mais no guia", role = "hyperlink" }
+until = [{ hides = { starts = "Draw sheet", pt = "Desenhar folha", role = "button" } }]
+
+[[journey.step]]
+do = "Look at the section"
+only_the_picture = "it comes into view"
+hover = { name = "Show me", pt = "Mostrar", role = "button" }
+evidence = [{ check = "S12.973" }]
+
+[[journey]]
+id = "sheet-goes"
+about = "Draws a sheet three times: a new portrait, a new description and the button each let it go"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for the video"
+type = "the probe that"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "the probe that" },
+    { shows = { name = "The probe that never came back", role = "text" } },
+    { hides = { name = "World", role = "text" } },
+]
+
+[[journey.step]]
+do = "Open it"
+press = "enter"
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Open Scenes"
+click = { starts = "Scenes · ", pt = "Cenas · ", role = "tabitem" }
+until = [{ chosen = { starts = "Scenes · ", pt = "Cenas · ", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Pick scene 2"
+click = { starts = "2 · It crossed", pt = "2 · It crossed", role = "listitem" }
+until = [{ chosen = { starts = "2 · It crossed", pt = "2 · It crossed", role = "listitem" } }]
+
+[[journey.step]]
+do = "Draw the sheet"
+within = 30
+click = { starts = "Draw sheet", pt = "Desenhar folha", role = "button" }
+until = [
+    { shows = { name = "Remove sheet", pt = "Remover folha", role = "button" } },
+    { query = "SELECT c.sheet_file IS NOT NULL FROM scene_cast c JOIN scene_plan p ON p.id = c.plan_id JOIN video_project v ON v.id = p.project_id WHERE v.title LIKE 'The probe%' AND c.name = 'the engineer'", is = "1" },
+    { query = "SELECT COUNT(*) FROM job WHERE state IN ('queued', 'running')", is = "0" },
+]
+evidence = [{ check = "S12.975" }]
+
+[[journey.step]]
+do = "Take the sheet away"
+click = { name = "Remove sheet", pt = "Remover folha", role = "button" }
+until = [
+    { hides = { name = "Remove sheet", pt = "Remover folha", role = "button" } },
+    { query = "SELECT c.sheet_file IS NOT NULL FROM scene_cast c JOIN scene_plan p ON p.id = c.plan_id JOIN video_project v ON v.id = p.project_id WHERE v.title LIKE 'The probe%' AND c.name = 'the engineer'", is = "0" },
+]
+evidence = [{ check = "S12.975" }]
+
+[[journey.step]]
+do = "Draw the sheet"
+within = 30
+click = { starts = "Draw sheet", pt = "Desenhar folha", role = "button" }
+until = [
+    { shows = { name = "Remove sheet", pt = "Remover folha", role = "button" } },
+    { query = "SELECT c.sheet_file IS NOT NULL FROM scene_cast c JOIN scene_plan p ON p.id = c.plan_id JOIN video_project v ON v.id = p.project_id WHERE v.title LIKE 'The probe%' AND c.name = 'the engineer'", is = "1" },
+    { query = "SELECT COUNT(*) FROM job WHERE state IN ('queued', 'running')", is = "0" },
+]
+
+[[journey.step]]
+do = "Draw the portrait again"
+within = 30
+click = { starts = "Draw portrait again", pt = "Desenhar retrato de novo", role = "button" }
+until = [
+    { hides = { name = "Remove sheet", pt = "Remover folha", role = "button" } },
+    { query = "SELECT c.sheet_file IS NOT NULL FROM scene_cast c JOIN scene_plan p ON p.id = c.plan_id JOIN video_project v ON v.id = p.project_id WHERE v.title LIKE 'The probe%' AND c.name = 'the engineer'", is = "0" },
+    { query = "SELECT COUNT(*) FROM job WHERE state IN ('queued', 'running')", is = "0" },
+]
+evidence = [{ check = "S12.975" }]
+
+[[journey.step]]
+do = "Draw the sheet"
+within = 30
+click = { starts = "Draw sheet", pt = "Desenhar folha", role = "button" }
+until = [
+    { shows = { name = "Remove sheet", pt = "Remover folha", role = "button" } },
+    { query = "SELECT c.sheet_file IS NOT NULL FROM scene_cast c JOIN scene_plan p ON p.id = c.plan_id JOIN video_project v ON v.id = p.project_id WHERE v.title LIKE 'The probe%' AND c.name = 'the engineer'", is = "1" },
+    { query = "SELECT COUNT(*) FROM job WHERE state IN ('queued', 'running')", is = "0" },
+]
+
+[[journey.step]]
+do = "Edit how the engineer looks"
+click = { name = "Edit look", pt = "Editar aparência", role = "button", nth = 1 }
+until = [{ shows = { name = "the engineer", role = "edit" } }]
+
+[[journey.step]]
+do = "Type “a woman of about fifty with grey hair in a bun, round glasses, a thin face, a green cardigan over a white blouse”"
+fill = { field = { name = "the engineer", role = "edit" }, text = "a woman of about fifty with grey hair in a bun, round glasses, a thin face, a green cardigan over a white blouse" }
+until = [
+    { field = { name = "the engineer", role = "edit" }, is = "a woman of about fifty with grey hair in a bun, round glasses, a thin face, a green cardigan over a white blouse" },
+]
+
+[[journey.step]]
+do = "Save it"
+click = { name = "Save prompt", role = "button" }
+until = [
+    { hides = { name = "the engineer", role = "edit" } },
+    { hides = { name = "Remove sheet", pt = "Remover folha", role = "button" } },
+    { query = "SELECT c.sheet_file IS NOT NULL FROM scene_cast c JOIN scene_plan p ON p.id = c.plan_id JOIN video_project v ON v.id = p.project_id WHERE v.title LIKE 'The probe%' AND c.name = 'the engineer'", is = "0" },
+]
+evidence = [{ check = "S12.975" }]
+
+[[journey.step]]
+do = "Look at the engineer"
+only_the_picture = "it comes into view"
+hover = { name = "Edit look", pt = "Editar aparência", role = "button", nth = 1 }
+evidence = [{ check = "S12.975" }]
