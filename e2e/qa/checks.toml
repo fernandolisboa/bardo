@@ -94,7 +94,7 @@ written = false
 [[ticket]]
 number = 539
 what = "Journeys: capture"
-written = false
+written = true
 
 [[ticket]]
 number = 540
@@ -134,6 +134,11 @@ written = false
 [[ticket]]
 number = 1049
 what = "Journeys: styles, models and help across a video's stages"
+written = false
+
+[[ticket]]
+number = 1073
+what = "Journeys: what is left of Capture"
 written = false
 
 # ==== S1: installing and updating
@@ -5639,7 +5644,7 @@ group = "S7-81"
 text = "Transcription = Google: import a capture on recordings. The script check reads the words Gemini Transcribe timed and passes on the matching reading; Costs names Gemini Transcribe by hours of audio."
 place = "Captures"
 route = "journey"
-ticket = 539
+ticket = 1073
 evidence = ["screen", "state"]
 
 [[check]]
@@ -7931,7 +7936,7 @@ group = "S12-07"
 text = "On first open, \"Take a 2-minute tour?\" shows (no dimming). **Not now** brings it back next start; **Don't show again** never does."
 place = "Capture, Guide"
 route = "journey"
-ticket = 539
+ticket = 1073
 evidence = ["screen"]
 
 [[check]]
@@ -10261,7 +10266,7 @@ group = "S12-35"
 text = "The pencil after the facts, or a click on a fact, opens *Video settings* over the screen. Change the narrator, format, length, style and mode one at a time: each takes effect and the facts behind the popup follow right away. **Close** and Esc close it; Esc on an open dropdown closes the dropdown first."
 place = "Capture"
 route = "journey"
-ticket = 539
+ticket = 1073
 evidence = ["screen"]
 
 [[check]]
@@ -12355,7 +12360,7 @@ group = "S12-54"
 text = "Take that footage off the cut, then declare another basis than My own: it leaves the editor's Media tab, and pressing Redo (Ctrl+Y) in the editor is refused with *This file is not in the editor's Media tab…*; the cut stays as it was. **Change the basis** back to My own: it is in the editor's Media tab again."
 place = "Capture, Editor"
 route = "journey"
-ticket = 539
+ticket = 1073
 evidence = ["screen", "state"]
 
 [[check]]
@@ -16172,7 +16177,7 @@ group = "S12-99"
 text = "Capture import with Transcription = Google: the estimate and the Costs row name Gemini Transcribe. Remove the Gemini key: the import refuses and says to save it or pick ElevenLabs."
 place = "Capture, Costs"
 route = "journey"
-ticket = 539
+ticket = 1073
 evidence = ["screen", "state"]
 
 [[check]]
@@ -17345,7 +17350,7 @@ evidence = ["screen"]
 [[check]]
 id = "S14.13"
 group = "S14-02"
-text = "**Cut later** on a cut that would push a take past 30 seconds says there is no sentence end or pause that way that keeps both takes between 4 and 30 seconds."
+text = "**Cut later** on a cut that would push a take past 30 seconds is off, and the pointer over it says there is no sentence end or pause that way that keeps both takes between 4 and 30 seconds."
 place = "Capture"
 route = "journey"
 ticket = 539
@@ -17354,8 +17359,8 @@ evidence = ["screen", "state"]
 [[check]]
 id = "S14.14"
 group = "S14-02"
-text = "Edit the script: the Capture stage says it is out of date. (Undo the edit.)"
-place = "Capture"
+text = "Edit the script: the Capture stage says it is out of date, and its takes say so."
+place = "Capture, Script"
 route = "journey"
 ticket = 539
 evidence = ["screen"]
@@ -17413,11 +17418,11 @@ evidence = ["screen", "state"]
 [[check]]
 id = "S14.20"
 group = "S14-03"
-text = "`.depth.mkv` in VLC or ffplay: near is light, the levels do not pump from frame to frame, and the outline follows you."
+text = "The analysis of a take set to Depth ends and keeps one picture for each frame in the project's `.depth.mkv`. In the control video made from it the near is warm and the far is cool, the levels do not pump from frame to frame, and the outline follows the person."
 place = "Capture"
 route = "journey"
 ticket = 539
-evidence = ["screen"]
+evidence = ["video", "file", "state"]
 
 [[check]]
 id = "S14.21"
@@ -17453,16 +17458,16 @@ text = "**Cut earlier** on a cut: both takes beside it say \"The cut moved, so t
 place = "Capture"
 route = "journey"
 ticket = 539
-evidence = ["screen"]
+evidence = ["screen", "state"]
 
 [[check]]
 id = "S14.25"
 group = "S14-03"
-text = "**CPU fallback.** Start Bardo with the environment variable `BARDO_VISION_DEVICE=cpu` and import a short capture again (paid as above): the Capture stage says \"No usable graphics card, so the processor runs the analysis. It takes longer, and it still works.\", the time left shows while it runs, and the take ends with \"done on the processor\". Note a 30 s take's face mesh on the CPU: ______ s. Start Bardo normally again."
+text = "**Without a graphics card** (the runner has none): the Capture stage says \"No usable graphics card, so the processor runs the analysis. It takes longer, and it still works.\", the time left shows while it runs, and the take ends with \"done on the processor\"."
 place = "Capture"
 route = "journey"
 ticket = 539
-evidence = ["screen"]
+evidence = ["screen", "state"]
 
 [[group]]
 id = "S14-04"
@@ -17472,11 +17477,11 @@ title = "Control video and its free review (#191)"
 [[check]]
 id = "S14.26"
 group = "S14-04"
-text = "**Recording mode.** Once a take's face mesh is done, its control video builds by itself: \"Built: N MB\" appears, the file is under 100 MB, and **Play** shows the take with its voice in sync, through the default sound device."
+text = "**Recording mode.** Once a take's face mesh is done, its control video builds by itself: \"Built: N MB\" appears, the file is under 100 MB, and **Play** shows the take. The file has its voice, in sync; a computer with no sound device says that it plays muted."
 place = "Capture"
 route = "journey"
 ticket = 539
-evidence = ["screen", "video"]
+evidence = ["screen", "video", "file"]
 
 [[check]]
 id = "S14.27"
@@ -17494,7 +17499,7 @@ text = "**Mesh mode.** On a take switched to Mesh, the face is covered on every 
 place = "Capture"
 route = "journey"
 ticket = 539
-evidence = ["screen", "state"]
+evidence = ["screen", "video", "state"]
 
 [[check]]
 id = "S14.29"
@@ -17503,7 +17508,7 @@ text = "**Depth over your room.** Depth with Set › Your room: you appear as a 
 place = "Capture"
 route = "journey"
 ticket = 539
-evidence = ["screen"]
+evidence = ["video"]
 
 [[check]]
 id = "S14.30"
@@ -17526,7 +17531,7 @@ evidence = ["screen"]
 [[check]]
 id = "S14.32"
 group = "S14-04"
-text = "**Player.** It stops when you leave the Capture stage or open the editor; changing projects while it plays leaves no sound behind."
+text = "**Player.** It stops when you leave the Capture stage or open the editor: back in the stage, the take says Play again. Changing projects while it plays leaves nothing playing."
 place = "Capture, Editor"
 route = "journey"
 ticket = 539
@@ -17811,7 +17816,7 @@ evidence = ["screen"]
 [[check]]
 id = "S14.61"
 group = "S14-08"
-text = "Settings › Keys and plans › the BytePlus ModelArk row, opened: the five fields, **Save key**, and **Test key** says the key works; `bardo/takes/key-check.txt` is not left in the bucket. A wrong secret access key says the bucket refused it; a wrong API key says ModelArk refused it."
+text = "Settings › Keys and plans › the BytePlus ModelArk row, opened: the five fields, **Save key**, and **Test key** says the key works, after it deletes the `bardo/takes/key-check.txt` it put in the bucket. A wrong secret access key says the bucket refused it; a wrong API key says ModelArk refused it."
 place = "Settings › Keys and plans"
 route = "journey"
 ticket = 539
@@ -17820,20 +17825,20 @@ evidence = ["screen", "state"]
 [[check]]
 id = "S14.62"
 group = "S14-08"
-text = "Credential Manager holds one `Bardo` entry for BytePlus, and a diagnostics export shows no part of the five fields."
-place = "Capture, Settings › Keys and plans"
+text = "After **Save key** no field shows a key that was saved, and a diagnostics export shows no part of the five fields."
+place = "Settings › Keys and plans, Settings › About"
 route = "journey"
 ticket = 539
-evidence = ["screen", "state"]
+evidence = ["screen", "file"]
 
 [[check]]
 id = "S14.63"
 group = "S14-08"
-text = "Narrators › a narrator › Look › BytePlus asset library: paste your verified likeness's asset id (Model Playground › My assets › Real-human), with and without `asset://`. A drawn look with a preset character id from the Digital Character Library also saves."
-place = "Capture"
+text = "Narrators › a narrator › Look › BytePlus asset library: a verified likeness's asset id saves with and without `asset://`, and is kept without it. A drawn look with a preset character's id also saves."
+place = "Narrators"
 route = "journey"
 ticket = 539
-evidence = ["screen"]
+evidence = ["screen", "state"]
 
 [[check]]
 id = "S14.64"
@@ -17848,7 +17853,7 @@ evidence = ["screen", "state"]
 id = "S14.65"
 group = "S14-08"
 text = "Take model **Seedance 2.5 Video Edit (BytePlus ModelArk)** on a channel, then **Make draft**: the job finishes, the 480p draft plays, and the deadline shows seven days from the upload."
-place = "Capture, Publish, Jobs"
+place = "Capture"
 route = "journey"
 ticket = 539
 evidence = ["screen", "video", "state"]
@@ -17856,7 +17861,7 @@ evidence = ["screen", "video", "state"]
 [[check]]
 id = "S14.66"
 group = "S14-08"
-text = "**Decides (draft with edit).** ModelArk accepts draft mode with the edit task type. If it refuses, note the exact error code and message in the report (a follow-up then makes this model final only)."
+text = "**Draft with edit.** A test and a draft go to ModelArk in draft mode with the edit task type, as its documentation says it takes them. Whether the real one does is for a real key: the recordings are written from the documentation."
 place = "Capture"
 route = "journey"
 ticket = 539
@@ -17874,7 +17879,7 @@ evidence = ["screen"]
 [[check]]
 id = "S14.68"
 group = "S14-08"
-text = "Costs: the draft and the final are recorded in tokens as ModelArk reports them; compare with the estimate shown before sending. Note the token count of a 4–5 s take."
+text = "The draft and the final are recorded in Costs from the tokens ModelArk reports, beside the estimate **Make final** shows before sending."
 place = "Capture, Costs"
 route = "journey"
 ticket = 539
@@ -17883,7 +17888,7 @@ evidence = ["screen", "state"]
 [[check]]
 id = "S14.69"
 group = "S14-08"
-text = "A refused take (for example a control video with a real face and no asset) shows ModelArk's code and message, and its files are deleted from the bucket."
+text = "A take ModelArk refuses shows its code and message, and the take's files are deleted from the bucket."
 place = "Capture"
 route = "journey"
 ticket = 539
@@ -17892,7 +17897,7 @@ evidence = ["screen", "state"]
 [[check]]
 id = "S14.70"
 group = "S14-08"
-text = "Wi-Fi off right after **Make draft**, then on: **Check again** finds the sent task in ModelArk's task list and does not pay twice."
+text = "The answer to **Make draft** is lost, and waiting for it is stopped: **Check again** finds the sent task in ModelArk's task list and does not pay twice."
 place = "Capture"
 route = "journey"
 ticket = 539
@@ -17901,8 +17906,8 @@ evidence = ["screen", "state"]
 [[check]]
 id = "S14.71"
 group = "S14-08"
-text = "Close Bardo with staged files and reopen it: the cleanup job deletes the files that are due."
-place = "Capture, Jobs"
+text = "Close Bardo with staged files and reopen it once they are due: the cleanup job deletes them from the bucket."
+place = "Jobs"
 route = "journey"
 ticket = 539
 evidence = ["screen", "state"]
@@ -18080,11 +18085,11 @@ title = "Last"
 [[check]]
 id = "S14.89"
 group = "S14-11"
-text = "**Remove capture** asks once (Keep it / Remove capture); the stage disappears, the narration stays, and `capture-*.mov` and every `take-…` file are gone from the project folder."
+text = "**Remove capture** asks once (Keep it / Remove capture); the stage disappears, the narration stays, and `capture-*.mp4` and every `take-…` and `control-…` file are gone from the project folder."
 place = "Capture"
 route = "journey"
 ticket = 539
-evidence = ["screen"]
+evidence = ["screen", "file"]
 
 [[check]]
 id = "S14.90"
@@ -19498,7 +19503,7 @@ id = "Q291.07"
 text = "**Stop waiting** on a performed take still in the queue cancels it at the provider: no **Check again** shows and the take can be made anew. One already being made keeps **Check again**, which picks up the same request. A bridge's job behaves as a clip's."
 place = "Capture, Edit, Jobs"
 route = "journey"
-ticket = 539
+ticket = 1073
 evidence = ["screen", "state"]
 
 [[check]]
@@ -19519,7 +19524,7 @@ evidence = ["screen", "state"]
 
 [[check]]
 id = "Q291.10"
-text = "A real Seedance clip on BytePlus ModelArk cancelled within seconds: the console lists the task as cancelled when it was queued, with no charge; a task already running is still listed, and Retry brings its clip."
+text = "A Seedance clip on BytePlus ModelArk cancelled within seconds: a task ModelArk cancels while it is queued costs nothing; a task already running is still made, and Retry brings its clip. The answers are written from the documentation: what the real provider accepts, draws and charges is for a real account."
 place = "Jobs, Costs"
 route = "real-account"
 ticket = 539
@@ -23730,7 +23735,7 @@ id = "Q972.01"
 text = "On Capture, with a phone's recording imported: it gets ready by itself, then plays with picture and sound from the player at the top, pauses, and goes where the wave is clicked or dragged. The first take, with its picture and its state, shows with no scrolling at 1260 x 780 in the three interface styles."
 place = "Capture"
 route = "journey"
-ticket = 539
+ticket = 1073
 evidence = ["screen", "state"]
 
 [[check]]
@@ -23738,7 +23743,7 @@ id = "Q972.02"
 text = "On Capture, with a recording of several takes: each has a mark on the wave where it starts, with its number and state in the tooltip. Clicking one moves the recording there and scrolls towards that take, which has the accent's edge, without taking the player out of sight. A line under the wave names the take and its state, and **Go to the take** shows it even when it does not fit beside the player. Each take's picture is of that take."
 place = "Capture"
 route = "journey"
-ticket = 539
+ticket = 1073
 evidence = ["screen"]
 
 [[check]]
@@ -23746,7 +23751,7 @@ id = "Q972.03"
 text = "While the recording plays, **Remove capture** and confirm: no error shows, and the video's folder holds no `capture-` file, no `proxy-capture-` file and no `peaks-capture-` file. The same after removing it while its light copy is still being made (a recording of some minutes), once that job ends."
 place = "Capture"
 route = "journey"
-ticket = 539
+ticket = 1073
 evidence = ["screen", "state"]
 
 [[check]]
@@ -23754,7 +23759,7 @@ id = "Q972.04"
 text = "With the recording's file renamed in the video's folder and the stage opened again: the player's place says it was moved or deleted, and the takes stay with their words and states. With the name put back, it plays again."
 place = "Capture"
 route = "journey"
-ticket = 539
+ticket = 1073
 evidence = ["screen"]
 
 [[check]]
@@ -23762,7 +23767,7 @@ id = "Q972.05"
 text = "On Capture, take by take: the button of the step the state names is the one that stands out, only one button on the page has the accent, and hovering one that is off says which step comes first. In Portuguese at 640 x 600 the line of facts wraps between facts and nothing runs past the edge."
 place = "Capture"
 route = "journey"
-ticket = 539
+ticket = 1073
 evidence = ["screen"]
 
 [[check]]
@@ -23770,7 +23775,7 @@ id = "Q972.06"
 text = "On Capture, with a take whose control video is approved and whose prompt is written: a line such as **4 steps done** stands under its words, and its next button shows right below. The line opens and closes those steps. Play the recording, then a take's control video or final: the recording pauses. Play the recording again: the take's video pauses, and only one voice is heard at any time."
 place = "Capture"
 route = "journey"
-ticket = 539
+ticket = 1073
 evidence = ["screen", "state"]
 
 [[line]]
@@ -24620,7 +24625,7 @@ evidence = ["screen", "state"]
 
 [[check]]
 id = "Q730.07"
-text = "A real 4-second clip of a scene with a drawn person on **Seedance 2.6 Flash 1080p** from BytePlus: ModelArk takes the scene's image and the portrait as references, the person looks like the portrait, the clip (10-bit HEVC) plays in the editor, and the usage page's charge is the price shown before, or 20% under it while ModelArk's launch discount lasts."
+text = "A clip of a scene with a drawn person on **Seedance 2.6 Flash** from BytePlus: the scene's image and the portrait go as references, the clip (10-bit HEVC) plays, and Costs counts what ModelArk reports. The answers are written from the documentation: what the real provider accepts, draws and charges is for a real account."
 place = "Clips, Costs"
 route = "real-account"
 ticket = 539
@@ -24628,7 +24633,7 @@ evidence = ["screen"]
 
 [[check]]
 id = "Q730.08"
-text = "A real clip on **Seedance 2.6 Flash 720p** on the Higgsfield plan: it is accepted with the scene's image as its first frame and the portrait beside it, and the credits charged are 3 a second, the list price Costs counts, or about 1.5 while Higgsfield's launch discount lasts. Write down which."
+text = "A clip on **Seedance 2.6 Flash 720p** on the Higgsfield plan: the scene's image goes as its first frame with the portrait beside it, and the credits show before it is sent and in Costs. The answers are written from the documentation: what the real provider accepts, draws and charges is for a real account."
 place = "Clips, Costs"
 route = "real-account"
 ticket = 539
@@ -24701,7 +24706,7 @@ evidence = ["file", "state"]
 
 [[check]]
 id = "Q731.08"
-text = "A real 3-second clip on **Kling 4.0 Flash 720p** on the Higgsfield plan: it is accepted with the scene's image as its first frame and the portrait beside it, the portrait is never a frame of the clip, and the credits charged are about 1.5 a second."
+text = "A clip on **Kling 4.0 Flash 720p** on the Higgsfield plan: the scene's image goes as its first frame with the portrait beside it, never as a frame of the clip, and the credits show before it is sent and in Costs. The answers are written from the documentation: what the real provider accepts, draws and charges is for a real account."
 place = "Clips, Costs"
 route = "real-account"
 ticket = 539

@@ -269,6 +269,8 @@ pub struct Condition {
     /// A file that is there: `{exports}/**/metadata.txt`; its text with
     /// `holds`.
     pub file: Option<String>,
+    /// A file that is not there any more.
+    pub no_file: Option<String>,
     /// A recording whose first request came, `times` in all.
     pub asked: Option<String>,
     /// Bardo closed itself, after a question answered.
@@ -669,6 +671,7 @@ impl Condition {
             self.field.is_some(),
             self.query.is_some(),
             self.file.is_some(),
+            self.no_file.is_some(),
             self.asked.is_some(),
             self.closed == Some(true),
             self.window.is_some(),

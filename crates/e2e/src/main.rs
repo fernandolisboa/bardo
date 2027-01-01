@@ -22,7 +22,7 @@ use bardo_domain::{
     AgentTask, AgentTaskError, ChannelDraft, ContentLanguage, Country, JobId, Network,
     NetworkAccountDraft, Provider,
 };
-use bardo_e2e::{JOB_PATIENCE, seed, wait_for};
+use bardo_e2e::{JOB_PATIENCE, capture_seed, seed, wait_for};
 use bardo_storage::{DataPaths, Database};
 use serde_json::{Value, json};
 
@@ -46,6 +46,7 @@ const USAGE: &str = "usage: bardo-e2e <state | save-keys | save-app-credentials 
                      | export-settings <file> <password> | import-settings <file> <password> \
                      | diagnostics <zip> | agent <on|off|start> | backup <zip> [media] \
                      | restore <zip> | window-lock | seed-showcase \
+                     | seed-capture | capture-scenes <title> | expire-staged | large-picture <file> \
                      | check-shots <folder> | sheets <folder> <out> | proxies | edit-cut | cut-state \
                      | render <networks|all> [cancel-second] | wait-jobs \
                      | media-fixtures <folder> | import-media <file>... | export <networks|all> [title] \
@@ -153,6 +154,12 @@ fn main() -> anyhow::Result<()> {
         ("backup", [zip, media]) if media == "media" => backup(&bardo, zip, true)?,
         ("restore", [zip]) => restore(&bardo, zip)?,
         ("seed-showcase", []) => seed::seed_showcase(&mut bardo, &DataPaths::local_default()?)?,
+        ("seed-capture", []) => capture_seed::seed_capture(&bardo, &DataPaths::local_default()?)?,
+        ("capture-scenes", [title]) => {
+            capture_seed::capture_scenes(&bardo, &DataPaths::local_default()?, title)?
+        }
+        ("large-picture", [file]) => capture_seed::large_picture(Path::new(file))?,
+        ("expire-staged", []) => capture_seed::expire_staged(&DataPaths::local_default()?)?,
         ("look", [theme, style, language, size]) => {
             look_at::look(&mut bardo, [theme, style, language, size])?
         }
