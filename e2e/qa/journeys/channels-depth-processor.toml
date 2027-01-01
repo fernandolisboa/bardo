@@ -1,0 +1,71 @@
+about = "The depth of stills read where the graphics card is refused"
+seed = "showcase"
+window = { width = 1600, height = 960 }
+prepare = [["save-keys"], ["stage", "depth"], ["proxies"], ["wait-jobs"]]
+environment = { BARDO_VISION_DEVICE = "cpu" }
+every_look = false
+minutes = 15
+
+[[journey]]
+id = "depth-processor"
+about = "Reads three stills on the processor, plays them with depth and says how long it took"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for the video"
+type = "three photographs with"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "three photographs with" },
+    { shows = { name = "Three photographs with depth", role = "text" } },
+    { hides = { name = "World", role = "text" } },
+]
+
+[[journey.step]]
+do = "Open it"
+press = "enter"
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Open the editor"
+within = 30
+click = { starts = "Edit · ", pt = "Edição · ", role = "tabitem" }
+until = [{ shows = { name = "Review & render", role = "button" } }, { hides = { starts = "Publish · ", pt = "Publicação · ", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Wait for its depths"
+within = 90
+until = [
+    { query = "SELECT state FROM job WHERE kind='still_depth' AND video_title='Three photographs with depth' ORDER BY rowid DESC LIMIT 1", is = "done" },
+]
+
+[[journey.step]]
+do = "Play it"
+press = "space"
+until = [{ shows = { name = "Pause", role = "button" } }]
+
+[[journey.step]]
+do = "Let it play for 10 s"
+harness = ["wait", "10"]
+evidence = [{ check = "Q480.08", video = true, since = 1 }]
+
+[[journey.step]]
+do = "Stop it"
+press = "space"
+until = [{ shows = { name = "Play", role = "button" } }]
+
+[[journey.step]]
+do = "Go back to the video"
+click = { name = "Videos", role = "button" }
+until = [{ hides = { name = "Review & render", role = "button" } }, { shows = { starts = "Render · ", pt = "Render · ", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Write down how long each job took"
+within = 20
+harness = ["machine", "job-times", "{exports}/times.txt"]
+evidence = [
+    { check = "Q480.08", files = ["{exports}/times.txt", "{projects}/**/Three photographs*/depth-*.png"], expect = [{ query = "SELECT state FROM job WHERE kind='still_depth' AND video_title='Three photographs with depth' ORDER BY rowid DESC LIMIT 1", is = "done" }] },
+]

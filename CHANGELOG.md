@@ -649,6 +649,8 @@ with the same issue numbers; `cargo test -p xtask` checks that the two match.
 - **An AI bridge's models say whose they are** (#1053): with Kling and
   Higgsfield both set up, *Kling 3.0 720p* was offered twice with nothing to
   tell them apart. A name offered twice now says its provider.
+- **The word *Version* over a model stays whole** (#1053): in a theme with a
+  monospaced font it broke in two over a short version.
 - **Costs says when money was spent for no channel** (#1059): a learned
   style, a product or a narrator's look read as an unknown channel. The
   count of notes under a scene is also whole in a narrow window.

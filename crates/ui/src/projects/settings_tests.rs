@@ -1,16 +1,14 @@
 //! The *Video settings* dialog, which no place draws (issue #947).
 
-use bardo_app::bardo_domain::{ScenesForm, UiStyle};
-use bardo_app::{GuidePlace, LooseVideoDraft, ShowcasePlace};
+use bardo_app::bardo_domain::ScenesForm;
+use bardo_app::{GuidePlace, ShowcasePlace, Text};
 use gpui_kit::{TestAppContext, size};
 
-use super::Stage;
 use super::publish_tests::{STYLES, render_ready};
+use super::{Stage, followed};
 use crate::attention_tests::shell_over;
 use crate::form_tests::MEASURES;
-use crate::shell::Shell;
-use crate::tree::Heard;
-use crate::{appearance, kit, layout};
+use crate::{kit, layout};
 
 #[gpui_kit::test]
 fn a_frame_of_the_video_settings_measures_each_part_a_few_times(cx: &mut TestAppContext) {
@@ -58,54 +56,15 @@ fn a_frame_of_the_video_settings_measures_each_part_a_few_times(cx: &mut TestApp
     assert!(slow.is_empty(), "{}: {slow:#?}", kit::gauge::ADVICE);
 }
 
-/// The names of the choices the dialog shows closed, of a loose video.
-fn loose_settings(style: UiStyle) -> Vec<String> {
-    let bardo = crate::headless::bardo();
-    bardo.open_loose_videos().unwrap();
-    let video = bardo
-        .start_loose_video(LooseVideoDraft {
-            title: "Why the Moon drifts away".into(),
-            ..LooseVideoDraft::default()
-        })
-        .unwrap();
-    let mut heard = Heard::new();
-    heard.app.update(|cx| {
-        gpui_kit::init(cx);
-        appearance::init(style, appearance::Choices::of(&bardo), cx);
-        crate::guide_screen::init(cx);
-        crate::command_palette::init(cx);
-        kit::init_stops(cx);
-        layout::follow(&bardo, cx);
-    });
-    let window = size(kit::fixed(1260.), kit::fixed(1400.));
-    let shell = heard.open(window, |window, cx| {
-        gpui_kit::AppContext::new(cx, |cx| Shell::new(bardo, window, cx))
-    });
-    heard.update(|window, cx| {
-        shell.update(cx, |shell, cx| {
-            let stage = ShowcasePlace::Place(GuidePlace::Stage(Stage::Script));
-            shell.show_place(stage, window, cx);
-            shell.projects_for_tests().update(cx, |screen, cx| {
-                screen.show_project(video.id, window, cx);
-                screen.open_settings(window, cx);
-            });
-        });
-    });
-    heard.settle();
-    heard
-        .nodes()
-        .into_iter()
-        .filter_map(|node| node.name)
-        .collect()
-}
-
 #[test]
 fn a_loose_video_names_no_channel_in_what_it_follows() {
-    let names = loose_settings(UiStyle::Bancada);
-    let defaults = names.iter().filter(|name| name.contains("Default")).count();
-    assert!(defaults >= 3, "{names:#?}");
-    for name in &names {
-        assert!(!name.contains("Channel default"), "{name}");
-        assert!(!name.contains("Channel's"), "{name}");
+    let bardo = crate::headless::bardo();
+    for (channel, key) in [
+        (Text::ProjectNarratorChannel, "name"),
+        (Text::ProjectFormatChannel, "format"),
+    ] {
+        let says = |loose| followed(&bardo, loose, channel, key, "Archivist");
+        assert!(says(false).contains("hannel"), "{}", says(false));
+        assert_eq!(says(true), "Default: Archivist");
     }
 }

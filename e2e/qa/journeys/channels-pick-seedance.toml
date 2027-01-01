@@ -1,0 +1,377 @@
+about = "Seedance 2.6 in the picker of a channel and of a scene"
+seed = "showcase"
+window = { width = 1260, height = 900 }
+prepare = [["save-keys"], ["put", "no-caps"]]
+minutes = 25
+
+[[journey]]
+id = "pick-seedance-channel"
+about = "Lists 2.6 and 2.6 Flash by BytePlus and by the Higgsfield plan, and neither by Higgsfield"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for “channels and”"
+type = "channels and"
+not_in = ["pt-BR"]
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "channels and" },
+    { shows = { name = "Channels and accounts", role = "text" } },
+]
+
+[[journey.step]]
+do = "Look for “canais e”"
+type = "canais e"
+only_in = ["pt-BR"]
+until = [{ field = { name = "Search or go to…", role = "edit" }, is = "canais e" }, { shows = { name = "Channels and accounts", role = "text" } }]
+
+[[journey.step]]
+do = "Open Channels and accounts"
+click = { name = "Channels and accounts", role = "text" }
+until = [{ hides = { name = "Search or go to…", role = "edit" } }, { shows = { name = "New channel", role = "button" } }]
+
+[[journey.step]]
+do = "Open the list"
+click = { name = "Video model: Higgsfield (default)", pt = "Modelo de vídeo: Higgsfield (padrão)", role = "button" }
+until = [{ shows = { name = "BytePlus ModelArk", role = "menuitem" } }]
+
+[[journey.step]]
+do = "Pick BytePlus ModelArk"
+click = { name = "BytePlus ModelArk", role = "menuitem" }
+until = [
+    { hides = { name = "BytePlus ModelArk", role = "menuitem" } },
+    { shows = { name = "Video model: BytePlus ModelArk", pt = "Modelo de vídeo: BytePlus ModelArk", role = "button" } },
+]
+
+[[journey.step]]
+do = "List the versions of Seedance on BytePlus ModelArk"
+click = { name = "Video model: 2.6 Flash", pt = "Modelo de vídeo: 2.6 Flash", role = "button" }
+until = [{ shows = { name = "2.6", role = "menuitem" } }]
+evidence = [{ check = "Q730.01", look = true }]
+
+[[journey.step]]
+do = "Put the list away"
+press = "escape"
+until = [{ hides = { name = "2.6", role = "menuitem" } }]
+
+[[journey.step]]
+do = "List what 2.6 Flash has on BytePlus ModelArk"
+click = { name = "Video model: 720p", pt = "Modelo de vídeo: 720p", role = "button" }
+until = [{ shows = { name = "1080p", role = "menuitem" } }]
+evidence = [{ check = "Q730.01", look = true }]
+
+[[journey.step]]
+do = "Put the list away"
+press = "escape"
+until = [{ hides = { name = "1080p", role = "menuitem" } }]
+
+[[journey.step]]
+do = "Open the list"
+click = { name = "Video model: 2.6 Flash", pt = "Modelo de vídeo: 2.6 Flash", role = "button" }
+until = [{ shows = { name = "2.6", role = "menuitem" } }]
+
+[[journey.step]]
+do = "Pick 2.6"
+click = { name = "2.6", role = "menuitem" }
+until = [{ hides = { name = "2.6", role = "menuitem" } }, { shows = { name = "Video model: 2.6", pt = "Modelo de vídeo: 2.6", role = "button" } }]
+
+[[journey.step]]
+do = "List what 2.6 has on BytePlus ModelArk"
+click = { name = "Video model: 720p", pt = "Modelo de vídeo: 720p", role = "button" }
+until = [{ shows = { name = "1080p", role = "menuitem" } }]
+evidence = [{ check = "Q730.01", look = true }]
+
+[[journey.step]]
+do = "Put the list away"
+press = "escape"
+until = [{ hides = { name = "1080p", role = "menuitem" } }]
+
+[[journey.step]]
+do = "Save it"
+click = { name = "Save changes", role = "button" }
+until = [{ off = { name = "Save changes", role = "button" } }]
+evidence = [
+    { check = "Q730.01", look = true, expect = [{ query = "SELECT clip_provider FROM channel WHERE name = 'Space Archives'", is = "byteplus" }, { query = "SELECT clip_model FROM channel WHERE name = 'Space Archives'", is = "seedance-2-6/720p" }] },
+]
+
+[[journey.step]]
+do = "Open the list"
+click = { name = "Video model: 2.6", pt = "Modelo de vídeo: 2.6", role = "button" }
+until = [{ shows = { name = "2.6 Flash", role = "menuitem" } }]
+
+[[journey.step]]
+do = "Pick 2.6 Flash"
+click = { name = "2.6 Flash", role = "menuitem" }
+until = [
+    { hides = { name = "2.6 Flash", role = "menuitem" } },
+    { shows = { name = "Video model: 2.6 Flash", pt = "Modelo de vídeo: 2.6 Flash", role = "button" } },
+]
+
+[[journey.step]]
+do = "Open the list"
+click = { name = "Video model: BytePlus ModelArk", pt = "Modelo de vídeo: BytePlus ModelArk", role = "button" }
+until = [{ shows = { name = "Higgsfield plan", pt = "Plano Higgsfield", role = "menuitem" } }]
+
+[[journey.step]]
+do = "Pick Higgsfield plan"
+click = { name = "Higgsfield plan", pt = "Plano Higgsfield", role = "menuitem" }
+until = [
+    { hides = { name = "Higgsfield plan", pt = "Plano Higgsfield", role = "menuitem" } },
+    { shows = { name = "Video model: Higgsfield plan", pt = "Modelo de vídeo: Plano Higgsfield", role = "button" } },
+]
+
+[[journey.step]]
+do = "List the versions of Seedance on Higgsfield plan"
+click = { name = "Video model: 2.6 Flash", pt = "Modelo de vídeo: 2.6 Flash", role = "button" }
+until = [{ shows = { name = "2.6", role = "menuitem" } }]
+evidence = [{ check = "Q730.01", look = true }]
+
+[[journey.step]]
+do = "Put the list away"
+press = "escape"
+until = [{ hides = { name = "2.6", role = "menuitem" } }]
+
+[[journey.step]]
+do = "List what 2.6 Flash has on Higgsfield plan"
+click = { name = "Video model: 720p", pt = "Modelo de vídeo: 720p", role = "button" }
+until = [{ shows = { name = "1080p", role = "menuitem" } }]
+evidence = [{ check = "Q730.01", look = true }]
+
+[[journey.step]]
+do = "Put the list away"
+press = "escape"
+until = [{ hides = { name = "1080p", role = "menuitem" } }]
+
+[[journey.step]]
+do = "Open the list"
+click = { name = "Video model: 2.6 Flash", pt = "Modelo de vídeo: 2.6 Flash", role = "button" }
+until = [{ shows = { name = "2.6", role = "menuitem" } }]
+
+[[journey.step]]
+do = "Pick 2.6"
+click = { name = "2.6", role = "menuitem" }
+until = [{ hides = { name = "2.6", role = "menuitem" } }, { shows = { name = "Video model: 2.6", pt = "Modelo de vídeo: 2.6", role = "button" } }]
+
+[[journey.step]]
+do = "List what 2.6 has on Higgsfield plan"
+click = { name = "Video model: 720p", pt = "Modelo de vídeo: 720p", role = "button" }
+until = [{ shows = { name = "1080p", role = "menuitem" } }]
+evidence = [{ check = "Q730.01", look = true }]
+
+[[journey.step]]
+do = "Put the list away"
+press = "escape"
+until = [{ hides = { name = "1080p", role = "menuitem" } }]
+
+[[journey.step]]
+do = "Open the list"
+click = { name = "Video model: 2.6", pt = "Modelo de vídeo: 2.6", role = "button" }
+until = [{ shows = { name = "2.6 Flash", role = "menuitem" } }]
+
+[[journey.step]]
+do = "Pick 2.6 Flash"
+click = { name = "2.6 Flash", role = "menuitem" }
+until = [
+    { hides = { name = "2.6 Flash", role = "menuitem" } },
+    { shows = { name = "Video model: 2.6 Flash", pt = "Modelo de vídeo: 2.6 Flash", role = "button" } },
+]
+
+[[journey.step]]
+do = "Open the list"
+click = { name = "Video model: Higgsfield plan", pt = "Modelo de vídeo: Plano Higgsfield", role = "button" }
+until = [{ shows = { name = "Higgsfield", role = "menuitem" } }]
+
+[[journey.step]]
+do = "Pick Higgsfield"
+click = { name = "Higgsfield", role = "menuitem" }
+until = [
+    { hides = { name = "Higgsfield", role = "menuitem" } },
+    { shows = { name = "Video model: Higgsfield", pt = "Modelo de vídeo: Higgsfield", role = "button" } },
+]
+evidence = [{ check = "Q730.01", look = true }]
+
+[[journey]]
+id = "pick-seedance-scene"
+about = "The price under a scene with each of the four"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for the video"
+type = "the probe that"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "the probe that" },
+    { shows = { name = "The probe that never came back", role = "text" } },
+    { hides = { name = "World", role = "text" } },
+]
+
+[[journey.step]]
+do = "Open it"
+press = "enter"
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Open Clips"
+click = { starts = "Clips · ", pt = "Clipes · ", role = "tabitem" }
+until = [{ chosen = { starts = "Clips · ", pt = "Clipes · ", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Pick scene 1"
+click = { starts = "1 · In 1977", pt = "1 · In 1977", role = "listitem" }
+not_in = ["caderno"]
+until = [{ chosen = { starts = "1 · In 1977", pt = "1 · In 1977", role = "listitem" } }]
+
+[[journey.step]]
+do = "Open scene 1"
+click = { starts = "1 · In 1977", pt = "1 · In 1977", role = "listitem" }
+only_in = ["caderno"]
+until = [{ hides = { starts = "1 · In 1977", pt = "1 · In 1977", role = "listitem" } }]
+
+[[journey.step]]
+do = "Open the list"
+click = { name = "Default (Kling)", pt = "Padrão (Kling)", role = "button" }
+until = [{ shows = { name = "BytePlus ModelArk", role = "menuitem" } }]
+
+[[journey.step]]
+do = "Pick BytePlus ModelArk"
+click = { name = "BytePlus ModelArk", role = "menuitem" }
+until = [
+    { hides = { name = "BytePlus ModelArk", role = "menuitem" } },
+    { shows = { name = "BytePlus ModelArk", pt = "BytePlus ModelArk", role = "button" } },
+    { shows = { name = "Animate · about $0.71", pt = "Animar · cerca de US$ 0,71", role = "button" } },
+    { query = "SELECT s.clip_provider FROM scene s JOIN scene_plan p ON p.id = s.plan_id JOIN video_project v ON v.id = p.project_id WHERE v.title LIKE 'The probe%' AND s.position = 0", is = "byteplus" },
+    { query = "SELECT s.clip_model FROM scene s JOIN scene_plan p ON p.id = s.plan_id JOIN video_project v ON v.id = p.project_id WHERE v.title LIKE 'The probe%' AND s.position = 0", is = "seedance-2-6-flash/720p" },
+]
+evidence = [{ check = "Q730.01", look = true }]
+
+[[journey.step]]
+do = "List the versions of Seedance on BytePlus ModelArk"
+click = { name = "2.6 Flash", pt = "2.6 Flash", role = "button" }
+until = [{ shows = { name = "2.6", role = "menuitem" } }]
+evidence = [{ check = "Q730.01", look = true }]
+
+[[journey.step]]
+do = "Put the list away"
+press = "escape"
+until = [{ hides = { name = "2.6", role = "menuitem" } }]
+
+[[journey.step]]
+do = "Open the list"
+click = { name = "720p", pt = "720p", role = "button" }
+until = [{ shows = { name = "1080p", role = "menuitem" } }]
+
+[[journey.step]]
+do = "Pick 1080p"
+click = { name = "1080p", role = "menuitem" }
+until = [
+    { hides = { name = "1080p", role = "menuitem" } },
+    { shows = { name = "Animate · about $1.43", pt = "Animar · cerca de US$ 1,43", role = "button" } },
+    { query = "SELECT s.clip_provider FROM scene s JOIN scene_plan p ON p.id = s.plan_id JOIN video_project v ON v.id = p.project_id WHERE v.title LIKE 'The probe%' AND s.position = 0", is = "byteplus" },
+    { query = "SELECT s.clip_model FROM scene s JOIN scene_plan p ON p.id = s.plan_id JOIN video_project v ON v.id = p.project_id WHERE v.title LIKE 'The probe%' AND s.position = 0", is = "seedance-2-6-flash/1080p" },
+]
+evidence = [{ check = "Q730.01", look = true }]
+
+[[journey.step]]
+do = "Open the list"
+click = { name = "2.6 Flash", pt = "2.6 Flash", role = "button" }
+until = [{ shows = { name = "2.6", role = "menuitem" } }]
+
+[[journey.step]]
+do = "Pick 2.6"
+click = { name = "2.6", role = "menuitem" }
+until = [
+    { hides = { name = "2.6", role = "menuitem" } },
+    { shows = { name = "Animate · about $4.35", pt = "Animar · cerca de US$ 4,35", role = "button" } },
+    { query = "SELECT s.clip_provider FROM scene s JOIN scene_plan p ON p.id = s.plan_id JOIN video_project v ON v.id = p.project_id WHERE v.title LIKE 'The probe%' AND s.position = 0", is = "byteplus" },
+    { query = "SELECT s.clip_model FROM scene s JOIN scene_plan p ON p.id = s.plan_id JOIN video_project v ON v.id = p.project_id WHERE v.title LIKE 'The probe%' AND s.position = 0", is = "seedance-2-6/1080p" },
+]
+evidence = [{ check = "Q730.01", look = true }]
+
+[[journey.step]]
+do = "Open the list"
+click = { name = "1080p", pt = "1080p", role = "button" }
+until = [{ shows = { name = "720p", role = "menuitem" } }]
+
+[[journey.step]]
+do = "Pick 720p"
+click = { name = "720p", role = "menuitem" }
+until = [
+    { hides = { name = "720p", role = "menuitem" } },
+    { shows = { name = "Animate · about $1.77", pt = "Animar · cerca de US$ 1,77", role = "button" } },
+    { query = "SELECT s.clip_provider FROM scene s JOIN scene_plan p ON p.id = s.plan_id JOIN video_project v ON v.id = p.project_id WHERE v.title LIKE 'The probe%' AND s.position = 0", is = "byteplus" },
+    { query = "SELECT s.clip_model FROM scene s JOIN scene_plan p ON p.id = s.plan_id JOIN video_project v ON v.id = p.project_id WHERE v.title LIKE 'The probe%' AND s.position = 0", is = "seedance-2-6/720p" },
+]
+evidence = [{ check = "Q730.01", look = true }]
+
+[[journey.step]]
+do = "Open the list"
+click = { name = "BytePlus ModelArk", pt = "BytePlus ModelArk", role = "button" }
+until = [{ shows = { name = "Higgsfield plan", pt = "Plano Higgsfield", role = "menuitem" } }]
+
+[[journey.step]]
+do = "Pick Higgsfield plan"
+click = { name = "Higgsfield plan", pt = "Plano Higgsfield", role = "menuitem" }
+until = [
+    { hides = { name = "Higgsfield plan", pt = "Plano Higgsfield", role = "menuitem" } },
+    { shows = { name = "Higgsfield plan", pt = "Plano Higgsfield", role = "button" } },
+]
+
+[[journey.step]]
+do = "List the versions of Seedance on Higgsfield plan"
+click = { name = "2.6", pt = "2.6", role = "button" }
+until = [{ shows = { name = "2.6 Flash", role = "menuitem" } }]
+evidence = [{ check = "Q730.01", look = true }]
+
+[[journey.step]]
+do = "Put the list away"
+press = "escape"
+until = [{ hides = { name = "2.6 Flash", role = "menuitem" } }]
+
+[[journey.step]]
+do = "List what 2.6 has on Higgsfield plan"
+click = { name = "720p", pt = "720p", role = "button" }
+until = [{ shows = { name = "1080p", role = "menuitem" } }]
+evidence = [{ check = "Q730.01", look = true }]
+
+[[journey.step]]
+do = "Put the list away"
+press = "escape"
+until = [{ hides = { name = "1080p", role = "menuitem" } }]
+
+[[journey.step]]
+do = "Open the list"
+click = { name = "2.6", pt = "2.6", role = "button" }
+until = [{ shows = { name = "2.6 Flash", role = "menuitem" } }]
+
+[[journey.step]]
+do = "Pick 2.6 Flash"
+click = { name = "2.6 Flash", role = "menuitem" }
+until = [{ hides = { name = "2.6 Flash", role = "menuitem" } }, { shows = { name = "2.6 Flash", pt = "2.6 Flash", role = "button" } }]
+
+[[journey.step]]
+do = "List what 2.6 Flash has on Higgsfield plan"
+click = { name = "720p", pt = "720p", role = "button" }
+until = [{ shows = { name = "1080p", role = "menuitem" } }]
+evidence = [{ check = "Q730.01", look = true }]
+
+[[journey.step]]
+do = "Put the list away"
+press = "escape"
+until = [{ hides = { name = "1080p", role = "menuitem" } }]
+
+[[journey.step]]
+do = "Open the list"
+click = { name = "Higgsfield plan", pt = "Plano Higgsfield", role = "button" }
+until = [{ shows = { name = "Higgsfield", role = "menuitem" } }]
+
+[[journey.step]]
+do = "Pick Higgsfield"
+click = { name = "Higgsfield", role = "menuitem" }
+until = [{ hides = { name = "Higgsfield", role = "menuitem" } }, { shows = { name = "Higgsfield", pt = "Higgsfield", role = "button" } }]
+evidence = [{ check = "Q730.01", look = true }]

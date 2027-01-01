@@ -139,7 +139,7 @@ written = false
 [[ticket]]
 number = 1053
 what = "Journeys: channels"
-written = false
+written = true
 
 [[ticket]]
 number = 1054
@@ -13229,7 +13229,7 @@ evidence = ["screen", "video"]
 [[check]]
 id = "S12.600"
 group = "S12-64"
-text = "Channels: set **Finish** to *Cinematic*, start a new video and open Edit: the cut starts in *Cinematic*. Export the settings file and import it on a fresh profile: the channel keeps *Cinematic*."
+text = "Channels: set **Finish** to *Cinematic*, then open Edit on a video not cut yet: the cut starts in *Cinematic*. Export the settings file and import it on a fresh profile: the channel keeps *Cinematic*."
 place = "Channels, Editor"
 route = "journey"
 ticket = 1053
@@ -16474,7 +16474,7 @@ setup = "Drafts first on a channel and the draft and final controls on a scene. 
 [[check]]
 id = "S12.943"
 group = "S12-103"
-text = "Channels › a channel: *Scene clips* (*Final clips straight away* / *A 480p draft first*) shows above *Clip length* with its ⓘ in every interface style (Bancada, Palco, Caderno) and a light and a dark theme, nothing clipped at 640 × 600; it saves and survives a restart and a settings export/import."
+text = "Channels › a channel: *Scene clips* (*Final clips straight away* / *A 480p draft first*) comes before *Clip length*, beside it in a wide form and above it in a narrow one, with its ⓘ in every interface style (Bancada, Palco, Caderno) and a light and a dark theme, nothing clipped at 640 × 600; it saves and survives a restart and a settings export/import."
 place = "Channels"
 route = "journey"
 ticket = 1053
@@ -20444,7 +20444,7 @@ evidence = ["screen", "state"]
 
 [[check]]
 id = "Q480.07"
-text = "On Windows, a 5 second 1080p still with depth rendered with the software encoder and with the graphics card's: no torn or doubled edge along the subject, and the time each took beside the same still without depth."
+text = "On Windows, three stills of 4 seconds at 1080p rendered by the software encoder with depth and without it: no torn or doubled edge along the subject, the time each render took is written down. The graphics card's encoder is measured with the hardware kit."
 place = "Render"
 route = "journey"
 ticket = 1053
@@ -20452,7 +20452,7 @@ evidence = ["screen", "file"]
 
 [[check]]
 id = "Q480.08"
-text = "On Windows, the depth of ten stills read on the graphics card, and with the graphics card refused, on the processor: the same pictures move the same way, and the time per still is written down."
+text = "On Windows, with the graphics card refused, the depth of three stills is read on the processor: they move with it in the preview, and the time it took is written down. The card itself is measured with the hardware kit."
 place = "Editor, Jobs"
 route = "journey"
 ticket = 1053

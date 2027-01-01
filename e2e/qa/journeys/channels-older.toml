@@ -1,0 +1,368 @@
+about = "Channels of a profile from 0.9.0: what they had chosen stays"
+seed = "showcase"
+window = { width = 1600, height = 1000 }
+cassettes = ["openai-pictures-references:1", "kling-clip:1", "claude-script:1", "kling-key-check:1"]
+every_look = false
+minutes = 20
+
+[[journey]]
+id = "older-own-models"
+about = "A channel on its own picture and clip models: no name carries a model, and its videos estimate, write, draw and animate"
+
+[[journey.step]]
+do = "Close Bardo"
+bardo = "close"
+
+[[journey.step]]
+do = "Put a profile of 0.9.0 in its place"
+harness = ["seed-release", "v0.9.0", "UPDATE channel SET picture_provider = 'openai', picture_model = 'gpt-image-2.6-flare/medium', clip_provider = 'kling', clip_model = 'kling-3.0/1080p', production_mode = 'channel-model' WHERE name = 'Space Archives'"]
+
+[[journey.step]]
+do = "Save the keys it used"
+harness = ["save-keys"]
+
+[[journey.step]]
+do = "Save the keys it used"
+harness = ["put", "no-caps"]
+
+[[journey.step]]
+do = "Open Bardo, which updates it"
+bardo = "open"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for “channels and”"
+type = "channels and"
+not_in = ["pt-BR"]
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "channels and" },
+    { shows = { name = "Channels and accounts", role = "text" } },
+]
+
+[[journey.step]]
+do = "Look for “canais e”"
+type = "canais e"
+only_in = ["pt-BR"]
+until = [{ field = { name = "Search or go to…", role = "edit" }, is = "canais e" }, { shows = { name = "Channels and accounts", role = "text" } }]
+
+[[journey.step]]
+do = "Open Channels and accounts"
+click = { name = "Channels and accounts", role = "text" }
+until = [{ hides = { name = "Search or go to…", role = "edit" } }, { shows = { name = "New channel", role = "button" } }]
+
+[[journey.step]]
+do = "Pick the channel"
+click = { name = "Space Archives", role = "listitem" }
+until = [
+    { chosen = { name = "Space Archives", role = "listitem" } },
+    { shows = { name = "Video model: Kling", pt = "Modelo de vídeo: Kling", role = "button", nth = 1 } },
+]
+evidence = [
+    { check = "Q607.08", expect = [{ query = "SELECT picture_model FROM channel WHERE name = 'Space Archives'", is = "gpt-image-2.6-flare/medium" }, { query = "SELECT clip_model FROM channel WHERE name = 'Space Archives'", is = "kling-3.0/1080p" }] },
+]
+
+[[journey.step]]
+do = "Open Videos"
+click = { name = "Videos", role = "tabitem" }
+until = [{ chosen = { name = "Videos", role = "tabitem" } }]
+evidence = [
+    { check = "Q607.08", expect = [{ query = "SELECT COUNT(*) FROM video_project WHERE own_picture_provider IS NOT NULL OR own_clip_provider IS NOT NULL OR own_text_provider IS NOT NULL", is = "0" }] },
+]
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for the video"
+type = "the probe that"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "the probe that" },
+    { shows = { name = "The probe that never came back", role = "text" } },
+    { hides = { name = "World", role = "text" } },
+]
+
+[[journey.step]]
+do = "Open it"
+press = "enter"
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Open Scenes"
+click = { starts = "Scenes · ", pt = "Cenas · ", role = "tabitem" }
+until = [{ chosen = { starts = "Scenes · ", pt = "Cenas · ", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Keep the picture it has"
+click = { name = "Keep current", pt = "Manter a atual", role = "button" }
+until = [{ hides = { name = "Keep current", pt = "Manter a atual", role = "button" } }]
+
+[[journey.step]]
+do = "Draw the scene again"
+within = 30
+click = { starts = "Draw again · about", pt = "Desenhar de novo · cerca de", role = "button" }
+until = [
+    { asked = "openai-pictures-references", times = 1 },
+    { shows = { name = "Keep current", pt = "Manter a atual", role = "button" } },
+    { query = "SELECT COUNT(*) FROM job WHERE state IN ('queued', 'running')", is = "0" },
+]
+evidence = [{ check = "Q607.08", expect = [{ asked = "openai-pictures-references", times = 1 }] }]
+
+[[journey.step]]
+do = "Open Clips"
+click = { starts = "Clips · ", pt = "Clipes · ", role = "tabitem" }
+until = [{ chosen = { starts = "Clips · ", pt = "Clipes · ", role = "tabitem" } }]
+evidence = [{ check = "Q607.08" }]
+
+[[journey.step]]
+do = "Animate it"
+within = 90
+click = { starts = "Animate · about", pt = "Animar · cerca de", role = "button" }
+until = [
+    { asked = "kling-clip", times = 1 },
+    { shows = { name = "Use new clip", pt = "Usar o novo clipe", role = "button" } },
+    { query = "SELECT COUNT(*) FROM job WHERE state IN ('queued', 'running')", is = "0" },
+]
+evidence = [{ check = "Q607.08", expect = [{ asked = "kling-clip", times = 1 }] }]
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for the video"
+type = "who really built"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "who really built" },
+    { shows = { name = "Who really built the first rocket", role = "text" } },
+    { hides = { name = "World", role = "text" } },
+]
+
+[[journey.step]]
+do = "Open it"
+press = "enter"
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Open Script"
+click = { starts = "Script · ", pt = "Roteiro · ", role = "tabitem" }
+until = [{ chosen = { starts = "Script · ", pt = "Roteiro · ", role = "tabitem" } }]
+evidence = [{ check = "Q607.08" }]
+
+[[journey.step]]
+do = "Write its script"
+within = 40
+click = { starts = "Generate script", pt = "Gerar roteiro", role = "button" }
+until = [{ asked = "claude-script", times = 1 }, { query = "SELECT COUNT(*) FROM job WHERE state IN ('queued', 'running')", is = "0" }]
+evidence = [
+    { check = "Q607.08", expect = [{ asked = "claude-script", times = 1 }, { query = "SELECT COUNT(*) FROM video_project WHERE own_picture_provider IS NOT NULL OR own_clip_provider IS NOT NULL OR own_text_provider IS NOT NULL", is = "0" }] },
+]
+
+[[journey]]
+id = "older-seedance"
+about = "Seedance 2.5 Flash on the channel and 2.5 on a scene"
+
+[[journey.step]]
+do = "Close Bardo"
+bardo = "close"
+
+[[journey.step]]
+do = "Put a profile of 0.9.0 in its place"
+harness = ["seed-release", "v0.9.0", "UPDATE channel SET clip_provider = 'byteplus', clip_model = 'seedance-2-5-flash/720p', production_mode = 'channel-model' WHERE name = 'Space Archives'", "UPDATE scene SET clip_provider = 'byteplus', clip_model = 'seedance-2-5/1080p' WHERE position = 0 AND plan_id = (SELECT p.id FROM scene_plan p JOIN video_project v ON v.id = p.project_id WHERE v.title = 'The probe that never came back')"]
+
+[[journey.step]]
+do = "Save the keys it used"
+harness = ["save-keys"]
+
+[[journey.step]]
+do = "Open Bardo, which updates it"
+bardo = "open"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for “channels and”"
+type = "channels and"
+not_in = ["pt-BR"]
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "channels and" },
+    { shows = { name = "Channels and accounts", role = "text" } },
+]
+
+[[journey.step]]
+do = "Look for “canais e”"
+type = "canais e"
+only_in = ["pt-BR"]
+until = [{ field = { name = "Search or go to…", role = "edit" }, is = "canais e" }, { shows = { name = "Channels and accounts", role = "text" } }]
+
+[[journey.step]]
+do = "Open Channels and accounts"
+click = { name = "Channels and accounts", role = "text" }
+until = [{ hides = { name = "Search or go to…", role = "edit" } }, { shows = { name = "New channel", role = "button" } }]
+
+[[journey.step]]
+do = "Pick the channel"
+click = { name = "Space Archives", role = "listitem" }
+until = [
+    { chosen = { name = "Space Archives", role = "listitem" } },
+    { shows = { name = "Video model: Seedance", pt = "Modelo de vídeo: Seedance", role = "button", nth = 1 } },
+]
+evidence = [
+    { check = "Q730.04", expect = [{ query = "SELECT clip_model FROM channel WHERE name = 'Space Archives'", is = "seedance-2-5-flash/720p" }] },
+]
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for the video"
+type = "the probe that"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "the probe that" },
+    { shows = { name = "The probe that never came back", role = "text" } },
+    { hides = { name = "World", role = "text" } },
+]
+
+[[journey.step]]
+do = "Open it"
+press = "enter"
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Open Clips"
+click = { starts = "Clips · ", pt = "Clipes · ", role = "tabitem" }
+until = [{ chosen = { starts = "Clips · ", pt = "Clipes · ", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Pick a scene on the channel's"
+click = { starts = "2 · It crossed", pt = "2 · It crossed", role = "listitem" }
+until = [{ chosen = { starts = "2 · It crossed", pt = "2 · It crossed", role = "listitem" } }]
+evidence = [{ check = "Q730.04" }]
+
+[[journey.step]]
+do = "Pick the one with a model of its own"
+click = { starts = "1 · In 1977", pt = "1 · In 1977", role = "listitem" }
+until = [{ chosen = { starts = "1 · In 1977", pt = "1 · In 1977", role = "listitem" } }]
+evidence = [
+    { check = "Q730.04", expect = [{ query = "SELECT s.clip_model FROM scene s JOIN scene_plan p ON p.id = s.plan_id JOIN video_project v ON v.id = p.project_id WHERE v.title LIKE 'The probe%' AND s.position = 0", is = "seedance-2-5/1080p" }] },
+]
+
+[[journey]]
+id = "older-kling"
+about = "Kling 3.0 on the channel, 3.0 Omni on a scene, and its key"
+
+[[journey.step]]
+do = "Close Bardo"
+bardo = "close"
+
+[[journey.step]]
+do = "Put a profile of 0.9.0 in its place"
+harness = ["seed-release", "v0.9.0", "UPDATE channel SET clip_provider = 'kling', clip_model = 'kling-3.0/720p', production_mode = 'channel-model' WHERE name = 'Space Archives'", "UPDATE scene SET clip_provider = 'kling', clip_model = 'kling-3.0-omni/720p' WHERE position = 0 AND plan_id = (SELECT p.id FROM scene_plan p JOIN video_project v ON v.id = p.project_id WHERE v.title = 'The probe that never came back')"]
+
+[[journey.step]]
+do = "Save the keys it used"
+harness = ["save-keys"]
+
+[[journey.step]]
+do = "Open Bardo, which updates it"
+bardo = "open"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for “channels and”"
+type = "channels and"
+not_in = ["pt-BR"]
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "channels and" },
+    { shows = { name = "Channels and accounts", role = "text" } },
+]
+
+[[journey.step]]
+do = "Look for “canais e”"
+type = "canais e"
+only_in = ["pt-BR"]
+until = [{ field = { name = "Search or go to…", role = "edit" }, is = "canais e" }, { shows = { name = "Channels and accounts", role = "text" } }]
+
+[[journey.step]]
+do = "Open Channels and accounts"
+click = { name = "Channels and accounts", role = "text" }
+until = [{ hides = { name = "Search or go to…", role = "edit" } }, { shows = { name = "New channel", role = "button" } }]
+
+[[journey.step]]
+do = "Pick the channel"
+click = { name = "Space Archives", role = "listitem" }
+until = [
+    { chosen = { name = "Space Archives", role = "listitem" } },
+    { shows = { name = "Video model: Kling", pt = "Modelo de vídeo: Kling", role = "button", nth = 1 } },
+]
+evidence = [{ check = "Q731.04", expect = [{ query = "SELECT clip_model FROM channel WHERE name = 'Space Archives'", is = "kling-3.0/720p" }] }]
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for the video"
+type = "the probe that"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "the probe that" },
+    { shows = { name = "The probe that never came back", role = "text" } },
+    { hides = { name = "World", role = "text" } },
+]
+
+[[journey.step]]
+do = "Open it"
+press = "enter"
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Open Clips"
+click = { starts = "Clips · ", pt = "Clipes · ", role = "tabitem" }
+until = [{ chosen = { starts = "Clips · ", pt = "Clipes · ", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Pick a scene on the channel's"
+click = { starts = "2 · It crossed", pt = "2 · It crossed", role = "listitem" }
+until = [{ chosen = { starts = "2 · It crossed", pt = "2 · It crossed", role = "listitem" } }]
+evidence = [{ check = "Q731.04" }]
+
+[[journey.step]]
+do = "Pick the one with a model of its own"
+click = { starts = "1 · In 1977", pt = "1 · In 1977", role = "listitem" }
+until = [{ chosen = { starts = "1 · In 1977", pt = "1 · In 1977", role = "listitem" } }]
+evidence = [
+    { check = "Q731.04", expect = [{ query = "SELECT s.clip_model FROM scene s JOIN scene_plan p ON p.id = s.plan_id JOIN video_project v ON v.id = p.project_id WHERE v.title LIKE 'The probe%' AND s.position = 0", is = "kling-3.0-omni/720p" }] },
+]
+
+[[journey.step]]
+do = "Open Settings, on the keys"
+click = { name = "Settings", role = "tabitem", nth = 1 }
+until = [{ chosen = { name = "Settings", role = "tabitem", nth = 1 } }, { chosen = { name = "Keys and plans", role = "listitem" } }]
+
+[[journey.step]]
+do = "Open Kling"
+click = { name = "Change: Kling", role = "button" }
+until = [{ shows = { name = "Test key", role = "button" } }]
+
+[[journey.step]]
+do = "Test its key"
+within = 20
+click = { name = "Test key", role = "button" }
+until = [{ asked = "kling-key-check", times = 1 }]
+evidence = [{ check = "Q731.04", expect = [{ asked = "kling-key-check", times = 1 }] }]

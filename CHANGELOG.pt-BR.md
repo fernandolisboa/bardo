@@ -678,6 +678,8 @@ as versões anteriores estão só no `CHANGELOG.md`.
 - **Os modelos da ponte de IA dizem de quem são** (#1053): com Kling e
   Higgsfield configurados, *Kling 3.0 720p* aparecia duas vezes sem nada que
   os diferenciasse. Um nome oferecido duas vezes agora diz o provedor.
+- **A palavra *Versão* sobre um modelo fica inteira** (#1053): em um tema de
+  fonte monoespaçada ela se partia em duas sobre uma versão curta.
 - **Custos diz quando um gasto não foi de um canal** (#1059): um estilo
   aprendido, um produto ou a aparência de um narrador apareciam como canal
   desconhecido. A contagem de notas embaixo de uma cena também aparece

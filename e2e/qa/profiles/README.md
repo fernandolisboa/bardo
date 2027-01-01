@@ -15,6 +15,7 @@ harness = ["seed-release", "v0.9.0", "UPDATE user_profile SET ui_theme = 'fixed:
 | `v0.5.1.zip` | 88 | Bardo 0.5.1, with the layouts Workspace and Studio |
 | `v0.9.0.zip` | 140 | Bardo 0.9.0 |
 | `v0.5.1.bardo-settings` | | The settings file of Bardo 0.5.1 with the theme *Black gold* always on and the layout *Studio*. Its password is `tide pools at dawn` |
+| `v0.9.0-render.mp4` | | *The probe that never came back* rendered for YouTube by Bardo 0.9.0, encoded again smaller. The journey that uses it (`channels-older-depth.toml`) writes its row in the old database |
 
 Each was made on Linux from the release's own tag, with its own `bardo-e2e`: `seed-showcase`, then `backup <zip> media` (and `export-settings`). The videos and sounds inside were made shorter and smaller to fit the repository; nothing else was touched. They hold the showcase's invented channels and no key, account or person.
 
