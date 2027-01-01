@@ -38,6 +38,11 @@ only_the_picture = "the page takes the new width"
 resize = [640, 600]
 
 [[journey.step]]
+do = "Put the pointer away"
+only_the_picture = "no tooltip is left from the tab it was on"
+hover = { starts = "2 · ", pt = "2 · ", role = "listitem" }
+
+[[journey.step]]
 do = "Point at the facts put away"
 hover = { contains = "space history", pt = "space history", role = "button" }
 until = [{ shows = { role = "tooltip" } }]

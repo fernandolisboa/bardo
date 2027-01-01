@@ -68,22 +68,16 @@ only_the_picture = "the page takes the new width"
 resize = [1600, 1000]
 
 [[journey.step]]
-do = "Put the panel away"
-click = { name = "Close", pt = "Fechar", role = "button" }
-only_in = ["narrow"]
-until = [{ hides = { name = "Close", pt = "Fechar", role = "button" } }]
-
-[[journey.step]]
 do = "Open Publish"
-click = { starts = "Publish · ", pt = "Publicar · ", role = "tabitem" }
-until = [{ chosen = { starts = "Publish · ", pt = "Publicar · ", role = "tabitem" } }]
+click = { starts = "Publish · ", pt = "Publicação · ", role = "tabitem" }
+until = [{ chosen = { starts = "Publish · ", pt = "Publicação · ", role = "tabitem" } }]
 
 [[journey.step]]
 do = "Type “A name nobody would give”"
 fill = { field = { name = "Title", pt = "Título", role = "edit" }, text = "A name nobody would give" }
 until = [
     { field = { name = "Title", pt = "Título", role = "edit" }, is = "A name nobody would give" },
-    { chosen = { name = "Publish · not saved", pt = "Publicar · não salvo", role = "tabitem" } },
+    { chosen = { name = "Publish · not saved", pt = "Publicação · não salvo", role = "tabitem" } },
 ]
 
 [[journey.step]]
@@ -122,8 +116,8 @@ evidence = [{ check = "Q957.03", look = true }]
 
 [[journey.step]]
 do = "Choose Publish"
-click = { name = "Publish", pt = "Publicar", role = "button" }
-until = [{ chosen = { name = "Publish", pt = "Publicar", role = "button" } }]
+click = { name = "Publish", pt = "Publicação", role = "button" }
+until = [{ chosen = { name = "Publish", pt = "Publicação", role = "button" } }]
 evidence = [{ check = "Q957.03", look = true }]
 
 [[journey.step]]

@@ -287,10 +287,13 @@ impl ProjectsScreen {
                 None
             }
             Err(CustomSceneError::Scene(SceneError::WouldDiscardImages(_))) => {
+                // Open notices would leave the question's buttons no room.
+                crate::layout::fold_attention(cx);
                 self.confirm_replan = true;
                 None
             }
             Err(CustomSceneError::Scene(SceneError::OverBudget(estimate))) => {
+                crate::layout::fold_attention(cx);
                 self.scenes_ask = Some((action, estimate));
                 None
             }

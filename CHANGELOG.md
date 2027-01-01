@@ -345,6 +345,10 @@ with the same issue numbers; `cargo test -p xtask` checks that the two match.
   one, such as *Words changed* or *Failed custom*, goes on to a second
   line, and the review of a render says that the values no entry of the
   dossier backs may be in custom scenes too.
+- **A question about a paid step shows with its buttons** (#535): asked
+  from an open notice of Scenes or Clips, as by *Draw them again* over
+  the video's cap, it had no room under the notices, and *Continue
+  anyway* and *Cancel* stayed behind the table. The notices now fold.
 
 ### Channels
 

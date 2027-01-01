@@ -98,7 +98,7 @@ evidence = [{ check = "Q740.02" }]
 [[journey.step]]
 do = "Wait for what it does next"
 within = 90
-hover = { starts = "Scenes · ", pt = "Scenes · ", role = "tabitem" }
+hover = { starts = "Scenes · ", pt = "Cenas · ", role = "tabitem" }
 until = [
     { query = "SELECT COUNT(*) FROM job WHERE state IN ('queued', 'running')", is = "0" },
     { query = "SELECT COUNT(*) FROM job WHERE kind = 'filming' AND state = 'done'", is = "1" },

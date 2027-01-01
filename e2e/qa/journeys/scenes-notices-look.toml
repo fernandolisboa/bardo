@@ -46,7 +46,7 @@ until = [{ shows = { name = "See all", pt = "Ver todos", role = "button" } }, { 
 
 [[journey.step]]
 do = "Ask for a new plan"
-click = { starts = "Plan again · about", pt = "Planejar de novo · cerca de", role = "button" }
+click = { starts = "Plan again · ", pt = "Planejar de novo · ", role = "button" }
 until = [
     { shows = { starts = "Plan again and discard the files · about", pt = "Planejar de novo e descartar os arquivos · cerca de", role = "button" } },
 ]
@@ -63,6 +63,6 @@ until = [
 
 [[journey.step]]
 do = "Open Clips"
-click = { starts = "Clips · ", pt = "Clips · ", role = "tabitem" }
-until = [{ chosen = { starts = "Clips · ", pt = "Clips · ", role = "tabitem" } }]
+click = { starts = "Clips · ", pt = "Clipes · ", role = "tabitem" }
+until = [{ chosen = { starts = "Clips · ", pt = "Clipes · ", role = "tabitem" } }]
 evidence = [{ check = "Q899.04", look = true, expect = [{ shows = { name = "See all", pt = "Ver todos", role = "button" } }] }]

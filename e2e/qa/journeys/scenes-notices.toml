@@ -189,9 +189,9 @@ until = [{ hides = { name = "Search or go to…", role = "edit" } }]
 
 [[journey.step]]
 do = "Look at Clips"
-click = { starts = "Clips · ", pt = "Clips · ", role = "tabitem" }
-until = [{ chosen = { starts = "Clips · ", pt = "Clips · ", role = "tabitem" } }]
-evidence = [{ check = "Q899.01", expect = [{ chosen = { starts = "Clips · ", pt = "Clips · ", role = "tabitem" } }] }]
+click = { starts = "Clips · ", pt = "Clipes · ", role = "tabitem" }
+until = [{ chosen = { starts = "Clips · ", pt = "Clipes · ", role = "tabitem" } }]
+evidence = [{ check = "Q899.01", expect = [{ chosen = { starts = "Clips · ", pt = "Clipes · ", role = "tabitem" } }] }]
 
 [[journey.step]]
 do = "Close Bardo"
@@ -226,6 +226,6 @@ until = [{ hides = { name = "Search or go to…", role = "edit" } }]
 
 [[journey.step]]
 do = "Look at Clips again"
-click = { starts = "Clips · ", pt = "Clips · ", role = "tabitem" }
-until = [{ chosen = { starts = "Clips · ", pt = "Clips · ", role = "tabitem" } }]
-evidence = [{ check = "Q899.01", expect = [{ chosen = { starts = "Clips · ", pt = "Clips · ", role = "tabitem" } }] }]
+click = { starts = "Clips · ", pt = "Clipes · ", role = "tabitem" }
+until = [{ chosen = { starts = "Clips · ", pt = "Clipes · ", role = "tabitem" } }]
+evidence = [{ check = "Q899.01", expect = [{ chosen = { starts = "Clips · ", pt = "Clipes · ", role = "tabitem" } }] }]

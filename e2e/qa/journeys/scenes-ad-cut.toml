@@ -81,8 +81,8 @@ until = [{ chosen = { name = "Drawn", role = "button" } }]
 
 [[journey.step]]
 do = "Open Clips"
-click = { starts = "Clips · ", pt = "Clips · ", role = "tabitem" }
-until = [{ chosen = { starts = "Clips · ", pt = "Clips · ", role = "tabitem" } }]
+click = { starts = "Clips · ", pt = "Clipes · ", role = "tabitem" }
+until = [{ chosen = { starts = "Clips · ", pt = "Clipes · ", role = "tabitem" } }]
 
 [[journey.step]]
 do = "Pick a product shot"
@@ -93,7 +93,7 @@ evidence = [{ check = "S12.104" }]
 [[journey.step]]
 do = "Open the editor"
 within = 60
-click = { starts = "Edit · ", pt = "Edit · ", role = "tabitem" }
+click = { starts = "Edit · ", pt = "Edição · ", role = "tabitem" }
 until = [{ shows = { name = "Review & render", role = "button" } }]
 
 [[journey.step]]

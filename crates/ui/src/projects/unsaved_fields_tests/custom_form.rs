@@ -680,3 +680,22 @@ fn a_writing_that_stopped_says_the_words_it_goes_by(cx: &mut TestAppContext) {
         assert_eq!(e.shows("custom-former-subject"), says, "{subject}");
     }
 }
+
+/// Open notices take half of the screen: a question asked from one of them
+/// folds them, so that its buttons are in sight.
+#[gpui_kit::test]
+fn a_question_folds_the_open_notices(cx: &mut TestAppContext) {
+    let folder = tempfile::tempdir().unwrap();
+    let mut e = Open::new(folder.path(), false, cx);
+    e.video(e.video, Stage::Scenes);
+    let notices: gpui_kit::SharedString = "notices".into();
+    e.screen.update_in(e.cx, |screen, window, cx| {
+        crate::layout::toggle_attention(notices.clone(), cx);
+        let plan = SceneAction::Plan {
+            discard_images: false,
+        };
+        screen.run_scene(plan, bardo_app::BudgetConsent::Ask, window, cx);
+        assert!(screen.confirm_replan || screen.scenes_ask.is_some());
+        assert!(!crate::layout::attention_open(&notices, cx));
+    });
+}

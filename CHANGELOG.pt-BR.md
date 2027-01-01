@@ -358,6 +358,11 @@ as versões anteriores estão só no `CHANGELOG.md`.
   um mais longo, como *Palavras mudaram* ou *Livre falhou*, continua numa
   segunda linha, e a revisão do render diz que os valores sem apoio no
   dossiê também podem estar em cenas livres.
+- **A pergunta sobre uma etapa paga aparece com os botões** (#535): feita
+  a partir de um aviso aberto de Cenas ou Clipes, como por *Desenhar
+  todas de novo* acima do teto do vídeo, ela não cabia embaixo dos
+  avisos, e *Continuar mesmo assim* e *Cancelar* ficavam atrás da
+  tabela. Agora os avisos se recolhem.
 
 ### Canais
 

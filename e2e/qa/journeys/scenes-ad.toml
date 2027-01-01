@@ -485,11 +485,6 @@ press = "enter"
 until = [{ hides = { name = "Search or go to…", role = "edit" } }]
 
 [[journey.step]]
-do = "Open Scenes"
-click = { starts = "Scenes · ", pt = "Cenas · ", role = "tabitem" }
-until = [{ chosen = { starts = "Scenes · ", pt = "Cenas · ", role = "tabitem" } }]
-
-[[journey.step]]
 do = "Pick scene 5"
 click = { starts = "5 · Get yours", pt = "5 · Get yours", role = "listitem" }
 until = [{ chosen = { starts = "5 · Get yours", pt = "5 · Get yours", role = "listitem" } }]
