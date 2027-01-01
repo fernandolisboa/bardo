@@ -1,0 +1,69 @@
+about = "The picture models a pose sheet offers before its first pose, with no OpenAI key"
+seed = "showcase"
+window = { width = 1260, height = 780 }
+prepare = [["save-keys"], ["machine", "forget-key", "openai"], ["seed-world"]]
+
+[[journey]]
+id = "poses-models"
+about = "Chooses a model for the sheet, then another look and another character"
+
+[[journey.step]]
+do = "Open World"
+click = { name = "World", pt = "Mundo", role = "tabitem", nth = 1 }
+until = [{ shows = { starts = "Draw the first pose", pt = "Desenhar a primeira pose", role = "button" } }]
+
+[[journey.step]]
+do = "See the models of a character with no sheet"
+only_the_picture = "the page is rolled there"
+hover = { starts = "Draw the first pose", pt = "Desenhar a primeira pose", role = "button" }
+evidence = [
+    { check = "Q828.01", expect = [{ chosen = { name = "Nano Banana 3", role = "button" } }], look = true },
+    { check = "Q823.01", expect = [{ chosen = { name = "Nano Banana 3", role = "button" } }], look = true },
+]
+
+[[journey.step]]
+do = "Choose Sunburst"
+click = { starts = "GPT Image 2.6 Sunburst", pt = "GPT Image 2.6 Sunburst", role = "button" }
+until = [
+    { shows = { name = "Add the key", pt = "Adicionar a chave", role = "button" } },
+    { chosen = { starts = "GPT Image 2.6 Sunburst", pt = "GPT Image 2.6 Sunburst", role = "button" } },
+]
+
+[[journey.step]]
+do = "See what it says of it"
+only_the_picture = "the page is rolled there"
+hover = { name = "Add the key", pt = "Adicionar a chave", role = "button" }
+evidence = [{ check = "Q828.01", look = true }]
+
+[[journey.step]]
+do = "Open the looks"
+click = { name = "Look", pt = "Visual", role = "combobox", nth = 2 }
+until = [{ shows = { name = "Photorealistic", pt = "Fotorrealista", role = "text" } }]
+
+[[journey.step]]
+do = "Choose another look"
+click = { name = "Photorealistic", pt = "Fotorrealista", role = "text" }
+until = [{ chosen = { name = "Nano Banana 3", role = "button" } }]
+evidence = [{ check = "Q828.01" }]
+
+[[journey.step]]
+do = "Choose Flare"
+click = { starts = "GPT Image 2.6 Flare", pt = "GPT Image 2.6 Flare", role = "button" }
+until = [{ chosen = { starts = "GPT Image 2.6 Flare", pt = "GPT Image 2.6 Flare", role = "button" } }]
+
+[[journey.step]]
+do = "See its price"
+only_the_picture = "the button is lit"
+hover = { starts = "Draw the first pose", pt = "Desenhar a primeira pose", role = "button" }
+evidence = [{ check = "Q828.01" }]
+
+[[journey.step]]
+do = "Open another character"
+click = { starts = "The keeper", pt = "The keeper", role = "listitem" }
+until = [{ chosen = { name = "Nano Banana 3", role = "button" } }]
+
+[[journey.step]]
+do = "See its models"
+only_the_picture = "the page is rolled there"
+hover = { starts = "Draw the first pose", pt = "Desenhar a primeira pose", role = "button" }
+evidence = [{ check = "Q828.01" }]

@@ -88,6 +88,28 @@ media = {{ file = "e2e/qa/cassettes/media/{name.removesuffix("-slow")}.png", at 
 ''' + (f"wait_ms = {wait}\n" if wait else "")
 
 
+def sunburst(name, call, text, first=False):
+    """The same picture from OpenAI: a first pose is a generation, all else an edit."""
+    sent = '"/images" = { present = false }' if first else '"/images" = { present = true }'
+    picture = name.replace("sunburst", "figure")
+    return f'''
+[[cassette]]
+id = "{name}"
+call = "{call}"
+origin = "written"
+capture = false
+why_not_captured = "the pictures of a journey: the calls themselves are captured as openai-figure and openai-figure-from"
+
+[[cassette.step]]
+method = "POST"
+host = "api.openai.com"
+path = "/v1/images/{"generations" if first else "edits"}"
+body = {{ "/model" = "gpt-image-2.6-sunburst", "/background" = "transparent", "/prompt" = {{ contains = "{text}" }}, {sent} }}
+answer = "crates/ai/tests/fixtures/openai/images-figure{"" if first else "-edited"}.http"
+media = {{ file = "e2e/qa/cassettes/media/{picture}.png", at = "/data/0/b64_json" }}
+'''
+
+
 def refused(name, text, answer):
     """A figure that never comes: what the provider says, or nothing at all."""
     plain = cassette(name, f"Gemini figure: {text}, {'refused' if answer else 'no answer'}", text)
@@ -112,6 +134,11 @@ def main():
         written.append(cassette(f"figure-{pose}-slow", f"Gemini figure: {pose}, taking its time", text, 20_000))
     written.append(refused("figure-point-refused", POSES["point"], "crates/ai/tests/fixtures/gemini-figures/refused.http"))
     written.append(refused("figure-think-lost", POSES["think"], None))
+    for pose in ("rest", "explain", "point", "think"):
+        written.append(sunburst(f"sunburst-{pose}", f"OpenAI figure: {pose}", POSES[pose], pose == "rest"))
+        for mouth, says in MOUTHS.items():
+            if pose != "think":
+                written.append(sunburst(f"sunburst-{pose}-{mouth}", f"OpenAI figure: {pose}, mouth {mouth}", says))
     (HERE / "figures.toml").write_text("".join(written))
 
 

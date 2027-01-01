@@ -529,3 +529,153 @@ host = "generativelanguage.googleapis.com"
 path = "/v1beta/interactions"
 body = { "/model" = "gemini-nano-banana-3", "/response_format/type" = "image", "/input" = { contains = "Thinking: one hand on the chin" } }
 fails = "unanswered"
+
+[[cassette]]
+id = "sunburst-rest"
+call = "OpenAI figure: rest"
+origin = "written"
+capture = false
+why_not_captured = "the pictures of a journey: the calls themselves are captured as openai-figure and openai-figure-from"
+
+[[cassette.step]]
+method = "POST"
+host = "api.openai.com"
+path = "/v1/images/generations"
+body = { "/model" = "gpt-image-2.6-sunburst", "/background" = "transparent", "/prompt" = { contains = "Standing relaxed with both arms at the sides" }, "/images" = { present = false } }
+answer = "crates/ai/tests/fixtures/openai/images-figure.http"
+media = { file = "e2e/qa/cassettes/media/figure-rest.png", at = "/data/0/b64_json" }
+
+[[cassette]]
+id = "sunburst-rest-small"
+call = "OpenAI figure: rest, mouth small"
+origin = "written"
+capture = false
+why_not_captured = "the pictures of a journey: the calls themselves are captured as openai-figure and openai-figure-from"
+
+[[cassette.step]]
+method = "POST"
+host = "api.openai.com"
+path = "/v1/images/edits"
+body = { "/model" = "gpt-image-2.6-sunburst", "/background" = "transparent", "/prompt" = { contains = "the mouth a little open" }, "/images" = { present = true } }
+answer = "crates/ai/tests/fixtures/openai/images-figure-edited.http"
+media = { file = "e2e/qa/cassettes/media/figure-rest-small.png", at = "/data/0/b64_json" }
+
+[[cassette]]
+id = "sunburst-rest-wide"
+call = "OpenAI figure: rest, mouth wide"
+origin = "written"
+capture = false
+why_not_captured = "the pictures of a journey: the calls themselves are captured as openai-figure and openai-figure-from"
+
+[[cassette.step]]
+method = "POST"
+host = "api.openai.com"
+path = "/v1/images/edits"
+body = { "/model" = "gpt-image-2.6-sunburst", "/background" = "transparent", "/prompt" = { contains = "the mouth wide open" }, "/images" = { present = true } }
+answer = "crates/ai/tests/fixtures/openai/images-figure-edited.http"
+media = { file = "e2e/qa/cassettes/media/figure-rest-wide.png", at = "/data/0/b64_json" }
+
+[[cassette]]
+id = "sunburst-explain"
+call = "OpenAI figure: explain"
+origin = "written"
+capture = false
+why_not_captured = "the pictures of a journey: the calls themselves are captured as openai-figure and openai-figure-from"
+
+[[cassette.step]]
+method = "POST"
+host = "api.openai.com"
+path = "/v1/images/edits"
+body = { "/model" = "gpt-image-2.6-sunburst", "/background" = "transparent", "/prompt" = { contains = "Explaining something" }, "/images" = { present = true } }
+answer = "crates/ai/tests/fixtures/openai/images-figure-edited.http"
+media = { file = "e2e/qa/cassettes/media/figure-explain.png", at = "/data/0/b64_json" }
+
+[[cassette]]
+id = "sunburst-explain-small"
+call = "OpenAI figure: explain, mouth small"
+origin = "written"
+capture = false
+why_not_captured = "the pictures of a journey: the calls themselves are captured as openai-figure and openai-figure-from"
+
+[[cassette.step]]
+method = "POST"
+host = "api.openai.com"
+path = "/v1/images/edits"
+body = { "/model" = "gpt-image-2.6-sunburst", "/background" = "transparent", "/prompt" = { contains = "the mouth a little open" }, "/images" = { present = true } }
+answer = "crates/ai/tests/fixtures/openai/images-figure-edited.http"
+media = { file = "e2e/qa/cassettes/media/figure-explain-small.png", at = "/data/0/b64_json" }
+
+[[cassette]]
+id = "sunburst-explain-wide"
+call = "OpenAI figure: explain, mouth wide"
+origin = "written"
+capture = false
+why_not_captured = "the pictures of a journey: the calls themselves are captured as openai-figure and openai-figure-from"
+
+[[cassette.step]]
+method = "POST"
+host = "api.openai.com"
+path = "/v1/images/edits"
+body = { "/model" = "gpt-image-2.6-sunburst", "/background" = "transparent", "/prompt" = { contains = "the mouth wide open" }, "/images" = { present = true } }
+answer = "crates/ai/tests/fixtures/openai/images-figure-edited.http"
+media = { file = "e2e/qa/cassettes/media/figure-explain-wide.png", at = "/data/0/b64_json" }
+
+[[cassette]]
+id = "sunburst-point"
+call = "OpenAI figure: point"
+origin = "written"
+capture = false
+why_not_captured = "the pictures of a journey: the calls themselves are captured as openai-figure and openai-figure-from"
+
+[[cassette.step]]
+method = "POST"
+host = "api.openai.com"
+path = "/v1/images/edits"
+body = { "/model" = "gpt-image-2.6-sunburst", "/background" = "transparent", "/prompt" = { contains = "Pointing with the left arm" }, "/images" = { present = true } }
+answer = "crates/ai/tests/fixtures/openai/images-figure-edited.http"
+media = { file = "e2e/qa/cassettes/media/figure-point.png", at = "/data/0/b64_json" }
+
+[[cassette]]
+id = "sunburst-point-small"
+call = "OpenAI figure: point, mouth small"
+origin = "written"
+capture = false
+why_not_captured = "the pictures of a journey: the calls themselves are captured as openai-figure and openai-figure-from"
+
+[[cassette.step]]
+method = "POST"
+host = "api.openai.com"
+path = "/v1/images/edits"
+body = { "/model" = "gpt-image-2.6-sunburst", "/background" = "transparent", "/prompt" = { contains = "the mouth a little open" }, "/images" = { present = true } }
+answer = "crates/ai/tests/fixtures/openai/images-figure-edited.http"
+media = { file = "e2e/qa/cassettes/media/figure-point-small.png", at = "/data/0/b64_json" }
+
+[[cassette]]
+id = "sunburst-point-wide"
+call = "OpenAI figure: point, mouth wide"
+origin = "written"
+capture = false
+why_not_captured = "the pictures of a journey: the calls themselves are captured as openai-figure and openai-figure-from"
+
+[[cassette.step]]
+method = "POST"
+host = "api.openai.com"
+path = "/v1/images/edits"
+body = { "/model" = "gpt-image-2.6-sunburst", "/background" = "transparent", "/prompt" = { contains = "the mouth wide open" }, "/images" = { present = true } }
+answer = "crates/ai/tests/fixtures/openai/images-figure-edited.http"
+media = { file = "e2e/qa/cassettes/media/figure-point-wide.png", at = "/data/0/b64_json" }
+
+[[cassette]]
+id = "sunburst-think"
+call = "OpenAI figure: think"
+origin = "written"
+capture = false
+why_not_captured = "the pictures of a journey: the calls themselves are captured as openai-figure and openai-figure-from"
+
+[[cassette.step]]
+method = "POST"
+host = "api.openai.com"
+path = "/v1/images/edits"
+body = { "/model" = "gpt-image-2.6-sunburst", "/background" = "transparent", "/prompt" = { contains = "Thinking: one hand on the chin" }, "/images" = { present = true } }
+answer = "crates/ai/tests/fixtures/openai/images-figure-edited.http"
+media = { file = "e2e/qa/cassettes/media/figure-think.png", at = "/data/0/b64_json" }

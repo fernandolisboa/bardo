@@ -25295,7 +25295,7 @@ id = "Q828.01"
 text = "On recordings, the section of a character with no sheet lists Nano Banana 3, chosen, and GPT Image 2.6 Sunburst and Flare at standard quality, each marked as not compared yet. Choosing one of those changes the price of the first pose, says that it was not compared and what to look at, and with no OpenAI key offers Add the key. Another look, or another character, starts on Nano Banana 3 again. It reads well in the three styles and at 640 px."
 place = "World"
 route = "journey"
-ticket = 535
+ticket = 1038
 evidence = ["screen", "state"]
 
 [[check]]
@@ -25303,7 +25303,7 @@ id = "Q828.02"
 text = "On recordings, a first pose is drawn with Sunburst, then again with Nano Banana 3, then with Sunburst, and kept: until then the models stay listed, on the one that drew the picture waiting, which is named beside it; with another picked, a line says that keeping the picture settles the sheet on the model that drew it. After Keep the section says only what the sheet is drawn with, still marked as not compared yet, and its poses and mouths are asked of Sunburst, each drawn from its picture. Costs lists them as Pose sheet under OpenAI, and Jobs names the three steps."
 place = "World, Costs, Jobs"
 route = "journey"
-ticket = 535
+ticket = 1038
 evidence = ["screen", "state"]
 
 [[check]]
@@ -25311,7 +25311,7 @@ id = "Q828.03"
 text = "With GPT Image 2.6 Flare at fine quality as the picture model in Settings, the section says that Bardo does not offer it for poses and names the one it uses; with Flare at standard quality it says nothing of it, and still starts on Nano Banana 3."
 place = "World, Settings"
 route = "journey"
-ticket = 535
+ticket = 1038
 evidence = ["screen", "state"]
 
 [[check]]
