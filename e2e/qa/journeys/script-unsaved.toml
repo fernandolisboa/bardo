@@ -1,0 +1,276 @@
+about = "Words typed in a script and not saved, wherever one goes meanwhile"
+seed = "showcase"
+window = { width = 1260, height = 780 }
+prepare = [["seed-texts"]]
+every_look = false
+
+[[journey]]
+id = "elsewhere"
+about = "Leaves a script half edited, in every way there is, and comes back to it"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “The cent that should not exist”"
+type = "The cent that should not exist"
+until = [
+    { shows = { name = "The cent that should not exist", role = "text", nth = 1 } },
+    { field = { name = "Search or go to…", role = "edit" }, is = "The cent that should not exist" },
+]
+
+[[journey.step]]
+do = "Open the video"
+click = { name = "The cent that should not exist", role = "text", nth = 1 }
+until = [
+    { shows = { starts = "Script", pt = "Roteiro", role = "tabitem" } },
+    { hides = { name = "Search or go to…", role = "edit" } },
+]
+
+[[journey.step]]
+do = "Open its script"
+click = { starts = "Script", pt = "Roteiro", role = "tabitem" }
+until = [{ shows = { name = "Script", role = "edit" } }]
+
+[[journey.step]]
+do = "Put the caret in the first line"
+only_the_picture = "a caret, and the ring of the field"
+click = { role = "edit", name = "Script", at = [0.018, 0.04] }
+
+[[journey.step]]
+do = "Type a few words"
+type = "Nobody knows why. "
+until = [{ shows = { name = "Save", role = "button" } }]
+evidence = [{ check = "Q951.01" }]
+
+[[journey.step]]
+do = "Go back to the list of videos"
+click = { name = "All videos", role = "button" }
+until = [{ shows = { name = "New video", role = "button" } }]
+
+[[journey.step]]
+do = "Open another from the list"
+click = { name = "The probe that never came back", role = "button" }
+until = [{ shows = { starts = "Script", role = "tabitem" } }, { hides = { name = "New video", role = "button" } }]
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “The cent that should not exist”"
+type = "The cent that should not exist"
+until = [
+    { shows = { name = "The cent that should not exist", role = "text", nth = 1 } },
+    { field = { name = "Search or go to…", role = "edit" }, is = "The cent that should not exist" },
+]
+
+[[journey.step]]
+do = "Open the video"
+click = { name = "The cent that should not exist", role = "text", nth = 1 }
+until = [
+    { shows = { starts = "Script", pt = "Roteiro", role = "tabitem" } },
+    { hides = { name = "Search or go to…", role = "edit" } },
+]
+
+[[journey.step]]
+do = "Open its script"
+click = { starts = "Script", pt = "Roteiro", role = "tabitem" }
+until = [{ shows = { name = "Discard changes", role = "button" } }]
+evidence = [
+    { check = "Q951.01", expect = [{ query = "SELECT instr((SELECT script.text FROM script JOIN video_project ON video_project.id = script.project_id WHERE title = 'The cent that should not exist'), 'Nobody knows')", is = "0" }] },
+]
+
+[[journey.step]]
+do = "Open the menu beside the title"
+click = { name = "Switch video", role = "button" }
+until = [{ shows = { name = "One night over Neptune", role = "text", nth = 1 } }]
+
+[[journey.step]]
+do = "Choose another"
+click = { name = "One night over Neptune", role = "text", nth = 1 }
+until = [{ hides = { name = "Discard changes", role = "button" } }]
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “The cent that should not exist”"
+type = "The cent that should not exist"
+until = [
+    { shows = { name = "The cent that should not exist", role = "text", nth = 1 } },
+    { field = { name = "Search or go to…", role = "edit" }, is = "The cent that should not exist" },
+]
+
+[[journey.step]]
+do = "Open the video"
+click = { name = "The cent that should not exist", role = "text", nth = 1 }
+until = [
+    { shows = { starts = "Script", pt = "Roteiro", role = "tabitem" } },
+    { hides = { name = "Search or go to…", role = "edit" } },
+]
+
+[[journey.step]]
+do = "Open its script"
+click = { starts = "Script", pt = "Roteiro", role = "tabitem" }
+until = [{ shows = { name = "Discard changes", role = "button" } }]
+evidence = [
+    { check = "Q951.01", expect = [{ query = "SELECT instr((SELECT script.text FROM script JOIN video_project ON video_project.id = script.project_id WHERE title = 'The cent that should not exist'), 'Nobody knows')", is = "0" }] },
+]
+
+[[journey.step]]
+do = "Open another screen"
+click = { name = "World", role = "tabitem", nth = 1 }
+until = [{ hides = { name = "Discard changes", role = "button" } }]
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “The cent that should not exist”"
+type = "The cent that should not exist"
+until = [
+    { shows = { name = "The cent that should not exist", role = "text", nth = 1 } },
+    { field = { name = "Search or go to…", role = "edit" }, is = "The cent that should not exist" },
+]
+
+[[journey.step]]
+do = "Open the video"
+click = { name = "The cent that should not exist", role = "text", nth = 1 }
+until = [
+    { shows = { name = "Discard changes", role = "button" } },
+    { hides = { name = "Search or go to…", role = "edit" } },
+]
+evidence = [
+    { check = "Q951.01", expect = [{ query = "SELECT instr((SELECT script.text FROM script JOIN video_project ON video_project.id = script.project_id WHERE title = 'The cent that should not exist'), 'Nobody knows')", is = "0" }] },
+]
+
+[[journey.step]]
+do = "Open another tab of the stage"
+click = { starts = "Music", role = "button" }
+until = [{ hides = { name = "Discard changes", role = "button" } }]
+
+[[journey.step]]
+do = "Come back to the script"
+click = { starts = "Script", role = "button" }
+until = [{ shows = { name = "Discard changes", role = "button" } }]
+evidence = [
+    { check = "Q951.01", expect = [{ query = "SELECT instr((SELECT script.text FROM script JOIN video_project ON video_project.id = script.project_id WHERE title = 'The cent that should not exist'), 'Nobody knows')", is = "0" }] },
+]
+
+[[journey.step]]
+do = "Open the project switcher"
+click = { name = "Switch project", role = "button" }
+until = [{ shows = { name = "New project…", role = "button" } }]
+
+[[journey.step]]
+do = "Choose Kitchen Lab"
+click = { name = "Kitchen Lab", role = "radiobutton" }
+until = [{ hides = { name = "New project…", role = "button" } }]
+
+[[journey.step]]
+do = "Open the project switcher"
+click = { name = "Switch project", role = "button" }
+until = [{ shows = { name = "New project…", role = "button" } }]
+
+[[journey.step]]
+do = "Choose Archives"
+click = { name = "Archives", role = "radiobutton" }
+until = [{ hides = { name = "New project…", role = "button" } }]
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “The cent that should not exist”"
+type = "The cent that should not exist"
+until = [
+    { shows = { name = "The cent that should not exist", role = "text", nth = 1 } },
+    { field = { name = "Search or go to…", role = "edit" }, is = "The cent that should not exist" },
+]
+
+[[journey.step]]
+do = "Open the video"
+click = { name = "The cent that should not exist", role = "text", nth = 1 }
+until = [
+    { shows = { starts = "Script", pt = "Roteiro", role = "tabitem" } },
+    { hides = { name = "Search or go to…", role = "edit" } },
+]
+
+[[journey.step]]
+do = "Open its script"
+click = { starts = "Script", pt = "Roteiro", role = "tabitem" }
+until = [{ shows = { name = "Discard changes", role = "button" } }]
+evidence = [
+    { check = "Q951.01", expect = [{ query = "SELECT instr((SELECT script.text FROM script JOIN video_project ON video_project.id = script.project_id WHERE title = 'The cent that should not exist'), 'Nobody knows')", is = "0" }] },
+]
+
+[[journey.step]]
+do = "Go to Narration"
+click = { starts = "Narration", pt = "Narração", role = "tabitem" }
+until = [{ chosen = { starts = "Narration", pt = "Narração", role = "tabitem" } }]
+evidence = [{ check = "Q951.01" }]
+
+[[journey.step]]
+do = "Go to Script"
+click = { starts = "Script", pt = "Roteiro", role = "tabitem" }
+until = [{ chosen = { starts = "Script", pt = "Roteiro", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Save the words"
+click = { name = "Save", role = "button" }
+until = [{ hides = { name = "Discard changes", role = "button" } }]
+evidence = [
+    { check = "Q951.01", expect = [{ query = "SELECT script.text FROM script JOIN video_project ON video_project.id = script.project_id WHERE title = 'The cent that should not exist'", holds = "Nobody knows why." }, { query = "SELECT count(*) FROM unsaved_text WHERE field = 'script'", is = "0" }] },
+]
+
+[[journey.step]]
+do = "Put the caret in the first line"
+only_the_picture = "a caret, and the ring of the field"
+click = { role = "edit", name = "Script", at = [0.018, 0.04] }
+
+[[journey.step]]
+do = "Type other words"
+type = "Once upon a time. "
+until = [{ shows = { name = "Discard changes", role = "button" } }]
+
+[[journey.step]]
+do = "Discard them"
+click = { name = "Discard changes", role = "button" }
+until = [{ hides = { name = "Discard changes", role = "button" } }]
+evidence = [
+    { check = "Q951.01", expect = [{ query = "SELECT count(*) FROM unsaved_text WHERE field = 'script'", is = "0" }] },
+]
+
+[[journey.step]]
+do = "Open another screen"
+click = { name = "World", role = "tabitem", nth = 1 }
+until = [{ hides = { name = "Script", role = "edit" } }]
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “The cent that should not exist”"
+type = "The cent that should not exist"
+until = [
+    { shows = { name = "The cent that should not exist", role = "text", nth = 1 } },
+    { field = { name = "Search or go to…", role = "edit" }, is = "The cent that should not exist" },
+]
+
+[[journey.step]]
+do = "Open the video"
+click = { name = "The cent that should not exist", role = "text", nth = 1 }
+until = [{ shows = { name = "Script", role = "edit" } }, { hides = { name = "Search or go to…", role = "edit" } }]
+evidence = [{ check = "Q951.01", expect = [{ hides = { name = "Discard changes", role = "button" } }] }]

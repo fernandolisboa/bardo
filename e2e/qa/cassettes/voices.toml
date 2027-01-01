@@ -73,3 +73,105 @@ host = "generativelanguage.googleapis.com"
 path = "/v1beta/interactions"
 body = { "/model" = "gemini-transcribe-{version}", "/input/0/data" = { present = true } }
 answer = "e2e/qa/cassettes/answers/voice/gemini-moon-heard.http"
+
+[[cassette]]
+id = "elevenlabs-sample"
+call = "ElevenLabs sample of a narrator, in the sentence Bardo offers"
+origin = "written"
+capture = false
+why_not_captured = "the words of a journey: the call itself is captured as elevenlabs-speech"
+
+[[cassette.step]]
+method = "POST"
+host = "api.elevenlabs.io"
+path = "/v1/text-to-speech/{voice}/with-timestamps"
+body = { "/text" = { contains = "I'm the narrator of this channel" } }
+answer = "e2e/qa/cassettes/answers/voice/elevenlabs-sample.http"
+media = { file = "e2e/qa/cassettes/media/voice-sample.mp3", at = "/audio_base64" }
+
+[[cassette]]
+id = "elevenlabs-sample-pt"
+call = "ElevenLabs sample of a narrator, in the sentence Bardo offers in Portuguese"
+origin = "written"
+capture = false
+why_not_captured = "the words of a journey: the call itself is captured as elevenlabs-speech"
+
+[[cassette.step]]
+method = "POST"
+host = "api.elevenlabs.io"
+path = "/v1/text-to-speech/{voice}/with-timestamps"
+body = { "/text" = { contains = "eu sou a voz deste canal" } }
+answer = "e2e/qa/cassettes/answers/voice/elevenlabs-sample-pt.http"
+media = { file = "e2e/qa/cassettes/media/voice-sample-pt.mp3", at = "/audio_base64" }
+
+[[cassette]]
+id = "elevenlabs-neptune-1"
+call = "ElevenLabs narration of the long script (neptune.txt), its first part"
+origin = "written"
+capture = false
+why_not_captured = "the words of a journey: the call itself is captured as elevenlabs-speech"
+
+[[cassette.step]]
+method = "POST"
+host = "api.elevenlabs.io"
+path = "/v1/text-to-speech/{voice}/with-timestamps"
+body = { "/text" = { contains = "Nobody has been back to Neptune since 19" } }
+answer = "e2e/qa/cassettes/answers/voice/elevenlabs-neptune-1.http"
+media = { file = "e2e/qa/cassettes/media/voice-neptune-1.mp3", at = "/audio_base64" }
+
+[[cassette]]
+id = "elevenlabs-neptune-2"
+call = "ElevenLabs narration of the long script (neptune.txt), its second part"
+origin = "written"
+capture = false
+why_not_captured = "the words of a journey: the call itself is captured as elevenlabs-speech"
+
+[[cassette.step]]
+method = "POST"
+host = "api.elevenlabs.io"
+path = "/v1/text-to-speech/{voice}/with-timestamps"
+body = { "/text" = { contains = "It had one more stop. Triton is the larg" } }
+answer = "e2e/qa/cassettes/answers/voice/elevenlabs-neptune-2.http"
+media = { file = "e2e/qa/cassettes/media/voice-neptune-2.mp3", at = "/audio_base64" }
+
+[[cassette]]
+id = "gemini-sample"
+call = "Gemini sample of a narrator, in the sentence Bardo offers (goes before gemini-moon-spoken)"
+origin = "written"
+capture = false
+why_not_captured = "the words of a journey: the call itself is captured as gemini-speech-part"
+
+[[cassette.step]]
+method = "POST"
+host = "generativelanguage.googleapis.com"
+path = "/v1beta/interactions"
+body = { "/model" = "gemini-{version}-tts", "/input/0/content/0/text" = { contains = "I'm the narrator of this channel" } }
+answer = "crates/ai/tests/fixtures/gemini-speech/speech.http"
+media = { file = "e2e/qa/cassettes/media/voice-sample.wav", at = "/steps/1/content/0/data" }
+
+[[cassette]]
+id = "elevenlabs-preview-long"
+call = "ElevenLabs sample of a voice, long enough to be stopped halfway"
+origin = "written"
+capture = false
+why_not_captured = "the words of a journey: the call itself is captured as elevenlabs-preview"
+
+[[cassette.step]]
+method = "GET"
+host = "storage.googleapis.com"
+path = "/eleven-public-prod/{file}"
+answer = "crates/ai/tests/fixtures/elevenlabs/preview-ok.http"
+media = { file = "e2e/qa/cassettes/media/voice-moon.mp3" }
+
+[[cassette]]
+id = "elevenlabs-voices-wrong-key"
+call = "ElevenLabs voices refused for a key that stopped working"
+origin = "written"
+capture = false
+why_not_captured = "a failure: a live call cannot be made to fail this way"
+
+[[cassette.step]]
+method = "GET"
+host = "api.elevenlabs.io"
+path = "/v2/voices"
+answer = "crates/ai/tests/fixtures/key-check/elevenlabs-rejected.http"
