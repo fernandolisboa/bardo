@@ -57,6 +57,8 @@ sealed class Stage(string program, string repository, string cassettes, string w
         foreach (var folder in ProjectFolders.Concat([Roaming, Local, Exports, cassettes, work])) Remove(folder);
         Vault.Empty();
         Directory.CreateDirectory(work);
+        // A run that stopped may have left them aside.
+        Harness(["models", "back"]);
         Harness(["cassettes", "pack", cassettes, .. run.Cassettes]);
         if (run.Seed == "first-start") return;
         if (run.Seed == "showcase") Harness(["seed-showcase"]);

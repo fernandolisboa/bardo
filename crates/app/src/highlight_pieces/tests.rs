@@ -400,7 +400,10 @@ fn an_edit_moves_picture_and_voice_and_is_undone_saved_and_opened_again() {
     let item = ItemRef::video(0);
     let by = spare + secs(30);
     let grown = editor.lengthen_preview(item, by);
-    assert_eq!(grown, Some((Duration::ZERO, cut.video()[0].duration + spare)));
+    assert_eq!(
+        grown,
+        Some((Duration::ZERO, cut.video()[0].duration + spare))
+    );
     edit(&mut editor, EditAction::Lengthen { item, by });
     let longer = editor.view().timeline.clone().unwrap();
     assert!(near(longer.duration(), end + spare));

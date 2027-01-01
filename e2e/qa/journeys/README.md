@@ -123,6 +123,28 @@ Reviewers get `qa-evidence`: nothing in it, names included, says what the harnes
 - The notices of a video open with *See all*, or *Details* when there is one alone.
 - A `hides` proves something only for what was there: show it first, in the same journey.
 
+## Where a journey of a highlight starts
+
+`prepare` runs `["stage", <name>]` on the showcase, then `["proxies"]` and `["wait-jobs"]`. Each makes its own film, with faces that Bardo's models find and voices that are tones, one pitch a person, so that a file's sound can be told apart:
+
+| Stage | What is there |
+|---|---|
+| `talk` | *The night the dish heard it again*: two people taking turns, alone and together, with seconds to spare at both ends |
+| `walker` | someone who walks across the picture |
+| `camera` | three lessons with a small camera over the screen: in two corners, one with a border, one that is not found |
+| `fillers` | the same things said with pauses and filler words, in English and in Portuguese, over a clapper; the first also has six highlights kept and not made |
+| `hush` | nobody speaks |
+| `long` | six and a half minutes of one voice, and two highlights kept: over 2:20 and over 3 minutes |
+| `sync` | a flash and a clap at every second, in H.264, HEVC and VP9, one with a variable frame rate and one whose sound starts late |
+| `films` | films and sounds to import |
+
+They leave the channel with every option off, as its last batch; `["write", "DELETE FROM highlight_last_options"]` after them is a channel with no batch yet. `write <sql>` needs Bardo closed and fails where no row changes. `connect <network>` signs an account in. `file list <pattern> <file>` writes what a folder holds, and `measure voices <files> <folder>` compares voices of one length, sample by sample. What the providers answer about these films is `e2e/qa/cassettes/answers/night_shift.py`.
+
+- Going back from the editor lands on *Render* of a video opened straight into it, and on *Highlight* once that stage was open.
+- Over the editor the search lists no other video: go back first.
+- A cut is saved a moment after it changes; a `query` waits for it. New translations reach the cut when the editor opens it.
+- With a text field in use, Ctrl+Z undoes what was typed: click *Undo*.
+
 ## How much fits
 
 A run of a file is one look, and a job takes 40 minutes of them. A step takes about half a second here and about one on Windows; opening Bardo takes three. Journeys of 10 to 50 steps are easy to follow when one stops: one subject, from where it starts to where a user would be done. Split a file where the seed, the recordings or the looks differ, not by number of checks. One journey can answer for many checks: the same picture may name several in its `evidence`.

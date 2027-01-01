@@ -1,0 +1,236 @@
+about = "One soundtrack composed in the form of a batch: what holds the start, what it costs, and the videos that have it"
+seed = "showcase"
+window = { width = 1600, height = 960 }
+prepare = [["save-keys"], ["stage", "fillers"], ["write", "DELETE FROM highlight WHERE title IN ('A tone that came back','Somebody answered','Written down twice','Like rain on a tin roof')"], ["write", "DELETE FROM network_account WHERE network<>'youtube' AND channel_id=(SELECT id FROM channel WHERE name='Space Archives')"], ["proxies"], ["wait-jobs"]]
+cassettes = [
+    "night-track-slow",
+    "night-track-sings",
+]
+every_look = false
+
+[[journey]]
+id = "batch-track"
+about = "Composes one that may sing and one that takes its time, makes two videos with the second, and deletes it afterwards"
+
+[[journey.step]]
+do = "Open Highlights"
+click = { name = "Highlights", role = "tabitem", nth = 1 }
+until = [{ chosen = { name = "Highlights", role = "tabitem", nth = 1 } }]
+
+[[journey.step]]
+do = "Open said-with-pauses.mp4"
+click = { name = "said-with-pauses.mp4", role = "listitem" }
+until = [{ chosen = { name = "said-with-pauses.mp4", role = "listitem" } }]
+
+[[journey.step]]
+do = "Open what was found in it"
+click = { name = "Highlights", role = "tabitem", nth = 2 }
+until = [{ chosen = { name = "Highlights", role = "tabitem", nth = 2 } }]
+
+[[journey.step]]
+do = "Open the form"
+click = { name = "Make 2 highlights…", pt = "Criar 2 cortes…", role = "button" }
+until = [{ shows = { name = "How far to go", role = "combobox" } }]
+
+[[journey.step]]
+do = "Open how far to go"
+click = { name = "How far to go", role = "combobox" }
+until = [{ shows = { name = "Rendered", role = "text" } }]
+
+[[journey.step]]
+do = "Pick “Rendered”"
+click = { name = "Rendered", role = "text" }
+until = [{ hides = { name = "Rendered", role = "text" } }]
+
+[[journey.step]]
+do = "Look at the soundtrack"
+only_the_picture = "it rolls into sight"
+hover = { name = "Soundtrack", role = "combobox" }
+
+[[journey.step]]
+do = "Compose one"
+click = { name = "Compose one…", role = "button" }
+until = [{ shows = { name = "What it sounds like", role = "edit" } }]
+
+[[journey.step]]
+do = "Say what it sounds like"
+fill = { field = { name = "What it sounds like", role = "edit" }, text = "A choir, far away" }
+until = [{ field = { name = "What it sounds like", role = "edit" }, is = "A choir, far away" }]
+
+[[journey.step]]
+do = "Choose Lyria"
+only_the_picture = "it is chosen"
+click = { starts = "Lyria", pt = "Lyria", role = "button" }
+
+[[journey.step]]
+do = "Have it composed"
+click = { starts = "Compose · ", pt = "Compor · ", role = "button" }
+within = 30
+until = [
+    { shows = { name = "Delete this soundtrack", role = "button" } },
+    { query = "SELECT count(*) FROM job WHERE state IN ('queued','running')", is = "0" },
+]
+evidence = [{ check = "Q714.01" }]
+
+[[journey.step]]
+do = "Look at the start button"
+only_the_picture = "it is off, with its reason"
+hover = { name = "Make 2 videos", pt = "Criar 2 vídeos", role = "button" }
+evidence = [{ check = "Q714.01", expect = [{ off = { name = "Make 2 videos", pt = "Criar 2 vídeos", role = "button" } }] }]
+
+[[journey.step]]
+do = "Play the track"
+click = { name = "Play", role = "button", nth = 1 }
+until = [{ shows = { name = "Pause", role = "button" } }]
+evidence = [{ check = "Q714.01" }]
+
+[[journey.step]]
+do = "Look at the start button again"
+only_the_picture = "it is on"
+hover = { name = "Make 2 videos", pt = "Criar 2 vídeos", role = "button" }
+evidence = [{ check = "Q714.01" }]
+
+[[journey.step]]
+do = "Compose one"
+click = { name = "Compose one…", role = "button" }
+until = [{ shows = { name = "What it sounds like", role = "edit" } }]
+
+[[journey.step]]
+do = "Say what it sounds like"
+fill = { field = { name = "What it sounds like", role = "edit" }, text = "Slow pads under a calm voice" }
+until = [{ field = { name = "What it sounds like", role = "edit" }, is = "Slow pads under a calm voice" }]
+
+[[journey.step]]
+do = "Choose ElevenLabs"
+only_the_picture = "it is chosen"
+click = { starts = "ElevenLabs Music", pt = "ElevenLabs Music", role = "button" }
+
+[[journey.step]]
+do = "Have it composed"
+only_the_picture = "it is being composed"
+click = { starts = "Compose · ", pt = "Compor · ", role = "button" }
+evidence = [{ check = "Q714.01", expect = [{ off = { name = "Make 2 videos", pt = "Criar 2 vídeos", role = "button" } }] }]
+
+[[journey.step]]
+do = "Look at the start button meanwhile"
+only_the_picture = "it is off, with its reason"
+hover = { name = "Make 2 videos", pt = "Criar 2 vídeos", role = "button" }
+evidence = [{ check = "Q714.01", expect = [{ off = { name = "Make 2 videos", pt = "Criar 2 vídeos", role = "button" } }] }]
+
+[[journey.step]]
+do = "Wait for the track"
+within = 40
+until = [{ query = "SELECT count(*) FROM job WHERE state IN ('queued','running')", is = "0" }]
+
+[[journey.step]]
+do = "Look at the track that came"
+only_the_picture = "it is the one chosen"
+hover = { name = "Soundtrack", role = "combobox" }
+evidence = [{ check = "Q714.01" }]
+
+[[journey.step]]
+do = "Make the two"
+click = { name = "Make 2 videos", pt = "Criar 2 vídeos", role = "button" }
+within = 300
+until = [
+    { query = "SELECT count(*) FROM render", is = "2" },
+    { query = "SELECT count(*) FROM job WHERE state IN ('queued','running')", is = "0" },
+]
+evidence = [
+    { check = "Q714.01", expect = [{ query = "SELECT count(*)||' for '||sum(amount_micros) FROM cost_record WHERE model LIKE 'music%'", is = "1 for 50000" }] },
+]
+
+[[journey.step]]
+do = "Measure the file"
+harness = ["measure", "{projects}/**/The coffee went cold*/render-youtube.mp4", "{work}/coffee"]
+evidence = [{ check = "Q714.01", files = ["{work}/coffee/*.png", "{work}/coffee/*.txt"] }]
+
+[[journey.step]]
+do = "Measure the file"
+harness = ["measure", "{projects}/**/Tea and one good chair*/render-youtube.mp4", "{work}/tea"]
+evidence = [{ check = "Q714.01", files = ["{work}/tea/*.png", "{work}/tea/*.txt"] }]
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “The coffee went cold”"
+type = "The coffee went cold"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "The coffee went cold" },
+    { shows = { name = "The coffee went cold", role = "text" } },
+]
+
+[[journey.step]]
+do = "Open “The coffee went cold”"
+click = { name = "The coffee went cold", role = "text" }
+until = [
+    { hides = { name = "Search or go to…", role = "edit" } },
+    { shows = { starts = "Edit · ", pt = "Edição · ", role = "tabitem" } },
+]
+
+[[journey.step]]
+do = "Open its Highlight"
+click = { starts = "Highlight · ", pt = "Corte · ", role = "tabitem" }
+until = [{ chosen = { starts = "Highlight · ", pt = "Corte · ", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Delete the soundtrack"
+click = { name = "Delete this soundtrack", role = "button" }
+until = [{ shows = { name = "Delete", role = "button" } }]
+
+[[journey.step]]
+do = "Say yes"
+click = { name = "Delete", role = "button" }
+until = [{ hides = { name = "Delete", role = "button" } }]
+evidence = [{ check = "Q714.01" }]
+
+[[journey.step]]
+do = "Open the editor"
+click = { starts = "Edit · ", pt = "Edição · ", role = "tabitem" }
+until = [
+    { shows = { name = "Review & render", role = "button" } },
+    { hides = { starts = "Publish · ", pt = "Publicação · ", role = "tabitem" } },
+]
+evidence = [
+    { check = "Q714.01", expect = [{ query = "SELECT count(*) FROM timeline_item WHERE project_id=(SELECT id FROM video_project WHERE title='The coffee went cold') AND track='music'", is = "1" }] },
+]
+
+[[journey.step]]
+do = "Back to the video"
+click = { name = "Videos", role = "button" }
+until = [{ shows = { starts = "Render · ", pt = "Render · ", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “Tea and one good chair”"
+type = "Tea and one good chair"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "Tea and one good chair" },
+    { shows = { name = "Tea and one good chair", role = "text" } },
+]
+
+[[journey.step]]
+do = "Open “Tea and one good chair”"
+click = { name = "Tea and one good chair", role = "text" }
+until = [
+    { hides = { name = "Search or go to…", role = "edit" } },
+    { shows = { starts = "Edit · ", pt = "Edição · ", role = "tabitem" } },
+]
+
+[[journey.step]]
+do = "Open the editor"
+click = { starts = "Edit · ", pt = "Edição · ", role = "tabitem" }
+until = [
+    { shows = { name = "Review & render", role = "button" } },
+    { hides = { starts = "Publish · ", pt = "Publicação · ", role = "tabitem" } },
+]
+evidence = [
+    { check = "Q714.01", expect = [{ query = "SELECT count(*) FROM timeline_item WHERE project_id=(SELECT id FROM video_project WHERE title='Tea and one good chair') AND track='music'", is = "1" }] },
+]

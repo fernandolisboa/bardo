@@ -253,16 +253,13 @@ evidence = [{ check = "Q713.01" }]
 [[journey.step]]
 do = "Turn on “End card”"
 click = { name = "End card", role = "button" }
-until = [
-    { chosen = { name = "End card", role = "button" } },
-    { shows = { name = "End card", role = "listitem" } },
-]
+until = [{ chosen = { name = "End card", role = "button" } }]
 evidence = [{ check = "Q713.01" }]
 
 [[journey.step]]
 do = "Undo the card"
+only_the_picture = "the end card goes"
 press = "ctrl+z"
-until = [{ hides = { name = "End card", role = "listitem" } }]
 evidence = [
     { check = "Q713.01", expect = [{ query = "SELECT count(*)||' of '||(sum(duration_ns)/1000000) FROM timeline_item WHERE project_id=(SELECT id FROM video_project WHERE title='The night the dish heard it again') AND track='video'", is = "2 of 43433" }] },
 ]
@@ -285,16 +282,13 @@ until = [{ chosen = { name = "Channel mark in the corner", role = "button" } }]
 [[journey.step]]
 do = "Turn on “End card”"
 click = { name = "End card", role = "button" }
-until = [
-    { chosen = { name = "End card", role = "button" } },
-    { shows = { name = "End card", role = "listitem" } },
-]
+until = [{ chosen = { name = "End card", role = "button" } }]
 evidence = [{ check = "Q713.01" }]
 
 [[journey.step]]
 do = "Look at the end card"
 only_the_picture = "the playhead is in it"
-click = { name = "End card", role = "listitem" }
+press = "end"
 evidence = [{ check = "Q713.01" }]
 
 [[journey.step]]
@@ -380,8 +374,8 @@ until = [
 
 [[journey.step]]
 do = "Turn off the card"
+only_the_picture = "the end card goes"
 click = { name = "End card", role = "button" }
-until = [{ hides = { name = "End card", role = "listitem" } }]
 
 [[journey.step]]
 do = "Turn on “Cover words”"
@@ -390,6 +384,11 @@ until = [
     { chosen = { name = "Cover words", role = "button" } },
     { shows = { name = "Words to cover (idiot* also covers idiots)", pt = "Palavras a cobrir (idiot* também cobre idiotas)", role = "edit" } },
 ]
+
+[[journey.step]]
+do = "Roll the panel"
+only_the_picture = "the panel rolls"
+wheel = { over = { role = "window", at = [0.08, 0.4] }, notches = -4 }
 
 [[journey.step]]
 do = "Write the list"
@@ -422,9 +421,13 @@ click = { name = "Videos", role = "button" }
 until = [{ shows = { starts = "Render · ", pt = "Render · ", role = "tabitem" } }]
 
 [[journey.step]]
-do = "Wait for its check"
+do = "Open its Render"
+click = { starts = "Render · ", pt = "Render · ", role = "tabitem" }
 within = 60
-until = [{ shows = { name = "Check again", role = "button" } }]
+until = [
+    { chosen = { starts = "Render · ", pt = "Render · ", role = "tabitem" } },
+    { shows = { name = "Check again", role = "button" } },
+]
 
 [[journey.step]]
 do = "Press Render"

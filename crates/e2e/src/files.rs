@@ -95,6 +95,24 @@ fn some(pattern: &str) -> anyhow::Result<Vec<PathBuf>> {
     Ok(found)
 }
 
+/// `models aside` leaves this computer with no vision models, as an
+/// installation that lost them, and `models back` puts them in place: it does
+/// nothing where they are.
+pub fn models(what: &str) -> anyhow::Result<Value> {
+    let program = std::env::current_exe()?;
+    let here = std::env::var_os("BARDO_MODELS_DIR")
+        .map_or_else(|| program.with_file_name("models"), PathBuf::from);
+    let away = here.with_extension("away");
+    let there = |path: &Path| path.symlink_metadata().is_ok();
+    match what {
+        "aside" if there(&here) => std::fs::rename(&here, &away)?,
+        "back" if there(&here) || !there(&away) => {}
+        "back" => std::fs::rename(&away, &here)?,
+        _ => bail!("models <aside | back>, with the models in {}", here.display()),
+    }
+    Ok(json!({ "models": there(&here) }))
+}
+
 /// `list <pattern> <file>` writes the names of what is there; `aside
 /// <pattern> <folder>` puts files out of reach and `back <folder>`
 /// puts them where they were; `remove <pattern>`; `copy <from> <to>`, over

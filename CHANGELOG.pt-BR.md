@@ -228,6 +228,15 @@ as versões anteriores estão só no `CHANGELOG.md`.
   (#540): achar cortes pelo que se vê falhava com um erro de mídia num
   trecho cuja imagem nunca muda de plano, como uma pessoa falando para uma
   câmera parada, e aprender um estilo de um vídeo assim também falhava.
+- **O primeiro trecho de um corte pode ser puxado pelo começo** (#1056):
+  arrastá-lo para antes de 0:00 não fazia nada, e os segundos de sobra que
+  um corte guarda antes do seu começo ficavam fora de alcance. O que você
+  arrasta agora volta, com a imagem, a voz e as legendas, até onde o
+  arquivo vai.
+- **Voltar para duas janelas traz de volta o plano inteiro** (#1056): com
+  *Duas janelas onde couber* ligado, *Uma janela* mudava por inteiro um
+  plano em que duas pessoas se revezam, mas *Duas pessoas* depois mudava
+  só a fala sob o cursor. Agora cada uma muda o plano inteiro.
 
 ### Legendas
 

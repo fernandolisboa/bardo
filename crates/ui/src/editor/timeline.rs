@@ -625,6 +625,12 @@ impl EditorScreen {
             .flex_1()
             .min_h_0()
             .items_start()
+            // Over the headers too: a clip's start is pulled out that way.
+            .on_mouse_move(cx.listener(|this, event: &MouseMoveEvent, _, cx| {
+                if this.timeline.drag.is_some() {
+                    this.drag_to(event, cx);
+                }
+            }))
             .child(grouped(Ways::Both, headers))
             .child(
                 // Named where its keys are read: its own name would lie over
@@ -656,9 +662,8 @@ impl EditorScreen {
                     }),
                 )
                 .on_mouse_move(cx.listener(|this, event: &MouseMoveEvent, _, cx| {
-                    if this.timeline.drag.is_some() {
-                        this.drag_to(event, cx);
-                    } else if event.pressed_button == Some(MouseButton::Left)
+                    if this.timeline.drag.is_none()
+                            && event.pressed_button == Some(MouseButton::Left)
                             // The timeline's edge, dragged down over the lanes.
                             && !cx.has_active_drag()
                     {

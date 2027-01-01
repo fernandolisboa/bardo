@@ -1,0 +1,430 @@
+about = "Make video before and after the channel's first batch, a batch with every option of text and rhythm on, and a list of filler words changed"
+seed = "showcase"
+window = { width = 1600, height = 960 }
+prepare = [["save-keys"], ["stage", "fillers"], ["write", "DELETE FROM highlight_last_options"], ["proxies"], ["wait-jobs"]]
+cassettes = ["night-track-slow"]
+every_look = false
+
+[[journey]]
+id = "batch-first"
+about = "One highlight alone before any batch takes the opening line and short pauses; after a batch without them, neither"
+
+[[journey.step]]
+do = "Open Highlights"
+click = { name = "Highlights", role = "tabitem", nth = 1 }
+until = [{ chosen = { name = "Highlights", role = "tabitem", nth = 1 } }]
+
+[[journey.step]]
+do = "Open said-with-pauses.mp4"
+click = { name = "said-with-pauses.mp4", role = "listitem" }
+until = [{ chosen = { name = "said-with-pauses.mp4", role = "listitem" } }]
+
+[[journey.step]]
+do = "Open what was found in it"
+click = { name = "Highlights", role = "tabitem", nth = 2 }
+until = [{ chosen = { name = "Highlights", role = "tabitem", nth = 2 } }]
+
+[[journey.step]]
+do = "Make a video of the first alone"
+click = { name = "Make video", role = "button", nth = 1 }
+within = 90
+until = [{ shows = { name = "Edit · Opens the editor", pt = "Edição · Abre o editor", role = "tabitem" } }]
+evidence = [{ check = "Q713.06", expect = [{ query = "SELECT count(*) FROM highlight_last_options", is = "0" }] }]
+
+[[journey.step]]
+do = "Open the editor"
+click = { name = "Edit · Opens the editor", pt = "Edição · Abre o editor", role = "tabitem" }
+until = [{ shows = { name = "Review & render", role = "button" } }]
+evidence = [{ check = "Q713.06", expect = [{ chosen = { name = "First 3 seconds", role = "radiobutton" } }] }]
+
+[[journey.step]]
+do = "Roll the panel"
+only_the_picture = "the panel rolls"
+wheel = { over = { role = "window", at = [0.08, 0.4] }, notches = -6 }
+
+[[journey.step]]
+do = "Look at its pauses"
+only_the_picture = "the switch is under the pointer"
+hover = { name = "Shorten long pauses", role = "button" }
+evidence = [{ check = "Q713.06", expect = [{ chosen = { name = "Shorten long pauses", role = "button" } }] }]
+
+[[journey.step]]
+do = "Back to the video"
+click = { name = "Videos", role = "button" }
+until = [{ shows = { starts = "Render · ", pt = "Render · ", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open Highlights"
+click = { name = "Highlights", role = "tabitem", nth = 1 }
+until = [{ chosen = { name = "Highlights", role = "tabitem", nth = 1 } }]
+
+[[journey.step]]
+do = "Put one back among the suggestions"
+click = { name = "Put back among the suggestions", role = "button", nth = 3 }
+until = [{ shows = { name = "Make 4 highlights…", pt = "Criar 4 cortes…", role = "button" } }]
+
+[[journey.step]]
+do = "Put one back among the suggestions"
+click = { name = "Put back among the suggestions", role = "button", nth = 3 }
+until = [{ shows = { name = "Make 3 highlights…", pt = "Criar 3 cortes…", role = "button" } }]
+
+[[journey.step]]
+do = "Put one back among the suggestions"
+click = { name = "Put back among the suggestions", role = "button", nth = 3 }
+until = [{ shows = { name = "Make 2 highlights…", pt = "Criar 2 cortes…", role = "button" } }]
+
+[[journey.step]]
+do = "Open the form"
+click = { name = "Make 2 highlights…", pt = "Criar 2 cortes…", role = "button" }
+until = [{ shows = { name = "How far to go", role = "combobox" } }]
+evidence = [
+    { check = "Q713.06", expect = [{ chosen = { name = "First 3 seconds", role = "button" } }, { chosen = { name = "Shorten long pauses", role = "checkbox" } }] },
+]
+
+[[journey.step]]
+do = "Open how far to go"
+click = { name = "How far to go", role = "combobox" }
+until = [{ shows = { name = "Ready to edit", role = "text" } }]
+
+[[journey.step]]
+do = "Pick “Ready to edit”"
+click = { name = "Ready to edit", role = "text" }
+until = [{ hides = { name = "Ready to edit", role = "text" } }]
+
+[[journey.step]]
+do = "Turn the opening line off"
+click = { name = "Off", role = "button", nth = 1 }
+until = [{ chosen = { name = "Off", role = "button", nth = 1 } }]
+
+[[journey.step]]
+do = "Leave the pauses as they are"
+only_the_picture = "the box is empty"
+click = { name = "Shorten long pauses", role = "checkbox" }
+
+[[journey.step]]
+do = "Make the two"
+click = { name = "Make 2 videos", pt = "Criar 2 vídeos", role = "button" }
+within = 120
+until = [
+    { query = "SELECT count(*) FROM highlight_piece", is = "6" },
+    { query = "SELECT count(*) FROM job WHERE state IN ('queued','running')", is = "0" },
+]
+evidence = [{ check = "Q713.06" }]
+
+[[journey.step]]
+do = "Keep another"
+click = { name = "Keep", role = "button", nth = 1 }
+until = [{ shows = { name = "Make 1 highlight…", pt = "Criar 1 corte…", role = "button" } }]
+
+[[journey.step]]
+do = "Make a video of it alone"
+click = { name = "Make video", role = "button" }
+within = 90
+until = [{ shows = { name = "Edit · Opens the editor", pt = "Edição · Abre o editor", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open the editor"
+click = { name = "Edit · Opens the editor", pt = "Edição · Abre o editor", role = "tabitem" }
+until = [{ shows = { name = "Review & render", role = "button" } }]
+evidence = [{ check = "Q713.06", expect = [{ chosen = { name = "Off", role = "radiobutton", nth = 1 } }] }]
+
+[[journey.step]]
+do = "Roll the panel"
+only_the_picture = "the panel rolls"
+wheel = { over = { role = "window", at = [0.08, 0.4] }, notches = -6 }
+
+[[journey.step]]
+do = "Look at its pauses"
+only_the_picture = "the switch is under the pointer"
+hover = { name = "Shorten long pauses", role = "button" }
+evidence = [{ check = "Q713.06" }]
+
+[[journey.step]]
+do = "Back to the video"
+click = { name = "Videos", role = "button" }
+until = [{ shows = { starts = "Render · ", pt = "Render · ", role = "tabitem" } }]
+
+[[journey]]
+id = "batch-every"
+about = "Every option of text and rhythm on, kept for the next batch; a filler list changed serves the new video alone, and the first list comes back"
+
+[[journey.step]]
+do = "Open Highlights"
+click = { name = "Highlights", role = "tabitem", nth = 1 }
+until = [{ chosen = { name = "Highlights", role = "tabitem", nth = 1 } }]
+
+[[journey.step]]
+do = "Keep one more"
+click = { name = "Keep", role = "button", nth = 1 }
+until = [{ shows = { name = "Make 1 highlight…", pt = "Criar 1 corte…", role = "button" } }]
+
+[[journey.step]]
+do = "Open the form"
+click = { name = "Make 1 highlight…", pt = "Criar 1 corte…", role = "button" }
+until = [{ shows = { name = "How far to go", role = "combobox" } }]
+evidence = [{ check = "Q713.06", expect = [{ chosen = { name = "Off", role = "button", nth = 1 } }] }]
+
+[[journey.step]]
+do = "Open how far to go"
+click = { name = "How far to go", role = "combobox" }
+until = [{ shows = { name = "Ready to edit", role = "text" } }]
+
+[[journey.step]]
+do = "Pick “Ready to edit”"
+click = { name = "Ready to edit", role = "text" }
+until = [{ hides = { name = "Ready to edit", role = "text" } }]
+
+[[journey.step]]
+do = "Show the opening line the whole time"
+click = { name = "The whole time", role = "button" }
+until = [{ chosen = { name = "The whole time", role = "button" } }]
+
+[[journey.step]]
+do = "Tick “Progress bar”"
+click = { name = "Progress bar", role = "checkbox" }
+until = [{ chosen = { name = "Progress bar", role = "checkbox" } }]
+
+[[journey.step]]
+do = "Tick “Channel mark in the corner”"
+click = { name = "Channel mark in the corner", role = "checkbox" }
+until = [{ chosen = { name = "Channel mark in the corner", role = "checkbox" } }]
+
+[[journey.step]]
+do = "Point at the switch beside"
+only_the_picture = "the switch is under the pointer"
+hover = { name = "End card", role = "checkbox" }
+
+[[journey.step]]
+do = "Choose a picture for the mark"
+only_the_picture = "Windows asks for the file"
+click = { name = "Choose a picture…", role = "button" }
+
+[[journey.step]]
+do = "Choose Archives mark.png"
+choose_file = "{projects}/Films/Archives mark.png"
+within = 60
+until = [{ shows = { name = "Change the picture…", role = "button" } }]
+evidence = [{ check = "Q713.06" }]
+
+[[journey.step]]
+do = "Tick “End card”"
+click = { name = "End card", role = "checkbox" }
+until = [{ chosen = { name = "End card", role = "checkbox" } }]
+
+[[journey.step]]
+do = "Tick “Cover words”"
+click = { name = "Cover words", role = "checkbox" }
+until = [{ chosen = { name = "Cover words", role = "checkbox" } }]
+
+[[journey.step]]
+do = "Tick “Shorten long pauses”"
+click = { name = "Shorten long pauses", role = "checkbox" }
+until = [{ chosen = { name = "Shorten long pauses", role = "checkbox" } }]
+
+[[journey.step]]
+do = "Tick “Leave out filler words”"
+click = { name = "Leave out filler words", role = "checkbox" }
+until = [{ chosen = { name = "Leave out filler words", role = "checkbox" } }]
+
+[[journey.step]]
+do = "Tick “Open on the strongest line”"
+click = { name = "Open on the strongest line", role = "checkbox" }
+until = [{ chosen = { name = "Open on the strongest line", role = "checkbox" } }]
+evidence = [{ check = "Q713.06" }]
+
+[[journey.step]]
+do = "Make it"
+click = { name = "Make 1 video", pt = "Criar 1 vídeo", role = "button" }
+within = 120
+until = [
+    { query = "SELECT count(*) FROM highlight_piece", is = "8" },
+    { query = "SELECT count(*) FROM job WHERE state IN ('queued','running')", is = "0" },
+]
+evidence = [{ check = "Q713.06" }]
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “Written down twice”"
+type = "Written down twice"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "Written down twice" },
+    { shows = { name = "Written down twice", role = "text" } },
+]
+
+[[journey.step]]
+do = "Open “Written down twice”"
+click = { name = "Written down twice", role = "text" }
+until = [
+    { hides = { name = "Search or go to…", role = "edit" } },
+    { shows = { starts = "Edit · ", pt = "Edição · ", role = "tabitem" } },
+]
+
+[[journey.step]]
+do = "Open the editor"
+click = { starts = "Edit · ", pt = "Edição · ", role = "tabitem" }
+until = [{ shows = { name = "Review & render", role = "button" } }]
+evidence = [
+    { check = "Q713.06", expect = [{ chosen = { name = "The whole time", role = "radiobutton" } }, { chosen = { name = "Progress bar", role = "button" } }, { chosen = { name = "Channel mark in the corner", role = "button" } }, { chosen = { name = "End card", role = "button" } }] },
+]
+
+[[journey.step]]
+do = "Play its start"
+press = "space"
+until = [{ shows = { name = "Pause", role = "button" } }]
+
+[[journey.step]]
+do = "Let it play for 4 s"
+harness = ["wait", "4"]
+evidence = [{ check = "Q713.06" }]
+
+[[journey.step]]
+do = "Pause it"
+press = "space"
+until = [{ shows = { name = "Play", role = "button" } }]
+
+[[journey.step]]
+do = "Roll the panel"
+only_the_picture = "the panel rolls"
+wheel = { over = { role = "window", at = [0.08, 0.4] }, notches = -8 }
+
+[[journey.step]]
+do = "Look at its rhythm"
+only_the_picture = "the switch is under the pointer"
+hover = { name = "Open on the strongest line", role = "button" }
+evidence = [
+    { check = "Q713.06", expect = [{ chosen = { name = "Shorten long pauses", role = "button" } }, { chosen = { name = "Leave out filler words", role = "button" } }, { query = "SELECT touches->>'strongest' FROM timeline WHERE project_id=(SELECT id FROM video_project WHERE title='Written down twice')", is = "1" }] },
+]
+
+[[journey.step]]
+do = "Back to the video"
+click = { name = "Videos", role = "button" }
+until = [{ shows = { starts = "Render · ", pt = "Render · ", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open Highlights"
+click = { name = "Highlights", role = "tabitem", nth = 1 }
+until = [{ chosen = { name = "Highlights", role = "tabitem", nth = 1 } }]
+
+[[journey.step]]
+do = "Keep the last one"
+click = { name = "Keep", role = "button", nth = 1 }
+until = [{ shows = { name = "Make 1 highlight…", pt = "Criar 1 corte…", role = "button" } }]
+
+[[journey.step]]
+do = "Open the form"
+click = { name = "Make 1 highlight…", pt = "Criar 1 corte…", role = "button" }
+until = [{ shows = { name = "How far to go", role = "combobox" } }]
+evidence = [
+    { check = "Q713.06", expect = [{ chosen = { name = "The whole time", role = "button" } }, { chosen = { name = "Progress bar", role = "checkbox" } }] },
+]
+
+[[journey.step]]
+do = "Look at the rest of what it remembers"
+only_the_picture = "the switch is under the pointer"
+hover = { name = "Open on the strongest line", role = "checkbox" }
+evidence = [
+    { check = "Q713.06", expect = [{ chosen = { name = "Shorten long pauses", role = "checkbox" } }, { chosen = { name = "Leave out filler words", role = "checkbox" } }] },
+]
+
+[[journey.step]]
+do = "Change the list of filler words"
+fill = { field = { name = "Filler words: English", pt = "Vícios de fala: inglês", role = "edit" }, text = "um, uh, rain" }
+until = [{ field = { name = "Filler words: English", pt = "Vícios de fala: inglês", role = "edit" }, is = "um, uh, rain" }]
+evidence = [{ check = "Q713.06" }]
+
+[[journey.step]]
+do = "Make it"
+click = { name = "Make 1 video", pt = "Criar 1 vídeo", role = "button" }
+within = 120
+until = [
+    { query = "SELECT count(*) FROM highlight_piece", is = "9" },
+    { query = "SELECT count(*) FROM job WHERE state IN ('queued','running')", is = "0" },
+]
+evidence = [
+    { check = "Q713.06", expect = [{ query = "SELECT words FROM word_list WHERE list LIKE '%filler%' OR list LIKE '%en%'", is = "[\"um\",\"uh\",\"rain\"]" }] },
+]
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “Like rain on a tin roo”"
+type = "Like rain on a tin roo"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "Like rain on a tin roo" },
+    { shows = { name = "Like rain on a tin roof", role = "text" } },
+]
+
+[[journey.step]]
+do = "Open “Like rain on a tin roof”"
+click = { name = "Like rain on a tin roof", role = "text" }
+until = [
+    { hides = { name = "Search or go to…", role = "edit" } },
+    { shows = { starts = "Edit · ", pt = "Edição · ", role = "tabitem" } },
+]
+
+[[journey.step]]
+do = "Open the editor"
+click = { starts = "Edit · ", pt = "Edição · ", role = "tabitem" }
+until = [{ shows = { name = "Review & render", role = "button" } }]
+evidence = [{ check = "Q713.06" }]
+
+[[journey.step]]
+do = "Roll the panel"
+only_the_picture = "the panel rolls"
+wheel = { over = { role = "window", at = [0.08, 0.4] }, notches = -10 }
+
+[[journey.step]]
+do = "Look at its list"
+only_the_picture = "the switch is under the pointer"
+hover = { name = "Leave out filler words", role = "button" }
+evidence = [{ check = "Q713.06" }]
+
+[[journey.step]]
+do = "Back to the video"
+click = { name = "Videos", role = "button" }
+until = [{ shows = { starts = "Render · ", pt = "Render · ", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “Written down twice”"
+type = "Written down twice"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "Written down twice" },
+    { shows = { name = "Written down twice", role = "text" } },
+]
+
+[[journey.step]]
+do = "Open “Written down twice”"
+click = { name = "Written down twice", role = "text" }
+until = [
+    { hides = { name = "Search or go to…", role = "edit" } },
+    { shows = { starts = "Edit · ", pt = "Edição · ", role = "tabitem" } },
+]
+
+[[journey.step]]
+do = "Open the editor"
+click = { starts = "Edit · ", pt = "Edição · ", role = "tabitem" }
+until = [{ shows = { name = "Review & render", role = "button" } }]
+evidence = [{ check = "Q713.06" }]
+
+[[journey.step]]
+do = "Roll the panel"
+only_the_picture = "the panel rolls"
+wheel = { over = { role = "window", at = [0.08, 0.4] }, notches = -10 }
+
+[[journey.step]]
+do = "Put the original list back"
+click = { name = "Put the original list back", role = "button" }
+until = [{ hides = { name = "Put the original list back", role = "button" } }]
+evidence = [{ check = "Q713.06", expect = [{ query = "SELECT count(*) FROM word_list WHERE words LIKE '%rain%'", is = "0" }] }]

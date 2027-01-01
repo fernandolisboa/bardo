@@ -83,11 +83,6 @@ until = [
 evidence = [{ check = "Q708.03" }]
 
 [[journey.step]]
-do = "Go to the start"
-only_the_picture = "the playhead is at the start"
-press = "home"
-
-[[journey.step]]
 do = "Play the words from before the highlight"
 press = "space"
 until = [{ shows = { name = "Pause", role = "button" } }]

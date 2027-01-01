@@ -205,7 +205,7 @@ class Player:
         self.program = options.work / "program"
         self.cassettes = self.home / "cassettes"
         self.env = dict(os.environ, HOME=str(self.home), XDG_DATA_HOME=str(self.home / "data"), XDG_CONFIG_HOME=str(self.home / "config"),
-                        BARDO_FFMPEG_DIR=str(options.ffmpeg), BARDO_MODELS_DIR=str(REPOSITORY / ".models"), BARDO_QA_CASSETTES=str(self.cassettes), BARDO_QA_SECRETS=str(self.home / "secrets.json"))
+                        BARDO_FFMPEG_DIR=str(options.ffmpeg), BARDO_MODELS_DIR=str(self.home / "models"), BARDO_QA_CASSETTES=str(self.cassettes), BARDO_QA_SECRETS=str(self.home / "secrets.json"))
         self.bardo = self.tree = self.window = None
         self.put_away = False
         self.shots = options.shots / run["name"]
@@ -233,6 +233,7 @@ class Player:
             shutil.rmtree(place, ignore_errors=True)
             self._at(place)
             (place / "config").mkdir(parents=True)
+            self._models()
             (place / "config/user-dirs.dirs").write_text('XDG_DOCUMENTS_DIR="$HOME/Documents"\nXDG_VIDEOS_DIR="$HOME/Videos"\n')
             if run["seed"] != "first-start":
                 self.command("cassettes", "pack", str(self.cassettes), *run["cassettes"])
@@ -255,6 +256,7 @@ class Player:
         self.home.mkdir(parents=True)
         subprocess.run(["tar", "-xf", seed, "-C", self.home], check=True)
         (self.home / "work").mkdir(exist_ok=True)
+        self._models()
         shutil.rmtree(self.cassettes, ignore_errors=True)
         self.command("cassettes", "pack", str(self.cassettes), *run["cassettes"])
         if run["seed"] != "first-start":
@@ -264,7 +266,13 @@ class Player:
     def _at(self, home):
         self.home, self.cassettes = home, home / "cassettes"
         self.env.update(HOME=str(home), XDG_DATA_HOME=str(home / "data"), XDG_CONFIG_HOME=str(home / "config"),
-                        BARDO_QA_CASSETTES=str(self.cassettes), BARDO_QA_SECRETS=str(home / "secrets.json"))
+                        BARDO_QA_CASSETTES=str(self.cassettes), BARDO_QA_SECRETS=str(home / "secrets.json"), BARDO_MODELS_DIR=str(home / "models"))
+
+    def _models(self):
+        """A link of the run's own, which `bardo-e2e models aside` takes away."""
+        link = self.home / "models"
+        link.unlink(missing_ok=True)
+        link.symlink_to(REPOSITORY / ".models")
 
     def fill(self, text):
         places = {"{exports}": self.home / "Videos/Bardo", "{data}": self.home / "data/Bardo Dev", "{projects}": self.home / "Documents/Bardo Dev",

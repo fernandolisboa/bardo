@@ -602,9 +602,28 @@ impl Stage<'_> {
         self.plain()?;
         let file = self.sources_dir()?.join("the-dish-turns.mp4");
         let nothing = said(&[], 0);
+        // The sky, with nobody in it, and then a drawing of a robot on paper.
+        let robot: String = [
+            [0, 0, 1280, 720, 0xf4efe0],
+            [500, 150, 280, 200, 0x202020],
+            [508, 158, 264, 184, 0xf4efe0],
+            [560, 210, 40, 40, 0x202020],
+            [680, 210, 40, 40, 0x202020],
+            [570, 290, 140, 8, 0x202020],
+            [636, 90, 8, 60, 0x202020],
+            [460, 370, 360, 250, 0x202020],
+            [468, 378, 344, 234, 0xf4efe0],
+            [380, 400, 80, 8, 0x202020],
+            [820, 400, 80, 8, 0x202020],
+        ]
+        .iter()
+        .map(|[x, y, w, h, color]| {
+            format!("drawbox=x={x}:y={y}:w={w}:h={h}:c=0x{color:06x}:t=fill:enable='gte(t,22)',")
+        })
+        .collect();
         self.film(
             (&file, 62),
-            ["gradients=c0=0x0d1520:c1=0x3a5f7d:speed=0.02", "", ""],
+            ["gradients=c0=0x0d1520:c1=0x3a5f7d:speed=0.02", &robot, ""],
             &[],
             &nothing,
         )?;

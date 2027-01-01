@@ -1,0 +1,188 @@
+about = "The lists of words of highlights, taken to another copy of Bardo by the settings file"
+seed = "showcase"
+window = { width = 1600, height = 960 }
+prepare = [["save-keys"], ["stage", "talk"], ["proxies"], ["wait-jobs"]]
+every_look = false
+
+[[journey]]
+id = "words-travel"
+about = "Changes both lists in the editor, saves the settings file, and brings it into a Bardo that never ran"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “The night the dish hea”"
+type = "The night the dish hea"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "The night the dish hea" },
+    { shows = { name = "The night the dish heard it again", role = "text" } },
+]
+
+[[journey.step]]
+do = "Open “The night the dish heard it again”"
+click = { name = "The night the dish heard it again", role = "text" }
+until = [
+    { hides = { name = "Search or go to…", role = "edit" } },
+    { shows = { starts = "Edit · ", pt = "Edição · ", role = "tabitem" } },
+]
+
+[[journey.step]]
+do = "Open the editor"
+click = { starts = "Edit · ", pt = "Edição · ", role = "tabitem" }
+until = [
+    { shows = { name = "Review & render", role = "button" } },
+    { hides = { starts = "Publish · ", pt = "Publicação · ", role = "tabitem" } },
+]
+
+[[journey.step]]
+do = "Turn on “Cover words”"
+click = { name = "Cover words", role = "button" }
+until = [
+    { chosen = { name = "Cover words", role = "button" } },
+    { shows = { name = "Words to cover (idiot* also covers idiots)", pt = "Palavras a cobrir (idiot* também cobre idiotas)", role = "edit" } },
+]
+
+[[journey.step]]
+do = "Roll the panel"
+only_the_picture = "the panel rolls"
+wheel = { over = { role = "window", at = [0.08, 0.4] }, notches = -5 }
+
+[[journey.step]]
+do = "Write the words to cover"
+fill = { field = { name = "Words to cover (idiot* also covers idiots)", pt = "Palavras a cobrir (idiot* também cobre idiotas)", role = "edit" }, text = "damn*, shoot" }
+until = [
+    { field = { name = "Words to cover (idiot* also covers idiots)", pt = "Palavras a cobrir (idiot* também cobre idiotas)", role = "edit" }, is = "damn*, shoot" },
+]
+
+[[journey.step]]
+do = "Save them"
+press = "enter"
+until = [{ query = "SELECT count(*) FROM word_list", is = "1" }]
+
+[[journey.step]]
+do = "Turn on “Leave out filler words”"
+click = { name = "Leave out filler words", role = "button" }
+until = [
+    { chosen = { name = "Leave out filler words", role = "button" } },
+    { shows = { name = "Filler words: English", pt = "Vícios de fala: inglês", role = "edit" } },
+]
+
+[[journey.step]]
+do = "Roll the panel"
+only_the_picture = "the panel rolls"
+wheel = { over = { role = "window", at = [0.08, 0.4] }, notches = -5 }
+
+[[journey.step]]
+do = "Write the filler words"
+fill = { field = { name = "Filler words: English", pt = "Vícios de fala: inglês", role = "edit" }, text = "um, uh, rain" }
+until = [{ field = { name = "Filler words: English", pt = "Vícios de fala: inglês", role = "edit" }, is = "um, uh, rain" }]
+evidence = [{ check = "Q713.07" }]
+
+[[journey.step]]
+do = "Save them"
+press = "enter"
+until = [{ query = "SELECT count(*) FROM word_list", is = "2" }]
+evidence = [{ check = "Q713.07" }]
+
+[[journey.step]]
+do = "Back to the video"
+click = { name = "Videos", role = "button" }
+until = [{ shows = { starts = "Render · ", pt = "Render · ", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open Settings"
+click = { name = "Settings", role = "tabitem", nth = 1 }
+until = [{ chosen = { name = "Settings", role = "tabitem", nth = 1 } }]
+
+[[journey.step]]
+do = "Open Backup"
+click = { name = "Backup", role = "listitem" }
+until = [{ chosen = { name = "Backup", role = "listitem" } }]
+
+[[journey.step]]
+do = "Ask for a settings file"
+click = { name = "Export settings…", role = "button" }
+until = [{ shows = { name = "Password again", role = "edit" } }]
+
+[[journey.step]]
+do = "Write a password"
+only_the_picture = "it is hidden by dots"
+fill = { field = { name = "Password", role = "edit" }, text = "tide pools at dawn" }
+
+[[journey.step]]
+do = "Write it again"
+only_the_picture = "it is hidden by dots"
+fill = { field = { name = "Password again", role = "edit" }, text = "tide pools at dawn" }
+
+[[journey.step]]
+do = "Save it"
+only_the_picture = "Windows asks where"
+click = { name = "Save file…", role = "button" }
+
+[[journey.step]]
+do = "Say where"
+choose_file = "{work}/mine.bardo-settings"
+within = 60
+until = [{ hides = { name = "Password again", role = "edit" } }]
+evidence = [{ check = "Q713.07" }]
+
+[[journey.step]]
+do = "Close Bardo"
+bardo = "close"
+
+[[journey.step]]
+do = "Go to a copy of Bardo that never ran"
+harness = ["file", "aside", "{data}", "{work}/first-copy"]
+
+[[journey.step]]
+do = "Open Bardo"
+bardo = "open"
+evidence = [{ check = "Q713.07", expect = [{ query = "SELECT count(*) FROM word_list", is = "0" }] }]
+
+[[journey.step]]
+do = "Open Settings"
+click = { name = "Settings", role = "tabitem", nth = 1 }
+until = [{ chosen = { name = "Settings", role = "tabitem", nth = 1 } }]
+
+[[journey.step]]
+do = "Open Backup"
+click = { name = "Backup", role = "listitem" }
+until = [{ chosen = { name = "Backup", role = "listitem" } }]
+
+[[journey.step]]
+do = "Ask to bring a settings file in"
+only_the_picture = "Windows asks which"
+click = { name = "Import settings…", role = "button" }
+
+[[journey.step]]
+do = "Pick it"
+choose_file = "{work}/mine.bardo-settings"
+within = 60
+until = [{ shows = { name = "Password", role = "edit" } }]
+
+[[journey.step]]
+do = "Write its password"
+only_the_picture = "it is hidden by dots"
+fill = { field = { name = "Password", role = "edit" }, text = "tide pools at dawn" }
+
+[[journey.step]]
+do = "Open it"
+click = { name = "Open", role = "button" }
+within = 60
+until = [{ shows = { name = "Import", role = "button" } }]
+evidence = [{ check = "Q713.07" }]
+
+[[journey.step]]
+do = "Bring it in"
+click = { name = "Import", role = "button" }
+within = 60
+until = [
+    { hides = { name = "Import", role = "button" } },
+    { query = "SELECT count(*) FROM word_list", is = "2" },
+]
+evidence = [
+    { check = "Q713.07", expect = [{ query = "SELECT group_concat(list||'='||words,' ') FROM (SELECT * FROM word_list ORDER BY list)", is = "fillers_en=[\"um\",\"uh\",\"rain\"] masked=[\"damn*\",\"shoot\"]" }] },
+]

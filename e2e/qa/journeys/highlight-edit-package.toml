@@ -5,7 +5,7 @@ prepare = [["save-keys"], ["stage", "talk"], ["proxies"], ["wait-jobs"]]
 every_look = false
 
 [[journey]]
-id = "package-out"
+id = "highlight-package-out"
 about = "Splits the cut, so that it is the person's, and exports the project"
 
 [[journey.step]]
@@ -104,7 +104,7 @@ harness = ["wait", "3"]
 evidence = [{ check = "Q708.08", files = ["{work}/archives.bardo*"] }]
 
 [[journey]]
-id = "package-in"
+id = "highlight-package-in"
 about = "Brings it in on a profile with nothing, the source's file gone too"
 
 [[journey.step]]
