@@ -452,68 +452,6 @@ answer = "crates/ai/tests/fixtures/kling/download-clip.http"
 media = { file = "e2e/qa/cassettes/media/clip-8s-tall.mp4" }
 
 [[cassette]]
-id = "kling-clip-held-third"
-call = "Kling clip of a third task, still being made when its job is stopped"
-origin = "written"
-capture = false
-why_not_captured = "written for the journeys; the capture run has the same call from the live provider"
-
-[[cassette.step]]
-method = "POST"
-host = "api-singapore.klingai.com"
-path = "/image-to-video/kling-{version}"
-answer = "e2e/qa/cassettes/answers/kling-3-submit-submitted.http"
-
-[[cassette.step]]
-method = "GET"
-host = "api-singapore.klingai.com"
-path = "/tasks"
-query = { task_ids = "893605946402811987" }
-answer = "e2e/qa/cassettes/answers/kling-3-status-submitted.http"
-
-[[cassette.step]]
-method = "GET"
-host = "api-singapore.klingai.com"
-path = "/tasks"
-query = { task_ids = "893605946402811987" }
-answer = "e2e/qa/cassettes/answers/kling-3-status-processing.http"
-
-[[cassette.step]]
-method = "GET"
-host = "api-singapore.klingai.com"
-path = "/tasks"
-query = { task_ids = "893605946402811987" }
-answer = "e2e/qa/cassettes/answers/kling-3-status-processing.http"
-
-[[cassette.step]]
-method = "GET"
-host = "api-singapore.klingai.com"
-path = "/tasks"
-query = { task_ids = "893605946402811987" }
-answer = "e2e/qa/cassettes/answers/kling-3-status-processing.http"
-
-[[cassette.step]]
-method = "GET"
-host = "api-singapore.klingai.com"
-path = "/tasks"
-query = { task_ids = "893605946402811987" }
-answer = "e2e/qa/cassettes/answers/kling-3-status-processing.http"
-
-[[cassette.step]]
-method = "GET"
-host = "api-singapore.klingai.com"
-path = "/tasks"
-query = { task_ids = "893605946402811987" }
-answer = "e2e/qa/cassettes/answers/kling-3-status-succeeded.http"
-
-[[cassette.step]]
-method = "GET"
-host = "cdn.kling.example"
-path = "/output/893605946402811987.mp4"
-answer = "crates/ai/tests/fixtures/kling/download-clip.http"
-media = { file = "e2e/qa/cassettes/media/clip-8s-tall.mp4" }
-
-[[cassette]]
 id = "kling-clip-slow-to-start"
 call = "Kling clip whose start takes twenty seconds to be answered"
 origin = "written"
@@ -1523,45 +1461,6 @@ answer = "crates/ai/tests/fixtures/kling/submit-rejected.http"
 [[cassette]]
 id = "kling-key-rejected-third"
 call = "Kling clip refused: the key is not valid, the third time"
-origin = "written"
-capture = false
-why_not_captured = "written for the journeys; the capture run has the same call from the live provider"
-
-[[cassette.step]]
-method = "POST"
-host = "api-singapore.klingai.com"
-path = "/image-to-video/kling-{version}"
-answer = "crates/ai/tests/fixtures/kling/submit-rejected.http"
-
-[[cassette]]
-id = "kling-key-rejected-fourth"
-call = "Kling clip refused: the key is not valid, the fourth time"
-origin = "written"
-capture = false
-why_not_captured = "written for the journeys; the capture run has the same call from the live provider"
-
-[[cassette.step]]
-method = "POST"
-host = "api-singapore.klingai.com"
-path = "/image-to-video/kling-{version}"
-answer = "crates/ai/tests/fixtures/kling/submit-rejected.http"
-
-[[cassette]]
-id = "kling-key-rejected-fifth"
-call = "Kling clip refused: the key is not valid, the fifth time"
-origin = "written"
-capture = false
-why_not_captured = "written for the journeys; the capture run has the same call from the live provider"
-
-[[cassette.step]]
-method = "POST"
-host = "api-singapore.klingai.com"
-path = "/image-to-video/kling-{version}"
-answer = "crates/ai/tests/fixtures/kling/submit-rejected.http"
-
-[[cassette]]
-id = "kling-key-rejected-sixth"
-call = "Kling clip refused: the key is not valid, the sixth time"
 origin = "written"
 capture = false
 why_not_captured = "written for the journeys; the capture run has the same call from the live provider"

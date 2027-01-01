@@ -132,7 +132,7 @@ evidence = [{ check = "Q709.09", video = true }]
 
 [[journey]]
 id = "stopped-and-failed"
-about = "A long cut stopped while it goes, then refused because the source's file moved; cut again, nothing is heard twice."
+about = "A video stopped while its sound is heard, which is kept, then refused because the source's file moved; cut again, nothing is heard twice."
 
 [[journey.step]]
 do = "Open Highlights"
@@ -181,16 +181,12 @@ within = 40
 until = [{ asked = "heard-a-longer-highlight" }, { shows = { name = "Stop", role = "button" } }]
 
 [[journey.step]]
-do = "The sound is in and the cut goes"
-within = 30
-until = [{ query = "SELECT count(*) > 0 FROM cost_record WHERE provider = 'elevenlabs' AND at > (strftime('%s','now') - 60) * 1000", is = "1" }]
-
-[[journey.step]]
 do = "Stop it"
 click = { name = "Stop", role = "button" }
-within = 20
+within = 40
 until = [
     { shows = { name = "Cut it again", role = "button" } },
+    { query = "SELECT count(*) > 0 FROM cost_record WHERE provider = 'elevenlabs' AND at > (strftime('%s','now') - 60) * 1000", is = "1" },
     { query = "SELECT count(*) FROM job WHERE state IN ('queued', 'running')", is = "0" },
 ]
 evidence = [{ check = "Q709.10", expect = [{ shows = { name = "Cut it again", role = "button" } }] }]
