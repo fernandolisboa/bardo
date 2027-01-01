@@ -85,7 +85,7 @@ A name, or `{ name, role, within, above, nth, at }`; it must be the only one, or
 - `within` is the card or dialog it is in, another target.
 - `above` is the control right under the panel it scrolls in (the editor's *Split (S)*, under the inspector): the tree also places what a panel hides, so without it the click may land on what lies below.
 - `nth` counts from 1, only where no name tells two apart.
-- `at = [across, down]`, from 0 to 1, is where on it: how a trim handle or a crop frame, which have no name, is reached.
+- `at = [across, down]`, from 0 to 1, is where on it: how a trim handle or a crop frame, which have no name, is reached. Under 0 it is over it, by its own height: how a text that has no name is, from the control below it.
 - `{ role = "window", at = [x, y] }` is the window itself, borders included: how its title bar and its edges are dragged (`title-bar.toml`).
 
 `docs/spikes/ui-automation.md` says what the tree holds. When a journey stops, its `stopped-NN.png` and `.tree.json` in the `qa-harness` artifact show what was there.

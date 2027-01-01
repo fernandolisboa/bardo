@@ -69,3 +69,10 @@ harness = ["machine", "job-times", "{exports}/times.txt"]
 evidence = [
     { check = "Q480.08", files = ["{exports}/times.txt", "{projects}/**/Three photographs*/depth-*.png"], expect = [{ query = "SELECT state FROM job WHERE kind='still_depth' AND video_title='Three photographs with depth' ORDER BY rowid DESC LIMIT 1", is = "done" }] },
 ]
+
+[[journey.step]]
+do = "Keep what Bardo wrote of its models"
+within = 20
+harness = ["file", "copy", "{local}/logs/bardo.log", "{exports}/models.txt"]
+until = [{ file = "{exports}/models.txt", holds = "device=Cpu { fallback: None }" }]
+evidence = [{ check = "Q480.08", files = ["{exports}/models.txt"] }]

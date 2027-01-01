@@ -1,6 +1,6 @@
 about = "A list of channels longer than the window, and tabs by the keyboard"
 seed = "showcase"
-window = { width = 1600, height = 780 }
+window = { width = 1260, height = 780 }
 prepare = [["save-app-credentials"], ["connect", "all"], ["put", "channels-many"]]
 upkeep = ["youtube-account-read", "youtube-numbers", "instagram-numbers", "tiktok-numbers", "youtube-video-numbers"]
 
@@ -113,7 +113,7 @@ evidence = [{ check = "Q988.01", look = true }]
 [[journey.step]]
 do = "Read it to its end"
 only_the_picture = "the help rolls"
-wheel = { over = { name = "More in the guide", role = "button", nth = 1 }, notches = -40 }
+wheel = { over = { name = "User guide", role = "button", at = [0.5, -2] }, notches = -40 }
 only_in = ["narrow"]
 evidence = [{ check = "Q988.01", look = true }]
 
@@ -191,7 +191,7 @@ evidence = [{ check = "Q988.01", look = true }, { check = "Q988.10", look = true
 [[journey.step]]
 do = "Read it to its end"
 only_the_picture = "the help rolls"
-wheel = { over = { name = "More in the guide", role = "button", nth = 1 }, notches = -40 }
+wheel = { over = { name = "User guide", role = "button", at = [0.5, -2] }, notches = -40 }
 only_in = ["narrow"]
 evidence = [{ check = "Q988.01", look = true }, { check = "Q988.10", look = true }]
 
@@ -203,6 +203,12 @@ until = [{ hides = { name = "User guide", role = "button" } }]
 [[journey]]
 id = "many-settings"
 about = "Goes to a page near the end of Settings"
+
+[[journey.step]]
+do = "Make the window wider"
+resize = [1600, 780]
+not_in = ["narrow"]
+until = [{ window = "1600x780" }]
 
 [[journey.step]]
 do = "Open the search"
@@ -281,6 +287,12 @@ evidence = [{ check = "Q988.10", look = true }]
 [[journey]]
 id = "many-tabs"
 about = "The tabs under two headers by the keyboard alone"
+
+[[journey.step]]
+do = "Make the window wider"
+resize = [1600, 780]
+not_in = ["narrow"]
+until = [{ window = "1600x780" }]
 
 [[journey.step]]
 do = "Open the search"

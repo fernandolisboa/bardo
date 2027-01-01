@@ -385,3 +385,14 @@ only_the_picture = "the place rolls to it"
 hover = { name = "Compared with", pt = "Comparar com", role = "edit" }
 only_in = ["narrow"]
 evidence = [{ check = "Q476.07", look = true }]
+
+[[journey.step]]
+do = "Click its number"
+only_the_picture = "the ring moves"
+click = { name = "Notice above", pt = "Avisar acima de", role = "edit", nth = 1 }
+
+[[journey.step]]
+do = "Back to its link by the keyboard"
+only_the_picture = "the ring moves"
+press = "shift+tab"
+evidence = [{ check = "Q476.07", look = true }]

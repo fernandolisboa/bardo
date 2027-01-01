@@ -93,7 +93,7 @@ evidence = [{ check = "Q988.01", look = true }]
 [[journey.step]]
 do = "Read it to its end"
 only_the_picture = "the help rolls"
-wheel = { over = { name = "More in the guide", role = "button", nth = 1 }, notches = -40 }
+wheel = { over = { name = "User guide", role = "button", at = [0.5, -2] }, notches = -40 }
 evidence = [{ check = "Q988.01", look = true }]
 
 [[journey.step]]
@@ -187,7 +187,7 @@ evidence = [{ check = "Q988.01", look = true }]
 [[journey.step]]
 do = "Read it to its end"
 only_the_picture = "the help rolls"
-wheel = { over = { name = "More in the guide", role = "button", nth = 1 }, notches = -40 }
+wheel = { over = { name = "User guide", role = "button", at = [0.5, -2] }, notches = -40 }
 only_in = ["narrow"]
 evidence = [{ check = "Q988.01", look = true }]
 
@@ -282,7 +282,7 @@ evidence = [{ check = "Q988.01", look = true }]
 [[journey.step]]
 do = "Read it to its end"
 only_the_picture = "the help rolls"
-wheel = { over = { name = "More in the guide", role = "button", nth = 1 }, notches = -40 }
+wheel = { over = { name = "User guide", role = "button", at = [0.5, -2] }, notches = -40 }
 only_in = ["narrow"]
 evidence = [{ check = "Q988.01", look = true }]
 
@@ -381,7 +381,7 @@ evidence = [{ check = "Q988.01", look = true }]
 [[journey.step]]
 do = "Read it to its end"
 only_the_picture = "the help rolls"
-wheel = { over = { name = "More in the guide", role = "button", nth = 1 }, notches = -40 }
+wheel = { over = { name = "User guide", role = "button", at = [0.5, -2] }, notches = -40 }
 evidence = [{ check = "Q988.01", look = true }]
 
 [[journey.step]]
@@ -458,7 +458,7 @@ evidence = [{ check = "Q988.01", look = true }]
 [[journey.step]]
 do = "Read it to its end"
 only_the_picture = "the help rolls"
-wheel = { over = { name = "More in the guide", role = "button", nth = 1 }, notches = -40 }
+wheel = { over = { name = "User guide", role = "button", at = [0.5, -2] }, notches = -40 }
 only_in = ["narrow"]
 evidence = [{ check = "Q988.01", look = true }]
 
@@ -563,7 +563,7 @@ evidence = [{ check = "Q988.01", look = true }]
 [[journey.step]]
 do = "Read it to its end"
 only_the_picture = "the help rolls"
-wheel = { over = { name = "More in the guide", role = "button", nth = 1 }, notches = -40 }
+wheel = { over = { name = "User guide", role = "button", at = [0.5, -2] }, notches = -40 }
 only_in = ["narrow"]
 evidence = [{ check = "Q988.01", look = true }]
 
@@ -658,7 +658,7 @@ evidence = [{ check = "Q988.01", look = true }]
 [[journey.step]]
 do = "Read it to its end"
 only_the_picture = "the help rolls"
-wheel = { over = { name = "More in the guide", role = "button", nth = 1 }, notches = -40 }
+wheel = { over = { name = "User guide", role = "button", at = [0.5, -2] }, notches = -40 }
 only_in = ["narrow"]
 evidence = [{ check = "Q988.01", look = true }]
 
@@ -757,7 +757,7 @@ evidence = [{ check = "Q988.01", look = true }]
 [[journey.step]]
 do = "Read it to its end"
 only_the_picture = "the help rolls"
-wheel = { over = { name = "More in the guide", role = "button", nth = 1 }, notches = -40 }
+wheel = { over = { name = "User guide", role = "button", at = [0.5, -2] }, notches = -40 }
 evidence = [{ check = "Q988.01", look = true }]
 
 [[journey.step]]

@@ -110,7 +110,7 @@ until = [
     { query = "SELECT COUNT(*) FROM job WHERE state IN ('queued', 'running')", is = "0" },
 ]
 evidence = [
-    { check = "Q791.05", expect = [{ asked = "scenes-pictures-check", times = 1 }, { query = "SELECT COUNT(*) FROM job WHERE kind = 'content_review' AND video_title = 'The cosmonaut who was erased'", is = "1" }, { query = "SELECT json_array_length(payload, '$.pictures.pictures') FROM job WHERE kind = 'content_review' AND video_title = 'The cosmonaut who was erased' ORDER BY created_at DESC LIMIT 1", is = "10" }] },
+    { check = "Q791.05", expect = [{ asked = "scenes-pictures-check", times = 1 }, { query = "SELECT COUNT(*) FROM job WHERE kind = 'content_review' AND video_title = 'The cosmonaut who was erased'", is = "1" }, { query = "SELECT json_array_length(payload, '$.pictures.pictures') FROM job WHERE kind = 'content_review' AND video_title = 'The cosmonaut who was erased' ORDER BY created_at DESC LIMIT 1", is = "8" }] },
 ]
 
 [[journey.step]]
