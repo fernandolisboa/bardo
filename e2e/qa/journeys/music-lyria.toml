@@ -50,11 +50,7 @@ within = 30
 [[journey.step]]
 do = "Point at the hint for ElevenLabs"
 hover = { name = "About: Music from the prompt", role = "button" }
-only_the_picture = "the button answers the pointer"
-
-[[journey.step]]
-do = "Read the hint for ElevenLabs"
-harness = ["machine", "wait", "2"]
+until = [{ shows = { role = "tooltip" } }]
 evidence = [{ check = "S12.910" }]
 
 [[journey.step]]
@@ -66,11 +62,7 @@ evidence = [{ check = "S12.910" }]
 [[journey.step]]
 do = "Point at the hint for Lyria"
 hover = { name = "About: Music from the prompt", role = "button" }
-only_the_picture = "the button answers the pointer"
-
-[[journey.step]]
-do = "Read the hint for Lyria"
-harness = ["machine", "wait", "2"]
+until = [{ shows = { role = "tooltip" } }]
 evidence = [{ check = "S12.910" }]
 
 [[journey.step]]

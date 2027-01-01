@@ -26463,7 +26463,7 @@ evidence = ["state"]
 
 [[check]]
 id = "N02.02"
-text = "A project whose folder is gone offers *Locate…* and *Make a new folder here*; after the second its jobs run, and Render names the files the old folder held as missing."
+text = "A project whose folder is gone offers *Locate…* and *Make a new folder here*; after the second its jobs run, and Render shows *Media offline* where the old folder held the pictures."
 place = "Overview"
 route = "journey"
 ticket = 538

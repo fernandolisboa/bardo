@@ -63,6 +63,12 @@ only_the_picture = "the stage is open"
 evidence = [{ check = "N02.02" }]
 
 [[journey.step]]
+do = "Read its notices"
+click = { starts = "See all", pt = "Ver", role = "button" }
+only_the_picture = "they open"
+evidence = [{ check = "N02.02" }]
+
+[[journey.step]]
 do = "Go back to the videos"
 click = { name = "All videos", role = "button" }
 until = [{ shows = { name = "New video", role = "button" } }]

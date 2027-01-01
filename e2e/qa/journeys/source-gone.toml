@@ -57,7 +57,7 @@ evidence = [{ check = "Q709.06" }]
 
 [[journey.step]]
 do = "Hide its captions"
-click = { name = "Show captions", role = "button", nth = 1 }
+click = { name = "Show captions", role = "button", nth = 2 }
 only_the_picture = "the captions leave the picture"
 evidence = [{ check = "Q709.06" }]
 

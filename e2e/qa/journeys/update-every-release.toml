@@ -250,16 +250,6 @@ press = "escape"
 only_the_picture = "it closes"
 
 [[journey.step]]
-do = "Open Settings"
-click = { name = "Settings", nth = 1, role = "tabitem" }
-until = [{ chosen = { name = "Settings", nth = 1, role = "tabitem" } }]
-
-[[journey.step]]
-do = "Open Backup"
-click = { name = "Backup", role = "listitem" }
-until = [{ chosen = { name = "Backup", role = "listitem" } }]
-
-[[journey.step]]
 do = "Ask again for the backup to restore"
 click = { name = "Restore from a file…", role = "button" }
 until = [{ window = "file" }]
@@ -529,16 +519,6 @@ only_the_picture = "the list is open"
 do = "Close the list of projects"
 press = "escape"
 only_the_picture = "it closes"
-
-[[journey.step]]
-do = "Open Settings"
-click = { name = "Settings", nth = 1, role = "tabitem" }
-until = [{ chosen = { name = "Settings", nth = 1, role = "tabitem" } }]
-
-[[journey.step]]
-do = "Open Backup"
-click = { name = "Backup", role = "listitem" }
-until = [{ chosen = { name = "Backup", role = "listitem" } }]
 
 [[journey.step]]
 do = "Ask again for the backup to restore"
@@ -812,16 +792,6 @@ press = "escape"
 only_the_picture = "it closes"
 
 [[journey.step]]
-do = "Open Settings"
-click = { name = "Settings", nth = 1, role = "tabitem" }
-until = [{ chosen = { name = "Settings", nth = 1, role = "tabitem" } }]
-
-[[journey.step]]
-do = "Open Backup"
-click = { name = "Backup", role = "listitem" }
-until = [{ chosen = { name = "Backup", role = "listitem" } }]
-
-[[journey.step]]
 do = "Ask again for the backup to restore"
 click = { name = "Restore from a file…", role = "button" }
 until = [{ window = "file" }]
@@ -1091,16 +1061,6 @@ only_the_picture = "the list is open"
 do = "Close the list of projects"
 press = "escape"
 only_the_picture = "it closes"
-
-[[journey.step]]
-do = "Open Settings"
-click = { name = "Settings", nth = 1, role = "tabitem" }
-until = [{ chosen = { name = "Settings", nth = 1, role = "tabitem" } }]
-
-[[journey.step]]
-do = "Open Backup"
-click = { name = "Backup", role = "listitem" }
-until = [{ chosen = { name = "Backup", role = "listitem" } }]
 
 [[journey.step]]
 do = "Ask again for the backup to restore"

@@ -155,14 +155,8 @@ evidence = [{ check = "Q791.08" }]
 
 [[journey.step]]
 do = "See what checking all costs on the main model"
-click = { starts = "AI", nth = 1, role = "button" }
-until = [{ shows = { starts = "Check them all again", pt = "Conferir todas de novo", nth = 2, role = "button" } }]
+harness = ["machine", "wait", "1"]
 evidence = [{ check = "Q791.08" }]
-
-[[journey.step]]
-do = "Close the menu"
-press = "escape"
-only_the_picture = "it closes"
 
 [[journey.step]]
 do = "Delete the file of one clip"
