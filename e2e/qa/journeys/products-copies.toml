@@ -127,11 +127,6 @@ click = { name = "Settings", nth = 1, role = "tabitem" }
 until = [{ chosen = { name = "Settings", nth = 1, role = "tabitem" } }]
 
 [[journey.step]]
-do = "Open Backup"
-click = { name = "Backup", role = "listitem" }
-until = [{ chosen = { name = "Backup", role = "listitem" } }]
-
-[[journey.step]]
 do = "Import settings"
 only_the_picture = "Windows' own file window opens over Bardo"
 click = { name = "Import settings…", role = "button" }
