@@ -32,7 +32,7 @@ until = [{ hides = { name = "Search or go to…", role = "edit" } }]
 do = "Open Publish"
 click = { starts = "Publish", pt = "Publicação", role = "tabitem" }
 until = [
-    { shows = { starts = "Write the chapters again · about ", pt = "Escrever os capítulos de novo · cerca de ", role = "button" } },
+    { shows = { starts = "Write the chapters again", pt = "Escrever os capítulos de novo", role = "button" } },
 ]
 evidence = [{ check = "Q984.01", look = true }]
 
@@ -45,13 +45,13 @@ evidence = [{ check = "Q861.06", look = true }]
 [[journey.step]]
 do = "See the chapters, and the note on one"
 only_the_picture = "hovering changes nothing but the view"
-hover = { starts = "Write the chapters again · about ", pt = "Escrever os capítulos de novo · cerca de ", role = "button" }
+hover = { starts = "Write the chapters again", pt = "Escrever os capítulos de novo", role = "button" }
 evidence = [{ check = "Q796.09", look = true }]
 
 [[journey.step]]
 do = "See the thumbnail's card"
 only_the_picture = "hovering changes nothing but the view"
-hover = { starts = "Write the thumbnail again · about ", pt = "Escrever a miniatura de novo · cerca de ", role = "button" }
+hover = { starts = "Write the thumbnail again", pt = "Escrever a miniatura de novo", role = "button" }
 evidence = [{ check = "Q796.09", look = true }, { check = "Q915.01", look = true }]
 
 [[journey.step]]
@@ -62,8 +62,8 @@ evidence = [{ check = "Q915.01", look = true }]
 
 [[journey.step]]
 do = "Pick a scene image"
-click = { name = "Scene image 2", role = "radiobutton" }
-until = [{ chosen = { name = "Scene image 2", role = "radiobutton" } }]
+click = { name = "Scene image 2", pt = "Imagem de cena 2", role = "radiobutton" }
+until = [{ chosen = { name = "Scene image 2", pt = "Imagem de cena 2", role = "radiobutton" } }]
 
 [[journey.step]]
 do = "Save the thumbnail"

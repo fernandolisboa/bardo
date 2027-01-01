@@ -16,13 +16,13 @@ until = [{ shows = { name = "Search or ask", role = "edit" } }]
 
 [[journey.step]]
 do = "Open its page on the app credentials"
-click = { name = "Network app credentials", role = "listitem" }
+click = { name = "Network app credentials", pt = "Credenciais de app das redes", role = "listitem" }
 until = [{ shows = { name = "Audits and reviews", role = "button" } }]
 
 [[journey.step]]
 do = "See the whole group"
 only_the_picture = "hovering changes nothing but the view"
-hover = { name = "Publishing while Bardo is closed", role = "listitem" }
+hover = { name = "Publishing while Bardo is closed", pt = "Publicar com o Bardo fechado", role = "listitem" }
 evidence = [{ check = "S12.63", look = true }]
 
 [[journey]]

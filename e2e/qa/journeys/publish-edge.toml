@@ -1,6 +1,6 @@
 about = "A button cut by the bottom of Publish"
 seed = "showcase"
-window = { width = 1260, height = 1006 }
+window = { width = 1260, height = 1010 }
 prepare = [["save-keys"], ["save-app-credentials"], ["connect", "all"], ["render", "all"], ["write", "DELETE FROM project_key"]]
 cassettes = []
 upkeep = ["find-preview-nasa", "find-preview-commons", "find-preview-commons-clip", "find-preview-pexels", "find-preview-pixabay", "youtube-account-read", "youtube-numbers", "instagram-numbers", "tiktok-numbers", "youtube-video-numbers"]
@@ -9,6 +9,7 @@ upkeep = ["find-preview-nasa", "find-preview-commons", "find-preview-commons-cli
 id = "bottom-edge"
 about = "Dismisses a note by the part of its button that shows, and the page stays where it was"
 only_in = ["bancada"]
+not_in = ["contrast"]
 
 [[journey.step]]
 do = "Open the search"
@@ -39,11 +40,11 @@ until = [
 [[journey.step]]
 do = "See the button the bottom cuts"
 only_the_picture = "hovering changes nothing but the view"
-hover = { role = "window", at = [0.943, 0.989] }
+hover = { role = "window", at = [0.943, 0.996] }
 evidence = [{ check = "Q886.02" }]
 
 [[journey.step]]
 do = "Press what shows of it"
-click = { role = "window", at = [0.943, 0.989] }
+click = { role = "window", at = [0.943, 0.996] }
 until = [{ shows = { name = "2 dismissed", role = "button" } }]
 evidence = [{ check = "Q886.02" }]

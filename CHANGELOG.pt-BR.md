@@ -1794,7 +1794,8 @@ as versões anteriores estão só no `CHANGELOG.md`.
 - **Publicar diz o motivo, e no lugar certo** (#537): ao repetir cada
   verificação da etapa apareceram pequenas falhas, agora corrigidas.
   - Um post que o X recusou, por ser repetido, por exemplo, mostra o motivo
-    dado pelo próprio X.
+    dado pelo próprio X, e um recusado por falta de permissão diz o que
+    conferir naquela rede, onde falava de uma chave.
   - Uma conta que não pode ser removida enquanto está conectada avisa no
     cartão dela, não no fim da página.
   - Depois de confirmar um envio numa revisão longa, o andamento do post
@@ -1820,6 +1821,8 @@ as versões anteriores estão só no `CHANGELOG.md`.
   Narração, uma gravação ou uma captura que não podia ser importada, por
   falta de uma chave, por exemplo, avisava no topo da página, longe do
   botão.
+- **As tabelas do Guia não cortam palavras** (#537): uma coluna curta ao lado
+  de uma longa partia "Instagram" em dois.
 
 ## 0.9.0
 

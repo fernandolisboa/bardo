@@ -1305,7 +1305,9 @@ impl GuideScreen {
         let cell = StyleRefinement::default();
         let cell = match layout::room(cx).class() {
             bardo_app::WindowClass::Narrow => cell.min_w(rems(3.)).px_1(),
-            _ => cell,
+            // A short column beside two long ones keeps its words whole
+            // (a network's name).
+            _ => cell.min_w(rems(7.)),
         };
         // The guide's own pictures (the finishes' test cards) go inline.
         TextView::markdown(

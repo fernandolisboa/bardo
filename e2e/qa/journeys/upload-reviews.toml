@@ -31,7 +31,7 @@ until = [{ hides = { name = "Search or go to…", role = "edit" } }]
 
 [[journey.step]]
 do = "Open Publish"
-click = { starts = "Publish · ", pt = "Publicar · ", role = "tabitem" }
+click = { starts = "Publish · ", pt = "Publicação · ", role = "tabitem" }
 until = [{ shows = { starts = "Export (", pt = "Exportar (", role = "button" } }]
 
 [[journey.step]]
@@ -95,7 +95,7 @@ until = [{ hides = { name = "Search or go to…", role = "edit" } }]
 
 [[journey.step]]
 do = "Open Publish"
-click = { starts = "Publish · ", pt = "Publicar · ", role = "tabitem" }
+click = { starts = "Publish · ", pt = "Publicação · ", role = "tabitem" }
 until = [{ shows = { starts = "Export (", pt = "Exportar (", role = "button" } }]
 
 [[journey.step]]
@@ -145,7 +145,7 @@ until = [{ hides = { name = "Search or go to…", role = "edit" } }]
 
 [[journey.step]]
 do = "Open Publish"
-click = { starts = "Publish · ", pt = "Publicar · ", role = "tabitem" }
+click = { starts = "Publish · ", pt = "Publicação · ", role = "tabitem" }
 until = [{ shows = { starts = "Export (", pt = "Exportar (", role = "button" } }]
 
 [[journey.step]]
@@ -228,7 +228,7 @@ until = [{ hides = { name = "Search or go to…", role = "edit" } }]
 
 [[journey.step]]
 do = "Open Publish"
-click = { starts = "Publish · ", pt = "Publicar · ", role = "tabitem" }
+click = { starts = "Publish · ", pt = "Publicação · ", role = "tabitem" }
 until = [{ shows = { starts = "Export (", pt = "Exportar (", role = "button" } }]
 
 [[journey.step]]
@@ -253,13 +253,13 @@ hover = { starts = "Upload and post", pt = "Enviar e postar", role = "button" }
 evidence = [{ check = "S10.56" }]
 
 [[journey.step]]
-do = "See what the price is"
-only_the_picture = "the picture tells"
-hover = { name = "About: The post on the Costs screen", role = "button" }
+do = "Open what the price is"
+click = { name = "About: The post on the Costs screen", role = "button" }
+until = [{ shows = { name = "More in the guide", role = "hyperlink", nth = 2 } }]
 evidence = [{ check = "S10.56" }]
 
 [[journey.step]]
 do = "Read more in the guide"
-click = { name = "More in the guide", role = "hyperlink", nth = 1 }
-until = [{ shows = { name = "Search the guide", role = "edit" } }]
+click = { name = "More in the guide", role = "hyperlink", nth = 2 }
+until = [{ chosen = { name = "Connecting X", role = "listitem" } }]
 evidence = [{ check = "S10.56" }]

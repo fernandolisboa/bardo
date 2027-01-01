@@ -89,31 +89,31 @@ until = [{ shows = { name = "Skip tour", role = "button" } }]
 [[journey.step]]
 do = "Go to step 2 of it"
 only_the_picture = "the tour moves on"
-click = { name = "Next", role = "button" }
+press = "enter"
 
 [[journey.step]]
 do = "Go to step 3 of it"
 only_the_picture = "the tour moves on"
-click = { name = "Next", role = "button" }
+press = "enter"
 
 [[journey.step]]
 do = "Go to step 4 of it"
 only_the_picture = "the tour moves on"
-click = { name = "Next", role = "button" }
+press = "enter"
 
 [[journey.step]]
 do = "Go to step 5 of it"
 only_the_picture = "the tour moves on"
-click = { name = "Next", role = "button" }
+press = "enter"
 
 [[journey.step]]
 do = "Go to step 6 of it"
 only_the_picture = "the tour moves on"
-click = { name = "Next", role = "button" }
+press = "enter"
 
 [[journey.step]]
 do = "Go to its last step"
-click = { name = "Next", role = "button" }
+press = "enter"
 until = [{ shows = { name = "Finish", role = "button" } }]
 evidence = [{ check = "S12.543" }]
 
@@ -137,6 +137,12 @@ click = { name = "Uploading and scheduling", role = "listitem" }
 until = [{ shows = { name = "Checking the pages again", role = "button" } }]
 
 [[journey.step]]
+do = "Roll to what is on this page"
+only_the_picture = "the page rolls"
+wheel = { over = { role = "window", at = [0.72, 0.5] }, notches = -150 }
+only_in = ["palco"]
+
+[[journey.step]]
 do = "Go to Credits"
 only_the_picture = "the page rolls"
 click = { name = "Credits", role = "button" }
@@ -152,6 +158,12 @@ evidence = [{ check = "S12.543" }]
 do = "Open the page on the dossier"
 click = { name = "Dossier", role = "listitem" }
 until = [{ shows = { name = "Credits on screen", role = "button" } }]
+
+[[journey.step]]
+do = "Roll to what is on this page"
+only_the_picture = "the page rolls"
+wheel = { over = { role = "window", at = [0.72, 0.5] }, notches = -150 }
+only_in = ["palco"]
 
 [[journey.step]]
 do = "Go to Credits on screen"

@@ -88,10 +88,28 @@ click = { starts = "Publish", pt = "Publicação", role = "tabitem" }
 until = [{ shows = { name = "TikTok", role = "listitem" } }]
 
 [[journey.step]]
+do = "Roll the networks"
+only_the_picture = "the picture tells"
+wheel = { over = { name = "YouTube", role = "listitem" }, notches = -8 }
+only_in = ["narrow"]
+
+[[journey.step]]
 do = "Pick X"
 click = { name = "X", role = "listitem" }
 until = [{ shows = { name = "Connect the account", pt = "Conectar a conta", role = "button" } }]
 evidence = [{ check = "Q965.02", look = true }]
+
+[[journey.step]]
+do = "Roll the networks back"
+only_the_picture = "the picture tells"
+wheel = { over = { name = "X", role = "listitem" }, notches = 8 }
+only_in = ["narrow"]
+
+[[journey.step]]
+do = "Roll to TikTok"
+only_the_picture = "the picture tells"
+wheel = { over = { name = "YouTube", role = "listitem" }, notches = -2 }
+only_in = ["narrow"]
 
 [[journey.step]]
 do = "Pick TikTok"

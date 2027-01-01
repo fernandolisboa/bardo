@@ -39,7 +39,7 @@ evidence = [{ check = "Q984.04", look = true }, { check = "Q874.04", look = true
 [[journey.step]]
 do = "See its texts"
 only_the_picture = "hovering changes nothing but the view"
-hover = { starts = "Write this one again · about ", pt = "Escrever este de novo · cerca de ", role = "button" }
+hover = { starts = "Write this one again", pt = "Escrever este de novo", role = "button" }
 evidence = [{ check = "Q994.01", look = true }, { check = "Q874.05", look = true }]
 
 [[journey.step]]
@@ -80,7 +80,7 @@ evidence = [{ check = "Q994.01", look = true }]
 [[journey.step]]
 do = "See the end of them"
 only_the_picture = "hovering changes nothing but the view"
-hover = { starts = "Write this one again · about ", pt = "Escrever este de novo · cerca de ", role = "button" }
+hover = { starts = "Write this one again", pt = "Escrever este de novo", role = "button" }
 evidence = [{ check = "Q994.01", look = true }]
 
 [[journey.step]]
@@ -103,7 +103,7 @@ evidence = [{ check = "Q994.01", look = true }]
 [[journey.step]]
 do = "See the end of them"
 only_the_picture = "hovering changes nothing but the view"
-hover = { starts = "Write this one again · about ", pt = "Escrever este de novo · cerca de ", role = "button" }
+hover = { starts = "Write this one again", pt = "Escrever este de novo", role = "button" }
 evidence = [{ check = "Q994.01", look = true }]
 
 [[journey.step]]

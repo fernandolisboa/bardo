@@ -544,6 +544,12 @@ host = "graph.facebook.com"
 path = "/v25.0/{user}/content_publishing_limit"
 answer = "crates/publish/tests/fixtures/instagram-upload/limit-no-permission.http"
 
+[[cassette.step]]
+method = "POST"
+host = "graph.facebook.com"
+path = "/v25.0/{user}/media"
+answer = "crates/publish/tests/fixtures/instagram-upload/limit-no-permission.http"
+
 [[cassette]]
 id = "instagram-file-refused"
 call = "Instagram could not process the file"
