@@ -528,7 +528,7 @@ impl EditorScreen {
         let lines = timeline.closer_lines();
         let here = (self.editor.as_ref())
             .and_then(|editor| timeline.line_at(editor.playhead()))
-            .filter(|line| !lines.contains(line));
+            .filter(|line| !timeline.is_closer_in(*line));
         // What was left out of the cut is not said in it.
         let played: Vec<_> = lines
             .into_iter()

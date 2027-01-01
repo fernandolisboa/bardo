@@ -10,8 +10,8 @@ use crate::{
     EditError, ExcerptFootage, ExcerptLimit, ExcerptLimits, ExcerptMix, ExcerptSound,
     ExcerptWarning, History, Item, ItemRef, MediaAsset, MediaAssetId, MediaKind, MediaRights,
     Narration, PerformedPlace, Picture, Placing, ScenePlan, Shift, ShownExcerpts, ShownPercent,
-    SourceRange, Timeline, Track, WordTiming, WordTimings, frame_at, frame_time, min_length,
-    nearest_frame, sentences, spoken_sentences,
+    SourceRange, TiedSentence, Timeline, Track, WordTiming, WordTimings, frame_at, frame_time,
+    min_length, moved_tie, nearest_frame, sentences, spoken_sentences,
 };
 
 const FILM: &str = "film.mp4";
@@ -1052,4 +1052,24 @@ fn what_is_put_on_every_track_must_hold_together() {
     let after = made(&before, &insert);
     assert_eq!(after.excerpt_at(0), None);
     let _: MediaAssetId = film().id;
+}
+
+#[test]
+fn a_sentence_tied_when_a_title_ended_one_is_tied_to_the_whole_of_it() {
+    let text = "It is old. Dr. Voss kept one. Dr. Hall sold one.";
+    let tie = |text: &str, place| TiedSentence {
+        text: text.into(),
+        place,
+    };
+    assert_eq!(
+        moved_tie(text, &tie("Voss kept one.", 2)),
+        Some(tie("Dr. Voss kept one.", 1))
+    );
+    // Of two alike, the one nearest to where it was.
+    assert_eq!(
+        moved_tie(text, &tie("Dr.", 3)),
+        Some(tie("Dr. Hall sold one.", 2))
+    );
+    assert_eq!(moved_tie(text, &tie("It is old.", 0)), None);
+    assert_eq!(moved_tie(text, &tie("Nobody said this.", 1)), None);
 }

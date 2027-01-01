@@ -15,6 +15,7 @@ use std::time::SystemTime;
 
 use serde_json::{Value, json};
 
+use crate::sentence_end::ends_sentence;
 use crate::{
     CaptionHighlight, CaptionStyle, LearnedStyleText, MotionPattern, MotionStrength, Rgb,
     StyleField, StyleSection, TransitionKind, TypeKind, VideoFormat, drop_long_quotes,
@@ -534,26 +535,14 @@ fn folded(sentence: &str) -> String {
         .to_lowercase()
 }
 
-/// Words a full stop follows without ending a sentence, in the languages
-/// Bardo writes in, compared in lower case without the stop.
-const ABBREVIATIONS: [&str; 22] = [
-    "e.g", "i.e", "etc", "vs", "cf", "approx", "dr", "mr", "mrs", "ms", "st", "no", "sr", "sra",
-    "dra", "srta", "prof", "aprox", "ex", "p", "pág", "obs",
-];
-
-/// Whether the full stop that ends `before` (the text up to it, without
-/// it) ends a sentence: not after a single letter (an initial) or a
-/// known abbreviation.
-fn stop_ends(before: &str) -> bool {
-    let word = before
-        .rsplit(|c: char| c.is_whitespace() || c == '(')
-        .next()
-        .unwrap_or("")
-        .to_lowercase();
-    if word.chars().count() == 1 && word.chars().all(char::is_alphabetic) {
-        return false;
-    }
-    !ABBREVIATIONS.contains(&word.as_str())
+/// Whether the word that ends at `end` of `text` ends a sentence.
+fn stop_ends(text: &str, end: usize) -> bool {
+    let (said, rest) = text.split_at(end);
+    let mut words = said.split_whitespace().rev();
+    let word = words.next().unwrap_or_default();
+    // A line break ends one whatever comes after it.
+    let next = (rest.lines().next()).and_then(|line| line.split_whitespace().next());
+    ends_sentence(words.next(), word, next)
 }
 
 /// A sentence of a text, and whether it starts a new line, after another.
@@ -564,8 +553,8 @@ struct Sentence {
 
 /// `text` cut into sentences: after `.`, `!`, `?` or `;` followed by a
 /// space (closing quotes and brackets may come between), and at line
-/// breaks. A full stop after an initial or a known abbreviation ends
-/// nothing. Each is trimmed; empty ones are dropped.
+/// breaks. The full stop of an initial or an abbreviation ends nothing.
+/// Each is trimmed; empty ones are dropped.
 fn sentences(text: &str) -> Vec<Sentence> {
     const CLOSING: [char; 7] = ['"', '\'', '”', '’', '»', ')', ']'];
     let chars: Vec<(usize, char)> = text.char_indices().collect();
@@ -598,7 +587,13 @@ fn sentences(text: &str) -> Vec<Sentence> {
             let at_space = chars
                 .get(last + 1)
                 .is_none_or(|(_, next)| next.is_whitespace());
-            if at_space && (ch != '.' || stop_ends(&text[start..at])) {
+            if at_space
+                && (ch != '.'
+                    || stop_ends(
+                        &text[start..],
+                        chars[last].0 + chars[last].1.len_utf8() - start,
+                    ))
+            {
                 let end = chars[last].0 + chars[last].1.len_utf8();
                 push(&text[start..end], &mut starts_line);
                 start = end;

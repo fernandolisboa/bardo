@@ -23,6 +23,7 @@ use serde::{Deserialize, Serialize};
 
 use crate::caption::shared_time;
 use crate::highlight::MAX_OPENING_LINE;
+use crate::sentence_end::ends_sentence;
 use crate::source_video::one_line;
 use crate::timeline::CutPiece;
 use crate::word_list::{filler_form, fillers, masked_words};
@@ -308,7 +309,7 @@ pub fn opening_text(line: &str) -> String {
             let kept = &line[..at];
             // A word or two alone say too little of the line.
             let fits = (MAX_OPENING_LINE / 3..=MAX_OPENING_LINE).contains(&length);
-            if fits && ends_a_sentence(kept) {
+            if fits && ends_a_sentence(kept, &line[at..]) {
                 whole = Some(at);
             }
             if length < MAX_OPENING_LINE {
@@ -327,9 +328,11 @@ pub fn opening_text(line: &str) -> String {
     }
 }
 
-fn ends_a_sentence(text: &str) -> bool {
-    text.trim_end_matches(['"', '\'', '”', '’', '»', ')'])
-        .ends_with(['.', '!', '?', '…'])
+/// Whether the last word of `text` ends a sentence, with `rest` after it.
+fn ends_a_sentence(text: &str, rest: &str) -> bool {
+    let mut words = text.split_whitespace().rev();
+    let word = words.next().unwrap_or_default();
+    ends_sentence(words.next(), word, rest.split_whitespace().next())
 }
 
 /// The words of `text` as they sound: no marks, no capitals.
@@ -668,6 +671,12 @@ impl Timeline {
                 lines
             }
         }
+    }
+
+    /// Whether the window is closer in any of `line`. A line kept before
+    /// may be cut elsewhere than `line` (#1050).
+    pub fn is_closer_in(&self, line: SourceRange) -> bool {
+        (self.closer_lines().iter()).any(|held| held.start < line.end && line.start < held.end)
     }
 
     /// Whether anything is said in the highlight's piece.

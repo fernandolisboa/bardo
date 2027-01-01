@@ -1,0 +1,7 @@
+-- The full stop of an abbreviation no longer ends a sentence (#1050), so a
+-- text that has one is cut into fewer sentences. What was saved by the
+-- number of a sentence moves once to the number that sentence has now: the
+-- statements of the claims and dossier checks, the findings on a script or a
+-- narration, and the sentences tied to an excerpt. SQL cannot cut a text
+-- into sentences: `crate::moved_sentences` does it, in this transaction.
+-- Nothing here changes a table.

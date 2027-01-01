@@ -22,10 +22,10 @@
 use std::sync::Arc;
 use std::time::{Duration, SystemTime};
 
-use crate::scene::ends_sentence;
+use crate::sentence_end::ends_sentence;
 use crate::{
     Confidence, JobId, Narration, NarrationId, ProfileId, RepositoryError, ScenePlan, Score,
-    Timeline, VideoProjectId, frame_time, min_length, nearest_frame, sentences,
+    Timeline, VideoProjectId, WordTiming, frame_time, min_length, nearest_frame, sentences,
 };
 
 /// The score a suggestion needs to show unless the user picks another.
@@ -104,9 +104,11 @@ pub fn cut_candidates(
         .enumerate()
         .filter_map(|(index, pair)| {
             let (word, next) = (&pair[0], &pair[1]);
+            let said = |word: &WordTiming| &text[word.text.clone()];
+            let before = index.checked_sub(1).map(|before| said(&words[before]));
             let silence = next.start.saturating_sub(word.end);
             let reasons = CutReasons {
-                sentence_end: ends_sentence(&text[word.text.clone()]),
+                sentence_end: ends_sentence(before, said(word), Some(said(next))),
                 pause: (silence >= rules.min_pause).then_some(silence),
                 scene_change: scene_starts
                     .iter()

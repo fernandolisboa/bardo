@@ -17,6 +17,7 @@ use std::time::{Duration, SystemTime};
 
 use serde::{Deserialize, Serialize};
 
+use crate::sentence_end::ends_sentence;
 use crate::{
     ContentLanguage, PersonaId, ProfileId, ReadWord, RepositoryError, VideoProjectId, VoiceRef,
 };
@@ -262,7 +263,10 @@ pub fn unfounded(text: &str, known: &[&str], language: ContentLanguage) -> Vec<S
         .collect();
     let mut missing: Vec<String> = Vec::new();
     let mut starts = true;
-    for word in text.split(|c: char| c.is_whitespace() || c == '-' || c == '/') {
+    let words: Vec<&str> = text
+        .split(|c: char| c.is_whitespace() || c == '-' || c == '/')
+        .collect();
+    for (index, word) in words.iter().enumerate() {
         let form = looked_up(word);
         if form.is_empty() {
             continue;
@@ -278,9 +282,12 @@ pub fn unfounded(text: &str, known: &[&str], language: ContentLanguage) -> Vec<S
         if (number || name) && !known.contains(&form) && !missing.contains(&shown) {
             missing.push(shown);
         }
-        starts = word
-            .trim_end_matches(['"', '\'', '”', '’', '»', ')', ']'])
-            .ends_with(['.', '!', '?', '…', ':']);
+        let word = |index: usize| words.get(index).copied();
+        let before = index.checked_sub(1).and_then(word);
+        starts = ends_sentence(before, words[index], word(index + 1))
+            || words[index]
+                .trim_end_matches(['"', '\'', '”', '’', '»', ')', ']'])
+                .ends_with(':');
     }
     missing
 }

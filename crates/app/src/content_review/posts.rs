@@ -15,9 +15,10 @@ use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
 use bardo_domain::{
     ContentReview, ContentReviewRepository, CostPurpose, FindingKind, ImageFormat, Job, JobFailure,
-    JobId, Network, NetworkAccount, PostField, PostPart, ProjectId, Provider, RepositoryError,
-    ReviewHeld, ReviewKind, ReviewedThing, TemplateVariable, TextEffort, TextFormat, TextImage,
-    TextRequest, UiLanguage, VideoProject, VideoProjectId, findings_schema_by, review_findings_by,
+    JobId, Network, NetworkAccount, PostField, PostPart, ProjectId, Provider, ReadSentence,
+    ReadText, RepositoryError, ReviewHeld, ReviewKind, ReviewedThing, TemplateVariable, TextEffort,
+    TextFormat, TextImage, TextRequest, UiLanguage, VideoProject, VideoProjectId,
+    findings_schema_by, review_findings_by, sentences_at_every_stop,
 };
 use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
@@ -26,6 +27,7 @@ use super::{ReviewHandler, ReviewPayload, ReviewView, unexpected, unreadable};
 use crate::ads::as_data;
 use crate::costs::{BudgetConsent, CapReached, PlannedCall, SpendEstimate};
 use crate::jobs::JobContext;
+use crate::narrated_parts::said_in;
 use crate::{Bardo, Catalog, ExportError, KeyState, Text};
 
 /// What the reviewer is told, whatever the texts say.
@@ -464,56 +466,71 @@ pub struct PostTextsBatch {
     pub job: Option<Job>,
 }
 
+/// What a video says.
+#[derive(Default)]
+struct Said {
+    sentences: Vec<String>,
+    /// When each starts in the narration, when there is one.
+    starts: Vec<Duration>,
+    /// The same words cut at every full stop, as sentences were until #1050:
+    /// what the fingerprint of a review is of, so that those made by then
+    /// still read what the video says.
+    as_marked: Vec<String>,
+}
+
 impl Bardo {
-    /// What is said in `video`, sentence by sentence, with when each starts
-    /// in the narration when there is one.
-    fn said_in_video(
-        &self,
-        video: &VideoProject,
-    ) -> Result<(Vec<String>, Vec<Duration>), RepositoryError> {
+    /// What is said in `video`, sentence by sentence.
+    fn said_in_video(&self, video: &VideoProject) -> Result<Said, RepositoryError> {
         let line = |text: &str| text.split_whitespace().collect::<Vec<_>>().join(" ");
+        let lines = |sentences: Vec<&str>| sentences.into_iter().map(line).collect::<Vec<_>>();
         if video.is_highlight() {
             let touches = self.highlight_touches(video.id)?;
-            let mut said = self
-                .highlight_pieces
-                .highlight_piece(video.id)?
-                .map(|piece| crate::narrated_parts::sentences_in(&piece.words, &[piece.stretch]))
-                .unwrap_or_default();
-            // A narrator may say something before and after it (#715).
-            for part in self.narrated_parts.narrated_parts(video.id)? {
-                if part.read.is_none() {
-                    continue;
+            let piece = self.highlight_pieces.highlight_piece(video.id)?;
+            let parts = self.narrated_parts.narrated_parts(video.id)?;
+            let said = |cut: fn(&ReadText) -> Vec<ReadSentence>| {
+                let mut said = piece
+                    .as_ref()
+                    .map(|piece| said_in(&piece.words, &[piece.stretch], cut))
+                    .unwrap_or_default();
+                // A narrator may say something before and after it (#715).
+                for part in parts.iter().filter(|part| part.read.is_some()) {
+                    let words = line(&part.text);
+                    match part.place {
+                        bardo_domain::PartPlace::Opening => said.insert(0, words),
+                        bardo_domain::PartPlace::Closing => said.push(words),
+                    }
                 }
-                let words = line(&part.text);
-                match part.place {
-                    bardo_domain::PartPlace::Opening => said.insert(0, words),
-                    bardo_domain::PartPlace::Closing => said.push(words),
-                }
-            }
-            return Ok((
                 said.iter()
                     .map(|sentence| touches.masked_text(sentence))
-                    .collect(),
-                Vec::new(),
-            ));
+                    .collect::<Vec<_>>()
+            };
+            return Ok(Said {
+                sentences: said(ReadText::sentences),
+                starts: Vec::new(),
+                as_marked: said(ReadText::sentences_at_every_stop),
+            });
         }
         if let Some(narration) = self.narrations.narration(video.id)? {
             let text = narration.text.as_str();
-            return Ok(bardo_domain::sentences(&narration)
+            let (sentences, starts) = bardo_domain::sentences(&narration)
                 .iter()
                 .map(|sentence| (line(&text[sentence.text.clone()]), sentence.start))
-                .unzip());
+                .unzip();
+            return Ok(Said {
+                sentences,
+                starts,
+                as_marked: lines(sentences_at_every_stop(text)),
+            });
         }
-        Ok((
-            self.scripts
-                .script(video.id)?
-                .map(|script| {
-                    let sentences = script.text().sentences();
-                    sentences.iter().map(|sentence| line(sentence)).collect()
-                })
-                .unwrap_or_default(),
-            Vec::new(),
-        ))
+        Ok(self
+            .scripts
+            .script(video.id)?
+            .map(|script| Said {
+                sentences: lines(script.text().sentences()),
+                starts: Vec::new(),
+                as_marked: lines(sentences_at_every_stop(script.text().as_str())),
+            })
+            .unwrap_or_default())
     }
 
     /// `video`'s post texts as they read now: only what exists, as it goes
@@ -523,8 +540,12 @@ impl Bardo {
         video: &VideoProject,
         accounts: &[NetworkAccount],
     ) -> Result<PostsRead, RepositoryError> {
-        let (said, starts) = self.said_in_video(video)?;
-        let heard = fingerprint(said.iter().map(String::as_str));
+        let Said {
+            sentences: said,
+            starts,
+            as_marked,
+        } = self.said_in_video(video)?;
+        let heard = fingerprint(as_marked.iter().map(String::as_str));
         let posts = self.posts_as_shown(video.id)?;
         let language = self
             .video_details(video)?
@@ -838,7 +859,7 @@ impl Bardo {
         let (said, picture) = match said {
             Some(said) => (said, false),
             None => {
-                let (said, _) = self.said_in_video(video)?;
+                let said = self.said_in_video(video)?.sentences;
                 // A sentence's number and its line count too.
                 let chars = said.iter().map(|line| line.chars().count() + 5).sum();
                 let picture = self.thumbnail_picture(video)?.is_some()

@@ -17,8 +17,8 @@ use std::time::Duration;
 
 use serde::{Deserialize, Serialize};
 
-use crate::caption::ends_sentence;
 use crate::part_cut::slot_of;
+use crate::sentence_end::ends_sentence;
 use crate::{
     Caption, Captions, ContentLanguage, Edit, EditError, MAX_CAPTION_CHARS, ReadWord,
     RepositoryError, Timeline, VideoProjectId, caption_text,
@@ -240,11 +240,9 @@ fn sentences(lines: &[Caption]) -> Vec<Range<usize>> {
             .checked_sub(1)
             .map(|before| &lines[before])
             .is_some_and(|before| {
-                !before
-                    .text
-                    .split(' ')
-                    .next_back()
-                    .is_some_and(ends_sentence)
+                let mut said = before.text.split(' ').rev();
+                let (word, earlier) = (said.next().unwrap_or_default(), said.next());
+                !ends_sentence(earlier, word, line.text.split(' ').next())
                     && line.start.saturating_sub(before.end) < APART
                     && slot_of(line.start) == slot_of(before.start)
                     && chars + length <= SENTENCE_LIMIT
