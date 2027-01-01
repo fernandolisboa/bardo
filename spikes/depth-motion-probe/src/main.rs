@@ -118,6 +118,8 @@ struct StillReport {
     height: u32,
     /// Loading the depth model and running it once.
     depth_ms: u128,
+    /// Where the depth model ran.
+    device: String,
     depth: picture::DepthStats,
     /// Framing the still at twice the output's size (for the mesh's texture
     /// and the maps; ffmpeg frames it for itself in the other two).
@@ -338,6 +340,7 @@ fn main() -> Result<()> {
             width: size.0,
             height: size.1,
             depth_ms,
+            device: depth.device.clone(),
             depth: depth.stats.clone(),
             frame_ms,
             clips,

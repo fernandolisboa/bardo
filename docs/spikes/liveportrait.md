@@ -158,7 +158,7 @@ See [ADR-0026](../adr/0026-local-takes-with-liveportrait.md).
 
 ## Windows-only checks (for #236)
 
-The probe runs outside Bardo, from the `liveportrait-probe-windows-kit` artifact of the `liveportrait-spike` workflow (the executable, ONNX Runtime's DLLs, ffmpeg, the converted models, MediaPipe's face models, the test take and both looks). A fresh kit: Actions › LivePortrait spike › Run workflow. The checks below are on #236 with checkboxes.
+The hardware kit (`e2e/kit/`) runs all of these but the seventh: `run.cmd` the measurements, `portrait.cmd` your own capture. By hand, the probe runs outside Bardo, from the `liveportrait-probe-windows-kit` artifact of the `liveportrait-spike` workflow (the executable, ONNX Runtime's DLLs, ffmpeg, the converted models, MediaPipe's face models, the test take and both looks). A fresh kit: Actions › LivePortrait spike › Run workflow. The checks below are on #236 with checkboxes.
 
 1. Download the kit from the workflow run, unzip it to `C:\lp-kit`, open PowerShell there and run `$env:FFMPEG = "$PWD\ffmpeg.exe"`.
 2. **Placement (decides the grid_sample question).** `.\liveportrait-probe.exe info --models models --ep directml --placement --out info-directml.json`. Each file's line should read `on DirectMl`, not `on Cpu (DirectML failed: …)`. `warping_module` should leave no node on the CPU (`on_cpu` empty in the JSON); note what `warping_module_gridsample` leaves there. Attach the JSON.
