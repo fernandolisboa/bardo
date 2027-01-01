@@ -3493,9 +3493,9 @@ evidence = ["screen"]
 id = "S7.221"
 group = "S7-36"
 text = "For a concept (idea) product, the ad texts never say it can be bought or ordered today."
-place = "Ideas"
+place = "Publish"
 route = "journey"
-ticket = 534
+ticket = 537
 evidence = ["screen"]
 
 [[group]]
@@ -19353,7 +19353,7 @@ id = "Q796.08"
 text = "The Google AI plan does the AI checks, on recordings: with no Gemini key saved the thumbnail's text is read without its picture, the section says so, and the job does not fail. With a Gemini key saved and the switch that lets a job move to it, the picture goes on the key and the price is shown."
 place = "Publish, Settings, Costs"
 route = "journey"
-ticket = 537
+ticket = 538
 evidence = ["screen", "state"]
 
 [[check]]
@@ -20419,7 +20419,7 @@ id = "Q479.07"
 text = "An export writes `excerpts.txt` beside `metadata.txt`, with accents right in Notepad, and its times match the video and the film. **Save the record…** under Credits opens the Windows save dialog and writes the same. After the purpose changes the export is out of date, and after the excerpts leave the cut the next export has no such file."
 place = "Publish, Export folder"
 route = "journey"
-ticket = 537
+ticket = 536
 evidence = ["screen", "state"]
 
 [[check]]
@@ -20483,7 +20483,7 @@ id = "Q752.05"
 text = "`excerpts.txt` says *Sound: heard* for an excerpt that is heard in the rendered file and *not heard* for the others, and goes on saying so after the switch changes, until the next render."
 place = "Publish, Export folder"
 route = "journey"
-ticket = 537
+ticket = 536
 evidence = ["screen", "file", "state"]
 
 [[check]]
@@ -26560,7 +26560,7 @@ id = "Q861.03"
 text = "With no TypeSafe key, with the key refused, and with an engine that does not answer: the job ends done, the first title written is in the field and the other two are under it. A run ahead up to Publish does not halt in any of the three, and with an engine that answers it exports with the title picked."
 place = "Publish, Run ahead"
 route = "journey"
-ticket = 537
+ticket = 1054
 evidence = ["screen", "state", "file"]
 
 [[check]]

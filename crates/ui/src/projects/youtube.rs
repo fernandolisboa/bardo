@@ -26,6 +26,7 @@ use gpui_kit::component::{
 use gpui_kit::prelude::*;
 use gpui_kit::{AnyElement, App, ClickEvent, Div, ObjectFit, SharedString, Window, div, img};
 
+use super::post_review::NotedField;
 use super::{ProjectsScreen, muted};
 use crate::guide;
 use crate::icons::Lucide;
@@ -423,7 +424,7 @@ impl ProjectsScreen {
         .is_some_and(|saved| saved.trim() != typed.trim())
     }
 
-    fn save_chapter_title(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+    pub(super) fn save_chapter_title(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         let Some(start) = self.chapter_editing else {
             return;
         };
@@ -819,7 +820,10 @@ impl ProjectsScreen {
                     .child(field(
                         Text::ThumbnailText,
                         Some(Text::ThumbnailTextHint),
-                        kit::input(&self.thumbnail_text).into_any_element(),
+                        self.edited_in_view(
+                            NotedField::Thumbnail,
+                            kit::input(&self.thumbnail_text).into_any_element(),
+                        ),
                     ))
                     .children(self.render_part_notes(PostPart::Thumbnail, cx))
                     .child(field(
@@ -957,9 +961,16 @@ impl ProjectsScreen {
                     .gap_1()
                     .flex_1()
                     .min_w_0()
-                    .child(div().flex_1().min_w_0().child(
-                        kit::input(&self.chapter_title).called(tr(bardo, Text::ChapterRename)),
-                    ))
+                    .child(
+                        div().flex_1().min_w_0().child(
+                            self.edited_in_view(
+                                NotedField::Chapter,
+                                kit::input(&self.chapter_title)
+                                    .called(tr(bardo, Text::ChapterRename))
+                                    .into_any_element(),
+                            ),
+                        ),
+                    )
                     .child(
                         kit::icon_button(
                             ("save-chapter-title", index),
@@ -1008,7 +1019,9 @@ impl ProjectsScreen {
                         )
                         .on_click(cx.listener(
                             move |this, _: &ClickEvent, window, cx| {
-                                this.edit_chapter_title(start, window, cx)
+                                this.edit_chapter_title(start, window, cx);
+                                this.chapter_title
+                                    .update(cx, |input, cx| input.focus(window, cx));
                             },
                         )),
                     )
