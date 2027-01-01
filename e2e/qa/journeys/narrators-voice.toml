@@ -138,7 +138,7 @@ do = "Hear it with the settings as they are"
 click = { name = "Play sample", role = "button" }
 until = [{ shows = { name = "Stop", role = "button" } }]
 evidence = [
-    { check = "S7.05", expect = [{ file = "{data}/voice-samples/*.mp3" }, { asked = "elevenlabs-sample" }], video = true, files = ["{data}/voice-samples/*.mp3"] },
+    { check = "S7.05", expect = [{ file = "{local}/voice-samples/*.mp3" }, { asked = "elevenlabs-sample" }], video = true, files = ["{local}/voice-samples/*.mp3"] },
 ]
 
 [[journey.step]]
