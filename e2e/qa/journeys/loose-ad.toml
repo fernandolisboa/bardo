@@ -1,0 +1,31 @@
+about = "A loose ad from its angle to the files of each network"
+seed = "showcase"
+prepare = [["save-keys"], ["put", "no-caps", "lamp-pictures"], ["write", "DELETE FROM project_key"]]
+window = { width = 1260, height = 1000 }
+every_look = false
+cassettes = ["claude-ad-angles:1", "jev-ad-angles:1", "loose-ad-script:1", "loose-ad-claims:1", "loose-ad-voice:1", "scenes-plan-ad:1", "gemini-pictures-nano-banana-3", "claude-ad-texts:1", "claude-ad-claims:1"]
+upkeep = ["find-preview-nasa", "find-preview-commons", "find-preview-commons-clip", "find-preview-pexels", "find-preview-pixabay", "youtube-account-read", "youtube-numbers", "instagram-numbers", "tiktok-numbers", "youtube-video-numbers"]
+
+[[journey]]
+id = "loose-ad-starts"
+about = "Describes an audience of a global product, and approves one of its angles"
+
+[[journey.step]]
+do = "Open the project switcher"
+click = { name = "Switch project", role = "button" }
+until = [{ shows = { name = "New project…", role = "button" } }]
+
+[[journey.step]]
+do = "Close the project"
+click = { name = "No project", role = "radiobutton" }
+until = [{ hides = { name = "New project…", role = "button" } }]
+
+[[journey.step]]
+do = "Open Videos"
+click = { name = "Videos", role = "tabitem" }
+until = [{ shows = { name = "New ad…", role = "button" } }]
+
+[[journey.step]]
+do = "Ask for a new ad"
+click = { name = "New ad…", role = "button" }
+until = [{ hides = { name = "New ad…", role = "button" } }]

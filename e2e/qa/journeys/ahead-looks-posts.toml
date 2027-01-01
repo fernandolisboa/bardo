@@ -1,7 +1,7 @@
 about = "The posts of a run ahead, in its form, where it ended and in the list, in every look"
 seed = "showcase"
-prepare = [["save-keys"], ["save-app-credentials"], ["connect", "all"], ["write", "DELETE FROM project_key"], ["write", "INSERT INTO network_account (id, profile_id, channel_id, network, handle, description_footer, visibility, created_at, updated_at) SELECT 'b3a5d3a0-6d2c-4c55-9d53-0c6f9b6f2c11', profile_id, channel_id, 'kick', handle, '', 'public', created_at, updated_at FROM network_account WHERE network = 'x' AND handle = 'space_archives'"], ["write", "UPDATE dossier_entry SET state = 'confirmed' WHERE video_project_id = (SELECT id FROM video_project WHERE title = 'The probe that never came back')"], ["write", "UPDATE scene SET pending_file = NULL, pending_generation_id = NULL WHERE plan_id = (SELECT id FROM scene_plan WHERE project_id = (SELECT id FROM video_project WHERE title = 'The probe that never came back'))"], ["write", "UPDATE scene_clip SET slot = 'current' WHERE plan_id = (SELECT id FROM scene_plan WHERE project_id = (SELECT id FROM video_project WHERE title = 'The probe that never came back'))"], ["write", "DELETE FROM capture WHERE project_id = (SELECT id FROM video_project WHERE title = 'The probe that never came back')"], ["write", "UPDATE narration SET source = 'generated', recording_name = NULL, aligner = NULL, model = 'eleven_multilingual_v2', billed_characters = 260 WHERE project_id = (SELECT id FROM video_project WHERE title = 'The probe that never came back')"], ["write", "UPDATE video_project SET spend_cap_kind = 'off'"], ["write", "DELETE FROM budget"], ["write", "DELETE FROM project_budget"], ["write", "DELETE FROM metrics_snapshot WHERE publication_id IN (SELECT id FROM publication WHERE project_id = (SELECT id FROM video_project WHERE title = 'The cosmonaut who was erased'))"], ["write", "DELETE FROM publication WHERE project_id = (SELECT id FROM video_project WHERE title = 'The cosmonaut who was erased')"], ["write", "UPDATE network_connection SET connected_at = 1836288000000"], ["write", "UPDATE network_connection SET expired_at = 1836288000000 WHERE account_id IN (SELECT id FROM network_account WHERE network = 'x')"], ["render", "all"]]
-cassettes = ["run-upload-youtube:1", "tiktok-upload:1", "instagram-limit-room"]
+prepare = [["save-keys"], ["save-app-credentials"], ["connect", "all"], ["write", "DELETE FROM project_key"], ["write", "INSERT INTO network_account (id, profile_id, channel_id, network, handle, description_footer, visibility, created_at, updated_at) SELECT 'b3a5d3a0-6d2c-4c55-9d53-0c6f9b6f2c11', profile_id, channel_id, 'kick', handle, '', 'public', created_at, updated_at FROM network_account WHERE network = 'x' AND handle = 'space_archives'"], ["write", "UPDATE dossier_entry SET state = 'confirmed' WHERE video_project_id = (SELECT id FROM video_project WHERE title = 'The probe that never came back')"], ["write", "UPDATE scene SET pending_file = NULL, pending_generation_id = NULL WHERE plan_id = (SELECT id FROM scene_plan WHERE project_id = (SELECT id FROM video_project WHERE title = 'The probe that never came back'))"], ["write", "UPDATE scene_clip SET slot = 'current' WHERE plan_id = (SELECT id FROM scene_plan WHERE project_id = (SELECT id FROM video_project WHERE title = 'The probe that never came back'))"], ["write", "DELETE FROM capture WHERE project_id = (SELECT id FROM video_project WHERE title = 'The probe that never came back')"], ["write", "UPDATE narration SET source = 'generated', recording_name = NULL, aligner = NULL, model = 'eleven_multilingual_v2', billed_characters = 260 WHERE project_id = (SELECT id FROM video_project WHERE title = 'The probe that never came back')"], ["write", "UPDATE video_project SET spend_cap_kind = 'off'"], ["write", "DELETE FROM budget"], ["write", "DELETE FROM project_budget"], ["write", "DELETE FROM metrics_snapshot WHERE publication_id IN (SELECT id FROM publication WHERE project_id = (SELECT id FROM video_project WHERE title = 'The cosmonaut who was erased'))"], ["write", "DELETE FROM publication WHERE project_id = (SELECT id FROM video_project WHERE title = 'The cosmonaut who was erased')"], ["write", "UPDATE network_connection SET connected_at = 1836288000000"], ["render", "all"]]
+cassettes = ["instagram-limit-full:1", "instagram-limit-room", "batch-youtube-03-11-09:1", "batch-youtube-03-11-13:1", "tiktok-upload:2"]
 upkeep = ["find-preview-nasa", "find-preview-commons", "find-preview-commons-clip", "find-preview-pexels", "find-preview-pixabay", "youtube-account-read", "youtube-numbers", "instagram-numbers", "tiktok-numbers", "youtube-video-numbers"]
 
 [[journey]]
@@ -43,6 +43,11 @@ until = [
 do = "Tick YouTube"
 click = { name = "YouTube: Arquivos do Espaço", role = "checkbox" }
 until = [{ chosen = { name = "YouTube: Arquivos do Espaço", role = "checkbox" } }]
+
+[[journey.step]]
+do = "Give YouTube a time"
+click = { name = "Schedule", role = "button", nth = 1 }
+until = [{ shows = { name = "Date", role = "edit" } }]
 evidence = [{ check = "Q510.07", look = true }]
 
 [[journey.step]]
@@ -53,17 +58,17 @@ until = [{ chosen = { name = "Instagram Reels: @spacearchives", role = "checkbox
 [[journey.step]]
 do = "Give the Reel a time"
 click = { name = "Schedule", role = "button", nth = 2 }
-until = [{ shows = { name = "Date", role = "edit" } }]
+until = [{ shows = { name = "Date", role = "edit", nth = 2 } }]
 
 [[journey.step]]
 do = "Write a day that does not exist"
-fill = { field = { name = "Date", role = "edit" }, text = "31/31/2028" }
-until = [{ field = { name = "Date", role = "edit" }, is = "31/31/2028" }]
+fill = { field = { name = "Date", role = "edit", nth = 2 }, text = "31/31/2028" }
+until = [{ field = { name = "Date", role = "edit", nth = 2 }, is = "31/31/2028" }]
 
 [[journey.step]]
 do = "Write a cover past the end of the video"
-only_the_picture = "the field is a picture"
-fill = { field = { name = "Cover", role = "edit" }, text = "9:99" }
+fill = { field = { name = "Cover", role = "edit" }, text = "9:59" }
+until = [{ field = { name = "Cover", role = "edit" }, is = "9:59" }]
 evidence = [{ check = "Q510.07", look = true }]
 
 [[journey.step]]
