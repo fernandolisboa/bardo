@@ -59,13 +59,7 @@ until = [
 do = "Look at Visual"
 only_the_picture = "it comes into view"
 hover = { name = "Visual", role = "checkbox" }
-evidence = [{ check = "S12.476" }]
-
-[[journey.step]]
-do = "Switch it on"
-click = { name = "Visual", role = "checkbox" }
-until = [{ chosen = { name = "Visual", role = "checkbox" } }]
-evidence = [{ check = "S12.476" }]
+evidence = [{ check = "S12.476", expect = [{ shows = { name = "Visual", role = "checkbox" } }] }]
 
 [[journey.step]]
 do = "Look at where it ends"

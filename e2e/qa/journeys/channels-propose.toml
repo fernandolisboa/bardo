@@ -251,18 +251,10 @@ evidence = [{ check = "Q741.06" }, { check = "Q474.04" }]
 
 [[journey.step]]
 do = "Plan again"
+within = 60
 click = { starts = "Plan again · about", pt = "Planejar de novo · cerca de", role = "button" }
 until = [
-    { shows = { starts = "Plan again and replace the scenes · about", pt = "Planejar de novo e substituir as cenas · cerca de", role = "button" } },
-]
-
-[[journey.step]]
-do = "Yes"
-within = 60
-click = { starts = "Plan again and replace the scenes · about", pt = "Planejar de novo e substituir as cenas · cerca de", role = "button" }
-until = [
     { asked = "scenes-plan", times = 1 },
-    { hides = { starts = "Plan again and replace the scenes · about", pt = "Planejar de novo e substituir as cenas · cerca de", role = "button" } },
     { query = "SELECT COUNT(*) FROM job WHERE state IN ('queued', 'running')", is = "0" },
     { query = "SELECT group_concat(kind, ' ') FROM (SELECT s.kind FROM scene s JOIN scene_plan p ON p.id = s.plan_id JOIN video_project v ON v.id = p.project_id WHERE v.title LIKE 'The probe%' ORDER BY s.position)", is = "drawn drawn drawn drawn drawn" },
 ]

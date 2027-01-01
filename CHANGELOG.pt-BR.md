@@ -675,6 +675,9 @@ as versões anteriores estão só no `CHANGELOG.md`.
   *Padrão*.
 - **Compor muitas cenas mostra quanto já foi** (#1053): a tarefa contava cada
   clipe só quando chegava nele, e noventa cenas diziam 92% com oito prontas.
+- **Os modelos da ponte de IA dizem de quem são** (#1053): com Kling e
+  Higgsfield configurados, *Kling 3.0 720p* aparecia duas vezes sem nada que
+  os diferenciasse. Um nome oferecido duas vezes agora diz o provedor.
 
 ### Tarefas
 

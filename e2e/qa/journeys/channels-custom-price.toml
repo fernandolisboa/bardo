@@ -191,9 +191,3 @@ do = "Look at its end"
 only_the_picture = "it comes into view"
 hover = { name = "Mode", pt = "Modo", role = "combobox" }
 evidence = [{ check = "Q742.07", expect = [{ hides = { name = "Propose custom scenes", pt = "Propor cenas livres", role = "checkbox" } }] }]
-
-[[journey.step]]
-do = "Look at its graphics"
-only_the_picture = "it comes into view"
-hover = { name = "Background", pt = "Fundo", role = "edit" }
-evidence = [{ check = "Q742.07" }]

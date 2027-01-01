@@ -646,6 +646,9 @@ with the same issue numbers; `cargo test -p xtask` checks that the two match.
   format, the style and the mode it would use. They now say *Default*.
 - **Composing many scenes shows how far it is** (#1053): the job counted each
   clip only as it came to it, so ninety scenes read 92% with eight made.
+- **An AI bridge's models say whose they are** (#1053): with Kling and
+  Higgsfield both set up, *Kling 3.0 720p* was offered twice with nothing to
+  tell them apart. A name offered twice now says its provider.
 
 ### Jobs
 

@@ -103,6 +103,12 @@ fn the_panel_offers_the_models_that_end_on_a_frame_with_the_lengths_that_fit() {
     let first = app.bridge_options(&editor, 0).unwrap();
     assert_eq!(first.refusal, Some(BridgeRefusal::NoCut));
     assert!(first.models.is_empty());
+
+    // The same model from two providers reads apart.
+    assert!(!options.shares_its_name(0));
+    let mut two = options.clone();
+    two.models.push(options.models[0].clone());
+    assert!(two.shares_its_name(0) && two.shares_its_name(1));
 }
 
 #[test]

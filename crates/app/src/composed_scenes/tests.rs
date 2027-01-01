@@ -357,14 +357,18 @@ fn the_clips_that_wait_all_count_in_the_progress() {
         assert!(start.elapsed() < std::time::Duration::from_secs(20));
         std::thread::sleep(std::time::Duration::from_millis(5));
     }
-    let says = |job: &bardo_domain::Job| job.id() == id && job.checkpoint() == Some("1 of 3 images");
+    let says =
+        |job: &bardo_domain::Job| job.id() == id && job.checkpoint() == Some("1 of 3 images");
     while !app.jobs().iter().any(says) {
         assert!(start.elapsed() < std::time::Duration::from_secs(20));
         std::thread::sleep(std::time::Duration::from_millis(5));
     }
     h.media.composed_stops_after.store(0, Ordering::SeqCst);
     crate::scenes::tests::wait_done(&app, id);
-    assert_eq!(app.scenes(project.id).unwrap().to_compose, Vec::<usize>::new());
+    assert_eq!(
+        app.scenes(project.id).unwrap().to_compose,
+        Vec::<usize>::new()
+    );
 }
 
 #[test]

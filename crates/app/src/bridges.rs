@@ -159,6 +159,17 @@ pub struct BridgeOptions {
     pub any_model: bool,
 }
 
+impl BridgeOptions {
+    /// Whether model `n` has the name of another one offered, as Kling 3.0
+    /// on Kling and on Higgsfield: its provider tells them apart.
+    pub fn shares_its_name(&self, n: usize) -> bool {
+        self.models.get(n).is_some_and(|one| {
+            let same = |other: &&BridgeModel| other.model.name == one.model.name;
+            self.models.iter().filter(same).count() > 1
+        })
+    }
+}
+
 /// What the user asks for.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct BridgeAsk {
