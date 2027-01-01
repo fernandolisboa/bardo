@@ -19,55 +19,51 @@ click = { starts = "Clips", pt = "Clipes", role = "tabitem" }
 until = [{ shows = { starts = "1 ·", pt = "1 ·", role = "listitem" } }]
 
 [[journey.step]]
-do = "Pick scene 3"
-click = { starts = "3 ·", pt = "3 ·", role = "listitem" }
-until = [{ chosen = { starts = "3 ·", pt = "3 ·", role = "listitem" } }]
-
-[[journey.step]]
-do = "Pick scene 2"
-click = { starts = "2 ·", pt = "2 ·", role = "listitem" }
-until = [{ chosen = { starts = "2 ·", pt = "2 ·", role = "listitem" } }]
+do = "Review the first new clip"
+click = { starts = "Review scene", pt = "Revisar a cena", role = "button" }
+until = [{ shows = { name = "Use new clip", role = "button" } }]
+only_in = ["narrow"]
 
 [[journey.step]]
 do = "Use the clip that waits"
+only_the_picture = "the next new clip opens"
 click = { name = "Use new clip", role = "button" }
-until = [{ shows = { name = "Adjust with AI", role = "button" } }]
 
 [[journey.step]]
 do = "Play the stage's tour"
 press = "shift+f1"
-until = [{ shows = { name = "Next", role = "button" } }]
+until = [{ shows = { name = "Next", pt = "Próximo", role = "button" } }]
 
 [[journey.step]]
 do = "Step 2"
-only_the_picture = "the tour's card moves on"
-click = { name = "Next", role = "button" }
+press = "enter"
+until = [{ shows = { name = "Back", pt = "Voltar", role = "button" } }]
 
 [[journey.step]]
 do = "Step 3"
 only_the_picture = "the tour's card moves on"
-click = { name = "Next", role = "button" }
+press = "enter"
 
 [[journey.step]]
 do = "Step 4"
 only_the_picture = "the tour's card moves on"
-click = { name = "Next", role = "button" }
+press = "enter"
 evidence = [{ check = "S12.945", look = true }]
 
 [[journey.step]]
 do = "Step 5"
 only_the_picture = "the tour's card moves on"
-click = { name = "Next", role = "button" }
+press = "enter"
 evidence = [{ check = "S12.606", look = true }]
 
 [[journey.step]]
 do = "Step 6"
 only_the_picture = "the tour's card moves on"
-click = { name = "Next", role = "button" }
+press = "enter"
 evidence = [{ check = "S12.336", look = true }, { check = "S12.350", look = true }]
 
 [[journey.step]]
 do = "Read more in the guide"
 click = { name = "Learn more", role = "button" }
-until = [{ hides = { name = "Next", role = "button" } }]
+until = [{ hides = { name = "Next", pt = "Próximo", role = "button" } }]
 evidence = [{ check = "S12.336", look = true }, { check = "S12.350", look = true }]

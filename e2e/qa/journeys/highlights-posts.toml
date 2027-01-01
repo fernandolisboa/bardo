@@ -58,7 +58,11 @@ until = [{ hides = { name = "Take You cannot turn up what you cannot find out", 
 do = "Check the one that is left"
 click = { starts = "Check the texts of 1 video", role = "button" }
 within = 30
-until = [{ query = "SELECT count(*) FROM content_review WHERE kind = 'post_texts'", is = "10" }]
+until = [
+    { query = "SELECT count(*) FROM content_review WHERE kind = 'post_texts' AND thing = 'all'", is = "2" },
+    { shows = { name = "Review the posts", role = "button" } },
+    { query = "SELECT count(*) FROM job WHERE state IN ('queued', 'running')", is = "0" },
+]
 evidence = [{ check = "Q796.07", expect = [{ asked = "highlight-texts-checked", times = 1 }] }]
 
 [[journey.step]]
@@ -96,7 +100,7 @@ evidence = [{ check = "Q796.07", expect = [{ shows = { starts = "Check the texts
 do = "Check the three"
 click = { starts = "Check the texts of 3 video", role = "button" }
 within = 40
-until = [{ query = "SELECT count(*) FROM content_review WHERE kind = 'post_texts'", is = "12" }]
+until = [{ query = "SELECT count(*) FROM content_review WHERE kind = 'post_texts' AND thing = 'all'", is = "4" }]
 evidence = [{ check = "Q796.07", expect = [{ query = "SELECT count(*) FROM job WHERE kind = 'content_review'", is = "2" }] }]
 
 [[journey.step]]
@@ -115,10 +119,17 @@ click = { name = "Jobs", role = "tabitem" }
 until = [{ shows = { name = "Tour this panel", role = "button" } }]
 
 [[journey.step]]
-do = "It goes on by itself"
+do = "Its answer was lost"
 within = 60
-until = [{ query = "SELECT count(*) FROM content_review WHERE kind = 'post_texts'", is = "13" }]
-evidence = [{ check = "Q796.07", expect = [{ asked = "highlight-texts-checked", times = 1 }] }]
+until = [{ shows = { name = "Retry", role = "button" } }]
+evidence = [{ check = "Q796.07", expect = [{ query = "SELECT count(*) FROM content_review WHERE kind = 'post_texts' AND thing = 'all'", is = "4" }] }]
+
+[[journey.step]]
+do = "Run the job again"
+click = { name = "Retry", role = "button" }
+within = 60
+until = [{ query = "SELECT count(*) FROM content_review WHERE kind = 'post_texts' AND thing = 'all'", is = "5" }]
+evidence = [{ check = "Q796.07", expect = [{ query = "SELECT count(*) FROM cost_record WHERE purpose = 'post_texts_review'", is = "5" }] }]
 
 [[journey.step]]
 do = "Close Jobs"
@@ -139,7 +150,13 @@ until = [{ chosen = { name = "Highlights", nth = 2, role = "tabitem" } }]
 do = "Schedule them"
 click = { name = "Schedule…", role = "button" }
 until = [{ shows = { name = "Review the posts", role = "button" } }]
-evidence = [{ check = "Q796.07", expect = [{ query = "SELECT count(*) FROM content_review WHERE kind = 'post_texts'", is = "13" }] }]
+evidence = [{ check = "Q796.07", expect = [{ query = "SELECT count(*) FROM content_review WHERE kind = 'post_texts' AND thing = 'all'", is = "5" }] }]
+
+[[journey.step]]
+do = "The rows and what is left"
+only_the_picture = "the end of the page comes into view"
+hover = { name = "Review the posts", role = "button" }
+evidence = [{ check = "Q796.07" }]
 
 [[journey.step]]
 do = "Review the posts"
@@ -147,3 +164,9 @@ click = { name = "Review the posts", role = "button" }
 within = 30
 until = [{ shows = { starts = "Confirm ", role = "button" } }]
 evidence = [{ check = "Q796.07", expect = [{ shows = { starts = "Confirm ", role = "button" } }] }]
+
+[[journey.step]]
+do = "What confirms them"
+only_the_picture = "the end of the page comes into view"
+hover = { starts = "Confirm ", role = "button" }
+evidence = [{ check = "Q796.07" }, { check = "Q875.04" }]

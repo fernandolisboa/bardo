@@ -3,7 +3,7 @@ seed = "showcase"
 window = { width = 1260, height = 780 }
 prepare = [["save-keys"], ["add-source", "two-hours", "Space Archives", "", "Ana"]]
 every_look = false
-cassettes = ["heard-hours-closed:1", "found-by-the-hour:1", "found-before-closing:1", "finding-refused:1", "watched-two-hours:1", "scored-two"]
+cassettes = ["heard-hours-closed:1", "found-by-the-hour:1", "found-before-closing:1", "finding-refused:1", "watched-hour-one:1", "watched-hour-two:1", "scored-two"]
 
 [[journey]]
 id = "while-reading"
@@ -99,7 +99,7 @@ until = [
     { shows = { name = "The pieces stay over the bench", role = "button" } },
     { query = "SELECT count(*) FROM job WHERE state IN ('queued', 'running')", is = "0" },
 ]
-evidence = [{ check = "Q707.10", expect = [{ query = "SELECT count(*) FROM cost_record WHERE purpose = 'highlight_finding' AND provider <> 'jev'", is = "3" }, { shows = { name = "The pieces stay over the bench", role = "button" } }, { asked = "found-by-the-hour", times = 1 }] }]
+evidence = [{ check = "Q707.10", expect = [{ query = "SELECT count(*) FROM cost_record WHERE purpose = 'highlight_finding' AND provider <> 'jev'", is = "4" }, { shows = { name = "The pieces stay over the bench", role = "button" } }, { asked = "found-by-the-hour", times = 1 }] }]
 
 [[journey]]
 id = "a-search-closed"
@@ -119,7 +119,7 @@ until = [{ shows = { starts = "Find highlights · about", role = "button" } }]
 do = "Find highlights"
 click = { starts = "Find highlights · about", role = "button" }
 within = 60
-until = [{ query = "SELECT count(*) FROM cost_record WHERE purpose = 'highlight_finding' AND provider <> 'jev'", is = "4" }]
+until = [{ query = "SELECT count(*) FROM cost_record WHERE purpose = 'highlight_finding' AND provider <> 'jev'", is = "5" }]
 
 [[journey.step]]
 do = "Close Bardo"
@@ -188,7 +188,11 @@ until = [{ chosen = { name = "What is seen", role = "button" } }]
 do = "Find highlights"
 click = { starts = "Find highlights · about", role = "button" }
 within = 90
-until = [{ asked = "watched-two-hours" }]
+until = [{ asked = "watched-hour-two" }]
+
+[[journey.step]]
+do = "Let it be sent"
+harness = ["wait", "8"]
 
 [[journey.step]]
 do = "Close Bardo"
@@ -212,7 +216,7 @@ until = [
     { query = "SELECT state FROM job WHERE kind = 'highlight_finding' ORDER BY rowid DESC LIMIT 1", is = "done" },
     { query = "SELECT count(*) FROM job WHERE state IN ('queued', 'running')", is = "0" },
 ]
-evidence = [{ check = "Q716.05", expect = [{ asked = "watched-two-hours", times = 1 }] }]
+evidence = [{ check = "Q716.05", expect = [{ asked = "watched-hour-one", times = 1 }, { asked = "watched-hour-two", times = 1 }] }]
 
 [[journey.step]]
 do = "Open Costs"

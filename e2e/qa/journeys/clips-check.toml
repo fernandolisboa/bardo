@@ -3,7 +3,7 @@ seed = "showcase"
 window = { width = 1260, height = 780 }
 prepare = [["save-keys"], ["put", "no-caps", "clips-six"]]
 every_look = false
-cassettes = ["claude-clips-closed:1", "claude-clips-cut:1", "claude-clips-five:1", "claude-clip-chat-motion:1", "omni-clip-edited:1"]
+cassettes = ["claude-clips-closed:1", "claude-clips-cut:1", "claude-clips-five:1", "claude-clip-chat-look:1", "omni-clip-edited:1", "claude-clips-edited:1"]
 
 [[journey]]
 id = "closed-between"
@@ -17,7 +17,7 @@ until = [{ shows = { starts = "Clips", pt = "Clipes", role = "tabitem" } }]
 [[journey.step]]
 do = "Open Clips"
 click = { starts = "Clips", pt = "Clipes", role = "tabitem" }
-until = [{ shows = { starts = "1 ·", role = "listitem" } }]
+until = [{ shows = { starts = "1 ·", pt = "1 ·", role = "listitem" } }]
 
 [[journey.step]]
 do = "Open the AI panel"
@@ -85,7 +85,7 @@ until = [{ shows = { starts = "Clips", pt = "Clipes", role = "tabitem" } }]
 [[journey.step]]
 do = "Open Clips"
 click = { starts = "Clips", pt = "Clipes", role = "tabitem" }
-until = [{ shows = { starts = "1 ·", role = "listitem" } }]
+until = [{ shows = { starts = "1 ·", pt = "1 ·", role = "listitem" } }]
 
 [[journey.step]]
 do = "Open the AI panel"
@@ -128,7 +128,7 @@ until = [{ shows = { starts = "Clips", pt = "Clipes", role = "tabitem" } }]
 [[journey.step]]
 do = "Open Clips"
 click = { starts = "Clips", pt = "Clipes", role = "tabitem" }
-until = [{ shows = { starts = "1 ·", role = "listitem" } }]
+until = [{ shows = { starts = "1 ·", pt = "1 ·", role = "listitem" } }]
 
 [[journey.step]]
 do = "Open the AI panel"
@@ -152,8 +152,8 @@ hover = { starts = "5 ·", role = "listitem" }
 
 [[journey.step]]
 do = "Pick scene 3"
-click = { starts = "3 ·", role = "listitem" }
-until = [{ chosen = { starts = "3 ·", role = "listitem" } }]
+click = { starts = "3 ·", pt = "3 ·", role = "listitem" }
+until = [{ chosen = { starts = "3 ·", pt = "3 ·", role = "listitem" } }]
 
 [[journey.step]]
 do = "The notes of scene 1"
@@ -219,17 +219,17 @@ until = [{ shows = { starts = "Clips", pt = "Clipes", role = "tabitem" } }]
 [[journey.step]]
 do = "Open Clips"
 click = { starts = "Clips", pt = "Clipes", role = "tabitem" }
-until = [{ shows = { starts = "1 ·", role = "listitem" } }]
+until = [{ shows = { starts = "1 ·", pt = "1 ·", role = "listitem" } }]
 
 [[journey.step]]
 do = "Pick scene 3"
-click = { starts = "3 ·", role = "listitem" }
-until = [{ chosen = { starts = "3 ·", role = "listitem" } }]
+click = { starts = "3 ·", pt = "3 ·", role = "listitem" }
+until = [{ chosen = { starts = "3 ·", pt = "3 ·", role = "listitem" } }]
 
 [[journey.step]]
 do = "Pick scene 1"
-click = { starts = "1 ·", role = "listitem" }
-until = [{ chosen = { starts = "1 ·", role = "listitem" } }]
+click = { starts = "1 ·", pt = "1 ·", role = "listitem" }
+until = [{ chosen = { starts = "1 ·", pt = "1 ·", role = "listitem" } }]
 
 [[journey.step]]
 do = "Open the chat"
@@ -250,10 +250,41 @@ until = [{ chosen = { name = "Image", role = "button" } }]
 do = "Change this clip"
 click = { name = "Change this clip", nth = 1, role = "button" }
 until = [{ chosen = { name = "Clip", role = "button" } }]
-evidence = [{ check = "Q792.05", expect = [{ asked = "claude-clip-chat-motion", times = 0 }] }]
+evidence = [{ check = "Q792.05", expect = [{ asked = "claude-clip-chat-look", times = 0 }] }]
 
 [[journey.step]]
 do = "The message"
 only_the_picture = "the chat is scrolled into view"
 hover = { starts = "Send", role = "button" }
 evidence = [{ check = "Q792.05" }]
+
+[[journey.step]]
+do = "Send it"
+click = { starts = "Send", role = "button" }
+within = 30
+until = [{ shows = { starts = "Apply", nth = 3, role = "button" } }]
+
+[[journey.step]]
+do = "Edit the clip"
+click = { starts = "Apply", nth = 1, role = "button" }
+within = 60
+until = [
+    { query = "SELECT state FROM job WHERE kind = 'scene_clips' ORDER BY rowid DESC LIMIT 1", is = "done" },
+    { query = "SELECT count(*) FROM job WHERE state IN ('queued', 'running') AND kind <> 'still_depth'", is = "0" },
+]
+
+[[journey.step]]
+do = "Open the AI panel"
+click = { name = "AI", role = "button" }
+until = [{ shows = { starts = "Check the clips · about", role = "button" } }]
+evidence = [{ check = "Q792.05", expect = [{ shows = { starts = "Check the clips · about", role = "button" } }] }]
+
+[[journey.step]]
+do = "Check the one not read yet"
+click = { starts = "Check the clips", role = "button" }
+within = 40
+until = [
+    { query = "SELECT state FROM job WHERE kind = 'content_review' ORDER BY rowid DESC LIMIT 1", is = "done" },
+    { shows = { starts = "Check them all again", role = "button" } },
+]
+evidence = [{ check = "Q792.05", expect = [{ asked = "claude-clips-edited", times = 1 }] }]

@@ -3,7 +3,7 @@ seed = "showcase"
 window = { width = 1260, height = 780 }
 prepare = [["save-keys"]]
 every_look = false
-cassettes = ["heard-a-highlight:1"]
+cassettes = ["heard-a-highlight:1", "heard-a-longer-highlight:1"]
 
 [[journey]]
 id = "nothing-read"
@@ -123,6 +123,18 @@ until = [
 ]
 evidence = [{ check = "Q709.09", expect = [{ asked = "heard-a-highlight", times = 1 }] }]
 
+[[journey.step]]
+do = "The video is ready to play"
+hover = { name = "Open in the editor", role = "button" }
+within = 90
+until = [{ shows = { name = "Playback position", role = "group" } }]
+
+[[journey.step]]
+do = "Play it"
+only_the_picture = "its captions show as it plays"
+click = { name = "Play", role = "button" }
+evidence = [{ check = "Q709.09", video = true }]
+
 [[journey]]
 id = "stopped-and-failed"
 about = "A long cut stopped while it goes, then refused because the source's file moved; cut again, nothing is heard twice."
@@ -168,9 +180,14 @@ click = { name = "Mark as a highlight", role = "button" }
 until = [{ shows = { name = "Make without captions", role = "button" } }]
 
 [[journey.step]]
-do = "With no captions"
-click = { name = "Make without captions", role = "button" }
-until = [{ shows = { name = "Stop", role = "button" } }]
+do = "With captions"
+click = { starts = "Make video · ", role = "button" }
+within = 40
+until = [{ asked = "heard-a-longer-highlight" }, { shows = { name = "Stop", role = "button" } }]
+
+[[journey.step]]
+do = "The sound is in and the cut goes"
+harness = ["wait", "2"]
 
 [[journey.step]]
 do = "Stop it"
@@ -207,3 +224,39 @@ only_the_picture = "it says why it failed"
 click = { name = "Cut it again", role = "button" }
 within = 20
 evidence = [{ check = "Q709.10", expect = [{ shows = { name = "Cut it again", role = "button" } }] }]
+
+[[journey.step]]
+do = "Go to the source"
+click = { name = "Open the source", role = "button" }
+until = [{ shows = { name = "Locate…", role = "button" } }]
+
+[[journey.step]]
+do = "Ask for its file"
+only_the_picture = "the system's own window opens"
+click = { name = "Locate…", role = "button" }
+
+[[journey.step]]
+do = "Say where it is"
+choose_file = "{data}/Source videos/club-meeting-2026-11.mp4"
+within = 20
+until = [{ hides = { name = "Locate…", role = "button" } }]
+
+[[journey.step]]
+do = "Open its highlights"
+click = { name = "Highlights", nth = 2, role = "tabitem" }
+until = [{ shows = { name = "Open the video", role = "button" } }]
+
+[[journey.step]]
+do = "Open the video"
+click = { name = "Open the video", role = "button" }
+until = [{ shows = { name = "Cut it again", role = "button" } }]
+
+[[journey.step]]
+do = "Cut it once more"
+click = { name = "Cut it again", role = "button" }
+within = 240
+until = [
+    { shows = { name = "Open in the editor", role = "button" } },
+    { query = "SELECT count(*) FROM job WHERE state IN ('queued', 'running')", is = "0" },
+]
+evidence = [{ check = "Q709.10", expect = [{ shows = { name = "Open in the editor", role = "button" } }, { asked = "heard-a-longer-highlight", times = 0 }] }]

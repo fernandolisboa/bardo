@@ -6,7 +6,7 @@ every_look = false
 cassettes = ["higgsfield-picture-upload:2", "higgsfield-clip-estimate", "higgsfield-clip-held:1"]
 
 [[journey]]
-id = "closed-while-made"
+id = "bridge-closed"
 about = "The power goes while the bridge is being made; opened again, its job carries on by itself."
 
 [[journey.step]]

@@ -141,10 +141,22 @@ do = "Choose two-hours"
 choose_file = "{data}/Source videos/two-hours.mp4"
 within = 20
 until = [{ shows = { name = "Use this file", role = "button" } }]
-evidence = [{ check = "Q705.07", expect = [{ shows = { name = "Use this file", role = "button" } }] }]
+evidence = [
+    { check = "Q705.07", expect = [{ shows = { name = "Use this file", role = "button" } }] },
+    { check = "Q707.11", expect = [{ shows = { name = "Use this file", role = "button" } }] },
+]
 
 [[journey.step]]
 do = "Use it"
 click = { name = "Use this file", role = "button" }
 until = [{ hides = { name = "Use this file", role = "button" } }]
-evidence = [{ check = "Q705.07", expect = [{ query = "SELECT count(*) FROM highlight", is = "0" }] }]
+evidence = [
+    { check = "Q705.07", expect = [{ query = "SELECT count(*) FROM highlight", is = "0" }] },
+    { check = "Q707.11", expect = [{ query = "SELECT count(*) FROM highlight", is = "0" }] },
+]
+
+[[journey.step]]
+do = "Its highlights left"
+click = { name = "Highlights", nth = 2, role = "tabitem" }
+until = [{ chosen = { name = "Highlights", nth = 2, role = "tabitem" } }]
+evidence = [{ check = "Q707.11", expect = [{ query = "SELECT count(*) FROM highlight", is = "0" }] }]

@@ -3,7 +3,7 @@ seed = "showcase"
 window = { width = 1260, height = 780 }
 prepare = [["save-keys"], ["add-source", "two-hours", "Space Archives", "", "Ana"], ["add-source", "ten-minutes", "Space Archives", "", "Ana"]]
 every_look = false
-cassettes = ["heard-five-minutes:1", "heard-five-minutes-more:1", "heard-second-hour-lost:1"]
+cassettes = ["heard-five-minutes:1", "heard-five-minutes-more:1", "heard-second-hour-lost:1", "heard-club-slowly:1"]
 
 [[journey]]
 id = "a-longer-part"
@@ -149,8 +149,61 @@ only_the_picture = "the provider's words close"
 press = "escape"
 
 [[journey.step]]
+do = "Open its Highlights tab"
+click = { name = "Highlights", nth = 2, role = "tabitem" }
+until = [{ chosen = { name = "Highlights", nth = 2, role = "tabitem" } }]
+evidence = [{ check = "Q707.11", expect = [{ chosen = { name = "Highlights", nth = 2, role = "tabitem" } }] }]
+
+[[journey.step]]
+do = "Go back to the transcript"
+click = { name = "Transcript", role = "tabitem" }
+until = [{ chosen = { name = "Transcript", role = "tabitem" } }]
+
+[[journey.step]]
 do = "Read what is missing"
 click = { starts = "Read what is missing", role = "button" }
 within = 90
 until = [{ query = "SELECT state FROM job WHERE kind = 'source_reading' ORDER BY rowid DESC LIMIT 1", is = "done" }]
 evidence = [{ check = "Q706.04", expect = [{ asked = "heard-second-hour-lost", times = 1 }] }]
+
+[[journey]]
+id = "stopped"
+about = "Stopped while the answer is on its way: it says so until the answer is in, and the answer is kept."
+
+[[journey.step]]
+do = "Open Highlights"
+click = { name = "Highlights", role = "tabitem" }
+until = [{ shows = { name = "New source video…", role = "button" } }]
+
+[[journey.step]]
+do = "Pick the source"
+click = { name = "club-meeting-2026-11.mp4", role = "listitem" }
+until = [{ chosen = { name = "club-meeting-2026-11.mp4", role = "listitem" } }]
+
+[[journey.step]]
+do = "Open its tab"
+click = { name = "Transcript", role = "tabitem" }
+until = [{ chosen = { name = "Transcript", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Read it"
+click = { starts = "Read the video", role = "button" }
+within = 40
+until = [{ asked = "heard-club-slowly" }]
+
+[[journey.step]]
+do = "Stop it"
+only_the_picture = "it says that it is stopping"
+click = { name = "Stop", role = "button" }
+evidence = [{ check = "Q706.04", expect = [{ asked = "heard-club-slowly", times = 1 }] }]
+
+[[journey.step]]
+do = "The answer is in"
+within = 60
+until = [{ query = "SELECT count(*) FROM job WHERE state IN ('queued', 'running')", is = "0" }]
+
+[[journey.step]]
+do = "What was answered is kept"
+only_the_picture = "the pointer leaves the tab"
+hover = { name = "two-hours.mp4", role = "listitem" }
+evidence = [{ check = "Q706.04", expect = [{ asked = "heard-club-slowly", times = 1 }] }]

@@ -16526,7 +16526,7 @@ evidence = ["screen", "state"]
 [[check]]
 id = "S12.948"
 group = "S12-103"
-text = "A Seedance 2.5 draft older than 7 days shows *Too old for its model to finish* and no final button."
+text = "A Seedance 2.5 draft older than its maker keeps it (14 days on BytePlus ModelArk, 7 on the Higgsfield plan) shows *Too old for its model to finish* and no final button."
 place = "Clips"
 route = "journey"
 ticket = 1036
@@ -19342,7 +19342,7 @@ evidence = ["screen", "state"]
 
 [[check]]
 id = "Q796.07"
-text = "*Schedule…* on four finished highlights, one of them checked already: the button offers three with one price, one job sends one request a video, and each row says its open notes. Bardo closed after the second answer: opened again, the job sends the last one only. The posts can be confirmed without looking at a note."
+text = "*Schedule…* on four finished highlights, one of them checked already: the button offers three with one price, one job sends one request a video, and each row says its open notes. Bardo closed after the second answer: opened again, the job says that the third answer was lost, and **Retry** sends that one only. The posts can be confirmed without looking at a note."
 place = "Highlights, Jobs, Costs"
 route = "journey"
 ticket = 1036
@@ -20692,7 +20692,7 @@ evidence = ["screen"]
 
 [[check]]
 id = "Q705.02"
-text = "A file of several gigabytes is read and added in moments; the project folder does not grow and the file is untouched. One under a minute, one with no sound and one ffmpeg cannot read are refused with the reason beside the file. One over 4 hours starts with its first 4 hours as the part to read, and a part longer than that is refused. (A ui test drops two files together: they are refused.)"
+text = "A file of several gigabytes is read and added in moments; the project folder does not grow and the file is untouched. One under a minute and one ffmpeg cannot read are refused with the reason beside the file; one with no sound is taken, since what is seen in it can be searched. One over 4 hours starts with its first 4 hours as the part to read, and a part longer than that is refused. (A ui test drops two files together: they are refused.)"
 place = "Highlights"
 route = "journey"
 ticket = 1036
@@ -20936,7 +20936,7 @@ evidence = ["screen", "state"]
 
 [[check]]
 id = "Q707.11"
-text = "With the source not read, read in part, silent, or without the text provider's key, the tab says what is missing and leads there, and nothing is sent. Removing the source, or giving it another file after the question that says so, takes its highlights along; a project package carries them."
+text = "With the source not read, read in part, silent, or without the text provider's key, the tab says what is missing and leads there, and nothing is sent. Giving the source another file, after the question that says so, takes its highlights along. (A test of the storage holds that a project package carries them.)"
 place = "Highlights › Highlights"
 route = "journey"
 ticket = 1036

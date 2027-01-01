@@ -3,7 +3,7 @@ seed = "showcase"
 window = { width = 1260, height = 780 }
 prepare = [["save-keys"], ["put", "no-caps", "clips-product"]]
 every_look = false
-cassettes = ["claude-clip-chat-product:1", "kling-clip-held:1"]
+cassettes = ["claude-clip-chat-product:1", "kling-clip-held:1", "kling-clip-second:1"]
 
 [[journey]]
 id = "checked-first"
@@ -17,12 +17,12 @@ until = [{ shows = { starts = "Clips", pt = "Clipes", role = "tabitem" } }]
 [[journey.step]]
 do = "Open Clips"
 click = { starts = "Clips", pt = "Clipes", role = "tabitem" }
-until = [{ shows = { starts = "1 ·", role = "listitem" } }]
+until = [{ shows = { starts = "1 ·", pt = "1 ·", role = "listitem" } }]
 
 [[journey.step]]
 do = "Pick scene 1"
-click = { starts = "1 ·", role = "listitem" }
-until = [{ chosen = { starts = "1 ·", role = "listitem" } }]
+click = { starts = "1 ·", pt = "1 ·", role = "listitem" }
+until = [{ chosen = { starts = "1 ·", pt = "1 ·", role = "listitem" } }]
 
 [[journey.step]]
 do = "Animate it"
@@ -32,8 +32,8 @@ evidence = [{ check = "S12.115", expect = [{ query = "SELECT count(*) FROM job W
 
 [[journey.step]]
 do = "Pick scene 2"
-click = { starts = "2 ·", role = "listitem" }
-until = [{ chosen = { starts = "2 ·", role = "listitem" } }]
+click = { starts = "2 ·", pt = "2 ·", role = "listitem" }
+until = [{ chosen = { starts = "2 ·", pt = "2 ·", role = "listitem" } }]
 
 [[journey.step]]
 do = "Use the clip that waits"
@@ -51,6 +51,11 @@ do = "Open the editor"
 click = { starts = "Edit", role = "tabitem" }
 within = 40
 until = [{ shows = { name = "Scene 2", role = "listitem" } }]
+
+[[journey.step]]
+do = "Its light copies"
+within = 90
+until = [{ hides = { starts = "Light copies ", role = "button" } }]
 
 [[journey.step]]
 do = "Put the line on the scene"
@@ -74,6 +79,32 @@ click = { name = "Videos", role = "button" }
 until = [{ shows = { name = "It stays the same", role = "button" } }]
 
 [[journey.step]]
+do = "Pick scene 3"
+click = { starts = "3 ·", pt = "3 ·", role = "listitem" }
+until = [{ chosen = { starts = "3 ·", pt = "3 ·", role = "listitem" } }]
+
+[[journey.step]]
+do = "Animate another scene"
+click = { starts = "Animate again", role = "button" }
+until = [{ asked = "kling-clip-held" }]
+
+[[journey.step]]
+do = "Pick scene 2"
+click = { starts = "2 ·", pt = "2 ·", role = "listitem" }
+until = [{ chosen = { starts = "2 ·", pt = "2 ·", role = "listitem" } }]
+
+[[journey.step]]
+do = "The answer waits for the job"
+only_the_picture = "the question is scrolled into view"
+hover = { name = "It stays the same", role = "button" }
+evidence = [{ check = "S12.115", expect = [{ query = "SELECT count(*) FROM job WHERE kind = 'scene_clips' AND state IN ('queued', 'running')", is = "1" }] }]
+
+[[journey.step]]
+do = "The job ends"
+within = 90
+until = [{ query = "SELECT count(*) FROM job WHERE state IN ('queued', 'running') AND kind <> 'still_depth'", is = "0" }]
+
+[[journey.step]]
 do = "Say that it stays the same"
 click = { name = "It stays the same", role = "button" }
 until = [{ hides = { name = "It stays the same", role = "button" } }]
@@ -83,6 +114,11 @@ do = "Open the editor"
 click = { starts = "Edit", role = "tabitem" }
 within = 40
 until = [{ shows = { name = "Scene 2", role = "listitem" } }]
+
+[[journey.step]]
+do = "Its light copies"
+within = 90
+until = [{ hides = { starts = "Light copies ", role = "button" } }]
 
 [[journey.step]]
 do = "Put the line on the scene"
@@ -117,17 +153,17 @@ until = [{ shows = { starts = "Clips", pt = "Clipes", role = "tabitem" } }]
 [[journey.step]]
 do = "Open Clips"
 click = { starts = "Clips", pt = "Clipes", role = "tabitem" }
-until = [{ shows = { starts = "1 ·", role = "listitem" } }]
+until = [{ shows = { starts = "1 ·", pt = "1 ·", role = "listitem" } }]
 
 [[journey.step]]
 do = "Pick scene 3"
-click = { starts = "3 ·", role = "listitem" }
-until = [{ chosen = { starts = "3 ·", role = "listitem" } }]
+click = { starts = "3 ·", pt = "3 ·", role = "listitem" }
+until = [{ chosen = { starts = "3 ·", pt = "3 ·", role = "listitem" } }]
 
 [[journey.step]]
 do = "Pick scene 2"
-click = { starts = "2 ·", role = "listitem" }
-until = [{ chosen = { starts = "2 ·", role = "listitem" } }]
+click = { starts = "2 ·", pt = "2 ·", role = "listitem" }
+until = [{ chosen = { starts = "2 ·", pt = "2 ·", role = "listitem" } }]
 
 [[journey.step]]
 do = "Open the chat"
@@ -154,4 +190,4 @@ evidence = [{ check = "S12.338", expect = [{ shows = { name = "Apply · about $0
 [[journey.step]]
 do = "Animate the scene again"
 click = { starts = "Animate again", role = "button" }
-until = [{ asked = "kling-clip-held", times = 1 }]
+until = [{ asked = "kling-clip-second", times = 1 }]

@@ -74,6 +74,11 @@ click = { name = "Highlights", role = "text" }
 until = [{ shows = { name = "New source video…", role = "button" } }]
 
 [[journey.step]]
+do = "The place as it opens"
+only_the_picture = "the pointer is on the source"
+hover = { name = "What we still hear from Voyager, with the people who listen", role = "listitem" }
+
+[[journey.step]]
 do = "Open its transcript"
 click = { name = "Transcript", role = "tabitem" }
 until = [{ chosen = { name = "Transcript", role = "tabitem" } }]
@@ -189,25 +194,13 @@ evidence = [{ check = "Q711.08", look = true }]
 [[journey.step]]
 do = "More of the options"
 only_the_picture = "it comes into view"
-hover = { name = "Show captions", role = "checkbox" }
-evidence = [{ check = "Q711.08", look = true }]
-
-[[journey.step]]
-do = "More of the options"
-only_the_picture = "it comes into view"
-hover = { name = "How far to go", role = "combobox" }
-evidence = [{ check = "Q711.08", look = true }]
-
-[[journey.step]]
-do = "More of the options"
-only_the_picture = "it comes into view"
 hover = { name = "Soundtrack", role = "combobox" }
 evidence = [{ check = "Q711.08", look = true }]
 
 [[journey.step]]
 do = "More of the options"
 only_the_picture = "it comes into view"
-hover = { starts = "Make 1 video", pt = "Fazer 1 vídeo", role = "button" }
+hover = { starts = "Make 1 video", pt = "Criar 1 vídeo", role = "button" }
 evidence = [{ check = "Q711.08", look = true }]
 
 [[journey]]

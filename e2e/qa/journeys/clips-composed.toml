@@ -15,12 +15,7 @@ click = { name = "Highlights", role = "tabitem" }
 until = [{ shows = { name = "New source video…", role = "button" } }]
 
 [[journey.step]]
-do = "Pick the source"
-click = { name = "two-hours.mp4", role = "listitem" }
-until = [{ chosen = { name = "two-hours.mp4", role = "listitem" } }]
-
-[[journey.step]]
-do = "Open its tab"
+do = "Open its transcript"
 click = { name = "Transcript", role = "tabitem" }
 until = [{ chosen = { name = "Transcript", role = "tabitem" } }]
 
@@ -34,11 +29,6 @@ until = [{ asked = "heard-hour-held" }]
 do = "Pick the source"
 click = { name = "club-meeting-2026-11.mp4", role = "listitem" }
 until = [{ chosen = { name = "club-meeting-2026-11.mp4", role = "listitem" } }]
-
-[[journey.step]]
-do = "Open its tab"
-click = { name = "Transcript", role = "tabitem" }
-until = [{ chosen = { name = "Transcript", role = "tabitem" } }]
 
 [[journey.step]]
 do = "Read another"

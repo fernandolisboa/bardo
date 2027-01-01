@@ -228,6 +228,19 @@ path = "/v1/speech-to-text"
 answer = "e2e/qa/cassettes/answers/heard-a-highlight.json"
 
 [[cassette]]
+id = "heard-a-longer-highlight"
+call = "ElevenLabs hears the ten minutes of a long highlight that nobody read"
+origin = "written"
+capture = false
+why_not_captured = "written for the journeys; the capture run has the same call from the live provider"
+
+[[cassette.step]]
+method = "POST"
+host = "api.elevenlabs.io"
+path = "/v1/speech-to-text"
+answer = "e2e/qa/cassettes/answers/heard-a-longer-highlight.json"
+
+[[cassette]]
 id = "heard-five-minutes"
 call = "ElevenLabs hears the first five minutes of a video"
 origin = "written"
@@ -525,8 +538,8 @@ body = { "/contents" = { contains = "youtube.com/watch" } }
 answer = "crates/ai/tests/fixtures/gemini/analyse-youtube-private.http"
 
 [[cassette]]
-id = "watched-two-hours"
-call = "Gemini watches the first of two hours; Bardo is closed while it watches the second"
+id = "watched-hour-one"
+call = "Gemini watches the first of two hours"
 origin = "written"
 capture = false
 why_not_captured = "written for the journeys; the capture run has the same call from the live provider"
@@ -572,6 +585,13 @@ host = "generativelanguage.googleapis.com"
 path = "/v1beta/files/q7x2m4k9wz1a"
 answer = "crates/ai/tests/fixtures/gemini/files-deleted.http"
 
+[[cassette]]
+id = "watched-hour-two"
+call = "Gemini watches the second of two hours, slowly: Bardo is closed meanwhile, deletes the copy it left, and asks again"
+origin = "written"
+capture = false
+why_not_captured = "written for the journeys; the capture run has the same call from the live provider"
+
 [[cassette.step]]
 method = "POST"
 host = "generativelanguage.googleapis.com"
@@ -651,6 +671,47 @@ body = { "/contents" = { contains = "fileData" } }
 answer = "e2e/qa/cassettes/answers/watched-second-hour.http"
 wait_ms = 20000
 many = true
+
+[[cassette.step]]
+method = "DELETE"
+host = "generativelanguage.googleapis.com"
+path = "/v1beta/files/q7x2m4k9wz1a"
+answer = "crates/ai/tests/fixtures/gemini/files-deleted.http"
+
+[[cassette.step]]
+method = "POST"
+host = "generativelanguage.googleapis.com"
+path = "/upload/v1beta/files"
+headers = { x-goog-upload-command = "start" }
+answer = "crates/ai/tests/fixtures/gemini/files-start.http"
+
+[[cassette.step]]
+method = "POST"
+host = "generativelanguage.googleapis.com"
+path = "/upload/v1beta/files"
+headers = { x-goog-upload-command = "upload" }
+answer = "crates/ai/tests/fixtures/gemini/files-chunk.http"
+many = true
+
+[[cassette.step]]
+method = "POST"
+host = "generativelanguage.googleapis.com"
+path = "/upload/v1beta/files"
+headers = { x-goog-upload-command = "upload, finalize" }
+answer = "crates/ai/tests/fixtures/gemini/files-finalized.http"
+
+[[cassette.step]]
+method = "GET"
+host = "generativelanguage.googleapis.com"
+path = "/v1beta/files/q7x2m4k9wz1a"
+answer = "crates/ai/tests/fixtures/gemini/files-active.http"
+
+[[cassette.step]]
+method = "POST"
+host = "generativelanguage.googleapis.com"
+path = "/v1beta/models/{model}:generateContent"
+body = { "/contents" = { contains = "fileData" } }
+answer = "e2e/qa/cassettes/answers/watched-last-minutes.http"
 
 [[cassette.step]]
 method = "DELETE"

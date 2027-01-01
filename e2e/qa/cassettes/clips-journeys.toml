@@ -1242,6 +1242,21 @@ wait_ms = 25000
 many = true
 
 [[cassette]]
+id = "claude-clips-edited"
+call = "Claude check of one clip that was edited, told what the edit was asked for"
+origin = "written"
+capture = false
+why_not_captured = "the journeys' clips are test patterns; claude-text-json captures an answer of this shape"
+
+[[cassette.step]]
+method = "POST"
+host = "api.anthropic.com"
+path = "/v1/messages"
+body = { "/output_config/format/schema/properties/findings/items/properties/clip" = { present = true }, "/messages" = { contains = "It was then edited as asked" } }
+answer = "e2e/qa/cassettes/answers/claude-said.json"
+media = { file = "e2e/qa/cassettes/texts/clips-edited-1.json", at = "/content/0/text" }
+
+[[cassette]]
 id = "claude-clips-cut"
 call = "Claude check of the clips, the network gone before the second request, then the clips left"
 origin = "written"

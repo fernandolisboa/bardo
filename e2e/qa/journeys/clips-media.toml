@@ -81,7 +81,7 @@ hover = { name = "Open the map", nth = 4, role = "button" }
 evidence = [{ check = "S12.520" }]
 
 [[journey]]
-id = "removed"
+id = "import-removed"
 about = "A declared file goes after one question; one taken off the cut and removed cannot be brought back by Redo."
 
 [[journey.step]]
@@ -102,7 +102,7 @@ until = [{ shows = { starts = "Clips", pt = "Clipes", role = "tabitem" } }]
 [[journey.step]]
 do = "Open Clips"
 click = { starts = "Clips", pt = "Clipes", role = "tabitem" }
-until = [{ shows = { starts = "1 ·", role = "listitem" } }]
+until = [{ shows = { starts = "1 ·", pt = "1 ·", role = "listitem" } }]
 
 [[journey.step]]
 do = "Open the dossier"

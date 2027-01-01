@@ -17,17 +17,17 @@ until = [{ shows = { starts = "Clips", pt = "Clipes", role = "tabitem" } }]
 [[journey.step]]
 do = "Open Clips"
 click = { starts = "Clips", pt = "Clipes", role = "tabitem" }
-until = [{ shows = { starts = "1 ·", role = "listitem" } }]
+until = [{ shows = { starts = "1 ·", pt = "1 ·", role = "listitem" } }]
 
 [[journey.step]]
 do = "Pick scene 3"
-click = { starts = "3 ·", role = "listitem" }
-until = [{ chosen = { starts = "3 ·", role = "listitem" } }]
+click = { starts = "3 ·", pt = "3 ·", role = "listitem" }
+until = [{ chosen = { starts = "3 ·", pt = "3 ·", role = "listitem" } }]
 
 [[journey.step]]
 do = "Pick scene 1"
-click = { starts = "1 ·", role = "listitem" }
-until = [{ chosen = { starts = "1 ·", role = "listitem" } }]
+click = { starts = "1 ·", pt = "1 ·", role = "listitem" }
+until = [{ chosen = { starts = "1 ·", pt = "1 ·", role = "listitem" } }]
 
 [[journey.step]]
 do = "The prices of both ways"
@@ -132,6 +132,11 @@ within = 40
 until = [{ shows = { name = "Videos", role = "button" } }]
 
 [[journey.step]]
+do = "Its light copies"
+within = 90
+until = [{ hides = { starts = "Light copies ", role = "button" } }]
+
+[[journey.step]]
 do = "Play from the start"
 only_the_picture = "the preview plays"
 press = "space"
@@ -203,7 +208,7 @@ evidence = [
 
 [[journey]]
 id = "too-old"
-about = "A draft made ten days ago cannot be finished any more."
+about = "A draft made fifteen days ago cannot be finished any more."
 
 [[journey.step]]
 do = "Go somewhere else first"
@@ -223,17 +228,17 @@ until = [{ shows = { starts = "Clips", pt = "Clipes", role = "tabitem" } }]
 [[journey.step]]
 do = "Open Clips"
 click = { starts = "Clips", pt = "Clipes", role = "tabitem" }
-until = [{ shows = { starts = "1 ·", role = "listitem" } }]
+until = [{ shows = { starts = "1 ·", pt = "1 ·", role = "listitem" } }]
 
 [[journey.step]]
 do = "Pick scene 3"
-click = { starts = "3 ·", role = "listitem" }
-until = [{ chosen = { starts = "3 ·", role = "listitem" } }]
+click = { starts = "3 ·", pt = "3 ·", role = "listitem" }
+until = [{ chosen = { starts = "3 ·", pt = "3 ·", role = "listitem" } }]
 
 [[journey.step]]
 do = "Pick scene 2"
-click = { starts = "2 ·", role = "listitem" }
-until = [{ chosen = { starts = "2 ·", role = "listitem" } }]
+click = { starts = "2 ·", pt = "2 ·", role = "listitem" }
+until = [{ chosen = { starts = "2 ·", pt = "2 ·", role = "listitem" } }]
 
 [[journey.step]]
 do = "Use the draft"
@@ -254,4 +259,4 @@ until = [{ chosen = { starts = "2 ·", role = "listitem" } }]
 do = "The old draft"
 only_the_picture = "the clip's row is scrolled into view"
 hover = { name = "Use the still image", role = "button" }
-evidence = [{ check = "S12.948", expect = [{ shows = { starts = "Animate as a draft", role = "button" } }] }]
+evidence = [{ check = "S12.948", expect = [{ query = "SELECT (strftime('%s','now') * 1000 - g.generated_at) / 86400000 >= 14 FROM scene_clip c JOIN generation g ON g.id = c.generation_id WHERE c.draft_handle = 'cgt-20261218120000-old0a' AND c.slot = 'current'", is = "1" }] }]

@@ -175,3 +175,15 @@ do = "One went on and one waits"
 only_the_picture = "the pointer leaves the form"
 hover = { name = "club-meeting-2026-11.mp4", role = "listitem" }
 evidence = [{ check = "Q715.02", expect = [{ asked = "opening-spoken", times = 1 }] }]
+
+[[journey.step]]
+do = "Open the one that waits"
+click = { name = "Open", nth = 4, role = "button" }
+until = [{ shows = { starts = "Highlight ·", role = "tabitem" } }]
+evidence = [{ check = "Q715.02" }]
+
+[[journey.step]]
+do = "Why it waits"
+only_the_picture = "the text is scrolled into view"
+hover = { name = "What the narrator says", role = "edit" }
+evidence = [{ check = "Q715.02", expect = [{ shows = { name = "What the narrator says", role = "edit" } }] }]
