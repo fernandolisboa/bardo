@@ -1,43 +1,98 @@
-about = "Scenes that Bardo draws itself (#471): the clip played with its title on the word picked, and made again after its job was cancelled. Nothing is paid."
+about = "Scenes that Bardo draws itself (#471): the clip played with its title on the word picked, and made again after its job was cancelled. Two source videos are read meanwhile, so that the job waits its turn."
 seed = "showcase"
 window = { width = 1700, height = 960 }
-prepare = [["save-keys"], ["put", "scenes-to-compose"]]
+prepare = [["save-keys"], ["add-source", "two-hours", "Space Archives", "", "Ana"], ["put", "scenes-to-compose"]]
 every_look = false
-cassettes = []
-
-[[journey]]
-id = "played"
-about = "The composed clip opens in the system's player, and its title enters on the word picked."
-
-[[journey.step]]
-do = "Open the video"
-click = { name = "The probe that never came back", role = "button" }
-until = [{ shows = { starts = "Clips", pt = "Clipes", role = "tabitem" } }]
-
-[[journey.step]]
-do = "Open Clips"
-click = { starts = "Clips", pt = "Clipes", role = "tabitem" }
-until = [{ shows = { starts = "1 ·", role = "listitem" } }]
-
-[[journey.step]]
-do = "Pick scene 5"
-click = { starts = "5 ·", role = "listitem" }
-until = [{ chosen = { starts = "5 ·", role = "listitem" } }]
-
-[[journey.step]]
-do = "Play it"
-only_the_picture = "the clip opens in the system's player"
-click = { name = "Play", role = "button" }
-evidence = [{ check = "S12.741", video = true, screen = true }]
-
-[[journey.step]]
-do = "Let it play"
-harness = ["wait", "6"]
-evidence = [{ check = "S12.741", video = true, screen = true }]
+cassettes = ["heard-hour-held:1", "heard-club-held:1"]
 
 [[journey]]
 id = "made-again"
 about = "The job that composes four scenes is cancelled, and *Compose now* makes them all."
+
+[[journey.step]]
+do = "Open Highlights"
+click = { name = "Highlights", role = "tabitem" }
+until = [{ shows = { name = "New source video…", role = "button" } }]
+
+[[journey.step]]
+do = "Pick the source"
+click = { name = "two-hours.mp4", role = "listitem" }
+until = [{ chosen = { name = "two-hours.mp4", role = "listitem" } }]
+
+[[journey.step]]
+do = "Open its tab"
+click = { name = "Transcript", role = "tabitem" }
+until = [{ chosen = { name = "Transcript", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Read one source"
+click = { starts = "Read the video", role = "button" }
+within = 40
+until = [{ asked = "heard-hour-held" }]
+
+[[journey.step]]
+do = "Pick the source"
+click = { name = "club-meeting-2026-11.mp4", role = "listitem" }
+until = [{ chosen = { name = "club-meeting-2026-11.mp4", role = "listitem" } }]
+
+[[journey.step]]
+do = "Open its tab"
+click = { name = "Transcript", role = "tabitem" }
+until = [{ chosen = { name = "Transcript", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Read another"
+click = { starts = "Read the video", role = "button" }
+within = 40
+until = [{ asked = "heard-club-held" }]
+
+[[journey.step]]
+do = "Go to the Overview"
+click = { name = "Overview", role = "tabitem" }
+until = [{ shows = { name = "The probe that never came back", role = "button" } }]
+
+[[journey.step]]
+do = "Open the video"
+click = { name = "The probe that never came back", role = "button" }
+until = [{ shows = { starts = "Scenes", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open Scenes"
+click = { starts = "Scenes", role = "tabitem" }
+until = [{ shows = { starts = "Compose now", role = "button" } }]
+
+[[journey.step]]
+do = "Open Jobs"
+click = { name = "Jobs", role = "tabitem" }
+until = [{ shows = { name = "Tour this panel", role = "button" } }]
+
+[[journey.step]]
+do = "Compose them"
+click = { starts = "Compose now", role = "button" }
+until = [{ query = "SELECT count(*) FROM job WHERE kind = 'scene_images'", is = "2" }]
+
+[[journey.step]]
+do = "Cancel it"
+click = { name = "Cancel", nth = 3, role = "button" }
+until = [{ query = "SELECT state FROM job WHERE kind = 'scene_images' ORDER BY rowid DESC LIMIT 1", is = "cancelled" }]
+evidence = [{ check = "S12.741" }]
+
+[[journey.step]]
+do = "It can be asked for again"
+within = 20
+until = [{ shows = { starts = "Compose now", role = "button" } }]
+evidence = [{ check = "S12.741", expect = [{ shows = { starts = "Compose now", role = "button" } }] }]
+
+[[journey.step]]
+do = "Compose what is left"
+click = { starts = "Compose now", role = "button" }
+within = 90
+until = [{ query = "SELECT count(*) FROM scene WHERE kind = 'composed' AND composed_file IS NULL", is = "0" }]
+evidence = [{ check = "S12.741", expect = [{ hides = { starts = "Compose now", role = "button" } }] }]
+
+[[journey]]
+id = "played"
+about = "The composed clip opens in the system's player, and its title enters on the word picked."
 
 [[journey.step]]
 do = "Go somewhere else first"
@@ -52,32 +107,25 @@ until = [{ shows = { name = "Open video", role = "button" } }]
 [[journey.step]]
 do = "Open the video"
 click = { name = "Open video", role = "button" }
-until = [{ shows = { starts = "Clips", pt = "Clipes", role = "tabitem" } }]
+until = [{ shows = { starts = "Scenes", role = "tabitem" } }]
 
 [[journey.step]]
-do = "Open Clips"
-click = { starts = "Clips", pt = "Clipes", role = "tabitem" }
+do = "Open Scenes"
+click = { starts = "Scenes", role = "tabitem" }
 until = [{ shows = { starts = "1 ·", role = "listitem" } }]
 
 [[journey.step]]
-do = "Open Jobs"
-click = { name = "Jobs", role = "tabitem" }
-until = [{ shows = { name = "Tour this panel", role = "button" } }]
+do = "Pick scene 5"
+click = { starts = "5 ·", pt = "5 ·", role = "listitem" }
+until = [{ chosen = { starts = "5 ·", pt = "5 ·", role = "listitem" } }]
 
 [[journey.step]]
-do = "Compose them"
-click = { starts = "Compose now", role = "button" }
-until = [{ query = "SELECT count(*) FROM job WHERE kind = 'scene_compositions'", is = "1" }]
+do = "Play it"
+only_the_picture = "the clip opens in the system's player"
+click = { name = "Play", role = "button" }
+evidence = [{ check = "S12.741", video = true, screen = true }]
 
 [[journey.step]]
-do = "Cancel it"
-click = { name = "Cancel", role = "button" }
-until = [{ query = "SELECT state FROM job WHERE kind = 'scene_compositions' ORDER BY rowid DESC LIMIT 1", is = "cancelled" }]
-evidence = [{ check = "S12.741", expect = [{ shows = { starts = "Compose now", role = "button" } }] }]
-
-[[journey.step]]
-do = "Compose what is left"
-click = { starts = "Compose now", role = "button" }
-within = 90
-until = [{ query = "SELECT count(*) FROM scene WHERE kind = 'composed' AND composed_file IS NULL", is = "0" }]
-evidence = [{ check = "S12.741", expect = [{ hides = { starts = "Compose now", role = "button" } }] }]
+do = "Let it play"
+harness = ["wait", "6"]
+evidence = [{ check = "S12.741", video = true, screen = true }]

@@ -58,7 +58,7 @@ until = [{ chosen = { starts = "1 ·", role = "listitem" } }]
 
 [[journey.step]]
 do = "Draw it again"
-click = { starts = "Generate again · ", role = "button" }
+click = { starts = "Draw again · ", role = "button" }
 until = [{ shows = { name = "Continue anyway", role = "button" } }]
 evidence = [{ check = "Q748.02", expect = [{ shows = { name = "Continue anyway", role = "button" } }] }]
 

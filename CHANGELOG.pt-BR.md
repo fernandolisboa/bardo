@@ -1620,6 +1620,9 @@ as versões anteriores estão só no `CHANGELOG.md`.
 - A política de privacidade diz que planejar as cenas envia o que essas poses
   mostram, então o Bardo pede que você a aceite de novo antes de usar o
   YouTube (#827).
+- **Uma revisão recusada é esquecida quando você volta das Configurações**
+  (#1036): "a chave não está salva" continuava embaixo do botão depois de
+  você salvar a chave ou escolher outro modelo.
 
 ### Os dez primeiros segundos de um Short
 

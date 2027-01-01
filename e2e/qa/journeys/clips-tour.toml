@@ -16,17 +16,17 @@ until = [{ shows = { starts = "Clips", pt = "Clipes", role = "tabitem" } }]
 [[journey.step]]
 do = "Open Clips"
 click = { starts = "Clips", pt = "Clipes", role = "tabitem" }
-until = [{ shows = { starts = "1 ·", role = "listitem" } }]
+until = [{ shows = { starts = "1 ·", pt = "1 ·", role = "listitem" } }]
 
 [[journey.step]]
 do = "Pick scene 3"
-click = { starts = "3 ·", role = "listitem" }
-until = [{ chosen = { starts = "3 ·", role = "listitem" } }]
+click = { starts = "3 ·", pt = "3 ·", role = "listitem" }
+until = [{ chosen = { starts = "3 ·", pt = "3 ·", role = "listitem" } }]
 
 [[journey.step]]
 do = "Pick scene 2"
-click = { starts = "2 ·", role = "listitem" }
-until = [{ chosen = { starts = "2 ·", role = "listitem" } }]
+click = { starts = "2 ·", pt = "2 ·", role = "listitem" }
+until = [{ chosen = { starts = "2 ·", pt = "2 ·", role = "listitem" } }]
 
 [[journey.step]]
 do = "Use the clip that waits"

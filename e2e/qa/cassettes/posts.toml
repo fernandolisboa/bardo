@@ -48,3 +48,16 @@ path = "/v1/messages"
 body = { "/output_config/format/schema/properties/findings" = { present = true } }
 answer = "e2e/qa/cassettes/answers/claude-said.json"
 media = { file = "e2e/qa/cassettes/texts/posts-checked-4.json", at = "/content/0/text" }
+
+[[cassette]]
+id = "posts-youtube-channel"
+call = "YouTube channel of a made sign-in, read as the posts are opened"
+origin = "written"
+capture = false
+why_not_captured = "a network: nobody's account is signed in to"
+
+[[cassette.step]]
+method = "GET"
+host = "www.googleapis.com"
+path = "/youtube/v3/channels"
+answer = "crates/publish/tests/fixtures/google-oauth/channels-mine.http"

@@ -259,6 +259,23 @@ fn one_file_dropped_on_highlights_starts_a_source(cx: &mut TestAppContext) {
     assert!(reads, "the file is read into the form of a new source");
 }
 
+/// The way out of a refused check is in Settings: back from there, its
+/// reason is not said of what was fixed.
+#[gpui_kit::test]
+fn a_refused_check_is_forgotten_back_from_settings(cx: &mut TestAppContext) {
+    let folder = tempfile::tempdir().unwrap();
+    let (shell, cx) = shell_on(folder.path(), cx);
+    open(&shell, GuidePlace::Stage(Stage::Clips), cx);
+    let videos = shell.read_with(cx, |shell, _| shell.videos().clone());
+    videos.update(cx, |videos, _| {
+        videos.refuse_checks_for_tests(Text::CheckMissingKey);
+        assert!(videos.checks_refused_for_tests());
+    });
+    open(&shell, GuidePlace::Screen(Destination::Settings), cx);
+    open(&shell, GuidePlace::Screen(Destination::Videos), cx);
+    assert!(!videos.read_with(cx, |videos, _| videos.checks_refused_for_tests()));
+}
+
 /// The moments to decide on come before the videos made of others, and by
 /// keyboard each decision goes to the next.
 #[gpui_kit::test]

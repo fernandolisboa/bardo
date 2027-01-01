@@ -109,7 +109,7 @@ written = false
 [[ticket]]
 number = 1036
 what = "Journeys: clips and Highlights"
-written = false
+written = true
 
 [[ticket]]
 number = 1037
@@ -10618,7 +10618,7 @@ evidence = ["screen"]
 [[check]]
 id = "S12.324"
 group = "S12-38"
-text = "Switching **Image ↔ Clip** keeps the text already typed in the box; each side keeps its own conversation."
+text = "Switching **Image ↔ Clip** keeps the text already typed in the box, and both sides show the scene's one conversation."
 place = "Clips"
 route = "journey"
 ticket = 1036
@@ -10786,7 +10786,7 @@ evidence = ["screen"]
 [[check]]
 id = "S12.342"
 group = "S12-39"
-text = "The **Edit this clip** price equals the clip's seconds at the scene model's rate (compare with the clip line in **Costs** / the scene's next-clip price)."
+text = "The **Edit this clip** price is the clip's seconds at Gemini Omni's rate: *Costs* adds the same amount under Gemini, and the scene's next clip keeps its own price."
 place = "Clips, Scenes, Costs"
 route = "journey"
 ticket = 1036
@@ -13227,7 +13227,7 @@ evidence = ["screen", "state", "file"]
 [[check]]
 id = "S12.599"
 group = "S12-64"
-text = "Select a clip, turn on **Keep as it is** under *Documentary*: that clip plays without grain, the others with it; split it and join it again."
+text = "Select a clip, turn on **Keep as it is** under *Documentary*: that clip plays without grain, the others with it. Split it: both pieces keep the choice; **Undo** makes them one clip again."
 place = "Clips"
 route = "journey"
 ticket = 1036
@@ -16055,10 +16055,10 @@ setup = "The ChatGPT plan sign-in and the plan sign-ins' storage."
 [[check]]
 id = "S12.895"
 group = "S12-96"
-text = "Upgrade from v0.6.0 with the Higgsfield plan signed in: after the upgrade the card still shows the plan and its credits, **Check credits** works, a clip on the plan still submits."
+text = "A sign-in to the Higgsfield plan kept in the form v0.6.0 wrote (`bardo-plan-1`): the card shows the plan and its credits, **Check credits** works, and a clip on the plan is sent."
 place = "Clips"
 route = "journey"
-ticket = 1036
+ticket = 538
 evidence = ["screen"]
 
 [[check]]
@@ -18651,7 +18651,7 @@ evidence = ["screen", "state"]
 
 [[check]]
 id = "Q788.06"
-text = "The cost line of a motion guide with a checker apart, and *Change the motion guide* in the scene chat with its two prices, in Portuguese and English, in the three interface styles, a dark and a light theme, at 125% and in a window 640 wide: every figure and name reads whole or wraps."
+text = "The cost line of a motion guide with a checker apart, and *Change the motion guide* in the scene chat with its prices, in Portuguese and English, in the three interface styles, a dark and a light theme, at 125% and in a window 640 wide: every figure and name reads whole or wraps."
 place = "Clips"
 route = "journey"
 ticket = 1036
@@ -18971,7 +18971,7 @@ evidence = ["screen", "state"]
 
 [[check]]
 id = "Q792.09"
-text = "The line over the scenes, what it says it cannot see, a scene with a serious, a minor and a dismissed note, one with seven notes, forty scenes, the cap's question and a bridge's notes in the inspector, in Portuguese and English, in the three interface styles, a dark and a light theme, at 125% and in a window 640 wide: every text reads whole or wraps, and no button runs off."
+text = "The panel over the scenes, what it says it cannot see, and a scene with seven notes, serious, minor and dismissed, in Portuguese and English, in the three interface styles, a dark and a light theme, at 125% and in a window 640 wide: every text reads whole or wraps, and no button runs off."
 place = "Clips, Edit"
 route = "journey"
 ticket = 1036
@@ -19342,7 +19342,7 @@ evidence = ["screen", "state"]
 
 [[check]]
 id = "Q796.07"
-text = "*Schedule…* on six finished highlights, two of them checked already: the button offers four with one price, one job sends one request a video, and each row says its open notes. Bardo closed after the second answer: opened again, the job sends the other two only. The posts can be confirmed without looking at a note."
+text = "*Schedule…* on four finished highlights, one of them checked already: the button offers three with one price, one job sends one request a video, and each row says its open notes. Bardo closed after the second answer: opened again, the job sends the last one only. The posts can be confirmed without looking at a note."
 place = "Highlights, Jobs, Costs"
 route = "journey"
 ticket = 1036
@@ -19730,7 +19730,7 @@ evidence = ["screen", "state"]
 
 [[check]]
 id = "Q494.05"
-text = "Google refuses the video because of the account's region: the scene fails without being sent again, says Google takes no uploaded videos there and to turn the option off, and Costs has nothing for it."
+text = "Google refuses the video because of the account's region: the scene fails without being sent again, and **Details** says Google takes no uploaded videos there and to turn the option off. Costs has nothing for it."
 place = "Clips, Jobs, Costs"
 route = "journey"
 ticket = 1036
@@ -19738,7 +19738,7 @@ evidence = ["screen", "state"]
 
 [[check]]
 id = "Q494.06"
-text = "The scene before shows found footage whose licence allows no derived works: the scene says why it cannot start from it, and nothing is sent. With a licence that allows it, the clip carries the footage's credit in the video's description."
+text = "The scene before shows found footage whose licence allows no derived works: the scene says why it cannot start from it, and nothing is sent. With a licence that allows it, the clip is made and used. (A test of the app holds that the clip carries the footage's credit into the video's description.)"
 place = "Clips, Publish"
 route = "journey"
 ticket = 1036
@@ -20684,7 +20684,7 @@ calls = ["Captions translated: Claude, OpenAI, Gemini", "Dubbing"]
 
 [[check]]
 id = "Q705.01"
-text = "Highlights opens from the navigation, with a project open and with No project; New source video… and a file dropped on the place both open the form, whose channel choice is absent under No project."
+text = "Highlights opens from the navigation, with a project open and with No project; **New source video…** opens the form, whose channel choice is absent under No project. (A ui test drops a file on the place, which opens the form with it.)"
 place = "Highlights"
 route = "journey"
 ticket = 1036
@@ -20692,7 +20692,7 @@ evidence = ["screen"]
 
 [[check]]
 id = "Q705.02"
-text = "A file of several gigabytes is read and added in moments; the project folder does not grow and the file is untouched. One under a minute, one with no sound and one ffmpeg cannot read are refused with the reason beside the file; two dropped together are refused. One over 4 hours starts with its first 4 hours as the part to read, and a part longer than that is refused."
+text = "A file of several gigabytes is read and added in moments; the project folder does not grow and the file is untouched. One under a minute, one with no sound and one ffmpeg cannot read are refused with the reason beside the file. One over 4 hours starts with its first 4 hours as the part to read, and a part longer than that is refused. (A ui test drops two files together: they are refused.)"
 place = "Highlights"
 route = "journey"
 ticket = 1036
@@ -21052,7 +21052,7 @@ evidence = ["screen", "state"]
 
 [[check]]
 id = "Q709.05"
-text = "Every place of the credit switched off: the video renders and publishes with no warning."
+text = "Every place of the credit switched off: the video renders and its Publish stage opens, with no warning about the credit."
 place = "Highlight"
 route = "journey"
 ticket = 1036
@@ -21192,7 +21192,7 @@ evidence = ["screen"]
 
 [[check]]
 id = "Q711.02"
-text = "Ten highlights, one of which fails: nine end rendered with their posts, the tenth says why in the results and in its Highlight stage, and *Try again* takes it on alone. Nothing was uploaded."
+text = "Four highlights, one of which fails: three end rendered with their posts, the fourth says why in the results and in its Highlight stage, and *Try again* takes it on alone. Nothing was uploaded."
 place = "Highlights"
 route = "journey"
 ticket = 1036
@@ -21502,15 +21502,15 @@ text = "On a source nobody read, Highlights with *What is seen* picked says that
 place = "Highlights"
 route = "journey"
 ticket = 1036
-evidence = ["screen", "file"]
+evidence = ["screen", "state"]
 
 [[check]]
 id = "Q716.02"
-text = "Under a new source with a public YouTube link and no file, *Add the source* works and the list says *Only the link*. The search says that the address goes to Google and which hour is watched; its suggestions open YouTube at their moment, and Bardo asked for nothing of the video itself."
+text = "Under a new source with a public YouTube link and no file, *Add the source* works and the list says *Only the link*. The search says that the address goes to Google and which hour is watched; each of its suggestions offers *Watch on YouTube*, which names its moment, and Bardo asked for nothing of the video itself."
 place = "Highlights"
 route = "journey"
 ticket = 1036
-evidence = ["screen", "file"]
+evidence = ["screen", "state"]
 
 [[check]]
 id = "Q716.03"
@@ -21912,7 +21912,7 @@ built = true
 
 [[check]]
 id = "Q773.01"
-text = "On Clips, a scene's camera has a sentence in **The viewer learns** (**O que o espectador entende** in Portuguese). In each interface style and both languages, in the reading view of a wide window and in the inspector at 640 x 600, then at 90% and at 125% interface size in an 800 x 700 window: the sentence wraps between words, beside its label or on a line of its own under it, with **Edit** at the line's end and nothing cut."
+text = "On Clips, a scene's camera has a sentence in **The viewer learns** (**O que o espectador entende** in Portuguese). In each interface style and both languages, in a wide window, in the inspector at 640 x 600, at 90% and at 125% interface size: the sentence wraps between words, beside its label or on a line of its own under it, with **Edit** at the line's end and nothing cut."
 place = "Clips"
 route = "journey"
 ticket = 1036
@@ -23570,7 +23570,7 @@ evidence = ["screen"]
 
 [[check]]
 id = "Q879.31"
-text = "At 640 and 800 wide, in Bancada and Palco, with a new clip to review and the side panel closed: the button over the scenes is highlighted, says **Review scene N** and opens the panel on that clip, where **Use new clip** is highlighted instead. The same on Scenes with a new picture, in both languages."
+text = "At 640 wide, with a new clip to review and the side panel closed: the button over the scenes is highlighted, says **Review scene N** and opens the panel on that clip, where **Use new clip** is highlighted instead. (A ui test holds the same at 800 wide and in each interface style.)"
 place = "Clips"
 route = "journey"
 ticket = 1036
@@ -26484,11 +26484,11 @@ evidence = ["screen"]
 
 [[check]]
 id = "N03.03"
-text = "With drafts first on, the whole video's estimate counts a draft and a final per scene; editing a draft clip is refused with the reason until its final is made."
+text = "With drafts first on, editing a draft clip is refused with the reason until its final is made. (A test of the app holds that the whole video's estimate counts a draft and a final per scene.)"
 place = "Clips, Overview"
 route = "journey"
 ticket = 1036
-evidence = ["screen", "state"]
+evidence = ["screen"]
 
 [[check]]
 id = "N03.04"

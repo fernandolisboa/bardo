@@ -1543,6 +1543,9 @@ with the same issue numbers; `cargo test -p xtask` checks that the two match.
   no such character, and in every ad, the plan is asked for as before.
 - The privacy policy says that planning scenes sends what those poses show,
   so Bardo asks you to accept it again before using YouTube (#827).
+- **A refused check is forgotten once you come back from Settings** (#1036):
+  "its key is not saved" stayed under the button after you saved the key or
+  picked another model.
 
 ### A Short's first ten seconds
 

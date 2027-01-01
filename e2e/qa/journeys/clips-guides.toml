@@ -729,29 +729,19 @@ click = { name = "Settings", role = "tabitem" }
 until = [{ shows = { name = "Who does the work", role = "listitem" } }]
 
 [[journey.step]]
-do = "Open the keys"
-click = { name = "Keys and plans", role = "listitem" }
-until = [{ chosen = { name = "Keys and plans", role = "listitem" } }]
-
-[[journey.step]]
-do = "Change OpenAI's key"
-click = { name = "Change", within = { name = "OpenAI", role = "group" }, role = "button" }
-until = [{ shows = { name = "Remove key", role = "button" } }]
+do = "Change Google's key"
+click = { name = "Change: Gemini", role = "button" }
+until = [{ shows = { name = "Remove", role = "button" } }]
 
 [[journey.step]]
 do = "Remove it"
-only_the_picture = "the key goes"
-click = { name = "Remove key", role = "button" }
+click = { name = "Remove", role = "button" }
+until = [{ hides = { name = "Remove", role = "button" } }]
 
 [[journey.step]]
 do = "Go back to the video"
 click = { name = "Videos", role = "tabitem" }
 until = [{ shows = { starts = "4 ·", role = "listitem" } }]
-
-[[journey.step]]
-do = "Pick scene 4"
-click = { starts = "4 ·", role = "listitem" }
-until = [{ chosen = { starts = "4 ·", role = "listitem" } }]
 
 [[journey.step]]
 do = "Make the guide"
@@ -783,11 +773,6 @@ until = [{ shows = { starts = "AI checks: Claude Opus 5.6", role = "button" } }]
 do = "Go back to the video"
 click = { name = "Videos", role = "tabitem" }
 until = [{ shows = { starts = "4 ·", role = "listitem" } }]
-
-[[journey.step]]
-do = "Pick scene 4"
-click = { starts = "4 ·", role = "listitem" }
-until = [{ chosen = { starts = "4 ·", role = "listitem" } }]
 
 [[journey.step]]
 do = "Nothing is missing any more"

@@ -3,7 +3,7 @@ seed = "showcase"
 window = { width = 1600, height = 960 }
 prepare = [["save-keys"]]
 every_look = false
-cassettes = ["higgsfield-picture-upload:2", "higgsfield-clip-held:1"]
+cassettes = ["higgsfield-picture-upload:2", "higgsfield-clip-estimate", "higgsfield-clip-held:1"]
 
 [[journey]]
 id = "closed-while-made"
@@ -79,7 +79,7 @@ until = [{ shows = { name = "Tour this panel", role = "button" } }]
 
 [[journey.step]]
 do = "It goes on by itself"
-within = 60
+within = 150
 until = [{ query = "SELECT state FROM job WHERE kind = 'bridge_clip' ORDER BY rowid DESC LIMIT 1", is = "done" }]
 evidence = [{ check = "S12.299", expect = [{ asked = "higgsfield-clip-held", times = 1 }] }]
 

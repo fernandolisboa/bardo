@@ -3,7 +3,7 @@ seed = "showcase"
 window = { width = 1260, height = 780 }
 prepare = [["save-keys"], ["put", "highlights-kept"], ["save-app-credentials"], ["connect", "all"]]
 every_look = false
-cassettes = ["highlight-posts", "highlight-texts-checked:1"]
+cassettes = ["highlight-posts", "highlight-texts-checked:1", "posts-youtube-channel"]
 
 [[journey]]
 id = "one-checked"
@@ -58,7 +58,7 @@ until = [{ hides = { name = "Take You cannot turn up what you cannot find out", 
 do = "Check the one that is left"
 click = { starts = "Check the texts of 1 video", role = "button" }
 within = 30
-until = [{ query = "SELECT count(*) FROM content_review WHERE kind = 'post_texts'", is = "1" }]
+until = [{ query = "SELECT count(*) FROM content_review WHERE kind = 'post_texts'", is = "10" }]
 evidence = [{ check = "Q796.07", expect = [{ asked = "highlight-texts-checked", times = 1 }] }]
 
 [[journey.step]]
@@ -96,7 +96,7 @@ evidence = [{ check = "Q796.07", expect = [{ shows = { starts = "Check the texts
 do = "Check the three"
 click = { starts = "Check the texts of 3 video", role = "button" }
 within = 40
-until = [{ query = "SELECT count(*) FROM content_review WHERE kind = 'post_texts'", is = "3" }]
+until = [{ query = "SELECT count(*) FROM content_review WHERE kind = 'post_texts'", is = "12" }]
 evidence = [{ check = "Q796.07", expect = [{ query = "SELECT count(*) FROM job WHERE kind = 'content_review'", is = "2" }] }]
 
 [[journey.step]]
@@ -117,7 +117,7 @@ until = [{ shows = { name = "Tour this panel", role = "button" } }]
 [[journey.step]]
 do = "It goes on by itself"
 within = 60
-until = [{ query = "SELECT count(*) FROM content_review WHERE kind = 'post_texts'", is = "4" }]
+until = [{ query = "SELECT count(*) FROM content_review WHERE kind = 'post_texts'", is = "13" }]
 evidence = [{ check = "Q796.07", expect = [{ asked = "highlight-texts-checked", times = 1 }] }]
 
 [[journey.step]]
@@ -139,7 +139,7 @@ until = [{ chosen = { name = "Highlights", nth = 2, role = "tabitem" } }]
 do = "Schedule them"
 click = { name = "Schedule…", role = "button" }
 until = [{ shows = { name = "Review the posts", role = "button" } }]
-evidence = [{ check = "Q796.07", expect = [{ hides = { starts = "Check the texts of 1 video", role = "button" } }] }]
+evidence = [{ check = "Q796.07", expect = [{ query = "SELECT count(*) FROM content_review WHERE kind = 'post_texts'", is = "13" }] }]
 
 [[journey.step]]
 do = "Review the posts"

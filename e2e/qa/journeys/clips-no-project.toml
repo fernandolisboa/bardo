@@ -1,7 +1,7 @@
 about = "The forms and stages of an ad that belong to no project, beside the clips of one (#726)."
 seed = "showcase"
 window = { width = 1260, height = 800 }
-prepare = [["save-keys"]]
+prepare = [["save-keys"], ["put", "angle-for-an-audience"]]
 every_look = false
 
 [[journey]]
@@ -48,4 +48,26 @@ until = [{ shows = { name = "New loose video", role = "button" } }]
 do = "A new ad"
 only_the_picture = "what it advertises is asked"
 click = { name = "New ad…", role = "button" }
+evidence = [{ check = "N01.06" }]
+
+[[journey.step]]
+do = "For its product"
+click = { name = "Orbit Desk Lamp", role = "radiobutton" }
+until = [{ shows = { name = "Approve and start the ad", role = "button" } }]
+evidence = [{ check = "N01.06" }]
+
+[[journey.step]]
+do = "Take the angle"
+click = { name = "Approve and start the ad", nth = 1, role = "button" }
+until = [{ shows = { name = "Start the loose ad", role = "button" } }]
+
+[[journey.step]]
+do = "Start it"
+click = { name = "Start the loose ad", role = "button" }
+until = [{ shows = { name = "Open the video", role = "button" } }]
+
+[[journey.step]]
+do = "Open it"
+click = { name = "Open the video", nth = 1, role = "button" }
+until = [{ shows = { starts = "Brief", role = "tabitem" } }]
 evidence = [{ check = "N01.06" }]

@@ -1383,12 +1383,27 @@ impl ProjectsScreen {
         screen
     }
 
+    #[cfg(test)]
+    pub(crate) fn refuse_checks_for_tests(&mut self, why: Text) {
+        self.check_refused = Some(why);
+        self.guide_refused = Some((0, why));
+    }
+
+    #[cfg(test)]
+    pub(crate) fn checks_refused_for_tests(&self) -> bool {
+        self.check_refused.is_some() || self.guide_refused.is_some()
+    }
+
     /// Re-reads channels and projects (themes approved elsewhere start new
     /// ones), keeping the selection when it still exists.
     pub fn reload(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         self.post_retention = None;
         self.error = None;
         self.notice = None;
+        // A key saved, or another model picked, in Settings is the way out
+        // of these.
+        self.check_refused = None;
+        self.guide_refused = None;
         // Back on the place, a stage opens on what waits by now.
         self.opened_scene.set(None);
         self.channels = self.bardo.read(cx).channels().unwrap_or_default();

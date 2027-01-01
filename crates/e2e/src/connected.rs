@@ -55,7 +55,7 @@ fn identity(network: Network) -> (&'static str, &'static str) {
 pub fn connect(bardo: &mut Bardo, list: &str) -> anyhow::Result<Value> {
     let db = Database::open(&DataPaths::local_default()?.database)?;
     let secrets = bardo_storage::platform_connection_secrets()?;
-    let (owner, now) = (bardo.profile().id, bardo_domain::now());
+    let (owner, now) = (bardo.profile().id, std::time::SystemTime::now());
     let networks: Vec<Network> = Network::sign_in_networks()
         .into_iter()
         .filter(|network| list == "all" || list.split(',').any(|one| one == network.code()))

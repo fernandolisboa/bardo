@@ -101,6 +101,46 @@ path = "/v1/speech-to-text"
 answer = "e2e/qa/cassettes/answers/heard-last-minutes.json"
 
 [[cassette]]
+id = "heard-club-held"
+call = "ElevenLabs hears a source in 40 seconds, and the queue waits for it"
+origin = "written"
+capture = false
+why_not_captured = "written for the journeys; the capture run has the same call from the live provider"
+
+[[cassette.step]]
+method = "POST"
+host = "api.elevenlabs.io"
+path = "/v1/speech-to-text"
+answer = "e2e/qa/cassettes/answers/heard-club.json"
+wait_ms = 40000
+
+[[cassette]]
+id = "heard-hour-held"
+call = "ElevenLabs hears the first hour of two in 40 seconds, and the queue waits for it"
+origin = "written"
+capture = false
+why_not_captured = "written for the journeys; the capture run has the same call from the live provider"
+
+[[cassette.step]]
+method = "POST"
+host = "api.elevenlabs.io"
+path = "/v1/speech-to-text"
+answer = "e2e/qa/cassettes/answers/heard-hour.json"
+wait_ms = 40000
+
+[[cassette.step]]
+method = "POST"
+host = "api.elevenlabs.io"
+path = "/v1/speech-to-text"
+answer = "e2e/qa/cassettes/answers/heard-second-hour.json"
+
+[[cassette.step]]
+method = "POST"
+host = "api.elevenlabs.io"
+path = "/v1/speech-to-text"
+answer = "e2e/qa/cassettes/answers/heard-last-minutes.json"
+
+[[cassette]]
 id = "heard-hour-slowly"
 call = "ElevenLabs hears an hour in 12 seconds, and the next one when it is asked for"
 origin = "written"
@@ -317,6 +357,14 @@ body = { "/output_config/format/schema/properties/highlights" = { present = true
 answer = "e2e/qa/cassettes/answers/claude-said.json"
 media = { file = "e2e/qa/cassettes/texts/found-by-the-hour-3.json", at = "/content/0/text" }
 
+[[cassette.step]]
+method = "POST"
+host = "api.anthropic.com"
+path = "/v1/messages"
+body = { "/output_config/format/schema/properties/highlights" = { present = true } }
+answer = "e2e/qa/cassettes/answers/claude-said.json"
+media = { file = "e2e/qa/cassettes/texts/found-by-the-hour-4.json", at = "/content/0/text" }
+
 [[cassette]]
 id = "found-before-closing"
 call = "Claude looks for highlights in the first of two hours, and Bardo is closed while the second is on its way"
@@ -348,6 +396,14 @@ path = "/v1/messages"
 body = { "/output_config/format/schema/properties/highlights" = { present = true } }
 answer = "e2e/qa/cassettes/answers/claude-said.json"
 media = { file = "e2e/qa/cassettes/texts/found-before-closing-3.json", at = "/content/0/text" }
+
+[[cassette.step]]
+method = "POST"
+host = "api.anthropic.com"
+path = "/v1/messages"
+body = { "/output_config/format/schema/properties/highlights" = { present = true } }
+answer = "e2e/qa/cassettes/answers/claude-said.json"
+media = { file = "e2e/qa/cassettes/texts/found-before-closing-4.json", at = "/content/0/text" }
 
 [[cassette]]
 id = "finding-refused"

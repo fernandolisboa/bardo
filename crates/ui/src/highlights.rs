@@ -1627,13 +1627,15 @@ impl HighlightsScreen {
         self.toggle_playing(cx);
     }
 
-    /// Whether the form of a new source is open, and what the screen says.
+    /// Whether a file was read for the form of a new source (one that does
+    /// not exist is refused there), and what the screen says.
+    #[cfg(test)]
     pub(crate) fn form_for_tests(&self) -> (bool, Option<Text>) {
         let said = self.notice.as_ref().and_then(|notice| match notice {
             Notice::Problem(text) => Some(*text),
             _ => None,
         });
-        (self.form.id().is_none() && self.reading, said)
+        (self.form.id().is_none() && self.error.is_some(), said)
     }
 
     /// How many moments of the source shown wait for a decision.
