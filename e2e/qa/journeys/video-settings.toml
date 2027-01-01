@@ -1,0 +1,170 @@
+# Each choice of *Video settings* is kept at once, and the facts of the header
+# behind it follow: most of them are read on the button that holds the rest.
+about = "The settings of a video, changed one at a time over its screen"
+seed = "showcase"
+every_look = false
+window = { width = 1600, height = 960 }
+
+[[journey]]
+id = "settings-change"
+about = "Changes the narrator, the length, the style, the format and the mode"
+
+[[journey.step]]
+do = "Open Videos"
+click = { name = "Videos", role = "tabitem" }
+until = [{ shows = { name = "New video", role = "button" } }]
+
+[[journey.step]]
+do = "Open the video"
+click = { name = "The probe that never came back", role = "button" }
+until = [{ shows = { starts = "Scenes · ", role = "tabitem" } }]
+
+[[journey.step]]
+do = "See the facts put away"
+hover = { contains = " more: ", role = "button" }
+until = [{ shows = { role = "tooltip" } }]
+evidence = [{ check = "S12.285" }]
+
+[[journey.step]]
+do = "Click the narrator among the facts"
+click = { starts = "Narrator: ", role = "button" }
+until = [{ shows = { name = "Narrator", role = "combobox" } }]
+evidence = [{ check = "S12.285" }]
+
+[[journey.step]]
+do = "Open Narrator"
+click = { name = "Narrator", role = "combobox" }
+until = [{ shows = { name = "Dramatic Storyteller (en-US)", role = "text" } }]
+
+[[journey.step]]
+do = "Pick “Dramatic Storyteller (en-US)”"
+click = { name = "Dramatic Storyteller (en-US)", role = "text" }
+until = [{ shows = { contains = "Narrator: Dramatic Storyteller", role = "button" } }]
+evidence = [
+    { check = "S12.285", expect = [
+        { shows = { contains = "Narrator: Dramatic Storyteller", role = "button" } },
+    ] },
+]
+
+[[journey.step]]
+do = "Open Length"
+click = { name = "Length", role = "combobox" }
+until = [{ shows = { name = "1 minute", role = "text" } }]
+
+[[journey.step]]
+do = "Pick “1 minute”"
+click = { name = "1 minute", role = "text" }
+until = [{ shows = { contains = "Length: 1 minute", role = "button" } }]
+evidence = [
+    { check = "S12.285", expect = [
+        { shows = { contains = "Length: 1 minute", role = "button" } },
+    ] },
+]
+
+[[journey.step]]
+do = "Open Visual style"
+click = { name = "Visual style", role = "combobox" }
+until = [{ shows = { name = "Anime", role = "text" } }]
+
+[[journey.step]]
+do = "Pick “Anime”"
+click = { name = "Anime", role = "text" }
+until = [{ shows = { contains = "Visual style: Anime", role = "button" } }]
+evidence = [
+    { check = "S12.285", expect = [
+        { shows = { contains = "Visual style: Anime", role = "button" } },
+    ] },
+]
+
+[[journey.step]]
+do = "Open Format"
+click = { name = "Format", role = "combobox" }
+until = [{ shows = { name = "Long", role = "text" } }]
+
+[[journey.step]]
+do = "Pick “Long”"
+click = { name = "Long", role = "text" }
+until = [{ shows = { contains = "Format: Long", role = "button" } }]
+evidence = [
+    { check = "S12.285", expect = [
+        { shows = { contains = "Format: Long", role = "button" } },
+    ] },
+]
+
+[[journey.step]]
+do = "Open Mode"
+click = { name = "Mode", role = "combobox" }
+until = [{ shows = { starts = "Economy · ", role = "text" } }]
+
+[[journey.step]]
+do = "Go down to Economy"
+press = "down"
+only_the_picture = "the next one is marked"
+
+[[journey.step]]
+do = "Take it"
+press = "enter"
+until = [{ shows = { contains = "Mode: Economy", role = "button" } }]
+evidence = [
+    { check = "S12.285", expect = [
+        { shows = { contains = "Mode: Economy", role = "button" } },
+    ] },
+]
+
+[[journey.step]]
+do = "Close it"
+click = { name = "Close", role = "button" }
+until = [{ hides = { name = "Narrator", role = "combobox" } }]
+evidence = [
+    { check = "S12.285", expect = [
+        { hides = { name = "Narrator", role = "combobox" } },
+    ] },
+]
+
+[[journey.step]]
+do = "See the facts put away"
+hover = { contains = " more: ", role = "button" }
+until = [{ shows = { role = "tooltip" } }]
+evidence = [{ check = "S12.285" }]
+
+[[journey]]
+id = "settings-escape"
+about = "Opens it by the pencil, and closes a list and then the popup with Esc"
+
+[[journey.step]]
+do = "Open Videos"
+click = { name = "Videos", role = "tabitem" }
+until = [{ shows = { name = "New video", role = "button" } }]
+
+[[journey.step]]
+do = "Open the video"
+click = { name = "The probe that never came back", role = "button" }
+until = [{ shows = { starts = "Scenes · ", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Press the pencil"
+click = { name = "Edit", role = "button", nth = 1 }
+until = [{ shows = { name = "Narrator", role = "combobox" } }]
+evidence = [{ check = "S12.285" }]
+
+[[journey.step]]
+do = "Open Visual style"
+click = { name = "Visual style", role = "combobox" }
+until = [{ shows = { name = "Film noir", role = "text" } }]
+evidence = [{ check = "S12.285" }]
+
+[[journey.step]]
+do = "Press Esc"
+press = "escape"
+until = [{ hides = { name = "Film noir", role = "text" } }]
+evidence = [
+    { check = "S12.285", expect = [
+        { shows = { name = "Narrator", role = "combobox" } },
+    ] },
+]
+
+[[journey.step]]
+do = "Press Esc again"
+press = "escape"
+until = [{ hides = { name = "Narrator", role = "combobox" } }]
+evidence = [{ check = "S12.285" }]

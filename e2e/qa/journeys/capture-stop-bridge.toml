@@ -1,0 +1,191 @@
+# A bridge's job behaves as a clip's: Higgsfield cancels only what it has not
+# started. Every answer is a recording.
+about = "An AI bridge cancelled in Jobs: still in the queue, and already being made"
+seed = "showcase"
+prepare = [["save-keys"], ["proxies"], ["wait-jobs"]]
+cassettes = ["higgsfield-picture-upload:4", "higgsfield-clip-estimate", "higgsfield-bridge-queued:1", "higgsfield-bridge-kept:1"]
+every_look = false
+window = { width = 1600, height = 960 }
+minutes = 20
+
+[[journey]]
+id = "bridge-in-the-queue"
+about = "Cancels a bridge Higgsfield has not started"
+
+[[journey.step]]
+do = "Open Videos"
+click = { name = "Videos", role = "tabitem" }
+until = [{ shows = { name = "New video", role = "button" } }]
+
+[[journey.step]]
+do = "Open the video"
+click = { name = "The probe that never came back", role = "button" }
+until = [{ shows = { starts = "Edit · ", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open the editor"
+click = { starts = "Edit · ", role = "tabitem" }
+within = 40
+until = [{ shows = { name = "Review & render", role = "button" } }]
+
+[[journey.step]]
+do = "Pick the scene after the cut"
+click = { name = "Scene 2", role = "listitem", at = [0.5, 0.5] }
+until = [{ chosen = { name = "Scene 2", role = "listitem" } }]
+
+[[journey.step]]
+do = "Smooth its cut"
+click = { name = "Smooth with AI", role = "button" }
+until = [{ shows = { starts = "Make bridge", role = "button" } }]
+
+[[journey.step]]
+do = "Go down the panel"
+wheel = { over = { name = "Kling 3.0 Standard", role = "radiobutton" }, notches = -8 }
+only_the_picture = "the button comes into view"
+
+[[journey.step]]
+do = "Make the bridge"
+click = { starts = "Make bridge", role = "button" }
+until = [{ shows = { name = "Continue anyway", role = "button" } }]
+
+[[journey.step]]
+do = "Go down to the question"
+wheel = { over = { name = "Note for the model (optional)", role = "edit" }, notches = -12 }
+only_the_picture = "the question comes into view"
+
+[[journey.step]]
+do = "Say yes past the cap"
+click = { name = "Continue anyway", role = "button" }
+within = 60
+until = [{ asked = "higgsfield-bridge-queued", times = 1 }]
+
+[[journey.step]]
+do = "Go back to the video"
+click = { name = "Videos", role = "button" }
+until = [{ shows = { name = "Jobs", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open Jobs"
+click = { name = "Jobs", role = "tabitem" }
+until = [{ shows = { name = "Tour this panel", role = "button" } }]
+evidence = [{ check = "Q291.07" }]
+
+[[journey.step]]
+do = "Ask to cancel it"
+click = { name = "Cancel", role = "button", nth = 1 }
+until = [{ shows = { name = "Cancel the job", role = "button" } }]
+evidence = [{ check = "Q291.07" }]
+
+[[journey.step]]
+do = "Cancel it"
+click = { name = "Cancel the job", role = "button" }
+within = 40
+until = [
+    { query = "SELECT state || ' ' || (leased_by IS NULL) FROM job WHERE kind = 'bridge_clip' ORDER BY rowid DESC LIMIT 1", is = "cancelled 1" },
+    { hides = { name = "Cancel the job", role = "button" } },
+    { query = "SELECT count(*) FROM cost_record WHERE job_id IN (SELECT id FROM job WHERE kind = 'bridge_clip')", is = "0" },
+]
+evidence = [
+    { check = "Q291.07", expect = [
+        { query = "SELECT count(*) FROM cost_record WHERE job_id IN (SELECT id FROM job WHERE kind = 'bridge_clip')", is = "0" },
+    ] },
+]
+
+[[journey.step]]
+do = "Close Jobs"
+click = { name = "Jobs", role = "tabitem" }
+until = [{ hides = { name = "Tour this panel", role = "button" } }]
+
+[[journey]]
+id = "bridge-being-made"
+about = "Cancels one Higgsfield has started, and tries it again"
+
+[[journey.step]]
+do = "Open Videos"
+click = { name = "Videos", role = "tabitem" }
+until = [{ shows = { name = "New video", role = "button" } }]
+
+[[journey.step]]
+do = "Open the video"
+click = { name = "The probe that never came back", role = "button" }
+until = [{ shows = { starts = "Edit · ", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open the editor"
+click = { starts = "Edit · ", role = "tabitem" }
+within = 40
+until = [{ shows = { name = "Review & render", role = "button" } }]
+
+[[journey.step]]
+do = "Pick the scene after the cut"
+click = { name = "Scene 4", role = "listitem", at = [0.5, 0.5] }
+until = [{ chosen = { name = "Scene 4", role = "listitem" } }]
+
+[[journey.step]]
+do = "Smooth its cut"
+click = { name = "Smooth with AI", role = "button" }
+until = [{ shows = { starts = "Make bridge", role = "button" } }]
+
+[[journey.step]]
+do = "Go down the panel"
+wheel = { over = { name = "Kling 3.0 Standard", role = "radiobutton" }, notches = -8 }
+only_the_picture = "the button comes into view"
+
+[[journey.step]]
+do = "Make the bridge"
+click = { starts = "Make bridge", role = "button" }
+until = [{ shows = { name = "Continue anyway", role = "button" } }]
+
+[[journey.step]]
+do = "Go down to the question"
+wheel = { over = { name = "Note for the model (optional)", role = "edit" }, notches = -12 }
+only_the_picture = "the question comes into view"
+
+[[journey.step]]
+do = "Say yes past the cap"
+click = { name = "Continue anyway", role = "button" }
+within = 60
+until = [{ asked = "higgsfield-bridge-kept", times = 1 }]
+
+[[journey.step]]
+do = "Go back to the video"
+click = { name = "Videos", role = "button" }
+until = [{ shows = { name = "Jobs", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open Jobs"
+click = { name = "Jobs", role = "tabitem" }
+until = [{ shows = { name = "Tour this panel", role = "button" } }]
+evidence = [{ check = "Q291.07" }]
+
+[[journey.step]]
+do = "Ask to cancel it"
+click = { name = "Cancel", role = "button", nth = 1 }
+until = [{ shows = { name = "Cancel the job", role = "button" } }]
+evidence = [{ check = "Q291.07" }]
+
+[[journey.step]]
+do = "Cancel it"
+click = { name = "Cancel the job", role = "button" }
+within = 40
+until = [
+    { query = "SELECT state || ' ' || (leased_by IS NULL) FROM job WHERE kind = 'bridge_clip' ORDER BY rowid DESC LIMIT 1", is = "cancelled 1" },
+    { hides = { name = "Cancel the job", role = "button" } },
+]
+evidence = [
+    { check = "Q291.07", expect = [
+        { query = "SELECT count(*) FROM cost_record WHERE job_id IN (SELECT id FROM job WHERE kind = 'bridge_clip')", is = "1" },
+    ] },
+]
+
+[[journey.step]]
+do = "Try it again"
+click = { name = "Retry", role = "button", nth = 1 }
+within = 120
+until = [{ query = "SELECT state FROM job WHERE kind = 'bridge_clip' ORDER BY rowid DESC LIMIT 1", is = "done" }]
+evidence = [
+    { check = "Q291.07", expect = [
+        { asked = "higgsfield-bridge-kept", times = 1 },
+        { query = "SELECT count(*) FROM cost_record WHERE job_id IN (SELECT id FROM job WHERE kind = 'bridge_clip')", is = "1" },
+    ] },
+]

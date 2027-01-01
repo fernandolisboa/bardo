@@ -687,6 +687,10 @@ as versões anteriores estão só no `CHANGELOG.md`.
 - **Um modelo que falta não é mais culpa do ffmpeg** (#1019): quando o
   modelo que lê a profundidade das imagens, ou o rosto no visual de um
   narrador, falta ou não roda, a tarefa agora diz isso e o que fazer.
+- **Uma tarefa cancelada a tempo não fica mais com preço** (#1073): um
+  clipe ou uma ponte que o provedor cancelou antes de começar não custa
+  nada, mas a linha em **Encerradas** podia continuar mostrando o preço do
+  pedido.
 
 ### Configurações
 

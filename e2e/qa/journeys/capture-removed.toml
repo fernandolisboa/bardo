@@ -1,0 +1,182 @@
+# A recording of some minutes, `../recordings/short.mp4` over and over, whose
+# capture is removed twice: while its light copy is being made, and while it
+# plays from it. Nothing of it may stay in the video's folder.
+about = "A capture removed while its recording plays, and while it is made ready"
+seed = "empty"
+prepare = [["save-keys"], ["seed-capture"]]
+cassettes = ["elevenlabs-capture-short:2"]
+every_look = false
+window = { width = 1260, height = 780 }
+minutes = 25
+
+[[journey]]
+id = "removed-while-copied"
+about = "Removes a capture while the light copy of its recording is being made"
+
+[[journey.step]]
+do = "Close Bardo"
+bardo = "close"
+
+[[journey.step]]
+do = "Make a recording of some minutes"
+harness = ["long-recording", "{repository}/e2e/qa/recordings/short.mp4", "{work}/long.mp4"]
+
+[[journey.step]]
+do = "Open it again"
+bardo = "open"
+until = [{ shows = { name = "Videos", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open Videos"
+click = { name = "Videos", role = "tabitem" }
+until = [{ shows = { name = "New video", role = "button" } }]
+
+[[journey.step]]
+do = "Open the video"
+click = { name = "One quiet light", role = "button" }
+until = [{ shows = { name = "Import capture", role = "button" } }]
+
+[[journey.step]]
+do = "Ask for a file"
+click = { name = "Import capture", role = "button" }
+only_the_picture = "Windows' own file window opens over it"
+
+[[journey.step]]
+do = "Choose the recording"
+choose_file = "{work}/long.mp4"
+within = 60
+until = [{ shows = { name = "This recording shows only me.", role = "checkbox" } }]
+
+[[journey.step]]
+do = "Say who it shows"
+click = { name = "This recording shows only me.", role = "checkbox" }
+until = [{ chosen = { name = "This recording shows only me.", role = "checkbox" } }]
+
+[[journey.step]]
+do = "Import it"
+click = { starts = "Import this capture", role = "button" }
+within = 180
+until = [
+    { asked = "elevenlabs-capture-short", times = 1 },
+    { query = "SELECT state FROM job WHERE kind = 'capture' ORDER BY rowid DESC LIMIT 1", is = "done" },
+    { shows = { name = "Capture · 1 take", role = "tabitem" } },
+]
+
+[[journey.step]]
+do = "Open Capture"
+click = { name = "Capture · 1 take", role = "tabitem" }
+within = 30
+until = [
+    { shows = { name = "Take 1", role = "group" } },
+    { query = "SELECT state FROM job WHERE kind = 'proxies' AND payload LIKE '%\"capture\":\"%' ORDER BY rowid DESC LIMIT 1", is = "running" },
+    { file = "{projects}/**/capture-*" },
+]
+evidence = [{ check = "Q972.03" }]
+
+[[journey.step]]
+do = "Ask to remove the capture"
+click = { name = "Remove capture", role = "button" }
+until = [{ shows = { name = "Keep it", role = "button" } }]
+
+[[journey.step]]
+do = "Remove it"
+click = { name = "Remove capture", role = "button" }
+within = 30
+until = [{ query = "SELECT count(*) FROM capture", is = "0" }, { hides = { name = "Capture · 1 take", role = "tabitem" } }]
+evidence = [{ check = "Q972.03", video = true, since = 2 }]
+
+[[journey.step]]
+do = "Wait for the copy to end"
+within = 300
+until = [
+    { query = "SELECT count(*) FROM job WHERE kind = 'proxies' AND state IN ('queued', 'running')", is = "0" },
+    { no_file = "{projects}/**/capture-*" },
+    { no_file = "{projects}/**/proxy-capture-*" },
+    { no_file = "{projects}/**/peaks-capture-*" },
+]
+evidence = [
+    { check = "Q972.03", expect = [
+        { no_file = "{projects}/**/capture-*" },
+        { no_file = "{projects}/**/proxy-capture-*" },
+        { no_file = "{projects}/**/peaks-capture-*" },
+    ] },
+]
+
+[[journey]]
+id = "removed-while-playing"
+about = "Removes a capture while its recording plays"
+
+[[journey.step]]
+do = "Open Videos"
+click = { name = "Videos", role = "tabitem" }
+until = [{ shows = { name = "New video", role = "button" } }]
+
+[[journey.step]]
+do = "Open the video"
+click = { name = "One quiet light", role = "button" }
+until = [{ shows = { starts = "Narration · ", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open Narration"
+click = { starts = "Narration · ", role = "tabitem" }
+until = [{ shows = { name = "Import capture", role = "button" } }]
+
+[[journey.step]]
+do = "Ask for a file"
+click = { name = "Import capture", role = "button" }
+only_the_picture = "Windows' own file window opens over it"
+
+[[journey.step]]
+do = "Choose the recording"
+choose_file = "{work}/long.mp4"
+within = 60
+until = [{ shows = { name = "This recording shows only me.", role = "checkbox" } }]
+
+[[journey.step]]
+do = "Say who it shows"
+click = { name = "This recording shows only me.", role = "checkbox" }
+until = [{ chosen = { name = "This recording shows only me.", role = "checkbox" } }]
+
+[[journey.step]]
+do = "Import it"
+click = { starts = "Import this capture", role = "button" }
+within = 180
+until = [
+    { asked = "elevenlabs-capture-short", times = 1 },
+    { query = "SELECT state FROM job WHERE kind = 'capture' ORDER BY rowid DESC LIMIT 1", is = "done" },
+    { shows = { name = "Capture · 1 take", role = "tabitem" } },
+]
+
+[[journey.step]]
+do = "Open Capture and wait for the recording"
+click = { name = "Capture · 1 take", role = "tabitem" }
+within = 300
+until = [
+    { shows = { name = "Your recording", role = "slider" } },
+    { file = "{projects}/**/proxy-capture-*" },
+    { file = "{projects}/**/peaks-capture-*" },
+]
+
+[[journey.step]]
+do = "Play it"
+click = { name = "Play", role = "button", nth = 1 }
+until = [{ shows = { name = "Pause", role = "button" } }]
+evidence = [{ check = "Q972.03", video = true }]
+
+[[journey.step]]
+do = "Ask to remove the capture"
+click = { name = "Remove capture", role = "button" }
+until = [{ shows = { name = "Keep it", role = "button" } }]
+
+[[journey.step]]
+do = "Remove it"
+click = { name = "Remove capture", role = "button" }
+within = 30
+until = [{ query = "SELECT count(*) FROM capture", is = "0" }, { hides = { name = "Capture · 1 take", role = "tabitem" } }]
+evidence = [
+    { check = "Q972.03", video = true, since = 2, expect = [
+        { no_file = "{projects}/**/capture-*" },
+        { no_file = "{projects}/**/proxy-capture-*" },
+        { no_file = "{projects}/**/peaks-capture-*" },
+    ] },
+]

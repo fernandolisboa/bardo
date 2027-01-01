@@ -199,6 +199,30 @@ def empty(folder):
     raise SystemExit(f"{folder} does not go: is a Bardo of an earlier run still open on it?")
 
 
+class Adopted:
+    """A process this one did not start, asked as `Popen` is."""
+    def __init__(self, pid):
+        self.pid, self.returncode = pid, None
+
+    def poll(self):
+        try:
+            state = Path(f"/proc/{self.pid}/stat").read_text().rsplit(")", 1)[1].split()[0]
+        except OSError:
+            state = "Z"
+        return 0 if state == "Z" else None
+
+    def wait(self, timeout=20):
+        until = time.time() + timeout
+        while self.poll() is None:
+            if time.time() > until:
+                raise subprocess.TimeoutExpired("bardo", timeout)
+            time.sleep(0.05)
+        return 0
+
+    def kill(self):
+        os.kill(self.pid, 9)
+
+
 class Player:
     def __init__(self, options, run):
         self.options, self.run = options, run
@@ -224,10 +248,12 @@ class Player:
         """As `Stage.Set`, with the seed kept between tries."""
         run, kept = self.run, self.options.work / "seeds"
         key = re.sub(r"[^a-z0-9]+", "-", json.dumps([run["seed"], run["prepare"]]).lower()).strip("-")[:150]
+        bare = kept / f"{self.options.home.name}-bare.tar"
+        states = max((one.stat().st_mtime for one in (REPOSITORY / "e2e/qa/states").rglob("*")), default=0)
         program = max((self.program / name).stat().st_mtime for name in ("bardo", "bardo-e2e"))
         empty(self.home)
         seed = kept / f"{self.options.home.name}-{key}.tar"
-        if not seed.exists() or seed.stat().st_mtime < program:
+        if not seed.exists() or seed.stat().st_mtime < max(program, states):
             kept.mkdir(parents=True, exist_ok=True)
             # Paths in the database are whole, so a seed is made where it is used.
             place, home = self.options.home, self.home
@@ -237,8 +263,11 @@ class Player:
             (place / "config/user-dirs.dirs").write_text('XDG_DOCUMENTS_DIR="$HOME/Documents"\nXDG_VIDEOS_DIR="$HOME/Videos"\n')
             if run["seed"] != "first-start":
                 self.command("cassettes", "pack", str(self.cassettes), *run["cassettes"])
-                if run["seed"] == "showcase":
+                if run["seed"] == "showcase" and bare.exists() and bare.stat().st_mtime > program:
+                    subprocess.run(["tar", "-xf", bare, "-C", place], check=True)
+                elif run["seed"] == "showcase":
                     self.command("seed-showcase")
+                    subprocess.run(["tar", "-cf", bare, "-C", place, "."], check=True)
                 for command in run["prepare"]:
                     self.command(*command)
             shutil.rmtree(self.cassettes, ignore_errors=True)
@@ -260,7 +289,7 @@ class Player:
                         BARDO_QA_CASSETTES=str(self.cassettes), BARDO_QA_SECRETS=str(home / "secrets.json"))
 
     def fill(self, text):
-        places = {"{exports}": self.home / "Videos/Bardo", "{data}": self.home / "data/Bardo Dev", "{projects}": self.home / "Documents/Bardo Dev",
+        places = {"{exports}": self.home / "Videos/Bardo", "{data}": self.home / "data/Bardo Dev", "{local}": self.home / "data/Bardo Dev", "{projects}": self.home / "Documents/Bardo Dev",
                   "{work}": self.home / "work", "{repository}": REPOSITORY}
         for name, place in places.items():
             text = str(text).replace(name, str(place))
@@ -288,6 +317,26 @@ class Player:
         if self.bardo:
             raise Stop("Bardo is open already")
         self.bardo = subprocess.Popen([self.program / "bardo"], env=self.env, cwd=self.home, stdout=open(self.home / "bardo.log", "a"), stderr=subprocess.STDOUT)
+        self.opened()
+
+    def again(self):
+        """The Bardo that started itself again, as after a restore."""
+        if self.bardo:
+            raise Stop("Bardo is open already")
+        until, program = time.time() + 30, str(self.program / "bardo")
+        while time.time() < until and not self.bardo:
+            for place in Path("/proc").glob("[0-9]*"):
+                try:
+                    if os.readlink(place / "exe") == program and f"HOME={self.home}".encode() in (place / "environ").read_bytes().split(b"\0"):
+                        self.bardo = Adopted(int(place.name))
+                except OSError:
+                    pass
+            time.sleep(0.1)
+        if not self.bardo:
+            raise Stop("Bardo did not start again within 30 s")
+        self.opened()
+
+    def opened(self):
         self.tree = Tree(self.bardo.pid)
         until = time.time() + 40
         while not (found := self.x("search", "--onlyvisible", "--pid", self.bardo.pid).split()):
@@ -399,7 +448,7 @@ class Player:
         x, y = node.middle(at)
         width, height = self.size
         top, bottom = 200, height - 90
-        if top <= y < bottom or node.type == "MenuItem" or 0 <= y < 32:
+        if top <= y < bottom or node.type == "MenuItem" or (0 <= node.y and node.y + node.h <= 32):
             return x, y
         self.point(min(max(x, 4), width - 4), height // 2)
         time.sleep(0.1)
@@ -488,6 +537,8 @@ class Player:
             self.command(*step["harness"])
         elif step.get("bardo") == "open":
             self.open()
+        elif step.get("bardo") == "again":
+            self.again()
         elif step.get("bardo") == "kill":
             self.kill()
         elif step.get("bardo") == "close":
@@ -498,8 +549,23 @@ class Player:
                 except subprocess.TimeoutExpired:
                     raise Stop("Bardo did not close within 20 s") from None
                 self.bardo = None
-        elif step.get("choose_file") or step.get("places"):
-            raise Cannot("Windows' own file window and scan codes are for the Windows runner")
+        elif step.get("choose_file"):
+            self.choose(self.fill(step["choose_file"]))
+        elif step.get("places"):
+            raise Cannot("scan codes are for the Windows runner")
+
+    def choose(self, path):
+        """Answers the file window, which `portal.py` stands in for."""
+        answer = Path(os.environ["BARDO_QA_CHOSEN"])
+        window, until = answer.with_suffix(".open"), time.time() + 10
+        while not window.exists():
+            if time.time() > until:
+                raise Stop("no file window is open")
+            self.jog()
+            time.sleep(0.1)
+        answer.write_text(path)
+        while window.exists() and time.time() < until:
+            time.sleep(0.05)
 
     # Reading
 
@@ -518,9 +584,6 @@ class Player:
         if condition.get("file"):
             files = glob.glob(self.fill(condition["file"]), recursive=True)
             return bool(files) and (condition.get("holds") is None or any(self.told(condition, Path(one).read_text()) for one in files)), f"no file {condition['file']}"
-        if condition.get("no_file"):
-            files = glob.glob(self.fill(condition["no_file"]), recursive=True)
-            return not files, f"{files[0] if files else None} is still there"
         if condition.get("asked"):
             times = self.asked(condition["asked"]) - self.before.get(condition["asked"], 0)
             return times == condition["times"] if condition.get("times") is not None else times > 0, f"{condition['asked']} was asked {times} times"

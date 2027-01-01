@@ -14,9 +14,9 @@
 //! - "Day Sky": a second project, empty, to switch to.
 //! - The Higgsfield plan, signed in with a made-up session.
 //!
-//! `capture-scenes` and `expire-staged` change that data between two starts
-//! of Bardo, where a journey cannot reach; `large-picture` makes a file too
-//! large to keep here.
+//! `capture-scenes`, `expire-staged` and `recording-away` change that data
+//! between two starts of Bardo, where a journey cannot reach;
+//! `large-picture` and `long-recording` make files too large to keep here.
 
 use std::path::Path;
 use std::time::{Duration, SystemTime};
@@ -128,12 +128,7 @@ pub fn seed_capture(bardo: &Bardo, paths: &DataPaths) -> anyhow::Result<Value> {
 pub fn capture_scenes(bardo: &Bardo, paths: &DataPaths, title: &str) -> anyhow::Result<Value> {
     let db = Database::open(&paths.database)?;
     let now = SystemTime::now();
-    let mut named = None;
-    for channel in bardo.channels()? {
-        let videos = ThemeRepository::projects(&db, channel.id)?;
-        named = named.or(videos.into_iter().find(|video| video.title == title));
-    }
-    let video = named.with_context(|| format!("no video is called {title}"))?;
+    let video = video_called(bardo, &db, title)?;
     let narration =
         NarrationRepository::narration(&db, video.id)?.context("the video's narration")?;
     let template = bardo
@@ -151,6 +146,61 @@ pub fn capture_scenes(bardo: &Bardo, paths: &DataPaths, title: &str) -> anyhow::
     )?;
     db.save_scene_plan(&plan)?;
     Ok(json!({ "scenes": plan.scenes().len() }))
+}
+
+fn video_called(bardo: &Bardo, db: &Database, title: &str) -> anyhow::Result<VideoProject> {
+    for channel in bardo.channels()? {
+        let mut videos = ThemeRepository::projects(db, channel.id)?.into_iter();
+        if let Some(video) = videos.find(|video| video.title == title) {
+            return Ok(video);
+        }
+    }
+    bail!("no video is called {title}")
+}
+
+/// Gives the recording of the video called `title` another name in the
+/// video's folder, as a user may in Explorer, or with `back` its own again.
+pub fn recording_away(
+    bardo: &Bardo,
+    paths: &DataPaths,
+    title: &str,
+    back: bool,
+) -> anyhow::Result<Value> {
+    let db = Database::open(&paths.database)?;
+    let video = video_called(bardo, &db, title)?;
+    let capture = CaptureRepository::capture(&db, video.id)?.context("the video's capture")?;
+    let here = bardo.video_folder(video.id).join(&capture.video_file);
+    let away = here.with_file_name("my recording, renamed.mp4");
+    let (from, to) = if back { (away, here) } else { (here, away) };
+    std::fs::rename(&from, &to)
+        .with_context(|| format!("renaming {} to {}", from.display(), to.display()))?;
+    Ok(json!({ "now": to.file_name().map(|name| name.to_string_lossy()) }))
+}
+
+/// Plays the recording `from` over and over into `out`, for at least three
+/// minutes: one whose light copy takes a while to make.
+pub fn long_recording(from: &Path, out: &Path) -> anyhow::Result<Value> {
+    const SECONDS: u32 = 200;
+    if let Some(folder) = out.parent() {
+        std::fs::create_dir_all(folder)?;
+    }
+    let from = from.to_str().context("the recording's path")?;
+    let seconds = SECONDS.to_string();
+    make(
+        &ffmpeg()?,
+        &[
+            "-stream_loop",
+            "-1",
+            "-i",
+            from,
+            "-t",
+            &seconds,
+            "-c",
+            "copy",
+        ],
+        out,
+    )?;
+    Ok(json!({ "seconds": SECONDS }))
 }
 
 /// Writes a PNG over the 50 MB a take's set may have at `out`: a small

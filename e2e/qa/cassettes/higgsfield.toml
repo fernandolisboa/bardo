@@ -217,3 +217,79 @@ host = "cdn.higgsfield.example"
 path = "/output/d7e6c0f3.mp4"
 answer = "crates/ai/tests/fixtures/higgsfield/download-clip.http"
 media = { file = "e2e/qa/cassettes/media/clip-8s-wide.mp4" }
+
+# Two AI bridges cancelled in Jobs (#291): one Higgsfield has not started,
+# and one it has.
+
+[[cassette]]
+id = "higgsfield-bridge-queued"
+call = "Higgsfield Kling clip between two frames, cancelled while queued"
+origin = "written"
+capture = false
+why_not_captured = "a cancel lands on a queued or a started request by chance: a live call cannot be made to do either"
+
+[[cassette.step]]
+method = "POST"
+host = "api.higgsfield.ai"
+path = "/kling-video/v3.0/{tier}/image-to-video"
+body = { "/last_image_url" = { present = true } }
+answer = "e2e/qa/cassettes/answers/higgsfield-bridge-queued.json"
+
+[[cassette.step]]
+method = "GET"
+host = "api.higgsfield.ai"
+path = "/requests/5b1e0c52-2f0a-4c0e-9a53-1d2a7c3e9001/status"
+answer = "e2e/qa/cassettes/answers/higgsfield-bridge-queued.json"
+many = true
+
+[[cassette.step]]
+method = "POST"
+host = "api.higgsfield.ai"
+path = "/requests/5b1e0c52-2f0a-4c0e-9a53-1d2a7c3e9001/cancel"
+answer = "crates/ai/tests/fixtures/higgsfield/cancel-accepted.http"
+
+[[cassette]]
+id = "higgsfield-bridge-kept"
+call = "Higgsfield Kling clip between two frames, cancelled once it runs: it is kept, and fetched later"
+origin = "written"
+capture = false
+why_not_captured = "a cancel lands on a queued or a started request by chance: a live call cannot be made to do either"
+
+[[cassette.step]]
+method = "POST"
+host = "api.higgsfield.ai"
+path = "/kling-video/v3.0/{tier}/image-to-video"
+body = { "/last_image_url" = { present = true } }
+answer = "e2e/qa/cassettes/answers/higgsfield-bridge-kept-sent.json"
+
+[[cassette.step]]
+method = "GET"
+host = "api.higgsfield.ai"
+path = "/requests/8c4f7a16-7be3-4b6d-8f0e-6a1b5d2c9002/status"
+answer = "e2e/qa/cassettes/answers/higgsfield-bridge-kept-running.json"
+wait_ms = 15000
+
+[[cassette.step]]
+method = "POST"
+host = "api.higgsfield.ai"
+path = "/requests/8c4f7a16-7be3-4b6d-8f0e-6a1b5d2c9002/cancel"
+answer = "crates/ai/tests/fixtures/higgsfield/cancel-started.http"
+
+[[cassette.step]]
+method = "GET"
+host = "api.higgsfield.ai"
+path = "/requests/8c4f7a16-7be3-4b6d-8f0e-6a1b5d2c9002/status"
+answer = "e2e/qa/cassettes/answers/higgsfield-bridge-kept-running.json"
+
+[[cassette.step]]
+method = "GET"
+host = "api.higgsfield.ai"
+path = "/requests/8c4f7a16-7be3-4b6d-8f0e-6a1b5d2c9002/status"
+answer = "e2e/qa/cassettes/answers/higgsfield-bridge-kept-done.json"
+
+[[cassette.step]]
+method = "GET"
+host = "cdn.higgsfield.example"
+path = "/output/bridge.mp4"
+answer = "crates/ai/tests/fixtures/higgsfield/download-clip.http"
+media = { file = "e2e/qa/cassettes/media/clip-8s-wide.mp4" }

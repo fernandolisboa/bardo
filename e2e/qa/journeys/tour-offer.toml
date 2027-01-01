@@ -1,0 +1,65 @@
+# The question Bardo asks when it opens, until the tour was taken or turned
+# down. It comes back at the next start until it is refused.
+about = "The offer of the tour: put off, offered again, turned down for good"
+seed = "showcase"
+leave_offers = true
+window = { width = 1260, height = 780 }
+
+[[journey]]
+id = "offer-not-now"
+about = "Opens Bardo, which offers the tour, and puts it off"
+
+[[journey.step]]
+do = "Wait for the offer"
+until = [{ shows = { name = "Don't show again", role = "button" } }]
+evidence = [
+    { check = "S12.40", expect = [
+        { shows = { name = "Start the tour", role = "button" } },
+        { shows = { name = "Not now", role = "button" } },
+    ] },
+]
+
+[[journey.step]]
+do = "Put it off"
+click = { name = "Not now", role = "button" }
+until = [{ hides = { name = "Don't show again", role = "button" } }]
+evidence = [{ check = "S12.40" }]
+
+[[journey]]
+id = "offer-never"
+about = "Opens Bardo again, which offers the tour again, and turns it down for good: the third start offers nothing"
+
+[[journey.step]]
+do = "Wait for the offer"
+until = [{ shows = { name = "Don't show again", role = "button" } }]
+evidence = [{ check = "S12.40" }]
+
+[[journey.step]]
+do = "Turn it down for good"
+click = { name = "Don't show again", role = "button" }
+until = [{ hides = { name = "Start the tour", role = "button" } }]
+evidence = [{ check = "S12.40" }]
+
+[[journey.step]]
+do = "Close Bardo"
+bardo = "close"
+
+[[journey.step]]
+do = "Open it a third time"
+bardo = "open"
+until = [{ shows = { name = "Videos", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open Videos"
+click = { name = "Videos", role = "tabitem" }
+until = [{ shows = { name = "New video", role = "button" } }]
+
+[[journey.step]]
+do = "Open the Overview"
+click = { name = "Overview", role = "tabitem" }
+until = [{ hides = { name = "New video", role = "button" } }]
+evidence = [
+    { check = "S12.40", expect = [
+        { hides = { name = "Don't show again", role = "button" } },
+    ] },
+]

@@ -224,6 +224,35 @@ def answers(name, script):
         },
     )
     (HERE / f"{name}.txt").write_text(text + "\n", encoding="utf-8", newline="\n")
+    if name == "short":
+        write(f"capture-{name}-transcription-google.json", google(text, words))
+
+
+def google(text, words):
+    """The same transcription as Gemini Transcribe answers it."""
+    told, at = [], 0
+    for word, start, end in words:
+        size = len(word.encode())
+        told.append(
+            {
+                "type": "word_info",
+                "text": word,
+                "language_code": "en",
+                "start_index": at,
+                "end_index": at + size,
+                "start_offset": f"{start:.3f}s",
+                "end_offset": f"{end:.3f}s",
+            }
+        )
+        at += size + 1
+    said = {"type": "text", "text": text, "annotations": told}
+    return {
+        "id": "v1_e2eCaptureShort",
+        "status": "completed",
+        "model": "gemini-transcribe-1",
+        "object": "interaction",
+        "steps": [{"type": "model_output", "content": [said]}],
+    }
 
 
 def entry(text, start, end, kind):

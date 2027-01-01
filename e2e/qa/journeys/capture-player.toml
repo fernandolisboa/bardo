@@ -1,0 +1,89 @@
+# The recording of a capture, played on its stage at the size the check names,
+# in the three interface styles. The recording is `../recordings/upright.mp4`:
+# three takes, a minute long. The runner has no sound device, so nothing here
+# says how it sounds.
+about = "A recording in the player of Capture"
+seed = "empty"
+prepare = [["save-keys"], ["seed-capture"]]
+cassettes = ["elevenlabs-capture-upright:1"]
+window = { width = 1260, height = 780 }
+minutes = 15
+
+[[journey]]
+id = "recording-plays"
+about = "Imports a recording, plays it, pauses it and goes along its wave"
+
+[[journey.step]]
+do = "Open Videos"
+click = { name = "Videos", role = "tabitem" }
+until = [{ shows = { name = "New video", role = "button" } }]
+
+[[journey.step]]
+do = "Open the video"
+click = { name = "The light nobody sees", role = "button" }
+until = [{ shows = { name = "Import capture", role = "button" } }]
+
+[[journey.step]]
+do = "Ask for a file"
+click = { name = "Import capture", role = "button" }
+only_the_picture = "Windows' own file window opens over it"
+
+[[journey.step]]
+do = "Choose the recording"
+choose_file = "{repository}/e2e/qa/recordings/upright.mp4"
+within = 60
+until = [{ shows = { name = "This recording shows only me.", role = "checkbox" } }]
+
+[[journey.step]]
+do = "Say who it shows"
+click = { name = "This recording shows only me.", role = "checkbox" }
+until = [{ chosen = { name = "This recording shows only me.", role = "checkbox" } }]
+
+[[journey.step]]
+do = "Import it"
+click = { starts = "Import this capture", role = "button" }
+within = 180
+until = [
+    { asked = "elevenlabs-capture-upright", times = 1 },
+    { query = "SELECT state FROM job WHERE kind = 'capture' ORDER BY rowid DESC LIMIT 1", is = "done" },
+    { shows = { name = "Capture · 1 to fix", role = "tabitem" } },
+]
+
+[[journey.step]]
+do = "Open Capture and wait for the recording"
+click = { name = "Capture · 1 to fix", role = "tabitem" }
+within = 120
+until = [
+    { shows = { name = "Your recording", role = "slider" } },
+    { shows = { name = "Take 1", role = "group" } },
+    { file = "{projects}/**/proxy-capture-*" },
+]
+evidence = [
+    { check = "Q972.01", expect = [
+        { query = "SELECT count(*) FROM job WHERE kind = 'proxies' AND payload LIKE '%\"capture\"%' AND state = 'done'", is = "1" },
+    ] },
+]
+
+[[journey.step]]
+do = "Play it"
+click = { name = "Play", role = "button", nth = 1 }
+until = [{ shows = { name = "Pause", role = "button" } }]
+evidence = [{ check = "Q972.01", video = true, since = 1 }]
+
+[[journey.step]]
+do = "Pause it"
+click = { name = "Pause", role = "button" }
+until = [{ hides = { name = "Pause", role = "button" } }]
+evidence = [{ check = "Q972.01" }]
+
+[[journey.step]]
+do = "Click its wave near the end"
+click = { name = "Your recording", role = "slider", at = [0.8, 0.5] }
+only_the_picture = "the recording goes there"
+evidence = [{ check = "Q972.01" }]
+
+[[journey.step]]
+do = "Drag along its wave"
+drag = { from = { name = "Your recording", role = "slider", at = [0.8, 0.5] }, by = [-300, 0] }
+only_the_picture = "the recording goes along"
+evidence = [{ check = "Q972.01", video = true, since = 1 }]

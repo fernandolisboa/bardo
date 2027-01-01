@@ -380,3 +380,24 @@ host = "api.elevenlabs.io"
 path = "/v1/speech-to-text"
 body = { "/model_id" = "scribe_{version}", "/diarize" = "false", "/tag_audio_events" = "false" }
 answer = "crates/ai/tests/fixtures/elevenlabs/stt-words.http"
+
+[[cassette]]
+id = "elevenlabs-capture-short-voiced"
+call = "ElevenLabs for the recording short, checked by Google: its voice and its times"
+origin = "written"
+capture = false
+why_not_captured = "the recordings are NASA's and stay out of a provider's account; the same calls are captured with a tone"
+
+[[cassette.step]]
+method = "POST"
+host = "api.elevenlabs.io"
+path = "/v1/voice-changer/{voice}"
+answer = "crates/ai/tests/fixtures/elevenlabs/voice-changer-audio.http"
+media = { file = "e2e/qa/cassettes/media/capture-short.mp3" }
+
+[[cassette.step]]
+method = "POST"
+host = "api.elevenlabs.io"
+path = "/v1/forced-alignment"
+body = { "/text" = { contains = "This is the light nobody on the ground c" } }
+answer = "e2e/qa/cassettes/answers/capture-short-alignment.json"

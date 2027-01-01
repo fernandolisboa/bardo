@@ -659,6 +659,9 @@ with the same issue numbers; `cargo test -p xtask` checks that the two match.
 - **A missing model is no longer blamed on ffmpeg** (#1019): when the model
   that reads the depth of the stills, or the face in a narrator's look, is
   missing or does not run, the job now says so and what to do.
+- **A job cancelled in time no longer keeps a price** (#1073): a clip or a
+  bridge the provider cancelled before starting costs nothing, but its row
+  under **Finished** could go on showing the price of the request.
 
 ### Settings
 
