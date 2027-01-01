@@ -517,6 +517,15 @@ impl Stage<'_> {
             &[],
             &dir.join("Night bed.wav"),
         )?;
+        // Footage of the user's own, with a loud sound that a highlight drops.
+        self.make(
+            &[
+                "testsrc2=s=1280x720:r=30:d=4",
+                "aevalsrc='0.5*sin(2*PI*880*t)':s=48000:d=4",
+            ],
+            &["-pix_fmt", "yuv420p", "-c:v", "libopenh264", "-c:a", "aac"],
+            &dir.join("Rooftop interview.mp4"),
+        )?;
         self.leave(&dir)?;
         Ok(json!({ "video": video.to_string() }))
     }

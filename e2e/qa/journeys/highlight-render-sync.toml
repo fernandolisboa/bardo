@@ -89,6 +89,10 @@ press = "delete"
 until = [
     { query = "SELECT count(*) FROM timeline_item WHERE project_id=(SELECT id FROM video_project WHERE title='Counted in H.264') AND track='video'", is = "3" },
 ]
+
+[[journey.step]]
+do = "Let the picture catch up"
+harness = ["wait", "1"]
 evidence = [{ check = "Q708.02" }]
 
 [[journey.step]]
@@ -224,6 +228,10 @@ press = "delete"
 until = [
     { query = "SELECT count(*) FROM timeline_item WHERE project_id=(SELECT id FROM video_project WHERE title='Counted in HEVC') AND track='video'", is = "3" },
 ]
+
+[[journey.step]]
+do = "Let the picture catch up"
+harness = ["wait", "1"]
 evidence = [{ check = "Q708.02" }]
 
 [[journey.step]]
@@ -359,6 +367,10 @@ press = "delete"
 until = [
     { query = "SELECT count(*) FROM timeline_item WHERE project_id=(SELECT id FROM video_project WHERE title='Counted in VP9, uneven frames') AND track='video'", is = "3" },
 ]
+
+[[journey.step]]
+do = "Let the picture catch up"
+harness = ["wait", "1"]
 evidence = [{ check = "Q708.02" }]
 
 [[journey.step]]
@@ -494,6 +506,10 @@ press = "delete"
 until = [
     { query = "SELECT count(*) FROM timeline_item WHERE project_id=(SELECT id FROM video_project WHERE title='Counted, sound starting late') AND track='video'", is = "3" },
 ]
+
+[[journey.step]]
+do = "Let the picture catch up"
+harness = ["wait", "1"]
 evidence = [{ check = "Q708.02" }]
 
 [[journey.step]]

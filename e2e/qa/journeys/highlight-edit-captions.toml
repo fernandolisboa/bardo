@@ -60,6 +60,10 @@ until = [
     { chosen = { name = "Translated", role = "button" } },
     { shows = { starts = "Translate the captions · ", pt = "Traduzir as legendas · ", role = "button" } },
 ]
+
+[[journey.step]]
+do = "Let the picture catch up"
+harness = ["wait", "1"]
 evidence = [
     { check = "Q718.01", expect = [{ query = "SELECT count(*) FROM cost_record WHERE project_id=(SELECT id FROM video_project WHERE title='The night the dish heard it again') AND purpose='caption_translation'", is = "0" }, { shows = { starts = "Translate the captions · ", pt = "Traduzir as legendas · ", role = "button" } }] },
 ]
@@ -80,6 +84,10 @@ until = [
     { hides = { starts = "Translate the captions · ", pt = "Traduzir as legendas · ", role = "button" } },
     { query = "SELECT count(*) FROM job WHERE state IN ('queued','running')", is = "0" },
 ]
+
+[[journey.step]]
+do = "Let the picture catch up"
+harness = ["wait", "1"]
 evidence = [
     { check = "Q718.01", expect = [{ query = "SELECT count(*) FROM cost_record WHERE project_id=(SELECT id FROM video_project WHERE title='The night the dish heard it again') AND purpose='caption_translation'", is = "1" }] },
 ]
@@ -91,6 +99,10 @@ until = [
     { shows = { name = "Review & render", role = "button" } },
     { hides = { starts = "Publish · ", pt = "Publicação · ", role = "tabitem" } },
 ]
+
+[[journey.step]]
+do = "Let the picture catch up"
+harness = ["wait", "1"]
 evidence = [{ check = "Q718.01" }]
 
 [[journey.step]]
@@ -117,6 +129,10 @@ until = [{ shows = { starts = "Render · ", pt = "Render · ", role = "tabitem" 
 do = "Show both"
 click = { name = "Both", role = "button" }
 until = [{ chosen = { name = "Both", role = "button" } }]
+
+[[journey.step]]
+do = "Let the picture catch up"
+harness = ["wait", "1"]
 evidence = [
     { check = "Q718.01", expect = [{ query = "SELECT count(*) FROM cost_record WHERE project_id=(SELECT id FROM video_project WHERE title='The night the dish heard it again') AND purpose='caption_translation'", is = "1" }] },
 ]
@@ -128,6 +144,10 @@ until = [
     { shows = { name = "Review & render", role = "button" } },
     { hides = { starts = "Publish · ", pt = "Publicação · ", role = "tabitem" } },
 ]
+
+[[journey.step]]
+do = "Let the picture catch up"
+harness = ["wait", "1"]
 evidence = [{ check = "Q718.01" }]
 
 [[journey.step]]

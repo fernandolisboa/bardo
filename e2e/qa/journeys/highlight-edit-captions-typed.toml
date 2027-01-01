@@ -71,6 +71,10 @@ until = [
     { shows = { name = "In Portuguese", pt = "Em português", role = "edit" } },
     { shows = { name = "As spoken", role = "edit" } },
 ]
+
+[[journey.step]]
+do = "Let the picture catch up"
+harness = ["wait", "1"]
 evidence = [{ check = "Q718.03" }]
 
 [[journey.step]]
@@ -84,6 +88,10 @@ press = "enter"
 until = [
     { query = "SELECT translation FROM timeline_caption WHERE project_id=(SELECT id FROM video_project WHERE title='The night the dish heard it again') AND text LIKE 'Two of us%'", is = "Nós dois e um café gelado" },
 ]
+
+[[journey.step]]
+do = "Let the picture catch up"
+harness = ["wait", "1"]
 evidence = [
     { check = "Q718.03", expect = [{ query = "SELECT translation FROM timeline_caption WHERE project_id=(SELECT id FROM video_project WHERE title='The night the dish heard it again') AND text LIKE 'Two of us%'", is = "Nós dois e um café gelado" }] },
 ]
@@ -94,6 +102,10 @@ press = "ctrl+z"
 until = [
     { query = "SELECT translation FROM timeline_caption WHERE project_id=(SELECT id FROM video_project WHERE title='The night the dish heard it again') AND text LIKE 'Two of us%'", holds = "Dois de n" },
 ]
+
+[[journey.step]]
+do = "Let the picture catch up"
+harness = ["wait", "1"]
 evidence = [{ check = "Q718.03" }]
 
 [[journey.step]]
@@ -119,6 +131,10 @@ press = "enter"
 until = [
     { query = "SELECT group_concat(translation,' ') FROM timeline_caption WHERE project_id=(SELECT id FROM video_project WHERE title='The night the dish heard it again') AND text LIKE 'A year of silence%'", is = "" },
 ]
+
+[[journey.step]]
+do = "Let the picture catch up"
+harness = ["wait", "1"]
 evidence = [{ check = "Q718.03" }]
 
 [[journey.step]]
@@ -127,6 +143,10 @@ press = "ctrl+z"
 until = [
     { query = "SELECT group_concat(translation,' ') FROM timeline_caption WHERE project_id=(SELECT id FROM video_project WHERE title='The night the dish heard it again') AND text LIKE 'A year of silence%'", holds = "Um ano" },
 ]
+
+[[journey.step]]
+do = "Let the picture catch up"
+harness = ["wait", "1"]
 evidence = [{ check = "Q718.03" }]
 
 [[journey.step]]
@@ -145,6 +165,10 @@ press = "enter"
 until = [
     { query = "SELECT count(*) FROM timeline_caption WHERE project_id=(SELECT id FROM video_project WHERE title='The night the dish heard it again') AND text='And what did you hear that night?'", is = "1" },
 ]
+
+[[journey.step]]
+do = "Let the picture catch up"
+harness = ["wait", "1"]
 evidence = [{ check = "Q718.03" }]
 
 [[journey.step]]
@@ -153,6 +177,10 @@ press = "ctrl+z"
 until = [
     { query = "SELECT count(*) FROM timeline_caption WHERE project_id=(SELECT id FROM video_project WHERE title='The night the dish heard it again') AND text='And what did you hear that night?'", is = "0" },
 ]
+
+[[journey.step]]
+do = "Let the picture catch up"
+harness = ["wait", "1"]
 evidence = [{ check = "Q718.03" }]
 
 [[journey.step]]
@@ -175,6 +203,10 @@ until = [
     { hides = { starts = "Translate the captions · ", pt = "Traduzir as legendas · ", role = "button" } },
     { query = "SELECT count(*) FROM job WHERE state IN ('queued','running')", is = "0" },
 ]
+
+[[journey.step]]
+do = "Let the picture catch up"
+harness = ["wait", "1"]
 evidence = [
     { check = "Q718.03", expect = [{ query = "SELECT translation FROM timeline_caption WHERE project_id=(SELECT id FROM video_project WHERE title='The night the dish heard it again') AND text LIKE 'Two of us%'", is = "Nós dois e um café gelado" }] },
 ]
@@ -196,12 +228,20 @@ until = [
 do = "Look at the line that was mended"
 click = { starts = "E o que v", role = "listitem" }
 until = [{ shows = { name = "As spoken", role = "edit" } }]
+
+[[journey.step]]
+do = "Let the picture catch up"
+harness = ["wait", "1"]
 evidence = [{ check = "Q718.03" }]
 
 [[journey.step]]
 do = "Look at the one typed"
 only_the_picture = "it is in the inspector"
 click = { starts = "Nós dois e", role = "listitem" }
+
+[[journey.step]]
+do = "Let the picture catch up"
+harness = ["wait", "1"]
 evidence = [{ check = "Q718.03" }]
 
 [[journey.step]]
@@ -211,6 +251,10 @@ until = [
     { chosen = { name = "First 3 seconds", role = "radiobutton" } },
     { shows = { name = "In Portuguese", pt = "Em português", role = "edit" } },
 ]
+
+[[journey.step]]
+do = "Let the picture catch up"
+harness = ["wait", "1"]
 evidence = [{ check = "Q718.03" }]
 
 [[journey.step]]
@@ -234,6 +278,10 @@ until = [
     { hides = { starts = "Translate the opening line · ", pt = "Traduzir a frase de abertura · ", role = "button" } },
     { query = "SELECT count(*) FROM job WHERE state IN ('queued','running')", is = "0" },
 ]
+
+[[journey.step]]
+do = "Let the picture catch up"
+harness = ["wait", "1"]
 evidence = [{ check = "Q718.03" }]
 
 [[journey.step]]
@@ -243,6 +291,10 @@ until = [
     { shows = { name = "Review & render", role = "button" } },
     { hides = { starts = "Publish · ", pt = "Publicação · ", role = "tabitem" } },
 ]
+
+[[journey.step]]
+do = "Let the picture catch up"
+harness = ["wait", "1"]
 evidence = [{ check = "Q718.03" }]
 
 [[journey.step]]
@@ -256,6 +308,10 @@ press = "enter"
 until = [
     { query = "SELECT caption_translation LIKE '%Quem ficou na sala%' OR touches LIKE '%Quem ficou na sala%' FROM timeline WHERE project_id=(SELECT id FROM video_project WHERE title='The night the dish heard it again')", is = "1" },
 ]
+
+[[journey.step]]
+do = "Let the picture catch up"
+harness = ["wait", "1"]
 evidence = [{ check = "Q718.03" }]
 
 [[journey.step]]

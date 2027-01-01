@@ -36,6 +36,10 @@ until = [
     { shows = { name = "Review & render", role = "button" } },
     { hides = { starts = "Publish · ", pt = "Publicação · ", role = "tabitem" } },
 ]
+
+[[journey.step]]
+do = "Let the picture catch up"
+harness = ["wait", "1"]
 evidence = [{ check = "Q708.01" }]
 
 [[journey.step]]
@@ -54,6 +58,10 @@ press = "s"
 until = [
     { query = "SELECT count(*) FROM timeline_item WHERE project_id=(SELECT id FROM video_project WHERE title='Counted in H.264') AND track='video'", is = "2" },
 ]
+
+[[journey.step]]
+do = "Let the picture catch up"
+harness = ["wait", "1"]
 evidence = [{ check = "Q708.01" }]
 
 [[journey.step]]
@@ -63,6 +71,10 @@ until = [
     { hides = { name = "Who speaks", role = "radiobutton" } },
     { shows = { name = "Remove from the cut", role = "button" } },
 ]
+
+[[journey.step]]
+do = "Let the picture catch up"
+harness = ["wait", "1"]
 evidence = [{ check = "Q708.01" }]
 
 [[journey.step]]
@@ -71,6 +83,10 @@ press = "s"
 until = [
     { query = "SELECT count(*) FROM timeline_item WHERE project_id=(SELECT id FROM video_project WHERE title='Counted in H.264') AND track='video'", is = "3" },
 ]
+
+[[journey.step]]
+do = "Let the picture catch up"
+harness = ["wait", "1"]
 evidence = [{ check = "Q708.01" }]
 
 [[journey.step]]
@@ -84,6 +100,10 @@ drag = { from = { name = "Highlight", role = "listitem", nth = 1, at = [0.994, 0
 until = [
     { query = "SELECT duration_ns<5600000000 FROM timeline_item WHERE project_id=(SELECT id FROM video_project WHERE title='Counted in H.264') AND track='video' AND position=0", is = "1" },
 ]
+
+[[journey.step]]
+do = "Let the picture catch up"
+harness = ["wait", "1"]
 evidence = [{ check = "Q708.01" }]
 
 [[journey.step]]
@@ -97,12 +117,20 @@ press = "alt+left"
 until = [
     { query = "SELECT a.start_ns>b.start_ns FROM timeline_item a JOIN timeline_item b ON a.project_id=b.project_id AND a.track=b.track AND b.position=2 WHERE a.project_id=(SELECT id FROM video_project WHERE title='Counted in H.264') AND a.track='video' AND a.position=1", is = "1" },
 ]
+
+[[journey.step]]
+do = "Let the picture catch up"
+harness = ["wait", "1"]
 evidence = [{ check = "Q708.01" }]
 
 [[journey.step]]
 do = "Say why two stretches get no bridge"
 only_the_picture = "the reason shows"
 click = { name = "Smooth with AI", role = "button" }
+
+[[journey.step]]
+do = "Let the picture catch up"
+harness = ["wait", "1"]
 evidence = [{ check = "Q708.01" }]
 
 [[journey.step]]
@@ -116,6 +144,10 @@ press = "delete"
 until = [
     { query = "SELECT count(*) FROM timeline_item WHERE project_id=(SELECT id FROM video_project WHERE title='Counted in H.264') AND track='video'", is = "2" },
 ]
+
+[[journey.step]]
+do = "Let the picture catch up"
+harness = ["wait", "1"]
 evidence = [{ check = "Q708.01" }]
 
 [[journey.step]]
@@ -160,6 +192,10 @@ until = [
     { query = "SELECT count(*) FROM timeline_item WHERE project_id=(SELECT id FROM video_project WHERE title='Counted in H.264') AND track='video'", is = "1" },
     { off = { name = "Undo", role = "button" } },
 ]
+
+[[journey.step]]
+do = "Let the picture catch up"
+harness = ["wait", "1"]
 evidence = [{ check = "Q708.01" }]
 
 [[journey.step]]
@@ -189,6 +225,10 @@ until = [
     { off = { name = "Redo", role = "button" } },
     { query = "SELECT count(*) FROM timeline_item WHERE project_id=(SELECT id FROM video_project WHERE title='Counted in H.264') AND track='video'", is = "2" },
 ]
+
+[[journey.step]]
+do = "Let the picture catch up"
+harness = ["wait", "1"]
 evidence = [{ check = "Q708.01" }]
 
 [[journey.step]]
@@ -227,6 +267,10 @@ until = [
     { shows = { name = "Review & render", role = "button" } },
     { hides = { starts = "Publish · ", pt = "Publicação · ", role = "tabitem" } },
 ]
+
+[[journey.step]]
+do = "Let the picture catch up"
+harness = ["wait", "1"]
 evidence = [
     { check = "Q708.01", expect = [{ query = "SELECT count(*) FROM timeline_item WHERE project_id=(SELECT id FROM video_project WHERE title='Counted in H.264') AND track='video'", is = "2" }] },
 ]

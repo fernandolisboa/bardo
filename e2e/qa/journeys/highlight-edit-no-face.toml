@@ -33,6 +33,10 @@ until = [
 do = "Open its Highlight"
 click = { starts = "Highlight · ", pt = "Corte · ", role = "tabitem" }
 until = [{ chosen = { starts = "Highlight · ", pt = "Corte · ", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Let the picture catch up"
+harness = ["wait", "1"]
 evidence = [{ check = "Q710.03" }]
 
 [[journey.step]]
@@ -42,18 +46,30 @@ until = [
     { shows = { name = "Review & render", role = "button" } },
     { hides = { starts = "Publish · ", pt = "Publicação · ", role = "tabitem" } },
 ]
+
+[[journey.step]]
+do = "Let the picture catch up"
+harness = ["wait", "1"]
 evidence = [{ check = "Q710.03" }]
 
 [[journey.step]]
 do = "Select the sky"
 click = { name = "Highlight", role = "listitem", at = [0.2, 0.5] }
 until = [{ shows = { name = "Who speaks", role = "radiobutton" } }]
+
+[[journey.step]]
+do = "Let the picture catch up"
+harness = ["wait", "1"]
 evidence = [{ check = "Q710.03" }]
 
 [[journey.step]]
 do = "Go to the drawing"
 only_the_picture = "the playhead is on the drawing"
 click = { name = "Highlight", role = "listitem", at = [0.8, 0.5] }
+
+[[journey.step]]
+do = "Let the picture catch up"
+harness = ["wait", "1"]
 evidence = [{ check = "Q710.03" }]
 
 [[journey.step]]
@@ -106,6 +122,20 @@ until = [
     { chosen = { starts = "Highlight · ", pt = "Corte · ", role = "tabitem" } },
     { query = "SELECT count(*) FROM job WHERE state IN ('queued','running')", is = "0" },
 ]
+
+[[journey.step]]
+do = "Let the picture catch up"
+harness = ["wait", "1"]
+evidence = [{ check = "Q710.03" }]
+
+[[journey.step]]
+do = "Look for who speaks"
+only_the_picture = "it looks again"
+click = { name = "Look for who speaks", role = "button" }
+
+[[journey.step]]
+do = "Let the picture catch up"
+harness = ["wait", "1"]
 evidence = [{ check = "Q710.03" }]
 
 [[journey.step]]
@@ -120,16 +150,18 @@ until = [
 do = "Select its clip"
 click = { name = "Highlight", role = "listitem", at = [0.3, 0.5] }
 until = [{ shows = { name = "Who speaks", role = "radiobutton" } }]
-evidence = [{ check = "Q710.03" }]
 
 [[journey.step]]
-do = "Look for who speaks"
-only_the_picture = "it says why it cannot"
-click = { name = "Look for who speaks", role = "button" }
+do = "Let the picture catch up"
+harness = ["wait", "1"]
 evidence = [{ check = "Q710.03" }]
 
 [[journey.step]]
 do = "Put the window further right"
 drag = { from = { role = "window", at = [0.48, 0.3] }, by = [120, 0] }
 until = [{ chosen = { name = "Custom", role = "radiobutton" } }]
+
+[[journey.step]]
+do = "Let the picture catch up"
+harness = ["wait", "1"]
 evidence = [{ check = "Q710.03" }]

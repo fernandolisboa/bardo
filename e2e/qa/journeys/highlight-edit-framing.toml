@@ -185,6 +185,10 @@ until = [
     { shows = { name = "Person 2", role = "radiobutton" } },
     { off = { name = "Previous shot", role = "button" } },
 ]
+
+[[journey.step]]
+do = "Let the picture catch up"
+harness = ["wait", "1"]
 evidence = [{ check = "Q710.02", expect = [{ chosen = { name = "Automatic", role = "radiobutton" } }] }]
 
 [[journey.step]]
@@ -194,12 +198,20 @@ until = [
     { query = "SELECT shot_windows FROM timeline WHERE project_id=(SELECT id FROM video_project WHERE title='The night the dish heard it again')", is = "[[16240000000,\"face\",[1]]]" },
     { chosen = { name = "Person 2", role = "radiobutton" } },
 ]
+
+[[journey.step]]
+do = "Let the picture catch up"
+harness = ["wait", "1"]
 evidence = [{ check = "Q710.02", expect = [{ off = { name = "Previous shot", role = "button" } }] }]
 
 [[journey.step]]
 do = "Look at the next shot"
 click = { name = "Next shot", role = "button" }
 until = [{ chosen = { name = "Automatic", role = "radiobutton" } }]
+
+[[journey.step]]
+do = "Let the picture catch up"
+harness = ["wait", "1"]
 evidence = [
     { check = "Q710.02", expect = [{ query = "SELECT shot_windows FROM timeline WHERE project_id=(SELECT id FROM video_project WHERE title='The night the dish heard it again')", is = "[[16240000000,\"face\",[1]]]" }] },
 ]
@@ -226,6 +238,10 @@ until = [
     { chosen = { name = "Custom", role = "radiobutton" } },
     { query = "SELECT json_array_length((SELECT shot_windows FROM timeline WHERE project_id=(SELECT id FROM video_project WHERE title='The night the dish heard it again')))", is = "2" },
 ]
+
+[[journey.step]]
+do = "Let the picture catch up"
+harness = ["wait", "1"]
 evidence = [{ check = "Q710.02", expect = [{ chosen = { name = "Custom", role = "radiobutton" } }] }]
 
 [[journey.step]]
@@ -234,6 +250,10 @@ press = "ctrl+z"
 until = [
     { query = "SELECT shot_windows FROM timeline WHERE project_id=(SELECT id FROM video_project WHERE title='The night the dish heard it again')", is = "[[16240000000,\"face\",[1]]]" },
 ]
+
+[[journey.step]]
+do = "Let the picture catch up"
+harness = ["wait", "1"]
 evidence = [{ check = "Q710.02", expect = [{ chosen = { name = "Automatic", role = "radiobutton" } }] }]
 
 [[journey.step]]
@@ -243,6 +263,10 @@ until = [
     { chosen = { name = "Custom", role = "radiobutton" } },
     { query = "SELECT json_array_length((SELECT shot_windows FROM timeline WHERE project_id=(SELECT id FROM video_project WHERE title='The night the dish heard it again')))", is = "2" },
 ]
+
+[[journey.step]]
+do = "Let the picture catch up"
+harness = ["wait", "1"]
 evidence = [{ check = "Q710.02", expect = [{ chosen = { name = "Custom", role = "radiobutton" } }] }]
 
 [[journey.step]]
@@ -257,6 +281,10 @@ until = [
 do = "Move it with −"
 click = { name = "Horizontal position: less", role = "button" }
 until = [{ chosen = { name = "Custom", role = "radiobutton" } }]
+
+[[journey.step]]
+do = "Let the picture catch up"
+harness = ["wait", "1"]
 evidence = [{ check = "Q710.02", expect = [{ chosen = { name = "Custom", role = "radiobutton" } }] }]
 
 [[journey.step]]
@@ -271,6 +299,10 @@ until = [
 do = "Move it with +"
 click = { name = "Horizontal position: more", role = "button" }
 until = [{ chosen = { name = "Custom", role = "radiobutton" } }]
+
+[[journey.step]]
+do = "Let the picture catch up"
+harness = ["wait", "1"]
 evidence = [{ check = "Q710.02", expect = [{ chosen = { name = "Custom", role = "radiobutton" } }] }]
 
 [[journey.step]]
@@ -285,6 +317,10 @@ until = [
 do = "Centre it"
 click = { name = "Centered", role = "radiobutton" }
 until = [{ chosen = { name = "Centered", role = "radiobutton" } }]
+
+[[journey.step]]
+do = "Let the picture catch up"
+harness = ["wait", "1"]
 evidence = [
     { check = "Q710.02", expect = [{ query = "SELECT json_array_length((SELECT shot_windows FROM timeline WHERE project_id=(SELECT id FROM video_project WHERE title='The night the dish heard it again')))", is = "2" }] },
 ]
@@ -293,6 +329,10 @@ evidence = [
 do = "Go to the first shot"
 click = { name = "Previous shot", role = "button" }
 until = [{ chosen = { name = "Person 2", role = "radiobutton" } }]
+
+[[journey.step]]
+do = "Let the picture catch up"
+harness = ["wait", "1"]
 evidence = [{ check = "Q710.02" }]
 
 [[journey.step]]
@@ -302,12 +342,20 @@ until = [
     { chosen = { name = "Automatic", role = "radiobutton" } },
     { query = "SELECT json_array_length((SELECT shot_windows FROM timeline WHERE project_id=(SELECT id FROM video_project WHERE title='The night the dish heard it again')))", is = "1" },
 ]
+
+[[journey.step]]
+do = "Let the picture catch up"
+harness = ["wait", "1"]
 evidence = [{ check = "Q710.02", expect = [{ chosen = { name = "Automatic", role = "radiobutton" } }] }]
 
 [[journey.step]]
 do = "Undo it"
 press = "ctrl+z"
 until = [{ chosen = { name = "Person 2", role = "radiobutton" } }]
+
+[[journey.step]]
+do = "Let the picture catch up"
+harness = ["wait", "1"]
 evidence = [
     { check = "Q710.02", expect = [{ query = "SELECT json_array_length((SELECT shot_windows FROM timeline WHERE project_id=(SELECT id FROM video_project WHERE title='The night the dish heard it again')))", is = "2" }] },
 ]
@@ -349,18 +397,30 @@ until = [
 do = "Select the highlight's clip"
 click = { name = "Highlight", role = "listitem", at = [0.03, 0.5] }
 until = [{ chosen = { name = "Person 2", role = "radiobutton" } }]
+
+[[journey.step]]
+do = "Let the picture catch up"
+harness = ["wait", "1"]
 evidence = [{ check = "Q710.02", expect = [{ chosen = { name = "Person 2", role = "radiobutton" } }] }]
 
 [[journey.step]]
 do = "Look at the next shot"
 click = { name = "Next shot", role = "button" }
 until = [{ chosen = { name = "Centered", role = "radiobutton" } }]
+
+[[journey.step]]
+do = "Let the picture catch up"
+harness = ["wait", "1"]
 evidence = [{ check = "Q710.02", expect = [{ chosen = { name = "Centered", role = "radiobutton" } }] }]
 
 [[journey.step]]
 do = "And at the one after it"
 click = { name = "Next shot", role = "button" }
 until = [{ chosen = { name = "Automatic", role = "radiobutton" } }]
+
+[[journey.step]]
+do = "Let the picture catch up"
+harness = ["wait", "1"]
 evidence = [{ check = "Q710.02", expect = [{ chosen = { name = "Automatic", role = "radiobutton" } }] }]
 
 [[journey]]
@@ -403,12 +463,20 @@ until = [
     { shows = { name = "Centered", role = "radiobutton" } },
     { hides = { name = "Person 1", role = "radiobutton" } },
 ]
+
+[[journey.step]]
+do = "Let the picture catch up"
+harness = ["wait", "1"]
 evidence = [{ check = "Q710.03", expect = [{ chosen = { name = "Automatic", role = "radiobutton" } }] }]
 
 [[journey.step]]
 do = "Move it by hand"
 drag = { from = { role = "window", at = [0.48, 0.3] }, by = [120, 0] }
 until = [{ chosen = { name = "Custom", role = "radiobutton" } }]
+
+[[journey.step]]
+do = "Let the picture catch up"
+harness = ["wait", "1"]
 evidence = [{ check = "Q710.03", expect = [{ chosen = { name = "Custom", role = "radiobutton" } }] }]
 
 [[journey.step]]

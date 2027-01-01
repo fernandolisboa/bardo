@@ -245,11 +245,11 @@ class Player:
                     else:
                         self.command("seed-showcase")
                         if plain != seed:
-                            subprocess.run(["tar", "-cf", plain, "-C", place, "."], check=True)
+                            subprocess.run(["tar", "-cf", plain, "--exclude=./models", "-C", place, "."], check=True)
                 for command in run["prepare"]:
                     self.command(*command)
             shutil.rmtree(self.cassettes, ignore_errors=True)
-            subprocess.run(["tar", "-cf", seed, "-C", place, "."], check=True)
+            subprocess.run(["tar", "-cf", seed, "--exclude=./models", "-C", place, "."], check=True)
             self._at(home)
         self._at(self.options.home)
         empty(self.home)

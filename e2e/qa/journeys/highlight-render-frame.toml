@@ -36,6 +36,10 @@ until = [
     { shows = { name = "Review & render", role = "button" } },
     { hides = { starts = "Publish · ", pt = "Publicação · ", role = "tabitem" } },
 ]
+
+[[journey.step]]
+do = "Let the picture catch up"
+harness = ["wait", "1"]
 evidence = [
     { check = "Q710.04" },
     { check = "Q709.02" },
@@ -126,6 +130,10 @@ until = [{ chosen = { name = "YouTube", role = "listitem" } }]
 do = "Look at the middle of the file"
 only_the_picture = "it goes to the middle of the file"
 click = { name = "The rendered file", role = "slider" }
+
+[[journey.step]]
+do = "Let the picture catch up"
+harness = ["wait", "1"]
 evidence = [{ check = "Q709.02" }]
 
 [[journey]]
@@ -243,6 +251,10 @@ until = [{ shows = { name = "One window", role = "radiobutton" } }]
 do = "Show it over a blur"
 click = { name = "Over a blur", role = "radiobutton" }
 until = [{ chosen = { name = "Over a blur", role = "radiobutton" } }]
+
+[[journey.step]]
+do = "Let the picture catch up"
+harness = ["wait", "1"]
 evidence = [{ check = "Q710.04" }]
 
 [[journey.step]]

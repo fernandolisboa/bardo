@@ -56,30 +56,50 @@ wheel = { over = { role = "window", at = [0.08, 0.4] }, notches = -9 }
 do = "Turn on “Two windows where they fit”"
 click = { name = "Two windows where they fit", role = "button" }
 until = [{ chosen = { name = "Two windows where they fit", role = "button" } }]
+
+[[journey.step]]
+do = "Let the picture catch up"
+harness = ["wait", "1"]
 evidence = [{ check = "Q717.01" }]
 
 [[journey.step]]
 do = "Look at the first shot"
 only_the_picture = "one frame on"
 press = "right"
+
+[[journey.step]]
+do = "Let the picture catch up"
+harness = ["wait", "1"]
 evidence = [{ check = "Q717.01" }]
 
 [[journey.step]]
 do = "Put the playhead on “Nothing for an hour.”"
 click = { name = "Nothing for an hour.", role = "listitem", at = [0.5, 0.5] }
 until = [{ chosen = { name = "Nothing for an hour.", role = "listitem" } }]
+
+[[journey.step]]
+do = "Let the picture catch up"
+harness = ["wait", "1"]
 evidence = [{ check = "Q717.01" }]
 
 [[journey.step]]
 do = "Put the playhead on “It had been calling us all”"
 click = { name = "It had been calling us all", role = "listitem", at = [0.5, 0.5] }
 until = [{ chosen = { name = "It had been calling us all", role = "listitem" } }]
+
+[[journey.step]]
+do = "Let the picture catch up"
+harness = ["wait", "1"]
 evidence = [{ check = "Q717.01" }]
 
 [[journey.step]]
 do = "Put the playhead on “Like rain on a tin roof,”"
 click = { name = "Like rain on a tin roof,", role = "listitem", at = [0.5, 0.5] }
 until = [{ chosen = { name = "Like rain on a tin roof,", role = "listitem" } }]
+
+[[journey.step]]
+do = "Let the picture catch up"
+harness = ["wait", "1"]
 evidence = [{ check = "Q717.01" }]
 
 [[journey.step]]
@@ -200,6 +220,10 @@ click = { name = "Centered", role = "radiobutton" }
 until = [
     { query = "SELECT (SELECT shot_windows FROM timeline WHERE project_id=(SELECT id FROM video_project WHERE title='The night the dish heard it again')) LIKE '%\"at\",[500,500]%'", is = "1" },
 ]
+
+[[journey.step]]
+do = "Let the picture catch up"
+harness = ["wait", "1"]
 evidence = [{ check = "Q717.04" }]
 
 [[journey.step]]
@@ -216,6 +240,10 @@ click = { name = "Swap top and bottom", role = "button" }
 until = [
     { query = "SELECT (SELECT shot_windows FROM timeline WHERE project_id=(SELECT id FROM video_project WHERE title='The night the dish heard it again')) LIKE '%\"people\",[50,0,1,0,0%'", is = "1" },
 ]
+
+[[journey.step]]
+do = "Let the picture catch up"
+harness = ["wait", "1"]
 evidence = [{ check = "Q717.04" }]
 
 [[journey.step]]
@@ -224,6 +252,10 @@ press = "ctrl+z"
 until = [
     { query = "SELECT (SELECT shot_windows FROM timeline WHERE project_id=(SELECT id FROM video_project WHERE title='The night the dish heard it again')) LIKE '%\"people\",[50,0,1,0,0%'", is = "0" },
 ]
+
+[[journey.step]]
+do = "Let the picture catch up"
+harness = ["wait", "1"]
 evidence = [{ check = "Q717.04" }]
 
 [[journey.step]]
@@ -232,6 +264,10 @@ click = { name = "Height of the top window: more", role = "button" }
 until = [
     { query = "SELECT (SELECT shot_windows FROM timeline WHERE project_id=(SELECT id FROM video_project WHERE title='The night the dish heard it again')) LIKE '%\"people\",[55%'", is = "1" },
 ]
+
+[[journey.step]]
+do = "Let the picture catch up"
+harness = ["wait", "1"]
 evidence = [{ check = "Q717.04" }]
 
 [[journey.step]]
@@ -240,18 +276,30 @@ press = "ctrl+z"
 until = [
     { query = "SELECT (SELECT shot_windows FROM timeline WHERE project_id=(SELECT id FROM video_project WHERE title='The night the dish heard it again')) LIKE '%\"people\",[55%'", is = "0" },
 ]
+
+[[journey.step]]
+do = "Let the picture catch up"
+harness = ["wait", "1"]
 evidence = [{ check = "Q717.04" }]
 
 [[journey.step]]
 do = "Show the whole picture above"
 click = { name = "Whole picture", role = "radiobutton", nth = 1 }
 until = [{ chosen = { name = "Whole picture", role = "radiobutton", nth = 1 } }]
+
+[[journey.step]]
+do = "Let the picture catch up"
+harness = ["wait", "1"]
 evidence = [{ check = "Q717.04" }]
 
 [[journey.step]]
 do = "Undo it"
 press = "ctrl+z"
 until = [{ chosen = { name = "Person 1", role = "radiobutton", nth = 1 } }]
+
+[[journey.step]]
+do = "Let the picture catch up"
+harness = ["wait", "1"]
 evidence = [{ check = "Q717.04" }]
 
 [[journey.step]]
@@ -260,10 +308,12 @@ drag = { from = { role = "window", at = [0.24, 0.4] }, by = [60, 0] }
 until = [
     { query = "SELECT (SELECT shot_windows FROM timeline WHERE project_id=(SELECT id FROM video_project WHERE title='The night the dish heard it again')) LIKE '%\"people\",[50,4%'", is = "1" },
 ]
-evidence = [
-    { check = "Q717.04" },
-    { check = "Q717.07", video = true },
-]
+evidence = [{ check = "Q717.07", video = true }]
+
+[[journey.step]]
+do = "Let the picture catch up"
+harness = ["wait", "1"]
+evidence = [{ check = "Q717.04" }]
 
 [[journey.step]]
 do = "Undo it"
@@ -271,6 +321,10 @@ press = "ctrl+z"
 until = [
     { query = "SELECT (SELECT shot_windows FROM timeline WHERE project_id=(SELECT id FROM video_project WHERE title='The night the dish heard it again')) LIKE '%\"people\",[50,4%'", is = "0" },
 ]
+
+[[journey.step]]
+do = "Let the picture catch up"
+harness = ["wait", "1"]
 evidence = [{ check = "Q717.04" }]
 
 [[journey.step]]
@@ -287,6 +341,10 @@ until = [
     { chosen = { name = "One window", role = "radiobutton" } },
     { query = "SELECT (SELECT shot_windows FROM timeline WHERE project_id=(SELECT id FROM video_project WHERE title='The night the dish heard it again')) LIKE '%\"people\"%'", is = "0" },
 ]
+
+[[journey.step]]
+do = "Let the picture catch up"
+harness = ["wait", "1"]
 evidence = [
     { check = "Q717.04", expect = [{ query = "SELECT (SELECT shot_windows FROM timeline WHERE project_id=(SELECT id FROM video_project WHERE title='The night the dish heard it again')) LIKE '%\"at\",[500,500]%'", is = "1" }] },
 ]
@@ -298,6 +356,10 @@ until = [
     { chosen = { name = "Two people", role = "radiobutton" } },
     { query = "SELECT (SELECT shot_windows FROM timeline WHERE project_id=(SELECT id FROM video_project WHERE title='The night the dish heard it again')) LIKE '%\"people\",[50,0,1,0,0%'", is = "1" },
 ]
+
+[[journey.step]]
+do = "Let the picture catch up"
+harness = ["wait", "1"]
 evidence = [{ check = "Q717.04" }]
 
 [[journey.step]]
@@ -315,6 +377,10 @@ until = [
     { chosen = { name = "Two people", role = "radiobutton" } },
     { query = "SELECT (SELECT shot_windows FROM timeline WHERE project_id=(SELECT id FROM video_project WHERE title='The night the dish heard it again')) LIKE '%\"speaker\"%'", is = "0" },
 ]
+
+[[journey.step]]
+do = "Let the picture catch up"
+harness = ["wait", "1"]
 evidence = [
     { check = "Q717.04", expect = [{ query = "SELECT (SELECT shot_windows FROM timeline WHERE project_id=(SELECT id FROM video_project WHERE title='The night the dish heard it again')) LIKE '%\"at\",[500,500]%'", is = "1" }, { query = "SELECT count(*) FROM timeline_item WHERE project_id=(SELECT id FROM video_project WHERE title='The night the dish heard it again') AND track='video'", is = "1" }] },
 ]
@@ -323,6 +389,10 @@ evidence = [
 do = "Look at the shot placed by hand"
 click = { name = "Highlight", role = "listitem", at = [0.4, 0.5] }
 until = [{ chosen = { name = "Centered", role = "radiobutton" } }]
+
+[[journey.step]]
+do = "Let the picture catch up"
+harness = ["wait", "1"]
 evidence = [
     { check = "Q717.04", expect = [{ query = "SELECT (SELECT shot_windows FROM timeline WHERE project_id=(SELECT id FROM video_project WHERE title='The night the dish heard it again')) LIKE '%\"at\",[500,500]%'", is = "1" }] },
 ]
@@ -377,30 +447,50 @@ until = [
     { chosen = { name = "Closer on strong lines", role = "button" } },
     { shows = { name = "Stop coming closer on this line", role = "button", nth = 3 } },
 ]
+
+[[journey.step]]
+do = "Let the picture catch up"
+harness = ["wait", "1"]
 evidence = [{ check = "Q717.05" }]
 
 [[journey.step]]
 do = "Put the playhead on “And what did you hear first?”"
 click = { name = "And what did you hear first?", role = "listitem", at = [0.5, 0.5] }
 until = [{ chosen = { name = "And what did you hear first?", role = "listitem" } }]
+
+[[journey.step]]
+do = "Let the picture catch up"
+harness = ["wait", "1"]
 evidence = [{ check = "Q717.05" }]
 
 [[journey.step]]
 do = "Put the playhead on “Nothing for an hour.”"
 click = { name = "Nothing for an hour.", role = "listitem", at = [0.5, 0.5] }
 until = [{ chosen = { name = "Nothing for an hour.", role = "listitem" } }]
+
+[[journey.step]]
+do = "Let the picture catch up"
+harness = ["wait", "1"]
 evidence = [{ check = "Q717.05" }]
 
 [[journey.step]]
 do = "Put the playhead on “A year of silence for one wrong”"
 click = { name = "A year of silence for one wrong", role = "listitem", at = [0.5, 0.5] }
 until = [{ chosen = { name = "A year of silence for one wrong", role = "listitem" } }]
+
+[[journey.step]]
+do = "Let the picture catch up"
+harness = ["wait", "1"]
 evidence = [{ check = "Q717.05" }]
 
 [[journey.step]]
 do = "Put the playhead on “along, and we were the ones who”"
 click = { name = "along, and we were the ones who", role = "listitem", at = [0.5, 0.5] }
 until = [{ chosen = { name = "along, and we were the ones who", role = "listitem" } }]
+
+[[journey.step]]
+do = "Let the picture catch up"
+harness = ["wait", "1"]
 evidence = [{ check = "Q717.05" }]
 
 [[journey.step]]
@@ -437,24 +527,40 @@ until = [{ hides = { name = "Who speaks", role = "radiobutton" } }]
 do = "Put the playhead on “What did it sound like to you?”"
 click = { name = "What did it sound like to you?", role = "listitem", at = [0.5, 0.5] }
 until = [{ chosen = { name = "What did it sound like to you?", role = "listitem" } }]
+
+[[journey.step]]
+do = "Let the picture catch up"
+harness = ["wait", "1"]
 evidence = [{ check = "Q717.05" }]
 
 [[journey.step]]
 do = "Put the playhead on “Like rain on a tin roof,”"
 click = { name = "Like rain on a tin roof,", role = "listitem", at = [0.5, 0.5] }
 until = [{ chosen = { name = "Like rain on a tin roof,", role = "listitem" } }]
+
+[[journey.step]]
+do = "Let the picture catch up"
+harness = ["wait", "1"]
 evidence = [{ check = "Q717.05" }]
 
 [[journey.step]]
 do = "Turn it to 16:9"
 click = { name = "Landscape (16:9)", role = "radiobutton" }
 until = [{ chosen = { name = "Landscape (16:9)", role = "radiobutton" } }]
+
+[[journey.step]]
+do = "Let the picture catch up"
+harness = ["wait", "1"]
 evidence = [{ check = "Q717.05" }]
 
 [[journey.step]]
 do = "Put the playhead on “What did it sound like to you?”"
 click = { name = "What did it sound like to you?", role = "listitem", at = [0.5, 0.5] }
 until = [{ chosen = { name = "What did it sound like to you?", role = "listitem" } }]
+
+[[journey.step]]
+do = "Let the picture catch up"
+harness = ["wait", "1"]
 evidence = [{ check = "Q717.05" }]
 
 [[journey.step]]
@@ -486,6 +592,10 @@ wheel = { over = { role = "window", at = [0.08, 0.4] }, notches = -20 }
 do = "Take the second line out"
 click = { name = "Stop coming closer on this line", role = "button", nth = 2 }
 until = [{ hides = { name = "Stop coming closer on this line", role = "button", nth = 3 } }]
+
+[[journey.step]]
+do = "Let the picture catch up"
+harness = ["wait", "1"]
 evidence = [{ check = "Q717.05" }]
 
 [[journey.step]]
@@ -497,6 +607,10 @@ until = [{ chosen = { name = "We wrote it on the wall,", role = "listitem" } }]
 do = "Put this line in"
 click = { name = "Add the line at the playhead", role = "button" }
 until = [{ shows = { name = "Stop coming closer on this line", role = "button", nth = 3 } }]
+
+[[journey.step]]
+do = "Let the picture catch up"
+harness = ["wait", "1"]
 evidence = [
     { check = "Q717.05", expect = [{ query = "SELECT json_array_length(touches,'$.closer_lines') FROM timeline WHERE project_id=(SELECT id FROM video_project WHERE title='The night the dish heard it again')", is = "3" }] },
 ]

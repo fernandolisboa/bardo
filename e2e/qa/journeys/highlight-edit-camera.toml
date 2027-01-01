@@ -43,6 +43,10 @@ until = [
     { query = "SELECT count(*) FROM piece_faces f JOIN highlight_piece p ON p.id=f.piece_id WHERE p.project_id=(SELECT id FROM video_project WHERE title='A lesson with its camera')", is = "1" },
     { query = "SELECT count(*) FROM job WHERE state IN ('queued','running')", is = "0" },
 ]
+
+[[journey.step]]
+do = "Let the picture catch up"
+harness = ["wait", "1"]
 evidence = [{ check = "Q717.02" }]
 
 [[journey.step]]
@@ -86,12 +90,20 @@ until = [
     { chosen = { name = "Screen and camera", role = "radiobutton" } },
     { query = "SELECT (SELECT shot_windows FROM timeline WHERE project_id=(SELECT id FROM video_project WHERE title='A lesson with its camera')) LIKE '%\"camera\"%'", is = "1" },
 ]
+
+[[journey.step]]
+do = "Let the picture catch up"
+harness = ["wait", "1"]
 evidence = [{ check = "Q717.02" }]
 
 [[journey.step]]
 do = "Leave the clip"
 press = "escape"
 until = [{ hides = { name = "Who speaks", role = "radiobutton" } }]
+
+[[journey.step]]
+do = "Let the picture catch up"
+harness = ["wait", "1"]
 evidence = [{ check = "Q717.02" }]
 
 [[journey.step]]
@@ -185,6 +197,10 @@ until = [
     { query = "SELECT count(*) FROM piece_faces f JOIN highlight_piece p ON p.id=f.piece_id WHERE p.project_id=(SELECT id FROM video_project WHERE title='A lesson framed in white')", is = "1" },
     { query = "SELECT count(*) FROM job WHERE state IN ('queued','running')", is = "0" },
 ]
+
+[[journey.step]]
+do = "Let the picture catch up"
+harness = ["wait", "1"]
 evidence = [{ check = "Q717.02" }]
 
 [[journey.step]]
@@ -228,12 +244,20 @@ until = [
     { chosen = { name = "Screen and camera", role = "radiobutton" } },
     { query = "SELECT (SELECT shot_windows FROM timeline WHERE project_id=(SELECT id FROM video_project WHERE title='A lesson framed in white')) LIKE '%\"camera\"%'", is = "1" },
 ]
+
+[[journey.step]]
+do = "Let the picture catch up"
+harness = ["wait", "1"]
 evidence = [{ check = "Q717.02" }]
 
 [[journey.step]]
 do = "Leave the clip"
 press = "escape"
 until = [{ hides = { name = "Who speaks", role = "radiobutton" } }]
+
+[[journey.step]]
+do = "Let the picture catch up"
+harness = ["wait", "1"]
 evidence = [{ check = "Q717.02" }]
 
 [[journey.step]]
@@ -327,6 +351,10 @@ until = [
     { query = "SELECT count(*) FROM piece_faces f JOIN highlight_piece p ON p.id=f.piece_id WHERE p.project_id=(SELECT id FROM video_project WHERE title='A lesson whose camera hides')", is = "1" },
     { query = "SELECT count(*) FROM job WHERE state IN ('queued','running')", is = "0" },
 ]
+
+[[journey.step]]
+do = "Let the picture catch up"
+harness = ["wait", "1"]
 evidence = [{ check = "Q717.03" }]
 
 [[journey.step]]
@@ -370,12 +398,20 @@ until = [
     { chosen = { name = "Screen and camera", role = "radiobutton" } },
     { query = "SELECT (SELECT shot_windows FROM timeline WHERE project_id=(SELECT id FROM video_project WHERE title='A lesson whose camera hides')) LIKE '%\"camera\"%'", is = "1" },
 ]
+
+[[journey.step]]
+do = "Let the picture catch up"
+harness = ["wait", "1"]
 evidence = [{ check = "Q717.03" }]
 
 [[journey.step]]
 do = "Read what the inspector says"
 only_the_picture = "the panel rolls"
 wheel = { over = { role = "window", at = [0.9, 0.5] }, notches = -12 }
+
+[[journey.step]]
+do = "Let the picture catch up"
+harness = ["wait", "1"]
 evidence = [{ check = "Q717.03" }]
 
 [[journey.step]]
@@ -389,12 +425,20 @@ drag = { from = { role = "window", at = [0.545, 0.52] }, by = [-24, -12] }
 until = [
     { query = "SELECT (SELECT shot_windows FROM timeline WHERE project_id=(SELECT id FROM video_project WHERE title='A lesson whose camera hides')) LIKE '%\"camera\",[40,4%'", is = "1" },
 ]
+
+[[journey.step]]
+do = "Let the picture catch up"
+harness = ["wait", "1"]
 evidence = [{ check = "Q717.03" }]
 
 [[journey.step]]
 do = "Make it larger"
 only_the_picture = "the window grows"
 click = { name = "Zoom: less", role = "button", nth = 1 }
+
+[[journey.step]]
+do = "Let the picture catch up"
+harness = ["wait", "1"]
 evidence = [{ check = "Q717.03" }]
 
 [[journey.step]]
@@ -426,6 +470,10 @@ until = [{ shows = { name = "Play", role = "button" } }]
 do = "Select the clip again"
 click = { name = "Highlight", role = "listitem", at = [0.9, 0.5] }
 until = [{ shows = { name = "Screen and camera", role = "radiobutton" } }]
+
+[[journey.step]]
+do = "Let the picture catch up"
+harness = ["wait", "1"]
 evidence = [
     { check = "Q717.03", expect = [{ query = "SELECT (SELECT shot_windows FROM timeline WHERE project_id=(SELECT id FROM video_project WHERE title='A lesson whose camera hides')) LIKE '%\"camera\",[40,4%'", is = "1" }] },
 ]
@@ -434,6 +482,10 @@ evidence = [
 do = "Leave the clip"
 press = "escape"
 until = [{ hides = { name = "Who speaks", role = "radiobutton" } }]
+
+[[journey.step]]
+do = "Let the picture catch up"
+harness = ["wait", "1"]
 evidence = [{ check = "Q717.03" }]
 
 [[journey.step]]

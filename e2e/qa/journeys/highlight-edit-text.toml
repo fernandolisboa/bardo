@@ -42,6 +42,10 @@ until = [
 do = "Look for the strongest line of one marked by hand"
 only_the_picture = "the panel rolls"
 wheel = { over = { role = "window", at = [0.08, 0.4] }, notches = -6 }
+
+[[journey.step]]
+do = "Let the picture catch up"
+harness = ["wait", "1"]
 evidence = [{ check = "Q713.03", expect = [{ hides = { name = "Open on the strongest line", role = "button" } }] }]
 
 [[journey.step]]
@@ -95,6 +99,10 @@ until = [
     { chosen = { name = "Open on the strongest line", role = "button" } },
     { query = "SELECT count(*) FROM timeline_item WHERE project_id=(SELECT id FROM video_project WHERE title='The night the dish heard it again') AND track='video'", is = "2" },
 ]
+
+[[journey.step]]
+do = "Let the picture catch up"
+harness = ["wait", "1"]
 evidence = [{ check = "Q713.03" }]
 
 [[journey.step]]
@@ -118,6 +126,10 @@ click = { name = "Open on the strongest line", role = "button" }
 until = [
     { query = "SELECT count(*)||' of '||(sum(duration_ns)/1000000) FROM timeline_item WHERE project_id=(SELECT id FROM video_project WHERE title='The night the dish heard it again') AND track='video'", is = "1 of 43433" },
 ]
+
+[[journey.step]]
+do = "Let the picture catch up"
+harness = ["wait", "1"]
 evidence = [{ check = "Q713.03" }]
 
 [[journey]]
@@ -174,6 +186,10 @@ press = "home"
 do = "Show the opening line for 3 seconds"
 click = { name = "First 3 seconds", role = "radiobutton" }
 until = [{ chosen = { name = "First 3 seconds", role = "radiobutton" } }]
+
+[[journey.step]]
+do = "Let the picture catch up"
+harness = ["wait", "1"]
 evidence = [
     { check = "Q713.01", expect = [{ query = "SELECT touches ->> 'opening' FROM timeline WHERE project_id=(SELECT id FROM video_project WHERE title='The night the dish heard it again')", is = "start" }] },
 ]
@@ -182,6 +198,10 @@ evidence = [
 do = "Put the playhead on “Two of us and a damn cold coffee”"
 click = { name = "Two of us and a damn cold coffee", role = "listitem", at = [0.5, 0.5] }
 until = [{ chosen = { name = "Two of us and a damn cold coffee", role = "listitem" } }]
+
+[[journey.step]]
+do = "Let the picture catch up"
+harness = ["wait", "1"]
 evidence = [{ check = "Q713.01" }]
 
 [[journey.step]]
@@ -191,24 +211,40 @@ until = [
     { chosen = { name = "The whole time", role = "radiobutton" } },
     { query = "SELECT touches ->> 'opening' FROM timeline WHERE project_id=(SELECT id FROM video_project WHERE title='The night the dish heard it again')", is = "throughout" },
 ]
+
+[[journey.step]]
+do = "Let the picture catch up"
+harness = ["wait", "1"]
 evidence = [{ check = "Q713.01" }]
 
 [[journey.step]]
 do = "Undo it"
 press = "ctrl+z"
 until = [{ chosen = { name = "First 3 seconds", role = "radiobutton" } }]
+
+[[journey.step]]
+do = "Let the picture catch up"
+harness = ["wait", "1"]
 evidence = [{ check = "Q713.01" }]
 
 [[journey.step]]
 do = "Undo the line"
 press = "ctrl+z"
 until = [{ chosen = { name = "Off", role = "radiobutton", nth = 1 } }]
+
+[[journey.step]]
+do = "Let the picture catch up"
+harness = ["wait", "1"]
 evidence = [{ check = "Q713.01" }]
 
 [[journey.step]]
 do = "Turn on “Progress bar”"
 click = { name = "Progress bar", role = "button" }
 until = [{ chosen = { name = "Progress bar", role = "button" } }]
+
+[[journey.step]]
+do = "Let the picture catch up"
+harness = ["wait", "1"]
 evidence = [
     { check = "Q713.01", expect = [{ query = "SELECT touches ->> 'progress_bar' FROM timeline WHERE project_id=(SELECT id FROM video_project WHERE title='The night the dish heard it again')", is = "1" }] },
 ]
@@ -219,6 +255,10 @@ press = "ctrl+z"
 until = [
     { query = "SELECT touches ->> 'progress_bar' FROM timeline WHERE project_id=(SELECT id FROM video_project WHERE title='The night the dish heard it again')", is = "0" },
 ]
+
+[[journey.step]]
+do = "Let the picture catch up"
+harness = ["wait", "1"]
 evidence = [{ check = "Q713.01" }]
 
 [[journey.step]]
@@ -248,18 +288,30 @@ until = [
     { hides = { name = "Change the picture…", role = "button" } },
     { query = "SELECT coalesce(touches->>'mark',0) FROM timeline WHERE project_id=(SELECT id FROM video_project WHERE title='The night the dish heard it again')", is = "0" },
 ]
+
+[[journey.step]]
+do = "Let the picture catch up"
+harness = ["wait", "1"]
 evidence = [{ check = "Q713.01" }]
 
 [[journey.step]]
 do = "Turn on “End card”"
 click = { name = "End card", role = "button" }
 until = [{ chosen = { name = "End card", role = "button" } }]
+
+[[journey.step]]
+do = "Let the picture catch up"
+harness = ["wait", "1"]
 evidence = [{ check = "Q713.01" }]
 
 [[journey.step]]
 do = "Undo the card"
 only_the_picture = "the end card goes"
 press = "ctrl+z"
+
+[[journey.step]]
+do = "Let the picture catch up"
+harness = ["wait", "1"]
 evidence = [
     { check = "Q713.01", expect = [{ query = "SELECT count(*)||' of '||(sum(duration_ns)/1000000) FROM timeline_item WHERE project_id=(SELECT id FROM video_project WHERE title='The night the dish heard it again') AND track='video'", is = "2 of 43433" }] },
 ]
@@ -283,12 +335,20 @@ until = [{ chosen = { name = "Channel mark in the corner", role = "button" } }]
 do = "Turn on “End card”"
 click = { name = "End card", role = "button" }
 until = [{ chosen = { name = "End card", role = "button" } }]
+
+[[journey.step]]
+do = "Let the picture catch up"
+harness = ["wait", "1"]
 evidence = [{ check = "Q713.01" }]
 
 [[journey.step]]
 do = "Look at the end card"
 only_the_picture = "the playhead is in it"
 press = "end"
+
+[[journey.step]]
+do = "Let the picture catch up"
+harness = ["wait", "1"]
 evidence = [{ check = "Q713.01" }]
 
 [[journey.step]]
@@ -401,18 +461,30 @@ until = [
 do = "Save it"
 press = "enter"
 until = [{ query = "SELECT words FROM word_list WHERE list='masked'", is = "[\"damn*\"]" }]
+
+[[journey.step]]
+do = "Let the picture catch up"
+harness = ["wait", "1"]
 evidence = [{ check = "Q713.04" }]
 
 [[journey.step]]
 do = "Look at the line with the word"
 click = { starts = "Two of us and a", role = "listitem" }
 until = [{ shows = { name = "Text", role = "edit" } }]
+
+[[journey.step]]
+do = "Let the picture catch up"
+harness = ["wait", "1"]
 evidence = [{ check = "Q713.04" }]
 
 [[journey.step]]
 do = "Look at the line with the longer word"
 only_the_picture = "the playhead is on it"
 click = { starts = "One ", role = "listitem" }
+
+[[journey.step]]
+do = "Let the picture catch up"
+harness = ["wait", "1"]
 evidence = [{ check = "Q713.04" }]
 
 [[journey.step]]
@@ -476,18 +548,30 @@ evidence = [{ check = "Q713.04" }]
 do = "Show TikTok's"
 only_the_picture = "its text shows"
 click = { starts = "TikTok", role = "listitem" }
+
+[[journey.step]]
+do = "Let the picture catch up"
+harness = ["wait", "1"]
 evidence = [{ check = "Q713.04" }]
 
 [[journey.step]]
 do = "Show Instagram Reels's"
 only_the_picture = "its text shows"
 click = { starts = "Instagram Reels", role = "listitem" }
+
+[[journey.step]]
+do = "Let the picture catch up"
+harness = ["wait", "1"]
 evidence = [{ check = "Q713.04" }]
 
 [[journey.step]]
 do = "Show X's"
 only_the_picture = "its text shows"
 click = { starts = "X", role = "listitem" }
+
+[[journey.step]]
+do = "Let the picture catch up"
+harness = ["wait", "1"]
 evidence = [{ check = "Q713.04" }]
 
 [[journey.step]]

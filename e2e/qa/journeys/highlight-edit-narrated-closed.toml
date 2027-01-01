@@ -52,6 +52,10 @@ until = [
     { asked = "night-opening-slow" },
     { query = "SELECT count(*) FROM job WHERE state='running'", is = "1" },
 ]
+
+[[journey.step]]
+do = "Let the picture catch up"
+harness = ["wait", "1"]
 evidence = [{ check = "Q715.05", expect = [{ asked = "night-opening-slow", times = 1 }] }]
 
 [[journey.step]]
@@ -89,6 +93,10 @@ until = [
 do = "Open its Highlight"
 click = { starts = "Highlight · ", pt = "Corte · ", role = "tabitem" }
 until = [{ chosen = { starts = "Highlight · ", pt = "Corte · ", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Let the picture catch up"
+harness = ["wait", "1"]
 evidence = [
     { check = "Q715.05", expect = [{ query = "SELECT count(*) FROM cost_record WHERE project_id=(SELECT id FROM video_project WHERE title='The night the dish heard it again') AND purpose='narrated_part'", is = "1" }, { shows = { name = "Write it…", role = "button", nth = 1 } }] },
 ]
@@ -115,6 +123,10 @@ until = [
 do = "Have it read"
 click = { starts = "Have it read · ", pt = "Ler em voz alta · ", role = "button" }
 until = [{ asked = "night-opening-read-slow" }]
+
+[[journey.step]]
+do = "Let the picture catch up"
+harness = ["wait", "1"]
 evidence = [{ check = "Q715.05" }]
 
 [[journey.step]]
@@ -152,6 +164,10 @@ until = [
 do = "Open its Highlight"
 click = { starts = "Highlight · ", pt = "Corte · ", role = "tabitem" }
 until = [{ chosen = { starts = "Highlight · ", pt = "Corte · ", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Let the picture catch up"
+harness = ["wait", "1"]
 evidence = [
     { check = "Q715.05", expect = [{ query = "SELECT count(*) FROM cost_record WHERE project_id=(SELECT id FROM video_project WHERE title='The night the dish heard it again') AND purpose='narration'", is = "1" }, { query = "SELECT count(*) FROM cost_record WHERE project_id=(SELECT id FROM video_project WHERE title='The night the dish heard it again') AND purpose='narrated_part'", is = "1" }, { shows = { starts = "Have it read · ", pt = "Ler em voz alta · ", role = "button" } }] },
 ]
@@ -160,6 +176,10 @@ evidence = [
 do = "Open Costs"
 click = { name = "Costs", role = "tabitem" }
 until = [{ chosen = { name = "Costs", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Let the picture catch up"
+harness = ["wait", "1"]
 evidence = [
     { check = "Q715.05", expect = [{ query = "SELECT count(*) FROM cost_record WHERE project_id=(SELECT id FROM video_project WHERE title='The night the dish heard it again') AND purpose='narration'", is = "1" }] },
 ]

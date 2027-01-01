@@ -64,48 +64,80 @@ until = [
 do = "Show the opening line all along"
 click = { name = "The whole time", role = "radiobutton" }
 until = [{ chosen = { name = "The whole time", role = "radiobutton" } }]
+
+[[journey.step]]
+do = "Let the picture catch up"
+harness = ["wait", "1"]
 evidence = [{ check = "Q718.04" }]
 
 [[journey.step]]
 do = "Pick Boxed"
 click = { name = "Boxed", role = "radiobutton" }
 until = [{ chosen = { name = "Boxed", role = "radiobutton" } }]
+
+[[journey.step]]
+do = "Let the picture catch up"
+harness = ["wait", "1"]
 evidence = [{ check = "Q718.04" }]
 
 [[journey.step]]
 do = "Pick Punch"
 click = { name = "Punch", role = "radiobutton" }
 until = [{ chosen = { name = "Punch", role = "radiobutton" } }]
+
+[[journey.step]]
+do = "Let the picture catch up"
+harness = ["wait", "1"]
 evidence = [{ check = "Q718.04" }]
 
 [[journey.step]]
 do = "Pick Clean"
 click = { name = "Clean", role = "radiobutton" }
 until = [{ chosen = { name = "Clean", role = "radiobutton" } }]
+
+[[journey.step]]
+do = "Let the picture catch up"
+harness = ["wait", "1"]
 evidence = [{ check = "Q718.04" }]
 
 [[journey.step]]
 do = "Turn it to 16:9"
 click = { name = "Landscape (16:9)", role = "radiobutton" }
 until = [{ chosen = { name = "Landscape (16:9)", role = "radiobutton" } }]
+
+[[journey.step]]
+do = "Let the picture catch up"
+harness = ["wait", "1"]
 evidence = [{ check = "Q718.04" }]
 
 [[journey.step]]
 do = "Pick Boxed"
 click = { name = "Boxed", role = "radiobutton" }
 until = [{ chosen = { name = "Boxed", role = "radiobutton" } }]
+
+[[journey.step]]
+do = "Let the picture catch up"
+harness = ["wait", "1"]
 evidence = [{ check = "Q718.04" }]
 
 [[journey.step]]
 do = "Pick Punch"
 click = { name = "Punch", role = "radiobutton" }
 until = [{ chosen = { name = "Punch", role = "radiobutton" } }]
+
+[[journey.step]]
+do = "Let the picture catch up"
+harness = ["wait", "1"]
 evidence = [{ check = "Q718.04" }]
 
 [[journey.step]]
 do = "Pick Clean"
 click = { name = "Clean", role = "radiobutton" }
 until = [{ chosen = { name = "Clean", role = "radiobutton" } }]
+
+[[journey.step]]
+do = "Let the picture catch up"
+harness = ["wait", "1"]
 evidence = [{ check = "Q718.04" }]
 
 [[journey.step]]
@@ -122,24 +154,40 @@ wheel = { over = { role = "window", at = [0.08, 0.4] }, notches = -9 }
 do = "Turn on “Two windows where they fit”"
 click = { name = "Two windows where they fit", role = "button" }
 until = [{ chosen = { name = "Two windows where they fit", role = "button" } }]
+
+[[journey.step]]
+do = "Let the picture catch up"
+harness = ["wait", "1"]
 evidence = [{ check = "Q718.04" }]
 
 [[journey.step]]
 do = "Pick Boxed"
 click = { name = "Boxed", role = "radiobutton" }
 until = [{ chosen = { name = "Boxed", role = "radiobutton" } }]
+
+[[journey.step]]
+do = "Let the picture catch up"
+harness = ["wait", "1"]
 evidence = [{ check = "Q718.04" }]
 
 [[journey.step]]
 do = "Pick Punch"
 click = { name = "Punch", role = "radiobutton" }
 until = [{ chosen = { name = "Punch", role = "radiobutton" } }]
+
+[[journey.step]]
+do = "Let the picture catch up"
+harness = ["wait", "1"]
 evidence = [{ check = "Q718.04" }]
 
 [[journey.step]]
 do = "Pick Clean"
 click = { name = "Clean", role = "radiobutton" }
 until = [{ chosen = { name = "Clean", role = "radiobutton" } }]
+
+[[journey.step]]
+do = "Let the picture catch up"
+harness = ["wait", "1"]
 evidence = [{ check = "Q718.04" }]
 
 [[journey.step]]

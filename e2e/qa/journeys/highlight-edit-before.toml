@@ -10,7 +10,7 @@ about = "A narrated video, cut and rendered by Bardo 0.9.0: its file still reads
 
 [[journey.step]]
 do = "Measure the file 0.9.0 left"
-harness = ["measure", "{projects}/Archives/Videos/The probe*/render-x.mp4", "{work}/pr-before"]
+harness = ["measure", "{projects}/Archives-*/Videos/The probe*/render-x.mp4", "{work}/pr-before"]
 evidence = [{ check = "Q708.05", files = ["{work}/pr-before/*.png", "{work}/pr-before/*.txt"] }]
 
 [[journey.step]]
@@ -47,6 +47,10 @@ until = [
 do = "Show X"
 click = { name = "X", role = "listitem" }
 until = [{ chosen = { name = "X", role = "listitem" } }]
+
+[[journey.step]]
+do = "Let the picture catch up"
+harness = ["wait", "1"]
 evidence = [{ check = "Q708.05" }]
 
 [[journey.step]]
@@ -78,6 +82,10 @@ press = "s"
 until = [
     { query = "SELECT (SELECT count(*) FROM timeline_item WHERE project_id=(SELECT id FROM video_project WHERE title='The probe that never came back') AND track='video')>6", is = "1" },
 ]
+
+[[journey.step]]
+do = "Let the picture catch up"
+harness = ["wait", "1"]
 evidence = [{ check = "Q708.05" }]
 
 [[journey.step]]
@@ -133,7 +141,7 @@ evidence = [{ check = "Q708.05" }]
 
 [[journey.step]]
 do = "Measure the new file"
-harness = ["measure", "{projects}/Archives/Videos/The probe*/render-x.mp4", "{work}/pr-after"]
+harness = ["measure", "{projects}/Archives-*/Videos/The probe*/render-x.mp4", "{work}/pr-after"]
 evidence = [{ check = "Q708.05", files = ["{work}/pr-after/*.png", "{work}/pr-after/*.txt"] }]
 
 [[journey]]
@@ -142,7 +150,7 @@ about = "An ad, cut and rendered by Bardo 0.9.0: its file still reads as current
 
 [[journey.step]]
 do = "Measure the file 0.9.0 left"
-harness = ["measure", "{projects}/Archives/Videos/The lamp*/render-x.mp4", "{work}/ad-before"]
+harness = ["measure", "{projects}/Archives-*/Videos/The lamp*/render-x.mp4", "{work}/ad-before"]
 evidence = [{ check = "Q708.05", files = ["{work}/ad-before/*.png", "{work}/ad-before/*.txt"] }]
 
 [[journey.step]]
@@ -179,6 +187,10 @@ until = [
 do = "Show X"
 click = { name = "X", role = "listitem" }
 until = [{ chosen = { name = "X", role = "listitem" } }]
+
+[[journey.step]]
+do = "Let the picture catch up"
+harness = ["wait", "1"]
 evidence = [{ check = "Q708.05" }]
 
 [[journey.step]]
@@ -210,6 +222,10 @@ press = "s"
 until = [
     { query = "SELECT (SELECT count(*) FROM timeline_item WHERE project_id=(SELECT id FROM video_project WHERE title='The lamp that makes your desk a set') AND track='video')>6", is = "1" },
 ]
+
+[[journey.step]]
+do = "Let the picture catch up"
+harness = ["wait", "1"]
 evidence = [{ check = "Q708.05" }]
 
 [[journey.step]]
@@ -265,7 +281,7 @@ evidence = [{ check = "Q708.05" }]
 
 [[journey.step]]
 do = "Measure the new file"
-harness = ["measure", "{projects}/Archives/Videos/The lamp*/render-x.mp4", "{work}/ad-after"]
+harness = ["measure", "{projects}/Archives-*/Videos/The lamp*/render-x.mp4", "{work}/ad-after"]
 evidence = [{ check = "Q708.05", files = ["{work}/ad-after/*.png", "{work}/ad-after/*.txt"] }]
 
 [[journey]]
@@ -274,7 +290,7 @@ about = "A performed video, cut and rendered by Bardo 0.9.0: its file still read
 
 [[journey.step]]
 do = "Measure the file 0.9.0 left"
-harness = ["measure", "{projects}/Archives/Videos/Three takes*/render-x.mp4", "{work}/pe-before"]
+harness = ["measure", "{projects}/Archives-*/Videos/The keeper*/render-x.mp4", "{work}/pe-before"]
 evidence = [{ check = "Q708.05", files = ["{work}/pe-before/*.png", "{work}/pe-before/*.txt"] }]
 
 [[journey.step]]
@@ -283,16 +299,16 @@ press = "ctrl+k"
 until = [{ shows = { name = "Search or go to…", role = "edit" } }]
 
 [[journey.step]]
-do = "Write “Three takes for the di”"
-type = "Three takes for the di"
+do = "Write “The keeper of the dish”"
+type = "The keeper of the dish"
 until = [
-    { field = { name = "Search or go to…", role = "edit" }, is = "Three takes for the di" },
-    { shows = { name = "Three takes for the dish", role = "text" } },
+    { field = { name = "Search or go to…", role = "edit" }, is = "The keeper of the dish" },
+    { shows = { name = "The keeper of the dish", role = "text" } },
 ]
 
 [[journey.step]]
-do = "Open “Three takes for the dish”"
-click = { name = "Three takes for the dish", role = "text" }
+do = "Open “The keeper of the dish”"
+click = { name = "The keeper of the dish", role = "text" }
 until = [
     { hides = { name = "Search or go to…", role = "edit" } },
     { shows = { starts = "Edit · ", pt = "Edição · ", role = "tabitem" } },
@@ -311,6 +327,10 @@ until = [
 do = "Show X"
 click = { name = "X", role = "listitem" }
 until = [{ chosen = { name = "X", role = "listitem" } }]
+
+[[journey.step]]
+do = "Let the picture catch up"
+harness = ["wait", "1"]
 evidence = [{ check = "Q708.05" }]
 
 [[journey.step]]
@@ -340,15 +360,19 @@ until = [{ shows = { name = "Play", role = "button" } }]
 do = "Split the clip under the playhead"
 press = "s"
 until = [
-    { query = "SELECT (SELECT count(*) FROM timeline_item WHERE project_id=(SELECT id FROM video_project WHERE title='Three takes for the dish') AND track='video')>3", is = "1" },
+    { query = "SELECT (SELECT count(*) FROM timeline_item WHERE project_id=(SELECT id FROM video_project WHERE title='The keeper of the dish') AND track='video')>1", is = "1" },
 ]
+
+[[journey.step]]
+do = "Let the picture catch up"
+harness = ["wait", "1"]
 evidence = [{ check = "Q708.05" }]
 
 [[journey.step]]
 do = "Undo it"
 press = "ctrl+z"
 until = [
-    { query = "SELECT (SELECT count(*) FROM timeline_item WHERE project_id=(SELECT id FROM video_project WHERE title='Three takes for the dish') AND track='video')>3", is = "0" },
+    { query = "SELECT (SELECT count(*) FROM timeline_item WHERE project_id=(SELECT id FROM video_project WHERE title='The keeper of the dish') AND track='video')>1", is = "0" },
 ]
 
 [[journey.step]]
@@ -397,5 +421,5 @@ evidence = [{ check = "Q708.05" }]
 
 [[journey.step]]
 do = "Measure the new file"
-harness = ["measure", "{projects}/Archives/Videos/Three takes*/render-x.mp4", "{work}/pe-after"]
+harness = ["measure", "{projects}/Archives-*/Videos/The keeper*/render-x.mp4", "{work}/pe-after"]
 evidence = [{ check = "Q708.05", files = ["{work}/pe-after/*.png", "{work}/pe-after/*.txt"] }]

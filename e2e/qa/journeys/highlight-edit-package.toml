@@ -65,6 +65,10 @@ press = "delete"
 until = [
     { query = "SELECT count(*) FROM timeline_item WHERE project_id=(SELECT id FROM video_project WHERE title='The night the dish heard it again') AND track='video'", is = "1" },
 ]
+
+[[journey.step]]
+do = "Let the picture catch up"
+harness = ["wait", "1"]
 evidence = [{ check = "Q708.08" }]
 
 [[journey.step]]
@@ -152,6 +156,10 @@ evidence = [{ check = "Q708.08" }]
 do = "Go down to its button"
 only_the_picture = "the rest of the form shows"
 wheel = { over = { name = "Name", role = "edit" }, notches = -20 }
+
+[[journey.step]]
+do = "Let the picture catch up"
+harness = ["wait", "1"]
 evidence = [{ check = "Q708.08" }]
 
 [[journey.step]]
@@ -192,6 +200,10 @@ until = [
     { shows = { name = "Review & render", role = "button" } },
     { hides = { starts = "Publish · ", pt = "Publicação · ", role = "tabitem" } },
 ]
+
+[[journey.step]]
+do = "Let the picture catch up"
+harness = ["wait", "1"]
 evidence = [
     { check = "Q708.08", expect = [{ query = "SELECT count(*) FROM timeline_item WHERE project_id=(SELECT id FROM video_project WHERE title='The night the dish heard it again') AND track='video'", is = "1" }] },
 ]

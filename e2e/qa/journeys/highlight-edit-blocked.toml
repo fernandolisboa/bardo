@@ -14,11 +14,6 @@ click = { name = "Highlights", role = "tabitem", nth = 1 }
 until = [{ chosen = { name = "Highlights", role = "tabitem", nth = 1 } }]
 
 [[journey.step]]
-do = "Open the-long-shift.mp4"
-click = { name = "the-long-shift.mp4", role = "listitem" }
-until = [{ chosen = { name = "the-long-shift.mp4", role = "listitem" } }]
-
-[[journey.step]]
 do = "Open what was found in it"
 click = { name = "Highlights", role = "tabitem", nth = 2 }
 until = [{ chosen = { name = "Highlights", role = "tabitem", nth = 2 } }]
