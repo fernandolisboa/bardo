@@ -30,7 +30,7 @@ use std::path::Path;
 use std::process::Command;
 use std::time::{Duration, SystemTime};
 
-use anyhow::{Context as _, anyhow, bail};
+use anyhow::{Context as _, anyhow, bail, ensure};
 use bardo_app::{Bardo, BudgetConsent};
 use bardo_domain::*;
 use bardo_storage::{DataPaths, Database};
