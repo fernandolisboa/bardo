@@ -265,7 +265,7 @@ until = [{ chosen = { starts = "3 · It has", pt = "3 · It has", role = "listit
 [[journey.step]]
 do = "Look at the end of what it shows"
 only_the_picture = "the panel rolls to its end, where objects would be"
-wheel = { over = { name = "Product shot", pt = "Foto do produto", role = "button" }, notches = -30 }
+wheel = { over = { name = "Product in use", pt = "Produto em uso", role = "button" }, notches = -30 }
 evidence = [
     { check = "S12.281", expect = [{ query = "SELECT g.instructions || g.prompt FROM generation g JOIN scene_plan p ON p.generation_id = g.id JOIN video_project v ON v.id = p.project_id WHERE v.title LIKE 'The lamp%'", holds = "The product is never listed in `props`" }, { query = "SELECT COUNT(*) FROM scene_cast c JOIN scene_plan p ON p.id = c.plan_id JOIN video_project v ON v.id = p.project_id WHERE v.title LIKE 'The lamp%'  AND c.name LIKE '%lamp%'", is = "0" }] },
 ]
@@ -278,7 +278,7 @@ until = [{ chosen = { starts = "5 · Get yours", pt = "5 · Get yours", role = "
 [[journey.step]]
 do = "Look at the end of what it shows"
 only_the_picture = "the panel rolls to its end, where objects would be"
-wheel = { over = { name = "Product shot", pt = "Foto do produto", role = "button" }, notches = -30 }
+wheel = { over = { name = "Product in use", pt = "Produto em uso", role = "button" }, notches = -30 }
 evidence = [
     { check = "S12.281", expect = [{ query = "SELECT g.instructions || g.prompt FROM generation g JOIN scene_plan p ON p.generation_id = g.id JOIN video_project v ON v.id = p.project_id WHERE v.title LIKE 'The lamp%'", holds = "The product is never listed in `props`" }, { query = "SELECT COUNT(*) FROM scene_cast c JOIN scene_plan p ON p.id = c.plan_id JOIN video_project v ON v.id = p.project_id WHERE v.title LIKE 'The lamp%'  AND c.name LIKE '%lamp%'", is = "0" }] },
 ]

@@ -168,7 +168,7 @@ until = [
 [[journey.step]]
 do = "Look at the drawing"
 only_the_picture = "the panel rolls to its start"
-wheel = { over = { name = "Drawn", role = "button" }, notches = 20 }
+wheel = { over = { name = "Found media", role = "button" }, notches = 20 }
 evidence = [
     { check = "Q826.02", expect = [{ query = "SELECT s.image_file IS NOT NULL FROM scene s JOIN scene_plan p ON p.id = s.plan_id JOIN video_project v ON v.id = p.project_id WHERE v.title LIKE 'The probe%' AND s.position = 3", is = "1" }] },
 ]
