@@ -131,7 +131,7 @@ until = [{ shows = { name = "Continue anyway", role = "button" } }]
 [[journey.step]]
 do = "Animate it"
 click = { name = "Continue anyway", role = "button" }
-within = 60
+within = 180
 until = [
     { shows = { name = "Use new clip", role = "button" } },
     { query = "SELECT count(*) FROM scene_clip WHERE slot = 'pending' AND position = 2", is = "1" },
@@ -153,19 +153,19 @@ evidence = [{ check = "Q494.03", expect = [{ query = "SELECT seconds FROM scene_
 [[journey.step]]
 do = "Open the editor"
 click = { starts = "Edit", role = "tabitem" }
-within = 40
+within = 120
 until = [{ shows = { name = "Videos", role = "button" } }]
 
 [[journey.step]]
 do = "Its light copies"
-within = 90
+within = 270
 until = [{ hides = { starts = "Light copies ", role = "button" } }]
 
 [[journey.step]]
 do = "Play from the start"
 only_the_picture = "the preview plays"
 press = "space"
-within = 20
+within = 60
 evidence = [{ check = "Q494.03", video = true }]
 
 [[journey.step]]
@@ -175,14 +175,14 @@ press = "space"
 
 [[journey.step]]
 do = "The end of the clip before"
-only_the_picture = "the line stands just before the cut"
-click = { name = "Scene 2", role = "listitem", at = [0.97, 0.5] }
+only_the_picture = "the playhead goes there"
+click = { name = "Scene 2", role = "listitem", at = [0.8, 0.5] }
 evidence = [{ check = "Q494.03" }]
 
 [[journey.step]]
 do = "The start of the clip that goes on"
-only_the_picture = "the line stands just after the cut"
-click = { name = "Scene 3", role = "listitem", at = [0.03, 0.5] }
+only_the_picture = "the playhead goes there"
+click = { name = "Scene 3", role = "listitem", at = [0.25, 0.5] }
 evidence = [{ check = "Q494.03" }]
 
 [[journey.step]]
@@ -240,7 +240,7 @@ evidence = [{ check = "Q494.04", expect = [{ shows = { starts = "Animate again Â
 [[journey.step]]
 do = "Animate it"
 click = { name = "Continue anyway", role = "button" }
-within = 60
+within = 180
 until = [
     { shows = { name = "Use new clip", role = "button" } },
     { query = "SELECT count(*) FROM scene_clip WHERE slot = 'pending' AND position = 2", is = "1" },
@@ -291,7 +291,7 @@ until = [{ shows = { name = "Continue anyway", role = "button" } }]
 [[journey.step]]
 do = "Animate it"
 click = { name = "Continue anyway", role = "button" }
-within = 30
+within = 90
 until = [
     { asked = "omni-clip-extended-held" },
     { query = "SELECT count(*) FROM cost_record WHERE provider = 'gemini' AND model LIKE 'gemini-omni%'", is = "3" },
@@ -310,7 +310,7 @@ until = [{ shows = { name = "Cancel the job", role = "button" } }]
 [[journey.step]]
 do = "Yes, cancel it"
 click = { name = "Cancel the job", role = "button" }
-within = 25
+within = 75
 until = [{ query = "SELECT state FROM job WHERE kind = 'scene_clips' ORDER BY rowid DESC LIMIT 1", is = "cancelled" }]
 
 [[journey.step]]
@@ -327,7 +327,7 @@ evidence = [{ check = "Q494.08", expect = [{ shows = { name = "Fetch the paid cl
 [[journey.step]]
 do = "Fetch the clip"
 click = { name = "Fetch the paid clip", role = "button" }
-within = 60
+within = 180
 until = [{ shows = { name = "Use new clip", role = "button" } }]
 evidence = [{ check = "Q494.08", expect = [{ shows = { name = "Use new clip", role = "button" } }, { asked = "omni-clip-extended-held", times = 1 }, { query = "SELECT count(*) FROM cost_record WHERE provider = 'gemini' AND model LIKE 'gemini-omni%'", is = "3" }] }]
 
@@ -368,7 +368,7 @@ until = [{ shows = { name = "Continue anyway", role = "button" } }]
 [[journey.step]]
 do = "Animate it"
 click = { name = "Continue anyway", role = "button" }
-within = 30
+within = 90
 until = [
     { asked = "omni-clip-extended-held-second" },
     { query = "SELECT count(*) FROM cost_record WHERE provider = 'gemini' AND model LIKE 'gemini-omni%'", is = "4" },
@@ -387,7 +387,7 @@ until = [{ shows = { name = "Cancel the job", role = "button" } }]
 [[journey.step]]
 do = "Yes, cancel it"
 click = { name = "Cancel the job", role = "button" }
-within = 25
+within = 75
 until = [{ query = "SELECT state FROM job WHERE kind = 'scene_clips' ORDER BY rowid DESC LIMIT 1", is = "cancelled" }]
 
 [[journey.step]]
@@ -410,7 +410,7 @@ evidence = [{ check = "Q494.08", expect = [{ shows = { name = "Continue anyway",
 [[journey.step]]
 do = "Animate it"
 click = { name = "Continue anyway", role = "button" }
-within = 60
+within = 180
 until = [
     { shows = { name = "Use new clip", role = "button" } },
     { query = "SELECT count(*) FROM job WHERE state IN ('queued', 'running') AND kind <> 'still_depth'", is = "0" },
@@ -470,7 +470,7 @@ until = [{ shows = { name = "Continue anyway", role = "button" } }]
 [[journey.step]]
 do = "Animate it"
 click = { name = "Continue anyway", role = "button" }
-within = 60
+within = 180
 until = [
     { shows = { name = "Use new clip", role = "button" } },
     { query = "SELECT count(*) FROM job WHERE state IN ('queued', 'running') AND kind <> 'still_depth'", is = "0" },

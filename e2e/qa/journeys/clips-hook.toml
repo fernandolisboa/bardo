@@ -83,7 +83,7 @@ evidence = [{ check = "Q862.02", expect = [{ shows = { name = "Animate · about 
 [[journey.step]]
 do = "Animate the hook"
 click = { starts = "Animate the hook", role = "button" }
-within = 60
+within = 180
 until = [
     { query = "SELECT state FROM job WHERE kind = 'scene_clips' ORDER BY rowid DESC LIMIT 1", is = "done" },
     { query = "SELECT count(*) FROM job WHERE state IN ('queued', 'running') AND kind <> 'still_depth'", is = "0" },

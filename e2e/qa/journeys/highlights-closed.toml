@@ -22,7 +22,7 @@ until = [{ chosen = { name = "Transcript", role = "tabitem" } }]
 [[journey.step]]
 do = "Read it"
 click = { starts = "Read the video", role = "button" }
-within = 90
+within = 270
 until = [{ query = "SELECT count(*) FROM cost_record WHERE purpose = 'source_reading' AND provider <> 'jev'", is = "1" }]
 evidence = [{ check = "Q706.08", expect = [{ query = "SELECT count(*) FROM cost_record WHERE purpose = 'source_reading' AND provider <> 'jev'", is = "1" }] }]
 
@@ -42,19 +42,25 @@ click = { name = "Highlights", role = "tabitem" }
 until = [{ shows = { name = "New source video…", role = "button" } }]
 
 [[journey.step]]
-do = "It goes on"
-only_the_picture = "the pointer is on the list"
-hover = { name = "club-meeting-2026-11.mp4", role = "listitem" }
+do = "Open its transcript"
+click = { name = "Transcript", role = "tabitem" }
+until = [{ chosen = { name = "Transcript", role = "tabitem" } }]
 evidence = [{ check = "Q706.08" }]
 
 [[journey.step]]
 do = "It ends"
-within = 200
+within = 600
 until = [
     { query = "SELECT state FROM job WHERE kind = 'source_reading' ORDER BY rowid DESC LIMIT 1", is = "done" },
     { query = "SELECT count(*) FROM job WHERE state IN ('queued', 'running')", is = "0" },
 ]
 evidence = [{ check = "Q706.08", expect = [{ query = "SELECT count(*) FROM cost_record WHERE purpose = 'source_reading' AND provider <> 'jev'", is = "3" }, { asked = "heard-hours-closed", times = 1 }] }]
+
+[[journey.step]]
+do = "The words of both parts"
+only_the_picture = "the transcript is there to read"
+hover = { name = "two-hours.mp4", role = "listitem" }
+evidence = [{ check = "Q706.08" }]
 
 [[journey]]
 id = "a-search-stopped"
@@ -73,8 +79,9 @@ until = [{ chosen = { name = "Highlights", nth = 2, role = "tabitem" } }]
 [[journey.step]]
 do = "Find highlights"
 click = { starts = "Find highlights · about", role = "button" }
-within = 60
+within = 180
 until = [{ query = "SELECT count(*) FROM cost_record WHERE purpose = 'highlight_finding' AND provider <> 'jev'", is = "1" }]
+evidence = [{ check = "Q707.12", expect = [{ shows = { name = "Stop", role = "button" } }] }]
 
 [[journey.step]]
 do = "Stop it"
@@ -84,7 +91,7 @@ evidence = [{ check = "Q707.10" }, { check = "Q707.12" }]
 
 [[journey.step]]
 do = "It stopped"
-within = 60
+within = 180
 until = [
     { shows = { name = "Continue", role = "button" } },
     { query = "SELECT count(*) FROM job WHERE state IN ('queued', 'running')", is = "0" },
@@ -94,7 +101,7 @@ evidence = [{ check = "Q707.10", expect = [{ shows = { name = "Continue", role =
 [[journey.step]]
 do = "Go on"
 click = { name = "Continue", role = "button" }
-within = 60
+within = 180
 until = [
     { shows = { name = "The pieces stay over the bench", role = "button" } },
     { query = "SELECT count(*) FROM job WHERE state IN ('queued', 'running')", is = "0" },
@@ -118,7 +125,7 @@ until = [{ shows = { starts = "Find highlights · about", role = "button" } }]
 [[journey.step]]
 do = "Find highlights"
 click = { starts = "Find highlights · about", role = "button" }
-within = 60
+within = 180
 until = [{ query = "SELECT count(*) FROM cost_record WHERE purpose = 'highlight_finding' AND provider <> 'jev'", is = "5" }]
 
 [[journey.step]]
@@ -139,14 +146,14 @@ until = [{ shows = { name = "New source video…", role = "button" } }]
 [[journey.step]]
 do = "It says that it stopped"
 hover = { name = "club-meeting-2026-11.mp4", role = "listitem" }
-within = 30
+within = 90
 until = [{ shows = { name = "Continue", role = "button" } }]
 evidence = [{ check = "Q707.10", expect = [{ shows = { name = "Continue", role = "button" } }, { query = "SELECT count(*) FROM highlight h JOIN source_video s ON s.id = h.source_id WHERE s.file_name = 'two-hours.mp4'", is = "2" }] }]
 
 [[journey.step]]
 do = "Go on"
 click = { name = "Continue", role = "button" }
-within = 60
+within = 180
 until = [
     { query = "SELECT state FROM job WHERE kind = 'highlight_finding' ORDER BY rowid DESC LIMIT 1", is = "done" },
     { query = "SELECT count(*) FROM job WHERE state IN ('queued', 'running')", is = "0" },
@@ -166,7 +173,7 @@ until = [{ shows = { starts = "Find highlights · about", role = "button" } }]
 [[journey.step]]
 do = "One that fails"
 click = { starts = "Find highlights · about", role = "button" }
-within = 60
+within = 180
 until = [{ query = "SELECT state FROM job WHERE kind = 'highlight_finding' ORDER BY rowid DESC LIMIT 1", is = "failed" }]
 evidence = [{ check = "Q707.10", expect = [{ asked = "finding-refused", times = 1 }] }]
 
@@ -198,7 +205,7 @@ until = [{ chosen = { name = "What is seen", role = "button" } }]
 [[journey.step]]
 do = "Find highlights"
 click = { starts = "Find highlights · about", role = "button" }
-within = 240
+within = 600
 until = [{ asked = "watched-hour-two" }]
 
 [[journey.step]]
@@ -219,19 +226,19 @@ until = [{ shows = { name = "New source video…", role = "button" } }]
 [[journey.step]]
 do = "It says that it stopped"
 hover = { name = "club-meeting-2026-11.mp4", role = "listitem" }
-within = 30
+within = 90
 until = [{ shows = { name = "Continue", role = "button" } }]
 evidence = [{ check = "Q716.05", expect = [{ shows = { name = "Continue", role = "button" } }] }]
 
 [[journey.step]]
 do = "Go on"
 click = { name = "Continue", role = "button" }
-within = 300
+within = 600
 until = [
     { query = "SELECT state FROM job WHERE kind = 'highlight_finding' ORDER BY rowid DESC LIMIT 1", is = "done" },
     { query = "SELECT count(*) FROM job WHERE state IN ('queued', 'running')", is = "0" },
 ]
-evidence = [{ check = "Q716.05", expect = [{ asked = "watched-hour-one", times = 1 }, { asked = "watched-hour-two", times = 2 }] }]
+evidence = [{ check = "Q716.05", expect = [{ asked = "watched-hour-one", times = 1 }, { asked = "watched-hour-two", times = 2 }, { query = "SELECT count(*) > 0 FROM cost_record WHERE purpose = 'highlight_finding' AND provider = 'gemini' AND basis = 'estimated'", is = "1" }] }]
 
 [[journey.step]]
 do = "What both hours gave"

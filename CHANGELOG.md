@@ -1578,6 +1578,13 @@ with the same issue numbers; `cargo test -p xtask` checks that the two match.
 - **A new draft clip says that it is a draft** (#1036), as the one in use
   does, before you choose between them. A highlight's card and the question
   under it now show the same length left to read.
+- **Ask Bardo's *Show me* lights *Make the final*** (#1036): an answer about
+  drafts could only open Clips.
+- **A time typed while you line a file up with its link is the one that
+  plays** (#1036): *Play* went on from the moment before it until you left
+  the field.
+- **The player of a source keeps its buttons in the window** (#1036) with the
+  large picture, in a large interface or a narrow place.
 
 ### A Short's first ten seconds
 

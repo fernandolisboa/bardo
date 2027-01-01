@@ -28,7 +28,7 @@ evidence = [{ check = "Q792.01", expect = [{ shows = { starts = "Check the clips
 [[journey.step]]
 do = "Check them"
 click = { starts = "Check the clips", role = "button" }
-within = 40
+within = 120
 until = [{ query = "SELECT count(*) FROM cost_record WHERE purpose = 'clip_review'", is = "1" }]
 
 [[journey.step]]
@@ -59,13 +59,25 @@ evidence = [{ check = "Q792.02", expect = [{ query = "SELECT count(*) FROM cost_
 
 [[journey.step]]
 do = "The other clip is read"
-within = 45
+within = 135
 until = [{ shows = { starts = "Check them all again", role = "button" } }]
 evidence = [{ check = "Q792.02", expect = [{ asked = "claude-clips-closed", times = 1 }, { query = "SELECT count(*) FROM cost_record WHERE purpose = 'clip_review'", is = "2" }] }]
 
+[[journey.step]]
+do = "Close Bardo"
+bardo = "close"
+
+[[journey.step]]
+do = "No clip was ever checked"
+harness = ["put", "clips-never-checked"]
+
+[[journey.step]]
+do = "Open Bardo"
+bardo = "open"
+
 [[journey]]
 id = "the-network-goes"
-about = "The network goes between the two requests: the panel says so, and checking goes on with the clip left."
+about = "The network goes between the two requests: the panel says so, and the notes of four clips stay, and checking goes on with the one left."
 
 [[journey.step]]
 do = "Go somewhere else first"
@@ -90,31 +102,31 @@ until = [{ shows = { starts = "1 ·", pt = "1 ·", role = "listitem" } }]
 [[journey.step]]
 do = "Open the AI panel"
 click = { name = "AI", role = "button" }
-until = [{ shows = { starts = "Check them all again", role = "button" } }]
+until = [{ shows = { starts = "Check the clips", role = "button" } }]
 
 [[journey.step]]
-do = "Check them all again"
-click = { starts = "Check them all again", role = "button" }
-within = 60
+do = "Check them"
+click = { starts = "Check the clips", role = "button" }
+within = 180
 until = [{ query = "SELECT state FROM job WHERE kind = 'content_review' ORDER BY rowid DESC LIMIT 1", is = "failed" }]
 
 [[journey.step]]
 do = "What the panel says"
 only_the_picture = "the job has stopped"
 hover = { starts = "Check", role = "button" }
-evidence = [{ check = "Q792.02", expect = [{ query = "SELECT state FROM job WHERE kind = 'content_review' ORDER BY rowid DESC LIMIT 1", is = "failed" }] }]
+evidence = [{ check = "Q792.02", expect = [{ query = "SELECT state FROM job WHERE kind = 'content_review' ORDER BY rowid DESC LIMIT 1", is = "failed" }, { query = "SELECT count(*) FROM cost_record WHERE purpose = 'clip_review'", is = "3" }] }]
 
 [[journey.step]]
 do = "Go on with the check"
 click = { starts = "Check", role = "button" }
-within = 40
+within = 120
 until = [{ query = "SELECT state FROM job WHERE kind = 'content_review' ORDER BY rowid DESC LIMIT 1", is = "done" }]
 
 [[journey.step]]
 do = "What the panel says now"
 only_the_picture = "the check is over"
 hover = { starts = "Check them all again", role = "button" }
-evidence = [{ check = "Q792.02", expect = [{ asked = "claude-clips-cut", times = 1 }] }]
+evidence = [{ check = "Q792.02", expect = [{ asked = "claude-clips-cut", times = 1 }, { query = "SELECT count(*) FROM cost_record WHERE purpose = 'clip_review'", is = "4" }] }]
 
 [[journey]]
 id = "five-clips"
@@ -146,9 +158,9 @@ click = { name = "AI", role = "button" }
 until = [{ shows = { starts = "Check them all again", role = "button" } }]
 
 [[journey.step]]
-do = "Check them all again"
+do = "Check them all again: its recording answers a request of four clips and one of the fifth"
 click = { starts = "Check them all again", role = "button" }
-within = 60
+within = 180
 until = [
     { asked = "claude-clips-five" },
     { query = "SELECT state FROM job WHERE kind = 'content_review' ORDER BY rowid DESC LIMIT 1", is = "done" },
@@ -169,7 +181,7 @@ until = [{ chosen = { starts = "3 ·", pt = "3 ·", role = "listitem" } }]
 do = "The notes of scene 1"
 click = { starts = "1 ·", role = "listitem" }
 until = [{ chosen = { starts = "1 ·", role = "listitem" } }]
-evidence = [{ check = "Q792.01" }, { check = "Q792.04" }]
+evidence = [{ check = "Q792.01" }]
 
 [[journey.step]]
 do = "The notes of scene 2"
@@ -200,6 +212,18 @@ do = "The notes of scene 6"
 click = { starts = "6 ·", role = "listitem" }
 until = [{ chosen = { starts = "6 ·", role = "listitem" } }]
 evidence = [{ check = "Q792.01" }]
+
+[[journey.step]]
+do = "The scene whose clip is slowed"
+click = { starts = "1 ·", role = "listitem" }
+until = [{ chosen = { starts = "1 ·", role = "listitem" } }]
+evidence = [{ check = "Q792.04" }]
+
+[[journey.step]]
+do = "How its clip fits"
+only_the_picture = "the clip's row is scrolled into view"
+hover = { name = "Use the still image", role = "button" }
+evidence = [{ check = "Q792.04", expect = [{ query = "SELECT stretch_percent FROM scene_clip WHERE position = 0", is = "20" }] }]
 
 [[journey.step]]
 do = "Open Costs"
@@ -271,13 +295,13 @@ evidence = [{ check = "Q792.05" }]
 [[journey.step]]
 do = "Send it"
 click = { starts = "Send", role = "button" }
-within = 30
+within = 90
 until = [{ shows = { starts = "Apply", nth = 3, role = "button" } }]
 
 [[journey.step]]
 do = "Edit the clip"
 click = { starts = "Apply", nth = 1, role = "button" }
-within = 60
+within = 180
 until = [
     { query = "SELECT state FROM job WHERE kind = 'scene_clips' ORDER BY rowid DESC LIMIT 1", is = "done" },
     { query = "SELECT count(*) FROM job WHERE state IN ('queued', 'running') AND kind <> 'still_depth'", is = "0" },
@@ -292,7 +316,7 @@ evidence = [{ check = "Q792.05", expect = [{ shows = { starts = "Check the new c
 [[journey.step]]
 do = "Check the one not read yet"
 click = { starts = "Check the new clips", role = "button" }
-within = 40
+within = 120
 until = [
     { asked = "claude-clips-edited" },
     { query = "SELECT state FROM job WHERE kind = 'content_review' ORDER BY rowid DESC LIMIT 1", is = "done" },

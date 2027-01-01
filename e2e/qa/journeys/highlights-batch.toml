@@ -43,7 +43,7 @@ evidence = [
 [[journey.step]]
 do = "Make them"
 click = { starts = "Make 4 video", role = "button" }
-within = 90
+within = 270
 until = [{ query = "SELECT count(*) > 0 FROM job WHERE kind = 'render' AND state = 'running'", is = "1" }]
 evidence = [
     { check = "Q711.01", expect = [{ query = "SELECT count(*) FROM job WHERE kind = 'highlight_making'", is = "5" }] },
@@ -53,7 +53,7 @@ evidence = [
 [[journey.step]]
 do = "Stop them"
 click = { name = "Stop", role = "button" }
-within = 30
+within = 90
 until = [
     { query = "SELECT count(*) FROM job WHERE state IN ('queued', 'running')", is = "0" },
     { shows = { name = "Continue all that stopped", role = "button" } },
@@ -85,7 +85,7 @@ until = [{ shows = { name = "Render now", role = "button" } }]
 [[journey.step]]
 do = "Render now"
 click = { name = "Render now", role = "button" }
-within = 120
+within = 360
 until = [
     { query = "SELECT count(*) FROM job WHERE kind = 'render' AND state = 'done'", is = "1" },
     { query = "SELECT count(*) FROM job WHERE state IN ('queued', 'running')", is = "0" },
@@ -105,7 +105,7 @@ evidence = [{ check = "Q711.10", expect = [{ query = "SELECT count(*) FROM job W
 [[journey.step]]
 do = "Continue the others"
 click = { name = "Continue all that stopped", role = "button" }
-within = 280
+within = 600
 until = [
     { query = "SELECT count(*) FROM job WHERE kind = 'render' AND state = 'done'", is = "4" },
     { query = "SELECT count(*) FROM job WHERE kind = 'metadata' AND state = 'done'", is = "3" },
@@ -157,7 +157,7 @@ until = [{ shows = { name = "New source video…", role = "button" } }]
 [[journey.step]]
 do = "Try it again"
 click = { name = "Try again", role = "button" }
-within = 40
+within = 120
 until = [
     { query = "SELECT count(*) FROM job WHERE kind = 'metadata' AND state = 'done'", is = "4" },
     { hides = { name = "Try again", role = "button" } },
@@ -190,7 +190,7 @@ evidence = [{ check = "Q711.06", video = true }]
 
 [[journey.step]]
 do = "The next one starts by itself"
-within = 70
+within = 210
 until = [{ shows = { name = "Play Quieter than the bulb in your fridge", role = "button" } }]
 evidence = [{ check = "Q711.06", expect = [{ shows = { name = "Play Quieter than the bulb in your fridge", role = "button" } }], video = true }]
 

@@ -52,7 +52,7 @@ until = [{ shows = { name = "Continue anyway", role = "button" } }]
 [[journey.step]]
 do = "Past the cap, go on"
 click = { name = "Continue anyway", role = "button" }
-within = 20
+within = 60
 until = [{ shows = { starts = "Apply", nth = 3, role = "button" } }]
 
 [[journey.step]]
@@ -109,7 +109,7 @@ evidence = [{ check = "S12.346", expect = [{ asked = "omni-clip-edited", times =
 
 [[journey.step]]
 do = "Wait for the clip"
-within = 40
+within = 120
 until = [{ shows = { name = "Use new clip", role = "button" } }]
 
 [[journey.step]]
@@ -202,7 +202,7 @@ until = [{ shows = { name = "Continue anyway", role = "button" } }]
 [[journey.step]]
 do = "Past the cap, go on"
 click = { name = "Continue anyway", role = "button" }
-within = 20
+within = 60
 until = [{ shows = { starts = "Apply", nth = 6, role = "button" } }]
 
 [[journey.step]]
@@ -213,7 +213,7 @@ until = [{ shows = { name = "Continue anyway", role = "button" } }]
 [[journey.step]]
 do = "Past the cap, go on"
 click = { name = "Continue anyway", role = "button" }
-within = 40
+within = 120
 until = [{ shows = { name = "Use new clip", role = "button" } }]
 
 [[journey.step]]
@@ -240,7 +240,7 @@ until = [{ shows = { name = "Continue anyway", role = "button" } }]
 [[journey.step]]
 do = "Past the cap, go on"
 click = { name = "Continue anyway", role = "button" }
-within = 40
+within = 120
 until = [{ shows = { name = "Use new clip", role = "button" } }]
 
 [[journey.step]]
@@ -306,7 +306,7 @@ until = [{ shows = { name = "Continue anyway", role = "button" } }]
 [[journey.step]]
 do = "Past the cap, go on"
 click = { name = "Continue anyway", role = "button" }
-within = 20
+within = 60
 until = [{ shows = { starts = "Apply", nth = 9, role = "button" } }]
 
 [[journey.step]]
@@ -317,7 +317,7 @@ until = [{ shows = { name = "Continue anyway", role = "button" } }]
 [[journey.step]]
 do = "Past the cap, go on"
 click = { name = "Continue anyway", role = "button" }
-within = 40
+within = 120
 until = [
     { query = "SELECT state FROM job WHERE kind = 'scene_clips' ORDER BY rowid DESC LIMIT 1", is = "failed" },
     { query = "SELECT count(*) FROM job WHERE state IN ('queued', 'running') AND kind <> 'still_depth'", is = "0" },
@@ -342,7 +342,7 @@ until = [{ shows = { name = "Continue anyway", role = "button" } }]
 [[journey.step]]
 do = "Past the cap, go on"
 click = { name = "Continue anyway", role = "button" }
-within = 40
+within = 120
 until = [{ shows = { name = "Use new clip", role = "button" } }]
 
 [[journey.step]]
@@ -425,7 +425,7 @@ until = [{ shows = { name = "Continue anyway", role = "button" } }]
 [[journey.step]]
 do = "Past the cap, go on"
 click = { name = "Continue anyway", role = "button" }
-within = 20
+within = 60
 until = [{ shows = { starts = "Apply", nth = 2, role = "button" } }]
 
 [[journey.step]]

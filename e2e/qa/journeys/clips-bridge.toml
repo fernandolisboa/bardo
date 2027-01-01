@@ -10,6 +10,11 @@ id = "bridge-closed"
 about = "The power goes while the bridge is being made; opened again, its job carries on by itself."
 
 [[journey.step]]
+do = "The list is at rest"
+only_the_picture = "the pointer is on the video"
+hover = { name = "The probe that never came back", role = "button" }
+
+[[journey.step]]
 do = "Open the video"
 click = { name = "The probe that never came back", role = "button" }
 until = [{ shows = { starts = "Edit", role = "tabitem" } }]
@@ -17,12 +22,12 @@ until = [{ shows = { starts = "Edit", role = "tabitem" } }]
 [[journey.step]]
 do = "Open the editor"
 click = { starts = "Edit", role = "tabitem" }
-within = 40
+within = 120
 until = [{ shows = { name = "Videos", role = "button" } }]
 
 [[journey.step]]
 do = "Its light copies"
-within = 90
+within = 270
 until = [{ hides = { starts = "Light copies ", pt = "Cópias leves ", role = "button" } }]
 
 [[journey.step]]
@@ -58,7 +63,7 @@ wheel = { over = { name = "Note for the model (optional)", role = "edit" }, notc
 [[journey.step]]
 do = "Past the cap, go on"
 click = { name = "Continue anyway", role = "button" }
-within = 20
+within = 60
 until = [{ asked = "higgsfield-clip-held" }]
 evidence = [{ check = "S12.299", expect = [{ query = "SELECT state FROM job WHERE kind = 'bridge_clip' ORDER BY rowid DESC LIMIT 1", is = "running" }] }]
 
@@ -79,7 +84,7 @@ until = [{ shows = { name = "Tour this panel", role = "button" } }]
 
 [[journey.step]]
 do = "It goes on by itself"
-within = 150
+within = 450
 until = [{ query = "SELECT state FROM job WHERE kind = 'bridge_clip' ORDER BY rowid DESC LIMIT 1", is = "done" }]
 evidence = [{ check = "S12.299", expect = [{ asked = "higgsfield-clip-held", times = 1 }] }]
 

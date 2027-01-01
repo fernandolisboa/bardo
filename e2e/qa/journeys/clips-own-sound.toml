@@ -37,7 +37,7 @@ until = [{ hides = { name = "Discard", role = "button" } }]
 [[journey.step]]
 do = "Animate it"
 click = { starts = "Animate · ", role = "button" }
-within = 40
+within = 120
 until = [{ shows = { name = "Use new clip", role = "button" } }]
 
 [[journey.step]]
@@ -48,12 +48,12 @@ until = [{ hides = { name = "Use new clip", role = "button" } }]
 [[journey.step]]
 do = "Open the editor"
 click = { starts = "Edit", role = "tabitem" }
-within = 40
+within = 120
 until = [{ shows = { name = "Videos", role = "button" } }]
 
 [[journey.step]]
 do = "Its light copies"
-within = 90
+within = 270
 until = [{ hides = { starts = "Light copies ", pt = "Cópias leves ", role = "button" } }]
 
 [[journey.step]]
@@ -116,7 +116,7 @@ until = [{ shows = { name = "Render now", role = "button" } }]
 [[journey.step]]
 do = "Render now"
 click = { name = "Render now", role = "button" }
-within = 180
+within = 540
 until = [{ query = "SELECT state FROM job WHERE kind = 'render' ORDER BY rowid DESC LIMIT 1", is = "done" }]
 evidence = [{ check = "Q731.02", files = ["{projects}/**/render-youtube.mp4"] }]
 

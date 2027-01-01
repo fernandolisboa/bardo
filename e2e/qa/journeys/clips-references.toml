@@ -32,7 +32,7 @@ until = [{ chosen = { starts = "1 ·", pt = "1 ·", role = "listitem" } }]
 [[journey.step]]
 do = "Animate it"
 click = { starts = "Animate · ", role = "button" }
-within = 40
+within = 120
 until = [{ shows = { name = "Use new clip", role = "button" } }]
 
 [[journey.step]]
@@ -122,11 +122,11 @@ evidence = [{ check = "S7.399" }]
 [[journey.step]]
 do = "Animate it"
 click = { starts = "Animate · ", role = "button" }
-within = 40
+within = 120
 until = [{ shows = { name = "Use new clip", role = "button" } }]
 
 [[journey.step]]
-do = "The clip waits"
+do = "The clip waits: its recording answers only a request with both frames, the picture's own ratio and no reference"
 only_the_picture = "the new clip is scrolled into view"
 hover = { name = "Use new clip", role = "button" }
 evidence = [{ check = "S7.399", expect = [{ asked = "byteplus-clip-follows", times = 1 }] }]

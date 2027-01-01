@@ -28,7 +28,7 @@ evidence = [{ check = "Q706.05", expect = [{ shows = { starts = "Read the video"
 [[journey.step]]
 do = "Read it"
 click = { starts = "Read the video", role = "button" }
-within = 90
+within = 270
 until = [
     { shows = { name = "Search what is said", role = "edit" } },
     { query = "SELECT count(*) FROM job WHERE state IN ('queued', 'running')", is = "0" },

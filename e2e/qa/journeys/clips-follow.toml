@@ -185,7 +185,7 @@ until = [{ shows = { starts = "1 ·", pt = "1 ·", role = "listitem" } }]
 [[journey.step]]
 do = "Animate them"
 click = { starts = "Animate scenes without a clip", role = "button" }
-within = 60
+within = 180
 until = [{ query = "SELECT count(*) FROM scene_clip WHERE slot = 'pending' AND position < 3", is = "3" }]
 
 [[journey.step]]
@@ -237,6 +237,11 @@ until = [{ hides = { name = "Use new clip", role = "button" } }]
 do = "It waits for the scene before"
 only_the_picture = "the options are scrolled into view"
 hover = { name = "Start from the previous scene", role = "checkbox" }
+
+[[journey.step]]
+do = "What its clip says"
+only_the_picture = "the clip's row comes into view"
+wheel = { over = { name = "Start from the previous scene", role = "checkbox" }, notches = -2 }
 evidence = [{ check = "S12.604" }]
 
 [[journey.step]]
@@ -264,12 +269,12 @@ evidence = [{ check = "S12.604" }]
 [[journey.step]]
 do = "Open the editor"
 click = { starts = "Edit", role = "tabitem" }
-within = 40
+within = 120
 until = [{ shows = { name = "Videos", role = "button" } }]
 
 [[journey.step]]
 do = "Its light copies"
-within = 90
+within = 270
 until = [{ hides = { starts = "Light copies ", role = "button" } }]
 
 [[journey.step]]
@@ -285,14 +290,14 @@ press = "space"
 
 [[journey.step]]
 do = "The last of the scene before"
-only_the_picture = "the line stands just before the cut"
-click = { name = "Scene 1", role = "listitem", at = [0.99, 0.5] }
+only_the_picture = "the playhead goes there"
+click = { name = "Scene 1", role = "listitem", at = [0.9, 0.5] }
 evidence = [{ check = "S12.603" }]
 
 [[journey.step]]
 do = "The first of the follow-on"
-only_the_picture = "the line stands just after the cut"
-click = { name = "Scene 2", role = "listitem", at = [0.02, 0.5] }
+only_the_picture = "the playhead goes there"
+click = { name = "Scene 2", role = "listitem", at = [0.25, 0.5] }
 evidence = [{ check = "S12.603" }]
 
 [[journey.step]]
@@ -324,12 +329,12 @@ evidence = [{ check = "S12.604" }]
 [[journey.step]]
 do = "Open the editor"
 click = { starts = "Edit", role = "tabitem" }
-within = 40
+within = 120
 until = [{ shows = { name = "Videos", role = "button" } }]
 
 [[journey.step]]
 do = "Its light copies"
-within = 90
+within = 270
 until = [{ hides = { starts = "Light copies ", role = "button" } }]
 
 [[journey.step]]

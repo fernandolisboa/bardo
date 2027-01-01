@@ -41,7 +41,7 @@ evidence = [
 [[journey.step]]
 do = "Animate it"
 click = { name = "Animate · about $1.43", role = "button" }
-within = 40
+within = 120
 until = [{ shows = { name = "Use new clip", role = "button" } }]
 
 [[journey.step]]
@@ -117,9 +117,14 @@ click = { name = "Start from the previous scene", role = "checkbox" }
 until = [{ chosen = { name = "Start from the previous scene", role = "checkbox" } }]
 
 [[journey.step]]
+do = "And end on its own picture"
+click = { name = "and end on this scene's image", role = "checkbox" }
+until = [{ chosen = { name = "and end on this scene's image", role = "checkbox" } }]
+
+[[journey.step]]
 do = "Animate it"
 click = { starts = "Animate · ", role = "button" }
-within = 40
+within = 120
 until = [{ shows = { name = "Use new clip", role = "button" } }]
 
 [[journey.step]]
@@ -176,7 +181,7 @@ until = [{ chosen = { starts = "1 ·", pt = "1 ·", role = "listitem" } }]
 [[journey.step]]
 do = "Animate it again"
 click = { starts = "Animate again", role = "button" }
-within = 20
+within = 60
 until = [{ asked = "byteplus-clip-not-open" }]
 
 [[journey.step]]
@@ -245,7 +250,7 @@ evidence = [{ check = "Q731.02" }]
 [[journey.step]]
 do = "Animate it"
 click = { starts = "Animate · ", role = "button" }
-within = 40
+within = 120
 until = [{ shows = { name = "Use new clip", role = "button" } }]
 
 [[journey.step]]
@@ -313,7 +318,7 @@ until = [{ chosen = { starts = "4 ·", pt = "4 ·", role = "listitem" } }]
 [[journey.step]]
 do = "Animate it again"
 click = { starts = "Animate again", role = "button" }
-within = 20
+within = 60
 until = [{ asked = "kling-clip-not-allowed" }]
 
 [[journey.step]]

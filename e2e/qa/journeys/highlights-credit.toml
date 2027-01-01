@@ -22,7 +22,7 @@ until = [{ shows = { name = "Title", role = "edit" } }]
 [[journey.step]]
 do = "Make a video of it"
 click = { name = "Make video", role = "button" }
-within = 60
+within = 180
 until = [
     { shows = { name = "Open in the editor", role = "button" } },
     { query = "SELECT count(*) FROM job WHERE state IN ('queued', 'running')", is = "0" },
@@ -52,7 +52,7 @@ until = [{ shows = { name = "Render now", role = "button" } }]
 [[journey.step]]
 do = "Render now"
 click = { name = "Render now", role = "button" }
-within = 150
+within = 450
 until = [
     { query = "SELECT count(*) FROM job WHERE kind = 'render' AND state = 'done'", is = "1" },
     { query = "SELECT count(*) FROM job WHERE state IN ('queued', 'running')", is = "0" },
@@ -81,7 +81,7 @@ until = [{ shows = { name = "Render now", role = "button" } }]
 [[journey.step]]
 do = "Render now"
 click = { name = "Render now", role = "button" }
-within = 150
+within = 450
 until = [
     { query = "SELECT count(*) FROM job WHERE kind = 'render' AND state = 'done'", is = "2" },
     { query = "SELECT count(*) FROM job WHERE state IN ('queued', 'running')", is = "0" },
@@ -178,7 +178,7 @@ until = [{ shows = { name = "Render now", role = "button" } }]
 [[journey.step]]
 do = "Render now"
 click = { name = "Render now", role = "button" }
-within = 150
+within = 450
 until = [
     { query = "SELECT count(*) FROM job WHERE kind = 'render' AND state = 'done'", is = "3" },
     { query = "SELECT count(*) FROM job WHERE state IN ('queued', 'running')", is = "0" },

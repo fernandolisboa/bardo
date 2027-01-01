@@ -158,6 +158,9 @@ const POINTER_ONLY: &[(GuidePlace, Control)] = &[
         GuidePlace::Stage(Stage::Publish),
         Control::PublishTextsCheck,
     ),
+    // A draft's buttons under its clip (#604): the Clips tour's review step
+    // names them, and lights the review.
+    (GuidePlace::Stage(Stage::Clips), Control::ClipDrafts),
     // The choices of who does the work (#570) its tour has no step for.
     (
         GuidePlace::Settings(SettingsTab::Work),
@@ -1600,5 +1603,13 @@ mod tests {
                 .expect("listed at its place");
             assert_eq!(found.name, Text::PointerAnchorName(*control));
         }
+    }
+
+    /// An answer about drafts has *Make the final* to point at (#604).
+    #[test]
+    fn clips_offers_the_buttons_of_a_draft() {
+        let clips = CatalogPlace::At(GuidePlace::Stage(Stage::Clips));
+        let drafts = clips.anchor("clip-drafts").map(|found| found.anchor);
+        assert_eq!(drafts, Some(TourAnchor::Control(Control::ClipDrafts)));
     }
 }

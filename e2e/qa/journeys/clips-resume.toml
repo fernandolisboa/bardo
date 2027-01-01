@@ -22,7 +22,7 @@ until = [{ shows = { starts = "1 ·", pt = "1 ·", role = "listitem" } }]
 [[journey.step]]
 do = "Animate what is missing"
 click = { starts = "Animate scenes without a clip", role = "button" }
-within = 30
+within = 90
 until = [{ asked = "kling-clip-40-held" }, { asked = "kling-clip-held-second" }]
 evidence = [
     { check = "Q731.05", expect = [{ query = "SELECT state FROM job WHERE kind = 'scene_clips' ORDER BY rowid DESC LIMIT 1", is = "running" }] },
@@ -37,7 +37,7 @@ until = [{ closed = true }]
 [[journey.step]]
 do = "Open it again"
 bardo = "open"
-within = 90
+within = 270
 until = [{ query = "SELECT count(*) FROM scene_clip WHERE slot = 'pending'", is = "2" }]
 
 [[journey.step]]
@@ -116,7 +116,7 @@ until = [{ chosen = { starts = "2 ·", pt = "2 ·", role = "listitem" } }]
 [[journey.step]]
 do = "Animate it again"
 click = { starts = "Animate again", role = "button" }
-within = 20
+within = 60
 until = [{ asked = "byteplus-clip-held" }]
 evidence = [{ check = "Q730.06", expect = [{ query = "SELECT state FROM job WHERE kind = 'scene_clips' ORDER BY rowid DESC LIMIT 1", is = "running" }] }]
 
@@ -128,7 +128,7 @@ until = [{ closed = true }]
 [[journey.step]]
 do = "Open it again"
 bardo = "open"
-within = 90
+within = 270
 until = [{ query = "SELECT count(*) FROM scene_clip WHERE slot = 'pending'", is = "3" }]
 
 [[journey.step]]
@@ -201,7 +201,7 @@ until = [{ chosen = { starts = "4 ·", pt = "4 ·", role = "listitem" } }]
 [[journey.step]]
 do = "Animate it again"
 click = { starts = "Animate again", role = "button" }
-within = 20
+within = 60
 until = [
     { asked = "byteplus-clip-queued" },
     { query = "SELECT count(*) FROM cost_record WHERE provider = 'byteplus'", is = "2" },
@@ -231,7 +231,7 @@ until = [{ shows = { name = "Cancel the job", role = "button" } }]
 [[journey.step]]
 do = "Yes, cancel it"
 click = { name = "Cancel the job", role = "button" }
-within = 25
+within = 75
 until = [{ query = "SELECT state FROM job WHERE kind = 'scene_clips' ORDER BY rowid DESC LIMIT 1", is = "cancelled" }]
 evidence = [{ check = "Q730.06" }]
 

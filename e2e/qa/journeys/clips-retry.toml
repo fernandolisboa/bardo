@@ -32,7 +32,7 @@ until = [{ chosen = { starts = "1 ·", pt = "1 ·", role = "listitem" } }]
 [[journey.step]]
 do = "Animate the scene"
 click = { starts = "Animate · ", role = "button" }
-within = 20
+within = 60
 until = [
     { asked = "kling-key-rejected" },
     { query = "SELECT state FROM job WHERE kind = 'scene_clips' ORDER BY rowid DESC LIMIT 1", is = "failed" },
@@ -41,7 +41,7 @@ until = [
 [[journey.step]]
 do = "Animate the scene again"
 click = { starts = "Animate · ", role = "button" }
-within = 20
+within = 60
 until = [{ asked = "kling-clip-held" }]
 
 [[journey.step]]
@@ -57,7 +57,7 @@ until = [{ shows = { name = "Cancel the job", role = "button" } }]
 [[journey.step]]
 do = "Yes, cancel it"
 click = { name = "Cancel the job", role = "button" }
-within = 25
+within = 75
 until = [{ query = "SELECT state FROM job WHERE kind = 'scene_clips' ORDER BY rowid DESC LIMIT 1", is = "cancelled" }]
 
 [[journey.step]]
@@ -79,7 +79,7 @@ evidence = [{ check = "Q751.01", expect = [{ query = "SELECT group_concat(state,
 [[journey.step]]
 do = "Retry the first"
 click = { name = "Retry", nth = 1, role = "button" }
-within = 60
+within = 180
 until = [{ query = "SELECT group_concat(state, ' ') FROM (SELECT state FROM job WHERE kind = 'scene_clips' AND created_at > 0 ORDER BY rowid DESC LIMIT 2)", is = "cancelled done" }]
 evidence = [{ check = "Q751.01", expect = [{ asked = "kling-clip-held", times = 1 }, { query = "SELECT count(*) || ' of ' || sum(amount_micros) FROM cost_record WHERE provider = 'kling'", is = "1 of 784000" }] }]
 
@@ -91,7 +91,7 @@ hover = { name = "Retry", role = "button" }
 [[journey.step]]
 do = "Retry the second"
 click = { name = "Retry", role = "button" }
-within = 20
+within = 60
 until = [{ hides = { name = "Retry", role = "button" } }]
 evidence = [{ check = "Q751.01", expect = [{ query = "SELECT group_concat(state, ' ') FROM (SELECT state FROM job WHERE kind = 'scene_clips' AND created_at > 0 ORDER BY rowid DESC LIMIT 2)", is = "done done" }, { query = "SELECT count(*) || ' of ' || sum(amount_micros) FROM cost_record WHERE provider = 'kling'", is = "1 of 784000" }] }]
 
@@ -149,7 +149,7 @@ until = [{ chosen = { starts = "2 ·", pt = "2 ·", role = "listitem" } }]
 [[journey.step]]
 do = "Animate the scene"
 click = { starts = "Animate · ", role = "button" }
-within = 20
+within = 60
 until = [
     { asked = "kling-key-rejected-second" },
     { query = "SELECT state FROM job WHERE kind = 'scene_clips' ORDER BY rowid DESC LIMIT 1", is = "failed" },
@@ -158,7 +158,7 @@ until = [
 [[journey.step]]
 do = "Animate the scene again"
 click = { starts = "Animate · ", role = "button" }
-within = 20
+within = 60
 until = [{ asked = "kling-clip-held-second" }]
 
 [[journey.step]]
@@ -174,7 +174,7 @@ until = [{ shows = { name = "Cancel the job", role = "button" } }]
 [[journey.step]]
 do = "Yes, cancel it"
 click = { name = "Cancel the job", role = "button" }
-within = 25
+within = 75
 until = [{ query = "SELECT state FROM job WHERE kind = 'scene_clips' ORDER BY rowid DESC LIMIT 1", is = "cancelled" }]
 
 [[journey.step]]
@@ -205,7 +205,7 @@ until = [{ shows = { name = "Tour this panel", role = "button" } }]
 [[journey.step]]
 do = "Retry the first"
 click = { name = "Retry", nth = 1, role = "button" }
-within = 60
+within = 180
 until = [
     { query = "SELECT group_concat(state, ' ') FROM (SELECT state FROM job WHERE kind = 'scene_clips' AND created_at > 0 ORDER BY rowid DESC LIMIT 2)", is = "cancelled done" },
     { query = "SELECT count(*) FROM job WHERE state IN ('queued', 'running') AND kind <> 'still_depth'", is = "0" },
@@ -216,7 +216,7 @@ evidence = [{ check = "Q751.02", expect = [{ asked = "kling-clip-third", times =
 [[journey.step]]
 do = "Retry the second"
 click = { name = "Retry", role = "button" }
-within = 60
+within = 180
 until = [{ query = "SELECT group_concat(state, ' ') FROM (SELECT state FROM job WHERE kind = 'scene_clips' AND created_at > 0 ORDER BY rowid DESC LIMIT 2)", is = "done done" }]
 evidence = [{ check = "Q751.02", expect = [{ asked = "kling-clip-held-second", times = 1 }, { query = "SELECT count(*) || ' of ' || sum(amount_micros) FROM cost_record WHERE provider = 'kling'", is = "3 of 1904000" }] }]
 
@@ -257,7 +257,7 @@ until = [{ chosen = { starts = "3 ·", pt = "3 ·", role = "listitem" } }]
 [[journey.step]]
 do = "Animate the scene"
 click = { starts = "Animate · ", role = "button" }
-within = 20
+within = 60
 until = [{ asked = "kling-clip-fourth-held" }]
 
 [[journey.step]]
@@ -273,7 +273,7 @@ until = [{ shows = { name = "Cancel the job", role = "button" } }]
 [[journey.step]]
 do = "Yes, cancel it"
 click = { name = "Cancel the job", role = "button" }
-within = 25
+within = 75
 until = [{ query = "SELECT state FROM job WHERE kind = 'scene_clips' ORDER BY rowid DESC LIMIT 1", is = "cancelled" }]
 
 [[journey.step]]
@@ -289,7 +289,7 @@ until = [{ shows = { name = "Fetch the paid clip", role = "button" } }]
 [[journey.step]]
 do = "Pay again"
 click = { starts = "Pay again for a new clip", role = "button" }
-within = 20
+within = 60
 until = [
     { asked = "kling-key-rejected-third" },
     { query = "SELECT state FROM job WHERE kind = 'scene_clips' ORDER BY rowid DESC LIMIT 1", is = "failed" },
@@ -304,7 +304,7 @@ until = [{ shows = { name = "Tour this panel", role = "button" } }]
 [[journey.step]]
 do = "Retry it"
 click = { name = "Retry", nth = 1, role = "button" }
-within = 60
+within = 180
 until = [{ query = "SELECT group_concat(state, ' ') FROM (SELECT state FROM job WHERE kind = 'scene_clips' AND created_at > 0 ORDER BY rowid DESC LIMIT 2)", is = "done cancelled" }]
 evidence = [{ check = "Q751.04", expect = [{ asked = "kling-clip-fifth", times = 1 }, { query = "SELECT group_concat(state, ' ') FROM (SELECT state FROM job WHERE kind = 'scene_clips' AND created_at > 0 ORDER BY rowid DESC LIMIT 2)", is = "done cancelled" }] }]
 

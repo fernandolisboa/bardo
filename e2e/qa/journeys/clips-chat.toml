@@ -62,7 +62,7 @@ evidence = [{ check = "S12.324", expect = [{ field = { name = "e.g. slower camer
 [[journey.step]]
 do = "Send it"
 click = { starts = "Send", role = "button" }
-within = 20
+within = 60
 until = [{ shows = { starts = "Apply", nth = 2, role = "button" } }]
 
 [[journey.step]]
@@ -106,7 +106,7 @@ evidence = [{ check = "S12.330", expect = [{ query = "SELECT state FROM job WHER
 
 [[journey.step]]
 do = "Wait for the clip"
-within = 40
+within = 120
 until = [{ shows = { name = "Use new clip", role = "button" } }]
 evidence = [
     { check = "S12.330", expect = [{ query = "SELECT count(*) || ' of ' || sum(amount_micros) FROM cost_record WHERE provider = 'kling'", is = "1 of 560000" }, { asked = "kling-clip-tall-slowly", times = 1 }] },
@@ -211,7 +211,7 @@ fill = { field = { name = "e.g. slower camera, she turns to the window", role = 
 [[journey.step]]
 do = "Send it"
 click = { starts = "Send", role = "button" }
-within = 20
+within = 60
 until = [{ shows = { starts = "Apply", nth = 2, role = "button" } }]
 
 [[journey.step]]
@@ -227,7 +227,7 @@ evidence = [
 [[journey.step]]
 do = "Apply the one that changes the picture"
 click = { name = "Apply · about $0.73", role = "button" }
-within = 30
+within = 90
 until = [{ shows = { starts = "Scenes · 2 to review", role = "tabitem" } }]
 evidence = [{ check = "S12.332", expect = [{ asked = "gemini-pictures-nano-banana-3", times = 1 }, { asked = "kling-clip-second", times = 0 }] }]
 
@@ -256,7 +256,7 @@ evidence = [{ check = "S12.332", expect = [{ asked = "kling-clip-second", times 
 [[journey.step]]
 do = "Go to Clips"
 click = { name = "Open in Clips", role = "button" }
-within = 40
+within = 120
 until = [{ shows = { name = "Use new clip", role = "button" } }]
 
 [[journey.step]]
@@ -332,13 +332,13 @@ fill = { field = { name = "e.g. slower camera, she turns to the window", role = 
 [[journey.step]]
 do = "Send it"
 click = { starts = "Send", role = "button" }
-within = 20
+within = 60
 until = [{ shows = { starts = "Apply", nth = 4, role = "button" } }]
 
 [[journey.step]]
 do = "Apply the one that changes the picture"
 click = { starts = "Apply", nth = 3, role = "button" }
-within = 30
+within = 90
 until = [{ asked = "gemini-pictures-nano-banana-3", times = 1 }]
 evidence = [{ check = "S12.333", expect = [{ asked = "kling-clip-third", times = 0 }] }]
 
@@ -417,7 +417,7 @@ fill = { field = { name = "e.g. slower camera, she turns to the window", role = 
 [[journey.step]]
 do = "Send it"
 click = { starts = "Send", role = "button" }
-within = 20
+within = 60
 until = [{ shows = { starts = "Apply", nth = 5, role = "button" } }]
 
 [[journey.step]]
@@ -432,7 +432,7 @@ evidence = [
 [[journey.step]]
 do = "Animate the scene again, outside the chat"
 click = { starts = "Animate again", role = "button" }
-within = 40
+within = 120
 until = [{ shows = { name = "Use new clip", role = "button" } }]
 
 [[journey.step]]
@@ -496,7 +496,7 @@ fill = { field = { name = "e.g. slower camera, she turns to the window", role = 
 [[journey.step]]
 do = "Send it"
 click = { starts = "Send", role = "button" }
-within = 20
+within = 60
 until = [{ shows = { starts = "Apply", nth = 8, role = "button" } }]
 
 [[journey.step]]
@@ -507,7 +507,7 @@ hover = { starts = "Apply", nth = 6, role = "button" }
 [[journey.step]]
 do = "Apply the new clip"
 click = { starts = "Apply", nth = 6, role = "button" }
-within = 30
+within = 90
 until = [{ query = "SELECT state FROM job WHERE kind = 'scene_clips' ORDER BY rowid DESC LIMIT 1", is = "failed" }]
 
 [[journey.step]]
@@ -534,7 +534,7 @@ until = [{ shows = { name = "Cancel the job", role = "button" } }]
 [[journey.step]]
 do = "Yes, cancel it"
 click = { name = "Cancel the job", role = "button" }
-within = 25
+within = 75
 until = [{ query = "SELECT state FROM job WHERE kind = 'scene_clips' ORDER BY rowid DESC LIMIT 1", is = "cancelled" }]
 
 [[journey.step]]

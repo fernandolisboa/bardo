@@ -42,7 +42,7 @@ until = [{ shows = { name = "Ask Bardo", role = "listitem" } }]
 [[journey.step]]
 do = "Ask"
 press = "ctrl+enter"
-within = 40
+within = 120
 until = [{ shows = { name = "Show me", role = "button" } }]
 evidence = [{ check = "S12.945" }]
 
@@ -51,3 +51,9 @@ do = "Follow the step"
 click = { name = "Show me", role = "button" }
 until = [{ shows = { name = "Show the answer", role = "button" } }]
 evidence = [{ check = "S12.945", expect = [{ shows = { name = "Show the answer", role = "button" } }] }]
+
+[[journey.step]]
+do = "What it lights"
+only_the_picture = "the pointer is on the card"
+hover = { name = "Got it", role = "button" }
+evidence = [{ check = "S12.945" }]

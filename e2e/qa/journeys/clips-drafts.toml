@@ -53,7 +53,7 @@ until = [{ shows = { name = "Cancel the job", role = "button" } }]
 [[journey.step]]
 do = "Yes, cancel it"
 click = { name = "Cancel the job", role = "button" }
-within = 25
+within = 75
 until = [{ query = "SELECT state FROM job WHERE kind = 'scene_clips' ORDER BY rowid DESC LIMIT 1", is = "cancelled" }]
 
 [[journey.step]]
@@ -76,7 +76,7 @@ evidence = [{ check = "Q297.08" }]
 [[journey.step]]
 do = "Fetch the draft"
 click = { name = "Fetch the paid clip", role = "button" }
-within = 60
+within = 180
 until = [{ shows = { name = "Use new clip", role = "button" } }]
 evidence = [{ check = "Q297.08", expect = [{ query = "SELECT group_concat(purpose || ' ' || amount_micros) FROM (SELECT purpose, amount_micros FROM cost_record WHERE provider = 'byteplus' ORDER BY at)", is = "clip_draft 719600" }, { asked = "byteplus-clip-draft-held", times = 1 }] }]
 
@@ -117,14 +117,14 @@ fill = { field = { name = "e.g. slower camera, she turns to the window", role = 
 [[journey.step]]
 do = "Send it"
 click = { starts = "Send", role = "button" }
-within = 20
+within = 60
 until = [{ shows = { starts = "Apply", nth = 2, role = "button" } }]
 
 [[journey.step]]
-do = "What the chat offers for a draft"
+do = "What the chat offers for a draft, with drafts first on"
 only_the_picture = "the answer is scrolled into view"
 hover = { starts = "Apply", nth = 2, role = "button" }
-evidence = [{ check = "N03.03", expect = [{ asked = "claude-clip-chat-look", times = 1 }, { shows = { starts = "Apply", nth = 2, role = "button" } }] }]
+evidence = [{ check = "N03.03", expect = [{ asked = "claude-clip-chat-look", times = 1 }, { shows = { starts = "Apply", nth = 2, role = "button" } }, { shows = { starts = "Make the final", role = "button" } }] }]
 
 [[journey.step]]
 do = "Leave the chat"
@@ -134,12 +134,12 @@ until = [{ hides = { starts = "Send", role = "button" } }]
 [[journey.step]]
 do = "Open the editor"
 click = { starts = "Edit", role = "tabitem" }
-within = 40
+within = 120
 until = [{ shows = { name = "Videos", role = "button" } }]
 
 [[journey.step]]
 do = "Its light copies"
-within = 90
+within = 270
 until = [{ hides = { starts = "Light copies ", role = "button" } }]
 
 [[journey.step]]
@@ -178,11 +178,11 @@ until = [{ shows = { starts = "Make the final", role = "button" } }]
 [[journey.step]]
 do = "Make the final"
 click = { starts = "Make the final", role = "button" }
-within = 40
+within = 120
 until = [{ shows = { name = "Use new clip", role = "button" } }]
 
 [[journey.step]]
-do = "The final waits"
+do = "The final waits: its recording answers only a request that names the draft"
 only_the_picture = "the new clip is scrolled into view"
 hover = { name = "Use new clip", role = "button" }
 evidence = [

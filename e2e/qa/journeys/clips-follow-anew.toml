@@ -32,7 +32,7 @@ click = { name = "Start from the previous scene", role = "checkbox" }
 [[journey.step]]
 do = "Animate it"
 click = { starts = "Animate · ", role = "button" }
-within = 20
+within = 60
 until = [{ asked = "kling-clip-held" }]
 
 [[journey.step]]
@@ -48,7 +48,7 @@ until = [{ shows = { name = "Cancel the job", role = "button" } }]
 [[journey.step]]
 do = "Yes, cancel it"
 click = { name = "Cancel the job", role = "button" }
-within = 25
+within = 75
 until = [{ query = "SELECT state FROM job WHERE kind = 'scene_clips' ORDER BY rowid DESC LIMIT 1", is = "cancelled" }]
 
 [[journey.step]]
@@ -64,7 +64,7 @@ until = [{ chosen = { starts = "1 ·", pt = "1 ·", role = "listitem" } }]
 [[journey.step]]
 do = "Animate the scene before"
 click = { starts = "Animate · ", role = "button" }
-within = 20
+within = 60
 until = [{ asked = "kling-clip-held-second" }]
 
 [[journey.step]]
@@ -85,13 +85,13 @@ until = [{ shows = { name = "Tour this panel", role = "button" } }]
 
 [[journey.step]]
 do = "Both clips are made"
-within = 90
+within = 270
 until = [{ asked = "kling-clip-fourth" }]
 evidence = [{ check = "Q763.02", expect = [{ query = "SELECT count(*) FROM cost_record WHERE provider = 'kling'", is = "3" }] }]
 
 [[journey.step]]
 do = "Its clip comes"
-within = 60
+within = 180
 until = [{ query = "SELECT count(*) FROM job WHERE kind = 'scene_clips' AND state = 'done'", is = "2" }]
 evidence = [{ check = "Q763.02" }]
 

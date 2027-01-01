@@ -1,7 +1,8 @@
 //! A real Bardo for the tests that draw a screen with no window of the
 //! desktop's (#840): nothing saved, and nothing of this computer's read.
 
-use std::path::Path;
+use std::cell::RefCell;
+use std::path::{Path, PathBuf};
 use std::time::Duration;
 
 use bardo_app::{Bardo, Providers, Repositories};
@@ -130,7 +131,27 @@ pub fn showcase_changed(folder: &std::path::Path, change: impl FnOnce(&Bardo, &D
     over(repositories())
 }
 
+/// The folders a test filled, emptied once its thread ends. The app of a
+/// test outlives the folder the test made, and Windows removes no folder
+/// with a file open in it: some forty megabytes stayed behind each time,
+/// until the disk was full.
+#[derive(Default)]
+struct Filled(RefCell<Vec<PathBuf>>);
+
+impl Drop for Filled {
+    fn drop(&mut self) {
+        for folder in self.0.take() {
+            let _ = std::fs::remove_dir_all(folder);
+        }
+    }
+}
+
+thread_local! {
+    static FILLED: Filled = Filled::default();
+}
+
 fn seeded(folder: &std::path::Path) -> (Bardo, impl Fn() -> Repositories) {
+    FILLED.with(|filled| filled.0.borrow_mut().push(folder.to_owned()));
     let paths = DataPaths {
         database: folder.join("bardo.db"),
         projects: folder.join("local/projects"),
@@ -162,4 +183,16 @@ pub fn channel_with_a_style(bardo: &Bardo) -> bardo_app::bardo_domain::ChannelId
         .map(|channel| channel.id)
         .find(|id| bardo.default_style(*id).unwrap().default.is_some())
         .expect("a channel with a learned style")
+}
+
+#[test]
+fn what_a_test_filled_goes_with_its_thread() {
+    let folder = tempfile::tempdir().unwrap();
+    let filled = folder.path().join("filled");
+    std::fs::create_dir_all(filled.join("local")).unwrap();
+    let of = filled.clone();
+    std::thread::spawn(move || FILLED.with(|filled| filled.0.borrow_mut().push(of)))
+        .join()
+        .unwrap();
+    assert!(!filled.exists());
 }

@@ -617,7 +617,7 @@ why_not_captured = "written for the journeys; the capture run has the same call 
 method = "POST"
 host = "ark.ap-southeast.bytepluses.com"
 path = "/api/v3/contents/generations/tasks"
-body = { "/content/0/type" = "draft_task", "/content/0/draft_task/id" = "cgt-20261218120000-c2p0a" }
+body = { "/content/0/type" = "draft_task", "/content/0/draft_task/id" = "cgt-20261218120000-c2p0a", "/content/1" = { present = false } }
 answer = "e2e/qa/cassettes/answers/byteplus-final-2.http"
 
 [[cassette.step]]
@@ -848,7 +848,7 @@ why_not_captured = "written for the journeys; the capture run has the same call 
 method = "POST"
 host = "ark.ap-southeast.bytepluses.com"
 path = "/api/v3/contents/generations/tasks"
-body = { "/content/1/role" = "first_frame", "/content/3" = { present = false } }
+body = { "/content/1/role" = "first_frame", "/content/2/role" = "last_frame", "/ratio" = "adaptive", "/content/3" = { present = false } }
 answer = "e2e/qa/cassettes/answers/byteplus-7-submit-submitted.http"
 
 [[cassette.step]]

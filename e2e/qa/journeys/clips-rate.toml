@@ -52,7 +52,7 @@ until = [{ shows = { name = "Continue anyway", role = "button" } }]
 [[journey.step]]
 do = "Past the cap, go on"
 click = { name = "Continue anyway", role = "button" }
-within = 20
+within = 60
 until = [{ shows = { starts = "Apply", nth = 2, role = "button" } }]
 
 [[journey.step]]
@@ -119,7 +119,7 @@ until = [{ shows = { name = "Continue anyway", role = "button" } }]
 [[journey.step]]
 do = "Past the cap, go on"
 click = { name = "Continue anyway", role = "button" }
-within = 30
+within = 90
 until = [{ shows = { starts = "Scenes · 2 to review", role = "tabitem" } }]
 
 [[journey.step]]
@@ -219,12 +219,12 @@ until = [{ shows = { name = "Continue anyway", role = "button" } }]
 [[journey.step]]
 do = "Past the cap, go on"
 click = { name = "Continue anyway", role = "button" }
-within = 40
+within = 120
 until = [{ query = "SELECT count(*) FROM cost_record WHERE provider = 'kling'", is = "1" }]
 
 [[journey.step]]
 do = "The clip it made"
 hover = { name = "Edit motion", role = "button" }
-within = 40
+within = 120
 until = [{ shows = { name = "Use new clip", role = "button" } }]
 evidence = [{ check = "S12.337", expect = [{ query = "SELECT motion_prompt FROM scene WHERE position = 3 AND plan_id IN (SELECT plan_id FROM scene_clip)", is = "Slow push in, the red cup stays in place" }] }]

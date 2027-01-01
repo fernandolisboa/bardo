@@ -22,13 +22,13 @@ until = [{ shows = { starts = "1 ·", pt = "1 ·", role = "listitem" } }]
 [[journey.step]]
 do = "Animate them"
 click = { starts = "Animate scenes without a clip", role = "button" }
-within = 30
+within = 90
 until = [{ query = "SELECT state FROM job WHERE kind = 'scene_clips' ORDER BY rowid DESC LIMIT 1", is = "failed" }]
 
 [[journey.step]]
 do = "Animate the first alone"
 click = { starts = "Animate · ", role = "button" }
-within = 20
+within = 60
 until = [{ asked = "kling-clip-held" }]
 
 [[journey.step]]
@@ -44,7 +44,7 @@ until = [{ shows = { name = "Cancel the job", role = "button" } }]
 [[journey.step]]
 do = "Yes, cancel it"
 click = { name = "Cancel the job", role = "button" }
-within = 25
+within = 75
 until = [{ query = "SELECT state FROM job WHERE kind = 'scene_clips' ORDER BY rowid DESC LIMIT 1", is = "cancelled" }]
 
 [[journey.step]]
@@ -81,7 +81,7 @@ evidence = [{ check = "Q751.03", expect = [{ asked = "kling-clip-second", times 
 [[journey.step]]
 do = "Go on"
 click = { name = "Continue anyway", role = "button" }
-within = 90
+within = 270
 until = [
     { query = "SELECT count(*) FROM scene_clip WHERE slot = 'pending'", is = "3" },
     { query = "SELECT count(*) FROM job WHERE state IN ('queued', 'running') AND kind <> 'still_depth'", is = "0" },

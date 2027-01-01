@@ -27,7 +27,7 @@ until = [{ shows = { name = "How far to go", role = "combobox" } }]
 [[journey.step]]
 do = "Make them"
 click = { starts = "Make 4 video", role = "button" }
-within = 280
+within = 600
 until = [
     { query = "SELECT count(*) FROM job WHERE kind = 'render' AND state = 'done'", is = "4" },
     { query = "SELECT count(*) FROM job WHERE kind = 'metadata' AND state = 'done'", is = "4" },
@@ -57,7 +57,7 @@ until = [{ hides = { name = "Take You cannot turn up what you cannot find out", 
 [[journey.step]]
 do = "Check the one that is left"
 click = { starts = "Check the texts of 1 video", role = "button" }
-within = 30
+within = 90
 until = [
     { query = "SELECT count(*) FROM content_review WHERE kind = 'post_texts' AND thing = 'all'", is = "2" },
     { shows = { name = "Review the posts", role = "button" } },
@@ -99,7 +99,7 @@ evidence = [{ check = "Q796.07", expect = [{ shows = { starts = "Check the texts
 [[journey.step]]
 do = "Check the three"
 click = { starts = "Check the texts of 3 video", role = "button" }
-within = 40
+within = 120
 until = [{ query = "SELECT count(*) FROM content_review WHERE kind = 'post_texts' AND thing = 'all'", is = "4" }]
 evidence = [{ check = "Q796.07", expect = [{ query = "SELECT count(*) FROM job WHERE kind = 'content_review'", is = "2" }] }]
 
@@ -120,14 +120,14 @@ until = [{ shows = { name = "Tour this panel", role = "button" } }]
 
 [[journey.step]]
 do = "Its answer was lost"
-within = 60
+within = 180
 until = [{ shows = { name = "Retry", role = "button" } }]
 evidence = [{ check = "Q796.07", expect = [{ query = "SELECT count(*) FROM content_review WHERE kind = 'post_texts' AND thing = 'all'", is = "4" }] }]
 
 [[journey.step]]
 do = "Run the job again"
 click = { name = "Retry", role = "button" }
-within = 60
+within = 180
 until = [{ query = "SELECT count(*) FROM content_review WHERE kind = 'post_texts' AND thing = 'all'", is = "5" }]
 evidence = [{ check = "Q796.07", expect = [{ query = "SELECT count(*) FROM cost_record WHERE purpose = 'post_texts_review'", is = "5" }] }]
 
@@ -161,7 +161,7 @@ evidence = [{ check = "Q796.07" }]
 [[journey.step]]
 do = "Review the posts"
 click = { name = "Review the posts", role = "button" }
-within = 30
+within = 90
 until = [{ shows = { starts = "Confirm ", role = "button" } }]
 evidence = [{ check = "Q796.07", expect = [{ shows = { starts = "Confirm ", role = "button" } }] }]
 

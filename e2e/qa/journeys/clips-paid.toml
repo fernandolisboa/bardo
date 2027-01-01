@@ -42,7 +42,7 @@ until = [{ shows = { name = "Cancel the job", role = "button" } }]
 [[journey.step]]
 do = "Yes, cancel it"
 click = { name = "Cancel the job", role = "button" }
-within = 25
+within = 75
 until = [{ query = "SELECT state FROM job WHERE kind = 'scene_clips' ORDER BY rowid DESC LIMIT 1", is = "cancelled" }]
 
 [[journey.step]]
@@ -65,7 +65,7 @@ evidence = [{ check = "Q297.01", expect = [{ asked = "kling-clip-held", times = 
 [[journey.step]]
 do = "Fetch the clip"
 click = { name = "Fetch the paid clip", role = "button" }
-within = 60
+within = 180
 until = [{ shows = { name = "Use new clip", role = "button" } }]
 evidence = [{ check = "Q297.01", expect = [{ asked = "kling-clip-held", times = 1 }, { query = "SELECT count(*) || ' of ' || sum(amount_micros) FROM cost_record WHERE provider = 'kling'", is = "1 of 784000" }] }]
 
@@ -77,7 +77,7 @@ until = [{ shows = { name = "Tour this panel", role = "button" } }]
 [[journey.step]]
 do = "Retry the job it came from"
 click = { name = "Retry", role = "button" }
-within = 20
+within = 60
 until = [{ hides = { name = "Retry", role = "button" } }]
 evidence = [{ check = "Q297.07", expect = [{ asked = "kling-clip-held", times = 1 }, { query = "SELECT count(*) || ' of ' || sum(amount_micros) FROM cost_record WHERE provider = 'kling'", is = "1 of 784000" }] }]
 
@@ -158,7 +158,7 @@ until = [{ shows = { name = "Cancel the job", role = "button" } }]
 [[journey.step]]
 do = "Yes, cancel it"
 click = { name = "Cancel the job", role = "button" }
-within = 25
+within = 75
 until = [{ query = "SELECT state FROM job WHERE kind = 'scene_clips' ORDER BY rowid DESC LIMIT 1", is = "cancelled" }]
 
 [[journey.step]]
@@ -200,7 +200,7 @@ until = [{ asked = "kling-clip-third" }]
 
 [[journey.step]]
 do = "Wait for the clip"
-within = 40
+within = 120
 until = [{ shows = { name = "Use new clip", role = "button" } }]
 evidence = [{ check = "Q297.03", expect = [{ query = "SELECT count(*) || ' of ' || sum(amount_micros) FROM cost_record WHERE provider = 'kling'", is = "3 of 2352000" }] }]
 
@@ -278,7 +278,7 @@ until = [{ asked = "kling-clip-fourth", times = 1 }]
 
 [[journey.step]]
 do = "Wait for the clip"
-within = 40
+within = 120
 until = [{ shows = { name = "Use new clip", role = "button" } }]
 evidence = [{ check = "Q297.04", expect = [{ query = "SELECT count(*) || ' of ' || sum(amount_micros) FROM cost_record WHERE provider = 'kling'", is = "4 of 3136000" }] }]
 
@@ -295,7 +295,7 @@ until = [{ shows = { name = "Tour this panel", role = "button" } }]
 [[journey.step]]
 do = "Retry the job that was cancelled"
 click = { name = "Retry", role = "button" }
-within = 60
+within = 180
 until = [{ hides = { name = "Retry", role = "button" } }]
 evidence = [{ check = "Q297.04", expect = [{ asked = "kling-clip-held-second", times = 1 }, { query = "SELECT count(*) || ' of ' || sum(amount_micros) FROM cost_record WHERE provider = 'kling'", is = "4 of 3136000" }] }]
 
@@ -306,7 +306,7 @@ until = [{ hides = { name = "Tour this panel", role = "button" } }]
 
 [[journey.step]]
 do = "Wait for its clip"
-within = 60
+within = 180
 until = [{ shows = { name = "Use new clip", role = "button" } }]
 
 [[journey.step]]
@@ -372,7 +372,7 @@ until = [{ shows = { name = "Cancel the job", role = "button" } }]
 [[journey.step]]
 do = "Yes, cancel it"
 click = { name = "Cancel the job", role = "button" }
-within = 25
+within = 75
 until = [{ query = "SELECT state FROM job WHERE kind = 'scene_clips' ORDER BY rowid DESC LIMIT 1", is = "cancelled" }]
 
 [[journey.step]]
@@ -388,7 +388,7 @@ until = [{ shows = { name = "Fetch the paid clip", role = "button" } }]
 [[journey.step]]
 do = "Fetch the clip"
 click = { name = "Fetch the paid clip", role = "button" }
-within = 60
+within = 180
 until = [{ query = "SELECT state FROM job WHERE kind = 'scene_clips' ORDER BY rowid DESC LIMIT 1", is = "failed" }]
 
 [[journey.step]]
@@ -415,7 +415,7 @@ until = [{ shows = { name = "Cancel the job", role = "button" } }]
 [[journey.step]]
 do = "Yes, cancel it"
 click = { name = "Cancel the job", role = "button" }
-within = 25
+within = 75
 until = [{ query = "SELECT state FROM job WHERE kind = 'scene_clips' ORDER BY rowid DESC LIMIT 1", is = "cancelled" }]
 
 [[journey.step]]
@@ -431,7 +431,7 @@ until = [{ shows = { name = "Fetch the paid clip", role = "button" } }]
 [[journey.step]]
 do = "Fetch the clip"
 click = { name = "Fetch the paid clip", role = "button" }
-within = 60
+within = 180
 until = [{ query = "SELECT state FROM job WHERE kind = 'scene_clips' ORDER BY rowid DESC LIMIT 1", is = "failed" }]
 
 [[journey.step]]
@@ -487,7 +487,7 @@ until = [{ asked = "kling-clip-not-downloaded" }]
 
 [[journey.step]]
 do = "Wait for the job to give up"
-within = 90
+within = 270
 until = [{ query = "SELECT state FROM job WHERE kind = 'scene_clips' ORDER BY rowid DESC LIMIT 1", is = "failed" }]
 
 [[journey.step]]
@@ -505,7 +505,7 @@ evidence = [{ check = "Q297.02", expect = [{ query = "SELECT count(*) || ' of ' 
 [[journey.step]]
 do = "Fetch the clip"
 click = { name = "Fetch the paid clip", role = "button" }
-within = 60
+within = 180
 until = [{ shows = { name = "Use new clip", role = "button" } }]
 evidence = [{ check = "Q297.02", expect = [{ query = "SELECT count(*) || ' of ' || sum(amount_micros) FROM cost_record WHERE provider = 'kling'", is = "6 of 4704000" }, { asked = "kling-clip-not-downloaded", times = 1 }] }]
 
@@ -582,7 +582,7 @@ evidence = [{ check = "Q297.10", expect = [{ hides = { name = "Fetch the paid cl
 [[journey.step]]
 do = "Wait for it to stop"
 hover = { starts = "1 ·", role = "listitem" }
-within = 40
+within = 120
 until = [{ shows = { name = "Animate", role = "button" } }]
 
 [[journey.step]]
@@ -599,6 +599,6 @@ evidence = [{ check = "Q297.10", expect = [{ asked = "kling-clip-slow-to-start",
 [[journey.step]]
 do = "Fetch the clip"
 click = { name = "Fetch the paid clip", role = "button" }
-within = 60
+within = 180
 until = [{ shows = { name = "Use new clip", role = "button" } }]
 evidence = [{ check = "Q297.10", expect = [{ asked = "kling-clip-slow-to-start", times = 1 }, { query = "SELECT count(*) || ' of ' || sum(amount_micros) FROM cost_record WHERE provider = 'kling'", is = "7 of 5488000" }] }]

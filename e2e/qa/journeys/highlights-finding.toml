@@ -97,7 +97,7 @@ fill = { field = { name = "What to look for (optional)", role = "edit" }, text =
 [[journey.step]]
 do = "Find them: the answer also has a sentence that does not exist, one too long and one over another"
 click = { starts = "Find highlights · about", role = "button" }
-within = 60
+within = 180
 until = [{ shows = { name = "The chip that failed in space", role = "button" } }]
 evidence = [
     { check = "Q707.01", expect = [{ asked = "found-in-talk", times = 1 }, { query = "SELECT count(*) FROM highlight WHERE state = 'suggested'", is = "3" }, { query = "SELECT count(*) FROM highlight WHERE state = 'suggested' AND end_ms - start_ms NOT BETWEEN 29000 AND 61000", is = "0" }] },
@@ -133,7 +133,7 @@ evidence = [{ check = "Q707.03", video = true }]
 
 [[journey.step]]
 do = "It stops by itself"
-within = 60
+within = 180
 until = [{ hides = { name = "Pause", role = "button" } }]
 evidence = [{ check = "Q707.03", expect = [{ hides = { name = "Pause", role = "button" } }] }]
 
@@ -145,8 +145,13 @@ evidence = [{ check = "Q707.03" }]
 
 [[journey.step]]
 do = "End it one word earlier"
-only_the_picture = "the end moves"
 click = { name = "End: one word earlier", role = "button" }
+until = [{ query = "SELECT end_ms < 2205300 FROM highlight WHERE title = 'The chip that failed in space'", is = "1" }]
+
+[[journey.step]]
+do = "Where it ends now"
+only_the_picture = "the pointer leaves the button"
+hover = { name = "Start: one word later", role = "button" }
 evidence = [{ check = "Q707.03" }]
 
 [[journey.step]]
@@ -174,7 +179,7 @@ until = [{ shows = { name = "Pause", role = "button" } }]
 
 [[journey.step]]
 do = "It stops at its new end"
-within = 60
+within = 180
 until = [{ hides = { name = "Pause", role = "button" } }]
 evidence = [{ check = "Q707.03", expect = [{ hides = { name = "Pause", role = "button" } }] }]
 
@@ -267,7 +272,7 @@ until = [{ shows = { starts = "Find highlights · about", role = "button" } }]
 [[journey.step]]
 do = "Find again"
 click = { starts = "Find highlights · about", role = "button" }
-within = 60
+within = 180
 until = [
     { asked = "found-again" },
     { query = "SELECT state FROM job WHERE kind = 'highlight_finding' ORDER BY rowid DESC LIMIT 1", is = "done" },

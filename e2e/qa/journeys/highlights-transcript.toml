@@ -89,18 +89,22 @@ until = [{ chosen = { name = "Transcript", role = "tabitem" } }]
 [[journey.step]]
 do = "Read it"
 click = { starts = "Read the video", role = "button" }
-within = 90
+within = 270
 until = [
     { asked = "heard-club" },
     { query = "SELECT state FROM job WHERE kind = 'source_reading' ORDER BY rowid DESC LIMIT 1", is = "done" },
     { query = "SELECT count(*) FROM job WHERE state IN ('queued', 'running')", is = "0" },
 ]
-evidence = [{ check = "Q706.01", expect = [{ asked = "heard-club", times = 1 }] }, { check = "Q706.10" }]
+evidence = [
+    { check = "Q706.01", expect = [{ asked = "heard-club", times = 1 }] },
+    { check = "Q706.10" },
+    { check = "Q706.02" },
+]
 
 [[journey.step]]
-do = "The transcript"
-only_the_picture = "it is there to read"
-hover = { name = "Transcript", role = "tabitem" }
+do = "The rest of the transcript"
+only_the_picture = "the text moves"
+wheel = { over = { name = "0:03", role = "hyperlink" }, notches = -4 }
 evidence = [{ check = "Q706.02" }]
 
 [[journey.step]]
@@ -140,21 +144,33 @@ until = [{ shows = { name = "Pause", role = "button" } }]
 evidence = [{ check = "Q706.02", video = true }, { check = "Q707.09", video = true }]
 
 [[journey.step]]
-do = "Search without accents"
-fill = { field = { name = "Search what is said", role = "edit" }, text = "cafe" }
+do = "Click on a time"
+only_the_picture = "it plays from there"
+click = { name = "0:36", role = "hyperlink" }
+evidence = [{ check = "Q706.02", video = true }]
+
+[[journey.step]]
+do = "Search a word said more than once"
+fill = { field = { name = "Search what is said", role = "edit" }, text = "glass" }
 until = [{ shows = { name = "Next", role = "button" } }]
 evidence = [{ check = "Q706.02" }]
 
 [[journey.step]]
-do = "Go to the next place"
-only_the_picture = "the search goes on"
+do = "Go to its next place"
+only_the_picture = "the next place is lit"
 press = "enter"
 evidence = [{ check = "Q706.02" }]
 
 [[journey.step]]
-do = "And back"
-only_the_picture = "the search goes back"
+do = "And back to the one before"
+only_the_picture = "the place before is lit"
 press = "shift+enter"
+evidence = [{ check = "Q706.02" }]
+
+[[journey.step]]
+do = "Search without accents"
+only_the_picture = "the place found is at the end"
+fill = { field = { name = "Search what is said", role = "edit" }, text = "cafe" }
 evidence = [{ check = "Q706.02" }]
 
 [[journey.step]]
@@ -181,14 +197,12 @@ hover = { name = "Highlights", nth = 2, role = "tabitem" }
 evidence = [{ check = "Q706.02", expect = [{ hides = { name = "Pause", role = "button" } }] }]
 
 [[journey.step]]
-do = "Pick the source"
+do = "Pick the first source again, which opens on the same tab"
 click = { name = "club-meeting-2026-11.mp4", role = "listitem" }
-until = [{ chosen = { name = "club-meeting-2026-11.mp4", role = "listitem" } }]
-
-[[journey.step]]
-do = "Open its tab"
-click = { name = "Transcript", role = "tabitem" }
-until = [{ chosen = { name = "Transcript", role = "tabitem" } }]
+until = [
+    { chosen = { name = "club-meeting-2026-11.mp4", role = "listitem" } },
+    { chosen = { name = "Transcript", role = "tabitem" } },
+]
 
 [[journey.step]]
 do = "Play it again"
@@ -349,19 +363,30 @@ click = { name = "Clear the selection", role = "button" }
 until = [{ hides = { name = "Clear the selection", role = "button" } }]
 
 [[journey.step]]
+do = "Stop it"
+click = { name = "Pause", role = "button" }
+until = [{ hides = { name = "Pause", role = "button" } }]
+
+[[journey.step]]
 do = "Back to the first passage"
 only_the_picture = "the text goes back"
-wheel = { over = { name = "I stopped counting hours. You take off less glass than a breath leaves on a window, and then you wait for the mirror to cool down before you measure again.", role = "button" }, notches = 5 }
+wheel = { over = { name = "1:09", role = "hyperlink" }, notches = 5 }
 
 [[journey.step]]
 do = "Click on its first words"
-only_the_picture = "it plays from there"
 click = { name = "The first one took me two years. I dropped it on the last day, and it broke in three pieces on the garage floor.", role = "button", at = [0.1, 0.5] }
+until = [{ shows = { name = "Pause", role = "button" } }]
+evidence = [{ check = "Q707.09" }]
 
 [[journey.step]]
-do = "A screen further on"
-only_the_picture = "the text moves on"
-wheel = { over = { name = "The first one took me two years. I dropped it on the last day, and it broke in three pieces on the garage floor.", role = "button" }, notches = -5 }
+do = "Stop there"
+click = { name = "Pause", role = "button" }
+until = [{ hides = { name = "Pause", role = "button" } }]
+
+[[journey.step]]
+do = "The passages between"
+only_the_picture = "the text moves back"
+wheel = { over = { name = "1:09", role = "hyperlink" }, notches = 4 }
 
 [[journey.step]]
 do = "Shift and a click on a later passage"

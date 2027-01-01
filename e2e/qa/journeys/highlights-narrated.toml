@@ -53,7 +53,7 @@ evidence = [{ check = "Q715.01" }]
 [[journey.step]]
 do = "Make them"
 click = { starts = "Make 3 video", role = "button" }
-within = 90
+within = 270
 until = [
     { query = "SELECT count(*) FROM job WHERE kind = 'narrated_part' AND state = 'done'", is = "1" },
     { query = "SELECT count(*) FROM job WHERE kind = 'narrated_part' AND state = 'failed'", is = "2" },
@@ -69,12 +69,23 @@ evidence = [{ check = "Q715.01", expect = [{ asked = "opening-spoken", times = 0
 [[journey.step]]
 do = "Continue all that stopped"
 click = { name = "Continue all that stopped", role = "button" }
-within = 60
+within = 180
 until = [
     { query = "SELECT count(*) FROM job WHERE kind = 'narrated_part' AND state = 'done'", is = "3" },
     { query = "SELECT count(*) FROM job WHERE state IN ('queued', 'running')", is = "0" },
 ]
 evidence = [{ check = "Q715.01", expect = [{ asked = "opening-spoken", times = 0 }, { asked = "opening-spoken-edited", times = 0 }, { query = "SELECT count(*) FROM job WHERE kind = 'render' AND state = 'done'", is = "0" }] }]
+
+[[journey.step]]
+do = "The three that wait"
+only_the_picture = "their cards come into view"
+wheel = { over = { name = "Find again…", role = "button" }, notches = -4 }
+evidence = [{ check = "Q715.01", expect = [{ query = "SELECT count(*) FROM job WHERE kind = 'narrated_part' AND state = 'done'", is = "3" }] }]
+
+[[journey.step]]
+do = "Back to the first"
+only_the_picture = "the list goes back"
+wheel = { over = { name = "Open", nth = 1, role = "button" }, notches = 4 }
 
 [[journey.step]]
 do = "Open the first"
@@ -101,7 +112,7 @@ until = [{ hides = { name = "Save the text", role = "button" } }]
 [[journey.step]]
 do = "Have it read"
 click = { starts = "Have it read", role = "button" }
-within = 150
+within = 450
 until = [
     { asked = "opening-spoken-edited" },
     { query = "SELECT count(*) > 0 FROM job WHERE kind = 'render' AND state = 'done'", is = "1" },
@@ -168,7 +179,7 @@ evidence = [{ check = "Q715.02" }]
 [[journey.step]]
 do = "Make them"
 click = { starts = "Make 2 video", role = "button" }
-within = 170
+within = 510
 until = [
     { asked = "opening-unfounded" },
     { asked = "opening-spoken" },

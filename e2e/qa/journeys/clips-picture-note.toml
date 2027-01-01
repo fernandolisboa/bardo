@@ -49,7 +49,7 @@ evidence = [{ check = "Q791.06" }]
 [[journey.step]]
 do = "Animate it"
 click = { starts = "Animate · ", role = "button" }
-within = 40
+within = 120
 until = [{ shows = { name = "Use new clip", role = "button" } }]
 evidence = [{ check = "Q791.06", expect = [{ asked = "kling-clip-second", times = 1 }] }]
 

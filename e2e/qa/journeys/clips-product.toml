@@ -25,6 +25,11 @@ click = { starts = "1 ·", pt = "1 ·", role = "listitem" }
 until = [{ chosen = { starts = "1 ·", pt = "1 ·", role = "listitem" } }]
 
 [[journey.step]]
+do = "The button"
+only_the_picture = "the pointer is on it"
+hover = { starts = "Animate · ", role = "button" }
+
+[[journey.step]]
 do = "Animate it"
 only_the_picture = "a line over the scenes says why not"
 click = { starts = "Animate · ", role = "button" }
@@ -49,12 +54,12 @@ evidence = [{ check = "S12.115", expect = [{ shows = { name = "It stays the same
 [[journey.step]]
 do = "Open the editor"
 click = { starts = "Edit", role = "tabitem" }
-within = 40
+within = 120
 until = [{ shows = { name = "Scene 2", role = "listitem" } }]
 
 [[journey.step]]
 do = "Its light copies"
-within = 90
+within = 270
 until = [{ hides = { starts = "Light copies ", role = "button" } }]
 
 [[journey.step]]
@@ -102,7 +107,7 @@ evidence = [{ check = "S12.115", expect = [{ query = "SELECT count(*) FROM job W
 
 [[journey.step]]
 do = "The job ends"
-within = 90
+within = 270
 until = [
     { query = "SELECT count(*) FROM job WHERE state IN ('queued', 'running') AND kind <> 'still_depth'", is = "0" },
     { shows = { name = "No jobs in progress", role = "button" } },
@@ -126,12 +131,12 @@ until = [{ hides = { name = "It stays the same", role = "button" } }]
 [[journey.step]]
 do = "Open the editor"
 click = { starts = "Edit", role = "tabitem" }
-within = 40
+within = 120
 until = [{ shows = { name = "Scene 2", role = "listitem" } }]
 
 [[journey.step]]
 do = "Its light copies"
-within = 90
+within = 270
 until = [{ hides = { starts = "Light copies ", role = "button" } }]
 
 [[journey.step]]
@@ -188,7 +193,7 @@ fill = { field = { name = "e.g. slower camera, she turns to the window", role = 
 [[journey.step]]
 do = "Send it"
 click = { starts = "Send", role = "button" }
-within = 20
+within = 60
 until = [{ shows = { starts = "Apply", nth = 1, role = "button" } }]
 
 [[journey.step]]

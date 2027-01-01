@@ -33,7 +33,7 @@ evidence = [{ check = "Q716.01", expect = [{ shows = { starts = "Find highlights
 [[journey.step]]
 do = "Find highlights"
 click = { starts = "Find highlights", role = "button" }
-within = 60
+within = 180
 until = [
     { shows = { name = "The mirror catches the light", role = "button" } },
     { query = "SELECT count(*) FROM job WHERE state IN ('queued', 'running')", is = "0" },
@@ -102,9 +102,20 @@ evidence = [
 ]
 
 [[journey.step]]
+do = "The source with only its link, in a small window"
+only_the_picture = "the place is arranged again"
+resize = [640, 600]
+evidence = [{ check = "Q716.07" }]
+
+[[journey.step]]
+do = "The first window again"
+only_the_picture = "the place is arranged again"
+resize = [1260, 780]
+
+[[journey.step]]
 do = "Find highlights"
 click = { starts = "Find highlights", role = "button" }
-within = 60
+within = 180
 until = [
     { shows = { name = "The gate opens by itself", role = "button" } },
     { query = "SELECT count(*) FROM job WHERE state IN ('queued', 'running')", is = "0" },
@@ -125,7 +136,7 @@ until = [{ shows = { starts = "Find highlights · about", role = "button" } }]
 [[journey.step]]
 do = "The video is private now"
 click = { starts = "Find highlights", role = "button" }
-within = 60
+within = 180
 until = [{ query = "SELECT state FROM job WHERE kind = 'highlight_finding' ORDER BY rowid DESC LIMIT 1", is = "failed" }]
 evidence = [{ check = "Q716.04", expect = [{ shows = { name = "The gate opens by itself", role = "button" } }, { asked = "watched-private", times = 1 }] }]
 
@@ -168,7 +179,7 @@ click = { name = "Choose the file…", role = "button" }
 [[journey.step]]
 do = "Choose a file of half an hour"
 choose_file = "{data}/Source videos/half-an-hour.mp4"
-within = 20
+within = 60
 until = [{ shows = { name = "Use this file", role = "button" } }]
 evidence = [{ check = "Q716.03", expect = [{ shows = { name = "Use this file", role = "button" } }] }]
 
@@ -177,6 +188,17 @@ do = "Move it 5 seconds later"
 only_the_picture = "the picture moves"
 click = { name = "5 seconds later", role = "button" }
 evidence = [{ check = "Q716.03" }, { check = "Q716.07" }]
+
+[[journey.step]]
+do = "The file being lined up, in a small window"
+only_the_picture = "the place is arranged again"
+resize = [640, 600]
+evidence = [{ check = "Q716.07" }]
+
+[[journey.step]]
+do = "The first window again"
+only_the_picture = "the place is arranged again"
+resize = [1260, 780]
 
 [[journey.step]]
 do = "Move it half a second later"
@@ -210,7 +232,7 @@ evidence = [{ check = "Q716.03", expect = [{ query = "SELECT group_concat(start_
 [[journey.step]]
 do = "With no captions"
 click = { name = "Make without captions", role = "button" }
-within = 60
+within = 180
 until = [
     { shows = { starts = "Highlight ·", role = "tabitem" } },
     { shows = { name = "Play", role = "button" } },

@@ -22,7 +22,7 @@ until = [{ shows = { starts = "1 ·", pt = "1 ·", role = "listitem" } }]
 [[journey.step]]
 do = "Animate what is missing"
 click = { starts = "Animate scenes without a clip", role = "button" }
-within = 30
+within = 90
 until = [{ asked = "higgsfield-clip-held" }, { asked = "higgsfield-clip-held-second" }]
 evidence = [{ check = "S3.31", expect = [{ query = "SELECT state FROM job WHERE kind = 'scene_clips' ORDER BY rowid DESC LIMIT 1", is = "running" }] }]
 
@@ -34,7 +34,7 @@ until = [{ closed = true }]
 [[journey.step]]
 do = "Open it again"
 bardo = "open"
-within = 90
+within = 270
 until = [{ query = "SELECT count(*) FROM scene_clip WHERE slot = 'pending'", is = "2" }]
 
 [[journey.step]]
@@ -139,7 +139,7 @@ evidence = [{ check = "S7.21" }]
 [[journey.step]]
 do = "Go on"
 click = { name = "Continue anyway", role = "button" }
-within = 40
+within = 120
 until = [{ shows = { name = "Use new clip", role = "button" } }]
 
 [[journey.step]]

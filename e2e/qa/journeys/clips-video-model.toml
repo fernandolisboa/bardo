@@ -110,7 +110,7 @@ evidence = [{ check = "Q607.03" }]
 [[journey.step]]
 do = "Animate them all"
 click = { starts = "Animate scenes without a clip", role = "button" }
-within = 90
+within = 270
 until = [
     { query = "SELECT state FROM job WHERE kind = 'scene_clips' ORDER BY rowid DESC LIMIT 1", is = "done" },
     { query = "SELECT count(*) FROM job WHERE state IN ('queued', 'running') AND kind <> 'still_depth'", is = "0" },

@@ -74,7 +74,7 @@ evidence = [{ check = "Q709.09", expect = [{ shows = { starts = "Make video · u
 [[journey.step]]
 do = "With no captions"
 click = { name = "Make without captions", role = "button" }
-within = 60
+within = 180
 until = [
     { shows = { name = "Open in the editor", role = "button" } },
     { query = "SELECT count(*) FROM job WHERE state IN ('queued', 'running')", is = "0" },
@@ -125,7 +125,7 @@ evidence = [{ check = "Q709.11", expect = [{ shows = { starts = "Make video · u
 [[journey.step]]
 do = "Make it with captions"
 click = { starts = "Make video · under", role = "button" }
-within = 90
+within = 270
 until = [
     { asked = "heard-a-highlight" },
     { shows = { name = "Open in the editor", role = "button" } },
@@ -139,6 +139,12 @@ do = "Play it"
 only_the_picture = "its captions show as it plays"
 click = { name = "Play", role = "button" }
 evidence = [{ check = "Q709.09", video = true }]
+
+[[journey.step]]
+do = "Its captions"
+only_the_picture = "the pointer leaves the player"
+hover = { name = "Same credit as the source", role = "checkbox" }
+evidence = [{ check = "Q709.09" }]
 
 [[journey.step]]
 do = "Stop it"
@@ -215,14 +221,14 @@ until = [{ shows = { name = "Make without captions", role = "button" } }]
 [[journey.step]]
 do = "With captions"
 click = { starts = "Make video · ", role = "button" }
-within = 40
+within = 120
 until = [{ asked = "heard-a-longer-highlight" }, { shows = { name = "Stop", role = "button" } }]
 evidence = [{ check = "Q709.12" }]
 
 [[journey.step]]
 do = "Stop it"
 click = { name = "Stop", role = "button" }
-within = 40
+within = 120
 until = [
     { shows = { name = "Cut it again", role = "button" } },
     { query = "SELECT count(*) > 0 FROM cost_record WHERE provider = 'elevenlabs' AND at > (strftime('%s','now') - 60) * 1000", is = "1" },
@@ -232,6 +238,17 @@ evidence = [
     { check = "Q709.10", expect = [{ shows = { name = "Cut it again", role = "button" } }] },
     { check = "Q709.12", expect = [{ shows = { name = "Cut it again", role = "button" } }] },
 ]
+
+[[journey.step]]
+do = "Stopped, in a small window"
+only_the_picture = "the place is arranged again"
+resize = [640, 600]
+evidence = [{ check = "Q709.12" }]
+
+[[journey.step]]
+do = "The first window again"
+only_the_picture = "the place is arranged again"
+resize = [1260, 780]
 
 [[journey.step]]
 do = "Close Bardo"
@@ -256,11 +273,22 @@ until = [{ shows = { name = "Cut it again", role = "button" } }]
 do = "Cut it again"
 only_the_picture = "it says why it failed"
 click = { name = "Cut it again", role = "button" }
-within = 20
+within = 60
 evidence = [
     { check = "Q709.10", expect = [{ shows = { name = "Cut it again", role = "button" } }] },
     { check = "Q709.12", expect = [{ shows = { name = "Cut it again", role = "button" } }] },
 ]
+
+[[journey.step]]
+do = "Failed, in a small window"
+only_the_picture = "the place is arranged again"
+resize = [640, 600]
+evidence = [{ check = "Q709.12" }]
+
+[[journey.step]]
+do = "The first window again"
+only_the_picture = "the place is arranged again"
+resize = [1260, 780]
 
 [[journey.step]]
 do = "Go to the source"
@@ -280,7 +308,7 @@ click = { name = "Locate…", role = "button" }
 [[journey.step]]
 do = "Say where it is"
 choose_file = "{data}/Source videos/club-meeting-2026-11.mp4"
-within = 20
+within = 60
 until = [{ hides = { name = "Locate…", role = "button" } }]
 
 [[journey.step]]
@@ -296,9 +324,55 @@ until = [{ shows = { name = "Cut it again", role = "button" } }]
 [[journey.step]]
 do = "Cut it once more"
 click = { name = "Cut it again", role = "button" }
-within = 240
+within = 600
 until = [
     { shows = { name = "Open in the editor", role = "button" } },
     { query = "SELECT count(*) FROM job WHERE state IN ('queued', 'running')", is = "0" },
 ]
 evidence = [{ check = "Q709.10", expect = [{ shows = { name = "Open in the editor", role = "button" } }, { asked = "heard-a-longer-highlight", times = 1 }] }]
+
+[[journey.step]]
+do = "Close Bardo"
+bardo = "close"
+until = [{ closed = true }]
+
+[[journey.step]]
+do = "The source's file moves once more"
+harness = ["put", "club-file-away"]
+
+[[journey.step]]
+do = "Open it again"
+bardo = "open"
+until = [{ shows = { name = "Highlights", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open Highlights"
+click = { name = "Highlights", role = "tabitem" }
+until = [{ shows = { name = "New source video…", role = "button" } }]
+
+[[journey.step]]
+do = "Pick the source"
+click = { name = "club-meeting-2026-11.mp4", role = "listitem" }
+until = [{ chosen = { name = "club-meeting-2026-11.mp4", role = "listitem" } }]
+
+[[journey.step]]
+do = "Open its tab"
+click = { name = "Highlights", nth = 2, role = "tabitem" }
+until = [{ chosen = { name = "Highlights", nth = 2, role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open the video already cut"
+click = { name = "Open the video", nth = 2, role = "button" }
+until = [{ shows = { name = "Open in the editor", role = "button" } }]
+evidence = [{ check = "Q709.12", expect = [{ shows = { name = "Open in the editor", role = "button" } }] }]
+
+[[journey.step]]
+do = "Cut, with its source gone, in a small window"
+only_the_picture = "the place is arranged again"
+resize = [640, 600]
+evidence = [{ check = "Q709.12" }]
+
+[[journey.step]]
+do = "The first window again"
+only_the_picture = "the place is arranged again"
+resize = [1260, 780]

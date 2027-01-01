@@ -65,6 +65,9 @@ const NARROW: (f32, f32) = (32., 57.);
 const NARROW_WINDOW: f32 = 800.;
 /// And a record narrower than this, however wide the window.
 const NARROW_BAR: f32 = 440.;
+/// What the player's buttons and its time take beside the picture, the
+/// space between them included.
+const CONTROLS: f32 = 300.;
 /// The most of the window's height the picture takes: the words stay in
 /// sight in a small one.
 const PICTURE_SHARE: f32 = 0.25;
@@ -2065,8 +2068,10 @@ impl HighlightsScreen {
             .child(above)
             .child(below)
             .children(failed);
-        // A large picture leaves no room beside it in a narrow window.
-        let bar = if tab.large && narrow {
+        // A large picture leaves no room beside it in a narrow window, nor
+        // in one that a larger interface fills.
+        let under = narrow || layout::filled_record(cx) < width + CONTROLS;
+        let bar = if tab.large && under {
             v_flex()
                 .items_start()
                 .child(screen)

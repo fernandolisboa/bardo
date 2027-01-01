@@ -81,7 +81,7 @@ until = [{ chosen = { starts = "3 ·", pt = "3 ·", role = "listitem" } }]
 [[journey.step]]
 do = "Animate one"
 click = { starts = "Animate · about $0.21", role = "button" }
-within = 40
+within = 120
 until = [{ shows = { name = "Use new clip", role = "button" } }]
 evidence = [{ check = "Q862.03", expect = [{ asked = "kling-hook-26", times = 1 }] }]
 

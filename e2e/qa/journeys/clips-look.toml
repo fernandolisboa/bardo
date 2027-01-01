@@ -272,18 +272,21 @@ evidence = [{ check = "S12.351", look = true }]
 do = "The second"
 only_the_picture = "it comes into view"
 hover = { starts = "Apply", pt = "Aplicar", role = "button", nth = 2 }
+only_in = ["narrow"]
 evidence = [{ check = "S12.351", look = true }]
 
 [[journey.step]]
 do = "The third"
 only_the_picture = "it comes into view"
 hover = { starts = "Apply", pt = "Aplicar", role = "button", nth = 3 }
+only_in = ["narrow"]
 evidence = [{ check = "S12.351", look = true }, { check = "S12.340", look = true }]
 
 [[journey.step]]
 do = "The switch"
 only_the_picture = "it comes into view"
 hover = { name = "Clip", role = "button" }
+only_in = ["narrow"]
 evidence = [{ check = "S12.340", look = true }]
 
 [[journey.step]]
@@ -335,6 +338,14 @@ hover = { starts = "Make the guide again", pt = "Criar o guia de novo", role = "
 do = "The line under the button"
 only_the_picture = "it comes into view"
 wheel = { over = { starts = "Make the guide again", pt = "Criar o guia de novo", role = "button" }, notches = -4 }
+not_in = ["narrow"]
+evidence = [{ check = "Q788.06", look = true }]
+
+[[journey.step]]
+do = "The line under the button"
+only_the_picture = "it comes into view"
+wheel = { over = { starts = "Make the guide again", pt = "Criar o guia de novo", role = "button" }, notches = -1 }
+only_in = ["narrow"]
 evidence = [{ check = "Q788.06", look = true }]
 
 [[journey.step]]

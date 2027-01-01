@@ -803,15 +803,20 @@ fn the_source_s_player_fits_beside_the_jobs_panel(cx: &mut TestAppContext) {
     });
     for style in STYLES {
         cx.update(|_, cx| layout::show(style, style.scenes(), cx));
-        for width in [900., 1000., 1100., 1260., 1400., 1600.] {
-            cx.simulate_resize(size(kit::fixed(width), kit::fixed(780.)));
-            leads(cx);
-            let bar = cx.debug_bounds("source-player").expect("the player");
-            let button = cx.debug_bounds("source-picture-size").expect("its size");
-            assert!(
-                button.right() <= bar.right(),
-                "{style:?} at {width}: {button:?} past {bar:?}"
-            );
+        for large in [false, true] {
+            for width in [900., 1000., 1100., 1260., 1400., 1600.] {
+                cx.simulate_resize(size(kit::fixed(width), kit::fixed(780.)));
+                leads(cx);
+                let bar = cx.debug_bounds("source-player").expect("the player");
+                let button = cx.debug_bounds("source-picture-size").expect("its size");
+                assert!(
+                    button.right() <= bar.right(),
+                    "{style:?} at {width}, large {large}: {button:?} past {bar:?}"
+                );
+            }
+            // The other size of its picture, and back.
+            let button = cx.debug_bounds("source-picture-size").unwrap().center();
+            kit::player::tests::tap(button, 1, cx);
         }
     }
 }

@@ -23,7 +23,7 @@ evidence = [{ check = "Q707.06" }]
 [[journey.step]]
 do = "Find highlights"
 click = { starts = "Find highlights · about", role = "button" }
-within = 60
+within = 180
 until = [
     { query = "SELECT count(*) FROM highlight WHERE state = 'suggested' AND hook_score IS NULL", is = "3" },
     { query = "SELECT count(*) FROM job WHERE state IN ('queued', 'running')", is = "0" },

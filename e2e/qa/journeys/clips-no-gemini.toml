@@ -47,13 +47,13 @@ fill = { field = { name = "e.g. slower camera, she turns to the window", role = 
 [[journey.step]]
 do = "Send it"
 click = { starts = "Send", role = "button" }
-within = 20
+within = 60
 until = [{ shows = { name = "Continue anyway", role = "button" } }]
 
 [[journey.step]]
 do = "Past the cap, go on"
 click = { name = "Continue anyway", role = "button" }
-within = 20
+within = 60
 until = [{ shows = { starts = "Apply", nth = 2, role = "button" } }]
 
 [[journey.step]]

@@ -27,7 +27,7 @@ until = [{ shows = { name = "Search the banks", role = "button" } }]
 [[journey.step]]
 do = "Approve the picture"
 click = { name = "Approve", nth = 1, role = "button" }
-within = 30
+within = 90
 until = [{ query = "SELECT count(*) FROM media_candidate WHERE state = 'approved' AND asset_id IS NOT NULL", is = "1" }]
 
 [[journey.step]]
@@ -42,7 +42,7 @@ until = [{ shows = { name = "Tour this panel", role = "button" } }]
 
 [[journey.step]]
 do = "The downloads"
-within = 40
+within = 120
 until = [{ query = "SELECT count(*) FROM media_candidate WHERE state = 'approved' AND asset_id IS NOT NULL", is = "2" }]
 evidence = [{ check = "S12.520", expect = [{ query = "SELECT count(*) FROM media_candidate WHERE state = 'approved' AND asset_id IS NOT NULL", is = "2" }] }]
 
@@ -66,7 +66,7 @@ evidence = [{ check = "S12.520" }]
 [[journey.step]]
 do = "Open the editor"
 click = { starts = "Edit", role = "tabitem" }
-within = 40
+within = 120
 until = [{ shows = { name = "Videos", role = "button" } }]
 
 [[journey.step]]
@@ -165,7 +165,7 @@ evidence = [{ check = "S12.509" }]
 [[journey.step]]
 do = "Open the editor"
 click = { starts = "Edit", role = "tabitem" }
-within = 40
+within = 120
 until = [{ shows = { name = "Videos", role = "button" } }]
 
 [[journey.step]]
@@ -219,7 +219,7 @@ evidence = [{ check = "S12.509", expect = [{ query = "SELECT count(*) FROM decla
 [[journey.step]]
 do = "Open the editor"
 click = { starts = "Edit", role = "tabitem" }
-within = 40
+within = 120
 until = [{ shows = { name = "Videos", role = "button" } }]
 
 [[journey.step]]

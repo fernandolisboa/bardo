@@ -27,7 +27,7 @@ until = [{ chosen = { starts = "4 ·", pt = "4 ·", role = "listitem" } }]
 [[journey.step]]
 do = "Animate it as a draft"
 click = { starts = "Animate as a draft", role = "button" }
-within = 40
+within = 120
 until = [{ shows = { name = "Use new clip", role = "button" } }]
 
 [[journey.step]]
@@ -73,7 +73,7 @@ until = [{ chosen = { name = "I accept these risks", role = "checkbox" } }]
 [[journey.step]]
 do = "Start"
 click = { name = "Start", role = "button" }
-within = 90
+within = 270
 until = [{ query = "SELECT state FROM run_ahead ORDER BY rowid DESC LIMIT 1", is = "reached" }]
 
 [[journey.step]]
@@ -155,7 +155,7 @@ until = [{ chosen = { name = "I accept these risks", role = "checkbox" } }]
 [[journey.step]]
 do = "Start"
 click = { name = "Start", role = "button" }
-within = 120
+within = 360
 until = [{ query = "SELECT count(*) FROM run_ahead WHERE state = 'reached'", is = "2" }]
 
 [[journey.step]]

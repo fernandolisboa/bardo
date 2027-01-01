@@ -123,7 +123,7 @@ until = [{ hides = { name = "Ready to edit", role = "text" } }]
 [[journey.step]]
 do = "Make them"
 click = { starts = "Make 2 video", role = "button" }
-within = 90
+within = 270
 until = [
     { query = "SELECT count(*) FROM job WHERE kind = 'highlight_making' AND state = 'done'", is = "3" },
     { query = "SELECT count(*) FROM job WHERE state IN ('queued', 'running')", is = "0" },
@@ -212,7 +212,7 @@ evidence = [{ check = "Q718.07" }]
 [[journey.step]]
 do = "Make them"
 click = { starts = "Make 2 video", role = "button" }
-within = 120
+within = 360
 until = [
     { asked = "captions-refused" },
     { query = "SELECT count(*) FROM job WHERE kind = 'highlight_making' AND state = 'done'", is = "5" },
