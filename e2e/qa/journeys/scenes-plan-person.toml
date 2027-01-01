@@ -1,0 +1,131 @@
+about = "The notes of a plan after someone's look or the captions change"
+seed = "showcase"
+window = { width = 1600, height = 1000 }
+prepare = [["save-keys"], ["put", "plan-ten", "scenes-table", "no-caps", "ten-engineer"]]
+cassettes = ["bardo-release-none", "scenes-plan-check:1"]
+every_look = false
+
+[[journey]]
+id = "plan-person"
+about = "Changes the look of someone two scenes show, then a caption"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for the video"
+type = "the cosmonaut"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "the cosmonaut" },
+    { shows = { name = "The cosmonaut who was erased", role = "text" } },
+    { hides = { name = "World", role = "text" } },
+]
+
+[[journey.step]]
+do = "Open it"
+press = "enter"
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Open the AI card"
+click = { name = "AI", role = "button" }
+until = [{ shows = { starts = "Check the plan · about", pt = "Pedir revisão da IA · cerca de", role = "button" } }]
+
+[[journey.step]]
+do = "Check the plan"
+within = 30
+click = { starts = "Check the plan · about", pt = "Pedir revisão da IA · cerca de", role = "button" }
+until = [
+    { asked = "scenes-plan-check", times = 1 },
+    { shows = { starts = "Check them all again · about", pt = "Pedir outra revisão de todos · cerca de", role = "button" } },
+    { query = "SELECT COUNT(*) FROM job WHERE state IN ('queued', 'running')", is = "0" },
+]
+
+[[journey.step]]
+do = "Go to scene 5"
+click = { starts = "5 · A hundred", pt = "5 · A hundred", role = "listitem" }
+until = [
+    { chosen = { starts = "5 · A hundred", pt = "5 · A hundred", role = "listitem" } },
+    { shows = { name = "Dismiss", pt = "Dispensar", role = "button" } },
+]
+evidence = [{ check = "Q793.05", expect = [{ shows = { name = "Dismiss", pt = "Dispensar", role = "button" } }] }]
+
+[[journey.step]]
+do = "Go to scene 1"
+click = { starts = "1 · A satellite", pt = "1 · A satellite", role = "listitem" }
+until = [
+    { chosen = { starts = "1 · A satellite", pt = "1 · A satellite", role = "listitem" } },
+    { shows = { name = "Dismiss", pt = "Dispensar", role = "button" } },
+]
+evidence = [{ check = "Q793.05", expect = [{ shows = { name = "Dismiss", pt = "Dispensar", role = "button" } }] }]
+
+[[journey.step]]
+do = "Edit the look of the engineer"
+click = { name = "Edit look", role = "button" }
+until = [{ shows = { name = "the engineer", role = "edit" } }]
+
+[[journey.step]]
+do = "Type “a man of about thirty with a red beard”"
+fill = { field = { name = "the engineer", role = "edit" }, text = "a man of about thirty with a red beard" }
+until = [{ field = { name = "the engineer", role = "edit" }, is = "a man of about thirty with a red beard" }]
+
+[[journey.step]]
+do = "Save it"
+click = { name = "Save prompt", pt = "Salvar prompt", role = "button" }
+until = [{ hides = { name = "the engineer", role = "edit" } }, { hides = { name = "Dismiss", pt = "Dispensar", role = "button" } }]
+evidence = [
+    { check = "Q793.05", expect = [{ hides = { name = "Dismiss", pt = "Dispensar", role = "button" } }, { shows = { starts = "Check the rest · about", pt = "Revisar o que falta · cerca de", role = "button" } }] },
+]
+
+[[journey.step]]
+do = "Go to scene 2"
+click = { starts = "2 · Its dish", pt = "2 · Its dish", role = "listitem" }
+until = [{ chosen = { starts = "2 · Its dish", pt = "2 · Its dish", role = "listitem" } }]
+evidence = [{ check = "Q793.05", expect = [{ hides = { name = "Dismiss", pt = "Dispensar", role = "button" } }] }]
+
+[[journey.step]]
+do = "Go to scene 5"
+click = { starts = "5 · A hundred", pt = "5 · A hundred", role = "listitem" }
+until = [
+    { chosen = { starts = "5 · A hundred", pt = "5 · A hundred", role = "listitem" } },
+    { shows = { name = "Dismiss", pt = "Dispensar", role = "button" } },
+]
+evidence = [{ check = "Q793.05", expect = [{ shows = { name = "Dismiss", pt = "Dispensar", role = "button" } }] }]
+
+[[journey.step]]
+do = "Open the editor"
+within = 60
+click = { starts = "Edit · ", pt = "Edit · ", role = "tabitem" }
+until = [{ shows = { name = "Review & render", role = "button" } }]
+
+[[journey.step]]
+do = "Pick the first caption"
+click = { name = "A satellite as small as a car", role = "listitem" }
+until = [{ shows = { name = "Text", role = "edit" } }]
+
+[[journey.step]]
+do = "Type “A probe as small as a car”"
+fill = { field = { name = "Text", role = "edit" }, text = "A probe as small as a car" }
+until = [{ field = { name = "Text", role = "edit" }, is = "A probe as small as a car" }]
+evidence = [{ check = "Q793.05" }]
+
+[[journey.step]]
+do = "Leave the field"
+only_the_picture = "the words are on the timeline"
+press = "enter"
+evidence = [{ check = "Q793.05" }]
+
+[[journey.step]]
+do = "Go back to the videos"
+click = { name = "Videos", role = "button" }
+until = [{ shows = { name = "Videos", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Look at scene 5"
+only_the_picture = "the pointer rests on it"
+hover = { starts = "5 · A hundred", pt = "5 · A hundred", role = "listitem" }
+evidence = [
+    { check = "Q793.05", expect = [{ shows = { name = "Dismiss", pt = "Dispensar", role = "button" } }, { asked = "scenes-plan-check", times = 1 }] },
+]

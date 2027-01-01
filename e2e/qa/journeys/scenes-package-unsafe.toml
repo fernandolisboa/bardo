@@ -11,11 +11,6 @@ id = "package-unsafe"
 about = "Imports them and films them: each is refused by the name of what it holds"
 
 [[journey.step]]
-do = "Open Overview"
-click = { name = "Overview", role = "tabitem" }
-until = [{ chosen = { name = "Overview", role = "tabitem" } }]
-
-[[journey.step]]
 do = "Open the project switcher"
 click = { name = "Switch project", role = "button" }
 until = [{ shows = { name = "New project…", role = "button" } }]
@@ -58,7 +53,7 @@ until = [{ shows = { name = "Script", role = "checkbox" } }]
 [[journey.step]]
 do = "Roll to its end"
 only_the_picture = "the list rolls"
-wheel = { over = { name = "Script", role = "checkbox" }, notches = -10 }
+wheel = { over = { name = "Choose…", role = "button" }, notches = -20 }
 
 [[journey.step]]
 do = "Import it"
@@ -66,13 +61,9 @@ within = 60
 click = { name = "Import", role = "button" }
 until = [
     { query = "SELECT COUNT(*) FROM job WHERE kind = 'project_import' AND state = 'done'", is = "1" },
+    { hides = { name = "Script", role = "checkbox" } },
     { query = "SELECT COUNT(*) FROM job WHERE state IN ('queued', 'running')", is = "0" },
 ]
-
-[[journey.step]]
-do = "Open the project switcher"
-click = { name = "Switch project", role = "button" }
-until = [{ shows = { name = "New project…", role = "button" } }]
 
 [[journey.step]]
 do = "Pick Archives (2)"
@@ -99,11 +90,6 @@ press = "enter"
 until = [{ hides = { name = "Search or go to…", role = "edit" } }]
 
 [[journey.step]]
-do = "Open Scenes"
-click = { starts = "Scenes · ", pt = "Cenas · ", role = "tabitem" }
-until = [{ chosen = { starts = "Scenes · ", pt = "Cenas · ", role = "tabitem" } }]
-
-[[journey.step]]
 do = "Put the pointer on a scene while Bardo tries the browser"
 within = 60
 hover = { starts = "1 · ", pt = "1 · ", role = "listitem" }
@@ -115,22 +101,24 @@ within = 60
 click = { name = "Film now (3)", role = "button" }
 until = [
     { query = "SELECT COUNT(*) FROM job WHERE kind = 'filming' AND state NOT IN ('queued','running')", is = "1" },
+    { shows = { name = "See all", role = "button" } },
+    { shows = { name = "Details", role = "button", nth = 2 } },
     { query = "SELECT COUNT(*) FROM job WHERE state IN ('queued', 'running')", is = "0" },
 ]
 evidence = [{ check = "Q740.03", expect = [{ query = "SELECT COUNT(*) FROM job WHERE kind = 'filming' AND state = 'failed'", is = "1" }] }]
 
 [[journey.step]]
 do = "Read why scene 1 was refused"
+only_the_picture = "what it says is not in the tree"
 click = { name = "Details", role = "button", nth = 2 }
-until = [{ shows = { name = "Close", role = "button" } }]
 evidence = [
     { check = "Q740.03", expect = [{ query = "SELECT s.custom FROM scene s JOIN scene_plan p ON p.id = s.plan_id JOIN video_project v ON v.id = p.project_id WHERE v.title LIKE 'The cosmonaut%' AND s.position = 0", holds = "script" }] },
 ]
 
 [[journey.step]]
 do = "Close it"
+only_the_picture = "as above"
 press = "escape"
-until = [{ hides = { name = "Close", role = "button" } }]
 
 [[journey.step]]
 do = "Pick scene 2"
@@ -139,16 +127,16 @@ until = [{ chosen = { starts = "2 · ", pt = "2 · ", role = "listitem" } }]
 
 [[journey.step]]
 do = "Read why scene 2 was refused"
+only_the_picture = "what it says is not in the tree"
 click = { name = "Details", role = "button", nth = 2 }
-until = [{ shows = { name = "Close", role = "button" } }]
 evidence = [
     { check = "Q740.03", expect = [{ query = "SELECT s.custom FROM scene s JOIN scene_plan p ON p.id = s.plan_id JOIN video_project v ON v.id = p.project_id WHERE v.title LIKE 'The cosmonaut%' AND s.position = 1", holds = "a" }] },
 ]
 
 [[journey.step]]
 do = "Close it"
+only_the_picture = "as above"
 press = "escape"
-until = [{ hides = { name = "Close", role = "button" } }]
 
 [[journey.step]]
 do = "Pick scene 3"
@@ -157,13 +145,13 @@ until = [{ chosen = { starts = "3 · ", pt = "3 · ", role = "listitem" } }]
 
 [[journey.step]]
 do = "Read why scene 3 was refused"
+only_the_picture = "what it says is not in the tree"
 click = { name = "Details", role = "button", nth = 2 }
-until = [{ shows = { name = "Close", role = "button" } }]
 evidence = [
     { check = "Q740.03", expect = [{ query = "SELECT s.custom FROM scene s JOIN scene_plan p ON p.id = s.plan_id JOIN video_project v ON v.id = p.project_id WHERE v.title LIKE 'The cosmonaut%' AND s.position = 2", holds = "img" }] },
 ]
 
 [[journey.step]]
 do = "Close it"
+only_the_picture = "as above"
 press = "escape"
-until = [{ hides = { name = "Close", role = "button" } }]

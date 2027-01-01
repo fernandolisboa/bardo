@@ -97,10 +97,26 @@ click = { starts = "Edit · ", pt = "Edit · ", role = "tabitem" }
 until = [{ shows = { name = "Review & render", role = "button" } }]
 
 [[journey.step]]
+do = "Go to scene 1"
+click = { name = "Scene 1", role = "radiobutton" }
+until = [{ chosen = { name = "Scene 1", role = "radiobutton" } }]
+
+[[journey.step]]
+do = "Put the pointer on Play while Bardo makes its light copies"
+within = 60
+hover = { name = "Play", role = "button" }
+until = [{ query = "SELECT COUNT(*) FROM job WHERE state IN ('queued', 'running')", is = "0" }, { shows = { role = "tooltip" } }]
+
+[[journey.step]]
 do = "Play the cut"
 click = { name = "Play", role = "button" }
 until = [{ shows = { name = "Pause", role = "button" } }]
 evidence = [{ check = "Q742.03", video = true, expect = [{ shows = { name = "Pause", role = "button" } }] }]
+
+[[journey.step]]
+do = "Go back to the scene"
+click = { name = "Open in Scenes", role = "button" }
+until = [{ hides = { name = "Review & render", role = "button" } }]
 
 [[journey.step]]
 do = "Open Render"

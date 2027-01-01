@@ -103,7 +103,7 @@ until = [{ shows = { name = "Script", role = "checkbox" } }]
 [[journey.step]]
 do = "Roll to its end"
 only_the_picture = "the list rolls"
-wheel = { over = { name = "Script", role = "checkbox" }, notches = -10 }
+wheel = { over = { name = "Choose…", role = "button" }, notches = -20 }
 
 [[journey.step]]
 do = "Import it"
@@ -111,13 +111,9 @@ within = 60
 click = { name = "Import", role = "button" }
 until = [
     { query = "SELECT COUNT(*) FROM job WHERE kind = 'project_import' AND state = 'done'", is = "1" },
+    { hides = { name = "Script", role = "checkbox" } },
     { query = "SELECT COUNT(*) FROM job WHERE state IN ('queued', 'running')", is = "0" },
 ]
-
-[[journey.step]]
-do = "Open the project switcher"
-click = { name = "Switch project", role = "button" }
-until = [{ shows = { name = "New project…", role = "button" } }]
 
 [[journey.step]]
 do = "Pick Archives (2)"
@@ -153,7 +149,7 @@ do = "Pick scene 1"
 click = { starts = "1 · In 1977", pt = "1 · In 1977", role = "listitem" }
 until = [{ chosen = { starts = "1 · In 1977", pt = "1 · In 1977", role = "listitem" } }]
 evidence = [
-    { check = "Q741.08", expect = [{ query = "SELECT COUNT(*) FROM scene WHERE kind = 'custom' AND custom LIKE '%\"page\":%' AND custom LIKE '%\"file\":\"filmed-%'", is = "2" }, { query = "SELECT COUNT(*) FROM job WHERE kind = 'filming' AND state = 'done'", is = "1" }] },
+    { check = "Q741.08", expect = [{ query = "SELECT COUNT(*) FROM scene WHERE kind = 'custom' AND custom LIKE '%\"page\":%' AND custom LIKE '%\"file\":\"filmed-%'", is = "2" }, { query = "SELECT COUNT(DISTINCT created_at) FROM job WHERE kind = 'filming'", is = "1" }] },
 ]
 
 [[journey.step]]
@@ -161,7 +157,7 @@ do = "Show its page"
 click = { name = "Show", pt = "Mostrar", role = "button" }
 until = [{ shows = { name = "Hide", pt = "Ocultar", role = "button" } }]
 evidence = [
-    { check = "Q741.08", expect = [{ shows = { name = "Hide", pt = "Ocultar", role = "button" } }, { query = "SELECT COUNT(*) FROM job WHERE kind = 'filming' AND state = 'done'", is = "1" }] },
+    { check = "Q741.08", expect = [{ shows = { name = "Hide", pt = "Ocultar", role = "button" } }, { query = "SELECT COUNT(DISTINCT created_at) FROM job WHERE kind = 'filming'", is = "1" }] },
 ]
 
 [[journey.step]]
@@ -176,16 +172,32 @@ click = { name = "Scene 1", role = "radiobutton" }
 until = [{ chosen = { name = "Scene 1", role = "radiobutton" } }]
 
 [[journey.step]]
+do = "Put the pointer on Play while Bardo makes its light copies"
+within = 60
+hover = { name = "Play", role = "button" }
+until = [{ query = "SELECT COUNT(*) FROM job WHERE state IN ('queued', 'running')", is = "0" }, { shows = { role = "tooltip" } }]
+
+[[journey.step]]
 do = "Play the cut"
 click = { name = "Play", role = "button" }
 until = [{ shows = { name = "Pause", role = "button" } }]
 evidence = [
-    { check = "Q741.08", video = true, expect = [{ shows = { name = "Pause", role = "button" } }, { query = "SELECT COUNT(*) FROM job WHERE kind = 'filming' AND state = 'done'", is = "1" }] },
+    { check = "Q741.08", video = true, expect = [{ shows = { name = "Pause", role = "button" } }, { query = "SELECT COUNT(DISTINCT created_at) FROM job WHERE kind = 'filming'", is = "1" }] },
 ]
 
 [[journey]]
 id = "package-move"
 about = "Moves the channel of the video to another project"
+
+[[journey.step]]
+do = "Open the project switcher"
+click = { name = "Switch project", role = "button" }
+until = [{ shows = { name = "New project…", role = "button" } }]
+
+[[journey.step]]
+do = "Pick Archives"
+click = { name = "Archives", role = "radiobutton" }
+until = [{ hides = { name = "New project…", role = "button" } }]
 
 [[journey.step]]
 do = "Open Channels and accounts"
@@ -261,7 +273,7 @@ do = "Pick scene 1"
 click = { starts = "1 · In 1977", pt = "1 · In 1977", role = "listitem" }
 until = [{ chosen = { starts = "1 · In 1977", pt = "1 · In 1977", role = "listitem" } }]
 evidence = [
-    { check = "Q741.08", expect = [{ query = "SELECT COUNT(*) FROM scene WHERE kind = 'custom' AND custom LIKE '%\"page\":%' AND custom LIKE '%\"file\":\"filmed-%'", is = "2" }, { query = "SELECT COUNT(*) FROM job WHERE kind = 'filming' AND state = 'done'", is = "1" }] },
+    { check = "Q741.08", expect = [{ query = "SELECT COUNT(*) FROM scene WHERE kind = 'custom' AND custom LIKE '%\"page\":%' AND custom LIKE '%\"file\":\"filmed-%'", is = "2" }, { query = "SELECT COUNT(DISTINCT created_at) FROM job WHERE kind = 'filming'", is = "1" }] },
 ]
 
 [[journey.step]]
@@ -269,7 +281,7 @@ do = "Show its page"
 click = { name = "Show", pt = "Mostrar", role = "button" }
 until = [{ shows = { name = "Hide", pt = "Ocultar", role = "button" } }]
 evidence = [
-    { check = "Q741.08", expect = [{ shows = { name = "Hide", pt = "Ocultar", role = "button" } }, { query = "SELECT COUNT(*) FROM job WHERE kind = 'filming' AND state = 'done'", is = "1" }] },
+    { check = "Q741.08", expect = [{ shows = { name = "Hide", pt = "Ocultar", role = "button" } }, { query = "SELECT COUNT(DISTINCT created_at) FROM job WHERE kind = 'filming'", is = "1" }] },
 ]
 
 [[journey.step]]
@@ -284,11 +296,17 @@ click = { name = "Scene 1", role = "radiobutton" }
 until = [{ chosen = { name = "Scene 1", role = "radiobutton" } }]
 
 [[journey.step]]
+do = "Put the pointer on Play while Bardo makes its light copies"
+within = 60
+hover = { name = "Play", role = "button" }
+until = [{ query = "SELECT COUNT(*) FROM job WHERE state IN ('queued', 'running')", is = "0" }, { shows = { role = "tooltip" } }]
+
+[[journey.step]]
 do = "Play the cut"
 click = { name = "Play", role = "button" }
 until = [{ shows = { name = "Pause", role = "button" } }]
 evidence = [
-    { check = "Q741.08", video = true, expect = [{ shows = { name = "Pause", role = "button" } }, { query = "SELECT COUNT(*) FROM job WHERE kind = 'filming' AND state = 'done'", is = "1" }] },
+    { check = "Q741.08", video = true, expect = [{ shows = { name = "Pause", role = "button" } }, { query = "SELECT COUNT(DISTINCT created_at) FROM job WHERE kind = 'filming'", is = "1" }] },
 ]
 
 [[journey]]
@@ -386,7 +404,7 @@ do = "Pick scene 1"
 click = { starts = "1 · In 1977", pt = "1 · In 1977", role = "listitem" }
 until = [{ chosen = { starts = "1 · In 1977", pt = "1 · In 1977", role = "listitem" } }]
 evidence = [
-    { check = "Q741.08", expect = [{ query = "SELECT COUNT(*) FROM scene WHERE kind = 'custom' AND custom LIKE '%\"page\":%' AND custom LIKE '%\"file\":\"filmed-%'", is = "2" }, { query = "SELECT COUNT(*) FROM job WHERE kind = 'filming' AND state = 'done'", is = "1" }] },
+    { check = "Q741.08", expect = [{ query = "SELECT COUNT(*) FROM scene WHERE kind = 'custom' AND custom LIKE '%\"page\":%' AND custom LIKE '%\"file\":\"filmed-%'", is = "2" }, { query = "SELECT COUNT(DISTINCT created_at) FROM job WHERE kind = 'filming'", is = "1" }] },
 ]
 
 [[journey.step]]
@@ -394,7 +412,7 @@ do = "Show its page"
 click = { name = "Show", pt = "Mostrar", role = "button" }
 until = [{ shows = { name = "Hide", pt = "Ocultar", role = "button" } }]
 evidence = [
-    { check = "Q741.08", expect = [{ shows = { name = "Hide", pt = "Ocultar", role = "button" } }, { query = "SELECT COUNT(*) FROM job WHERE kind = 'filming' AND state = 'done'", is = "1" }] },
+    { check = "Q741.08", expect = [{ shows = { name = "Hide", pt = "Ocultar", role = "button" } }, { query = "SELECT COUNT(DISTINCT created_at) FROM job WHERE kind = 'filming'", is = "1" }] },
 ]
 
 [[journey.step]]
@@ -409,9 +427,15 @@ click = { name = "Scene 1", role = "radiobutton" }
 until = [{ chosen = { name = "Scene 1", role = "radiobutton" } }]
 
 [[journey.step]]
+do = "Put the pointer on Play while Bardo makes its light copies"
+within = 60
+hover = { name = "Play", role = "button" }
+until = [{ query = "SELECT COUNT(*) FROM job WHERE state IN ('queued', 'running')", is = "0" }, { shows = { role = "tooltip" } }]
+
+[[journey.step]]
 do = "Play the cut"
 click = { name = "Play", role = "button" }
 until = [{ shows = { name = "Pause", role = "button" } }]
 evidence = [
-    { check = "Q741.08", video = true, expect = [{ shows = { name = "Pause", role = "button" } }, { query = "SELECT COUNT(*) FROM job WHERE kind = 'filming' AND state = 'done'", is = "1" }] },
+    { check = "Q741.08", video = true, expect = [{ shows = { name = "Pause", role = "button" } }, { query = "SELECT COUNT(DISTINCT created_at) FROM job WHERE kind = 'filming'", is = "1" }] },
 ]

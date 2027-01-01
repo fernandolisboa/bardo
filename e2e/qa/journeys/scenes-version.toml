@@ -2,7 +2,7 @@ about = "A video made again in another language"
 seed = "showcase"
 window = { width = 1600, height = 1000 }
 prepare = [["save-keys"], ["put", "scenes-table", "no-caps", "probe-custom"]]
-cassettes = ["bardo-release-none", "claude-version:1", "voice-sonda:1"]
+cassettes = ["bardo-release-none", "claude-version:1", "voice-sonda:1", "commons-thumbnail", "commons-picture-file", "pixabay-thumbnail", "nasa-picture-file", "pexels-thumbnail-vod"]
 every_look = false
 minutes = 20
 

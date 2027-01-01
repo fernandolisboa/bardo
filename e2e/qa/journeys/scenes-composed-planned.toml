@@ -88,10 +88,21 @@ click = { name = "Scene 2", role = "radiobutton" }
 until = [{ chosen = { name = "Scene 2", role = "radiobutton" } }]
 
 [[journey.step]]
+do = "Put the pointer on Play while Bardo makes its light copies"
+within = 60
+hover = { name = "Play", role = "button" }
+until = [{ query = "SELECT COUNT(*) FROM job WHERE state IN ('queued', 'running')", is = "0" }, { shows = { role = "tooltip" } }]
+
+[[journey.step]]
 do = "Play the cut"
 click = { name = "Play", role = "button" }
 until = [{ shows = { name = "Pause", role = "button" } }]
 evidence = [{ check = "Q474.02", video = true, expect = [{ shows = { name = "Pause", role = "button" } }] }]
+
+[[journey.step]]
+do = "Go back to the scene"
+click = { name = "Open in Scenes", role = "button" }
+until = [{ hides = { name = "Review & render", role = "button" } }]
 
 [[journey.step]]
 do = "Turn it into a drawn scene"
@@ -179,7 +190,7 @@ evidence = [{ check = "Q474.03", expect = [{ asked = "scenes-plan-composed", tim
 do = "Keep these scenes"
 click = { name = "Keep these scenes", pt = "Manter estas cenas", role = "button" }
 until = [
-    { hides = { starts = "Plan again and discard the files · about", pt = "Planejar de novo e descartar os arquivos · cerca de", role = "button" } },
+    { hides = { starts = "Plan again and replace the scenes · about", pt = "Planejar de novo e substituir as cenas · cerca de", role = "button" } },
 ]
 
 [[journey.step]]
