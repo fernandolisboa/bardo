@@ -368,9 +368,14 @@ click = { name = "Pause", role = "button" }
 until = [{ hides = { name = "Pause", role = "button" } }]
 
 [[journey.step]]
-do = "Back to the first passage"
+do = "Back to the top"
 only_the_picture = "the text goes back"
-wheel = { over = { name = "1:09", role = "hyperlink" }, notches = 5 }
+wheel = { over = { role = "window", at = [0.7, 0.6] }, notches = 30 }
+
+[[journey.step]]
+do = "Down to the first passage"
+only_the_picture = "the text moves"
+wheel = { over = { role = "window", at = [0.7, 0.6] }, notches = -3 }
 
 [[journey.step]]
 do = "Click on its first words"
@@ -384,9 +389,14 @@ click = { name = "Pause", role = "button" }
 until = [{ hides = { name = "Pause", role = "button" } }]
 
 [[journey.step]]
-do = "The passages between"
-only_the_picture = "the text moves back"
-wheel = { over = { name = "1:09", role = "hyperlink" }, notches = 4 }
+do = "The top again"
+only_the_picture = "the text goes back"
+wheel = { over = { role = "window", at = [0.7, 0.6] }, notches = 30 }
+
+[[journey.step]]
+do = "Down to a later passage"
+only_the_picture = "the text moves"
+wheel = { over = { role = "window", at = [0.7, 0.6] }, notches = -8 }
 
 [[journey.step]]
 do = "Shift and a click on a later passage"

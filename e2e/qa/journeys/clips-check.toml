@@ -1,6 +1,6 @@
 about = "The AI check of a video's clips (#792): its price, its two requests, what it notes and where, and what is left after it stops. Every answer is a recording."
 seed = "showcase"
-window = { width = 1260, height = 780 }
+window = { width = 1260, height = 980 }
 prepare = [["save-keys"], ["put", "no-caps", "clips-six", "scenes-table"]]
 every_look = false
 cassettes = ["claude-clips-edited:1", "claude-clips-closed:1", "claude-clips-cut:1", "claude-clips-five:1", "claude-clip-chat-look:1", "omni-clip-edited:1"]
