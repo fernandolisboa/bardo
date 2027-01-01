@@ -759,10 +759,15 @@ pub enum JobFailureKind {
     /// No browser on this computer films custom scenes (#741): nothing was
     /// paid for it. The user picks or updates one in Settings.
     Browser,
+    /// Blender cannot draw 3D scenes here as it stands (#735): it has to be
+    /// tested, or the card that was picked did not pass. Settings has both.
+    Blender,
+    /// Blender works and could not draw this scene (#735).
+    NotDrawn,
 }
 
 impl JobFailureKind {
-    pub const ALL: [JobFailureKind; 39] = [
+    pub const ALL: [JobFailureKind; 41] = [
         JobFailureKind::Simulated,
         JobFailureKind::Unexpected,
         JobFailureKind::MissingKey,
@@ -802,6 +807,8 @@ impl JobFailureKind {
         JobFailureKind::ModelDownload,
         JobFailureKind::NothingToCut,
         JobFailureKind::Browser,
+        JobFailureKind::Blender,
+        JobFailureKind::NotDrawn,
     ];
 
     /// Stable name stored in the database.
@@ -832,6 +839,8 @@ impl JobFailureKind {
             JobFailureKind::ModelDownload => "model_download",
             JobFailureKind::NothingToCut => "nothing_to_cut",
             JobFailureKind::Browser => "browser",
+            JobFailureKind::Blender => "blender",
+            JobFailureKind::NotDrawn => "not_drawn",
             JobFailureKind::OutOfDate => "out_of_date",
             JobFailureKind::PortraitMissing => "portrait_missing",
             JobFailureKind::RealPerson => "real_person",
@@ -879,6 +888,8 @@ impl JobFailureKind {
             | JobFailureKind::ModelDownload
             | JobFailureKind::NothingToCut
             | JobFailureKind::Browser
+            | JobFailureKind::Blender
+            | JobFailureKind::NotDrawn
             | JobFailureKind::OutOfDate => false,
             JobFailureKind::PortraitMissing
             | JobFailureKind::RealPerson
