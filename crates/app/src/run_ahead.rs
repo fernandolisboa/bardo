@@ -2071,7 +2071,12 @@ impl Bardo {
         let error = match running_ahead(run.id, queue).map_err(Into::into) {
             Ok(job) => return Ok(Some(Ok(job))),
             Err(CustomSceneError::Scene(error)) => error,
-            Err(CustomSceneError::NoWriterKey(writer)) => SceneError::MissingKey(writer.provider()),
+            // *Scene writing* may be another provider's than the texts.
+            Err(CustomSceneError::NoWriterKey(writer)) => {
+                return halted(HaltReason::MissingKey {
+                    provider: KeyOf(writer.provider()),
+                });
+            }
             // Another model for *Scene writing* is theirs to choose.
             Err(error) => {
                 tracing::warn!(%error, "a run ahead's custom scenes did not start");

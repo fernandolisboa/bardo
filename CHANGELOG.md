@@ -790,7 +790,8 @@ with the same issue numbers; `cargo test -p xtask` checks that the two match.
 - **Claude plan through `claude.cmd`** (#1049): a scene plan, or any
   other job that needs a structured answer, failed saying the key was
   rejected. It now says to choose `claude.exe`, and offers to run on
-  your API key.
+  your API key. With **When the plan's limit is reached, use the API
+  key** on, it goes to the key by itself, after the usual budget check.
 
 ### Appearance
 

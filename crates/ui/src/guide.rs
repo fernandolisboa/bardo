@@ -974,6 +974,7 @@ impl Guide {
         self.panel_tour = asked.panel_tour;
         self.lines = asked.lines;
         self.problem = None;
+        self.show_row(cx);
         cx.notify();
     }
 
@@ -996,6 +997,7 @@ impl Guide {
     pub fn reset_failed(&mut self, cx: &mut Context<Self>) {
         self.menu = Some(0);
         self.problem = Some(Text::GuideResetFailed);
+        self.show_row(cx);
         cx.notify();
     }
 
@@ -2014,6 +2016,27 @@ mod card_tests {
             let line = cx.debug_bounds(name).expect("the sentence");
             assert!(within(line, room), "{key}: {name} at {line:?}, in {room:?}");
         }
+        // Closed at its end, it opens at its start.
+        cx.simulate_keystrokes("down down");
+        draw(cx);
+        cx.update(|_, cx| {
+            guide.update(cx, |guide, cx| {
+                for _ in 0..2 {
+                    let asked = HelpMenu {
+                        screen_tour: None,
+                        stage_tour: None,
+                        panel_tour: None,
+                        lines: lines.clone(),
+                    };
+                    guide.toggle_menu(asked, cx);
+                }
+            });
+        });
+        draw(cx);
+        draw(cx);
+        let room = cx.debug_bounds("guide-menu-said").expect("the sentences");
+        let first = cx.debug_bounds("guide-menu-said-0").expect("the sentence");
+        assert!(within(first, room), "opened again: {first:?}, in {room:?}");
     }
 
     /// The card is in the window under the title bar, and its `buttons`

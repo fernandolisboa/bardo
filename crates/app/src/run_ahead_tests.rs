@@ -1012,6 +1012,32 @@ fn a_script_whose_answer_was_lost_as_bardo_closed_halts_it() {
     h.text.release.store(true, Ordering::SeqCst);
 }
 
+/// *Scene writing* on a model of another provider than the texts': the key
+/// asked for is that model's.
+#[test]
+fn a_run_ahead_asks_for_the_key_of_the_model_that_writes_scenes() {
+    let (h, mut app, video) = ready();
+    h.answer(SCRIPT.into());
+    app.start_run_ahead(video.id, &script_only()).unwrap();
+    done(&app, of_run(&app)[0].id());
+    let run = app.runs_ahead.latest_run(video.id).unwrap().unwrap();
+    app.save_provider_key(Provider::OpenAi, "sk-openai")
+        .unwrap();
+    app.set_text_provider(bardo_domain::TextProvider::OpenAi)
+        .unwrap();
+    let asked = app.scene_step(&run, None, || {
+        Err(CustomSceneError::NoWriterKey(
+            bardo_domain::TextProvider::Claude,
+        ))
+    });
+    assert_eq!(
+        asked.unwrap(),
+        Some(Err(HaltReason::MissingKey {
+            provider: KeyOf(Provider::Claude)
+        }))
+    );
+}
+
 #[test]
 fn a_job_queued_as_bardo_closed_is_taken_for_the_step_it_is() {
     let (h, app, video) = ready();

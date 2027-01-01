@@ -53,7 +53,7 @@ until = [{ shows = { name = "Visual style", role = "combobox" } }]
 [[journey.step]]
 do = "Open the styles"
 click = { name = "Visual style", role = "combobox" }
-until = [{ shows = { name = "Anime", role = "text" } }, { shows = { name = "Manga", role = "text" } }]
+until = [{ shows = { name = "Manga", role = "text" } }]
 
 [[journey.step]]
 do = "Look for Anime"

@@ -204,17 +204,23 @@ pub(super) fn go_on_with(state: &mut ClipsState, runs: Vec<ClipRun>) -> Option<V
 /// Whether the references `run` was sent with are the ones the scene's
 /// clip would be sent with now (`chosen`). One that could not be read then
 /// says nothing either way.
-fn same_references(run: &ClipRun, chosen: &[DrawnReference]) -> bool {
+///
+/// A recurring object used to go as a person, and ahead of the product and
+/// the places for it. The very picture sent that way is still paid for, so
+/// it counts, and so does any order.
+pub(crate) fn same_references(run: &ClipRun, chosen: &[DrawnReference]) -> bool {
     let unreadable = bardo_domain::ReferenceLeftOut::Unreadable.to_string();
-    let mut sent = run.references.iter().peekable();
+    let mut sent: Vec<&StagedReference> = run.references.iter().collect();
     for reference in chosen {
-        let same = sent.peek().is_some_and(|sent| {
+        let same = sent.iter().position(|sent| {
+            let as_a_person =
+                sent.job() == ClipReferenceJob::Person && reference.job == ClipReferenceJob::Object;
             sent.name == reference.name
-                && ((sent.file == reference.file && sent.job() == reference.job)
+                && ((sent.file == reference.file && (sent.job() == reference.job || as_a_person))
                     || sent.stands_for.as_ref() == Some(&reference.file))
         });
-        if same {
-            sent.next();
+        if let Some(at) = same {
+            sent.remove(at);
         } else if !run
             .left_out
             .iter()
@@ -223,7 +229,7 @@ fn same_references(run: &ClipRun, chosen: &[DrawnReference]) -> bool {
             return false;
         }
     }
-    sent.next().is_none()
+    sent.is_empty()
 }
 
 /// Whether `held` asked its provider for the very clip `order` asks for

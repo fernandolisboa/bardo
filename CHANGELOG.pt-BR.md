@@ -827,7 +827,9 @@ as versões anteriores estão só no `CHANGELOG.md`.
 - **Plano Claude pelo `claude.cmd`** (#1049): um plano de cenas, ou
   outra tarefa que precisa de uma resposta estruturada, falhava dizendo
   que a chave foi recusada. Agora diz para escolher o `claude.exe`, e
-  oferece rodar com a sua chave de API.
+  oferece rodar com a sua chave de API. Com **Quando o limite do plano
+  for atingido, usar a chave de API** ligado, vai sozinho para a chave,
+  depois da checagem de orçamento de sempre.
 
 ### Aparência
 
