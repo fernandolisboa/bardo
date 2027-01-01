@@ -212,7 +212,7 @@ O que você digita e não salva [fica com a cena dele](projects.md#unsaved), mar
 
 O mapa aparece então **visto de cima**, desenhado pelo próprio Bardo, antes de qualquer Blender. Sobre ele vão:
 
-- **Nomes**, até 6, e uma **rota** de 2 a 12 pontos: digite um lugar, ou selecione **Marcar no mapa** e clique nele. Cada um entra em uma palavra da narração, ou com a cena. O mapa de cima mostra mais chão do que o vídeo: um lugar que a câmera nunca mostra avisa.
+- **Nomes**, até 6, e uma **rota** de 2 a 12 pontos: digite um lugar, ou selecione **Marcar no mapa** e clique nele. Cada um entra em uma palavra da narração, ou com a cena. O mapa de cima mostra mais chão do que o vídeo: um lugar fora da imagem na hora de aparecer avisa.
 - **Água**, de 1 a 1.000 m acima do mar de hoje. Ela enche todo o terreno abaixo desse nível, ligado ao mar ou não: é um retrato de altura, **não uma previsão de inundação**.
 - **Altura desenhada**, de como é até 10 vezes. Acima da altura real a cena avisa: diga isso no vídeo também quando a altura importar.
 - **Câmera**: aproximar voando, girar em volta, seguir a rota, ou olhar de cima e depois ao longe.

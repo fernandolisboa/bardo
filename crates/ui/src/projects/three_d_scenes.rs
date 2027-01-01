@@ -9,10 +9,10 @@ use std::rc::Rc;
 use std::sync::Arc;
 
 use bardo_app::bardo_domain::{
-    BasisDetail, DrawFinish, GeoPoint, HitGrid, Job, JobState, MAP_LIMITS, Make, MapCamera,
-    MapColours, ModelAction, ModelFacts, ModelLight, NotDrawnWhy, ReliefMap, Scene, SceneKind,
-    ScenePlanId, SceneText, StoredThreeDScene, ThreeDScene, ThreeDState, TypedText, UiLanguage,
-    UnsavedText, VideoProjectId,
+    BasisDetail, DrawFinish, HitGrid, Job, JobState, MAP_LIMITS, Make, MapCamera, MapColours,
+    ModelAction, ModelFacts, ModelLight, NotDrawnWhy, ReliefMap, Scene, SceneKind, ScenePlanId,
+    SceneText, StoredThreeDScene, ThreeDScene, ThreeDState, TypedText, UiLanguage, UnsavedText,
+    UnseenPlaces, VideoProjectId,
 };
 use bardo_app::{
     Bardo, Control, MapPreview, ModelFileDraft, NotReady, Place, Text, ThreeDCue, ThreeDDraft,
@@ -82,8 +82,8 @@ struct Preview {
     /// What it shows, or is being drawn for.
     of: Option<MapPreview>,
     image: Option<Arc<RenderImage>>,
-    /// The places on it the video never shows.
-    unseen: Vec<GeoPoint>,
+    /// The places on it the video does not show when they are due.
+    unseen: UnseenPlaces,
     drawing: bool,
     failed: bool,
 }
@@ -361,7 +361,7 @@ impl ProjectsScreen {
                 form.preview.drawing = false;
                 let (frame, unseen) = match frame {
                     Ok(drawn) => (Some(drawn.picture), drawn.unseen),
-                    Err(_) => (None, Vec::new()),
+                    Err(_) => (None, UnseenPlaces::default()),
                 };
                 form.preview.unseen = unseen;
                 match frame.and_then(render_image) {
@@ -2470,7 +2470,8 @@ fn work_said(bardo: &Bardo, work: ThreeDWork) -> String {
     }
 }
 
-/// That the video never shows the place in `field`, where that is so.
+/// That the video does not show the place in `field` when it is due, where
+/// that is so.
 fn unseen_said(
     bardo: &Bardo,
     form: &ThreeDForm,
@@ -2478,7 +2479,11 @@ fn unseen_said(
     cx: &App,
 ) -> Option<AnyElement> {
     let at = form.draft.at(field)?;
-    (form.preview.unseen.contains(&at)).then(|| {
+    let unseen = match field {
+        ThreeDField::NameAt(_) => &form.preview.unseen.names,
+        _ => &form.preview.unseen.route,
+    };
+    unseen.contains(&at).then(|| {
         kit::said(Tone::Warning, Text::ThreeDPlaceUnseen, bardo, cx)
             .text_caption()
             .into_any_element()

@@ -4,7 +4,7 @@
 
 use bardo_domain::{
     CameraPath, GROUND_SHARE, Graphics, GroundGrid, MapColours, ReliefMap, Rgb, SCENE_UNITS,
-    THREE_D_FPS,
+    THREE_D_FPS, drawn_between,
 };
 use image::RgbImage;
 use std::sync::OnceLock;
@@ -284,16 +284,6 @@ fn metre(map: &ReliefMap) -> f64 {
     f64::from(map.height) * SCENE_UNITS / (f64::from(map.width_km) * 1_000.0)
 }
 
-/// When what has two words starts and ends: with no first word at the
-/// clip's start, with no second one some seconds after the first.
-fn between(from: Option<f64>, to: Option<f64>, length: f64) -> (f64, f64) {
-    let from = from.unwrap_or(0.4).clamp(0.0, (length - 0.5).max(0.0));
-    let to = to
-        .filter(|to| *to > from + 0.2)
-        .unwrap_or_else(|| (from + 4.0).min((length - 0.4).max(from + 0.5)));
-    (from, to)
-}
-
 /// Everything the script reads for `frames` frames of `size`.
 pub fn files(
     map: &ReliefMap,
@@ -333,7 +323,7 @@ pub fn files(
         ("camera.bin", camera),
     ];
     if map.route.is_some() {
-        let (from, to) = between(route_from, route_to, length);
+        let (from, to) = drawn_between(route_from, route_to, length);
         meta["route"] = serde_json::json!({
             "colour": paints.route,
             "from": frame(from),
@@ -350,7 +340,7 @@ pub fn files(
         ));
     }
     if let Some(water) = &map.water {
-        let (from, to) = between(water_from, water_to, length);
+        let (from, to) = drawn_between(water_from, water_to, length);
         let level = f64::from(grid.level());
         // It comes up from under the lowest dry ground, so that nothing is
         // under water before its word.

@@ -342,7 +342,7 @@ What the second slice settled, or does otherwise than the sections above:
 - **Proposed maps are offered where they can be drawn.** *Propose relief maps* shows on a channel or a loose video once a Blender passed on this computer, or where it is on already, since the settings file may bring it. The plan's request changes only when it is on **and** a Blender passed.
 - **No tour step of its own.** Only Settings mentions 3D where no Blender passed, so the step about composed scenes gains a sentence about it where one did. The guide and Ask Bardo point at each control.
 - **A name never hides what it names.** It keeps one place for the whole clip, the one that covers the least over every frame: outside the model's outline, and clear of the other names and of what they point at.
-- **A place the camera never shows is said in the form**, under its name or its point of the route, since the preview shows the whole square and the clip does not.
+- **A place out of the picture when it is due is said in the form**, under its name or its point of the route, since the preview shows the whole square and the clip does not. A name is due when it enters, a point when the line gets to it, and each counts as seen with half a second in the frame.
 - **The test's fingerprint changed once**: what the report says of the computer no longer carries a letter of its language, which Windows gave broken. Every user tests again.
 
 ## Slices

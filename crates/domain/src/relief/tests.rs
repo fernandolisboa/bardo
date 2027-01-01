@@ -319,9 +319,57 @@ fn a_place_the_camera_never_shows_is_told() {
         to: None,
     });
     // An upright frame leaves the east out, and a wide one the north.
-    assert!(unseen_places(&map, &ground, VERTICAL, 90).contains(&east));
-    assert!(unseen_places(&map, &ground, WIDE, 90).contains(&north));
+    let none = SceneWords::default();
+    let unseen = |size| unseen_places(&map, &ground, size, 90, &none);
+    assert_eq!(unseen(VERTICAL).names, [east]);
+    assert_eq!(unseen(WIDE).route, [north]);
     for size in [VERTICAL, WIDE] {
-        assert!(!unseen_places(&map, &ground, size, 90).contains(&middle));
+        assert!(!unseen(size).names.contains(&middle));
+        assert!(!unseen(size).route.contains(&middle));
+    }
+}
+
+/// The camera comes closer: what it leaves behind is seen only by what is
+/// due early.
+#[test]
+fn a_place_the_camera_left_before_it_was_due_is_told() {
+    let ground = hills(1_800.0);
+    let words = SceneWords::new(
+        (["soon", "then"].into_iter().zip([700, 4_500]))
+            .map(|(word, at)| SceneWord {
+                word: word.into(),
+                start: Duration::from_millis(at),
+            })
+            .collect(),
+    );
+    let mut map = canyon();
+    let path = CameraPath::of(&map, &ground, WIDE, 150);
+    let inside = |at: GeoPoint, frame: usize| {
+        let place = scene_place(&map, &ground, at);
+        (path.poses()[frame].sees(place, WIDE))
+            .is_some_and(|(x, y)| (0.02..=0.98).contains(&x) && (0.02..=0.98).contains(&y))
+    };
+    let left = (0..30)
+        .map(|north| near(&map, 0.0, f64::from(north)))
+        .find(|at| inside(*at, 45) && !inside(*at, 130))
+        .expect("a place it leaves behind");
+    for (word, at, told) in [("soon", 0, false), ("then", 1, true)] {
+        let cue = Some(Cue {
+            at,
+            word: word.into(),
+        });
+        map.names = vec![MapName {
+            cue: cue.clone(),
+            ..name("Left", left)
+        }];
+        // The line gets to its last point on the same word.
+        map.route = Some(MapRoute {
+            points: vec![map.centre.at, left],
+            from: None,
+            to: cue,
+        });
+        let unseen = unseen_places(&map, &ground, WIDE, 150, &words);
+        assert_eq!(unseen.names.contains(&left), told, "{word}");
+        assert_eq!(unseen.route.contains(&left), told, "{word}");
     }
 }

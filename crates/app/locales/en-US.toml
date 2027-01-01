@@ -11317,7 +11317,7 @@ waits_to_draw = "Waiting for its turn to be drawn"
 enters = "Enters:"
 tour = "In 3D, your own Blender draws a real place in relief, or a 3D model you bring. It is free and takes minutes, so nothing is drawn until you ask."
 marking_missed = "Nothing of the 3D model is there. Click on it to place {what}."
-place_unseen = "It is on the map, but the camera never shows it. Bring it closer to the center, or widen the map."
+place_unseen = "It is on the map, but out of the picture when it is due. Bring it closer to the center, widen the map, or pick an earlier word."
 draw_full = "Draw in full"
 
 [scenes.three_d.error]

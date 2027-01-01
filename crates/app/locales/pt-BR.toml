@@ -11316,7 +11316,7 @@ waits_to_draw = "Esperando a vez de ser desenhada"
 enters = "Entra:"
 tour = "Em 3D, o seu próprio Blender desenha um lugar real em relevo ou um modelo 3D que você traz. É de graça e leva minutos, então nada é desenhado até você pedir."
 marking_missed = "Não há nada do modelo 3D ali. Clique nele para colocar {what}."
-place_unseen = "Está no mapa, mas a câmera nunca mostra. Traga para mais perto do centro ou aumente a largura."
+place_unseen = "Está no mapa, mas fora da imagem na hora de aparecer. Traga para mais perto do centro, aumente a largura ou escolha uma palavra anterior."
 draw_full = "Desenhar completa"
 
 [scenes.three_d.error]

@@ -722,7 +722,8 @@ pub use reference_video::{
 pub use relief::{
     CameraPath, GROUND_SHARE, GeoPoint, Ground, GroundArea, GroundGrid, MAP_LIMITS, MapCamera,
     MapCentre, MapColours, MapError, MapLimits, MapName, MapRise, MapRoute, NotAGrid, Pose,
-    ReliefMap, SCENE_UNITS, Survey, entry_id, frame_halves, scene_place, unseen_places,
+    ReliefMap, SCENE_UNITS, Survey, UnseenPlaces, drawn_between, entry_id, frame_halves,
+    scene_place, unseen_places,
 };
 pub use removal::{
     DeletedKind, DeletedWork, Discard, Disposal, PACKED_VIDEOS, PermanentReason, RemovalBlock,

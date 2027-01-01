@@ -761,7 +761,7 @@ impl ThreeDDraft {
                 Some(MapName {
                     text: name.text.trim().to_owned(),
                     at: name.place.at.filter(|at| map.holds(*at))?,
-                    cue: None,
+                    cue: name.cue.clone(),
                     entry: None,
                 })
             })
@@ -770,11 +770,13 @@ impl ThreeDDraft {
             .filter_map(|stop| stop.at)
             .filter(|at| map.holds(*at))
             .collect();
-        map.route = (points.len() >= MAP_LIMITS.route.0).then_some(MapRoute {
-            points,
-            from: None,
-            to: None,
-        });
+        map.route = (draft.route.as_ref())
+            .filter(|_| points.len() >= MAP_LIMITS.route.0)
+            .map(|route| MapRoute {
+                points,
+                from: route.from.clone(),
+                to: route.to.clone(),
+            });
         map.water = (draft.water.as_ref())
             .and_then(|water| number(&water.metres))
             .filter(|metres| (MAP_LIMITS.rise.0..=MAP_LIMITS.rise.1).contains(metres))

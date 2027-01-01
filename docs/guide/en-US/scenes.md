@@ -212,7 +212,7 @@ What you type and do not save [stays with its scene](projects.md#unsaved), marke
 
 The map then shows **from above**, drawn by Bardo itself, before any Blender. On it go:
 
-- **Names**, up to 6, and a **route** of 2 to 12 points: type a place, or select **Mark on the map** and click it. Each enters on a word of the narration, or with the scene. The map from above shows more ground than the video does: a place the camera never shows says so.
+- **Names**, up to 6, and a **route** of 2 to 12 points: type a place, or select **Mark on the map** and click it. Each enters on a word of the narration, or with the scene. The map from above shows more ground than the video does: a place that is out of the picture when it is due says so.
 - **Water**, raised 1 to 1,000 m above today's sea. It fills all ground below that level, connected to the sea or not: it is a picture of height, **not a forecast of flooding**.
 - **Height drawn**, from as it is to 10 times. Above the real height the scene says so: say it in the video too when the height matters.
 - **Camera**: fly in, orbit, follow the route, or look down and then across.

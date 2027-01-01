@@ -376,6 +376,9 @@ fn only_settings_speaks_of_3d_until_a_blender_passed() {
     assert!(!app.scenes(video.id).unwrap().three_d.offered);
     assert_eq!(of_3d(&mut app), 0);
     pass(&h, &app);
+    // What a passed test solves, and what it does not.
+    assert!(app.is_over(crate::i18n::Text::ThreeDNeedsTest));
+    assert!(!app.is_over(crate::i18n::Text::ThreeDNotDrawnBlender));
     assert!(app.scenes(video.id).unwrap().three_d.offered);
     assert_eq!(of_3d(&mut app), 1);
 }

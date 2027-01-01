@@ -2,6 +2,7 @@
 //! the places, so what falls where in a frame is known without a drawing.
 
 use super::{GROUND_SHARE, GeoPoint, GroundGrid, MapCamera, ReliefMap};
+use crate::{Cue, SceneWords, THREE_D_FPS};
 
 /// How long the map's width is in the drawn scene, whose middle is the
 /// centre: x to the east, y to the north, z up.
@@ -116,29 +117,80 @@ pub fn scene_place(map: &ReliefMap, grid: &GroundGrid, point: GeoPoint) -> [f64;
     [x, y, height_in_scene(map, grid, x, y)]
 }
 
-/// The names and the points of the route of `map` that no frame of its video
-/// shows: the camera looks at less than the whole map.
+/// When the line of a route starts and ends, and the water, in seconds: on
+/// its words, or after a moment and four seconds later.
+pub fn drawn_between(from: Option<f64>, to: Option<f64>, length: f64) -> (f64, f64) {
+    let from = from.unwrap_or(0.4).clamp(0.0, (length - 0.5).max(0.0));
+    let to = to
+        .filter(|to| *to > from + 0.2)
+        .unwrap_or_else(|| (from + 4.0).min((length - 0.4).max(from + 0.5)));
+    (from, to)
+}
+
+/// The places of a map its video does not show when they are due.
+#[derive(Debug, Clone, Default, PartialEq)]
+pub struct UnseenPlaces {
+    pub names: Vec<GeoPoint>,
+    /// Points of the route.
+    pub route: Vec<GeoPoint>,
+}
+
+/// The names of `map` that are out of the frame once they enter, and the
+/// points of its route that are once the line gets to them: the camera looks
+/// at less than the whole map, and moves.
 pub fn unseen_places(
     map: &ReliefMap,
     grid: &GroundGrid,
     size: (u32, u32),
     frames: u32,
-) -> Vec<GeoPoint> {
+    words: &SceneWords,
+) -> UnseenPlaces {
     const INSIDE: std::ops::RangeInclusive<f64> = 0.02..=0.98;
+    /// The frames a place is in for it to be seen: half a second.
+    const ENOUGH: usize = THREE_D_FPS as usize / 2;
+    let fps = f64::from(THREE_D_FPS);
     let path = CameraPath::of(map, grid, size, frames);
-    let names = map.names.iter().map(|name| name.at);
-    let stops = map
-        .route
-        .iter()
-        .flat_map(|route| route.points.iter().copied());
-    (names.chain(stops))
-        .filter(|point| {
-            let place = scene_place(map, grid, *point);
-            !(path.poses().iter())
-                .filter_map(|pose| pose.sees(place, size))
-                .any(|(x, y)| INSIDE.contains(&x) && INSIDE.contains(&y))
-        })
-        .collect()
+    let time = |cue: Option<&Cue>| {
+        let time = cue.and_then(|cue| cue.time(words));
+        time.map(|time| time.as_secs_f64())
+    };
+    let unseen = |point: GeoPoint, due: f64| {
+        let place = scene_place(map, grid, point);
+        // One due as the video ends has what is left of it.
+        let from = ((due * fps) as usize).min(path.poses().len().saturating_sub(1));
+        let left = &path.poses()[from..];
+        let seen = (left.iter())
+            .filter_map(|pose| pose.sees(place, size))
+            .filter(|(x, y)| INSIDE.contains(x) && INSIDE.contains(y))
+            .count();
+        seen < ENOUGH.min(left.len())
+    };
+    let names = (map.names.iter())
+        .filter(|name| unseen(name.at, time(name.cue.as_ref()).unwrap_or_default()))
+        .map(|name| name.at)
+        .collect();
+    let mut route = Vec::new();
+    if let Some(line) = &map.route {
+        let length = f64::from(frames) / fps;
+        let (from, to) = drawn_between(time(line.from.as_ref()), time(line.to.as_ref()), length);
+        let mut along = vec![0.0];
+        for two in line.points.windows(2) {
+            let (a, b) = (map.centre.at.to(two[0]), map.centre.at.to(two[1]));
+            along.push(along[along.len() - 1] + (b.0 - a.0).hypot(b.1 - a.1));
+        }
+        let whole = along[along.len() - 1].max(1e-9);
+        for (point, gone) in line.points.iter().zip(along) {
+            // The line starts and ends at rest.
+            let share = (0..=100)
+                .map(|step| f64::from(step) / 100.0)
+                .find(|share| eased(*share) >= gone / whole - 1e-9)
+                .unwrap_or(1.0);
+            if unseen(*point, between(from, to, share)) {
+                route.push(*point);
+            }
+        }
+    }
+    UnseenPlaces { names, route }
 }
 
 /// How high the ground is at a place of the scene.

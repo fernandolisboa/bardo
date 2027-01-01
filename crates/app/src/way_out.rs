@@ -373,7 +373,10 @@ impl Bardo {
                 self.app_key_saved(self.ai_choice().research.provider()) && writes()
             }
             Some(Lack::Privacy) => self.profile.accepted_privacy(),
-            Some(Lack::Blender) => self.blender.may_draw().is_ok(),
+            // A test that passed before a drawing failed solves nothing.
+            Some(Lack::Blender) => {
+                text != Text::ThreeDNotDrawnBlender && self.blender.may_draw().is_ok()
+            }
             Some(
                 Lack::Choice
                 | Lack::Account

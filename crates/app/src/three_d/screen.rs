@@ -6,15 +6,15 @@ use std::time::Duration;
 
 use bardo_domain::{
     DrawFinish, GeoPoint, Graphics, HitGrid, Job, JobKind, Make, MapError, MapName, ModelError,
-    NotDrawnWhy, ReliefMap, RepositoryError, Scene, SceneKind, ScenePlan, ThreeDState, UiLanguage,
-    ValueFlag, VideoProject, VideoProjectId, drawn_frames, unseen_places,
+    NotDrawnWhy, ReliefMap, RepositoryError, Scene, SceneKind, ScenePlan, SceneWords, ThreeDState,
+    UiLanguage, UnseenPlaces, ValueFlag, VideoProject, VideoProjectId, drawn_frames, unseen_places,
 };
 use bardo_media::three_d::relief;
 
 use super::setup::Setup;
 use super::{ThreeDSceneError, ThreeDStage, Wanted};
 use crate::blender_room::NotReady;
-use crate::composed_scenes::PreviewFrame;
+use crate::composed_scenes::{PreviewFrame, scene_words};
 use crate::{Bardo, Text};
 
 /// Why a 3D scene holds its video's Scenes stage and the render.
@@ -232,15 +232,15 @@ pub struct MapPreview {
     graphics: Graphics,
     size: (u32, u32),
     frames: u32,
+    words: SceneWords,
 }
 
 /// A map from above, as drawn.
 #[derive(Debug)]
 pub struct MapDrawn {
     pub picture: PreviewFrame,
-    /// The names and the points of the route the video's camera never
-    /// shows, where the map has them.
-    pub unseen: Vec<GeoPoint>,
+    /// What the video's camera does not show when it is due.
+    pub unseen: UnseenPlaces,
 }
 
 impl std::fmt::Debug for MapPreview {
@@ -267,6 +267,7 @@ impl PartialEq for MapPreview {
         self.ground == other.ground
             && self.graphics == other.graphics
             && (self.size, self.frames) == (other.size, other.frames)
+            && self.words == other.words
             && drawn(&self.map) == drawn(&other.map)
     }
 }
@@ -290,7 +291,7 @@ impl MapPreview {
                 height,
                 rgba,
             },
-            unseen: unseen_places(&self.map, &grid, self.size, self.frames),
+            unseen: unseen_places(&self.map, &grid, self.size, self.frames, &self.words),
         })
     }
 }
@@ -597,6 +598,10 @@ impl Bardo {
             graphics: self.video_graphics(&video)?,
             size: self.three_d.look_of(&video)?.size(),
             frames: drawn_frames(plan.scene(index)?.duration()),
+            words: scene_words(
+                self.narrations.narration(project)?.as_ref(),
+                plan.scene(index)?,
+            ),
         }))
     }
 }
