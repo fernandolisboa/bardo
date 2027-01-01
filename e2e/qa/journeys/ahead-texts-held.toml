@@ -3,7 +3,7 @@ seed = "showcase"
 window = { width = 1260, height = 1000 }
 every_look = false
 prepare = [["save-keys"], ["save-app-credentials"], ["write", "DELETE FROM project_key"], ["write", "DELETE FROM network_account WHERE network NOT IN ('youtube', 'tiktok', 'instagram_reels')"], ["write", "UPDATE dossier_entry SET state = 'confirmed' WHERE video_project_id = (SELECT id FROM video_project WHERE title = 'The probe that never came back')"], ["write", "UPDATE scene SET pending_file = NULL, pending_generation_id = NULL WHERE plan_id = (SELECT id FROM scene_plan WHERE project_id = (SELECT id FROM video_project WHERE title = 'The probe that never came back'))"], ["write", "UPDATE scene_clip SET slot = 'current' WHERE plan_id = (SELECT id FROM scene_plan WHERE project_id = (SELECT id FROM video_project WHERE title = 'The probe that never came back'))"], ["write", "DELETE FROM capture WHERE project_id = (SELECT id FROM video_project WHERE title = 'The probe that never came back')"], ["write", "UPDATE narration SET source = 'generated', recording_name = NULL, aligner = NULL, model = 'eleven_multilingual_v2', billed_characters = 260 WHERE project_id = (SELECT id FROM video_project WHERE title = 'The probe that never came back')"], ["write", "DELETE FROM metrics_snapshot WHERE publication_id IN (SELECT id FROM publication WHERE project_id = (SELECT id FROM video_project WHERE title = 'The cosmonaut who was erased'))"], ["write", "DELETE FROM publication WHERE project_id = (SELECT id FROM video_project WHERE title = 'The cosmonaut who was erased')"], ["write", "UPDATE video_project SET spend_cap_kind = 'off'"], ["write", "DELETE FROM budget"], ["write", "DELETE FROM project_budget"], ["write", "DELETE FROM video_metadata WHERE project_id = (SELECT id FROM video_project WHERE title = 'The probe that never came back')"], ["render", "all"]]
-cassettes = ["run-posts-long:1", "run-posts-no-tiktok:1", "run-script", "run-voice", "run-plan", "run-picture", "kling-clip", "jev-title"]
+cassettes = ["run-posts-probe-long:1", "run-posts-no-tiktok:1", "run-script", "run-voice", "run-plan", "run-picture", "kling-clip", "jev-title"]
 upkeep = ["find-preview-nasa", "find-preview-commons", "find-preview-commons-clip", "find-preview-pexels", "find-preview-pixabay", "youtube-account-read", "youtube-numbers", "instagram-numbers", "tiktok-numbers", "youtube-video-numbers"]
 
 [[journey]]
@@ -98,7 +98,7 @@ until = [
     { query = "SELECT group_concat(network) FROM (SELECT network FROM export WHERE project_id = (SELECT id FROM video_project WHERE title = 'The probe that never came back') ORDER BY network)", is = "instagram_reels,kick,tiktok,x,youtube" },
 ]
 evidence = [
-    { check = "Q509.03", expect = [{ query = "SELECT count(*) FROM job WHERE kind = 'metadata'", is = "1" }, { asked = "run-posts-long", times = 1 }] },
+    { check = "Q509.03", expect = [{ query = "SELECT count(*) FROM job WHERE kind = 'metadata'", is = "1" }, { asked = "run-posts-probe-long", times = 1 }] },
 ]
 
 [[journey.step]]

@@ -67,10 +67,11 @@ pub enum Installation {
 }
 
 impl Installation {
-    /// `of`, except that a debug build reads `BARDO_INSTALLATION`
-    /// (`installer`, `store` or `source`), to see each one's screens.
+    /// `of`, except that a debug build and the QA build read
+    /// `BARDO_INSTALLATION` (`installer`, `store` or `source`), to see each
+    /// one's screens.
     pub(crate) fn here(program: &Path) -> Installation {
-        if cfg!(debug_assertions) {
+        if cfg!(any(debug_assertions, feature = "qa-replay")) {
             match std::env::var("BARDO_INSTALLATION").as_deref() {
                 Ok("installer") => return Installation::Installer,
                 Ok("store") => return Installation::Store,

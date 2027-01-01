@@ -60,7 +60,7 @@ wait_ms = 10000
 
 [[cassette]]
 id = "run-posts-long"
-call = "Claude post texts of the probe's video, TikTok's over its limit"
+call = "Claude post texts of the cosmonaut's video, TikTok's over its limit"
 origin = "written"
 capture = false
 why_not_captured = "the words of a journey: the call itself is captured once for each provider"
@@ -71,35 +71,6 @@ host = "api.anthropic.com"
 path = "/v1/messages"
 body = { "/model" = "claude-opus-{version}", "/output_config/format/schema/properties/posts" = { present = true }, "/output_config/format/schema/properties/ad" = { present = false } }
 answer = "e2e/qa/cassettes/answers/runs/run-posts-long.http"
-
-[[cassette]]
-id = "run-posts-probe"
-call = "Claude post texts of the probe's video, every one within its limit"
-origin = "written"
-capture = false
-why_not_captured = "the words of a journey: the call itself is captured once for each provider"
-
-[[cassette.step]]
-method = "POST"
-host = "api.anthropic.com"
-path = "/v1/messages"
-body = { "/model" = "claude-opus-{version}", "/output_config/format/schema/properties/posts" = { present = true }, "/output_config/format/schema/properties/ad" = { present = false } }
-answer = "e2e/qa/cassettes/answers/runs/run-posts-probe.http"
-
-[[cassette]]
-id = "run-posts-waiting"
-call = "The same, slow enough for the accounts of the video to change meanwhile"
-origin = "written"
-capture = false
-why_not_captured = "the words of a journey: the call itself is captured once for each provider"
-
-[[cassette.step]]
-method = "POST"
-host = "api.anthropic.com"
-path = "/v1/messages"
-body = { "/model" = "claude-opus-{version}", "/output_config/format/schema/properties/posts" = { present = true }, "/output_config/format/schema/properties/ad" = { present = false } }
-answer = "e2e/qa/cassettes/answers/runs/run-posts-waiting.http"
-wait_ms = 60000
 
 [[cassette]]
 id = "run-posts-no-tiktok"
@@ -171,3 +142,46 @@ host = "generativelanguage.googleapis.com"
 path = "/v1beta/models/gemini-nano-banana-3:generateContent"
 answer = "crates/ai/tests/fixtures/gemini/generate-image-nano-banana-3.http"
 media = { file = "e2e/qa/cassettes/media/picture-tall.png", at = "/candidates/0/content/parts/2/inlineData/data" }
+
+[[cassette]]
+id = "run-posts-probe-long"
+call = "Claude post texts of the probe's video, TikTok's over its limit"
+origin = "written"
+capture = false
+why_not_captured = "the words of a journey: the call itself is captured once for each provider"
+
+[[cassette.step]]
+method = "POST"
+host = "api.anthropic.com"
+path = "/v1/messages"
+body = { "/model" = "claude-opus-{version}", "/output_config/format/schema/properties/posts" = { present = true }, "/output_config/format/schema/properties/ad" = { present = false } }
+answer = "e2e/qa/cassettes/answers/runs/run-posts-probe-long.http"
+
+[[cassette]]
+id = "run-posts-probe"
+call = "Claude post texts of the probe's video, every one within its limit"
+origin = "written"
+capture = false
+why_not_captured = "the words of a journey: the call itself is captured once for each provider"
+
+[[cassette.step]]
+method = "POST"
+host = "api.anthropic.com"
+path = "/v1/messages"
+body = { "/model" = "claude-opus-{version}", "/output_config/format/schema/properties/posts" = { present = true }, "/output_config/format/schema/properties/ad" = { present = false } }
+answer = "e2e/qa/cassettes/answers/runs/run-posts-probe.http"
+
+[[cassette]]
+id = "run-posts-waiting"
+call = "The same, slow enough for the accounts of the video to change meanwhile"
+origin = "written"
+capture = false
+why_not_captured = "the words of a journey: the call itself is captured once for each provider"
+
+[[cassette.step]]
+method = "POST"
+host = "api.anthropic.com"
+path = "/v1/messages"
+body = { "/model" = "claude-opus-{version}", "/output_config/format/schema/properties/posts" = { present = true }, "/output_config/format/schema/properties/ad" = { present = false } }
+answer = "e2e/qa/cassettes/answers/runs/run-posts-waiting.http"
+wait_ms = 60000

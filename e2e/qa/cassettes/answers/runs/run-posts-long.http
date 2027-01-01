@@ -8,187 +8,280 @@ event: content_block_start
 data: {"type":"content_block_start","index":0,"content_block":{"type":"text","text":""}}
 
 event: content_block_delta
-data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"{\"posts\": [{\"network\": \"youtube\", \"title\": \"A probe went sil"}}
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"{\"posts\": [{\"network\": \"youtube\", \"title\": \"The cosmonaut th"}}
 
 event: content_block_delta
-data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"ent. This is who heard it\", \"other_titles\": [\"The quiet morn"}}
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"ey painted out of history\", \"other_titles\": [\"One man vanish"}}
 
 event: content_block_delta
-data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"ing a lost probe phoned home\", \"What a forgotten probe said\""}}
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"ed from this photograph\", \"Who was erased from the 1961 cosm"}}
 
 event: content_block_delta
-data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"], \"description\": \"In 1977 a small probe left Earth on a mis"}}
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"onauts?\"], \"description\": \"In 1961 the first Soviet cosmonau"}}
 
 event: content_block_delta
-data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"sion nobody expected to last. Decades later the antennas hea"}}
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"ts posed by the Black Sea. Years later one of them was missi"}}
 
 event: content_block_delta
-data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"rd it again.\", \"tags\": [\"space\", \"history\", \"voyager\"]}, {\"n"}}
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"ng from the picture. This is what happened to Grigori Nelyub"}}
 
 event: content_block_delta
-data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"etwork\": \"tiktok\", \"title\": \"\", \"description\": \"It left in 1"}}
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"ov.\", \"tags\": [\"space\", \"history\", \"cosmonauts\"]}, {\"network"}}
 
 event: content_block_delta
-data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"977 and went quiet. Then, one morning, it answered. It left "}}
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"\": \"tiktok\", \"title\": \"\", \"description\": \"He was sure he wou"}}
 
 event: content_block_delta
-data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"in 1977 and went quiet. Then, one morning, it answered. It l"}}
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"ld fly. Then they painted him out of the picture. Did you kn"}}
 
 event: content_block_delta
-data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"eft in 1977 and went quiet. Then, one morning, it answered. "}}
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"ow his name? He was sure he would fly. Then they painted him"}}
 
 event: content_block_delta
-data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"It left in 1977 and went quiet. Then, one morning, it answer"}}
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":" out of the picture. Did you know his name? He was sure he w"}}
 
 event: content_block_delta
-data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"ed. It left in 1977 and went quiet. Then, one morning, it an"}}
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"ould fly. Then they painted him out of the picture. Did you "}}
 
 event: content_block_delta
-data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"swered. It left in 1977 and went quiet. Then, one morning, i"}}
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"know his name? He was sure he would fly. Then they painted h"}}
 
 event: content_block_delta
-data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"t answered. It left in 1977 and went quiet. Then, one mornin"}}
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"im out of the picture. Did you know his name? He was sure he"}}
 
 event: content_block_delta
-data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"g, it answered. It left in 1977 and went quiet. Then, one mo"}}
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":" would fly. Then they painted him out of the picture. Did yo"}}
 
 event: content_block_delta
-data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"rning, it answered. It left in 1977 and went quiet. Then, on"}}
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"u know his name? He was sure he would fly. Then they painted"}}
 
 event: content_block_delta
-data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"e morning, it answered. It left in 1977 and went quiet. Then"}}
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":" him out of the picture. Did you know his name? He was sure "}}
 
 event: content_block_delta
-data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":", one morning, it answered. It left in 1977 and went quiet. "}}
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"he would fly. Then they painted him out of the picture. Did "}}
 
 event: content_block_delta
-data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"Then, one morning, it answered. It left in 1977 and went qui"}}
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"you know his name? He was sure he would fly. Then they paint"}}
 
 event: content_block_delta
-data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"et. Then, one morning, it answered. It left in 1977 and went"}}
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"ed him out of the picture. Did you know his name? He was sur"}}
 
 event: content_block_delta
-data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":" quiet. Then, one morning, it answered. It left in 1977 and "}}
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"e he would fly. Then they painted him out of the picture. Di"}}
 
 event: content_block_delta
-data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"went quiet. Then, one morning, it answered. It left in 1977 "}}
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"d you know his name? He was sure he would fly. Then they pai"}}
 
 event: content_block_delta
-data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"and went quiet. Then, one morning, it answered. It left in 1"}}
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"nted him out of the picture. Did you know his name? He was s"}}
 
 event: content_block_delta
-data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"977 and went quiet. Then, one morning, it answered. It left "}}
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"ure he would fly. Then they painted him out of the picture. "}}
 
 event: content_block_delta
-data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"in 1977 and went quiet. Then, one morning, it answered. It l"}}
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"Did you know his name? He was sure he would fly. Then they p"}}
 
 event: content_block_delta
-data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"eft in 1977 and went quiet. Then, one morning, it answered. "}}
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"ainted him out of the picture. Did you know his name? He was"}}
 
 event: content_block_delta
-data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"It left in 1977 and went quiet. Then, one morning, it answer"}}
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":" sure he would fly. Then they painted him out of the picture"}}
 
 event: content_block_delta
-data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"ed. It left in 1977 and went quiet. Then, one morning, it an"}}
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":". Did you know his name? He was sure he would fly. Then they"}}
 
 event: content_block_delta
-data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"swered. It left in 1977 and went quiet. Then, one morning, i"}}
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":" painted him out of the picture. Did you know his name? He w"}}
 
 event: content_block_delta
-data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"t answered. It left in 1977 and went quiet. Then, one mornin"}}
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"as sure he would fly. Then they painted him out of the pictu"}}
 
 event: content_block_delta
-data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"g, it answered. It left in 1977 and went quiet. Then, one mo"}}
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"re. Did you know his name? He was sure he would fly. Then th"}}
 
 event: content_block_delta
-data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"rning, it answered. It left in 1977 and went quiet. Then, on"}}
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"ey painted him out of the picture. Did you know his name? He"}}
 
 event: content_block_delta
-data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"e morning, it answered. It left in 1977 and went quiet. Then"}}
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":" was sure he would fly. Then they painted him out of the pic"}}
 
 event: content_block_delta
-data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":", one morning, it answered. It left in 1977 and went quiet. "}}
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"ture. Did you know his name? He was sure he would fly. Then "}}
 
 event: content_block_delta
-data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"Then, one morning, it answered. It left in 1977 and went qui"}}
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"they painted him out of the picture. Did you know his name? "}}
 
 event: content_block_delta
-data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"et. Then, one morning, it answered. It left in 1977 and went"}}
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"He was sure he would fly. Then they painted him out of the p"}}
 
 event: content_block_delta
-data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":" quiet. Then, one morning, it answered. It left in 1977 and "}}
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"icture. Did you know his name? He was sure he would fly. The"}}
 
 event: content_block_delta
-data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"went quiet. Then, one morning, it answered. It left in 1977 "}}
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"n they painted him out of the picture. Did you know his name"}}
 
 event: content_block_delta
-data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"and went quiet. Then, one morning, it answered. It left in 1"}}
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"? He was sure he would fly. Then they painted him out of the"}}
 
 event: content_block_delta
-data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"977 and went quiet. Then, one morning, it answered. It left "}}
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":" picture. Did you know his name? He was sure he would fly. T"}}
 
 event: content_block_delta
-data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"in 1977 and went quiet. Then, one morning, it answered. It l"}}
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"hen they painted him out of the picture. Did you know his na"}}
 
 event: content_block_delta
-data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"eft in 1977 and went quiet. Then, one morning, it answered. "}}
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"me? He was sure he would fly. Then they painted him out of t"}}
 
 event: content_block_delta
-data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"It left in 1977 and went quiet. Then, one morning, it answer"}}
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"he picture. Did you know his name? He was sure he would fly."}}
 
 event: content_block_delta
-data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"ed. It left in 1977 and went quiet. Then, one morning, it an"}}
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":" Then they painted him out of the picture. Did you know his "}}
 
 event: content_block_delta
-data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"swered. It left in 1977 and went quiet. Then, one morning, i"}}
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"name? He was sure he would fly. Then they painted him out of"}}
 
 event: content_block_delta
-data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"t answered. It left in 1977 and went quiet. Then, one mornin"}}
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":" the picture. Did you know his name? He was sure he would fl"}}
 
 event: content_block_delta
-data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"g, it answered. It left in 1977 and went quiet. Then, one mo"}}
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"y. Then they painted him out of the picture. Did you know hi"}}
 
 event: content_block_delta
-data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"rning, it answered. It left in 1977 and went quiet. Then, on"}}
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"s name? He was sure he would fly. Then they painted him out "}}
 
 event: content_block_delta
-data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"e morning, it answered. It left in 1977 and went quiet. Then"}}
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"of the picture. Did you know his name? He was sure he would "}}
 
 event: content_block_delta
-data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":", one morning, it answered.\", \"tags\": [\"space\", \"probe\"]}, {"}}
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"fly. Then they painted him out of the picture. Did you know "}}
 
 event: content_block_delta
-data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"\"network\": \"instagram_reels\", \"title\": \"\", \"description\": \"D"}}
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"his name? He was sure he would fly. Then they painted him ou"}}
 
 event: content_block_delta
-data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"ecades of silence, then a voice from the dark.\", \"tags\": [\"s"}}
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"t of the picture. Did you know his name? He was sure he woul"}}
 
 event: content_block_delta
-data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"pace\", \"history\", \"reels\"]}, {\"network\": \"x\", \"title\": \"\", \""}}
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"d fly. Then they painted him out of the picture. Did you kno"}}
 
 event: content_block_delta
-data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"description\": \"A probe went quiet in 1977. Decades later the"}}
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"w his name? He was sure he would fly. Then they painted him "}}
 
 event: content_block_delta
-data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":" antennas heard it again.\", \"tags\": [\"space\"]}, {\"network\": "}}
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"out of the picture. Did you know his name? He was sure he wo"}}
 
 event: content_block_delta
-data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"\"kick\", \"title\": \"A probe went silent. This is who heard it\""}}
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"uld fly. Then they painted him out of the picture. Did you k"}}
 
 event: content_block_delta
-data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":", \"description\": \"The story of the probe that never came bac"}}
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"now his name? He was sure he would fly. Then they painted hi"}}
 
 event: content_block_delta
-data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"k, and of who was listening.\", \"tags\": [\"space\", \"history\", "}}
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"m out of the picture. Did you know his name? He was sure he "}}
 
 event: content_block_delta
-data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"\"cosmonauts\"]}]}"}}
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"would fly. Then they painted him out of the picture. Did you"}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":" know his name? He was sure he would fly. Then they painted "}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"him out of the picture. Did you know his name? He was sure h"}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"e would fly. Then they painted him out of the picture. Did y"}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"ou know his name? He was sure he would fly. Then they painte"}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"d him out of the picture. Did you know his name? He was sure"}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":" he would fly. Then they painted him out of the picture. Did"}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":" you know his name? He was sure he would fly. Then they pain"}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"ted him out of the picture. Did you know his name? He was su"}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"re he would fly. Then they painted him out of the picture. D"}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"id you know his name? He was sure he would fly. Then they pa"}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"inted him out of the picture. Did you know his name? He was "}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"sure he would fly. Then they painted him out of the picture."}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":" Did you know his name? He was sure he would fly. Then they "}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"painted him out of the picture. Did you know his name? He wa"}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"s sure he would fly. Then they painted him out of the pictur"}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"e. Did you know his name? He was sure he would fly. Then the"}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"y painted him out of the picture. Did you know his name? He "}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"was sure he would fly. Then they painted him out of the pict"}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"ure. Did you know his name? He was sure he would fly. Then t"}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"hey painted him out of the picture. Did you know his name? H"}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"e was sure he would fly. Then they painted him out of the pi"}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"cture. Did you know his name?\", \"tags\": [\"space\", \"history\","}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":" \"cosmonaut\"]}, {\"network\": \"instagram_reels\", \"title\": \"\", "}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"\"description\": \"One photograph, two versions, and a man who "}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"is only in the first.\", \"tags\": [\"space\", \"history\", \"reels\""}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"]}, {\"network\": \"x\", \"title\": \"\", \"description\": \"They paint"}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"ed a cosmonaut out of a photograph. The first print survived"}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":".\", \"tags\": [\"space\"]}, {\"network\": \"kick\", \"title\": \"One ma"}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"n vanished from this photograph\", \"description\": \"The story "}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"of Grigori Nelyubov, the cosmonaut who was erased.\", \"tags\":"}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":" [\"space\", \"history\", \"cosmonauts\"]}]}"}}
 
 event: content_block_stop
 data: {"type":"content_block_stop","index":0}
 
 event: message_delta
-data: {"type":"message_delta","delta":{"stop_reason":"end_turn","stop_sequence":null},"usage":{"output_tokens":1194}}
+data: {"type":"message_delta","delta":{"stop_reason":"end_turn","stop_sequence":null},"usage":{"output_tokens":1664}}
 
 event: message_stop
 data: {"type":"message_stop"}

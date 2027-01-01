@@ -1,0 +1,40 @@
+format: 1
+name: Example Archive
+version: 1          # raise it when the description changes
+home: https://archive.example.org
+kinds: [picture, footage]
+
+search:
+  url: https://api.archive.example.org/search?q={query}&page={page}&per_page={per_page}&type={kind}
+  kind_values:
+    picture: image
+    footage: video
+  key:              # optional; the key itself is typed in Settings
+    in: header      # or: query
+    name: Authorization
+    prefix: "Key "
+
+results: /items     # where the list of results is in the response
+fields:
+  id: /id
+  title: /title
+  author: /creator/name
+  author_page: /creator/url
+  page: /url
+  thumbnail: /preview/small
+  file: /files/original
+  width: /width
+  height: /height
+  seconds: /duration
+  licence: /license
+
+licences:           # the bank's value: Bardo's code
+  cc0: cc0
+  by-4.0: cc-by-4.0
+  pdm: public-domain
+
+hosts:
+  - api.archive.example.org
+  - files.archive.example.org
+requests_per_minute: 30
+cache_hours: 24

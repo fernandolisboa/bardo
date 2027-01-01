@@ -1,0 +1,116 @@
+about = "Where a project's folder is: on another drive, moved, lost, found and refused"
+seed = "showcase"
+window = { width = 1260, height = 780 }
+every_look = false
+
+[[journey]]
+id = "project-folder-moved"
+about = "Moves a project's folder behind Bardo's back, and finds it again"
+
+[[journey.step]]
+do = "Move the folder away"
+harness = ["machine", "move", "{projects}/Archives", "{work}/Elsewhere"]
+
+[[journey.step]]
+do = "Open the project switcher"
+click = { name = "Switch project", role = "button" }
+until = [{ shows = { name = "New project…", role = "button" } }]
+
+[[journey.step]]
+do = "Look at the project"
+hover = { name = "Locate…", nth = 2, role = "button" }
+only_the_picture = "the pointer is on it"
+evidence = [{ check = "S12.169" }]
+
+[[journey.step]]
+do = "Ask for its folder"
+click = { name = "Locate…", nth = 2, role = "button" }
+until = [{ window = "file" }]
+within = 20
+
+[[journey.step]]
+do = "Pick another project's folder"
+choose_file = "{projects}/Kitchen Lab"
+only_the_picture = "the refusal shows"
+evidence = [{ check = "S12.169" }]
+
+[[journey.step]]
+do = "Ask again"
+click = { name = "Locate…", nth = 2, role = "button" }
+until = [{ window = "file" }]
+within = 20
+
+[[journey.step]]
+do = "Pick the right one"
+choose_file = "{work}/Elsewhere"
+until = [{ query = "SELECT COUNT(*) FROM project WHERE folder LIKE '%Elsewhere%'", is = "1" }]
+evidence = [{ check = "S12.169" }]
+
+[[journey.step]]
+do = "Close the switcher"
+press = "escape"
+until = [{ hides = { name = "New project…", role = "button" } }]
+
+[[journey.step]]
+do = "Move it back"
+harness = ["machine", "move", "{work}/Elsewhere", "{projects}/Archives"]
+
+[[journey.step]]
+do = "Open the project switcher"
+click = { name = "Switch project", role = "button" }
+until = [{ shows = { name = "New project…", role = "button" } }]
+
+[[journey.step]]
+do = "Open the ways to bring one in"
+click = { name = "Open or import…", role = "button" }
+until = [{ shows = { name = "Open a project from a folder…", role = "text" } }]
+
+[[journey.step]]
+do = "Pick Open a project from a folder…"
+click = { name = "Open a project from a folder…", role = "text" }
+until = [{ window = "file" }]
+within = 20
+
+[[journey.step]]
+do = "Pick the folder"
+choose_file = "{projects}/Archives"
+until = [{ query = "SELECT COUNT(*) FROM project WHERE folder LIKE '%Elsewhere%'", is = "0" }]
+within = 20
+evidence = [{ check = "S12.242" }]
+
+[[journey.step]]
+do = "Close the switcher"
+press = "escape"
+until = [{ hides = { name = "New project…", role = "button" } }]
+
+[[journey.step]]
+do = "Make a plain folder"
+harness = ["machine", "write", "{work}/Plain/notes.txt", "nothing of Bardo's"]
+
+[[journey.step]]
+do = "Open the project switcher"
+click = { name = "Switch project", role = "button" }
+until = [{ shows = { name = "New project…", role = "button" } }]
+
+[[journey.step]]
+do = "Open the ways to bring one in"
+click = { name = "Open or import…", role = "button" }
+until = [{ shows = { name = "Open a project from a folder…", role = "text" } }]
+
+[[journey.step]]
+do = "Pick Open a project from a folder…"
+click = { name = "Open a project from a folder…", role = "text" }
+until = [{ window = "file" }]
+within = 20
+
+[[journey.step]]
+do = "Pick the folder"
+choose_file = "{work}/Plain"
+within = 20
+only_the_picture = "the refusal shows"
+evidence = [{ check = "S12.245" }]
+
+[[journey.step]]
+do = "Close the switcher"
+press = "escape"
+until = [{ hides = { name = "New project…", role = "button" } }]

@@ -400,10 +400,11 @@ impl ThumbnailHandler {
             },
             project,
         );
+        let writer = crate::text_choice::provider_name(generated.provider);
         let not_usable = |detail: String| {
             JobFailure::new(
                 JobFailureKind::UnexpectedAnswer,
-                format!("Claude: the thumbnail is not usable ({detail})"),
+                format!("{writer}: the thumbnail is not usable ({detail})"),
             )
         };
         let answer: Answer =
@@ -1526,6 +1527,7 @@ pub(crate) mod tests {
                 costs: Arc::clone(&h.db) as _,
                 themes: Arc::clone(&h.db) as _,
                 in_flight: std::sync::Arc::default(),
+                spent: std::sync::Arc::default(),
                 route: Default::default(),
             },
         };

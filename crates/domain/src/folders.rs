@@ -292,6 +292,12 @@ impl VideoToMove {
 /// still in the old projects folder (`<root>\<video id>`).
 pub trait VideoFolders: Send + Sync {
     fn video_folder_path(&self, video: VideoProjectId) -> Option<PathBuf>;
+
+    /// The folder of the video's project, when it is not where it was (a
+    /// drive unplugged, a folder moved by hand). Nothing is written there
+    /// meanwhile: an empty folder in its place would keep the real one from
+    /// coming back.
+    fn lost_folder(&self, video: VideoProjectId) -> Option<PathBuf>;
 }
 
 /// The base folder, project folders and where each video's media is.

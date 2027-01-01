@@ -1,14 +1,14 @@
-about = "A loose ad from its angle to the files of each network"
+about = "A loose ad from its angle to the files of each network, moved to a project, carried in its package and back from the Recycle Bin"
 seed = "showcase"
-prepare = [["save-keys"], ["put", "no-caps", "lamp-pictures"], ["write", "DELETE FROM project_key"]]
+prepare = [["save-keys"], ["put", "no-caps", "lamp-pictures"], ["write", "DELETE FROM project_key"], ["write", "DELETE FROM budget"]]
 window = { width = 1260, height = 1000 }
 every_look = false
 cassettes = ["claude-ad-angles:1", "jev-ad-angles:1", "loose-ad-script:1", "loose-ad-claims:1", "loose-ad-voice:1", "scenes-plan-ad:1", "gemini-pictures-nano-banana-3", "claude-ad-texts:1", "claude-ad-claims:1"]
 upkeep = ["find-preview-nasa", "find-preview-commons", "find-preview-commons-clip", "find-preview-pexels", "find-preview-pixabay", "youtube-account-read", "youtube-numbers", "instagram-numbers", "tiktok-numbers", "youtube-video-numbers"]
 
 [[journey]]
-id = "loose-ad-starts"
-about = "Describes an audience of a global product, and approves one of its angles"
+id = "loose-ad-angle"
+about = "Describes an audience of a global product, and starts an ad from one of its angles"
 
 [[journey.step]]
 do = "Open the project switcher"
@@ -28,4 +28,246 @@ until = [{ shows = { name = "New ad…", role = "button" } }]
 [[journey.step]]
 do = "Ask for a new ad"
 click = { name = "New ad…", role = "button" }
-until = [{ hides = { name = "New ad…", role = "button" } }]
+until = [{ shows = { name = "Orbit Desk Lamp", role = "radiobutton" } }]
+
+[[journey.step]]
+do = "Pick the product"
+click = { name = "Orbit Desk Lamp", role = "radiobutton" }
+until = [
+    { shows = { name = "Who they are", role = "edit" } },
+    { chosen = { name = "Ad angles", role = "button" } },
+]
+
+[[journey.step]]
+do = "Write “Name”"
+fill = { field = { name = "Name", role = "edit" }, text = "Students in the United States" }
+until = [{ field = { name = "Name", role = "edit" }, is = "Students in the United States" }]
+
+[[journey.step]]
+do = "Write “Who they are”"
+fill = { field = { name = "Who they are", role = "edit" }, text = "University students who study at night in small rooms" }
+until = [
+    { field = { name = "Who they are", role = "edit" }, is = "University students who study at night in small rooms" },
+]
+
+[[journey.step]]
+do = "Open the narrators"
+click = { name = "Narrator", role = "combobox" }
+until = [{ shows = { name = "Archivist", role = "text" } }]
+
+[[journey.step]]
+do = "Pick Archivist"
+only_the_picture = "the field shows the name"
+click = { name = "Archivist", role = "text" }
+
+[[journey.step]]
+do = "Save the audience"
+click = { name = "Save the audience", role = "button" }
+until = [{ shows = { name = "Students in the United States", role = "radiobutton" } }]
+
+[[journey.step]]
+do = "Ask for angles"
+click = { starts = "Propose ad angles · ", pt = "Propor ângulos de anúncio · ", role = "button" }
+within = 30
+until = [{ shows = { name = "Approve and start the ad", role = "button", nth = 1 } }]
+
+[[journey.step]]
+do = "Approve the first one"
+click = { name = "Approve and start the ad", role = "button", nth = 1 }
+until = [{ shows = { name = "Settings from", role = "combobox" } }]
+
+[[journey.step]]
+do = "Open the channels to take settings from"
+click = { name = "Settings from", role = "combobox" }
+until = [{ shows = { name = "Archives › Space Archives", role = "text" } }]
+
+[[journey.step]]
+do = "Take those of Space Archives"
+only_the_picture = "the field shows the channel"
+click = { name = "Archives › Space Archives", role = "text" }
+
+[[journey.step]]
+do = "Start the ad"
+click = { name = "Start the loose ad", role = "button" }
+until = [{ shows = { name = "Open the video", role = "button" } }]
+
+[[journey]]
+id = "loose-ad-made"
+about = "Writes, narrates, draws, cuts and renders the loose ad, and exports it for every network"
+
+[[journey.step]]
+do = "Open the ad"
+click = { name = "Open the video", role = "button" }
+until = [{ shows = { name = "Confirm the brief", role = "button" } }]
+evidence = [{ check = "S12.989" }]
+
+[[journey.step]]
+do = "Confirm the brief"
+click = { name = "Confirm the brief", role = "button" }
+until = [{ shows = { name = "Go to the script", role = "button" } }]
+
+[[journey.step]]
+do = "Go to the script"
+click = { name = "Go to the script", role = "button" }
+until = [{ shows = { starts = "Generate script · ", pt = "Gerar roteiro · ", role = "button" } }]
+
+[[journey.step]]
+do = "Write the script, with its claims checked"
+click = { starts = "Generate script · ", pt = "Gerar roteiro · ", role = "button" }
+within = 40
+until = [
+    { asked = "loose-ad-claims" },
+    { query = "SELECT count(*) FROM job WHERE state IN ('queued','running')", is = "0" },
+]
+evidence = [{ check = "S12.989" }]
+
+[[journey.step]]
+do = "Open Narration"
+click = { starts = "Narration · ", pt = "Narração · ", role = "tabitem" }
+until = [
+    { shows = { starts = "Generate narration · ", pt = "Gerar narração · ", role = "button" } },
+]
+
+[[journey.step]]
+do = "Narrate it"
+click = { starts = "Generate narration · ", pt = "Gerar narração · ", role = "button" }
+within = 40
+until = [
+    { asked = "loose-ad-voice" },
+    { query = "SELECT count(*) FROM job WHERE state IN ('queued','running')", is = "0" },
+]
+evidence = [{ check = "S12.989" }]
+
+[[journey.step]]
+do = "Open Scenes"
+click = { starts = "Scenes · ", pt = "Cenas · ", role = "tabitem" }
+until = [{ shows = { starts = "Plan scenes · ", pt = "Planejar cenas · ", role = "button" } }]
+
+[[journey.step]]
+do = "Plan the scenes"
+click = { starts = "Plan scenes · ", pt = "Planejar cenas · ", role = "button" }
+within = 40
+until = [
+    { shows = { starts = "Generate 2 images · ", pt = "Gerar 2 imagens · ", role = "button" } },
+]
+
+[[journey.step]]
+do = "Draw the pictures"
+click = { starts = "Generate 2 images · ", pt = "Gerar 2 imagens · ", role = "button" }
+within = 60
+until = [
+    { query = "SELECT count(*) FROM job WHERE state IN ('queued','running')", is = "0" },
+    { asked = "gemini-pictures-nano-banana-3", times = 2 },
+]
+
+[[journey.step]]
+do = "Pick the scene with the product in use"
+click = { starts = "2 · Turn", pt = "2 · Turn", role = "listitem" }
+until = [{ shows = { name = "It matches", role = "button" } }]
+evidence = [{ check = "S12.989" }]
+
+[[journey.step]]
+do = "Say that the product is right"
+click = { name = "It matches", role = "button" }
+until = [{ hides = { name = "It matches", role = "button" } }]
+evidence = [{ check = "S12.989" }]
+
+[[journey.step]]
+do = "Pick the product shot"
+click = { starts = "4 · It runs", pt = "4 · It runs", role = "listitem" }
+until = [{ chosen = { starts = "4 · It runs", pt = "4 · It runs", role = "listitem" } }]
+evidence = [{ check = "S12.989" }]
+
+[[journey.step]]
+do = "Pick the end card"
+click = { starts = "5 · Get", pt = "5 · Get", role = "listitem" }
+until = [{ chosen = { starts = "5 · Get", pt = "5 · Get", role = "listitem" } }]
+evidence = [{ check = "S12.989" }]
+
+[[journey.step]]
+do = "Open Edit"
+click = { starts = "Edit · ", pt = "Edição · ", role = "tabitem" }
+until = [{ chosen = { starts = "Edit · ", pt = "Edição · ", role = "tabitem" } }]
+evidence = [{ check = "S12.989" }]
+
+[[journey.step]]
+do = "Open Render"
+click = { starts = "Render · ", pt = "Render · ", role = "tabitem" }
+until = [{ chosen = { starts = "Render · ", pt = "Render · ", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Tick TikTok"
+click = { name = "TikTok · File", role = "checkbox" }
+until = [{ chosen = { name = "TikTok · File", role = "checkbox" } }]
+
+[[journey.step]]
+do = "Tick Instagram Reels"
+click = { name = "Instagram Reels · File", role = "checkbox" }
+until = [{ chosen = { name = "Instagram Reels · File", role = "checkbox" } }]
+
+[[journey.step]]
+do = "Tick X"
+click = { name = "X · File", role = "checkbox" }
+until = [{ chosen = { name = "X · File", role = "checkbox" } }]
+
+[[journey.step]]
+do = "Tick Kick"
+click = { name = "Kick · File", role = "checkbox" }
+until = [{ chosen = { name = "Kick · File", role = "checkbox" } }]
+evidence = [{ check = "S12.989" }]
+
+[[journey.step]]
+do = "Ask to render"
+click = { name = "Render (5)", role = "button" }
+until = [{ shows = { name = "Render now", role = "button" } }]
+
+[[journey.step]]
+do = "Render"
+click = { name = "Render now", role = "button" }
+within = 240
+until = [
+    { query = "SELECT count(*) FROM render", is = "5" },
+    { query = "SELECT count(*) FROM job WHERE state IN ('queued','running')", is = "0" },
+]
+evidence = [{ check = "S12.989" }]
+
+[[journey.step]]
+do = "Open Publish"
+click = { starts = "Publish · ", pt = "Publicar · ", role = "tabitem" }
+until = [{ chosen = { starts = "Publish · ", pt = "Publicar · ", role = "tabitem" } }]
+evidence = [{ check = "S12.989" }]
+
+[[journey.step]]
+do = "Write the texts"
+click = { starts = "Write metadata · ", pt = "Escrever metadados · ", role = "button" }
+within = 40
+until = [{ shows = { name = "Acknowledge all", role = "button" } }]
+evidence = [{ check = "S12.989" }]
+
+[[journey.step]]
+do = "Acknowledge the review of the ad"
+click = { name = "Acknowledge all", role = "button" }
+until = [{ hides = { name = "Acknowledge all", role = "button" } }]
+evidence = [{ check = "S12.989" }]
+
+[[journey.step]]
+do = "Export for every network"
+click = { name = "Export (5)", role = "button" }
+within = 60
+until = [
+    { query = "SELECT count(DISTINCT network) FROM export", is = "5" },
+    { query = "SELECT count(*) FROM job WHERE state IN ('queued','running')", is = "0" },
+]
+evidence = [
+    { check = "S12.989", files = ["{exports}/The desk that looks finished (*)/**/metadata.txt"] },
+]
+
+[[journey.step]]
+do = "Export for ads"
+click = { name = "Export for ads", role = "button" }
+within = 120
+until = [
+    { file = "{exports}/The desk that looks finished (*)/Ads/16x9/ad.txt" },
+    { query = "SELECT count(*) FROM job WHERE state IN ('queued','running')", is = "0" },
+]
+evidence = [{ check = "S12.989", files = ["{exports}/The desk that looks finished (*)/Ads/**/*"] }]

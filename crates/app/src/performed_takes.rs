@@ -898,14 +898,20 @@ impl TakePromptHandler {
         let answer: Answer = serde_json::from_str(&generated.text).map_err(|e| {
             JobFailure::new(
                 JobFailureKind::UnexpectedAnswer,
-                format!("Claude: the take prompt is not usable ({e})"),
+                format!(
+                    "{}: the take prompt is not usable ({e})",
+                    crate::text_choice::provider_name(generated.provider)
+                ),
             )
         })?;
         let text = fit_prompt(&answer.prompt);
         if text.is_empty() {
             return Err(JobFailure::new(
                 JobFailureKind::UnexpectedAnswer,
-                "Claude: the take prompt is empty",
+                format!(
+                    "{}: the take prompt is empty",
+                    crate::text_choice::provider_name(generated.provider)
+                ),
             ));
         }
         if cx.should_stop() {

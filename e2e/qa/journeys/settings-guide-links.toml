@@ -1,0 +1,390 @@
+about = "From each place of Settings to its page of the guide"
+seed = "showcase"
+window = { width = 1260, height = 780 }
+prepare = [["save-keys"]]
+every_look = false
+
+[[journey]]
+id = "settings-guide-links-ai"
+about = "Follows the links of AI"
+
+[[journey.step]]
+do = "Open Settings"
+click = { name = "Settings", nth = 1, role = "tabitem" }
+until = [{ chosen = { name = "Settings", nth = 1, role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open Who does the work"
+click = { name = "Who does the work", role = "listitem" }
+until = [{ chosen = { name = "Who does the work", role = "listitem" } }]
+evidence = [{ check = "Q878.03" }]
+
+[[journey.step]]
+do = "Follow its link 1 to the guide"
+click = { name = "More in the guide", nth = 1, role = "hyperlink" }
+until = [{ chosen = { name = "Guide", nth = 1, role = "tabitem" } }]
+evidence = [{ check = "Q878.03" }, { check = "S12.889" }]
+
+[[journey.step]]
+do = "Go back to Who does the work"
+click = { name = "Settings", nth = 1, role = "tabitem" }
+until = [{ chosen = { name = "Settings", nth = 1, role = "tabitem" } }, { chosen = { name = "Who does the work", role = "listitem" } }]
+
+[[journey.step]]
+do = "Follow its link 2 to the guide"
+click = { name = "More in the guide", nth = 2, role = "hyperlink" }
+until = [{ chosen = { name = "Guide", nth = 1, role = "tabitem" } }]
+evidence = [{ check = "Q878.03" }, { check = "S12.889" }]
+
+[[journey.step]]
+do = "Go back to Who does the work"
+click = { name = "Settings", nth = 1, role = "tabitem" }
+until = [{ chosen = { name = "Settings", nth = 1, role = "tabitem" } }, { chosen = { name = "Who does the work", role = "listitem" } }]
+
+[[journey.step]]
+do = "Follow its link 3 to the guide"
+click = { name = "More in the guide", nth = 3, role = "hyperlink" }
+until = [{ chosen = { name = "Guide", nth = 1, role = "tabitem" } }]
+evidence = [{ check = "Q878.03" }, { check = "S12.889" }]
+
+[[journey.step]]
+do = "Go back to Who does the work"
+click = { name = "Settings", nth = 1, role = "tabitem" }
+until = [{ chosen = { name = "Settings", nth = 1, role = "tabitem" } }, { chosen = { name = "Who does the work", role = "listitem" } }]
+
+[[journey.step]]
+do = "Open Keys and plans"
+click = { name = "Keys and plans", role = "listitem" }
+until = [{ chosen = { name = "Keys and plans", role = "listitem" } }]
+evidence = [{ check = "Q878.03" }]
+
+[[journey.step]]
+do = "Follow its link 1 to the guide"
+click = { name = "More in the guide", role = "hyperlink" }
+until = [{ chosen = { name = "Guide", nth = 1, role = "tabitem" } }]
+evidence = [{ check = "Q878.03" }]
+
+[[journey.step]]
+do = "Go back to Keys and plans"
+click = { name = "Settings", nth = 1, role = "tabitem" }
+until = [{ chosen = { name = "Settings", nth = 1, role = "tabitem" } }, { chosen = { name = "Keys and plans", role = "listitem" } }]
+
+[[journey]]
+id = "settings-guide-links-production"
+about = "Follows the links of Checks and Production"
+
+[[journey.step]]
+do = "Open Settings"
+click = { name = "Settings", nth = 1, role = "tabitem" }
+until = [{ chosen = { name = "Settings", nth = 1, role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open Checks"
+click = { name = "Checks", pt = "Checagens", role = "listitem" }
+until = [{ chosen = { name = "Checks", pt = "Checagens", role = "listitem" } }]
+evidence = [{ check = "Q878.03" }]
+
+[[journey.step]]
+do = "Follow its link 1 to the guide"
+click = { name = "More in the guide", nth = 1, role = "hyperlink" }
+until = [{ chosen = { name = "Guide", nth = 1, role = "tabitem" } }]
+evidence = [{ check = "Q878.03" }]
+
+[[journey.step]]
+do = "Go back to Checks"
+click = { name = "Settings", nth = 1, role = "tabitem" }
+until = [{ chosen = { name = "Settings", nth = 1, role = "tabitem" } }, { chosen = { name = "Checks", pt = "Checagens", role = "listitem" } }]
+
+[[journey.step]]
+do = "Follow its link 2 to the guide"
+click = { name = "More in the guide", nth = 2, role = "hyperlink" }
+until = [{ chosen = { name = "Guide", nth = 1, role = "tabitem" } }]
+evidence = [{ check = "Q878.03" }]
+
+[[journey.step]]
+do = "Go back to Checks"
+click = { name = "Settings", nth = 1, role = "tabitem" }
+until = [{ chosen = { name = "Settings", nth = 1, role = "tabitem" } }, { chosen = { name = "Checks", pt = "Checagens", role = "listitem" } }]
+
+[[journey.step]]
+do = "Follow its link 3 to the guide"
+click = { name = "More in the guide", nth = 3, role = "hyperlink" }
+until = [{ chosen = { name = "Guide", nth = 1, role = "tabitem" } }]
+evidence = [{ check = "Q878.03" }]
+
+[[journey.step]]
+do = "Go back to Checks"
+click = { name = "Settings", nth = 1, role = "tabitem" }
+until = [{ chosen = { name = "Settings", nth = 1, role = "tabitem" } }, { chosen = { name = "Checks", pt = "Checagens", role = "listitem" } }]
+
+[[journey.step]]
+do = "Follow its link 4 to the guide"
+click = { name = "More in the guide", nth = 4, role = "hyperlink" }
+until = [{ chosen = { name = "Guide", nth = 1, role = "tabitem" } }]
+evidence = [{ check = "Q878.03" }]
+
+[[journey.step]]
+do = "Go back to Checks"
+click = { name = "Settings", nth = 1, role = "tabitem" }
+until = [{ chosen = { name = "Settings", nth = 1, role = "tabitem" } }, { chosen = { name = "Checks", pt = "Checagens", role = "listitem" } }]
+
+[[journey.step]]
+do = "Open Dossier"
+click = { name = "Dossier", role = "listitem" }
+until = [{ chosen = { name = "Dossier", role = "listitem" } }]
+evidence = [{ check = "Q878.03" }]
+
+[[journey.step]]
+do = "Follow its link 1 to the guide"
+click = { name = "More in the guide", nth = 1, role = "hyperlink" }
+until = [{ chosen = { name = "Guide", nth = 1, role = "tabitem" } }]
+evidence = [{ check = "Q878.03" }]
+
+[[journey.step]]
+do = "Go back to Dossier"
+click = { name = "Settings", nth = 1, role = "tabitem" }
+until = [{ chosen = { name = "Settings", nth = 1, role = "tabitem" } }, { chosen = { name = "Dossier", role = "listitem" } }]
+
+[[journey.step]]
+do = "Follow its link 2 to the guide"
+click = { name = "More in the guide", nth = 2, role = "hyperlink" }
+until = [{ chosen = { name = "Guide", nth = 1, role = "tabitem" } }]
+evidence = [{ check = "Q878.03" }]
+
+[[journey.step]]
+do = "Go back to Dossier"
+click = { name = "Settings", nth = 1, role = "tabitem" }
+until = [{ chosen = { name = "Settings", nth = 1, role = "tabitem" } }, { chosen = { name = "Dossier", role = "listitem" } }]
+
+[[journey.step]]
+do = "Follow its link 3 to the guide"
+click = { name = "More in the guide", nth = 3, role = "hyperlink" }
+until = [{ chosen = { name = "Guide", nth = 1, role = "tabitem" } }]
+evidence = [{ check = "Q878.03" }]
+
+[[journey.step]]
+do = "Go back to Dossier"
+click = { name = "Settings", nth = 1, role = "tabitem" }
+until = [{ chosen = { name = "Settings", nth = 1, role = "tabitem" } }, { chosen = { name = "Dossier", role = "listitem" } }]
+
+[[journey.step]]
+do = "Open Media banks"
+click = { name = "Media banks", role = "listitem" }
+until = [{ chosen = { name = "Media banks", role = "listitem" } }]
+evidence = [{ check = "Q878.03" }]
+
+[[journey.step]]
+do = "Follow its link 1 to the guide"
+click = { name = "More in the guide", nth = 1, role = "hyperlink" }
+until = [{ chosen = { name = "Guide", nth = 1, role = "tabitem" } }]
+evidence = [{ check = "Q878.03" }]
+
+[[journey.step]]
+do = "Go back to Media banks"
+click = { name = "Settings", nth = 1, role = "tabitem" }
+until = [{ chosen = { name = "Settings", nth = 1, role = "tabitem" } }, { chosen = { name = "Media banks", role = "listitem" } }]
+
+[[journey.step]]
+do = "Follow its link 2 to the guide"
+click = { name = "More in the guide", nth = 2, role = "hyperlink" }
+until = [{ chosen = { name = "Guide", nth = 1, role = "tabitem" } }]
+evidence = [{ check = "Q878.03" }]
+
+[[journey.step]]
+do = "Go back to Media banks"
+click = { name = "Settings", nth = 1, role = "tabitem" }
+until = [{ chosen = { name = "Settings", nth = 1, role = "tabitem" } }, { chosen = { name = "Media banks", role = "listitem" } }]
+
+[[journey.step]]
+do = "Follow its link 3 to the guide"
+click = { name = "More in the guide", nth = 3, role = "hyperlink" }
+until = [{ chosen = { name = "Guide", nth = 1, role = "tabitem" } }]
+evidence = [{ check = "Q878.03" }]
+
+[[journey.step]]
+do = "Go back to Media banks"
+click = { name = "Settings", nth = 1, role = "tabitem" }
+until = [{ chosen = { name = "Settings", nth = 1, role = "tabitem" } }, { chosen = { name = "Media banks", role = "listitem" } }]
+
+[[journey.step]]
+do = "Open Motion guides"
+click = { name = "Motion guides", role = "listitem" }
+until = [{ chosen = { name = "Motion guides", role = "listitem" } }]
+evidence = [{ check = "Q878.03" }]
+
+[[journey.step]]
+do = "Follow its link 1 to the guide"
+click = { name = "More in the guide", nth = 1, role = "hyperlink" }
+until = [{ chosen = { name = "Guide", nth = 1, role = "tabitem" } }]
+evidence = [{ check = "Q878.03" }]
+
+[[journey.step]]
+do = "Go back to Motion guides"
+click = { name = "Settings", nth = 1, role = "tabitem" }
+until = [{ chosen = { name = "Settings", nth = 1, role = "tabitem" } }, { chosen = { name = "Motion guides", role = "listitem" } }]
+
+[[journey.step]]
+do = "Follow its link 2 to the guide"
+click = { name = "More in the guide", nth = 2, role = "hyperlink" }
+until = [{ chosen = { name = "Guide", nth = 1, role = "tabitem" } }]
+evidence = [{ check = "Q878.03" }]
+
+[[journey.step]]
+do = "Go back to Motion guides"
+click = { name = "Settings", nth = 1, role = "tabitem" }
+until = [{ chosen = { name = "Settings", nth = 1, role = "tabitem" } }, { chosen = { name = "Motion guides", role = "listitem" } }]
+
+[[journey.step]]
+do = "Open Custom scenes"
+click = { name = "Custom scenes", role = "listitem" }
+until = [{ chosen = { name = "Custom scenes", role = "listitem" } }]
+evidence = [{ check = "Q878.03" }]
+
+[[journey.step]]
+do = "Follow its link 1 to the guide"
+click = { name = "More in the guide", nth = 1, role = "hyperlink" }
+until = [{ chosen = { name = "Guide", nth = 1, role = "tabitem" } }]
+evidence = [{ check = "Q878.03" }]
+
+[[journey.step]]
+do = "Go back to Custom scenes"
+click = { name = "Settings", nth = 1, role = "tabitem" }
+until = [{ chosen = { name = "Settings", nth = 1, role = "tabitem" } }, { chosen = { name = "Custom scenes", role = "listitem" } }]
+
+[[journey.step]]
+do = "Follow its link 2 to the guide"
+click = { name = "More in the guide", nth = 2, role = "hyperlink" }
+until = [{ chosen = { name = "Guide", nth = 1, role = "tabitem" } }]
+evidence = [{ check = "Q878.03" }]
+
+[[journey.step]]
+do = "Go back to Custom scenes"
+click = { name = "Settings", nth = 1, role = "tabitem" }
+until = [{ chosen = { name = "Settings", nth = 1, role = "tabitem" } }, { chosen = { name = "Custom scenes", role = "listitem" } }]
+
+[[journey]]
+id = "settings-guide-links-general"
+about = "Follows the links of Publishing, This project and General"
+
+[[journey.step]]
+do = "Open Settings"
+click = { name = "Settings", nth = 1, role = "tabitem" }
+until = [{ chosen = { name = "Settings", nth = 1, role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open Publishing"
+click = { name = "Publishing", role = "listitem" }
+until = [{ chosen = { name = "Publishing", role = "listitem" } }]
+evidence = [{ check = "Q878.03" }]
+
+[[journey.step]]
+do = "Follow its link 1 to the guide"
+click = { name = "More in the guide", role = "hyperlink" }
+until = [{ chosen = { name = "Guide", nth = 1, role = "tabitem" } }]
+evidence = [{ check = "Q878.03" }]
+
+[[journey.step]]
+do = "Go back to Publishing"
+click = { name = "Settings", nth = 1, role = "tabitem" }
+until = [{ chosen = { name = "Settings", nth = 1, role = "tabitem" } }, { chosen = { name = "Publishing", role = "listitem" } }]
+
+[[journey.step]]
+do = "Open This project"
+click = { name = "This project", role = "listitem" }
+until = [{ chosen = { name = "This project", role = "listitem" } }]
+evidence = [{ check = "Q878.03" }]
+
+[[journey.step]]
+do = "Follow its link 1 to the guide"
+click = { name = "More in the guide", role = "hyperlink" }
+until = [{ chosen = { name = "Guide", nth = 1, role = "tabitem" } }]
+evidence = [{ check = "Q878.03" }]
+
+[[journey.step]]
+do = "Go back to This project"
+click = { name = "Settings", nth = 1, role = "tabitem" }
+until = [{ chosen = { name = "Settings", nth = 1, role = "tabitem" } }, { chosen = { name = "This project", role = "listitem" } }]
+
+[[journey.step]]
+do = "Open Appearance"
+click = { name = "Appearance", role = "listitem" }
+until = [{ chosen = { name = "Appearance", role = "listitem" } }]
+evidence = [{ check = "Q878.03" }]
+
+[[journey.step]]
+do = "Follow its link 1 to the guide"
+click = { name = "More in the guide", nth = 1, role = "hyperlink" }
+until = [{ chosen = { name = "Guide", nth = 1, role = "tabitem" } }]
+evidence = [{ check = "Q878.03" }]
+
+[[journey.step]]
+do = "Go back to Appearance"
+click = { name = "Settings", nth = 1, role = "tabitem" }
+until = [{ chosen = { name = "Settings", nth = 1, role = "tabitem" } }, { chosen = { name = "Appearance", role = "listitem" } }]
+
+[[journey.step]]
+do = "Follow its link 2 to the guide"
+click = { name = "More in the guide", nth = 2, role = "hyperlink" }
+until = [{ chosen = { name = "Guide", nth = 1, role = "tabitem" } }]
+evidence = [{ check = "Q878.03" }]
+
+[[journey.step]]
+do = "Go back to Appearance"
+click = { name = "Settings", nth = 1, role = "tabitem" }
+until = [{ chosen = { name = "Settings", nth = 1, role = "tabitem" } }, { chosen = { name = "Appearance", role = "listitem" } }]
+
+[[journey.step]]
+do = "Follow its link 3 to the guide"
+click = { name = "More in the guide", nth = 3, role = "hyperlink" }
+until = [{ chosen = { name = "Guide", nth = 1, role = "tabitem" } }]
+evidence = [{ check = "Q878.03" }]
+
+[[journey.step]]
+do = "Go back to Appearance"
+click = { name = "Settings", nth = 1, role = "tabitem" }
+until = [{ chosen = { name = "Settings", nth = 1, role = "tabitem" } }, { chosen = { name = "Appearance", role = "listitem" } }]
+
+[[journey.step]]
+do = "Follow its link 4 to the guide"
+click = { name = "More in the guide", nth = 4, role = "hyperlink" }
+until = [{ chosen = { name = "Guide", nth = 1, role = "tabitem" } }]
+evidence = [{ check = "Q878.03" }]
+
+[[journey.step]]
+do = "Go back to Appearance"
+click = { name = "Settings", nth = 1, role = "tabitem" }
+until = [{ chosen = { name = "Settings", nth = 1, role = "tabitem" } }, { chosen = { name = "Appearance", role = "listitem" } }]
+
+[[journey.step]]
+do = "Open Language and help"
+click = { name = "Language and help", role = "listitem" }
+until = [{ chosen = { name = "Language and help", role = "listitem" } }]
+evidence = [{ check = "Q878.03" }]
+
+[[journey.step]]
+do = "Follow its link 1 to the guide"
+click = { name = "More in the guide", role = "hyperlink" }
+until = [{ chosen = { name = "Guide", nth = 1, role = "tabitem" } }]
+evidence = [{ check = "Q878.03" }]
+
+[[journey.step]]
+do = "Go back to Language and help"
+click = { name = "Settings", nth = 1, role = "tabitem" }
+until = [{ chosen = { name = "Settings", nth = 1, role = "tabitem" } }, { chosen = { name = "Language and help", role = "listitem" } }]
+
+[[journey.step]]
+do = "Open About"
+click = { name = "About", role = "listitem" }
+until = [{ chosen = { name = "About", role = "listitem" } }]
+evidence = [{ check = "Q878.03" }]
+
+[[journey.step]]
+do = "Follow its link 1 to the guide"
+click = { name = "More in the guide", role = "hyperlink" }
+until = [{ chosen = { name = "Guide", nth = 1, role = "tabitem" } }]
+evidence = [{ check = "Q878.03" }]
+
+[[journey.step]]
+do = "Go back to About"
+click = { name = "Settings", nth = 1, role = "tabitem" }
+until = [{ chosen = { name = "Settings", nth = 1, role = "tabitem" } }, { chosen = { name = "About", role = "listitem" } }]

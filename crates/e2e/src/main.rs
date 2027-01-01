@@ -35,6 +35,7 @@ mod catalog;
 mod connected;
 mod journeys;
 mod look_at;
+mod machine;
 mod manual;
 mod media;
 mod motion_guide;
@@ -60,6 +61,8 @@ const USAGE: &str = "usage: bardo-e2e <state | save-keys | save-app-credentials 
                      | timezone <zone> | hold-port <port> | free-port <port> | delete-files <pattern> \
                      | rename-files <pattern> <suffix> | grow-files <pattern> <megabytes> | hold-files <pattern> \
                      | long-copy <pattern> <times> | slow-start <pattern> | slow-speech <pattern> \
+                     | seed-library | start-over | seed-release <version> [sql]... | set <sql> \
+                     | machine <forget-key | keys | look-in | search | edge-debugging | recycle-bin | drive | move | remove | copy | write> ... \
                      | review <deal <run> <out> | again <out> | tally <out> | score <out>> \
                      | look <theme> <style> <language> <size> | put <state>... \
                      | query <sql> | write <sql> | held>";
@@ -150,6 +153,18 @@ fn main() -> anyhow::Result<()> {
         println!("{}", serde_json::to_string_pretty(&out)?);
         return Ok(());
     }
+    // Changes the computer around a QA run's Bardo: none opens.
+    let changed = match (command.as_str(), &args[1..]) {
+        ("start-over", []) => Some(machine::start_over()?),
+        ("seed-release", [release, changes @ ..]) => Some(machine::seed_release(release, changes)?),
+        ("set", [sql]) => Some(machine::set(sql)?),
+        ("machine", what) => Some(machine::machine(what)?),
+        _ => None,
+    };
+    if let Some(out) = changed {
+        println!("{}", serde_json::to_string_pretty(&out)?);
+        return Ok(());
+    }
     // Runs the installed C++ motion-guide engine only: no Bardo opens.
     if let ("motion-guide-cpp", []) = (command.as_str(), &args[1..]) {
         let out = motion_guide::motion_guide_cpp()?;
@@ -172,6 +187,7 @@ fn main() -> anyhow::Result<()> {
         ("restore", [zip]) => restore(&bardo, zip)?,
         ("seed-showcase", []) => seed::seed_showcase(&mut bardo, &DataPaths::local_default()?)?,
         ("seed-texts", []) => seed_texts::seed_texts(&bardo, &DataPaths::local_default()?)?,
+        ("seed-library", []) => seed::seed_library(&mut bardo, &DataPaths::local_default()?)?,
         ("look", [theme, style, language, size]) => {
             look_at::look(&mut bardo, [theme, style, language, size])?
         }

@@ -1,0 +1,231 @@
+about = "Settings › Dossier: the licenses, ShareAlike, the media review's model"
+seed = "showcase"
+window = { width = 1260, height = 780 }
+prepare = [["save-keys"]]
+
+[[journey]]
+id = "settings-dossier-licenses"
+about = "Opens the terms of a license with the mouse and the keyboard, and allows ShareAlike"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “Settings”"
+type = "Settings"
+until = [{ field = { name = "Search or go to…", role = "edit" }, is = "Settings" }, { shows = { name = "Settings", pt = "Configurações", role = "text" } }]
+not_in = ["pt-BR"]
+
+[[journey.step]]
+do = "Write “Configurações”"
+type = "Configurações"
+until = [{ field = { name = "Search or go to…", role = "edit" }, is = "Configurações" }, { shows = { name = "Settings", pt = "Configurações", role = "text" } }]
+only_in = ["pt-BR"]
+
+[[journey.step]]
+do = "Go to Settings"
+click = { name = "Settings", pt = "Configurações", role = "text" }
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Open Dossier"
+click = { name = "Dossier", role = "listitem" }
+until = [{ chosen = { name = "Dossier", role = "listitem" } }]
+not_in = ["narrow"]
+evidence = [{ check = "S12.532", look = true }]
+
+[[journey.step]]
+do = "Open Dossier"
+click = { name = "Dossier", role = "listitem" }
+until = [{ hides = { name = "Dossier", role = "listitem" } }]
+only_in = ["narrow"]
+evidence = [{ check = "S12.532", look = true }]
+
+[[journey.step]]
+do = "Show the table of licenses"
+hover = { name = "Allow ShareAlike licenses" }
+only_the_picture = "it rolls into view"
+evidence = [{ check = "Q878.02", look = true }, { check = "S12.510", look = true }]
+
+[[journey.step]]
+do = "Open the terms of CC BY 2.0 to 4.0"
+click = { name = "Show the terms of CC BY 2.0 to 4.0" }
+until = [{ shows = { name = "Hide the terms of CC BY 2.0 to 4.0" } }]
+evidence = [{ check = "Q878.02", look = true }, { check = "S12.510", look = true }]
+
+[[journey.step]]
+do = "Close them"
+click = { name = "Hide the terms of CC BY 2.0 to 4.0" }
+until = [{ shows = { name = "Show the terms of CC BY 2.0 to 4.0" } }]
+evidence = [{ check = "Q878.02" }]
+
+[[journey.step]]
+do = "Allow ShareAlike"
+click = { name = "Allow ShareAlike licenses" }
+until = [{ query = "SELECT allow_share_alike FROM user_profile", is = "1" }]
+evidence = [{ check = "Q878.02", look = true }, { check = "S12.510", look = true }]
+
+[[journey.step]]
+do = "Choose the main model for the media review"
+click = { name = "Main model" }
+until = [{ query = "SELECT media_review_model FROM user_profile", is = "main" }]
+evidence = [{ check = "S12.532", look = true }]
+
+[[journey.step]]
+do = "Close Bardo"
+bardo = "close"
+
+[[journey.step]]
+do = "Open Bardo"
+bardo = "open"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “Settings”"
+type = "Settings"
+until = [{ field = { name = "Search or go to…", role = "edit" }, is = "Settings" }, { shows = { name = "Settings", pt = "Configurações", role = "text" } }]
+not_in = ["pt-BR"]
+
+[[journey.step]]
+do = "Write “Configurações”"
+type = "Configurações"
+until = [{ field = { name = "Search or go to…", role = "edit" }, is = "Configurações" }, { shows = { name = "Settings", pt = "Configurações", role = "text" } }]
+only_in = ["pt-BR"]
+
+[[journey.step]]
+do = "Go to Settings"
+click = { name = "Settings", pt = "Configurações", role = "text" }
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Open Dossier"
+click = { name = "Dossier", role = "listitem" }
+until = [{ chosen = { name = "Dossier", role = "listitem" } }]
+not_in = ["narrow"]
+
+[[journey.step]]
+do = "Open Dossier"
+click = { name = "Dossier", role = "listitem" }
+until = [{ hides = { name = "Dossier", role = "listitem" } }]
+only_in = ["narrow"]
+
+[[journey.step]]
+do = "Show the table of licenses"
+hover = { name = "Allow ShareAlike licenses" }
+only_the_picture = "it rolls into view"
+evidence = [
+    { check = "S12.510", expect = [{ query = "SELECT allow_share_alike FROM user_profile", is = "1" }] },
+]
+
+[[journey.step]]
+do = "Do not allow ShareAlike"
+click = { name = "Allow ShareAlike licenses" }
+until = [{ query = "SELECT allow_share_alike FROM user_profile", is = "0" }]
+evidence = [{ check = "Q878.02" }, { check = "S12.510" }]
+
+[[journey.step]]
+do = "Choose the quick model again"
+click = { name = "Quick model" }
+until = [{ query = "SELECT media_review_model FROM user_profile", is = "quick" }]
+evidence = [{ check = "S12.532" }]
+
+[[journey]]
+id = "settings-dossier-arrow-keys"
+about = "Goes to a license with Tab and opens its terms with Enter"
+only_in = ["bancada"]
+
+[[journey.step]]
+do = "Open Settings"
+click = { name = "Settings", nth = 1, role = "tabitem" }
+until = [{ chosen = { name = "Settings", nth = 1, role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open Dossier"
+click = { name = "Dossier", role = "listitem" }
+until = [{ chosen = { name = "Dossier", role = "listitem" } }]
+
+[[journey.step]]
+do = "Go to the next control (1)"
+press = "tab"
+only_the_picture = "the keyboard's ring moves"
+
+[[journey.step]]
+do = "Go to the next control (2)"
+press = "tab"
+only_the_picture = "the keyboard's ring moves"
+
+[[journey.step]]
+do = "Go to the next control (3)"
+press = "tab"
+only_the_picture = "the keyboard's ring moves"
+
+[[journey.step]]
+do = "Go to the next control (4)"
+press = "tab"
+only_the_picture = "the keyboard's ring moves"
+
+[[journey.step]]
+do = "Go to the next control (5)"
+press = "tab"
+only_the_picture = "the keyboard's ring moves"
+
+[[journey.step]]
+do = "Go to the next control (6)"
+press = "tab"
+only_the_picture = "the keyboard's ring moves"
+
+[[journey.step]]
+do = "Go to the next control (7)"
+press = "tab"
+only_the_picture = "the keyboard's ring moves"
+
+[[journey.step]]
+do = "Go to the next control (8)"
+press = "tab"
+only_the_picture = "the keyboard's ring moves"
+
+[[journey.step]]
+do = "Go to the next control (9)"
+press = "tab"
+only_the_picture = "the keyboard's ring moves"
+
+[[journey.step]]
+do = "Go to the next control (10)"
+press = "tab"
+only_the_picture = "the keyboard's ring moves"
+
+[[journey.step]]
+do = "Go to the next control (11)"
+press = "tab"
+only_the_picture = "the keyboard's ring moves"
+
+[[journey.step]]
+do = "Go to the next control (12)"
+press = "tab"
+only_the_picture = "the keyboard's ring moves"
+
+[[journey.step]]
+do = "Go to the next control (13)"
+press = "tab"
+only_the_picture = "the keyboard's ring moves"
+evidence = [{ check = "Q878.02" }]
+
+[[journey.step]]
+do = "Open the terms with Enter"
+press = "enter"
+until = [{ shows = { name = "Hide the terms of US government work (NASA)" } }]
+evidence = [{ check = "Q878.02" }]
+
+[[journey.step]]
+do = "Close them with Enter"
+press = "enter"
+until = [{ shows = { name = "Show the terms of US government work (NASA)" } }]
+evidence = [
+    { check = "Q878.02", expect = [{ hides = { name = "Hide the terms of US government work (NASA)" } }] },
+]

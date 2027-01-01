@@ -8,7 +8,7 @@ namespace QaRunner;
 /// is said where the journeys are read: `crates/e2e/src/journeys/format.rs`.
 record Plan(int Pass, List<Shard> Shards);
 record Shard(string Name, List<Run> Runs);
-record Run(string Name, string About, Look Look, Window Window, string Seed, bool LeaveOffers, List<List<string>> Prepare,
+record Run(string Name, string About, Look Look, Window Window, string Seed, bool LeaveOffers, Dictionary<string, string> Environment, List<List<string>> Prepare,
     List<string> Cassettes, List<string> Upkeep, string NotNow, string? MustGoWrong, bool Planted, List<Journey> Journeys);
 record Look(string Name, string Theme, string Style, string Language, string Interface);
 record Window(int Width, int Height, int Scale, string? Keyboard);
@@ -17,7 +17,7 @@ record InFile(string Holds, string Is);
 
 record Step(
     [property: JsonPropertyName("do")] string What,
-    Target? Click, Target? DoubleClick, Target? RightClick, Target? Hover, Drag? Drag, Wheel? Wheel, string? Press,
+    Target? Click, Target? DoubleClick, Target? RightClick, Target? Hover, int[]? Away, Drag? Drag, Wheel? Wheel, string? Press,
     [property: JsonPropertyName("type")] string? Text,
     Fill? Fill, List<string>? Places, string? ChooseFile, string? Bardo, List<string>? Harness, List<string>? Beside, int[]? Resize,
     List<Condition> Until, string? OnlyThePicture, string? NothingHappens, int Within, List<Evidence> Evidence);

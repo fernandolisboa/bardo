@@ -397,7 +397,7 @@ fn read_sheet(answer: &str) -> Result<WrittenSheet, JobFailure> {
     let answer: SheetAnswer = serde_json::from_str(answer).map_err(|e| {
         JobFailure::new(
             JobFailureKind::UnexpectedAnswer,
-            format!("Claude: the product sheet is not usable ({e})"),
+            format!("the product sheet is not usable ({e})"),
         )
     })?;
     let claims = answer
@@ -838,7 +838,8 @@ impl ProductSheetHandler {
             None,
             None,
         );
-        let written = read_sheet(&generated.text)?;
+        let written = read_sheet(&generated.text)
+            .map_err(crate::text_choice::written_by(generated.provider))?;
         Ok((generated.text, written))
     }
 }

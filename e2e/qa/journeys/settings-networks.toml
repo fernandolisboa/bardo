@@ -1,0 +1,100 @@
+about = "The apps of each network: what is typed, saved and removed, and the help beside them"
+seed = "showcase"
+window = { width = 1260, height = 780 }
+every_look = false
+
+[[journey]]
+id = "settings-networks-apps"
+about = "Saves YouTube's app, reads its help and removes it, then looks at every network in a narrow window"
+
+[[journey.step]]
+do = "Open Settings"
+click = { name = "Settings", nth = 1, role = "tabitem" }
+until = [{ chosen = { name = "Settings", nth = 1, role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open Networks"
+click = { name = "Networks", role = "listitem" }
+until = [{ chosen = { name = "Networks", role = "listitem" } }]
+evidence = [{ check = "S12.760" }]
+
+[[journey.step]]
+do = "Look at the last networks"
+hover = { name = "Audits and reviews", nth = 4, role = "button" }
+only_the_picture = "it rolls into view"
+evidence = [{ check = "S12.760" }]
+
+[[journey.step]]
+do = "Write YouTube's client ID"
+fill = { field = { name = "Client ID", nth = 1, role = "edit" }, text = "123456789012-abc.apps.googleusercontent.com" }
+until = [{ field = { name = "Client ID", nth = 1, role = "edit" }, is = "123456789012-abc.apps.googleusercontent.com" }]
+
+[[journey.step]]
+do = "Write its secret"
+fill = { field = { name = "Client secret", nth = 1, role = "edit" }, text = "GOCSPX-abcdefghijklmnopqrstuvwx" }
+only_the_picture = "a secret is not in the tree"
+evidence = [{ check = "S12.760" }]
+
+[[journey.step]]
+do = "Accept the privacy policy"
+click = { name = "Accept the privacy policy", role = "button" }
+until = [{ hides = { name = "Accept the privacy policy", role = "button" } }]
+evidence = [{ check = "S12.760" }]
+
+[[journey.step]]
+do = "Save it"
+click = { name = "Save", nth = 1, role = "button" }
+until = [{ shows = { name = "Replace", role = "button" } }, { shows = { name = "Remove", role = "button" } }]
+evidence = [{ check = "S12.760", expect = [{ shows = { name = "Remove", role = "button" } }] }]
+
+[[journey.step]]
+do = "Read step by step"
+click = { name = "Step by step", nth = 1, role = "button" }
+until = [{ shows = { name = "Back to Networks", role = "button" } }]
+evidence = [{ check = "S12.760" }]
+
+[[journey.step]]
+do = "Go back"
+click = { name = "Back to Networks", role = "button" }
+until = [{ hides = { name = "Back to Networks", role = "button" } }]
+
+[[journey.step]]
+do = "Read about audits and reviews"
+click = { name = "Audits and reviews", nth = 1, role = "button" }
+until = [{ shows = { name = "Copy for the form", role = "button" } }]
+evidence = [{ check = "S12.760" }]
+
+[[journey.step]]
+do = "Go back to the networks"
+click = { name = "Back to Networks", role = "button" }
+until = [{ hides = { name = "Back to Networks", role = "button" } }]
+
+[[journey.step]]
+do = "Remove it"
+click = { name = "Remove", role = "button" }
+until = [{ hides = { name = "Remove", role = "button" } }]
+evidence = [{ check = "S12.760", expect = [{ hides = { name = "Replace", role = "button" } }] }]
+
+[[journey.step]]
+do = "Make the window narrow"
+resize = [640, 600]
+until = [{ window = "640x600" }]
+evidence = [{ check = "S12.760" }]
+
+[[journey.step]]
+do = "Look at TikTok"
+hover = { name = "Audits and reviews", nth = 2, role = "button" }
+only_the_picture = "it rolls into view"
+evidence = [{ check = "S12.760" }]
+
+[[journey.step]]
+do = "Look at Instagram"
+hover = { name = "Audits and reviews", nth = 3, role = "button" }
+only_the_picture = "it rolls into view"
+evidence = [{ check = "S12.760" }]
+
+[[journey.step]]
+do = "Look at X"
+hover = { name = "Audits and reviews", nth = 4, role = "button" }
+only_the_picture = "it rolls into view"
+evidence = [{ check = "S12.760" }]

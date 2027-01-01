@@ -43,6 +43,8 @@ pub struct RemovalPanel {
     /// The name shown in the title, and typed to delete.
     name: String,
     blocks: Vec<RemovalBlock>,
+    /// The jobs as the blocks last saw them.
+    revision: u64,
     /// For a delete: the folder, its size and where it goes.
     preview: Option<DeletePreview>,
     compress: bool,
@@ -53,7 +55,7 @@ pub struct RemovalPanel {
     error: Option<Text>,
     /// The deletion running in the background.
     running: Option<Task<()>>,
-    _subscriptions: [Subscription; 2],
+    _subscriptions: [Subscription; 3],
 }
 
 impl EventEmitter<RemovalEvent> for RemovalPanel {}
@@ -95,7 +97,21 @@ impl RemovalPanel {
                 this.typed.update(cx, |typed, cx| typed.focus(window, cx));
             }
         });
+        // A job it waits for ends, or one starts: what blocks it is read
+        // again, not kept from when it opened.
+        let jobs = cx.observe(&bardo, |this, bardo, cx| {
+            let bardo = bardo.read(cx);
+            let revision = bardo.jobs_revision();
+            if this.revision != revision && this.running.is_none() {
+                this.revision = revision;
+                if let Ok(blocks) = bardo.removal_blocks(this.target) {
+                    this.blocks = blocks;
+                    cx.notify();
+                }
+            }
+        });
         let mut panel = Self {
+            revision: bardo.read(cx).jobs_revision(),
             bardo,
             target,
             mode,
@@ -108,7 +124,7 @@ impl RemovalPanel {
             focus,
             error: None,
             running: None,
-            _subscriptions: [subscription, start],
+            _subscriptions: [subscription, start, jobs],
         };
         panel.refresh(cx);
         panel
