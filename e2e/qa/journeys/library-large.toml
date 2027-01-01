@@ -11,19 +11,19 @@ about = "Opens and scrolls each place that lists much"
 
 [[journey.step]]
 do = "Scroll the Overview"
-wheel = { over = { role = "window", at = [700, 500] }, notches = -30 }
+wheel = { over = { role = "window", at = [0.55, 0.6] }, notches = -30 }
 only_the_picture = "the list rolls"
 evidence = [{ check = "S12.706", video = true }, { check = "G06.01", video = true }]
 
 [[journey.step]]
 do = "Scroll the Overview on"
-wheel = { over = { role = "window", at = [700, 500] }, notches = -60 }
+wheel = { over = { role = "window", at = [0.55, 0.6] }, notches = -60 }
 only_the_picture = "the list rolls"
 evidence = [{ check = "S12.706", video = true }, { check = "G06.01", video = true }]
 
 [[journey.step]]
 do = "Scroll the Overview back up"
-wheel = { over = { role = "window", at = [700, 500] }, notches = 60 }
+wheel = { over = { role = "window", at = [0.55, 0.6] }, notches = 60 }
 only_the_picture = "the list rolls"
 evidence = [{ check = "S12.706", video = true }, { check = "G06.01", video = true }]
 
@@ -35,19 +35,19 @@ evidence = [{ check = "G06.01", video = true }]
 
 [[journey.step]]
 do = "Scroll Videos"
-wheel = { over = { role = "window", at = [700, 500] }, notches = -30 }
+wheel = { over = { role = "window", at = [0.55, 0.6] }, notches = -30 }
 only_the_picture = "the list rolls"
 evidence = [{ check = "S12.706", video = true }, { check = "G06.01", video = true }]
 
 [[journey.step]]
 do = "Scroll Videos on"
-wheel = { over = { role = "window", at = [700, 500] }, notches = -60 }
+wheel = { over = { role = "window", at = [0.55, 0.6] }, notches = -60 }
 only_the_picture = "the list rolls"
 evidence = [{ check = "S12.706", video = true }, { check = "G06.01", video = true }]
 
 [[journey.step]]
 do = "Scroll Videos back up"
-wheel = { over = { role = "window", at = [700, 500] }, notches = 60 }
+wheel = { over = { role = "window", at = [0.55, 0.6] }, notches = 60 }
 only_the_picture = "the list rolls"
 evidence = [{ check = "S12.706", video = true }, { check = "G06.01", video = true }]
 
@@ -59,19 +59,19 @@ evidence = [{ check = "G06.01", video = true }]
 
 [[journey.step]]
 do = "Scroll World"
-wheel = { over = { role = "window", at = [400, 500] }, notches = -30 }
+wheel = { over = { role = "window", at = [0.3, 0.6] }, notches = -30 }
 only_the_picture = "the list rolls"
 evidence = [{ check = "G06.01", video = true }]
 
 [[journey.step]]
 do = "Scroll World on"
-wheel = { over = { role = "window", at = [400, 500] }, notches = -60 }
+wheel = { over = { role = "window", at = [0.3, 0.6] }, notches = -60 }
 only_the_picture = "the list rolls"
 evidence = [{ check = "G06.01", video = true }]
 
 [[journey.step]]
 do = "Scroll World back up"
-wheel = { over = { role = "window", at = [400, 500] }, notches = 60 }
+wheel = { over = { role = "window", at = [0.3, 0.6] }, notches = 60 }
 only_the_picture = "the list rolls"
 evidence = [{ check = "G06.01", video = true }]
 
@@ -83,19 +83,19 @@ evidence = [{ check = "G06.01", video = true }]
 
 [[journey.step]]
 do = "Scroll Costs"
-wheel = { over = { role = "window", at = [700, 500] }, notches = -30 }
+wheel = { over = { role = "window", at = [0.55, 0.6] }, notches = -30 }
 only_the_picture = "the list rolls"
 evidence = [{ check = "G06.01", video = true }]
 
 [[journey.step]]
 do = "Scroll Costs on"
-wheel = { over = { role = "window", at = [700, 500] }, notches = -60 }
+wheel = { over = { role = "window", at = [0.55, 0.6] }, notches = -60 }
 only_the_picture = "the list rolls"
 evidence = [{ check = "G06.01", video = true }]
 
 [[journey.step]]
 do = "Scroll Costs back up"
-wheel = { over = { role = "window", at = [700, 500] }, notches = 60 }
+wheel = { over = { role = "window", at = [0.55, 0.6] }, notches = 60 }
 only_the_picture = "the list rolls"
 evidence = [{ check = "G06.01", video = true }]
 
@@ -113,6 +113,6 @@ evidence = [{ check = "G06.01", video = true }]
 
 [[journey.step]]
 do = "Scroll what it found"
-wheel = { over = { role = "window", at = [630, 250] }, notches = -10 }
+wheel = { over = { role = "window", at = [0.5, 0.3] }, notches = -10 }
 only_the_picture = "the list rolls"
 evidence = [{ check = "G06.01", video = true }]

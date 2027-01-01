@@ -523,7 +523,8 @@ sealed class Player(Run run, Stage stage, string evidenceTo, string harnessTo)
             Hand.Click(At(fill.Field));
             Thread.Sleep(100);
             Keys.Press("ctrl+a");
-            Hand.Type(stage.Fill(fill.Text));
+            if (stage.Fill(fill.Text) is { Length: > 0 } words) Hand.Type(words);
+            else Keys.Press("backspace");
         }
         else if (step.ChooseFile is { } file) Choose(stage.Fill(file).Replace('/', '\\'));
         else if (step.Resize is [var width, var height]) Resize(width, height);
