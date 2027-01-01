@@ -225,3 +225,11 @@ until = [
 evidence = [
     { check = "S12.438", expect = [{ field = { name = "What it is", role = "edit" }, holds = "Five steps, from the library to the ad itself." }] },
 ]
+
+[[journey.step]]
+do = "Show the rest of it"
+only_the_picture = "the place rolls"
+wheel = { over = { name = "What it is", role = "edit" }, notches = -4 }
+evidence = [
+    { check = "S12.438", expect = [{ field = { name = "What it is", role = "edit" }, holds = "Five steps, from the library to the ad itself." }] },
+]

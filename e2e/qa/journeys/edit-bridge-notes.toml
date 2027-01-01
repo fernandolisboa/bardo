@@ -382,6 +382,9 @@ fill = { field = { name = "Note for the model (optional)", above = { name = "Spl
 until = [
     { field = { name = "Note for the model (optional)", above = { name = "Split (S)", role = "button" }, role = "edit" }, is = "Slow pan to the Side, Steady" },
 ]
+evidence = [
+    { check = "S7.226", expect = [{ field = { name = "Note for the model (optional)", above = { name = "Split (S)", role = "button" }, role = "edit" }, is = "Slow pan to the Side, Steady" }] },
+]
 
 [[journey.step]]
 do = "Press “Make bridge”"
@@ -399,6 +402,7 @@ within = 60
 until = [{ query = "SELECT state FROM job WHERE kind='bridge_clip' ORDER BY rowid DESC LIMIT 1", is = "done" }]
 evidence = [
     { check = "Q1013.01", expect = [{ query = "SELECT note FROM bridge ORDER BY asked_at DESC LIMIT 1", is = "Slow pan to the Side, Steady" }, { asked = "kling-clip", times = 1 }] },
+    { check = "S7.226", expect = [{ query = "SELECT note FROM bridge ORDER BY asked_at DESC LIMIT 1", is = "Slow pan to the Side, Steady" }, { asked = "kling-clip", times = 1 }] },
 ]
 
 [[journey.step]]
@@ -406,6 +410,26 @@ do = "Roll to what became of it"
 only_the_picture = "what the bridge says shows"
 wheel = { over = { name = "Use on every cut", above = { name = "Split (S)", role = "button" }, role = "button" }, notches = -2 }
 evidence = [{ check = "Q1013.01" }]
+
+[[journey.step]]
+do = "Put the playhead near the end of Scene 1"
+click = { name = "Scene 1", role = "listitem", at = [0.8, 0.5] }
+until = [{ chosen = { name = "Scene 1", role = "listitem" } }]
+
+[[journey.step]]
+do = "Play over the cut"
+press = "space"
+until = [{ shows = { name = "Pause", role = "button" } }]
+
+[[journey.step]]
+do = "Let it play for 5 s"
+harness = ["wait", "5"]
+evidence = [{ check = "S7.226", video = true, since = 1 }]
+
+[[journey.step]]
+do = "Pause it"
+press = "space"
+until = [{ shows = { name = "Play", role = "button" } }]
 
 [[journey]]
 id = "note-left"

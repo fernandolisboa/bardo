@@ -37,6 +37,8 @@ mod look_at;
 mod manual;
 mod media;
 mod motion_guide;
+mod plants;
+mod review;
 mod sheets;
 mod shots;
 
@@ -52,8 +54,10 @@ const USAGE: &str = "usage: bardo-e2e <state | save-keys | save-app-credentials 
                      | capture <plan | prices | rehearse | run | gate | merge> \
                      | journeys <plan <out.json> <pass> <folder>... | report <folder>> \
                      | connect <network> \
+                     | review <deal <run> <out> | again <out> | tally <out> | score <out>> \
                      | look <theme> <style> <language> <size> | query <sql> | write <sql> | held \
-                     | file <list | aside | back | remove | copy | move | spoil | grow> … | disk <fill | free> … | models <aside | back> \
+                     | file <list | aside | back | remove | copy | move | spoil | grow> … | disk <fill | free> … \
+                     | windows-mode <light | dark> | wait <seconds> \
                      | measure <files> <folder> [<from>-<to>] | measure voices <files> <folder>>";
 
 /// The channel and account names `seed-channel` makes, which a diagnostic
@@ -99,6 +103,10 @@ fn main() -> anyhow::Result<()> {
     if command == "journeys" {
         return journeys::run(&args[1..]);
     }
+    // What the blind reviewers get and said: no Bardo opens.
+    if command == "review" {
+        return review::run(&args[1..]);
+    }
     // Reads or writes the database beside an open Bardo.
     let read = match (command.as_str(), &args[1..]) {
         ("query", [sql]) => Some(look_at::query(
@@ -120,7 +128,7 @@ fn main() -> anyhow::Result<()> {
     let beside = match (command.as_str(), &args[1..]) {
         ("file", words) => Some(files::file(words)?),
         ("disk", words) => Some(files::disk(words)?),
-        ("models", [what]) => Some(files::models(what)?),
+        ("windows-mode", [mode]) => Some(files::windows_mode(mode)?),
         ("wait", [seconds]) => {
             let seconds: f32 = seconds.parse().context("wait takes seconds")?;
             anyhow::ensure!(

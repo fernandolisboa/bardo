@@ -34,7 +34,7 @@ use crate::editor::{EditorEvent, EditorScreen};
 use crate::guide::{Begin, Guide, GuideEvent, GuideHooks};
 use crate::guide_screen::{AskBardo, GuideScreen, GuideScreenEvent, OpenGuide, TourThisScreen};
 use crate::highlights::HighlightsScreen;
-use crate::jobs::JobsPanel;
+use crate::jobs::{CloseJobs, JobsPanel};
 use crate::kit::{self, TextRoles as _, Tone};
 use crate::layout;
 use crate::leaving::{Away, ProjectGuard, RecordForm as _};
@@ -272,6 +272,10 @@ impl Shell {
                     });
                 },
             ),
+            cx.subscribe(&jobs, |this, _, _: &CloseJobs, cx| {
+                this.jobs_open = false;
+                cx.notify();
+            }),
             cx.subscribe_in(
                 &settings,
                 window,

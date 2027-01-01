@@ -40,9 +40,10 @@ TYPES = {
 }
 NICKS = {int(getattr(Atspi.Role, n)): n.lower().replace("_", "-") for n in dir(Atspi.Role) if n.isupper()}
 STATES = {n.lower(): int(getattr(Atspi.StateType, n)) for n in dir(Atspi.StateType) if n.isupper()}
-KEYS = {"enter": "Return", "escape": "Escape", "tab": "Tab", "space": "space", "backspace": "BackSpace", "delete": "Delete",
+KEYS = {"win": "super", "enter": "Return", "escape": "Escape", "tab": "Tab", "space": "space", "backspace": "BackSpace", "delete": "Delete",
         "pageup": "Prior", "pagedown": "Next", "end": "End", "home": "Home", "left": "Left", "up": "Up", "right": "Right", "down": "Down",
-        "+": "plus", "-": "minus", "/": "slash", ",": "comma", ".": "period", "?": "question"}
+        "+": "plus", "-": "minus", "/": "slash", ",": "comma", ".": "period", "?": "question",
+        "[": "bracketleft", "]": "bracketright"}
 
 
 class Stop(Exception):
@@ -52,7 +53,7 @@ class Stop(Exception):
 def words(target):
     if isinstance(target, str):
         return f"“{target}”"
-    what = f"“{target['name']}”" if target.get("name") is not None else f"“{target['starts']}…”" if target.get("starts") else "anything"
+    what = f"“{target['name']}”" if target.get("name") is not None else f"“{target['starts']}…”" if target.get("starts") else f"“…{target['contains']}…”" if target.get("contains") else "anything"
     role = f"{target['role']} " if target.get("role") else ""
     nth = f" number {target['nth']}" if target.get("nth") else ""
     within = f" in {words(target['within'])}" if target.get("within") else ""
@@ -182,6 +183,7 @@ def find(nodes, target):
     found = [node for node in among
              if (target.get("name") is None or node.name == target["name"])
              and (target.get("starts") is None or node.name.startswith(target["starts"]))
+             and (target.get("contains") is None or target["contains"] in node.name)
              and (target.get("role") is None or node.type.lower() == target["role"].lower())]
     if target.get("nth"):
         return found[target["nth"] - 1:target["nth"]]
@@ -269,14 +271,16 @@ class Player:
                         BARDO_QA_CASSETTES=str(self.cassettes), BARDO_QA_SECRETS=str(home / "secrets.json"), BARDO_MODELS_DIR=str(home / "models"))
 
     def _models(self):
-        """A link of the run's own, which `bardo-e2e models aside` takes away."""
-        link = self.home / "models"
-        link.unlink(missing_ok=True)
-        link.symlink_to(REPOSITORY / ".models")
+        """Links, so a journey that takes a model away takes it from itself alone."""
+        (self.home / "models").mkdir(exist_ok=True)
+        for model in (REPOSITORY / ".models").iterdir():
+            link = self.home / "models" / model.name
+            link.unlink(missing_ok=True)
+            link.symlink_to(model)
 
     def fill(self, text):
         places = {"{exports}": self.home / "Videos/Bardo", "{data}": self.home / "data/Bardo Dev", "{projects}": self.home / "Documents/Bardo Dev",
-                  "{work}": self.home / "work", "{repository}": REPOSITORY}
+                  "{work}": self.home / "work", "{models}": self.home / "models", "{repository}": REPOSITORY}
         for name, place in places.items():
             text = str(text).replace(name, str(place))
         return text
@@ -388,7 +392,7 @@ class Player:
         return changed
 
     def standing(self):
-        return {f"{node.type} “{node.name}” {node.state}" for node in self.nodes()}
+        return {f"{node.type} “{node.name}” {node.state}" for node in self.nodes() if node.type != "ToolTip"}
 
     # Acting
 

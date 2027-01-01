@@ -22,9 +22,9 @@
 use std::time::Duration;
 
 use bardo_domain::{
-    ApiKey, FigureRequest, GeneratedImage, ImageFormat, ImageGenerator, ImageModel, ImageModelRef,
-    ImageRequest, Metered, ModelName, Provider, ProviderFailure, ProviderFailureKind,
-    RetiredImageModel, draws_figure, model_takes,
+    ApiKey, FigureRequest, Figures, GeneratedImage, ImageFormat, ImageGenerator, ImageModel,
+    ImageModelRef, ImageRequest, Metered, ModelName, Provider, ProviderFailure,
+    ProviderFailureKind, RetiredImageModel, draws_figure, model_takes,
 };
 use base64::Engine as _;
 use serde_json::{Value, json};
@@ -89,7 +89,7 @@ pub fn image_models() -> Vec<ImageModel> {
             max_references: MAX_REFERENCES,
             // Only Nano Banana 3 answers with an alpha channel (Google's
             // image generation page, read on 2026-12-24).
-            see_through: model == IMAGE_MODEL,
+            figures: (model == IMAGE_MODEL).then_some(Figures::Compared),
         })
         .collect()
 }

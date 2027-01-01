@@ -489,8 +489,8 @@ pub use highlight_video::{
     VideoCredit,
 };
 pub use image::{
-    CurrentImageModel, FigureRequest, GeneratedImage, ImageFormat, ImageGenerator, ImageModel,
-    ImageModelRef, ImageRequest, ImageShape, ReferenceImage, RetiredImageModel,
+    CurrentImageModel, FigureRequest, Figures, GeneratedImage, ImageFormat, ImageGenerator,
+    ImageModel, ImageModelRef, ImageRequest, ImageShape, ReferenceImage, RetiredImageModel,
     current_image_model, draws_figure, image_declares_transparency, image_dimensions, model_takes,
     picture_model_in_force, shape_of,
 };

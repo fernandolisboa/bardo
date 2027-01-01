@@ -524,8 +524,11 @@ impl ProjectsScreen {
                     kit::Lead::NextStep,
                 )
                 .debug_selector(|| "render-start".into())
+                .taking_focus(&self.render_back)
                 .on_click(cx.listener(|this, _: &ClickEvent, _, cx| {
                     this.confirm_render = true;
+                    // This button goes away: the keyboard goes to the answer.
+                    this.render_answer.set(true);
                     cx.notify();
                 })),
             );
@@ -819,9 +822,11 @@ impl ProjectsScreen {
                             tr(bardo, Text::RenderConfirmBack),
                             kit::Rank::Quiet,
                         )
+                        .debug_selector(|| "render-confirm-back".into())
                         .on_click(cx.listener(
                             |this, _: &ClickEvent, _, cx| {
                                 this.confirm_render = false;
+                                this.render_back.set(true);
                                 cx.notify();
                             },
                         )),
@@ -832,6 +837,8 @@ impl ProjectsScreen {
                             tr(bardo, Text::RenderConfirm),
                             kit::Lead::Decision,
                         )
+                        .debug_selector(|| "render-confirm".into())
+                        .taking_focus(&self.render_answer)
                         .on_click(cx.listener(
                             |this, _: &ClickEvent, window, cx| {
                                 this.start_render(window, cx);

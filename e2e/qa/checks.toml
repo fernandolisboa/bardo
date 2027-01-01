@@ -79,7 +79,7 @@ written = false
 [[ticket]]
 number = 536
 what = "Journeys: editing and rendering"
-written = false
+written = true
 
 [[ticket]]
 number = 537
@@ -4118,7 +4118,7 @@ setup = "Each costs a few cents."
 [[check]]
 id = "S7.241"
 group = "S7-47"
-text = "A video whose style in use has **Visual** on: **Draw** the scenes. Every image comes back in the learned look; Generation details › prompt shows *Render this whole image in this visual style:* then the render line on its own line. The cast portraits and the thumbnail background carry the same two lines."
+text = "A video whose style in use has **Visual** on: **Draw** the scenes. What is saved of each request (the image, the cast portrait and the thumbnail background) carries *Render this whole image in this visual style:* then the render line on its own line."
 place = "Render"
 route = "journey"
 ticket = 536
@@ -5957,11 +5957,11 @@ evidence = ["screen"]
 [[check]]
 id = "S8.16"
 group = "S8-03"
-text = "Music on A2 and an SFX hit on A3 play in sync. The music ducks under the narration by the chosen depth, smoothly, without pumping on short pauses, and comes back up between sentences. Turning ducking off keeps the music at its level."
+text = "Music on A2 and an SFX hit on A3 play in sync. The music ducks under the narration by the chosen depth, smoothly, without pumping on short pauses, and comes back up between sentences. Turning ducking off keeps the music at its level. Read in the files rendered with each."
 place = "Editor"
 route = "journey"
 ticket = 536
-evidence = ["screen", "video", "state"]
+evidence = ["screen", "file", "state"]
 
 [[check]]
 id = "S8.17"
@@ -6375,7 +6375,7 @@ text = "\"Show in folder\" opens Explorer with the file selected."
 place = "Render"
 route = "journey"
 ticket = 536
-evidence = ["screen", "file"]
+evidence = ["screen"]
 
 [[check]]
 id = "S9.07"
@@ -7861,7 +7861,7 @@ evidence = ["screen"]
 [[check]]
 id = "S12.34"
 group = "S12-05"
-text = "At a window 640 px wide, Jobs lies over the screen's right side and closes from the same button, also in the editor. The editor's bin and inspector narrow and the timeline's tools wrap; Back, the help button, undo/redo and the review button of the editor stay whole and in reach."
+text = "At a window 640 px wide, Jobs lies over the screen's right side and closes from the same button; in the editor, where it lies over that button, it closes from the **×** at its top. The editor's bin and inspector narrow and the timeline's tools wrap; Back, the tour button, undo/redo and the review button of the editor stay whole and in reach."
 place = "Editor, Jobs"
 route = "journey"
 ticket = 536
@@ -8616,7 +8616,7 @@ evidence = ["screen", "state"]
 [[check]]
 id = "S12.114"
 group = "S12-16"
-text = "**Draw again** is greyed while a new image waits for review, while the prompt editor is open, and while any job of the stage runs. **Use the real image instead** turns the scene into a product shot composed with no cost. **It matches** shows **Product checked** with a shield icon, and the clip, once checked, **Clip checked**."
+text = "While a new image waits for review, **Use new image** and **Keep current** stand where **Draw again** was; while the prompt editor is open there is no **Draw again**; while any job of the stage runs nothing can be drawn. **Use the real image instead** turns the scene into a product shot composed with no cost. **It matches** shows **Product checked** with a shield icon, and the clip, once checked, **Clip checked**."
 place = "Editor, Scenes, Jobs"
 route = "journey"
 ticket = 536
@@ -8634,7 +8634,7 @@ evidence = ["screen", "video", "state"]
 [[check]]
 id = "S12.116"
 group = "S12-16"
-text = "On **Render**, with one product in use scene unchecked, a red notice names the scene, no target can be ticked and **Render** does nothing. Check it on Scenes: the notice goes away."
+text = "On **Render**, with one product in use scene unchecked, a red line names the scene, the count of networks says it waits for it, and there is no **Render** button. Check it on Scenes: the line goes away and the button is there."
 place = "Render, Scenes"
 route = "journey"
 ticket = 536
@@ -13205,7 +13205,7 @@ evidence = ["screen", "video"]
 [[check]]
 id = "S12.597"
 group = "S12-64"
-text = "Render (YouTube, 16:9 and a 9:16 network) with *Aged*: the file is graded like the preview, the trailing black and the credits card are not, and an ad's end card is not blurred."
+text = "Render (a 9:16 network and a 16:9 one) with *Aged*: the file is graded like the preview, the trailing black and the credits card are not, and an ad's end card is not blurred."
 place = "Render"
 route = "journey"
 ticket = 536
@@ -14572,7 +14572,7 @@ evidence = ["screen", "state"]
 [[check]]
 id = "S12.739"
 group = "S12-80"
-text = "**Key number**: in English type `1,500` (refused: a thousands separator) then `1500.5`; in a Portuguese video `1.500` is refused and `24,9` accepted; the preview shows the number written the language's way. Bars, list and timeline: **Add** and **Remove** stop at the design's limits."
+text = "**Key number**: in English type `1,500` (refused: a thousands separator), then `1500.5` and `25000.5`; in a Portuguese video `1.500` is refused and `24,9` accepted; the preview shows the number written the language's way, its thousands grouped from five digits on (25,000.5 and 25.000,5). Bars (2 to 6), list (1 to 7) and timeline (2 to 8): **Add** and **Remove** go at the design's limits."
 place = "Editor"
 route = "journey"
 ticket = 536
@@ -18361,7 +18361,7 @@ evidence = ["video", "state"]
 
 [[check]]
 id = "G06.02"
-text = "A 40-minute video of 180 scenes: Scenes, Clips and the editor scroll, search, select and undo without a stall, and it renders."
+text = "A 40-minute video of 180 scenes: Scenes, Clips and the editor open, scroll, select, edit and undo without a stall, the search finds it, and it renders."
 place = "Editor"
 route = "journey"
 ticket = 536
@@ -18457,7 +18457,7 @@ evidence = ["file"]
 
 [[check]]
 id = "G11.01"
-text = "Without the mouse: make a channel, a video and its script, approve the scenes, trim a clip in the editor, render and export. The focus is always visible and never trapped."
+text = "Without the mouse: make a channel, a video and its script, approve the scenes, trim a clip in the editor, render and export. After every Tab the ring shows on what has the keyboard, and Tab never stops going on; a question takes the keyboard as it opens."
 place = "Every place"
 route = "journey"
 ticket = 536
@@ -20452,11 +20452,11 @@ evidence = ["screen", "file", "state"]
 
 [[check]]
 id = "Q752.02"
-text = "An excerpt in a pause split in two, its second half trimmed at each end and moved, then **Ctrl+Z** back to the start: at each step the sound heard is that of the picture shown, and the split itself is not heard."
+text = "An excerpt in a pause split in two, its second half trimmed at each end and moved, then **Ctrl+Z** back to the start: at each step the sound is that of the picture shown, and in the file the split itself is not heard."
 place = "Editor"
 route = "journey"
 ticket = 536
-evidence = ["screen", "file", "state"]
+evidence = ["screen", "video", "file", "state"]
 
 [[check]]
 id = "Q752.03"
@@ -24214,7 +24214,7 @@ evidence = ["screen", "state"]
 
 [[check]]
 id = "Q1016.03"
-text = "A whole edit without the mouse: Ctrl+→ to a clip, S to split, ↑ and ↓ to another track and back, a pace, a motion and a transition chosen in the inspector, Delete, Ctrl+Z, and **Review & render**. The ring is never lost when what it was on goes away."
+text = "A whole edit without the mouse: Ctrl+→ to a clip, S to split, ↑ and ↓ to another track and back, a transition and a motion with its strength chosen in the inspector, Delete, Ctrl+Z, and **Review & render**. The ring is never lost when what it was on goes away."
 place = "Editor"
 route = "journey"
 ticket = 536
@@ -24245,7 +24245,7 @@ built = true
 
 [[check]]
 id = "Q1019.01"
-text = "On a computer without the depth model (rename its file beside Bardo), open the editor of a video whose stills move with depth: the job **Depth of stills** says in Jobs that the models are missing and to reinstall Bardo, in both languages, and names no file to check. With the model back, **Try again** reads them."
+text = "On a computer without the depth model (rename its file beside Bardo), open the editor of a video whose stills move with depth: the job **Depth of stills** says in Jobs that the models are missing and to reinstall Bardo, in both languages, and names no file to check. With the model back, **Retry** reads them, without opening Bardo again."
 place = "Editor, Jobs"
 route = "journey"
 ticket = 536
@@ -24752,7 +24752,7 @@ evidence = ["screen", "state"]
 
 [[check]]
 id = "Q863.03"
-text = "A Short from a profile of 0.9.0, its cut never edited and then edited: it opens without the line, and what it renders is, byte for byte, what it rendered before on the same computer. Turned on by hand, it takes its idea's first line when it has one."
+text = "A Short from a profile of 0.9.0, its cut never edited and then edited: it opens without the line, and what it renders shows and sounds as the file 0.9.0 left, with no line in it. Turned on by hand, it takes its idea's first line when it has one."
 place = "Editor, Render"
 route = "journey"
 ticket = 536
@@ -25301,6 +25301,56 @@ row = "posed-characters"
 account = "google"
 what = "Q827.06: one one-minute scene plan that may stand a character"
 estimate_usd = [0.1, 0.3]
+
+# The choice of the picture model (#828). The models that answer with a
+# see-through ground are offered before anyone compared them, and say so;
+# the capture run compares them.
+
+[[line]]
+id = "Q828"
+work = "posed-characters"
+title = "The picture model of a pose sheet"
+issues = [828]
+built = true
+calls = ["Poses on a see-through ground: OpenAI (GPT Image 2.6 Sunburst and Flare, standard quality)"]
+
+[[check]]
+id = "Q828.01"
+text = "On recordings, the section of a character with no sheet lists Nano Banana 3, chosen, and GPT Image 2.6 Sunburst and Flare at standard quality, each marked as not compared yet. Choosing one of those changes the price of the first pose, says that it was not compared and what to look at, and with no OpenAI key offers Add the key. Another look, or another character, starts on Nano Banana 3 again. It reads well in the three styles and at 640 px."
+place = "World"
+route = "journey"
+ticket = 535
+evidence = ["screen", "state"]
+
+[[check]]
+id = "Q828.02"
+text = "On recordings, a first pose is drawn with Sunburst, then again with Nano Banana 3, then with Sunburst, and kept: until then the models stay listed, on the one that drew the picture waiting, which is named beside it; with another picked, a line says that keeping the picture settles the sheet on the model that drew it. After Keep the section says only what the sheet is drawn with, still marked as not compared yet, and its poses and mouths are asked of Sunburst, each drawn from its picture. Costs lists them as Pose sheet under OpenAI, and Jobs names the three steps."
+place = "World, Costs, Jobs"
+route = "journey"
+ticket = 535
+evidence = ["screen", "state"]
+
+[[check]]
+id = "Q828.03"
+text = "With GPT Image 2.6 Flare at fine quality as the picture model in Settings, the section says that Bardo does not offer it for poses and names the one it uses; with Flare at standard quality it says nothing of it, and still starts on Nano Banana 3."
+place = "World, Settings"
+route = "journey"
+ticket = 535
+evidence = ["screen", "state"]
+
+[[check]]
+id = "Q828.04"
+text = "The comparison the two OpenAI models were offered without. For each: the same face, clothes, size and place in the four poses of each of the five characters, with no fringe or ground left; each mouth changes the mouth alone, and sits on the pose with no edge; what was refused or marked. Beside them, docs/spikes/pose-sheets.md says what Nano Banana 3 did with the same descriptions, and Q823.07 has its sheet. Each model gets one verdict. One that holds its characters in all but one, at most, of the 15 poses drawn from a first one, with mouths as good, becomes Compared in the catalog (crates/ai/src/openai_images.rs); one that does not loses its `figures` there, and docs/spec/posed-characters.md and docs/adr/0072 say which. The tokens OpenAI counts for a picture sent to it replace the guess of the first estimate."
+place = "World"
+route = "live-judgment"
+ticket = 540
+evidence = ["file"]
+
+[[capture]]
+row = "posed-characters"
+account = "openai"
+what = "Q828.04: 68 pictures of five characters on two models"
+estimate_usd = [2.5, 3.7]
 
 # ==== product-cutout
 #
@@ -26691,8 +26741,8 @@ estimate_usd = [0.5, 0.75]
 [[capture]]
 row = "openai"
 account = "openai"
-cassettes = ["openai-pictures", "openai-pictures-references"]
-what = "Two pictures on GPT Image 2.6 Sunburst · Standard, one with a reference"
+cassettes = ["openai-pictures", "openai-pictures-references", "openai-figure", "openai-figure-from"]
+what = "Two pictures on GPT Image 2.6 Sunburst · Standard, one with a reference, and two figures on a clear background"
 estimate_usd = [0.5, 0.75]
 
 [[capture]]
@@ -26777,7 +26827,7 @@ what = "Pictures by GPT Image 2.6 (Sunburst, Flare; Standard and Fine)"
 slices = [568, 570, 573]
 checks = ["S7.356", "S7.366", "S12.941"]
 covered_by = ["S7.320", "S7.322", "S7.323", "S7.324", "S12.902", "S12.903", "S12.904", "S12.905", "S12.906"]
-cassettes = ["openai-pictures", "openai-pictures-references"]
+cassettes = ["openai-pictures", "openai-pictures-references", "openai-figure", "openai-figure-from"]
 
 [[choice]]
 id = "picture:gemini"

@@ -253,7 +253,7 @@ until = [{ shows = { name = "Pause", role = "button" } }]
 [[journey.step]]
 do = "Let it play for 2.5 s"
 harness = ["wait", "2.5"]
-evidence = [{ check = "S8.21", expect = [{ shows = { name = "Pause", role = "button" } }] }]
+evidence = [{ check = "S8.21", video = true, expect = [{ shows = { name = "Pause", role = "button" } }], since = 1 }]
 
 [[journey.step]]
 do = "Pause it"

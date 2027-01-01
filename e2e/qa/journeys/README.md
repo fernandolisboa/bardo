@@ -2,7 +2,7 @@
 
 A journey is what a user does with Bardo to see one thing work, written as steps in a TOML file. The AI QA (`docs/spec/ai-qa.md`) plays it on a Windows runner against the installed QA build, with real mouse and keyboard input and every provider answered from recordings (`../cassettes/`), and keeps evidence for the checks each step names.
 
-Files here are played by every pass (a push to `qa/pass-N`) and by a pull request that changes them. `../runner/` has the same format and proves the runner itself; its checks (`R.01`…) are not in the catalog. `.github/workflows/qa.yml` is the workflow, `e2e/windows/qa.ps1` one job of it, `crates/e2e/qa-runner` the runner.
+Files here are played by every pass (a push to `qa/pass-N`) and by a pull request that changes them. `../runner/` has the same format and proves the runner itself; its checks (`R.01`…) are not in the catalog. `../calibration/` has it too, with defects put in on purpose to try the reviewers on (`K.01`…). `.github/workflows/qa.yml` is the workflow, `e2e/windows/qa.ps1` one job of it, `crates/e2e/qa-runner` the runner.
 
 ## A file
 
@@ -27,7 +27,7 @@ evidence = [{ check = "S12.682", look = true }]
 
 | Key of the file | What it does |
 | --- | --- |
-| `every_look` | `false` for journeys whose result no look changes (a paid call, a render): they run once, in a look that moves on with the file. Otherwise each runs in a light, a dark, a terminal and a high contrast theme, the interface styles turned over them. |
+| `every_look` | `false` for journeys whose result no look changes (a paid call, a render): they run once, in a look that moves on with the file and the pass, so they have to work in all three interface styles (`play.sh --pass 1` and `--pass 2` play the other two). Otherwise each runs in a light, a dark, a terminal and a high contrast theme, the interface styles turned over them. |
 | `window` | `width`, `height` (inner pixels at 100%, 1000 × 700 unless told; times the scale it must fit in 1920 × 1080), `scale` (Windows' display scale, up to 175) and `keyboard` (a layout's id: `00010416` is ABNT2). |
 | `minutes` | How long a run takes, where its steps do not tell (a long render): 40 at most, a job's share. |
 | `leave_offers` | `true` leaves the tour's offer on screen; the runner puts it away otherwise. |
@@ -67,7 +67,7 @@ At most one action, then what it brings about:
 | `closed = true` | Bardo ended by itself, with no error |
 | `window` | Windows has the window so: `"maximized"`, `"minimized"`, `"half"` of the screen, `"moved"` since the step began, or its inner size at 100% (`"640x600"`) |
 
-Paths take `{exports}`, `{projects}`, `{data}`, `{work}` (an empty folder for the run) and `{repository}`, `*` in the last piece and `**/` before it.
+Paths take `{exports}`, `{projects}`, `{data}`, `{work}` (an empty folder for the run), `{models}` (the vision models beside Bardo; take one away with `file aside` to `{models}-aside`, which the next stage puts back if the journey stops) and `{repository}`, `*` in the last piece and `**/` before it.
 
 `only_in` and `not_in` keep a step to looks: `light`, `dark`, `terminal`, `contrast`, `bancada`, `palco`, `caderno`, `en-US`, `pt-BR`, `narrow`.
 
@@ -75,7 +75,7 @@ Paths take `{exports}`, `{projects}`, `{data}`, `{work}` (an empty folder for th
 
 A name, or `{ name, role, within, above, nth, at }`; it must be the only one, or the runner stops and says how many there are.
 
-- `name` is the whole name in en-US, `starts` its start (`"Draw again · about "`, whose price moves), which needs a `pt` where the journey runs in pt-BR. There the name is looked up in `crates/app/locales`, values included; a user's own words stay. Where a text has two translations the plan asks which: give it as `pt`.
+- `name` is the whole name in en-US, `starts` its start (`"Draw again · about "`, whose price moves) and `contains` a part of it (`" more: "`, whose number moves), which need a `pt` where the journey runs in pt-BR. There the name is looked up in `crates/app/locales`, values included; a user's own words stay. Where a text has two translations the plan asks which: give it as `pt`.
 - `role` is UI Automation's: `button`, `tabitem`, `edit`, `listitem`, `checkbox`, `combobox`, `group`, `text`…
 - `within` is the card or dialog it is in, another target.
 - `above` is the control right under the panel it scrolls in (the editor's *Split (S)*, under the inspector): the tree also places what a panel hides, so without it the click may land on what lies below.
@@ -100,6 +100,7 @@ Reviewers get `qa-evidence`: nothing in it, names included, says what the harnes
 ## Traps
 
 - Esc in a search with text empties it; a second one closes it.
+- High contrast draws in Windows' own font, which the local player does not have: how many facts a header puts away, or whether a button keeps its label, may differ there. Name the part that stays, or give the window more room.
 - A picture shows what is on screen, not all that is in the tree: `hover` what it has to show, which rolls it into view.
 - "Save changes" on a product already used asks again ("Save anyway").
 - The search's button and its field have the same name: tell them apart by `role`.
@@ -123,6 +124,26 @@ Reviewers get `qa-evidence`: nothing in it, names included, says what the harnes
 - The notices of a video open with *See all*, or *Details* when there is one alone.
 - A `hides` proves something only for what was there: show it first, in the same journey.
 
+## Where a journey of the editor starts, and what happens beside Bardo
+
+`prepare` may run `["stage", <name>]` on the showcase, then `["proxies"]` and `["wait-jobs"]`. The editor's are `clips`, `pacing`, `hours` (forty minutes in 180 scenes), `depth`, `excerpts`, `map`, `films` (files to import), `ad`, `speaker`, `ahead` and `opening`; what each leaves is said above its function in `crates/e2e/src/seed/stage.rs`. Data of an older Bardo is in `e2e/qa/profiles`.
+
+These `harness` commands work with Bardo open:
+
+| Command | What it does |
+|---|---|
+| `file aside <files> <folder>`, `file back <folder>` | puts files out of reach, and back where they were |
+| `file remove`, `copy`, `move`, `spoil`, `grow` | deletes files, copies one over another or to a new name, moves a folder, makes files unreadable, makes them larger |
+| `disk fill <file> <MB>`, `disk free <file>` | leaves that much room on the file's drive, and gives it back; with `0` it keeps taking what is freed |
+| `measure <files> <folder> [<from>-<to>]` | writes frames, a picture and figures of the sound of each file, for `files` of the evidence |
+| `write <sql>` | changes a row; it fails where none changes |
+| `wait <seconds>` | lets a player play |
+| `windows-mode <light \| dark>` | Windows' own mode, for a theme that follows it; Windows only |
+
+- On a full disk Bardo cannot record how a job ended: wait for *No jobs in progress* and read the picture, not a `query`.
+- After an edit Render ticks every network again; after a render only those with no current file.
+- The ring of the keyboard is not in the tree: a `press = "tab"` says `only_the_picture`, and its picture proves it.
+
 ## Where a journey of a highlight starts
 
 `prepare` runs `["stage", <name>]` on the showcase, then `["proxies"]` and `["wait-jobs"]`. Each makes its own film, with faces that Bardo's models find and voices that are tones, one pitch a person, so that a file's sound can be told apart:
@@ -138,7 +159,7 @@ Reviewers get `qa-evidence`: nothing in it, names included, says what the harnes
 | `sync` | a flash and a clap at every second, in H.264, HEVC and VP9, one with a variable frame rate and one whose sound starts late |
 | `films` | films and sounds to import |
 
-They leave the channel with every option off, as its last batch; `["write", "DELETE FROM highlight_last_options"]` after them is a channel with no batch yet. `write <sql>` needs Bardo closed and fails where no row changes. `connect <network>` signs an account in. `file list <pattern> <file>` writes what a folder holds, and `measure voices <files> <folder>` compares voices of one length, sample by sample. What the providers answer about these films is `e2e/qa/cassettes/answers/night_shift.py`.
+They leave the channel with every option off, as its last batch; `["write", "DELETE FROM highlight_last_options"]` after them is a channel with no batch yet. `connect <network>` signs an account in. `file list <pattern> <file>` writes what a folder holds, and `measure voices <files> <folder>` compares voices of one length, sample by sample. What the providers answer about these films is `e2e/qa/cassettes/answers/night_shift.py`.
 
 - Going back from the editor lands on *Render* of a video opened straight into it, and on *Highlight* once that stage was open.
 - Over the editor the search lists no other video: go back first.
@@ -147,7 +168,6 @@ They leave the channel with every option off, as its last batch; `["write", "DEL
 - The preview draws a moment after the click that changed it. Take its picture on a step of its own, `harness = ["wait", "1"]`, or it shows the cut as it was.
 - A video's folder holds only the start of a long title, so a pattern of its files does too: `{projects}/**/The night the dish h*/render-youtube.mp4`.
 - After a render, *Render* has the network that is done unticked: tick it to make its file again.
-- `models aside` leaves the computer without the models that find faces; the next file has them back.
 - Videos that Bardo 0.9.0 made and rendered: [`profiles`](../profiles/README.md).
 
 ## How much fits

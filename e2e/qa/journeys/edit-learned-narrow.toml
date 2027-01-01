@@ -1,0 +1,126 @@
+about = "The learned look in a window of 640 x 600, in every look: the warning of Visual, the style's sections and the card of another line"
+seed = "showcase"
+window = { width = 640, height = 600 }
+prepare = [["save-keys"], ["stage", "opening"], ["proxies"], ["wait-jobs"]]
+cassettes = ["gemini-pictures-nano-banana-3:20"]
+minutes = 10
+
+[[journey]]
+id = "learned-narrow"
+about = "The warning when Visual is switched, the two wells side by side or one under the other, and the card with its buttons"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “How long a signal last”"
+type = "How long a signal last"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "How long a signal last" },
+    { shows = { name = "How long a signal lasts", role = "text" } },
+]
+
+[[journey.step]]
+do = "Open “How long a signal lasts”"
+click = { name = "How long a signal lasts", role = "text" }
+until = [
+    { hides = { name = "Search or go to…", role = "edit" } },
+    { shows = { starts = "Edit · ", pt = "Edição · ", role = "tabitem" } },
+]
+
+[[journey.step]]
+do = "Open the video's settings"
+click = { name = "Edit", pt = "Editar", role = "button", nth = 1 }
+until = [{ shows = { name = "Change", pt = "Alterar", role = "button" } }]
+
+[[journey.step]]
+do = "Change its style"
+click = { name = "Change", pt = "Alterar", role = "button" }
+until = [{ shows = { name = "Visual", role = "checkbox" } }]
+
+[[journey.step]]
+do = "Switch Visual on"
+click = { name = "Visual", role = "checkbox" }
+until = [{ chosen = { name = "Visual", role = "checkbox" } }]
+evidence = [{ check = "S12.485", look = true }]
+
+[[journey.step]]
+do = "Bring the warning in sight"
+only_the_picture = "the dialog rolls to the buttons"
+hover = { name = "Save", pt = "Salvar", role = "button", nth = 1 }
+evidence = [{ check = "S12.485", look = true }]
+
+[[journey.step]]
+do = "Save it"
+click = { name = "Save", pt = "Salvar", role = "button", nth = 1 }
+until = [{ off = { name = "Save", pt = "Salvar", role = "button", nth = 1 } }]
+
+[[journey.step]]
+do = "Close the settings"
+click = { name = "Close", pt = "Fechar", role = "button" }
+until = [{ hides = { name = "Visual", role = "checkbox" } }]
+
+[[journey.step]]
+do = "Open its Scenes"
+click = { starts = "Scenes · ", pt = "Cenas · ", role = "tabitem" }
+until = [{ chosen = { starts = "Scenes · ", pt = "Cenas · ", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Show its notices"
+click = { name = "See all", role = "button" }
+until = [{ shows = { starts = "Draw them again", pt = "Desenhar todas de novo", role = "button" } }]
+
+[[journey.step]]
+do = "Draw them again"
+click = { starts = "Draw them again", pt = "Desenhar todas de novo", role = "button" }
+within = 60
+until = [
+    { query = "SELECT count(*) FROM scene s JOIN scene_plan p ON p.id=s.plan_id WHERE p.project_id=(SELECT id FROM video_project WHERE title='How long a signal lasts') AND s.pending_file IS NOT NULL", is = "3" },
+]
+
+[[journey.step]]
+do = "Open the navigation"
+only_in = ["caderno"]
+click = { name = "Open the navigation", role = "button" }
+until = [{ shows = { name = "Close the navigation", role = "button" } }]
+
+[[journey.step]]
+do = "Open Styles"
+click = { name = "Styles", role = "tabitem" }
+until = [{ shows = { name = "Item actions", role = "button" } }]
+
+[[journey.step]]
+do = "Accept the line Bardo wrote"
+click = { name = "Accept", pt = "Aceitar", role = "button", nth = 1 }
+until = [{ shows = { name = "Save the new line", role = "button" } }]
+evidence = [{ check = "S12.485", look = true }]
+
+[[journey.step]]
+do = "Bring its buttons in sight"
+not_in = ["palco"]
+only_the_picture = "the page rolls to the card's buttons"
+hover = { name = "Save the new line", role = "button" }
+
+[[journey.step]]
+do = "Bring its buttons in sight"
+only_in = ["narrow"]
+only_the_picture = "the page rolls to the card's buttons"
+hover = { name = "Save the new line", role = "button" }
+
+[[journey.step]]
+do = "Let it play for 1 s"
+harness = ["wait", "1"]
+evidence = [{ check = "S12.485", look = true }]
+
+[[journey.step]]
+do = "Put it away"
+click = { name = "Cancel", pt = "Cancelar", role = "button" }
+until = [{ hides = { name = "Save the new line", role = "button" } }]
+
+[[journey.step]]
+do = "Bring Visual in sight"
+only_the_picture = "the page rolls to the sections"
+wheel = { over = { name = "Pacing", role = "edit" }, notches = -1 }
+evidence = [{ check = "S12.485", look = true }]

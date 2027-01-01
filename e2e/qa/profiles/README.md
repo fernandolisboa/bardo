@@ -21,6 +21,11 @@ and the command after it brings the database up to date. For a journey about
 the update itself, leave `now` out: Bardo puts the backup in place when it
 opens. See `journeys/highlight-edit-before.toml`.
 
+The probe rendered for YouTube, 9:16, is beside it: `render-youtube.mp4`, a
+file of that version too, kept out of the backup so that the other journeys
+start with one file a video. `journeys/render-before.toml` puts it in the
+video's folder and writes the row 0.9.0 wrote for it.
+
 ## Making it again
 
 Only if the file is lost: what it holds must come from the old version, so it

@@ -87,7 +87,7 @@ bardo = "close"
 
 [[journey.step]]
 do = "Lose the models"
-harness = ["models", "aside"]
+harness = ["file", "aside", "{models}/*.onnx", "{work}/aside"]
 
 [[journey.step]]
 do = "Open Bardo"
@@ -165,3 +165,7 @@ until = [{ chosen = { name = "Custom", role = "radiobutton" } }]
 do = "Let the picture catch up"
 harness = ["wait", "1"]
 evidence = [{ check = "Q710.03" }]
+
+[[journey.step]]
+do = "Put the models back"
+harness = ["file", "back", "{work}/aside"]

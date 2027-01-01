@@ -18,8 +18,8 @@ use gpui_kit::component::select::SelectEvent;
 use gpui_kit::component::{ActiveTheme as _, IconName, StyledExt as _, h_flex, v_flex};
 use gpui_kit::prelude::*;
 use gpui_kit::{
-    AnyElement, App, ClickEvent, Entity, ScrollHandle, SharedString, Subscription, Task, Window,
-    div,
+    AnyElement, App, ClickEvent, Entity, EventEmitter, ScrollHandle, SharedString, Subscription,
+    Task, Window, div,
 };
 
 use crate::appearance::look;
@@ -810,6 +810,11 @@ impl JobsPanel {
     }
 }
 
+/// The panel's own close button was pressed.
+pub struct CloseJobs;
+
+impl EventEmitter<CloseJobs> for JobsPanel {}
+
 impl Render for JobsPanel {
     fn render(&mut self, _window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let groups = std::mem::take(&mut self.groups);
@@ -871,20 +876,39 @@ impl Render for JobsPanel {
             .border_color(theme.border)
             // Where the title and the tour do not fit on one line, the
             // tour goes under the title, inside the panel's padding (#636).
+            // In a narrow window the panel lies over what opened it, so it
+            // closes from here too.
             .child(
                 h_flex()
                     .p_3()
                     .gap_2()
-                    .flex_wrap()
-                    .justify_between()
+                    .items_start()
                     .child(
-                        div()
+                        h_flex()
+                            .flex_1()
                             .min_w_0()
-                            .text_heading()
-                            .font_semibold()
-                            .child(tr(bardo, Text::JobsTitle)),
+                            .gap_2()
+                            .flex_wrap()
+                            .justify_between()
+                            .child(
+                                div()
+                                    .min_w_0()
+                                    .text_heading()
+                                    .font_semibold()
+                                    .child(tr(bardo, Text::JobsTitle)),
+                            )
+                            .children(guide::panel_tour(bardo, has_jobs, cx)),
                     )
-                    .children(guide::panel_tour(bardo, has_jobs, cx)),
+                    .child(
+                        kit::icon_button(
+                            "jobs-close",
+                            IconName::Close,
+                            tr(bardo, Text::JobsClose),
+                            kit::Rank::Quiet,
+                        )
+                        .with_button(|button| button.debug_selector(|| "jobs-close".into()))
+                        .on_click(cx.listener(|_, _, _, cx| cx.emit(CloseJobs))),
+                    ),
             )
             .child(
                 v_flex()
