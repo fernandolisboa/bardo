@@ -1,0 +1,483 @@
+# A performed take on Seedance 2.5 Video Edit (BytePlus ModelArk), from its
+# test to its final, then one refused, one whose answer is lost and the files
+# that are due; and a narrator who appears as a photo. The recordings are
+# `../recordings/short.mp4` and, at 23.976 frames a second,
+# `../recordings/short-film-rate.mp4`.
+about = "A performed take on BytePlus ModelArk"
+seed = "empty"
+prepare = [["save-keys"], ["seed-capture"]]
+every_look = false
+window = { width = 1400, height = 960 }
+minutes = 40
+cassettes = [
+    "elevenlabs-capture-short:2",
+    "claude-take-prompt:2",
+    "byteplus-take-test:1",
+    "byteplus-take-draft:1",
+    "byteplus-take-final:1",
+    "byteplus-take-refused:1",
+    "byteplus-take-lost:1",
+    "byteplus-staged-deleted:1",
+]
+
+[[journey]]
+id = "take-test"
+about = "Brings a recording to its first draft: control video, prompt, test"
+
+[[journey.step]]
+do = "Open Videos"
+click = { name = "Videos", role = "tabitem" }
+until = [{ shows = { name = "New video", role = "button" } }]
+
+[[journey.step]]
+do = "Open the video"
+click = { name = "One quiet light", role = "button" }
+until = [{ shows = { name = "Import capture", role = "button" } }]
+
+[[journey.step]]
+do = "Ask for a file"
+click = { name = "Import capture", role = "button" }
+only_the_picture = "Windows' own file window opens over it"
+
+[[journey.step]]
+do = "Choose the recording"
+choose_file = "{repository}/e2e/qa/recordings/short.mp4"
+within = 30
+until = [{ shows = { name = "This recording shows only me.", role = "checkbox" } }]
+
+[[journey.step]]
+do = "Say who it shows"
+click = { name = "This recording shows only me.", role = "checkbox" }
+until = [{ chosen = { name = "This recording shows only me.", role = "checkbox" } }]
+
+[[journey.step]]
+do = "Import it"
+click = { starts = "Import this capture", role = "button" }
+within = 180
+until = [
+    { asked = "elevenlabs-capture-short", times = 1 },
+    { query = "SELECT state FROM job WHERE kind = 'capture' ORDER BY rowid DESC LIMIT 1", is = "done" },
+    { shows = { name = "Capture · 1 take", role = "tabitem" } },
+]
+
+[[journey.step]]
+do = "Open Capture"
+click = { name = "Capture · 1 take", role = "tabitem" }
+until = [{ shows = { name = "Take 1", role = "group" } }]
+
+[[journey.step]]
+do = "Wait for its control video"
+within = 600
+until = [{ shows = { name = "Approve", role = "button", within = { name = "Take 1", role = "group" } } }]
+
+[[journey.step]]
+do = "Approve it"
+click = { name = "Approve", role = "button", within = { name = "Take 1", role = "group" } }
+until = [{ shows = { starts = "Write prompt", role = "button", within = { name = "Take 1", role = "group" } } }]
+
+[[journey.step]]
+do = "Have its prompt written"
+click = { starts = "Write prompt", role = "button", within = { name = "Take 1", role = "group" } }
+within = 60
+until = [
+    { asked = "claude-take-prompt", times = 1 },
+    { shows = { starts = "Make test take (take 1)", role = "button" } },
+]
+
+[[journey.step]]
+do = "Make the test"
+click = { starts = "Make test take (take 1)", role = "button" }
+within = 120
+until = [
+    { asked = "byteplus-take-test", times = 1 },
+    { query = "SELECT state FROM job WHERE kind = 'performed_take' ORDER BY rowid DESC LIMIT 1", is = "done" },
+    { shows = { name = "Approve test", role = "button" } },
+]
+evidence = [
+    { check = "S14.66", expect = [{ query = "SELECT count(*) FROM take_result WHERE step = 'test'", is = "1" }] },
+]
+
+[[journey.step]]
+do = "Approve it"
+click = { name = "Approve test", role = "button" }
+until = [
+    { query = "SELECT count(*) FROM take_result WHERE step = 'test' AND accepted_at IS NOT NULL", is = "1" },
+    { hides = { name = "Approve test", role = "button" } },
+]
+
+[[journey]]
+id = "take-draft-final"
+about = "Makes the draft, approves it and makes its final"
+
+[[journey.step]]
+do = "Open Videos"
+click = { name = "Videos", role = "tabitem" }
+until = [{ shows = { name = "New video", role = "button" } }]
+
+[[journey.step]]
+do = "Open the video"
+click = { name = "One quiet light", role = "button" }
+until = [{ shows = { starts = "Capture · ", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open Capture"
+click = { starts = "Capture · ", role = "tabitem" }
+until = [{ shows = { name = "Take 1", role = "group" } }]
+
+[[journey.step]]
+do = "Make the draft"
+click = { starts = "Make draft", role = "button", within = { name = "Take 1", role = "group" } }
+within = 120
+until = [
+    { asked = "byteplus-take-draft", times = 1 },
+    { query = "SELECT state FROM job WHERE kind = 'performed_take' ORDER BY rowid DESC LIMIT 1", is = "done" },
+    { shows = { name = "Approve draft", role = "button", within = { name = "Take 1", role = "group" } } },
+]
+evidence = [
+    { check = "S14.65", video = true, since = 1, expect = [
+        { query = "SELECT CAST(round((r.deadline - min(s.staged_at)) / 86400000.0) AS INTEGER) FROM take_result r, take_staging s WHERE r.step = 'draft' AND s.released_at IS NULL", is = "7" },
+    ] },
+    { check = "S14.66", expect = [{ query = "SELECT count(*) FROM take_result WHERE step = 'draft'", is = "1" }] },
+]
+
+[[journey.step]]
+do = "Play it"
+click = { name = "Play draft", role = "button", within = { name = "Take 1", role = "group" } }
+only_the_picture = "the draft plays"
+evidence = [{ check = "S14.65", video = true, files = ["{projects}/**/*draft*.mp4"] }]
+
+[[journey.step]]
+do = "Approve it"
+click = { name = "Approve draft", role = "button", within = { name = "Take 1", role = "group" } }
+until = [{ shows = { starts = "Make final", role = "button", within = { name = "Take 1", role = "group" } } }]
+
+[[journey.step]]
+do = "See what the final is said to cost"
+hover = { starts = "Make final", role = "button", within = { name = "Take 1", role = "group" } }
+only_the_picture = "the highlight under the pointer"
+evidence = [{ check = "S14.68" }]
+
+[[journey.step]]
+do = "Make the final"
+click = { starts = "Make final", role = "button", within = { name = "Take 1", role = "group" } }
+within = 120
+until = [
+    { asked = "byteplus-take-final", times = 1 },
+    { query = "SELECT state FROM job WHERE kind = 'performed_take' ORDER BY rowid DESC LIMIT 1", is = "done" },
+    { shows = { name = "Play final", role = "button", within = { name = "Take 1", role = "group" } } },
+]
+evidence = [{ check = "S14.68" }]
+
+[[journey.step]]
+do = "Open Costs"
+click = { name = "Costs", role = "tabitem" }
+until = [{ chosen = { name = "Costs", role = "tabitem" } }]
+evidence = [
+    { check = "S14.68", expect = [
+        { query = "SELECT count(*) FROM cost_record WHERE provider = 'byteplus' AND amount_micros > 0", is = "3" },
+    ] },
+]
+
+[[journey]]
+id = "take-refused"
+about = "Has a draft refused, then one whose answer is lost"
+
+[[journey.step]]
+do = "Open Videos"
+click = { name = "Videos", role = "tabitem" }
+until = [{ shows = { name = "New video", role = "button" } }]
+
+[[journey.step]]
+do = "Open the video"
+click = { name = "One quiet light", role = "button" }
+until = [{ shows = { starts = "Capture · ", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open Capture"
+click = { starts = "Capture · ", role = "tabitem" }
+until = [{ shows = { name = "Take 1", role = "group" } }]
+
+[[journey.step]]
+do = "Make another draft"
+click = { starts = "Regenerate draft", role = "button", within = { name = "Take 1", role = "group" } }
+within = 120
+until = [
+    { asked = "byteplus-take-refused", times = 1 },
+    { query = "SELECT state FROM job WHERE kind = 'performed_take' ORDER BY rowid DESC LIMIT 1", is = "failed" },
+    { query = "SELECT count(*) FROM take_staging WHERE released_at IS NULL", is = "0" },
+]
+evidence = [
+    { check = "S14.69", video = true, since = 1, expect = [
+        { query = "SELECT count(*) FROM take_staging WHERE released_at IS NULL", is = "0" },
+    ] },
+]
+
+[[journey.step]]
+do = "Make one more: its answer does not come"
+click = { starts = "Regenerate draft", role = "button", within = { name = "Take 1", role = "group" } }
+within = 30
+until = [
+    { asked = "byteplus-take-lost", times = 1 },
+    { shows = { name = "Stop waiting", role = "button", within = { name = "Take 1", role = "group" } } },
+]
+
+[[journey.step]]
+do = "Stop waiting for it"
+click = { name = "Stop waiting", role = "button", within = { name = "Take 1", role = "group" } }
+until = [{ shows = { name = "Check again", role = "button", within = { name = "Take 1", role = "group" } } }]
+evidence = [{ check = "S14.70" }]
+
+[[journey.step]]
+do = "Check again"
+click = { name = "Check again", role = "button", within = { name = "Take 1", role = "group" } }
+within = 120
+until = [
+    { query = "SELECT state FROM job WHERE kind = 'performed_take' ORDER BY rowid DESC LIMIT 1", is = "done" },
+    { shows = { name = "Approve draft", role = "button", within = { name = "Take 1", role = "group" } } },
+]
+evidence = [
+    { check = "S14.70", video = true, since = 2, expect = [
+        { asked = "byteplus-take-lost", times = 1 },
+        { query = "SELECT count(*) FROM job WHERE kind = 'performed_take'", is = "5" },
+    ] },
+]
+
+[[journey]]
+id = "take-files-due"
+about = "Opens Bardo after the files of a take are due"
+
+[[journey.step]]
+do = "Close Bardo"
+bardo = "close"
+
+[[journey.step]]
+do = "Let their seven days pass"
+harness = ["expire-staged"]
+
+[[journey.step]]
+do = "Open it again"
+bardo = "open"
+within = 60
+until = [
+    { asked = "byteplus-staged-deleted", times = 1 },
+    { query = "SELECT state FROM job WHERE kind = 'staging_cleanup' ORDER BY rowid DESC LIMIT 1", is = "done" },
+]
+
+[[journey.step]]
+do = "Open Jobs"
+click = { name = "Jobs", role = "tabitem" }
+until = [{ chosen = { name = "Jobs", role = "tabitem" } }]
+evidence = [
+    { check = "S14.71", expect = [
+        { query = "SELECT state FROM job WHERE kind = 'staging_cleanup' ORDER BY rowid DESC LIMIT 1", is = "done" },
+        { query = "SELECT count(*) FROM take_staging", is = "0" },
+    ] },
+]
+
+[[journey]]
+id = "take-photo"
+about = "Gives the narrator a photo as the look: no take without the verified likeness"
+
+[[journey.step]]
+do = "Open Narrators"
+click = { name = "Narrators", role = "tabitem" }
+until = [{ shows = { name = "Presenter", role = "listitem" } }]
+
+[[journey.step]]
+do = "Choose the narrator"
+click = { name = "Presenter", role = "listitem" }
+until = [{ chosen = { name = "Presenter", role = "listitem" } }]
+
+[[journey.step]]
+do = "Ask to import a photo"
+click = { name = "Import a photo of me…", role = "button" }
+until = [{ shows = { name = "This photo shows me, and only me", role = "checkbox" } }]
+
+[[journey.step]]
+do = "Say who it shows"
+click = { name = "This photo shows me, and only me", role = "checkbox" }
+until = [{ chosen = { name = "This photo shows me, and only me", role = "checkbox" } }]
+
+[[journey.step]]
+do = "Ask for a file"
+click = { name = "Choose photo…", role = "button" }
+only_the_picture = "Windows' own file window opens over it"
+
+[[journey.step]]
+do = "Choose the photo"
+choose_file = "{repository}/e2e/qa/recordings/portrait.jpg"
+within = 30
+until = [{ query = "SELECT count(*) FROM persona_look", is = "2" }, { shows = { name = "Asset id", role = "edit" } }]
+
+[[journey.step]]
+do = "Open Videos"
+click = { name = "Videos", role = "tabitem" }
+until = [{ shows = { name = "New video", role = "button" } }]
+
+[[journey.step]]
+do = "Open the video"
+click = { name = "A light of my own", role = "button" }
+until = [{ shows = { name = "Import capture", role = "button" } }]
+
+[[journey.step]]
+do = "Ask for a file"
+click = { name = "Import capture", role = "button" }
+only_the_picture = "Windows' own file window opens over it"
+
+[[journey.step]]
+do = "Choose the recording"
+choose_file = "{repository}/e2e/qa/recordings/short-film-rate.mp4"
+within = 30
+until = [{ shows = { name = "This recording shows only me.", role = "checkbox" } }]
+
+[[journey.step]]
+do = "Say who it shows"
+click = { name = "This recording shows only me.", role = "checkbox" }
+until = [{ chosen = { name = "This recording shows only me.", role = "checkbox" } }]
+
+[[journey.step]]
+do = "Import it"
+click = { starts = "Import this capture", role = "button" }
+within = 180
+until = [
+    { asked = "elevenlabs-capture-short", times = 1 },
+    { query = "SELECT state FROM job WHERE kind = 'capture' ORDER BY rowid DESC LIMIT 1", is = "done" },
+    { shows = { name = "Capture · 1 take", role = "tabitem" } },
+]
+
+[[journey.step]]
+do = "Open Capture"
+click = { name = "Capture · 1 take", role = "tabitem" }
+until = [{ shows = { name = "Take 1", role = "group" } }]
+
+[[journey.step]]
+do = "Wait for its control video"
+within = 600
+until = [{ shows = { name = "Approve", role = "button", within = { name = "Take 1", role = "group" } } }]
+
+[[journey.step]]
+do = "Approve it"
+click = { name = "Approve", role = "button", within = { name = "Take 1", role = "group" } }
+until = [
+    { hides = { name = "Approve", role = "button", within = { name = "Take 1", role = "group" } } },
+    { query = "SELECT count(*) FROM control_video WHERE approved_at IS NOT NULL", is = "2" },
+]
+evidence = [
+    { check = "S14.64", expect = [
+        { query = "SELECT count(*) FROM job WHERE kind IN ('take_prompt', 'performed_take') AND json_extract(payload, '$.capture') = (SELECT id FROM capture ORDER BY rowid DESC LIMIT 1)", is = "0" },
+    ] },
+]
+
+[[journey]]
+id = "take-likeness"
+about = "Saves the verified likeness, and a character for the drawn look"
+
+[[journey.step]]
+do = "Open Narrators"
+click = { name = "Narrators", role = "tabitem" }
+until = [{ shows = { name = "Presenter", role = "listitem" } }]
+
+[[journey.step]]
+do = "Choose the narrator with the photo"
+click = { name = "Presenter", role = "listitem" }
+until = [{ shows = { name = "Asset id", role = "edit" } }, { chosen = { name = "Presenter", role = "listitem" } }]
+
+[[journey.step]]
+do = "Paste the id with asset://"
+fill = { field = { name = "Asset id", role = "edit" }, text = "asset://asset-20261023-real01" }
+until = [{ field = { name = "Asset id", role = "edit" }, is = "asset://asset-20261023-real01" }]
+
+[[journey.step]]
+do = "Save it"
+click = { name = "Save asset", role = "button" }
+until = [
+    { query = "SELECT count(*) FROM persona_look_asset WHERE asset_id = 'asset-20261023-real01'", is = "1" },
+    { shows = { name = "Remove asset", role = "button" } },
+]
+evidence = [{ check = "S14.63" }]
+
+[[journey.step]]
+do = "Remove it"
+click = { name = "Remove asset", role = "button" }
+until = [{ query = "SELECT count(*) FROM persona_look_asset", is = "0" }]
+
+[[journey.step]]
+do = "Paste the id"
+fill = { field = { name = "Asset id", role = "edit" }, text = "asset-20261023-real01" }
+until = [{ field = { name = "Asset id", role = "edit" }, is = "asset-20261023-real01" }]
+
+[[journey.step]]
+do = "Save it"
+click = { name = "Save asset", role = "button" }
+until = [
+    { query = "SELECT count(*) FROM persona_look_asset WHERE asset_id = 'asset-20261023-real01'", is = "1" },
+    { shows = { name = "Remove asset", role = "button" } },
+]
+evidence = [{ check = "S14.63" }]
+
+[[journey.step]]
+do = "Choose the narrator with a drawn look"
+click = { name = "Archivist", role = "listitem" }
+until = [
+    { chosen = { name = "Archivist", role = "listitem" } },
+    { hides = { name = "Remove asset", role = "button" } },
+]
+
+[[journey.step]]
+do = "Pick a preset character"
+click = "Preset character"
+only_the_picture = "the kind is chosen"
+
+[[journey.step]]
+do = "Paste the id"
+fill = { field = { name = "Asset id", role = "edit" }, text = "asset-20261023-char07" }
+until = [{ field = { name = "Asset id", role = "edit" }, is = "asset-20261023-char07" }]
+
+[[journey.step]]
+do = "Save it"
+click = { name = "Save asset", role = "button" }
+until = [
+    { query = "SELECT count(*) FROM persona_look_asset WHERE asset_id = 'asset-20261023-char07'", is = "1" },
+    { shows = { name = "Remove asset", role = "button" } },
+]
+evidence = [{ check = "S14.63" }]
+
+[[journey]]
+id = "take-outside-limits"
+about = "Sends a take at 23.976 frames a second: refused before any file leaves"
+
+[[journey.step]]
+do = "Open Videos"
+click = { name = "Videos", role = "tabitem" }
+until = [{ shows = { name = "New video", role = "button" } }]
+
+[[journey.step]]
+do = "Open the video"
+click = { name = "A light of my own", role = "button" }
+until = [{ shows = { starts = "Capture · ", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open Capture"
+click = { starts = "Capture · ", role = "tabitem" }
+until = [{ shows = { name = "Take 1", role = "group" } }]
+
+[[journey.step]]
+do = "Have its prompt written"
+click = { starts = "Write prompt", role = "button", within = { name = "Take 1", role = "group" } }
+within = 60
+until = [
+    { asked = "claude-take-prompt", times = 1 },
+    { shows = { starts = "Make test take (take 1)", role = "button" } },
+]
+
+[[journey.step]]
+do = "Make the test"
+click = { starts = "Make test take (take 1)", role = "button" }
+within = 60
+until = [{ query = "SELECT state FROM job WHERE kind = 'performed_take' ORDER BY rowid DESC LIMIT 1", is = "failed" }]
+evidence = [
+    { check = "N03.04", expect = [
+        { query = "SELECT count(*) FROM take_staging", is = "0" },
+        { query = "SELECT failure_detail LIKE '%24%' FROM job WHERE kind = 'performed_take' ORDER BY rowid DESC LIMIT 1", is = "1" },
+    ] },
+]

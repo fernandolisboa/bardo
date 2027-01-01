@@ -98,28 +98,16 @@ id = "shown-places"
 about = "Changes the text of the first scene, and looks for its picture on the Overview and in Videos"
 
 [[journey.step]]
-do = "Open Videos"
-click = { name = "Videos", pt = "Vídeos", role = "tabitem" }
-until = [{ chosen = { name = "Videos", pt = "Vídeos", role = "tabitem" } }]
-evidence = [{ check = "Q967.02", expect = [{ chosen = { name = "Videos", pt = "Vídeos", role = "tabitem" } }] }]
-
-[[journey.step]]
-do = "Open the Overview"
-click = { name = "Overview", pt = "Visão geral", role = "tabitem" }
-until = [{ chosen = { name = "Overview", pt = "Visão geral", role = "tabitem" } }]
-evidence = [{ check = "Q967.02", expect = [{ chosen = { name = "Overview", pt = "Visão geral", role = "tabitem" } }] }]
-
-[[journey.step]]
 do = "Open the search"
 press = "ctrl+k"
 until = [{ shows = { name = "Search or go to…", role = "edit" } }]
 
 [[journey.step]]
 do = "Look for the video"
-type = "the station that"
+type = "the probe that"
 until = [
-    { field = { name = "Search or go to…", role = "edit" }, is = "the station that" },
-    { shows = { name = "The station that fell on Australia", role = "text" } },
+    { field = { name = "Search or go to…", role = "edit" }, is = "the probe that" },
+    { shows = { name = "The probe that never came back", role = "text" } },
     { hides = { name = "World", role = "text" } },
 ]
 
@@ -135,19 +123,24 @@ until = [{ chosen = { starts = "Scenes · ", pt = "Cenas · ", role = "tabitem" 
 
 [[journey.step]]
 do = "Pick scene 2"
-click = { starts = "2 · The first", pt = "2 · The first", role = "listitem" }
-until = [{ chosen = { starts = "2 · The first", pt = "2 · The first", role = "listitem" } }]
+click = { starts = "2 · It crossed", pt = "2 · It crossed", role = "listitem" }
+until = [{ chosen = { starts = "2 · It crossed", pt = "2 · It crossed", role = "listitem" } }]
 
 [[journey.step]]
 do = "Pick scene 1"
-click = { starts = "1 · Voyager", pt = "1 · Voyager", role = "listitem" }
-until = [{ chosen = { starts = "1 · Voyager", pt = "1 · Voyager", role = "listitem" } }]
+click = { starts = "1 · In 1977", pt = "1 · In 1977", role = "listitem" }
+until = [{ chosen = { starts = "1 · In 1977", pt = "1 · In 1977", role = "listitem" } }]
 
 [[journey.step]]
-do = "Type “Off it went”"
-fill = { field = { name = "Title", role = "edit" }, text = "Off it went" }
+do = "Pick Composed"
+click = { name = "Composed", role = "button" }
+until = [{ shows = { name = "Title", pt = "Título", role = "edit" } }]
+
+[[journey.step]]
+do = "Type “Nobody expected it”"
+fill = { field = { name = "Title", pt = "Título", role = "edit" }, text = "Nobody expected it" }
 until = [
-    { field = { name = "Title", role = "edit" }, is = "Off it went" },
+    { field = { name = "Title", pt = "Título", role = "edit" }, is = "Nobody expected it" },
     { shows = { name = "Scenes · not saved", pt = "Cenas · não salvo", role = "tabitem" } },
 ]
 
@@ -158,7 +151,8 @@ click = { name = "Save", pt = "Salvar", role = "button" }
 until = [
     { hides = { name = "Scenes · not saved", pt = "Cenas · não salvo", role = "tabitem" } },
     { query = "SELECT COUNT(*) FROM job WHERE state IN ('queued', 'running')", is = "0" },
-    { query = "SELECT s.composed_file IS NOT NULL FROM scene s JOIN scene_plan p ON p.id = s.plan_id JOIN video_project v ON v.id = p.project_id WHERE v.title LIKE 'The station%' AND s.position = 0", is = "1" },
+    { query = "SELECT s.composed_file IS NOT NULL FROM scene s JOIN scene_plan p ON p.id = s.plan_id JOIN video_project v ON v.id = p.project_id WHERE v.title LIKE 'The probe%' AND s.position = 0", is = "1" },
+    { query = "SELECT s.composition FROM scene s JOIN scene_plan p ON p.id = s.plan_id JOIN video_project v ON v.id = p.project_id WHERE v.title LIKE 'The probe%' AND s.position = 0", holds = "Nobody expected it" },
 ]
 
 [[journey.step]]
@@ -168,16 +162,106 @@ hover = { name = "Play", pt = "Reproduzir", role = "button" }
 evidence = [{ check = "Q967.02" }]
 
 [[journey.step]]
+do = "Go to every video"
+click = { name = "All videos", pt = "Todos os vídeos", role = "button" }
+until = [{ shows = { name = "New video", role = "button" } }, { chosen = { name = "Videos", pt = "Vídeos", role = "tabitem" } }]
+
+[[journey.step]]
+do = "See its card"
+only_the_picture = "it comes into view"
+hover = { name = "Videos", pt = "Vídeos", role = "tabitem" }
+evidence = [{ check = "Q967.02" }]
+
+[[journey.step]]
 do = "Open the Overview"
 click = { name = "Overview", pt = "Visão geral", role = "tabitem" }
 until = [{ chosen = { name = "Overview", pt = "Visão geral", role = "tabitem" } }]
-evidence = [{ check = "Q967.02", expect = [{ chosen = { name = "Overview", pt = "Visão geral", role = "tabitem" } }] }]
 
 [[journey.step]]
-do = "Open Videos"
-click = { name = "Videos", pt = "Vídeos", role = "tabitem" }
-until = [{ chosen = { name = "Videos", pt = "Vídeos", role = "tabitem" } }]
-evidence = [{ check = "Q967.02", expect = [{ chosen = { name = "Videos", pt = "Vídeos", role = "tabitem" } }] }]
+do = "See its card on the Overview"
+only_the_picture = "it comes into view"
+hover = { name = "Overview", pt = "Visão geral", role = "tabitem" }
+evidence = [{ check = "Q967.02" }]
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for the video"
+type = "the probe that"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "the probe that" },
+    { shows = { name = "The probe that never came back", role = "text" } },
+    { hides = { name = "World", role = "text" } },
+]
+
+[[journey.step]]
+do = "Open it"
+press = "enter"
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Pick scene 2"
+click = { starts = "2 · It crossed", pt = "2 · It crossed", role = "listitem" }
+until = [{ chosen = { starts = "2 · It crossed", pt = "2 · It crossed", role = "listitem" } }]
+
+[[journey.step]]
+do = "Pick scene 1"
+click = { starts = "1 · In 1977", pt = "1 · In 1977", role = "listitem" }
+until = [{ chosen = { starts = "1 · In 1977", pt = "1 · In 1977", role = "listitem" } }]
+
+[[journey.step]]
+do = "Type “Off it went”"
+fill = { field = { name = "Title", pt = "Título", role = "edit" }, text = "Off it went" }
+until = [
+    { field = { name = "Title", pt = "Título", role = "edit" }, is = "Off it went" },
+    { shows = { name = "Scenes · not saved", pt = "Cenas · não salvo", role = "tabitem" } },
+]
+
+[[journey.step]]
+do = "Save it"
+within = 30
+click = { name = "Save", pt = "Salvar", role = "button" }
+until = [
+    { hides = { name = "Scenes · not saved", pt = "Cenas · não salvo", role = "tabitem" } },
+    { query = "SELECT COUNT(*) FROM job WHERE state IN ('queued', 'running')", is = "0" },
+    { query = "SELECT s.composed_file IS NOT NULL FROM scene s JOIN scene_plan p ON p.id = s.plan_id JOIN video_project v ON v.id = p.project_id WHERE v.title LIKE 'The probe%' AND s.position = 0", is = "1" },
+    { query = "SELECT s.composition FROM scene s JOIN scene_plan p ON p.id = s.plan_id JOIN video_project v ON v.id = p.project_id WHERE v.title LIKE 'The probe%' AND s.position = 0", holds = "Off it went" },
+]
+
+[[journey.step]]
+do = "Look at its picture"
+only_the_picture = "it comes into view"
+hover = { name = "Play", pt = "Reproduzir", role = "button" }
+evidence = [{ check = "Q967.02" }]
+
+[[journey.step]]
+do = "Go to every video"
+click = { name = "All videos", pt = "Todos os vídeos", role = "button" }
+until = [{ shows = { name = "New video", role = "button" } }, { chosen = { name = "Videos", pt = "Vídeos", role = "tabitem" } }]
+
+[[journey.step]]
+do = "See its card"
+only_the_picture = "it comes into view"
+hover = { name = "Videos", pt = "Vídeos", role = "tabitem" }
+evidence = [{ check = "Q967.02" }]
+
+[[journey.step]]
+do = "Open the Overview"
+click = { name = "Overview", pt = "Visão geral", role = "tabitem" }
+until = [{ chosen = { name = "Overview", pt = "Visão geral", role = "tabitem" } }]
+
+[[journey.step]]
+do = "See its card on the Overview"
+only_the_picture = "it comes into view"
+hover = { name = "Overview", pt = "Visão geral", role = "tabitem" }
+evidence = [{ check = "Q967.02" }]
+
+[[journey]]
+id = "shown-gone"
+about = "Looks at a composed scene whose clip is gone from the folder"
 
 [[journey.step]]
 do = "Close Bardo"
@@ -214,12 +298,22 @@ until = [{ hides = { name = "Search or go to…", role = "edit" } }]
 do = "Open Scenes"
 click = { starts = "Scenes · ", pt = "Cenas · ", role = "tabitem" }
 until = [{ chosen = { starts = "Scenes · ", pt = "Cenas · ", role = "tabitem" } }]
-evidence = [{ check = "Q967.03", expect = [{ chosen = { starts = "Scenes · ", pt = "Cenas · ", role = "tabitem" } }] }]
+
+[[journey.step]]
+do = "Let the page come to rest"
+only_the_picture = "it comes into view"
+hover = { starts = "Clips · ", pt = "Clipes · ", role = "tabitem" }
+evidence = [{ check = "Q967.03" }]
 
 [[journey.step]]
 do = "Pick scene 2"
 click = { starts = "2 · The first", pt = "2 · The first", role = "listitem" }
 until = [{ chosen = { starts = "2 · The first", pt = "2 · The first", role = "listitem" } }]
+
+[[journey.step]]
+do = "Let the page come to rest"
+only_the_picture = "it comes into view"
+hover = { starts = "Clips · ", pt = "Clipes · ", role = "tabitem" }
 evidence = [{ check = "Q967.03", expect = [{ chosen = { starts = "2 · The first", pt = "2 · The first", role = "listitem" } }] }]
 
 [[journey.step]]

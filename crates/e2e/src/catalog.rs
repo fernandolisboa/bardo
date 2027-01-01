@@ -601,11 +601,12 @@ fn a_planted_fault_is_found() {
     let unknown = journey(
         "[[journey]]\nid = \"a\"\n[[journey.step]]\nevidence = [{ check = \"S99.01\", look = true }]",
     );
-    // With no ticket written, as the one journey records none of theirs.
-    let mut open = clean.clone();
-    open.ticket.iter_mut().for_each(|t| t.written = false);
+    let mut unwritten = clean.clone();
+    for t in &mut unwritten.ticket {
+        t.written = false;
+    }
     assert_eq!(
-        faults_of_journeys(&open, &unknown),
+        faults_of_journeys(&unwritten, &unknown),
         ["a: records S99.01, which is no check of the catalog"]
     );
 

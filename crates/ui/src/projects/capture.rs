@@ -1796,8 +1796,8 @@ impl ProjectsScreen {
                         )
                     }),
                 );
-            let row = kit::well(cx)
-                .id(("capture-take", index))
+            let name = bardo.text_with(Text::CaptureTake, &[("n", &(index + 1).to_string())]);
+            let row = kit::about(kit::well(cx), ("capture-take", index), name)
                 .debug_selector(move || format!("capture-take-{index}"))
                 .relative()
                 .p_2()

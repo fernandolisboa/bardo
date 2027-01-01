@@ -101,7 +101,7 @@ O que você fez no formulário e não salvou [fica com a cena dele](projects.md#
 
 A prévia mostra o último quadro da cena, com todos os elementos no lugar, conforme o formulário muda; **Reproduzir** abre o clipe da cena depois que o Bardo o fez. Esse último quadro é também a imagem da cena onde quer que as cenas sejam listadas: aqui, em [Clipes](clips.md) e no [editor](editor.md). O Bardo faz esse clipe sozinho, de graça, sempre que a cena muda; a etapa conta as cenas **A compor**, e **Compor agora** faz as que esperam ou foram interrompidas ([mostrar](bardo:show/videos/scenes#compose-now)).
 
-Uma [versão](#place) em outro idioma copia as cenas compostas com os textos como foram escritos, marcadas **Texto no idioma de origem** até você escrevê-los no idioma da versão e salvar o formulário; a narração da versão leva cada deixa para a palavra no mesmo lugar, marcada **Confira as deixas** até o formulário ser salvo. Uma composição feita por um Bardo mais novo toca como foi feita e não oferece nada para editar.
+Uma [versão](#place) em outro idioma copia as cenas compostas com os textos como foram escritos, marcadas **Texto no idioma de origem** até você escrevê-los no idioma da versão e salvar o formulário; a narração da versão leva cada deixa para a palavra no mesmo lugar e, onde a palavra é outra, a cena fica marcada com **Confira as deixas** até o formulário ser salvo. Uma composição feita por um Bardo mais novo toca como foi feita e não oferece nada para editar.
 
 <a id="composed-character"></a>
 ## Um personagem em uma cena composta

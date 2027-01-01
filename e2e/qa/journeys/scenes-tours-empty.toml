@@ -238,6 +238,38 @@ press = "escape"
 until = [{ hides = { name = "Skip tour", role = "button" } }]
 
 [[journey.step]]
+do = "Show the rates"
+click = { name = "Rates", role = "tabitem" }
+only_in = ["bancada"]
+until = [{ chosen = { name = "Rates", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Start the tour"
+press = "shift+f1"
+until = [{ shows = { name = "Next", role = "button" } }]
+
+[[journey.step]]
+do = "Go on to “What the month spent”"
+only_the_picture = "the card moves"
+press = "right"
+
+[[journey.step]]
+do = "Go on to “Budgets”"
+only_the_picture = "the card moves"
+press = "right"
+
+[[journey.step]]
+do = "Go on to “Rates”"
+only_the_picture = "the card moves"
+press = "right"
+evidence = [{ check = "S12.51" }]
+
+[[journey.step]]
+do = "Leave the tour"
+press = "escape"
+until = [{ hides = { name = "Skip tour", role = "button" } }]
+
+[[journey.step]]
 do = "Open the guide"
 click = { name = "Guide", role = "tabitem" }
 until = [{ chosen = { name = "Guide", role = "tabitem" } }]

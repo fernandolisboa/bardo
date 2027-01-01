@@ -36,6 +36,11 @@ until = [
     { query = "SELECT group_concat(kind, ' ') FROM (SELECT s.kind FROM scene s JOIN scene_plan p ON p.id = s.plan_id JOIN video_project v ON v.id = p.project_id WHERE v.title LIKE 'The station%' ORDER BY s.position)", is = "composed composed composed drawn drawn" },
     { query = "SELECT COUNT(*) FROM scene s JOIN scene_plan p ON p.id = s.plan_id JOIN video_project v ON v.id = p.project_id WHERE v.title LIKE 'The station%' AND s.composed_file IS NOT NULL", is = "3" },
 ]
+
+[[journey.step]]
+do = "Let the page come to rest"
+only_the_picture = "it comes into view"
+hover = { starts = "Clips · ", pt = "Clipes · ", role = "tabitem" }
 evidence = [
     { check = "Q474.01", expect = [{ query = "SELECT group_concat(kind, ' ') FROM (SELECT s.kind FROM scene s JOIN scene_plan p ON p.id = s.plan_id JOIN video_project v ON v.id = p.project_id WHERE v.title LIKE 'The station%' ORDER BY s.position)", is = "composed composed composed drawn drawn" }, { query = "SELECT COUNT(*) FROM scene s JOIN scene_plan p ON p.id = s.plan_id JOIN video_project v ON v.id = p.project_id WHERE v.title LIKE 'The station%' AND s.composed_file IS NOT NULL", is = "3" }, { asked = "scenes-plan-composed", times = 1 }] },
 ]

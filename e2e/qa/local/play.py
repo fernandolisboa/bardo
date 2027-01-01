@@ -353,6 +353,7 @@ class Player:
             self.jog()
             time.sleep(0.1)
         self.settle()
+        self.hold_keyboard()
         if self.run["leave_offers"]:
             return
         for _ in range(2 if self.put_away else 12):
@@ -364,6 +365,7 @@ class Player:
             self.jog()
             time.sleep(0.25)
         self.settle()
+        self.hold_keyboard()
 
     def resize(self, width, height):
         self.x("windowsize", "--sync", self.window, width, height, "windowmove", self.window, 0, 0)
@@ -372,6 +374,15 @@ class Player:
 
     def point(self, x, y):
         self.x("mousemove", x, y)
+
+    def hold_keyboard(self):
+        """Gives Bardo the keyboard, which the window manager may still hold after the first try: every key would be lost."""
+        until = time.time() + 10
+        while self.x("getwindowfocus").strip() != str(self.window):
+            if time.time() > until:
+                raise Stop("the window does not get the keyboard")
+            self.x("windowactivate", self.window)
+            time.sleep(0.2)
 
     def jog(self):
         """Bardo under Xvfb may draw only when something comes in."""
@@ -590,6 +601,9 @@ class Player:
         if condition.get("file"):
             files = glob.glob(self.fill(condition["file"]), recursive=True)
             return bool(files) and (condition.get("holds") is None or any(self.told(condition, Path(one).read_text()) for one in files)), f"no file {condition['file']}"
+        if condition.get("no_file"):
+            files = glob.glob(self.fill(condition["no_file"]), recursive=True)
+            return not files, f"{files[0] if files else None} is still there"
         if condition.get("asked"):
             times = self.asked(condition["asked"]) - self.before.get(condition["asked"], 0)
             return times == condition["times"] if condition.get("times") is not None else times > 0, f"{condition['asked']} was asked {times} times"
@@ -645,6 +659,12 @@ class Player:
                     held = time.time()
                     if held > until:
                         raise Stop(wrong)
+        if self.bardo and step["evidence"] and any(one.get(what) for one in step["until"] for what in ("query", "asked", "file")):
+            # What is saved is known here before the screen hears of it.
+            held = time.time()
+            while time.time() < held + 1:
+                self.jog()
+                time.sleep(0.15)
         if self.bardo and (step["evidence"] or not step["until"]):
             self.settle()
         if before is not None and not self.changed(before):
