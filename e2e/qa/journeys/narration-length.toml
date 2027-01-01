@@ -1,0 +1,165 @@
+about = "How long a narration runs against what the video aims at, before and after it is paid for"
+seed = "showcase"
+window = { width = 1260, height = 780 }
+prepare = [["save-keys"]]
+cassettes = ["claude-script:1", "elevenlabs-moon-twice:1", "elevenlabs-moon-short:1", "elevenlabs-moon:1"]
+every_look = false
+
+[[journey]]
+id = "narration-length"
+about = "Narrates a script on target, one twice as long and one of two sentences"
+
+[[journey.step]]
+do = "Open Ideas"
+click = { name = "Ideas", role = "tabitem", nth = 1 }
+until = [{ shows = { starts = "Suggest ideas", role = "button" } }]
+
+[[journey.step]]
+do = "Approve the second idea"
+click = { name = "Approve", role = "button", nth = 2 }
+until = [{ shows = { name = "The last message from Mars 3", role = "radiobutton" } }]
+
+[[journey.step]]
+do = "Open the video"
+click = { name = "Open video", role = "button", nth = 1 }
+until = [{ shows = { starts = "Generate script", pt = "Gerar roteiro", role = "button" } }]
+
+[[journey.step]]
+do = "Write the script"
+within = 30
+click = { starts = "Generate script", pt = "Gerar roteiro", role = "button" }
+until = [{ shows = { name = "Script", role = "edit" } }]
+
+[[journey.step]]
+do = "Go to Narration"
+click = { starts = "Narration", pt = "Narração", role = "tabitem" }
+until = [{ shows = { starts = "Generate narration", pt = "Gerar narração", role = "button" } }]
+
+[[journey.step]]
+do = "See nothing said of its length"
+only_the_picture = "the button is lit"
+hover = { starts = "Generate narration", pt = "Gerar narração", role = "button" }
+evidence = [{ check = "Q853.02" }]
+
+[[journey.step]]
+do = "Narrate it"
+within = 30
+click = { starts = "Generate narration", pt = "Gerar narração", role = "button" }
+until = [{ shows = { name = "Play", role = "button" } }]
+
+[[journey.step]]
+do = "See nothing said of it narrated"
+only_the_picture = "the button is lit"
+hover = { starts = "Generate again", pt = "Gerar de novo", role = "button" }
+evidence = [{ check = "Q853.02" }]
+
+[[journey.step]]
+do = "Go to the script"
+click = { starts = "Script", pt = "Roteiro", role = "tabitem" }
+until = [{ shows = { name = "Script", role = "edit" } }]
+
+[[journey.step]]
+do = "Put the caret in the first line"
+only_the_picture = "a caret, and the ring of the field"
+click = { role = "edit", name = "Script", at = [0.018, 0.04] }
+
+[[journey.step]]
+do = "Choose the whole text"
+only_the_picture = "the text is lit"
+press = "ctrl+a"
+
+[[journey.step]]
+do = "Copy it"
+nothing_happens = "the clipboard alone changes"
+press = "ctrl+c"
+
+[[journey.step]]
+do = "Go to its end"
+only_the_picture = "the text is lit no more"
+press = "ctrl+end"
+
+[[journey.step]]
+do = "Part the two"
+nothing_happens = "a space at the end of a text does not show"
+type = " "
+
+[[journey.step]]
+do = "Paste it after itself"
+press = "ctrl+v"
+until = [{ shows = { name = "Save", role = "button" } }]
+
+[[journey.step]]
+do = "Save it"
+click = { name = "Save", role = "button" }
+until = [{ hides = { name = "Save", role = "button" } }]
+
+[[journey.step]]
+do = "Go to Narration"
+click = { starts = "Narration", pt = "Narração", role = "tabitem" }
+until = [{ shows = { starts = "Generate again", pt = "Gerar de novo", role = "button" } }]
+
+[[journey.step]]
+do = "See how much it is over"
+only_the_picture = "the button is lit"
+hover = { starts = "Generate again", pt = "Gerar de novo", role = "button" }
+evidence = [{ check = "Q853.02" }]
+
+[[journey.step]]
+do = "Generate it all the same"
+within = 30
+click = { starts = "Generate again", pt = "Gerar de novo", role = "button" }
+until = [{ query = "SELECT COUNT(*) FROM narration WHERE text LIKE '%again. Every year%'", is = "1" }]
+
+[[journey.step]]
+do = "See how much it is over as recorded"
+only_the_picture = "the button is lit"
+hover = { starts = "Generate again", pt = "Gerar de novo", role = "button" }
+evidence = [{ check = "Q853.02" }]
+
+[[journey.step]]
+do = "Go to the script"
+click = { starts = "Script", pt = "Roteiro", role = "tabitem" }
+until = [{ shows = { name = "Script", role = "edit" } }]
+
+[[journey.step]]
+do = "Put the caret in the first line"
+only_the_picture = "a caret, and the ring of the field"
+click = { role = "edit", name = "Script", at = [0.018, 0.04] }
+
+[[journey.step]]
+do = "Choose the whole text"
+only_the_picture = "the text is lit"
+press = "ctrl+a"
+
+[[journey.step]]
+do = "Type two sentences over it"
+type = "Every year the Moon slips a little farther from us. It will never be this close again."
+until = [{ shows = { name = "Save", role = "button" } }]
+
+[[journey.step]]
+do = "Save it"
+click = { name = "Save", role = "button" }
+until = [{ hides = { name = "Save", role = "button" } }]
+
+[[journey.step]]
+do = "Go to Narration"
+click = { starts = "Narration", pt = "Narração", role = "tabitem" }
+until = [{ shows = { starts = "Generate again", pt = "Gerar de novo", role = "button" } }]
+
+[[journey.step]]
+do = "See how much it is under"
+only_the_picture = "the button is lit"
+hover = { starts = "Generate again", pt = "Gerar de novo", role = "button" }
+evidence = [{ check = "Q853.02" }]
+
+[[journey.step]]
+do = "Generate it all the same"
+within = 30
+click = { starts = "Generate again", pt = "Gerar de novo", role = "button" }
+until = [{ query = "SELECT COUNT(*) FROM narration WHERE text LIKE '%from us. It will%'", is = "1" }]
+
+[[journey.step]]
+do = "See how much it is under as recorded"
+only_the_picture = "the button is lit"
+hover = { starts = "Generate again", pt = "Gerar de novo", role = "button" }
+evidence = [{ check = "Q853.02" }]
