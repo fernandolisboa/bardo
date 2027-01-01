@@ -61,7 +61,7 @@ do = "Send it"
 within = 40
 press = "ctrl+enter"
 until = [
-    { shows = { starts = "Scenes and images › ", pt = "Cenas e imagens › ", role = "button" } },
+    { shows = { name = "Copy", pt = "Copiar", role = "button" } },
     { shows = { name = "Show me", pt = "Mostre para mim", role = "button" } },
     { asked = "scenes-help-found", times = 1 },
 ]

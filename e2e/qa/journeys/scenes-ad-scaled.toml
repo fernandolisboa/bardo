@@ -41,6 +41,11 @@ until = [
 ]
 
 [[journey.step]]
+do = "Let the stage settle"
+only_the_picture = "it comes into view"
+hover = { starts = "2 · Turn the", pt = "2 · Turn the", role = "listitem" }
+
+[[journey.step]]
 do = "Open a product shot"
 click = { starts = "3 · It has", pt = "3 · It has", role = "listitem" }
 until = [{ shows = { name = "Left", pt = "Esquerda", role = "button" } }]
@@ -60,6 +65,11 @@ until = [
     { shows = { name = "#fafaf8", role = "radiobutton", nth = 2 } },
     { query = "SELECT COUNT(*) FROM job WHERE state IN ('queued', 'running')", is = "0" },
 ]
+
+[[journey.step]]
+do = "Let the colors settle"
+only_the_picture = "it comes into view"
+hover = { name = "#fafaf8", role = "radiobutton", nth = 1 }
 
 [[journey.step]]
 do = "Pick black under Gradient to"

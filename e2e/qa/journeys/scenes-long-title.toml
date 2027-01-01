@@ -30,8 +30,8 @@ until = [{ hides = { name = "Search or go to…", role = "edit" } }]
 
 [[journey.step]]
 do = "See it shortened"
-only_the_picture = "it comes into view"
 hover = { starts = "Brief · ", pt = "Brief · ", role = "tabitem" }
+until = [{ shows = { role = "tooltip" } }]
 evidence = [{ check = "Q900.01" }]
 
 [[journey.step]]

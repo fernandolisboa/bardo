@@ -17,6 +17,7 @@ until = [{ shows = { name = "Density", role = "group" } }]
 [[journey.step]]
 do = "Pick Caderno"
 click = { name = "Caderno", role = "radiobutton" }
+not_in = ["caderno"]
 until = [{ chosen = { name = "Caderno", role = "radiobutton" } }]
 
 [[journey.step]]
