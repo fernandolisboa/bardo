@@ -1,0 +1,249 @@
+about = "The steps to get each provider's key"
+seed = "empty"
+every_look = false
+window = { width = 1260, height = 780 }
+
+[[journey]]
+id = "keys-each-step"
+about = "Opens every provider's row and its steps, and goes back"
+
+[[journey.step]]
+do = "Open Settings"
+click = { name = "Settings", nth = 1, role = "tabitem" }
+until = [{ chosen = { name = "Settings", nth = 1, role = "tabitem" } }]
+evidence = [{ check = "S3.01" }]
+
+[[journey.step]]
+do = "Open Claude's row"
+click = { name = "Add key: Claude", role = "button" }
+until = [{ shows = { name = "Step by step", role = "button" } }]
+evidence = [{ check = "S3.01" }]
+
+[[journey.step]]
+do = "Open Claude's steps"
+click = { name = "Step by step", role = "button" }
+until = [{ shows = { name = "Back to Keys and plans", role = "button" } }]
+evidence = [
+    { check = "S1.11" },
+    { check = "S3.01" },
+]
+
+[[journey.step]]
+do = "Go back to the list"
+click = { name = "Back to Keys and plans", role = "button" }
+until = [{ hides = { name = "Back to Keys and plans", role = "button" } }]
+evidence = [{ check = "S3.01" }]
+
+[[journey.step]]
+do = "Close the row"
+click = { name = "Close: Claude", role = "button" }
+until = [{ hides = { name = "Close: Claude", role = "button" } }]
+
+[[journey.step]]
+do = "Open OpenAI's row"
+click = { name = "Add key: OpenAI", role = "button" }
+until = [{ shows = { name = "Step by step", role = "button" } }]
+
+[[journey.step]]
+do = "Open OpenAI's steps"
+click = { name = "Step by step", role = "button" }
+until = [{ shows = { name = "Back to Keys and plans", role = "button" } }]
+evidence = [{ check = "S1.11" }]
+
+[[journey.step]]
+do = "Go back to the list"
+click = { name = "Back to Keys and plans", role = "button" }
+until = [{ hides = { name = "Back to Keys and plans", role = "button" } }]
+
+[[journey.step]]
+do = "Close the row"
+click = { name = "Close: OpenAI", role = "button" }
+until = [{ hides = { name = "Close: OpenAI", role = "button" } }]
+
+[[journey.step]]
+do = "Open ElevenLabs's row"
+click = { name = "Add key: ElevenLabs", role = "button" }
+until = [{ shows = { name = "Step by step", role = "button" } }]
+
+[[journey.step]]
+do = "Open ElevenLabs's steps"
+click = { name = "Step by step", role = "button" }
+until = [{ shows = { name = "Back to Keys and plans", role = "button" } }]
+evidence = [
+    { check = "S1.11" },
+    { check = "G09.03" },
+]
+
+[[journey.step]]
+do = "Go back to the list"
+click = { name = "Back to Keys and plans", role = "button" }
+until = [{ hides = { name = "Back to Keys and plans", role = "button" } }]
+
+[[journey.step]]
+do = "Close the row"
+click = { name = "Close: ElevenLabs", role = "button" }
+until = [{ hides = { name = "Close: ElevenLabs", role = "button" } }]
+
+[[journey.step]]
+do = "Open Gemini's row"
+click = { name = "Add key: Gemini", role = "button" }
+until = [{ shows = { name = "Step by step", role = "button" } }]
+
+[[journey.step]]
+do = "Open Gemini's steps"
+click = { name = "Step by step", role = "button" }
+until = [{ shows = { name = "Back to Keys and plans", role = "button" } }]
+evidence = [{ check = "S1.11" }]
+
+[[journey.step]]
+do = "Go back to the list"
+click = { name = "Back to Keys and plans", role = "button" }
+until = [{ hides = { name = "Back to Keys and plans", role = "button" } }]
+
+[[journey.step]]
+do = "Close the row"
+click = { name = "Close: Gemini", role = "button" }
+until = [{ hides = { name = "Close: Gemini", role = "button" } }]
+
+[[journey.step]]
+do = "Open Higgsfield's row"
+click = { name = "Add key: Higgsfield", role = "button" }
+until = [{ shows = { name = "Step by step", role = "button" } }]
+
+[[journey.step]]
+do = "Open Higgsfield's steps"
+click = { name = "Step by step", role = "button" }
+until = [{ shows = { name = "Back to Keys and plans", role = "button" } }]
+evidence = [{ check = "S1.11" }]
+
+[[journey.step]]
+do = "Go back to the list"
+click = { name = "Back to Keys and plans", role = "button" }
+until = [{ hides = { name = "Back to Keys and plans", role = "button" } }]
+
+[[journey.step]]
+do = "Close the row"
+click = { name = "Close: Higgsfield", role = "button" }
+until = [{ hides = { name = "Close: Higgsfield", role = "button" } }]
+
+[[journey.step]]
+do = "Open Kling's row"
+click = { name = "Add key: Kling", role = "button" }
+until = [{ shows = { name = "Step by step", role = "button" } }]
+
+[[journey.step]]
+do = "Open Kling's steps"
+click = { name = "Step by step", role = "button" }
+until = [{ shows = { name = "Back to Keys and plans", role = "button" } }]
+evidence = [{ check = "S1.11" }]
+
+[[journey.step]]
+do = "Go back to the list"
+click = { name = "Back to Keys and plans", role = "button" }
+until = [{ hides = { name = "Back to Keys and plans", role = "button" } }]
+
+[[journey.step]]
+do = "Close the row"
+click = { name = "Close: Kling", role = "button" }
+until = [{ hides = { name = "Close: Kling", role = "button" } }]
+
+[[journey.step]]
+do = "Open BytePlus ModelArk's row"
+click = { name = "Add key: BytePlus ModelArk", role = "button" }
+until = [{ shows = { name = "Step by step", role = "button" } }]
+
+[[journey.step]]
+do = "Open BytePlus ModelArk's steps"
+click = { name = "Step by step", role = "button" }
+until = [{ shows = { name = "Back to Keys and plans", role = "button" } }]
+evidence = [{ check = "S1.11" }]
+
+[[journey.step]]
+do = "Go back to the list"
+click = { name = "Back to Keys and plans", role = "button" }
+until = [{ hides = { name = "Back to Keys and plans", role = "button" } }]
+
+[[journey.step]]
+do = "Close the row"
+click = { name = "Close: BytePlus ModelArk", role = "button" }
+until = [{ hides = { name = "Close: BytePlus ModelArk", role = "button" } }]
+
+[[journey.step]]
+do = "Open TypeSafe (JEV)'s row"
+click = { name = "Add key: TypeSafe (JEV)", role = "button" }
+until = [{ shows = { name = "Step by step", role = "button" } }]
+
+[[journey.step]]
+do = "Open TypeSafe (JEV)'s steps"
+click = { name = "Step by step", role = "button" }
+until = [{ shows = { name = "Back to Keys and plans", role = "button" } }]
+evidence = [{ check = "S1.11" }]
+
+[[journey.step]]
+do = "Go back to the list"
+click = { name = "Back to Keys and plans", role = "button" }
+until = [{ hides = { name = "Back to Keys and plans", role = "button" } }]
+
+[[journey.step]]
+do = "Close the row"
+click = { name = "Close: TypeSafe (JEV)", role = "button" }
+until = [{ hides = { name = "Close: TypeSafe (JEV)", role = "button" } }]
+
+[[journey.step]]
+do = "Open YouTube Data API's row"
+click = { name = "Add key: YouTube Data API", role = "button" }
+until = [{ shows = { name = "Step by step", role = "button" } }]
+
+[[journey.step]]
+do = "Open YouTube Data API's steps"
+click = { name = "Step by step", role = "button" }
+until = [{ shows = { name = "Back to Keys and plans", role = "button" } }]
+evidence = [{ check = "S1.11" }]
+
+[[journey.step]]
+do = "Go back to the list"
+click = { name = "Back to Keys and plans", role = "button" }
+until = [{ hides = { name = "Back to Keys and plans", role = "button" } }]
+
+[[journey.step]]
+do = "Close the row"
+click = { name = "Close: YouTube Data API", role = "button" }
+until = [{ hides = { name = "Close: YouTube Data API", role = "button" } }]
+
+[[journey.step]]
+do = "Open Firecrawl's row"
+click = { name = "Add key: Firecrawl", role = "button" }
+until = [{ shows = { name = "Step by step", role = "button" } }]
+
+[[journey.step]]
+do = "Open Firecrawl's steps"
+click = { name = "Step by step", role = "button" }
+until = [{ shows = { name = "Back to Keys and plans", role = "button" } }]
+evidence = [{ check = "S1.11" }]
+
+[[journey.step]]
+do = "Go back to the list"
+click = { name = "Back to Keys and plans", role = "button" }
+until = [{ hides = { name = "Back to Keys and plans", role = "button" } }]
+
+[[journey.step]]
+do = "Close the row"
+click = { name = "Close: Firecrawl", role = "button" }
+until = [{ hides = { name = "Close: Firecrawl", role = "button" } }]
+
+[[journey.step]]
+do = "Open Gemini's row"
+click = { name = "Add key: Gemini", role = "button" }
+until = [{ shows = { name = "Step by step", role = "button" } }]
+
+[[journey.step]]
+do = "Open its steps"
+click = { name = "Step by step", role = "button" }
+until = [{ shows = { name = "Open in the guide", role = "button" } }]
+evidence = [{ check = "S3.01" }]
+
+[[journey.step]]
+do = "Open the same in the guide"
+click = { name = "Open in the guide", role = "button" }
+until = [{ hides = { name = "Open in the guide", role = "button" } }]
+evidence = [{ check = "S3.01" }]

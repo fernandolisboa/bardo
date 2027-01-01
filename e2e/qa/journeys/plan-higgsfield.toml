@@ -1,0 +1,139 @@
+about = "Signs in to the Higgsfield plan, out and in again"
+seed = "showcase"
+every_look = false
+cassettes = [
+    "higgsfield-plan-sign-in:3",
+    "higgsfield-plan-session:9",
+    "higgsfield-plan-balance:9",
+]
+window = { width = 1260, height = 780 }
+
+[[journey]]
+id = "higgsfield-sign-in"
+about = "Signs in through the browser, once given up"
+
+[[journey.step]]
+do = "Open Settings"
+click = { name = "Settings", nth = 1, role = "tabitem" }
+until = [{ chosen = { name = "Settings", nth = 1, role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open Higgsfield plan's row"
+click = { name = "Set up: Higgsfield plan", role = "button" }
+until = [{ shows = { name = "Close: Higgsfield plan", role = "button" } }]
+evidence = [{ check = "S3.35" }]
+
+[[journey.step]]
+do = "Sign in"
+click = { name = "Sign in", role = "button", within = { name = "Plans you sign in to" } }
+until = [{ shows = { name = "Cancel", role = "button", within = { name = "Plans you sign in to" } } }]
+evidence = [{ check = "S3.35", screen = true }]
+
+[[journey.step]]
+do = "Say what the browser opened"
+harness = ["machine", "opened", "{exports}/browser.txt"]
+until = [{ file = "{exports}/browser.txt", holds = "higgsfield.ai" }]
+evidence = [{ check = "S3.35", files = ["{exports}/browser.txt"] }]
+
+[[journey.step]]
+do = "Give up"
+click = { name = "Cancel", role = "button", within = { name = "Plans you sign in to" } }
+until = [{ hides = { name = "Cancel", role = "button", within = { name = "Plans you sign in to" } } }, { shows = { name = "Sign in", role = "button", within = { name = "Plans you sign in to" } } }]
+evidence = [{ check = "S3.35" }]
+
+[[journey.step]]
+do = "Close the browser"
+harness = ["machine", "close-browser"]
+
+[[journey.step]]
+do = "Sign in"
+click = { name = "Sign in", role = "button", within = { name = "Plans you sign in to" } }
+until = [{ shows = { name = "Cancel", role = "button", within = { name = "Plans you sign in to" } } }]
+
+[[journey.step]]
+do = "Allow Bardo on that page"
+harness = ["machine", "browser-answers", "allowed", "user@example.com"]
+until = [{ shows = { name = "Sign out", role = "button", within = { name = "Plans you sign in to" } } }]
+within = 30
+evidence = [
+    { check = "S3.35" },
+    { check = "S12.896" },
+]
+
+[[journey.step]]
+do = "List what the keychain holds"
+harness = ["machine", "keys", "{exports}/signed-in.txt"]
+until = [{ file = "{exports}/signed-in.txt", holds = "higgsfield-plan" }]
+evidence = [
+    { check = "S3.36", files = ["{exports}/signed-in.txt"] },
+    { check = "S12.896", files = ["{exports}/signed-in.txt"] },
+]
+
+[[journey.step]]
+do = "Look for the sign-in in the logs"
+harness = ["machine", "search", "{exports}/logs.txt", "plan-access", "{local}/logs"]
+until = [{ file = "{exports}/logs.txt" }]
+evidence = [{ check = "S3.36", files = ["{exports}/logs.txt"] }]
+
+[[journey.step]]
+do = "Close Bardo"
+bardo = "close"
+
+[[journey.step]]
+do = "Open Bardo"
+bardo = "open"
+
+[[journey.step]]
+do = "Open Settings"
+click = { name = "Settings", nth = 1, role = "tabitem" }
+until = [{ chosen = { name = "Settings", nth = 1, role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open Higgsfield plan's row"
+click = { name = "Details: Higgsfield plan", role = "button" }
+until = [{ shows = { name = "Close: Higgsfield plan", role = "button" } }]
+evidence = [{ check = "S3.36" }]
+
+[[journey.step]]
+do = "Check the credits"
+click = { name = "Check credits", role = "button", within = { name = "Plans you sign in to" } }
+only_the_picture = "it says the credits left"
+evidence = [{ check = "S3.36" }]
+
+[[journey]]
+id = "higgsfield-sign-out"
+about = "Signs out, then in again"
+
+[[journey.step]]
+do = "Open Settings"
+click = { name = "Settings", nth = 1, role = "tabitem" }
+until = [{ chosen = { name = "Settings", nth = 1, role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open Higgsfield plan's row"
+click = { name = "Details: Higgsfield plan", role = "button" }
+until = [{ shows = { name = "Close: Higgsfield plan", role = "button" } }]
+
+[[journey.step]]
+do = "Sign out"
+click = { name = "Sign out", role = "button", within = { name = "Plans you sign in to" } }
+until = [{ hides = { name = "Sign out", role = "button", within = { name = "Plans you sign in to" } } }, { shows = { name = "Sign in", role = "button", within = { name = "Plans you sign in to" } } }]
+evidence = [{ check = "S12.896" }]
+
+[[journey.step]]
+do = "List what the keychain holds"
+harness = ["machine", "keys", "{exports}/signed-out.txt"]
+until = [{ file = "{exports}/signed-out.txt" }]
+evidence = [{ check = "S12.896", files = ["{exports}/signed-out.txt"] }]
+
+[[journey.step]]
+do = "Sign in"
+click = { name = "Sign in", role = "button", within = { name = "Plans you sign in to" } }
+until = [{ shows = { name = "Cancel", role = "button", within = { name = "Plans you sign in to" } } }]
+
+[[journey.step]]
+do = "Allow Bardo on that page"
+harness = ["machine", "browser-answers", "allowed", "user@example.com"]
+until = [{ shows = { name = "Sign out", role = "button", within = { name = "Plans you sign in to" } } }]
+within = 30
+evidence = [{ check = "S12.896" }]

@@ -1,0 +1,294 @@
+{
+ "model": "jev-1.16.0",
+ "answers": {
+  "t0_hook": {
+   "type": "score",
+   "score": 3.5,
+   "legend": {
+    "0": "Skipped at once",
+    "1": "Easy to skip",
+    "2": "Holds some viewers",
+    "3": "Holds most viewers",
+    "4": "Very hard to leave"
+   },
+   "probabilities": {
+    "0": 0.0,
+    "1": 0.0,
+    "2": 0.0,
+    "3": 0.5,
+    "4": 0.5
+   },
+   "confidence": 0.74
+  },
+  "t0_fit": {
+   "type": "score",
+   "score": 3.6,
+   "legend": {
+    "0": "Does not fit the channel",
+    "1": "Barely related to the channel",
+    "2": "Related but off-center",
+    "3": "Fits the channel well",
+    "4": "A perfect fit for the channel"
+   },
+   "probabilities": {
+    "0": 0.0,
+    "1": 0.0,
+    "2": 0.0,
+    "3": 0.4,
+    "4": 0.6
+   },
+   "confidence": 0.74
+  },
+  "t0_trend": {
+   "type": "score",
+   "score": 2.4,
+   "legend": {
+    "0": "Almost nobody looks for this",
+    "1": "Little interest",
+    "2": "Steady interest",
+    "3": "Strong interest",
+    "4": "Hot right now"
+   },
+   "probabilities": {
+    "0": 0.0,
+    "1": 0.0,
+    "2": 0.6,
+    "3": 0.4,
+    "4": 0.0
+   },
+   "confidence": 0.74
+  },
+  "t0_competition": {
+   "type": "score",
+   "score": 1.6,
+   "legend": {
+    "0": "Nobody covers it",
+    "1": "A few small channels cover it",
+    "2": "Several channels cover it",
+    "3": "Many channels cover it",
+    "4": "Saturated by big channels"
+   },
+   "probabilities": {
+    "0": 0.0,
+    "1": 0.4,
+    "2": 0.6,
+    "3": 0.0,
+    "4": 0.0
+   },
+   "confidence": 0.74
+  },
+  "t0_performance": {
+   "type": "score",
+   "score": 3.1,
+   "legend": {
+    "0": "Far below the channel's usual",
+    "1": "Below the channel's usual",
+    "2": "About the channel's usual",
+    "3": "Above the channel's usual",
+    "4": "Far above the channel's usual"
+   },
+   "probabilities": {
+    "0": 0.0,
+    "1": 0.0,
+    "2": 0.0,
+    "3": 0.9,
+    "4": 0.1
+   },
+   "confidence": 0.74
+  },
+  "t1_hook": {
+   "type": "score",
+   "score": 3.1,
+   "legend": {
+    "0": "Skipped at once",
+    "1": "Easy to skip",
+    "2": "Holds some viewers",
+    "3": "Holds most viewers",
+    "4": "Very hard to leave"
+   },
+   "probabilities": {
+    "0": 0.0,
+    "1": 0.0,
+    "2": 0.0,
+    "3": 0.9,
+    "4": 0.1
+   },
+   "confidence": 0.74
+  },
+  "t1_fit": {
+   "type": "score",
+   "score": 3.3,
+   "legend": {
+    "0": "Does not fit the channel",
+    "1": "Barely related to the channel",
+    "2": "Related but off-center",
+    "3": "Fits the channel well",
+    "4": "A perfect fit for the channel"
+   },
+   "probabilities": {
+    "0": 0.0,
+    "1": 0.0,
+    "2": 0.0,
+    "3": 0.7,
+    "4": 0.3
+   },
+   "confidence": 0.74
+  },
+  "t1_trend": {
+   "type": "score",
+   "score": 2.9,
+   "legend": {
+    "0": "Almost nobody looks for this",
+    "1": "Little interest",
+    "2": "Steady interest",
+    "3": "Strong interest",
+    "4": "Hot right now"
+   },
+   "probabilities": {
+    "0": 0.0,
+    "1": 0.0,
+    "2": 0.1,
+    "3": 0.9,
+    "4": 0.0
+   },
+   "confidence": 0.74
+  },
+  "t1_competition": {
+   "type": "score",
+   "score": 3.2,
+   "legend": {
+    "0": "Nobody covers it",
+    "1": "A few small channels cover it",
+    "2": "Several channels cover it",
+    "3": "Many channels cover it",
+    "4": "Saturated by big channels"
+   },
+   "probabilities": {
+    "0": 0.0,
+    "1": 0.0,
+    "2": 0.0,
+    "3": 0.8,
+    "4": 0.2
+   },
+   "confidence": 0.74
+  },
+  "t1_performance": {
+   "type": "score",
+   "score": 2.9,
+   "legend": {
+    "0": "Far below the channel's usual",
+    "1": "Below the channel's usual",
+    "2": "About the channel's usual",
+    "3": "Above the channel's usual",
+    "4": "Far above the channel's usual"
+   },
+   "probabilities": {
+    "0": 0.0,
+    "1": 0.0,
+    "2": 0.1,
+    "3": 0.9,
+    "4": 0.0
+   },
+   "confidence": 0.74
+  },
+  "t2_hook": {
+   "type": "score",
+   "score": 3.3,
+   "legend": {
+    "0": "Skipped at once",
+    "1": "Easy to skip",
+    "2": "Holds some viewers",
+    "3": "Holds most viewers",
+    "4": "Very hard to leave"
+   },
+   "probabilities": {
+    "0": 0.0,
+    "1": 0.0,
+    "2": 0.0,
+    "3": 0.7,
+    "4": 0.3
+   },
+   "confidence": 0.74
+  },
+  "t2_fit": {
+   "type": "score",
+   "score": 3.4,
+   "legend": {
+    "0": "Does not fit the channel",
+    "1": "Barely related to the channel",
+    "2": "Related but off-center",
+    "3": "Fits the channel well",
+    "4": "A perfect fit for the channel"
+   },
+   "probabilities": {
+    "0": 0.0,
+    "1": 0.0,
+    "2": 0.0,
+    "3": 0.6,
+    "4": 0.4
+   },
+   "confidence": 0.74
+  },
+  "t2_trend": {
+   "type": "score",
+   "score": 2.0,
+   "legend": {
+    "0": "Almost nobody looks for this",
+    "1": "Little interest",
+    "2": "Steady interest",
+    "3": "Strong interest",
+    "4": "Hot right now"
+   },
+   "probabilities": {
+    "0": 0.0,
+    "1": 0.0,
+    "2": 1.0,
+    "3": 0.0,
+    "4": 0.0
+   },
+   "confidence": 0.74
+  },
+  "t2_competition": {
+   "type": "score",
+   "score": 2.1,
+   "legend": {
+    "0": "Nobody covers it",
+    "1": "A few small channels cover it",
+    "2": "Several channels cover it",
+    "3": "Many channels cover it",
+    "4": "Saturated by big channels"
+   },
+   "probabilities": {
+    "0": 0.0,
+    "1": 0.0,
+    "2": 0.9,
+    "3": 0.1,
+    "4": 0.0
+   },
+   "confidence": 0.74
+  },
+  "t2_performance": {
+   "type": "score",
+   "score": 2.6,
+   "legend": {
+    "0": "Far below the channel's usual",
+    "1": "Below the channel's usual",
+    "2": "About the channel's usual",
+    "3": "Above the channel's usual",
+    "4": "Far above the channel's usual"
+   },
+   "probabilities": {
+    "0": 0.0,
+    "1": 0.0,
+    "2": 0.4,
+    "3": 0.6,
+    "4": 0.0
+   },
+   "confidence": 0.74
+  }
+ },
+ "usage": {
+  "input_tokens": 2140,
+  "output_tokens": 210
+ }
+}

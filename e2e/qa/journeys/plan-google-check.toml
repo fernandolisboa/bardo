@@ -1,0 +1,305 @@
+about = "From no Antigravity to a plan checked, ticked and unticked"
+seed = "showcase"
+prepare = [["save-keys"], ["set", "UPDATE user_profile SET text_provider = 'google'"]]
+every_look = false
+window = { width = 1260, height = 780 }
+
+[[journey]]
+id = "google-plan-found"
+about = "Installs Antigravity with Bardo open, and checks it before and after signing in"
+
+[[journey.step]]
+do = "Open Settings"
+click = { name = "Settings", nth = 1, role = "tabitem" }
+until = [{ chosen = { name = "Settings", nth = 1, role = "tabitem" } }]
+evidence = [{ check = "S12.930" }]
+
+[[journey.step]]
+do = "Install Antigravity"
+harness = ["machine", "stand-in", "agy", "google-plan/signed-in", "google-plan/not-signed-in"]
+
+[[journey.step]]
+do = "Say where it is"
+harness = ["machine", "programs", "{exports}/programs.txt"]
+until = [{ file = "{exports}/programs.txt", holds = "agy" }]
+
+[[journey.step]]
+do = "Open About"
+click = { name = "About", role = "listitem" }
+until = [{ chosen = { name = "About", role = "listitem" } }]
+
+[[journey.step]]
+do = "Open Keys and plans"
+click = { name = "Keys and plans", role = "listitem" }
+until = [{ chosen = { name = "Keys and plans", role = "listitem" } }]
+
+[[journey.step]]
+do = "Open Google AI plan's row"
+click = { name = "Set up: Google AI plan", role = "button" }
+until = [{ shows = { name = "Close: Google AI plan", role = "button" } }]
+evidence = [{ check = "S12.930", files = ["{exports}/programs.txt"] }]
+
+[[journey.step]]
+do = "Check the plan"
+click = { name = "Check", pt = "Conferir", role = "button", within = { name = "Plans you sign in to" } }
+only_the_picture = "the steps to sign in"
+
+[[journey.step]]
+do = "Show what it found"
+hover = { name = "Pick key or plan", role = "hyperlink" }
+only_the_picture = "it rolls into view"
+evidence = [{ check = "S12.930" }]
+
+[[journey.step]]
+do = "Sign in to Antigravity"
+harness = ["machine", "stand-in", "agy", "google-plan/signed-in", "e2e/qa/plans/google-script"]
+
+[[journey.step]]
+do = "Check the plan"
+click = { name = "Check", pt = "Conferir", role = "button", within = { name = "Plans you sign in to" } }
+only_the_picture = "version, models and quota"
+
+[[journey.step]]
+do = "Show what it found"
+hover = { name = "Pick key or plan", role = "hyperlink" }
+only_the_picture = "it rolls into view"
+evidence = [
+    { check = "S12.931" },
+    { check = "S7.334" },
+    { check = "S7.335" },
+]
+
+[[journey.step]]
+do = "List what runs"
+harness = ["machine", "running", "{exports}/agy.txt", "agy"]
+until = [{ file = "{exports}/agy.txt", holds = "agy: 0 running" }]
+evidence = [{ check = "S12.931", files = ["{exports}/agy.txt"] }]
+
+[[journey.step]]
+do = "Write Antigravity's own settings"
+harness = ["machine", "write", "{documents}/../.gemini/antigravity-cli/settings.json", "{\"theme\": \"dark\"}"]
+
+[[journey.step]]
+do = "Look at them"
+harness = ["machine", "look-in", "{exports}/before.txt", "{documents}/../.gemini/antigravity-cli"]
+until = [{ file = "{exports}/before.txt" }]
+
+[[journey.step]]
+do = "Tick the terms"
+click = { name = "I read this and want Bardo to use my Google AI plan", role = "checkbox" }
+until = [{ chosen = { name = "I read this and want Bardo to use my Google AI plan", role = "checkbox" } }]
+evidence = [
+    { check = "S12.932" },
+    { check = "S12.929" },
+]
+
+[[journey.step]]
+do = "Check the plan"
+click = { name = "Check", pt = "Conferir", role = "button", within = { name = "Plans you sign in to" } }
+only_the_picture = "a tiny run answered"
+
+[[journey.step]]
+do = "Show what it found"
+hover = { name = "Pick key or plan", role = "hyperlink" }
+only_the_picture = "it rolls into view"
+evidence = [
+    { check = "S12.932" },
+    { check = "S7.334" },
+    { check = "S7.335" },
+]
+
+[[journey.step]]
+do = "Look at the settings again"
+harness = ["machine", "look-in", "{exports}/after.txt", "{documents}/../.gemini/antigravity-cli"]
+until = [{ file = "{exports}/after.txt" }]
+evidence = [{ check = "S12.932", files = ["{exports}/before.txt", "{exports}/after.txt"] }]
+
+[[journey.step]]
+do = "Close Bardo"
+bardo = "close"
+
+[[journey.step]]
+do = "Open Bardo"
+bardo = "open"
+
+[[journey.step]]
+do = "Open Settings"
+click = { name = "Settings", nth = 1, role = "tabitem" }
+until = [{ chosen = { name = "Settings", nth = 1, role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open Google AI plan's row"
+click = { name = "Set up: Google AI plan", role = "button" }
+until = [{ shows = { name = "Close: Google AI plan", role = "button" } }]
+
+[[journey.step]]
+do = "Show the tick after a restart"
+hover = { name = "Choose file…", role = "button" }
+only_the_picture = "it rolls into view"
+evidence = [{ check = "S12.929", expect = [{ chosen = { name = "I read this and want Bardo to use my Google AI plan", role = "checkbox" } }] }]
+
+[[journey.step]]
+do = "Check the plan"
+click = { name = "Check", pt = "Conferir", role = "button", within = { name = "Plans you sign in to" } }
+only_the_picture = "it says it is checked"
+
+[[journey.step]]
+do = "Open Who does the work"
+click = { name = "Who does the work", role = "listitem" }
+until = [{ chosen = { name = "Who does the work", role = "listitem" } }]
+
+[[journey.step]]
+do = "Choose the plan"
+click = { name = "Google AI plan", role = "button", within = { name = "Google route", role = "group" } }
+until = [{ chosen = { name = "Google AI plan", role = "button", within = { name = "Google route", role = "group" } } }]
+evidence = [{ check = "S12.937" }]
+
+[[journey.step]]
+do = "Let the plan take over"
+click = { name = "When the Gemini key's credit runs out, use the Google AI plan", role = "checkbox" }
+until = [{ chosen = { name = "When the Gemini key's credit runs out, use the Google AI plan", role = "checkbox" } }]
+evidence = [{ check = "S12.937" }]
+
+[[journey.step]]
+do = "Open Keys and plans"
+click = { name = "Keys and plans", role = "listitem" }
+until = [{ chosen = { name = "Keys and plans", role = "listitem" } }]
+
+[[journey.step]]
+do = "Open Google AI plan's row"
+click = { name = "Details: Google AI plan", role = "button" }
+until = [{ shows = { name = "Close: Google AI plan", role = "button" } }]
+
+[[journey.step]]
+do = "Untick the terms"
+click = { name = "I read this and want Bardo to use my Google AI plan", role = "checkbox" }
+until = [{ query = "SELECT google_plan_terms_at IS NULL FROM user_profile", is = "1" }]
+evidence = [
+    { check = "S12.937" },
+    { check = "S12.929" },
+]
+
+[[journey.step]]
+do = "Open Who does the work"
+click = { name = "Who does the work", role = "listitem" }
+until = [{ chosen = { name = "Who does the work", role = "listitem" } }]
+
+[[journey.step]]
+do = "Show the route"
+hover = { name = "When the plan's limit is reached, use the Gemini key", role = "checkbox" }
+only_the_picture = "it rolls into view"
+evidence = [{ check = "S12.937", expect = [{ chosen = { name = "Gemini key", role = "button", within = { name = "Google route", role = "group" } } }, { off = { name = "Google AI plan", role = "button", within = { name = "Google route", role = "group" } } }] }]
+
+[[journey.step]]
+do = "Close Bardo"
+bardo = "close"
+
+[[journey.step]]
+do = "Open Bardo"
+bardo = "open"
+
+[[journey.step]]
+do = "Open Settings"
+click = { name = "Settings", nth = 1, role = "tabitem" }
+until = [{ chosen = { name = "Settings", nth = 1, role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open Google AI plan's row"
+click = { name = "Set up: Google AI plan", role = "button" }
+until = [{ shows = { name = "Close: Google AI plan", role = "button" } }]
+
+[[journey.step]]
+do = "Show the box after a restart"
+hover = { name = "Choose file…", role = "button" }
+only_the_picture = "it rolls into view"
+evidence = [{ check = "S12.929", expect = [{ query = "SELECT google_plan_terms_at IS NULL FROM user_profile", is = "1" }] }]
+
+[[journey]]
+id = "google-plan-elsewhere"
+about = "Antigravity set to bill a Gemini key"
+
+[[journey.step]]
+do = "Set its provider to a key"
+harness = ["machine", "write", "{documents}/../.gemini/antigravity-cli/settings.json", "{\"modelProvider\": \"gemini\"}"]
+
+[[journey.step]]
+do = "Open Settings"
+click = { name = "Settings", nth = 1, role = "tabitem" }
+until = [{ chosen = { name = "Settings", nth = 1, role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open Google AI plan's row"
+click = { name = "Set up: Google AI plan", role = "button" }
+until = [{ shows = { name = "Close: Google AI plan", role = "button" } }]
+
+[[journey.step]]
+do = "Check the plan"
+click = { name = "Check", pt = "Conferir", role = "button", within = { name = "Plans you sign in to" } }
+only_the_picture = "it says runs would be billed elsewhere"
+
+[[journey.step]]
+do = "Show what it found"
+hover = { name = "Pick key or plan", role = "hyperlink" }
+only_the_picture = "it rolls into view"
+evidence = [{ check = "S12.933" }]
+
+[[journey.step]]
+do = "List the folder the runs use"
+harness = ["machine", "look-in", "{exports}/runs.txt", "{local}/google-plan"]
+until = [{ file = "{exports}/runs.txt" }]
+evidence = [{ check = "S12.933", files = ["{exports}/runs.txt"] }]
+
+[[journey.step]]
+do = "Put the setting back"
+harness = ["machine", "write", "{documents}/../.gemini/antigravity-cli/settings.json", "{}"]
+
+[[journey]]
+id = "google-plan-not-agy"
+about = "Chooses a program that is not Antigravity"
+
+[[journey.step]]
+do = "Put another program on the computer"
+harness = ["machine", "stand-in", "at", "{work}/other/editor.exe", "google-plan/not-agy"]
+
+[[journey.step]]
+do = "Open Settings"
+click = { name = "Settings", nth = 1, role = "tabitem" }
+until = [{ chosen = { name = "Settings", nth = 1, role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open Google AI plan's row"
+click = { name = "Set up: Google AI plan", role = "button" }
+until = [{ shows = { name = "Close: Google AI plan", role = "button" } }]
+
+[[journey.step]]
+do = "Ask for a file"
+click = { name = "Choose file…", role = "button" }
+until = [{ window = "file" }]
+
+[[journey.step]]
+do = "Choose it"
+choose_file = "{work}/other/editor.exe"
+until = [{ shows = { name = "Use the one found automatically", role = "button" } }]
+
+[[journey.step]]
+do = "Check the plan"
+click = { name = "Check", pt = "Conferir", role = "button", within = { name = "Plans you sign in to" } }
+only_the_picture = "it says it is not Antigravity"
+
+[[journey.step]]
+do = "Show what it found"
+hover = { name = "Pick key or plan", role = "hyperlink" }
+only_the_picture = "it rolls into view"
+evidence = [{ check = "S12.927" }]
+
+[[journey.step]]
+do = "List the folder it was chosen from"
+harness = ["machine", "look-in", "{exports}/chosen.txt", "{work}/other"]
+until = [{ file = "{exports}/chosen.txt", holds = "editor.exe" }]
+evidence = [{ check = "S12.927", files = ["{exports}/chosen.txt"] }]
+
+[[journey.step]]
+do = "Go back to the one found"
+click = { name = "Use the one found automatically", role = "button" }
+until = [{ hides = { name = "Use the one found automatically", role = "button" } }]
+evidence = [{ check = "S12.927" }]

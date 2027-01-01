@@ -292,6 +292,11 @@ class Player:
         self.home.mkdir(parents=True)
         subprocess.run(["tar", "-xf", seed, "-C", self.home], check=True)
         (self.home / "work").mkdir(exist_ok=True)
+        # The browser of this screen: it notes each page and shows none. No program of this computer's owner is on the path.
+        browser = self.home / "bin/xdg-open"
+        browser.parent.mkdir(exist_ok=True)
+        browser.write_text('#!/bin/sh\necho "$1" >> "$BARDO_QA_OPENED"\n')
+        browser.chmod(0o755)
         self.command("cassettes", "pack", str(self.cassettes), *run["cassettes"])
         if run["seed"] != "first-start":
             look = run["look"]
@@ -300,10 +305,11 @@ class Player:
     def _at(self, home):
         self.home, self.cassettes = home, home / "cassettes"
         self.env.update(HOME=str(home), XDG_DATA_HOME=str(home / "data"), XDG_CONFIG_HOME=str(home / "config"),
-                        BARDO_QA_CASSETTES=str(self.cassettes), BARDO_QA_SECRETS=str(home / "secrets.json"))
+                        BARDO_QA_CASSETTES=str(self.cassettes), BARDO_QA_SECRETS=str(home / "secrets.json"), BARDO_QA_OPENED=str(home / "opened.txt"),
+                        PATH=f"{home / 'bin'}:/usr/local/bin:/usr/bin:/bin")
 
     def fill(self, text):
-        places = {"{exports}": self.home / "Videos/Bardo", "{data}": self.home / "data/Bardo Dev", "{projects}": self.home / "Documents/Bardo Dev", "{documents}": self.home / "Documents",
+        places = {"{exports}": self.home / "Videos/Bardo", "{data}": self.home / "data/Bardo Dev", "{local}": self.home / "data/Bardo Dev", "{projects}": self.home / "Documents/Bardo Dev", "{documents}": self.home / "Documents",
                   "{work}": self.home / "work", "{repository}": REPOSITORY}
         for name, place in places.items():
             text = str(text).replace(name, str(place))

@@ -15694,7 +15694,7 @@ group = "S12-91"
 text = "With the plan first, Bardo started with Claude Code signed out (`claude auth logout`): the first text job fails with \"Claude plan unavailable… not signed in\", nothing is sent, and the card says so."
 place = "Jobs"
 route = "journey"
-ticket = 1039
+ticket = 538
 evidence = ["screen", "state"]
 
 [[check]]
@@ -15703,7 +15703,7 @@ group = "S12-91"
 text = "Cancel a text job while the plan is writing: the job stops within a few seconds and no `claude` process is left."
 place = "Jobs"
 route = "journey"
-ticket = 1039
+ticket = 538
 evidence = ["screen", "state"]
 
 [[check]]
@@ -15721,7 +15721,7 @@ group = "S12-91"
 text = "Costs › this month: plan runs show under the total (\"Claude plan: N runs…, at no charge\"), not in the providers table, and no Claude budget alert counts them."
 place = "Costs"
 route = "journey"
-ticket = 1039
+ticket = 538
 evidence = ["screen", "state"]
 
 [[check]]
@@ -15772,7 +15772,7 @@ group = "S12-92"
 text = "With the plan first and both switches off, a job the plan's limit stops fails as *plan limit* with no retry by itself; its row shows **Try again after the reset** (with the time when Claude Code gave one) and, with a Claude key saved, **Use the API key for this job**."
 place = "Jobs"
 route = "journey"
-ticket = 1039
+ticket = 538
 evidence = ["screen", "state"]
 
 [[check]]
@@ -15781,7 +15781,7 @@ group = "S12-92"
 text = "**Use the API key for this job** runs that job on the key (its row says it ran on your API key, and Costs records it under Claude); the next job starts on the plan again."
 place = "Jobs, Costs"
 route = "journey"
-ticket = 1039
+ticket = 538
 evidence = ["screen", "state"]
 
 [[check]]
@@ -15790,7 +15790,7 @@ group = "S12-92"
 text = "**Try again after the reset** leaves the job queued with its start time, and it starts about a minute after the reset."
 place = "Jobs"
 route = "journey"
-ticket = 1039
+ticket = 538
 evidence = ["screen", "state"]
 
 [[check]]
@@ -15799,7 +15799,7 @@ group = "S12-92"
 text = "With **When the plan's limit is reached, use the API key** on, the same job finishes on the key without stopping; with Claude's monthly budget already reached it stops instead and its details say the key was not used and why."
 place = "Jobs"
 route = "journey"
-ticket = 1039
+ticket = 538
 evidence = ["screen", "state"]
 
 [[check]]
@@ -15808,7 +15808,7 @@ group = "S12-92"
 text = "The Claude plan card, Costs (current month) and the jobs panel show the plan's limit after a run reported one: use and reset time as plain text while allowed, a notice when near or refused. The reset time reads in the computer's time zone."
 place = "Costs"
 route = "journey"
-ticket = 1039
+ticket = 538
 evidence = ["screen", "state"]
 
 [[check]]
@@ -16066,7 +16066,7 @@ group = "S12-96"
 text = "Settings export (with a password) and a backup made while the Higgsfield plan is signed in: neither file contains `bardo-plan` or a token (search the unpacked files)."
 place = "Settings › Backup"
 route = "journey"
-ticket = 1039
+ticket = 538
 evidence = ["screen", "file"]
 
 [[group]]
@@ -18546,7 +18546,7 @@ id = "Q787.07"
 text = "Claude on its plan writes and OpenAI on its key checks, on recordings: the plan's limit is reached, the job is run again on the Claude key, and OpenAI's check still goes on the OpenAI key. The job says which route each ended on where it changed."
 place = "Settings, Script, Jobs"
 route = "journey"
-ticket = 1039
+ticket = 538
 evidence = ["screen", "state"]
 
 [[check]]
@@ -18636,7 +18636,7 @@ id = "Q788.05"
 text = "Claude writes and Gemini checks on the Google AI plan, with its switch to the key off: the guide's job stops before anything is written, says that the plan takes no pictures and offers the Gemini key with its price; accepted, the guide is written and checked. With the switch on and a key saved, it goes to the key by itself and the estimate had counted it."
 place = "Settings, Clips, Jobs"
 route = "journey"
-ticket = 1039
+ticket = 538
 evidence = ["screen", "state"]
 
 [[check]]
@@ -18849,7 +18849,7 @@ id = "Q791.08"
 text = "**AI checks** on Gemini with the Google AI plan first, and its switch to the key off: *Check the pictures* stops before anything is sent and says the plan takes no pictures. With the switch on it goes to the Gemini key. **Who checks pictures and clips** on *Quick model*: the price falls, and the request and Costs name the quick model."
 place = "Settings, Scenes, Jobs"
 route = "journey"
-ticket = 1039
+ticket = 538
 evidence = ["screen", "state"]
 
 [[check]]
@@ -18956,7 +18956,7 @@ id = "Q792.08"
 text = "**AI checks** on Gemini with the Google AI plan first, and its switch to the key off: *Check the clips* stops before anything is sent and says the plan takes no pictures. A clip whose file was deleted is not sent nor paid for, the others are read, and the job says so."
 place = "Settings, Clips, Jobs"
 route = "journey"
-ticket = 1039
+ticket = 538
 evidence = ["screen", "state"]
 
 [[check]]
@@ -24427,7 +24427,7 @@ id = "Q729.03"
 text = "The Claude plan with a Claude Code older than 2.1.354: the check says it is too old and to run claude update, and nothing is written on the plan."
 place = "Settings"
 route = "journey"
-ticket = 1039
+ticket = 538
 evidence = ["screen", "state"]
 
 [[check]]

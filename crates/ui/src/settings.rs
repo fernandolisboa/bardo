@@ -2283,7 +2283,7 @@ impl SettingsScreen {
             kit::Rank::Secondary,
         )
         .loading(checking)
-        .disabled(status.in_use.is_none() || checking)
+        .disabled(status.in_use.is_none() || status.chosen_missing || checking)
         // One field among many: none is the screen's primary action.
         .outline()
         .on_click(cx.listener(|this, _: &ClickEvent, _, cx| this.check_claude_plan(cx)));
@@ -2514,7 +2514,7 @@ impl SettingsScreen {
             kit::Rank::Secondary,
         )
         .loading(checking)
-        .disabled(status.in_use.is_none() || checking)
+        .disabled(status.in_use.is_none() || status.chosen_missing || checking)
         // One field among many: none is the screen's primary action.
         .outline()
         .on_click(cx.listener(|this, _: &ClickEvent, _, cx| this.check_google_plan(cx)));

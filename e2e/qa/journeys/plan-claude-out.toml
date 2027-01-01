@@ -1,0 +1,155 @@
+about = "A Claude Code signed out, too old or still writing"
+seed = "showcase"
+prepare = [
+    ["save-keys"],
+    ["machine", "stand-in", "claude", "claude-plan/not-signed-in"],
+    ["set", "UPDATE user_profile SET claude_route = 'claude-plan'"],
+]
+every_look = false
+window = { width = 1260, height = 780 }
+
+[[journey]]
+id = "claude-signed-out"
+about = "The plan first and Claude Code signed out: the job says so and sends nothing"
+
+[[journey.step]]
+do = "Open Videos"
+click = { name = "Videos", nth = 1, role = "tabitem" }
+until = [{ chosen = { name = "Videos", nth = 1, role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open the video"
+click = { name = "The station that fell on Australia", role = "button" }
+until = [{ shows = { starts = "Generate script", pt = "Gerar roteiro", role = "button" } }]
+
+[[journey.step]]
+do = "Ask for the script"
+click = { starts = "Generate script", pt = "Gerar roteiro", role = "button" }
+until = [{ query = "SELECT count(*) FROM job WHERE kind = 'script_generation' AND state = 'failed'", is = "1" }]
+
+[[journey.step]]
+do = "Open Jobs"
+click = { name = "Jobs", role = "tabitem", nth = 1 }
+only_the_picture = "the panel opens"
+
+[[journey.step]]
+do = "Read why it stopped"
+click = { name = "Details", role = "button", nth = 3 }
+only_the_picture = "the reason opens"
+evidence = [{ check = "S12.857", expect = [{ query = "SELECT count(*) FROM cost_record WHERE provider = 'claude-plan' AND purpose = 'script' AND model NOT LIKE '%fixture%'", is = "0" }, { query = "SELECT count(*) FROM cost_record WHERE provider = 'claude' AND purpose = 'script' AND model NOT LIKE '%fixture%'", is = "0" }] }]
+
+[[journey.step]]
+do = "Open Settings"
+click = { name = "Settings", nth = 1, role = "tabitem" }
+until = [{ chosen = { name = "Settings", nth = 1, role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open Claude plan's row"
+click = { name = "Details: Claude plan", role = "button" }
+until = [{ shows = { name = "Close: Claude plan", role = "button" } }]
+
+[[journey.step]]
+do = "Show what the row says"
+hover = { name = "Check", pt = "Conferir", role = "button", within = { name = "Plans you sign in to" } }
+only_the_picture = "it rolls into view"
+evidence = [{ check = "S12.857" }]
+
+[[journey]]
+id = "claude-too-old"
+about = "A Claude Code older than Bardo runs"
+
+[[journey.step]]
+do = "Put an old Claude Code there"
+harness = ["machine", "stand-in", "claude", "claude-plan/old-version"]
+
+[[journey.step]]
+do = "Open Settings"
+click = { name = "Settings", nth = 1, role = "tabitem" }
+until = [{ chosen = { name = "Settings", nth = 1, role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open Claude plan's row"
+click = { name = "Details: Claude plan", role = "button" }
+until = [{ shows = { name = "Close: Claude plan", role = "button" } }]
+
+[[journey.step]]
+do = "Check the plan"
+click = { name = "Check", pt = "Conferir", role = "button", within = { name = "Plans you sign in to" } }
+only_the_picture = "it says the version is too old"
+
+[[journey.step]]
+do = "Show what it found"
+hover = { name = "Pick key or plan", role = "hyperlink" }
+only_the_picture = "it rolls into view"
+evidence = [{ check = "Q729.03" }]
+
+[[journey.step]]
+do = "Open Videos"
+click = { name = "Videos", nth = 1, role = "tabitem" }
+until = [{ chosen = { name = "Videos", nth = 1, role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open the video"
+click = { name = "The station that fell on Australia", role = "button" }
+until = [{ shows = { starts = "Generate script", pt = "Gerar roteiro", role = "button" } }]
+
+[[journey.step]]
+do = "Ask for the script"
+click = { starts = "Generate script", pt = "Gerar roteiro", role = "button" }
+until = [{ query = "SELECT count(*) FROM job WHERE kind = 'script_generation' AND state = 'failed'", is = "2" }]
+
+[[journey.step]]
+do = "Open Jobs"
+click = { name = "Jobs", role = "tabitem", nth = 1 }
+only_the_picture = "the panel opens"
+evidence = [{ check = "Q729.03", expect = [{ query = "SELECT count(*) FROM cost_record WHERE provider = 'claude-plan' AND purpose = 'script' AND model NOT LIKE '%fixture%'", is = "0" }] }]
+
+[[journey]]
+id = "claude-writing-cancelled"
+about = "Cancels a script while the plan writes it"
+
+[[journey.step]]
+do = "Put a slow Claude Code there"
+harness = ["machine", "stand-in", "claude", "claude-plan/signed-in", "claude-plan/writing-slowly"]
+
+[[journey.step]]
+do = "Open Videos"
+click = { name = "Videos", nth = 1, role = "tabitem" }
+until = [{ chosen = { name = "Videos", nth = 1, role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open the video"
+click = { name = "The station that fell on Australia", role = "button" }
+until = [{ shows = { starts = "Generate script", pt = "Gerar roteiro", role = "button" } }]
+
+[[journey.step]]
+do = "Open Jobs"
+click = { name = "Jobs", role = "tabitem", nth = 1 }
+only_the_picture = "the panel opens"
+
+[[journey.step]]
+do = "Ask for the script"
+click = { starts = "Generate script", pt = "Gerar roteiro", role = "button" }
+until = [{ query = "SELECT count(*) FROM job WHERE kind = 'script_generation' AND state = 'running'", is = "1" }]
+
+[[journey.step]]
+do = "List what runs"
+harness = ["machine", "running", "{exports}/writing.txt", "claude"]
+until = [{ file = "{exports}/writing.txt", holds = "claude: 1 running" }]
+evidence = [{ check = "S12.858", files = ["{exports}/writing.txt"] }]
+
+[[journey.step]]
+do = "Cancel it"
+click = { name = "Cancel", role = "button" }
+until = [{ query = "SELECT count(*) FROM job WHERE kind = 'script_generation' AND state = 'cancelled'", is = "1" }]
+evidence = [{ check = "S12.858" }]
+
+[[journey.step]]
+do = "Give it a few seconds"
+harness = ["machine", "wait", "4"]
+
+[[journey.step]]
+do = "List what is left"
+harness = ["machine", "running", "{exports}/after.txt", "claude"]
+until = [{ file = "{exports}/after.txt", holds = "claude: 0 running" }]
+evidence = [{ check = "S12.858", files = ["{exports}/after.txt"] }]

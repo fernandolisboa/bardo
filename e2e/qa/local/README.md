@@ -14,7 +14,8 @@
    export CARGO_PROFILE_DEV_DEBUG=0
    cargo build -p bardo-ui --features showcase,qa-replay
    cargo build -p bardo-e2e --features bardo-app/qa-replay
-   mkdir -p /tmp/bardo-qa/program && cp target/debug/bardo target/debug/bardo-e2e /tmp/bardo-qa/program/
+   cargo build -p bardo-ai --bin claude-standin
+   mkdir -p /tmp/bardo-qa/program && cp target/debug/bardo target/debug/bardo-e2e target/debug/claude-standin /tmp/bardo-qa/program/
    ```
 
    Again after a change to `crates/`; a change to a journey or a recording needs neither.

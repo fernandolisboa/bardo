@@ -13,7 +13,7 @@ use bardo_storage::DataPaths;
 use rusqlite::Connection;
 use serde_json::{Value, json};
 
-use crate::look_at;
+use crate::{accounts, look_at};
 
 /// Where the data of older releases is: backups each made of its own
 /// showcase (`e2e/qa/profiles/README.md`).
@@ -157,6 +157,22 @@ pub fn machine(what: &[String]) -> anyhow::Result<Value> {
             std::fs::copy(from, to).with_context(|| format!("copying {from} to {to}"))?;
         }
         ["write", to, text] => write(to, text)?,
+        ["stand-in", "at", to, ref scenarios @ ..] => {
+            accounts::stand_in_at(Path::new(to), scenarios)?;
+        }
+        ["stand-in", program, ref scenarios @ ..] => accounts::stand_in(program, scenarios)?,
+        ["uninstall", program] => accounts::uninstall(program)?,
+        ["wait", seconds] => {
+            let seconds = seconds.parse::<u64>()?.min(90);
+            std::thread::sleep(std::time::Duration::from_secs(seconds));
+        }
+        ["programs", to] => write(to, &accounts::programs()?)?,
+        ["sign-in", plan, minutes] => accounts::sign_in(plan, minutes.parse()?)?,
+        ["browser-answers", "denied"] => accounts::browser_answers(None)?,
+        ["browser-answers", "allowed", account] => accounts::browser_answers(Some(account))?,
+        ["close-browser"] => accounts::close_browser()?,
+        ["opened", to] => write(to, &(accounts::opened()?.join("\n") + "\n"))?,
+        ["running", to, ref names @ ..] => write(to, &accounts::running(names)?)?,
         _ => bail!("no such change: machine {}", words.join(" ")),
     }
     Ok(json!({ "done": words.join(" ") }))

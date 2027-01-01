@@ -1,0 +1,84 @@
+about = "The Google AI plan with no Antigravity on the computer, its terms and its route"
+seed = "showcase"
+prepare = [["save-keys"]]
+window = { width = 1260, height = 780 }
+
+[[journey]]
+id = "google-plan-terms"
+about = "Reads what the row and the terms say, then the route that waits for them"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “Settings”"
+type = "Settings"
+until = [{ field = { name = "Search or go to…", role = "edit" }, is = "Settings" }, { shows = { name = "Settings", role = "text", pt = "Configurações" } }]
+not_in = ["pt-BR"]
+
+[[journey.step]]
+do = "Write “Configurações”"
+type = "Configurações"
+until = [{ field = { name = "Search or go to…", role = "edit" }, is = "Configurações" }, { shows = { name = "Settings", role = "text", pt = "Configurações" } }]
+only_in = ["pt-BR"]
+
+[[journey.step]]
+do = "Go to Settings"
+click = { name = "Settings", role = "text", pt = "Configurações" }
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Open Keys and plans"
+click = { name = "Keys and plans", role = "listitem" }
+until = [{ hides = { name = "Keys and plans", role = "listitem" } }]
+only_in = ["narrow"]
+
+[[journey.step]]
+do = "Open Google AI plan's row"
+click = { name = "Set up: Google AI plan", role = "button" }
+until = [{ shows = { name = "Close: Google AI plan", role = "button" } }]
+evidence = [{ check = "S12.926", look = true, expect = [{ off = { name = "Check", pt = "Conferir", role = "button", within = { name = "Plans you sign in to" } } }] }]
+
+[[journey.step]]
+do = "Show the end of the terms"
+hover = { name = "Pick key or plan", role = "hyperlink" }
+only_the_picture = "it rolls into view"
+evidence = [
+    { check = "S12.928", look = true },
+    { check = "S12.926", look = true },
+]
+
+[[journey.step]]
+do = "Show the terms from their start"
+hover = { name = "Close: Google AI plan", role = "button" }
+only_the_picture = "it rolls into view"
+evidence = [{ check = "S12.928", look = true }]
+
+[[journey.step]]
+do = "Go back to the list"
+click = { name = "Settings", role = "button" }
+until = [{ shows = { name = "Keys and plans", role = "listitem" } }]
+only_in = ["narrow"]
+
+[[journey.step]]
+do = "Open Who does the work"
+click = { name = "Who does the work", role = "listitem" }
+until = [{ chosen = { name = "Who does the work", role = "listitem" } }]
+not_in = ["narrow"]
+
+[[journey.step]]
+do = "Open Who does the work"
+click = { name = "Who does the work", role = "listitem" }
+until = [{ hides = { name = "Who does the work", role = "listitem" } }]
+only_in = ["narrow"]
+
+[[journey.step]]
+do = "Show the Google route"
+hover = { name = "When the plan's limit is reached, use the Gemini key", role = "checkbox" }
+only_the_picture = "it rolls into view"
+evidence = [
+    { check = "S12.934", look = true, expect = [{ off = { name = "Google AI plan", role = "button", within = { name = "Google route", role = "group" } } }] },
+    { check = "S12.935", look = true, expect = [{ off = { name = "Google AI plan", role = "button", within = { name = "Google route", role = "group" } } }] },
+]

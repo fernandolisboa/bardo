@@ -20,16 +20,23 @@ sealed class Stage(string program, string repository, string cassettes, string w
         Path.Combine(Folder(Environment.SpecialFolder.MyDocuments), "Bardo"),
         Path.Combine(Folder(Environment.SpecialFolder.UserProfile), "Bardo"),
     ];
+    // Where the plans' own installers put their programs: `machine stand-in`
+    // plays one there (`crates/e2e/src/accounts.rs`).
+    static readonly string[] PlanPrograms =
+    [
+        Path.Combine(Folder(Environment.SpecialFolder.UserProfile), ".local", "bin"),
+        Path.Combine(Folder(Environment.SpecialFolder.LocalApplicationData), "agy"),
+    ];
     static string Projects => ProjectFolders.FirstOrDefault(Directory.Exists) ?? ProjectFolders[0];
 
     public string Bardo { get; } = Path.Combine(program, "bardo.exe");
     readonly string harness = Path.Combine(program, "bardo-e2e.exe");
     public string Tool(string name) => Directory.EnumerateFiles(Path.Combine(program, "ffmpeg"), name, SearchOption.AllDirectories).First();
 
-    /// `{exports}/x`, `{data}`, `{projects}`, `{documents}`, `{work}` (the
+    /// `{exports}/x`, `{data}`, `{local}`, `{projects}`, `{documents}`, `{work}` (the
     /// journeys' own files) and `{repository}` in a path.
     public string Fill(string text) => text
-        .Replace("{exports}", Exports).Replace("{data}", Roaming).Replace("{projects}", Projects)
+        .Replace("{exports}", Exports).Replace("{data}", Roaming).Replace("{local}", Local).Replace("{projects}", Projects)
         .Replace("{documents}", Folder(Environment.SpecialFolder.MyDocuments)).Replace("{work}", work).Replace("{repository}", repository);
 
     /// The files a path stands for: `*` in its last piece, `**/` before it.
@@ -52,7 +59,7 @@ sealed class Stage(string program, string repository, string cassettes, string w
             one.WaitForExit(15_000);
         }
         Command("schtasks.exe", 60, "/Delete", "/F", "/TN", $"Bardo publishing agent ({Environment.UserName})");
-        foreach (var folder in ProjectFolders.Concat([Roaming, Local, Exports, cassettes, work])) Remove(folder);
+        foreach (var folder in ProjectFolders.Concat(PlanPrograms).Concat([Roaming, Local, Exports, cassettes, work])) Remove(folder);
         Vault.Empty();
         Directory.CreateDirectory(work);
         Harness(["cassettes", "pack", cassettes, .. run.Cassettes]);

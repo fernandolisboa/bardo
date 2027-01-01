@@ -1,0 +1,231 @@
+about = "Texts written on the Google AI plan: ideas, a script, its quota used up, cancelled"
+seed = "showcase"
+prepare = [
+    ["save-keys"],
+    ["machine", "stand-in", "agy", "google-plan/signed-in", "e2e/qa/plans/google-themes"],
+    ["set", "UPDATE user_profile SET google_route = 'google-plan', google_plan_terms_at = strftime('%s','now') * 1000, text_provider = 'google'"],
+]
+every_look = false
+cassettes = ["jev-three-ideas:1", "gemini-skylab-script:2"]
+window = { width = 1260, height = 780 }
+
+[[journey]]
+id = "google-plan-ideas"
+about = "Ideas on the plan, at no charge"
+
+[[journey.step]]
+do = "Open Ideas"
+click = { name = "Ideas", role = "tabitem", nth = 1 }
+until = [{ chosen = { name = "Ideas", role = "tabitem", nth = 1 } }]
+
+[[journey.step]]
+do = "Ask for ideas"
+click = { starts = "Suggest ideas", pt = "Sugerir", role = "button" }
+until = [{ query = "SELECT count(*) FROM job WHERE kind = 'theme_suggestion' AND state = 'done'", is = "1" }]
+within = 30
+evidence = [
+    { check = "S7.340" },
+    { check = "S7.341" },
+    { check = "S12.938" },
+]
+
+[[journey.step]]
+do = "List what runs"
+harness = ["machine", "running", "{exports}/agy-after.txt", "agy"]
+until = [{ file = "{exports}/agy-after.txt", holds = "agy: 0 running" }]
+evidence = [{ check = "S12.938", files = ["{exports}/agy-after.txt"] }]
+
+[[journey.step]]
+do = "Open Jobs"
+click = { name = "Jobs", role = "tabitem", nth = 1 }
+only_the_picture = "the panel opens"
+evidence = [
+    { check = "S7.340" },
+    { check = "S7.341" },
+]
+
+[[journey.step]]
+do = "Open Costs"
+click = { name = "Costs", role = "tabitem", nth = 1 }
+until = [{ chosen = { name = "Costs", role = "tabitem", nth = 1 } }]
+evidence = [{ check = "S12.940", expect = [{ query = "SELECT count(*) FROM cost_record WHERE provider = 'google-plan' AND amount_micros = 0", is = "1" }] }]
+
+[[journey]]
+id = "google-plan-quota"
+about = "The quota runs out: the job stops, and the key runs it"
+
+[[journey.step]]
+do = "Close Bardo"
+bardo = "close"
+
+[[journey.step]]
+do = "Let the quota run out"
+harness = ["machine", "stand-in", "agy", "google-plan/signed-in", "google-plan/quota"]
+
+[[journey.step]]
+do = "Open Bardo"
+bardo = "open"
+
+[[journey.step]]
+do = "Open Videos"
+click = { name = "Videos", nth = 1, role = "tabitem" }
+until = [{ chosen = { name = "Videos", nth = 1, role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open the video"
+click = { name = "The station that fell on Australia", role = "button" }
+until = [{ shows = { starts = "Generate script", pt = "Gerar roteiro", role = "button" } }]
+
+[[journey.step]]
+do = "Ask for the script"
+click = { starts = "Generate script", pt = "Gerar roteiro", role = "button" }
+until = [{ query = "SELECT count(*) FROM job WHERE kind = 'script_generation' AND state = 'failed'", is = "1" }]
+within = 30
+
+[[journey.step]]
+do = "Open Jobs"
+click = { name = "Jobs", role = "tabitem", nth = 1 }
+only_the_picture = "the panel opens"
+evidence = [
+    { check = "S7.343", expect = [{ shows = { starts = "Use the Gemini key for this job", pt = "Usar", role = "button" } }, { shows = { starts = "Try again after the reset", pt = "Tentar", role = "button" } }, { query = "SELECT count(*) FROM cost_record WHERE purpose = 'script' AND model NOT LIKE '%fixture%'", is = "0" }] },
+    { check = "S7.362", expect = [{ shows = { starts = "Use the Gemini key for this job", pt = "Usar", role = "button" } }, { shows = { starts = "Try again after the reset", pt = "Tentar", role = "button" } }, { query = "SELECT count(*) FROM cost_record WHERE purpose = 'script' AND model NOT LIKE '%fixture%'", is = "0" }] },
+]
+
+[[journey.step]]
+do = "Use the key for this job"
+click = { starts = "Use the Gemini key for this job", pt = "Usar", role = "button" }
+until = [{ query = "SELECT count(*) FROM job WHERE kind = 'script_generation' AND state = 'done'", is = "1" }]
+evidence = [
+    { check = "S7.343" },
+    { check = "S7.362" },
+]
+
+[[journey]]
+id = "google-plan-to-key"
+about = "With the switch on the script goes to the key by itself"
+
+[[journey.step]]
+do = "Open Settings"
+click = { name = "Settings", nth = 1, role = "tabitem" }
+until = [{ chosen = { name = "Settings", nth = 1, role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open Who does the work"
+click = { name = "Who does the work", role = "listitem" }
+until = [{ chosen = { name = "Who does the work", role = "listitem" } }]
+
+[[journey.step]]
+do = "Let the key take over"
+click = { name = "When the plan's limit is reached, use the Gemini key", role = "checkbox" }
+until = [{ chosen = { name = "When the plan's limit is reached, use the Gemini key", role = "checkbox" } }]
+evidence = [
+    { check = "S7.345" },
+    { check = "S7.380" },
+]
+
+[[journey.step]]
+do = "Open Videos"
+click = { name = "Videos", nth = 1, role = "tabitem" }
+until = [{ chosen = { name = "Videos", nth = 1, role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open the video"
+click = { name = "The station that fell on Australia", role = "button" }
+until = [{ shows = { starts = "Script", pt = "Roteiro", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Look at another stage first"
+click = { starts = "Dossier", pt = "Dossiê", role = "tabitem" }
+until = [{ chosen = { starts = "Dossier", pt = "Dossiê", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open its script"
+click = { starts = "Script", pt = "Roteiro", role = "tabitem" }
+until = [{ shows = { starts = "Regenerate", pt = "Gerar", role = "button" } }]
+
+[[journey.step]]
+do = "Ask for it again"
+click = { starts = "Regenerate", pt = "Gerar", role = "button" }
+until = [{ query = "SELECT count(*) FROM job WHERE kind = 'script_generation' AND state = 'done'", is = "2" }]
+within = 30
+
+[[journey.step]]
+do = "Open Jobs"
+click = { name = "Jobs", role = "tabitem", nth = 1 }
+only_the_picture = "the panel opens"
+evidence = [
+    { check = "S7.345", expect = [{ query = "SELECT provider FROM cost_record WHERE purpose = 'script' ORDER BY rowid DESC LIMIT 1", is = "gemini" }] },
+    { check = "S7.380", expect = [{ query = "SELECT provider FROM cost_record WHERE purpose = 'script' ORDER BY rowid DESC LIMIT 1", is = "gemini" }] },
+]
+
+[[journey]]
+id = "google-plan-cancelled"
+about = "Cancels a script while the plan writes it"
+
+[[journey.step]]
+do = "Close Bardo"
+bardo = "close"
+
+[[journey.step]]
+do = "Put a program there that never ends"
+harness = ["machine", "stand-in", "agy", "google-plan/signed-in", "google-plan/write-tree"]
+
+[[journey.step]]
+do = "Open Bardo"
+bardo = "open"
+
+[[journey.step]]
+do = "Open Videos"
+click = { name = "Videos", nth = 1, role = "tabitem" }
+until = [{ chosen = { name = "Videos", nth = 1, role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open the video"
+click = { name = "The station that fell on Australia", role = "button" }
+until = [{ shows = { starts = "Script", pt = "Roteiro", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Look at another stage first"
+click = { starts = "Dossier", pt = "Dossiê", role = "tabitem" }
+until = [{ chosen = { starts = "Dossier", pt = "Dossiê", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open its script"
+click = { starts = "Script", pt = "Roteiro", role = "tabitem" }
+until = [{ shows = { starts = "Regenerate", pt = "Gerar", role = "button" } }]
+
+[[journey.step]]
+do = "Open Jobs"
+click = { name = "Jobs", role = "tabitem", nth = 1 }
+only_the_picture = "the panel opens"
+
+[[journey.step]]
+do = "Ask for it again"
+click = { starts = "Regenerate", pt = "Gerar", role = "button" }
+until = [{ query = "SELECT count(*) FROM job WHERE kind = 'script_generation' AND state = 'running'", is = "1" }]
+within = 20
+
+[[journey.step]]
+do = "List what runs"
+harness = ["machine", "running", "{exports}/agy-writing.txt", "agy"]
+until = [{ file = "{exports}/agy-writing.txt", holds = "agy: " }]
+evidence = [
+    { check = "S12.938", files = ["{exports}/agy-writing.txt"] },
+    { check = "S12.939", files = ["{exports}/agy-writing.txt"] },
+]
+
+[[journey.step]]
+do = "Cancel it"
+click = { name = "Cancel", role = "button" }
+until = [{ query = "SELECT count(*) FROM job WHERE kind = 'script_generation' AND state = 'cancelled'", is = "1" }]
+evidence = [{ check = "S12.939" }]
+
+[[journey.step]]
+do = "Give it a few seconds"
+harness = ["machine", "wait", "4"]
+
+[[journey.step]]
+do = "List what is left"
+harness = ["machine", "running", "{exports}/agy-cancelled.txt", "agy"]
+until = [{ file = "{exports}/agy-cancelled.txt", holds = "agy: 0 running" }]
+evidence = [{ check = "S12.939", files = ["{exports}/agy-cancelled.txt"] }]

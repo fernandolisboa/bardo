@@ -1,0 +1,63 @@
+about = "A script on the ChatGPT plan, cut by closing Bardo, is not taken up again without a yes"
+seed = "showcase"
+every_look = false
+prepare = [
+    ["save-keys"],
+    ["machine", "sign-in", "chatgpt-plan", "240"],
+    ["set", "UPDATE user_profile SET openai_route = 'chatgpt-plan', text_provider = 'openai', research_provider = 'openai'"],
+]
+cassettes = [
+    "chatgpt-unavailable:8",
+    "chatgpt-skylab-script:1",
+    "chatgpt-models:9",
+]
+window = { width = 1260, height = 780 }
+
+[[journey]]
+id = "chatgpt-not-alone"
+about = "Closes Bardo as the plan writes, opens it again and allows it"
+
+[[journey.step]]
+do = "Open Videos"
+click = { name = "Videos", nth = 1, role = "tabitem" }
+until = [{ chosen = { name = "Videos", nth = 1, role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open the video"
+click = { name = "The station that fell on Australia", role = "button" }
+until = [{ shows = { starts = "Generate script", pt = "Gerar roteiro", role = "button" } }]
+
+[[journey.step]]
+do = "Open Jobs"
+click = { name = "Jobs", role = "tabitem", nth = 1 }
+only_the_picture = "the panel opens"
+
+[[journey.step]]
+do = "Ask for the script"
+click = { starts = "Generate script", pt = "Gerar roteiro", role = "button" }
+until = [{ query = "SELECT count(*) FROM job WHERE kind = 'script_generation' AND state = 'queued'", is = "1" }]
+within = 30
+evidence = [{ check = "S7.318" }]
+
+[[journey.step]]
+do = "Close Bardo"
+bardo = "close"
+
+[[journey.step]]
+do = "Open Bardo"
+bardo = "open"
+until = [{ query = "SELECT count(*) FROM job WHERE kind = 'script_generation' AND state = 'failed'", is = "1" }]
+within = 30
+
+[[journey.step]]
+do = "Open Jobs"
+click = { name = "Jobs", role = "tabitem", nth = 1 }
+only_the_picture = "the panel opens"
+evidence = [{ check = "S7.318", expect = [{ shows = { name = "Allow it and try again", role = "button" } }, { asked = "chatgpt-skylab-script", times = 0 }] }]
+
+[[journey.step]]
+do = "Allow it"
+click = { name = "Allow it and try again", role = "button" }
+until = [{ query = "SELECT count(*) FROM job WHERE kind = 'script_generation' AND state = 'done'", is = "1" }, { query = "SELECT chatgpt_plan_on_its_own FROM user_profile", is = "1" }]
+within = 60
+evidence = [{ check = "S7.318" }]

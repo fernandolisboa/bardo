@@ -26,6 +26,7 @@ use bardo_e2e::{JOB_PATIENCE, seed, wait_for};
 use bardo_storage::{DataPaths, Database};
 use serde_json::{Value, json};
 
+mod accounts;
 #[cfg(feature = "qa-capture")]
 mod capture;
 mod cassettes;
@@ -300,6 +301,19 @@ fn save_keys(bardo: &mut Bardo) -> anyhow::Result<Value> {
             .save_provider_key(provider, &key)
             .map_err(|error| anyhow!("saving the {} key: {error:?}", provider.code()))?;
         saved.insert(provider.code().to_owned(), json!(key));
+    }
+    // A project of the showcase notes a key of its own, and only notes it:
+    // without one, nothing it pays for can be asked.
+    for project in bardo.projects()? {
+        for status in bardo.project_keys(project.id) {
+            let provider = status.key.provider;
+            if matches!(status.key.state, KeyState::NotSet | KeyState::Saved { .. }) {
+                continue;
+            }
+            bardo
+                .save_project_key(project.id, provider, &fixture_key(provider, &profile))
+                .map_err(|error| anyhow!("the project's {} key: {error:?}", provider.code()))?;
+        }
     }
     Ok(json!({ "profile": profile, "keys": saved }))
 }
