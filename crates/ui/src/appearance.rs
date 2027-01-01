@@ -682,6 +682,8 @@ pub fn show(theme: UiTheme, cx: &mut App) {
     let look = cx.global_mut::<Look>();
     look.theme = theme;
     let resolved = look.resolved();
+    #[cfg(feature = "qa-plant")]
+    let resolved = crate::kit::plant::colors(resolved);
     look.tokens = Tokens::new(&resolved);
     OVERLAY_SHADOW.set(shadow(&resolved.overlay_shadow));
     CARD_SHADOW.set(shadow(&resolved.card_shadow));

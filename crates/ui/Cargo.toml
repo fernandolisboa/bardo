@@ -32,6 +32,10 @@ showcase = ["dep:serde", "dep:serde_json"]
 # `BARDO_QA_CASSETTES` names (issue #530, docs/spec/ai-qa.md). Never in a
 # build a user gets: `cargo xtask package` refuses one that has it.
 qa-replay = ["bardo-app/qa-replay"]
+# Draws the defects `BARDO_QA_PLANT` names, to try the AI QA's reviewers on
+# (issue #541, e2e/qa/calibration/README.md). Never in a build a user gets,
+# either.
+qa-plant = ["bardo-app/qa-plant"]
 
 # Embeds the window and taskbar icon in bardo.exe on Windows (issue #131).
 [build-dependencies]
