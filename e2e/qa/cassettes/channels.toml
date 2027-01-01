@@ -1,0 +1,58 @@
+# What the models say in the journeys of Channels.
+# Written by `answers/channel_texts.py`: change it there.
+
+[[cassette]]
+id = "dossier-research"
+call = "Claude research of a dossier"
+origin = "written"
+capture = false
+why_not_captured = "the words of a journey: the call itself is captured as claude-research"
+
+[[cassette.step]]
+method = "POST"
+host = "api.anthropic.com"
+path = "/v1/messages"
+body = { "/model" = "claude-opus-{version}", "/tools" = { contains = "web_search" } }
+answer = "e2e/qa/cassettes/answers/channels/dossier-research.http"
+
+[[cassette]]
+id = "dossier-plan"
+call = "Claude plan of a dossier"
+origin = "written"
+capture = false
+why_not_captured = "the words of a journey: the call itself is captured once for each provider"
+
+[[cassette.step]]
+method = "POST"
+host = "api.anthropic.com"
+path = "/v1/messages"
+body = { "/model" = "claude-opus-{version}", "/system" = { contains = "You plan the next steps of a research" }, "/output_config/format/schema/properties/media_terms" = { present = true } }
+answer = "e2e/qa/cassettes/answers/channels/dossier-plan.http"
+
+[[cassette]]
+id = "dossier-entries"
+call = "Claude entries of a dossier"
+origin = "written"
+capture = false
+why_not_captured = "the words of a journey: the call itself is captured once for each provider"
+
+[[cassette.step]]
+method = "POST"
+host = "api.anthropic.com"
+path = "/v1/messages"
+body = { "/model" = "claude-opus-{version}", "/system" = { contains = "You write the entries of a video's dossier" }, "/output_config/format/schema/properties/entries" = { present = true } }
+answer = "e2e/qa/cassettes/answers/channels/dossier-entries.http"
+
+[[cassette]]
+id = "dossier-entries-check"
+call = "Claude check of a dossier's entries"
+origin = "written"
+capture = false
+why_not_captured = "the words of a journey: the call itself is captured once for each provider"
+
+[[cassette.step]]
+method = "POST"
+host = "api.anthropic.com"
+path = "/v1/messages"
+body = { "/model" = "claude-opus-{version}", "/system" = { contains = "You check the entries of a video's dossier" }, "/output_config/format/schema/properties/held" = { present = true } }
+answer = "e2e/qa/cassettes/answers/channels/dossier-entries-check.http"
