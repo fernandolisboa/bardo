@@ -440,6 +440,8 @@ pub enum RunStepKind {
     WriteCustomScenes,
     /// Film them again, when it did not start by itself or was stopped.
     FilmScenes,
+    /// Have Blender draw the 3D scenes (#735), where a graphics card does.
+    DrawThreeD,
     /// Draw the scenes with no picture, portraits first.
     DrawImages,
     /// Accept the clips its own clip jobs made.
@@ -472,7 +474,7 @@ pub enum RunStepKind {
 }
 
 impl RunStepKind {
-    pub const ALL: [RunStepKind; 26] = [
+    pub const ALL: [RunStepKind; 27] = [
         RunStepKind::Research,
         RunStepKind::StoryBible,
         RunStepKind::ConfirmEntries,
@@ -485,6 +487,7 @@ impl RunStepKind {
         RunStepKind::PlaceScenes,
         RunStepKind::WriteCustomScenes,
         RunStepKind::FilmScenes,
+        RunStepKind::DrawThreeD,
         RunStepKind::DrawImages,
         RunStepKind::AcceptClips,
         RunStepKind::AnimateClips,
@@ -515,6 +518,7 @@ impl RunStepKind {
             RunStepKind::PlaceScenes => "place_scenes",
             RunStepKind::WriteCustomScenes => "write_custom_scenes",
             RunStepKind::FilmScenes => "film_scenes",
+            RunStepKind::DrawThreeD => "draw_three_d",
             RunStepKind::DrawImages => "draw_images",
             RunStepKind::AcceptClips => "accept_clips",
             RunStepKind::AnimateClips => "animate_clips",
@@ -578,6 +582,7 @@ impl RunStepKind {
             | RunStepKind::PlaceScenes
             | RunStepKind::WriteCustomScenes
             | RunStepKind::FilmScenes
+            | RunStepKind::DrawThreeD
             | RunStepKind::DrawImages => Stage::Scenes,
             RunStepKind::AcceptClips | RunStepKind::AnimateClips | RunStepKind::MakeFinals => {
                 Stage::Clips
@@ -771,6 +776,7 @@ pub enum RunStep {
     PlaceScenes,
     WriteCustomScenes(Vec<SceneToMake>),
     FilmScenes(Vec<SceneToMake>),
+    DrawThreeD(Vec<SceneToMake>),
     DrawImages(Vec<SceneToMake>),
     /// By the generation of each clip.
     AcceptClips(Vec<GenerationId>),
@@ -806,6 +812,7 @@ impl RunStep {
             RunStep::PlaceScenes => RunStepKind::PlaceScenes,
             RunStep::WriteCustomScenes(_) => RunStepKind::WriteCustomScenes,
             RunStep::FilmScenes(_) => RunStepKind::FilmScenes,
+            RunStep::DrawThreeD(_) => RunStepKind::DrawThreeD,
             RunStep::DrawImages(_) => RunStepKind::DrawImages,
             RunStep::AcceptClips(_) => RunStepKind::AcceptClips,
             RunStep::AnimateClips(_) => RunStepKind::AnimateClips,
@@ -833,6 +840,7 @@ impl RunStep {
             }
             RunStep::WriteCustomScenes(scenes)
             | RunStep::FilmScenes(scenes)
+            | RunStep::DrawThreeD(scenes)
             | RunStep::DrawImages(scenes)
             | RunStep::AnimateClips(scenes) => scenes
                 .iter()
@@ -949,6 +957,9 @@ pub struct RunFacts {
     pub to_write: Vec<SceneToMake>,
     /// The custom scenes with a page and no clip of it as it is wanted.
     pub to_film: Vec<SceneToMake>,
+    /// The 3D scenes to draw (#735): none where they would be drawn on the
+    /// processor, since a night may not be enough.
+    pub to_draw_in_3d: Vec<SceneToMake>,
     /// The scenes with a picture to draw or compose.
     pub to_draw: Vec<SceneToMake>,
     /// How many pictures drawing them would first draw for the World, and
@@ -988,6 +999,7 @@ impl RunFacts {
             flags: 0,
             to_write: Vec::new(),
             to_film: Vec::new(),
+            to_draw_in_3d: Vec::new(),
             to_draw: Vec::new(),
             world_pictures: 0,
             to_animate: Vec::new(),
@@ -1040,6 +1052,9 @@ pub enum RenderHold {
     ToCompose,
     /// Custom scenes wait for their page, their words or their clip (#741).
     CustomScenes,
+    /// 3D scenes wait for what they are drawn from, their words, their clip
+    /// or its names (#735).
+    ThreeDScenes,
 }
 
 /// What keeps a video's networks from being exported.
@@ -1401,6 +1416,9 @@ impl RunAheadChoices {
             StepKind::FilmScenes(_) if !facts.to_film.is_empty() => {
                 RunStep::FilmScenes(facts.to_film.clone())
             }
+            StepKind::DrawThreeD(_) if !facts.to_draw_in_3d.is_empty() => {
+                RunStep::DrawThreeD(facts.to_draw_in_3d.clone())
+            }
             StepKind::DrawImages(_) if facts.world_pictures > 0 => {
                 return RunMove::Halt(RunHalt::at(
                     HaltReason::WorldPictures,
@@ -1469,6 +1487,8 @@ impl RunAheadChoices {
             | StepKind::WriteCustomScenes(_)
             | StepKind::CheckWords(_)
             | StepKind::FilmScenes(_)
+            | StepKind::SetUpThreeD(_)
+            | StepKind::DrawThreeD(_)
             | StepKind::ReviewImages(_)
             | StepKind::DrawImages(_)
             | StepKind::AnimateClips(_)
@@ -1606,6 +1626,8 @@ pub enum UnseenKind {
     /// The page a model wrote for a custom scene, or the attempt that did
     /// not come out right (#741).
     CustomScene,
+    /// The clip Blender drew of a 3D scene (#735).
+    ThreeDScene,
     /// A scene's picture.
     Picture,
     /// A scene's clip.
@@ -1623,7 +1645,7 @@ pub enum UnseenKind {
 }
 
 impl UnseenKind {
-    pub const ALL: [UnseenKind; 18] = [
+    pub const ALL: [UnseenKind; 19] = [
         UnseenKind::DossierEntry,
         UnseenKind::FoundMedia,
         UnseenKind::Script,
@@ -1631,6 +1653,7 @@ impl UnseenKind {
         UnseenKind::Plan,
         UnseenKind::Portrait,
         UnseenKind::CustomScene,
+        UnseenKind::ThreeDScene,
         UnseenKind::Picture,
         UnseenKind::Clip,
         UnseenKind::Music,
@@ -1654,6 +1677,7 @@ impl UnseenKind {
             UnseenKind::Plan => "plan",
             UnseenKind::Portrait => "portrait",
             UnseenKind::CustomScene => "custom_scene",
+            UnseenKind::ThreeDScene => "three_d_scene",
             UnseenKind::Picture => "picture",
             UnseenKind::Clip => "clip",
             UnseenKind::Music => "music",
@@ -1684,6 +1708,7 @@ impl UnseenKind {
             UnseenKind::Plan
             | UnseenKind::Portrait
             | UnseenKind::CustomScene
+            | UnseenKind::ThreeDScene
             | UnseenKind::Picture => Stage::Scenes,
             UnseenKind::Clip => Stage::Clips,
             UnseenKind::Render => Stage::Render,
@@ -1758,6 +1783,14 @@ impl UnseenThing {
     pub fn custom_scene(made: &crate::WritingMade) -> Self {
         Self {
             kind: UnseenKind::CustomScene,
+            id: made.id,
+        }
+    }
+
+    /// What a drawing of a 3D scene made.
+    pub fn three_d_scene(made: &crate::WritingMade) -> Self {
+        Self {
+            kind: UnseenKind::ThreeDScene,
             id: made.id,
         }
     }

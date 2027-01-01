@@ -1180,9 +1180,11 @@ impl Bardo {
         } else if scene.shows_composed_shot()
             || scene.is_composed_scene()
             || scene.is_custom_scene()
+            || scene.is_three_d_scene()
         {
             // Drawn by Bardo: no chat proposes a new picture for it (#472),
-            // nor for a custom scene, which takes change notes (#741).
+            // nor for a custom scene, which takes change notes (#741), nor
+            // for a 3D one, which has a form (#735).
             ChatAvailability::Composed
         } else if self.scenes_current(plan).is_err() {
             ChatAvailability::OutOfDate

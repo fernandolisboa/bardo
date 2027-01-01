@@ -121,6 +121,7 @@ It halts with the reason and what to do about it, on the video and on the Overvi
 | No network's file can be rendered | Change the cut, or the network's [settings](render.md#settings), on the Render stage |
 | The product, the end card or a composed scene waits for something | Check it or compose it on [Scenes](scenes.md) |
 | A custom scene is to write, stopped, or its words changed | Write it, go on, film it with the new words, or turn it back on [Scenes](scenes.md#custom) |
+| A 3D scene is to set up, its words changed, or only the processor can draw it | Set it up, use the new words, or draw it yourself on [Scenes](scenes.md#3d) |
 | An ad's review waits for you | Review it and export on the Publish stage |
 | A network has no post text while others do | Generate them again there, which replaces them all, or go on without it |
 | A post text breaks a rule of its network, or has no room for its credits | Fix or shorten it there; what could be exported is exported |

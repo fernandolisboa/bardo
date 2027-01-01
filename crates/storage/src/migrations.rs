@@ -184,6 +184,7 @@ const MIGRATIONS: &[&str] = &[
     include_str!("../migrations/0180_first_steps.sql"),
     include_str!("../migrations/0181_unsaved_text.sql"),
     include_str!("../migrations/0182_script_of_your_own.sql"),
+    include_str!("../migrations/0183_three_d_scenes.sql"),
 ];
 
 /// The schema version this build migrates every database to (SQLite's

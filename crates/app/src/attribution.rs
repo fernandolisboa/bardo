@@ -23,8 +23,8 @@ use bardo_domain::{
     AspectRatio, BankCode, BankError, BankKeys, CardPage, ContentLanguage, Credit, FoundKind,
     HighlightVideo, KeyNeed, LicenceRecord, MediaAsset, MediaAssetId, MediaBank, MediaKind,
     MediaRights, ON_SCREEN_START, OnScreenCredit, PageChange, PostCredits, ProfileId,
-    RenderAttribution, RepositoryError, Touches, VideoProject, VideoProjectId, block_fingerprint,
-    card_length, card_pages, first_appearances, page_change, source_on_screen,
+    RenderAttribution, RepositoryError, ThreeDShown, Touches, VideoProject, VideoProjectId,
+    block_fingerprint, card_length, card_pages, first_appearances, page_change, source_on_screen,
 };
 use bardo_media::ffmpeg::{ClipSource, CreditPlace, CreditText, Framing, RenderPlan, VideoClip};
 use serde::{Deserialize, Serialize};
@@ -56,6 +56,8 @@ pub(crate) fn plan_files(plan: &RenderPlan) -> Vec<String> {
 pub(crate) struct AttributionSource {
     pub(crate) assets: Vec<MediaAsset>,
     pub(crate) rights: MediaRights,
+    /// Its 3D scenes with a clip, each with whose work it shows (#735).
+    pub(crate) three_d: Vec<ThreeDShown>,
     pub(crate) dramatized: bool,
     pub(crate) language: ContentLanguage,
     /// The highlight the video is, whose source it credits.
@@ -65,7 +67,13 @@ pub(crate) struct AttributionSource {
 impl AttributionSource {
     /// The attribution of a render that shows `files`.
     pub(crate) fn of(&self, files: &[String]) -> RenderAttribution {
-        RenderAttribution::of(files, &self.assets, &self.rights, self.dramatized)
+        RenderAttribution::of_video(
+            files,
+            &self.assets,
+            &self.rights,
+            &self.three_d,
+            self.dramatized,
+        )
     }
 
     /// The files among `files` that carry a credit now: what a render
@@ -192,6 +200,8 @@ impl AttributionSource {
                     Credit::Declared { asset, .. } => shown(*asset),
                     // Drawn once over the whole cut, not clip by clip.
                     Credit::Source(_) => false,
+                    // In the description alone (#735).
+                    Credit::Survey(_) | Credit::Model(_) => false,
                 })
                 .map(|credit| RenderAttribution::on_screen_line(credit, self.language))
                 .collect();
@@ -520,6 +530,9 @@ impl Bardo {
         Ok(AttributionSource {
             assets,
             rights,
+            three_d: (self.scene_plans.scene_plan(project.id)?)
+                .map(|plan| ThreeDShown::of_plan(&plan))
+                .unwrap_or_default(),
             dramatized,
             language,
             highlight: if project.is_highlight() {

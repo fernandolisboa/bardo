@@ -18,7 +18,7 @@ use crate::text_roles::Watch;
 
 /// The buttons outside the kit that show themselves pressed, by file, and
 /// what each says with it. None is a choice.
-const PRESSED: [(&str, usize, &str); 8] = [
+const PRESSED: [(&str, usize, &str); 9] = [
     ("findings.rs", 1, "the checks it opened under it"),
     ("highlights/batch.rs", 1, "a result that plays"),
     ("highlights/finding.rs", 2, "a stretch that plays, one kept"),
@@ -34,6 +34,11 @@ const PRESSED: [(&str, usize, &str); 8] = [
         "projects/composed_scenes.rs",
         2,
         "the words or entries it opened under it",
+    ),
+    (
+        "projects/three_d_scenes.rs",
+        3,
+        "the words or entries it opened under it, the picture that waits for a click",
     ),
 ];
 

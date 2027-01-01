@@ -115,6 +115,8 @@ pub enum Gate {
     /// The depth of this many stills could not be read (#480): they moved
     /// without it. Known once rendered.
     DepthLeftOut(usize),
+    /// 3D scenes that show a *Quick version*, drawn at half the size (#735).
+    QuickVersions(usize),
 }
 
 /// How much a gate holds a render back.
@@ -157,6 +159,7 @@ impl Gate {
                 | Gate::StillStretches { .. }
                 | Gate::MouthsApart(_)
                 | Gate::DepthLeftOut(_)
+                | Gate::QuickVersions(_)
         )
     }
 }
@@ -194,6 +197,9 @@ enum StoredWarning {
     DepthLeftOut {
         stills: usize,
     },
+    QuickVersions {
+        scenes: usize,
+    },
 }
 
 /// The warnings among `gates`, as stored: one that blocks keeps its file
@@ -227,6 +233,7 @@ pub fn warnings_json(gates: &[Gate]) -> String {
                 },
                 Gate::MouthsApart(clips) => StoredWarning::MouthsApart { clips },
                 Gate::DepthLeftOut(stills) => StoredWarning::DepthLeftOut { stills },
+                Gate::QuickVersions(scenes) => StoredWarning::QuickVersions { scenes },
             })
         })
         .collect();
@@ -263,6 +270,7 @@ pub fn warnings_from_json(json: &str) -> Vec<Gate> {
                 },
                 StoredWarning::MouthsApart { clips } => Gate::MouthsApart(clips),
                 StoredWarning::DepthLeftOut { stills } => Gate::DepthLeftOut(stills),
+                StoredWarning::QuickVersions { scenes } => Gate::QuickVersions(scenes),
             })
         })
         .collect()
@@ -775,6 +783,7 @@ mod tests {
             },
             Gate::MouthsApart(2),
             Gate::DepthLeftOut(4),
+            Gate::QuickVersions(2),
         ];
         let mut gates = warnings.to_vec();
         gates.push(Gate::NoEncoder(VideoCodec::H264));

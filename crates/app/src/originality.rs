@@ -9,7 +9,8 @@ use std::collections::HashSet;
 
 use bardo_domain::{
     Mark, RepositoryError, ReuseShare, ReuseThreshold, ScenePlan, StyleChoice, SyntheticReason,
-    Timeline, VideoProject, VideoProjectId, reused_files, synthetic_reasons,
+    ThreeDShown, Timeline, VideoProject, VideoProjectId, reused_files, reused_models,
+    synthetic_reasons,
 };
 
 use crate::Bardo;
@@ -61,7 +62,11 @@ impl Bardo {
     ) -> Result<Option<ReuseNotice>, RepositoryError> {
         let assets = self.media_assets.media_assets(project)?;
         let rights = self.media_rights.media_rights(project)?;
-        let share = ReuseShare::of(timeline, &reused_files(&assets, &rights));
+        let mut reused = reused_files(&assets, &rights);
+        if let Some(plan) = self.scene_plans.scene_plan(project)? {
+            reused.extend(reused_models(&ThreeDShown::of_plan(&plan)));
+        }
+        let share = ReuseShare::of(timeline, &reused);
         // Under half a percent reads 0%: nothing is shown.
         Ok((share.percent() > 0).then_some(ReuseNotice {
             share,

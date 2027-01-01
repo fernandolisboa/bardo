@@ -3855,6 +3855,7 @@ fn provenance_lines(bardo: &Bardo, clip: &ClipView) -> Vec<String> {
     // when an element still moves where the cut leaves it.
     if let Some(composed) = clip.composed_scene {
         let says = match (composed.custom, composed.character) {
+            _ if composed.three_d => Text::EditorThreeDScene,
             (true, _) => Text::EditorCustomScene,
             (_, true) => Text::SceneCharacterInCut,
             _ => Text::EditorComposedScene,

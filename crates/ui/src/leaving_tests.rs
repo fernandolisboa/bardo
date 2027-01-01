@@ -421,7 +421,7 @@ fn the_open_record_is_in_sight(cx: &mut TestAppContext) {
         place(&mut screen, Destination::Channels);
         screen.open(*style, narrators, 640., 600.);
         in_sight(&mut screen, &format!("{style:?}, back"));
-        let last = SettingsTab::offered().last().expect("a place");
+        let last = SettingsTab::ALL.into_iter().last().expect("a place");
         screen.open(*style, GuidePlace::Settings(last), 1260., 600.);
         in_sight(&mut screen, &format!("{style:?}, Settings"));
     }

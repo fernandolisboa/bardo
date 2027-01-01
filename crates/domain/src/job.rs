@@ -334,10 +334,20 @@ pub enum JobKind {
     /// (#741) with a browser on the computer: free; a stopped clip starts
     /// over.
     Filming,
+    /// Has the user's Blender draw the 3D scenes of a video that wait for
+    /// their clip (#735, ADR-0067), one after the other: free. Every frame
+    /// drawn is kept, so a resumed job goes on from the last one.
+    ThreeDDrawing,
+    /// Gets a 3D scene what it is drawn from (#735): the ground of a relief
+    /// map, or a first picture of a 3D model. Free; starts over on resume.
+    ThreeDSetup,
+    /// Writes the names of 3D scenes over the frames Blender drew (#735):
+    /// free, in seconds and with no Blender.
+    ThreeDNames,
 }
 
 impl JobKind {
-    pub const ALL: [JobKind; 71] = [
+    pub const ALL: [JobKind; 74] = [
         JobKind::Countdown,
         JobKind::NicheResearch,
         JobKind::ThemeSuggestion,
@@ -402,6 +412,9 @@ impl JobKind {
         JobKind::SceneGuide,
         JobKind::SceneWriting,
         JobKind::Filming,
+        JobKind::ThreeDDrawing,
+        JobKind::ThreeDSetup,
+        JobKind::ThreeDNames,
         JobKind::SourceReading,
         JobKind::HighlightFinding,
         JobKind::HighlightMaking,
@@ -485,6 +498,9 @@ impl JobKind {
             JobKind::SceneGuide => "scene_guide",
             JobKind::SceneWriting => "scene_writing",
             JobKind::Filming => "filming",
+            JobKind::ThreeDDrawing => "three_d_drawing",
+            JobKind::ThreeDSetup => "three_d_setup",
+            JobKind::ThreeDNames => "three_d_names",
         }
     }
 }
@@ -743,10 +759,15 @@ pub enum JobFailureKind {
     /// No browser on this computer films custom scenes (#741): nothing was
     /// paid for it. The user picks or updates one in Settings.
     Browser,
+    /// Blender cannot draw 3D scenes here as it stands (#735): it has to be
+    /// tested, or the card that was picked did not pass. Settings has both.
+    Blender,
+    /// Blender works and could not draw this scene (#735).
+    NotDrawn,
 }
 
 impl JobFailureKind {
-    pub const ALL: [JobFailureKind; 39] = [
+    pub const ALL: [JobFailureKind; 41] = [
         JobFailureKind::Simulated,
         JobFailureKind::Unexpected,
         JobFailureKind::MissingKey,
@@ -786,6 +807,8 @@ impl JobFailureKind {
         JobFailureKind::ModelDownload,
         JobFailureKind::NothingToCut,
         JobFailureKind::Browser,
+        JobFailureKind::Blender,
+        JobFailureKind::NotDrawn,
     ];
 
     /// Stable name stored in the database.
@@ -816,6 +839,8 @@ impl JobFailureKind {
             JobFailureKind::ModelDownload => "model_download",
             JobFailureKind::NothingToCut => "nothing_to_cut",
             JobFailureKind::Browser => "browser",
+            JobFailureKind::Blender => "blender",
+            JobFailureKind::NotDrawn => "not_drawn",
             JobFailureKind::OutOfDate => "out_of_date",
             JobFailureKind::PortraitMissing => "portrait_missing",
             JobFailureKind::RealPerson => "real_person",
@@ -863,6 +888,8 @@ impl JobFailureKind {
             | JobFailureKind::ModelDownload
             | JobFailureKind::NothingToCut
             | JobFailureKind::Browser
+            | JobFailureKind::Blender
+            | JobFailureKind::NotDrawn
             | JobFailureKind::OutOfDate => false,
             JobFailureKind::PortraitMissing
             | JobFailureKind::RealPerson

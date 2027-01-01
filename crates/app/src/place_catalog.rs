@@ -251,6 +251,14 @@ const POINTER_ONLY: &[(GuidePlace, Control)] = &[
     (GuidePlace::Stage(Stage::Scenes), Control::SceneCustomWrite),
     (GuidePlace::Stage(Stage::Scenes), Control::SceneCustomClip),
     (GuidePlace::Stage(Stage::Scenes), Control::ScenesWriteCustom),
+    // Nor for those of a 3D scene (#735), told of by the same step.
+    (GuidePlace::Stage(Stage::Scenes), Control::SceneThreeD),
+    (GuidePlace::Stage(Stage::Scenes), Control::SceneThreeDClip),
+    (GuidePlace::Stage(Stage::Scenes), Control::SceneThreeDDraw),
+    (GuidePlace::Stage(Stage::Scenes), Control::SceneThreeDMap),
+    (GuidePlace::Stage(Stage::Scenes), Control::SceneThreeDModel),
+    (GuidePlace::Stage(Stage::Scenes), Control::SceneThreeDGround),
+    (GuidePlace::Stage(Stage::Scenes), Control::ScenesDrawThreeD),
     // Nor for the check of the pictures (#791): the step on the list, right
     // under it, tells of it.
     (GuidePlace::Stage(Stage::Scenes), Control::PictureCheck),
@@ -494,7 +502,7 @@ impl CatalogPlace {
 }
 
 impl Control {
-    pub const ALL: [Control; 317] = [
+    pub const ALL: [Control; 324] = [
         Control::ResearchChannel,
         Control::ResearchFormat,
         Control::ResearchSeeds,
@@ -595,6 +603,13 @@ impl Control {
         Control::SceneCustomWrite,
         Control::SceneCustomClip,
         Control::ScenesWriteCustom,
+        Control::SceneThreeD,
+        Control::SceneThreeDClip,
+        Control::SceneThreeDDraw,
+        Control::SceneThreeDMap,
+        Control::SceneThreeDModel,
+        Control::SceneThreeDGround,
+        Control::ScenesDrawThreeD,
         Control::PictureCheck,
         Control::ScenePlanCheck,
         Control::ClipCheck,
@@ -919,6 +934,13 @@ impl Control {
             Control::SceneCustomWrite => "scene-custom-write",
             Control::SceneCustomClip => "scene-custom-clip",
             Control::ScenesWriteCustom => "scenes-write-custom",
+            Control::SceneThreeD => "scene-three-d",
+            Control::SceneThreeDClip => "scene-three-d-clip",
+            Control::SceneThreeDDraw => "scene-three-d-draw",
+            Control::SceneThreeDMap => "scene-three-d-map",
+            Control::SceneThreeDModel => "scene-three-d-model",
+            Control::SceneThreeDGround => "scene-three-d-ground",
+            Control::ScenesDrawThreeD => "scenes-draw-three-d",
             Control::PictureCheck => "picture-check",
             Control::ScenePlanCheck => "scene-plan-check",
             Control::ClipCheck => "clip-check",

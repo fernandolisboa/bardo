@@ -311,7 +311,7 @@ What the first slice settled, or does otherwise than the sections above:
 
 - **Still no crate.** Looked for again: none gives the least privileged container, a job the process is born in, a window station apart and the ban on child processes together. `wall.py` stays, in `crates/media/src/blender/`, run by the Python that comes with Blender, with nothing of a script's on its command line. The spike keeps its own copy.
 - **Media offers no job kind yet.** `Blenders` tests, builds and draws under a `Monitor`, which is what a job hands to the code it runs: progress by frame, cancel, and the frames kept in the folder it is given. The queue's kind comes with the first scene that has a clip (#735).
-- **The tab is behind a constant.** `THREE_D_IN_RELEASES` (`crates/app/src/blender_room.rs`) is off: an installed Bardo shows no tab, no guide page, no tour and no palette entry, and the guide's site has no page of it. A Bardo opened from its folder, as a build of main is, shows them. #735 turns the constant on, and adds the tab to the lists of tabs of the other guide pages and of the site.
+- **The tab was behind a constant** until #735 gave it something to draw. An installed Bardo shows it now, with its guide page, tour and palette entry, and so does the guide's site.
 - **The guide has a page for the tab**, since every tab has one. *Only Settings mentions 3D* is about the screens where work is done.
 - **Nothing starts the test but *Test*.** On the first use, or after a change of Blender, Windows or the driver, what would draw says that the test is needed (`BlenderRoom::draws_with`), and the tab asks for it.
 - **On screen the wall is called *isolated*** (*isolado*). The words of the wall are in the report, in English.
@@ -325,6 +325,25 @@ What the first slice settled, or does otherwise than the sections above:
 - **What the test of another drive says.** The hostile script also lists other drives, writes to the user's registry and opens the program that holds the wall. CI has a drive in exFAT, which keeps no permissions.
 - **Only a refusal counts as one.** A try that runs out of time says `no answer`, and the test is not passed; nor is it when the whole script does. WMI is asked through COM: Python's own way to it gives up after a tenth of a second, before Windows has refused anything.
 - **An update asks for the test again** when it changed the wall, the runner or the hostile script: they are in what the test was made with.
+
+## As built (#735)
+
+What the second slice settled, or does otherwise than the sections above:
+
+- **The form edits in place.** Picking *3D* turns the scene at once, as *Composed* does, and its form is saved by *Save*. *Draw*, *Quick version* and *Fetch the ground* save it first. A scene may be edited while it is drawn: the drawing stops by itself when what it draws changed, and a clip that ended first is kept to look at, with *Keep this clip*.
+- **Nothing starts by itself but seconds.** A model just brought in is looked at by itself, and names are written by themselves; ground is never fetched and no clip drawn. A restored backup resumes neither. A name that cannot be written stops with *Write the names again*, and does not go round.
+- **A 3D model is *To set up* until Blender looked at it once.** The look is one frame in the scene's own shape, with a grid of what each part of it shows, which is how a name is marked with a click and follows its place.
+- **Bardo frames a model by its own bounds.** So its real size is only said, and said to be odd under 1 cm or over 100 m; nothing asks for another. The model stands still: its own animation, lights and cameras are dropped. Another file drops its names.
+- **The tolerance, whole.** A clip stays *Ready* when each word moved by at most 0.2 s, and the scene is at most half a second longer than what was drawn and at most a second shorter. The channel's colours count only where they are drawn: a map in *Channel* colours, or a model on a ground.
+- **Place names are shown in the video's language**, and found by any name the list has, by the country beside them (*Springfield, United States*), and by the usual short names of countries.
+- **The credit of an unknown survey** is every line of the table, as the spec says, and so is that of an answer that names none.
+- ***Draw 3D scenes*** tries again those that were not drawn. It shows only where a scene waits; with no Blender that can draw, it is off and says so.
+- **A quick version is a warning** in the render review, with *See scene*.
+- **Proposed maps are offered where they can be drawn.** *Propose relief maps* shows on a channel or a loose video once a Blender passed on this computer, or where it is on already, since the settings file may bring it. The plan's request changes only when it is on **and** a Blender passed.
+- **No tour step of its own.** Only Settings mentions 3D where no Blender passed, so the step about composed scenes gains a sentence about it where one did. The guide and Ask Bardo point at each control.
+- **A name never hides what it names.** It keeps one place for the whole clip, the one that covers the least over every frame: outside the model's outline, and clear of the other names and of what they point at.
+- **A place out of the picture when it is due is said in the form**, under its name or its point of the route, since the preview shows the whole square and the clip does not. A name is due when it enters, a point when the line gets to it, and each counts as seen with half a second in the frame.
+- **The test's fingerprint changed once**: what the report says of the computer no longer carries a letter of its language, which Windows gave broken. Every user tests again.
 
 ## Slices
 
