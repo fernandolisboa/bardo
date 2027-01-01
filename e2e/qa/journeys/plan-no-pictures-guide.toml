@@ -1,0 +1,125 @@
+about = "Gemini checks a motion guide on the Google AI plan, which takes no pictures"
+seed = "showcase"
+every_look = false
+window = { width = 1260, height = 1000 }
+prepare = [
+    ["save-keys"],
+    ["machine", "stand-in", "agy", "google-plan/signed-in", "e2e/qa/plans/google-script"],
+    ["set", "UPDATE user_profile SET google_route = 'google-plan', google_plan_terms_at = 1798761600000"],
+    ["set", "UPDATE user_profile SET checker = 'google:gemini-4-neon'"],
+    ["put", "scenes-table", "no-caps", "guide-model"],
+]
+cassettes = ["guide-written:2", "gemini-guide-fits:2"]
+
+[[journey]]
+id = "guide-plan-refuses"
+about = "The job stops before anything is written, and goes on with the key"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “The probe that never came back”"
+type = "The probe that never came back"
+until = [{ field = { name = "Search or go to…", role = "edit" }, is = "The probe that never came back" }, { shows = { name = "The probe that never came back", role = "text", nth = 1 } }, { hides = { name = "World", role = "text" } }]
+
+[[journey.step]]
+do = "Open it"
+click = { name = "The probe that never came back", role = "text", nth = 1 }
+until = [{ hides = { name = "Search or go to…", role = "edit" } }, { shows = { starts = "Clips · ", pt = "Clipes · ", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open Clips · "
+click = { starts = "Clips · ", pt = "Clipes · ", role = "tabitem" }
+only_the_picture = "the stage is open"
+
+[[journey.step]]
+do = "Pick scene 1"
+click = { starts = "1 · In 1977", role = "listitem" }
+until = [{ chosen = { starts = "1 · In 1977", role = "listitem" } }]
+
+[[journey.step]]
+do = "Make a motion guide"
+click = { starts = "Make a motion guide · ", pt = "Fazer", role = "button" }
+until = [{ query = "SELECT count(*) FROM job WHERE kind = 'scene_guide' AND state = 'failed'", is = "1" }]
+within = 40
+evidence = [{ check = "Q788.05", expect = [{ asked = "guide-written", times = 0 }] }]
+
+[[journey.step]]
+do = "Open Jobs"
+click = { name = "Jobs", role = "tabitem", nth = 1 }
+only_the_picture = "the panel opens"
+evidence = [{ check = "Q788.05" }]
+
+[[journey.step]]
+do = "Use the key for this job"
+click = { starts = "Use the Gemini key for this job", pt = "Usar", role = "button" }
+until = [{ asked = "guide-written", times = 1 }, { asked = "gemini-guide-fits", times = 1 }]
+within = 40
+evidence = [{ check = "Q788.05" }]
+
+[[journey]]
+id = "guide-goes-to-key"
+about = "With the switch on, it goes to the key by itself"
+
+[[journey.step]]
+do = "Open Settings"
+click = { name = "Settings", nth = 1, role = "tabitem" }
+until = [{ chosen = { name = "Settings", nth = 1, role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open Who does the work"
+click = { name = "Who does the work", role = "listitem" }
+until = [{ chosen = { name = "Who does the work", role = "listitem" } }]
+
+[[journey.step]]
+do = "Let the key take over"
+click = { name = "When the plan's limit is reached, use the Gemini key", role = "checkbox" }
+until = [{ chosen = { name = "When the plan's limit is reached, use the Gemini key", role = "checkbox" } }]
+evidence = [{ check = "Q788.05" }]
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “The probe that never came back”"
+type = "The probe that never came back"
+until = [{ field = { name = "Search or go to…", role = "edit" }, is = "The probe that never came back" }, { shows = { name = "The probe that never came back", role = "text", nth = 1 } }, { hides = { name = "World", role = "text" } }]
+
+[[journey.step]]
+do = "Open it"
+click = { name = "The probe that never came back", role = "text", nth = 1 }
+until = [{ hides = { name = "Search or go to…", role = "edit" } }, { shows = { starts = "Clips · ", pt = "Clipes · ", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open Clips · "
+click = { starts = "Clips · ", pt = "Clipes · ", role = "tabitem" }
+only_the_picture = "the stage is open"
+
+[[journey.step]]
+do = "Pick scene 1"
+click = { starts = "1 · In 1977", role = "listitem" }
+until = [{ chosen = { starts = "1 · In 1977", role = "listitem" } }]
+
+[[journey.step]]
+do = "Make the guide again"
+click = { starts = "Make the guide again · ", pt = "Fazer", role = "button" }
+until = [{ asked = "guide-written", times = 1 }, { asked = "gemini-guide-fits", times = 1 }]
+within = 40
+evidence = [{ check = "Q788.05" }]
+
+[[journey.step]]
+do = "Open Jobs"
+click = { name = "Jobs", role = "tabitem", nth = 1 }
+only_the_picture = "the panel opens"
+evidence = [{ check = "Q788.05" }]
+
+[[journey.step]]
+do = "Open Costs"
+click = { name = "Costs", role = "tabitem", nth = 1 }
+until = [{ chosen = { name = "Costs", role = "tabitem", nth = 1 } }]
+evidence = [{ check = "Q788.05" }]

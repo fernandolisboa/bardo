@@ -1,0 +1,243 @@
+about = "Gemini checks pictures and clips on the Google AI plan, which takes no pictures"
+seed = "showcase"
+every_look = false
+window = { width = 1260, height = 1000 }
+prepare = [
+    ["save-keys"],
+    ["machine", "stand-in", "agy", "google-plan/signed-in", "e2e/qa/plans/google-script"],
+    ["set", "UPDATE user_profile SET google_route = 'google-plan', google_plan_terms_at = 1798761600000"],
+    ["set", "UPDATE user_profile SET checker = 'google:gemini-4-neon'"],
+    ["put", "scenes-table", "no-caps"],
+]
+cassettes = [
+    "gemini-pictures-check:1",
+    "gemini-pictures-check-quick:1",
+    "gemini-clips-check:1",
+]
+
+[[journey]]
+id = "pictures-plan-refuses"
+about = "The check of the pictures stops before anything is sent"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “The probe that never came back”"
+type = "The probe that never came back"
+until = [{ field = { name = "Search or go to…", role = "edit" }, is = "The probe that never came back" }, { shows = { name = "The probe that never came back", role = "text", nth = 1 } }, { hides = { name = "World", role = "text" } }]
+
+[[journey.step]]
+do = "Open it"
+click = { name = "The probe that never came back", role = "text", nth = 1 }
+until = [{ hides = { name = "Search or go to…", role = "edit" } }, { shows = { starts = "Scenes · ", pt = "Cenas · ", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open Scenes · "
+click = { starts = "Scenes · ", pt = "Cenas · ", role = "tabitem" }
+only_the_picture = "the stage is open"
+
+[[journey.step]]
+do = "Open what AI can do here"
+click = { starts = "AI", role = "button", nth = 1 }
+until = [{ shows = { starts = "Check the new pictures", pt = "Conferir", role = "button" } }]
+evidence = [{ check = "Q791.08" }]
+
+[[journey.step]]
+do = "Check the new picture"
+click = { starts = "Check the new pictures", pt = "Conferir", role = "button" }
+until = [{ query = "SELECT failure_kind FROM job ORDER BY rowid DESC LIMIT 1", is = "google_plan_cannot_take" }]
+within = 40
+evidence = [{ check = "Q791.08", expect = [{ query = "SELECT failure_kind FROM job ORDER BY rowid DESC LIMIT 1", is = "google_plan_cannot_take" }] }]
+
+[[journey.step]]
+do = "Open Jobs"
+click = { name = "Jobs", role = "tabitem", nth = 1 }
+only_the_picture = "the panel opens"
+evidence = [{ check = "Q791.08" }]
+
+[[journey]]
+id = "clips-plan-refuses"
+about = "So does the check of the clips"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “The probe that never came back”"
+type = "The probe that never came back"
+until = [{ field = { name = "Search or go to…", role = "edit" }, is = "The probe that never came back" }, { shows = { name = "The probe that never came back", role = "text", nth = 1 } }, { hides = { name = "World", role = "text" } }]
+
+[[journey.step]]
+do = "Open it"
+click = { name = "The probe that never came back", role = "text", nth = 1 }
+until = [{ hides = { name = "Search or go to…", role = "edit" } }, { shows = { starts = "Clips · ", pt = "Clipes · ", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open Clips · "
+click = { starts = "Clips · ", pt = "Clipes · ", role = "tabitem" }
+only_the_picture = "the stage is open"
+
+[[journey.step]]
+do = "Open what AI can do here"
+click = { starts = "AI", role = "button", nth = 1 }
+until = [{ shows = { starts = "Check them all again", pt = "Conferir", role = "button", nth = 1 } }]
+
+[[journey.step]]
+do = "Check the clips"
+click = { starts = "Check them all again", pt = "Conferir", role = "button", nth = 1 }
+until = [{ query = "SELECT count(*) FROM job WHERE failure_kind = 'google_plan_cannot_take'", is = "2" }]
+within = 40
+evidence = [{ check = "Q792.08" }]
+
+[[journey.step]]
+do = "Open Jobs"
+click = { name = "Jobs", role = "tabitem", nth = 1 }
+only_the_picture = "the panel opens"
+evidence = [{ check = "Q792.08" }]
+
+[[journey]]
+id = "checks-go-to-key"
+about = "With the switch on they go to the key, then to its quick model"
+
+[[journey.step]]
+do = "Open Settings"
+click = { name = "Settings", nth = 1, role = "tabitem" }
+until = [{ chosen = { name = "Settings", nth = 1, role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open Who does the work"
+click = { name = "Who does the work", role = "listitem" }
+until = [{ chosen = { name = "Who does the work", role = "listitem" } }]
+
+[[journey.step]]
+do = "Let the key take over"
+click = { name = "When the plan's limit is reached, use the Gemini key", role = "checkbox" }
+until = [{ chosen = { name = "When the plan's limit is reached, use the Gemini key", role = "checkbox" } }]
+evidence = [{ check = "Q791.08" }]
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “The probe that never came back”"
+type = "The probe that never came back"
+until = [{ field = { name = "Search or go to…", role = "edit" }, is = "The probe that never came back" }, { shows = { name = "The probe that never came back", role = "text", nth = 1 } }, { hides = { name = "World", role = "text" } }]
+
+[[journey.step]]
+do = "Open it"
+click = { name = "The probe that never came back", role = "text", nth = 1 }
+until = [{ hides = { name = "Search or go to…", role = "edit" } }, { shows = { starts = "Scenes · ", pt = "Cenas · ", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open Scenes · "
+click = { starts = "Scenes · ", pt = "Cenas · ", role = "tabitem" }
+only_the_picture = "the stage is open"
+
+[[journey.step]]
+do = "Open what AI can do here"
+click = { starts = "AI", role = "button", nth = 1 }
+until = [{ shows = { starts = "Check the new pictures", pt = "Conferir", role = "button" } }]
+evidence = [{ check = "Q791.08" }]
+
+[[journey.step]]
+do = "Check the new picture"
+click = { starts = "Check the new pictures", pt = "Conferir", role = "button" }
+until = [{ asked = "gemini-pictures-check", times = 1 }]
+within = 40
+evidence = [{ check = "Q791.08" }]
+
+[[journey.step]]
+do = "Delete the file of one clip"
+beside = ["delete-files", "{projects}/**/clip-2.mp4"]
+until = [{ no_file = "{projects}/**/clip-2.mp4" }]
+
+[[journey.step]]
+do = "Open Clips"
+click = { starts = "Clips", pt = "Clipes", role = "tabitem" }
+only_the_picture = "the stage is open"
+
+[[journey.step]]
+do = "Open what AI can do here"
+click = { starts = "AI", role = "button", nth = 1 }
+until = [{ shows = { starts = "Check them all again", pt = "Conferir", role = "button", nth = 1 } }]
+
+[[journey.step]]
+do = "Check the clips"
+click = { starts = "Check them all again", pt = "Conferir", role = "button", nth = 1 }
+until = [{ asked = "gemini-clips-check", times = 1 }]
+within = 40
+evidence = [{ check = "Q792.08" }]
+
+[[journey.step]]
+do = "Open Jobs"
+click = { name = "Jobs", role = "tabitem", nth = 1 }
+only_the_picture = "the panel opens"
+evidence = [{ check = "Q792.08" }]
+
+[[journey.step]]
+do = "Close Jobs"
+click = { name = "Jobs", role = "tabitem", nth = 1 }
+until = [{ hides = { name = "Tour this panel", role = "button" } }]
+
+[[journey.step]]
+do = "Open Settings"
+click = { name = "Settings", nth = 1, role = "tabitem" }
+until = [{ chosen = { name = "Settings", nth = 1, role = "tabitem" } }]
+
+[[journey.step]]
+do = "Pick the quick model"
+click = { name = "Quick model", role = "button", within = { name = "Who checks pictures and clips", role = "group" } }
+until = [{ chosen = { name = "Quick model", role = "button", within = { name = "Who checks pictures and clips", role = "group" } } }]
+evidence = [{ check = "Q791.08" }]
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “The probe that never came back”"
+type = "The probe that never came back"
+until = [{ field = { name = "Search or go to…", role = "edit" }, is = "The probe that never came back" }, { shows = { name = "The probe that never came back", role = "text", nth = 1 } }, { hides = { name = "World", role = "text" } }]
+
+[[journey.step]]
+do = "Open it"
+click = { name = "The probe that never came back", role = "text", nth = 1 }
+until = [{ hides = { name = "Search or go to…", role = "edit" } }, { shows = { starts = "Scenes · ", pt = "Cenas · ", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open Scenes · "
+click = { starts = "Scenes · ", pt = "Cenas · ", role = "tabitem" }
+only_the_picture = "the stage is open"
+
+[[journey.step]]
+do = "Open what AI can do here"
+click = { starts = "AI", role = "button", nth = 1 }
+until = [{ shows = { starts = "Check them all again", pt = "Conferir", role = "button", nth = 2 } }]
+evidence = [{ check = "Q791.08" }]
+
+[[journey.step]]
+do = "Check them all again"
+click = { starts = "Check them all again", pt = "Conferir", role = "button", nth = 2 }
+until = [{ asked = "gemini-pictures-check-quick", times = 1 }]
+within = 40
+evidence = [{ check = "Q791.08" }]
+
+[[journey.step]]
+do = "Open Jobs"
+click = { name = "Jobs", role = "tabitem", nth = 1 }
+only_the_picture = "the panel opens"
+evidence = [{ check = "Q791.08" }]
+
+[[journey.step]]
+do = "Open Costs"
+click = { name = "Costs", role = "tabitem", nth = 1 }
+until = [{ chosen = { name = "Costs", role = "tabitem", nth = 1 } }]
+evidence = [{ check = "Q791.08", expect = [{ query = "SELECT model FROM cost_record ORDER BY rowid DESC LIMIT 1", holds = "flash-lite" }] }]

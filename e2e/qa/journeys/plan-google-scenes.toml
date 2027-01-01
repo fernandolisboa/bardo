@@ -1,0 +1,75 @@
+about = "A script and its scenes planned on the Google AI plan"
+seed = "showcase"
+every_look = false
+window = { width = 1260, height = 1000 }
+prepare = [
+    ["save-keys"],
+    ["machine", "stand-in", "agy", "google-plan/signed-in", "e2e/qa/plans/google-script"],
+    ["set", "UPDATE user_profile SET google_route = 'google-plan', google_plan_terms_at = 1798761600000"],
+    ["set", "UPDATE user_profile SET text_provider = 'google'"],
+    ["put", "figures-narrated", "no-caps"],
+]
+
+[[journey]]
+id = "google-plan-scenes"
+about = "Writes a script again and plans the scenes, both on the plan"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “The station that fell on Australia”"
+type = "The station that fell on Australia"
+until = [{ field = { name = "Search or go to…", role = "edit" }, is = "The station that fell on Australia" }, { shows = { name = "The station that fell on Australia", role = "text", nth = 1 } }, { hides = { name = "World", role = "text" } }]
+
+[[journey.step]]
+do = "Open it"
+click = { name = "The station that fell on Australia", role = "text", nth = 1 }
+until = [{ hides = { name = "Search or go to…", role = "edit" } }, { shows = { starts = "Script", pt = "Roteiro", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open Script"
+click = { starts = "Script", pt = "Roteiro", role = "tabitem" }
+only_the_picture = "the stage is open"
+
+[[journey.step]]
+do = "Ask for the script again"
+click = { starts = "Regenerate", pt = "Gerar", role = "button" }
+until = [{ query = "SELECT count(*) FROM job WHERE kind = 'script_generation' AND state = 'done'", is = "1" }]
+within = 40
+evidence = [{ check = "S7.354" }]
+
+[[journey.step]]
+do = "Keep the one in use"
+click = { name = "Keep current", role = "button" }
+until = [{ hides = { name = "Keep current", role = "button" } }]
+
+[[journey.step]]
+do = "Let the plan answer with scenes"
+harness = ["machine", "stand-in", "agy", "google-plan/signed-in", "e2e/qa/plans/google-scenes"]
+
+[[journey.step]]
+do = "Open Scenes"
+click = { starts = "Scenes", pt = "Cenas", role = "tabitem" }
+only_the_picture = "the stage is open"
+
+[[journey.step]]
+do = "Plan the scenes"
+click = { starts = "Plan scenes", pt = "Planejar", role = "button" }
+until = [{ query = "SELECT count(*) FROM job WHERE kind = 'scene_plan' AND state = 'done'", is = "1" }]
+within = 60
+evidence = [{ check = "S7.354" }]
+
+[[journey.step]]
+do = "Open Jobs"
+click = { name = "Jobs", role = "tabitem", nth = 1 }
+only_the_picture = "the panel opens"
+evidence = [{ check = "S7.354" }]
+
+[[journey.step]]
+do = "Open Costs"
+click = { name = "Costs", role = "tabitem", nth = 1 }
+until = [{ chosen = { name = "Costs", role = "tabitem", nth = 1 } }]
+evidence = [{ check = "S7.354", expect = [{ query = "SELECT count(*) FROM cost_record WHERE provider = 'google-plan' AND amount_micros = 0", is = "2" }] }]

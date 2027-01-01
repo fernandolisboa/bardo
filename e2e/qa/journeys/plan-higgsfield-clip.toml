@@ -1,0 +1,122 @@
+about = "A clip made on the Higgsfield plan, and one its credits cannot pay"
+seed = "showcase"
+every_look = false
+window = { width = 1260, height = 1000 }
+prepare = [
+    ["save-keys"],
+    ["machine", "sign-in", "higgsfield-plan", "240"],
+    ["put", "scenes-table", "no-caps"],
+    ["set", "UPDATE scene SET clip_provider = 'higgsfield-plan', clip_model = 'kling3_0/std' WHERE position IN (0) AND plan_id = (SELECT p.id FROM scene_plan p JOIN video_project v ON v.id = p.project_id WHERE v.title = 'The probe that never came back')"],
+]
+cassettes = [
+    "higgsfield-plan-balance-low:1",
+    "higgsfield-plan-session:30",
+    "higgsfield-plan-balance:9",
+    "higgsfield-plan-estimate:9",
+    "higgsfield-plan-upload:4",
+    "higgsfield-plan-clip:1",
+]
+
+[[journey]]
+id = "higgsfield-clip-no-credits"
+about = "The plan has too few credits for the clip: the job stops and says so"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “The probe that never came back”"
+type = "The probe that never came back"
+until = [{ field = { name = "Search or go to…", role = "edit" }, is = "The probe that never came back" }, { shows = { name = "The probe that never came back", role = "text", nth = 1 } }, { hides = { name = "World", role = "text" } }]
+
+[[journey.step]]
+do = "Open it"
+press = "enter"
+until = [{ hides = { name = "Search or go to…", role = "edit" } }, { shows = { starts = "Clips · ", pt = "Clipes · ", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open Clips · "
+click = { starts = "Clips · ", pt = "Clipes · ", role = "tabitem" }
+only_the_picture = "the stage is open"
+
+[[journey.step]]
+do = "Pick scene 1"
+click = { starts = "1 · In 1977", role = "listitem" }
+until = [{ chosen = { starts = "1 · In 1977", role = "listitem" } }]
+
+[[journey.step]]
+do = "See what it costs"
+hover = { starts = "Animate · ", pt = "Animar · ", role = "button" }
+only_the_picture = "it rolls into view"
+evidence = [
+    { check = "S3.37" },
+    { check = "S3.39" },
+]
+
+[[journey.step]]
+do = "Animate it"
+click = { starts = "Animate · ", pt = "Animar · ", role = "button" }
+until = [{ query = "SELECT state FROM job WHERE kind = 'scene_clips' ORDER BY rowid DESC LIMIT 1", is = "failed" }]
+within = 60
+evidence = [{ check = "S3.39", expect = [{ asked = "higgsfield-plan-clip", times = 0 }] }]
+
+[[journey.step]]
+do = "Open Jobs"
+click = { name = "Jobs", role = "tabitem", nth = 1 }
+only_the_picture = "the panel opens"
+
+[[journey.step]]
+do = "Open the details"
+click = { name = "Details", role = "button", nth = 2 }
+only_the_picture = "what the provider said"
+evidence = [{ check = "S3.39" }]
+
+[[journey]]
+id = "higgsfield-clip"
+about = "With enough credits the same scene gets its clip"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “The probe that never came back”"
+type = "The probe that never came back"
+until = [{ field = { name = "Search or go to…", role = "edit" }, is = "The probe that never came back" }, { shows = { name = "The probe that never came back", role = "text", nth = 1 } }, { hides = { name = "World", role = "text" } }]
+
+[[journey.step]]
+do = "Open it"
+press = "enter"
+until = [{ hides = { name = "Search or go to…", role = "edit" } }, { shows = { starts = "Clips · ", pt = "Clipes · ", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open Clips · "
+click = { starts = "Clips · ", pt = "Clipes · ", role = "tabitem" }
+only_the_picture = "the stage is open"
+
+[[journey.step]]
+do = "Pick scene 1"
+click = { starts = "1 · In 1977", role = "listitem" }
+until = [{ chosen = { starts = "1 · In 1977", role = "listitem" } }]
+
+[[journey.step]]
+do = "Animate it"
+click = { starts = "Animate · ", pt = "Animar · ", role = "button" }
+until = [{ query = "SELECT state FROM job WHERE kind = 'scene_clips' ORDER BY rowid DESC LIMIT 1", is = "done" }]
+within = 90
+evidence = [{ check = "S3.37" }]
+
+[[journey.step]]
+do = "Open Jobs"
+click = { name = "Jobs", role = "tabitem", nth = 1 }
+only_the_picture = "the panel opens"
+evidence = [{ check = "S3.37" }]
+
+[[journey.step]]
+do = "Open Costs"
+click = { name = "Costs", role = "tabitem", nth = 1 }
+until = [{ chosen = { name = "Costs", role = "tabitem", nth = 1 } }]
+evidence = [{ check = "S3.37", expect = [{ query = "SELECT provider FROM cost_record ORDER BY rowid DESC LIMIT 1", is = "higgsfield-plan" }] }]

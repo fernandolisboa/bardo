@@ -4629,7 +4629,7 @@ evidence = ["screen", "state"]
 [[check]]
 id = "S7.289"
 group = "S7-60"
-text = "Research on the web (a product sheet's research) with the plan first and no key saved says a Claude key is needed before it starts."
+text = "Research on the web (a product sheet's research) with the plan first and no key saved says, under its button, that research needs an API key even with a plan first, leads to Keys and plans, and starts nothing."
 place = "Settings › Keys and plans"
 route = "journey"
 ticket = 538
@@ -4791,7 +4791,7 @@ evidence = ["screen", "state"]
 [[check]]
 id = "S7.305"
 group = "S7-63"
-text = "OpenAI chosen, then the OpenAI key removed: the next text job fails with a missing-key reason naming the text provider, and nothing is billed at Anthropic (check the Anthropic console usage)."
+text = "OpenAI chosen, then the OpenAI key removed: the next script does not start: under the stage's tabs Bardo asks for the OpenAI key and leads to Keys and plans, and nothing goes to Claude (no new line in Costs)."
 place = "Jobs"
 route = "journey"
 ticket = 538

@@ -1,0 +1,50 @@
+about = "Claude's plan writes and OpenAI's key checks, when the plan runs out"
+seed = "showcase"
+every_look = false
+window = { width = 1260, height = 1000 }
+prepare = [
+    ["save-keys"],
+    ["machine", "stand-in", "claude", "claude-plan/signed-in", "claude-plan/limit-refused"],
+    ["set", "UPDATE user_profile SET claude_route = 'claude-plan'"],
+    ["set", "UPDATE user_profile SET checker = 'openai:gpt-6.2-sol'; UPDATE channel SET reviews = 'script'"],
+]
+cassettes = ["claude-skylab-script:1", "openai-script-check:2"]
+
+[[journey]]
+id = "plan-writes-key-checks"
+about = "The plan is at its limit, and the job goes on with the Claude key"
+
+[[journey.step]]
+do = "Open Videos"
+click = { name = "Videos", nth = 1, role = "tabitem" }
+until = [{ chosen = { name = "Videos", nth = 1, role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open the video"
+click = { name = "The station that fell on Australia", role = "button" }
+until = [{ shows = { starts = "Generate script", pt = "Gerar roteiro", role = "button" } }]
+
+[[journey.step]]
+do = "Ask for the script"
+click = { starts = "Generate script", pt = "Gerar roteiro", role = "button" }
+until = [{ query = "SELECT count(*) FROM job WHERE kind = 'script_generation' AND state = 'failed'", is = "1" }]
+within = 40
+
+[[journey.step]]
+do = "Open Jobs"
+click = { name = "Jobs", role = "tabitem", nth = 1 }
+only_the_picture = "the panel opens"
+evidence = [{ check = "Q787.07" }]
+
+[[journey.step]]
+do = "Use the API key for this job"
+click = { starts = "Use the", pt = "Usar", role = "button" }
+until = [{ asked = "openai-script-check", times = 1 }, { query = "SELECT count(*) FROM job WHERE kind = 'script_generation' AND state = 'done'", is = "1" }]
+within = 40
+evidence = [{ check = "Q787.07", expect = [{ asked = "claude-skylab-script", times = 1 }, { asked = "openai-script-check", times = 1 }] }]
+
+[[journey.step]]
+do = "Open Costs"
+click = { name = "Costs", role = "tabitem", nth = 1 }
+until = [{ chosen = { name = "Costs", role = "tabitem", nth = 1 } }]
+evidence = [{ check = "Q787.07" }]
