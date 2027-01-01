@@ -56,7 +56,7 @@ do = "See where each one is"
 only_the_picture = "it comes into view"
 hover = { name = "Open", role = "button", nth = 1 }
 evidence = [
-    { check = "Q712.02", expect = [{ query = "SELECT group_concat(network || ' ' || upload_status, ', ') FROM (SELECT network, upload_status FROM publication WHERE kind = 'uploaded' AND upload_status IS NOT NULL AND project_id = (SELECT id FROM video_project WHERE title = 'The signal that crossed the void') ORDER BY network)", is = "instagram_reels queued, youtube failed" }, { query = "SELECT group_concat(network || ' ' || upload_status, ', ') FROM (SELECT network, upload_status FROM publication WHERE kind = 'uploaded' AND upload_status IS NOT NULL AND project_id = (SELECT id FROM video_project WHERE title = 'And everybody in the room stood up') ORDER BY network)", is = "instagram_reels queued, youtube failed" }, { asked = "youtube-upload-quota", times = 1 }, { asked = "run-upload-refused", times = 1 }] },
+    { check = "Q712.02", expect = [{ query = "SELECT p.title FROM video_project p, job j WHERE j.kind = 'upload' AND j.state = 'failed' AND j.external_handle IS NOT NULL AND json_extract(j.payload, '$.project') = p.id", is = "And everybody in the room stood up" }, { query = "SELECT group_concat(network || ' ' || upload_status, ', ') FROM (SELECT network, upload_status FROM publication WHERE kind = 'uploaded' AND upload_status IS NOT NULL AND project_id = (SELECT id FROM video_project WHERE title = 'The signal that crossed the void') ORDER BY network)", is = "instagram_reels queued, youtube failed" }, { query = "SELECT group_concat(network || ' ' || upload_status, ', ') FROM (SELECT network, upload_status FROM publication WHERE kind = 'uploaded' AND upload_status IS NOT NULL AND project_id = (SELECT id FROM video_project WHERE title = 'And everybody in the room stood up') ORDER BY network)", is = "instagram_reels queued, youtube failed" }, { asked = "youtube-upload-quota", times = 1 }, { asked = "run-upload-refused", times = 1 }] },
 ]
 
 [[journey.step]]
@@ -83,7 +83,7 @@ do = "See where each one is now"
 only_the_picture = "it comes into view"
 hover = { name = "Open", role = "button", nth = 1 }
 evidence = [
-    { check = "Q712.02", expect = [{ asked = "youtube-upload-quota", times = 1 }, { asked = "run-upload-refused", times = 1 }] },
+    { check = "Q712.02", expect = [{ query = "SELECT p.title FROM video_project p, job j WHERE j.kind = 'upload' AND j.state = 'failed' AND j.external_handle IS NOT NULL AND json_extract(j.payload, '$.project') = p.id", is = "And everybody in the room stood up" }, { asked = "youtube-upload-quota", times = 1 }, { asked = "run-upload-refused", times = 1 }] },
 ]
 
 [[journey.step]]

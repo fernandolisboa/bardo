@@ -248,7 +248,9 @@ as versões anteriores estão só no `CHANGELOG.md`.
 - **Um Reel ou post a caminho sobrevive à suspensão do computador**
   (#1054): quando o computador suspendia enquanto o Instagram ou o X ainda
   processava o vídeo, o Bardo voltava, desistia do post e o deixava sem
-  publicar. Agora ele continua e publica, ainda uma vez só.
+  publicar. Agora ele continua e publica, ainda uma vez só. Se volta mais
+  de 15 minutos depois do horário agendado, deixa o post para você decidir,
+  como já diz que faz.
 
 ### Legendas
 

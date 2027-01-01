@@ -274,8 +274,9 @@ sealed class Player(Run run, Stage stage, string evidenceTo, string harnessTo)
         bool Clear() => spot.Y >= top && spot.Y < bottom;
         // The title bar never rolls, and a menu closes when it is left. What
         // rolled out of sight under the bar stands across its edges.
+        // No check box belongs to it, and one scrolled there may fit whole.
         var bar = new Rectangle(0, 0, inside.Width, (int)Math.Ceiling(32 * scale));
-        if (Clear() || node.Type == "MenuItem" || bar.Contains(node.Box)) return Inside();
+        if (Clear() || node.Type == "MenuItem" || (node.Type != "CheckBox" && bar.Contains(node.Box))) return Inside();
         var over = OnScreen(new(Math.Clamp(spot.X, 4, inside.Width - 4), inside.Height / 2));
         Hand.Move(over);
         Still(atMost: 500);

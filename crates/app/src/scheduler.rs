@@ -437,6 +437,32 @@ mod tests {
     }
 
     #[test]
+    fn a_reel_whose_time_passed_while_the_computer_slept_waits_for_the_user() {
+        let s = ready();
+        s.h.reels.stall_state.store(true, Ordering::SeqCst);
+        s.h.reels
+            .states
+            .lock()
+            .unwrap()
+            .push_back(Ok(VideoState::Processing));
+        let id = schedule(&s, SystemTime::now() + 2 * 60 * MINUTE);
+        wait_until("checking", || {
+            s.h.reels.state_stalled.load(Ordering::SeqCst)
+        });
+        // Its time was hours ago when the run goes on.
+        let mut publication = upload(&s);
+        publication.upload_mut().unwrap().publish_at =
+            Some(whole_millis(SystemTime::now() - 4 * 60 * MINUTE));
+        assert!(s.app.publications.save_upload(&publication).unwrap());
+        s.h.reels.stall_state.store(false, Ordering::SeqCst);
+        wait_until("missed", || matches!(state(&s), UploadState::Missed(_)));
+        assert!(s.h.reels.published.lock().unwrap().is_empty());
+        assert_eq!(s.app.missed_posts().unwrap().len(), 1);
+        assert_eq!(upload(&s).upload().unwrap().claimed_at, None);
+        assert_eq!(upload(&s).upload().unwrap().job, id);
+    }
+
+    #[test]
     fn a_reel_due_beyond_what_instagram_keeps_waits_to_start() {
         let s = ready();
         let due = whole_millis(SystemTime::now() + 2 * DAY);

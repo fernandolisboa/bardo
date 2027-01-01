@@ -87,7 +87,7 @@ beside = ["clock", "+23h40m"]
 [[journey.step]]
 do = "See it wait still"
 only_the_picture = "it comes into view"
-hover = { name = "Cancel", role = "button", nth = 1 }
+hover = { name = "Cancel", role = "button", nth = 7 }
 evidence = [
     { check = "Q712.04", expect = [{ query = "SELECT count(*) FROM publication WHERE network = 'tiktok' AND upload_status = 'draft_sent'", is = "5" }, { asked = "tiktok-upload", times = 5 }] },
 ]

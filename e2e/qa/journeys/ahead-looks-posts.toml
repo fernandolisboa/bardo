@@ -77,8 +77,8 @@ until = [{ field = { name = "Date", role = "edit", nth = 2 }, is = "31/31/2028" 
 
 [[journey.step]]
 do = "Write a cover that is no time"
-fill = { field = { name = "Cover", role = "edit" }, text = "two seconds" }
-until = [{ field = { name = "Cover", role = "edit" }, is = "two seconds" }]
+fill = { field = { name = "Cover", role = "edit" }, text = "abc" }
+until = [{ field = { name = "Cover", role = "edit" }, is = "abc" }]
 evidence = [{ check = "Q510.07", look = true }]
 
 [[journey.step]]
@@ -242,7 +242,7 @@ hover = { name = "TikTok: Arquivos do Espaço", role = "checkbox" }
 [[journey.step]]
 do = "See why it is not offered"
 only_the_picture = "the form is scrolled"
-wheel = { over = { role = "window", at = [0.58, 0.6] }, notches = -1 }
+wheel = { over = { role = "window", at = [0.58, 0.6] }, notches = -2 }
 evidence = [{ check = "Q510.07", look = true }]
 
 [[journey.step]]

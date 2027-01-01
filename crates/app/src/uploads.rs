@@ -1868,11 +1868,32 @@ impl JobHandler for UploadHandler {
         // step; false when it is not this run's any more. Claimed every
         // time, not once: a run whose job another runner took meanwhile
         // (its lease ran out) stops before it publishes.
+        // One that gets there too late for its first claim (the computer
+        // slept meanwhile) leaves the post to the user, as one that starts
+        // too late does.
         let claim_due = || -> Result<bool, JobFailure> {
-            match due {
-                Some(due) if bardo_domain::now() >= due => self.claim(publication_id, job),
-                _ => Ok(true),
+            if due.is_none() {
+                return Ok(true);
             }
+            let stored = self
+                .publications
+                .publication(publication_id)
+                .map_err(unexpected)?;
+            let Some((due, claimed)) = stored
+                .as_ref()
+                .filter(|stored| stored.upload().is_some_and(|upload| upload.job == job))
+                .and_then(|stored| Some((stored.due()?, stored.upload()?.claimed_at)))
+            else {
+                return Ok(false);
+            };
+            let now = bardo_domain::now();
+            if now < due {
+                return Ok(true);
+            }
+            if claimed.is_none() && due_step(due, None, now, self.opened_at) == DueStep::Missed {
+                return Err(self.miss(publication_id, job, network));
+            }
+            self.claim(publication_id, job)
         };
         let uploader = self
             .uploaders

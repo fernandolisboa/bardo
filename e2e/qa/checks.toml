@@ -16911,7 +16911,7 @@ setup = "A global product whose sheet has a confirmed claim, a loose ad of it at
 [[check]]
 id = "S12.988"
 group = "S12-114"
-text = "With **No project** open, Videos shows **New ad…** beside **New loose video**; it lists only the global products that are not archived and have a confirmed claim (none: it says why), and picking one opens Global library › Products › that product on **Ad angles**, on its first audience, or on **New audience…** when it has none. The loose ad is marked **Ad** in the list. Every interface style (Bancada, Palco, Caderno), a light and a dark theme, and the narrow window (640 × 600): nothing overlaps."
+text = "With **No project** open, Videos shows **New ad…** beside **New loose video** (in the header's **…** when the window is narrow); it lists only the global products that are not archived and have a confirmed claim (none: it says why), and picking one opens Global library › Products › that product on **Ad angles**, on its first audience, or on **New audience…** when it has none. The loose ad is marked **Ad** in the list. Every interface style (Bancada, Palco, Caderno), a light and a dark theme, and the narrow window (640 × 600): nothing overlaps."
 place = "Publish, Videos, Global library"
 route = "journey"
 ticket = 1054
@@ -21300,7 +21300,7 @@ id = "Q712.07"
 text = "On real networks: a batch over two accounts and several days goes out once each, at the times of the calendar, with its credit."
 place = "Highlights"
 route = "real-account"
-ticket = 537
+ticket = 1054
 evidence = ["screen"]
 
 # --- 713 --------------------------------------------------------------
@@ -25874,7 +25874,7 @@ id = "Q510.08"
 text = "On a real YouTube channel: a Short run ahead from its script to a private upload. The video is on the channel, private, with the title and description of the Publish stage and the synthetic-content label; what it spent is under the cap and near the form's estimate; and its link in the unseen list opens it. Delete it from YouTube Studio afterwards."
 place = "Videos, Publish, Costs"
 route = "real-account"
-ticket = 537
+ticket = 1054
 evidence = ["screen"]
 
 [[line]]

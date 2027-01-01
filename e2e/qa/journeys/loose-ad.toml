@@ -132,6 +132,7 @@ click = { starts = "Generate narration · ", pt = "Gerar narração · ", role =
 within = 40
 until = [
     { asked = "loose-ad-voice" },
+    { hides = { starts = "Generate narration · ", pt = "Gerar narração · ", role = "button" } },
     { query = "SELECT count(*) FROM job WHERE state IN ('queued','running')", is = "0" },
 ]
 evidence = [{ check = "S12.989" }]

@@ -87,7 +87,10 @@ until = [
 [[journey.step]]
 do = "Open Jobs"
 click = { name = "Jobs", role = "tabitem" }
-until = [{ chosen = { name = "Jobs", role = "tabitem" } }]
+until = [
+    { chosen = { name = "Jobs", role = "tabitem" } },
+    { shows = { name = "Cancel", role = "button", nth = 3 } },
+]
 evidence = [
     { check = "Q510.04", expect = [{ query = "SELECT count(*) FROM job WHERE kind = 'upload' AND state = 'queued'", is = "1" }] },
 ]

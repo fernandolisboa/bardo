@@ -239,7 +239,8 @@ with the same issue numbers; `cargo test -p xtask` checks that the two match.
 - **A Reel or post on its way survives the computer's sleep** (#1054):
   when the computer slept while Instagram or X was still processing the
   video, Bardo woke up, gave the post up and left it unpublished. It now
-  goes on and publishes it, still only once.
+  goes on and publishes it, still only once. Awake more than 15 minutes
+  after a scheduled time, it leaves the post to you, as it says it does.
 
 ### Captions
 
