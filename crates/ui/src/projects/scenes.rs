@@ -253,6 +253,13 @@ impl ProjectsScreen {
         cx.notify();
     }
 
+    /// Leaves a question about the scenes its room: open notices would hide
+    /// its buttons, and so would the details where they lie over the list.
+    fn make_way_for_question(cx: &mut App) {
+        crate::layout::fold_attention(cx);
+        crate::layout::put_inspector_away(bardo_app::Destination::Videos, cx);
+    }
+
     /// Starts a paid scene job. Discarding images and going past a budget
     /// are asked in the panel instead of shown as errors.
     pub(super) fn run_scene(
@@ -287,13 +294,12 @@ impl ProjectsScreen {
                 None
             }
             Err(CustomSceneError::Scene(SceneError::WouldDiscardImages(_))) => {
-                // Open notices would leave the question's buttons no room.
-                crate::layout::fold_attention(cx);
+                Self::make_way_for_question(cx);
                 self.confirm_replan = true;
                 None
             }
             Err(CustomSceneError::Scene(SceneError::OverBudget(estimate))) => {
-                crate::layout::fold_attention(cx);
+                Self::make_way_for_question(cx);
                 self.scenes_ask = Some((action, estimate));
                 None
             }
@@ -1922,6 +1928,7 @@ impl ProjectsScreen {
             ScenesForm::Gallery => t.radius_lg,
         };
         collection.upright = upright;
+        collection.asked = self.confirm_replan || self.scenes_ask.is_some();
         let floating = self.scene_chat.open_index().is_some() && self.chat_floats(cx);
         let scenes = view.plan.as_ref().map_or(&[][..], |plan| plan.scenes());
         // What a scene has, shown by its icon; what it lacks is its chip's

@@ -1,7 +1,7 @@
 //! What is typed on a custom scene (issue #958): what it must show, and a
 //! change being asked for, each back in its field and in no other.
 
-use bardo_app::bardo_domain::{ChangeOf, JobId};
+use bardo_app::bardo_domain::{ChangeOf, JobId, ScenesForm, UiStyle};
 use bardo_app::{ChangeSent, ChangeWent, ClipsAsked, DraftField, SpendEstimate, Text};
 
 use super::composed_form::AGAIN;
@@ -698,4 +698,35 @@ fn a_question_folds_the_open_notices(cx: &mut TestAppContext) {
         assert!(screen.confirm_replan || screen.scenes_ask.is_some());
         assert!(!crate::layout::attention_open(&notices, cx));
     });
+}
+
+/// In a small window the rows leave a question over them the room of its
+/// buttons, and the details that lie over the list go (#535).
+#[gpui_kit::test]
+fn a_question_shows_with_its_buttons_in_a_small_window(cx: &mut TestAppContext) {
+    let folder = tempfile::tempdir().unwrap();
+    let mut e = Open::new(folder.path(), false, cx);
+    e.video(e.video, Stage::Scenes);
+    for &style in UiStyle::ALL {
+        e.cx.update(|_, cx| crate::layout::show(style, ScenesForm::Table, cx));
+        e.cx.simulate_resize(size(kit::fixed(640.), kit::fixed(600.)));
+        e.cx.run_until_parked();
+        e.screen.update_in(e.cx, |screen, window, cx| {
+            crate::layout::show_in_inspector(bardo_app::Destination::Videos, cx);
+            let plan = SceneAction::Plan {
+                discard_images: false,
+            };
+            screen.run_scene(plan, bardo_app::BudgetConsent::Ask, window, cx);
+        });
+        e.cx.run_until_parked();
+        let [answer, rows] = ["cancel-replan-scenes", "scene-table"]
+            .map(|id| (e.cx.debug_bounds(id)).unwrap_or_else(|| panic!("no {id} in {style:?}")));
+        assert!(
+            answer.bottom() <= rows.top(),
+            "{style:?}: {answer:?} {rows:?}"
+        );
+        let over = e.cx.update(|_, cx| crate::layout::inspector_lies_over(cx));
+        let away = e.cx.update(|_, cx| crate::layout::inspector_closed(cx));
+        assert!(over && away, "{style:?}: the details stay over it");
+    }
 }

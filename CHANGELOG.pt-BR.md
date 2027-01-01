@@ -366,7 +366,9 @@ as versões anteriores estão só no `CHANGELOG.md`.
   a partir de um aviso aberto de Cenas ou Clipes, como por *Desenhar
   todas de novo* acima do teto do vídeo, ela não cabia embaixo dos
   avisos, e *Continuar mesmo assim* e *Cancelar* ficavam atrás da
-  tabela. Agora os avisos se recolhem.
+  tabela. Agora os avisos se recolhem e, em janela pequena, os detalhes
+  que ficam sobre a lista saem da frente e as linhas cedem à pergunta a
+  altura de que ela precisa.
 
 ### Canais
 
