@@ -69,9 +69,24 @@ fn rows_keep_their_place(style: UiStyle, cx: &mut TestAppContext) {
             screen.cx.run_until_parked();
             projects.update(screen.cx, |projects, cx| projects.list_unread_for_tests(cx));
             let before = rows(screen.cx);
+            let mut state_top = None;
             for (what, next, note) in extremes() {
                 say_of_all(&projects, &next, note, screen.cx);
                 assert_eq!(rows(screen.cx), before, "{said}, {language:?}: {what}");
+                // Bancada's table has the step in a column of its own.
+                if style == UiStyle::Bancada && width < 1600. {
+                    continue;
+                }
+                // With no state to say, the step takes its place: no hole.
+                let top = |cx: &mut VisualTestContext, name| {
+                    cx.debug_bounds(name).map(|bounds| bounds.origin.y)
+                };
+                let (state, step) = (top(screen.cx, "kept-state"), top(screen.cx, "kept-step"));
+                state_top = state.or(state_top);
+                if next.stage().is_none() {
+                    assert_eq!(state, None, "{said}, {language:?}: {what}");
+                    assert_eq!(step, state_top, "{said}, {language:?}: {what}");
+                }
             }
         }
     }

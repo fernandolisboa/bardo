@@ -222,8 +222,12 @@ fn video_row(tile: VideoTile, slot: f32, steady: bool, cx: &App) -> AnyElement {
                 .when(keeps, |video| {
                     video
                         .child(kit::stages_kept(tile.stages.as_ref(), cx))
-                        .child(common::kept_line(Some(stands.clone().into()), 1, cx))
-                        .child(common::kept_line(tile.waiting, step_lines, cx))
+                        .children(common::kept_standing(
+                            Some(stands.clone().into()),
+                            tile.waiting,
+                            step_lines,
+                            cx,
+                        ))
                 })
                 .children(
                     (tile.stages.as_ref())

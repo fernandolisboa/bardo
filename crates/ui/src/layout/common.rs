@@ -2258,8 +2258,7 @@ fn video_card(tile: VideoTile, steady: bool, cx: &App) -> kit::Press {
                 })
                 .when(keeps, |card| {
                     card.child(kit::stages_kept(tile.stages.as_ref(), cx))
-                        .child(kept_line(stands.clone(), 1, cx))
-                        .child(kept_line(tile.waiting.clone(), 2, cx))
+                        .children(kept_standing(stands.clone(), tile.waiting.clone(), 2, cx))
                 })
                 .children(
                     (tile.stages.as_ref())
@@ -2311,6 +2310,35 @@ pub(in crate::layout) fn kept_line(text: Option<SharedString>, lines: usize, cx:
                 .map(|text| div().line_clamp(lines).text_ellipsis().child(text)),
         )
         .children(text.map(|text| kit::whole_when_cut(text.clone(), text)))
+}
+
+/// Where a video stands, on one line, and its next step under it, on
+/// `step_lines`. One with no state to say (it waits for its post) has its
+/// step on all those lines, from the first: the room is the same.
+pub(in crate::layout) fn kept_standing(
+    state: Option<SharedString>,
+    step: Option<SharedString>,
+    step_lines: usize,
+    cx: &App,
+) -> [Div; 2] {
+    let state = state.filter(|state| !state.is_empty());
+    if state.is_none() && step.is_some() {
+        // Over the same two rooms, so that they round to the same pixels.
+        let over = kept_line(step, step_lines + 1, cx)
+            .absolute()
+            .top_0()
+            .left_0()
+            .debug_selector(|| "kept-step".into());
+        let state = div().w_full().flex_none().relative();
+        return [
+            state.child(kept_line(None, 1, cx)).child(over),
+            kept_line(None, step_lines, cx),
+        ];
+    }
+    [
+        kept_line(state, 1, cx).debug_selector(|| "kept-state".into()),
+        kept_line(step, step_lines, cx).debug_selector(|| "kept-step".into()),
+    ]
 }
 
 /// The narrowest a published video's card is, in px at 100%: it is looked

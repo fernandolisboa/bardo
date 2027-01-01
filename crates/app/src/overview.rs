@@ -1005,7 +1005,8 @@ impl Bardo {
                 true => self.amount_text(drafts, true),
                 false => brief(drafts),
             };
-            format!("{drafts} + {}", brief(finals))
+            // On two lines it breaks after the plus.
+            format!("{drafts}\u{a0}+ {}", brief(finals))
         })
     }
 
