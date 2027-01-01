@@ -156,12 +156,14 @@ do = "Open it"
 within = 30
 click = { name = "Open", role = "button" }
 until = [{ shows = { name = "Import", role = "button" } }]
+evidence = [{ check = "S12.363" }]
 
 [[journey.step]]
 do = "Bring it in"
 within = 30
 click = { name = "Import", role = "button" }
 until = [{ hides = { name = "Import", role = "button" } }, { query = "SELECT chat_placement FROM user_profile", is = "floating" }]
+evidence = [{ check = "S12.363" }]
 
 [[journey.step]]
 do = "Open Appearance"

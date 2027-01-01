@@ -34,6 +34,17 @@ click = { starts = "Generate 8 images", pt = "Generate 8 images", role = "button
 until = [{ shows = { name = "1 job in progress", role = "button" } }]
 
 [[journey.step]]
+do = "Open the jobs"
+click = { name = "1 job in progress", role = "button" }
+until = [{ shows = { name = "Tour this panel", role = "button" } }]
+evidence = [{ check = "S7.323" }]
+
+[[journey.step]]
+do = "Put the jobs away"
+click = { name = "1 job in progress", role = "button" }
+until = [{ hides = { name = "Tour this panel", role = "button" } }]
+
+[[journey.step]]
 do = "Open Settings"
 click = { name = "Settings", role = "tabitem", nth = 1 }
 until = [{ chosen = { name = "Settings", role = "tabitem", nth = 1 } }]

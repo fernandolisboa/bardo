@@ -108,6 +108,7 @@ until = [{ shows = { name = "Visual", role = "checkbox" } }]
 do = "Tick Visual again"
 click = { name = "Visual", role = "checkbox" }
 until = [{ chosen = { name = "Visual", role = "checkbox" } }]
+evidence = [{ check = "S7.242" }]
 
 [[journey.step]]
 do = "Save it"

@@ -58,6 +58,11 @@ with the same issue numbers; `cargo test -p xtask` checks that the two match.
   only the clip in use had the **Draft** mark. The line with a draft's
   prices no longer runs past the panel, and neither does the question of
   the product's check on a clip, which took its ⓘ out of reach.
+- **Three texts that said something else** (#1049): a mix below a network's
+  target was said to be above it, and now the review says how much the
+  render changes it. A button no longer reads "up to under $0.01". An end
+  card with no picture yet no longer says its picture shows an older
+  design, and a picture out of date is no longer "not composed yet".
 - **A missing key names the model it is for** (#1049): without an OpenAI key,
   **Generate images** on a model of OpenAI's said the key was for the model
   that writes scenes; it now says it is for the picture model.

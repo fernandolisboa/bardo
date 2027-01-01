@@ -2516,7 +2516,7 @@ evidence = ["screen", "state"]
 [[check]]
 id = "S7.432"
 group = "S7-19"
-text = "On a video whose images are all drawn, change **Visual style** in the video's settings. Nothing is drawn and Costs does not move. The Scenes stage shows **Scenes in another style** with the number of scenes and an estimate. **Draw them again** draws each recurring person's portrait once first, then the scenes; each new image waits for review beside the old one; scenes of the same place look like the same place; what Costs records is close to the estimate."
+text = "On a video whose images are all drawn, change **Visual style** in the video's settings. Nothing is drawn and Costs does not move. The Scenes stage shows **Scenes in another style** with the number of scenes and an estimate. **Draw them again** draws each recurring person's portrait once first, then the scenes; each new image waits for review beside the old one; a scene in the same place as the one before is asked for in that place; what Costs records is close to the estimate."
 place = "Scenes, Costs"
 route = "journey"
 ticket = 1049
@@ -4962,7 +4962,7 @@ evidence = ["screen", "state"]
 [[check]]
 id = "S7.323"
 group = "S7-66"
-text = "Change the default while a scene images job is queued: the job still draws with the model it was started with."
+text = "Change the default while a scene images job is at work, with scenes still to draw: the job still draws with the model it was started with."
 place = "Scenes, Jobs"
 route = "journey"
 ticket = 1049
@@ -5324,7 +5324,7 @@ setup = "Optional and paid, at most US$ 5 of Higgsfield plan credits."
 [[check]]
 id = "S7.393"
 group = "S7-74"
-text = "With the user's own text key and the Higgsfield plan: make and approve a motion guide for one scene, then generate its Seedance 2.0 clip once. Expected: the request is sent once; what is saved of the clip says *motion guide <fingerprint> drawn by rust*; note whether the clip follows the guide's camera move and cut timing, and the credits spent."
+text = "With the user's own text key and the Higgsfield plan: make and approve a motion guide for one scene, then generate its Seedance 2.0 clip once. Expected: the request is sent once; what is saved of the clip says *motion guide <fingerprint> drawn by rust*, and Costs shows what it spent."
 place = "Scenes, Clips, Guide"
 route = "real-account"
 ticket = 1049
@@ -5387,7 +5387,7 @@ setup = "The BytePlus ModelArk key must have Dreamina Seedance 2.5, 2.5 flash an
 [[check]]
 id = "S7.398"
 group = "S7-77"
-text = "On a scene whose picture was drawn with a cast portrait, pick **Seedance 2.5 Flash 720p** (BytePlus ModelArk) on Clips and make its clip, on recordings. One request is sent, with the scene's picture and the portrait; **References** lists the scene's picture and the portrait as sent; the clip is recorded in Costs under `seedance-2-5-flash/720p`, and plays in the edit."
+text = "On a scene whose picture was drawn with a cast portrait, pick **Seedance 2.5 Flash 720p** (BytePlus ModelArk) on Clips and make its clip, on recordings. One request is sent, with the scene's picture and the portrait; **References** lists the scene's picture, the portrait and the scene's recurring object as sent; the clip is recorded in Costs under `seedance-2-5-flash/720p`, and plays in the edit."
 place = "Scenes, Clips"
 route = "journey"
 ticket = 1049
@@ -5409,7 +5409,7 @@ text = "With the channel's **Scene clips** on **A 480p draft first**, a scene on
 place = "Scenes, Editor"
 route = "journey"
 ticket = 1049
-evidence = ["screen", "video", "state"]
+evidence = ["screen", "video", "state", "file"]
 
 [[check]]
 id = "S7.401"
@@ -15065,7 +15065,7 @@ evidence = ["screen"]
 [[check]]
 id = "S12.792"
 group = "S12-85"
-text = "Publish stage, a YouTube network of a long video picked: no ⓘ in the toolbar, beside **Chapters**, **Thumbnail**, **Credits**, **Check the pages again**, **Post** or **Sync now**; the help menu has a sentence for each while it shows, then the figures' sentences. ⓘ stays beside writing the metadata, the thumbnail's text and the chapters. On Instagram Reels, **As posted** has a line under it saying what Bardo adds."
+text = "Publish stage, a YouTube network of a long video picked: no ⓘ in the toolbar, beside **Chapters**, **Thumbnail**, **Credits**, **Check the pages again** or **Sync now**; the help menu has a sentence for each of them and for **Post** while it shows, then the figures' sentences. ⓘ stays beside **Post** (what an upload does), writing the metadata, the thumbnail's text and the chapters. On Instagram Reels, **As posted** has a line under it saying what Bardo adds."
 place = "Scenes, Publish, Performance"
 route = "journey"
 ticket = 1049

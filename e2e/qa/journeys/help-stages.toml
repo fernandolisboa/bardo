@@ -72,6 +72,18 @@ press = "escape"
 until = [{ hides = { name = "More in the guide", pt = "Mais no guia", role = "button" } }]
 
 [[journey.step]]
+do = "Pick 15 seconds"
+click = { name = "15 seconds", role = "button" }
+until = [{ chosen = { name = "15 seconds", role = "button" } }]
+evidence = [{ check = "S12.787" }]
+
+[[journey.step]]
+do = "Pick 30 seconds again"
+click = { name = "30 seconds", role = "button" }
+until = [{ chosen = { name = "30 seconds", role = "button" } }]
+evidence = [{ check = "S12.787" }]
+
+[[journey.step]]
 do = "Confirm the brief"
 click = { name = "Confirm the brief", pt = "Confirmar o briefing", role = "button" }
 until = [

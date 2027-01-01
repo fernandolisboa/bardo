@@ -11,6 +11,22 @@ id = "two-channels"
 about = "Draws the videos of two channels, one of them on a picture model of its own"
 
 [[journey.step]]
+do = "Open Settings"
+click = { name = "Settings", role = "tabitem", nth = 1 }
+until = [{ chosen = { name = "Settings", role = "tabitem", nth = 1 } }]
+
+[[journey.step]]
+do = "Open Who does the work"
+click = { name = "Who does the work", role = "listitem" }
+until = [{ chosen = { name = "Who does the work", role = "listitem" } }]
+
+[[journey.step]]
+do = "Look at the picture model they start from"
+only_the_picture = "it comes into view"
+hover = { starts = "Picture model", pt = "Picture model", role = "button" }
+evidence = [{ check = "S7.357" }]
+
+[[journey.step]]
 do = "Open the channels"
 click = { name = "Channels and accounts", role = "tabitem" }
 until = [{ chosen = { name = "Channels and accounts", role = "tabitem" } }]
@@ -49,6 +65,17 @@ until = [
 do = "Open it"
 press = "enter"
 until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "See whose video it is"
+click = { name = "Edit", role = "button", nth = 1 }
+until = [{ shows = { starts = "Pictures:", pt = "Pictures:", role = "button" } }]
+evidence = [{ check = "S7.357" }]
+
+[[journey.step]]
+do = "Close its settings"
+press = "escape"
+until = [{ hides = { starts = "Pictures:", pt = "Pictures:", role = "button" } }]
 
 [[journey.step]]
 do = "Draw its images"
@@ -92,6 +119,17 @@ until = [
 do = "Open it"
 press = "enter"
 until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "See whose video it is"
+click = { name = "Edit", role = "button", nth = 1 }
+until = [{ shows = { starts = "Pictures:", pt = "Pictures:", role = "button" } }]
+evidence = [{ check = "S7.357" }]
+
+[[journey.step]]
+do = "Close its settings"
+press = "escape"
+until = [{ hides = { starts = "Pictures:", pt = "Pictures:", role = "button" } }]
 
 [[journey.step]]
 do = "Draw its images"

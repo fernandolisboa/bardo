@@ -11,6 +11,17 @@ id = "style-notes"
 about = "Draws a scene of a channel that has no style of its own"
 
 [[journey.step]]
+do = "Open the channels"
+click = { name = "Channels and accounts", role = "tabitem" }
+until = [{ chosen = { name = "Channels and accounts", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Look at the style of the channel"
+only_the_picture = "it comes into view"
+hover = { name = "Visual style", role = "combobox" }
+evidence = [{ check = "S7.110" }]
+
+[[journey.step]]
 do = "Open the search"
 press = "ctrl+k"
 until = [{ shows = { name = "Search or go to…", role = "edit" } }]
@@ -322,7 +333,7 @@ until = [{ hides = { name = "Paper cut-out", role = "text" } }]
 do = "Pick Film noir"
 click = { name = "Film noir", role = "text" }
 until = [{ query = "SELECT COUNT(*) FROM video_project WHERE visual_style = 'noir'", is = "1" }]
-evidence = [{ check = "S7.429" }]
+evidence = [{ check = "S7.429" }, { check = "S7.431" }]
 
 [[journey.step]]
 do = "Close the settings"
@@ -510,7 +521,10 @@ until = [{ hides = { name = "Manga", role = "text" } }]
 do = "Pick Neon cyberpunk"
 click = { name = "Neon cyberpunk", role = "text" }
 until = [{ query = "SELECT COUNT(*) FROM video_project WHERE visual_style = 'cyberpunk'", is = "1" }]
-evidence = [{ check = "S7.432", expect = [{ query = "SELECT COUNT(*) FROM generation WHERE model = 'gemini-nano-banana-3'", is = "21" }] }]
+evidence = [
+    { check = "S7.432", expect = [{ query = "SELECT COUNT(*) FROM generation WHERE model = 'gemini-nano-banana-3'", is = "21" }] },
+    { check = "S7.431" },
+]
 
 [[journey.step]]
 do = "Close the settings"

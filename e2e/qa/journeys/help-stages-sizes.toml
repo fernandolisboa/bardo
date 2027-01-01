@@ -1,13 +1,29 @@
 about = "The tour of Scenes and the scene chat at 90 and at 125 %"
 seed = "showcase"
 window = { width = 1600, height = 900 }
-prepare = [["save-keys"], ["put", "no-caps", "scenes-table"], ["set", "UPDATE user_profile SET ui_size = '90'"]]
+prepare = [["save-keys"], ["put", "no-caps", "scenes-table"]]
 cassettes = []
 every_look = false
 
 [[journey]]
 id = "size-90"
 about = "Takes the tour of Scenes, floats the chat and resizes its dock at 90 %"
+
+[[journey.step]]
+do = "Open Settings"
+click = { name = "Settings", role = "tabitem", nth = 1 }
+until = [{ chosen = { name = "Settings", role = "tabitem", nth = 1 } }]
+
+[[journey.step]]
+do = "Open Appearance"
+click = { name = "Appearance", role = "listitem" }
+until = [{ chosen = { name = "Appearance", role = "listitem" } }]
+
+[[journey.step]]
+do = "Pick 90%"
+click = { name = "90%", role = "button" }
+until = [{ query = "SELECT ui_size FROM user_profile", is = "90" }]
+evidence = [{ check = "S12.883" }]
 
 [[journey.step]]
 do = "Open the search"
@@ -145,6 +161,7 @@ until = [{ chosen = { name = "Appearance", role = "listitem" } }]
 do = "Pick 125%"
 click = { name = "125%", role = "button" }
 until = [{ query = "SELECT ui_size FROM user_profile", is = "125" }]
+evidence = [{ check = "S12.883" }]
 
 [[journey.step]]
 do = "Open the search"

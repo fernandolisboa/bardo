@@ -131,3 +131,9 @@ do = "Look at the credits"
 only_the_picture = "it comes into view"
 hover = { name = "Check the pages again", role = "button" }
 evidence = [{ check = "S12.792" }]
+
+[[journey.step]]
+do = "Look at the figures"
+only_the_picture = "it comes into view"
+hover = { name = "Sync now", role = "button" }
+evidence = [{ check = "S12.792" }]

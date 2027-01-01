@@ -177,9 +177,7 @@ impl Catalog {
                 return self.asking(line, unknown);
             }
             CostAmount::About(amount) => self.about(amount),
-            CostAmount::AtMost(most) => {
-                self.format(Text::EstimateMost, &[("most", &self.money(most))])
-            }
+            CostAmount::AtMost(most) => self.up_to(most),
             CostAmount::AboutAtMost { usual, most } => self.format(
                 Text::EstimateAboutMost,
                 &[("amount", &self.money(usual)), ("most", &self.money(most))],
@@ -207,9 +205,7 @@ impl Catalog {
                 None
             }
             CostAmount::About(amount) => Some(self.about(amount)),
-            CostAmount::AtMost(most) => {
-                Some(self.format(Text::EstimateMost, &[("most", &self.money(most))]))
-            }
+            CostAmount::AtMost(most) => Some(self.up_to(most)),
             CostAmount::AboutAtMost { usual, most } => {
                 rest.push(self.format(Text::EstimateCeiling, &[("most", &self.money(most))]));
                 Some(self.about(usual))
@@ -244,6 +240,16 @@ impl Catalog {
             return money;
         }
         self.format(Text::EstimateAbout, &[("amount", &money)])
+    }
+
+    /// "up to $1.40"; one that rounds to nothing is a ceiling already, as
+    /// in [`Self::about`].
+    fn up_to(&self, most: Money) -> String {
+        let money = self.money(most);
+        if rounds_to_nothing(most) {
+            return money;
+        }
+        self.format(Text::EstimateMost, &[("most", &money)])
     }
 
     fn asking(&self, line: &CostLine, text: String) -> String {
@@ -311,7 +317,7 @@ impl Bardo {
     /// "about $1.40", or "up to" it for the most a step may cost (#494).
     pub fn amount_text(&self, amount: Money, at_most: bool) -> String {
         match at_most {
-            true => self.text_with(Text::EstimateMost, &[("most", &self.money(amount))]),
+            true => self.catalog.up_to(amount),
             false => self.catalog.about(amount),
         }
     }
@@ -502,6 +508,15 @@ mod tests {
         assert_eq!(
             parts(run.ceiling_line(Text::EstimateCost, None), en),
             ("up to $7.41".to_owned(), String::new())
+        );
+        // "under" is a ceiling already.
+        let small = estimate(vec![claude(Some(0), 0, None)]);
+        let mut small = small.ceiling_line(Text::EstimateCost, None).unwrap();
+        small.amount = CostAmount::AtMost(Money::from_micros(900));
+        assert_eq!(parts(Some(small.clone()), en).0, "under $0.01");
+        assert_eq!(
+            parts(Some(small), UiLanguage::PtBr).0,
+            "menos de US$\u{a0}0,01"
         );
         let both = run.ceiling_line(Text::EstimateCost, Some(cents(163)));
         assert_eq!(

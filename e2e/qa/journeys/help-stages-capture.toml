@@ -161,6 +161,84 @@ until = [
 evidence = [{ check = "S12.790" }]
 
 [[journey.step]]
+do = "Open what is done of the take"
+click = { starts = "4 steps done", pt = "4 steps done", role = "button" }
+until = [{ shows = { starts = "Write again", pt = "Write again", role = "button" } }]
+
+[[journey.step]]
+do = "Look at its checks and its prompt"
+only_the_picture = "it comes into view"
+hover = { name = "About: The take's prompt", role = "button" }
+evidence = [{ check = "S12.790" }]
+
+[[journey.step]]
+do = "Open the help of a take with its prompt"
+click = { name = "Tour this stage", pt = "Tour desta etapa", role = "button" }
+not_in = ["narrow"]
+until = [{ shows = { name = "More in the guide", pt = "Mais no guia", role = "button" } }]
+evidence = [{ check = "S12.790" }]
+
+[[journey.step]]
+do = "Open the help of a take with its prompt"
+click = { name = "Help", pt = "Ajuda", role = "button" }
+only_in = ["narrow"]
+until = [{ shows = { name = "More in the guide", pt = "Mais no guia", role = "button" } }]
+evidence = [{ check = "S12.790" }]
+
+[[journey.step]]
+do = "Read its sentence 2"
+only_the_picture = "the menu rolls to the sentence, and its words are one picture"
+press = "down"
+evidence = [{ check = "S12.790" }]
+
+[[journey.step]]
+do = "Read its sentence 3"
+only_the_picture = "the menu rolls to the sentence, and its words are one picture"
+press = "down"
+evidence = [{ check = "S12.790" }]
+
+[[journey.step]]
+do = "Read its sentence 4"
+only_the_picture = "the menu rolls to the sentence, and its words are one picture"
+press = "down"
+evidence = [{ check = "S12.790" }]
+
+[[journey.step]]
+do = "Read its sentence 5"
+only_the_picture = "the menu rolls to the sentence, and its words are one picture"
+press = "down"
+evidence = [{ check = "S12.790" }]
+
+[[journey.step]]
+do = "Read its sentence 6"
+only_the_picture = "the menu rolls to the sentence, and its words are one picture"
+press = "down"
+evidence = [{ check = "S12.790" }]
+
+[[journey.step]]
+do = "Read its sentence 7"
+only_the_picture = "the menu rolls to the sentence, and its words are one picture"
+press = "down"
+evidence = [{ check = "S12.790" }]
+
+[[journey.step]]
+do = "Read its sentence 8"
+only_the_picture = "the menu rolls to the sentence, and its words are one picture"
+press = "down"
+evidence = [{ check = "S12.790" }]
+
+[[journey.step]]
+do = "Put the help away"
+press = "escape"
+until = [{ hides = { name = "More in the guide", pt = "Mais no guia", role = "button" } }]
+
+[[journey.step]]
+do = "Ask what the draft and the final are"
+click = { name = "About: Draft and final", role = "button" }
+until = [{ shows = { name = "More in the guide", pt = "Mais no guia", role = "hyperlink" } }]
+evidence = [{ check = "S12.790" }]
+
+[[journey.step]]
 do = "Close Bardo"
 bardo = "close"
 

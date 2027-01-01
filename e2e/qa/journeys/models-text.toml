@@ -87,7 +87,7 @@ press = "escape"
 do = "Open Costs"
 click = { name = "Costs", role = "tabitem" }
 until = [{ chosen = { name = "Costs", role = "tabitem" } }]
-evidence = [{ check = "S7.348" }]
+evidence = [{ check = "S7.348" }, { check = "S7.351" }]
 
 [[journey]]
 id = "plan-gemini"

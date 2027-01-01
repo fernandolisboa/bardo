@@ -61,6 +61,7 @@ until = [{ shows = { name = "Open or import…", role = "button" } }]
 do = "Open what can be brought in"
 click = { name = "Open or import…", role = "button" }
 until = [{ shows = { name = "Open a project from a folder…", role = "menuitem" } }]
+evidence = [{ check = "S12.243" }]
 
 [[journey.step]]
 do = "Ask for a folder"

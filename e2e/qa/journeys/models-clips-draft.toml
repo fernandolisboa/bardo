@@ -162,9 +162,16 @@ evidence = [
 ]
 
 [[journey.step]]
+do = "Look at the final beside the draft"
+only_the_picture = "it comes into view"
+hover = { name = "Use new clip", role = "button" }
+evidence = [{ check = "S7.400" }]
+
+[[journey.step]]
 do = "Use the final"
 click = { name = "Use new clip", role = "button" }
 until = [{ hides = { name = "Use new clip", role = "button" } }]
+evidence = [{ check = "S7.400" }]
 
 [[journey.step]]
 do = "Open the edit"
