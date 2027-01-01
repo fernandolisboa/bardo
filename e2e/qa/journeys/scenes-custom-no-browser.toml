@@ -50,9 +50,13 @@ until = [
 ]
 
 [[journey.step]]
-do = "Open it"
+do = "Open it, and wait until Bardo tried the other browsers"
 press = "enter"
-until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+within = 60
+until = [
+    { hides = { name = "Search or go to…", role = "edit" } },
+    { shows = { name = "See the browsers", pt = "Ver os navegadores", role = "button" } },
+]
 
 [[journey.step]]
 do = "Look at what stands by the clip"
