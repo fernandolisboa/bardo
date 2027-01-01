@@ -2,6 +2,7 @@ about = "Loose videos: their folder, every stage to five files, the export, and 
 seed = "showcase"
 every_look = false
 window = { width = 1260, height = 780 }
+cassettes = ["youtube-own-channel"]
 prepare = [
     ["save-keys"],
     ["change", "UPDATE user_profile SET offer_screen_tours = 0"],
@@ -386,9 +387,9 @@ only_the_picture = "The box is ticked"
 [[journey.step]]
 do = "Declare it"
 click = { name = "Declare", role = "button" }
-until = [{ file = "{projects}/Global/Loose videos/**/picture-wide*" }]
+until = [{ file = "{projects}/Global/Loose videos/**/media-*.webp" }]
 within = 30
-evidence = [{ check = "S12.227", files = ["{projects}/Global/Loose videos/**/picture-wide*"] }]
+evidence = [{ check = "S12.227", files = ["{projects}/Global/Loose videos/**/media-*.webp"] }]
 
 [[journey.step]]
 do = "Open the video's menu"
@@ -440,6 +441,6 @@ until = [{ hides = { name = "Archives › Vozes do Mar", role = "text" } }]
 [[journey.step]]
 do = "Move it, with its folder"
 click = { name = "Move the video", role = "button" }
-until = [{ file = "{projects}/Archives/Videos/**/picture-wide*" }]
+until = [{ file = "{projects}/Archives/Videos/**/media-*.webp" }]
 within = 60
-evidence = [{ check = "S12.230", files = ["{projects}/Archives/Videos/**/picture-wide*"] }]
+evidence = [{ check = "S12.230", files = ["{projects}/Archives/Videos/**/media-*.webp"] }]

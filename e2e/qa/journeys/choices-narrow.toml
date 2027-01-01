@@ -1,0 +1,214 @@
+about = "The choice in force beside the others, in a narrow window"
+seed = "showcase"
+prepare = [["save-keys"], ["change", "UPDATE user_profile SET offer_screen_tours = 0"], ["render", "youtube"]]
+window = { width = 640, height = 600 }
+
+[[journey]]
+id = "choices-narrow"
+about = "The choice in force on the dossier, on a scene, on a character, on a render and in Settings"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for “The probe that never came back”"
+type = "the probe that"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "the probe that" },
+    { shows = { name = "The probe that never came back", role = "text" } },
+]
+
+[[journey.step]]
+do = "Open it"
+press = "enter"
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Open the Research tab"
+click = { name = "Research", pt = "Pesquisa", role = "button" }
+until = [{ chosen = { name = "Research", pt = "Pesquisa", role = "button" } }]
+
+[[journey.step]]
+do = "Show the depth"
+hover = { name = "Full · 3 passes", role = "button" }
+only_the_picture = "The page rolls to it where it was not on screen"
+evidence = [{ check = "Q868.01", look = true }]
+
+[[journey.step]]
+do = "Open Scenes"
+click = { starts = "Scenes · ", pt = "Cenas · ", role = "tabitem" }
+until = [{ chosen = { starts = "Scenes · ", pt = "Cenas · ", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Pick scene 5"
+click = { starts = "5 · Decades later", pt = "5 · Decades later", role = "listitem" }
+only_the_picture = "The scene is picked"
+
+[[journey.step]]
+do = "Show what it shows"
+hover = { name = "Drawn", role = "button" }
+only_the_picture = "The page rolls to it where it was not on screen"
+evidence = [{ check = "Q868.01", look = true }]
+
+[[journey.step]]
+do = "Open its designs"
+click = { name = "Title", role = "button", within = { name = "Design", role = "group" } }
+until = [{ shows = { name = "Character", role = "menuitem" } }]
+
+[[journey.step]]
+do = "Make it a character"
+click = { name = "Character", role = "menuitem" }
+until = [{ shows = { name = "Captain Vega", role = "button" } }]
+
+[[journey.step]]
+do = "Show how it stands"
+hover = { name = "Left", role = "button" }
+only_the_picture = "The page rolls to it where it was not on screen"
+evidence = [{ check = "Q868.01", look = true }]
+
+[[journey.step]]
+do = "Show who"
+hover = { name = "Captain Vega", role = "button" }
+only_the_picture = "The page rolls to it where it was not on screen"
+evidence = [{ check = "Q868.01", look = true }]
+
+[[journey.step]]
+do = "Show Cancel"
+hover = { name = "Cancel", role = "button" }
+only_the_picture = "The page rolls to it where it was not on screen"
+
+[[journey.step]]
+do = "Put it back"
+click = { name = "Cancel", role = "button" }
+until = [{ hides = { name = "Captain Vega", role = "button" } }]
+
+[[journey.step]]
+do = "Close the details"
+click = { name = "Close the details", role = "button" }
+until = [{ hides = { name = "Close the details", role = "button" } }]
+
+[[journey.step]]
+do = "Open Render"
+click = { starts = "Render · ", pt = "Render · ", role = "tabitem" }
+until = [{ chosen = { starts = "Render · ", pt = "Render · ", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Show the presets"
+hover = { name = "Default (1080p)", role = "button" }
+only_the_picture = "The page rolls to it where it was not on screen"
+evidence = [{ check = "Q868.01", look = true }]
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “Settings dossier”"
+type = "Settings dossier"
+until = [{ field = { name = "Search or go to…", role = "edit" }, is = "Settings dossier" }]
+not_in = ["pt-BR"]
+
+[[journey.step]]
+do = "Write “Configurações dossiê”"
+type = "Configurações dossiê"
+until = [{ field = { name = "Search or go to…", role = "edit" }, is = "Configurações dossiê" }]
+only_in = ["pt-BR"]
+
+[[journey.step]]
+do = "Open Settings dossier"
+press = "enter"
+until = [
+    { hides = { name = "Search or go to…", role = "edit" } },
+    { chosen = { name = "Full · 3 passes", role = "button" } },
+]
+evidence = [{ check = "Q868.01", look = true }]
+
+[[journey]]
+id = "choices-ad-narrow"
+about = "The choice in force on an end card and on a thumbnail"
+
+[[journey.step]]
+do = "Close Bardo"
+bardo = "close"
+
+[[journey.step]]
+do = "Make the video an ad"
+harness = [
+    "change",
+    "UPDATE video_project SET product_id = (SELECT product_id FROM video_project WHERE id = (SELECT id FROM video_project WHERE title LIKE 'The lamp that%')) WHERE id = (SELECT id FROM video_project WHERE title LIKE 'The probe that%'); INSERT INTO ad_brief (project_id, product_id, angle_id, offer, call_to_action, link, confirmed_at, changed_at, script_kept_at, concept) SELECT (SELECT id FROM video_project WHERE title LIKE 'The probe that%'), product_id, angle_id, offer, call_to_action, link, changed_at, changed_at, changed_at, concept FROM ad_brief WHERE project_id = (SELECT id FROM video_project WHERE title LIKE 'The lamp that%'); UPDATE scene SET kind = 'end_card' WHERE position = 4 AND plan_id = (SELECT id FROM scene_plan WHERE project_id = (SELECT id FROM video_project WHERE title LIKE 'The probe that%')); UPDATE channel SET video_format = 'long'",
+]
+
+[[journey.step]]
+do = "Open Bardo"
+bardo = "open"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for “The probe that never came back”"
+type = "the probe that"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "the probe that" },
+    { shows = { name = "The probe that never came back", role = "text" } },
+]
+
+[[journey.step]]
+do = "Open it"
+press = "enter"
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Open Scenes"
+click = { starts = "Scenes · ", pt = "Cenas · ", role = "tabitem" }
+until = [{ chosen = { starts = "Scenes · ", pt = "Cenas · ", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Pick scene 5"
+click = { starts = "5 · Decades later", pt = "5 · Decades later", role = "listitem" }
+only_the_picture = "The scene is picked"
+
+[[journey.step]]
+do = "Show the scene's kinds"
+hover = { name = "Drawn", role = "button" }
+only_the_picture = "The page rolls to it where it was not on screen"
+evidence = [{ check = "Q868.01", look = true }]
+
+[[journey.step]]
+do = "Show the looks of the card"
+hover = { name = "Bold: white, black outline", role = "button" }
+only_the_picture = "The page rolls to it where it was not on screen"
+evidence = [{ check = "Q868.01", look = true }]
+
+[[journey.step]]
+do = "Show where its logo sits"
+hover = { name = "In the corner", role = "button" }
+only_the_picture = "The page rolls to it where it was not on screen"
+evidence = [{ check = "Q868.01", look = true }]
+
+[[journey.step]]
+do = "Close the details"
+click = { name = "Close the details", role = "button" }
+until = [{ hides = { name = "Close the details", role = "button" } }]
+
+[[journey.step]]
+do = "Open Publish"
+click = { starts = "Publish · ", pt = "Publicação · ", role = "tabitem" }
+until = [{ chosen = { starts = "Publish · ", pt = "Publicação · ", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Show where the text sits"
+hover = { name = "Top left", role = "button" }
+only_the_picture = "The page rolls to it where it was not on screen"
+evidence = [{ check = "Q868.01", look = true }]
+
+[[journey.step]]
+do = "Show the looks of the text"
+hover = { name = "Bold: white, black outline", role = "button" }
+only_the_picture = "The page rolls to it where it was not on screen"
+evidence = [{ check = "Q868.01", look = true }]

@@ -724,46 +724,46 @@ body = { "/model" = "gpt-6.{version}", "/instructions" = { contains = "You check
 answer = "e2e/qa/cassettes/answers/text/openai-dossier-check-mended.http"
 
 [[cassette]]
-id = "openai-entries-check"
-call = "OpenAI entries check"
+id = "claude-entries-check"
+call = "Claude entries check"
 origin = "written"
 capture = false
 why_not_captured = "the words of a journey: the call itself is captured once for each provider"
 
 [[cassette.step]]
 method = "POST"
-host = "api.openai.com"
-path = "/v1/responses"
-body = { "/model" = "gpt-6.{version}", "/instructions" = { contains = "You check the entries of a video's dossier" }, "/text/format/schema/properties/held" = { present = true } }
-answer = "e2e/qa/cassettes/answers/text/openai-entries-check.http"
+host = "api.anthropic.com"
+path = "/v1/messages"
+body = { "/model" = "claude-opus-{version}", "/system" = { contains = "You check the entries of a video's dossier" }, "/output_config/format/schema/properties/held" = { present = true } }
+answer = "e2e/qa/cassettes/answers/text/claude-entries-check.http"
 
 [[cassette]]
-id = "openai-entries-check-contradiction"
-call = "OpenAI entries check"
+id = "claude-entries-check-first"
+call = "Claude entries check"
 origin = "written"
 capture = false
 why_not_captured = "the words of a journey: the call itself is captured once for each provider"
 
 [[cassette.step]]
 method = "POST"
-host = "api.openai.com"
-path = "/v1/responses"
-body = { "/model" = "gpt-6.{version}", "/instructions" = { contains = "You check the entries of a video's dossier" }, "/text/format/schema/properties/held" = { present = true } }
-answer = "e2e/qa/cassettes/answers/text/openai-entries-check-contradiction.http"
+host = "api.anthropic.com"
+path = "/v1/messages"
+body = { "/model" = "claude-opus-{version}", "/system" = { contains = "You check the entries of a video's dossier" }, "/output_config/format/schema/properties/held" = { present = true } }
+answer = "e2e/qa/cassettes/answers/text/claude-entries-check-first.http"
 
 [[cassette]]
-id = "openai-entries-check-held"
-call = "OpenAI entries check"
+id = "claude-entries-check-rest"
+call = "Claude entries check"
 origin = "written"
 capture = false
 why_not_captured = "the words of a journey: the call itself is captured once for each provider"
 
 [[cassette.step]]
 method = "POST"
-host = "api.openai.com"
-path = "/v1/responses"
-body = { "/model" = "gpt-6.{version}", "/instructions" = { contains = "You check the entries of a video's dossier" }, "/text/format/schema/properties/held" = { present = true } }
-answer = "e2e/qa/cassettes/answers/text/openai-entries-check-held.http"
+host = "api.anthropic.com"
+path = "/v1/messages"
+body = { "/model" = "claude-opus-{version}", "/system" = { contains = "You check the entries of a video's dossier" }, "/output_config/format/schema/properties/held" = { present = true } }
+answer = "e2e/qa/cassettes/answers/text/claude-entries-check-rest.http"
 
 [[cassette]]
 id = "claude-media-review"

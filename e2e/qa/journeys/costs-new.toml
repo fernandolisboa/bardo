@@ -7,31 +7,14 @@ id = "nothing-spent"
 about = "Opens the line of a new profile"
 
 [[journey.step]]
-do = "Open the search"
-press = "ctrl+k"
-until = [{ shows = { name = "Search or go to…", role = "edit" } }]
-
-[[journey.step]]
-do = "Write “Costs”"
-type = "Costs"
-until = [{ field = { name = "Search or go to…", role = "edit" }, is = "Costs" }]
-not_in = ["pt-BR"]
-
-[[journey.step]]
-do = "Write “Custos”"
-type = "Custos"
-until = [{ field = { name = "Search or go to…", role = "edit" }, is = "Custos" }]
-only_in = ["pt-BR"]
-
-[[journey.step]]
 do = "Open Costs"
-press = "enter"
-until = [{ hides = { name = "Search or go to…", role = "edit" } }, { shows = { name = "Budgets", role = "tabitem" } }]
+click = { name = "Costs", role = "tabitem" }
+until = [{ shows = { name = "Budgets", role = "tabitem" } }]
 evidence = [{ check = "Q873.03", look = true }]
 
 [[journey.step]]
 do = "Open the line"
-click = { name = "* without use", pt = "* sem uso", role = "button" }
+click = { name = "10 without use", pt = "10 sem uso", role = "button" }
 until = [
     { shows = { name = "OpenAI", role = "group" } },
     { shows = { name = "Set budget", role = "button", within = { name = "Claude", role = "group" } } },

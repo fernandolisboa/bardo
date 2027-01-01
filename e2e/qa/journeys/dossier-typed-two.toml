@@ -1,0 +1,500 @@
+about = "Dossier: two things of the same kind typed and not saved, and what leaves nothing behind"
+seed = "showcase"
+every_look = false
+window = { width = 1260, height = 780 }
+prepare = [
+    ["save-keys"],
+    ["change", "UPDATE user_profile SET offer_screen_tours = 0"],
+    ["change", "DELETE FROM budget; DELETE FROM project_budget; DELETE FROM project_key; UPDATE video_project SET spend_cap_micros = 900000000, spend_cap_kind = 'own'"],
+]
+cassettes = ["claude-research-skylab:1", "claude-plan-skylab:1", "claude-entries-skylab:1"]
+
+[[journey]]
+id = "two-entries"
+about = "Changes two entries without saving, goes back to the first, cancels one, saves one and deletes one"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for “The probe that never came back”"
+type = "the probe that"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "the probe that" },
+    { shows = { name = "The probe that never came back", role = "text" } },
+]
+
+[[journey.step]]
+do = "Open it"
+press = "enter"
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Open the menu of entry 2"
+click = { name = "More actions", role = "button", nth = 3 }
+until = [{ shows = { name = "Edit", role = "menuitem", pt = "Editar" } }]
+
+[[journey.step]]
+do = "Edit it"
+click = { name = "Edit", role = "menuitem", pt = "Editar" }
+only_the_picture = "Its form opens with its own words"
+evidence = [{ check = "Q1011.02" }]
+
+[[journey.step]]
+do = "Fill What it says"
+fill = { field = { name = "What it says", role = "edit", pt = "O que diz" }, text = "She read the last telemetry aloud to the room." }
+until = [{ field = { name = "What it says", role = "edit", pt = "O que diz" }, is = "She read the last telemetry aloud to the room." }]
+evidence = [{ check = "Q1011.02" }]
+
+[[journey.step]]
+do = "Open the menu of entry 1"
+click = { name = "More actions", role = "button", nth = 2 }
+until = [{ shows = { name = "Edit", role = "menuitem", pt = "Editar" } }]
+
+[[journey.step]]
+do = "Edit it"
+click = { name = "Edit", role = "menuitem", pt = "Editar" }
+only_the_picture = "Its form opens with its own words"
+evidence = [{ check = "Q1011.02" }]
+
+[[journey.step]]
+do = "See every notice"
+click = { name = "See all", role = "button" }
+until = [{ shows = { name = "Show", role = "button", nth = 1 } }]
+evidence = [{ check = "Q1011.02" }]
+
+[[journey.step]]
+do = "Show the first"
+click = { name = "Show", role = "button" }
+only_the_picture = "Its form is back with what was typed"
+evidence = [{ check = "Q1011.02" }]
+
+[[journey.step]]
+do = "Save it"
+click = { name = "Save and confirm", role = "button" }
+until = [
+    { query = "SELECT state FROM dossier_entry WHERE text = 'She read the last telemetry aloud to the room.'", is = "confirmed" },
+    { hides = { name = "Save and confirm", role = "button" } },
+]
+evidence = [{ check = "Q1011.02", expect = [{ hides = { name = "Show", role = "button" } }] }]
+
+[[journey.step]]
+do = "Open the menu of entry 1"
+click = { name = "More actions", role = "button", nth = 2 }
+until = [{ shows = { name = "Edit", role = "menuitem", pt = "Editar" } }]
+
+[[journey.step]]
+do = "Edit it"
+click = { name = "Edit", role = "menuitem", pt = "Editar" }
+only_the_picture = "Its form opens with its own words"
+evidence = [{ check = "Q1011.02" }]
+
+[[journey.step]]
+do = "Fill What it says"
+fill = { field = { name = "What it says", role = "edit", pt = "O que diz" }, text = "Nobody heard from the probe again." }
+until = [{ field = { name = "What it says", role = "edit", pt = "O que diz" }, is = "Nobody heard from the probe again." }]
+evidence = [{ check = "Q1011.02" }]
+
+[[journey.step]]
+do = "Cancel it"
+click = { name = "Cancel", role = "button" }
+until = [{ hides = { name = "Save and confirm", role = "button" } }]
+evidence = [{ check = "Q1011.02", expect = [{ hides = { name = "Show", role = "button" } }] }]
+
+[[journey.step]]
+do = "Open the menu of entry 1"
+click = { name = "More actions", role = "button", nth = 2 }
+until = [{ shows = { name = "Edit", role = "menuitem", pt = "Editar" } }]
+
+[[journey.step]]
+do = "Edit it"
+click = { name = "Edit", role = "menuitem", pt = "Editar" }
+only_the_picture = "Its form opens with its own words"
+evidence = [{ check = "Q1011.02" }]
+
+[[journey.step]]
+do = "Fill What it says"
+fill = { field = { name = "What it says", role = "edit", pt = "O que diz" }, text = "Nobody heard from the probe again." }
+until = [{ field = { name = "What it says", role = "edit", pt = "O que diz" }, is = "Nobody heard from the probe again." }]
+evidence = [{ check = "Q1011.02" }]
+
+[[journey.step]]
+do = "Open the menu of entry 2"
+click = { name = "More actions", role = "button", nth = 2 }
+until = [{ shows = { name = "Edit", role = "menuitem", pt = "Editar" } }]
+
+[[journey.step]]
+do = "Edit it"
+click = { name = "Edit", role = "menuitem", pt = "Editar" }
+only_the_picture = "Its form opens in place of the other"
+
+[[journey.step]]
+do = "Cancel it"
+click = { name = "Cancel", role = "button" }
+until = [{ hides = { name = "Save and confirm", role = "button" } }]
+
+[[journey.step]]
+do = "Open the menu of entry 1, changed and not saved"
+click = { name = "More actions", role = "button", nth = 2 }
+until = [{ shows = { name = "Delete", role = "menuitem" } }]
+evidence = [{ check = "Q1011.02" }]
+
+[[journey.step]]
+do = "Ask to delete it"
+click = { name = "Delete", role = "menuitem" }
+until = [{ shows = { name = "Delete it", role = "button", pt = "Excluir" } }]
+
+[[journey.step]]
+do = "Delete it"
+click = { name = "Delete it", role = "button", pt = "Excluir" }
+until = [{ hides = { name = "Delete it", role = "button", pt = "Excluir" } }]
+evidence = [{ check = "Q1011.02", expect = [{ hides = { name = "Show", role = "button" } }] }]
+
+[[journey]]
+id = "two-questions"
+about = "Changes two questions, two media terms and two declared files without saving, and goes back to the first of each"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for “The probe that never came back”"
+type = "the probe that"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "the probe that" },
+    { shows = { name = "The probe that never came back", role = "text" } },
+]
+
+[[journey.step]]
+do = "Open it"
+press = "enter"
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Open the Research tab"
+click = { name = "Research", pt = "Pesquisa", role = "button" }
+until = [{ chosen = { name = "Research", pt = "Pesquisa", role = "button" } }]
+
+[[journey.step]]
+do = "Change question 1"
+click = { name = "Edit", role = "button", nth = 2, pt = "Editar" }
+until = [{ shows = { name = "A question the research should answer", role = "edit", nth = 2 } }]
+
+[[journey.step]]
+do = "Type it"
+fill = { field = { name = "A question the research should answer", role = "edit", nth = 1 }, text = "Who turned the dish away?" }
+until = [{ field = { name = "A question the research should answer", role = "edit", nth = 1 }, is = "Who turned the dish away?" }]
+evidence = [{ check = "Q1011.02" }]
+
+[[journey.step]]
+do = "Change question 2"
+click = { name = "Edit", role = "button", nth = 2, pt = "Editar" }
+only_the_picture = "Its form opens with its own words"
+evidence = [{ check = "Q1011.02" }]
+
+[[journey.step]]
+do = "See every notice"
+click = { name = "See all", role = "button" }
+until = [{ shows = { name = "Show", role = "button", nth = 1 } }]
+evidence = [{ check = "Q1011.02" }]
+
+[[journey.step]]
+do = "Show the first"
+click = { name = "Show", role = "button", nth = 1 }
+only_the_picture = "Its field is back with what was typed"
+evidence = [{ check = "Q1011.02" }]
+
+[[journey.step]]
+do = "Cancel it"
+click = { name = "Cancel", role = "button" }
+until = [{ hides = { name = "A question the research should answer", role = "edit", nth = 2 } }]
+evidence = [{ check = "Q1011.02", expect = [{ hides = { name = "Show", role = "button" } }] }]
+
+[[journey.step]]
+do = "Open the Media tab"
+click = { name = "Media", role = "button" }
+until = [{ chosen = { name = "Media", role = "button" } }]
+
+[[journey.step]]
+do = "Change a term"
+click = { name = "deep space antenna", role = "button" }
+until = [{ shows = { name = "Term, e.g. Apollo 11 launch", role = "edit" } }]
+
+[[journey.step]]
+do = "Change its words"
+fill = { field = { name = "Term, e.g. Apollo 11 launch", role = "edit" }, text = "dish at night" }
+until = [{ field = { name = "Term, e.g. Apollo 11 launch", role = "edit" }, is = "dish at night" }]
+evidence = [{ check = "Q1011.02" }]
+
+[[journey.step]]
+do = "Change another term"
+click = { name = "1990s space probe", role = "button" }
+only_the_picture = "Its form opens with its own words"
+evidence = [{ check = "Q1011.02" }]
+
+[[journey.step]]
+do = "See every notice"
+click = { name = "See all", role = "button" }
+until = [{ shows = { name = "Show", role = "button", nth = 1 } }]
+evidence = [{ check = "Q1011.02" }]
+
+[[journey.step]]
+do = "Show the first"
+click = { name = "Show", role = "button", nth = 1 }
+only_the_picture = "Its field is back with what was typed"
+evidence = [{ check = "Q1011.02" }]
+
+[[journey.step]]
+do = "Cancel it"
+click = { name = "Cancel", role = "button" }
+until = [{ hides = { name = "Term, e.g. Apollo 11 launch", role = "edit" } }]
+evidence = [{ check = "Q1011.02", expect = [{ hides = { name = "Show", role = "button" } }] }]
+
+[[journey.step]]
+do = "Open the declared imports"
+click = { name = "Declared imports", role = "button" }
+until = [{ shows = { name = "Change the basis", role = "button", nth = 1 } }]
+
+[[journey.step]]
+do = "Change a basis"
+click = { name = "Change the basis", role = "button", nth = 1 }
+until = [{ shows = { name = "Declare", role = "button" } }]
+
+[[journey.step]]
+do = "Fill Credit line"
+fill = { field = { name = "Credit line", role = "edit" }, text = "Courtesy of the observatory" }
+until = [{ field = { name = "Credit line", role = "edit" }, is = "Courtesy of the observatory" }]
+evidence = [{ check = "Q1011.02" }]
+
+[[journey.step]]
+do = "Change another basis"
+click = { name = "Change the basis", role = "button", nth = 2 }
+only_the_picture = "Its form opens with its own words"
+evidence = [{ check = "Q1011.02" }]
+
+[[journey.step]]
+do = "See every notice"
+click = { name = "See all", role = "button" }
+until = [{ shows = { name = "Show", role = "button", nth = 1 } }]
+evidence = [{ check = "Q1011.02" }]
+
+[[journey.step]]
+do = "Show the first"
+click = { name = "Show", role = "button", nth = 1 }
+only_the_picture = "Its form is back with what was typed"
+evidence = [{ check = "Q1011.02" }]
+
+[[journey.step]]
+do = "Cancel it"
+click = { name = "Cancel", role = "button" }
+until = [{ hides = { name = "Declare", role = "button" } }]
+evidence = [{ check = "Q1011.02", expect = [{ hides = { name = "Show", role = "button" } }] }]
+
+[[journey]]
+id = "instruction-read"
+about = "Starts a research with an instruction typed, and looks for it after another video"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for “The station that fell on Australia”"
+type = "the station that fell"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "the station that fell" },
+    { shows = { name = "The station that fell on Australia", role = "text" } },
+]
+
+[[journey.step]]
+do = "Open it"
+press = "enter"
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Open Dossier"
+click = { starts = "Dossier · ", pt = "Dossiê · ", role = "tabitem" }
+until = [{ chosen = { starts = "Dossier · ", pt = "Dossiê · ", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Start the dossier"
+click = { name = "Start the dossier", role = "button" }
+until = [{ shows = { name = "Add an entry", role = "button" } }]
+
+[[journey.step]]
+do = "Open the Research tab"
+click = { name = "Research", pt = "Pesquisa", role = "button" }
+until = [{ chosen = { name = "Research", pt = "Pesquisa", role = "button" } }]
+
+[[journey.step]]
+do = "Pick Quick"
+click = { name = "Quick · 1 pass", role = "button" }
+until = [{ chosen = { name = "Quick · 1 pass", role = "button" } }]
+
+[[journey.step]]
+do = "Fill Instruction for this run (optional)"
+fill = { field = { name = "Instruction for this run (optional)", role = "edit" }, text = "Look for where the last piece fell" }
+until = [{ field = { name = "Instruction for this run (optional)", role = "edit" }, is = "Look for where the last piece fell" }]
+evidence = [{ check = "Q1011.02" }]
+
+[[journey.step]]
+do = "Press Research, and wait for the end"
+click = { starts = "Research · ", pt = "Pesquisar · ", role = "button" }
+until = [
+    { query = "SELECT count(*) FROM dossier_entry WHERE video_project_id = (SELECT id FROM video_project WHERE title LIKE 'The station%')", is = "6" },
+    { query = "SELECT state FROM job WHERE kind = 'dossier_research' ORDER BY rowid DESC LIMIT 1", is = "done" },
+]
+within = 90
+evidence = [{ check = "Q1011.02", expect = [{ query = "SELECT count(*) > 0 FROM generation WHERE prompt LIKE '%Look for where the last piece fell%'", is = "1" }] }]
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for “The probe that never came back”"
+type = "the probe that"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "the probe that" },
+    { shows = { name = "The probe that never came back", role = "text" } },
+]
+
+[[journey.step]]
+do = "Open it"
+press = "enter"
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for “The station that fell on Australia”"
+type = "the station that fell"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "the station that fell" },
+    { shows = { name = "The station that fell on Australia", role = "text" } },
+]
+
+[[journey.step]]
+do = "Open it"
+press = "enter"
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look at the field"
+hover = { name = "Exhaustive · 6 passes", role = "button" }
+only_the_picture = "The page rolls to it where it was not on screen"
+evidence = [{ check = "Q1011.02" }]
+
+[[journey]]
+id = "import-left"
+about = "Declares a film and opens another video at once"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for “The probe that never came back”"
+type = "the probe that"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "the probe that" },
+    { shows = { name = "The probe that never came back", role = "text" } },
+]
+
+[[journey.step]]
+do = "Open it"
+press = "enter"
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Open the Media tab"
+click = { name = "Media", role = "button" }
+until = [{ chosen = { name = "Media", role = "button" } }]
+
+[[journey.step]]
+do = "Open the declared imports"
+click = { name = "Declared imports", role = "button" }
+until = [{ shows = { name = "Change the basis", role = "button", nth = 1 } }]
+
+[[journey.step]]
+do = "Add a declared import"
+click = { name = "Add a declared import", role = "button" }
+only_the_picture = "Windows' file window opens"
+
+[[journey.step]]
+do = "Choose clip-13s-wide.mp4"
+choose_file = "{repository}/e2e/qa/cassettes/media/clip-13s-wide.mp4"
+until = [{ shows = { name = "Declare", role = "button" } }]
+within = 30
+
+[[journey.step]]
+do = "Pick My own"
+click = { name = "My own", role = "button" }
+until = [{ chosen = { name = "My own", role = "button" } }]
+
+[[journey.step]]
+do = "Tick that it may be used"
+click = { name = "I declare I may use this file on this basis.", role = "checkbox" }
+only_the_picture = "The box is ticked"
+
+[[journey.step]]
+do = "Declare it"
+click = { name = "Declare", role = "button" }
+only_the_picture = "The import starts"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for “The station that fell on Australia”"
+type = "the station that fell"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "the station that fell" },
+    { shows = { name = "The station that fell on Australia", role = "text" } },
+]
+
+[[journey.step]]
+do = "Open it"
+press = "enter"
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Wait for the file"
+until = [{ query = "SELECT count(*) FROM declared_import", is = "3" }]
+within = 40
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for “The probe that never came back”"
+type = "the probe that"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "the probe that" },
+    { shows = { name = "The probe that never came back", role = "text" } },
+]
+
+[[journey.step]]
+do = "Open it"
+press = "enter"
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look at the files"
+hover = { name = "Remove", role = "button", nth = 3 }
+only_the_picture = "The page rolls to it where it was not on screen"
+evidence = [{ check = "Q1011.02", expect = [{ hides = { name = "Declare", role = "button" } }] }]

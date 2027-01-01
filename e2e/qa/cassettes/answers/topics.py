@@ -205,20 +205,14 @@ SKYLAB_NOTES = {
     "findings": [
         note(3, "notes_differ", "minor", "The entry says “years early”; the notes do not say how many.", "A viewer will ask how early.",
              "Say how early, or leave it at “early”."),
-        note(4, "not_in_notes", "serious", "The entry says it broke up “at night”; no note gives the hour.",
-             "It would be told as fact, and a picture would be drawn from it.", "Leave the hour out."),
+        note(6, "not_in_notes", "serious", "The entry says “most of the pieces” were found there; no note counts them.",
+             "It would be told as fact, and nobody could show it.", "Say that pieces were found there."),
     ],
-    "held": [1, 2, 5, 6],
+    "held": [1, 2, 4, 5],
 }
-# Two entries that cannot both be so.
-SKYLAB_CONTRADICTION = {
-    "findings": [
-        note(4, "contradiction", "serious", "One entry says “around Esperance”, the other that most pieces were found elsewhere.",
-             "The script would say one thing and then the other.", "Keep the one the record holds.", other=6),
-    ],
-    "held": [1, 2, 3, 5],
-}
+# What is said of forty entries, then of the five left.
 ALL_HELD = {"findings": [], "held": list(range(1, 41))}
+REST_HELD = {"findings": [], "held": list(range(1, 6))}
 
 
 # What the media review says of a batch of thumbnails.
@@ -333,9 +327,9 @@ ANSWERS = [
     ("openai-dossier-check-told", "openai", "dossier check", PROBE_TOLD, 0),
     ("openai-dossier-check-told-slow", "openai", "dossier check", PROBE_TOLD, 5_000),
     ("openai-dossier-check-mended", "openai", "dossier check", PROBE_MENDED, 0),
-    ("openai-entries-check", "openai", "entries check", SKYLAB_NOTES, 0),
-    ("openai-entries-check-contradiction", "openai", "entries check", SKYLAB_CONTRADICTION, 0),
-    ("openai-entries-check-held", "openai", "entries check", ALL_HELD, 0),
+    ("claude-entries-check", "claude", "entries check", SKYLAB_NOTES, 0),
+    ("claude-entries-check-first", "claude", "entries check", ALL_HELD, 0),
+    ("claude-entries-check-rest", "claude", "entries check", REST_HELD, 0),
     ("claude-media-review", "claude", "media review", MEDIA_REVIEW, 0),
     ("claude-media-review-again", "claude", "media review", MEDIA_REVIEW, 0),
     ("claude-media-review-slow", "claude", "media review", MEDIA_REVIEW, 30_000),

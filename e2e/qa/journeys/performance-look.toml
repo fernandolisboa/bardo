@@ -31,22 +31,25 @@ only_in = ["pt-BR"]
 [[journey.step]]
 do = "Open Performance"
 press = "enter"
-until = [
-    { hides = { name = "Search or go to…", role = "edit" } },
-    { shows = { starts = "45,000 views", pt = "45.000 visualizações*", role = "image" } },
-]
+until = [{ hides = { name = "Search or go to…", role = "edit" } }, { shows = { name = "Sync now", role = "button" } }]
 evidence = [{ check = "Q872.01", look = true }, { check = "Q974.01", look = true }, { check = "Q872.04", look = true }]
 
 [[journey.step]]
+do = "Show the chart and the post under it"
+hover = { name = "Open post", role = "button" }
+only_the_picture = "The page rolls where they were not on screen"
+evidence = [{ check = "Q872.01", look = true }, { check = "Q974.01", look = true }]
+
+[[journey.step]]
 do = "Point at the middle of the chart"
-hover = { starts = "45,000 views", pt = "45.000 visualizações*", role = "image", at = [0.5, 0.6] }
-until = [{ hides = { starts = "45,000 views", pt = "45.000 visualizações*", role = "image" } }]
+hover = { role = "image", nth = 1, at = [0.5, 0.6] }
+until = [{ hides = { starts = "45,000 views", pt = "45.000 visualizações", role = "image" } }]
 evidence = [{ check = "Q872.02", look = true }]
 
 [[journey.step]]
 do = "Point elsewhere"
 hover = { name = "Help", pt = "Ajuda", role = "button" }
-until = [{ shows = { starts = "45,000 views", pt = "45.000 visualizações*", role = "image" } }]
+until = [{ shows = { starts = "45,000 views", pt = "45.000 visualizações", role = "image" } }]
 evidence = [{ check = "Q872.02" }]
 
 [[journey.step]]
@@ -63,13 +66,13 @@ evidence = [{ check = "Q974.01", look = true }]
 
 [[journey.step]]
 do = "Press on the chart, which takes the focus"
-click = { starts = "45,000 views", pt = "45.000 visualizações*", role = "image" }
+click = { role = "image", nth = 1 }
 only_the_picture = "Its closest reading shows"
 
 [[journey.step]]
 do = "Take the pointer away"
 hover = { name = "Help", pt = "Ajuda", role = "button" }
-until = [{ shows = { starts = "45,000 views", pt = "45.000 visualizações*", role = "image" } }]
+until = [{ shows = { starts = "45,000 views", pt = "45.000 visualizações", role = "image" } }]
 
 [[journey.step]]
 do = "Leave it by Shift and Tab"
@@ -85,31 +88,31 @@ evidence = [{ check = "Q872.02" }]
 [[journey.step]]
 do = "Press Home"
 press = "home"
-until = [{ shows = { starts = "700 views", pt = "700 visualizações*", role = "image" } }]
+until = [{ shows = { starts = "700 views", pt = "700 visualizações", role = "image" } }]
 evidence = [{ check = "Q872.02", look = true }]
 
 [[journey.step]]
 do = "Press the right arrow"
 press = "right"
-until = [{ shows = { starts = "1,400 views", pt = "1.400 visualizações*", role = "image" } }]
+until = [{ shows = { starts = "1,400 views", pt = "1.400 visualizações", role = "image" } }]
 evidence = [{ check = "Q872.02" }]
 
 [[journey.step]]
 do = "Press End"
 press = "end"
-until = [{ shows = { starts = "45,000 views", pt = "45.000 visualizações*", role = "image" } }]
+until = [{ shows = { starts = "45,000 views", pt = "45.000 visualizações", role = "image" } }]
 evidence = [{ check = "Q872.02" }]
 
 [[journey.step]]
 do = "Press the left arrow"
 press = "left"
-until = [{ shows = { starts = "44,250 views", pt = "44.250 visualizações*", role = "image" } }]
+until = [{ shows = { starts = "44,250 views", pt = "44.250 visualizações", role = "image" } }]
 evidence = [{ check = "Q872.02" }]
 
 [[journey.step]]
 do = "Leave the chart by Tab"
 press = "tab"
-until = [{ shows = { starts = "45,000 views", pt = "45.000 visualizações*", role = "image" } }]
+until = [{ shows = { starts = "45,000 views", pt = "45.000 visualizações", role = "image" } }]
 evidence = [{ check = "Q872.02" }]
 
 [[journey.step]]
@@ -120,8 +123,8 @@ evidence = [{ check = "Q872.05", look = true }, { check = "Q974.01", look = true
 
 [[journey.step]]
 do = "Point at its own chart"
-hover = { starts = "24,000 views", pt = "24.000 visualizações*", role = "image", at = [0.5, 0.6] }
-until = [{ hides = { starts = "24,000 views", pt = "24.000 visualizações*", role = "image" } }]
+hover = { role = "image", nth = 2, at = [0.5, 0.6] }
+until = [{ hides = { starts = "24,000 views", pt = "24.000 visualizações", role = "image" } }]
 evidence = [{ check = "Q872.02", look = true }]
 
 [[journey.step]]
@@ -164,7 +167,7 @@ evidence = [{ check = "S12.786", look = true }, { check = "S12.781", look = true
 
 [[journey.step]]
 do = "Show the sentences that come next"
-wheel = { over = { name = "More in the guide", role = "button", nth = 1 }, notches = -4 }
+wheel = { over = { role = "window", at = [0.87, 0.27] }, notches = -4 }
 only_the_picture = "The sentences roll inside the menu"
 evidence = [{ check = "S12.786", look = true }]
 
@@ -230,16 +233,19 @@ only_in = ["pt-BR"]
 [[journey.step]]
 do = "Open Performance"
 press = "enter"
-until = [
-    { hides = { name = "Search or go to…", role = "edit" } },
-    { shows = { starts = "45,000 views", pt = "45.000 visualizações*", role = "image" } },
-]
+until = [{ hides = { name = "Search or go to…", role = "edit" } }, { shows = { name = "Sync now", role = "button" } }]
+evidence = [{ check = "Q872.01", look = true }]
+
+[[journey.step]]
+do = "Show the chart and the post under it"
+hover = { name = "Open post", role = "button" }
+only_the_picture = "The page rolls where they were not on screen"
 evidence = [{ check = "Q872.01", look = true }]
 
 [[journey.step]]
 do = "Point at the second reading"
-hover = { starts = "45,000 views", pt = "45.000 visualizações*", role = "image", at = [0.27, 0.6] }
-until = [{ shows = { starts = "18,000 views", pt = "18.000 visualizações*", role = "image" } }]
+hover = { role = "image", nth = 1, at = [0.27, 0.6] }
+until = [{ shows = { starts = "18,000 views", pt = "18.000 visualizações", role = "image" } }]
 evidence = [{ check = "Q872.02" }]
 
 [[journey]]
@@ -396,11 +402,7 @@ only_in = ["pt-BR"]
 [[journey.step]]
 do = "Open Performance"
 press = "enter"
-until = [
-    { hides = { name = "Search or go to…", role = "edit" } },
-    { shows = { starts = "3,000 views", pt = "3.000 visualizações*", role = "image" } },
-    { shows = { name = "Sync now", role = "button" } },
-]
+until = [{ hides = { name = "Search or go to…", role = "edit" } }, { shows = { name = "Sync now", role = "button" } }]
 evidence = [{ check = "Q974.01", look = true }]
 
 [[journey.step]]
@@ -441,10 +443,7 @@ only_in = ["pt-BR"]
 [[journey.step]]
 do = "Open Performance"
 press = "enter"
-until = [
-    { hides = { name = "Search or go to…", role = "edit" } },
-    { shows = { starts = "3,000 views", pt = "3.000 visualizações*", role = "image" } },
-]
+until = [{ hides = { name = "Search or go to…", role = "edit" } }, { shows = { name = "Sync now", role = "button" } }]
 
 [[journey.step]]
 do = "Show the post"
