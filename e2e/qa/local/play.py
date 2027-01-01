@@ -298,7 +298,8 @@ class Player:
         made = json.dumps([run["seed"], run["prepare"]])
         key = re.sub(r"[^a-z0-9]+", "-", made.lower()).strip("-")[:100] + "-" + hashlib.sha256(made.encode()).hexdigest()[:12]
         bare = kept / f"{self.options.home.name}-bare.tar"
-        states = max((one.stat().st_mtime for one in (REPOSITORY / "e2e/qa/states").rglob("*")), default=0)
+        states = max((one.stat().st_mtime for folder in ("states", "plans")
+                      for one in (REPOSITORY / "e2e/qa" / folder).rglob("*")), default=0)
         program = max((self.program / name).stat().st_mtime for name in ("bardo", "bardo-e2e"))
         empty(self.home)
         seed = kept / f"{self.options.home.name}-{key}.tar"

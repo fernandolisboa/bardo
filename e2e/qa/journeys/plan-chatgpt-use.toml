@@ -42,7 +42,10 @@ evidence = [{ check = "S7.409" }]
 do = "Open Costs"
 click = { name = "Costs", role = "tabitem", nth = 1 }
 until = [{ chosen = { name = "Costs", role = "tabitem", nth = 1 } }]
-evidence = [{ check = "S7.409", expect = [{ query = "SELECT provider||' '||amount_micros FROM cost_record ORDER BY rowid DESC LIMIT 1", is = "chatgpt-plan 0" }] }]
+evidence = [
+    { check = "S7.409", expect = [{ query = "SELECT provider||' '||amount_micros FROM cost_record ORDER BY rowid DESC LIMIT 1", is = "chatgpt-plan 0" }] },
+    { check = "S7.355", expect = [{ query = "SELECT provider||' '||amount_micros FROM cost_record ORDER BY rowid DESC LIMIT 1", is = "chatgpt-plan 0" }] },
+]
 
 [[journey]]
 id = "chatgpt-plan-limit"

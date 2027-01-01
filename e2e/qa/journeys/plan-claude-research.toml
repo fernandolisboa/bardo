@@ -1,0 +1,83 @@
+about = "Research with the Claude plan first: found on the key, written on the plan"
+seed = "showcase"
+every_look = false
+window = { width = 1260, height = 1000 }
+prepare = [
+    ["save-keys"],
+    ["machine", "stand-in", "claude", "claude-plan/signed-in", "e2e/qa/plans/claude-research-writing"],
+    ["set", "UPDATE user_profile SET claude_route = 'claude-plan'"],
+    ["put", "no-caps"],
+    ["set", "DELETE FROM budget"],
+    ["set", "DELETE FROM project_budget"],
+]
+cassettes = ["claude-research-skylab:3", "claude-research:3"]
+
+[[journey]]
+id = "plan-dossier-research"
+about = "Researches a video's topic"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “The station that fell on Australia”"
+type = "The station that fell on Australia"
+until = [{ field = { name = "Search or go to…", role = "edit" }, is = "The station that fell on Australia" }, { shows = { name = "The station that fell on Australia", role = "text", nth = 1 } }, { hides = { name = "World", role = "text" } }]
+
+[[journey.step]]
+do = "Open it"
+click = { name = "The station that fell on Australia", role = "text", nth = 1 }
+until = [{ hides = { name = "Search or go to…", role = "edit" } }, { shows = { starts = "Dossier", pt = "Dossiê", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open Dossier"
+click = { starts = "Dossier", pt = "Dossiê", role = "tabitem" }
+only_the_picture = "the stage is open"
+
+[[journey.step]]
+do = "Start the dossier and its research"
+click = { name = "Start and research", role = "button" }
+until = [{ query = "SELECT count(*) FROM job WHERE kind = 'dossier_research' AND state = 'done'", is = "2" }]
+within = 60
+evidence = [{ check = "S7.297" }]
+
+[[journey.step]]
+do = "Open Jobs"
+click = { name = "Jobs", role = "tabitem", nth = 1 }
+only_the_picture = "the panel opens"
+evidence = [{ check = "S7.297" }]
+
+[[journey.step]]
+do = "Open Costs"
+click = { name = "Costs", role = "tabitem", nth = 1 }
+until = [{ chosen = { name = "Costs", role = "tabitem", nth = 1 } }]
+evidence = [{ check = "S7.297" }]
+
+[[journey]]
+id = "plan-product-research"
+about = "Researches a product"
+
+[[journey.step]]
+do = "Open Products"
+click = { name = "Products", nth = 1, role = "tabitem" }
+until = [{ chosen = { name = "Products", nth = 1, role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open its sheet"
+click = { name = "Sheet", role = "button" }
+until = [{ chosen = { name = "Sheet", role = "button" } }]
+
+[[journey.step]]
+do = "Research on the web"
+click = { starts = "Research on the web", pt = "Pesquisar", role = "button" }
+until = [{ query = "SELECT count(*) FROM job WHERE kind = 'product_research' AND state = 'done'", is = "1" }]
+within = 40
+evidence = [{ check = "S7.297" }]
+
+[[journey.step]]
+do = "Open Costs"
+click = { name = "Costs", role = "tabitem", nth = 1 }
+until = [{ chosen = { name = "Costs", role = "tabitem", nth = 1 } }]
+evidence = [{ check = "S7.297" }]

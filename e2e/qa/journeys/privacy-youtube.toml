@@ -1,0 +1,169 @@
+about = "The privacy policy: YouTube waits for it, its links, and the yes"
+seed = "showcase"
+every_look = false
+window = { width = 1260, height = 1000 }
+prepare = [["save-keys"], ["set", "UPDATE user_profile SET privacy_version = NULL, privacy_accepted_at = NULL"]]
+
+[[journey]]
+id = "privacy-bar"
+about = "A bar says what waits, and Review opens the policy"
+
+[[journey.step]]
+do = "Read the bar"
+hover = { name = "Review", role = "button" }
+only_the_picture = "it rolls into view"
+evidence = [{ check = "S3.09", expect = [{ query = "SELECT count(*) FROM user_profile WHERE privacy_accepted_at IS NOT NULL", is = "0" }] }]
+
+[[journey.step]]
+do = "Review it"
+click = { name = "Review", role = "button" }
+until = [{ chosen = { name = "About", role = "listitem" } }, { shows = { name = "Read the privacy policy", role = "button" } }]
+evidence = [{ check = "S3.09" }]
+
+[[journey]]
+id = "privacy-links"
+about = "Opens each page the policy names"
+
+[[journey.step]]
+do = "Open Settings"
+click = { name = "Settings", nth = 1, role = "tabitem" }
+until = [{ chosen = { name = "Settings", nth = 1, role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open YouTube Data API's row"
+click = { name = "Change: YouTube Data API", role = "button" }
+until = [{ shows = { name = "Close: YouTube Data API", role = "button" } }]
+evidence = [{ check = "S3.07" }]
+
+[[journey.step]]
+do = "Open About"
+click = { name = "About", role = "listitem" }
+until = [{ chosen = { name = "About", role = "listitem" } }]
+
+[[journey.step]]
+do = "Go to the policy"
+hover = { name = "Delete YouTube data…", role = "button" }
+only_the_picture = "it rolls into view"
+evidence = [{ check = "S3.07" }]
+
+[[journey.step]]
+do = "Open “Privacy policy online”"
+click = { name = "Privacy policy online", role = "button" }
+only_the_picture = "the browser opens"
+
+[[journey.step]]
+do = "Say what opened (1)"
+harness = ["machine", "opened", "{exports}/opened-1.txt"]
+until = [{ file = "{exports}/opened-1.txt", holds = "fernandolisboa.github.io/bardo" }]
+evidence = [{ check = "S3.07", files = ["{exports}/opened-1.txt"] }]
+
+[[journey.step]]
+do = "Close the browser (1)"
+harness = ["machine", "close-browser"]
+
+[[journey.step]]
+do = "Point away from it (2)"
+hover = { name = "Read the privacy policy", role = "button" }
+only_the_picture = "the button answers the pointer"
+
+[[journey.step]]
+do = "Open “YouTube Terms of Service”"
+click = { name = "YouTube Terms of Service", role = "hyperlink" }
+only_the_picture = "the browser opens"
+
+[[journey.step]]
+do = "Say what opened (2)"
+harness = ["machine", "opened", "{exports}/opened-2.txt"]
+until = [{ file = "{exports}/opened-2.txt", holds = "youtube.com/t/terms" }]
+evidence = [{ check = "S3.07", files = ["{exports}/opened-2.txt"] }]
+
+[[journey.step]]
+do = "Close the browser (2)"
+harness = ["machine", "close-browser"]
+
+[[journey.step]]
+do = "Point away from it (3)"
+hover = { name = "Read the privacy policy", role = "button" }
+only_the_picture = "the button answers the pointer"
+
+[[journey.step]]
+do = "Open “Google Privacy Policy”"
+click = { name = "Google Privacy Policy", role = "hyperlink" }
+only_the_picture = "the browser opens"
+
+[[journey.step]]
+do = "Say what opened (3)"
+harness = ["machine", "opened", "{exports}/opened-3.txt"]
+until = [{ file = "{exports}/opened-3.txt", holds = "google.com/policies/privacy" }]
+evidence = [{ check = "S3.07", files = ["{exports}/opened-3.txt"] }]
+
+[[journey.step]]
+do = "Close the browser (3)"
+harness = ["machine", "close-browser"]
+
+[[journey.step]]
+do = "Point away from it (4)"
+hover = { name = "Read the privacy policy", role = "button" }
+only_the_picture = "the button answers the pointer"
+
+[[journey.step]]
+do = "Open “Google account access”"
+click = { name = "Google account access", role = "hyperlink" }
+only_the_picture = "the browser opens"
+
+[[journey.step]]
+do = "Say what opened (4)"
+harness = ["machine", "opened", "{exports}/opened-4.txt"]
+until = [{ file = "{exports}/opened-4.txt", holds = "security.google.com/settings/security/permissions" }]
+evidence = [{ check = "S3.07", files = ["{exports}/opened-4.txt"] }]
+
+[[journey.step]]
+do = "Close the browser (4)"
+harness = ["machine", "close-browser"]
+
+[[journey.step]]
+do = "Read the privacy policy"
+click = { name = "Read the privacy policy", role = "button" }
+until = [{ chosen = { name = "Guide", role = "tabitem", nth = 1 } }]
+evidence = [{ check = "S3.07" }]
+
+[[journey]]
+id = "privacy-accepted"
+about = "Accepts it: the question leaves the key's card"
+
+[[journey.step]]
+do = "Open Settings"
+click = { name = "Settings", nth = 1, role = "tabitem" }
+until = [{ chosen = { name = "Settings", nth = 1, role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open YouTube Data API's row"
+click = { name = "Change: YouTube Data API", role = "button" }
+until = [{ shows = { name = "Close: YouTube Data API", role = "button" } }]
+evidence = [{ check = "S3.08" }]
+
+[[journey.step]]
+do = "See what it asks"
+hover = { name = "Accept the privacy policy", role = "button" }
+only_the_picture = "it rolls into view"
+evidence = [
+    { check = "S3.07" },
+    { check = "S3.08" },
+]
+
+[[journey.step]]
+do = "Accept it"
+click = { name = "Accept the privacy policy", role = "button" }
+until = [{ hides = { name = "Accept the privacy policy", role = "button" } }, { query = "SELECT count(*) FROM user_profile WHERE privacy_accepted_at IS NOT NULL", is = "1" }]
+evidence = [{ check = "S3.08" }]
+
+[[journey.step]]
+do = "Open About"
+click = { name = "About", role = "listitem" }
+until = [{ chosen = { name = "About", role = "listitem" } }]
+
+[[journey.step]]
+do = "Read when it was accepted"
+hover = { name = "Delete YouTube data…", role = "button" }
+only_the_picture = "it rolls into view"
+evidence = [{ check = "S3.08", expect = [{ shows = { starts = "You accepted the privacy policy on", pt = "Você aceitou", role = "text" } }] }]

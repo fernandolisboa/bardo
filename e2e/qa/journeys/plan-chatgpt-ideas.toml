@@ -41,7 +41,10 @@ evidence = [{ check = "S7.314" }]
 do = "Open Costs"
 click = { name = "Costs", role = "tabitem", nth = 1 }
 until = [{ chosen = { name = "Costs", role = "tabitem", nth = 1 } }]
-evidence = [{ check = "S7.314", expect = [{ query = "SELECT count(*) FROM cost_record WHERE provider = 'chatgpt-plan' AND amount_micros = 0", is = "1" }] }]
+evidence = [
+    { check = "S7.314", expect = [{ query = "SELECT count(*) FROM cost_record WHERE provider = 'chatgpt-plan' AND amount_micros = 0", is = "1" }] },
+    { check = "S7.355", expect = [{ query = "SELECT count(*) FROM cost_record WHERE provider = 'chatgpt-plan' AND amount_micros = 0", is = "1" }] },
+]
 
 [[journey]]
 id = "chatgpt-plan-research"

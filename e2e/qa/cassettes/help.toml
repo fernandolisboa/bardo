@@ -226,6 +226,34 @@ body = { "/model" = "claude-haiku-{version}", "/messages/0/content" = { contains
 answer = "e2e/qa/cassettes/answers/help/reply-pt.http"
 
 [[cassette]]
+id = "claude-help-fields"
+call = "Ask Bardo: How do I use my Google plan, and who draws the pictures and watches the videos?"
+origin = "written"
+capture = false
+why_not_captured = "an answer to a question is not the same twice: this one has the steps a journey follows"
+
+[[cassette.step]]
+method = "POST"
+host = "api.anthropic.com"
+path = "/v1/messages"
+body = { "/model" = "claude-haiku-{version}", "/messages/0/content" = { contains = "\n<question>\nHow do I use my Google plan, and who draws the pictures and watches the videos?\n</question>" } }
+answer = "e2e/qa/cassettes/answers/help/fields.http"
+
+[[cassette]]
+id = "claude-help-fields-pt"
+call = "Ask Bardo: Como uso o meu plano do Google, e quem faz as imagens e assiste aos vídeos?"
+origin = "written"
+capture = false
+why_not_captured = "an answer to a question is not the same twice: this one has the steps a journey follows"
+
+[[cassette.step]]
+method = "POST"
+host = "api.anthropic.com"
+path = "/v1/messages"
+body = { "/model" = "claude-haiku-{version}", "/messages/0/content" = { contains = "\n<question>\nComo uso o meu plano do Google, e quem faz as imagens e assiste aos vídeos?\n</question>" } }
+answer = "e2e/qa/cassettes/answers/help/fields-pt.http"
+
+[[cassette]]
 id = "claude-help-unclear"
 call = "Ask Bardo: it doesn't work"
 origin = "written"

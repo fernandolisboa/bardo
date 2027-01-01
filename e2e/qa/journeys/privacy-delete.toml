@@ -1,0 +1,68 @@
+about = "Deletes what Bardo read from YouTube"
+seed = "showcase"
+every_look = false
+window = { width = 1260, height = 1000 }
+prepare = [["save-keys"]]
+
+[[journey]]
+id = "youtube-data-deleted"
+about = "Looks at what is there, deletes it, and looks again"
+
+[[journey.step]]
+do = "Open Ideas"
+click = { name = "Ideas", role = "tabitem", nth = 1 }
+until = [{ chosen = { name = "Ideas", role = "tabitem", nth = 1 } }]
+evidence = [{ check = "S13.19" }]
+
+[[journey.step]]
+do = "Open Research"
+click = { name = "Research", role = "tabitem", nth = 1 }
+until = [{ chosen = { name = "Research", role = "tabitem", nth = 1 } }]
+evidence = [{ check = "S13.19" }]
+
+[[journey.step]]
+do = "Open Performance"
+click = { name = "Performance", role = "tabitem", nth = 1 }
+until = [{ chosen = { name = "Performance", role = "tabitem", nth = 1 } }]
+evidence = [{ check = "S13.19" }]
+
+[[journey.step]]
+do = "Open Settings"
+click = { name = "Settings", nth = 1, role = "tabitem" }
+until = [{ chosen = { name = "Settings", nth = 1, role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open About"
+click = { name = "About", role = "listitem" }
+until = [{ chosen = { name = "About", role = "listitem" } }]
+
+[[journey.step]]
+do = "Ask to delete"
+click = { name = "Delete YouTube data…", role = "button" }
+until = [{ shows = { name = "Delete now", role = "button" } }]
+evidence = [{ check = "S13.19" }]
+
+[[journey.step]]
+do = "Delete now"
+click = { name = "Delete now", role = "button" }
+until = [{ hides = { name = "Delete now", role = "button" } }]
+within = 30
+evidence = [{ check = "S13.19", expect = [{ query = "SELECT count(*) > 0 FROM theme", is = "1" }, { query = "SELECT count(*) > 1 FROM channel", is = "1" }] }]
+
+[[journey.step]]
+do = "Open Ideas again"
+click = { name = "Ideas", role = "tabitem", nth = 1 }
+until = [{ chosen = { name = "Ideas", role = "tabitem", nth = 1 } }]
+evidence = [{ check = "S13.19" }]
+
+[[journey.step]]
+do = "Open the other part"
+click = { name = "Research", role = "tabitem", nth = 1 }
+only_the_picture = "the part opens"
+evidence = [{ check = "S13.19" }]
+
+[[journey.step]]
+do = "Open Performance again"
+click = { name = "Performance", role = "tabitem", nth = 1 }
+until = [{ chosen = { name = "Performance", role = "tabitem", nth = 1 } }]
+evidence = [{ check = "S13.19" }]

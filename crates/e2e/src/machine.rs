@@ -479,6 +479,7 @@ const FILLER: &str = "filler.bin";
 /// whoever copies it.
 fn big_file(to: &Path, megabytes: u32) -> anyhow::Result<()> {
     use std::io::Write as _;
+    let to = named(to)?;
     std::fs::create_dir_all(to.parent().context("no folder")?)?;
     let mut file = std::fs::File::create(to)?;
     let mut block: Vec<u8> = (0..1024 * 1024_u32)
