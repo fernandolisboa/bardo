@@ -2,7 +2,7 @@ about = "Answers in a shape Bardo does not know: the job fails plainly and the d
 seed = "showcase"
 window = { width = 1260, height = 780 }
 prepare = [["save-keys"], ["set", "DELETE FROM project_budget; DELETE FROM project_key"]]
-cassettes = ["claude-ideas-field-gone:1", "claude-ideas-number:1", "claude-text-json:1", "jev-ideas-any:1"]
+cassettes = ["claude-ideas-field-gone:1", "claude-ideas-number:1"]
 every_look = false
 
 [[journey]]

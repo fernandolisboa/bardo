@@ -54,9 +54,9 @@ until = [{ chosen = { name = "Always whole", role = "button" } }]
 evidence = [{ check = "Q878.03" }]
 
 [[journey.step]]
-do = "Pick Automatic@2"
-click = { name = "Automatic", nth = 2, role = "button" }
-until = [{ chosen = { name = "Automatic", nth = 2, role = "button" } }]
+do = "Pick Automatic for the sidebar"
+click = { name = "Automatic", within = { name = "Sidebar", role = "group" }, role = "button" }
+until = [{ chosen = { name = "Automatic", within = { name = "Sidebar", role = "group" }, role = "button" } }]
 evidence = [{ check = "Q878.03" }]
 
 [[journey.step]]

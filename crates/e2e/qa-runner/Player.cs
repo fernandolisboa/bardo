@@ -68,10 +68,18 @@ sealed class Player(Run run, Stage stage, string evidenceTo, string harnessTo)
         {
             if (found is not null)
             {
-                // Held, or how it ends could not be asked.
-                _ = found.SafeHandle;
-                process = found;
-                break;
+                try
+                {
+                    // Held, or how it ends could not be asked.
+                    _ = found.SafeHandle;
+                    if (!found.HasExited)
+                    {
+                        process = found;
+                        break;
+                    }
+                }
+                // The one before, on its way out.
+                catch (Exception error) when (error is InvalidOperationException or System.ComponentModel.Win32Exception) { }
             }
             if (clock.ElapsedMilliseconds > 30_000) throw new Stop("Bardo did not start again within 30 s");
             Thread.Sleep(100);
@@ -296,7 +304,9 @@ sealed class Player(Run run, Stage stage, string evidenceTo, string harnessTo)
             Still(atMost: 500);
             var (up, untouched) = (spot.Y < top, Pixels());
             // What does not move any further is in sight: at its list's end, or
-            // no part of one.
+            // no part of one. What is out of the window has to come: a field
+            // under the pointer first rolls its own text, then the page.
+            var still = 0;
             for (var rolls = 0; rolls < 60 && !Clear() && spot.Y < top == up; rolls++)
             {
                 var notches = (up ? 1 : -1) * (rolls == 0 ? 1 : 2);
@@ -304,7 +314,12 @@ sealed class Player(Run run, Stage stage, string evidenceTo, string harnessTo)
                 Thread.Sleep(120);
                 var before = spot;
                 spot = Spot(One(target), target);
-                if (spot != before) continue;
+                if (spot != before)
+                {
+                    still = 0;
+                    continue;
+                }
+                if (!inside.Contains(spot) && ++still < 12) continue;
                 // It rolled what lies beside: back, as it was.
                 if (rolls == 0 && Differ(untouched, Pixels())) Hand.Wheel(over, -notches);
                 break;
@@ -647,11 +662,15 @@ sealed class Player(Run run, Stage stage, string evidenceTo, string harnessTo)
                 Thread.Sleep(100);
             }
         }
-        Window(open: true);
+        var files = Window(open: true);
         Thread.Sleep(700);
-        Keys.Press("ctrl+a");
-        Hand.Type(path);
-        Thread.Sleep(200);
+        // The list of names it offers meanwhile may cost it a letter.
+        for (var tries = 0; tries < 3 && Win.Focused(files) != path; tries++)
+        {
+            Keys.Press("ctrl+a");
+            Hand.Type(path, apart: 10 + 20 * tries);
+            Thread.Sleep(200);
+        }
         Keys.Press("enter");
         // A folder typed whole may only be gone into: the next Enter takes
         // the folder the window is in.

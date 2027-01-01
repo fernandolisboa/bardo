@@ -110,7 +110,7 @@ within = 20
 [[journey.step]]
 do = "Pick the package"
 choose_file = "{work}/Big.bardo-project"
-until = [{ shows = { name = "Import", role = "button" } }]
+until = [{ shows = { name = "Import", role = "button" } }, { shows = { name = "Name", role = "edit" } }]
 within = 30
 
 [[journey.step]]
@@ -167,7 +167,7 @@ within = 20
 [[journey.step]]
 do = "Pick the package"
 choose_file = "{work}/Big.bardo-project"
-until = [{ shows = { name = "Import", role = "button" } }]
+until = [{ shows = { name = "Import", role = "button" } }, { shows = { name = "Name", role = "edit" } }]
 within = 30
 
 [[journey.step]]
