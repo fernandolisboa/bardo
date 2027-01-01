@@ -544,14 +544,20 @@ click = { name = "Scenes view: Table", pt = "Visualização das cenas: Tabela", 
 until = [{ chosen = { name = "Scenes view: Table", pt = "Visualização das cenas: Tabela", role = "button" } }]
 
 [[journey.step]]
-do = "Make the window as small as it goes"
+do = "Make the window as narrow as it goes"
 only_the_picture = "the place gets narrow"
-resize = [640, 600]
+resize = [640, 900]
 
 [[journey.step]]
 do = "Read the notices"
 click = { name = "See all", role = "button" }
 until = [{ shows = { name = "Collapse", role = "button" } }]
+
+[[journey.step]]
+do = "Roll to the request"
+only_the_picture = "the notices roll"
+wheel = { over = { name = "Show", role = "button", nth = 1 }, notches = -12 }
+only_in = ["palco"]
 
 [[journey.step]]
 do = "Show the request in a narrow window"
