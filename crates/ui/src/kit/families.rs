@@ -53,6 +53,12 @@ pub fn chip_with(
     label: impl Into<SharedString>,
     cx: &App,
 ) -> Div {
+    let (icon, label): (Icon, SharedString) = (icon.into(), label.into());
+    #[cfg(feature = "qa-plant")]
+    let (tone, icon) = match super::plant::chip(tone, &label) {
+        Some(tone) => (tone, tone.icon().into()),
+        None => (tone, icon),
+    };
     let (ink, tint) = tone.colors(cx);
     let look = look(cx);
     // High contrast outlines chips so they hold without their tint.
@@ -82,14 +88,14 @@ pub fn chip_with(
         // In a column narrower than the chip, its label ends in "…"
         // rather than run past the column's edge.
         .max_w_full()
-        .child(icon.into().size(scaled(12.)).text_color(ink).flex_none())
+        .child(icon.size(scaled(12.)).text_color(ink).flex_none())
         .child(
             div()
                 .min_w_0()
                 .overflow_hidden()
                 .whitespace_nowrap()
                 .text_ellipsis()
-                .child(label.into()),
+                .child(label),
         )
 }
 
@@ -411,6 +417,11 @@ fn in_a_well(
     lie: Lie,
     cx: &App,
 ) -> Div {
+    #[cfg(feature = "qa-plant")]
+    let selected = {
+        let labels: Vec<_> = segments.iter().map(|segment| &segment.label).collect();
+        super::plant::chosen(&labels).or(selected)
+    };
     let look = look(cx);
     let t = look.tokens;
     let high_contrast = look.theme.family() == ThemeFamily::HighContrast;

@@ -40,6 +40,8 @@ mod machine;
 mod manual;
 mod media;
 mod motion_guide;
+mod plants;
+mod review;
 mod seed_texts;
 mod sent;
 mod sheets;
@@ -63,6 +65,7 @@ const USAGE: &str = "usage: bardo-e2e <state | save-keys | save-app-credentials 
                      | timezone <zone> | hold-port <port> | free-port <port> | delete-files <pattern> \
                      | rename-files <pattern> <suffix> | grow-files <pattern> <megabytes> | hold-files <pattern> \
                      | slow-start <pattern> | slow-speech <pattern> \
+                     | review <deal <run> <out> | again <out> | tally <out> | score <out>> \
                      | look <theme> <style> <language> <size> | put <state>... | set-aside | query <sql> | write <sql> | held \
                      | file <aside | back | remove | copy | move | spoil> … | disk <fill | free> … \
                      | measure <files> <folder> [<from>-<to>] | wait <seconds>>";
@@ -110,6 +113,10 @@ fn main() -> anyhow::Result<()> {
     // The QA runner's plan and its report: no Bardo opens.
     if command == "journeys" {
         return journeys::run(&args[1..]);
+    }
+    // What the blind reviewers get and said: no Bardo opens.
+    if command == "review" {
+        return review::run(&args[1..]);
     }
     // What happens around an open Bardo in a journey.
     if let Some(out) = beside::run(&args) {

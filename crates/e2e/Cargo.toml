@@ -23,6 +23,9 @@ jiff.workspace = true
 rusqlite = { workspace = true, features = ["functions"] }
 serde.workspace = true
 serde_json.workspace = true
+# Deals the calibration set in an order with no pattern (`review`), and
+# the interview's fingerprint (`capture`).
+sha2 = "0.10"
 # Reads `e2e/qa/*.toml` (`manual`, and the tests that guard them).
 toml.workspace = true
 # Opens the backups old releases made of their own data (`seed-release`).
@@ -44,7 +47,6 @@ ring = "0.17"
 bardo-ai = { workspace = true, optional = true }
 bardo-banks = { workspace = true, optional = true }
 regex = { workspace = true, optional = true }
-sha2 = { version = "0.10", optional = true }
 
 [features]
 # The capture run (`capture`). It makes this program's requests leave
@@ -55,10 +57,11 @@ qa-capture = [
     "dep:bardo-ai",
     "dep:bardo-banks",
     "dep:regex",
-    "dep:sha2",
 ]
 
 [dev-dependencies]
+# Reads the calibration set as a planted Bardo does (issue #541).
+bardo-app = { workspace = true, features = ["qa-plant"] }
 # Checks the patterns of the capture run's secret gate (`e2e/qa/checks.toml`).
 regex.workspace = true
 

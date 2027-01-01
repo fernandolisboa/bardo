@@ -78,6 +78,11 @@ not drawings; the token counts are made up within the documented fields.
 - `images-edited.http`: a picture from Flare at the fine quality, drawn
   with reference pictures (input picture tokens, a few output text
   tokens).
+- `images-figure.http` and `images-figure-edited.http`: a figure on a
+  see-through ground, and one drawn from another, at a pose's size and the
+  standard quality (#828). The picture's tokens are OpenAI's own figure for
+  that size; those of the picture sent are a guess, since its pages do not
+  say.
 - `images-no-picture.http` (synthetic): an answer with usage and no
   picture.
 - `images-moderation-blocked.http`: `moderation_blocked` with

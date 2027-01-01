@@ -6,8 +6,9 @@ use anyhow::{Context as _, ensure};
 use bardo_domain::{InterfaceSize, ThemeFamily, ThemeMode, UiLanguage, UiStyle, UiTheme};
 use serde::Serialize;
 
-use super::format::{File, Journey, Seed, Step, Window};
+use super::format::{Evidence, File, Journey, OneLook, Seed, Step, Window};
 use super::names::Names;
+use crate::plants::Plants;
 
 /// A job's share, in minutes of journeys. With the install and the builds'
 /// download it stays well under an hour.
@@ -44,6 +45,8 @@ pub struct Run {
     /// The button that puts the tour's offer away, in the run's language.
     pub not_now: String,
     pub must_go_wrong: Option<String>,
+    /// With the calibration set's defects in it.
+    pub planted: bool,
     pub minutes: u32,
     pub journeys: Vec<Journey>,
 }
@@ -132,7 +135,19 @@ pub fn plan(files: &[File], pass: usize, names: &Names) -> anyhow::Result<Plan> 
     let mut runs = Vec::new();
     for (at, file) in files.iter().enumerate() {
         let first = runs.len();
-        if file.every_look {
+        if let Some(plants) = &file.plants {
+            let (n, about) = match file.look {
+                None | Some(OneLook::Light) => (0, About::Colors),
+                Some(OneLook::Dark) => (1, About::Colors),
+                Some(OneLook::Terminal) => (2, About::Colors),
+                Some(OneLook::Contrast) => (3, About::Colors),
+                Some(OneLook::Portuguese) => (4, About::Portuguese),
+                Some(OneLook::Narrow) => (5, About::Narrow),
+            };
+            // The same whatever the pass.
+            let right = run(file, look(0, n, about), names, Kept::All)?;
+            runs.extend(twice(right, plants));
+        } else if file.every_look {
             for n in 0..4 {
                 runs.push(run(file, look(pass, n, About::Colors), names, Kept::All)?);
             }
@@ -175,6 +190,29 @@ pub fn plan(files: &[File], pass: usize, names: &Names) -> anyhow::Result<Plan> 
         shards.len()
     );
     Ok(Plan { pass, shards })
+}
+
+/// A calibration run and the same with its defects planted, under names of
+/// their own.
+fn twice(mut right: Run, plants: &Plants) -> [Run; 2] {
+    let mut planted = Run {
+        planted: true,
+        ..right.clone()
+    };
+    for journey in &mut planted.journeys {
+        let of = |one: &Evidence| plants.of(&one.check);
+        let checks: Vec<_> = journey.evidence().filter_map(of).collect();
+        journey.plants = checks.iter().filter_map(|one| one.plant.clone()).collect();
+        journey.in_files = checks
+            .iter()
+            .filter_map(|one| one.in_file.clone())
+            .collect();
+    }
+    for (run, ends) in [(&mut right, "-1"), (&mut planted, "-2")] {
+        run.name.push_str(ends);
+        run.look.name.push_str(ends);
+    }
+    [right, planted]
 }
 
 /// Evidence kept to looks this pass does not have would go missing with no
@@ -284,6 +322,7 @@ fn run(file: &File, mut look: Look, names: &Names, kept: Kept) -> anyhow::Result
         environment: file.environment.clone(),
         not_now,
         must_go_wrong: file.must_go_wrong.clone(),
+        planted: false,
         // About 1 s a step (`docs/spikes/ui-automation.md`), 5 s to open
         // Bardo for each journey and a minute to seed.
         minutes: file

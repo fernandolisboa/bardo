@@ -1421,9 +1421,19 @@ impl CostsScreen {
                 .py_1()
                 .child(spend_line(
                     cx,
-                    row.name
-                        .clone()
-                        .map_or_else(|| tr(bardo, Text::CostsUnknownChannel), SharedString::from),
+                    row.name.clone().map_or_else(
+                        || {
+                            tr(
+                                bardo,
+                                if row.for_none {
+                                    Text::CostsNoChannel
+                                } else {
+                                    Text::CostsUnknownChannel
+                                },
+                            )
+                        },
+                        SharedString::from,
+                    ),
                     None,
                     bardo.money(row.amount),
                 ))
