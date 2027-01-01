@@ -227,9 +227,12 @@ fn set_up(program: &Path) -> anyhow::Result<()> {
     let played = std::fs::read(&bardo)?;
     let done = Command::new(installer)
         .args(["/VERYSILENT", "/SUPPRESSMSGBOXES", "/NORESTART"])
-        .status()?;
+        .status();
+    // Whatever came of it, the runs after this one play the QA build.
+    std::fs::write(bardo, played)?;
+    let done = done?;
     ensure!(done.success(), "the installer ended with {done}");
-    Ok(std::fs::write(bardo, played)?)
+    Ok(())
 }
 
 /// What the installer leaves for Bardo's first start after a settings file

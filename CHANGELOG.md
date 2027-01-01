@@ -469,8 +469,9 @@ with the same issue numbers; `cargo test -p xtask` checks that the two match.
 - **A photo goes to a provider without what the camera wrote in it**
   (#538): a product's photo up to 3.5 MB, and a small photo used as a
   reference, went as they came, with the place they were taken when the
-  phone had noted it. They are now rewritten first; your file stays as
-  it is.
+  phone had noted it. They are now rewritten first, and one that cannot be
+  rewritten is not sent; your file stays as it is. The copy of a reference
+  video sent for its analysis loses its place too.
 - **What research needs is said whole** (#538): with a plan first and no
   key, the product sheet says that research on the web needs its
   provider's key, and that the rest can be written on the plan.
@@ -717,8 +718,8 @@ with the same issue numbers; `cargo test -p xtask` checks that the two match.
   with no credit, only told of YouTube's quotas, which come back at
   midnight. The text now covers the three.
 - **A refusal for lack of permission says so** (#538): when a key or a
-  plan is valid but may not do what was asked, the job says to look at
-  what the key or the plan allows, instead of an unknown failure.
+  plan is valid but may not do what was asked, the job says so for a plan
+  too, and where in Settings to check it.
 
 ### Settings
 

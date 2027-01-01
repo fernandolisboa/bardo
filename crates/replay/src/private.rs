@@ -12,12 +12,15 @@ use serde_json::Value;
 pub const NEVER_SENT: &str = "never-sent.txt";
 
 /// What the log calls a picture that says where it was taken.
-const WHERE_TAKEN: &str = "where a picture was taken";
+const WHERE_TAKEN: &str = "where a picture or a video was taken";
 
 /// Which of the texts in `folder`'s list `body` holds.
 pub(crate) fn held(folder: &Path, body: &[u8]) -> Vec<String> {
     let list = std::fs::read_to_string(folder.join(NEVER_SENT)).unwrap_or_default();
     let mut bytes = vec![body.to_vec()];
+    if body.contains(&b'%') {
+        bytes.push(unescaped(body));
+    }
     if let Ok(json) = serde_json::from_slice::<Value>(body) {
         unpack(&json, &mut bytes);
     }
@@ -55,15 +58,36 @@ fn unpack(value: &Value, to: &mut Vec<Vec<u8>>) {
     }
 }
 
-/// Ignores the case of plain letters: Windows does, in a path.
-fn has(bytes: &[u8], text: &[u8]) -> bool {
-    bytes
-        .windows(text.len())
-        .any(|at| at.eq_ignore_ascii_case(text))
+/// A form's body with its `%5C` and the like read.
+fn unescaped(body: &[u8]) -> Vec<u8> {
+    let mut read = Vec::with_capacity(body.len());
+    let mut at = 0;
+    while let Some(&byte) = body.get(at) {
+        let code = (byte == b'%')
+            .then(|| std::str::from_utf8(body.get(at + 1..at + 3)?).ok())
+            .flatten()
+            .and_then(|two| u8::from_str_radix(two, 16).ok());
+        read.push(code.unwrap_or(byte));
+        at += if code.is_some() { 3 } else { 1 };
+    }
+    read
 }
 
-/// Whether a picture in `bytes` holds its place: the GPS entry of its EXIF
-/// (JPEG, PNG or WebP), or the same in XMP.
+/// Ignores the case of plain letters: Windows does, in a path. A text that
+/// starts or ends in a letter is a whole word: the user may be called what
+/// another word starts with.
+fn has(bytes: &[u8], text: &[u8]) -> bool {
+    let word = |byte: Option<&u8>| byte.is_some_and(u8::is_ascii_alphanumeric);
+    bytes.windows(text.len()).enumerate().any(|(at, here)| {
+        here.eq_ignore_ascii_case(text)
+            && !(word(text.first()) && at > 0 && word(bytes.get(at - 1)))
+            && !(word(text.last()) && word(bytes.get(at + text.len())))
+    })
+}
+
+/// Whether a picture or a video in `bytes` holds its place: the GPS entry
+/// of its EXIF (JPEG, PNG or WebP), the same in XMP or packed as a PNG's
+/// text, or the box a phone writes in an MP4.
 fn says_where(bytes: &[u8]) -> bool {
     let after = |mark: &'static [u8], skip: usize| {
         bytes
@@ -76,7 +100,14 @@ fn says_where(bytes: &[u8]) -> bool {
         .chain(after(b"eXIf", 0))
         .chain(after(b"EXIF", 4))
         .any(has_gps_entry)
-        || has(bytes, b"exif:GPSLatitude")
+        || [
+            b"exif:GPSLatitude".as_slice(),
+            b"Raw profile type exif",
+            b"\xa9xyz",
+            b"loci\0\0\0\0",
+        ]
+        .iter()
+        .any(|mark| bytes.windows(mark.len()).any(|at| at == *mark))
 }
 
 /// Whether the first directory of an EXIF block points at a GPS one.
@@ -129,7 +160,12 @@ mod tests {
             ["C:\\Users\\ana"]
         );
         assert_eq!(found(b"name=e2e-gemini-key-1"), ["e2e-gemini-key-"]);
+        assert_eq!(
+            found(b"file=C%3A%5CUsers%5Cana%5Cx.png"),
+            ["C:\\Users\\ana"]
+        );
         assert!(found(br#"{"text":"a script"}"#).is_empty());
+        assert!(found(br#"{"text":"c:\\users\\anabel\\x.png"}"#).is_empty());
     }
 
     #[test]
@@ -140,6 +176,7 @@ mod tests {
         let packed = base64::engine::general_purpose::STANDARD.encode(&long);
         let body = serde_json::json!({ "data": packed }).to_string();
         assert_eq!(found(body.as_bytes()), [WHERE_TAKEN]);
+        assert_eq!(found(b"\0\0\0\x20loci\0\0\0\0\x15\xc7"), [WHERE_TAKEN]);
         // Turned by its EXIF, with no place in it.
         let mut turned = long;
         let at = has_at(&turned, b"\x25\x88");

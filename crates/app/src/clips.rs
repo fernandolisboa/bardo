@@ -80,7 +80,7 @@ use crate::Text;
 use crate::costs::{BudgetConsent, CostBook, PaidCall, PlannedCall, SpendEstimate};
 use crate::jobs::{JobContext, JobHandler};
 use crate::production::StepMakes;
-use crate::scenes::{id, parse, to_json, unexpected};
+use crate::scenes::{Outgoing, id, parse, to_json, unexpected};
 use crate::video_models::OwnClip;
 use crate::{Bardo, KeyState, SceneError};
 
@@ -3611,20 +3611,23 @@ impl ClipJob<'_> {
     /// The picture a reference goes as: its small copy (kept in the
     /// project folder, so reading it again gives the same bytes), or the
     /// file as it is within the size a reference may have. `None` when
-    /// neither can be read.
+    /// neither can be read, or when the file says where it was taken and
+    /// will not be rewritten.
     fn reference_picture(&self, file: &str) -> Option<ClipImage> {
         let files = self.handler.files.as_ref();
-        crate::scenes::small_copy(files, self.handler.media.as_ref(), self.project, file)
-            .map(|bytes| ClipImage {
+        match crate::scenes::small_copy(files, self.handler.media.as_ref(), self.project, file) {
+            Outgoing::Copy(bytes) => Some(ClipImage {
                 bytes,
                 format: ImageFormat::Jpeg,
-            })
-            .or_else(|| {
+            }),
+            Outgoing::AsSaved => {
                 let format = crate::scenes::saved_format(file)?;
                 let bytes = files.read(self.project, file).ok()?;
                 (bytes.len() <= crate::scenes::REFERENCE_BYTES)
                     .then_some(ClipImage { bytes, format })
-            })
+            }
+            Outgoing::Withheld => None,
+        }
     }
 
     /// Hands the scene's approved motion guide over (#625), when the model

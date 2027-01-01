@@ -101,7 +101,7 @@ Paths take `{exports}`, `{projects}`, `{documents}`, `{data}` (Bardo's database)
 | `addresses`, to | Every address the pass can ask, with the privacy policy's words (`e2e/qa/addresses.toml`) |
 | `wait`, seconds | For what no screen tells |
 
-**No request may hold** the user's folder or name, the run's folder, the made-up key of any provider or the place a picture was taken: the player looks in every body, whole, and a journey where one did fails.
+**No request may hold** the user's folder or name, the run's folder, the repository's or the temporary one, the made-up key of any provider or the place a picture or a video was taken: the player looks in every body, whole, and a journey where one did fails. It does not look at headers, where the key belongs, nor at what a plan's own program is given.
 
 ## A target
 

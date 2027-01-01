@@ -89,7 +89,7 @@ until = [{ shows = { name = "Install and restart", role = "button" } }]
 [[journey.step]]
 do = "Install"
 click = { name = "Install and restart", role = "button" }
-only_the_picture = "it says what stands in the way"
+until = [{ shows = { name = "Another Bardo window is open. Close it, then install." } }]
 evidence = [{ check = "S1.07" }]
 
 [[journey.step]]

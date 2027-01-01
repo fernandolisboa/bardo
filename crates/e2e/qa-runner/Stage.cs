@@ -92,14 +92,38 @@ sealed class Stage(string program, string repository, string cassettes, string w
             RedirectStandardError = true,
             StandardOutputEncoding = System.Text.Encoding.UTF8,
         })!;
-        var said = process.StandardOutput.ReadToEndAsync();
-        var error = process.StandardError.ReadToEndAsync();
+        var (said, error) = (new Said(), new Said());
+        process.OutputDataReceived += (_, line) => said.Add(line.Data);
+        process.ErrorDataReceived += (_, line) => error.Add(line.Data);
+        process.BeginOutputReadLine();
+        process.BeginErrorReadLine();
         if (!process.WaitForExit(seconds * 1000))
         {
             process.Kill(true);
             throw new Stop($"{Path.GetFileName(file)} {string.Join(' ', arguments)} did not end within {seconds} s");
         }
-        return (process.ExitCode, said.Result, error.Result);
+        // What it leaves running (`machine second-bardo`) may hold the pipes
+        // open: the end of what it said is not waited for.
+        return (process.ExitCode, said.Text(), error.Text());
+    }
+
+    /// What a program writes, line by line, with its end waited for a moment.
+    sealed class Said
+    {
+        readonly System.Text.StringBuilder text = new();
+        readonly ManualResetEventSlim ended = new();
+
+        public void Add(string? line)
+        {
+            if (line is null) { ended.Set(); return; }
+            lock (text) text.AppendLine(line);
+        }
+
+        public string Text()
+        {
+            ended.Wait(2000);
+            lock (text) return text.ToString();
+        }
     }
 
     public string Harness(IReadOnlyList<string> arguments)

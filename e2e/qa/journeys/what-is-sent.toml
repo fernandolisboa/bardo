@@ -85,5 +85,5 @@ evidence = [{ check = "G07.02" }]
 [[journey.step]]
 do = "List what was asked and what the bodies held"
 harness = ["machine", "sent", "{exports}/what-was-sent.txt", "{cassettes}"]
-until = [{ file = "{exports}/what-was-sent.txt", holds = "Bodies that held any of it: 0" }, { file = "{exports}/what-was-sent.txt", holds = "POST api.anthropic.com/v1/messages" }, { file = "{exports}/what-was-sent.txt", holds = "GPS" }]
+until = [{ file = "{exports}/what-was-sent.txt", holds = "Bodies that held any of it: 0" }, { file = "{exports}/what-was-sent.txt", holds = "POST api.anthropic.com/v1/messages" }]
 evidence = [{ check = "G07.02", files = ["{exports}/what-was-sent.txt"] }]

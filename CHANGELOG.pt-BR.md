@@ -486,8 +486,9 @@ as versões anteriores estão só no `CHANGELOG.md`.
 - **Uma foto vai para o provedor sem o que a câmera anotou nela**
   (#538): a foto de um produto de até 3,5 MB, e uma foto pequena usada
   como referência, iam como chegaram, com o local em que foram tiradas
-  quando o celular o anotou. Agora são regravadas antes; o seu arquivo
-  fica como está.
+  quando o celular o anotou. Agora são regravadas antes, e a que não pode
+  ser regravada não é enviada; o seu arquivo fica como está. A cópia de um
+  vídeo de referência enviada para análise também perde o local.
 - **O que a pesquisa precisa é dito por inteiro** (#538): com um plano em
   primeiro lugar e sem chave, a ficha do produto diz que a pesquisa na
   web precisa da chave do provedor dela, e que o resto pode ser escrito
@@ -751,9 +752,8 @@ as versões anteriores estão só no `CHANGELOG.md`.
   sem crédito, só falava das cotas do YouTube, que voltam à meia-noite.
   O texto agora cobre os três casos.
 - **Uma recusa por falta de permissão diz isso** (#538): quando a chave
-  ou o plano vale mas não pode fazer o que foi pedido, a tarefa manda
-  olhar o que a chave ou o plano permite, em vez de uma falha
-  desconhecida.
+  ou o plano vale mas não pode fazer o que foi pedido, a tarefa diz isso
+  também do plano, e onde conferir em Configurações.
 
 ### Configurações
 

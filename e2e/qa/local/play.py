@@ -774,8 +774,9 @@ class Player:
             self.kill()
             print(f" {'STOPPED' if stopped else 'ok'} {journey['id']} ({time.time() - began:.0f} s, {len(steps)} steps) {stopped or ''}", flush=True)
         check = subprocess.run([self.program / "bardo-e2e", "cassettes", "check", self.cassettes], capture_output=True, text=True, cwd=REPOSITORY, env=self.env).stdout
-        check = json.loads(check) if check.strip() else {"unmatched": [], "private": [], "never_played": []}
-        said = [f"no recording for {one}" for one in check["unmatched"]] + [f"sent what no request may: {one}" for one in check["private"]]
+        check = json.loads(check) if check.strip() else {"unmatched": [], "private": [], "never_played": [], "unreadable": "the recordings were not checked"}
+        said = [f"requests unreadable: {check['unreadable']}"] if check.get("unreadable") else []
+        said += [f"no recording for {one}" for one in check["unmatched"]] + [f"sent what no request may: {one}" for one in check["private"]]
         if not self.options.only:
             conditions = [one for journey in self.run["journeys"] for step in journey["step"] for one in step["until"] + [e for kept in step["evidence"] for e in kept["expect"]]]
             silent = {one.get("asked") for one in conditions if one.get("times") == 0} | set(self.run["upkeep"])

@@ -16,11 +16,11 @@ use serde::Deserialize;
 const LONG_ENOUGH: usize = 5;
 
 /// Writes beside the recordings what no body of the run may hold: the
-/// user's folder and name, where the run's files are, and the made-up key
-/// of any provider.
+/// user's folder and name, where the run's and the repository's files are,
+/// where temporary ones go, and the made-up key of any provider.
 pub fn never_sent(cassettes: &Path) -> anyhow::Result<()> {
     let variable = |name: &str| std::env::var(name).ok().filter(|held| !held.is_empty());
-    let mut texts: Vec<String> = ["USERPROFILE", "HOME"]
+    let mut texts: Vec<String> = ["USERPROFILE", "HOME", "TEMP", "TMP"]
         .into_iter()
         .filter_map(variable)
         .filter(|home| home.len() >= LONG_ENOUGH)
@@ -34,6 +34,9 @@ pub fn never_sent(cassettes: &Path) -> anyhow::Result<()> {
     if let Some(run) = std::path::absolute(cassettes)?.parent() {
         texts.push(run.to_string_lossy().into_owned());
     }
+    texts.push(std::env::current_dir()?.to_string_lossy().into_owned());
+    // The keys of more than one part: see `fixture_key`.
+    texts.extend(["e2e-key-id-", "e2e-key-secret-", "e2e-ak-", "e2e-sk-"].map(str::to_owned));
     texts.extend(Provider::with_keys().map(|provider| format!("e2e-{}-key-", provider.code())));
     write(cassettes, &texts)
 }
@@ -77,10 +80,7 @@ pub fn sent(cassettes: &Path) -> anyhow::Result<String> {
     for text in list(cassettes) {
         writeln!(said, "  {text}")?;
     }
-    writeln!(
-        said,
-        "  the place a picture was taken (GPS, in EXIF or XMP)"
-    )?;
+    writeln!(said, "  the place a picture or a video was taken (GPS)")?;
     writeln!(said, "\nBodies that held any of it: {}", holding.len())?;
     for entry in holding {
         writeln!(said, "  {}: {}", entry.address(), entry.holds.join(", "))?;
