@@ -9415,7 +9415,7 @@ derived = "a clip a video model made from found media"
 changed_voice = "The synthetic-content disclosure starts on because the voice was changed into a narrator's."
 narrated_part = "The synthetic-content disclosure starts on because a narrator with a realistic voice speaks in the video."
 dub = "The synthetic-content disclosure starts on because the voices are a dub in another language."
-three_d_model = "The synthetic-content disclosure starts on because a 3D model, which can pass for a photograph, appears in a video with real facts."
+three_d_model = "a 3D model, which can pass for a photograph"
 
 [finish.name]
 none = "None"

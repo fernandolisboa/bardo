@@ -3108,15 +3108,13 @@ impl Bardo {
                         end: scene.end,
                         duration: scene.duration(),
                         source: shown[index].clone(),
-                        prompt: (scene.custom_scene())
-                            .filter(|_| scene.is_custom_scene())
-                            .map(bardo_domain::CustomScene::subject)
-                            .or_else(|| {
-                                let three_d = scene.three_d_scene();
-                                three_d.filter(|_| scene.is_three_d_scene())?.subject()
-                            })
-                            .unwrap_or(scene.prompt().as_str())
-                            .to_owned(),
+                        prompt: (self.three_d_said(scene)).unwrap_or_else(|| {
+                            (scene.custom_scene())
+                                .filter(|_| scene.is_custom_scene())
+                                .map(bardo_domain::CustomScene::subject)
+                                .unwrap_or(scene.prompt().as_str())
+                                .to_owned()
+                        }),
                         design: (scene.composition())
                             .filter(|_| scene.is_composed_scene())
                             .and_then(StoredComposition::composition)

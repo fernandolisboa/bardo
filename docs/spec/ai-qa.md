@@ -132,7 +132,7 @@ Everything still open that changes the app is built before the pass, so the plan
 
 The guard fails when an id repeats, a line has no check, a new call has no capture row, or a check left to a person is on no list.
 
-What each line of work brought (all built on 2026-12-31 but #735 and #736, which wait for M38, and #828, which waits for a paid comparison):
+What each line of work brought (all built on 2027-01-01 but #736, and #828, which waits for a paid comparison):
 
 | Line of work | Issues | What it adds to the pass |
 | --- | --- | --- |

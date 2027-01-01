@@ -9414,7 +9414,7 @@ derived = "um clipe que um modelo de vídeo fez a partir de mídia encontrada"
 changed_voice = "O aviso de conteúdo sintético vem marcado porque a voz foi trocada pela de um narrador."
 narrated_part = "O aviso de conteúdo sintético vem marcado porque um narrador de voz realista fala no vídeo."
 dub = "O aviso de conteúdo sintético vem marcado porque as vozes são uma dublagem em outro idioma."
-three_d_model = "O aviso de conteúdo sintético vem marcado porque um modelo 3D, que pode passar por fotografia, aparece em um vídeo de fatos reais."
+three_d_model = "um modelo 3D, que pode passar por foto"
 
 [finish.name]
 none = "Nenhum"

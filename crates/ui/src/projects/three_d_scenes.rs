@@ -142,28 +142,16 @@ fn make_name(make: Make) -> Text {
 
 /// What a 3D scene is, where a list has no other words for it.
 pub(crate) fn three_d_detail(bardo: &Bardo, scene: &Scene) -> Option<SharedString> {
-    if !scene.is_three_d_scene() {
-        return None;
-    }
-    let kind = bardo.text(Text::SceneKindName(SceneKind::ThreeD));
-    let Some(kept) = scene.three_d_scene() else {
-        return Some(kind.into_owned().into());
-    };
-    let what = match kept.make() {
-        Make::Map => (kept.map()).and_then(|map| map.centre.name.clone()),
-        Make::Model => kept.model().map(|shot| shot.file.name.clone()),
-    };
-    let what = what.unwrap_or_else(|| bardo.text(make_name(kept.make())).into_owned());
-    Some(format!("{kind} · {what}").into())
+    bardo.three_d_said(scene).map(SharedString::from)
 }
 
 /// A length as it reads best: *35 mm*, *1.2 m*, *140 m*.
-fn size_said(facts: &ModelFacts) -> String {
+fn size_said(bardo: &Bardo, facts: &ModelFacts) -> String {
     let longest = facts.size_mm.into_iter().max().unwrap_or(0) as f64;
     match longest {
         ..10.0 => format!("{longest:.0} mm"),
         ..1_000.0 => format!("{:.0} cm", longest / 10.0),
-        ..10_000.0 => format!("{:.1} m", longest / 1_000.0),
+        ..10_000.0 => bardo.localized_decimal(&format!("{:.1}", longest / 1_000.0)) + " m",
         ..1_000_000.0 => format!("{:.0} m", longest / 1_000.0),
         _ => format!("{:.0} km", longest / 1_000_000.0),
     }
@@ -2179,7 +2167,7 @@ impl ProjectsScreen {
             if let Some(look) = &shot.look {
                 let n = bardo.compact_count(look.facts.triangles);
                 facts.push(bardo.text_with(Text::ThreeDModelTriangles, &[("n", &n)]));
-                facts.push(size_said(&look.facts));
+                facts.push(size_said(bardo, &look.facts));
             }
             section = section
                 .body(
@@ -2197,7 +2185,7 @@ impl ProjectsScreen {
                     );
                 }
                 if look.facts.has_an_odd_size() {
-                    let size = size_said(&look.facts);
+                    let size = size_said(bardo, &look.facts);
                     let said = bardo.text_with(Text::ThreeDModelOddSize, &[("size", &size)]);
                     section = section.body(kit::notice(Tone::Info, said, cx).text_caption());
                 }

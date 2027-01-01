@@ -6,8 +6,8 @@ use std::time::Duration;
 
 use bardo_domain::{
     DrawFinish, GeoPoint, Graphics, HitGrid, Job, JobKind, Make, MapError, ModelError, NotDrawnWhy,
-    ReliefMap, RepositoryError, Scene, ScenePlan, ThreeDState, UiLanguage, ValueFlag, VideoProject,
-    VideoProjectId, drawn_frames,
+    ReliefMap, RepositoryError, Scene, SceneKind, ScenePlan, ThreeDState, UiLanguage, ValueFlag,
+    VideoProject, VideoProjectId, drawn_frames,
 };
 use bardo_media::three_d::relief;
 
@@ -292,6 +292,30 @@ pub fn point_on_map(map: &ReliefMap, x: f64, y: f64) -> Option<GeoPoint> {
 }
 
 impl Bardo {
+    /// What a 3D scene shows, for a row: *3D · Grand Canyon*. None for any
+    /// other scene.
+    pub fn three_d_said(&self, scene: &Scene) -> Option<String> {
+        if !scene.is_three_d_scene() {
+            return None;
+        }
+        let kind = self.text(Text::SceneKindName(SceneKind::ThreeD));
+        let Some(kept) = scene.three_d_scene() else {
+            return Some(kind.into_owned());
+        };
+        let (what, make) = match kept.make() {
+            Make::Map => (
+                (kept.map()).and_then(|map| map.centre.name.clone()),
+                Text::ThreeDMakeMap,
+            ),
+            Make::Model => (
+                kept.model().map(|shot| shot.file.name.clone()),
+                Text::ThreeDMakeModel,
+            ),
+        };
+        let what = what.unwrap_or_else(|| self.text(make).into_owned());
+        Some(format!("{kind} · {what}"))
+    }
+
     /// How long drawing takes, as people say it: *about 40 s*, *about 14
     /// min*, *about 3 h*.
     pub fn drawing_time_said(&self, time: Duration) -> String {

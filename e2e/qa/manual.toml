@@ -618,3 +618,18 @@ steps = [
 ]
 expect = "**Passed**, with your card in **Card or processor** and no line naming a card that did not draw right, and no window of Blender on screen. If your antivirus says something, write down what."
 covers = ["Q734.05"]
+
+[[item]]
+id = "M39"
+session = "A"
+title = "Draw a relief map and a 3D model on your computer"
+kind = "only"
+why = "How a map of a place you know looks, and whether the computer stays usable while your card draws, only you can tell."
+steps = [
+  "With M38 passed, open a narrated video, pick a scene on **Scenes** and choose **3D** in **What it shows**.",
+  "Type a place you know in **Centre**, press **Fetch the ground**, add its name under **Names** and press **Draw it**. Go on using the computer meanwhile.",
+  "On another scene choose **3D**, then **3D model**, bring in a `.glb` of yours and press **Draw it**.",
+  "Play both clips.",
+]
+expect = "The place looks like itself and its name points at it; the 3D model looks like yours; each took about the time Bardo said."
+covers = ["Q735.15"]
