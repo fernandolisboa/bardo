@@ -55,7 +55,7 @@ const BY_LETTERS: [&str; 10] = [
 ];
 
 /// What makes a longer name with those (`the U.S. Mint`).
-const AFTER_LETTERS: [&str; 38] = [
+const AFTER_LETTERS: [&str; 41] = [
     "mint",
     "army",
     "navy",
@@ -94,6 +94,9 @@ const AFTER_LETTERS: [&str; 38] = [
     "security",
     "embassy",
     "route",
+    "first",
+    "marshal",
+    "marshals",
 ];
 
 /// Ends of a phrase that a sentence may go on after, in lower case.
@@ -156,7 +159,7 @@ const LABELS: [&str; 42] = [
 
 /// Words that open sentences and are hardly ever the name after a title or
 /// an initial.
-const OPENERS: [&str; 220] = [
+const OPENERS: [&str; 215] = [
     "the",
     "this",
     "that",
@@ -359,8 +362,6 @@ const OPENERS: [&str; 220] = [
     "sua",
     "seus",
     "suas",
-    "nosso",
-    "nossa",
     "ao",
     "aos",
     "às",
@@ -369,9 +370,6 @@ const OPENERS: [&str; 220] = [
     "nos",
     "num",
     "numa",
-    "dois",
-    "três",
-    "são",
     "está",
     "estava",
     "eram",
@@ -438,12 +436,15 @@ fn goes_on(before: Option<&str>, word: &str, next: &str) -> bool {
     if name == "v" {
         return capital_before && next_is == Next::Name;
     }
+    let titled = (before.as_deref()).is_some_and(|before| TITLES.contains(&before));
     if name.chars().count() == 1 && name.chars().all(char::is_uppercase) {
         return match next_is {
             // `So did I.`
             _ if name == "I" => is_initial(next),
             // `Henry V.`, `Malcolm X.`
-            Next::Name if matches!(name, "V" | "X") && capital_before => is_initial(next),
+            Next::Name if matches!(name, "V" | "X") && capital_before && !titled => {
+                is_initial(next)
+            }
             Next::Small | Next::Name => {
                 !before.is_some_and(|before| LABELS.contains(&before.as_str()))
             }
@@ -458,7 +459,11 @@ fn goes_on(before: Option<&str>, word: &str, next: &str) -> bool {
         .any(|word| word.to_lowercase() == small)
     {
         let capital = name.starts_with(char::is_uppercase);
-        return next_is == Next::Number && (capital || letters(next).contains(['º', 'ª', '°']));
+        // `o art. 121 do Código`.
+        let named = (before.as_deref())
+            .is_some_and(|before| ["o", "do", "no", "ao", "pelo"].contains(&before));
+        return next_is == Next::Number
+            && (capital || named || letters(next).contains(['º', 'ª', '°']));
     }
     if is(&BY_LETTERS) && next_is == Next::Name {
         return AFTER_LETTERS.contains(&letters(next).to_lowercase().as_str());
@@ -565,6 +570,8 @@ mod tests {
             "Cortes de aprox. 3 s, p. ex. no início, na pág. 12.",
             "No séc. XX, o art. 5º mudou na Av. Paulista.",
             "She left at 5 p.m. on a Monday.",
+            "O prédio fica na Av. São João, perto da R. Três Rios.",
+            "É o art. 121 do Código Penal, no cap. 3 do livro.",
             "The U.S. Mint struck it near Mt. Rainier.",
         ]);
     }
@@ -595,7 +602,7 @@ mod tests {
             "It was by J. Robert Oppenheimer and J.K. Rowling.",
             "George W. was there, with C. S. Lewis and J. A. Smith.",
             "D. Pedro II e J. O'Neil falaram.",
-            "I. M. Pei drew it.",
+            "I. M. Pei drew it. | Dr. V. Patel spoke.",
         ]);
     }
 
