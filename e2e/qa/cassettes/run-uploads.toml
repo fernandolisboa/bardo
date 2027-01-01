@@ -128,3 +128,10 @@ method = "GET"
 host = "www.googleapis.com"
 path = "/youtube/v3/channels"
 answer = "e2e/qa/cassettes/answers/run-uploads/channel-other.http"
+
+# Bardo reads the channel again once connected.
+[[cassette.step]]
+method = "GET"
+host = "www.googleapis.com"
+path = "/youtube/v3/channels"
+answer = "e2e/qa/cassettes/answers/run-uploads/channel-other.http"

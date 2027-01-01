@@ -1,0 +1,36 @@
+HTTP/2 200 
+content-type: application/json; charset=UTF-8
+
+{
+  "kind": "youtube#videoListResponse",
+  "etag": "FIXTURE-etag",
+  "items": [
+    {
+      "kind": "youtube#video",
+      "etag": "FIXTURE-etag",
+      "id": "Batch000008",
+      "snippet": {
+        "publishedAt": "2026-10-03T21:50:12Z",
+        "channelId": "UCFIXTUREchannel000000000",
+        "title": "Why the Voyager probes are still talking",
+        "description": "Fifty years out and still sending data home.",
+        "categoryId": "28"
+      },
+      "status": {
+        "uploadStatus": "processed",
+        "privacyStatus": "private",
+        "publishAt": "2028-03-12T22:00:00Z",
+        "license": "creativeCommon",
+        "embeddable": false,
+        "publicStatsViewable": false,
+        "madeForKids": true,
+        "selfDeclaredMadeForKids": true,
+        "containsSyntheticMedia": true
+      }
+    }
+  ],
+  "pageInfo": {
+    "totalResults": 1,
+    "resultsPerPage": 1
+  }
+}

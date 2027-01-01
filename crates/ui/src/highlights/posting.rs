@@ -264,6 +264,12 @@ impl HighlightsScreen {
         }
     }
 
+    /// Whether a post of a video made is on its way: where it is shows.
+    pub(super) fn posts_move(&self) -> bool {
+        let states = self.posting.made.values().flatten();
+        PostingTally::of(states.filter_map(|post| post.state.as_ref())).moves()
+    }
+
     fn plan_posting(&mut self, cx: &App) {
         if let Some(draft) = &self.posting.draft {
             self.posting.planned = self.bardo.read(cx).planned_highlights(draft);

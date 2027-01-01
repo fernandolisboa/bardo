@@ -220,6 +220,11 @@ with the same issue numbers; `cargo test -p xtask` checks that the two match.
   finding highlights by what is seen failed with a media error on a
   stretch whose picture never cuts, such as one person talking to a fixed
   camera, and so did learning a style from such a video.
+- **Where a batch's posts are follows them** (#1054): with the videos
+  made on screen, a post cancelled in Jobs stayed there as scheduled, and
+  one on its way never said that it arrived, until you left the place and
+  came back. Each now changes as it happens, and so does the line that
+  counts them.
 
 ### Captions
 

@@ -32,6 +32,7 @@ pub fn run(args: &[String]) -> Option<anyhow::Result<Value>> {
         ["delete-files", pattern] => change_files(pattern, None),
         ["rename-files", pattern, suffix] => change_files(pattern, Some(suffix)),
         ["grow-files", pattern, megabytes] => grow_files(pattern, megabytes),
+        ["long-copy", pattern, times] => long_copy(pattern, times),
         ["slow-start", pattern] => slow_start(pattern),
         ["slow-speech", pattern] => slow_speech(pattern),
         ["hold-files", pattern] => hold_files(pattern),
@@ -249,6 +250,25 @@ fn holding_file(file: &Path) -> anyhow::Result<Value> {
     Ok(json!({ "held": file }))
 }
 
+/// A copy of each video `pattern` names, ending in `.long.mp4` and played
+/// `times` over: one longer than a network takes.
+fn long_copy(pattern: &str, times: &str) -> anyhow::Result<Value> {
+    let again = times
+        .parse::<u32>()?
+        .checked_sub(1)
+        .context("no times over")?;
+    let found = files(pattern)?;
+    for file in &found {
+        ffmpeg(
+            &["-stream_loop", &again.to_string()],
+            file,
+            &["-c", "copy"],
+            &beside(file, ".long.mp4"),
+        )?;
+    }
+    Ok(json!({ "files": found }))
+}
+
 /// A video as another program would save it: its index at the end.
 fn slow_start(pattern: &str) -> anyhow::Result<Value> {
     remake(pattern, ".mp4", &["-c", "copy"])
@@ -262,21 +282,29 @@ fn slow_speech(pattern: &str) -> anyhow::Result<Value> {
 
 /// Passes each file `pattern` names through ffmpeg, with these arguments.
 fn remake(pattern: &str, suffix: &str, how: &[&str]) -> anyhow::Result<Value> {
-    let ffmpeg = bardo_media::ffmpeg::Ffmpeg::locate()
-        .map_err(|error| anyhow!("the bundled ffmpeg: {error:?}"))?;
     let found = files(pattern)?;
     for file in &found {
         let to = beside(file, suffix);
-        let done = Command::new(ffmpeg.ffmpeg_path())
-            .args(["-v", "error", "-y", "-i"])
-            .arg(file)
-            .args(how)
-            .arg(&to)
-            .status()?;
-        ensure!(done.success(), "ffmpeg ended with {done}");
+        ffmpeg(&[], file, how, &to)?;
         std::fs::rename(to, file)?;
     }
     Ok(json!({ "files": found }))
+}
+
+/// Runs the bundled ffmpeg from `file` to `to`.
+fn ffmpeg(reading: &[&str], file: &Path, how: &[&str], to: &Path) -> anyhow::Result<()> {
+    let ffmpeg = bardo_media::ffmpeg::Ffmpeg::locate()
+        .map_err(|error| anyhow!("the bundled ffmpeg: {error:?}"))?;
+    let done = Command::new(ffmpeg.ffmpeg_path())
+        .args(["-v", "error", "-y"])
+        .args(reading)
+        .arg("-i")
+        .arg(file)
+        .args(how)
+        .arg(to)
+        .status()?;
+    ensure!(done.success(), "ffmpeg ended with {done}");
+    Ok(())
 }
 
 fn beside(file: &Path, suffix: &str) -> PathBuf {

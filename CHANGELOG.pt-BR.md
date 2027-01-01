@@ -228,6 +228,11 @@ as versões anteriores estão só no `CHANGELOG.md`.
   (#540): achar cortes pelo que se vê falhava com um erro de mídia num
   trecho cuja imagem nunca muda de plano, como uma pessoa falando para uma
   câmera parada, e aprender um estilo de um vídeo assim também falhava.
+- **Onde estão os posts de um lote acompanha o que acontece** (#1054): com
+  os vídeos feitos na tela, um post cancelado em Tarefas continuava ali
+  como agendado, e um a caminho nunca dizia que chegou, até você sair do
+  lugar e voltar. Agora cada um muda na hora, e a linha que conta todos
+  também.
 
 ### Legendas
 

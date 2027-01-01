@@ -37,7 +37,7 @@ until = [{ hides = { name = "Search or go to…", role = "edit" } }]
 do = "Open the form of a run ahead"
 click = { name = "Run ahead…", role = "button" }
 until = [
-    { shows = { name = "Start", role = "button" } },
+    { shows = { name = "Start", pt = "Começar", role = "button" } },
     { chosen = { name = "Publish", role = "button" } },
 ]
 
@@ -95,10 +95,10 @@ until = [
 
 [[journey.step]]
 do = "Start it"
-click = { name = "Start", role = "button" }
+click = { name = "Start", pt = "Começar", role = "button" }
 within = 20
 until = [
-    { hides = { name = "Start", role = "button" } },
+    { hides = { name = "Start", pt = "Começar", role = "button" } },
     { query = "SELECT count(*) FROM job WHERE kind = 'metadata' AND state = 'running'", is = "1" },
 ]
 
@@ -142,7 +142,7 @@ bardo = "open"
 
 [[journey]]
 id = "ahead-posted-by-hand"
-about = "TikTok gets a post linked by hand meanwhile"
+about = "TikTok gets a post linked by hand meanwhile: the video was posted by the user, and the run ahead ends"
 
 [[journey.step]]
 do = "Open the search"
@@ -167,7 +167,7 @@ until = [{ hides = { name = "Search or go to…", role = "edit" } }]
 do = "Open the form of a run ahead"
 click = { name = "Run ahead…", role = "button" }
 until = [
-    { shows = { name = "Start", role = "button" } },
+    { shows = { name = "Start", pt = "Começar", role = "button" } },
     { chosen = { name = "Publish", role = "button" } },
 ]
 
@@ -203,10 +203,10 @@ until = [
 
 [[journey.step]]
 do = "Start it"
-click = { name = "Start", role = "button" }
+click = { name = "Start", pt = "Começar", role = "button" }
 within = 20
 until = [
-    { hides = { name = "Start", role = "button" } },
+    { hides = { name = "Start", pt = "Começar", role = "button" } },
     { query = "SELECT count(*) FROM job WHERE kind = 'metadata' AND state = 'running'", is = "1" },
 ]
 
@@ -234,18 +234,19 @@ evidence = [
 ]
 
 [[journey.step]]
-do = "The other is posted"
+do = "It stops: the video was posted by hand"
 within = 120
 until = [
-    { query = "SELECT state FROM run_ahead WHERE project_id = (SELECT id FROM video_project WHERE title = 'The probe that never came back') ORDER BY started_at DESC LIMIT 1", is = "reached" },
-    { query = "SELECT group_concat(network || ' ' || upload_status, ', ') FROM (SELECT network, upload_status FROM publication WHERE kind = 'uploaded' ORDER BY network)", is = "youtube published" },
+    { query = "SELECT state FROM run_ahead WHERE project_id = (SELECT id FROM video_project WHERE title = 'The probe that never came back') ORDER BY started_at DESC LIMIT 1", is = "halted" },
 ]
 
 [[journey.step]]
-do = "See which one was left out"
+do = "See why it ends here"
 click = { name = "See all", role = "button" }
 until = [{ shows = { name = "Collapse", role = "button" } }]
-evidence = [{ check = "Q510.03" }]
+evidence = [
+    { check = "Q510.03", expect = [{ asked = "youtube-upload", times = 0 }, { asked = "tiktok-upload", times = 0 }, { query = "SELECT count(*) FROM publication WHERE kind = 'uploaded' AND upload_status IS NOT NULL", is = "0" }] },
+]
 
 [[journey.step]]
 do = "Close Bardo"
@@ -254,10 +255,6 @@ bardo = "close"
 [[journey.step]]
 do = "Forget the run ahead"
 harness = ["write", "DELETE FROM run_ahead"]
-
-[[journey.step]]
-do = "Forget its posts"
-harness = ["write", "DELETE FROM publication WHERE kind = 'uploaded' AND upload_status IS NOT NULL"]
 
 [[journey.step]]
 do = "Forget its post texts"
@@ -298,7 +295,7 @@ until = [{ hides = { name = "Search or go to…", role = "edit" } }]
 do = "Open the form of a run ahead"
 click = { name = "Run ahead…", role = "button" }
 until = [
-    { shows = { name = "Start", role = "button" } },
+    { shows = { name = "Start", pt = "Começar", role = "button" } },
     { chosen = { name = "Publish", role = "button" } },
 ]
 
@@ -334,10 +331,10 @@ until = [
 
 [[journey.step]]
 do = "Start it"
-click = { name = "Start", role = "button" }
+click = { name = "Start", pt = "Começar", role = "button" }
 within = 20
 until = [
-    { hides = { name = "Start", role = "button" } },
+    { hides = { name = "Start", pt = "Começar", role = "button" } },
     { query = "SELECT count(*) FROM job WHERE kind = 'metadata' AND state = 'running'", is = "1" },
 ]
 
