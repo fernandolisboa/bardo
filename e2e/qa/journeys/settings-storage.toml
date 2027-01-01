@@ -1,0 +1,38 @@
+about = "Settings › Storage with a OneDrive that syncs Documents"
+seed = "showcase"
+window = { width = 1260, height = 780 }
+prepare = [["machine", "write", "{documents}/Synced/here.txt", "a folder OneDrive syncs"]]
+every_look = false
+environment = { OneDrive = "{documents}" }
+
+[[journey]]
+id = "settings-storage-synced"
+about = "Changes the base folder to one OneDrive syncs, and back"
+
+[[journey.step]]
+do = "Open Settings"
+click = { name = "Settings", nth = 1, role = "tabitem" }
+until = [{ chosen = { name = "Settings", nth = 1, role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open Storage"
+click = { name = "Storage", role = "listitem" }
+until = [{ chosen = { name = "Storage", role = "listitem" } }]
+evidence = [{ check = "S12.165" }, { check = "S12.764" }]
+
+[[journey.step]]
+do = "Ask for another folder"
+click = { name = "Change…" }
+until = [{ window = "file" }]
+
+[[journey.step]]
+do = "Pick one inside OneDrive"
+choose_file = "{documents}/Synced"
+until = [{ shows = { name = "Use the default" } }, { query = "SELECT base_folder FROM user_profile", holds = "Synced" }]
+evidence = [{ check = "S12.165" }]
+
+[[journey.step]]
+do = "Go back to the default"
+click = { name = "Use the default" }
+until = [{ hides = { name = "Use the default" } }]
+evidence = [{ check = "S12.165" }]

@@ -1,5 +1,7 @@
 //! Which looks each file of journeys runs in, and which job runs it.
 
+use std::collections::BTreeMap;
+
 use anyhow::{Context as _, ensure};
 use bardo_domain::{InterfaceSize, ThemeFamily, ThemeMode, UiLanguage, UiStyle, UiTheme};
 use serde::Serialize;
@@ -39,6 +41,7 @@ pub struct Run {
     /// Those of `cassettes` nobody has to ask for.
     pub upkeep: Vec<String>,
     pub leave_offers: bool,
+    pub environment: BTreeMap<String, String>,
     /// The button that puts the tour's offer away, in the run's language.
     pub not_now: String,
     pub must_go_wrong: Option<String>,
@@ -148,6 +151,8 @@ pub fn plan(files: &[File], pass: usize, names: &Names) -> anyhow::Result<Plan> 
             for n in 0..4 {
                 runs.push(run(file, look(pass, n, About::Colors), names, Kept::All)?);
             }
+        } else if file.first_look {
+            runs.push(run(file, look(0, 0, About::Colors), names, Kept::All)?);
         } else {
             runs.push(run(file, look(pass, at, About::Colors), names, Kept::All)?);
         }
@@ -314,6 +319,7 @@ fn run(file: &File, mut look: Look, names: &Names, kept: Kept) -> anyhow::Result
         cassettes,
         upkeep: file.upkeep.clone(),
         leave_offers: file.leave_offers,
+        environment: file.environment.clone(),
         not_now,
         must_go_wrong: file.must_go_wrong.clone(),
         planted: false,

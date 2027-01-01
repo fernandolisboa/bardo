@@ -82,6 +82,7 @@ sealed class Player(Run run, Stage stage, string evidenceTo, string harnessTo)
     {
         if (process is not null) throw new Stop("Bardo is open already");
         var start = new ProcessStartInfo(stage.Bardo) { UseShellExecute = false };
+        foreach (var (name, value) in run.Environment) start.Environment[name] = stage.Fill(value).Replace('/', '\\');
         // The calibration's: Bardo draws the defects the file names, and
         // says beside it which it drew.
         if (playing!.Plants.Count > 0)
@@ -145,6 +146,7 @@ sealed class Player(Run run, Stage stage, string evidenceTo, string harnessTo)
             "minimized" => Win.Minimized(window),
             "half" => !Win.Maximized(window) && Near(outer.Width, screen.Width / 2) && Near(outer.Height, screen.Height),
             "moved" => outer.Location != stoodAt,
+            "file" => Win.FileWindow(process!.Id) != IntPtr.Zero,
             _ => how.Split('x') is [var width, var height]
                 && Win.Client(window).Size is var now && Math.Abs(now.Width - int.Parse(width) * scale) <= 1 && Math.Abs(now.Height - int.Parse(height) * scale) <= 1,
         };
@@ -520,10 +522,16 @@ sealed class Player(Run run, Stage stage, string evidenceTo, string harnessTo)
                 note = $"under the pointer: {under.Type} “{under.Name}”";
             return OnScreen(spot);
         }
-        if (step.Click is { } click) Hand.Click(At(click));
+        Point Off(Point at) => step.Away is { } away ? new(at.X + (int)(away[0] * scale), at.Y + (int)(away[1] * scale)) : at;
+        if (step.Click is { } click) Hand.Click(Off(At(click)));
         else if (step.DoubleClick is { } twice) Hand.Click(At(twice), times: 2);
         else if (step.RightClick is { } right) Hand.Click(At(right), right: true);
-        else if (step.Hover is { } hover) Hand.Move(At(hover));
+        else if (step.Hover is { } hover)
+        {
+            Hand.Move(Off(At(hover)));
+            // A tooltip comes half a second after the pointer, the highlight at once.
+            Thread.Sleep(800);
+        }
         else if (step.Drag is { } drag)
         {
             var from = At(drag.From);
@@ -545,7 +553,8 @@ sealed class Player(Run run, Stage stage, string evidenceTo, string harnessTo)
         else if (step.Resize is [var width, var height]) Resize(width, height);
         else if (step.Harness is { } command)
         {
-            if (process is not null) throw new Stop("bardo-e2e needs Bardo closed");
+            // What is done to the computer around it never opens Bardo's data.
+            if (process is not null && command[0] != "machine") throw new Stop("bardo-e2e needs Bardo closed");
             stage.Harness(command);
         }
         else if (step.Beside is { } beside) stage.Harness(beside);
@@ -572,6 +581,16 @@ sealed class Player(Run run, Stage stage, string evidenceTo, string harnessTo)
     /// Windows' own file window opens with the keyboard in the name's field.
     void Choose(string path)
     {
+        bool Gone(int within)
+        {
+            var clock = Stopwatch.StartNew();
+            while (clock.ElapsedMilliseconds < within)
+            {
+                if (Win.FileWindow(process!.Id) == IntPtr.Zero) return true;
+                Thread.Sleep(100);
+            }
+            return false;
+        }
         IntPtr Window(bool open)
         {
             var clock = Stopwatch.StartNew();
@@ -590,6 +609,9 @@ sealed class Player(Run run, Stage stage, string evidenceTo, string harnessTo)
         Hand.Type(path);
         Thread.Sleep(200);
         Keys.Press("enter");
+        // A folder typed whole may only be gone into: the next Enter takes
+        // the folder the window is in.
+        if (Directory.Exists(path) && !Gone(within: 2_000)) Keys.Press("enter");
         Window(open: false);
     }
 

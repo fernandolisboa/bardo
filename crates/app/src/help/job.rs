@@ -111,7 +111,7 @@ const JOB_RECORDS: usize = 200;
 fn unusable(why: impl std::fmt::Display) -> JobFailure {
     JobFailure::new(
         JobFailureKind::UnexpectedAnswer,
-        format!("Claude: the answer is not usable ({why})"),
+        format!("the answer is not usable ({why})"),
     )
 }
 

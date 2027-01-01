@@ -67,6 +67,19 @@ impl LocalProjectFiles {
             .and_then(|folders| folders.video_folder_path(project))
             .unwrap_or_else(|| self.old_folder(project))
     }
+
+    /// Where a video's file goes, made if it is not there; never in the
+    /// place of a project's folder that is gone.
+    fn made(&self, project: VideoProjectId) -> std::io::Result<PathBuf> {
+        let lost = (self.folders.as_ref()).and_then(|folders| folders.lost_folder(project));
+        if let Some(lost) = lost {
+            let said = format!("the project's folder is not at {}", lost.display());
+            return Err(std::io::Error::new(std::io::ErrorKind::NotFound, said));
+        }
+        let folder = self.folder(project);
+        std::fs::create_dir_all(&folder)?;
+        Ok(folder)
+    }
 }
 
 fn error(name: &str, source: std::io::Error) -> ProjectFileError {
@@ -102,8 +115,7 @@ impl ProjectFiles for LocalProjectFiles {
         bytes: &[u8],
     ) -> Result<(), ProjectFileError> {
         let name = checked(name)?;
-        let folder = self.folder(project);
-        std::fs::create_dir_all(&folder).map_err(|e| error(name, e))?;
+        let folder = self.made(project).map_err(|e| error(name, e))?;
         // Written beside it, then renamed over it: never half a file.
         let partial = folder.join(format!("{name}.partial"));
         let mut file = std::fs::File::create(&partial).map_err(|e| error(name, e))?;
@@ -137,8 +149,7 @@ impl ProjectFiles for LocalProjectFiles {
         source: &Path,
     ) -> Result<(), ProjectFileError> {
         let name = checked(name)?;
-        let folder = self.folder(project);
-        std::fs::create_dir_all(&folder).map_err(|e| error(name, e))?;
+        let folder = self.made(project).map_err(|e| error(name, e))?;
         // Copied beside it, then renamed over it, as `write` does. Bytes
         // only, through a handle of its own: `fs::copy` would carry over a
         // read-only flag, and Windows syncs only a handle open for writing.
@@ -340,6 +351,11 @@ mod tests {
         fn video_folder_path(&self, video: VideoProjectId) -> Option<PathBuf> {
             (video == self.0).then(|| self.1.clone())
         }
+
+        fn lost_folder(&self, video: VideoProjectId) -> Option<PathBuf> {
+            let project = self.1.ancestors().nth(2)?;
+            (video == self.0 && !project.is_dir()).then(|| project.to_owned())
+        }
     }
 
     #[test]
@@ -356,6 +372,13 @@ mod tests {
             dir.path().join("projects"),
             Arc::new(OneMoved(moved, folder.clone())),
         );
+        // Its project's folder is gone: nothing takes its place.
+        let source = dir.path().join("photo.png");
+        std::fs::write(&source, b"photo").unwrap();
+        assert!(files.write(moved, "script.json", b"moved").is_err());
+        assert!(files.copy_in(moved, "photo.png", &source).is_err());
+        assert!(!dir.path().join("Space").exists());
+        std::fs::create_dir(dir.path().join("Space")).unwrap();
         files.write(moved, "script.json", b"moved").unwrap();
         files.write(other, "script.json", b"old").unwrap();
         assert_eq!(std::fs::read(folder.join("script.json")).unwrap(), b"moved");

@@ -875,11 +875,11 @@ fn slot(picture: Option<AnyElement>, width: f32, height: f32, edge: Hsla, cx: &A
 
 /// What a check noted on an item, under its state: the ink of a warning
 /// for a serious note, the quieter one otherwise. The words say it too.
+/// How many is what the line is for, so with no room it takes a second line.
 fn note_line((tone, said): (kit::Tone, SharedString), cx: &App) -> Div {
     let quiet = look(cx).tokens.text2;
     div()
         .max_w_full()
-        .truncate()
         .text_caption()
         .text_color(match tone {
             kit::Tone::Warning => tone.ink(cx),
@@ -1037,7 +1037,7 @@ fn card(
         .child(caption)
         .children(
             tile.noted
-                .map(|noted| h_flex().justify_end().child(note_line(noted, cx))),
+                .map(|noted| div().w_full().text_right().child(note_line(noted, cx))),
         )
         .children(
             tile.title

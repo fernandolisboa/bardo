@@ -1,0 +1,263 @@
+about = "What a settings file carries of the look, and what a file of 0.5.1 leaves alone"
+seed = "showcase"
+window = { width = 1260, height = 780 }
+every_look = false
+
+[[journey]]
+id = "settings-file-look-round"
+about = "Exports the look, changes all of it and brings the file in"
+
+[[journey.step]]
+do = "Open Settings"
+click = { name = "Settings", nth = 1, role = "tabitem" }
+until = [{ chosen = { name = "Settings", nth = 1, role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open Appearance"
+click = { name = "Appearance", role = "listitem" }
+until = [{ chosen = { name = "Appearance", role = "listitem" } }]
+
+[[journey.step]]
+do = "Choose Dark"
+click = { name = "Dark", role = "button" }
+until = [{ query = "SELECT ui_theme FROM user_profile", is = "dark:paper:graphite" }]
+evidence = [{ check = "S12.809" }]
+
+[[journey.step]]
+do = "Choose the accent Teal"
+click = { name = "Teal", role = "radiobutton" }
+until = [{ query = "SELECT ui_accent FROM user_profile", is = "teal" }]
+
+[[journey.step]]
+do = "Choose Compact"
+click = { name = "Compact", role = "button" }
+until = [{ query = "SELECT ui_density FROM user_profile", is = "compact" }]
+
+[[journey.step]]
+do = "Keep the sidebar collapsed"
+click = { name = "Always collapsed", role = "button" }
+until = [{ query = "SELECT ui_sidebar FROM user_profile", is = "collapsed" }]
+evidence = [{ check = "S12.809" }]
+
+[[journey.step]]
+do = "Show the scenes as a table"
+click = { name = "Table", role = "button" }
+until = [{ query = "SELECT scenes_view FROM user_profile", is = "table" }]
+evidence = [{ check = "S12.648" }]
+
+[[journey.step]]
+do = "Start on the last video"
+click = { name = "Last video open", role = "button" }
+until = [{ query = "SELECT start_screen FROM user_profile", is = "last-video" }]
+evidence = [{ check = "S12.809" }]
+
+[[journey.step]]
+do = "Open Backup"
+click = { name = "Backup", role = "listitem" }
+until = [{ chosen = { name = "Backup", role = "listitem" } }]
+
+[[journey.step]]
+do = "Ask for a settings file"
+click = { name = "Export settings…" }
+until = [{ shows = { name = "Password again", role = "edit" } }]
+
+[[journey.step]]
+do = "Write a password"
+fill = { field = { name = "Password", role = "edit" }, text = "tide pools at dawn" }
+only_the_picture = "it is hidden by dots"
+
+[[journey.step]]
+do = "Write it again"
+fill = { field = { name = "Password again", role = "edit" }, text = "tide pools at dawn" }
+only_the_picture = "it is hidden by dots"
+evidence = [{ check = "S12.809" }]
+
+[[journey.step]]
+do = "Save it"
+click = { name = "Save file…" }
+until = [{ window = "file" }]
+
+[[journey.step]]
+do = "Say where"
+choose_file = "{work}/look.bardo-settings"
+until = [{ hides = { name = "Password again", role = "edit" } }, { file = "{work}/look.bardo-settings" }]
+evidence = [{ check = "S12.809" }]
+
+[[journey.step]]
+do = "Open Appearance"
+click = { name = "Appearance", role = "listitem" }
+until = [{ chosen = { name = "Appearance", role = "listitem" } }]
+
+[[journey.step]]
+do = "Choose Light"
+click = { name = "Light", role = "button" }
+until = [{ query = "SELECT ui_theme FROM user_profile", is = "light:paper:graphite" }]
+
+[[journey.step]]
+do = "Choose the accent Rose"
+click = { name = "Rose", role = "radiobutton" }
+until = [{ query = "SELECT ui_accent FROM user_profile", is = "rose" }]
+evidence = [{ check = "S12.809" }]
+
+[[journey.step]]
+do = "Choose Spacious"
+click = { name = "Spacious", role = "button" }
+until = [{ query = "SELECT ui_density FROM user_profile", is = "spacious" }]
+
+[[journey.step]]
+do = "Keep the sidebar whole"
+click = { name = "Always whole", role = "button" }
+until = [{ query = "SELECT ui_sidebar FROM user_profile", is = "whole" }]
+evidence = [{ check = "S12.809" }]
+
+[[journey.step]]
+do = "Show the scenes as a gallery"
+click = { name = "Gallery", role = "button" }
+until = [{ query = "SELECT scenes_view FROM user_profile", is = "gallery" }]
+evidence = [{ check = "S12.648" }]
+
+[[journey.step]]
+do = "Start on Overview"
+click = { name = "Overview", role = "button" }
+until = [{ query = "SELECT start_screen FROM user_profile", is = "overview" }]
+evidence = [{ check = "S12.809" }]
+
+[[journey.step]]
+do = "Open Backup"
+click = { name = "Backup", role = "listitem" }
+until = [{ chosen = { name = "Backup", role = "listitem" } }]
+
+[[journey.step]]
+do = "Ask for a settings file to bring in"
+click = { name = "Import settings…" }
+until = [{ window = "file" }]
+
+[[journey.step]]
+do = "Pick it"
+choose_file = "{work}/look.bardo-settings"
+until = [{ shows = { name = "Password", role = "edit" } }]
+
+[[journey.step]]
+do = "Write its password"
+fill = { field = { name = "Password", role = "edit" }, text = "tide pools at dawn" }
+only_the_picture = "it is hidden by dots"
+
+[[journey.step]]
+do = "Open it"
+click = { name = "Open", role = "button" }
+until = [{ shows = { name = "Import", role = "button" } }]
+within = 30
+
+[[journey.step]]
+do = "Bring it in"
+click = { name = "Import", role = "button" }
+until = [{ hides = { name = "Import", role = "button" } }, { query = "SELECT ui_theme FROM user_profile", is = "dark:paper:graphite" }, { query = "SELECT ui_density FROM user_profile", is = "compact" }]
+within = 30
+evidence = [{ check = "S12.809" }]
+
+[[journey.step]]
+do = "Open Appearance"
+click = { name = "Appearance", role = "listitem" }
+until = [{ chosen = { name = "Appearance", role = "listitem" } }]
+evidence = [{ check = "S12.809", expect = [{ query = "SELECT ui_accent FROM user_profile", is = "teal" }] }]
+
+[[journey.step]]
+do = "Show the sidebar's choice"
+hover = { name = "Always collapsed", role = "button" }
+only_the_picture = "it rolls into view"
+evidence = [
+    { check = "S12.809", expect = [{ query = "SELECT ui_sidebar FROM user_profile", is = "collapsed" }, { query = "SELECT ui_density FROM user_profile", is = "compact" }] },
+]
+
+[[journey.step]]
+do = "Show the scenes view and the start screen"
+hover = { name = "Last video open", role = "button" }
+only_the_picture = "it rolls into view"
+evidence = [
+    { check = "S12.809", expect = [{ query = "SELECT scenes_view FROM user_profile", is = "table" }, { query = "SELECT start_screen FROM user_profile", is = "last-video" }] },
+    { check = "S12.648", expect = [{ query = "SELECT scenes_view FROM user_profile", is = "table" }, { query = "SELECT start_screen FROM user_profile", is = "last-video" }] },
+]
+
+[[journey]]
+id = "settings-file-look-old"
+about = "Brings in the settings file of a 0.5.1"
+
+[[journey.step]]
+do = "Open Settings"
+click = { name = "Settings", nth = 1, role = "tabitem" }
+until = [{ chosen = { name = "Settings", nth = 1, role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open Appearance"
+click = { name = "Appearance", role = "listitem" }
+until = [{ chosen = { name = "Appearance", role = "listitem" } }]
+
+[[journey.step]]
+do = "Pick 110%"
+click = { name = "110%" }
+until = [{ query = "SELECT ui_size FROM user_profile", is = "110" }]
+evidence = [{ check = "S12.880" }]
+
+[[journey.step]]
+do = "Open Backup"
+click = { name = "Backup", role = "listitem" }
+until = [{ chosen = { name = "Backup", role = "listitem" } }]
+
+[[journey.step]]
+do = "Ask for a settings file to bring in"
+click = { name = "Import settings…" }
+until = [{ window = "file" }]
+
+[[journey.step]]
+do = "Pick it"
+choose_file = "{repository}/e2e/qa/profiles/v0.5.1.bardo-settings"
+until = [{ shows = { name = "Password", role = "edit" } }]
+
+[[journey.step]]
+do = "Write its password"
+fill = { field = { name = "Password", role = "edit" }, text = "tide pools at dawn" }
+only_the_picture = "it is hidden by dots"
+
+[[journey.step]]
+do = "Open it"
+click = { name = "Open", role = "button" }
+until = [{ shows = { name = "Import", role = "button" } }]
+within = 30
+evidence = [{ check = "S12.648" }]
+
+[[journey.step]]
+do = "Bring it in"
+click = { name = "Import", role = "button" }
+until = [{ hides = { name = "Import", role = "button" } }, { query = "SELECT ui_theme FROM user_profile", holds = "dark:" }]
+within = 30
+evidence = [{ check = "S12.809" }]
+
+[[journey.step]]
+do = "Open Appearance"
+click = { name = "Appearance", role = "listitem" }
+until = [{ chosen = { name = "Appearance", role = "listitem" } }]
+evidence = [
+    { check = "S12.809", expect = [{ query = "SELECT ui_theme FROM user_profile", holds = "dark:" }, { query = "SELECT ui_style FROM user_profile", is = "bancada" }, { query = "SELECT ui_size FROM user_profile", is = "110" }] },
+    { check = "S12.648", expect = [{ query = "SELECT ui_theme FROM user_profile", holds = "dark:" }, { query = "SELECT ui_style FROM user_profile", is = "bancada" }, { query = "SELECT ui_size FROM user_profile", is = "110" }] },
+    { check = "S12.880", expect = [{ query = "SELECT ui_theme FROM user_profile", holds = "dark:" }, { query = "SELECT ui_style FROM user_profile", is = "bancada" }, { query = "SELECT ui_size FROM user_profile", is = "110" }] },
+]
+
+[[journey.step]]
+do = "Show the themes"
+hover = { name = "Black Gold", role = "radiobutton" }
+only_the_picture = "it rolls into view"
+evidence = [{ check = "S12.809" }]
+
+[[journey.step]]
+do = "Show the interface's size"
+hover = { name = "110%", role = "button" }
+only_the_picture = "it rolls into view"
+evidence = [{ check = "S12.880" }]
+
+[[journey.step]]
+do = "Show the scenes view"
+hover = { name = "Table", role = "button" }
+only_the_picture = "it rolls into view"
+evidence = [
+    { check = "S12.648", expect = [{ query = "SELECT scenes_view FROM user_profile", is = "table" }] },
+]

@@ -29,8 +29,10 @@ evidence = [{ check = "S12.682", look = true }]
 | --- | --- |
 | `every_look` | `false` for journeys whose result no look changes (a paid call, a render): they run once, in a look that moves on with the file and the pass, so they have to work in all three interface styles (`play.sh --pass 1` and `--pass 2` play the other two). Otherwise each runs in a light, a dark, a terminal and a high contrast theme, the interface styles turned over them. |
 | `upkeep` | Recordings of what Bardo asks in its own time once a post is up or an account connected (`youtube-numbers`, `youtube-account-read`): they answer after those of `cassettes`, and a run does not fail when nobody asked. |
+| `first_look` | Beside `every_look = false`: `true` plays the file in the first look (Paper, Bancada) in every pass, for steps that go by where words are (`away`). |
 | `window` | `width`, `height` (inner pixels at 100%, 1000 × 700 unless told; times the scale it must fit in 1920 × 1080), `scale` (Windows' display scale, up to 175) and `keyboard` (a layout's id: `00010416` is ABNT2). |
 | `minutes` | How long a run takes, where its steps do not tell (a long render): 40 at most, a job's share. |
+| `environment` | What Windows' environment says to Bardo beside what it says on the runner: `{ OneDrive = "{documents}" }` is a OneDrive that syncs Documents. |
 | `leave_offers` | `true` leaves the tour's offer on screen; the runner puts it away otherwise. |
 
 `first-start` is a Bardo never opened, in the look it chooses itself, so its file has `every_look = false` and no evidence with `look` and no `prepare`.
@@ -44,6 +46,7 @@ At most one action, then what it brings about:
 | Action | |
 | --- | --- |
 | `click`, `double_click`, `right_click`, `hover` | A target (below). |
+| `away = [x, y]`, beside a `click` or a `hover` | So far from the middle of the target, right and down: for what is not in the tree, as a link inside a text of the Guide. Only in a file with `first_look = true`, since the text moves with each look. |
 | `fill = { field, text }` | Clicks the field and replaces what it holds. |
 | `type`, `press` | Text for what has the keyboard; keys (`ctrl+k`, `shift+tab`, `f1`). |
 | `places` | Keys by where they are on the keyboard (scan codes: `["27", "shift+28", "altgr+03"]`), for a layout. |
@@ -52,7 +55,7 @@ At most one action, then what it brings about:
 | `choose_file` | Answers Windows' own file window with a path. |
 | `resize = [w, h]` | |
 | `bardo` | `open`, `close` (its close button), `kill` (a power cut) or `again` (the Bardo that started itself again after a step that waited for `{ closed = true }`, as a restore does). With `until`, `close` waits for Bardo's question; the step that answers it waits for `{ closed = true }`. |
-| `harness` | A `bardo-e2e` command, with Bardo closed. |
+| `harness` | A `bardo-e2e` command, with Bardo closed. `machine …` is what happens to the computer around Bardo (a key deleted by hand, a folder moved, a full drive, what a package holds written to a file), so Bardo may be open. |
 | `beside` | One that opens no Bardo, run while the window is open: `["clock", "+3d2h"]` (or a time of the computer's zone) moves Bardo's clock and its agent's ahead, `["consent", "allow"]` or `"deny"` (or `"error:<code>"`) answers the page of a sign-in just begun, which a QA build opens in no browser, `["timezone", "America/New_York"]`, `["hold-port", "47147"]` and `["free-port", "47147"]`, `["delete-files", "{projects}/**/render-*.mp4"]`, `["rename-files", …, ".away"]`. |
 
 **`until` names the result.** The step ends when all of it holds at once, within `within` seconds (10); with evidence, it must still hold when the picture is taken. When all of it already held before the action it proves nothing, and the runner stops there: name something the step changes. (What held in part is noted in `steps.json`; `bardo`, `harness` and `beside` steps are not asked, and may go without `until`.) Only when no machine can tell, `only_the_picture = "why"` takes a changed picture instead; a caret that blinks is no change, an animation is, and so is the highlight under the pointer, which any key puts away. When the action has to do nothing (a click outside a dialog, a shortcut that is off), `nothing_happens = "why"` stops the runner if anything in the tree changed within a second.
@@ -67,9 +70,9 @@ At most one action, then what it brings about:
 | `file`, with `holds` if its text matters | the file is there |
 | `asked`, with `times` | that recording was started since the journey began, so many times |
 | `closed = true` | Bardo ended by itself, with no error |
-| `window` | Windows has the window so: `"maximized"`, `"minimized"`, `"half"` of the screen, `"moved"` since the step began, or its inner size at 100% (`"640x600"`) |
+| `window` | Windows has the window so: `"maximized"`, `"minimized"`, `"half"` of the screen, `"moved"` since the step began, or its inner size at 100% (`"640x600"`); `"file"` is Windows' own file window open over it, which `choose_file` then answers |
 
-Paths take `{exports}`, `{projects}`, `{data}`, `{local}` (what stays on this computer: the browsers known), `{work}` (an empty folder for the run) and `{repository}`, `*` in the last piece and `**/` before it.
+Paths take `{exports}`, `{projects}`, `{documents}`, `{data}`, `{local}` (what stays on this computer: the browsers known), `{work}` (an empty folder for the run) and `{repository}`, `*` in the last piece and `**/` before it.
 
 `only_in` and `not_in` keep a step to looks: `light`, `dark`, `terminal`, `contrast`, `bancada`, `palco`, `caderno`, `en-US`, `pt-BR`, `narrow`.
 
@@ -119,7 +122,7 @@ Reviewers get `qa-evidence`: nothing in it, names included, says what the harnes
 - *Ideas*, *Highlights*, *Guide* and *Settings* can name two tabs or rows once open: `nth = 1` is the navigation's.
 - The search leaves out the place on screen, and its tree holds only the rows in sight.
 - A text typed is not translated. Where a step types what pt-BR says otherwise, write it twice, with `not_in` and `only_in = ["pt-BR"]`.
-- Links inside a text of the Guide are not in the tree. The card they open is reached from an answer of Ask Bardo, whose *Show me* is a button (`ask-paid.toml`).
+- Links inside a text of the Guide are not in the tree (`away` reaches one). The card they open is reached from an answer of Ask Bardo, whose *Show me* is a button (`ask-paid.toml`).
 - F1 opens the Guide and closes the Ask panel; it does not close the Guide. *Videos* in the navigation goes back to the video that was open, not to the list: `All videos` in its header does.
 - *More actions* names one button per row: `nth = 1` is the header's. Its menu, a select and a switcher close with Esc, and the Jobs panel stays open over what comes after.
 - The notices of a video open with *See all*, or *Details* when there is one alone.

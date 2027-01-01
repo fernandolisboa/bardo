@@ -212,6 +212,7 @@ impl MusicPromptHandler {
             },
             project,
         );
+        let writer = crate::text_choice::provider_name(generated.provider);
         let now = bardo_domain::now();
         let generation = Generation {
             id: GenerationId::new(),
@@ -230,7 +231,7 @@ impl MusicPromptHandler {
         let prompt = MusicPrompt::generated(generation, now).map_err(|error| {
             JobFailure::new(
                 JobFailureKind::UnexpectedAnswer,
-                format!("Claude: the music prompt is not usable ({error:?})"),
+                format!("{writer}: the music prompt is not usable ({error:?})"),
             )
         })?;
         self.prompts.save_music_prompt(&prompt).map_err(unexpected)
@@ -923,6 +924,7 @@ mod tests {
                 costs: Arc::clone(&h.db) as _,
                 themes: Arc::clone(&h.db) as _,
                 in_flight: std::sync::Arc::default(),
+                spent: std::sync::Arc::default(),
                 route: Default::default(),
             },
         };

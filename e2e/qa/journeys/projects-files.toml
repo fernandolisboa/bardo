@@ -1,0 +1,278 @@
+about = "A project and a video archived, brought back and deleted, seen in their folders"
+seed = "showcase"
+window = { width = 1260, height = 780 }
+every_look = false
+
+[[journey]]
+id = "project-compressed"
+about = "Archives a project with its media compressed, then brings it back"
+
+[[journey.step]]
+do = "Open the project switcher"
+click = { name = "Switch project", role = "button" }
+until = [{ shows = { name = "New project…", role = "button" } }]
+
+[[journey.step]]
+do = "Open the menu of the open project"
+click = { name = "More actions", nth = 1, role = "button" }
+until = [{ shows = { name = "Archive project…", role = "text" } }]
+
+[[journey.step]]
+do = "Pick Archive project…"
+click = { name = "Archive project…", role = "text" }
+until = [{ shows = { name = "Compress media", role = "checkbox" } }]
+
+[[journey.step]]
+do = "Compress its media"
+click = { name = "Compress media", role = "checkbox" }
+until = [{ chosen = { name = "Compress media", role = "checkbox" } }]
+evidence = [{ check = "S12.172" }]
+
+[[journey.step]]
+do = "Archive it"
+click = { name = "Archive", role = "button" }
+until = [{ query = "SELECT state FROM project WHERE name = 'Archives'", is = "archived" }, { query = "SELECT state FROM job WHERE kind = 'pack_media' ORDER BY rowid DESC LIMIT 1", is = "done" }, { file = "{projects}/Archives/Videos.zip" }]
+within = 60
+
+[[journey.step]]
+do = "List what its folder holds"
+harness = ["machine", "look-in", "{exports}/archived.txt", "{projects}/Archives"]
+until = [{ file = "{exports}/archived.txt", holds = "Videos.zip" }]
+evidence = [
+    { check = "S12.172", expect = [{ file = "{exports}/archived.txt", holds = "World/" }], files = ["{exports}/archived.txt"] },
+]
+
+[[journey.step]]
+do = "List what the package holds"
+harness = ["machine", "look-in", "{exports}/videos-zip.txt", "{projects}/Archives/Videos.zip"]
+until = [{ file = "{exports}/videos-zip.txt", holds = ".mp4" }]
+evidence = [{ check = "S12.172", files = ["{exports}/videos-zip.txt"] }]
+
+[[journey.step]]
+do = "Open Jobs"
+click = { name = "Jobs", role = "tabitem" }
+until = [{ chosen = { name = "Jobs", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Choose which jobs it lists"
+click = { name = "Project", role = "combobox" }
+until = [{ shows = { name = "All projects", role = "text" } }]
+
+[[journey.step]]
+do = "List those of every project"
+click = { name = "All projects", role = "text" }
+only_the_picture = "the list changes"
+evidence = [{ check = "S12.172" }]
+
+[[journey.step]]
+do = "Open the project switcher"
+click = { name = "Switch project", role = "button" }
+until = [{ shows = { name = "New project…", role = "button" } }]
+
+[[journey.step]]
+do = "Open the archived"
+click = { name = "Archived projects (1)", role = "button" }
+until = [{ shows = { name = "Unarchive", role = "button" } }]
+evidence = [{ check = "S12.172" }]
+
+[[journey.step]]
+do = "Bring it back"
+click = { name = "Unarchive", role = "button" }
+until = [{ query = "SELECT state FROM project WHERE name = 'Archives'", is = "active" }, { query = "SELECT state FROM job WHERE kind = 'unpack_media' ORDER BY rowid DESC LIMIT 1", is = "done" }]
+within = 60
+evidence = [{ check = "S12.172" }]
+
+[[journey.step]]
+do = "List what its folder holds"
+harness = ["machine", "look-in", "{exports}/back.txt", "{projects}/Archives"]
+until = [{ file = "{exports}/back.txt", holds = "Videos/" }]
+evidence = [{ check = "S12.172", files = ["{exports}/back.txt"] }]
+
+[[journey.step]]
+do = "Close the switcher"
+press = "escape"
+only_the_picture = "it closes"
+
+[[journey.step]]
+do = "Open the project switcher"
+click = { name = "Switch project", role = "button" }
+until = [{ shows = { name = "New project…", role = "button" } }]
+
+[[journey.step]]
+do = "Open Archives again"
+click = { name = "Archives", role = "radiobutton" }
+until = [{ query = "SELECT name FROM project ORDER BY opened_at DESC LIMIT 1", is = "Archives" }]
+
+[[journey]]
+id = "video-archived"
+about = "Archives a video, sees what waits for it, and brings it back"
+
+[[journey.step]]
+do = "Open Videos"
+click = { name = "Videos", role = "tabitem" }
+until = [{ shows = { name = "New video", role = "button" } }]
+
+[[journey.step]]
+do = "Open a video"
+click = { name = "The probe that never came back", role = "button" }
+until = [{ shows = { name = "All videos", role = "button" } }]
+
+[[journey.step]]
+do = "Open its menu"
+click = { name = "More actions", nth = 1, role = "button" }
+until = [{ shows = { name = "Archive…", role = "text" } }]
+
+[[journey.step]]
+do = "Ask to archive it"
+click = { name = "Archive…", role = "text" }
+until = [{ shows = { name = "Archive", role = "button" } }]
+
+[[journey.step]]
+do = "Archive it"
+click = { name = "Archive", role = "button" }
+until = [{ hides = { name = "Archive", role = "button" } }]
+evidence = [{ check = "S12.179" }]
+
+[[journey.step]]
+do = "Close Bardo"
+bardo = "close"
+
+[[journey.step]]
+do = "Leave a job waiting for it"
+harness = ["set", "INSERT INTO job (id, profile_id, kind, payload, state, progress, attempts, owner_project_id, project_name, channel_name, video_title) SELECT '00000000-0000-4000-8000-000000000179', profile_id, kind, payload, 'queued', 0, 0, owner_project_id, project_name, channel_name, video_title FROM job WHERE kind = 'dossier_research' LIMIT 1"]
+
+[[journey.step]]
+do = "Open Bardo"
+bardo = "open"
+
+[[journey.step]]
+do = "Open Jobs"
+click = { name = "Jobs", role = "tabitem" }
+until = [{ chosen = { name = "Jobs", role = "tabitem" } }]
+evidence = [{ check = "S12.179" }]
+
+[[journey.step]]
+do = "Open Videos"
+click = { name = "Videos", role = "tabitem" }
+only_the_picture = "the list of videos opens"
+
+[[journey.step]]
+do = "Open the menu of the list"
+click = { name = "More actions", role = "button" }
+until = [{ shows = { name = "Show archived", role = "text" } }]
+
+[[journey.step]]
+do = "Show the archived"
+click = { name = "Show archived", role = "text" }
+until = [{ shows = { name = "The probe that never came back", role = "button" } }]
+evidence = [{ check = "S12.179" }]
+
+[[journey.step]]
+do = "Open it"
+click = { name = "The probe that never came back", role = "button" }
+until = [{ shows = { name = "All videos", role = "button" } }]
+evidence = [{ check = "S12.179" }]
+
+[[journey.step]]
+do = "Close Bardo"
+bardo = "close"
+
+[[journey.step]]
+do = "Take the job away"
+harness = ["set", "DELETE FROM job WHERE id = '00000000-0000-4000-8000-000000000179'"]
+
+[[journey.step]]
+do = "Open Bardo"
+bardo = "open"
+
+[[journey.step]]
+do = "Open Videos"
+click = { name = "Videos", role = "tabitem" }
+only_the_picture = "the list of videos opens"
+
+[[journey.step]]
+do = "Open the menu of the list"
+click = { name = "More actions", role = "button" }
+until = [{ shows = { name = "Show archived", role = "text" } }]
+
+[[journey.step]]
+do = "Show the archived"
+click = { name = "Show archived", role = "text" }
+until = [{ shows = { name = "The probe that never came back", role = "button" } }]
+
+[[journey.step]]
+do = "Open it"
+click = { name = "The probe that never came back", role = "button" }
+until = [{ shows = { name = "All videos", role = "button" } }]
+
+[[journey.step]]
+do = "Open its menu"
+click = { name = "More actions", nth = 1, role = "button" }
+until = [{ shows = { name = "Unarchive", role = "text" } }]
+
+[[journey.step]]
+do = "Bring it back"
+click = { name = "Unarchive", role = "text" }
+until = [{ query = "SELECT COUNT(*) FROM video_project WHERE archived_at IS NOT NULL", is = "0" }]
+evidence = [{ check = "S12.179" }]
+
+[[journey.step]]
+do = "Go back to the list"
+click = { name = "All videos", role = "button" }
+until = [{ shows = { name = "New video", role = "button" } }]
+evidence = [{ check = "S12.179" }]
+
+[[journey]]
+id = "video-deleted"
+about = "Deletes a video and starts another from its idea"
+
+[[journey.step]]
+do = "Open Videos"
+click = { name = "Videos", role = "tabitem" }
+until = [{ shows = { name = "New video", role = "button" } }]
+
+[[journey.step]]
+do = "Open a video"
+click = { name = "Voices from Apollo 13", role = "button" }
+until = [{ shows = { name = "All videos", role = "button" } }]
+
+[[journey.step]]
+do = "Open its menu"
+click = { name = "More actions", nth = 1, role = "button" }
+until = [{ shows = { name = "Delete…", role = "text" } }]
+
+[[journey.step]]
+do = "Ask to delete it"
+click = { name = "Delete…", role = "text" }
+until = [{ shows = { name = "Delete", role = "button" } }]
+evidence = [{ check = "S12.174" }]
+
+[[journey.step]]
+do = "Write its name"
+fill = { field = { name = "Type Voices from Apollo 13 to confirm", role = "edit" }, text = "Voices from Apollo 13" }
+only_the_picture = "the name is in the field"
+evidence = [{ check = "S12.174" }]
+
+[[journey.step]]
+do = "Delete it"
+click = { name = "Delete", role = "button" }
+until = [{ query = "SELECT COUNT(*) FROM video_project WHERE title = 'Voices from Apollo 13'", is = "0" }]
+evidence = [{ check = "S12.174" }]
+
+[[journey.step]]
+do = "Open Ideas"
+click = { name = "Ideas", nth = 1, role = "tabitem" }
+until = [{ shows = { name = "Start a video", role = "button" } }]
+evidence = [{ check = "S12.174" }]
+
+[[journey.step]]
+do = "Show the idea"
+hover = { name = "Start a video", role = "button" }
+only_the_picture = "it rolls into view"
+evidence = [{ check = "S12.174" }]
+
+[[journey.step]]
+do = "Start another"
+click = { name = "Start a video", role = "button" }
+until = [{ query = "SELECT COUNT(*) FROM video_project WHERE title = 'Voices from Apollo 13'", is = "1" }]
+evidence = [{ check = "S12.174" }]

@@ -1,0 +1,118 @@
+about = "A library of ten channels, 300 videos, 2,000 costs and 5,000 pictures: the places open at once and scroll whole"
+seed = "showcase"
+window = { width = 1260, height = 780 }
+prepare = [["save-keys"], ["seed-library"]]
+every_look = false
+minutes = 15
+
+[[journey]]
+id = "library-large"
+about = "Opens and scrolls each place that lists much"
+
+[[journey.step]]
+do = "Scroll the Overview"
+wheel = { over = { role = "window", at = [0.55, 0.6] }, notches = -30 }
+only_the_picture = "the list rolls"
+evidence = [{ check = "S12.706", video = true }, { check = "G06.01", video = true }]
+
+[[journey.step]]
+do = "Scroll the Overview on"
+wheel = { over = { role = "window", at = [0.55, 0.6] }, notches = -60 }
+only_the_picture = "the list rolls"
+evidence = [{ check = "S12.706", video = true }, { check = "G06.01", video = true }]
+
+[[journey.step]]
+do = "Scroll the Overview back up"
+wheel = { over = { role = "window", at = [0.55, 0.6] }, notches = 60 }
+only_the_picture = "the list rolls"
+evidence = [{ check = "S12.706", video = true }, { check = "G06.01", video = true }]
+
+[[journey.step]]
+do = "Open Videos"
+click = { name = "Videos", role = "tabitem" }
+until = [{ chosen = { name = "Videos", role = "tabitem" } }]
+evidence = [{ check = "G06.01", video = true }]
+
+[[journey.step]]
+do = "Scroll Videos"
+wheel = { over = { role = "window", at = [0.55, 0.6] }, notches = -30 }
+only_the_picture = "the list rolls"
+evidence = [{ check = "S12.706", video = true }, { check = "G06.01", video = true }]
+
+[[journey.step]]
+do = "Scroll Videos on"
+wheel = { over = { role = "window", at = [0.55, 0.6] }, notches = -60 }
+only_the_picture = "the list rolls"
+evidence = [{ check = "S12.706", video = true }, { check = "G06.01", video = true }]
+
+[[journey.step]]
+do = "Scroll Videos back up"
+wheel = { over = { role = "window", at = [0.55, 0.6] }, notches = 60 }
+only_the_picture = "the list rolls"
+evidence = [{ check = "S12.706", video = true }, { check = "G06.01", video = true }]
+
+[[journey.step]]
+do = "Open World"
+click = { name = "World", role = "tabitem" }
+until = [{ chosen = { name = "World", role = "tabitem" } }]
+evidence = [{ check = "G06.01", video = true }]
+
+[[journey.step]]
+do = "Scroll World"
+wheel = { over = { role = "window", at = [0.3, 0.6] }, notches = -30 }
+only_the_picture = "the list rolls"
+evidence = [{ check = "G06.01", video = true }]
+
+[[journey.step]]
+do = "Scroll World on"
+wheel = { over = { role = "window", at = [0.3, 0.6] }, notches = -60 }
+only_the_picture = "the list rolls"
+evidence = [{ check = "G06.01", video = true }]
+
+[[journey.step]]
+do = "Scroll World back up"
+wheel = { over = { role = "window", at = [0.3, 0.6] }, notches = 60 }
+only_the_picture = "the list rolls"
+evidence = [{ check = "G06.01", video = true }]
+
+[[journey.step]]
+do = "Open Costs"
+click = { name = "Costs", role = "tabitem" }
+until = [{ chosen = { name = "Costs", role = "tabitem" } }]
+evidence = [{ check = "G06.01", video = true }]
+
+[[journey.step]]
+do = "Scroll Costs"
+wheel = { over = { role = "window", at = [0.55, 0.6] }, notches = -30 }
+only_the_picture = "the list rolls"
+evidence = [{ check = "G06.01", video = true }]
+
+[[journey.step]]
+do = "Scroll Costs on"
+wheel = { over = { role = "window", at = [0.55, 0.6] }, notches = -60 }
+only_the_picture = "the list rolls"
+evidence = [{ check = "G06.01", video = true }]
+
+[[journey.step]]
+do = "Scroll Costs back up"
+wheel = { over = { role = "window", at = [0.55, 0.6] }, notches = 60 }
+only_the_picture = "the list rolls"
+evidence = [{ check = "G06.01", video = true }]
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+evidence = [{ check = "G06.01", video = true }]
+
+[[journey.step]]
+do = "Look for videos"
+type = "lighthouse"
+until = [{ field = { name = "Search or go to…", role = "edit" }, is = "lighthouse" }]
+evidence = [{ check = "G06.01", video = true }]
+
+[[journey.step]]
+do = "Scroll what it found"
+wheel = { over = { role = "window", at = [0.5, 0.3] }, notches = -10 }
+only_the_picture = "the list rolls"
+evidence = [{ check = "G06.01", video = true }]
