@@ -690,6 +690,10 @@ as versões anteriores estão só no `CHANGELOG.md`.
 
 ### Configurações
 
+- **O que o provedor diz de uma chave recusada aparece inteiro** (#539):
+  abaixo de **Testar chave**, uma resposta longa passava da borda da
+  janela. Agora ela quebra a linha dentro da chave, em **Chaves e planos**
+  e em **Este projeto**.
 - **Os passos da chave da ElevenLabs dizem o que a gravação de você
   precisa** (#226): o cartão e o guia listavam só as permissões da
   narração e da música, então uma chave feita por eles era recusada na
@@ -1710,6 +1714,9 @@ as versões anteriores estão só no `CHANGELOG.md`.
   tomada** leva até ela. **Abrir a edição**, abaixo de uma tomada em uso, abre o
   editor na aba Mídia, onde está o clipe. Uma tomada não oferece mais
   **Analisar** quando o arquivo da gravação sumiu.
+- **Cada tomada diz o seu nome a um leitor de tela** (#539): os botões de
+  uma tomada ficam num grupo chamado "Tomada 1", "Tomada 2" e assim por
+  diante, e dá para distinguir dois botões **Aprovar**.
 
 ### Render e Publicação
 

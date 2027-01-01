@@ -1,0 +1,313 @@
+# A take as Mesh and as Depth: its analysis stopped and resumed, and the sets
+# it can stand on. The recording is `../recordings/upright.mp4`, in a channel
+# whose take model takes both modes; the take is its second, 7 seconds long.
+about = "A take as Mesh and as Depth, and its sets"
+seed = "empty"
+prepare = [["save-keys"], ["seed-capture"]]
+cassettes = ["elevenlabs-capture-upright:1"]
+every_look = false
+window = { width = 1400, height = 960 }
+minutes = 40
+
+[[journey]]
+id = "depth-analysis"
+about = "Turns a take from Mesh to Depth, and stops its analysis half-way"
+
+[[journey.step]]
+do = "Open Videos"
+click = { name = "Videos", role = "tabitem" }
+until = [{ shows = { name = "New video", role = "button" } }]
+
+[[journey.step]]
+do = "Open the video"
+click = { name = "The light over the clouds", role = "button" }
+until = [{ shows = { name = "Import capture", role = "button" } }]
+
+[[journey.step]]
+do = "Ask for a file"
+click = { name = "Import capture", role = "button" }
+only_the_picture = "Windows' own file window opens over it"
+
+[[journey.step]]
+do = "Choose the recording"
+choose_file = "{repository}/e2e/qa/recordings/upright.mp4"
+within = 30
+until = [{ shows = { name = "This recording shows only me.", role = "checkbox" } }]
+
+[[journey.step]]
+do = "Say who it shows"
+click = { name = "This recording shows only me.", role = "checkbox" }
+until = [{ chosen = { name = "This recording shows only me.", role = "checkbox" } }]
+
+[[journey.step]]
+do = "Import it"
+click = { starts = "Import this capture", role = "button" }
+within = 180
+until = [
+    { asked = "elevenlabs-capture-upright", times = 1 },
+    { query = "SELECT state FROM job WHERE kind = 'capture' ORDER BY rowid DESC LIMIT 1", is = "done" },
+    { shows = { name = "Capture · 1 to fix", role = "tabitem" } },
+]
+
+[[journey.step]]
+do = "Open Capture"
+click = { name = "Capture · 1 to fix", role = "tabitem" }
+until = [{ shows = { name = "Take 2", role = "group" } }]
+
+[[journey.step]]
+do = "Wait for every take to be ready"
+within = 900
+until = [
+    { query = "SELECT count(*) FROM job WHERE kind IN ('take_analysis', 'control_video') AND state = 'done'", is = "6" },
+    { shows = { name = "Play", role = "button", within = { name = "Take 2", role = "group" } } },
+]
+
+[[journey.step]]
+do = "Play its control video"
+click = { name = "Play", role = "button", within = { name = "Take 2", role = "group" } }
+only_the_picture = "the control video plays"
+evidence = [
+    { check = "S14.28", video = true, files = ["{projects}/**/control-*-002-r1-*.mp4"], expect = [
+        { query = "SELECT uncovered FROM control_video WHERE position = 1", is = "0" },
+    ] },
+]
+
+[[journey.step]]
+do = "Open what is done of the take"
+click = { name = "1 step done", role = "button", within = { name = "Take 2", role = "group" } }
+until = [{ shows = { name = "Depth", role = "button", within = { name = "Take 2", role = "group" } } }]
+
+[[journey.step]]
+do = "Turn it to Depth"
+click = { name = "Depth", role = "button", within = { name = "Take 2", role = "group" } }
+within = 30
+until = [
+    { query = "SELECT mode FROM capture_take WHERE position = 1", is = "depth" },
+    { query = "SELECT state FROM job WHERE kind = 'take_analysis' AND json_extract(payload, '$.part') = 'depth'", is = "running" },
+]
+
+[[journey.step]]
+do = "Wait until it is half-way"
+within = 600
+until = [
+    { query = "SELECT progress >= 400 FROM job WHERE kind = 'take_analysis' AND json_extract(payload, '$.part') = 'depth'", is = "1" },
+]
+
+[[journey.step]]
+do = "Open Jobs"
+click = { name = "Jobs", role = "tabitem" }
+until = [{ shows = { name = "Cancel", role = "button" } }]
+evidence = [{ check = "S14.23" }]
+
+[[journey.step]]
+do = "Cancel it"
+click = { name = "Cancel", role = "button" }
+until = [
+    { query = "SELECT state FROM job WHERE kind = 'take_analysis' AND json_extract(payload, '$.part') = 'depth'", is = "cancelled" },
+]
+
+[[journey.step]]
+do = "Open Videos"
+click = { name = "Videos", role = "tabitem" }
+until = [{ shows = { name = "New video", role = "button" } }]
+
+[[journey.step]]
+do = "Open the video"
+click = { name = "The light over the clouds", role = "button" }
+until = [{ shows = { name = "Take 2", role = "group" } }]
+
+[[journey.step]]
+do = "See that it can go on"
+hover = { name = "Resume", role = "button", within = { name = "Take 2", role = "group" } }
+only_the_picture = "the highlight under the pointer"
+evidence = [
+    { check = "S14.23", expect = [
+        { query = "SELECT progress >= 400 FROM job WHERE kind = 'take_analysis' AND json_extract(payload, '$.part') = 'depth'", is = "1" },
+    ] },
+]
+
+[[journey.step]]
+do = "Resume it"
+click = { name = "Resume", role = "button", within = { name = "Take 2", role = "group" } }
+until = [
+    { query = "SELECT state FROM job WHERE kind = 'take_analysis' AND json_extract(payload, '$.part') = 'depth'", is = "running" },
+]
+evidence = [
+    { check = "S14.23", video = true, since = 1, expect = [
+        { query = "SELECT progress >= 400 FROM job WHERE kind = 'take_analysis' AND json_extract(payload, '$.part') = 'depth'", is = "1" },
+        { query = "SELECT count(*) FROM job WHERE kind = 'take_analysis' AND json_extract(payload, '$.part') = 'depth'", is = "1" },
+    ] },
+]
+
+[[journey.step]]
+do = "Wait for it and its control video"
+within = 900
+until = [
+    { query = "SELECT count(*) FROM job WHERE kind IN ('take_analysis', 'control_video') AND state NOT IN ('done', 'cancelled')", is = "0" },
+    { query = "SELECT count(*) FROM take_analysis WHERE part = 'depth'", is = "1" },
+    { shows = { name = "Play", role = "button", within = { name = "Take 2", role = "group" } } },
+]
+
+[[journey.step]]
+do = "Play its control video"
+click = { name = "Play", role = "button", within = { name = "Take 2", role = "group" } }
+only_the_picture = "the control video plays"
+evidence = [
+    { check = "S14.20", video = true, files = ["{projects}/**/take-*-002-r1.depth.mkv"], expect = [
+        { query = "SELECT d.frames = f.frames FROM take_analysis d JOIN take_analysis f ON f.position = d.position AND f.part = 'face' WHERE d.part = 'depth'", is = "1" },
+    ] },
+    { check = "S14.23", files = ["{projects}/**/take-*-002-r1.depth.mkv"] },
+    { check = "S14.29", video = true, files = ["{projects}/**/control-*-002-r1-*.mp4"] },
+]
+
+[[journey]]
+id = "depth-sets"
+about = "Puts the take over a scene, over a picture, and over what it cannot take"
+
+[[journey.step]]
+do = "Close Bardo"
+bardo = "close"
+
+[[journey.step]]
+do = "Give the video scenes"
+harness = ["capture-scenes", "The light over the clouds"]
+
+[[journey.step]]
+do = "Make a picture over 50 MB"
+harness = ["large-picture", "{work}/large.png"]
+
+[[journey.step]]
+do = "Open it again"
+bardo = "open"
+until = [{ shows = { name = "Videos", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open Videos"
+click = { name = "Videos", role = "tabitem" }
+until = [{ shows = { name = "New video", role = "button" } }]
+
+[[journey.step]]
+do = "Open the video"
+click = { name = "The light over the clouds", role = "button" }
+until = [{ shows = { name = "Take 2", role = "group" } }]
+
+[[journey.step]]
+do = "Approve it over the room"
+click = { name = "Approve", role = "button", within = { name = "Take 2", role = "group" } }
+until = [{ query = "SELECT approved_at IS NOT NULL FROM control_video WHERE position = 1", is = "1" }]
+
+[[journey.step]]
+do = "Open what is done of the take"
+click = { name = "3 steps done", role = "button", within = { name = "Take 2", role = "group" } }
+until = [{ shows = { name = "Scene image", role = "button", within = { name = "Take 2", role = "group" } } }]
+
+[[journey.step]]
+do = "Ask for a scene's image"
+click = { name = "Scene image", role = "button", within = { name = "Take 2", role = "group" } }
+until = [{ shows = { name = "Scene 1", role = "button", within = { name = "Take 2", role = "group" } } }]
+
+[[journey.step]]
+do = "Take the first"
+click = { name = "Scene 1", role = "button", within = { name = "Take 2", role = "group" } }
+until = [{ query = "SELECT set_source FROM capture_take WHERE position = 1", is = "scene" }]
+
+[[journey.step]]
+do = "Wait for the new control video"
+within = 300
+until = [
+    { shows = { name = "Play", role = "button", within = { name = "Take 2", role = "group" } } },
+    { query = "SELECT state FROM job WHERE kind = 'control_video' ORDER BY rowid DESC LIMIT 1", is = "done" },
+]
+evidence = [
+    { check = "S14.31", expect = [
+        { query = "SELECT approved_at IS NULL AND replaced_approval FROM control_video WHERE position = 1", is = "1" },
+    ] },
+]
+
+[[journey.step]]
+do = "Play its control video"
+click = { name = "Play", role = "button", within = { name = "Take 2", role = "group" } }
+only_the_picture = "the control video plays"
+evidence = [
+    { check = "S14.30", video = true, files = ["{projects}/**/control-*-002-r1-*.mp4"], expect = [
+        { query = "SELECT set_source FROM capture_take WHERE position = 1", is = "scene" },
+    ] },
+]
+
+[[journey.step]]
+do = "Ask for a file"
+click = { name = "Import image", role = "button", within = { name = "Take 2", role = "group" } }
+only_the_picture = "Windows' own file window opens over it"
+
+[[journey.step]]
+do = "Choose a picture"
+choose_file = "{repository}/e2e/qa/recordings/set.jpg"
+within = 20
+until = [{ query = "SELECT set_source FROM capture_take WHERE position = 1", is = "imported" }]
+
+[[journey.step]]
+do = "Wait for the new control video"
+within = 300
+until = [
+    { shows = { name = "Play", role = "button", within = { name = "Take 2", role = "group" } } },
+    { query = "SELECT state FROM job WHERE kind = 'control_video' ORDER BY rowid DESC LIMIT 1", is = "done" },
+]
+
+[[journey.step]]
+do = "Play its control video"
+click = { name = "Play", role = "button", within = { name = "Take 2", role = "group" } }
+only_the_picture = "the control video plays"
+evidence = [
+    { check = "S14.30", video = true, files = ["{projects}/**/control-*-002-r1-*.mp4"], expect = [
+        { query = "SELECT set_source FROM capture_take WHERE position = 1", is = "imported" },
+    ] },
+]
+
+[[journey.step]]
+do = "Ask for a file again"
+click = { name = "Import image", role = "button", within = { name = "Take 2", role = "group" } }
+only_the_picture = "Windows' own file window opens over it"
+
+[[journey.step]]
+do = "Choose a picture that is too large"
+choose_file = "{work}/large.png"
+only_the_picture = "Bardo says it cannot read it"
+evidence = [
+    { check = "S14.30", video = true, since = 1, expect = [
+        { query = "SELECT set_source FROM capture_take WHERE position = 1", is = "imported" },
+    ] },
+]
+
+[[journey.step]]
+do = "Ask for a file again"
+click = { name = "Import image", role = "button", within = { name = "Take 2", role = "group" } }
+only_the_picture = "Windows' own file window opens over it"
+
+[[journey.step]]
+do = "Choose what is no picture"
+choose_file = "{repository}/e2e/qa/recordings/upright.txt"
+only_the_picture = "Bardo says it cannot read it"
+evidence = [
+    { check = "S14.30", video = true, since = 1, expect = [
+        { query = "SELECT set_source FROM capture_take WHERE position = 1", is = "imported" },
+    ] },
+]
+
+[[journey.step]]
+do = "Play its control video"
+click = { name = "Play", role = "button", within = { name = "Take 2", role = "group" } }
+within = 20
+until = [{ shows = { name = "Stop", role = "button", within = { name = "Take 2", role = "group" } } }]
+
+[[journey.step]]
+do = "Open the editor while it plays"
+click = { starts = "Edit · ", role = "tabitem" }
+within = 30
+until = [{ hides = { name = "Take 2", role = "group" } }]
+
+[[journey.step]]
+do = "Leave the editor: nothing plays"
+click = { name = "Videos", role = "button" }
+within = 20
+until = [{ shows = { name = "Play", role = "button", within = { name = "Take 2", role = "group" } } }]
+evidence = [{ check = "S14.32", video = true, since = 3 }]

@@ -662,6 +662,9 @@ with the same issue numbers; `cargo test -p xtask` checks that the two match.
 
 ### Settings
 
+- **What a provider says of a refused key shows whole** (#539): under
+  **Test key**, a long answer ran past the window's edge. It now wraps in
+  the key's row, in **Keys and plans** and in **This project**.
 - **ElevenLabs' key steps name what recording yourself needs** (#226):
   the card and the guide listed only the permissions of narration and
   music, so a key made by following them was refused at a capture's
@@ -1625,6 +1628,9 @@ with the same issue numbers; `cargo test -p xtask` checks that the two match.
   the way. **Open the edit**, under a take in use, opens the editor on its
   Media tab, where the clip is. A take is no longer offered **Analyze**
   when the recording's file is gone.
+- **Each take says its name to a screen reader** (#539): the buttons of a
+  take are in a group called "Take 1", "Take 2" and so on, so two
+  **Approve** buttons can be told apart.
 
 ### Render and Publish
 
