@@ -69,7 +69,7 @@ do = "Try again"
 click = { name = "Try again", role = "button" }
 within = 40
 until = [{ shows = { name = "Show me", role = "button" } }]
-evidence = [{ check = "S12.440" }]
+evidence = [{ check = "S12.440" }, { check = "S12.643" }]
 
 [[journey]]
 id = "ask-over-budget"

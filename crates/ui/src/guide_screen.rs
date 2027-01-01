@@ -1373,7 +1373,9 @@ impl GuideScreen {
         button: Button,
         cx: &mut Context<Self>,
     ) -> AnyElement {
+        // *Delete* and *Clear my questions* stand outside the page's text.
         div()
+            .on_key_down(cx.listener(Self::on_answer_key))
             .child(
                 button.on_click(cx.listener(move |this, _: &ClickEvent, window, cx| {
                     this.act(action, window, cx);
@@ -1646,6 +1648,10 @@ impl GuideScreen {
             );
         }
         blocks.push(self.follow_up_part(page, window, cx));
+        // *Stop* goes as the answer comes: the page's keys go on.
+        if self.answer_keys.contains_focused(window, cx) {
+            kit::falls_back_to(&self.answer_keys);
+        }
         v_flex()
             .id("help-answer-page")
             .debug_selector(|| "help-answer-page".into())

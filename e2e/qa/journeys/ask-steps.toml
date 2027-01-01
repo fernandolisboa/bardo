@@ -46,7 +46,7 @@ press = "ctrl+enter"
 within = 40
 until = [{ shows = { name = "Show me", nth = 4, role = "button" } }]
 evidence = [
-    { check = "S12.699", expect = [{ shows = { name = "Show me", nth = 4, role = "button" } }] },
+    { check = "S12.699", expect = [{ query = "SELECT asked_from FROM help_question ORDER BY rowid DESC LIMIT 1", is = "costs" }] },
 ]
 
 [[journey.step]]
@@ -207,16 +207,21 @@ press = "shift+tab"
 evidence = [{ check = "S12.438" }]
 
 [[journey.step]]
-do = "Put the keyboard in the follow-up"
-only_the_picture = "the field is lit"
-click = { name = "Ask a follow-up", role = "edit" }
+do = "Open the library"
+click = { name = "Global library", role = "tabitem" }
+until = [{ chosen = { name = "Global library", role = "tabitem" } }]
 
 [[journey.step]]
-do = "Paste it there"
+do = "Put the keyboard in a text of many lines"
+only_the_picture = "the field is lit"
+click = { name = "What it is", role = "edit" }
+
+[[journey.step]]
+do = "Paste the answer there"
 press = "ctrl+v"
 until = [
-    { field = { name = "Ask a follow-up", role = "edit" }, holds = "Five steps, from the library to the ad itself." },
+    { field = { name = "What it is", role = "edit" }, holds = "Five steps, from the library to the ad itself." },
 ]
 evidence = [
-    { check = "S12.438", expect = [{ field = { name = "Ask a follow-up", role = "edit" }, holds = "Five steps, from the library to the ad itself." }] },
+    { check = "S12.438", expect = [{ field = { name = "What it is", role = "edit" }, holds = "Five steps, from the library to the ad itself." }] },
 ]

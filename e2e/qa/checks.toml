@@ -13850,7 +13850,7 @@ evidence = ["screen", "state"]
 [[check]]
 id = "S12.664"
 group = "S12-73"
-text = "With the keyboard (Tab, arrows) in the navigation, the scenes table and the scenes gallery: the focused row or card shows a ring, the chosen one shows its fill, and both are visible together on different rows. In the two high contrast themes the chosen row also shows a check mark. Clicking with the mouse draws no ring."
+text = "With the keyboard (Tab, arrows) in the navigation, the scenes table and the scenes gallery: the focused row or card shows a ring and the chosen one its fill: together on different rows in the navigation, on the same one in the scenes, where the arrows choose as they move. In the two high contrast themes the chosen row also shows a check mark. Clicking with the mouse draws no ring."
 place = "Every place"
 route = "journey"
 ticket = 533
@@ -14182,7 +14182,7 @@ evidence = ["screen"]
 [[check]]
 id = "S12.699"
 group = "S12-76"
-text = "Move between screens with the panel open, then ask: the question's place is the screen under the panel (the answer talks about it)."
+text = "Move between screens with the panel open, then ask: the answer shows over the screen the panel was moved to, and that screen is the question's place (a step of the journey reads it in what is saved)."
 place = "Ask Bardo"
 route = "journey"
 ticket = 533

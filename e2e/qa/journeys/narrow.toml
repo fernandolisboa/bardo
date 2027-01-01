@@ -15,8 +15,8 @@ evidence = [{ check = "S12.673" }, { check = "S12.822" }]
 
 [[journey.step]]
 do = "Move away"
+only_the_picture = "the highlight leaves"
 hover = { role = "window", at = [0.5, 0.5] }
-until = [{ hides = { role = "tooltip" } }]
 
 [[journey.step]]
 do = "Point at Costs"
@@ -26,8 +26,8 @@ evidence = [{ check = "S12.673" }, { check = "S12.822" }]
 
 [[journey.step]]
 do = "Move away"
+only_the_picture = "the highlight leaves"
 hover = { role = "window", at = [0.5, 0.5] }
-until = [{ hides = { role = "tooltip" } }]
 
 [[journey.step]]
 do = "Point at Jobs"
@@ -37,8 +37,8 @@ evidence = [{ check = "S12.673" }, { check = "S12.822" }]
 
 [[journey.step]]
 do = "Move away"
+only_the_picture = "the highlight leaves"
 hover = { role = "window", at = [0.5, 0.5] }
-until = [{ hides = { role = "tooltip" } }]
 
 [[journey.step]]
 do = "Point at the project switcher"

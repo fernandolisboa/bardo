@@ -60,7 +60,11 @@ fn the_arrows_and_esc_go_on_from_a_button_of_the_answer(cx: &mut TestAppContext)
     let follow_up = press("down down down down", cx);
     let past = press("down", cx);
     assert_ne!(past, follow_up, "down goes past the follow-up field");
-    assert_eq!(press("shift-tab", cx), follow_up);
+    // *Clear my questions*, beside the page.
+    assert_eq!(press("up", cx), follow_up, "up from beside the page");
+    press("down", cx);
+    assert_eq!(press("escape", cx), field, "Esc from beside the page");
+    press("tab down down down down", cx);
     assert_eq!(press("escape", cx), field, "Esc from the follow-up field");
     assert_eq!(press("tab", cx), first);
     assert_eq!(press("escape", cx), field, "Esc from a button");

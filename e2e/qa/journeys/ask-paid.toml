@@ -203,6 +203,9 @@ evidence = [
 do = "Follow the step again"
 click = { name = "Show me", role = "button" }
 until = [{ shows = { name = "Show the answer", role = "button" } }]
+evidence = [
+    { check = "S12.419", expect = [{ shows = { name = "Show the answer", role = "button" } }] },
+]
 
 [[journey.step]]
 do = "Press Esc"
@@ -216,10 +219,13 @@ evidence = [
 do = "Follow the step again"
 click = { name = "Show me", role = "button" }
 until = [{ shows = { name = "Show the answer", role = "button" } }]
+evidence = [
+    { check = "S12.419", expect = [{ shows = { name = "Show the answer", role = "button" } }] },
+]
 
 [[journey.step]]
 do = "Click an empty part of the title bar"
-click = { role = "window", at = [0.245, 0.02] }
+click = { role = "window", at = [0.31, 0.02] }
 until = [{ hides = { name = "Show the answer", role = "button" } }]
 evidence = [
     { check = "S12.419", expect = [{ hides = { name = "Show the answer", role = "button" } }] },
@@ -229,6 +235,9 @@ evidence = [
 do = "Follow the step again"
 click = { name = "Show me", role = "button" }
 until = [{ shows = { name = "Show the answer", role = "button" } }]
+evidence = [
+    { check = "S12.419", expect = [{ shows = { name = "Show the answer", role = "button" } }] },
+]
 
 [[journey.step]]
 do = "Start the tour of the screen"
