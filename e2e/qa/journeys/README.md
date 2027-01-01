@@ -28,6 +28,7 @@ evidence = [{ check = "S12.682", look = true }]
 | Key of the file | What it does |
 | --- | --- |
 | `every_look` | `false` for journeys whose result no look changes (a paid call, a render): they run once, in a look that moves on with the file. Otherwise each runs in a light, a dark, a terminal and a high contrast theme, the interface styles turned over them. |
+| `first_look` | Beside `every_look = false`: `true` plays the file in the first look (Paper, Bancada) in every pass, for steps that go by where words are (`away`). |
 | `window` | `width`, `height` (inner pixels at 100%, 1000 × 700 unless told; times the scale it must fit in 1920 × 1080), `scale` (Windows' display scale, up to 175) and `keyboard` (a layout's id: `00010416` is ABNT2). |
 | `minutes` | How long a run takes, where its steps do not tell (a long render): 40 at most, a job's share. |
 | `environment` | What Windows' environment says to Bardo beside what it says on the runner: `{ OneDrive = "{documents}" }` is a OneDrive that syncs Documents. |
@@ -44,7 +45,7 @@ At most one action, then what it brings about:
 | Action | |
 | --- | --- |
 | `click`, `double_click`, `right_click`, `hover` | A target (below). |
-| `away = [x, y]`, beside a `click` or a `hover` | So far from the middle of the target, right and down: for what is not in the tree, as a link inside a text of the Guide. Only where one look runs, since the text moves with each. |
+| `away = [x, y]`, beside a `click` or a `hover` | So far from the middle of the target, right and down: for what is not in the tree, as a link inside a text of the Guide. Only in a file with `first_look = true`, since the text moves with each look. |
 | `fill = { field, text }` | Clicks the field and replaces what it holds. |
 | `type`, `press` | Text for what has the keyboard; keys (`ctrl+k`, `shift+tab`, `f1`). |
 | `places` | Keys by where they are on the keyboard (scan codes: `["27", "shift+28", "altgr+03"]`), for a layout. |

@@ -264,8 +264,9 @@ sealed class Player(Run run, Stage stage, string evidenceTo, string harnessTo)
         var inside = new Rectangle(Point.Empty, Win.Client(window).Size);
         var (top, bottom) = ((int)(200 * scale), inside.Height - (int)(90 * scale));
         bool Clear() => spot.Y >= top && spot.Y < bottom;
-        // The title bar never rolls, and a menu closes when it is left.
-        if (Clear() || node.Type == "MenuItem" || (inside.Contains(spot) && spot.Y < 32 * scale)) return Inside();
+        // The title bar never rolls, and a menu closes when it is left. What
+        // begins above the window is part of a page that rolled under the bar.
+        if (Clear() || node.Type == "MenuItem" || (inside.Contains(spot) && node.Y >= 0 && spot.Y < 32 * scale)) return Inside();
         var over = OnScreen(new(Math.Clamp(spot.X, 4, inside.Width - 4), inside.Height / 2));
         Hand.Move(over);
         Still(atMost: 500);

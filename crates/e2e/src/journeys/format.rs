@@ -29,6 +29,10 @@ pub struct File {
     /// Off for journeys whose result no look changes: they run once.
     #[serde(default = "yes")]
     pub every_look: bool,
+    /// With `every_look = false`, the first look of all (light, Bancada) in
+    /// every pass: for steps that go by where words are on the page.
+    #[serde(default)]
+    pub first_look: bool,
     /// Leaves the tour's offer on screen, for journeys about it; it is put
     /// away as Bardo opens otherwise.
     #[serde(default)]
@@ -382,6 +386,12 @@ pub fn problems(files: &[File]) -> Vec<String> {
         if file.seed == Seed::FirstStart && (file.every_look || looks) {
             found.push(format!(
                 "{}: a first start has one look, its own",
+                file.name
+            ));
+        }
+        if file.first_look && file.every_look {
+            found.push(format!(
+                "{}: `first_look` is for a file with `every_look = false`",
                 file.name
             ));
         }

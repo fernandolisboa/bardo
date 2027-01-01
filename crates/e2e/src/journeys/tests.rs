@@ -201,6 +201,22 @@ fn the_other_looks_take_only_evidence_about_the_look() {
 }
 
 #[test]
+fn a_file_of_the_first_look_keeps_it_in_every_pass() {
+    let names = Names::read(root()).unwrap();
+    let mut one = file(PALETTE);
+    for step in one.journey.iter_mut().flat_map(|journey| &mut journey.step) {
+        step.evidence.iter_mut().for_each(|one| one.look = false);
+    }
+    (one.every_look, one.first_look) = (false, true);
+    for pass in 0..5 {
+        let plan = plan(&[one.clone(), one.clone()], pass, &names).unwrap();
+        let runs: Vec<_> = plan.shards.iter().flat_map(|shard| &shard.runs).collect();
+        assert_eq!(runs.len(), 2);
+        assert!(runs.iter().all(|run| run.look.name == "paper-bancada"));
+    }
+}
+
+#[test]
 fn a_look_of_its_own_plays_only_what_is_about_it() {
     let names = Names::read(root()).unwrap();
     let more = r#"
