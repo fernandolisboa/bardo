@@ -8,6 +8,7 @@ use bardo_app::Bardo;
 use bardo_domain::JobId;
 use serde_json::{Value, json};
 
+pub mod capture_seed;
 pub mod files;
 pub mod measure;
 pub mod seed;

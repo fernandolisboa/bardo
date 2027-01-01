@@ -2,7 +2,7 @@ about = "A request Claude asks about, and what each scene keeps"
 seed = "showcase"
 window = { width = 1260, height = 1000 }
 prepare = [["save-keys"], ["put", "no-caps", "scenes-table"]]
-cassettes = ["bardo-release-none", "scene-chat-question:1", "scene-chat-answered:1", "scenes-plan-again:1"]
+cassettes = ["bardo-release-none", "scene-chat-question:1", "scene-chat-answered:1", "scenes-plan-again:1", "gemini-pictures-nano-banana-3:9"]
 every_look = false
 
 [[journey]]
@@ -161,5 +161,54 @@ until = [
 do = "Say yes to discarding the images"
 within = 30
 click = { starts = "Plan again and discard the files · about", pt = "Planejar de novo e descartar os arquivos · cerca de", role = "button" }
-until = [{ query = "SELECT COUNT(*) FROM scene_chat_message", is = "0" }, { asked = "scenes-plan-again", times = 1 }]
-evidence = [{ check = "S12.317", expect = [{ query = "SELECT COUNT(*) FROM scene_chat_message", is = "0" }] }]
+until = [
+    { query = "SELECT COUNT(*) FROM scene_chat_message", is = "0" },
+    { asked = "scenes-plan-again", times = 1 },
+    { hides = { starts = "Plan again and discard the files · about", pt = "Planejar de novo e descartar os arquivos · cerca de", role = "button" } },
+    { query = "SELECT COUNT(*) FROM job WHERE state IN ('queued', 'running')", is = "0" },
+]
+
+[[journey.step]]
+do = "Draw the new plan"
+within = 60
+click = { starts = "Generate 5 images · ", pt = "Generate 5 images · ", role = "button" }
+until = [
+    { hides = { starts = "Generate 5 images · ", pt = "Generate 5 images · ", role = "button" } },
+    { query = "SELECT COUNT(*) FROM job WHERE state IN ('queued', 'running')", is = "0" },
+]
+
+[[journey.step]]
+do = "Pick scene 2"
+click = { starts = "2 · ", pt = "2 · ", role = "listitem" }
+until = [{ chosen = { starts = "2 · ", pt = "2 · ", role = "listitem" } }]
+
+[[journey.step]]
+do = "Open its chat"
+click = { name = "Adjust with AI", pt = "Ajustar com IA", role = "button" }
+until = [{ shows = { name = "Back to the scene", pt = "Voltar para a cena", role = "button" } }]
+
+[[journey.step]]
+do = "See that it is empty"
+only_the_picture = "it comes into view"
+hover = { name = "e.g. make the cup on the table white", pt = "ex.: deixe a xícara da mesa branca", role = "edit" }
+evidence = [
+    { check = "S12.317", expect = [{ hides = { starts = "Apply · about", pt = "Aplicar · cerca de", role = "button" } }, { shows = { name = "Back to the scene", pt = "Voltar para a cena", role = "button" } }, { query = "SELECT COUNT(*) FROM scene_chat_message", is = "0" }] },
+]
+
+[[journey.step]]
+do = "Pick scene 1"
+click = { starts = "1 · ", pt = "1 · ", role = "listitem" }
+until = [{ chosen = { starts = "1 · ", pt = "1 · ", role = "listitem" } }]
+
+[[journey.step]]
+do = "Open its chat"
+click = { name = "Adjust with AI", pt = "Ajustar com IA", role = "button" }
+until = [{ shows = { name = "Back to the scene", pt = "Voltar para a cena", role = "button" } }]
+
+[[journey.step]]
+do = "See that it is empty"
+only_the_picture = "it comes into view"
+hover = { name = "e.g. make the cup on the table white", pt = "ex.: deixe a xícara da mesa branca", role = "edit" }
+evidence = [
+    { check = "S12.317", expect = [{ hides = { starts = "Apply · about", pt = "Aplicar · cerca de", role = "button" } }, { shows = { name = "Back to the scene", pt = "Voltar para a cena", role = "button" } }, { query = "SELECT COUNT(*) FROM scene_chat_message", is = "0" }] },
+]

@@ -93,7 +93,8 @@ closed half-way, or its background agent, goes on where the run was.
   before it starts. The installer's (`bardo-update-download`) is a line of
   text: a journey downloads an update and never installs it.
 
-`media/` holds small files made with ffmpeg (test patterns and tones);
+`media/` holds small files made with ffmpeg (test patterns and tones, and
+the sound of the recordings in `../recordings`);
 `answers/` the few answers no adapter has a fixture of.
 
 ## The words of the journeys

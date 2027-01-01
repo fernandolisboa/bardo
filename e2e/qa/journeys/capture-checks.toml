@@ -1,0 +1,153 @@
+# A capture with something wrong in each take: a second person, a head turned
+# away and nobody in the picture. The recording is `../recordings/problems.mp4`.
+about = "What the analysis of a take warns of"
+seed = "empty"
+prepare = [["save-keys"], ["seed-capture"]]
+cassettes = ["elevenlabs-capture-problems:1"]
+every_look = false
+window = { width = 1400, height = 960 }
+minutes = 35
+
+[[journey]]
+id = "capture-warnings"
+about = "Imports the recording with its own voice and reads what each take is told"
+
+[[journey.step]]
+do = "Open Videos"
+click = { name = "Videos", role = "tabitem" }
+until = [{ shows = { name = "New video", role = "button" } }]
+
+[[journey.step]]
+do = "Open the video"
+click = { name = "The room that never sleeps", role = "button" }
+until = [{ shows = { name = "Import capture", role = "button" } }]
+
+[[journey.step]]
+do = "Ask for a file"
+click = { name = "Import capture", role = "button" }
+only_the_picture = "Windows' own file window opens over it"
+
+[[journey.step]]
+do = "Choose the recording"
+choose_file = "{repository}/e2e/qa/recordings/problems.mp4"
+within = 30
+until = [{ shows = { name = "This recording shows only me.", role = "checkbox" } }]
+
+[[journey.step]]
+do = "Keep the voice as recorded"
+click = "My own voice, cleaned of music and room sound"
+until = [{ chosen = "My own voice, cleaned of music and room sound" }]
+
+[[journey.step]]
+do = "Say who it shows"
+click = { name = "This recording shows only me.", role = "checkbox" }
+until = [{ chosen = { name = "This recording shows only me.", role = "checkbox" } }]
+
+[[journey.step]]
+do = "Import it"
+click = { starts = "Import this capture", role = "button" }
+within = 180
+until = [
+    { asked = "elevenlabs-capture-problems", times = 1 },
+    { query = "SELECT state FROM job WHERE kind = 'capture' ORDER BY rowid DESC LIMIT 1", is = "done" },
+    { shows = { name = "Capture · 3 takes", role = "tabitem" } },
+]
+
+[[journey.step]]
+do = "Open Capture"
+click = { name = "Capture · 3 takes", role = "tabitem" }
+until = [{ shows = { name = "Take 3", role = "group" } }]
+
+[[journey.step]]
+do = "Wait for every take to be ready"
+within = 900
+until = [
+    { query = "SELECT count(*) FROM job WHERE kind IN ('take_analysis', 'control_video') AND state = 'done'", is = "6" },
+    { shows = { name = "Capture · 2 to fix", role = "tabitem" } },
+]
+
+[[journey.step]]
+do = "Look at the first take"
+hover = { name = "Take 1", role = "group" }
+only_the_picture = "the highlight under the pointer"
+evidence = [
+    { check = "S14.22", expect = [
+        { query = "SELECT several_faces > 0 FROM take_analysis WHERE part = 'face' AND position = 0", is = "1" },
+        { off = { name = "Approve", role = "button", within = { name = "Take 1", role = "group" } } },
+    ] },
+]
+
+[[journey.step]]
+do = "Look at the second"
+hover = { name = "Take 2", role = "group" }
+only_the_picture = "the page rolls to it"
+evidence = [
+    { check = "S14.22", expect = [
+        { query = "SELECT turned > 0 AND no_face > 0 FROM take_analysis WHERE part = 'face' AND position = 1", is = "1" },
+    ] },
+]
+
+[[journey.step]]
+do = "Look at the third"
+hover = { name = "Take 3", role = "group" }
+only_the_picture = "the page rolls to it"
+evidence = [
+    { check = "S14.22", expect = [
+        { query = "SELECT no_face > 0 AND several_faces = 0 FROM take_analysis WHERE part = 'face' AND position = 2", is = "1" },
+    ] },
+    { check = "S14.28", expect = [
+        { query = "SELECT uncovered > 0 FROM control_video WHERE position = 2", is = "1" },
+        { off = { name = "Approve", role = "button", within = { name = "Take 3", role = "group" } } },
+    ] },
+]
+
+[[journey.step]]
+do = "Turn the first take to Depth"
+click = { name = "Depth", role = "button", within = { name = "Take 1", role = "group" } }
+until = [{ query = "SELECT mode FROM capture_take WHERE position = 0", is = "depth" }]
+
+[[journey.step]]
+do = "Turn the third to Depth as well"
+click = { name = "Depth", role = "button", within = { name = "Take 3", role = "group" } }
+within = 30
+until = [
+    { query = "SELECT count(*) FROM job WHERE kind = 'take_analysis' AND json_extract(payload, '$.part') = 'depth'", is = "2" },
+    { query = "SELECT count(*) FROM job WHERE kind = 'take_analysis' AND json_extract(payload, '$.part') = 'depth' AND state = 'running'", is = "1" },
+]
+
+[[journey.step]]
+do = "See the two in Jobs"
+click = { name = "Jobs", role = "tabitem" }
+within = 30
+until = [
+    { shows = { name = "Cancel", role = "button" } },
+    { query = "SELECT count(*) FROM job WHERE kind = 'take_analysis' AND json_extract(payload, '$.part') = 'depth' AND state = 'running'", is = "1" },
+    { query = "SELECT count(*) FROM job WHERE kind = 'take_analysis' AND json_extract(payload, '$.part') = 'depth' AND state = 'queued'", is = "1" },
+]
+evidence = [
+    { check = "S14.21", expect = [
+        { query = "SELECT count(*) FROM job WHERE kind = 'take_analysis' AND json_extract(payload, '$.part') = 'depth' AND state = 'running'", is = "1" },
+        { query = "SELECT count(*) FROM job WHERE kind = 'take_analysis' AND json_extract(payload, '$.part') = 'depth' AND state = 'queued'", is = "1" },
+    ] },
+]
+
+[[journey.step]]
+do = "Wait for the first to end and the other to run"
+within = 900
+until = [
+    { query = "SELECT count(*) FROM job WHERE kind = 'take_analysis' AND json_extract(payload, '$.part') = 'depth' AND state = 'done'", is = "1" },
+    { query = "SELECT count(*) FROM job WHERE kind = 'take_analysis' AND json_extract(payload, '$.part') = 'depth' AND state = 'running'", is = "1" },
+]
+evidence = [{ check = "S14.21" }]
+
+[[journey.step]]
+do = "Wait for the other"
+within = 900
+until = [
+    { query = "SELECT count(*) FROM job WHERE kind = 'take_analysis' AND json_extract(payload, '$.part') = 'depth' AND state = 'done'", is = "2" },
+]
+evidence = [
+    { check = "S14.21", files = ["{projects}/**/take-*.depth.mkv"], expect = [
+        { query = "SELECT count(*) FROM job WHERE kind = 'take_analysis' AND json_extract(payload, '$.part') = 'depth' AND state = 'done'", is = "2" },
+    ] },
+]

@@ -218,11 +218,7 @@ impl ProjectsScreen {
         self.scenes_ask = None;
         self.scenes_error = None;
         self.clips_paid_ask = paid.map(|paid| (action, paid));
-        // Asked from the inspector where it covers the question: it is put
-        // away.
-        if crate::layout::inspector_lies_over(cx) {
-            crate::layout::close_inspector(cx);
-        }
+        self.make_way_for_question(cx);
         cx.notify();
     }
 
@@ -251,15 +247,28 @@ impl ProjectsScreen {
             return self.run_scene(action, BudgetConsent::Ask, window, cx);
         }
         self.clips_paid_ask = now.map(|now| (action, now));
+        self.make_way_for_question(cx);
         self.load(window, cx);
         cx.notify();
     }
 
     /// Leaves a question about the scenes its room: open notices would hide
-    /// its buttons, and so would the details where they lie over the list.
-    fn make_way_for_question(cx: &mut App) {
+    /// its buttons, and so would the details where they lie over the list,
+    /// or a list scrolled past it.
+    fn make_way_for_question(&self, cx: &mut App) {
         crate::layout::fold_attention(cx);
         crate::layout::put_inspector_away(bardo_app::Destination::Videos, cx);
+        self.made_review.over.set_offset(Default::default());
+    }
+
+    /// Whether a question stands over the scenes and waits for its answer.
+    fn asks_over_scenes(&self, cx: &App) -> bool {
+        self.confirm_replan || self.clips_paid_ask.is_some() || self.budget_ask(cx).is_some()
+    }
+
+    /// The step that passes a budget, while nothing typed holds it.
+    fn budget_ask(&self, cx: &App) -> Option<&(SceneAction, bardo_app::SpendEstimate)> {
+        (self.scenes_ask.as_ref()).filter(|(action, _)| self.waits_for_text(*action, cx).is_none())
     }
 
     /// Starts a paid scene job. Discarding images and going past a budget
@@ -296,12 +305,12 @@ impl ProjectsScreen {
                 None
             }
             Err(CustomSceneError::Scene(SceneError::WouldDiscardImages(_))) => {
-                Self::make_way_for_question(cx);
+                self.make_way_for_question(cx);
                 self.confirm_replan = true;
                 None
             }
             Err(CustomSceneError::Scene(SceneError::OverBudget(estimate))) => {
-                Self::make_way_for_question(cx);
+                self.make_way_for_question(cx);
                 self.scenes_ask = Some((action, estimate));
                 None
             }
@@ -1698,9 +1707,7 @@ impl ProjectsScreen {
                 )
                 .into_any_element()
         });
-        let ask = (self.scenes_ask.as_ref())
-            .filter(|(action, _)| self.waits_for_text(*action, cx).is_none());
-        let ask = ask.map(|(action, estimate)| {
+        let ask = self.budget_ask(cx).map(|(action, estimate)| {
             let action = *action;
             let paid = |one: Text, many: Text, paid: usize| match paid {
                 1 => tr(bardo, one),
@@ -1945,7 +1952,7 @@ impl ProjectsScreen {
             ScenesForm::Gallery => t.radius_lg,
         };
         collection.upright = upright;
-        collection.asked = self.confirm_replan || self.scenes_ask.is_some();
+        collection.asked = self.asks_over_scenes(cx);
         let floating = self.scene_chat.open_index().is_some() && self.chat_floats(cx);
         let scenes = view.plan.as_ref().map_or(&[][..], |plan| plan.scenes());
         // What a scene has, shown by its icon; what it lacks is its chip's

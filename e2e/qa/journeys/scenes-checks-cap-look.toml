@@ -1,0 +1,40 @@
+about = "The check of a long plan past the cap of its video, in every look"
+seed = "showcase"
+window = { width = 1260, height = 1000 }
+prepare = [["save-keys"], ["put", "plan-ninety", "scenes-table", "low-cap"]]
+cassettes = ["bardo-release-none"]
+
+[[journey]]
+id = "checks-cap"
+about = "Asks for the check of ninety scenes, past the cap"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for the video"
+type = "the cosmonaut"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "the cosmonaut" },
+    { shows = { name = "The cosmonaut who was erased", role = "text" } },
+    { hides = { name = "World", role = "text" } },
+]
+
+[[journey.step]]
+do = "Open it"
+press = "enter"
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Open the AI card"
+click = { name = "AI", role = "button" }
+until = [{ shows = { starts = "Check the plan · about", pt = "Pedir revisão da IA · cerca de", role = "button" } }]
+evidence = [{ check = "Q793.09", look = true }]
+
+[[journey.step]]
+do = "Check the plan"
+click = { starts = "Check the plan · about", pt = "Pedir revisão da IA · cerca de", role = "button" }
+until = [{ shows = { name = "Continue anyway", pt = "Continuar mesmo assim", role = "button" } }]
+evidence = [{ check = "Q793.09", look = true }]

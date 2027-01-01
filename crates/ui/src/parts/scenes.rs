@@ -12,7 +12,9 @@ use bardo_app::{MiniatureSlots, Side, TourAnchor, gallery_card};
 use gpui_kit::component::StyledExt as _;
 use gpui_kit::component::{ActiveTheme as _, Icon, h_flex, v_flex};
 use gpui_kit::prelude::*;
-use gpui_kit::{AnyElement, App, Div, FocusHandle, Hsla, KeyDownEvent, Pixels, SharedString, div};
+use gpui_kit::{
+    AnyElement, App, Div, FocusHandle, Hsla, KeyDownEvent, Pixels, SharedString, div, relative,
+};
 
 use super::{Collection, Inspector, Tile, take_keys};
 use crate::appearance::look;
@@ -28,6 +30,9 @@ const STATE_WIDTH: f32 = 96.;
 /// The state's column in a theme whose text is monospaced: *To look at* and
 /// the count under it take that much.
 const STATE_WIDTH_MONOSPACED: f32 = 124.;
+/// The line height of a state in its row, which may take two lines over its
+/// count of notes.
+const STATE_LEADING: f32 = 1.25;
 /// Between two columns (`gap_3`) and at each end of a row (`px_4`).
 const COLUMN_GAP: f32 = 12.;
 const ROW_PADDING: f32 = 16.;
@@ -349,6 +354,9 @@ pub fn table(collection: Collection, after: Vec<AnyElement>, width: f32, cx: &Ap
                         .flex()
                         .flex_col()
                         .items_start()
+                        // Two lines and a note fit in the lowest row.
+                        .line_height(relative(STATE_LEADING))
+                        .max_h_full()
                         .overflow_hidden()
                         .children(state.map(|state| kit::state_in_column(&state, cx)))
                         .children(noted.map(|noted| note_in_column(noted, cx))),

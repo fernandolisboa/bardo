@@ -69,8 +69,13 @@ until = [
     { query = "SELECT s.custom FROM scene s JOIN scene_plan p ON p.id = s.plan_id JOIN video_project v ON v.id = p.project_id WHERE v.title LIKE 'The probe%' AND s.position = 0", holds = "\"clip\":{" },
     { query = "SELECT COUNT(*) FROM job WHERE state IN ('queued', 'running')", is = "0" },
 ]
+
+[[journey.step]]
+do = "See its clip"
+only_the_picture = "it comes into view"
+hover = { name = "Play", role = "button" }
 evidence = [
-    { check = "Q741.01", expect = [{ asked = "custom-written", times = 1 }, { asked = "custom-right", times = 1 }, { query = "SELECT s.custom FROM scene s JOIN scene_plan p ON p.id = s.plan_id JOIN video_project v ON v.id = p.project_id WHERE v.title LIKE 'The probe%' AND s.position = 0", holds = "\"clip\":{" }] },
+    { check = "Q741.01", expect = [{ asked = "custom-written", times = 1 }, { asked = "custom-right", times = 1 }] },
     { check = "Q742.04", expect = [{ query = "SELECT s.custom FROM scene s JOIN scene_plan p ON p.id = s.plan_id JOIN video_project v ON v.id = p.project_id WHERE v.title LIKE 'The probe%' AND s.position = 0", holds = "\"corrections\":0" }, { shows = { name = "Play", role = "button" } }] },
     { check = "Q740.01", expect = [{ query = "SELECT s.custom FROM scene s JOIN scene_plan p ON p.id = s.plan_id JOIN video_project v ON v.id = p.project_id WHERE v.title LIKE 'The probe%' AND s.position = 0", holds = "\"clip\":{" }] },
 ]
@@ -211,6 +216,11 @@ until = [
     { query = "SELECT COUNT(*) FROM job WHERE state IN ('queued', 'running')", is = "0" },
     { query = "SELECT s.custom FROM scene s JOIN scene_plan p ON p.id = s.plan_id JOIN video_project v ON v.id = p.project_id WHERE v.title LIKE 'The probe%' AND s.position = 0", holds = "\"waiting\":{" },
 ]
+
+[[journey.step]]
+do = "Look at the two"
+only_the_picture = "it comes into view"
+hover = { name = "Play new", pt = "Reproduzir a nova", role = "button" }
 evidence = [
     { check = "Q742.05", expect = [{ shows = { name = "Play current", pt = "Reproduzir a atual", role = "button" } }, { shows = { name = "Play new", pt = "Reproduzir a nova", role = "button" } }] },
 ]
@@ -222,6 +232,11 @@ until = [
     { hides = { name = "Use new", pt = "Usar a nova", role = "button" } },
     { shows = { name = "Ask for a change", pt = "Pedir uma mudança", role = "button" } },
 ]
+
+[[journey.step]]
+do = "See the one it kept"
+only_the_picture = "it comes into view"
+hover = { name = "Play", role = "button" }
 evidence = [
     { check = "Q742.05", expect = [{ hides = { name = "Use new", pt = "Usar a nova", role = "button" } }, { query = "SELECT s.custom FROM scene s JOIN scene_plan p ON p.id = s.plan_id JOIN video_project v ON v.id = p.project_id WHERE v.title LIKE 'The probe%' AND s.position = 0", holds = "expected it to last" }] },
 ]
@@ -256,6 +271,11 @@ until = [
     { query = "SELECT COUNT(*) FROM job WHERE state IN ('queued', 'running')", is = "0" },
     { query = "SELECT s.custom FROM scene s JOIN scene_plan p ON p.id = s.plan_id JOIN video_project v ON v.id = p.project_id WHERE v.title LIKE 'The probe%' AND s.position = 0", holds = "Built to last four years" },
 ]
+
+[[journey.step]]
+do = "See the new one"
+only_the_picture = "it comes into view"
+hover = { name = "Play", role = "button" }
 evidence = [
     { check = "Q742.05", expect = [{ hides = { name = "Use new", pt = "Usar a nova", role = "button" } }, { query = "SELECT s.custom FROM scene s JOIN scene_plan p ON p.id = s.plan_id JOIN video_project v ON v.id = p.project_id WHERE v.title LIKE 'The probe%' AND s.position = 0", holds = "Built to last four years" }] },
 ]

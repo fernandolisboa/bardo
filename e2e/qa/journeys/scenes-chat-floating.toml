@@ -235,15 +235,42 @@ until = [
 ]
 
 [[journey.step]]
-do = "Make the window narrow"
+do = "Make the window 900 wide"
 only_the_picture = "the chat goes beside the scene"
 resize = [900, 800]
+
+[[journey.step]]
+do = "Open the details of the scene"
+click = { name = "Scene details", role = "button" }
+until = [{ shows = { name = "e.g. make the cup on the table white", pt = "ex.: deixe a xícara da mesa branca", role = "edit" } }]
+
+[[journey.step]]
+do = "See the chat and what it says of its place"
+only_the_picture = "it comes into view"
+hover = { name = "e.g. make the cup on the table white", pt = "ex.: deixe a xícara da mesa branca", role = "edit" }
 evidence = [{ check = "S12.361" }]
 
 [[journey.step]]
-do = "Make it as small as it goes"
-only_the_picture = "the chat stays beside the scene"
+do = "Scroll up to the scene"
+only_the_picture = "it comes into view"
+hover = { name = "Back to the scene", pt = "Voltar para a cena", role = "button" }
+evidence = [{ check = "S12.361" }]
+
+[[journey.step]]
+do = "Make the window 640 wide"
+only_the_picture = "the chat goes beside the scene"
 resize = [640, 600]
+
+[[journey.step]]
+do = "See the chat and what it says of its place"
+only_the_picture = "it comes into view"
+hover = { name = "e.g. make the cup on the table white", pt = "ex.: deixe a xícara da mesa branca", role = "edit" }
+evidence = [{ check = "S12.361" }]
+
+[[journey.step]]
+do = "Scroll up to the scene"
+only_the_picture = "it comes into view"
+hover = { name = "Back to the scene", pt = "Voltar para a cena", role = "button" }
 evidence = [{ check = "S12.361" }]
 
 [[journey.step]]

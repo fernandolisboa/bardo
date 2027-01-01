@@ -160,9 +160,9 @@ hover = { name = "Zoom in", role = "radiobutton" }
 evidence = [{ check = "S12.104", video = true, since = 1 }, { check = "S12.110", video = true, since = 1 }]
 
 [[journey.step]]
-do = "Stop"
-only_the_picture = "the cut stops"
-press = "space"
+do = "Let it play to its end"
+within = 40
+until = [{ shows = { name = "Play", role = "button" } }]
 
 [[journey.step]]
 do = "Go to the one on the right"
@@ -171,8 +171,8 @@ until = [{ chosen = { name = "Scene 4", role = "radiobutton" } }]
 
 [[journey.step]]
 do = "Play the cut"
-only_the_picture = "the cut plays"
 press = "space"
+until = [{ shows = { name = "Pause", role = "button" } }]
 
 [[journey.step]]
 do = "Watch the one on the right"
@@ -181,9 +181,9 @@ hover = { name = "Zoom in", role = "radiobutton" }
 evidence = [{ check = "S12.110", video = true, since = 1 }]
 
 [[journey.step]]
-do = "Stop"
-only_the_picture = "the cut stops"
-press = "space"
+do = "Let it play to its end"
+within = 40
+until = [{ shows = { name = "Play", role = "button" } }]
 
 [[journey.step]]
 do = "Open Render"

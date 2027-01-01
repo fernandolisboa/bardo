@@ -36,7 +36,11 @@ until = [{ shows = { name = "See all", role = "button" } }]
 [[journey.step]]
 do = "See all notices"
 click = { name = "See all", role = "button" }
-until = [{ shows = { name = "Stop", pt = "Parar", role = "button" } }]
+until = [
+    { shows = { name = "Stop", pt = "Parar", role = "button" } },
+    { query = "SELECT COUNT(*) FROM job WHERE kind = 'filming' AND state = 'running'", is = "1" },
+]
+evidence = [{ check = "Q740.01", screen = true, expect = [{ shows = { name = "Stop", pt = "Parar", role = "button" } }] }]
 
 [[journey.step]]
 do = "Stop it"

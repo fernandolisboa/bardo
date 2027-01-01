@@ -1,0 +1,275 @@
+about = "A composed scene left with edits, in more ways"
+seed = "showcase"
+window = { width = 1600, height = 1000 }
+prepare = [["save-keys"], ["put", "scenes-table", "no-caps"]]
+cassettes = ["bardo-release-none"]
+every_look = false
+minutes = 15
+
+[[journey]]
+id = "composed-left"
+about = "Leaves another design with a field that does not read, then cancels and saves it"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for the video"
+type = "the probe that"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "the probe that" },
+    { shows = { name = "The probe that never came back", role = "text" } },
+    { hides = { name = "World", role = "text" } },
+]
+
+[[journey.step]]
+do = "Open it"
+press = "enter"
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Open Scenes"
+click = { starts = "Scenes · ", pt = "Cenas · ", role = "tabitem" }
+until = [{ chosen = { starts = "Scenes · ", pt = "Cenas · ", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Pick scene 5"
+click = { starts = "5 · Decades", pt = "5 · Decades", role = "listitem" }
+until = [{ chosen = { starts = "5 · Decades", pt = "5 · Decades", role = "listitem" } }]
+
+[[journey.step]]
+do = "Open the designs"
+click = { name = "Title", role = "button" }
+until = [{ shows = { name = "Key number", role = "menuitem" } }]
+
+[[journey.step]]
+do = "Pick Key number"
+click = { name = "Key number", role = "menuitem" }
+until = [{ shows = { name = "Number", role = "edit" } }]
+
+[[journey.step]]
+do = "Type “many”"
+fill = { field = { name = "Number", role = "edit" }, text = "many" }
+until = [
+    { field = { name = "Number", role = "edit" }, is = "many" },
+    { shows = { name = "Scenes · not saved", pt = "Cenas · não salvo", role = "tabitem" } },
+]
+
+[[journey.step]]
+do = "Try to save what does not read well"
+only_the_picture = "what is wrong shows"
+click = { name = "Save", pt = "Salvar", role = "button" }
+evidence = [
+    { check = "Q957.01", expect = [{ field = { name = "Number", role = "edit" }, is = "many" }, { shows = { name = "Scenes · not saved", pt = "Cenas · não salvo", role = "tabitem" } }] },
+]
+
+[[journey.step]]
+do = "Open the project switcher"
+click = { name = "Switch project", role = "button" }
+until = [{ shows = { name = "New project…", role = "button" } }]
+
+[[journey.step]]
+do = "Pick Kitchen Lab"
+click = { name = "Kitchen Lab", role = "radiobutton" }
+until = [{ hides = { name = "New project…", role = "button" } }]
+
+[[journey.step]]
+do = "Open the project switcher"
+click = { name = "Switch project", role = "button" }
+until = [{ shows = { name = "New project…", role = "button" } }]
+
+[[journey.step]]
+do = "Pick Archives"
+click = { name = "Archives", role = "radiobutton" }
+until = [{ hides = { name = "New project…", role = "button" } }]
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for the video"
+type = "the probe that"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "the probe that" },
+    { shows = { name = "The probe that never came back", role = "text" } },
+    { hides = { name = "World", role = "text" } },
+]
+
+[[journey.step]]
+do = "Open it"
+press = "enter"
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Open Scenes"
+click = { starts = "Scenes · ", pt = "Cenas · ", role = "tabitem" }
+until = [{ chosen = { starts = "Scenes · ", pt = "Cenas · ", role = "tabitem" } }]
+
+[[journey.step]]
+do = "See the form after another project"
+only_the_picture = "it comes into view"
+hover = { name = "Number", role = "edit" }
+evidence = [
+    { check = "Q957.01", expect = [{ field = { name = "Number", role = "edit" }, is = "many" }, { shows = { name = "Scenes · not saved", pt = "Cenas · não salvo", role = "tabitem" } }] },
+]
+
+[[journey.step]]
+do = "Cancel it"
+click = { name = "Cancel", pt = "Cancelar", role = "button" }
+until = [{ hides = { name = "Number", role = "edit" } }, { hides = { name = "Scenes · not saved", pt = "Cenas · não salvo", role = "tabitem" } }]
+
+[[journey.step]]
+do = "See what was saved"
+only_the_picture = "it comes into view"
+hover = { starts = "Clips · ", pt = "Clipes · ", role = "tabitem" }
+evidence = [
+    { check = "Q957.01", expect = [{ hides = { name = "Scenes · not saved", pt = "Cenas · não salvo", role = "tabitem" } }, { hides = { name = "Number", role = "edit" } }] },
+]
+
+[[journey.step]]
+do = "Pick scene 4"
+click = { starts = "4 · Engineers", pt = "4 · Engineers", role = "listitem" }
+until = [{ chosen = { starts = "4 · Engineers", pt = "4 · Engineers", role = "listitem" } }]
+
+[[journey.step]]
+do = "Pick scene 5"
+click = { starts = "5 · Decades", pt = "5 · Decades", role = "listitem" }
+until = [{ chosen = { starts = "5 · Decades", pt = "5 · Decades", role = "listitem" } }]
+
+[[journey.step]]
+do = "See that nothing came back"
+only_the_picture = "it comes into view"
+hover = { starts = "Clips · ", pt = "Clipes · ", role = "tabitem" }
+evidence = [
+    { check = "Q957.01", expect = [{ hides = { name = "Scenes · not saved", pt = "Cenas · não salvo", role = "tabitem" } }, { hides = { name = "Number", role = "edit" } }] },
+]
+
+[[journey.step]]
+do = "Open the designs"
+click = { name = "Title", role = "button" }
+until = [{ shows = { name = "Key number", role = "menuitem" } }]
+
+[[journey.step]]
+do = "Pick Key number"
+click = { name = "Key number", role = "menuitem" }
+until = [{ shows = { name = "Number", role = "edit" } }]
+
+[[journey.step]]
+do = "Type “47”"
+fill = { field = { name = "Number", role = "edit" }, text = "47" }
+until = [
+    { field = { name = "Number", role = "edit" }, is = "47" },
+    { shows = { name = "Scenes · not saved", pt = "Cenas · não salvo", role = "tabitem" } },
+]
+
+[[journey.step]]
+do = "Look at it once it reads well"
+only_the_picture = "it comes into view"
+hover = { name = "Save", pt = "Salvar", role = "button" }
+evidence = [{ check = "Q957.01" }]
+
+[[journey.step]]
+do = "Save it"
+within = 30
+click = { name = "Save", pt = "Salvar", role = "button" }
+until = [
+    { hides = { name = "Scenes · not saved", pt = "Cenas · não salvo", role = "tabitem" } },
+    { query = "SELECT s.composition FROM scene s JOIN scene_plan p ON p.id = s.plan_id JOIN video_project v ON v.id = p.project_id WHERE v.title LIKE 'The probe%' AND s.position = 4", holds = "47" },
+    { query = "SELECT COUNT(*) FROM job WHERE state IN ('queued', 'running')", is = "0" },
+]
+
+[[journey.step]]
+do = "See it saved"
+only_the_picture = "it comes into view"
+hover = { name = "Number", role = "edit" }
+evidence = [
+    { check = "Q957.01", expect = [{ hides = { name = "Scenes · not saved", pt = "Cenas · não salvo", role = "tabitem" } }, { field = { name = "Number", role = "edit" }, is = "47" }] },
+]
+
+[[journey]]
+id = "composed-picked"
+about = "Picks Composed on a drawn scene, and leaves it"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for the video"
+type = "the probe that"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "the probe that" },
+    { shows = { name = "The probe that never came back", role = "text" } },
+    { hides = { name = "World", role = "text" } },
+]
+
+[[journey.step]]
+do = "Open it"
+press = "enter"
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Open Scenes"
+click = { starts = "Scenes · ", pt = "Cenas · ", role = "tabitem" }
+until = [{ chosen = { starts = "Scenes · ", pt = "Cenas · ", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Pick scene 1"
+click = { starts = "1 · In 1977", pt = "1 · In 1977", role = "listitem" }
+until = [{ chosen = { starts = "1 · In 1977", pt = "1 · In 1977", role = "listitem" } }]
+
+[[journey.step]]
+do = "Pick Composed"
+click = { name = "Composed", role = "button" }
+until = [{ shows = { name = "Title", pt = "Título", role = "edit" } }, { chosen = { name = "Composed", role = "button" } }]
+
+[[journey.step]]
+do = "Type “Nobody expected it”"
+fill = { field = { name = "Title", pt = "Título", role = "edit" }, text = "Nobody expected it" }
+until = [
+    { field = { name = "Title", pt = "Título", role = "edit" }, is = "Nobody expected it" },
+    { shows = { name = "Scenes · not saved", pt = "Cenas · não salvo", role = "tabitem" } },
+]
+
+[[journey.step]]
+do = "See it over the drawn scene"
+only_the_picture = "it comes into view"
+hover = { name = "Title", pt = "Título", role = "edit" }
+evidence = [{ check = "Q957.01", expect = [{ shows = { name = "Scenes · not saved", pt = "Cenas · não salvo", role = "tabitem" } }] }]
+
+[[journey.step]]
+do = "Pick scene 2"
+click = { starts = "2 · It crossed", pt = "2 · It crossed", role = "listitem" }
+until = [{ chosen = { starts = "2 · It crossed", pt = "2 · It crossed", role = "listitem" } }]
+
+[[journey.step]]
+do = "Pick scene 1"
+click = { starts = "1 · In 1977", pt = "1 · In 1977", role = "listitem" }
+until = [{ chosen = { starts = "1 · In 1977", pt = "1 · In 1977", role = "listitem" } }]
+
+[[journey.step]]
+do = "See it as it was left"
+only_the_picture = "it comes into view"
+hover = { name = "Title", pt = "Título", role = "edit" }
+evidence = [
+    { check = "Q957.01", expect = [{ shows = { name = "Scenes · not saved", pt = "Cenas · não salvo", role = "tabitem" } }, { field = { name = "Title", pt = "Título", role = "edit" }, is = "Nobody expected it" }] },
+]
+
+[[journey.step]]
+do = "Cancel it"
+click = { name = "Cancel", pt = "Cancelar", role = "button" }
+until = [
+    { hides = { name = "Title", pt = "Título", role = "edit" } },
+    { hides = { name = "Scenes · not saved", pt = "Cenas · não salvo", role = "tabitem" } },
+]
+
+[[journey.step]]
+do = "See the drawn scene back"
+only_the_picture = "it comes into view"
+hover = { starts = "Clips · ", pt = "Clipes · ", role = "tabitem" }
+evidence = [{ check = "Q957.01", expect = [{ chosen = { name = "Drawn", role = "button" } }] }]
