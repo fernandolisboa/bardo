@@ -60,15 +60,16 @@ click = { starts = "Scenes", role = "tabitem" }
 until = [{ chosen = { starts = "Scenes", role = "tabitem" } }]
 
 [[journey.step]]
-do = "See the scenes as a table"
-click = { name = "Scenes view: Table", role = "button" }
-only_in = ["caderno"]
-until = [{ chosen = { name = "Scenes view: Table", role = "button" } }]
-
-[[journey.step]]
 do = "Open the first scene"
 click = { name = "1 · In 1977 a small probe left Earth on a mission nobody expected to last.", role = "listitem" }
+not_in = ["caderno"]
 until = [{ chosen = { name = "1 · In 1977 a small probe left Earth on a mission nobody expected to last.", role = "listitem" } }]
+
+[[journey.step]]
+do = "Open the first scene, which takes the place of its row"
+click = { name = "1 · In 1977 a small probe left Earth on a mission nobody expected to last.", role = "listitem" }
+only_in = ["caderno"]
+until = [{ hides = { name = "1 · In 1977 a small probe left Earth on a mission nobody expected to last.", role = "listitem" } }]
 
 [[journey.step]]
 do = "Draw it in the learned look"
