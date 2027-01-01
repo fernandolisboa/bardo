@@ -12,7 +12,7 @@ cassettes = [
 every_look = false
 
 [[journey]]
-id = "ad"
+id = "note-ad"
 about = "Asks an ad for a claim its brief does not hold"
 
 [[journey.step]]

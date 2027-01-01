@@ -189,3 +189,78 @@ host = "api.elevenlabs.io"
 path = "/v1/forced-alignment"
 body = { "/text" = { contains = "Every year the Moon slips" } }
 answer = "e2e/qa/cassettes/answers/voice/elevenlabs-moon-aligned.http"
+
+[[cassette]]
+id = "elevenlabs-coin-edited"
+call = "ElevenLabs narration of the coin's script with \"It always was.\" at its end, read with no slip"
+origin = "written"
+capture = false
+why_not_captured = "the words of a journey: the call itself is captured as elevenlabs-speech"
+
+[[cassette.step]]
+method = "POST"
+host = "api.elevenlabs.io"
+path = "/v1/text-to-speech/{voice}/with-timestamps"
+body = { "/text" = { contains = "It always was." } }
+answer = "e2e/qa/cassettes/answers/voice/elevenlabs-coin-edited.http"
+media = { file = "e2e/qa/cassettes/media/voice-coin-edited.mp3", at = "/audio_base64" }
+
+[[cassette]]
+id = "elevenlabs-v4-voice-refused"
+call = "ElevenLabs narration with Eleven v4 refused for a professional clone that was not trained for it"
+origin = "written"
+capture = false
+why_not_captured = "a failure: a live call cannot be made to fail this way"
+
+[[cassette.step]]
+method = "POST"
+host = "api.elevenlabs.io"
+path = "/v1/text-to-speech/{voice}/with-timestamps"
+body = { "/model_id" = "eleven_v4" }
+answer = "e2e/qa/cassettes/answers/voice/elevenlabs-v4-voice-refused.http"
+
+[[cassette]]
+id = "elevenlabs-neptune-2-slow"
+call = "ElevenLabs narration of the long script (neptune.txt), its second part by Eleven v4, long enough to close Bardo"
+origin = "written"
+capture = false
+why_not_captured = "the words of a journey: the call itself is captured as elevenlabs-speech"
+
+[[cassette.step]]
+method = "POST"
+host = "api.elevenlabs.io"
+path = "/v1/text-to-speech/{voice}/with-timestamps"
+body = { "/model_id" = "eleven_v4", "/text" = { contains = "It had one more stop. Triton is the larg" } }
+wait_ms = 30000
+answer = "e2e/qa/cassettes/answers/voice/elevenlabs-neptune-2.http"
+media = { file = "e2e/qa/cassettes/media/voice-neptune-2.mp3", at = "/audio_base64" }
+
+[[cassette]]
+id = "elevenlabs-moon-twice"
+call = "ElevenLabs narration of the same script twice over (goes before elevenlabs-moon)"
+origin = "written"
+capture = false
+why_not_captured = "the words of a journey: the call itself is captured as elevenlabs-speech"
+
+[[cassette.step]]
+method = "POST"
+host = "api.elevenlabs.io"
+path = "/v1/text-to-speech/{voice}/with-timestamps"
+body = { "/text" = { contains = "close again. Every year the Moon" } }
+answer = "e2e/qa/cassettes/answers/voice/elevenlabs-moon-twice.http"
+media = { file = "e2e/qa/cassettes/media/voice-moon-twice.mp3", at = "/audio_base64" }
+
+[[cassette]]
+id = "elevenlabs-moon-short"
+call = "ElevenLabs narration of the same script cut to two sentences (goes before elevenlabs-moon)"
+origin = "written"
+capture = false
+why_not_captured = "the words of a journey: the call itself is captured as elevenlabs-speech"
+
+[[cassette.step]]
+method = "POST"
+host = "api.elevenlabs.io"
+path = "/v1/text-to-speech/{voice}/with-timestamps"
+body = { "/text" = { contains = "farther from us. It will never" } }
+answer = "e2e/qa/cassettes/answers/voice/elevenlabs-moon-short.http"
+media = { file = "e2e/qa/cassettes/media/voice-moon-short.mp3", at = "/audio_base64" }

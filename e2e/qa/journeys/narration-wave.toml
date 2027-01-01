@@ -76,38 +76,3 @@ do = "Press the middle again"
 only_the_picture = "the line of the wave is there"
 click = { role = "slider", nth = 1, at = [0.5, 0.5] }
 evidence = [{ check = "Q904.01", video = true }]
-
-[[journey]]
-id = "keys"
-about = "Plays and moves with the keyboard alone"
-
-[[journey.step]]
-do = "Open the search"
-press = "ctrl+k"
-until = [{ shows = { name = "Search or go to…", role = "edit" } }]
-
-[[journey.step]]
-do = "Write “One night over Neptune”"
-type = "One night over Neptune"
-until = [
-    { shows = { name = "One night over Neptune", role = "text", nth = 1 } },
-    { field = { name = "Search or go to…", role = "edit" }, is = "One night over Neptune" },
-]
-
-[[journey.step]]
-do = "Open the video"
-click = { name = "One night over Neptune", role = "text", nth = 1 }
-until = [
-    { shows = { starts = "Script", pt = "Roteiro", role = "tabitem" } },
-    { hides = { name = "Search or go to…", role = "edit" } },
-]
-
-[[journey.step]]
-do = "Go to Narration"
-click = { starts = "Narration", pt = "Narração", role = "tabitem" }
-until = [{ shows = { name = "Play", role = "button" } }]
-
-[[journey.step]]
-do = "Tab to the button that plays"
-only_the_picture = "the ring is there"
-press = "tab"

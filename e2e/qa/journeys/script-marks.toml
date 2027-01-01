@@ -6,7 +6,7 @@ cassettes = ["claude-script-check:1", "claude-dossier-check:1"]
 every_look = false
 
 [[journey]]
-id = "notes"
+id = "marks-notes"
 about = "Goes from a note to its sentence and back, types before the marks and deletes a marked sentence"
 
 [[journey.step]]

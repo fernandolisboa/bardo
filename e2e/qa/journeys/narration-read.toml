@@ -6,7 +6,7 @@ cassettes = ["claude-script:1", "elevenlabs-moon-edited:1", "elevenlabs-moon:1"]
 every_look = false
 
 [[journey]]
-id = "read"
+id = "narration-read"
 about = "Has a script read, hears it by its words, changes the script and has it read again"
 
 [[journey.step]]

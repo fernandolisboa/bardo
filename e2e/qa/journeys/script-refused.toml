@@ -175,7 +175,7 @@ click = { name = "Keep current", role = "button" }
 until = [{ hides = { name = "Keep current", role = "button" } }]
 
 [[journey]]
-id = "long"
+id = "note-long"
 about = "Writes a note too long, one over words not saved, and one past a budget"
 
 [[journey.step]]
@@ -234,7 +234,7 @@ click = { name = "Discard changes", role = "button" }
 until = [{ hides = { name = "Discard changes", role = "button" } }]
 
 [[journey]]
-id = "budget"
+id = "note-budget"
 about = "Asks for a change past the month's budget, and says no"
 
 [[journey.step]]

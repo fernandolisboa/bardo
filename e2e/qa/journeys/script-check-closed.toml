@@ -12,7 +12,7 @@ cassettes = [
 every_look = false
 
 [[journey]]
-id = "closed"
+id = "check-closed"
 about = "Closes Bardo while the script is written, and again while its check is on its way"
 
 [[journey.step]]

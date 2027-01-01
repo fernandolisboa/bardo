@@ -31,6 +31,9 @@ SAMPLES = {
     "sample-pt": "Olá, eu sou a voz deste canal. É assim que eu soo com estes ajustes.",
 }
 EDITED = MOON + " Say goodnight to it."
+# The same script at twice its length, and at two sentences.
+TWICE = f"{MOON} {MOON}"
+SHORT = "Every year the Moon slips a little farther from us. It will never be this close again."
 # What a narration's check has to find, and what it has to leave alone: a year,
 # an amount, a title and a hyphen are written otherwise by who listens.
 COIN = (
@@ -164,7 +167,7 @@ def aligned(lines, spans):
 def main():
     (HERE / "voice").mkdir(exist_ok=True)
     small = ("-ar", "44100", "-c:a", "libmp3lame", "-b:a", "32k", "-write_xing", "0", "-id3v2_version", "0")
-    for name, text in [("moon", MOON), ("moon-edited", EDITED)]:
+    for name, text in [("moon", MOON), ("moon-edited", EDITED), ("moon-twice", TWICE), ("moon-short", SHORT)]:
         sound, body = timed(text)
         save(sound, f"voice-{name}.mp3", *small)
         answer(f"elevenlabs-{name}", body)
@@ -191,6 +194,10 @@ def main():
     answer("elevenlabs-coin-heard", heard([f"{line} " for line, _ in COIN_SAID], spans))
     told = [(letter, round(start, 3), round(end, 3)) for letter, start, end in letters([*sentences(COIN)[:-1], "It was ", "copper."], spans)]
     (HERE / "voice" / "coin.json").write_text(json.dumps({"text": COIN, "letters": told}, separators=(",", ":")) + "\n", newline="\n")
+    # The same script with a sentence more, read with no slip.
+    sound, body = timed(COIN + " It always was.")
+    save(sound, "voice-coin-edited.mp3", *small)
+    answer("elevenlabs-coin-edited", body)
 
 
 if __name__ == "__main__":
