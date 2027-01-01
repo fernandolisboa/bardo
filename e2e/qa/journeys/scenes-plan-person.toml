@@ -97,7 +97,7 @@ evidence = [{ check = "Q793.05", expect = [{ shows = { name = "Dismiss", pt = "D
 [[journey.step]]
 do = "Open the editor"
 within = 60
-click = { starts = "Edit · ", pt = "Edit · ", role = "tabitem" }
+click = { starts = "Edit · ", pt = "Edição · ", role = "tabitem" }
 until = [{ shows = { name = "Review & render", role = "button" } }]
 
 [[journey.step]]

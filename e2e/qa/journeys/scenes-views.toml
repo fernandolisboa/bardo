@@ -55,7 +55,7 @@ evidence = [{ check = "S12.721", look = true }, { check = "S12.719", look = true
 
 [[journey.step]]
 do = "Put it away"
-click = { name = "Close", role = "button" }
+click = { name = "Close the details", role = "button" }
 only_in = ["narrow"]
 until = [{ hides = { name = "Use new image", role = "button" } }]
 

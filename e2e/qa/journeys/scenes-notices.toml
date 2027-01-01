@@ -59,8 +59,14 @@ evidence = [{ check = "Q899.01", expect = [{ query = "SELECT COUNT(*) FROM unsee
 
 [[journey.step]]
 do = "Ask for the ones with an older face again"
-only_the_picture = "the question shows over the scenes"
 click = { starts = "Draw them again · ", pt = "Desenhar todas de novo · ", role = "button", nth = 2 }
+until = [{ shows = { name = "See all", pt = "Ver todos", role = "button" } }, { hides = { name = "Collapse", pt = "Recolher", role = "button" } }]
+evidence = [{ check = "Q899.01" }]
+
+[[journey.step]]
+do = "See them all with the question open"
+click = { name = "See all", pt = "Ver todos", role = "button" }
+until = [{ shows = { name = "Collapse", pt = "Recolher", role = "button" } }]
 evidence = [{ check = "Q899.01" }]
 
 [[journey.step]]
@@ -189,9 +195,9 @@ until = [{ hides = { name = "Search or go to…", role = "edit" } }]
 
 [[journey.step]]
 do = "Look at Clips"
-click = { starts = "Clips · ", pt = "Clips · ", role = "tabitem" }
-until = [{ chosen = { starts = "Clips · ", pt = "Clips · ", role = "tabitem" } }]
-evidence = [{ check = "Q899.01", expect = [{ chosen = { starts = "Clips · ", pt = "Clips · ", role = "tabitem" } }] }]
+click = { starts = "Clips · ", pt = "Clipes · ", role = "tabitem" }
+until = [{ chosen = { starts = "Clips · ", pt = "Clipes · ", role = "tabitem" } }]
+evidence = [{ check = "Q899.01", expect = [{ chosen = { starts = "Clips · ", pt = "Clipes · ", role = "tabitem" } }] }]
 
 [[journey.step]]
 do = "Close Bardo"
@@ -226,6 +232,6 @@ until = [{ hides = { name = "Search or go to…", role = "edit" } }]
 
 [[journey.step]]
 do = "Look at Clips again"
-click = { starts = "Clips · ", pt = "Clips · ", role = "tabitem" }
-until = [{ chosen = { starts = "Clips · ", pt = "Clips · ", role = "tabitem" } }]
-evidence = [{ check = "Q899.01", expect = [{ chosen = { starts = "Clips · ", pt = "Clips · ", role = "tabitem" } }] }]
+click = { starts = "Clips · ", pt = "Clipes · ", role = "tabitem" }
+until = [{ chosen = { starts = "Clips · ", pt = "Clipes · ", role = "tabitem" } }]
+evidence = [{ check = "Q899.01", expect = [{ chosen = { starts = "Clips · ", pt = "Clipes · ", role = "tabitem" } }] }]

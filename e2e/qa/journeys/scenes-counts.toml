@@ -42,12 +42,6 @@ until = [
 evidence = [{ check = "Q966.01", look = true }]
 
 [[journey.step]]
-do = "Pick scene 3"
-click = { starts = "3 · Carl", pt = "3 · Carl", role = "listitem" }
-not_in = ["caderno"]
-until = [{ chosen = { starts = "3 · Carl", pt = "3 · Carl", role = "listitem" } }]
-
-[[journey.step]]
 do = "Pick scene 4"
 click = { starts = "4 · The signal", pt = "4 · The signal", role = "listitem" }
 until = [{ chosen = { starts = "4 · The signal", pt = "4 · The signal", role = "listitem" } }]

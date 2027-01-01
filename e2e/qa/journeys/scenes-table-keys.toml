@@ -54,8 +54,8 @@ until = [
 
 [[journey.step]]
 do = "Show the gallery"
-click = { name = "Scenes view: Gallery", pt = "Visão das cenas: Galeria", role = "button" }
-until = [{ chosen = { name = "Scenes view: Gallery", pt = "Visão das cenas: Galeria", role = "button" } }]
+click = { name = "Scenes view: Gallery", pt = "Visualização das cenas: Galeria", role = "button" }
+until = [{ chosen = { name = "Scenes view: Gallery", pt = "Visualização das cenas: Galeria", role = "button" } }]
 evidence = [
     { check = "S12.22", expect = [{ shows = { name = "All 5", pt = "Todas 5", role = "button" } }, { shows = { name = "Pending 1", pt = "Pendentes 1", role = "button" } }] },
 ]
@@ -89,8 +89,8 @@ evidence = [
 
 [[journey.step]]
 do = "Open Clips"
-click = { starts = "Clips · ", pt = "Clips · ", role = "tabitem" }
-until = [{ chosen = { starts = "Clips · ", pt = "Clips · ", role = "tabitem" } }]
+click = { starts = "Clips · ", pt = "Clipes · ", role = "tabitem" }
+until = [{ chosen = { starts = "Clips · ", pt = "Clipes · ", role = "tabitem" } }]
 evidence = [
     { check = "S12.22", expect = [{ shows = { name = "All 5", pt = "Todas 5", role = "button" } }, { shows = { name = "Pending 3", pt = "Pendentes 3", role = "button" } }] },
 ]
