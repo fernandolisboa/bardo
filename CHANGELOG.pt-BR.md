@@ -674,6 +674,17 @@ as versões anteriores estão só no `CHANGELOG.md`.
   ou removida, ela esperava para sempre.
 - **Uma lista dentro de uma página rola sozinha** (#1038): a roda do mouse
   movia a lista e a página juntas. Agora a página espera o fim da lista.
+- **Os canais de um projeto continuam juntos ao trazer as configurações**
+  (#1038): com um projeto arquivado de mesmo nome no caminho, cada canal do
+  arquivo ganhava um projeto novo só para ele.
+- **Um narrador cuja voz sumiu diz isso por inteiro** (#1038): em uma janela
+  estreita, o aviso ao lado da voz aparecia cortado.
+- **Um limite atingido no provedor diz o que fazer** (#1038): esperar e
+  tentar de novo. A mensagem só falava da cota diária do YouTube, qualquer
+  que fosse o provedor.
+- **A lista de posts que não saíram cabe em uma janela estreita** (#1038):
+  o título, ou **Decidir depois**, passava da borda do cartão quando as
+  letras são largas.
 - **A prévia de uma cena composta acompanha o clipe dela** (#1038): refeito
   por causa de uma pose mantida ou de gráficos mudados em outro lugar, o
   clipe era novo e a prévia ao lado ainda era o desenho antigo.

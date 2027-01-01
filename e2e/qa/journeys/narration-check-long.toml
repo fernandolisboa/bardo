@@ -39,13 +39,13 @@ until = [{ shows = { name = "Play", pt = "Tocar", role = "button" } }]
 [[journey.step]]
 do = "See what the check costs"
 only_the_picture = "the button is lit"
-hover = { starts = "Check the narration", pt = "Conferir a narração", role = "button" }
+hover = { starts = "Check the narration", pt = "Comparar com o roteiro", role = "button" }
 evidence = [{ check = "Q795.03" }]
 
 [[journey.step]]
 do = "Ask for it"
-click = { starts = "Check the narration", pt = "Conferir a narração", role = "button" }
-until = [{ hides = { starts = "Check the narration", pt = "Conferir a narração", role = "button" } }]
+click = { starts = "Check the narration", pt = "Comparar com o roteiro", role = "button" }
+until = [{ hides = { starts = "Check the narration", pt = "Comparar com o roteiro", role = "button" } }]
 
 [[journey.step]]
 do = "Look at Jobs once a part was heard"
@@ -127,7 +127,7 @@ until = [{ shows = { name = "Play", pt = "Tocar", role = "button" } }]
 [[journey.step]]
 do = "See what is left to pay"
 only_the_picture = "the button is lit"
-hover = { starts = "Check the narration", pt = "Conferir a narração", role = "button" }
+hover = { starts = "Check the narration", pt = "Comparar com o roteiro", role = "button" }
 evidence = [{ check = "Q795.03" }]
 
 [[journey.step]]
@@ -137,3 +137,9 @@ until = [{ shows = { name = "Gemini", role = "group" } }]
 evidence = [
     { check = "Q795.03", expect = [{ query = "SELECT COUNT(*) FROM cost_record WHERE purpose = 'narration_review'", is = "3" }] },
 ]
+
+[[journey.step]]
+do = "Read what Bardo keeps of the cost"
+harness = ["machine", "rows", "{exports}/parts-heard.txt", "SELECT provider, model, purpose, basis, amount_micros AS millionths_of_a_dollar FROM cost_record WHERE purpose = 'narration_review' ORDER BY at, rowid"]
+until = [{ file = "{exports}/parts-heard.txt", holds = "estimated" }]
+evidence = [{ check = "Q795.03", files = ["{exports}/parts-heard.txt"] }]

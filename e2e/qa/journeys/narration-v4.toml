@@ -28,6 +28,7 @@ until = [{ shows = { name = "Eleven v4", role = "button" } }]
 do = "Pick Eleven v4"
 click = { name = "Eleven v4", role = "button" }
 until = [{ chosen = { name = "Eleven v4", role = "button" } }]
+evidence = [{ check = "Q732.03" }]
 
 [[journey.step]]
 do = "Open the search"
@@ -138,7 +139,13 @@ until = [{ hides = { name = "Tour this panel", role = "button" } }]
 do = "Look at Costs"
 click = { name = "Costs", role = "tabitem", nth = 1 }
 until = [{ shows = { name = "ElevenLabs", role = "group" } }]
-evidence = [{ check = "Q732.03" }]
+evidence = [{ check = "Q732.02" }, { check = "Q732.03" }]
+
+[[journey.step]]
+do = "Read what Bardo keeps of the cost"
+harness = ["machine", "rows", "{exports}/two-parts.txt", "SELECT provider, model, purpose, basis, amount_micros AS millionths_of_a_dollar FROM cost_record WHERE purpose = 'narration' AND model = 'eleven_v4' ORDER BY at, rowid"]
+until = [{ file = "{exports}/two-parts.txt", holds = "eleven_v4" }]
+evidence = [{ check = "Q732.03", files = ["{exports}/two-parts.txt"] }]
 
 [[journey]]
 id = "v4-refused"

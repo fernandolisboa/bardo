@@ -2,7 +2,7 @@ about = "The script of an ad and its claims check, in every look"
 seed = "showcase"
 window = { width = 1260, height = 780 }
 prepare = [["save-keys"]]
-cassettes = ["claude-ad-script:1", "claude-claims-check:1"]
+cassettes = ["claude-ad-script:1", "claude-claims-check:1", "claude-claims-check-backed:1"]
 
 [[journey]]
 id = "claims"
@@ -56,10 +56,53 @@ evidence = [{ check = "S12.92", look = true }, { check = "S12.98", look = true }
 do = "See the claims it uses and the button to check again"
 only_the_picture = "the page is rolled there, or the button is lit"
 hover = { starts = "Check again", pt = "Conferir de novo", role = "button" }
-evidence = [{ check = "S12.92", look = true }, { check = "S12.98", look = true }]
+evidence = [{ check = "Q875.02" }, { check = "S12.92", look = true }, { check = "S12.98", look = true }]
 
 [[journey.step]]
 do = "Go to Narration"
 click = { starts = "Narration", pt = "Narração", role = "tabitem" }
 until = [{ chosen = { starts = "Narration", pt = "Narração", role = "tabitem" } }]
 evidence = [{ check = "S12.95", look = true }]
+
+[[journey.step]]
+do = "Go back to the script"
+click = { starts = "Script", role = "tabitem" }
+until = [{ shows = { name = "Script", role = "edit" } }]
+
+[[journey.step]]
+do = "Put the caret in it"
+only_the_picture = "a caret, and the ring of the field"
+click = { name = "Script", role = "edit" }
+
+[[journey.step]]
+do = "Go to its start"
+only_the_picture = "the caret moves"
+press = "ctrl+home"
+
+[[journey.step]]
+do = "Type a word"
+type = "Look. "
+until = [{ shows = { name = "Save", role = "button" } }]
+
+[[journey.step]]
+do = "See the check wait for the save"
+only_the_picture = "the button is lit"
+hover = { starts = "Regenerate", role = "button" }
+evidence = [{ check = "S12.98", look = true }]
+
+[[journey.step]]
+do = "Save it"
+click = { name = "Save", role = "button" }
+until = [{ hides = { name = "Save", role = "button" } }]
+
+[[journey.step]]
+do = "Check its claims again"
+within = 30
+click = { starts = "Check again", pt = "Conferir de novo", role = "button" }
+until = [{ hides = { name = "Show in the text", role = "button" } }]
+
+[[journey.step]]
+do = "See everything backed"
+only_the_picture = "the button is lit"
+hover = { starts = "Check again", pt = "Conferir de novo", role = "button" }
+evidence = [{ check = "S12.98", look = true }, { check = "S12.92", look = true }]

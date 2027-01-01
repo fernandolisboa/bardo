@@ -36,7 +36,7 @@ until = [{ chosen = { starts = "Scenes", pt = "Cenas", role = "tabitem" } }]
 
 [[journey.step]]
 do = "Open who appears"
-click = { starts = "Who appears", pt = "Quem aparece", role = "button" }
+click = { name = "Edit", role = "button", nth = 1 }
 until = [{ shows = { name = "Visual style", role = "combobox" } }]
 
 [[journey.step]]
@@ -59,7 +59,7 @@ until = [{ hides = { name = "+ The keeper", role = "button" } }]
 do = "See that a fourth cannot be picked"
 only_the_picture = "the panel is rolled there"
 hover = { name = "+ Orbit the cat", role = "button" }
-evidence = [
+evidence = [{ check = "S12.191" }, { check = "S12.202" }, 
     { check = "S12.187", expect = [{ off = { name = "+ Orbit the cat", role = "button" } }] },
     { check = "S12.196", expect = [{ off = { name = "+ Orbit the cat", role = "button" } }] },
 ]
@@ -124,7 +124,7 @@ until = [{ hides = { name = "+ Star chart", role = "button" } }]
 do = "See that a seventh object cannot be picked"
 only_the_picture = "the panel is rolled there"
 hover = { name = "+ Tea glass", role = "button" }
-evidence = [
+evidence = [{ check = "S12.191" }, { check = "S12.202" }, 
     { check = "S12.196", expect = [{ off = { name = "+ Tea glass", role = "button" } }] },
     { check = "S12.187", expect = [{ off = { name = "+ Tea glass", role = "button" } }] },
 ]

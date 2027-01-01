@@ -91,7 +91,7 @@ body = { "/generationConfig/imageConfig/aspectRatio" = "16:9" }
 answer = "crates/ai/tests/fixtures/gemini/generate-image-safety.http"
 
 [[cassette]]
-id = "gemini-picture-slow"
+id = "gemini-picture-scene-slow"
 call = "Gemini picture of a scene that takes its time"
 origin = "written"
 capture = false

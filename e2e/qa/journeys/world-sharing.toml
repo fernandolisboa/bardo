@@ -110,7 +110,7 @@ until = [{ shows = { name = "New project…", role = "button" } }]
 [[journey.step]]
 do = "Choose another project"
 click = { name = "Kitchen Lab", role = "radiobutton" }
-until = [{ hides = { name = "New project…", role = "button" } }]
+until = [{ hides = { name = "New project…", role = "button" } }, { query = "SELECT name FROM project ORDER BY opened_at DESC LIMIT 1", is = "Kitchen Lab" }]
 
 [[journey.step]]
 do = "Show its characters"

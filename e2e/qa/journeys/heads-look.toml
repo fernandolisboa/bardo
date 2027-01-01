@@ -1,0 +1,310 @@
+about = "The text roles of a video's checks, of Costs, of Settings and of the lists, in every look"
+seed = "showcase"
+window = { width = 1260, height = 780 }
+prepare = [["save-keys"], ["seed-texts"]]
+
+[[journey]]
+id = "video-checks"
+about = "The check of each stage of a video, an entry about a real person and the figures of Render"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “The probe that never came back”"
+type = "The probe that never came back"
+until = [
+    { shows = { name = "The probe that never came back", role = "text", nth = 1 } },
+    { field = { name = "Search or go to…", role = "edit" }, is = "The probe that never came back" },
+]
+
+[[journey.step]]
+do = "Open the video"
+click = { name = "The probe that never came back", role = "text", nth = 1 }
+until = [
+    { shows = { starts = "Script", pt = "Roteiro", role = "tabitem" } },
+    { hides = { name = "Search or go to…", role = "edit" } },
+]
+
+[[journey.step]]
+do = "Look at the entry about a real person"
+only_the_picture = "it comes into view, and the pointer lights it"
+hover = { name = "More actions", role = "button", within = { name = "The probe went silent three days before it was due to enter orbit, and was never heard from again.", role = "group" } }
+evidence = [{ check = "Q1021.01", look = true }]
+
+[[journey.step]]
+do = "Go to Script"
+click = { starts = "Script", pt = "Roteiro", role = "tabitem" }
+until = [{ shows = { name = "About: The script check", pt = "Sobre: A revisão do roteiro", role = "button" } }]
+
+[[journey.step]]
+do = "Look at its check"
+only_the_picture = "it comes into view, and the pointer lights it"
+hover = { name = "About: The script check", pt = "Sobre: A revisão do roteiro", role = "button" }
+evidence = [{ check = "Q866.01", look = true }]
+
+[[journey.step]]
+do = "Go to Narration"
+click = { starts = "Narration", pt = "Narração", role = "tabitem" }
+until = [{ shows = { name = "Play from here", role = "button", nth = 1 } }]
+
+[[journey.step]]
+do = "Look at its check"
+only_the_picture = "it comes into view, and the pointer lights it"
+hover = { name = "Play from here", role = "button", nth = 1 }
+evidence = [{ check = "Q866.01", look = true }, { check = "Q1021.01", look = true }]
+
+[[journey.step]]
+do = "Go to Scenes"
+click = { starts = "Scenes", pt = "Cenas", role = "tabitem" }
+until = [{ shows = { name = "AI", role = "button" } }]
+
+[[journey.step]]
+do = "Open its checks"
+click = { name = "AI", role = "button" }
+until = [{ shows = { name = "About: The picture check", pt = "Sobre: A revisão das imagens", role = "button" } }]
+evidence = [{ check = "Q866.01", look = true }]
+
+[[journey.step]]
+do = "Go to Clips"
+click = { starts = "Clips", pt = "Clipes", role = "tabitem" }
+until = [{ hides = { name = "About: The picture check", pt = "Sobre: A revisão das imagens", role = "button" } }]
+
+[[journey.step]]
+do = "Open its checks"
+click = { name = "AI", role = "button" }
+until = [{ shows = { name = "About: The clip check", pt = "Sobre: A revisão dos clipes", role = "button" } }]
+evidence = [{ check = "Q866.01", look = true }]
+
+[[journey.step]]
+do = "Go to Render"
+click = { starts = "Render", pt = "Render", role = "tabitem" }
+until = [{ shows = { starts = "Render (", pt = "Renderizar (", role = "button" } }]
+evidence = [{ check = "Q1021.01", look = true }]
+
+[[journey]]
+id = "brief"
+about = "The claims of an ad's brief"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “The lamp that makes your desk a set”"
+type = "The lamp that makes your desk a set"
+until = [
+    { shows = { name = "The lamp that makes your desk a set", role = "text", nth = 1 } },
+    { field = { name = "Search or go to…", role = "edit" }, is = "The lamp that makes your desk a set" },
+]
+
+[[journey.step]]
+do = "Open the video"
+click = { name = "The lamp that makes your desk a set", role = "text", nth = 1 }
+until = [
+    { shows = { starts = "Script", pt = "Roteiro", role = "tabitem" } },
+    { hides = { name = "Search or go to…", role = "edit" } },
+]
+
+[[journey.step]]
+do = "Look at its claims"
+only_the_picture = "it comes into view, and the pointer lights it"
+hover = { name = "Leave out", pt = "Tirar", role = "button", within = { name = "USB-C powered", role = "group" } }
+evidence = [{ check = "Q1021.01", look = true }]
+
+[[journey]]
+id = "costs"
+about = "The alerts of Costs"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “Costs”"
+not_in = ["pt-BR"]
+type = "Costs"
+until = [
+    { shows = { name = "Costs", role = "text", nth = 1 } },
+    { field = { name = "Search or go to…", role = "edit" }, is = "Costs" },
+]
+
+[[journey.step]]
+do = "Write “Costs” in Portuguese"
+only_in = ["pt-BR"]
+type = "Custos"
+until = [
+    { shows = { name = "Costs", pt = "Custos", role = "text", nth = 1 } },
+    { field = { name = "Search or go to…", role = "edit" }, is = "Custos" },
+]
+
+[[journey.step]]
+do = "Open Costs"
+click = { name = "Costs", pt = "Custos", role = "text", nth = 1 }
+until = [{ shows = { name = "Claude", role = "group" } }, { hides = { name = "Search or go to…", role = "edit" } }]
+evidence = [{ check = "Q1021.01", look = true }]
+
+[[journey]]
+id = "settings"
+about = "The privacy group of About and the numbers of Checks"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “Settings › About”"
+not_in = ["pt-BR"]
+type = "Settings › About"
+until = [
+    { shows = { name = "Settings › About", role = "text", nth = 1 } },
+    { field = { name = "Search or go to…", role = "edit" }, is = "Settings › About" },
+]
+
+[[journey.step]]
+do = "Write “Settings › About” in Portuguese"
+only_in = ["pt-BR"]
+type = "Configurações › Sobre"
+until = [
+    { shows = { name = "Settings › About", pt = "Configurações › Sobre", role = "text", nth = 1 } },
+    { field = { name = "Search or go to…", role = "edit" }, is = "Configurações › Sobre" },
+]
+
+[[journey.step]]
+do = "Open Settings › About"
+click = { name = "Settings › About", pt = "Configurações › Sobre", role = "text", nth = 1 }
+until = [
+    { shows = { name = "Delete YouTube data…", role = "button" } },
+    { hides = { name = "Search or go to…", role = "edit" } },
+]
+
+[[journey.step]]
+do = "Look at the privacy group"
+only_the_picture = "it comes into view, and the pointer lights it"
+hover = { name = "Delete YouTube data…", role = "button" }
+evidence = [{ check = "Q1021.01", look = true }]
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “Settings › Checks”"
+not_in = ["pt-BR"]
+type = "Settings › Checks"
+until = [
+    { shows = { name = "Settings › Checks", role = "text", nth = 1 } },
+    { field = { name = "Search or go to…", role = "edit" }, is = "Settings › Checks" },
+]
+
+[[journey.step]]
+do = "Write “Settings › Checks” in Portuguese"
+only_in = ["pt-BR"]
+type = "Configurações › Checagens"
+until = [
+    { shows = { name = "Settings › Checks", pt = "Configurações › Checagens", role = "text", nth = 1 } },
+    { field = { name = "Search or go to…", role = "edit" }, is = "Configurações › Checagens" },
+]
+
+[[journey.step]]
+do = "Open Settings › Checks"
+click = { name = "Settings › Checks", pt = "Configurações › Checagens", role = "text", nth = 1 }
+until = [
+    { shows = { name = "In a Short, list above", role = "edit" } },
+    { hides = { name = "Search or go to…", role = "edit" } },
+]
+evidence = [{ check = "Q866.01", look = true }]
+
+[[journey]]
+id = "styles"
+about = "The title and the list of Styles"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “Styles”"
+not_in = ["pt-BR"]
+type = "Styles"
+until = [
+    { shows = { name = "Styles", role = "text", nth = 1 } },
+    { field = { name = "Search or go to…", role = "edit" }, is = "Styles" },
+]
+
+[[journey.step]]
+do = "Write “Styles” in Portuguese"
+only_in = ["pt-BR"]
+type = "Estilos"
+until = [
+    { shows = { name = "Styles", pt = "Estilos", role = "text", nth = 1 } },
+    { field = { name = "Search or go to…", role = "edit" }, is = "Estilos" },
+]
+
+[[journey.step]]
+do = "Open Styles"
+click = { name = "Styles", pt = "Estilos", role = "text", nth = 1 }
+until = [
+    { shows = { name = "Learned styles", role = "button" } },
+    { hides = { name = "Search or go to…", role = "edit" } },
+]
+evidence = [{ check = "Q866.01", look = true }, { check = "Q940.05", look = true }]
+
+[[journey]]
+id = "who-appears"
+about = "The tour of Scenes and who appears in a video"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “The probe that never came back”"
+type = "The probe that never came back"
+until = [
+    { shows = { name = "The probe that never came back", role = "text", nth = 1 } },
+    { field = { name = "Search or go to…", role = "edit" }, is = "The probe that never came back" },
+]
+
+[[journey.step]]
+do = "Open the video"
+click = { name = "The probe that never came back", role = "text", nth = 1 }
+until = [
+    { shows = { starts = "Script", pt = "Roteiro", role = "tabitem" } },
+    { hides = { name = "Search or go to…", role = "edit" } },
+]
+
+[[journey.step]]
+do = "Go to Scenes"
+click = { starts = "Scenes", pt = "Cenas", role = "tabitem" }
+until = [{ shows = { starts = "Plan again", role = "button" } }]
+
+[[journey.step]]
+do = "Start the tour of the screen"
+press = "shift+f1"
+until = [{ shows = { name = "Next", pt = "Próximo", role = "button" } }]
+evidence = [{ check = "S12.191", look = true }, { check = "S12.202", look = true }]
+
+[[journey.step]]
+do = "Close the tour"
+press = "escape"
+until = [{ hides = { name = "Next", pt = "Próximo", role = "button" } }]
+
+[[journey.step]]
+do = "Open the video's settings"
+click = { name = "Edit", pt = "Editar", role = "button", nth = 1 }
+until = [{ shows = { name = "About: Who appears", role = "button" } }]
+
+[[journey.step]]
+do = "Look at who appears"
+only_the_picture = "it comes into view, and the pointer lights it"
+hover = { name = "+ Orbit the cat", role = "button" }
+evidence = [{ check = "S12.191", look = true }, { check = "S12.202", look = true }]

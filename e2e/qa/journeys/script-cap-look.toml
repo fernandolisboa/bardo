@@ -52,6 +52,7 @@ click = { name = "Save", pt = "Salvar", role = "button" }
 do = "Close the settings"
 click = { name = "Close", pt = "Fechar", role = "button" }
 until = [{ hides = { name = "Cap", pt = "Teto", role = "edit" } }]
+evidence = [{ check = "S12.556", look = true }]
 
 [[journey.step]]
 do = "Ask for another"

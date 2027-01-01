@@ -35,7 +35,7 @@ do = "Open its World"
 click = { name = "World", nth = 2, role = "tabitem" }
 until = [{ chosen = { name = "World", nth = 2, role = "tabitem" } }]
 not_in = ["narrow", "pt-BR"]
-evidence = [{ check = "S12.159" }]
+evidence = [{ check = "S12.191" }, { check = "S12.202" }, { check = "S12.159" }]
 
 [[journey.step]]
 do = "Open its Styles"
@@ -49,7 +49,7 @@ do = "Open its Products"
 click = { name = "Products", nth = 2, role = "tabitem" }
 until = [{ chosen = { name = "Products", nth = 2, role = "tabitem" } }]
 not_in = ["narrow", "pt-BR"]
-evidence = [{ check = "S12.159" }]
+evidence = [{ check = "Q971.02" }, { check = "S12.159" }]
 
 [[journey.step]]
 do = "Open its Templates"
@@ -63,7 +63,7 @@ do = "Open its Narrators"
 click = { name = "Narrators", nth = 2, role = "tabitem" }
 until = [{ chosen = { name = "Narrators", nth = 2, role = "tabitem" } }]
 not_in = ["narrow", "pt-BR"]
-evidence = [{ check = "S12.159" }, { check = "S12.581" }]
+evidence = [{ check = "Q971.02" }, { check = "S12.159" }, { check = "S12.581" }]
 
 [[journey.step]]
 do = "Open the narrator's menu"

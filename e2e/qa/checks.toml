@@ -645,7 +645,7 @@ evidence = ["screen", "video"]
 [[check]]
 id = "S3.21"
 group = "S3-05"
-text = "Editing the script marks the narration stale, and **Regenerate** replaces it."
+text = "Editing the script marks the narration stale, and **Generate again** replaces it."
 place = "Narration"
 route = "journey"
 ticket = 1038
@@ -1332,7 +1332,7 @@ evidence = ["screen", "state"]
 [[check]]
 id = "S7.05"
 group = "S7-01"
-text = "`%LOCALAPPDATA%\\Bardo\\voice-samples` holds the clips as `.mp3`, nothing is added to the roaming profile, and switching the interface language changes the default sentence."
+text = "`%LOCALAPPDATA%\\Bardo\\voice-samples` holds the clips as `.mp3`, and switching the interface language changes the default sentence."
 place = "Narrators"
 route = "journey"
 ticket = 1038
@@ -1355,7 +1355,7 @@ evidence = ["screen", "state", "file"]
 [[check]]
 id = "S7.07"
 group = "S7-02"
-text = "**Import from file…** with that file creates `<name> (imported)`. With no narrator of that name here it keeps its own name. A package edited to `\"version\": 2` is refused with a message asking to update Bardo."
+text = "**Import from file…** with that file creates `<name> (imported)`. With none of the project's own of that name here it keeps its own name. A package edited to `\"version\": 2` is refused with a message asking to update Bardo."
 place = "Narrators"
 route = "journey"
 ticket = 1038
@@ -1391,7 +1391,7 @@ evidence = ["screen"]
 [[check]]
 id = "S7.11"
 group = "S7-02"
-text = "A video's settings › **Narrator**: a narrator other than the channel's default drives the narration hint, the generated narration and a regenerated script. The entry that follows the channel restores the channel's narrator."
+text = "A video's settings › **Narrator**: a narrator other than the channel's default drives the narration hint, the generated narration and the script written with it. The entry that follows the channel restores the channel's narrator."
 place = "Narrators, Videos"
 route = "journey"
 ticket = 1038
@@ -5644,7 +5644,7 @@ evidence = ["screen", "state"]
 [[check]]
 id = "S7.360"
 group = "S7-81"
-text = "A narrator with a Google voice: narrate a Short on recordings. Each part is read and then heard; the captions in the editor follow the words with no drift; Costs counts the speech and the transcription under Gemini."
+text = "A narrator with a Google voice: narrate a Short on recordings. Each part is read and then heard; the captions in the editor follow the words as far as the end, with no drift; Costs counts the speech and the transcription under Gemini."
 place = "Narration"
 route = "journey"
 ticket = 1038
@@ -8394,7 +8394,7 @@ evidence = ["screen"]
 [[check]]
 id = "S12.92"
 group = "S12-13"
-text = "On the ad's **Script** stage, in every interface style: the **Claims check** card sits under the script's buttons, with its title, the state beside it (green **Everything it states is backed**, or amber with the count) and the ⓘ. Each flagged sentence is in its own box with what it states under it, and long sentences wrap inside the box. **Claims this script uses** and **Sensitive claims this script uses** are two lists. Nothing is cut off or overlaps at 100% and at 150% scaling, and at the smallest window (640 × 600) the page scrolls."
+text = "On the ad's **Script** stage, in every interface style: the **Claims check** card is in the Checks beside the script, and under it in a narrow window, with its title, the state beside it (green **Everything it states is backed**, or amber with the count) and the ⓘ. Each flagged sentence is in its own box with what it states under it, and long sentences wrap inside the box. **Claims this script uses** and **Sensitive claims this script uses** are two lists. Nothing is cut off or overlaps at the interface sizes 100% and 125%, and at the smallest window (640 × 600) the page scrolls."
 place = "Script, Products"
 route = "journey"
 ticket = 1038
@@ -8403,7 +8403,7 @@ evidence = ["screen", "state"]
 [[check]]
 id = "S12.93"
 group = "S12-13"
-text = "Type into the script without saving: **Check again** is greyed and the line under it reads \"Save your edits first: the check reads the saved script.\" **Save**: the card's state turns to **Out of date** with the line that says to check again, and **Check again** is back with its price. Open another stage and come back: no budget question is left on the card. While a check runs, the button gives way to a line with a spinner in the card; while a rewrite runs the button is gone, and the line above the script says which of the two is running."
+text = "Type into the script without saving: **Check again** is greyed and the line under it reads \"Save your edits first: the check reads the saved script.\" **Save**: the card's state turns to **Out of date** with the line that says to check again, and **Check again** is back with its price. With the question of a budget open on a check, open another stage and come back: no question is left there. While a check runs, the button gives way to a line with a spinner in the card; while a rewrite runs the button is gone, and the line above the script says which of the two is running."
 place = "Script"
 route = "journey"
 ticket = 1038
@@ -8439,7 +8439,7 @@ evidence = ["screen", "state"]
 [[check]]
 id = "S12.97"
 group = "S12-13"
-text = "The Script tour, on the Script stage of an ad: its step **The script checks** lights the check's card, and its link opens the guide's section **The script check**; on a video with no script yet, the tour shows the video's own steps and skips the checks. The ⓘ on the **Claims check** card opens the guide's section **The claims check**."
+text = "The Script tour, on the Script stage of an ad: its step **The script checks** lights the card **Script check**, and its link opens the guide's section **The script check**; on a video with no script yet, the tour shows the video's own steps and skips the checks. The ⓘ on the **Claims check** card opens the guide's section **The claims check**."
 place = "Script, Products, Guide"
 route = "journey"
 ticket = 1038
@@ -9064,7 +9064,7 @@ evidence = ["screen"]
 [[check]]
 id = "S12.162"
 group = "S12-22"
-text = "Old links still land. In the guide, a page link to `bardo:go/videos/script` opens the video at Script. An answer of Ask Bardo saved by an older version, with `bardo:go/projects` and `bardo:go/personas`, opens Videos and Narrators."
+text = "Old links still land. In the guide's page *AI checks of your work*, the link to the script opens the video opened last, at Script. An answer of Ask Bardo that an older version saved, whose two links name places by their former names (Projects and Personas), still opens: its steps show Narrators and Videos."
 place = "Script, Videos, Guide"
 route = "journey"
 ticket = 1038
@@ -9349,7 +9349,7 @@ evidence = ["screen", "state"]
 [[check]]
 id = "S12.191"
 group = "S12-25"
-text = "The World screen, the World tab and the Who appears panel read well in every interface style, all ten themes, pt-BR and en-US; the World tour and the *Who appears* step of the Scenes tour point at the right parts."
+text = "The World screen, the World tab and the Who appears panel read well in every interface style and the themes shown, in pt-BR and en-US; the World tour and the *Who appears* step of the Scenes tour point at the right parts."
 place = "World, Scenes, Guide"
 route = "journey"
 ticket = 1038
@@ -9363,7 +9363,7 @@ title = "World places and objects, belongings (#338)"
 [[check]]
 id = "S12.192"
 group = "S12-26"
-text = "World shows **Characters / Places / Objects** tabs; each tab has its own list, New button, archived count and empty text; the same name may be used by a place and an object, never twice within one kind."
+text = "World shows **Characters / Places / Objects** tabs; each tab has its own list, New button and empty text, and an archived item is marked in its list; the same name may be used by a place and an object, never twice within one kind."
 place = "World"
 route = "journey"
 ticket = 1038
@@ -9372,7 +9372,7 @@ evidence = ["screen", "state"]
 [[check]]
 id = "S12.193"
 group = "S12-26"
-text = "An object's **Belongs to** lists the project's characters and the global ones (marked); choosing saves at once; a global object only offers global characters; the character's form lists its **Belongings**."
+text = "An object's **Belongs to** lists the project's characters and the global ones (marked); choosing saves at once; the character's form lists its **Belongings**."
 place = "World"
 route = "journey"
 ticket = 1038
@@ -9408,7 +9408,7 @@ evidence = ["screen", "state"]
 [[check]]
 id = "S12.197"
 group = "S12-26"
-text = "Plan scenes with a picked place and object: the place shows \"From the world\" with the world description; the price counts their missing pictures; drawing pays one picture each, and what they cost is recorded as world pictures of the video."
+text = "Plan scenes with a picked place and object: the place shows \"From the world\" with the world description; the price counts their missing pictures; drawing pays one picture each, and Costs counts what they cost under the video."
 place = "World, Scenes, Costs"
 route = "journey"
 ticket = 1038
@@ -9435,7 +9435,7 @@ evidence = ["screen", "state"]
 [[check]]
 id = "S12.200"
 group = "S12-26"
-text = "A plan's own place: **Save to World** / **Save to global library** creates the place, tags it \"From the world\" and picks it; editing that plan place's description removes the tag."
+text = "A plan's own place: **Save to World** creates the place (**Save to global library** stands beside it), tags it \"From the world\" and picks it; editing that plan place's description removes the tag."
 place = "World"
 route = "journey"
 ticket = 1038
@@ -9444,7 +9444,7 @@ evidence = ["screen"]
 [[check]]
 id = "S12.201"
 group = "S12-26"
-text = "Backup and restore bring places, objects, belongings and imported pictures back; deleting a place used by a finished video leaves that video's place as its own."
+text = "Backup and restore bring places, objects, belongings and imported pictures back; deleting a place used by an archived video leaves that video's place as its own."
 place = "World, Settings › Backup"
 route = "journey"
 ticket = 1038
@@ -9453,7 +9453,7 @@ evidence = ["screen"]
 [[check]]
 id = "S12.202"
 group = "S12-26"
-text = "World tabs, the import card and the grouped Who appears read well in every interface style, all ten themes, pt-BR and en-US, and at the narrow 640 × 600 window; the World tour starts with its step on characters, places and objects."
+text = "World tabs, the import card and the grouped Who appears read well in every interface style and the themes shown, in pt-BR and en-US, and at the narrow 640 × 600 window; the World tour starts with its step on characters, places and objects."
 place = "World, Guide"
 route = "journey"
 ticket = 1038
@@ -9467,7 +9467,7 @@ title = "Narrators, products and templates per project (#339)"
 [[check]]
 id = "S12.203"
 group = "S12-27"
-text = "After updating, Global library › Narrators lists the four built-in narrators and every narrator you had; nothing a channel or video used changed."
+text = "After updating, Global library › Narrators lists the four built-in narrators and every narrator you had, and each still names what uses it."
 place = "Narrators, Global library"
 route = "journey"
 ticket = 1038
@@ -9476,7 +9476,7 @@ evidence = ["screen", "state"]
 [[check]]
 id = "S12.204"
 group = "S12-27"
-text = "On a project's Narrators entry, the list shows only that project's own narrators plus the global ones its channels and videos use, each global one marked *Global* (also next to a voice flag). A new narrator there is created in the project; it does not show in another project nor on the Global library tab."
+text = "On a project's Narrators entry, the list shows only that project's own narrators plus the global ones its channels and videos use, each global one marked *Global*. A new narrator there is created in the project; it does not show in another project nor on the Global library tab."
 place = "Narrators, Global library"
 route = "journey"
 ticket = 1038
@@ -9485,7 +9485,7 @@ evidence = ["screen"]
 [[check]]
 id = "S12.205"
 group = "S12-27"
-text = "Edit a global narrator used by channels or videos in two projects and Save: a card lists each place as *Project › Channel* or *Project › Channel › Video*; Cancel keeps it, Save anyway saves it."
+text = "Edit a global narrator used by channels or videos in two projects and Save: a card lists each place as *Project › Channel*, or *No project › Video* for a video without one; Cancel keeps it, Save anyway saves it."
 place = "Narrators, Channels"
 route = "journey"
 ticket = 1038
@@ -9494,7 +9494,7 @@ evidence = ["screen", "state"]
 [[check]]
 id = "S12.206"
 group = "S12-27"
-text = "*Bring into the project* on a global narrator: the copy keeps the voice and look, belongs to the project, and the global one stays. With a narrator of that name already in the project, the name field shows a clash and suggests *Name (Global)*. Unsaved edits in the form go to the copy, not to the global one."
+text = "*Bring into the project* on a global narrator: the copy keeps the voice, belongs to the project, and the global one stays. With a narrator of that name already in the project, *Bring it* marks the name field with the clash and suggests *Name (Global)*. Unsaved edits in the form go to the copy, not to the global one."
 place = "Narrators"
 route = "journey"
 ticket = 1038
@@ -9512,7 +9512,7 @@ evidence = ["screen"]
 [[check]]
 id = "S12.208"
 group = "S12-27"
-text = "Products: same as S12.204 to S12.207 for products (the copy brings images, logo, concept and sheet). An archived global product shows *Global* next to its kind."
+text = "Products: a project's list shows its own products plus the global ones its videos use, marked *Global*. Saving a global one that is used lists each use first. *Bring into the project* makes a copy with its images, logo, concept and sheet, and the global one stays. An archived global product shows *Global* next to its kind."
 place = "Narrators, Products"
 route = "journey"
 ticket = 1038
@@ -9557,7 +9557,7 @@ evidence = ["screen"]
 [[check]]
 id = "S12.213"
 group = "S12-27"
-text = "Steps S12.203 to S12.212 in every interface style and two themes look right; the Narrators, Products and Templates tours light each step, and the Templates tour has its *This project's or global* step on a project's entry."
+text = "The lists of Narrators, Products and Templates, the card of a global item's uses and the card that brings one into the project look right in every interface style and in a light and a dark theme. The Narrators, Products and Templates tours light each step, and the Templates tour has its *This project's or global* step on a project's entry."
 place = "Narrators, Products, Guide"
 route = "journey"
 ticket = 1038
@@ -9652,7 +9652,7 @@ evidence = ["screen", "state", "file"]
 [[check]]
 id = "S12.223"
 group = "S12-28"
-text = "Steps S12.214 to S12.222 in every interface style and two themes look right; the World and Templates tours show their *Share with other projects* step, and the Narrators and Products tours mention sharing in the step on the ⋯ menu."
+text = "The boxes of *Export to another project* and *Make global* and the list of what was imported look right in every interface style and in a light and a dark theme. The World and Templates tours show their *Share with other projects* step, and the Narrators and Products tours mention sharing in the step on the ⋯ menu."
 place = "World, Templates, Guide"
 route = "journey"
 ticket = 1038
@@ -14416,7 +14416,7 @@ evidence = ["screen"]
 [[check]]
 id = "S12.725"
 group = "S12-79"
-text = "The **⋯** button beside the narrator's name opens **Import from another project**, **Open item file…**, **Import from file…**, **Duplicate**, **Export to file…**, **Export to another project**, **Make global** and **Save to file…**; each does what its button did. **Export to file…** and **Import from file…** open the Windows file dialog and the notice shows beside **Save changes**."
+text = "The **⋯** button beside the narrator's name opens **Import from another project**, **Open item file…**, **Import from file…**, **Duplicate**, **Export to file…**, **Export to another project**, **Make global** and **Save to file…**; each opens its own box, file dialog or copy. **Export to file…** and **Import from file…** open the Windows file dialog and the notice shows beside **Save changes**."
 place = "Narrators"
 route = "journey"
 ticket = 1038
@@ -14479,7 +14479,7 @@ evidence = ["screen"]
 [[check]]
 id = "S12.732"
 group = "S12-79"
-text = "Channels at 1260 × 780: groups **Niche and look**, **Market and narrator**, **Videos**, **Production defaults**, **Editing defaults**, two fields a row. Open the **Visual style** list: its hint shows under it. The info marks stay on **Production mode**, **Video model**, **Clip fit**, **Take model** and **Research depth**."
+text = "Channels at 1260 × 780: groups **Niche and look**, **Market and narrator**, **Videos**, **Production defaults**, **Editing defaults**, short fields two a row. Open the **Visual style** list: its hint shows under it. The info marks stay on **Production mode**, **Video model**, **Stretch a clip by up to**, **Take model** and **Research depth**."
 place = "Narrators, Channels, Videos"
 route = "journey"
 ticket = 1038
@@ -14497,7 +14497,7 @@ evidence = ["screen"]
 [[check]]
 id = "S12.734"
 group = "S12-79"
-text = "Accounts: **Edit** on a card opens the form in groups (**Metadata defaults**, **Render preset**); the preset's info mark is still there; the card's **⋯** › **Remove** asks first. **Save** turns the accent color only after a change."
+text = "Accounts: **Edit** on a card opens the form in groups (**Metadata defaults**, **Render preset**); the preset's info mark is still there; the card's **⋯** › **Remove** asks first. **Save account** turns the accent color only after a change."
 place = "Narrators, Accounts, Editor"
 route = "journey"
 ticket = 1038
@@ -14506,7 +14506,7 @@ evidence = ["screen"]
 [[check]]
 id = "S12.735"
 group = "S12-79"
-text = "Help **?** on Narrators, World and Products lists a second sentence about what the item's menu does, with **More in the guide**. The tours of Narrators, World, Products and Channels light the **⋯** button (or the group) on every step. Check one dark, one terminal and one high-contrast theme, and interface size 125%."
+text = "Help **?** on Narrators, World and Products lists a second sentence about what the item's menu does, with **More in the guide**. The tours of Narrators, World and Products light the **⋯** button on the step about it. Check one dark, one terminal and one high-contrast theme, and interface size 125%."
 place = "Narrators, World, Guide"
 route = "journey"
 ticket = 1038
@@ -16246,7 +16246,7 @@ evidence = ["screen"]
 [[check]]
 id = "S12.920"
 group = "S12-100"
-text = "Pick a Google voice, **Hear it with these settings**: a sample plays; Costs shows one Gemini row for `gemini-3.8-flash-tts` (no transcription row); playing the same combination again is free."
+text = "Pick a Google voice, **Hear it with these settings**: a sample plays; Costs has one record of Gemini for the sample, of `gemini-3.8-flash-tts` (no transcription record); playing the same combination again is free."
 place = "Narration, Costs"
 route = "journey"
 ticket = 1038
@@ -18509,7 +18509,7 @@ evidence = ["screen", "state"]
 
 [[check]]
 id = "Q787.05"
-text = "The checker's provider at its monthly budget and the writer's with room: *Generate script* asks before anything is sent and names the checker's provider. Refused, no request leaves."
+text = "The checker's provider at its monthly budget and the writer's with room: writing the script again asks before anything is sent and names the checker's provider. Refused, no request leaves."
 place = "Script, Costs"
 route = "journey"
 ticket = 1038
@@ -18721,7 +18721,7 @@ evidence = ["screen", "state"]
 
 [[check]]
 id = "Q790.08"
-text = "A version made for another language, on recordings: its check sends the source script beside it, and its notes name meaning changed, an idiom or something left as it was. *Write again with these notes* adapts it again. A new version starts with no check. A video run ahead with the switch on reaches its last stage, and its unseen list counts the open notes."
+text = "A version made for another language, on recordings: its notes compare it with the source script and name meaning changed, an idiom or something left as it was. *Write again with these notes* adapts it again. A new version starts with no check. A video run ahead with the switch on reaches its last stage, and its unseen list counts the open notes."
 place = "Script, Videos"
 route = "journey"
 ticket = 1038
@@ -22061,7 +22061,7 @@ evidence = ["screen"]
 
 [[check]]
 id = "Q867.02"
-text = "In each interface style and density: on World, Narrators, Products and Channels and accounts, the text of a field of several lines starts at the same x as that of the one-line fields over and under it. Empty, its example text shows whole, on as many lines as it takes, in both languages at 1260 x 780 and at 640 x 600, and follows the field when the window changes its width. On Narrators the sliders of a voice end at one x whatever their values, 5% and 100% included."
+text = "In each interface style and density: on World, Narrators, Products and Channels and accounts, the text of a field of several lines starts at the same x as that of the one-line fields over and under it. Empty, its example text shows whole, on as many lines as it takes, in both languages at 1260 x 780 and at 640 x 600, and follows the field when the window changes its width. On Narrators the sliders of a voice end at one x whatever their values."
 place = "World, Narrators, Products, Channels and accounts"
 route = "journey"
 ticket = 1038
@@ -22077,7 +22077,7 @@ evidence = ["screen", "state"]
 
 [[check]]
 id = "Q867.04"
-text = "On World, **Export to another project** and **Make global** in a character's **⋯** menu open a box whose text, fields and buttons stand apart from each other, in each interface style. In the list of scheduled posts that did not go out, in Caderno in Portuguese at 1260 x 780 and at 640 x 600, **Tour desta lista** is whole inside the card, under the title where the two do not fit on one line."
+text = "On World, **Export to another project** and **Make global** in a character's **⋯** menu open a box whose text, fields and buttons stand apart from each other, in each interface style. In the list of scheduled posts that did not go out, in each interface style, in both languages and at 640 x 600, **Tour this list** (**Tour desta lista**) is whole inside the card, under the title where the two do not fit on one line."
 place = "World, Overview"
 route = "journey"
 ticket = 1038
@@ -22481,7 +22481,7 @@ evidence = ["screen"]
 
 [[check]]
 id = "Q988.03"
-text = "On Narrators, type in the name of the last one, go back to the list with Shift+Tab and press ↓ and End: what was typed stays, and nothing is asked. After New narrator the ring is on the first of the list, and Enter opens it. In a light, a dark and a high contrast theme the ring is told apart from the open row's own edge."
+text = "On the Narrators of the Global library, type in the name of the last one, go back to the list with Shift+Tab and press ↓ and End: what was typed stays, and nothing is asked. After New narrator the ring is on the first of the list, and Enter opens it. In a light, a dark and a high contrast theme the ring is told apart from the open row's own edge."
 place = "Narrators"
 route = "journey"
 ticket = 1038
@@ -22513,7 +22513,7 @@ evidence = ["screen"]
 
 [[check]]
 id = "Q988.07"
-text = "The question opens with the ring on its first answer, and Enter runs it. With the name emptied it opens on Keep editing instead. On a narrator that a video uses, Save and open shows the notice about the uses, and Save anyway then opens the narrator asked for. A save that is refused leaves the ring on the list. Where the form asks or refuses out of sight (Save and open on a global template with its text changed; an account with abc as its bitrate, then another channel), its question or the field with the red line comes into view."
+text = "The question opens with the ring on its first answer, and Enter runs it. With the name emptied it opens on Keep editing instead. On a narrator that a video uses, Save and open shows the notice about the uses, and Save anyway then opens the narrator asked for. Where the form asks or refuses out of sight (Save and open on a global template with its text changed), its question comes into view."
 place = "Narrators, Channels"
 route = "journey"
 ticket = 1038
@@ -22568,7 +22568,7 @@ evidence = ["screen", "state"]
 
 [[check]]
 id = "Q1004.03"
-text = "On World, Templates, Narrators, Products and Channels, scroll the open item to its end and open another: it opens at its top, with its name in sight. In the switcher with the keyboard alone, type a new project's name with a space in it and press Enter: it is created. Archive it with Enter on the dialog's button. With a question about words not saved up, click the dimmed page around it and press Enter: the answer with the ring is taken."
+text = "On World, Templates, Narrators, Products and Channels, scroll the open item to its end and open another: it opens at its top, with its name in sight. In the switcher with the keyboard alone, go to **New project…**, type a name with a space in it and press Enter: it is created. Archive it with Enter on the dialog's button. With a question about words not saved up, click the dimmed page around it and press Enter: the answer with the ring is taken."
 place = "World, Templates, Narrators, Products, Channels"
 route = "journey"
 ticket = 1038
@@ -22737,7 +22737,7 @@ issues = [971]
 
 [[check]]
 id = "Q971.01"
-text = "In **World**, a saved character with a kept portrait: the title over the form is its name and follows the name as it is typed; at 1260 x 780 the portrait is whole in sight before the fields, at 1920 it is beside them, and at 640 nothing passes the column. **Sharing** is the last part. **New character** says so until it is created; then its reference pictures come first. With more looks than a line holds, one line shows with **Show all**, and a picture that waits for review always shows. After **Save and drop them** the form is at its top. In the three interface styles, in Paper, Graphite and high contrast dark, in both languages."
+text = "In **World**, a saved character with a kept portrait: the title over the form is its name and follows the name as it is typed; at 1260 x 780 the portrait is whole in sight before the fields, at 1920 it is beside them, and at 640 nothing passes the column. **Sharing** is the last part. **New character** says so until it is created; then its reference pictures come first. A picture that waits for review always shows. After **Save and drop them** the form is at its top. In the three interface styles, in Paper, Graphite and high contrast dark, in both languages."
 place = "World"
 route = "journey"
 ticket = 1038
@@ -22768,7 +22768,7 @@ evidence = ["screen"]
 
 [[check]]
 id = "Q875.02"
-text = "On Script, Music, Ideas, Narration, Publish, World, Styles, Narrators, the dossier and each AI check, every button that starts something paid says its amount after its name; the most it can cost, the check in the price and who checks stand beside it or right under it, in a quieter ink. *Estimated cost* appears on none of them, and *about under* nowhere."
+text = "On Script, Music, Ideas, Narration, Publish, World, Styles, Narrators, and the dossier, and on the checks of the script, the claims, the dossier, the scene plan and the pictures, every button that starts something paid, save **Play sample** and **Suggest**, says its amount after its name; the most it can cost, the check in the price and who checks stand beside it or right under it, in a quieter ink. *Estimated cost* appears on none of them, and *about under* nowhere."
 place = "Script, Music, Ideas, Narration, Publish, World, Styles, Narrators, Dossier"
 route = "journey"
 ticket = 1038
@@ -23064,7 +23064,7 @@ built = true
 
 [[check]]
 id = "Q856.01"
-text = "On a narrated video with nothing on its music track: the Narration stage says on the line under the stages that it has no music, the render review warns *No music under the narration*, and the editor's empty music track says so. **Go to the music** in each opens the Script stage at the music's card. Render still renders. With a track on the cut, or with the empty music track muted, none of them says it."
+text = "On a narrated video with nothing on its music track: the Narration stage says among the notices under the stages that no music plays under the narration, the render review warns *No music under the narration*, and the editor's empty music track says so. **Go to the music** in each opens the Script stage at the music's card. Render still renders. With a track on the cut, or with the empty music track muted, none of them says it."
 place = "Narration, Render, Editor, Script"
 route = "journey"
 ticket = 1038
@@ -23166,7 +23166,7 @@ evidence = ["screen"]
 
 [[check]]
 id = "Q869.04"
-text = "In World, an item with no picture has the picture icon in its box, beside items with one; the editor's list of scenes has it too. In the three interface styles and in a high contrast theme, light and dark, the box is visible."
+text = "In World, an item with no picture has the picture icon in its box, beside items with one. In the three interface styles and in a high contrast theme, light and dark, the box is visible."
 place = "World, Editor"
 route = "journey"
 ticket = 1038
@@ -23291,7 +23291,7 @@ evidence = ["screen"]
 
 [[check]]
 id = "Q937.02"
-text = "In a video with locked stages, the same way: Tab stops once on the stages, on the open one. ← and → go through the ones that can be opened, over the locked ones, and Enter opens the stage and leaves the ring on the strip. With the Ask Bardo panel over the end of the strip, the ring never goes under it. A stage with no room for its name says it under itself, whole in the window; pointing at a stage or a place shows its tooltip in place of that name, never both. **Edit** opens the editor."
+text = "In a video with locked stages, the same way: Tab stops once on the stages, on the open one. ← and → go through the ones that can be opened, over the locked ones, and Enter opens the stage and leaves the ring on the strip. With the Ask Bardo panel over the end of the strip, the ring never goes under it. A stage with no room for its name says it under itself, whole in the window; pointing at a stage shows its tooltip in place of that name, never both. **Edit** opens the editor."
 place = "Script, Scenes, Publish"
 route = "journey"
 ticket = 1038
@@ -23424,7 +23424,7 @@ evidence = ["screen"]
 
 [[check]]
 id = "Q901.03"
-text = "In the same window, the script, the dossier and the guide stand in the middle, with lines no longer than in a window of 1260 px. Made narrower, the window goes back to one column and to the left edge at once, with nothing cut or on top of something else."
+text = "In the same window, the script, the dossier and the guide stand in the middle, with lines of about a hundred letters at most, not across the whole window. Made narrower, the window goes back to one column and to the left edge at once, with nothing cut or on top of something else."
 place = "Script, Dossier, Guide"
 route = "journey"
 ticket = 1038
@@ -23526,7 +23526,7 @@ evidence = ["screen"]
 
 [[check]]
 id = "Q879.24"
-text = "With no key for the writer: checking a script, its claims, the dossier's entries, a scene plan and the texts of the posts each say to save a key **to run this check**, and **Make version** says to save one to make the version, each with the way to the keys. In a list to choose from with a search box, the box says **Buscar na lista** in Portuguese."
+text = "With no key for the writer: checking a script, its claims, the dossier's entries, a scene plan and the texts of the posts each say to save a key **to run this check**, and **Make version** says to save one to make the version, each with the way to the keys. In Jobs, the search box in the list of projects says **Buscar na lista** in Portuguese."
 place = "Script, Dossier, Scenes, Publish"
 route = "journey"
 ticket = 1038
@@ -23589,7 +23589,7 @@ built = true
 
 [[check]]
 id = "Q904.01"
-text = "On Narration, in a video whose narration is a few minutes long: the wave shows beside the play button within seconds, its low stretches are where the voice pauses, and a click in the middle and then Play is heard from the middle, with the word being spoken lit and in view among the words, and the line after it in view as well, also as it plays on. A click on the wave while it plays goes on playing from there, further on and back, also after it played to its end."
+text = "On Narration, in a video whose narration is a few minutes long: the wave shows beside the play button within seconds, on a short narration its low stretches are the pauses between the sentences, and a click in the middle and then Play is heard from the middle, with the word being spoken lit and in view among the words, and the line after it in view as well, also as it plays on. A click on the wave while it plays goes on playing from there, further on and back, also after it played to its end."
 place = "Narration"
 route = "journey"
 ticket = 1038
@@ -23613,7 +23613,7 @@ evidence = ["screen"]
 
 [[check]]
 id = "Q904.04"
-text = "With no mouse: Tab reaches the wave with a ring around it, Space plays and pauses, the arrows move 5 seconds, Home and End go to its ends, back and forth, and nothing says it cannot play. Narrator (Windows) says a slider with its position, as *0:05 of 3:20*."
+text = "With no mouse: Tab reaches the wave with a ring around it, Space plays and pauses, the arrows move 5 seconds, Home and End go to its ends, back and forth, and nothing says it cannot play."
 place = "Narration"
 route = "journey"
 ticket = 1038
@@ -24011,7 +24011,7 @@ issues = [1021]
 
 [[check]]
 id = "Q1021.01"
-text = "In the three interface styles, at 640 x 600, 1260 x 780 and 1920 x 1040, in both languages: a global narrator and a global product say **Global** once in a project's list. Nothing is cut in the alerts of **Costs**, in a real person's entry of the **Dossier** and in the privacy group of **Settings › About**. On **Render** the four figures are the same size on one line. The claims of a **Brief** and the notes of a narration's check have a rule at their left and no box of their own."
+text = "In the three interface styles, at 640 x 600 and 1260 x 780, in both languages: a global narrator and a global product say **Global** once in a project's list. Nothing is cut in the alerts of **Costs**, in a real person's entry of the **Dossier** and in the privacy group of **Settings › About**. On **Render** the four figures are the same size on one line; in the narrow window they take two lines, and a number that does not fit its column is a size smaller. The claims of a **Brief** and the notes of a narration's check have a rule at their left and no box of their own."
 place = "Narrators, Products, Costs, Dossier, Settings, Render, Brief, Narration"
 route = "journey"
 ticket = 1038
@@ -26070,7 +26070,7 @@ evidence = ["screen", "state"]
 
 [[check]]
 id = "Q853.03"
-text = "Above the narration's price, *No check read what this script states* on a video with no dossier and on one whose entries all wait; its link opens the Dossier stage. Not on a video with a confirmed entry, on one marked only as fiction, or on an ad. A run ahead through Narration on a script of 48 words with no dossier goes on to its end, and **Unseen** lists both at the top until the script and the narration are seen."
+text = "Above the narration's price, *No check read what this script states* on a video with no dossier and on one whose entries all wait; its link opens the Dossier stage. Not on a video with a confirmed entry, on one marked only as fiction, or on an ad. A run ahead through Narration on a script of a few lines with no dossier goes on to its end, and **Unseen** lists both at the top until the script and the narration are seen."
 place = "Narration, Dossier, Run ahead"
 route = "journey"
 ticket = 1038

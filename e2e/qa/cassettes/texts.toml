@@ -256,6 +256,21 @@ body = { "/model" = "claude-opus-{version}", "/system" = { contains = "You write
 answer = "e2e/qa/cassettes/answers/text/claude-music-prompt.http"
 
 [[cassette]]
+id = "claude-music-prompt-slow"
+call = "Claude music prompt, slowly enough to be closed on"
+origin = "written"
+capture = false
+why_not_captured = "the words of a journey: the call itself is captured once for each provider"
+
+[[cassette.step]]
+method = "POST"
+host = "api.anthropic.com"
+path = "/v1/messages"
+body = { "/model" = "claude-opus-{version}", "/system" = { contains = "You write prompts for AI music tools" } }
+answer = "e2e/qa/cassettes/answers/text/claude-music-prompt-slow.http"
+wait_ms = 15000
+
+[[cassette]]
 id = "claude-music-prompt-again"
 call = "Claude music prompt"
 origin = "written"
@@ -282,6 +297,20 @@ host = "api.anthropic.com"
 path = "/v1/messages"
 body = { "/model" = "claude-opus-{version}", "/system" = { contains = "You adapt the narration of a faceless YouTube video" }, "/output_config/format/schema/properties/sentences" = { present = true } }
 answer = "e2e/qa/cassettes/answers/text/claude-version.http"
+
+[[cassette]]
+id = "claude-version-rough"
+call = "Claude version"
+origin = "written"
+capture = false
+why_not_captured = "the words of a journey: the call itself is captured once for each provider"
+
+[[cassette.step]]
+method = "POST"
+host = "api.anthropic.com"
+path = "/v1/messages"
+body = { "/model" = "claude-opus-{version}", "/system" = { contains = "You adapt the narration of a faceless YouTube video" }, "/output_config/format/schema/properties/sentences" = { present = true } }
+answer = "e2e/qa/cassettes/answers/text/claude-version-rough.http"
 
 [[cassette]]
 id = "claude-version-line"

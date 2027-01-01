@@ -96,7 +96,13 @@ until = [
 [[journey.step]]
 do = "Open its scenes"
 click = { starts = "Scenes", pt = "Cenas", role = "tabitem" }
-until = [{ shows = { starts = "1 ·", role = "listitem" } }]
+until = [{ chosen = { starts = "Scenes", pt = "Cenas", role = "tabitem" } }]
+
+[[journey.step]]
+do = "See the scenes in a gallery"
+only_in = ["caderno"]
+click = { name = "Scenes view: Gallery", role = "button" }
+until = [{ hides = { name = "Scenes view: Reading", role = "button" } }]
 
 [[journey.step]]
 do = "Open the first"
@@ -105,8 +111,9 @@ until = [{ chosen = { starts = "1 ·", role = "listitem" } }]
 
 [[journey.step]]
 do = "Draw the first again"
-only_the_picture = "the button runs"
-click = { starts = "Draw again", role = "button" }
+within = 20
+click = { starts = "Draw again", pt = "Desenhar de novo", role = "button" }
+until = [{ shows = { name = "Continue anyway", pt = "Continuar mesmo assim", role = "button" } }]
 
 [[journey.step]]
 do = "Say yes, over the cap"

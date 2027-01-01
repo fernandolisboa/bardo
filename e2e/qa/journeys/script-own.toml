@@ -58,7 +58,7 @@ until = [{ shows = { name = "New project…", role = "button" } }]
 [[journey.step]]
 do = "Choose Kitchen Lab"
 click = { name = "Kitchen Lab", role = "radiobutton" }
-until = [{ hides = { name = "New project…", role = "button" } }]
+until = [{ hides = { name = "New project…", role = "button" } }, { query = "SELECT name FROM project ORDER BY opened_at DESC LIMIT 1", is = "Kitchen Lab" }]
 
 [[journey.step]]
 do = "Open the search"
@@ -115,6 +115,12 @@ evidence = [
 ]
 
 [[journey.step]]
+do = "Read the two saved texts"
+harness = ["machine", "rows", "{exports}/copied-and-pasted.txt", "SELECT title, script.text AS saved_text FROM script JOIN video_project ON video_project.id = script.project_id WHERE title IN ('The cent that should not exist', 'The knife you are ruining')"]
+until = [{ file = "{exports}/copied-and-pasted.txt", holds = "The knife" }]
+evidence = [{ check = "Q903.03", files = ["{exports}/copied-and-pasted.txt"] }]
+
+[[journey.step]]
 do = "Open the narration it opened"
 click = { starts = "Narration", role = "tabitem" }
 until = [{ chosen = { starts = "Narration", role = "tabitem" } }]
@@ -140,7 +146,7 @@ until = [{ shows = { name = "New project…", role = "button" } }]
 [[journey.step]]
 do = "Choose Archives"
 click = { name = "Archives", role = "radiobutton" }
-until = [{ hides = { name = "New project…", role = "button" } }]
+until = [{ hides = { name = "New project…", role = "button" } }, { query = "SELECT name FROM project ORDER BY opened_at DESC LIMIT 1", is = "Archives" }]
 
 [[journey.step]]
 do = "Open Ideas"

@@ -129,7 +129,7 @@ click = { name = "Import picture…", role = "button" }
 until = [
     { shows = { name = "I may use this picture in my videos, and it shows no real person.", role = "checkbox" } },
 ]
-evidence = [{ check = "S12.194", expect = [{ off = { name = "Choose picture…", role = "button" } }] }]
+evidence = [{ check = "S12.202" }, { check = "S12.194", expect = [{ off = { name = "Choose picture…", role = "button" } }] }]
 
 [[journey.step]]
 do = "Say it may be used"
@@ -213,6 +213,31 @@ click = { name = "Cancel", role = "button" }
 until = [
     { hides = { name = "I may use this picture in my videos, and it shows no real person.", role = "checkbox" } },
 ]
+
+[[journey.step]]
+do = "Open the objects"
+click = { name = "Objects", role = "button" }
+until = [{ chosen = { name = "Objects", role = "button" } }]
+
+[[journey.step]]
+do = "Ask to import a picture of one"
+click = { name = "Import picture…", role = "button" }
+until = [
+    { shows = { name = "I may use this picture in my videos, and it shows no real person.", role = "checkbox" } },
+]
+evidence = [{ check = "S12.194" }]
+
+[[journey.step]]
+do = "Leave it"
+click = { name = "Cancel", role = "button" }
+until = [
+    { hides = { name = "I may use this picture in my videos, and it shows no real person.", role = "checkbox" } },
+]
+
+[[journey.step]]
+do = "Go back to the places"
+click = { name = "Places", role = "button" }
+until = [{ chosen = { name = "Places", role = "button" } }]
 
 [[journey.step]]
 do = "Open its menu"

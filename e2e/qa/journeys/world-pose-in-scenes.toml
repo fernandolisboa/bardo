@@ -32,7 +32,7 @@ until = [
 
 [[journey.step]]
 do = "Open who appears"
-click = { starts = "Who appears", pt = "Quem aparece", role = "button" }
+click = { name = "Edit", role = "button", nth = 1 }
 until = [{ shows = { name = "Visual style", role = "combobox" } }]
 
 [[journey.step]]
@@ -354,6 +354,16 @@ hover = { name = "Draw again…", role = "button", nth = 1 }
 do = "See that it composes one scene again"
 only_the_picture = "the button is lit"
 hover = { name = "Discard", role = "button" }
+
+[[journey.step]]
+do = "Look at it with its picture drawn"
+only_the_picture = "the button is lit"
+hover = { name = "Describe a pose…", role = "button" }
+
+[[journey.step]]
+do = "See it again"
+only_the_picture = "the button is lit"
+hover = { name = "Discard", role = "button" }
 evidence = [{ check = "Q826.08" }, { check = "Q825.03" }]
 
 [[journey.step]]
@@ -453,7 +463,7 @@ until = [
 
 [[journey.step]]
 do = "Open its settings"
-click = { starts = "Who appears", pt = "Quem aparece", role = "button" }
+click = { name = "Edit", role = "button", nth = 1 }
 until = [{ shows = { name = "Follow the channel's again", role = "button" } }]
 
 [[journey.step]]

@@ -87,6 +87,12 @@ click = { starts = "Scenes", pt = "Cenas", role = "tabitem" }
 until = [{ chosen = { starts = "Scenes", pt = "Cenas", role = "tabitem" } }]
 
 [[journey.step]]
+do = "See the scenes in a gallery"
+only_in = ["caderno"]
+click = { name = "Scenes view: Gallery", role = "button" }
+until = [{ hides = { name = "Scenes view: Reading", role = "button" } }]
+
+[[journey.step]]
 do = "Open scene 1"
 click = { starts = "1 ·", role = "listitem" }
 until = [{ chosen = { starts = "1 ·", role = "listitem" } }]
@@ -437,4 +443,14 @@ do = "Say yes"
 within = 170
 click = { name = "Render now", role = "button" }
 until = [{ query = "SELECT state FROM job WHERE kind = 'render' ORDER BY rowid DESC LIMIT 1", is = "done" }]
+
+[[journey.step]]
+do = "Choose X"
+click = { name = "X", role = "listitem" }
+until = [{ chosen = { name = "X", role = "listitem" } }]
+
+[[journey.step]]
+do = "See its file"
+only_the_picture = "the page is rolled to the file, or the button is lit"
+hover = { name = "Show in folder", role = "button" }
 evidence = [{ check = "Q825.04" }]

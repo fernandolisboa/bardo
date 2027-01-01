@@ -45,7 +45,7 @@ evidence = [{ check = "Q854.04", look = true }]
 do = "Have it written again"
 within = 40
 click = { starts = "Regenerate", pt = "Gerar de novo", role = "button" }
-until = [{ shows = { name = "Accept new script", pt = "Aceitar novo roteiro", role = "button" } }]
+until = [{ shows = { name = "Accept new script", pt = "Aceitar o novo roteiro", role = "button" } }]
 evidence = [{ check = "Q854.04", look = true }]
 
 [[journey.step]]
@@ -60,7 +60,7 @@ until = [{ shows = { name = "Save", role = "button" } }]
 
 [[journey.step]]
 do = "Accept the new script"
-click = { name = "Accept new script", pt = "Aceitar novo roteiro", role = "button" }
+click = { name = "Accept new script", pt = "Aceitar o novo roteiro", role = "button" }
 until = [{ shows = { name = "See the new script", pt = "Ver o novo roteiro", role = "button" } }]
 evidence = [{ check = "Q951.03", look = true }]
 

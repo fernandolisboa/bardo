@@ -37,7 +37,7 @@ until = [{ shows = { name = "Play", pt = "Tocar", role = "button" } }]
 [[journey.step]]
 do = "Check it"
 within = 30
-click = { starts = "Check the narration", pt = "Conferir a narração", role = "button" }
+click = { starts = "Check the narration", pt = "Comparar com o roteiro", role = "button" }
 until = [
     { shows = { name = "Play from here", pt = "Tocar daqui", role = "button", within = { name = "forty", role = "group" } } },
 ]

@@ -85,6 +85,12 @@ until = [{ shows = { name = "1 dismissed", role = "button" } }]
 evidence = [{ check = "Q795.06" }]
 
 [[journey.step]]
+do = "See the note beside its words"
+only_the_picture = "the word is lit"
+hover = { name = "letter", role = "button", nth = 1 }
+evidence = [{ check = "Q795.06" }]
+
+[[journey.step]]
 do = "Close Bardo"
 bardo = "close"
 until = [{ closed = true }]
@@ -125,6 +131,12 @@ click = { starts = "Narration", pt = "Narração", role = "tabitem" }
 do = "Look at the one put aside"
 click = { name = "1 dismissed", role = "button" }
 until = [{ shows = { name = "Bring back", role = "button", within = { name = "forty", role = "group" } } }]
+evidence = [{ check = "Q795.06" }]
+
+[[journey.step]]
+do = "See the note beside its words"
+only_the_picture = "the word is lit"
+hover = { name = "letter", role = "button", nth = 1 }
 evidence = [{ check = "Q795.06" }]
 
 [[journey.step]]
@@ -212,7 +224,7 @@ until = [
 do = "Open the project that came in"
 within = 20
 click = { name = "Archives", role = "radiobutton" }
-until = [{ hides = { name = "New project…", role = "button" } }]
+until = [{ hides = { name = "New project…", role = "button" } }, { query = "SELECT name FROM project ORDER BY opened_at DESC LIMIT 1", is = "Archives" }]
 
 [[journey.step]]
 do = "Open the search"

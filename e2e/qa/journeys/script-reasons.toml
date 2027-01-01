@@ -114,6 +114,12 @@ until = [
 [[journey.step]]
 do = "Open the research"
 click = { name = "Research", pt = "Pesquisa", role = "tabitem" }
+until = [{ chosen = { name = "Research", pt = "Pesquisa", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open the form in a narrow window"
+only_in = ["narrow"]
+click = { starts = "Research", pt = "Pesquisa", role = "button" }
 until = [{ shows = { name = "Niches or keywords", pt = "Nichos ou palavras-chave", role = "edit" } }]
 
 [[journey.step]]

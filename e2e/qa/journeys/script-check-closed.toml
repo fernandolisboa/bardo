@@ -220,7 +220,7 @@ until = [{ shows = { name = "Cancel", role = "button" } }]
 do = "Cancel the check"
 within = 20
 click = { name = "Cancel", role = "button" }
-until = [{ hides = { name = "Cancel", role = "button" } }]
+until = [{ shows = { starts = "Check again", role = "button" } }, { hides = { name = "Cancel", role = "button" } }]
 evidence = [{ check = "Q790.07" }]
 
 [[journey.step]]

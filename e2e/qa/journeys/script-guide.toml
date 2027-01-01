@@ -70,6 +70,7 @@ until = [{ shows = { name = "Search or ask", role = "edit" } }]
 do = "Open the page on the AI checks"
 click = { name = "AI checks of your work", role = "listitem" }
 until = [{ chosen = { name = "AI checks of your work", role = "listitem" } }]
+evidence = [{ check = "S12.162" }]
 
 [[journey.step]]
 do = "Follow its link to the Script stage"

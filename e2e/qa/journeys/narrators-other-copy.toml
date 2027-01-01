@@ -76,6 +76,11 @@ click = { name = "Export settings…", role = "button" }
 until = [{ shows = { name = "Password again", role = "edit" } }]
 
 [[journey.step]]
+do = "Roll to the password"
+only_the_picture = "the form rolls up to it"
+hover = { name = "Password", role = "edit" }
+
+[[journey.step]]
 do = "Write a password"
 only_the_picture = "it is hidden by dots"
 fill = { field = { name = "Password", role = "edit" }, text = "tide pools at dawn" }
@@ -157,9 +162,15 @@ until = [{ shows = { name = "New project…", role = "button" } }]
 evidence = [{ check = "S12.212" }]
 
 [[journey.step]]
+do = "Show the archived ones"
+only_the_picture = "its name shows"
+click = { starts = "Archived projects", pt = "Projetos arquivados", role = "button" }
+evidence = [{ check = "S12.212" }]
+
+[[journey.step]]
 do = "Close it"
+only_the_picture = "the switcher goes"
 press = "escape"
-until = [{ hides = { name = "New project…", role = "button" } }]
 
 [[journey.step]]
 do = "Open Settings"

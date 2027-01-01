@@ -12,7 +12,7 @@ about = "Looks at each form in two columns and goes down the two with Tab"
 do = "Open World"
 click = { name = "World", role = "tabitem", nth = 1 }
 until = [{ shows = { name = "Appearance", role = "edit" } }]
-evidence = [{ check = "Q901.02" }]
+evidence = [{ check = "Q971.01" }, { check = "Q901.02" }]
 
 [[journey.step]]
 do = "Put the caret in the last field of the first column"

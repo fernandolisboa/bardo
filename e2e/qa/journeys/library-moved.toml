@@ -17,7 +17,7 @@ until = [{ shows = { name = "New project…", role = "button" } }]
 [[journey.step]]
 do = "Choose Kitchen Lab"
 click = { name = "Kitchen Lab", role = "radiobutton" }
-until = [{ hides = { name = "New project…", role = "button" } }]
+until = [{ hides = { name = "New project…", role = "button" } }, { query = "SELECT name FROM project ORDER BY opened_at DESC LIMIT 1", is = "Kitchen Lab" }]
 
 [[journey.step]]
 do = "Open Narrators"
@@ -43,6 +43,7 @@ until = [{ field = { name = "Name in this project", role = "edit" }, is = "Kitch
 do = "Bring it"
 click = { name = "Bring it", role = "button" }
 until = [{ shows = { name = "Kitchen voice", role = "listitem" } }]
+evidence = [{ check = "S12.211" }]
 
 [[journey.step]]
 do = "Open Channels and accounts"
@@ -58,11 +59,13 @@ until = [{ shows = { name = "Narrators", role = "edit" } }]
 do = "Choose the one of the project"
 click = { name = "Kitchen voice", role = "text" }
 until = [{ hides = { name = "Narrators", role = "edit" } }]
+evidence = [{ check = "S12.727" }]
 
 [[journey.step]]
 do = "Save it"
 click = { name = "Save changes", role = "button" }
 until = [{ off = { name = "Save changes", role = "button" } }]
+evidence = [{ check = "S12.727" }]
 
 [[journey.step]]
 do = "Open the menu of the item"
@@ -121,4 +124,10 @@ until = [{ hides = { name = "Delete permanently", role = "checkbox" } }]
 do = "Open the global library"
 click = { name = "Global library", role = "tabitem" }
 until = [{ chosen = { name = "Global library", role = "tabitem" } }]
+evidence = [{ check = "S12.211" }]
+
+[[journey.step]]
+do = "See the projects left"
+click = { name = "Switch project", role = "button" }
+until = [{ shows = { name = "New project…", role = "button" } }]
 evidence = [{ check = "S12.211" }]

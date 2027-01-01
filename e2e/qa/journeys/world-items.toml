@@ -22,7 +22,7 @@ evidence = [{ check = "Q971.01" }]
 do = "Name it"
 type = "Zoé"
 until = [{ field = { name = "Name", role = "edit" }, is = "Zoé" }]
-evidence = [{ check = "S12.183" }, { check = "Q971.01" }, { check = "Q947.01" }]
+evidence = [{ check = "S12.183" }, { check = "Q971.01" }]
 
 [[journey.step]]
 do = "Describe it"
@@ -55,7 +55,7 @@ until = [{ field = { name = "Appearance", role = "edit" }, holds = "Another" }]
 do = "Try to create it"
 only_the_picture = "the form says the name is taken"
 click = { name = "Create character", role = "button" }
-evidence = [
+evidence = [{ check = "S12.192" }, 
     { check = "S12.183", expect = [{ query = "SELECT count(*) FROM character WHERE lower(name) LIKE 'zo%'", is = "1" }] },
 ]
 
@@ -73,7 +73,7 @@ until = [{ shows = { name = "Open without saving", role = "button" } }]
 do = "Leave the form"
 click = { name = "Open without saving", role = "button" }
 until = [{ hides = { name = "Open without saving", role = "button" } }]
-evidence = [{ check = "S12.181" }]
+evidence = [{ check = "S12.192" }, { check = "S12.181" }]
 
 [[journey.step]]
 do = "Give a character there the name"
@@ -89,10 +89,79 @@ until = [{ field = { name = "Appearance", role = "edit" }, holds = "apron" }]
 do = "Create it there"
 click = { name = "Create character", role = "button" }
 until = [{ shows = { name = "Zoé", role = "listitem" } }]
-evidence = [
+evidence = [{ check = "S12.192" }, 
     { check = "S12.183", expect = [{ query = "SELECT count(*) FROM character WHERE name = 'Zoé'", is = "2" }] },
     { check = "S12.181", expect = [{ query = "SELECT count(*) FROM character WHERE name = 'Zoé'", is = "2" }] },
 ]
+
+[[journey.step]]
+do = "Open the places of a project with none"
+click = { name = "Places", role = "button" }
+until = [{ shows = { name = "New place", role = "button" } }]
+evidence = [{ check = "S12.192" }]
+
+[[journey.step]]
+do = "Name it"
+fill = { field = { name = "Name", role = "edit" }, text = "The lantern" }
+until = [{ field = { name = "Name", role = "edit" }, is = "The lantern" }]
+
+[[journey.step]]
+do = "Say what it looks like"
+fill = { field = { name = "Description", role = "edit" }, text = "A round room under a lamp of glass" }
+until = [{ field = { name = "Description", role = "edit" }, holds = "lamp of glass" }]
+
+[[journey.step]]
+do = "Create it"
+click = { name = "Create place", role = "button" }
+until = [{ shows = { starts = "The lantern", role = "listitem" } }]
+evidence = [{ check = "S12.192" }]
+
+[[journey.step]]
+do = "Open the objects"
+click = { name = "Objects", role = "button" }
+until = [{ shows = { name = "New object", role = "button" } }]
+evidence = [{ check = "S12.192" }]
+
+[[journey.step]]
+do = "Give it the same name"
+fill = { field = { name = "Name", role = "edit" }, text = "The lantern" }
+until = [{ field = { name = "Name", role = "edit" }, is = "The lantern" }]
+
+[[journey.step]]
+do = "Say what it looks like"
+fill = { field = { name = "Appearance", role = "edit" }, text = "A brass lamp with a ring" }
+until = [{ field = { name = "Appearance", role = "edit" }, holds = "brass lamp" }]
+
+[[journey.step]]
+do = "Create it"
+click = { name = "Create object", role = "button" }
+until = [{ shows = { starts = "The lantern", role = "listitem" } }]
+evidence = [{ check = "S12.192" }]
+
+[[journey.step]]
+do = "Ask who it belongs to"
+click = { name = "Belongs to", role = "combobox" }
+until = [{ shows = { name = "Zoé", role = "text" } }]
+evidence = [{ check = "S12.193" }]
+
+[[journey.step]]
+do = "Choose her"
+click = { name = "Zoé", role = "text" }
+until = [
+    { query = "SELECT count(*) FROM character WHERE name = 'The lantern' AND belongs_to IS NOT NULL", is = "1" },
+]
+evidence = [{ check = "S12.193" }]
+
+[[journey.step]]
+do = "Go back to the characters"
+click = { name = "Characters", role = "button" }
+until = [{ shows = { name = "New character", role = "button" } }]
+
+[[journey.step]]
+do = "See what belongs to her"
+only_the_picture = "the page is rolled there"
+hover = { name = "Shareable", role = "checkbox" }
+evidence = [{ check = "S12.193" }]
 
 [[journey]]
 id = "world-menu"
@@ -106,7 +175,7 @@ until = [{ shows = { name = "New project…", role = "button" } }]
 [[journey.step]]
 do = "Go back to the project"
 click = { name = "Archives", role = "radiobutton" }
-until = [{ hides = { name = "New project…", role = "button" } }]
+until = [{ hides = { name = "New project…", role = "button" } }, { query = "SELECT name FROM project ORDER BY opened_at DESC LIMIT 1", is = "Archives" }]
 
 [[journey.step]]
 do = "Open World"
@@ -134,7 +203,7 @@ until = [{ shows = { name = "Archive", role = "text" } }]
 do = "Archive it"
 click = { name = "Archive", role = "text" }
 until = [{ shows = { name = "More actions", role = "button" } }]
-evidence = [{ check = "S12.730" }]
+evidence = [{ check = "S12.192" }, { check = "S12.730" }]
 
 [[journey.step]]
 do = "Open its menu"
@@ -195,6 +264,33 @@ click = { name = "Delete…", role = "text" }
 evidence = [
     { check = "S12.190", expect = [{ query = "SELECT count(*) FROM character WHERE name = 'Captain Vega'", is = "1" }] },
 ]
+
+[[journey.step]]
+do = "Say yes"
+only_the_picture = "it says why it cannot"
+click = { name = "Delete", role = "button" }
+evidence = [{ check = "S12.190" }]
+
+[[journey.step]]
+do = "Open its menu again"
+click = { name = "Item actions", role = "button", nth = 1 }
+until = [{ shows = { name = "Archive", role = "text" } }]
+
+[[journey.step]]
+do = "Archive it"
+click = { name = "Archive", role = "text" }
+until = [{ shows = { name = "More actions", role = "button" } }]
+evidence = [{ check = "S12.190" }]
+
+[[journey.step]]
+do = "Open its menu once more"
+click = { name = "Item actions", role = "button", nth = 1 }
+until = [{ shows = { name = "Restore", role = "text" } }]
+
+[[journey.step]]
+do = "Bring it back"
+click = { name = "Restore", role = "text" }
+until = [{ hides = { name = "More actions", role = "button" } }]
 
 [[journey]]
 id = "world-appearance"

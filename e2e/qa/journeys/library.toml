@@ -49,7 +49,7 @@ evidence = [
 do = "See its voice's presets"
 only_the_picture = "the form is rolled there"
 hover = { name = "Play sample", role = "button" }
-evidence = [
+evidence = [{ check = "S7.05", look = true }, 
     { check = "S12.724", look = true },
     { check = "Q867.02", look = true },
     { check = "Q875.02", look = true },
@@ -62,6 +62,37 @@ do = "See its look"
 only_the_picture = "the form is rolled there"
 hover = { name = "Import a photo of me…", role = "button" }
 evidence = [{ check = "S12.724", look = true }, { check = "Q867.02", look = true }, { check = "Q875.02", look = true }]
+
+[[journey.step]]
+do = "Make the window smaller"
+not_in = ["narrow"]
+only_the_picture = "the window is smaller"
+resize = [1000, 700]
+
+[[journey.step]]
+do = "See the writing there"
+not_in = ["narrow"]
+only_the_picture = "the page is rolled there"
+hover = { name = "Tone", role = "edit" }
+evidence = [{ check = "S12.724", look = true }]
+
+[[journey.step]]
+do = "See the presets there"
+not_in = ["narrow"]
+only_the_picture = "the page is rolled there"
+hover = { name = "Play sample", role = "button" }
+evidence = [{ check = "S12.724", look = true }]
+
+[[journey.step]]
+do = "Start another narrator"
+click = { name = "New narrator", role = "button" }
+until = [{ shows = { starts = "Create narrator", pt = "Criar narrador", role = "button" } }]
+
+[[journey.step]]
+do = "See what each empty field asks"
+only_the_picture = "the page is rolled there"
+hover = { name = "Tone", role = "edit" }
+evidence = [{ check = "Q867.02", look = true }, { check = "Q988.03" }]
 
 [[journey]]
 id = "products"
@@ -109,6 +140,34 @@ evidence = [
 [[journey.step]]
 do = "See the facts and the rules"
 only_the_picture = "the form is rolled there"
+hover = { name = "An ad must never say", role = "edit" }
+evidence = [{ check = "Q867.02", look = true }]
+
+[[journey.step]]
+do = "Open its menu"
+click = { name = "Item actions", role = "button", nth = 1 }
+until = [{ shows = { name = "Duplicate", role = "menuitem" } }]
+evidence = [{ check = "S12.731", look = true }]
+
+[[journey.step]]
+do = "Ask to bring it into the project"
+click = { name = "Bring into the project", role = "menuitem" }
+until = [{ shows = { name = "Bring it", role = "button" } }]
+evidence = [{ check = "S12.731", look = true }]
+
+[[journey.step]]
+do = "Leave it"
+click = { name = "Cancel", role = "button" }
+until = [{ hides = { name = "Bring it", role = "button" } }]
+
+[[journey.step]]
+do = "Start another product"
+click = { name = "New product", role = "button" }
+until = [{ shows = { name = "Create product", role = "button" } }]
+
+[[journey.step]]
+do = "See what each empty field asks"
+only_the_picture = "the page is rolled there"
 hover = { name = "An ad must never say", role = "edit" }
 evidence = [{ check = "Q867.02", look = true }]
 
@@ -173,6 +232,18 @@ hover = { name = "Clip length", role = "combobox" }
 evidence = [{ check = "S12.732", look = true }]
 
 [[journey.step]]
+do = "See how deep it researches"
+only_the_picture = "the page is rolled there"
+hover = { name = "Dossier research depth", role = "group" }
+evidence = [{ check = "S12.732", look = true }]
+
+[[journey.step]]
+do = "See how its videos are edited"
+only_the_picture = "the page is rolled there"
+hover = { name = "Motion on stills", role = "combobox" }
+evidence = [{ check = "S12.732", look = true }]
+
+[[journey.step]]
 do = "Open the channel's menu"
 click = { name = "Item actions", role = "button" }
 until = [{ shows = { name = "Move to another project…", role = "text" } }]
@@ -221,6 +292,34 @@ evidence = [{ check = "S12.734", look = true }]
 do = "See the preset's end"
 only_the_picture = "the form is rolled there"
 hover = { name = "Cancel", role = "button" }
+evidence = [{ check = "S12.734", look = true }]
+
+[[journey.step]]
+do = "Change its handle"
+fill = { field = { name = "Handle", role = "edit" }, text = "@spacearchives.new" }
+until = [{ field = { name = "Handle", role = "edit" }, is = "@spacearchives.new" }]
+
+[[journey.step]]
+do = "See the button that saves it"
+only_the_picture = "the page is rolled there"
+hover = { name = "Save account", role = "button" }
+evidence = [{ check = "S12.734", look = true }]
+
+[[journey.step]]
+do = "Leave it"
+click = { name = "Cancel", role = "button" }
+until = [{ hides = { name = "Save account", role = "button" } }]
+
+[[journey.step]]
+do = "Open the menu of an account"
+click = { name = "Item actions", role = "button", nth = 1 }
+until = [{ shows = { name = "Remove", role = "menuitem" } }]
+evidence = [{ check = "S12.734", look = true }]
+
+[[journey.step]]
+do = "Ask to take it out"
+click = { name = "Remove", role = "menuitem" }
+until = [{ hides = { name = "Remove", role = "menuitem" } }]
 evidence = [{ check = "S12.734", look = true }]
 
 [[journey]]

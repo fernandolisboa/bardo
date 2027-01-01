@@ -140,6 +140,7 @@ until = [{ shows = { name = "Eleven v4", role = "button" } }]
 do = "Pick Eleven v4"
 click = { name = "Eleven v4", role = "button" }
 until = [{ chosen = { name = "Eleven v4", role = "button" } }]
+evidence = [{ check = "Q853.02" }]
 
 [[journey.step]]
 do = "Open the search"

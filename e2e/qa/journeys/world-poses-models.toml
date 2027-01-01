@@ -8,15 +8,38 @@ id = "poses-models"
 about = "Chooses a model for the sheet, then another look and another character"
 
 [[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “World”"
+not_in = ["pt-BR"]
+type = "World"
+until = [
+    { shows = { name = "World", pt = "Mundo", role = "text", nth = 1 } },
+    { field = { name = "Search or go to…", role = "edit" }, is = "World" },
+]
+
+[[journey.step]]
+do = "Write “Mundo”"
+only_in = ["pt-BR"]
+type = "Mundo"
+until = [
+    { shows = { name = "World", pt = "Mundo", role = "text", nth = 1 } },
+    { field = { name = "Search or go to…", role = "edit" }, is = "Mundo" },
+]
+
+[[journey.step]]
 do = "Open World"
-click = { name = "World", pt = "Mundo", role = "tabitem", nth = 1 }
-until = [{ shows = { starts = "Draw the first pose", pt = "Desenhar a primeira pose", role = "button" } }]
+click = { name = "World", pt = "Mundo", role = "text", nth = 1 }
+until = [{ shows = { starts = "Draw the first pose", pt = "Desenhar a primeira pose", role = "button" } }, { hides = { name = "Search or go to…", role = "edit" } }]
 
 [[journey.step]]
 do = "See the models of a character with no sheet"
 only_the_picture = "the page is rolled there"
 hover = { starts = "Draw the first pose", pt = "Desenhar a primeira pose", role = "button" }
-evidence = [
+evidence = [{ check = "Q869.04", look = true }, 
     { check = "Q828.01", expect = [{ chosen = { name = "Nano Banana 3", role = "button" } }], look = true },
     { check = "Q823.01", expect = [{ chosen = { name = "Nano Banana 3", role = "button" } }], look = true },
 ]

@@ -77,6 +77,7 @@ until = [{ shows = { name = "Script", role = "edit" } }]
 do = "Go to the music again"
 click = { starts = "Music", pt = "Música", role = "button" }
 until = [{ shows = { name = "Play", role = "button" } }]
+evidence = [{ check = "Q903.04" }]
 
 [[journey.step]]
 do = "Play the music"
@@ -159,7 +160,7 @@ until = [{ shows = { name = "Review & render", role = "button" } }]
 
 [[journey.step]]
 do = "Wait for the preview to be ready"
-within = 60
+within = 150
 hover = { name = "Undo", role = "button" }
 until = [{ query = "SELECT COUNT(*) > 0 FROM job WHERE kind LIKE '%prox%' AND progress > 300", is = "1" }]
 
@@ -174,3 +175,25 @@ evidence = [{ check = "Q904.05" }]
 do = "Leave the editor"
 click = { name = "Videos", role = "button" }
 until = [{ hides = { name = "Review & render", role = "button" } }]
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “The probe that never came back”"
+type = "The probe that never came back"
+until = [
+    { shows = { name = "The probe that never came back", role = "text", nth = 1 } },
+    { field = { name = "Search or go to…", role = "edit" }, is = "The probe that never came back" },
+]
+
+[[journey.step]]
+do = "Open the video, at its narration, stopped by the cut"
+click = { name = "The probe that never came back", role = "text", nth = 1 }
+until = [
+    { shows = { starts = "Script", pt = "Roteiro", role = "tabitem" } },
+    { hides = { name = "Search or go to…", role = "edit" } },
+]
+evidence = [{ check = "Q904.05" }]

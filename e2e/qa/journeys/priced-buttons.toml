@@ -37,6 +37,12 @@ until = [{ shows = { name = "Script", role = "edit" } }]
 evidence = [{ check = "Q875.02" }]
 
 [[journey.step]]
+do = "See what another script costs"
+only_the_picture = "the button is lit"
+hover = { starts = "Regenerate", role = "button" }
+evidence = [{ check = "Q875.02" }]
+
+[[journey.step]]
 do = "Open its music"
 click = { starts = "Music", role = "button" }
 until = [{ shows = { starts = "Generate music prompt", role = "button" } }]
@@ -106,7 +112,7 @@ until = [{ shows = { name = "New project…", role = "button" } }]
 [[journey.step]]
 do = "Choose Kitchen Lab"
 click = { name = "Kitchen Lab", role = "radiobutton" }
-until = [{ hides = { name = "New project…", role = "button" } }]
+until = [{ hides = { name = "New project…", role = "button" } }, { query = "SELECT name FROM project ORDER BY opened_at DESC LIMIT 1", is = "Kitchen Lab" }]
 
 [[journey.step]]
 do = "Open the search"
@@ -133,4 +139,52 @@ until = [
 do = "Open its publishing"
 click = { starts = "Publish", role = "tabitem" }
 until = [{ shows = { starts = "Write metadata", role = "button" } }]
+evidence = [{ check = "Q875.02" }]
+
+[[journey.step]]
+do = "Go to the first project"
+click = { name = "Switch project", role = "button" }
+until = [{ shows = { name = "New project…", role = "button" } }]
+
+[[journey.step]]
+do = "Open it"
+click = { name = "Archives", role = "radiobutton" }
+until = [{ query = "SELECT name FROM project ORDER BY opened_at DESC LIMIT 1", is = "Archives" }]
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “The probe that never came back”"
+type = "The probe that never came back"
+until = [
+    { shows = { name = "The probe that never came back", role = "text", nth = 1 } },
+    { field = { name = "Search or go to…", role = "edit" }, is = "The probe that never came back" },
+]
+
+[[journey.step]]
+do = "Open the video"
+click = { name = "The probe that never came back", role = "text", nth = 1 }
+until = [
+    { shows = { starts = "Script", pt = "Roteiro", role = "tabitem" } },
+    { hides = { name = "Search or go to…", role = "edit" } },
+]
+
+[[journey.step]]
+do = "See what its checks cost"
+click = { name = "AI", role = "button" }
+until = [{ shows = { starts = "Check them all again", role = "button" } }]
+evidence = [{ check = "Q875.02" }]
+
+[[journey.step]]
+do = "Open its scenes"
+click = { starts = "Scenes", role = "tabitem" }
+until = [{ shows = { starts = "Plan again", role = "button" } }]
+
+[[journey.step]]
+do = "See what the checks of the scenes cost"
+click = { name = "AI", role = "button" }
+until = [{ shows = { starts = "Check the new pictures", role = "button" } }]
 evidence = [{ check = "Q875.02" }]

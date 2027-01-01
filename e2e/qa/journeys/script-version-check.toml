@@ -3,7 +3,8 @@ seed = "showcase"
 window = { width = 1260, height = 780 }
 prepare = [["save-keys"], ["seed-texts"]]
 cassettes = [
-    "claude-version:3",
+    "claude-version-rough:1",
+    "claude-version:2",
     "claude-dossier-check:9",
     "openai-version-check:1",
     "commons-thumbnail:9",
@@ -104,7 +105,23 @@ do = "Adapt it again with the notes"
 within = 40
 click = { starts = "Write again with these notes", role = "button" }
 until = [{ shows = { name = "Accept new script", role = "button" } }]
-evidence = [{ check = "Q790.08", expect = [{ asked = "claude-version", times = 2 }] }]
+evidence = [{ check = "Q790.08", expect = [{ asked = "claude-version", times = 1 }] }]
+
+[[journey.step]]
+do = "Show its prompt"
+click = { name = "Show prompt", role = "button", nth = 1 }
+until = [{ shows = { name = "Hide prompt", role = "button" } }]
+
+[[journey.step]]
+do = "Roll to the notes it was given"
+only_the_picture = "the page and the two boxes are rolled"
+wheel = { over = { name = "Hide prompt", role = "button" }, notches = -40 }
+evidence = [{ check = "Q790.08" }]
+
+[[journey.step]]
+do = "Hide it again"
+click = { name = "Hide prompt", role = "button" }
+until = [{ hides = { name = "Hide prompt", role = "button" } }]
 
 [[journey.step]]
 do = "Keep the one in use"
@@ -140,3 +157,9 @@ evidence = [
 do = "Hide it"
 click = { name = "Hide prompt", role = "button" }
 until = [{ hides = { name = "Hide prompt", role = "button" } }]
+
+[[journey.step]]
+do = "Read the request whole"
+harness = ["machine", "rows", "{exports}/version-request.txt", "SELECT prompt AS each_request_in_order FROM generation WHERE project_id = (SELECT id FROM video_project WHERE title = 'A sonda que nunca voltou') ORDER BY generated_at, rowid"]
+until = [{ file = "{exports}/version-request.txt", holds = "Mais curto" }]
+evidence = [{ check = "Q854.03", files = ["{exports}/version-request.txt"] }]

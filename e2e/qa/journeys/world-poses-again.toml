@@ -5,6 +5,7 @@ prepare = [["save-keys"], ["seed-world"]]
 cassettes = [
     "figure-rest:1",
     "figure-explain:1",
+    "figure-think:1",
     "figure-rest-small:1",
     "figure-rest-wide:1",
     "figure-explain-small:1",
@@ -40,11 +41,6 @@ only_the_picture = "the price under the ticks changes"
 click = { name = "Pointing", role = "checkbox" }
 
 [[journey.step]]
-do = "Leave out Thinking"
-only_the_picture = "the price under the ticks changes"
-click = { name = "Thinking", role = "checkbox" }
-
-[[journey.step]]
 do = "Draw one pose"
 within = 40
 click = { starts = "Draw the poses", pt = "Desenhar as poses", role = "button" }
@@ -59,6 +55,21 @@ until = [{ shows = { name = "Discard", role = "button" } }]
 do = "Keep it"
 click = { name = "Keep", role = "button" }
 until = [{ hides = { name = "Discard", role = "button" } }]
+
+[[journey.step]]
+do = "Look at the other"
+click = { name = "Thinking: To review", role = "radiobutton" }
+until = [{ shows = { name = "Discard", role = "button" } }]
+
+[[journey.step]]
+do = "Keep it too"
+click = { name = "Keep", role = "button" }
+until = [{ hides = { name = "Discard", role = "button" } }]
+
+[[journey.step]]
+do = "Go back to the first of them"
+click = { name = "Explaining: In use", role = "radiobutton" }
+until = [{ chosen = { name = "Explaining: In use", role = "radiobutton" } }]
 
 [[journey.step]]
 do = "Draw the mouths of both"

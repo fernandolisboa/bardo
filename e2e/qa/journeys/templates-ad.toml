@@ -108,3 +108,9 @@ until = [{ chosen = { name = "Jobs", role = "tabitem", nth = 1 } }]
 evidence = [
     { check = "S12.96", expect = [{ query = "SELECT purpose FROM cost_record ORDER BY rowid DESC LIMIT 1", is = "claims_check" }] },
 ]
+
+[[journey.step]]
+do = "Read what Bardo keeps of the cost"
+harness = ["machine", "rows", "{exports}/claims.txt", "SELECT provider, model, purpose, basis, amount_micros AS millionths_of_a_dollar FROM cost_record WHERE purpose = 'claims_check' ORDER BY at, rowid"]
+until = [{ file = "{exports}/claims.txt", holds = "claims_check" }]
+evidence = [{ check = "S12.96", files = ["{exports}/claims.txt"] }]

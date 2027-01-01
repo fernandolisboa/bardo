@@ -79,6 +79,18 @@ PROBE_PT = {
     ],
 }
 
+# The same with what a check of a version finds: a fact changed, an idiom word by word, and a word left in English.
+PROBE_PT_ROUGH = {
+    "title": "A sonda que nunca voltou",
+    "sentences": [
+        PROBE_PT["sentences"][0],
+        "Em dez anos, ela já tinha cruzado a órbita de Marte.",
+        "Então o sinal cresceu fraco.",
+        "Toda noite, engenheiros tentavam ouvir uma voz vinda do dark.",
+        PROBE_PT["sentences"][4],
+    ],
+}
+
 # A narrator's look: an original character, drawn.
 KEEPER = {
     "declined": "",
@@ -104,9 +116,9 @@ MOON_NOTES = {
 }
 VERSION_NOTES = {
     "findings": [
-        finding(1, "idiom", "minor", "“Slips” was kept as a fall.", "In Portuguese the Moon would be tripping.", "Use “se afasta”."),
-        finding(2, "meaning_changed", "serious", "The year of the landing is another.", "The source says 1969.", "Write 1969."),
-        finding(3, "left_as_was", "minor", "“Laser ranging” stayed in English.", "Nobody here says it so.", "Say what it does."),
+        finding(2, "meaning_changed", "serious", "The year it took became ten.", "The source says the probe crossed it within a year.", "Write “Em um ano”."),
+        finding(3, "idiom", "minor", "“Grew faint” was kept word by word.", "In Portuguese a signal does not grow weak.", "Use “foi sumindo”."),
+        finding(4, "left_as_was", "minor", "“Dark” stayed in English.", "Nobody says it so in Portuguese.", "Write “escuro”."),
     ]
 }
 LAMP_CLAIMS = {
@@ -214,8 +226,10 @@ ANSWERS = [
     ("claude-scene-plan", "claude", "scene plan", MOON_SCENES, 0),
     ("claude-scene-plan-world", "claude", "scene plan", PROBE_SCENES, 0),
     ("claude-music-prompt", "claude", "music prompt", MUSIC, 0),
+    ("claude-music-prompt-slow", "claude", "music prompt", MUSIC_AGAIN, 15_000),
     ("claude-music-prompt-again", "claude", "music prompt", MUSIC_AGAIN, 0),
     ("claude-version", "claude", "version", PROBE_PT, 0),
+    ("claude-version-rough", "claude", "version", PROBE_PT_ROUGH, 0),
     ("claude-version-line", "claude", "version", dict(PROBE_PT, opening_text="Ninguém ouviu ela se calar."), 0),
     ("claude-look-prompt", "claude", "look prompt", KEEPER, 0),
     ("claude-thumbnail", "claude", "thumbnail", THUMBNAIL, 0),

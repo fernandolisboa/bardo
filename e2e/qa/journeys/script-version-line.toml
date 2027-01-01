@@ -93,6 +93,12 @@ until = [{ shows = { name = "Open", role = "button" } }]
 evidence = [{ check = "Q863.06", expect = [{ asked = "claude-version-line" }] }]
 
 [[journey.step]]
+do = "Read what was asked"
+harness = ["machine", "rows", "{exports}/version-request.txt", "SELECT prompt AS each_request_in_order FROM generation WHERE project_id = (SELECT id FROM video_project WHERE title = 'A sonda que nunca voltou') ORDER BY generated_at, rowid"]
+until = [{ file = "{exports}/version-request.txt", holds = "Nobody heard it die" }]
+evidence = [{ check = "Q863.06", files = ["{exports}/version-request.txt"] }]
+
+[[journey.step]]
 do = "Open it"
 click = { name = "Open", role = "button" }
 until = [{ shows = { name = "Script · 53 words", role = "tabitem" } }]

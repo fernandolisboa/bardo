@@ -200,7 +200,7 @@ until = [{ shows = { name = "New project…", role = "button" } }]
 [[journey.step]]
 do = "Choose Archives"
 click = { name = "Archives", role = "radiobutton" }
-until = [{ hides = { name = "New project…", role = "button" } }]
+until = [{ hides = { name = "New project…", role = "button" } }, { query = "SELECT name FROM project ORDER BY opened_at DESC LIMIT 1", is = "Archives" }]
 
 [[journey.step]]
 do = "Open the search"
@@ -240,6 +240,11 @@ until = [{ shows = { name = "Script", role = "edit" } }]
 
 [[journey.step]]
 do = "Type a sentence"
-only_the_picture = "the words are on the page"
+only_the_picture = "the text takes it, and its length is no control"
 type = "Your desk at eleven at night, before and after one lamp. "
+
+[[journey.step]]
+do = "See how far under it is"
+only_the_picture = "the button is lit"
+hover = { name = "Save", role = "button" }
 evidence = [{ check = "Q853.01" }]

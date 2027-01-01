@@ -104,7 +104,7 @@ until = [
 
 [[journey.step]]
 do = "Open who appears"
-click = { starts = "Who appears", pt = "Quem aparece", role = "button" }
+click = { name = "Edit", role = "button", nth = 1 }
 until = [{ shows = { name = "Visual style", role = "combobox" } }]
 
 [[journey.step]]
