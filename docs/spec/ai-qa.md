@@ -234,6 +234,8 @@ The first ticket was a **spike** that settled this on `windows-latest`. Real inp
 - A journey that would spend keeps `every_look = false`: it runs in one look, which moves on with the pass.
 - New lines in a text typed into a field press Enter, as a person would.
 - A journey may change the database between two openings of Bardo (`harness = ["change", …]`), for what only time or an older version leaves behind: a result of any length, a month gone by.
+- What a `real-account` check asks of Bardo itself is a journey as well: a post linked by hand, a channel outside the Partner Program, the curve over the cut. What only the network's own page can say stays with a person.
+- `harness = ["start-over"]` takes Bardo's data away, as on a computer it was never on, so that a package or a settings file is brought into an empty Bardo.
 
 ### Computer use beside the driver
 

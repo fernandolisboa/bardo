@@ -219,6 +219,11 @@ until = [{ chosen = { name = "World", role = "tabitem", nth = 2 } }]
 evidence = [{ check = "S12.491" }]
 
 [[journey.step]]
+do = "Pick the keeper"
+click = { name = "Ilse Varrow", role = "listitem" }
+until = [{ chosen = { name = "Ilse Varrow", role = "listitem" } }]
+
+[[journey.step]]
 do = "Open the menu of the keeper"
 click = { name = "Item actions", role = "button" }
 until = [{ shows = { name = "Delete…", role = "menuitem" } }]

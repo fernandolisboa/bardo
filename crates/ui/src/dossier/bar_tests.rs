@@ -2,7 +2,7 @@
 //! list starts high, confirming leads, and the AI review is a button of
 //! the bar.
 
-use bardo_app::bardo_domain::{EntryState, Stage, UiLanguage, UiStyle};
+use bardo_app::bardo_domain::{EntryState, Mark, Stage, UiLanguage, UiStyle};
 use bardo_app::{BudgetConsent, Control, GuidePlace, Text, TourAnchor};
 use gpui_kit::{Bounds, Entity, Modifiers, Pixels, TestAppContext, point};
 
@@ -259,6 +259,11 @@ fn a_research_that_cannot_start_says_why_beside_its_button(cx: &mut TestAppConte
         panel.update(cx, |panel, cx| {
             panel.tab = DossierTab::Research;
             panel.set_mark(Mark::Fiction, true, window, cx);
+        })
+    });
+    screen.cx.run_until_parked();
+    screen.cx.update(|window, cx| {
+        panel.update(cx, |panel, cx| {
             panel.research(BudgetConsent::Confirmed, window, cx);
             assert!(panel.refused.is_some() && panel.notice.is_none());
             panel.write_bible(BudgetConsent::Confirmed, window, cx);

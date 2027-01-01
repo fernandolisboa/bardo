@@ -76,7 +76,12 @@ wheel = { over = { name = "Sync now", role = "button" }, notches = 60 }
 only_the_picture = "The page rolls back"
 
 [[journey.step]]
-do = "Take its link away"
+do = "Ask to take its link away"
+click = { name = "Unlink", role = "button" }
+until = [{ shows = { name = "Keep", role = "button" } }]
+
+[[journey.step]]
+do = "Take it away"
 click = { name = "Unlink", role = "button" }
 until = [{ shows = { name = "Mark as posted", role = "button" } }]
 

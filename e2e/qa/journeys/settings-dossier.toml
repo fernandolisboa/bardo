@@ -478,7 +478,7 @@ evidence = [{ check = "S12.486" }, { check = "S12.494" }]
 
 [[journey.step]]
 do = "Open the link of Story bible"
-click = { role = "window", at = [0.638, 0.4245] }
+click = { role = "window", at = [0.633, 0.375] }
 until = [{ shows = { name = "Saving fiction to the World", role = "button" } }]
 evidence = [{ check = "S12.486" }]
 
@@ -522,7 +522,7 @@ evidence = [{ check = "S12.494" }]
 
 [[journey.step]]
 do = "Open the link of the Script stage"
-click = { role = "window", at = [0.684, 0.7] }
+click = { role = "window", at = [0.695, 0.645] }
 until = [{ shows = { name = "The claims check", role = "button" } }]
 evidence = [{ check = "S12.494" }]
 
