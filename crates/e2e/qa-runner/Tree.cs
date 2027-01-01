@@ -72,8 +72,11 @@ sealed class Tree : IDisposable
             does.Contains("value") ? Property(of.Value.Value)?.ToString() : null, state, does.ToArray());
     }
 
-    /// Windows says that nobody answered in time in two ways.
-    static bool Late(Exception error) => error is TimeoutException or System.ComponentModel.Win32Exception { NativeErrorCode: 1460 or unchecked((int)0x800705B4) };
+    /// Windows says that nobody answered in time in two ways. FlaUI makes the
+    /// second an error whose number is whatever Windows failed at last, so
+    /// only its words tell.
+    static bool Late(Exception error) => error is TimeoutException
+        || (error is System.ComponentModel.Win32Exception && error.Message.Contains("0x800705B4"));
 
     /// Every element in the window now, in the tree's order. A Bardo that is
     /// busy drawing may not answer the first request in time, and one that
