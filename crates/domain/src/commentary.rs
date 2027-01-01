@@ -10,6 +10,7 @@
 //! What it does on the cut is in `crate::commentary_cut`, and what is
 //! measured of it in `crate::commentary_measures`.
 
+use std::ops::Range;
 use std::sync::Arc;
 use std::time::{Duration, SystemTime};
 
@@ -191,6 +192,29 @@ pub fn held<'a>(tie: &TiedSentence, spoken: &'a [SpokenSentence]) -> Option<&'a 
         .iter()
         .filter(|sentence| said(&sentence.text) == words)
         .min_by_key(|sentence| sentence.place.abs_diff(tie.place))
+}
+
+/// `tie`, made when the full stop of `Dr.` ended a sentence (#1050), as the
+/// sentence of `text` that has its words now. `None` when `text` did not
+/// have it, or has it as it was.
+pub fn moved_tie(text: &str, tie: &TiedSentence) -> Option<TiedSentence> {
+    let words = crate::spoken_words(text);
+    let read = |span: Range<usize>| &text[words[span.start].start..words[span.end - 1].end];
+    let wanted = said(&tie.text);
+    let (place, _) = crate::scene::spans_at_every_stop(text, &words)
+        .into_iter()
+        .enumerate()
+        .filter(|(_, span)| said(read(span.clone())) == wanted)
+        .min_by_key(|(place, _)| place.abs_diff(tie.place))?;
+    let place = *crate::moved_sentences(text).get(place)?;
+    let span = crate::scene::sentence_spans(text, &words)
+        .get(place)?
+        .clone();
+    let moved = TiedSentence {
+        text: one_line(read(span)),
+        place,
+    };
+    (moved != *tie).then_some(moved)
 }
 
 /// The words of `text` as they are compared: letters and digits alone.

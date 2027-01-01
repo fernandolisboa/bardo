@@ -12,6 +12,7 @@ use std::sync::Arc;
 use std::time::{Duration, SystemTime};
 
 use crate::narration::key;
+use crate::sentence_end::ends_sentence;
 use crate::{
     ClipModelRef, ControlVideo, GenerationPresets, JobId, Money, NarrationId, PreflightOverride,
     ProfileId, RepositoryError, TakeAnalysis, TakeMode, TakePrompt, TakeResult, TakeSet, TakeStep,
@@ -268,7 +269,9 @@ impl TakeSource<'_> {
     /// Whether a take may end after word `index` (not the last), and why.
     pub fn cut_after(&self, index: usize) -> Option<CutKind> {
         let (word, next) = (self.words.get(index)?, self.words.get(index + 1)?);
-        if ends_sentence(&self.text[word.text.clone()]) {
+        let said = |word: &WordTiming| &self.text[word.text.clone()];
+        let before = index.checked_sub(1).map(|before| said(&self.words[before]));
+        if ends_sentence(before, said(word), Some(said(next))) {
             Some(CutKind::Sentence)
         } else if next.start.saturating_sub(word.end) >= MIN_TAKE_PAUSE {
             Some(CutKind::Pause)
@@ -317,13 +320,6 @@ impl TakeSource<'_> {
             model: None,
         }
     }
-}
-
-/// Whether a word closes a sentence: it ends in a full stop, question or
-/// exclamation mark or ellipsis, perhaps inside closing quotes or brackets.
-fn ends_sentence(word: &str) -> bool {
-    word.trim_end_matches(['"', '\'', '”', '’', '»', ')', ']'])
-        .ends_with(['.', '!', '?', '…'])
 }
 
 /// Why a take cannot go to a take model as it is.
@@ -1196,16 +1192,6 @@ mod tests {
         assert_eq!(takes.as_slice()[0].words.start, 0);
         assert!(takes.as_slice()[0].words.end > 1);
         assert_eq!(takes.flagged(), 0);
-    }
-
-    #[test]
-    fn sentence_ends_inside_quotes_and_ellipses_count() {
-        for word in ["end.", "end?\"", "end!”", "end…", "(end.)"] {
-            assert!(ends_sentence(word), "{word}");
-        }
-        for word in ["end,", "end;", "1.5", "end"] {
-            assert!(!ends_sentence(word), "{word}");
-        }
     }
 
     #[test]

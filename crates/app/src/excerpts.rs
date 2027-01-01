@@ -13,7 +13,7 @@ use std::time::{Duration, SystemTime};
 use bardo_domain::{
     CommentaryExcerpt, CommentaryExcerptId, ExcerptFootage, ExcerptLimit, ExcerptLimits,
     ExcerptMeasures, ExcerptWarning, KeptTie, MediaAsset, MediaAssetId, MediaRights, Narration,
-    Placing, Purpose, PurposeKind, RepositoryError, SavedTimeline, ScenePlan, ShownClip,
+    Placing, Purpose, PurposeKind, RepositoryError, SavedTimeline, ScenePlan, Sentence, ShownClip,
     ShownExcerpts, ShownPercent, SourceRange, SpokenSentence, TiedSentence, Timeline, UserProfile,
     VideoProjectId, sentences, spoken_sentences,
 };
@@ -312,13 +312,14 @@ fn plays(saved: Option<&SavedTimeline>, id: CommentaryExcerptId) -> bool {
 
 /// The source's excerpts for a version of its video in another language:
 /// each on the copy of its file (`copies`), with its ties on what their
-/// sentences became (`adapted`, one for each of the narration's). A tie to
+/// sentences became (`adapted`, one for each of the narration's `spoken`). A tie to
 /// words the narration no longer has is left out: it has none to follow.
 pub(crate) fn copied_excerpts(
     excerpts: &[CommentaryExcerpt],
     version: VideoProjectId,
     copies: &std::collections::HashMap<MediaAssetId, MediaAssetId>,
     narration: &Narration,
+    spoken: &[Sentence],
     adapted: &[String],
 ) -> Vec<CommentaryExcerpt> {
     let said: Vec<SpokenSentence> = sentences(narration)
@@ -331,6 +332,17 @@ pub(crate) fn copied_excerpts(
             until: sentence.end,
         })
         .collect();
+    // What became of each of those: `spoken` may cut one in several.
+    let became: Vec<String> = sentences(narration)
+        .iter()
+        .map(|sentence| {
+            (spoken.iter().zip(adapted))
+                .filter(|(part, _)| sentence.words.contains(&part.words.start))
+                .flat_map(|(_, text)| text.split_whitespace())
+                .collect::<Vec<_>>()
+                .join(" ")
+        })
+        .collect();
     excerpts
         .iter()
         .filter_map(|excerpt| {
@@ -339,10 +351,10 @@ pub(crate) fn copied_excerpts(
                 .iter()
                 .map(|tie| {
                     let followed = bardo_domain::held(tie, &said)
-                        .and_then(|sentence| Some((sentence.place, adapted.get(sentence.place)?)));
+                        .and_then(|sentence| Some((sentence.place, became.get(sentence.place)?)));
                     match followed {
                         Some((place, text)) => TiedSentence {
-                            text: text.split_whitespace().collect::<Vec<_>>().join(" "),
+                            text: text.clone(),
                             place,
                         },
                         // It stays lost, and says which sentence it was.

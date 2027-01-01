@@ -11,7 +11,7 @@ use std::collections::HashMap;
 use std::ops::Range;
 use std::time::{Duration, SystemTime};
 
-use crate::reading::ends_sentence;
+use crate::reading::{is_marked, sentence_ends_at};
 use crate::source_video::one_line;
 use crate::{
     Confidence, JobId, ProfileId, ReadText, ReadWord, Reason, RepositoryError, Score, SourceRange,
@@ -499,6 +499,16 @@ impl ReadText {
     /// The words in sentences: what one person says up to a full stop, a
     /// long silence or, with no punctuation, a breath.
     pub fn sentences(&self) -> Vec<ReadSentence> {
+        self.sentences_ending(|index| sentence_ends_at(&self.words, index))
+    }
+
+    /// Its sentences as they were cut until #1050, when the full stop of
+    /// `Dr.` ended one.
+    pub fn sentences_at_every_stop(&self) -> Vec<ReadSentence> {
+        self.sentences_ending(|index| is_marked(&self.words[index].text))
+    }
+
+    fn sentences_ending(&self, ends_at: impl Fn(usize) -> bool) -> Vec<ReadSentence> {
         let mut sentences: Vec<ReadSentence> = Vec::new();
         let mut closed = true;
         for (index, word) in self.words.iter().enumerate() {
@@ -518,7 +528,7 @@ impl ReadText {
                     open.words.end = index + 1;
                     open.end = open.end.max(word.end);
                     open.speaker = open.speaker.or(word.speaker);
-                    closed = ends_sentence(&word.text);
+                    closed = ends_at(index);
                     continue;
                 }
             }
@@ -528,7 +538,7 @@ impl ReadText {
                 end: word.end,
                 speaker: word.speaker,
             });
-            closed = ends_sentence(&word.text);
+            closed = ends_at(index);
         }
         sentences
     }

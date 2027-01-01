@@ -6,7 +6,8 @@
 
 use std::ops::Range;
 
-use crate::scene::{ends_sentence, sentence_spans};
+use crate::scene::sentence_spans;
+use crate::sentence_end::{ends_sentence, has_end_mark};
 
 /// A script as its page shows it.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
@@ -21,10 +22,11 @@ pub fn lined_script(text: &str) -> LinedScript {
     let words = crate::spoken_words(text);
     let mut lined = LinedScript::default();
     let mut from = 0;
-    for pair in words.windows(2) {
+    for (index, pair) in words.windows(2).enumerate() {
         let next = pair[1].start;
-        let word = &text[pair[0].clone()];
-        if text[pair[0].end..next].contains('\n') || !ends_sentence(word) || is_title(word) {
+        let before = (index.checked_sub(1)).map(|before| &text[words[before].clone()]);
+        let [word, after] = [&text[pair[0].clone()], &text[pair[1].clone()]];
+        if text[pair[0].end..next].contains('\n') || !ends_sentence(before, word, Some(after)) {
             continue;
         }
         lined.text.push_str(&text[from..next]);
@@ -34,17 +36,6 @@ pub fn lined_script(text: &str) -> LinedScript {
     }
     lined.text.push_str(&text[from..]);
     lined
-}
-
-/// Whether `word` is how somebody is called before their name, as `Dr.`:
-/// its full stop ends no sentence.
-fn is_title(word: &str) -> bool {
-    const TITLES: [&str; 11] = [
-        "dr", "dra", "mr", "mrs", "ms", "prof", "profa", "sr", "sra", "srta", "st",
-    ];
-    word.trim_start_matches(|ch: char| !ch.is_alphanumeric())
-        .strip_suffix('.')
-        .is_some_and(|title| TITLES.contains(&title.to_lowercase().as_str()))
 }
 
 /// The script that `lined` shows: without the `breaks` of the page. One
@@ -88,7 +79,7 @@ fn breaks_off(before: &str, line: &str, breaks: &[usize]) -> bool {
         return false;
     };
     let over = before[..start].rsplit('\n').next().unwrap_or_default();
-    let ends = (line.split_whitespace().next_back()).is_some_and(ends_sentence);
+    let ends = (line.split_whitespace().next_back()).is_some_and(has_end_mark);
     !ends && !over.trim().is_empty() && breaks.binary_search(&start).is_err()
 }
 
@@ -222,10 +213,10 @@ mod tests {
 
     #[test]
     fn a_name_stays_on_the_line_of_its_title() {
-        let text = "Ask Dr. Voss. “Sra. Lima?” She met Mr. Hall on the first. Then left.";
+        let text = "Ask Dr. Voss. “Sra. Lima?” She met J. Hall at 5 p.m. Then she left.";
         assert_eq!(
             lined_script(text).text,
-            "Ask Dr. Voss. \n“Sra. Lima?” \nShe met Mr. Hall on the first. \nThen left."
+            "Ask Dr. Voss. \n“Sra. Lima?” \nShe met J. Hall at 5 p.m. \nThen she left."
         );
     }
 

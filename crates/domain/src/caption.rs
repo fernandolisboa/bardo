@@ -18,6 +18,7 @@ use std::fmt;
 use std::str::FromStr;
 use std::time::Duration;
 
+use crate::sentence_end::ends_sentence;
 use crate::{CaptionTranslation, min_length};
 
 /// How captions look when burned in. Each channel picks one for its new
@@ -232,10 +233,6 @@ fn last_mark(word: &str) -> Option<char> {
         .find(|c| !matches!(c, '"' | '\'' | '”' | '’' | '»' | ')' | ']'))
 }
 
-pub(crate) fn ends_sentence(word: &str) -> bool {
-    matches!(last_mark(word), Some('.' | '!' | '?' | '…'))
-}
-
 fn ends_clause(word: &str) -> bool {
     matches!(last_mark(word), Some(',' | ';' | ':' | '–' | '—'))
 }
@@ -251,11 +248,14 @@ pub fn caption_lines<'a>(
 ) -> Vec<Caption> {
     let mut lines = Vec::new();
     let mut line: Option<(Caption, usize)> = None;
-    for (word, start, end) in words {
-        let word = word.trim();
-        if word.is_empty() {
-            continue;
-        }
+    let mut words = (words.into_iter())
+        .map(|(word, start, end)| (word.trim(), start, end))
+        .filter(|(word, ..)| !word.is_empty())
+        .peekable();
+    let mut before = None;
+    while let Some((word, start, end)) = words.next() {
+        let next = words.peek().map(|(next, ..)| *next);
+        let ends = ends_sentence(before.replace(word), word, next);
         let length = word.chars().count();
         if let Some((caption, chars)) = &line {
             let too_long = chars + 1 + length > rules.max_chars;
@@ -281,7 +281,7 @@ pub fn caption_lines<'a>(
                 length,
             ),
         };
-        if ends_sentence(word) || (ends_clause(word) && chars * 2 >= rules.max_chars) {
+        if ends || (ends_clause(word) && chars * 2 >= rules.max_chars) {
             lines.push(caption);
         } else {
             line = Some((caption, chars));
@@ -522,6 +522,12 @@ mod tests {
         // A slow word starts a line of its own.
         let words = [("slow", ms(0), ms(1_500)), ("then", ms(1_600), ms(1_800))];
         assert_eq!(texts(&caption_lines(words, rules)), ["slow", "then"]);
+    }
+
+    #[test]
+    fn a_title_does_not_end_a_line() {
+        let lines = caption_lines(timed("Ask Dr. Voss. She knows."), LINE_RULES);
+        assert_eq!(texts(&lines), ["Ask Dr. Voss.", "She knows."]);
     }
 
     #[test]

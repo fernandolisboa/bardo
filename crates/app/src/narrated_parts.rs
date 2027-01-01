@@ -1366,6 +1366,15 @@ impl PartPayload {
 
 /// What is said in `ranges`, in sentences.
 pub(crate) fn sentences_in(words: &[ReadWord], ranges: &[SourceRange]) -> Vec<String> {
+    said_in(words, ranges, ReadText::sentences)
+}
+
+/// What is said in `ranges`, in sentences as `cut` has them.
+pub(crate) fn said_in(
+    words: &[ReadWord],
+    ranges: &[SourceRange],
+    cut: fn(&ReadText) -> Vec<bardo_domain::ReadSentence>,
+) -> Vec<String> {
     let text = ReadText {
         words: words
             .iter()
@@ -1378,7 +1387,7 @@ pub(crate) fn sentences_in(words: &[ReadWord], ranges: &[SourceRange]) -> Vec<St
             .collect(),
         ..ReadText::default()
     };
-    text.sentences()
+    cut(&text)
         .into_iter()
         .map(|sentence| {
             text.words[sentence.words]

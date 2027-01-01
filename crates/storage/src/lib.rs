@@ -42,6 +42,7 @@ mod media_pool;
 mod media_rights;
 mod migrations;
 mod miniatures;
+mod moved_sentences;
 mod narrated_part;
 mod narration;
 mod network_account;
