@@ -69,4 +69,4 @@ The scores compare niches in the same market and of the same length of video. Th
 <a id="next"></a>
 ## Next step
 
-**Suggest ideas**, on a niche's card, opens [Ideas](bardo:go/themes) with the channel and that niche picked. It starts nothing: there, **Suggest ideas** asks Claude for video ideas and the decision engine ranks them for your channel. See [Ideas and ranking](themes-ranking.md). Once every niche of the list has numbers less than a week old, it is highlighted on the best one, since running the research again would bring nothing new.
+**Suggest ideas**, on a niche's card, opens [Ideas](bardo:go/themes) with the channel and that niche picked. It starts nothing: there, **Suggest ideas** asks the text model for video ideas and the decision engine ranks them for your channel. See [Ideas and ranking](themes-ranking.md). Once every niche of the list has numbers less than a week old, it is highlighted on the best one, since running the research again would bring nothing new.

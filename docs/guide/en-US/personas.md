@@ -32,7 +32,7 @@ A provider that can't be reached says so under its heading; the others still lis
 <a id="style"></a>
 ## Tone and script style
 
-**Tone** says how the narrator sounds ("sober, measured, no hype"), and **Script style** how scripts are written for them: structure, sentence length, hooks. Claude reads both whenever it writes a script for a video this narrator narrates.
+**Tone** says how the narrator sounds ("sober, measured, no hype"), and **Script style** how scripts are written for them: structure, sentence length, hooks. The text model reads both whenever it writes a script for a video this narrator narrates.
 
 <a id="presets"></a>
 ## Generation presets
@@ -66,7 +66,7 @@ Tick **Realistic synthetic voice or clone of a real person** when the voice soun
 
 The look is the character this narrator appears as in performed clips. A narrator with no look cannot perform. There are two kinds:
 
-- **Drawn**: describe the character under **Describe the character** and choose **Draw**. Claude writes an image prompt from your description with the [look prompt template](templates.md), for an original adult character only: it declines a real, identifiable person, a child or a copyrighted character and says why, even if the template was edited. Nano Banana then draws it in a tall 2:3 frame. Both calls are estimated before you start and recorded in [Costs](costs.md). The drawing waits for review under **New drawing to review**: **Keep this look** makes it the look, **Discard** drops it, and **Draw again** replaces it with a new one. You need Claude and Gemini keys ([Your API keys](api-keys.md#providers)).
+- **Drawn**: describe the character under **Describe the character** and choose **Draw**. The text model writes an image prompt from your description with the [look prompt template](templates.md), for an original adult character only: it declines a real, identifiable person, a child or a copyrighted character and says why, even if the template was edited. The picture model (Nano Banana by default) then draws it in a tall 2:3 frame. Both calls are estimated before you start and recorded in [Costs](costs.md). The drawing waits for review under **New drawing to review**: **Keep this look** makes it the look, **Discard** drops it, and **Draw again** replaces it with a new one. You need a key for the text model and one for the picture model ([Your API keys](api-keys.md#providers)).
 - **Photo of you**: **Import a photo of me…** takes a PNG or JPEG of you alone, from the waist up, facing the camera on a plain background, 300 to 6,000 px a side and at most 10 MB. Tick **This photo shows me, and only me** first. It becomes the look at once, and it never leaves in a package.
 
 **Realistic look** is always ticked for a photo of you, and ticked for a photoreal drawing: videos where a realistic look performs need the networks' altered or synthetic content label. **Remove look** deletes it after asking; a drawn look costs a new drawing to get back. Changes in this section save at once, without **Save changes**. A narrator imported from a package with a drawn look brings it as a drawing to review.

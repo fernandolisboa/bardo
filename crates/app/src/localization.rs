@@ -900,10 +900,10 @@ impl LocalizationHandler {
             }
         };
         let saved = (|| -> Result<bool, JobFailure> {
-            let adapted: Adapted =
-                serde_json::from_str(&generated.text).map_err(|e| not_usable(&e.to_string()))?;
-            let adaptation =
-                join_adapted(&adapted.sentences, &gaps).map_err(|e| not_usable(&e.to_string()))?;
+            let adapted: Adapted = serde_json::from_str(&generated.text)
+                .map_err(|e| not_usable(generated.provider, &e.to_string()))?;
+            let adaptation = join_adapted(&adapted.sentences, &gaps)
+                .map_err(|e| not_usable(generated.provider, &e.to_string()))?;
             let angle = match source.theme {
                 Some(theme) => self
                     .themes
@@ -921,7 +921,12 @@ impl LocalizationHandler {
             };
             let idea = ThemeIdea::new(&adapted.title, &angle)
                 .or_else(|_| ThemeIdea::new(&adapted.title, ""))
-                .map_err(|e| not_usable(&format!("the title is not usable ({e:?})")))?;
+                .map_err(|e| {
+                    not_usable(
+                        generated.provider,
+                        &format!("the title is not usable ({e:?})"),
+                    )
+                })?;
             if should_stop() {
                 return Ok(false);
             }
@@ -965,8 +970,12 @@ impl LocalizationHandler {
                 job: Some(job),
             };
             let script = Script::first(
-                GeneratedScript::new(generation)
-                    .map_err(|e| not_usable(&format!("the script is not usable ({e:?})")))?,
+                GeneratedScript::new(generation).map_err(|e| {
+                    not_usable(
+                        generated.provider,
+                        &format!("the script is not usable ({e:?})"),
+                    )
+                })?,
                 now,
             );
 
@@ -1280,10 +1289,10 @@ impl LocalizationHandler {
             .and_then(|project| project.channel);
         let generated = self.ask(payload, job, channel, Some(project), stop)?;
         self.bill(CostRecordId::new(), &generated, job, channel, Some(project));
-        let adapted: Adapted =
-            serde_json::from_str(&generated.text).map_err(|e| not_usable(&e.to_string()))?;
-        let adaptation =
-            join_adapted(&adapted.sentences, &gaps).map_err(|e| not_usable(&e.to_string()))?;
+        let adapted: Adapted = serde_json::from_str(&generated.text)
+            .map_err(|e| not_usable(generated.provider, &e.to_string()))?;
+        let adaptation = join_adapted(&adapted.sentences, &gaps)
+            .map_err(|e| not_usable(generated.provider, &e.to_string()))?;
         let now = SystemTime::now();
         let generation = Generation {
             id: GenerationId::new(),
@@ -1300,8 +1309,12 @@ impl LocalizationHandler {
             job: Some(job),
         };
         let id = generation.id;
-        let generated = GeneratedScript::new(generation)
-            .map_err(|e| not_usable(&format!("the script is not usable ({e:?})")))?;
+        let generated = GeneratedScript::new(generation).map_err(|e| {
+            not_usable(
+                generated.provider,
+                &format!("the script is not usable ({e:?})"),
+            )
+        })?;
         // Read again: the user may have edited the script meanwhile.
         let script = match self.scripts.script(project).map_err(unexpected)? {
             Some(mut script) => {
@@ -1319,12 +1332,9 @@ impl LocalizationHandler {
     }
 }
 
-/// Claude's adaptation cannot be used.
-fn not_usable(detail: &str) -> JobFailure {
-    JobFailure::new(
-        JobFailureKind::UnexpectedAnswer,
-        format!("the adaptation is not usable ({detail})"),
-    )
+/// The adaptation `by` wrote cannot be used.
+fn not_usable(by: Provider, detail: &str) -> JobFailure {
+    crate::text_choice::unusable(Some(by), format!("the adaptation is not usable ({detail})"))
 }
 
 impl Bardo {

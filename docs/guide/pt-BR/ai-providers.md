@@ -25,6 +25,8 @@ Um provedor cuja chave ainda não foi salva não pode ser escolhido; o campo diz
 
 Os modelos de texto do Bardo foram afinados no Claude. Outro provedor escreve a partir dos mesmos modelos, então leia o que ele escreve antes de seguir em cima disso.
 
+Os textos na tela dizem quem escreve agora, inclusive quando o vídeo tem a própria escolha; este guia diz *o modelo de texto*.
+
 Um [canal](channels.md#defaults) pode escolher o seu próprio modelo de texto, e um [vídeo](projects.md#models) também, inclusive o do Claude. Uma tarefa desse vídeo é então escrita, calculada e registrada com ele. Ideias de vídeo, ângulos de anúncio, pesquisa e o Pergunte ao Bardo ficam com a escolha feita aqui.
 
 <a id="model"></a>

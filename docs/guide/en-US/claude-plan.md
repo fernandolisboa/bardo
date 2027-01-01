@@ -6,7 +6,7 @@ group: getting-started
 
 # Use your Claude plan
 
-Bardo writes all its text with Claude: video ideas, scripts, scene plans, the scene chat, research and the answers of Ask Bardo. By default that text is paid in dollars from your [Claude key](api-keys.md#providers). If you pay for a Claude plan (Pro, Max or Ultra), its usage can pay for that text instead: Bardo then writes through **Claude Code**, Anthropic's command-line program, installed and signed in on this computer by you. Bardo never signs in for you and never touches that sign-in: it finds the program, checks it, and runs it as you would in a terminal.
+With Claude as the [text model](ai-providers.md#text), as it is until you pick another, Bardo writes all its text with it: video ideas, scripts, scene plans, the scene chat, research and the answers of Ask Bardo. By default that text is paid in dollars from your [Claude key](api-keys.md#providers). If you pay for a Claude plan (Pro, Max or Ultra), its usage can pay for that text instead: Bardo then writes through **Claude Code**, Anthropic's command-line program, installed and signed in on this computer by you. Bardo never signs in for you and never touches that sign-in: it finds the program, checks it, and runs it as you would in a terminal.
 
 Set up and check Claude Code below, then choose the plan as the [Claude route](#route). Until you do, your key keeps paying.
 

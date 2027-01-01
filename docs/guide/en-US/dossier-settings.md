@@ -23,7 +23,7 @@ The channels whose [Dossier research depth](channels.md#defaults) is not **As in
 <a id="sent"></a>
 ## What a research sends
 
-What each run sends to Anthropic's Claude, with the Claude key (the project's own, when it has one), and what it never sends, as the [privacy policy](privacy.md#shared) says.
+What each run sends to who researches on the web, with that provider's key (the project's own, when it has one), and what it never sends, as the [privacy policy](privacy.md#shared) says.
 
 <a id="index-leads"></a>
 ## Index leads

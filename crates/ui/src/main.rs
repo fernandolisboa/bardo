@@ -151,6 +151,8 @@ mod variety;
 mod views_chart;
 mod who_appears;
 #[cfg(test)]
+mod who_writes_tests;
+#[cfg(test)]
 mod wide_tests;
 mod world;
 

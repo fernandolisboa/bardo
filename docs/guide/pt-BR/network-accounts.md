@@ -32,7 +32,7 @@ Os renders fazem um arquivo por conta, e a etapa [Publicação](bardo:go/videos/
 - **Tags**: as tags com que todo post começa, uma por linha ou separadas por vírgula, sem #. Redes que usam hashtags as recebem na legenda.
 - **Rodapé da descrição**: links, créditos ou um convite para seguir, adicionados ao fim de toda descrição ou legenda.
 
-O Claude escreve o título, a descrição e as tags de cada post a partir desses padrões, e você edita o resultado na etapa Publicação. Veja [Metadados e seus limites](uploading.md#metadata).
+O modelo de texto escreve o título, a descrição e as tags de cada post a partir desses padrões, e você edita o resultado na etapa Publicação. Veja [Metadados e seus limites](uploading.md#metadata).
 
 <a id="preset"></a>
 ## Preset de render

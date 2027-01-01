@@ -853,7 +853,7 @@ impl TextGenerator for RoutedText {
         {
             let provider = gone.provider().provider();
             let gone = gone.model();
-            let why = if crate::text_choice::checking_now() {
+            let failure = not_sent(if crate::text_choice::checking_now() {
                 format!(
                     "the model of the AI checks, {gone}, is no longer offered; nothing was sent: choose another under AI checks for the video, its channel or in Settings, then run it again"
                 )
@@ -861,8 +861,8 @@ impl TextGenerator for RoutedText {
                 format!(
                     "the text model {gone} is no longer offered; nothing was sent: choose another for the video or its channel, then run it again"
                 )
-            };
-            return Err(not_sent(why).by(provider));
+            });
+            return Err(failure.by(provider));
         }
         let chosen = self.route.choice.text();
         if chosen != TextProvider::Claude {

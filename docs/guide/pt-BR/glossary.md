@@ -52,9 +52,9 @@ As palavras que o Bardo usa, em termos simples.
 
 **Modelo**: as instruções que o Bardo manda para a IA escrever um tipo de texto (o roteiro, os prompts de imagem, os textos dos posts). Salvar uma mudança cria uma versão nova, e as antigas continuam legíveis.
 
-**Roteiro**: o que o narrador fala. O Claude escreve, e você edita como quiser.
+**Roteiro**: o que o narrador fala. O modelo de texto escreve, e você edita como quiser.
 
-**Versão**: o mesmo vídeo feito de novo para um canal em outro idioma ou país: roteiro adaptado pelo Claude, cenas e corte trazidos do original, narração, legendas e metadados próprios.
+**Versão**: o mesmo vídeo feito de novo para um canal em outro idioma ou país: roteiro adaptado pelo modelo de texto, cenas e corte trazidos do original, narração, legendas e metadados próprios.
 
 **Narração**: o roteiro lido em voz alta pelo narrador do projeto, com o tempo de cada palavra. Se o roteiro muda, ela fica desatualizada.
 
@@ -74,7 +74,7 @@ As palavras que o Bardo usa, em termos simples.
 
 **Modelo de tomada**: o modelo que faz o narrador interpretar uma tomada a partir do vídeo de controle e da aparência do narrador, como o Kling 3.0 Motion Control pelo Higgsfield ou o Seedance 2.5 Video Edit pelo Higgsfield ou direto do BytePlus ModelArk. Definido por canal, mudável por tomada; ele decide em quais modos uma tomada pode estar.
 
-**Prompt da tomada**: o que um modelo de tomada recebe sobre uma tomada: a aparência, o cenário e a interpretação. O Claude o escreve a partir do modelo de texto **Prompt da tomada** (veja Modelos), e você o edita.
+**Prompt da tomada**: o que um modelo de tomada recebe sobre uma tomada: a aparência, o cenário e a interpretação. O modelo de texto o escreve a partir do modelo de prompt **Prompt da tomada** (veja Modelos), e você o edita.
 
 **Clipe interpretado**: a versão final de uma tomada, feita pelo modelo de tomada, revisada e usada: ela entra na mídia do projeto, de onde vai para o corte em sincronia com a narração da tomada. Os rascunhos, quando o modelo os faz, vêm antes e são aprovados antes da versão final.
 
@@ -132,11 +132,13 @@ As palavras que o Bardo usa, em termos simples.
 
 **Prompt de movimento**: como a imagem da cena se move no clipe: o assunto, a ação, a câmera.
 
+**Modelo de texto**: o modelo que escreve os textos do Bardo: ideias, roteiros, planos de cenas, prompts e textos de post. É o Claude até você escolher outro em [Quem faz o trabalho](ai-providers.md#text), e um canal ou um vídeo pode ter o seu. Os textos na tela dizem quem escreve. Quem pesquisa na web é uma escolha à parte, o **modelo de pesquisa**.
+
 **Modelo de vídeo**: o modelo que faz os clipes, como o Kling (pela Higgsfield, pelo plano Higgsfield ou direto do Kling) ou o Gemini Omni Flash pelo Gemini. Definido por canal e trocável por cena.
 
 **Geração**: o registro de como algo foi feito: provedor, modelo, prompt e versão do modelo de instruções. Editar o resultado não muda esse registro.
 
-**Prompt de música**: um prompt que o Claude escreve para a música do vídeo. O ElevenLabs Music compõe uma faixa a partir dele no Bardo, ou você o usa na sua ferramenta e importa a faixa.
+**Prompt de música**: um prompt que o modelo de texto escreve para a música do vídeo. O ElevenLabs Music compõe uma faixa a partir dele no Bardo, ou você o usa na sua ferramenta e importa a faixa.
 
 **Faixa gerada**: uma faixa de música que o ElevenLabs Music compôs para o projeto. Ela espera revisão até você usar ou descartar.
 

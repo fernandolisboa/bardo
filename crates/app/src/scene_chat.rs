@@ -16,6 +16,7 @@
 //! cancel or a close never pays for it twice (ADR-0036). One reply is
 //! written at a time per scene (`Work::SceneChat`).
 
+use std::collections::HashMap;
 use std::sync::Arc;
 use std::time::{Duration, SystemTime};
 
@@ -237,6 +238,9 @@ pub struct ChatLine {
     pub message: SceneChatMessage,
     /// Where the option the user applied stands.
     pub applied: Option<AppliedState>,
+    /// Who wrote a reply, as Costs recorded its job; `None` for a request,
+    /// and for a reply with no record left.
+    pub by: Option<bardo_domain::TextProvider>,
     /// Whether its options still apply: proposed for the scene's current
     /// image (and clip), and not used already.
     pub applies: bool,
@@ -740,12 +744,13 @@ impl AskedAbout<'_> {
 
 /// The reply Claude's answer makes for what the request `asked` about.
 /// Options for another target than the request's are left out.
-fn reply_of(text: &str, asked: &AskedAbout) -> Result<(String, ChatReply), JobFailure> {
+fn reply_of(
+    text: &str,
+    by: Provider,
+    asked: &AskedAbout,
+) -> Result<(String, ChatReply), JobFailure> {
     let unusable = |why: String| {
-        JobFailure::new(
-            JobFailureKind::UnexpectedAnswer,
-            format!("the reply is not usable ({why})"),
-        )
+        crate::text_choice::unusable(Some(by), format!("the reply is not usable ({why})"))
     };
     let answer: Answer = serde_json::from_str(text).map_err(|error| unusable(error.to_string()))?;
     let reply_text = cut(&answer.reply, MAX_REPLY_CHARS);
@@ -962,9 +967,7 @@ impl JobHandler for SceneChatHandler {
             target: ChatTarget::from_code(&payload.target).unwrap_or(ChatTarget::Image),
             guide: payload.guide.as_deref(),
         };
-        let (text, reply) = match reply_of(&generated.text, &asked)
-            .map_err(crate::text_choice::written_by(generated.provider))
-        {
+        let (text, reply) = match reply_of(&generated.text, generated.provider, &asked) {
             Ok(reply) => reply,
             Err(failure) => {
                 // Asked again on a retry rather than failing on it for good.
@@ -1360,9 +1363,21 @@ impl Bardo {
                 }
                 _ => AppliedState::Ended,
             };
-        let lines = self
-            .scene_chats
-            .scene_chat(plan.id, index)?
+        let messages = self.scene_chats.scene_chat(plan.id, index)?;
+        let wrote: HashMap<JobId, bardo_domain::TextProvider> = if messages.is_empty() {
+            HashMap::new()
+        } else {
+            self.cost_book
+                .costs
+                .project_costs(project)?
+                .into_iter()
+                .filter(|record| record.purpose == CostPurpose::SceneChat)
+                .filter_map(|record| {
+                    Some((record.job?, crate::text_choice::text_of(record.provider)?))
+                })
+                .collect()
+        };
+        let lines = messages
             .into_iter()
             .map(|message| {
                 let kind = message.proposal().and_then(|proposal| {
@@ -1433,7 +1448,12 @@ impl Bardo {
                                 | AppliedState::ClipReview
                         )
                     );
+                let by = message
+                    .job
+                    .filter(|_| !message.is_request())
+                    .and_then(|job| wrote.get(&job).copied());
                 ChatLine {
+                    by,
                     message,
                     applied,
                     applies,

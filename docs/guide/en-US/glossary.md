@@ -52,9 +52,9 @@ The words Bardo uses, in plain terms.
 
 **Template**: the instructions Bardo sends the AI for one kind of text (the script, the image prompts, the post texts). Saving a change makes a new version; old ones stay readable.
 
-**Script**: what the narrator says. Claude writes it, and you edit it as you like.
+**Script**: what the narrator says. The text model writes it, and you edit it as you like.
 
-**Version**: the same video made again for a channel in another language or country: its script adapted by Claude, its scenes and cut carried over from the original, its own narration, captions and metadata.
+**Version**: the same video made again for a channel in another language or country: its script adapted by the text model, its scenes and cut carried over from the original, its own narration, captions and metadata.
 
 **Narration**: the script read aloud by the project's narrator, with the timing of every word. A changed script makes it out of date.
 
@@ -74,7 +74,7 @@ The words Bardo uses, in plain terms.
 
 **Take model**: the model that makes the narrator perform a take from its control video and the narrator's look, such as Kling 3.0 Motion Control through Higgsfield or Seedance 2.5 Video Edit through Higgsfield or straight from BytePlus ModelArk. Set per channel, changeable per take; it decides which modes a take can be in.
 
-**Take prompt**: what a take model is told about a take: the look, the set and the delivery. Claude writes it from a template, and you edit it.
+**Take prompt**: what a take model is told about a take: the look, the set and the delivery. The text model writes it from a template, and you edit it.
 
 **Performed clip**: a take's final, made by its take model, reviewed and used: it joins the project's media, where it goes on the cut in sync with its take's narration. Drafts, where the model makes them, come first and are approved before the final.
 
@@ -134,11 +134,13 @@ alone, filmed by a browser on your computer and checked on its frames
 
 **Motion prompt**: how a scene's image moves in its clip: subject, action, camera.
 
+**Text model**: the model that writes Bardo's text: ideas, scripts, scene plans, prompts and post texts. It is Claude until you pick another under [Who does the work](ai-providers.md#text), and a channel or a video can have its own. The texts on screen name who writes. Who researches on the web is a choice of its own, the **research model**.
+
 **Video model**: the model that makes clips, such as Kling (through Higgsfield, the Higgsfield plan or straight from Kling) or Gemini Omni Flash through Gemini. Set per channel, changeable per scene.
 
 **Generation**: the record of how something was made: provider, model, prompt and template version. Editing the result leaves it as it was.
 
-**Music prompt**: a prompt Claude writes for the video's music. ElevenLabs Music composes a track from it in Bardo, or you use it in your own tool and import the track.
+**Music prompt**: a prompt the text model writes for the video's music. ElevenLabs Music composes a track from it in Bardo, or you use it in your own tool and import the track.
 
 **Generated track**: a music track ElevenLabs Music composed for the project. It waits for review until you use or discard it.
 

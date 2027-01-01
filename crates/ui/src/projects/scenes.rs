@@ -1058,7 +1058,13 @@ impl ProjectsScreen {
                 Text::PlanScenesHint,
                 &[("n", &view.template.number.to_string())],
             )),
-            (Some(_), Some(_)) => tr(bardo, Text::SceneImagesHint),
+            (Some(_), Some(_)) => {
+                let (pictures, biller) = bardo.picture_maker(self.project);
+                SharedString::from(bardo.text_with(
+                    Text::SceneImagesHint,
+                    &[("pictures", &pictures), ("provider", biller)],
+                ))
+            }
         };
         // The one that leads goes last, at the bar's end.
         let mut actions: Vec<Action> = compose_action

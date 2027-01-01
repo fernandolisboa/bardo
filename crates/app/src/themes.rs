@@ -781,15 +781,12 @@ fn proposal_request(
 /// `SUGGESTIONS_PER_RUN`.
 fn usable_ideas(
     text: &str,
+    by: Provider,
     existing: &[Theme],
     past: Option<&PastFacts>,
 ) -> Result<Vec<ThemeIdea>, JobFailure> {
-    let proposals: Proposals = serde_json::from_str(text).map_err(|e| {
-        JobFailure::new(
-            JobFailureKind::UnexpectedAnswer,
-            format!("unreadable ideas: {e}"),
-        )
-    })?;
+    let proposals: Proposals = serde_json::from_str(text)
+        .map_err(|e| crate::text_choice::unusable(Some(by), format!("unreadable ideas: {e}")))?;
     let mut ideas: Vec<ThemeIdea> = Vec::new();
     for proposal in proposals.themes {
         // A first line that is not usable costs the line, not the idea.
@@ -813,8 +810,8 @@ fn usable_ideas(
     }
     ideas.truncate(SUGGESTIONS_PER_RUN);
     if ideas.is_empty() {
-        return Err(JobFailure::new(
-            JobFailureKind::UnexpectedAnswer,
+        return Err(crate::text_choice::unusable(
+            Some(by),
             "no usable idea in the answer",
         ));
     }
@@ -1042,8 +1039,7 @@ impl ThemeHandler {
             Some(channel),
             None,
         );
-        let ideas = usable_ideas(&generated.text, &existing, past)
-            .map_err(crate::text_choice::written_by(generated.provider))?;
+        let ideas = usable_ideas(&generated.text, generated.provider, &existing, past)?;
 
         let now = SystemTime::now();
         let themes: Vec<Theme> = ideas
@@ -3621,7 +3617,7 @@ mod tests {
         let past = ThemePayload::parse(job.payload()).unwrap().brief.past;
         let answer = r#"{"themes":[{"title":"The moon \"Hoaxes\"","angle":""},
             {"title":"moon \"Hoaxes\"","angle":""}]}"#;
-        let ideas = usable_ideas(answer, &[], past.as_ref()).unwrap();
+        let ideas = usable_ideas(answer, Provider::Claude, &[], past.as_ref()).unwrap();
         assert_eq!(ideas.len(), 1);
         assert_eq!(ideas[0].title(), "The moon \"Hoaxes\"");
     }

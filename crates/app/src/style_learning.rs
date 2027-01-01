@@ -919,7 +919,7 @@ impl StyleLearningHandler {
         };
         // Taken in even when a stop was asked meanwhile: it was paid for,
         // and pending text reaches no prompt until the user accepts it.
-        let written = read_written(&answer)?;
+        let written = read_written(&answer, None)?;
         let now = SystemTime::now();
         // Read again: the user may have saved the style meanwhile.
         let current = self
@@ -999,7 +999,7 @@ impl StyleLearningHandler {
         };
         // Kept only once it reads as a style: an answer that does not
         // would fail every later attempt the same way.
-        read_written(&answer)?;
+        read_written(&answer, Some(generated.provider))?;
         Ok(answer)
     }
 
@@ -1437,13 +1437,12 @@ fn writing_failed(failure: &ProviderFailure) -> JobFailure {
 }
 
 /// The writing an answer holds, or why it is not a style.
-fn read_written(answer: &SavedAnswer) -> Result<WrittenStyle, JobFailure> {
-    WrittenStyle::read(&answer.text).map_err(|why| {
-        JobFailure::new(
-            JobFailureKind::UnexpectedAnswer,
-            format!("the style is not usable ({why})"),
-        )
-    })
+fn read_written(
+    answer: &SavedAnswer,
+    by: Option<bardo_domain::Provider>,
+) -> Result<WrittenStyle, JobFailure> {
+    WrittenStyle::read(&answer.text)
+        .map_err(|why| crate::text_choice::unusable(by, format!("the style is not usable ({why})")))
 }
 
 /// A failed sidecar run as the job reports it.
