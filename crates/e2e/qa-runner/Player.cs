@@ -511,8 +511,9 @@ sealed class Player(Run run, Stage stage, string evidenceTo, string harnessTo)
         return note;
     }
 
-    /// What is in the tree and how it stands, wherever it is.
-    HashSet<string> Standing() => Seen().All().Select(node => $"{node.Type} “{node.Name}” {node.Value} {node.State}")
+    /// What is in the tree and how it stands, wherever it is. A tooltip comes
+    /// and goes with the pointer alone.
+    HashSet<string> Standing() => Seen().All().Where(node => node.Type != "ToolTip").Select(node => $"{node.Type} “{node.Name}” {node.Value} {node.State}")
         .GroupBy(said => said).SelectMany(alike => alike.Select((said, n) => $"{said} ({n + 1})")).ToHashSet();
 
     /// The step's action; what lies over its target, when something does.

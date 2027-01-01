@@ -160,13 +160,13 @@ do = "Mark it as posted"
 click = { name = "Mark as posted", role = "button" }
 until = [{ shows = { name = "Unlink", role = "button" } }]
 within = 30
-evidence = [{ check = "S11.06" }, { check = "S12.780" }]
+evidence = [{ check = "S11.06" }, { check = "S12.780" }, { check = "S11.09" }]
 
 [[journey.step]]
-do = "Show where viewers leave"
-hover = { name = "Show in editor", role = "button" }
-only_the_picture = "The page rolls to it"
-evidence = [{ check = "S11.40" }, { check = "S12.780" }]
+do = "Show its numbers"
+wheel = { over = { name = "Unlink", role = "button" }, notches = -60 }
+only_the_picture = "The page rolls to them"
+evidence = [{ check = "S11.07" }, { check = "S11.09" }, { check = "S11.40" }, { check = "S12.780" }]
 
 [[journey.step]]
 do = "Open the help"
@@ -202,7 +202,18 @@ do = "Press Show in editor"
 click = { name = "Show in editor", role = "button" }
 until = [{ chosen = { name = "Retention", role = "button" } }]
 within = 30
-evidence = [{ check = "S11.40" }]
+evidence = [{ check = "S11.40" }, { check = "S11.35" }]
+
+[[journey.step]]
+do = "Move the playhead away"
+press = "end"
+only_the_picture = "The playhead is at the end"
+
+[[journey.step]]
+do = "Click the drop in the list"
+click = { name = "1. 0:00–0:01", role = "radiobutton" }
+only_the_picture = "The playhead is at its start, and it is outlined"
+evidence = [{ check = "S11.35" }]
 
 [[journey.step]]
 do = "Turn the cut suggestions on"
@@ -217,10 +228,56 @@ until = [{ chosen = { name = "Retention", role = "button" } }]
 evidence = [{ check = "S11.36" }]
 
 [[journey.step]]
+do = "Leave the editor"
+click = { name = "Videos", role = "button", nth = 1 }
+until = [{ hides = { name = "Undo", role = "button" } }]
+
+[[journey.step]]
+do = "Open Performance"
+click = { name = "Performance", role = "tabitem" }
+until = [{ chosen = { name = "Performance", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Pick “The probe that never came back”"
+click = { name = "The probe that never came back", role = "listitem", nth = 1 }
+until = [{ chosen = { name = "The probe that never came back", role = "listitem", nth = 1 } }]
+evidence = [{ check = "S11.38" }]
+
+[[journey.step]]
+do = "Show where its viewers leave"
+hover = { name = "Show in editor", role = "button" }
+only_the_picture = "The page rolls to it"
+evidence = [{ check = "S11.38" }]
+
+[[journey.step]]
+do = "Press Show in editor there"
+click = { name = "Show in editor", role = "button" }
+until = [{ chosen = { name = "Retention", role = "button" } }]
+within = 30
+evidence = [{ check = "S11.38" }]
+
+[[journey.step]]
+do = "Press Review & render"
+click = { name = "Review & render", role = "button" }
+until = [{ chosen = { starts = "Render · ", pt = "Render · ", role = "tabitem" } }]
+within = 30
+evidence = [{ check = "S11.38" }]
+
+[[journey.step]]
+do = "Open Edit"
+click = { starts = "Edit · ", pt = "Edição · ", role = "tabitem" }
+until = [{ shows = { name = "Undo", role = "button" } }]
+
+[[journey.step]]
+do = "Turn Retention on once more"
+click = { name = "Retention", role = "button" }
+until = [{ chosen = { name = "Retention", role = "button" } }]
+
+[[journey.step]]
 do = "Turn the ducking off"
 click = { name = "Duck music under narration", role = "button" }
 only_the_picture = "The button turns"
-evidence = [{ check = "S11.37" }]
+evidence = [{ check = "S11.37" }, { check = "S11.35" }]
 
 [[journey.step]]
 do = "Pick a clip"

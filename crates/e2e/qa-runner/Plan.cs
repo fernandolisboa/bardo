@@ -30,11 +30,11 @@ record Condition(Target? Shows, Target? Hides, Target? Chosen, Target? Off, Targ
 record Evidence(string Check, List<Condition> Expect, bool Video, int Since, bool Screen, List<string> Files);
 
 [JsonConverter(typeof(TargetReader))]
-record Target(string? Name, string? Starts, string? Role, Target? Within, int? Nth, double[]? At)
+record Target(string? Name, string? Starts, string? Contains, string? Role, Target? Within, int? Nth, double[]? At)
 {
     public override string ToString()
     {
-        var what = Name is not null ? $"“{Name}”" : Starts is not null ? $"“{Starts}…”" : "anything";
+        var what = Name is not null ? $"“{Name}”" : Starts is not null ? $"“{Starts}…”" : Contains is not null ? $"“…{Contains}…”" : "anything";
         return $"{(Role is null ? "" : Role + " ")}{what}{(Nth is null ? "" : $" number {Nth}")}{(Within is null ? "" : $" in {Within}")}";
     }
 }
@@ -42,13 +42,13 @@ record Target(string? Name, string? Starts, string? Role, Target? Within, int? N
 /// A target is a name alone or a table.
 sealed class TargetReader : JsonConverter<Target>
 {
-    record Table(string? Name, string? Starts, string? Role, Target? Within, int? Nth, double[]? At);
+    record Table(string? Name, string? Starts, string? Contains, string? Role, Target? Within, int? Nth, double[]? At);
 
     public override Target Read(ref Utf8JsonReader reader, Type type, JsonSerializerOptions options)
     {
-        if (reader.TokenType == JsonTokenType.String) return new(reader.GetString(), null, null, null, null, null);
+        if (reader.TokenType == JsonTokenType.String) return new(reader.GetString(), null, null, null, null, null, null);
         var table = JsonSerializer.Deserialize<Table>(ref reader, options)!;
-        return new(table.Name, table.Starts, table.Role, table.Within, table.Nth, table.At);
+        return new(table.Name, table.Starts, table.Contains, table.Role, table.Within, table.Nth, table.At);
     }
 
     public override void Write(Utf8JsonWriter writer, Target value, JsonSerializerOptions options) => writer.WriteStringValue(value.ToString());

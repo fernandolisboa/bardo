@@ -84,7 +84,7 @@ until = [{ window = "file" }]
 do = "Say where"
 choose_file = "{work}/depth.bardo-settings"
 until = [{ hides = { name = "Password again", role = "edit" } }, { file = "{work}/depth.bardo-settings" }]
-evidence = [{ check = "S12.460" }]
+evidence = [{ check = "S12.460", files = ["{work}/depth.bardo-settings"] }]
 
 [[journey.step]]
 do = "Close Bardo"

@@ -61,6 +61,12 @@ only_the_picture = "The page rolls"
 evidence = [{ check = "S12.467", look = true }]
 
 [[journey.step]]
+do = "Look at the bar"
+hover = { name = "Help", pt = "Ajuda", role = "button" }
+only_the_picture = "The pointer lights a button, and the page has settled"
+evidence = [{ check = "S12.467", look = true }]
+
+[[journey.step]]
 do = "Open the search"
 press = "ctrl+k"
 until = [{ shows = { name = "Search or go to…", role = "edit" } }]

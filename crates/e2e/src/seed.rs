@@ -36,10 +36,6 @@ use bardo_domain::*;
 use bardo_storage::{DataPaths, Database};
 use serde_json::{Value, json};
 
-mod library;
-
-pub use library::seed_library;
-
 /// Fixture values are valid by construction; a refusal still names itself.
 trait Valid<T> {
     fn valid(self) -> anyhow::Result<T>;

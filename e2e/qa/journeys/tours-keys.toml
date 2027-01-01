@@ -1,6 +1,6 @@
 about = "The guided tours: keys, marks and what leaves them"
 seed = "showcase"
-window = { width = 1260, height = 780 }
+window = { width = 1500, height = 780 }
 
 [[journey]]
 id = "tour-by-keyboard"

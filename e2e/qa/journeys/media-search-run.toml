@@ -67,8 +67,8 @@ click = { name = "Search the banks for 2 ticked terms", role = "button" }
 until = [{ asked = "openverse-search-slow" }]
 within = 40
 evidence = [
-    { check = "S12.517", expect = [{ query = "SELECT state FROM job WHERE kind = 'media_search' ORDER BY rowid DESC LIMIT 1", is = "running" }] },
     { check = "S12.548", expect = [{ query = "SELECT state FROM job WHERE kind = 'media_search' ORDER BY rowid DESC LIMIT 1", is = "running" }] },
+    { check = "S12.517", video = true, expect = [{ query = "SELECT state FROM job WHERE kind = 'media_search' ORDER BY rowid DESC LIMIT 1", is = "running" }] },
 ]
 
 [[journey.step]]

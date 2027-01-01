@@ -344,6 +344,6 @@ do = "Open Clips"
 click = { starts = "Clips · ", pt = "Clipes · ", role = "tabitem" }
 until = [
     { chosen = { starts = "Clips · ", pt = "Clipes · ", role = "tabitem" } },
-    { shows = { name = "Scene details", role = "button" } },
+    { shows = { starts = "Review scene ", pt = "Revisar a cena ", role = "button" } },
 ]
 evidence = [{ check = "Q876.01" }]

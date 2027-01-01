@@ -1,6 +1,6 @@
 about = "The guided tours: what they light and how they read"
 seed = "showcase"
-window = { width = 1260, height = 780 }
+window = { width = 1500, height = 780 }
 
 [[journey]]
 id = "tour-welcome"

@@ -1,0 +1,133 @@
+about = "Settings and Ideas: a key and a budget typed halfway, when the project changes"
+seed = "showcase"
+every_look = false
+window = { width = 1260, height = 780 }
+prepare = [
+    ["save-keys"],
+    ["change", "UPDATE user_profile SET offer_screen_tours = 0"],
+    ["change", "DELETE FROM budget; DELETE FROM project_budget; DELETE FROM project_key; UPDATE video_project SET spend_cap_micros = 900000000, spend_cap_kind = 'own'"],
+]
+
+[[journey]]
+id = "settings-unsaved-held"
+about = "Leaves an idea with no title, a BytePlus key with one field and a budget that is no amount"
+
+[[journey.step]]
+do = "Open Settings"
+click = { name = "Settings", role = "tabitem" }
+until = [{ shows = { name = "Keys and plans", role = "listitem" } }]
+
+[[journey.step]]
+do = "Open This project"
+click = { name = "This project", role = "listitem" }
+until = [
+    { chosen = { name = "This project", role = "listitem" } },
+    { shows = { name = "Add key: ElevenLabs", pt = "Adicionar chave: ElevenLabs", role = "button" } },
+]
+
+[[journey.step]]
+do = "Open the row of ElevenLabs"
+click = { name = "Add key: ElevenLabs", pt = "Adicionar chave: ElevenLabs", role = "button" }
+until = [{ shows = { name = "Save key", role = "button" } }]
+
+[[journey.step]]
+do = "Type a key"
+fill = { field = { name = "Your ElevenLabs API key", role = "edit" }, text = "e2e-made-up-key-of-eleven-labs-0001" }
+only_the_picture = "A key field shows dots"
+
+[[journey.step]]
+do = "Save it"
+click = { name = "Save key", role = "button" }
+until = [{ shows = { name = "Replace key", role = "button" } }]
+within = 20
+
+[[journey.step]]
+do = "Set its budget"
+click = { name = "Set budget", role = "button" }
+until = [{ shows = { name = "Monthly budget for this key", role = "edit" } }]
+
+[[journey.step]]
+do = "Fill Monthly budget for this key"
+fill = { field = { name = "Monthly budget for this key", role = "edit" }, text = "ten dollars" }
+until = [{ field = { name = "Monthly budget for this key", role = "edit" }, is = "ten dollars" }]
+
+[[journey.step]]
+do = "Open the project switcher"
+click = { name = "Switch project", role = "button" }
+until = [{ shows = { name = "New project…", role = "button" } }]
+
+[[journey.step]]
+do = "Open Kitchen Lab"
+click = { name = "Kitchen Lab", role = "radiobutton" }
+until = [{ shows = { name = "Keep editing", role = "button" } }]
+evidence = [{ check = "Q1007.01" }]
+
+[[journey.step]]
+do = "Keep editing"
+click = { name = "Keep editing", role = "button" }
+until = [{ hides = { name = "Keep editing", role = "button" } }]
+evidence = [{ check = "Q1007.01" }]
+
+[[journey.step]]
+do = "Cancel the budget"
+click = { name = "Cancel", role = "button" }
+until = [{ hides = { name = "Monthly budget for this key", role = "edit" } }]
+
+[[journey.step]]
+do = "Open the row of BytePlus"
+click = { name = "Add key: BytePlus ModelArk", pt = "Adicionar chave: BytePlus ModelArk", role = "button" }
+until = [{ shows = { name = "Access key ID", role = "edit" } }]
+
+[[journey.step]]
+do = "Fill one field"
+fill = { field = { name = "Access key ID", role = "edit" }, text = "e2e-made-up-access-key" }
+only_the_picture = "A key field shows dots"
+
+[[journey.step]]
+do = "Open the project switcher"
+click = { name = "Switch project", role = "button" }
+until = [{ shows = { name = "New project…", role = "button" } }]
+
+[[journey.step]]
+do = "Open Kitchen Lab"
+click = { name = "Kitchen Lab", role = "radiobutton" }
+until = [{ shows = { name = "Keep editing", role = "button" } }]
+evidence = [{ check = "Q1007.01" }]
+
+[[journey.step]]
+do = "Keep editing"
+click = { name = "Keep editing", role = "button" }
+until = [{ hides = { name = "Keep editing", role = "button" } }]
+evidence = [{ check = "Q1007.01" }]
+
+[[journey.step]]
+do = "Open Ideas"
+click = { name = "Ideas", role = "tabitem" }
+until = [{ shows = { name = "Niche", role = "combobox" } }]
+
+[[journey.step]]
+do = "Open the form of an own idea"
+click = { name = "Write my own idea", role = "button" }
+until = [{ shows = { name = "Add the idea", role = "button" } }]
+
+[[journey.step]]
+do = "Fill Angle"
+fill = { field = { name = "Angle", role = "edit" }, text = "Who was left out of the picture." }
+until = [{ field = { name = "Angle", role = "edit" }, is = "Who was left out of the picture." }]
+
+[[journey.step]]
+do = "Open the project switcher"
+click = { name = "Switch project", role = "button" }
+until = [{ shows = { name = "New project…", role = "button" } }]
+
+[[journey.step]]
+do = "Open Kitchen Lab"
+click = { name = "Kitchen Lab", role = "radiobutton" }
+until = [{ shows = { name = "Keep editing", role = "button" } }]
+evidence = [{ check = "Q1007.01" }]
+
+[[journey.step]]
+do = "Keep editing"
+click = { name = "Keep editing", role = "button" }
+until = [{ hides = { name = "Keep editing", role = "button" } }]
+evidence = [{ check = "Q1007.01" }]

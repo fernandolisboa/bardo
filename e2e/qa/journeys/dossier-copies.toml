@@ -412,7 +412,10 @@ until = [
     { query = "SELECT state FROM job WHERE kind = 'project_export' ORDER BY rowid DESC LIMIT 1", is = "done" },
 ]
 within = 90
-evidence = [{ check = "S12.453" }, { check = "S12.511" }]
+evidence = [
+    { check = "S12.453", files = ["{work}/archives.zip"] },
+    { check = "S12.511", files = ["{work}/archives.zip"] },
+]
 
 [[journey.step]]
 do = "Close Bardo"
