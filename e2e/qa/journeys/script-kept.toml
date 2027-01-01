@@ -1,0 +1,451 @@
+about = "Words typed and not saved: Bardo closed on them, a new script over them, and what Ctrl+Z brings back"
+seed = "showcase"
+window = { width = 1260, height = 780 }
+prepare = [["save-keys"], ["seed-texts"]]
+cassettes = ["claude-script-again:2", "claude-music-prompt:1", "claude-music-prompt-slow:1"]
+every_look = false
+
+[[journey]]
+id = "closed"
+about = "Closes Bardo with words typed in three fields and finds them all"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “The cent that should not exist”"
+type = "The cent that should not exist"
+until = [
+    { shows = { name = "The cent that should not exist", role = "text", nth = 1 } },
+    { field = { name = "Search or go to…", role = "edit" }, is = "The cent that should not exist" },
+]
+
+[[journey.step]]
+do = "Open the video"
+click = { name = "The cent that should not exist", role = "text", nth = 1 }
+until = [
+    { shows = { starts = "Script", pt = "Roteiro", role = "tabitem" } },
+    { hides = { name = "Search or go to…", role = "edit" } },
+]
+
+[[journey.step]]
+do = "Open its script"
+click = { starts = "Script", pt = "Roteiro", role = "tabitem" }
+until = [{ shows = { name = "Script", role = "edit" } }]
+
+[[journey.step]]
+do = "Open the music"
+click = { starts = "Music", role = "button" }
+until = [{ shows = { starts = "Generate music prompt", role = "button" } }]
+
+[[journey.step]]
+do = "Have its prompt written"
+within = 30
+click = { starts = "Generate music prompt", role = "button" }
+until = [{ shows = { name = "Music prompt", role = "edit" } }]
+
+[[journey.step]]
+do = "Put the caret in the prompt"
+only_the_picture = "the ring of the field"
+click = { name = "Music prompt", role = "edit" }
+
+[[journey.step]]
+do = "Type a word in the prompt"
+only_the_picture = "the word is in a field"
+type = "Brass. "
+evidence = [{ check = "Q951.04", expect = [{ off = { starts = "Generate again", role = "button" } }] }]
+
+[[journey.step]]
+do = "Open the script"
+click = { starts = "Script", role = "button" }
+until = [{ shows = { name = "Script", role = "edit" } }]
+
+[[journey.step]]
+do = "Type what should change"
+only_the_picture = "the word is in a field"
+fill = { field = { name = "What should change (optional)", role = "edit" }, text = "Shorter, please" }
+
+[[journey.step]]
+do = "Put the caret in the first line"
+only_the_picture = "a caret, and the ring of the field"
+click = { role = "edit", name = "Script", at = [0.018, 0.04] }
+
+[[journey.step]]
+do = "Type a few words"
+type = "Nobody knows why. "
+until = [{ shows = { name = "Discard changes", role = "button" } }]
+evidence = [{ check = "Q951.02" }]
+
+[[journey.step]]
+do = "Close Bardo with its close button"
+bardo = "close"
+until = [{ closed = true }]
+
+[[journey.step]]
+do = "Open it again"
+within = 40
+bardo = "open"
+until = [{ shows = { name = "Videos", role = "tabitem", nth = 1 } }]
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “The cent that should not exist”"
+type = "The cent that should not exist"
+until = [
+    { shows = { name = "The cent that should not exist", role = "text", nth = 1 } },
+    { field = { name = "Search or go to…", role = "edit" }, is = "The cent that should not exist" },
+]
+
+[[journey.step]]
+do = "Open the video"
+click = { name = "The cent that should not exist", role = "text", nth = 1 }
+until = [
+    { shows = { starts = "Script", pt = "Roteiro", role = "tabitem" } },
+    { hides = { name = "Search or go to…", role = "edit" } },
+]
+
+[[journey.step]]
+do = "Open its script"
+click = { starts = "Script", pt = "Roteiro", role = "tabitem" }
+until = [{ shows = { name = "Script", role = "edit" } }]
+
+[[journey.step]]
+do = "See the words and the note"
+only_the_picture = "the pointer is on the button"
+hover = { name = "Discard changes", role = "button" }
+evidence = [
+    { check = "Q951.02", expect = [{ query = "SELECT group_concat(field) FROM (SELECT field FROM unsaved_text ORDER BY field)", is = "music_prompt,script,script_note" }] },
+]
+
+[[journey.step]]
+do = "See the music prompt"
+click = { starts = "Music", role = "button" }
+until = [{ shows = { name = "Music prompt", role = "edit" } }]
+evidence = [
+    { check = "Q951.02", expect = [{ query = "SELECT group_concat(field) FROM (SELECT field FROM unsaved_text ORDER BY field)", is = "music_prompt,script,script_note" }] },
+    { check = "Q951.04", expect = [{ query = "SELECT group_concat(field) FROM (SELECT field FROM unsaved_text ORDER BY field)", is = "music_prompt,script,script_note" }] },
+]
+
+[[journey.step]]
+do = "Open the script"
+click = { starts = "Script", role = "button" }
+until = [{ shows = { name = "Script", role = "edit" } }]
+
+[[journey.step]]
+do = "Discard the words"
+click = { name = "Discard changes", role = "button" }
+until = [{ hides = { name = "Discard changes", role = "button" } }]
+
+[[journey.step]]
+do = "Put the caret in the first line"
+only_the_picture = "a caret, and the ring of the field"
+click = { role = "edit", name = "Script", at = [0.018, 0.04] }
+
+[[journey.step]]
+do = "Type other words"
+type = "At dawn. "
+until = [{ shows = { name = "Discard changes", role = "button" } }]
+
+[[journey.step]]
+do = "Close Bardo with Alt+F4 at once"
+press = "alt+f4"
+until = [{ closed = true }]
+
+[[journey.step]]
+do = "Open it again"
+within = 40
+bardo = "open"
+until = [{ shows = { name = "Videos", role = "tabitem", nth = 1 } }]
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “The cent that should not exist”"
+type = "The cent that should not exist"
+until = [
+    { shows = { name = "The cent that should not exist", role = "text", nth = 1 } },
+    { field = { name = "Search or go to…", role = "edit" }, is = "The cent that should not exist" },
+]
+
+[[journey.step]]
+do = "Open the video"
+click = { name = "The cent that should not exist", role = "text", nth = 1 }
+until = [
+    { shows = { starts = "Script", pt = "Roteiro", role = "tabitem" } },
+    { hides = { name = "Search or go to…", role = "edit" } },
+]
+
+[[journey.step]]
+do = "Open its script"
+click = { starts = "Script", pt = "Roteiro", role = "tabitem" }
+until = [{ shows = { name = "Script", role = "edit" } }]
+
+[[journey.step]]
+do = "See the words typed last"
+only_the_picture = "the pointer is on the button"
+hover = { name = "Discard changes", role = "button" }
+evidence = [
+    { check = "Q951.02", expect = [{ query = "SELECT group_concat(field) FROM (SELECT field FROM unsaved_text ORDER BY field)", is = "music_prompt,script,script_note" }] },
+]
+
+[[journey.step]]
+do = "Discard what was typed before the closing"
+click = { name = "Discard changes", role = "button" }
+until = [{ hides = { name = "Discard changes", role = "button" } }]
+
+[[journey.step]]
+do = "Bring it back with Ctrl+Z"
+press = "ctrl+z"
+until = [{ shows = { name = "Discard changes", role = "button" } }]
+evidence = [{ check = "Q955.01" }]
+
+[[journey.step]]
+do = "Take it out again with Ctrl+Y"
+press = "ctrl+y"
+until = [{ hides = { name = "Discard changes", role = "button" } }]
+evidence = [{ check = "Q955.01" }]
+
+[[journey]]
+id = "music"
+about = "Edits the music prompt without saving it"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “The cent that should not exist”"
+type = "The cent that should not exist"
+until = [
+    { shows = { name = "The cent that should not exist", role = "text", nth = 1 } },
+    { field = { name = "Search or go to…", role = "edit" }, is = "The cent that should not exist" },
+]
+
+[[journey.step]]
+do = "Open the video"
+click = { name = "The cent that should not exist", role = "text", nth = 1 }
+until = [
+    { shows = { starts = "Script", pt = "Roteiro", role = "tabitem" } },
+    { hides = { name = "Search or go to…", role = "edit" } },
+]
+
+[[journey.step]]
+do = "Open its script"
+click = { starts = "Script", pt = "Roteiro", role = "tabitem" }
+until = [{ shows = { name = "Script", role = "edit" } }]
+
+[[journey.step]]
+do = "Open the music"
+click = { starts = "Music", role = "button" }
+until = [{ shows = { name = "Music prompt", role = "edit" } }]
+
+[[journey.step]]
+do = "See why the music waits"
+only_the_picture = "the pointer is on the button"
+hover = { name = "Discard changes", role = "button" }
+evidence = [{ check = "Q951.04", expect = [{ off = { starts = "Generate again", role = "button" } }] }]
+
+[[journey.step]]
+do = "Save the prompt"
+click = { name = "Save", role = "button" }
+until = [{ off = { name = "Save", role = "button" } }]
+evidence = [
+    { check = "Q951.04", expect = [{ query = "SELECT count(*) FROM unsaved_text WHERE field = 'music_prompt'", is = "0" }] },
+    { check = "Q1019.04", expect = [{ query = "SELECT count(*) FROM unsaved_text WHERE field = 'music_prompt'", is = "0" }] },
+]
+
+[[journey.step]]
+do = "Type a word where the keyboard is"
+type = "Slowly. "
+until = [{ query = "SELECT count(*) FROM unsaved_text WHERE field = 'music_prompt'", is = "1" }]
+evidence = [{ check = "Q1019.04" }]
+
+[[journey.step]]
+do = "Discard it"
+click = { name = "Discard changes", role = "button" }
+until = [{ off = { name = "Discard changes", role = "button" } }]
+evidence = [
+    { check = "Q1019.04", expect = [{ query = "SELECT count(*) FROM unsaved_text WHERE field = 'music_prompt'", is = "0" }] },
+]
+
+[[journey.step]]
+do = "Type again where the keyboard is"
+type = "Softly. "
+until = [{ query = "SELECT count(*) FROM unsaved_text WHERE field = 'music_prompt'", is = "1" }]
+evidence = [{ check = "Q1019.04" }]
+
+[[journey.step]]
+do = "Discard that"
+click = { name = "Discard changes", role = "button" }
+until = [{ off = { name = "Discard changes", role = "button" } }]
+
+[[journey.step]]
+do = "Ask for another prompt"
+click = { starts = "Generate again", role = "button" }
+until = [{ hides = { starts = "Generate again", role = "button" } }]
+evidence = [{ check = "Q951.04", video = true }]
+
+[[journey.step]]
+do = "Type while it is written"
+nothing_happens = "the text cannot be typed in"
+click = { name = "Music prompt", role = "edit" }
+
+[[journey.step]]
+do = "Type a word"
+nothing_happens = "the text cannot be typed in"
+type = "Loud."
+evidence = [{ check = "Q951.04" }]
+
+[[journey]]
+id = "replaced"
+about = "Has a new script written while words of its own are not saved"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “The cent that should not exist”"
+type = "The cent that should not exist"
+until = [
+    { shows = { name = "The cent that should not exist", role = "text", nth = 1 } },
+    { field = { name = "Search or go to…", role = "edit" }, is = "The cent that should not exist" },
+]
+
+[[journey.step]]
+do = "Open the video"
+click = { name = "The cent that should not exist", role = "text", nth = 1 }
+until = [
+    { shows = { starts = "Script", pt = "Roteiro", role = "tabitem" } },
+    { hides = { name = "Search or go to…", role = "edit" } },
+]
+
+[[journey.step]]
+do = "Open its script"
+click = { starts = "Script", pt = "Roteiro", role = "tabitem" }
+until = [{ shows = { name = "Script", role = "edit" } }]
+
+[[journey.step]]
+do = "Put the caret in the first line"
+only_the_picture = "a caret, and the ring of the field"
+click = { role = "edit", name = "Script", at = [0.018, 0.04] }
+
+[[journey.step]]
+do = "Type a few words"
+type = "Nobody knows why. "
+until = [{ shows = { name = "Discard changes", role = "button" } }]
+
+[[journey.step]]
+do = "Empty the note"
+only_the_picture = "the field is empty"
+fill = { field = { name = "What should change (optional)", role = "edit" }, text = "" }
+
+[[journey.step]]
+do = "Have another script written"
+within = 30
+click = { starts = "Regenerate", pt = "Gerar de novo", role = "button" }
+until = [{ shows = { name = "Accept new script", role = "button" } }]
+evidence = [{ check = "Q951.03" }]
+
+[[journey.step]]
+do = "Keep the current one"
+click = { name = "Keep current", role = "button" }
+until = [{ hides = { name = "Keep current", role = "button" } }]
+evidence = [
+    { check = "Q951.03", expect = [{ shows = { name = "Discard changes", role = "button" } }, { hides = { name = "See the new script", role = "button" } }] },
+]
+
+[[journey.step]]
+do = "Have another written"
+within = 30
+click = { starts = "Regenerate", pt = "Gerar de novo", role = "button" }
+until = [{ shows = { name = "Accept new script", role = "button" } }]
+
+[[journey.step]]
+do = "Accept it"
+click = { name = "Accept new script", role = "button" }
+until = [{ shows = { name = "See the new script", role = "button" } }]
+evidence = [{ check = "Q951.03", expect = [{ shows = { name = "Discard changes", role = "button" } }] }]
+
+[[journey.step]]
+do = "See the new script"
+click = { name = "See the new script", role = "button" }
+until = [{ shows = { name = "Hide the new script", role = "button" } }]
+evidence = [{ check = "Q951.03" }]
+
+[[journey.step]]
+do = "Put it on the page"
+click = { name = "Discard changes", role = "button" }
+until = [{ hides = { name = "Discard changes", role = "button" } }]
+evidence = [
+    { check = "Q951.03", expect = [{ query = "SELECT count(*) FROM unsaved_text WHERE field = 'script'", is = "0" }] },
+]
+
+[[journey.step]]
+do = "Bring the words back with Ctrl+Z"
+press = "ctrl+z"
+until = [{ shows = { name = "See the new script", role = "button" } }]
+evidence = [{ check = "Q955.01" }]
+
+[[journey.step]]
+do = "Discard them again"
+click = { name = "Discard changes", role = "button" }
+until = [{ hides = { name = "Discard changes", role = "button" } }]
+
+[[journey.step]]
+do = "Open the menu beside the title"
+click = { name = "Switch video", role = "button" }
+until = [{ shows = { name = "One night over Neptune", role = "text", nth = 1 } }]
+
+[[journey.step]]
+do = "Choose another"
+click = { name = "One night over Neptune", role = "text", nth = 1 }
+until = [{ hides = { name = "Script", role = "edit" } }]
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “The cent that should not exist”"
+type = "The cent that should not exist"
+until = [
+    { shows = { name = "The cent that should not exist", role = "text", nth = 1 } },
+    { field = { name = "Search or go to…", role = "edit" }, is = "The cent that should not exist" },
+]
+
+[[journey.step]]
+do = "Open the video"
+click = { name = "The cent that should not exist", role = "text", nth = 1 }
+until = [
+    { shows = { starts = "Script", pt = "Roteiro", role = "tabitem" } },
+    { hides = { name = "Search or go to…", role = "edit" } },
+]
+
+[[journey.step]]
+do = "Open its script"
+click = { starts = "Script", pt = "Roteiro", role = "tabitem" }
+until = [{ shows = { name = "Script", role = "edit" } }]
+
+[[journey.step]]
+do = "Put the caret in the first line"
+only_the_picture = "a caret, and the ring of the field"
+click = { role = "edit", name = "Script", at = [0.018, 0.04] }
+
+[[journey.step]]
+do = "Press Ctrl+Z"
+nothing_happens = "what was discarded went with the page"
+press = "ctrl+z"
+evidence = [{ check = "Q955.01" }]

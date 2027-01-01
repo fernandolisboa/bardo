@@ -1,0 +1,58 @@
+about = "A pose refused twice, and one whose answer never came"
+seed = "showcase"
+window = { width = 1260, height = 780 }
+prepare = [["save-keys"], ["seed-world"]]
+cassettes = ["figure-rest:1", "figure-explain:1", "figure-point-refused:2", "figure-think-lost:1"]
+every_look = false
+
+[[journey]]
+id = "poses-refused"
+about = "Draws three poses of which one comes"
+
+[[journey.step]]
+do = "Open World"
+click = { name = "World", role = "tabitem", nth = 1 }
+until = [{ shows = { name = "New character", role = "button" } }]
+
+[[journey.step]]
+do = "Draw the first pose"
+within = 40
+click = { starts = "Draw the first pose", pt = "Desenhar a primeira pose", role = "button" }
+until = [{ shows = { name = "At rest: To review", pt = "Em repouso: A revisar", role = "radiobutton" } }]
+
+[[journey.step]]
+do = "Keep it"
+click = { name = "Keep", role = "button" }
+until = [{ shows = { starts = "Draw the poses", pt = "Desenhar as poses", role = "button" } }]
+
+[[journey.step]]
+do = "Draw three poses"
+within = 90
+click = { starts = "Draw the poses", pt = "Desenhar as poses", role = "button" }
+until = [{ shows = { name = "Thinking: No answer", pt = "Pensando: Sem resposta", role = "radiobutton" } }]
+
+[[journey.step]]
+do = "See them"
+only_the_picture = "the page is rolled there"
+hover = { starts = "Explaining", role = "radiobutton" }
+evidence = [{ check = "Q823.03" }]
+
+[[journey.step]]
+do = "Pick the one refused"
+click = { starts = "Pointing", role = "radiobutton" }
+until = [{ chosen = { starts = "Pointing", role = "radiobutton" } }]
+evidence = [{ check = "Q823.03" }]
+
+[[journey.step]]
+do = "Pick the one with no answer"
+click = { starts = "Thinking", role = "radiobutton" }
+until = [{ chosen = { starts = "Thinking", role = "radiobutton" } }]
+evidence = [{ check = "Q823.03" }]
+
+[[journey.step]]
+do = "Open Costs"
+click = { name = "Costs", role = "tabitem", nth = 1 }
+until = [{ chosen = { name = "Costs", role = "tabitem", nth = 1 } }]
+evidence = [
+    { check = "Q823.03", expect = [{ query = "SELECT COUNT(*) FROM cost_record WHERE purpose = 'pose_sheet'", is = "3" }] },
+]

@@ -1,0 +1,159 @@
+about = "The scripts of a database the last release left: one edited, one with a version to review and one of an ad"
+seed = "showcase"
+window = { width = 1260, height = 780 }
+cassettes = [
+    "commons-thumbnail:9",
+    "commons-picture-file:9",
+    "pixabay-thumbnail:9",
+    "nasa-picture-file:9",
+    "pexels-footage-thumbnail:9",
+]
+every_look = false
+
+[[journey]]
+id = "opened"
+about = "Opens the database of the last release and reads its three scripts"
+
+[[journey.step]]
+do = "Close Bardo"
+bardo = "close"
+until = [{ closed = true }]
+
+[[journey.step]]
+do = "Put the last release's data in its place"
+harness = ["seed-release", "v0.9.0", "UPDATE script SET text = text || ' Nobody answered.' WHERE project_id = (SELECT id FROM video_project WHERE title = 'The probe that never came back')", "INSERT INTO generation (id, profile_id, project_id, provider, model, template_version_id, instructions, prompt, output, input_tokens, output_tokens, generated_at, job_id) SELECT '11111111-1111-4111-8111-111111111111', profile_id, (SELECT id FROM video_project WHERE title = 'O navio que sumiu duas vezes'), 'claude', 'claude-opus-5-5', (SELECT id FROM template_version WHERE kind = 'script'), 'Mais suspense no fim', 'Write the narration of: O navio que sumiu duas vezes', 'Em 1872, um veleiro apareceu à deriva, sem uma alma a bordo. Dez anos depois, outro navio com o mesmo nome sumiu no mar.', 1400, 300, generated_at, NULL FROM generation WHERE project_id = (SELECT id FROM video_project WHERE title = 'The probe that never came back') LIMIT 1", "UPDATE script SET pending_generation_id = '11111111-1111-4111-8111-111111111111' WHERE project_id = (SELECT id FROM video_project WHERE title = 'O navio que sumiu duas vezes')", "UPDATE ad_brief SET confirmed_at = changed_at", "INSERT INTO generation (id, profile_id, project_id, provider, model, template_version_id, instructions, prompt, output, input_tokens, output_tokens, generated_at, job_id) SELECT '33333333-3333-4333-8333-333333333333', profile_id, (SELECT id FROM video_project WHERE title = 'The lamp that makes your desk a set'), 'claude', 'claude-opus-5-5', (SELECT id FROM template_version WHERE kind = 'script'), '', 'Write the narration of: The lamp that makes your desk a set', 'Your desk at eleven at night. Three light colors, and it runs on USB-C. Get yours at the link.', 1400, 300, generated_at, NULL FROM generation WHERE project_id = (SELECT id FROM video_project WHERE title = 'The probe that never came back') LIMIT 1", "INSERT INTO script (project_id, profile_id, text, source_generation_id, updated_at) SELECT (SELECT id FROM video_project WHERE title = 'The lamp that makes your desk a set'), profile_id, 'Your desk at eleven at night. Three light colors, and it runs on USB-C. Get yours at the link.', '33333333-3333-4333-8333-333333333333', generated_at FROM generation WHERE id = '33333333-3333-4333-8333-333333333333'"]
+
+[[journey.step]]
+do = "Read what the last release left"
+harness = ["machine", "rows", "{exports}/last-release.txt", "SELECT title, script.text <> now.output AS edited, script.text AS text_in_use, now.prompt AS its_prompt, waiting.output AS waiting_for_review FROM script JOIN video_project ON video_project.id = script.project_id JOIN generation AS now ON now.id = source_generation_id LEFT JOIN generation AS waiting ON waiting.id = pending_generation_id ORDER BY title"]
+until = [{ file = "{exports}/last-release.txt" }]
+
+[[journey.step]]
+do = "Open Bardo"
+bardo = "open"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “The probe that never came back”"
+type = "The probe that never came back"
+until = [
+    { shows = { name = "The probe that never came back", role = "text", nth = 1 } },
+    { field = { name = "Search or go to…", role = "edit" }, is = "The probe that never came back" },
+]
+
+[[journey.step]]
+do = "Open the video"
+click = { name = "The probe that never came back", role = "text", nth = 1 }
+until = [
+    { shows = { starts = "Script", pt = "Roteiro", role = "tabitem" } },
+    { hides = { name = "Search or go to…", role = "edit" } },
+]
+
+[[journey.step]]
+do = "Open its script"
+click = { starts = "Script", pt = "Roteiro", role = "tabitem" }
+until = [{ chosen = { starts = "Script", role = "tabitem" } }, { shows = { name = "Script", role = "edit" } }]
+evidence = [{ check = "Q983.05" }]
+
+[[journey.step]]
+do = "Read what this version made of it"
+harness = ["machine", "rows", "{exports}/this-version.txt", "SELECT title, script.text <> now.output AS edited, script.text AS text_in_use, now.prompt AS its_prompt, waiting.output AS waiting_for_review FROM script JOIN video_project ON video_project.id = script.project_id JOIN generation AS now ON now.id = source_generation_id LEFT JOIN generation AS waiting ON waiting.id = pending_generation_id ORDER BY title"]
+until = [{ file = "{exports}/this-version.txt" }]
+evidence = [{ check = "Q983.05", files = ["{exports}/last-release.txt", "{exports}/this-version.txt"] }]
+
+[[journey.step]]
+do = "Open its details"
+only_the_picture = "the details are open"
+click = { name = "Details", role = "button" }
+evidence = [{ check = "Q983.05" }]
+
+[[journey.step]]
+do = "Put them away"
+only_the_picture = "the details are closed"
+press = "escape"
+
+[[journey.step]]
+do = "Open what it was asked with"
+only_the_picture = "its prompt is open"
+click = { name = "Show prompt", role = "button", nth = 1 }
+evidence = [{ check = "Q983.05" }]
+
+[[journey.step]]
+do = "See the end of the page"
+only_the_picture = "the page is rolled there"
+hover = { starts = "Regenerate", role = "button" }
+evidence = [{ check = "Q983.05" }]
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “O navio que sumiu duas vezes”"
+type = "O navio que sumiu duas vezes"
+until = [
+    { shows = { name = "O navio que sumiu duas vezes", role = "text", nth = 1 } },
+    { field = { name = "Search or go to…", role = "edit" }, is = "O navio que sumiu duas vezes" },
+]
+
+[[journey.step]]
+do = "Open the video"
+click = { name = "O navio que sumiu duas vezes", role = "text", nth = 1 }
+until = [{ shows = { name = "Script", role = "edit" } }, { hides = { name = "Search or go to…", role = "edit" } }]
+evidence = [{ check = "Q983.05" }]
+
+[[journey.step]]
+do = "Open what it was asked with"
+only_the_picture = "its prompt is open"
+click = { name = "Show prompt", role = "button", nth = 1 }
+evidence = [{ check = "Q983.05" }]
+
+[[journey.step]]
+do = "See the end of the page"
+only_the_picture = "the page is rolled there"
+hover = { starts = "Regenerate", role = "button" }
+evidence = [{ check = "Q983.05" }]
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “The lamp that makes your desk a set”"
+type = "The lamp that makes your desk a set"
+until = [
+    { shows = { name = "The lamp that makes your desk a set", role = "text", nth = 1 } },
+    { field = { name = "Search or go to…", role = "edit" }, is = "The lamp that makes your desk a set" },
+]
+
+[[journey.step]]
+do = "Open the video"
+click = { name = "The lamp that makes your desk a set", role = "text", nth = 1 }
+until = [
+    { shows = { starts = "Script", pt = "Roteiro", role = "tabitem" } },
+    { hides = { name = "Search or go to…", role = "edit" } },
+]
+
+[[journey.step]]
+do = "Open its script"
+click = { starts = "Script", pt = "Roteiro", role = "tabitem" }
+until = [{ shows = { name = "Script", role = "edit" } }]
+evidence = [{ check = "Q983.05" }]
+
+[[journey.step]]
+do = "Open what it was asked with"
+only_the_picture = "its prompt is open"
+click = { name = "Show prompt", role = "button", nth = 1 }
+evidence = [{ check = "Q983.05" }]
+
+[[journey.step]]
+do = "See the end of the page"
+only_the_picture = "the page is rolled there"
+hover = { starts = "Regenerate", role = "button" }
+evidence = [{ check = "Q983.05" }]

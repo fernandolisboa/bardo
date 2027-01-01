@@ -1,0 +1,61 @@
+about = "The search box of a list, in Portuguese"
+seed = "showcase"
+window = { width = 1260, height = 780 }
+prepare = [["save-keys"]]
+
+[[journey]]
+id = "box"
+about = "Opens the narrators of a video and reads the box over them"
+only_in = ["pt-BR"]
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “The probe that never came back”"
+type = "The probe that never came back"
+until = [
+    { shows = { name = "The probe that never came back", role = "text", nth = 1 } },
+    { field = { name = "Search or go to…", role = "edit" }, is = "The probe that never came back" },
+]
+
+[[journey.step]]
+do = "Open the video"
+click = { name = "The probe that never came back", role = "text", nth = 1 }
+until = [
+    { shows = { starts = "Script", pt = "Roteiro", role = "tabitem" } },
+    { hides = { name = "Search or go to…", role = "edit" } },
+]
+
+[[journey.step]]
+do = "Open the settings of the video"
+click = { name = "Edit", pt = "Editar", role = "button", nth = 1 }
+until = [{ shows = { name = "Narrator", pt = "Narrador", role = "combobox" } }]
+
+[[journey.step]]
+do = "Open who narrates"
+click = { name = "Narrator", pt = "Narrador", role = "combobox" }
+until = [{ shows = { name = "Narrators", pt = "Narradores", role = "edit" } }]
+
+[[journey.step]]
+do = "Put the list away"
+press = "escape"
+until = [{ hides = { name = "Narrators", role = "edit" } }]
+
+[[journey.step]]
+do = "Put the settings away"
+press = "escape"
+until = [{ hides = { name = "Narrator", role = "combobox" } }]
+
+[[journey.step]]
+do = "Open Jobs"
+click = { name = "No jobs in progress", role = "button" }
+until = [{ shows = { name = "Project", role = "combobox" } }]
+
+[[journey.step]]
+do = "Open its list of projects"
+click = { name = "Project", role = "combobox" }
+until = [{ shows = { name = "Search the list", role = "edit" } }]
+evidence = [{ check = "Q879.24", look = true }]

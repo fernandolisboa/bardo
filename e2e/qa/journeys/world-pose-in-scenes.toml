@@ -1,0 +1,499 @@
+about = "A first pose two videos show is drawn again, before and after one of them is exported"
+seed = "showcase"
+window = { width = 1260, height = 780 }
+prepare = [["save-keys"], ["seed-texts"], ["set", "UPDATE video_project SET visual_style = 'ink' WHERE title IN ('The probe that never came back', 'The cent that should not exist')"], ["set", "UPDATE pose_sheet_picture SET state = 'kept' WHERE pose = 'point'"]]
+cassettes = ["claude-scene-plan-world:1", "figure-rest:1", "figure-rest-again:1"]
+every_look = false
+
+[[journey]]
+id = "pose-in-scenes"
+about = "Shows the captain in two videos, draws the first pose again and keeps it"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “The cent that should not exist”"
+type = "The cent that should not exist"
+until = [
+    { shows = { name = "The cent that should not exist", role = "text", nth = 1 } },
+    { field = { name = "Search or go to…", role = "edit" }, is = "The cent that should not exist" },
+]
+
+[[journey.step]]
+do = "Open the video"
+click = { name = "The cent that should not exist", role = "text", nth = 1 }
+until = [
+    { shows = { starts = "Script", pt = "Roteiro", role = "tabitem" } },
+    { hides = { name = "Search or go to…", role = "edit" } },
+]
+
+[[journey.step]]
+do = "Open who appears"
+click = { name = "Edit", role = "button", nth = 1 }
+until = [{ shows = { name = "Visual style", role = "combobox" } }]
+
+[[journey.step]]
+do = "Pick Captain Vega"
+click = { name = "+ Captain Vega", role = "button" }
+until = [{ hides = { name = "+ Captain Vega", role = "button" } }]
+
+[[journey.step]]
+do = "Close the settings"
+click = { name = "Close", role = "button" }
+until = [{ hides = { name = "Visual style", role = "combobox" } }]
+
+[[journey.step]]
+do = "Plan its scenes"
+within = 40
+click = { starts = "Plan scenes", pt = "Planejar cenas", role = "button" }
+until = [{ shows = { starts = "Generate ", role = "button" } }]
+
+[[journey.step]]
+do = "Open scene 1"
+only_the_picture = "the scene opens beside"
+click = { starts = "1 ·", role = "listitem" }
+
+[[journey.step]]
+do = "Show a composed scene"
+click = { name = "Composed", role = "button" }
+until = [{ shows = { name = "Title", role = "button" } }]
+
+[[journey.step]]
+do = "Open the designs"
+click = { name = "Title", role = "button" }
+until = [{ shows = { name = "Character", role = "menuitem" } }]
+
+[[journey.step]]
+do = "Point at Character"
+only_the_picture = "the row is lit"
+hover = { name = "Character", role = "menuitem" }
+
+[[journey.step]]
+do = "Choose Character"
+click = { name = "Character", role = "menuitem" }
+until = [{ shows = { name = "Change pose", role = "button" } }]
+
+[[journey.step]]
+do = "Save it"
+within = 30
+click = { name = "Save", role = "button" }
+until = [{ hides = { name = "Cancel", role = "button" } }]
+
+[[journey.step]]
+do = "See it"
+only_the_picture = "the panel is rolled there"
+hover = { name = "Play", role = "button" }
+evidence = [{ check = "Q826.08" }]
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “The probe that never came back”"
+type = "The probe that never came back"
+until = [
+    { shows = { name = "The probe that never came back", role = "text", nth = 1 } },
+    { field = { name = "Search or go to…", role = "edit" }, is = "The probe that never came back" },
+]
+
+[[journey.step]]
+do = "Open the video"
+click = { name = "The probe that never came back", role = "text", nth = 1 }
+until = [
+    { shows = { starts = "Script", pt = "Roteiro", role = "tabitem" } },
+    { hides = { name = "Search or go to…", role = "edit" } },
+]
+
+[[journey.step]]
+do = "Go to Scenes"
+click = { starts = "Scenes", pt = "Cenas", role = "tabitem" }
+until = [{ chosen = { starts = "Scenes", pt = "Cenas", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open scene 1"
+only_the_picture = "the scene opens beside"
+click = { starts = "1 ·", role = "listitem" }
+
+[[journey.step]]
+do = "Show a composed scene"
+click = { name = "Composed", role = "button" }
+until = [{ shows = { name = "Title", role = "button" } }]
+
+[[journey.step]]
+do = "Open the designs"
+click = { name = "Title", role = "button" }
+until = [{ shows = { name = "Character", role = "menuitem" } }]
+
+[[journey.step]]
+do = "Point at Character"
+only_the_picture = "the row is lit"
+hover = { name = "Character", role = "menuitem" }
+
+[[journey.step]]
+do = "Choose Character"
+click = { name = "Character", role = "menuitem" }
+until = [{ shows = { name = "Change pose", role = "button" } }]
+
+[[journey.step]]
+do = "Save it"
+within = 30
+click = { name = "Save", role = "button" }
+until = [{ hides = { name = "Cancel", role = "button" } }]
+
+[[journey.step]]
+do = "See it"
+only_the_picture = "the panel is rolled there"
+hover = { name = "Play", role = "button" }
+evidence = [{ check = "Q826.08" }, { check = "Q825.03" }]
+
+[[journey.step]]
+do = "Open World"
+click = { name = "World", role = "tabitem", nth = 1 }
+until = [{ shows = { starts = "Draw the poses", pt = "Desenhar as poses", role = "button" } }]
+
+[[journey.step]]
+do = "Go to the first pose"
+only_the_picture = "the page is rolled there"
+hover = { name = "Draw again…", role = "button", nth = 1 }
+
+[[journey.step]]
+do = "Ask to draw the first pose again"
+click = { name = "Draw again…", role = "button", nth = 1 }
+until = [{ shows = { name = "Cancel", role = "button" } }]
+
+[[journey.step]]
+do = "Draw it"
+within = 40
+click = { starts = "Draw again ·", role = "button" }
+until = [{ shows = { name = "Discard", role = "button" } }]
+
+[[journey.step]]
+do = "Ask to keep it"
+click = { name = "Keep the new one", role = "button" }
+until = [{ shows = { name = "Cancel", role = "button" } }]
+
+[[journey.step]]
+do = "See that it composes two scenes again"
+only_the_picture = "the panel is rolled there"
+hover = { name = "Cancel", role = "button" }
+evidence = [{ check = "Q826.08" }]
+
+[[journey.step]]
+do = "Keep it"
+click = { name = "Keep the new one", role = "button", nth = 2 }
+until = [{ hides = { name = "Discard", role = "button" } }]
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “The probe that never came back”"
+type = "The probe that never came back"
+until = [
+    { shows = { name = "The probe that never came back", role = "text", nth = 1 } },
+    { field = { name = "Search or go to…", role = "edit" }, is = "The probe that never came back" },
+]
+
+[[journey.step]]
+do = "Open the video"
+click = { name = "The probe that never came back", role = "text", nth = 1 }
+until = [
+    { shows = { starts = "Script", pt = "Roteiro", role = "tabitem" } },
+    { hides = { name = "Search or go to…", role = "edit" } },
+]
+
+[[journey.step]]
+do = "See the new pose in the first video"
+only_the_picture = "the panel is rolled there"
+hover = { name = "Play", role = "button" }
+evidence = [{ check = "Q826.08" }]
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “The cent that should not exist”"
+type = "The cent that should not exist"
+until = [
+    { shows = { name = "The cent that should not exist", role = "text", nth = 1 } },
+    { field = { name = "Search or go to…", role = "edit" }, is = "The cent that should not exist" },
+]
+
+[[journey.step]]
+do = "Open the video"
+click = { name = "The cent that should not exist", role = "text", nth = 1 }
+until = [
+    { shows = { starts = "Script", pt = "Roteiro", role = "tabitem" } },
+    { hides = { name = "Search or go to…", role = "edit" } },
+]
+
+[[journey.step]]
+do = "Open its first scene"
+click = { starts = "1 ·", role = "listitem" }
+until = [{ shows = { name = "Play", role = "button" } }]
+
+[[journey.step]]
+do = "See the new pose in the second"
+only_the_picture = "the panel is rolled there"
+hover = { name = "Play", role = "button" }
+evidence = [{ check = "Q826.08" }]
+
+[[journey]]
+id = "pose-after-export"
+about = "Renders and exports one of the videos, and draws the pose again"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “The probe that never came back”"
+type = "The probe that never came back"
+until = [
+    { shows = { name = "The probe that never came back", role = "text", nth = 1 } },
+    { field = { name = "Search or go to…", role = "edit" }, is = "The probe that never came back" },
+]
+
+[[journey.step]]
+do = "Open the video"
+click = { name = "The probe that never came back", role = "text", nth = 1 }
+until = [
+    { shows = { starts = "Script", pt = "Roteiro", role = "tabitem" } },
+    { hides = { name = "Search or go to…", role = "edit" } },
+]
+
+[[journey.step]]
+do = "Go to Render"
+click = { starts = "Render", pt = "Renderizar", role = "tabitem" }
+until = [{ shows = { name = "Render (4)", role = "button" } }]
+
+[[journey.step]]
+do = "Leave out YouTube · spacearchives"
+click = { name = "YouTube · spacearchives", role = "checkbox" }
+until = [{ shows = { name = "Render (3)", role = "button" } }]
+
+[[journey.step]]
+do = "Leave out TikTok · spacearchives"
+click = { name = "TikTok · spacearchives", role = "checkbox" }
+until = [{ shows = { name = "Render (2)", role = "button" } }]
+
+[[journey.step]]
+do = "Leave out Instagram Reels · spacearchives"
+click = { name = "Instagram Reels · spacearchives", role = "checkbox" }
+until = [{ shows = { name = "Render (1)", role = "button" } }]
+
+[[journey.step]]
+do = "Render it"
+click = { name = "Render (1)", role = "button" }
+until = [{ shows = { name = "Render now", role = "button" } }]
+
+[[journey.step]]
+do = "Say yes"
+within = 170
+click = { name = "Render now", role = "button" }
+until = [{ query = "SELECT state FROM job WHERE kind = 'render' ORDER BY rowid DESC LIMIT 1", is = "done" }]
+
+[[journey.step]]
+do = "Go to Publish"
+click = { starts = "Publish", role = "tabitem" }
+until = [{ shows = { starts = "Export", role = "button" } }]
+
+[[journey.step]]
+do = "Export it"
+only_the_picture = "the file goes out"
+click = { name = "Export (1)", role = "button" }
+
+[[journey.step]]
+do = "See it exported"
+only_the_picture = "the page is at rest"
+hover = { name = "About: The upload review", role = "button" }
+evidence = [{ check = "Q825.03" }]
+
+[[journey.step]]
+do = "Open World"
+click = { name = "World", role = "tabitem", nth = 1 }
+until = [{ shows = { starts = "Draw the poses", pt = "Desenhar as poses", role = "button" } }]
+
+[[journey.step]]
+do = "Go to the first pose"
+only_the_picture = "the page is rolled there"
+hover = { name = "Draw again…", role = "button", nth = 1 }
+
+[[journey.step]]
+do = "Ask to draw the first pose again"
+click = { name = "Draw again…", role = "button", nth = 1 }
+until = [{ shows = { name = "Cancel", role = "button" } }]
+
+[[journey.step]]
+do = "Draw it"
+within = 40
+click = { starts = "Draw again ·", role = "button" }
+until = [{ shows = { name = "Discard", role = "button" } }]
+
+[[journey.step]]
+do = "Look at the new one"
+only_the_picture = "the page is rolled there"
+hover = { name = "Keep the new one", role = "button" }
+
+[[journey.step]]
+do = "Wait for its picture"
+only_the_picture = "the button is lit"
+hover = { name = "Draw again…", role = "button", nth = 1 }
+
+[[journey.step]]
+do = "See that it composes one scene again"
+only_the_picture = "the button is lit"
+hover = { name = "Discard", role = "button" }
+
+[[journey.step]]
+do = "Look at it with its picture drawn"
+only_the_picture = "the button is lit"
+hover = { name = "Describe a pose…", role = "button" }
+
+[[journey.step]]
+do = "See it again"
+only_the_picture = "the button is lit"
+hover = { name = "Discard", role = "button" }
+evidence = [{ check = "Q826.08" }, { check = "Q825.03" }]
+
+[[journey.step]]
+do = "Keep it"
+click = { name = "Keep the new one", role = "button" }
+until = [{ hides = { name = "Discard", role = "button" } }]
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “The probe that never came back”"
+type = "The probe that never came back"
+until = [
+    { shows = { name = "The probe that never came back", role = "text", nth = 1 } },
+    { field = { name = "Search or go to…", role = "edit" }, is = "The probe that never came back" },
+]
+
+[[journey.step]]
+do = "Open the video"
+click = { name = "The probe that never came back", role = "text", nth = 1 }
+until = [
+    { shows = { starts = "Script", pt = "Roteiro", role = "tabitem" } },
+    { hides = { name = "Search or go to…", role = "edit" } },
+]
+
+[[journey.step]]
+do = "Go to Scenes"
+click = { starts = "Scenes", pt = "Cenas", role = "tabitem" }
+until = [{ chosen = { starts = "Scenes", pt = "Cenas", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open its first scene"
+click = { starts = "1 ·", role = "listitem" }
+until = [{ shows = { name = "Play", role = "button" } }]
+
+[[journey.step]]
+do = "See the exported video as it went out"
+only_the_picture = "the panel is rolled there"
+hover = { name = "Play", role = "button" }
+evidence = [{ check = "Q826.08" }, { check = "Q825.03" }]
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “The cent that should not exist”"
+type = "The cent that should not exist"
+until = [
+    { shows = { name = "The cent that should not exist", role = "text", nth = 1 } },
+    { field = { name = "Search or go to…", role = "edit" }, is = "The cent that should not exist" },
+]
+
+[[journey.step]]
+do = "Open the video"
+click = { name = "The cent that should not exist", role = "text", nth = 1 }
+until = [
+    { shows = { starts = "Script", pt = "Roteiro", role = "tabitem" } },
+    { hides = { name = "Search or go to…", role = "edit" } },
+]
+
+[[journey.step]]
+do = "Open its first scene"
+click = { starts = "1 ·", role = "listitem" }
+until = [{ shows = { name = "Play", role = "button" } }]
+
+[[journey.step]]
+do = "See the new pose in the other video"
+only_the_picture = "the panel is rolled there"
+hover = { name = "Play", role = "button" }
+evidence = [{ check = "Q825.03" }]
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “The probe that never came back”"
+type = "The probe that never came back"
+until = [
+    { shows = { name = "The probe that never came back", role = "text", nth = 1 } },
+    { field = { name = "Search or go to…", role = "edit" }, is = "The probe that never came back" },
+]
+
+[[journey.step]]
+do = "Open the video"
+click = { name = "The probe that never came back", role = "text", nth = 1 }
+until = [
+    { shows = { starts = "Script", pt = "Roteiro", role = "tabitem" } },
+    { hides = { name = "Search or go to…", role = "edit" } },
+]
+
+[[journey.step]]
+do = "Open its settings"
+click = { name = "Edit", role = "button", nth = 1 }
+until = [{ shows = { name = "Follow the channel's again", role = "button" } }]
+
+[[journey.step]]
+do = "See how many scenes follow"
+only_the_picture = "the panel is rolled there"
+hover = { name = "Follow the channel's again", role = "button" }
+evidence = [{ check = "Q825.03" }]
+
+[[journey.step]]
+do = "Follow it again"
+click = { name = "Follow the channel's again", role = "button" }
+until = [{ hides = { name = "Follow the channel's again", role = "button" } }]
+
+[[journey.step]]
+do = "Close the settings"
+click = { name = "Close", role = "button" }
+until = [{ hides = { name = "Visual style", role = "combobox" } }]
+
+[[journey.step]]
+do = "Go to Scenes"
+click = { starts = "Scenes", pt = "Cenas", role = "tabitem" }
+until = [{ chosen = { starts = "Scenes", pt = "Cenas", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open its first scene"
+click = { starts = "1 ·", role = "listitem" }
+until = [{ shows = { name = "Play", role = "button" } }]
+
+[[journey.step]]
+do = "See the new pose in the exported video"
+only_the_picture = "the panel is rolled there"
+hover = { name = "Play", role = "button" }
+evidence = [{ check = "Q825.03" }]

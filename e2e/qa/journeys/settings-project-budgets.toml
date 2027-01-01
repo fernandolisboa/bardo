@@ -1,6 +1,6 @@
 about = "The budgets of two of a project's own keys, typed together and saved with the question that leaving asks"
 seed = "showcase"
-prepare = [["save-keys"]]
+prepare = [["save-keys", "app"]]
 
 [[journey]]
 id = "settings-project-budgets"

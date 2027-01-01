@@ -1,7 +1,7 @@
 about = "The list of Settings' places: its search, its keys, its group names, at the widths it has to fit"
 seed = "showcase"
 window = { width = 1260, height = 780 }
-prepare = [["save-keys"]]
+prepare = [["save-keys", "app"]]
 
 [[journey]]
 id = "settings-list-sizes"

@@ -1,0 +1,217 @@
+about = "The script as a page with its checks beside it, in every look"
+seed = "showcase"
+window = { width = 1260, height = 780 }
+prepare = [["seed-texts"]]
+
+[[journey]]
+id = "checks"
+about = "Reads a long script beside the notes of two checks"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “One night over Neptune”"
+type = "One night over Neptune"
+until = [
+    { shows = { name = "One night over Neptune", role = "text", nth = 1 } },
+    { field = { name = "Search or go to…", role = "edit" }, is = "One night over Neptune" },
+]
+
+[[journey.step]]
+do = "Open the video"
+click = { name = "One night over Neptune", role = "text", nth = 1 }
+until = [
+    { shows = { starts = "Script", pt = "Roteiro", role = "tabitem" } },
+    { hides = { name = "Search or go to…", role = "edit" } },
+]
+
+[[journey.step]]
+do = "Open its script"
+click = { starts = "Script", pt = "Roteiro", role = "tabitem" }
+until = [{ shows = { name = "Script", role = "edit" } }]
+evidence = [{ check = "Q903.04", look = true }, { check = "Q790.09", look = true }]
+
+[[journey.step]]
+do = "See the notes of the script check"
+only_the_picture = "the checks are rolled there"
+hover = { starts = "Write again with these notes", pt = "Escrever de novo com estas", role = "button" }
+evidence = [{ check = "Q790.09", look = true }, { check = "Q903.04", look = true }]
+
+[[journey.step]]
+do = "Put a minor note aside"
+click = { name = "Dismiss", pt = "Dispensar", role = "button", nth = 2 }
+until = [{ shows = { name = "1 dismissed", pt = "1 dispensada", role = "button" } }]
+evidence = [{ check = "Q790.09", look = true }]
+
+[[journey.step]]
+do = "See what was put aside"
+click = { name = "1 dismissed", pt = "1 dispensada", role = "button" }
+until = [{ shows = { name = "Bring back", pt = "Trazer de volta", role = "button" } }]
+evidence = [{ check = "Q790.09", look = true }]
+
+[[journey.step]]
+do = "Widen the window"
+not_in = ["narrow"]
+resize = [1600, 900]
+until = [{ window = "1600x900" }]
+evidence = [{ check = "Q903.04", look = true }]
+
+[[journey.step]]
+do = "See the first note in the text"
+not_in = ["narrow"]
+only_the_picture = "the sentence is marked stronger"
+click = { name = "Show in the text", pt = "Mostrar no texto", role = "button", nth = 1 }
+evidence = [{ check = "Q903.04", look = true }]
+
+[[journey]]
+id = "tabs"
+about = "Opens the other tabs of the stage"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “One night over Neptune”"
+type = "One night over Neptune"
+until = [
+    { shows = { name = "One night over Neptune", role = "text", nth = 1 } },
+    { field = { name = "Search or go to…", role = "edit" }, is = "One night over Neptune" },
+]
+
+[[journey.step]]
+do = "Open the video"
+click = { name = "One night over Neptune", role = "text", nth = 1 }
+until = [
+    { shows = { starts = "Script", pt = "Roteiro", role = "tabitem" } },
+    { hides = { name = "Search or go to…", role = "edit" } },
+]
+
+[[journey.step]]
+do = "Open its script"
+click = { starts = "Script", pt = "Roteiro", role = "tabitem" }
+until = [{ shows = { name = "Script", role = "edit" } }]
+
+[[journey.step]]
+do = "Open the music"
+click = { name = "Music · missing", pt = "Música · faltando", role = "button" }
+until = [{ hides = { name = "Script", pt = "Roteiro", role = "edit" } }]
+evidence = [{ check = "Q903.04", look = true }]
+
+[[journey.step]]
+do = "Open the other languages"
+only_the_picture = "the tab is the open one"
+click = { name = "Other languages", pt = "Outros idiomas", role = "button" }
+evidence = [{ check = "Q903.04", look = true }]
+
+[[journey]]
+id = "length"
+about = "Reads how long a short script runs, on both stages"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “The cent that should not exist”"
+type = "The cent that should not exist"
+until = [
+    { shows = { name = "The cent that should not exist", role = "text", nth = 1 } },
+    { field = { name = "Search or go to…", role = "edit" }, is = "The cent that should not exist" },
+]
+
+[[journey.step]]
+do = "Open the video"
+click = { name = "The cent that should not exist", role = "text", nth = 1 }
+until = [
+    { shows = { starts = "Script", pt = "Roteiro", role = "tabitem" } },
+    { hides = { name = "Search or go to…", role = "edit" } },
+]
+
+[[journey.step]]
+do = "Open its script"
+click = { starts = "Script", pt = "Roteiro", role = "tabitem" }
+until = [{ shows = { name = "Script", role = "edit" } }]
+evidence = [{ check = "Q853.04", look = true }]
+
+[[journey]]
+id = "tour"
+about = "Takes the tour of the stage, which opens each tab it speaks of"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “One night over Neptune”"
+type = "One night over Neptune"
+until = [
+    { shows = { name = "One night over Neptune", role = "text", nth = 1 } },
+    { field = { name = "Search or go to…", role = "edit" }, is = "One night over Neptune" },
+]
+
+[[journey.step]]
+do = "Open the video"
+click = { name = "One night over Neptune", role = "text", nth = 1 }
+until = [
+    { shows = { starts = "Script", pt = "Roteiro", role = "tabitem" } },
+    { hides = { name = "Search or go to…", role = "edit" } },
+]
+
+[[journey.step]]
+do = "Open its script"
+click = { starts = "Script", pt = "Roteiro", role = "tabitem" }
+until = [{ shows = { name = "Script", role = "edit" } }]
+
+[[journey.step]]
+do = "Start its tour"
+press = "shift+f1"
+until = [{ shows = { name = "Next", pt = "Próximo", role = "button" } }]
+evidence = [{ check = "Q903.04", look = true }]
+
+[[journey.step]]
+do = "Go to step 2"
+only_the_picture = "where the card stands is a picture"
+press = "right"
+evidence = [{ check = "Q903.04", look = true }]
+
+[[journey.step]]
+do = "Go to step 3"
+only_the_picture = "where the card stands is a picture"
+press = "right"
+evidence = [{ check = "Q903.04", look = true }]
+
+[[journey.step]]
+do = "Go to step 4"
+only_the_picture = "where the card stands is a picture"
+press = "right"
+evidence = [{ check = "Q903.04", look = true }]
+
+[[journey.step]]
+do = "Go to step 5"
+only_the_picture = "where the card stands is a picture"
+press = "right"
+evidence = [{ check = "Q903.04", look = true }]
+
+[[journey.step]]
+do = "Go to step 6"
+only_the_picture = "where the card stands is a picture"
+press = "right"
+evidence = [{ check = "Q903.04", look = true }]
+
+[[journey.step]]
+do = "Go to step 7"
+only_the_picture = "where the card stands is a picture"
+press = "right"
+evidence = [{ check = "Q903.04", look = true }]
+
+[[journey.step]]
+do = "Leave it"
+press = "escape"
+until = [{ hides = { name = "Back", pt = "Voltar", role = "button" } }]

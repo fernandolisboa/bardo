@@ -132,8 +132,6 @@ impl Preset {
     }
 }
 
-/// The width of the preview button in the voice picker.
-const PREVIEW_BUTTON: f32 = 20.;
 /// The room of a preset's value beside its slider, in px at 100%: the
 /// longest one, 120%, in every style and theme.
 const PRESET_VALUE: f32 = 44.;
@@ -421,6 +419,12 @@ impl PersonasScreen {
                 .update(cx, |look, cx| look.show(Some(id), window, cx));
         }
         self.reload_usage(cx);
+        // A key saved or taken out meanwhile forgets the voices listed
+        // before it, and an open list would wait for them for ever.
+        if self.picker_open && self.listing.is_none() && self.bardo.read(cx).voice_list().is_none()
+        {
+            self.load_voices(cx);
+        }
         cx.notify();
     }
 
@@ -956,17 +960,26 @@ impl PersonasScreen {
             }
         };
         let bardo = self.bardo.clone();
+        let keys = bardo.read(cx).voice_keys();
         let task = cx.spawn(async move |this, cx| {
             let list = cx
                 .background_executor()
                 .spawn(async move { listing.run() })
                 .await;
-            bardo.update(cx, |bardo, cx| {
-                bardo.record_voice_list(list);
-                cx.notify();
+            let current = bardo.update(cx, |bardo, cx| {
+                let current = bardo.voice_keys() == keys;
+                if current {
+                    bardo.record_voice_list(list);
+                    cx.notify();
+                }
+                current
             });
             let _ = this.update(cx, |this, cx| {
                 this.listing = None;
+                if !current {
+                    // A key was saved or taken out meanwhile.
+                    return this.load_voices(cx);
+                }
                 // The listing may have cleared or set voice flags.
                 this.reload_list(cx);
                 cx.notify();
@@ -1237,51 +1250,59 @@ impl PersonasScreen {
         let theme = cx.theme();
         let loading = self.listing.is_some();
 
-        let current: AnyElement =
-            match &self.voice {
-                Some(voice) => {
-                    let status = match bardo.voice_status(voice) {
-                        VoiceStatus::Available => Some((Text::VoiceAvailable, Tone::Success)),
-                        VoiceStatus::Missing => Some((Text::VoiceMissing, Tone::Warning)),
-                        VoiceStatus::Unknown => None,
-                    };
-                    v_flex()
-                        .gap(kit::scaled(2.))
-                        .child(
-                            h_flex()
-                                .flex_wrap()
-                                .gap_x_2()
-                                .items_baseline()
-                                .child(
-                                    div()
-                                        .min_w_0()
-                                        .text_body()
-                                        .font_semibold()
-                                        .child(SharedString::from(voice.name().to_owned())),
-                                )
-                                .child(
-                                    div()
-                                        .min_w_0()
-                                        .text_caption()
-                                        .text_color(theme.muted_foreground)
-                                        .child(SharedString::from(format!(
-                                            "{} · {}",
-                                            bardo.text(Text::ProviderName(voice.provider())),
-                                            voice.id()
-                                        ))),
-                                ),
-                        )
-                        .children(status.map(|(text, tone)| {
-                            h_flex().child(kit::chip(tone, tr(bardo, text), cx))
-                        }))
-                        .into_any_element()
-                }
-                None => div()
-                    .text_body()
-                    .text_color(theme.muted_foreground)
-                    .child(tr(bardo, Text::PersonaVoiceNone))
-                    .into_any_element(),
-            };
+        let current: AnyElement = match &self.voice {
+            Some(voice) => {
+                let status = match bardo.voice_status(voice) {
+                    VoiceStatus::Available => Some((Text::VoiceAvailable, Tone::Success)),
+                    VoiceStatus::Missing => Some((Text::VoiceMissing, Tone::Warning)),
+                    VoiceStatus::Unknown => None,
+                };
+                v_flex()
+                    .gap(kit::scaled(2.))
+                    .child(
+                        h_flex()
+                            .flex_wrap()
+                            .gap_x_2()
+                            .items_baseline()
+                            .child(
+                                div()
+                                    .min_w_0()
+                                    .text_body()
+                                    .font_semibold()
+                                    .child(SharedString::from(voice.name().to_owned())),
+                            )
+                            .child(
+                                div()
+                                    .min_w_0()
+                                    .text_caption()
+                                    .text_color(theme.muted_foreground)
+                                    .child(SharedString::from(format!(
+                                        "{} · {}",
+                                        bardo.text(Text::ProviderName(voice.provider())),
+                                        voice.id()
+                                    ))),
+                            ),
+                    )
+                    .children(status.map(|(text, tone)| {
+                        // What is wrong is a sentence or two, more than
+                        // a mark holds.
+                        match tone {
+                            Tone::Warning => {
+                                kit::notice(tone, tr(bardo, text), cx).into_any_element()
+                            }
+                            _ => h_flex()
+                                .child(kit::chip(tone, tr(bardo, text), cx))
+                                .into_any_element(),
+                        }
+                    }))
+                    .into_any_element()
+            }
+            None => div()
+                .text_body()
+                .text_color(theme.muted_foreground)
+                .child(tr(bardo, Text::PersonaVoiceNone))
+                .into_any_element(),
+        };
 
         let toggle = if self.picker_open {
             Text::HideVoices
@@ -1507,7 +1528,9 @@ impl PersonasScreen {
                     ))
                 }) {
                     Some(button) => button.into_any_element(),
-                    None => div().w(kit::scaled(PREVIEW_BUTTON)).into_any_element(),
+                    None => div()
+                        .w(crate::appearance::tokens().control)
+                        .into_any_element(),
                 };
                 kit::list_row(("voice", ix), selected, cx)
                     .child(

@@ -1,0 +1,135 @@
+about = "The reason under what stopped: a script, a narration, a scene plan and a theme search"
+seed = "showcase"
+window = { width = 1260, height = 780 }
+prepare = [["save-keys"], ["seed-texts"]]
+cassettes = ["claude-text-credit-used-up:2", "elevenlabs-speech-quota:1", "youtube-market-quota:1"]
+
+[[journey]]
+id = "reasons"
+about = "Has each of the four stop and reads why"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “The cent that should not exist”"
+type = "The cent that should not exist"
+until = [
+    { shows = { name = "The cent that should not exist", role = "text", nth = 1 } },
+    { field = { name = "Search or go to…", role = "edit" }, is = "The cent that should not exist" },
+]
+
+[[journey.step]]
+do = "Open the video"
+click = { name = "The cent that should not exist", role = "text", nth = 1 }
+until = [
+    { shows = { starts = "Script", pt = "Roteiro", role = "tabitem" } },
+    { hides = { name = "Search or go to…", role = "edit" } },
+]
+
+[[journey.step]]
+do = "Open its script"
+click = { starts = "Script", pt = "Roteiro", role = "tabitem" }
+until = [{ shows = { name = "Script", role = "edit" } }]
+
+[[journey.step]]
+do = "Have another script written"
+within = 30
+click = { starts = "Regenerate", pt = "Gerar de novo", role = "button" }
+until = [{ query = "SELECT COUNT(*) FROM job WHERE state = 'failed'", is = "2" }]
+
+[[journey.step]]
+do = "Read why it stopped"
+only_the_picture = "the tooltip of the stage"
+hover = { starts = "Script", pt = "Roteiro", role = "tabitem" }
+evidence = [{ check = "Q798.03", look = true }]
+
+[[journey.step]]
+do = "Go to Narration"
+click = { starts = "Narration", pt = "Narração", role = "tabitem" }
+until = [{ chosen = { starts = "Narration", pt = "Narração", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Narrate it again"
+within = 30
+click = { starts = "Generate again", pt = "Gerar de novo", role = "button" }
+until = [{ query = "SELECT COUNT(*) FROM job WHERE state = 'failed'", is = "3" }]
+
+[[journey.step]]
+do = "Read why it stopped"
+only_the_picture = "the button is lit"
+hover = { starts = "Import recording", pt = "Importar gravação", role = "button" }
+evidence = [{ check = "Q798.03", look = true }]
+
+[[journey.step]]
+do = "Go to Scenes"
+click = { starts = "Scenes", pt = "Cenas", role = "tabitem" }
+until = [{ chosen = { starts = "Scenes", pt = "Cenas", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Plan its scenes"
+within = 30
+click = { starts = "Plan scenes", pt = "Planejar cenas", role = "button" }
+until = [{ query = "SELECT COUNT(*) FROM job WHERE state = 'failed'", is = "4" }]
+
+[[journey.step]]
+do = "See all its notices"
+only_the_picture = "the notices are open"
+click = { name = "See all", pt = "Ver todos", role = "button" }
+evidence = [{ check = "Q798.03", look = true }]
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “Ideas”"
+not_in = ["pt-BR"]
+type = "Ideas"
+until = [
+    { shows = { name = "Ideas", pt = "Ideias", role = "text", nth = 1 } },
+    { field = { name = "Search or go to…", role = "edit" }, is = "Ideas" },
+]
+
+[[journey.step]]
+do = "Write “Ideias”"
+only_in = ["pt-BR"]
+type = "Ideias"
+until = [
+    { shows = { name = "Ideas", pt = "Ideias", role = "text", nth = 1 } },
+    { field = { name = "Search or go to…", role = "edit" }, is = "Ideias" },
+]
+
+[[journey.step]]
+do = "Open Ideas"
+click = { name = "Ideas", pt = "Ideias", role = "text", nth = 1 }
+until = [
+    { shows = { name = "Research", pt = "Pesquisa", role = "tabitem" } },
+    { hides = { name = "Search or go to…", role = "edit" } },
+]
+
+[[journey.step]]
+do = "Open the research"
+click = { name = "Research", pt = "Pesquisa", role = "tabitem" }
+until = [{ chosen = { name = "Research", pt = "Pesquisa", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open the form in a narrow window"
+only_in = ["narrow"]
+click = { starts = "Research", pt = "Pesquisa", role = "button" }
+until = [{ shows = { name = "Niches or keywords", pt = "Nichos ou palavras-chave", role = "edit" } }]
+
+[[journey.step]]
+do = "Type a niche"
+only_the_picture = "the field holds it"
+fill = { field = { name = "Niches or keywords", pt = "Nichos ou palavras-chave", role = "edit" }, text = "lighthouses" }
+
+[[journey.step]]
+do = "Search"
+within = 30
+click = { name = "Run research", pt = "Pesquisar", role = "button" }
+until = [{ query = "SELECT COUNT(*) FROM job WHERE state = 'failed'", is = "5" }]
+evidence = [{ check = "Q798.03", look = true }]

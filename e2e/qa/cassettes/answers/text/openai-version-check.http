@@ -1,0 +1,45 @@
+HTTP/2 200
+content-type: text/event-stream; charset=utf-8
+
+event: response.created
+data: {"type":"response.created","response":{"id":"resp_openaiversioncheck","object":"response","created_at":1765600000,"status":"in_progress","error":null,"incomplete_details":null,"model":"gpt-6.2-sol-2026-11-20","output":[],"store":false,"usage":null},"sequence_number":0}
+
+event: response.output_item.added
+data: {"type":"response.output_item.added","output_index":0,"item":{"id":"msg_openaiversioncheck","type":"message","status":"in_progress","role":"assistant","content":[]},"sequence_number":1}
+
+event: response.output_text.delta
+data: {"type":"response.output_text.delta","item_id":"msg_openaiversioncheck","output_index":0,"content_index":0,"delta":"{\"findings\": [{\"sentence\": 2, \"kind\": \"meaning_changed\", \"we","logprobs":[],"sequence_number":2}
+
+event: response.output_text.delta
+data: {"type":"response.output_text.delta","item_id":"msg_openaiversioncheck","output_index":0,"content_index":0,"delta":"ight\": \"serious\", \"what\": \"The year it took became ten.\", \"w","logprobs":[],"sequence_number":3}
+
+event: response.output_text.delta
+data: {"type":"response.output_text.delta","item_id":"msg_openaiversioncheck","output_index":0,"content_index":0,"delta":"hy\": \"The source says the probe crossed it within a year.\", ","logprobs":[],"sequence_number":4}
+
+event: response.output_text.delta
+data: {"type":"response.output_text.delta","item_id":"msg_openaiversioncheck","output_index":0,"content_index":0,"delta":"\"mend\": \"Write “Em um ano”.\"}, {\"sentence\": 3, \"kind\": \"idio","logprobs":[],"sequence_number":5}
+
+event: response.output_text.delta
+data: {"type":"response.output_text.delta","item_id":"msg_openaiversioncheck","output_index":0,"content_index":0,"delta":"m\", \"weight\": \"minor\", \"what\": \"“Grew faint” was kept word b","logprobs":[],"sequence_number":6}
+
+event: response.output_text.delta
+data: {"type":"response.output_text.delta","item_id":"msg_openaiversioncheck","output_index":0,"content_index":0,"delta":"y word.\", \"why\": \"In Portuguese a signal does not grow weak.","logprobs":[],"sequence_number":7}
+
+event: response.output_text.delta
+data: {"type":"response.output_text.delta","item_id":"msg_openaiversioncheck","output_index":0,"content_index":0,"delta":"\", \"mend\": \"Use “foi sumindo”.\"}, {\"sentence\": 4, \"kind\": \"l","logprobs":[],"sequence_number":8}
+
+event: response.output_text.delta
+data: {"type":"response.output_text.delta","item_id":"msg_openaiversioncheck","output_index":0,"content_index":0,"delta":"eft_as_was\", \"weight\": \"minor\", \"what\": \"“Dark” stayed in En","logprobs":[],"sequence_number":9}
+
+event: response.output_text.delta
+data: {"type":"response.output_text.delta","item_id":"msg_openaiversioncheck","output_index":0,"content_index":0,"delta":"glish.\", \"why\": \"Nobody says it so in Portuguese.\", \"mend\": ","logprobs":[],"sequence_number":10}
+
+event: response.output_text.delta
+data: {"type":"response.output_text.delta","item_id":"msg_openaiversioncheck","output_index":0,"content_index":0,"delta":"\"Write “escuro”.\"}]}","logprobs":[],"sequence_number":11}
+
+event: response.output_text.done
+data: {"type":"response.output_text.done","item_id":"msg_openaiversioncheck","output_index":0,"content_index":0,"text":"{\"findings\": [{\"sentence\": 2, \"kind\": \"meaning_changed\", \"weight\": \"serious\", \"what\": \"The year it took became ten.\", \"why\": \"The source says the probe crossed it within a year.\", \"mend\": \"Write “Em um ano”.\"}, {\"sentence\": 3, \"kind\": \"idiom\", \"weight\": \"minor\", \"what\": \"“Grew faint” was kept word by word.\", \"why\": \"In Portuguese a signal does not grow weak.\", \"mend\": \"Use “foi sumindo”.\"}, {\"sentence\": 4, \"kind\": \"left_as_was\", \"weight\": \"minor\", \"what\": \"“Dark” stayed in English.\", \"why\": \"Nobody says it so in Portuguese.\", \"mend\": \"Write “escuro”.\"}]}","logprobs":[],"sequence_number":12}
+
+event: response.completed
+data: {"type":"response.completed","response":{"id":"resp_openaiversioncheck","object":"response","created_at":1765600000,"status":"completed","error":null,"incomplete_details":null,"model":"gpt-6.2-sol-2026-11-20","output":[{"id":"msg_openaiversioncheck","type":"message","status":"completed","role":"assistant","content":[{"type":"output_text","text":"{\"findings\": [{\"sentence\": 2, \"kind\": \"meaning_changed\", \"weight\": \"serious\", \"what\": \"The year it took became ten.\", \"why\": \"The source says the probe crossed it within a year.\", \"mend\": \"Write “Em um ano”.\"}, {\"sentence\": 3, \"kind\": \"idiom\", \"weight\": \"minor\", \"what\": \"“Grew faint” was kept word by word.\", \"why\": \"In Portuguese a signal does not grow weak.\", \"mend\": \"Use “foi sumindo”.\"}, {\"sentence\": 4, \"kind\": \"left_as_was\", \"weight\": \"minor\", \"what\": \"“Dark” stayed in English.\", \"why\": \"Nobody says it so in Portuguese.\", \"mend\": \"Write “escuro”.\"}]}","annotations":[],"logprobs":[]}]}],"store":false,"usage":{"input_tokens":1380,"input_tokens_details":{"cached_tokens":0,"cache_write_tokens":0},"output_tokens":420,"output_tokens_details":{"reasoning_tokens":280},"total_tokens":1800}},"sequence_number":13}
+

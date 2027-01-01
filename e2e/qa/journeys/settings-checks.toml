@@ -1,7 +1,7 @@
 about = "The numbers of Settings › Checks: typed, held to their ends, kept"
 seed = "showcase"
 window = { width = 1260, height = 780 }
-prepare = [["save-keys"]]
+prepare = [["save-keys", "app"]]
 every_look = false
 
 [[journey]]

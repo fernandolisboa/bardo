@@ -1,0 +1,52 @@
+about = "A video with no script, and an empty page to write one on, in every look"
+seed = "showcase"
+window = { width = 1260, height = 780 }
+prepare = [["save-keys"], ["seed-texts"]]
+
+[[journey]]
+id = "empty"
+about = "Looks at the two ways to have a script and starts one by hand"
+
+[[journey.step]]
+do = "Open the project switcher"
+click = { name = "Switch project", role = "button" }
+until = [{ shows = { name = "New project…", role = "button" } }]
+
+[[journey.step]]
+do = "Choose Kitchen Lab"
+click = { name = "Kitchen Lab", role = "radiobutton" }
+until = [{ hides = { name = "New project…", role = "button" } }, { query = "SELECT name FROM project ORDER BY opened_at DESC LIMIT 1", is = "Kitchen Lab" }]
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “The knife you are ruining”"
+type = "The knife you are ruining"
+until = [
+    { shows = { name = "The knife you are ruining", role = "text", nth = 1 } },
+    { field = { name = "Search or go to…", role = "edit" }, is = "The knife you are ruining" },
+]
+
+[[journey.step]]
+do = "Open the video"
+click = { name = "The knife you are ruining", role = "text", nth = 1 }
+until = [
+    { shows = { name = "Write it myself", pt = "Escrever o meu", role = "button" } },
+    { hides = { name = "Search or go to…", role = "edit" } },
+]
+evidence = [{ check = "Q983.04", look = true }, { check = "S12.556", look = true }]
+
+[[journey.step]]
+do = "Write it by hand"
+click = { name = "Write it myself", pt = "Escrever o meu", role = "button" }
+until = [{ shows = { name = "Script", pt = "Roteiro", role = "edit" } }]
+evidence = [{ check = "Q983.04", look = true }]
+
+[[journey.step]]
+do = "Type the first sentence"
+type = "A dull knife is the one that cuts you. "
+until = [{ query = "SELECT count(*) FROM unsaved_text WHERE field = 'script'", is = "1" }]
+evidence = [{ check = "Q983.04", look = true }]

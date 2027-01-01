@@ -1,0 +1,176 @@
+about = "A place copied with its picture, and a character drawn in the look of a style"
+seed = "showcase"
+window = { width = 1260, height = 780 }
+prepare = [["save-keys"], ["seed-texts"]]
+cassettes = [
+    "claude-scene-plan-world:1",
+    "gemini-look:1",
+    "gemini-object:1",
+    "gemini-look-again:9",
+    "gemini-pictures-nano-banana-3:30",
+]
+every_look = false
+
+[[journey]]
+id = "copied-place"
+about = "Copies a place that has a picture, and has a video show the copy"
+
+[[journey.step]]
+do = "Open World"
+click = { name = "World", role = "tabitem", nth = 1 }
+until = [{ shows = { name = "New character", role = "button" } }]
+
+[[journey.step]]
+do = "Open Places"
+click = { name = "Places", role = "button" }
+until = [{ chosen = { name = "Places", role = "button" } }]
+
+[[journey.step]]
+do = "Ask to import a picture"
+click = { name = "Import picture…", role = "button" }
+until = [
+    { shows = { name = "I may use this picture in my videos, and it shows no real person.", role = "checkbox" } },
+]
+
+[[journey.step]]
+do = "Say it may be used"
+click = { name = "I may use this picture in my videos, and it shows no real person.", role = "checkbox" }
+until = [
+    { chosen = { name = "I may use this picture in my videos, and it shows no real person.", role = "checkbox" } },
+]
+
+[[journey.step]]
+do = "Choose a picture"
+click = { name = "Choose picture…", role = "button" }
+until = [{ off = { name = "Choose picture…", role = "button" } }]
+
+[[journey.step]]
+do = "Give it the file"
+choose_file = "{repository}/e2e/qa/cassettes/media/place-lighthouse.png"
+until = [{ shows = { name = "Remove", pt = "Remover", role = "button" } }]
+
+[[journey.step]]
+do = "Rename it"
+fill = { field = { name = "Name", role = "edit" }, text = "The old bridge" }
+until = [{ field = { name = "Name", role = "edit" }, is = "The old bridge" }]
+
+[[journey.step]]
+do = "Save it"
+click = { name = "Save changes", role = "button" }
+until = [{ off = { name = "Save changes", role = "button" } }]
+
+[[journey.step]]
+do = "Open its menu"
+click = { name = "Item actions", role = "button" }
+until = [{ shows = { name = "Duplicate", role = "menuitem" } }]
+
+[[journey.step]]
+do = "Duplicate it"
+click = { name = "Duplicate", role = "menuitem" }
+until = [{ shows = { starts = "The old bridge (2)", role = "listitem" } }]
+evidence = [{ check = "S12.195" }]
+
+[[journey.step]]
+do = "Call the copy The bridge"
+fill = { field = { name = "Name", role = "edit" }, text = "The bridge" }
+until = [{ field = { name = "Name", role = "edit" }, is = "The bridge" }]
+
+[[journey.step]]
+do = "Save it"
+click = { name = "Save changes", role = "button" }
+until = [{ off = { name = "Save changes", role = "button" } }]
+evidence = [{ check = "S12.195" }]
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “The cent that should not exist”"
+type = "The cent that should not exist"
+until = [
+    { shows = { name = "The cent that should not exist", role = "text", nth = 1 } },
+    { field = { name = "Search or go to…", role = "edit" }, is = "The cent that should not exist" },
+]
+
+[[journey.step]]
+do = "Open the video"
+click = { name = "The cent that should not exist", role = "text", nth = 1 }
+until = [
+    { shows = { starts = "Script", pt = "Roteiro", role = "tabitem" } },
+    { hides = { name = "Search or go to…", role = "edit" } },
+]
+
+[[journey.step]]
+do = "Open who appears"
+click = { name = "Edit", role = "button", nth = 1 }
+until = [{ shows = { name = "Visual style", role = "combobox" } }]
+
+[[journey.step]]
+do = "Pick The bridge"
+click = { name = "+ The bridge", role = "button" }
+until = [{ hides = { name = "+ The bridge", role = "button" } }]
+
+[[journey.step]]
+do = "Close the settings"
+click = { name = "Close", role = "button" }
+until = [{ hides = { name = "Visual style", role = "combobox" } }]
+
+[[journey.step]]
+do = "Plan its scenes"
+within = 40
+click = { starts = "Plan scenes", pt = "Planejar cenas", role = "button" }
+until = [{ shows = { starts = "Generate 8 images", pt = "Gerar 8 imagens", role = "button" } }]
+
+[[journey.step]]
+do = "See the place, with no picture of it to pay"
+only_the_picture = "the panel is rolled there"
+hover = { name = "Edit place", pt = "Editar lugar", role = "button" }
+evidence = [{ check = "S12.195" }]
+
+[[journey.step]]
+do = "Draw them"
+within = 60
+click = { starts = "Generate 8 images", pt = "Gerar 8 imagens", role = "button" }
+until = [{ shows = { name = "Scenes · 5 of 5 images", pt = "Cenas · 5 de 5 imagens", role = "tabitem" } }]
+evidence = [
+    { check = "S12.195", expect = [{ query = "SELECT COUNT(*) FROM cost_record WHERE purpose = 'world_picture'", is = "0" }] },
+]
+
+[[journey]]
+id = "copied-look"
+about = "Draws a character in the look of a style with a line of renders"
+
+[[journey.step]]
+do = "Open World"
+click = { name = "World", role = "tabitem", nth = 1 }
+until = [{ shows = { name = "New character", role = "button" } }]
+
+[[journey.step]]
+do = "Open the looks"
+click = { name = "Look", role = "combobox", nth = 1 }
+until = [{ shows = { name = "Learned look of Fast explainer", role = "text" } }]
+evidence = [{ check = "S12.483" }]
+
+[[journey.step]]
+do = "Pick the one of Fast explainer"
+click = { name = "Learned look of Fast explainer", role = "text" }
+until = [{ hides = { name = "Search the list", role = "edit" } }]
+
+[[journey.step]]
+do = "Draw it"
+within = 40
+click = { starts = "Draw picture ·", pt = "Desenhar imagem ·", role = "button" }
+until = [{ shows = { name = "Discard", role = "button" } }]
+
+[[journey.step]]
+do = "Keep it"
+click = { name = "Keep", role = "button" }
+until = [{ hides = { name = "Discard", role = "button" } }]
+
+[[journey.step]]
+do = "See its name"
+only_the_picture = "the button is lit"
+hover = { name = "Remove", pt = "Remover", role = "button", nth = 2 }
+evidence = [{ check = "S12.483" }]

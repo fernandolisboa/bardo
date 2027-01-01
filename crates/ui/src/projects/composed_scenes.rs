@@ -64,8 +64,10 @@ pub(super) struct ComposedForm {
 /// The settled frame the form shows.
 #[derive(Default)]
 struct Preview {
-    /// What it shows, or is being drawn for.
-    of: Option<Composition>,
+    /// What it shows, or is being drawn for, with what the scene's clip was
+    /// made from: a pose kept or graphics changed elsewhere compose the clip
+    /// again and leave the composition as it is.
+    of: Option<(Composition, Option<String>)>,
     image: Option<Arc<RenderImage>>,
     drawing: bool,
     failed: bool,
@@ -608,29 +610,32 @@ impl ProjectsScreen {
         let Some(composition) = form.draft.preview_composition() else {
             return;
         };
-        if form.preview.of.as_ref() == Some(&composition) {
+        let index = form.index;
+        let clip = (self.scenes.as_ref())
+            .and_then(|view| view.plan.as_ref()?.scenes().get(index)?.composed_clip())
+            .map(|clip| clip.fingerprint.clone());
+        let of = (composition, clip);
+        if form.preview.of.as_ref() == Some(&of) {
             return;
         }
-        let index = form.index;
-        let preview =
-            match self
-                .bardo
-                .read(cx)
-                .composed_preview(project, index, composition.clone())
-            {
-                Ok(preview) => preview,
-                Err(_) => {
-                    form.preview.of = Some(composition);
-                    form.preview.drawing = false;
-                    form.preview.failed = true;
-                    return;
-                }
-            };
+        let preview = match self
+            .bardo
+            .read(cx)
+            .composed_preview(project, index, of.0.clone())
+        {
+            Ok(preview) => preview,
+            Err(_) => {
+                form.preview.of = Some(of);
+                form.preview.drawing = false;
+                form.preview.failed = true;
+                return;
+            }
+        };
         let places = form.draft.preview_poses();
         form.preview.left_out = (preview.poses_left_out().into_iter())
             .filter_map(|index| places.get(index).copied())
             .collect();
-        form.preview.of = Some(composition.clone());
+        form.preview.of = Some(of.clone());
         form.preview.drawing = true;
         form.preview.failed = false;
         cx.spawn(async move |this, cx| {
@@ -643,7 +648,7 @@ impl ProjectsScreen {
                     return;
                 };
                 // A newer drawing was asked for meanwhile.
-                if form.index != index || form.preview.of.as_ref() != Some(&composition) {
+                if form.index != index || form.preview.of.as_ref() != Some(&of) {
                     return;
                 }
                 form.preview.drawing = false;

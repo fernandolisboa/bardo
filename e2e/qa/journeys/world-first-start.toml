@@ -1,0 +1,68 @@
+about = "World and Highlights before any project is made, and the channel that makes the first"
+seed = "first-start"
+window = { width = 1260, height = 780 }
+every_look = false
+
+[[journey]]
+id = "no-project-yet"
+about = "Opens World and Highlights with no project made, then makes a channel"
+
+[[journey.step]]
+do = "Open World"
+click = { name = "World", role = "tabitem", nth = 1 }
+until = [{ shows = { name = "New character", role = "button" } }]
+evidence = [
+    { check = "Q940.03", expect = [{ shows = { name = "Create a channel", role = "button" } }, { off = { name = "New character", role = "button" } }] },
+]
+
+[[journey.step]]
+do = "Open Highlights"
+click = { name = "Highlights", role = "tabitem", nth = 1 }
+until = [{ chosen = { name = "Highlights", role = "tabitem", nth = 1 } }]
+evidence = [{ check = "Q940.03", expect = [{ shows = { name = "Create a channel", role = "button" } }] }]
+
+[[journey.step]]
+do = "Open the project switcher"
+click = { name = "Switch project", role = "button" }
+until = [{ shows = { name = "No project", role = "radiobutton" } }]
+
+[[journey.step]]
+do = "Choose No project"
+click = { name = "No project", role = "radiobutton" }
+until = [{ hides = { name = "No project", role = "radiobutton" } }]
+
+[[journey.step]]
+do = "Open World again"
+click = { name = "World", role = "tabitem", nth = 1 }
+until = [{ chosen = { name = "World", role = "tabitem", nth = 1 } }]
+evidence = [{ check = "Q940.03", expect = [{ shows = { name = "Create a channel", role = "button" } }] }]
+
+[[journey.step]]
+do = "Ask for a channel"
+click = { name = "Create a channel", role = "button" }
+until = [{ shows = { name = "Niche", role = "edit" } }]
+evidence = [{ check = "Q940.03" }]
+
+[[journey.step]]
+do = "Name it"
+fill = { field = { name = "Name", role = "edit" }, text = "Tide Pools" }
+until = [{ field = { name = "Name", role = "edit" }, is = "Tide Pools" }]
+
+[[journey.step]]
+do = "Say its niche"
+only_the_picture = "the field holds it"
+fill = { field = { name = "Niche", role = "edit" }, text = "life between tides" }
+
+[[journey.step]]
+do = "Create it"
+click = { name = "Create channel", role = "button" }
+until = [{ shows = { name = "Tide Pools", role = "listitem" } }]
+evidence = [
+    { check = "Q940.03", expect = [{ query = "SELECT project.name FROM channel JOIN project ON project.id = channel.owner_project_id", is = "Tide Pools" }] },
+]
+
+[[journey.step]]
+do = "Open World in its project"
+click = { name = "World", role = "tabitem", nth = 1 }
+until = [{ hides = { name = "Niche", role = "edit" } }]
+evidence = [{ check = "Q940.03" }]

@@ -2,6 +2,7 @@ using System.Diagnostics;
 using System.Drawing;
 using System.Drawing.Imaging;
 using System.Text.Json;
+using System.Text.RegularExpressions;
 
 namespace QaRunner;
 
@@ -278,35 +279,52 @@ sealed class Player(Run run, Stage stage, string evidenceTo, string harnessTo)
         // The window itself: its borders are outside what Bardo draws.
         if (node.Depth == 0) return spot;
         var inside = new Rectangle(Point.Empty, Win.Client(window).Size);
-        var (top, bottom) = ((int)(200 * scale), inside.Height - (int)(90 * scale));
+        var (top, bottom) = ((int)(230 * scale), inside.Height - (int)(90 * scale));
         bool Clear() => spot.Y >= top && spot.Y < bottom;
         // The title bar never rolls, and a menu closes when it is left. What
         // begins above the window is part of a page that rolled under the bar.
-        if (Clear() || node.Type == "MenuItem" || (inside.Contains(spot) && node.Y >= 0 && spot.Y < 32 * scale)) return Inside();
-        var over = OnScreen(new(Math.Clamp(spot.X, 4, inside.Width - 4), inside.Height / 2));
-        Hand.Move(over);
-        Still(atMost: 500);
-        var (up, untouched) = (spot.Y < top, Pixels());
-        // What does not move any further is in sight: at its list's end, or
-        // no part of one. What is out of the window has to come: a field
-        // under the pointer first rolls its own text, then the page.
-        var still = 0;
-        for (var rolls = 0; rolls < 60 && !Clear() && spot.Y < top == up; rolls++)
+        // A list that hangs from the title bar closes with a wheel beside it, and
+        // has its buttons under what rolls in it.
+        var pane = spot.Y < 50 * scale ? null : Seen().All().FirstOrDefault(other =>
+            other.Type == "Pane" && other.Y >= 30 * scale && other.Y < 50 * scale && spot.X >= other.Box.Left && spot.X < other.Box.Right);
+        var hangs = pane is not null && spot.Y < Math.Min(top, pane.Box.Bottom);
+        var under = pane is not null && pane.Box.Width < inside.Width / 2 && node.Type != "Button" && spot.Y >= pane.Box.Bottom - (int)(95 * scale);
+        if (under) (top, bottom) = ((int)(50 * scale), pane!.Box.Bottom - (int)(95 * scale));
+        else if (Clear() || hangs || node.Type == "MenuItem" || (inside.Contains(spot) && node.Y >= 0 && spot.Y < 32 * scale)) return Inside();
+        // Lower down and at the window's right edge next: a box that rolls by
+        // itself keeps the wheel over it, and the page around it goes on beyond.
+        // Never for a small one in sight: it may be in a list that closes when
+        // left.
+        var column = Math.Clamp(spot.X, 4, inside.Width - 4);
+        foreach (var at in under ? [new(column, pane!.Box.Top + pane.Box.Height / 2)]
+            : new Point[] { new(column, inside.Height / 2), new(column, inside.Height * 4 / 5), new(inside.Width - (int)(10 * scale), inside.Height / 2) })
         {
-            var notches = (up ? 1 : -1) * (rolls == 0 ? 1 : 2);
-            Hand.Wheel(over, notches);
-            Thread.Sleep(120);
-            var before = spot;
-            spot = Spot(One(target), target);
-            if (spot != before)
+            var over = OnScreen(at);
+            Hand.Move(over);
+            Still(atMost: 500);
+            var (up, untouched) = (spot.Y < top, Pixels());
+            // What does not move any further is in sight: at its list's end, or
+            // no part of one. What is out of the window has to come: a field
+            // under the pointer first rolls its own text, then the page.
+            var still = 0;
+            for (var rolls = 0; rolls < 60 && !Clear() && spot.Y < top == up; rolls++)
             {
-                still = 0;
-                continue;
+                var notches = (up ? 1 : -1) * (rolls == 0 ? 1 : 2);
+                Hand.Wheel(over, notches);
+                Thread.Sleep(120);
+                var before = spot;
+                spot = Spot(One(target), target);
+                if (spot != before)
+                {
+                    still = 0;
+                    continue;
+                }
+                if (!inside.Contains(spot) && ++still < 12) continue;
+                // It rolled what lies beside: back, as it was.
+                if (rolls == 0 && Differ(untouched, Pixels())) Hand.Wheel(over, -notches);
+                break;
             }
-            if (!inside.Contains(spot) && ++still < 12) continue;
-            // It rolled what lies beside: back, as it was.
-            if (rolls == 0 && Differ(untouched, Pixels())) Hand.Wheel(over, -notches);
-            break;
+            if (Clear() || (inside.Contains(spot) && node.Height < 100 * scale)) break;
         }
         Still(atMost: 1000);
         spot = Spot(One(target), target);
@@ -537,8 +555,9 @@ sealed class Player(Run run, Stage stage, string evidenceTo, string harnessTo)
     }
 
     /// What is in the tree and how it stands, wherever it is. A tooltip comes
-    /// and goes with the pointer alone.
-    HashSet<string> Standing() => Seen().All().Where(node => node.Type != "ToolTip").Select(node => $"{node.Type} “{node.Name}” {node.Value} {node.State}")
+    /// and goes with the pointer alone, and an age ("27 min ago") goes on by
+    /// itself.
+    HashSet<string> Standing() => Seen().All().Where(node => node.Type != "ToolTip").Select(node => Regex.Replace($"{node.Type} “{node.Name}” {node.Value} {node.State}", @"\d+ min", "min"))
         .GroupBy(said => said).SelectMany(alike => alike.Select((said, n) => $"{said} ({n + 1})")).ToHashSet();
 
     /// The step's action; what lies over its target, when something does.
@@ -643,11 +662,15 @@ sealed class Player(Run run, Stage stage, string evidenceTo, string harnessTo)
                 Thread.Sleep(100);
             }
         }
-        Window(open: true);
+        var files = Window(open: true);
         Thread.Sleep(700);
-        Keys.Press("ctrl+a");
-        Hand.Type(path);
-        Thread.Sleep(200);
+        // The list of names it offers meanwhile may cost it a letter.
+        for (var tries = 0; tries < 3 && Win.Focused(files) != path; tries++)
+        {
+            Keys.Press("ctrl+a");
+            Hand.Type(path, apart: 10 + 20 * tries);
+            Thread.Sleep(200);
+        }
         Keys.Press("enter");
         // A folder typed whole may only be gone into: the next Enter takes
         // the folder the window is in.

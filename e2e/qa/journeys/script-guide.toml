@@ -1,0 +1,113 @@
+about = "Sections of the guide on scripts and scenes, a link of a page to a stage, and links kept from before Videos and Narrators had their names"
+seed = "showcase"
+window = { width = 1260, height = 780 }
+prepare = [["save-keys"], ["set", "INSERT INTO help_question (id, profile_id, conversation_id, question, language, answer, model, version, asked_at) SELECT '5f0c6b8e-7a55-4b0e-9d55-0a1b2c3d4e5f', id, '5f0c6b8e-7a55-4b0e-9d55-0a1b2c3d4e60', 'Where do I find my narrators?', 'en-US', '{\"kind\":\"answer\",\"reply\":\"A narrator belongs to the project.\",\"steps\":[{\"text\":\"Open **Narrators**.\",\"place\":\"personas\"},{\"text\":\"Open **Videos**.\",\"place\":\"projects\"}],\"sources\":[\"personas\"]}', 'claude-haiku-5-5', '0.5.1', (strftime('%s','now') - 3600) * 1000 FROM user_profile"]]
+every_look = false
+first_look = true
+
+[[journey]]
+id = "sections"
+about = "Opens two sections from the list of a page"
+
+[[journey.step]]
+do = "Open the guide"
+press = "f1"
+until = [{ shows = { name = "Search or ask", role = "edit" } }]
+
+[[journey.step]]
+do = "Open Script"
+click = { name = "Script", role = "listitem" }
+until = [{ chosen = { name = "Script", role = "listitem" } }]
+
+[[journey.step]]
+do = "Open its section Versions in other languages"
+only_the_picture = "the page is rolled there"
+click = { name = "Versions in other languages", role = "button" }
+evidence = [{ check = "S12.68" }]
+
+[[journey.step]]
+do = "Open Scenes and images"
+click = { name = "Scenes and images", role = "listitem" }
+until = [{ chosen = { name = "Scenes and images", role = "listitem" } }]
+
+[[journey.step]]
+do = "Open its section The same place from scene to scene"
+only_the_picture = "the page is rolled there"
+click = { name = "The same place from scene to scene", role = "button" }
+evidence = [{ check = "S12.68" }]
+
+[[journey]]
+id = "links"
+about = "Follows a link to the Script stage, and the places of an answer kept from an older version"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “The probe that never came back”"
+type = "The probe that never came back"
+until = [
+    { shows = { name = "The probe that never came back", role = "text", nth = 1 } },
+    { field = { name = "Search or go to…", role = "edit" }, is = "The probe that never came back" },
+]
+
+[[journey.step]]
+do = "Open the video"
+click = { name = "The probe that never came back", role = "text", nth = 1 }
+until = [
+    { shows = { starts = "Script", pt = "Roteiro", role = "tabitem" } },
+    { hides = { name = "Search or go to…", role = "edit" } },
+]
+
+[[journey.step]]
+do = "Open the guide"
+click = { name = "Guide", role = "tabitem", nth = 1 }
+until = [{ shows = { name = "Search or ask", role = "edit" } }]
+
+[[journey.step]]
+do = "Open the page on the AI checks"
+click = { name = "AI checks of your work", role = "listitem" }
+until = [{ chosen = { name = "AI checks of your work", role = "listitem" } }]
+evidence = [{ check = "S12.162" }]
+
+[[journey.step]]
+do = "Follow its link to the Script stage"
+click = { name = "Search or ask", role = "edit" }
+away = [436, 84]
+until = [{ shows = { name = "Script", role = "edit" } }]
+evidence = [{ check = "S12.162", expect = [{ chosen = { starts = "Script", role = "tabitem" } }] }]
+
+[[journey.step]]
+do = "Open the guide again"
+click = { name = "Guide", role = "tabitem", nth = 1 }
+until = [{ shows = { name = "Search or ask", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for the older question"
+fill = { field = { name = "Search or ask", role = "edit" }, text = "Where do I find my narrators?" }
+until = [{ shows = { starts = "Your earlier answer", role = "listitem" } }]
+
+[[journey.step]]
+do = "Open it"
+click = { starts = "Your earlier answer", role = "listitem" }
+until = [{ shows = { name = "Show me", role = "button", nth = 2 } }]
+evidence = [{ check = "S12.162" }]
+
+[[journey.step]]
+do = "Follow its first place"
+click = { name = "Show me", role = "button", nth = 1 }
+until = [{ shows = { name = "New narrator", role = "button" } }]
+evidence = [{ check = "S12.162" }]
+
+[[journey.step]]
+do = "Go back to the answer"
+click = { name = "Back to the answer", role = "button" }
+until = [{ shows = { name = "Show me", role = "button", nth = 2 } }]
+
+[[journey.step]]
+do = "Follow its second place"
+click = { name = "Show me", role = "button", nth = 2 }
+until = [{ shows = { name = "Got it", role = "button" } }]
+evidence = [{ check = "S12.162" }]

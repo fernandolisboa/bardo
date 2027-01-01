@@ -1,7 +1,7 @@
 about = "What Jobs says when OpenAI fails, each way it can, and that trying again works"
 seed = "showcase"
 window = { width = 1260, height = 780 }
-prepare = [["save-keys"], ["set", "DELETE FROM project_budget; DELETE FROM project_key"], ["set", "UPDATE user_profile SET text_provider = 'openai', text_model = ''"]]
+prepare = [["save-keys", "app"], ["set", "DELETE FROM project_budget; DELETE FROM project_key"], ["set", "UPDATE user_profile SET text_provider = 'openai', text_model = ''"]]
 cassettes = ["openai-text-wrong-key:1", "openai-text-credit-used-up:1", "openai-text-rate-limited:4", "openai-text-server-error:3", "openai-text-stopped:1", "openai-ideas-unanswered:1", "openai-ideas-any:1", "jev-ideas-any:1"]
 every_look = false
 minutes = 6

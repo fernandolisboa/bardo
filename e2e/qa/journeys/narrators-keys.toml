@@ -1,0 +1,133 @@
+about = "The voices a narrator can have with a key refused, with one provider's key and with none"
+seed = "showcase"
+window = { width = 1260, height = 780 }
+prepare = [["save-keys"]]
+cassettes = ["elevenlabs-voices-wrong-key:1", "elevenlabs-voices:9"]
+every_look = false
+
+[[journey]]
+id = "wrong-key"
+about = "Opens the voices with an ElevenLabs key that is refused"
+
+[[journey.step]]
+do = "Open Narrators"
+click = { name = "Narrators", role = "tabitem", nth = 1 }
+until = [{ shows = { name = "New narrator", role = "button" } }]
+
+[[journey.step]]
+do = "Open the voices"
+within = 20
+click = { name = "Choose a voice", role = "button" }
+until = [{ shows = { name = "Kore", role = "listitem" } }]
+evidence = [{ check = "S12.919" }]
+
+[[journey]]
+id = "one-key"
+about = "Opens the voices with only the Gemini key, with none and with only the ElevenLabs key"
+
+[[journey.step]]
+do = "Open Settings"
+click = { name = "Settings", role = "tabitem", nth = 1 }
+until = [{ shows = { name = "Change: ElevenLabs", role = "button" } }]
+
+[[journey.step]]
+do = "Open the ElevenLabs key"
+click = { name = "Change: ElevenLabs", role = "button" }
+until = [{ shows = { name = "Remove", pt = "Remover", role = "button" } }]
+
+[[journey.step]]
+do = "Take the key out"
+click = { name = "Remove", pt = "Remover", role = "button" }
+until = [{ hides = { name = "Remove", pt = "Remover", role = "button" } }]
+
+[[journey.step]]
+do = "Open Narrators"
+click = { name = "Narrators", role = "tabitem", nth = 1 }
+until = [{ shows = { name = "New narrator", role = "button" } }]
+
+[[journey.step]]
+do = "Open the voices"
+within = 20
+click = { name = "Choose a voice", role = "button" }
+until = [{ shows = { name = "Kore", role = "listitem" } }, { hides = { name = "Florence", role = "listitem" } }]
+evidence = [{ check = "S12.918" }]
+
+[[journey.step]]
+do = "Roll to the end of the voices"
+only_the_picture = "the list is at its end"
+wheel = { over = { name = "Voice", role = "group" }, notches = -40 }
+evidence = [{ check = "S12.918" }]
+
+[[journey.step]]
+do = "Open Settings"
+click = { name = "Settings", role = "tabitem", nth = 1 }
+until = [{ shows = { name = "Change: Gemini", role = "button" } }]
+
+[[journey.step]]
+do = "Open the Gemini key"
+click = { name = "Change: Gemini", role = "button" }
+until = [{ shows = { name = "Remove", pt = "Remover", role = "button" } }]
+
+[[journey.step]]
+do = "Take the key out"
+click = { name = "Remove", pt = "Remover", role = "button" }
+until = [{ hides = { name = "Remove", pt = "Remover", role = "button" } }]
+
+[[journey.step]]
+do = "Open Narrators"
+click = { name = "Narrators", role = "tabitem", nth = 1 }
+until = [{ shows = { name = "New narrator", role = "button" } }]
+
+[[journey.step]]
+do = "Look for a voice"
+only_the_picture = "the page is another"
+hover = { name = "Name", role = "edit" }
+evidence = [{ check = "S12.918", expect = [] }]
+
+[[journey.step]]
+do = "Close Bardo"
+bardo = "close"
+until = [{ closed = true }]
+
+[[journey.step]]
+do = "Save every key again"
+harness = ["save-keys"]
+
+[[journey.step]]
+do = "Open Bardo"
+within = 40
+bardo = "open"
+until = [{ shows = { name = "Narrators", role = "tabitem", nth = 1 } }]
+
+[[journey.step]]
+do = "Open Settings"
+click = { name = "Settings", role = "tabitem", nth = 1 }
+until = [{ shows = { name = "Change: Gemini", role = "button" } }]
+
+[[journey.step]]
+do = "Open the Gemini key"
+click = { name = "Change: Gemini", role = "button" }
+until = [{ shows = { name = "Remove", pt = "Remover", role = "button" } }]
+
+[[journey.step]]
+do = "Take the key out"
+click = { name = "Remove", pt = "Remover", role = "button" }
+until = [{ hides = { name = "Remove", pt = "Remover", role = "button" } }]
+
+[[journey.step]]
+do = "Open Narrators"
+click = { name = "Narrators", role = "tabitem", nth = 1 }
+until = [{ shows = { name = "New narrator", role = "button" } }]
+
+[[journey.step]]
+do = "Open the voices"
+within = 20
+click = { name = "Choose a voice", role = "button" }
+until = [{ shows = { name = "Florence", role = "listitem" } }, { hides = { name = "Kore", role = "listitem" } }]
+evidence = [{ check = "S12.918" }]
+
+[[journey.step]]
+do = "Roll to the end of the voices"
+only_the_picture = "the list is at its end"
+wheel = { over = { name = "Voice", role = "group" }, notches = -40 }
+evidence = [{ check = "S12.918" }]

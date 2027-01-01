@@ -61,6 +61,27 @@ static class Win
         return found;
     }
 
+    [StructLayout(LayoutKind.Sequential)]
+    struct ThreadInfo
+    {
+        public int Size, Flags;
+        public IntPtr Active, Focus, Capture, MenuOwner, MoveSize, Caret;
+        public Rect CaretAt;
+    }
+
+    [DllImport("user32.dll")] static extern bool GetGUIThreadInfo(uint thread, ref ThreadInfo info);
+    [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern IntPtr SendMessageW(IntPtr hwnd, uint message, IntPtr most, StringBuilder text);
+
+    /// The text of the field with the keyboard, in one of Windows' own windows.
+    public static string Focused(IntPtr hwnd)
+    {
+        var info = new ThreadInfo { Size = Marshal.SizeOf<ThreadInfo>() };
+        if (!GetGUIThreadInfo(ThreadOf(hwnd), ref info) || info.Focus == IntPtr.Zero) return "";
+        var text = new StringBuilder(1024);
+        SendMessageW(info.Focus, 0x000D, text.Capacity, text);
+        return text.ToString();
+    }
+
     /// What the window's close button sends.
     public static void Close(IntPtr hwnd) => PostMessageW(hwnd, 0x0010, IntPtr.Zero, IntPtr.Zero);
 

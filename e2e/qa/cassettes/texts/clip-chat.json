@@ -1,0 +1,25 @@
+{
+ "reply": "I can change this clip, or make it again from the same picture with a slower move.",
+ "kind": "proposal",
+ "recommended": 0,
+ "options": [
+  {
+   "kind": "new_clip",
+   "instruction": "Make the clip again with a slower push in.",
+   "prompt": "The same scene, unchanged",
+   "motion": "Very slow push in, the light holds steady"
+  },
+  {
+   "kind": "edit_clip",
+   "instruction": "Make the light steady and keep everything else.",
+   "prompt": "",
+   "motion": ""
+  },
+  {
+   "kind": "edit_image_then_clip",
+   "instruction": "Remove the haze from the picture, then animate it.",
+   "prompt": "The same scene under a clear sky",
+   "motion": "Slow push in"
+  }
+ ]
+}

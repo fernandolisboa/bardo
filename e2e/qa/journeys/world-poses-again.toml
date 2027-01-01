@@ -1,0 +1,162 @@
+about = "A pose drawn again, whose mouths go, and a new first pose"
+seed = "showcase"
+window = { width = 1260, height = 780 }
+prepare = [["save-keys"], ["seed-world"]]
+cassettes = [
+    "figure-rest:1",
+    "figure-explain:1",
+    "figure-think:1",
+    "figure-rest-small:1",
+    "figure-rest-wide:1",
+    "figure-explain-small:1",
+    "figure-explain-wide:1",
+    "figure-explain-again:1",
+    "figure-rest-again:1",
+]
+every_look = false
+
+[[journey]]
+id = "poses-again"
+about = "Draws a pose with mouths again, and then the first one"
+
+[[journey.step]]
+do = "Open World"
+click = { name = "World", role = "tabitem", nth = 1 }
+until = [{ shows = { name = "New character", role = "button" } }]
+
+[[journey.step]]
+do = "Draw the first pose"
+within = 40
+click = { starts = "Draw the first pose", pt = "Desenhar a primeira pose", role = "button" }
+until = [{ shows = { name = "At rest: To review", pt = "Em repouso: A revisar", role = "radiobutton" } }]
+
+[[journey.step]]
+do = "Keep it"
+click = { name = "Keep", role = "button" }
+until = [{ shows = { starts = "Draw the poses", pt = "Desenhar as poses", role = "button" } }]
+
+[[journey.step]]
+do = "Leave out Pointing"
+only_the_picture = "the price under the ticks changes"
+click = { name = "Pointing", role = "checkbox" }
+
+[[journey.step]]
+do = "Draw one pose"
+within = 40
+click = { starts = "Draw the poses", pt = "Desenhar as poses", role = "button" }
+until = [{ shows = { name = "Explaining: To review", pt = "Explicando: A revisar", role = "radiobutton" } }]
+
+[[journey.step]]
+do = "Pick it"
+click = { name = "Explaining: To review", pt = "Explicando: A revisar", role = "radiobutton" }
+until = [{ shows = { name = "Discard", role = "button" } }]
+
+[[journey.step]]
+do = "Keep it"
+click = { name = "Keep", role = "button" }
+until = [{ hides = { name = "Discard", role = "button" } }]
+
+[[journey.step]]
+do = "Look at the other"
+click = { name = "Thinking: To review", role = "radiobutton" }
+until = [{ shows = { name = "Discard", role = "button" } }]
+
+[[journey.step]]
+do = "Keep it too"
+click = { name = "Keep", role = "button" }
+until = [{ hides = { name = "Discard", role = "button" } }]
+
+[[journey.step]]
+do = "Go back to the first of them"
+click = { name = "Explaining: In use", role = "radiobutton" }
+until = [{ chosen = { name = "Explaining: In use", role = "radiobutton" } }]
+
+[[journey.step]]
+do = "Draw the mouths of both"
+within = 60
+click = { starts = "Draw the mouths", pt = "Desenhar as bocas", role = "button" }
+until = [{ shows = { name = "Keep all 4 with no mark", pt = "Manter as 4 sem ressalvas", role = "button" } }]
+
+[[journey.step]]
+do = "Keep them"
+click = { name = "Keep all 4 with no mark", pt = "Manter as 4 sem ressalvas", role = "button" }
+until = [{ hides = { name = "Keep all 4 with no mark", pt = "Manter as 4 sem ressalvas", role = "button" } }]
+
+[[journey.step]]
+do = "Ask to draw the pose again"
+click = { name = "Draw again…", role = "button", nth = 1 }
+until = [{ shows = { name = "Cancel", role = "button" } }]
+evidence = [{ check = "Q824.03" }]
+
+[[journey.step]]
+do = "See what it says"
+only_the_picture = "the panel is rolled there"
+hover = { name = "Cancel", role = "button" }
+evidence = [{ check = "Q824.03" }]
+
+[[journey.step]]
+do = "Draw it again"
+within = 40
+click = { starts = "Draw again ·", pt = "Desenhar de novo ·", role = "button" }
+until = [{ shows = { name = "Explaining: To review", pt = "Explicando: A revisar", role = "radiobutton" } }]
+
+[[journey.step]]
+do = "See the new one beside the one in use"
+only_the_picture = "the page is rolled there"
+hover = { name = "Discard", role = "button" }
+evidence = [{ check = "Q823.05" }]
+
+[[journey.step]]
+do = "Ask to keep it"
+click = { name = "Keep the new one", role = "button" }
+until = [{ shows = { name = "Cancel", role = "button" } }]
+
+[[journey.step]]
+do = "Read what goes with it"
+only_the_picture = "the panel is rolled there"
+hover = { name = "Cancel", role = "button" }
+evidence = [{ check = "Q823.05" }, { check = "Q824.03" }]
+
+[[journey.step]]
+do = "Keep it"
+click = { name = "Keep the new one", role = "button", nth = 2 }
+until = [{ hides = { name = "Discard", role = "button" } }]
+evidence = [{ check = "Q823.05" }, { check = "Q824.03" }]
+
+[[journey.step]]
+do = "Pick the first pose"
+click = { starts = "At rest", role = "radiobutton" }
+until = [{ chosen = { starts = "At rest", role = "radiobutton" } }]
+
+[[journey.step]]
+do = "Ask to draw it again"
+click = { name = "Draw again…", role = "button", nth = 1 }
+until = [{ shows = { name = "Cancel", role = "button" } }]
+
+[[journey.step]]
+do = "Read what becomes of the others"
+only_the_picture = "the panel is rolled there"
+hover = { name = "Cancel", role = "button" }
+evidence = [{ check = "Q824.03" }]
+
+[[journey.step]]
+do = "Draw it again"
+within = 40
+click = { starts = "Draw again ·", pt = "Desenhar de novo ·", role = "button" }
+until = [{ shows = { name = "At rest: To review", pt = "Em repouso: A revisar", role = "radiobutton" } }]
+
+[[journey.step]]
+do = "Ask to keep it"
+click = { name = "Keep the new one", role = "button" }
+until = [{ shows = { name = "Cancel", role = "button" } }]
+
+[[journey.step]]
+do = "Keep it"
+click = { name = "Keep the new one", role = "button", nth = 2 }
+until = [{ hides = { name = "Discard", role = "button" } }]
+
+[[journey.step]]
+do = "See the other marked, and what drawing it again costs"
+only_the_picture = "the page is rolled there"
+hover = { starts = "Draw them again", pt = "Desenhá-las de novo", role = "button" }
+evidence = [{ check = "Q823.05" }, { check = "Q824.03" }]

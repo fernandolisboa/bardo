@@ -1,0 +1,175 @@
+about = "Forms in two columns and texts in the middle, in the widest window"
+seed = "showcase"
+window = { width = 1900, height = 1000 }
+prepare = [["save-keys"], ["seed-world"]]
+every_look = false
+
+[[journey]]
+id = "two-columns"
+about = "Looks at each form in two columns and goes down the two with Tab"
+
+[[journey.step]]
+do = "Open World"
+click = { name = "World", role = "tabitem", nth = 1 }
+until = [{ shows = { name = "Appearance", role = "edit" } }]
+evidence = [{ check = "Q971.01" }, { check = "Q901.02" }]
+
+[[journey.step]]
+do = "Put the caret in the last field of the first column"
+only_the_picture = "the ring of the field"
+click = { name = "Never", role = "edit" }
+evidence = [{ check = "Q901.02" }]
+
+[[journey.step]]
+do = "Go on with Tab"
+only_the_picture = "the ring is at the top of the second column"
+press = "tab"
+evidence = [{ check = "Q901.02" }]
+
+[[journey.step]]
+do = "Open Products"
+click = { name = "Products", role = "tabitem", nth = 1 }
+until = [{ shows = { name = "Who it is for", role = "edit" } }]
+evidence = [{ check = "Q901.02" }]
+
+[[journey.step]]
+do = "Open Channels and accounts"
+click = { name = "Channels and accounts", role = "tabitem", nth = 1 }
+until = [{ shows = { name = "Niche", role = "edit" } }]
+evidence = [{ check = "Q901.02" }]
+
+[[journey.step]]
+do = "Open Narrators"
+click = { name = "Narrators", role = "tabitem", nth = 1 }
+until = [{ shows = { name = "Script style", role = "edit" } }]
+evidence = [{ check = "Q901.02" }]
+
+[[journey.step]]
+do = "Put the caret in the last field of the first column"
+only_the_picture = "the ring of the field"
+click = { name = "Script style", role = "edit" }
+evidence = [{ check = "Q901.02" }]
+
+[[journey.step]]
+do = "Go on with Tab"
+only_the_picture = "the ring is at the top of the second column"
+press = "tab"
+evidence = [{ check = "Q901.02" }]
+
+[[journey.step]]
+do = "Open Settings"
+click = { name = "Settings", role = "tabitem", nth = 1 }
+until = [{ shows = { name = "Who does the work", role = "listitem" } }]
+
+[[journey.step]]
+do = "Open Who does the work"
+click = { name = "Who does the work", role = "listitem" }
+until = [{ chosen = { name = "Who does the work", role = "listitem" } }]
+evidence = [{ check = "Q901.02" }]
+
+[[journey]]
+id = "in-the-middle"
+about = "Reads a script, a dossier and the guide, in the widest window and in narrower ones"
+
+[[journey.step]]
+do = "Open the guide"
+click = { name = "Guide", role = "tabitem", nth = 1 }
+until = [{ shows = { name = "Search or ask", role = "edit" } }]
+evidence = [{ check = "Q901.03" }]
+
+[[journey.step]]
+do = "Make the window narrower"
+only_the_picture = "the window is smaller"
+resize = [1260, 780]
+evidence = [{ check = "Q901.03" }]
+
+[[journey.step]]
+do = "Make it narrower still"
+only_the_picture = "the window is smaller"
+resize = [900, 700]
+evidence = [{ check = "Q901.03" }]
+
+[[journey.step]]
+do = "Make it wide again"
+only_the_picture = "the window is wide"
+resize = [1900, 1000]
+evidence = [{ check = "Q901.03" }]
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “The probe that never came back”"
+type = "The probe that never came back"
+until = [
+    { shows = { name = "The probe that never came back", role = "text", nth = 1 } },
+    { field = { name = "Search or go to…", role = "edit" }, is = "The probe that never came back" },
+]
+
+[[journey.step]]
+do = "Open the video"
+click = { name = "The probe that never came back", role = "text", nth = 1 }
+until = [
+    { shows = { starts = "Dossier", pt = "Dossiê", role = "tabitem" } },
+    { hides = { name = "Search or go to…", role = "edit" } },
+]
+
+[[journey.step]]
+do = "Open its script"
+click = { starts = "Script", pt = "Roteiro", role = "tabitem" }
+until = [{ shows = { name = "Script", role = "edit" } }]
+evidence = [{ check = "Q901.03" }]
+
+[[journey.step]]
+do = "Take the pointer off the stages"
+only_the_picture = "the field is lit, or the tooltip is gone"
+hover = { name = "Script", role = "edit" }
+
+[[journey.step]]
+do = "Make the window narrower"
+only_the_picture = "the window is smaller"
+resize = [1260, 780]
+evidence = [{ check = "Q901.03" }]
+
+[[journey.step]]
+do = "Make it narrower still"
+only_the_picture = "the window is smaller"
+resize = [900, 700]
+evidence = [{ check = "Q901.03" }]
+
+[[journey.step]]
+do = "Make it wide again"
+only_the_picture = "the window is wide"
+resize = [1900, 1000]
+evidence = [{ check = "Q901.03" }]
+
+[[journey.step]]
+do = "Open the dossier"
+click = { starts = "Dossier", pt = "Dossiê", role = "tabitem" }
+until = [{ shows = { name = "Add an entry", role = "button" } }]
+evidence = [{ check = "Q901.03" }]
+
+[[journey.step]]
+do = "Take the pointer off the stages again"
+only_the_picture = "the button is lit"
+hover = { name = "Add an entry", role = "button" }
+
+[[journey.step]]
+do = "Make the window narrower"
+only_the_picture = "the window is smaller"
+resize = [1260, 780]
+evidence = [{ check = "Q901.03" }]
+
+[[journey.step]]
+do = "Make it narrower still"
+only_the_picture = "the window is smaller"
+resize = [900, 700]
+evidence = [{ check = "Q901.03" }]
+
+[[journey.step]]
+do = "Make it wide again"
+only_the_picture = "the window is wide"
+resize = [1900, 1000]
+evidence = [{ check = "Q901.03" }]

@@ -1,0 +1,301 @@
+about = "A narrator that leaves in a file and comes back, with no look, a drawn one and a photo, and a photo that becomes the look"
+seed = "showcase"
+window = { width = 1260, height = 780 }
+prepare = [["save-keys"]]
+cassettes = ["claude-look-prompt:1", "gemini-look:1", "elevenlabs-voices:9"]
+every_look = false
+
+[[journey]]
+id = "plain"
+about = "Exports a narrator with no look, imports it twice and tries a file of a newer Bardo"
+
+[[journey.step]]
+do = "Open Narrators"
+click = { name = "Narrators", role = "tabitem", nth = 1 }
+until = [{ shows = { name = "New narrator", role = "button" } }]
+
+[[journey.step]]
+do = "Open its menu"
+click = { name = "Item actions", role = "button" }
+until = [{ shows = { name = "Export to file…", role = "menuitem" } }]
+
+[[journey.step]]
+do = "Choose Export to file…"
+click = { name = "Export to file…", role = "menuitem" }
+until = [{ hides = { name = "Export to file…", role = "menuitem" } }]
+evidence = [{ check = "S7.06", screen = true }, { check = "S12.725", screen = true }]
+
+[[journey.step]]
+do = "Say where it goes"
+only_the_picture = "the line beside the button says where it went"
+choose_file = "{work}/plain.bardo-persona"
+evidence = [
+    { check = "S7.06", expect = [{ file = "{work}/plain.bardo-persona", holds = "\"bardo-persona\"" }], files = ["{work}/plain.bardo-persona"] },
+    { check = "S12.725", expect = [{ file = "{work}/plain.bardo-persona", holds = "\"bardo-persona\"" }], files = ["{work}/plain.bardo-persona"] },
+]
+
+[[journey.step]]
+do = "Open its menu"
+click = { name = "Item actions", role = "button" }
+until = [{ shows = { name = "Export to file…", role = "menuitem" } }]
+
+[[journey.step]]
+do = "Choose Import from file…"
+click = { name = "Import from file…", role = "menuitem" }
+until = [{ hides = { name = "Export to file…", role = "menuitem" } }]
+
+[[journey.step]]
+do = "Choose the file"
+within = 20
+choose_file = "{work}/plain.bardo-persona"
+until = [
+    { shows = { name = "Check my voices", role = "button" } },
+    { query = "SELECT COUNT(*) FROM persona WHERE name = 'Archivist'", is = "2" },
+]
+evidence = [{ check = "S7.07" }, { check = "S12.725" }]
+
+[[journey.step]]
+do = "Open its menu"
+click = { name = "Item actions", role = "button" }
+until = [{ shows = { name = "Export to file…", role = "menuitem" } }]
+
+[[journey.step]]
+do = "Choose Import from file…"
+click = { name = "Import from file…", role = "menuitem" }
+until = [{ hides = { name = "Export to file…", role = "menuitem" } }]
+
+[[journey.step]]
+do = "Choose the file"
+within = 20
+choose_file = "{work}/plain.bardo-persona"
+until = [{ shows = { name = "Archivist (imported)", pt = "Archivist (importado)", role = "listitem" } }]
+evidence = [{ check = "S7.07" }]
+
+[[journey.step]]
+do = "Open its menu"
+click = { name = "Item actions", role = "button" }
+until = [{ shows = { name = "Export to file…", role = "menuitem" } }]
+
+[[journey.step]]
+do = "Choose Import from file…"
+click = { name = "Import from file…", role = "menuitem" }
+until = [{ hides = { name = "Export to file…", role = "menuitem" } }]
+
+[[journey.step]]
+do = "Choose the file"
+only_the_picture = "the line beside the button says why"
+choose_file = "{repository}/e2e/qa/cassettes/media/newer.bardo-persona"
+evidence = [
+    { check = "S7.07", expect = [{ query = "SELECT COUNT(*) FROM persona WHERE name = 'Archivist from tomorrow'", is = "0" }] },
+]
+
+[[journey]]
+id = "drawn"
+about = "Has a look drawn, exports the narrator with it, brings it back and duplicates it"
+
+[[journey.step]]
+do = "Open Narrators"
+click = { name = "Narrators", role = "tabitem", nth = 1 }
+until = [{ shows = { name = "New narrator", role = "button" } }]
+
+[[journey.step]]
+do = "Describe the character"
+fill = { field = { name = "Describe the character", role = "edit" }, text = "An archivist in a mustard cardigan" }
+until = [{ field = { name = "Describe the character", role = "edit" }, is = "An archivist in a mustard cardigan" }]
+
+[[journey.step]]
+do = "Draw it"
+within = 40
+click = { starts = "Draw ·", pt = "Desenhar ·", role = "button" }
+until = [{ shows = { name = "Keep this look", role = "button" } }]
+
+[[journey.step]]
+do = "Keep it"
+click = { name = "Keep this look", role = "button" }
+until = [{ shows = { name = "Remove look", role = "button" } }]
+evidence = [{ check = "S7.49" }, { check = "S7.48" }]
+
+[[journey.step]]
+do = "Open its menu"
+click = { name = "Item actions", role = "button" }
+until = [{ shows = { name = "Export to file…", role = "menuitem" } }]
+
+[[journey.step]]
+do = "Choose Export to file…"
+click = { name = "Export to file…", role = "menuitem" }
+until = [{ hides = { name = "Export to file…", role = "menuitem" } }]
+
+[[journey.step]]
+do = "Say where it goes"
+only_the_picture = "the line beside the button says where it went"
+choose_file = "{work}/drawn.bardo-persona"
+evidence = [
+    { check = "S7.48", expect = [{ file = "{work}/drawn.bardo-persona", holds = "\"look\"" }], files = ["{work}/drawn.bardo-persona"] },
+]
+
+[[journey.step]]
+do = "Open its menu"
+click = { name = "Item actions", role = "button" }
+until = [{ shows = { name = "Export to file…", role = "menuitem" } }]
+
+[[journey.step]]
+do = "Choose Duplicate"
+click = { name = "Duplicate", role = "menuitem" }
+until = [
+    { shows = { name = "Archivist (copy)", pt = "Archivist (cópia)", role = "listitem" } },
+    { hides = { name = "Export to file…", role = "menuitem" } },
+]
+evidence = [{ check = "S7.49" }]
+
+[[journey.step]]
+do = "Roll to its look"
+only_the_picture = "the page is rolled"
+wheel = { over = { name = "Tone", role = "edit" }, notches = -14 }
+evidence = [{ check = "S7.49" }]
+
+[[journey.step]]
+do = "Open its menu"
+click = { name = "Item actions", role = "button" }
+until = [{ shows = { name = "Export to file…", role = "menuitem" } }]
+
+[[journey.step]]
+do = "Choose Import from file…"
+click = { name = "Import from file…", role = "menuitem" }
+until = [{ hides = { name = "Export to file…", role = "menuitem" } }]
+
+[[journey.step]]
+do = "Choose the file"
+within = 20
+choose_file = "{work}/drawn.bardo-persona"
+until = [{ shows = { name = "Keep this look", role = "button" } }]
+evidence = [{ check = "S7.48" }]
+
+[[journey.step]]
+do = "Roll to its look"
+only_the_picture = "the page is rolled"
+wheel = { over = { name = "Tone", role = "edit" }, notches = -30 }
+evidence = [{ check = "S7.48" }]
+
+[[journey]]
+id = "photo"
+about = "Makes a photo of oneself the look, exports the narrator without it and takes it out"
+
+[[journey.step]]
+do = "Open Narrators"
+click = { name = "Narrators", role = "tabitem", nth = 1 }
+until = [{ shows = { name = "New narrator", role = "button" } }]
+
+[[journey.step]]
+do = "Ask to import a photo"
+click = { name = "Import a photo of me…", role = "button" }
+until = [{ shows = { name = "This photo shows me, and only me", role = "checkbox" } }]
+
+[[journey.step]]
+do = "Roll to the button that waits"
+only_the_picture = "the page is rolled"
+wheel = { over = { name = "Tone", role = "edit" }, notches = -30 }
+evidence = [{ check = "S7.44", expect = [{ off = { name = "Choose photo…", role = "button" } }] }]
+
+[[journey.step]]
+do = "Say who is in the photo"
+click = { name = "This photo shows me, and only me", role = "checkbox" }
+until = [{ chosen = { name = "This photo shows me, and only me", role = "checkbox" } }]
+evidence = [{ check = "S7.44" }]
+
+[[journey.step]]
+do = "Choose a photo"
+click = { name = "Choose photo…", role = "button" }
+until = [{ off = { name = "Choose photo…", role = "button" } }]
+evidence = [{ check = "S7.44", screen = true }]
+
+[[journey.step]]
+do = "Give it an animation"
+only_the_picture = "the line under the button says no"
+choose_file = "{repository}/e2e/qa/cassettes/media/picture-tall.gif"
+
+[[journey.step]]
+do = "Read why not"
+only_the_picture = "the page is rolled"
+wheel = { over = { name = "Tone", role = "edit" }, notches = -30 }
+evidence = [{ check = "S7.45" }]
+
+[[journey.step]]
+do = "Choose a photo again"
+click = { name = "Choose photo…", role = "button" }
+until = [{ off = { name = "Choose photo…", role = "button" } }]
+
+[[journey.step]]
+do = "Give it a small picture"
+only_the_picture = "the line under the button says no"
+choose_file = "{repository}/e2e/qa/cassettes/media/picture-small.png"
+
+[[journey.step]]
+do = "Read why not"
+only_the_picture = "the page is rolled"
+wheel = { over = { name = "Tone", role = "edit" }, notches = -30 }
+evidence = [{ check = "S7.45" }]
+
+[[journey.step]]
+do = "Choose a photo once more"
+click = { name = "Choose photo…", role = "button" }
+until = [{ off = { name = "Choose photo…", role = "button" } }]
+
+[[journey.step]]
+do = "Give it one from the waist up"
+choose_file = "{repository}/e2e/qa/cassettes/media/look-keeper-again.png"
+until = [{ shows = { name = "Import a photo of me…", role = "button" } }]
+evidence = [
+    { check = "S7.44", expect = [{ chosen = { name = "Realistic look (reads as a real person)", role = "checkbox" } }] },
+]
+
+[[journey.step]]
+do = "Make the window small"
+only_the_picture = "the window is smaller"
+resize = [640, 600]
+
+[[journey.step]]
+do = "See the picture under the name"
+only_the_picture = "the page is rolled there"
+hover = { name = "Item actions", role = "button" }
+evidence = [{ check = "Q971.02" }]
+
+[[journey.step]]
+do = "Make it large again"
+only_the_picture = "the window is larger"
+resize = [1260, 780]
+
+[[journey.step]]
+do = "See the picture beside the name"
+only_the_picture = "the button is no longer lit"
+hover = { name = "Name", role = "edit" }
+evidence = [{ check = "Q971.02" }]
+
+[[journey.step]]
+do = "Open its menu"
+click = { name = "Item actions", role = "button" }
+until = [{ shows = { name = "Export to file…", role = "menuitem" } }]
+
+[[journey.step]]
+do = "Choose Export to file…"
+click = { name = "Export to file…", role = "menuitem" }
+until = [{ hides = { name = "Export to file…", role = "menuitem" } }]
+
+[[journey.step]]
+do = "Say where it goes"
+only_the_picture = "the line beside the button says where it went"
+choose_file = "{work}/photo.bardo-persona"
+evidence = [
+    { check = "S7.47", expect = [{ file = "{work}/photo.bardo-persona", holds = "\"bardo-persona\"" }], files = ["{work}/photo.bardo-persona"] },
+]
+
+[[journey.step]]
+do = "Take the look out"
+click = { name = "Remove look", role = "button" }
+until = [{ shows = { name = "Cancel", role = "button" } }]
+evidence = [{ check = "S7.46" }]
+
+[[journey.step]]
+do = "Say yes"
+click = { name = "Remove", pt = "Remover", role = "button" }
+until = [{ hides = { name = "Cancel", role = "button" } }]
+evidence = [{ check = "S7.46" }]

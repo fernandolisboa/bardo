@@ -1,0 +1,210 @@
+about = "A linked place whose project is on a drive that goes away and comes back"
+seed = "showcase"
+window = { width = 1260, height = 780 }
+prepare = [["save-keys"]]
+every_look = false
+
+[[journey]]
+id = "linked-place-away"
+about = "Keeps a new picture of a place while the project of its copy is away"
+
+[[journey.step]]
+do = "Open World"
+click = { name = "World", role = "tabitem", nth = 1 }
+until = [{ shows = { name = "New character", role = "button" } }]
+
+[[journey.step]]
+do = "Open the places"
+click = { name = "Places", role = "button" }
+until = [{ shows = { name = "New place", role = "button" } }]
+
+[[journey.step]]
+do = "Share the bridge"
+click = { name = "Shareable", role = "checkbox" }
+until = [{ chosen = { name = "Shareable", role = "checkbox" } }]
+
+[[journey.step]]
+do = "Open the project switcher"
+click = { name = "Switch project", role = "button" }
+until = [{ shows = { name = "New project…", role = "button" } }]
+
+[[journey.step]]
+do = "Choose Kitchen Lab"
+click = { name = "Kitchen Lab", role = "radiobutton" }
+until = [{ hides = { name = "New project…", role = "button" } }, { query = "SELECT name FROM project ORDER BY opened_at DESC LIMIT 1", is = "Kitchen Lab" }]
+
+[[journey.step]]
+do = "Open the menu of the item"
+click = { name = "Item actions", role = "button", nth = 1 }
+until = [{ shows = { name = "Import from another project", role = "menuitem" } }]
+
+[[journey.step]]
+do = "Pick Import from another project"
+click = { name = "Import from another project", role = "menuitem" }
+until = [{ shows = { name = "Linked copy", role = "button" } }]
+
+[[journey.step]]
+do = "Bring a linked copy"
+click = { name = "Linked copy", role = "button" }
+until = [{ shows = { starts = "The bridge", role = "listitem" } }]
+
+[[journey.step]]
+do = "See it there"
+only_the_picture = "the row is lit"
+hover = { name = "Templates", role = "tabitem", nth = 1 }
+
+[[journey.step]]
+do = "Close Bardo"
+bardo = "close"
+
+[[journey.step]]
+do = "Take the folder of Kitchen Lab away, as its drive does"
+harness = ["machine", "move", "{projects}/Kitchen Lab", "{work}/Away"]
+
+[[journey.step]]
+do = "Open Bardo"
+bardo = "open"
+
+[[journey.step]]
+do = "Open the project switcher"
+click = { name = "Switch project", role = "button" }
+until = [{ shows = { name = "New project…", role = "button" } }]
+
+[[journey.step]]
+do = "Choose Archives"
+click = { name = "Archives", role = "radiobutton" }
+until = [{ hides = { name = "New project…", role = "button" } }, { query = "SELECT name FROM project ORDER BY opened_at DESC LIMIT 1", is = "Archives" }]
+
+[[journey.step]]
+do = "Open World"
+click = { name = "World", role = "tabitem", nth = 1 }
+until = [{ shows = { name = "New character", role = "button" } }]
+
+[[journey.step]]
+do = "Open the places"
+click = { name = "Places", role = "button" }
+until = [{ shows = { name = "New place", role = "button" } }]
+
+[[journey.step]]
+do = "Ask to import a picture"
+click = { name = "Import picture…", role = "button" }
+until = [
+    { shows = { name = "I may use this picture in my videos, and it shows no real person.", role = "checkbox" } },
+]
+
+[[journey.step]]
+do = "Say it may be used"
+click = { name = "I may use this picture in my videos, and it shows no real person.", role = "checkbox" }
+until = [
+    { chosen = { name = "I may use this picture in my videos, and it shows no real person.", role = "checkbox" } },
+]
+
+[[journey.step]]
+do = "Choose the picture"
+click = { name = "Choose picture…", role = "button" }
+until = [{ window = "file" }]
+
+[[journey.step]]
+do = "Give it the file"
+within = 20
+choose_file = "{repository}/e2e/qa/cassettes/media/place-lighthouse.png"
+until = [
+    { hides = { name = "I may use this picture in my videos, and it shows no real person.", role = "checkbox" } },
+]
+
+[[journey.step]]
+do = "See the original"
+only_the_picture = "the page is rolled there"
+hover = { name = "Item actions", role = "button" }
+evidence = [{ check = "S12.219" }]
+
+[[journey.step]]
+do = "Open the project switcher"
+click = { name = "Switch project", role = "button" }
+until = [{ shows = { name = "New project…", role = "button" } }]
+
+[[journey.step]]
+do = "Choose Kitchen Lab"
+click = { name = "Kitchen Lab", role = "radiobutton" }
+until = [{ hides = { name = "New project…", role = "button" } }, { query = "SELECT name FROM project ORDER BY opened_at DESC LIMIT 1", is = "Kitchen Lab" }]
+
+[[journey.step]]
+do = "See the copy wait"
+only_the_picture = "the button is lit"
+hover = { name = "Item actions", role = "button" }
+evidence = [{ check = "S12.219" }]
+
+[[journey.step]]
+do = "Open the menu of the item"
+click = { name = "Item actions", role = "button", nth = 1 }
+until = [{ shows = { name = "Unlink", role = "menuitem" } }]
+
+[[journey.step]]
+do = "Pick Unlink"
+only_the_picture = "Bardo says why not"
+click = { name = "Unlink", role = "menuitem" }
+
+[[journey.step]]
+do = "See why not"
+only_the_picture = "the button is lit"
+hover = { name = "Tour this screen", role = "button" }
+evidence = [{ check = "S12.219" }]
+
+[[journey.step]]
+do = "Open the project switcher"
+click = { name = "Switch project", role = "button" }
+until = [{ shows = { name = "New project…", role = "button" } }]
+
+[[journey.step]]
+do = "Choose Archives"
+click = { name = "Archives", role = "radiobutton" }
+until = [{ hides = { name = "New project…", role = "button" } }, { query = "SELECT name FROM project ORDER BY opened_at DESC LIMIT 1", is = "Archives" }]
+
+[[journey.step]]
+do = "Stop sharing the original"
+only_the_picture = "Bardo says why not"
+click = { name = "Shareable", role = "checkbox" }
+
+[[journey.step]]
+do = "See why not"
+only_the_picture = "the button is lit"
+hover = { name = "Tour this screen", role = "button" }
+evidence = [{ check = "S12.219" }]
+
+[[journey.step]]
+do = "Close Bardo"
+bardo = "close"
+
+[[journey.step]]
+do = "Bring the folder back"
+harness = ["machine", "move", "{work}/Away", "{projects}/Kitchen Lab"]
+
+[[journey.step]]
+do = "Open Bardo"
+bardo = "open"
+
+[[journey.step]]
+do = "Open the project switcher"
+click = { name = "Switch project", role = "button" }
+until = [{ shows = { name = "New project…", role = "button" } }]
+
+[[journey.step]]
+do = "Choose Kitchen Lab"
+click = { name = "Kitchen Lab", role = "radiobutton" }
+until = [{ hides = { name = "New project…", role = "button" } }, { query = "SELECT name FROM project ORDER BY opened_at DESC LIMIT 1", is = "Kitchen Lab" }]
+
+[[journey.step]]
+do = "Open World"
+click = { name = "World", role = "tabitem", nth = 1 }
+until = [{ shows = { name = "New character", role = "button" } }]
+
+[[journey.step]]
+do = "Open the places"
+click = { name = "Places", role = "button" }
+until = [{ shows = { name = "New place", role = "button" } }]
+
+[[journey.step]]
+do = "See the picture in the copy"
+only_the_picture = "the page is rolled there"
+hover = { name = "Item actions", role = "button" }
+evidence = [{ check = "S12.219" }]

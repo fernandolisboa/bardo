@@ -1,0 +1,281 @@
+about = "The world, the narrators and the library with no project open"
+seed = "showcase"
+window = { width = 1260, height = 780 }
+prepare = [["save-keys"]]
+cassettes = ["elevenlabs-voices:1"]
+
+[[journey]]
+id = "world-none"
+about = "Opens what belongs to a project with none open"
+
+[[journey.step]]
+do = "Open the project switcher"
+click = { name = "Switch project", role = "button" }
+until = [{ shows = { name = "New project…", role = "button" } }]
+
+[[journey.step]]
+do = "Close the project"
+click = { name = "No project", role = "radiobutton" }
+until = [{ hides = { name = "New project…", role = "button" } }]
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “World”"
+not_in = ["pt-BR"]
+type = "World"
+until = [
+    { shows = { name = "World", pt = "Mundo", role = "text", nth = 1 } },
+    { field = { name = "Search or go to…", role = "edit" }, is = "World" },
+]
+
+[[journey.step]]
+do = "Write “Mundo”"
+only_in = ["pt-BR"]
+type = "Mundo"
+until = [
+    { shows = { name = "World", pt = "Mundo", role = "text", nth = 1 } },
+    { field = { name = "Search or go to…", role = "edit" }, is = "Mundo" },
+]
+
+[[journey.step]]
+do = "Open World"
+click = { name = "World", pt = "Mundo", role = "text", nth = 1 }
+until = [
+    { shows = { name = "Open a project", role = "button" } },
+    { hides = { name = "Search or go to…", role = "edit" } },
+]
+evidence = [{ check = "S12.580", look = true }, { check = "Q869.03", look = true }]
+
+[[journey.step]]
+do = "Ask for a project"
+click = { name = "Open a project", role = "button" }
+until = [{ shows = { name = "New project…", role = "button" } }]
+evidence = [{ check = "Q869.03", look = true }]
+
+[[journey.step]]
+do = "Close the switcher"
+press = "escape"
+until = [{ hides = { name = "New project…", role = "button" } }]
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “Styles”"
+not_in = ["pt-BR"]
+type = "Styles"
+until = [
+    { shows = { name = "Styles", pt = "Estilos", role = "text", nth = 1 } },
+    { field = { name = "Search or go to…", role = "edit" }, is = "Styles" },
+]
+
+[[journey.step]]
+do = "Write “Estilos”"
+only_in = ["pt-BR"]
+type = "Estilos"
+until = [
+    { shows = { name = "Styles", pt = "Estilos", role = "text", nth = 1 } },
+    { field = { name = "Search or go to…", role = "edit" }, is = "Estilos" },
+]
+
+[[journey.step]]
+do = "Open Styles"
+click = { name = "Styles", pt = "Estilos", role = "text", nth = 1 }
+until = [
+    { shows = { name = "Open a project", role = "button" } },
+    { hides = { name = "Search or go to…", role = "edit" } },
+]
+evidence = [{ check = "Q869.03", look = true }]
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “Research”"
+not_in = ["pt-BR"]
+type = "Research"
+until = [
+    { shows = { name = "Ideas › Research", pt = "Ideias › Pesquisa", role = "text", nth = 1 } },
+    { field = { name = "Search or go to…", role = "edit" }, is = "Research" },
+]
+
+[[journey.step]]
+do = "Write “Research” in Portuguese"
+only_in = ["pt-BR"]
+type = "Pesquisa"
+until = [
+    { shows = { name = "Ideas › Research", pt = "Ideias › Pesquisa", role = "text", nth = 1 } },
+    { field = { name = "Search or go to…", role = "edit" }, is = "Pesquisa" },
+]
+
+[[journey.step]]
+do = "Open Research"
+click = { name = "Ideas › Research", pt = "Ideias › Pesquisa", role = "text", nth = 1 }
+until = [
+    { shows = { name = "Open a project", role = "button" } },
+    { hides = { name = "Search or go to…", role = "edit" } },
+]
+evidence = [{ check = "Q869.03", look = true }]
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “Products”"
+not_in = ["pt-BR"]
+type = "Products"
+until = [
+    { shows = { name = "Products", pt = "Produtos", role = "text", nth = 1 } },
+    { field = { name = "Search or go to…", role = "edit" }, is = "Products" },
+]
+
+[[journey.step]]
+do = "Write “Produtos”"
+only_in = ["pt-BR"]
+type = "Produtos"
+until = [
+    { shows = { name = "Products", pt = "Produtos", role = "text", nth = 1 } },
+    { field = { name = "Search or go to…", role = "edit" }, is = "Produtos" },
+]
+
+[[journey.step]]
+do = "Open Products"
+click = { name = "Products", pt = "Produtos", role = "text", nth = 1 }
+until = [
+    { shows = { name = "New product", role = "button" } },
+    { hides = { name = "Search or go to…", role = "edit" } },
+]
+evidence = [{ check = "S12.577", look = true }, { check = "Q869.03", look = true }]
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “Narrators”"
+not_in = ["pt-BR"]
+type = "Narrators"
+until = [
+    { shows = { name = "Narrators", pt = "Narradores", role = "text", nth = 1 } },
+    { field = { name = "Search or go to…", role = "edit" }, is = "Narrators" },
+]
+
+[[journey.step]]
+do = "Write “Narradores”"
+only_in = ["pt-BR"]
+type = "Narradores"
+until = [
+    { shows = { name = "Narrators", pt = "Narradores", role = "text", nth = 1 } },
+    { field = { name = "Search or go to…", role = "edit" }, is = "Narradores" },
+]
+
+[[journey.step]]
+do = "Open Narrators"
+click = { name = "Narrators", pt = "Narradores", role = "text", nth = 1 }
+until = [
+    { shows = { name = "New narrator", role = "button" } },
+    { hides = { name = "Search or go to…", role = "edit" } },
+]
+evidence = [{ check = "S12.577", look = true }, { check = "S12.726", look = true }, { check = "Q869.03", look = true }]
+
+[[journey.step]]
+do = "Open the menu"
+click = { name = "Item actions", role = "button" }
+until = [{ shows = { name = "Import from file…", role = "text" } }]
+evidence = [{ check = "S12.726", look = true }]
+
+[[journey.step]]
+do = "Close the menu"
+press = "escape"
+until = [{ hides = { name = "Import from file…", role = "text" } }]
+
+[[journey.step]]
+do = "Name a narrator"
+fill = { field = { name = "Name", pt = "Nome", role = "edit", nth = 1 }, text = "Night Voice" }
+until = [{ field = { name = "Name", pt = "Nome", role = "edit", nth = 1 }, is = "Night Voice" }]
+
+[[journey.step]]
+do = "Open the voices"
+within = 20
+click = { name = "Choose a voice", pt = "Escolher uma voz", role = "button" }
+until = [{ shows = { name = "Florence", role = "listitem" } }]
+
+[[journey.step]]
+do = "Choose one"
+click = { name = "Florence", role = "listitem" }
+until = [{ chosen = { name = "Florence", role = "listitem" } }]
+evidence = [{ check = "S12.577", look = true }]
+
+[[journey.step]]
+do = "Create it"
+click = { name = "Create in the global library", pt = "Criar na biblioteca global", role = "button" }
+until = [{ shows = { starts = "Night Voice", pt = "Night Voice", role = "listitem" } }]
+evidence = [
+    { check = "S12.577", expect = [{ chosen = { name = "Global library", pt = "Biblioteca global", role = "tabitem" } }, { query = "SELECT COUNT(*) FROM persona WHERE name = 'Night Voice'", is = "1" }], look = true },
+]
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “Products”"
+not_in = ["pt-BR"]
+type = "Products"
+until = [
+    { shows = { name = "Products", pt = "Produtos", role = "text", nth = 1 } },
+    { field = { name = "Search or go to…", role = "edit" }, is = "Products" },
+]
+
+[[journey.step]]
+do = "Write “Produtos”"
+only_in = ["pt-BR"]
+type = "Produtos"
+until = [
+    { shows = { name = "Products", pt = "Produtos", role = "text", nth = 1 } },
+    { field = { name = "Search or go to…", role = "edit" }, is = "Produtos" },
+]
+
+[[journey.step]]
+do = "Open Products"
+click = { name = "Products", pt = "Produtos", role = "text", nth = 1 }
+until = [
+    { shows = { name = "New product", role = "button" } },
+    { hides = { name = "Search or go to…", role = "edit" } },
+]
+
+[[journey.step]]
+do = "Name a product"
+fill = { field = { name = "Name", pt = "Nome", role = "edit", nth = 1 }, text = "Night Lamp" }
+until = [{ field = { name = "Name", pt = "Nome", role = "edit", nth = 1 }, is = "Night Lamp" }]
+evidence = [{ check = "S12.577", look = true }]
+
+[[journey.step]]
+do = "Say what it is"
+fill = { field = { name = "What it is", pt = "O que é", role = "edit" }, text = "A lamp for the desk" }
+until = [{ field = { name = "What it is", pt = "O que é", role = "edit" }, is = "A lamp for the desk" }]
+
+[[journey.step]]
+do = "Say who it is for"
+only_the_picture = "the field holds it"
+fill = { field = { name = "Who it is for", pt = "Para quem é", role = "edit" }, text = "People who work at night" }
+
+[[journey.step]]
+do = "Create it"
+click = { name = "Create in the global library", pt = "Criar na biblioteca global", role = "button" }
+until = [{ shows = { starts = "Night Lamp", pt = "Night Lamp", role = "listitem" } }]
+evidence = [
+    { check = "S12.577", expect = [{ chosen = { name = "Global library", pt = "Biblioteca global", role = "tabitem" } }, { query = "SELECT COUNT(*) FROM product WHERE name = 'Night Lamp'", is = "1" }], look = true },
+]

@@ -1,0 +1,256 @@
+about = "Narrators and products taken to a clean Bardo in a settings file"
+seed = "showcase"
+window = { width = 1260, height = 780 }
+prepare = [["save-keys"]]
+every_look = false
+
+[[journey]]
+id = "library-taken-over"
+about = "Exports the settings, starts over as another user and brings the library in"
+
+[[journey.step]]
+do = "Open Narrators"
+click = { name = "Narrators", role = "tabitem", nth = 1 }
+until = [{ shows = { name = "Tone", role = "edit" } }]
+
+[[journey.step]]
+do = "Open the menu of the item"
+click = { name = "Item actions", role = "button", nth = 1 }
+until = [{ shows = { name = "Bring into the project", role = "menuitem" } }]
+
+[[journey.step]]
+do = "Pick Bring into the project"
+click = { name = "Bring into the project", role = "menuitem" }
+until = [{ shows = { name = "Bring it", role = "button" } }]
+
+[[journey.step]]
+do = "Name the copy"
+fill = { field = { name = "Name in this project", role = "edit" }, text = "Salt Voice" }
+until = [{ field = { name = "Name in this project", role = "edit" }, is = "Salt Voice" }]
+
+[[journey.step]]
+do = "Bring it"
+click = { name = "Bring it", role = "button" }
+until = [{ shows = { name = "Salt Voice", role = "listitem" } }]
+
+[[journey.step]]
+do = "See it there"
+only_the_picture = "the button is lit"
+hover = { name = "New narrator", role = "button" }
+evidence = [{ check = "S12.212" }]
+
+[[journey.step]]
+do = "Open the channels"
+click = { name = "Channels and accounts", role = "tabitem", nth = 1 }
+until = [{ shows = { name = "Niche", role = "edit" } }]
+
+[[journey.step]]
+do = "Open the list of default narrators"
+click = { name = "Default narrator", role = "combobox" }
+until = [{ shows = { name = "Salt Voice", role = "text" } }]
+
+[[journey.step]]
+do = "Choose it"
+only_the_picture = "the field says it"
+click = { name = "Salt Voice", role = "text" }
+
+[[journey.step]]
+do = "Save the channel"
+click = { name = "Save changes", role = "button" }
+until = [{ off = { name = "Save changes", role = "button" } }]
+evidence = [{ check = "S12.212" }]
+
+[[journey.step]]
+do = "Open Settings"
+click = { name = "Settings", role = "tabitem", nth = 1 }
+until = [{ chosen = { name = "Settings", role = "tabitem", nth = 1 } }]
+
+[[journey.step]]
+do = "Open Backup"
+click = { name = "Backup", role = "listitem" }
+until = [{ shows = { name = "Import settings…", role = "button" } }]
+
+[[journey.step]]
+do = "Ask for a settings file"
+click = { name = "Export settings…", role = "button" }
+until = [{ shows = { name = "Password again", role = "edit" } }]
+
+[[journey.step]]
+do = "Roll to the password"
+only_the_picture = "the form rolls up to it"
+hover = { name = "Password", role = "edit" }
+
+[[journey.step]]
+do = "Write a password"
+only_the_picture = "it is hidden by dots"
+fill = { field = { name = "Password", role = "edit" }, text = "tide pools at dawn" }
+
+[[journey.step]]
+do = "Write it again"
+only_the_picture = "it is hidden by dots"
+fill = { field = { name = "Password again", role = "edit" }, text = "tide pools at dawn" }
+
+[[journey.step]]
+do = "Save it"
+click = { name = "Save file…", role = "button" }
+until = [{ window = "file" }]
+
+[[journey.step]]
+do = "Say where"
+choose_file = "{work}/library.bardo-settings"
+until = [{ hides = { name = "Password again", role = "edit" } }, { file = "{work}/library.bardo-settings" }]
+
+[[journey.step]]
+do = "Close Bardo"
+bardo = "close"
+
+[[journey.step]]
+do = "Start over, as another user of Windows"
+harness = ["start-over"]
+
+[[journey.step]]
+do = "Open Bardo"
+bardo = "open"
+
+[[journey.step]]
+do = "Open Channels"
+click = { name = "Channels and accounts", role = "tabitem", nth = 1 }
+until = [{ shows = { name = "Niche", role = "edit" } }]
+
+[[journey.step]]
+do = "Name a channel"
+fill = { field = { name = "Name", role = "edit" }, text = "Archives" }
+until = [{ field = { name = "Name", role = "edit" }, is = "Archives" }]
+
+[[journey.step]]
+do = "Say its niche"
+only_the_picture = "the field holds it"
+fill = { field = { name = "Niche", role = "edit" }, text = "kitchens" }
+
+[[journey.step]]
+do = "Create it"
+click = { name = "Create channel", role = "button" }
+until = [{ shows = { name = "Archives", role = "listitem" } }]
+
+[[journey.step]]
+do = "Open the project switcher"
+click = { name = "Switch project", role = "button" }
+until = [{ shows = { name = "New project…", role = "button" } }]
+
+[[journey.step]]
+do = "Open the menu of the open project"
+click = { name = "More actions", role = "button", nth = 1 }
+until = [{ shows = { name = "Archive project…", role = "text" } }]
+
+[[journey.step]]
+do = "Ask to archive it"
+click = { name = "Archive project…", role = "text" }
+until = [{ shows = { name = "Archive", role = "button" } }]
+
+[[journey.step]]
+do = "Archive it"
+click = { name = "Archive", role = "button" }
+until = [
+    { hides = { name = "Archive", role = "button" } },
+    { query = "SELECT state FROM project WHERE name = 'Archives'", is = "archived" },
+]
+
+[[journey.step]]
+do = "Open the project switcher"
+click = { name = "Switch project", role = "button" }
+until = [{ shows = { name = "New project…", role = "button" } }]
+evidence = [{ check = "S12.212" }]
+
+[[journey.step]]
+do = "Show the archived ones"
+only_the_picture = "its name shows"
+click = { starts = "Archived projects", pt = "Projetos arquivados", role = "button" }
+evidence = [{ check = "S12.212" }]
+
+[[journey.step]]
+do = "Close it"
+only_the_picture = "the switcher goes"
+press = "escape"
+
+[[journey.step]]
+do = "Open Settings"
+click = { name = "Settings", role = "tabitem", nth = 1 }
+until = [{ chosen = { name = "Settings", role = "tabitem", nth = 1 } }]
+
+[[journey.step]]
+do = "Open Backup"
+click = { name = "Backup", role = "listitem" }
+until = [{ shows = { name = "Import settings…", role = "button" } }]
+
+[[journey.step]]
+do = "Ask to bring a settings file in"
+click = { name = "Import settings…", role = "button" }
+until = [{ window = "file" }]
+
+[[journey.step]]
+do = "Pick it"
+choose_file = "{work}/library.bardo-settings"
+until = [{ shows = { name = "Password", role = "edit" } }]
+
+[[journey.step]]
+do = "Write its password"
+only_the_picture = "it is hidden by dots"
+fill = { field = { name = "Password", role = "edit" }, text = "tide pools at dawn" }
+
+[[journey.step]]
+do = "Open it"
+within = 30
+click = { name = "Open", role = "button" }
+until = [{ shows = { name = "Import", role = "button" } }]
+
+[[journey.step]]
+do = "Bring it in"
+within = 30
+click = { name = "Import", role = "button" }
+until = [{ hides = { name = "Import", role = "button" } }]
+evidence = [{ check = "S12.212" }]
+
+[[journey.step]]
+do = "Open the global library"
+click = { name = "Global library", role = "tabitem" }
+until = [{ shows = { name = "Narrators", role = "tabitem", nth = 2 } }]
+
+[[journey.step]]
+do = "See its narrators"
+only_the_picture = "the button is lit"
+hover = { name = "New narrator", role = "button" }
+evidence = [{ check = "S12.212" }]
+
+[[journey.step]]
+do = "Open its Products"
+click = { name = "Products", role = "tabitem", nth = 2 }
+until = [{ chosen = { name = "Products", role = "tabitem", nth = 2 } }]
+evidence = [{ check = "S12.212" }]
+
+[[journey.step]]
+do = "Open the project switcher"
+click = { name = "Switch project", role = "button" }
+until = [{ shows = { name = "Archives 2", role = "radiobutton" } }]
+evidence = [{ check = "S12.212" }]
+
+[[journey.step]]
+do = "Open the other project that came"
+click = { name = "Archives 2", role = "radiobutton" }
+until = [{ hides = { name = "New project…", role = "button" } }]
+
+[[journey.step]]
+do = "Open the channels"
+click = { name = "Channels and accounts", role = "tabitem", nth = 1 }
+until = [{ shows = { name = "Niche", role = "edit" } }]
+
+[[journey.step]]
+do = "See the one that came and its narrator"
+only_the_picture = "the page is rolled there"
+hover = { name = "Default narrator", role = "combobox" }
+evidence = [{ check = "S12.212" }]
+
+[[journey.step]]
+do = "Open the narrators of its project"
+click = { name = "Narrators", role = "tabitem", nth = 1 }
+until = [{ shows = { name = "Salt Voice", role = "listitem" } }]
+evidence = [{ check = "S12.212" }]

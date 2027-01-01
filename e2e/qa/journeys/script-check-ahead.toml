@@ -1,0 +1,84 @@
+about = "A video run ahead with its script checked by itself: it reaches its last stage, and what was not seen counts the notes"
+seed = "showcase"
+window = { width = 1260, height = 780 }
+prepare = [["save-keys"], ["seed-texts"]]
+cassettes = ["claude-script-again:1", "openai-script-check:1"]
+every_look = false
+
+[[journey]]
+id = "ahead-script"
+about = "Has a script checked as it comes, in a video run ahead"
+
+[[journey.step]]
+do = "Open Ideas"
+click = { name = "Ideas", role = "tabitem", nth = 1 }
+until = [{ shows = { starts = "Suggest ideas", role = "button" } }]
+
+[[journey.step]]
+do = "Approve the second idea"
+click = { name = "Approve", role = "button", nth = 2 }
+until = [{ shows = { name = "The last message from Mars 3", role = "radiobutton" } }]
+
+[[journey.step]]
+do = "Open the video"
+click = { name = "Open video", role = "button", nth = 1 }
+until = [{ shows = { starts = "Generate script", pt = "Gerar roteiro", role = "button" } }]
+
+[[journey.step]]
+do = "Open the settings of the video"
+click = { name = "Edit", role = "button", nth = 1 }
+until = [{ shows = { starts = "AI checks", role = "button" } }]
+
+[[journey.step]]
+do = "Open who does its AI checks"
+click = { starts = "AI checks", role = "button" }
+until = [{ shows = { starts = "GPT-6.2 Sol · OpenAI", role = "menuitem" } }]
+
+[[journey.step]]
+do = "Choose GPT-6.2 Sol"
+click = { starts = "GPT-6.2 Sol · OpenAI", role = "menuitem" }
+until = [{ shows = { starts = "AI checks: GPT-6.2 Sol", role = "button" } }]
+
+[[journey.step]]
+do = "Open when a script is checked"
+click = { starts = "Each new script", role = "button" }
+until = [{ shows = { name = "On", role = "menuitem" } }]
+
+[[journey.step]]
+do = "Choose On"
+click = { name = "On", role = "menuitem" }
+until = [{ shows = { name = "Each new script: On", role = "button" } }]
+
+[[journey.step]]
+do = "Close the settings"
+click = { name = "Close", role = "button" }
+until = [{ hides = { name = "Length", role = "combobox" } }]
+
+[[journey.step]]
+do = "Open Run ahead"
+click = { starts = "Run ahead", role = "button" }
+until = [{ shows = { name = "I accept these risks", role = "checkbox" } }]
+
+[[journey.step]]
+do = "Choose Script as the last stage"
+click = { name = "Script", role = "button", nth = 2 }
+until = [{ chosen = { name = "Script", role = "button", nth = 2 } }]
+
+[[journey.step]]
+do = "Accept the risks, with Script as the last stage"
+click = { name = "I accept these risks", role = "checkbox" }
+until = [{ chosen = { name = "I accept these risks", role = "checkbox" } }]
+evidence = [{ check = "Q790.08" }]
+
+[[journey.step]]
+do = "Start it"
+within = 40
+click = { name = "Start", role = "button" }
+until = [{ shows = { starts = "Unseen: ", role = "button" } }]
+evidence = [{ check = "Q790.08", expect = [{ asked = "openai-script-check" }] }]
+
+[[journey.step]]
+do = "Open what was not seen"
+only_the_picture = "the list is open"
+click = { starts = "Unseen: ", role = "button", nth = 1 }
+evidence = [{ check = "Q790.08" }]

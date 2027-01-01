@@ -635,6 +635,36 @@ with the same issue numbers; `cargo test -p xtask` checks that the two match.
   or go to lists the ideas you have not approved or discarded yet, and
   picking one opens Ideas on its card. Before, the title found nothing and
   Enter opened help.
+- **A version in another language keeps the original's pictures and sound**
+  (#1038): they were copied to a folder the new video does not use, so its
+  scenes, clips and music read as gone. Versions already made show them
+  again.
+- **The check of a long narration no longer goes back to 0%** (#1038): its
+  progress started over each time the sound of the next part was prepared.
+- **The list of voices loads after a key is saved** (#1038): with the list
+  open while an ElevenLabs or Gemini key was added or removed, it waited
+  for ever.
+- **A list inside a page scrolls by itself** (#1038): the wheel moved the
+  list and the page together. Now the page waits for the end of the list.
+- **Channels of one project stay together when settings are brought in**
+  (#1038): with an archived project of the same name in the way, each
+  channel of the file got a new project of its own.
+- **A narrator whose voice is gone says so in full** (#1038): in a narrow
+  window the notice beside the voice was cut.
+- **A limit at a provider says what to do** (#1038): wait and retry. It
+  spoke only of YouTube's daily quota, whoever the provider was.
+- **The list of posts that did not go out fits a narrow window** (#1038):
+  its title, or **Decide later**, ran past the card where the letters are
+  wide.
+- **The preview of a composed scene follows its clip** (#1038): made again
+  for a pose kept or graphics changed elsewhere, the clip was new and the
+  preview beside it still the old drawing.
+- **A picture World refuses says its size** (#1038): the message had a gap
+  where the width and height go, as they show on Products.
+- **A narrow editor says whole that it is making light copies** (#1038): in
+  a 640-pixel window the lines over the preview were cut above and below.
+- **Small amounts read "under $0.01"** (#1038), no longer "up to under
+  $0.01".
 - **Costs says when money was spent for no channel** (#1059): a learned
   style, a product or a narrator's look read as an unknown channel. The
   count of notes under a scene is also whole in a narrow window.

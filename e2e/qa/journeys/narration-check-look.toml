@@ -1,0 +1,68 @@
+about = "The check of a narration in every look: a serious note, a silence, a dismissed one and the marks over the wave"
+seed = "showcase"
+window = { width = 1260, height = 780 }
+prepare = [["save-keys"], ["seed-texts"]]
+cassettes = ["elevenlabs-coin-heard:1"]
+
+[[journey]]
+id = "look"
+about = "Checks a narration, puts a note aside and reads the card"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “The cent that should not exist”"
+type = "The cent that should not exist"
+until = [
+    { shows = { name = "The cent that should not exist", role = "text", nth = 1 } },
+    { field = { name = "Search or go to…", role = "edit" }, is = "The cent that should not exist" },
+]
+
+[[journey.step]]
+do = "Open the video"
+click = { name = "The cent that should not exist", role = "text", nth = 1 }
+until = [
+    { shows = { starts = "Script", pt = "Roteiro", role = "tabitem" } },
+    { hides = { name = "Search or go to…", role = "edit" } },
+]
+
+[[journey.step]]
+do = "Go to Narration"
+click = { starts = "Narration", pt = "Narração", role = "tabitem" }
+until = [{ shows = { name = "Play", pt = "Tocar", role = "button" } }]
+
+[[journey.step]]
+do = "Check it"
+within = 30
+click = { starts = "Check the narration", pt = "Comparar com o roteiro", role = "button" }
+until = [
+    { shows = { name = "Play from here", pt = "Tocar daqui", role = "button", within = { name = "forty", role = "group" } } },
+]
+evidence = [{ check = "Q904.03", look = true }, { check = "Q795.07", look = true }]
+
+[[journey.step]]
+do = "Read the silence"
+only_the_picture = "the button is lit"
+hover = { name = "Dismiss", pt = "Dispensar", role = "button", within = { name = "was … copper.", role = "group" } }
+evidence = [{ check = "Q795.07", look = true }, { check = "Q904.03", look = true }]
+
+[[journey.step]]
+do = "Unfold the minor ones"
+click = { name = "2 minor notes", pt = "2 notas leves", role = "button" }
+until = [
+    { shows = { name = "Play from here", pt = "Tocar daqui", role = "button", within = { name = "Voss", role = "group" } } },
+]
+
+[[journey.step]]
+do = "Put one aside"
+click = { name = "Dismiss", pt = "Dispensar", role = "button", within = { name = "Voss", role = "group" } }
+until = [{ shows = { name = "1 dismissed", pt = "1 dispensada", role = "button" } }]
+
+[[journey.step]]
+do = "Look at the one put aside"
+click = { name = "1 dismissed", pt = "1 dispensada", role = "button" }
+until = [{ shows = { name = "Bring back", pt = "Trazer de volta", role = "button" } }]
+evidence = [{ check = "Q795.07", look = true }]

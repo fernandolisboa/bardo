@@ -39,13 +39,14 @@ mod media;
 mod motion_guide;
 mod plants;
 mod review;
+mod seed_texts;
 mod sheets;
 mod shots;
 
-const USAGE: &str = "usage: bardo-e2e <state | save-keys | save-app-credentials | seed-channel \
+const USAGE: &str = "usage: bardo-e2e <state | save-keys [app] | save-app-credentials | seed-channel \
                      | export-settings <file> <password> | import-settings <file> <password> \
                      | diagnostics <zip> | agent <on|off|start> | backup <zip> [media] \
-                     | restore <zip> | window-lock | seed-showcase \
+                     | restore <zip> | window-lock | seed-showcase | seed-texts | seed-recording | seed-world | block-world \
                      | seed-capture | capture-scenes <title> | expire-staged | large-picture <file> \
                      | check-shots <folder> | sheets <folder> <out> | proxies | edit-cut | cut-state \
                      | render <networks|all> [cancel-second] | wait-jobs \
@@ -55,7 +56,7 @@ const USAGE: &str = "usage: bardo-e2e <state | save-keys | save-app-credentials 
                      | capture <plan | prices | rehearse | run | gate | merge> \
                      | journeys <plan <out.json> <pass> <folder>... | report <folder>> \
                      | seed-library | start-over | seed-release <version> [sql]... | set <sql> \
-                     | machine <forget-key | keys | look-in | search | edge-debugging | recycle-bin | drive | move | remove | copy | write> ... \
+                     | machine <forget-key | keys | rows | look-in | search | edge-debugging | recycle-bin | drive | move | remove | copy | write> ... \
                      | review <deal <run> <out> | again <out> | tally <out> | score <out>> \
                      | look <theme> <style> <language> <size> | query <sql> | held>";
 
@@ -140,7 +141,8 @@ fn main() -> anyhow::Result<()> {
     let mut bardo = start()?;
     let out = match (command.as_str(), &args[1..]) {
         ("state", []) => state(&bardo)?,
-        ("save-keys", []) => save_keys(&mut bardo)?,
+        ("save-keys", []) => save_keys(&mut bardo, true)?,
+        ("save-keys", [only]) if only == "app" => save_keys(&mut bardo, false)?,
         ("save-app-credentials", []) => save_app_credentials(&mut bardo)?,
         ("seed-channel", []) => seed_channel(&bardo)?,
         ("export-settings", [file, password]) => export_settings(&bardo, file, password)?,
@@ -154,6 +156,22 @@ fn main() -> anyhow::Result<()> {
         ("seed-library", []) => {
             machine::in_a_run()?;
             seed::seed_library(&mut bardo, &DataPaths::local_default()?)?
+        }
+        ("seed-texts", []) => {
+            machine::in_a_run()?;
+            seed_texts::seed_texts(&bardo, &DataPaths::local_default()?)?
+        }
+        ("seed-recording", []) => {
+            machine::in_a_run()?;
+            seed_texts::seed_recording(&bardo, &DataPaths::local_default()?)?
+        }
+        ("seed-world", []) => {
+            machine::in_a_run()?;
+            seed_texts::seed_world(&bardo)?
+        }
+        ("block-world", []) => {
+            machine::in_a_run()?;
+            seed_texts::block_world(&bardo)?
         }
         ("seed-capture", []) => capture_seed::seed_capture(&bardo, &DataPaths::local_default()?)?,
         ("capture-scenes", [title]) => {
@@ -306,8 +324,9 @@ fn fixture_key(provider: Provider, profile: &str) -> String {
 }
 
 /// Saves a key for every provider that takes one, after accepting the
-/// privacy policy YouTube's key waits for. Prints the keys.
-fn save_keys(bardo: &mut Bardo) -> anyhow::Result<Value> {
+/// privacy policy YouTube's key waits for. Prints the keys. Without
+/// `projects` a key a project notes as its own stays one that cannot be read.
+fn save_keys(bardo: &mut Bardo, projects: bool) -> anyhow::Result<Value> {
     bardo.accept_privacy_policy()?;
     let profile = bardo.profile().id.to_string();
     let mut saved = serde_json::Map::new();
@@ -317,6 +336,24 @@ fn save_keys(bardo: &mut Bardo) -> anyhow::Result<Value> {
             .save_provider_key(provider, &key)
             .map_err(|error| anyhow!("saving the {} key: {error:?}", provider.code()))?;
         saved.insert(provider.code().to_owned(), json!(key));
+    }
+    let noted = if projects {
+        bardo.projects()?
+    } else {
+        Vec::new()
+    };
+    // A project of the showcase notes a key of its own, and only notes it:
+    // without one, nothing it pays for can be asked.
+    for project in noted {
+        for status in bardo.project_keys(project.id) {
+            let provider = status.key.provider;
+            if matches!(status.key.state, KeyState::NotSet | KeyState::Saved { .. }) {
+                continue;
+            }
+            bardo
+                .save_project_key(project.id, provider, &fixture_key(provider, &profile))
+                .map_err(|error| anyhow!("the project's {} key: {error:?}", provider.code()))?;
+        }
     }
     Ok(json!({ "profile": profile, "keys": saved }))
 }
