@@ -1,0 +1,104 @@
+about = "What the check of the post texts is given: only what the post has"
+seed = "showcase"
+window = { width = 1260, height = 1000 }
+every_look = false
+prepare = [["save-keys"], ["save-app-credentials"], ["connect", "all"], ["render", "all"], ["write", "DELETE FROM project_key"], ["write", "UPDATE network_account SET description_footer = 'Footer of the channel'"], ["write", "UPDATE video_project SET spend_cap_kind = 'off' WHERE id = (SELECT id FROM video_project WHERE title = 'The probe that never came back')"]]
+cassettes = ["claude-post-check-footer", "claude-post-check-disclosure", "claude-post-check-thumbnail", "claude-post-check-chapters", "claude-post-check-youtube:1", "claude-post-check-tiktok:1"]
+upkeep = ["find-preview-nasa", "find-preview-commons", "find-preview-commons-clip", "find-preview-pexels", "find-preview-pixabay", "youtube-account-read", "youtube-numbers", "instagram-numbers", "tiktok-numbers", "youtube-video-numbers"]
+
+[[journey]]
+id = "reads-short"
+about = "A Short has no thumbnail and no chapters"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for The probe that never came back"
+type = "the probe that"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "the probe that" },
+    { shows = { name = "The probe that never came back", role = "text" } },
+    { hides = { name = "World", role = "text" } },
+]
+
+[[journey.step]]
+do = "Open The probe that never came back"
+click = { name = "The probe that never came back", role = "text" }
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Open Publish"
+click = { starts = "Publish", pt = "Publicação", role = "tabitem" }
+until = [{ shows = { name = "TikTok", role = "listitem" } }]
+
+[[journey.step]]
+do = "Check its texts"
+click = { starts = "Check again · about ", pt = "Verificar de novo · cerca de ", role = "button" }
+within = 20
+until = [
+    { query = "SELECT count(*) FROM job WHERE kind = 'content_review' AND state = 'done'", is = "1" },
+]
+
+[[journey.step]]
+do = "See what was read"
+only_the_picture = "hovering changes nothing but the view"
+hover = { starts = "Check again · about ", pt = "Verificar de novo · cerca de ", role = "button" }
+evidence = [
+    { check = "Q796.02", expect = [{ asked = "claude-post-check-youtube", times = 1 }, { asked = "claude-post-check-footer", times = 0 }, { asked = "claude-post-check-disclosure", times = 0 }, { asked = "claude-post-check-thumbnail", times = 0 }, { asked = "claude-post-check-chapters", times = 0 }] },
+]
+
+[[journey]]
+id = "reads-tiktok"
+about = "A video with texts for TikTok alone"
+
+[[journey.step]]
+do = "Only TikTok has texts"
+harness = ["write", "DELETE FROM video_metadata WHERE network != 'tiktok' AND project_id = (SELECT id FROM video_project WHERE title = 'The probe that never came back')"]
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for The probe that never came back"
+type = "the probe that"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "the probe that" },
+    { shows = { name = "The probe that never came back", role = "text" } },
+    { hides = { name = "World", role = "text" } },
+]
+
+[[journey.step]]
+do = "Open The probe that never came back"
+click = { name = "The probe that never came back", role = "text" }
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Open Publish"
+click = { starts = "Publish", pt = "Publicação", role = "tabitem" }
+until = [{ shows = { name = "TikTok", role = "listitem" } }]
+
+[[journey.step]]
+do = "Pick TikTok"
+click = { name = "TikTok", role = "listitem" }
+until = [{ chosen = { name = "TikTok", role = "listitem" } }]
+
+[[journey.step]]
+do = "Check them"
+click = { starts = "Check again · about ", pt = "Verificar de novo · cerca de ", role = "button" }
+within = 20
+until = [
+    { query = "SELECT count(*) FROM job WHERE kind = 'content_review' AND state = 'done'", is = "2" },
+]
+
+[[journey.step]]
+do = "See what was read"
+only_the_picture = "hovering changes nothing but the view"
+hover = { starts = "Check again · about ", pt = "Verificar de novo · cerca de ", role = "button" }
+evidence = [
+    { check = "Q796.02", expect = [{ asked = "claude-post-check-tiktok", times = 1 }, { asked = "claude-post-check-youtube", times = 0 }, { asked = "claude-post-check-footer", times = 0 }, { asked = "claude-post-check-disclosure", times = 0 }, { asked = "claude-post-check-thumbnail", times = 0 }, { asked = "claude-post-check-chapters", times = 0 }] },
+]

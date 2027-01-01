@@ -96,6 +96,12 @@ pub struct PickExcerpt(pub MediaAssetId);
 
 impl EventEmitter<PickExcerpt> for DossierMediaPanel {}
 
+/// What the video's files must credit, or show of it over the picture,
+/// changed: a file rendered before may be out of date.
+pub struct CreditsChanged;
+
+impl EventEmitter<CreditsChanged> for DossierMediaPanel {}
+
 /// Whether a file is a picture by its name; which it is comes from what is
 /// in it, once it is brought in.
 fn named_as_picture(path: &std::path::Path) -> bool {
@@ -444,6 +450,7 @@ impl DossierMediaPanel {
                         self.close_form(window, cx);
                         self.aside.forget(DossierText::Import(asset));
                         self.said = Some(Said::Done(Text::DeclaredDone));
+                        cx.emit(CreditsChanged);
                     }
                     Err(error) => {
                         let says = self.bardo.read(cx).declared_error_text(&error);
@@ -504,6 +511,7 @@ impl DossierMediaPanel {
                 }
                 self.aside.forget(target.text());
                 self.said = Some(Said::Done(Text::DeclaredDone));
+                cx.emit(CreditsChanged);
             }
             Err(error) if here => {
                 let says = self.bardo.read(cx).declared_error_text(&error);
@@ -529,6 +537,7 @@ impl DossierMediaPanel {
         self.said = Some(match bardo.remove_declared_import(video, asset) {
             Ok(()) => {
                 self.discard(DossierText::Import(asset), window, cx);
+                cx.emit(CreditsChanged);
                 Said::Done(Text::DeclaredRemoved)
             }
             Err(error) => Said::Error(bardo.declared_error_text(&error).into()),
@@ -545,6 +554,7 @@ impl DossierMediaPanel {
         if let Err(error) = bardo.set_credit_on_screen(video, asset, on) {
             self.said = Some(Said::Error(tr(bardo, error.message())));
         }
+        cx.emit(CreditsChanged);
         self.reload(cx);
     }
 
@@ -1113,6 +1123,23 @@ impl DossierMediaPanel {
     ) {
         let name = file_name(&path);
         self.open_form(Target::New(path), name, None, window, cx);
+    }
+
+    /// Opens the first declared import's form.
+    #[cfg(test)]
+    pub(crate) fn edit_first_for_tests(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        let asset = self.media.as_ref().unwrap().declared[0].asset.clone();
+        self.open_form(Target::Existing(asset.id), String::new(), None, window, cx);
+        (self.credit).update(cx, |credit, cx| credit.set_value("Ana, 2026", window, cx));
+    }
+
+    #[cfg(test)]
+    pub(crate) fn said_for_tests(&self) -> String {
+        match &self.said {
+            Some(Said::Done(text)) => format!("{text:?}"),
+            Some(Said::Error(says)) => says.to_string(),
+            None => String::new(),
+        }
     }
 
     /// Ticks the confirmation and presses *Import*.

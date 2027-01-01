@@ -16,7 +16,7 @@ use bardo_app::bardo_domain::{
 };
 use bardo_app::{
     Bardo, PlacementClip, PlacementError, PlacementReview, PlacementShape, Stage, Text,
-    placement_job_shapes,
+    placement_job_left_out, placement_job_shapes,
 };
 use gpui_kit::component::input::{InputState, TextareaState};
 use gpui_kit::component::{Disableable as _, StyledExt as _, h_flex, v_flex};
@@ -701,6 +701,10 @@ impl ProjectsScreen {
             column = column.child(
                 kit::notice(Tone::Warning, tr(bardo, Text::PlacementFailed), cx).text_caption(),
             );
+        }
+        if let Some(stills) = (review.job.as_ref().map(placement_job_left_out)).filter(|n| *n > 0) {
+            let says = bardo.text_with(Text::GateDepthLeftOut, &[("n", &stills.to_string())]);
+            column = column.child(kit::notice(Tone::Warning, says, cx).text_caption());
         }
         let chosen = self.placements.chosen_shapes().len();
         let left = self.ad_left(&review.publishing);

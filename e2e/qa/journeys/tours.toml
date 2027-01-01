@@ -1,0 +1,196 @@
+about = "The guided tours: what they light and how they read"
+seed = "showcase"
+window = { width = 1500, height = 780 }
+
+[[journey]]
+id = "tour-welcome"
+about = "Takes the welcome tour from the help menu, step by step"
+
+[[journey.step]]
+do = "Open the help menu"
+click = { name = "Tour this screen", role = "button" }
+until = [{ shows = { name = "Welcome tour", role = "button" } }]
+evidence = [
+    { check = "S12.46", look = true, expect = [{ shows = { name = "Keyboard shortcuts", role = "button" } }, { shows = { name = "Reset tours", role = "button" } }] },
+    { check = "S12.582", look = true, expect = [{ shows = { name = "Keyboard shortcuts", role = "button" } }, { shows = { name = "Reset tours", role = "button" } }] },
+    { check = "S12.682", look = true, expect = [{ shows = { name = "Keyboard shortcuts", role = "button" } }, { shows = { name = "Reset tours", role = "button" } }] },
+]
+not_in = ["narrow"]
+
+[[journey.step]]
+do = "Open the help menu"
+click = { name = "Help", role = "button" }
+until = [{ shows = { name = "Welcome tour", role = "button" } }]
+evidence = [
+    { check = "S12.46", look = true, expect = [{ shows = { name = "Keyboard shortcuts", role = "button" } }, { shows = { name = "Reset tours", role = "button" } }] },
+    { check = "S12.582", look = true, expect = [{ shows = { name = "Keyboard shortcuts", role = "button" } }, { shows = { name = "Reset tours", role = "button" } }] },
+    { check = "S12.682", look = true, expect = [{ shows = { name = "Keyboard shortcuts", role = "button" } }, { shows = { name = "Reset tours", role = "button" } }] },
+]
+only_in = ["narrow"]
+
+[[journey.step]]
+do = "Start the welcome tour"
+click = { name = "Welcome tour", role = "button" }
+until = [{ shows = { name = "Next", pt = "Próximo", role = "button" } }]
+evidence = [
+    { check = "S12.41", look = true },
+    { check = "S12.44", look = true },
+    { check = "S12.161", look = true },
+]
+
+[[journey.step]]
+do = "Go to step 2: the project switcher"
+only_the_picture = "where the card stands is a picture"
+press = "right"
+evidence = [
+    { check = "S12.41", look = true },
+    { check = "S12.44", look = true },
+    { check = "S12.161", look = true },
+    { check = "S12.853", look = true },
+]
+
+[[journey.step]]
+do = "Go to step 3: the search"
+only_the_picture = "where the card stands is a picture"
+press = "right"
+evidence = [
+    { check = "S12.41", look = true },
+    { check = "S12.44", look = true },
+    { check = "S12.161", look = true },
+    { check = "S12.853", look = true },
+]
+
+[[journey.step]]
+do = "Go to step 4: the project"
+only_the_picture = "where the card stands is a picture"
+press = "right"
+evidence = [
+    { check = "S12.41", look = true },
+    { check = "S12.44", look = true },
+    { check = "S12.161", look = true },
+    { check = "S12.853", look = true },
+]
+
+[[journey.step]]
+do = "Go to step 5: the library"
+only_the_picture = "where the card stands is a picture"
+press = "right"
+evidence = [
+    { check = "S12.41", look = true },
+    { check = "S12.44", look = true },
+    { check = "S12.161", look = true },
+    { check = "S12.853", look = true },
+]
+
+[[journey.step]]
+do = "Go to step 6: Settings"
+only_the_picture = "where the card stands is a picture"
+press = "right"
+evidence = [
+    { check = "S12.41", look = true },
+    { check = "S12.44", look = true },
+    { check = "S12.161", look = true },
+    { check = "S12.853", look = true },
+]
+
+[[journey.step]]
+do = "Go to step 7: the jobs"
+only_the_picture = "where the card stands is a picture"
+press = "right"
+evidence = [
+    { check = "S12.41", look = true },
+    { check = "S12.44", look = true },
+    { check = "S12.161", look = true },
+    { check = "S12.853", look = true },
+]
+
+[[journey.step]]
+do = "Go to step 8: Costs"
+only_the_picture = "where the card stands is a picture"
+press = "right"
+evidence = [
+    { check = "S12.41", look = true },
+    { check = "S12.44", look = true },
+    { check = "S12.161", look = true },
+    { check = "S12.853", look = true },
+]
+
+[[journey.step]]
+do = "Go to step 9: the Guide"
+only_the_picture = "where the card stands is a picture"
+press = "right"
+evidence = [
+    { check = "S12.41", look = true },
+    { check = "S12.44", look = true },
+    { check = "S12.161", look = true },
+    { check = "S12.853", look = true },
+]
+
+[[journey.step]]
+do = "Go to step 10: the help button"
+only_the_picture = "where the card stands is a picture"
+press = "right"
+evidence = [
+    { check = "S12.41", look = true },
+    { check = "S12.44", look = true },
+    { check = "S12.161", look = true },
+    { check = "S12.853", look = true },
+]
+
+[[journey.step]]
+do = "Finish"
+click = { name = "Finish", pt = "Concluir", role = "button" }
+until = [{ hides = { name = "Finish", pt = "Concluir", role = "button" } }]
+evidence = [{ check = "S12.688" }]
+
+[[journey]]
+id = "tour-overview"
+about = "Takes the Overview's own tour, whose parts it scrolls to"
+
+[[journey.step]]
+do = "Start the tour of the screen"
+press = "shift+f1"
+until = [{ shows = { name = "Next", pt = "Próximo", role = "button" } }]
+evidence = [
+    { check = "S12.161", look = true },
+    { check = "Q879.02", look = true },
+    { check = "S12.44", look = true },
+]
+
+[[journey.step]]
+do = "Go to step 2"
+only_the_picture = "where the card stands is a picture"
+press = "right"
+evidence = [
+    { check = "S12.161", look = true },
+    { check = "Q879.02", look = true },
+    { check = "S12.44", look = true },
+    { check = "S12.827", look = true },
+]
+
+[[journey.step]]
+do = "Go to step 3"
+only_the_picture = "where the card stands is a picture"
+press = "right"
+evidence = [
+    { check = "S12.161", look = true },
+    { check = "Q879.02", look = true },
+    { check = "S12.44", look = true },
+    { check = "S12.827", look = true },
+]
+
+[[journey.step]]
+do = "Go to step 4"
+only_the_picture = "where the card stands is a picture"
+press = "right"
+evidence = [
+    { check = "S12.161", look = true },
+    { check = "Q879.02", look = true },
+    { check = "S12.44", look = true },
+    { check = "S12.827", look = true },
+]
+
+[[journey.step]]
+do = "Close it"
+press = "escape"
+until = [{ hides = { name = "Back", pt = "Voltar", role = "button" } }]

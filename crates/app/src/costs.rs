@@ -14,7 +14,6 @@
 
 use std::borrow::Cow;
 use std::sync::{Arc, OnceLock};
-use std::time::SystemTime;
 
 use bardo_domain::{
     Budget, BudgetLevel, Budgets, ChannelId, Cost, CostPurpose, CostRecord, CostRecordId,
@@ -1115,7 +1114,7 @@ impl CostBook {
                 channel,
                 project,
                 job: call.job,
-                at: SystemTime::now(),
+                at: bardo_domain::now(),
                 origin: bardo_domain::WorkOrigin {
                     project: owner_project,
                     ..Default::default()
@@ -1555,7 +1554,7 @@ impl CostBook {
         payer: &dyn Fn(Provider) -> KeyPayer,
     ) -> Result<SpendEstimate, RepositoryError> {
         let rates = self.rates()?;
-        let spend = self.month_spend(Month::of(SystemTime::now()))?;
+        let spend = self.month_spend(Month::of(bardo_domain::now()))?;
         let budgets = self.budgets()?;
         let mut providers: Vec<ProviderEstimate> = Vec::new();
         let mut unpriced: Vec<(Provider, String)> = Vec::new();
@@ -2017,7 +2016,7 @@ impl CostsView {
 impl Bardo {
     /// The month now, in UTC as providers bill.
     pub fn current_month(&self) -> Month {
-        Month::of(SystemTime::now())
+        Month::of(bardo_domain::now())
     }
 
     /// What `calls` would spend for the open project, where work screens
@@ -2482,6 +2481,7 @@ impl Bardo {
 #[cfg(test)]
 pub(crate) mod tests {
     use super::*;
+    use std::time::SystemTime;
 
     fn price(provider: Provider, model: &str, meter: Meter) -> Option<Money> {
         RateTable::new(default_rates().to_vec())

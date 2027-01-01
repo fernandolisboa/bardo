@@ -304,7 +304,7 @@ impl Connections {
         let margin = sign_in
             .as_ref()
             .map_or(TokenSet::REFRESH_MARGIN, |sign_in| sign_in.refresh_margin());
-        let now = SystemTime::now();
+        let now = bardo_domain::now();
         if !tokens.needs_refresh_within(now, margin) {
             return Ok(tokens);
         }
@@ -441,7 +441,7 @@ impl Connections {
             &tokens,
             choice.user.scopes.clone(),
             identity,
-            SystemTime::now(),
+            bardo_domain::now(),
         )
     }
 
@@ -508,7 +508,7 @@ impl Connections {
         self.states.delete(account.id)?;
         // What the authorization gave goes with it (policy III.D.2).
         if account.network == Network::YouTube {
-            self.forget_youtube_account(account.id, SystemTime::now());
+            self.forget_youtube_account(account.id, bardo_domain::now());
         }
         tracing::info!(
             network = account.network.code(),
@@ -632,7 +632,7 @@ impl YouTubeUpkeep {
     /// What it deleted. Failures are logged; the next upkeep tries again.
     pub fn run(self) -> Forgotten {
         let connections = &self.connections;
-        let now = SystemTime::now();
+        let now = bardo_domain::now();
         let mut forgotten = Forgotten::default();
         let mut authorized = Vec::new();
         for account in &self.accounts {
@@ -838,7 +838,7 @@ impl ConnectAttempt {
                 &redirect_uri,
             )
             .map_err(|failure| connections.sign_in_failure(network, failure))?;
-        let now = SystemTime::now();
+        let now = bardo_domain::now();
         let tokens = TokenSet::granted(&grant, now);
         connections.redactor.add_parts(&tokens.sensitive_parts());
         // From here on the tokens exist at the network: any way out that
@@ -981,7 +981,7 @@ impl TokenConnect {
         let grant = pasted
             .exchange_pasted(&self.credentials, &self.pasted)
             .map_err(|failure| connections.sign_in_failure(network, failure))?;
-        let granted_at = SystemTime::now();
+        let granted_at = bardo_domain::now();
         connections
             .redactor
             .add_parts(&[grant.access_token.expose()]);

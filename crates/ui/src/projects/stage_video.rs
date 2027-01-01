@@ -742,4 +742,4 @@ mod beside_tests {
 
 #[cfg(test)]
 #[path = "stage_video_tests.rs"]
-pub(super) mod tests;
+pub(crate) mod tests;

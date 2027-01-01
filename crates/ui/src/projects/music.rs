@@ -167,10 +167,7 @@ impl ProjectsScreen {
                             .flatten()
                             .filter(|track| track.asset.id == asset)
                         {
-                            track
-                                .track
-                                .heard_at
-                                .get_or_insert_with(std::time::SystemTime::now);
+                            track.track.heard_at.get_or_insert_with(bardo_app::now);
                         }
                     }
                 }

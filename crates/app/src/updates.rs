@@ -321,7 +321,7 @@ impl UpdateCheck {
     pub fn run(self) -> UpdateCheckResult {
         let result = self.feed.latest();
         UpdateCheckResult {
-            at: SystemTime::now(),
+            at: bardo_domain::now(),
             result,
         }
     }

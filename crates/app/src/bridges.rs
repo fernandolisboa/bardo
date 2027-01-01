@@ -17,7 +17,7 @@
 
 use std::path::PathBuf;
 use std::sync::Arc;
-use std::time::{Duration, SystemTime};
+use std::time::Duration;
 
 use bardo_domain::{
     AssetSource, BRIDGE_NOTE_MAX_CHARS, Bridge, BridgeCut, BridgeId, BridgeRefusal,
@@ -987,7 +987,7 @@ impl Bardo {
             note,
             job: job.id(),
             file: None,
-            asked_at: SystemTime::now(),
+            asked_at: bardo_domain::now(),
         };
         self.bridges.save_bridge(&bridge)?;
         self.note_due_review(
@@ -1155,7 +1155,7 @@ impl Bardo {
             name: format!("AI bridge {}", timecode(span.start())),
             duration,
             picture: Some(picture),
-            imported_at: SystemTime::now(),
+            imported_at: bardo_domain::now(),
         })
     }
 

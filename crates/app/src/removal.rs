@@ -423,7 +423,7 @@ impl Bardo {
         if packed && self.unreachable_projects().contains(&id) {
             return Err(RemovalError::FolderNotFound);
         }
-        let now = SystemTime::now();
+        let now = bardo_domain::now();
         match self.open_project_id()? {
             Some(open) => self.projects.mark_opened(open, now)?,
             None if self.loose_open() => {
@@ -487,7 +487,7 @@ impl Bardo {
         self.unblocked(Removable::Video(id))?;
         self.folder_book
             .removals
-            .set_video_archived(id, Some(SystemTime::now()))?;
+            .set_video_archived(id, Some(bardo_domain::now()))?;
         self.check_folders();
         Ok(())
     }
@@ -613,7 +613,7 @@ impl Bardo {
         typed: &str,
         permanent: bool,
     ) -> Result<Deletion, RemovalError> {
-        let now = SystemTime::now();
+        let now = bardo_domain::now();
         let (name, deleted, accounts) = match target {
             Removable::Project(id) => {
                 let project = self.removable_project(id)?;

@@ -1036,6 +1036,17 @@ with the same issue numbers; `cargo test -p xtask` checks that the two match.
   or Ask Bardo while something else answers.
 - **Ctrl+K** over the open project switcher or Appearance panel closes it,
   instead of leaving it behind the list (#870).
+- **A click in Search or go to always runs the row clicked** (#533): a
+  click that came right after the last letter typed could run the first
+  row of the list instead.
+- **Every option of an open list has a name** (#533): a screen reader now
+  says each option of a list such as Theme or Channel. It read them as
+  rows with nothing in them.
+- **The arrows and Esc work on all of an answer** (#533): once Tab was on a
+  button of an answer of Ask Bardo, ↑ ↓ and Esc did nothing. They now move
+  on from it and go back to the field.
+- **Settings says what Sidebar does in Caderno** (#533): collapsed, it is a
+  menu there. The text promised icons in every interface style.
 - **The lit row of Search or go to is easy to see** (#940): it has a bar at
   its start in the focus color, in every theme. Its ground alone was a
   shade off the list's, faintest in High contrast and Graphite. And on a
@@ -1713,6 +1724,47 @@ with the same issue numbers; `cargo test -p xtask` checks that the two match.
   that is not a post on the network, the keyboard goes to the field and the
   reason is right under it. **Change link** opens with the keyboard in it,
   Enter in it saves the link, and the keyboard goes on to **Open post**.
+- **Publish says why, and where** (#537): playing every check of the stage
+  found small faults, now fixed.
+  - An upload a network refused as it was sent, as a duplicate for one, shows
+    the network's own reason, and one refused for a missing permission says
+    what to check on that network, in Jobs too, where it spoke of a key.
+  - An account that cannot be removed while it is connected says so in its
+    own card, not at the end of the page.
+  - After you confirm an upload in a long review, how the post goes comes
+    into view. So does the field that keeps it from starting: a
+    cover, a time or a brand account typed wrong.
+  - An upload that just ended no longer reads for a moment as failed
+    inside Bardo.
+  - TikTok's limit of drafts says when the next one can go also under a
+    draft already sent.
+  - The time zone under a post's date is the one of that date, on either
+    side of a clock change.
+  - **Edit** on a note about the thumbnail or a chapter brings its field into
+    view, and **Enter** saves a chapter's name.
+  - The stage looks for the rendered files again each time it opens, and no
+    longer says twice that a thumbnail is saved.
+- **Changed credits put the render out of date at once** (#537): turning a
+  credit on, or changing or taking away a declared import, on Dossier left Render and
+  Publish saying the old file was current until the video was opened again.
+- **Export for ads makes the depth it draws with** (#537): an ad whose
+  camera move uses depth failed in the shapes for ads when its depth maps
+  were not made yet. A still whose depth cannot be read goes without it, and
+  the export says how many.
+- **Costs follows the month** (#537): left open over the turn of a month, it
+  opens on the new one. A month you picked stays.
+- **Why a recording was not imported is in view** (#537): on Narration, a
+  recording or a capture that could not be imported, for want of a key for
+  one, said so at the top of the page, out of sight of the button.
+- **The Guide's tables keep words whole** (#537): a short column beside a long
+  one broke "Instagram" in two.
+- **An account whose access was taken back says so once** (#537): after
+  **Check**, its card gave the same reason twice. And the steps to generate
+  Instagram's token, in the Guide, no longer count step 3 twice.
+- **A double click on Change time leaves the keyboard on the date** (#537):
+  its second press took it away, and what was typed went nowhere.
+- **A scheduled Reel says its time while Instagram processes it** (#537): it
+  said that Bardo would publish it as soon as it was ready. X the same.
 
 ## 0.9.0
 

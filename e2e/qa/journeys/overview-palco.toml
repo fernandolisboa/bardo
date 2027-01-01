@@ -1,0 +1,36 @@
+about = "The Overview in Palco, from wide to narrow"
+seed = "showcase"
+window = { width = 1260, height = 900 }
+
+[[journey]]
+id = "overview-widths"
+about = "Makes the window narrower and wider, and opens the jobs beside it"
+only_in = ["palco"]
+
+[[journey.step]]
+do = "Open Videos"
+click = { name = "Videos", role = "tabitem" }
+until = [{ chosen = { name = "Videos", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open the Overview"
+click = { name = "Overview", role = "tabitem" }
+until = [{ chosen = { name = "Overview", role = "tabitem" } }]
+evidence = [{ check = "Q985.02" }]
+
+[[journey.step]]
+do = "Make it 1200 wide"
+only_the_picture = "what is laid out again is a picture"
+resize = [1200, 900]
+evidence = [{ check = "Q985.02" }]
+
+[[journey.step]]
+do = "Make it 1500 wide"
+only_the_picture = "what is laid out again is a picture"
+resize = [1500, 900]
+
+[[journey.step]]
+do = "Open the jobs"
+only_the_picture = "the panel opens"
+click = { name = "No jobs in progress", role = "button" }
+evidence = [{ check = "Q985.02" }]

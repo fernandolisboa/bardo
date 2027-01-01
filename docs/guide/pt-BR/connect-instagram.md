@@ -45,14 +45,12 @@ O Login do Facebook não devolve o login a um app para computador pelo navegador
 
 1. Abra o [Explorador da Graph API](https://developers.facebook.com/tools/explorer/) (o botão **Abrir o Explorador da Graph API** do cartão da conta leva até lá).
 2. Em **App da Meta**, escolha o seu app. Em **Usuário ou Página**, escolha **Obter token de acesso do usuário**.
-3. Marque estas permissões:
+3. Marque as permissões abaixo. Se a Página pertence a um portfólio empresarial (Meta Business Suite) e a sua função nela vem de lá, marque também `business_management`, `ads_management` e `ads_read`.
    - `instagram_basic`
    - `instagram_content_publish`
    - `instagram_manage_insights`
    - `pages_show_list`
    - `pages_read_engagement`
-
-   Se a Página pertence a um portfólio empresarial (Meta Business Suite) e a sua função nela vem de lá, marque também `business_management`, `ads_management` e `ads_read`.
 4. Escolha **Gerar token de acesso**, entre e, na janela, escolha a Página e a conta do Instagram que o Bardo pode usar. Permita todas as permissões.
 5. Copie o token do campo **Token de acesso**.
 

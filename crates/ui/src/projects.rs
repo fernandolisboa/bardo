@@ -49,7 +49,7 @@ use gpui_kit::{
 
 use crate::appearance::look;
 use crate::dossier::{DossierChanged, DossierPanel};
-use crate::dossier_media::PickExcerpt;
+use crate::dossier_media::{CreditsChanged, PickExcerpt};
 use crate::empties;
 use crate::graphics::{GraphicsForm, VideoGraphicsChanged};
 use crate::icons::{self, Lucide};
@@ -120,6 +120,8 @@ mod post_now_tests;
 #[cfg(test)]
 pub(crate) mod publish_tests;
 #[cfg(test)]
+pub(crate) use stage_video::tests::rendered;
+#[cfg(test)]
 mod settings_tests;
 mod stage_help;
 mod stage_video;
@@ -155,6 +157,10 @@ impl<T: Clone + PartialEq> SearchableListItem for Choice<T> {
         self.title.clone()
     }
 
+    fn render(&self, _: &mut Window, _: &mut App) -> impl IntoElement {
+        kit::option_name(self.title())
+    }
+
     fn value(&self) -> &T {
         &self.value
     }
@@ -177,6 +183,10 @@ impl SearchableListItem for ModeOption {
 
     fn title(&self) -> SharedString {
         self.title.clone()
+    }
+
+    fn render(&self, _: &mut Window, _: &mut App) -> impl IntoElement {
+        kit::option_name(self.title())
     }
 
     fn display_title(&self) -> Option<AnyElement> {
@@ -309,6 +319,8 @@ struct LedTo {
     ad: Rc<Cell<bool>>,
     /// Why a button did nothing, said away from it (#965).
     refusal: Rc<Cell<bool>>,
+    /// A post just sent: its review, often longer than the page, closed.
+    post: Rc<Cell<bool>>,
 }
 
 impl LedTo {
@@ -327,6 +339,7 @@ impl LedTo {
         self.chapters.set(false);
         self.ad.set(false);
         self.refusal.set(false);
+        self.post.set(false);
     }
 }
 
@@ -581,7 +594,6 @@ pub struct ProjectsScreen {
     thumbnail_error: Option<Text>,
     /// Why a press on the thumbnail card did nothing, under its button.
     thumbnail_refused: Option<(youtube::ThumbnailButton, Text)>,
-    thumbnail_notice: Option<Text>,
     /// Writing or drawing waiting on a budget answer.
     thumbnail_ask: Option<(youtube::ThumbnailCall, SpendEstimate)>,
     /// The picture being made off the UI thread; dropping it stops
@@ -859,6 +871,15 @@ impl ProjectsScreen {
                     _ => {}
                 },
             ),
+            cx.subscribe_in(
+                &chapter_title,
+                window,
+                |this, _, event: &InputEvent, window, cx| {
+                    if matches!(event, InputEvent::PressEnter { .. }) {
+                        this.save_chapter_title(window, cx);
+                    }
+                },
+            ),
             cx.subscribe(&schedule_date, |this, _, event: &InputEvent, cx| {
                 this.schedule_typed(event, cx)
             }),
@@ -973,6 +994,14 @@ impl ProjectsScreen {
             },
         ));
         let dossier_media = dossier.read(cx).media().clone();
+        subscriptions.push(cx.subscribe_in(
+            &dossier_media,
+            window,
+            |this, _, _: &CreditsChanged, window, cx| {
+                this.load(window, cx);
+                cx.notify();
+            },
+        ));
         subscriptions.push(
             cx.subscribe(&dossier_media, |this, _, event: &PickExcerpt, cx| {
                 if let Some(project) = this.project {
@@ -1272,7 +1301,6 @@ impl ProjectsScreen {
             thumbnail_loaded: None,
             thumbnail_error: None,
             thumbnail_refused: None,
-            thumbnail_notice: None,
             thumbnail_ask: None,
             thumbnail_saving: None,
             chapters: None,
@@ -1612,7 +1640,6 @@ impl ProjectsScreen {
         self.music_provider = Provider::ElevenLabs;
         self.thumbnail_error = None;
         self.thumbnail_refused = None;
-        self.thumbnail_notice = None;
         self.thumbnail_ask = None;
         self.thumbnail_saving = None;
         self.chapters_error = None;
@@ -1723,6 +1750,7 @@ impl ProjectsScreen {
             self.led_to.forget();
             self.stage = stage;
             if opened {
+                self.refresh_export(cx);
                 self.refresh_placements(cx);
             }
             self.ensure_render_checked(cx);
@@ -2438,6 +2466,7 @@ impl ProjectsScreen {
                 self.settle_script_note(window, cx);
             }
             Err(error) => {
+                tracing::warn!("could not read the video: {error:?}");
                 self.view = None;
                 self.error = Some(error.message());
             }
@@ -2540,6 +2569,13 @@ impl ProjectsScreen {
         cx.notify();
     }
 
+    /// Why an import did nothing, in view: it is said at the top of the page,
+    /// and the button is under the narration.
+    fn refuse_narration(&mut self, why: Text) {
+        self.led_to.refusal.set(true);
+        self.narration_error = Some(why);
+    }
+
     /// Asks for a recording of the script, then reads it in the
     /// background to show its length and cost before importing.
     fn choose_recording(&mut self, cx: &mut Context<Self>) {
@@ -2564,7 +2600,7 @@ impl ProjectsScreen {
                 let _ = this.update(cx, |this, cx| {
                     this.choosing_recording = None;
                     if failed {
-                        this.narration_error = Some(Text::FileDialogFailed);
+                        this.refuse_narration(Text::FileDialogFailed);
                     }
                     cx.notify();
                 });
@@ -2586,7 +2622,7 @@ impl ProjectsScreen {
                     Ok((recording, estimate))
                 }) {
                     Ok(chosen) => this.recording = Some(chosen),
-                    Err(error) => this.narration_error = Some(error.message()),
+                    Err(error) => this.refuse_narration(error.message()),
                 }
                 cx.notify();
             });
@@ -2624,7 +2660,7 @@ impl ProjectsScreen {
             Err(NarrationError::OverBudget(estimate)) => {
                 self.import_ask = Some(NarrationAsk::Budget(pictures, estimate));
             }
-            Err(error) => self.narration_error = Some(error.message()),
+            Err(error) => self.refuse_narration(error.message()),
         }
         self.load(window, cx);
         cx.notify();
@@ -2642,7 +2678,7 @@ impl ProjectsScreen {
             let id = self.project?;
             match self.bardo.read(cx).play_narration(id) {
                 Ok(player) => self.player = Some(player),
-                Err(error) => self.narration_error = Some(error.message()),
+                Err(error) => self.refuse_narration(error.message()),
             }
         }
         self.player.as_mut()

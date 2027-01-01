@@ -17,7 +17,7 @@
 use std::collections::{HashMap, HashSet};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
-use std::time::{Duration, SystemTime};
+use std::time::Duration;
 
 use bardo_domain::{
     ApiKey, ConnectionSecrets, ConsentAnswer, ConsentCallback, ConsentError, ConsentPages,
@@ -308,7 +308,7 @@ impl PlanSessions {
             .session(provider)?
             .ok_or(PlanError::NotConnected(provider))?;
         let tokens = session.tokens();
-        let now = SystemTime::now();
+        let now = bardo_domain::now();
         // A token the provider refused is renewed once; a renewal that
         // fails leaves it refused, and the caller's next call says so.
         let refused = lock(&self.refused).remove(&provider);
@@ -753,7 +753,7 @@ impl PlanConsent {
                 }
                 sessions.sign_in_failure(provider, failure)
             })?;
-        let tokens = TokenSet::granted(&grant.tokens, SystemTime::now());
+        let tokens = TokenSet::granted(&grant.tokens, bardo_domain::now());
         sessions.redactor.add_parts(&tokens.sensitive_parts());
         if let Some(id_token) = &grant.id_token {
             sessions.redactor.add_parts(&[id_token.expose()]);
@@ -1535,6 +1535,7 @@ pub(crate) mod testing {
 mod tests {
     use bardo_domain::{Credits, SecretText, TokenGrant};
     use bardo_storage::MemorySecretStore;
+    use std::time::SystemTime;
 
     use super::testing::{FakePlan, PlanCall};
     use super::*;

@@ -1,0 +1,330 @@
+about = "Posts whose time went by with Bardo closed: nothing went, and each waits for a choice"
+seed = "showcase"
+window = { width = 1260, height = 1000 }
+every_look = false
+leave_offers = true
+prepare = [["save-keys"], ["save-app-credentials"], ["connect", "all"], ["render", "all"]]
+cassettes = ["instagram-upload:1"]
+upkeep = ["find-preview-nasa", "find-preview-commons", "find-preview-commons-clip", "find-preview-pexels", "find-preview-pixabay", "youtube-account-read", "youtube-numbers", "instagram-numbers", "tiktok-numbers", "youtube-video-numbers"]
+
+[[journey]]
+id = "missed-posts"
+about = "Schedules a Reel and a post on X, closes Bardo past their time, and decides on each"
+
+[[journey.step]]
+do = "Put the tour's offer away"
+click = { name = "Not now", role = "button" }
+until = [{ hides = { name = "Not now", role = "button" } }]
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for The probe that never came back"
+type = "the probe that"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "the probe that" },
+    { shows = { name = "The probe that never came back", role = "text" } },
+    { hides = { name = "World", role = "text" } },
+]
+
+[[journey.step]]
+do = "Open The probe that never came back"
+click = { name = "The probe that never came back", role = "text" }
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Open Publish"
+click = { starts = "Publish · ", pt = "Publicação · ", role = "tabitem" }
+until = [{ shows = { starts = "Export (", pt = "Exportar (", role = "button" } }]
+
+[[journey.step]]
+do = "It is 9:10 of March 10, 2028"
+beside = ["clock", "2028-03-10T09:10"]
+
+[[journey.step]]
+do = "Pick Instagram Reels"
+click = { name = "Instagram Reels", role = "listitem" }
+until = [{ chosen = { name = "Instagram Reels", role = "listitem" } }]
+
+[[journey.step]]
+do = "Review the upload to Instagram Reels"
+click = { name = "Review upload", role = "button" }
+until = [{ shows = { name = "Upload and publish", role = "button" } }]
+
+[[journey.step]]
+do = "Pick a time for it"
+click = { name = "Schedule", role = "button" }
+until = [{ shows = { name = "Date", role = "edit" } }]
+
+[[journey.step]]
+do = "Schedule it"
+click = { name = "Schedule in Bardo", role = "button" }
+until = [{ shows = { name = "Change time", role = "button" } }]
+
+[[journey.step]]
+do = "Almost an hour goes by"
+beside = ["clock", "2028-03-10T10:05"]
+
+[[journey.step]]
+do = "Pick X"
+click = { name = "X", role = "listitem" }
+until = [{ chosen = { name = "X", role = "listitem" } }]
+
+[[journey.step]]
+do = "Review the upload to X"
+click = { name = "Review upload", role = "button" }
+until = [{ shows = { starts = "Upload and post", pt = "Enviar e postar", role = "button" } }]
+
+[[journey.step]]
+do = "Pick a time for it"
+click = { name = "Schedule", role = "button" }
+until = [{ shows = { name = "Date", role = "edit" } }]
+
+[[journey.step]]
+do = "Schedule it"
+click = { starts = "Schedule in Bardo", pt = "Agendar no Bardo", role = "button" }
+until = [{ shows = { name = "Continue anyway", role = "button" } }]
+
+[[journey.step]]
+do = "Go on over the cap"
+click = { name = "Continue anyway", role = "button" }
+until = [{ shows = { name = "Change time", role = "button" } }]
+
+[[journey.step]]
+do = "Close Bardo"
+bardo = "close"
+until = [{ closed = true }]
+
+[[journey.step]]
+do = "Three days go by"
+harness = ["clock", "+3d"]
+
+[[journey.step]]
+do = "Open Bardo again"
+bardo = "open"
+until = [
+    { shows = { name = "Decide later", role = "button" } },
+    { hides = { name = "Start the tour", role = "button" } },
+]
+evidence = [
+    { check = "S10.30", expect = [{ query = "SELECT count(*) FROM publication WHERE upload_failure = 'schedule_missed'", is = "2" }, { asked = "instagram-upload", times = 0 }, { hides = { name = "Start the tour", role = "button" } }] },
+    { check = "S12.45", expect = [{ query = "SELECT count(*) FROM publication WHERE upload_failure = 'schedule_missed'", is = "2" }, { asked = "instagram-upload", times = 0 }, { hides = { name = "Start the tour", role = "button" } }] },
+]
+
+[[journey.step]]
+do = "Tour the list"
+click = { name = "Tour this list", role = "button" }
+until = [{ shows = { name = "Learn more", role = "button" } }]
+evidence = [{ check = "S12.53" }]
+
+[[journey.step]]
+do = "Learn more"
+click = { name = "Learn more", role = "button" }
+until = [
+    { shows = { name = "Missed posts", role = "listitem" } },
+    { hides = { name = "Tour this list", role = "button" } },
+]
+evidence = [{ check = "S12.53" }]
+
+[[journey.step]]
+do = "Close Bardo"
+bardo = "close"
+until = [{ closed = true }]
+
+[[journey.step]]
+do = "Open Bardo again"
+bardo = "open"
+until = [{ shows = { name = "Decide later", role = "button" } }]
+evidence = [{ check = "S12.53" }, { check = "S10.30" }]
+
+[[journey.step]]
+do = "Give the first a new time"
+click = { name = "New time", role = "button", nth = 1 }
+until = [{ shows = { name = "Save time", role = "button" } }]
+
+[[journey.step]]
+do = "Save it"
+click = { name = "Save time", role = "button" }
+until = [{ hides = { name = "Save time", role = "button" } }]
+evidence = [
+    { check = "S10.30", expect = [{ query = "SELECT count(*) FROM publication WHERE upload_failure = 'schedule_missed'", is = "1" }, { query = "SELECT count(*) FROM publication WHERE upload_status = 'queued'", is = "1" }] },
+]
+
+[[journey.step]]
+do = "Decide on the other later"
+click = { name = "Decide later", role = "button" }
+until = [
+    { hides = { name = "Decide later", role = "button" } },
+    { shows = { name = "Start the tour", role = "button" } },
+]
+evidence = [{ check = "S12.45" }]
+
+[[journey.step]]
+do = "Put the tour's offer away"
+click = { name = "Not now", role = "button" }
+until = [{ hides = { name = "Not now", role = "button" } }]
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for The probe that never came back"
+type = "the probe that"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "the probe that" },
+    { shows = { name = "The probe that never came back", role = "text" } },
+    { hides = { name = "World", role = "text" } },
+]
+
+[[journey.step]]
+do = "Open The probe that never came back"
+click = { name = "The probe that never came back", role = "text" }
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Open Publish"
+click = { starts = "Publish · ", pt = "Publicação · ", role = "tabitem" }
+until = [{ shows = { starts = "Export (", pt = "Exportar (", role = "button" } }]
+
+[[journey.step]]
+do = "Pick X"
+click = { name = "X", role = "listitem" }
+until = [{ chosen = { name = "X", role = "listitem" } }]
+
+[[journey.step]]
+do = "See the one that missed its time"
+only_the_picture = "the picture tells"
+hover = { name = "About: The upload review", role = "button" }
+evidence = [
+    { check = "S10.30", expect = [{ shows = { name = "Post now", role = "button" } }, { shows = { name = "New time", role = "button" } }, { shows = { name = "Cancel post", role = "button" } }] },
+]
+
+[[journey.step]]
+do = "Cancel the post"
+click = { name = "Cancel post", role = "button" }
+until = [{ shows = { name = "Keep", role = "button" } }]
+
+[[journey.step]]
+do = "Yes, cancel it"
+click = { name = "Cancel post", role = "button" }
+until = [
+    { query = "SELECT count(*) FROM publication WHERE network = 'x'", is = "0" },
+    { hides = { name = "Cancel post", role = "button" } },
+]
+evidence = [{ check = "S10.30" }]
+
+[[journey]]
+id = "missed-tour-waits"
+about = "Misses it with Bardo open and a tour running: the tour waits behind the list"
+
+[[journey.step]]
+do = "Put the tour's offer away"
+click = { name = "Not now", role = "button" }
+until = [{ hides = { name = "Not now", role = "button" } }]
+
+[[journey.step]]
+do = "Start the tour of Overview"
+press = "shift+f1"
+until = [{ shows = { name = "Skip tour", role = "button" } }]
+
+[[journey.step]]
+do = "Two days go by"
+beside = ["clock", "+2d"]
+within = 30
+until = [
+    { shows = { name = "Decide later", role = "button" } },
+    { hides = { name = "Skip tour", role = "button" } },
+]
+evidence = [
+    { check = "S12.53", expect = [{ query = "SELECT count(*) FROM publication WHERE upload_failure = 'schedule_missed'", is = "1" }] },
+    { check = "S12.45", expect = [{ query = "SELECT count(*) FROM publication WHERE upload_failure = 'schedule_missed'", is = "1" }] },
+]
+
+[[journey.step]]
+do = "Decide later"
+click = { name = "Decide later", role = "button" }
+until = [
+    { shows = { name = "Skip tour", role = "button" } },
+    { hides = { name = "Decide later", role = "button" } },
+]
+evidence = [{ check = "S12.45" }]
+
+[[journey]]
+id = "missed-post-now"
+about = "Misses the new time too, and posts at once"
+
+[[journey.step]]
+do = "Close Bardo"
+bardo = "close"
+until = [{ closed = true }]
+
+[[journey.step]]
+do = "Two days go by"
+harness = ["clock", "+2d"]
+
+[[journey.step]]
+do = "Open Bardo again"
+bardo = "open"
+until = [{ shows = { name = "Decide later", role = "button" } }]
+
+[[journey.step]]
+do = "Post it now"
+click = { name = "Post now", role = "button" }
+within = 20
+until = [{ asked = "instagram-upload" }, { hides = { name = "Decide later", role = "button" } }]
+
+[[journey.step]]
+do = "Some minutes go by"
+beside = ["clock", "+6m"]
+
+[[journey.step]]
+do = "Some more go by"
+beside = ["clock", "+6m"]
+until = [
+    { query = "SELECT upload_status FROM publication WHERE network = 'instagram_reels' AND upload_status IS NOT NULL ORDER BY rowid DESC LIMIT 1", is = "published" },
+]
+
+[[journey.step]]
+do = "Put the tour's offer away"
+click = { name = "Not now", role = "button" }
+until = [{ hides = { name = "Not now", role = "button" } }]
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for The probe that never came back"
+type = "the probe that"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "the probe that" },
+    { shows = { name = "The probe that never came back", role = "text" } },
+    { hides = { name = "World", role = "text" } },
+]
+
+[[journey.step]]
+do = "Open The probe that never came back"
+click = { name = "The probe that never came back", role = "text" }
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Open Publish"
+click = { starts = "Publish · ", pt = "Publicação · ", role = "tabitem" }
+until = [{ shows = { starts = "Export (", pt = "Exportar (", role = "button" } }]
+
+[[journey.step]]
+do = "Pick Instagram Reels"
+click = { name = "Instagram Reels", role = "listitem" }
+until = [{ chosen = { name = "Instagram Reels", role = "listitem" } }]
+
+[[journey.step]]
+do = "See the Reel up"
+only_the_picture = "the picture tells"
+hover = { name = "About: The upload review", role = "button" }
+evidence = [{ check = "S10.30", expect = [{ asked = "instagram-upload", times = 1 }] }]

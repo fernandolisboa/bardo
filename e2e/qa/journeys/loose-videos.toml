@@ -1,0 +1,84 @@
+about = "A text half written under No project, and the questions about it"
+seed = "showcase"
+window = { width = 1260, height = 780 }
+every_look = false
+
+[[journey]]
+id = "loose-unsaved"
+about = "Leaves a title half written, and is asked about it"
+
+[[journey.step]]
+do = "Open the project switcher"
+click = { name = "Switch project", role = "button" }
+until = [{ shows = { name = "New project…", role = "button" } }]
+
+[[journey.step]]
+do = "Close the project"
+click = { name = "No project", role = "radiobutton" }
+until = [{ hides = { name = "New project…", role = "button" } }]
+
+[[journey.step]]
+do = "Open Videos"
+click = { name = "Videos", role = "tabitem" }
+until = [{ shows = { name = "New loose video", role = "button" } }]
+
+[[journey.step]]
+do = "Start one"
+click = { name = "New loose video", role = "button" }
+until = [{ shows = { name = "Title", role = "edit" } }]
+
+[[journey.step]]
+do = "Type a title"
+fill = { field = { name = "Title", role = "edit" }, text = "Half a title" }
+until = [{ field = { name = "Title", role = "edit" }, is = "Half a title" }]
+
+[[journey.step]]
+do = "Open the project switcher"
+click = { name = "Switch project", role = "button" }
+until = [{ shows = { name = "New project…", role = "button" } }]
+
+[[journey.step]]
+do = "Open a project"
+click = { name = "Archives", role = "radiobutton" }
+until = [{ shows = { name = "Keep editing", role = "button" } }]
+evidence = [
+    { check = "Q1007.03", expect = [{ shows = { name = "Save and open", role = "button" } }, { shows = { name = "Open without saving", role = "button" } }] },
+]
+
+[[journey.step]]
+do = "Keep editing"
+click = { name = "Keep editing", role = "button" }
+until = [{ hides = { name = "Keep editing", role = "button" } }]
+evidence = [
+    { check = "Q1007.03", expect = [{ field = { name = "Title", role = "edit" }, is = "Half a title" }] },
+]
+
+[[journey.step]]
+do = "Open the loose video"
+click = { name = "Why the Moon drifts away", role = "button" }
+until = [{ hides = { name = "New loose video", role = "button" } }]
+
+[[journey.step]]
+do = "Go back to the list"
+click = { name = "All videos", role = "button" }
+until = [{ shows = { name = "New loose video", role = "button" } }]
+evidence = [{ check = "Q1007.03", expect = [{ shows = { name = "Title", role = "edit" } }] }]
+
+[[journey.step]]
+do = "Open the project switcher"
+click = { name = "Switch project", role = "button" }
+until = [{ shows = { name = "New project…", role = "button" } }]
+
+[[journey.step]]
+do = "Open a project"
+click = { name = "Archives", role = "radiobutton" }
+until = [{ shows = { name = "Keep editing", role = "button" } }]
+
+[[journey.step]]
+do = "Open it without saving"
+click = { name = "Open without saving", role = "button" }
+until = [
+    { hides = { name = "Keep editing", role = "button" } },
+    { hides = { name = "Title", role = "edit" } },
+]
+evidence = [{ check = "Q1007.03" }]

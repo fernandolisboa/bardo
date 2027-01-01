@@ -64,6 +64,8 @@ enum CostsTab {
 pub struct CostsScreen {
     bardo: Entity<Bardo>,
     month: Month,
+    /// The month it was when the screen was last opened.
+    this_month: Month,
     tab: CostsTab,
     /// Whose channels and videos the breakdown shows (#333).
     filter: ProjectFilter,
@@ -130,6 +132,7 @@ impl CostsScreen {
         let mut screen = Self {
             bardo,
             month,
+            this_month: month,
             tab: CostsTab::Budgets,
             filter,
             filter_select,
@@ -195,12 +198,26 @@ impl CostsScreen {
         cx.notify();
     }
 
-    /// Re-reads the month's spend (jobs ran elsewhere meanwhile).
+    /// Re-reads the month's spend (jobs ran elsewhere meanwhile). Who left
+    /// it on the month under way finds the new one once the month turned.
     pub fn reload(&mut self, cx: &mut Context<Self>) {
+        self.follow_month(cx);
         self.notice = None;
         self.error = None;
         self.load(cx);
         cx.notify();
+    }
+
+    /// A new month under way, for who was on the one before it; whether it
+    /// turned.
+    fn follow_month(&mut self, cx: &App) -> bool {
+        let current = self.bardo.read(cx).current_month();
+        let turned = current != self.this_month;
+        if self.month == self.this_month {
+            self.month = current;
+        }
+        self.this_month = current;
+        turned
     }
 
     /// Placeholders follow the interface language.
@@ -234,7 +251,8 @@ impl CostsScreen {
 
     fn poll(&mut self, cx: &mut Context<Self>) {
         let revision = self.bardo.read(cx).jobs_revision();
-        if revision != self.revision {
+        let turned = self.follow_month(cx);
+        if revision != self.revision || turned {
             self.revision = revision;
             self.load(cx);
             cx.notify();
@@ -2044,6 +2062,30 @@ mod tests {
     use super::*;
     use crate::appearance::{self, Choices};
     use crate::headless;
+
+    /// Bardo left open over the turn of a month opens Costs on the new one;
+    /// a month picked by hand stays.
+    #[gpui_kit::test]
+    fn the_screen_follows_the_month_under_way(cx: &mut TestAppContext) {
+        cx.update(|cx| {
+            gpui_kit::init(cx);
+            let paper = UiThemePreference::fixed(UiTheme::Paper);
+            appearance::init(UiStyle::Bancada, Choices::themed(paper), cx);
+        });
+        let bardo = cx.new(|_| headless::bardo());
+        let (screen, cx) = cx.add_window_view(|window, cx| CostsScreen::new(bardo, window, cx));
+        screen.update(cx, |screen, cx| {
+            let current = screen.bardo.read(cx).current_month();
+            let past = current.previous();
+            (screen.month, screen.this_month) = (past, past);
+            screen.reload(cx);
+            assert_eq!(screen.month, current, "the month turned");
+
+            screen.show_month(past, cx);
+            screen.reload(cx);
+            assert_eq!(screen.month, past, "picked by hand");
+        });
+    }
 
     /// The providers of a month with no spending wait behind their line,
     /// one click away; a budget takes its provider out of it.

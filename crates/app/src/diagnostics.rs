@@ -197,7 +197,7 @@ impl DiagnosticsExport {
         let mut options = zip::write::SimpleFileOptions::default()
             .compression_method(zip::CompressionMethod::Deflated);
         // Zip keeps local time; without it every entry reads 1980.
-        let now = jiff::Zoned::now();
+        let now = jiff::Zoned::try_from(bardo_domain::now()).unwrap_or_else(|_| jiff::Zoned::now());
         if let Ok(at) = zip::DateTime::from_date_and_time(
             u16::try_from(now.year()).unwrap_or(1980),
             now.month().unsigned_abs(),
@@ -345,7 +345,7 @@ impl Bardo {
         let mut line = |label: &str, value: &str| {
             let _ = writeln!(out, "{label}: {value}");
         };
-        line("Exported", &timestamp(SystemTime::now()));
+        line("Exported", &timestamp(bardo_domain::now()));
         line("Bardo", about.version);
         line("Running as", self.role.code());
         line(

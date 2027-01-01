@@ -48,7 +48,9 @@ use gpui_kit::component::input::InputEvent;
 use gpui_kit::component::spinner::Spinner;
 use gpui_kit::component::{Sizable as _, StyledExt as _, h_flex, v_flex};
 use gpui_kit::prelude::*;
-use gpui_kit::{AnyElement, App, ClickEvent, ObjectFit, SharedString, Window, div, img};
+use gpui_kit::{
+    AnyElement, App, ClickEvent, MouseButton, ObjectFit, SharedString, Window, div, img,
+};
 
 use super::{ProjectsScreen, clock, muted};
 use crate::appearance::look;
@@ -435,6 +437,7 @@ impl ProjectsScreen {
                 Some(cover) => choices.cover = cover,
                 None => {
                     self.cover_problem = Some(Text::UploadCoverInvalid);
+                    kit::show_answer();
                     cx.notify();
                     return;
                 }
@@ -445,6 +448,7 @@ impl ProjectsScreen {
                 Ok(at) => choices.publish_at = Some(at),
                 Err(problem) => {
                     self.schedule_problem = Some(Text::ScheduleProblem(problem));
+                    kit::show_answer();
                     cx.notify();
                     return;
                 }
@@ -471,18 +475,25 @@ impl ProjectsScreen {
                 self.upload_draft = None;
                 self.upload_error = None;
                 self.export_notice = Some(Text::UploadQueued);
+                // The button pressed is gone: Tab goes on where the post
+                // says how it goes, in view.
+                window.focus(&self.post_focus, cx);
+                self.led_to.post.set(true);
             }
             Err(UploadReviewError::OverBudget(estimate)) => {
                 self.upload_budget_ask = Some(estimate);
             }
             Err(UploadReviewError::Schedule(problem)) => {
                 self.schedule_problem = Some(Text::ScheduleProblem(problem));
+                kit::show_answer();
             }
             Err(UploadReviewError::CoverPastEnd) => {
                 self.cover_problem = Some(Text::UploadCoverPastEnd);
+                kit::show_answer();
             }
             Err(UploadReviewError::Sponsors(problem)) => {
                 self.sponsor_problem = Some(Text::SponsorError(problem));
+                kit::show_answer();
             }
             Err(error) => {
                 if matches!(
@@ -873,8 +884,9 @@ impl ProjectsScreen {
                     .into_any_element(),
             );
         }
-        if let Some(free_at) = (now.drafts_free_at)
-            .filter(|_| step == PostStep::Export(ByHand::Held(UploadBlock::DraftLimit)))
+        // Also under a draft already sent, which loses *Upload again* to it.
+        if let Some(free_at) =
+            (now.drafts_free_at).filter(|_| now.block() == Some(UploadBlock::DraftLimit))
         {
             said.push(
                 kit::notice(Tone::Warning, bardo.draft_limit_text(free_at), cx).into_any_element(),
@@ -935,7 +947,11 @@ impl ProjectsScreen {
                     .child(input.called(tr(bardo, name))),
             )
         };
-        let zone = bardo.text_with(Text::ScheduleZone, &[("zone", &bardo.time_zone_text())]);
+        let zone = bardo.typed_zone_text(
+            &self.schedule_date.read(cx).value(),
+            &self.schedule_time.read(cx).value(),
+        );
+        let zone = bardo.text_with(Text::ScheduleZone, &[("zone", &zone)]);
         v_flex()
             .gap(kit::scaled(6.))
             .child(
@@ -948,7 +964,7 @@ impl ProjectsScreen {
             .child(muted(cx, SharedString::from(zone)))
             .children(
                 self.schedule_problem
-                    .map(|problem| kit::said(Tone::Danger, problem, bardo, cx)),
+                    .map(|problem| kit::field_answer(problem, bardo, cx)),
             )
             .into_any_element()
     }
@@ -1082,6 +1098,13 @@ impl ProjectsScreen {
                 .p_3()
                 .gap_2()
                 .border_color(look(cx).tokens.accent_edge)
+                // The second press of a double click lands here, where the
+                // first one opened this: the keyboard stays on the date.
+                .on_mouse_down(MouseButton::Left, |event, window, _| {
+                    if event.click_count > 1 {
+                        window.prevent_default();
+                    }
+                })
                 .child(editor)
                 .into_any_element(),
         )
@@ -1606,7 +1629,7 @@ impl ProjectsScreen {
             )
             .children(
                 self.cover_problem
-                    .map(|problem| kit::said(Tone::Danger, problem, bardo, cx)),
+                    .map(|problem| kit::field_answer(problem, bardo, cx)),
             )
             // What to type, while the field holds the focus (#558).
             .children(self.on_field.cover.then(|| {

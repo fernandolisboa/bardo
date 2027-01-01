@@ -13,6 +13,7 @@ use gpui_kit::{Entity, TestAppContext, VisualTestContext, size};
 
 use super::super::publish_tests::{STYLES, on_stage, render_ready, shows};
 use super::super::{EditorAt, OpenEditor, ProjectsScreen, Stage};
+use crate::dossier_media::CreditsChanged;
 use crate::kit::{self, PlayerAct};
 use crate::layout;
 
@@ -168,7 +169,7 @@ fn a_stage_plays_its_video_and_frees_it(cx: &mut TestAppContext) {
 }
 
 /// A file for one of the video's networks, as a render leaves it.
-fn rendered(
+pub(crate) fn rendered(
     folder: &std::path::Path,
     screen: &Entity<ProjectsScreen>,
     cx: &mut VisualTestContext,
@@ -322,6 +323,80 @@ fn the_picture_keeps_its_shape_and_fits(cx: &mut TestAppContext) {
             }
         }
     }
+}
+
+/// A file deleted while another stage was on screen is said to be gone as
+/// Publish opens, by its row as by the player.
+#[gpui_kit::test]
+fn publish_looks_for_its_files_as_it_opens(cx: &mut TestAppContext) {
+    let folder = tempfile::tempdir().unwrap();
+    let (screen, cx) = on_stage(folder.path(), Stage::Publish, cx);
+    let render = rendered(folder.path(), &screen, cx);
+    let file = screen.update(cx, |screen, cx| {
+        screen.pick_stage(Stage::Script, cx);
+        screen.bardo.read(cx).render_path(&render)
+    });
+    let mut removed = Ok(());
+    for _ in 0..200 {
+        cx.run_until_parked();
+        removed = std::fs::remove_file(&file);
+        if removed.is_ok() {
+            break;
+        }
+        std::thread::sleep(Duration::from_millis(50));
+    }
+    removed.expect("nothing holds the file once another stage is open");
+    screen.update(cx, |screen, cx| {
+        screen.pick_stage(Stage::Publish, cx);
+        let view = screen.export_view.as_ref().unwrap();
+        let mut targets = view.targets.iter();
+        let target = targets.find(|target| target.network == render.network);
+        assert!(target.unwrap().file_gone);
+    });
+}
+
+/// A credit turned on or a declaration removed on Dossier reaches Render
+/// and Publish at once: the file made before is out of date.
+#[gpui_kit::test]
+fn a_change_of_the_credits_reads_the_renders_again(cx: &mut TestAppContext) {
+    let folder = tempfile::tempdir().unwrap();
+    let (screen, cx) = on_stage(folder.path(), Stage::Dossier, cx);
+    let render = rendered(folder.path(), &screen, cx);
+    let database = bardo_storage::Database::open(&folder.path().join("bardo.db")).unwrap();
+    let again = Render {
+        encoder: "another".into(),
+        ..render
+    };
+    database.save_render(&again).unwrap();
+    let encoder = |screen: &ProjectsScreen| {
+        let view = screen.export_view.as_ref().unwrap();
+        let target = (view.targets.iter()).find(|target| target.network == again.network);
+        target.unwrap().render.as_ref().unwrap().encoder.clone()
+    };
+    screen.update(cx, |screen, cx| {
+        assert_ne!(encoder(screen), "another");
+        let media = screen.dossier.read(cx).media().clone();
+        media.update(cx, |_, cx| cx.emit(CreditsChanged));
+    });
+    cx.run_until_parked();
+    screen.update(cx, |screen, _| assert_eq!(encoder(screen), "another"));
+
+    // The words of a file declared again say it too, as they are saved.
+    let told = Rc::new(RefCell::new(0));
+    let heard = Rc::clone(&told);
+    let media = screen.update(cx, |screen, cx| screen.dossier.read(cx).media().clone());
+    let _listening = cx.update(|_, cx| {
+        cx.subscribe(&media, move |_, _: &CreditsChanged, _| {
+            *heard.borrow_mut() += 1
+        })
+    });
+    media.update_in(cx, |media, window, cx| {
+        media.edit_first_for_tests(window, cx);
+        media.save_for_tests(window, cx);
+    });
+    cx.run_until_parked();
+    let said = media.read_with(cx, |media, _| media.said_for_tests());
+    assert_eq!(*told.borrow(), 1, "{said}");
 }
 
 /// A rendered file moved or deleted is not ready to publish: its row, its

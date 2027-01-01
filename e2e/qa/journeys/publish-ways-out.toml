@@ -1,0 +1,124 @@
+about = "What a refusal lacks is one button away: the privacy policy and an account, from Publish"
+seed = "showcase"
+window = { width = 1260, height = 1000 }
+prepare = [["save-keys"], ["save-app-credentials"], ["connect", "all"], ["write", "DELETE FROM network_account WHERE network = 'tiktok' AND channel_id = (SELECT channel_id FROM video_project WHERE id = (SELECT id FROM video_project WHERE title = 'The probe that never came back'))"], ["render", "all"], ["write", "UPDATE user_profile SET privacy_version = NULL, privacy_accepted_at = NULL"]]
+cassettes = []
+upkeep = ["find-preview-nasa", "find-preview-commons", "find-preview-commons-clip", "find-preview-pexels", "find-preview-pixabay", "youtube-account-read", "youtube-numbers", "instagram-numbers", "tiktok-numbers", "youtube-video-numbers"]
+
+[[journey]]
+id = "way-about"
+about = "An upload to YouTube waits for the privacy policy"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for The probe that never came back"
+type = "the probe that"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "the probe that" },
+    { shows = { name = "The probe that never came back", role = "text" } },
+    { hides = { name = "World", role = "text" } },
+]
+
+[[journey.step]]
+do = "Open The probe that never came back"
+click = { name = "The probe that never came back", role = "text" }
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Open Publish"
+click = { starts = "Publish", pt = "Publicação", role = "tabitem" }
+until = [{ shows = { name = "TikTok", role = "listitem" } }]
+
+[[journey.step]]
+do = "Review the upload to YouTube"
+click = { name = "Review upload", role = "button" }
+until = [{ shows = { name = "Upload", pt = "Enviar", role = "button" } }]
+
+[[journey.step]]
+do = "Send it"
+click = { name = "Upload", pt = "Enviar", role = "button" }
+until = [{ shows = { name = "Open About", role = "button" } }]
+evidence = [
+    { check = "Q965.02", expect = [{ query = "SELECT count(*) FROM job WHERE kind = 'upload'", is = "0" }], look = true },
+]
+
+[[journey.step]]
+do = "Go where it leads"
+click = { name = "Open About", role = "button" }
+until = [
+    { hides = { name = "Open About", role = "button" } },
+    { shows = { name = "Read the privacy policy", role = "button" } },
+]
+evidence = [{ check = "Q965.02", look = true }]
+
+[[journey]]
+id = "way-accounts"
+about = "TikTok, which the channel has no account on, and X, whose account is not connected"
+
+[[journey.step]]
+do = "X is not connected"
+harness = ["write", "DELETE FROM network_connection WHERE account_id IN (SELECT id FROM network_account WHERE network = 'x')"]
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for The probe that never came back"
+type = "the probe that"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "the probe that" },
+    { shows = { name = "The probe that never came back", role = "text" } },
+    { hides = { name = "World", role = "text" } },
+]
+
+[[journey.step]]
+do = "Open The probe that never came back"
+click = { name = "The probe that never came back", role = "text" }
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Open Publish"
+click = { starts = "Publish", pt = "Publicação", role = "tabitem" }
+until = [{ shows = { name = "TikTok", role = "listitem" } }]
+
+[[journey.step]]
+do = "Roll the networks"
+only_the_picture = "the picture tells"
+wheel = { over = { name = "YouTube", role = "listitem" }, notches = -8 }
+only_in = ["narrow"]
+
+[[journey.step]]
+do = "Pick X"
+click = { name = "X", role = "listitem" }
+until = [{ shows = { name = "Connect the account", pt = "Conectar a conta", role = "button" } }]
+evidence = [{ check = "Q965.02", look = true }]
+
+[[journey.step]]
+do = "Roll the networks back"
+only_the_picture = "the picture tells"
+wheel = { over = { name = "X", role = "listitem" }, notches = 8 }
+only_in = ["narrow"]
+
+[[journey.step]]
+do = "Roll to TikTok"
+only_the_picture = "the picture tells"
+wheel = { over = { name = "YouTube", role = "listitem" }, notches = -2 }
+only_in = ["narrow"]
+
+[[journey.step]]
+do = "Pick TikTok"
+click = { name = "TikTok", role = "listitem" }
+until = [{ shows = { name = "Open Accounts", role = "button" } }]
+evidence = [{ check = "Q965.02", look = true }]
+
+[[journey.step]]
+do = "Go where it leads"
+click = { name = "Open Accounts", role = "button" }
+until = [{ shows = { name = "Accounts", role = "tabitem" } }]
+evidence = [{ check = "Q965.02", look = true }]

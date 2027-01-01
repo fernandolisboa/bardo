@@ -165,7 +165,7 @@ impl VoiceListing {
             .collect();
         VoiceList {
             groups,
-            listed_at: SystemTime::now(),
+            listed_at: bardo_domain::now(),
         }
     }
 }
@@ -579,7 +579,7 @@ impl Bardo {
                 look.image,
                 drawing,
                 look.realistic,
-                crate::publications::whole_millis(SystemTime::now()),
+                crate::publications::whole_millis(bardo_domain::now()),
             );
             if let Err(error) = self.personas.save_pending_look(&look) {
                 // The persona is in; importing again would make a second one.

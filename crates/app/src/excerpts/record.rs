@@ -270,7 +270,7 @@ impl Bardo {
         );
         Ok(Record {
             stamp: content.stamp(),
-            text: self.record_text(&content, SystemTime::now()),
+            text: self.record_text(&content, bardo_domain::now()),
         })
     }
 

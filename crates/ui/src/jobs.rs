@@ -430,12 +430,8 @@ impl JobsPanel {
                 h_flex()
                     .gap_1()
                     .child(
-                        kit::notice(
-                            Tone::Danger,
-                            tr(bardo, Text::JobFailureKindName(failure.kind)),
-                            cx,
-                        )
-                        .text_caption(),
+                        kit::notice(Tone::Danger, bardo.job_failure_text(job, failure.kind), cx)
+                            .text_caption(),
                     )
                     .child(kit::details(
                         SharedString::from(format!("job-details-{id}")),

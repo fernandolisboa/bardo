@@ -429,8 +429,9 @@ impl RunAheadPanel {
             .and_then(Result::err);
         field(tr(bardo, Text::UploadFieldWhen), choice, cx)
             .children(fields.map(|fields| {
-                let zone =
-                    bardo.text_with(Text::ScheduleZone, &[("zone", &bardo.time_zone_text())]);
+                let zone = bardo
+                    .typed_zone_text(&fields.date.read(cx).value(), &fields.time.read(cx).value());
+                let zone = bardo.text_with(Text::ScheduleZone, &[("zone", &zone)]);
                 let keeps_open = (network == Network::InstagramReels).then(|| {
                     let says = if bardo.background_agent_on() {
                         Text::UploadReelScheduleHintAgent

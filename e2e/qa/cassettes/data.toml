@@ -183,3 +183,16 @@ method = "GET"
 host = "api.github.com"
 path = "/repos/fernandolisboa/bardo/releases/latest"
 answer = "crates/ai/tests/fixtures/github-releases/none.http"
+
+[[cassette]]
+id = "jev-title"
+call = "JEV picks the second of three titles"
+origin = "written"
+capture = false
+why_not_captured = "the words are the journey's own, so a live answer would not fit it"
+
+[[cassette.step]]
+method = "POST"
+host = "api.typesafe.ai"
+path = "/v1/systemone"
+answer = "e2e/qa/cassettes/answers/jev-title.http"

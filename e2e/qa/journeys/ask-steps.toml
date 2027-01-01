@@ -1,0 +1,235 @@
+about = "An answer of five steps, asked from another screen and followed one by one"
+seed = "showcase"
+window = { width = 1260, height = 780 }
+prepare = [["save-keys"]]
+cassettes = ["claude-text-quick-steps:1"]
+every_look = false
+
+[[journey]]
+id = "ask-over-places"
+about = "Asks over the last of three screens, goes through the answer by keyboard and follows its steps"
+
+[[journey.step]]
+do = "Open the Ask panel"
+press = "ctrl+f1"
+until = [{ shows = { name = "Search or ask", role = "edit" } }]
+
+[[journey.step]]
+do = "Open Videos under it"
+click = { name = "Videos", role = "tabitem" }
+until = [
+    { chosen = { name = "Videos", role = "tabitem" } },
+    { shows = { name = "Search or ask", role = "edit" } },
+]
+evidence = [{ check = "S12.699", expect = [{ shows = { name = "Search or ask", role = "edit" } }] }]
+
+[[journey.step]]
+do = "Open Costs under it"
+click = { name = "Costs", role = "tabitem" }
+until = [
+    { chosen = { name = "Costs", role = "tabitem" } },
+    { shows = { name = "Search or ask", role = "edit" } },
+]
+evidence = [{ check = "S12.699", expect = [{ shows = { name = "Search or ask", role = "edit" } }] }]
+
+[[journey.step]]
+do = "Ask “How do I create a product, and which model answers Ask Bardo?”"
+fill = { field = { name = "Search or ask", role = "edit" }, text = "How do I create a product, and which model answers Ask Bardo?" }
+until = [
+    { field = { name = "Search or ask", role = "edit" }, is = "How do I create a product, and which model answers Ask Bardo?" },
+    { shows = { name = "Ask Bardo", role = "listitem" } },
+]
+
+[[journey.step]]
+do = "Send it"
+press = "ctrl+enter"
+within = 40
+until = [{ shows = { name = "Show me", nth = 4, role = "button" } }]
+evidence = [
+    { check = "S12.699", expect = [{ query = "SELECT asked_from FROM help_question ORDER BY rowid DESC LIMIT 1", is = "costs" }] },
+]
+
+[[journey.step]]
+do = "Show the first step, a row of tabs"
+click = { name = "Show me", nth = 1, role = "button" }
+until = [{ shows = { name = "Next step", role = "button" } }]
+evidence = [
+    { check = "S12.694", expect = [{ shows = { name = "Next step", role = "button" } }] },
+    { check = "S12.683", expect = [{ shows = { name = "Next step", role = "button" } }] },
+]
+
+[[journey.step]]
+do = "Go to the next, a button of a header"
+only_the_picture = "what is lit is a picture"
+click = { name = "Next step", role = "button" }
+evidence = [{ check = "S12.695" }, { check = "S12.683" }]
+
+[[journey.step]]
+do = "Go to the next, low in the window"
+only_the_picture = "where the bar stands is a picture"
+click = { name = "Next step", role = "button" }
+evidence = [{ check = "S12.694" }, { check = "S12.695" }]
+
+[[journey.step]]
+do = "Go to the next, in a place of Settings"
+click = { name = "Next step", role = "button" }
+until = [{ chosen = { name = "Language and help", role = "listitem" } }]
+evidence = [
+    { check = "S12.695", expect = [{ chosen = { name = "Language and help", role = "listitem" } }] },
+    { check = "S12.442", expect = [{ chosen = { name = "Language and help", role = "listitem" } }] },
+    { check = "S12.683", expect = [{ chosen = { name = "Language and help", role = "listitem" } }] },
+]
+
+[[journey.step]]
+do = "Go to the last, which has no place"
+click = { name = "Next step", role = "button" }
+until = [{ shows = { name = "Ask a follow-up", role = "edit" } }]
+evidence = [
+    { check = "S12.695", expect = [{ shows = { name = "Ask a follow-up", role = "edit" } }] },
+]
+
+[[journey.step]]
+do = "Narrow the window, where it is a bar"
+resize = [900, 700]
+until = [{ shows = { name = "Show the answer", role = "button" } }]
+evidence = [
+    { check = "S12.695", expect = [{ shows = { name = "Show the answer", role = "button" } }] },
+]
+
+[[journey.step]]
+do = "Show the answer"
+click = { name = "Show the answer", role = "button" }
+until = [{ shows = { name = "Ask a follow-up", role = "edit" } }]
+
+[[journey.step]]
+do = "Make the window as it was"
+only_the_picture = "as before"
+resize = [1260, 780]
+
+[[journey.step]]
+do = "Open it in the Guide"
+click = { name = "Open in the Guide", role = "button" }
+until = [{ shows = { name = "What Bardo is", role = "listitem" } }]
+
+[[journey.step]]
+do = "Put the keyboard in its field"
+only_the_picture = "the field is lit"
+click = { name = "Search or ask", role = "edit" }
+
+[[journey.step]]
+do = "Move on"
+only_the_picture = "the ring is a picture"
+press = "tab"
+evidence = [{ check = "S12.438" }]
+
+[[journey.step]]
+do = "Go down"
+only_the_picture = "the ring is a picture"
+press = "down"
+evidence = [{ check = "S12.438" }]
+
+[[journey.step]]
+do = "Go up"
+only_the_picture = "the ring is a picture"
+press = "up"
+evidence = [{ check = "S12.438" }]
+
+[[journey.step]]
+do = "Move on"
+only_the_picture = "the ring is a picture"
+press = "tab"
+evidence = [{ check = "S12.438" }]
+
+[[journey.step]]
+do = "Move on"
+only_the_picture = "the ring is a picture"
+press = "tab"
+evidence = [{ check = "S12.438" }]
+
+[[journey.step]]
+do = "Move on"
+only_the_picture = "the ring is a picture"
+press = "tab"
+evidence = [{ check = "S12.438" }]
+
+[[journey.step]]
+do = "Move on"
+only_the_picture = "the ring is a picture"
+press = "tab"
+evidence = [{ check = "S12.438" }]
+
+[[journey.step]]
+do = "Move on"
+only_the_picture = "the ring is a picture"
+press = "tab"
+evidence = [{ check = "S12.438" }]
+
+[[journey.step]]
+do = "Press the one with the ring, Copy"
+only_the_picture = "the button says it copied"
+press = "enter"
+evidence = [{ check = "S12.438" }]
+
+[[journey.step]]
+do = "Move on"
+only_the_picture = "the ring is a picture"
+press = "tab"
+evidence = [{ check = "S12.438" }]
+
+[[journey.step]]
+do = "Move on"
+only_the_picture = "the ring is a picture"
+press = "tab"
+evidence = [{ check = "S12.438" }]
+
+[[journey.step]]
+do = "Move back"
+only_the_picture = "the ring is a picture"
+press = "shift+tab"
+evidence = [{ check = "S12.438" }]
+
+[[journey.step]]
+do = "Go back to the field"
+only_the_picture = "the ring is a picture"
+press = "escape"
+evidence = [{ check = "S12.438" }]
+
+[[journey.step]]
+do = "Move back, to the header"
+only_the_picture = "the ring is a picture"
+press = "shift+tab"
+evidence = [{ check = "S12.438" }]
+
+[[journey.step]]
+do = "Move back, to the header"
+only_the_picture = "the ring is a picture"
+press = "shift+tab"
+evidence = [{ check = "S12.438" }]
+
+[[journey.step]]
+do = "Open the library"
+click = { name = "Global library", role = "tabitem" }
+until = [{ chosen = { name = "Global library", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Put the keyboard in a text of many lines"
+only_the_picture = "the field is lit"
+click = { name = "What it is", role = "edit" }
+
+[[journey.step]]
+do = "Paste the answer there"
+press = "ctrl+v"
+until = [
+    { field = { name = "What it is", role = "edit" }, holds = "Five steps, from the library to the ad itself." },
+]
+evidence = [
+    { check = "S12.438", expect = [{ field = { name = "What it is", role = "edit" }, holds = "Five steps, from the library to the ad itself." }] },
+]
+
+[[journey.step]]
+do = "Show the rest of it"
+only_the_picture = "the place rolls"
+wheel = { over = { name = "What it is", role = "edit" }, notches = -4 }
+evidence = [
+    { check = "S12.438", expect = [{ field = { name = "What it is", role = "edit" }, holds = "Five steps, from the library to the ad itself." }] },
+]

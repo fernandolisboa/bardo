@@ -27,6 +27,11 @@ pub struct File {
     /// (`bardo-e2e cassettes pack`).
     #[serde(default)]
     pub cassettes: Vec<String>,
+    /// What Bardo asks in its own time (a post's numbers, an account read
+    /// again): answered after `cassettes`, and not missed when it is not
+    /// asked.
+    #[serde(default)]
+    pub upkeep: Vec<String>,
     /// Off for journeys whose result no look changes: they run once.
     #[serde(default = "yes")]
     pub every_look: bool,
@@ -108,6 +113,11 @@ pub struct Journey {
     /// The runner's own proof only: this journey must stop, or a check of
     /// it break, saying this.
     pub must_stop: Option<String>,
+    /// Looks the whole journey is for or not for, as a step's.
+    #[serde(default, skip_serializing)]
+    pub only_in: Vec<String>,
+    #[serde(default, skip_serializing)]
+    pub not_in: Vec<String>,
     pub step: Vec<Step>,
     /// The defects Bardo is opened with, in a planted run.
     #[serde(skip_deserializing)]
@@ -145,6 +155,9 @@ pub struct Step {
     pub bardo: Option<Life>,
     /// A `bardo-e2e` command. Bardo must be closed.
     pub harness: Option<Vec<String>>,
+    /// A `bardo-e2e` command run beside Bardo, open or not: what happens
+    /// around it (the clock, the network's page, a file that goes).
+    pub beside: Option<Vec<String>>,
     pub resize: Option<[u32; 2]>,
 
     /// What the step brings about, all of it. Waited for.
@@ -152,6 +165,8 @@ pub struct Step {
     pub until: Vec<Condition>,
     /// Why nothing but the picture tells, for a step with no `until`.
     pub only_the_picture: Option<String>,
+    /// Why the action must do nothing: what is in the tree stays as it was.
+    pub nothing_happens: Option<String>,
     /// Seconds `until` may take.
     #[serde(default = "patience")]
     pub within: u32,
@@ -193,6 +208,8 @@ pub struct Element {
     pub name: Option<String>,
     /// The name's start.
     pub starts: Option<String>,
+    /// A part of the name, where what it starts with moves (`8 more: …`).
+    pub contains: Option<String>,
     /// The name in pt-BR, where the interface's own texts do not tell.
     pub pt: Option<String>,
     /// UI Automation's control type, in lower case (`button`, `edit`).
@@ -241,7 +258,7 @@ pub struct Fill {
     pub text: String,
 }
 
-/// Something a machine can read. Exactly one of the first nine.
+/// Something a machine can read. Exactly one of the first ten.
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Condition {
@@ -264,6 +281,9 @@ pub struct Condition {
     pub asked: Option<String>,
     /// Bardo closed itself, after a question answered.
     pub closed: Option<bool>,
+    /// The window as Windows has it: `maximized`, `minimized`, `half` (of the
+    /// screen), `moved` (since the step began) or its inner size, `640x600`.
+    pub window: Option<String>,
 
     pub is: Option<String>,
     pub holds: Option<String>,
@@ -284,6 +304,10 @@ pub struct Evidence {
     /// The video starts this many steps before.
     #[serde(default)]
     pub since: usize,
+    /// A picture of the whole screen: where the window is on it, a menu of
+    /// Windows.
+    #[serde(default)]
+    pub screen: bool,
     /// Files a user could open, copied beside the picture.
     #[serde(default)]
     pub files: Vec<String>,
@@ -333,7 +357,7 @@ pub const LOOKS: [&str; 10] = [
     "pt-BR",
 ];
 
-const ROLES: [&str; 26] = [
+const ROLES: [&str; 28] = [
     "button",
     "checkbox",
     "combobox",
@@ -358,8 +382,10 @@ const ROLES: [&str; 26] = [
     "tabitem",
     "table",
     "text",
+    "tooltip",
     "tree",
     "treeitem",
+    "window",
 ];
 
 /// What is wrong with `files`, in words; the guard test and `plan` ask.
@@ -410,6 +436,10 @@ pub fn problems(files: &[File]) -> Vec<String> {
             let plain = |c: char| c.is_ascii_alphanumeric() || "-._".contains(c);
             if journey.id.is_empty() || !journey.id.chars().all(plain) {
                 found.push(format!("{at}: an id is letters, digits, dots and dashes"));
+            }
+            let looks = journey.only_in.iter().chain(&journey.not_in);
+            for look in looks.filter(|look| !LOOKS.contains(&look.as_str())) {
+                found.push(format!("{at}: {look} is no look"));
             }
             for (n, step) in journey.step.iter().enumerate() {
                 let at = format!("{at}, step {} ({})", n + 1, step.what);
@@ -488,6 +518,7 @@ impl Step {
             self.choose_file.is_some(),
             self.bardo.is_some(),
             self.harness.is_some(),
+            self.beside.is_some(),
             self.resize.is_some(),
         ]
         .iter()
@@ -503,15 +534,32 @@ impl Step {
         }
         // Opened, closed and finished are waited for by themselves.
         let waits = self.bardo.is_some() || self.harness.is_some();
+        if self.nothing_happens.is_some()
+            && (actions != 1
+                || waits
+                || !self.until.is_empty()
+                || self.only_the_picture.is_some()
+                || self.hover.is_some())
+        {
+            found
+                .push("`nothing_happens` is about one action, and says the whole of it".to_owned());
+        }
         match (self.until.is_empty(), &self.only_the_picture) {
             (true, None) if actions == 0 && self.evidence.is_empty() => {
                 found.push("it does nothing".to_owned());
             }
-            (true, None) if actions == 1 && !waits => found.push(
-                "say what it brings about (`until`), or why only the picture tells \
+            (true, None)
+                if actions == 1
+                    && !waits
+                    && self.beside.is_none()
+                    && self.nothing_happens.is_none() =>
+            {
+                found.push(
+                    "say what it brings about (`until`), or why only the picture tells \
                  (`only_the_picture`)"
-                    .to_owned(),
-            ),
+                        .to_owned(),
+                )
+            }
             (_, Some(_)) if waits => {
                 found.push("nothing was on screen to compare a picture with".to_owned());
             }
@@ -640,6 +688,7 @@ impl Condition {
             self.no_file.is_some(),
             self.asked.is_some(),
             self.closed == Some(true),
+            self.window.is_some(),
         ];
         let read = self.is.is_some() || self.holds.is_some();
         let both = self.is.is_some() && self.holds.is_some();
@@ -652,6 +701,13 @@ impl Condition {
             Some("a file is read with `holds`".to_owned())
         } else if self.times.is_some() && self.asked.is_none() {
             Some("`times` is about a recording".to_owned())
+        } else if let Some(window) = &self.window
+            && !["maximized", "minimized", "half", "moved"].contains(&window.as_str())
+            && !window.split_once('x').is_some_and(|(width, height)| {
+                width.parse::<u32>().is_ok() && height.parse::<u32>().is_ok()
+            })
+        {
+            Some(format!("no window is {window}"))
         } else {
             None
         }
@@ -660,10 +716,12 @@ impl Condition {
 
 impl Element {
     fn problem(&self) -> Option<String> {
-        if self.name.is_some() && self.starts.is_some() {
-            return Some("`name` or `starts`, not both".to_owned());
+        let names = [&self.name, &self.starts, &self.contains];
+        let named = names.iter().filter(|name| name.is_some()).count();
+        if named > 1 {
+            return Some("one of `name`, `starts` and `contains`".to_owned());
         }
-        if self.name.is_none() && self.starts.is_none() && self.role.is_none() {
+        if named == 0 && self.role.is_none() {
             return Some("a target needs a name or a role".to_owned());
         }
         if self.nth == Some(0) {

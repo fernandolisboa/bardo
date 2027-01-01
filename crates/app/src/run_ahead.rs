@@ -908,7 +908,7 @@ impl Bardo {
         if choices.research || choices.bible {
             let dossier = match self.dossiers.dossier(video.id)? {
                 Some(dossier) => dossier,
-                None => Dossier::new(video.id, choices.marks, SystemTime::now())
+                None => Dossier::new(video.id, choices.marks, bardo_domain::now())
                     .map_err(|_| RunAheadError::NoMark)?,
             };
             let (research, bible) = self
@@ -1186,7 +1186,7 @@ impl Bardo {
             .runs_ahead
             .last_run_choices(self.profile.id, video.channel)?
             .unwrap_or_default();
-        let now = whole_millis(SystemTime::now());
+        let now = whole_millis(bardo_domain::now());
         let posting = self.posting_ordered(&form, order, now)?;
         if form.only_posting && posting.is_none() {
             return Err(RunAheadError::NoAccountTicked);
@@ -1352,7 +1352,7 @@ impl Bardo {
         if let Some(posting) = &mut run.posting {
             posting.left_out = Vec::new();
         }
-        run.continued_at = Some(whole_millis(SystemTime::now()));
+        run.continued_at = Some(whole_millis(bardo_domain::now()));
         run.ended_at = None;
         run.closed = false;
         self.runs_ahead.save_run(&run)?;
@@ -1408,7 +1408,7 @@ impl Bardo {
         );
         self.runs_ahead.save_run(&RunAhead {
             state,
-            ended_at: Some(whole_millis(SystemTime::now())),
+            ended_at: Some(whole_millis(bardo_domain::now())),
             ..run
         })
     }
@@ -1808,7 +1808,7 @@ impl Bardo {
                 kind,
                 things,
                 job,
-                at: whole_millis(SystemTime::now()),
+                at: whole_millis(bardo_domain::now()),
                 settled: false,
             },
         )
@@ -2210,7 +2210,7 @@ impl Bardo {
         entries: &[DossierEntryId],
         things: String,
     ) -> Result<Taken, RepositoryError> {
-        let now = whole_millis(SystemTime::now());
+        let now = whole_millis(bardo_domain::now());
         let unseen: Vec<Unseen> = entries
             .iter()
             .map(|entry| Unseen {
@@ -2599,7 +2599,7 @@ impl Bardo {
         self.runs_ahead.mark_seen(
             video,
             &[UnseenThing::thumbnail(design)],
-            whole_millis(SystemTime::now()),
+            whole_millis(bardo_domain::now()),
             SeenHow::Edited,
         )
     }
@@ -2612,7 +2612,7 @@ impl Bardo {
         made_at: SystemTime,
         how: SeenHow,
     ) -> Result<(), RepositoryError> {
-        let now = whole_millis(SystemTime::now());
+        let now = whole_millis(bardo_domain::now());
         // It may not be noted yet: its job ended a moment ago.
         let run = self.runs_that_made(video, job)?;
         if let Some(run) = job.and_then(|job| run.get(&job)) {
@@ -2638,7 +2638,7 @@ impl Bardo {
         self.runs_ahead.mark_seen(
             video,
             &things,
-            whole_millis(SystemTime::now()),
+            whole_millis(bardo_domain::now()),
             SeenHow::Edited,
         )
     }
@@ -2981,7 +2981,7 @@ impl Bardo {
         self.runs_ahead.mark_seen(
             video,
             things,
-            whole_millis(SystemTime::now()),
+            whole_millis(bardo_domain::now()),
             SeenHow::Marked,
         )
     }

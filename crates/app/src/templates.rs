@@ -6,8 +6,6 @@
 //! are sent to providers, so they are written in English whatever the
 //! interface language; the video's language is a variable.
 
-use std::time::SystemTime;
-
 use bardo_domain::{
     ChannelId, ProfileId, ProjectId, RepositoryError, TemplateBody, TemplateFieldError,
     TemplateKind, TemplateRepository, TemplateSource, TemplateVersion, TemplateVersionId,
@@ -1819,7 +1817,7 @@ fn seed_templates(
 ) -> Result<(), RepositoryError> {
     for kind in TemplateKind::ALL {
         if templates.template_versions(owner, None, kind)?.is_empty() {
-            let first = TemplateVersion::first(owner, default_template(kind), SystemTime::now());
+            let first = TemplateVersion::first(owner, default_template(kind), bardo_domain::now());
             templates.add_template_version(&first)?;
         }
     }
@@ -1905,7 +1903,10 @@ impl Bardo {
             self.is_linked_copy(bardo_domain::LibraryItem::template(project, kind))
         });
         let next = versions.last().filter(|_| !linked).and_then(|current| {
-            current.revise(upgraded(kind, &current.body, &versions)?, SystemTime::now())
+            current.revise(
+                upgraded(kind, &current.body, &versions)?,
+                bardo_domain::now(),
+            )
         });
         if let Some(next) = next {
             self.templates.add_template_version(&next)?;
@@ -2041,7 +2042,7 @@ impl Bardo {
             .stored_template(None, kind)?
             .pop()
             .ok_or(TemplateError::NotFound)?;
-        let mut copy = TemplateVersion::project_copy(&latest, project, SystemTime::now());
+        let mut copy = TemplateVersion::project_copy(&latest, project, bardo_domain::now());
         // After the versions it had before it was made global, if any.
         copy.number = self
             .templates
@@ -2070,7 +2071,7 @@ impl Bardo {
             .into_iter()
             .next()
             .ok_or(TemplateError::NotFound)?;
-        let Some(next) = current.revise(body, SystemTime::now()) else {
+        let Some(next) = current.revise(body, bardo_domain::now()) else {
             return Ok(current);
         };
         if let Some(project) = project
@@ -2105,6 +2106,7 @@ impl Bardo {
 #[cfg(test)]
 mod tests {
     use std::sync::Arc;
+    use std::time::SystemTime;
 
     use bardo_domain::{TemplateField, TemplateProblem, VideoFormat};
     use bardo_storage::{Database, MemorySecretStore};

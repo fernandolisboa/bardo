@@ -1,0 +1,847 @@
+about = "What opens inside the library, Channels and accounts, Ideas and Settings"
+seed = "showcase"
+window = { width = 1260, height = 780 }
+
+[[journey]]
+id = "places-tabs"
+about = "Opens the tabs of the library, of the channels and of Ideas"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “Ideas Research”"
+type = "Ideas Research"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "Ideas Research" },
+    { shows = { name = "Ideas › Research", pt = "Ideias › Pesquisa", role = "text" } },
+]
+not_in = ["pt-BR"]
+
+[[journey.step]]
+do = "Write “Ideias Pesquisa”"
+type = "Ideias Pesquisa"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "Ideias Pesquisa" },
+    { shows = { name = "Ideas › Research", pt = "Ideias › Pesquisa", role = "text" } },
+]
+only_in = ["pt-BR"]
+
+[[journey.step]]
+do = "Open Ideas › Research"
+press = "enter"
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+evidence = [
+    { check = "G01.01", look = true },
+    { check = "G09.01", look = true },
+    { check = "Q529.01", look = true },
+    { check = "S12.684", look = true },
+    { check = "S12.679", look = true },
+]
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “Channels and accounts Accounts”"
+type = "Channels and accounts Accounts"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "Channels and accounts Accounts" },
+    { shows = { name = "Channels and accounts › Accounts", pt = "Canais e contas › Contas", role = "text" } },
+]
+not_in = ["pt-BR"]
+
+[[journey.step]]
+do = "Write “Canais e contas Contas”"
+type = "Canais e contas Contas"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "Canais e contas Contas" },
+    { shows = { name = "Channels and accounts › Accounts", pt = "Canais e contas › Contas", role = "text" } },
+]
+only_in = ["pt-BR"]
+
+[[journey.step]]
+do = "Open Channels and accounts › Accounts"
+press = "enter"
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+evidence = [
+    { check = "G01.01", look = true },
+    { check = "G09.01", look = true },
+    { check = "Q529.01", look = true },
+    { check = "S12.684", look = true },
+    { check = "S12.679", look = true },
+]
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “Channels and accounts Channels”"
+type = "Channels and accounts Channels"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "Channels and accounts Channels" },
+    { shows = { name = "Channels and accounts › Channels", pt = "Canais e contas › Canais", role = "text" } },
+]
+not_in = ["pt-BR"]
+
+[[journey.step]]
+do = "Write “Canais e contas Canais”"
+type = "Canais e contas Canais"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "Canais e contas Canais" },
+    { shows = { name = "Channels and accounts › Channels", pt = "Canais e contas › Canais", role = "text" } },
+]
+only_in = ["pt-BR"]
+
+[[journey.step]]
+do = "Open Channels and accounts › Channels"
+press = "enter"
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+evidence = [
+    { check = "G01.01", look = true },
+    { check = "G09.01", look = true },
+    { check = "Q529.01", look = true },
+    { check = "S12.684", look = true },
+    { check = "S12.679", look = true },
+]
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “Global library World”"
+type = "Global library World"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "Global library World" },
+    { shows = { name = "Global library › World", pt = "Biblioteca global › Mundo", role = "text" } },
+]
+not_in = ["pt-BR"]
+
+[[journey.step]]
+do = "Write “Biblioteca global Mundo”"
+type = "Biblioteca global Mundo"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "Biblioteca global Mundo" },
+    { shows = { name = "Global library › World", pt = "Biblioteca global › Mundo", role = "text" } },
+]
+only_in = ["pt-BR"]
+
+[[journey.step]]
+do = "Open Global library › World"
+press = "enter"
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+evidence = [
+    { check = "G01.01", look = true },
+    { check = "G09.01", look = true },
+    { check = "Q529.01", look = true },
+    { check = "S12.684", look = true },
+    { check = "S12.679", look = true },
+]
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “Global library Styles”"
+type = "Global library Styles"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "Global library Styles" },
+    { shows = { name = "Global library › Styles", pt = "Biblioteca global › Estilos", role = "text" } },
+]
+not_in = ["pt-BR"]
+
+[[journey.step]]
+do = "Write “Biblioteca global Estilos”"
+type = "Biblioteca global Estilos"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "Biblioteca global Estilos" },
+    { shows = { name = "Global library › Styles", pt = "Biblioteca global › Estilos", role = "text" } },
+]
+only_in = ["pt-BR"]
+
+[[journey.step]]
+do = "Open Global library › Styles"
+press = "enter"
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+evidence = [
+    { check = "G01.01", look = true },
+    { check = "G09.01", look = true },
+    { check = "Q529.01", look = true },
+    { check = "S12.684", look = true },
+    { check = "S12.679", look = true },
+]
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “Global library Narrators”"
+type = "Global library Narrators"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "Global library Narrators" },
+    { shows = { name = "Global library › Narrators", pt = "Biblioteca global › Narradores", role = "text" } },
+]
+not_in = ["pt-BR"]
+
+[[journey.step]]
+do = "Write “Biblioteca global Narradores”"
+type = "Biblioteca global Narradores"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "Biblioteca global Narradores" },
+    { shows = { name = "Global library › Narrators", pt = "Biblioteca global › Narradores", role = "text" } },
+]
+only_in = ["pt-BR"]
+
+[[journey.step]]
+do = "Open Global library › Narrators"
+press = "enter"
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+evidence = [
+    { check = "G01.01", look = true },
+    { check = "G09.01", look = true },
+    { check = "Q529.01", look = true },
+    { check = "S12.684", look = true },
+    { check = "S12.679", look = true },
+]
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “Global library Products”"
+type = "Global library Products"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "Global library Products" },
+    { shows = { name = "Global library › Products", pt = "Biblioteca global › Produtos", role = "text" } },
+]
+not_in = ["pt-BR"]
+
+[[journey.step]]
+do = "Write “Biblioteca global Produtos”"
+type = "Biblioteca global Produtos"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "Biblioteca global Produtos" },
+    { shows = { name = "Global library › Products", pt = "Biblioteca global › Produtos", role = "text" } },
+]
+only_in = ["pt-BR"]
+
+[[journey.step]]
+do = "Open Global library › Products"
+press = "enter"
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+evidence = [
+    { check = "G01.01", look = true },
+    { check = "G09.01", look = true },
+    { check = "Q529.01", look = true },
+    { check = "S12.684", look = true },
+    { check = "S12.679", look = true },
+]
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “Global library Templates”"
+type = "Global library Templates"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "Global library Templates" },
+    { shows = { name = "Global library › Templates", pt = "Biblioteca global › Modelos de prompt", role = "text" } },
+]
+not_in = ["pt-BR"]
+
+[[journey.step]]
+do = "Write “Biblioteca global Modelos de prompt”"
+type = "Biblioteca global Modelos de prompt"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "Biblioteca global Modelos de prompt" },
+    { shows = { name = "Global library › Templates", pt = "Biblioteca global › Modelos de prompt", role = "text" } },
+]
+only_in = ["pt-BR"]
+
+[[journey.step]]
+do = "Open Global library › Templates"
+press = "enter"
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+evidence = [
+    { check = "G01.01", look = true },
+    { check = "G09.01", look = true },
+    { check = "Q529.01", look = true },
+    { check = "S12.684", look = true },
+    { check = "S12.679", look = true },
+]
+
+[[journey]]
+id = "places-settings"
+about = "Opens the first places of Settings"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “Settings Appearance”"
+type = "Settings Appearance"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "Settings Appearance" },
+    { shows = { name = "Settings › Appearance", pt = "Configurações › Aparência", role = "text" } },
+]
+not_in = ["pt-BR"]
+
+[[journey.step]]
+do = "Write “Configurações Aparência”"
+type = "Configurações Aparência"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "Configurações Aparência" },
+    { shows = { name = "Settings › Appearance", pt = "Configurações › Aparência", role = "text" } },
+]
+only_in = ["pt-BR"]
+
+[[journey.step]]
+do = "Open Settings › Appearance"
+press = "enter"
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+evidence = [
+    { check = "G01.01", look = true },
+    { check = "G09.01", look = true },
+    { check = "Q529.01", look = true },
+    { check = "S12.576", look = true },
+    { check = "S12.798", look = true },
+    { check = "S12.761", look = true },
+    { check = "S12.811", look = true },
+    { check = "S12.823", look = true },
+    { check = "Q880.06", look = true },
+]
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “Settings Language and help”"
+type = "Settings Language and help"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "Settings Language and help" },
+    { shows = { name = "Settings › Language and help", pt = "Configurações › Idioma e ajuda", role = "text" } },
+]
+not_in = ["pt-BR"]
+
+[[journey.step]]
+do = "Write “Configurações Idioma e ajuda”"
+type = "Configurações Idioma e ajuda"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "Configurações Idioma e ajuda" },
+    { shows = { name = "Settings › Language and help", pt = "Configurações › Idioma e ajuda", role = "text" } },
+]
+only_in = ["pt-BR"]
+
+[[journey.step]]
+do = "Open Settings › Language and help"
+press = "enter"
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+evidence = [
+    { check = "G01.01", look = true },
+    { check = "G09.01", look = true },
+    { check = "Q529.01", look = true },
+    { check = "S12.576", look = true },
+    { check = "S12.761", look = true },
+]
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “Settings Storage”"
+type = "Settings Storage"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "Settings Storage" },
+    { shows = { name = "Settings › Storage", pt = "Configurações › Armazenamento", role = "text" } },
+]
+not_in = ["pt-BR"]
+
+[[journey.step]]
+do = "Write “Configurações Armazenamento”"
+type = "Configurações Armazenamento"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "Configurações Armazenamento" },
+    { shows = { name = "Settings › Storage", pt = "Configurações › Armazenamento", role = "text" } },
+]
+only_in = ["pt-BR"]
+
+[[journey.step]]
+do = "Open Settings › Storage"
+press = "enter"
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+evidence = [
+    { check = "G01.01", look = true },
+    { check = "G09.01", look = true },
+    { check = "Q529.01", look = true },
+    { check = "S12.576", look = true },
+]
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “Settings Backup”"
+type = "Settings Backup"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "Settings Backup" },
+    { shows = { name = "Settings › Backup", pt = "Configurações › Backup", role = "text" } },
+]
+not_in = ["pt-BR"]
+
+[[journey.step]]
+do = "Write “Configurações Backup”"
+type = "Configurações Backup"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "Configurações Backup" },
+    { shows = { name = "Settings › Backup", pt = "Configurações › Backup", role = "text" } },
+]
+only_in = ["pt-BR"]
+
+[[journey.step]]
+do = "Open Settings › Backup"
+press = "enter"
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+evidence = [
+    { check = "G01.01", look = true },
+    { check = "G09.01", look = true },
+    { check = "Q529.01", look = true },
+    { check = "S12.576", look = true },
+]
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “Settings About”"
+type = "Settings About"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "Settings About" },
+    { shows = { name = "Settings › About", pt = "Configurações › Sobre", role = "text" } },
+]
+not_in = ["pt-BR"]
+
+[[journey.step]]
+do = "Write “Configurações Sobre”"
+type = "Configurações Sobre"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "Configurações Sobre" },
+    { shows = { name = "Settings › About", pt = "Configurações › Sobre", role = "text" } },
+]
+only_in = ["pt-BR"]
+
+[[journey.step]]
+do = "Open Settings › About"
+press = "enter"
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+evidence = [
+    { check = "G01.01", look = true },
+    { check = "G09.01", look = true },
+    { check = "Q529.01", look = true },
+    { check = "S12.576", look = true },
+]
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “Settings Keys and plans”"
+type = "Settings Keys and plans"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "Settings Keys and plans" },
+    { shows = { name = "Settings › Keys and plans", pt = "Configurações › Chaves e planos", role = "text" } },
+]
+not_in = ["pt-BR"]
+
+[[journey.step]]
+do = "Write “Configurações Chaves e planos”"
+type = "Configurações Chaves e planos"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "Configurações Chaves e planos" },
+    { shows = { name = "Settings › Keys and plans", pt = "Configurações › Chaves e planos", role = "text" } },
+]
+only_in = ["pt-BR"]
+
+[[journey.step]]
+do = "Open Settings › Keys and plans"
+press = "enter"
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+evidence = [
+    { check = "G01.01", look = true },
+    { check = "G09.01", look = true },
+    { check = "Q529.01", look = true },
+    { check = "S12.576", look = true },
+    { check = "S12.15", look = true },
+]
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “Settings Who does the work”"
+type = "Settings Who does the work"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "Settings Who does the work" },
+    { shows = { name = "Settings › Who does the work", pt = "Configurações › Quem faz o trabalho", role = "text" } },
+]
+not_in = ["pt-BR"]
+
+[[journey.step]]
+do = "Write “Configurações Quem faz o trabalho”"
+type = "Configurações Quem faz o trabalho"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "Configurações Quem faz o trabalho" },
+    { shows = { name = "Settings › Who does the work", pt = "Configurações › Quem faz o trabalho", role = "text" } },
+]
+only_in = ["pt-BR"]
+
+[[journey.step]]
+do = "Open Settings › Who does the work"
+press = "enter"
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+evidence = [
+    { check = "G01.01", look = true },
+    { check = "G09.01", look = true },
+    { check = "Q529.01", look = true },
+    { check = "S12.576", look = true },
+    { check = "S12.15", look = true },
+]
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “Settings Checks”"
+type = "Settings Checks"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "Settings Checks" },
+    { shows = { name = "Settings › Checks", pt = "Configurações › Checagens", role = "text" } },
+]
+not_in = ["pt-BR"]
+
+[[journey.step]]
+do = "Write “Configurações Checagens”"
+type = "Configurações Checagens"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "Configurações Checagens" },
+    { shows = { name = "Settings › Checks", pt = "Configurações › Checagens", role = "text" } },
+]
+only_in = ["pt-BR"]
+
+[[journey.step]]
+do = "Open Settings › Checks"
+press = "enter"
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+evidence = [
+    { check = "G01.01", look = true },
+    { check = "G09.01", look = true },
+    { check = "Q529.01", look = true },
+    { check = "S12.576", look = true },
+]
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “Settings Dossier”"
+type = "Settings Dossier"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "Settings Dossier" },
+    { shows = { name = "Settings › Dossier", pt = "Configurações › Dossiê", role = "text" } },
+]
+not_in = ["pt-BR"]
+
+[[journey.step]]
+do = "Write “Configurações Dossiê”"
+type = "Configurações Dossiê"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "Configurações Dossiê" },
+    { shows = { name = "Settings › Dossier", pt = "Configurações › Dossiê", role = "text" } },
+]
+only_in = ["pt-BR"]
+
+[[journey.step]]
+do = "Open Settings › Dossier"
+press = "enter"
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+evidence = [
+    { check = "G01.01", look = true },
+    { check = "G09.01", look = true },
+    { check = "Q529.01", look = true },
+    { check = "S12.576", look = true },
+]
+
+[[journey]]
+id = "places-settings-more"
+about = "Opens the others"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “Settings Media banks”"
+type = "Settings Media banks"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "Settings Media banks" },
+    { shows = { name = "Settings › Media banks", pt = "Configurações › Acervos de mídia", role = "text" } },
+]
+not_in = ["pt-BR"]
+
+[[journey.step]]
+do = "Write “Configurações Acervos de mídia”"
+type = "Configurações Acervos de mídia"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "Configurações Acervos de mídia" },
+    { shows = { name = "Settings › Media banks", pt = "Configurações › Acervos de mídia", role = "text" } },
+]
+only_in = ["pt-BR"]
+
+[[journey.step]]
+do = "Open Settings › Media banks"
+press = "enter"
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+evidence = [
+    { check = "G01.01", look = true },
+    { check = "G09.01", look = true },
+    { check = "Q529.01", look = true },
+    { check = "S12.576", look = true },
+]
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “Settings Motion guides”"
+type = "Settings Motion guides"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "Settings Motion guides" },
+    { shows = { name = "Settings › Motion guides", pt = "Configurações › Guias de movimento", role = "text" } },
+]
+not_in = ["pt-BR"]
+
+[[journey.step]]
+do = "Write “Configurações Guias de movimento”"
+type = "Configurações Guias de movimento"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "Configurações Guias de movimento" },
+    { shows = { name = "Settings › Motion guides", pt = "Configurações › Guias de movimento", role = "text" } },
+]
+only_in = ["pt-BR"]
+
+[[journey.step]]
+do = "Open Settings › Motion guides"
+press = "enter"
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+evidence = [
+    { check = "G01.01", look = true },
+    { check = "G09.01", look = true },
+    { check = "Q529.01", look = true },
+    { check = "S12.576", look = true },
+]
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “Settings Custom scenes”"
+type = "Settings Custom scenes"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "Settings Custom scenes" },
+    { shows = { name = "Settings › Custom scenes", pt = "Configurações › Cenas livres", role = "text" } },
+]
+not_in = ["pt-BR"]
+
+[[journey.step]]
+do = "Write “Configurações Cenas livres”"
+type = "Configurações Cenas livres"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "Configurações Cenas livres" },
+    { shows = { name = "Settings › Custom scenes", pt = "Configurações › Cenas livres", role = "text" } },
+]
+only_in = ["pt-BR"]
+
+[[journey.step]]
+do = "Open Settings › Custom scenes"
+press = "enter"
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+evidence = [
+    { check = "G01.01", look = true },
+    { check = "G09.01", look = true },
+    { check = "Q529.01", look = true },
+    { check = "S12.576", look = true },
+]
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “Settings Networks”"
+type = "Settings Networks"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "Settings Networks" },
+    { shows = { name = "Settings › Networks", pt = "Configurações › Redes", role = "text" } },
+]
+not_in = ["pt-BR"]
+
+[[journey.step]]
+do = "Write “Configurações Redes”"
+type = "Configurações Redes"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "Configurações Redes" },
+    { shows = { name = "Settings › Networks", pt = "Configurações › Redes", role = "text" } },
+]
+only_in = ["pt-BR"]
+
+[[journey.step]]
+do = "Open Settings › Networks"
+press = "enter"
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+evidence = [
+    { check = "G01.01", look = true },
+    { check = "G09.01", look = true },
+    { check = "Q529.01", look = true },
+    { check = "S12.576", look = true },
+]
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “Settings Publishing”"
+type = "Settings Publishing"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "Settings Publishing" },
+    { shows = { name = "Settings › Publishing", pt = "Configurações › Publicação", role = "text" } },
+]
+not_in = ["pt-BR"]
+
+[[journey.step]]
+do = "Write “Configurações Publicação”"
+type = "Configurações Publicação"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "Configurações Publicação" },
+    { shows = { name = "Settings › Publishing", pt = "Configurações › Publicação", role = "text" } },
+]
+only_in = ["pt-BR"]
+
+[[journey.step]]
+do = "Open Settings › Publishing"
+press = "enter"
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+evidence = [
+    { check = "G01.01", look = true },
+    { check = "G09.01", look = true },
+    { check = "Q529.01", look = true },
+    { check = "S12.576", look = true },
+]
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “Settings Metrics”"
+type = "Settings Metrics"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "Settings Metrics" },
+    { shows = { name = "Settings › Metrics", pt = "Configurações › Métricas", role = "text" } },
+]
+not_in = ["pt-BR"]
+
+[[journey.step]]
+do = "Write “Configurações Métricas”"
+type = "Configurações Métricas"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "Configurações Métricas" },
+    { shows = { name = "Settings › Metrics", pt = "Configurações › Métricas", role = "text" } },
+]
+only_in = ["pt-BR"]
+
+[[journey.step]]
+do = "Open Settings › Metrics"
+press = "enter"
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+evidence = [
+    { check = "G01.01", look = true },
+    { check = "G09.01", look = true },
+    { check = "Q529.01", look = true },
+    { check = "S12.576", look = true },
+]
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “Settings This project”"
+type = "Settings This project"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "Settings This project" },
+    { shows = { name = "Settings › This project", pt = "Configurações › Este projeto", role = "text" } },
+]
+not_in = ["pt-BR"]
+
+[[journey.step]]
+do = "Write “Configurações Este projeto”"
+type = "Configurações Este projeto"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "Configurações Este projeto" },
+    { shows = { name = "Settings › This project", pt = "Configurações › Este projeto", role = "text" } },
+]
+only_in = ["pt-BR"]
+
+[[journey.step]]
+do = "Open Settings › This project"
+press = "enter"
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+evidence = [
+    { check = "G01.01", look = true },
+    { check = "G09.01", look = true },
+    { check = "Q529.01", look = true },
+    { check = "S12.576", look = true },
+]

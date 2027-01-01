@@ -631,6 +631,7 @@ dependencies = [
  "bardo-domain",
  "bardo-media",
  "bardo-publish",
+ "bardo-replay",
  "bardo-storage",
  "bardo-vision",
  "base64 0.22.1",
@@ -695,6 +696,7 @@ dependencies = [
  "bardo-replay",
  "bardo-storage",
  "base64 0.22.1",
+ "form_urlencoded",
  "image",
  "jiff 0.2.37",
  "regex",
@@ -704,6 +706,7 @@ dependencies = [
  "sha2 0.10.9",
  "tempfile",
  "toml 0.9.12+spec-1.1.0",
+ "uuid",
 ]
 
 [[package]]

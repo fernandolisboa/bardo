@@ -90,6 +90,10 @@ impl SearchableListItem for SyncChoice {
         self.title.clone()
     }
 
+    fn render(&self, _: &mut Window, _: &mut App) -> impl IntoElement {
+        kit::option_name(self.title())
+    }
+
     fn value(&self) -> &MetricsSyncOnStart {
         &self.value
     }
@@ -114,6 +118,10 @@ impl SearchableListItem for EngineChoice {
 
     fn title(&self) -> SharedString {
         self.title.clone()
+    }
+
+    fn render(&self, _: &mut Window, _: &mut App) -> impl IntoElement {
+        kit::option_name(self.title())
     }
 
     fn value(&self) -> &DecisionEngineId {
@@ -4136,7 +4144,7 @@ impl SettingsScreen {
             return;
         };
         let display = display_info(window, cx);
-        let name = bardo_app::diagnostics_file_name(std::time::SystemTime::now());
+        let name = bardo_app::diagnostics_file_name(bardo_app::now());
         let chosen = cx.prompt_for_new_path(&bardo_app::diagnostics_folder(), Some(&name));
         self.diagnostics_notice = None;
         self.diagnostics = Some(cx.spawn(async move |this, cx| {
