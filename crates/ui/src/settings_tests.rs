@@ -4,10 +4,10 @@
 use std::sync::Arc;
 
 use bardo_app::bardo_domain::{
-    ApiKey, ExcerptLimit, Network, ProfileId, ProjectDraft, ProjectId, Provider, SecretStore,
-    SecretStoreError, SidebarMode, TourId, UiStyle, VideoFormat,
+    ApiKey, ExcerptLimit, KeyCheck, KeyCheckOutcome, KeyChecker, Network, ProfileId, ProjectDraft,
+    ProjectId, Provider, SecretStore, SecretStoreError, SidebarMode, TourId, UiStyle, VideoFormat,
 };
-use bardo_app::{Bardo, Destination, KeyState, SettingsHit, SettingsTab, Text};
+use bardo_app::{Bardo, Destination, KeyState, Providers, SettingsHit, SettingsTab, Text};
 use gpui_kit::component::Root;
 use gpui_kit::component::input::{InputEvent, InputState};
 use gpui_kit::{AppContext as _, Entity, TestAppContext, VisualTestContext};
@@ -490,6 +490,53 @@ fn a_projects_key_that_cannot_be_read_says_so_in_its_row(cx: &mut TestAppContext
         let error = bounds("field-error", cx).expect("the error");
         let budget = bounds(&budget, cx).expect("the budget");
         assert!(error.bottom() <= budget.top(), "{error:?} {budget:?}");
+    }
+}
+
+/// Refuses every key in one long sentence, as TOS does a signature.
+struct Wordy;
+
+impl KeyChecker for Wordy {
+    fn check(&self, _: Provider, _: &ApiKey) -> KeyCheck {
+        let said = "The signature calculated does not match the one provided. ".repeat(8);
+        KeyCheck::new(KeyCheckOutcome::Rejected, Some(said))
+    }
+}
+
+/// It ran on past the window's edge (#539).
+#[gpui_kit::test]
+fn what_the_provider_says_of_a_key_wraps_in_its_row(cx: &mut TestAppContext) {
+    let providers = Providers {
+        key_checker: Arc::new(Wordy),
+        ..Providers::live()
+    };
+    let mut bardo = Bardo::start(headless::repositories(), providers, Some("en-US")).unwrap();
+    let draft = ProjectDraft {
+        name: "Deep sea".into(),
+        ..ProjectDraft::default()
+    };
+    let project = bardo.create_project(draft).unwrap().id;
+    let provider = Provider::Claude;
+    let key = "stand-in-key-0123456789";
+    bardo.save_provider_key(provider, key).unwrap();
+    bardo.save_project_key(project, provider, key).unwrap();
+    let app = bardo.key_test(provider).unwrap().run();
+    assert!(bardo.record_key_test(app));
+    let own = bardo.project_key_test(project, provider).unwrap().run();
+    assert!(bardo.record_key_test(own));
+    let (screen, _, cx) = screen_over(bardo, cx);
+    for width in [1260., 640.] {
+        window(width, cx);
+        for tab in [SettingsTab::Keys, SettingsTab::Project] {
+            screen.update(cx, |screen, cx| screen.show_tab(tab, cx));
+            cx.run_until_parked();
+            let row = format!("key-row-{}", provider.code());
+            click(&row, cx);
+            let row = bounds(&row, cx).expect("the row's button");
+            let said = bounds("key-check-detail", cx).expect("what it said");
+            assert!(said.right() <= row.right(), "{tab:?} {width}: {said:?}");
+            click(&format!("key-row-{}", provider.code()), cx);
+        }
     }
 }
 
