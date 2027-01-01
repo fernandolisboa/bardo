@@ -138,6 +138,378 @@ host = "ark.ap-southeast.bytepluses.com"
 path = "/api/v3/contents/generations/tasks"
 answer = "crates/ai/tests/fixtures/byteplus-clips/submit-declined.http"
 
+# The takes of the capture journeys, each with a task of its own: Bardo tells
+# a task it knows from one whose answer was lost.
+
+[[cassette]]
+id = "byteplus-take-test"
+call = "BytePlus Seedance test take: stored, started as a draft with the edit task type, downloaded, its files deleted"
+origin = "written"
+capture = false
+why_not_captured = "BytePlus is left out of the capture run unless its account already has credit (docs/spec/ai-qa.md)"
+
+[[cassette.step]]
+method = "PUT"
+host = "{bucket}.tos-{region}.bytepluses.com"
+path = "/bardo/takes/{file}"
+answer = "crates/ai/tests/fixtures/byteplus/tos-stored.http"
+
+[[cassette.step]]
+method = "PUT"
+host = "{bucket}.tos-{region}.bytepluses.com"
+path = "/bardo/takes/{file}"
+answer = "crates/ai/tests/fixtures/byteplus/tos-stored.http"
+
+[[cassette.step]]
+method = "POST"
+host = "ark.ap-southeast.bytepluses.com"
+path = "/api/v3/contents/generations/tasks"
+body = { "/draft" = true, "/omni_reference_task_type" = "edit", "/resolution" = "480p" }
+answer = "e2e/qa/cassettes/answers/byteplus-take-test-sent.json"
+
+[[cassette.step]]
+method = "GET"
+host = "ark.ap-southeast.bytepluses.com"
+path = "/api/v3/contents/generations/tasks/cgt-20270101090000-t3st0"
+answer = "e2e/qa/cassettes/answers/byteplus-take-test-running.json"
+
+[[cassette.step]]
+method = "GET"
+host = "ark.ap-southeast.bytepluses.com"
+path = "/api/v3/contents/generations/tasks/cgt-20270101090000-t3st0"
+answer = "e2e/qa/cassettes/answers/byteplus-take-test-done.json"
+
+[[cassette.step]]
+method = "GET"
+host = "ark-content-generation-{region}.bytepluses.com"
+path = "/dreamina-seedance-2-5/test.mp4"
+answer = "crates/ai/tests/fixtures/byteplus/download-take.http"
+media = { file = "e2e/qa/cassettes/media/take-5s-480p.mp4" }
+
+[[cassette.step]]
+method = "DELETE"
+host = "{bucket}.tos-{region}.bytepluses.com"
+path = "/bardo/takes/{file}"
+answer = "crates/ai/tests/fixtures/byteplus/tos-deleted.http"
+
+[[cassette.step]]
+method = "DELETE"
+host = "{bucket}.tos-{region}.bytepluses.com"
+path = "/bardo/takes/{file}"
+answer = "crates/ai/tests/fixtures/byteplus/tos-deleted.http"
+
+[[cassette]]
+id = "byteplus-take-draft"
+call = "BytePlus Seedance draft of a take; its files stay for the final"
+origin = "written"
+capture = false
+why_not_captured = "BytePlus is left out of the capture run unless its account already has credit (docs/spec/ai-qa.md)"
+
+[[cassette.step]]
+method = "PUT"
+host = "{bucket}.tos-{region}.bytepluses.com"
+path = "/bardo/takes/{file}"
+answer = "crates/ai/tests/fixtures/byteplus/tos-stored.http"
+
+[[cassette.step]]
+method = "PUT"
+host = "{bucket}.tos-{region}.bytepluses.com"
+path = "/bardo/takes/{file}"
+answer = "crates/ai/tests/fixtures/byteplus/tos-stored.http"
+
+[[cassette.step]]
+method = "POST"
+host = "ark.ap-southeast.bytepluses.com"
+path = "/api/v3/contents/generations/tasks"
+body = { "/draft" = true, "/omni_reference_task_type" = "edit", "/resolution" = "480p" }
+answer = "e2e/qa/cassettes/answers/byteplus-take-draft-sent.json"
+
+[[cassette.step]]
+method = "GET"
+host = "ark.ap-southeast.bytepluses.com"
+path = "/api/v3/contents/generations/tasks/cgt-20270101091000-dr4ft"
+answer = "e2e/qa/cassettes/answers/byteplus-take-draft-running.json"
+
+[[cassette.step]]
+method = "GET"
+host = "ark.ap-southeast.bytepluses.com"
+path = "/api/v3/contents/generations/tasks/cgt-20270101091000-dr4ft"
+answer = "e2e/qa/cassettes/answers/byteplus-take-draft-done.json"
+
+[[cassette.step]]
+method = "GET"
+host = "ark-content-generation-{region}.bytepluses.com"
+path = "/dreamina-seedance-2-5/draft.mp4"
+answer = "crates/ai/tests/fixtures/byteplus/download-take.http"
+media = { file = "e2e/qa/cassettes/media/take-5s-480p.mp4" }
+
+[[cassette]]
+id = "byteplus-take-final"
+call = "BytePlus Seedance final that finishes a draft; the draft's files deleted"
+origin = "written"
+capture = false
+why_not_captured = "BytePlus is left out of the capture run unless its account already has credit (docs/spec/ai-qa.md)"
+
+[[cassette.step]]
+method = "POST"
+host = "ark.ap-southeast.bytepluses.com"
+path = "/api/v3/contents/generations/tasks"
+body = { "/content/0/type" = "draft_task", "/content/0/draft_task/id" = "cgt-20270101091000-dr4ft", "/resolution" = "1080p" }
+answer = "e2e/qa/cassettes/answers/byteplus-take-final-sent.json"
+
+[[cassette.step]]
+method = "GET"
+host = "ark.ap-southeast.bytepluses.com"
+path = "/api/v3/contents/generations/tasks/cgt-20270101092000-f1n4l"
+answer = "e2e/qa/cassettes/answers/byteplus-take-final-running.json"
+
+[[cassette.step]]
+method = "GET"
+host = "ark.ap-southeast.bytepluses.com"
+path = "/api/v3/contents/generations/tasks/cgt-20270101092000-f1n4l"
+answer = "e2e/qa/cassettes/answers/byteplus-take-final-done.json"
+
+[[cassette.step]]
+method = "GET"
+host = "ark-content-generation-{region}.bytepluses.com"
+path = "/dreamina-seedance-2-5/final.mp4"
+answer = "crates/ai/tests/fixtures/byteplus/download-take.http"
+media = { file = "e2e/qa/cassettes/media/take-5s-1080p.mp4" }
+
+[[cassette.step]]
+method = "DELETE"
+host = "{bucket}.tos-{region}.bytepluses.com"
+path = "/bardo/takes/{file}"
+answer = "crates/ai/tests/fixtures/byteplus/tos-deleted.http"
+
+[[cassette.step]]
+method = "DELETE"
+host = "{bucket}.tos-{region}.bytepluses.com"
+path = "/bardo/takes/{file}"
+answer = "crates/ai/tests/fixtures/byteplus/tos-deleted.http"
+
+[[cassette]]
+id = "byteplus-take-refused"
+call = "BytePlus Seedance draft refused after it started; its files deleted"
+origin = "written"
+capture = false
+why_not_captured = "a failure: a live call cannot be made to fail this way"
+
+[[cassette.step]]
+method = "PUT"
+host = "{bucket}.tos-{region}.bytepluses.com"
+path = "/bardo/takes/{file}"
+answer = "crates/ai/tests/fixtures/byteplus/tos-stored.http"
+
+[[cassette.step]]
+method = "PUT"
+host = "{bucket}.tos-{region}.bytepluses.com"
+path = "/bardo/takes/{file}"
+answer = "crates/ai/tests/fixtures/byteplus/tos-stored.http"
+
+[[cassette.step]]
+method = "POST"
+host = "ark.ap-southeast.bytepluses.com"
+path = "/api/v3/contents/generations/tasks"
+body = { "/draft" = true, "/omni_reference_task_type" = "edit", "/resolution" = "480p" }
+answer = "e2e/qa/cassettes/answers/byteplus-take-refused-sent.json"
+
+[[cassette.step]]
+method = "GET"
+host = "ark.ap-southeast.bytepluses.com"
+path = "/api/v3/contents/generations/tasks/cgt-20270101093000-r3fus"
+answer = "e2e/qa/cassettes/answers/byteplus-take-refused-failed.json"
+
+[[cassette.step]]
+method = "DELETE"
+host = "{bucket}.tos-{region}.bytepluses.com"
+path = "/bardo/takes/{file}"
+answer = "crates/ai/tests/fixtures/byteplus/tos-deleted.http"
+
+[[cassette.step]]
+method = "DELETE"
+host = "{bucket}.tos-{region}.bytepluses.com"
+path = "/bardo/takes/{file}"
+answer = "crates/ai/tests/fixtures/byteplus/tos-deleted.http"
+
+[[cassette]]
+id = "byteplus-take-lost"
+call = "BytePlus Seedance draft whose answer is lost: found in the task list, then downloaded"
+origin = "written"
+capture = false
+why_not_captured = "a failure: a live call cannot be made to fail this way"
+
+[[cassette.step]]
+method = "PUT"
+host = "{bucket}.tos-{region}.bytepluses.com"
+path = "/bardo/takes/{file}"
+answer = "crates/ai/tests/fixtures/byteplus/tos-stored.http"
+
+[[cassette.step]]
+method = "PUT"
+host = "{bucket}.tos-{region}.bytepluses.com"
+path = "/bardo/takes/{file}"
+answer = "crates/ai/tests/fixtures/byteplus/tos-stored.http"
+
+[[cassette.step]]
+method = "POST"
+host = "ark.ap-southeast.bytepluses.com"
+path = "/api/v3/contents/generations/tasks"
+body = { "/draft" = true, "/omni_reference_task_type" = "edit", "/resolution" = "480p" }
+fails = "unanswered"
+
+[[cassette.step]]
+method = "GET"
+host = "ark.ap-southeast.bytepluses.com"
+path = "/api/v3/contents/generations/tasks"
+answer = "e2e/qa/cassettes/answers/byteplus-take-list.json"
+
+[[cassette.step]]
+method = "GET"
+host = "ark.ap-southeast.bytepluses.com"
+path = "/api/v3/contents/generations/tasks/cgt-20270101094000-l0st0"
+answer = "e2e/qa/cassettes/answers/byteplus-take-lost-done.json"
+
+[[cassette.step]]
+method = "GET"
+host = "ark-content-generation-{region}.bytepluses.com"
+path = "/dreamina-seedance-2-5/lost.mp4"
+answer = "crates/ai/tests/fixtures/byteplus/download-take.http"
+media = { file = "e2e/qa/cassettes/media/take-5s-480p.mp4" }
+
+[[cassette]]
+id = "byteplus-staged-deleted"
+call = "BytePlus files of a take deleted once they are due"
+origin = "written"
+capture = false
+why_not_captured = "BytePlus is left out of the capture run unless its account already has credit (docs/spec/ai-qa.md)"
+
+[[cassette.step]]
+method = "DELETE"
+host = "{bucket}.tos-{region}.bytepluses.com"
+path = "/bardo/takes/{file}"
+answer = "crates/ai/tests/fixtures/byteplus/tos-deleted.http"
+
+[[cassette.step]]
+method = "DELETE"
+host = "{bucket}.tos-{region}.bytepluses.com"
+path = "/bardo/takes/{file}"
+answer = "crates/ai/tests/fixtures/byteplus/tos-deleted.http"
+
+[[cassette]]
+id = "byteplus-key-refused"
+call = "BytePlus key check, a wrong ModelArk key"
+origin = "written"
+capture = false
+why_not_captured = "a failure: a live call cannot be made to fail this way"
+
+[[cassette.step]]
+method = "GET"
+host = "ark.ap-southeast.bytepluses.com"
+path = "/api/v3/contents/generations/tasks/cgt-bardo-key-check"
+answer = "crates/ai/tests/fixtures/key-check/byteplus-rejected.http"
+
+[[cassette]]
+id = "byteplus-key-bucket-refused"
+call = "BytePlus key check, a wrong secret access key: the bucket refuses the file"
+origin = "written"
+capture = false
+why_not_captured = "a failure: a live call cannot be made to fail this way"
+
+[[cassette.step]]
+method = "GET"
+host = "ark.ap-southeast.bytepluses.com"
+path = "/api/v3/contents/generations/tasks/cgt-bardo-key-check"
+answer = "crates/ai/tests/fixtures/key-check/byteplus-valid.http"
+
+[[cassette.step]]
+method = "PUT"
+host = "{bucket}.tos-{region}.bytepluses.com"
+path = "/bardo/takes/{file}"
+answer = "crates/ai/tests/fixtures/byteplus/tos-signature.http"
+
+# Two clips cancelled right after they start. The first time Bardo asks for a
+# clip the answer takes its time, so that the cancel comes before the next.
+
+[[cassette]]
+id = "byteplus-clip-cancelled"
+call = "BytePlus Seedance 2.6 Flash clip cancelled while it waits its turn: ModelArk cancels it"
+origin = "written"
+capture = false
+why_not_captured = "BytePlus is left out of the capture run unless its account already has credit (docs/spec/ai-qa.md)"
+
+[[cassette.step]]
+method = "POST"
+host = "ark.ap-southeast.bytepluses.com"
+path = "/api/v3/contents/generations/tasks"
+body = { "/model" = "dreamina-seedance-2-6-flash-{version}", "/resolution" = "1080p", "/content/2/type" = "image_url" }
+answer = "e2e/qa/cassettes/answers/byteplus-clip-cancel-sent.json"
+
+[[cassette.step]]
+method = "GET"
+host = "ark.ap-southeast.bytepluses.com"
+path = "/api/v3/contents/generations/tasks/cgt-20270101100000-canc1"
+answer = "e2e/qa/cassettes/answers/byteplus-clip-cancel-queued.json"
+wait_ms = 15000
+
+[[cassette.step]]
+method = "GET"
+host = "ark.ap-southeast.bytepluses.com"
+path = "/api/v3/contents/generations/tasks/cgt-20270101100000-canc1"
+answer = "e2e/qa/cassettes/answers/byteplus-clip-cancel-queued.json"
+
+[[cassette.step]]
+method = "DELETE"
+host = "ark.ap-southeast.bytepluses.com"
+path = "/api/v3/contents/generations/tasks/cgt-20270101100000-canc1"
+answer = "crates/ai/tests/fixtures/byteplus-clips/cancel-accepted.http"
+
+[[cassette.step]]
+method = "GET"
+host = "ark.ap-southeast.bytepluses.com"
+path = "/api/v3/contents/generations/tasks/cgt-20270101100000-canc1"
+answer = "e2e/qa/cassettes/answers/byteplus-clip-cancel-cancelled.json"
+
+[[cassette]]
+id = "byteplus-clip-kept"
+call = "BytePlus Seedance 2.6 Flash clip cancelled once it runs: ModelArk keeps it, and it is fetched later"
+origin = "written"
+capture = false
+why_not_captured = "BytePlus is left out of the capture run unless its account already has credit (docs/spec/ai-qa.md)"
+
+[[cassette.step]]
+method = "POST"
+host = "ark.ap-southeast.bytepluses.com"
+path = "/api/v3/contents/generations/tasks"
+body = { "/model" = "dreamina-seedance-2-6-flash-{version}", "/resolution" = "1080p", "/content/2/type" = "image_url" }
+answer = "e2e/qa/cassettes/answers/byteplus-clip-kept-sent.json"
+
+[[cassette.step]]
+method = "GET"
+host = "ark.ap-southeast.bytepluses.com"
+path = "/api/v3/contents/generations/tasks/cgt-20270101101000-kept1"
+answer = "e2e/qa/cassettes/answers/byteplus-clip-kept-running.json"
+wait_ms = 15000
+
+[[cassette.step]]
+method = "GET"
+host = "ark.ap-southeast.bytepluses.com"
+path = "/api/v3/contents/generations/tasks/cgt-20270101101000-kept1"
+answer = "e2e/qa/cassettes/answers/byteplus-clip-kept-running.json"
+
+[[cassette.step]]
+method = "GET"
+host = "ark.ap-southeast.bytepluses.com"
+path = "/api/v3/contents/generations/tasks/cgt-20270101101000-kept1"
+answer = "e2e/qa/cassettes/answers/byteplus-clip-kept-done.json"
+
+[[cassette.step]]
+method = "GET"
+host = "ark-content-generation-{region}.bytepluses.com"
+path = "/dreamina-seedance-2-6-flash/{file}"
+answer = "crates/ai/tests/fixtures/byteplus-clips/download-clip.http"
+media = { file = "e2e/qa/cassettes/media/clip-4s-hevc10.mp4" }
+
 [[cassette]]
 id = "byteplus-clip-draft"
 call = "BytePlus Seedance draft at 480p: started, waited for, downloaded"

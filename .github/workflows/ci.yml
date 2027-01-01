@@ -73,7 +73,8 @@ jobs:
       - name: Tests, the capture run
         run: cargo test -p bardo-e2e --locked --features qa-capture
       - name: Rehearse the capture run
-        run: cargo run -p bardo-e2e --locked --features qa-capture -- capture rehearse --out target/rehearsal
+        # Not in `target`: the cache brings the last run's there back.
+        run: cargo run -p bardo-e2e --locked --features qa-capture -- capture rehearse --out ${{ runner.temp }}/rehearsal
       - name: Build app
         run: cargo build -p bardo-ui --locked
 

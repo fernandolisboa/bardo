@@ -67,10 +67,18 @@ sealed class Player(Run run, Stage stage, string evidenceTo, string harnessTo)
         {
             if (found is not null)
             {
-                // Held, or how it ends could not be asked.
-                _ = found.SafeHandle;
-                process = found;
-                break;
+                try
+                {
+                    // Held, or how it ends could not be asked.
+                    _ = found.SafeHandle;
+                    if (!found.HasExited)
+                    {
+                        process = found;
+                        break;
+                    }
+                }
+                // The one before, on its way out.
+                catch (Exception error) when (error is InvalidOperationException or System.ComponentModel.Win32Exception) { }
             }
             if (clock.ElapsedMilliseconds > 30_000) throw new Stop("Bardo did not start again within 30 s");
             Thread.Sleep(100);
@@ -295,7 +303,9 @@ sealed class Player(Run run, Stage stage, string evidenceTo, string harnessTo)
         Still(atMost: 500);
         var (up, untouched) = (spot.Y < top, Pixels());
         // What does not move any further is in sight: at its list's end, or
-        // no part of one.
+        // no part of one. What is out of the window has to come: a field
+        // under the pointer first rolls its own text, then the page.
+        var still = 0;
         for (var rolls = 0; rolls < 150 && !Clear() && spot.Y < top == up; rolls++)
         {
             var notches = (up ? 1 : -1) * (rolls == 0 ? 1 : 2);
@@ -303,7 +313,12 @@ sealed class Player(Run run, Stage stage, string evidenceTo, string harnessTo)
             Thread.Sleep(120);
             var before = spot;
             spot = Spot(One(target), target);
-            if (spot != before) continue;
+            if (spot != before)
+            {
+                still = 0;
+                continue;
+            }
+            if (!inside.Contains(spot) && ++still < 12) continue;
             // It rolled what lies beside: back, as it was.
             if (rolls == 0 && Differ(untouched, Pixels())) Hand.Wheel(over, -notches);
             break;
@@ -513,6 +528,20 @@ sealed class Player(Run run, Stage stage, string evidenceTo, string harnessTo)
         }
         var changed = Still(step.OnlyThePicture is null ? null : before);
         if (step.OnlyThePicture is not null && !changed) throw new Stop("nothing changed on screen");
+        // A player holds its first picture a while: its video goes on into
+        // what it plays.
+        if (step.OnlyThePicture is not null && step.Evidence.Any(evidence => evidence.Video))
+        {
+            Thread.Sleep(3000);
+            Still(atMost: 500);
+        }
+        // A tooltip comes half a second after the pointer, when the picture
+        // may have stood still since the page rolled.
+        if (step.Hover is not null)
+        {
+            Thread.Sleep(600);
+            Still();
+        }
         if (stood is not null)
         {
             // What an action brings about shows well within this.
@@ -536,6 +565,14 @@ sealed class Player(Run run, Stage stage, string evidenceTo, string harnessTo)
         Point At(Target target)
         {
             var spot = Reach(target);
+            // A list that is still being read grows over its rows: the
+            // pointer goes where the target stays.
+            for (var tries = 0; tries < 10; tries++)
+            {
+                Thread.Sleep(200);
+                if (Spot(One(target), target) == spot) break;
+                spot = Reach(target);
+            }
             var under = Seen().Under(spot);
             var node = One(target);
             // What it holds, and what holds it, is not over it.
