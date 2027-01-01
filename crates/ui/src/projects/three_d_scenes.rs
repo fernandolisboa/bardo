@@ -61,6 +61,8 @@ pub(super) struct ThreeDForm {
     preview: Preview,
     /// Where each place of the 3D model's picture is, by the picture's file.
     hits: Option<(PathBuf, HitGrid)>,
+    /// Marking started: the picture comes into view once.
+    show_picture: Rc<Cell<bool>>,
     /// Where the picture that is marked on was drawn last.
     drawn: Rc<Cell<Option<Bounds<Pixels>>>>,
     /// That the user may use the file about to come in is ticked.
@@ -95,6 +97,7 @@ impl ThreeDForm {
             show_refusal: Rc::default(),
             preview: Preview::default(),
             hits: None,
+            show_picture: Rc::default(),
             drawn: Rc::default(),
             confirmed: false,
             importing: false,
@@ -166,23 +169,18 @@ fn size_said(facts: &ModelFacts) -> String {
     }
 }
 
-fn lacks_of(problems: ThreeDProblems, tried: bool) -> ThreeDProblems {
+fn lacks_of(draft: &ThreeDDraft, problems: ThreeDProblems, tried: bool) -> ThreeDProblems {
     if tried {
         return problems;
     }
-    // Before *Save*, what is still to fill in is not wrong yet.
+    // Before *Save*, what is still to fill in is not wrong yet, nor is a
+    // place still being typed.
     ThreeDProblems {
         fields: (problems.fields.into_iter())
-            .filter(|(_, problem)| {
-                !matches!(
-                    problem,
-                    Text::ComposedProblemRequired
-                        | Text::ThreeDPlaceUnknown
-                        | Text::ThreeDNameBad
-                        | Text::ThreeDMapWidthBad
-                        | Text::ThreeDMapRiseBad
-                        | Text::ThreeDLabelUnmarked
-                )
+            .filter(|(field, problem)| {
+                !draft.text(*field).trim().is_empty()
+                    && *problem != Text::ThreeDPlaceUnknown
+                    && *problem != Text::ThreeDLabelUnmarked
             })
             .collect(),
         form: problems.form,
@@ -714,12 +712,11 @@ impl ProjectsScreen {
         let holds = three.holds();
         let working = (three.scenes.iter().enumerate()).find_map(|(index, scene)| {
             let work = scene.as_ref()?.work?;
-            matches!(work, ThreeDWork::Draws { .. })
-                .then(|| (index, work_said(bardo, work).unwrap_or_default()))
+            matches!(work, ThreeDWork::Draws { .. }).then(|| (index, work_said(bardo, work)))
         });
         let drawing = working.map(|(index, said)| {
             let scene = bardo.text_with(Text::UnsavedSceneName, &[("n", &(index + 1).to_string())]);
-            format!("{}: {scene}, {said}", bardo.text(Text::ThreeDDrawingRuns))
+            format!("{}: {scene} · {said}", bardo.text(Text::ThreeDDrawingRuns))
         });
         [
             (
@@ -893,8 +890,7 @@ impl ProjectsScreen {
     ) -> Option<InspectorSection> {
         let bardo = self.bardo.read(cx);
         if let Some(work) = state.work {
-            let said = work_said(bardo, work)
-                .unwrap_or_else(|| bardo.text(Text::ThreeDStateWaits).into_owned());
+            let said = work_said(bardo, work);
             return Some(InspectorSection::of([h_flex()
                 .gap_2()
                 .items_center()
@@ -1248,6 +1244,7 @@ impl ProjectsScreen {
                 .on_click(cx.listener(move |this, _: &ClickEvent, _, cx| {
                     this.edit_three_d(cx, |form| {
                         form.marking = (!marking).then_some(field);
+                        form.show_picture.set(!marking);
                         // It starts at the middle, for who marks with no
                         // mouse.
                         if let (false, ThreeDField::Label(at)) = (marking, field) {
@@ -1336,6 +1333,10 @@ impl ProjectsScreen {
                     )
                     .child(picture)
                     .child(scene_chat::record_bounds(drawn))
+                    .child(kit::reveal_once(
+                        Rc::clone(&form.show_picture),
+                        Some(self.scene_scroller(cx)),
+                    ))
                     .children(pins),
             )
             .into_any_element()
@@ -1568,8 +1569,7 @@ impl ProjectsScreen {
         let bardo = self.bardo.read(cx);
         let index = form.index;
         let draft = &form.draft;
-        let result = draft.to_map();
-        let problems = lacks_of(result.clone().err().unwrap_or_default(), form.tried);
+        let problems = lacks_of(draft, draft.to_map().err().unwrap_or_default(), form.tried);
         let map = draft.preview_map();
         let fetching = state.work == Some(ThreeDWork::Fetches);
         let needs_ground = map.is_some() && form.preview.of.is_none();
@@ -1705,10 +1705,9 @@ impl ProjectsScreen {
                 .field(FormField::new(tr(bardo, Text::ThreeDMapCamera), camera)),
         );
 
-        groups.push(
-            FormGroup::new(tr(bardo, Text::ThreeDMapNames))
-                .note(FieldHint::always(tr(bardo, Text::ThreeDMapNamesHint))),
-        );
+        let names = FormGroup::new(tr(bardo, Text::ThreeDMapNames))
+            .note(FieldHint::always(tr(bardo, Text::ThreeDMapNamesHint)));
+        groups.push(names);
         for at in 0..draft.map.names.len() {
             let fields = [
                 typed(ThreeDField::Name(at), Text::ThreeDNameText, None),
@@ -1726,7 +1725,10 @@ impl ProjectsScreen {
                 cx,
             ));
         }
-        groups.extend(self.add_name(form, Make::Map, locked, cx));
+        // Under the last name, or what says what they are.
+        if let Some(last) = groups.last_mut() {
+            last.body.extend(self.add_name(form, Make::Map, locked, cx));
+        }
         groups.push(self.route_group(form, &problems, locked, cx));
         groups.push(self.water_group(form, &problems, locked, cx));
         let body = self.three_d_form_body(form, Make::Map, groups, &problems, locked, cx);
@@ -1769,7 +1771,7 @@ impl ProjectsScreen {
             .body(self.three_d_cue(
                 form,
                 cue,
-                (Text::ComposedEntersOn, Text::ThreeDWithTheScene),
+                (Text::ThreeDEnters, Text::ThreeDWithTheScene),
                 locked,
                 cx,
             ));
@@ -1785,24 +1787,19 @@ impl ProjectsScreen {
         make: Make,
         locked: bool,
         cx: &Context<Self>,
-    ) -> Option<FormGroup> {
+    ) -> Option<AnyElement> {
         let bardo = self.bardo.read(cx);
         form.draft.can_add_name(make).then(|| {
-            FormGroup::unnamed().body(
-                h_flex().child(
-                    kit::button(
-                        ("three-d-add-name", form.index),
-                        tr(bardo, Text::ThreeDAddName),
-                        kit::Rank::Secondary,
-                    )
-                    .disabled(locked)
-                    .on_click(cx.listener(
-                        move |this, _: &ClickEvent, _, cx| {
-                            this.edit_three_d(cx, |form| form.draft.add_name(make));
-                        },
-                    )),
-                ),
+            let add = kit::button(
+                ("three-d-add-name", form.index),
+                tr(bardo, Text::ThreeDAddName),
+                kit::Rank::Secondary,
             )
+            .disabled(locked)
+            .on_click(cx.listener(move |this, _: &ClickEvent, _, cx| {
+                this.edit_three_d(cx, |form| form.draft.add_name(make));
+            }));
+            h_flex().child(add).into_any_element()
         })
     }
 
@@ -1996,7 +1993,7 @@ impl ProjectsScreen {
         let bardo = self.bardo.read(cx);
         let index = form.index;
         let problems = form.draft.to_model(shot).err().unwrap_or_default();
-        let problems = lacks_of(problems, form.tried);
+        let problems = lacks_of(&form.draft, problems, form.tried);
         let mut groups = Vec::new();
 
         // How it looks, where names are marked.
@@ -2130,10 +2127,9 @@ impl ProjectsScreen {
                 .field(FormField::new(tr(bardo, Text::ThreeDModelLight), light))
                 .field(FormField::unlabeled(ground)),
         );
-        groups.push(
-            FormGroup::new(tr(bardo, Text::ThreeDMapNames))
-                .note(FieldHint::always(tr(bardo, Text::ThreeDModelNamesHint))),
-        );
+        let names = FormGroup::new(tr(bardo, Text::ThreeDMapNames))
+            .note(FieldHint::always(tr(bardo, Text::ThreeDModelNamesHint)));
+        groups.push(names);
         for at in 0..draft.names.len() {
             let field = ThreeDField::Label(at);
             let label = (tr(bardo, Text::ThreeDNameText), None);
@@ -2150,7 +2146,11 @@ impl ProjectsScreen {
                 cx,
             ));
         }
-        groups.extend(self.add_name(form, Make::Model, locked, cx));
+        // Under the last name, or what says what they are.
+        if let Some(last) = groups.last_mut() {
+            last.body
+                .extend(self.add_name(form, Make::Model, locked, cx));
+        }
         let body = self.three_d_form_body(form, Make::Model, groups, &problems, locked, cx);
         sections.push(
             InspectorSection::new(tr(bardo, Text::ThreeDMakeModel))
@@ -2174,11 +2174,8 @@ impl ProjectsScreen {
         let mut section = InspectorSection::new(tr(bardo, Text::ThreeDModelFile)).ruled();
         if let Some(shot) = kept.model() {
             let file = &shot.file;
-            let mut facts = vec![
-                bardo
-                    .text(Text::DeclaredBasisName(file.declaration.basis().kind()))
-                    .into_owned(),
-            ];
+            let basis = bardo.text(Text::DeclaredBasisName(file.declaration.basis().kind()));
+            let mut facts = vec![bardo.text_with(Text::ThreeDModelBasis, &[("basis", &basis)])];
             if let Some(look) = &shot.look {
                 let n = bardo.compact_count(look.facts.triangles);
                 facts.push(bardo.text_with(Text::ThreeDModelTriangles, &[("n", &n)]));
@@ -2396,7 +2393,7 @@ impl ProjectsScreen {
                     .child(kit::save_bar(Vec::new(), save, None, blocked))
                     .child(kit::reveal_once(
                         Rc::clone(&form.show_refusal),
-                        Some(&self.inspector_scroll),
+                        Some(self.scene_scroller(cx)),
                     )),
             )
             .into_any_element()
@@ -2428,11 +2425,11 @@ pub(super) fn not_ready_said(why: NotReady) -> Text {
 }
 
 /// What a job does with a scene now.
-fn work_said(bardo: &Bardo, work: ThreeDWork) -> Option<String> {
-    Some(match work {
-        ThreeDWork::Waits => return None,
-        ThreeDWork::Fetches => bardo.text(Text::ThreeDStateFetching).into_owned(),
-        ThreeDWork::Looks => bardo.text(Text::ThreeDStateLooking).into_owned(),
+fn work_said(bardo: &Bardo, work: ThreeDWork) -> String {
+    match work {
+        ThreeDWork::Waits => bardo.text(Text::ThreeDWaitsToDraw).into_owned(),
+        ThreeDWork::Fetches => bardo.text(Text::ThreeDFetching).into_owned(),
+        ThreeDWork::Looks => bardo.text(Text::ThreeDLooking).into_owned(),
         ThreeDWork::Draws { at: 0, .. } => bardo.text(Text::ThreeDBuilding).into_owned(),
         ThreeDWork::Draws { at, of, left } => {
             let (at, of) = (at.to_string(), of.to_string());
@@ -2448,7 +2445,7 @@ fn work_said(bardo: &Bardo, work: ThreeDWork) -> Option<String> {
                 None => bardo.text_with(Text::ThreeDFrame, &[("at", &at), ("of", &of)]),
             }
         }
-    })
+    }
 }
 
 /// The places of `map`, with what each is called.

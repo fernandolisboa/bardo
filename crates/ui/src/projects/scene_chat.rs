@@ -97,6 +97,8 @@ pub(in crate::projects) fn record_bounds(drawn: Drawn) -> impl IntoElement {
         |_, _, _, _| {},
     )
     .absolute()
+    .top_0()
+    .left_0()
     .size_full()
 }
 
@@ -285,12 +287,17 @@ impl ProjectsScreen {
         }
         // Beside the scene the chat comes last, below the notes: it shows
         // itself, in the scroll of the view it stands in.
-        let scroll = match layout::scenes_form(cx) {
+        self.scene_chat.shown = Some(reveal(self.scene_scroller(cx)));
+        cx.notify();
+    }
+
+    /// What scrolls the details of the chosen scene: the inspector, or the
+    /// list they open in.
+    pub(super) fn scene_scroller(&self, cx: &App) -> &gpui_kit::ScrollHandle {
+        match layout::scenes_form(cx) {
             ScenesForm::Reading => &self.scene_scroll,
             ScenesForm::Table | ScenesForm::Gallery => &self.inspector_scroll,
-        };
-        self.scene_chat.shown = Some(reveal(scroll));
-        cx.notify();
+        }
     }
 
     pub(super) fn open_scene_chat(

@@ -136,6 +136,7 @@ Every video can still pick another style, other sections or none ([Style for thi
 - **Type** is a pair of fonts, one for titles and big numbers and one for the rest: **Poster**, **Clean**, **Editorial** or **Technical**. **Corners** and **Line weight** shape the bars, boxes and lines.
 - **Propose composed scenes** lets the scene planner suggest composed scenes where the narration states a number, a date, a list or a quotation, or where a character who appears can speak to the viewer ([how](scenes.md#composed-proposed)). It is on for new channels and off for the ones you already had, and the scene plan costs a little more with it.
 - **Propose custom scenes** lets it ask for [custom scenes](scenes.md#custom) too, where the narration explains something that has to be seen moving. It is off on every channel until you turn it on, because writing one is paid: the line under it says the most one costs with the channel's models. Planning writes none; each waits for you on Scenes.
+- **Propose relief maps** lets it propose [relief maps](scenes.md#3d-map) where the narration says where something is. It is off on every channel until you turn it on, and shows once a Blender [passed its test](3d-scene-settings.md#test) on this computer. Planning fetches and draws nothing; each map waits for you on Scenes.
 
 The channel's videos follow its graphics. Before you save a change, the form says how many scenes are composed again; saving composes them in the background, for free.
 

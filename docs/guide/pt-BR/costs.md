@@ -43,6 +43,8 @@ O orçamento não se repete embaixo de cada botão. Os orçamentos do mês a par
 
 Escrever uma [cena livre](scenes.md#custom) conta o que costuma levar e depois o máximo: três conferências dos quadros e duas correções. Aparece aqui como **Cenas livres**, com uma linha para cada provedor quando outro modelo confere. Uma correção que não é necessária não é paga, e filmar é grátis.
 
+Uma [cena 3D](scenes.md#3d) não custa nada: ela leva tempo do seu computador, e diz quanto antes de desenhar. Buscar o terreno de um mapa em relevo também é grátis.
+
 <a id="budgets"></a>
 ## Orçamentos
 

@@ -1233,13 +1233,34 @@ with the same issue numbers; `cargo test -p xtask` checks that the two match.
 
 ### 3D scenes
 
+- **Relief maps** (#735): **3D** joins what a scene can show, in every
+  video but an ad, once Blender passed its test. Type a place from the
+  list Bardo brings, or a latitude and longitude, and how wide the map
+  is; **Fetch the ground** downloads the heights once, and the map shows
+  from above before any Blender. Names, a route and rising water enter on
+  words of the narration, and the camera flies in, orbits, follows the
+  route or looks across. Each survey the ground came from is credited in
+  the post by itself.
+- **3D models** (#735): show an object from a GLB or USDZ file of yours,
+  with its movement, its light and up to four names that follow it. Bardo
+  reads the file before Blender opens it.
+- **Blender draws only when you ask** (#735), or when a run ahead you
+  started gets there, and the time is said before. **Quick version** draws
+  at half the size to judge the movement, **Draw 3D scenes** draws all
+  that wait, and a drawing cut short goes on from its last good frame.
+  Changing a name takes seconds and draws nothing again.
+- **Propose relief maps** (#735), in a channel's graphics or a loose
+  video's settings, lets the scene planner propose some. It is off until
+  you turn it on.
+- **The privacy policy says what fetching the ground shows** (#735): Amazon
+  sees your address and about where the map is. Bardo asks you to accept
+  the new version.
 - **Test Blender in Settings › 3D scenes** (#734), the first part of
   scenes drawn in 3D by the Blender on your computer. The tab finds it,
   runs it isolated from your files, your passwords, your screen and the
   network, tries to get out of that isolation, and draws a small map on
   each graphics card. It says which step failed, and its report can be
-  copied without your user name in it. The tab is not in the installed Bardo
-  yet: it comes with the first scenes it can draw.
+  copied without your user name in it.
 - **Test Blender no longer blames a full disk by mistake** (#975): a file
   that could not be read for a moment while Bardo counted what a drawing
   wrote was reported as a full disk. Bardo looks again first, and says

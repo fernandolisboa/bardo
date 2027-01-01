@@ -205,6 +205,11 @@ fn a_place_is_marked_on_the_map_from_above(cx: &mut TestAppContext) {
         draft.set_route(true);
     });
     e.type_3d(ThreeDField::Name(0), "Rim");
+    // With the mouse: the button, then the place on the map.
+    e.click("three-d-mark-200");
+    e.click("three-d-picture");
+    let at = e.three_d().unwrap().at(ThreeDField::NameAt(0)).unwrap();
+    assert!((at.latitude() - 36.1).abs() < 0.05, "{at:?}");
     e.mark(ThreeDField::NameAt(0), 0.5, 0.25);
     e.mark(ThreeDField::Stop(0), 0.25, 0.5);
     e.mark(ThreeDField::Stop(1), 0.75, 0.5);
