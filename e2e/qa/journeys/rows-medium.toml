@@ -1,0 +1,302 @@
+about = "The places with rows at 1000 by 700, in Portuguese and the widest letters"
+seed = "showcase"
+window = { width = 1000, height = 700 }
+every_look = false
+
+[[journey]]
+id = "rows-medium-bancada"
+about = "Goes through the places with rows in Bancada, in Portuguese"
+
+[[journey.step]]
+do = "Close Bardo"
+bardo = "close"
+
+[[journey.step]]
+do = "Put it in phosphor, bancada, pt-BR"
+harness = ["look", "phosphor", "bancada", "pt-BR", "100"]
+
+[[journey.step]]
+do = "Open it again"
+bardo = "open"
+until = [{ shows = { name = "Configurações", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open Custos"
+click = { name = "Custos", role = "tabitem" }
+until = [{ chosen = { name = "Custos", role = "tabitem" } }]
+evidence = [{ check = "N01.01" }]
+
+[[journey.step]]
+do = "Roll to the projects' own keys"
+only_the_picture = "the page rolls"
+hover = { name = "Projeto", role = "combobox" }
+evidence = [{ check = "N01.01" }]
+
+[[journey.step]]
+do = "Open Canais e contas"
+click = { name = "Canais e contas", role = "tabitem" }
+until = [{ chosen = { name = "Canais e contas", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open its accounts"
+click = { name = "Contas", role = "tabitem" }
+until = [{ chosen = { name = "Contas", role = "tabitem" } }]
+evidence = [{ check = "N01.01" }]
+
+[[journey.step]]
+do = "Open Produtos"
+click = { name = "Produtos", role = "tabitem" }
+until = [{ chosen = { name = "Produtos", role = "tabitem" } }]
+evidence = [{ check = "N01.01" }]
+
+[[journey.step]]
+do = "Open Ideias"
+click = { name = "Ideias", role = "tabitem" }
+until = [{ chosen = { name = "Ideias", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open Pesquisa"
+click = { name = "Pesquisa", role = "tabitem" }
+until = [{ chosen = { name = "Pesquisa", role = "tabitem" } }]
+evidence = [{ check = "N01.01" }]
+
+[[journey.step]]
+do = "Open Vídeos"
+click = { name = "Vídeos", role = "tabitem" }
+until = [{ chosen = { name = "Vídeos", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Look at the list"
+only_the_picture = "the light moves"
+hover = { name = "Novo vídeo", role = "button" }
+evidence = [{ check = "N01.01" }]
+
+[[journey.step]]
+do = "Open a video"
+click = { name = "The probe that never came back", role = "button" }
+until = [{ hides = { name = "Novo vídeo", role = "button" } }]
+
+[[journey.step]]
+do = "Open Cenas"
+click = { starts = "Cenas ·", role = "tabitem" }
+until = [{ chosen = { starts = "Cenas ·", role = "tabitem" } }]
+evidence = [{ check = "N01.01" }]
+
+[[journey.step]]
+do = "Open Clipes"
+click = { starts = "Clipes ·", role = "tabitem" }
+until = [{ chosen = { starts = "Clipes ·", role = "tabitem" } }]
+evidence = [{ check = "N01.01" }]
+
+[[journey.step]]
+do = "Open Tarefas"
+click = { name = "Tarefas", role = "tabitem" }
+until = [{ shows = { name = "Tour deste painel", role = "button" } }]
+evidence = [{ check = "N01.01" }]
+
+[[journey.step]]
+do = "Close it"
+click = { name = "Tarefas", role = "tabitem" }
+until = [{ hides = { name = "Tour deste painel", role = "button" } }]
+
+[[journey]]
+id = "rows-medium-palco"
+about = "Goes through the places with rows in Palco, in Portuguese"
+
+[[journey.step]]
+do = "Close Bardo"
+bardo = "close"
+
+[[journey.step]]
+do = "Put it in phosphor-light, palco, pt-BR"
+harness = ["look", "phosphor-light", "palco", "pt-BR", "100"]
+
+[[journey.step]]
+do = "Open it again"
+bardo = "open"
+until = [{ shows = { name = "Configurações", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open Custos"
+click = { name = "Custos", role = "tabitem" }
+until = [{ chosen = { name = "Custos", role = "tabitem" } }]
+evidence = [{ check = "N01.01" }]
+
+[[journey.step]]
+do = "Roll to the projects' own keys"
+only_the_picture = "the page rolls"
+hover = { name = "Projeto", role = "combobox" }
+evidence = [{ check = "N01.01" }]
+
+[[journey.step]]
+do = "Open Canais e contas"
+click = { name = "Canais e contas", role = "tabitem" }
+until = [{ chosen = { name = "Canais e contas", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open its accounts"
+click = { name = "Contas", role = "tabitem" }
+until = [{ chosen = { name = "Contas", role = "tabitem" } }]
+evidence = [{ check = "N01.01" }]
+
+[[journey.step]]
+do = "Open Produtos"
+click = { name = "Produtos", role = "tabitem" }
+until = [{ chosen = { name = "Produtos", role = "tabitem" } }]
+evidence = [{ check = "N01.01" }]
+
+[[journey.step]]
+do = "Open Ideias"
+click = { name = "Ideias", role = "tabitem" }
+until = [{ chosen = { name = "Ideias", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open Pesquisa"
+click = { name = "Pesquisa", role = "tabitem" }
+until = [{ chosen = { name = "Pesquisa", role = "tabitem" } }]
+evidence = [{ check = "N01.01" }]
+
+[[journey.step]]
+do = "Open Vídeos"
+click = { name = "Vídeos", role = "tabitem" }
+until = [{ chosen = { name = "Vídeos", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Go back to the list"
+click = { name = "Todos os vídeos", role = "button" }
+until = [{ shows = { name = "Novo vídeo", role = "button" } }]
+
+[[journey.step]]
+do = "Look at the list"
+only_the_picture = "the light moves"
+hover = { name = "Novo vídeo", role = "button" }
+evidence = [{ check = "N01.01" }]
+
+[[journey.step]]
+do = "Open a video"
+click = { name = "The probe that never came back", role = "button" }
+until = [{ hides = { name = "Novo vídeo", role = "button" } }]
+
+[[journey.step]]
+do = "Open Cenas"
+click = { starts = "Cenas ·", role = "tabitem" }
+until = [{ chosen = { starts = "Cenas ·", role = "tabitem" } }]
+evidence = [{ check = "N01.01" }]
+
+[[journey.step]]
+do = "Open Clipes"
+click = { starts = "Clipes ·", role = "tabitem" }
+until = [{ chosen = { starts = "Clipes ·", role = "tabitem" } }]
+evidence = [{ check = "N01.01" }]
+
+[[journey.step]]
+do = "Open Tarefas"
+click = { name = "Tarefas", role = "tabitem" }
+until = [{ shows = { name = "Tour deste painel", role = "button" } }]
+evidence = [{ check = "N01.01" }]
+
+[[journey.step]]
+do = "Close it"
+click = { name = "Tarefas", role = "tabitem" }
+until = [{ hides = { name = "Tour deste painel", role = "button" } }]
+
+[[journey]]
+id = "rows-medium-caderno"
+about = "Goes through the places with rows in Caderno, in Portuguese"
+
+[[journey.step]]
+do = "Close Bardo"
+bardo = "close"
+
+[[journey.step]]
+do = "Put it in phosphor, caderno, pt-BR"
+harness = ["look", "phosphor", "caderno", "pt-BR", "100"]
+
+[[journey.step]]
+do = "Open it again"
+bardo = "open"
+until = [{ shows = { name = "Configurações", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open Custos"
+click = { name = "Custos", role = "tabitem" }
+until = [{ chosen = { name = "Custos", role = "tabitem" } }]
+evidence = [{ check = "N01.01" }]
+
+[[journey.step]]
+do = "Roll to the projects' own keys"
+only_the_picture = "the page rolls"
+hover = { name = "Projeto", role = "combobox" }
+evidence = [{ check = "N01.01" }]
+
+[[journey.step]]
+do = "Open Canais e contas"
+click = { name = "Canais e contas", role = "tabitem" }
+until = [{ chosen = { name = "Canais e contas", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open its accounts"
+click = { name = "Contas", role = "tabitem" }
+until = [{ chosen = { name = "Contas", role = "tabitem" } }]
+evidence = [{ check = "N01.01" }]
+
+[[journey.step]]
+do = "Open Produtos"
+click = { name = "Produtos", role = "tabitem" }
+until = [{ chosen = { name = "Produtos", role = "tabitem" } }]
+evidence = [{ check = "N01.01" }]
+
+[[journey.step]]
+do = "Open Ideias"
+click = { name = "Ideias", role = "tabitem" }
+until = [{ chosen = { name = "Ideias", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open Pesquisa"
+click = { name = "Pesquisa", role = "tabitem" }
+until = [{ chosen = { name = "Pesquisa", role = "tabitem" } }]
+evidence = [{ check = "N01.01" }]
+
+[[journey.step]]
+do = "Open Vídeos"
+click = { name = "Vídeos", role = "tabitem" }
+until = [{ chosen = { name = "Vídeos", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Go back to the list"
+click = { name = "Todos os vídeos", role = "button" }
+until = [{ shows = { name = "Novo vídeo", role = "button" } }]
+
+[[journey.step]]
+do = "Look at the list"
+only_the_picture = "the light moves"
+hover = { name = "Novo vídeo", role = "button" }
+evidence = [{ check = "N01.01" }]
+
+[[journey.step]]
+do = "Open a video"
+click = { name = "The probe that never came back", role = "button" }
+until = [{ hides = { name = "Novo vídeo", role = "button" } }]
+
+[[journey.step]]
+do = "Open Cenas"
+click = { starts = "Cenas ·", role = "tabitem" }
+until = [{ chosen = { starts = "Cenas ·", role = "tabitem" } }]
+evidence = [{ check = "N01.01" }]
+
+[[journey.step]]
+do = "Open Clipes"
+click = { starts = "Clipes ·", role = "tabitem" }
+until = [{ chosen = { starts = "Clipes ·", role = "tabitem" } }]
+evidence = [{ check = "N01.01" }]
+
+[[journey.step]]
+do = "Open Tarefas"
+click = { name = "Tarefas", role = "tabitem" }
+until = [{ shows = { name = "Tour deste painel", role = "button" } }]
+evidence = [{ check = "N01.01" }]
+
+[[journey.step]]
+do = "Close it"
+click = { name = "Tarefas", role = "tabitem" }
+until = [{ hides = { name = "Tour deste painel", role = "button" } }]

@@ -61,7 +61,11 @@ def screen(width, height):
     return picture
 
 
-lamp(1200, 1600).save(HERE / "lamp-cut-out.png", optimize=True)
+cut_out = lamp(1200, 1600)
+cut_out.save(HERE / "lamp-cut-out.png", optimize=True)
+plain = Image.new("RGB", cut_out.size, (238, 238, 236))
+plain.paste(cut_out, (0, 0), cut_out)
+plain.save(HERE / "lamp-on-plain-ground.png", optimize=True)
 photo(600).save(HERE / "lamp-small.jpg", quality=86)
 screen(1080, 2340).save(HERE / "lamp-phone.png", optimize=True)
 screen(1920, 1080).save(HERE / "lamp-computer.png", optimize=True)

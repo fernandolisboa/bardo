@@ -556,12 +556,12 @@ evidence = [{ check = "S12.769" }]
 [[journey.step]]
 do = "Roll to what it says of names and settings"
 only_the_picture = "the menu rolls"
-hover = { name = "More in the guide", nth = 7, role = "button" }
+wheel = { over = { name = "More in the guide", nth = 1, role = "button" }, notches = -40 }
 evidence = [{ check = "S12.769" }]
 
 [[journey.step]]
-do = "Open the last in the Guide"
-click = { name = "More in the guide", nth = 7, role = "button" }
+do = "Open what it says of settings in the Guide"
+click = { name = "More in the guide", nth = 6, role = "button" }
 until = [{ chosen = { name = "Styles", role = "listitem" } }]
 evidence = [{ check = "S12.769" }]
 
@@ -587,9 +587,15 @@ until = [{ shows = { name = "Reset tours", role = "button" } }]
 evidence = [{ check = "S12.769" }]
 
 [[journey.step]]
+do = "Roll back to its top"
+only_the_picture = "the menu rolls"
+wheel = { over = { name = "More in the guide", nth = 4, role = "button" }, notches = 40 }
+evidence = [{ check = "S12.769" }]
+
+[[journey.step]]
 do = "Roll to what it says of boards"
 only_the_picture = "the menu rolls"
-hover = { name = "More in the guide", nth = 4, role = "button" }
+wheel = { over = { name = "More in the guide", nth = 1, role = "button" }, notches = -40 }
 evidence = [{ check = "S12.769" }]
 
 [[journey.step]]
@@ -615,12 +621,12 @@ until = [{ chosen = { name = "Reference videos", role = "tabitem" } }]
 [[journey.step]]
 do = "Open what Write again costs"
 click = { name = "About: Write again", role = "button" }
-until = [{ shows = { name = "More in the guide", role = "button" } }]
+until = [{ shows = { name = "More in the guide", role = "hyperlink" } }]
 evidence = [{ check = "S12.770" }]
 
 [[journey.step]]
 do = "Follow it"
-click = { name = "More in the guide", role = "button" }
+click = { name = "More in the guide", role = "hyperlink" }
 until = [{ chosen = { name = "Styles", role = "listitem" } }]
 evidence = [{ check = "S12.770" }, { check = "S12.378" }]
 
@@ -628,11 +634,6 @@ evidence = [{ check = "S12.770" }, { check = "S12.378" }]
 do = "Open Styles"
 click = { name = "Styles", role = "tabitem" }
 until = [{ chosen = { name = "Styles", role = "tabitem" } }]
-
-[[journey.step]]
-do = "Open Reference videos"
-click = { name = "Reference videos", role = "tabitem" }
-until = [{ chosen = { name = "Reference videos", role = "tabitem" } }]
 
 [[journey.step]]
 do = "Add reference videos"
@@ -649,11 +650,6 @@ evidence = [{ check = "S12.474" }]
 do = "Open Styles"
 click = { name = "Styles", role = "tabitem" }
 until = [{ chosen = { name = "Styles", role = "tabitem" } }]
-
-[[journey.step]]
-do = "Open Reference videos"
-click = { name = "Reference videos", role = "tabitem" }
-until = [{ chosen = { name = "Reference videos", role = "tabitem" } }]
 
 [[journey.step]]
 do = "Add reference videos"

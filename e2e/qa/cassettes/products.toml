@@ -125,7 +125,7 @@ id = "cutout-model"
 call = "The cutout model downloaded from Bardo's release"
 origin = "written"
 capture = false
-why_not_captured = "the file itself is fetched from the release where the journeys play, and Bardo checks it against its hash"
+why_not_captured = "a wait of our own, to see the download; the file itself is fetched from the release where the journeys play, and Bardo checks it against its hash"
 
 [[cassette.step]]
 method = "GET"
@@ -133,6 +133,7 @@ host = "github.com"
 path = "/fernandolisboa/bardo/releases/download/{release}/{file}"
 answer = "e2e/qa/cassettes/answers/products/model.http"
 media = { file = ".models/birefnet_lite_768x768.onnx" }
+wait_ms = 6000
 
 [[cassette]]
 id = "cutout-model-slow"
@@ -147,7 +148,7 @@ host = "github.com"
 path = "/fernandolisboa/bardo/releases/download/{release}/{file}"
 answer = "e2e/qa/cassettes/answers/products/model.http"
 media = { file = ".models/birefnet_lite_768x768.onnx" }
-wait_ms = 20000
+wait_ms = 10000
 
 [[cassette]]
 id = "cutout-model-offline"

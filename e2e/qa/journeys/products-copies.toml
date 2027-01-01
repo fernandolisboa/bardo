@@ -168,6 +168,11 @@ click = { name = "Products", nth = 2, role = "tabitem" }
 until = [{ shows = { name = "Orbit Desk Lamp", role = "listitem" } }]
 
 [[journey.step]]
+do = "Pick the lamp"
+click = { name = "Orbit Desk Lamp", role = "listitem" }
+until = [{ chosen = { name = "Orbit Desk Lamp", role = "listitem" } }]
+
+[[journey.step]]
 do = "Roll to the images"
 only_the_picture = "the page rolls"
 hover = { name = "Add logo…", role = "button" }

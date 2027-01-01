@@ -206,6 +206,16 @@ def pictures(*rows):
 state("lamp-pictures", "The lamp cut out, in a photo too small for the frame, and its app on a phone.", pictures(
     (0, "photo", "lamp-cut-out.png", "image/png", 1200, 1600, 1), (1, "photo", "lamp-small.jpg", "image/jpeg", 600, 600, 0),
     (2, "screen", "lamp-phone.png", "image/png", 1080, 2340, 0)))
+state("lamp-on-plain-ground", "The lamp alone on a plain ground, which Bardo can cut out.", pictures((0, "photo", "lamp-on-plain-ground.png", "image/png", 1200, 1600, 0)))
+state("lamp-rendered", "The ad with a file for YouTube and its texts for an ad manager.", f"""
+INSERT INTO render (id, project_id, profile_id, account_id, network, aspect, resolution, codec, bitrate_kbps, max_duration_secs,
+    loudness_tenths, file, encoder, duration_ns, size_bytes, cut, rendered_at)
+SELECT new_id(), v.id, a.profile_id, a.id, a.network, '9:16', 1080, 'h264', 8000, 60, -140,
+    keep(v.id, 'e2e/qa/cassettes/media/clip-8s-tall.mp4', 'youtube-state.mp4'), 'libopenh264', 17000000000, 1, 'state', v.created_at
+FROM network_account a JOIN video_project v ON v.channel_id = a.channel_id WHERE v.title = '{LAMP}' AND a.network = 'youtube';
+INSERT INTO ad_texts (project_id, primary_text, headline, edited)
+SELECT id, 'Your desk at eleven at night, and one small planet of light.', 'A small planet for your desk', 0 FROM video_project WHERE title = '{LAMP}';
+""")
 state("lamp-computer", "The lamp's second picture is its app on a computer.", pictures((1, "screen", "lamp-computer.png", "image/png", 1920, 1080, 0)))
 
 

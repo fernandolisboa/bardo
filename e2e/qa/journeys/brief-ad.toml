@@ -1,0 +1,505 @@
+about = "What a composed ad keeps of its brief: the end card, and the words typed and not saved"
+seed = "showcase"
+window = { width = 1260, height = 1040 }
+prepare = [["put", "lamp-planned", "lamp-pictures", "lamp-rendered", "no-caps", "scenes-table"]]
+cassettes = ["bardo-release-none"]
+every_look = false
+
+[[journey]]
+id = "ad-end-card-follows"
+about = "Changes the offer and takes the logo away: the end card follows"
+
+[[journey.step]]
+do = "Open the project switcher"
+click = { name = "Switch project", role = "button" }
+until = [{ shows = { name = "New project…", role = "button" } }]
+
+[[journey.step]]
+do = "Open Archives"
+click = { name = "Archives", role = "radiobutton" }
+until = [{ hides = { name = "New project…", role = "button" } }]
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for the ad"
+type = "the lamp that"
+until = [{ shows = { name = "The lamp that makes your desk a set", role = "text" } }, { hides = { name = "World", role = "text" } }]
+
+[[journey.step]]
+do = "Open it"
+press = "enter"
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Compose what waits"
+click = { starts = "Compose now", nth = 1, role = "button" }
+within = 30
+until = [{ hides = { starts = "Compose now", role = "button" } }, { query = "SELECT COUNT(*) FROM job WHERE state IN ('queued', 'running')", is = "0" }]
+
+[[journey.step]]
+do = "Look at the photo with no background"
+click = { starts = "3 · It has", role = "listitem" }
+until = [{ chosen = { starts = "3 · It has", role = "listitem" } }]
+evidence = [{ check = "N03.02" }]
+
+[[journey.step]]
+do = "Look at the end card"
+click = { starts = "5 · Get", role = "listitem" }
+until = [{ chosen = { starts = "5 · Get", role = "listitem" } }]
+evidence = [{ check = "S12.129" }]
+
+[[journey.step]]
+do = "Open Brief"
+click = { starts = "Brief", role = "tabitem" }
+until = [{ chosen = { starts = "Brief", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Write another offer"
+fill = { field = { name = "Offer (optional)", role = "edit" }, text = "Two for one" }
+until = [{ shows = { name = "Discard changes", role = "button" } }]
+
+[[journey.step]]
+do = "Save it"
+click = { name = "Save the words", role = "button" }
+until = [{ hides = { name = "Discard changes", role = "button" } }]
+evidence = [
+    { check = "S12.129", expect = [{ query = "SELECT offer FROM ad_brief WHERE project_id = (SELECT id FROM video_project WHERE title LIKE 'The lamp%')", is = "Two for one" }] },
+]
+
+[[journey.step]]
+do = "Open Scenes"
+click = { starts = "Scenes", role = "tabitem" }
+until = [{ chosen = { starts = "Scenes", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Pick another scene"
+click = { starts = "1 · Your desk", role = "listitem" }
+until = [{ chosen = { starts = "1 · Your desk", role = "listitem" } }]
+
+[[journey.step]]
+do = "Look at the end card"
+click = { starts = "5 · Get", role = "listitem" }
+until = [{ chosen = { starts = "5 · Get", role = "listitem" } }]
+evidence = [
+    { check = "S12.129", expect = [{ query = "SELECT COUNT(*) FROM job WHERE state IN ('queued', 'running')", is = "0" }, { query = "SELECT shot_card = card FROM scene s JOIN scene_plan p ON p.id = s.plan_id WHERE p.project_id = (SELECT id FROM video_project WHERE title LIKE 'The lamp%') AND s.position = 4", is = "1" }] },
+]
+
+[[journey.step]]
+do = "Open Products"
+click = { name = "Products", role = "tabitem" }
+until = [{ chosen = { name = "Products", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Ask to remove the logo"
+click = { name = "Remove logo", role = "button" }
+until = [{ shows = { name = "Cancel", role = "button" } }]
+evidence = [{ check = "S12.129" }]
+
+[[journey.step]]
+do = "Remove it"
+click = { name = "Remove logo", nth = 1, role = "button" }
+until = [{ shows = { name = "Add logo…", role = "button" } }]
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for the ad"
+type = "the lamp that"
+until = [{ shows = { name = "The lamp that makes your desk a set", role = "text" } }, { hides = { name = "World", role = "text" } }]
+
+[[journey.step]]
+do = "Open it"
+press = "enter"
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Pick another scene"
+click = { starts = "1 · Your desk", role = "listitem" }
+until = [{ chosen = { starts = "1 · Your desk", role = "listitem" } }]
+
+[[journey.step]]
+do = "Look at the end card"
+click = { starts = "5 · Get", role = "listitem" }
+until = [{ chosen = { starts = "5 · Get", role = "listitem" } }]
+evidence = [
+    { check = "S12.129", expect = [{ query = "SELECT COUNT(*) FROM job WHERE state IN ('queued', 'running')", is = "0" }, { query = "SELECT shot_card = card FROM scene s JOIN scene_plan p ON p.id = s.plan_id WHERE p.project_id = (SELECT id FROM video_project WHERE title LIKE 'The lamp%') AND s.position = 4", is = "1" }] },
+]
+
+[[journey]]
+id = "ad-words-not-saved"
+about = "Types in the brief, the end card and the ad manager's texts, goes away and closes Bardo"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for the ad"
+type = "the lamp that"
+until = [{ shows = { name = "The lamp that makes your desk a set", role = "text" } }, { hides = { name = "World", role = "text" } }]
+
+[[journey.step]]
+do = "Open it"
+press = "enter"
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Open Brief"
+click = { starts = "Brief", role = "tabitem" }
+until = [{ chosen = { starts = "Brief", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Write Offer (optional)"
+fill = { field = { name = "Offer (optional)", role = "edit" }, text = "Free delivery" }
+until = [{ shows = { name = "Discard changes", role = "button" } }, { field = { name = "Offer (optional)", role = "edit" }, is = "Free delivery" }]
+
+[[journey.step]]
+do = "Write Call to action"
+fill = { field = { name = "Call to action", role = "edit" }, text = "Order yours today" }
+until = [{ shows = { name = "Discard changes", role = "button" } }, { field = { name = "Call to action", role = "edit" }, is = "Order yours today" }]
+
+[[journey.step]]
+do = "Write Link or handle (optional)"
+fill = { field = { name = "Link or handle (optional)", role = "edit" }, text = "example.com/desk" }
+until = [{ shows = { name = "Discard changes", role = "button" } }, { field = { name = "Link or handle (optional)", role = "edit" }, is = "example.com/desk" }]
+
+[[journey.step]]
+do = "Open Scenes"
+click = { starts = "Scenes", role = "tabitem" }
+until = [{ chosen = { starts = "Scenes", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Look at the end card"
+click = { starts = "5 · Get", role = "listitem" }
+until = [{ chosen = { starts = "5 · Get", role = "listitem" } }]
+
+[[journey.step]]
+do = "Write Headline"
+fill = { field = { name = "Headline", role = "edit" }, text = "One small planet" }
+until = [{ shows = { name = "Discard changes", role = "button" } }, { field = { name = "Headline", role = "edit" }, is = "One small planet" }]
+
+[[journey.step]]
+do = "Write Second line"
+fill = { field = { name = "Second line", role = "edit" }, text = "example.com/desk" }
+until = [{ shows = { name = "Discard changes", role = "button" } }, { field = { name = "Second line", role = "edit" }, is = "example.com/desk" }]
+
+[[journey.step]]
+do = "Open Publish"
+click = { starts = "Publish", role = "tabitem" }
+until = [{ chosen = { starts = "Publish", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Write Primary text"
+fill = { field = { name = "Primary text", role = "edit" }, text = "Work late under your own planet." }
+until = [{ shows = { name = "Discard changes", role = "button" } }, { field = { name = "Primary text", role = "edit" }, is = "Work late under your own planet." }]
+
+[[journey.step]]
+do = "Write Headline"
+fill = { field = { name = "Headline", role = "edit" }, text = "A planet for your desk" }
+until = [{ shows = { name = "Discard changes", role = "button" } }, { field = { name = "Headline", role = "edit" }, is = "A planet for your desk" }]
+
+[[journey.step]]
+do = "Open another video"
+click = { name = "All videos", role = "button" }
+until = [{ shows = { name = "New video", role = "button" } }]
+
+[[journey.step]]
+do = "Pick it"
+click = { name = "The probe that never came back", role = "button" }
+until = [{ hides = { name = "New video", role = "button" } }]
+
+[[journey.step]]
+do = "Open the project switcher"
+click = { name = "Switch project", role = "button" }
+until = [{ shows = { name = "New project…", role = "button" } }]
+
+[[journey.step]]
+do = "Open Kitchen Lab"
+click = { name = "Kitchen Lab", role = "radiobutton" }
+until = [{ hides = { name = "New project…", role = "button" } }]
+
+[[journey.step]]
+do = "Open the project switcher"
+click = { name = "Switch project", role = "button" }
+until = [{ shows = { name = "New project…", role = "button" } }]
+
+[[journey.step]]
+do = "Open Archives"
+click = { name = "Archives", role = "radiobutton" }
+until = [{ hides = { name = "New project…", role = "button" } }]
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for the ad"
+type = "the lamp that"
+until = [{ shows = { name = "The lamp that makes your desk a set", role = "text" } }, { hides = { name = "World", role = "text" } }]
+
+[[journey.step]]
+do = "Open it"
+press = "enter"
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Open Brief"
+click = { starts = "Brief", role = "tabitem" }
+until = [{ chosen = { starts = "Brief", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Roll to the words"
+only_the_picture = "the page rolls"
+hover = { name = "Discard changes", role = "button" }
+evidence = [
+    { check = "Q953.02", expect = [{ shows = { name = "Discard changes", role = "button" } }, { query = "SELECT offer || '|' || call_to_action || '|' || link FROM ad_brief WHERE project_id = (SELECT id FROM video_project WHERE title LIKE 'The lamp%')", is = "Two for one|Get yours at the link|https://example.com/orbit-lamp" }, { field = { name = "Offer (optional)", role = "edit" }, is = "Free delivery" }, { field = { name = "Call to action", role = "edit" }, is = "Order yours today" }, { field = { name = "Link or handle (optional)", role = "edit" }, is = "example.com/desk" }] },
+]
+
+[[journey.step]]
+do = "Open Scenes"
+click = { starts = "Scenes", role = "tabitem" }
+until = [{ chosen = { starts = "Scenes", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Pick another scene"
+click = { starts = "1 · Your desk", role = "listitem" }
+until = [{ chosen = { starts = "1 · Your desk", role = "listitem" } }]
+
+[[journey.step]]
+do = "Look at the end card"
+click = { starts = "5 · Get", role = "listitem" }
+until = [{ chosen = { starts = "5 · Get", role = "listitem" } }]
+evidence = [
+    { check = "Q953.02", expect = [{ shows = { name = "Discard changes", role = "button" } }, { field = { name = "Headline", role = "edit" }, is = "One small planet" }, { field = { name = "Second line", role = "edit" }, is = "example.com/desk" }] },
+]
+
+[[journey.step]]
+do = "Open Publish"
+click = { starts = "Publish", role = "tabitem" }
+until = [{ chosen = { starts = "Publish", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Roll to the texts for the ad manager"
+only_the_picture = "the page rolls"
+hover = { name = "Headline", role = "edit" }
+evidence = [
+    { check = "Q953.02", expect = [{ shows = { name = "Discard changes", role = "button" } }, { field = { name = "Primary text", role = "edit" }, is = "Work late under your own planet." }, { field = { name = "Headline", role = "edit" }, is = "A planet for your desk" }] },
+]
+
+[[journey.step]]
+do = "Close Bardo"
+bardo = "close"
+
+[[journey.step]]
+do = "Open it again"
+bardo = "open"
+until = [{ shows = { name = "Settings", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for the ad"
+type = "the lamp that"
+until = [{ shows = { name = "The lamp that makes your desk a set", role = "text" } }, { hides = { name = "World", role = "text" } }]
+
+[[journey.step]]
+do = "Open it"
+press = "enter"
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Open Brief"
+click = { starts = "Brief", role = "tabitem" }
+until = [{ chosen = { starts = "Brief", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Roll to the words"
+only_the_picture = "the page rolls"
+hover = { name = "Discard changes", role = "button" }
+evidence = [
+    { check = "Q953.02", expect = [{ shows = { name = "Discard changes", role = "button" } }, { query = "SELECT offer || '|' || call_to_action || '|' || link FROM ad_brief WHERE project_id = (SELECT id FROM video_project WHERE title LIKE 'The lamp%')", is = "Two for one|Get yours at the link|https://example.com/orbit-lamp" }, { field = { name = "Offer (optional)", role = "edit" }, is = "Free delivery" }, { field = { name = "Call to action", role = "edit" }, is = "Order yours today" }, { field = { name = "Link or handle (optional)", role = "edit" }, is = "example.com/desk" }] },
+]
+
+[[journey.step]]
+do = "Open Scenes"
+click = { starts = "Scenes", role = "tabitem" }
+until = [{ chosen = { starts = "Scenes", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Pick another scene"
+click = { starts = "1 · Your desk", role = "listitem" }
+until = [{ chosen = { starts = "1 · Your desk", role = "listitem" } }]
+
+[[journey.step]]
+do = "Look at the end card"
+click = { starts = "5 · Get", role = "listitem" }
+until = [{ chosen = { starts = "5 · Get", role = "listitem" } }]
+evidence = [
+    { check = "Q953.02", expect = [{ shows = { name = "Discard changes", role = "button" } }, { field = { name = "Headline", role = "edit" }, is = "One small planet" }, { field = { name = "Second line", role = "edit" }, is = "example.com/desk" }] },
+]
+
+[[journey.step]]
+do = "Open Publish"
+click = { starts = "Publish", role = "tabitem" }
+until = [{ chosen = { starts = "Publish", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Roll to the texts for the ad manager"
+only_the_picture = "the page rolls"
+hover = { name = "Headline", role = "edit" }
+evidence = [
+    { check = "Q953.02", expect = [{ shows = { name = "Discard changes", role = "button" } }, { field = { name = "Primary text", role = "edit" }, is = "Work late under your own planet." }, { field = { name = "Headline", role = "edit" }, is = "A planet for your desk" }] },
+]
+
+[[journey]]
+id = "ad-words-saved"
+about = "Saves them, one press for the texts that share it"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for the ad"
+type = "the lamp that"
+until = [{ shows = { name = "The lamp that makes your desk a set", role = "text" } }, { hides = { name = "World", role = "text" } }]
+
+[[journey.step]]
+do = "Open it"
+press = "enter"
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Open Brief"
+click = { starts = "Brief", role = "tabitem" }
+until = [{ chosen = { starts = "Brief", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Save the brief's three"
+click = { name = "Save the words", role = "button" }
+until = [
+    { hides = { name = "Discard changes", role = "button" } },
+    { query = "SELECT offer || '|' || call_to_action || '|' || link FROM ad_brief WHERE project_id = (SELECT id FROM video_project WHERE title LIKE 'The lamp%')", is = "Free delivery|Order yours today|example.com/desk" },
+]
+evidence = [
+    { check = "Q953.02", expect = [{ query = "SELECT offer || '|' || call_to_action || '|' || link FROM ad_brief WHERE project_id = (SELECT id FROM video_project WHERE title LIKE 'The lamp%')", is = "Free delivery|Order yours today|example.com/desk" }] },
+]
+
+[[journey.step]]
+do = "Open Scenes"
+click = { starts = "Scenes", role = "tabitem" }
+until = [{ chosen = { starts = "Scenes", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Look at the end card"
+click = { starts = "5 · Get", role = "listitem" }
+until = [{ chosen = { starts = "5 · Get", role = "listitem" } }]
+
+[[journey.step]]
+do = "Save the card's two"
+click = { name = "Save card", role = "button" }
+until = [
+    { hides = { name = "Discard changes", role = "button" } },
+    { query = "SELECT headline || '|' || second_line FROM end_card WHERE project_id = (SELECT id FROM video_project WHERE title LIKE 'The lamp%')", is = "One small planet|example.com/desk" },
+]
+evidence = [
+    { check = "Q953.02", expect = [{ query = "SELECT headline || '|' || second_line FROM end_card WHERE project_id = (SELECT id FROM video_project WHERE title LIKE 'The lamp%')", is = "One small planet|example.com/desk" }] },
+]
+
+[[journey.step]]
+do = "Open Publish"
+click = { starts = "Publish", role = "tabitem" }
+until = [{ chosen = { starts = "Publish", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Save the ad manager's two"
+click = { name = "Save texts", role = "button" }
+until = [
+    { hides = { name = "Discard changes", role = "button" } },
+    { query = "SELECT primary_text || '|' || headline FROM ad_texts WHERE project_id = (SELECT id FROM video_project WHERE title LIKE 'The lamp%')", is = "Work late under your own planet.|A planet for your desk" },
+]
+evidence = [
+    { check = "Q953.02", expect = [{ query = "SELECT primary_text || '|' || headline FROM ad_texts WHERE project_id = (SELECT id FROM video_project WHERE title LIKE 'The lamp%')", is = "Work late under your own planet.|A planet for your desk" }] },
+]
+
+[[journey.step]]
+do = "Write one again"
+fill = { field = { name = "Headline", role = "edit" }, text = "Not this" }
+until = [{ shows = { name = "Discard changes", role = "button" } }]
+
+[[journey.step]]
+do = "Discard it"
+click = { name = "Discard changes", role = "button" }
+until = [{ hides = { name = "Discard changes", role = "button" } }]
+evidence = [
+    { check = "Q953.02", expect = [{ query = "SELECT primary_text || '|' || headline FROM ad_texts WHERE project_id = (SELECT id FROM video_project WHERE title LIKE 'The lamp%')", is = "Work late under your own planet.|A planet for your desk" }] },
+]
+
+[[journey.step]]
+do = "Close Bardo"
+bardo = "close"
+
+[[journey.step]]
+do = "Open it again"
+bardo = "open"
+until = [{ shows = { name = "Settings", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for the ad"
+type = "the lamp that"
+until = [{ shows = { name = "The lamp that makes your desk a set", role = "text" } }, { hides = { name = "World", role = "text" } }]
+
+[[journey.step]]
+do = "Open it"
+press = "enter"
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Open Brief"
+click = { starts = "Brief", role = "tabitem" }
+until = [{ chosen = { starts = "Brief", role = "tabitem" } }]
+evidence = [
+    { check = "Q953.02", expect = [{ query = "SELECT offer || '|' || call_to_action || '|' || link FROM ad_brief WHERE project_id = (SELECT id FROM video_project WHERE title LIKE 'The lamp%')", is = "Free delivery|Order yours today|example.com/desk" }] },
+]
+
+[[journey.step]]
+do = "Open Scenes"
+click = { starts = "Scenes", role = "tabitem" }
+until = [{ chosen = { starts = "Scenes", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Look at the end card"
+click = { starts = "5 · Get", role = "listitem" }
+until = [{ chosen = { starts = "5 · Get", role = "listitem" } }]
+evidence = [{ check = "Q953.02" }]
+
+[[journey.step]]
+do = "Open Publish"
+click = { starts = "Publish", role = "tabitem" }
+until = [{ chosen = { starts = "Publish", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Roll to the texts for the ad manager"
+only_the_picture = "the page rolls"
+hover = { name = "Headline", role = "edit" }
+evidence = [
+    { check = "Q953.02", expect = [{ query = "SELECT primary_text || '|' || headline FROM ad_texts WHERE project_id = (SELECT id FROM video_project WHERE title LIKE 'The lamp%')", is = "Work late under your own planet.|A planet for your desk" }] },
+]
