@@ -462,8 +462,8 @@ with the same issue numbers; `cargo test -p xtask` checks that the two match.
   is **N** now, not Tab. The lists of videos, the projects in the
   switcher, the highlights found, the colors and backgrounds to choose
   and the guide's **On this page** are reached the same way.
-- **The editor says when a clip is found media** (#535): its card and its
-  details called it a scene with no image.
+- **The editor says when a clip is found media** (#535): its card
+  showed a prompt that is not used, and its details said it had no image.
 
 ### Ads
 

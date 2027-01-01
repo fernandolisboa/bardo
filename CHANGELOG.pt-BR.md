@@ -480,8 +480,9 @@ as versões anteriores estão só no `CHANGELOG.md`.
   **N**, não Tab. As listas de vídeos, os projetos no seletor, os cortes
   encontrados, as cores e os fundos para escolher e o **Nesta página** do
   guia são alcançados do mesmo jeito.
-- **O editor diz quando um clipe é mídia encontrada** (#535): o cartão e
-  os detalhes diziam que a cena não tinha imagem.
+- **O editor diz quando um clipe é mídia encontrada** (#535): o cartão
+  mostrava um prompt que não é usado, e os detalhes diziam que a cena não
+  tinha imagem.
 
 ### Anúncios
 
