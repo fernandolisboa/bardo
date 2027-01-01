@@ -10,7 +10,7 @@ about = "Moves the window by the title bar, and maximizes and restores it in eac
 [[journey.step]]
 do = "See where the window is"
 only_the_picture = "the highlight is a picture"
-hover = { role = "window", at = [0.245, 0.02] }
+hover = { name = "Minimize", role = "button" }
 evidence = [
     { check = "S12.02", screen = true },
     { check = "S12.147", screen = true },
