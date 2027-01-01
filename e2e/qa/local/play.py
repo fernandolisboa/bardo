@@ -223,10 +223,12 @@ class Player:
         """As `Stage.Set`, with the seed kept between tries."""
         run, kept = self.run, self.options.work / "seeds"
         key = re.sub(r"[^a-z0-9]+", "-", json.dumps([run["seed"], run["prepare"]]).lower()).strip("-")[:150]
+        bare = kept / f"{self.options.home.name}-bare.tar"
+        states = max((one.stat().st_mtime for one in (REPOSITORY / "e2e/qa/states").rglob("*")), default=0)
         program = max((self.program / name).stat().st_mtime for name in ("bardo", "bardo-e2e"))
         empty(self.home)
         seed = kept / f"{self.options.home.name}-{key}.tar"
-        if not seed.exists() or seed.stat().st_mtime < program:
+        if not seed.exists() or seed.stat().st_mtime < max(program, states):
             kept.mkdir(parents=True, exist_ok=True)
             # Paths in the database are whole, so a seed is made where it is used.
             place, home = self.options.home, self.home
@@ -236,8 +238,11 @@ class Player:
             (place / "config/user-dirs.dirs").write_text('XDG_DOCUMENTS_DIR="$HOME/Documents"\nXDG_VIDEOS_DIR="$HOME/Videos"\n')
             if run["seed"] != "first-start":
                 self.command("cassettes", "pack", str(self.cassettes), *run["cassettes"])
-                if run["seed"] == "showcase":
+                if run["seed"] == "showcase" and bare.exists() and bare.stat().st_mtime > program:
+                    subprocess.run(["tar", "-xf", bare, "-C", place], check=True)
+                elif run["seed"] == "showcase":
                     self.command("seed-showcase")
+                    subprocess.run(["tar", "-cf", bare, "-C", place, "."], check=True)
                 for command in run["prepare"]:
                     self.command(*command)
             shutil.rmtree(self.cassettes, ignore_errors=True)

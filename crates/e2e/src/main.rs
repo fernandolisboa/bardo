@@ -38,6 +38,7 @@ mod media;
 mod motion_guide;
 mod sheets;
 mod shots;
+mod states;
 
 const USAGE: &str = "usage: bardo-e2e <state | save-keys | save-app-credentials | seed-channel \
                      | export-settings <file> <password> | import-settings <file> <password> \
@@ -50,7 +51,8 @@ const USAGE: &str = "usage: bardo-e2e <state | save-keys | save-app-credentials 
                      | cassettes <list | pack <out> <id>[:plays]... | check <folder>> \
                      | capture <plan | prices | rehearse | run | gate | merge> \
                      | journeys <plan <out.json> <pass> <folder>... | report <folder>> \
-                     | look <theme> <style> <language> <size> | query <sql> | held>";
+                     | look <theme> <style> <language> <size> | put <state>... \
+                     | query <sql> | held>";
 
 /// The channel and account names `seed-channel` makes, which a diagnostic
 /// export must never show.
@@ -105,6 +107,23 @@ fn main() -> anyhow::Result<()> {
         _ => None,
     };
     if let Some(out) = read {
+        println!("{}", serde_json::to_string_pretty(&out)?);
+        return Ok(());
+    }
+    // Writes the database of a closed Bardo: no Bardo opens.
+    if let ("put", names) = (command.as_str(), &args[1..])
+        && !names.is_empty()
+    {
+        let home = bardo_storage::data_home();
+        let places =
+            bardo_storage::folder_places(home, bardo_storage::default_projects_dir()?);
+        let videos = places.documents.map(|folder| folder.join(home.folder()));
+        let out = states::put(
+            &bardo_storage::default_database_path()?,
+            &videos.unwrap_or(places.old_media),
+            Path::new("."),
+            names,
+        )?;
         println!("{}", serde_json::to_string_pretty(&out)?);
         return Ok(());
     }
