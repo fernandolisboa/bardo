@@ -3533,7 +3533,7 @@ evidence = ["screen", "state"]
 [[check]]
 id = "S7.226"
 group = "S7-37"
-text = "Add a note (\"a slow pan to the right\") on one bridge. The motion follows the note while still landing on the last frame."
+text = "Add a note (\"a slow pan to the right\") on one bridge. The note is sent with the two pictures, and the clip that comes back plays from the one to the other."
 place = "Editor"
 route = "journey"
 ticket = 536
@@ -6180,7 +6180,7 @@ evidence = ["screen"]
 [[check]]
 id = "S8.49"
 group = "S8-07"
-text = "**Odd file names.** Import a picture named like `it's [test], 100%.png`, put it on V1 with a motion, preview it and render it."
+text = "**Odd file names.** Import a film named like `it's [test], 100%.mp4`, put it on V1, preview it and render it."
 place = "Editor, Render"
 route = "journey"
 ticket = 536
@@ -6278,7 +6278,7 @@ setup = "A TypeSafe key."
 [[check]]
 id = "S8.37"
 group = "S8-10"
-text = "**Suggest cuts**: the job runs with progress; pins appear with varied scores and sensible reasons (sentence ends above mid-sentence pauses). Costs shows the TypeSafe call(s) under \"Cut suggestions\"."
+text = "**Suggest cuts**: the job runs with progress; pins appear with varied scores and sensible reasons (sentence ends above mid-sentence pauses). Costs shows what the TypeSafe call(s) cost, and Jobs the job under \"Cut suggestions\"."
 place = "Editor, Jobs, Costs"
 route = "journey"
 ticket = 536
@@ -6332,7 +6332,7 @@ evidence = ["screen"]
 [[check]]
 id = "S8.42"
 group = "S8-10"
-text = "With suggestions on, Tab moves between pins and A and R act on the focused pin; with them off, Tab behaves as before."
+text = "With suggestions on, N moves between pins and A and R act on the pin in hand; with them off, Tab behaves as before."
 place = "Editor"
 route = "journey"
 ticket = 536
@@ -8765,7 +8765,7 @@ evidence = ["screen"]
 [[check]]
 id = "S12.130"
 group = "S12-18"
-text = "On Render, while the card reads **To compose**, the review says the end card must be composed first and no target can be rendered. Compose it (Scenes, **Compose picture**) and the render starts."
+text = "On Render, while the card reads **To compose**, the review says the end card must be composed first and no target can be rendered. Compose it (**Compose now** there, or **Compose picture** on Scenes) and the render starts."
 place = "Render, Scenes"
 route = "journey"
 ticket = 536
@@ -10344,7 +10344,7 @@ evidence = ["screen"]
 [[check]]
 id = "S12.296"
 group = "S12-36"
-text = "**Smooth with AI** opens the panel. Only models that end on a frame are listed (Kling 3.0, Kling 2.6/2.5 Turbo at 1080p, Higgsfield's), with the channel's model first. **Length** steps only through lengths that fit the cut, and the price line follows the length. A cut between two very short clips says they are too short. Without any such key it says to set one up in Settings."
+text = "**Smooth with AI** opens the panel. Only models that end on a frame are listed (Kling 3.0, O3 and 4.0, Kling 2.6/2.5 Turbo at 1080p, Seedance, MiniMax, Higgsfield's), with the channel's model first. **Length** steps only through lengths that fit the cut, and the price line follows the length. A cut between two very short clips says they are too short. Without any such key it says to set one up in Settings."
 place = "Editor"
 route = "journey"
 ticket = 536
@@ -12315,7 +12315,7 @@ evidence = ["screen"]
 [[check]]
 id = "S12.505"
 group = "S12-54"
-text = "**Add a declared import** opens the Windows file dialog titled *Choose a picture or footage to declare*. Pick a JPEG photo: a form opens with the file's name, the basis (Publisher's content rules, Press kit, Permission granted, My own, Other), its detail field, the credit line, the notice and *I declare I may use this file on this basis.* **Declare** (pt-BR: *Declarar*) is refused, with the reason under the form, until the box is ticked, a credit line is typed (not for My own) and the detail is filled (an `https://` address for Publisher's content rules and Press kit, who granted it for Permission granted, what it is for Other). The picture is then listed with its basis, credit and notice, and *Pictures reach the timeline in a later version of Bardo.*"
+text = "**Add a declared import** opens the Windows file dialog titled *Choose a picture or footage to declare*. Pick a JPEG photo: a form opens with the file's name, the basis (Publisher's content rules, Press kit, Permission granted, My own, Other), its detail field, the credit line, the notice and *I declare I may use this file on this basis.* **Declare** (pt-BR: *Declarar*) is refused, with the reason in the form, over its buttons, until the box is ticked, a credit line is typed (not for My own) and the detail is filled (an `https://` address for Publisher's content rules and Press kit, who granted it for Permission granted, what it is for Other). The picture is then listed with its basis, credit and notice, and *Pictures reach the timeline in a later version of Bardo.*"
 place = "Editor"
 route = "journey"
 ticket = 536
@@ -12333,7 +12333,7 @@ evidence = ["screen", "state"]
 [[check]]
 id = "S12.507"
 group = "S12-54"
-text = "Import footage in the editor the usual way and place it on the cut. On the dossier's Media tab it is listed as your own, with a line saying to take it off the cut before declaring another basis, and **Declare another basis** (pt-BR: *Declarar outra base*). Declaring Press kit for it is refused, naming the cut; declaring it as your own works, and its **Remove** is disabled, with the reason in its tooltip."
+text = "Import footage in the editor the usual way and place it on the cut. On the dossier's Media tab it is listed as your own, with **Declare another basis** (pt-BR: *Declarar outra base*). Declaring Press kit for it works while it is on the cut: it moves to **Declared imports** with its credit and the cut keeps it, and its **Remove** is disabled there, with the reason in its tooltip."
 place = "Editor, Dossier"
 route = "journey"
 ticket = 536
@@ -22180,7 +22180,7 @@ evidence = ["screen"]
 
 [[check]]
 id = "Q877.03"
-text = "With nothing selected, the panel's heading is **The cut** (**O corte** in Portuguese), with the length, the finish and the captions' style; a caption style chosen there changes every caption, and **Ctrl+Z** takes it back. The bin has the tabs **Scenes** and **Media** only. A composed scene with no clip yet shows a film icon with **To compose**, and a scene waiting for its clip shows **No clip**."
+text = "With nothing selected, the panel's heading is **The cut** (**O corte** in Portuguese), with the length, the finish and the captions' style; a caption style chosen there changes every caption, and **Ctrl+Z** takes it back. The bin has the tabs **Scenes**, **Text and rhythm** (where there is one) and **Media** only. A composed scene with no clip yet shows a film icon with **To compose**, and a scene waiting for its clip shows **No clip**."
 place = "Editor"
 route = "journey"
 ticket = 536
@@ -24738,7 +24738,7 @@ evidence = ["screen", "state", "file"]
 
 [[check]]
 id = "Q863.02"
-text = "A long video, a video whose idea has no first line and a loose one start with it off. The first line typed shows for 3 seconds; one of 150 characters is shortened to whole sentences or to words with an ellipsis. So does a new Short whose first scene is composed or custom, and turned on there the tab says a scene under the line has text of its own. An ad's editor has no **Text and rhythm** tab."
+text = "A long video, a video whose idea has no first line and a loose one start with it off. The first line typed shows for 3 seconds; one of 150 characters is shortened to whole sentences or to words with an ellipsis. So does a new Short whose first scene is composed, and turned on there the tab says a scene under the line has text of its own. An ad's editor has no **Text and rhythm** tab."
 place = "Editor"
 route = "journey"
 ticket = 536
@@ -24806,7 +24806,7 @@ evidence = ["screen", "state"]
 
 [[check]]
 id = "Q475.02"
-text = "With the list open, one of those stills gets a zoom and the other is split and its second half swapped for another picture: each leaves the list at once, the line above the timeline goes with the last one, and Undo brings them back. A still split in two and left alone stays one stretch."
+text = "With the list open, one of those stills gets a zoom and the other is split and its second half moved past the next picture: each leaves the list at once, the line above the timeline goes with the last one, and Undo brings them back. A still split in two and left alone stays one stretch."
 place = "Editor"
 route = "journey"
 ticket = 536

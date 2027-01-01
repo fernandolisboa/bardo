@@ -1,0 +1,618 @@
+about = "The note typed for an AI bridge waits for it, wherever its cut is left"
+seed = "showcase"
+window = { width = 1600, height = 960 }
+prepare = [["save-keys"], ["stage", "pacing"], ["proxies"], ["wait-jobs"]]
+cassettes = ["kling-clip"]
+every_look = false
+
+[[journey]]
+id = "note-waits"
+about = "Another cut, another video, another project and a restart leave the note where it was typed"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “The probe that never c”"
+type = "The probe that never c"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "The probe that never c" },
+    { shows = { name = "The probe that never came back", role = "text" } },
+]
+
+[[journey.step]]
+do = "Open “The probe that never came back”"
+click = { name = "The probe that never came back", role = "text" }
+until = [
+    { hides = { name = "Search or go to…", role = "edit" } },
+    { shows = { starts = "Edit · ", pt = "Edição · ", role = "tabitem" } },
+]
+
+[[journey.step]]
+do = "Open the editor"
+click = { starts = "Edit · ", pt = "Edição · ", role = "tabitem" }
+until = [
+    { shows = { name = "Review & render", role = "button" } },
+    { hides = { starts = "Publish · ", pt = "Publicação · ", role = "tabitem" } },
+]
+
+[[journey.step]]
+do = "Wait for its light copies"
+within = 90
+until = [{ hides = { starts = "Light copies ", pt = "Cópias leves ", role = "button" } }]
+
+[[journey.step]]
+do = "Select “Scene 2”"
+click = { name = "Scene 2", role = "listitem", at = [0.5, 0.5] }
+until = [{ chosen = { name = "Scene 2", role = "listitem" } }]
+
+[[journey.step]]
+do = "Press “Smooth with AI”"
+click = { name = "Smooth with AI", above = { name = "Split (S)", role = "button" }, role = "button" }
+until = [{ shows = { starts = "Make bridge", pt = "Fazer ponte", above = { name = "Split (S)", role = "button" }, role = "button" } }]
+
+[[journey.step]]
+do = "Click the note's field"
+only_the_picture = "the field has the keyboard"
+click = { name = "Note for the model (optional)", above = { name = "Split (S)", role = "button" }, role = "edit" }
+
+[[journey.step]]
+do = "Type “Slow pan to the Side, Steady”"
+type = "Slow pan to the Side, Steady"
+until = [
+    { field = { name = "Note for the model (optional)", above = { name = "Split (S)", role = "button" }, role = "edit" }, is = "Slow pan to the Side, Steady" },
+]
+evidence = [
+    { check = "Q1013.01", expect = [{ query = "SELECT count(*) FROM timeline_item WHERE project_id=(SELECT id FROM video_project WHERE title='The probe that never came back') AND track='video'", is = "6" }, { off = { name = "Undo", role = "button" } }] },
+]
+
+[[journey.step]]
+do = "Select “Scene 4”"
+click = { name = "Scene 4", role = "listitem", at = [0.5, 0.5] }
+until = [{ chosen = { name = "Scene 4", role = "listitem" } }]
+
+[[journey.step]]
+do = "Press “Smooth with AI”"
+click = { name = "Smooth with AI", above = { name = "Split (S)", role = "button" }, role = "button" }
+until = [{ shows = { starts = "Make bridge", pt = "Fazer ponte", above = { name = "Split (S)", role = "button" }, role = "button" } }]
+
+[[journey.step]]
+do = "Write “Keep the stars still”"
+fill = { field = { name = "Note for the model (optional)", above = { name = "Split (S)", role = "button" }, role = "edit" }, text = "Keep the stars still" }
+until = [
+    { field = { name = "Note for the model (optional)", above = { name = "Split (S)", role = "button" }, role = "edit" }, is = "Keep the stars still" },
+]
+evidence = [{ check = "Q1013.01" }]
+
+[[journey.step]]
+do = "Select “Scene 2”"
+click = { name = "Scene 2", role = "listitem" }
+until = [{ chosen = { name = "Scene 2", role = "listitem" } }]
+
+[[journey.step]]
+do = "Roll to the bridge"
+only_the_picture = "what the bridge says shows"
+wheel = { over = { name = "Use on every cut", above = { name = "Split (S)", role = "button" }, role = "button" }, notches = -2 }
+evidence = [
+    { check = "Q1013.01", expect = [{ hides = { starts = "Make bridge", pt = "Fazer ponte", above = { name = "Split (S)", role = "button" }, role = "button" } }] },
+]
+
+[[journey.step]]
+do = "Press “Smooth with AI”"
+click = { name = "Smooth with AI", above = { name = "Split (S)", role = "button" }, role = "button" }
+until = [
+    { shows = { starts = "Make bridge", pt = "Fazer ponte", above = { name = "Split (S)", role = "button" }, role = "button" } },
+    { field = { name = "Note for the model (optional)", above = { name = "Split (S)", role = "button" }, role = "edit" }, is = "Slow pan to the Side, Steady" },
+]
+
+[[journey.step]]
+do = "Point at its note"
+only_the_picture = "the pointer lights what it is over"
+hover = { name = "Note for the model (optional)", above = { name = "Split (S)", role = "button" }, role = "edit" }
+evidence = [
+    { check = "Q1013.01", expect = [{ field = { name = "Note for the model (optional)", above = { name = "Split (S)", role = "button" }, role = "edit" }, is = "Slow pan to the Side, Steady" }] },
+]
+
+[[journey.step]]
+do = "Back to the video"
+click = { name = "Videos", role = "button" }
+until = [{ shows = { starts = "Render · ", pt = "Render · ", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “Two stills that stand ”"
+type = "Two stills that stand "
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "Two stills that stand " },
+    { shows = { name = "Two stills that stand too long", role = "text" } },
+]
+
+[[journey.step]]
+do = "Open “Two stills that stand too long”"
+click = { name = "Two stills that stand too long", role = "text" }
+until = [
+    { hides = { name = "Search or go to…", role = "edit" } },
+    { shows = { starts = "Edit · ", pt = "Edição · ", role = "tabitem" } },
+]
+
+[[journey.step]]
+do = "Open the editor"
+click = { starts = "Edit · ", pt = "Edição · ", role = "tabitem" }
+until = [
+    { shows = { name = "Review & render", role = "button" } },
+    { hides = { starts = "Publish · ", pt = "Publicação · ", role = "tabitem" } },
+]
+
+[[journey.step]]
+do = "Back to the video"
+click = { name = "Videos", role = "button" }
+until = [{ shows = { starts = "Render · ", pt = "Render · ", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “The probe that never c”"
+type = "The probe that never c"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "The probe that never c" },
+    { shows = { name = "The probe that never came back", role = "text" } },
+]
+
+[[journey.step]]
+do = "Open “The probe that never came back”"
+click = { name = "The probe that never came back", role = "text" }
+until = [
+    { hides = { name = "Search or go to…", role = "edit" } },
+    { shows = { starts = "Edit · ", pt = "Edição · ", role = "tabitem" } },
+]
+
+[[journey.step]]
+do = "Open the editor"
+click = { starts = "Edit · ", pt = "Edição · ", role = "tabitem" }
+until = [
+    { shows = { name = "Review & render", role = "button" } },
+    { hides = { starts = "Publish · ", pt = "Publicação · ", role = "tabitem" } },
+]
+
+[[journey.step]]
+do = "Select “Scene 2”"
+click = { name = "Scene 2", role = "listitem" }
+until = [{ chosen = { name = "Scene 2", role = "listitem" } }]
+
+[[journey.step]]
+do = "Roll to the bridge"
+only_the_picture = "what the bridge says shows"
+wheel = { over = { name = "Use on every cut", above = { name = "Split (S)", role = "button" }, role = "button" }, notches = -2 }
+evidence = [
+    { check = "Q1013.01", expect = [{ hides = { starts = "Make bridge", pt = "Fazer ponte", above = { name = "Split (S)", role = "button" }, role = "button" } }] },
+]
+
+[[journey.step]]
+do = "Press “Smooth with AI”"
+click = { name = "Smooth with AI", above = { name = "Split (S)", role = "button" }, role = "button" }
+until = [
+    { shows = { starts = "Make bridge", pt = "Fazer ponte", above = { name = "Split (S)", role = "button" }, role = "button" } },
+    { field = { name = "Note for the model (optional)", above = { name = "Split (S)", role = "button" }, role = "edit" }, is = "Slow pan to the Side, Steady" },
+]
+
+[[journey.step]]
+do = "Point at its note"
+only_the_picture = "the pointer lights what it is over"
+hover = { name = "Note for the model (optional)", above = { name = "Split (S)", role = "button" }, role = "edit" }
+evidence = [
+    { check = "Q1013.01", expect = [{ field = { name = "Note for the model (optional)", above = { name = "Split (S)", role = "button" }, role = "edit" }, is = "Slow pan to the Side, Steady" }] },
+]
+
+[[journey.step]]
+do = "Go back to the video"
+click = { name = "Videos", role = "button" }
+until = [
+    { hides = { name = "Review & render", role = "button" } },
+    { shows = { starts = "Edit · ", pt = "Edição · ", role = "tabitem" } },
+]
+
+[[journey.step]]
+do = "Open the project switcher"
+click = { name = "Switch project", role = "button" }
+until = [{ shows = { name = "New project…", role = "button" } }]
+
+[[journey.step]]
+do = "Close the project"
+click = { name = "No project", role = "radiobutton" }
+until = [{ hides = { name = "New project…", role = "button" } }]
+
+[[journey.step]]
+do = "Open the project switcher again"
+click = { name = "Switch project", role = "button" }
+until = [{ shows = { name = "New project…", role = "button" } }]
+
+[[journey.step]]
+do = "Open Archives"
+click = { name = "Archives", role = "radiobutton" }
+until = [{ hides = { name = "New project…", role = "button" } }]
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “The probe that never c”"
+type = "The probe that never c"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "The probe that never c" },
+    { shows = { name = "The probe that never came back", role = "text" } },
+]
+
+[[journey.step]]
+do = "Open “The probe that never came back”"
+click = { name = "The probe that never came back", role = "text" }
+until = [
+    { hides = { name = "Search or go to…", role = "edit" } },
+    { shows = { starts = "Edit · ", pt = "Edição · ", role = "tabitem" } },
+]
+
+[[journey.step]]
+do = "Open the editor"
+click = { starts = "Edit · ", pt = "Edição · ", role = "tabitem" }
+until = [
+    { shows = { name = "Review & render", role = "button" } },
+    { hides = { starts = "Publish · ", pt = "Publicação · ", role = "tabitem" } },
+]
+
+[[journey.step]]
+do = "Select “Scene 2”"
+click = { name = "Scene 2", role = "listitem" }
+until = [{ chosen = { name = "Scene 2", role = "listitem" } }]
+
+[[journey.step]]
+do = "Roll to the bridge"
+only_the_picture = "what the bridge says shows"
+wheel = { over = { name = "Use on every cut", above = { name = "Split (S)", role = "button" }, role = "button" }, notches = -2 }
+evidence = [
+    { check = "Q1013.01", expect = [{ hides = { starts = "Make bridge", pt = "Fazer ponte", above = { name = "Split (S)", role = "button" }, role = "button" } }] },
+]
+
+[[journey.step]]
+do = "Close Bardo"
+bardo = "close"
+until = [{ closed = true }]
+
+[[journey.step]]
+do = "Open Bardo"
+bardo = "open"
+until = [{ shows = { name = "Overview", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “The probe that never c”"
+type = "The probe that never c"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "The probe that never c" },
+    { shows = { name = "The probe that never came back", role = "text" } },
+]
+
+[[journey.step]]
+do = "Open “The probe that never came back”"
+click = { name = "The probe that never came back", role = "text" }
+until = [
+    { hides = { name = "Search or go to…", role = "edit" } },
+    { shows = { starts = "Edit · ", pt = "Edição · ", role = "tabitem" } },
+]
+
+[[journey.step]]
+do = "Open the editor"
+click = { starts = "Edit · ", pt = "Edição · ", role = "tabitem" }
+until = [
+    { shows = { name = "Review & render", role = "button" } },
+    { hides = { starts = "Publish · ", pt = "Publicação · ", role = "tabitem" } },
+]
+
+[[journey.step]]
+do = "Select “Scene 2”"
+click = { name = "Scene 2", role = "listitem" }
+until = [{ chosen = { name = "Scene 2", role = "listitem" } }]
+
+[[journey.step]]
+do = "Roll to the bridge"
+only_the_picture = "what the bridge says shows"
+wheel = { over = { name = "Use on every cut", above = { name = "Split (S)", role = "button" }, role = "button" }, notches = -2 }
+evidence = [
+    { check = "Q1013.01", expect = [{ hides = { starts = "Make bridge", pt = "Fazer ponte", above = { name = "Split (S)", role = "button" }, role = "button" } }] },
+]
+
+[[journey.step]]
+do = "Press “Smooth with AI”"
+click = { name = "Smooth with AI", above = { name = "Split (S)", role = "button" }, role = "button" }
+until = [
+    { shows = { starts = "Make bridge", pt = "Fazer ponte", above = { name = "Split (S)", role = "button" }, role = "button" } },
+    { field = { name = "Note for the model (optional)", above = { name = "Split (S)", role = "button" }, role = "edit" }, is = "Slow pan to the Side, Steady" },
+]
+
+[[journey.step]]
+do = "Point at its note"
+only_the_picture = "the pointer lights what it is over"
+hover = { name = "Note for the model (optional)", above = { name = "Split (S)", role = "button" }, role = "edit" }
+evidence = [
+    { check = "Q1013.01", expect = [{ field = { name = "Note for the model (optional)", above = { name = "Split (S)", role = "button" }, role = "edit" }, is = "Slow pan to the Side, Steady" }] },
+]
+
+[[journey.step]]
+do = "Cancel it"
+click = { name = "Cancel", above = { name = "Split (S)", role = "button" }, role = "button", nth = 1 }
+until = [{ hides = { starts = "Make bridge", pt = "Fazer ponte", above = { name = "Split (S)", role = "button" }, role = "button" } }]
+
+[[journey.step]]
+do = "Press “Smooth with AI”"
+click = { name = "Smooth with AI", above = { name = "Split (S)", role = "button" }, role = "button" }
+until = [
+    { shows = { starts = "Make bridge", pt = "Fazer ponte", above = { name = "Split (S)", role = "button" }, role = "button" } },
+    { field = { name = "Note for the model (optional)", above = { name = "Split (S)", role = "button" }, role = "edit" }, is = "" },
+]
+
+[[journey.step]]
+do = "Point at its note"
+only_the_picture = "the pointer lights what it is over"
+hover = { name = "Note for the model (optional)", above = { name = "Split (S)", role = "button" }, role = "edit" }
+evidence = [
+    { check = "Q1013.01", expect = [{ field = { name = "Note for the model (optional)", above = { name = "Split (S)", role = "button" }, role = "edit" }, is = "" }] },
+]
+
+[[journey.step]]
+do = "Pick Kling 2.5 Turbo"
+click = { name = "Kling 2.5 Turbo 1080p", above = { name = "Split (S)", role = "button" }, role = "radiobutton" }
+until = [{ chosen = { name = "Kling 2.5 Turbo 1080p", above = { name = "Split (S)", role = "button" }, role = "radiobutton" } }]
+
+[[journey.step]]
+do = "Write “Slow pan to the Side, Steady”"
+fill = { field = { name = "Note for the model (optional)", above = { name = "Split (S)", role = "button" }, role = "edit" }, text = "Slow pan to the Side, Steady" }
+until = [
+    { field = { name = "Note for the model (optional)", above = { name = "Split (S)", role = "button" }, role = "edit" }, is = "Slow pan to the Side, Steady" },
+]
+
+[[journey.step]]
+do = "Press “Make bridge”"
+click = { starts = "Make bridge", pt = "Fazer ponte", above = { name = "Split (S)", role = "button" }, role = "button" }
+until = [{ shows = { name = "Continue anyway", above = { name = "Split (S)", role = "button" }, role = "button" } }]
+
+[[journey.step]]
+do = "Say yes"
+click = { name = "Continue anyway", above = { name = "Split (S)", role = "button" }, role = "button" }
+until = [{ hides = { starts = "Make bridge", pt = "Fazer ponte", above = { name = "Split (S)", role = "button" }, role = "button" } }]
+
+[[journey.step]]
+do = "Wait for the bridge"
+within = 60
+until = [{ query = "SELECT state FROM job WHERE kind='bridge_clip' ORDER BY rowid DESC LIMIT 1", is = "done" }]
+evidence = [
+    { check = "Q1013.01", expect = [{ query = "SELECT note FROM bridge ORDER BY asked_at DESC LIMIT 1", is = "Slow pan to the Side, Steady" }, { asked = "kling-clip", times = 1 }] },
+]
+
+[[journey.step]]
+do = "Roll to what became of it"
+only_the_picture = "what the bridge says shows"
+wheel = { over = { name = "Use on every cut", above = { name = "Split (S)", role = "button" }, role = "button" }, notches = -2 }
+evidence = [{ check = "Q1013.01" }]
+
+[[journey]]
+id = "note-left"
+about = "The clip after the cut goes: the note stands over the timeline until the cut is back or it is discarded"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “The probe that never c”"
+type = "The probe that never c"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "The probe that never c" },
+    { shows = { name = "The probe that never came back", role = "text" } },
+]
+
+[[journey.step]]
+do = "Open “The probe that never came back”"
+click = { name = "The probe that never came back", role = "text" }
+until = [
+    { hides = { name = "Search or go to…", role = "edit" } },
+    { shows = { starts = "Edit · ", pt = "Edição · ", role = "tabitem" } },
+]
+
+[[journey.step]]
+do = "Open the editor"
+click = { starts = "Edit · ", pt = "Edição · ", role = "tabitem" }
+until = [
+    { shows = { name = "Review & render", role = "button" } },
+    { hides = { starts = "Publish · ", pt = "Publicação · ", role = "tabitem" } },
+]
+
+[[journey.step]]
+do = "Select “Scene 4”"
+click = { name = "Scene 4", role = "listitem" }
+until = [{ chosen = { name = "Scene 4", role = "listitem" } }]
+
+[[journey.step]]
+do = "Roll to the bridge"
+only_the_picture = "what the bridge says shows"
+wheel = { over = { name = "Use on every cut", above = { name = "Split (S)", role = "button" }, role = "button" }, notches = -2 }
+evidence = [{ check = "Q1013.01" }]
+
+[[journey.step]]
+do = "Press “Smooth with AI”"
+click = { name = "Smooth with AI", above = { name = "Split (S)", role = "button" }, role = "button" }
+until = [
+    { shows = { starts = "Make bridge", pt = "Fazer ponte", above = { name = "Split (S)", role = "button" }, role = "button" } },
+    { field = { name = "Note for the model (optional)", above = { name = "Split (S)", role = "button" }, role = "edit" }, is = "Keep the stars still" },
+]
+
+[[journey.step]]
+do = "Write “Start on the antenna and let the camera ”"
+fill = { field = { name = "Note for the model (optional)", above = { name = "Split (S)", role = "button" }, role = "edit" }, text = "Start on the antenna and let the camera drift to the right, slowly, as if it floated with the probe. Keep the sky dark and the stars small and still. The planet comes in from the left edge, soft at first, and its ring catches the light only at the very end. Nothing else moves: no lens flare, no dust, no text. End exactly on the next picture, with the horizon level and the probe in the middle. Hold it there." }
+until = [
+    { field = { name = "Note for the model (optional)", above = { name = "Split (S)", role = "button" }, role = "edit" }, is = "Start on the antenna and let the camera drift to the right, slowly, as if it floated with the probe. Keep the sky dark and the stars small and still. The planet comes in from the left edge, soft at first, and its ring catches the light only at the very end. Nothing else moves: no lens flare, no dust, no text. End exactly on the next picture, with the horizon level and the probe in the middle. Hold it there." },
+]
+
+[[journey.step]]
+do = "Put the keyboard on the clip"
+only_the_picture = "the clip has the keyboard"
+click = { name = "Scene 4", role = "listitem", at = [0.7, 0.5] }
+
+[[journey.step]]
+do = "Delete the clip"
+press = "delete"
+until = [
+    { query = "SELECT count(*) FROM timeline_item WHERE project_id=(SELECT id FROM video_project WHERE title='The probe that never came back') AND track='video'", is = "5" },
+    { hides = { starts = "Make bridge", pt = "Fazer ponte", above = { name = "Split (S)", role = "button" }, role = "button" } },
+    { shows = { name = "Copy", role = "button" } },
+]
+evidence = [
+    { check = "Q1013.02", expect = [{ hides = { starts = "Make bridge", pt = "Fazer ponte", above = { name = "Split (S)", role = "button" }, role = "button" } }, { shows = { name = "Copy", role = "button" } }] },
+]
+
+[[journey.step]]
+do = "Copy the note"
+click = { name = "Copy", role = "button" }
+until = [{ shows = { name = "Copied", role = "button" } }]
+evidence = [{ check = "Q1013.02", expect = [{ shows = { name = "Copied", role = "button" } }] }]
+
+[[journey.step]]
+do = "Bring the clip back"
+press = "ctrl+z"
+until = [
+    { query = "SELECT count(*) FROM timeline_item WHERE project_id=(SELECT id FROM video_project WHERE title='The probe that never came back') AND track='video'", is = "6" },
+    { hides = { name = "Copy", role = "button" } },
+]
+evidence = [{ check = "Q1013.02", expect = [{ hides = { name = "Copy", role = "button" } }] }]
+
+[[journey.step]]
+do = "Select “Scene 4”"
+click = { name = "Scene 4", role = "listitem" }
+until = [{ chosen = { name = "Scene 4", role = "listitem" } }]
+
+[[journey.step]]
+do = "Roll to the bridge"
+only_the_picture = "what the bridge says shows"
+wheel = { over = { name = "Use on every cut", above = { name = "Split (S)", role = "button" }, role = "button" }, notches = -2 }
+
+[[journey.step]]
+do = "Press “Smooth with AI”"
+click = { name = "Smooth with AI", above = { name = "Split (S)", role = "button" }, role = "button" }
+until = [
+    { shows = { starts = "Make bridge", pt = "Fazer ponte", above = { name = "Split (S)", role = "button" }, role = "button" } },
+    { field = { name = "Note for the model (optional)", above = { name = "Split (S)", role = "button" }, role = "edit" }, is = "Start on the antenna and let the camera drift to the right, slowly, as if it floated with the probe. Keep the sky dark and the stars small and still. The planet comes in from the left edge, soft at first, and its ring catches the light only at the very end. Nothing else moves: no lens flare, no dust, no text. End exactly on the next picture, with the horizon level and the probe in the middle. Hold it there." },
+]
+
+[[journey.step]]
+do = "Point at its note"
+only_the_picture = "the pointer lights what it is over"
+hover = { name = "Note for the model (optional)", above = { name = "Split (S)", role = "button" }, role = "edit" }
+evidence = [
+    { check = "Q1013.02", expect = [{ field = { name = "Note for the model (optional)", above = { name = "Split (S)", role = "button" }, role = "edit" }, is = "Start on the antenna and let the camera drift to the right, slowly, as if it floated with the probe. Keep the sky dark and the stars small and still. The planet comes in from the left edge, soft at first, and its ring catches the light only at the very end. Nothing else moves: no lens flare, no dust, no text. End exactly on the next picture, with the horizon level and the probe in the middle. Hold it there." }] },
+]
+
+[[journey.step]]
+do = "Empty the note"
+fill = { field = { name = "Note for the model (optional)", above = { name = "Split (S)", role = "button" }, role = "edit" }, text = "" }
+until = [{ field = { name = "Note for the model (optional)", above = { name = "Split (S)", role = "button" }, role = "edit" }, is = "" }]
+
+[[journey.step]]
+do = "Paste what was copied"
+press = "ctrl+v"
+until = [
+    { field = { name = "Note for the model (optional)", above = { name = "Split (S)", role = "button" }, role = "edit" }, is = "Start on the antenna and let the camera drift to the right, slowly, as if it floated with the probe. Keep the sky dark and the stars small and still. The planet comes in from the left edge, soft at first, and its ring catches the light only at the very end. Nothing else moves: no lens flare, no dust, no text. End exactly on the next picture, with the horizon level and the probe in the middle. Hold it there." },
+]
+evidence = [
+    { check = "Q1013.02", expect = [{ field = { name = "Note for the model (optional)", above = { name = "Split (S)", role = "button" }, role = "edit" }, is = "Start on the antenna and let the camera drift to the right, slowly, as if it floated with the probe. Keep the sky dark and the stars small and still. The planet comes in from the left edge, soft at first, and its ring catches the light only at the very end. Nothing else moves: no lens flare, no dust, no text. End exactly on the next picture, with the horizon level and the probe in the middle. Hold it there." }] },
+]
+
+[[journey.step]]
+do = "Put the keyboard on an earlier clip"
+click = { name = "Scene 1", role = "listitem" }
+until = [{ chosen = { name = "Scene 1", role = "listitem" } }]
+
+[[journey.step]]
+do = "Delete it"
+press = "delete"
+until = [
+    { query = "SELECT count(*) FROM timeline_item WHERE project_id=(SELECT id FROM video_project WHERE title='The probe that never came back') AND track='video'", is = "5" },
+]
+evidence = [{ check = "Q1013.02", expect = [{ hides = { name = "Copy", role = "button" } }] }]
+
+[[journey.step]]
+do = "Select “Scene 4”"
+click = { name = "Scene 4", role = "listitem" }
+until = [{ chosen = { name = "Scene 4", role = "listitem" } }]
+
+[[journey.step]]
+do = "Roll to the bridge"
+only_the_picture = "what the bridge says shows"
+wheel = { over = { name = "Use on every cut", above = { name = "Split (S)", role = "button" }, role = "button" }, notches = -2 }
+
+[[journey.step]]
+do = "Point at its note, still open"
+only_the_picture = "the field is pointed at"
+hover = { name = "Note for the model (optional)", above = { name = "Split (S)", role = "button" }, role = "edit" }
+evidence = [
+    { check = "Q1013.02", expect = [{ field = { name = "Note for the model (optional)", above = { name = "Split (S)", role = "button" }, role = "edit" }, is = "Start on the antenna and let the camera drift to the right, slowly, as if it floated with the probe. Keep the sky dark and the stars small and still. The planet comes in from the left edge, soft at first, and its ring catches the light only at the very end. Nothing else moves: no lens flare, no dust, no text. End exactly on the next picture, with the horizon level and the probe in the middle. Hold it there." }] },
+]
+
+[[journey.step]]
+do = "Put the keyboard on its clip"
+only_the_picture = "the clip has the keyboard"
+click = { name = "Scene 4", role = "listitem", at = [0.7, 0.5] }
+
+[[journey.step]]
+do = "Delete the clip"
+press = "delete"
+until = [
+    { query = "SELECT count(*) FROM timeline_item WHERE project_id=(SELECT id FROM video_project WHERE title='The probe that never came back') AND track='video'", is = "4" },
+    { shows = { name = "Copy", role = "button" } },
+]
+
+[[journey.step]]
+do = "Discard the note"
+click = { name = "Discard", role = "button" }
+until = [{ hides = { name = "Copy", role = "button" } }]
+evidence = [{ check = "Q1013.02", expect = [{ hides = { name = "Copy", role = "button" } }] }]
+
+[[journey.step]]
+do = "Bring the clip back"
+press = "ctrl+z"
+until = [
+    { query = "SELECT count(*) FROM timeline_item WHERE project_id=(SELECT id FROM video_project WHERE title='The probe that never came back') AND track='video'", is = "5" },
+]
+
+[[journey.step]]
+do = "Select “Scene 4”"
+click = { name = "Scene 4", role = "listitem", at = [0.5, 0.5] }
+until = [{ chosen = { name = "Scene 4", role = "listitem" } }]
+
+[[journey.step]]
+do = "Press “Smooth with AI”"
+click = { name = "Smooth with AI", above = { name = "Split (S)", role = "button" }, role = "button" }
+until = [
+    { shows = { starts = "Make bridge", pt = "Fazer ponte", above = { name = "Split (S)", role = "button" }, role = "button" } },
+    { field = { name = "Note for the model (optional)", above = { name = "Split (S)", role = "button" }, role = "edit" }, is = "" },
+]
+
+[[journey.step]]
+do = "Point at its note"
+only_the_picture = "the pointer lights what it is over"
+hover = { name = "Note for the model (optional)", above = { name = "Split (S)", role = "button" }, role = "edit" }
+evidence = [
+    { check = "Q1013.02", expect = [{ field = { name = "Note for the model (optional)", above = { name = "Split (S)", role = "button" }, role = "edit" }, is = "" }] },
+]

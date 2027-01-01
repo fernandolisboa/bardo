@@ -409,6 +409,11 @@ until = [
 ]
 
 [[journey.step]]
+do = "Open its Render"
+click = { starts = "Render · ", pt = "Render · ", role = "tabitem" }
+until = [{ chosen = { starts = "Render · ", pt = "Render · ", role = "tabitem" } }]
+
+[[journey.step]]
 do = "Wait for its check"
 within = 60
 until = [{ shows = { name = "Check again", role = "button" } }]
@@ -494,6 +499,11 @@ until = [
     { hides = { name = "Search or go to…", role = "edit" } },
     { shows = { starts = "Edit · ", pt = "Edição · ", role = "tabitem" } },
 ]
+
+[[journey.step]]
+do = "Open its Render"
+click = { starts = "Render · ", pt = "Render · ", role = "tabitem" }
+until = [{ chosen = { starts = "Render · ", pt = "Render · ", role = "tabitem" } }]
 
 [[journey.step]]
 do = "Wait for its check"

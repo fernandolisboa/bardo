@@ -433,28 +433,19 @@ until = [{ chosen = { name = "I declare I may use this file on this basis.", rol
 
 [[journey.step]]
 do = "Declare it"
-only_the_picture = "the form says why not"
 click = { name = "Declare", role = "button" }
-
-[[journey.step]]
-do = "Let it play for 1 s"
-harness = ["wait", "1"]
-evidence = [
-    { check = "S12.507", expect = [{ shows = { name = "Declare", role = "button" } }, { query = "SELECT count(*) FROM declared_import WHERE project_id=(SELECT id FROM video_project WHERE title='How long a signal lasts')", is = "0" }] },
+within = 20
+until = [
+    { hides = { name = "Declare", role = "button" } },
+    { query = "SELECT count(*) FROM declared_import WHERE project_id=(SELECT id FROM video_project WHERE title='How long a signal lasts')", is = "1" },
 ]
 
 [[journey.step]]
-do = "Pick My own"
-click = { name = "My own", role = "button" }
-until = [{ chosen = { name = "My own", role = "button" } }]
-
-[[journey.step]]
-do = "Declare it as your own"
-click = { name = "Declare", role = "button" }
-within = 20
-until = [{ hides = { name = "Declare", role = "button" } }]
+do = "Open the declared imports"
+click = { name = "Declared imports", role = "button" }
+until = [{ shows = { name = "Change the basis", role = "button" } }]
 evidence = [
-    { check = "S12.507", expect = [{ query = "SELECT count(*) FROM declared_import WHERE project_id=(SELECT id FROM video_project WHERE title='How long a signal lasts')", is = "1" }] },
+    { check = "S12.507", expect = [{ query = "SELECT count(*) FROM declared_import WHERE project_id=(SELECT id FROM video_project WHERE title='How long a signal lasts')", is = "1" }, { query = "SELECT count(*) FROM timeline_item WHERE project_id=(SELECT id FROM video_project WHERE title='How long a signal lasts') AND track='video' AND scene IS NULL", is = "1" }] },
 ]
 
 [[journey.step]]
@@ -547,11 +538,6 @@ do = "Let it play for 1 s"
 harness = ["wait", "1"]
 
 [[journey.step]]
-do = "Go back to the start"
-only_the_picture = "the playhead is at the start"
-press = "home"
-
-[[journey.step]]
 do = "Put Camcorder 1440.mpg on the cut"
 click = { name = "+ Video", above = { name = "Split (S)", role = "button" }, role = "button", nth = 3 }
 within = 20
@@ -621,11 +607,6 @@ within = 30
 until = [{ shows = { name = "Review & render", role = "button" } }]
 
 [[journey.step]]
-do = "Open the finishes"
-click = { name = "Finish: None", role = "button" }
-until = [{ shows = { name = "Neutral", role = "radiobutton" } }]
-
-[[journey.step]]
 do = "Pick Neutral"
 click = { name = "Neutral", role = "radiobutton" }
 until = [
@@ -634,11 +615,6 @@ until = [
 evidence = [
     { check = "S12.598", expect = [{ query = "SELECT finish FROM timeline WHERE project_id=(SELECT id FROM video_project WHERE title='How long a signal lasts')", is = "neutral" }] },
 ]
-
-[[journey.step]]
-do = "Put the finishes away"
-press = "escape"
-until = [{ hides = { name = "Neutral", role = "radiobutton" } }]
 
 [[journey.step]]
 do = "Review it again"

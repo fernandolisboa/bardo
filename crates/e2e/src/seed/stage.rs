@@ -797,7 +797,7 @@ impl Stage<'_> {
 
     /// Files to import: two large films, a picture whose name has quotes,
     /// brackets and a percent sign, an interlaced film, one whose pixels are
-    /// not square, and a photo.
+    /// not square, music of a minute, and a photo.
     fn films(&mut self) -> anyhow::Result<Value> {
         let dir = self.scratch("films")?;
         let [picture, sound] = flash_and_clap(20, "1280x720", 30);
@@ -845,6 +845,12 @@ impl Stage<'_> {
                 "-shortest",
             ],
             &dir.join("it's [test], 100%.mp4"),
+        )?;
+        // Music longer than any cut of the showcase's.
+        self.make(
+            &["aevalsrc='0.3*sin(2*PI*220*t)*(0.6+0.4*sin(2*PI*t))':s=48000:d=60"],
+            &[],
+            &dir.join("Long bed.wav"),
         )?;
         // Fifty fields a second, two in each frame: what moves is combed.
         self.make(
@@ -1500,7 +1506,8 @@ impl Stage<'_> {
                     basis: BasisKind::Permission,
                     detail: "The archive".into(),
                     credit_line: "Footage: The National Archive of Early Space Flight, \
-                                  Collection of the Far Antennas, Reel 1968-114, restored in 2021"
+                                  Collection of the Far Antennas, Reel 1968-114, restored frame by \
+                                  frame in 2021 from the only print that is left"
                         .into(),
                     notice: String::new(),
                     confirmed: true,

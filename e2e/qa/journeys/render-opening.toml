@@ -242,11 +242,6 @@ until = [
 ]
 
 [[journey.step]]
-do = "Tick Kick"
-click = { name = "Kick · File", role = "checkbox" }
-until = [{ chosen = { name = "Kick · File", role = "checkbox" } }]
-
-[[journey.step]]
 do = "Untick YouTube"
 click = { name = "YouTube · spacearchives", role = "checkbox" }
 until = [{ hides = { name = "Render (5)", role = "button" } }]
@@ -310,11 +305,6 @@ until = [
     { shows = { name = "Check again", role = "button" } },
     { hides = { name = "Review & render", role = "button" } },
 ]
-
-[[journey.step]]
-do = "Tick Kick"
-click = { name = "Kick · File", role = "checkbox" }
-until = [{ chosen = { name = "Kick · File", role = "checkbox" } }]
 
 [[journey.step]]
 do = "Untick YouTube"
