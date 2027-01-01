@@ -15,6 +15,13 @@
 //! its quality after a slash, as `gpt-image-2.6-sunburst/high`; the model
 //! OpenAI is asked for is the part before it.
 //!
+//! A figure with nothing behind it (#828, ADR-0072) is the same request
+//! with `background: transparent`, at the size of a pose. [`MODELS`] says
+//! in `figures` which entries are offered for one.
+//!
+//! OpenAI keeps an edit sent as JSON for 30 days unless told not to, so
+//! every edit carries `store: false` (read on 2027-01-01).
+//!
 //! A paid request is sent once (ADR-0030): it goes again only after an
 //! answer that says OpenAI started nothing and to come back shortly, never
 //! after a used-up credit or spend limit, which more waiting does not lift.
@@ -26,9 +33,9 @@
 use std::time::Duration;
 
 use bardo_domain::{
-    ApiKey, GeneratedImage, ImageFormat, ImageGenerator, ImageModel, ImageModelRef, ImageRequest,
-    ImageShape, Metered, ModelName, Provider, ProviderFailure, ProviderFailureKind, ReferenceImage,
-    model_takes,
+    ApiKey, FigureRequest, Figures, GeneratedImage, ImageFormat, ImageGenerator, ImageModel,
+    ImageModelRef, ImageRequest, ImageShape, Metered, ModelName, POSE_SIZE, Provider,
+    ProviderFailure, ProviderFailureKind, ReferenceImage, draws_figure, model_takes,
 };
 use base64::Engine as _;
 use serde_json::{Value, json};
@@ -66,9 +73,14 @@ pub struct OpenAiImageModel {
     /// How people call it: family, version, variant.
     pub name: (&'static str, &'static str, &'static str),
     pub max_references: usize,
+    /// Whether it is offered for the poses of a character, and what is
+    /// known of it there. `None` takes it out of the choice.
+    pub figures: Option<Figures>,
 }
 
-/// The catalog, OpenAI's default first (read on 2026-12-13).
+/// The catalog, OpenAI's default first (read on 2026-12-13). Poses are
+/// offered at standard quality alone: fine costs a fifth more, and only a
+/// comparison can say that it is worth it.
 pub const MODELS: [OpenAiImageModel; 4] = [
     OpenAiImageModel {
         id: "gpt-image-2.6-sunburst/medium",
@@ -76,6 +88,7 @@ pub const MODELS: [OpenAiImageModel; 4] = [
         quality: STANDARD,
         name: ("GPT Image", "2.6 Sunburst", "Standard"),
         max_references: MAX_REFERENCES,
+        figures: Some(Figures::NotCompared),
     },
     OpenAiImageModel {
         id: "gpt-image-2.6-sunburst/high",
@@ -83,6 +96,7 @@ pub const MODELS: [OpenAiImageModel; 4] = [
         quality: FINE,
         name: ("GPT Image", "2.6 Sunburst", "Fine"),
         max_references: MAX_REFERENCES,
+        figures: None,
     },
     OpenAiImageModel {
         id: "gpt-image-2.6-flare/medium",
@@ -90,6 +104,7 @@ pub const MODELS: [OpenAiImageModel; 4] = [
         quality: STANDARD,
         name: ("GPT Image", "2.6 Flare", "Standard"),
         max_references: MAX_REFERENCES,
+        figures: Some(Figures::NotCompared),
     },
     OpenAiImageModel {
         id: "gpt-image-2.6-flare/high",
@@ -97,6 +112,7 @@ pub const MODELS: [OpenAiImageModel; 4] = [
         quality: FINE,
         name: ("GPT Image", "2.6 Flare", "Fine"),
         max_references: MAX_REFERENCES,
+        figures: None,
     },
 ];
 
@@ -116,8 +132,7 @@ pub fn image_models() -> Vec<ImageModel> {
             id: ImageModelRef::new(Provider::OpenAi, entry.id).expect("catalog models are valid"),
             name: entry.name(),
             max_references: entry.max_references,
-            // Never tried at holding a character (#828).
-            see_through: false,
+            figures: entry.figures,
         })
         .collect()
 }
@@ -151,13 +166,12 @@ fn unexpected(detail: impl Into<String>) -> ProviderFailure {
 /// The prompt with, when references go with it, the line that ties each
 /// picture to the number the prompt calls it by: OpenAI takes the pictures
 /// as a list and no text between them.
-fn prompt(request: &ImageRequest) -> String {
-    match request.references.len() {
-        0 => request.prompt.clone(),
-        1 => format!("{}\n\nThe attached picture is Reference 1.", request.prompt),
+fn numbered(prompt: &str, references: usize) -> String {
+    match references {
+        0 => prompt.to_owned(),
+        1 => format!("{prompt}\n\nThe attached picture is Reference 1."),
         count => format!(
-            "{}\n\nThe {count} attached pictures are Reference 1 to Reference {count}, in that order.",
-            request.prompt
+            "{prompt}\n\nThe {count} attached pictures are Reference 1 to Reference {count}, in that order."
         ),
     }
 }
@@ -176,19 +190,48 @@ fn data_url(reference: &ReferenceImage) -> String {
 pub fn image_request(key: &ApiKey, request: &ImageRequest) -> Result<HttpRequest, ProviderFailure> {
     model_takes(&image_models(), request)?;
     let entry = model(&request.model).expect("model_takes found it in the catalog");
-    let mut body = json!({
+    let body = json!({
         "model": entry.model,
-        "prompt": prompt(request),
+        "prompt": numbered(&request.prompt, request.references.len()),
         "size": size(request.shape),
         "quality": entry.quality,
         "n": 1,
         "output_format": "png",
     });
-    let url = if request.references.is_empty() {
+    posted(key, body, &request.references)
+}
+
+/// The request that draws `request` with `entry`: the prompt as it is,
+/// since a pose's prompt calls what it is drawn from "the attached
+/// picture".
+pub fn figure_request(
+    key: &ApiKey,
+    request: &FigureRequest,
+    entry: OpenAiImageModel,
+) -> Result<HttpRequest, ProviderFailure> {
+    let (width, height) = POSE_SIZE;
+    let body = json!({
+        "model": entry.model,
+        "prompt": request.prompt,
+        "size": format!("{width}x{height}"),
+        "quality": entry.quality,
+        "background": "transparent",
+        "n": 1,
+        "output_format": "png",
+    });
+    posted(key, body, &request.references)
+}
+
+/// `body` sent as a generation, or as an edit when `references` go with it.
+fn posted(
+    key: &ApiKey,
+    mut body: Value,
+    references: &[ReferenceImage],
+) -> Result<HttpRequest, ProviderFailure> {
+    let url = if references.is_empty() {
         GENERATIONS_URL
     } else {
-        let images = request
-            .references
+        let images = references
             .iter()
             .enumerate()
             .map(|(index, reference)| {
@@ -203,6 +246,7 @@ pub fn image_request(key: &ApiKey, request: &ImageRequest) -> Result<HttpRequest
             })
             .collect::<Result<Vec<_>, _>>()?;
         body["images"] = Value::Array(images);
+        body["store"] = Value::Bool(false);
         EDITS_URL
     };
     Ok(HttpRequest::post_json(url, body.to_string())
@@ -317,6 +361,15 @@ impl<T: Transport> ImageGenerator for OpenAiImages<T> {
     ) -> Result<GeneratedImage, ProviderFailure> {
         self.draw(key, request)
     }
+
+    fn draw_figure(
+        &self,
+        key: &ApiKey,
+        request: &FigureRequest,
+    ) -> Result<GeneratedImage, ProviderFailure> {
+        draws_figure(&image_models(), request)?;
+        self.figure(key, request)
+    }
 }
 
 /// Draws pictures with OpenAI over HTTPS.
@@ -372,11 +425,27 @@ impl<T: Transport> OpenAiImages<T> {
         request: &ImageRequest,
     ) -> Result<GeneratedImage, ProviderFailure> {
         let http = image_request(key, request)?;
-        let response = self.send(&http)?;
+        let asked = model(&request.model).map_or(request.model.as_str(), |entry| entry.model);
+        self.picture(&http, asked)
+    }
+
+    /// Draws a figure. A moderation refusal is not sent again: OpenAI says not to retry one
+    /// without changing the request.
+    fn figure(
+        &self,
+        key: &ApiKey,
+        request: &FigureRequest,
+    ) -> Result<GeneratedImage, ProviderFailure> {
+        let entry = model(&request.model)
+            .ok_or_else(|| not_allowed(format!("{} is not in the catalog", request.model)))?;
+        self.picture(&figure_request(key, request, entry)?, entry.model)
+    }
+
+    fn picture(&self, http: &HttpRequest, asked: &str) -> Result<GeneratedImage, ProviderFailure> {
+        let response = self.send(http)?;
         if !(200..=299).contains(&response.status) {
             return Err(failure(&response));
         }
-        let asked = model(&request.model).map_or(request.model.as_str(), |entry| entry.model);
         parse_image(&response, asked)
     }
 

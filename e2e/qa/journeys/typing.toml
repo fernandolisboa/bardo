@@ -23,8 +23,8 @@ until = [{ chosen = { starts = "Scenes · ", pt = "Cenas · ", role = "tabitem" 
 
 [[journey.step]]
 do = "Point at a button held back"
-only_the_picture = "a tooltip is a picture"
 hover = { name = "Run ahead…", role = "button" }
+until = [{ shows = { role = "tooltip" } }]
 evidence = [{ check = "S12.665" }]
 
 [[journey.step]]

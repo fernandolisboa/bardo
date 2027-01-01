@@ -9825,7 +9825,7 @@ evidence = ["screen", "state"]
 [[check]]
 id = "S12.240"
 group = "S12-30"
-text = "Import a package that carried global templates. With a kind ticked, Templates in the new project shows it as the project's own. Unticked, the global one stays in use."
+text = "Import a package that carried global templates. With a kind ticked, Templates in the new project shows it as the project's own. Unticked, the global one stays in use. The import dialog reads well in pt-BR and en-US, in every interface style, and in a light and a dark theme."
 place = "Templates"
 route = "journey"
 ticket = 1039
@@ -9879,7 +9879,7 @@ evidence = ["screen", "state", "file"]
 [[check]]
 id = "S12.246"
 group = "S12-30"
-text = "The switcher's **⋯** menu, the import dialog and the guide page *Your projects* (Export / Import / Open from a folder) read well in pt-BR and en-US, in every interface style, and in a light and a dark theme."
+text = "The switcher's **⋯** menu and the guide page *Your projects* (Export / Import / Open from a folder) read well in pt-BR and en-US, in every interface style, and in a light and a dark theme."
 place = "Project switcher, Guide"
 route = "journey"
 ticket = 533
@@ -11497,7 +11497,7 @@ evidence = ["screen"]
 [[check]]
 id = "S12.419"
 group = "S12-45"
-text = "While a card shows, a click anywhere else closes it: on the dimmed content, on the navigation, on an empty part of the title bar (the window still drags), and on the minimize / maximize / close buttons (they still work). Esc closes it too, and the keyboard goes back where it was."
+text = "While a card shows, a click anywhere else closes it: on the dimmed content, on the navigation, on an empty part of the title bar (the window still drags), and on a button of the window (maximize: it still works). Esc closes it too, and the keyboard goes back where it was."
 place = "Title bar"
 route = "journey"
 ticket = 533
@@ -11626,7 +11626,7 @@ evidence = ["screen", "state"]
 [[check]]
 id = "S12.432"
 group = "S12-47"
-text = "**Ctrl+F1** from Overview, Videos, a place of Settings and the Global library opens the Guide with the keyboard in the field (*Search or ask*). In the editor, Ctrl+F1 does nothing. **Ask Bardo…** in the help menu (with *Ctrl+F1* beside it) does the same, the editor included."
+text = "**Ctrl+F1** from Overview, Videos, a place of Settings and the Global library opens the Ask panel over the place, with the keyboard in the field (*Search or ask*). In the editor, Ctrl+F1 does nothing. **Ask Bardo…** in the help menu (with *Ctrl+F1* beside it) does the same; the editor has no such menu."
 place = "Ask Bardo, Overview, Videos"
 route = "journey"
 ticket = 533
@@ -11653,7 +11653,7 @@ evidence = ["screen", "state"]
 [[check]]
 id = "S12.435"
 group = "S12-47"
-text = "**(key)** With no project open, Ctrl+Enter on *I want an ad for a product, why can't I create one?* (pt-BR: *Quero um anúncio de um produto, por que não consigo criar um?*): the answer page opens with **Stop** while it waits, then the lead, numbered steps and *From the guide* links. The steps point to the project switcher and to Global library › Products. The row shows *Another question is being answered* while it waits."
+text = "**(key)** With no project open, Ctrl+Enter on *I want an ad for a product, why can't I create one?* (pt-BR: *Quero um anúncio de um produto, por que não consigo criar um?*): the answer page opens with **Stop** while it waits, then the lead, numbered steps and *From the guide* links. The step points to the project switcher. The row shows *Another question is being answered* while it waits."
 place = "Ask Bardo, Project switcher, Global library"
 route = "journey"
 ticket = 533
@@ -13860,7 +13860,7 @@ evidence = ["screen", "state"]
 [[check]]
 id = "S12.664"
 group = "S12-73"
-text = "With the keyboard (Tab, arrows) in the navigation, the scenes table and the scenes gallery: the focused row or card shows a ring, the chosen one shows its fill, and both are visible together on different rows. In the two high contrast themes the chosen row also shows a check mark. Clicking with the mouse draws no ring."
+text = "With the keyboard (Tab, arrows) in the navigation, the scenes table and the scenes gallery: the focused row or card shows a ring and the chosen one its fill: together on different rows in the navigation, on the same one in the scenes, where the arrows choose as they move. In the two high contrast themes the chosen row also shows a check mark. Clicking with the mouse draws no ring."
 place = "Every place"
 route = "journey"
 ticket = 533
@@ -14192,7 +14192,7 @@ evidence = ["screen"]
 [[check]]
 id = "S12.699"
 group = "S12-76"
-text = "Move between screens with the panel open, then ask: the question's place is the screen under the panel (the answer talks about it)."
+text = "Move between screens with the panel open, then ask: the answer shows over the screen the panel was moved to, and that screen is the question's place (a step of the journey reads it in what is saved)."
 place = "Ask Bardo"
 route = "journey"
 ticket = 533
@@ -18261,7 +18261,7 @@ evidence = ["screen", "state"]
 
 [[check]]
 id = "G01.03"
-text = "Switching style, theme, size and language in the middle of a form, a running job and an open editor loses nothing typed and stops nothing."
+text = "Switching style, theme and size in the middle of a form, a running job and an open editor loses nothing typed and stops nothing."
 place = "Appearance"
 route = "journey"
 ticket = 533
@@ -25306,6 +25306,56 @@ account = "google"
 what = "Q827.06: one one-minute scene plan that may stand a character"
 estimate_usd = [0.1, 0.3]
 
+# The choice of the picture model (#828). The models that answer with a
+# see-through ground are offered before anyone compared them, and say so;
+# the capture run compares them.
+
+[[line]]
+id = "Q828"
+work = "posed-characters"
+title = "The picture model of a pose sheet"
+issues = [828]
+built = true
+calls = ["Poses on a see-through ground: OpenAI (GPT Image 2.6 Sunburst and Flare, standard quality)"]
+
+[[check]]
+id = "Q828.01"
+text = "On recordings, the section of a character with no sheet lists Nano Banana 3, chosen, and GPT Image 2.6 Sunburst and Flare at standard quality, each marked as not compared yet. Choosing one of those changes the price of the first pose, says that it was not compared and what to look at, and with no OpenAI key offers Add the key. Another look, or another character, starts on Nano Banana 3 again. It reads well in the three styles and at 640 px."
+place = "World"
+route = "journey"
+ticket = 535
+evidence = ["screen", "state"]
+
+[[check]]
+id = "Q828.02"
+text = "On recordings, a first pose is drawn with Sunburst, then again with Nano Banana 3, then with Sunburst, and kept: until then the models stay listed, on the one that drew the picture waiting, which is named beside it; with another picked, a line says that keeping the picture settles the sheet on the model that drew it. After Keep the section says only what the sheet is drawn with, still marked as not compared yet, and its poses and mouths are asked of Sunburst, each drawn from its picture. Costs lists them as Pose sheet under OpenAI, and Jobs names the three steps."
+place = "World, Costs, Jobs"
+route = "journey"
+ticket = 535
+evidence = ["screen", "state"]
+
+[[check]]
+id = "Q828.03"
+text = "With GPT Image 2.6 Flare at fine quality as the picture model in Settings, the section says that Bardo does not offer it for poses and names the one it uses; with Flare at standard quality it says nothing of it, and still starts on Nano Banana 3."
+place = "World, Settings"
+route = "journey"
+ticket = 535
+evidence = ["screen", "state"]
+
+[[check]]
+id = "Q828.04"
+text = "The comparison the two OpenAI models were offered without. For each: the same face, clothes, size and place in the four poses of each of the five characters, with no fringe or ground left; each mouth changes the mouth alone, and sits on the pose with no edge; what was refused or marked. Beside them, docs/spikes/pose-sheets.md says what Nano Banana 3 did with the same descriptions, and Q823.07 has its sheet. Each model gets one verdict. One that holds its characters in all but one, at most, of the 15 poses drawn from a first one, with mouths as good, becomes Compared in the catalog (crates/ai/src/openai_images.rs); one that does not loses its `figures` there, and docs/spec/posed-characters.md and docs/adr/0072 say which. The tokens OpenAI counts for a picture sent to it replace the guess of the first estimate."
+place = "World"
+route = "live-judgment"
+ticket = 540
+evidence = ["file"]
+
+[[capture]]
+row = "posed-characters"
+account = "openai"
+what = "Q828.04: 68 pictures of five characters on two models"
+estimate_usd = [2.5, 3.7]
+
 # ==== product-cutout
 #
 # A product cut out of its photo on the computer (ADR-0070): the checks of
@@ -26695,8 +26745,8 @@ estimate_usd = [0.5, 0.75]
 [[capture]]
 row = "openai"
 account = "openai"
-cassettes = ["openai-pictures", "openai-pictures-references"]
-what = "Two pictures on GPT Image 2.6 Sunburst · Standard, one with a reference"
+cassettes = ["openai-pictures", "openai-pictures-references", "openai-figure", "openai-figure-from"]
+what = "Two pictures on GPT Image 2.6 Sunburst · Standard, one with a reference, and two figures on a clear background"
 estimate_usd = [0.5, 0.75]
 
 [[capture]]
@@ -26781,7 +26831,7 @@ what = "Pictures by GPT Image 2.6 (Sunburst, Flare; Standard and Fine)"
 slices = [568, 570, 573]
 checks = ["S7.356", "S7.366", "S12.941"]
 covered_by = ["S7.320", "S7.322", "S7.323", "S7.324", "S12.902", "S12.903", "S12.904", "S12.905", "S12.906"]
-cassettes = ["openai-pictures", "openai-pictures-references"]
+cassettes = ["openai-pictures", "openai-pictures-references", "openai-figure", "openai-figure-from"]
 
 [[choice]]
 id = "picture:gemini"

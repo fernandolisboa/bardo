@@ -1042,6 +1042,11 @@ with the same issue numbers; `cargo test -p xtask` checks that the two match.
 - **Every option of an open list has a name** (#533): a screen reader now
   says each option of a list such as Theme or Channel. It read them as
   rows with nothing in them.
+- **The arrows and Esc work on all of an answer** (#533): once Tab was on a
+  button of an answer of Ask Bardo, ↑ ↓ and Esc did nothing. They now move
+  on from it and go back to the field.
+- **Settings says what Sidebar does in Caderno** (#533): collapsed, it is a
+  menu there. The text promised icons in every interface style.
 - **The lit row of Search or go to is easy to see** (#940): it has a bar at
   its start in the focus color, in every theme. Its ground alone was a
   shade off the list's, faintest in High contrast and Graphite. And on a
@@ -1546,6 +1551,16 @@ with the same issue numbers; `cargo test -p xtask` checks that the two match.
   no such character, and in every ad, the plan is asked for as before.
 - The privacy policy says that planning scenes sends what those poses show,
   so Bardo asks you to accept it again before using YouTube (#827).
+- **A pose sheet can be drawn by OpenAI's models** (#828): before the first
+  pose is kept, **Model** offers GPT Image 2.6 Sunburst and Flare beside
+  Nano Banana 3, which stays where every sheet starts. The two say *not
+  compared yet*: nobody has compared them at keeping a character the same
+  from pose to pose. The price follows the model, and the first pose you
+  keep settles it for the whole sheet.
+- Bardo asks OpenAI not to keep the requests that send it a picture, for
+  every picture drawn from another (#828). OpenAI kept them for 30 days.
+- The privacy policy says that a pose sheet may be drawn by OpenAI, so
+  Bardo asks you to accept it again before using YouTube (#828).
 
 ### A Short's first ten seconds
 

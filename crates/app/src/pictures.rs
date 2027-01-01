@@ -21,7 +21,7 @@ use std::borrow::Cow;
 use std::sync::Arc;
 
 use bardo_domain::{
-    ApiKey, ChannelRepository, CostPurpose, FigureRequest, GeneratedImage, ImageGenerator,
+    ApiKey, ChannelRepository, CostPurpose, FigureRequest, Figures, GeneratedImage, ImageGenerator,
     ImageModel, ImageModelRef, ImageRequest, JobFailure, JobFailureKind, Metered, Provider,
     ProviderFailure, RetiredImageModel, ThemeRepository, VideoProjectId, draws_figure, model_takes,
     picture_model_in_force,
@@ -262,16 +262,16 @@ impl PictureChoice {
         self.images
             .models()
             .iter()
-            .any(|offered| offered.see_through && offered.id == *model)
+            .any(|offered| offered.figures.is_some() && offered.id == *model)
     }
 
-    /// The first model of the catalog that draws them.
-    pub(crate) fn figure_model(&self) -> Option<ImageModelRef> {
-        self.images
-            .models()
-            .into_iter()
-            .find(|offered| offered.see_through)
-            .map(|offered| offered.id)
+    /// The models that draw them, the one a sheet starts with first: the
+    /// catalog's own order, those compared before those that were not.
+    pub(crate) fn figure_models(&self) -> Vec<ImageModel> {
+        let mut models = self.images.models();
+        models.retain(|offered| offered.figures.is_some());
+        models.sort_by_key(|offered| offered.figures != Some(Figures::Compared));
+        models
     }
 
     /// What a picture job draws with: the model pinned in its `payload`
@@ -627,6 +627,24 @@ pub(crate) fn first_picture(provider: Provider, model: &str) -> Metered {
         // Nano Banana 3, the default, thinks before it draws, billed as
         // text output: 1,680 image tokens at 2K.
         _ => picture(40, 1_000, 1_680),
+    }
+}
+
+/// [`first_picture`] of a pose of a character (#823), at 1K and with the
+/// picture it is drawn from in. OpenAI says what a picture of this size
+/// takes at standard quality, but not what one sent to it does: the input
+/// is a guess, and no estimate goes under it.
+pub(crate) fn first_figure(provider: Provider) -> Metered {
+    let (input_tokens, output_tokens, image_tokens) = match provider {
+        Provider::OpenAi => (1_700, 0, 1_070),
+        // Nano Banana 3, thought through before it is drawn.
+        _ => (1_300, 1_100, bardo_ai::gemini_figures::LIST_TOKENS),
+    };
+    Metered {
+        input_tokens,
+        output_tokens,
+        image_tokens,
+        ..Metered::default()
     }
 }
 

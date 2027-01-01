@@ -1,6 +1,6 @@
 about = "The guided tours: keys, marks and what leaves them"
 seed = "showcase"
-window = { width = 1260, height = 780 }
+window = { width = 1500, height = 780 }
 
 [[journey]]
 id = "tour-by-keyboard"
@@ -113,8 +113,8 @@ until = [{ hides = { name = "Not now", role = "button" } }]
 
 [[journey.step]]
 do = "Look at the help button"
-only_the_picture = "a tooltip is a picture"
 hover = { name = "Tour this screen", role = "button" }
+until = [{ shows = { role = "tooltip" } }]
 evidence = [
     { check = "S12.56", expect = [{ shows = { name = "Tour this screen", role = "button" } }] },
 ]
