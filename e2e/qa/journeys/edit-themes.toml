@@ -1,0 +1,398 @@
+about = "Every theme over the open editor"
+seed = "showcase"
+window = { width = 1260, height = 780 }
+prepare = [["proxies"], ["wait-jobs"]]
+every_look = false
+
+[[journey]]
+id = "themes-light"
+about = "The themes of the light mode, the title bar and the ring in each"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “The probe that never c”"
+type = "The probe that never c"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "The probe that never c" },
+    { shows = { name = "The probe that never came back", role = "text" } },
+]
+
+[[journey.step]]
+do = "Open “The probe that never came back”"
+click = { name = "The probe that never came back", role = "text" }
+until = [
+    { hides = { name = "Search or go to…", role = "edit" } },
+    { shows = { starts = "Edit · ", pt = "Edição · ", role = "tabitem" } },
+]
+
+[[journey.step]]
+do = "Open the editor"
+click = { starts = "Edit · ", pt = "Edição · ", role = "tabitem" }
+until = [
+    { shows = { name = "Review & render", role = "button" } },
+    { hides = { starts = "Publish · ", pt = "Publicação · ", role = "tabitem" } },
+]
+
+[[journey.step]]
+do = "Wait for its light copies"
+within = 90
+until = [{ hides = { starts = "Light copies ", pt = "Cópias leves ", role = "button" } }]
+
+[[journey.step]]
+do = "Select “Scene 2”"
+click = { name = "Scene 2", role = "listitem", at = [0.5, 0.5] }
+until = [{ chosen = { name = "Scene 2", role = "listitem" } }]
+
+[[journey.step]]
+do = "Open the Appearance panel"
+click = { name = "Appearance", role = "button" }
+until = [{ shows = { name = "Theme", role = "combobox" } }]
+
+[[journey.step]]
+do = "Pick Dark"
+click = { name = "Dark", within = { name = "Mode", role = "group" }, role = "button" }
+until = [{ chosen = { name = "Dark", within = { name = "Mode", role = "group" }, role = "button" } }]
+
+[[journey.step]]
+do = "Pick Light"
+click = { name = "Light", within = { name = "Mode", role = "group" }, role = "button" }
+until = [{ chosen = { name = "Light", within = { name = "Mode", role = "group" }, role = "button" } }]
+
+[[journey.step]]
+do = "Open the list of themes"
+click = { name = "Theme", role = "combobox" }
+until = [{ shows = { name = "High contrast light", role = "text" } }]
+
+[[journey.step]]
+do = "Pick Paper"
+click = { name = "Paper", role = "text" }
+until = [
+    { hides = { name = "High contrast light", role = "text" } },
+    { query = "SELECT ui_theme FROM user_profile", holds = "paper" },
+]
+
+[[journey.step]]
+do = "Close the panel"
+press = "escape"
+until = [{ hides = { name = "Theme", role = "combobox" } }]
+
+[[journey.step]]
+do = "Move the ring"
+only_the_picture = "the ring moves"
+press = "tab"
+evidence = [
+    { check = "S12.09" },
+    { check = "S12.01" },
+]
+
+[[journey.step]]
+do = "Open the Appearance panel"
+click = { name = "Appearance", role = "button" }
+until = [{ shows = { name = "Theme", role = "combobox" } }]
+
+[[journey.step]]
+do = "Open the list of themes"
+click = { name = "Theme", role = "combobox" }
+until = [{ shows = { name = "High contrast light", role = "text" } }]
+
+[[journey.step]]
+do = "Pick Sand"
+click = { name = "Sand", role = "text" }
+until = [
+    { hides = { name = "High contrast light", role = "text" } },
+    { query = "SELECT ui_theme FROM user_profile", holds = "sand" },
+]
+
+[[journey.step]]
+do = "Close the panel"
+press = "escape"
+until = [{ hides = { name = "Theme", role = "combobox" } }]
+
+[[journey.step]]
+do = "Move the ring"
+only_the_picture = "the ring moves"
+press = "tab"
+evidence = [
+    { check = "S12.09" },
+    { check = "S12.01" },
+]
+
+[[journey.step]]
+do = "Open the Appearance panel"
+click = { name = "Appearance", role = "button" }
+until = [{ shows = { name = "Theme", role = "combobox" } }]
+
+[[journey.step]]
+do = "Open the list of themes"
+click = { name = "Theme", role = "combobox" }
+until = [{ shows = { name = "High contrast light", role = "text" } }]
+
+[[journey.step]]
+do = "Pick Brass"
+click = { name = "Brass", role = "text" }
+until = [
+    { hides = { name = "High contrast light", role = "text" } },
+    { query = "SELECT ui_theme FROM user_profile", holds = "brass" },
+]
+
+[[journey.step]]
+do = "Close the panel"
+press = "escape"
+until = [{ hides = { name = "Theme", role = "combobox" } }]
+
+[[journey.step]]
+do = "Move the ring"
+only_the_picture = "the ring moves"
+press = "tab"
+evidence = [
+    { check = "S12.09" },
+    { check = "S12.01" },
+    { check = "S12.11" },
+]
+
+[[journey.step]]
+do = "Open the Appearance panel"
+click = { name = "Appearance", role = "button" }
+until = [{ shows = { name = "Theme", role = "combobox" } }]
+
+[[journey.step]]
+do = "Open the list of themes"
+click = { name = "Theme", role = "combobox" }
+until = [{ shows = { name = "High contrast light", role = "text" } }]
+
+[[journey.step]]
+do = "Pick Phosphor Light"
+click = { name = "Phosphor Light", role = "text" }
+until = [
+    { hides = { name = "High contrast light", role = "text" } },
+    { query = "SELECT ui_theme FROM user_profile", holds = "phosphor-light" },
+]
+
+[[journey.step]]
+do = "Close the panel"
+press = "escape"
+until = [{ hides = { name = "Theme", role = "combobox" } }]
+
+[[journey.step]]
+do = "Move the ring"
+only_the_picture = "the ring moves"
+press = "tab"
+evidence = [
+    { check = "S12.09" },
+    { check = "S12.01" },
+    { check = "S12.11" },
+]
+
+[[journey.step]]
+do = "Open the Appearance panel"
+click = { name = "Appearance", role = "button" }
+until = [{ shows = { name = "Theme", role = "combobox" } }]
+
+[[journey.step]]
+do = "Open the list of themes"
+click = { name = "Theme", role = "combobox" }
+until = [{ shows = { name = "Phosphor Light", role = "text" } }]
+
+[[journey.step]]
+do = "Pick High contrast light"
+click = { name = "High contrast light", role = "text" }
+until = [
+    { hides = { name = "Phosphor Light", role = "text" } },
+    { query = "SELECT ui_theme FROM user_profile", holds = "hc-light" },
+]
+
+[[journey.step]]
+do = "Close the panel"
+press = "escape"
+until = [{ hides = { name = "Theme", role = "combobox" } }]
+
+[[journey.step]]
+do = "Move the ring"
+only_the_picture = "the ring moves"
+press = "tab"
+evidence = [
+    { check = "S12.09" },
+    { check = "S12.01" },
+    { check = "S12.12" },
+]
+
+[[journey.step]]
+do = "Open the Appearance panel"
+click = { name = "Appearance", role = "button" }
+until = [{ shows = { name = "Theme", role = "combobox" } }]
+
+[[journey]]
+id = "themes-dark"
+about = "The themes of the dark mode, the title bar and the ring in each"
+
+[[journey.step]]
+do = "Pick Dark"
+click = { name = "Dark", within = { name = "Mode", role = "group" }, role = "button" }
+until = [{ chosen = { name = "Dark", within = { name = "Mode", role = "group" }, role = "button" } }]
+
+[[journey.step]]
+do = "Open the list of themes"
+click = { name = "Theme", role = "combobox" }
+until = [{ shows = { name = "High contrast dark", role = "text" } }]
+
+[[journey.step]]
+do = "Pick Graphite"
+click = { name = "Graphite", role = "text" }
+until = [
+    { hides = { name = "High contrast dark", role = "text" } },
+    { query = "SELECT ui_theme FROM user_profile", holds = "graphite" },
+]
+
+[[journey.step]]
+do = "Close the panel"
+press = "escape"
+until = [{ hides = { name = "Theme", role = "combobox" } }]
+
+[[journey.step]]
+do = "Move the ring"
+only_the_picture = "the ring moves"
+press = "tab"
+evidence = [
+    { check = "S12.09" },
+    { check = "S12.01" },
+]
+
+[[journey.step]]
+do = "Open the Appearance panel"
+click = { name = "Appearance", role = "button" }
+until = [{ shows = { name = "Theme", role = "combobox" } }]
+
+[[journey.step]]
+do = "Open the list of themes"
+click = { name = "Theme", role = "combobox" }
+until = [{ shows = { name = "High contrast dark", role = "text" } }]
+
+[[journey.step]]
+do = "Pick Slate"
+click = { name = "Slate", role = "text" }
+until = [
+    { hides = { name = "High contrast dark", role = "text" } },
+    { query = "SELECT ui_theme FROM user_profile", holds = "slate" },
+]
+
+[[journey.step]]
+do = "Close the panel"
+press = "escape"
+until = [{ hides = { name = "Theme", role = "combobox" } }]
+
+[[journey.step]]
+do = "Move the ring"
+only_the_picture = "the ring moves"
+press = "tab"
+evidence = [
+    { check = "S12.09" },
+    { check = "S12.01" },
+]
+
+[[journey.step]]
+do = "Open the Appearance panel"
+click = { name = "Appearance", role = "button" }
+until = [{ shows = { name = "Theme", role = "combobox" } }]
+
+[[journey.step]]
+do = "Open the list of themes"
+click = { name = "Theme", role = "combobox" }
+until = [{ shows = { name = "High contrast dark", role = "text" } }]
+
+[[journey.step]]
+do = "Pick Black Gold"
+click = { name = "Black Gold", role = "text" }
+until = [
+    { hides = { name = "High contrast dark", role = "text" } },
+    { query = "SELECT ui_theme FROM user_profile", holds = "black-gold" },
+]
+
+[[journey.step]]
+do = "Close the panel"
+press = "escape"
+until = [{ hides = { name = "Theme", role = "combobox" } }]
+
+[[journey.step]]
+do = "Move the ring"
+only_the_picture = "the ring moves"
+press = "tab"
+evidence = [
+    { check = "S12.09" },
+    { check = "S12.01" },
+    { check = "S12.11" },
+]
+
+[[journey.step]]
+do = "Open the Appearance panel"
+click = { name = "Appearance", role = "button" }
+until = [{ shows = { name = "Theme", role = "combobox" } }]
+
+[[journey.step]]
+do = "Open the list of themes"
+click = { name = "Theme", role = "combobox" }
+until = [{ shows = { name = "High contrast dark", role = "text" } }]
+
+[[journey.step]]
+do = "Pick Phosphor"
+click = { name = "Phosphor", role = "text" }
+until = [
+    { hides = { name = "High contrast dark", role = "text" } },
+    { query = "SELECT ui_theme FROM user_profile", holds = "phosphor" },
+]
+
+[[journey.step]]
+do = "Close the panel"
+press = "escape"
+until = [{ hides = { name = "Theme", role = "combobox" } }]
+
+[[journey.step]]
+do = "Move the ring"
+only_the_picture = "the ring moves"
+press = "tab"
+evidence = [
+    { check = "S12.09" },
+    { check = "S12.01" },
+    { check = "S12.11" },
+]
+
+[[journey.step]]
+do = "Open the Appearance panel"
+click = { name = "Appearance", role = "button" }
+until = [{ shows = { name = "Theme", role = "combobox" } }]
+
+[[journey.step]]
+do = "Open the list of themes"
+click = { name = "Theme", role = "combobox" }
+until = [{ shows = { name = "Phosphor", role = "text" } }]
+
+[[journey.step]]
+do = "Pick High contrast dark"
+click = { name = "High contrast dark", role = "text" }
+until = [
+    { hides = { name = "Phosphor", role = "text" } },
+    { query = "SELECT ui_theme FROM user_profile", holds = "hc-dark" },
+]
+
+[[journey.step]]
+do = "Close the panel"
+press = "escape"
+until = [{ hides = { name = "Theme", role = "combobox" } }]
+
+[[journey.step]]
+do = "Move the ring"
+only_the_picture = "the ring moves"
+press = "tab"
+evidence = [
+    { check = "S12.09" },
+    { check = "S12.01" },
+    { check = "S12.12" },
+]
+
+[[journey.step]]
+do = "Open the Appearance panel"
+click = { name = "Appearance", role = "button" }
+until = [{ shows = { name = "Theme", role = "combobox" } }]

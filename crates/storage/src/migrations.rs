@@ -349,6 +349,85 @@ mod tests {
         );
     }
 
+    /// A cut and a channel from before transitions, motion on stills and the
+    /// lit word (#167, #180, #181) stay as they were: a rough cut is rebuilt
+    /// from its channel, and a render made before must read as current.
+    #[test]
+    fn a_cut_from_before_transitions_motion_and_lit_words_stays_as_it_was() {
+        let mut conn = Connection::open_in_memory().unwrap();
+        for sql in &MIGRATIONS[..42] {
+            conn.execute_batch(sql).unwrap();
+        }
+        conn.pragma_update(None, "user_version", 42).unwrap();
+        conn.execute_batch(
+            "INSERT INTO user_profile (id, ui_language) VALUES ('p', 'en-US');
+             INSERT INTO channel (id, profile_id, name, niche, aesthetic_notes, language,
+                 country)
+             VALUES ('c', 'p', 'Space', '', '', 'en', 'US');
+             INSERT INTO theme (id, profile_id, channel_id, niche, title, angle, status,
+                 suggested_at, position)
+             VALUES ('t', 'p', 'c', 'space', 'Probe', '', 'approved', 0, 0);
+             INSERT INTO video_project (id, profile_id, channel_id, theme_id, niche, title,
+                 created_at)
+             VALUES ('v', 'p', 'c', 't', 'space', 'Probe', 0);
+             INSERT INTO timeline (project_id, profile_id, scene_plan_id, narration_id,
+                 updated_at)
+             VALUES ('v', 'p', 's', 'n', 0);
+             INSERT INTO timeline_item (project_id, track, position, scene, start_ns, at_ns,
+                 duration_ns)
+             VALUES ('v', 'video', 0, 0, 0, 0, 4000), ('v', 'video', 1, 1, 0, 4000, 3000);",
+        )
+        .unwrap();
+
+        run(&mut conn).unwrap();
+
+        let channel: (String, i64, String, String, String) = conn
+            .query_row(
+                "SELECT transition, transition_frames, motion, motion_strength,
+                        caption_highlight
+                 FROM channel WHERE id = 'c'",
+                [],
+                |row| {
+                    Ok((
+                        row.get(0)?,
+                        row.get(1)?,
+                        row.get(2)?,
+                        row.get(3)?,
+                        row.get(4)?,
+                    ))
+                },
+            )
+            .unwrap();
+        // Half a second of crossfade is offered, and nothing else changes.
+        assert_eq!(
+            channel,
+            (
+                "crossfade".into(),
+                15,
+                "none".into(),
+                "medium".into(),
+                "off".into()
+            )
+        );
+        let highlight: String = conn
+            .query_row("SELECT caption_highlight FROM timeline", [], |row| {
+                row.get(0)
+            })
+            .unwrap();
+        assert_eq!(highlight, "off");
+        let cut: Vec<(i64, i64, bool)> = conn
+            .prepare(
+                "SELECT at_ns, duration_ns, transition IS NULL AND motion IS NULL
+                 FROM timeline_item WHERE track = 'video' ORDER BY position",
+            )
+            .unwrap()
+            .query_map([], |row| Ok((row.get(0)?, row.get(1)?, row.get(2)?)))
+            .unwrap()
+            .collect::<Result<_, _>>()
+            .unwrap();
+        assert_eq!(cut, [(0, 4_000, true), (4_000, 3_000, true)]);
+    }
+
     #[test]
     fn rebuilding_narrations_keeps_them_their_words_and_rates() {
         let mut conn = Connection::open_in_memory().unwrap();

@@ -33,6 +33,8 @@ enum Shows {
     Still,
     /// A clip of so many seconds, made from its still.
     Clip(u32),
+    /// Neither a picture nor a clip.
+    Nothing,
 }
 
 /// Makes what `name` says, in a Bardo with the showcase.
@@ -340,6 +342,9 @@ impl Stage<'_> {
             .map(|(index, _)| index)
             .collect();
         for index in drawn {
+            if let Shows::Nothing = shows(index) {
+                continue;
+            }
             let file = format!("scene-{}.png", index + 1);
             let picture = match self.styles.get(index) {
                 Some(VisualStyle::Photorealistic) => columns(index + 1),
@@ -1417,8 +1422,8 @@ impl Stage<'_> {
 
     /// Videos never opened in the editor: a Short whose idea has a first
     /// line, a long video with none, a Short whose first scene is a title,
-    /// one with a long line in capitals and a film with a long credit, and a
-    /// loose video.
+    /// one with a long line in capitals and a film with a long credit, one
+    /// with scenes still to come, and a loose video.
     fn opening(&mut self) -> anyhow::Result<Value> {
         let mut made = serde_json::Map::new();
         for (title, hook, format) in [
@@ -1470,6 +1475,27 @@ impl Stage<'_> {
             })
             .map_err(|error| anyhow!("the loose video: {error}"))?;
         self.three_stills(&loose)?;
+        // One whose second scene waits to be composed and its third for a
+        // picture.
+        let waits = self.start(&self.space, "Scenes still to come", VideoFormat::Short)?;
+        let said: Vec<(String, u64)> = SENTENCES[..3]
+            .iter()
+            .map(|line| ((*line).to_owned(), 4_000))
+            .collect();
+        let narration = self.narrate(&waits, &said)?;
+        self.plan(&waits, &narration, each_sentence(3), |index| match index {
+            0 => Shows::Still,
+            _ => Shows::Nothing,
+        })?;
+        let title = json!({
+            "format": 1, "design": "title", "title": "The dish turns",
+            "subtitle": "slowly",
+        });
+        let title = Composition::read(&title.to_string())
+            .map_err(|error| anyhow!("the scene that waits: {error:?}"))?;
+        self.bardo
+            .save_composition(waits.id, 1, title)
+            .map_err(|error| anyhow!("the scene that waits: {error}"))?;
         // Its first scene has words of its own.
         let silence = self.video("A year of silence")?;
         self.composed(

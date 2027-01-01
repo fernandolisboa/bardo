@@ -1,0 +1,331 @@
+about = "The timeline's height and zoom, the panel of the cut, what the bin says of a scene with nothing yet, and footage put in the middle; the editing defaults of a new channel"
+seed = "showcase"
+window = { width = 1600, height = 960 }
+prepare = [["stage", "opening"], ["stage", "films"], ["proxies"], ["wait-jobs"]]
+every_look = false
+
+[[journey]]
+id = "timeline-height"
+about = "The top edge makes the tracks taller and shorter, a double-click brings them back, and the height stays"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “The probe that never c”"
+type = "The probe that never c"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "The probe that never c" },
+    { shows = { name = "The probe that never came back", role = "text" } },
+]
+
+[[journey.step]]
+do = "Open “The probe that never came back”"
+click = { name = "The probe that never came back", role = "text" }
+until = [
+    { hides = { name = "Search or go to…", role = "edit" } },
+    { shows = { starts = "Edit · ", pt = "Edição · ", role = "tabitem" } },
+]
+
+[[journey.step]]
+do = "Open the editor"
+click = { starts = "Edit · ", pt = "Edição · ", role = "tabitem" }
+until = [
+    { shows = { name = "Review & render", role = "button" } },
+    { hides = { starts = "Publish · ", pt = "Publicação · ", role = "tabitem" } },
+]
+
+[[journey.step]]
+do = "Wait for its light copies"
+within = 90
+until = [{ hides = { starts = "Light copies ", pt = "Cópias leves ", role = "button" } }]
+
+[[journey.step]]
+do = "Let it play for 1 s"
+harness = ["wait", "1"]
+evidence = [{ check = "Q877.02" }]
+
+[[journey.step]]
+do = "Drag the edge up"
+only_the_picture = "the tracks are taller"
+drag = { from = { starts = "Drag to make the timeline taller", role = "button" }, by = [0, -140] }
+evidence = [{ check = "Q877.02" }]
+
+[[journey.step]]
+do = "Go back to the video"
+click = { name = "Videos", role = "button" }
+until = [
+    { hides = { name = "Review & render", role = "button" } },
+    { shows = { starts = "Edit · ", pt = "Edição · ", role = "tabitem" } },
+]
+
+[[journey.step]]
+do = "Open the editor again"
+click = { starts = "Edit · ", pt = "Edição · ", role = "tabitem" }
+until = [
+    { shows = { name = "Review & render", role = "button" } },
+    { hides = { starts = "Publish · ", pt = "Publicação · ", role = "tabitem" } },
+]
+
+[[journey.step]]
+do = "Let it play for 1 s"
+harness = ["wait", "1"]
+evidence = [{ check = "Q877.02" }]
+
+[[journey.step]]
+do = "Drag the edge down"
+only_the_picture = "the tracks are shorter"
+drag = { from = { starts = "Drag to make the timeline taller", role = "button" }, by = [0, 300] }
+evidence = [{ check = "Q877.02" }]
+
+[[journey.step]]
+do = "Double-click the edge"
+only_the_picture = "the usual height is back"
+double_click = { starts = "Drag to make the timeline taller", role = "button" }
+evidence = [{ check = "Q877.02" }]
+
+[[journey]]
+id = "timeline-zoom"
+about = "Zooming keeps the playhead where it is on the screen"
+
+[[journey.step]]
+do = "Select “Scene 2”"
+click = { name = "Scene 2", role = "listitem", at = [0.5, 0.5] }
+until = [{ chosen = { name = "Scene 2", role = "listitem" } }]
+
+[[journey.step]]
+do = "Let it play for 1 s"
+harness = ["wait", "1"]
+evidence = [{ check = "Q877.02" }]
+
+[[journey.step]]
+do = "Zoom in"
+only_the_picture = "the tracks are longer"
+click = { name = "Zoom in", role = "button" }
+evidence = [{ check = "Q877.02" }]
+
+[[journey.step]]
+do = "Zoom in again"
+only_the_picture = "the tracks are longer"
+click = { name = "Zoom in", role = "button" }
+evidence = [{ check = "Q877.02" }]
+
+[[journey.step]]
+do = "Zoom out"
+only_the_picture = "the tracks are shorter"
+click = { name = "Zoom out", role = "button" }
+evidence = [{ check = "Q877.02" }]
+
+[[journey.step]]
+do = "Zoom out again"
+only_the_picture = "the tracks are shorter"
+click = { name = "Zoom out", role = "button" }
+evidence = [{ check = "Q877.02" }]
+
+[[journey]]
+id = "timeline-cut"
+about = "With nothing selected the panel is about the cut"
+
+[[journey.step]]
+do = "Select nothing"
+only_the_picture = "nothing is selected"
+press = "escape"
+evidence = [{ check = "Q877.03" }]
+
+[[journey.step]]
+do = "Box the captions"
+click = { name = "Boxed", role = "radiobutton" }
+until = [
+    { query = "SELECT caption_style FROM timeline WHERE project_id=(SELECT id FROM video_project WHERE title='The probe that never came back')", is = "boxed" },
+]
+evidence = [
+    { check = "Q877.03", expect = [{ query = "SELECT caption_style FROM timeline WHERE project_id=(SELECT id FROM video_project WHERE title='The probe that never came back')", is = "boxed" }] },
+]
+
+[[journey.step]]
+do = "Undo it"
+press = "ctrl+z"
+until = [
+    { query = "SELECT caption_style FROM timeline WHERE project_id=(SELECT id FROM video_project WHERE title='The probe that never came back')", is = "clean" },
+]
+evidence = [
+    { check = "Q877.03", expect = [{ query = "SELECT caption_style FROM timeline WHERE project_id=(SELECT id FROM video_project WHERE title='The probe that never came back')", is = "clean" }] },
+]
+
+[[journey.step]]
+do = "Open Text and rhythm"
+click = { name = "Text and rhythm", role = "radiobutton" }
+until = [{ chosen = { name = "Text and rhythm", role = "radiobutton" } }]
+evidence = [
+    { check = "Q877.03", expect = [{ shows = { name = "Scenes", role = "radiobutton" } }, { shows = { name = "Media", role = "radiobutton" } }] },
+]
+
+[[journey.step]]
+do = "Open Media"
+click = { name = "Media", role = "radiobutton" }
+until = [{ chosen = { name = "Media", role = "radiobutton" } }]
+evidence = [{ check = "Q877.03", expect = [{ chosen = { name = "Media", role = "radiobutton" } }] }]
+
+[[journey]]
+id = "timeline-waits"
+about = "A scene still to compose and one with no clip say so in the bin"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “Scenes still to come”"
+type = "Scenes still to come"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "Scenes still to come" },
+    { shows = { name = "Scenes still to come", role = "text" } },
+]
+
+[[journey.step]]
+do = "Open “Scenes still to come”"
+click = { name = "Scenes still to come", role = "text" }
+until = [
+    { hides = { name = "Search or go to…", role = "edit" } },
+    { shows = { starts = "Edit · ", pt = "Edição · ", role = "tabitem" } },
+]
+
+[[journey.step]]
+do = "Open the editor"
+click = { starts = "Edit · ", pt = "Edição · ", role = "tabitem" }
+until = [
+    { shows = { name = "Review & render", role = "button" } },
+    { hides = { starts = "Publish · ", pt = "Publicação · ", role = "tabitem" } },
+]
+
+[[journey.step]]
+do = "Let it play for 1 s"
+harness = ["wait", "1"]
+evidence = [{ check = "Q877.03", expect = [{ shows = { name = "Scenes", role = "radiobutton" } }] }]
+
+[[journey]]
+id = "timeline-pushed"
+about = "Footage put at the start pushes the clips and says what stayed"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “The signal from a dead”"
+type = "The signal from a dead"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "The signal from a dead" },
+    { shows = { name = "The signal from a dead probe", role = "text" } },
+]
+
+[[journey.step]]
+do = "Open “The signal from a dead probe”"
+click = { name = "The signal from a dead probe", role = "text" }
+until = [
+    { hides = { name = "Search or go to…", role = "edit" } },
+    { shows = { starts = "Edit · ", pt = "Edição · ", role = "tabitem" } },
+]
+
+[[journey.step]]
+do = "Open the editor"
+click = { starts = "Edit · ", pt = "Edição · ", role = "tabitem" }
+until = [
+    { shows = { name = "Review & render", role = "button" } },
+    { hides = { starts = "Publish · ", pt = "Publicação · ", role = "tabitem" } },
+]
+
+[[journey.step]]
+do = "Wait for its light copies"
+within = 90
+until = [{ hides = { starts = "Light copies ", pt = "Cópias leves ", role = "button" } }]
+
+[[journey.step]]
+do = "Open Media"
+click = { name = "Media", role = "radiobutton" }
+until = [{ chosen = { name = "Media", role = "radiobutton" } }]
+
+[[journey.step]]
+do = "Import files"
+only_the_picture = "the button is pressed"
+click = { name = "Import files…", role = "button" }
+
+[[journey.step]]
+do = "Choose it's [test], 100%.mp4"
+choose_file = "{projects}/Films/it's [test], 100%.mp4"
+within = 60
+until = [
+    { query = "SELECT count(*) FROM media_asset WHERE project_id=(SELECT id FROM video_project WHERE title='The signal from a dead probe') AND name LIKE 'it''s%'", is = "1" },
+]
+
+[[journey.step]]
+do = "Go to the start"
+only_the_picture = "the playhead is at the start"
+press = "home"
+
+[[journey.step]]
+do = "Put it on the video track"
+click = { name = "+ Video", above = { name = "Split (S)", role = "button" }, role = "button" }
+until = [
+    { query = "SELECT count(*) FROM timeline_item WHERE project_id=(SELECT id FROM video_project WHERE title='The signal from a dead probe') AND track='video'", is = "4" },
+]
+evidence = [
+    { check = "Q877.04", expect = [{ query = "SELECT count(*) FROM timeline_item WHERE project_id=(SELECT id FROM video_project WHERE title='The signal from a dead probe') AND track='video'", is = "4" }, { query = "SELECT min(at_ns) FROM timeline_item WHERE project_id=(SELECT id FROM video_project WHERE title='The signal from a dead probe') AND track='narration'", is = "0" }] },
+]
+
+[[journey.step]]
+do = "Undo it"
+press = "ctrl+z"
+until = [
+    { query = "SELECT count(*) FROM timeline_item WHERE project_id=(SELECT id FROM video_project WHERE title='The signal from a dead probe') AND track='video'", is = "3" },
+]
+evidence = [
+    { check = "Q877.04", expect = [{ query = "SELECT count(*) FROM timeline_item WHERE project_id=(SELECT id FROM video_project WHERE title='The signal from a dead probe') AND track='video'", is = "3" }] },
+]
+
+[[journey]]
+id = "timeline-channel"
+about = "A new channel's editing defaults"
+
+[[journey.step]]
+do = "Go back to the video"
+click = { name = "Videos", role = "button" }
+until = [
+    { hides = { name = "Review & render", role = "button" } },
+    { shows = { starts = "Edit · ", pt = "Edição · ", role = "tabitem" } },
+]
+
+[[journey.step]]
+do = "Open Channels and accounts"
+click = { name = "Channels and accounts", role = "tabitem" }
+until = [{ chosen = { name = "Channels and accounts", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Start a new channel"
+click = { name = "New channel", role = "button" }
+until = [{ shows = { name = "Editing defaults", role = "button" } }]
+
+[[journey.step]]
+do = "Open its editing defaults"
+click = { name = "Editing defaults", role = "button" }
+until = [{ shows = { name = "Motion on stills", role = "combobox" } }]
+evidence = [
+    { check = "S8.45", expect = [{ shows = { name = "Strength", role = "combobox" } }] },
+    { check = "S8.51", expect = [{ shows = { name = "Spoken word", role = "combobox" } }] },
+]
+
+[[journey.step]]
+do = "Bring the captions in sight"
+only_the_picture = "the pointer lights what it is over"
+hover = { name = "Spoken word", role = "combobox" }
+evidence = [{ check = "S8.51", expect = [{ shows = { name = "Caption style", role = "combobox" } }] }]
+
+[[journey.step]]
+do = "Bring the motion in sight"
+only_the_picture = "the pointer lights what it is over"
+hover = { name = "Strength", role = "combobox" }
+evidence = [{ check = "S8.45", expect = [{ shows = { name = "Motion on stills", role = "combobox" } }] }]

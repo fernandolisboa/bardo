@@ -245,7 +245,7 @@ evidence = [{ check = "S8.04", expect = [{ shows = { name = "Play", role = "butt
 
 [[journey.step]]
 do = "Put the keyboard on the cut's panel"
-only_the_picture = "the button has the keyboard"
+nothing_happens = "the cut has no finish already, and its button takes the keyboard"
 click = { name = "None", role = "radiobutton" }
 
 [[journey.step]]

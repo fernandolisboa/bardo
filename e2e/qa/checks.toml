@@ -20409,7 +20409,7 @@ id = "Q479.07"
 text = "An export writes `excerpts.txt` beside `metadata.txt`, with accents right in Notepad, and its times match the video and the film. **Save the record…** under Credits opens the Windows save dialog and writes the same. After the purpose changes the export is out of date, and after the excerpts leave the cut the next export has no such file."
 place = "Publish, Export folder"
 route = "journey"
-ticket = 537
+ticket = 536
 evidence = ["screen", "state"]
 
 [[check]]
@@ -20473,7 +20473,7 @@ id = "Q752.05"
 text = "`excerpts.txt` says *Sound: heard* for an excerpt that is heard in the rendered file and *not heard* for the others, and goes on saying so after the switch changes, until the next render."
 place = "Publish, Export folder"
 route = "journey"
-ticket = 537
+ticket = 536
 evidence = ["screen", "file", "state"]
 
 [[check]]

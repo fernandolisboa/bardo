@@ -1,0 +1,363 @@
+about = "The editor's tour and the guide over the editor, by mouse and by the function keys"
+seed = "showcase"
+window = { width = 1600, height = 960 }
+prepare = [["proxies"], ["wait-jobs"]]
+every_look = false
+
+[[journey]]
+id = "tour-parts"
+about = "The tour pauses the playback, goes back to the step it was closed on, leaves the title bar at hand, and offers its second part"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “The probe that never c”"
+type = "The probe that never c"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "The probe that never c" },
+    { shows = { name = "The probe that never came back", role = "text" } },
+]
+
+[[journey.step]]
+do = "Open “The probe that never came back”"
+click = { name = "The probe that never came back", role = "text" }
+until = [
+    { hides = { name = "Search or go to…", role = "edit" } },
+    { shows = { starts = "Edit · ", pt = "Edição · ", role = "tabitem" } },
+]
+
+[[journey.step]]
+do = "Open the editor"
+click = { starts = "Edit · ", pt = "Edição · ", role = "tabitem" }
+until = [
+    { shows = { name = "Review & render", role = "button" } },
+    { hides = { starts = "Publish · ", pt = "Publicação · ", role = "tabitem" } },
+]
+
+[[journey.step]]
+do = "Wait for its light copies"
+within = 90
+until = [{ hides = { starts = "Light copies ", pt = "Cópias leves ", role = "button" } }]
+
+[[journey.step]]
+do = "Let it play for 1 s"
+harness = ["wait", "1"]
+evidence = [{ check = "S12.54", expect = [{ shows = { name = "Editor tour", role = "button" } }] }]
+
+[[journey.step]]
+do = "Play it"
+press = "space"
+until = [{ shows = { name = "Pause", role = "button" } }]
+
+[[journey.step]]
+do = "Let it play for 1 s"
+harness = ["wait", "1"]
+
+[[journey.step]]
+do = "Start the tour with Shift+F1"
+press = "shift+f1"
+until = [
+    { shows = { name = "Next", pt = "Próximo", role = "button" } },
+    { hides = { name = "Pause", role = "button" } },
+]
+evidence = [{ check = "S12.54", video = true, expect = [{ shows = { name = "Next", pt = "Próximo", role = "button" } }] }]
+
+[[journey.step]]
+do = "Go to the next step (1)"
+only_the_picture = "the card goes to the next step"
+click = { name = "Next", pt = "Próximo", role = "button" }
+evidence = [{ check = "S12.54", expect = [{ shows = { name = "Next", pt = "Próximo", role = "button" } }] }]
+
+[[journey.step]]
+do = "Go to the next step (2)"
+only_the_picture = "the card goes to the next step"
+click = { name = "Next", pt = "Próximo", role = "button" }
+evidence = [{ check = "S12.54", expect = [{ shows = { name = "Next", pt = "Próximo", role = "button" } }] }]
+
+[[journey.step]]
+do = "Close it midway"
+press = "escape"
+until = [{ hides = { name = "Next", pt = "Próximo", role = "button" } }]
+
+[[journey.step]]
+do = "Press the tour's button"
+click = { name = "Editor tour", role = "button" }
+until = [
+    { shows = { name = "Next", pt = "Próximo", role = "button" } },
+    { shows = { name = "Back", role = "button" } },
+]
+evidence = [{ check = "S12.54", expect = [{ shows = { name = "Next", pt = "Próximo", role = "button" } }] }]
+
+[[journey.step]]
+do = "Open the Appearance panel during the tour"
+click = { name = "Appearance", role = "button" }
+until = [{ shows = { name = "Theme", role = "combobox" } }]
+evidence = [{ check = "S12.54", expect = [{ shows = { name = "Theme", role = "combobox" } }] }]
+
+[[journey.step]]
+do = "Pick Dark"
+click = { name = "Dark", within = { name = "Mode", role = "group" }, role = "button" }
+until = [{ chosen = { name = "Dark", within = { name = "Mode", role = "group" }, role = "button" } }]
+
+[[journey.step]]
+do = "Open the list of themes"
+click = { name = "Theme", role = "combobox" }
+until = [{ shows = { name = "High contrast dark", role = "text" } }]
+
+[[journey.step]]
+do = "Pick High contrast dark"
+click = { name = "High contrast dark", role = "text" }
+until = [{ query = "SELECT ui_theme FROM user_profile", holds = "hc-dark" }]
+
+[[journey.step]]
+do = "Close the panel"
+press = "escape"
+until = [{ hides = { name = "Theme", role = "combobox" } }]
+evidence = [{ check = "S12.54", expect = [{ shows = { name = "Next", pt = "Próximo", role = "button" } }] }]
+
+[[journey.step]]
+do = "Go to the next step (1)"
+only_the_picture = "the card goes to the next step"
+click = { name = "Next", pt = "Próximo", role = "button" }
+evidence = [{ check = "S12.54" }]
+
+[[journey.step]]
+do = "Go to the next step (2)"
+only_the_picture = "the card goes to the next step"
+click = { name = "Next", pt = "Próximo", role = "button" }
+evidence = [{ check = "S12.54" }]
+
+[[journey.step]]
+do = "Go to the next step (3)"
+only_the_picture = "the card goes to the next step"
+click = { name = "Next", pt = "Próximo", role = "button" }
+evidence = [{ check = "S12.54" }]
+
+[[journey.step]]
+do = "Go to the last step"
+click = { name = "Next", pt = "Próximo", role = "button" }
+until = [{ shows = { name = "Finish", role = "button" } }]
+evidence = [{ check = "S12.54", expect = [{ shows = { name = "Finish", role = "button" } }] }]
+
+[[journey.step]]
+do = "Finish it"
+click = { name = "Finish", role = "button" }
+until = [
+    { hides = { name = "Finish", role = "button" } },
+    { shows = { name = "Editor tour, part 2", role = "button" } },
+]
+evidence = [{ check = "S12.54", expect = [{ shows = { name = "Editor tour, part 2", role = "button" } }] }]
+
+[[journey.step]]
+do = "Start the second part"
+click = { name = "Editor tour, part 2", role = "button" }
+until = [{ shows = { name = "Next", pt = "Próximo", role = "button" } }]
+evidence = [{ check = "S12.54", expect = [{ shows = { name = "Next", pt = "Próximo", role = "button" } }] }]
+
+[[journey.step]]
+do = "Leave it"
+click = { name = "Skip tour", role = "button" }
+until = [{ hides = { name = "Skip tour", role = "button" } }]
+
+[[journey]]
+id = "tour-guide"
+about = "The guide opens over the editor and gives it back with its keys; its tour runs over the editor, and another place closes it"
+
+[[journey.step]]
+do = "Play it"
+press = "space"
+until = [{ shows = { name = "Pause", role = "button" } }]
+
+[[journey.step]]
+do = "Let it play for 1 s"
+harness = ["wait", "1"]
+
+[[journey.step]]
+do = "Press F1"
+press = "f1"
+until = [
+    { shows = { name = "Back to the editor", role = "button" } },
+    { hides = { name = "Pause", role = "button" } },
+]
+evidence = [{ check = "S12.58", video = true, expect = [{ shows = { name = "Back to the editor", role = "button" } }] }]
+
+[[journey.step]]
+do = "Go back"
+click = { name = "Back to the editor", role = "button" }
+until = [
+    { hides = { name = "Back to the editor", role = "button" } },
+    { shows = { name = "Play", role = "button" } },
+]
+evidence = [{ check = "S12.58", expect = [{ shows = { name = "Play", role = "button" } }] }]
+
+[[journey.step]]
+do = "Play it"
+press = "space"
+until = [{ shows = { name = "Pause", role = "button" } }]
+
+[[journey.step]]
+do = "Let it play for 1 s"
+harness = ["wait", "1"]
+evidence = [{ check = "S12.58", video = true, expect = [{ shows = { name = "Pause", role = "button" } }], since = 1 }]
+
+[[journey.step]]
+do = "Pause it"
+press = "space"
+until = [{ shows = { name = "Play", role = "button" } }]
+
+[[journey.step]]
+do = "Step a frame with an arrow"
+only_the_picture = "the playhead goes a frame ahead"
+press = "right"
+evidence = [{ check = "S12.58" }]
+
+[[journey.step]]
+do = "Split with S"
+press = "s"
+until = [
+    { query = "SELECT count(*) FROM timeline_item WHERE project_id=(SELECT id FROM video_project WHERE title='The probe that never came back') AND track='video'", is = "7" },
+]
+evidence = [
+    { check = "S12.58", expect = [{ query = "SELECT count(*) FROM timeline_item WHERE project_id=(SELECT id FROM video_project WHERE title='The probe that never came back') AND track='video'", is = "7" }] },
+]
+
+[[journey.step]]
+do = "Undo it"
+press = "ctrl+z"
+until = [
+    { query = "SELECT count(*) FROM timeline_item WHERE project_id=(SELECT id FROM video_project WHERE title='The probe that never came back') AND track='video'", is = "6" },
+]
+
+[[journey.step]]
+do = "Press Ctrl+F1, which the editor leaves alone"
+nothing_happens = "Ask Bardo does not open over the editor"
+press = "ctrl+f1"
+evidence = [{ check = "S12.692", expect = [{ hides = { name = "Search or ask", role = "edit" } }] }]
+
+[[journey.step]]
+do = "Press F1"
+press = "f1"
+until = [{ shows = { name = "Back to the editor", role = "button" } }]
+
+[[journey.step]]
+do = "Show me"
+click = { name = "Show me", role = "button" }
+until = [
+    { hides = { name = "Back to the editor", role = "button" } },
+    { shows = { name = "Next", pt = "Próximo", role = "button" } },
+]
+evidence = [{ check = "S12.58", expect = [{ shows = { name = "Next", pt = "Próximo", role = "button" } }] }]
+
+[[journey.step]]
+do = "Go to the next step (1)"
+only_the_picture = "the card goes to the next step"
+click = { name = "Next", pt = "Próximo", role = "button" }
+
+[[journey.step]]
+do = "Go to the next step (2)"
+only_the_picture = "the card goes to the next step"
+click = { name = "Next", pt = "Próximo", role = "button" }
+
+[[journey.step]]
+do = "Press F1 during the tour"
+press = "f1"
+until = [
+    { shows = { name = "Back to the editor", role = "button" } },
+    { hides = { name = "Next", pt = "Próximo", role = "button" } },
+]
+evidence = [{ check = "S12.58", expect = [{ shows = { name = "Back to the editor", role = "button" } }] }]
+
+[[journey.step]]
+do = "Let it play for 1 s"
+harness = ["wait", "1"]
+evidence = [{ check = "S12.58", expect = [{ shows = { name = "Back to the editor", role = "button" } }] }]
+
+[[journey.step]]
+do = "Open the help menu"
+click = { name = "Tour this stage", role = "button" }
+until = [{ shows = { name = "Ask Bardo…", role = "button" } }]
+evidence = [{ check = "S12.692", expect = [{ shows = { name = "Ask Bardo…", role = "button" } }] }]
+
+[[journey.step]]
+do = "Open the shortcuts"
+click = { name = "Keyboard shortcuts", role = "button" }
+until = [{ hides = { name = "Ask Bardo…", role = "button" } }]
+evidence = [{ check = "S12.58" }]
+
+[[journey.step]]
+do = "Press F1, which closes the card"
+only_the_picture = "the card closes and the guide is there"
+press = "f1"
+evidence = [{ check = "S12.58", expect = [{ shows = { name = "Back to the editor", role = "button" } }] }]
+
+[[journey.step]]
+do = "Open the help menu"
+click = { name = "Tour this stage", role = "button" }
+until = [{ shows = { name = "Ask Bardo…", role = "button" } }]
+
+[[journey.step]]
+do = "Pick Ask Bardo…"
+click = { name = "Ask Bardo…", role = "button" }
+until = [{ hides = { name = "Ask Bardo…", role = "button" } }]
+evidence = [
+    { check = "S12.692", expect = [{ shows = { name = "Search or ask", role = "edit" } }, { shows = { name = "Back to the editor", role = "button" } }] },
+]
+
+[[journey.step]]
+do = "Write a question there"
+type = "bridge"
+until = [{ field = { name = "Search or ask", role = "edit" }, is = "bridge" }]
+evidence = [{ check = "S12.692", expect = [{ field = { name = "Search or ask", role = "edit" }, is = "bridge" }] }]
+
+[[journey.step]]
+do = "Go back"
+click = { name = "Back to the editor", role = "button" }
+until = [
+    { hides = { name = "Back to the editor", role = "button" } },
+    { shows = { name = "Play", role = "button" } },
+]
+
+[[journey.step]]
+do = "Open the search over the editor"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “bridge”"
+type = "bridge"
+until = [{ shows = { starts = "Ask Bardo: ", pt = "Perguntar ao Bardo: ", role = "text" } }]
+evidence = [{ check = "S12.692" }]
+
+[[journey.step]]
+do = "Ask Bardo about it"
+click = { starts = "Ask Bardo: ", pt = "Perguntar ao Bardo: ", role = "text" }
+until = [
+    { shows = { name = "Back to the editor", role = "button" } },
+    { shows = { name = "Search or ask", role = "edit" } },
+]
+evidence = [
+    { check = "S12.692", expect = [{ shows = { name = "Back to the editor", role = "button" } }, { shows = { name = "Search or ask", role = "edit" } }] },
+]
+
+[[journey.step]]
+do = "Empty the field"
+only_the_picture = "the field is empty"
+press = "escape"
+
+[[journey.step]]
+do = "Open the page on channels"
+click = { name = "Channels", role = "listitem" }
+until = [{ shows = { name = "Go to Channels", role = "button" } }]
+evidence = [{ check = "S12.58", expect = [{ shows = { name = "Back to the editor", role = "button" } }] }]
+
+[[journey.step]]
+do = "Go there"
+click = { name = "Go to Channels", role = "button" }
+until = [
+    { hides = { name = "Back to the editor", role = "button" } },
+    { chosen = { name = "Channels and accounts", role = "tabitem" } },
+]
+evidence = [{ check = "S12.58", expect = [{ hides = { name = "Back to the editor", role = "button" } }] }]
