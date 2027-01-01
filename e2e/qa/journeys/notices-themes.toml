@@ -1,0 +1,359 @@
+about = "What waits for an answer and what warns, in every theme"
+seed = "showcase"
+every_look = false
+window = { width = 1260, height = 1000 }
+prepare = [["save-keys"], ["set", "UPDATE user_profile SET privacy_version = NULL, privacy_accepted_at = NULL"]]
+
+[[journey]]
+id = "notices-themes-costs"
+about = "The policy's bar over Costs, with a budget near its limit"
+
+[[journey.step]]
+do = "Open Costs"
+click = { name = "Costs", role = "tabitem", nth = 1 }
+until = [{ chosen = { name = "Costs", role = "tabitem", nth = 1 } }]
+evidence = [{ check = "S12.667" }]
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “Sand”"
+type = "Sand"
+until = [{ field = { name = "Search or go to…", role = "edit" }, is = "Sand" }]
+
+[[journey.step]]
+do = "Pick it"
+press = "enter"
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+evidence = [{ check = "S12.667" }]
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “Graphite”"
+type = "Graphite"
+until = [{ field = { name = "Search or go to…", role = "edit" }, is = "Graphite" }]
+
+[[journey.step]]
+do = "Pick it"
+press = "enter"
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+evidence = [{ check = "S12.667" }]
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “Slate”"
+type = "Slate"
+until = [{ field = { name = "Search or go to…", role = "edit" }, is = "Slate" }]
+
+[[journey.step]]
+do = "Pick it"
+press = "enter"
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+evidence = [{ check = "S12.667" }]
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “High contrast light”"
+type = "High contrast light"
+until = [{ field = { name = "Search or go to…", role = "edit" }, is = "High contrast light" }]
+
+[[journey.step]]
+do = "Pick it"
+press = "enter"
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+evidence = [{ check = "S12.667" }]
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “High contrast dark”"
+type = "High contrast dark"
+until = [{ field = { name = "Search or go to…", role = "edit" }, is = "High contrast dark" }]
+
+[[journey.step]]
+do = "Pick it"
+press = "enter"
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+evidence = [{ check = "S12.667" }]
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “Black Gold”"
+type = "Black Gold"
+until = [{ field = { name = "Search or go to…", role = "edit" }, is = "Black Gold" }]
+
+[[journey.step]]
+do = "Pick it"
+press = "enter"
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+evidence = [{ check = "S12.667" }]
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “Brass”"
+type = "Brass"
+until = [{ field = { name = "Search or go to…", role = "edit" }, is = "Brass" }]
+
+[[journey.step]]
+do = "Pick it"
+press = "enter"
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+evidence = [{ check = "S12.667" }]
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “Phosphor”"
+type = "Phosphor"
+until = [{ field = { name = "Search or go to…", role = "edit" }, is = "Phosphor" }]
+
+[[journey.step]]
+do = "Pick it"
+press = "enter"
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+evidence = [{ check = "S12.667" }]
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “Phosphor Light”"
+type = "Phosphor Light"
+until = [{ field = { name = "Search or go to…", role = "edit" }, is = "Phosphor Light" }]
+
+[[journey.step]]
+do = "Pick it"
+press = "enter"
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+evidence = [{ check = "S12.667" }]
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “Paper”"
+type = "Paper"
+until = [{ field = { name = "Search or go to…", role = "edit" }, is = "Paper" }]
+
+[[journey.step]]
+do = "Pick it"
+press = "enter"
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+evidence = [{ check = "S12.667" }]
+
+[[journey]]
+id = "notices-themes-scenes"
+about = "A picture that waits for review among the scenes"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “The probe that never came back”"
+type = "The probe that never came back"
+until = [{ field = { name = "Search or go to…", role = "edit" }, is = "The probe that never came back" }, { shows = { name = "The probe that never came back", role = "text", nth = 1 } }, { hides = { name = "World", role = "text" } }]
+
+[[journey.step]]
+do = "Open it"
+click = { name = "The probe that never came back", role = "text", nth = 1 }
+until = [{ hides = { name = "Search or go to…", role = "edit" } }, { shows = { starts = "Scenes", pt = "Cenas", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open Scenes"
+click = { starts = "Scenes", pt = "Cenas", role = "tabitem" }
+only_the_picture = "the stage is open"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “Sand”"
+type = "Sand"
+until = [{ field = { name = "Search or go to…", role = "edit" }, is = "Sand" }]
+
+[[journey.step]]
+do = "Pick it"
+press = "enter"
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+evidence = [{ check = "S12.667" }]
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “Graphite”"
+type = "Graphite"
+until = [{ field = { name = "Search or go to…", role = "edit" }, is = "Graphite" }]
+
+[[journey.step]]
+do = "Pick it"
+press = "enter"
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+evidence = [{ check = "S12.667" }]
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “Slate”"
+type = "Slate"
+until = [{ field = { name = "Search or go to…", role = "edit" }, is = "Slate" }]
+
+[[journey.step]]
+do = "Pick it"
+press = "enter"
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+evidence = [{ check = "S12.667" }]
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “High contrast light”"
+type = "High contrast light"
+until = [{ field = { name = "Search or go to…", role = "edit" }, is = "High contrast light" }]
+
+[[journey.step]]
+do = "Pick it"
+press = "enter"
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+evidence = [{ check = "S12.667" }]
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “High contrast dark”"
+type = "High contrast dark"
+until = [{ field = { name = "Search or go to…", role = "edit" }, is = "High contrast dark" }]
+
+[[journey.step]]
+do = "Pick it"
+press = "enter"
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+evidence = [{ check = "S12.667" }]
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “Black Gold”"
+type = "Black Gold"
+until = [{ field = { name = "Search or go to…", role = "edit" }, is = "Black Gold" }]
+
+[[journey.step]]
+do = "Pick it"
+press = "enter"
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+evidence = [{ check = "S12.667" }]
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “Brass”"
+type = "Brass"
+until = [{ field = { name = "Search or go to…", role = "edit" }, is = "Brass" }]
+
+[[journey.step]]
+do = "Pick it"
+press = "enter"
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+evidence = [{ check = "S12.667" }]
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “Phosphor”"
+type = "Phosphor"
+until = [{ field = { name = "Search or go to…", role = "edit" }, is = "Phosphor" }]
+
+[[journey.step]]
+do = "Pick it"
+press = "enter"
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+evidence = [{ check = "S12.667" }]
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “Phosphor Light”"
+type = "Phosphor Light"
+until = [{ field = { name = "Search or go to…", role = "edit" }, is = "Phosphor Light" }]
+
+[[journey.step]]
+do = "Pick it"
+press = "enter"
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+evidence = [{ check = "S12.667" }]
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “Paper”"
+type = "Paper"
+until = [{ field = { name = "Search or go to…", role = "edit" }, is = "Paper" }]
+
+[[journey.step]]
+do = "Pick it"
+press = "enter"
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+evidence = [{ check = "S12.667" }]

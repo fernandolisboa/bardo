@@ -33,6 +33,7 @@ click = { name = "Jobs", role = "tabitem", nth = 1 }
 only_the_picture = "the panel opens"
 evidence = [
     { check = "S7.287" },
+    { check = "S7.353" },
     { check = "S12.869" },
 ]
 
@@ -42,6 +43,7 @@ click = { name = "Costs", role = "tabitem", nth = 1 }
 until = [{ chosen = { name = "Costs", role = "tabitem", nth = 1 } }]
 evidence = [
     { check = "S7.287", expect = [{ query = "SELECT provider||' '||amount_micros FROM cost_record ORDER BY rowid DESC LIMIT 1", is = "claude-plan 0" }] },
+    { check = "S7.353", expect = [{ query = "SELECT provider||' '||amount_micros FROM cost_record ORDER BY rowid DESC LIMIT 1", is = "claude-plan 0" }] },
     { check = "S12.860", expect = [{ query = "SELECT provider||' '||amount_micros FROM cost_record ORDER BY rowid DESC LIMIT 1", is = "claude-plan 0" }] },
     { check = "S12.869", expect = [{ query = "SELECT provider||' '||amount_micros FROM cost_record ORDER BY rowid DESC LIMIT 1", is = "claude-plan 0" }] },
 ]

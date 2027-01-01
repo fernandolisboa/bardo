@@ -1167,6 +1167,17 @@ pub(crate) const REFERENCE_BYTES: usize = 2 * 1024 * 1024;
 /// (base64 adds a third), with room for five references.
 const MAX_REFERENCE_BYTES: usize = 12 * 1024 * 1024;
 
+/// Whether a picture's file carries what a camera wrote beside it (EXIF, or
+/// a place in XMP), which may say where and with what it was taken. Such a
+/// file is rewritten before it goes to a provider.
+pub(crate) fn carries_metadata(image: &[u8]) -> bool {
+    const MARKS: [&[u8]; 4] = [b"Exif\0\0", b"eXIf", b"EXIF", b"GPSLatitude"];
+    image
+        .windows(4)
+        .enumerate()
+        .any(|(at, _)| MARKS.iter().any(|mark| image[at..].starts_with(mark)))
+}
+
 /// The name of the small copy of the image `file` that goes as a
 /// reference, kept beside it in the project folder.
 pub(crate) fn reference_name(file: &str) -> String {
@@ -1175,8 +1186,9 @@ pub(crate) fn reference_name(file: &str) -> String {
 
 /// The image `file` as a JPEG within [`REFERENCE_BYTES`]: the copy made
 /// before, or a new one, kept for the next request. `None` when the image
-/// is small enough as it is, or will not be rewritten (then it goes as it
-/// was saved, if the request has room).
+/// is small enough as it is and says nothing of where it was taken, or
+/// will not be rewritten (then it goes as it was saved, if the request has
+/// room).
 pub(crate) fn small_copy(
     files: &dyn ProjectFiles,
     media: &dyn MediaEngine,
@@ -1187,7 +1199,9 @@ pub(crate) fn small_copy(
     if let Ok(bytes) = files.read(project, &name) {
         return Some(bytes);
     }
-    if files.size(project, file).ok()? <= REFERENCE_BYTES as u64 {
+    let small = files.size(project, file).ok()? <= REFERENCE_BYTES as u64;
+    let image = files.read(project, file).ok()?;
+    if small && !carries_metadata(&image) {
         return None;
     }
     let folder = tempfile::Builder::new()
@@ -1196,7 +1210,7 @@ pub(crate) fn small_copy(
         .ok()?;
     let source = folder.path().join(file);
     let destination = folder.path().join("reference.jpg");
-    std::fs::write(&source, files.read(project, file).ok()?).ok()?;
+    std::fs::write(&source, image).ok()?;
     if let Err(error) = media.fit_picture(&source, &destination, REFERENCE_BYTES as u64) {
         tracing::warn!("could not make a small copy of a reference image: {error}");
         return None;
@@ -6767,6 +6781,22 @@ pub(crate) mod tests {
         // And the copy goes with its image.
         crate::proxies::remove_media(&files, project, "scene-a.png");
         assert!(!files.exists(project, "reference-scene-a.png.jpg"));
+    }
+
+    #[test]
+    fn a_small_photo_with_a_cameras_notes_goes_rewritten() {
+        let files = MemoryProjectFiles::default();
+        let project = VideoProjectId::new();
+        let mut photo = b"\x89PNG\r\n\x1a\n\x00\x00\x00\x0dIHDR".to_vec();
+        photo.extend(1200u32.to_be_bytes());
+        photo.extend(900u32.to_be_bytes());
+        photo.extend(b"\0\0\0\x1aeXIfII*\0");
+        files.write(project, "scene-a.png", &photo).unwrap();
+        let media = crate::editor::testing::FakeMedia::default();
+        let mut references = References::default();
+        assert!(references.add(&files, &media, project, "scene-a.png"));
+        assert_eq!(references.images[0].format, ImageFormat::Jpeg);
+        assert!(!carries_metadata(&references.images[0].bytes));
     }
 
     #[test]

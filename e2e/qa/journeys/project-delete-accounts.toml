@@ -1,0 +1,75 @@
+about = "Deleting a project whose accounts are connected takes their access away"
+seed = "showcase"
+every_look = false
+window = { width = 1260, height = 1000 }
+prepare = [
+    ["save-keys"],
+    ["save-app-credentials"],
+    ["connect", "all"],
+]
+cassettes = [
+    "youtube-disconnect:9",
+    "tiktok-disconnect:9",
+    "x-disconnect:9",
+    "instagram-disconnect:9",
+]
+
+[[journey]]
+id = "project-delete-accounts"
+about = "Deletes the project and looks at the keychain and at what the networks were asked"
+
+[[journey.step]]
+do = "Open Channels and accounts"
+click = { name = "Channels and accounts", role = "tabitem" }
+until = [{ shows = { name = "Accounts", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open its accounts"
+click = { name = "Accounts", role = "tabitem" }
+until = [{ shows = { name = "YouTube", role = "group" } }]
+evidence = [{ check = "S12.177" }]
+
+[[journey.step]]
+do = "List the keychain before"
+harness = ["machine", "keys", "{exports}/keys-before.txt"]
+until = [{ file = "{exports}/keys-before.txt" }]
+evidence = [{ check = "S12.177", files = ["{exports}/keys-before.txt"] }]
+
+[[journey.step]]
+do = "Open the project switcher"
+click = { name = "Switch project", role = "button" }
+until = [{ shows = { name = "More actions", role = "button" } }]
+
+[[journey.step]]
+do = "Open the project's menu"
+click = { name = "More actions", role = "button" }
+until = [{ shows = { name = "Delete project…", role = "menuitem" } }]
+
+[[journey.step]]
+do = "Go to delete it"
+click = { name = "Delete project…", role = "menuitem" }
+until = [{ shows = { name = "Type Archives to confirm", role = "edit" } }]
+evidence = [{ check = "S12.177" }]
+
+[[journey.step]]
+do = "Write its name"
+fill = { field = { name = "Type Archives to confirm", role = "edit" }, text = "Archives" }
+until = [{ field = { name = "Type Archives to confirm", role = "edit" }, is = "Archives" }]
+
+[[journey.step]]
+do = "Delete it"
+click = { name = "Delete", role = "button" }
+until = [{ hides = { name = "Type Archives to confirm", role = "edit" } }, { query = "SELECT count(*) FROM project WHERE name = 'Archives'", is = "0" }]
+within = 30
+evidence = [{ check = "S12.177" }]
+
+[[journey.step]]
+do = "List the keychain after"
+harness = ["machine", "keys", "{exports}/keys-after.txt"]
+until = [{ file = "{exports}/keys-after.txt" }]
+evidence = [{ check = "S12.177", files = ["{exports}/keys-after.txt"] }]
+
+[[journey.step]]
+do = "Let the network answer"
+harness = ["machine", "wait", "3"]
+evidence = [{ check = "S12.177", expect = [{ asked = "youtube-disconnect" }] }]

@@ -1,0 +1,21 @@
+HTTP/2 200 
+content-type: text/event-stream; charset=utf-8
+
+event: message_start
+data: {"type": "message_start", "message": {"id": "msg_01scenesplancaptain", "type": "message", "role": "assistant", "model": "claude-opus-5-6", "content": [], "stop_reason": null, "stop_sequence": null, "usage": {"input_tokens": 5200, "cache_creation_input_tokens": 0, "cache_read_input_tokens": 0, "output_tokens": 1}}}
+
+event: content_block_start
+data: {"type": "content_block_start", "index": 0, "content_block": {"type": "text", "text": ""}}
+
+event: content_block_delta
+data: {"type": "content_block_delta", "index": 0, "delta": {"type": "text_delta", "text": "{\"story\": \"The captain follows the two probes from the ground.\", \"cast\": [], \"places\": [], \"props\": [], \"scenes\": [{\"first_sentence\": 0, \"place\": -1, \"prompt\": \"Captain Vega at a small window as a bright trail crosses the dusk\", \"cast\": [0], \"motion\": \"The trail grows\", \"objects\": [], \"props\": [], \"continues\": false, \"camera\": {\"position\": \"\", \"lens\": \"\", \"move\": \"\", \"learns\": \"\"}}, {\"first_sentence\": 1, \"place\": -1, \"prompt\": \"The red edge of Mars filling the lower third of a black sky\", \"cast\": [], \"motion\": \"Slow pan to the right\", \"objects\": [], \"props\": [], \"continues\": false, \"camera\": {\"position\": \"\", \"lens\": \"\", \"move\": \"\", \"learns\": \"\"}}, {\"first_sentence\": 2, \"place\": -1, \"prompt\": \"A paper chart with a line that runs flat, close\", \"cast\": [], \"motion\": \"The paper moves\", \"objects\": [], \"props\": [], \"continues\": false, \"camera\": {\"position\": \"\", \"lens\": \"\", \"move\": \"\", \"learns\": \"\"}}, {\"first_sentence\": 3, \"place\": -1, \"prompt\": \"Captain Vega beside a large dish under a field of stars\", \"cast\": [0], \"motion\": \"The stars turn slowly\", \"objects\": [], \"props\": [], \"continues\": false, \"camera\": {\"position\": \"\", \"lens\": \"\", \"move\": \"\", \"learns\": \"\"}}, {\"first_sentence\": 4, \"place\": -1, \"prompt\": \"The same dish at sunrise, dew on its rim\", \"cast\": [], \"motion\": \"The sun comes up\", \"objects\": [], \"props\": [], \"continues\": false, \"camera\": {\"position\": \"\", \"lens\": \"\", \"move\": \"\", \"learns\": \"\"}}]}"}}
+
+event: content_block_stop
+data: {"type": "content_block_stop", "index": 0}
+
+event: message_delta
+data: {"type": "message_delta", "delta": {"stop_reason": "end_turn", "stop_sequence": null}, "usage": {"output_tokens": 1400}}
+
+event: message_stop
+data: {"type": "message_stop"}
+

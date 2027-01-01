@@ -1,0 +1,15 @@
+about = "What a channel's first and next batch of highlights start with, and options saved by name"
+seed = "showcase"
+every_look = false
+window = { width = 1260, height = 1000 }
+prepare = [["save-keys"], ["set", "UPDATE highlight SET state = 'kept' WHERE title IN ('Four sentences in a week', 'Quieter than the bulb in your fridge')"]]
+
+[[journey]]
+id = "highlights-first-batch"
+about = "Opens the first batch of the channel, turns two options off and makes the videos"
+
+[[journey.step]]
+do = "Open Highlights"
+click = { name = "Highlights", role = "tabitem", nth = 1 }
+until = [{ chosen = { name = "Highlights", role = "tabitem", nth = 1 } }]
+evidence = [{ check = "Q711.07" }]

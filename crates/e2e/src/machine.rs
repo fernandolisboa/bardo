@@ -185,6 +185,11 @@ pub fn machine(what: &[String]) -> anyhow::Result<Value> {
             std::fs::create_dir_all(Path::new(to).parent().context("no folder")?)?;
             std::fs::copy(from, to).with_context(|| format!("copying {from} to {to}"))?;
         }
+        ["sent", to, cassettes] => write(to, &crate::sent::sent(Path::new(cassettes))?)?,
+        ["addresses", to] => write(to, &crate::sent::named(Path::new("."))?)?,
+        ["never-send", cassettes, ref texts @ ..] => {
+            crate::sent::never_send(Path::new(cassettes), texts)?;
+        }
         ["big-file", to, megabytes] => big_file(Path::new(to), megabytes.parse()?)?,
         ["write", to, text] => write(to, text)?,
         ["stand-in", "at", to, ref scenarios @ ..] => {
@@ -202,6 +207,7 @@ pub fn machine(what: &[String]) -> anyhow::Result<Value> {
         ["browser-answers", "denied"] => accounts::browser_answers(None)?,
         ["browser-answers", "allowed", account] => accounts::browser_answers(Some(account))?,
         ["close-browser"] => accounts::close_browser()?,
+        ["setup-choices", file] => setup_choices(file)?,
         ["opened", to] => write(to, &(accounts::opened()?.join("\n") + "\n"))?,
         ["running", to, ref names @ ..] => write(to, &accounts::running(names)?)?,
         ["bin-list", to] => write(to, &binned()?)?,
@@ -209,6 +215,15 @@ pub fn machine(what: &[String]) -> anyhow::Result<Value> {
         _ => bail!("no such change: machine {}", words.join(" ")),
     }
     Ok(json!({ "done": words.join(" ") }))
+}
+
+/// What the installer leaves for Bardo's first start after a settings file
+/// was picked on its page.
+fn setup_choices(file: &str) -> anyhow::Result<()> {
+    let to = bardo_storage::default_setup_choices_path()?;
+    std::fs::create_dir_all(to.parent().context("no folder")?)?;
+    let text = format!("background_agent = false\nsettings_file = '''{file}'''\n");
+    Ok(std::fs::write(to, text)?)
 }
 
 fn write(to: &str, text: &str) -> anyhow::Result<()> {

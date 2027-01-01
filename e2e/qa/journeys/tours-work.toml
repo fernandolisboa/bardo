@@ -1,0 +1,797 @@
+about = "The tours of the places where a video is made, and of who does the work"
+seed = "showcase"
+prepare = [["save-keys"]]
+window = { width = 1260, height = 900 }
+
+[[journey]]
+id = "tour-who-works"
+about = "Who does the work, and its page of the guide"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “Settings”"
+type = "Settings"
+until = [{ field = { name = "Search or go to…", role = "edit" }, is = "Settings" }, { shows = { name = "Settings", role = "text", pt = "Configurações" } }]
+not_in = ["pt-BR"]
+
+[[journey.step]]
+do = "Write “Configurações”"
+type = "Configurações"
+until = [{ field = { name = "Search or go to…", role = "edit" }, is = "Configurações" }, { shows = { name = "Settings", role = "text", pt = "Configurações" } }]
+only_in = ["pt-BR"]
+
+[[journey.step]]
+do = "Go to Settings"
+click = { name = "Settings", role = "text", pt = "Configurações" }
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Open Who does the work"
+click = { name = "Who does the work", role = "listitem" }
+until = [{ chosen = { name = "Who does the work", role = "listitem" } }]
+not_in = ["narrow"]
+evidence = [{ check = "S12.67", look = true }]
+
+[[journey.step]]
+do = "Open Who does the work"
+click = { name = "Who does the work", role = "listitem" }
+until = [{ hides = { name = "Who does the work", role = "listitem" } }]
+only_in = ["narrow"]
+evidence = [{ check = "S12.67", look = true }]
+
+[[journey.step]]
+do = "Start its tour"
+press = "shift+f1"
+until = [{ shows = { name = "Next", role = "button", pt = "Próximo" } }]
+
+[[journey.step]]
+do = "Go to step 2"
+press = "right"
+only_the_picture = "where the card stands is a picture"
+
+[[journey.step]]
+do = "Go to step 3"
+press = "right"
+only_the_picture = "where the card stands is a picture"
+
+[[journey.step]]
+do = "Go to step 4"
+press = "right"
+only_the_picture = "where the card stands is a picture"
+evidence = [{ check = "S12.67", look = true }]
+
+[[journey.step]]
+do = "Go to step 5"
+press = "right"
+only_the_picture = "where the card stands is a picture"
+
+[[journey.step]]
+do = "Go to step 6"
+press = "right"
+only_the_picture = "where the card stands is a picture"
+
+[[journey.step]]
+do = "Leave it"
+press = "escape"
+until = [{ hides = { name = "Back", role = "button" } }]
+
+[[journey]]
+id = "tour-work-videos"
+about = "Videos and its format"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “Videos”"
+type = "Videos"
+until = [{ field = { name = "Search or go to…", role = "edit" }, is = "Videos" }, { shows = { name = "Videos", role = "text", nth = 1 } }]
+not_in = ["pt-BR"]
+
+[[journey.step]]
+do = "Write “Vídeos”"
+type = "Vídeos"
+until = [{ field = { name = "Search or go to…", role = "edit" }, is = "Vídeos" }, { shows = { name = "Videos", role = "text", nth = 1 } }]
+only_in = ["pt-BR"]
+
+[[journey.step]]
+do = "Open it"
+click = { name = "Videos", role = "text", nth = 1 }
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Start its tour"
+press = "shift+f1"
+until = [{ shows = { name = "Next", role = "button", pt = "Próximo" } }]
+
+[[journey.step]]
+do = "Go to step 2"
+press = "right"
+only_the_picture = "where the card stands is a picture"
+
+[[journey.step]]
+do = "Go to step 3"
+press = "right"
+only_the_picture = "where the card stands is a picture"
+
+[[journey.step]]
+do = "Go to step 4"
+press = "right"
+only_the_picture = "where the card stands is a picture"
+evidence = [{ check = "S12.67", look = true }]
+
+[[journey.step]]
+do = "Go to step 5"
+press = "right"
+only_the_picture = "where the card stands is a picture"
+
+[[journey.step]]
+do = "Go to step 6"
+press = "right"
+only_the_picture = "where the card stands is a picture"
+
+[[journey.step]]
+do = "Go to step 7"
+press = "right"
+only_the_picture = "where the card stands is a picture"
+
+[[journey.step]]
+do = "Go to step 8"
+press = "right"
+only_the_picture = "where the card stands is a picture"
+
+[[journey.step]]
+do = "Leave it"
+press = "escape"
+until = [{ hides = { name = "Back", role = "button" } }]
+
+[[journey]]
+id = "tour-work-channels"
+about = "Channels and accounts"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “Channels and accounts”"
+type = "Channels and accounts"
+until = [{ field = { name = "Search or go to…", role = "edit" }, is = "Channels and accounts" }, { shows = { name = "Channels and accounts", role = "text", nth = 1 } }]
+not_in = ["pt-BR"]
+
+[[journey.step]]
+do = "Write “Canais e contas”"
+type = "Canais e contas"
+until = [{ field = { name = "Search or go to…", role = "edit" }, is = "Canais e contas" }, { shows = { name = "Channels and accounts", role = "text", nth = 1 } }]
+only_in = ["pt-BR"]
+
+[[journey.step]]
+do = "Open it"
+click = { name = "Channels and accounts", role = "text", nth = 1 }
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Start its tour"
+press = "shift+f1"
+until = [{ shows = { name = "Next", role = "button", pt = "Próximo" } }]
+
+[[journey.step]]
+do = "Go to step 2"
+press = "right"
+only_the_picture = "where the card stands is a picture"
+
+[[journey.step]]
+do = "Go to step 3"
+press = "right"
+only_the_picture = "where the card stands is a picture"
+
+[[journey.step]]
+do = "Go to step 4"
+press = "right"
+only_the_picture = "where the card stands is a picture"
+evidence = [{ check = "S12.67", look = true }]
+
+[[journey.step]]
+do = "Go to step 5"
+press = "right"
+only_the_picture = "where the card stands is a picture"
+evidence = [{ check = "S12.67", look = true }]
+
+[[journey.step]]
+do = "Go to step 6"
+press = "right"
+only_the_picture = "where the card stands is a picture"
+
+[[journey.step]]
+do = "Go to step 7"
+press = "right"
+only_the_picture = "where the card stands is a picture"
+
+[[journey.step]]
+do = "Leave it"
+press = "escape"
+until = [{ hides = { name = "Back", role = "button" } }]
+
+[[journey]]
+id = "tour-work-performance"
+about = "Performance"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “Performance”"
+type = "Performance"
+until = [{ field = { name = "Search or go to…", role = "edit" }, is = "Performance" }, { shows = { name = "Performance", role = "text", nth = 1 } }]
+not_in = ["pt-BR"]
+
+[[journey.step]]
+do = "Write “Desempenho”"
+type = "Desempenho"
+until = [{ field = { name = "Search or go to…", role = "edit" }, is = "Desempenho" }, { shows = { name = "Performance", role = "text", nth = 1 } }]
+only_in = ["pt-BR"]
+
+[[journey.step]]
+do = "Open it"
+click = { name = "Performance", role = "text", nth = 1 }
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Start its tour"
+press = "shift+f1"
+until = [{ shows = { name = "Next", role = "button", pt = "Próximo" } }]
+
+[[journey.step]]
+do = "Go to step 2"
+press = "right"
+only_the_picture = "where the card stands is a picture"
+
+[[journey.step]]
+do = "Go to step 3"
+press = "right"
+only_the_picture = "where the card stands is a picture"
+
+[[journey.step]]
+do = "Go to step 4"
+press = "right"
+only_the_picture = "where the card stands is a picture"
+evidence = [{ check = "S12.67", look = true }]
+
+[[journey.step]]
+do = "Go to step 5"
+press = "right"
+only_the_picture = "where the card stands is a picture"
+
+[[journey.step]]
+do = "Go to step 6"
+press = "right"
+only_the_picture = "where the card stands is a picture"
+
+[[journey.step]]
+do = "Leave it"
+press = "escape"
+until = [{ hides = { name = "Back", role = "button" } }]
+
+[[journey]]
+id = "tour-work-narrators"
+about = "Narrators"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “Narrators”"
+type = "Narrators"
+until = [{ field = { name = "Search or go to…", role = "edit" }, is = "Narrators" }, { shows = { name = "Narrators", role = "text", nth = 1 } }]
+not_in = ["pt-BR"]
+
+[[journey.step]]
+do = "Write “Narradores”"
+type = "Narradores"
+until = [{ field = { name = "Search or go to…", role = "edit" }, is = "Narradores" }, { shows = { name = "Narrators", role = "text", nth = 1 } }]
+only_in = ["pt-BR"]
+
+[[journey.step]]
+do = "Open it"
+click = { name = "Narrators", role = "text", nth = 1 }
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Start its tour"
+press = "shift+f1"
+until = [{ shows = { name = "Next", role = "button", pt = "Próximo" } }]
+
+[[journey.step]]
+do = "Go to step 2"
+press = "right"
+only_the_picture = "where the card stands is a picture"
+
+[[journey.step]]
+do = "Go to step 3"
+press = "right"
+only_the_picture = "where the card stands is a picture"
+
+[[journey.step]]
+do = "Go to step 4"
+press = "right"
+only_the_picture = "where the card stands is a picture"
+
+[[journey.step]]
+do = "Go to step 5"
+press = "right"
+only_the_picture = "where the card stands is a picture"
+
+[[journey.step]]
+do = "Go to step 6"
+press = "right"
+only_the_picture = "where the card stands is a picture"
+
+[[journey.step]]
+do = "Go to step 7"
+press = "right"
+only_the_picture = "where the card stands is a picture"
+evidence = [{ check = "S12.67", look = true }]
+
+[[journey.step]]
+do = "Leave it"
+press = "escape"
+until = [{ hides = { name = "Back", role = "button" } }]
+
+[[journey]]
+id = "tour-work-stages"
+about = "Script, Narration, Capture, Scenes and Publish of a Short"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “The probe that never came back”"
+type = "The probe that never came back"
+until = [{ field = { name = "Search or go to…", role = "edit" }, is = "The probe that never came back" }, { shows = { name = "The probe that never came back", role = "text", nth = 1 } }, { hides = { name = "World", role = "text" } }]
+
+[[journey.step]]
+do = "Open it"
+click = { name = "The probe that never came back", role = "text", nth = 1 }
+until = [{ hides = { name = "Search or go to…", role = "edit" } }, { shows = { starts = "Script", pt = "Roteiro", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open Script"
+click = { starts = "Script", pt = "Roteiro", role = "tabitem" }
+only_the_picture = "the stage is open"
+
+[[journey.step]]
+do = "Start its tour"
+press = "shift+f1"
+until = [{ shows = { name = "Next", role = "button", pt = "Próximo" } }]
+
+[[journey.step]]
+do = "Go to step 2"
+press = "right"
+only_the_picture = "where the card stands is a picture"
+
+[[journey.step]]
+do = "Go to step 3"
+press = "right"
+only_the_picture = "where the card stands is a picture"
+
+[[journey.step]]
+do = "Go to step 4"
+press = "right"
+only_the_picture = "where the card stands is a picture"
+
+[[journey.step]]
+do = "Go to step 5"
+press = "right"
+only_the_picture = "where the card stands is a picture"
+
+[[journey.step]]
+do = "Go to step 6"
+press = "right"
+only_the_picture = "where the card stands is a picture"
+evidence = [{ check = "S12.67", look = true }]
+
+[[journey.step]]
+do = "Go to step 7"
+press = "right"
+only_the_picture = "where the card stands is a picture"
+
+[[journey.step]]
+do = "Leave it"
+press = "escape"
+until = [{ hides = { name = "Back", role = "button" } }]
+
+[[journey.step]]
+do = "Open Narration"
+click = { starts = "Narration", pt = "Narração", role = "tabitem" }
+only_the_picture = "the stage is open"
+evidence = [{ check = "S12.67", look = true }]
+
+[[journey.step]]
+do = "Start its tour"
+press = "shift+f1"
+until = [{ shows = { name = "Next", role = "button", pt = "Próximo" } }]
+
+[[journey.step]]
+do = "Go to step 2"
+press = "right"
+only_the_picture = "where the card stands is a picture"
+
+[[journey.step]]
+do = "Go to step 3"
+press = "right"
+only_the_picture = "where the card stands is a picture"
+
+[[journey.step]]
+do = "Go to step 4"
+press = "right"
+only_the_picture = "where the card stands is a picture"
+
+[[journey.step]]
+do = "Go to step 5"
+press = "right"
+only_the_picture = "where the card stands is a picture"
+evidence = [{ check = "S12.67", look = true }]
+
+[[journey.step]]
+do = "Go to step 6"
+press = "right"
+only_the_picture = "where the card stands is a picture"
+
+[[journey.step]]
+do = "Leave it"
+press = "escape"
+until = [{ hides = { name = "Back", role = "button" } }]
+
+[[journey.step]]
+do = "Open Capture"
+click = { starts = "Capture", pt = "Captura", role = "tabitem" }
+only_the_picture = "the stage is open"
+evidence = [{ check = "S12.67", look = true }]
+
+[[journey.step]]
+do = "Start its tour"
+press = "shift+f1"
+until = [{ shows = { name = "Next", role = "button", pt = "Próximo" } }]
+evidence = [{ check = "S12.67", look = true }]
+
+[[journey.step]]
+do = "Go to step 2"
+press = "right"
+only_the_picture = "where the card stands is a picture"
+evidence = [{ check = "S12.67", look = true }]
+
+[[journey.step]]
+do = "Go to step 3"
+press = "right"
+only_the_picture = "where the card stands is a picture"
+evidence = [{ check = "S12.67", look = true }]
+
+[[journey.step]]
+do = "Go to step 4"
+press = "right"
+only_the_picture = "where the card stands is a picture"
+evidence = [{ check = "S12.67", look = true }]
+
+[[journey.step]]
+do = "Go to step 5"
+press = "right"
+only_the_picture = "where the card stands is a picture"
+evidence = [{ check = "S12.67", look = true }]
+
+[[journey.step]]
+do = "Go to step 6"
+press = "right"
+only_the_picture = "where the card stands is a picture"
+evidence = [{ check = "S12.67", look = true }]
+
+[[journey.step]]
+do = "Go to step 7"
+press = "right"
+only_the_picture = "where the card stands is a picture"
+evidence = [{ check = "S12.67", look = true }]
+
+[[journey.step]]
+do = "Leave it"
+press = "escape"
+until = [{ hides = { name = "Back", role = "button" } }]
+
+[[journey.step]]
+do = "Open Scenes"
+click = { starts = "Scenes", pt = "Cenas", role = "tabitem" }
+only_the_picture = "the stage is open"
+evidence = [{ check = "S12.67", look = true }]
+
+[[journey.step]]
+do = "Start its tour"
+press = "shift+f1"
+until = [{ shows = { name = "Next", role = "button", pt = "Próximo" } }]
+
+[[journey.step]]
+do = "Go to step 2"
+press = "right"
+only_the_picture = "where the card stands is a picture"
+
+[[journey.step]]
+do = "Go to step 3"
+press = "right"
+only_the_picture = "where the card stands is a picture"
+
+[[journey.step]]
+do = "Go to step 4"
+press = "right"
+only_the_picture = "where the card stands is a picture"
+
+[[journey.step]]
+do = "Go to step 5"
+press = "right"
+only_the_picture = "where the card stands is a picture"
+
+[[journey.step]]
+do = "Go to step 6"
+press = "right"
+only_the_picture = "where the card stands is a picture"
+
+[[journey.step]]
+do = "Go to step 7"
+press = "right"
+only_the_picture = "where the card stands is a picture"
+evidence = [{ check = "S12.67", look = true }]
+
+[[journey.step]]
+do = "Leave it"
+press = "escape"
+until = [{ hides = { name = "Back", role = "button" } }]
+
+[[journey.step]]
+do = "Open Publish"
+click = { starts = "Publish", pt = "Publicar", role = "tabitem" }
+only_the_picture = "the stage is open"
+evidence = [{ check = "S12.67", look = true }]
+
+[[journey.step]]
+do = "Start its tour"
+press = "shift+f1"
+until = [{ shows = { name = "Next", role = "button", pt = "Próximo" } }]
+evidence = [{ check = "S12.67", look = true }]
+
+[[journey.step]]
+do = "Go to step 2"
+press = "right"
+only_the_picture = "where the card stands is a picture"
+evidence = [{ check = "S12.67", look = true }]
+
+[[journey.step]]
+do = "Go to step 3"
+press = "right"
+only_the_picture = "where the card stands is a picture"
+evidence = [{ check = "S12.67", look = true }]
+
+[[journey.step]]
+do = "Go to step 4"
+press = "right"
+only_the_picture = "where the card stands is a picture"
+evidence = [{ check = "S12.67", look = true }]
+
+[[journey.step]]
+do = "Go to step 5"
+press = "right"
+only_the_picture = "where the card stands is a picture"
+evidence = [{ check = "S12.67", look = true }]
+
+[[journey.step]]
+do = "Go to step 6"
+press = "right"
+only_the_picture = "where the card stands is a picture"
+evidence = [{ check = "S12.67", look = true }]
+
+[[journey.step]]
+do = "Go to step 7"
+press = "right"
+only_the_picture = "where the card stands is a picture"
+evidence = [{ check = "S12.67", look = true }]
+
+[[journey.step]]
+do = "Leave it"
+press = "escape"
+until = [{ hides = { name = "Back", role = "button" } }]
+
+[[journey]]
+id = "tour-work-long"
+about = "Publish of a long video"
+
+[[journey.step]]
+do = "Close Bardo"
+bardo = "close"
+
+[[journey.step]]
+do = "Make the video a long one"
+harness = ["set", "UPDATE video_project SET video_format = 'long' WHERE title = 'The probe that never came back'"]
+
+[[journey.step]]
+do = "Open Bardo"
+bardo = "open"
+until = [{ shows = { name = "Videos", role = "tabitem", nth = 1 } }]
+within = 30
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “The probe that never came back”"
+type = "The probe that never came back"
+until = [{ field = { name = "Search or go to…", role = "edit" }, is = "The probe that never came back" }, { shows = { name = "The probe that never came back", role = "text", nth = 1 } }, { hides = { name = "World", role = "text" } }]
+
+[[journey.step]]
+do = "Open it"
+click = { name = "The probe that never came back", role = "text", nth = 1 }
+until = [{ hides = { name = "Search or go to…", role = "edit" } }, { shows = { starts = "Publish", pt = "Publicar", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open Publish"
+click = { starts = "Publish", pt = "Publicar", role = "tabitem" }
+only_the_picture = "the stage is open"
+
+[[journey.step]]
+do = "Start its tour"
+press = "shift+f1"
+until = [{ shows = { name = "Next", role = "button", pt = "Próximo" } }]
+
+[[journey.step]]
+do = "Go to step 2"
+press = "right"
+only_the_picture = "where the card stands is a picture"
+
+[[journey.step]]
+do = "Go to step 3"
+press = "right"
+only_the_picture = "where the card stands is a picture"
+evidence = [{ check = "S12.67", look = true }]
+
+[[journey.step]]
+do = "Go to step 4"
+press = "right"
+only_the_picture = "where the card stands is a picture"
+
+[[journey.step]]
+do = "Go to step 5"
+press = "right"
+only_the_picture = "where the card stands is a picture"
+
+[[journey.step]]
+do = "Go to step 6"
+press = "right"
+only_the_picture = "where the card stands is a picture"
+
+[[journey.step]]
+do = "Go to step 7"
+press = "right"
+only_the_picture = "where the card stands is a picture"
+
+[[journey.step]]
+do = "Leave it"
+press = "escape"
+until = [{ hides = { name = "Back", role = "button" } }]
+
+[[journey]]
+id = "tour-work-editor"
+about = "Both parts of the editor's tour, with a still selected and with nothing"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “The probe that never came back”"
+type = "The probe that never came back"
+until = [{ field = { name = "Search or go to…", role = "edit" }, is = "The probe that never came back" }, { shows = { name = "The probe that never came back", role = "text", nth = 1 } }, { hides = { name = "World", role = "text" } }]
+
+[[journey.step]]
+do = "Open it"
+click = { name = "The probe that never came back", role = "text", nth = 1 }
+until = [{ hides = { name = "Search or go to…", role = "edit" } }, { shows = { starts = "Edit", pt = "Editar", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open Edit"
+click = { starts = "Edit", pt = "Editar", role = "tabitem" }
+until = [{ shows = { name = "Split (S)", role = "button" } }]
+
+[[journey.step]]
+do = "Start part 1"
+click = { starts = "Editor tour", pt = "Tour do editor", role = "button" }
+until = [{ shows = { name = "Next", role = "button", pt = "Próximo" } }]
+evidence = [{ check = "S12.67", look = true }]
+
+[[journey.step]]
+do = "Go to step 2"
+press = "right"
+only_the_picture = "where the card stands is a picture"
+
+[[journey.step]]
+do = "Go to step 3"
+press = "right"
+only_the_picture = "where the card stands is a picture"
+
+[[journey.step]]
+do = "Go to step 4"
+press = "right"
+only_the_picture = "where the card stands is a picture"
+
+[[journey.step]]
+do = "Go to step 5"
+press = "right"
+only_the_picture = "where the card stands is a picture"
+
+[[journey.step]]
+do = "Go to step 6"
+press = "right"
+only_the_picture = "where the card stands is a picture"
+
+[[journey.step]]
+do = "Go to step 7"
+press = "right"
+only_the_picture = "where the card stands is a picture"
+evidence = [{ check = "S12.67", look = true }]
+
+[[journey.step]]
+do = "Finish part 1"
+click = { name = "Finish", role = "button", pt = "Concluir" }
+until = [{ hides = { name = "Back", role = "button" } }]
+
+[[journey.step]]
+do = "Start part 2"
+click = { starts = "Editor tour", pt = "Tour do editor", role = "button" }
+until = [{ shows = { name = "Next", role = "button", pt = "Próximo" } }]
+evidence = [{ check = "S12.67", look = true }]
+
+[[journey.step]]
+do = "Go to step 2"
+press = "right"
+only_the_picture = "where the card stands is a picture"
+evidence = [{ check = "S12.67", look = true }]
+
+[[journey.step]]
+do = "Go to step 3"
+press = "right"
+only_the_picture = "where the card stands is a picture"
+
+[[journey.step]]
+do = "Go to step 4"
+press = "right"
+only_the_picture = "where the card stands is a picture"
+evidence = [{ check = "S12.67", look = true }]
+
+[[journey.step]]
+do = "Go to step 5"
+press = "right"
+only_the_picture = "where the card stands is a picture"
+
+[[journey.step]]
+do = "Go to step 6"
+press = "right"
+only_the_picture = "where the card stands is a picture"
+
+[[journey.step]]
+do = "Go to step 7"
+press = "right"
+only_the_picture = "where the card stands is a picture"
+
+[[journey.step]]
+do = "Finish part 2"
+click = { name = "Finish", role = "button", pt = "Concluir" }
+until = [{ hides = { name = "Back", role = "button" } }]

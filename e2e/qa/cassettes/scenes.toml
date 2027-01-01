@@ -101,6 +101,20 @@ body = { "/model" = "claude-opus-{version}", "/system" = { contains = "You plan 
 answer = "e2e/qa/cassettes/answers/scenes/scenes-plan-character.http"
 
 [[cassette]]
+id = "scenes-plan-captain"
+call = "Claude scene plan with the captain in two scenes"
+origin = "written"
+capture = false
+why_not_captured = "the words of a journey: the call itself is captured once for each provider"
+
+[[cassette.step]]
+method = "POST"
+host = "api.anthropic.com"
+path = "/v1/messages"
+body = { "/model" = "claude-opus-{version}", "/system" = { contains = "You plan the visuals of a faceless YouTube video" }, "/output_config/format/schema/properties/scenes/items/properties/composed" = { present = true } }
+answer = "e2e/qa/cassettes/answers/scenes/scenes-plan-captain.http"
+
+[[cassette]]
 id = "scenes-plan-ad"
 call = "Claude scene plan of an ad"
 origin = "written"

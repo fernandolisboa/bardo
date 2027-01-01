@@ -1,0 +1,237 @@
+# Every address the recordings of the QA pass answer for, and the words of
+# the privacy policy (docs/guide/en-US/privacy.md) that name who is asked
+# there. A request with no recording fails its journey, so no journey asks
+# an address that is not here. `cargo test -p bardo-e2e` keeps the list
+# whole: a recording of a new host needs its row, and the words must be in
+# the policy.
+
+[[address]]
+host = "api.github.com"
+asked_for = "Bardo's newest release"
+policy = "- **GitHub**, where Bardo's releases are"
+
+[[address]]
+host = "github.com"
+asked_for = "a new version of Bardo, and the model that cuts a product out"
+policy = "- **GitHub**, where Bardo's releases are"
+
+[[address]]
+host = "www.googleapis.com"
+asked_for = "YouTube: public numbers, uploads, the channel"
+policy = "- **YouTube** (Google): your videos and their metadata when you upload"
+
+[[address]]
+host = "youtubeanalytics.googleapis.com"
+asked_for = "YouTube: the channel's own numbers"
+policy = "its owner's numbers from YouTube Analytics"
+
+[[address]]
+host = "oauth2.googleapis.com"
+asked_for = "YouTube: signing in a channel"
+policy = "- **YouTube** (Google): your videos and their metadata when you upload"
+
+[[address]]
+host = "www.youtube.com"
+asked_for = "who made the video of a link"
+policy = "- **Links of source videos** (YouTube, TikTok, X or Vimeo"
+
+[[address]]
+host = "www.tiktok.com"
+asked_for = "who made the video of a link"
+policy = "- **Links of source videos** (YouTube, TikTok, X or Vimeo"
+
+[[address]]
+host = "publish.x.com"
+asked_for = "who made the video of a link"
+policy = "- **Links of source videos** (YouTube, TikTok, X or Vimeo"
+
+[[address]]
+host = "vimeo.com"
+asked_for = "who made the video of a link"
+policy = "- **Links of source videos** (YouTube, TikTok, X or Vimeo"
+
+[[address]]
+host = "api.anthropic.com"
+asked_for = "texts, research and checks by Claude"
+policy = "Anthropic's Claude writes video ideas and scripts"
+
+[[address]]
+host = "api.typesafe.ai"
+asked_for = "ranking by JEV"
+policy = "TypeSafe's JEV ranks ideas"
+
+[[address]]
+host = "api.openai.com"
+asked_for = "texts, pictures and checks by OpenAI"
+policy = "- **Who does the work** (OpenAI, or Google's Gemini"
+
+[[address]]
+host = "auth.openai.com"
+asked_for = "signing in the ChatGPT plan"
+policy = "- **Your ChatGPT plan** (OpenAI"
+
+[[address]]
+host = "generativelanguage.googleapis.com"
+asked_for = "pictures, clips, voices, music and texts by Google"
+policy = "- **Transcription, music and narration by Google** (Google's Gemini API"
+
+[[address]]
+host = "api.elevenlabs.io"
+asked_for = "narration, music, transcription and dubs"
+policy = "- **Other providers** (ElevenLabs, Gemini, Higgsfield, Kling, BytePlus"
+
+[[address]]
+host = "storage.googleapis.com"
+asked_for = "ElevenLabs' files: the sample of a voice"
+policy = "- **Other providers** (ElevenLabs, Gemini, Higgsfield, Kling, BytePlus"
+
+[[address]]
+host = "storage.example.com"
+asked_for = "ElevenLabs' files: a dub (the recording's made-up host)"
+policy = "- **A dub of a highlight** (ElevenLabs)"
+
+[[address]]
+host = "api.higgsfield.ai"
+asked_for = "clips and pictures by Higgsfield"
+policy = "- **Other providers** (ElevenLabs, Gemini, Higgsfield, Kling, BytePlus"
+
+[[address]]
+host = "mcp.higgsfield.ai"
+asked_for = "Higgsfield's plan"
+policy = "- **Other providers** (ElevenLabs, Gemini, Higgsfield, Kling, BytePlus"
+
+[[address]]
+host = "upload.higgsfield.ai"
+asked_for = "files for Higgsfield's plan"
+policy = "- **Other providers** (ElevenLabs, Gemini, Higgsfield, Kling, BytePlus"
+
+[[address]]
+host = "storage.higgsfield.example"
+asked_for = "files for Higgsfield (the recording's made-up host)"
+policy = "- **Other providers** (ElevenLabs, Gemini, Higgsfield, Kling, BytePlus"
+
+[[address]]
+host = "cdn.higgsfield.example"
+asked_for = "what Higgsfield made (the recording's made-up host)"
+policy = "- **Other providers** (ElevenLabs, Gemini, Higgsfield, Kling, BytePlus"
+
+[[address]]
+host = "api-singapore.klingai.com"
+asked_for = "clips by Kling"
+policy = "- **Other providers** (ElevenLabs, Gemini, Higgsfield, Kling, BytePlus"
+
+[[address]]
+host = "cdn.kling.example"
+asked_for = "what Kling made (the recording's made-up host)"
+policy = "- **Other providers** (ElevenLabs, Gemini, Higgsfield, Kling, BytePlus"
+
+[[address]]
+host = "ark.ap-southeast.bytepluses.com"
+asked_for = "clips by BytePlus"
+policy = "- **Other providers** (ElevenLabs, Gemini, Higgsfield, Kling, BytePlus"
+
+[[address]]
+host = "ark-content-generation-{region}.bytepluses.com"
+asked_for = "what BytePlus made"
+policy = "- **Other providers** (ElevenLabs, Gemini, Higgsfield, Kling, BytePlus"
+
+[[address]]
+host = "{bucket}.tos-{region}.bytepluses.com"
+asked_for = "the user's own bucket at BytePlus"
+policy = "- **Other providers** (ElevenLabs, Gemini, Higgsfield, Kling, BytePlus"
+
+[[address]]
+host = "graph.facebook.com"
+asked_for = "Instagram: Reels and their numbers"
+policy = "- **Other providers** (ElevenLabs, Gemini, Higgsfield, Kling, BytePlus"
+
+[[address]]
+host = "rupload.facebook.com"
+asked_for = "Instagram: a Reel's file"
+policy = "- **Other providers** (ElevenLabs, Gemini, Higgsfield, Kling, BytePlus"
+
+[[address]]
+host = "open.tiktokapis.com"
+asked_for = "TikTok: posts and their numbers"
+policy = "- **Other providers** (ElevenLabs, Gemini, Higgsfield, Kling, BytePlus"
+
+[[address]]
+host = "open-upload.tiktokapis.com"
+asked_for = "TikTok: a post's file"
+policy = "- **Other providers** (ElevenLabs, Gemini, Higgsfield, Kling, BytePlus"
+
+[[address]]
+host = "api.x.com"
+asked_for = "X: posts and their numbers"
+policy = "- **Other providers** (ElevenLabs, Gemini, Higgsfield, Kling, BytePlus"
+
+[[address]]
+host = "api.firecrawl.dev"
+asked_for = "index leads"
+policy = "- **Index leads** (Firecrawl"
+
+[[address]]
+host = "commons.wikimedia.org"
+asked_for = "searching Wikimedia Commons"
+policy = "- **Media banks** (Wikimedia Commons, Openverse, the NASA Image and Video Library, Pexels and Pixabay"
+
+[[address]]
+host = "api.openverse.org"
+asked_for = "searching Openverse"
+policy = "- **Media banks** (Wikimedia Commons, Openverse, the NASA Image and Video Library, Pexels and Pixabay"
+
+[[address]]
+host = "images-api.nasa.gov"
+asked_for = "searching NASA's library"
+policy = "- **Media banks** (Wikimedia Commons, Openverse, the NASA Image and Video Library, Pexels and Pixabay"
+
+[[address]]
+host = "api.pexels.com"
+asked_for = "searching Pexels"
+policy = "- **Media banks** (Wikimedia Commons, Openverse, the NASA Image and Video Library, Pexels and Pixabay"
+
+[[address]]
+host = "pixabay.com"
+asked_for = "searching Pixabay"
+policy = "- **Media banks** (Wikimedia Commons, Openverse, the NASA Image and Video Library, Pexels and Pixabay"
+
+[[address]]
+host = "upload.wikimedia.org"
+asked_for = "a file of Wikimedia Commons"
+policy = "the hosts of its thumbnails and files (such as Flickr, Wikimedia's or NASA's file servers, Vimeo for some Pexels footage)"
+
+[[address]]
+host = "thumb.wikimedia.org"
+asked_for = "a thumbnail of Wikimedia Commons"
+policy = "the hosts of its thumbnails and files (such as Flickr, Wikimedia's or NASA's file servers, Vimeo for some Pexels footage)"
+
+[[address]]
+host = "images-assets.nasa.gov"
+asked_for = "a file of NASA's library"
+policy = "the hosts of its thumbnails and files (such as Flickr, Wikimedia's or NASA's file servers, Vimeo for some Pexels footage)"
+
+[[address]]
+host = "live.staticflickr.com"
+asked_for = "a file found by Openverse"
+policy = "the hosts of its thumbnails and files (such as Flickr, Wikimedia's or NASA's file servers, Vimeo for some Pexels footage)"
+
+[[address]]
+host = "images.pexels.com"
+asked_for = "a photo of Pexels"
+policy = "the hosts of its thumbnails and files (such as Flickr, Wikimedia's or NASA's file servers, Vimeo for some Pexels footage)"
+
+[[address]]
+host = "videos.pexels.com"
+asked_for = "footage of Pexels"
+policy = "the hosts of its thumbnails and files (such as Flickr, Wikimedia's or NASA's file servers, Vimeo for some Pexels footage)"
+
+[[address]]
+host = "vod-progressive.akamaized.net"
+asked_for = "Vimeo's files: footage of Pexels"
+policy = "the hosts of its thumbnails and files (such as Flickr, Wikimedia's or NASA's file servers, Vimeo for some Pexels footage)"
+
+[[address]]
+host = "cdn.pixabay.com"
+asked_for = "a file of Pixabay"
+policy = "the hosts of its thumbnails and files (such as Flickr, Wikimedia's or NASA's file servers, Vimeo for some Pexels footage)"
+

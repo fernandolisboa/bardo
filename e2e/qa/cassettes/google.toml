@@ -365,6 +365,21 @@ answer = "crates/ai/tests/fixtures/lyria/track.http"
 media = { file = "e2e/qa/cassettes/media/music-30s.mp3", at = "/steps/1/content/1/data" }
 
 [[cassette]]
+id = "lyria-track-sings"
+call = "A Lyria track of 12 seconds whose notes have lyrics"
+origin = "written"
+capture = false
+why_not_captured = "nobody can ask for a track that sings: lyria-track captures the call"
+
+[[cassette.step]]
+method = "POST"
+host = "generativelanguage.googleapis.com"
+path = "/v1beta/interactions"
+body = { "/model" = "lyria-{version}" }
+answer = "crates/ai/tests/fixtures/lyria/track-with-lyrics.http"
+media = { file = "e2e/qa/cassettes/media/music-12s.mp3", at = "/steps/1/content/1/data" }
+
+[[cassette]]
 id = "gemini-speech-part"
 call = "Gemini speech, one narration part"
 origin = "written"

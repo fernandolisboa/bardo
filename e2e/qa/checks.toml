@@ -5673,7 +5673,7 @@ evidence = ["screen", "video", "state"]
 [[check]]
 id = "S7.361"
 group = "S7-81"
-text = "Costs for the month after the creation journeys: rows under OpenAI and Gemini (text, research, pictures, transcription, music, speech), and under the month's total the Claude plan and Google AI plan lines (*… runs this month, at no charge. At the … rates they would cost …*)."
+text = "Costs for a month in which OpenAI and Gemini did the text, research, pictures, transcription, music and speech: a row for OpenAI and one for Gemini, and under the month's total the Claude plan and Google AI plan lines (*… runs this month, at no charge. At the … rates they would cost …*)."
 place = "Costs"
 route = "journey"
 ticket = 538
@@ -16161,7 +16161,7 @@ evidence = ["screen", "state"]
 [[check]]
 id = "S12.910"
 group = "S12-99"
-text = "Music step with a Gemini key saved and a narration under 3 min: *Composed by* shows ElevenLabs Music · price and Lyria (Google) · US$ 0.08. Picking Lyria changes the hint and the estimate line."
+text = "Music step with a Gemini key saved and a narration under 3 min: *Composed by* shows ElevenLabs Music · price and Lyria (Google) · price. Picking Lyria changes the hint and the estimate line."
 place = "Settings › Who does the work"
 route = "journey"
 ticket = 538

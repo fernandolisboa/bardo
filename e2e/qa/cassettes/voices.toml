@@ -90,6 +90,21 @@ answer = "e2e/qa/cassettes/answers/voice/elevenlabs-sample.http"
 media = { file = "e2e/qa/cassettes/media/voice-sample.mp3", at = "/audio_base64" }
 
 [[cassette]]
+id = "elevenlabs-sample-fast"
+call = "The same ElevenLabs sample with the speed at its most"
+origin = "written"
+capture = false
+why_not_captured = "the words of a journey: the call itself is captured as elevenlabs-speech"
+
+[[cassette.step]]
+method = "POST"
+host = "api.elevenlabs.io"
+path = "/v1/text-to-speech/{voice}/with-timestamps"
+body = { "/text" = { contains = "I'm the narrator of this channel" } }
+answer = "e2e/qa/cassettes/answers/voice/elevenlabs-sample.http"
+media = { file = "e2e/qa/cassettes/media/voice-sample-fast.mp3", at = "/audio_base64" }
+
+[[cassette]]
 id = "elevenlabs-sample-pt"
 call = "ElevenLabs sample of a narrator, in the sentence Bardo offers in Portuguese"
 origin = "written"

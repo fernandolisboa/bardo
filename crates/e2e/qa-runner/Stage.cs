@@ -34,10 +34,11 @@ sealed class Stage(string program, string repository, string cassettes, string w
     public string Tool(string name) => Directory.EnumerateFiles(Path.Combine(program, "ffmpeg"), name, SearchOption.AllDirectories).First();
 
     /// `{exports}/x`, `{data}`, `{local}`, `{projects}`, `{documents}`, `{work}` (the
-    /// journeys' own files), `{program}` (where Bardo is installed) and `{repository}` in a path.
+    /// journeys' own files), `{program}` (where Bardo is installed), `{repository}` and `{cassettes}`
+    /// (the run's recordings and requests) in a path.
     public string Fill(string text) => text
         .Replace("{exports}", Exports).Replace("{data}", Roaming).Replace("{local}", Local).Replace("{projects}", Projects)
-        .Replace("{documents}", Folder(Environment.SpecialFolder.MyDocuments)).Replace("{work}", work).Replace("{program}", program).Replace("{repository}", repository);
+        .Replace("{documents}", Folder(Environment.SpecialFolder.MyDocuments)).Replace("{work}", work).Replace("{program}", program).Replace("{repository}", repository).Replace("{cassettes}", cassettes);
 
     /// The files a path stands for: `*` in a piece of it, `**` in place of one
     /// for every folder under it.
@@ -144,6 +145,7 @@ sealed class Stage(string program, string repository, string cassettes, string w
         if (said.Trim() == "") return ([$"the requests cannot be read: {error.Trim()}"], []);
         var report = JsonSerializer.Deserialize<JsonElement>(said);
         var wrong = report.GetProperty("unmatched").EnumerateArray().Select(one => $"no recording for {one.GetString()}").ToList();
+        wrong.AddRange(report.GetProperty("private").EnumerateArray().Select(one => $"sent what no request may: {one.GetString()}"));
         if (report.GetProperty("unreadable").GetInt32() is > 0 and var lines) wrong.Add($"{lines} lines of the requests cannot be read");
         // A recording nobody asked for: the journeys did not do what they were
         // written for. `upkeep` and

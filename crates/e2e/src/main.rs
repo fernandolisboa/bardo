@@ -41,6 +41,7 @@ mod manual;
 mod media;
 mod motion_guide;
 mod seed_texts;
+mod sent;
 mod sheets;
 mod shots;
 mod states;

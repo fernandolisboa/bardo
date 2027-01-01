@@ -1,0 +1,54 @@
+about = "The key of a bank of one's own goes to the keychain and leaves with the bank"
+seed = "showcase"
+every_look = false
+window = { width = 1260, height = 1000 }
+prepare = [["save-keys"]]
+
+[[journey]]
+id = "custom-bank-key"
+about = "Saves a key for the bank, then removes the bank"
+
+[[journey.step]]
+do = "Open Settings"
+click = { name = "Settings", nth = 1, role = "tabitem" }
+until = [{ chosen = { name = "Settings", nth = 1, role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open Media banks"
+click = { name = "Media banks", role = "listitem" }
+until = [{ chosen = { name = "Media banks", role = "listitem" } }]
+
+[[journey.step]]
+do = "Go to the bank"
+hover = { name = "Remove bank", role = "button" }
+only_the_picture = "it rolls into view"
+evidence = [{ check = "S12.586" }]
+
+[[journey.step]]
+do = "Write its key"
+fill = { field = { role = "edit", within = { name = "Example Archive", role = "group" } }, text = "qaExample1234567890abcdef" }
+only_the_picture = "a key is not in the tree"
+
+[[journey.step]]
+do = "Save it"
+click = { name = "Save key", role = "button", within = { name = "Example Archive", role = "group" } }
+until = [{ shows = { name = "Remove key", role = "button", within = { name = "Example Archive", role = "group" } } }]
+evidence = [{ check = "S12.586" }]
+
+[[journey.step]]
+do = "List what the keychain holds"
+harness = ["machine", "keys", "{exports}/bank-key.txt"]
+until = [{ file = "{exports}/bank-key.txt" }]
+evidence = [{ check = "S12.586", files = ["{exports}/bank-key.txt"] }]
+
+[[journey.step]]
+do = "Remove the bank"
+click = { name = "Remove bank", role = "button" }
+until = [{ hides = { name = "Example Archive", role = "group" } }]
+evidence = [{ check = "S12.586" }]
+
+[[journey.step]]
+do = "List it again"
+harness = ["machine", "keys", "{exports}/bank-gone.txt"]
+until = [{ file = "{exports}/bank-gone.txt" }]
+evidence = [{ check = "S12.586", files = ["{exports}/bank-gone.txt"] }]
