@@ -64,7 +64,7 @@ evidence = [{ check = "S12.953", look = true }]
 do = "Save it"
 click = { name = "Save prompt", pt = "Salvar prompt", role = "button" }
 until = [{ hides = { name = "Save prompt", pt = "Salvar prompt", role = "button" } }]
-evidence = [{ check = "S12.953", look = true }]
+evidence = [{ check = "S12.953", look = true, expect = [{ query = "SELECT COUNT(*) FROM scene WHERE camera_move = 'slow push in'", is = "1" }] }]
 
 [[journey.step]]
 do = "Close Bardo"
@@ -114,4 +114,4 @@ until = [{ hides = { starts = "3 · Then the", pt = "3 · Then the", role = "lis
 do = "Look at the camera again"
 only_the_picture = "it comes into view"
 hover = { name = "Edit", pt = "Editar", role = "button", within = { name = "Move", pt = "Movimento", role = "group" } }
-evidence = [{ check = "S12.953", look = true }]
+evidence = [{ check = "S12.953", look = true, expect = [{ query = "SELECT COUNT(*) FROM scene WHERE camera_move = 'slow push in'", is = "1" }] }]

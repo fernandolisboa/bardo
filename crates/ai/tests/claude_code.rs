@@ -719,7 +719,9 @@ fn a_json_request_is_never_put_through_a_cmd_launcher() {
         Duration::from_secs(20),
     )
     .unwrap_err();
-    assert_eq!(failure.kind, Fails::Rejected);
+    assert_eq!(failure.kind, Fails::LimitReached);
+    assert_eq!(failure.limit, Some(LimitReason::PlanCannotTake));
+    assert!(failure.refused_unbilled());
     assert!(failure.detail.contains("claude.exe"), "{}", failure.detail);
     assert!(installed.log("args.txt").is_none());
 }

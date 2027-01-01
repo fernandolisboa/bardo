@@ -50,6 +50,13 @@ with the same issue numbers; `cargo test -p xtask` checks that the two match.
   scene's camera lines, a value the label leaves too little room for now
   takes a line of its own under it, instead of wrapping a few letters to
   a line.
+- **A recurring object goes with a clip as an object** (#1049): the
+  picture of a recurring object was sent to the clip's model as the
+  reference of a person, under **References** too. It now goes as what
+  it is, in scenes already drawn too.
+- **A clip waiting for your review says when it is a draft** (#1049):
+  only the clip in use had the **Draft** mark. The line with a draft's
+  prices no longer runs past the panel.
 
 ### Highlights
 
@@ -752,6 +759,10 @@ with the same issue numbers; `cargo test -p xtask` checks that the two match.
   bridges between cuts. They always make sound, at no extra cost, and the
   cut and the render leave it out. The Kling key you saved works as it is, and every model
   you already chose stays.
+- **Claude plan through `claude.cmd`** (#1049): a scene plan, or any
+  other job that needs a structured answer, failed saying the key was
+  rejected. It now says to choose `claude.exe`, and offers to run on
+  your API key.
 
 ### Appearance
 

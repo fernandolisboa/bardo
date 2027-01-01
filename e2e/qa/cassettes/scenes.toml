@@ -59,6 +59,34 @@ body = { "/model" = "claude-opus-{version}", "/system" = { contains = "You plan 
 answer = "e2e/qa/cassettes/answers/scenes/scenes-plan-satellite.http"
 
 [[cassette]]
+id = "motion-guide-probe"
+call = "Claude motion guide"
+origin = "written"
+capture = false
+why_not_captured = "the words of a journey: the call itself is captured once for each provider"
+
+[[cassette.step]]
+method = "POST"
+host = "api.anthropic.com"
+path = "/v1/messages"
+body = { "/model" = "claude-opus-{version}", "/system" = { contains = "You write motion guides for a video model" } }
+answer = "e2e/qa/cassettes/answers/scenes/motion-guide-probe.http"
+
+[[cassette]]
+id = "motion-guide-probe-check"
+call = "Claude check of a motion guide"
+origin = "written"
+capture = false
+why_not_captured = "the words of a journey: the call itself is captured once for each provider"
+
+[[cassette.step]]
+method = "POST"
+host = "api.anthropic.com"
+path = "/v1/messages"
+body = { "/model" = "claude-opus-{version}", "/system" = { contains = "You check a motion guide you wrote" }, "/output_config/format/schema/properties/fits" = { present = true } }
+answer = "e2e/qa/cassettes/answers/scenes/motion-guide-probe-check.http"
+
+[[cassette]]
 id = "scenes-plan-openai"
 call = "OpenAI scene plan"
 origin = "written"
@@ -99,6 +127,20 @@ host = "api.anthropic.com"
 path = "/v1/messages"
 body = { "/model" = "claude-opus-{version}", "/system" = { contains = "You plan the visuals of a faceless YouTube video" }, "/output_config/format/schema/properties/scenes/items/properties/composed" = { present = true } }
 answer = "e2e/qa/cassettes/answers/scenes/scenes-plan-composed.http"
+
+[[cassette]]
+id = "scenes-plan-composed-openai"
+call = "OpenAI scene plan with composed scenes"
+origin = "written"
+capture = false
+why_not_captured = "the words of a journey: the call itself is captured once for each provider"
+
+[[cassette.step]]
+method = "POST"
+host = "api.openai.com"
+path = "/v1/responses"
+body = { "/model" = "gpt-6.{version}", "/instructions" = { contains = "You plan the visuals of a faceless YouTube video" }, "/text/format/schema/properties/scenes/items/properties/composed" = { present = true } }
+answer = "e2e/qa/cassettes/answers/scenes/scenes-plan-composed-openai.http"
 
 [[cassette]]
 id = "scenes-plan-character"
@@ -568,6 +610,50 @@ path = "/v1/images/edits"
 body = { "/model" = "gpt-image-2.6-sunburst", "/quality" = "medium", "/images" = { present = true } }
 answer = "e2e/qa/cassettes/answers/scenes/picture-sunburst-references.http"
 media = { file = "e2e/qa/cassettes/media/picture-tall.png", at = "/data/0/b64_json" }
+
+[[cassette]]
+id = "footage-thumbnail"
+call = "The thumbnail of a clip found at Pexels"
+origin = "written"
+capture = false
+why_not_captured = "a file of our own: the bank's file is not kept in the repository"
+
+[[cassette.step]]
+method = "GET"
+host = "vod-progressive.akamaized.net"
+path = "/{file...}.jpg"
+answer = "e2e/qa/cassettes/answers/picture.http"
+media = { file = "e2e/qa/cassettes/media/picture-wide.jpg" }
+
+[[cassette]]
+id = "scenes-plan-chatgpt-plan"
+call = "ChatGPT plan, a scene plan it cannot take"
+auth = "plan"
+origin = "written"
+capture = false
+why_not_captured = "a plan: a runner signs in to nobody's plan"
+
+[[cassette.step]]
+method = "POST"
+host = "api.openai.com"
+path = "/v1/responses"
+body = { "/model" = "gpt-6{version}", "/text/format/type" = "json_schema" }
+answer = "crates/ai/tests/fixtures/chatgpt-plan-text/plan-unsupported-format.http"
+
+[[cassette]]
+id = "scenes-chatgpt-plan-models"
+call = "ChatGPT plan, the models it has"
+auth = "plan"
+origin = "written"
+capture = false
+why_not_captured = "a plan: a runner signs in to nobody's plan"
+
+[[cassette.step]]
+method = "GET"
+host = "api.openai.com"
+path = "/v1/models"
+answer = "e2e/qa/cassettes/answers/scenes/chatgpt-plan-models.http"
+many = true
 
 [[cassette]]
 id = "byteplus-clip-references-tall"

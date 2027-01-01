@@ -51,6 +51,13 @@ as versões anteriores estão só no `CHANGELOG.md`.
   linhas da câmera de uma cena, um valor que fica sem espaço ao lado do
   rótulo agora ocupa uma linha própria embaixo dele, em vez de quebrar de
   poucas em poucas letras.
+- **Um objeto recorrente vai com o clipe como objeto** (#1049): a imagem
+  de um objeto recorrente era enviada ao modelo do clipe como a
+  referência de uma pessoa, e assim aparecia em **Referências**. Agora
+  vai como o que é, também nas cenas já desenhadas.
+- **Um clipe à espera da sua revisão diz quando é rascunho** (#1049): só
+  o clipe em uso tinha a marca **Rascunho**. A linha com os preços de um
+  rascunho não passa mais da borda do painel.
 
 ### Cortes
 
@@ -785,6 +792,10 @@ as versões anteriores estão só no `CHANGELOG.md`.
   escolhido, então também faz pontes entre cortes. Eles sempre fazem som,
   sem custo a mais, e o corte e o render o deixam de fora. A chave do Kling que você salvou
   funciona como está, e todo modelo que você já escolheu fica.
+- **Plano Claude pelo `claude.cmd`** (#1049): um plano de cenas, ou
+  outra tarefa que precisa de uma resposta estruturada, falhava dizendo
+  que a chave foi recusada. Agora diz para escolher o `claude.exe`, e
+  oferece rodar com a sua chave de API.
 
 ### Aparência
 

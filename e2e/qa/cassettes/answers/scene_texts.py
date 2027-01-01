@@ -26,6 +26,8 @@ CALLS = {
     "page of a custom scene": ("Write the page that shows", "page"),
     "page of a custom scene, changed": ("Change the page in <page>", "page"),
     "check of a custom scene": ("was written under the contract above and filmed", "right"),
+    "motion guide": ("You write motion guides for a video model", None),
+    "check of a motion guide": ("You check a motion guide you wrote", "fits"),
     "prompt of a performed take": ("You write the prompt a video model makes one take", "prompt"),
 }
 
@@ -250,14 +252,42 @@ TAKE = {"prompt": "The person of @Image1 performs the take of @Video1: the same 
 
 
 # id, who answers, the call, what it says, and how long it takes when that matters.
+def guide(frames):
+    """The motion guide of the probe on its launch pad: wide, pushing in, then a cut to it from below as it rises."""
+    def box(name, group, color, at, size, **more):
+        return {"name": name, "kind": "box", "group": group, "color": color, "keys": [{"at": 0, "position": at, "size": size}], **more}
+    low = frames // 3
+    wide = frames - low
+    def shot(name, long, start, end, targets, lens):
+        return {"name": name, "frames": long, "camera": [{"at": at, "position": where, "target": target, "lens": lens}
+                                                         for at, where, target in ((0, start, targets[0]), (long - 1, end, targets[1]))]}
+    def rises(name, kind, color, at, size):
+        up = [{"at": wide, "position": at, "ease": "smooth"}, {"at": frames - 1, "position": [at[0], at[1] + 3, at[2]]}]
+        return {"name": name, "kind": kind, "group": "lead", "color": color, "keys": [{"at": 0, "position": at, "size": size}, *up]}
+    return {
+        "format": "bardo.motion-guide/1", "fps": 24,
+        "shots": [shot("The pad", wide, [3, 1.7, 12], [1.5, 1.7, 7], [[0, 1.8, 0], [0, 1.8, 0]], 35),
+                  shot("From below", low, [1.2, 0.4, 3.5], [1.2, 0.4, 3.5], [[0, 1.8, 0], [0, 4, 0]], 28)],
+        "shapes": [box("ground", "ground", "#b6b3a1", [0, -0.1, 0], [60, 0.2, 40]),
+                   box("pad", "set", "#8b929b", [0, 0.15, 0], [3, 0.3, 3]),
+                   box("tower", "set", "#557282", [-1.6, 2.5, -0.6], [0.5, 5, 0.5]),
+                   rises("body", "box", "#d8b98a", [0, 1.5, 0], [0.7, 2.2, 0.7]),
+                   rises("probe", "ball", "#e75a27", [0, 2.9, 0], [0.45, 0.45, 0.45])],
+    }
+
+
 ANSWERS = [
     ("scenes-plan", "claude", "scene plan", PROBE, 0),
     ("scenes-plan-again", "claude", "scene plan", PROBE_AGAIN, 0),
     ("scenes-plan-slow", "claude", "scene plan", PROBE_AGAIN, 15_000),
     ("scenes-plan-satellite", "claude", "scene plan", SATELLITE_PLAN, 0),
+    # The first scene of "The probe that never came back": 6.461 s.
+    ("motion-guide-probe", "claude", "motion guide", guide(156), 0),
+    ("motion-guide-probe-check", "claude", "check of a motion guide", {"fits": True, "note": "", "guide": ""}, 0),
     ("scenes-plan-openai", "openai", "scene plan", PROBE, 0),
     ("scenes-plan-gemini", "gemini", "scene plan", PROBE_AGAIN, 0),
     ("scenes-plan-composed", "claude", "scene plan with composed scenes", STATION_COMPOSED, 0),
+    ("scenes-plan-composed-openai", "openai", "scene plan with composed scenes", STATION_COMPOSED, 0),
     ("scenes-plan-character", "claude", "scene plan with composed scenes", PROBE_CHARACTER, 0),
     ("scenes-plan-ad", "claude", "scene plan of an ad", LAMP, 0),
     ("scenes-plan-check", "claude", "check of a scene plan", PLAN_TEN, 0),
@@ -351,6 +381,57 @@ answer = "e2e/qa/cassettes/answers/scenes/picture-sunburst-references.http"
 media = { file = "e2e/qa/cassettes/media/picture-tall.png", at = "/data/0/b64_json" }
 """
 
+# A project opened again from its folder has no thumbnails kept: the found
+# media of its dossier ask for theirs. The banks' own are in `banks.toml`.
+FOOTAGE_THUMBNAIL = """[[cassette]]
+id = "footage-thumbnail"
+call = "The thumbnail of a clip found at Pexels"
+origin = "written"
+capture = false
+why_not_captured = "a file of our own: the bank's file is not kept in the repository"
+
+[[cassette.step]]
+method = "GET"
+host = "vod-progressive.akamaized.net"
+path = "/{file...}.jpg"
+answer = "e2e/qa/cassettes/answers/picture.http"
+media = { file = "e2e/qa/cassettes/media/picture-wide.jpg" }
+"""
+
+# A scene plan asked of the ChatGPT plan, which takes no answer by schema.
+CHATGPT_PLAN = """[[cassette]]
+id = "scenes-plan-chatgpt-plan"
+call = "ChatGPT plan, a scene plan it cannot take"
+auth = "plan"
+origin = "written"
+capture = false
+why_not_captured = "a plan: a runner signs in to nobody's plan"
+
+[[cassette.step]]
+method = "POST"
+host = "api.openai.com"
+path = "/v1/responses"
+body = { "/model" = "gpt-6{version}", "/text/format/type" = "json_schema" }
+answer = "crates/ai/tests/fixtures/chatgpt-plan-text/plan-unsupported-format.http"
+
+[[cassette]]
+id = "scenes-chatgpt-plan-models"
+call = "ChatGPT plan, the models it has"
+auth = "plan"
+origin = "written"
+capture = false
+why_not_captured = "a plan: a runner signs in to nobody's plan"
+
+[[cassette.step]]
+method = "GET"
+host = "api.openai.com"
+path = "/v1/models"
+answer = "e2e/qa/cassettes/answers/scenes/chatgpt-plan-models.http"
+many = true
+"""
+PLAN_MODELS = {"models": [{"slug": "gpt-6.2-sol", "visibility": "list"}, {"slug": "gpt-6-luna", "visibility": "list"}]}
+
+
 # The clips of BytePlus for an upright video: the recordings of `byteplus.toml`
 # with another file to download. The final is what ModelArk makes at 1080p,
 # 10-bit HEVC; it is `clip-8s-tall.mp4` encoded again with x265.
@@ -402,6 +483,9 @@ def main():
         edited = edited.replace(was, now)
     (folder / "picture-sunburst-references.http").write_text(edited, newline="\n")
     out.append(SUNBURST)
+    out.append(FOOTAGE_THUMBNAIL)
+    (folder / "chatgpt-plan-models.http").write_text("HTTP/2 200\ncontent-type: application/json\n\n" + json.dumps(PLAN_MODELS), newline="\n")
+    out.append(CHATGPT_PLAN)
     out += upright()
     (HERE.parent / "scenes.toml").write_text("\n".join(out), newline="\n")
 

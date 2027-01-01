@@ -696,6 +696,11 @@ pub enum JobFailureKind {
     /// The Claude plan's included usage is gone until the user buys usage
     /// credits in their Claude account (#549): no reset brings it back.
     PlanCreditsRequired,
+    /// The request cannot run on the Claude plan as it is installed: a JSON
+    /// answer needs Claude Code's own program, and the user chose an npm
+    /// install's `claude.cmd`. Nothing was sent; the user chooses
+    /// `claude.exe`, or runs the job on the API key, as after a plan limit.
+    PlanCannotTake,
     /// The Claude API key's credit balance is used up (#549): nothing was
     /// written. The user adds credits, or runs the job on the Claude
     /// plan.
@@ -746,7 +751,7 @@ pub enum JobFailureKind {
 }
 
 impl JobFailureKind {
-    pub const ALL: [JobFailureKind; 39] = [
+    pub const ALL: [JobFailureKind; 40] = [
         JobFailureKind::Simulated,
         JobFailureKind::Unexpected,
         JobFailureKind::MissingKey,
@@ -773,6 +778,7 @@ impl JobFailureKind {
         JobFailureKind::AlreadyPaid,
         JobFailureKind::PlanLimit,
         JobFailureKind::PlanCreditsRequired,
+        JobFailureKind::PlanCannotTake,
         JobFailureKind::ApiCreditsUsedUp,
         JobFailureKind::ChatGptPlanLimit,
         JobFailureKind::ChatGptPlanCannotTake,
@@ -822,6 +828,7 @@ impl JobFailureKind {
             JobFailureKind::AlreadyPaid => "already_paid",
             JobFailureKind::PlanLimit => "plan_limit",
             JobFailureKind::PlanCreditsRequired => "plan_credits_required",
+            JobFailureKind::PlanCannotTake => "plan_cannot_take",
             JobFailureKind::ApiCreditsUsedUp => "api_credits_used_up",
             JobFailureKind::ChatGptPlanLimit => "chatgpt_plan_limit",
             JobFailureKind::ChatGptPlanCannotTake => "chatgpt_plan_cannot_take",
@@ -871,6 +878,7 @@ impl JobFailureKind {
             // setting or a click: the queue never asks again by itself.
             JobFailureKind::PlanLimit
             | JobFailureKind::PlanCreditsRequired
+            | JobFailureKind::PlanCannotTake
             | JobFailureKind::ApiCreditsUsedUp
             | JobFailureKind::ChatGptPlanLimit
             | JobFailureKind::ChatGptPlanCannotTake
@@ -891,7 +899,7 @@ impl JobFailureKind {
             crate::LimitReason::CreditsUsedUp => Some(JobFailureKind::ApiCreditsUsedUp),
             crate::LimitReason::PlanLimit { .. } => Some(JobFailureKind::PlanLimit),
             crate::LimitReason::UsageCreditsRequired => Some(JobFailureKind::PlanCreditsRequired),
-            crate::LimitReason::PlanCannotTake => Some(JobFailureKind::ChatGptPlanCannotTake),
+            crate::LimitReason::PlanCannotTake => Some(JobFailureKind::PlanCannotTake),
         }
     }
 
@@ -930,6 +938,7 @@ impl JobFailureKind {
         match self {
             JobFailureKind::PlanLimit
             | JobFailureKind::PlanCreditsRequired
+            | JobFailureKind::PlanCannotTake
             | JobFailureKind::ChatGptPlanLimit
             | JobFailureKind::ChatGptPlanCannotTake
             | JobFailureKind::ChatGptPlanNotOnItsOwn

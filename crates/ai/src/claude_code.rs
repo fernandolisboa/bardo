@@ -1401,10 +1401,11 @@ pub fn write_text(
     if let Some(schema) = &settings.json_schema {
         if is_batch_launcher(program) {
             return Err(refused(
-                Fails::Rejected,
+                Fails::LimitReached,
                 "a JSON answer needs Claude Code's own program (claude.exe), not a claude.cmd launcher"
                     .to_owned(),
-            ));
+            )
+            .limited(bardo_domain::LimitReason::PlanCannotTake));
         }
         let quoted = quoted_length(schema);
         if quoted > LONGEST_SCHEMA {

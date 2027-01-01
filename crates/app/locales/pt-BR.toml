@@ -629,6 +629,7 @@ real_person = "O prompt nomeia uma pessoa real do dossiê do vídeo, por isso n�
 already_paid = "Uma tarefa parada já tem este clipe, pago, então ele não foi enviado de novo. Enquanto a cena ainda pedir esse mesmo clipe, tente de novo esta tarefa em Tarefas para buscá-lo sem novo custo."
 plan_limit = "O limite de uso do seu plano Claude foi atingido, então nada foi escrito. Espere o limite renovar ou rode esta tarefa com a sua chave de API."
 plan_credits_required = "O uso incluído no seu plano Claude acabou até você comprar créditos de uso na sua conta do Claude, então nada foi escrito. Compre créditos de uso e tente de novo, ou rode esta tarefa com a sua chave de API."
+plan_cannot_take = "O seu plano Claude não faz isto pelo claude.cmd, então nada foi escrito. Escolha o claude.exe em Configurações › Chaves e planos, ou rode esta tarefa com a sua chave de API."
 api_credits_used_up = "O saldo de créditos da chave de API do Claude acabou, então nada foi escrito. Adicione créditos no Claude Console e tente de novo, ou rode esta tarefa no seu plano Claude."
 chatgpt_plan_limit = "O limite de uso do seu plano do ChatGPT foi atingido, então nada foi escrito. Veja o seu uso em Configurações › Uso no ChatGPT e tente mais tarde, ou rode esta tarefa com a sua chave de API da OpenAI."
 chatgpt_plan_cannot_take = "O seu plano do ChatGPT não aceita este tipo de pedido, então nada foi escrito. Rode esta tarefa com a sua chave de API da OpenAI."

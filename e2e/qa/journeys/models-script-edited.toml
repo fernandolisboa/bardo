@@ -1,0 +1,67 @@
+about = "A script changed after its narration, and the scenes planned all the same"
+seed = "showcase"
+window = { width = 1260, height = 1000 }
+prepare = [["save-keys"], ["put", "no-caps", "pace-narrated"]]
+cassettes = ["scenes-plan-composed"]
+every_look = false
+
+[[journey]]
+id = "script-edited"
+about = "Changes a word of a narrated script, then plans its scenes"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for the video"
+type = "the cosmonaut"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "the cosmonaut" },
+    { shows = { name = "The cosmonaut who was erased", role = "text" } },
+    { hides = { name = "World", role = "text" } },
+]
+
+[[journey.step]]
+do = "Open it"
+press = "enter"
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Open Script"
+click = { starts = "Script · ", pt = "Roteiro · ", role = "tabitem" }
+until = [{ chosen = { starts = "Script · ", pt = "Roteiro · ", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Write another script"
+fill = { field = { name = "Script", role = "edit" }, text = "In 1977 a probe left Earth." }
+until = [{ shows = { name = "Script · not saved", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Save it"
+click = { name = "Save", role = "button" }
+until = [{ hides = { name = "Script · not saved", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Go to the narration"
+click = { name = "Narration · Out of date", role = "tabitem" }
+until = [{ chosen = { name = "Narration · Out of date", role = "tabitem" } }]
+evidence = [{ check = "S7.15" }]
+
+[[journey.step]]
+do = "Open Scenes"
+click = { starts = "Scenes · ", pt = "Cenas · ", role = "tabitem" }
+until = [{ chosen = { starts = "Scenes · ", pt = "Cenas · ", role = "tabitem" } }]
+evidence = [{ check = "S7.15" }]
+
+[[journey.step]]
+do = "Plan the scenes"
+within = 30
+click = { starts = "Plan scenes", pt = "Plan scenes", role = "button" }
+until = [
+    { asked = "scenes-plan-composed", times = 1 },
+    { query = "SELECT COUNT(*) FROM job WHERE state IN ('queued', 'running')", is = "0" },
+    { shows = { starts = "Generate", pt = "Generate", role = "button" } },
+]
+evidence = [{ check = "S7.15" }]

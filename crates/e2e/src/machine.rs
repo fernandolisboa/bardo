@@ -6,9 +6,12 @@
 
 use std::io::Read as _;
 use std::path::{Path, PathBuf};
+use std::time::{Duration, SystemTime};
 
 use anyhow::{Context as _, anyhow, bail, ensure};
-use bardo_domain::{ProfileId, ProjectId, Provider};
+use bardo_domain::{
+    PlanIdentity, PlanSession, ProfileId, ProjectId, Provider, SecretText, TokenGrant, TokenSet,
+};
 use bardo_storage::DataPaths;
 use rusqlite::Connection;
 use serde_json::{Value, json};
@@ -18,6 +21,12 @@ use crate::look_at;
 /// Where the data of older releases is: backups each made of its own
 /// showcase (`e2e/qa/profiles/README.md`).
 const PROFILES: &str = "e2e/qa/profiles";
+
+/// What the stand-in of Claude Code answers from, behind a `claude.cmd`.
+const WRITES_PROSE: &str = "crates/ai/tests/fixtures/claude-plan/write-prose";
+
+/// What a ChatGPT plan's sign-in has to have granted to be used.
+const CHATGPT_SCOPES: [&str; 2] = ["resource.invoke", "chatgpt.tokens.use.direct"];
 
 fn in_a_run() -> anyhow::Result<()> {
     ensure!(
@@ -140,6 +149,13 @@ pub fn machine(what: &[String]) -> anyhow::Result<Value> {
         ["forget-key", provider, project] => forget_key(provider, Some(project))?,
         ["edge-debugging", on @ ("on" | "off")] => edge_debugging(on == "on")?,
         ["recycle-bin", size] => recycle_bin(size)?,
+        ["recycled", to, path] => write(to, &contents(&kept_in_the_bin(&recycled(path)?))?)?,
+        ["restore", path] => {
+            trash::os_limited::restore_all([recycled(path)?])
+                .map_err(|error| anyhow!("restoring {path}: {error}"))?;
+        }
+        ["sign-in", plan, minutes] => sign_in(plan, minutes.parse()?)?,
+        ["claude-launcher", folder] => claude_launcher(Path::new(folder))?,
         ["drive", "add", letter, megabytes] => add_drive(letter, megabytes.parse()?)?,
         ["drive", "fill", folder] => fill(Path::new(folder))?,
         ["drive", "empty", folder] => std::fs::remove_file(Path::new(folder).join(FILLER))?,
@@ -418,6 +434,87 @@ fn recycle_bin(size: &str) -> anyhow::Result<()> {
         )?;
     }
     Ok(())
+}
+
+/// Signs in to a plan whose sign-in no recording can play, its access good
+/// for `minutes`.
+fn sign_in(plan: &str, minutes: u64) -> anyhow::Result<()> {
+    let provider = plan.parse::<Provider>()?;
+    let database = bardo_storage::default_database_path()?;
+    let owner = look_at::query(&database, "SELECT id FROM user_profile")?;
+    let owner = owner.as_str().context("no profile")?.parse::<uuid::Uuid>()?;
+    let owner = ProfileId::from(owner);
+    let tokens = TokenSet::granted(
+        &TokenGrant {
+            access_token: SecretText::new("qa-plan-access-0001"),
+            refresh_token: Some(SecretText::new("qa-plan-refresh-0001")),
+            expires_in: Duration::from_secs(minutes * 60),
+            scopes: Vec::new(),
+        },
+        SystemTime::now(),
+    );
+    let mut session = PlanSession::new("qa-plan-client", tokens).context("no session")?;
+    let secrets = bardo_storage::platform_connection_secrets()?;
+    if provider == Provider::ChatGptPlan {
+        let who = PlanIdentity {
+            subject: "user-qa-0001".into(),
+            name: "user@example.com".into(),
+        };
+        let scopes = CHATGPT_SCOPES.map(str::to_owned).to_vec();
+        session = session
+            .with_sign_in(who, scopes, None)
+            .context("no identity")?;
+        secrets
+            .set_plan_host_id(provider, "bardo-0a1b2c3d-0000-4000-8000-000000000538")
+            .map_err(|error| anyhow!("{error:?}"))?;
+    }
+    secrets
+        .set_plan_session(owner, provider, &session)
+        .map_err(|error| anyhow!("{error:?}"))
+}
+
+/// A Claude Code as npm installs it: a `claude.cmd` in `folder`, in front of
+/// the stand-in that writes prose.
+fn claude_launcher(folder: &Path) -> anyhow::Result<()> {
+    std::fs::create_dir_all(folder)?;
+    for entry in std::fs::read_dir(WRITES_PROSE)? {
+        let entry = entry?;
+        std::fs::copy(entry.path(), folder.join(entry.file_name()))?;
+    }
+    let (player, here) = (std::env::current_exe()?, std::path::absolute(folder)?);
+    let (player, here) = (player.display(), here.display());
+    let launcher = folder.join("claude.cmd");
+    if cfg!(windows) {
+        let text = format!("@echo off\r\n\"{player}\" stand-in \"{here}\" %*\r\n");
+        return Ok(std::fs::write(launcher, text)?);
+    }
+    std::fs::write(
+        &launcher,
+        format!("#!/bin/sh\nexec \"{player}\" stand-in \"{here}\" \"$@\"\n"),
+    )?;
+    command("chmod", &["+x", &launcher.to_string_lossy()]).map(drop)
+}
+
+/// The newest thing in the Recycle Bin that was at `path`.
+fn recycled(path: &str) -> anyhow::Result<trash::TrashItem> {
+    let path = Path::new(path);
+    trash::os_limited::list()
+        .map_err(|error| anyhow!("reading the Recycle Bin: {error}"))?
+        .into_iter()
+        .filter(|item| item.original_path() == path)
+        .max_by_key(|item| item.time_deleted)
+        .with_context(|| format!("{} is not in the Recycle Bin", path.display()))
+}
+
+/// Where the Recycle Bin keeps it meanwhile.
+fn kept_in_the_bin(item: &trash::TrashItem) -> PathBuf {
+    let id = PathBuf::from(&item.id);
+    if cfg!(windows) {
+        return id;
+    }
+    // `info/<name>.trashinfo` stands beside `files/<name>`.
+    let bin = id.parent().and_then(Path::parent).unwrap_or(Path::new("/"));
+    bin.join("files").join(id.file_stem().unwrap_or_default())
 }
 
 /// A second drive, in a file of its own: a disk of Windows', not a folder

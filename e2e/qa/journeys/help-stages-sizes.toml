@@ -1,0 +1,235 @@
+about = "The tour of Scenes and the scene chat at 90 and at 125 %"
+seed = "showcase"
+window = { width = 1600, height = 900 }
+prepare = [["save-keys"], ["put", "no-caps", "scenes-table"], ["set", "UPDATE user_profile SET ui_size = '90'"]]
+cassettes = []
+every_look = false
+
+[[journey]]
+id = "size-90"
+about = "Takes the tour of Scenes, floats the chat and resizes its dock at 90 %"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for the video"
+type = "the probe that"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "the probe that" },
+    { shows = { name = "The probe that never came back", role = "text" } },
+    { hides = { name = "World", role = "text" } },
+]
+
+[[journey.step]]
+do = "Open it"
+press = "enter"
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Open Scenes"
+click = { starts = "Scenes · ", pt = "Cenas · ", role = "tabitem" }
+until = [{ chosen = { starts = "Scenes · ", pt = "Cenas · ", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Pick scene 1"
+click = { starts = "1 · In 1977", pt = "1 · In 1977", role = "listitem" }
+until = [{ chosen = { starts = "1 · In 1977", pt = "1 · In 1977", role = "listitem" } }]
+
+[[journey.step]]
+do = "Start the tour"
+press = "shift+f1"
+until = [{ shows = { name = "Next", role = "button" } }]
+evidence = [{ check = "S12.883" }]
+
+[[journey.step]]
+do = "Go on to step 2"
+only_the_picture = "where the card stands is a picture"
+press = "right"
+evidence = [{ check = "S12.883" }]
+
+[[journey.step]]
+do = "Go on to step 3"
+only_the_picture = "where the card stands is a picture"
+press = "right"
+evidence = [{ check = "S12.883" }]
+
+[[journey.step]]
+do = "Go on to step 4"
+only_the_picture = "where the card stands is a picture"
+press = "right"
+evidence = [{ check = "S12.883" }]
+
+[[journey.step]]
+do = "Go on to step 5"
+only_the_picture = "where the card stands is a picture"
+press = "right"
+evidence = [{ check = "S12.883" }]
+
+[[journey.step]]
+do = "Go on to step 6"
+only_the_picture = "where the card stands is a picture"
+press = "right"
+evidence = [{ check = "S12.883" }]
+
+[[journey.step]]
+do = "Leave the tour"
+press = "escape"
+until = [{ hides = { name = "Next", role = "button" } }]
+
+[[journey.step]]
+do = "Open the chat of the scene"
+click = { name = "Adjust with AI", pt = "Ajustar com IA", role = "button" }
+until = [{ shows = { name = "Back to the scene", pt = "Voltar para a cena", role = "button" } }]
+
+[[journey.step]]
+do = "Open the menu of where the chat shows"
+click = { name = "Beside the scene", role = "button" }
+until = [{ shows = { name = "Floating", role = "menuitem" } }]
+
+[[journey.step]]
+do = "Choose Floating"
+click = { name = "Floating", role = "menuitem" }
+until = [{ shows = { name = "Floating", role = "button" } }]
+evidence = [{ check = "S12.883" }]
+
+[[journey.step]]
+do = "Open the menu again"
+click = { name = "Floating", role = "button" }
+until = [{ shows = { name = "At the bottom", role = "menuitem" } }]
+
+[[journey.step]]
+do = "Choose At the bottom"
+click = { name = "At the bottom", role = "menuitem" }
+until = [{ shows = { name = "At the bottom", role = "button" } }]
+evidence = [{ check = "S12.883" }]
+
+[[journey.step]]
+do = "Drag its top edge up"
+only_the_picture = "how tall the dock is is a picture"
+drag = { from = { name = "At the bottom", role = "button", at = [-4, -0.55] }, by = [0, -150] }
+evidence = [{ check = "S12.883", video = true }]
+
+[[journey]]
+id = "size-125"
+about = "Takes the tour of Scenes, floats the chat and resizes its dock at 125 %"
+
+[[journey.step]]
+do = "Open Settings"
+click = { name = "Settings", role = "tabitem", nth = 1 }
+until = [{ chosen = { name = "Settings", role = "tabitem", nth = 1 } }]
+
+[[journey.step]]
+do = "Open Appearance"
+click = { name = "Appearance", role = "listitem" }
+until = [{ chosen = { name = "Appearance", role = "listitem" } }]
+
+[[journey.step]]
+do = "Pick 125%"
+click = { name = "125%", role = "button" }
+until = [{ query = "SELECT ui_size FROM user_profile", is = "125" }]
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for the video"
+type = "the probe that"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "the probe that" },
+    { shows = { name = "The probe that never came back", role = "text" } },
+    { hides = { name = "World", role = "text" } },
+]
+
+[[journey.step]]
+do = "Open it"
+press = "enter"
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Open Scenes"
+click = { starts = "Scenes · ", pt = "Cenas · ", role = "tabitem" }
+until = [{ chosen = { starts = "Scenes · ", pt = "Cenas · ", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Pick scene 1"
+click = { starts = "1 · In 1977", pt = "1 · In 1977", role = "listitem" }
+until = [{ chosen = { starts = "1 · In 1977", pt = "1 · In 1977", role = "listitem" } }]
+
+[[journey.step]]
+do = "Start the tour"
+press = "shift+f1"
+until = [{ shows = { name = "Next", role = "button" } }]
+evidence = [{ check = "S12.883" }]
+
+[[journey.step]]
+do = "Go on to step 2"
+only_the_picture = "where the card stands is a picture"
+press = "right"
+evidence = [{ check = "S12.883" }]
+
+[[journey.step]]
+do = "Go on to step 3"
+only_the_picture = "where the card stands is a picture"
+press = "right"
+evidence = [{ check = "S12.883" }]
+
+[[journey.step]]
+do = "Go on to step 4"
+only_the_picture = "where the card stands is a picture"
+press = "right"
+evidence = [{ check = "S12.883" }]
+
+[[journey.step]]
+do = "Go on to step 5"
+only_the_picture = "where the card stands is a picture"
+press = "right"
+evidence = [{ check = "S12.883" }]
+
+[[journey.step]]
+do = "Go on to step 6"
+only_the_picture = "where the card stands is a picture"
+press = "right"
+evidence = [{ check = "S12.883" }]
+
+[[journey.step]]
+do = "Leave the tour"
+press = "escape"
+until = [{ hides = { name = "Next", role = "button" } }]
+
+[[journey.step]]
+do = "Open the chat of the scene"
+click = { name = "Adjust with AI", pt = "Ajustar com IA", role = "button" }
+until = [{ shows = { name = "Back to the scene", pt = "Voltar para a cena", role = "button" } }]
+
+[[journey.step]]
+do = "Open the menu of where the chat shows"
+click = { name = "At the bottom", role = "button" }
+until = [{ shows = { name = "Floating", role = "menuitem" } }]
+
+[[journey.step]]
+do = "Choose Floating"
+click = { name = "Floating", role = "menuitem" }
+until = [{ shows = { name = "Floating", role = "button" } }]
+evidence = [{ check = "S12.883" }]
+
+[[journey.step]]
+do = "Open the menu again"
+click = { name = "Floating", role = "button" }
+until = [{ shows = { name = "At the bottom", role = "menuitem" } }]
+
+[[journey.step]]
+do = "Choose At the bottom"
+click = { name = "At the bottom", role = "menuitem" }
+until = [{ shows = { name = "At the bottom", role = "button" } }]
+evidence = [{ check = "S12.883" }]
+
+[[journey.step]]
+do = "Drag its top edge up"
+only_the_picture = "how tall the dock is is a picture"
+drag = { from = { name = "At the bottom", role = "button", at = [-4, -0.55] }, by = [0, -150] }
+evidence = [{ check = "S12.883", video = true }]

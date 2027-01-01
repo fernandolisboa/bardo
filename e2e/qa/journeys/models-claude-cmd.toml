@@ -1,0 +1,106 @@
+about = "Claude text on the plan through the claude.cmd of an npm install"
+seed = "showcase"
+window = { width = 1260, height = 1000 }
+prepare = [["save-keys"], ["put", "no-caps", "pace-narrated"], ["machine", "claude-launcher", "{work}/npm"]]
+cassettes = []
+every_look = false
+
+[[journey]]
+id = "claude-cmd"
+about = "Chooses claude.cmd, writes a script with it, and asks it for a scene plan"
+
+[[journey.step]]
+do = "Open Settings"
+click = { name = "Settings", role = "tabitem", nth = 1 }
+until = [{ chosen = { name = "Settings", role = "tabitem", nth = 1 } }]
+
+[[journey.step]]
+do = "Open the Claude plan"
+click = { name = "Set up: Claude plan", role = "button" }
+until = [{ shows = { name = "Choose file…", role = "button" } }]
+
+[[journey.step]]
+do = "Ask for its file"
+click = { name = "Choose file…", role = "button" }
+until = [{ window = "file" }]
+
+[[journey.step]]
+do = "Pick claude.cmd"
+within = 30
+choose_file = "{work}/npm/claude.cmd"
+until = [{ shows = { name = "Use the one found automatically", role = "button" } }]
+
+[[journey.step]]
+do = "Look at what the check said"
+only_the_picture = "it comes into view"
+hover = { name = "Use the one found automatically", role = "button" }
+evidence = [{ check = "S12.859" }]
+
+[[journey.step]]
+do = "Open Who does the work"
+click = { name = "Who does the work", role = "listitem" }
+until = [{ chosen = { name = "Who does the work", role = "listitem" } }]
+
+[[journey.step]]
+do = "Pick the Claude plan"
+click = { name = "Claude plan", role = "button" }
+until = [{ chosen = { name = "Claude plan", role = "button" } }]
+evidence = [{ check = "S12.859" }]
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for the video"
+type = "the cosmonaut"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "the cosmonaut" },
+    { shows = { name = "The cosmonaut who was erased", role = "text" } },
+    { hides = { name = "World", role = "text" } },
+]
+
+[[journey.step]]
+do = "Open it"
+press = "enter"
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Open Script"
+click = { starts = "Script · ", pt = "Roteiro · ", role = "tabitem" }
+until = [{ chosen = { starts = "Script · ", pt = "Roteiro · ", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Write the script again"
+within = 40
+click = { name = "Regenerate", role = "button" }
+until = [
+    { shows = { name = "Accept new script", role = "button" } },
+    { query = "SELECT COUNT(*) FROM job WHERE state IN ('queued', 'running')", is = "0" },
+]
+evidence = [
+    { check = "S12.859", files = ["{work}/npm/log/args.txt"], expect = [{ query = "SELECT COUNT(*) FROM job WHERE kind = 'script_generation' AND state = 'done'", is = "1" }] },
+]
+
+[[journey.step]]
+do = "Open Scenes"
+click = { starts = "Scenes · ", pt = "Cenas · ", role = "tabitem" }
+until = [{ chosen = { starts = "Scenes · ", pt = "Cenas · ", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Plan the scenes"
+within = 40
+click = { name = "Plan scenes", role = "button" }
+until = [
+    { query = "SELECT state || ' ' || failure_kind FROM job WHERE kind = 'scene_plan' ORDER BY rowid DESC LIMIT 1", is = "failed plan_cannot_take" },
+    { shows = { name = "See all", role = "button" } },
+]
+
+[[journey.step]]
+do = "Open Jobs"
+click = { name = "Jobs", role = "tabitem" }
+until = [{ shows = { name = "Retry", role = "button" } }]
+evidence = [
+    { check = "S12.859", expect = [{ query = "SELECT failure_kind FROM job WHERE kind = 'scene_plan' ORDER BY rowid DESC LIMIT 1", is = "plan_cannot_take" }] },
+]

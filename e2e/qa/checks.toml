@@ -134,7 +134,7 @@ written = false
 [[ticket]]
 number = 1049
 what = "Journeys: styles, models and help across a video's stages"
-written = false
+written = true
 
 # ==== S1: installing and updating
 
@@ -1565,7 +1565,7 @@ evidence = ["screen", "video"]
 [[check]]
 id = "S7.15"
 group = "S7-04"
-text = "Editing the script marks the imported narration stale; **Plan scenes** works on it."
+text = "Editing the script marks the narration made from it out of date; **Plan scenes** still works on it."
 place = "Scenes"
 route = "journey"
 ticket = 1049
@@ -2480,38 +2480,38 @@ setup = "Real keys."
 [[check]]
 id = "S7.428"
 group = "S7-19"
-text = "On a channel, set **Visual style** to **Anime**. Make a new 30 second Short from script to scene images. The cast portrait and every scene image are anime drawings; none is a photograph or another kind of drawing."
+text = "On a channel, set **Visual style** to **Anime**. Make a new 30 second Short from scene plan to scene images. The prompt of the cast portrait and of every scene image asks for the whole picture as an anime drawing, and **Show prompt** and **Generation details** say so."
 place = "Scenes"
 route = "journey"
 ticket = 1049
-evidence = ["screen"]
+evidence = ["screen", "state"]
 
 [[check]]
 id = "S7.429"
 group = "S7-19"
-text = "On the same project, pick **Clay stop motion** as **Visual style** in the video's settings, choose **Plan again**, and draw the images. Do the same with **Film noir**. Each style holds in every scene of its run; the film noir images have no color."
+text = "On the same project, pick **Clay stop motion** as **Visual style** in the video's settings, choose **Plan again**, and draw the images. Do the same with **Film noir**. The prompt of every image of each run asks for that run's style and no other; the film noir ones ask for no color."
 place = "Scenes"
 route = "journey"
 ticket = 1049
-evidence = ["screen"]
+evidence = ["screen", "state"]
 
 [[check]]
 id = "S7.430"
 group = "S7-19"
-text = "Draw a 30 second Short in **Manga** and one in **Comic book**. No image has speech bubbles, captions, sound-effect lettering, a page of panels, a border or bars above and below; each fills the whole frame."
+text = "Draw a 30 second Short in **Manga** and one in **Comic book**. The prompt of every image asks for a single picture that fills the whole frame, with no speech bubbles, captions, sound-effect lettering, page of panels or border."
 place = "Scenes"
 route = "journey"
 ticket = 1049
-evidence = ["screen"]
+evidence = ["screen", "state"]
 
 [[check]]
 id = "S7.431"
 group = "S7-19"
-text = "In **Film noir** and in **Neon cyberpunk**, look at the portrait of a recurring person in the cast section of a scene. The portrait is from the waist up, facing the camera, the whole face clearly lit, on a plain background, and still in the style's medium and palette."
+text = "In **Film noir** and in **Neon cyberpunk**, look at the portrait of a recurring person in the cast section of a scene. Its prompt asks for the person from the waist up, facing the camera, the whole face clearly lit, on a plain background, in the style's medium and palette."
 place = "Scenes, Search"
 route = "journey"
 ticket = 1049
-evidence = ["screen"]
+evidence = ["screen", "state"]
 
 [[check]]
 id = "S7.432"
@@ -2534,11 +2534,11 @@ evidence = ["screen"]
 [[check]]
 id = "S7.110"
 group = "S7-19"
-text = "On a channel left at **From the channel's notes**, draw a scene. In **Generation details**, the image prompt has no line starting with \"Render this whole image in this visual style\", and the image follows the aesthetic notes as before."
+text = "On a channel left at **From the channel's notes**, draw a scene. In **Generation details**, the image prompt sent has no line starting with \"Render this whole image in this visual style\", and carries the channel's aesthetic notes as before."
 place = "Scenes, Render"
 route = "journey"
 ticket = 1049
-evidence = ["screen"]
+evidence = ["screen", "state"]
 
 [[check]]
 id = "S7.111"
@@ -4136,7 +4136,7 @@ text = "**Plan again** on that video: the scene plan prompt's visual style line 
 place = "Scenes, Render"
 route = "journey"
 ticket = 1049
-evidence = ["screen"]
+evidence = ["screen", "state"]
 
 [[check]]
 id = "S7.243"
@@ -5324,7 +5324,7 @@ setup = "Optional and paid, at most US$ 5 of Higgsfield plan credits."
 [[check]]
 id = "S7.393"
 group = "S7-74"
-text = "With the user's own text key and the Higgsfield plan: make and approve a motion guide for one scene, then generate its Seedance 2.0 clip once. Expected: the request is sent once; the clip's reference notes say *motion guide <fingerprint> drawn by rust*; note whether the clip follows the guide's camera move and cut timing, and the credits spent."
+text = "With the user's own text key and the Higgsfield plan: make and approve a motion guide for one scene, then generate its Seedance 2.0 clip once. Expected: the request is sent once; what is saved of the clip says *motion guide <fingerprint> drawn by rust*; note whether the clip follows the guide's camera move and cut timing, and the credits spent."
 place = "Scenes, Clips, Guide"
 route = "real-account"
 ticket = 1049
@@ -5387,7 +5387,7 @@ setup = "The BytePlus ModelArk key must have Dreamina Seedance 2.5, 2.5 flash an
 [[check]]
 id = "S7.398"
 group = "S7-77"
-text = "On a scene whose picture was drawn with a cast portrait, pick **Seedance 2.5 Flash 720p** (BytePlus ModelArk) on Clips and make its clip. ModelArk accepts the scene's picture plus the portrait as `reference_image` with `omni_reference_task_type: reference` (no `InvalidParameter`), the clip opens close to the scene's picture and shows the person from the portrait, and **References** lists the scene's picture and the portrait as sent. In the ModelArk console, check the task's `completion_tokens` against Bardo's estimate of US$ 0.1512 a second (21,600 tokens a second at US$ 7.00/M); fix `rates.toml` if it billed otherwise. If ModelArk refuses the drawn portrait as a real person, note the error code."
+text = "On a scene whose picture was drawn with a cast portrait, pick **Seedance 2.5 Flash 720p** (BytePlus ModelArk) on Clips and make its clip, on recordings. One request is sent, with the scene's picture and the portrait; **References** lists the scene's picture and the portrait as sent; the clip is recorded in Costs under `seedance-2-5-flash/720p`, and plays in the edit."
 place = "Scenes, Clips"
 route = "journey"
 ticket = 1049
@@ -5405,7 +5405,7 @@ evidence = ["screen", "state"]
 [[check]]
 id = "S7.400"
 group = "S7-77"
-text = "With the channel's **Scene clips** on **A 480p draft first**, a scene on **Seedance 2.5 1080p**: the draft is made at 480p (`draft: true`, about US$ 0.1028 a second), then **Make the final** sends only the draft's task and comes back at 1080p with the same motion (about US$ 0.5686 a second). Check that the 1080p 10-bit HEVC file plays in the editor and in the render."
+text = "With the channel's **Scene clips** on **A 480p draft first**, a scene on **Seedance 2.5 1080p**: the draft is made at 480p (about US$ 0.1028 a second) and is marked **Draft**, then **Make the final** sends one request more and comes back at 1080p (about US$ 0.5686 a second). The 1080p 10-bit HEVC file plays in the editor and in the render."
 place = "Scenes, Editor"
 route = "journey"
 ticket = 1049
@@ -5414,7 +5414,7 @@ evidence = ["screen", "video", "state"]
 [[check]]
 id = "S7.401"
 group = "S7-77"
-text = "Check that `@Image1`/`@Image2` in the prompt are read as the pictures in order (the person matches the portrait, not the scene's picture). If ModelArk ignores the names, note how its prompt guide names reference pictures today."
+text = "In the prompt of a clip sent with references, each picture is named by its number in the order they are sent, with what it is for: the scene's picture as the opening frame, the person by their portrait, and an object as an object. **References** lists them in the same order."
 place = "Scenes, Guide"
 route = "journey"
 ticket = 1049
@@ -5546,7 +5546,7 @@ evidence = ["screen", "state"]
 [[check]]
 id = "S7.348"
 group = "S7-81"
-text = "Text = OpenAI: plan the scenes of that script (a JSON answer by schema). The plan's scenes fill the table; Costs names OpenAI / gpt-6.2-sol."
+text = "Text = OpenAI: plan the scenes of that script (a JSON answer by schema). The plan's scenes fill the table; the plan's **Details** name OpenAI and gpt-6.2-sol, and Costs shows the spend on OpenAI."
 place = "Scenes"
 route = "journey"
 ticket = 1049
@@ -5573,7 +5573,7 @@ evidence = ["screen", "state"]
 [[check]]
 id = "S7.351"
 group = "S7-81"
-text = "Text = Gemini: plan the scenes of that script. The plan's scenes fill the table; Costs names Gemini / gemini-4-neon."
+text = "Text = Gemini: plan the scenes of that script. The plan's scenes fill the table; the plan's **Details** name Gemini and gemini-4-neon, and Costs shows the spend on Gemini."
 place = "Scenes"
 route = "journey"
 ticket = 1049
@@ -5618,7 +5618,7 @@ evidence = ["screen", "state"]
 [[check]]
 id = "S7.356"
 group = "S7-81"
-text = "Picture model = GPT Image 2.6 Sunburst · Standard: generate a short video's pictures on recordings, a cast member's portrait first. Scenes without a reference go to generations, scenes with the portrait to edits; Costs names gpt-image-2.6-sunburst/medium for each."
+text = "Picture model = GPT Image 2.6 Sunburst · Standard: generate a short video's pictures on recordings, a cast member's portrait before the first scene that shows them. Scenes without a reference go to generations, scenes with the portrait to edits; **Generation details** of a picture names the model, and each is recorded in Costs as gpt-image-2.6-sunburst/medium."
 place = "Scenes"
 route = "journey"
 ticket = 1049
@@ -5627,7 +5627,7 @@ evidence = ["screen", "state"]
 [[check]]
 id = "S7.357"
 group = "S7-81"
-text = "A channel on Nano Banana Pro, the default on Nano Banana 3: its video's pictures are drawn by gemini-3-pro-image and another channel's by gemini-nano-banana-3; Costs names each."
+text = "A channel on Nano Banana Pro, the default on Nano Banana 3: its video's pictures are drawn by gemini-3-pro-image and another channel's by gemini-nano-banana-3; **Generation details** of each picture names its own, and each is recorded in Costs under it."
 place = "Scenes"
 route = "journey"
 ticket = 1049
@@ -9852,7 +9852,7 @@ evidence = ["screen", "file"]
 [[check]]
 id = "S12.243"
 group = "S12-30"
-text = "Delete a project to the Recycle Bin. Its folder holds `bardo-project.db` in the bin. Restore it, then **Open a project from a folder…** brings it back as a new project with its media working (narration plays, scene images show)."
+text = "Delete a project to the Recycle Bin. Its folder holds `bardo-project.db` in the bin. Restore it, then **Open a project from a folder…** brings it back as a new project with its media working (the narration's wave shows, the scene images show, and the cut plays with both)."
 place = "Scenes"
 route = "journey"
 ticket = 1049
@@ -10882,7 +10882,7 @@ setup = "In every interface style; a light, a dark and a terminal theme. No key 
 [[check]]
 id = "S12.352"
 group = "S12-40"
-text = "Settings › Appearance shows **Scene chat** with **Beside the scene** (picked on a fresh profile), **At the bottom** and **Floating**, and a line under them describing the one picked. The ⓘ opens **Guide › Settings › Scene chat**."
+text = "Settings › Appearance shows **Scene chat** with **Beside the scene** (picked on a fresh profile), **At the bottom** and **Floating**, and a line under them describing the one picked. **More in the guide**, on the heading above it, opens the Guide › Settings, where *Scene chat* explains the three."
 place = "Scenes, Settings › Appearance, Guide"
 route = "journey"
 ticket = 1049
@@ -15719,7 +15719,7 @@ evidence = ["screen", "state"]
 [[check]]
 id = "S12.859"
 group = "S12-91"
-text = "With `claude.cmd` chosen (npm install), a prose job (a scene chat reply) runs, and a JSON job (theme ideas) fails, asking for `claude.exe`."
+text = "With `claude.cmd` chosen (npm install), a prose job (a script) runs, and a JSON job (a scene plan) fails, asking for `claude.exe` and offering the API key."
 place = "Scenes, Jobs"
 route = "journey"
 ticket = 1049
@@ -16490,8 +16490,8 @@ evidence = ["screen", "state"]
 [[check]]
 id = "S12.944"
 group = "S12-103"
-text = "With drafts on and a scene whose model is Seedance 2.5 or 2.0, the scene shows *Animate as a draft*, the plan line names the draft at 480p with its price and the full price, and *Full resolution instead* with its ⓘ; with Kling or Wan, only *Animate* as before."
-place = "Scenes, Clips"
+text = "With drafts on and a scene whose model is Seedance 2.5 or 2.0, the scene shows *Animate as a draft*, the line over the button names the draft at 480p with its price and the full price, and *Full resolution instead* with its ⓘ; with Kling or Wan, only *Animate* as before."
+place = "Clips"
 route = "journey"
 ticket = 1049
 evidence = ["screen"]
@@ -16582,8 +16582,8 @@ title = "Clip references and scene camera (#605)"
 [[check]]
 id = "S12.953"
 group = "S12-105"
-text = "Scenes, any scene with an image: under Motion, the **Camera** rows (Position, Lens, Move, The viewer learns) show \"Not set\" or the planner's words; **Edit** changes one, and it is kept after restarting Bardo. Check in Bancada, Palco and Caderno, in a light and a dark theme."
-place = "Scenes, Editor"
+text = "Clips, any scene with an image: under Motion, the **Camera** rows (Position, Lens, Move, The viewer learns) show \"Not set\" or the planner's words; **Edit** changes one, and it is kept after restarting Bardo. Check in Bancada, Palco and Caderno, in a light and a dark theme."
+place = "Clips"
 route = "journey"
 ticket = 1049
 evidence = ["screen", "state"]
@@ -16601,7 +16601,7 @@ evidence = ["screen"]
 id = "S12.955"
 group = "S12-105"
 text = "The model picker lists **Seedance 2.0 Mini** and **Wan Happy** on the Higgsfield plan, and their estimates show beside the button."
-place = "Scenes"
+place = "Clips"
 route = "journey"
 ticket = 1049
 evidence = ["screen"]

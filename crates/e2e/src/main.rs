@@ -39,6 +39,10 @@ mod media;
 mod motion_guide;
 mod sheets;
 mod shots;
+/// The stand-in `claude` of the plan-run tests.
+#[path = "../../ai/standin/main.rs"]
+#[allow(dead_code)]
+mod standin;
 mod states;
 
 const USAGE: &str = "usage: bardo-e2e <state | save-keys | save-app-credentials | seed-channel \
@@ -53,7 +57,7 @@ const USAGE: &str = "usage: bardo-e2e <state | save-keys | save-app-credentials 
                      | capture <plan | prices | rehearse | run | gate | merge> \
                      | journeys <plan <out.json> <pass> <folder>... | report <folder>> \
                      | seed-library | start-over | seed-release <version> [sql]... | set <sql> \
-                     | machine <forget-key | keys | look-in | search | edge-debugging | recycle-bin | drive | move | remove | copy | write> ... \
+                     | machine <forget-key | keys | look-in | search | edge-debugging | recycle-bin | recycled | restore | claude-launcher | drive | move | remove | copy | write> ... \
                      | look <theme> <style> <language> <size> | put <state>... \
                      | query <sql> | held>";
 
@@ -128,6 +132,11 @@ fn main() -> anyhow::Result<()> {
             names,
         )?;
         println!("{}", serde_json::to_string_pretty(&out)?);
+        return Ok(());
+    }
+    // Answers as Claude Code does, for the `claude.cmd` of a run.
+    if let ("stand-in", [folder, asked @ ..]) = (command.as_str(), &args[1..]) {
+        standin::play(Path::new(folder), asked);
         return Ok(());
     }
     // Changes the computer around a QA run's Bardo: none opens.
