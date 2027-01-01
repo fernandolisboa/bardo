@@ -1,0 +1,63 @@
+about = "Ideas: a niche with no research for the format, researched and back"
+seed = "showcase"
+every_look = false
+window = { width = 1260, height = 780 }
+prepare = [
+    ["save-keys"],
+    ["change", "UPDATE user_profile SET offer_screen_tours = 0"],
+    ["change", "DELETE FROM budget; DELETE FROM project_budget; DELETE FROM project_key; UPDATE video_project SET spend_cap_micros = 900000000, spend_cap_kind = 'own'"],
+    ["change", "UPDATE niche_research SET format = 'long'"],
+]
+cassettes = ["youtube-market-short:1"]
+
+[[journey]]
+id = "research-for-short"
+about = "Goes to Research for a Short, runs it and comes back with its scores"
+
+[[journey.step]]
+do = "Open Ideas"
+click = { name = "Ideas", role = "tabitem" }
+until = [{ shows = { name = "Niche", role = "combobox" } }]
+evidence = [{ check = "Q859.03" }]
+
+[[journey.step]]
+do = "Pick Long"
+click = { name = "Long", role = "button" }
+until = [{ chosen = { name = "Long", role = "button" } }]
+evidence = [{ check = "Q859.03" }]
+
+[[journey.step]]
+do = "Pick Short again"
+click = { name = "Short", role = "button" }
+until = [
+    { chosen = { name = "Short", role = "button" } },
+    { shows = { name = "Research for Short", role = "button" } },
+]
+evidence = [{ check = "Q859.03" }]
+
+[[journey.step]]
+do = "Press Research for Short"
+click = { name = "Research for Short", role = "button" }
+until = [{ shows = { name = "Run research", role = "button" } }]
+evidence = [{ check = "Q859.03", expect = [{ chosen = { name = "Short", role = "button" } }, { asked = "youtube-market-short", times = 0 }] }]
+
+[[journey.step]]
+do = "Type the niches"
+fill = { field = { name = "Niches or keywords", role = "edit" }, text = "space history" }
+until = [{ shows = { name = "Refresh all (1 search)", pt = "Atualizar tudo (1 busca)", role = "button" } }]
+
+[[journey.step]]
+do = "Run it"
+click = { name = "Run research", role = "button" }
+until = [
+    { asked = "youtube-market-short", times = 1 },
+    { query = "SELECT count(*) FROM niche_research WHERE format = 'short' AND fetched_at > (unixepoch() - 600) * 1000", is = "1" },
+]
+within = 30
+evidence = [{ check = "Q859.03" }]
+
+[[journey.step]]
+do = "Suggest ideas from its result"
+click = { name = "Suggest ideas", role = "button" }
+until = [{ shows = { name = "Niche", role = "combobox" } }]
+evidence = [{ check = "Q859.03", expect = [{ chosen = { name = "Short", role = "button" } }, { hides = { name = "Research for Short", role = "button" } }, { query = "SELECT count(*) FROM job WHERE kind IN ('theme_suggestion','theme_ranking','niche_research') AND state IN ('queued','running')", is = "0" }] }]

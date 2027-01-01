@@ -98,12 +98,12 @@ evidence = [{ check = "Q511.02", look = true }]
 [[journey.step]]
 do = "Approve an idea"
 click = { name = "Approve", role = "button", within = { name = "The satellite that fell on Canada", role = "group" } }
-until = [{ shows = { name = "Open video", role = "button", within = { name = "The satellite that fell on Canada", role = "group" } } }]
+until = [{ shows = { name = "Open video", pt = "Abrir vídeo", role = "button", within = { name = "The satellite that fell on Canada", role = "group" } } }]
 evidence = [{ check = "Q964.04", look = true }, { check = "Q964.01", look = true }]
 
 [[journey.step]]
 do = "Show its card"
-hover = { name = "Open video", role = "button", within = { name = "The satellite that fell on Canada", role = "group" } }
+hover = { name = "Open video", pt = "Abrir vídeo", role = "button", within = { name = "The satellite that fell on Canada", role = "group" } }
 only_the_picture = "The page rolls to it"
 evidence = [{ check = "Q964.04", look = true }, { check = "Q964.01" }]
 

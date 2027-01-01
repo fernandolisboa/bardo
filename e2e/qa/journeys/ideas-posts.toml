@@ -1,0 +1,107 @@
+about = "Ideas: what the channel's posts say of new ones, from none to forty"
+seed = "showcase"
+prepare = [
+    ["save-keys"],
+    ["change", "UPDATE user_profile SET offer_screen_tours = 0"],
+    ["change", "DELETE FROM budget; DELETE FROM project_budget; DELETE FROM project_key; UPDATE video_project SET spend_cap_micros = 900000000, spend_cap_kind = 'own'"],
+]
+every_look = false
+window = { width = 1260, height = 780 }
+cassettes = ["claude-ideas-unresearched:1", "jev-ideas:1"]
+
+[[journey]]
+id = "no-posts"
+about = "Suggests on a channel with no post"
+
+[[journey.step]]
+do = "Open Ideas"
+click = { name = "Ideas", role = "tabitem" }
+until = [{ shows = { name = "Niche", role = "combobox" } }]
+
+[[journey.step]]
+do = "Open the channels"
+click = { name = "Channel", role = "combobox" }
+until = [{ shows = { name = "Vozes do Mar", role = "text" } }]
+
+[[journey.step]]
+do = "Pick Vozes do Mar"
+click = { name = "Vozes do Mar", role = "text" }
+until = [{ hides = { name = "Vozes do Mar", role = "text" } }]
+evidence = [{ check = "Q860.02" }]
+
+[[journey.step]]
+do = "Suggest ideas"
+click = { starts = "Suggest ideas · ", pt = "Sugerir ideias · ", role = "button" }
+until = [
+    { asked = "claude-ideas-unresearched" },
+    { query = "SELECT state FROM job WHERE kind = 'theme_suggestion' ORDER BY rowid DESC LIMIT 1", is = "done" },
+]
+within = 40
+evidence = [{ check = "Q860.02", expect = [{ query = "SELECT count(*) FROM theme WHERE performance_score IS NOT NULL AND channel_id = (SELECT id FROM channel WHERE name = 'Vozes do Mar')", is = "0" }] }]
+
+[[journey]]
+id = "posts-counted"
+about = "A post of yesterday, one never synced, one and then forty-two with a first week"
+
+[[journey.step]]
+do = "Close Bardo"
+bardo = "close"
+
+[[journey.step]]
+do = "Leave one post, of yesterday"
+harness = [
+    "change",
+    "DELETE FROM publication WHERE id <> (SELECT id FROM publication ORDER BY posted_at DESC LIMIT 1); DELETE FROM metrics_snapshot; UPDATE publication SET posted_at = (unixepoch() - 1 * 86400) * 1000, linked_at = (unixepoch() - 1 * 86400) * 1000; INSERT INTO metrics_snapshot (publication_id, taken_at, views) SELECT id, posted_at + 0.5 * 86400000, 4200 FROM publication",
+]
+
+[[journey.step]]
+do = "Open Bardo"
+bardo = "open"
+
+[[journey.step]]
+do = "Open Ideas"
+click = { name = "Ideas", role = "tabitem" }
+until = [{ shows = { name = "Niche", role = "combobox" } }]
+evidence = [{ check = "Q860.02" }]
+
+[[journey.step]]
+do = "Close Bardo"
+bardo = "close"
+
+[[journey.step]]
+do = "Leave it three weeks old and never synced"
+harness = [
+    "change",
+    "DELETE FROM publication WHERE id <> (SELECT id FROM publication ORDER BY posted_at DESC LIMIT 1); DELETE FROM metrics_snapshot; UPDATE publication SET posted_at = (unixepoch() - 21 * 86400) * 1000, linked_at = (unixepoch() - 21 * 86400) * 1000",
+]
+
+[[journey.step]]
+do = "Open Bardo"
+bardo = "open"
+
+[[journey.step]]
+do = "Open Ideas"
+click = { name = "Ideas", role = "tabitem" }
+until = [{ shows = { name = "Niche", role = "combobox" } }]
+evidence = [{ check = "Q860.02" }, { check = "S11.32" }]
+
+[[journey.step]]
+do = "Close Bardo"
+bardo = "close"
+
+[[journey.step]]
+do = "Leave it ten days old, with its numbers"
+harness = [
+    "change",
+    "DELETE FROM publication WHERE id <> (SELECT id FROM publication ORDER BY posted_at DESC LIMIT 1); DELETE FROM metrics_snapshot; UPDATE publication SET posted_at = (unixepoch() - 10 * 86400) * 1000, linked_at = (unixepoch() - 10 * 86400) * 1000; INSERT INTO metrics_snapshot (publication_id, taken_at, views) SELECT id, posted_at + 3 * 86400000, 4200 FROM publication",
+]
+
+[[journey.step]]
+do = "Open Bardo"
+bardo = "open"
+
+[[journey.step]]
+do = "Open Ideas"
+click = { name = "Ideas", role = "tabitem" }
+until = [{ shows = { name = "Niche", role = "combobox" } }]
+evidence = [{ check = "Q860.02" }, { check = "Q860.04" }]

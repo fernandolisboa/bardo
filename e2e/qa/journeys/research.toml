@@ -49,10 +49,15 @@ fill = { field = { name = "Niches or keywords", role = "edit" }, text = "space h
 until = [{ shows = { name = "Refresh all (5 searches)", pt = "Atualizar tudo (5 buscas)", role = "button" } }]
 
 [[journey.step]]
-do = "Point at what the run uses"
-hover = { name = "About: Run, refresh and daily searches", role = "button" }
-until = [{ shows = { role = "tooltip" } }]
+do = "Open what the run uses"
+click = { name = "About: Run, refresh and daily searches", role = "button" }
+only_the_picture = "The note opens"
 evidence = [{ check = "Q892.01" }]
+
+[[journey.step]]
+do = "Close it"
+press = "escape"
+only_the_picture = "The note closes"
 
 [[journey.step]]
 do = "Press Run research"
@@ -107,10 +112,15 @@ evidence = [
 ]
 
 [[journey.step]]
-do = "Point at what the run uses"
-hover = { name = "About: Run, refresh and daily searches", role = "button" }
-until = [{ shows = { role = "tooltip" } }]
+do = "Open what the run uses"
+click = { name = "About: Run, refresh and daily searches", role = "button" }
+only_the_picture = "The note opens"
 evidence = [{ check = "Q892.01" }]
+
+[[journey.step]]
+do = "Close it"
+press = "escape"
+only_the_picture = "The note closes"
 
 [[journey.step]]
 do = "Leave one niche"

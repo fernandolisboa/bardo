@@ -1,0 +1,142 @@
+about = "The first line of an idea in the request of its script"
+seed = "showcase"
+prepare = [
+    ["save-keys"],
+    ["change", "UPDATE user_profile SET offer_screen_tours = 0"],
+    ["change", "DELETE FROM budget; DELETE FROM project_budget; DELETE FROM project_key; UPDATE video_project SET spend_cap_micros = 900000000, spend_cap_kind = 'own'"],
+]
+every_look = false
+window = { width = 1260, height = 780 }
+cassettes = ["claude-script:4"]
+
+[[journey]]
+id = "script-opens-on-the-line"
+about = "Writes the script of an idea with a first line, and of one without"
+
+[[journey.step]]
+do = "Open Ideas"
+click = { name = "Ideas", role = "tabitem" }
+until = [{ shows = { name = "Niche", role = "combobox" } }]
+
+[[journey.step]]
+do = "Approve an idea"
+click = { name = "Approve", role = "button", within = { name = "The satellite that fell on Canada", role = "group" } }
+until = [{ shows = { name = "Open video", pt = "Abrir vídeo", role = "button", within = { name = "The satellite that fell on Canada", role = "group" } } }]
+
+[[journey.step]]
+do = "Open its video"
+click = { name = "Open video", pt = "Abrir vídeo", role = "button", within = { name = "The satellite that fell on Canada", role = "group" } }
+until = [{ shows = { starts = "Generate script · ", pt = "Gerar roteiro · ", role = "button" } }]
+
+[[journey.step]]
+do = "Generate its script"
+click = { starts = "Generate script · ", pt = "Gerar roteiro · ", role = "button" }
+until = [{ shows = { name = "Script", role = "edit" } }]
+within = 40
+evidence = [{ check = "Q859.04", expect = [{ query = "SELECT (length(prompt) - length(replace(prompt, 'In January 1978, a nuclear reactor fell out of the sky over Canada.', ''))) / 67 FROM generation WHERE project_id = (SELECT id FROM video_project ORDER BY rowid DESC LIMIT 1) ORDER BY rowid DESC LIMIT 1", is = "1" }] }]
+
+[[journey.step]]
+do = "Show the prompt"
+click = { name = "Show prompt", role = "button" }
+only_the_picture = "The prompt opens"
+evidence = [{ check = "Q859.04" }]
+
+[[journey.step]]
+do = "Open Ideas"
+click = { name = "Ideas", role = "tabitem" }
+until = [{ shows = { name = "Niche", role = "combobox" } }]
+
+[[journey.step]]
+do = "Approve an idea"
+click = { name = "Approve", role = "button", within = { name = "The shuttle that flew once", role = "group" } }
+until = [{ shows = { name = "Open video", pt = "Abrir vídeo", role = "button", within = { name = "The shuttle that flew once", role = "group" } } }]
+
+[[journey.step]]
+do = "Open its video"
+click = { name = "Open video", pt = "Abrir vídeo", role = "button", within = { name = "The shuttle that flew once", role = "group" } }
+until = [{ shows = { starts = "Generate script · ", pt = "Gerar roteiro · ", role = "button" } }]
+
+[[journey.step]]
+do = "Generate its script"
+click = { starts = "Generate script · ", pt = "Gerar roteiro · ", role = "button" }
+until = [{ shows = { name = "Script", role = "edit" } }]
+within = 40
+evidence = [{ check = "Q859.04", expect = [{ query = "SELECT prompt LIKE '%first_line%' FROM generation WHERE project_id = (SELECT id FROM video_project ORDER BY rowid DESC LIMIT 1) ORDER BY rowid DESC LIMIT 1", is = "0" }] }]
+
+[[journey]]
+id = "script-edited-template"
+about = "Writes with a template edited before first lines, and with one that places it"
+
+[[journey.step]]
+do = "Close Bardo"
+bardo = "close"
+
+[[journey.step]]
+do = "Edit the template as one from before"
+harness = [
+    "change",
+    "INSERT INTO template_version (id, profile_id, owner_project_id, kind, number, instructions, prompt, created_at) SELECT '0f0e0d0c-0b0a-4908-8706-050403020102', profile_id, owner_project_id, kind, 2, instructions, replace(prompt, '{{first_line}}', 'your choice'), created_at FROM template_version WHERE kind = 'script' AND number = 1",
+]
+
+[[journey.step]]
+do = "Open Bardo"
+bardo = "open"
+
+[[journey.step]]
+do = "Open Ideas"
+click = { name = "Ideas", role = "tabitem" }
+until = [{ shows = { name = "Niche", role = "combobox" } }]
+
+[[journey.step]]
+do = "Approve an idea"
+click = { name = "Approve", role = "button", within = { name = "The thirteen who never flew", role = "group" } }
+until = [{ shows = { name = "Open video", pt = "Abrir vídeo", role = "button", within = { name = "The thirteen who never flew", role = "group" } } }]
+
+[[journey.step]]
+do = "Open its video"
+click = { name = "Open video", pt = "Abrir vídeo", role = "button", within = { name = "The thirteen who never flew", role = "group" } }
+until = [{ shows = { starts = "Generate script · ", pt = "Gerar roteiro · ", role = "button" } }]
+
+[[journey.step]]
+do = "Generate its script"
+click = { starts = "Generate script · ", pt = "Gerar roteiro · ", role = "button" }
+until = [{ shows = { name = "Script", role = "edit" } }]
+within = 40
+evidence = [{ check = "Q859.04", expect = [{ query = "SELECT (length(prompt) - length(replace(prompt, 'They passed every test the astronauts did. Then the program was cancelled.', ''))) / 74 FROM generation WHERE project_id = (SELECT id FROM video_project ORDER BY rowid DESC LIMIT 1) ORDER BY rowid DESC LIMIT 1", is = "1" }] }]
+
+[[journey.step]]
+do = "Close Bardo"
+bardo = "close"
+
+[[journey.step]]
+do = "Place the first line once"
+harness = [
+    "change",
+    "INSERT INTO template_version (id, profile_id, owner_project_id, kind, number, instructions, prompt, created_at) SELECT '0f0e0d0c-0b0a-4908-8706-050403020103', profile_id, owner_project_id, kind, 3, instructions, replace(prompt, '{{first_line}}', 'your choice') || char(10) || 'Open on: {{first_line}}', created_at FROM template_version WHERE kind = 'script' AND number = 1",
+]
+
+[[journey.step]]
+do = "Open Bardo"
+bardo = "open"
+
+[[journey.step]]
+do = "Open Ideas"
+click = { name = "Ideas", role = "tabitem" }
+until = [{ shows = { name = "Niche", role = "combobox" } }]
+
+[[journey.step]]
+do = "Approve an idea"
+click = { name = "Approve", role = "button", within = { name = "The last message from Mars 3", role = "group" } }
+until = [{ shows = { name = "Open video", pt = "Abrir vídeo", role = "button", within = { name = "The last message from Mars 3", role = "group" } } }]
+
+[[journey.step]]
+do = "Open its video"
+click = { name = "Open video", pt = "Abrir vídeo", role = "button", within = { name = "The last message from Mars 3", role = "group" } }
+until = [{ shows = { starts = "Generate script · ", pt = "Gerar roteiro · ", role = "button" } }]
+
+[[journey.step]]
+do = "Generate its script"
+click = { starts = "Generate script · ", pt = "Gerar roteiro · ", role = "button" }
+until = [{ shows = { name = "Script", role = "edit" } }]
+within = 40
+evidence = [{ check = "Q859.04", expect = [{ query = "SELECT (length(prompt) - length(replace(prompt, 'The first machine to land on Mars spoke for twenty seconds, and never again.', ''))) / 76 FROM generation WHERE project_id = (SELECT id FROM video_project ORDER BY rowid DESC LIMIT 1) ORDER BY rowid DESC LIMIT 1", is = "1" }] }]

@@ -1,0 +1,50 @@
+about = "Ideas in a wide window: two cards in a row, and the one main button"
+seed = "showcase"
+prepare = [["save-keys"], ["change", "UPDATE user_profile SET offer_screen_tours = 0"]]
+window = { width = 1900, height = 980 }
+
+[[journey]]
+id = "two-in-a-row"
+about = "Shows two cards in a row, discards all and sees what leads"
+
+[[journey.step]]
+do = "Open Ideas"
+click = { name = "Ideas", role = "tabitem" }
+until = [{ shows = { name = "Niche", role = "combobox" } }]
+evidence = [{ check = "Q1021.02" }]
+
+[[journey.step]]
+do = "Discard an idea"
+click = { name = "Discard", role = "button", nth = 1 }
+until = [{ query = "SELECT count(*) FROM theme WHERE status = 'suggested' AND niche = 'space history'", is = "5" }]
+
+[[journey.step]]
+do = "Discard an idea"
+click = { name = "Discard", role = "button", nth = 1 }
+until = [{ query = "SELECT count(*) FROM theme WHERE status = 'suggested' AND niche = 'space history'", is = "4" }]
+
+[[journey.step]]
+do = "Discard an idea"
+click = { name = "Discard", role = "button", nth = 1 }
+until = [{ query = "SELECT count(*) FROM theme WHERE status = 'suggested' AND niche = 'space history'", is = "3" }]
+
+[[journey.step]]
+do = "Discard an idea"
+click = { name = "Discard", role = "button", nth = 1 }
+until = [{ query = "SELECT count(*) FROM theme WHERE status = 'suggested' AND niche = 'space history'", is = "2" }]
+
+[[journey.step]]
+do = "Discard an idea"
+click = { name = "Discard", role = "button", nth = 1 }
+until = [{ query = "SELECT count(*) FROM theme WHERE status = 'suggested' AND niche = 'space history'", is = "1" }]
+
+[[journey.step]]
+do = "Discard an idea"
+click = { name = "Discard", role = "button", nth = 1 }
+until = [{ query = "SELECT count(*) FROM theme WHERE status = 'suggested' AND niche = 'space history'", is = "0" }]
+
+[[journey.step]]
+do = "Show what leads now"
+hover = { name = "Write my own idea", role = "button" }
+only_the_picture = "Suggest ideas leads"
+evidence = [{ check = "Q1021.02" }]

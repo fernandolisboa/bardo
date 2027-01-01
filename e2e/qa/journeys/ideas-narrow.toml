@@ -1,0 +1,269 @@
+about = "Ideas, Research, Scenes and Clips in a narrow window: the list, and the panel over it"
+seed = "showcase"
+prepare = [["save-keys"], ["change", "UPDATE user_profile SET offer_screen_tours = 0"]]
+window = { width = 640, height = 600 }
+
+[[journey]]
+id = "panels-of-ideas"
+about = "Opens Ideas and Research, and the panel of each"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “Ideas”"
+type = "Ideas"
+until = [{ field = { name = "Search or go to…", role = "edit" }, is = "Ideas" }]
+not_in = ["pt-BR"]
+
+[[journey.step]]
+do = "Write “Ideias”"
+type = "Ideias"
+until = [{ field = { name = "Search or go to…", role = "edit" }, is = "Ideias" }]
+only_in = ["pt-BR"]
+
+[[journey.step]]
+do = "Open Ideas"
+press = "enter"
+until = [
+    { hides = { name = "Search or go to…", role = "edit" } },
+    { shows = { name = "Details", role = "button", nth = 1 } },
+]
+evidence = [{ check = "Q876.01", look = true }]
+
+[[journey.step]]
+do = "Open the side panel"
+click = { name = "Suggest ideas…", role = "button" }
+until = [{ shows = { name = "Niche", role = "combobox" } }]
+evidence = [{ check = "Q876.02", look = true }]
+
+[[journey.step]]
+do = "Close it by its button"
+click = { name = "Close the details", role = "button" }
+until = [{ hides = { name = "Niche", role = "combobox" } }]
+evidence = [{ check = "Q876.02" }]
+
+[[journey.step]]
+do = "Open it again"
+click = { name = "Suggest ideas…", role = "button" }
+until = [{ shows = { name = "Niche", role = "combobox" } }]
+
+[[journey.step]]
+do = "Put it away with Esc"
+press = "escape"
+until = [{ hides = { name = "Niche", role = "combobox" } }]
+evidence = [{ check = "Q876.02" }]
+
+[[journey.step]]
+do = "Open it again"
+click = { name = "Suggest ideas…", role = "button" }
+until = [{ shows = { name = "Niche", role = "combobox" } }]
+
+[[journey.step]]
+do = "Press the same button"
+click = { name = "Suggest ideas…", role = "button" }
+until = [{ hides = { name = "Niche", role = "combobox" } }]
+evidence = [{ check = "Q876.02" }]
+
+[[journey.step]]
+do = "Edit an idea"
+click = { name = "Edit", role = "button", nth = 1, pt = "Editar" }
+until = [{ shows = { name = "First line", role = "edit" } }]
+evidence = [{ check = "Q876.02", expect = [{ hides = { name = "Niche", role = "combobox" } }] }]
+
+[[journey.step]]
+do = "Close the editor"
+click = { name = "Cancel", role = "button" }
+until = [{ hides = { name = "First line", role = "edit" } }]
+
+[[journey.step]]
+do = "Discard the last idea"
+click = { name = "Discard", role = "button", nth = 6 }
+only_the_picture = "The card changes"
+evidence = [{ check = "Q876.02", expect = [{ hides = { name = "Niche", role = "combobox" } }] }]
+
+[[journey.step]]
+do = "Open Research"
+click = { name = "Research", role = "tabitem", pt = "Pesquisa" }
+until = [{ shows = { name = "Research…", role = "button" } }]
+evidence = [{ check = "Q876.01", look = true }]
+
+[[journey.step]]
+do = "Open the side panel"
+click = { name = "Research…", role = "button" }
+until = [{ shows = { name = "Run research", role = "button" } }]
+evidence = [{ check = "Q876.02", look = true }]
+
+[[journey.step]]
+do = "Close it by its button"
+click = { name = "Close the details", role = "button" }
+until = [{ hides = { name = "Run research", role = "button" } }]
+evidence = [{ check = "Q876.02" }]
+
+[[journey.step]]
+do = "Open it again"
+click = { name = "Research…", role = "button" }
+until = [{ shows = { name = "Run research", role = "button" } }]
+
+[[journey.step]]
+do = "Put it away with Esc"
+press = "escape"
+until = [{ hides = { name = "Run research", role = "button" } }]
+evidence = [{ check = "Q876.02" }]
+
+[[journey.step]]
+do = "Open it again"
+click = { name = "Research…", role = "button" }
+until = [{ shows = { name = "Run research", role = "button" } }]
+
+[[journey.step]]
+do = "Press the same button"
+click = { name = "Research…", role = "button" }
+until = [{ hides = { name = "Run research", role = "button" } }]
+evidence = [{ check = "Q876.02" }]
+
+[[journey.step]]
+do = "Suggest ideas on a niche"
+click = { name = "Suggest ideas", role = "button", nth = 1 }
+until = [{ shows = { name = "Niche", role = "combobox" } }]
+evidence = [{ check = "Q876.02" }]
+
+[[journey]]
+id = "panels-of-scenes"
+about = "Opens Scenes and Clips, and a scene's details by the button, a click and the arrows"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “The probe that never came back”"
+type = "The probe that never came back"
+until = [{ field = { name = "Search or go to…", role = "edit" }, is = "The probe that never came back" }]
+
+[[journey.step]]
+do = "Open The probe that never came back"
+press = "enter"
+until = [
+    { hides = { name = "Search or go to…", role = "edit" } },
+    { shows = { starts = "Scenes · ", pt = "Cenas · ", role = "tabitem" } },
+]
+
+[[journey.step]]
+do = "Open Scenes"
+click = { starts = "Scenes · ", pt = "Cenas · ", role = "tabitem" }
+until = [{ shows = { name = "Scene details", role = "button" } }]
+evidence = [{ check = "Q876.01", look = true }]
+
+[[journey.step]]
+do = "Open the side panel"
+click = { name = "Scene details", role = "button" }
+until = [{ shows = { name = "Close the details", role = "button" } }]
+evidence = [{ check = "Q876.02", look = true }]
+
+[[journey.step]]
+do = "Close it by its button"
+click = { name = "Close the details", role = "button" }
+until = [{ hides = { name = "Close the details", role = "button" } }]
+evidence = [{ check = "Q876.02" }]
+
+[[journey.step]]
+do = "Open it again"
+click = { name = "Scene details", role = "button" }
+until = [{ shows = { name = "Close the details", role = "button" } }]
+
+[[journey.step]]
+do = "Put it away with Esc"
+press = "escape"
+until = [{ hides = { name = "Close the details", role = "button" } }]
+evidence = [{ check = "Q876.02" }]
+
+[[journey.step]]
+do = "Open Clips"
+click = { starts = "Clips · ", pt = "Clipes · ", role = "tabitem" }
+until = [{ shows = { name = "Scene details", role = "button" } }]
+evidence = [{ check = "Q876.01", look = true }]
+
+[[journey.step]]
+do = "Open the side panel"
+click = { name = "Scene details", role = "button" }
+until = [{ shows = { name = "Close the details", role = "button" } }]
+evidence = [{ check = "Q876.02", look = true }]
+
+[[journey.step]]
+do = "Close it by its button"
+click = { name = "Close the details", role = "button" }
+until = [{ hides = { name = "Close the details", role = "button" } }]
+evidence = [{ check = "Q876.02" }]
+
+[[journey.step]]
+do = "Open it again"
+click = { name = "Scene details", role = "button" }
+until = [{ shows = { name = "Close the details", role = "button" } }]
+
+[[journey.step]]
+do = "Put it away with Esc"
+press = "escape"
+until = [{ hides = { name = "Close the details", role = "button" } }]
+evidence = [{ check = "Q876.02" }]
+
+[[journey]]
+id = "panel-and-width"
+about = "Widens the window with the panel open and narrows it again, then as wide as 800"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “Ideas”"
+type = "Ideas"
+until = [{ field = { name = "Search or go to…", role = "edit" }, is = "Ideas" }]
+not_in = ["pt-BR"]
+
+[[journey.step]]
+do = "Write “Ideias”"
+type = "Ideias"
+until = [{ field = { name = "Search or go to…", role = "edit" }, is = "Ideias" }]
+only_in = ["pt-BR"]
+
+[[journey.step]]
+do = "Open Ideas"
+press = "enter"
+until = [
+    { hides = { name = "Search or go to…", role = "edit" } },
+    { shows = { name = "Details", role = "button", nth = 1 } },
+]
+
+[[journey.step]]
+do = "Open the side panel"
+click = { name = "Suggest ideas…", role = "button" }
+until = [{ shows = { name = "Niche", role = "combobox" } }]
+
+[[journey.step]]
+do = "Widen the window"
+resize = [1000, 700]
+only_the_picture = "The panel stands beside the list"
+evidence = [{ check = "Q876.02" }]
+
+[[journey.step]]
+do = "Narrow it to 800"
+resize = [800, 600]
+until = [{ shows = { name = "Suggest ideas…", role = "button" } }]
+evidence = [{ check = "Q876.02" }, { check = "Q876.01" }]
+
+[[journey.step]]
+do = "Close the panel"
+click = { name = "Close the details", role = "button" }
+until = [{ hides = { name = "Niche", role = "combobox" } }]
+evidence = [{ check = "Q876.01" }]
+
+[[journey.step]]
+do = "Open Research"
+click = { name = "Research", role = "tabitem", pt = "Pesquisa" }
+until = [{ shows = { name = "Research…", role = "button" } }]
+evidence = [{ check = "Q876.01" }]
