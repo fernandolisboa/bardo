@@ -25,7 +25,7 @@ record Drag(Target From, Target? To, int[]? By);
 record Wheel(Target Over, int Notches);
 record Fill(Target Field, string Text);
 record Condition(Target? Shows, Target? Hides, Target? Chosen, Target? Off, Target? Field, string? Query, string? File, string? Asked,
-    bool? Closed, string? Window, string? Is, string? Holds, int? Times);
+    bool? Closed, string? Window, string? Opened, string? Is, string? Holds, int? Times);
 record Evidence(string Check, List<Condition> Expect, bool Video, int Since, bool Screen, List<string> Files);
 
 [JsonConverter(typeof(TargetReader))]

@@ -133,6 +133,8 @@ sealed class Player(Run run, Stage stage, string evidenceTo, string harnessTo)
 
     void Kill()
     {
+        // What its links opened, so that the next journey finds none of it.
+        foreach (var opened in Win.Opened()) Win.Close(opened);
         if (process is { HasExited: false })
         {
             process.Kill(true);
@@ -301,6 +303,14 @@ sealed class Player(Run run, Stage stage, string evidenceTo, string harnessTo)
             return (true, "");
         }
         if (condition.Window is { } how) return (Stands(how), $"the window is not {how}: it is at {Win.Outer(window)}");
+        if (condition.Opened is { } opened)
+        {
+            var part = stage.Fill(opened);
+            var found = Win.Opened().FirstOrDefault(one => Win.Title(one).Contains(part) || Seen().Addresses(one).Any(address => address.Contains(part)));
+            if (found == IntPtr.Zero) return (false, $"no window that Windows opened shows “{part}”: {string.Join(", ", Win.Opened().Select(Win.Title))}");
+            Win.Beside(found, window);
+            return (true, "");
+        }
         var target = condition.Shows ?? condition.Hides ?? condition.Chosen ?? condition.Off ?? condition.Field!;
         var found = Tree.Find(Seen().All(), target);
         if (condition.Shows is not null) return (found.Count > 0, $"{target} does not show");

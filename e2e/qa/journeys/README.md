@@ -66,6 +66,7 @@ At most one action, then what it brings about:
 | `asked`, with `times` | that recording was started since the journey began, so many times |
 | `closed = true` | Bardo ended by itself, with no error |
 | `window` | Windows has the window so: `"maximized"`, `"minimized"`, `"half"` of the screen, `"moved"` since the step began, or its inner size at 100% (`"640x600"`) |
+| `opened` | Windows opened that for Bardo: part of the title, or of the address, of a browser's or Explorer's window. The runner moves it beside Bardo, so its evidence takes `screen = true`; the journey's end closes it |
 
 Paths take `{exports}`, `{projects}`, `{data}`, `{work}` (an empty folder for the run) and `{repository}`, `*` in the last piece and `**/` before it.
 

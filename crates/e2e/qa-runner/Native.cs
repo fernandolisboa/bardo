@@ -17,6 +17,8 @@ static class Win
     [DllImport("user32.dll")] static extern uint GetWindowThreadProcessId(IntPtr hwnd, out uint pid);
     [DllImport("user32.dll")] static extern bool IsWindowVisible(IntPtr hwnd);
     [DllImport("user32.dll")] static extern int GetWindowTextLength(IntPtr hwnd);
+    [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern int GetWindowTextW(IntPtr hwnd, StringBuilder title, int most);
+    [DllImport("user32.dll")] static extern bool ShowWindow(IntPtr hwnd, int how);
     [DllImport("user32.dll")] static extern bool GetClientRect(IntPtr hwnd, out Rect rect);
     [DllImport("user32.dll")] static extern bool GetWindowRect(IntPtr hwnd, out Rect rect);
     [DllImport("user32.dll")] static extern bool ClientToScreen(IntPtr hwnd, ref Pt point);
@@ -59,6 +61,37 @@ static class Win
             return false;
         }, IntPtr.Zero);
         return found;
+    }
+
+    /// The browser's and Explorer's windows, the one in front first.
+    public static List<IntPtr> Opened()
+    {
+        var found = new List<IntPtr>();
+        EnumWindows((hwnd, _) =>
+        {
+            var name = new StringBuilder(64);
+            GetClassNameW(hwnd, name, name.Capacity);
+            if (IsWindowVisible(hwnd) && GetWindowTextLength(hwnd) > 0 && name.ToString() is "Chrome_WidgetWin_1" or "MozillaWindowClass" or "CabinetWClass")
+                found.Add(hwnd);
+            return true;
+        }, IntPtr.Zero);
+        return found;
+    }
+
+    public static string Title(IntPtr hwnd)
+    {
+        var title = new StringBuilder(GetWindowTextLength(hwnd) + 1);
+        GetWindowTextW(hwnd, title, title.Capacity);
+        return title.ToString();
+    }
+
+    /// Moves `hwnd` to the right of `of`, where one picture of the screen
+    /// shows both.
+    public static void Beside(IntPtr hwnd, IntPtr of)
+    {
+        ShowWindow(hwnd, 9);
+        var (left, screen) = (Outer(of).Right, WorkArea());
+        SetWindowPos(hwnd, IntPtr.Zero, left, 0, Math.Max(600, screen.Width - left), screen.Height, 0x0004 | 0x0010);
     }
 
     /// What the window's close button sends.

@@ -26,6 +26,7 @@ use bardo_e2e::{JOB_PATIENCE, seed, wait_for};
 use bardo_storage::{DataPaths, Database};
 use serde_json::{Value, json};
 
+mod beside;
 #[cfg(feature = "qa-capture")]
 mod capture;
 mod cassettes;
@@ -50,7 +51,8 @@ const USAGE: &str = "usage: bardo-e2e <state | save-keys | save-app-credentials 
                      | cassettes <list | pack <out> <id>[:plays]... | check <folder>> \
                      | capture <plan | prices | rehearse | run | gate | merge> \
                      | journeys <plan <out.json> <pass> <folder>... | report <folder>> \
-                     | look <theme> <style> <language> <size> | query <sql> | held>";
+                     | look <theme> <style> <language> <size> | query <sql> | held \
+                     | change <sql> | connect <network>... | remove-keys <provider>...>";
 
 /// The channel and account names `seed-channel` makes, which a diagnostic
 /// export must never show.
@@ -114,11 +116,24 @@ fn main() -> anyhow::Result<()> {
         println!("{}", serde_json::to_string_pretty(&out)?);
         return Ok(());
     }
+    // The rows an older Bardo or a day long past would have left: no Bardo
+    // opens, which would put them right.
+    if let ("change", [sql]) = (command.as_str(), &args[1..]) {
+        let out = beside::change(&bardo_storage::default_database_path()?, sql)?;
+        println!("{}", serde_json::to_string_pretty(&out)?);
+        return Ok(());
+    }
     let mut bardo = start()?;
     let out = match (command.as_str(), &args[1..]) {
         ("state", []) => state(&bardo)?,
         ("save-keys", []) => save_keys(&mut bardo)?,
         ("save-app-credentials", []) => save_app_credentials(&mut bardo)?,
+        ("remove-keys", providers) if !providers.is_empty() => {
+            beside::remove_keys(&mut bardo, providers)?
+        }
+        ("connect", networks) if !networks.is_empty() => {
+            beside::connect(&bardo, &bardo_storage::default_database_path()?, networks)?
+        }
         ("seed-channel", []) => seed_channel(&bardo)?,
         ("export-settings", [file, password]) => export_settings(&bardo, file, password)?,
         ("import-settings", [file, password]) => import_settings(&mut bardo, file, password)?,

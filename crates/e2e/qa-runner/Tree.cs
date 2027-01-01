@@ -141,5 +141,17 @@ sealed class Tree : IDisposable
         }
     }
 
+    /// What the address bar of a browser's or Explorer's window may hold.
+    public List<string> Addresses(IntPtr other)
+    {
+        try
+        {
+            return automation.FromHandle(other).FindAllDescendants(by => by.ByControlType(ControlType.Edit))
+                .Select(edit => edit.Patterns.Value.PatternOrDefault?.Value.ValueOrDefault ?? "").ToList();
+        }
+        // A page still loading loses elements while they are read.
+        catch (Exception error) when (error is System.Runtime.InteropServices.COMException or TimeoutException) { return []; }
+    }
+
     public void Dispose() => automation.Dispose();
 }

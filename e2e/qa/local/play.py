@@ -286,6 +286,12 @@ class Player:
     def open(self):
         if self.bardo:
             raise Stop("Bardo is open already")
+        # What a link or a folder opens with: it only writes down what it was given.
+        opener = self.home / "bin/xdg-open"
+        opener.parent.mkdir(exist_ok=True)
+        opener.write_text(f'#!/bin/sh\necho "$1" >> "{self.home}/opened.log"\n')
+        opener.chmod(0o755)
+        self.env["PATH"] = f"{opener.parent}:{os.environ['PATH']}"
         self.bardo = subprocess.Popen([self.program / "bardo"], env=self.env, cwd=self.home, stdout=open(self.home / "bardo.log", "a"), stderr=subprocess.STDOUT)
         self.tree = Tree(self.bardo.pid)
         until = time.time() + 40
@@ -539,6 +545,9 @@ class Player:
             return True, ""
         if condition.get("window"):
             raise Cannot("only Windows has a title bar and borders to try")
+        if condition.get("opened"):
+            opened = self.home / "opened.log"
+            return opened.exists() and self.fill(condition["opened"]) in opened.read_text(), f"nothing opened {condition['opened']}"
         kind = next(kind for kind in ("shows", "hides", "chosen", "off", "field") if condition.get(kind))
         target = condition[kind]
         found = find(self.nodes(), target)
