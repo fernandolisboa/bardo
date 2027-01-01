@@ -1,0 +1,94 @@
+about = "Bardo closed while the second of three poses is drawn"
+seed = "showcase"
+window = { width = 1260, height = 780 }
+prepare = [["save-keys"], ["seed-world"]]
+cassettes = ["figure-rest:1", "figure-explain:1", "figure-point-slow:1", "figure-point:1", "figure-think:1"]
+every_look = false
+
+[[journey]]
+id = "poses-closed"
+about = "Closes Bardo, opens it again and draws what is missing"
+
+[[journey.step]]
+do = "Open World"
+click = { name = "World", role = "tabitem", nth = 1 }
+until = [{ shows = { name = "New character", role = "button" } }]
+
+[[journey.step]]
+do = "Draw the first pose"
+within = 40
+click = { starts = "Draw the first pose", pt = "Desenhar a primeira pose", role = "button" }
+until = [{ shows = { name = "At rest: To review", pt = "Em repouso: A revisar", role = "radiobutton" } }]
+
+[[journey.step]]
+do = "Keep it"
+click = { name = "Keep", role = "button" }
+until = [{ shows = { starts = "Draw the poses", pt = "Desenhar as poses", role = "button" } }]
+
+[[journey.step]]
+do = "Draw three poses"
+within = 40
+click = { starts = "Draw the poses", pt = "Desenhar as poses", role = "button" }
+until = [{ shows = { name = "Explaining: To review", pt = "Explicando: A revisar", role = "radiobutton" } }]
+
+[[journey.step]]
+do = "Look at Jobs"
+click = { name = "Jobs", role = "tabitem", nth = 1 }
+until = [{ shows = { name = "Tour this panel", role = "button" } }]
+
+[[journey.step]]
+do = "Close Bardo"
+bardo = "close"
+until = [{ closed = true }]
+
+[[journey.step]]
+do = "Open it again"
+within = 40
+bardo = "open"
+until = [{ shows = { name = "Videos", role = "tabitem", nth = 1 } }]
+
+[[journey.step]]
+do = "Look at Jobs, where the second pose is lost"
+within = 60
+click = { name = "Jobs", role = "tabitem", nth = 1 }
+until = [{ shows = { name = "Retry", role = "button" } }]
+evidence = [{ check = "Q823.02" }]
+
+[[journey.step]]
+do = "Close Jobs"
+click = { name = "Jobs", role = "tabitem", nth = 1 }
+until = [{ hides = { name = "Retry", role = "button" } }]
+
+[[journey.step]]
+do = "Open World"
+click = { name = "World", role = "tabitem", nth = 1 }
+until = [{ shows = { name = "New character", role = "button" } }]
+
+[[journey.step]]
+do = "See the first of the three waiting"
+only_the_picture = "the page is rolled there"
+hover = { starts = "Explaining", role = "radiobutton" }
+evidence = [{ check = "Q823.02" }]
+
+[[journey.step]]
+do = "See what is missing"
+only_the_picture = "the page is rolled there"
+hover = { starts = "Draw the poses", pt = "Desenhar as poses", role = "button" }
+evidence = [
+    { check = "Q823.02", expect = [{ asked = "figure-rest" }, { asked = "figure-explain" }, { asked = "figure-point-slow" }] },
+]
+
+[[journey.step]]
+do = "Start the step again"
+within = 40
+click = { starts = "Draw the poses", pt = "Desenhar as poses", role = "button" }
+until = [{ shows = { name = "Thinking: To review", pt = "Pensando: A revisar", role = "radiobutton" } }]
+evidence = [
+    { check = "Q823.02", expect = [{ asked = "figure-rest" }, { asked = "figure-explain" }, { asked = "figure-point-slow" }, { asked = "figure-point" }, { asked = "figure-think" }] },
+]
+
+[[journey.step]]
+do = "See all three"
+only_the_picture = "the page is rolled there"
+hover = { starts = "Thinking", role = "radiobutton" }
+evidence = [{ check = "Q823.02" }]

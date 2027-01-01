@@ -1,0 +1,531 @@
+# The figures of a pose sheet. Written by answers/figures.py: change that, not this.
+
+[[cassette]]
+id = "figure-rest"
+call = "Gemini figure: rest"
+origin = "written"
+capture = false
+why_not_captured = "the pictures of a journey: the call itself is captured as gemini-figure"
+
+[[cassette.step]]
+method = "POST"
+host = "generativelanguage.googleapis.com"
+path = "/v1beta/interactions"
+body = { "/model" = "gemini-nano-banana-3", "/response_format/type" = "image", "/input" = { contains = "Standing relaxed with both arms at the sides" } }
+answer = "crates/ai/tests/fixtures/gemini-figures/drawn.http"
+media = { file = "e2e/qa/cassettes/media/figure-rest.png", at = "/steps/1/content/0/data" }
+
+[[cassette]]
+id = "figure-rest-small"
+call = "Gemini figure: rest, mouth small"
+origin = "written"
+capture = false
+why_not_captured = "the pictures of a journey: the call itself is captured as gemini-figure"
+
+[[cassette.step]]
+method = "POST"
+host = "generativelanguage.googleapis.com"
+path = "/v1beta/interactions"
+body = { "/model" = "gemini-nano-banana-3", "/response_format/type" = "image", "/input" = { contains = "the mouth a little open" } }
+answer = "crates/ai/tests/fixtures/gemini-figures/drawn.http"
+media = { file = "e2e/qa/cassettes/media/figure-rest-small.png", at = "/steps/1/content/0/data" }
+
+[[cassette]]
+id = "figure-rest-wide"
+call = "Gemini figure: rest, mouth wide"
+origin = "written"
+capture = false
+why_not_captured = "the pictures of a journey: the call itself is captured as gemini-figure"
+
+[[cassette.step]]
+method = "POST"
+host = "generativelanguage.googleapis.com"
+path = "/v1beta/interactions"
+body = { "/model" = "gemini-nano-banana-3", "/response_format/type" = "image", "/input" = { contains = "the mouth wide open" } }
+answer = "crates/ai/tests/fixtures/gemini-figures/drawn.http"
+media = { file = "e2e/qa/cassettes/media/figure-rest-wide.png", at = "/steps/1/content/0/data" }
+
+[[cassette]]
+id = "figure-rest-again"
+call = "Gemini figure: rest, drawn again"
+origin = "written"
+capture = false
+why_not_captured = "the pictures of a journey: the call itself is captured as gemini-figure"
+
+[[cassette.step]]
+method = "POST"
+host = "generativelanguage.googleapis.com"
+path = "/v1beta/interactions"
+body = { "/model" = "gemini-nano-banana-3", "/response_format/type" = "image", "/input" = { contains = "Standing relaxed with both arms at the sides" } }
+answer = "crates/ai/tests/fixtures/gemini-figures/drawn.http"
+media = { file = "e2e/qa/cassettes/media/figure-rest-again.png", at = "/steps/1/content/0/data" }
+
+[[cassette]]
+id = "figure-rest-again-small"
+call = "Gemini figure: rest-again, mouth small"
+origin = "written"
+capture = false
+why_not_captured = "the pictures of a journey: the call itself is captured as gemini-figure"
+
+[[cassette.step]]
+method = "POST"
+host = "generativelanguage.googleapis.com"
+path = "/v1beta/interactions"
+body = { "/model" = "gemini-nano-banana-3", "/response_format/type" = "image", "/input" = { contains = "the mouth a little open" } }
+answer = "crates/ai/tests/fixtures/gemini-figures/drawn.http"
+media = { file = "e2e/qa/cassettes/media/figure-rest-again-small.png", at = "/steps/1/content/0/data" }
+
+[[cassette]]
+id = "figure-rest-again-wide"
+call = "Gemini figure: rest-again, mouth wide"
+origin = "written"
+capture = false
+why_not_captured = "the pictures of a journey: the call itself is captured as gemini-figure"
+
+[[cassette.step]]
+method = "POST"
+host = "generativelanguage.googleapis.com"
+path = "/v1beta/interactions"
+body = { "/model" = "gemini-nano-banana-3", "/response_format/type" = "image", "/input" = { contains = "the mouth wide open" } }
+answer = "crates/ai/tests/fixtures/gemini-figures/drawn.http"
+media = { file = "e2e/qa/cassettes/media/figure-rest-again-wide.png", at = "/steps/1/content/0/data" }
+
+[[cassette]]
+id = "figure-rest-slow"
+call = "Gemini figure: rest, taking its time"
+origin = "written"
+capture = false
+why_not_captured = "the pictures of a journey: the call itself is captured as gemini-figure"
+
+[[cassette.step]]
+method = "POST"
+host = "generativelanguage.googleapis.com"
+path = "/v1beta/interactions"
+body = { "/model" = "gemini-nano-banana-3", "/response_format/type" = "image", "/input" = { contains = "Standing relaxed with both arms at the sides" } }
+answer = "crates/ai/tests/fixtures/gemini-figures/drawn.http"
+media = { file = "e2e/qa/cassettes/media/figure-rest.png", at = "/steps/1/content/0/data" }
+wait_ms = 20000
+
+[[cassette]]
+id = "figure-explain"
+call = "Gemini figure: explain"
+origin = "written"
+capture = false
+why_not_captured = "the pictures of a journey: the call itself is captured as gemini-figure"
+
+[[cassette.step]]
+method = "POST"
+host = "generativelanguage.googleapis.com"
+path = "/v1beta/interactions"
+body = { "/model" = "gemini-nano-banana-3", "/response_format/type" = "image", "/input" = { contains = "Explaining something" } }
+answer = "crates/ai/tests/fixtures/gemini-figures/drawn.http"
+media = { file = "e2e/qa/cassettes/media/figure-explain.png", at = "/steps/1/content/0/data" }
+
+[[cassette]]
+id = "figure-explain-small"
+call = "Gemini figure: explain, mouth small"
+origin = "written"
+capture = false
+why_not_captured = "the pictures of a journey: the call itself is captured as gemini-figure"
+
+[[cassette.step]]
+method = "POST"
+host = "generativelanguage.googleapis.com"
+path = "/v1beta/interactions"
+body = { "/model" = "gemini-nano-banana-3", "/response_format/type" = "image", "/input" = { contains = "the mouth a little open" } }
+answer = "crates/ai/tests/fixtures/gemini-figures/drawn.http"
+media = { file = "e2e/qa/cassettes/media/figure-explain-small.png", at = "/steps/1/content/0/data" }
+
+[[cassette]]
+id = "figure-explain-wide"
+call = "Gemini figure: explain, mouth wide"
+origin = "written"
+capture = false
+why_not_captured = "the pictures of a journey: the call itself is captured as gemini-figure"
+
+[[cassette.step]]
+method = "POST"
+host = "generativelanguage.googleapis.com"
+path = "/v1beta/interactions"
+body = { "/model" = "gemini-nano-banana-3", "/response_format/type" = "image", "/input" = { contains = "the mouth wide open" } }
+answer = "crates/ai/tests/fixtures/gemini-figures/drawn.http"
+media = { file = "e2e/qa/cassettes/media/figure-explain-wide.png", at = "/steps/1/content/0/data" }
+
+[[cassette]]
+id = "figure-explain-again"
+call = "Gemini figure: explain, drawn again"
+origin = "written"
+capture = false
+why_not_captured = "the pictures of a journey: the call itself is captured as gemini-figure"
+
+[[cassette.step]]
+method = "POST"
+host = "generativelanguage.googleapis.com"
+path = "/v1beta/interactions"
+body = { "/model" = "gemini-nano-banana-3", "/response_format/type" = "image", "/input" = { contains = "Explaining something" } }
+answer = "crates/ai/tests/fixtures/gemini-figures/drawn.http"
+media = { file = "e2e/qa/cassettes/media/figure-explain-again.png", at = "/steps/1/content/0/data" }
+
+[[cassette]]
+id = "figure-explain-again-small"
+call = "Gemini figure: explain-again, mouth small"
+origin = "written"
+capture = false
+why_not_captured = "the pictures of a journey: the call itself is captured as gemini-figure"
+
+[[cassette.step]]
+method = "POST"
+host = "generativelanguage.googleapis.com"
+path = "/v1beta/interactions"
+body = { "/model" = "gemini-nano-banana-3", "/response_format/type" = "image", "/input" = { contains = "the mouth a little open" } }
+answer = "crates/ai/tests/fixtures/gemini-figures/drawn.http"
+media = { file = "e2e/qa/cassettes/media/figure-explain-again-small.png", at = "/steps/1/content/0/data" }
+
+[[cassette]]
+id = "figure-explain-again-wide"
+call = "Gemini figure: explain-again, mouth wide"
+origin = "written"
+capture = false
+why_not_captured = "the pictures of a journey: the call itself is captured as gemini-figure"
+
+[[cassette.step]]
+method = "POST"
+host = "generativelanguage.googleapis.com"
+path = "/v1beta/interactions"
+body = { "/model" = "gemini-nano-banana-3", "/response_format/type" = "image", "/input" = { contains = "the mouth wide open" } }
+answer = "crates/ai/tests/fixtures/gemini-figures/drawn.http"
+media = { file = "e2e/qa/cassettes/media/figure-explain-again-wide.png", at = "/steps/1/content/0/data" }
+
+[[cassette]]
+id = "figure-explain-slow"
+call = "Gemini figure: explain, taking its time"
+origin = "written"
+capture = false
+why_not_captured = "the pictures of a journey: the call itself is captured as gemini-figure"
+
+[[cassette.step]]
+method = "POST"
+host = "generativelanguage.googleapis.com"
+path = "/v1beta/interactions"
+body = { "/model" = "gemini-nano-banana-3", "/response_format/type" = "image", "/input" = { contains = "Explaining something" } }
+answer = "crates/ai/tests/fixtures/gemini-figures/drawn.http"
+media = { file = "e2e/qa/cassettes/media/figure-explain.png", at = "/steps/1/content/0/data" }
+wait_ms = 20000
+
+[[cassette]]
+id = "figure-point"
+call = "Gemini figure: point"
+origin = "written"
+capture = false
+why_not_captured = "the pictures of a journey: the call itself is captured as gemini-figure"
+
+[[cassette.step]]
+method = "POST"
+host = "generativelanguage.googleapis.com"
+path = "/v1beta/interactions"
+body = { "/model" = "gemini-nano-banana-3", "/response_format/type" = "image", "/input" = { contains = "Pointing with the left arm" } }
+answer = "crates/ai/tests/fixtures/gemini-figures/drawn.http"
+media = { file = "e2e/qa/cassettes/media/figure-point.png", at = "/steps/1/content/0/data" }
+
+[[cassette]]
+id = "figure-point-small"
+call = "Gemini figure: point, mouth small"
+origin = "written"
+capture = false
+why_not_captured = "the pictures of a journey: the call itself is captured as gemini-figure"
+
+[[cassette.step]]
+method = "POST"
+host = "generativelanguage.googleapis.com"
+path = "/v1beta/interactions"
+body = { "/model" = "gemini-nano-banana-3", "/response_format/type" = "image", "/input" = { contains = "the mouth a little open" } }
+answer = "crates/ai/tests/fixtures/gemini-figures/drawn.http"
+media = { file = "e2e/qa/cassettes/media/figure-point-small.png", at = "/steps/1/content/0/data" }
+
+[[cassette]]
+id = "figure-point-wide"
+call = "Gemini figure: point, mouth wide"
+origin = "written"
+capture = false
+why_not_captured = "the pictures of a journey: the call itself is captured as gemini-figure"
+
+[[cassette.step]]
+method = "POST"
+host = "generativelanguage.googleapis.com"
+path = "/v1beta/interactions"
+body = { "/model" = "gemini-nano-banana-3", "/response_format/type" = "image", "/input" = { contains = "the mouth wide open" } }
+answer = "crates/ai/tests/fixtures/gemini-figures/drawn.http"
+media = { file = "e2e/qa/cassettes/media/figure-point-wide.png", at = "/steps/1/content/0/data" }
+
+[[cassette]]
+id = "figure-point-again"
+call = "Gemini figure: point, drawn again"
+origin = "written"
+capture = false
+why_not_captured = "the pictures of a journey: the call itself is captured as gemini-figure"
+
+[[cassette.step]]
+method = "POST"
+host = "generativelanguage.googleapis.com"
+path = "/v1beta/interactions"
+body = { "/model" = "gemini-nano-banana-3", "/response_format/type" = "image", "/input" = { contains = "Pointing with the left arm" } }
+answer = "crates/ai/tests/fixtures/gemini-figures/drawn.http"
+media = { file = "e2e/qa/cassettes/media/figure-point-again.png", at = "/steps/1/content/0/data" }
+
+[[cassette]]
+id = "figure-point-again-small"
+call = "Gemini figure: point-again, mouth small"
+origin = "written"
+capture = false
+why_not_captured = "the pictures of a journey: the call itself is captured as gemini-figure"
+
+[[cassette.step]]
+method = "POST"
+host = "generativelanguage.googleapis.com"
+path = "/v1beta/interactions"
+body = { "/model" = "gemini-nano-banana-3", "/response_format/type" = "image", "/input" = { contains = "the mouth a little open" } }
+answer = "crates/ai/tests/fixtures/gemini-figures/drawn.http"
+media = { file = "e2e/qa/cassettes/media/figure-point-again-small.png", at = "/steps/1/content/0/data" }
+
+[[cassette]]
+id = "figure-point-again-wide"
+call = "Gemini figure: point-again, mouth wide"
+origin = "written"
+capture = false
+why_not_captured = "the pictures of a journey: the call itself is captured as gemini-figure"
+
+[[cassette.step]]
+method = "POST"
+host = "generativelanguage.googleapis.com"
+path = "/v1beta/interactions"
+body = { "/model" = "gemini-nano-banana-3", "/response_format/type" = "image", "/input" = { contains = "the mouth wide open" } }
+answer = "crates/ai/tests/fixtures/gemini-figures/drawn.http"
+media = { file = "e2e/qa/cassettes/media/figure-point-again-wide.png", at = "/steps/1/content/0/data" }
+
+[[cassette]]
+id = "figure-point-slow"
+call = "Gemini figure: point, taking its time"
+origin = "written"
+capture = false
+why_not_captured = "the pictures of a journey: the call itself is captured as gemini-figure"
+
+[[cassette.step]]
+method = "POST"
+host = "generativelanguage.googleapis.com"
+path = "/v1beta/interactions"
+body = { "/model" = "gemini-nano-banana-3", "/response_format/type" = "image", "/input" = { contains = "Pointing with the left arm" } }
+answer = "crates/ai/tests/fixtures/gemini-figures/drawn.http"
+media = { file = "e2e/qa/cassettes/media/figure-point.png", at = "/steps/1/content/0/data" }
+wait_ms = 20000
+
+[[cassette]]
+id = "figure-think"
+call = "Gemini figure: think"
+origin = "written"
+capture = false
+why_not_captured = "the pictures of a journey: the call itself is captured as gemini-figure"
+
+[[cassette.step]]
+method = "POST"
+host = "generativelanguage.googleapis.com"
+path = "/v1beta/interactions"
+body = { "/model" = "gemini-nano-banana-3", "/response_format/type" = "image", "/input" = { contains = "Thinking: one hand on the chin" } }
+answer = "crates/ai/tests/fixtures/gemini-figures/drawn.http"
+media = { file = "e2e/qa/cassettes/media/figure-think.png", at = "/steps/1/content/0/data" }
+
+[[cassette]]
+id = "figure-think-again"
+call = "Gemini figure: think, drawn again"
+origin = "written"
+capture = false
+why_not_captured = "the pictures of a journey: the call itself is captured as gemini-figure"
+
+[[cassette.step]]
+method = "POST"
+host = "generativelanguage.googleapis.com"
+path = "/v1beta/interactions"
+body = { "/model" = "gemini-nano-banana-3", "/response_format/type" = "image", "/input" = { contains = "Thinking: one hand on the chin" } }
+answer = "crates/ai/tests/fixtures/gemini-figures/drawn.http"
+media = { file = "e2e/qa/cassettes/media/figure-think-again.png", at = "/steps/1/content/0/data" }
+
+[[cassette]]
+id = "figure-think-slow"
+call = "Gemini figure: think, taking its time"
+origin = "written"
+capture = false
+why_not_captured = "the pictures of a journey: the call itself is captured as gemini-figure"
+
+[[cassette.step]]
+method = "POST"
+host = "generativelanguage.googleapis.com"
+path = "/v1beta/interactions"
+body = { "/model" = "gemini-nano-banana-3", "/response_format/type" = "image", "/input" = { contains = "Thinking: one hand on the chin" } }
+answer = "crates/ai/tests/fixtures/gemini-figures/drawn.http"
+media = { file = "e2e/qa/cassettes/media/figure-think.png", at = "/steps/1/content/0/data" }
+wait_ms = 20000
+
+[[cassette]]
+id = "figure-surprise"
+call = "Gemini figure: surprise"
+origin = "written"
+capture = false
+why_not_captured = "the pictures of a journey: the call itself is captured as gemini-figure"
+
+[[cassette.step]]
+method = "POST"
+host = "generativelanguage.googleapis.com"
+path = "/v1beta/interactions"
+body = { "/model" = "gemini-nano-banana-3", "/response_format/type" = "image", "/input" = { contains = "Surprised: both hands raised" } }
+answer = "crates/ai/tests/fixtures/gemini-figures/drawn.http"
+media = { file = "e2e/qa/cassettes/media/figure-surprise.png", at = "/steps/1/content/0/data" }
+
+[[cassette]]
+id = "figure-surprise-again"
+call = "Gemini figure: surprise, drawn again"
+origin = "written"
+capture = false
+why_not_captured = "the pictures of a journey: the call itself is captured as gemini-figure"
+
+[[cassette.step]]
+method = "POST"
+host = "generativelanguage.googleapis.com"
+path = "/v1beta/interactions"
+body = { "/model" = "gemini-nano-banana-3", "/response_format/type" = "image", "/input" = { contains = "Surprised: both hands raised" } }
+answer = "crates/ai/tests/fixtures/gemini-figures/drawn.http"
+media = { file = "e2e/qa/cassettes/media/figure-surprise-again.png", at = "/steps/1/content/0/data" }
+
+[[cassette]]
+id = "figure-surprise-slow"
+call = "Gemini figure: surprise, taking its time"
+origin = "written"
+capture = false
+why_not_captured = "the pictures of a journey: the call itself is captured as gemini-figure"
+
+[[cassette.step]]
+method = "POST"
+host = "generativelanguage.googleapis.com"
+path = "/v1beta/interactions"
+body = { "/model" = "gemini-nano-banana-3", "/response_format/type" = "image", "/input" = { contains = "Surprised: both hands raised" } }
+answer = "crates/ai/tests/fixtures/gemini-figures/drawn.http"
+media = { file = "e2e/qa/cassettes/media/figure-surprise.png", at = "/steps/1/content/0/data" }
+wait_ms = 20000
+
+[[cassette]]
+id = "figure-doubt"
+call = "Gemini figure: doubt"
+origin = "written"
+capture = false
+why_not_captured = "the pictures of a journey: the call itself is captured as gemini-figure"
+
+[[cassette.step]]
+method = "POST"
+host = "generativelanguage.googleapis.com"
+path = "/v1beta/interactions"
+body = { "/model" = "gemini-nano-banana-3", "/response_format/type" = "image", "/input" = { contains = "Doubtful: arms crossed" } }
+answer = "crates/ai/tests/fixtures/gemini-figures/drawn.http"
+media = { file = "e2e/qa/cassettes/media/figure-doubt.png", at = "/steps/1/content/0/data" }
+
+[[cassette]]
+id = "figure-doubt-again"
+call = "Gemini figure: doubt, drawn again"
+origin = "written"
+capture = false
+why_not_captured = "the pictures of a journey: the call itself is captured as gemini-figure"
+
+[[cassette.step]]
+method = "POST"
+host = "generativelanguage.googleapis.com"
+path = "/v1beta/interactions"
+body = { "/model" = "gemini-nano-banana-3", "/response_format/type" = "image", "/input" = { contains = "Doubtful: arms crossed" } }
+answer = "crates/ai/tests/fixtures/gemini-figures/drawn.http"
+media = { file = "e2e/qa/cassettes/media/figure-doubt-again.png", at = "/steps/1/content/0/data" }
+
+[[cassette]]
+id = "figure-doubt-slow"
+call = "Gemini figure: doubt, taking its time"
+origin = "written"
+capture = false
+why_not_captured = "the pictures of a journey: the call itself is captured as gemini-figure"
+
+[[cassette.step]]
+method = "POST"
+host = "generativelanguage.googleapis.com"
+path = "/v1beta/interactions"
+body = { "/model" = "gemini-nano-banana-3", "/response_format/type" = "image", "/input" = { contains = "Doubtful: arms crossed" } }
+answer = "crates/ai/tests/fixtures/gemini-figures/drawn.http"
+media = { file = "e2e/qa/cassettes/media/figure-doubt.png", at = "/steps/1/content/0/data" }
+wait_ms = 20000
+
+[[cassette]]
+id = "figure-own"
+call = "Gemini figure: own"
+origin = "written"
+capture = false
+why_not_captured = "the pictures of a journey: the call itself is captured as gemini-figure"
+
+[[cassette.step]]
+method = "POST"
+host = "generativelanguage.googleapis.com"
+path = "/v1beta/interactions"
+body = { "/model" = "gemini-nano-banana-3", "/response_format/type" = "image", "/input" = { contains = "Holding a lantern up" } }
+answer = "crates/ai/tests/fixtures/gemini-figures/drawn.http"
+media = { file = "e2e/qa/cassettes/media/figure-own.png", at = "/steps/1/content/0/data" }
+
+[[cassette]]
+id = "figure-own-again"
+call = "Gemini figure: own, drawn again"
+origin = "written"
+capture = false
+why_not_captured = "the pictures of a journey: the call itself is captured as gemini-figure"
+
+[[cassette.step]]
+method = "POST"
+host = "generativelanguage.googleapis.com"
+path = "/v1beta/interactions"
+body = { "/model" = "gemini-nano-banana-3", "/response_format/type" = "image", "/input" = { contains = "Holding a lantern up" } }
+answer = "crates/ai/tests/fixtures/gemini-figures/drawn.http"
+media = { file = "e2e/qa/cassettes/media/figure-own-again.png", at = "/steps/1/content/0/data" }
+
+[[cassette]]
+id = "figure-own-slow"
+call = "Gemini figure: own, taking its time"
+origin = "written"
+capture = false
+why_not_captured = "the pictures of a journey: the call itself is captured as gemini-figure"
+
+[[cassette.step]]
+method = "POST"
+host = "generativelanguage.googleapis.com"
+path = "/v1beta/interactions"
+body = { "/model" = "gemini-nano-banana-3", "/response_format/type" = "image", "/input" = { contains = "Holding a lantern up" } }
+answer = "crates/ai/tests/fixtures/gemini-figures/drawn.http"
+media = { file = "e2e/qa/cassettes/media/figure-own.png", at = "/steps/1/content/0/data" }
+wait_ms = 20000
+
+[[cassette]]
+id = "figure-point-refused"
+call = "Gemini figure: Pointing with the left arm, refused"
+origin = "written"
+capture = false
+why_not_captured = "the pictures of a journey: the call itself is captured as gemini-figure"
+
+[[cassette.step]]
+method = "POST"
+host = "generativelanguage.googleapis.com"
+path = "/v1beta/interactions"
+body = { "/model" = "gemini-nano-banana-3", "/response_format/type" = "image", "/input" = { contains = "Pointing with the left arm" } }
+answer = "crates/ai/tests/fixtures/gemini-figures/refused.http"
+
+[[cassette]]
+id = "figure-think-lost"
+call = "Gemini figure: Thinking: one hand on the chin, no answer"
+origin = "written"
+capture = false
+why_not_captured = "the pictures of a journey: the call itself is captured as gemini-figure"
+
+[[cassette.step]]
+method = "POST"
+host = "generativelanguage.googleapis.com"
+path = "/v1beta/interactions"
+body = { "/model" = "gemini-nano-banana-3", "/response_format/type" = "image", "/input" = { contains = "Thinking: one hand on the chin" } }
+fails = "unanswered"

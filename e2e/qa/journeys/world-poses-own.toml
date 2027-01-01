@@ -1,0 +1,147 @@
+about = "A pose of the user's own: refused, added, taken out, added again and drawn"
+seed = "showcase"
+window = { width = 1260, height = 780 }
+prepare = [["save-keys"], ["seed-world"]]
+cassettes = ["figure-rest:1", "figure-own:1"]
+every_look = false
+
+[[journey]]
+id = "poses-own"
+about = "Describes a pose"
+
+[[journey.step]]
+do = "Open World"
+click = { name = "World", role = "tabitem", nth = 1 }
+until = [{ shows = { name = "New character", role = "button" } }]
+
+[[journey.step]]
+do = "Draw the first pose"
+within = 40
+click = { starts = "Draw the first pose", pt = "Desenhar a primeira pose", role = "button" }
+until = [{ shows = { name = "At rest: To review", pt = "Em repouso: A revisar", role = "radiobutton" } }]
+
+[[journey.step]]
+do = "Keep it"
+click = { name = "Keep", role = "button" }
+until = [{ shows = { starts = "Draw the poses", pt = "Desenhar as poses", role = "button" } }]
+
+[[journey.step]]
+do = "Leave out Explaining"
+only_the_picture = "the price under the ticks changes"
+click = { name = "Explaining", role = "checkbox" }
+
+[[journey.step]]
+do = "Leave out Pointing"
+only_the_picture = "the price under the ticks changes"
+click = { name = "Pointing", role = "checkbox" }
+
+[[journey.step]]
+do = "Leave out Thinking"
+only_the_picture = "the price under the ticks changes"
+click = { name = "Thinking", role = "checkbox" }
+
+[[journey.step]]
+do = "Describe one"
+click = { name = "Describe a pose…", role = "button" }
+until = [{ shows = { name = "Add to the poses", role = "button" } }]
+
+[[journey.step]]
+do = "Say what it does"
+fill = { field = { name = "Gesture", role = "edit" }, text = "Holding a lantern up, as in a drawing by Hayao Miyazaki" }
+until = [
+    { field = { name = "Gesture", role = "edit" }, is = "Holding a lantern up, as in a drawing by Hayao Miyazaki" },
+]
+
+[[journey.step]]
+do = "Add it with no name"
+only_the_picture = "the form says what is missing"
+click = { name = "Add to the poses", role = "button" }
+evidence = [{ check = "Q824.05" }]
+
+[[journey.step]]
+do = "Name it"
+only_the_picture = "the field holds it"
+fill = { field = { name = "Name", role = "edit", nth = 2 }, text = "With a lantern" }
+
+[[journey.step]]
+do = "Add it, with the name of an artist"
+only_the_picture = "the form says what it does not take"
+click = { name = "Add to the poses", role = "button" }
+evidence = [{ check = "Q824.05" }]
+
+[[journey.step]]
+do = "Say it another way"
+fill = { field = { name = "Gesture", role = "edit" }, text = "Holding a lantern up, looking at it" }
+until = [{ field = { name = "Gesture", role = "edit" }, is = "Holding a lantern up, looking at it" }]
+
+[[journey.step]]
+do = "Add it"
+click = { name = "Add to the poses", role = "button" }
+until = [{ hides = { name = "Add to the poses", role = "button" } }]
+evidence = [{ check = "Q824.05" }]
+
+[[journey.step]]
+do = "Pick it"
+click = { starts = "With a lantern", role = "radiobutton" }
+until = [{ chosen = { starts = "With a lantern", role = "radiobutton" } }]
+evidence = [{ check = "Q824.05" }]
+
+[[journey.step]]
+do = "Take it out"
+only_the_picture = "the section asks, or it goes"
+click = { name = "Remove…", role = "button" }
+
+[[journey.step]]
+do = "Say yes"
+click = { name = "Remove", pt = "Remover", role = "button", nth = 1 }
+until = [{ hides = { starts = "With a lantern", role = "radiobutton" } }]
+evidence = [{ check = "Q824.05" }]
+
+[[journey.step]]
+do = "Describe it again"
+click = { name = "Describe a pose…", role = "button" }
+until = [{ shows = { name = "Add to the poses", role = "button" } }]
+
+[[journey.step]]
+do = "Name it"
+only_the_picture = "the field holds it"
+fill = { field = { name = "Name", role = "edit", nth = 2 }, text = "With a lantern" }
+
+[[journey.step]]
+do = "Say what it does"
+fill = { field = { name = "Gesture", role = "edit" }, text = "Holding a lantern up, looking at it" }
+until = [{ field = { name = "Gesture", role = "edit" }, is = "Holding a lantern up, looking at it" }]
+
+[[journey.step]]
+do = "Add it"
+click = { name = "Add to the poses", role = "button" }
+until = [{ hides = { name = "Add to the poses", role = "button" } }]
+
+[[journey.step]]
+do = "Draw it"
+within = 40
+click = { starts = "Draw the poses", pt = "Desenhar as poses", role = "button" }
+until = [{ shows = { name = "With a lantern: To review", pt = "With a lantern: A revisar", role = "radiobutton" } }]
+
+[[journey.step]]
+do = "See it among the others"
+click = { starts = "With a lantern", role = "radiobutton" }
+until = [{ shows = { name = "Discard", role = "button" } }]
+evidence = [{ check = "Q824.05" }]
+
+[[journey.step]]
+do = "Keep it"
+click = { name = "Keep", role = "button" }
+until = [{ hides = { name = "Discard", role = "button" } }]
+
+[[journey.step]]
+do = "Ask to take it out"
+click = { name = "Remove…", role = "button" }
+until = [{ shows = { name = "Cancel", role = "button" } }]
+evidence = [{ check = "Q824.05" }]
+
+[[journey.step]]
+do = "Say yes"
+click = { name = "Remove", pt = "Remover", role = "button", nth = 1 }
+until = [{ hides = { starts = "With a lantern", role = "radiobutton" } }]
+evidence = [{ check = "Q824.05" }]

@@ -1,0 +1,122 @@
+about = "A step of the sheet cancelled halfway, and started again from the sheet and from Jobs"
+seed = "showcase"
+window = { width = 1260, height = 780 }
+prepare = [["save-keys"], ["seed-world"]]
+cassettes = [
+    "figure-rest:1",
+    "figure-explain:1",
+    "figure-point-slow:1",
+    "figure-think:1",
+    "figure-surprise-slow:1",
+    "figure-doubt:1",
+]
+every_look = false
+
+[[journey]]
+id = "poses-cancelled"
+about = "Cancels three poses at the second and starts them again"
+
+[[journey.step]]
+do = "Open World"
+click = { name = "World", role = "tabitem", nth = 1 }
+until = [{ shows = { name = "New character", role = "button" } }]
+
+[[journey.step]]
+do = "Draw the first pose"
+within = 40
+click = { starts = "Draw the first pose", pt = "Desenhar a primeira pose", role = "button" }
+until = [{ shows = { name = "At rest: To review", pt = "Em repouso: A revisar", role = "radiobutton" } }]
+
+[[journey.step]]
+do = "Keep it"
+click = { name = "Keep", role = "button" }
+until = [{ shows = { starts = "Draw the poses", pt = "Desenhar as poses", role = "button" } }]
+
+[[journey.step]]
+do = "Draw three poses"
+within = 40
+click = { starts = "Draw the poses", pt = "Desenhar as poses", role = "button" }
+until = [{ shows = { name = "Explaining: To review", pt = "Explicando: A revisar", role = "radiobutton" } }]
+
+[[journey.step]]
+do = "See what each says while the others are drawn"
+only_the_picture = "the page is rolled there"
+hover = { starts = "Explaining", role = "radiobutton" }
+evidence = [{ check = "Q824.01" }]
+
+[[journey.step]]
+do = "Cancel it"
+only_the_picture = "the section says it is stopping"
+click = { name = "Cancel", role = "button" }
+
+[[journey.step]]
+do = "See it is stopping"
+only_the_picture = "the page is rolled there"
+hover = { name = "Describe a pose…", role = "button" }
+evidence = [{ check = "Q824.06" }]
+
+[[journey.step]]
+do = "Wait for the picture already asked for"
+within = 60
+until = [{ shows = { name = "Pointing: To review", pt = "Apontando: A revisar", role = "radiobutton" } }]
+
+[[journey.step]]
+do = "See what starting it again draws"
+only_the_picture = "the button is lit"
+hover = { starts = "Draw the poses", pt = "Desenhar as poses", role = "button" }
+evidence = [{ check = "Q824.06" }]
+
+[[journey.step]]
+do = "Start it again"
+within = 40
+click = { starts = "Draw the poses", pt = "Desenhar as poses", role = "button" }
+until = [{ shows = { name = "Thinking: To review", pt = "Pensando: A revisar", role = "radiobutton" } }]
+evidence = [
+    { check = "Q824.06", expect = [{ asked = "figure-rest" }, { asked = "figure-explain" }, { asked = "figure-point-slow" }, { asked = "figure-think" }] },
+]
+
+[[journey.step]]
+do = "Tick Surprised"
+click = { name = "Surprised", role = "checkbox" }
+until = [{ chosen = { name = "Surprised", role = "checkbox" } }]
+
+[[journey.step]]
+do = "Tick Doubtful"
+click = { name = "Doubtful", role = "checkbox" }
+until = [{ chosen = { name = "Doubtful", role = "checkbox" } }]
+
+[[journey.step]]
+do = "Draw two more"
+only_the_picture = "the section says it is drawing"
+click = { starts = "Draw the poses", pt = "Desenhar as poses", role = "button" }
+
+[[journey.step]]
+do = "Open Jobs"
+click = { name = "Jobs", role = "tabitem", nth = 1 }
+until = [{ shows = { name = "Cancel", role = "button", nth = 2 } }]
+
+[[journey.step]]
+do = "Cancel it there"
+within = 60
+click = { name = "Cancel", role = "button", nth = 2 }
+until = [{ shows = { name = "Retry", role = "button", nth = 2 } }]
+
+[[journey.step]]
+do = "Wait for the picture already asked for"
+within = 60
+until = [{ shows = { name = "Surprised: To review", pt = "Com surpresa: A revisar", role = "radiobutton" } }]
+
+[[journey.step]]
+do = "See it stopped, with what is left"
+only_the_picture = "the button is lit"
+hover = { starts = "Draw the poses", pt = "Desenhar as poses", role = "button" }
+evidence = [{ check = "Q824.06" }]
+
+[[journey.step]]
+do = "Retry it from Jobs"
+within = 40
+click = { name = "Retry", role = "button", nth = 1 }
+until = [{ shows = { name = "Doubtful: To review", pt = "Com dúvida: A revisar", role = "radiobutton" } }]
+evidence = [
+    { check = "Q824.06", expect = [{ asked = "figure-rest" }, { asked = "figure-explain" }, { asked = "figure-point-slow" }, { asked = "figure-think" }, { asked = "figure-surprise-slow" }, { asked = "figure-doubt" }] },
+]

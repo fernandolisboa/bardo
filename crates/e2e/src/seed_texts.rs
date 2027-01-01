@@ -132,6 +132,98 @@ pub fn seed_texts(bardo: &Bardo, paths: &DataPaths) -> anyhow::Result<Value> {
     Ok(json!({ "coin": coin.to_string(), "neptune": neptune.to_string() }))
 }
 
+/// `block-world`: a file where the World folder of Archives was, so that
+/// no picture of the World can be kept, as in a folder that takes no
+/// files.
+pub fn block_world(bardo: &Bardo) -> anyhow::Result<Value> {
+    let archives = bardo
+        .projects()?
+        .into_iter()
+        .find(|project| project.details.name() == "Archives")
+        .context("block-world goes after seed-showcase")?;
+    let folder = bardo
+        .project_folder(archives.id)
+        .context("Archives has no folder")?
+        .join("World");
+    std::fs::rename(&folder, folder.with_file_name("World before"))?;
+    std::fs::write(&folder, "")?;
+    Ok(json!({ "blocked": folder }))
+}
+
+/// `seed-world`: more characters, places and objects in Archives than a
+/// video may pick, one of the objects the captain's own.
+pub fn seed_world(bardo: &Bardo) -> anyhow::Result<Value> {
+    let archives = bardo
+        .projects()?
+        .into_iter()
+        .find(|project| project.details.name() == "Archives")
+        .context("seed-world goes after seed-showcase")?;
+    let captain = bardo
+        .world(Some(archives.id), false)
+        .map_err(|error| anyhow!("{error:?}"))?
+        .into_iter()
+        .find(|card| card.character.name() == "Captain Vega")
+        .context("Archives has no Captain Vega")?
+        .character
+        .id;
+    let mut made = 0;
+    for (kind, items) in [
+        (
+            WorldKind::Character,
+            &[
+                ("Ada Quill", "A young radio operator with round glasses"),
+                ("The keeper", "An old man in a yellow oilskin coat"),
+            ] as &[_],
+        ),
+        (
+            WorldKind::Place,
+            &[
+                ("The dish", "A white antenna dish on a dry plain at dusk"),
+                (
+                    "The archive",
+                    "A long room of steel drawers under green lamps",
+                ),
+                ("The pier", "A wooden pier in fog with one lit lantern"),
+            ],
+        ),
+        (
+            WorldKind::Object,
+            &[
+                (
+                    "Flight log",
+                    "A worn blue notebook held shut by a rubber band",
+                ),
+                ("Golden record", "A golden disc with engraved lines"),
+                ("Headphones", "Heavy black headphones with a coiled cord"),
+                ("Red lamp", "A small red desk lamp with a dented shade"),
+                ("Star chart", "A folded paper chart of the southern sky"),
+                ("Tea glass", "A tea glass in a steel holder"),
+            ],
+        ),
+    ] {
+        for (name, appearance) in items {
+            let item = bardo
+                .create_world_item(
+                    Some(archives.id),
+                    kind,
+                    WorldItemDraft {
+                        name: (*name).into(),
+                        appearance: (*appearance).into(),
+                        ..WorldItemDraft::default()
+                    },
+                )
+                .map_err(|error| anyhow!("{error:?}"))?;
+            made += 1;
+            if *name == "Flight log" {
+                bardo
+                    .set_belongs_to(item.id, Some(captain))
+                    .map_err(|error| anyhow!("{error:?}"))?;
+            }
+        }
+    }
+    Ok(json!({ "world_items": made }))
+}
+
 impl Seed<'_> {
     fn channel(
         &self,
