@@ -138,6 +138,22 @@ SAID = [
 ]
 
 
+# What the two free indexes a research looks into have of the station: nothing.
+INDEXES = [("station-papers", "papers", "research/papers", {"success": True, "partial": False, "results": []}),
+           ("station-government", "US government publications", "gov", {"success": True, "data": {"web": []}})]
+
+
+def indexes(folder):
+    """The cassettes of `INDEXES`: asked as often as the research looks for something."""
+    out = []
+    for name, which, path, answer in INDEXES:
+        (folder / f"{name}.http").write_text("HTTP/2 200\ncontent-type: application/json; charset=utf-8\n\n" + json.dumps(answer) + "\n", newline="\n")
+        out.append(f'[[cassette]]\nid = "{name}"\ncall = "Firecrawl lookup, {which} index, with nothing found"\norigin = "written"\ncapture = false\n'
+                   f'why_not_captured = "the capture run holds no Firecrawl key, and the call itself is captured in firecrawl.toml"\n\n[[cassette.step]]\n'
+                   f'method = "GET"\nhost = "api.firecrawl.dev"\npath = "/v2/search/{path}"\nmany = true\nanswer = "e2e/qa/cassettes/answers/channels/{name}.http"\n')
+    return out
+
+
 def timed(text):
     """Each word of `text` with when it is said, evenly over ten seconds and a half."""
     each, out, at = 10.5 / len(text), [], 0
@@ -191,9 +207,10 @@ def main():
         assert was in said, was
         said = said.replace(was, now)
     (folder / "dossier-research.http").write_text(said, newline="\n")
-    out.append("""[[cassette]]
-id = "dossier-research"
-call = "Claude research of a dossier"
+    for name, said_of, wait in (("dossier-research", "", ""), ("dossier-research-slow", ", slowly", "wait_ms = 20000\n")):
+        out.append(f"""[[cassette]]
+id = "{name}"
+call = "Claude research of a dossier{said_of}"
 origin = "written"
 capture = false
 why_not_captured = "the words of a journey: the call itself is captured as claude-research"
@@ -202,8 +219,8 @@ why_not_captured = "the words of a journey: the call itself is captured as claud
 method = "POST"
 host = "api.anthropic.com"
 path = "/v1/messages"
-body = { "/model" = "claude-opus-{version}", "/tools" = { contains = "web_search" } }
-answer = "e2e/qa/cassettes/answers/channels/dossier-research.http"
+body = {{ "/model" = "claude-opus-{{version}}", "/tools" = {{ contains = "web_search" }} }}
+{wait}answer = "e2e/qa/cassettes/answers/channels/dossier-research.http"
 """)
     for name, call, says in ANSWERS:
         head = "HTTP/2 200\ncontent-type: text/event-stream; charset=utf-8\n\n"
@@ -212,7 +229,7 @@ answer = "e2e/qa/cassettes/answers/channels/dossier-research.http"
                    f'why_not_captured = "the words of a journey: the call itself is captured once for each provider"\n\n[[cassette.step]]\n'
                    f'{texts.request("claude", call)}answer = "e2e/qa/cassettes/answers/channels/{name}.http"\n')
     out.append(slow_clip())
-    out += voiced(folder)
+    out += voiced(folder) + indexes(folder)
     (HERE.parent / "channels.toml").write_text("\n".join(out), newline="\n")
 
 

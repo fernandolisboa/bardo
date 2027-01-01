@@ -26691,7 +26691,7 @@ evidence = ["screen"]
 
 [[check]]
 id = "Q476.03"
-text = "The same video rendered: the export stage and the upload review show the notice under someone else's material, what is changed on that stage says so and is no link, and both the export and the upload to the test account go on as before."
+text = "The same video rendered: the export stage, in the list of its notices, and the upload review show the notice, what is changed on that stage says so and is no link, and both the export and the upload to the test account go on as before."
 place = "Publish"
 route = "journey"
 ticket = 1053

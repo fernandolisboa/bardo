@@ -2,7 +2,7 @@ about = "The check of what a research wrote, by itself on a channel"
 seed = "showcase"
 window = { width = 1600, height = 1000 }
 prepare = [["save-keys"], ["put", "no-caps"], ["write", "DELETE FROM budget"], ["write", "DELETE FROM project_budget"]]
-cassettes = ["bardo-release-none", "dossier-research:3", "dossier-plan:1", "dossier-entries:1", "dossier-entries-check:1"]
+cassettes = ["station-papers", "station-government", "bardo-release-none", "dossier-research:3", "dossier-plan:1", "dossier-entries:1", "dossier-entries-check:1"]
 every_look = false
 minutes = 20
 
@@ -38,6 +38,11 @@ until = [{ chosen = { starts = "Dossier · ", pt = "Dossiê · ", role = "tabite
 do = "Start the dossier"
 click = { name = "Start the dossier", pt = "Começar o dossiê", role = "button" }
 until = [{ shows = { name = "Research", pt = "Pesquisa", role = "button" } }]
+
+[[journey.step]]
+do = "Open the research"
+click = { name = "Research", pt = "Pesquisa", role = "button" }
+until = [{ shows = { starts = "Research · about", pt = "Pesquisar · cerca de", role = "button" } }]
 
 [[journey.step]]
 do = "Look at the price with the switch off"
@@ -156,7 +161,9 @@ evidence = [
 do = "Open the entries"
 click = { starts = "Entries (", pt = "Entradas (", role = "button" }
 until = [{ shows = { name = "Dismiss", pt = "Dispensar", role = "button" } }]
-evidence = [{ check = "Q794.05", expect = [{ query = "SELECT COUNT(*) FROM dossier_entry", is = "5" }] }]
+evidence = [
+    { check = "Q794.05", expect = [{ query = "SELECT COUNT(*) FROM dossier_entry WHERE project_id = (SELECT id FROM video_project WHERE title = 'The station that fell on Australia')", is = "5" }] },
+]
 
 [[journey.step]]
 do = "Look at Jobs"

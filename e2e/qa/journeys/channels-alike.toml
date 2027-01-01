@@ -1,0 +1,85 @@
+about = "The notice about videos much alike, on the export stage and in the review of an upload, and both going on"
+seed = "showcase"
+window = { width = 1260, height = 1000 }
+prepare = [["save-keys"], ["save-app-credentials"], ["connect", "all"], ["render", "tiktok"], ["put", "probe-alike", "no-caps"]]
+cassettes = ["tiktok-upload:1"]
+upkeep = ["find-preview-nasa", "find-preview-commons", "find-preview-commons-clip", "find-preview-pexels", "find-preview-pixabay", "youtube-account-read", "youtube-numbers", "instagram-numbers", "tiktok-numbers", "youtube-video-numbers"]
+every_look = false
+
+[[journey]]
+id = "alike-goes-on"
+about = "Exports and sends a video that repeats the last ones"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for the video"
+type = "the probe that"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "the probe that" },
+    { shows = { name = "The probe that never came back", role = "text" } },
+    { hides = { name = "World", role = "text" } },
+]
+
+[[journey.step]]
+do = "Open it"
+press = "enter"
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Open Publish"
+click = { starts = "Publish · ", pt = "Publicar · ", role = "tabitem" }
+until = [{ chosen = { starts = "Publish · ", pt = "Publicar · ", role = "tabitem" } }]
+
+[[journey.step]]
+do = "See every notice"
+click = { name = "See all", role = "button" }
+until = [
+    { shows = { name = "Collapse", role = "button" } },
+    { shows = { starts = "Music prompt (", pt = "Prompt da música (", role = "hyperlink" } },
+]
+evidence = [{ check = "Q476.03", expect = [{ shows = { starts = "Music prompt (", pt = "Prompt da música (", role = "hyperlink" } }] }]
+
+[[journey.step]]
+do = "Put them away"
+click = { name = "Collapse", role = "button" }
+until = [{ hides = { starts = "Music prompt (", pt = "Prompt da música (", role = "hyperlink" } }]
+
+[[journey.step]]
+do = "Export its file"
+within = 30
+click = { starts = "Export (", pt = "Export (", role = "button" }
+until = [
+    { query = "SELECT COUNT(*) FROM job WHERE kind = 'export' AND state = 'done'", is = "1" },
+    { hides = { starts = "Export (", pt = "Export (", role = "button" } },
+]
+evidence = [{ check = "Q476.03", expect = [{ query = "SELECT COUNT(*) > 0 FROM export", is = "1" }] }]
+
+[[journey.step]]
+do = "Pick TikTok"
+click = { name = "TikTok", role = "listitem" }
+until = [{ chosen = { name = "TikTok", role = "listitem" } }]
+
+[[journey.step]]
+do = "Review the upload to TikTok"
+click = { name = "Review upload", role = "button" }
+until = [{ shows = { name = "Send to TikTok inbox", role = "button" } }]
+evidence = [{ check = "Q476.03" }]
+
+[[journey.step]]
+do = "Send it"
+click = { name = "Send to TikTok inbox", role = "button" }
+until = [{ hides = { name = "Send to TikTok inbox", role = "button" } }, { asked = "tiktok-upload", times = 1 }]
+
+[[journey.step]]
+do = "Five minutes go by"
+within = 20
+beside = ["clock", "+5m"]
+until = [
+    { shows = { name = "Copy caption", role = "button" } },
+    { query = "SELECT upload_status FROM publication WHERE network = 'tiktok' AND upload_status IS NOT NULL ORDER BY rowid DESC LIMIT 1", is = "draft_sent" },
+]
+evidence = [{ check = "Q476.03" }]

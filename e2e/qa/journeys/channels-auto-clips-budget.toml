@@ -95,7 +95,7 @@ until = [{ chosen = { name = "Costs", role = "tabitem", nth = 1 } }]
 
 [[journey.step]]
 do = "Show the providers without use"
-click = { name = "6 without use", role = "button" }
+click = { contains = " without use", pt = " sem uso", role = "button" }
 until = [{ shows = { name = "OpenAI", role = "group" } }]
 
 [[journey.step]]

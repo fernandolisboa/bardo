@@ -16,6 +16,21 @@ body = { "/model" = "claude-opus-{version}", "/tools" = { contains = "web_search
 answer = "e2e/qa/cassettes/answers/channels/dossier-research.http"
 
 [[cassette]]
+id = "dossier-research-slow"
+call = "Claude research of a dossier, slowly"
+origin = "written"
+capture = false
+why_not_captured = "the words of a journey: the call itself is captured as claude-research"
+
+[[cassette.step]]
+method = "POST"
+host = "api.anthropic.com"
+path = "/v1/messages"
+body = { "/model" = "claude-opus-{version}", "/tools" = { contains = "web_search" } }
+wait_ms = 20000
+answer = "e2e/qa/cassettes/answers/channels/dossier-research.http"
+
+[[cassette]]
 id = "dossier-plan"
 call = "Claude plan of a dossier"
 origin = "written"
@@ -195,3 +210,31 @@ host = "api.elevenlabs.io"
 path = "/v1/voice-changer/{voice}"
 answer = "crates/ai/tests/fixtures/elevenlabs/voice-changer-audio.http"
 media = { file = "e2e/qa/cassettes/media/voice-satellite.mp3" }
+
+[[cassette]]
+id = "station-papers"
+call = "Firecrawl lookup, papers index, with nothing found"
+origin = "written"
+capture = false
+why_not_captured = "the capture run holds no Firecrawl key, and the call itself is captured in firecrawl.toml"
+
+[[cassette.step]]
+method = "GET"
+host = "api.firecrawl.dev"
+path = "/v2/search/research/papers"
+many = true
+answer = "e2e/qa/cassettes/answers/channels/station-papers.http"
+
+[[cassette]]
+id = "station-government"
+call = "Firecrawl lookup, US government publications index, with nothing found"
+origin = "written"
+capture = false
+why_not_captured = "the capture run holds no Firecrawl key, and the call itself is captured in firecrawl.toml"
+
+[[cassette.step]]
+method = "GET"
+host = "api.firecrawl.dev"
+path = "/v2/search/gov"
+many = true
+answer = "e2e/qa/cassettes/answers/channels/station-government.http"

@@ -6,7 +6,7 @@
 
 import json
 
-from write import COSMONAUT, HERE, LAMP, PROBE, STATION, TEN, narrated, planned, state, text
+from write import COSMONAUT, HERE, LAMP, PROBE, STATION, TEN, narrated, planned, rendered, state, text
 
 
 def copies(table, name, *names, more=""):
@@ -40,13 +40,13 @@ state("channels-many", "Fourteen more channels in the project, more than a windo
       copies("channel", "Space Archives", *[f"Signal room {n:02}" for n in range(1, 15)], more=", updated_at = created_at"))
 
 
-def alike(*titles, of=PROBE, channel=None, rendered=True, archived=False, posted=False, pictured=True):
+def alike(*titles, of=PROBE, channel=None, made_file=True, posted=()):
     """Videos that repeat all Bardo compares of the one called `of`, each made a day before the last. What is compared is the whole of them: their scenes keep the names of `of`'s files, and none is opened."""
     made = []
     for back, title in enumerate(titles, 1):
         new = f"(SELECT id FROM video_project WHERE title = {text(title)})"
         made += [f"""CREATE TEMP TABLE one AS SELECT * FROM video_project WHERE title = {text(of)};
-UPDATE one SET id = new_id(), title = {text(title)}, theme_id = NULL, created_at = created_at - {back} * 86400000, opened_at = NULL, folder_name = {text(title)}{f", channel_id = (SELECT id FROM channel WHERE name = {text(channel)})" if channel else ""}{", archived_at = unixepoch() * 1000" if archived else ""};
+UPDATE one SET id = new_id(), title = {text(title)}, theme_id = NULL, created_at = created_at - {back} * 86400000, opened_at = NULL, folder_name = {text(title)}{f", channel_id = (SELECT id FROM channel WHERE name = {text(channel)})" if channel else ""};
 INSERT INTO video_project SELECT * FROM one;
 DROP TABLE one;""",
                  f"""CREATE TEMP TABLE one AS SELECT g.* FROM generation g JOIN script s ON s.source_generation_id = g.id JOIN video_project v ON v.id = s.project_id WHERE v.title = {text(of)};
@@ -62,12 +62,11 @@ UPDATE its SET plan_id = (SELECT id FROM one), found_asset_id = NULL;
 INSERT INTO scene SELECT * FROM its;
 DROP TABLE one; DROP TABLE its;""",
                  f"INSERT INTO music_prompt (project_id, profile_id, text, generation_id, updated_at) SELECT {new}, m.profile_id, m.text, m.generation_id, m.updated_at FROM music_prompt m JOIN video_project v ON v.id = m.project_id WHERE v.title = {text(of)};"]
-        if pictured:
-            made.append(thumbnail(title))
-        if rendered:
+        made.append(thumbnail(title))
+        if made_file:
             made.append(render(title))
-        if posted:
-            made.append(f"INSERT INTO publication (id, project_id, network, profile_id, kind, url, posted_at, linked_at) SELECT new_id(), id, 'youtube', profile_id, 'manual', 'https://www.youtube.com/watch?v=alikePosted', created_at, created_at FROM video_project WHERE title = {text(title)};")
+        if title in posted:
+            made.append(f"INSERT INTO publication (id, project_id, network, profile_id, account_id, render_id, kind, post_id, url, posted_at, linked_at) SELECT new_id(), v.id, 'youtube', v.profile_id, r.account_id, r.id, 'manual', 'alikePosted', 'https://www.youtube.com/watch?v=alikePosted', v.created_at, v.created_at FROM video_project v JOIN render r ON r.project_id = v.id WHERE v.title = {text(title)};")
     return "\n\n".join(made)
 
 
@@ -86,8 +85,25 @@ PROBES = ["The probe that lost its way", "The probe that heard a storm", "The pr
 SHIPS = ["O navio que voltou sozinho", "O navio que ninguém viu", "O navio que mudou de nome", "O navio que virou ilha", "O navio que cantava", "O navio que perdeu o mar"]
 state("probe-alike", "Five videos made before the probe that repeat all nine things Bardo compares.",
       thumbnail(PROBE), alike(*PROBES))
-state("ships-alike", "Six videos of the second channel, alike in all nine; the last is in progress.",
-      alike(*SHIPS[1:], channel="Vozes do Mar"), alike(SHIPS[0], channel="Vozes do Mar", rendered=False))
+state("probe-alike-four", "Four of those five, and the probe with a file.", rendered(PROBE, "9:16"), thumbnail(PROBE), alike(*PROBES[:4], posted=PROBES[:1]))
+state("probe-alike-fifth", "On top of those four: the fifth, with no file.", f"UPDATE video_project SET created_at = created_at + 1000 WHERE title = {text(PROBE)};", alike(PROBES[4], made_file=False))
+state("probe-alike-made", "On top of the fifth: its file.", render(PROBES[4]))
+OTHERS = f"DELETE FROM highlight_video WHERE project_id = (SELECT id FROM video_project WHERE title = {text(PROBE)});"
+state("probe-as-ad", "The probe sells the lamp.",
+      f"UPDATE video_project SET product_id = (SELECT id FROM product WHERE name = 'Orbit Desk Lamp' LIMIT 1) WHERE title = {text(PROBE)};",
+      f"INSERT INTO ad_brief (project_id, product_id, angle_id, offer, call_to_action, link, confirmed_at, changed_at, concept) SELECT (SELECT id FROM video_project WHERE title = {text(PROBE)}), b.product_id, b.angle_id, b.offer, b.call_to_action, b.link, b.changed_at, b.changed_at, b.concept FROM ad_brief b JOIN video_project v ON v.id = b.project_id WHERE v.title = {text(LAMP)};")
+state("probe-as-highlight", "The probe is a highlight of the showcase's source, and no ad.",
+      f"DELETE FROM ad_brief WHERE project_id = (SELECT id FROM video_project WHERE title = {text(PROBE)});",
+      f"UPDATE video_project SET product_id = NULL WHERE title = {text(PROBE)};",
+      f"""CREATE TEMP TABLE one AS SELECT * FROM highlight_video;
+UPDATE one SET project_id = (SELECT id FROM video_project WHERE title = {text(PROBE)}), highlight_id = NULL;
+INSERT INTO highlight_video SELECT * FROM one;
+DROP TABLE one;""")
+state("probe-as-loose", "The probe belongs to no channel, and is no highlight.", OTHERS,
+      f"UPDATE video_project SET channel_id = NULL, theme_id = NULL WHERE title = {text(PROBE)};")
+state("ships-alike", "Six videos of the second channel, alike in all nine; the newest of the channel is in progress.",
+      "UPDATE video_project SET created_at = created_at - 90 * 86400000 WHERE title = 'O navio que sumiu duas vezes';",
+      alike(*SHIPS[1:], channel="Vozes do Mar"), alike(SHIPS[0], channel="Vozes do Mar", made_file=False))
 
 
 def titles(sentences):

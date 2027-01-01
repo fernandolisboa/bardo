@@ -1,5 +1,7 @@
--- Six videos of the second channel, alike in all nine; the last is in progress.
+-- Six videos of the second channel, alike in all nine; the newest of the channel is in progress.
 -- Written by write.py.
+
+UPDATE video_project SET created_at = created_at - 90 * 86400000 WHERE title = 'O navio que sumiu duas vezes';
 
 CREATE TEMP TABLE one AS SELECT * FROM video_project WHERE title = 'The probe that never came back';
 UPDATE one SET id = new_id(), title = 'O navio que ninguém viu', theme_id = NULL, created_at = created_at - 1 * 86400000, opened_at = NULL, folder_name = 'O navio que ninguém viu', channel_id = (SELECT id FROM channel WHERE name = 'Vozes do Mar');

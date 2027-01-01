@@ -1,14 +1,14 @@
 about = "A cap the check of a research no longer fits"
 seed = "showcase"
 window = { width = 1600, height = 1000 }
-prepare = [["save-keys"], ["put", "no-caps"], ["write", "DELETE FROM budget"], ["write", "DELETE FROM project_budget"], ["write", "UPDATE channel SET reviews = 'dossier' WHERE name = 'Space Archives'"], ["write", "UPDATE video_project SET spend_cap_kind = 'own', spend_cap_micros = 505000 WHERE title = 'The station that fell on Australia'"]]
-cassettes = ["bardo-release-none", "dossier-research:3", "dossier-plan:1", "dossier-entries:1"]
+prepare = [["save-keys"], ["put", "no-caps"], ["write", "DELETE FROM budget"], ["write", "DELETE FROM project_budget"], ["write", "UPDATE channel SET reviews = 'dossier' WHERE name = 'Space Archives'"]]
+cassettes = ["station-papers", "station-government", "bardo-release-none", "dossier-research-slow:1", "dossier-research:2", "dossier-plan:1", "dossier-entries:1"]
 every_look = false
 minutes = 20
 
 [[journey]]
 id = "auto-dossier-cap"
-about = "Researches past the cap, and reads why no check started"
+about = "Researches, gives the video a low cap meanwhile, and reads why no check started"
 
 [[journey.step]]
 do = "Open the search"
@@ -40,17 +40,41 @@ click = { name = "Start the dossier", pt = "Começar o dossiê", role = "button"
 until = [{ shows = { name = "Research", pt = "Pesquisa", role = "button" } }]
 
 [[journey.step]]
+do = "Open the research"
+click = { name = "Research", pt = "Pesquisa", role = "button" }
+until = [{ shows = { starts = "Research · about", pt = "Pesquisar · cerca de", role = "button" } }]
+
+[[journey.step]]
 do = "Research the topic"
 click = { starts = "Research · about", pt = "Pesquisar · cerca de", role = "button" }
-until = [{ shows = { name = "Continue anyway", pt = "Continuar mesmo assim", role = "button" } }]
+until = [{ hides = { starts = "Research · about", pt = "Pesquisar · cerca de", role = "button" } }]
 evidence = [{ check = "Q794.05" }]
 
 [[journey.step]]
-do = "Go past the cap"
-within = 60
-click = { name = "Continue anyway", pt = "Continuar mesmo assim", role = "button" }
+do = "Open the settings of the video"
+click = { name = "Edit", pt = "Editar", role = "button", nth = 1 }
+until = [{ shows = { name = "Cap", pt = "Teto", role = "edit" } }]
+
+[[journey.step]]
+do = "Give it a cap of 0.20"
+fill = { field = { name = "Cap", pt = "Teto", role = "edit" }, text = "0.20" }
+until = [{ field = { name = "Cap", pt = "Teto", role = "edit" }, is = "0.20" }]
+
+[[journey.step]]
+do = "Keep the cap"
+press = "enter"
+until = [{ query = "SELECT spend_cap_micros FROM video_project WHERE title = 'The station that fell on Australia'", is = "200000" }]
+evidence = [{ check = "Q794.05" }]
+
+[[journey.step]]
+do = "Close the settings"
+click = { name = "Close", pt = "Fechar", role = "button" }
+until = [{ hides = { name = "Cap", pt = "Teto", role = "edit" } }]
+
+[[journey.step]]
+do = "Wait for the research"
+within = 90
 until = [
-    { hides = { name = "Continue anyway", pt = "Continuar mesmo assim", role = "button" } },
     { shows = { starts = "Entries (", pt = "Entradas (", role = "button" } },
     { query = "SELECT COUNT(*) FROM job WHERE state IN ('queued', 'running')", is = "0" },
 ]
@@ -62,6 +86,14 @@ evidence = [
 do = "Open the entries"
 click = { starts = "Entries (", pt = "Entradas (", role = "button" }
 until = [{ shows = { name = "Confirm all waiting", pt = "Confirmar todas as que aguardam", role = "button" } }]
+evidence = [
+    { check = "Q794.05", expect = [{ query = "SELECT COUNT(*) FROM job WHERE kind = 'content_review' AND video_title = 'The station that fell on Australia'", is = "0" }] },
+]
+
+[[journey.step]]
+do = "Read why no check started"
+only_the_picture = "the card opens"
+click = { starts = "AI", pt = "IA", role = "button", nth = 1 }
 evidence = [
     { check = "Q794.05", expect = [{ query = "SELECT COUNT(*) FROM job WHERE kind = 'content_review' AND video_title = 'The station that fell on Australia'", is = "0" }] },
 ]

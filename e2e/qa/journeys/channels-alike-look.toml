@@ -1,0 +1,313 @@
+about = "The notice about videos much alike with its nine names, for two channels and in the review of an upload, and its settings"
+seed = "showcase"
+window = { width = 1260, height = 900 }
+prepare = [["save-keys"], ["save-app-credentials"], ["connect", "all"], ["render", "tiktok"], ["put", "probe-alike", "ships-alike", "no-caps"]]
+upkeep = ["find-preview-nasa", "find-preview-commons", "find-preview-commons-clip", "find-preview-pexels", "find-preview-pixabay", "youtube-account-read", "youtube-numbers", "instagram-numbers", "tiktok-numbers", "youtube-video-numbers"]
+minutes = 30
+
+[[journey]]
+id = "alike-two"
+about = "Two channels at once on the Overview, and each link by the keyboard"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for “overv”"
+type = "overv"
+not_in = ["pt-BR"]
+until = [{ field = { name = "Search or go to…", role = "edit" }, is = "overv" }, { shows = { name = "Overview", role = "text", nth = 1 } }]
+
+[[journey.step]]
+do = "Look for “visão”"
+type = "visão"
+only_in = ["pt-BR"]
+until = [{ field = { name = "Search or go to…", role = "edit" }, is = "visão" }, { shows = { name = "Overview", role = "text", nth = 1 } }]
+
+[[journey.step]]
+do = "Open Overview"
+click = { name = "Overview", role = "text", nth = 1 }
+until = [
+    { hides = { name = "Search or go to…", role = "edit" } },
+    { hides = { name = "Search or go to…", role = "edit" } },
+    { shows = { starts = "Music prompt (", pt = "Prompt da música (", role = "hyperlink", nth = 2 } },
+]
+
+[[journey.step]]
+do = "Look at the first notice"
+only_the_picture = "it comes into view"
+hover = { starts = "Music prompt (", pt = "Prompt da música (", role = "hyperlink", nth = 1 }
+evidence = [{ check = "Q476.07", look = true }]
+
+[[journey.step]]
+do = "Look at the second"
+only_the_picture = "it comes into view"
+hover = { starts = "Music prompt (", pt = "Prompt da música (", role = "hyperlink", nth = 2 }
+evidence = [{ check = "Q476.07", look = true }]
+
+[[journey.step]]
+do = "Tab, 1 times"
+only_the_picture = "the ring moves"
+press = "tab"
+not_in = ["narrow"]
+
+[[journey.step]]
+do = "Tab, 2 times"
+only_the_picture = "the ring moves"
+press = "tab"
+not_in = ["narrow"]
+
+[[journey.step]]
+do = "Tab, 3 times"
+only_the_picture = "the ring moves"
+press = "tab"
+not_in = ["narrow"]
+
+[[journey.step]]
+do = "Tab, 4 times"
+only_the_picture = "the ring moves"
+press = "tab"
+not_in = ["narrow"]
+
+[[journey.step]]
+do = "Tab, 5 times"
+only_the_picture = "the ring moves"
+press = "tab"
+not_in = ["narrow"]
+
+[[journey.step]]
+do = "Tab, 6 times"
+only_the_picture = "the ring moves"
+press = "tab"
+not_in = ["narrow"]
+
+[[journey.step]]
+do = "Tab, 7 times"
+only_the_picture = "the ring moves"
+press = "tab"
+not_in = ["narrow"]
+
+[[journey.step]]
+do = "Tab, 8 times"
+only_the_picture = "the ring moves"
+press = "tab"
+not_in = ["narrow"]
+evidence = [{ check = "Q476.07" }]
+
+[[journey.step]]
+do = "Tab, 9 times"
+only_the_picture = "the ring moves"
+press = "tab"
+not_in = ["narrow"]
+evidence = [{ check = "Q476.07" }]
+
+[[journey.step]]
+do = "Tab, 10 times"
+only_the_picture = "the ring moves"
+press = "tab"
+not_in = ["narrow"]
+evidence = [{ check = "Q476.07" }]
+
+[[journey.step]]
+do = "Tab, 11 times"
+only_the_picture = "the ring moves"
+press = "tab"
+not_in = ["narrow"]
+evidence = [{ check = "Q476.07" }]
+
+[[journey.step]]
+do = "Tab, 12 times"
+only_the_picture = "the ring moves"
+press = "tab"
+not_in = ["narrow"]
+evidence = [{ check = "Q476.07" }]
+
+[[journey.step]]
+do = "Tab, 13 times"
+only_the_picture = "the ring moves"
+press = "tab"
+not_in = ["narrow"]
+evidence = [{ check = "Q476.07" }]
+
+[[journey.step]]
+do = "Tab, 14 times"
+only_the_picture = "the ring moves"
+press = "tab"
+not_in = ["narrow"]
+evidence = [{ check = "Q476.07" }]
+
+[[journey.step]]
+do = "Tab, 15 times"
+only_the_picture = "the ring moves"
+press = "tab"
+not_in = ["narrow"]
+evidence = [{ check = "Q476.07" }]
+
+[[journey.step]]
+do = "Tab, 16 times"
+only_the_picture = "the ring moves"
+press = "tab"
+not_in = ["narrow"]
+evidence = [{ check = "Q476.07" }]
+
+[[journey.step]]
+do = "Tab, 17 times"
+only_the_picture = "the ring moves"
+press = "tab"
+not_in = ["narrow"]
+evidence = [{ check = "Q476.07" }]
+
+[[journey.step]]
+do = "Tab, 18 times"
+only_the_picture = "the ring moves"
+press = "tab"
+not_in = ["narrow"]
+evidence = [{ check = "Q476.07" }]
+
+[[journey.step]]
+do = "Tab, 19 times"
+only_the_picture = "the ring moves"
+press = "tab"
+not_in = ["narrow"]
+evidence = [{ check = "Q476.07" }]
+
+[[journey.step]]
+do = "Tab, 20 times"
+only_the_picture = "the ring moves"
+press = "tab"
+not_in = ["narrow"]
+evidence = [{ check = "Q476.07" }]
+
+[[journey.step]]
+do = "Tab, 21 times"
+only_the_picture = "the ring moves"
+press = "tab"
+not_in = ["narrow"]
+evidence = [{ check = "Q476.07" }]
+
+[[journey.step]]
+do = "Tab, 22 times"
+only_the_picture = "the ring moves"
+press = "tab"
+not_in = ["narrow"]
+evidence = [{ check = "Q476.07" }]
+
+[[journey.step]]
+do = "Tab, 23 times"
+only_the_picture = "the ring moves"
+press = "tab"
+not_in = ["narrow"]
+evidence = [{ check = "Q476.07" }]
+
+[[journey.step]]
+do = "Tab, 24 times"
+only_the_picture = "the ring moves"
+press = "tab"
+not_in = ["narrow"]
+evidence = [{ check = "Q476.07" }]
+
+[[journey.step]]
+do = "Tab, 25 times"
+only_the_picture = "the ring moves"
+press = "tab"
+not_in = ["narrow"]
+evidence = [{ check = "Q476.07" }]
+
+[[journey]]
+id = "alike-review"
+about = "The review of an upload, and the group of the notice in Settings"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for the video"
+type = "the probe that"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "the probe that" },
+    { shows = { name = "The probe that never came back", role = "text" } },
+    { hides = { name = "World", role = "text" } },
+]
+
+[[journey.step]]
+do = "Open it"
+press = "enter"
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Open Publish"
+click = { starts = "Publish · ", pt = "Publicar · ", role = "tabitem" }
+until = [{ chosen = { starts = "Publish · ", pt = "Publicar · ", role = "tabitem" } }]
+
+[[journey.step]]
+do = "See every notice"
+click = { name = "See all", role = "button" }
+until = [
+    { shows = { name = "Collapse", role = "button" } },
+    { shows = { starts = "Music prompt (", pt = "Prompt da música (", role = "hyperlink" } },
+]
+
+[[journey.step]]
+do = "Look at the notice"
+only_the_picture = "it comes into view"
+hover = { starts = "Music prompt (", pt = "Prompt da música (", role = "hyperlink" }
+evidence = [{ check = "Q476.07", look = true }]
+
+[[journey.step]]
+do = "Put them away"
+click = { name = "Collapse", role = "button" }
+until = [{ hides = { starts = "Music prompt (", pt = "Prompt da música (", role = "hyperlink" } }]
+
+[[journey.step]]
+do = "Pick TikTok"
+click = { name = "TikTok", role = "listitem" }
+until = [{ chosen = { name = "TikTok", role = "listitem" } }]
+
+[[journey.step]]
+do = "Review the upload to TikTok"
+click = { name = "Review upload", role = "button" }
+until = [{ shows = { name = "Send to TikTok inbox", role = "button" } }]
+
+[[journey.step]]
+do = "Look at what it says of the notice"
+only_the_picture = "it comes into view"
+hover = { starts = "Music prompt (", pt = "Prompt da música (", role = "hyperlink" }
+evidence = [{ check = "Q476.07", look = true }]
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for “checks”"
+type = "checks"
+not_in = ["pt-BR"]
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "checks" },
+    { shows = { name = "Settings › Checks", pt = "Configurações › Verificações", role = "text" } },
+]
+
+[[journey.step]]
+do = "Look for “verificaç”"
+type = "verificaç"
+only_in = ["pt-BR"]
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "verificaç" },
+    { shows = { name = "Settings › Checks", pt = "Configurações › Verificações", role = "text" } },
+]
+
+[[journey.step]]
+do = "Open Settings › Checks|Configurações › Verificações"
+click = { name = "Settings › Checks", pt = "Configurações › Verificações", role = "text" }
+until = [{ hides = { name = "Search or go to…", role = "edit" } }, { shows = { name = "Notice above", pt = "Avisar acima de", role = "edit" } }]
+
+[[journey.step]]
+do = "Look at the notice's group"
+only_the_picture = "it comes into view"
+hover = { name = "Compared with", pt = "Comparar com", role = "edit" }
+evidence = [{ check = "Q476.07", look = true }]

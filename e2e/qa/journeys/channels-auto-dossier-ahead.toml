@@ -2,7 +2,7 @@ about = "A video run ahead past the check of its research"
 seed = "showcase"
 window = { width = 1600, height = 1000 }
 prepare = [["save-keys"], ["put", "no-caps"], ["write", "DELETE FROM budget"], ["write", "DELETE FROM project_budget"], ["write", "UPDATE channel SET reviews = 'dossier' WHERE name = 'Space Archives'"], ["write", "DELETE FROM publication WHERE project_id = (SELECT id FROM video_project WHERE title = 'The station that fell on Australia')"]]
-cassettes = ["bardo-release-none", "dossier-research:3", "dossier-plan:1", "dossier-entries:1", "dossier-entries-check:1", "claude-script:1", "claude-dossier-check:1"]
+cassettes = ["station-papers", "station-government", "bardo-release-none", "dossier-research:3", "dossier-plan:1", "dossier-entries:1", "dossier-entries-check:1", "claude-script:1", "claude-dossier-check:1"]
 every_look = false
 minutes = 20
 

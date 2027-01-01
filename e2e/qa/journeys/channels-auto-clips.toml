@@ -198,7 +198,7 @@ until = [{ shows = { starts = "Make bridge · about", pt = "Fazer ponte · cerca
 [[journey.step]]
 do = "Roll to the end of the panel"
 only_the_picture = "the panel is rolled"
-wheel = { over = { name = "Note for the model (optional)", pt = "Recado para o modelo (opcional)", role = "edit" }, notches = -10 }
+wheel = { over = { name = "Use on every cut", pt = "Usar em todos os cortes", role = "button" }, notches = -10 }
 evidence = [{ check = "Q792.07" }]
 
 [[journey.step]]
@@ -213,6 +213,11 @@ until = [
 evidence = [
     { check = "Q792.07", expect = [{ asked = "kling-clip", times = 4 }, { asked = "claude-clips-fine", times = 2 }, { query = "SELECT COUNT(*) FROM job WHERE kind = 'content_review' AND video_title = 'The probe that never came back'", is = "3" }] },
 ]
+
+[[journey.step]]
+do = "Go back to the video"
+click = { name = "Videos", pt = "Vídeos", role = "button" }
+until = [{ hides = { name = "Review & render", role = "button" } }, { shows = { starts = "Edit · ", pt = "Edit · ", role = "tabitem" } }]
 
 [[journey.step]]
 do = "Look at Jobs"
