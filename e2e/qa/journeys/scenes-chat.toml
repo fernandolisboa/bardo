@@ -61,4 +61,7 @@ until = [
 do = "Send it"
 click = { starts = "Send · about", pt = "Enviar · cerca de", role = "button" }
 until = [{ shows = { starts = "Apply · about", pt = "Aplicar · cerca de", role = "button" } }, { asked = "scene-chat-edit", times = 1 }]
-evidence = [{ check = "S12.309", look = true }, { check = "S12.320", look = true }]
+evidence = [
+    { check = "S12.309", look = true, expect = [{ shows = { starts = "Apply · about", pt = "Aplicar · cerca de", role = "button" } }, { asked = "scene-chat-edit", times = 1 }, { query = "SELECT COUNT(*) FROM scene s JOIN scene_plan p ON p.id = s.plan_id JOIN video_project v ON v.id = p.project_id WHERE v.title LIKE 'The probe%' AND s.pending_file IS NOT NULL", is = "1" }], video = true },
+    { check = "S12.320", look = true, expect = [{ shows = { starts = "Apply · about", pt = "Aplicar · cerca de", role = "button" } }] },
+]

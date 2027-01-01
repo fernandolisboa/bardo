@@ -199,6 +199,34 @@ body = { "/model" = "claude-opus-{version}", "/system" = { contains = "You read 
 answer = "e2e/qa/cassettes/answers/scenes/scenes-plan-check-fine.http"
 
 [[cassette]]
+id = "scenes-plan-check-full"
+call = "Claude check of a scene plan"
+origin = "written"
+capture = false
+why_not_captured = "the words of a journey: the call itself is captured once for each provider"
+
+[[cassette.step]]
+method = "POST"
+host = "api.anthropic.com"
+path = "/v1/messages"
+body = { "/model" = "claude-opus-{version}", "/system" = { contains = "You read the plan of a video" }, "/output_config/format/schema/properties/findings/items/properties/scene" = { present = true } }
+answer = "e2e/qa/cassettes/answers/scenes/scenes-plan-check-full.http"
+
+[[cassette]]
+id = "scenes-pictures-check-full"
+call = "Claude check of pictures"
+origin = "written"
+capture = false
+why_not_captured = "the words of a journey: the call itself is captured once for each provider"
+
+[[cassette.step]]
+method = "POST"
+host = "api.anthropic.com"
+path = "/v1/messages"
+body = { "/model" = "claude-opus-{version}", "/system" = { contains = "You look over the still pictures" }, "/output_config/format/schema/properties/findings/items/properties/picture" = { present = true } }
+answer = "e2e/qa/cassettes/answers/scenes/scenes-pictures-check-full.http"
+
+[[cassette]]
 id = "scenes-plan-check-many"
 call = "Claude check of a scene plan"
 origin = "written"
@@ -285,6 +313,20 @@ answer = "e2e/qa/cassettes/answers/scenes/scenes-pictures-check-rest-slow.http"
 wait_ms = 20000
 
 [[cassette]]
+id = "scenes-pictures-check-rest-lost"
+call = "Claude check of pictures, out of reach"
+origin = "written"
+capture = false
+why_not_captured = "a failure: a live call cannot be made to fail this way"
+
+[[cassette.step]]
+method = "POST"
+host = "api.anthropic.com"
+path = "/v1/messages"
+body = { "/model" = "claude-opus-{version}", "/system" = { contains = "You look over the still pictures" }, "/output_config/format/schema/properties/findings/items/properties/picture" = { present = true } }
+fails = "not-sent"
+
+[[cassette]]
 id = "scenes-pictures-check-fine"
 call = "Claude check of pictures"
 origin = "written"
@@ -297,6 +339,20 @@ host = "api.anthropic.com"
 path = "/v1/messages"
 body = { "/model" = "claude-opus-{version}", "/system" = { contains = "You look over the still pictures" }, "/output_config/format/schema/properties/findings/items/properties/picture" = { present = true } }
 answer = "e2e/qa/cassettes/answers/scenes/scenes-pictures-check-fine.http"
+
+[[cassette]]
+id = "scenes-plan-check-many-lost"
+call = "Claude check of a scene plan, out of reach"
+origin = "written"
+capture = false
+why_not_captured = "a failure: a live call cannot be made to fail this way"
+
+[[cassette.step]]
+method = "POST"
+host = "api.anthropic.com"
+path = "/v1/messages"
+body = { "/model" = "claude-opus-{version}", "/system" = { contains = "You read the plan of a video" }, "/output_config/format/schema/properties/findings/items/properties/scene" = { present = true } }
+fails = "not-sent"
 
 [[cassette]]
 id = "scene-chat-edit"
@@ -368,6 +424,20 @@ path = "/v1/messages"
 body = { "/model" = "claude-opus-{version}", "/system" = { contains = "You help the user adjust one scene" }, "/output_config/format/schema/properties/options" = { present = true } }
 answer = "e2e/qa/cassettes/answers/scenes/scene-chat-slow.http"
 wait_ms = 15000
+
+[[cassette]]
+id = "scenes-version-british"
+call = "Claude version"
+origin = "written"
+capture = false
+why_not_captured = "the words of a journey: the call itself is captured once for each provider"
+
+[[cassette.step]]
+method = "POST"
+host = "api.anthropic.com"
+path = "/v1/messages"
+body = { "/model" = "claude-opus-{version}", "/system" = { contains = "You adapt the narration of a faceless YouTube video" }, "/output_config/format/schema/properties/sentences" = { present = true } }
+answer = "e2e/qa/cassettes/answers/scenes/scenes-version-british.http"
 
 [[cassette]]
 id = "custom-written"
@@ -567,6 +637,20 @@ path = "/v1beta/models/gemini-nano-banana-3:generateContent"
 fails = "not-sent"
 
 [[cassette]]
+id = "scenes-help-found"
+call = "Claude text on the quick model, where a scene takes found media"
+origin = "written"
+capture = false
+why_not_captured = "an answer to a question is not the same twice: this one has the step a journey follows"
+
+[[cassette.step]]
+method = "POST"
+host = "api.anthropic.com"
+path = "/v1/messages"
+body = { "/model" = "claude-haiku-{version}" }
+answer = "e2e/qa/cassettes/answers/scenes/scenes-help-found.http"
+
+[[cassette]]
 id = "voice-satellite"
 call = "ElevenLabs narration with its timings, of a state's script"
 origin = "written"
@@ -582,7 +666,7 @@ answer = "e2e/qa/cassettes/answers/scenes/voice-satellite.http"
 media = { file = "e2e/qa/cassettes/media/voice-satellite.mp3", at = "/audio_base64" }
 
 [[cassette]]
-id = "voice-satellite-words"
+id = "voice-sonda"
 call = "ElevenLabs narration with its timings, of a state's script"
 origin = "written"
 capture = false
@@ -592,8 +676,23 @@ why_not_captured = "the words of a journey: the call itself is captured as eleve
 method = "POST"
 host = "api.elevenlabs.io"
 path = "/v1/text-to-speech/{voice}/with-timestamps"
-body = { "/text" = { contains = "A satellite as small as a bus left for" } }
-answer = "e2e/qa/cassettes/answers/scenes/voice-satellite-words.http"
+body = { "/text" = { contains = "Em 1977, uma pequena sonda deixou a Te" } }
+answer = "e2e/qa/cassettes/answers/scenes/voice-sonda.http"
+media = { file = "e2e/qa/cassettes/media/voice-satellite.mp3", at = "/audio_base64" }
+
+[[cassette]]
+id = "voice-probe-british"
+call = "ElevenLabs narration with its timings, of a state's script"
+origin = "written"
+capture = false
+why_not_captured = "the words of a journey: the call itself is captured as elevenlabs-speech"
+
+[[cassette.step]]
+method = "POST"
+host = "api.elevenlabs.io"
+path = "/v1/text-to-speech/{voice}/with-timestamps"
+body = { "/text" = { contains = "In 1977 a small probe left Earth on a " } }
+answer = "e2e/qa/cassettes/answers/scenes/voice-probe-british.http"
 media = { file = "e2e/qa/cassettes/media/voice-satellite.mp3", at = "/audio_base64" }
 
 [[cassette]]

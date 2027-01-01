@@ -1,0 +1,56 @@
+about = "The bar of Clips with clips missing"
+seed = "showcase"
+window = { width = 1400, height = 900 }
+prepare = [["save-keys"], ["put", "pictures-eight", "no-caps"]]
+
+[[journey]]
+id = "bar-clips"
+about = "Drawn scenes with no clip yet, at four widths"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for the video"
+type = "the cosmonaut"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "the cosmonaut" },
+    { shows = { name = "The cosmonaut who was erased", role = "text" } },
+    { hides = { name = "World", role = "text" } },
+]
+
+[[journey.step]]
+do = "Open it"
+press = "enter"
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Open Clips"
+click = { starts = "Clips · ", pt = "Clips · ", role = "tabitem" }
+until = [{ chosen = { starts = "Clips · ", pt = "Clips · ", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Make the window 1900 wide"
+only_the_picture = "the page takes the new width"
+resize = [1900, 1040]
+evidence = [{ check = "Q875.01", look = true }]
+
+[[journey.step]]
+do = "Make the window 1260 wide"
+only_the_picture = "the page takes the new width"
+resize = [1260, 1000]
+evidence = [{ check = "Q875.01", look = true }]
+
+[[journey.step]]
+do = "Make the window 1000 wide"
+only_the_picture = "the page takes the new width"
+resize = [1000, 700]
+evidence = [{ check = "Q875.01", look = true }]
+
+[[journey.step]]
+do = "Make the window 640 wide"
+only_the_picture = "the page takes the new width"
+resize = [640, 600]
+evidence = [{ check = "Q875.01", look = true }]

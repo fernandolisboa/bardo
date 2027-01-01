@@ -333,7 +333,7 @@ pub fn table(collection: Collection, after: Vec<AnyElement>, width: f32, cx: &Ap
                         .flex_col()
                         .items_start()
                         .overflow_hidden()
-                        .children(state.map(|state| kit::state(&state, cx)))
+                        .children(state.map(|state| kit::state_in_column(&state, cx)))
                         .children(noted.map(|noted| note_line(noted, cx))),
                 )
             })
@@ -625,7 +625,7 @@ pub fn reading(
                             .flex_none()
                             .max_w(kit::scaled(STATE_WIDTH))
                             .overflow_hidden()
-                            .child(kit::state(&state, cx))
+                            .child(kit::state_in_column(&state, cx))
                             .children(noted.map(|noted| note_line(noted, cx)))
                     });
                     if beside {

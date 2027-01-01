@@ -2203,6 +2203,11 @@ pub enum Text {
     PoseLookOne,
     PoseLookMany,
     PoseDrawnWith,
+    PoseModel,
+    PoseModelHint,
+    PoseModelNotCompared,
+    PoseNotCompared,
+    PoseKeepSettles,
     PoseLinked,
     PoseSaveFirst,
     PoseMissingKey,
@@ -7091,6 +7096,8 @@ pub enum Text {
     GateValuesFlagged,
     /// Where a composed picture comes from (#278).
     EditorSourceComposed,
+    /// Found media on the cut (#444).
+    EditorSourceFound,
     /// A composed scene whose product image was removed (#278).
     SceneImageRemoved,
     /// A drawn backdrop that was removed or never kept.
@@ -10210,6 +10217,11 @@ impl Text {
             Text::PoseLookOne => "world.poses.look_one",
             Text::PoseLookMany => "world.poses.look_many",
             Text::PoseDrawnWith => "world.poses.drawn_with",
+            Text::PoseModel => "world.poses.model",
+            Text::PoseModelHint => "world.poses.model_hint",
+            Text::PoseModelNotCompared => "world.poses.model_not_compared",
+            Text::PoseNotCompared => "world.poses.not_compared",
+            Text::PoseKeepSettles => "world.poses.keep_settles",
             Text::PoseLinked => "world.poses.linked",
             Text::PoseSaveFirst => "world.poses.save_first",
             Text::PoseMissingKey => "world.poses.missing_key",
@@ -16003,6 +16015,7 @@ impl Text {
             },
             Text::GateValuesFlagged => "render.gate.values_flagged",
             Text::EditorSourceComposed => "editor.inspector.source_composed",
+            Text::EditorSourceFound => "editor.inspector.source_found",
             Text::SceneImageRemoved => "scenes.kind.image_removed",
             Text::ShotBackdropGone => "scenes.look.backdrop_gone",
             Text::ShotBackdropInUse => "scenes.look.backdrop_in_use",
@@ -16185,6 +16198,8 @@ impl Catalog {
                 .unwrap_or_else(|e| panic!("locales/{language}.toml is invalid: {e}"));
             let mut strings = BTreeMap::new();
             flatten("", &table, &mut strings);
+            #[cfg(feature = "qa-plant")]
+            crate::plant::texts(&mut strings);
             Arc::new(strings)
         });
         Self {
@@ -16220,6 +16235,8 @@ impl Catalog {
     /// instead of blank.
     pub fn get(&self, text: Text) -> Cow<'_, str> {
         let key = text.key();
+        #[cfg(feature = "qa-plant")]
+        crate::plant::asked(&key);
         match self.strings.get(key.as_ref()) {
             Some(text) if text.contains(TEXT_PROVIDER) => {
                 Cow::Owned(text.replace(TEXT_PROVIDER, self.who_writes()))
@@ -16257,6 +16274,8 @@ impl Catalog {
             }
         }
         out.push_str(rest);
+        #[cfg(feature = "qa-plant")]
+        let out = crate::plant::value(out);
         out
     }
 
@@ -17896,6 +17915,11 @@ pub(crate) mod tests {
             Text::PoseLookOne,
             Text::PoseLookMany,
             Text::PoseDrawnWith,
+            Text::PoseModel,
+            Text::PoseModelHint,
+            Text::PoseModelNotCompared,
+            Text::PoseNotCompared,
+            Text::PoseKeepSettles,
             Text::PoseLinked,
             Text::PoseSaveFirst,
             Text::PoseMissingKey,
@@ -21908,6 +21932,7 @@ pub(crate) mod tests {
         );
         texts.push(Text::GateValuesFlagged);
         texts.push(Text::EditorSourceComposed);
+        texts.push(Text::EditorSourceFound);
         texts.push(Text::SceneImageRemoved);
         texts.push(Text::ShotBackdropGone);
         texts.push(Text::ShotBackdropInUse);

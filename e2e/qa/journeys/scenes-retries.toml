@@ -1,0 +1,254 @@
+about = "A picture while its provider is out of reach"
+seed = "showcase"
+window = { width = 1600, height = 1000 }
+prepare = [["save-keys"], ["put", "scenes-table", "no-caps", "pictures-seven"]]
+cassettes = ["bardo-release-none", "scenes-picture-unreachable"]
+every_look = false
+
+[[journey]]
+id = "picture-retries"
+about = "Draws a scene that never gets its picture, then another"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for the video"
+type = "the cosmonaut"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "the cosmonaut" },
+    { shows = { name = "The cosmonaut who was erased", role = "text" } },
+    { hides = { name = "World", role = "text" } },
+]
+
+[[journey.step]]
+do = "Open it"
+press = "enter"
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Pick scene 2"
+click = { starts = "2 · ", pt = "2 · ", role = "listitem" }
+until = [{ chosen = { starts = "2 · ", pt = "2 · ", role = "listitem" } }]
+
+[[journey.step]]
+do = "Pick scene 1"
+click = { starts = "1 · ", pt = "1 · ", role = "listitem" }
+until = [{ chosen = { starts = "1 · ", pt = "1 · ", role = "listitem" } }]
+
+[[journey.step]]
+do = "Draw the picture that is missing"
+within = 60
+click = { starts = "Generate 1 image · ", pt = "Generate 1 image · ", role = "button" }
+until = [
+    { query = "SELECT state || ' ' || attempts FROM job WHERE kind = 'scene_images' ORDER BY created_at DESC, rowid DESC LIMIT 1", is = "queued 3" },
+]
+evidence = [
+    { check = "Q798.02", expect = [{ query = "SELECT state || ' ' || attempts FROM job WHERE kind = 'scene_images' ORDER BY created_at DESC, rowid DESC LIMIT 1", is = "queued 3" }] },
+]
+
+[[journey.step]]
+do = "Open Jobs"
+click = { name = "Jobs", role = "tabitem" }
+until = [{ chosen = { name = "Jobs", role = "tabitem" } }]
+evidence = [
+    { check = "Q798.02", expect = [{ query = "SELECT state || ' ' || attempts FROM job WHERE kind = 'scene_images' ORDER BY created_at DESC, rowid DESC LIMIT 1", is = "queued 3" }] },
+]
+
+[[journey.step]]
+do = "Close Bardo"
+bardo = "close"
+
+[[journey.step]]
+do = "Open Bardo again"
+bardo = "open"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for the video"
+type = "the cosmonaut"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "the cosmonaut" },
+    { shows = { name = "The cosmonaut who was erased", role = "text" } },
+    { hides = { name = "World", role = "text" } },
+]
+
+[[journey.step]]
+do = "Open it"
+press = "enter"
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look at scene 1"
+only_the_picture = "the pointer rests on it"
+hover = { starts = "1 · ", pt = "1 · ", role = "listitem" }
+evidence = [{ check = "Q798.02" }]
+
+[[journey.step]]
+do = "Wait for its last attempt"
+within = 60
+until = [
+    { query = "SELECT state || ' ' || attempts FROM job WHERE kind = 'scene_images' ORDER BY created_at DESC, rowid DESC LIMIT 1", is = "failed 4" },
+]
+evidence = [
+    { check = "Q798.02", expect = [{ query = "SELECT state || ' ' || attempts FROM job WHERE kind = 'scene_images' ORDER BY created_at DESC, rowid DESC LIMIT 1", is = "failed 4" }] },
+]
+
+[[journey.step]]
+do = "Open Jobs"
+click = { name = "Jobs", role = "tabitem" }
+until = [{ chosen = { name = "Jobs", role = "tabitem" } }]
+evidence = [
+    { check = "Q798.02", expect = [{ query = "SELECT state || ' ' || attempts FROM job WHERE kind = 'scene_images' ORDER BY created_at DESC, rowid DESC LIMIT 1", is = "failed 4" }] },
+]
+
+[[journey.step]]
+do = "Tour the panel"
+click = { name = "Tour this panel", role = "button" }
+until = [{ shows = { name = "Next", role = "button" } }]
+
+[[journey.step]]
+do = "Go on to “Project filter”"
+only_the_picture = "the card moves"
+press = "right"
+
+[[journey.step]]
+do = "Go on to “Progress”"
+only_the_picture = "the card moves"
+press = "right"
+
+[[journey.step]]
+do = "Go on to “Cancel”"
+only_the_picture = "the card moves"
+press = "right"
+
+[[journey.step]]
+do = "Go on to “Retry”"
+only_the_picture = "the card moves"
+press = "right"
+evidence = [{ check = "S12.51" }]
+
+[[journey.step]]
+do = "Leave the tour"
+press = "escape"
+until = [{ hides = { name = "Skip tour", role = "button" } }]
+
+[[journey.step]]
+do = "Close Jobs"
+click = { name = "Jobs", role = "tabitem" }
+until = [{ hides = { name = "Retry", role = "button" } }]
+
+[[journey.step]]
+do = "Pick scene 3"
+click = { starts = "3 · ", pt = "3 · ", role = "listitem" }
+until = [{ chosen = { starts = "3 · ", pt = "3 · ", role = "listitem" } }]
+
+[[journey.step]]
+do = "Draw scene 3 again"
+within = 60
+click = { starts = "Draw again · about", pt = "Desenhar de novo · cerca de", role = "button" }
+until = [
+    { query = "SELECT state || ' ' || attempts FROM job WHERE kind = 'scene_images' ORDER BY created_at DESC, rowid DESC LIMIT 1", is = "queued 3" },
+]
+evidence = [
+    { check = "Q798.02", expect = [{ query = "SELECT state || ' ' || attempts FROM job WHERE kind = 'scene_images' ORDER BY created_at DESC, rowid DESC LIMIT 1", is = "queued 3" }] },
+]
+
+[[journey.step]]
+do = "Pick scene 1"
+click = { starts = "1 · ", pt = "1 · ", role = "listitem" }
+until = [{ chosen = { starts = "1 · ", pt = "1 · ", role = "listitem" } }]
+evidence = [
+    { check = "Q798.02", expect = [{ query = "SELECT state || ' ' || attempts FROM job WHERE kind = 'scene_images' ORDER BY created_at DESC, rowid DESC LIMIT 1", is = "queued 3" }] },
+]
+
+[[journey.step]]
+do = "Close Bardo"
+bardo = "close"
+
+[[journey.step]]
+do = "Open Bardo again"
+bardo = "open"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for the video"
+type = "the cosmonaut"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "the cosmonaut" },
+    { shows = { name = "The cosmonaut who was erased", role = "text" } },
+    { hides = { name = "World", role = "text" } },
+]
+
+[[journey.step]]
+do = "Open it"
+press = "enter"
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look at scene 1"
+only_the_picture = "the pointer rests on it"
+hover = { starts = "1 · ", pt = "1 · ", role = "listitem" }
+evidence = [{ check = "Q798.02" }]
+
+[[journey.step]]
+do = "Wait for its last attempt"
+within = 60
+until = [
+    { query = "SELECT state || ' ' || attempts FROM job WHERE kind = 'scene_images' ORDER BY created_at DESC, rowid DESC LIMIT 1", is = "failed 4" },
+]
+
+[[journey.step]]
+do = "Pick scene 3"
+click = { starts = "3 · ", pt = "3 · ", role = "listitem" }
+until = [{ chosen = { starts = "3 · ", pt = "3 · ", role = "listitem" } }]
+
+[[journey.step]]
+do = "Draw it once more"
+within = 30
+click = { starts = "Draw again · about", pt = "Desenhar de novo · cerca de", role = "button" }
+until = [
+    { query = "SELECT state || ' ' || attempts FROM job WHERE kind = 'scene_images' ORDER BY created_at DESC, rowid DESC LIMIT 1", is = "queued 1" },
+]
+
+[[journey.step]]
+do = "Open Jobs"
+click = { name = "Jobs", role = "tabitem" }
+until = [{ chosen = { name = "Jobs", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Tour the panel"
+click = { name = "Tour this panel", role = "button" }
+until = [{ shows = { name = "Next", role = "button" } }]
+
+[[journey.step]]
+do = "Go on to “Project filter”"
+only_the_picture = "the card moves"
+press = "right"
+
+[[journey.step]]
+do = "Go on to “Progress”"
+only_the_picture = "the card moves"
+press = "right"
+evidence = [{ check = "S12.51" }]
+
+[[journey.step]]
+do = "Go on to “Cancel”"
+only_the_picture = "the card moves"
+press = "right"
+evidence = [{ check = "S12.51" }]
+
+[[journey.step]]
+do = "Leave the tour"
+press = "escape"
+until = [{ hides = { name = "Skip tour", role = "button" } }]

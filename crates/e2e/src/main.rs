@@ -37,6 +37,8 @@ mod machine;
 mod manual;
 mod media;
 mod motion_guide;
+mod plants;
+mod review;
 mod sheets;
 mod shots;
 /// The stand-in `claude` of the plan-run tests.
@@ -58,6 +60,7 @@ const USAGE: &str = "usage: bardo-e2e <state | save-keys | save-app-credentials 
                      | journeys <plan <out.json> <pass> <folder>... | report <folder>> \
                      | seed-library | start-over | seed-release <version> [sql]... | set <sql> \
                      | machine <forget-key | keys | look-in | search | edge-debugging | recycle-bin | recycled | bin-list | bin-restore | sign-in | claude-launcher | drive | move | remove | copy | write> ... \
+                     | review <deal <run> <out> | again <out> | tally <out> | score <out>> \
                      | look <theme> <style> <language> <size> | put <state>... \
                      | query <sql> | held>";
 
@@ -103,6 +106,10 @@ fn main() -> anyhow::Result<()> {
     // The QA runner's plan and its report: no Bardo opens.
     if command == "journeys" {
         return journeys::run(&args[1..]);
+    }
+    // What the blind reviewers get and said: no Bardo opens.
+    if command == "review" {
+        return review::run(&args[1..]);
     }
     // Reads the database beside an open Bardo.
     let read = match (command.as_str(), &args[1..]) {
