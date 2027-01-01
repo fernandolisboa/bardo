@@ -18,12 +18,12 @@ do = "Write “Said with pauses”"
 type = "Said with pauses"
 until = [
     { field = { name = "Search or go to…", role = "edit" }, is = "Said with pauses" },
-    { shows = { name = "Said with pauses", role = "text" } },
+    { shows = { name = "Said with pauses", within = { within = { role = "list" }, role = "listitem", nth = 1 }, role = "text" } },
 ]
 
 [[journey.step]]
-do = "Open “Said with pauses”"
-click = { name = "Said with pauses", role = "text" }
+do = "Open “Said with pauses”, the first of the list"
+click = { name = "Said with pauses", within = { within = { role = "list" }, role = "listitem", nth = 1 }, role = "text" }
 until = [
     { hides = { name = "Search or go to…", role = "edit" } },
     { shows = { starts = "Edit · ", pt = "Edição · ", role = "tabitem" } },
@@ -191,12 +191,12 @@ do = "Write “Dito com pausas”"
 type = "Dito com pausas"
 until = [
     { field = { name = "Search or go to…", role = "edit" }, is = "Dito com pausas" },
-    { shows = { name = "Dito com pausas", role = "text" } },
+    { shows = { name = "Dito com pausas", within = { within = { role = "list" }, role = "listitem", nth = 1 }, role = "text" } },
 ]
 
 [[journey.step]]
-do = "Open “Dito com pausas”"
-click = { name = "Dito com pausas", role = "text" }
+do = "Open “Dito com pausas”, the first of the list"
+click = { name = "Dito com pausas", within = { within = { role = "list" }, role = "listitem", nth = 1 }, role = "text" }
 until = [
     { hides = { name = "Search or go to…", role = "edit" } },
     { shows = { starts = "Edit · ", pt = "Edição · ", role = "tabitem" } },

@@ -18,12 +18,12 @@ do = "Write “Counted in H.264”"
 type = "Counted in H.264"
 until = [
     { field = { name = "Search or go to…", role = "edit" }, is = "Counted in H.264" },
-    { shows = { name = "Counted in H.264", role = "text" } },
+    { shows = { name = "Counted in H.264", within = { within = { role = "list" }, role = "listitem", nth = 1 }, role = "text" } },
 ]
 
 [[journey.step]]
-do = "Open “Counted in H.264”"
-click = { name = "Counted in H.264", role = "text" }
+do = "Open “Counted in H.264”, the first of the list"
+click = { name = "Counted in H.264", within = { within = { role = "list" }, role = "listitem", nth = 1 }, role = "text" }
 until = [
     { hides = { name = "Search or go to…", role = "edit" } },
     { shows = { starts = "Edit · ", pt = "Edição · ", role = "tabitem" } },
@@ -164,12 +164,12 @@ do = "Write “Counted in HEVC”"
 type = "Counted in HEVC"
 until = [
     { field = { name = "Search or go to…", role = "edit" }, is = "Counted in HEVC" },
-    { shows = { name = "Counted in HEVC", role = "text" } },
+    { shows = { name = "Counted in HEVC", within = { within = { role = "list" }, role = "listitem", nth = 1 }, role = "text" } },
 ]
 
 [[journey.step]]
-do = "Open “Counted in HEVC”"
-click = { name = "Counted in HEVC", role = "text" }
+do = "Open “Counted in HEVC”, the first of the list"
+click = { name = "Counted in HEVC", within = { within = { role = "list" }, role = "listitem", nth = 1 }, role = "text" }
 until = [
     { hides = { name = "Search or go to…", role = "edit" } },
     { shows = { starts = "Edit · ", pt = "Edição · ", role = "tabitem" } },
@@ -310,12 +310,12 @@ do = "Write “Counted in VP9, uneven”"
 type = "Counted in VP9, uneven"
 until = [
     { field = { name = "Search or go to…", role = "edit" }, is = "Counted in VP9, uneven" },
-    { shows = { name = "Counted in VP9, uneven frames", role = "text" } },
+    { shows = { name = "Counted in VP9, uneven frames", within = { within = { role = "list" }, role = "listitem", nth = 1 }, role = "text" } },
 ]
 
 [[journey.step]]
-do = "Open “Counted in VP9, uneven frames”"
-click = { name = "Counted in VP9, uneven frames", role = "text" }
+do = "Open “Counted in VP9, uneven frames”, the first of the list"
+click = { name = "Counted in VP9, uneven frames", within = { within = { role = "list" }, role = "listitem", nth = 1 }, role = "text" }
 until = [
     { hides = { name = "Search or go to…", role = "edit" } },
     { shows = { starts = "Edit · ", pt = "Edição · ", role = "tabitem" } },
@@ -456,12 +456,12 @@ do = "Write “Counted, sound startin”"
 type = "Counted, sound startin"
 until = [
     { field = { name = "Search or go to…", role = "edit" }, is = "Counted, sound startin" },
-    { shows = { name = "Counted, sound starting late", role = "text" } },
+    { shows = { name = "Counted, sound starting late", within = { within = { role = "list" }, role = "listitem", nth = 1 }, role = "text" } },
 ]
 
 [[journey.step]]
-do = "Open “Counted, sound starting late”"
-click = { name = "Counted, sound starting late", role = "text" }
+do = "Open “Counted, sound starting late”, the first of the list"
+click = { name = "Counted, sound starting late", within = { within = { role = "list" }, role = "listitem", nth = 1 }, role = "text" }
 until = [
     { hides = { name = "Search or go to…", role = "edit" } },
     { shows = { starts = "Edit · ", pt = "Edição · ", role = "tabitem" } },

@@ -22,12 +22,12 @@ do = "Write “The night the dish hea”"
 type = "The night the dish hea"
 until = [
     { field = { name = "Search or go to…", role = "edit" }, is = "The night the dish hea" },
-    { shows = { name = "The night the dish heard it again", role = "text" } },
+    { shows = { name = "The night the dish heard it again", within = { within = { role = "list" }, role = "listitem", nth = 1 }, role = "text" } },
 ]
 
 [[journey.step]]
-do = "Open “The night the dish heard it again”"
-click = { name = "The night the dish heard it again", role = "text" }
+do = "Open “The night the dish heard it again”, the first of the list"
+click = { name = "The night the dish heard it again", within = { within = { role = "list" }, role = "listitem", nth = 1 }, role = "text" }
 until = [
     { hides = { name = "Search or go to…", role = "edit" } },
     { shows = { starts = "Edit · ", pt = "Edição · ", role = "tabitem" } },
@@ -48,7 +48,10 @@ harness = ["wait", "1"]
 [[journey.step]]
 do = "Wait for its light copies"
 within = 90
-until = [{ hides = { starts = "Light copies ", pt = "Cópias leves ", role = "button" } }]
+until = [
+    { hides = { starts = "Light copies ", pt = "Cópias leves ", role = "button" } },
+    { query = "SELECT count(*) FROM job WHERE state IN ('queued','running')", is = "0" },
+]
 
 [[journey.step]]
 do = "Look at the cut"
@@ -109,7 +112,10 @@ harness = ["wait", "1"]
 [[journey.step]]
 do = "Wait for its light copies"
 within = 90
-until = [{ hides = { starts = "Light copies ", pt = "Cópias leves ", role = "button" } }]
+until = [
+    { hides = { starts = "Light copies ", pt = "Cópias leves ", role = "button" } },
+    { query = "SELECT count(*) FROM job WHERE state IN ('queued','running')", is = "0" },
+]
 
 [[journey.step]]
 do = "Play the words from before the highlight"
@@ -153,12 +159,12 @@ do = "Write “The night the dish hea”"
 type = "The night the dish hea"
 until = [
     { field = { name = "Search or go to…", role = "edit" }, is = "The night the dish hea" },
-    { shows = { name = "The night the dish heard it again", role = "text" } },
+    { shows = { name = "The night the dish heard it again", within = { within = { role = "list" }, role = "listitem", nth = 1 }, role = "text" } },
 ]
 
 [[journey.step]]
-do = "Open “The night the dish heard it again”"
-click = { name = "The night the dish heard it again", role = "text" }
+do = "Open “The night the dish heard it again”, the first of the list"
+click = { name = "The night the dish heard it again", within = { within = { role = "list" }, role = "listitem", nth = 1 }, role = "text" }
 until = [
     { hides = { name = "Search or go to…", role = "edit" } },
     { shows = { starts = "Edit · ", pt = "Edição · ", role = "tabitem" } },
@@ -179,7 +185,10 @@ harness = ["wait", "1"]
 [[journey.step]]
 do = "Wait for its light copies"
 within = 90
-until = [{ hides = { starts = "Light copies ", pt = "Cópias leves ", role = "button" } }]
+until = [
+    { hides = { starts = "Light copies ", pt = "Cópias leves ", role = "button" } },
+    { query = "SELECT count(*) FROM job WHERE state IN ('queued','running')", is = "0" },
+]
 
 [[journey.step]]
 do = "Look at the cut"

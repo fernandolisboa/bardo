@@ -19,12 +19,12 @@ do = "Write “The walk to the dish”"
 type = "The walk to the dish"
 until = [
     { field = { name = "Search or go to…", role = "edit" }, is = "The walk to the dish" },
-    { shows = { name = "The walk to the dish", role = "text" } },
+    { shows = { name = "The walk to the dish", within = { within = { role = "list" }, role = "listitem", nth = 1 }, role = "text" } },
 ]
 
 [[journey.step]]
-do = "Open “The walk to the dish”"
-click = { name = "The walk to the dish", role = "text" }
+do = "Open “The walk to the dish”, the first of the list"
+click = { name = "The walk to the dish", within = { within = { role = "list" }, role = "listitem", nth = 1 }, role = "text" }
 until = [
     { hides = { name = "Search or go to…", role = "edit" } },
     { shows = { starts = "Edit · ", pt = "Edição · ", role = "tabitem" } },
@@ -63,12 +63,12 @@ do = "Write “The night the dish hea”"
 type = "The night the dish hea"
 until = [
     { field = { name = "Search or go to…", role = "edit" }, is = "The night the dish hea" },
-    { shows = { name = "The night the dish heard it again", role = "text" } },
+    { shows = { name = "The night the dish heard it again", within = { within = { role = "list" }, role = "listitem", nth = 1 }, role = "text" } },
 ]
 
 [[journey.step]]
-do = "Open “The night the dish heard it again”"
-click = { name = "The night the dish heard it again", role = "text" }
+do = "Open “The night the dish heard it again”, the first of the list"
+click = { name = "The night the dish heard it again", within = { within = { role = "list" }, role = "listitem", nth = 1 }, role = "text" }
 until = [
     { hides = { name = "Search or go to…", role = "edit" } },
     { shows = { starts = "Edit · ", pt = "Edição · ", role = "tabitem" } },
@@ -83,9 +83,16 @@ until = [
 ]
 
 [[journey.step]]
+do = "Let the preview get ready"
+harness = ["wait", "1"]
+
+[[journey.step]]
 do = "Wait for its light copies"
 within = 90
-until = [{ hides = { starts = "Light copies ", pt = "Cópias leves ", role = "button" } }]
+until = [
+    { hides = { starts = "Light copies ", pt = "Cópias leves ", role = "button" } },
+    { query = "SELECT count(*) FROM job WHERE state IN ('queued','running')", is = "0" },
+]
 
 [[journey.step]]
 do = "Roll the panel"
@@ -112,7 +119,10 @@ harness = ["wait", "1"]
 [[journey.step]]
 do = "Wait for its light copies"
 within = 90
-until = [{ hides = { starts = "Light copies ", pt = "Cópias leves ", role = "button" } }]
+until = [
+    { hides = { starts = "Light copies ", pt = "Cópias leves ", role = "button" } },
+    { query = "SELECT count(*) FROM job WHERE state IN ('queued','running')", is = "0" },
+]
 
 [[journey.step]]
 do = "Play the line and then the start"
@@ -155,12 +165,12 @@ do = "Write “The night the dish hea”"
 type = "The night the dish hea"
 until = [
     { field = { name = "Search or go to…", role = "edit" }, is = "The night the dish hea" },
-    { shows = { name = "The night the dish heard it again", role = "text" } },
+    { shows = { name = "The night the dish heard it again", within = { within = { role = "list" }, role = "listitem", nth = 1 }, role = "text" } },
 ]
 
 [[journey.step]]
-do = "Open “The night the dish heard it again”"
-click = { name = "The night the dish heard it again", role = "text" }
+do = "Open “The night the dish heard it again”, the first of the list"
+click = { name = "The night the dish heard it again", within = { within = { role = "list" }, role = "listitem", nth = 1 }, role = "text" }
 until = [
     { hides = { name = "Search or go to…", role = "edit" } },
     { shows = { starts = "Edit · ", pt = "Edição · ", role = "tabitem" } },
@@ -422,12 +432,12 @@ do = "Write “The night the dish hea”"
 type = "The night the dish hea"
 until = [
     { field = { name = "Search or go to…", role = "edit" }, is = "The night the dish hea" },
-    { shows = { name = "The night the dish heard it again", role = "text" } },
+    { shows = { name = "The night the dish heard it again", within = { within = { role = "list" }, role = "listitem", nth = 1 }, role = "text" } },
 ]
 
 [[journey.step]]
-do = "Open “The night the dish heard it again”"
-click = { name = "The night the dish heard it again", role = "text" }
+do = "Open “The night the dish heard it again”, the first of the list"
+click = { name = "The night the dish heard it again", within = { within = { role = "list" }, role = "listitem", nth = 1 }, role = "text" }
 until = [
     { hides = { name = "Search or go to…", role = "edit" } },
     { shows = { starts = "Edit · ", pt = "Edição · ", role = "tabitem" } },

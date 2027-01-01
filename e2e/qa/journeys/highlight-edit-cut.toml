@@ -18,12 +18,12 @@ do = "Write “Counted in H.264”"
 type = "Counted in H.264"
 until = [
     { field = { name = "Search or go to…", role = "edit" }, is = "Counted in H.264" },
-    { shows = { name = "Counted in H.264", role = "text" } },
+    { shows = { name = "Counted in H.264", within = { within = { role = "list" }, role = "listitem", nth = 1 }, role = "text" } },
 ]
 
 [[journey.step]]
-do = "Open “Counted in H.264”"
-click = { name = "Counted in H.264", role = "text" }
+do = "Open “Counted in H.264”, the first of the list"
+click = { name = "Counted in H.264", within = { within = { role = "list" }, role = "listitem", nth = 1 }, role = "text" }
 until = [
     { hides = { name = "Search or go to…", role = "edit" } },
     { shows = { starts = "Edit · ", pt = "Edição · ", role = "tabitem" } },
@@ -291,12 +291,12 @@ do = "Write “Counted in H.264”"
 type = "Counted in H.264"
 until = [
     { field = { name = "Search or go to…", role = "edit" }, is = "Counted in H.264" },
-    { shows = { name = "Counted in H.264", role = "text" } },
+    { shows = { name = "Counted in H.264", within = { within = { role = "list" }, role = "listitem", nth = 1 }, role = "text" } },
 ]
 
 [[journey.step]]
-do = "Open “Counted in H.264”"
-click = { name = "Counted in H.264", role = "text" }
+do = "Open “Counted in H.264”, the first of the list"
+click = { name = "Counted in H.264", within = { within = { role = "list" }, role = "listitem", nth = 1 }, role = "text" }
 until = [
     { hides = { name = "Search or go to…", role = "edit" } },
     { shows = { starts = "Edit · ", pt = "Edição · ", role = "tabitem" } },

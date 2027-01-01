@@ -196,12 +196,12 @@ do = "Write “The coffee went cold”"
 type = "The coffee went cold"
 until = [
     { field = { name = "Search or go to…", role = "edit" }, is = "The coffee went cold" },
-    { shows = { name = "The coffee went cold", role = "text" } },
+    { shows = { name = "The coffee went cold", within = { within = { role = "list" }, role = "listitem", nth = 1 }, role = "text" } },
 ]
 
 [[journey.step]]
-do = "Open “The coffee went cold”"
-click = { name = "The coffee went cold", role = "text" }
+do = "Open “The coffee went cold”, the first of the list"
+click = { name = "The coffee went cold", within = { within = { role = "list" }, role = "listitem", nth = 1 }, role = "text" }
 until = [
     { hides = { name = "Search or go to…", role = "edit" } },
     { shows = { starts = "Edit · ", pt = "Edição · ", role = "tabitem" } },
@@ -255,12 +255,12 @@ do = "Write “Tea and one good chair”"
 type = "Tea and one good chair"
 until = [
     { field = { name = "Search or go to…", role = "edit" }, is = "Tea and one good chair" },
-    { shows = { name = "Tea and one good chair", role = "text" } },
+    { shows = { name = "Tea and one good chair", within = { within = { role = "list" }, role = "listitem", nth = 1 }, role = "text" } },
 ]
 
 [[journey.step]]
-do = "Open “Tea and one good chair”"
-click = { name = "Tea and one good chair", role = "text" }
+do = "Open “Tea and one good chair”, the first of the list"
+click = { name = "Tea and one good chair", within = { within = { role = "list" }, role = "listitem", nth = 1 }, role = "text" }
 until = [
     { hides = { name = "Search or go to…", role = "edit" } },
     { shows = { starts = "Edit · ", pt = "Edição · ", role = "tabitem" } },

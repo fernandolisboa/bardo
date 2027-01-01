@@ -267,6 +267,11 @@ harness = ["wait", "1"]
 evidence = [{ check = "Q713.06" }]
 
 [[journey.step]]
+do = "Roll to the foot of the form"
+only_the_picture = "the form rolls"
+wheel = { over = { role = "window", at = [0.6, 0.5] }, notches = -30 }
+
+[[journey.step]]
 do = "Make it"
 click = { name = "Make 1 video", pt = "Criar 1 vídeo", role = "button" }
 within = 120
@@ -290,12 +295,12 @@ do = "Write “Written down twice”"
 type = "Written down twice"
 until = [
     { field = { name = "Search or go to…", role = "edit" }, is = "Written down twice" },
-    { shows = { name = "Written down twice", role = "text" } },
+    { shows = { name = "Written down twice", within = { within = { role = "list" }, role = "listitem", nth = 1 }, role = "text" } },
 ]
 
 [[journey.step]]
-do = "Open “Written down twice”"
-click = { name = "Written down twice", role = "text" }
+do = "Open “Written down twice”, the first of the list"
+click = { name = "Written down twice", within = { within = { role = "list" }, role = "listitem", nth = 1 }, role = "text" }
 until = [
     { hides = { name = "Search or go to…", role = "edit" } },
     { shows = { starts = "Edit · ", pt = "Edição · ", role = "tabitem" } },
@@ -320,7 +325,10 @@ harness = ["wait", "1"]
 [[journey.step]]
 do = "Wait for its light copies"
 within = 90
-until = [{ hides = { starts = "Light copies ", pt = "Cópias leves ", role = "button" } }]
+until = [
+    { hides = { starts = "Light copies ", pt = "Cópias leves ", role = "button" } },
+    { query = "SELECT count(*) FROM job WHERE state IN ('queued','running')", is = "0" },
+]
 
 [[journey.step]]
 do = "Play its start"
@@ -395,6 +403,11 @@ harness = ["wait", "1"]
 evidence = [{ check = "Q713.06" }]
 
 [[journey.step]]
+do = "Roll to the foot of the form"
+only_the_picture = "the form rolls"
+wheel = { over = { role = "window", at = [0.6, 0.5] }, notches = -30 }
+
+[[journey.step]]
 do = "Make it"
 click = { name = "Make 1 video", pt = "Criar 1 vídeo", role = "button" }
 within = 120
@@ -420,12 +433,12 @@ do = "Write “Written down twice”"
 type = "Written down twice"
 until = [
     { field = { name = "Search or go to…", role = "edit" }, is = "Written down twice" },
-    { shows = { name = "Written down twice", role = "text" } },
+    { shows = { name = "Written down twice", within = { within = { role = "list" }, role = "listitem", nth = 1 }, role = "text" } },
 ]
 
 [[journey.step]]
-do = "Open “Written down twice”"
-click = { name = "Written down twice", role = "text" }
+do = "Open “Written down twice”, the first of the list"
+click = { name = "Written down twice", within = { within = { role = "list" }, role = "listitem", nth = 1 }, role = "text" }
 until = [
     { hides = { name = "Search or go to…", role = "edit" } },
     { shows = { starts = "Edit · ", pt = "Edição · ", role = "tabitem" } },
@@ -466,12 +479,12 @@ do = "Write “Like rain on a tin roo”"
 type = "Like rain on a tin roo"
 until = [
     { field = { name = "Search or go to…", role = "edit" }, is = "Like rain on a tin roo" },
-    { shows = { name = "Like rain on a tin roof", role = "text" } },
+    { shows = { name = "Like rain on a tin roof", within = { within = { role = "list" }, role = "listitem", nth = 1 }, role = "text" } },
 ]
 
 [[journey.step]]
-do = "Open “Like rain on a tin roof”"
-click = { name = "Like rain on a tin roof", role = "text" }
+do = "Open “Like rain on a tin roof”, the first of the list"
+click = { name = "Like rain on a tin roof", within = { within = { role = "list" }, role = "listitem", nth = 1 }, role = "text" }
 until = [
     { hides = { name = "Search or go to…", role = "edit" } },
     { shows = { starts = "Edit · ", pt = "Edição · ", role = "tabitem" } },

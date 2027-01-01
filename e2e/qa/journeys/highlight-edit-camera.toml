@@ -18,12 +18,12 @@ do = "Write “A lesson with its came”"
 type = "A lesson with its came"
 until = [
     { field = { name = "Search or go to…", role = "edit" }, is = "A lesson with its came" },
-    { shows = { name = "A lesson with its camera", role = "text" } },
+    { shows = { name = "A lesson with its camera", within = { within = { role = "list" }, role = "listitem", nth = 1 }, role = "text" } },
 ]
 
 [[journey.step]]
-do = "Open “A lesson with its camera”"
-click = { name = "A lesson with its camera", role = "text" }
+do = "Open “A lesson with its camera”, the first of the list"
+click = { name = "A lesson with its camera", within = { within = { role = "list" }, role = "listitem", nth = 1 }, role = "text" }
 until = [
     { hides = { name = "Search or go to…", role = "edit" } },
     { shows = { starts = "Edit · ", pt = "Edição · ", role = "tabitem" } },
@@ -59,12 +59,12 @@ do = "Write “A lesson with its came”"
 type = "A lesson with its came"
 until = [
     { field = { name = "Search or go to…", role = "edit" }, is = "A lesson with its came" },
-    { shows = { name = "A lesson with its camera", role = "text" } },
+    { shows = { name = "A lesson with its camera", within = { within = { role = "list" }, role = "listitem", nth = 1 }, role = "text" } },
 ]
 
 [[journey.step]]
-do = "Open “A lesson with its camera”"
-click = { name = "A lesson with its camera", role = "text" }
+do = "Open “A lesson with its camera”, the first of the list"
+click = { name = "A lesson with its camera", within = { within = { role = "list" }, role = "listitem", nth = 1 }, role = "text" }
 until = [
     { hides = { name = "Search or go to…", role = "edit" } },
     { shows = { starts = "Edit · ", pt = "Edição · ", role = "tabitem" } },
@@ -172,12 +172,12 @@ do = "Write “A lesson framed in whi”"
 type = "A lesson framed in whi"
 until = [
     { field = { name = "Search or go to…", role = "edit" }, is = "A lesson framed in whi" },
-    { shows = { name = "A lesson framed in white", role = "text" } },
+    { shows = { name = "A lesson framed in white", within = { within = { role = "list" }, role = "listitem", nth = 1 }, role = "text" } },
 ]
 
 [[journey.step]]
-do = "Open “A lesson framed in white”"
-click = { name = "A lesson framed in white", role = "text" }
+do = "Open “A lesson framed in white”, the first of the list"
+click = { name = "A lesson framed in white", within = { within = { role = "list" }, role = "listitem", nth = 1 }, role = "text" }
 until = [
     { hides = { name = "Search or go to…", role = "edit" } },
     { shows = { starts = "Edit · ", pt = "Edição · ", role = "tabitem" } },
@@ -213,12 +213,12 @@ do = "Write “A lesson framed in whi”"
 type = "A lesson framed in whi"
 until = [
     { field = { name = "Search or go to…", role = "edit" }, is = "A lesson framed in whi" },
-    { shows = { name = "A lesson framed in white", role = "text" } },
+    { shows = { name = "A lesson framed in white", within = { within = { role = "list" }, role = "listitem", nth = 1 }, role = "text" } },
 ]
 
 [[journey.step]]
-do = "Open “A lesson framed in white”"
-click = { name = "A lesson framed in white", role = "text" }
+do = "Open “A lesson framed in white”, the first of the list"
+click = { name = "A lesson framed in white", within = { within = { role = "list" }, role = "listitem", nth = 1 }, role = "text" }
 until = [
     { hides = { name = "Search or go to…", role = "edit" } },
     { shows = { starts = "Edit · ", pt = "Edição · ", role = "tabitem" } },
@@ -326,12 +326,12 @@ do = "Write “A lesson whose camera ”"
 type = "A lesson whose camera "
 until = [
     { field = { name = "Search or go to…", role = "edit" }, is = "A lesson whose camera " },
-    { shows = { name = "A lesson whose camera hides", role = "text" } },
+    { shows = { name = "A lesson whose camera hides", within = { within = { role = "list" }, role = "listitem", nth = 1 }, role = "text" } },
 ]
 
 [[journey.step]]
-do = "Open “A lesson whose camera hides”"
-click = { name = "A lesson whose camera hides", role = "text" }
+do = "Open “A lesson whose camera hides”, the first of the list"
+click = { name = "A lesson whose camera hides", within = { within = { role = "list" }, role = "listitem", nth = 1 }, role = "text" }
 until = [
     { hides = { name = "Search or go to…", role = "edit" } },
     { shows = { starts = "Edit · ", pt = "Edição · ", role = "tabitem" } },
@@ -367,12 +367,12 @@ do = "Write “A lesson whose camera ”"
 type = "A lesson whose camera "
 until = [
     { field = { name = "Search or go to…", role = "edit" }, is = "A lesson whose camera " },
-    { shows = { name = "A lesson whose camera hides", role = "text" } },
+    { shows = { name = "A lesson whose camera hides", within = { within = { role = "list" }, role = "listitem", nth = 1 }, role = "text" } },
 ]
 
 [[journey.step]]
-do = "Open “A lesson whose camera hides”"
-click = { name = "A lesson whose camera hides", role = "text" }
+do = "Open “A lesson whose camera hides”, the first of the list"
+click = { name = "A lesson whose camera hides", within = { within = { role = "list" }, role = "listitem", nth = 1 }, role = "text" }
 until = [
     { hides = { name = "Search or go to…", role = "edit" } },
     { shows = { starts = "Edit · ", pt = "Edição · ", role = "tabitem" } },
@@ -458,7 +458,10 @@ harness = ["wait", "1"]
 [[journey.step]]
 do = "Wait for its light copies"
 within = 90
-until = [{ hides = { starts = "Light copies ", pt = "Cópias leves ", role = "button" } }]
+until = [
+    { hides = { starts = "Light copies ", pt = "Cópias leves ", role = "button" } },
+    { query = "SELECT count(*) FROM job WHERE state IN ('queued','running')", is = "0" },
+]
 
 [[journey.step]]
 do = "Play the whole shot"

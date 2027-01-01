@@ -110,6 +110,8 @@ Reviewers get `qa-evidence`: nothing in it, names included, says what the harnes
 - A run fails too when nothing asked for one of its recordings, unless a condition says `asked` with `times = 0`: a step that asks for one belongs in every look its file runs in.
 
 - Typing is not instant: the list under a field follows letter by letter, and what a step waits for may hold before the last one. Wait for the field too (`{ field = …, is = "the whole text" }`), or the next step acts on a list that still moves.
+- To open a video from the search, wait for its title in the first row (`within = { within = { role = "list" }, role = "listitem", nth = 1 }`) and click it there: the page behind may show the same title, and the guide's rows come before the video's. Not Enter, which runs the row under the pointer once the pointer moves over the list, and the player moves it.
+- A list that grows, or a notice that goes when a job ends, moves the buttons below it: wait a second (`harness = ["wait", "1"]`) before the click.
 - Windows plays a release build: what only a development copy offers (*3D scenes* in Settings and in the Guide, until the installed Bardo offers them) is not there, although the local player, a debug build, shows it.
 - A theme of high contrast or of the terminal brings its own accent, so *Accent* is not in the Appearance panel; Caderno folds the channel of a video's header into “+11”, its narrow window has a menu in place of the rail, and it opens a scene in the list, not beside it. Say `not_in` or `only_in` where a step meets one.
 - A file's recordings have to be asked for in every look its journeys run in: paid journeys go in a file with no `look` evidence, and `every_look = false` where no look changes their result.
