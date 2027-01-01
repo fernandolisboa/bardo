@@ -108,6 +108,14 @@ press = "enter"
 until = [{ hides = { name = "Search or go to…", role = "edit" } }]
 
 [[journey.step]]
+do = "Go to scene 1"
+click = { starts = "1 · A satellite", pt = "1 · A satellite", role = "listitem" }
+until = [
+    { chosen = { starts = "1 · A satellite", pt = "1 · A satellite", role = "listitem" } },
+    { shows = { name = "Change this picture", pt = "Mudar esta imagem", role = "button" } },
+]
+
+[[journey.step]]
 do = "Change this picture"
 click = { name = "Change this picture", pt = "Mudar esta imagem", role = "button" }
 until = [{ shows = { name = "e.g. make the cup on the table white", pt = "ex.: deixe a xícara da mesa branca", role = "edit" } }]
