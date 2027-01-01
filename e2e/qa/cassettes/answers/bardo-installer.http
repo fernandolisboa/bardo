@@ -1,0 +1,4 @@
+HTTP/1.1 200 OK
+content-type: application/octet-stream
+
+A stand-in for Bardo's installer. It is no program, and no journey runs it.

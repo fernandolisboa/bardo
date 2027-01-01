@@ -535,14 +535,18 @@ class Player:
             pass
 
     def act(self, step):
+        off = step.get("away") or (0, 0)
         if step.get("click"):
-            self.press_at(self.reach(step["click"]))
+            x, y = self.reach(step["click"])
+            self.press_at((x + off[0], y + off[1]))
         elif step.get("double_click"):
             self.press_at(self.reach(step["double_click"]), times=2)
         elif step.get("right_click"):
             self.press_at(self.reach(step["right_click"]), button=3)
         elif step.get("hover"):
-            self.point(*self.reach(step["hover"]))
+            x, y = self.reach(step["hover"])
+            self.point(x + off[0], y + off[1])
+            time.sleep(0.8)  # a tooltip comes half a second after the pointer
         elif step.get("drag"):
             x, y = self.reach(step["drag"]["from"])
             to = self.reach(step["drag"]["to"]) if step["drag"].get("to") else (x + step["drag"]["by"][0], y + step["drag"]["by"][1])

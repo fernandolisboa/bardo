@@ -171,6 +171,39 @@ path = "/repos/fernandolisboa/bardo/releases/latest"
 answer = "crates/ai/tests/fixtures/github-releases/latest.http"
 
 [[cassette]]
+id = "bardo-release-next"
+call = "A release of Bardo newer than any under test, with long notes"
+origin = "written"
+capture = false
+why_not_captured = "no such release is published"
+
+[[cassette.step]]
+method = "GET"
+host = "api.github.com"
+path = "/repos/fernandolisboa/bardo/releases/latest"
+answer = "e2e/qa/cassettes/answers/bardo-release-next.json"
+
+[[cassette]]
+id = "bardo-update-download"
+call = "Its installer: the checksum, then the file, which is no program"
+origin = "written"
+capture = false
+why_not_captured = "no such release is published"
+
+[[cassette.step]]
+method = "GET"
+host = "github.com"
+path = "/fernandolisboa/bardo/releases/download/v99.0.0/Bardo-Setup-99.0.0-x64.exe.sha256"
+answer = "e2e/qa/cassettes/answers/bardo-installer-checksum.http"
+
+[[cassette.step]]
+method = "GET"
+host = "github.com"
+path = "/fernandolisboa/bardo/releases/download/v99.0.0/Bardo-Setup-99.0.0-x64.exe"
+answer = "e2e/qa/cassettes/answers/bardo-installer.http"
+wait_ms = 9000
+
+[[cassette]]
 id = "bardo-release-none"
 call = "No release of Bardo to offer"
 origin = "captured"

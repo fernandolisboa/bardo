@@ -499,10 +499,16 @@ sealed class Player(Run run, Stage stage, string evidenceTo, string harnessTo)
                 note = $"under the pointer: {under.Type} “{under.Name}”";
             return OnScreen(spot);
         }
-        if (step.Click is { } click) Hand.Click(At(click));
+        Point Off(Point at) => step.Away is { } away ? new(at.X + (int)(away[0] * scale), at.Y + (int)(away[1] * scale)) : at;
+        if (step.Click is { } click) Hand.Click(Off(At(click)));
         else if (step.DoubleClick is { } twice) Hand.Click(At(twice), times: 2);
         else if (step.RightClick is { } right) Hand.Click(At(right), right: true);
-        else if (step.Hover is { } hover) Hand.Move(At(hover));
+        else if (step.Hover is { } hover)
+        {
+            Hand.Move(Off(At(hover)));
+            // A tooltip comes half a second after the pointer, the highlight at once.
+            Thread.Sleep(800);
+        }
         else if (step.Drag is { } drag)
         {
             var from = At(drag.From);

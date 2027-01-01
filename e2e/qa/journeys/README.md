@@ -44,6 +44,7 @@ At most one action, then what it brings about:
 | Action | |
 | --- | --- |
 | `click`, `double_click`, `right_click`, `hover` | A target (below). |
+| `away = [x, y]`, beside a `click` or a `hover` | So far from the middle of the target, right and down: for what is not in the tree, as a link inside a text of the Guide. Only where one look runs, since the text moves with each. |
 | `fill = { field, text }` | Clicks the field and replaces what it holds. |
 | `type`, `press` | Text for what has the keyboard; keys (`ctrl+k`, `shift+tab`, `f1`). |
 | `places` | Keys by where they are on the keyboard (scan codes: `["27", "shift+28", "altgr+03"]`), for a layout. |
@@ -117,7 +118,7 @@ Reviewers get `qa-evidence`: nothing in it, names included, says what the harnes
 - *Ideas*, *Highlights*, *Guide* and *Settings* can name two tabs or rows once open: `nth = 1` is the navigation's.
 - The search leaves out the place on screen, and its tree holds only the rows in sight.
 - A text typed is not translated. Where a step types what pt-BR says otherwise, write it twice, with `not_in` and `only_in = ["pt-BR"]`.
-- Links inside a text of the Guide are not in the tree. The card they open is reached from an answer of Ask Bardo, whose *Show me* is a button (`ask-paid.toml`).
+- Links inside a text of the Guide are not in the tree (`away` reaches one). The card they open is reached from an answer of Ask Bardo, whose *Show me* is a button (`ask-paid.toml`).
 - F1 opens the Guide and closes the Ask panel; it does not close the Guide. *Videos* in the navigation goes back to the video that was open, not to the list: `All videos` in its header does.
 - *More actions* names one button per row: `nth = 1` is the header's. Its menu, a select and a switcher close with Esc, and the Jobs panel stays open over what comes after.
 - The notices of a video open with *See all*, or *Details* when there is one alone.

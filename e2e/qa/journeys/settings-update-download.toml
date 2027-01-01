@@ -1,0 +1,67 @@
+about = "An update downloaded from its popup, followed in About and reviewed, never installed"
+seed = "showcase"
+window = { width = 1260, height = 780 }
+cassettes = ["bardo-release-next", "bardo-update-download"]
+every_look = false
+environment = { BARDO_INSTALLATION = "installer" }
+
+[[journey]]
+id = "settings-update-download"
+about = "Downloads the update, follows it in About and opens the review"
+
+[[journey.step]]
+do = "Open Videos"
+click = { name = "Videos", role = "tabitem" }
+until = [{ chosen = { name = "Videos", role = "tabitem" } }]
+
+[[journey.step]]
+do = "See what is new"
+click = { name = "See what's new", role = "button" }
+until = [{ shows = { name = "Download", role = "button" } }]
+
+[[journey.step]]
+do = "Download it"
+click = { name = "Download", role = "button" }
+until = [{ hides = { name = "Download", role = "button" } }]
+evidence = [{ check = "S12.260" }]
+
+[[journey.step]]
+do = "Point at the button to About"
+hover = { name = "Open in Settings › About", role = "button" }
+only_the_picture = "a tooltip is a picture"
+evidence = [{ check = "S12.261" }]
+
+[[journey.step]]
+do = "Open About"
+click = { name = "Open in Settings › About", role = "button" }
+until = [{ chosen = { name = "About", role = "listitem" } }]
+evidence = [{ check = "S12.261" }]
+
+[[journey.step]]
+do = "Look at its download"
+hover = { name = "Cancel", role = "button" }
+only_the_picture = "it rolls into view"
+evidence = [{ check = "S12.260" }]
+
+[[journey.step]]
+do = "Wait for the whole file"
+until = [{ shows = { name = "Install…", role = "button" } }]
+within = 30
+evidence = [{ check = "S12.260" }]
+
+[[journey.step]]
+do = "Go back to the popup"
+click = { name = "See what's new", role = "button" }
+until = [{ shows = { name = "Install…", nth = 2, role = "button" } }]
+evidence = [{ check = "S12.260" }]
+
+[[journey.step]]
+do = "Review the install"
+click = { name = "Install…", nth = 2, role = "button" }
+until = [{ shows = { name = "Install and restart", role = "button" } }]
+evidence = [{ check = "S12.260" }]
+
+[[journey.step]]
+do = "Leave it for later"
+click = { name = "Cancel", role = "button" }
+until = [{ hides = { name = "Install and restart", role = "button" } }]

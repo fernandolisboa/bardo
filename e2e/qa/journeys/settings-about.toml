@@ -1,0 +1,100 @@
+about = "About and This project: updates, the policy, YouTube's data, and a test job followed in Jobs"
+seed = "showcase"
+window = { width = 1260, height = 780 }
+prepare = [["save-keys"]]
+cassettes = ["github-releases"]
+every_look = false
+
+[[journey]]
+id = "settings-about-groups"
+about = "Reads This project, Storage and About, and opens the forms they have"
+
+[[journey.step]]
+do = "Open Settings"
+click = { name = "Settings", nth = 1, role = "tabitem" }
+until = [{ chosen = { name = "Settings", nth = 1, role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open This project"
+click = { name = "This project", role = "listitem" }
+until = [{ chosen = { name = "This project", role = "listitem" } }]
+evidence = [{ check = "S12.764" }]
+
+[[journey.step]]
+do = "Open the key with a budget"
+click = { name = "Change: Claude", role = "button" }
+until = [{ shows = { name = "Remove budget", role = "button" } }]
+evidence = [{ check = "S12.764" }]
+
+[[journey.step]]
+do = "Point at what the budget is"
+hover = { name = "About: Monthly budget for this key", role = "button" }
+only_the_picture = "a tooltip is a picture"
+evidence = [{ check = "S12.764" }]
+
+[[journey.step]]
+do = "Open Storage"
+click = { name = "Storage", role = "listitem" }
+until = [{ chosen = { name = "Storage", role = "listitem" } }]
+evidence = [{ check = "S12.764" }]
+
+[[journey.step]]
+do = "Open About"
+click = { name = "About", role = "listitem" }
+until = [{ chosen = { name = "About", role = "listitem" } }]
+evidence = [{ check = "S12.764" }]
+
+[[journey.step]]
+do = "Check for updates"
+click = { name = "Check now", role = "button" }
+only_the_picture = "the answer is a text beside the button"
+evidence = [{ check = "S12.764" }]
+
+[[journey.step]]
+do = "Ask to delete YouTube's data"
+click = { name = "Delete YouTube data…", role = "button" }
+until = [{ shows = { name = "Delete now", role = "button" } }]
+evidence = [{ check = "S12.764" }]
+
+[[journey.step]]
+do = "Keep it"
+click = { name = "Keep", role = "button" }
+until = [{ hides = { name = "Delete now", role = "button" } }]
+
+[[journey.step]]
+do = "Read the privacy policy"
+click = { name = "Read the privacy policy", role = "button" }
+until = [{ chosen = { name = "Guide", nth = 1, role = "tabitem" } }]
+evidence = [{ check = "S12.764" }]
+
+[[journey]]
+id = "settings-about-test-jobs"
+about = "Starts a test job, follows it in Jobs and starts one that fails"
+
+[[journey.step]]
+do = "Open Settings"
+click = { name = "Settings", nth = 1, role = "tabitem" }
+until = [{ chosen = { name = "Settings", nth = 1, role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open About"
+click = { name = "About", role = "listitem" }
+until = [{ chosen = { name = "About", role = "listitem" } }]
+
+[[journey.step]]
+do = "Go to its end"
+hover = { name = "Start failing test job", role = "button" }
+only_the_picture = "it rolls into view"
+evidence = [{ check = "Q880.01" }]
+
+[[journey.step]]
+do = "Start a test job"
+click = { name = "Start test job", role = "button" }
+until = [{ query = "SELECT state FROM job WHERE kind = 'demo' ORDER BY rowid DESC LIMIT 1", is = "running" }]
+evidence = [{ check = "Q880.01" }]
+
+[[journey.step]]
+do = "Wait for its end"
+until = [{ query = "SELECT state FROM job WHERE kind = 'demo' ORDER BY rowid DESC LIMIT 1", is = "done" }]
+within = 60
+evidence = [{ check = "Q880.01" }]

@@ -1,0 +1,117 @@
+about = "What a month of Costs adds up to: none, one or two providers, by project, and after a project is deleted"
+seed = "showcase"
+window = { width = 1260, height = 780 }
+prepare = [["save-keys"], ["set", "INSERT INTO cost_record (id, profile_id, provider, model, purpose, input_tokens, output_tokens, image_tokens, characters, basis, amount_micros, at) SELECT '00000000-0000-4000-8000-000000000001', profile_id, provider, model, purpose, 812, 2431, 0, 0, 'estimated', 3120000, strftime('%s', 'now', 'start of month', '-40 days') * 1000 FROM cost_record WHERE provider = 'claude' LIMIT 1"], ["set", "INSERT INTO cost_record (id, profile_id, provider, model, purpose, input_tokens, output_tokens, image_tokens, characters, basis, amount_micros, at) SELECT '00000000-0000-4000-8000-000000000002', profile_id, provider, model, purpose, 812, 2431, 0, 0, 'estimated', 3120000, strftime('%s', 'now', 'start of month', '-75 days') * 1000 FROM cost_record WHERE provider = 'claude' LIMIT 1"], ["set", "INSERT INTO cost_record (id, profile_id, provider, model, purpose, input_tokens, output_tokens, image_tokens, characters, basis, amount_micros, at) SELECT '00000000-0000-4000-8000-000000000003', profile_id, provider, model, purpose, 812, 2431, 0, 0, 'estimated', 3120000, strftime('%s', 'now', 'start of month', '-75 days') * 1000 FROM cost_record WHERE provider = 'gemini' LIMIT 1"]]
+every_look = false
+
+[[journey]]
+id = "costs-month-projects"
+about = "Reads the month by project and the months before"
+
+[[journey.step]]
+do = "Open Costs"
+click = { name = "Costs", role = "tabitem" }
+until = [{ chosen = { name = "Costs", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Filter by all projects"
+click = { name = "Project", role = "combobox" }
+until = [{ shows = { name = "Not for a project", role = "text" } }]
+
+[[journey.step]]
+do = "See every project"
+click = { name = "All projects", role = "text" }
+until = [{ hides = { name = "Not for a project", role = "text" } }]
+evidence = [{ check = "S12.152" }]
+
+[[journey.step]]
+do = "Look at a month with nothing spent"
+click = { name = "Previous month", role = "button" }
+until = [{ shows = { name = "Next month", role = "button" } }]
+evidence = [{ check = "Q966.02" }]
+
+[[journey.step]]
+do = "Look at one before, with one provider"
+click = { name = "Previous month", role = "button" }
+only_the_picture = "the month is a text"
+evidence = [{ check = "Q966.02" }]
+
+[[journey.step]]
+do = "Look at the one before that, with two"
+click = { name = "Previous month", role = "button" }
+only_the_picture = "the month is a text"
+evidence = [{ check = "Q966.02" }]
+
+[[journey]]
+id = "costs-month-deleted"
+about = "Deletes a project that spent, and forgets its name"
+
+[[journey.step]]
+do = "Open Costs"
+click = { name = "Costs", role = "tabitem" }
+until = [{ chosen = { name = "Costs", role = "tabitem" } }]
+evidence = [{ check = "S12.178" }]
+
+[[journey.step]]
+do = "Open the project switcher"
+click = { name = "Switch project", role = "button" }
+until = [{ shows = { name = "More actions", role = "button" } }]
+
+[[journey.step]]
+do = "Open the project's menu"
+click = { name = "More actions", role = "button" }
+until = [{ shows = { name = "Delete project…", role = "menuitem" } }]
+
+[[journey.step]]
+do = "Go to delete it"
+click = { name = "Delete project…", role = "menuitem" }
+until = [{ off = { name = "Delete", role = "button" } }]
+evidence = [{ check = "S12.254" }, { check = "Q966.02" }]
+
+[[journey.step]]
+do = "Write its name"
+fill = { field = { name = "Type Archives to confirm", role = "edit" }, text = "Archives" }
+until = [{ field = { name = "Type Archives to confirm", role = "edit" }, is = "Archives" }]
+
+[[journey.step]]
+do = "Delete it"
+click = { name = "Delete", role = "button" }
+until = [{ shows = { name = "Deleted projects", role = "button" } }]
+within = 30
+evidence = [
+    { check = "S12.178", expect = [{ query = "SELECT SUM(amount_micros) FROM cost_record WHERE at > strftime('%s','now','start of month') * 1000", is = "47250000" }] },
+]
+
+[[journey.step]]
+do = "Open the deleted projects"
+click = { name = "Deleted projects", role = "button" }
+until = [{ shows = { name = "Forget the name", role = "button" } }]
+evidence = [{ check = "S12.178" }]
+
+[[journey.step]]
+do = "Open Jobs"
+click = { name = "Jobs", role = "tabitem" }
+until = [{ chosen = { name = "Jobs", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open its filter"
+click = { name = "Project", nth = 2, role = "combobox" }
+until = [{ shows = { name = "Not for a project", role = "text" } }]
+
+[[journey.step]]
+do = "See every project's jobs"
+click = { name = "All projects", role = "text" }
+until = [{ hides = { name = "Not for a project", role = "text" } }]
+evidence = [{ check = "S12.178" }]
+
+[[journey.step]]
+do = "Forget its name"
+click = { name = "Forget the name", role = "button" }
+until = [{ hides = { name = "Forget the name", role = "button" } }]
+evidence = [{ check = "S12.178" }]
+
+[[journey.step]]
+do = "See the keys left"
+harness = ["machine", "keys", "{work}/keys.txt"]
+until = [{ file = "{work}/keys.txt" }]
+evidence = [{ check = "S12.254", expect = [{ file = "{work}/keys.txt", holds = "claude" }] }]
