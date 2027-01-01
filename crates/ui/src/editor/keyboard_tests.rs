@@ -184,3 +184,17 @@ fn tab_goes_round_the_editor_and_its_keys_go_on_working(cx: &mut TestAppContext)
     screen.press("enter");
     screen.round("tab", "with the suggestions", |_, _, _| {});
 }
+
+/// With no key no model makes a bridge, and the button that asks for one
+/// goes away when it is pressed.
+#[gpui_kit::test]
+fn what_had_the_ring_goes_away_and_the_tracks_have_it(cx: &mut TestAppContext) {
+    let folder = tempfile::tempdir().unwrap();
+    let mut screen = cutting(folder.path(), cx);
+    screen.press("ctrl-right ctrl-right");
+    assert_eq!(screen.selection(), Some(ItemRef::video(1)));
+    screen.tab_to("bridge-smooth");
+    screen.press("enter");
+    assert!(screen.cx.debug_bounds("bridge-smooth").is_none());
+    assert!(screen.is_on("timeline-lanes"));
+}

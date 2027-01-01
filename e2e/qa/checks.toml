@@ -7856,7 +7856,7 @@ evidence = ["screen"]
 [[check]]
 id = "S12.34"
 group = "S12-05"
-text = "At a window 640 px wide, Jobs lies over the screen's right side and closes from the same button, also in the editor. The editor's bin and inspector narrow and the timeline's tools wrap; Back, the help button, undo/redo and the review button of the editor stay whole and in reach."
+text = "At a window 640 px wide, Jobs lies over the screen's right side and closes from the same button, also in the editor. The editor's bin and inspector narrow and the timeline's tools wrap; Back, the tour button, undo/redo and the review button of the editor stay whole and in reach."
 place = "Editor, Jobs"
 route = "journey"
 ticket = 536
@@ -24209,7 +24209,7 @@ evidence = ["screen", "state"]
 
 [[check]]
 id = "Q1016.03"
-text = "A whole edit without the mouse: Ctrl+→ to a clip, S to split, ↑ and ↓ to another track and back, a pace, a motion and a transition chosen in the inspector, Delete, Ctrl+Z, and **Review & render**. The ring is never lost when what it was on goes away."
+text = "A whole edit without the mouse: Ctrl+→ to a clip, S to split, ↑ and ↓ to another track and back, a transition and a motion with its strength chosen in the inspector, Delete, Ctrl+Z, and **Review & render**. The ring is never lost when what it was on goes away."
 place = "Editor"
 route = "journey"
 ticket = 536

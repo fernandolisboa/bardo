@@ -1,0 +1,167 @@
+about = "The facts of a video and its line of stages, a composed scene in the editor and the light copies being made"
+seed = "showcase"
+window = { width = 1600, height = 960 }
+prepare = [["save-keys"], ["stage", "ahead"], ["proxies"], ["wait-jobs"]]
+every_look = false
+
+[[journey]]
+id = "facts-header"
+about = "Points at each fact beside the title, and opens those that did not fit"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “The probe that never c”"
+type = "The probe that never c"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "The probe that never c" },
+    { shows = { name = "The probe that never came back", role = "text" } },
+]
+
+[[journey.step]]
+do = "Open “The probe that never came back”"
+click = { name = "The probe that never came back", role = "text" }
+until = [
+    { hides = { name = "Search or go to…", role = "edit" } },
+    { shows = { starts = "Edit · ", pt = "Edição · ", role = "tabitem" } },
+]
+
+[[journey.step]]
+do = "Move the pointer away"
+only_the_picture = "what the pointer was over goes back"
+hover = { role = "window", at = [0.5, 0.8] }
+
+[[journey.step]]
+do = "Point at the channel"
+hover = { starts = "Channel: ", pt = "Canal: ", role = "button" }
+until = [{ shows = { role = "tooltip" } }]
+evidence = [{ check = "S12.284", expect = [{ shows = { role = "tooltip" } }] }]
+
+[[journey.step]]
+do = "Move the pointer away"
+only_the_picture = "what the pointer was over goes back"
+hover = { role = "window", at = [0.5, 0.8] }
+
+[[journey.step]]
+do = "Point at the narrator"
+hover = { starts = "Narrator: ", pt = "Narrador: ", role = "button" }
+until = [{ shows = { role = "tooltip" } }]
+evidence = [{ check = "S12.284", expect = [{ shows = { role = "tooltip" } }] }]
+
+[[journey.step]]
+do = "Move the pointer away"
+only_the_picture = "what the pointer was over goes back"
+hover = { role = "window", at = [0.5, 0.8] }
+
+[[journey.step]]
+do = "Point at who appears"
+hover = { starts = "Who appears: ", pt = "Quem aparece: ", role = "button" }
+until = [{ shows = { role = "tooltip" } }]
+evidence = [{ check = "S12.284", expect = [{ shows = { role = "tooltip" } }] }]
+
+[[journey.step]]
+do = "Move the pointer away"
+only_the_picture = "what the pointer was over goes back"
+hover = { role = "window", at = [0.5, 0.8] }
+
+[[journey.step]]
+do = "Point at the format"
+hover = { starts = "Format: ", pt = "Formato: ", role = "button" }
+until = [{ shows = { role = "tooltip" } }]
+evidence = [{ check = "S12.284", expect = [{ shows = { role = "tooltip" } }] }]
+
+[[journey.step]]
+do = "Move the pointer away"
+only_the_picture = "what the pointer was over goes back"
+hover = { role = "window", at = [0.5, 0.8] }
+
+[[journey.step]]
+do = "Point at the cap"
+hover = { starts = "Cap: ", pt = "Teto: ", role = "button" }
+until = [{ shows = { role = "tooltip" } }]
+evidence = [{ check = "S12.284", expect = [{ shows = { role = "tooltip" } }] }]
+
+[[journey.step]]
+do = "Move the pointer away"
+only_the_picture = "what the pointer was over goes back"
+hover = { role = "window", at = [0.5, 0.8] }
+
+[[journey.step]]
+do = "Point at the mode"
+hover = { starts = "Mode: ", pt = "Modo: ", role = "button" }
+until = [{ shows = { role = "tooltip" } }]
+evidence = [{ check = "S12.284", expect = [{ shows = { role = "tooltip" } }] }]
+
+[[journey.step]]
+do = "Open what did not fit"
+only_the_picture = "the other facts are listed"
+click = { starts = "5 more: ", pt = "Mais 5: ", role = "button" }
+evidence = [{ check = "S12.284" }]
+
+[[journey.step]]
+do = "Close it"
+only_the_picture = "the list closes"
+press = "escape"
+
+[[journey]]
+id = "facts-stages"
+about = "A video opens on its first stage with work left, one that waits does not open, and the editor comes back"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “Ahead to YouTube and K”"
+type = "Ahead to YouTube and K"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "Ahead to YouTube and K" },
+    { shows = { name = "Ahead to YouTube and Kick", role = "text" } },
+]
+
+[[journey.step]]
+do = "Open “Ahead to YouTube and Kick”"
+click = { name = "Ahead to YouTube and Kick", role = "text" }
+until = [
+    { hides = { name = "Search or go to…", role = "edit" } },
+    { shows = { starts = "Edit · ", pt = "Edição · ", role = "tabitem" } },
+]
+
+[[journey.step]]
+do = "Let it play for 1 s"
+harness = ["wait", "1"]
+evidence = [{ check = "S12.20", expect = [{ chosen = { starts = "Render · ", pt = "Render · ", role = "tabitem" } }] }]
+
+[[journey.step]]
+do = "Point at Publish"
+hover = { starts = "Publish · ", pt = "Publicação · ", role = "tabitem" }
+until = [{ shows = { role = "tooltip" } }]
+evidence = [{ check = "S12.20" }]
+
+[[journey.step]]
+do = "Press Publish"
+nothing_happens = "it waits for the render"
+click = { starts = "Publish · ", pt = "Publicação · ", role = "tabitem" }
+evidence = [{ check = "S12.20", expect = [{ chosen = { starts = "Render · ", pt = "Render · ", role = "tabitem" } }] }]
+
+[[journey.step]]
+do = "Open the editor"
+click = { starts = "Edit · ", pt = "Edição · ", role = "tabitem" }
+until = [
+    { shows = { name = "Review & render", role = "button" } },
+    { hides = { starts = "Publish · ", pt = "Publicação · ", role = "tabitem" } },
+]
+evidence = [{ check = "S12.20", expect = [{ shows = { name = "Review & render", role = "button" } }] }]
+
+[[journey.step]]
+do = "Close the editor"
+click = { name = "Videos", role = "button" }
+until = [
+    { hides = { name = "Review & render", role = "button" } },
+    { shows = { starts = "Render · ", pt = "Render · ", role = "tabitem" } },
+]
+evidence = [{ check = "S12.20", expect = [{ chosen = { starts = "Render · ", pt = "Render · ", role = "tabitem" } }] }]

@@ -97,6 +97,88 @@ until = [{ shows = { name = "Collapse", role = "button" } }]
 evidence = [{ check = "Q508.07" }]
 
 [[journey]]
+id = "cut-export"
+about = "An export cancelled half-way resumes with the networks left, and one ended by force leaves no half film under its name"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “Ahead to YouTube and K”"
+type = "Ahead to YouTube and K"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "Ahead to YouTube and K" },
+    { shows = { name = "Ahead to YouTube and Kick", role = "text" } },
+]
+
+[[journey.step]]
+do = "Open “Ahead to YouTube and Kick”"
+click = { name = "Ahead to YouTube and Kick", role = "text" }
+until = [
+    { hides = { name = "Search or go to…", role = "edit" } },
+    { shows = { starts = "Edit · ", pt = "Edição · ", role = "tabitem" } },
+]
+
+[[journey.step]]
+do = "Wait for its files"
+within = 300
+until = [{ shows = { name = "Unseen: 2", role = "button" } }]
+
+[[journey.step]]
+do = "Make Kick's file large"
+harness = ["file", "grow", "{projects}/Archives/Videos/Ahead to YouTube*/render-kick.mp4", "3000"]
+
+[[journey.step]]
+do = "Open its Publish"
+click = { starts = "Publish · ", pt = "Publicação · ", role = "tabitem" }
+until = [{ chosen = { starts = "Publish · ", pt = "Publicação · ", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Write its texts"
+click = { starts = "Write metadata", pt = "Escrever metadados", role = "button" }
+within = 60
+until = [{ shows = { name = "Export (2)", role = "button" } }]
+
+[[journey.step]]
+do = "Export the two"
+click = { name = "Export (2)", role = "button" }
+within = 60
+until = [{ query = "SELECT count(*) FROM export WHERE project_id=(SELECT id FROM video_project WHERE title='Ahead to YouTube and Kick')", is = "1" }]
+
+[[journey.step]]
+do = "Cancel it half-way"
+click = { name = "Cancel", role = "button" }
+until = [{ hides = { name = "Cancel", role = "button" } }]
+evidence = [
+    { check = "S9.11", expect = [{ query = "SELECT count(*) FROM export WHERE project_id=(SELECT id FROM video_project WHERE title='Ahead to YouTube and Kick')", is = "1" }] },
+]
+
+[[journey.step]]
+do = "Measure the file"
+harness = ["measure", "{exports}/Ahead to YouTube*/**/*.mp4", "{work}/first"]
+evidence = [
+    { check = "S9.11", files = ["{work}/first/*.txt"], expect = [{ query = "SELECT count(*) FROM export WHERE project_id=(SELECT id FROM video_project WHERE title='Ahead to YouTube and Kick')", is = "1" }] },
+]
+
+[[journey.step]]
+do = "Resume it"
+click = { name = "Resume", role = "button" }
+within = 60
+until = [{ query = "SELECT count(*) FROM export WHERE project_id=(SELECT id FROM video_project WHERE title='Ahead to YouTube and Kick')", is = "2" }]
+evidence = [
+    { check = "S9.11", expect = [{ query = "SELECT count(*) FROM export WHERE project_id=(SELECT id FROM video_project WHERE title='Ahead to YouTube and Kick')", is = "2" }] },
+]
+
+[[journey.step]]
+do = "Measure the file"
+harness = ["measure", "{exports}/Ahead to YouTube*/**/*.mp4", "{work}/both"]
+evidence = [
+    { check = "S9.11", files = ["{work}/both/*.txt", "{work}/both/*picture.png"], expect = [{ query = "SELECT count(*) FROM export WHERE project_id=(SELECT id FROM video_project WHERE title='Ahead to YouTube and Kick')", is = "2" }] },
+]
+
+[[journey]]
 id = "cut-second"
 about = "Ended by force while the second file renders: the first is not made again and no half file counts"
 
@@ -201,11 +283,6 @@ evidence = [
 ]
 
 [[journey.step]]
-do = "Continue"
-click = { name = "Continue", role = "button" }
-until = [{ hides = { name = "Continue", role = "button" } }]
-
-[[journey.step]]
 do = "Wait for it to end"
 within = 300
 until = [
@@ -221,60 +298,3 @@ evidence = [
 do = "Measure the file"
 harness = ["measure", "{projects}/**/Ahead with no account*/render-*.mp4", "{work}/cut"]
 evidence = [{ check = "Q508.07", files = ["{work}/cut/*.txt", "{work}/cut/*picture.png"] }]
-
-[[journey]]
-id = "cut-export"
-about = "An export cancelled half-way resumes with the networks left, and one ended by force leaves no half film under its name"
-
-[[journey.step]]
-do = "Open the search"
-press = "ctrl+k"
-until = [{ shows = { name = "Search or go to…", role = "edit" } }]
-
-[[journey.step]]
-do = "Write “Ahead with no account”"
-type = "Ahead with no account"
-until = [
-    { field = { name = "Search or go to…", role = "edit" }, is = "Ahead with no account" },
-    { shows = { name = "Ahead with no account", role = "text" } },
-]
-
-[[journey.step]]
-do = "Open “Ahead with no account”"
-click = { name = "Ahead with no account", role = "text" }
-until = [
-    { hides = { name = "Search or go to…", role = "edit" } },
-    { shows = { starts = "Edit · ", pt = "Edição · ", role = "tabitem" } },
-]
-
-[[journey.step]]
-do = "Open its Publish"
-click = { starts = "Publish · ", pt = "Publicação · ", role = "tabitem" }
-until = [{ chosen = { starts = "Publish · ", pt = "Publicação · ", role = "tabitem" } }]
-
-[[journey.step]]
-do = "Write its texts"
-click = { starts = "Write metadata", pt = "Escrever metadados", role = "button" }
-within = 60
-until = [{ shows = { name = "Export (5)", role = "button" } }]
-
-[[journey.step]]
-do = "Make the files large"
-harness = ["file", "grow", "{projects}/Archives/Videos/Ahead with no acc*/render-*.mp4", "300"]
-
-[[journey.step]]
-do = "Export the five"
-click = { name = "Export (5)", role = "button" }
-until = [{ shows = { name = "Cancel", role = "button" } }]
-evidence = [{ check = "S9.11", expect = [{ shows = { name = "Cancel", role = "button" } }] }]
-
-[[journey.step]]
-do = "Cancel it"
-click = { name = "Cancel", role = "button" }
-until = [{ hides = { name = "Cancel", role = "button" } }]
-evidence = [{ check = "S9.11", video = true, since = 1 }]
-
-[[journey.step]]
-do = "Let it play for 1 s"
-harness = ["wait", "1"]
-evidence = [{ check = "S9.11", files = ["{exports}/Ahead with no acc*/**/*.mp4"] }]

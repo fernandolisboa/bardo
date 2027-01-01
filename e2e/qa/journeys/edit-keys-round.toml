@@ -133,36 +133,6 @@ press = "tab"
 evidence = [{ check = "Q1016.01" }]
 
 [[journey.step]]
-do = "Press Tab (16)"
-only_the_picture = "the ring goes to the next stop"
-press = "tab"
-evidence = [{ check = "Q1016.01" }]
-
-[[journey.step]]
-do = "Press Tab (17)"
-only_the_picture = "the ring goes to the next stop"
-press = "tab"
-evidence = [{ check = "Q1016.01" }]
-
-[[journey.step]]
-do = "Press Tab (18)"
-only_the_picture = "the ring goes to the next stop"
-press = "tab"
-evidence = [{ check = "Q1016.01" }]
-
-[[journey.step]]
-do = "Press Tab (19)"
-only_the_picture = "the ring goes to the next stop"
-press = "tab"
-evidence = [{ check = "Q1016.01" }]
-
-[[journey.step]]
-do = "Press Tab (20)"
-only_the_picture = "the ring goes to the next stop"
-press = "tab"
-evidence = [{ check = "Q1016.01" }]
-
-[[journey.step]]
 do = "Press Shift+Tab (1)"
 only_the_picture = "the ring goes to the stop before"
 press = "shift+tab"
@@ -344,48 +314,6 @@ only_the_picture = "the ring goes to the next stop"
 press = "tab"
 evidence = [{ check = "Q1016.01" }]
 
-[[journey.step]]
-do = "Press Tab (20)"
-only_the_picture = "the ring goes to the next stop"
-press = "tab"
-evidence = [{ check = "Q1016.01" }]
-
-[[journey.step]]
-do = "Press Tab (21)"
-only_the_picture = "the ring goes to the next stop"
-press = "tab"
-evidence = [{ check = "Q1016.01" }]
-
-[[journey.step]]
-do = "Press Tab (22)"
-only_the_picture = "the ring goes to the next stop"
-press = "tab"
-evidence = [{ check = "Q1016.01" }]
-
-[[journey.step]]
-do = "Press Tab (23)"
-only_the_picture = "the ring goes to the next stop"
-press = "tab"
-evidence = [{ check = "Q1016.01" }]
-
-[[journey.step]]
-do = "Press Tab (24)"
-only_the_picture = "the ring goes to the next stop"
-press = "tab"
-evidence = [{ check = "Q1016.01" }]
-
-[[journey.step]]
-do = "Press Tab (25)"
-only_the_picture = "the ring goes to the next stop"
-press = "tab"
-evidence = [{ check = "Q1016.01" }]
-
-[[journey.step]]
-do = "Press Tab (26)"
-only_the_picture = "the ring goes to the next stop"
-press = "tab"
-evidence = [{ check = "Q1016.01" }]
-
 [[journey]]
 id = "keys-round-caption"
 about = "With a caption selected"
@@ -533,48 +461,6 @@ evidence = [{ check = "Q1016.01" }]
 
 [[journey.step]]
 do = "Press Tab (17)"
-only_the_picture = "the ring goes to the next stop"
-press = "tab"
-evidence = [{ check = "Q1016.01" }]
-
-[[journey.step]]
-do = "Press Tab (18)"
-only_the_picture = "the ring goes to the next stop"
-press = "tab"
-evidence = [{ check = "Q1016.01" }]
-
-[[journey.step]]
-do = "Press Tab (19)"
-only_the_picture = "the ring goes to the next stop"
-press = "tab"
-evidence = [{ check = "Q1016.01" }]
-
-[[journey.step]]
-do = "Press Tab (20)"
-only_the_picture = "the ring goes to the next stop"
-press = "tab"
-evidence = [{ check = "Q1016.01" }]
-
-[[journey.step]]
-do = "Press Tab (21)"
-only_the_picture = "the ring goes to the next stop"
-press = "tab"
-evidence = [{ check = "Q1016.01" }]
-
-[[journey.step]]
-do = "Press Tab (22)"
-only_the_picture = "the ring goes to the next stop"
-press = "tab"
-evidence = [{ check = "Q1016.01" }]
-
-[[journey.step]]
-do = "Press Tab (23)"
-only_the_picture = "the ring goes to the next stop"
-press = "tab"
-evidence = [{ check = "Q1016.01" }]
-
-[[journey.step]]
-do = "Press Tab (24)"
 only_the_picture = "the ring goes to the next stop"
 press = "tab"
 evidence = [{ check = "Q1016.01" }]

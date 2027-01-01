@@ -1354,8 +1354,8 @@ impl Stage<'_> {
     /// Videos drawn and ready to be run ahead to their files: one with a
     /// YouTube and a Kick account, one of a channel with none, one whose
     /// YouTube account takes less than it lasts, one with no account that
-    /// takes it, and one of a channel that makes drafts of its clips, with
-    /// two accounts that take less.
+    /// takes it, one of a channel that makes drafts of its clips, with two
+    /// accounts that take less, and a long one.
     fn ahead(&mut self) -> anyhow::Result<Value> {
         let owner = self.bardo.profile().id;
         let said: Vec<(String, u64)> = SENTENCES[..3]
@@ -1389,6 +1389,7 @@ impl Stage<'_> {
                     (Network::Kick, None),
                 ],
             ),
+            ("Long Ahead", "Ahead with a long one", &[]),
         ] {
             let channel = channel(
                 &self.db,
@@ -1421,7 +1422,11 @@ impl Stage<'_> {
                     &NetworkAccount::new(owner, channel.id, *network, details),
                 )?;
             }
-            let video = self.start(&channel, title, VideoFormat::Short)?;
+            let format = match name {
+                "Long Ahead" => VideoFormat::Long,
+                _ => VideoFormat::Short,
+            };
+            let video = self.start(&channel, title, format)?;
             self.bardo
                 .set_project_production(video.id, Some(ProductionMode::Economy))
                 .map_err(|error| anyhow!("the mode of {title}: {error:?}"))?;
