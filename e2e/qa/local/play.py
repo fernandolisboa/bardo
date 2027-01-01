@@ -399,6 +399,9 @@ class Player:
 
     def reach(self, target):
         at = target.get("at") if isinstance(target, dict) else None
+        if at and target.get("role") == "window":
+            # Its own node says no size here.
+            return tuple(round(part * side) for part, side in zip(at, self.size))
         node = self.one(target)
         width, height = self.size
         # The window itself: the tree does not say where it is.

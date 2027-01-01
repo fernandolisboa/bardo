@@ -61,10 +61,10 @@ until = [
 ]
 
 [[journey.step]]
-do = "Pick Light"
-click = { name = "Light", within = { name = "Mode", role = "group" }, role = "button" }
+do = "Pick Dark"
+click = { name = "Dark", within = { name = "Mode", role = "group" }, role = "button" }
 until = [
-    { chosen = { name = "Light", within = { name = "Mode", role = "group" }, role = "button" } },
+    { chosen = { name = "Dark", within = { name = "Mode", role = "group" }, role = "button" } },
 ]
 evidence = [
     { check = "G01.03", expect = [{ shows = { name = "Scene 1", nth = 1, role = "listitem" } }] },
@@ -85,6 +85,28 @@ do = "Close the panel"
 press = "escape"
 until = [{ hides = { name = "Density", role = "group" } }]
 evidence = [{ check = "G01.03" }]
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “interface size 125”"
+type = "interface size 125"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "interface size 125" },
+    { shows = { name = "Interface size: 125%", role = "text" } },
+    { hides = { name = "World", role = "text" } },
+]
+
+[[journey.step]]
+do = "Pick 125%"
+press = "enter"
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+evidence = [
+    { check = "G01.03", expect = [{ query = "SELECT ui_size FROM user_profile", is = "125" }] },
+]
 
 [[journey.step]]
 do = "Press Ctrl+F1, which the editor leaves alone"

@@ -72,7 +72,7 @@ wait_ms = 20000
 
 [[cassette]]
 id = "claude-text-quick-steps"
-call = "Claude text on the quick model, an answer of four steps"
+call = "Claude text on the quick model, an answer of five steps"
 origin = "written"
 capture = false
 why_not_captured = "an answer to a question is not the same twice: this one has the steps a journey follows"
