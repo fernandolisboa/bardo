@@ -255,6 +255,11 @@ class Player:
         self.home.mkdir(parents=True)
         subprocess.run(["tar", "-xf", seed, "-C", self.home], check=True)
         (self.home / "work").mkdir(exist_ok=True)
+        # Links, so a journey that takes a model away takes it from itself alone.
+        (self.home / "models").mkdir(exist_ok=True)
+        for model in (REPOSITORY / ".models").iterdir():
+            (self.home / "models" / model.name).symlink_to(model)
+        self.env["BARDO_MODELS_DIR"] = str(self.home / "models")
         shutil.rmtree(self.cassettes, ignore_errors=True)
         self.command("cassettes", "pack", str(self.cassettes), *run["cassettes"])
         if run["seed"] != "first-start":
@@ -268,7 +273,7 @@ class Player:
 
     def fill(self, text):
         places = {"{exports}": self.home / "Videos/Bardo", "{data}": self.home / "data/Bardo Dev", "{projects}": self.home / "Documents/Bardo Dev",
-                  "{work}": self.home / "work", "{repository}": REPOSITORY}
+                  "{work}": self.home / "work", "{models}": self.home / "models", "{repository}": REPOSITORY}
         for name, place in places.items():
             text = str(text).replace(name, str(place))
         return text

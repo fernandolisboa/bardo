@@ -51,19 +51,19 @@ evidence = [{ check = "Q475.08", look = true }]
 [[journey.step]]
 do = "Bring the last of eight in sight"
 only_the_picture = "the list rolls"
-wheel = { over = { role = "window", at = [0.87, 0.42] }, notches = -8 }
+hover = { name = "Show all (12)", pt = "Mostrar todos (12)", above = { name = "Split (S)", role = "button" }, role = "button" }
 evidence = [{ check = "Q475.08", look = true }]
 
 [[journey.step]]
 do = "Show all"
-click = { name = "Show all (12)", pt = "Mostrar todos (12)", role = "button" }
-until = [{ shows = { name = "Show fewer", role = "button" } }]
+click = { name = "Show all (12)", pt = "Mostrar todos (12)", above = { name = "Split (S)", role = "button" }, role = "button", at = [0.5, 0.15] }
+until = [{ shows = { name = "Show fewer", above = { name = "Split (S)", role = "button" }, role = "button" } }]
 evidence = [{ check = "Q475.08", look = true }]
 
 [[journey.step]]
 do = "Go to its end"
 only_the_picture = "the list rolls to its end"
-wheel = { over = { role = "window", at = [0.87, 0.42] }, notches = -12 }
+hover = { name = "Show fewer", above = { name = "Split (S)", role = "button" }, role = "button" }
 evidence = [{ check = "Q475.08", look = true }]
 
 [[journey.step]]
@@ -72,26 +72,27 @@ click = { name = "Review & render", role = "button" }
 until = [{ chosen = { starts = "Render · ", pt = "Render · ", role = "tabitem" } }]
 
 [[journey.step]]
-do = "Bring the line in sight"
-only_the_picture = "the page rolls to the line"
-hover = { name = "Show them", pt = "Ver quais", role = "button" }
+do = "Show its notices"
+click = { name = "See all", role = "button" }
+until = [{ shows = { name = "Show all (12)", pt = "Mostrar todos (12)", role = "hyperlink" } }]
 evidence = [{ check = "Q475.08", look = true }]
 
 [[journey.step]]
-do = "Show them"
-click = { name = "Show them", pt = "Ver quais", role = "button" }
-until = [{ shows = { name = "Show all (12)", pt = "Mostrar todos (12)", role = "button" } }]
+do = "Roll the notices to the last links"
+only_in = ["narrow"]
+only_the_picture = "the notices roll"
+wheel = { over = { role = "window", at = [0.5, 0.5] }, notches = -4 }
 
 [[journey.step]]
 do = "Show all"
-click = { name = "Show all (12)", pt = "Mostrar todos (12)", role = "button" }
-until = [{ shows = { name = "Show fewer", role = "button" } }]
+click = { name = "Show all (12)", pt = "Mostrar todos (12)", role = "hyperlink" }
+until = [{ shows = { name = "Show fewer", role = "hyperlink" } }]
 evidence = [{ check = "Q475.08", look = true }]
 
 [[journey.step]]
 do = "Go to its end"
 only_the_picture = "the page rolls to the end of the list"
-hover = { name = "Show fewer", role = "button" }
+hover = { name = "Show fewer", role = "hyperlink" }
 evidence = [{ check = "Q475.08", look = true }]
 
 [[journey.step]]

@@ -2,8 +2,9 @@
 //! or as a full disk does by itself: `bardo-e2e file …`, `bardo-e2e disk …`.
 //! No Bardo opens, so a journey may ask for them with Bardo on screen.
 
-use std::io::Write as _;
+use std::io::{Seek as _, SeekFrom, Write as _};
 use std::path::{Path, PathBuf};
+use std::time::{Duration, Instant};
 
 use anyhow::{Context as _, bail};
 use serde_json::{Value, json};
@@ -162,7 +163,7 @@ pub fn file(arguments: &[String]) -> anyhow::Result<Value> {
             let more: u32 = more.parse().context("how many megabytes more")?;
             let files = some(pattern)?;
             for file in &files {
-                let mut film = std::fs::OpenOptions::new().append(true).open(file)?;
+                let mut film = std::fs::OpenOptions::new().write(true).open(file)?;
                 // An MP4's box of nothing, which every player steps over.
                 let mut nothing = vec![0; 1 << 20];
                 nothing[..4].copy_from_slice(&(1_u32 << 20).to_be_bytes());
@@ -179,7 +180,9 @@ pub fn file(arguments: &[String]) -> anyhow::Result<Value> {
 }
 
 /// `fill <file> <MB>` takes the disk of `file` but so many megabytes;
-/// `free <file>` gives them back.
+/// `free <file>` gives them back. With none left, what other programs give
+/// back is taken too until then, so that the disk stays full: a picture of
+/// a few kilobytes would fit in it.
 pub fn disk(arguments: &[String]) -> anyhow::Result<Value> {
     let arguments: Vec<&str> = arguments.iter().map(String::as_str).collect();
     match arguments[..] {
@@ -189,7 +192,28 @@ pub fn disk(arguments: &[String]) -> anyhow::Result<Value> {
             let mut size = take(&mut taken)?;
             size = size.saturating_sub(left * 1_048_576);
             taken.set_len(size)?;
+            if left == 0 {
+                std::process::Command::new(std::env::current_exe()?)
+                    .args(["disk", "hold", file])
+                    .stdin(std::process::Stdio::null())
+                    .stdout(std::process::Stdio::null())
+                    .stderr(std::process::Stdio::null())
+                    .spawn()?;
+            }
             Ok(json!({ "taken": size, "left_mb": left }))
+        }
+        // What `fill` leaves running: it ends once the file is gone.
+        ["hold", file] => {
+            let end = Instant::now() + Duration::from_secs(600);
+            while Instant::now() < end {
+                let Ok(mut taken) = std::fs::OpenOptions::new().write(true).open(file) else {
+                    break;
+                };
+                take(&mut taken)?;
+                drop(taken);
+                std::thread::sleep(Duration::from_millis(50));
+            }
+            Ok(json!({ "held": file }))
         }
         ["free", file] => {
             std::fs::remove_file(file)?;
@@ -201,11 +225,11 @@ pub fn disk(arguments: &[String]) -> anyhow::Result<Value> {
 
 /// Grows `file` until its disk has no room, and says how large it got.
 fn take(file: &mut std::fs::File) -> anyhow::Result<u64> {
-    let mut size = 0;
+    let mut size = file.metadata()?.len();
     if cfg!(windows) {
         // Windows gives a file its length on the disk at once.
         let mut step: u64 = 1 << 40;
-        while step >= 1 << 20 {
+        while step >= 1 << 12 {
             match file.set_len(size + step) {
                 Ok(()) => size += step,
                 Err(_) => step /= 2,
@@ -213,10 +237,11 @@ fn take(file: &mut std::fs::File) -> anyhow::Result<u64> {
         }
     } else {
         // Elsewhere a length takes nothing until it is written.
-        let block = vec![0xA5; 1 << 20];
-        while file.write_all(&block).is_ok() {
-            size += block.len() as u64;
-        }
+        file.seek(SeekFrom::End(0))?;
+        let block = vec![0xA5; 1 << 16];
+        while file.write_all(&block).is_ok() {}
+        // The last block may have gone in part.
+        size = file.metadata()?.len();
     }
     Ok(size)
 }

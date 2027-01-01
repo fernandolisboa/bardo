@@ -29,6 +29,20 @@ until = [
 ]
 
 [[journey.step]]
+do = "Open Jobs"
+not_in = ["caderno"]
+click = { name = "Jobs", role = "tabitem" }
+until = [{ shows = { name = "Tour this panel", role = "button" } }]
+evidence = [{ check = "S12.34", expect = [{ shows = { name = "Tour this panel", role = "button" } }] }]
+
+[[journey.step]]
+do = "Close it from the same button"
+not_in = ["caderno"]
+click = { name = "Jobs", role = "tabitem" }
+until = [{ hides = { name = "Tour this panel", role = "button" } }]
+evidence = [{ check = "S12.34", expect = [{ hides = { name = "Tour this panel", role = "button" } }] }]
+
+[[journey.step]]
 do = "Open the editor"
 click = { starts = "Edit · ", pt = "Edição · ", role = "tabitem" }
 until = [
@@ -46,7 +60,7 @@ until = [{ shows = { name = "Tour this panel", role = "button" } }]
 evidence = [{ check = "S12.34", expect = [{ shows = { name = "Tour this panel", role = "button" } }] }]
 
 [[journey.step]]
-do = "Close it"
-click = { name = "Jobs", role = "button" }
+do = "Close it from the panel, which lies over that button"
+click = { name = "Close Jobs", role = "button" }
 until = [{ hides = { name = "Tour this panel", role = "button" } }]
 evidence = [{ check = "S12.34", expect = [{ hides = { name = "Tour this panel", role = "button" } }] }]

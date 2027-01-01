@@ -66,17 +66,6 @@ until = [
 evidence = [{ check = "S12.116", expect = [{ chosen = { starts = "3 · ", role = "listitem" } }] }]
 
 [[journey.step]]
-do = "Open its prompt"
-click = { name = "Edit prompt", role = "button" }
-until = [{ off = { starts = "Draw again", role = "button" } }]
-evidence = [{ check = "S12.114", expect = [{ off = { starts = "Draw again", role = "button" } }] }]
-
-[[journey.step]]
-do = "Close it"
-click = { name = "Cancel", role = "button" }
-until = [{ hides = { name = "Cancel", role = "button" } }]
-
-[[journey.step]]
 do = "Draw it again"
 only_the_picture = "it is being drawn"
 click = { starts = "Draw again", role = "button" }
@@ -102,6 +91,20 @@ evidence = [
 ]
 
 [[journey.step]]
+do = "Open its prompt"
+click = { name = "Edit prompt", role = "button" }
+until = [
+    { off = { starts = "Draw again", role = "button" } },
+    { shows = { name = "Save prompt", role = "button" } },
+]
+evidence = [{ check = "S12.114", expect = [{ off = { starts = "Draw again", role = "button" } }] }]
+
+[[journey.step]]
+do = "Close it"
+click = { name = "Cancel", role = "button" }
+until = [{ hides = { name = "Cancel", role = "button" } }]
+
+[[journey.step]]
 do = "Say that it matches"
 click = { name = "It matches", role = "button" }
 until = [{ hides = { name = "It matches", role = "button" } }]
@@ -125,11 +128,6 @@ evidence = [{ check = "S12.116", expect = [{ shows = { starts = "Render (", role
 do = "Open its Clips"
 click = { starts = "Clips · ", pt = "Clipes · ", role = "tabitem" }
 until = [{ chosen = { starts = "Clips · ", pt = "Clipes · ", role = "tabitem" } }]
-
-[[journey.step]]
-do = "Pick the scene"
-click = { starts = "3 · ", role = "listitem" }
-until = [{ chosen = { starts = "3 · ", role = "listitem" } }]
 
 [[journey.step]]
 do = "Animate it"
@@ -178,5 +176,5 @@ until = [
     { hides = { name = "Use the real image instead", role = "button" } },
 ]
 evidence = [
-    { check = "S12.114", expect = [{ chosen = { name = "Product shot", role = "button" } }, { query = "SELECT count(*) FROM cost_record WHERE purpose='scene_image' AND occurred_at > (SELECT max(occurred_at) FROM cost_record WHERE purpose='scene_clip')", is = "1" }] },
+    { check = "S12.114", expect = [{ chosen = { name = "Product shot", role = "button" } }, { query = "SELECT count(*) FROM cost_record WHERE purpose='scene_image' AND at > (SELECT max(at) FROM cost_record WHERE purpose='scene_clip')", is = "1" }] },
 ]

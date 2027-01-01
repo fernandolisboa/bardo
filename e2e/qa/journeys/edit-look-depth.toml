@@ -42,7 +42,7 @@ until = [
 
 [[journey.step]]
 do = "Pick scene 1"
-click = { name = "Scene 1", role = "radiobutton" }
+click = { name = "Scene 1", above = { name = "Split (S)", role = "button" }, role = "radiobutton" }
 until = [{ chosen = { name = "Scene 1", role = "radiobutton" } }]
 
 [[journey.step]]
@@ -53,7 +53,7 @@ evidence = [{ check = "Q480.09", look = true }]
 
 [[journey.step]]
 do = "Pick scene 3"
-click = { name = "Scene 3", role = "radiobutton" }
+click = { name = "Scene 3", above = { name = "Split (S)", role = "button" }, role = "radiobutton" }
 until = [{ chosen = { name = "Scene 3", role = "radiobutton" } }]
 
 [[journey.step]]
@@ -101,7 +101,7 @@ until = [
 
 [[journey.step]]
 do = "Pick scene 1"
-click = { name = "Scene 1", role = "radiobutton" }
+click = { name = "Scene 1", above = { name = "Split (S)", role = "button" }, role = "radiobutton" }
 until = [{ chosen = { name = "Scene 1", role = "radiobutton" } }]
 
 [[journey.step]]
@@ -109,6 +109,14 @@ do = "Roll to the switch"
 only_the_picture = "what the switch says shows"
 wheel = { over = { role = "window", at = [0.87, 0.45] }, notches = -5 }
 evidence = [{ check = "Q480.09", look = true }]
+
+[[journey.step]]
+do = "Go back to that video"
+click = { name = "Videos", role = "button" }
+until = [
+    { hides = { name = "Review & render", role = "button" } },
+    { shows = { starts = "Edit · ", pt = "Edição · ", role = "tabitem" } },
+]
 
 [[journey.step]]
 do = "Open the search"
@@ -141,7 +149,7 @@ until = [
 
 [[journey.step]]
 do = "Pick scene 2"
-click = { name = "Scene 2", role = "radiobutton" }
+click = { name = "Scene 2", above = { name = "Split (S)", role = "button" }, role = "radiobutton" }
 until = [{ chosen = { name = "Scene 2", role = "radiobutton" } }]
 
 [[journey.step]]
@@ -173,7 +181,7 @@ until = [{ hides = { name = "Retry", role = "button" } }]
 
 [[journey.step]]
 do = "Pick scene 12"
-click = { name = "Scene 12", role = "radiobutton" }
+click = { name = "Scene 12", above = { name = "Split (S)", role = "button" }, role = "radiobutton" }
 until = [{ chosen = { name = "Scene 12", role = "radiobutton" } }]
 
 [[journey.step]]

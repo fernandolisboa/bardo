@@ -366,7 +366,8 @@ impl ComposedDraft {
     }
 
     /// The form turned to `design`: what was typed stays, and the items
-    /// are filled up to the fewest the design needs.
+    /// are filled up to the fewest the design needs. Items nobody wrote go
+    /// where the design takes fewer than there are.
     pub fn with_design(mut self, design: Design) -> Self {
         self.design = design;
         // No line is needed beside a character: those another design asked
@@ -374,7 +375,15 @@ impl ComposedDraft {
         if design == Design::Character {
             self.items.retain(|item| *item != DraftItem::default());
         }
-        if let Some((min, _)) = item_limits(design) {
+        if let Some((min, max)) = item_limits(design) {
+            while self.items.len() > max
+                && let Some(blank) = self
+                    .items
+                    .iter()
+                    .rposition(|item| *item == DraftItem::default())
+            {
+                self.items.remove(blank);
+            }
             while self.items.len() < min {
                 self.items.push(DraftItem::default());
             }

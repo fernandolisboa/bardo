@@ -214,6 +214,11 @@ click = { name = "Make the thumbnail", role = "checkbox" }
 evidence = [{ check = "Q856.03" }]
 
 [[journey.step]]
+do = "Go to the end of the form"
+only_the_picture = "the form rolls to the risks"
+wheel = { over = { role = "window", at = [0.5, 0.55] }, notches = -40 }
+
+[[journey.step]]
 do = "Accept what may happen"
 click = { name = "I accept these risks", role = "checkbox" }
 until = [{ chosen = { name = "I accept these risks", role = "checkbox" } }]
@@ -246,12 +251,6 @@ evidence = [{ check = "Q856.03" }]
 [[journey.step]]
 do = "Go down the list"
 only_the_picture = "the list rolls"
-wheel = { over = { role = "window", at = [0.5, 0.6] }, notches = -6 }
-evidence = [{ check = "Q856.03" }]
-
-[[journey.step]]
-do = "Go to its end"
-only_the_picture = "the list rolls to its end"
 wheel = { over = { role = "window", at = [0.5, 0.6] }, notches = -40 }
 evidence = [{ check = "Q856.03" }]
 

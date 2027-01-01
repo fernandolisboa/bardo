@@ -1,0 +1,312 @@
+about = "A disk that fills up during a picture, a render, an export and a backup"
+seed = "showcase"
+window = { width = 1600, height = 960 }
+prepare = [["save-keys"], ["stage", "ahead"], ["stage", "ad"], ["wait-jobs"]]
+cassettes = ["gemini-pictures-nano-banana-3-slow:5"]
+every_look = false
+minutes = 30
+
+[[journey]]
+id = "disk-full"
+about = "Each stops and says so, what was made stays, and it goes on once there is room"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “Ahead to YouTube and K”"
+type = "Ahead to YouTube and K"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "Ahead to YouTube and K" },
+    { shows = { name = "Ahead to YouTube and Kick", role = "text" } },
+]
+
+[[journey.step]]
+do = "Open “Ahead to YouTube and Kick”"
+click = { name = "Ahead to YouTube and Kick", role = "text" }
+until = [
+    { hides = { name = "Search or go to…", role = "edit" } },
+    { shows = { starts = "Edit · ", pt = "Edição · ", role = "tabitem" } },
+]
+
+[[journey.step]]
+do = "Open its Scenes"
+click = { starts = "Scenes · ", pt = "Cenas · ", role = "tabitem" }
+until = [{ chosen = { starts = "Scenes · ", pt = "Cenas · ", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Draw a picture again"
+only_the_picture = "the picture is asked for"
+click = { starts = "Draw again · ", role = "button" }
+
+[[journey.step]]
+do = "Fill the disk while it is drawn"
+harness = ["disk", "fill", "{work}/filling", "0"]
+
+[[journey.step]]
+do = "Wait for it to stop"
+within = 60
+until = [{ shows = { name = "No jobs in progress", role = "button" } }]
+evidence = [{ check = "G06.03" }]
+
+[[journey.step]]
+do = "Open Jobs"
+click = { name = "Jobs", role = "tabitem" }
+until = [{ shows = { name = "Tour this panel", role = "button" } }]
+evidence = [{ check = "G06.03" }]
+
+[[journey.step]]
+do = "Give the room back"
+harness = ["disk", "free", "{work}/filling"]
+
+[[journey.step]]
+do = "Try it again"
+only_the_picture = "it is queued again"
+click = { name = "Retry", role = "button", nth = 1 }
+
+[[journey.step]]
+do = "Wait for it to end"
+within = 240
+until = [{ query = "SELECT state FROM job WHERE kind='scene_images' ORDER BY rowid DESC LIMIT 1", is = "done" }]
+evidence = [{ check = "G06.03", expect = [{ query = "SELECT state FROM job WHERE kind='scene_images' ORDER BY rowid DESC LIMIT 1", is = "done" }] }]
+
+[[journey.step]]
+do = "Close Jobs"
+click = { name = "Jobs", role = "tabitem" }
+until = [{ hides = { name = "Tour this panel", role = "button" } }]
+
+[[journey.step]]
+do = "Let it play for 1 s"
+harness = ["wait", "1"]
+evidence = [{ check = "G06.03", expect = [{ shows = { name = "Use new image", role = "button" } }] }]
+
+[[journey]]
+id = "disk-full-files"
+about = "A render, an export and a backup stop for want of room, leave no half file and go on"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “The lamp that makes yo”"
+type = "The lamp that makes yo"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "The lamp that makes yo" },
+    { shows = { name = "The lamp that makes your desk a set", role = "text" } },
+]
+
+[[journey.step]]
+do = "Open “The lamp that makes your desk a set”"
+click = { name = "The lamp that makes your desk a set", role = "text" }
+until = [
+    { hides = { name = "Search or go to…", role = "edit" } },
+    { shows = { starts = "Edit · ", pt = "Edição · ", role = "tabitem" } },
+]
+
+[[journey.step]]
+do = "Open its Scenes"
+click = { starts = "Scenes · ", pt = "Cenas · ", role = "tabitem" }
+until = [{ chosen = { starts = "Scenes · ", pt = "Cenas · ", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Show the product alone"
+click = { name = "Product shot", role = "button" }
+until = [{ chosen = { name = "Product shot", role = "button" } }]
+
+[[journey.step]]
+do = "Open its Render"
+click = { starts = "Render · ", pt = "Render · ", role = "tabitem" }
+until = [{ chosen = { starts = "Render · ", pt = "Render · ", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Untick YouTube"
+click = { name = "YouTube · spacearchives", role = "checkbox" }
+until = [{ hides = { name = "Render (4)", role = "button" } }]
+
+[[journey.step]]
+do = "Untick Instagram Reels"
+click = { name = "Instagram Reels · spacearchives", role = "checkbox" }
+until = [{ shows = { name = "Render (2)", role = "button" } }]
+
+[[journey.step]]
+do = "Fill the disk"
+harness = ["disk", "fill", "{work}/filling", "2"]
+
+[[journey.step]]
+do = "Press Render"
+click = { name = "Render (2)", role = "button" }
+until = [{ shows = { name = "Render now", role = "button" } }]
+
+[[journey.step]]
+do = "Render now"
+click = { name = "Render now", role = "button" }
+within = 120
+until = [{ query = "SELECT count(*) FROM job WHERE kind='render' AND state='failed' AND failure_kind='disk_full'", is = "1" }]
+evidence = [
+    { check = "G06.03", expect = [{ query = "SELECT count(*) FROM job WHERE kind='render' AND state='failed' AND failure_kind='disk_full'", is = "1" }] },
+]
+
+[[journey.step]]
+do = "Open Jobs"
+click = { name = "Jobs", role = "tabitem" }
+until = [{ shows = { name = "Tour this panel", role = "button" } }]
+evidence = [
+    { check = "G06.03", expect = [{ query = "SELECT count(*) FROM job WHERE kind='render' AND state='failed' AND failure_kind='disk_full'", is = "1" }] },
+]
+
+[[journey.step]]
+do = "Give the room back"
+harness = ["disk", "free", "{work}/filling"]
+
+[[journey.step]]
+do = "Try it again"
+only_the_picture = "it is queued again"
+click = { name = "Retry", role = "button", nth = 1 }
+
+[[journey.step]]
+do = "Wait for it to end"
+within = 240
+until = [{ query = "SELECT state FROM job WHERE kind='render' ORDER BY rowid DESC LIMIT 1", is = "done" }]
+evidence = [{ check = "G06.03", expect = [{ query = "SELECT state FROM job WHERE kind='render' ORDER BY rowid DESC LIMIT 1", is = "done" }] }]
+
+[[journey.step]]
+do = "Close Jobs"
+click = { name = "Jobs", role = "tabitem" }
+until = [{ hides = { name = "Tour this panel", role = "button" } }]
+
+[[journey.step]]
+do = "Let it play for 1 s"
+harness = ["wait", "1"]
+evidence = [{ check = "G06.03", files = ["{projects}/**/The lamp that*/render-*.mp4"] }]
+
+[[journey.step]]
+do = "Open its Publish"
+click = { starts = "Publish · ", pt = "Publicação · ", role = "tabitem" }
+until = [{ chosen = { starts = "Publish · ", pt = "Publicação · ", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Say what you know"
+click = { name = "Acknowledge all", role = "button" }
+until = [{ hides = { name = "Acknowledge all", role = "button" } }]
+
+[[journey.step]]
+do = "Fill the disk"
+harness = ["disk", "fill", "{work}/filling", "2"]
+
+[[journey.step]]
+do = "Export for ads"
+click = { name = "Export for ads", role = "button" }
+within = 120
+until = [{ query = "SELECT count(*) FROM job WHERE kind='placement_export' AND state='failed' AND failure_kind='disk_full'", is = "1" }]
+evidence = [
+    { check = "G06.03", expect = [{ query = "SELECT count(*) FROM job WHERE kind='placement_export' AND state='failed' AND failure_kind='disk_full'", is = "1" }] },
+]
+
+[[journey.step]]
+do = "Open Jobs"
+click = { name = "Jobs", role = "tabitem" }
+until = [{ shows = { name = "Tour this panel", role = "button" } }]
+evidence = [
+    { check = "G06.03", expect = [{ query = "SELECT count(*) FROM job WHERE kind='placement_export' AND state='failed' AND failure_kind='disk_full'", is = "1" }] },
+]
+
+[[journey.step]]
+do = "Give the room back"
+harness = ["disk", "free", "{work}/filling"]
+
+[[journey.step]]
+do = "Try it again"
+only_the_picture = "it is queued again"
+click = { name = "Retry", role = "button", nth = 1 }
+
+[[journey.step]]
+do = "Wait for it to end"
+within = 240
+until = [{ query = "SELECT state FROM job WHERE kind='placement_export' ORDER BY rowid DESC LIMIT 1", is = "done" }]
+evidence = [
+    { check = "G06.03", expect = [{ query = "SELECT state FROM job WHERE kind='placement_export' ORDER BY rowid DESC LIMIT 1", is = "done" }] },
+]
+
+[[journey.step]]
+do = "Close Jobs"
+click = { name = "Jobs", role = "tabitem" }
+until = [{ hides = { name = "Tour this panel", role = "button" } }]
+
+[[journey.step]]
+do = "Let it play for 1 s"
+harness = ["wait", "1"]
+evidence = [{ check = "G06.03", files = ["{exports}/The lamp that*/**/*.mp4"] }]
+
+[[journey.step]]
+do = "Open Settings"
+click = { name = "Settings", role = "tabitem" }
+until = [{ shows = { name = "Backup", role = "tab" } }]
+
+[[journey.step]]
+do = "Open Backup"
+click = { name = "Backup", role = "tab" }
+until = [{ shows = { name = "Back up…", role = "button" } }]
+
+[[journey.step]]
+do = "Include the media"
+click = { name = "Include media", role = "checkbox" }
+until = [{ chosen = { name = "Include media", role = "checkbox" } }]
+
+[[journey.step]]
+do = "Let it play for 2 s"
+harness = ["wait", "2"]
+
+[[journey.step]]
+do = "Fill the disk"
+harness = ["disk", "fill", "{work}/filling", "2"]
+
+[[journey.step]]
+do = "Press Back up"
+only_the_picture = "the file window opens"
+click = { name = "Back up…", role = "button" }
+
+[[journey.step]]
+do = "Name the backup"
+choose_file = "{work}/all.zip"
+within = 120
+until = [{ query = "SELECT count(*) FROM job WHERE kind='backup' AND state='failed' AND failure_kind='disk_full'", is = "1" }]
+evidence = [
+    { check = "G06.03", expect = [{ query = "SELECT count(*) FROM job WHERE kind='backup' AND state='failed' AND failure_kind='disk_full'", is = "1" }] },
+]
+
+[[journey.step]]
+do = "Open Jobs"
+click = { name = "Jobs", role = "tabitem" }
+until = [{ shows = { name = "Tour this panel", role = "button" } }]
+evidence = [
+    { check = "G06.03", expect = [{ query = "SELECT count(*) FROM job WHERE kind='backup' AND state='failed' AND failure_kind='disk_full'", is = "1" }] },
+]
+
+[[journey.step]]
+do = "Give the room back"
+harness = ["disk", "free", "{work}/filling"]
+
+[[journey.step]]
+do = "Try it again"
+only_the_picture = "it is queued again"
+click = { name = "Retry", role = "button", nth = 1 }
+
+[[journey.step]]
+do = "Wait for it to end"
+within = 240
+until = [{ query = "SELECT state FROM job WHERE kind='backup' ORDER BY rowid DESC LIMIT 1", is = "done" }]
+evidence = [{ check = "G06.03", expect = [{ query = "SELECT state FROM job WHERE kind='backup' ORDER BY rowid DESC LIMIT 1", is = "done" }] }]
+
+[[journey.step]]
+do = "Close Jobs"
+click = { name = "Jobs", role = "tabitem" }
+until = [{ hides = { name = "Tour this panel", role = "button" } }]
+
+[[journey.step]]
+do = "Let it play for 1 s"
+harness = ["wait", "1"]
+evidence = [{ check = "G06.03", files = ["{work}/all.zip*"] }]

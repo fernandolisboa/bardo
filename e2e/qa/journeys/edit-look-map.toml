@@ -44,11 +44,6 @@ click = { name = "Media", role = "radiobutton" }
 until = [{ chosen = { name = "Media", role = "radiobutton" } }]
 
 [[journey.step]]
-do = "Roll the media down"
-only_the_picture = "the files roll"
-wheel = { over = { role = "window", at = [0.08, 0.5] }, notches = -12 }
-
-[[journey.step]]
 do = "Open the map of A night at the dish.mp4"
 click = { name = "Open the map", above = { name = "Split (S)", role = "button" }, role = "button", nth = 5 }
 until = [{ shows = { name = "Close the map", role = "button" } }]
@@ -98,8 +93,8 @@ until = [{ shows = { name = "Close the map", role = "button" } }]
 
 [[journey.step]]
 do = "Read it"
-click = { starts = "Read speech and shots", pt = "Ler a fala e os planos", role = "button" }
-until = [{ hides = { starts = "Read speech and shots", pt = "Ler a fala e os planos", role = "button" } }]
+click = { starts = "Read speech and shots", pt = "Ler falas e cortes de câmera", role = "button" }
+until = [{ hides = { starts = "Read speech and shots", pt = "Ler falas e cortes de câmera", role = "button" } }]
 evidence = [{ check = "Q477.07", look = true }]
 
 [[journey.step]]
@@ -116,18 +111,22 @@ do = "Look for a word"
 fill = { field = { name = "Search what is said", role = "edit" }, text = "signal" }
 until = [
     { field = { name = "Search what is said", role = "edit" }, is = "signal" },
-    { shows = { name = "Next", pt = "Próximo", role = "button" } },
+    { shows = { name = "Next", pt = "Próxima", role = "button" } },
 ]
 evidence = [{ check = "Q477.07", look = true }]
 
 [[journey.step]]
 do = "Go to the next place"
 only_the_picture = "the next place is in sight"
-click = { name = "Next", pt = "Próximo", role = "button" }
+click = { name = "Next", pt = "Próxima", role = "button" }
 evidence = [{ check = "Q477.07", look = true }]
 
 [[journey.step]]
 do = "Go down the list"
 only_the_picture = "the list rolls to its end"
-wheel = { over = { name = "Search what is said", role = "edit" }, notches = -60 }
+wheel = { over = { role = "window", at = [0.8, 0.53] }, notches = -60 }
+
+[[journey.step]]
+do = "Let its pictures come"
+harness = ["wait", "4"]
 evidence = [{ check = "Q477.07", look = true }]

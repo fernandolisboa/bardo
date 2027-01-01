@@ -9,8 +9,8 @@
 use super::*;
 use bardo_app::LooseVideoDraft;
 use bardo_domain::{
-    ConnectedIdentity, ConnectionStatus, NetworkConnection, NetworkConnectionRepository,
-    PostRetention, RetentionCurve, RetentionPoint, Share,
+    AdRepository, AdTexts, ConnectedIdentity, ConnectionStatus, NetworkConnection,
+    NetworkConnectionRepository, PostRetention, RetentionCurve, RetentionPoint, Share,
 };
 
 /// What the stages work with.
@@ -1297,6 +1297,9 @@ impl Stage<'_> {
             .compose_missing_shots(video.id)
             .map_err(|error| anyhow!("composing the ad's pictures: {error}"))?;
         let composed = crate::wait_for(self.bardo, job)?;
+        // What an export for an ad manager asks for.
+        let texts = AdTexts::new("Your desk, at night, as a film set.", "Get yours today");
+        AdRepository::save_ad_texts(&self.db, video.id, &texts)?;
         Ok(
             json!({ "video": video.id.to_string(), "scenes": plan.scenes().len(), "composed": composed }),
         )
@@ -1313,7 +1316,7 @@ impl Stage<'_> {
             .collect())
     }
 
-    /// A scene where the captain speaks, in two of her poses with their
+    /// A scene where the captain speaks, in three of her poses with their
     /// mouths, and a still after it.
     fn speaker(&mut self) -> anyhow::Result<Value> {
         let said: Vec<(String, u64)> = [
@@ -1336,6 +1339,34 @@ impl Stage<'_> {
             .into_iter()
             .next()
             .ok_or_else(|| anyhow!("the captain's pose sheet"))?;
+        let waiting = sheet
+            .pictures
+            .iter()
+            .find(|one| one.slot.pose == PoseKey::Point)
+            .ok_or_else(|| anyhow!("the captain pointing"))?;
+        self.bardo
+            .keep_pose(captain.id, sheet.id, waiting.id)
+            .map_err(|error| anyhow!("keeping the pose: {error}"))?;
+        let world = self
+            .bardo
+            .pose_picture_path(&captain, waiting)
+            .and_then(|path| path.parent().map(Path::to_path_buf))
+            .ok_or_else(|| anyhow!("the folder of the captain's poses"))?;
+        let slots = [PoseKey::Explain, PoseKey::Point]
+            .map(|pose| [Mouth::Small, Mouth::Wide].map(|mouth| PoseSlot::mouth(pose, mouth)))
+            .concat();
+        let first = sheet
+            .pictures
+            .iter()
+            .map(|one| one.number)
+            .max()
+            .unwrap_or(0)
+            + 1;
+        for (number, slot) in (first..).zip(slots) {
+            let now = SystemTime::now();
+            let picture = pose_picture(&captain, &world, &self.ffmpeg, number, slot, true, now)?;
+            PoseSheetRepository::save_pose_picture(&self.db, &sheet, &picture)?;
+        }
         self.composed(
             &video,
             1,
@@ -1344,6 +1375,7 @@ impl Stage<'_> {
                 "poses": [
                     { "pose": "rest" },
                     { "pose": "explain", "cue": { "at": 5, "word": "happened" } },
+                    { "pose": "point", "cue": { "at": 9, "word": "heard" } },
                 ],
                 "title": "Why nobody heard",
             }),

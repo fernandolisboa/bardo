@@ -64,12 +64,12 @@ until = [{ chosen = { starts = "Scenes · ", pt = "Cenas · ", role = "tabitem" 
 [[journey.step]]
 do = "Show its notices"
 click = { name = "See all", role = "button" }
-until = [{ shows = { starts = "Draw them again", pt = "Desenhar de novo", role = "button" } }]
-evidence = [{ check = "S7.241", expect = [{ shows = { starts = "Draw them again", pt = "Desenhar de novo", role = "button" } }] }]
+until = [{ shows = { starts = "Draw them again", pt = "Desenhá-las de novo", role = "button" } }]
+evidence = [{ check = "S7.241", expect = [{ shows = { starts = "Draw them again", pt = "Desenhá-las de novo", role = "button" } }] }]
 
 [[journey.step]]
 do = "Draw them again"
-click = { starts = "Draw them again", pt = "Desenhar de novo", role = "button" }
+click = { starts = "Draw them again", pt = "Desenhá-las de novo", role = "button" }
 within = 60
 until = [
     { query = "SELECT count(*) FROM scene s JOIN scene_plan p ON p.id=s.plan_id WHERE p.project_id=(SELECT id FROM video_project WHERE title='How long a signal lasts') AND s.pending_file IS NOT NULL", is = "3" },
@@ -80,7 +80,7 @@ evidence = [
 ]
 
 [[journey.step]]
-do = "Use the new image"
+do = "Use the new image of scene 1"
 click = { name = "Use new image", role = "button" }
 until = [
     { query = "SELECT count(*) FROM scene s JOIN scene_plan p ON p.id=s.plan_id WHERE p.project_id=(SELECT id FROM video_project WHERE title='How long a signal lasts') AND s.pending_file IS NOT NULL", is = "2" },
@@ -88,16 +88,7 @@ until = [
 evidence = [{ check = "S7.241" }]
 
 [[journey.step]]
-do = "Select scene 2"
-click = { starts = "2 · ", role = "listitem" }
-until = [
-    { chosen = { starts = "2 · ", role = "listitem" } },
-    { shows = { name = "Use new image", role = "button" } },
-]
-evidence = [{ check = "S7.241" }]
-
-[[journey.step]]
-do = "Use the new image"
+do = "Use the new image of scene 2"
 click = { name = "Use new image", role = "button" }
 until = [
     { query = "SELECT count(*) FROM scene s JOIN scene_plan p ON p.id=s.plan_id WHERE p.project_id=(SELECT id FROM video_project WHERE title='How long a signal lasts') AND s.pending_file IS NOT NULL", is = "1" },
@@ -105,16 +96,7 @@ until = [
 evidence = [{ check = "S7.241" }]
 
 [[journey.step]]
-do = "Select scene 3"
-click = { starts = "3 · ", role = "listitem" }
-until = [
-    { chosen = { starts = "3 · ", role = "listitem" } },
-    { shows = { name = "Use new image", role = "button" } },
-]
-evidence = [{ check = "S7.241" }]
-
-[[journey.step]]
-do = "Use the new image"
+do = "Use the new image of scene 3"
 click = { name = "Use new image", role = "button" }
 until = [
     { query = "SELECT count(*) FROM scene s JOIN scene_plan p ON p.id=s.plan_id WHERE p.project_id=(SELECT id FROM video_project WHERE title='How long a signal lasts') AND s.pending_file IS NOT NULL", is = "0" },
@@ -306,8 +288,13 @@ click = { starts = "Scenes · ", pt = "Cenas · ", role = "tabitem" }
 until = [{ chosen = { starts = "Scenes · ", pt = "Cenas · ", role = "tabitem" } }]
 
 [[journey.step]]
+do = "Show its notices"
+click = { name = "See all", role = "button" }
+until = [{ shows = { starts = "Draw them again", pt = "Desenhá-las de novo", role = "button" } }]
+
+[[journey.step]]
 do = "Draw them again"
-click = { starts = "Draw them again", pt = "Desenhar de novo", role = "button" }
+click = { starts = "Draw them again", pt = "Desenhá-las de novo", role = "button" }
 within = 60
 until = [
     { query = "SELECT count(*) FROM scene s JOIN scene_plan p ON p.id=s.plan_id WHERE p.project_id=(SELECT id FROM video_project WHERE title='How long a signal lasts') AND s.pending_file IS NOT NULL", is = "3" },
