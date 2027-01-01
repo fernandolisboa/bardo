@@ -9056,7 +9056,7 @@ evidence = ["screen"]
 [[check]]
 id = "S12.159"
 group = "S12-22"
-text = "**Global library** shows the tabs World, Styles, Narrators, Products and Templates under a \"Global library\" heading, with the same lists as the project's own entries. Opening Narrators from the Project section shows the \"Narrators\" heading without library tabs."
+text = "**Global library** shows the tabs World, Styles, Narrators, Products and Templates under a \"Global library\" heading, each with every global item. Opening Narrators from the Project section shows the \"Narrators\" heading without library tabs, with the project's own narrators and the global ones it uses."
 place = "Global library, Narrators"
 route = "journey"
 ticket = 1039
@@ -9210,7 +9210,7 @@ evidence = ["screen", "file"]
 [[check]]
 id = "S12.175"
 group = "S12-24"
-text = "Delete a project whose folder is on `C:`, check *Delete permanently* and confirm: the folder is gone and not in the Recycle Bin. (A removable drive, which has no Recycle Bin, is told before confirming: the rule is tested in `crates/storage`, since the runner has no such drive.)"
+text = "Delete a project whose folder is on `C:`, check *Delete permanently* and confirm: the folder is gone and not in the Recycle Bin. (A removable drive, which has no Recycle Bin, is told before confirming: the rule and the dialog's answer are tested in `crates/storage` and `crates/app/src/removal.rs`, since the runner has no such drive.)"
 place = "Project switcher"
 route = "journey"
 ticket = 1039
@@ -9920,7 +9920,7 @@ evidence = ["screen", "state"]
 [[check]]
 id = "S12.250"
 group = "S12-31"
-text = "Set the project's Claude budget below what it already spent. The next script asks *Continue anyway?*, naming \"Claude (this project's key)\". The app's Claude budget is not affected, and the reverse holds too."
+text = "Set the project's Claude budget below what it already spent. The next text job asks *Continue anyway?*, naming \"Claude (this project's key)\". The app's Claude budget is not affected, and the reverse holds too."
 place = "Settings › This project"
 route = "journey"
 ticket = 1039
@@ -10007,7 +10007,7 @@ evidence = ["screen"]
 [[check]]
 id = "S12.259"
 group = "S12-32"
-text = "The popup shows the publish date, the notes (which scroll with the mouse wheel and show their web links as links), **Download** and **Release page**."
+text = "The popup shows the publish date, the notes (which scroll with the mouse wheel and show their web links as links, which open in the browser), **Download** and **Release page**, which opens GitHub. (What opens outside Bardo is not pressed in a run.)"
 place = "Title bar"
 route = "journey"
 ticket = 1039
@@ -13032,7 +13032,7 @@ evidence = ["screen"]
 [[check]]
 id = "S12.581"
 group = "S12-61"
-text = "Global library › Narrators, a narrator a loose video uses: *Used in* reads *No project › <video>* with no empty step; the subtitle names World, styles, narrators, products and templates; the Global library tour is offered as new once and its first step says five libraries."
+text = "Global library › Narrators, a narrator a loose video uses: *Used by* reads *No project › <video>* with no empty step; its tabs are World, Styles, Narrators, Products and Templates; the Global library tour is offered as new once and its first step says five libraries."
 place = "Global library, Narrators, Guide"
 route = "journey"
 ticket = 1039
@@ -13624,7 +13624,7 @@ setup = "For S12.641 to S12.643, start from a profile made by the released versi
 [[check]]
 id = "S12.641"
 group = "S12-71"
-text = "After updating, a profile that was on **Workspace** opens in Bancada with its theme and looks as it did; Settings › Appearance shows **Interface style** with Bancada's card picked, and **Scenes view** on *The interface style's*; the Scenes stage shows the gallery of cards."
+text = "After updating, a profile that was on **Workspace** opens in Bancada with its theme and looks as it did; Settings › Appearance shows **Interface style** with Bancada's card picked, and **Scenes view** on *The interface style's*; the Scenes stage shows the table, as Bancada opens it."
 place = "Settings › Appearance, Scenes"
 route = "journey"
 ticket = 1039
@@ -13738,7 +13738,7 @@ evidence = ["screen"]
 [[check]]
 id = "S12.653"
 group = "S12-72"
-text = "On a machine without Geist installed, base themes draw in Geist and figures (the month's amount on **Costs**, times, counters) in Geist Mono; no text falls back to Segoe UI."
+text = "The base themes draw each interface style in the letters Bardo brings (Bancada in Geist, Palco in Barlow, Caderno in Instrument Sans), and figures (the month's amount on **Costs**, times, counters) in digits of one width; no text falls back to Segoe UI."
 place = "Costs"
 route = "journey"
 ticket = 1039
@@ -15995,7 +15995,7 @@ evidence = ["screen", "state"]
 [[check]]
 id = "S12.889"
 group = "S12-95"
-text = "**More in the guide**, beside the name of each group of Settings › Who does the work, opens the guide page *Choose who does the AI work* at that group's part; its *show me* links of Text and of Research light the fields. The search (Ctrl+K) lists that page and its sections, as *Scene writing*."
+text = "**More in the guide**, beside the name of each group of Settings › Who does the work, opens the guide page *Choose who does the AI work* at that group's part; its *show me* links of Text and of Research light the fields. The search (Ctrl+K) lists that page and its sections, as *Scene writing*, and the pointers *Who writes the text* and *Who researches on the web*."
 place = "Search, Guide"
 route = "journey"
 ticket = 1039
@@ -22313,7 +22313,7 @@ evidence = ["screen", "state"]
 
 [[check]]
 id = "Q906.05"
-text = "Old links land: in the guide, *show me* of **Text**, **Decision engine**, **Claude route** and **Ask Bardo's model** opens **Who does the work** or **Language and help** with the control lit, and each place's tour lights a control, or the page it speaks of, on every step, at 1260 x 780 and at 640 x 600."
+text = "Old links land: in the guide, *show me* of **Text**, **Decision engine**, **Claude route**, **Interface language** and **Ask Bardo's model** opens **Who does the work** or **Language and help** with the control lit, and each place's tour lights a control, or the page it speaks of, on every step, at 1260 x 780 and at 640 x 600."
 place = "Settings, Guide"
 route = "journey"
 ticket = 1039
@@ -26951,7 +26951,7 @@ why = "The header keeps the facts on the title's line and folds those that do no
 id = "S12.293"
 issue = 1039
 text = "Settings › export a settings file with the summary collapsed, import it into another copy: the summary is collapsed there."
-why = "No screen collapses a video's summary any more, so there is no choice for a settings file to carry"
+why = "No screen collapses a video's summary any more, so the value a settings file still carries changes nothing on screen"
 
 [[retired]]
 id = "S3.26"

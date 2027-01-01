@@ -37,6 +37,10 @@ const TURNS: [&str; 5] = [
 
 /// Adds the library to a showcase already seeded in `bardo`.
 pub fn seed_library(bardo: &mut Bardo, paths: &DataPaths) -> anyhow::Result<Value> {
+    ensure!(
+        bardo.channels()?.len() < CHANNELS,
+        "the library is there already"
+    );
     let ffmpeg = bardo_media::ffmpeg::Ffmpeg::locate()
         .map_err(|error| anyhow!("the bundled ffmpeg: {error:?}"))?
         .ffmpeg_path()

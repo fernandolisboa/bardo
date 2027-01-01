@@ -177,7 +177,10 @@ fn main() -> anyhow::Result<()> {
         ("backup", [zip, media]) if media == "media" => backup(&bardo, zip, true)?,
         ("restore", [zip]) => restore(&bardo, zip)?,
         ("seed-showcase", []) => seed::seed_showcase(&mut bardo, &DataPaths::local_default()?)?,
-        ("seed-library", []) => seed::seed_library(&mut bardo, &DataPaths::local_default()?)?,
+        ("seed-library", []) => {
+            machine::in_a_run()?;
+            seed::seed_library(&mut bardo, &DataPaths::local_default()?)?
+        }
         ("look", [theme, style, language, size]) => {
             look_at::look(&mut bardo, [theme, style, language, size])?
         }

@@ -1,8 +1,8 @@
 //! What a QA run does to the computer around Bardo, on a throwaway machine
 //! only: the data of an older release put in place as it left it, a Bardo
 //! that starts over, a key deleted by hand, a policy of Edge's, a drive
-//! that fills, the Recycle Bin's size. Without `BARDO_QA_CASSETTES`, which
-//! only a run sets, none of it does anything.
+//! that fills, the Recycle Bin's size. Without `BARDO_QA_RUN`, which only the
+//! runner and the local player set, none of it does anything.
 
 use std::io::Read as _;
 use std::path::{Path, PathBuf};
@@ -28,10 +28,10 @@ const WRITES_PROSE: &str = "crates/ai/tests/fixtures/claude-plan/write-prose";
 /// What a ChatGPT plan's sign-in has to have granted to be used.
 const CHATGPT_SCOPES: [&str; 2] = ["resource.invoke", "chatgpt.tokens.use.direct"];
 
-fn in_a_run() -> anyhow::Result<()> {
+pub fn in_a_run() -> anyhow::Result<()> {
     ensure!(
-        std::env::var_os("BARDO_QA_CASSETTES").is_some(),
-        "this changes the computer: only in a QA run (BARDO_QA_CASSETTES)"
+        std::env::var_os("BARDO_QA_RUN").is_some(),
+        "this changes the computer: only in a QA run (BARDO_QA_RUN)"
     );
     Ok(())
 }
@@ -54,14 +54,14 @@ pub fn start_over() -> anyhow::Result<Value> {
 /// Puts the data `release` left in place of Bardo's, untouched by this
 /// version, then runs `changes` on it: what its user had set otherwise.
 pub fn seed_release(release: &str, changes: &[String]) -> anyhow::Result<Value> {
+    let file = Path::new(PROFILES).join(format!("{release}.zip"));
+    let file = std::fs::File::open(&file).with_context(|| format!("no {}", file.display()))?;
     start_over()?;
     let paths = DataPaths::local_default()?;
     let base = bardo_storage::folder_places(bardo_storage::data_home(), paths.projects.clone())
         .default_base()
         .path;
     std::fs::create_dir_all(paths.database.parent().context("no data folder")?)?;
-    let file = Path::new(PROFILES).join(format!("{release}.zip"));
-    let file = std::fs::File::open(&file).with_context(|| format!("no {}", file.display()))?;
     let mut archive = zip::ZipArchive::new(file)?;
     let mut entry = archive.by_name("bardo.db")?;
     let mut database = Vec::new();
@@ -636,7 +636,7 @@ mod tests {
     #[test]
     fn nothing_changes_outside_a_run() {
         // The tests are no run.
-        assert!(std::env::var_os("BARDO_QA_CASSETTES").is_none());
+        assert!(std::env::var_os("BARDO_QA_RUN").is_none());
         assert!(start_over().is_err());
         assert!(seed_release("v0.5.1", &[]).is_err());
         assert!(set("DELETE FROM job").is_err());

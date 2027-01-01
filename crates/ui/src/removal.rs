@@ -6,6 +6,8 @@
 //! `archive_project`, `archive_video`, `delete_preview`, `deletion`); the
 //! deletion itself runs off the UI thread.
 
+use std::time::Duration;
+
 use bardo_app::bardo_domain::{Disposal, RemovalBlock};
 use bardo_app::{Bardo, DeletePreview, Removable, RemovalError, Text};
 use gpui_kit::component::input::{InputEvent, InputState};
@@ -20,6 +22,8 @@ use crate::appearance::look;
 use crate::kit::TextRoles as _;
 use crate::kit::{self, Tone};
 use crate::shell::tr;
+
+const POLL_EVERY: Duration = Duration::from_millis(250);
 
 /// What the dialog does.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -55,7 +59,8 @@ pub struct RemovalPanel {
     error: Option<Text>,
     /// The deletion running in the background.
     running: Option<Task<()>>,
-    _subscriptions: [Subscription; 3],
+    _poll: Task<()>,
+    _subscriptions: [Subscription; 2],
 }
 
 impl EventEmitter<RemovalEvent> for RemovalPanel {}
@@ -97,16 +102,11 @@ impl RemovalPanel {
                 this.typed.update(cx, |typed, cx| typed.focus(window, cx));
             }
         });
-        // A job it waits for ends, or one starts: what blocks it is read
-        // again, not kept from when it opened.
-        let jobs = cx.observe(&bardo, |this, bardo, cx| {
-            let bardo = bardo.read(cx);
-            let revision = bardo.jobs_revision();
-            if this.revision != revision && this.running.is_none() {
-                this.revision = revision;
-                if let Ok(blocks) = bardo.removal_blocks(this.target) {
-                    this.blocks = blocks;
-                    cx.notify();
+        let poll = cx.spawn(async move |this, cx| {
+            loop {
+                cx.background_executor().timer(POLL_EVERY).await;
+                if this.update(cx, |this, cx| this.follow_jobs(cx)).is_err() {
+                    break;
                 }
             }
         });
@@ -124,7 +124,8 @@ impl RemovalPanel {
             focus,
             error: None,
             running: None,
-            _subscriptions: [subscription, start, jobs],
+            _poll: poll,
+            _subscriptions: [subscription, start],
         };
         panel.refresh(cx);
         panel
@@ -133,6 +134,26 @@ impl RemovalPanel {
     #[cfg(test)]
     pub fn typed_for_tests(&self, cx: &App) -> String {
         self.typed.read(cx).value().to_string()
+    }
+
+    /// A job it waits for ended, or one started: what blocks it is read
+    /// again, not kept from when it opened.
+    fn follow_jobs(&mut self, cx: &mut Context<Self>) {
+        let bardo = self.bardo.read(cx);
+        let revision = bardo.jobs_revision();
+        if self.revision == revision || self.running.is_some() {
+            return;
+        }
+        self.revision = revision;
+        let Ok(blocks) = bardo.removal_blocks(self.target) else {
+            return;
+        };
+        if blocks == self.blocks {
+            return;
+        }
+        // What the job wrote is in the folder now: its size is read again.
+        self.refresh(cx);
+        cx.notify();
     }
 
     /// Reads again what blocks it and, for a delete, where its folder goes.
