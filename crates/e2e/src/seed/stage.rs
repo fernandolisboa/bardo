@@ -1585,6 +1585,7 @@ fn each_sentence(scenes: usize) -> PlanDraft {
         found: Vec::new(),
         composed: None,
         custom: false,
+        maps: false,
     }
 }
 
