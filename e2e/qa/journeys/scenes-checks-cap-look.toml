@@ -34,6 +34,13 @@ until = [{ shows = { starts = "Check the plan · about", pt = "Pedir revisão da
 evidence = [{ check = "Q793.09", look = true }]
 
 [[journey.step]]
+do = "Roll the card to its button"
+only_the_picture = "the card rolls"
+wheel = { over = { name = "About: The scene plan check", role = "button" }, notches = -1 }
+only_in = ["narrow"]
+not_in = ["bancada", "palco"]
+
+[[journey.step]]
 do = "Check the plan"
 click = { starts = "Check the plan · about", pt = "Pedir revisão da IA · cerca de", role = "button" }
 until = [{ shows = { name = "Continue anyway", pt = "Continuar mesmo assim", role = "button" } }]

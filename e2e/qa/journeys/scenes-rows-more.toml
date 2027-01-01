@@ -9,6 +9,7 @@ minutes = 20
 id = "rows-upright"
 about = "Reads an upright video at two widths, goes round its details with Tab, and looks at its script"
 only_in = ["caderno"]
+not_in = ["narrow"]
 
 [[journey.step]]
 do = "Open the search"
@@ -193,6 +194,7 @@ evidence = [{ check = "Q985.03", look = true }]
 id = "rows-wide"
 about = "Reads a wide video at two widths"
 only_in = ["caderno"]
+not_in = ["narrow"]
 
 [[journey.step]]
 do = "Open the search"

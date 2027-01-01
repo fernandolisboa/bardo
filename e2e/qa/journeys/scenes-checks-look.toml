@@ -34,6 +34,13 @@ click = { name = "AI", role = "button" }
 until = [{ shows = { starts = "Check the pictures · about", pt = "Pedir revisão da IA · cerca de", role = "button" } }]
 
 [[journey.step]]
+do = "Roll the card to its second check"
+only_the_picture = "the card rolls"
+wheel = { over = { name = "About: The scene plan check", role = "button" }, notches = -12 }
+only_in = ["narrow"]
+not_in = ["bancada", "palco"]
+
+[[journey.step]]
 do = "Check the pictures"
 within = 30
 click = { starts = "Check the pictures · about", pt = "Pedir revisão da IA · cerca de", role = "button" }
@@ -54,6 +61,13 @@ until = [
     { shows = { starts = "Check them all again · about", pt = "Pedir outra revisão de todas · cerca de", role = "button" } },
     { query = "SELECT COUNT(*) FROM job WHERE state IN ('queued', 'running')", is = "0" },
 ]
+
+[[journey.step]]
+do = "Roll the card back"
+only_the_picture = "the card rolls"
+wheel = { over = { name = "About: The picture check", role = "button" }, notches = 12 }
+only_in = ["narrow"]
+not_in = ["bancada", "palco"]
 
 [[journey.step]]
 do = "Check the plan"

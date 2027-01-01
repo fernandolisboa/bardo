@@ -46,9 +46,17 @@ not_in = ["caderno"]
 until = [{ chosen = { starts = "1 · Voyager", pt = "1 · Voyager", role = "listitem" } }]
 
 [[journey.step]]
+do = "Pick scene 1"
+click = { starts = "1 · Voyager", pt = "1 · Voyager", role = "listitem" }
+only_in = ["narrow"]
+not_in = ["bancada", "palco"]
+until = [{ chosen = { starts = "1 · Voyager", pt = "1 · Voyager", role = "listitem" } }]
+
+[[journey.step]]
 do = "Open scene 1"
 click = { starts = "1 · Voyager", pt = "1 · Voyager", role = "listitem" }
 only_in = ["caderno"]
+not_in = ["narrow"]
 until = [{ hides = { starts = "1 · Voyager", pt = "1 · Voyager", role = "listitem" } }]
 
 [[journey.step]]

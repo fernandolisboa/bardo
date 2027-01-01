@@ -2,7 +2,7 @@ about = "A change to a scene asked for in words, in every look"
 seed = "showcase"
 window = { width = 1260, height = 780 }
 prepare = [["save-keys"], ["put", "no-caps"]]
-cassettes = ["bardo-release-none", "scene-chat-edit", "gemini-pictures-nano-banana-3:3"]
+cassettes = ["bardo-release-none", "scene-chat-edit"]
 
 [[journey]]
 id = "scene-chat-edit"
@@ -39,9 +39,17 @@ not_in = ["caderno"]
 until = [{ chosen = { starts = "1 · In 1977", pt = "1 · In 1977", role = "listitem" } }]
 
 [[journey.step]]
+do = "Pick scene 1"
+click = { starts = "1 · In 1977", pt = "1 · In 1977", role = "listitem" }
+only_in = ["narrow"]
+not_in = ["bancada", "palco"]
+until = [{ chosen = { starts = "1 · In 1977", pt = "1 · In 1977", role = "listitem" } }]
+
+[[journey.step]]
 do = "Open scene 1"
 click = { starts = "1 · In 1977", pt = "1 · In 1977", role = "listitem" }
 only_in = ["caderno"]
+not_in = ["narrow"]
 until = [{ hides = { starts = "1 · In 1977", pt = "1 · In 1977", role = "listitem" } }]
 
 [[journey.step]]

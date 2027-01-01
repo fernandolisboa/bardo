@@ -34,9 +34,18 @@ until = [{ chosen = { starts = "2 · Its dish", pt = "2 · Its dish", role = "li
 evidence = [{ check = "Q742.09", look = true }]
 
 [[journey.step]]
+do = "Pick scene 2"
+click = { starts = "2 · Its dish", pt = "2 · Its dish", role = "listitem" }
+only_in = ["narrow"]
+not_in = ["bancada", "palco"]
+until = [{ chosen = { starts = "2 · Its dish", pt = "2 · Its dish", role = "listitem" } }]
+evidence = [{ check = "Q742.09", look = true }]
+
+[[journey.step]]
 do = "Open scene 2"
 click = { starts = "2 · Its dish", pt = "2 · Its dish", role = "listitem" }
 only_in = ["caderno"]
+not_in = ["narrow"]
 until = [{ hides = { starts = "2 · Its dish", pt = "2 · Its dish", role = "listitem" } }]
 evidence = [{ check = "Q742.09", look = true }]
 
@@ -60,9 +69,18 @@ until = [{ chosen = { starts = "3 · For years", pt = "3 · For years", role = "
 evidence = [{ check = "Q742.09", look = true }]
 
 [[journey.step]]
+do = "Pick scene 3"
+click = { starts = "3 · For years", pt = "3 · For years", role = "listitem" }
+only_in = ["narrow"]
+not_in = ["bancada", "palco"]
+until = [{ chosen = { starts = "3 · For years", pt = "3 · For years", role = "listitem" } }]
+evidence = [{ check = "Q742.09", look = true }]
+
+[[journey.step]]
 do = "Open scene 3"
 click = { starts = "3 · For years", pt = "3 · For years", role = "listitem" }
 only_in = ["caderno"]
+not_in = ["narrow"]
 until = [{ hides = { starts = "3 · For years", pt = "3 · For years", role = "listitem" } }]
 evidence = [{ check = "Q742.09", look = true }]
 
@@ -86,9 +104,18 @@ until = [{ chosen = { starts = "4 · A dish", pt = "4 · A dish", role = "listit
 evidence = [{ check = "Q742.09", look = true }]
 
 [[journey.step]]
+do = "Pick scene 4"
+click = { starts = "4 · A dish", pt = "4 · A dish", role = "listitem" }
+only_in = ["narrow"]
+not_in = ["bancada", "palco"]
+until = [{ chosen = { starts = "4 · A dish", pt = "4 · A dish", role = "listitem" } }]
+evidence = [{ check = "Q742.09", look = true }]
+
+[[journey.step]]
 do = "Open scene 4"
 click = { starts = "4 · A dish", pt = "4 · A dish", role = "listitem" }
 only_in = ["caderno"]
+not_in = ["narrow"]
 until = [{ hides = { starts = "4 · A dish", pt = "4 · A dish", role = "listitem" } }]
 evidence = [{ check = "Q742.09", look = true }]
 
@@ -106,9 +133,18 @@ until = [{ chosen = { starts = "5 · A hundred", pt = "5 · A hundred", role = "
 evidence = [{ check = "Q742.09", look = true }]
 
 [[journey.step]]
+do = "Pick scene 5"
+click = { starts = "5 · A hundred", pt = "5 · A hundred", role = "listitem" }
+only_in = ["narrow"]
+not_in = ["bancada", "palco"]
+until = [{ chosen = { starts = "5 · A hundred", pt = "5 · A hundred", role = "listitem" } }]
+evidence = [{ check = "Q742.09", look = true }]
+
+[[journey.step]]
 do = "Open scene 5"
 click = { starts = "5 · A hundred", pt = "5 · A hundred", role = "listitem" }
 only_in = ["caderno"]
+not_in = ["narrow"]
 until = [{ hides = { starts = "5 · A hundred", pt = "5 · A hundred", role = "listitem" } }]
 evidence = [{ check = "Q742.09", look = true }]
 
@@ -132,9 +168,18 @@ until = [{ chosen = { starts = "6 · Then came", pt = "6 · Then came", role = "
 evidence = [{ check = "Q742.09", look = true }]
 
 [[journey.step]]
+do = "Pick scene 6"
+click = { starts = "6 · Then came", pt = "6 · Then came", role = "listitem" }
+only_in = ["narrow"]
+not_in = ["bancada", "palco"]
+until = [{ chosen = { starts = "6 · Then came", pt = "6 · Then came", role = "listitem" } }]
+evidence = [{ check = "Q742.09", look = true }]
+
+[[journey.step]]
 do = "Open scene 6"
 click = { starts = "6 · Then came", pt = "6 · Then came", role = "listitem" }
 only_in = ["caderno"]
+not_in = ["narrow"]
 until = [{ hides = { starts = "6 · Then came", pt = "6 · Then came", role = "listitem" } }]
 evidence = [{ check = "Q742.09", look = true }]
 
@@ -166,9 +211,18 @@ until = [{ chosen = { starts = "7 · Old film", pt = "7 · Old film", role = "li
 evidence = [{ check = "Q742.09", look = true }]
 
 [[journey.step]]
+do = "Pick scene 7"
+click = { starts = "7 · Old film", pt = "7 · Old film", role = "listitem" }
+only_in = ["narrow"]
+not_in = ["bancada", "palco"]
+until = [{ chosen = { starts = "7 · Old film", pt = "7 · Old film", role = "listitem" } }]
+evidence = [{ check = "Q742.09", look = true }]
+
+[[journey.step]]
 do = "Open scene 7"
 click = { starts = "7 · Old film", pt = "7 · Old film", role = "listitem" }
 only_in = ["caderno"]
+not_in = ["narrow"]
 until = [{ hides = { starts = "7 · Old film", pt = "7 · Old film", role = "listitem" } }]
 evidence = [{ check = "Q742.09", look = true }]
 
@@ -192,9 +246,18 @@ until = [{ chosen = { starts = "8 · Nobody", pt = "8 · Nobody", role = "listit
 evidence = [{ check = "Q742.09", look = true }]
 
 [[journey.step]]
+do = "Pick scene 8"
+click = { starts = "8 · Nobody", pt = "8 · Nobody", role = "listitem" }
+only_in = ["narrow"]
+not_in = ["bancada", "palco"]
+until = [{ chosen = { starts = "8 · Nobody", pt = "8 · Nobody", role = "listitem" } }]
+evidence = [{ check = "Q742.09", look = true }]
+
+[[journey.step]]
 do = "Open scene 8"
 click = { starts = "8 · Nobody", pt = "8 · Nobody", role = "listitem" }
 only_in = ["caderno"]
+not_in = ["narrow"]
 until = [{ hides = { starts = "8 · Nobody", pt = "8 · Nobody", role = "listitem" } }]
 evidence = [{ check = "Q742.09", look = true }]
 
@@ -218,9 +281,18 @@ until = [{ chosen = { starts = "9 · Out there", pt = "9 · Out there", role = "
 evidence = [{ check = "Q742.09", look = true }]
 
 [[journey.step]]
+do = "Pick scene 9"
+click = { starts = "9 · Out there", pt = "9 · Out there", role = "listitem" }
+only_in = ["narrow"]
+not_in = ["bancada", "palco"]
+until = [{ chosen = { starts = "9 · Out there", pt = "9 · Out there", role = "listitem" } }]
+evidence = [{ check = "Q742.09", look = true }]
+
+[[journey.step]]
 do = "Open scene 9"
 click = { starts = "9 · Out there", pt = "9 · Out there", role = "listitem" }
 only_in = ["caderno"]
+not_in = ["narrow"]
 until = [{ hides = { starts = "9 · Out there", pt = "9 · Out there", role = "listitem" } }]
 evidence = [{ check = "Q742.09", look = true }]
 
@@ -238,9 +310,18 @@ until = [{ chosen = { starts = "10 · And in", pt = "10 · And in", role = "list
 evidence = [{ check = "Q742.09", look = true }]
 
 [[journey.step]]
+do = "Pick scene 10"
+click = { starts = "10 · And in", pt = "10 · And in", role = "listitem" }
+only_in = ["narrow"]
+not_in = ["bancada", "palco"]
+until = [{ chosen = { starts = "10 · And in", pt = "10 · And in", role = "listitem" } }]
+evidence = [{ check = "Q742.09", look = true }]
+
+[[journey.step]]
 do = "Open scene 10"
 click = { starts = "10 · And in", pt = "10 · And in", role = "listitem" }
 only_in = ["caderno"]
+not_in = ["narrow"]
 until = [{ hides = { starts = "10 · And in", pt = "10 · And in", role = "listitem" } }]
 evidence = [{ check = "Q742.09", look = true }]
 

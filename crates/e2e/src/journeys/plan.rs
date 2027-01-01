@@ -147,7 +147,10 @@ pub fn plan(files: &[File], pass: usize, names: &Names) -> anyhow::Result<Plan> 
             runs.extend(twice(right, plants));
         } else if file.every_look {
             for n in 0..4 {
-                runs.push(run(file, look(pass, n, About::Colors), names, Kept::All)?);
+                let run = run(file, look(pass, n, About::Colors), names, Kept::All)?;
+                if !run.journeys.is_empty() {
+                    runs.push(run);
+                }
             }
         } else if file.first_look {
             runs.push(run(file, look(0, 0, About::Colors), names, Kept::All)?);

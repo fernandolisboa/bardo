@@ -2,7 +2,7 @@ about = "What waits for the words of a custom scene to be saved"
 seed = "showcase"
 window = { width = 1260, height = 1000 }
 prepare = [["save-keys"], ["put", "custom-every", "scenes-table", "no-caps"]]
-cassettes = ["bardo-release-none", "custom-changed:1", "custom-right:1", "scenes-plan-again:1"]
+cassettes = ["bardo-release-none", "scenes-plan-again:1"]
 every_look = false
 minutes = 20
 

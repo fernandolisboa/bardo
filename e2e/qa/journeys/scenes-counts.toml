@@ -38,13 +38,15 @@ until = [
     { query = "SELECT s.composed_file IS NOT NULL FROM scene s JOIN scene_plan p ON p.id = s.plan_id JOIN video_project v ON v.id = p.project_id WHERE v.title LIKE 'The station%' AND s.position = 1", is = "1" },
     { query = "SELECT s.composed_file IS NOT NULL FROM scene s JOIN scene_plan p ON p.id = s.plan_id JOIN video_project v ON v.id = p.project_id WHERE v.title LIKE 'The station%' AND s.position = 2", is = "1" },
     { query = "SELECT COUNT(*) FROM job WHERE state IN ('queued', 'running')", is = "0" },
+    { chosen = { starts = "4 · The signal", pt = "4 · The signal", role = "listitem" } },
 ]
 evidence = [{ check = "Q966.01", look = true }]
 
 [[journey.step]]
-do = "Pick scene 4"
+do = "Open scene 4 over the table"
 click = { starts = "4 · The signal", pt = "4 · The signal", role = "listitem" }
-until = [{ chosen = { starts = "4 · The signal", pt = "4 · The signal", role = "listitem" } }]
+only_in = ["narrow"]
+until = [{ shows = { name = "Close the details", role = "button" } }]
 
 [[journey.step]]
 do = "Pick Composed"
@@ -183,6 +185,12 @@ until = [
     { query = "SELECT s.composed_file IS NOT NULL FROM scene s JOIN scene_plan p ON p.id = s.plan_id JOIN video_project v ON v.id = p.project_id WHERE v.title LIKE 'The cosmonaut%' AND s.position = 0", is = "1" },
 ]
 evidence = [{ check = "Q966.01", look = true }]
+
+[[journey.step]]
+do = "Put the panel away"
+click = { name = "Close the details", pt = "Fechar os detalhes", role = "button" }
+only_in = ["narrow"]
+until = [{ hides = { name = "Close the details", pt = "Fechar os detalhes", role = "button" } }]
 
 [[journey.step]]
 do = "Pick scene 3"
