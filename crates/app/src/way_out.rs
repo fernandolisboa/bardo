@@ -521,6 +521,7 @@ mod tests {
                 "excerpts.hint",
                 "graphics.propose_custom_hint",
                 "graphics.propose_custom_hint_plan",
+                "graphics.propose_maps_hint",
                 "metrics.reach_hint",
                 "pacing.basis_",
                 "styles.reference.start_hint",

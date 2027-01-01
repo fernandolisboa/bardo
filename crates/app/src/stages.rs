@@ -85,6 +85,11 @@ pub enum StageNote {
     CustomWords(usize),
     /// Custom scenes with a page wait to be filmed.
     CustomToFilm(usize),
+    /// 3D scenes wait for something only the user gives: their ground, a 3D
+    /// model, a look at words that changed (#735).
+    ThreeDToSetUp(usize),
+    /// 3D scenes wait for Blender to draw them.
+    ThreeDToDraw(usize),
     ImagesToReview(usize),
     Images {
         done: usize,
@@ -330,14 +335,24 @@ pub fn project_stages(
                 (scene.picture().is_some()
                     || scene.is_found()
                     || (scene.is_composed_scene() && !scenes.to_compose.contains(index))
-                    // A custom scene has notes of its own, below.
-                    || scene.is_custom_scene())
+                    // A custom and a 3D scene have notes of their own, below.
+                    || scene.is_custom_scene()
+                    || scene.is_three_d_scene())
                     && !scenes.missing_shots.contains(index)
             })
             .count();
         let custom = scenes.custom.holds();
         let to_write = custom.to_write + custom.stopped;
         let to_film = custom.to_film + custom.not_filmed;
+        let three_d = scenes.three_d.holds();
+        // Names are written by themselves: with no job at it, that failed.
+        let naming = (scenes.three_d.naming.as_ref()).is_some_and(|job| job.state().is_active());
+        let to_set_up = three_d.to_set_up
+            + three_d.words_changed
+            + if naming { 0 } else { three_d.to_name };
+        let in_3d = three_d.to_draw + three_d.not_drawn;
+        // Every scene that waits is the jobs'.
+        let drawing = three_d.all() > to_set_up && scenes.three_d.to_draw.is_empty();
         let waits = |note| StageStatus::new(Stage::Scenes, StageState::Attention, note);
         // Written before the rest is drawn: a page that does not come out
         // right leaves a scene to draw.
@@ -354,6 +369,12 @@ pub fn project_stages(
             waits(StageNote::CustomWords(custom.words_changed))
         } else if drawn == total && to_film > 0 {
             waits(StageNote::CustomToFilm(to_film))
+        } else if drawn == total && to_set_up > 0 {
+            waits(StageNote::ThreeDToSetUp(to_set_up))
+        } else if drawn == total && drawing {
+            StageStatus::working(Stage::Scenes)
+        } else if drawn == total && in_3d > 0 {
+            waits(StageNote::ThreeDToDraw(in_3d))
         } else {
             let state = if drawn == total {
                 StageState::Done
@@ -560,6 +581,8 @@ impl StageNote {
                 | StageNote::ScenesToPlace
                 | StageNote::CustomToWrite(_)
                 | StageNote::CustomToFilm(_)
+                | StageNote::ThreeDToSetUp(_)
+                | StageNote::ThreeDToDraw(_)
                 | StageNote::ImagesToReview(_)
                 | StageNote::ClipsToReview(_)
                 | StageNote::RenderReady
@@ -616,6 +639,14 @@ impl Bardo {
             StageNote::CustomWords(count) => n(Text::StageCustomWords, count),
             StageNote::CustomToFilm(1) => self.text(Text::StageCustomToFilmOne).into_owned(),
             StageNote::CustomToFilm(count) => n(Text::StageCustomToFilm, count),
+            StageNote::ThreeDToSetUp(count) => n(
+                Text::counted(count, Text::StageThreeDToSetUpOne, Text::StageThreeDToSetUp),
+                count,
+            ),
+            StageNote::ThreeDToDraw(count) => n(
+                Text::counted(count, Text::StageThreeDToDrawOne, Text::StageThreeDToDraw),
+                count,
+            ),
             StageNote::ImagesToReview(count) | StageNote::ClipsToReview(count) => {
                 n(Text::StageToReview, count)
             }
@@ -678,6 +709,8 @@ pub enum SceneState {
     ToAnimate,
     /// Its clip is being made.
     Animating,
+    /// Its clip is being drawn in 3D, or waits its turn (#735).
+    Drawing,
     /// A new image or clip waits for the user to keep it or not.
     Review,
     /// Its last image or clip failed.
@@ -743,6 +776,21 @@ pub fn scene_states(scenes: &ScenesView, stage: Stage) -> Vec<SceneState> {
                         SceneState::Review
                     }
                     _ => SceneState::Done,
+                };
+            }
+            // And a 3D one (#735), once its clip is up to date.
+            if let Some(three_d) = scenes.three_d.scene(index) {
+                let at_work = matches!(
+                    three_d.work,
+                    Some(crate::ThreeDWork::Draws { .. } | crate::ThreeDWork::Waits)
+                );
+                return match three_d.hold {
+                    Some(_) if at_work => SceneState::Drawing,
+                    Some(crate::ThreeDHold::NotDrawn) if stage != Stage::Clips => {
+                        SceneState::Failed
+                    }
+                    Some(_) => SceneState::ToDraw,
+                    None => SceneState::Done,
                 };
             }
             if scene.shows_composed_shot() {

@@ -589,6 +589,9 @@ highlight_voice = "Voz nova de um corte"
 soundtrack = "Composição de trilha"
 narrated_part = "O que o narrador diz em volta de um corte"
 caption_translation = "Tradução das legendas de um corte"
+three_d_drawing = "Desenho em 3D"
+three_d_setup = "Cenas 3D"
+three_d_names = "Nomes das cenas 3D"
 
 [job.state]
 queued = "Na fila"
@@ -638,6 +641,8 @@ google_plan_cannot_take = "O seu plano Google AI não aceita este pedido (ele le
 gemini_credits_used_up = "O crédito pré-pago da chave do Gemini acabou, então nada foi escrito. Adicione crédito no Google AI Studio e tente de novo, ou rode esta tarefa no seu plano Google AI."
 openai_credits_used_up = "Os créditos ou o limite de gasto da chave de API da OpenAI acabaram, então nada foi escrito. Adicione créditos ou aumente o limite no painel da OpenAI e tente de novo, ou rode esta tarefa no seu plano do ChatGPT."
 openai_credits_used_up_key_only = "Os créditos ou o limite de gasto da chave de API da OpenAI acabaram, então nada foi escrito. Adicione créditos ou aumente o limite no painel da OpenAI e tente de novo."
+blender = "O Blender não pode desenhar aqui do jeito que está. Abra Configurações › Cenas 3D, faça o teste ou escolha outro dispositivo e tente de novo."
+not_drawn = "O Blender não conseguiu desenhar esta cena. Veja-a em Cenas: uma área menor ou um modelo 3D mais simples pode funcionar."
 
 [job.cancel_sent]
 queued = "Clipes já enviados ao provedor: {sent}. Os que ele ainda não começou são cancelados e não custam nada; os já começados ainda são feitos e cobrados. Tentar de novo retoma esses sem pagar outra vez."
@@ -1579,6 +1584,8 @@ regenerate_image = "Desenhar de novo"
 no_image = "Sem imagem ainda"
 failed = "Não desenhada:"
 image_record = "{model} · {tokens} tokens · versão {n} do modelo de prompts de imagem"
+replan_three_d_one = "Isso inclui 1 cena 3D, que perde o mapa ou o modelo 3D e o clipe."
+replan_three_d_many = "Isso inclui {n} cenas 3D, que perdem os mapas ou modelos 3D e os clipes."
 
 [scenes.chat]
 open = "Ajustar com IA"
@@ -2962,6 +2969,10 @@ dossier_entry = "1 entrada"
 dossier_entries = "{n} entradas"
 highlight_cutting = "Cortando…"
 highlight_stopped = "Não cortado"
+three_d_to_set_up = "{n} em 3D a preparar"
+three_d_to_set_up_one = "1 em 3D a preparar"
+three_d_to_draw = "{n} a desenhar em 3D"
+three_d_to_draw_one = "1 a desenhar em 3D"
 
 [scenes.filter]
 all = "Todas"
@@ -3250,6 +3261,7 @@ scenes_to_compose = "Algumas cenas compostas esperam o seu clipe, e a renderiza�
 custom_scenes = "Algumas cenas livres não têm clipe para mostrar, e a renderização espera por elas. Em Cenas, escreva as que estão sem página, veja aquelas cujas palavras mudaram e filme as outras, de graça."
 scenes_missing = "As cenas {scenes} não podem ser compostas, porque faltam imagens do que elas mostram. Abra-as em Cenas para ver o que falta."
 scenes_missing_one = "A cena {scenes} não pode ser composta, porque falta uma imagem do que ela mostra. Abra-a em Cenas para ver o que falta."
+three_d_scenes = "Algumas cenas 3D não têm clipe para mostrar, e a renderização espera por elas. Em Cenas, prepare o que falta, veja aquelas cujas palavras mudaram e desenhe as outras, de graça."
 
 [stage_video]
 cut = "O vídeo como está agora"
@@ -3299,6 +3311,7 @@ blocks = "Bloqueia"
 warning = "Aviso"
 mouths_apart = "Clipes em que a boca de um personagem não acompanha a voz, porque o clipe ou a narração mudou de lugar: {n}. Alinhe-os de novo no editor."
 mouths_apart_one = "Em um clipe a boca de um personagem não acompanha a voz, porque o clipe ou a narração mudou de lugar. Alinhe-os de novo no editor."
+quick_versions = "Cenas 3D que mostram a versão rápida, desenhada na metade do tamanho: {n}. Desenhe-as por completo em Cenas para o vídeo final."
 
 [render.state]
 ready = "Pronta"
@@ -5486,6 +5499,7 @@ checks_serious = "Revisões da IA, notas abertas: {n}, graves: {s}"
 checks_stopped = "Uma revisão da IA parou ou não começou"
 checks_running = "Revisão da IA em andamento"
 who_nobody = "Ninguém escolhido"
+quick = "Versões rápidas: {n}"
 
 [tours_setting]
 title = "Dicas"
@@ -6865,6 +6879,7 @@ end_card = "Cartão final"
 found = "Mídia encontrada"
 composed = "Composta"
 custom = "Livre"
+three_d = "3D"
 
 [scenes.look]
 backdrop_gone = "Esse fundo não existe mais. Escolha outro."
@@ -7314,6 +7329,8 @@ resume_export = "retomar a exportação"
 post = "enviar o vídeo ou vincular a publicação"
 review_dossier = "revisar as entradas do dossiê que aguardam ({n})"
 cut_highlight = "fazer o corte"
+set_up_three_d = "preparar as cenas 3D ({n})"
+draw_three_d = "desenhar as cenas 3D ({n})"
 
 [library]
 hint = "Mundo, estilos, narradores, produtos e modelos de prompt que todo projeto pode usar. Os de um projeto ficam nas entradas dele."
@@ -9380,6 +9397,7 @@ derived = "um clipe que um modelo de vídeo fez a partir de mídia encontrada"
 changed_voice = "O aviso de conteúdo sintético vem marcado porque a voz foi trocada pela de um narrador."
 narrated_part = "O aviso de conteúdo sintético vem marcado porque um narrador de voz realista fala no vídeo."
 dub = "O aviso de conteúdo sintético vem marcado porque as vozes são uma dublagem em outro idioma."
+three_d_model = "O aviso de conteúdo sintético vem marcado porque um modelo 3D, que pode passar por fotografia, aparece em um vídeo de fatos reais."
 
 [finish.name]
 none = "Nenhum"
@@ -10279,6 +10297,7 @@ export_credits = "os créditos não cabem no post para {networks}"
 post = "nenhuma conta que você marcou pode receber o post"
 post_failed = "o envio para o {network} falhou"
 download_failed = "“{title}” não pôde ser baixado"
+render_three_d = "cenas 3D esperam ser preparadas ou desenhadas"
 
 [run_ahead.advice]
 world = "Desenhe as imagens você mesmo desta vez, ou desenhe essa imagem em Mundo, e continue. O Mundo a guarda, e o Bardo nunca salva nada lá sozinho."
@@ -10318,6 +10337,7 @@ post_over = "Poste pela etapa Publicação, ou feche este aviso e adiante de nov
 failed_post = "O Bardo não envia o vídeo de novo para lá sozinho. Veja na etapa Publicação; Continuar só encerra este adiantamento."
 not_started_optional = "O cartão dela na etapa pode dizer por quê. Continuar segue sem ela."
 music_not_allowed = "A ElevenLabs não deixou esta chave compor. Dê a ela a permissão Music no site deles, em um plano pago, e tente de novo em Tarefas, ou continue sem música."
+render_three_d = "Resolva em Cenas e continue."
 
 [run_ahead.risk]
 steps = "O Bardo dá os passos até {stage} sem mostrá-los a você, e paga por trabalho que ninguém olhou antes."
@@ -10398,6 +10418,7 @@ place_music = "colocando a música"
 write_thumbnail = "escrevendo a miniatura"
 draw_thumbnail = "desenhando o fundo da miniatura"
 save_thumbnail = "fazendo a miniatura"
+draw_three_d = "desenhando as cenas 3D"
 
 [run_ahead.failed]
 research = "a pesquisa falhou"
@@ -10426,6 +10447,7 @@ place_music = "colocar a música falhou"
 write_thumbnail = "escrever a miniatura falhou"
 draw_thumbnail = "o fundo da miniatura não pôde ser desenhado"
 save_thumbnail = "a miniatura não pôde ser feita"
+draw_three_d = "as cenas 3D não puderam ser desenhadas"
 
 [run_ahead.post]
 title = "Postagem"
@@ -11206,3 +11228,37 @@ got_through = "Algo saiu do isolamento, então o Bardo não usa este Blender. At
 half_way = "O teste do isolamento parou no meio, e isso conta como não passar. Teste de novo e, se continuar, copie o relatório."
 copied = "Algo foi copiado durante o teste. Tente de novo."
 nothing_copied = "O teste confere se a sua área de transferência muda, e nada foi copiado desde que você entrou no Windows. Copie um texto qualquer e tente de novo."
+
+[scenes.three_d]
+not_in_ad = "Um anúncio não tem cenas 3D."
+needs_test = "Para desenhar, o Blender precisa passar no teste em Configurações › Cenas 3D."
+card_failed = "A placa escolhida em Configurações › Cenas 3D não passou no teste. Escolha outra, ou Automático."
+nothing = "A cena ainda não tem com o que fazer isso."
+newer = "Um Bardo mais novo fez esta cena. Ela toca, e só um Bardo mais novo a edita."
+at_work = "O Bardo já está cuidando desta cena."
+
+[scenes.three_d.error]
+word = "Essa palavra é longa demais para esperar por ela."
+name = "Um nome tem de 1 a 40 caracteres que dê para desenhar."
+centre = "O centro precisa estar a até 80° do equador."
+width = "A largura vai de 5 a 1.500 km."
+height = "A altura vai de 1 a 10 vezes a real."
+map_names = "Um mapa tem até 6 nomes."
+name_outside = "Um nome está fora do mapa. Alargue o mapa ou mude o nome de lugar."
+route_length = "Uma rota tem de 2 a 12 pontos."
+route_outside = "Um ponto da rota está fora do mapa. Alargue o mapa ou mude o ponto de lugar."
+no_route = "A câmera segue uma rota, e o mapa não tem nenhuma."
+rise = "A água sobe de 1 a 1.000 m."
+angle = "O ângulo vai de 0 a 359°."
+model_names = "Um modelo 3D tem até 4 nomes."
+model_name_outside = "Um nome não está no modelo 3D. Marque o lugar dele de novo."
+
+[scenes.three_d.file]
+too_large = "O arquivo passa de 200 MB."
+blend = "O Bardo não abre arquivos .blend, que podem carregar programas. Exporte do Blender como GLB."
+other_format = "O Bardo aceita GLB e USDZ. Outros formatos deixam imagens e materiais para trás: exporte como GLB."
+no_model = "O arquivo não é um modelo 3D em GLB ou USDZ."
+broken = "O arquivo está danificado ou incompleto. Exporte de novo."
+outside = "O modelo 3D precisa de arquivos que não estão nele. Exporte com tudo embutido."
+needs = "O modelo 3D usa uma parte do formato que o Blender não lê. Exporte de novo sem ela."
+empty = "Não há nada para mostrar no arquivo."

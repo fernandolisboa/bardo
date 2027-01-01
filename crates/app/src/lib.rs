@@ -15,6 +15,7 @@ pub use attention::{AttentionFit, AttentionLine, NoticeWeight, attention_line, f
 pub use attribution::{PageCheck, PageCheckItem, PageRecheck};
 mod backup;
 mod blender_room;
+mod gazetteer;
 mod bridges;
 mod caption_translations;
 mod captures;
@@ -168,6 +169,7 @@ mod templates;
 mod text_choice;
 mod themes;
 mod thumbnails;
+mod three_d;
 mod title_pick;
 mod touches;
 mod tours;
@@ -241,7 +243,7 @@ pub use bardo_media::ffmpeg::{CaptionLook, VideoFrame, caption_look, highlight_c
 pub use bardo_media::pose::PoseFrame;
 pub use blender_room::{
     BLENDER_URL, BlenderDevice, BlenderDeviceFailed, BlenderRoom, BlenderRunner, BlenderStanding,
-    blender_fault, three_d_offered,
+    NotReady, blender_fault, three_d_offered,
 };
 pub use bridges::{
     BridgeAsk, BridgeError, BridgeLength, BridgeModel, BridgeOptions, BridgeState, BridgeView,
@@ -291,6 +293,11 @@ pub use costs::{
 };
 pub use custom_banks::{
     CustomBankAdded, CustomBankError, CustomBankMaker, CustomBankSetting, description_problem,
+};
+pub use gazetteer::{Place, PlaceKind, search as search_places};
+pub use three_d::{
+    MapPreview, ModelImport, ModelImportError, ThreeDHold, ThreeDHolds, ThreeDNotDrawn,
+    ThreeDSceneError, ThreeDSceneView, ThreeDScenesView, ThreeDWork, place_on_map,
 };
 pub use custom_scenes::{
     BrowserStanding, BrowserTested, ChangeSent, ChangeWent, CustomHold, CustomHolds, CustomOrder,
@@ -1058,6 +1065,8 @@ pub struct Providers {
     pub filming: FilmRoom,
     /// The user's Blender, which draws 3D scenes (#734).
     pub blender: BlenderRoom,
+    /// The elevation tiles the ground of a relief map is made from (#735).
+    pub elevation: Arc<dyn bardo_banks::ElevationTiles>,
     /// Says who made the video at a pasted link (#705): the networks'
     /// oEmbed answers.
     pub credit_lookup: Arc<dyn bardo_domain::CreditLookup>,
@@ -1177,6 +1186,7 @@ impl Providers {
             cutter: Arc::new(bardo_vision::OnnxCutter::new()),
             filming: FilmRoom::live(),
             blender: BlenderRoom::live(),
+            elevation: Arc::new(bardo_banks::TerrainTiles::new(&fetcher)),
             credit_lookup: Arc::new(bardo_banks::OEmbed::https()),
             banks: bardo_banks::built_in(&fetcher, bank_cache.clone()),
             custom_banks: Arc::new(move |id, description| {
@@ -1261,6 +1271,8 @@ pub struct Bardo {
     custom: crate::custom_scenes::CustomStage,
     /// The user's Blender (#734).
     blender: BlenderRoom,
+    /// What the jobs of 3D scenes work with (#735).
+    three_d: crate::three_d::ThreeDStage,
     /// The jobs looked at for what they left to film.
     filming_watch: crate::custom_scenes::FilmingWatch,
     models: Arc<dyn InstallerStore>,
@@ -2251,6 +2263,18 @@ impl Bardo {
             room: providers.filming.clone(),
         };
         let blender = providers.blender.clone();
+        let three_d = crate::three_d::ThreeDStage {
+            themes: Arc::clone(&themes),
+            channels: Arc::clone(&channels),
+            plans: Arc::clone(&scene_plans),
+            narrations: Arc::clone(&narrations),
+            files: Arc::clone(&files),
+            media: Arc::clone(&providers.media),
+            room: blender.clone(),
+            tiles: Arc::clone(&providers.elevation),
+            saving: Arc::default(),
+            blender: Arc::default(),
+        };
         let runner = match role {
             RunnerRole::App => crate::jobs::Runner::app(),
             RunnerRole::Agent => crate::agent::runner(Arc::clone(&publications), &others),
@@ -2358,6 +2382,15 @@ impl Bardo {
                     filmings: crate::custom_scenes::FilmingHandler {
                         stage: custom.clone(),
                     },
+                    three_d_drawings: crate::three_d::DrawingHandler {
+                        stage: three_d.clone(),
+                    },
+                    three_d_setups: crate::three_d::SetupHandler {
+                        stage: three_d.clone(),
+                    },
+                    three_d_names: crate::three_d::NamesHandler {
+                        stage: three_d.clone(),
+                    },
                     media_review: crate::media_review::MediaReviewHandler {
                         owner: profile.id,
                         themes: Arc::clone(&themes),
@@ -2387,6 +2420,7 @@ impl Bardo {
         let filming_watch = crate::custom_scenes::FilmingWatch::opened_on(&jobs.jobs());
         Ok(Self {
             custom,
+            three_d,
             blender,
             filming_watch,
             profiles,
@@ -5837,6 +5871,7 @@ pub(crate) mod testing {
             cutter: Arc::new(crate::product_cutouts::testing::FakeCutter::default()),
             filming: crate::custom_scenes::testing::room(&Arc::default()),
             blender: crate::BlenderRoom::none(),
+            elevation: crate::three_d::testing::no_tiles(),
             images: Arc::new(FakeImages::default()),
             music: FakeMusic::both(),
             clips: vec![Arc::new(FakeClips::default())],

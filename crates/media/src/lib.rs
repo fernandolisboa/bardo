@@ -41,4 +41,4 @@ pub use playback::{
     AudioOutput, DeviceAudio, PcmClock, PcmSource, Playback, PlaybackError, StreamPlayback,
 };
 pub use product_shot::ProductShots;
-pub use still_depth::{depth_png, whole_still};
+pub use still_depth::{depth_png, frame_png, whole_still};

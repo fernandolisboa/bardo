@@ -341,6 +341,11 @@ impl BlenderRoom {
         std::thread::spawn(move || {
             sweeper.runner.sweep();
             sweep_frames(&sweeper.frames());
+            // One that passed offers 3D scenes as soon as it is known to be
+            // the same.
+            if !locked(&sweeper.kept).passed.is_empty() && sweeper.begin_look() {
+                sweeper.look();
+            }
         });
         room
     }
@@ -618,6 +623,49 @@ impl BlenderRoom {
             device: device.device,
             apart: device.apart,
         })
+    }
+
+    /// Whether a drawing may be asked for, for a screen: nothing is looked
+    /// at. With a test that passed and no look yet in this run, the job
+    /// looks: `None` is what it draws with then.
+    pub fn may_draw(&self) -> Result<Option<Device>, NotReady> {
+        match self.draws_with() {
+            Ok(with) => Ok(Some(with.device)),
+            Err(Some(card)) => Err(NotReady::Card(card)),
+            Err(None) => match self.standing() {
+                BlenderStanding::Looking if !self.devices().is_empty() => Ok(None),
+                _ => Err(NotReady::Test),
+            },
+        }
+    }
+
+    /// The device that draws, as the last test left it: what a time is
+    /// worked out for.
+    fn likely_device(&self) -> Option<Device> {
+        self.chosen_device()
+            .or_else(|| Some(self.devices().first()?.device))
+    }
+
+    /// Whether a drawing asked for now would be made by a graphics card.
+    pub(crate) fn draws_on_a_card(&self) -> bool {
+        let device = match self.may_draw() {
+            Ok(Some(device)) => Some(device),
+            Ok(None) => self.likely_device(),
+            Err(_) => None,
+        };
+        device.is_some_and(|device| device != Device::Processor)
+    }
+
+    /// How long `frames` of a scene take, as far as Bardo can tell. `None`
+    /// with no test that passed.
+    pub(crate) fn time_for(&self, make: Make, finish: DrawFinish, frames: u32) -> Option<Duration> {
+        let device = self.likely_device()?;
+        let frame = self.frame_time(Pace {
+            device,
+            make,
+            finish,
+        })?;
+        Some(frame * frames)
     }
 
     /// What draws now. The first time in a run of Bardo it looks for

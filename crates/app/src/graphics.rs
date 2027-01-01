@@ -64,6 +64,8 @@ pub struct OwnGraphics {
     pub propose_composed: bool,
     /// And custom scenes (#741).
     pub propose_custom: bool,
+    /// And relief maps (#735).
+    pub propose_maps: bool,
 }
 
 /// Whether `scene` shows a page of its own, filmed in the video's colours
@@ -72,8 +74,17 @@ fn shows_page(scene: &Scene) -> bool {
     scene.is_custom_scene() && scene.custom_scene().is_some_and(|custom| custom.has_page())
 }
 
+/// Whether `scene` has names over a map or a 3D model, written again in the
+/// video's typefaces (#735).
+fn shows_names(scene: &Scene) -> bool {
+    scene.is_three_d_scene()
+        && (scene.three_d_scene()).is_some_and(|three_d| {
+            three_d.plate().is_some() && three_d.writes_names()
+        })
+}
+
 /// How many scenes of `plan` follow the graphics: composed, with a
-/// composition it can read, or custom, with a page.
+/// composition it can read, custom, with a page, or 3D, with names.
 fn composed_scenes(plan: &ScenePlan) -> usize {
     plan.scenes()
         .iter()
@@ -82,7 +93,7 @@ fn composed_scenes(plan: &ScenePlan) -> usize {
                 && scene
                     .composition()
                     .is_some_and(|stored| stored.composition().is_some());
-            composed || shows_page(scene)
+            composed || shows_page(scene) || shows_names(scene)
         })
         .count()
 }
@@ -204,7 +215,9 @@ impl Bardo {
         video: &VideoProject,
     ) -> Result<Option<Graphics>, RepositoryError> {
         let composed = self.scene_plans.scene_plan(video.id)?.is_some_and(|plan| {
-            (plan.scenes().iter()).any(|scene| scene.is_composed_scene() || shows_page(scene))
+            (plan.scenes().iter()).any(|scene| {
+                scene.is_composed_scene() || shows_page(scene) || shows_names(scene)
+            })
         });
         match composed {
             true => self.video_graphics(video).map(Some),
@@ -314,6 +327,7 @@ impl Bardo {
                 graphics: own.details.graphics(),
                 propose_composed: own.details.propose_composed(),
                 propose_custom: own.details.propose_custom(),
+                propose_maps: own.details.propose_maps(),
             }),
             pinned: pinned.is_some(),
             composed,
@@ -347,6 +361,7 @@ impl Bardo {
         draft.graphics = Some(own.graphics);
         draft.propose_composed = Some(own.propose_composed);
         draft.propose_custom = Some(own.propose_custom);
+        draft.propose_maps = Some(own.propose_maps);
         let details = ChannelDetails::validate(draft)
             .map_err(|errors| RepositoryError(format!("{errors:?}").into()))?;
         if details == held.details {

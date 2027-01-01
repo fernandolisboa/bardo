@@ -567,6 +567,13 @@ pub(crate) fn copy_plan(
                     .clone()
                     .map(|custom| custom.for_a_version(entries, other_language))
             }))
+            // So do its map or its 3D model and its clip (#735), which
+            // plays on while it still fits.
+            .with_three_d(scene.three_d().map(|scene| {
+                scene
+                    .clone()
+                    .map(|scene| scene.for_a_version(entries, other_language))
+            }))
         })
         .collect();
     ScenePlan::restore(ScenePlanRecord {

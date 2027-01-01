@@ -216,7 +216,7 @@ impl Bardo {
             .ok_or(ChannelError::NotFound)?;
         let mut draft = self.with_current_clip_model(draft);
         // A draft that does not say the graphics, or whether composed or
-        // custom scenes are proposed, keeps them as they are.
+        // custom scenes or relief maps are proposed, keeps them as they are.
         let before = channel.details.graphics();
         draft.graphics = draft.graphics.or(Some(before));
         draft.propose_composed = draft
@@ -225,6 +225,9 @@ impl Bardo {
         draft.propose_custom = draft
             .propose_custom
             .or(Some(channel.details.propose_custom()));
+        draft.propose_maps = draft
+            .propose_maps
+            .or(Some(channel.details.propose_maps()));
         let details = ChannelDetails::validate(draft).map_err(ChannelError::Invalid)?;
         self.ensure_name_free(&details, Some(id))?;
         self.ensure_own_persona(&details, channel.project)?;
@@ -436,6 +439,7 @@ mod tests {
             graphics: None,
             propose_composed: None,
             propose_custom: None,
+            propose_maps: None,
         }
     }
 
