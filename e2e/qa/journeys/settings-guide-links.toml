@@ -306,6 +306,11 @@ click = { name = "Settings", nth = 1, role = "tabitem" }
 until = [{ chosen = { name = "Settings", nth = 1, role = "tabitem" } }, { chosen = { name = "This project", role = "listitem" } }]
 
 [[journey.step]]
+do = "Roll the list to its start"
+wheel = { over = { name = "This project", role = "listitem" }, notches = 20 }
+only_the_picture = "the list rolls"
+
+[[journey.step]]
 do = "Open Appearance"
 click = { name = "Appearance", role = "listitem" }
 until = [{ chosen = { name = "Appearance", role = "listitem" } }]

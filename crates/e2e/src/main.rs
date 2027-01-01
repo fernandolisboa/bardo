@@ -151,11 +151,26 @@ fn main() -> anyhow::Result<()> {
         ("backup", [zip, media]) if media == "media" => backup(&bardo, zip, true)?,
         ("restore", [zip]) => restore(&bardo, zip)?,
         ("seed-showcase", []) => seed::seed_showcase(&mut bardo, &DataPaths::local_default()?)?,
-        ("seed-texts", []) => seed_texts::seed_texts(&bardo, &DataPaths::local_default()?)?,
-        ("block-world", []) => seed_texts::block_world(&bardo)?,
-        ("seed-recording", []) => seed_texts::seed_recording(&bardo, &DataPaths::local_default()?)?,
-        ("seed-world", []) => seed_texts::seed_world(&bardo)?,
-        ("seed-library", []) => seed::seed_library(&mut bardo, &DataPaths::local_default()?)?,
+        ("seed-library", []) => {
+            machine::in_a_run()?;
+            seed::seed_library(&mut bardo, &DataPaths::local_default()?)?
+        }
+        ("seed-texts", []) => {
+            machine::in_a_run()?;
+            seed_texts::seed_texts(&bardo, &DataPaths::local_default()?)?
+        }
+        ("seed-recording", []) => {
+            machine::in_a_run()?;
+            seed_texts::seed_recording(&bardo, &DataPaths::local_default()?)?
+        }
+        ("seed-world", []) => {
+            machine::in_a_run()?;
+            seed_texts::seed_world(&bardo)?
+        }
+        ("block-world", []) => {
+            machine::in_a_run()?;
+            seed_texts::block_world(&bardo)?
+        }
         ("look", [theme, style, language, size]) => {
             look_at::look(&mut bardo, [theme, style, language, size])?
         }
