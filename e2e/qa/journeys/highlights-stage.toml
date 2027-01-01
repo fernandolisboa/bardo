@@ -307,7 +307,7 @@ click = { name = "Locate…", role = "button" }
 
 [[journey.step]]
 do = "Say where it is"
-choose_file = "{data}/Source videos/club-meeting-2026-11.mp4"
+choose_file = "{local}/Source videos/club-meeting-2026-11.mp4"
 within = 60
 until = [{ hides = { name = "Locate…", role = "button" } }]
 

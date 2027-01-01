@@ -178,7 +178,7 @@ click = { name = "Choose the file…", role = "button" }
 
 [[journey.step]]
 do = "Choose a file of half an hour"
-choose_file = "{data}/Source videos/half-an-hour.mp4"
+choose_file = "{local}/Source videos/half-an-hour.mp4"
 within = 60
 until = [{ shows = { name = "Use this file", role = "button" } }]
 evidence = [{ check = "Q716.03", expect = [{ shows = { name = "Use this file", role = "button" } }] }]

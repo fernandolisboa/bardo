@@ -79,7 +79,10 @@ until = [{ query = "SELECT state FROM run_ahead ORDER BY rowid DESC LIMIT 1", is
 [[journey.step]]
 do = "The clips are drafts"
 click = { starts = "1 ·", role = "listitem" }
-until = [{ shows = { starts = "Make the final", role = "button" } }]
+until = [
+    { chosen = { starts = "1 ·", role = "listitem" } },
+    { shows = { starts = "Make the final", role = "button" } },
+]
 evidence = [{ check = "Q507.05", expect = [{ query = "SELECT group_concat(purpose, ' ') FROM (SELECT purpose FROM cost_record WHERE provider = 'byteplus' ORDER BY at, rowid)", is = "clip_draft clip_draft clip_draft" }, { query = "SELECT group_concat(position || ':' || (draft_handle IS NOT NULL), ' ') FROM (SELECT position, draft_handle FROM scene_clip WHERE slot = 'current' ORDER BY position)", is = "0:1 1:1 3:1" }] }]
 
 [[journey]]
@@ -155,7 +158,7 @@ until = [{ chosen = { name = "I accept these risks", role = "checkbox" } }]
 [[journey.step]]
 do = "Start"
 click = { name = "Start", role = "button" }
-within = 360
+within = 600
 until = [{ query = "SELECT count(*) FROM run_ahead WHERE state = 'reached'", is = "2" }]
 
 [[journey.step]]

@@ -59,7 +59,7 @@ evidence = [{ check = "Q706.08", expect = [{ query = "SELECT count(*) FROM cost_
 [[journey.step]]
 do = "The words of both parts"
 only_the_picture = "the transcript is there to read"
-hover = { name = "two-hours.mp4", role = "listitem" }
+hover = { name = "club-meeting-2026-11.mp4", role = "listitem" }
 evidence = [{ check = "Q706.08" }]
 
 [[journey]]

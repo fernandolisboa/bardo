@@ -3,7 +3,7 @@ seed = "showcase"
 window = { width = 1260, height = 780 }
 prepare = [["save-keys"], ["put", "candidates-on-record", "scenes-table"]]
 every_look = false
-cassettes = ["commons-picture-file", "nasa-footage-file"]
+cassettes = ["commons-picture-file", "nasa-files", "nasa-footage-file"]
 
 [[journey]]
 id = "approved"
@@ -25,15 +25,15 @@ click = { name = "Media", role = "button" }
 until = [{ shows = { name = "Search the banks", role = "button" } }]
 
 [[journey.step]]
-do = "Approve the picture"
-click = { name = "Approve", nth = 1, role = "button" }
-within = 90
-until = [{ query = "SELECT count(*) FROM media_candidate WHERE state = 'approved' AND asset_id IS NOT NULL", is = "1" }]
+do = "Approve NASA's clip"
+click = { name = "Approve", nth = 3, role = "button" }
+within = 120
+until = [{ query = "SELECT count(*) FROM media_candidate WHERE bank = 'nasa' AND state = 'approved' AND asset_id IS NOT NULL", is = "1" }]
 
 [[journey.step]]
-do = "Approve NASA's clip"
+do = "Approve the picture"
 only_the_picture = "it is on its way"
-click = { name = "Approve", nth = 2, role = "button" }
+click = { name = "Approve", nth = 1, role = "button" }
 
 [[journey.step]]
 do = "Open Jobs"

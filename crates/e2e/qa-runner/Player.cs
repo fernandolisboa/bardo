@@ -288,6 +288,12 @@ sealed class Player(Run run, Stage stage, string evidenceTo, string harnessTo)
             Thread.Sleep(120);
             var before = spot;
             spot = Spot(One(target), target);
+            // The tree may say where it is a moment after it moved.
+            for (var tries = 0; tries < 8 && spot == before; tries++)
+            {
+                Thread.Sleep(100);
+                spot = Spot(One(target), target);
+            }
             if (spot != before) continue;
             // It rolled what lies beside: back, as it was.
             if (rolls == 0 && Differ(untouched, Pixels())) Hand.Wheel(over, -notches);

@@ -27,7 +27,7 @@ click = { name = "Choose the file…", role = "button" }
 [[journey.step]]
 do = "Choose half-a-minute"
 only_the_picture = "the reason shows beside the file"
-choose_file = "{data}/Source videos/half-a-minute.mp4"
+choose_file = "{local}/Source videos/half-a-minute.mp4"
 evidence = [{ check = "Q705.02", expect = [{ query = "SELECT count(*) FROM source_video", is = "3" }] }]
 
 [[journey.step]]
@@ -38,7 +38,7 @@ click = { name = "Choose the file…", role = "button" }
 [[journey.step]]
 do = "Choose not-a-video"
 only_the_picture = "the reason shows beside the file"
-choose_file = "{data}/Source videos/not-a-video.mp4"
+choose_file = "{local}/Source videos/not-a-video.mp4"
 evidence = [{ check = "Q705.02", expect = [{ query = "SELECT count(*) FROM source_video", is = "3" }] }]
 
 [[journey.step]]
@@ -48,7 +48,7 @@ click = { name = "Choose the file…", role = "button" }
 
 [[journey.step]]
 do = "Choose no-sound"
-choose_file = "{data}/Source videos/no-sound.mp4"
+choose_file = "{local}/Source videos/no-sound.mp4"
 within = 60
 until = [{ shows = { name = "Choose another…", role = "button" } }]
 evidence = [{ check = "Q705.02", expect = [{ shows = { name = "Choose another…", role = "button" } }] }]
@@ -61,7 +61,7 @@ click = { name = "Choose another…", role = "button" }
 [[journey.step]]
 do = "Choose five-hours"
 only_the_picture = "the facts of the other file show"
-choose_file = "{data}/Source videos/five-hours.mp4"
+choose_file = "{local}/Source videos/five-hours.mp4"
 within = 60
 evidence = [{ check = "Q705.02", expect = [{ field = { name = "Read until", role = "edit" }, is = "4:00:00" }, { shows = { name = "Choose another…", role = "button" } }] }]
 
@@ -84,7 +84,7 @@ click = { name = "Choose another…", role = "button" }
 [[journey.step]]
 do = "Choose several-gigabytes"
 only_the_picture = "the facts of the other file show"
-choose_file = "{data}/Source videos/several-gigabytes.mp4"
+choose_file = "{local}/Source videos/several-gigabytes.mp4"
 within = 60
 evidence = [{ check = "Q705.02" }]
 
@@ -92,7 +92,7 @@ evidence = [{ check = "Q705.02" }]
 do = "Add it"
 click = { name = "Add the source", role = "button" }
 until = [{ query = "SELECT count(*) FROM source_video", is = "4" }]
-evidence = [{ check = "Q705.02", expect = [{ shows = { name = "several-gigabytes.mp4", role = "listitem" } }, { file = "{data}/Source videos/several-gigabytes.mp4" }, { query = "SELECT size_bytes FROM source_video ORDER BY rowid DESC LIMIT 1", is = "3221225472" }] }]
+evidence = [{ check = "Q705.02", expect = [{ shows = { name = "several-gigabytes.mp4", role = "listitem" } }, { file = "{local}/Source videos/several-gigabytes.mp4" }, { query = "SELECT size_bytes FROM source_video ORDER BY rowid DESC LIMIT 1", is = "3221225472" }] }]
 
 [[journey]]
 id = "located"
@@ -116,7 +116,7 @@ click = { name = "Locate…", role = "button" }
 
 [[journey.step]]
 do = "Choose club-meeting-2026-11"
-choose_file = "{data}/Source videos/club-meeting-2026-11.mp4"
+choose_file = "{local}/Source videos/club-meeting-2026-11.mp4"
 within = 60
 until = [{ hides = { name = "Locate…", role = "button" } }]
 evidence = [{ check = "Q705.07", expect = [{ hides = { name = "Locate…", role = "button" } }, { query = "SELECT count(*) FROM source_video WHERE path LIKE '%before%'", is = "0" }] }]
@@ -138,7 +138,7 @@ click = { name = "Choose another…", role = "button" }
 
 [[journey.step]]
 do = "Choose two-hours"
-choose_file = "{data}/Source videos/two-hours.mp4"
+choose_file = "{local}/Source videos/two-hours.mp4"
 within = 60
 until = [{ shows = { name = "Use this file", role = "button" } }]
 evidence = [

@@ -203,19 +203,7 @@ press = "shift+tab"
 evidence = [{ check = "Q931.02" }]
 
 [[journey.step]]
-do = "Back to the channel's guide link"
-only_the_picture = "the keyboard moves to the field before"
-press = "shift+tab"
-evidence = [{ check = "Q931.02" }]
-
-[[journey.step]]
 do = "Back to Channel"
-only_the_picture = "the keyboard moves to the field before"
-press = "shift+tab"
-evidence = [{ check = "Q931.02" }]
-
-[[journey.step]]
-do = "Back to the guide's link"
 only_the_picture = "the keyboard moves to the field before"
 press = "shift+tab"
 evidence = [{ check = "Q931.02" }]
