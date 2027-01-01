@@ -45,6 +45,18 @@ fill = { field = { name = "Name", role = "edit" }, text = "Harbor nights" }
 until = [{ field = { name = "Name", role = "edit" }, is = "Harbor nights" }]
 
 [[journey.step]]
+do = "Look at the first file's board, not asked for"
+only_the_picture = "the page rolls"
+hover = { name = "Make a board", nth = 1, role = "checkbox" }
+evidence = [{ check = "S12.622" }]
+
+[[journey.step]]
+do = "Ask for it"
+click = { name = "Make a board", nth = 1, role = "checkbox" }
+until = [{ chosen = { name = "Make a board", nth = 1, role = "checkbox" } }]
+evidence = [{ check = "S12.622" }]
+
+[[journey.step]]
 do = "Confirm the files"
 click = { name = "These videos are mine, or I may use them this way.", role = "checkbox" }
 until = [{ chosen = { name = "These videos are mine, or I may use them this way.", role = "checkbox" } }]
@@ -69,6 +81,22 @@ until = [
 evidence = [
     { check = "S7.454", expect = [{ query = "SELECT COUNT(*) FROM cost_record WHERE purpose = 'style_analysis'", is = "2" }, { query = "SELECT COUNT(*) FROM cost_record WHERE purpose = 'style_writing'", is = "1" }, { query = "SELECT COUNT(*) FROM cost_record WHERE purpose LIKE 'style%' AND project_id IS NOT NULL", is = "0" }] },
 ]
+
+[[journey.step]]
+do = "Open Reference videos"
+click = { name = "Reference videos", role = "tabitem" }
+until = [{ chosen = { name = "Reference videos", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open the first video"
+click = { name = "Details", nth = 1, role = "button" }
+until = [{ shows = { name = "Hide details", role = "button" } }]
+
+[[journey.step]]
+do = "Roll to its board"
+only_the_picture = "the page rolls"
+hover = { name = "Details", nth = 1, role = "button" }
+evidence = [{ check = "S12.622", expect = [{ query = "SELECT COUNT(*) > 0 FROM board_still", is = "1" }] }]
 
 [[journey.step]]
 do = "Open Costs"
@@ -244,6 +272,12 @@ until = [{ chosen = { name = "Harbor nights", role = "listitem" } }]
 do = "Open Reference videos"
 click = { name = "Reference videos", role = "tabitem" }
 until = [{ chosen = { name = "Reference videos", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Roll to the way to write it again"
+only_the_picture = "the page rolls"
+hover = { starts = "Write again · up to ", role = "button" }
+evidence = [{ check = "S12.616" }]
 
 [[journey.step]]
 do = "Write again"

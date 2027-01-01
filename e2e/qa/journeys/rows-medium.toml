@@ -77,7 +77,7 @@ until = [{ shows = { name = "Produtos", nth = 1, role = "text" } }, { hides = { 
 do = "Open Produtos"
 press = "enter"
 until = [{ hides = { name = "Buscar ou ir para…", role = "edit" } }]
-evidence = [{ check = "N01.01" }]
+evidence = [{ check = "N01.01" }, { check = "S12.72" }]
 
 [[journey.step]]
 do = "Open the search"
@@ -243,7 +243,7 @@ until = [{ shows = { name = "Produtos", nth = 1, role = "text" } }, { hides = { 
 do = "Open Produtos"
 press = "enter"
 until = [{ hides = { name = "Buscar ou ir para…", role = "edit" } }]
-evidence = [{ check = "N01.01" }]
+evidence = [{ check = "N01.01" }, { check = "S12.72" }]
 
 [[journey.step]]
 do = "Open the search"
@@ -409,7 +409,7 @@ until = [{ shows = { name = "Produtos", nth = 1, role = "text" } }, { hides = { 
 do = "Open Produtos"
 press = "enter"
 until = [{ hides = { name = "Buscar ou ir para…", role = "edit" } }]
-evidence = [{ check = "N01.01" }]
+evidence = [{ check = "N01.01" }, { check = "S12.72" }]
 
 [[journey.step]]
 do = "Open the search"

@@ -36,7 +36,7 @@ click = { name = "Save to file…", role = "menuitem" }
 do = "Say where"
 choose_file = "{work}/vega.bardo-item"
 until = [{ file = "{work}/vega.bardo-item" }]
-evidence = [{ check = "S12.222", expect = [{ file = "{work}/vega.bardo-item", holds = "Captain Vega" }] }]
+evidence = [{ check = "S12.222", expect = [{ file = "{work}/vega.bardo-item", holds = "Captain Vega" }], files = ["{work}/vega.bardo-item"] }]
 
 [[journey.step]]
 do = "Open Templates"
@@ -57,7 +57,9 @@ click = { name = "Save to file…", role = "button" }
 do = "Say where"
 choose_file = "{work}/script.bardo-item"
 until = [{ file = "{work}/script.bardo-item" }]
-evidence = [{ check = "S12.222", expect = [{ file = "{work}/script.bardo-item", holds = "You write narration scripts" }] }]
+evidence = [
+    { check = "S12.222", expect = [{ file = "{work}/script.bardo-item", holds = "You write narration scripts" }], files = ["{work}/script.bardo-item"] },
+]
 
 [[journey.step]]
 do = "Open Products"
@@ -78,7 +80,7 @@ click = { name = "Save to file…", role = "menuitem" }
 do = "Say where"
 choose_file = "{work}/lamp.bardo-item"
 until = [{ file = "{work}/lamp.bardo-item" }]
-evidence = [{ check = "S12.222", expect = [{ file = "{work}/lamp.bardo-item", holds = "Orbit Desk Lamp" }] }]
+evidence = [{ check = "S12.222", expect = [{ file = "{work}/lamp.bardo-item", holds = "Orbit Desk Lamp" }], files = ["{work}/lamp.bardo-item"] }]
 
 [[journey.step]]
 do = "Open Narrators"
@@ -125,7 +127,7 @@ click = { name = "Save to file…", role = "menuitem" }
 do = "Say where"
 choose_file = "{work}/archivist.bardo-item"
 until = [{ file = "{work}/archivist.bardo-item" }]
-evidence = [{ check = "S12.222", expect = [{ file = "{work}/archivist.bardo-item", holds = "Archivist" }] }]
+evidence = [{ check = "S12.222", expect = [{ file = "{work}/archivist.bardo-item", holds = "Archivist" }], files = ["{work}/archivist.bardo-item"] }]
 
 [[journey]]
 id = "items-opened"

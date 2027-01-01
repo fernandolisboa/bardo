@@ -123,6 +123,7 @@ until = [{ hides = { name = "Search or go to…", role = "edit" } }]
 [[journey.step]]
 do = "Open its reference videos"
 click = { name = "Reference videos", role = "tabitem" }
+only_in = ["bancada"]
 until = [{ chosen = { name = "Reference videos", role = "tabitem" } }]
 evidence = [
     { check = "S12.610", expect = [{ chosen = { name = "Reference videos", role = "tabitem" } }] },
@@ -131,6 +132,20 @@ evidence = [
     { check = "S12.752", expect = [{ chosen = { name = "Reference videos", role = "tabitem" } }] },
     { check = "S12.475", expect = [{ chosen = { name = "Reference videos", role = "tabitem" } }] },
 ]
+
+[[journey.step]]
+do = "Open the menu of the tabs that did not fit"
+click = { name = "More tabs", role = "button" }
+not_in = ["bancada"]
+until = [{ shows = { name = "Reference videos", role = "menuitem" } }]
+evidence = [{ check = "S12.610" }]
+
+[[journey.step]]
+do = "Open its reference videos"
+click = { name = "Reference videos", role = "menuitem" }
+not_in = ["bancada"]
+until = [{ shows = { name = "Details", nth = 1, role = "button" } }]
+evidence = [{ check = "S12.610" }, { check = "S12.612" }, { check = "S12.615" }, { check = "S12.752" }, { check = "S12.475" }]
 
 [[journey.step]]
 do = "Open the first one"
@@ -148,7 +163,7 @@ evidence = [{ check = "S12.768" }]
 do = "Look at its board"
 only_the_picture = "the page rolls to the board"
 hover = { name = "Details", nth = 1, role = "button" }
-evidence = [{ check = "S12.622" }]
+evidence = [{ check = "S12.622" }, { check = "S12.627" }]
 
 [[journey.step]]
 do = "Open the menu of the tabs that did not fit"
@@ -234,3 +249,108 @@ do = "Open the visual styles"
 click = { name = "Visual styles", role = "button" }
 until = [{ chosen = { name = "Visual styles", role = "button" } }]
 evidence = [{ check = "S12.366" }, { check = "S12.379" }]
+
+[[journey]]
+id = "style-in-use-narrow"
+about = "The card of a channel's default style, and the choice in a video's settings"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “Channels and accounts”"
+type = "Channels and accounts"
+not_in = ["pt-BR"]
+until = [{ field = { name = "Search or go to…", role = "edit" }, is = "Channels and accounts" }, { shows = { name = "Channels and accounts", role = "text" } }]
+
+[[journey.step]]
+do = "Write “Canais e contas”"
+type = "Canais e contas"
+only_in = ["pt-BR"]
+until = [{ field = { name = "Search or go to…", role = "edit" }, is = "Canais e contas" }, { shows = { name = "Channels and accounts", role = "text" } }]
+
+[[journey.step]]
+do = "Open Channels and accounts"
+press = "enter"
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Roll to its default style"
+only_the_picture = "the page rolls"
+hover = { name = "Learned style", role = "combobox" }
+evidence = [{ check = "S12.397" }]
+
+[[journey.step]]
+do = "Roll through its sections"
+only_the_picture = "the page rolls"
+wheel = { over = { name = "Learned style", role = "combobox" }, notches = -8 }
+evidence = [{ check = "S12.397" }]
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “The probe that never came back”"
+type = "The probe that never came back"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "The probe that never came back" },
+    { shows = { name = "The probe that never came back", role = "text" } },
+]
+
+[[journey.step]]
+do = "Open The probe that never came back"
+press = "enter"
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Open its settings"
+click = { name = "Edit", pt = "Editar", nth = 1, role = "button" }
+until = [{ shows = { name = "Mode", pt = "Modo", role = "combobox" } }]
+
+[[journey.step]]
+do = "Open the choice"
+click = { name = "Change", pt = "Trocar", role = "button" }
+until = [{ shows = { name = "Learned style", role = "combobox" } }]
+evidence = [{ check = "S12.397" }]
+
+[[journey.step]]
+do = "Roll the popup"
+only_the_picture = "the popup rolls"
+wheel = { over = { name = "Learned style", role = "combobox" }, notches = -10 }
+evidence = [{ check = "S12.397" }]
+
+[[journey]]
+id = "style-idea-narrow"
+about = "An idea in the line of a style"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “Ideas”"
+type = "Ideas"
+not_in = ["pt-BR"]
+until = [{ field = { name = "Search or go to…", role = "edit" }, is = "Ideas" }, { shows = { name = "Ideas", role = "text" } }]
+
+[[journey.step]]
+do = "Write “Ideias”"
+type = "Ideias"
+only_in = ["pt-BR"]
+until = [{ field = { name = "Search or go to…", role = "edit" }, is = "Ideias" }, { shows = { name = "Ideas", role = "text" } }]
+
+[[journey.step]]
+do = "Open Ideas"
+press = "enter"
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look at the second idea"
+only_the_picture = "the pointer lights it"
+hover = { name = "Edit", pt = "Editar", nth = 2, role = "button" }
+evidence = [{ check = "S12.636" }]

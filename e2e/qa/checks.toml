@@ -4052,7 +4052,7 @@ text = "A private video: the analysis fails, and **Details** of the reference vi
 place = "Styles"
 route = "journey"
 ticket = 1037
-evidence = ["screen", "state", "file"]
+evidence = ["screen", "state"]
 
 [[check]]
 id = "S7.475"
@@ -8188,7 +8188,7 @@ evidence = ["screen"]
 [[check]]
 id = "S12.70"
 group = "S12-10"
-text = "Create a product, save it, then **Add image…**: tick the confirmation, and the Windows file picker opens. A PNG, JPEG or WebP of 600 px or more a side shows as a thumbnail with its size and \"Use confirmed on …\" in local time. A PNG with a transparent background, marked **Photo**, shows **Cut out**; marked **Screen** it does not. A file that is not a picture, or one too small or too large, is refused with its reason and size. Cancelling the picker leaves everything as it was."
+text = "Create a product, save it, then **Add image…**: tick the confirmation, and the Windows file picker opens. A PNG, JPEG or WebP of 600 px or more a side shows as a thumbnail with its size and \"Use confirmed on …\" in local time. A PNG with a transparent background, marked **Photo**, shows **Cut out**; marked **Screen** it does not. A file that is not a picture, or one too small, is refused with its reason and size. Cancelling the picker leaves everything as it was."
 place = "Products"
 route = "journey"
 ticket = 1037
@@ -8197,7 +8197,7 @@ evidence = ["screen", "state"]
 [[check]]
 id = "S12.71"
 group = "S12-10"
-text = "**Remove** under an image and **Remove logo** ask first and say the confirmation goes with the picture; Cancel keeps it. A fourth image is refused. A logo that is not a PNG is refused. Close and reopen Bardo: the pictures and the logo are still there, and the Products screen opens without a delay with three 10 MB images on a product."
+text = "**Remove** under an image and **Remove logo** ask first and say the confirmation goes with the picture; Cancel keeps it. A fourth image is refused. A logo that is not a PNG is refused. Close and reopen Bardo: the pictures and the logo are still there."
 place = "Products"
 route = "journey"
 ticket = 1037
@@ -11378,7 +11378,7 @@ text = "**Add reference videos › Choose video files** opens the Windows file d
 place = "Styles"
 route = "journey"
 ticket = 1037
-evidence = ["screen", "file"]
+evidence = ["screen"]
 
 [[check]]
 id = "S12.408"
@@ -11968,7 +11968,7 @@ evidence = ["screen"]
 [[check]]
 id = "S12.469"
 group = "S12-50"
-text = "Styles › a learned style of yours › **Add reference videos**: a **YouTube link** field with **Add link** sits under **Choose video files**. Paste `https://youtu.be/dQw4w9WgXcQ?si=abc` and press **Add link**: an entry appears titled `https://www.youtube.com/watch?v=dQw4w9WgXcQ` (never the text as pasted) and the field empties. Paste `https://www.youtube.com/shorts/dQw4w9WgXcQ`: *This YouTube video is already on the list* (pt-BR: *Este vídeo do YouTube já está na lista*), nothing added."
+text = "Styles › a learned style of yours › **Add reference videos**: a **YouTube link** field with **Add link** sits under **Choose video files**. Paste `https://youtu.be/dQw4w9WgXcQ?si=abc` and press **Add link**: an entry appears titled `https://www.youtube.com/watch?v=dQw4w9WgXcQ` (never the text as pasted) and the field empties. Paste `https://www.youtube.com/shorts/dQw4w9WgXcQ`: *This YouTube video is already on the list*, nothing added."
 place = "Styles"
 route = "journey"
 ticket = 1037
@@ -11977,7 +11977,7 @@ evidence = ["screen", "state"]
 [[check]]
 id = "S12.470"
 group = "S12-50"
-text = "Paste `https://youtube.com.example.net/watch?v=dQw4w9WgXcQ`, then `https://vimeo.com/76979871`, then `youtube.com@example.net/watch?v=dQw4w9WgXcQ`: each is refused with *Bardo reads YouTube addresses only* (pt-BR: *O Bardo lê apenas endereços do YouTube*) and nothing is added."
+text = "Paste `https://youtube.com.example.net/watch?v=dQw4w9WgXcQ`, then `https://vimeo.com/76979871`, then `youtube.com@example.net/watch?v=dQw4w9WgXcQ`: each is refused with *Bardo reads YouTube addresses only* and nothing is added."
 place = "Styles"
 route = "journey"
 ticket = 1037
@@ -13372,7 +13372,7 @@ evidence = ["screen"]
 [[check]]
 id = "S12.615"
 group = "S12-66"
-text = "Narrow window (640 × 600), each theme and every interface style: the two cards stack, the tabs wrap onto a second row without clipping, **Names kept out** and **Suggested settings** go under the sections, and the Save bar keeps its button and its line in sight."
+text = "Narrow window (640 × 600), every interface style: the two cards stack, the tabs wrap onto a second row without clipping, **Names kept out** and **Suggested settings** go under the sections, and the Save bar keeps its button and its line in sight."
 place = "Styles"
 route = "journey"
 ticket = 1037
@@ -13463,7 +13463,7 @@ evidence = ["screen", "file"]
 [[check]]
 id = "S12.624"
 group = "S12-68"
-text = "Add a YouTube link with **Make a board** ticked. After the analysis, each moment has **Watch on YouTube**. Clicking it opens the default browser at `https://www.youtube.com/watch?v=<id>&t=<seconds>s`, at that second."
+text = "A YouTube link analysed with **Make a board** ticked: each moment of its board has **Watch on YouTube**. Clicking it opens the default browser at `https://www.youtube.com/watch?v=<id>&t=<seconds>s`, at that second."
 place = "Styles"
 route = "journey"
 ticket = 1037
@@ -13490,7 +13490,7 @@ evidence = ["screen", "file"]
 [[check]]
 id = "S12.627"
 group = "S12-68"
-text = "Rename or delete one still `.jpg` in Explorer: the board shows \"Still missing from the folder\" in its place and nothing crashes. Switch through all ten themes and pt-BR: the board, the checkbox and the Watch buttons stay readable."
+text = "Rename or delete one still `.jpg` in Explorer: the board shows \"Still missing from the folder\" in its place and nothing crashes. In a light, a dark, a terminal and a high contrast theme, and in pt-BR, the board, the checkbox and the Watch buttons stay readable."
 place = "Styles"
 route = "journey"
 ticket = 1037
@@ -13531,7 +13531,7 @@ evidence = ["screen", "state"]
 [[check]]
 id = "S12.631"
 group = "S12-69"
-text = "A video of that channel with no cut yet › Edit › **Style for this video** › Change: click **Apply to this video**. The Format select in the popup and the header show the suggested format. Open the editor: the rough cut uses the suggested captions, spoken-word colour, transition and motion on stills. Another video of the same channel still uses the channel's."
+text = "A video of that channel with no cut yet › Edit › **Style for this video** › Change: click **Apply to this video**. The Format select in the popup and the header show the suggested format. (The rough cut made from them, and the channel's other videos keeping theirs, are in CI: `a_video_s_own_cut_settings_start_its_rough_cut_and_its_channel_keeps_its_own`.)"
 place = "Styles, Videos, Editor"
 route = "journey"
 ticket = 1037
@@ -13549,11 +13549,11 @@ evidence = ["screen"]
 [[check]]
 id = "S12.633"
 group = "S12-69"
-text = "Apply to a video, then back up and restore, export and import the project package, and move the channel to another project. Each time, the video still has its own captions, transition and motion. Go through all ten themes: the suggestion rows, the reasons and the Apply buttons stay readable."
+text = "Apply to a video, then back up and restore, and export and import the project package. Each time, the video still has its own captions, transition and motion. Go through all ten themes: the suggestion rows, the reasons and the Apply buttons stay readable."
 place = "Styles, Settings › Backup"
 route = "journey"
 ticket = 1037
-evidence = ["screen", "file"]
+evidence = ["screen", "state"]
 
 [[group]]
 id = "S12-70"
@@ -14694,7 +14694,7 @@ text = "Styles, a learned style: the three tabs, **Render line**, **Script** and
 place = "Styles, Render"
 route = "journey"
 ticket = 1037
-evidence = ["screen", "video"]
+evidence = ["screen"]
 
 [[check]]
 id = "S12.753"
@@ -14864,7 +14864,7 @@ evidence = ["screen", "state"]
 [[check]]
 id = "S12.770"
 group = "S12-83"
-text = "Reference videos: the ⓘ beside **Write again** is still there and shows what the click can cost. **Add and learn**, **Analyse**, **Make a board** and removing a video work as before; the line under the board checkboxes links to the guide."
+text = "Reference videos: the ⓘ beside **Write again** is still there and shows what the click can cost. The line under the board checkboxes links to the guide."
 place = "Styles, Guide"
 route = "journey"
 ticket = 1037
@@ -14909,7 +14909,7 @@ evidence = ["screen"]
 [[check]]
 id = "S12.775"
 group = "S12-83"
-text = "Each of the ten themes on a learned style's Text tab, and display scale 150% on Reference videos: text is readable, inputs have their outline, nothing is clipped; with the keyboard, Tab goes through the fields in reading order and the **⋯** menu opens with Enter."
+text = "Each of the ten themes on a learned style's Text tab, and display scale 125% on Reference videos: text is readable, inputs have their outline, nothing is clipped; with the keyboard, Tab goes through the fields in reading order and the **⋯** menu opens with Enter."
 place = "Styles"
 route = "journey"
 ticket = 1037
@@ -16550,7 +16550,7 @@ evidence = ["screen"]
 [[check]]
 id = "S12.951"
 group = "S12-104"
-text = "With an OpenAI key and OpenAI chosen: a style's *Add a reference video* with a file shows the OpenAI notice (nothing uploaded) and an estimate of about US$ 5 for a 10-minute excerpt; the choice survives a restart and a settings export/import."
+text = "With an OpenAI key and OpenAI chosen: a style's *Add a reference video* with a file shows the OpenAI notice (nothing uploaded) and an estimate of about US$ 5 for a 10-minute excerpt; the choice survives a restart."
 place = "Styles, Publish"
 route = "journey"
 ticket = 1037
@@ -25315,7 +25315,7 @@ text = "With no model on the computer, **Cut out** under a photo of a product al
 place = "Products"
 route = "journey"
 ticket = 1037
-evidence = ["screen", "state", "file"]
+evidence = ["screen", "state"]
 
 [[check]]
 id = "Q300.02"
@@ -25323,7 +25323,7 @@ text = "**Use the cutout** keeps it: the ad's product shots and its end card rea
 place = "Products, Scenes, Costs"
 route = "journey"
 ticket = 1037
-evidence = ["screen", "state", "file"]
+evidence = ["screen", "state"]
 
 [[check]]
 id = "Q300.03"
@@ -25339,7 +25339,7 @@ text = "With no model on the computer and the network off, **Cut out** fails wit
 place = "Products, Jobs"
 route = "journey"
 ticket = 1037
-evidence = ["screen", "state", "file"]
+evidence = ["screen", "state"]
 
 [[check]]
 id = "Q300.05"

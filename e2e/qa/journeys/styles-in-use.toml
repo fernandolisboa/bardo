@@ -357,7 +357,7 @@ until = [{ shows = { name = "Learned style", role = "combobox" } }]
 do = "Look at what it suggests"
 only_the_picture = "the page rolls"
 hover = { name = "Apply to this video", role = "button" }
-evidence = [{ check = "S12.632" }]
+evidence = [{ check = "S12.632" }, { check = "Q504.06" }]
 
 [[journey.step]]
 do = "Apply it"
@@ -389,8 +389,19 @@ press = "escape"
 until = [{ hides = { name = "Mode", role = "combobox" } }]
 
 [[journey.step]]
-do = "Go back to the videos"
-click = { name = "All videos", role = "button" }
+do = "Open the editor"
+click = { starts = "Edit · ", role = "tabitem" }
+until = [{ shows = { name = "Review & render", role = "button" } }]
+
+[[journey.step]]
+do = "Look at the cut, as it was"
+only_the_picture = "the pointer lights it"
+hover = { name = "Media", role = "radiobutton" }
+evidence = [{ check = "S12.632" }]
+
+[[journey.step]]
+do = "Leave the editor"
+click = { name = "Videos", role = "button" }
 until = [{ shows = { name = "New video", role = "button" } }]
 
 [[journey.step]]

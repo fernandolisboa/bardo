@@ -27,3 +27,29 @@ do = "Roll to its board"
 only_the_picture = "the page rolls"
 hover = { name = "Watch on YouTube", nth = 1, role = "button" }
 evidence = [{ check = "S12.624" }]
+
+[[journey.step]]
+do = "Watch it"
+nothing_happens = "the browser opens, and Bardo stays as it is"
+click = { name = "Watch on YouTube", nth = 1, role = "button" }
+
+[[journey.step]]
+do = "Wait for the browser"
+nothing_happens = "the browser opens in its own time"
+press = "down"
+
+[[journey.step]]
+do = "Wait for the browser"
+nothing_happens = "the browser opens in its own time"
+press = "down"
+
+[[journey.step]]
+do = "Wait for the browser"
+nothing_happens = "the browser opens in its own time"
+press = "down"
+
+[[journey.step]]
+do = "Look at the browser"
+nothing_happens = "the browser opens in its own time"
+press = "down"
+evidence = [{ check = "S12.624", screen = true }]

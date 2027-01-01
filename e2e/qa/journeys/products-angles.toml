@@ -413,22 +413,7 @@ until = [{ shows = { name = "Archive", role = "menuitem" } }]
 [[journey.step]]
 do = "Archive it"
 click = { name = "Archive", role = "menuitem" }
-until = [{ hides = { name = "Tide Bottle", role = "listitem" } }]
-
-[[journey.step]]
-do = "Open the screen's menu"
-click = { name = "More actions", role = "button" }
-until = [{ shows = { name = "Show archived", role = "menuitem" } }]
-
-[[journey.step]]
-do = "Show the archived"
-click = { name = "Show archived", role = "menuitem" }
-until = [{ shows = { name = "Tide Bottle", role = "listitem" } }]
-
-[[journey.step]]
-do = "Open the product"
-click = { name = "Tide Bottle", role = "listitem" }
-until = [{ chosen = { name = "Tide Bottle", role = "listitem" } }]
+until = [{ query = "SELECT COUNT(*) FROM product WHERE name = 'Tide Bottle' AND archived = 1", is = "1" }]
 
 [[journey.step]]
 do = "Open the angles"

@@ -96,7 +96,11 @@ click = { name = "Export project…", role = "menuitem" }
 do = "Say where"
 choose_file = "{work}/archives.zip"
 until = [{ file = "{work}/archives.zip" }, { shows = { name = "New project…", role = "button" } }]
-evidence = [{ check = "S12.377" }]
+evidence = [
+    { check = "S12.377", files = ["{work}/archives.zip"] },
+    { check = "S12.393", files = ["{work}/archives.zip"] },
+    { check = "S12.626", files = ["{work}/archives.zip"] },
+]
 
 [[journey.step]]
 do = "Close the switcher"
@@ -218,8 +222,9 @@ do = "Say where"
 choose_file = "{work}/deep-space.bardo-item"
 until = [{ file = "{work}/deep-space.bardo-item" }]
 evidence = [
-    { check = "S12.375", expect = [{ file = "{work}/deep-space.bardo-item", holds = "Deep-space documentary" }] },
-    { check = "S12.772", expect = [{ file = "{work}/deep-space.bardo-item", holds = "Deep-space documentary" }] },
+    { check = "S12.375", expect = [{ file = "{work}/deep-space.bardo-item", holds = "Deep-space documentary" }], files = ["{work}/deep-space.bardo-item"] },
+    { check = "S12.771", expect = [{ file = "{work}/deep-space.bardo-item", holds = "Deep-space documentary" }], files = ["{work}/deep-space.bardo-item"] },
+    { check = "S12.772", expect = [{ file = "{work}/deep-space.bardo-item", holds = "Deep-space documentary" }], files = ["{work}/deep-space.bardo-item"] },
 ]
 
 [[journey.step]]
@@ -332,6 +337,7 @@ only_the_picture = "the page rolls"
 hover = { name = "Details", nth = 1, role = "button" }
 evidence = [
     { check = "S12.626", expect = [{ file = "{projects}/Global/Boards/still-*.jpg" }, { no_file = "{projects}/Archives/Boards/still-*.jpg" }], files = ["{projects}/Global/Boards/still-*.jpg"] },
+    { check = "S12.623", expect = [{ file = "{projects}/Global/Boards/still-*.jpg" }, { no_file = "{projects}/Archives/Boards/still-*.jpg" }], files = ["{projects}/Global/Boards/still-*.jpg"] },
 ]
 
 [[journey.step]]

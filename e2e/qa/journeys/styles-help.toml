@@ -641,6 +641,12 @@ click = { name = "Add reference videos", role = "button" }
 until = [{ shows = { name = "YouTube link", role = "edit" } }]
 
 [[journey.step]]
+do = "Write in the field"
+click = { name = "YouTube link", role = "edit" }
+until = [{ shows = { name = "More in the guide", role = "hyperlink" } }]
+evidence = [{ check = "S12.474" }]
+
+[[journey.step]]
 do = "Follow the link under YouTube link"
 click = { name = "More in the guide", role = "hyperlink" }
 until = [{ chosen = { name = "Styles", role = "listitem" } }]
@@ -650,11 +656,6 @@ evidence = [{ check = "S12.474" }]
 do = "Open Styles"
 click = { name = "Styles", role = "tabitem" }
 until = [{ chosen = { name = "Styles", role = "tabitem" } }]
-
-[[journey.step]]
-do = "Add reference videos"
-click = { name = "Add reference videos", role = "button" }
-until = [{ shows = { name = "YouTube link", role = "edit" } }]
 
 [[journey.step]]
 do = "Paste an address"

@@ -102,6 +102,7 @@ click = { name = "Save style", role = "button" }
 until = [{ shows = { name = "Save the new line", role = "button" } }]
 evidence = [
     { check = "S12.480", expect = [{ shows = { name = "Save the new line", role = "button" } }, { query = "SELECT render_line FROM learned_style WHERE name = 'Deep-space documentary'", holds = "Painterly digital" }] },
+    { check = "S12.611", expect = [{ shows = { name = "Save the new line", role = "button" } }, { query = "SELECT render_line FROM learned_style WHERE name = 'Deep-space documentary'", holds = "Painterly digital" }] },
 ]
 
 [[journey.step]]

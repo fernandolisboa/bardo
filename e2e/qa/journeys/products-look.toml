@@ -1,0 +1,65 @@
+about = "A product's brief, pictures, sheet and angles on screen, at each size and in both languages"
+seed = "showcase"
+window = { width = 1260, height = 780 }
+
+[[journey]]
+id = "products-look"
+about = "Goes through the product's three pages"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “Products”"
+type = "Products"
+not_in = ["pt-BR"]
+until = [{ field = { name = "Search or go to…", role = "edit" }, is = "Products" }, { shows = { name = "Products", role = "text" } }]
+
+[[journey.step]]
+do = "Write “Produtos”"
+type = "Produtos"
+only_in = ["pt-BR"]
+until = [{ field = { name = "Search or go to…", role = "edit" }, is = "Produtos" }, { shows = { name = "Products", role = "text" } }]
+
+[[journey.step]]
+do = "Open Products"
+press = "enter"
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+evidence = [{ check = "S12.72", look = true }]
+
+[[journey.step]]
+do = "Roll to its pictures"
+only_the_picture = "the page rolls"
+hover = { name = "Remove logo", role = "button" }
+evidence = [{ check = "S12.72", look = true }]
+
+[[journey.step]]
+do = "Open its sheet"
+click = { name = "Sheet", role = "button" }
+until = [{ chosen = { name = "Sheet", role = "button" } }]
+evidence = [{ check = "S12.72", look = true }]
+
+[[journey.step]]
+do = "Open the restricted categories"
+only_the_picture = "the choices open"
+click = { starts = "Restricted category", role = "button" }
+evidence = [{ check = "S12.75", look = true }]
+
+[[journey.step]]
+do = "Close them"
+only_the_picture = "the choices close"
+press = "escape"
+
+[[journey.step]]
+do = "Open its angles"
+click = { name = "Ad angles", role = "button" }
+until = [{ chosen = { name = "Ad angles", role = "button" } }]
+evidence = [{ check = "S12.72", look = true }, { check = "S12.982", look = true }]
+
+[[journey.step]]
+do = "Roll to an angle"
+only_the_picture = "the page rolls"
+hover = { name = "Discard", nth = 1, role = "button" }
+evidence = [{ check = "S12.83", look = true }, { check = "S12.72", look = true }]

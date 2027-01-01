@@ -34,12 +34,19 @@ until = [{ hides = { name = "New project…", role = "button" } }]
 do = "Open Products"
 click = { name = "Products", role = "tabitem" }
 until = [{ chosen = { name = "Products", role = "tabitem" } }]
+evidence = [{ check = "S12.72" }]
+
+[[journey.step]]
+do = "Roll to its pictures"
+only_the_picture = "the page rolls"
+hover = { name = "Remove logo", role = "button" }
+evidence = [{ check = "S12.72" }]
 
 [[journey.step]]
 do = "Open its sheet"
 click = { name = "Sheet", role = "button" }
 until = [{ chosen = { name = "Sheet", role = "button" } }]
-evidence = [{ check = "S12.80" }]
+evidence = [{ check = "S12.80" }, { check = "S12.72" }]
 
 [[journey.step]]
 do = "Roll to the last claim"
@@ -51,7 +58,7 @@ evidence = [{ check = "S12.80" }]
 do = "Open its angles"
 click = { name = "Ad angles", role = "button" }
 until = [{ chosen = { name = "Ad angles", role = "button" } }]
-evidence = [{ check = "S12.89" }]
+evidence = [{ check = "S12.89" }, { check = "S12.982" }]
 
 [[journey.step]]
 do = "Open the ad it made"
@@ -86,12 +93,19 @@ until = [{ shows = { name = "Settings", nth = 1, role = "tabitem" } }]
 do = "Open Products"
 click = { name = "Products", role = "tabitem" }
 until = [{ chosen = { name = "Products", role = "tabitem" } }]
+evidence = [{ check = "S12.72" }]
+
+[[journey.step]]
+do = "Roll to its pictures"
+only_the_picture = "the page rolls"
+hover = { name = "Remove logo", role = "button" }
+evidence = [{ check = "S12.72" }]
 
 [[journey.step]]
 do = "Open its sheet"
 click = { name = "Sheet", role = "button" }
 until = [{ chosen = { name = "Sheet", role = "button" } }]
-evidence = [{ check = "S12.80" }]
+evidence = [{ check = "S12.80" }, { check = "S12.72" }]
 
 [[journey.step]]
 do = "Roll to the last claim"
@@ -103,7 +117,7 @@ evidence = [{ check = "S12.80" }]
 do = "Open its angles"
 click = { name = "Ad angles", role = "button" }
 until = [{ chosen = { name = "Ad angles", role = "button" } }]
-evidence = [{ check = "S12.89" }]
+evidence = [{ check = "S12.89" }, { check = "S12.982" }]
 
 [[journey.step]]
 do = "Open the ad it made"
@@ -138,12 +152,19 @@ until = [{ shows = { name = "Settings", nth = 1, role = "tabitem" } }]
 do = "Open Products"
 click = { name = "Products", role = "tabitem" }
 until = [{ chosen = { name = "Products", role = "tabitem" } }]
+evidence = [{ check = "S12.72" }]
+
+[[journey.step]]
+do = "Roll to its pictures"
+only_the_picture = "the page rolls"
+hover = { name = "Remove logo", role = "button" }
+evidence = [{ check = "S12.72" }]
 
 [[journey.step]]
 do = "Open its sheet"
 click = { name = "Sheet", role = "button" }
 until = [{ chosen = { name = "Sheet", role = "button" } }]
-evidence = [{ check = "S12.80" }]
+evidence = [{ check = "S12.80" }, { check = "S12.72" }]
 
 [[journey.step]]
 do = "Roll to the last claim"
@@ -155,7 +176,7 @@ evidence = [{ check = "S12.80" }]
 do = "Open its angles"
 click = { name = "Ad angles", role = "button" }
 until = [{ chosen = { name = "Ad angles", role = "button" } }]
-evidence = [{ check = "S12.89" }]
+evidence = [{ check = "S12.89" }, { check = "S12.982" }]
 
 [[journey.step]]
 do = "Open the ad it made"

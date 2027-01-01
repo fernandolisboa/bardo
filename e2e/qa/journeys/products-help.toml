@@ -274,16 +274,6 @@ click = { name = "Archives", role = "radiobutton" }
 until = [{ hides = { name = "New project…", role = "button" } }]
 
 [[journey.step]]
-do = "Open Guide"
-click = { name = "Guide", role = "tabitem" }
-until = [{ chosen = { name = "Guide", role = "tabitem" } }]
-
-[[journey.step]]
-do = "Open Products"
-click = { name = "Products", role = "listitem" }
-until = [{ chosen = { name = "Products", role = "listitem" } }]
-
-[[journey.step]]
 do = "Ask again"
 click = { name = "Filling the sheet", role = "button", at = [-1.69, 0.1] }
 until = [{ shows = { name = "Got it", role = "button" } }, { chosen = { name = "Products", role = "tabitem" } }]
@@ -389,6 +379,11 @@ until = [{ chosen = { name = "Português (Brasil)", pt = "Português (Brasil)", 
 do = "Open the Guide"
 click = { name = "Guia", pt = "Guia", role = "tabitem" }
 until = [{ chosen = { name = "Guia", pt = "Guia", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Roll the list of pages up"
+only_the_picture = "the list rolls"
+wheel = { over = { name = "Idioma e ajuda", role = "listitem" }, notches = 60 }
 
 [[journey.step]]
 do = "Open “Products”"

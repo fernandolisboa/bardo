@@ -82,6 +82,53 @@ hover = { name = "Keep", role = "button" }
 evidence = [{ check = "S12.121" }, { check = "S12.123" }]
 
 [[journey.step]]
+do = "Open the Appearance panel"
+click = { name = "Appearance", role = "button" }
+until = [{ shows = { name = "Theme", role = "combobox" } }]
+
+[[journey.step]]
+do = "Pick Dark"
+click = { name = "Dark", within = { name = "Mode", role = "group" }, role = "button" }
+until = [{ chosen = { name = "Dark", within = { name = "Mode", role = "group" }, role = "button" } }]
+
+[[journey.step]]
+do = "Open the list of themes"
+click = { name = "Theme", role = "combobox" }
+until = [{ shows = { name = "Phosphor", role = "text" } }]
+
+[[journey.step]]
+do = "Pick Graphite"
+click = { name = "Graphite", role = "text" }
+until = [{ hides = { name = "Phosphor", role = "text" } }, { shows = { name = "Theme", role = "combobox" } }]
+
+[[journey.step]]
+do = "Close the panel"
+press = "escape"
+until = [{ hides = { name = "Theme", role = "combobox" } }]
+evidence = [{ check = "S12.123" }]
+
+[[journey.step]]
+do = "Open the Appearance panel"
+click = { name = "Appearance", role = "button" }
+until = [{ shows = { name = "Theme", role = "combobox" } }]
+
+[[journey.step]]
+do = "Open the list of themes"
+click = { name = "Theme", role = "combobox" }
+until = [{ shows = { name = "Phosphor", role = "text" } }]
+
+[[journey.step]]
+do = "Pick High contrast dark"
+click = { name = "High contrast dark", role = "text" }
+until = [{ hides = { name = "Phosphor", role = "text" } }, { shows = { name = "Theme", role = "combobox" } }]
+
+[[journey.step]]
+do = "Close the panel"
+press = "escape"
+until = [{ hides = { name = "Theme", role = "combobox" } }]
+evidence = [{ check = "S12.123" }]
+
+[[journey.step]]
 do = "Keep it"
 click = { name = "Keep", role = "button" }
 until = [{ hides = { name = "Keep", role = "button" } }]
@@ -174,6 +221,48 @@ do = "Point at the mark"
 only_the_picture = "the tip says what the mark is"
 hover = { name = "The desk that looks finished", role = "button", at = [1.6, 0.5] }
 evidence = [{ check = "S12.122" }]
+
+[[journey.step]]
+do = "Open the Appearance panel"
+click = { name = "Appearance", role = "button" }
+until = [{ shows = { name = "Theme", role = "combobox" } }]
+
+[[journey.step]]
+do = "Open the list of themes"
+click = { name = "Theme", role = "combobox" }
+until = [{ shows = { name = "Phosphor", role = "text" } }]
+
+[[journey.step]]
+do = "Pick Graphite"
+click = { name = "Graphite", role = "text" }
+until = [{ hides = { name = "Phosphor", role = "text" } }, { shows = { name = "Theme", role = "combobox" } }]
+
+[[journey.step]]
+do = "Close the panel"
+press = "escape"
+until = [{ hides = { name = "Theme", role = "combobox" } }]
+evidence = [{ check = "S12.123" }]
+
+[[journey.step]]
+do = "Open the Appearance panel"
+click = { name = "Appearance", role = "button" }
+until = [{ shows = { name = "Theme", role = "combobox" } }]
+
+[[journey.step]]
+do = "Open the list of themes"
+click = { name = "Theme", role = "combobox" }
+until = [{ shows = { name = "Phosphor", role = "text" } }]
+
+[[journey.step]]
+do = "Pick High contrast dark"
+click = { name = "High contrast dark", role = "text" }
+until = [{ hides = { name = "Phosphor", role = "text" } }, { shows = { name = "Theme", role = "combobox" } }]
+
+[[journey.step]]
+do = "Close the panel"
+press = "escape"
+until = [{ hides = { name = "Theme", role = "combobox" } }]
+evidence = [{ check = "S12.123" }]
 
 [[journey.step]]
 do = "Open the video"

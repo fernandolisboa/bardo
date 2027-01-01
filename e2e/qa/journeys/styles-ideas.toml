@@ -77,6 +77,52 @@ click = { name = "Jobs", role = "tabitem" }
 until = [{ shows = { name = "Project", role = "combobox" } }]
 evidence = [{ check = "S12.635" }]
 
+[[journey.step]]
+do = "Close Jobs"
+click = { name = "Jobs", role = "tabitem" }
+until = [{ hides = { name = "Project", role = "combobox" } }]
+
+[[journey]]
+id = "line-renamed"
+about = "Renames a style after ideas were asked for in its line"
+
+[[journey.step]]
+do = "Open Styles"
+click = { name = "Styles", role = "tabitem" }
+until = [{ chosen = { name = "Styles", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Rename it"
+fill = { field = { name = "Name", role = "edit" }, text = "Long-exposure documentary" }
+until = [{ field = { name = "Name", role = "edit" }, is = "Long-exposure documentary" }]
+
+[[journey.step]]
+do = "Save it"
+click = { name = "Save style", role = "button" }
+until = [{ shows = { name = "Long-exposure documentary", role = "listitem" } }]
+evidence = [{ check = "S12.636" }]
+
+[[journey.step]]
+do = "Open Ideas"
+click = { name = "Ideas", nth = 1, role = "tabitem" }
+until = [{ shows = { starts = "Suggest ideas · about ", role = "button" } }]
+evidence = [{ check = "S12.636" }]
+
+[[journey.step]]
+do = "Open Styles"
+click = { name = "Styles", role = "tabitem" }
+until = [{ chosen = { name = "Styles", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Give it its name back"
+fill = { field = { name = "Name", role = "edit" }, text = "Deep-space documentary" }
+until = [{ field = { name = "Name", role = "edit" }, is = "Deep-space documentary" }]
+
+[[journey.step]]
+do = "Save it"
+click = { name = "Save style", role = "button" }
+until = [{ shows = { name = "Deep-space documentary", role = "listitem" } }]
+
 [[journey]]
 id = "line-name"
 about = "A style whose themes hold a name it keeps out"
