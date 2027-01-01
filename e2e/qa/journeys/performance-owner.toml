@@ -1,0 +1,78 @@
+about = "Performance: the channel's account connected, with watch time, revenue and retention"
+seed = "showcase"
+prepare = [
+    ["save-keys"],
+    ["change", "UPDATE user_profile SET offer_screen_tours = 0"],
+    ["change", "UPDATE publication SET account_id = (SELECT id FROM network_account WHERE network = 'youtube'); UPDATE publication SET posted_at = (unixepoch() - 86400) * 1000 WHERE post_id = 'e2eArchive3'"],
+    ["connect", "youtube"],
+]
+every_look = false
+window = { width = 1260, height = 780 }
+cassettes = [
+    "youtube-own-channel",
+    "youtube-posts",
+    "youtube-video-new",
+    "youtube-video-money",
+    "youtube-video-retention",
+]
+
+[[journey]]
+id = "owner"
+about = "The owner's figures of a post, and a post too new to have them"
+
+[[journey.step]]
+do = "Open Performance"
+click = { name = "Performance", role = "tabitem" }
+until = [{ shows = { name = "Sync now", role = "button" } }]
+within = 30
+
+[[journey.step]]
+do = "Press Sync now"
+click = { name = "Sync now", role = "button" }
+until = [
+    { asked = "youtube-posts", times = 1 },
+    { asked = "youtube-video-money", times = 3 },
+    { shows = { name = "Sync now", role = "button" } },
+]
+within = 40
+evidence = [{ check = "S12.776" }, { check = "S11.12" }]
+
+[[journey.step]]
+do = "Show all its figures"
+wheel = { over = { name = "Sync now", role = "button" }, notches = -30 }
+only_the_picture = "The page rolls"
+evidence = [{ check = "S11.12" }]
+
+[[journey.step]]
+do = "Go back to the top"
+wheel = { over = { name = "Open post", role = "button" }, notches = 40 }
+only_the_picture = "The page rolls back"
+
+[[journey.step]]
+do = "Pick “Who really built the first rocket”"
+click = { name = "Who really built the first rocket", role = "listitem", nth = 1 }
+until = [{ chosen = { name = "Who really built the first rocket", role = "listitem", nth = 1 } }]
+evidence = [{ check = "S12.777" }]
+
+[[journey.step]]
+do = "Show all its figures"
+wheel = { over = { name = "Sync now", role = "button" }, notches = -30 }
+only_the_picture = "The page rolls"
+evidence = [{ check = "S12.777" }]
+
+[[journey.step]]
+do = "Open the help"
+click = { name = "Help", pt = "Ajuda", role = "button" }
+until = [{ shows = { name = "User guide", role = "button" } }]
+evidence = [{ check = "S12.777" }]
+
+[[journey.step]]
+do = "Show the sentences of the figures"
+wheel = { over = { name = "More in the guide", role = "button", nth = 1 }, notches = -60 }
+only_the_picture = "The sentences roll inside the menu"
+evidence = [{ check = "S12.777" }]
+
+[[journey.step]]
+do = "Close the help"
+press = "escape"
+until = [{ hides = { name = "User guide", role = "button" } }]

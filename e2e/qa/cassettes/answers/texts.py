@@ -29,7 +29,7 @@ CALLS = {
     **topics.CALLS,
 }
 # The ones asked of the provider's quick model, and its name.
-QUICK_CALLS = {"media review"}
+QUICK_CALLS = {"media review", "help"}
 QUICK = {"claude": "claude-haiku-{version}", "openai": "gpt-6-luna"}
 
 MOON = (

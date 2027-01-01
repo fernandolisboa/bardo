@@ -1,0 +1,92 @@
+about = "Ideas: suggested and ranked for a Short, for a long video and with no first line"
+seed = "showcase"
+prepare = [
+    ["save-keys"],
+    ["change", "UPDATE user_profile SET offer_screen_tours = 0"],
+    ["change", "DELETE FROM budget; DELETE FROM project_budget; DELETE FROM project_key; UPDATE video_project SET spend_cap_micros = 900000000, spend_cap_kind = 'own'"],
+]
+every_look = false
+window = { width = 1260, height = 780 }
+cassettes = ["claude-ideas-short:1", "claude-ideas-long:1", "jev-ideas:2"]
+
+[[journey]]
+id = "ideas-formats"
+about = "Suggests ideas for a Short and for a long video, and starts a long video from one"
+
+[[journey.step]]
+do = "Open Ideas"
+click = { name = "Ideas", role = "tabitem" }
+until = [{ shows = { name = "Niche", role = "combobox" } }]
+evidence = [
+    { check = "Q859.01" },
+    { check = "S11.29" },
+    { check = "S11.31" },
+    { check = "Q860.04" },
+    { check = "S12.747" },
+    { check = "S12.561" },
+]
+
+[[journey.step]]
+do = "Press Suggest ideas"
+click = { starts = "Suggest ideas · ", pt = "Sugerir ideias · ", role = "button" }
+until = [
+    { asked = "claude-ideas-short" },
+    { query = "SELECT state FROM job WHERE kind = 'theme_suggestion' ORDER BY rowid DESC LIMIT 1", is = "done" },
+]
+within = 40
+evidence = [
+    { check = "Q859.01", expect = [{ query = "SELECT count(*) FROM theme WHERE video_format = 'short' AND suggestion_job IS NOT NULL", is = "10" }] },
+    { check = "S11.30", expect = [{ query = "SELECT count(*) FROM theme WHERE video_format = 'short' AND suggestion_job IS NOT NULL", is = "10" }] },
+]
+
+[[journey.step]]
+do = "Open the first card's details"
+click = { name = "Details", role = "button", nth = 1 }
+only_the_picture = "The details open"
+evidence = [{ check = "S11.30" }, { check = "Q859.02" }]
+
+[[journey.step]]
+do = "Pick Long"
+click = { name = "Long", role = "button" }
+until = [{ chosen = { name = "Long", role = "button" } }]
+evidence = [{ check = "Q859.01" }, { check = "Q859.03" }]
+
+[[journey.step]]
+do = "Press Suggest ideas for a long video"
+click = { starts = "Suggest ideas · ", pt = "Sugerir ideias · ", role = "button" }
+until = [
+    { asked = "claude-ideas-long" },
+    { query = "SELECT state FROM job WHERE kind = 'theme_suggestion' ORDER BY rowid DESC LIMIT 1", is = "done" },
+]
+within = 40
+evidence = [{ check = "Q859.01", expect = [{ query = "SELECT count(*) FROM theme WHERE video_format = 'long'", is = "10" }] }]
+
+[[journey.step]]
+do = "Approve a long idea"
+click = { name = "Approve", role = "button", within = { name = "The station nobody wanted to save", role = "group" } }
+until = [{ shows = { name = "Open video", role = "button", within = { name = "The station nobody wanted to save", role = "group" } } }]
+evidence = [
+    { check = "Q859.01", expect = [{ query = "SELECT video_format FROM channel WHERE name = 'Space Archives'", is = "short" }] },
+    { check = "Q964.01", expect = [{ query = "SELECT video_format FROM channel WHERE name = 'Space Archives'", is = "short" }] },
+]
+
+[[journey.step]]
+do = "Open the video"
+click = { name = "Open video", role = "button", nth = 1 }
+until = [{ shows = { starts = "Dossier · ", pt = "Dossiê · ", role = "tabitem" } }]
+evidence = [
+    { check = "Q964.01", expect = [{ query = "SELECT video_format FROM video_project ORDER BY rowid DESC LIMIT 1", is = "long" }] },
+    { check = "Q859.01", expect = [{ query = "SELECT video_format FROM video_project ORDER BY rowid DESC LIMIT 1", is = "long" }] },
+]
+
+[[journey.step]]
+do = "Open Ideas"
+click = { name = "Ideas", role = "tabitem" }
+until = [{ shows = { name = "Niche", role = "combobox" } }]
+evidence = [{ check = "Q964.01" }]
+
+[[journey.step]]
+do = "Show the card"
+wheel = { over = { name = "Details", role = "button", nth = 1 }, notches = -80 }
+only_the_picture = "The page rolls"
+evidence = [{ check = "Q964.01" }]

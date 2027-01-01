@@ -1,0 +1,336 @@
+about = "The tours of Settings, control by control"
+seed = "showcase"
+window = { width = 1260, height = 780 }
+
+[[journey]]
+id = "tour-networks"
+about = "The tour of Settings › Networks"
+
+[[journey.step]]
+do = "Open Settings"
+click = { name = "Settings", role = "tabitem" }
+until = [{ shows = { name = "Keys and plans", role = "listitem" } }]
+
+[[journey.step]]
+do = "Open Networks"
+click = { name = "Networks", role = "listitem" }
+until = [{ chosen = { name = "Networks", role = "listitem" } }]
+
+[[journey.step]]
+do = "Start the tour of the screen"
+press = "shift+f1"
+until = [{ shows = { name = "Next", pt = "Próximo", role = "button" } }]
+within = 20
+evidence = [{ check = "S12.50", look = true, expect = [{ shows = { name = "Next", pt = "Próximo", role = "button" } }] }]
+
+[[journey.step]]
+do = "Go on: “Your own apps”"
+press = "right"
+until = [{ shows = { name = "Back", pt = "Voltar", role = "button" } }]
+evidence = [{ check = "S12.50", look = true }]
+
+[[journey.step]]
+do = "Go on: “The app's ID and secret”"
+press = "right"
+only_the_picture = "What is lit is a picture"
+evidence = [{ check = "S12.50", look = true }]
+
+[[journey.step]]
+do = "Go on: “Step by step”"
+press = "right"
+only_the_picture = "What is lit is a picture"
+evidence = [{ check = "S12.50", look = true }]
+
+[[journey.step]]
+do = "Go on: “Audits and reviews”"
+press = "right"
+only_the_picture = "What is lit is a picture"
+evidence = [{ check = "S12.50", look = true }]
+
+[[journey.step]]
+do = "Go on: “Where they are kept”"
+press = "right"
+only_the_picture = "What is lit is a picture"
+evidence = [{ check = "S12.50", look = true }]
+
+[[journey.step]]
+do = "Go on: “Then connect”"
+press = "right"
+only_the_picture = "What is lit is a picture"
+evidence = [{ check = "S12.50", look = true }, { check = "Q876.04", look = true }]
+
+[[journey.step]]
+do = "Leave it"
+press = "escape"
+until = [{ hides = { name = "Back", pt = "Voltar", role = "button" } }]
+
+[[journey]]
+id = "tour-keys-appearance"
+about = "The tours of Keys and plans and of Appearance"
+
+[[journey.step]]
+do = "Open Settings"
+click = { name = "Settings", role = "tabitem" }
+until = [{ shows = { name = "Keys and plans", role = "listitem" } }]
+
+[[journey.step]]
+do = "Start the tour of the screen"
+press = "shift+f1"
+until = [{ shows = { name = "Next", pt = "Próximo", role = "button" } }]
+within = 20
+evidence = [{ check = "S12.50", look = true, expect = [{ shows = { name = "Next", pt = "Próximo", role = "button" } }] }]
+
+[[journey.step]]
+do = "Go on: “Where keys are kept”"
+press = "right"
+until = [{ shows = { name = "Back", pt = "Voltar", role = "button" } }]
+evidence = [{ check = "S12.50", look = true }]
+
+[[journey.step]]
+do = "Go on: “One row per provider”"
+press = "right"
+only_the_picture = "What is lit is a picture"
+evidence = [{ check = "S12.50", look = true }]
+
+[[journey.step]]
+do = "Go on: “Step by step”"
+press = "right"
+only_the_picture = "What is lit is a picture"
+evidence = [{ check = "S12.50", look = true }]
+
+[[journey.step]]
+do = "Go on: “Test key”"
+press = "right"
+only_the_picture = "What is lit is a picture"
+evidence = [{ check = "S12.50", look = true }]
+
+[[journey.step]]
+do = "Go on: “Plans you sign in to”"
+press = "right"
+only_the_picture = "What is lit is a picture"
+evidence = [{ check = "S12.50", look = true }]
+
+[[journey.step]]
+do = "Go on: “Plans you sign in to”"
+press = "right"
+only_the_picture = "What is lit is a picture"
+evidence = [{ check = "S12.50", look = true }]
+
+[[journey.step]]
+do = "Leave it"
+press = "escape"
+until = [{ hides = { name = "Back", pt = "Voltar", role = "button" } }]
+
+[[journey.step]]
+do = "Open Appearance"
+click = { name = "Appearance", role = "listitem" }
+until = [{ chosen = { name = "Appearance", role = "listitem" } }]
+
+[[journey.step]]
+do = "Start the tour of the screen"
+press = "shift+f1"
+until = [{ shows = { name = "Next", pt = "Próximo", role = "button" } }]
+within = 20
+evidence = [{ check = "S12.50", look = true, expect = [{ shows = { name = "Next", pt = "Próximo", role = "button" } }] }]
+
+[[journey.step]]
+do = "Go on: “Interface style”"
+press = "right"
+until = [{ shows = { name = "Back", pt = "Voltar", role = "button" } }]
+evidence = [{ check = "S12.50", look = true }]
+
+[[journey.step]]
+do = "Go on: “Themes”"
+press = "right"
+only_the_picture = "What is lit is a picture"
+evidence = [{ check = "S12.50", look = true }]
+
+[[journey.step]]
+do = "Go on: “Mode”"
+press = "right"
+only_the_picture = "What is lit is a picture"
+evidence = [{ check = "S12.50", look = true }]
+
+[[journey.step]]
+do = "Go on: “Accent”"
+press = "right"
+only_the_picture = "What is lit is a picture"
+evidence = [{ check = "S12.50", look = true }]
+
+[[journey.step]]
+do = "Go on: “Density”"
+press = "right"
+only_the_picture = "What is lit is a picture"
+evidence = [{ check = "S12.50", look = true }]
+
+[[journey.step]]
+do = "Leave it"
+press = "escape"
+until = [{ hides = { name = "Back", pt = "Voltar", role = "button" } }]
+
+[[journey]]
+id = "tour-metrics-publishing"
+about = "The tours of Metrics and of Publishing"
+
+[[journey.step]]
+do = "Open Settings"
+click = { name = "Settings", role = "tabitem" }
+until = [{ shows = { name = "Keys and plans", role = "listitem" } }]
+
+[[journey.step]]
+do = "Open Metrics"
+click = { name = "Metrics", role = "listitem" }
+until = [{ chosen = { name = "Metrics", role = "listitem" } }]
+
+[[journey.step]]
+do = "Start the tour of the screen"
+press = "shift+f1"
+until = [{ shows = { name = "Next", pt = "Próximo", role = "button" } }]
+within = 20
+evidence = [{ check = "S12.50", look = true, expect = [{ shows = { name = "Next", pt = "Próximo", role = "button" } }] }]
+
+[[journey.step]]
+do = "Go on: “Sync on start”"
+press = "right"
+until = [{ shows = { name = "Back", pt = "Voltar", role = "button" } }]
+evidence = [{ check = "S12.50", look = true }]
+
+[[journey.step]]
+do = "Go on: “Where they show”"
+press = "right"
+only_the_picture = "What is lit is a picture"
+evidence = [{ check = "S12.50", look = true }]
+
+[[journey.step]]
+do = "Leave it"
+press = "escape"
+until = [{ hides = { name = "Back", pt = "Voltar", role = "button" } }]
+
+[[journey.step]]
+do = "Open Publishing"
+click = { name = "Publishing", role = "listitem" }
+until = [{ chosen = { name = "Publishing", role = "listitem" } }]
+
+[[journey.step]]
+do = "Start the tour of the screen"
+press = "shift+f1"
+until = [{ shows = { name = "Next", pt = "Próximo", role = "button" } }]
+within = 20
+evidence = [{ check = "S12.50", look = true, expect = [{ shows = { name = "Next", pt = "Próximo", role = "button" } }] }]
+
+[[journey.step]]
+do = "Go on: “Publish while Bardo is closed”"
+press = "right"
+until = [{ shows = { name = "Back", pt = "Voltar", role = "button" } }]
+evidence = [{ check = "S12.50", look = true }]
+
+[[journey.step]]
+do = "Go on: “Is it running?”"
+press = "right"
+only_the_picture = "What is lit is a picture"
+evidence = [{ check = "S12.50", look = true }]
+
+[[journey.step]]
+do = "Go on: “What it needs”"
+press = "right"
+only_the_picture = "What is lit is a picture"
+evidence = [{ check = "S12.50", look = true }]
+
+[[journey.step]]
+do = "Leave it"
+press = "escape"
+until = [{ hides = { name = "Back", pt = "Voltar", role = "button" } }]
+
+[[journey]]
+id = "tour-dossier-banks"
+about = "The tours of the dossier's settings and of the media banks"
+
+[[journey.step]]
+do = "Open Settings"
+click = { name = "Settings", role = "tabitem" }
+until = [{ shows = { name = "Keys and plans", role = "listitem" } }]
+
+[[journey.step]]
+do = "Open Dossier"
+click = { name = "Dossier", role = "listitem" }
+until = [{ chosen = { name = "Dossier", role = "listitem" } }]
+
+[[journey.step]]
+do = "Start the tour of the screen"
+press = "shift+f1"
+until = [{ shows = { name = "Next", pt = "Próximo", role = "button" } }]
+within = 20
+evidence = [
+    { check = "S12.458", expect = [{ shows = { name = "Next", pt = "Próximo", role = "button" } }] },
+    { check = "S12.534", expect = [{ shows = { name = "Next", pt = "Próximo", role = "button" } }] },
+]
+
+[[journey.step]]
+do = "Go on: “Channels with their own depth”"
+press = "right"
+until = [{ shows = { name = "Back", pt = "Voltar", role = "button" } }]
+evidence = [{ check = "S12.458" }, { check = "S12.534" }]
+
+[[journey.step]]
+do = "Go on: “What a research sends”"
+press = "right"
+only_the_picture = "What is lit is a picture"
+evidence = [{ check = "S12.458" }, { check = "S12.534" }]
+
+[[journey.step]]
+do = "Go on: “Index leads”"
+press = "right"
+only_the_picture = "What is lit is a picture"
+evidence = [{ check = "S12.458" }, { check = "S12.534" }, { check = "S12.969" }]
+
+[[journey.step]]
+do = "Go on: “Licenses of found media”"
+press = "right"
+only_the_picture = "What is lit is a picture"
+evidence = [{ check = "S12.458" }, { check = "S12.534" }]
+
+[[journey.step]]
+do = "Go on: “Media review model”"
+press = "right"
+only_the_picture = "What is lit is a picture"
+evidence = [{ check = "S12.458" }, { check = "S12.534" }]
+
+[[journey.step]]
+do = "Leave it"
+press = "escape"
+until = [{ hides = { name = "Back", pt = "Voltar", role = "button" } }]
+
+[[journey.step]]
+do = "Open Media banks"
+click = { name = "Media banks", role = "listitem" }
+until = [{ chosen = { name = "Media banks", role = "listitem" } }]
+
+[[journey.step]]
+do = "Start the tour of the screen"
+press = "shift+f1"
+until = [{ shows = { name = "Next", pt = "Próximo", role = "button" } }]
+within = 20
+evidence = [{ check = "S12.525", expect = [{ shows = { name = "Next", pt = "Próximo", role = "button" } }] }]
+
+[[journey.step]]
+do = "Go on: “Free keys”"
+press = "right"
+until = [{ shows = { name = "Back", pt = "Voltar", role = "button" } }]
+evidence = [{ check = "S12.525" }]
+
+[[journey.step]]
+do = "Go on: “Your own banks”"
+press = "right"
+only_the_picture = "What is lit is a picture"
+evidence = [{ check = "S12.525" }]
+
+[[journey.step]]
+do = "Go on: “What a search sends”"
+press = "right"
+only_the_picture = "What is lit is a picture"
+evidence = [{ check = "S12.525" }]
+
+[[journey.step]]
+do = "Leave it"
+press = "escape"
+until = [{ hides = { name = "Back", pt = "Voltar", role = "button" } }]

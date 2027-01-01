@@ -1,6 +1,6 @@
 about = "Dossier: the entries, their filters and their menu"
 seed = "showcase"
-prepare = [["save-keys"]]
+prepare = [["save-keys"], ["change", "UPDATE user_profile SET offer_screen_tours = 0"]]
 window = { width = 1260, height = 780 }
 
 [[journey]]

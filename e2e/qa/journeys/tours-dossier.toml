@@ -1,0 +1,294 @@
+about = "The tours of the dossier, of its research and of its media"
+seed = "showcase"
+window = { width = 1260, height = 780 }
+prepare = [["save-keys"]]
+leave_offers = true
+
+[[journey]]
+id = "tour-dossier"
+about = "The three tours of the stage, each new until taken"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for “The probe that never came back”"
+type = "the probe that"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "the probe that" },
+    { shows = { name = "The probe that never came back", role = "text" } },
+]
+
+[[journey.step]]
+do = "Open it"
+press = "enter"
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Open the help of the stage"
+click = { name = "Tour this stage", role = "button" }
+until = [{ shows = { name = "User guide", role = "button" } }]
+evidence = [{ check = "S12.454" }, { check = "S12.574" }]
+
+[[journey.step]]
+do = "Close the help"
+press = "escape"
+until = [{ hides = { name = "User guide", role = "button" } }]
+
+[[journey.step]]
+do = "Start the tour of the screen"
+press = "shift+f1"
+until = [{ shows = { name = "Next", pt = "Próximo", role = "button" } }]
+within = 20
+evidence = [
+    { check = "S12.454", expect = [{ shows = { name = "Next", pt = "Próximo", role = "button" } }] },
+    { check = "S12.574", expect = [{ shows = { name = "Next", pt = "Próximo", role = "button" } }] },
+]
+
+[[journey.step]]
+do = "Go on: “Research, Entries and Media”"
+press = "right"
+until = [{ shows = { name = "Back", pt = "Voltar", role = "button" } }]
+evidence = [{ check = "S12.454" }, { check = "S12.574" }]
+
+[[journey.step]]
+do = "Go on: “Marks”"
+press = "right"
+only_the_picture = "What is lit is a picture"
+evidence = [{ check = "S12.454" }, { check = "S12.574" }]
+
+[[journey.step]]
+do = "Go on: “Add an entry”"
+press = "right"
+only_the_picture = "What is lit is a picture"
+evidence = [{ check = "S12.454" }, { check = "S12.574" }]
+
+[[journey.step]]
+do = "Go on: “The entries”"
+press = "right"
+only_the_picture = "What is lit is a picture"
+evidence = [{ check = "S12.454" }, { check = "S12.574" }]
+
+[[journey.step]]
+do = "Go on: “Confirm all waiting”"
+press = "right"
+only_the_picture = "What is lit is a picture"
+evidence = [{ check = "S12.454" }, { check = "S12.574" }]
+
+[[journey.step]]
+do = "Go on: “Run ahead”"
+press = "right"
+only_the_picture = "What is lit is a picture"
+evidence = [{ check = "S12.454" }, { check = "S12.574" }]
+
+[[journey.step]]
+do = "Finish it"
+press = "right"
+until = [{ hides = { name = "Back", pt = "Voltar", role = "button" } }]
+
+[[journey.step]]
+do = "Open the help of the stage"
+click = { name = "Tour this stage", role = "button" }
+until = [{ shows = { name = "User guide", role = "button" } }]
+evidence = [{ check = "S12.466" }, { check = "S12.492" }]
+
+[[journey.step]]
+do = "Close the help"
+press = "escape"
+until = [{ hides = { name = "User guide", role = "button" } }]
+
+[[journey.step]]
+do = "Start the tour of the screen"
+press = "shift+f1"
+until = [{ shows = { name = "Next", pt = "Próximo", role = "button" } }]
+within = 20
+evidence = [
+    { check = "S12.466", expect = [{ shows = { name = "Next", pt = "Próximo", role = "button" } }] },
+    { check = "S12.492", expect = [{ shows = { name = "Next", pt = "Próximo", role = "button" } }] },
+]
+
+[[journey.step]]
+do = "Go on: “Open questions”"
+press = "right"
+until = [{ shows = { name = "Back", pt = "Voltar", role = "button" } }]
+evidence = [{ check = "S12.466" }, { check = "S12.492" }]
+
+[[journey.step]]
+do = "Go on: “Story bible”"
+press = "right"
+only_the_picture = "What is lit is a picture"
+evidence = [{ check = "S12.466" }, { check = "S12.492" }]
+
+[[journey.step]]
+do = "Go on: “Runs”"
+press = "right"
+only_the_picture = "What is lit is a picture"
+evidence = [{ check = "S12.466" }, { check = "S12.492" }]
+
+[[journey.step]]
+do = "Go on: “Check the entries”"
+press = "right"
+only_the_picture = "What is lit is a picture"
+evidence = [{ check = "S12.466" }, { check = "S12.492" }]
+
+[[journey.step]]
+do = "Finish it"
+press = "right"
+until = [{ hides = { name = "Back", pt = "Voltar", role = "button" } }]
+
+[[journey.step]]
+do = "Open the help of the stage"
+click = { name = "Tour this stage", role = "button" }
+until = [{ shows = { name = "User guide", role = "button" } }]
+evidence = [{ check = "S12.525" }, { check = "S12.553" }]
+
+[[journey.step]]
+do = "Close the help"
+press = "escape"
+until = [{ hides = { name = "User guide", role = "button" } }]
+
+[[journey.step]]
+do = "Start the tour of the screen"
+press = "shift+f1"
+until = [{ shows = { name = "Next", pt = "Próximo", role = "button" } }]
+within = 20
+evidence = [
+    { check = "S12.525", expect = [{ shows = { name = "Next", pt = "Próximo", role = "button" } }] },
+    { check = "S12.553", expect = [{ shows = { name = "Next", pt = "Próximo", role = "button" } }] },
+    { check = "S12.534", expect = [{ shows = { name = "Next", pt = "Próximo", role = "button" } }] },
+]
+
+[[journey.step]]
+do = "Go on: “Declared imports”"
+press = "right"
+until = [{ shows = { name = "Back", pt = "Voltar", role = "button" } }]
+evidence = [{ check = "S12.525" }, { check = "S12.553" }, { check = "S12.534" }]
+
+[[journey.step]]
+do = "Go on: “Footage imported in the editor”"
+press = "right"
+only_the_picture = "What is lit is a picture"
+evidence = [{ check = "S12.525" }, { check = "S12.553" }, { check = "S12.534" }]
+
+[[journey.step]]
+do = "Go on: “Credits on screen”"
+press = "right"
+only_the_picture = "What is lit is a picture"
+evidence = [{ check = "S12.525" }, { check = "S12.553" }, { check = "S12.534" }]
+
+[[journey.step]]
+do = "Go on: “Search the banks”"
+press = "right"
+only_the_picture = "What is lit is a picture"
+evidence = [{ check = "S12.525" }, { check = "S12.553" }, { check = "S12.534" }]
+
+[[journey.step]]
+do = "Go on: “Review the candidates”"
+press = "right"
+only_the_picture = "What is lit is a picture"
+evidence = [{ check = "S12.525" }, { check = "S12.553" }, { check = "S12.534" }]
+
+[[journey.step]]
+do = "Go on: “Candidates”"
+press = "right"
+only_the_picture = "What is lit is a picture"
+evidence = [{ check = "S12.525" }, { check = "S12.553" }, { check = "S12.534" }]
+
+[[journey.step]]
+do = "Finish it"
+press = "right"
+until = [{ hides = { name = "Back", pt = "Voltar", role = "button" } }]
+
+[[journey.step]]
+do = "Open the help of the stage"
+click = { name = "Help", pt = "Ajuda", role = "button" }
+until = [{ shows = { name = "User guide", role = "button" } }]
+evidence = [{ check = "S12.574" }, { check = "S12.553" }]
+
+[[journey]]
+id = "tour-script-checks"
+about = "The Script tour passes by the check of the dossier"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for “The probe that never came back”"
+type = "the probe that"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "the probe that" },
+    { shows = { name = "The probe that never came back", role = "text" } },
+]
+
+[[journey.step]]
+do = "Open it"
+press = "enter"
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Open Script"
+click = { starts = "Script · ", pt = "Roteiro · ", role = "tabitem" }
+until = [{ chosen = { starts = "Script · ", pt = "Roteiro · ", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open the help of the stage"
+click = { name = "Tour this stage", role = "button" }
+until = [{ shows = { name = "User guide", role = "button" } }]
+evidence = [{ check = "S12.502" }]
+
+[[journey.step]]
+do = "Close the help"
+press = "escape"
+until = [{ hides = { name = "User guide", role = "button" } }]
+
+[[journey.step]]
+do = "Start the tour of the screen"
+press = "shift+f1"
+until = [{ shows = { name = "Next", pt = "Próximo", role = "button" } }]
+within = 20
+evidence = [{ check = "S12.502", expect = [{ shows = { name = "Next", pt = "Próximo", role = "button" } }] }]
+
+[[journey.step]]
+do = "Go on: “A new version to review”"
+press = "right"
+until = [{ shows = { name = "Back", pt = "Voltar", role = "button" } }]
+evidence = [{ check = "S12.502" }]
+
+[[journey.step]]
+do = "Go on: “What it costs”"
+press = "right"
+only_the_picture = "What is lit is a picture"
+evidence = [{ check = "S12.502" }]
+
+[[journey.step]]
+do = "Go on: “Where it came from”"
+press = "right"
+only_the_picture = "What is lit is a picture"
+evidence = [{ check = "S12.502" }]
+
+[[journey.step]]
+do = "Go on: “The music”"
+press = "right"
+only_the_picture = "What is lit is a picture"
+evidence = [{ check = "S12.502" }]
+
+[[journey.step]]
+do = "Go on: “Versions in other languages”"
+press = "right"
+only_the_picture = "What is lit is a picture"
+evidence = [{ check = "S12.502" }]
+
+[[journey.step]]
+do = "Go on: “The script checks”"
+press = "right"
+only_the_picture = "What is lit is a picture"
+evidence = [{ check = "S12.502" }]
+
+[[journey.step]]
+do = "Leave it"
+press = "escape"
+until = [{ hides = { name = "Back", pt = "Voltar", role = "button" } }]

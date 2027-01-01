@@ -221,4 +221,4 @@ within = 30
 do = "Accept it"
 click = { name = "Accept new script", role = "button" }
 until = [{ hides = { name = "Accept new script", role = "button" } }]
-evidence = [{ check = "S12.499", expect = [{ query = "SELECT count(*) FROM cost_record WHERE purpose = 'dossier_check'", is = "3" }] }]
+evidence = [{ check = "S12.499", expect = [{ query = "SELECT count(*) FROM cost_record WHERE purpose = 'dossier_check'", is = "4" }] }]

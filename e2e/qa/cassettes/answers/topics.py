@@ -19,6 +19,7 @@ CALLS = {
     "entries check": ("You check the entries of a video's dossier", "held"),
     "media review": ("You review pictures found in open media banks", "reviews"),
     "ideas": ("You develop video ideas for a faceless YouTube channel", "themes"),
+    "help": ("You answer questions about how to use Bardo", "steps"),
 }
 
 # The dossier of "The station that fell on Australia".
@@ -349,6 +350,30 @@ ANSWERS = [
 ]
 
 
+# What Ask Bardo says: the steps point at places of the video on screen.
+def helps(reply, source, *steps):
+    return {"kind": "answer", "reply": reply, "sources": [source], "look": [],
+            "steps": [{"text": text, "place": place, "anchor": anchor} for text, place, anchor in steps]}
+
+
+HELP = [
+    ("claude-help-research", "how do I research the facts of my video?",
+     helps("The dossier of the video holds its facts. A research fills it, and you confirm what it found.", "dossier#research",
+           ("Open the **Dossier** stage of the video.", "videos/dossier", ""),
+           ("On its Research tab, pick how deep the research goes and start it.", "videos/dossier", "dossier-research"))),
+    ("claude-help-bible", "how do I write a story bible?",
+     helps("A video marked Fiction has a story bible: its people, places and events, written before the script.", "dossier#story-bible",
+           ("Say what the story should be, if you like, and press the button of the card.", "videos/dossier", "dossier-bible"))),
+    ("claude-help-dossier-check", "how do I check the script against the dossier?",
+     helps("The Script stage compares what the script states with the confirmed entries of the dossier.", "script#dossier-check",
+           ("Press the button of the **Dossier check** card.", "videos/script", "script-claims"))),
+    ("claude-help-banks", "how do I find open-licensed pictures for my video?",
+     helps("The dossier searches media banks for pictures and footage you may use, with their credits.", "dossier#media-pool",
+           ("Tick the terms to look for and search the banks.", "videos/dossier", "dossier-bank-search"))),
+]
+ANSWERS += [(name, "claude", "help", says, 0) for name, _, says in HELP]
+
+
 # What the whole question has to hold, for the calls a check reads: `{x}`
 # stands for any words.
 PAST = (
@@ -361,4 +386,5 @@ ASKED = {
     "claude-ideas-long": "{x}Format of these video ideas: a long video, 8 to 10 minutes in landscape{x}Each idea is for a video of 8 to 10 minutes{x}"
     "the first line: the very words{x}",
     "claude-ideas-learned": PAST,
+    **{name: "{x}" + asked + "{x}" for name, asked, _ in HELP},
 }

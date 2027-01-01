@@ -920,3 +920,59 @@ host = "api.openai.com"
 path = "/v1/responses"
 body = { "/model" = "gpt-6.{version}", "/instructions" = { contains = "You develop video ideas for a faceless YouTube channel" }, "/text/format/schema/properties/themes" = { present = true } }
 answer = "e2e/qa/cassettes/answers/text/openai-ideas.http"
+
+[[cassette]]
+id = "claude-help-research"
+call = "Claude help"
+origin = "written"
+capture = false
+why_not_captured = "the words of a journey: the call itself is captured once for each provider"
+
+[[cassette.step]]
+method = "POST"
+host = "api.anthropic.com"
+path = "/v1/messages"
+body = { "/model" = "claude-haiku-{version}", "/system" = { contains = "You answer questions about how to use Bardo" }, "/output_config/format/schema/properties/steps" = { present = true }, "/messages/0/content" = "{x}how do I research the facts of my video?{x}" }
+answer = "e2e/qa/cassettes/answers/text/claude-help-research.http"
+
+[[cassette]]
+id = "claude-help-bible"
+call = "Claude help"
+origin = "written"
+capture = false
+why_not_captured = "the words of a journey: the call itself is captured once for each provider"
+
+[[cassette.step]]
+method = "POST"
+host = "api.anthropic.com"
+path = "/v1/messages"
+body = { "/model" = "claude-haiku-{version}", "/system" = { contains = "You answer questions about how to use Bardo" }, "/output_config/format/schema/properties/steps" = { present = true }, "/messages/0/content" = "{x}how do I write a story bible?{x}" }
+answer = "e2e/qa/cassettes/answers/text/claude-help-bible.http"
+
+[[cassette]]
+id = "claude-help-dossier-check"
+call = "Claude help"
+origin = "written"
+capture = false
+why_not_captured = "the words of a journey: the call itself is captured once for each provider"
+
+[[cassette.step]]
+method = "POST"
+host = "api.anthropic.com"
+path = "/v1/messages"
+body = { "/model" = "claude-haiku-{version}", "/system" = { contains = "You answer questions about how to use Bardo" }, "/output_config/format/schema/properties/steps" = { present = true }, "/messages/0/content" = "{x}how do I check the script against the dossier?{x}" }
+answer = "e2e/qa/cassettes/answers/text/claude-help-dossier-check.http"
+
+[[cassette]]
+id = "claude-help-banks"
+call = "Claude help"
+origin = "written"
+capture = false
+why_not_captured = "the words of a journey: the call itself is captured once for each provider"
+
+[[cassette.step]]
+method = "POST"
+host = "api.anthropic.com"
+path = "/v1/messages"
+body = { "/model" = "claude-haiku-{version}", "/system" = { contains = "You answer questions about how to use Bardo" }, "/output_config/format/schema/properties/steps" = { present = true }, "/messages/0/content" = "{x}how do I find open-licensed pictures for my video?{x}" }
+answer = "e2e/qa/cassettes/answers/text/claude-help-banks.http"

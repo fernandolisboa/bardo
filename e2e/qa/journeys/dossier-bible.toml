@@ -93,7 +93,7 @@ evidence = [{ check = "S12.487" }, { check = "S12.558" }, { check = "S7.245" }]
 [[journey.step]]
 do = "Press Write the story bible"
 click = { starts = "Write the story bible · ", pt = "Escrever a bíblia da história · ", role = "button" }
-until = [{ asked = "claude-bible-moon-slow" }]
+until = [{ asked = "claude-bible-moon-slow" }, { shows = { name = "Stop", pt = "Parar", role = "button" } }]
 evidence = [{ check = "S12.488" }]
 
 [[journey.step]]
