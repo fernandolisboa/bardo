@@ -112,9 +112,14 @@ click = { name = "Open in the Guide", role = "button" }
 until = [{ shows = { name = "What Bardo is", role = "listitem" } }]
 
 [[journey.step]]
-do = "Put the keyboard in its field"
-only_the_picture = "the field is lit"
-click = { name = "Search or ask", role = "edit" }
+do = "Search for something"
+fill = { field = { name = "Search or ask", role = "edit" }, text = "glossary" }
+only_the_picture = "the pages found; the field may have had the keyboard already"
+
+[[journey.step]]
+do = "Empty the field, which keeps the keyboard"
+press = "escape"
+until = [{ shows = { name = "What Bardo is", role = "listitem" } }]
 
 [[journey.step]]
 do = "Move on"
