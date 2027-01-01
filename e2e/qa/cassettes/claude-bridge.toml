@@ -1,4 +1,5 @@
-# What Claude says of an AI bridge in the check of the clips (#536).
+# What Claude says of an AI bridge in the check of the clips, and the posts
+# of a Short of the signal (#536).
 
 [[cassette]]
 id = "claude-bridge-checked"
@@ -13,3 +14,17 @@ host = "api.anthropic.com"
 path = "/v1/messages"
 body = { "/output_config/format/schema/properties/findings/items/properties/clip" = { present = true } }
 answer = "e2e/qa/cassettes/answers/claude-bridge-checked.json"
+
+[[cassette]]
+id = "claude-posts"
+call = "Claude posts of a Short, for the five networks at once"
+origin = "written"
+capture = false
+why_not_captured = "the video is one of the journeys; claude-text-json captures an answer of this shape"
+
+[[cassette.step]]
+method = "POST"
+host = "api.anthropic.com"
+path = "/v1/messages"
+body = { "/output_config/format/schema/properties/posts/items/properties/network" = { present = true } }
+answer = "e2e/qa/cassettes/answers/claude-posts.json"

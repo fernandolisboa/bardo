@@ -1,7 +1,8 @@
 about = "The stage Render of a channel with no account, and the settings of one video's file"
 seed = "showcase"
 window = { width = 1600, height = 960 }
-prepare = [["stage", "ahead"], ["stage", "opening"], ["proxies"], ["wait-jobs"]]
+prepare = [["save-keys"], ["stage", "ahead"], ["stage", "opening"], ["proxies"], ["wait-jobs"]]
+cassettes = ["claude-posts"]
 every_look = false
 
 [[journey]]
@@ -173,6 +174,26 @@ do = "Let it play for 1 s"
 harness = ["wait", "1"]
 evidence = [{ check = "S12.271", expect = [{ chosen = { starts = "Publish · ", pt = "Publicação · ", role = "tabitem" } }] }]
 
+[[journey.step]]
+do = "Ask for its texts"
+click = { starts = "Write metadata", pt = "Escrever metadados", role = "button" }
+within = 60
+until = [
+    { asked = "claude-posts", times = 1 },
+    { shows = { starts = "Export (", pt = "Exportar (", role = "button" } },
+]
+evidence = [{ check = "S12.271" }]
+
+[[journey.step]]
+do = "Export it"
+only_the_picture = "the export starts"
+click = { name = "Export", role = "button", nth = 1 }
+
+[[journey.step]]
+do = "Let it play for 3 s"
+harness = ["wait", "3"]
+evidence = [{ check = "S12.271", files = ["{exports}/**/*"] }]
+
 [[journey]]
 id = "settings-own"
 about = "One video's file in another shape, size and bitrate, kept for that video alone"
@@ -262,6 +283,11 @@ within = 240
 until = [{ shows = { name = "Check again", role = "button" } }]
 
 [[journey.step]]
+do = "Show YouTube"
+click = { name = "YouTube", role = "listitem" }
+until = [{ chosen = { name = "YouTube", role = "listitem" } }]
+
+[[journey.step]]
 do = "Pick 16:9"
 click = { name = "16:9", role = "button" }
 until = [{ chosen = { name = "16:9", role = "button" } }]
@@ -279,21 +305,29 @@ until = [{ field = { name = "Bitrate (Mbps)", role = "edit" }, is = "6" }]
 [[journey.step]]
 do = "Save the settings"
 click = { name = "Save settings", role = "button" }
-until = [
-    { off = { name = "Save settings", role = "button" } },
-    { shows = { name = "Render (1)", role = "button" } },
-]
+until = [{ off = { name = "Save settings", role = "button" } }]
 evidence = [{ check = "S12.268", expect = [{ chosen = { name = "16:9", role = "button" } }] }]
 
 [[journey.step]]
 do = "Roll up"
 only_the_picture = "the page rolls"
 wheel = { over = { role = "window", at = [0.6, 0.7] }, notches = 20 }
+evidence = [{ check = "S12.268", expect = [{ shows = { name = "Render (4)", role = "button" } }] }]
 
 [[journey.step]]
-do = "Let it play for 0.5 s"
-harness = ["wait", "0.5"]
-evidence = [{ check = "S12.268", expect = [{ shows = { name = "Render (1)", role = "button" } }] }]
+do = "Untick TikTok"
+click = { name = "TikTok · spacearchives", role = "checkbox" }
+until = [{ shows = { name = "Render (3)", role = "button" } }]
+
+[[journey.step]]
+do = "Untick Instagram Reels"
+click = { name = "Instagram Reels · spacearchives", role = "checkbox" }
+until = [{ shows = { name = "Render (2)", role = "button" } }]
+
+[[journey.step]]
+do = "Untick X"
+click = { name = "X · space_archives", role = "checkbox" }
+until = [{ shows = { name = "Render (1)", role = "button" } }]
 
 [[journey.step]]
 do = "Press Render"
@@ -322,6 +356,11 @@ evidence = [{ check = "S12.268", video = true }]
 do = "Measure the file"
 harness = ["measure", "{projects}/**/render-youtube.mp4", "{work}/own"]
 evidence = [{ check = "S12.268", files = ["{work}/own/*.png", "{work}/own/*.txt"] }]
+
+[[journey.step]]
+do = "Show YouTube"
+click = { name = "YouTube", role = "listitem" }
+until = [{ chosen = { name = "YouTube", role = "listitem" } }]
 
 [[journey.step]]
 do = "Write “fast” in the bitrate"

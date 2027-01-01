@@ -1,9 +1,10 @@
 //! What a rendered file holds, for someone who can neither play nor hear
 //! it: `bardo-e2e measure <pattern> <folder> [<from>-<to>]` writes, for
 //! each file, its sound as a wave and as a spectrum, its pictures on one
-//! sheet, and a text with the loudness, the peak, the silences, the
-//! loudest jump between two samples and, for a film that flashes and claps
-//! at every second, how far apart each flash and its clap are.
+//! sheet, the one in the middle whole and close, and a text with its size,
+//! the loudness, the peak, the silences, the loudest jump between two
+//! samples and, for a film that flashes and claps at every second, how far
+//! apart each flash and its clap are.
 //!
 //! Measured with the bundled ffmpeg, no part of Bardo: a wrong figure of
 //! Bardo's would otherwise prove itself.
@@ -205,6 +206,23 @@ fn one(
             "The sheet has a picture every {:.3} s, left to right, then down.\n",
             seconds / 20.
         );
+        // What the sheet is too small for: how large the picture is, one of
+        // them whole, and its middle at twice its size.
+        let middle = (seconds / 2.).to_string();
+        let whole = ["-map", "0:v:0", "-an", "-ss", &middle, "-frames:v", "1"];
+        let picture = to("picture.png");
+        let (_, said) = read(&[&whole[..], &[&picture]].concat())?;
+        if let Some((width, height)) = size(&said) {
+            text += &format!("Size: {width} x {height}\n");
+            out["size"] = json!([width, height]);
+        }
+        text += &format!("The whole picture and its detail are of {middle} s.\n");
+        let detail = [
+            "-vf",
+            "crop=min(iw\\,640):min(ih\\,400),scale=2*iw:2*ih:flags=neighbor",
+            &to("detail.png"),
+        ];
+        read(&[&whole[..], &detail].concat())?;
         read(&[
             "-map",
             "0:v:0",
@@ -245,6 +263,15 @@ fn one(
     Ok(out)
 }
 
+/// How large the picture is, from what ffmpeg says of the file it reads.
+fn size(said: &str) -> Option<(u32, u32)> {
+    let line = said.lines().find(|line| line.contains("Video:"))?;
+    line.split([' ', ',']).find_map(|word| {
+        let (width, height) = word.split_once('x')?;
+        Some((width.parse().ok()?, height.parse().ok()?))
+    })
+}
+
 /// When the middle of the picture turns white.
 fn flashes(light: &[u8]) -> Vec<f64> {
     light
@@ -277,6 +304,13 @@ fn claps(samples: &[f32]) -> Vec<f64> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn the_size_is_read_from_the_stream_and_not_from_its_codec_tag() {
+        let said = "  Stream #0:0[0x1](und): Video: h264 (High) (avc1 / 0x31637661), \
+                    yuv420p(tv, bt709), 1280x720 [SAR 1:1 DAR 16:9], 6000 kb/s, 30 fps";
+        assert_eq!(size(said), Some((1280, 720)));
+    }
 
     #[test]
     fn a_flash_and_a_clap_are_found_where_they_start() {
