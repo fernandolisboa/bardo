@@ -7235,7 +7235,7 @@ evidence = ["screen"]
 [[check]]
 id = "S11.03"
 group = "S11-01"
-text = "A video with hidden likes or comments off shows \"Hidden\" with its ⓘ, not 0."
+text = "A video with hidden likes or comments off shows \"Hidden\", not 0, and the help of Performance says why."
 place = "Performance"
 route = "journey"
 ticket = 534
@@ -12282,7 +12282,7 @@ evidence = ["screen", "state"]
 [[check]]
 id = "S12.502"
 group = "S12-53"
-text = "The Script tour shows as new and still has seven steps. Its step **The script checks** (pt-BR: *As checagens do roteiro*) lights the Claims check card on an ad and the Dossier check card on a video with a dossier; on a video with neither card it is passed over. Ask Bardo answers \"how do I check the script against the dossier\" with a pointer named **Dossier check** (pt-BR: *Checagem do dossiê*) that lights the card."
+text = "The Script tour shows as new and still has seven steps. Its step **The script checks** (pt-BR: *As checagens do roteiro*) lights the Script check card, which stands under the Claims check card of an ad and the Dossier check card of a video with a dossier. Ask Bardo answers \"how do I check the script against the dossier\" with a pointer named **Dossier check** (pt-BR: *Checagem do dossiê*) that lights the card."
 place = "Dossier, Script, Products"
 route = "journey"
 ticket = 534
@@ -22848,7 +22848,7 @@ built = true
 
 [[check]]
 id = "Q876.01"
-text = "At 640 and 800 px, in the three styles and both languages, Ideas, Research, Scenes and Clips open on their list with nothing over it, and the bar has the button that opens the side panel: **Suggest ideas...** (**Sugerir ideias...**), **Research...** (**Pesquisar...**), **Scene details** (**Detalhes da cena**), whole or as its icon with the name in its tooltip. It covers no price and no info mark."
+text = "At 640 and 800 px, in the three styles and both languages, Ideas, Research, Scenes and Clips open on their list with nothing over it, and the bar has the button that opens the side panel: **Suggest ideas...** (**Sugerir ideias...**), **Research...** (**Pesquisar...**), **Scene details** (**Detalhes da cena**) or, with a scene to review, **Review scene N** (**Revisar a cena N**), whole or as its icon with the name in its tooltip. It covers no price and no info mark."
 place = "Ideas, Research, Scenes, Clips"
 route = "journey"
 ticket = 534
