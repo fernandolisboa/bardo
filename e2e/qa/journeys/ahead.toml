@@ -1,0 +1,133 @@
+about = "A video that runs ahead by itself from its script to its files and post texts, and what it leaves to look at"
+seed = "showcase"
+window = { width = 1260, height = 1000 }
+every_look = false
+prepare = [["save-keys"], ["save-app-credentials"], ["connect", "youtube"], ["write", "DELETE FROM project_key"], ["write", "DELETE FROM network_account WHERE network NOT IN ('youtube', 'tiktok')"], ["write", "DELETE FROM metrics_snapshot WHERE publication_id IN (SELECT id FROM publication WHERE project_id = (SELECT id FROM video_project WHERE title = 'The cosmonaut who was erased'))"], ["write", "DELETE FROM publication WHERE project_id = (SELECT id FROM video_project WHERE title = 'The cosmonaut who was erased')"], ["write", "UPDATE video_project SET spend_cap_kind = 'off'"], ["write", "DELETE FROM budget"], ["write", "DELETE FROM project_budget"], ["write", "UPDATE video_project SET video_format = 'long' WHERE id = (SELECT id FROM video_project WHERE title = 'The cosmonaut who was erased')"], ["write", "UPDATE video_project SET own_reviews = 'post_texts=on' WHERE id = (SELECT id FROM video_project WHERE title = 'The cosmonaut who was erased')"]]
+cassettes = ["run-script", "run-voice", "run-plan", "gemini-pictures-nano-banana-3", "kling-clip", "run-posts-slow:1", "jev-title", "run-post-notes"]
+upkeep = ["find-preview-nasa", "find-preview-commons", "find-preview-commons-clip", "find-preview-pexels", "find-preview-pixabay", "youtube-account-read", "youtube-numbers", "instagram-numbers", "tiktok-numbers", "youtube-video-numbers"]
+
+[[journey]]
+id = "ahead-to-publish"
+about = "Runs a video with no script ahead to Publish, without music or a thumbnail, and finds its files exported and nothing posted"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for The cosmonaut who was erased"
+type = "the cosmonaut"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "the cosmonaut" },
+    { shows = { name = "The cosmonaut who was erased", role = "text" } },
+    { hides = { name = "World", role = "text" } },
+]
+
+[[journey.step]]
+do = "Open The cosmonaut who was erased"
+click = { name = "The cosmonaut who was erased", role = "text" }
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Open the form of a run ahead"
+click = { name = "Run ahead…", role = "button" }
+until = [{ shows = { name = "Start", role = "button" } }]
+
+[[journey.step]]
+do = "Go as far as Publish"
+click = { name = "Publish", role = "button" }
+until = [{ chosen = { name = "Publish", role = "button" } }]
+
+[[journey.step]]
+do = "Leave out the music"
+only_the_picture = "the box is no longer ticked"
+click = { name = "Compose the music", role = "checkbox" }
+
+[[journey.step]]
+do = "Leave out the thumbnail"
+only_the_picture = "the box is no longer ticked"
+click = { name = "Make the thumbnail", role = "checkbox" }
+evidence = [{ check = "Q509.01", expect = [{ off = { name = "Start", role = "button" } }] }]
+
+[[journey.step]]
+do = "Roll the form to its end"
+only_the_picture = "the form is scrolled"
+wheel = { over = { name = "Halt when the script has flagged statements", role = "checkbox" }, notches = -30 }
+
+[[journey.step]]
+do = "Accept the risks"
+click = { name = "I accept these risks", role = "checkbox" }
+until = [{ chosen = { name = "I accept these risks", role = "checkbox" } }]
+
+[[journey.step]]
+do = "Start it"
+click = { name = "Start", role = "button" }
+until = [
+    { hides = { name = "Start", role = "button" } },
+    { shows = { name = "Stop", role = "button" } },
+    { query = "SELECT state FROM run_ahead WHERE project_id = (SELECT id FROM video_project WHERE title = 'The cosmonaut who was erased') ORDER BY started_at DESC LIMIT 1", is = "going" },
+]
+
+[[journey.step]]
+do = "Open what it says"
+click = { name = "Details", role = "button", nth = 1 }
+until = [{ shows = { name = "Collapse", role = "button" } }]
+
+[[journey.step]]
+do = "It writes the post texts"
+within = 150
+until = [
+    { query = "SELECT count(*) FROM job WHERE kind = 'metadata' AND state = 'running'", is = "1" },
+    { query = "SELECT count(*) FROM job WHERE kind = 'render' AND state = 'done'", is = "1" },
+]
+
+[[journey.step]]
+do = "Read what the line says"
+only_the_picture = "it comes into view"
+hover = { name = "Collapse", role = "button" }
+evidence = [
+    { check = "Q509.01", expect = [{ query = "SELECT count(*) FROM publication WHERE kind = 'uploaded'", is = "0" }] },
+]
+
+[[journey.step]]
+do = "Make the files long to copy"
+beside = ["grow-files", "{projects}/**/render-*.mp4", "1500"]
+
+[[journey.step]]
+do = "It exports the files"
+within = 40
+until = [
+    { query = "SELECT count(*) FROM job WHERE kind = 'export' AND state = 'running'", is = "1" },
+]
+
+[[journey.step]]
+do = "Read what it says now"
+only_the_picture = "it comes into view"
+hover = { name = "Stop", role = "button" }
+evidence = [
+    { check = "Q509.01", expect = [{ query = "SELECT count(*) FROM publication WHERE kind = 'uploaded'", is = "0" }] },
+]
+
+[[journey.step]]
+do = "It reached Publish"
+within = 60
+until = [
+    { query = "SELECT state FROM run_ahead WHERE project_id = (SELECT id FROM video_project WHERE title = 'The cosmonaut who was erased') ORDER BY started_at DESC LIMIT 1", is = "reached" },
+    { query = "SELECT count(*) FROM job WHERE kind = 'export' AND state = 'done'", is = "1" },
+]
+evidence = [
+    { check = "Q509.01", expect = [{ query = "SELECT count(*) FROM publication WHERE kind = 'uploaded'", is = "0" }, { query = "SELECT count(*) FROM job WHERE kind = 'upload'", is = "0" }, { query = "SELECT count(*) FROM export WHERE project_id = (SELECT id FROM video_project WHERE title = 'The cosmonaut who was erased')", is = "2" }], files = ["{exports}/**/metadata.txt"] },
+]
+
+[[journey.step]]
+do = "Open Jobs"
+click = { name = "Jobs", role = "tabitem" }
+until = [{ chosen = { name = "Jobs", role = "tabitem" } }]
+evidence = [{ check = "Q509.01" }]
+
+[[journey.step]]
+do = "Open Overview"
+click = { name = "Overview", role = "tabitem" }
+until = [{ chosen = { name = "Overview", role = "tabitem" } }]
+evidence = [{ check = "Q509.01" }]
