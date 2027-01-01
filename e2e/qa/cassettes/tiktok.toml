@@ -187,6 +187,12 @@ fails = "unanswered"
 method = "PUT"
 host = "open-upload.tiktokapis.com"
 path = "/video/"
+fails = "not-sent"
+
+[[cassette.step]]
+method = "PUT"
+host = "open-upload.tiktokapis.com"
+path = "/video/"
 answer = "crates/publish/tests/fixtures/tiktok-upload/chunk-complete.http"
 many = true
 

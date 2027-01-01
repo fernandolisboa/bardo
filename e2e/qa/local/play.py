@@ -226,7 +226,7 @@ class Player:
         program = max((self.program / name).stat().st_mtime for name in ("bardo", "bardo-e2e"))
         empty(self.home)
         seed = kept / f"{self.options.home.name}-{key}.tar"
-        if not seed.exists() or seed.stat().st_mtime < program:
+        if not seed.exists() or (not self.options.keep_seeds and seed.stat().st_mtime < program):
             kept.mkdir(parents=True, exist_ok=True)
             # Paths in the database are whole, so a seed is made where it is used.
             place, home = self.options.home, self.home
@@ -547,7 +547,7 @@ class Player:
 
     def take(self, step):
         lives = bool(step.get("bardo") or step.get("harness"))
-        acts = any(step.get(one) for one in ("click", "double_click", "right_click", "hover", "drag", "wheel", "press", "type", "fill", "places", "choose_file", "resize", "beside"))
+        acts = any(step.get(one) for one in ("click", "double_click", "right_click", "hover", "drag", "wheel", "press", "type", "fill", "places", "choose_file", "resize"))
         fields = len(self.cannot)
         if acts and step["until"] and all(self.read(one)[0] for one in step["until"]) and len(self.cannot) == fields:
             raise Stop("what it waits for held before it: it would prove nothing")
@@ -621,9 +621,15 @@ class Player:
             self.kill()
             print(f" {'STOPPED' if stopped else 'ok'} {journey['id']} ({time.time() - began:.0f} s, {len(steps)} steps) {stopped or ''}", flush=True)
         check = subprocess.run([self.program / "bardo-e2e", "cassettes", "check", self.cassettes], capture_output=True, text=True, cwd=REPOSITORY, env=self.env).stdout
-        for one in json.loads(check)["unmatched"] if check.strip() else []:
-            bad.append(f"no recording for {one}")
-            print("  ", bad[-1])
+        check = json.loads(check) if check.strip() else {"unmatched": [], "never_played": []}
+        said = [f"no recording for {one}" for one in check["unmatched"]]
+        if not self.options.only:
+            conditions = [one for journey in self.run["journeys"] for step in journey["step"] for one in step["until"] + [e for kept in step["evidence"] for e in kept["expect"]]]
+            silent = {one.get("asked") for one in conditions if one.get("times") == 0} | set(self.run["upkeep"])
+            said += [f"nothing asked for the recording {one}" for one in check["never_played"] if one not in silent and not one.startswith("bardo-release")]
+        for one in said:
+            bad.append(one)
+            print("  ", one)
         if self.cannot:
             print("   not checked here:", "; ".join(sorted(set(self.cannot))))
         return bad
@@ -642,6 +648,7 @@ def main():
     options.add_argument("--look", help="only the looks whose name holds this (bancada, pt-BR, narrow); the first without it, `all` for each")
     options.add_argument("--only", action="append", help="only this journey (the ones before it are not played)")
     options.add_argument("--tree", action="store_true", help="keep the tree each journey ends on")
+    options.add_argument("--keep-seeds", action="store_true", help="start from the seeds already made, though the program is newer")
     options.add_argument("--pass", dest="turn", default="0", help="the pass, which turns the looks over")
     options.add_argument("--work", type=Path, default=Path("/tmp/bardo-qa"))
     options.add_argument("--shots", type=Path)

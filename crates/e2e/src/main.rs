@@ -54,7 +54,8 @@ const USAGE: &str = "usage: bardo-e2e <state | save-keys | save-app-credentials 
                      | journeys <plan <out.json> <pass> <folder>... | report <folder>> \
                      | connect <network> | clock <+3d2h|time> | consent <allow|deny> \
                      | timezone <zone> | hold-port <port> | free-port <port> | delete-files <pattern> \
-                     | rename-files <pattern> <suffix> \
+                     | rename-files <pattern> <suffix> | grow-files <pattern> <megabytes> \
+                     | slow-start <pattern> \
                      | look <theme> <style> <language> <size> | query <sql> | write <sql> | held>";
 
 /// The channel and account names `seed-channel` makes, which a diagnostic

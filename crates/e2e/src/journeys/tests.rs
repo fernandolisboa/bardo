@@ -61,7 +61,7 @@ fn the_journeys_in_the_repository_hold_together() {
     let database = folder.join("bardo.db");
     let _open = Database::open(&database).unwrap();
     for file in &files {
-        for cassette in &file.cassettes {
+        for cassette in file.cassettes.iter().chain(&file.upkeep) {
             let id = cassette.split(':').next().unwrap();
             assert!(library.get(id).is_some(), "{}: no {id}", file.name);
         }

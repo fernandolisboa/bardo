@@ -28,6 +28,8 @@ pub fn run(args: &[String]) -> Option<anyhow::Result<Value>> {
         ["holding-port", port] => holding_port(port),
         ["delete-files", pattern] => change_files(pattern, None),
         ["rename-files", pattern, suffix] => change_files(pattern, Some(suffix)),
+        ["grow-files", pattern, megabytes] => grow_files(pattern, megabytes),
+        ["slow-start", pattern] => slow_start(pattern),
         _ => return None,
     })
 }
@@ -184,6 +186,57 @@ fn free_port(port: &str) -> anyhow::Result<Value> {
 /// Deletes the files `pattern` names, or gives each `suffix` at its end, as
 /// a user in Explorer: `*` in the last piece, `**/` before it.
 fn change_files(pattern: &str, suffix: Option<&str>) -> anyhow::Result<Value> {
+    let found = files(pattern)?;
+    for file in &found {
+        match suffix {
+            None => std::fs::remove_file(file)?,
+            Some(suffix) => std::fs::rename(file, beside(file, suffix))?,
+        }
+    }
+    Ok(json!({ "files": found }))
+}
+
+/// A video of `megabytes` more, as a long render would be: an empty box at
+/// its end, which players skip.
+fn grow_files(pattern: &str, megabytes: &str) -> anyhow::Result<Value> {
+    let size = megabytes.parse::<u32>()? * 1024 * 1024;
+    let found = files(pattern)?;
+    for file in &found {
+        let mut file = std::fs::OpenOptions::new().append(true).open(file)?;
+        file.write_all(&size.to_be_bytes())?;
+        file.write_all(b"free")?;
+        file.write_all(&vec![0; size as usize - 8])?;
+    }
+    Ok(json!({ "files": found }))
+}
+
+/// A video as another program would save it: its index at the end.
+fn slow_start(pattern: &str) -> anyhow::Result<Value> {
+    let ffmpeg = bardo_media::ffmpeg::Ffmpeg::locate()
+        .map_err(|error| anyhow!("the bundled ffmpeg: {error:?}"))?;
+    let found = files(pattern)?;
+    for file in &found {
+        let to = beside(file, ".mp4");
+        let done = Command::new(ffmpeg.ffmpeg_path())
+            .args(["-v", "error", "-y", "-i"])
+            .arg(file)
+            .args(["-c", "copy"])
+            .arg(&to)
+            .status()?;
+        ensure!(done.success(), "ffmpeg ended with {done}");
+        std::fs::rename(to, file)?;
+    }
+    Ok(json!({ "files": found }))
+}
+
+fn beside(file: &Path, suffix: &str) -> PathBuf {
+    let mut to = file.to_path_buf().into_os_string();
+    to.push(suffix);
+    to.into()
+}
+
+/// The files `pattern` names.
+fn files(pattern: &str) -> anyhow::Result<Vec<PathBuf>> {
     let path = Path::new(pattern);
     let name = path.file_name().context("no file named")?.to_string_lossy();
     let mut folder = path.parent().context("no folder named")?;
@@ -194,17 +247,7 @@ fn change_files(pattern: &str, suffix: Option<&str>) -> anyhow::Result<Value> {
     let mut found = Vec::new();
     look(folder, &name, deep, &mut found)?;
     ensure!(!found.is_empty(), "no file {pattern}");
-    for file in &found {
-        match suffix {
-            None => std::fs::remove_file(file)?,
-            Some(suffix) => {
-                let mut to = file.clone().into_os_string();
-                to.push(suffix);
-                std::fs::rename(file, to)?;
-            }
-        }
-    }
-    Ok(json!({ "files": found }))
+    Ok(found)
 }
 
 fn look(folder: &Path, name: &str, deep: bool, found: &mut Vec<PathBuf>) -> anyhow::Result<()> {

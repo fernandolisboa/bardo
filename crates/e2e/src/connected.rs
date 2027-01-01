@@ -51,7 +51,7 @@ fn identity(network: Network) -> (&'static str, &'static str) {
 }
 
 /// Connects every account of `list` (`youtube`, `instagram`, `tiktok`, `x`
-/// or `all`) for sixty days.
+/// or `all`) for longer than any journey.
 pub fn connect(bardo: &mut Bardo, list: &str) -> anyhow::Result<Value> {
     let db = Database::open(&DataPaths::local_default()?.database)?;
     let secrets = bardo_storage::platform_connection_secrets()?;
@@ -73,7 +73,7 @@ pub fn connect(bardo: &mut Bardo, list: &str) -> anyhow::Result<Value> {
             let grant = TokenGrant {
                 access_token: secret("access"),
                 refresh_token: Some(secret("refresh")),
-                expires_in: Duration::from_secs(60 * 86_400),
+                expires_in: Duration::from_secs(900 * 86_400),
                 scopes: Vec::new(),
             };
             let tokens = TokenSet::granted(&grant, now);

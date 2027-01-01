@@ -163,6 +163,12 @@ fails = "unanswered"
 method = "POST"
 host = "api.x.com"
 path = "/2/media/upload/{media}/append"
+fails = "not-sent"
+
+[[cassette.step]]
+method = "POST"
+host = "api.x.com"
+path = "/2/media/upload/{media}/append"
 answer = "crates/publish/tests/fixtures/x-upload/append-ok.http"
 many = true
 
@@ -341,3 +347,61 @@ host = "api.x.com"
 path = "/2/media/upload"
 query = { command = "STATUS" }
 answer = "crates/publish/tests/fixtures/x-upload/status-failed.http"
+
+[[cassette]]
+id = "x-upload-long"
+call = "X upload of four pieces: two are sent, the third waits long enough to be stopped, and it goes on from there"
+origin = "written"
+capture = false
+why_not_captured = "a network: the capture run signs in to nobody's account and posts nothing"
+
+[[cassette.step]]
+method = "POST"
+host = "api.x.com"
+path = "/2/media/upload/initialize"
+answer = "crates/publish/tests/fixtures/x-upload/initialize-ok.http"
+
+[[cassette.step]]
+method = "POST"
+host = "api.x.com"
+path = "/2/media/upload/{media}/append"
+answer = "crates/publish/tests/fixtures/x-upload/append-ok.http"
+
+[[cassette.step]]
+method = "POST"
+host = "api.x.com"
+path = "/2/media/upload/{media}/append"
+answer = "crates/publish/tests/fixtures/x-upload/append-ok.http"
+
+[[cassette.step]]
+method = "POST"
+host = "api.x.com"
+path = "/2/media/upload/{media}/append"
+answer = "crates/publish/tests/fixtures/x-upload/append-ok.http"
+wait_ms = 12000
+
+[[cassette.step]]
+method = "POST"
+host = "api.x.com"
+path = "/2/media/upload/{media}/append"
+answer = "crates/publish/tests/fixtures/x-upload/append-ok.http"
+many = true
+
+[[cassette.step]]
+method = "POST"
+host = "api.x.com"
+path = "/2/media/upload/{media}/finalize"
+answer = "crates/publish/tests/fixtures/x-upload/finalize-processing.http"
+
+[[cassette.step]]
+method = "GET"
+host = "api.x.com"
+path = "/2/media/upload"
+query = { command = "STATUS" }
+answer = "crates/publish/tests/fixtures/x-upload/status-succeeded.http"
+
+[[cassette.step]]
+method = "POST"
+host = "api.x.com"
+path = "/2/tweets"
+answer = "crates/publish/tests/fixtures/x-upload/post-created.http"

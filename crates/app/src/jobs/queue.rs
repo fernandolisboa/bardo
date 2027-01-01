@@ -1479,7 +1479,11 @@ fn schedule(shared: &Arc<Shared>) {
             .min()
             .map(|at| at.duration_since(now).unwrap_or_default());
         let next_tick = state.next_tick.saturating_duration_since(Instant::now());
-        let wait = next_retry.map_or(next_tick, |retry| retry.min(next_tick));
+        let mut wait = next_retry.map_or(next_tick, |retry| retry.min(next_tick));
+        // A QA build's clock may be moved past it.
+        if bardo_domain::clock_moves() {
+            wait = wait.min(MOVED_CLOCK_LOOK);
+        }
         state = shared
             .wake
             .wait_timeout(state, wait)

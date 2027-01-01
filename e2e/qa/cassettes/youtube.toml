@@ -261,6 +261,13 @@ method = "PUT"
 host = "www.googleapis.com"
 path = "/upload/youtube/v3/videos"
 query = { upload_id = { present = true } }
+fails = "not-sent"
+
+[[cassette.step]]
+method = "PUT"
+host = "www.googleapis.com"
+path = "/upload/youtube/v3/videos"
+query = { upload_id = { present = true } }
 answer = "crates/publish/tests/fixtures/youtube-upload/status-nothing-yet.http"
 
 [[cassette.step]]
@@ -364,6 +371,20 @@ query = { uploadType = "resumable" }
 answer = "crates/publish/tests/fixtures/youtube-upload/upload-limit.http"
 
 [[cassette]]
+id = "youtube-upload-not-allowed"
+call = "YouTube upload the access no longer allows"
+origin = "written"
+capture = false
+why_not_captured = "a refusal: nobody makes a network refuse on purpose"
+
+[[cassette.step]]
+method = "POST"
+host = "www.googleapis.com"
+path = "/upload/youtube/v3/videos"
+query = { uploadType = "resumable" }
+answer = "e2e/qa/cassettes/answers/youtube-permission-missing.http"
+
+[[cassette]]
 id = "youtube-upload-signed-out"
 call = "YouTube upload whose access was taken back"
 origin = "written"
@@ -447,3 +468,53 @@ host = "www.googleapis.com"
 path = "/youtube/v3/videos"
 query = { part = "snippet,status" }
 answer = "crates/publish/tests/fixtures/youtube-upload/videos-processed-public.http"
+
+[[cassette]]
+id = "youtube-upload-cut-short"
+call = "YouTube upload whose file is on its way when Bardo ends; what arrived is asked, and the rest sent"
+origin = "written"
+capture = false
+why_not_captured = "a refusal: nobody makes a network refuse on purpose"
+
+[[cassette.step]]
+method = "POST"
+host = "www.googleapis.com"
+path = "/upload/youtube/v3/videos"
+query = { uploadType = "resumable" }
+answer = "crates/publish/tests/fixtures/youtube-upload/session-started.http"
+
+[[cassette.step]]
+method = "PUT"
+host = "www.googleapis.com"
+path = "/upload/youtube/v3/videos"
+query = { upload_id = { present = true } }
+answer = "crates/publish/tests/fixtures/youtube-upload/upload-complete.http"
+wait_ms = 60000
+
+[[cassette.step]]
+method = "PUT"
+host = "www.googleapis.com"
+path = "/upload/youtube/v3/videos"
+query = { upload_id = { present = true } }
+answer = "crates/publish/tests/fixtures/youtube-upload/status-nothing-yet.http"
+
+[[cassette.step]]
+method = "PUT"
+host = "www.googleapis.com"
+path = "/upload/youtube/v3/videos"
+query = { upload_id = { present = true } }
+answer = "crates/publish/tests/fixtures/youtube-upload/upload-complete.http"
+
+[[cassette.step]]
+method = "GET"
+host = "www.googleapis.com"
+path = "/youtube/v3/videos"
+query = { part = "snippet,status" }
+answer = "crates/publish/tests/fixtures/youtube-upload/videos-processing.http"
+
+[[cassette.step]]
+method = "GET"
+host = "www.googleapis.com"
+path = "/youtube/v3/videos"
+query = { part = "snippet,status" }
+answer = "crates/publish/tests/fixtures/youtube-upload/videos-processed-private.http"

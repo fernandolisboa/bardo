@@ -76,6 +76,13 @@ path = "/v25.0/{container}"
 answer = "crates/publish/tests/fixtures/instagram-upload/status-finished.http"
 
 [[cassette.step]]
+method = "GET"
+host = "graph.facebook.com"
+path = "/v25.0/{user}/content_publishing_limit"
+answer = "crates/publish/tests/fixtures/instagram-upload/limit-room.http"
+many = true
+
+[[cassette.step]]
 method = "POST"
 host = "graph.facebook.com"
 path = "/v25.0/{user}/media_publish"
@@ -223,6 +230,13 @@ path = "/v25.0/{container}"
 answer = "crates/publish/tests/fixtures/instagram-upload/status-finished.http"
 
 [[cassette.step]]
+method = "GET"
+host = "graph.facebook.com"
+path = "/v25.0/{user}/content_publishing_limit"
+answer = "crates/publish/tests/fixtures/instagram-upload/limit-room.http"
+many = true
+
+[[cassette.step]]
 method = "POST"
 host = "graph.facebook.com"
 path = "/v25.0/{user}/media_publish"
@@ -263,6 +277,12 @@ fails = "unanswered"
 method = "GET"
 host = "graph.facebook.com"
 path = "/v25.0/{container}"
+fails = "not-sent"
+
+[[cassette.step]]
+method = "GET"
+host = "graph.facebook.com"
+path = "/v25.0/{container}"
 answer = "crates/publish/tests/fixtures/instagram-upload/status-partial.http"
 
 [[cassette.step]]
@@ -276,6 +296,13 @@ method = "GET"
 host = "graph.facebook.com"
 path = "/v25.0/{container}"
 answer = "crates/publish/tests/fixtures/instagram-upload/status-finished.http"
+
+[[cassette.step]]
+method = "GET"
+host = "graph.facebook.com"
+path = "/v25.0/{user}/content_publishing_limit"
+answer = "crates/publish/tests/fixtures/instagram-upload/limit-room.http"
+many = true
 
 [[cassette.step]]
 method = "POST"
@@ -339,6 +366,13 @@ path = "/v25.0/{container}"
 answer = "crates/publish/tests/fixtures/instagram-upload/status-finished.http"
 
 [[cassette.step]]
+method = "GET"
+host = "graph.facebook.com"
+path = "/v25.0/{user}/content_publishing_limit"
+answer = "crates/publish/tests/fixtures/instagram-upload/limit-room.http"
+many = true
+
+[[cassette.step]]
 method = "POST"
 host = "graph.facebook.com"
 path = "/v25.0/{user}/media_publish"
@@ -380,6 +414,13 @@ method = "GET"
 host = "graph.facebook.com"
 path = "/v25.0/{container}"
 answer = "crates/publish/tests/fixtures/instagram-upload/status-finished.http"
+
+[[cassette.step]]
+method = "GET"
+host = "graph.facebook.com"
+path = "/v25.0/{user}/content_publishing_limit"
+answer = "crates/publish/tests/fixtures/instagram-upload/limit-room.http"
+many = true
 
 [[cassette.step]]
 method = "POST"
@@ -469,3 +510,54 @@ method = "GET"
 host = "graph.facebook.com"
 path = "/v25.0/{container}"
 answer = "crates/publish/tests/fixtures/instagram-upload/status-error.http"
+
+[[cassette]]
+id = "instagram-upload-scheduled"
+call = "Instagram Reel sent ahead of its time, and published when it comes"
+origin = "written"
+capture = false
+why_not_captured = "a network: the capture run signs in to nobody's account and posts nothing"
+
+[[cassette.step]]
+method = "POST"
+host = "graph.facebook.com"
+path = "/v25.0/{user}/media"
+answer = "crates/publish/tests/fixtures/instagram-upload/container-created.http"
+
+[[cassette.step]]
+method = "POST"
+host = "rupload.facebook.com"
+path = "/ig-api-upload/v25.0/{container}"
+answer = "crates/publish/tests/fixtures/instagram-upload/rupload-ok.http"
+
+[[cassette.step]]
+method = "GET"
+host = "graph.facebook.com"
+path = "/v25.0/{container}"
+answer = "crates/publish/tests/fixtures/instagram-upload/status-processing.http"
+
+[[cassette.step]]
+method = "GET"
+host = "graph.facebook.com"
+path = "/v25.0/{container}"
+answer = "crates/publish/tests/fixtures/instagram-upload/status-finished.http"
+many = true
+
+[[cassette.step]]
+method = "GET"
+host = "graph.facebook.com"
+path = "/v25.0/{user}/content_publishing_limit"
+answer = "crates/publish/tests/fixtures/instagram-upload/limit-room.http"
+many = true
+
+[[cassette.step]]
+method = "POST"
+host = "graph.facebook.com"
+path = "/v25.0/{user}/media_publish"
+answer = "crates/publish/tests/fixtures/instagram-upload/publish-ok.http"
+
+[[cassette.step]]
+method = "GET"
+host = "graph.facebook.com"
+path = "/v25.0/{media}"
+answer = "crates/publish/tests/fixtures/instagram-upload/permalink.http"

@@ -35,6 +35,8 @@ pub struct Run {
     pub seed: Seed,
     pub prepare: Vec<Vec<String>>,
     pub cassettes: Vec<String>,
+    /// Those of `cassettes` nobody has to ask for.
+    pub upkeep: Vec<String>,
     pub leave_offers: bool,
     /// The button that puts the tour's offer away, in the run's language.
     pub not_now: String,
@@ -254,6 +256,7 @@ fn run(file: &File, mut look: Look, names: &Names, kept: Kept) -> anyhow::Result
     }
     let steps: usize = journeys.iter().map(|journey| journey.step.len()).sum();
     let mut cassettes = file.cassettes.clone();
+    cassettes.extend(file.upkeep.clone());
     // An installed Bardo asks for a newer one when it opens.
     if !cassettes.iter().any(|id| id.starts_with("bardo-release")) {
         cassettes.push("bardo-release-none".to_owned());
@@ -271,6 +274,7 @@ fn run(file: &File, mut look: Look, names: &Names, kept: Kept) -> anyhow::Result
         seed: file.seed,
         prepare: file.prepare.clone(),
         cassettes,
+        upkeep: file.upkeep.clone(),
         leave_offers: file.leave_offers,
         not_now,
         must_go_wrong: file.must_go_wrong.clone(),

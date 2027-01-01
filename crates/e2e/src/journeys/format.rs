@@ -26,6 +26,11 @@ pub struct File {
     /// (`bardo-e2e cassettes pack`).
     #[serde(default)]
     pub cassettes: Vec<String>,
+    /// What Bardo asks in its own time (a post's numbers, an account read
+    /// again): answered after `cassettes`, and not missed when it is not
+    /// asked.
+    #[serde(default)]
+    pub upkeep: Vec<String>,
     /// Off for journeys whose result no look changes: they run once.
     #[serde(default = "yes")]
     pub every_look: bool,

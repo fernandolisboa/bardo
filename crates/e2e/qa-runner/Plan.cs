@@ -9,7 +9,7 @@ namespace QaRunner;
 record Plan(int Pass, List<Shard> Shards);
 record Shard(string Name, List<Run> Runs);
 record Run(string Name, string About, Look Look, Window Window, string Seed, bool LeaveOffers, List<List<string>> Prepare,
-    List<string> Cassettes, string NotNow, string? MustGoWrong, List<Journey> Journeys);
+    List<string> Cassettes, List<string> Upkeep, string NotNow, string? MustGoWrong, List<Journey> Journeys);
 record Look(string Name, string Theme, string Style, string Language, string Interface);
 record Window(int Width, int Height, int Scale, string? Keyboard);
 record Journey(string Id, string About, string? MustStop, List<Step> Step);
