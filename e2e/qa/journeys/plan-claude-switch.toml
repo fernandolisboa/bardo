@@ -51,7 +51,7 @@ evidence = [{ check = "S7.294", expect = [{ shows = { name = "Use the Claude pla
 
 [[journey.step]]
 do = "Open its details"
-click = { name = "Details", nth = 1, role = "button" }
+click = { name = "Details", nth = 3, role = "button" }
 only_the_picture = "its details open"
 evidence = [{ check = "S7.294" }]
 

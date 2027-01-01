@@ -73,6 +73,11 @@ press = "escape"
 until = [{ hides = { name = "Search or ask", role = "edit" } }]
 
 [[journey.step]]
+do = "Leave Costs"
+click = { name = "Videos", nth = 1, role = "tabitem" }
+until = [{ chosen = { name = "Videos", nth = 1, role = "tabitem" } }]
+
+[[journey.step]]
 do = "Open Costs"
 click = { name = "Costs", role = "tabitem", nth = 1 }
 until = [{ chosen = { name = "Costs", role = "tabitem", nth = 1 } }]

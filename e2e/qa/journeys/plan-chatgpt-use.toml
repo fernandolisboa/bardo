@@ -84,7 +84,7 @@ evidence = [{ check = "S7.316", expect = [{ shows = { name = "See ChatGPT usage"
 
 [[journey.step]]
 do = "Open its details"
-click = { name = "Details", nth = 1, role = "button" }
+click = { name = "Details", nth = 3, role = "button" }
 only_the_picture = "its details open"
 evidence = [{ check = "S7.316" }]
 

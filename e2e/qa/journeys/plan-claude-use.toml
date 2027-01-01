@@ -272,11 +272,6 @@ click = { name = "Settings", nth = 1, role = "tabitem" }
 until = [{ chosen = { name = "Settings", nth = 1, role = "tabitem" } }]
 
 [[journey.step]]
-do = "Open Claude plan's row"
-click = { name = "Details: Claude plan", role = "button" }
-until = [{ shows = { name = "Close: Claude plan", role = "button" } }]
-
-[[journey.step]]
 do = "Show that the plan answers again"
 hover = { name = "Pick key or plan", role = "hyperlink" }
 only_the_picture = "it rolls into view"

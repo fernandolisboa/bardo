@@ -237,6 +237,6 @@ evidence = [{ check = "S12.868" }]
 
 [[journey.step]]
 do = "Open its details"
-click = { name = "Details", nth = 1, role = "button" }
+click = { name = "Details", nth = 2, role = "button" }
 only_the_picture = "its details open"
 evidence = [{ check = "S12.868" }]

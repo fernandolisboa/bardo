@@ -739,8 +739,9 @@ class Player:
                 continue
             self.before = {one.split(":")[0]: self.asked(one.split(":")[0]) for one in self.run["cassettes"]}
             began, at, stopped, steps = time.time(), 0, None, journey["step"]
-            for old in self.shots.glob(f"{journey['id']}-*"):
-                old.unlink()
+            for rest in ("[0-9][0-9]*", "step-*", "stopped*", "end*"):
+                for old in self.shots.glob(f"{journey['id']}-{rest}"):
+                    old.unlink()
             try:
                 self.open()
                 for at, step in enumerate(steps):

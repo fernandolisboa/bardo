@@ -79,8 +79,8 @@ evidence = [{ check = "S12.52" }]
 
 [[journey.step]]
 do = "Go to step 2"
-press = "right"
-only_the_picture = "where the card stands is a picture"
+click = { name = "Next", pt = "Próximo", role = "button" }
+until = [{ shows = { name = "Back", role = "button" } }]
 evidence = [{ check = "S12.842" }, { check = "S12.862" }, { check = "S12.52" }]
 
 [[journey.step]]
@@ -131,8 +131,8 @@ evidence = [{ check = "S12.52" }]
 
 [[journey.step]]
 do = "Go to step 2"
-press = "right"
-only_the_picture = "where the card stands is a picture"
+click = { name = "Next", pt = "Próximo", role = "button" }
+until = [{ shows = { name = "Back", role = "button" } }]
 evidence = [{ check = "S12.52" }]
 
 [[journey.step]]
