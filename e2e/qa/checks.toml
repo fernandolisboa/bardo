@@ -17505,7 +17505,7 @@ evidence = ["screen"]
 [[check]]
 id = "S14.32"
 group = "S14-04"
-text = "**Player.** It stops when you leave the Capture stage or open the editor: back in the stage, the take says Play again."
+text = "**Player.** It stops when you leave the Capture stage or open the editor: back in the stage, the take says Play again. Changing projects while it plays leaves nothing playing."
 place = "Capture, Editor"
 route = "journey"
 ticket = 539
@@ -17799,7 +17799,7 @@ evidence = ["screen", "state"]
 [[check]]
 id = "S14.62"
 group = "S14-08"
-text = "After **Save key** no field shows what was saved, and a diagnostics export shows no part of the five fields."
+text = "After **Save key** no field shows a key that was saved, and a diagnostics export shows no part of the five fields."
 place = "Settings › Keys and plans, Settings › About"
 route = "journey"
 ticket = 539

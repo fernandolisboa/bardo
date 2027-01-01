@@ -11,6 +11,7 @@
 //!   to record: one for each recording.
 //! - "My Own Face": the same take model, with a narrator who has no look
 //!   yet.
+//! - "Day Sky": a second project, empty, to switch to.
 //! - The Higgsfield plan, signed in with a made-up session.
 //!
 //! `capture-scenes` and `expire-staged` change that data between two starts
@@ -59,6 +60,7 @@ pub fn seed_capture(bardo: &Bardo, paths: &DataPaths) -> anyhow::Result<Value> {
 
     let home = seed::project(&db, profile, "Night Sky", ProjectColor::Teal, now)?;
     ProjectRepository::mark_opened(&db, home, now)?;
+    seed::project(&db, profile, "Day Sky", ProjectColor::Teal, now)?;
     let channel = |name: &str, persona, take_model| {
         seed::channel(
             &db,

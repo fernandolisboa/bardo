@@ -129,6 +129,33 @@ click = { starts = "Capture · ", role = "tabitem" }
 until = [{ shows = { name = "Play", role = "button", within = { name = "Take 1", role = "group" } } }]
 evidence = [{ check = "S14.32", video = true, since = 3 }]
 
+[[journey.step]]
+do = "Play it again"
+click = { name = "Play", role = "button", within = { name = "Take 1", role = "group" } }
+within = 20
+until = [{ shows = { name = "Stop", role = "button", within = { name = "Take 1", role = "group" } } }]
+
+[[journey.step]]
+do = "Ask for the other project"
+click = { name = "Switch project", role = "button" }
+until = [{ shows = { name = "Day Sky", role = "radiobutton" } }]
+
+[[journey.step]]
+do = "Go there while it plays"
+click = { name = "Day Sky", role = "radiobutton" }
+until = [{ hides = { name = "Take 1", role = "group" } }]
+
+[[journey.step]]
+do = "Ask for the first one"
+click = { name = "Switch project", role = "button" }
+until = [{ shows = { name = "Night Sky", role = "radiobutton" } }]
+
+[[journey.step]]
+do = "Go back to it"
+click = { name = "Night Sky", role = "radiobutton" }
+until = [{ hides = { name = "Day Sky", role = "radiobutton" } }]
+evidence = [{ check = "S14.32", video = true, since = 4 }]
+
 [[journey]]
 id = "capture-cuts"
 about = "Approves a take, moves its cut and sees both takes made again"

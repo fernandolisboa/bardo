@@ -204,6 +204,16 @@ click = { name = "The light over the clouds", role = "button" }
 until = [{ shows = { name = "Take 2", role = "group" } }]
 
 [[journey.step]]
+do = "Approve it over the room"
+click = { name = "Approve", role = "button", within = { name = "Take 2", role = "group" } }
+until = [{ query = "SELECT approved_at IS NOT NULL FROM control_video WHERE position = 1", is = "1" }]
+
+[[journey.step]]
+do = "Open what is done of the take"
+click = { name = "3 steps done", role = "button", within = { name = "Take 2", role = "group" } }
+until = [{ shows = { name = "Scene image", role = "button", within = { name = "Take 2", role = "group" } } }]
+
+[[journey.step]]
 do = "Ask for a scene's image"
 click = { name = "Scene image", role = "button", within = { name = "Take 2", role = "group" } }
 until = [{ shows = { name = "Scene 1", role = "button", within = { name = "Take 2", role = "group" } } }]
@@ -219,6 +229,11 @@ within = 300
 until = [
     { shows = { name = "Play", role = "button", within = { name = "Take 2", role = "group" } } },
     { query = "SELECT state FROM job WHERE kind = 'control_video' ORDER BY rowid DESC LIMIT 1", is = "done" },
+]
+evidence = [
+    { check = "S14.31", expect = [
+        { query = "SELECT approved_at IS NULL AND replaced_approval FROM control_video WHERE position = 1", is = "1" },
+    ] },
 ]
 
 [[journey.step]]
