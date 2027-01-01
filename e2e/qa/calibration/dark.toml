@@ -34,7 +34,7 @@ evidence = [{ check = "K.10" }]
 
 [[journey]]
 id = "k-11"
-about = "Costs with nothing spent"
+about = "Costs and their bars"
 
 [[journey.step]]
 do = "Open Costs"

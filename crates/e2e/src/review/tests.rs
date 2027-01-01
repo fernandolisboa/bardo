@@ -48,8 +48,23 @@ impl Folder {
                 })
             })
             .collect();
+        self.verdicts(json!([]));
+        let runs: Vec<_> = runs
+            .iter()
+            .map(|run| {
+                let mut run = run.clone();
+                run["name"] = run["look"]["name"].clone();
+                run
+            })
+            .collect();
         let plan = json!({ "shards": [{ "runs": runs }] });
         self.write("run/plan.json", &plan.to_string());
+    }
+
+    /// What the harness says of the runs.
+    fn verdicts(&self, runs: serde_json::Value) {
+        let verdicts = json!({ "silent_shards": [], "runs": runs });
+        self.write("run/verdicts.json", &verdicts.to_string());
     }
 
     /// One reviewer's whole batch.
@@ -173,6 +188,56 @@ fn a_verdict_file_with_an_answer_missing_is_refused() {
     assert!(error.contains("one verdict for each of 1 to 2"), "{error}");
 }
 
+#[test]
+fn a_check_with_no_evidence_in_a_look_is_not_closed() {
+    let folder = Folder::new("gaps");
+    folder.plan(&[
+        ("one", false, &["S12.682", "S12.732"]),
+        ("two", false, &["S12.682"]),
+    ]);
+    folder.evidence("01", "S12.682", "one");
+    let key = folder.deal();
+    assert_eq!(key.missing.len(), 2);
+    folder.answer("01", "a", &[Pass]);
+    folder.answer("01", "b", &[Pass]);
+    let tally = tally::tally(&folder.out()).unwrap();
+    let all: Vec<_> = tally
+        .checks
+        .iter()
+        .map(|one| (one.outcome, &one.missing[..]))
+        .collect();
+    let back = Outcome::BackToItsJourney;
+    assert_eq!(
+        all,
+        [
+            (back, &["two".to_owned()][..]),
+            (back, &["one".to_owned()][..])
+        ]
+    );
+}
+
+#[test]
+fn a_calibration_that_is_not_whole_or_went_wrong_is_not_dealt() {
+    let (folder, _) = calibrated("partial");
+    let out = folder.0.join("other");
+    let wrong = |what: serde_json::Value| {
+        folder.verdicts(what);
+        deal::deal(root(), &folder.0.join("run"), &out)
+            .unwrap_err()
+            .to_string()
+    };
+    let run = |name: &str, wrong: &[&str]| {
+        json!({
+            "name": name, "look": name, "wrong": wrong, "seconds": 1.0, "journeys": [],
+        })
+    };
+    let error = wrong(json!([run("x-1", &[]), run("x-2", &["nothing drew it"])]));
+    assert!(error.contains("nothing drew it"), "{error}");
+    std::fs::remove_dir_all(folder.0.join("run/qa-evidence-01/K.01/x-2")).unwrap();
+    let error = wrong(json!([run("x-1", &[]), run("x-2", &[])]));
+    assert!(error.contains("no evidence of K.01 in x-2"), "{error}");
+}
+
 /// A calibration run of the whole set; `right` and `planted` are what every
 /// reviewer says of each kind, `but` of the first few of each.
 fn calibrated(name: &str) -> (Folder, Key) {
@@ -184,6 +249,12 @@ fn calibrated(name: &str) -> (Folder, Key) {
         folder.evidence("01", id, "x-1");
         folder.evidence("01", id, "x-2");
     }
+    let run = |name: &str| {
+        json!({
+            "name": name, "look": name, "wrong": [], "seconds": 1.0, "journeys": [],
+        })
+    };
+    folder.verdicts(json!([run("x-1"), run("x-2")]));
     let key = folder.deal();
     (folder, key)
 }

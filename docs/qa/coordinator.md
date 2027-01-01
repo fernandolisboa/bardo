@@ -6,7 +6,7 @@ You know what the harness thinks, so you never judge a check yourself, and you n
 
 ## 1. Calibrate
 
-Reviewers may close checks only when reviewers of the same model, with the same brief, passed on the calibration set (`e2e/qa/calibration/README.md`): at least 90% of the planted defects caught and at most 5% of the right ones failed. `docs/qa/calibration.md` has the runs so far. Calibrate again when the model or `reviewer.md` changes in what it asks.
+Reviewers may close checks only when reviewers of the same model, with the same brief, passed on the calibration set (`e2e/qa/calibration/README.md`): at least 90% of the planted defects caught, and of the right ones at most 5% failed and at most 5% left at *can't tell*. `docs/qa/calibration.md` has the runs so far. Calibrate again when the model or `reviewer.md` changes in what it asks.
 
 1. Push a branch `qa/calibration-<something>`, or take a pull request's run that played the set.
 2. Get the evidence and deal it, as in 3.
@@ -26,7 +26,8 @@ Download into one folder, each artifact in a folder of its name:
 
 ```
 run/
-  plan.json              from qa-verdicts
+  plan.json              both from qa-verdicts
+  verdicts.json
   qa-evidence-01/…       every qa-evidence-NN
 ```
 
@@ -36,7 +37,7 @@ cargo run -p bardo-e2e -- review deal run out
 
 `out/batches/NN` is all a reviewer gets. `out/key.json` says which check each number is: no reviewer sees it, and it stays out of every prompt. Keep `out` outside the repository's folder.
 
-Batches are by place, at most 60 pictures each.
+Batches are by place, at most 60 pictures each. What the run was to record and did not is printed, and its checks stay open in the tally. A calibration that is not whole, or that stopped or drew no defect somewhere, is not dealt at all.
 
 ## 4. Reviewers
 
@@ -47,8 +48,6 @@ For each batch two fresh sessions on Claude Opus 5.6, effort medium, that know n
 They are `a` and `b`; the third, where there is one, is `c`. A session that was cut off is started anew, from the first item.
 
 ## 5. Tally
-
-Put the harness's `verdicts.json` (in `qa-verdicts`) in `out`, then:
 
 ```
 cargo run -p bardo-e2e -- review tally out

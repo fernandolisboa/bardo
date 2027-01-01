@@ -599,7 +599,7 @@ sealed class Player(Run run, Stage stage, string evidenceTo, string harnessTo)
                 || !said.TryGetProperty("streams", out var streams) || streams.GetArrayLength() == 0)
                 wrong ??= $"{about.Name} is no video or sound that can be read";
         }
-        Json.Write($"{plain}.about.json", new { file = about.Name, bytes = about.Length, media });
+        Json.Write($"{plain}.about.json", new { file = about.Name, bytes = playing.InFiles.Count > 0 ? new FileInfo(plain).Length : about.Length, media });
         return wrong;
     }
 }

@@ -26,7 +26,7 @@ The QA build has the feature `qa-plant`. It changes nothing until `BARDO_QA_PLAN
 
 `in_file = { holds, is }` changes the copy of a file that the reviewers get.
 
-Another of these needs no code. One that met nothing on screen stops its journey, so a defect nobody saw is never counted as missed.
+Another of these needs no code. One that met nothing on screen fails its run, and `review deal` deals no calibration with a failed run, so a defect that was not drawn is never counted as missed. A `text` only has to be looked up to count as drawn: see it in the picture.
 
 ## Adding one
 

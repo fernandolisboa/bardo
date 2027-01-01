@@ -3,12 +3,13 @@
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
 
-use anyhow::{Context as _, ensure};
+use anyhow::{Context as _, bail, ensure};
 use serde::{Deserialize, Serialize};
 use sha2::{Digest as _, Sha256};
 
 use super::tally::{self, Outcome};
-use super::{Key, KeyItem, pages, read_json, write_json};
+use super::{Key, KeyItem, Missing, VERDICTS, pages, read_json, write_json};
+use crate::journeys::report::{Report, Verdict};
 use crate::plants::{FOLDER, Plants};
 
 /// What a reviewer looks at in one sitting: past this many pictures the
@@ -37,7 +38,7 @@ struct Item {
 struct Look {
     look: String,
     /// The theme, the interface's style and language, the window's size, as
-    /// the runner set them.
+    /// the runner set them; by picture where they differ.
     shown: serde_json::Map<String, serde_json::Value>,
     files: Vec<String>,
 }
@@ -53,6 +54,7 @@ struct Shard {
 }
 #[derive(Deserialize)]
 struct Run {
+    name: String,
     look: RunLook,
     planted: bool,
     journeys: Vec<Journey>,
@@ -95,7 +97,7 @@ struct Dealt {
 }
 
 /// Deals the evidence under `run` (the jobs' `qa-evidence-NN`, `plan.json`
-/// beside them) into `out`.
+/// and `verdicts.json` beside them) into `out`.
 pub fn deal(root: &Path, run: &Path, out: &Path) -> anyhow::Result<Key> {
     ensure!(
         !out.exists() || std::fs::read_dir(out)?.next().is_none(),
@@ -114,6 +116,7 @@ pub fn deal(root: &Path, run: &Path, out: &Path) -> anyhow::Result<Key> {
         texts.insert(&one.id, (&one.place, &one.text));
     }
 
+    let report: Report = read_json(&run.join(VERDICTS))?;
     let runs: Vec<&Run> = plan.shards.iter().flat_map(|shard| &shard.runs).collect();
     let mut planted = BTreeSet::new();
     for run in runs.iter().filter(|run| run.planted) {
@@ -138,6 +141,37 @@ pub fn deal(root: &Path, run: &Path, out: &Path) -> anyhow::Result<Key> {
                 );
             }
         }
+    }
+    let mut missing = BTreeSet::new();
+    for run in &runs {
+        for evidence in run.evidence() {
+            let (check, look) = (&evidence.check, &run.look.name);
+            let looks = found.get(&(check.clone(), run.planted));
+            let there = looks.is_some_and(|looks| looks.contains_key(look));
+            if !there && texts.contains_key(check.as_str()) {
+                missing.insert(Missing {
+                    check: check.clone(),
+                    look: look.clone(),
+                });
+            }
+        }
+        if run
+            .evidence()
+            .any(|one| calibration.of(&one.check).is_some())
+        {
+            went_well(&report, &run.name)?;
+        }
+    }
+    // A pass goes on without them, and leaves their checks open.
+    if let Some(one) = missing
+        .iter()
+        .find(|one| calibration.of(&one.check).is_some())
+    {
+        bail!(
+            "no evidence of {} in {}: a calibration is the whole set",
+            one.check,
+            one.look
+        );
     }
     let mut dealt = Vec::new();
     for ((check, planted), looks) in found {
@@ -164,12 +198,33 @@ pub fn deal(root: &Path, run: &Path, out: &Path) -> anyhow::Result<Key> {
         .partition(|one| calibration.of(&one.key.check).is_some());
     let mut batches = by_place(judged)?;
     batches.extend(hands(calibrated));
-    let mut key = Key::default();
+    let mut key = Key {
+        missing: missing.into_iter().collect(),
+        ..Key::default()
+    };
     for batch in batches {
         write(root, out, &mut key, &batch)?;
     }
     key.write(out)?;
+    copy_file(&run.join(VERDICTS), &out.join(VERDICTS))?;
     Ok(key)
+}
+
+/// A calibration run that went wrong, or drew no defect, says nothing of the
+/// reviewers.
+fn went_well(report: &Report, name: &str) -> anyhow::Result<()> {
+    let run = report.runs.iter().find(|run| run.name == name);
+    let run = run.with_context(|| format!("{name} has no verdicts"))?;
+    ensure!(run.wrong.is_empty(), "{name}: {}", run.wrong.join("; "));
+    for journey in &run.journeys {
+        let stopped = journey.stopped.as_deref().unwrap_or_default();
+        ensure!(stopped.is_empty(), "{name}, {}: {stopped}", journey.id);
+        for check in &journey.checks {
+            let broke = check.verdict == Verdict::Broke;
+            ensure!(!broke, "{name}, {} broke: {:?}", check.check, check.why);
+        }
+    }
+    Ok(())
 }
 
 impl Run {
@@ -185,7 +240,12 @@ fn by_place(mut dealt: Vec<Dealt>) -> anyhow::Result<Vec<Vec<Dealt>>> {
     let mut batches: Vec<Vec<Dealt>> = Vec::new();
     let mut pictures = usize::MAX;
     for one in dealt {
-        let more = one.from.len();
+        let mut more = 0;
+        for look in &one.from {
+            for file in std::fs::read_dir(look)? {
+                more += usize::from(is_picture(&name_of(&file?.path())));
+            }
+        }
         pictures = pictures.saturating_add(more);
         if pictures > PICTURES_AT_MOST {
             pictures = more;
@@ -196,6 +256,10 @@ fn by_place(mut dealt: Vec<Dealt>) -> anyhow::Result<Vec<Vec<Dealt>>> {
         }
     }
     Ok(batches)
+}
+
+fn is_picture(name: &str) -> bool {
+    name.ends_with(".png")
 }
 
 /// The calibration set as two hands: each has every check once, about half
@@ -282,7 +346,7 @@ fn copy(
     to: &Path,
 ) -> anyhow::Result<(serde_json::Map<String, serde_json::Value>, Vec<String>)> {
     std::fs::create_dir_all(to)?;
-    let mut shown = serde_json::Map::new();
+    let mut each = serde_json::Map::new();
     let mut files = Vec::new();
     for entry in std::fs::read_dir(from)? {
         let path = entry?.path();
@@ -290,9 +354,10 @@ fn copy(
         // `01.json` says how the window stood; a kept file's has more in its
         // name. The GIF is the MP4 again.
         if name.len() == "01.json".len() && name.ends_with(".json") {
-            shown = read_json(&path)?;
+            let mut shown: serde_json::Map<String, serde_json::Value> = read_json(&path)?;
             shown.remove("check");
             shown.retain(|_, value| !value.is_null());
+            each.insert(name[..2].to_owned(), shown.into());
         } else if !name.ends_with(".gif") {
             std::fs::copy(&path, to.join(&name))?;
             files.push(name);
@@ -300,6 +365,13 @@ fn copy(
     }
     files.sort();
     ensure!(!files.is_empty(), "{} is empty", from.display());
+    let mut values = each.values();
+    let first = values.next().and_then(|one| one.as_object()).cloned();
+    let alike = values.all(|one| one.as_object() == first.as_ref());
+    let shown = match first {
+        Some(first) if alike => first,
+        _ => each,
+    };
     Ok((shown, files))
 }
 
@@ -309,6 +381,11 @@ pub fn again(out: &Path) -> anyhow::Result<Vec<String>> {
     let mut key = Key::read(out)?;
     let tally = tally::tally(out)?;
     let mut third = Vec::new();
+    let mut batches: BTreeMap<String, Batch> = BTreeMap::new();
+    for name in key.batches.keys() {
+        let file = out.join("batches").join(name).join("batch.json");
+        batches.insert(name.clone(), read_json(&file)?);
+    }
     for check in &tally.checks {
         if check.outcome != Outcome::ThirdReviewer {
             continue;
@@ -325,18 +402,19 @@ pub fn again(out: &Path) -> anyhow::Result<Vec<String>> {
             "{} was dealt again, and batch {batch} is not answered",
             check.key.check
         );
-        third.push((
-            batch.clone(),
-            at.context("a check of no batch")? + 1,
-            check.key.clone(),
-        ));
+        let number = at.context("a check of no batch")? + 1;
+        let old = batches.get(batch).context("a batch that is gone")?;
+        let item = old.items.iter().find(|one| one.item == number);
+        let item = item.with_context(|| format!("batch {batch} has no item {number}"))?;
+        third.push((batch.clone(), item.clone(), check.key.clone()));
     }
     let mut made = Vec::new();
     let mut rest = third.as_slice();
     while !rest.is_empty() {
         let mut pictures = 0;
-        let fits = rest.iter().take_while(|(_, _, one)| {
-            pictures += one.looks.len();
+        let fits = rest.iter().take_while(|(_, item, _)| {
+            let files = item.looks.iter().flat_map(|look| &look.files);
+            pictures += files.filter(|file| is_picture(file)).count();
             pictures <= PICTURES_AT_MOST
         });
         let (now, later) = rest.split_at(fits.count().max(1));
@@ -344,11 +422,9 @@ pub fn again(out: &Path) -> anyhow::Result<Vec<String>> {
         let name = format!("{:02}", key.batches.len() + 1);
         let folder = out.join("batches").join(&name);
         let mut items = Vec::new();
-        for (at, (batch, number, _)) in now.iter().enumerate() {
+        for (at, (batch, item, _)) in now.iter().enumerate() {
             let source = out.join("batches").join(batch);
-            let dealt: Batch = read_json(&source.join("batch.json"))?;
-            let old = dealt.items.into_iter().find(|one| one.item == *number);
-            let mut item = old.with_context(|| format!("batch {batch} has no item {number}"))?;
+            let mut item = item.clone();
             item.item = at + 1;
             for look in &mut item.looks {
                 for file in &mut look.files {

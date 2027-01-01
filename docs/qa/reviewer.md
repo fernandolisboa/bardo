@@ -42,7 +42,7 @@ These are right, and no reason to fail:
 
 Something wrong that has **nothing to do with the check** is no reason to fail it: judge the check, and put that in `also`.
 
-`why` is one line that names what in the picture decides it: *"the header says 9, the navigation and the card say 6"*, not *"counts are wrong"*. For a pass, what you saw that proves it.
+`why` is one line that names what in the picture decides it: *"the dialog's title asks about two scenes and its list has three"*, not *"the dialog is wrong"*. For a pass, what you saw that proves it.
 
 ## Your answers
 
@@ -55,7 +55,7 @@ One JSON file, `<batch>-<reviewer>.json`, where the coordinator says, with one v
   "model": "claude-opus-5-6",
   "verdicts": [
     { "item": 1, "verdict": "pass", "why": "three rows, each with spent, budget and a bin" },
-    { "item": 2, "verdict": "fail", "look": "b", "why": "the button reads 'Aprova…'", "also": "the title bar's date is in English" }
+    { "item": 2, "verdict": "fail", "look": "b", "why": "the waveform covers the end of the narrator's name", "also": "the title bar's date is in English" }
   ]
 }
 ```

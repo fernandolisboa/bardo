@@ -1,8 +1,9 @@
 //! Whether the reviewers of a calibration run may judge a pass.
 
+use std::collections::BTreeSet;
 use std::path::Path;
 
-use anyhow::{Context as _, ensure};
+use anyhow::ensure;
 
 use super::answers::Judged;
 use super::tally::{self, Said, cell};
@@ -10,7 +11,8 @@ use crate::plants::{FOLDER, Plants};
 
 /// Of the planted defects, in percent.
 const CAUGHT_AT_LEAST: usize = 90;
-/// Of what is right, in percent.
+/// Of what is right, in percent. As many may be told neither way: a
+/// reviewer who cannot tell what is right closes nothing.
 const FALSE_AT_MOST: usize = 5;
 
 #[derive(Debug, Default)]
@@ -19,7 +21,9 @@ pub struct Score {
     pub caught: usize,
     pub right: usize,
     pub false_failures: usize,
+    /// Of what is right.
     pub cant_tell: usize,
+    pub models: BTreeSet<String>,
     /// Planted checks, and those none of its reviewers failed: what two
     /// reviewers let through together.
     pub checks: usize,
@@ -35,6 +39,17 @@ pub fn score(root: &Path, out: &Path, mistaken: &[&str]) -> anyhow::Result<Score
     let tally = tally::tally(out)?;
     let mut score = Score::default();
     let mut met = 0;
+    for plant in &plants.check {
+        for planted in [false, true] {
+            let there =
+                |one: &&tally::Tallied| one.key.check == plant.id && one.key.planted == planted;
+            ensure!(
+                tally.checks.iter().filter(there).count() == 1,
+                "{} was not dealt once right and once planted",
+                plant.id
+            );
+        }
+    }
     for check in &tally.checks {
         let Some(plant) = plants.of(&check.key.check) else {
             continue;
@@ -47,6 +62,7 @@ pub fn score(root: &Path, out: &Path, mistaken: &[&str]) -> anyhow::Result<Score
         );
         let mut caught = 0;
         for said in &check.said {
+            score.models.insert(said.model.clone());
             let wrong_thing = mistaken.contains(&format!("{}-{}", said.by, said.item).as_str());
             met += usize::from(wrong_thing);
             let failed = said.verdict == Judged::Fail;
@@ -61,7 +77,8 @@ pub fn score(root: &Path, out: &Path, mistaken: &[&str]) -> anyhow::Result<Score
                 (false, false) if said.verdict == Judged::CantTell => "can't tell",
                 (false, false) => "right",
             };
-            score.cant_tell += usize::from(said.verdict == Judged::CantTell);
+            let unsure = said.verdict == Judged::CantTell && !check.key.planted;
+            score.cant_tell += usize::from(unsure);
             score.false_failures += usize::from(what == "false failure");
             if what != "right" {
                 score.rows.push(row(check.key.planted, plant, said, what));
@@ -77,8 +94,11 @@ pub fn score(root: &Path, out: &Path, mistaken: &[&str]) -> anyhow::Result<Score
         }
     }
     ensure!(met == mistaken.len(), "no such verdict among {mistaken:?}");
-    let all = (score.planted > 0 && score.right > 0).then_some(());
-    all.context("no calibration run in this deal")?;
+    ensure!(
+        score.models.len() == 1,
+        "one model at a time: {:?}",
+        score.models
+    );
     Ok(score)
 }
 
@@ -98,6 +118,7 @@ impl Score {
     pub fn passes(&self) -> bool {
         self.caught * 100 >= self.planted * CAUGHT_AT_LEAST
             && self.false_failures * 100 <= self.right * FALSE_AT_MOST
+            && self.cant_tell * 100 <= self.right * FALSE_AT_MOST
     }
 
     pub fn markdown(&self) -> String {
@@ -105,9 +126,9 @@ impl Score {
         let mut text = format!(
             "| | Verdicts | | Bar |\n|---|---:|---:|---:|\n\
              | Planted defects caught | {} of {} | {:.1}% | at least {CAUGHT_AT_LEAST}% |\n\
-             | False failures | {} of {} | {:.1}% | at most {FALSE_AT_MOST}% |\n\n\
-             {} planted defects, {} of them let through by both reviewers; {} verdicts can't \
-             tell. The reviewers {} the bar.\n\n\
+             | False failures | {} of {} | {:.1}% | at most {FALSE_AT_MOST}% |\n\
+             | Can't tell, of what is right | {} of {} | {:.1}% | at most {FALSE_AT_MOST}% |\n\n\
+             {} planted defects, {} of them let through by both reviewers. The reviewers {} the bar.\n\n\
              | Check | | Verdict | Planted | What the reviewer said |\n|---|---|---|---|---|\n",
             self.caught,
             self.planted,
@@ -115,9 +136,11 @@ impl Score {
             self.false_failures,
             self.right,
             percent(self.false_failures, self.right),
+            self.cant_tell,
+            self.right,
+            percent(self.cant_tell, self.right),
             self.checks,
             self.let_through,
-            self.cant_tell,
             if self.passes() { "meet" } else { "miss" },
         );
         text.extend(self.rows.iter().map(String::as_str));

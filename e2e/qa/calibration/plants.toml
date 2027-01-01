@@ -82,9 +82,9 @@ plant = { chip = { says = "Failed", tone = "success" } }
 [[check]]
 id = "K.11"
 place = "Costs"
-text = "The bar of each budget fills by the share of it that was spent: with nothing spent this month, the bars are empty."
-defect = "The bars are at 70% beside 0%."
-plant = { progress = { percent = 70 } }
+text = "The bar of each budget fills by the share of it that was spent, the one its percentage gives."
+defect = "Every bar is filled to 15%, whatever its percentage."
+plant = { progress = { percent = 15 } }
 
 [[check]]
 id = "K.12"
@@ -147,7 +147,7 @@ plant = { button = { named = "Discard", how = "gone" } }
 [[check]]
 id = "K.33"
 place = "Settings › Appearance"
-text = "After Compact is picked as the density, Compact is the one marked and rows and controls are closer together."
+text = "After Compact is picked as the density, Compact is the one marked."
 defect = "Comfortable stays marked."
 plant = { chosen = { named = "Comfortable" } }
 
@@ -184,8 +184,8 @@ plant = { button = { named = "Remove", how = "gone" } }
 [[check]]
 id = "K.24"
 place = "Performance"
-text = "What needs attention is on one line under the header: how many notices there are, and what each is about."
-defect = "The line says 5 notices and lists two."
+text = "What needs attention is on a line under the header that says how many notices there are; opened, it lists each of them with what to do."
+defect = "The line says 5 notices over a list of two."
 plant = { text = { key = "attention.count", is = "5 notices" } }
 
 # portuguese.toml
@@ -253,6 +253,6 @@ plant = { menu-row = { named = "Duplicate" } }
 [[check]]
 id = "K.34"
 place = "Publish"
-text = "The exported package has the video and a metadata.txt to post from: the network, the video's size and length, title, description, tags, who can see it, and how to label a video that was made with AI."
+text = "The exported package has a metadata.txt to post the video from: the network, the video's size and length, title, description, tags, who can see it, and how to label a video that was made with AI."
 defect = "metadata.txt says nothing of labeling the video as synthetic."
 in_file = { holds = "Synthetic content: label this video as altered or synthetic content. On YouTube, answer Yes to \"Altered or synthetic content\" in the upload's Details.", is = "" }

@@ -119,7 +119,7 @@ jobs:
           $ErrorActionPreference = 'Stop'
           $PSNativeCommandUseErrorActionPreference = $true
           $pass = if ($env:ASKED) { [int]$env:ASKED } elseif ($env:BRANCH -match '^qa/pass-(\d+)$') { [int]$Matches[1] } else { 0 }
-          $journeys = if ($env:BRANCH -like 'qa/calibration*') { @('e2e/qa/calibration') } else { @('e2e/qa/runner', 'e2e/qa/journeys') }
+          $journeys = @(if ($env:BRANCH -like 'qa/calibration*') { 'e2e/qa/calibration' } else { 'e2e/qa/runner', 'e2e/qa/journeys' })
           if ($env:EVENT -eq 'pull_request') {
             $changed = gh api --paginate "repos/$env:GITHUB_REPOSITORY/pulls/$env:PULL/files" --jq '.[].filename'
             $journeys = @('e2e/qa/runner') + @($changed | Where-Object { $_ -like 'e2e/qa/journeys/*.toml' -and (Test-Path $_) })

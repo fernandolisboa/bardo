@@ -7,8 +7,8 @@ use std::path::Path;
 use serde::Serialize;
 
 use super::answers::{self, Judged};
-use super::{Key, KeyItem, read_json};
-use crate::journeys::report::{RunResult, Verdict};
+use super::{Key, KeyItem, VERDICTS, read_json};
+use crate::journeys::report::{Report, Verdict};
 
 #[derive(Debug, Serialize)]
 pub struct Tally {
@@ -29,6 +29,8 @@ pub struct Tallied {
     #[serde(skip)]
     pub batches: usize,
     pub said: Vec<Said>,
+    /// The looks with no evidence of it: a pass in the others closes nothing.
+    pub missing: Vec<String>,
 }
 
 #[derive(Debug, Serialize)]
@@ -94,9 +96,18 @@ pub fn tally(out: &Path) -> anyhow::Result<Tally> {
             }
         }
     }
+    let mut missing: BTreeMap<String, Vec<String>> = BTreeMap::new();
+    for one in &key.missing {
+        let looks = missing.entry(one.check.clone()).or_default();
+        looks.push(one.look.clone());
+    }
     let checks = said.into_iter().map(|(item, (batches, said))| {
         let verdicts: Vec<Judged> = said.iter().map(|one| one.verdict).collect();
-        let outcome = outcome(&verdicts);
+        let missing = missing.remove(&item.check).unwrap_or_default();
+        let outcome = match outcome(&verdicts) {
+            Outcome::Pass if !missing.is_empty() => Outcome::BackToItsJourney,
+            outcome => outcome,
+        };
         let harness = harness.get(&item.check).copied();
         Tallied {
             key: item.clone(),
@@ -109,25 +120,36 @@ pub fn tally(out: &Path) -> anyhow::Result<Tally> {
             ),
             batches,
             said,
+            missing,
         }
     });
-    Ok(Tally {
-        checks: checks.collect(),
-    })
+    let mut checks: Vec<Tallied> = checks.collect();
+    // Those of which there is no evidence at all.
+    checks.extend(missing.into_iter().map(|(check, missing)| Tallied {
+        outcome: Outcome::BackToItsJourney,
+        harness: harness.get(&check).copied(),
+        differs: false,
+        batches: 0,
+        said: Vec::new(),
+        missing,
+        key: KeyItem {
+            check,
+            looks: Vec::new(),
+            planted: false,
+        },
+    }));
+    checks.sort_by(|one, other| one.key.cmp(&other.key));
+    Ok(Tally { checks })
 }
 
 /// The worst verdict of each check, of `verdicts.json` when it is there.
 fn harness(out: &Path) -> anyhow::Result<BTreeMap<String, Verdict>> {
-    #[derive(serde::Deserialize)]
-    struct Run {
-        runs: Vec<RunResult>,
-    }
-    let path = out.join("verdicts.json");
+    let path = out.join(VERDICTS);
     let mut worst = BTreeMap::new();
     if !path.is_file() {
         return Ok(worst);
     }
-    let run: Run = read_json(&path)?;
+    let run: Report = read_json(&path)?;
     let journeys = run.runs.into_iter().flat_map(|run| run.journeys);
     for check in journeys.flat_map(|journey| journey.checks) {
         let so_far = worst.entry(check.check).or_insert(check.verdict);
@@ -186,7 +208,10 @@ fn rows<'a>(checks: impl Iterator<Item = &'a Tallied>) -> String {
             Some(Verdict::Broke) => "broke",
         };
         let differs = if check.differs { " (differs)" } else { "" };
-        let said: Vec<String> = check.said.iter().map(Said::line).collect();
+        let mut said: Vec<String> = check.said.iter().map(Said::line).collect();
+        if !check.missing.is_empty() {
+            said.push(format!("no evidence in {}", check.missing.join(", ")));
+        }
         text.push_str(&format!(
             "| {} | {outcome} | {harness}{differs} | {} |\n",
             check.key.check,

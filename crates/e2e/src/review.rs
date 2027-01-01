@@ -22,6 +22,8 @@ mod tests;
 const USAGE: &str = "usage: bardo-e2e review <deal <run> <out> | again <out> | tally <out> \
                      | score <out> [<batch>-<reviewer>-<item>...]>";
 
+/// What the harness made of the run, kept beside the key.
+const VERDICTS: &str = "verdicts.json";
 /// The coordinator's side of a deal; no reviewer gets it.
 const KEY: &str = "key.json";
 
@@ -29,6 +31,14 @@ const KEY: &str = "key.json";
 struct Key {
     /// By the number in a batch's folder and answers.
     batches: BTreeMap<String, Vec<KeyItem>>,
+    /// What the run was to record and did not: its checks stay open.
+    missing: Vec<Missing>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]
+struct Missing {
+    check: String,
+    look: String,
 }
 
 /// What one number of a batch stands for.
@@ -59,6 +69,9 @@ pub fn run(args: &[String]) -> anyhow::Result<()> {
         ["deal", run, out] => {
             let key = deal::deal(root, Path::new(run), Path::new(out))?;
             println!("{}", serde_json::to_string(&summary(&key))?);
+            for one in &key.missing {
+                println!("no evidence of {} in {}", one.check, one.look);
+            }
         }
         ["again", out] => {
             let batches = deal::again(Path::new(out))?;
