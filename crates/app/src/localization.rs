@@ -1311,7 +1311,7 @@ impl LocalizationHandler {
 fn not_usable(detail: &str) -> JobFailure {
     JobFailure::new(
         JobFailureKind::UnexpectedAnswer,
-        format!("Claude: the adaptation is not usable ({detail})"),
+        format!("the adaptation is not usable ({detail})"),
     )
 }
 

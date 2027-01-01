@@ -1,0 +1,167 @@
+about = "Templates: its list, the hints of its fields, and when a version can be saved, by the mouse and by the keyboard alone"
+seed = "showcase"
+window = { width = 1260, height = 780 }
+prepare = [["save-keys"]]
+
+[[journey]]
+id = "templates-save"
+about = "Writes in a template, discards it, and saves a version with the keyboard"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “Templates”"
+type = "Templates"
+until = [{ field = { name = "Search or go to…", role = "edit" }, is = "Templates" }, { shows = { name = "Templates", pt = "Modelos de prompt", nth = 1, role = "text" } }]
+not_in = ["pt-BR"]
+
+[[journey.step]]
+do = "Write “Modelos”"
+type = "Modelos"
+until = [{ field = { name = "Search or go to…", role = "edit" }, is = "Modelos" }, { shows = { name = "Templates", pt = "Modelos de prompt", nth = 1, role = "text" } }]
+only_in = ["pt-BR"]
+
+[[journey.step]]
+do = "Go to Templates"
+click = { name = "Templates", pt = "Modelos de prompt", nth = 1, role = "text" }
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+evidence = [
+    { check = "Q866.02", expect = [{ off = { name = "Save as new version", role = "button" } }], look = true },
+    { check = "Q975.01", expect = [{ off = { name = "Save as new version", role = "button" } }], look = true },
+]
+
+[[journey.step]]
+do = "Write in the instructions"
+click = { name = "Instructions", role = "edit" }
+until = [{ shows = { name = "More in the guide", role = "hyperlink" } }]
+evidence = [{ check = "S12.748" }]
+
+[[journey.step]]
+do = "Go past the hint's link"
+press = "tab"
+only_the_picture = "the ring is a picture"
+
+[[journey.step]]
+do = "Go to the prompt"
+press = "tab"
+only_the_picture = "the hint moves under it"
+evidence = [{ check = "S12.748" }]
+
+[[journey.step]]
+do = "Type a letter"
+type = "x"
+until = [{ shows = { name = "Discard changes", role = "button" } }]
+evidence = [{ check = "Q975.01" }]
+
+[[journey.step]]
+do = "Go past the hint's link"
+press = "tab"
+only_the_picture = "the ring is a picture"
+
+[[journey.step]]
+do = "Show the buttons"
+press = "tab"
+only_the_picture = "the ring is a picture"
+evidence = [
+    { check = "Q975.01", expect = [{ shows = { name = "Save as new version", role = "button" } }], look = true },
+]
+
+[[journey.step]]
+do = "Discard it"
+click = { name = "Discard changes", role = "button" }
+until = [{ hides = { name = "Discard changes", role = "button" } }, { off = { name = "Save as new version", role = "button" } }]
+evidence = [{ check = "Q975.01" }]
+
+[[journey.step]]
+do = "Go to the instructions"
+click = { name = "Instructions", role = "edit" }
+only_the_picture = "the field has the keyboard"
+
+[[journey.step]]
+do = "Type a letter again"
+type = "y"
+until = [{ shows = { name = "Discard changes", role = "button" } }]
+
+[[journey.step]]
+do = "Go past the hint's link"
+press = "tab"
+only_the_picture = "the ring is a picture"
+
+[[journey.step]]
+do = "Go to the prompt"
+press = "tab"
+only_the_picture = "the hint moves under it"
+
+[[journey.step]]
+do = "Go past the hint's link"
+press = "tab"
+only_the_picture = "the ring is a picture"
+
+[[journey.step]]
+do = "Go to Save"
+press = "tab"
+only_the_picture = "the ring is a picture"
+evidence = [{ check = "Q975.01" }, { check = "Q1012.02" }]
+
+[[journey.step]]
+do = "Press Enter on it"
+press = "enter"
+until = [{ shows = { name = "Save anyway", role = "button" } }]
+evidence = [{ check = "Q1012.02" }]
+
+[[journey.step]]
+do = "Go to Cancel"
+press = "tab"
+only_the_picture = "the ring is a picture"
+
+[[journey.step]]
+do = "Cancel"
+press = "enter"
+until = [{ hides = { name = "Save anyway", role = "button" } }]
+evidence = [{ check = "Q1012.02" }]
+
+[[journey.step]]
+do = "Press Enter on Save again"
+press = "enter"
+until = [{ shows = { name = "Save anyway", role = "button" } }]
+
+[[journey.step]]
+do = "Save anyway"
+press = "enter"
+until = [{ hides = { name = "Save anyway", role = "button" } }, { shows = { name = "Version 2", role = "listitem" } }]
+evidence = [{ check = "Q1012.02" }, { check = "Q975.01" }]
+
+[[journey.step]]
+do = "Open the older version"
+click = { name = "Version 1", role = "listitem" }
+until = [{ chosen = { name = "Version 1", role = "listitem" } }]
+evidence = [{ check = "Q975.01" }]
+
+[[journey.step]]
+do = "Go to the instructions"
+click = { name = "Instructions", role = "edit" }
+only_the_picture = "the field has the keyboard"
+
+[[journey.step]]
+do = "Go past the hint's link"
+press = "tab"
+only_the_picture = "the ring is a picture"
+
+[[journey.step]]
+do = "Go to the prompt"
+press = "tab"
+only_the_picture = "the hint moves under it"
+
+[[journey.step]]
+do = "Go past the hint's link"
+press = "tab"
+only_the_picture = "the ring is a picture"
+
+[[journey.step]]
+do = "Go to Save, which now can be pressed"
+press = "tab"
+only_the_picture = "the ring is a picture"
+evidence = [{ check = "Q975.01" }]

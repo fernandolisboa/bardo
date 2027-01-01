@@ -41,7 +41,7 @@ TYPES = {
 }
 NICKS = {int(getattr(Atspi.Role, n)): n.lower().replace("_", "-") for n in dir(Atspi.Role) if n.isupper()}
 STATES = {n.lower(): int(getattr(Atspi.StateType, n)) for n in dir(Atspi.StateType) if n.isupper()}
-KEYS = {"enter": "Return", "escape": "Escape", "tab": "Tab", "space": "space", "backspace": "BackSpace", "delete": "Delete",
+KEYS = {"win": "super", "enter": "Return", "escape": "Escape", "tab": "Tab", "space": "space", "backspace": "BackSpace", "delete": "Delete",
         "pageup": "Prior", "pagedown": "Next", "end": "End", "home": "Home", "left": "Left", "up": "Up", "right": "Right", "down": "Down",
         "+": "plus", "-": "minus", "/": "slash", ",": "comma", ".": "period", "?": "question"}
 
@@ -96,7 +96,7 @@ class FileWindow:
 def words(target):
     if isinstance(target, str):
         return f"“{target}”"
-    what = f"“{target['name']}”" if target.get("name") is not None else f"“{target['starts']}…”" if target.get("starts") else "anything"
+    what = f"“{target['name']}”" if target.get("name") is not None else f"“{target['starts']}…”" if target.get("starts") else f"“…{target['contains']}…”" if target.get("contains") else "anything"
     role = f"{target['role']} " if target.get("role") else ""
     nth = f" number {target['nth']}" if target.get("nth") else ""
     within = f" in {words(target['within'])}" if target.get("within") else ""
@@ -226,6 +226,7 @@ def find(nodes, target):
     found = [node for node in among
              if (target.get("name") is None or node.name == target["name"])
              and (target.get("starts") is None or node.name.startswith(target["starts"]))
+             and (target.get("contains") is None or target["contains"] in node.name)
              and (target.get("role") is None or node.type.lower() == target["role"].lower())]
     if target.get("nth"):
         return found[target["nth"] - 1:target["nth"]]
@@ -465,7 +466,7 @@ class Player:
         return changed
 
     def standing(self):
-        return {f"{node.type} “{node.name}” {node.state}" for node in self.nodes()}
+        return {f"{node.type} “{node.name}” {node.state}" for node in self.nodes() if node.type != "ToolTip"}
 
     # Acting
 
@@ -491,7 +492,7 @@ class Player:
         x, y = node.middle(at)
         width, height = self.size
         top, bottom = 200, height - 90
-        if top <= y < bottom or node.type == "MenuItem" or (0 <= node.y and node.y + node.h <= 32):
+        if top <= y < bottom or node.type == "MenuItem" or (node.y >= 0 and 0 <= y < 32):
             return x, y
         self.point(min(max(x, 4), width - 4), height // 2)
         time.sleep(0.1)

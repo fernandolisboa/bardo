@@ -1,0 +1,21 @@
+HTTP/2 200
+content-type: text/event-stream
+vary: Origin,X-Origin,Referer
+server: scaffolding on HTTPServer2
+
+data: {"candidates":[{"content":{"role":"model","parts":[{"text":"{\"themes\": [{\"title\": \"The glove that is still in orbit\", \"angle\": \"An astronaut lost a glove in 1965. For a month it was the fastest piece of clothing in history.\", \"first_line\": \"In 1965, a glove became the fastest piece of clothing ever made.\"}, {\"title\": \"The sandwich that went to space\", \"angle"}]},"index":0}],"usageMetadata":{"promptTokenCount":1840,"totalTokenCount":1840},"modelVersion":"gemini-4-neon","responseId":"fx-0001"}
+
+data: {"candidates":[{"content":{"role":"model","parts":[{"text":"\": \"A pilot smuggled a sandwich aboard, and Congress had to talk about it.\", \"first_line\": \"The most expensive sandwich in history was eaten by two people, in orbit.\"}, {\"title\": \"The dog they told us had come home\", \"angle\": \"What the official story said, and what was admitted decades later.\", \"fir"}]},"index":0}],"usageMetadata":{"promptTokenCount":1840,"totalTokenCount":1840},"modelVersion":"gemini-4-neon","responseId":"fx-0001"}
+
+data: {"candidates":[{"content":{"role":"model","parts":[{"text":"st_line\": \"For forty-five years, the world was told a lie about a dog.\"}, {\"title\": \"The pen that did not cost a million\", \"angle\": \"The story everybody repeats about a space pen, and what really happened.\", \"first_line\": \"You have heard this story about a pen, and it is wrong.\"}, {\"title\": \"Two gol"}]},"index":0}],"usageMetadata":{"promptTokenCount":1840,"totalTokenCount":1840},"modelVersion":"gemini-4-neon","responseId":"fx-0001"}
+
+data: {"candidates":[{"content":{"role":"model","parts":[{"text":"f balls on the Moon\", \"angle\": \"Who hit them, how far they went, and why it took fifty years to measure.\", \"first_line\": \"There are two golf balls on the Moon, and we only just found out how far they went.\"}, {\"title\": \"The man who fell back to Earth twice\", \"angle\": \"One test pilot, two jumps from "}]},"index":0}],"usageMetadata":{"promptTokenCount":1840,"totalTokenCount":1840},"modelVersion":"gemini-4-neon","responseId":"fx-0001"}
+
+data: {"candidates":[{"content":{"role":"model","parts":[{"text":"the edge of space, one torn glove.\", \"first_line\": \"His glove was torn, and he jumped anyway.\"}, {\"title\": \"The star map sewn into a suit\", \"angle\": \"A seamstress hid a mistake in a spacesuit, and it saved a seam.\", \"first_line\": \"The suit that walked on the Moon was sewn by people who made bras.\"},"}]},"index":0}],"usageMetadata":{"promptTokenCount":1840,"totalTokenCount":1840},"modelVersion":"gemini-4-neon","responseId":"fx-0001"}
+
+data: {"candidates":[{"content":{"role":"model","parts":[{"text":" {\"title\": \"The quietest minute of Apollo 8\", \"angle\": \"Behind the Moon, with no radio, three men waited to see whether they would come back.\", \"first_line\": \"For thirty-four minutes, nobody on Earth knew if they were alive.\"}, {\"title\": \"The tree that flew around the Moon\", \"angle\": \"Seeds went alo"}]},"index":0}],"usageMetadata":{"promptTokenCount":1840,"totalTokenCount":1840},"modelVersion":"gemini-4-neon","responseId":"fx-0001"}
+
+data: {"candidates":[{"content":{"role":"model","parts":[{"text":"ng with an astronaut; some of the trees are still growing.\", \"first_line\": \"This tree has been around the Moon, and nobody put up a sign.\"}, {\"title\": \"The bolt that nearly ended Gemini 8\", \"angle\": \"A stuck thruster, a spin of one turn a second, and a calm voice.\", \"first_line\": \"They were spinning"}]},"index":0}],"usageMetadata":{"promptTokenCount":1840,"totalTokenCount":1840},"modelVersion":"gemini-4-neon","responseId":"fx-0001"}
+
+data: {"candidates":[{"content":{"role":"model","parts":[{"text":" once a second, and the sky was going dark.\"}]}"}]},"index":0,"finishReason":"STOP"}],"usageMetadata":{"promptTokenCount":1200,"candidatesTokenCount":48,"totalTokenCount":1548,"thoughtsTokenCount":300,"promptTokensDetails":[{"modality":"TEXT","tokenCount":1200}]},"modelVersion":"gemini-4-neon","responseId":"fx-0001"}
+

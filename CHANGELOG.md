@@ -651,6 +651,17 @@ with the same issue numbers; `cargo test -p xtask` checks that the two match.
   what it would spend, so hundreds of videos and thousands of costs held
   the window. The month is now added up once, and again only after
   something is saved.
+- **Sharing an item says it worked where you look** (#1039): after
+  **Make global**, "It's in the global library now" was written at the end
+  of the page, out of sight. It now stands under the item's name.
+- **A delete or archive question opens up by itself** (#1039): asked while
+  a job of the project ran, it stayed blocked after the job had ended,
+  until you closed it and asked again.
+- **A project folder that is gone is not made again in silence** (#1039):
+  with the folder moved or its drive unplugged, a video's job could make a
+  new one in the old place and save there. It now stops and says so.
+- **Esc closes the project menu after a package is imported** (#1039): the
+  keyboard was left in the form that had just closed.
 
 ### Jobs
 
@@ -679,7 +690,11 @@ with the same issue numbers; `cargo test -p xtask` checks that the two match.
   (#1039): the name left Costs but stayed in the panel's rows and filter
   until something else changed. It now leaves both at once. In Costs, the
   row of a deleted project wraps, so its name is no longer cut by its date.
-
+- **A failed job names the provider that failed** (#1039): with OpenAI or
+  Gemini writing, the details of a failure often said "Claude".
+- **A cancelled job no longer shows a cost that was given back** (#1039):
+  when the provider cancelled the clips, Costs took them out but the row
+  in Jobs kept the amount.
 
 ### Settings
 
@@ -1075,6 +1090,8 @@ with the same issue numbers; `cargo test -p xtask` checks that the two match.
 - **The arrows and Esc work on all of an answer** (#533): once Tab was on a
   button of an answer of Ask Bardo, ↑ ↓ and Esc did nothing. They now move
   on from it and go back to the field.
+- **Settings says what Sidebar does in Caderno** (#533): collapsed, it is a
+  menu there. The text promised icons in every interface style.
 - **The lit row of Search or go to is easy to see** (#940): it has a bar at
   its start in the focus color, in every theme. Its ground alone was a
   shade off the list's, faintest in High contrast and Graphite. And on a

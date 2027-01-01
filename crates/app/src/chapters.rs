@@ -350,10 +350,11 @@ impl ChaptersHandler {
             },
             project,
         );
+        let writer = crate::text_choice::provider_name(generated.provider);
         let not_usable = |detail: String| {
             JobFailure::new(
                 JobFailureKind::UnexpectedAnswer,
-                format!("Claude: the chapters are not usable ({detail})"),
+                format!("{writer}: the chapters are not usable ({detail})"),
             )
         };
         let answer: Answer =

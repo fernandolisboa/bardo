@@ -57,7 +57,7 @@ const USAGE: &str = "usage: bardo-e2e <state | save-keys | save-app-credentials 
                      | capture <plan | prices | rehearse | run | gate | merge> \
                      | journeys <plan <out.json> <pass> <folder>... | report <folder>> \
                      | seed-library | start-over | seed-release <version> [sql]... | set <sql> \
-                     | machine <forget-key | keys | look-in | search | edge-debugging | recycle-bin | recycled | restore | claude-launcher | drive | move | remove | copy | write> ... \
+                     | machine <forget-key | keys | look-in | search | edge-debugging | recycle-bin | recycled | bin-list | bin-restore | sign-in | claude-launcher | drive | move | remove | copy | write> ... \
                      | look <theme> <style> <language> <size> | put <state>... \
                      | query <sql> | held>";
 

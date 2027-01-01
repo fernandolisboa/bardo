@@ -1,0 +1,56 @@
+about = "The question left open goes away by itself once the clips have arrived"
+seed = "showcase"
+window = { width = 1260, height = 780 }
+prepare = [["save-keys"], ["set", "UPDATE video_project SET production_mode = 'animated', own_clip_provider = 'higgsfield', own_clip_model = 'kling-video/v3.0/std/image-to-video' WHERE title = 'The probe that never came back'"]]
+cassettes = ["higgsfield-clip-estimate:6", "higgsfield-picture-upload:2", "higgsfield-clip-arrives-a:1", "higgsfield-clip-arrives-b:1"]
+every_look = false
+
+[[journey]]
+id = "jobs-clips-question"
+about = "Asks to cancel and leaves the question open"
+
+[[journey.step]]
+do = "Open Videos"
+click = { name = "Videos", role = "tabitem" }
+until = [{ chosen = { name = "Videos", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open the video"
+click = { name = "The probe that never came back", role = "button" }
+until = [{ shows = { starts = "Clips · ", pt = "Clipes · ", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open Clips"
+click = { starts = "Clips · ", pt = "Clipes · ", role = "tabitem" }
+until = [{ chosen = { starts = "Clips · ", pt = "Clipes · ", role = "tabitem" } }, { shows = { starts = "Animate scenes without a clip (2)", pt = "Animar cenas sem clipe (2)", role = "button" } }]
+
+[[journey.step]]
+do = "Open Jobs"
+click = { name = "Jobs", role = "tabitem" }
+until = [{ chosen = { name = "Jobs", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Animate the two scenes"
+click = { starts = "Animate scenes without a clip (2)", pt = "Animar cenas sem clipe (2)", role = "button" }
+until = [{ shows = { name = "Continue anyway", role = "button" } }]
+within = 20
+
+[[journey.step]]
+do = "Go past the budget"
+click = { name = "Continue anyway", role = "button" }
+until = [{ query = "SELECT state FROM job WHERE kind = 'scene_clips' ORDER BY rowid DESC LIMIT 1", is = "running" }, { asked = "higgsfield-clip-arrives-a" }, { asked = "higgsfield-clip-arrives-b" }, { hides = { name = "Continue anyway", role = "button" } }, { shows = { name = "Cancel", role = "button" } }]
+within = 30
+
+[[journey.step]]
+do = "Cancel the job: Bardo asks first"
+click = { name = "Cancel", nth = 1, role = "button" }
+until = [{ shows = { name = "Cancel the job", role = "button" } }, { shows = { name = "Keep it going", role = "button" } }]
+within = 20
+evidence = [{ check = "Q291.04" }]
+
+[[journey.step]]
+do = "Wait for the clips"
+press = "shift"
+until = [{ hides = { name = "Cancel the job", role = "button" } }, { query = "SELECT state FROM job WHERE kind = 'scene_clips' ORDER BY rowid DESC LIMIT 1", is = "done" }]
+within = 60
+evidence = [{ check = "Q291.04", video = true }]

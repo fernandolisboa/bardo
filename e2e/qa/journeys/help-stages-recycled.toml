@@ -48,7 +48,7 @@ evidence = [{ check = "S12.243", files = ["{work}/in-the-bin.txt"] }]
 
 [[journey.step]]
 do = "Restore it"
-harness = ["machine", "restore", "{projects}/Archives"]
+harness = ["machine", "bin-restore", "Archives"]
 until = [{ file = "{projects}/Archives/bardo-project.db" }]
 evidence = [{ check = "S12.243", files = ["{projects}/Archives/bardo-project.db"] }]
 

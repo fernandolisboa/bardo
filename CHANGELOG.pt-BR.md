@@ -679,6 +679,18 @@ as versões anteriores estão só no `CHANGELOG.md`.
   dizer quanto gastaria, e centenas de vídeos com milhares de custos
   travavam a janela. Agora o mês é somado uma vez só, e de novo apenas
   depois que algo é salvo.
+- **Compartilhar um item avisa que deu certo onde você está olhando**
+  (#1039): depois de **Tornar global**, o aviso de que o item está na
+  biblioteca global ficava no fim da página, fora de vista. Agora fica logo
+  abaixo do nome do item.
+- **A pergunta de apagar ou arquivar se libera sozinha** (#1039): feita
+  enquanto uma tarefa do projeto rodava, ela continuava bloqueada depois
+  que a tarefa acabava, até você fechar e perguntar de novo.
+- **Uma pasta de projeto que sumiu não é recriada em silêncio** (#1039):
+  com a pasta movida ou o disco desconectado, uma tarefa de um vídeo podia
+  criar outra no lugar antigo e salvar ali. Agora ela para e avisa.
+- **Esc fecha o menu de projetos depois de importar um pacote** (#1039): o
+  teclado ficava no formulário que tinha acabado de fechar.
 
 ### Tarefas
 
@@ -708,6 +720,12 @@ as versões anteriores estão só no `CHANGELOG.md`.
   painel até outra coisa mudar. Agora sai dos dois na hora. Em Custos, a
   linha de um projeto excluído quebra, e o nome dele não é mais cortado
   pela data.
+- **Uma tarefa que falhou diz qual provedor falhou** (#1039): com a OpenAI
+  ou o Gemini escrevendo, os detalhes de uma falha muitas vezes diziam
+  "Claude".
+- **Uma tarefa cancelada não mostra mais um custo que foi devolvido**
+  (#1039): quando o provedor cancelava os clipes, eles saíam de Custos, mas
+  a linha em Tarefas mantinha o valor.
 
 ### Configurações
 
@@ -1123,6 +1141,9 @@ as versões anteriores estão só no `CHANGELOG.md`.
 - **As setas e o Esc funcionam em toda a resposta** (#533): depois que o Tab
   estava num botão de uma resposta do Pergunte ao Bardo, ↑ ↓ e Esc não
   faziam nada. Agora seguem dali e voltam ao campo.
+- **Configurações diz o que a Barra lateral faz no Caderno** (#533):
+  recolhida, ela é um menu ali. O texto prometia ícones em todo estilo da
+  interface.
 - **A linha acesa do Buscar ou ir para é fácil de ver** (#940): ela tem uma
   barra no começo, na cor do foco, em todo tema. Só o fundo dela mal se
   distinguia do da lista, menos ainda no Alto contraste e no Grafite. E, num
