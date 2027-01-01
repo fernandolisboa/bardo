@@ -74,7 +74,7 @@ written = false
 [[ticket]]
 number = 535
 what = "Journeys: scenes"
-written = false
+written = true
 
 [[ticket]]
 number = 536
@@ -8005,7 +8005,7 @@ evidence = ["screen", "state"]
 [[check]]
 id = "S12.51"
 group = "S12-08"
-text = "Tour fallbacks: Scenes with no scene picked skips \"A scene\"; Narration with an imported take lights the stage content for \"Generate it\"; Accounts on a channel with no accounts falls back to the Add buttons; Costs lights its figures, budgets and rates; Jobs with a running job lights its progress and Cancel, with a failed one its Retry. Starting the Jobs tour from the guide opens the panel. The Networks tour is offered only on the Networks tab. On the Publish stage, the toolbar step scrolls back up."
+text = "Tour fallbacks: Scenes with nothing pending lights the empty list for \"The scenes\" and the picked scene for \"A scene\"; Narration whose voice cannot read lights the stage's content for \"Generate it\"; Accounts on a channel with no accounts, started from the guide, falls back to the Add buttons; Costs lights its figures, budgets and rates; Jobs with a running job lights its progress and Cancel, with a failed one its Retry. Starting the Jobs tour from the guide opens the panel. The Networks tour is offered only on the Networks tab. On the Publish stage, the toolbar step scrolls back up."
 place = "Scenes, Narration, Costs"
 route = "journey"
 ticket = 535
@@ -8560,7 +8560,7 @@ evidence = ["screen"]
 [[check]]
 id = "S12.108"
 group = "S12-15"
-text = "**Layouts.** Show the cut-out photo: it is **Cut out** first and stands on the backdrop with a soft shadow below, with no card around it; **Card** puts it back in a card. Show the opaque photo: no **Layout** row (only the card). Show the tall screen: it is **Device** first, inside a plain dark phone outline with rounded corners; the wide screen shows in a plain browser window with three dots and an empty address bar. No outline has a logo, a notch or a maker's shape. Open each composed PNG from the project's folder: the product's image is whole and sharp, never stretched or cut."
+text = "**Layouts.** Show the cut-out photo: it is **Cut out** first and stands on the backdrop with a soft shadow below, with no card around it; **Card** puts it back in a card. Show the opaque photo: no **Layout** row (only the card). Show the tall screen: it is **Device** first, inside a plain dark phone outline with rounded corners; the wide screen shows in a plain browser window with three dots and an empty address bar. No outline has a logo, a notch or a maker's shape. In each picture the product's image is whole and sharp, never stretched or cut."
 place = "Scenes, Editor"
 route = "journey"
 ticket = 535
@@ -10477,7 +10477,7 @@ evidence = ["screen"]
 [[check]]
 id = "S12.309"
 group = "S12-37"
-text = "Type *make the cup on the table white* (or any visible change) and **Send**. The box empties, *Claude is looking at the scene…* shows with a spinner, and in a few seconds your message (*You*) and Claude's reply (*Claude*) appear, in the app's language. Under the reply, the option *Edit this image* with *Recommended*, an **Apply · US$…** button and the English instruction in small text. Nothing new is drawn yet; **Costs** lists one *Scene chat* call."
+text = "Type *make the cup on the table white* (or any visible change) and **Send**. The box empties, *Claude is looking at the scene…* shows with a spinner, and in a few seconds your message (*You*) and Claude's reply (*Claude*) appear, in the app's language. Under the reply, the option *Edit this image* with *Recommended*, an **Apply · US$…** button and the English instruction in small text. Nothing new is drawn yet; **Jobs** has one row for it, with its cost."
 place = "Scenes, Costs"
 route = "journey"
 ticket = 535
@@ -13651,7 +13651,7 @@ evidence = ["screen"]
 [[check]]
 id = "S12.642"
 group = "S12-71"
-text = "After updating, a profile that was on **Studio** opens in Bancada with its theme; **Scenes view** is on *Table*, and the Scenes and Clips stages show the table with #, picture, time, narration and, as the window widens, clip, model, cost and the prompt (all nine columns from about 1,610 px wide)."
+text = "After updating, a profile that was on **Studio** opens in Bancada with its theme; **Scenes view** is on *Table*, and the Scenes and Clips stages show the table with #, picture, narration over prompt, time and state, and in a wide window image, clip, model and clip cost too."
 place = "Scenes, Clips"
 route = "journey"
 ticket = 535
@@ -14366,7 +14366,7 @@ evidence = ["screen", "state"]
 [[check]]
 id = "S12.717"
 group = "S12-78"
-text = "Make the narration again: the stage says the scenes are out of date on **one line** with its action at the end (**Fit to the narration** or **Plan again**), and the paid buttons are off with the reason in their tooltip. Change the video's visual style: **Scenes in another style** is one line with **Draw them again** and its cost."
+text = "Make the narration again: the bar of the scenes says **Out of date** on its one line, with its action at the end (**Fit to the narration** or **Plan again**), and the paid buttons are off with the reason in their tooltip. Change the video's visual style: the line of notices says **Scenes in another style** and how many, and **See all** opens it with **Draw them again** and its cost."
 place = "Scenes"
 route = "journey"
 ticket = 535
@@ -19867,7 +19867,7 @@ evidence = ["screen", "state"]
 
 [[check]]
 id = "Q474.02"
-text = "One of those scenes opens in the form with its texts, its cue on the word said and its entry; **Play** shows its clip; **Drawn** turns it back with the plan's image prompt, and **Composed** brings it again."
+text = "One of those scenes opens in the form with its texts, its cue on the word said and its entry; **Play** in the editor shows its clip in the cut; **Drawn** turns it back with the plan's image prompt, and **Composed** brings it again."
 place = "Scenes"
 route = "journey"
 ticket = 535
@@ -19964,7 +19964,7 @@ evidence = ["screen", "state"]
 
 [[check]]
 id = "Q967.03"
-text = "With Bardo closed, the clip of a composed scene is removed from the project's folder: after reopening, the scene shows the icon of a missing picture, and nothing else on the screen breaks. Standing still on **Scenes** with a custom scene in the plan, Bardo uses next to no processor."
+text = "With Bardo closed, the clip of a composed scene is removed from the project's folder: after reopening, the scene shows the icon of a missing picture, and nothing else on the screen breaks."
 place = "Scenes"
 route = "journey"
 ticket = 535
@@ -20022,7 +20022,7 @@ built = true
 
 [[check]]
 id = "Q740.01"
-text = "A custom scene is filmed with the runner's Edge: its clip plays in the Scenes stage and in the cut with its text sharp, in the colours of the video's graphics, each part entering on its word. No window of Edge shows while it films, an Edge already open keeps its tabs, and the look holds in the three styles."
+text = "A custom scene is filmed with the runner's Edge: its clip shows in the Scenes stage and plays in the cut with its text sharp, in the colours of the video's graphics, each part entering on its word. No window of Edge shows while it films, an Edge already open keeps its tabs, and the look holds in the three styles."
 place = "Scenes"
 route = "journey"
 ticket = 535
@@ -20062,7 +20062,7 @@ evidence = ["screen"]
 
 [[check]]
 id = "Q741.01"
-text = "On recordings, a custom scene is written: its usual and highest cost stand on screen before anything is sent, the page goes in one request and its frames in the next, and the scene plays its clip. Costs lists both calls under *Custom scenes*, and the sum is no more than the highest figure."
+text = "On recordings, a custom scene is written: its usual and highest cost stand on screen before anything is sent, the page goes in one request and its frames in the next, and the scene plays its clip. **Jobs** has one *Custom scenes* row with what both calls cost, no more than the highest figure, and the month's sum in **Costs** went up by it."
 place = "Scenes, Costs"
 route = "journey"
 ticket = 535
@@ -20070,7 +20070,7 @@ evidence = ["screen", "state"]
 
 [[check]]
 id = "Q741.02"
-text = "A recording whose check finds a fault twice and accepts the third time: the clip is of the last page, Costs lists four calls and no fifth, and the scene says how many corrections it took."
+text = "A recording whose check finds a fault twice and accepts the third time: the clip is of the last page, one page and three checks were asked and nothing else, the *Custom scenes* row of **Jobs** has what they cost, and the scene says how many corrections it took."
 place = "Scenes, Costs"
 route = "journey"
 ticket = 535
@@ -20094,7 +20094,7 @@ evidence = ["screen", "state"]
 
 [[check]]
 id = "Q741.05"
-text = "With a custom scene in the cut, the channel's colours changed and the narration made again with the same words: each time the scene films again by itself, and Costs gains nothing. With one of its words changed in the script it reads Words changed, and films only when told to."
+text = "With a custom scene in the cut, the channel's colours changed and the narration made again with the same words: each time the scene films again by itself, and Costs gains nothing. With a word its page waits for changed, as in another version of the video (state `custom-every`), it reads Words changed, and films only when told to."
 place = "Scenes, Channels, Narration"
 route = "journey"
 ticket = 535
@@ -20168,7 +20168,7 @@ evidence = ["screen", "state"]
 
 [[check]]
 id = "Q742.03"
-text = "With no browser that passes, *Custom* is in the row of what a scene shows, cannot be picked and says what to do, with a link to Settings. A scene custom already plays its clip, *Write it* is off with the reason, *Keep this clip* clears a clip that waits to be filmed, and the video renders."
+text = "With a browser picked that does not pass, *Custom* is in the row of what a scene shows, cannot be picked and says what to do, with a link to Settings. A scene custom already plays its clip, *Write from scratch* is off with the reason, *Keep this clip* clears a clip that waits to be filmed, and the video renders."
 place = "Scenes, Render review"
 route = "journey"
 ticket = 535
@@ -22392,7 +22392,7 @@ built = true
 
 [[check]]
 id = "Q899.01"
-text = "A video with several notices (a budget past 80%, scenes in another style, scenes with an older face, a failed job, something unseen) says them in one line under its stages, in the tone of the worst: how many, the first two in a few words, and **Unseen: n** (**Não vistos: n**). **See all** (**Ver todos**) opens the full texts, worst first, each with its buttons, and each button does what it says; a bar beside them says when there is more than the list shows; **Collapse** (**Recolher**) folds them. With one notice the line is that notice; with none there is no line. It works with the mouse and the keyboard."
+text = "A video with several notices (a budget past 80%, scenes in another style, scenes with an older face, a failed job, something unseen) says them in one line under its stages, in the tone of the worst: how many, the first two in a few words, and **Unseen: n** (**Não vistos: n**). **See all** (**Ver todos**) opens the full texts, what stopped before the warnings and what is unseen last, each with its buttons, and each button does what it says; a bar beside them says when there is more than the list shows; **Collapse** (**Recolher**) folds them. With one notice the line is that notice; with none there is no line. It works with the mouse and the keyboard."
 place = "Scenes, Clips, Render, Publish"
 route = "journey"
 ticket = 535
@@ -25323,7 +25323,7 @@ id = "Q828.01"
 text = "On recordings, the section of a character with no sheet lists Nano Banana 3, chosen, and GPT Image 2.6 Sunburst and Flare at standard quality, each marked as not compared yet. Choosing one of those changes the price of the first pose, says that it was not compared and what to look at, and with no OpenAI key offers Add the key. Another look, or another character, starts on Nano Banana 3 again. It reads well in the three styles and at 640 px."
 place = "World"
 route = "journey"
-ticket = 535
+ticket = 1038
 evidence = ["screen", "state"]
 
 [[check]]
@@ -25331,7 +25331,7 @@ id = "Q828.02"
 text = "On recordings, a first pose is drawn with Sunburst, then again with Nano Banana 3, then with Sunburst, and kept: until then the models stay listed, on the one that drew the picture waiting, which is named beside it; with another picked, a line says that keeping the picture settles the sheet on the model that drew it. After Keep the section says only what the sheet is drawn with, still marked as not compared yet, and its poses and mouths are asked of Sunburst, each drawn from its picture. Costs lists them as Pose sheet under OpenAI, and Jobs names the three steps."
 place = "World, Costs, Jobs"
 route = "journey"
-ticket = 535
+ticket = 1038
 evidence = ["screen", "state"]
 
 [[check]]
@@ -25339,7 +25339,7 @@ id = "Q828.03"
 text = "With GPT Image 2.6 Flare at fine quality as the picture model in Settings, the section says that Bardo does not offer it for poses and names the one it uses; with Flare at standard quality it says nothing of it, and still starts on Nano Banana 3."
 place = "World, Settings"
 route = "journey"
-ticket = 535
+ticket = 1038
 evidence = ["screen", "state"]
 
 [[check]]

@@ -1,0 +1,45 @@
+about = "The reading view from 1260 to 1920 px"
+seed = "showcase"
+window = { width = 1260, height = 1000 }
+prepare = [["save-keys"], ["put", "no-caps"]]
+minutes = 20
+
+[[journey]]
+id = "widths-rows"
+about = "Reads an upright video's scenes at three widths"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for the video"
+type = "the probe that"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "the probe that" },
+    { shows = { name = "The probe that never came back", role = "text" } },
+    { hides = { name = "World", role = "text" } },
+]
+
+[[journey.step]]
+do = "Open it"
+press = "enter"
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Open Scenes"
+click = { starts = "Scenes · ", pt = "Cenas · ", role = "tabitem" }
+until = [{ chosen = { starts = "Scenes · ", pt = "Cenas · ", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Make the window 1599 wide"
+only_the_picture = "the page takes the new width"
+resize = [1599, 1000]
+evidence = [{ check = "Q879.01", look = true }]
+
+[[journey.step]]
+do = "Make the window 1920 wide"
+only_the_picture = "the page takes the new width"
+resize = [1920, 1040]
+evidence = [{ check = "Q985.03", look = true }, { check = "Q879.01", look = true }]

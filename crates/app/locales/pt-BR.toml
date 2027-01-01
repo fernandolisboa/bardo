@@ -2439,6 +2439,7 @@ source_in = "Início na fonte"
 remove = "Remover do corte"
 shortcuts = "S divide · T transição · [ e ] aparam até o cursor · Alt+← e Alt+→ movem · Delete remove · Ctrl+← e Ctrl+→ item ao lado"
 source_composed = "Composta a partir da imagem do próprio produto"
+source_found = "Mídia encontrada. Um vídeo toca sem o som dele."
 source_narrated = "O que um narrador diz, sobre a imagem do corte. O texto e a imagem mudam na etapa Corte."
 
 [editor.captions]
@@ -3282,7 +3283,7 @@ captions = "Legendas"
 [render.gate]
 depth_left_out = "Imagens sem profundidade porque não foi possível calcular: {n}. Elas ainda se movem. Renderize de novo para tentar outra vez, ou desligue a profundidade nelas."
 still_stretches = "Trechos longos parados: {n}. O mais longo dura {longest}, e o limite é {limit}."
-values_flagged = "Valores das cenas compostas sem apoio no dossiê como aparecem: {n}. Confira em Cenas."
+values_flagged = "Valores das cenas compostas e livres sem apoio no dossiê como aparecem: {n}. Confira em Cenas."
 too_long = "Mais longo do que esta rede aceita ({limit}). Encurte o corte ou aumente o limite de duração nos ajustes deste vídeo."
 no_encoder = "Nenhum codificador {codec} funciona neste computador. Escolha outro codec nos ajustes deste vídeo."
 reframed = "O corte é {cut}; este arquivo é {output}, cada clipe pela sua janela de corte (centralizada, a menos que você a tenha movido)."

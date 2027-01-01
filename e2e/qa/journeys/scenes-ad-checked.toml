@@ -1,0 +1,82 @@
+about = "The picture check of an ad, beside the question about its product"
+seed = "showcase"
+window = { width = 1260, height = 1000 }
+prepare = [["save-keys"], ["put", "lamp-planned", "lamp-pictures", "no-caps", "scenes-table"]]
+cassettes = ["bardo-release-none", "scenes-picture-tall:1", "scenes-pictures-check-fine"]
+every_look = false
+
+[[journey]]
+id = "ad-pictures-checked"
+about = "Checks an ad with the product in use in one scene and composed in others"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for the video"
+type = "the lamp that"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "the lamp that" },
+    { shows = { name = "The lamp that makes your desk a set", role = "text" } },
+    { hides = { name = "World", role = "text" } },
+]
+
+[[journey.step]]
+do = "Open it"
+press = "enter"
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Draw it with the product"
+click = { starts = "Draw again · about", pt = "Desenhar de novo · cerca de", role = "button" }
+until = [{ shows = { name = "Use new image", pt = "Usar a nova imagem", role = "button" } }]
+
+[[journey.step]]
+do = "Use the new image"
+click = { name = "Use new image", pt = "Usar a nova imagem", role = "button" }
+until = [
+    { hides = { name = "Use new image", pt = "Usar a nova imagem", role = "button" } },
+    { shows = { name = "It matches", pt = "Está igual", role = "button" } },
+]
+
+[[journey.step]]
+do = "Compose what waits"
+within = 30
+click = { starts = "Compose now", pt = "Compor agora", role = "button", nth = 1 }
+until = [
+    { hides = { starts = "Compose now", pt = "Compor agora", role = "button" } },
+    { query = "SELECT s.shot_file IS NOT NULL FROM scene s JOIN scene_plan p ON p.id = s.plan_id JOIN video_project v ON v.id = p.project_id WHERE v.title LIKE 'The lamp%' AND s.position = 2", is = "1" },
+    { query = "SELECT s.shot_file IS NOT NULL FROM scene s JOIN scene_plan p ON p.id = s.plan_id JOIN video_project v ON v.id = p.project_id WHERE v.title LIKE 'The lamp%' AND s.position = 3", is = "1" },
+    { query = "SELECT s.shot_file IS NOT NULL FROM scene s JOIN scene_plan p ON p.id = s.plan_id JOIN video_project v ON v.id = p.project_id WHERE v.title LIKE 'The lamp%' AND s.position = 4", is = "1" },
+    { query = "SELECT COUNT(*) FROM job WHERE state IN ('queued', 'running')", is = "0" },
+]
+
+[[journey.step]]
+do = "Open the AI card"
+click = { name = "AI", role = "button" }
+until = [{ shows = { starts = "Check the pictures · about", pt = "Pedir revisão da IA · cerca de", role = "button" } }]
+evidence = [{ check = "Q791.07" }]
+
+[[journey.step]]
+do = "Check the pictures"
+within = 30
+click = { starts = "Check the pictures · about", pt = "Pedir revisão da IA · cerca de", role = "button" }
+until = [
+    { asked = "scenes-pictures-check-fine", times = 1 },
+    { shows = { starts = "Check them all again · about", pt = "Pedir outra revisão de todas · cerca de", role = "button" } },
+    { query = "SELECT COUNT(*) FROM job WHERE state IN ('queued', 'running')", is = "0" },
+]
+evidence = [
+    { check = "Q791.07", expect = [{ asked = "scenes-pictures-check-fine", times = 1 }, { shows = { name = "It matches", pt = "Está igual", role = "button" } }] },
+]
+
+[[journey.step]]
+do = "Go to a product shot"
+click = { starts = "3 · It has", pt = "3 · It has", role = "listitem" }
+until = [
+    { chosen = { starts = "3 · It has", pt = "3 · It has", role = "listitem" } },
+    { hides = { name = "It matches", pt = "Está igual", role = "button" } },
+]
+evidence = [{ check = "Q791.07" }]
