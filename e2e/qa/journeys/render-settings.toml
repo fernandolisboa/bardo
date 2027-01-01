@@ -1,0 +1,515 @@
+about = "The stage Render of a channel with no account, and the settings of one video's file"
+seed = "showcase"
+window = { width = 1600, height = 960 }
+prepare = [["stage", "ahead"], ["stage", "opening"], ["proxies"], ["wait-jobs"]]
+every_look = false
+
+[[journey]]
+id = "settings-no-account"
+about = "All five networks as files, one rendered, and an account added later"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “Ahead with no account”"
+type = "Ahead with no account"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "Ahead with no account" },
+    { shows = { name = "Ahead with no account", role = "text" } },
+]
+
+[[journey.step]]
+do = "Open “Ahead with no account”"
+click = { name = "Ahead with no account", role = "text" }
+until = [
+    { hides = { name = "Search or go to…", role = "edit" } },
+    { shows = { starts = "Edit · ", pt = "Edição · ", role = "tabitem" } },
+]
+
+[[journey.step]]
+do = "Open the editor"
+click = { starts = "Edit · ", pt = "Edição · ", role = "tabitem" }
+until = [
+    { shows = { name = "Review & render", role = "button" } },
+    { hides = { starts = "Publish · ", pt = "Publicação · ", role = "tabitem" } },
+]
+
+[[journey.step]]
+do = "Wait for its light copies"
+within = 90
+until = [{ hides = { starts = "Light copies ", pt = "Cópias leves ", role = "button" } }]
+
+[[journey.step]]
+do = "Go back to the video"
+click = { name = "Videos", role = "button" }
+until = [
+    { hides = { name = "Review & render", role = "button" } },
+    { shows = { starts = "Render · ", pt = "Render · ", role = "tabitem" } },
+]
+
+[[journey.step]]
+do = "Open its Scenes"
+click = { starts = "Scenes · ", pt = "Cenas · ", role = "tabitem" }
+until = [{ chosen = { starts = "Scenes · ", pt = "Cenas · ", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open its Render"
+click = { starts = "Render · ", pt = "Render · ", role = "tabitem" }
+within = 60
+until = [
+    { chosen = { starts = "Render · ", pt = "Render · ", role = "tabitem" } },
+    { shows = { name = "Check again", role = "button" } },
+    { shows = { name = "Render (1)", role = "button" } },
+]
+evidence = [
+    { check = "S12.265", expect = [{ chosen = { name = "YouTube · File", role = "checkbox" } }, { shows = { name = "Kick · File", role = "checkbox" } }] },
+    { check = "S12.267", expect = [{ chosen = { name = "YouTube", role = "listitem" } }] },
+]
+
+[[journey.step]]
+do = "Press Render"
+click = { name = "Render (1)", role = "button" }
+until = [{ shows = { name = "Render now", role = "button" } }]
+
+[[journey.step]]
+do = "Render now"
+click = { name = "Render now", role = "button" }
+until = [
+    { shows = { name = "Cancel", role = "button" } },
+    { hides = { name = "Check again", role = "button" } },
+]
+
+[[journey.step]]
+do = "Wait for the files"
+within = 240
+until = [{ shows = { name = "Check again", role = "button" } }]
+evidence = [
+    { check = "S12.265", files = ["{projects}/**/Ahead with no account*/render-youtube.mp4"], expect = [{ query = "SELECT count(*) FROM render WHERE project_id=(SELECT id FROM video_project WHERE title='Ahead with no account')", is = "1" }] },
+]
+
+[[journey.step]]
+do = "Open Channels and accounts"
+click = { name = "Channels and accounts", role = "tabitem" }
+until = [{ shows = { name = "Accounts", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open Accounts"
+click = { name = "Accounts", role = "tabitem" }
+until = [{ shows = { name = "Add Kick", role = "button" } }]
+
+[[journey.step]]
+do = "Add TikTok"
+click = { name = "Add TikTok", role = "button" }
+until = [{ shows = { name = "Add account", role = "button" } }]
+
+[[journey.step]]
+do = "Write its handle"
+fill = { field = { name = "Handle", role = "edit" }, text = "@noaccount" }
+until = [{ field = { name = "Handle", role = "edit" }, is = "@noaccount" }]
+
+[[journey.step]]
+do = "Add it"
+click = { name = "Add account", role = "button" }
+until = [{ hides = { name = "Add account", role = "button" } }]
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “Ahead with no account”"
+type = "Ahead with no account"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "Ahead with no account" },
+    { shows = { name = "Ahead with no account", role = "text" } },
+]
+
+[[journey.step]]
+do = "Open “Ahead with no account”"
+click = { name = "Ahead with no account", role = "text" }
+until = [
+    { hides = { name = "Search or go to…", role = "edit" } },
+    { shows = { starts = "Edit · ", pt = "Edição · ", role = "tabitem" } },
+]
+
+[[journey.step]]
+do = "Let it play for 3 s"
+harness = ["wait", "3"]
+evidence = [
+    { check = "S12.266", expect = [{ chosen = { name = "TikTok · noaccount", role = "checkbox" } }, { shows = { name = "YouTube · File", role = "checkbox" } }, { shows = { name = "Kick · File", role = "checkbox" } }, { shows = { name = "Render (1)", role = "button" } }] },
+]
+
+[[journey]]
+id = "settings-publish"
+about = "The file made for no account is listed on Publish, and exports its folder"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “Ahead with no account”"
+type = "Ahead with no account"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "Ahead with no account" },
+    { shows = { name = "Ahead with no account", role = "text" } },
+]
+
+[[journey.step]]
+do = "Open “Ahead with no account”"
+click = { name = "Ahead with no account", role = "text" }
+until = [
+    { hides = { name = "Search or go to…", role = "edit" } },
+    { shows = { starts = "Edit · ", pt = "Edição · ", role = "tabitem" } },
+]
+
+[[journey.step]]
+do = "Let it play for 1 s"
+harness = ["wait", "1"]
+evidence = [{ check = "S12.271", expect = [{ chosen = { starts = "Publish · ", pt = "Publicação · ", role = "tabitem" } }] }]
+
+[[journey]]
+id = "settings-own"
+about = "One video's file in another shape, size and bitrate, kept for that video alone"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “The signal from a dead”"
+type = "The signal from a dead"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "The signal from a dead" },
+    { shows = { name = "The signal from a dead probe", role = "text" } },
+]
+
+[[journey.step]]
+do = "Open “The signal from a dead probe”"
+click = { name = "The signal from a dead probe", role = "text" }
+until = [
+    { hides = { name = "Search or go to…", role = "edit" } },
+    { shows = { starts = "Edit · ", pt = "Edição · ", role = "tabitem" } },
+]
+
+[[journey.step]]
+do = "Open the editor"
+click = { starts = "Edit · ", pt = "Edição · ", role = "tabitem" }
+until = [
+    { shows = { name = "Review & render", role = "button" } },
+    { hides = { starts = "Publish · ", pt = "Publicação · ", role = "tabitem" } },
+]
+
+[[journey.step]]
+do = "Wait for its light copies"
+within = 90
+until = [{ hides = { starts = "Light copies ", pt = "Cópias leves ", role = "button" } }]
+
+[[journey.step]]
+do = "Go back to the video"
+click = { name = "Videos", role = "button" }
+until = [
+    { hides = { name = "Review & render", role = "button" } },
+    { shows = { starts = "Render · ", pt = "Render · ", role = "tabitem" } },
+]
+
+[[journey.step]]
+do = "Open its Render"
+click = { starts = "Render · ", pt = "Render · ", role = "tabitem" }
+within = 60
+until = [
+    { chosen = { starts = "Render · ", pt = "Render · ", role = "tabitem" } },
+    { shows = { name = "Check again", role = "button" } },
+]
+
+[[journey.step]]
+do = "Untick TikTok"
+click = { name = "TikTok · spacearchives", role = "checkbox" }
+until = [{ shows = { name = "Render (3)", role = "button" } }]
+
+[[journey.step]]
+do = "Untick Instagram Reels"
+click = { name = "Instagram Reels · spacearchives", role = "checkbox" }
+until = [{ shows = { name = "Render (2)", role = "button" } }]
+
+[[journey.step]]
+do = "Untick X"
+click = { name = "X · space_archives", role = "checkbox" }
+until = [{ shows = { name = "Render (1)", role = "button" } }]
+
+[[journey.step]]
+do = "Press Render"
+click = { name = "Render (1)", role = "button" }
+until = [{ shows = { name = "Render now", role = "button" } }]
+
+[[journey.step]]
+do = "Render now"
+click = { name = "Render now", role = "button" }
+until = [
+    { shows = { name = "Cancel", role = "button" } },
+    { hides = { name = "Check again", role = "button" } },
+]
+
+[[journey.step]]
+do = "Wait for the files"
+within = 240
+until = [{ shows = { name = "Check again", role = "button" } }]
+
+[[journey.step]]
+do = "Pick 16:9"
+click = { name = "16:9", role = "button" }
+until = [{ chosen = { name = "16:9", role = "button" } }]
+
+[[journey.step]]
+do = "Pick 720p"
+click = { name = "720p", role = "button" }
+until = [{ chosen = { name = "720p", role = "button" } }]
+
+[[journey.step]]
+do = "Write 6 in the bitrate"
+fill = { field = { name = "Bitrate (Mbps)", role = "edit" }, text = "6" }
+until = [{ field = { name = "Bitrate (Mbps)", role = "edit" }, is = "6" }]
+
+[[journey.step]]
+do = "Save the settings"
+click = { name = "Save settings", role = "button" }
+until = [
+    { off = { name = "Save settings", role = "button" } },
+    { shows = { name = "Render (1)", role = "button" } },
+]
+evidence = [{ check = "S12.268", expect = [{ chosen = { name = "16:9", role = "button" } }] }]
+
+[[journey.step]]
+do = "Roll up"
+only_the_picture = "the page rolls"
+wheel = { over = { role = "window", at = [0.6, 0.7] }, notches = 20 }
+
+[[journey.step]]
+do = "Let it play for 0.5 s"
+harness = ["wait", "0.5"]
+evidence = [{ check = "S12.268", expect = [{ shows = { name = "Render (1)", role = "button" } }] }]
+
+[[journey.step]]
+do = "Press Render"
+click = { name = "Render (1)", role = "button" }
+until = [{ shows = { name = "Render now", role = "button" } }]
+
+[[journey.step]]
+do = "Render now"
+click = { name = "Render now", role = "button" }
+until = [
+    { shows = { name = "Cancel", role = "button" } },
+    { hides = { name = "Check again", role = "button" } },
+]
+
+[[journey.step]]
+do = "Wait for the files"
+within = 240
+until = [{ shows = { name = "Check again", role = "button" } }]
+
+[[journey.step]]
+do = "Let it play for 1 s"
+harness = ["wait", "1"]
+evidence = [{ check = "S12.268", video = true }]
+
+[[journey.step]]
+do = "Measure the file"
+harness = ["measure", "{projects}/**/render-youtube.mp4", "{work}/own"]
+evidence = [{ check = "S12.268", files = ["{work}/own/*.png", "{work}/own/*.txt"] }]
+
+[[journey.step]]
+do = "Write “fast” in the bitrate"
+fill = { field = { name = "Bitrate (Mbps)", role = "edit" }, text = "fast" }
+until = [{ field = { name = "Bitrate (Mbps)", role = "edit" }, is = "fast" }]
+
+[[journey.step]]
+do = "Press Save settings"
+only_the_picture = "the box says what is wrong"
+click = { name = "Save settings", role = "button" }
+
+[[journey.step]]
+do = "Let it play for 0.5 s"
+harness = ["wait", "0.5"]
+evidence = [{ check = "S12.269" }]
+
+[[journey.step]]
+do = "Close Bardo"
+bardo = "close"
+until = [{ closed = true }]
+
+[[journey.step]]
+do = "Open Bardo"
+bardo = "open"
+until = [{ shows = { name = "Overview", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “The signal from a dead”"
+type = "The signal from a dead"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "The signal from a dead" },
+    { shows = { name = "The signal from a dead probe", role = "text" } },
+]
+
+[[journey.step]]
+do = "Open “The signal from a dead probe”"
+click = { name = "The signal from a dead probe", role = "text" }
+until = [
+    { hides = { name = "Search or go to…", role = "edit" } },
+    { shows = { starts = "Edit · ", pt = "Edição · ", role = "tabitem" } },
+]
+
+[[journey.step]]
+do = "Wait for its check"
+within = 60
+until = [{ shows = { name = "Check again", role = "button" } }]
+
+[[journey.step]]
+do = "Roll to the settings"
+only_the_picture = "the page rolls"
+wheel = { over = { role = "window", at = [0.6, 0.7] }, notches = -12 }
+evidence = [
+    { check = "S12.270", expect = [{ chosen = { name = "16:9", role = "button" } }, { chosen = { name = "720p", role = "button" } }] },
+    { check = "S12.269", expect = [{ field = { name = "Bitrate (Mbps)", role = "edit" }, is = "6" }] },
+]
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “A year of silence”"
+type = "A year of silence"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "A year of silence" },
+    { shows = { name = "A year of silence", role = "text" } },
+]
+
+[[journey.step]]
+do = "Open “A year of silence”"
+click = { name = "A year of silence", role = "text" }
+until = [
+    { hides = { name = "Search or go to…", role = "edit" } },
+    { shows = { starts = "Edit · ", pt = "Edição · ", role = "tabitem" } },
+]
+
+[[journey.step]]
+do = "Open its Render"
+click = { starts = "Render · ", pt = "Render · ", role = "tabitem" }
+within = 60
+until = [
+    { chosen = { starts = "Render · ", pt = "Render · ", role = "tabitem" } },
+    { shows = { name = "Check again", role = "button" } },
+]
+
+[[journey.step]]
+do = "Roll to its settings"
+only_the_picture = "the page rolls"
+wheel = { over = { role = "window", at = [0.6, 0.7] }, notches = -12 }
+evidence = [{ check = "S12.270", expect = [{ chosen = { starts = "Default (9:16)", pt = "Padrão (9:16)", role = "button" } }] }]
+
+[[journey.step]]
+do = "Open Channels and accounts"
+click = { name = "Channels and accounts", role = "tabitem" }
+until = [{ shows = { name = "Accounts", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open Accounts"
+click = { name = "Accounts", role = "tabitem" }
+until = [{ hides = { name = "New channel", role = "button" } }]
+
+[[journey.step]]
+do = "Pick Space Archives"
+click = { name = "Space Archives", role = "listitem" }
+until = [{ chosen = { name = "Space Archives", role = "listitem" } }]
+evidence = [{ check = "S12.270" }]
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “The signal from a dead”"
+type = "The signal from a dead"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "The signal from a dead" },
+    { shows = { name = "The signal from a dead probe", role = "text" } },
+]
+
+[[journey.step]]
+do = "Open “The signal from a dead probe”"
+click = { name = "The signal from a dead probe", role = "text" }
+until = [
+    { hides = { name = "Search or go to…", role = "edit" } },
+    { shows = { starts = "Edit · ", pt = "Edição · ", role = "tabitem" } },
+]
+
+[[journey.step]]
+do = "Wait for its check"
+within = 60
+until = [{ shows = { name = "Check again", role = "button" } }]
+
+[[journey.step]]
+do = "Put the defaults back"
+click = { name = "Restore defaults", role = "button" }
+until = [{ off = { name = "Restore defaults", role = "button" } }]
+evidence = [{ check = "S12.269", expect = [{ chosen = { starts = "Default (9:16)", pt = "Padrão (9:16)", role = "button" } }] }]
+
+[[journey]]
+id = "settings-folder"
+about = "Shows the file in its folder"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “Ahead with no account”"
+type = "Ahead with no account"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "Ahead with no account" },
+    { shows = { name = "Ahead with no account", role = "text" } },
+]
+
+[[journey.step]]
+do = "Open “Ahead with no account”"
+click = { name = "Ahead with no account", role = "text" }
+until = [
+    { hides = { name = "Search or go to…", role = "edit" } },
+    { shows = { starts = "Edit · ", pt = "Edição · ", role = "tabitem" } },
+]
+
+[[journey.step]]
+do = "Open its Render"
+click = { starts = "Render · ", pt = "Render · ", role = "tabitem" }
+within = 60
+until = [
+    { chosen = { starts = "Render · ", pt = "Render · ", role = "tabitem" } },
+    { shows = { name = "Check again", role = "button" } },
+]
+
+[[journey.step]]
+do = "Show it in its folder"
+only_the_picture = "Explorer opens"
+click = { name = "Show in folder", role = "button" }
+
+[[journey.step]]
+do = "Let it play for 3 s"
+harness = ["wait", "3"]
+evidence = [
+    { check = "S12.265", screen = true },
+    { check = "S9.05", screen = true },
+]

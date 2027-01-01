@@ -48,7 +48,7 @@ At most one action, then what it brings about:
 | `places` | Keys by where they are on the keyboard (scan codes: `["27", "shift+28", "altgr+03"]`), for a layout. |
 | `drag = { from, to }` or `{ from, by = [x, y] }` | `holding = "alt"` (or `ctrl`, `shift`) keeps a key down all along; `rest = 1.5` keeps the pointer where it got to for so many seconds before it lets go, for a `video` of what a drag shows. |
 | `wheel = { over, notches }` | Down when negative. A target out of sight is rolled into view by itself. |
-| `choose_file` | Answers Windows' own file window with a path. |
+| `choose_file` | Answers Windows' own file window with a path, or with several, one a line. |
 | `resize = [w, h]` | |
 | `bardo` | `open`, `close` (its close button) or `kill` (a power cut). With `until`, `close` waits for Bardo's question; the step that answers it waits for `{ closed = true }`. |
 | `harness` | A `bardo-e2e` command, with Bardo closed; `file`, `disk`, `measure` and `wait` (below) also beside an open one. |

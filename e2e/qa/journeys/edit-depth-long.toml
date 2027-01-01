@@ -40,6 +40,7 @@ until = [
 [[journey.step]]
 do = "Pick scene 2"
 click = { name = "Scene 2", role = "radiobutton" }
+within = 40
 until = [{ chosen = { name = "Scene 2", role = "radiobutton" } }]
 
 [[journey.step]]
@@ -67,4 +68,62 @@ until = [
 ]
 evidence = [
     { check = "Q480.03", expect = [{ query = "SELECT state FROM job WHERE kind='still_depth' AND video_title='Forty minutes with the antennas' ORDER BY rowid DESC LIMIT 1", is = "cancelled" }] },
+]
+
+[[journey.step]]
+do = "Put Jobs away"
+click = { name = "No jobs in progress", role = "button" }
+until = [{ hides = { name = "Retry", role = "button" } }]
+
+[[journey.step]]
+do = "Roll to the last scenes"
+only_the_picture = "the last scenes are in sight"
+wheel = { over = { name = "Scene 5", role = "radiobutton" }, notches = -400 }
+
+[[journey.step]]
+do = "Pick scene 180"
+click = { name = "Scene 180", role = "radiobutton" }
+until = [{ chosen = { name = "Scene 180", role = "radiobutton" } }]
+
+[[journey.step]]
+do = "Roll to what its depth says"
+only_the_picture = "what the switch says shows"
+wheel = { over = { name = "With depth", above = { name = "Show them", role = "button" }, role = "button" }, notches = -2 }
+evidence = [{ check = "Q480.03", expect = [{ shows = { name = "Try again", role = "button" } }] }]
+
+[[journey.step]]
+do = "Try again"
+click = { name = "Try again", above = { name = "Show them", role = "button" }, role = "button" }
+until = [
+    { shows = { starts = "Depth of stills: ", pt = "Profundidade das imagens: ", role = "button" } },
+    { query = "SELECT state FROM job WHERE kind='still_depth' AND video_title='Forty minutes with the antennas' ORDER BY rowid DESC LIMIT 1", is = "running" },
+]
+evidence = [
+    { check = "Q480.03", expect = [{ query = "SELECT state FROM job WHERE kind='still_depth' AND video_title='Forty minutes with the antennas' ORDER BY rowid DESC LIMIT 1", is = "running" }] },
+]
+
+[[journey.step]]
+do = "Close Bardo while it runs"
+bardo = "close"
+until = [{ closed = true }]
+
+[[journey.step]]
+do = "Open Bardo"
+bardo = "open"
+until = [{ shows = { name = "Overview", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open Jobs"
+click = { name = "Jobs", role = "tabitem" }
+until = [{ shows = { name = "Tour this panel", role = "button" } }]
+evidence = [{ check = "Q480.03" }]
+
+[[journey.step]]
+do = "Wait for the rest"
+within = 120
+until = [
+    { query = "SELECT state FROM job WHERE kind='still_depth' AND video_title='Forty minutes with the antennas' ORDER BY rowid DESC LIMIT 1", is = "done" },
+]
+evidence = [
+    { check = "Q480.03", expect = [{ query = "SELECT state FROM job WHERE kind='still_depth' AND video_title='Forty minutes with the antennas' ORDER BY rowid DESC LIMIT 1", is = "done" }] },
 ]

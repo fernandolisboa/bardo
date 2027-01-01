@@ -7,6 +7,7 @@
 //! flashes and claps together at every full second.
 
 use super::*;
+use bardo_app::LooseVideoDraft;
 use bardo_domain::{
     ConnectedIdentity, ConnectionStatus, NetworkConnection, NetworkConnectionRepository,
     PostRetention, RetentionCurve, RetentionPoint, Share,
@@ -76,6 +77,7 @@ pub fn stage(bardo: &mut Bardo, paths: &DataPaths, name: &str) -> anyhow::Result
         "depth" => stage.depth(),
         "excerpts" => stage.excerpts(),
         "map" => stage.map(),
+        "films" => stage.films(),
         "sync" => stage.sync(),
         "walker" => stage.walker(),
         "camera" => stage.camera(),
@@ -793,6 +795,89 @@ impl Stage<'_> {
         Ok(json!({ "files": 3 }))
     }
 
+    /// Files to import: two large films, a picture whose name has quotes,
+    /// brackets and a percent sign, an interlaced film, one whose pixels are
+    /// not square, and a photo.
+    fn films(&mut self) -> anyhow::Result<Value> {
+        let dir = self.scratch("films")?;
+        let [picture, sound] = flash_and_clap(20, "1280x720", 30);
+        for name in ["Big reel A.mp4", "Big reel B.mp4"] {
+            let file = dir.join(name);
+            self.make(
+                &[&picture, &sound],
+                &[
+                    "-pix_fmt",
+                    "yuv420p",
+                    "-c:v",
+                    "libopenh264",
+                    "-b:v",
+                    "2500k",
+                    "-c:a",
+                    "aac",
+                    "-shortest",
+                ],
+                &file,
+            )?;
+            // A box no player reads, for the weight of an hour of film.
+            let padding: u32 = 300 << 20;
+            let mut film = std::fs::OpenOptions::new().append(true).open(&file)?;
+            std::io::Write::write_all(&mut film, &padding.to_be_bytes())?;
+            std::io::Write::write_all(&mut film, b"free")?;
+            let length = film.metadata()?.len();
+            film.set_len(length + u64::from(padding) - 8)?;
+        }
+        for (n, name) in [(5, "it's [test], 100%.png"), (6, "The dish at Arecibo.jpg")] {
+            let still = still(n, "1280x720");
+            self.make(&[&still], &["-frames:v", "1"], &dir.join(name))?;
+        }
+        let [picture, sound] = flash_and_clap(5, "1280x720", 30);
+        self.make(
+            &[&picture, &sound],
+            &[
+                "-pix_fmt",
+                "yuv420p",
+                "-c:v",
+                "libopenh264",
+                "-b:v",
+                "2500k",
+                "-c:a",
+                "aac",
+                "-shortest",
+            ],
+            &dir.join("it's [test], 100%.mp4"),
+        )?;
+        // Fifty fields a second, two in each frame: what moves is combed.
+        self.make(
+            &["testsrc2=s=1920x1080:r=50:d=6,\
+               drawbox=x='mod(t*600,1700)':y=400:w=300:h=300:color=white@1:t=fill,\
+               separatefields,select='not(mod(n,4))+not(mod(n-3,4))',setpts=N/50/TB,\
+               weave=first_field=top,setfield=tff"],
+            &[
+                "-pix_fmt",
+                "yuv420p",
+                "-c:v",
+                "mpeg2video",
+                "-flags",
+                "+ildct+ilme",
+                "-b:v",
+                "12M",
+                "-r",
+                "25",
+            ],
+            &dir.join("Old tape 1080i.mpg"),
+        )?;
+        // The white square is a square only when the pixels are widened.
+        self.make(
+            &["testsrc2=s=1440x1080:r=25:d=6,\
+               drawbox=x=608:y=390:w=225:h=300:color=white@1:t=fill,setsar=4/3"],
+            &["-pix_fmt", "yuv420p", "-c:v", "mpeg2video", "-b:v", "12M"],
+            &dir.join("Camcorder 1440.mpg"),
+        )?;
+        self.leave(&dir)?;
+        std::fs::remove_dir_all(&dir)?;
+        Ok(json!({ "files": 6 }))
+    }
+
     /// Leaves the films as the person keeps them, in `{projects}/Films`, for
     /// a journey that picks one in Windows' own window.
     fn leave(&self, films: &Path) -> anyhow::Result<()> {
@@ -1324,8 +1409,10 @@ impl Stage<'_> {
         Ok(Value::Object(made))
     }
 
-    /// A Short whose idea has a first line, and a long video with none:
-    /// neither was ever opened in the editor.
+    /// Videos never opened in the editor: a Short whose idea has a first
+    /// line, a long video with none, a Short whose first scene is a title,
+    /// one with a long line in capitals and a film with a long credit, and a
+    /// loose video.
     fn opening(&mut self) -> anyhow::Result<Value> {
         let mut made = serde_json::Map::new();
         for (title, hook, format) in [
@@ -1335,6 +1422,16 @@ impl Stage<'_> {
                 VideoFormat::Short,
             ),
             ("How long a signal lasts", "", VideoFormat::Long),
+            (
+                "A year of silence",
+                "Nobody heard it for a year",
+                VideoFormat::Short,
+            ),
+            (
+                "The reel in the archive",
+                "THE SPACE AGENCY KEPT THIS REEL IN A BOX FOR FORTY YEARS AND NOBODY EVER ASKED TO WATCH IT",
+                VideoFormat::Short,
+            ),
         ] {
             let idea = ThemeIdea::opening_with(title, "", hook).valid()?;
             let theme = Theme::suggested(
@@ -1355,15 +1452,75 @@ impl Stage<'_> {
                 .bardo
                 .set_project_format(video.id, Some(format))
                 .map_err(|error| anyhow!("{title}: {error:?}"))?;
-            let said: Vec<(String, u64)> = SENTENCES[..3]
-                .iter()
-                .map(|line| ((*line).to_owned(), 4_000))
-                .collect();
-            let narration = self.narrate(&video, &said)?;
-            self.plan(&video, &narration, each_sentence(3), |_| Shows::Still)?;
+            self.three_stills(&video)?;
             made.insert(title.into(), json!(video.id.to_string()));
         }
+        let loose = self
+            .bardo
+            .start_loose_video(LooseVideoDraft {
+                title: "A signal of nobody's".into(),
+                angle: String::new(),
+                copy_from: Some(self.space.id),
+            })
+            .map_err(|error| anyhow!("the loose video: {error}"))?;
+        self.three_stills(&loose)?;
+        // Its first scene has words of its own.
+        let silence = self.video("A year of silence")?;
+        self.composed(
+            &silence,
+            0,
+            json!({
+                "format": 1, "design": "title", "title": "A year of silence",
+                "subtitle": "and then a voice",
+            }),
+        )?;
+        // A film whose credit takes two rows on the screen.
+        let reel = self.video("The reel in the archive")?;
+        let dir = self.scratch("opening")?;
+        let film = dir.join("Forty years in a box.mp4");
+        let [picture, _] = flash_and_clap(6, "1280x720", 30);
+        self.make(
+            &[&picture],
+            &[
+                "-pix_fmt",
+                "yuv420p",
+                "-c:v",
+                "libopenh264",
+                "-b:v",
+                "2500k",
+            ],
+            &film,
+        )?;
+        self.bardo
+            .declared_import(reel.id)
+            .map_err(|error| anyhow!("the declared imports: {error:?}"))?
+            .run(
+                &film,
+                &DeclarationDraft {
+                    basis: BasisKind::Permission,
+                    detail: "The archive".into(),
+                    credit_line: "Footage: The National Archive of Early Space Flight, \
+                                  Collection of the Far Antennas, Reel 1968-114, restored in 2021"
+                        .into(),
+                    notice: String::new(),
+                    confirmed: true,
+                },
+            )
+            .map_err(|error| anyhow!("{}: {error:?}", film.display()))?;
+        std::fs::remove_dir_all(&dir)?;
         Ok(Value::Object(made))
+    }
+
+    /// `video` narrated in three sentences of four seconds, with a still
+    /// for each and no cut yet.
+    fn three_stills(&self, video: &VideoProject) -> anyhow::Result<()> {
+        let said: Vec<(String, u64)> = SENTENCES[..3]
+            .iter()
+            .map(|line| ((*line).to_owned(), 4_000))
+            .collect();
+        let narration = self.narrate(video, &said)?;
+        self.plan(video, &narration, each_sentence(3), |_| Shows::Still)?;
+        Ok(())
     }
 }
 

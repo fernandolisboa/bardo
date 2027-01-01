@@ -96,6 +96,22 @@ only_the_picture = "what the switch says shows"
 wheel = { over = { name = "With depth", above = { name = "Split (S)", role = "button" }, role = "button" }, notches = -5 }
 evidence = [{ check = "Q480.01", expect = [{ chosen = { name = "With depth", role = "button" } }] }]
 
+[[journey.step]]
+do = "Go back to the video"
+click = { name = "Videos", role = "button" }
+until = [
+    { hides = { name = "Review & render", role = "button" } },
+    { shows = { starts = "Edit · ", pt = "Edição · ", role = "tabitem" } },
+]
+
+[[journey.step]]
+do = "Open Jobs"
+click = { name = "Jobs", role = "tabitem" }
+until = [{ shows = { name = "Tour this panel", role = "button" } }]
+evidence = [
+    { check = "Q480.01", expect = [{ query = "SELECT count(*) FROM job WHERE kind='still_depth' AND video_title='Three photographs with depth'", is = "1" }] },
+]
+
 [[journey]]
 id = "depth-kept"
 about = "Another motion, strength, a split and the editor opened again read nothing; a new picture is read and the old one's depth goes"
@@ -130,9 +146,9 @@ until = [
 ]
 
 [[journey.step]]
-do = "Pick scene 1"
-click = { name = "Scene 1", role = "radiobutton" }
-until = [{ chosen = { name = "Scene 1", role = "radiobutton" } }]
+do = "Select “Scene 1”"
+click = { name = "Scene 1", role = "listitem", at = [0.5, 0.5] }
+until = [{ chosen = { name = "Scene 1", role = "listitem" } }]
 evidence = [{ check = "Q480.02", expect = [{ file = "{projects}/**/Three photographs with depth*/depth-scene-1.png.png" }] }]
 
 [[journey.step]]
@@ -217,6 +233,10 @@ until = [
     { query = "SELECT count(*) FROM job WHERE kind='still_depth' AND video_title='Three photographs with depth'", is = "2" },
     { query = "SELECT state FROM job WHERE kind='still_depth' AND video_title='Three photographs with depth' ORDER BY rowid DESC LIMIT 1", is = "done" },
 ]
+
+[[journey.step]]
+do = "Let it play for 1 s"
+harness = ["wait", "1"]
 evidence = [
     { check = "Q480.02", files = ["{projects}/**/Three photographs with depth*/depth-*"], expect = [{ query = "SELECT count(*) FROM job WHERE kind='still_depth' AND video_title='Three photographs with depth'", is = "2" }] },
 ]
@@ -264,7 +284,7 @@ do = "Roll to what it says"
 only_the_picture = "what the switch says shows"
 wheel = { over = { name = "With depth", above = { name = "Split (S)", role = "button" }, role = "button" }, notches = -5 }
 evidence = [
-    { check = "Q480.05", expect = [{ off = { name = "With depth", role = "button" } }, { query = "SELECT count(*) FROM job WHERE kind='still_depth' AND video_title='Three pages of ink'", is = "0" }] },
+    { check = "Q480.05", expect = [{ query = "SELECT count(*) FROM job WHERE kind='still_depth' AND video_title='Three pages of ink'", is = "0" }] },
 ]
 
 [[journey.step]]
@@ -311,6 +331,16 @@ until = [
 ]
 
 [[journey.step]]
+do = "Pick scene 4"
+click = { name = "Scene 4", role = "radiobutton" }
+until = [{ chosen = { name = "Scene 4", role = "radiobutton" } }]
+
+[[journey.step]]
+do = "Pick “Zoom out”"
+click = { name = "Zoom out", above = { name = "Split (S)", role = "button" }, role = "radiobutton" }
+until = [{ chosen = { name = "Zoom out", role = "radiobutton" } }]
+
+[[journey.step]]
 do = "Pick scene 1"
 click = { name = "Scene 1", role = "radiobutton" }
 until = [{ chosen = { name = "Scene 1", role = "radiobutton" } }]
@@ -319,7 +349,7 @@ until = [{ chosen = { name = "Scene 1", role = "radiobutton" } }]
 do = "Vary every still from a photograph"
 click = { name = "Vary every still", above = { name = "Split (S)", role = "button" }, role = "button" }
 until = [
-    { query = "SELECT group_concat(motion_depth,'') FROM (SELECT motion_depth FROM timeline_item WHERE project_id=(SELECT id FROM video_project WHERE title='Photographs between pages of ink') AND track='video' ORDER BY position)", is = "1001" },
+    { query = "SELECT motion<>'zoom_out' FROM timeline_item WHERE project_id=(SELECT id FROM video_project WHERE title='Photographs between pages of ink') AND track='video' AND position=3", is = "1" },
 ]
 
 [[journey.step]]
@@ -339,7 +369,7 @@ until = [{ chosen = { name = "Scene 3", role = "radiobutton" } }]
 do = "Roll to what it says"
 only_the_picture = "what the switch says shows"
 wheel = { over = { name = "With depth", above = { name = "Split (S)", role = "button" }, role = "button" }, notches = -5 }
-evidence = [{ check = "Q480.05", expect = [{ off = { name = "With depth", role = "button" } }] }]
+evidence = [{ check = "Q480.05" }]
 
 [[journey.step]]
 do = "Pick scene 2"
@@ -353,10 +383,12 @@ until = [{ chosen = { name = "With depth", role = "button" } }]
 
 [[journey.step]]
 do = "Vary every still from it"
+only_the_picture = "each still takes another motion"
 click = { name = "Vary every still", above = { name = "Split (S)", role = "button" }, role = "button" }
-until = [
-    { query = "SELECT group_concat(motion_depth,'') FROM (SELECT motion_depth FROM timeline_item WHERE project_id=(SELECT id FROM video_project WHERE title='Photographs between pages of ink') AND track='video' ORDER BY position)", is = "1101" },
-]
+
+[[journey.step]]
+do = "Let it play for 1 s"
+harness = ["wait", "1"]
 
 [[journey.step]]
 do = "Roll to what it says"

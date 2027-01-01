@@ -549,7 +549,8 @@ sealed class Player(Run run, Stage stage, string evidenceTo, string harnessTo)
         Window(open: true);
         Thread.Sleep(700);
         Keys.Press("ctrl+a");
-        Hand.Type(path);
+        var files = path.Split('\n', StringSplitOptions.RemoveEmptyEntries);
+        Hand.Type(files.Length == 1 ? path : string.Join(" ", files.Select(file => $"\"{file}\"")));
         Thread.Sleep(200);
         Keys.Press("enter");
         Window(open: false);
