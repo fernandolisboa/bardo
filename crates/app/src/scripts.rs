@@ -447,6 +447,7 @@ impl ScriptHandler {
             },
             project,
         );
+        let writer = crate::text_choice::provider_name(generated.provider);
         let now = SystemTime::now();
         let generation = Generation {
             id: GenerationId::new(),
@@ -465,7 +466,7 @@ impl ScriptHandler {
         let generated = GeneratedScript::new(generation).map_err(|error| {
             JobFailure::new(
                 JobFailureKind::UnexpectedAnswer,
-                format!("Claude: the script is not usable ({error:?})"),
+                format!("{writer}: the script is not usable ({error:?})"),
             )
         })?;
 
@@ -1951,6 +1952,7 @@ mod tests {
                 costs: Arc::clone(&first.db) as _,
                 themes: Arc::clone(&first.db) as _,
                 in_flight: std::sync::Arc::default(),
+                spent: std::sync::Arc::default(),
                 route: Default::default(),
             },
         };

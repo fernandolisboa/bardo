@@ -1,0 +1,234 @@
+about = "The numbers of Settings › Checks: typed, held to their ends, kept"
+seed = "showcase"
+window = { width = 1260, height = 780 }
+prepare = [["save-keys"]]
+every_look = false
+
+[[journey]]
+id = "settings-checks-numbers"
+about = "Types each number, past its ends and back"
+
+[[journey.step]]
+do = "Open Settings"
+click = { name = "Settings", nth = 1, role = "tabitem" }
+until = [{ chosen = { name = "Settings", nth = 1, role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open Checks"
+click = { name = "Checks", pt = "Checagens", role = "listitem" }
+until = [{ chosen = { name = "Checks", pt = "Checagens", role = "listitem" } }, { shows = { name = "Reuse notice", role = "group" } }, { shows = { name = "Excerpts", role = "group" } }, { shows = { name = "Variety notice", role = "group" } }, { shows = { name = "Pacing check", role = "group" } }]
+evidence = [
+    { check = "Q878.01", expect = [{ shows = { name = "Reuse notice", role = "group" } }, { shows = { name = "Excerpts", role = "group" } }, { shows = { name = "Variety notice", role = "group" } }, { shows = { name = "Pacing check", role = "group" } }] },
+]
+
+[[journey.step]]
+do = "Write 300 in the reuse notice"
+fill = { field = { name = "Notice above", nth = 1, role = "edit" }, text = "300" }
+only_the_picture = "the number typed is in the field"
+
+[[journey.step]]
+do = "Save it with Enter"
+press = "enter"
+until = [{ query = "SELECT reuse_threshold FROM user_profile", is = "90" }]
+evidence = [{ check = "Q878.01" }, { check = "S12.762" }, { check = "S12.751" }]
+
+[[journey.step]]
+do = "Write 42 in the reuse notice"
+fill = { field = { name = "Notice above", nth = 1, role = "edit" }, text = "42" }
+only_the_picture = "the number typed is in the field"
+
+[[journey.step]]
+do = "Leave the field"
+press = "tab"
+until = [{ query = "SELECT reuse_threshold FROM user_profile", is = "40" }]
+evidence = [{ check = "Q878.01" }]
+
+[[journey.step]]
+do = "Write a word in the reuse notice"
+fill = { field = { name = "Notice above", nth = 1, role = "edit" }, text = "many" }
+only_the_picture = "the word is in the field"
+
+[[journey.step]]
+do = "Save it with Enter"
+press = "enter"
+only_the_picture = "the saved number is back in the field"
+evidence = [{ check = "Q878.01" }]
+
+[[journey.step]]
+do = "Empty the excerpts' length"
+fill = { field = { name = "Say when one is longer than", role = "edit" }, text = "" }
+only_the_picture = "the field is blank"
+
+[[journey.step]]
+do = "Save it with Enter"
+press = "enter"
+until = [{ query = "SELECT coalesce(excerpt_length, 'none') FROM user_profile", is = "none" }]
+evidence = [{ check = "Q878.01" }, { check = "Q479.09" }]
+
+[[journey.step]]
+do = "Write 999 in the excerpts' length"
+fill = { field = { name = "Say when one is longer than", role = "edit" }, text = "999" }
+only_the_picture = "the number typed is in the field"
+
+[[journey.step]]
+do = "Save it with Enter"
+press = "enter"
+until = [{ query = "SELECT excerpt_length FROM user_profile", is = "120" }]
+evidence = [{ check = "Q479.09" }]
+
+[[journey.step]]
+do = "Write 999 in the share of a file"
+fill = { field = { name = "Say when a file is shown for more than", role = "edit" }, text = "999" }
+only_the_picture = "the number typed is in the field"
+
+[[journey.step]]
+do = "Save it with Enter"
+press = "enter"
+until = [{ query = "SELECT excerpt_share FROM user_profile", is = "50" }]
+evidence = [{ check = "Q479.09" }]
+
+[[journey.step]]
+do = "Empty the share of a file"
+fill = { field = { name = "Say when a file is shown for more than", role = "edit" }, text = "" }
+only_the_picture = "the field is blank"
+
+[[journey.step]]
+do = "Save it with Enter"
+press = "enter"
+until = [{ query = "SELECT coalesce(excerpt_share, 'none') FROM user_profile", is = "none" }]
+evidence = [{ check = "Q479.09" }]
+
+[[journey.step]]
+do = "Write 5000 in the commentary's share"
+fill = { field = { name = "Say when commentary is under this share of the excerpts' time", role = "edit" }, text = "5000" }
+only_the_picture = "the number typed is in the field"
+
+[[journey.step]]
+do = "Save it with Enter"
+press = "enter"
+until = [{ query = "SELECT excerpt_commentary FROM user_profile", is = "300" }]
+evidence = [{ check = "Q479.09" }]
+
+[[journey.step]]
+do = "Write 10 in the variety notice"
+fill = { field = { name = "Notice above", nth = 2, role = "edit" }, text = "10" }
+only_the_picture = "the number typed is in the field"
+
+[[journey.step]]
+do = "Save it with Enter"
+press = "enter"
+until = [{ query = "SELECT variety_threshold FROM user_profile", is = "50" }]
+evidence = [{ check = "Q476.06" }]
+
+[[journey.step]]
+do = "Write 100 in the variety notice"
+fill = { field = { name = "Notice above", nth = 2, role = "edit" }, text = "100" }
+only_the_picture = "the number typed is in the field"
+
+[[journey.step]]
+do = "Save it with Enter"
+press = "enter"
+until = [{ query = "SELECT variety_threshold FROM user_profile", is = "90" }]
+evidence = [{ check = "Q476.06" }]
+
+[[journey.step]]
+do = "Write 1 in how many videos it compares"
+fill = { field = { name = "Compared with", role = "edit" }, text = "1" }
+only_the_picture = "the number typed is in the field"
+
+[[journey.step]]
+do = "Save it with Enter"
+press = "enter"
+until = [{ query = "SELECT variety_look_back FROM user_profile", is = "3" }]
+evidence = [{ check = "Q476.06" }]
+
+[[journey.step]]
+do = "Write 50 in how many videos it compares"
+fill = { field = { name = "Compared with", role = "edit" }, text = "50" }
+only_the_picture = "the number typed is in the field"
+
+[[journey.step]]
+do = "Save it with Enter"
+press = "enter"
+until = [{ query = "SELECT variety_look_back FROM user_profile", is = "10" }]
+evidence = [{ check = "Q476.06" }]
+
+[[journey.step]]
+do = "Write 1 in a Short's limit"
+fill = { field = { name = "In a Short, list above", role = "edit" }, text = "1" }
+only_the_picture = "the number typed is in the field"
+
+[[journey.step]]
+do = "Save it with Enter"
+press = "enter"
+until = [{ query = "SELECT still_limit_short FROM user_profile", is = "2" }]
+evidence = [{ check = "Q475.07" }]
+
+[[journey.step]]
+do = "Write 99 in a Short's limit"
+fill = { field = { name = "In a Short, list above", role = "edit" }, text = "99" }
+only_the_picture = "the number typed is in the field"
+
+[[journey.step]]
+do = "Save it with Enter"
+press = "enter"
+until = [{ query = "SELECT still_limit_short FROM user_profile", is = "30" }]
+evidence = [{ check = "Q475.07" }]
+
+[[journey.step]]
+do = "Write 99 in a long video's limit"
+fill = { field = { name = "In a long video, list above", role = "edit" }, text = "99" }
+only_the_picture = "the number typed is in the field"
+
+[[journey.step]]
+do = "Save it with Enter"
+press = "enter"
+until = [{ query = "SELECT still_limit_long FROM user_profile", is = "30" }]
+evidence = [{ check = "Q475.07" }]
+
+[[journey.step]]
+do = "Write 1 in a long video's limit"
+fill = { field = { name = "In a long video, list above", role = "edit" }, text = "1" }
+only_the_picture = "the number typed is in the field"
+
+[[journey.step]]
+do = "Save it with Enter"
+press = "enter"
+until = [{ query = "SELECT still_limit_long FROM user_profile", is = "2" }]
+evidence = [{ check = "Q475.07" }]
+
+[[journey.step]]
+do = "Close Bardo"
+bardo = "close"
+
+[[journey.step]]
+do = "Open Bardo"
+bardo = "open"
+
+[[journey.step]]
+do = "Open Settings"
+click = { name = "Settings", nth = 1, role = "tabitem" }
+until = [{ chosen = { name = "Settings", nth = 1, role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open Checks"
+click = { name = "Checks", pt = "Checagens", role = "listitem" }
+until = [{ chosen = { name = "Checks", pt = "Checagens", role = "listitem" } }]
+evidence = [
+    { check = "Q878.01", expect = [{ query = "SELECT reuse_threshold FROM user_profile", is = "40" }, { query = "SELECT variety_look_back FROM user_profile", is = "10" }, { query = "SELECT still_limit_short FROM user_profile", is = "30" }, { query = "SELECT still_limit_long FROM user_profile", is = "2" }] },
+    { check = "Q475.07", expect = [{ query = "SELECT reuse_threshold FROM user_profile", is = "40" }, { query = "SELECT variety_look_back FROM user_profile", is = "10" }, { query = "SELECT still_limit_short FROM user_profile", is = "30" }, { query = "SELECT still_limit_long FROM user_profile", is = "2" }] },
+    { check = "Q476.06", expect = [{ query = "SELECT reuse_threshold FROM user_profile", is = "40" }, { query = "SELECT variety_look_back FROM user_profile", is = "10" }, { query = "SELECT still_limit_short FROM user_profile", is = "30" }, { query = "SELECT still_limit_long FROM user_profile", is = "2" }] },
+    { check = "Q479.09", expect = [{ query = "SELECT reuse_threshold FROM user_profile", is = "40" }, { query = "SELECT variety_look_back FROM user_profile", is = "10" }, { query = "SELECT still_limit_short FROM user_profile", is = "30" }, { query = "SELECT still_limit_long FROM user_profile", is = "2" }] },
+]
+
+[[journey.step]]
+do = "Show the rest of it"
+hover = { name = "In a long video, list above", role = "edit" }
+only_the_picture = "the page rolls"
+evidence = [{ check = "Q475.07" }, { check = "Q476.06" }, { check = "Q479.09" }]
+
+[[journey.step]]
+do = "Open Dossier"
+click = { name = "Dossier", role = "listitem" }
+until = [{ chosen = { name = "Dossier", role = "listitem" } }]
+evidence = [{ check = "Q878.01" }]

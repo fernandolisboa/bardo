@@ -1441,7 +1441,7 @@ fn read_written(answer: &SavedAnswer) -> Result<WrittenStyle, JobFailure> {
     WrittenStyle::read(&answer.text).map_err(|why| {
         JobFailure::new(
             JobFailureKind::UnexpectedAnswer,
-            format!("Claude: the style is not usable ({why})"),
+            format!("the style is not usable ({why})"),
         )
     })
 }

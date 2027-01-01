@@ -1,0 +1,176 @@
+about = "Keys of the app and of a project, each in its row"
+seed = "showcase"
+window = { width = 1260, height = 780 }
+prepare = [["set", "DELETE FROM project_key"]]
+
+[[journey]]
+id = "settings-app-keys"
+about = "Saves keys of the app, one row open at a time"
+
+[[journey.step]]
+do = "Open Settings"
+click = { name = "Settings", nth = 1, role = "tabitem" }
+until = [{ chosen = { name = "Settings", nth = 1, role = "tabitem" } }]
+evidence = [
+    { check = "Q906.04", expect = [{ shows = { name = "Add key: Claude" } }, { shows = { name = "Set up: Claude plan" } }] },
+]
+
+[[journey.step]]
+do = "Open OpenAI's row"
+click = { name = "Add key: OpenAI" }
+until = [{ shows = { name = "Close: OpenAI", role = "button" } }, { shows = { name = "sk-proj-…", role = "edit" } }]
+evidence = [{ check = "Q906.04" }]
+
+[[journey.step]]
+do = "Write a key where the caret is"
+type = "sk-proj-qa-openai-0000000000001234"
+only_the_picture = "the key is hidden by dots"
+evidence = [{ check = "Q906.04" }]
+
+[[journey.step]]
+do = "Save it"
+click = { name = "Save key" }
+until = [{ shows = { name = "Test key" } }, { shows = { name = "Replace key" } }]
+evidence = [
+    { check = "Q906.04", expect = [{ shows = { name = "Test key" } }, { hides = { name = "Save key" } }] },
+]
+
+[[journey.step]]
+do = "Open Gemini's row"
+click = { name = "Add key: Gemini" }
+until = [{ shows = { name = "Close: Gemini", role = "button" } }, { shows = { name = "Change: OpenAI" } }]
+evidence = [{ check = "Q906.04", expect = [{ hides = { name = "Test key" } }] }]
+
+[[journey.step]]
+do = "Close it with Esc"
+press = "escape"
+until = [{ shows = { name = "Add key: Gemini" } }, { hides = { name = "Close: Gemini", role = "button" } }]
+evidence = [{ check = "Q906.04", expect = [{ hides = { name = "Close: Gemini", role = "button" } }] }]
+
+[[journey]]
+id = "settings-project-keys"
+about = "Saves a key and a budget of the open project, and removes them"
+
+[[journey.step]]
+do = "Open Settings"
+click = { name = "Settings", nth = 1, role = "tabitem" }
+until = [{ chosen = { name = "Settings", nth = 1, role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open This project"
+click = { name = "This project", role = "listitem" }
+until = [{ chosen = { name = "This project", role = "listitem" } }]
+evidence = [{ check = "Q973.01", expect = [{ shows = { name = "Add key: Claude" } }] }]
+
+[[journey.step]]
+do = "Open OpenAI's row"
+click = { name = "Add key: OpenAI" }
+until = [{ shows = { name = "Close: OpenAI", role = "button" } }, { shows = { name = "sk-proj-…", role = "edit" } }]
+evidence = [{ check = "Q973.02" }]
+
+[[journey.step]]
+do = "Write a key where the caret is"
+type = "sk-proj-qa-own-0000000000005678"
+only_the_picture = "the key is hidden by dots"
+
+[[journey.step]]
+do = "Save it"
+click = { name = "Save key" }
+until = [{ shows = { name = "Set budget" } }, { query = "SELECT count(*) FROM project_key WHERE provider = 'openai'", is = "1" }]
+evidence = [{ check = "Q973.02", expect = [{ shows = { name = "Remove" } }] }]
+
+[[journey.step]]
+do = "List what the keychain holds"
+harness = ["machine", "keys", "{exports}/keys-saved.txt"]
+until = [{ file = "{exports}/keys-saved.txt", holds = "openai" }]
+evidence = [{ check = "Q973.02", files = ["{exports}/keys-saved.txt"] }]
+
+[[journey.step]]
+do = "Ask for a budget"
+click = { name = "Set budget" }
+until = [{ shows = { name = "Monthly budget for this key", role = "edit" } }]
+evidence = [{ check = "Q973.02" }]
+
+[[journey.step]]
+do = "Write it"
+type = "8"
+only_the_picture = "a number in the field"
+
+[[journey.step]]
+do = "Put it away with Esc"
+press = "escape"
+until = [{ hides = { name = "Monthly budget for this key", role = "edit" } }, { shows = { name = "Set budget" } }]
+evidence = [{ check = "Q973.02", expect = [{ shows = { name = "Close: OpenAI", role = "button" } }] }]
+
+[[journey.step]]
+do = "Ask for it again with the keyboard"
+press = "enter"
+until = [{ shows = { name = "Monthly budget for this key", role = "edit" } }]
+evidence = [{ check = "Q973.02" }]
+
+[[journey.step]]
+do = "Write it"
+type = "8"
+only_the_picture = "a number in the field"
+
+[[journey.step]]
+do = "Save it with Enter"
+press = "enter"
+until = [{ shows = { name = "Remove budget" } }, { hides = { name = "Monthly budget for this key", role = "edit" } }]
+evidence = [{ check = "Q973.02" }]
+
+[[journey.step]]
+do = "Open another row"
+click = { name = "Add key: Gemini" }
+until = [{ shows = { name = "Close: Gemini", role = "button" } }, { shows = { name = "Change: OpenAI" } }]
+evidence = [{ check = "Q973.02", expect = [{ hides = { name = "Remove budget" } }] }]
+
+[[journey.step]]
+do = "Open OpenAI's again"
+click = { name = "Change: OpenAI" }
+until = [{ shows = { name = "Close: OpenAI", role = "button" } }, { shows = { name = "Remove budget" } }]
+evidence = [{ check = "Q973.02" }]
+
+[[journey.step]]
+do = "Close it with Esc"
+press = "escape"
+until = [{ shows = { name = "Change: OpenAI" } }, { hides = { name = "Close: OpenAI", role = "button" } }]
+evidence = [{ check = "Q973.02" }]
+
+[[journey.step]]
+do = "Open it with the keyboard"
+press = "enter"
+until = [{ shows = { name = "Close: OpenAI", role = "button" } }]
+
+[[journey.step]]
+do = "Remove the budget"
+click = { name = "Remove budget" }
+until = [{ shows = { name = "Set budget" } }, { hides = { name = "Remove budget" } }]
+evidence = [{ check = "Q973.02" }]
+
+[[journey.step]]
+do = "Ask for a budget"
+press = "enter"
+until = [{ shows = { name = "Monthly budget for this key", role = "edit" } }]
+
+[[journey.step]]
+do = "Write it"
+type = "8"
+only_the_picture = "a number in the field"
+
+[[journey.step]]
+do = "Save it with Enter"
+press = "enter"
+until = [{ shows = { name = "Remove budget" } }]
+
+[[journey.step]]
+do = "Remove the key"
+click = { name = "Remove", role = "button" }
+until = [{ shows = { name = "Save key" } }, { hides = { name = "Remove budget" } }, { query = "SELECT count(*) FROM project_key WHERE provider = 'openai'", is = "0" }]
+evidence = [{ check = "Q973.02" }]
+
+[[journey.step]]
+do = "List what the keychain holds"
+harness = ["machine", "keys", "{exports}/keys-removed.txt"]
+until = [{ file = "{exports}/keys-removed.txt" }]
+evidence = [{ check = "Q973.02", files = ["{exports}/keys-removed.txt"] }]

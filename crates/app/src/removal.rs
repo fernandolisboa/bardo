@@ -775,6 +775,8 @@ impl Bardo {
     /// short id from now on. Amounts never change.
     pub fn forget_deleted_name(&self, id: Uuid) -> Result<(), AppError> {
         self.folder_book.removals.forget_name(self.profile.id, id)?;
+        // An open Jobs panel reads its rows again, without the name.
+        self.jobs.renamed();
         Ok(())
     }
 
@@ -1457,7 +1459,9 @@ mod tests {
             Some("Space channel")
         );
 
+        let read = s.app.jobs_revision();
         s.app.forget_deleted_name(space.id.as_uuid()).unwrap();
+        assert!(s.app.jobs_revision() > read, "Jobs reads its rows again");
         let forgotten = s.app.costs(month).unwrap();
         assert_eq!(forgotten.total, before.total);
         let row = &forgotten.deleted_projects[0];

@@ -1,0 +1,164 @@
+about = "A bridge between two clips: refused, tried again, and cancelled while it is made"
+seed = "showcase"
+window = { width = 1260, height = 780 }
+prepare = [["save-keys"], ["set", "UPDATE video_project SET own_clip_provider = 'kling', own_clip_model = 'kling-3.0/720p' WHERE title = 'The probe that never came back'"], ["set", "UPDATE video_project SET spend_cap_micros = 900000000, spend_cap_kind = 'own'"]]
+cassettes = ["kling-clip-wrong-key:1", "kling-clip-waits-a:1"]
+every_look = false
+
+[[journey]]
+id = "jobs-bridge"
+about = "Asks for a bridge the provider refuses, tries again, cancels it in Jobs and discards it"
+
+[[journey.step]]
+do = "Open Videos"
+click = { name = "Videos", role = "tabitem" }
+until = [{ chosen = { name = "Videos", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open the video"
+click = { name = "The probe that never came back", role = "button" }
+until = [{ shows = { starts = "Clips · ", pt = "Clipes · ", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open the editor"
+click = { starts = "Edit · ", pt = "Edição · ", role = "tabitem" }
+until = [{ hides = { starts = "Clips · ", pt = "Clipes · ", role = "tabitem" } }]
+within = 30
+
+[[journey.step]]
+do = "Pick the clip after the cut"
+click = { name = "Scene 2", nth = 1, role = "listitem" }
+until = [{ chosen = { name = "Scene 2", nth = 1, role = "listitem" } }]
+
+[[journey.step]]
+do = "Make the timeline shorter"
+drag = { from = { name = "Drag to make the timeline taller or shorter. Double-click for its usual height. By keyboard: ↑, ↓ and Enter.", role = "button" }, by = [0, 140] }
+only_the_picture = "the panel over it grows"
+
+[[journey.step]]
+do = "Roll to the bridge"
+wheel = { over = { name = "Crossfade", role = "radiobutton" }, notches = -4 }
+only_the_picture = "the panel rolls"
+
+[[journey.step]]
+do = "Ask for a bridge over the cut"
+click = { name = "Smooth with AI", role = "button" }
+until = [{ shows = { starts = "Make bridge · about ", pt = "Fazer ponte · cerca de ", role = "button" } }]
+within = 20
+
+[[journey.step]]
+do = "Roll to its price"
+wheel = { over = { name = "Kling 3.0 Standard", role = "radiobutton" }, notches = -6 }
+only_the_picture = "the panel rolls"
+
+[[journey.step]]
+do = "Roll to the question"
+wheel = { over = { name = "Kling 3.0 Omni 720p", nth = 1, role = "radiobutton" }, notches = -4 }
+only_the_picture = "the panel rolls"
+
+[[journey.step]]
+do = "Make it: the provider refuses the key"
+click = { starts = "Make bridge · about ", pt = "Fazer ponte · cerca de ", role = "button" }
+until = [{ asked = "kling-clip-wrong-key" }, { query = "SELECT state FROM job WHERE kind = 'bridge_clip' ORDER BY rowid DESC LIMIT 1", is = "failed" }, { query = "SELECT COUNT(*) FROM cost_record WHERE job_id = (SELECT id FROM job WHERE kind = 'bridge_clip' ORDER BY rowid DESC LIMIT 1)", is = "0" }, { shows = { name = "Discard", role = "button" } }]
+within = 30
+
+[[journey.step]]
+do = "Read why it was not made"
+hover = { name = "Discard", role = "button" }
+only_the_picture = "it comes into view"
+evidence = [{ check = "S12.304" }]
+
+[[journey.step]]
+do = "Leave the editor"
+click = { name = "Videos", role = "button" }
+until = [{ shows = { starts = "Clips · ", pt = "Clipes · ", role = "tabitem" } }]
+within = 20
+
+[[journey.step]]
+do = "Open Costs"
+click = { name = "Costs", role = "tabitem" }
+until = [{ chosen = { name = "Costs", role = "tabitem" } }]
+evidence = [{ check = "S12.304" }]
+
+[[journey.step]]
+do = "Open Videos"
+click = { name = "Videos", role = "tabitem" }
+until = [{ chosen = { name = "Videos", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open the editor"
+click = { starts = "Edit · ", pt = "Edição · ", role = "tabitem" }
+until = [{ hides = { starts = "Clips · ", pt = "Clipes · ", role = "tabitem" } }]
+within = 30
+
+[[journey.step]]
+do = "Pick the clip after the cut"
+click = { name = "Scene 2", nth = 1, role = "listitem" }
+until = [{ chosen = { name = "Scene 2", nth = 1, role = "listitem" } }]
+
+[[journey.step]]
+do = "Roll to the bridge again"
+wheel = { over = { name = "Crossfade", role = "radiobutton" }, notches = -4 }
+only_the_picture = "the panel rolls"
+
+[[journey.step]]
+do = "Try again: a new request goes out"
+click = { name = "Try again", nth = 1, role = "button" }
+until = [{ asked = "kling-clip-waits-a" }, { query = "SELECT state FROM job WHERE kind = 'bridge_clip' ORDER BY rowid DESC LIMIT 1", is = "running" }, { query = "SELECT COUNT(*) FROM cost_record WHERE job_id = (SELECT id FROM job WHERE kind = 'bridge_clip' ORDER BY rowid DESC LIMIT 1)", is = "1" }, { hides = { name = "Discard", role = "button" } }]
+within = 30
+evidence = [{ check = "S12.303" }, { check = "S12.304" }]
+
+[[journey.step]]
+do = "Leave the editor"
+click = { name = "Videos", role = "button" }
+until = [{ shows = { starts = "Clips · ", pt = "Clipes · ", role = "tabitem" } }]
+within = 20
+
+[[journey.step]]
+do = "Open Jobs"
+click = { name = "Jobs", role = "tabitem" }
+until = [{ chosen = { name = "Jobs", role = "tabitem" } }, { query = "SELECT COUNT(*) FROM job WHERE state IN ('queued', 'running')", is = "1" }, { hides = { name = "Cancel", nth = 2, role = "button" } }, { shows = { name = "1 job in progress", role = "button" } }]
+within = 120
+
+[[journey.step]]
+do = "Cancel it: Bardo asks first"
+click = { name = "Cancel", nth = 1, role = "button" }
+until = [{ shows = { name = "Cancel the job", role = "button" } }]
+within = 20
+evidence = [{ check = "S12.303" }]
+
+[[journey.step]]
+do = "Cancel the job"
+click = { name = "Cancel the job", role = "button" }
+until = [{ hides = { name = "Cancel the job", role = "button" } }, { query = "SELECT state FROM job WHERE kind = 'bridge_clip' ORDER BY rowid DESC LIMIT 1", is = "cancelled" }]
+within = 30
+evidence = [{ check = "S12.303" }]
+
+[[journey.step]]
+do = "Open the editor"
+click = { starts = "Edit · ", pt = "Edição · ", role = "tabitem" }
+until = [{ hides = { starts = "Clips · ", pt = "Clipes · ", role = "tabitem" } }]
+within = 30
+
+[[journey.step]]
+do = "Pick the clip after the cut"
+click = { name = "Scene 2", nth = 1, role = "listitem" }
+until = [{ chosen = { name = "Scene 2", nth = 1, role = "listitem" } }]
+
+[[journey.step]]
+do = "Roll to the bridge again"
+wheel = { over = { name = "Crossfade", role = "radiobutton" }, notches = -4 }
+only_the_picture = "the panel rolls"
+
+[[journey.step]]
+do = "Discard the bridge"
+click = { name = "Discard", role = "button" }
+until = [{ hides = { name = "Discard", role = "button" } }, { shows = { name = "Smooth with AI", role = "button" } }, { query = "SELECT COUNT(*) FROM bridge", is = "0" }]
+within = 20
+evidence = [{ check = "S12.303" }]
+
+[[journey.step]]
+do = "List what is left in the video's folder"
+harness = ["machine", "look-in", "{exports}/left.txt", "{projects}/Archives/Videos"]
+until = [{ file = "{exports}/left.txt", holds = "scene-1.png" }]
+evidence = [{ check = "S12.303", files = ["{exports}/left.txt"] }]

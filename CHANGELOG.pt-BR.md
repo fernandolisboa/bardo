@@ -663,6 +663,23 @@ as versões anteriores estão só no `CHANGELOG.md`.
   ou ir para lista as ideias que você ainda não aprovou nem descartou, e
   escolher uma abre Ideias no cartão dela. Antes, o título não achava nada
   e o Enter abria a ajuda.
+- **Visão geral e Vídeos abrem na hora com uma biblioteca grande**
+  (#1039): o próximo passo de cada vídeo relia todos os custos do mês para
+  dizer quanto gastaria, e centenas de vídeos com milhares de custos
+  travavam a janela. Agora o mês é somado uma vez só, e de novo apenas
+  depois que algo é salvo.
+- **Compartilhar um item avisa que deu certo onde você está olhando**
+  (#1039): depois de **Tornar global**, o aviso de que o item está na
+  biblioteca global ficava no fim da página, fora de vista. Agora fica logo
+  abaixo do nome do item.
+- **A pergunta de apagar ou arquivar se libera sozinha** (#1039): feita
+  enquanto uma tarefa do projeto rodava, ela continuava bloqueada depois
+  que a tarefa acabava, até você fechar e perguntar de novo.
+- **Uma pasta de projeto que sumiu não é recriada em silêncio** (#1039):
+  com a pasta movida ou o disco desconectado, uma tarefa de um vídeo podia
+  criar outra no lugar antigo e salvar ali. Agora ela para e avisa.
+- **Esc fecha o menu de projetos depois de importar um pacote** (#1039): o
+  teclado ficava no formulário que tinha acabado de fechar.
 
 ### Tarefas
 
@@ -687,6 +704,17 @@ as versões anteriores estão só no `CHANGELOG.md`.
 - **Um modelo que falta não é mais culpa do ffmpeg** (#1019): quando o
   modelo que lê a profundidade das imagens, ou o rosto no visual de um
   narrador, falta ou não roda, a tarefa agora diz isso e o que fazer.
+- **Esquecer o nome de um projeto excluído chega ao painel Tarefas aberto**
+  (#1039): o nome saía de Custos, mas ficava nas linhas e no filtro do
+  painel até outra coisa mudar. Agora sai dos dois na hora. Em Custos, a
+  linha de um projeto excluído quebra, e o nome dele não é mais cortado
+  pela data.
+- **Uma tarefa que falhou diz qual provedor falhou** (#1039): com a OpenAI
+  ou o Gemini escrevendo, os detalhes de uma falha muitas vezes diziam
+  "Claude".
+- **Uma tarefa cancelada não mostra mais um custo que foi devolvido**
+  (#1039): quando o provedor cancelava os clipes, eles saíam de Custos, mas
+  a linha em Tarefas mantinha o valor.
 
 ### Configurações
 
@@ -727,6 +755,11 @@ as versões anteriores estão só no `CHANGELOG.md`.
   da configuração diz o que a sua escolha faz, a dica do nome diz o que
   ela é, e **Mais no guia** aparece uma vez ao lado do nome de cada grupo.
   Os temas ficam cinco por linha, ou três e dois com menos espaço.
+- **Dá para chegar ao último lugar de Configurações numa janela estreita**
+  (#1039): abaixo de 960 px, a lista de lugares passava do fim da janela
+  na altura do cabeçalho, e **Este projeto** ficava cortado ou fora de
+  alcance. Agora a lista termina junto com a janela, em todos os estilos
+  da interface.
 
 ### Modelos
 

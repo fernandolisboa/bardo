@@ -1123,6 +1123,11 @@ pub trait CostRepository: Send + Sync {
         to: SystemTime,
     ) -> Result<Vec<CostRecord>, RepositoryError>;
 
+    /// A mark that stays the same while nothing saved changes, whoever
+    /// writes, so what was added up from the records can be used again.
+    /// `None` when it cannot be told: then it is added up each time.
+    fn unchanged_since(&self) -> Option<(i64, u64)>;
+
     /// Every record of a video project, oldest first.
     fn project_costs(&self, project: VideoProjectId) -> Result<Vec<CostRecord>, RepositoryError>;
 
@@ -1175,6 +1180,10 @@ pub trait CostRepository: Send + Sync {
 impl<T: CostRepository + ?Sized> CostRepository for Arc<T> {
     fn job_costs(&self, owner: ProfileId) -> Result<HashMap<JobId, JobCost>, RepositoryError> {
         (**self).job_costs(owner)
+    }
+
+    fn unchanged_since(&self) -> Option<(i64, u64)> {
+        (**self).unchanged_since()
     }
 
     fn record_cost(&self, record: &CostRecord) -> Result<(), RepositoryError> {
