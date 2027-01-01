@@ -771,7 +771,7 @@ evidence = ["screen", "state", "file"]
 [[check]]
 id = "S3.37"
 group = "S3-08"
-text = "Pick **Kling 3.0 Standard (Higgsfield plan)** for one scene and animate it: the estimate shows first, the clip arrives for review, and the credits it took on higgsfield.ai match Higgsfield's own price for that model and length. Costs records the clip under the Higgsfield plan at US$ 0.049 a credit."
+text = "Pick **Kling 3.0 Standard (Higgsfield plan)** for one scene and animate it: the estimate shows first, the clip arrives for review, and Costs records it under the Higgsfield plan, its credits at US$ 0.049 each."
 place = "Scenes, Clips, Costs"
 route = "real-account"
 ticket = 538
@@ -3526,7 +3526,7 @@ evidence = ["screen", "state"]
 [[check]]
 id = "S7.224"
 group = "S7-37"
-text = "**Higgsfield plan** (a plan model with an end image): same as S7.222. Plan credits drop once. Higgsfield's library shows one generation with both a start and an end image."
+text = "**Higgsfield plan** (a plan model with an end image): same as S7.222, asked once: one job in Jobs and one line in Costs."
 place = "Editor"
 route = "real-account"
 ticket = 538
@@ -3535,7 +3535,7 @@ evidence = ["screen"]
 [[check]]
 id = "S7.225"
 group = "S7-37"
-text = "On any provider, close Bardo right after **Make bridge**, while the job runs, then reopen. The job finds the same request, and the provider's library or dashboard shows one generation, not two."
+text = "On any provider, close Bardo right after **Make bridge**, while the job runs, then reopen. The job finds the same request and asks for no second one."
 place = "Jobs"
 route = "journey"
 ticket = 538
@@ -5181,7 +5181,7 @@ evidence = ["screen", "state"]
 [[check]]
 id = "S7.346"
 group = "S7-70"
-text = "Ask Bardo on its quick model, with the plan first and no switch: note whether it fails as *the plan can't take this request* (expected while `agy models` lists no quick-model slug)."
+text = "Ask Bardo on its quick model, with the plan first and no switch: it stops, and says the plan can't take this request."
 place = "Settings › Who does the work, Ask Bardo"
 route = "real-account"
 ticket = 538

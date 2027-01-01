@@ -141,11 +141,6 @@ click = { name = "Highlights", role = "tabitem", nth = 2 }
 until = [{ chosen = { name = "Highlights", role = "tabitem", nth = 2 } }]
 
 [[journey.step]]
-do = "Keep its highlight"
-click = { name = "Keep", role = "button", nth = 1 }
-until = [{ shows = { starts = "Make 1 highlight", pt = "Criar 1 corte", role = "button" } }]
-
-[[journey.step]]
 do = "Open what it will be"
 click = { starts = "Make 1 highlight", pt = "Criar 1 corte", role = "button" }
 until = [{ shows = { name = "Save these options…", role = "button" } }]
@@ -255,11 +250,6 @@ click = { name = "Settings", nth = 1, role = "tabitem" }
 until = [{ chosen = { name = "Settings", nth = 1, role = "tabitem" } }]
 
 [[journey.step]]
-do = "Open Backup"
-click = { name = "Backup", role = "listitem" }
-until = [{ chosen = { name = "Backup", role = "listitem" } }]
-
-[[journey.step]]
 do = "Ask for a settings file to bring in"
 click = { name = "Import settings…", role = "button" }
 until = [{ window = "file" }]
@@ -291,11 +281,6 @@ evidence = [{ check = "Q711.07" }]
 do = "Go back to Highlights"
 click = { name = "Highlights", role = "tabitem", nth = 1 }
 until = [{ chosen = { name = "Highlights", role = "tabitem", nth = 1 } }]
-
-[[journey.step]]
-do = "Open what it will be again"
-click = { starts = "Make 1 highlight", pt = "Criar 1 corte", role = "button" }
-until = [{ shows = { name = "Save these options…", role = "button" } }]
 
 [[journey.step]]
 do = "Open the saved options again"
