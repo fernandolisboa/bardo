@@ -146,6 +146,11 @@ until = [
 evidence = [{ check = "Q792.01", expect = [{ asked = "claude-clips-five", times = 1 }] }]
 
 [[journey.step]]
+do = "The list of notes"
+only_the_picture = "the pointer leaves the panel"
+hover = { starts = "5 ·", role = "listitem" }
+
+[[journey.step]]
 do = "Pick scene 3"
 click = { starts = "3 ·", role = "listitem" }
 until = [{ chosen = { starts = "3 ·", role = "listitem" } }]

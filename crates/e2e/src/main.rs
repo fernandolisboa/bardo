@@ -31,6 +31,7 @@ mod capture;
 mod cassettes;
 #[cfg(test)]
 mod catalog;
+mod connected;
 mod journeys;
 mod look_at;
 mod manual;
@@ -51,7 +52,7 @@ const USAGE: &str = "usage: bardo-e2e <state | save-keys [but <provider>...] | s
                      | motion-guide-cpp | manual \
                      | cassettes <list | pack <out> <id>[:plays]... | check <folder>> \
                      | capture <plan | prices | rehearse | run | gate | merge> \
-                     | journeys <plan <out.json> <pass> <folder>... | report <folder>> \
+                     | connect <network> | journeys <plan <out.json> <pass> <folder>... | report <folder>> \
                      | look <theme> <style> <language> <size> | put <state>... \
                      | query <sql> | held | source-file <name> \
                      | add-source <name> <channel> <link> <author>>";
@@ -152,6 +153,7 @@ fn main() -> anyhow::Result<()> {
             save_keys(&mut bardo, left_out)?
         }
         ("save-app-credentials", []) => save_app_credentials(&mut bardo)?,
+        ("connect", [network]) => connected::connect(&mut bardo, network)?,
         ("seed-channel", []) => seed_channel(&bardo)?,
         ("export-settings", [file, password]) => export_settings(&bardo, file, password)?,
         ("import-settings", [file, password]) => import_settings(&mut bardo, file, password)?,

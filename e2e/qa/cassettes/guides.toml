@@ -185,7 +185,7 @@ host = "api.anthropic.com"
 path = "/v1/messages"
 answer = "e2e/qa/cassettes/answers/claude-said.json"
 media = { file = "e2e/qa/cassettes/texts/guide-closer.json", at = "/content/0/text" }
-wait_ms = 40000
+wait_ms = 22000
 many = true
 
 [[cassette.step]]

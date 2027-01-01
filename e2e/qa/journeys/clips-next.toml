@@ -55,7 +55,7 @@ until = [{ chosen = { starts = "Scenes", role = "tabitem" } }]
 [[journey.step]]
 do = "Come back"
 click = { starts = "Clips", role = "tabitem" }
-until = [{ chosen = { starts = "3 ·", role = "listitem" } }]
+until = [{ chosen = { starts = "Clips", role = "tabitem" } }]
 evidence = [{ check = "Q968.03", expect = [{ chosen = { starts = "3 ·", role = "listitem" } }] }]
 
 [[journey]]
@@ -63,8 +63,18 @@ id = "narrower"
 about = "The table gives up its columns as the window narrows, and keeps number, picture and narration."
 
 [[journey.step]]
+do = "Go somewhere else first"
+click = { name = "Guide", role = "tabitem" }
+until = [{ chosen = { name = "Guide", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Go to the Overview"
+click = { name = "Overview", role = "tabitem" }
+until = [{ shows = { name = "Open video", role = "button" } }]
+
+[[journey.step]]
 do = "Open the video"
-click = { name = "The probe that never came back", role = "button" }
+click = { name = "Open video", role = "button" }
 until = [{ shows = { starts = "Clips", pt = "Clipes", role = "tabitem" } }]
 
 [[journey.step]]

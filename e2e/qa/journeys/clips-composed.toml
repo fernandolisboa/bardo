@@ -1,0 +1,83 @@
+about = "Scenes that Bardo draws itself (#471): the clip played with its title on the word picked, and made again after its job was cancelled. Nothing is paid."
+seed = "showcase"
+window = { width = 1700, height = 960 }
+prepare = [["save-keys"], ["put", "scenes-to-compose"]]
+every_look = false
+cassettes = []
+
+[[journey]]
+id = "played"
+about = "The composed clip opens in the system's player, and its title enters on the word picked."
+
+[[journey.step]]
+do = "Open the video"
+click = { name = "The probe that never came back", role = "button" }
+until = [{ shows = { starts = "Clips", pt = "Clipes", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open Clips"
+click = { starts = "Clips", pt = "Clipes", role = "tabitem" }
+until = [{ shows = { starts = "1 ·", role = "listitem" } }]
+
+[[journey.step]]
+do = "Pick scene 5"
+click = { starts = "5 ·", role = "listitem" }
+until = [{ chosen = { starts = "5 ·", role = "listitem" } }]
+
+[[journey.step]]
+do = "Play it"
+only_the_picture = "the clip opens in the system's player"
+click = { name = "Play", role = "button" }
+evidence = [{ check = "S12.741", video = true, screen = true }]
+
+[[journey.step]]
+do = "Let it play"
+harness = ["wait", "6"]
+evidence = [{ check = "S12.741", video = true, screen = true }]
+
+[[journey]]
+id = "made-again"
+about = "The job that composes four scenes is cancelled, and *Compose now* makes them all."
+
+[[journey.step]]
+do = "Go somewhere else first"
+click = { name = "Guide", role = "tabitem" }
+until = [{ chosen = { name = "Guide", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Go to the Overview"
+click = { name = "Overview", role = "tabitem" }
+until = [{ shows = { name = "Open video", role = "button" } }]
+
+[[journey.step]]
+do = "Open the video"
+click = { name = "Open video", role = "button" }
+until = [{ shows = { starts = "Clips", pt = "Clipes", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open Clips"
+click = { starts = "Clips", pt = "Clipes", role = "tabitem" }
+until = [{ shows = { starts = "1 ·", role = "listitem" } }]
+
+[[journey.step]]
+do = "Open Jobs"
+click = { name = "Jobs", role = "tabitem" }
+until = [{ shows = { name = "Tour this panel", role = "button" } }]
+
+[[journey.step]]
+do = "Compose them"
+click = { starts = "Compose now", role = "button" }
+until = [{ query = "SELECT count(*) FROM job WHERE kind = 'scene_compositions'", is = "1" }]
+
+[[journey.step]]
+do = "Cancel it"
+click = { name = "Cancel", role = "button" }
+until = [{ query = "SELECT state FROM job WHERE kind = 'scene_compositions' ORDER BY rowid DESC LIMIT 1", is = "cancelled" }]
+evidence = [{ check = "S12.741", expect = [{ shows = { starts = "Compose now", role = "button" } }] }]
+
+[[journey.step]]
+do = "Compose what is left"
+click = { starts = "Compose now", role = "button" }
+within = 90
+until = [{ query = "SELECT count(*) FROM scene WHERE kind = 'composed' AND composed_file IS NULL", is = "0" }]
+evidence = [{ check = "S12.741", expect = [{ hides = { starts = "Compose now", role = "button" } }] }]

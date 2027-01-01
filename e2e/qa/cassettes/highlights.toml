@@ -94,6 +94,12 @@ host = "api.elevenlabs.io"
 path = "/v1/speech-to-text"
 answer = "e2e/qa/cassettes/answers/heard-second-hour.json"
 
+[[cassette.step]]
+method = "POST"
+host = "api.elevenlabs.io"
+path = "/v1/speech-to-text"
+answer = "e2e/qa/cassettes/answers/heard-last-minutes.json"
+
 [[cassette]]
 id = "heard-hour-slowly"
 call = "ElevenLabs hears an hour in 12 seconds, and the next one when it is asked for"
@@ -113,6 +119,12 @@ method = "POST"
 host = "api.elevenlabs.io"
 path = "/v1/speech-to-text"
 answer = "e2e/qa/cassettes/answers/heard-second-hour.json"
+
+[[cassette.step]]
+method = "POST"
+host = "api.elevenlabs.io"
+path = "/v1/speech-to-text"
+answer = "e2e/qa/cassettes/answers/heard-last-minutes.json"
 
 [[cassette]]
 id = "heard-hours-closed"
@@ -134,6 +146,12 @@ path = "/v1/speech-to-text"
 answer = "e2e/qa/cassettes/answers/heard-second-hour.json"
 wait_ms = 20000
 many = true
+
+[[cassette.step]]
+method = "POST"
+host = "api.elevenlabs.io"
+path = "/v1/speech-to-text"
+answer = "e2e/qa/cassettes/answers/heard-last-minutes.json"
 
 [[cassette]]
 id = "heard-club-google"

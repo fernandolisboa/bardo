@@ -1194,6 +1194,29 @@ answer = "e2e/qa/cassettes/answers/claude-said.json"
 media = { file = "e2e/qa/cassettes/texts/clips-five-2.json", at = "/content/0/text" }
 
 [[cassette]]
+id = "claude-clips-draft"
+call = "Claude check of a draft as it arrives, and later of every clip, its final among them"
+origin = "written"
+capture = false
+why_not_captured = "the journeys' clips are test patterns; claude-text-json captures an answer of this shape"
+
+[[cassette.step]]
+method = "POST"
+host = "api.anthropic.com"
+path = "/v1/messages"
+body = { "/output_config/format/schema/properties/findings/items/properties/clip" = { present = true } }
+answer = "e2e/qa/cassettes/answers/claude-said.json"
+media = { file = "e2e/qa/cassettes/texts/clips-draft-1.json", at = "/content/0/text" }
+
+[[cassette.step]]
+method = "POST"
+host = "api.anthropic.com"
+path = "/v1/messages"
+body = { "/output_config/format/schema/properties/findings/items/properties/clip" = { present = true } }
+answer = "e2e/qa/cassettes/answers/claude-said.json"
+media = { file = "e2e/qa/cassettes/texts/clips-draft-2.json", at = "/content/0/text" }
+
+[[cassette]]
 id = "claude-clips-closed"
 call = "Claude check of the clips, Bardo closed while the second answer is on its way, which is then asked for again"
 origin = "written"

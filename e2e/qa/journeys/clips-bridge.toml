@@ -1,0 +1,85 @@
+about = "An AI bridge still being made when Bardo is closed (#299): the same request is asked about, and it is paid once. The answer is a recording."
+seed = "showcase"
+window = { width = 1600, height = 960 }
+prepare = [["save-keys"]]
+every_look = false
+cassettes = ["kling-clip-held-second:1"]
+
+[[journey]]
+id = "closed-while-made"
+about = "The power goes while the bridge is being made; opened again, its job carries on by itself."
+
+[[journey.step]]
+do = "Open the video"
+click = { name = "The probe that never came back", role = "button" }
+until = [{ shows = { starts = "Edit", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open the editor"
+click = { starts = "Edit", role = "tabitem" }
+within = 40
+until = [{ shows = { name = "Videos", role = "button" } }]
+
+[[journey.step]]
+do = "Its light copies"
+within = 90
+until = [{ hides = { starts = "Light copies ", pt = "Cópias leves ", role = "button" } }]
+
+[[journey.step]]
+do = "Pick the first scene"
+click = { name = "Scene 1", role = "listitem" }
+until = [{ chosen = { name = "Scene 1", role = "listitem" } }]
+
+[[journey.step]]
+do = "Pick the second scene"
+click = { name = "Scene 2", role = "listitem" }
+until = [{ chosen = { name = "Scene 2", role = "listitem" } }]
+
+[[journey.step]]
+do = "Smooth its cut"
+click = { name = "Smooth with AI", role = "button" }
+until = [{ shows = { starts = "Make bridge", pt = "Fazer ponte", role = "button" } }]
+
+[[journey.step]]
+do = "Make the bridge"
+click = { starts = "Make bridge", pt = "Fazer ponte", role = "button" }
+until = [{ shows = { name = "Continue anyway", role = "button" } }]
+
+[[journey.step]]
+do = "Past the cap, go on"
+click = { name = "Continue anyway", role = "button" }
+within = 20
+until = [{ asked = "kling-clip-held-second" }]
+evidence = [{ check = "S12.299", expect = [{ query = "SELECT state FROM job WHERE kind = 'bridge_clip' ORDER BY rowid DESC LIMIT 1", is = "running" }] }]
+
+[[journey.step]]
+do = "The power goes"
+bardo = "kill"
+until = [{ closed = true }]
+
+[[journey.step]]
+do = "Open it again"
+bardo = "open"
+until = [{ shows = { name = "Open video", role = "button" } }]
+
+[[journey.step]]
+do = "Open Jobs"
+click = { name = "Jobs", role = "tabitem" }
+until = [{ shows = { name = "Tour this panel", role = "button" } }]
+
+[[journey.step]]
+do = "It goes on by itself"
+within = 60
+until = [{ query = "SELECT state FROM job WHERE kind = 'bridge_clip' ORDER BY rowid DESC LIMIT 1", is = "done" }]
+evidence = [{ check = "S12.299", expect = [{ asked = "kling-clip-held-second", times = 1 }] }]
+
+[[journey.step]]
+do = "Close Jobs"
+click = { name = "Jobs", role = "tabitem" }
+until = [{ hides = { name = "Tour this panel", role = "button" } }]
+
+[[journey.step]]
+do = "Open Costs"
+click = { name = "Costs", role = "tabitem" }
+until = [{ shows = { name = "Kling", role = "group" } }]
+evidence = [{ check = "S12.299", expect = [{ query = "SELECT count(*) FROM cost_record WHERE provider = 'kling'", is = "1" }] }]

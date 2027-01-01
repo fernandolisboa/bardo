@@ -1,0 +1,96 @@
+about = "Past a month's budget, each thing that is paid for asks in the same words (#748), and leaving it sends nothing."
+seed = "showcase"
+window = { width = 1260, height = 780 }
+prepare = [["save-keys"], ["put", "budgets-of-nothing"], ["save-app-credentials"], ["connect", "all"], ["render", "all"]]
+every_look = false
+cassettes = []
+
+[[journey]]
+id = "same-words"
+about = "Reading a source video, drawing a scene and posting to X: each asks, and each is left."
+
+[[journey.step]]
+do = "Open Highlights"
+click = { name = "Highlights", role = "tabitem" }
+until = [{ shows = { name = "New source video…", role = "button" } }]
+
+[[journey.step]]
+do = "Pick the source"
+click = { name = "club-meeting-2026-11.mp4", role = "listitem" }
+until = [{ chosen = { name = "club-meeting-2026-11.mp4", role = "listitem" } }]
+
+[[journey.step]]
+do = "Open its tab"
+click = { name = "Transcript", role = "tabitem" }
+until = [{ chosen = { name = "Transcript", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Read it"
+click = { starts = "Read the video", role = "button" }
+until = [{ shows = { name = "Continue anyway", role = "button" } }]
+evidence = [{ check = "Q748.02", expect = [{ shows = { name = "Continue anyway", role = "button" } }] }]
+
+[[journey.step]]
+do = "Leave it"
+click = { name = "Cancel", role = "button" }
+until = [{ hides = { name = "Continue anyway", role = "button" } }]
+evidence = [{ check = "Q748.02", expect = [{ query = "SELECT count(*) FROM job WHERE kind IN ('source_reading', 'scene_images') AND state <> 'done'", is = "0" }] }]
+
+[[journey.step]]
+do = "Go to the Overview"
+click = { name = "Overview", role = "tabitem" }
+until = [{ shows = { name = "The probe that never came back", role = "button" } }]
+
+[[journey.step]]
+do = "Open the video"
+click = { name = "The probe that never came back", role = "button" }
+until = [{ shows = { starts = "Scenes", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open Scenes"
+click = { starts = "Scenes", role = "tabitem" }
+until = [{ shows = { starts = "1 ·", role = "listitem" } }]
+
+[[journey.step]]
+do = "Pick scene 1"
+click = { starts = "1 ·", role = "listitem" }
+until = [{ chosen = { starts = "1 ·", role = "listitem" } }]
+
+[[journey.step]]
+do = "Draw it again"
+click = { starts = "Generate again · ", role = "button" }
+until = [{ shows = { name = "Continue anyway", role = "button" } }]
+evidence = [{ check = "Q748.02", expect = [{ shows = { name = "Continue anyway", role = "button" } }] }]
+
+[[journey.step]]
+do = "Leave it"
+click = { name = "Cancel", role = "button" }
+until = [{ hides = { name = "Continue anyway", role = "button" } }]
+evidence = [{ check = "Q748.02", expect = [{ query = "SELECT count(*) FROM job WHERE kind IN ('source_reading', 'scene_images') AND state <> 'done'", is = "0" }] }]
+
+[[journey.step]]
+do = "Open Publish"
+click = { starts = "Publish", role = "tabitem" }
+until = [{ shows = { name = "X", role = "listitem" } }]
+
+[[journey.step]]
+do = "Pick X"
+click = { name = "X", role = "listitem" }
+until = [{ chosen = { name = "X", role = "listitem" } }]
+
+[[journey.step]]
+do = "Review the upload"
+click = { name = "Review upload", role = "button" }
+until = [{ shows = { starts = "Upload and post", role = "button" } }]
+
+[[journey.step]]
+do = "Post it"
+click = { starts = "Upload and post", role = "button" }
+until = [{ shows = { name = "Continue anyway", role = "button" } }]
+evidence = [{ check = "Q748.02", expect = [{ shows = { name = "Continue anyway", role = "button" } }] }]
+
+[[journey.step]]
+do = "Leave it"
+click = { name = "Cancel", role = "button" }
+until = [{ hides = { name = "Continue anyway", role = "button" } }]
+evidence = [{ check = "Q748.02", expect = [{ query = "SELECT count(*) FROM job WHERE kind LIKE '%upload%'", is = "0" }] }]

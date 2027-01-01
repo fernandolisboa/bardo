@@ -20,11 +20,6 @@ click = { starts = "Clips", pt = "Clipes", role = "tabitem" }
 until = [{ shows = { starts = "1 ·", role = "listitem" } }]
 
 [[journey.step]]
-do = "Pick scene 1"
-click = { starts = "1 ·", role = "listitem" }
-until = [{ chosen = { starts = "1 ·", role = "listitem" } }]
-
-[[journey.step]]
 do = "Pick scene 2"
 click = { starts = "2 ·", role = "listitem" }
 until = [{ chosen = { starts = "2 ·", role = "listitem" } }]

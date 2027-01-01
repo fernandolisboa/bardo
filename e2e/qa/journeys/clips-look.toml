@@ -286,3 +286,55 @@ do = "There is no clip to talk about"
 only_the_picture = "the field is scrolled into view"
 hover = { starts = "Send", pt = "Enviar", role = "button" }
 evidence = [{ check = "S12.325", look = true }]
+
+[[journey]]
+id = "the-motion-guide"
+about = "What a motion guide costs with another model checking it, and the change of a guide in the chat."
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for the video"
+type = "the probe that"
+until = [{ shows = { name = "The probe that never came back", role = "text" } }]
+
+[[journey.step]]
+do = "Open it"
+press = "enter"
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Open Clips"
+click = { starts = "Clips", pt = "Clipes", role = "tabitem" }
+until = [{ chosen = { starts = "Clips", pt = "Clipes", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Pick scene 4"
+only_the_picture = "its panel opens"
+click = { starts = "4 ·", pt = "4 ·", role = "listitem" }
+
+[[journey.step]]
+do = "Open the panel of the scene"
+only_the_picture = "the panel opens over the list"
+click = { name = "Scene details", role = "button" }
+only_in = ["narrow"]
+
+[[journey.step]]
+do = "Who checks the guide, and the prices"
+only_the_picture = "it comes into view"
+hover = { starts = "Make the guide again", pt = "Fazer o guia de novo", role = "button" }
+evidence = [{ check = "Q788.06", look = true }]
+
+[[journey.step]]
+do = "Open the chat"
+click = { name = "Adjust with AI", role = "button" }
+until = [{ chosen = { name = "Clip", role = "button" } }]
+
+[[journey.step]]
+do = "The change of the guide"
+only_the_picture = "it comes into view"
+hover = { starts = "Apply", pt = "Aplicar", role = "button", nth = 2 }
+evidence = [{ check = "Q788.06", look = true }]

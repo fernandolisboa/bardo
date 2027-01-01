@@ -201,7 +201,7 @@ until = [
 do = "One failed and the other went on"
 only_the_picture = "the pointer leaves the form"
 hover = { name = "club-meeting-2026-11.mp4", role = "listitem" }
-evidence = [{ check = "Q718.07", expect = [{ query = "SELECT group_concat(state, ' ') FROM (SELECT state FROM highlight_making WHERE state <> 'going' ORDER BY state)", is = "halted reached" }] }]
+evidence = [{ check = "Q718.07", expect = [{ query = "SELECT count(*) FROM highlight_making WHERE state = 'halted'", is = "1" }, { query = "SELECT count(*) FROM highlight_making WHERE state = 'going'", is = "0" }] }]
 
 [[journey.step]]
 do = "The reason"

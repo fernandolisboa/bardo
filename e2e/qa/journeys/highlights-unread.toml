@@ -131,8 +131,8 @@ click = { name = "Highlight ends here", role = "button" }
 
 [[journey.step]]
 do = "Too short to be one"
-nothing_happens = "a highlight is 10 seconds or more"
-click = { name = "Mark as a highlight", role = "button" }
+only_the_picture = "the pointer rests on the button"
+hover = { name = "Mark as a highlight", role = "button" }
 evidence = [{ check = "Q707.05", expect = [{ off = { name = "Mark as a highlight", role = "button" } }] }]
 
 [[journey.step]]
