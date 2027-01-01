@@ -5,7 +5,9 @@ use bardo_app::bardo_domain::{
     CaptionStyle, Job, JobKind, Network, ScenesForm, UiLanguage, UiStyle, VideoProject,
 };
 use bardo_app::{Bardo, EditAction, TextRole};
-use gpui_kit::{AppContext as _, Entity, FontWeight, TestAppContext, VisualTestContext, point, px, size};
+use gpui_kit::{
+    AppContext as _, Entity, FontWeight, TestAppContext, VisualTestContext, point, size,
+};
 
 use super::export::Rewrite;
 use super::{ProjectsScreen, Stage};
@@ -151,13 +153,14 @@ fn another_network_shows_its_post_from_the_top(cx: &mut TestAppContext) {
     let (screen, cx) = on_stage(folder.path(), Stage::Publish, cx);
     screen.update_in(cx, |screen, window, cx| {
         screen.pick_network(Network::YouTube, window, cx);
-        let down = point(px(0.), px(-120.));
+        let top = screen.publish_scroll.offset();
+        let down = point(top.x, top.y - kit::fixed(120.));
         screen.publish_scroll.set_offset(down);
         // The one already shown stays where it is being read.
         screen.pick_network(Network::YouTube, window, cx);
         assert_eq!(screen.publish_scroll.offset(), down);
         screen.pick_network(Network::TikTok, window, cx);
-        assert_eq!(screen.publish_scroll.offset().y, px(0.));
+        assert_eq!(screen.publish_scroll.offset(), top);
     });
 }
 
