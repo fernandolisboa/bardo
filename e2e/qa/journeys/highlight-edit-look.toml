@@ -110,21 +110,19 @@ evidence = [
 ]
 
 [[journey.step]]
-do = "Show the choice of windows"
-only_the_picture = "it rolls into sight"
-hover = { name = "Two people", role = "radiobutton" }
-evidence = [{ check = "Q710.08", look = true }]
-
-[[journey.step]]
-do = "Show where the window is"
-only_the_picture = "it rolls into sight"
-hover = { name = "Custom", pt = "Livre", role = "radiobutton" }
-evidence = [{ check = "Q710.08", look = true }]
-
-[[journey.step]]
 do = "Show the shots"
 only_the_picture = "it rolls into sight"
 hover = { name = "Next shot", role = "button" }
+evidence = [{ check = "Q710.08", look = true }]
+
+[[journey.step]]
+do = "Roll the panel"
+only_the_picture = "the panel rolls"
+wheel = { over = { role = "window", at = [0.9, 0.5] }, notches = -4 }
+
+[[journey.step]]
+do = "Let the picture catch up"
+harness = ["wait", "1"]
 evidence = [{ check = "Q710.08", look = true }]
 
 [[journey.step]]

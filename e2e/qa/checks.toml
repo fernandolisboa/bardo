@@ -21410,7 +21410,7 @@ evidence = ["file", "video"]
 
 [[check]]
 id = "Q714.05"
-text = "Bardo is closed while a long voice is being changed, and opened again: it goes on from the part it was at, and Costs has each part once."
+text = "Bardo is closed while the second part of a long voice is being changed, and opened again: the *Sound* card says that the answer was lost, and Costs has each part once. Asked again, only the part that was lost is sent, and its price is the one shown."
 place = "Highlight"
 route = "journey"
 ticket = 1056

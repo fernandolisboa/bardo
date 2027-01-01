@@ -53,6 +53,10 @@ press = "s"
 until = [
     { query = "SELECT count(*) FROM timeline_item WHERE project_id=(SELECT id FROM video_project WHERE title='The night the dish heard it again') AND track='video'", is = "2" },
 ]
+
+[[journey.step]]
+do = "Let the picture catch up"
+harness = ["wait", "1"]
 evidence = [
     { check = "Q714.02", expect = [{ query = "SELECT (SELECT count(*)||' clips of '||(sum(duration_ns)/1000000) FROM timeline_item i WHERE i.project_id=t.project_id AND track='video')||', '||(SELECT count(*)||' captions at '||(sum(start_ns)/1000000) FROM timeline_caption c WHERE c.project_id=t.project_id) FROM timeline t WHERE project_id=(SELECT id FROM video_project WHERE title='The night the dish heard it again')", is = "2 clips of 43433, 37 captions at 1427920" }] },
 ]
@@ -71,6 +75,10 @@ until = [{ chosen = { starts = "Highlight · ", pt = "Corte · ", role = "tabite
 do = "Choose “Clean it”"
 click = { name = "Clean it", role = "button" }
 until = [{ chosen = { name = "Clean it", role = "button" } }]
+
+[[journey.step]]
+do = "Let the picture catch up"
+harness = ["wait", "1"]
 evidence = [{ check = "Q714.02" }]
 
 [[journey.step]]
@@ -82,6 +90,10 @@ until = [
     { query = "SELECT count(*) FROM job WHERE state IN ('queued','running')", is = "0" },
     { query = "SELECT NOT EXISTS (SELECT 1 FROM piece_voice v WHERE v.piece_id=p.id AND v.file=p.voice) FROM highlight_piece p WHERE p.project_id=(SELECT id FROM video_project WHERE title='The night the dish heard it again')", is = "0" },
 ]
+
+[[journey.step]]
+do = "Let the picture catch up"
+harness = ["wait", "1"]
 evidence = [
     { check = "Q714.02", expect = [{ query = "SELECT count(*) FROM cost_record WHERE project_id=(SELECT id FROM video_project WHERE title='The night the dish heard it again') AND purpose='voice_isolation'", is = "1" }] },
 ]
@@ -98,6 +110,10 @@ until = [
 do = "Select the clip"
 click = { name = "Highlight", role = "listitem", nth = 1 }
 until = [{ shows = { name = "Who speaks", role = "radiobutton" } }]
+
+[[journey.step]]
+do = "Let the picture catch up"
+harness = ["wait", "1"]
 evidence = [
     { check = "Q714.02", expect = [{ query = "SELECT (SELECT count(*)||' clips of '||(sum(duration_ns)/1000000) FROM timeline_item i WHERE i.project_id=t.project_id AND track='video')||', '||(SELECT count(*)||' captions at '||(sum(start_ns)/1000000) FROM timeline_caption c WHERE c.project_id=t.project_id) FROM timeline t WHERE project_id=(SELECT id FROM video_project WHERE title='The night the dish heard it again')", is = "2 clips of 43433, 37 captions at 1427920" }] },
 ]
@@ -133,6 +149,10 @@ until = [
     { query = "SELECT count(*) FROM piece_voice v JOIN highlight_piece p ON p.id=v.piece_id WHERE p.project_id=(SELECT id FROM video_project WHERE title='The night the dish heard it again')", is = "2" },
     { query = "SELECT count(*) FROM job WHERE state IN ('queued','running')", is = "0" },
 ]
+
+[[journey.step]]
+do = "Let the picture catch up"
+harness = ["wait", "1"]
 evidence = [
     { check = "Q714.02", expect = [{ query = "SELECT count(*) FROM cost_record WHERE project_id=(SELECT id FROM video_project WHERE title='The night the dish heard it again') AND purpose='voice_change'", is = "1" }] },
 ]
@@ -149,6 +169,10 @@ until = [
 do = "Select the clip"
 click = { name = "Highlight", role = "listitem", nth = 1 }
 until = [{ shows = { name = "Who speaks", role = "radiobutton" } }]
+
+[[journey.step]]
+do = "Let the picture catch up"
+harness = ["wait", "1"]
 evidence = [
     { check = "Q714.02", expect = [{ query = "SELECT (SELECT count(*)||' clips of '||(sum(duration_ns)/1000000) FROM timeline_item i WHERE i.project_id=t.project_id AND track='video')||', '||(SELECT count(*)||' captions at '||(sum(start_ns)/1000000) FROM timeline_caption c WHERE c.project_id=t.project_id) FROM timeline t WHERE project_id=(SELECT id FROM video_project WHERE title='The night the dish heard it again')", is = "2 clips of 43433, 37 captions at 1427920" }] },
 ]
@@ -165,6 +189,10 @@ until = [
     { query = "SELECT NOT EXISTS (SELECT 1 FROM piece_voice v WHERE v.piece_id=p.id AND v.file=p.voice) FROM highlight_piece p WHERE p.project_id=(SELECT id FROM video_project WHERE title='The night the dish heard it again')", is = "1" },
     { chosen = { name = "As filmed", role = "button" } },
 ]
+
+[[journey.step]]
+do = "Let the picture catch up"
+harness = ["wait", "1"]
 evidence = [
     { check = "Q714.02", expect = [{ query = "SELECT count(*) FROM cost_record WHERE project_id=(SELECT id FROM video_project WHERE title='The night the dish heard it again') AND purpose='voice_isolation'", is = "1" }, { query = "SELECT count(*) FROM cost_record WHERE project_id=(SELECT id FROM video_project WHERE title='The night the dish heard it again') AND purpose='voice_change'", is = "1" }] },
 ]
@@ -181,6 +209,10 @@ until = [
 do = "Select the clip"
 click = { name = "Highlight", role = "listitem", nth = 1 }
 until = [{ shows = { name = "Who speaks", role = "radiobutton" } }]
+
+[[journey.step]]
+do = "Let the picture catch up"
+harness = ["wait", "1"]
 evidence = [
     { check = "Q714.02", expect = [{ query = "SELECT (SELECT count(*)||' clips of '||(sum(duration_ns)/1000000) FROM timeline_item i WHERE i.project_id=t.project_id AND track='video')||', '||(SELECT count(*)||' captions at '||(sum(start_ns)/1000000) FROM timeline_caption c WHERE c.project_id=t.project_id) FROM timeline t WHERE project_id=(SELECT id FROM video_project WHERE title='The night the dish heard it again')", is = "2 clips of 43433, 37 captions at 1427920" }] },
 ]
@@ -194,6 +226,10 @@ until = [{ shows = { starts = "Render · ", pt = "Render · ", role = "tabitem" 
 do = "Open Costs"
 click = { name = "Costs", role = "tabitem" }
 until = [{ chosen = { name = "Costs", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Let the picture catch up"
+harness = ["wait", "1"]
 evidence = [
     { check = "Q714.02", expect = [{ query = "SELECT count(*) FROM cost_record WHERE project_id=(SELECT id FROM video_project WHERE title='The night the dish heard it again') AND purpose='voice_change'", is = "1" }] },
 ]
@@ -269,6 +305,10 @@ until = [
     { query = "SELECT count(*) FROM piece_voice WHERE asked ->> 'speaker' = 1", is = "1" },
     { query = "SELECT count(*) FROM job WHERE state IN ('queued','running')", is = "0" },
 ]
+
+[[journey.step]]
+do = "Let the picture catch up"
+harness = ["wait", "1"]
 evidence = [
     { check = "Q714.02", expect = [{ query = "SELECT count(*) FROM cost_record WHERE project_id=(SELECT id FROM video_project WHERE title='The night the dish heard it again') AND purpose='voice_change'", is = "2" }] },
 ]

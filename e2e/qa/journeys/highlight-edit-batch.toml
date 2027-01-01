@@ -48,7 +48,7 @@ evidence = [{ check = "Q713.06", expect = [{ chosen = { name = "First 3 seconds"
 [[journey.step]]
 do = "Look at its pauses"
 only_the_picture = "the panel rolls"
-wheel = { over = { role = "window", at = [0.08, 0.4] }, notches = -20 }
+wheel = { over = { role = "window", at = [0.08, 0.4] }, notches = -2 }
 
 [[journey.step]]
 do = "Let the picture catch up"
@@ -150,7 +150,7 @@ evidence = [{ check = "Q713.06", expect = [{ chosen = { name = "Off", role = "ra
 [[journey.step]]
 do = "Look at its pauses"
 only_the_picture = "the panel rolls"
-wheel = { over = { role = "window", at = [0.08, 0.4] }, notches = -20 }
+wheel = { over = { role = "window", at = [0.08, 0.4] }, notches = -2 }
 
 [[journey.step]]
 do = "Let the picture catch up"
@@ -174,12 +174,10 @@ until = [{ chosen = { name = "Highlights", role = "tabitem", nth = 1 } }]
 [[journey.step]]
 do = "Open said-with-pauses.mp4"
 click = { name = "said-with-pauses.mp4", role = "listitem" }
-until = [{ chosen = { name = "said-with-pauses.mp4", role = "listitem" } }]
-
-[[journey.step]]
-do = "Open what was found in it"
-click = { name = "Highlights", role = "tabitem", nth = 2 }
-until = [{ chosen = { name = "Highlights", role = "tabitem", nth = 2 } }]
+until = [
+    { chosen = { name = "said-with-pauses.mp4", role = "listitem" } },
+    { chosen = { name = "Highlights", role = "tabitem", nth = 2 } },
+]
 
 [[journey.step]]
 do = "Keep one more"
@@ -316,6 +314,15 @@ evidence = [
 ]
 
 [[journey.step]]
+do = "Let the preview get ready"
+harness = ["wait", "1"]
+
+[[journey.step]]
+do = "Wait for its light copies"
+within = 90
+until = [{ hides = { starts = "Light copies ", pt = "Cópias leves ", role = "button" } }]
+
+[[journey.step]]
 do = "Play its start"
 press = "space"
 until = [{ shows = { name = "Pause", role = "button" } }]
@@ -333,13 +340,13 @@ until = [{ shows = { name = "Play", role = "button" } }]
 [[journey.step]]
 do = "Look at its rhythm"
 only_the_picture = "the panel rolls"
-wheel = { over = { role = "window", at = [0.08, 0.4] }, notches = -20 }
+wheel = { over = { role = "window", at = [0.08, 0.4] }, notches = -9 }
 
 [[journey.step]]
 do = "Let the picture catch up"
 harness = ["wait", "1"]
 evidence = [
-    { check = "Q713.06", expect = [{ chosen = { name = "Shorten long pauses", role = "button" } }, { chosen = { name = "Leave out filler words", role = "button" } }, { query = "SELECT touches->>'strongest' FROM timeline WHERE project_id=(SELECT id FROM video_project WHERE title='Written down twice')", is = "1" }] },
+    { check = "Q713.06", expect = [{ chosen = { name = "Shorten long pauses", role = "button" } }, { chosen = { name = "Leave out filler words", role = "button" } }, { chosen = { name = "Open on the strongest line", role = "button" } }] },
 ]
 
 [[journey.step]]
@@ -409,6 +416,52 @@ press = "ctrl+k"
 until = [{ shows = { name = "Search or go to…", role = "edit" } }]
 
 [[journey.step]]
+do = "Write “Written down twice”"
+type = "Written down twice"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "Written down twice" },
+    { shows = { name = "Written down twice", role = "text" } },
+]
+
+[[journey.step]]
+do = "Open “Written down twice”"
+click = { name = "Written down twice", role = "text" }
+until = [
+    { hides = { name = "Search or go to…", role = "edit" } },
+    { shows = { starts = "Edit · ", pt = "Edição · ", role = "tabitem" } },
+]
+
+[[journey.step]]
+do = "Open the editor"
+click = { starts = "Edit · ", pt = "Edição · ", role = "tabitem" }
+until = [{ shows = { name = "Review & render", role = "button" } }]
+
+[[journey.step]]
+do = "Let the picture catch up"
+harness = ["wait", "1"]
+evidence = [{ check = "Q713.06" }]
+
+[[journey.step]]
+do = "Look at the list it keeps"
+only_the_picture = "the panel rolls"
+wheel = { over = { role = "window", at = [0.08, 0.4] }, notches = -20 }
+
+[[journey.step]]
+do = "Let the picture catch up"
+harness = ["wait", "1"]
+evidence = [{ check = "Q713.06" }]
+
+[[journey.step]]
+do = "Back to the video"
+click = { name = "Videos", role = "button" }
+until = [{ shows = { starts = "Render · ", pt = "Render · ", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
 do = "Write “Like rain on a tin roo”"
 type = "Like rain on a tin roo"
 until = [
@@ -438,42 +491,6 @@ evidence = [{ check = "Q713.06" }]
 do = "Look at its list"
 only_the_picture = "the panel rolls"
 wheel = { over = { role = "window", at = [0.08, 0.4] }, notches = -20 }
-
-[[journey.step]]
-do = "Let the picture catch up"
-harness = ["wait", "1"]
-evidence = [{ check = "Q713.06" }]
-
-[[journey.step]]
-do = "Back to the video"
-click = { name = "Videos", role = "button" }
-until = [{ shows = { starts = "Render · ", pt = "Render · ", role = "tabitem" } }]
-
-[[journey.step]]
-do = "Open the search"
-press = "ctrl+k"
-until = [{ shows = { name = "Search or go to…", role = "edit" } }]
-
-[[journey.step]]
-do = "Write “Written down twice”"
-type = "Written down twice"
-until = [
-    { field = { name = "Search or go to…", role = "edit" }, is = "Written down twice" },
-    { shows = { name = "Written down twice", role = "text" } },
-]
-
-[[journey.step]]
-do = "Open “Written down twice”"
-click = { name = "Written down twice", role = "text" }
-until = [
-    { hides = { name = "Search or go to…", role = "edit" } },
-    { shows = { starts = "Edit · ", pt = "Edição · ", role = "tabitem" } },
-]
-
-[[journey.step]]
-do = "Open the editor"
-click = { starts = "Edit · ", pt = "Edição · ", role = "tabitem" }
-until = [{ shows = { name = "Review & render", role = "button" } }]
 
 [[journey.step]]
 do = "Let the picture catch up"

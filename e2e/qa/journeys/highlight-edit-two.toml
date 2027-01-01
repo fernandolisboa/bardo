@@ -108,6 +108,15 @@ only_the_picture = "the playhead is at the start"
 press = "home"
 
 [[journey.step]]
+do = "Let the preview get ready"
+harness = ["wait", "1"]
+
+[[journey.step]]
+do = "Wait for its light copies"
+within = 90
+until = [{ hides = { starts = "Light copies ", pt = "Cópias leves ", role = "button" } }]
+
+[[journey.step]]
 do = "Play it from two windows to one"
 press = "space"
 until = [{ shows = { name = "Pause", role = "button" } }]
@@ -492,6 +501,15 @@ until = [{ chosen = { name = "along, and we were the ones who", role = "listitem
 do = "Let the picture catch up"
 harness = ["wait", "1"]
 evidence = [{ check = "Q717.05" }]
+
+[[journey.step]]
+do = "Let the preview get ready"
+harness = ["wait", "1"]
+
+[[journey.step]]
+do = "Wait for its light copies"
+within = 90
+until = [{ hides = { starts = "Light copies ", pt = "Cópias leves ", role = "button" } }]
 
 [[journey.step]]
 do = "Play it out of the line"

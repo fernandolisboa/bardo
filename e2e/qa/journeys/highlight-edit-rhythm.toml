@@ -36,6 +36,19 @@ until = [
     { shows = { name = "Review & render", role = "button" } },
     { hides = { starts = "Publish · ", pt = "Publicação · ", role = "tabitem" } },
 ]
+
+[[journey.step]]
+do = "Let the preview get ready"
+harness = ["wait", "1"]
+
+[[journey.step]]
+do = "Wait for its light copies"
+within = 90
+until = [{ hides = { starts = "Light copies ", pt = "Cópias leves ", role = "button" } }]
+
+[[journey.step]]
+do = "Look at the cut"
+harness = ["wait", "1"]
 evidence = [{ check = "Q713.02" }]
 
 [[journey.step]]
@@ -85,6 +98,15 @@ until = [
     { query = "SELECT touches LIKE '%like%' FROM timeline WHERE project_id=(SELECT id FROM video_project WHERE title='Said with pauses')", is = "1" },
 ]
 evidence = [{ check = "Q713.02" }]
+
+[[journey.step]]
+do = "Let the preview get ready"
+harness = ["wait", "1"]
+
+[[journey.step]]
+do = "Wait for its light copies"
+within = 90
+until = [{ hides = { starts = "Light copies ", pt = "Cópias leves ", role = "button" } }]
 
 [[journey.step]]
 do = "Play it"
@@ -181,6 +203,19 @@ until = [
     { shows = { name = "Review & render", role = "button" } },
     { hides = { starts = "Publish · ", pt = "Publicação · ", role = "tabitem" } },
 ]
+
+[[journey.step]]
+do = "Let the preview get ready"
+harness = ["wait", "1"]
+
+[[journey.step]]
+do = "Wait for its light copies"
+within = 90
+until = [{ hides = { starts = "Light copies ", pt = "Cópias leves ", role = "button" } }]
+
+[[journey.step]]
+do = "Look at the cut"
+harness = ["wait", "1"]
 evidence = [{ check = "Q713.02" }]
 
 [[journey.step]]
@@ -202,6 +237,15 @@ until = [
     { shows = { name = "Filler words: Portuguese", pt = "Vícios de fala: português", role = "edit" } },
 ]
 evidence = [{ check = "Q713.02" }]
+
+[[journey.step]]
+do = "Let the preview get ready"
+harness = ["wait", "1"]
+
+[[journey.step]]
+do = "Wait for its light copies"
+within = 90
+until = [{ hides = { starts = "Light copies ", pt = "Cópias leves ", role = "button" } }]
 
 [[journey.step]]
 do = "Play it"

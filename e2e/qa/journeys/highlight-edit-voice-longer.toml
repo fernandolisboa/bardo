@@ -89,6 +89,10 @@ drag = { from = { name = "Highlight", role = "listitem", at = [0.998, 0.5] }, by
 until = [
     { query = "SELECT duration_ns>50000000000 FROM timeline_item WHERE project_id=(SELECT id FROM video_project WHERE title='The night the dish heard it again') AND track='video' AND position=0", is = "1" },
 ]
+
+[[journey.step]]
+do = "Let the picture catch up"
+harness = ["wait", "1"]
 evidence = [{ check = "Q714.06" }]
 
 [[journey.step]]
@@ -114,6 +118,10 @@ until = [
     { hides = { starts = "Do the rest · ", pt = "Fazer o resto · ", role = "button" } },
     { hides = { name = "Stop", role = "button" } },
 ]
+
+[[journey.step]]
+do = "Let the picture catch up"
+harness = ["wait", "1"]
 evidence = [
     { check = "Q714.06", expect = [{ query = "SELECT max(audio_seconds)>40 AND min(audio_seconds)<15 FROM cost_record WHERE project_id=(SELECT id FROM video_project WHERE title='The night the dish heard it again') AND purpose='voice_change'", is = "1" }] },
 ]

@@ -38,14 +38,18 @@ until = [
 ]
 
 [[journey.step]]
-do = "Let the picture catch up"
+do = "Let the preview get ready"
 harness = ["wait", "1"]
-evidence = [{ check = "Q708.01" }]
 
 [[journey.step]]
 do = "Wait for its light copies"
 within = 90
 until = [{ hides = { starts = "Light copies ", pt = "Cópias leves ", role = "button" } }]
+
+[[journey.step]]
+do = "Look at the cut"
+harness = ["wait", "1"]
+evidence = [{ check = "Q708.01" }]
 
 [[journey.step]]
 do = "Select the clip"
@@ -149,6 +153,15 @@ until = [
 do = "Let the picture catch up"
 harness = ["wait", "1"]
 evidence = [{ check = "Q708.01" }]
+
+[[journey.step]]
+do = "Let the preview get ready"
+harness = ["wait", "1"]
+
+[[journey.step]]
+do = "Wait for its light copies"
+within = 90
+until = [{ hides = { starts = "Light copies ", pt = "Cópias leves ", role = "button" } }]
 
 [[journey.step]]
 do = "Play what is left"
@@ -269,16 +282,20 @@ until = [
 ]
 
 [[journey.step]]
-do = "Let the picture catch up"
+do = "Let the preview get ready"
 harness = ["wait", "1"]
-evidence = [
-    { check = "Q708.01", expect = [{ query = "SELECT count(*) FROM timeline_item WHERE project_id=(SELECT id FROM video_project WHERE title='Counted in H.264') AND track='video'", is = "2" }] },
-]
 
 [[journey.step]]
 do = "Wait for its light copies"
 within = 90
 until = [{ hides = { starts = "Light copies ", pt = "Cópias leves ", role = "button" } }]
+
+[[journey.step]]
+do = "Look at the cut"
+harness = ["wait", "1"]
+evidence = [
+    { check = "Q708.01", expect = [{ query = "SELECT count(*) FROM timeline_item WHERE project_id=(SELECT id FROM video_project WHERE title='Counted in H.264') AND track='video'", is = "2" }] },
+]
 
 [[journey.step]]
 do = "Back to the video"

@@ -2408,6 +2408,7 @@ stale = "The narration changed after the scenes were planned. On the Scenes stag
 
 cut_reset = "The scenes or the narration changed since your last edit, so the cut starts over from the rough cut."
 footage_pushed = "The clips after the one you added now play later. The narration, the captions and the music stayed where they were."
+footage_pushed_voice = "The clips after the one you added now play later, with their voice and their captions. The music stayed where it was."
 
 [editor.bin]
 scenes = "Scenes"

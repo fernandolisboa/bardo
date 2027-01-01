@@ -54,6 +54,10 @@ until = [{ hides = { starts = "Light copies ", pt = "Cópias leves ", role = "bu
 do = "Select the clip"
 click = { name = "Highlight", role = "listitem" }
 until = [{ shows = { name = "Who speaks", role = "radiobutton" } }]
+
+[[journey.step]]
+do = "Let the picture catch up"
+harness = ["wait", "1"]
 evidence = [{ check = "Q718.05" }]
 
 [[journey.step]]
@@ -112,6 +116,10 @@ until = [
     { shows = { starts = "Write all again · ", pt = "Escrever todos de novo · ", role = "button" } },
     { query = "SELECT count(*) FROM job WHERE state IN ('queued','running')", is = "0" },
 ]
+
+[[journey.step]]
+do = "Let the picture catch up"
+harness = ["wait", "1"]
 evidence = [{ check = "Q718.08" }]
 
 [[journey.step]]
@@ -133,6 +141,10 @@ until = [
     { shows = { starts = "Have it read · ", pt = "Ler em voz alta · ", role = "button" } },
     { query = "SELECT count(*) FROM job WHERE state IN ('queued','running')", is = "0" },
 ]
+
+[[journey.step]]
+do = "Let the picture catch up"
+harness = ["wait", "1"]
 evidence = [
     { check = "Q718.08", expect = [{ query = "SELECT text FROM narrated_part WHERE project_id=(SELECT id FROM video_project WHERE title='The night the dish heard it again') AND place='opening'", is = "Nobody at the dish expected an answer. Then one came." }] },
 ]
@@ -161,6 +173,10 @@ until = [
     { hides = { starts = "Dub the highlight · ", pt = "Dublar o corte · ", role = "button" } },
     { query = "SELECT count(*) FROM job WHERE state IN ('queued','running')", is = "0" },
 ]
+
+[[journey.step]]
+do = "Let the picture catch up"
+harness = ["wait", "1"]
 evidence = [
     { check = "Q718.05", expect = [{ query = "SELECT count(*) FROM cost_record WHERE project_id=(SELECT id FROM video_project WHERE title='The night the dish heard it again') AND purpose='dubbing'", is = "1" }, { chosen = { name = "Translated", role = "button" } }] },
 ]
@@ -180,10 +196,23 @@ until = [
     { shows = { name = "Review & render", role = "button" } },
     { hides = { starts = "Publish · ", pt = "Publicação · ", role = "tabitem" } },
 ]
+
+[[journey.step]]
+do = "Let the picture catch up"
+harness = ["wait", "1"]
 evidence = [
     { check = "Q718.05" },
     { check = "Q718.08" },
 ]
+
+[[journey.step]]
+do = "Let the preview get ready"
+harness = ["wait", "1"]
+
+[[journey.step]]
+do = "Wait for its light copies"
+within = 90
+until = [{ hides = { starts = "Light copies ", pt = "Cópias leves ", role = "button" } }]
 
 [[journey.step]]
 do = "Play the dub with its captions"
@@ -264,6 +293,10 @@ evidence = [
 do = "Open Publish"
 click = { starts = "Publish · ", pt = "Publicar · ", role = "tabitem" }
 until = [{ chosen = { starts = "Publish · ", pt = "Publicar · ", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Let the picture catch up"
+harness = ["wait", "1"]
 evidence = [{ check = "Q718.08" }]
 
 [[journey.step]]
@@ -276,6 +309,10 @@ until = [{ query = "SELECT count(*) FROM job WHERE kind='metadata' AND state='do
 do = "Review the upload to YouTube"
 click = { name = "Review upload", role = "button" }
 until = [{ shows = { name = "Altered or synthetic content", role = "checkbox" } }]
+
+[[journey.step]]
+do = "Let the picture catch up"
+harness = ["wait", "1"]
 evidence = [
     { check = "Q718.05", expect = [{ chosen = { name = "Altered or synthetic content", role = "checkbox" } }] },
     { check = "Q718.08" },
@@ -300,6 +337,10 @@ until = [
     { hides = { starts = "Write it again · ", pt = "Escrever de novo · ", role = "button" } },
     { query = "SELECT count(*) FROM job WHERE state IN ('queued','running')", is = "0" },
 ]
+
+[[journey.step]]
+do = "Let the picture catch up"
+harness = ["wait", "1"]
 evidence = [{ check = "Q718.08" }]
 
 [[journey.step]]
@@ -309,6 +350,10 @@ until = [
     { query = "SELECT NOT EXISTS (SELECT 1 FROM piece_voice v WHERE v.piece_id=p.id AND v.file=p.voice) FROM highlight_piece p WHERE p.project_id=(SELECT id FROM video_project WHERE title='The night the dish heard it again')", is = "1" },
     { chosen = { name = "As filmed", role = "button" } },
 ]
+
+[[journey.step]]
+do = "Let the picture catch up"
+harness = ["wait", "1"]
 evidence = [
     { check = "Q718.05", expect = [{ query = "SELECT count(*) FROM cost_record WHERE project_id=(SELECT id FROM video_project WHERE title='The night the dish heard it again') AND purpose='dubbing'", is = "1" }] },
 ]

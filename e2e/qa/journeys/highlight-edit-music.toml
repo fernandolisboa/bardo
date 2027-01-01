@@ -71,6 +71,15 @@ harness = ["wait", "1"]
 evidence = [{ check = "Q708.04" }]
 
 [[journey.step]]
+do = "Let the preview get ready"
+harness = ["wait", "1"]
+
+[[journey.step]]
+do = "Wait for its light copies"
+within = 90
+until = [{ hides = { starts = "Light copies ", pt = "Cópias leves ", role = "button" } }]
+
+[[journey.step]]
 do = "Play it: the music goes down under the voice, and each word is lit"
 press = "space"
 until = [{ shows = { name = "Pause", role = "button" } }]
@@ -94,7 +103,7 @@ drag = { from = { name = "Highlight", role = "listitem", at = [0.997, 0.5] }, by
 do = "Let the picture catch up"
 harness = ["wait", "1"]
 evidence = [
-    { check = "Q708.04", expect = [{ query = "SELECT group_concat(duration_ns/1000000,' ') FROM timeline_item WHERE project_id=(SELECT id FROM video_project WHERE title='The night the dish heard it again') AND track='video'", is = "SNAP" }] },
+    { check = "Q708.04", expect = [{ query = "SELECT group_concat(duration_ns/1000000,' ') FROM timeline_item WHERE project_id=(SELECT id FROM video_project WHERE title='The night the dish heard it again') AND track='video'", is = "40400" }] },
 ]
 
 [[journey.step]]
@@ -136,6 +145,15 @@ evidence = [{ check = "Q708.04" }]
 do = "Play from before the film"
 only_the_picture = "the playhead moves"
 click = { name = "Highlight", role = "listitem", nth = 1, at = [0.95, 0.5] }
+
+[[journey.step]]
+do = "Let the preview get ready"
+harness = ["wait", "1"]
+
+[[journey.step]]
+do = "Wait for its light copies"
+within = 90
+until = [{ hides = { starts = "Light copies ", pt = "Cópias leves ", role = "button" } }]
 
 [[journey.step]]
 do = "Play into the film and out of it"

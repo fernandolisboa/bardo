@@ -502,16 +502,10 @@ impl Stage<'_> {
                 "Who was in the damn room?",
             ),
         )?;
-        // What the person keeps to put on it: the channel's mark, a ring on a
-        // see-through ground, and a soundtrack.
+        // What the person keeps to put on it: the channel's mark and a
+        // soundtrack.
         let dir = self.scratch("night")?;
-        self.make(
-            &["color=c=0xf2b33d:s=240x240:d=1,format=rgba,\
-               geq=r='r(X,Y)':g='g(X,Y)':b='b(X,Y)':\
-               a='255*between(hypot(X-120,Y-120),70,112)'"],
-            &["-frames:v", "1"],
-            &dir.join("Archives mark.png"),
-        )?;
+        self.mark(&dir)?;
         self.make(
             &["aevalsrc='0.3*sin(2*PI*220*t)*(0.6+0.4*sin(2*PI*t))':s=48000:d=60"],
             &[],
@@ -530,9 +524,23 @@ impl Stage<'_> {
         Ok(json!({ "video": video.to_string() }))
     }
 
+    /// A mark for the channel: a ring on a see-through ground.
+    fn mark(&self, dir: &Path) -> anyhow::Result<()> {
+        self.make(
+            &["color=c=0xf2b33d:s=240x240:d=1,format=rgba,\
+               geq=r='r(X,Y)':g='g(X,Y)':b='b(X,Y)':\
+               a='255*between(hypot(X-120,Y-120),70,112)'"],
+            &["-frames:v", "1"],
+            &dir.join("Archives mark.png"),
+        )
+    }
+
     /// The same things said over a clapper in English and in Portuguese:
     /// the picture is white for a frame as each word starts.
     pub(super) fn fillers(&mut self) -> anyhow::Result<Value> {
+        let dir = self.scratch("mark")?;
+        self.mark(&dir)?;
+        self.leave(&dir)?;
         let mut made = serde_json::Map::new();
         let portuguese = (self.bardo.channels()?.into_iter())
             .find(|channel| channel.details.name() == "Vozes do Mar")

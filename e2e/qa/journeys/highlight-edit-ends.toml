@@ -42,14 +42,18 @@ until = [
 ]
 
 [[journey.step]]
-do = "Let the picture catch up"
+do = "Let the preview get ready"
 harness = ["wait", "1"]
-evidence = [{ check = "Q708.03" }]
 
 [[journey.step]]
 do = "Wait for its light copies"
 within = 90
 until = [{ hides = { starts = "Light copies ", pt = "Cópias leves ", role = "button" } }]
+
+[[journey.step]]
+do = "Look at the cut"
+harness = ["wait", "1"]
+evidence = [{ check = "Q708.03" }]
 
 [[journey.step]]
 do = "See the track from further away"
@@ -97,6 +101,15 @@ until = [
 do = "Let the picture catch up"
 harness = ["wait", "1"]
 evidence = [{ check = "Q708.03" }]
+
+[[journey.step]]
+do = "Let the preview get ready"
+harness = ["wait", "1"]
+
+[[journey.step]]
+do = "Wait for its light copies"
+within = 90
+until = [{ hides = { starts = "Light copies ", pt = "Cópias leves ", role = "button" } }]
 
 [[journey.step]]
 do = "Play the words from before the highlight"
@@ -160,7 +173,16 @@ until = [
 ]
 
 [[journey.step]]
-do = "Let the picture catch up"
+do = "Let the preview get ready"
+harness = ["wait", "1"]
+
+[[journey.step]]
+do = "Wait for its light copies"
+within = 90
+until = [{ hides = { starts = "Light copies ", pt = "Cópias leves ", role = "button" } }]
+
+[[journey.step]]
+do = "Look at the cut"
 harness = ["wait", "1"]
 evidence = [
     { check = "Q708.07" },

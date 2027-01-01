@@ -34,11 +34,6 @@ click = { name = "Rendered", role = "text" }
 until = [{ hides = { name = "Rendered", role = "text" } }]
 
 [[journey.step]]
-do = "Leave the opening line off"
-click = { name = "Off", role = "button", nth = 1 }
-until = [{ chosen = { name = "Off", role = "button", nth = 1 } }]
-
-[[journey.step]]
 do = "Make the two"
 click = { name = "Make 2 videos", pt = "Criar 2 vídeos", role = "button" }
 within = 400
@@ -46,6 +41,10 @@ until = [
     { query = "SELECT count(*) FROM render", is = "1" },
     { query = "SELECT count(*) FROM job WHERE state IN ('queued','running')", is = "0" },
 ]
+
+[[journey.step]]
+do = "Let the picture catch up"
+harness = ["wait", "1"]
 evidence = [{ check = "Q711.05" }]
 
 [[journey.step]]

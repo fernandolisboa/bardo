@@ -418,7 +418,7 @@ until = [{ shows = { name = "Check again", role = "button" } }]
 
 [[journey.step]]
 do = "Measure the file"
-harness = ["measure", "{projects}/**/Counted in VP9, uneven frames*/render-youtube.mp4", "{work}/sync-vp9"]
+harness = ["measure", "{projects}/**/Counted in VP9, unev*/render-youtube.mp4", "{work}/sync-vp9"]
 evidence = [{ check = "Q708.02", files = ["{work}/sync-vp9/*.png", "{work}/sync-vp9/*.txt"] }]
 
 [[journey]]
@@ -557,5 +557,5 @@ until = [{ shows = { name = "Check again", role = "button" } }]
 
 [[journey.step]]
 do = "Measure the file"
-harness = ["measure", "{projects}/**/Counted, sound starting late*/render-youtube.mp4", "{work}/sync-late"]
+harness = ["measure", "{projects}/**/Counted, sound start*/render-youtube.mp4", "{work}/sync-late"]
 evidence = [{ check = "Q708.02", files = ["{work}/sync-late/*.png", "{work}/sync-late/*.txt"] }]

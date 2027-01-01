@@ -79,12 +79,20 @@ wheel = { over = { role = "window", at = [0.08, 0.4] }, notches = -5 }
 do = "Write the filler words"
 fill = { field = { name = "Filler words: English", pt = "Vícios de fala: inglês", role = "edit" }, text = "um, uh, rain" }
 until = [{ field = { name = "Filler words: English", pt = "Vícios de fala: inglês", role = "edit" }, is = "um, uh, rain" }]
+
+[[journey.step]]
+do = "Let the picture catch up"
+harness = ["wait", "1"]
 evidence = [{ check = "Q713.07" }]
 
 [[journey.step]]
 do = "Save them"
 press = "enter"
 until = [{ query = "SELECT count(*) FROM word_list", is = "2" }]
+
+[[journey.step]]
+do = "Let the picture catch up"
+harness = ["wait", "1"]
 evidence = [{ check = "Q713.07" }]
 
 [[journey.step]]
@@ -135,7 +143,7 @@ bardo = "close"
 
 [[journey.step]]
 do = "Go to a copy of Bardo that never ran"
-harness = ["file", "aside", "{data}", "{work}/first-copy"]
+harness = ["file", "aside", "{data}/bardo.db*", "{work}/first-copy"]
 
 [[journey.step]]
 do = "Open Bardo"
@@ -173,6 +181,10 @@ do = "Open it"
 click = { name = "Open", role = "button" }
 within = 60
 until = [{ shows = { name = "Import", role = "button" } }]
+
+[[journey.step]]
+do = "Let the picture catch up"
+harness = ["wait", "1"]
 evidence = [{ check = "Q713.07" }]
 
 [[journey.step]]
@@ -183,6 +195,10 @@ until = [
     { hides = { name = "Import", role = "button" } },
     { query = "SELECT count(*) FROM word_list", is = "2" },
 ]
+
+[[journey.step]]
+do = "Let the picture catch up"
+harness = ["wait", "1"]
 evidence = [
-    { check = "Q713.07", expect = [{ query = "SELECT group_concat(list||'='||words,' ') FROM (SELECT * FROM word_list ORDER BY list)", is = "fillers_en=[\"um\",\"uh\",\"rain\"] masked=[\"damn*\",\"shoot\"]" }] },
+    { check = "Q713.07", expect = [{ query = "SELECT group_concat(list||'='||words,' ') FROM (SELECT * FROM word_list ORDER BY list)", is = "fillers-en=[\"um\",\"uh\",\"rain\"] masked=[\"damn*\",\"shoot\"]" }] },
 ]

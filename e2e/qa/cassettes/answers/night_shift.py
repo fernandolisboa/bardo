@@ -178,14 +178,14 @@ def voices():
     rest = mp3(sound(more, 9, NARRATOR, 0.06), "night-changed-rest.mp3")
     cassette("night-changed-rest", "ElevenLabs changes the voice of what a longer cut adds", "elevenlabs-voice-change",
              step("POST", "api.elevenlabs.io", "/v1/voice-changer/{voice}", f"{ELEVEN}/voice-changer-audio.http", media=rest))
-    # Six and a half minutes go in two parts.
+    # Six and a half minutes go in two parts, split where nobody speaks.
     long, at = [], 1
     while at < 400:
         one = said(lines("NIGHT")[4:14], at)
         long += [word for line in one for word in line]
         at = int(one[-1][-1][2]) + 2
-    parts = [mp3(sound(moved(long, 4.5), 291, NARRATOR), "night-long-1.mp3", "16k"),
-             mp3(sound(moved(long, 290), 110, NARRATOR), "night-long-2.mp3", "16k")]
+    parts = [mp3(sound(moved(long, 4.5), 274.9, NARRATOR), "night-long-1.mp3", "16k"),
+             mp3(sound(moved(long, 278.88), 117.1, NARRATOR), "night-long-2.mp3", "16k")]
     change = dict(answer=f"{ELEVEN}/voice-changer-audio.http")
     cassette("night-long-changed", "ElevenLabs changes a long voice in two parts, and Bardo is closed during the second",
              "elevenlabs-voice-change",

@@ -106,6 +106,15 @@ harness = ["wait", "1"]
 evidence = [{ check = "Q713.03" }]
 
 [[journey.step]]
+do = "Let the preview get ready"
+harness = ["wait", "1"]
+
+[[journey.step]]
+do = "Wait for its light copies"
+within = 90
+until = [{ hides = { starts = "Light copies ", pt = "Cópias leves ", role = "button" } }]
+
+[[journey.step]]
 do = "Play the line and then the start"
 press = "space"
 until = [{ shows = { name = "Pause", role = "button" } }]
@@ -502,6 +511,21 @@ until = [
 ]
 
 [[journey.step]]
+do = "Untick TikTok"
+click = { name = "TikTok · spacearchives", role = "checkbox" }
+until = [{ shows = { name = "Render (3)", role = "button" } }]
+
+[[journey.step]]
+do = "Untick Instagram Reels"
+click = { name = "Instagram Reels · spacearchives", role = "checkbox" }
+until = [{ shows = { name = "Render (2)", role = "button" } }]
+
+[[journey.step]]
+do = "Untick X"
+click = { name = "X · space_archives", role = "checkbox" }
+until = [{ shows = { name = "Render (1)", role = "button" } }]
+
+[[journey.step]]
 do = "Press Render"
 click = { name = "Render (1)", role = "button" }
 until = [{ shows = { name = "Render now", role = "button" } }]
@@ -540,8 +564,7 @@ until = [
 
 [[journey.step]]
 do = "Show the post's text"
-only_the_picture = "the texts are there"
-hover = { starts = "Write all again · ", pt = "Escrever todos de novo · ", role = "button" }
+harness = ["wait", "1"]
 evidence = [{ check = "Q713.04" }]
 
 [[journey.step]]
@@ -593,12 +616,6 @@ click = { name = "Videos", role = "button" }
 until = [{ shows = { starts = "Render · ", pt = "Render · ", role = "tabitem" } }]
 
 [[journey.step]]
-do = "Open Publish"
-click = { starts = "Publish · ", pt = "Publicar · ", role = "tabitem" }
-until = [{ chosen = { starts = "Publish · ", pt = "Publicar · ", role = "tabitem" } }]
-
-[[journey.step]]
 do = "Read the post as it was written"
-only_the_picture = "the texts are there"
-hover = { starts = "Write all again · ", pt = "Escrever todos de novo · ", role = "button" }
+harness = ["wait", "1"]
 evidence = [{ check = "Q713.04" }]

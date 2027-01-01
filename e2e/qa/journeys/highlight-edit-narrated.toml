@@ -122,6 +122,15 @@ evidence = [
 ]
 
 [[journey.step]]
+do = "Let the preview get ready"
+harness = ["wait", "1"]
+
+[[journey.step]]
+do = "Wait for its light copies"
+within = 90
+until = [{ hides = { starts = "Light copies ", pt = "Cópias leves ", role = "button" } }]
+
+[[journey.step]]
 do = "Play the opening and the start of the stretch"
 press = "space"
 until = [{ shows = { name = "Pause", role = "button" } }]
@@ -144,6 +153,15 @@ harness = ["wait", "1"]
 do = "Go to where the closing starts"
 click = { name = "What else are we not hearing?", role = "listitem", at = [0.1, 0.5] }
 until = [{ shows = { name = "Text", role = "edit" } }]
+
+[[journey.step]]
+do = "Let the preview get ready"
+harness = ["wait", "1"]
+
+[[journey.step]]
+do = "Wait for its light copies"
+within = 90
+until = [{ hides = { starts = "Light copies ", pt = "Cópias leves ", role = "button" } }]
 
 [[journey.step]]
 do = "Play the closing"
@@ -206,6 +224,15 @@ until = [
 ]
 
 [[journey.step]]
+do = "Let the preview get ready"
+harness = ["wait", "1"]
+
+[[journey.step]]
+do = "Wait for its light copies"
+within = 90
+until = [{ hides = { starts = "Light copies ", pt = "Cópias leves ", role = "button" } }]
+
+[[journey.step]]
 do = "Play the opening over the blur"
 press = "space"
 until = [{ shows = { name = "Pause", role = "button" } }]
@@ -249,6 +276,15 @@ until = [
 do = "Go back to the start"
 only_the_picture = "the playhead is at the start"
 press = "home"
+
+[[journey.step]]
+do = "Let the preview get ready"
+harness = ["wait", "1"]
+
+[[journey.step]]
+do = "Wait for its light copies"
+within = 90
+until = [{ hides = { starts = "Light copies ", pt = "Cópias leves ", role = "button" } }]
 
 [[journey.step]]
 do = "Play the opening over the picture"
@@ -296,11 +332,6 @@ click = { name = "Blurred", role = "button", nth = 1 }
 until = [
     { query = "SELECT backdrop FROM narrated_part WHERE project_id=(SELECT id FROM video_project WHERE title='The night the dish heard it again') AND place='opening'", is = "blurred" },
 ]
-
-[[journey.step]]
-do = "Back to the video"
-click = { name = "Videos", role = "button" }
-until = [{ shows = { starts = "Render · ", pt = "Render · ", role = "tabitem" } }]
 
 [[journey.step]]
 do = "Open its Render"
@@ -447,7 +478,16 @@ until = [
 ]
 
 [[journey.step]]
-do = "Let the picture catch up"
+do = "Let the preview get ready"
+harness = ["wait", "1"]
+
+[[journey.step]]
+do = "Wait for its light copies"
+within = 90
+until = [{ hides = { starts = "Light copies ", pt = "Cópias leves ", role = "button" } }]
+
+[[journey.step]]
+do = "Look at the cut"
 harness = ["wait", "1"]
 evidence = [
     { check = "Q715.03", expect = [{ query = "SELECT count(*) FROM cost_record WHERE project_id=(SELECT id FROM video_project WHERE title='The night the dish heard it again') AND purpose='narration'", is = "2" }] },
@@ -626,6 +666,15 @@ until = [
 ]
 
 [[journey.step]]
+do = "Let the preview get ready"
+harness = ["wait", "1"]
+
+[[journey.step]]
+do = "Wait for its light copies"
+within = 90
+until = [{ hides = { starts = "Light copies ", pt = "Cópias leves ", role = "button" } }]
+
+[[journey.step]]
 do = "Play the opening: the old words"
 press = "space"
 until = [{ shows = { name = "Pause", role = "button" } }]
@@ -695,6 +744,15 @@ until = [
 do = "Go back to the start"
 only_the_picture = "the playhead is at the start"
 press = "home"
+
+[[journey.step]]
+do = "Let the preview get ready"
+harness = ["wait", "1"]
+
+[[journey.step]]
+do = "Wait for its light copies"
+within = 90
+until = [{ hides = { starts = "Light copies ", pt = "Cópias leves ", role = "button" } }]
 
 [[journey.step]]
 do = "Play the opening: the new words"

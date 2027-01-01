@@ -237,6 +237,9 @@ as versões anteriores estão só no `CHANGELOG.md`.
   *Duas janelas onde couber* ligado, *Uma janela* mudava por inteiro um
   plano em que duas pessoas se revezam, mas *Duas pessoas* depois mudava
   só a fala sob o cursor. Agora cada uma muda o plano inteiro.
+- **O aviso sobre uma gravação posta num corte diz o que aconteceu**
+  (#1056): dizia que a narração e as legendas tinham ficado onde estavam,
+  quando os clipes de um corte levam as deles e só a música fica.
 
 ### Legendas
 

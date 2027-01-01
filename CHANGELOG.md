@@ -228,6 +228,9 @@ with the same issue numbers; `cargo test -p xtask` checks that the two match.
   *Two windows where they fit* on, *One window* changed a shot where two
   people take turns as a whole, but *Two people* then changed only the turn
   under the playhead. Each now changes the whole shot.
+- **The note about footage put in a highlight says what happened** (#1056):
+  it said that the narration and the captions had stayed where they were,
+  while a highlight's clips take theirs with them and only the music stays.
 
 ### Captions
 

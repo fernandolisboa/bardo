@@ -132,7 +132,7 @@ Reviewers get `qa-evidence`: nothing in it, names included, says what the harnes
 | `talk` | *The night the dish heard it again*: two people taking turns, alone and together, with seconds to spare at both ends |
 | `walker` | someone who walks across the picture |
 | `camera` | three lessons with a small camera over the screen: in two corners, one with a border, one that is not found |
-| `fillers` | the same things said with pauses and filler words, in English and in Portuguese, over a clapper; the first also has six highlights kept and not made |
+| `fillers` | the same things said with pauses and filler words, in English and in Portuguese, over a clapper; the first also has six highlights kept and not made; with a mark for the channel in `Films` |
 | `hush` | nobody speaks |
 | `long` | six and a half minutes of one voice, and two highlights kept: over 2:20 and over 3 minutes |
 | `sync` | a flash and a clap at every second, in H.264, HEVC and VP9, one with a variable frame rate and one whose sound starts late |
@@ -144,6 +144,11 @@ They leave the channel with every option off, as its last batch; `["write", "DEL
 - Over the editor the search lists no other video: go back first.
 - A cut is saved a moment after it changes; a `query` waits for it. New translations reach the cut when the editor opens it.
 - With a text field in use, Ctrl+Z undoes what was typed: click *Undo*.
+- The preview draws a moment after the click that changed it. Take its picture on a step of its own, `harness = ["wait", "1"]`, or it shows the cut as it was.
+- A video's folder holds only the start of a long title, so a pattern of its files does too: `{projects}/**/The night the dish h*/render-youtube.mp4`.
+- After a render, *Render* has the network that is done unticked: tick it to make its file again.
+- `models aside` leaves the computer without the models that find faces; the next file has them back.
+- Videos that Bardo 0.9.0 made and rendered: [`profiles`](../profiles/README.md).
 
 ## How much fits
 

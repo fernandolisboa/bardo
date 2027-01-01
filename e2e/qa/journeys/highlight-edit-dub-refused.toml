@@ -45,6 +45,10 @@ do = "Dub it"
 click = { starts = "Dub the highlight · ", pt = "Dublar o corte · ", role = "button" }
 within = 60
 until = [{ query = "SELECT state FROM job WHERE kind='highlight_voice' ORDER BY rowid DESC LIMIT 1", is = "failed" }]
+
+[[journey.step]]
+do = "Let the picture catch up"
+harness = ["wait", "1"]
 evidence = [
     { check = "Q718.06", expect = [{ query = "SELECT coalesce(sum(amount_micros),0) FROM cost_record WHERE project_id=(SELECT id FROM video_project WHERE title='The night the dish heard it again') AND purpose='dubbing'", is = "0" }] },
 ]
@@ -53,4 +57,8 @@ evidence = [
 do = "Open Costs"
 click = { name = "Costs", role = "tabitem" }
 until = [{ chosen = { name = "Costs", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Let the picture catch up"
+harness = ["wait", "1"]
 evidence = [{ check = "Q718.06" }]

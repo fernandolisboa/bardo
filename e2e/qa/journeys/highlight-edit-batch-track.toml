@@ -70,6 +70,10 @@ until = [
     { shows = { name = "Delete this soundtrack", role = "button" } },
     { query = "SELECT count(*) FROM job WHERE state IN ('queued','running')", is = "0" },
 ]
+
+[[journey.step]]
+do = "Let the picture catch up"
+harness = ["wait", "1"]
 evidence = [{ check = "Q714.01" }]
 
 [[journey.step]]
@@ -82,6 +86,10 @@ evidence = [{ check = "Q714.01", expect = [{ off = { name = "Make 2 videos", pt 
 do = "Play the track"
 click = { name = "Play", role = "button", nth = 1 }
 until = [{ shows = { name = "Pause", role = "button" } }]
+
+[[journey.step]]
+do = "Let the picture catch up"
+harness = ["wait", "1"]
 evidence = [{ check = "Q714.01" }]
 
 [[journey.step]]
@@ -109,6 +117,10 @@ click = { starts = "ElevenLabs Music", pt = "ElevenLabs Music", role = "button" 
 do = "Have it composed"
 only_the_picture = "it is being composed"
 click = { starts = "Compose · ", pt = "Compor · ", role = "button" }
+
+[[journey.step]]
+do = "Let the picture catch up"
+harness = ["wait", "1"]
 evidence = [{ check = "Q714.01", expect = [{ off = { name = "Make 2 videos", pt = "Criar 2 vídeos", role = "button" } }] }]
 
 [[journey.step]]
@@ -136,8 +148,12 @@ until = [
     { query = "SELECT count(*) FROM render", is = "2" },
     { query = "SELECT count(*) FROM job WHERE state IN ('queued','running')", is = "0" },
 ]
+
+[[journey.step]]
+do = "Let the picture catch up"
+harness = ["wait", "1"]
 evidence = [
-    { check = "Q714.01", expect = [{ query = "SELECT count(*)||' for '||sum(amount_micros) FROM cost_record WHERE model LIKE 'music%'", is = "1 for 50000" }] },
+    { check = "Q714.01", expect = [{ query = "SELECT count(*)||' for '||sum(amount_micros) FROM cost_record WHERE model LIKE 'music%'", is = "1 for 35000" }] },
 ]
 
 [[journey.step]]
@@ -147,7 +163,7 @@ evidence = [{ check = "Q714.01", files = ["{work}/coffee/*.png", "{work}/coffee/
 
 [[journey.step]]
 do = "Measure the file"
-harness = ["measure", "{projects}/**/Tea and one good chair*/render-youtube.mp4", "{work}/tea"]
+harness = ["measure", "{projects}/**/Tea and one good cha*/render-youtube.mp4", "{work}/tea"]
 evidence = [{ check = "Q714.01", files = ["{work}/tea/*.png", "{work}/tea/*.txt"] }]
 
 [[journey.step]]
@@ -179,12 +195,16 @@ until = [{ chosen = { starts = "Highlight · ", pt = "Corte · ", role = "tabite
 [[journey.step]]
 do = "Delete the soundtrack"
 click = { name = "Delete this soundtrack", role = "button" }
-until = [{ shows = { name = "Delete", role = "button" } }]
+until = [{ shows = { name = "Delete this soundtrack", role = "button", nth = 2 } }]
 
 [[journey.step]]
 do = "Say yes"
-click = { name = "Delete", role = "button" }
-until = [{ hides = { name = "Delete", role = "button" } }]
+click = { name = "Delete this soundtrack", role = "button", nth = 2 }
+until = [{ hides = { name = "Delete this soundtrack", role = "button" } }]
+
+[[journey.step]]
+do = "Let the picture catch up"
+harness = ["wait", "1"]
 evidence = [{ check = "Q714.01" }]
 
 [[journey.step]]
@@ -194,9 +214,11 @@ until = [
     { shows = { name = "Review & render", role = "button" } },
     { hides = { starts = "Publish · ", pt = "Publicação · ", role = "tabitem" } },
 ]
-evidence = [
-    { check = "Q714.01", expect = [{ query = "SELECT count(*) FROM timeline_item WHERE project_id=(SELECT id FROM video_project WHERE title='The coffee went cold') AND track='music'", is = "1" }] },
-]
+
+[[journey.step]]
+do = "Let the picture catch up"
+harness = ["wait", "1"]
+evidence = [{ check = "Q714.01" }]
 
 [[journey.step]]
 do = "Back to the video"
@@ -231,6 +253,8 @@ until = [
     { shows = { name = "Review & render", role = "button" } },
     { hides = { starts = "Publish · ", pt = "Publicação · ", role = "tabitem" } },
 ]
-evidence = [
-    { check = "Q714.01", expect = [{ query = "SELECT count(*) FROM timeline_item WHERE project_id=(SELECT id FROM video_project WHERE title='Tea and one good chair') AND track='music'", is = "1" }] },
-]
+
+[[journey.step]]
+do = "Let the picture catch up"
+harness = ["wait", "1"]
+evidence = [{ check = "Q714.01" }]

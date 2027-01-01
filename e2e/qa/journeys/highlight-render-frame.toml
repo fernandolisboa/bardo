@@ -38,12 +38,25 @@ until = [
 ]
 
 [[journey.step]]
-do = "Let the picture catch up"
+do = "Let the preview get ready"
+harness = ["wait", "1"]
+
+[[journey.step]]
+do = "Wait for its light copies"
+within = 90
+until = [{ hides = { starts = "Light copies ", pt = "Cópias leves ", role = "button" } }]
+
+[[journey.step]]
+do = "Look at the cut"
 harness = ["wait", "1"]
 evidence = [
     { check = "Q710.04" },
     { check = "Q709.02" },
 ]
+
+[[journey.step]]
+do = "Let the preview get ready"
+harness = ["wait", "1"]
 
 [[journey.step]]
 do = "Wait for its light copies"
@@ -306,5 +319,5 @@ until = [{ shows = { name = "Check again", role = "button" } }]
 
 [[journey.step]]
 do = "Measure the file"
-harness = ["measure", "{projects}/**/The night the dish heard it again*/render-youtube.mp4", "{work}/blur"]
+harness = ["measure", "{projects}/**/The night the dish h*/render-youtube.mp4", "{work}/blur"]
 evidence = [{ check = "Q710.04", files = ["{work}/blur/*.png", "{work}/blur/*.txt"] }]
