@@ -54,7 +54,7 @@ jobs:
       # All its features at once: the QA build (`docs/spec/ai-qa.md`). The look
       # job builds the showcase alone.
       - name: Clippy, the showcase and QA builds
-        run: cargo clippy -p bardo-ui -p bardo-ai -p bardo-banks -p bardo-publish --all-targets --locked --features bardo-ui/showcase,bardo-ui/qa-replay,bardo-ui/qa-plant,bardo-ai/qa-replay,bardo-banks/qa-replay,bardo-publish/qa-replay -- -D warnings
+        run: cargo clippy -p bardo-ui -p bardo-ai -p bardo-banks -p bardo-publish -p bardo-media --all-targets --locked --features bardo-media/qa-replay,bardo-ui/showcase,bardo-ui/qa-replay,bardo-ui/qa-plant,bardo-ai/qa-replay,bardo-banks/qa-replay,bardo-publish/qa-replay -- -D warnings
       - name: Clippy, the capture run (#540)
         run: cargo clippy -p bardo-e2e --all-targets --locked --features qa-capture -- -D warnings
       - name: Tests
@@ -64,6 +64,8 @@ jobs:
           BARDO_REQUIRE_MOTION_GUIDE: "1"
       - name: Tests, the QA build's recorded answers
         run: cargo test -p bardo-ai -p bardo-banks -p bardo-publish --locked --features bardo-ai/qa-replay,bardo-banks/qa-replay,bardo-publish/qa-replay --test qa_replay
+      - name: Tests, the QA build's player
+        run: cargo test -p bardo-media --locked --features bardo-media/qa-replay --lib playback
       # Recorded answers and no key: the real one is `qa-capture.yml`.
       - name: Tests, the capture run
         run: cargo test -p bardo-e2e --locked --features qa-capture

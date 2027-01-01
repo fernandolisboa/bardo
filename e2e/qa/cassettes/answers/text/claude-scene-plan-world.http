@@ -1,0 +1,129 @@
+HTTP/2 200
+content-type: text/event-stream; charset=utf-8
+
+event: message_start
+data: {"type":"message_start","message":{"id":"msg_01ClaudeScenePlanWorld","type":"message","role":"assistant","model":"claude-opus-5-6","content":[],"stop_reason":null,"stop_sequence":null,"usage":{"input_tokens":1460,"cache_creation_input_tokens":0,"cache_read_input_tokens":0,"output_tokens":1}}}
+
+event: content_block_start
+data: {"type":"content_block_start","index":0,"content_block":{"type":"text","text":""}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"{\"story\": \"A captain follows a small probe from her bridge u"}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"ntil an engineer hears it again, decades later.\", \"cast\": [{"}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"\"name\": \"Captain Vega\", \"description\": \"A captain\"}, {\"name\""}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":": \"The engineer\", \"description\": \"A thin man in his sixties "}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"with a white moustache, a brown cardigan and headphones arou"}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"nd his neck\"}], \"places\": [{\"name\": \"The bridge\", \"descripti"}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"on\": \"A bridge\"}, {\"name\": \"The listening room\", \"descriptio"}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"n\": \"A small concrete room with one tall green receiver and "}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"a metal desk under a round window\"}], \"props\": [{\"name\": \"Br"}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"ass compass\", \"description\": \"A compass\"}], \"scenes\": [{\"fir"}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"st_sentence\": 0, \"place\": 0, \"prompt\": \"Captain Vega watches"}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":" the probe leave through the wide window, the compass in her"}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":" hand, cold blues\", \"cast\": [0], \"motion\": \"The probe shrink"}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"s\", \"objects\": [], \"props\": [0], \"continues\": false, \"camera"}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"\": {\"position\": \"eye level\", \"lens\": \"35 mm\", \"move\": \"slow "}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"push in\", \"learns\": \"where we are\"}}, {\"first_sentence\": 1, "}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"\"place\": -1, \"prompt\": \"The probe passes the red curve of Ma"}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"rs, cold blues\", \"cast\": [], \"motion\": \"Mars turns slowly\", "}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"\"objects\": [], \"props\": [], \"continues\": false, \"camera\": {\""}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"position\": \"eye level\", \"lens\": \"35 mm\", \"move\": \"slow push "}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"in\", \"learns\": \"where we are\"}}, {\"first_sentence\": 2, \"plac"}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"e\": 0, \"prompt\": \"Captain Vega bends over a fading trace on "}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"the console, the compass beside it, cold blues\", \"cast\": [0]"}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":", \"motion\": \"The trace flattens\", \"objects\": [], \"props\": [0"}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"], \"continues\": false, \"camera\": {\"position\": \"eye level\", \""}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"lens\": \"35 mm\", \"move\": \"slow push in\", \"learns\": \"where we "}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"are\"}}, {\"first_sentence\": 3, \"place\": 1, \"prompt\": \"The eng"}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"ineer listens at the tall receiver at night, cold blues\", \"c"}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"ast\": [1], \"motion\": \"A dial trembles\", \"objects\": [], \"prop"}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"s\": [], \"continues\": false, \"camera\": {\"position\": \"eye leve"}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"l\", \"lens\": \"35 mm\", \"move\": \"slow push in\", \"learns\": \"wher"}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"e we are\"}}, {\"first_sentence\": 4, \"place\": 1, \"prompt\": \"Th"}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"e engineer stands up at dawn, one hand on the headphones, co"}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"ld blues\", \"cast\": [1], \"motion\": \"Light fills the room\", \"o"}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"bjects\": [], \"props\": [], \"continues\": false, \"camera\": {\"po"}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"sition\": \"eye level\", \"lens\": \"35 mm\", \"move\": \"slow push in"}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"\", \"learns\": \"where we are\"}}]}"}}
+
+event: content_block_stop
+data: {"type":"content_block_stop","index":0}
+
+event: message_delta
+data: {"type":"message_delta","delta":{"stop_reason":"end_turn","stop_sequence":null},"usage":{"output_tokens":867}}
+
+event: message_stop
+data: {"type":"message_stop"}
+

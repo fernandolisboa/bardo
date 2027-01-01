@@ -149,6 +149,8 @@ pub fn plan(files: &[File], pass: usize, names: &Names) -> anyhow::Result<Plan> 
             for n in 0..4 {
                 runs.push(run(file, look(pass, n, About::Colors), names, Kept::All)?);
             }
+        } else if file.first_look {
+            runs.push(run(file, look(0, 0, About::Colors), names, Kept::All)?);
         } else {
             runs.push(run(file, look(pass, at, About::Colors), names, Kept::All)?);
         }

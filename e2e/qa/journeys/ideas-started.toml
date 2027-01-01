@@ -110,7 +110,7 @@ until = [{ shows = { name = "Instruction for this video", role = "edit" } }]
 evidence = [{ check = "Q964.01", expect = [{ field = { name = "Instruction for this video", role = "edit" }, is = "Shows up only at the end." }] }]
 
 [[journey]]
-id = "video-deleted"
+id = "idea-video-deleted"
 about = "Approves an idea, deletes its video, and starts another from it"
 
 [[journey.step]]

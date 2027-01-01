@@ -1,0 +1,150 @@
+about = "Bardo is closed while a job waits, and while its request is out"
+seed = "showcase"
+window = { width = 1260, height = 780 }
+prepare = [["save-keys"], ["set", "DELETE FROM project_budget; DELETE FROM project_key"], ["set", "UPDATE video_project SET spend_cap_micros = 900000000, spend_cap_kind = 'own'"]]
+cassettes = ["claude-text-overloaded:8", "claude-ideas-slow:1", "claude-text-json:1", "gemini-picture-slow:1", "gemini-pictures-nano-banana-3:1", "jev-ideas-any:2"]
+every_look = false
+minutes = 6
+
+[[journey]]
+id = "jobs-closed-text"
+about = "Asks for ideas, and leaves while the job waits and again while Claude writes"
+
+[[journey.step]]
+do = "Open Ideas"
+click = { name = "Ideas", nth = 1, role = "tabitem" }
+until = [{ chosen = { name = "Ideas", nth = 1, role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open Jobs"
+click = { name = "Jobs", role = "tabitem" }
+until = [{ chosen = { name = "Jobs", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open Suggest ideas"
+click = { name = "Suggest ideas…", role = "button" }
+until = [{ shows = { starts = "Suggest ideas · ", role = "button" } }]
+
+[[journey.step]]
+do = "Ask for ideas: the provider is overloaded, and the job waits"
+click = { starts = "Suggest ideas · ", role = "button" }
+until = [{ query = "SELECT state || ' ' || attempts FROM job WHERE kind = 'theme_suggestion' ORDER BY rowid DESC LIMIT 1", is = "queued 2" }, { hides = { name = "Idea suggestion", role = "progressbar" } }]
+within = 60
+evidence = [{ check = "G03.01" }]
+
+[[journey.step]]
+do = "Close Bardo while the job waits"
+bardo = "close"
+until = [{ closed = true }]
+within = 40
+
+[[journey.step]]
+do = "Open it again"
+bardo = "open"
+until = [{ shows = { name = "Jobs", role = "tabitem" } }]
+within = 60
+evidence = [{ check = "G03.01" }]
+
+[[journey.step]]
+do = "Open Jobs: the request goes out"
+click = { name = "Jobs", role = "tabitem" }
+until = [{ chosen = { name = "Jobs", role = "tabitem" } }, { query = "SELECT state FROM job WHERE kind = 'theme_suggestion' ORDER BY rowid DESC LIMIT 1", is = "running" }]
+within = 60
+evidence = [{ check = "G03.01" }]
+
+[[journey.step]]
+do = "Close Bardo while the request is out"
+bardo = "close"
+until = [{ closed = true }]
+within = 40
+
+[[journey.step]]
+do = "Open it again"
+bardo = "open"
+until = [{ shows = { name = "Jobs", role = "tabitem" } }]
+within = 60
+evidence = [{ check = "G03.01" }]
+
+[[journey.step]]
+do = "Open Jobs: the answer is lost, and nothing was sent again"
+click = { name = "Jobs", role = "tabitem" }
+until = [{ chosen = { name = "Jobs", role = "tabitem" } }, { query = "SELECT state || ' ' || COALESCE(failure_kind, '') FROM job WHERE kind = 'theme_suggestion' ORDER BY rowid DESC LIMIT 1", is = "failed answer_lost" }, { query = "SELECT COUNT(*) FROM cost_record WHERE job_id = (SELECT id FROM job WHERE kind = 'theme_suggestion' ORDER BY rowid DESC LIMIT 1)", is = "1" }, { shows = { name = "Retry", role = "button" } }]
+within = 60
+evidence = [{ check = "G03.01" }]
+
+[[journey.step]]
+do = "Try again"
+click = { name = "Retry", role = "button" }
+until = [{ asked = "claude-text-json" }, { query = "SELECT state || ' ' || COALESCE(failure_kind, '') FROM job WHERE kind = 'theme_suggestion' ORDER BY rowid DESC LIMIT 1", is = "done " }, { hides = { name = "Retry", role = "button" } }]
+within = 60
+evidence = [{ check = "G03.01" }]
+
+[[journey.step]]
+do = "Open Costs"
+click = { name = "Costs", role = "tabitem" }
+until = [{ chosen = { name = "Costs", role = "tabitem" } }]
+evidence = [{ check = "G03.01" }]
+
+[[journey]]
+id = "jobs-closed-picture"
+about = "Asks for a picture, and leaves while Gemini draws it"
+
+[[journey.step]]
+do = "Open Videos"
+click = { name = "Videos", role = "tabitem" }
+until = [{ chosen = { name = "Videos", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open the video"
+click = { name = "The probe that never came back", role = "button" }
+until = [{ shows = { starts = "Scenes · ", pt = "Cenas · ", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open Scenes"
+click = { starts = "Scenes · ", pt = "Cenas · ", role = "tabitem" }
+until = [{ chosen = { starts = "Scenes · ", pt = "Cenas · ", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Choose the first scene"
+click = { starts = "1 · In 1977 a small probe", role = "listitem" }
+until = [{ shows = { starts = "Draw again · ", pt = "Desenhar de novo · ", role = "button" } }]
+
+[[journey.step]]
+do = "Ask for a new picture"
+click = { starts = "Draw again · ", pt = "Desenhar de novo · ", role = "button" }
+until = [{ asked = "gemini-picture-slow" }, { query = "SELECT state || ' ' || COALESCE(failure_kind, '') FROM job WHERE kind = 'scene_images' ORDER BY rowid DESC LIMIT 1", is = "running " }]
+within = 30
+evidence = [{ check = "G03.01" }]
+
+[[journey.step]]
+do = "Close Bardo while the picture is drawn"
+bardo = "close"
+until = [{ closed = true }]
+within = 40
+
+[[journey.step]]
+do = "Open it again"
+bardo = "open"
+until = [{ shows = { name = "Jobs", role = "tabitem" } }]
+within = 60
+evidence = [{ check = "G03.01" }]
+
+[[journey.step]]
+do = "Open Jobs: it failed, and nothing was sent again"
+click = { name = "Jobs", role = "tabitem" }
+until = [{ chosen = { name = "Jobs", role = "tabitem" } }, { query = "SELECT state || ' ' || COALESCE(failure_kind, '') FROM job WHERE kind = 'scene_images' ORDER BY rowid DESC LIMIT 1", is = "failed answer_lost" }, { query = "SELECT COUNT(*) FROM cost_record WHERE job_id = (SELECT id FROM job WHERE kind = 'scene_images' ORDER BY rowid DESC LIMIT 1)", is = "1" }, { shows = { name = "Retry", role = "button" } }]
+within = 60
+evidence = [{ check = "G03.01" }]
+
+[[journey.step]]
+do = "Try again"
+click = { name = "Retry", role = "button" }
+until = [{ asked = "gemini-pictures-nano-banana-3" }, { query = "SELECT state || ' ' || COALESCE(failure_kind, '') FROM job WHERE kind = 'scene_images' ORDER BY rowid DESC LIMIT 1", is = "done " }, { hides = { name = "Retry", role = "button" } }]
+within = 60
+evidence = [{ check = "G03.01" }]
+
+[[journey.step]]
+do = "Open Costs"
+click = { name = "Costs", role = "tabitem" }
+until = [{ chosen = { name = "Costs", role = "tabitem" } }]
+evidence = [{ check = "G03.01" }]

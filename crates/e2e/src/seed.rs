@@ -30,11 +30,15 @@ use std::path::Path;
 use std::process::Command;
 use std::time::{Duration, SystemTime};
 
-use anyhow::{Context as _, anyhow, bail};
+use anyhow::{Context as _, anyhow, bail, ensure};
 use bardo_app::{Bardo, BudgetConsent};
 use bardo_domain::*;
 use bardo_storage::{DataPaths, Database};
 use serde_json::{Value, json};
+
+mod library;
+
+pub use library::seed_library;
 
 /// Fixture values are valid by construction; a refusal still names itself.
 trait Valid<T> {

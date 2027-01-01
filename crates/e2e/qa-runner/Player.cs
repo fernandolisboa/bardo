@@ -274,8 +274,9 @@ sealed class Player(Run run, Stage stage, string evidenceTo, string harnessTo)
         var inside = new Rectangle(Point.Empty, Win.Client(window).Size);
         var (top, bottom) = ((int)(200 * scale), inside.Height - (int)(90 * scale));
         bool Clear() => spot.Y >= top && spot.Y < bottom;
-        // The title bar never rolls, and a menu closes when it is left.
-        if (Clear() || node.Type == "MenuItem" || (inside.Contains(spot) && spot.Y < 32 * scale)) return Inside();
+        // The title bar never rolls, and a menu closes when it is left. What
+        // begins above the window is part of a page that rolled under the bar.
+        if (Clear() || node.Type == "MenuItem" || (inside.Contains(spot) && node.Y >= 0 && spot.Y < 32 * scale)) return Inside();
         var over = OnScreen(new(Math.Clamp(spot.X, 4, inside.Width - 4), inside.Height / 2));
         Hand.Move(over);
         Still(atMost: 500);
@@ -588,6 +589,16 @@ sealed class Player(Run run, Stage stage, string evidenceTo, string harnessTo)
     /// Windows' own file window opens with the keyboard in the name's field.
     void Choose(string path)
     {
+        bool Gone(int within)
+        {
+            var clock = Stopwatch.StartNew();
+            while (clock.ElapsedMilliseconds < within)
+            {
+                if (Win.FileWindow(process!.Id) == IntPtr.Zero) return true;
+                Thread.Sleep(100);
+            }
+            return false;
+        }
         IntPtr Window(bool open)
         {
             var clock = Stopwatch.StartNew();
@@ -606,6 +617,9 @@ sealed class Player(Run run, Stage stage, string evidenceTo, string harnessTo)
         Hand.Type(path);
         Thread.Sleep(200);
         Keys.Press("enter");
+        // A folder typed whole may only be gone into: the next Enter takes
+        // the folder the window is in.
+        if (Directory.Exists(path) && !Gone(within: 2_000)) Keys.Press("enter");
         Window(open: false);
     }
 

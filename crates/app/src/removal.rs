@@ -775,6 +775,8 @@ impl Bardo {
     /// short id from now on. Amounts never change.
     pub fn forget_deleted_name(&self, id: Uuid) -> Result<(), AppError> {
         self.folder_book.removals.forget_name(self.profile.id, id)?;
+        // An open Jobs panel reads its rows again, without the name.
+        self.jobs.renamed();
         Ok(())
     }
 
@@ -1417,6 +1419,8 @@ mod tests {
         cost(&s.app, channel.id, Some(video.id));
         cost(&s.app, channel.id, None);
         cost(&s.app, sea_channel.id, Some(sea_video.id));
+        let job = held_job(&s.app, format!("{{\"project\":\"{}\"}}", video.id));
+        s.app.jobs.cancel(job).unwrap();
         let month = s.app.current_month();
         let before = s.app.costs(month).unwrap();
 
@@ -1457,7 +1461,16 @@ mod tests {
             Some("Space channel")
         );
 
+        let named = |app: &Bardo| {
+            let jobs = app.job_groups_for(crate::ProjectFilter::All);
+            let job = jobs.finished.iter().find(|one| one.id() == job);
+            job.unwrap().origin().project_name.clone()
+        };
+        assert_eq!(named(&s.app).as_deref(), Some("Space"));
+        let read = s.app.jobs_revision();
         s.app.forget_deleted_name(space.id.as_uuid()).unwrap();
+        assert!(s.app.jobs_revision() > read, "Jobs reads its rows again");
+        assert_eq!(named(&s.app), None);
         let forgotten = s.app.costs(month).unwrap();
         assert_eq!(forgotten.total, before.total);
         let row = &forgotten.deleted_projects[0];

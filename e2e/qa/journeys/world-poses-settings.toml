@@ -1,0 +1,68 @@
+about = "What the sheet says of the picture model chosen in Settings"
+seed = "showcase"
+window = { width = 1260, height = 780 }
+prepare = [["save-keys"], ["seed-world"]]
+every_look = false
+
+[[journey]]
+id = "poses-settings-model"
+about = "Chooses Flare at fine quality, then at standard"
+
+[[journey.step]]
+do = "Open Settings"
+click = { name = "Settings", role = "tabitem", nth = 1 }
+until = [{ shows = { name = "Who does the work", role = "listitem" } }]
+
+[[journey.step]]
+do = "Open who does the work"
+click = { name = "Who does the work", role = "listitem" }
+until = [{ shows = { starts = "Picture model", pt = "Modelo de imagem", role = "button" } }]
+
+[[journey.step]]
+do = "Open the picture models"
+click = { starts = "Picture model", pt = "Modelo de imagem", role = "button" }
+until = [{ shows = { starts = "GPT Image 2.6 Flare Fine", role = "menuitem" } }]
+
+[[journey.step]]
+do = "Pick Flare Fine"
+click = { starts = "GPT Image 2.6 Flare Fine", role = "menuitem" }
+until = [{ shows = { starts = "Picture model: GPT Image 2.6 Flare Fine", role = "button" } }]
+evidence = [{ check = "Q828.03" }]
+
+[[journey.step]]
+do = "Open World"
+click = { name = "World", role = "tabitem", nth = 1 }
+until = [{ shows = { name = "New character", role = "button" } }]
+
+[[journey.step]]
+do = "See that the section names the one it uses"
+only_the_picture = "the page is rolled there"
+hover = { starts = "Draw the first pose", pt = "Desenhar a primeira pose", role = "button" }
+evidence = [{ check = "Q828.03", expect = [{ chosen = { name = "Nano Banana 3", role = "button" } }] }]
+
+[[journey.step]]
+do = "Open Settings"
+click = { name = "Settings", role = "tabitem", nth = 1 }
+until = [{ shows = { name = "Who does the work", role = "listitem" } }]
+
+[[journey.step]]
+do = "Open the picture models"
+click = { starts = "Picture model", pt = "Modelo de imagem", role = "button" }
+until = [{ shows = { starts = "GPT Image 2.6 Flare Standard", role = "menuitem" } }]
+
+[[journey.step]]
+do = "Pick Flare Standard"
+click = { starts = "GPT Image 2.6 Flare Standard", role = "menuitem" }
+until = [{ shows = { starts = "Picture model: GPT Image 2.6 Flare Standard", role = "button" } }]
+evidence = [{ check = "Q828.03" }]
+
+[[journey.step]]
+do = "Open World"
+click = { name = "World", role = "tabitem", nth = 1 }
+until = [{ shows = { name = "New character", role = "button" } }]
+
+[[journey.step]]
+do = "See that the section says nothing of it"
+only_the_picture = "the page is rolled there"
+hover = { starts = "Draw the first pose", pt = "Desenhar a primeira pose", role = "button" }
+evidence = [{ check = "Q828.03", expect = [{ chosen = { name = "Nano Banana 3", role = "button" } }] }]

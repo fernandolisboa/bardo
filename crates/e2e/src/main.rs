@@ -47,7 +47,7 @@ mod shots;
 const USAGE: &str = "usage: bardo-e2e <state | save-keys | save-app-credentials | seed-channel \
                      | export-settings <file> <password> | import-settings <file> <password> \
                      | diagnostics <zip> | agent <on|off|start> | backup <zip> [media] \
-                     | restore <zip> | window-lock | seed-showcase | seed-texts \
+                     | restore <zip> | window-lock | seed-showcase | seed-texts | seed-recording | seed-world | block-world \
                      | check-shots <folder> | sheets <folder> <out> | proxies | edit-cut | cut-state \
                      | render <networks|all> [cancel-second] | wait-jobs \
                      | media-fixtures <folder> | import-media <file>... | export <networks|all> [title] \
@@ -55,9 +55,10 @@ const USAGE: &str = "usage: bardo-e2e <state | save-keys | save-app-credentials 
                      | cassettes <list | pack <out> <id>[:plays]... | check <folder>> \
                      | capture <plan | prices | rehearse | run | gate | merge> \
                      | journeys <plan <out.json> <pass> <folder>... | report <folder>> \
-                     | start-over \
-                     | look <theme> <style> <language> <size> | query <sql> | held \
+                     | seed-library | start-over | seed-release <version> [sql]... | set <sql> \
+                     | machine <forget-key | keys | look-in | search | edge-debugging | recycle-bin | drive | move | remove | copy | write> ... \
                      | review <deal <run> <out> | again <out> | tally <out> | score <out>> \
+                     | look <theme> <style> <language> <size> | query <sql> | held \
                      | change <sql> | connect <network>... | remove-keys <provider>...>";
 
 /// The channel and account names `seed-channel` makes, which a diagnostic
@@ -121,8 +122,15 @@ fn main() -> anyhow::Result<()> {
         return Ok(());
     }
     // Changes the computer around a QA run's Bardo: none opens.
-    if let ("start-over", []) = (command.as_str(), &args[1..]) {
-        println!("{}", serde_json::to_string_pretty(&machine::start_over()?)?);
+    let changed = match (command.as_str(), &args[1..]) {
+        ("start-over", []) => Some(machine::start_over()?),
+        ("seed-release", [release, changes @ ..]) => Some(machine::seed_release(release, changes)?),
+        ("set", [sql]) => Some(machine::set(sql)?),
+        ("machine", what) => Some(machine::machine(what)?),
+        _ => None,
+    };
+    if let Some(out) = changed {
+        println!("{}", serde_json::to_string_pretty(&out)?);
         return Ok(());
     }
     // Runs the installed C++ motion-guide engine only: no Bardo opens.
@@ -158,7 +166,26 @@ fn main() -> anyhow::Result<()> {
         ("backup", [zip, media]) if media == "media" => backup(&bardo, zip, true)?,
         ("restore", [zip]) => restore(&bardo, zip)?,
         ("seed-showcase", []) => seed::seed_showcase(&mut bardo, &DataPaths::local_default()?)?,
-        ("seed-texts", []) => seed_texts::seed_texts(&bardo, &DataPaths::local_default()?)?,
+        ("seed-library", []) => {
+            machine::in_a_run()?;
+            seed::seed_library(&mut bardo, &DataPaths::local_default()?)?
+        }
+        ("seed-texts", []) => {
+            machine::in_a_run()?;
+            seed_texts::seed_texts(&bardo, &DataPaths::local_default()?)?
+        }
+        ("seed-recording", []) => {
+            machine::in_a_run()?;
+            seed_texts::seed_recording(&bardo, &DataPaths::local_default()?)?
+        }
+        ("seed-world", []) => {
+            machine::in_a_run()?;
+            seed_texts::seed_world(&bardo)?
+        }
+        ("block-world", []) => {
+            machine::in_a_run()?;
+            seed_texts::block_world(&bardo)?
+        }
         ("look", [theme, style, language, size]) => {
             look_at::look(&mut bardo, [theme, style, language, size])?
         }

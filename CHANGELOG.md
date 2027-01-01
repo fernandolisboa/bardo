@@ -635,9 +635,50 @@ with the same issue numbers; `cargo test -p xtask` checks that the two match.
   or go to lists the ideas you have not approved or discarded yet, and
   picking one opens Ideas on its card. Before, the title found nothing and
   Enter opened help.
+- **A version in another language keeps the original's pictures and sound**
+  (#1038): they were copied to a folder the new video does not use, so its
+  scenes, clips and music read as gone. Versions already made show them
+  again.
+- **The check of a long narration no longer goes back to 0%** (#1038): its
+  progress started over each time the sound of the next part was prepared.
+- **The list of voices loads after a key is saved** (#1038): with the list
+  open while an ElevenLabs or Gemini key was added or removed, it waited
+  for ever.
+- **A list inside a page scrolls by itself** (#1038): the wheel moved the
+  list and the page together. Now the page waits for the end of the list.
+- **The preview of a composed scene follows its clip** (#1038): made again
+  for a pose kept or graphics changed elsewhere, the clip was new and the
+  preview beside it still the old drawing.
+- **A picture World refuses says its size** (#1038): the message had a gap
+  where the width and height go, as they show on Products.
+- **Small amounts read "under $0.01"** (#1038), no longer "up to under
+  $0.01".
+- **Costs says when money was spent for no channel** (#1059): a learned
+  style, a product or a narrator's look read as an unknown channel. The
+  count of notes under a scene is also whole in a narrow window.
+- **The Overview and Videos open at once with a large library** (#1039):
+  the next step of each video read every cost of the month again to say
+  what it would spend, so hundreds of videos and thousands of costs held
+  the window. The month is now added up once, and again only after
+  something is saved.
+- **Sharing an item says it worked where you look** (#1039): after
+  **Make global**, "It's in the global library now" was written at the end
+  of the page, out of sight. It now stands under the item's name.
+- **A delete or archive question opens up by itself** (#1039): asked while
+  a job of the project ran, it stayed blocked after the job had ended,
+  until you closed it and asked again.
+- **A project folder that is gone is not made again in silence** (#1039):
+  with the folder moved or its drive unplugged, a video's job could make a
+  new one in the old place and save there. It now waits for the folder; a
+  picture or a voice already paid for is kept, and put in the folder when
+  it is back.
+- **Esc closes the project menu after a package is imported** (#1039): the
+  keyboard was left in the form that had just closed.
 
 ### Jobs
 
+- **A job's progress bar says which job it is** (#1039): a screen reader
+  read a percentage with no name.
 - **A job that failed for good no longer says it is retrying** (#798): when
   a provider could not be reached and Bardo's automatic attempts were
   over, Jobs, the stages and the scenes still said "Retrying
@@ -659,6 +700,15 @@ with the same issue numbers; `cargo test -p xtask` checks that the two match.
 - **A missing model is no longer blamed on ffmpeg** (#1019): when the model
   that reads the depth of the stills, or the face in a narrator's look, is
   missing or does not run, the job now says so and what to do.
+- **Forgetting a deleted project's name reaches the open Jobs panel**
+  (#1039): the name left Costs but stayed in the panel's rows until
+  something else changed. It now leaves both at once. In Costs, the
+  row of a deleted project wraps, so its name is no longer cut by its date.
+- **A failed job no longer names the wrong provider** (#1039): with OpenAI or
+  Gemini writing, the details of a failure often said "Claude".
+- **A cancelled job no longer shows a cost that was given back** (#1039):
+  when the provider cancelled the clips, Costs took them out but the row
+  in Jobs kept the amount.
 
 ### Settings
 
@@ -697,6 +747,10 @@ with the same issue numbers; `cargo test -p xtask` checks that the two match.
   says what your choice does, its name's tooltip says what the setting is,
   and **More in the guide** stands once beside each group's name. The
   themes stand five to a row, or three and two in less room.
+- **The last place of Settings can be reached in a narrow window** (#1039):
+  under 960 px the list of places ran past the bottom of the window by
+  the height of the header, so **This project** was cut or out of reach.
+  The list now ends with the window, in every interface style.
 
 ### Models
 

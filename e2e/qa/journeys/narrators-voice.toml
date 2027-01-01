@@ -227,3 +227,36 @@ within = 20
 click = { name = "Choose a voice", role = "button" }
 until = [{ chosen = { name = "Kore", role = "listitem" } }]
 evidence = [{ check = "S3.15" }]
+
+[[journey.step]]
+do = "Close the list"
+click = { name = "Hide voices", role = "button" }
+until = [{ shows = { name = "Choose a voice", role = "button" } }]
+
+[[journey.step]]
+do = "Open the channels"
+click = { name = "Channels and accounts", role = "tabitem" }
+until = [{ shows = { starts = "Vozes do Mar", role = "listitem" } }]
+
+[[journey.step]]
+do = "Open the other channel"
+click = { starts = "Vozes do Mar", role = "listitem" }
+until = [{ chosen = { starts = "Vozes do Mar", role = "listitem" } }]
+
+[[journey.step]]
+do = "Open its default narrator"
+only_the_picture = "the list opens over the form"
+click = { name = "Default narrator", role = "combobox" }
+
+[[journey.step]]
+do = "Choose it"
+only_the_picture = "the list closed on it"
+click = { name = "Archivist", role = "text", nth = 1 }
+
+[[journey.step]]
+do = "Save the channel"
+click = { name = "Save changes", role = "button" }
+until = [{ off = { name = "Save changes", role = "button" } }]
+evidence = [
+    { check = "S3.15", expect = [{ query = "SELECT persona.name FROM channel JOIN persona ON persona.id = channel.default_persona_id WHERE channel.name = 'Vozes do Mar'", is = "Archivist" }] },
+]

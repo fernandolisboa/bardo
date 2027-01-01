@@ -1,0 +1,90 @@
+about = "A character added to the global library shows in every project"
+seed = "showcase"
+window = { width = 1260, height = 780 }
+prepare = [["save-keys"]]
+every_look = false
+
+[[journey]]
+id = "global-character"
+about = "Adds a character to the library and finds it in two projects"
+
+[[journey.step]]
+do = "Open the global library"
+click = { name = "Global library", role = "tabitem" }
+until = [{ chosen = { name = "Global library", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open its World"
+click = { name = "World", role = "tabitem", nth = 2 }
+until = [{ shows = { name = "New character", role = "button" } }]
+evidence = [
+    { check = "S12.182", expect = [{ shows = { name = "World", role = "tabitem", nth = 2 } }, { shows = { name = "Styles", role = "tabitem", nth = 2 } }, { shows = { name = "Narrators", role = "tabitem", nth = 2 } }, { shows = { name = "Products", role = "tabitem", nth = 2 } }, { shows = { name = "Templates", role = "tabitem", nth = 2 } }] },
+]
+
+[[journey.step]]
+do = "Start one"
+click = { name = "New character", role = "button" }
+until = [{ shows = { name = "Create character", role = "button" } }]
+
+[[journey.step]]
+do = "Name it"
+fill = { field = { name = "Name", role = "edit" }, text = "Nora Quay" }
+until = [{ field = { name = "Name", role = "edit" }, is = "Nora Quay" }]
+
+[[journey.step]]
+do = "Describe it"
+only_the_picture = "the field holds it"
+fill = { field = { name = "Appearance", role = "edit" }, text = "A diver in a yellow suit, grey braid" }
+
+[[journey.step]]
+do = "Create it"
+click = { name = "Create character", role = "button" }
+until = [{ shows = { name = "Nora Quay", role = "listitem" } }]
+evidence = [{ check = "S12.182" }]
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “The probe that never came back”"
+type = "The probe that never came back"
+until = [
+    { shows = { name = "The probe that never came back", role = "text", nth = 1 } },
+    { field = { name = "Search or go to…", role = "edit" }, is = "The probe that never came back" },
+]
+
+[[journey.step]]
+do = "Open the video"
+click = { name = "The probe that never came back", role = "text", nth = 1 }
+until = [
+    { shows = { starts = "Script", pt = "Roteiro", role = "tabitem" } },
+    { hides = { name = "Search or go to…", role = "edit" } },
+]
+
+[[journey.step]]
+do = "Open who appears"
+click = { name = "Edit", role = "button", nth = 1 }
+until = [{ shows = { name = "Visual style", role = "combobox" } }]
+
+[[journey.step]]
+do = "See it among who can appear"
+only_the_picture = "the button is lit"
+hover = { name = "+ Nora Quay", role = "button" }
+evidence = [{ check = "S12.182" }]
+
+[[journey.step]]
+do = "Close the settings"
+click = { name = "Close", role = "button" }
+until = [{ hides = { name = "Visual style", role = "combobox" } }]
+
+[[journey.step]]
+do = "Open the project switcher"
+click = { name = "Switch project", role = "button" }
+until = [{ shows = { name = "New project…", role = "button" } }]
+
+[[journey.step]]
+do = "Choose Kitchen Lab"
+click = { name = "Kitchen Lab", role = "radiobutton" }
+until = [{ hides = { name = "New project…", role = "button" } }]

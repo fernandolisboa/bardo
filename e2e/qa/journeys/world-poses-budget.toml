@@ -1,0 +1,100 @@
+about = "A sheet with the month's budget reached: asked before the first pose, and again for what is left of a step"
+seed = "showcase"
+window = { width = 1260, height = 780 }
+prepare = [["save-keys"], ["seed-world"]]
+cassettes = ["figure-rest:1", "figure-explain:1", "figure-point-slow:1", "figure-think:1"]
+every_look = false
+
+[[journey]]
+id = "poses-budget"
+about = "Draws past a budget, stops a step and retries its job"
+
+[[journey.step]]
+do = "Open Costs"
+click = { name = "Costs", role = "tabitem" }
+until = [{ chosen = { name = "Costs", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open the budget of Gemini"
+click = { name = "Change", role = "button", within = { name = "Gemini", role = "group" } }
+until = [{ shows = { role = "edit", within = { name = "Gemini", role = "group" } } }]
+
+[[journey.step]]
+do = "Type less than the month has spent"
+fill = { field = { role = "edit", within = { name = "Gemini", role = "group" } }, text = "20" }
+until = [{ field = { role = "edit", within = { name = "Gemini", role = "group" } }, is = "20" }]
+
+[[journey.step]]
+do = "Save it"
+press = "enter"
+until = [{ hides = { role = "edit", within = { name = "Gemini", role = "group" } } }]
+
+[[journey.step]]
+do = "Open World"
+click = { name = "World", role = "tabitem", nth = 1 }
+until = [{ shows = { name = "New character", role = "button" } }]
+
+[[journey.step]]
+do = "Ask for the first pose"
+click = { starts = "Draw the first pose", pt = "Desenhar a primeira pose", role = "button" }
+until = [{ shows = { name = "Continue anyway", role = "button" } }]
+
+[[journey.step]]
+do = "Read what it asks"
+only_the_picture = "the page is rolled there"
+hover = { name = "Continue anyway", role = "button" }
+evidence = [
+    { check = "Q823.04", expect = [{ query = "SELECT COUNT(*) FROM cost_record WHERE purpose = 'pose_sheet'", is = "0" }] },
+]
+
+[[journey.step]]
+do = "Say yes"
+within = 40
+click = { name = "Continue anyway", role = "button" }
+until = [{ shows = { name = "At rest: To review", pt = "Em repouso: A revisar", role = "radiobutton" } }]
+
+[[journey.step]]
+do = "Keep it"
+click = { name = "Keep", role = "button" }
+until = [{ shows = { starts = "Draw the poses", pt = "Desenhar as poses", role = "button" } }]
+
+[[journey.step]]
+do = "Ask for three poses"
+click = { starts = "Draw the poses", pt = "Desenhar as poses", role = "button" }
+until = [{ shows = { name = "Continue anyway", role = "button" } }]
+
+[[journey.step]]
+do = "Say yes"
+within = 40
+click = { name = "Continue anyway", role = "button" }
+until = [{ shows = { name = "Explaining: To review", pt = "Explicando: A revisar", role = "radiobutton" } }]
+
+[[journey.step]]
+do = "Cancel it"
+only_the_picture = "the section says it is stopping"
+click = { name = "Cancel", role = "button" }
+
+[[journey.step]]
+do = "Wait for the picture already asked for"
+within = 60
+until = [{ shows = { name = "Pointing: To review", pt = "Apontando: A revisar", role = "radiobutton" } }]
+
+[[journey.step]]
+do = "Open Jobs"
+click = { name = "Jobs", role = "tabitem", nth = 1 }
+until = [{ shows = { name = "Retry", role = "button" } }]
+
+[[journey.step]]
+do = "Retry it"
+click = { name = "Retry", role = "button" }
+until = [{ shows = { name = "Continue anyway", role = "button" } }]
+evidence = [{ check = "Q823.04" }]
+
+[[journey.step]]
+do = "Say yes to what is left"
+within = 40
+click = { name = "Continue anyway", role = "button" }
+until = [{ shows = { name = "Thinking: To review", pt = "Pensando: A revisar", role = "radiobutton" } }]
+evidence = [
+    { check = "Q823.04", expect = [{ asked = "figure-rest" }, { asked = "figure-explain" }, { asked = "figure-point-slow" }, { asked = "figure-think" }] },
+]

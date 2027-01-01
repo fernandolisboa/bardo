@@ -1327,6 +1327,7 @@ pub struct Bardo {
     run_checking: std::sync::Mutex<run_ahead::RunChecking>,
     /// The last voice listing of this session, for the voice picker.
     voice_list: Option<VoiceList>,
+    voice_keys: u32,
     jobs: JobQueue,
     provider_keys: ProviderKeys,
     connection_book: ConnectionBook,
@@ -1613,6 +1614,7 @@ impl Bardo {
             costs,
             themes: Arc::clone(&themes),
             in_flight: Arc::default(),
+            spent: Arc::default(),
             route: claude_route.clone(),
         };
         // What a switch to the key passes first (#549). Its book has a
@@ -2475,6 +2477,7 @@ impl Bardo {
             spec_checks: std::sync::Mutex::default(),
             run_checking: std::sync::Mutex::default(),
             voice_list: None,
+            voice_keys: 0,
             jobs,
             provider_keys,
             connection_book,

@@ -1,0 +1,386 @@
+about = "The World brought back from a backup: poses, places, objects, belongings and an imported picture"
+seed = "showcase"
+window = { width = 1260, height = 780 }
+prepare = [["save-keys"], ["set", "UPDATE pose_sheet_picture SET state = 'kept' WHERE pose = 'point'"], ["seed-world"]]
+cassettes = ["claude-scene-plan-world:1"]
+every_look = false
+
+[[journey]]
+id = "world-restored"
+about = "Backs up, deletes from the World and restores"
+
+[[journey.step]]
+do = "Open World"
+click = { name = "World", role = "tabitem", nth = 1 }
+until = [{ shows = { name = "New character", role = "button" } }]
+
+[[journey.step]]
+do = "Open the places"
+click = { name = "Places", role = "button" }
+until = [{ shows = { name = "New place", role = "button" } }]
+
+[[journey.step]]
+do = "Open the bridge"
+click = { starts = "The bridge", role = "listitem" }
+until = [{ field = { name = "Name", role = "edit" }, holds = "The bridge" }]
+
+[[journey.step]]
+do = "Ask to import a picture"
+click = { name = "Import picture…", role = "button" }
+until = [
+    { shows = { name = "I may use this picture in my videos, and it shows no real person.", role = "checkbox" } },
+]
+
+[[journey.step]]
+do = "Say it may be used"
+click = { name = "I may use this picture in my videos, and it shows no real person.", role = "checkbox" }
+until = [
+    { chosen = { name = "I may use this picture in my videos, and it shows no real person.", role = "checkbox" } },
+]
+
+[[journey.step]]
+do = "Choose the picture"
+click = { name = "Choose picture…", role = "button" }
+until = [{ window = "file" }]
+
+[[journey.step]]
+do = "Give it the file"
+within = 20
+choose_file = "{repository}/e2e/qa/cassettes/media/place-lighthouse.png"
+until = [
+    { hides = { name = "I may use this picture in my videos, and it shows no real person.", role = "checkbox" } },
+]
+
+[[journey.step]]
+do = "See it"
+only_the_picture = "the page is rolled there"
+hover = { name = "Item actions", role = "button" }
+evidence = [{ check = "S12.201" }]
+
+[[journey.step]]
+do = "Open Settings"
+click = { name = "Settings", role = "tabitem", nth = 1 }
+until = [{ shows = { name = "Backup", role = "listitem" } }]
+
+[[journey.step]]
+do = "Open Backup"
+click = { name = "Backup", role = "listitem" }
+until = [{ shows = { name = "Back up…", role = "button" } }]
+
+[[journey.step]]
+do = "See that the media goes along"
+only_the_picture = "the button is lit"
+hover = { name = "Back up…", role = "button" }
+
+[[journey.step]]
+do = "Ask for a backup"
+click = { name = "Back up…", role = "button" }
+until = [{ window = "file" }]
+
+[[journey.step]]
+do = "Say where"
+within = 60
+choose_file = "{work}/whole.zip"
+until = [{ shows = { name = "Show in folder", role = "button" } }, { file = "{work}/whole.zip" }]
+
+[[journey.step]]
+do = "Open World"
+click = { name = "World", role = "tabitem", nth = 1 }
+until = [{ shows = { name = "New place", role = "button" } }]
+
+[[journey.step]]
+do = "Open the bridge"
+click = { starts = "The bridge", role = "listitem" }
+until = [{ field = { name = "Name", role = "edit" }, holds = "The bridge" }]
+
+[[journey.step]]
+do = "Ask to take its picture out"
+click = { name = "Remove", role = "button" }
+until = [{ shows = { name = "Cancel", role = "button" } }]
+
+[[journey.step]]
+do = "Say yes"
+click = { name = "Remove", role = "button", nth = 1 }
+until = [{ hides = { name = "Cancel", role = "button" } }]
+
+[[journey.step]]
+do = "Open the dish"
+click = { starts = "The dish", role = "listitem" }
+until = [{ field = { name = "Name", role = "edit" }, holds = "The dish" }]
+
+[[journey.step]]
+do = "Open the menu of the item"
+click = { name = "Item actions", role = "button", nth = 1 }
+until = [{ shows = { name = "Delete…", role = "menuitem" } }]
+
+[[journey.step]]
+do = "Pick Delete…"
+click = { name = "Delete…", role = "menuitem" }
+until = [{ shows = { name = "Cancel", role = "button" } }]
+
+[[journey.step]]
+do = "Say yes"
+click = { name = "Delete", role = "button" }
+until = [{ hides = { starts = "The dish", role = "listitem" } }]
+evidence = [{ check = "S12.201" }]
+
+[[journey.step]]
+do = "Open the objects"
+click = { name = "Objects", role = "button" }
+until = [{ shows = { starts = "Flight log", role = "listitem" } }]
+
+[[journey.step]]
+do = "Open the log"
+click = { starts = "Flight log", role = "listitem" }
+until = [{ field = { name = "Name", role = "edit" }, holds = "Flight log" }]
+
+[[journey.step]]
+do = "Open the menu of the item"
+click = { name = "Item actions", role = "button", nth = 1 }
+until = [{ shows = { name = "Delete…", role = "menuitem" } }]
+
+[[journey.step]]
+do = "Pick Delete…"
+click = { name = "Delete…", role = "menuitem" }
+until = [{ shows = { name = "Cancel", role = "button" } }]
+
+[[journey.step]]
+do = "Say yes"
+click = { name = "Delete", role = "button" }
+until = [{ hides = { starts = "Flight log", role = "listitem" } }]
+evidence = [{ check = "S12.201" }]
+
+[[journey.step]]
+do = "Open the characters"
+click = { name = "Characters", role = "button" }
+until = [{ shows = { starts = "Captain Vega", role = "listitem" } }]
+
+[[journey.step]]
+do = "Open the captain"
+click = { starts = "Captain Vega", role = "listitem" }
+until = [{ shows = { name = "Remove the sheet…", role = "button" } }]
+
+[[journey.step]]
+do = "Ask to take the sheet out"
+click = { name = "Remove the sheet…", role = "button" }
+until = [{ shows = { name = "Cancel", role = "button" } }]
+
+[[journey.step]]
+do = "Say yes"
+click = { name = "Remove", role = "button", nth = 2 }
+until = [{ hides = { name = "Cancel", role = "button" } }]
+
+[[journey.step]]
+do = "See the sheet gone"
+only_the_picture = "the page is rolled there"
+hover = { starts = "Draw the first pose", pt = "Desenhar a primeira pose", role = "button" }
+evidence = [{ check = "Q823.06" }]
+
+[[journey.step]]
+do = "Open Settings"
+click = { name = "Settings", role = "tabitem", nth = 1 }
+until = [{ shows = { name = "Restore from a file…", role = "button" } }]
+
+[[journey.step]]
+do = "Ask for a backup to restore"
+click = { name = "Restore from a file…", role = "button" }
+until = [{ window = "file" }]
+
+[[journey.step]]
+do = "Pick it"
+within = 30
+choose_file = "{work}/whole.zip"
+until = [{ shows = { name = "Restore and restart", role = "button" } }]
+
+[[journey.step]]
+do = "Restore it"
+within = 60
+click = { name = "Restore and restart", role = "button" }
+until = [{ closed = true }]
+
+[[journey.step]]
+do = "Wait for Bardo to start again"
+bardo = "again"
+
+[[journey.step]]
+do = "Open World"
+click = { name = "World", role = "tabitem", nth = 1 }
+until = [{ shows = { starts = "New ", role = "button" } }]
+
+[[journey.step]]
+do = "Open the captain"
+click = { starts = "Captain Vega", role = "listitem" }
+until = [{ shows = { starts = "Explaining", role = "radiobutton" } }]
+
+[[journey.step]]
+do = "See what belongs to the captain"
+only_the_picture = "the page is rolled there"
+hover = { name = "Look", role = "combobox", nth = 2 }
+evidence = [{ check = "S12.201" }]
+
+[[journey.step]]
+do = "See the sheet"
+only_the_picture = "the page is rolled there"
+hover = { starts = "Explaining", role = "radiobutton" }
+evidence = [{ check = "Q823.06" }]
+
+[[journey.step]]
+do = "See its mouths"
+click = { name = "Wide open", role = "button" }
+until = [{ chosen = { name = "Wide open", role = "button" } }]
+evidence = [{ check = "Q823.06" }]
+
+[[journey.step]]
+do = "Open the objects"
+click = { name = "Objects", role = "button" }
+until = [{ shows = { starts = "Flight log", role = "listitem" } }]
+evidence = [{ check = "S12.201" }]
+
+[[journey.step]]
+do = "Open the places"
+click = { name = "Places", role = "button" }
+until = [{ shows = { starts = "The dish", role = "listitem" } }]
+
+[[journey.step]]
+do = "Open the bridge"
+click = { starts = "The bridge", role = "listitem" }
+until = [{ field = { name = "Name", role = "edit" }, holds = "The bridge" }]
+evidence = [{ check = "S12.201" }]
+
+[[journey]]
+id = "place-own"
+about = "Plans a video with a place of the World, archives it and deletes the place"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “The probe that never came back”"
+type = "The probe that never came back"
+until = [
+    { shows = { name = "The probe that never came back", role = "text", nth = 1 } },
+    { field = { name = "Search or go to…", role = "edit" }, is = "The probe that never came back" },
+]
+
+[[journey.step]]
+do = "Open the video"
+click = { name = "The probe that never came back", role = "text", nth = 1 }
+until = [
+    { shows = { starts = "Script", pt = "Roteiro", role = "tabitem" } },
+    { hides = { name = "Search or go to…", role = "edit" } },
+]
+
+[[journey.step]]
+do = "Go to Scenes"
+click = { starts = "Scenes", pt = "Cenas", role = "tabitem" }
+until = [{ chosen = { starts = "Scenes", pt = "Cenas", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Ask to plan"
+click = { starts = "Plan again", pt = "Planejar de novo", role = "button" }
+until = [{ shows = { starts = "Plan again and discard", pt = "Planejar de novo e descartar", role = "button" } }]
+
+[[journey.step]]
+do = "Say the files may go"
+click = { starts = "Plan again and discard", pt = "Planejar de novo e descartar", role = "button" }
+until = [{ shows = { name = "Continue anyway", role = "button" } }]
+
+[[journey.step]]
+do = "Say the cap may be passed"
+within = 40
+click = { name = "Continue anyway", role = "button" }
+until = [{ query = "SELECT state FROM job WHERE kind = 'scene_plan' ORDER BY rowid DESC LIMIT 1", is = "done" }]
+
+[[journey.step]]
+do = "Open its menu"
+click = { name = "More actions", role = "button", nth = 1 }
+until = [{ shows = { name = "Archive…", role = "menuitem" } }]
+
+[[journey.step]]
+do = "Ask to archive it"
+click = { name = "Archive…", role = "menuitem" }
+until = [{ shows = { name = "Cancel", role = "button" } }]
+
+[[journey.step]]
+do = "Archive it"
+click = { name = "Archive", role = "button" }
+until = [{ query = "SELECT COUNT(*) FROM video_project WHERE archived_at IS NOT NULL", is = "1" }]
+
+[[journey.step]]
+do = "Open World"
+click = { name = "World", role = "tabitem", nth = 1 }
+until = [{ shows = { name = "New character", role = "button" } }]
+
+[[journey.step]]
+do = "Open the places"
+click = { name = "Places", role = "button" }
+until = [{ shows = { name = "New place", role = "button" } }]
+
+[[journey.step]]
+do = "Open the bridge"
+click = { starts = "The bridge", role = "listitem" }
+until = [{ field = { name = "Name", role = "edit" }, holds = "The bridge" }]
+
+[[journey.step]]
+do = "Open the menu of the item"
+click = { name = "Item actions", role = "button", nth = 1 }
+until = [{ shows = { name = "Delete…", role = "menuitem" } }]
+
+[[journey.step]]
+do = "Pick Delete…"
+click = { name = "Delete…", role = "menuitem" }
+until = [{ shows = { name = "Cancel", role = "button" } }]
+
+[[journey.step]]
+do = "Say yes"
+click = { name = "Delete", role = "button" }
+until = [{ hides = { starts = "The bridge", role = "listitem" } }]
+evidence = [{ check = "S12.201" }]
+
+[[journey.step]]
+do = "Open Videos"
+click = { name = "Videos", role = "tabitem", nth = 1 }
+until = [{ shows = { name = "All videos", role = "button" } }]
+
+[[journey.step]]
+do = "Go to the list"
+click = { name = "All videos", role = "button" }
+until = [{ shows = { name = "New video", role = "button" } }]
+
+[[journey.step]]
+do = "Open the menu of the list"
+click = { name = "More actions", role = "button" }
+until = [{ shows = { name = "Show archived", role = "text" } }]
+
+[[journey.step]]
+do = "Show the archived"
+click = { name = "Show archived", role = "text" }
+until = [{ shows = { name = "The probe that never came back", role = "button" } }]
+
+[[journey.step]]
+do = "Open it"
+click = { name = "The probe that never came back", role = "button" }
+until = [{ shows = { name = "All videos", role = "button" } }]
+
+[[journey.step]]
+do = "Open its menu"
+click = { name = "More actions", role = "button", nth = 1 }
+until = [{ shows = { name = "Unarchive", role = "text" } }]
+
+[[journey.step]]
+do = "Bring it back"
+click = { name = "Unarchive", role = "text" }
+until = [{ query = "SELECT COUNT(*) FROM video_project WHERE archived_at IS NOT NULL", is = "0" }]
+
+[[journey.step]]
+do = "Go to Scenes"
+click = { starts = "Scenes", pt = "Cenas", role = "tabitem" }
+until = [{ chosen = { starts = "Scenes", pt = "Cenas", role = "tabitem" } }]
+
+[[journey.step]]
+do = "See the place, which is its own now"
+only_the_picture = "the panel is rolled there"
+hover = { name = "Edit place", pt = "Editar lugar", role = "button" }
+evidence = [{ check = "S12.201" }]

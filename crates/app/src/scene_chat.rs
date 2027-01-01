@@ -744,7 +744,7 @@ fn reply_of(text: &str, asked: &AskedAbout) -> Result<(String, ChatReply), JobFa
     let unusable = |why: String| {
         JobFailure::new(
             JobFailureKind::UnexpectedAnswer,
-            format!("Claude: the reply is not usable ({why})"),
+            format!("the reply is not usable ({why})"),
         )
     };
     let answer: Answer = serde_json::from_str(text).map_err(|error| unusable(error.to_string()))?;
@@ -962,7 +962,9 @@ impl JobHandler for SceneChatHandler {
             target: ChatTarget::from_code(&payload.target).unwrap_or(ChatTarget::Image),
             guide: payload.guide.as_deref(),
         };
-        let (text, reply) = match reply_of(&generated.text, &asked) {
+        let (text, reply) = match reply_of(&generated.text, &asked)
+            .map_err(crate::text_choice::written_by(generated.provider))
+        {
             Ok(reply) => reply,
             Err(failure) => {
                 // Asked again on a retry rather than failing on it for good.

@@ -1,0 +1,255 @@
+about = "What each check and a version say when the writer has no key, with the way to the keys"
+seed = "showcase"
+window = { width = 1260, height = 780 }
+prepare = [["save-keys"], ["set", "DELETE FROM project_key"], ["seed-texts"], ["set", "UPDATE video_project SET spend_cap_kind = 'own', spend_cap_micros = 900000000"]]
+cassettes = ["claude-ad-script:1", "claude-claims-check:1", "run-posts:1", "jev-answers:9"]
+every_look = false
+
+[[journey]]
+id = "no-writer-key"
+about = "Has an ad and post texts written, takes the key out and asks for each check"
+
+[[journey.step]]
+do = "Open the project switcher"
+click = { name = "Switch project", role = "button" }
+until = [{ shows = { name = "New project…", role = "button" } }]
+
+[[journey.step]]
+do = "Choose Kitchen Lab"
+click = { name = "Kitchen Lab", role = "radiobutton" }
+until = [{ hides = { name = "New project…", role = "button" } }]
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “7 facts about honey you did not know”"
+type = "7 facts about honey you did not know"
+until = [
+    { shows = { name = "7 facts about honey you did not know", role = "text", nth = 1 } },
+    { field = { name = "Search or go to…", role = "edit" }, is = "7 facts about honey you did not know" },
+]
+
+[[journey.step]]
+do = "Open the video"
+click = { name = "7 facts about honey you did not know", role = "text", nth = 1 }
+until = [
+    { shows = { starts = "Script", pt = "Roteiro", role = "tabitem" } },
+    { hides = { name = "Search or go to…", role = "edit" } },
+]
+
+[[journey.step]]
+do = "Go to Publish"
+click = { starts = "Publish", role = "tabitem" }
+until = [{ shows = { starts = "Write metadata", role = "button" } }]
+
+[[journey.step]]
+do = "Have the texts written"
+within = 40
+click = { starts = "Write metadata", role = "button" }
+until = [{ shows = { name = "Title", role = "edit" } }]
+
+[[journey.step]]
+do = "Open the project switcher"
+click = { name = "Switch project", role = "button" }
+until = [{ shows = { name = "New project…", role = "button" } }]
+
+[[journey.step]]
+do = "Choose Archives"
+click = { name = "Archives", role = "radiobutton" }
+until = [{ hides = { name = "New project…", role = "button" } }]
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “The lamp that makes your desk a set”"
+type = "The lamp that makes your desk a set"
+until = [
+    { shows = { name = "The lamp that makes your desk a set", role = "text", nth = 1 } },
+    { field = { name = "Search or go to…", role = "edit" }, is = "The lamp that makes your desk a set" },
+]
+
+[[journey.step]]
+do = "Open the video"
+click = { name = "The lamp that makes your desk a set", role = "text", nth = 1 }
+until = [
+    { shows = { name = "Confirm the brief", pt = "Confirmar o briefing", role = "button" } },
+    { hides = { name = "Search or go to…", role = "edit" } },
+]
+
+[[journey.step]]
+do = "Confirm the brief"
+click = { name = "Confirm the brief", pt = "Confirmar o briefing", role = "button" }
+until = [{ shows = { name = "Go to the script", role = "button" } }]
+
+[[journey.step]]
+do = "Go to the script"
+click = { name = "Go to the script", role = "button" }
+until = [{ shows = { starts = "Generate script", pt = "Gerar roteiro", role = "button" } }]
+
+[[journey.step]]
+do = "Write the script"
+within = 40
+click = { starts = "Generate script", pt = "Gerar roteiro", role = "button" }
+until = [{ shows = { name = "Script", role = "edit" } }]
+
+[[journey.step]]
+do = "Open Settings"
+click = { name = "Settings", role = "tabitem", nth = 1 }
+until = [{ shows = { name = "Change: Claude", role = "button" } }]
+
+[[journey.step]]
+do = "Open the Claude key"
+click = { name = "Change: Claude", role = "button" }
+until = [{ shows = { name = "Remove", pt = "Remover", role = "button" } }]
+
+[[journey.step]]
+do = "Take the key out"
+click = { name = "Remove", pt = "Remover", role = "button" }
+until = [{ hides = { name = "Remove", pt = "Remover", role = "button" } }]
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “The lamp that makes your desk a set”"
+type = "The lamp that makes your desk a set"
+until = [
+    { shows = { name = "The lamp that makes your desk a set", role = "text", nth = 1 } },
+    { field = { name = "Search or go to…", role = "edit" }, is = "The lamp that makes your desk a set" },
+]
+
+[[journey.step]]
+do = "Open the video"
+click = { name = "The lamp that makes your desk a set", role = "text", nth = 1 }
+until = [{ shows = { name = "Script", role = "edit" } }, { hides = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Ask for the claims check"
+only_the_picture = "the line under it says what is missing"
+click = { starts = "Check again", role = "button" }
+evidence = [{ check = "Q879.24" }]
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “The probe that never came back”"
+type = "The probe that never came back"
+until = [
+    { shows = { name = "The probe that never came back", role = "text", nth = 1 } },
+    { field = { name = "Search or go to…", role = "edit" }, is = "The probe that never came back" },
+]
+
+[[journey.step]]
+do = "Open the video"
+click = { name = "The probe that never came back", role = "text", nth = 1 }
+until = [
+    { shows = { starts = "Script", pt = "Roteiro", role = "tabitem" } },
+    { hides = { name = "Search or go to…", role = "edit" } },
+]
+
+[[journey.step]]
+do = "Open its script"
+click = { starts = "Script", pt = "Roteiro", role = "tabitem" }
+until = [{ shows = { name = "Script", role = "edit" } }]
+
+[[journey.step]]
+do = "Ask for the script check"
+only_the_picture = "the line under it says what is missing"
+click = { starts = "Check again", role = "button", nth = 2 }
+evidence = [{ check = "Q879.24" }]
+
+[[journey.step]]
+do = "Open the other languages"
+click = { starts = "Other languages", role = "button" }
+until = [{ shows = { starts = "Make version", role = "button" } }]
+
+[[journey.step]]
+do = "Ask for a version"
+only_the_picture = "the line under it says what is missing"
+click = { starts = "Make version", role = "button" }
+evidence = [{ check = "Q879.24" }]
+
+[[journey.step]]
+do = "Go to the dossier"
+click = { starts = "Dossier", role = "tabitem" }
+until = [{ shows = { name = "AI", role = "button" } }]
+
+[[journey.step]]
+do = "Open its check"
+click = { name = "AI", role = "button" }
+until = [{ shows = { starts = "Check them all again", role = "button" } }]
+
+[[journey.step]]
+do = "Ask for it"
+only_the_picture = "the line under it says what is missing"
+click = { starts = "Check them all again", role = "button" }
+evidence = [{ check = "Q879.24" }]
+
+[[journey.step]]
+do = "Go to Scenes"
+click = { starts = "Scenes", role = "tabitem" }
+until = [{ shows = { starts = "Plan again", role = "button" } }]
+
+[[journey.step]]
+do = "Open the checks"
+click = { name = "AI", role = "button" }
+until = [{ shows = { starts = "Check the new pictures", role = "button" } }]
+
+[[journey.step]]
+do = "Ask for the check of the scene plan"
+only_the_picture = "the line under it says what is missing"
+click = { starts = "Check them all again", role = "button" }
+evidence = [{ check = "Q879.24" }]
+
+[[journey.step]]
+do = "Open the project switcher"
+click = { name = "Switch project", role = "button" }
+until = [{ shows = { name = "New project…", role = "button" } }]
+
+[[journey.step]]
+do = "Choose Kitchen Lab"
+click = { name = "Kitchen Lab", role = "radiobutton" }
+until = [{ hides = { name = "New project…", role = "button" } }]
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “7 facts about honey you did not know”"
+type = "7 facts about honey you did not know"
+until = [
+    { shows = { name = "7 facts about honey you did not know", role = "text", nth = 1 } },
+    { field = { name = "Search or go to…", role = "edit" }, is = "7 facts about honey you did not know" },
+]
+
+[[journey.step]]
+do = "Open the video"
+click = { name = "7 facts about honey you did not know", role = "text", nth = 1 }
+until = [
+    { shows = { starts = "Script", pt = "Roteiro", role = "tabitem" } },
+    { hides = { name = "Search or go to…", role = "edit" } },
+]
+
+[[journey.step]]
+do = "Go to Publish"
+click = { starts = "Publish", role = "tabitem" }
+until = [{ shows = { starts = "Check the post texts", role = "button" } }]
+
+[[journey.step]]
+do = "Ask for the check of the texts"
+only_the_picture = "the line under it says what is missing"
+click = { starts = "Check the post texts", role = "button" }
+evidence = [{ check = "Q879.24" }]

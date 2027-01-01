@@ -1,0 +1,63 @@
+about = "Two clips are out at Kling, which cancels nothing: both are still made and paid"
+seed = "showcase"
+window = { width = 1260, height = 780 }
+prepare = [["save-keys"], ["set", "UPDATE video_project SET production_mode = 'animated' WHERE title = 'The probe that never came back'"]]
+cassettes = ["kling-clip-waits-a:1", "kling-clip-waits-b:1"]
+every_look = false
+
+[[journey]]
+id = "jobs-clips-kept"
+about = "Starts two clips at Kling and cancels their job"
+
+[[journey.step]]
+do = "Open Videos"
+click = { name = "Videos", role = "tabitem" }
+until = [{ chosen = { name = "Videos", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open the video"
+click = { name = "The probe that never came back", role = "button" }
+until = [{ shows = { starts = "Clips · ", pt = "Clipes · ", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open Clips"
+click = { starts = "Clips · ", pt = "Clipes · ", role = "tabitem" }
+until = [{ chosen = { starts = "Clips · ", pt = "Clipes · ", role = "tabitem" } }, { shows = { starts = "Animate scenes without a clip (2)", pt = "Animar cenas sem clipe (2)", role = "button" } }]
+
+[[journey.step]]
+do = "Open Jobs"
+click = { name = "Jobs", role = "tabitem" }
+until = [{ chosen = { name = "Jobs", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Animate the two scenes"
+click = { starts = "Animate scenes without a clip (2)", pt = "Animar cenas sem clipe (2)", role = "button" }
+until = [{ shows = { name = "Continue anyway", role = "button" } }]
+within = 20
+
+[[journey.step]]
+do = "Go past the budget"
+click = { name = "Continue anyway", role = "button" }
+until = [{ query = "SELECT state FROM job WHERE kind = 'scene_clips' ORDER BY rowid DESC LIMIT 1", is = "running" }, { asked = "kling-clip-waits-a" }, { asked = "kling-clip-waits-b" }, { hides = { name = "Continue anyway", role = "button" } }, { shows = { name = "Cancel", role = "button" } }]
+within = 30
+evidence = [{ check = "Q291.03" }]
+
+[[journey.step]]
+do = "Cancel the job: Bardo asks first"
+click = { name = "Cancel", nth = 1, role = "button" }
+until = [{ shows = { name = "Cancel the job", role = "button" } }, { shows = { name = "Keep it going", role = "button" } }]
+within = 20
+evidence = [{ check = "Q291.03" }]
+
+[[journey.step]]
+do = "Cancel the job"
+click = { name = "Cancel the job", role = "button" }
+until = [{ hides = { name = "Cancel the job", role = "button" } }, { query = "SELECT state FROM job WHERE kind = 'scene_clips' ORDER BY rowid DESC LIMIT 1", is = "cancelled" }, { query = "SELECT COUNT(*) FROM cost_record WHERE job_id = (SELECT id FROM job WHERE kind = 'scene_clips' ORDER BY rowid DESC LIMIT 1)", is = "2" }]
+within = 30
+evidence = [{ check = "Q291.03" }]
+
+[[journey.step]]
+do = "Open Costs"
+click = { name = "Costs", role = "tabitem" }
+until = [{ chosen = { name = "Costs", role = "tabitem" } }]
+evidence = [{ check = "Q291.03" }]

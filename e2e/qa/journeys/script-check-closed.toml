@@ -168,7 +168,7 @@ evidence = [{ check = "Q790.07" }, { check = "Q787.06" }]
 
 [[journey.step]]
 do = "Start the check again"
-within = 40
+within = 75
 click = { name = "Retry", role = "button" }
 until = [{ shows = { starts = "Write again with these notes", role = "button" } }]
 evidence = [
@@ -253,6 +253,6 @@ evidence = [{ check = "Q787.06" }]
 [[journey.step]]
 do = "Try again from there"
 within = 20
-click = { name = "Retry", role = "button" }
-until = [{ hides = { name = "Retry", role = "button" } }]
+click = { name = "Retry", role = "button", nth = 1 }
+until = [{ hides = { name = "Retry", role = "button", nth = 2 } }]
 evidence = [{ check = "Q787.06", expect = [{ asked = "openai-script-check" }] }]

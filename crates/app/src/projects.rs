@@ -838,6 +838,36 @@ mod tests {
         assert_eq!(costs.channels[0].name.as_deref(), Some("Kitchen"));
         assert_eq!(costs.total, bardo_domain::Money::parse("2").unwrap());
         assert_eq!(app.costs(month).unwrap().channels.len(), 2);
+
+        // Work of no channel says so; one whose channel is gone has lost it.
+        for channel in [None, Some(bardo_domain::ChannelId::new())] {
+            app.cost_book
+                .costs
+                .record_cost(&bardo_domain::CostRecord {
+                    id: bardo_domain::CostRecordId::new(),
+                    owner: app.profile().id,
+                    provider: bardo_domain::Provider::Claude,
+                    model: "claude-test".into(),
+                    purpose: bardo_domain::CostPurpose::Script,
+                    usage: bardo_domain::Metered::default(),
+                    cost: bardo_domain::Cost::Reported(bardo_domain::Money::parse("1").unwrap()),
+                    channel,
+                    project: None,
+                    job: None,
+                    at: SystemTime::now(),
+                    origin: Default::default(),
+                    paid_by: bardo_domain::KeyPayer::App,
+                })
+                .unwrap();
+        }
+        let channels = app.costs(month).unwrap().channels;
+        let unnamed: Vec<bool> = channels
+            .iter()
+            .filter(|row| row.name.is_none())
+            .map(|row| row.for_none)
+            .collect();
+        assert_eq!(unnamed.len(), 2);
+        assert!(unnamed.contains(&true) && unnamed.contains(&false));
     }
 
     #[test]

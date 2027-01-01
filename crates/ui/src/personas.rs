@@ -960,17 +960,26 @@ impl PersonasScreen {
             }
         };
         let bardo = self.bardo.clone();
+        let keys = bardo.read(cx).voice_keys();
         let task = cx.spawn(async move |this, cx| {
             let list = cx
                 .background_executor()
                 .spawn(async move { listing.run() })
                 .await;
-            bardo.update(cx, |bardo, cx| {
-                bardo.record_voice_list(list);
-                cx.notify();
+            let current = bardo.update(cx, |bardo, cx| {
+                let current = bardo.voice_keys() == keys;
+                if current {
+                    bardo.record_voice_list(list);
+                    cx.notify();
+                }
+                current
             });
             let _ = this.update(cx, |this, cx| {
                 this.listing = None;
+                if !current {
+                    // A key was saved or taken out meanwhile.
+                    return this.load_voices(cx);
+                }
                 // The listing may have cleared or set voice flags.
                 this.reload_list(cx);
                 cx.notify();
@@ -2026,7 +2035,8 @@ impl PersonasScreen {
         });
 
         // About the whole item, under the heading. The sharing panel
-        // comes up here while a form one of its actions opened waits.
+        // comes up here while a form one of its actions opened waits, and
+        // with what the action did.
         let mut notices: Vec<AnyElement> = Vec::new();
         notices.extend(library::main_save_notice(bardo, main, cx));
         if self.import.read(cx).has_content() {
@@ -2034,7 +2044,7 @@ impl PersonasScreen {
         }
         notices.extend(bring);
         notices.extend(flag);
-        let sharing_open = self.sharing.read(cx).form_open();
+        let sharing_open = self.sharing.read(cx).on_top();
         if sharing_open {
             notices.push(self.sharing.clone().into_any_element());
         }
@@ -2231,7 +2241,7 @@ impl Render for PersonasScreen {
             .into_any_element(),
         ];
         let sharing = self.sharing.read(cx);
-        if sharing.has_card() && !sharing.form_open() {
+        if sharing.has_card() && !sharing.on_top() {
             body.push(
                 kit::anchor_in(
                     TourAnchor::Control(Control::LibrarySharing),

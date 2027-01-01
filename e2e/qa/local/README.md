@@ -41,7 +41,7 @@ e2e/qa/local/play.sh --only search-by-keyboard --tree e2e/qa/journeys/search.tom
 | --- | --- |
 | What a field holds (`field`) | not read; the run lists those conditions as *not checked here* |
 | `places`, Windows' display scale | a step with one stops the journey |
-| Windows' file window (`choose_file`) | answered by a stand-in that shows nothing (`portal.py`): its picture is Windows' own |
+| `choose_file` | answered in place of the desktop's file window, which is not shown: what the window lists or starts with is for Windows |
 | The title bar, drags of the window, the taskbar, Explorer, notifications | Windows' own: write them from the README of the journeys and prove them there |
 | Keys | in a file of the run (`BARDO_QA_SECRETS`, in this build only), not in Credential Manager |
 | A pointer at rest | the player moves it one pixel to make Bardo draw, so a row that comes to be under it lights up: before a search opens over the page, point at *Help* |

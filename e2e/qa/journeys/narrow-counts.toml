@@ -1,0 +1,67 @@
+about = "A video's Clips and the month by channel in a narrow window: the count of notes and what was for no channel"
+seed = "showcase"
+window = { width = 640, height = 600 }
+prepare = [["set", "UPDATE cost_record SET channel_id = NULL, project_id = NULL WHERE purpose = 'scene_plan'"]]
+
+[[journey]]
+id = "narrow-counts"
+about = "Reads the count under a scene of Clips, then what was spent for no channel"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “The probe that never came back”"
+type = "The probe that never came back"
+until = [{ field = { name = "Search or go to…", role = "edit" }, is = "The probe that never came back" }, { shows = { name = "The probe that never came back", role = "text" } }]
+
+[[journey.step]]
+do = "Go to The probe that never came back"
+click = { name = "The probe that never came back", role = "text" }
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Open Clips"
+click = { starts = "Clips · ", pt = "Clipes · ", role = "tabitem" }
+until = [{ chosen = { starts = "Clips · ", pt = "Clipes · ", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Point at the scene with notes"
+hover = { name = "4 · Engineers listened every night for a voice from the dark.", role = "listitem", at = [0.3, 0.5] }
+only_the_picture = "the row is rolled into view"
+evidence = [{ check = "Q1059.02", look = true }]
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “Costs”"
+type = "Costs"
+until = [{ field = { name = "Search or go to…", role = "edit" }, is = "Costs" }, { shows = { name = "Costs", pt = "Custos", role = "text" } }]
+not_in = ["pt-BR"]
+
+[[journey.step]]
+do = "Write “Custos”"
+type = "Custos"
+until = [{ field = { name = "Search or go to…", role = "edit" }, is = "Custos" }, { shows = { name = "Costs", pt = "Custos", role = "text" } }]
+only_in = ["pt-BR"]
+
+[[journey.step]]
+do = "Go to Costs"
+click = { name = "Costs", pt = "Custos", role = "text" }
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Point at the filter of the month"
+hover = { name = "Project", role = "combobox" }
+only_the_picture = "the filter is rolled into view"
+
+[[journey.step]]
+do = "Roll to the month by channel"
+wheel = { over = { name = "Project", role = "combobox" }, notches = -4 }
+only_the_picture = "the row of no channel is in view"
+evidence = [{ check = "Q1059.01", look = true }]

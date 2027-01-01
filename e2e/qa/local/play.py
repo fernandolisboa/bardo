@@ -18,6 +18,7 @@ import re
 import shutil
 import subprocess
 import sys
+import threading
 import time
 from pathlib import Path
 
@@ -46,8 +47,51 @@ KEYS = {"win": "super", "enter": "Return", "escape": "Escape", "tab": "Tab", "sp
         "+": "plus", "-": "minus", "/": "slash", ",": "comma", ".": "period", "?": "question"}
 
 
+# The one part of a desktop's portal Bardo asks for: its file window.
+PORTAL = """<node><interface name="org.freedesktop.portal.FileChooser">
+<method name="OpenFile"><arg type="s" direction="in"/><arg type="s" direction="in"/><arg type="a{sv}" direction="in"/><arg type="o" direction="out"/></method>
+<method name="SaveFile"><arg type="s" direction="in"/><arg type="s" direction="in"/><arg type="a{sv}" direction="in"/><arg type="o" direction="out"/></method>
+<property name="version" type="u" access="read"/></interface></node>"""
+
+
 class Stop(Exception):
     pass
+
+
+class FileWindow:
+    """Stands in for the desktop's file window: a question Bardo asks waits
+    here until a step says the path."""
+
+    def __init__(self):
+        self.asked, self.bus = [], None
+        threading.Thread(target=self._serve, daemon=True).start()
+
+    def _serve(self):
+        context = GLib.MainContext.new()
+        context.push_thread_default()
+        self.bus = Gio.bus_get_sync(Gio.BusType.SESSION)
+        face = Gio.DBusNodeInfo.new_for_xml(PORTAL).interfaces[0]
+        self.bus.register_object("/org/freedesktop/portal/desktop", face, self._ask, lambda *_: GLib.Variant("u", 4), None)
+        self.bus.call_sync("org.freedesktop.DBus", "/org/freedesktop/DBus", "org.freedesktop.DBus", "RequestName",
+                           GLib.Variant("(su)", ("org.freedesktop.portal.Desktop", 4)), None, 0, -1)
+        GLib.MainLoop.new(context, False).run()
+
+    def _ask(self, _bus, sender, _path, _face, _method, given, call):
+        token = given.unpack()[2].get("handle_token", "t")
+        handle = f"/org/freedesktop/portal/desktop/request/{sender[1:].replace('.', '_')}/{token}"
+        call.return_value(GLib.Variant("(o)", (handle,)))
+        self.asked.append((sender, handle))
+
+    def choose(self, path):
+        until = time.time() + 5
+        while not self.asked:
+            if time.time() > until:
+                raise Stop("no file window is open")
+            time.sleep(0.05)
+        time.sleep(0.2)
+        sender, handle = self.asked.pop(0)
+        found = {"uris": GLib.Variant("as", [GLib.filename_to_uri(path)])} if path else {}
+        self.bus.emit_signal(sender, handle, "org.freedesktop.portal.Request", "Response", GLib.Variant("(ua{sv})", (0 if path else 1, found)))
 
 
 def words(target):
@@ -231,7 +275,7 @@ class Player:
         self.program = options.work / "program"
         self.cassettes = self.home / "cassettes"
         self.env = dict(os.environ, HOME=str(self.home), XDG_DATA_HOME=str(self.home / "data"), XDG_CONFIG_HOME=str(self.home / "config"),
-                        BARDO_FFMPEG_DIR=str(options.ffmpeg), BARDO_QA_CASSETTES=str(self.cassettes), BARDO_QA_SECRETS=str(self.home / "secrets.json"))
+                        BARDO_FFMPEG_DIR=str(options.ffmpeg), BARDO_QA_RUN="1", BARDO_QA_CASSETTES=str(self.cassettes), BARDO_QA_SECRETS=str(self.home / "secrets.json"))
         self.bardo = self.tree = self.window = None
         self.put_away = False
         self.shots = options.shots / run["name"]
@@ -248,7 +292,9 @@ class Player:
     def set(self):
         """As `Stage.Set`, with the seed kept between tries."""
         run, kept = self.run, self.options.work / "seeds"
-        key = f'{run["seed"]}-{hashlib.sha256(json.dumps(run["prepare"]).encode()).hexdigest()[:16]}'
+        # Two preparations can start alike for longer than a name may be.
+        wanted = json.dumps([run["seed"], run["prepare"]])
+        key = f"{run['seed']}-{hashlib.sha256(wanted.encode()).hexdigest()[:16]}"
         program = max((self.program / name).stat().st_mtime for name in ("bardo", "bardo-e2e"))
         empty(self.home)
         seed = kept / f"{self.options.home.name}-{key}.tar"
@@ -282,7 +328,7 @@ class Player:
     def _at(self, home):
         self.home, self.cassettes = home, home / "cassettes"
         self.env.update(HOME=str(home), XDG_DATA_HOME=str(home / "data"), XDG_CONFIG_HOME=str(home / "config"),
-                        BARDO_QA_CASSETTES=str(self.cassettes), BARDO_QA_SECRETS=str(home / "secrets.json"))
+                        BARDO_QA_RUN="1", BARDO_QA_CASSETTES=str(self.cassettes), BARDO_QA_SECRETS=str(home / "secrets.json"))
 
     def fill(self, text):
         places = {"{exports}": self.home / "Videos/Bardo", "{data}": self.home / "data/Bardo Dev", "{projects}": self.home / "Documents/Bardo Dev", "{documents}": self.home / "Documents",
@@ -581,22 +627,9 @@ class Player:
                     raise Stop("Bardo did not close within 20 s") from None
                 self.bardo = None
         elif step.get("choose_file"):
-            self.choose(self.fill(step["choose_file"]))
+            self.options.files_window.choose(self.fill(step["choose_file"]))
         elif step.get("places"):
             raise Cannot("scan codes are for the Windows runner")
-
-    def choose(self, path):
-        """Answers the file window, which `portal.py` stands in for."""
-        answer = Path(os.environ["BARDO_QA_CHOSEN"])
-        window, until = answer.with_suffix(".open"), time.time() + 10
-        while not window.exists():
-            if time.time() > until:
-                raise Stop("no file window is open")
-            self.jog()
-            time.sleep(0.1)
-        answer.write_text(path)
-        while window.exists() and time.time() < until:
-            time.sleep(0.05)
 
     # Reading
 
@@ -624,7 +657,7 @@ class Player:
             self.bardo = None
             return True, ""
         if condition.get("window") == "file":
-            return Path(os.environ["BARDO_QA_CHOSEN"]).with_suffix(".open").exists(), "no file window is open"
+            return bool(self.options.files_window.asked), "no file window is open"
         if re.fullmatch(r"\d+x\d+", condition.get("window") or ""):
             return condition["window"] == "{}x{}".format(*self.size), f"the window is {self.size}"
         if condition.get("window"):
@@ -772,6 +805,7 @@ def main():
         runs = [run for run in runs if run["about"] not in seen and not seen.add(run["about"])]
     elif options.look != "all":
         runs = [run for run in runs if options.look in run["look"]["name"]]
+    options.files_window = FileWindow()
     bad = []
     for run in runs:
         print(run["name"], flush=True)

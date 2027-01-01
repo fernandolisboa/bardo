@@ -1,0 +1,129 @@
+about = "The notice that a video is much like the last ones of its channel, until it is not"
+seed = "showcase"
+window = { width = 1260, height = 780 }
+prepare = [["save-keys"], ["seed-texts"], ["set", "INSERT INTO render (id, project_id, profile_id, account_id, network, aspect, resolution, codec, bitrate_kbps, max_duration_secs, loudness_tenths, file, encoder, duration_ns, size_bytes, integrated_cents, true_peak_cents, cut, rendered_at, credited_files, card, card_length_ns, graphics, job_id, warnings) SELECT '5f0c6b8e-7a55-4b0e-9d55-0a1b2c3d4e61', (SELECT id FROM video_project WHERE title LIKE '%butter%'), profile_id, account_id, network, aspect, resolution, codec, bitrate_kbps, max_duration_secs, loudness_tenths, file, encoder, duration_ns, size_bytes, integrated_cents, true_peak_cents, cut, rendered_at, credited_files, card, card_length_ns, graphics, job_id, warnings FROM render WHERE project_id = (SELECT id FROM video_project WHERE title LIKE '%vinegar%')"], ["set", "INSERT INTO rendered_cut (render_id, project_id, length_ns, aspect, cut, timing, excerpts) SELECT '5f0c6b8e-7a55-4b0e-9d55-0a1b2c3d4e61', (SELECT id FROM video_project WHERE title LIKE '%butter%'), length_ns, aspect, cut, timing, excerpts FROM rendered_cut WHERE project_id = (SELECT id FROM video_project WHERE title LIKE '%vinegar%')"]]
+cassettes = ["run-posts:1", "jev-answers:9"]
+every_look = false
+
+[[journey]]
+id = "much-alike-changed"
+about = "Gives the video another title, first sentence and look"
+
+[[journey.step]]
+do = "Open the project switcher"
+click = { name = "Switch project", role = "button" }
+until = [{ shows = { name = "New project…", role = "button" } }]
+
+[[journey.step]]
+do = "Choose Kitchen Lab"
+click = { name = "Kitchen Lab", role = "radiobutton" }
+until = [{ hides = { name = "New project…", role = "button" } }]
+
+[[journey.step]]
+do = "See the notice"
+only_the_picture = "the row is lit"
+hover = { name = "Ideas", role = "tabitem", nth = 1 }
+evidence = [{ check = "Q476.04" }]
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “7 facts about butter you did not know”"
+type = "7 facts about butter you did not know"
+until = [
+    { shows = { name = "7 facts about butter you did not know", role = "text", nth = 1 } },
+    { field = { name = "Search or go to…", role = "edit" }, is = "7 facts about butter you did not know" },
+]
+
+[[journey.step]]
+do = "Open the video"
+click = { name = "7 facts about butter you did not know", role = "text", nth = 1 }
+until = [
+    { shows = { starts = "Publish", pt = "Publicar", role = "tabitem" } },
+    { hides = { name = "Search or go to…", role = "edit" } },
+]
+
+[[journey.step]]
+do = "Open Publish"
+click = { starts = "Publish", pt = "Publicar", role = "tabitem" }
+until = [{ shows = { starts = "Write metadata", role = "button" } }]
+
+[[journey.step]]
+do = "Open its notices"
+click = { name = "See all", role = "button" }
+until = [{ shows = { name = "Collapse", role = "button" } }]
+evidence = [{ check = "Q476.04" }]
+
+[[journey.step]]
+do = "Have its title and texts written"
+within = 30
+click = { starts = "Write metadata", role = "button" }
+until = [{ shows = { name = "Title", role = "edit" } }]
+evidence = [{ check = "Q476.04" }]
+
+[[journey.step]]
+do = "Go to its script"
+click = { starts = "Script", pt = "Roteiro", role = "tabitem" }
+until = [{ shows = { name = "Script", role = "edit" } }]
+
+[[journey.step]]
+do = "Put the caret in the first line"
+only_the_picture = "a caret"
+click = { role = "edit", name = "Script", at = [0.018, 0.04] }
+
+[[journey.step]]
+do = "Go to its start"
+nothing_happens = "the caret alone moves"
+press = "ctrl+home"
+
+[[journey.step]]
+do = "Write another first sentence"
+type = "In 1870 an army ran out of butter. A chemist answered with beef fat. "
+until = [{ shows = { name = "Save", role = "button" } }]
+
+[[journey.step]]
+do = "Save it"
+click = { name = "Save", role = "button" }
+until = [{ hides = { name = "Save", role = "button" } }]
+evidence = [{ check = "Q476.04" }]
+
+[[journey.step]]
+do = "Open its settings"
+click = { name = "Edit", role = "button", nth = 1 }
+until = [{ shows = { name = "Visual style", role = "combobox" } }]
+
+[[journey.step]]
+do = "Open the looks"
+click = { name = "Visual style", role = "combobox" }
+until = [{ shows = { name = "Film noir", role = "text" } }]
+
+[[journey.step]]
+do = "Choose another look"
+click = { name = "Film noir", role = "text" }
+until = [{ hides = { name = "Film noir", role = "text" } }]
+evidence = [{ check = "Q476.04" }]
+
+[[journey.step]]
+do = "Close the settings"
+click = { name = "Close", role = "button" }
+until = [{ hides = { name = "Visual style", role = "combobox" } }]
+
+[[journey.step]]
+do = "Open Publish"
+click = { starts = "Publish", pt = "Publicar", role = "tabitem" }
+until = [{ shows = { name = "Title", role = "edit" } }]
+
+[[journey.step]]
+do = "See its notices"
+only_the_picture = "the pointer moved"
+hover = { name = "Title", role = "edit" }
+evidence = [{ check = "Q476.04" }]
+
+[[journey.step]]
+do = "Open the Overview"
+click = { name = "Overview", role = "tabitem", nth = 1 }
+until = [{ chosen = { name = "Overview", role = "tabitem", nth = 1 } }]
+evidence = [{ check = "Q476.04" }]

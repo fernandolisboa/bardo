@@ -1181,6 +1181,9 @@ impl LocalizationHandler {
                 remove_copies(&copied);
                 return Err(unexpected(error));
             }
+            // Saved, it has a folder of its own, which the copies were made
+            // without.
+            self.files.gather(version);
             // And its source's style in use, as its own (#383): what it
             // plans and scores next belongs with what it carries.
             if let Err(error) = crate::style_in_use::carry_style_to_version(
@@ -1311,7 +1314,7 @@ impl LocalizationHandler {
 fn not_usable(detail: &str) -> JobFailure {
     JobFailure::new(
         JobFailureKind::UnexpectedAnswer,
-        format!("Claude: the adaptation is not usable ({detail})"),
+        format!("the adaptation is not usable ({detail})"),
     )
 }
 
@@ -2112,6 +2115,7 @@ mod tests {
             assert!(h.files.exists(version.id, &copy.file));
             assert!(h.files.exists(source.id, &original.file));
         }
+        assert_eq!(h.files.gathered(), [version.id]);
         // The source is as it was.
         assert_eq!(app.scenes(source.id).unwrap().plan.unwrap(), plan);
 
@@ -2517,6 +2521,7 @@ mod tests {
             // Run here, outside the queue: no job runs to note a call on.
             costs: crate::costs::CostBook {
                 in_flight: Arc::default(),
+                spent: Arc::default(),
                 ..app.cost_book.clone()
             },
         }

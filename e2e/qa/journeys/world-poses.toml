@@ -1,0 +1,185 @@
+about = "A character with no sheet gets a whole one: a pose, three more and six mouths"
+seed = "showcase"
+window = { width = 1260, height = 780 }
+prepare = [["save-keys"], ["seed-world"]]
+cassettes = [
+    "gemini-look-figure:1",
+    "figure-rest:1",
+    "figure-explain:1",
+    "figure-point:1",
+    "figure-think:1",
+    "figure-rest-small:1",
+    "figure-rest-wide:1",
+    "figure-explain-small:1",
+    "figure-explain-wide:1",
+    "figure-point-small:1",
+    "figure-point-wide:1",
+]
+every_look = false
+
+[[journey]]
+id = "poses-whole"
+about = "Draws and keeps each of the three steps"
+
+[[journey.step]]
+do = "Open World"
+click = { name = "World", role = "tabitem", nth = 1 }
+until = [{ shows = { name = "New character", role = "button" } }]
+
+[[journey.step]]
+do = "Draw her portrait"
+within = 40
+click = { starts = "Draw picture ·", pt = "Desenhar imagem ·", role = "button" }
+until = [{ shows = { name = "Discard", role = "button" } }]
+
+[[journey.step]]
+do = "Keep it"
+click = { name = "Keep", role = "button" }
+until = [{ hides = { name = "Discard", role = "button" } }]
+
+[[journey.step]]
+do = "See what the first pose costs, and nothing else asked for"
+only_the_picture = "the page is rolled there"
+hover = { starts = "Draw the first pose", pt = "Desenhar a primeira pose", role = "button" }
+evidence = [
+    { check = "Q823.01", expect = [{ hides = { starts = "Draw the poses", pt = "Desenhar as poses", role = "button" } }] },
+    { check = "Q824.01", expect = [{ hides = { starts = "Draw the poses", pt = "Desenhar as poses", role = "button" } }] },
+]
+
+[[journey.step]]
+do = "Draw the first pose"
+within = 40
+click = { starts = "Draw the first pose", pt = "Desenhar a primeira pose", role = "button" }
+until = [{ shows = { name = "At rest: To review", pt = "Em repouso: A revisar", role = "radiobutton" } }]
+
+[[journey.step]]
+do = "See it waiting"
+only_the_picture = "the page is rolled there"
+hover = { name = "Discard", role = "button" }
+evidence = [{ check = "Q823.01" }, { check = "Q824.01" }]
+
+[[journey.step]]
+do = "Keep it"
+click = { name = "Keep", role = "button" }
+until = [{ shows = { starts = "Draw the poses", pt = "Desenhar as poses", role = "button" } }]
+
+[[journey.step]]
+do = "See what three poses cost"
+only_the_picture = "the page is rolled there"
+hover = { starts = "Draw the poses", pt = "Desenhar as poses", role = "button" }
+evidence = [{ check = "Q823.01" }, { check = "Q824.01" }]
+
+[[journey.step]]
+do = "Leave out Explaining"
+only_the_picture = "the price under the ticks changes"
+click = { name = "Explaining", role = "checkbox" }
+evidence = [{ check = "Q824.01" }]
+
+[[journey.step]]
+do = "Leave out Pointing"
+only_the_picture = "the price under the ticks changes"
+click = { name = "Pointing", role = "checkbox" }
+
+[[journey.step]]
+do = "Leave out Thinking"
+only_the_picture = "the price under the ticks changes"
+click = { name = "Thinking", role = "checkbox" }
+evidence = [{ check = "Q824.01" }]
+
+[[journey.step]]
+do = "Tick Thinking again"
+click = { name = "Thinking", role = "checkbox" }
+until = [{ chosen = { name = "Thinking", role = "checkbox" } }]
+
+[[journey.step]]
+do = "Tick Explaining again"
+click = { name = "Explaining", role = "checkbox" }
+until = [{ chosen = { name = "Explaining", role = "checkbox" } }]
+
+[[journey.step]]
+do = "Tick Pointing again"
+click = { name = "Pointing", role = "checkbox" }
+until = [{ chosen = { name = "Pointing", role = "checkbox" } }]
+
+[[journey.step]]
+do = "Draw the three"
+within = 60
+click = { starts = "Draw the poses", pt = "Desenhar as poses", role = "button" }
+until = [{ shows = { name = "Keep all 3 with no mark", pt = "Manter as 3 sem ressalvas", role = "button" } }]
+
+[[journey.step]]
+do = "See them wait, with the first still picked"
+only_the_picture = "the page is rolled there"
+hover = { name = "Keep all 3 with no mark", pt = "Manter as 3 sem ressalvas", role = "button" }
+evidence = [
+    { check = "Q824.01", expect = [{ chosen = { name = "At rest: In use", role = "radiobutton" } }] },
+    { check = "Q823.01", expect = [{ chosen = { name = "At rest: In use", role = "radiobutton" } }] },
+]
+
+[[journey.step]]
+do = "Keep them"
+click = { name = "Keep all 3 with no mark", pt = "Manter as 3 sem ressalvas", role = "button" }
+until = [{ hides = { name = "Keep all 3 with no mark", pt = "Manter as 3 sem ressalvas", role = "button" } }]
+
+[[journey.step]]
+do = "See what six mouths cost"
+only_the_picture = "the page is rolled there"
+hover = { starts = "Draw the mouths", pt = "Desenhar as bocas", role = "button" }
+evidence = [{ check = "Q823.01" }, { check = "Q824.01" }]
+
+[[journey.step]]
+do = "Draw them"
+within = 90
+click = { starts = "Draw the mouths", pt = "Desenhar as bocas", role = "button" }
+until = [{ shows = { name = "Keep all 6 with no mark", pt = "Manter as 6 sem ressalvas", role = "button" } }]
+
+[[journey.step]]
+do = "See the mouths that wait"
+only_the_picture = "the page is rolled there"
+hover = { name = "See it speak", role = "button" }
+evidence = [{ check = "Q823.01" }]
+
+[[journey.step]]
+do = "Keep them"
+click = { name = "Keep all 6 with no mark", pt = "Manter as 6 sem ressalvas", role = "button" }
+until = [{ hides = { name = "Keep all 6 with no mark", pt = "Manter as 6 sem ressalvas", role = "button" } }]
+evidence = [
+    { check = "Q823.01", expect = [{ query = "SELECT COUNT(*) FROM cost_record WHERE purpose = 'pose_sheet'", is = "10" }] },
+    { check = "Q824.02", expect = [{ query = "SELECT COUNT(*) FROM cost_record WHERE purpose = 'pose_sheet'", is = "10" }] },
+]
+
+[[journey.step]]
+do = "See it wide open"
+click = { name = "Wide open", role = "button", nth = 1 }
+until = [{ chosen = { name = "Wide open", role = "button", nth = 1 } }]
+evidence = [{ check = "Q824.02" }]
+
+[[journey.step]]
+do = "See it speak"
+only_the_picture = "the mouth moves"
+click = { name = "See it speak", role = "button" }
+evidence = [{ check = "Q824.02", video = true }]
+
+[[journey.step]]
+do = "See it closed"
+click = { name = "Closed", role = "button" }
+until = [{ chosen = { name = "Closed", role = "button" } }]
+evidence = [{ check = "Q824.02" }]
+
+[[journey.step]]
+do = "Pick the pose with no mouths"
+click = { name = "Thinking: In use", pt = "Pensando: Em uso", role = "radiobutton" }
+until = [{ chosen = { name = "Thinking: In use", pt = "Pensando: Em uso", role = "radiobutton" } }]
+evidence = [{ check = "Q824.02", expect = [{ hides = { name = "See it speak", role = "button" } }] }]
+
+[[journey.step]]
+do = "Open Jobs"
+only_the_picture = "the panel opens"
+click = { name = "Jobs", role = "tabitem", nth = 1 }
+evidence = [{ check = "Q823.01" }]
+
+[[journey.step]]
+do = "Open Costs"
+click = { name = "Costs", role = "tabitem", nth = 1 }
+until = [{ chosen = { name = "Costs", role = "tabitem", nth = 1 } }]
+evidence = [{ check = "Q823.01" }]

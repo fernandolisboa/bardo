@@ -1,0 +1,78 @@
+about = "The bar of a newer Bardo and the popup of what is new, over the screen that is open"
+seed = "showcase"
+window = { width = 1260, height = 780 }
+cassettes = ["bardo-release-next"]
+environment = { BARDO_INSTALLATION = "installer" }
+
+[[journey]]
+id = "settings-update-popup"
+about = "Reads what is new from the bar, closes it both ways and puts the bar away"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “Videos”"
+type = "Videos"
+until = [{ field = { name = "Search or go to…", role = "edit" }, is = "Videos" }, { shows = { name = "Videos", pt = "Vídeos", role = "text" } }]
+not_in = ["pt-BR"]
+
+[[journey.step]]
+do = "Write “Vídeos”"
+type = "Vídeos"
+until = [{ field = { name = "Search or go to…", role = "edit" }, is = "Vídeos" }, { shows = { name = "Videos", pt = "Vídeos", role = "text" } }]
+only_in = ["pt-BR"]
+
+[[journey.step]]
+do = "Go to Videos"
+click = { name = "Videos", pt = "Vídeos", role = "text" }
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "See what is new"
+click = { name = "See what's new", role = "button" }
+until = [{ shows = { name = "Release page", role = "button" } }]
+evidence = [
+    { check = "S12.258", expect = [{ shows = { name = "Download", role = "button" } }] },
+    { check = "S12.259", expect = [{ shows = { name = "Download", role = "button" } }] },
+    { check = "S12.264", look = true },
+]
+
+[[journey.step]]
+do = "Close it with Esc"
+press = "escape"
+until = [{ hides = { name = "Release page", role = "button" } }, { shows = { name = "See what's new", role = "button" } }]
+evidence = [{ check = "S12.262" }, { check = "S12.258", look = true }, { check = "S12.264", look = true }]
+
+[[journey.step]]
+do = "Open it again"
+click = { name = "See what's new", role = "button" }
+until = [{ shows = { name = "Release page", role = "button" } }]
+
+[[journey.step]]
+do = "Close it with its X"
+click = { name = "Close", role = "button" }
+until = [{ hides = { name = "Release page", role = "button" } }]
+evidence = [
+    { check = "S12.262", expect = [{ shows = { name = "See what's new", role = "button" } }] },
+    { check = "S12.264", look = true },
+]
+
+[[journey.step]]
+do = "Open it once more"
+click = { name = "See what's new", role = "button" }
+until = [{ shows = { name = "Release page", role = "button" } }]
+
+[[journey.step]]
+do = "Ask for help over it"
+press = "f1"
+until = [{ hides = { name = "Release page", role = "button" } }]
+evidence = [{ check = "S12.263" }]
+
+[[journey.step]]
+do = "Put the bar away"
+click = { name = "Later", role = "button" }
+until = [{ hides = { name = "See what's new", role = "button" } }]
+evidence = [{ check = "S12.263" }]

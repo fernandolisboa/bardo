@@ -1,0 +1,191 @@
+about = "The list of Settings' places: its search, its keys, its group names, at the widths it has to fit"
+seed = "showcase"
+window = { width = 1260, height = 780 }
+prepare = [["save-keys"]]
+
+[[journey]]
+id = "settings-list-sizes"
+about = "Resizes the window with Settings open"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “Settings”"
+type = "Settings"
+until = [{ field = { name = "Search or go to…", role = "edit" }, is = "Settings" }, { shows = { name = "Settings", pt = "Configurações", role = "text" } }]
+not_in = ["pt-BR"]
+
+[[journey.step]]
+do = "Write “Configurações”"
+type = "Configurações"
+until = [{ field = { name = "Search or go to…", role = "edit" }, is = "Configurações" }, { shows = { name = "Settings", pt = "Configurações", role = "text" } }]
+only_in = ["pt-BR"]
+
+[[journey.step]]
+do = "Go to Settings"
+click = { name = "Settings", pt = "Configurações", role = "text" }
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Open Appearance"
+click = { name = "Appearance", role = "listitem" }
+until = [{ chosen = { name = "Appearance", role = "listitem" } }]
+evidence = [
+    { check = "Q906.01", expect = [{ shows = { name = "This project", role = "listitem" } }, { chosen = { name = "Appearance", role = "listitem" } }] },
+    { check = "Q867.01", expect = [{ shows = { name = "This project", role = "listitem" } }, { chosen = { name = "Appearance", role = "listitem" } }] },
+]
+
+[[journey.step]]
+do = "Make the window 1000 x 700"
+resize = [1000, 700]
+until = [{ window = "1000x700" }]
+evidence = [{ check = "Q906.01" }, { check = "Q867.01" }]
+
+[[journey.step]]
+do = "Make the window 1920 x 1040"
+resize = [1920, 1040]
+until = [{ window = "1920x1040" }]
+evidence = [{ check = "Q906.01" }, { check = "Q867.01" }]
+
+[[journey.step]]
+do = "Open Keys and plans"
+click = { name = "Keys and plans", role = "listitem" }
+until = [{ chosen = { name = "Keys and plans", role = "listitem" } }]
+evidence = [{ check = "Q906.01" }, { check = "Q867.01" }]
+
+[[journey]]
+id = "settings-list-search"
+about = "Finds a setting by its name, its maker and by nothing"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “Settings”"
+type = "Settings"
+until = [{ field = { name = "Search or go to…", role = "edit" }, is = "Settings" }, { shows = { name = "Settings", pt = "Configurações", role = "text" } }]
+not_in = ["pt-BR"]
+
+[[journey.step]]
+do = "Write “Configurações”"
+type = "Configurações"
+until = [{ field = { name = "Search or go to…", role = "edit" }, is = "Configurações" }, { shows = { name = "Settings", pt = "Configurações", role = "text" } }]
+only_in = ["pt-BR"]
+
+[[journey.step]]
+do = "Go to Settings"
+click = { name = "Settings", pt = "Configurações", role = "text" }
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Go to the list's search"
+click = { name = "Search settings", role = "edit" }
+only_the_picture = "the field only takes the keyboard"
+
+[[journey.step]]
+do = "Write “dens”"
+type = "dens"
+until = [{ shows = { name = "Density", role = "listitem" } }, { hides = { name = "Appearance", role = "listitem" } }]
+evidence = [{ check = "Q906.03" }]
+
+[[journey.step]]
+do = "Open what is marked"
+press = "enter"
+until = [{ chosen = { name = "Appearance", role = "listitem" } }, { shows = { name = "Density", role = "group" } }]
+evidence = [
+    { check = "Q906.03", expect = [{ chosen = { name = "Appearance", role = "listitem" } }], video = true, since = 1 },
+]
+
+[[journey.step]]
+do = "Look for “eleven”"
+fill = { field = { name = "Search settings", role = "edit" }, text = "eleven" }
+until = [{ shows = { name = "ElevenLabs", role = "listitem" } }, { hides = { name = "Appearance", role = "listitem" } }]
+evidence = [{ check = "Q906.03" }]
+
+[[journey.step]]
+do = "Open what is marked"
+press = "enter"
+until = [{ chosen = { name = "Keys and plans", role = "listitem" } }, { shows = { name = "Close: ElevenLabs", role = "button" } }]
+evidence = [{ check = "Q906.03", expect = [{ shows = { name = "Test key" } }] }]
+
+[[journey.step]]
+do = "Look for “xyzzy”"
+fill = { field = { name = "Search settings", role = "edit" }, text = "xyzzy" }
+until = [{ hides = { name = "Appearance", role = "listitem" } }]
+evidence = [{ check = "Q906.03" }]
+
+[[journey.step]]
+do = "Empty the search"
+press = "escape"
+until = [{ shows = { name = "Appearance", role = "listitem" } }]
+evidence = [{ check = "Q906.03", expect = [{ chosen = { name = "Keys and plans", role = "listitem" } }] }]
+
+[[journey]]
+id = "settings-list-ends"
+about = "Goes to the last place and back to the first with the keys"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “Settings”"
+type = "Settings"
+until = [{ field = { name = "Search or go to…", role = "edit" }, is = "Settings" }, { shows = { name = "Settings", pt = "Configurações", role = "text" } }]
+not_in = ["pt-BR"]
+
+[[journey.step]]
+do = "Write “Configurações”"
+type = "Configurações"
+until = [{ field = { name = "Search or go to…", role = "edit" }, is = "Configurações" }, { shows = { name = "Settings", pt = "Configurações", role = "text" } }]
+only_in = ["pt-BR"]
+
+[[journey.step]]
+do = "Go to Settings"
+click = { name = "Settings", pt = "Configurações", role = "text" }
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Open Appearance"
+click = { name = "Appearance", role = "listitem" }
+until = [{ chosen = { name = "Appearance", role = "listitem" } }]
+
+[[journey.step]]
+do = "Press End"
+press = "end"
+until = [{ chosen = { name = "This project", role = "listitem" } }]
+evidence = [{ check = "Q988.05" }]
+
+[[journey.step]]
+do = "Press Home"
+press = "home"
+until = [{ chosen = { name = "Appearance", role = "listitem" } }]
+evidence = [{ check = "Q988.05" }]
+
+[[journey.step]]
+do = "Go to the first place of AI"
+click = { name = "Who does the work", role = "listitem" }
+until = [{ chosen = { name = "Who does the work", role = "listitem" } }]
+
+[[journey.step]]
+do = "Go up one"
+press = "up"
+until = [{ chosen = { name = "Keys and plans", role = "listitem" } }]
+evidence = [{ check = "Q988.05" }]
+
+[[journey.step]]
+do = "Go to the second of Production"
+click = { name = "Media banks", role = "listitem" }
+until = [{ chosen = { name = "Media banks", role = "listitem" } }]
+
+[[journey.step]]
+do = "Go up one"
+press = "up"
+until = [{ chosen = { name = "Dossier", role = "listitem" } }]
+evidence = [{ check = "Q988.05" }]

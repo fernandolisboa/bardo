@@ -404,6 +404,20 @@ answer = "e2e/qa/cassettes/answers/clip.http"
 media = { file = "e2e/qa/cassettes/media/clip-8s-wide.mp4" }
 
 [[cassette]]
+id = "seeded-footage-thumbnail"
+call = "The thumbnail of the clip among a seeded dossier's media"
+origin = "written"
+capture = false
+why_not_captured = "the seed's address is made up"
+
+[[cassette.step]]
+method = "GET"
+host = "vod-progressive.akamaized.net"
+path = "/seed/{file...}"
+answer = "e2e/qa/cassettes/answers/picture.http"
+media = { file = "e2e/qa/cassettes/media/picture-wide.jpg" }
+
+[[cassette]]
 id = "pixabay-pictures"
 call = "Pixabay search for pictures, and one asked for again"
 origin = "written"

@@ -383,10 +383,10 @@ impl AnglesPayload {
     }
 }
 
-fn provider_failure(provider: &str, failure: ProviderFailure) -> JobFailure {
+fn decision_failure(failure: ProviderFailure) -> JobFailure {
     JobFailure::new(
         failure.kind.into(),
-        format!("{provider}: {}", failure.detail),
+        format!("decision engine: {}", failure.detail),
     )
 }
 
@@ -449,7 +449,7 @@ fn usable_angles(
     let proposals: Proposals = serde_json::from_str(text).map_err(|e| {
         JobFailure::new(
             JobFailureKind::UnexpectedAnswer,
-            format!("Claude: unreadable ad angles: {e}"),
+            format!("unreadable ad angles: {e}"),
         )
     })?;
     let mut ideas: Vec<AdAngleIdea> = Vec::new();
@@ -488,7 +488,7 @@ fn usable_angles(
     if ideas.is_empty() {
         return Err(JobFailure::new(
             JobFailureKind::UnexpectedAnswer,
-            "Claude: no usable ad angle in the answer",
+            "no usable ad angle in the answer",
         ));
     }
     Ok(ideas)
@@ -693,7 +693,10 @@ impl AdAngleHandler {
                     // An answer that was lost or cut may still have been billed.
                     self.costs
                         .record_failed(&failure, &paid_call, Some(job), channel, None);
-                    provider_failure("Claude", failure)
+                    JobFailure::new(
+                        failure.kind.into(),
+                        crate::text_choice::failed_detail(&failure),
+                    )
                 })
         }?;
         self.costs.record(
@@ -708,7 +711,8 @@ impl AdAngleHandler {
             channel,
             None,
         );
-        let ideas = usable_angles(&generated.text, &numbered, &existing)?;
+        let ideas = usable_angles(&generated.text, &numbered, &existing)
+            .map_err(crate::text_choice::written_by(generated.provider))?;
 
         let now = crate::publications::whole_millis(SystemTime::now());
         let angles: Vec<AdAngle> = ideas
@@ -785,7 +789,7 @@ impl AdAngleHandler {
                             channel,
                             None,
                         );
-                        provider_failure("decision engine", failure)
+                        decision_failure(failure)
                     })
             }?;
             self.costs.record(
