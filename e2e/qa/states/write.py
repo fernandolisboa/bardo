@@ -359,6 +359,17 @@ state("lamp-cutout", "The second photo of the lamp was cut out, and the cutout w
 SELECT second.id, first.image, '', unixepoch() * 1000 FROM product_image second
 JOIN product_image first ON first.product_id = second.product_id AND first.position = 0
 WHERE second.position = 1 AND second.product_id IN (SELECT product_id FROM video_project WHERE title = {text(LAMP)});""")
+state("long-title", "The ad has a title no narrow window has room for.",
+      f"UPDATE video_project SET title = 'The lamp that makes your desk a set, filmed in one take at eleven at night' WHERE title = {text(LAMP)};")
+state("lamp-captured", "On top of the planned ad: its narration is a performance the user recorded, with one take in depth mode.",
+      f"""UPDATE narration SET source = 'captured', recording_name = 'desk-lamp.mp4', aligner = 'elevenlabs', billed_characters = NULL WHERE project_id IN (SELECT id FROM video_project WHERE title = {text(LAMP)});
+INSERT INTO capture (project_id, id, profile_id, file_name, video_file, width, height, fps_milli, duration_ms, confirmation, confirmed_at, voice, narration_id, coverage, imported_at)
+SELECT v.id, new_id(), v.profile_id, 'desk-lamp.mp4', keep(v.id, 'e2e/qa/cassettes/media/clip-8s-tall.mp4', 'capture-state.mp4'), 1080, 1920, 30000, n.duration_ms,
+    'This recording is mine.', v.created_at, 'own', n.id, 1000, v.created_at
+FROM video_project v JOIN narration n ON n.project_id = v.id WHERE v.title = {text(LAMP)};
+INSERT INTO capture_take (project_id, position, first_word, end_word, start_ms, end_ms, revision, mode)
+SELECT v.id, 0, 0, (SELECT COUNT(*) FROM narration_word w WHERE w.narration_id = n.id), 0, n.duration_ms, 1, 'depth'
+FROM video_project v JOIN narration n ON n.project_id = v.id WHERE v.title = {text(LAMP)};""")
 state("low-cap", "Every video has a cap of ten cents.", "UPDATE video_project SET spend_cap_kind = 'own', spend_cap_micros = 100000;")
 state("custom-go-on", "A custom scene whose writing stopped half way, asked to show something else since, and two drawn ones.", narrated(COSMONAUT, TEN[:3]), custom_scenes(COSMONAUT, TEN[:3], [
     ("custom", custom("A satellite the size of a car beside a car.", writing={**HALF, "stopped": {"why": "answer_lost"}})),
@@ -394,10 +405,10 @@ state("channel-british", "The other channel speaks English, to the United Kingdo
 
 state("moon-composed", "The loose video planned, with two composed scenes.", narrated(MOON, TEN[:3]), planned(MOON, TEN[:3], [
     {"prompt": "A card with a title", "kind": "composed",
-     "composition": json.dumps({"format": 1, "design": "title", "title": "To the edge", "title_cue": {"at": 0, "word": "A"}})},
+     "composition": json.dumps({"format": 1, "design": "title", "title": "To the edge", "title_cue": {"at": 0, "word": "a"}})},
     {"prompt": "A dish antenna at dusk", "kind": "drawn", "picture": TALL},
     {"prompt": "A card with a title", "kind": "composed",
-     "composition": json.dumps({"format": 1, "design": "title", "title": "A whisper", "title_cue": {"at": 0, "word": "For"}})},
+     "composition": json.dumps({"format": 1, "design": "title", "title": "A whisper", "title_cue": {"at": 0, "word": "for"}})},
 ]))
 state("pictures-seven", "Eight drawn scenes, the first with no picture.", narrated(COSMONAUT, TEN[:8]), planned(COSMONAUT, TEN[:8], [
     {**one, "kind": "drawn", "composition": None, **({"picture": TALL} if at else {})} for at, one in enumerate(TEN_SCENES[:8])]))

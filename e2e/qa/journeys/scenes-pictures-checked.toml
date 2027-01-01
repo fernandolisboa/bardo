@@ -131,7 +131,49 @@ evidence = [
 ]
 
 [[journey.step]]
+do = "Open the menu of where the chat shows"
+click = { name = "Beside the scene", pt = "Ao lado da cena", role = "button" }
+until = [{ shows = { name = "At the bottom", pt = "Embaixo", role = "menuitem" } }]
+
+[[journey.step]]
+do = "Choose At the bottom"
+click = { name = "At the bottom", pt = "Embaixo", role = "menuitem" }
+until = [
+    { hides = { name = "At the bottom", pt = "Embaixo", role = "menuitem" } },
+    { shows = { name = "At the bottom", pt = "Embaixo", role = "button" } },
+]
+
+[[journey.step]]
 do = "Put the chat away"
+click = { name = "Back to the scene", pt = "Voltar para a cena", role = "button" }
+until = [{ hides = { name = "e.g. make the cup on the table white", pt = "ex.: deixe a xícara da mesa branca", role = "edit" } }]
+
+[[journey.step]]
+do = "Change this picture, with the chat set to the bottom"
+click = { name = "Change this picture", pt = "Mudar esta imagem", role = "button" }
+until = [
+    { shows = { name = "e.g. make the cup on the table white", pt = "ex.: deixe a xícara da mesa branca", role = "edit" } },
+    { shows = { name = "At the bottom", pt = "Embaixo", role = "button" } },
+]
+evidence = [
+    { check = "Q791.04", expect = [{ shows = { name = "At the bottom", pt = "Embaixo", role = "button" } }, { field = { name = "e.g. make the cup on the table white", pt = "ex.: deixe a xícara da mesa branca", role = "edit" }, holds = "antenna" }] },
+]
+
+[[journey.step]]
+do = "Open the menu of where the chat shows"
+click = { name = "At the bottom", pt = "Embaixo", role = "button" }
+until = [{ shows = { name = "Beside the scene", pt = "Ao lado da cena", role = "menuitem" } }]
+
+[[journey.step]]
+do = "Choose Beside the scene"
+click = { name = "Beside the scene", pt = "Ao lado da cena", role = "menuitem" }
+until = [
+    { hides = { name = "Beside the scene", pt = "Ao lado da cena", role = "menuitem" } },
+    { shows = { name = "Beside the scene", pt = "Ao lado da cena", role = "button" } },
+]
+
+[[journey.step]]
+do = "Put the chat away again"
 click = { name = "Back to the scene", pt = "Voltar para a cena", role = "button" }
 until = [{ hides = { name = "e.g. make the cup on the table white", pt = "ex.: deixe a xícara da mesa branca", role = "edit" } }]
 

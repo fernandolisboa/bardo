@@ -1,0 +1,71 @@
+about = "Who checks pictures and clips, in Settings"
+seed = "showcase"
+window = { width = 1260, height = 1000 }
+every_look = false
+
+[[journey]]
+id = "who-checks-en"
+about = "Reads the choice in English"
+
+[[journey.step]]
+do = "Open Settings"
+click = { name = "Settings", role = "tabitem", nth = 1 }
+until = [{ chosen = { name = "Settings", role = "tabitem", nth = 1 } }]
+
+[[journey.step]]
+do = "Open Who does the work"
+click = { name = "Who does the work", role = "listitem" }
+until = [{ chosen = { name = "Who does the work", role = "listitem" } }]
+
+[[journey.step]]
+do = "Look at who checks"
+only_the_picture = "it comes into view"
+hover = { name = "Who checks pictures and clips", role = "group" }
+evidence = [{ check = "Q791.09" }]
+
+[[journey.step]]
+do = "Make the window 640 wide"
+only_the_picture = "the page takes the new width"
+resize = [640, 600]
+
+[[journey.step]]
+do = "Look at who checks"
+only_the_picture = "it comes into view"
+hover = { name = "Who checks pictures and clips", role = "group" }
+evidence = [{ check = "Q791.09" }]
+
+[[journey]]
+id = "who-checks-pt"
+about = "Reads the choice in Portuguese"
+
+[[journey.step]]
+do = "Open Settings"
+click = { name = "Settings", role = "tabitem", nth = 1 }
+until = [{ chosen = { name = "Settings", role = "tabitem", nth = 1 } }]
+
+[[journey.step]]
+do = "Open Language and help"
+click = { name = "Language and help", role = "listitem" }
+until = [{ chosen = { name = "Language and help", role = "listitem" } }]
+
+[[journey.step]]
+do = "Pick Português (Brasil)"
+click = { name = "Português (Brasil)", role = "button" }
+until = [{ hides = { name = "Overview", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open the other place"
+click = { name = "Quem faz o trabalho", role = "listitem" }
+until = [{ chosen = { name = "Quem faz o trabalho", role = "listitem" } }]
+evidence = [{ check = "Q791.09" }]
+
+[[journey.step]]
+do = "Make the window 640 wide"
+only_the_picture = "the page takes the new width"
+resize = [640, 600]
+
+[[journey.step]]
+do = "Look at who checks"
+only_the_picture = "it comes into view"
+hover = { name = "Modelo rápido", role = "button" }
+evidence = [{ check = "Q791.09" }]

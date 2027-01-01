@@ -1,0 +1,111 @@
+about = "What the Guide says of the chat of a scene and of a clip, in both languages"
+seed = "showcase"
+window = { width = 1260, height = 1000 }
+every_look = false
+
+[[journey]]
+id = "chat-guide-en"
+about = "Opens the pages in English"
+
+[[journey.step]]
+do = "Open the Guide"
+only_the_picture = "the page of the place comes"
+press = "f1"
+
+[[journey.step]]
+do = "Look for the section"
+fill = { field = { name = "Search or ask", role = "edit" }, text = "Adjusting with AI" }
+until = [{ shows = { name = "Scenes and images › Adjusting with AI", role = "listitem" } }]
+
+[[journey.step]]
+do = "Open it"
+only_the_picture = "the page moves to the section"
+click = { name = "Scenes and images › Adjusting with AI", role = "listitem" }
+
+[[journey.step]]
+do = "Read it once the page has come to rest"
+only_the_picture = "the section is at the top"
+hover = { name = "Videos", role = "tabitem" }
+evidence = [{ check = "S12.364" }]
+
+[[journey.step]]
+do = "Ask for something else"
+fill = { field = { name = "Search or ask", role = "edit" }, text = "Kling" }
+until = [{ hides = { name = "Clips › Adjusting a clip with AI", role = "listitem" } }]
+
+[[journey.step]]
+do = "Look for the section"
+fill = { field = { name = "Search or ask", role = "edit" }, text = "Adjusting a clip with AI" }
+until = [{ shows = { name = "Clips › Adjusting a clip with AI", role = "listitem" } }]
+
+[[journey.step]]
+do = "Open it"
+only_the_picture = "the page moves to the section"
+click = { name = "Clips › Adjusting a clip with AI", role = "listitem" }
+
+[[journey.step]]
+do = "Read it once the page has come to rest"
+only_the_picture = "the section is at the top"
+hover = { name = "Videos", role = "tabitem" }
+evidence = [{ check = "S12.364" }]
+
+[[journey]]
+id = "chat-guide-pt"
+about = "Opens the pages in Portuguese"
+
+[[journey.step]]
+do = "Open Settings"
+click = { name = "Settings", role = "tabitem", nth = 1 }
+until = [{ chosen = { name = "Settings", role = "tabitem", nth = 1 } }]
+
+[[journey.step]]
+do = "Open Language and help"
+click = { name = "Language and help", role = "listitem" }
+until = [{ chosen = { name = "Language and help", role = "listitem" } }]
+
+[[journey.step]]
+do = "Pick Português (Brasil)"
+click = { name = "Português (Brasil)", role = "button" }
+until = [{ hides = { name = "Overview", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open the Guide"
+only_the_picture = "the page of the place comes"
+press = "f1"
+
+[[journey.step]]
+do = "Look for the section"
+fill = { field = { name = "Buscar ou perguntar", role = "edit" }, text = "Ajustar com IA" }
+until = [{ shows = { name = "Cenas e imagens › Ajustar com IA", role = "listitem" } }]
+
+[[journey.step]]
+do = "Open it"
+only_the_picture = "the page moves to the section"
+click = { name = "Cenas e imagens › Ajustar com IA", role = "listitem" }
+
+[[journey.step]]
+do = "Read it once the page has come to rest"
+only_the_picture = "the section is at the top"
+hover = { name = "Vídeos", role = "tabitem" }
+evidence = [{ check = "S12.364" }]
+
+[[journey.step]]
+do = "Ask for something else"
+fill = { field = { name = "Buscar ou perguntar", role = "edit" }, text = "Kling" }
+until = [{ hides = { name = "Clipes › Ajustar um clipe com IA", role = "listitem" } }]
+
+[[journey.step]]
+do = "Look for the section"
+fill = { field = { name = "Buscar ou perguntar", role = "edit" }, text = "Ajustar um clipe com IA" }
+until = [{ shows = { name = "Clipes › Ajustar um clipe com IA", role = "listitem" } }]
+
+[[journey.step]]
+do = "Open it"
+only_the_picture = "the page moves to the section"
+click = { name = "Clipes › Ajustar um clipe com IA", role = "listitem" }
+
+[[journey.step]]
+do = "Read it once the page has come to rest"
+only_the_picture = "the section is at the top"
+hover = { name = "Vídeos", role = "tabitem" }
+evidence = [{ check = "S12.364" }]

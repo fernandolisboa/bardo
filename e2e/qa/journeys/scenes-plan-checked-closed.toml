@@ -38,6 +38,11 @@ do = "Start the check"
 within = 30
 click = { starts = "Check the plan · about", pt = "Pedir revisão da IA · cerca de", role = "button" }
 until = [{ asked = "scenes-plan-check-many-slow", times = 1 }]
+
+[[journey.step]]
+do = "Put the card away while it runs"
+click = { name = "AI", role = "button" }
+until = [{ hides = { starts = "Check the plan · about", pt = "Pedir revisão da IA · cerca de", role = "button" } }]
 evidence = [{ check = "Q899.02" }]
 
 [[journey.step]]

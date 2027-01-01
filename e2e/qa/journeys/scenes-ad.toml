@@ -490,6 +490,7 @@ click = { starts = "5 · Get yours", pt = "5 · Get yours", role = "listitem" }
 until = [{ chosen = { starts = "5 · Get yours", pt = "5 · Get yours", role = "listitem" } }]
 evidence = [
     { check = "S12.125", expect = [{ shows = { name = "Headline", pt = "Título", role = "edit" } }, { chosen = { name = "End card", pt = "Cartão final", role = "button" } }] },
+    { check = "S12.101", expect = [{ chosen = { name = "End card", pt = "Cartão final", role = "button" } }] },
 ]
 
 [[journey.step]]

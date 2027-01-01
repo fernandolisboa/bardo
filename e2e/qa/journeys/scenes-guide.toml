@@ -67,7 +67,7 @@ click = { name = "Scenes and images › Adjusting with AI", pt = "Cenas e imagen
 [[journey.step]]
 do = "Read it once the page has come to rest"
 only_the_picture = "the section is at the top of the page"
-hover = { name = "Search or ask", role = "edit" }
+hover = { name = "Videos", pt = "Vídeos", role = "tabitem" }
 evidence = [{ check = "S12.321", look = true }]
 
 [[journey.step]]
@@ -96,7 +96,7 @@ click = { name = "Scenes and images › Objects that come back", pt = "Cenas e i
 [[journey.step]]
 do = "Read it once the page has come to rest"
 only_the_picture = "the section is at the top of the page"
-hover = { name = "Search or ask", role = "edit" }
+hover = { name = "Videos", pt = "Vídeos", role = "tabitem" }
 evidence = [{ check = "S12.282", look = true }]
 
 [[journey.step]]
@@ -125,5 +125,5 @@ click = { name = "Scenes and images › Three-view sheet", pt = "Cenas e imagens
 [[journey.step]]
 do = "Read it once the page has come to rest"
 only_the_picture = "the section is at the top of the page"
-hover = { name = "Search or ask", role = "edit" }
+hover = { name = "Videos", pt = "Vídeos", role = "tabitem" }
 evidence = [{ check = "S12.977", look = true }]

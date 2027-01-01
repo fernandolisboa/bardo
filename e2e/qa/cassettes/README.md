@@ -92,7 +92,8 @@ closed half-way, or its background agent, goes on where the run was.
 - Bardo's installer and the models it downloads have no cassette. A journey
   puts the models in place before it starts, and never installs an update.
 
-`media/` holds small files made with ffmpeg (test patterns and tones);
+`media/` holds small files made with ffmpeg (test patterns and tones, and
+the sound of the recordings in `../recordings`);
 `answers/` the few answers no adapter has a fixture of.
 
 ## The words of the journeys

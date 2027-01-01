@@ -349,6 +349,13 @@ with the same issue numbers; `cargo test -p xtask` checks that the two match.
 - **The amount of *Plan again* is no longer cut in a narrow window**
   (#535): with the scenes out of date and pictures missing, *Generate
   images* beside it folds to its icon and its amount.
+- **A version says *Check the cues* only where a cue moved to another
+  word** (#535): a version in the same language marked every composed scene,
+  also those said with the same words.
+- **A declined picture no longer makes the next ones look almost free**
+  (#535): a provider bills a picture it declines for its words alone, and
+  Bardo took that for the usual price, as in *Generate 5 images · under
+  $0.01*. The price now follows only pictures that were drawn.
 - **A question about a paid step shows with its buttons** (#535): asked
   from an open notice of Scenes or Clips, as by *Draw them again* over
   the video's cap, it had no room under the notices, and *Continue
@@ -462,8 +469,8 @@ with the same issue numbers; `cargo test -p xtask` checks that the two match.
   is **N** now, not Tab. The lists of videos, the projects in the
   switcher, the highlights found, the colors and backgrounds to choose
   and the guide's **On this page** are reached the same way.
-- **The editor says when a clip is found media** (#535): its card and its
-  details called it a scene with no image.
+- **The editor says when a clip is found media** (#535): its card
+  showed a prompt that is not used, and its details said it had no image.
 
 ### Ads
 
@@ -681,6 +688,9 @@ with the same issue numbers; `cargo test -p xtask` checks that the two match.
 
 ### Settings
 
+- **What a provider says of a refused key shows whole** (#539): under
+  **Test key**, a long answer ran past the window's edge. It now wraps in
+  the key's row, in **Keys and plans** and in **This project**.
 - **ElevenLabs' key steps name what recording yourself needs** (#226):
   the card and the guide listed only the permissions of narration and
   music, so a key made by following them was refused at a capture's
@@ -1654,6 +1664,9 @@ with the same issue numbers; `cargo test -p xtask` checks that the two match.
   the way. **Open the edit**, under a take in use, opens the editor on its
   Media tab, where the clip is. A take is no longer offered **Analyze**
   when the recording's file is gone.
+- **Each take says its name to a screen reader** (#539): the buttons of a
+  take are in a group called "Take 1", "Take 2" and so on, so two
+  **Approve** buttons can be told apart.
 
 ### Render and Publish
 

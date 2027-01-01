@@ -362,6 +362,13 @@ as versões anteriores estão só no `CHANGELOG.md`.
 - **O valor de *Planejar de novo* não é mais cortado em janela estreita**
   (#535): com as cenas desatualizadas e imagens faltando, *Gerar imagens*,
   ao lado, se recolhe ao ícone e ao valor.
+- **Uma versão só diz *Confira as deixas* onde a deixa foi para outra
+  palavra** (#535): uma versão no mesmo idioma marcava todas as cenas
+  compostas, também as ditas com as mesmas palavras.
+- **Uma imagem recusada não faz mais as próximas parecerem quase de
+  graça** (#535): o provedor cobra de uma imagem que recusa só o texto, e
+  o Bardo tomava isso como o preço de costume, como em *Gerar 5 imagens ·
+  menos de US$ 0,01*. O preço agora segue só as imagens desenhadas.
 - **A pergunta sobre uma etapa paga aparece com os botões** (#535): feita
   a partir de um aviso aberto de Cenas ou Clipes, como por *Desenhar
   todas de novo* acima do teto do vídeo, ela não cabia embaixo dos
@@ -480,8 +487,9 @@ as versões anteriores estão só no `CHANGELOG.md`.
   **N**, não Tab. As listas de vídeos, os projetos no seletor, os cortes
   encontrados, as cores e os fundos para escolher e o **Nesta página** do
   guia são alcançados do mesmo jeito.
-- **O editor diz quando um clipe é mídia encontrada** (#535): o cartão e
-  os detalhes diziam que a cena não tinha imagem.
+- **O editor diz quando um clipe é mídia encontrada** (#535): o cartão
+  mostrava um prompt que não é usado, e os detalhes diziam que a cena não
+  tinha imagem.
 
 ### Anúncios
 
@@ -710,6 +718,10 @@ as versões anteriores estão só no `CHANGELOG.md`.
 
 ### Configurações
 
+- **O que o provedor diz de uma chave recusada aparece inteiro** (#539):
+  abaixo de **Testar chave**, uma resposta longa passava da borda da
+  janela. Agora ela quebra a linha dentro da chave, em **Chaves e planos**
+  e em **Este projeto**.
 - **Os passos da chave da ElevenLabs dizem o que a gravação de você
   precisa** (#226): o cartão e o guia listavam só as permissões da
   narração e da música, então uma chave feita por eles era recusada na
@@ -1740,6 +1752,9 @@ as versões anteriores estão só no `CHANGELOG.md`.
   tomada** leva até ela. **Abrir a edição**, abaixo de uma tomada em uso, abre o
   editor na aba Mídia, onde está o clipe. Uma tomada não oferece mais
   **Analisar** quando o arquivo da gravação sumiu.
+- **Cada tomada diz o seu nome a um leitor de tela** (#539): os botões de
+  uma tomada ficam num grupo chamado "Tomada 1", "Tomada 2" e assim por
+  diante, e dá para distinguir dois botões **Aprovar**.
 
 ### Render e Publicação
 

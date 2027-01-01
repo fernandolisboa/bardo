@@ -69,7 +69,20 @@ within = 60
 hover = { starts = "3 · Carl", pt = "3 · Carl", role = "listitem" }
 until = [
     { query = "SELECT COUNT(*) FROM scene s JOIN scene_plan p ON p.id = s.plan_id JOIN video_project v ON v.id = p.project_id WHERE v.title LIKE 'The station%' AND s.composed_file IS NOT NULL", is = "3" },
+    { query = "SELECT COUNT(*) FROM job WHERE state IN ('queued', 'running')", is = "0" },
 ]
 evidence = [
     { check = "Q474.05", expect = [{ query = "SELECT COUNT(*) FROM scene s JOIN scene_plan p ON p.id = s.plan_id JOIN video_project v ON v.id = p.project_id WHERE v.title LIKE 'The station%' AND s.composed_file IS NOT NULL", is = "3" }, { asked = "scenes-plan-composed", times = 1 }] },
 ]
+
+[[journey.step]]
+do = "Open Jobs"
+click = { name = "Jobs", role = "tabitem" }
+until = [{ chosen = { name = "Jobs", role = "tabitem" } }]
+evidence = [{ check = "Q474.05", expect = [{ asked = "scenes-plan-composed", times = 1 }] }]
+
+[[journey.step]]
+do = "Open Costs"
+click = { name = "Costs", role = "tabitem" }
+until = [{ chosen = { name = "Costs", role = "tabitem" } }]
+evidence = [{ check = "Q474.05", expect = [{ asked = "scenes-plan-composed", times = 1 }] }]

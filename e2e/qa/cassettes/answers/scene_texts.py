@@ -25,6 +25,7 @@ CALLS = {
     "page of a custom scene": ("Write the page that shows", "page"),
     "page of a custom scene, changed": ("Change the page in <page>", "page"),
     "check of a custom scene": ("was written under the contract above and filmed", "right"),
+    "post texts": ("You write the post text for a faceless", "posts"),
 }
 
 # Of the journeys of the cast, the objects and the motion guides.
@@ -349,6 +350,14 @@ BRITISH = {"title": "The probe that never rang home", "sentences": [
     "Decades later, one quiet morning, the antennas heard it again."]}
 
 # id, who answers, the call, what it says, and how long it takes when that matters.
+# The posts of one video, written again.
+POSTS_AGAIN = {"posts": [
+    {"network": network, "title": title, "other_titles": others, "description": "One photograph, two prints, and a place where a man used to stand.", "tags": ["space", "archives", "photographs"]}
+    for network, title, others in (
+        ("youtube", "The man who was cut out of the photo", ["A row of men with a gap in it", "Two prints of one photograph"]),
+        ("tiktok", "", []), ("instagram_reels", "", []), ("x", "", []), ("kick", "The man who was cut out of the photo", []))
+]}
+
 ANSWERS = [
     ("scenes-plan", "claude", "scene plan", PROBE, 0),
     ("scenes-plan-again", "claude", "scene plan", PROBE_AGAIN, 0),
@@ -376,6 +385,7 @@ ANSWERS = [
     ("scene-chat-question", "claude", "chat of a scene", CHAT_QUESTION, 0),
     ("scene-chat-answered", "claude", "chat of a scene", CHAT_ANSWERED, 0),
     ("scene-chat-slow", "claude", "chat of a scene", CHAT_EDIT, 15_000),
+    ("posts-again", "claude", "post texts", POSTS_AGAIN, 0),
     ("scenes-version-british", "claude", "version", BRITISH, 0),
     ("custom-written", "claude", "page of a custom scene", written(RIGHT_PAGE), 0),
     ("custom-written-wrong", "claude", "page of a custom scene", written(FIRST_PAGE), 0),

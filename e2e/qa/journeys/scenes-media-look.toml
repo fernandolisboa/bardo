@@ -60,7 +60,11 @@ until = [{ field = { name = "Search or ask", role = "edit" }, is = "Where does a
 do = "Send it"
 within = 40
 press = "ctrl+enter"
-until = [{ shows = { name = "Show me", pt = "Mostre para mim", role = "button" } }, { asked = "scenes-help-found", times = 1 }]
+until = [
+    { shows = { starts = "Scenes and images › ", pt = "Cenas e imagens › ", role = "button" } },
+    { shows = { name = "Show me", pt = "Mostre para mim", role = "button" } },
+    { asked = "scenes-help-found", times = 1 },
+]
 
 [[journey.step]]
 do = "Point at it"
@@ -187,5 +191,5 @@ click = { name = "The editor › Finish", pt = "O editor › Acabamento", role =
 [[journey.step]]
 do = "Read it once the page has come to rest"
 only_the_picture = "the section is at the top of the page"
-hover = { name = "Search or ask", role = "edit" }
+hover = { name = "Back to the editor", pt = "Voltar ao editor", role = "button" }
 evidence = [{ check = "S12.601", look = true }]
