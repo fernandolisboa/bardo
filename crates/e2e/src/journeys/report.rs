@@ -7,6 +7,8 @@ use std::path::{Path, PathBuf};
 use anyhow::Context as _;
 use serde::{Deserialize, Serialize};
 
+use super::rounds::Shown;
+
 /// `result.json`, one for each run, as the runner writes it.
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct RunResult {
@@ -20,6 +22,10 @@ pub struct RunResult {
     #[serde(default)]
     pub recordings: BTreeMap<String, usize>,
     pub journeys: Vec<JourneyResult>,
+    /// What stopped it the first time, when it was played again: a run that
+    /// then held is unstable, and is said to be.
+    #[serde(default)]
+    pub first_try: Vec<String>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -52,6 +58,9 @@ pub enum Verdict {
 
 #[derive(Debug, Serialize, Deserialize)]
 pub struct Report {
+    /// What earlier rounds of the pull request showed.
+    #[serde(default)]
+    pub shown: Vec<Shown>,
     /// Jobs that left no word: a runner that froze, an install that failed.
     pub silent_shards: Vec<String>,
     pub runs: Vec<RunResult>,
@@ -63,6 +72,8 @@ pub fn read(folder: &Path) -> anyhow::Result<Report> {
     #[derive(Deserialize)]
     struct Planned {
         shards: Vec<PlannedShard>,
+        #[serde(default)]
+        shown: Vec<Shown>,
     }
     #[derive(Deserialize)]
     struct PlannedShard {
@@ -127,6 +138,7 @@ pub fn read(folder: &Path) -> anyhow::Result<Report> {
         .map(|(shard, run)| format!("{} (job {})", run.name, shard.name))
         .collect();
     Ok(Report {
+        shown: planned.shown,
         silent_shards,
         runs,
     })
@@ -145,6 +157,34 @@ fn results(folder: &Path) -> anyhow::Result<Vec<PathBuf>> {
     Ok(found)
 }
 
+impl RunResult {
+    pub fn green(&self) -> bool {
+        self.wrong().is_empty()
+    }
+
+    fn wrong(&self) -> Vec<(String, String)> {
+        let mut found: Vec<_> = (self.wrong.iter())
+            .map(|one| (self.name.clone(), one.clone()))
+            .collect();
+        for journey in &self.journeys {
+            let at = format!("{}, {}", self.name, journey.id);
+            found.extend(journey.stopped.iter().map(|why| (at.clone(), why.clone())));
+            for check in &journey.checks {
+                let said = match check.verdict {
+                    Verdict::Broke => "broke",
+                    // The journey says where it stopped; without that,
+                    // the check would be lost with no word.
+                    Verdict::NotReached if journey.stopped.is_none() => "was not reached",
+                    _ => continue,
+                };
+                let why = check.why.as_deref().unwrap_or_default();
+                found.push((at.clone(), format!("{} {said}: {why}", check.check)));
+            }
+        }
+        found
+    }
+}
+
 impl Report {
     pub fn green(&self) -> bool {
         self.silent_shards.is_empty() && !self.runs.is_empty() && self.wrong().is_empty()
@@ -152,26 +192,19 @@ impl Report {
 
     /// Everything a person has to look at, a line each.
     fn wrong(&self) -> Vec<(String, String)> {
-        let mut found = Vec::new();
-        for run in &self.runs {
-            found.extend(run.wrong.iter().map(|one| (run.name.clone(), one.clone())));
-            for journey in &run.journeys {
-                let at = format!("{}, {}", run.name, journey.id);
-                found.extend(journey.stopped.iter().map(|why| (at.clone(), why.clone())));
-                for check in &journey.checks {
-                    let said = match check.verdict {
-                        Verdict::Broke => "broke",
-                        // The journey says where it stopped; without that,
-                        // the check would be lost with no word.
-                        Verdict::NotReached if journey.stopped.is_none() => "was not reached",
-                        _ => continue,
-                    };
-                    let why = check.why.as_deref().unwrap_or_default();
-                    found.push((at.clone(), format!("{} {said}: {why}", check.check)));
-                }
-            }
-        }
-        found
+        self.runs.iter().flat_map(RunResult::wrong).collect()
+    }
+
+    /// What held only the second time, and what stopped it the first.
+    fn unstable(&self) -> Vec<(&str, String)> {
+        let here = (self.runs.iter())
+            .filter(|run| run.green())
+            .map(|run| (run.name.as_str(), &run.first_try));
+        let before = (self.shown.iter()).map(|run| (run.name.as_str(), &run.first_try));
+        here.chain(before)
+            .filter(|(_, first)| !first.is_empty())
+            .map(|(name, first)| (name, first.join("; ")))
+            .collect()
     }
 
     pub fn markdown(&self) -> String {
@@ -211,10 +244,31 @@ impl Report {
             from("captured"),
             from("written"),
         );
+        if !self.shown.is_empty() {
+            let mut rounds: Vec<&str> = self.shown.iter().map(|one| one.round.as_str()).collect();
+            rounds.sort_unstable();
+            rounds.dedup();
+            text.push_str(&format!(
+                "\n{} more runs were green in earlier rounds, on this same Bardo and with the \
+                 same steps and recordings, and were not played again: {}.\n",
+                self.shown.len(),
+                rounds.join(", ")
+            ));
+        }
+        let cell = |text: &str| text.replace('|', "/").replace(['\r', '\n'], " ");
+        let unstable = self.unstable();
+        if !unstable.is_empty() {
+            text.push_str(
+                "\n**Unstable:** these held only the second time. Find out why: a user may meet \
+                 it, too.\n\n| Run | What stopped it the first time |\n|---|---|\n",
+            );
+            for (name, why) in unstable {
+                text.push_str(&format!("| {} | {} |\n", cell(name), cell(&why)));
+            }
+        }
         let wrong = self.wrong();
         if !(wrong.is_empty() && self.silent_shards.is_empty()) {
             text.push_str("\n| Where | What is wrong |\n|---|---|\n");
-            let cell = |text: &str| text.replace('|', "/").replace(['\r', '\n'], " ");
             for silent in &self.silent_shards {
                 text.push_str(&format!("| {} | left no result |\n", cell(silent)));
             }

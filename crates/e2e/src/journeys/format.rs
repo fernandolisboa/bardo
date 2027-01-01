@@ -7,7 +7,7 @@ use std::path::Path;
 use anyhow::Context as _;
 use serde::{Deserialize, Serialize};
 
-use super::plan::SHARD_MINUTES;
+use super::plan::RUN_MINUTES;
 use crate::plants::{FILE, InFile, Plants};
 
 /// One seed and the journeys on it, in order: a later one finds what an
@@ -54,6 +54,9 @@ pub struct File {
     /// The calibration set its journeys are of (`e2e/qa/calibration`).
     #[serde(skip)]
     pub plants: Option<Plants>,
+    /// The runner's own proof (`e2e/qa/runner`), which every round plays.
+    #[serde(skip)]
+    pub always: bool,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]
@@ -341,9 +344,14 @@ pub fn read_folder(folder: &Path) -> anyhow::Result<Vec<File>> {
         path.extension().is_some_and(|kind| kind == "toml") && !path.ends_with(FILE)
     });
     paths.sort();
+    let always = folder.ends_with("e2e/qa/runner");
     let files = paths.iter().map(|path| {
         let plants = plants.clone();
-        read_file(path).map(|file| File { plants, ..file })
+        read_file(path).map(|file| File {
+            plants,
+            always,
+            ..file
+        })
     });
     files.collect()
 }
@@ -404,9 +412,9 @@ pub fn problems(files: &[File]) -> Vec<String> {
         if !names.insert(&file.name) {
             found.push(format!("{}: another file has this name", file.name));
         }
-        if file.minutes.is_some_and(|minutes| minutes > SHARD_MINUTES) {
+        if file.minutes.is_some_and(|minutes| minutes > RUN_MINUTES) {
             found.push(format!(
-                "{}: a run takes at most {SHARD_MINUTES} minutes",
+                "{}: a run takes at most {RUN_MINUTES} minutes",
                 file.name
             ));
         }

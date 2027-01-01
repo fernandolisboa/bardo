@@ -30,7 +30,7 @@ evidence = [{ check = "S12.682", look = true }]
 | `every_look` | `false` for journeys whose result no look changes (a paid call, a render): they run once, in a look that moves on with the file and the pass, so they have to work in all three interface styles (`play.sh --pass 1` and `--pass 2` play the other two). Otherwise each runs in a light, a dark, a terminal and a high contrast theme, the interface styles turned over them. |
 | `first_look` | Beside `every_look = false`: `true` plays the file in the first look (Paper, Bancada) in every pass, for steps that go by where words are (`away`). |
 | `window` | `width`, `height` (inner pixels at 100%, 1000 × 700 unless told; times the scale it must fit in 1920 × 1080), `scale` (Windows' display scale, up to 175) and `keyboard` (a layout's id: `00010416` is ABNT2). |
-| `minutes` | How long a run takes, where its steps do not tell (a long render): 40 at most, a job's share. |
+| `minutes` | The most a run may take, where its steps do not tell (a long render): 40 at most. |
 | `environment` | What Windows' environment says to Bardo beside what it says on the runner: `{ OneDrive = "{documents}" }` is a OneDrive that syncs Documents. |
 | `leave_offers` | `true` leaves the tour's offer on screen; the runner puts it away otherwise. |
 
@@ -130,7 +130,21 @@ Reviewers get `qa-evidence`: nothing in it, names included, says what the harnes
 
 ## How much fits
 
-A run of a file is one look, and a job takes 40 minutes of them. A step takes about half a second here and about one on Windows; opening Bardo takes three. Journeys of 10 to 50 steps are easy to follow when one stops: one subject, from where it starts to where a user would be done. Split a file where the seed, the recordings or the looks differ, not by number of checks. One journey can answer for many checks: the same picture may name several in its `evidence`.
+A run of a file is one look, and a job takes about 12 minutes of them. A step takes about half a second here and about one and a half on Windows; opening Bardo takes five, and setting a run up some ten (half a minute for the first of a job, which draws the showcase's pictures for the others). Journeys of 10 to 50 steps are easy to follow when one stops: one subject, from where it starts to where a user would be done. Split a file where the seed, the recordings or the looks differ, not by number of checks. One journey can answer for many checks: the same picture may name several in its `evidence`.
+
+## Rounds of a pull request
+
+The first push of a pull request plays every journey it changes. A later one plays the runner's own proof and, of the changed journeys, only the runs that no earlier round had green, or whose steps, look, recordings, states, files or Bardo are not the same as they were (`crates/e2e/src/journeys/rounds.rs` has the list). The summary says how many runs count from earlier rounds, and from which. What the runner is made of (`crates/e2e/qa-runner`) is not in that list: waiting longer does not unsay that Bardo did it. A change that makes the runner *stricter* about what holds raises `RULES` there, and everything plays again. A push to `qa/pass-N`, or the workflow started by hand, plays everything.
+
+- Put everything known to be wrong right in one push. Two or three fixes cost minutes, not another whole round.
+- A new or a removed file moves the looks of the `every_look = false` files after it, which then play again.
+- A change to Bardo itself plays everything again. So keep a fix of a journey out of the sources of the app.
+
+## Played twice
+
+A run that stopped is played once more in the same job. If it holds then, it is green and the summary lists it as **unstable**, with what stopped it the first time; the `qa-harness` artifact keeps that first time in `<run>.first-try`. It is work left to do, not noise: find what the journey should have waited for, or the defect of Bardo that a user may meet, too.
+
+There is no second time when a check broke, when Bardo ended by itself, did not open or did not close, when something happened that must not (`nothing_happens`), or when Bardo asked for something that nothing was recorded for. Those fail the run at once.
 
 ## Trying one
 

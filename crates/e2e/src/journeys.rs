@@ -11,6 +11,7 @@ pub mod format;
 mod names;
 mod plan;
 pub mod report;
+mod rounds;
 
 #[cfg(test)]
 mod tests;
@@ -18,12 +19,16 @@ mod tests;
 #[cfg(test)]
 pub use format::read_folder as read;
 
-const USAGE: &str =
-    "usage: bardo-e2e journeys <plan <out.json> <pass> <folder>... | report <folder>>";
+const USAGE: &str = "usage: bardo-e2e journeys <plan <out.json> <pass> [--bardo <mark> \
+     [--after <earlier rounds>]] <folder>... | report <folder>>";
 
 pub fn run(args: &[String]) -> anyhow::Result<()> {
     match args {
-        [command, out, pass, folders @ ..] if command == "plan" && !folders.is_empty() => {
+        [command, out, pass, rest @ ..] if command == "plan" && !rest.is_empty() => {
+            // `mark` tells one build of Bardo from another, and `after` holds
+            // what the rounds before this one showed.
+            let (mark, rest) = option(rest, "--bardo");
+            let (after, folders) = option(rest, "--after");
             let pass = pass.parse().context("the pass's number")?;
             let mut files = Vec::new();
             for folder in folders {
@@ -31,7 +36,13 @@ pub fn run(args: &[String]) -> anyhow::Result<()> {
             }
             let problems = format::problems(&files);
             ensure!(problems.is_empty(), "{}", problems.join("\n"));
-            let plan = plan::plan(&files, pass, &names::Names::read(Path::new("."))?)?;
+            let mut plan = plan::plan(&files, pass, &names::Names::read(Path::new("."))?)?;
+            if let Some(mark) = mark {
+                rounds::mark(&mut plan, Path::new("."), mark)?;
+            }
+            if let Some(after) = after {
+                rounds::leave_out(&mut plan, &rounds::earlier(Path::new(after))?)?;
+            }
             std::fs::write(out, serde_json::to_vec_pretty(&plan)?)?;
             // The workflow's matrix, one job each.
             println!("{}", serde_json::to_string(&plan.shard_names())?);
@@ -46,5 +57,13 @@ pub fn run(args: &[String]) -> anyhow::Result<()> {
             Ok(())
         }
         _ => bail!("{USAGE}"),
+    }
+}
+
+/// `name <value>` at the start of `args`, and what follows.
+fn option<'a>(args: &'a [String], name: &str) -> (Option<&'a str>, &'a [String]) {
+    match args {
+        [first, value, rest @ ..] if first == name => (Some(value), rest),
+        _ => (None, args),
     }
 }
