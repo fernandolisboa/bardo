@@ -71,8 +71,8 @@ about = "Sets a budget already reached, which the notices say"
 
 [[journey.step]]
 do = "Point at Costs, with a budget near its limit"
-only_the_picture = "a tooltip is a picture"
 hover = { name = "Costs", role = "tabitem" }
+until = [{ shows = { role = "tooltip" } }]
 evidence = [{ check = "S12.670" }]
 
 [[journey.step]]
@@ -97,8 +97,8 @@ until = [{ hides = { within = { name = "Claude", role = "group" }, role = "edit"
 
 [[journey.step]]
 do = "Point at Costs, with one reached"
-only_the_picture = "a tooltip is a picture"
 hover = { name = "Costs", role = "tabitem" }
+until = [{ shows = { role = "tooltip" } }]
 evidence = [{ check = "S12.670" }]
 
 [[journey.step]]

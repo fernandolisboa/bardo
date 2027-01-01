@@ -205,8 +205,8 @@ evidence = [
 
 [[journey.step]]
 do = "Point at an icon"
-only_the_picture = "a tooltip is a picture"
 hover = { name = "Jobs", role = "tabitem" }
+until = [{ shows = { role = "tooltip" } }]
 evidence = [{ check = "S12.804" }, { check = "S12.673" }]
 
 [[journey.step]]
@@ -224,8 +224,8 @@ evidence = [{ check = "S12.804" }]
 
 [[journey.step]]
 do = "Point at Jobs"
-only_the_picture = "a tooltip is a picture"
 hover = { name = "Jobs", role = "tabitem" }
+until = [{ shows = { role = "tooltip" } }]
 evidence = [{ check = "S12.804" }]
 
 [[journey.step]]

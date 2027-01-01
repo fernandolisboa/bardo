@@ -541,4 +541,4 @@ evidence = [{ check = "G09.02" }]
 do = "Open “Seus projetos”"
 only_the_picture = "the page is a text"
 click = { name = "Seus projetos", pt = "Seus projetos", role = "listitem" }
-evidence = [{ check = "G09.02" }]
+evidence = [{ check = "G09.02" }, { check = "S12.246" }]

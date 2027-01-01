@@ -479,6 +479,9 @@ class Player:
 
     def reach(self, target):
         at = target.get("at") if isinstance(target, dict) else None
+        if at and target.get("role") == "window":
+            # Its own node says no size here.
+            return tuple(round(part * side) for part, side in zip(at, self.size))
         node = self.one(target)
         x, y = node.middle(at)
         width, height = self.size

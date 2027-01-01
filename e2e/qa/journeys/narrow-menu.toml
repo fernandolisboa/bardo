@@ -9,8 +9,8 @@ only_in = ["caderno"]
 
 [[journey.step]]
 do = "Point at the menu"
-only_the_picture = "a tooltip is a picture"
 hover = { name = "Open the navigation", role = "button" }
+until = [{ shows = { role = "tooltip" } }]
 evidence = [{ check = "S12.826" }, { check = "Q748.01" }]
 
 [[journey.step]]
@@ -32,8 +32,8 @@ hover = { name = "Appearance", role = "button" }
 
 [[journey.step]]
 do = "Point at it again"
-only_the_picture = "a tooltip is a picture"
 hover = { name = "Open the navigation", role = "button" }
+until = [{ shows = { role = "tooltip" } }]
 evidence = [{ check = "Q937.04" }]
 
 [[journey.step]]
