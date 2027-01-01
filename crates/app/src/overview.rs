@@ -858,7 +858,7 @@ impl Bardo {
             }),
             since: None,
             waiting: Some(self.next_step_label(&progress.next)),
-            step: Some(self.next_step_heading(&progress.next)),
+            step: Some(self.next_step_brief(&progress.next)),
         }
     }
 
@@ -882,6 +882,14 @@ impl Bardo {
     pub fn next_step_heading(&self, next: &NextStep) -> String {
         match next {
             NextStep::Do(action) => capitalized(&self.step_text(action.step)),
+            next => self.next_step_text(next),
+        }
+    }
+
+    /// The same in two short lines at most, for a row that keeps its height
+    /// (#1058).
+    pub fn next_step_brief(&self, next: &NextStep) -> String {
+        match next {
             NextStep::Working(stage) => self.text_with(
                 Text::OverviewWorkingBrief,
                 &[("stage", &self.text(Text::StageName(*stage)))],
@@ -890,7 +898,7 @@ impl Bardo {
                 Text::OverviewWaitingAtBrief,
                 &[("when", &self.time_here(*at))],
             ),
-            NextStep::WaitingOnPost { at: None } | NextStep::Finished => self.next_step_text(next),
+            next => self.next_step_heading(next),
         }
     }
 
@@ -976,7 +984,8 @@ impl Bardo {
     }
 
     /// [`Self::next_step_estimate`] where it has two short lines: the
-    /// drafts and their finals as two amounts ("~$1.40 + ~$3.00").
+    /// drafts and their finals as two amounts ("~$1.40 + ~$3.00", "up to
+    /// $1.40 + ~$3.00").
     pub fn next_step_estimate_brief(&self, next: &NextStep) -> Option<String> {
         let NextStep::Do(action) = next else {
             return None;
@@ -984,18 +993,19 @@ impl Bardo {
         let estimate = action.estimate.as_ref()?;
         let finals = (action.finals.as_ref().map(SpendEstimate::total))
             .filter(|finals| *finals > Money::default());
-        let (Some(finals), false) = (finals, estimate.at_most()) else {
+        let Some(finals) = finals else {
             return self.next_step_estimate(next);
         };
         let drafts = estimate.total();
         (drafts > Money::default()).then(|| {
             let brief = |amount| {
-                self.text_with(
-                    Text::EstimateAboutBrief,
-                    &[("amount", &self.money(amount))],
-                )
+                self.text_with(Text::EstimateAboutBrief, &[("amount", &self.money(amount))])
             };
-            format!("{} + {}", brief(drafts), brief(finals))
+            let drafts = match estimate.at_most() {
+                true => self.amount_text(drafts, true),
+                false => brief(drafts),
+            };
+            format!("{drafts} + {}", brief(finals))
         })
     }
 

@@ -1168,6 +1168,10 @@ pub struct Tile {
     pub measure: Option<Measure>,
     /// Its state, as a chip.
     pub status: Option<AnyElement>,
+    /// The state changes under the user's eyes: it has a line of its own
+    /// under the title, so a longer one never adds a line to the row
+    /// (#1058).
+    pub status_under: bool,
     /// Its state in a word (#401): a table's state column, and what a
     /// gallery says in place of the time while the item waits on the user.
     pub state: Option<State>,
@@ -1235,6 +1239,7 @@ impl Tile {
             text_tip: None,
             measure: None,
             status: None,
+            status_under: false,
             state: None,
             marks: Vec::new(),
             unseen: None,

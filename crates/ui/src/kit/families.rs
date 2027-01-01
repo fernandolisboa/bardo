@@ -1312,7 +1312,9 @@ pub fn action_icon_kept(action: &Action, cx: &App) -> Div {
     let price = (action.price.as_ref()).and_then(|price| price.rest.clone());
     let mut unpriced = action.clone();
     if let Some(price) = unpriced.price.take() {
-        unpriced.label = format!("{} · {}", action.label, price.whole()).into();
+        // Its tooltip is the price in words, where beside it is short.
+        let whole = unpriced.tip.take().unwrap_or_else(|| price.whole());
+        unpriced.label = format!("{} · {whole}", action.label).into();
     }
     h_flex()
         .w_full()

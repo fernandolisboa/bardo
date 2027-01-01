@@ -24306,7 +24306,7 @@ evidence = ["screen", "video"]
 
 [[check]]
 id = "Q1058.02"
-text = "On **Videos**, every video in progress says its whole next step beside what it costs: a priced step has its price beside **Continue** and never under it, and clips that are drafts first show two amounts (~$1.40 + ~$3.00), with the words in the tooltip of the button. Nothing is cut, in both languages, in the three interface styles, at 1260 x 780, 640 x 600 and 1900 x 1000. Published videos and **Also in progress** on Overview look as they did."
+text = "On **Videos**, every video in progress says its whole next step beside what it costs: a priced step has its price beside **Continue** and never under it, and clips that are drafts first show two amounts (~$1.40 + ~$3.00), with the words in the tooltip of the button. No price is cut; a line that ends in "…" says the whole of itself to the pointer. In both languages, in the three interface styles, at 1260 x 780, 640 x 600 and 1900 x 1000. Published videos and **Also in progress** on Overview look as they did."
 place = "Videos, Overview"
 route = "journey"
 ticket = 533
@@ -24314,7 +24314,7 @@ evidence = ["screen"]
 
 [[check]]
 id = "Q1058.03"
-text = "On **Highlights**, with two or more video files added and their miniatures not made yet (the first time the place opens), each row of the list has its picture's empty slot from the start, and no row moves as the pictures arrive."
+text = "On **Highlights**, with two or more video files added and their miniatures not made yet (the first time the place opens), each row of the list has its picture's empty slot from the start, and no row moves as the pictures arrive. With the file of one of them moved away, its state turns to **No file** on its own line under the title, and no row moves either."
 place = "Highlights"
 route = "journey"
 ticket = 533

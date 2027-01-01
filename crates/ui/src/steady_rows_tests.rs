@@ -100,6 +100,13 @@ fn a_source_video_keeps_its_place_as_its_picture_arrives(cx: &mut TestAppContext
                 "{said}: the sources"
             );
             assert!(cx.debug_bounds("row-picture").is_some(), "{said}");
+            // Nor as Bardo finds that their files are gone.
+            let slot = cx.debug_bounds("row-picture");
+            let list = cx.debug_bounds("list-view");
+            highlights.update(cx, |highlights, cx| highlights.lose_files_for_tests(cx));
+            draw(cx);
+            assert_eq!(cx.debug_bounds("row-picture"), slot, "{said}");
+            assert_eq!(cx.debug_bounds("list-view"), list, "{said}");
         }
     }
 }
@@ -172,6 +179,16 @@ fn extremes() -> Vec<(&'static str, NextStep, StageNote)> {
                 done: 12,
                 total: 24,
             },
+        ),
+        (
+            "the most drafts may cost, and their finals",
+            to_do(
+                Stage::Clips,
+                StepKind::AnimateClips(24),
+                Some(costs(1240, true)),
+                Some(costs(4860, false)),
+            ),
+            StageNote::ScriptToReview,
         ),
         (
             "the most it may cost",

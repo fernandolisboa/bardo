@@ -1255,7 +1255,8 @@ as versões anteriores estão só no `CHANGELOG.md`.
   fica sempre ao lado do botão, e os clipes que são rascunhos antes mostram
   dois valores curtos (~US$ 1,40 + ~US$ 3,00), com as palavras na dica do
   botão. A lista de **Cortes** andava do mesmo jeito quando a primeira
-  imagem chegava, e não anda mais.
+  imagem chegava ou um arquivo não era encontrado, e não anda mais: o
+  estado de cada vídeo tem ali uma linha própria.
 
 ### Cenas compostas
 

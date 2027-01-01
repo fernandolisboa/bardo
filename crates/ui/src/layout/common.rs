@@ -2303,9 +2303,14 @@ pub(in crate::layout) fn kept_line(text: Option<SharedString>, lines: usize, cx:
         .flex_none()
         .h(kit::caption_lines(lines))
         .overflow_hidden()
+        .relative()
         .text_caption()
         .text_color(look(cx).tokens.text2)
-        .children(text.map(|text| div().line_clamp(lines).text_ellipsis().child(text)))
+        .children(
+            text.clone()
+                .map(|text| div().line_clamp(lines).text_ellipsis().child(text)),
+        )
+        .children(text.map(|text| kit::whole_when_cut(text.clone(), text)))
 }
 
 /// The narrowest a published video's card is, in px at 100%: it is looked
@@ -2892,6 +2897,7 @@ pub(super) fn row(tile: Tile, ring: Option<AnyElement>, pictured: bool, cx: &App
                         .gap_2()
                         .min_w_0()
                         .max_w_full()
+                        .when(tile.status_under, |title| title.w_full())
                         .children(
                             tile.number
                                 .map(|number| div().text_body().text_color(t.text2).child(number)),

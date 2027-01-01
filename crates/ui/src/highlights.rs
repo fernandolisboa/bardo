@@ -983,7 +983,15 @@ impl HighlightsScreen {
     #[cfg(test)]
     pub(crate) fn forget_pictures_for_tests(&mut self, cx: &mut Context<Self>) {
         self.rows.retain(|row| !row.awaits_file);
+        self.missing.clear();
         self.miniatures = MiniatureLoader::default();
+        cx.notify();
+    }
+
+    /// The files of the listed videos turn out to be gone.
+    #[cfg(test)]
+    pub(crate) fn lose_files_for_tests(&mut self, cx: &mut Context<Self>) {
+        self.missing = self.rows.iter().map(|row| row.id).collect();
         cx.notify();
     }
 
@@ -1009,6 +1017,7 @@ impl HighlightsScreen {
                 );
                 tile.selected = self.form.id() == Some(id);
                 tile.title_lines = Some(1);
+                tile.status_under = true;
                 tile.title = Some(row.title.clone().into());
                 tile.time = (!row.awaits_file).then(|| bardo.clock(row.length.as_secs()).into());
                 tile.text = Some(if !row.author.is_empty() {

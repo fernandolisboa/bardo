@@ -1195,8 +1195,9 @@ with the same issue numbers; `cargo test -p xtask` checks that the two match.
   styles and in any window. For that, a step's price stays beside its
   button, and clips that are drafts first show two short amounts (~$1.40 +
   ~$3.00), with the words in the button's tooltip. The list of
-  **Highlights** moved in the same way as its first picture arrived, and
-  no longer does.
+  **Highlights** moved in the same way as its first picture arrived or a
+  file turned out to be gone, and no longer does: a video's state has a
+  line of its own there.
 
 ### Composed scenes
 
