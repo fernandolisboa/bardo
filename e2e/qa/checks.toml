@@ -7691,10 +7691,10 @@ evidence = ["screen"]
 [[check]]
 id = "S12.07"
 group = "S12-01"
-text = "The taskbar button shows the Bardo icon, not the generic one. _(Windows CI checks the icon on `bardo.exe` and its window.)_"
+text = "The taskbar button shows the Bardo icon, not the generic one, and pinning to the taskbar keeps it after reopening. _(Windows CI checks the icon on `bardo.exe` and its window.)_"
 place = "Every place"
-route = "ci"
-ticket = 533
+route = "person-hardware"
+ticket = 543
 evidence = ["screen", "state", "file"]
 
 [[check]]
@@ -11505,7 +11505,7 @@ evidence = ["screen", "state"]
 [[check]]
 id = "S12.421"
 group = "S12-45"
-text = "Starting a tour (Shift+F1) while a card shows replaces the card with the tour."
+text = "A *show me* while a tour runs does nothing (the tour keeps its step; a unit test holds this half); starting a tour (Shift+F1) while a card shows replaces the card with the tour."
 place = "Guide"
 route = "journey"
 ticket = 533
@@ -15143,8 +15143,8 @@ id = "S12.799"
 group = "S12-86"
 text = "With **Mode** on **Windows**, switching Windows between light and dark (Settings › Personalization › Colors) switches Bardo between the two chosen themes within a second, and the line under the choice says which mode Windows is in. With **Light** or **Dark**, Bardo keeps that theme when Windows switches."
 place = "Settings › Appearance, Videos"
-route = "journey"
-ticket = 533
+route = "person-hardware"
+ticket = 543
 evidence = ["screen", "state"]
 
 [[check]]
@@ -24288,7 +24288,7 @@ built = true
 id = "Q529.01"
 text = "On each place, in the three interface styles, at 1260 x 780 and 640 x 600, in both languages: the UI Automation tree of the window has every control the picture shows, each with a name in the interface's language. A field is called by its label and not by its example, an info mark says what it is about, and minimize, maximize and close have their names."
 place = "Every place"
-route = "ci"
+route = "journey"
 ticket = 533
 evidence = ["screen", "state"]
 

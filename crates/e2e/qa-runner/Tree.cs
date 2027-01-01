@@ -60,9 +60,12 @@ sealed class Tree : IDisposable
         object? Property(FlaUI.Core.Identifiers.PropertyId id) =>
             element.FrameworkAutomationElement.TryGetPropertyValue(id, out var value) ? value : null;
         var of = automation.PropertyLibrary;
-        var state = does.Contains("toggle") ? Property(of.Toggle.ToggleState)?.ToString()
+        // Windows gives a state as its number.
+        string? Named<T>(FlaUI.Core.Identifiers.PropertyId id) where T : struct, Enum =>
+            Property(id) is { } value ? Enum.GetName(typeof(T), Convert.ToInt32(value)) : null;
+        var state = does.Contains("toggle") ? Named<FlaUI.Core.Definitions.ToggleState>(of.Toggle.ToggleState)
             : does.Contains("select") ? (Property(of.SelectionItem.IsSelected) is true ? "selected" : "not selected")
-            : does.Contains("expand") ? Property(of.ExpandCollapse.ExpandCollapseState)?.ToString() : null;
+            : does.Contains("expand") ? Named<FlaUI.Core.Definitions.ExpandCollapseState>(of.ExpandCollapse.ExpandCollapseState) : null;
         return new Node(depth, is_.ControlType.ValueOrDefault.ToString(), is_.Name.ValueOrDefault ?? "", is_.AutomationId.ValueOrDefault ?? "",
             box.X - origin.X, box.Y - origin.Y, box.Width, box.Height,
             is_.IsEnabled.ValueOrDefault, is_.IsOffscreen.ValueOrDefault, is_.IsKeyboardFocusable.ValueOrDefault, is_.HasKeyboardFocus.ValueOrDefault,
