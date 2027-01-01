@@ -38,6 +38,7 @@ mod media;
 mod motion_guide;
 mod sheets;
 mod shots;
+mod stage;
 
 const USAGE: &str = "usage: bardo-e2e <state | save-keys | save-app-credentials | seed-channel \
                      | export-settings <file> <password> | import-settings <file> <password> \
@@ -50,7 +51,9 @@ const USAGE: &str = "usage: bardo-e2e <state | save-keys | save-app-credentials 
                      | cassettes <list | pack <out> <id>[:plays]... | check <folder>> \
                      | capture <plan | prices | rehearse | run | gate | merge> \
                      | journeys <plan <out.json> <pass> <folder>... | report <folder>> \
-                     | look <theme> <style> <language> <size> | query <sql> | held>";
+                     | look <theme> <style> <language> <size> | query <sql> | held \
+                     | change <sql> | source-file <name> \
+                     | add-source <name> <channel> <link> <author>>";
 
 /// The channel and account names `seed-channel` makes, which a diagnostic
 /// export must never show.
@@ -108,6 +111,21 @@ fn main() -> anyhow::Result<()> {
         println!("{}", serde_json::to_string_pretty(&out)?);
         return Ok(());
     }
+    // Puts a closed Bardo's database in a state no screen makes.
+    if let ("change", [sql]) = (command.as_str(), &args[1..]) {
+        let out = stage::change(&bardo_storage::default_database_path()?, sql)?;
+        println!("{}", serde_json::to_string_pretty(&out)?);
+        return Ok(());
+    }
+    // Makes a file to choose in Bardo: no Bardo opens.
+    if let ("source-file", [name]) = (command.as_str(), &args[1..]) {
+        let file = stage::source_file(name)?;
+        println!(
+            "{}",
+            serde_json::to_string_pretty(&json!({ "file": file }))?
+        );
+        return Ok(());
+    }
     // Runs the installed C++ motion-guide engine only: no Bardo opens.
     if let ("motion-guide-cpp", []) = (command.as_str(), &args[1..]) {
         let out = motion_guide::motion_guide_cpp()?;
@@ -130,6 +148,9 @@ fn main() -> anyhow::Result<()> {
         ("seed-showcase", []) => seed::seed_showcase(&mut bardo, &DataPaths::local_default()?)?,
         ("look", [theme, style, language, size]) => {
             look_at::look(&mut bardo, [theme, style, language, size])?
+        }
+        ("add-source", [name, channel, link, author]) => {
+            stage::add_source(&mut bardo, name, [channel, link, author])?
         }
         ("proxies", []) => media::proxies(&bardo)?,
         ("edit-cut", []) => media::edit_cut(&bardo)?,

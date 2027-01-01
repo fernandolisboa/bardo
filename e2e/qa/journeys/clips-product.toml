@@ -1,0 +1,157 @@
+about = "The clips of an ad's scenes that show the product in use. Every answer is a recording."
+seed = "showcase"
+window = { width = 1260, height = 780 }
+prepare = [["save-keys"], ["change", "UPDATE video_project SET spend_cap_kind = 'off' WHERE title = 'The probe that never came back'"], ["change", "UPDATE video_project SET product_id = (SELECT id FROM product WHERE name = 'Orbit Desk Lamp') WHERE title = 'The probe that never came back'; UPDATE scene SET kind = 'product_in_use', product_checks = '1,0,' || image_generation_id || ',-' WHERE position = 1; UPDATE scene SET kind = 'product_in_use', product_checks = '1,0,-,-' WHERE position = 0"]]
+every_look = false
+cassettes = ["claude-clip-chat-product:1", "kling-clip-held:1"]
+
+[[journey]]
+id = "checked-first"
+about = "A picture nobody compared with the product is not animated, and a clip of the product plays once it is checked."
+
+[[journey.step]]
+do = "Open the video"
+click = { name = "The probe that never came back", role = "button" }
+until = [{ shows = { starts = "Clips", pt = "Clipes", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open Clips"
+click = { starts = "Clips", pt = "Clipes", role = "tabitem" }
+until = [{ shows = { starts = "1 ·", role = "listitem" } }]
+
+[[journey.step]]
+do = "Pick scene 1"
+click = { starts = "1 ·", role = "listitem" }
+until = [{ chosen = { starts = "1 ·", role = "listitem" } }]
+
+[[journey.step]]
+do = "Animate it"
+only_the_picture = "a line over the scenes says why not"
+click = { starts = "Animate · ", role = "button" }
+evidence = [{ check = "S12.115", expect = [{ query = "SELECT count(*) FROM job WHERE kind = 'scene_clips'", is = "0" }] }]
+
+[[journey.step]]
+do = "Pick scene 2"
+click = { starts = "2 ·", role = "listitem" }
+until = [{ chosen = { starts = "2 ·", role = "listitem" } }]
+
+[[journey.step]]
+do = "Use the clip that waits"
+click = { name = "Use new clip", role = "button" }
+until = [{ shows = { name = "It stays the same", role = "button" } }]
+
+[[journey.step]]
+do = "The question on the clip"
+only_the_picture = "the question is scrolled into view"
+hover = { name = "It stays the same", role = "button" }
+evidence = [{ check = "S12.115", expect = [{ shows = { name = "It stays the same", role = "button" } }] }]
+
+[[journey.step]]
+do = "Open the editor"
+click = { starts = "Edit", role = "tabitem" }
+within = 40
+until = [{ shows = { name = "Scene 2", role = "listitem" } }]
+
+[[journey.step]]
+do = "Put the line on the scene"
+click = { name = "Scene 2", role = "listitem" }
+until = [{ chosen = { name = "Scene 2", role = "listitem" } }]
+
+[[journey.step]]
+do = "Play from there"
+only_the_picture = "the preview plays"
+press = "space"
+evidence = [{ check = "S12.115", video = true }]
+
+[[journey.step]]
+do = "Stop"
+only_the_picture = "the preview stops"
+press = "space"
+
+[[journey.step]]
+do = "Go back to the video"
+click = { name = "Videos", role = "button" }
+until = [{ shows = { name = "It stays the same", role = "button" } }]
+
+[[journey.step]]
+do = "Say that it stays the same"
+click = { name = "It stays the same", role = "button" }
+until = [{ hides = { name = "It stays the same", role = "button" } }]
+
+[[journey.step]]
+do = "Open the editor"
+click = { starts = "Edit", role = "tabitem" }
+within = 40
+until = [{ shows = { name = "Scene 2", role = "listitem" } }]
+
+[[journey.step]]
+do = "Put the line on the scene"
+click = { name = "Scene 2", role = "listitem" }
+until = [{ chosen = { name = "Scene 2", role = "listitem" } }]
+
+[[journey.step]]
+do = "Play from there"
+only_the_picture = "the preview plays"
+press = "space"
+evidence = [{ check = "S12.115", video = true }]
+
+[[journey]]
+id = "its-picture-is-not-edited"
+about = "The chat of its clip offers a new clip alone, and sends the picture to the picture's chat."
+
+[[journey.step]]
+do = "Go somewhere else first"
+click = { name = "Guide", role = "tabitem" }
+until = [{ chosen = { name = "Guide", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Go to the Overview"
+click = { name = "Overview", role = "tabitem" }
+until = [{ shows = { name = "Open video", role = "button" } }]
+
+[[journey.step]]
+do = "Open the video"
+click = { name = "Open video", role = "button" }
+until = [{ shows = { starts = "Clips", pt = "Clipes", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open Clips"
+click = { starts = "Clips", pt = "Clipes", role = "tabitem" }
+until = [{ shows = { starts = "1 ·", role = "listitem" } }]
+
+[[journey.step]]
+do = "Pick scene 3"
+click = { starts = "3 ·", role = "listitem" }
+until = [{ chosen = { starts = "3 ·", role = "listitem" } }]
+
+[[journey.step]]
+do = "Pick scene 2"
+click = { starts = "2 ·", role = "listitem" }
+until = [{ chosen = { starts = "2 ·", role = "listitem" } }]
+
+[[journey.step]]
+do = "Open the chat"
+click = { name = "Adjust with AI", role = "button" }
+until = [{ shows = { starts = "Send", role = "button" } }]
+
+[[journey.step]]
+do = "Write what should change"
+only_the_picture = "a field's text is not read on every system"
+fill = { field = { name = "e.g. slower camera, she turns to the window", role = "edit" }, text = "Make the lamp red" }
+
+[[journey.step]]
+do = "Send it"
+click = { starts = "Send", role = "button" }
+within = 20
+until = [{ shows = { starts = "Apply", nth = 1, role = "button" } }]
+
+[[journey.step]]
+do = "Bring the answer into view"
+only_the_picture = "the chat is scrolled into view"
+hover = { starts = "Apply", nth = 1, role = "button" }
+evidence = [{ check = "S12.338", expect = [{ shows = { name = "Apply · about $0.56", role = "button" } }, { asked = "claude-clip-chat-product", times = 1 }] }]
+
+[[journey.step]]
+do = "Animate the scene again"
+click = { starts = "Animate again", role = "button" }
+until = [{ asked = "kling-clip-held", times = 1 }]

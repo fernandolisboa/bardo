@@ -1,0 +1,564 @@
+about = "A clip paid for that never reached its scene (#297): offered, fetched, paid again or lost. Every answer is a recording."
+seed = "showcase"
+window = { width = 1260, height = 780 }
+prepare = [["save-keys"], ["change", "UPDATE video_project SET spend_cap_kind = 'off' WHERE title = 'The probe that never came back'"]]
+every_look = false
+cassettes = ["kling-clip-held:1", "kling-clip-held-second:1", "kling-clip-third:1", "kling-clip-fourth:1", "kling-clip-ends-empty:1", "kling-clip-forgotten:1", "kling-clip-not-downloaded:1", "kling-clip-slow-to-start:1"]
+
+[[journey]]
+id = "fetch-it"
+about = "A cancelled job's clip is offered by the next Animate, and fetched with no second request."
+
+[[journey.step]]
+do = "Open the video"
+click = { name = "The probe that never came back", role = "button" }
+until = [{ shows = { starts = "Clips", pt = "Clipes", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open Clips"
+click = { starts = "Clips", pt = "Clipes", role = "tabitem" }
+until = [{ shows = { starts = "1 ·", role = "listitem" } }]
+
+[[journey.step]]
+do = "Pick scene 1"
+click = { starts = "1 ·", role = "listitem" }
+until = [{ chosen = { starts = "1 ·", role = "listitem" } }]
+
+[[journey.step]]
+do = "Animate the scene"
+click = { name = "Animate · about $0.78", role = "button" }
+until = [{ asked = "kling-clip-held" }]
+
+[[journey.step]]
+do = "Open Jobs"
+click = { name = "Jobs", role = "tabitem" }
+until = [{ shows = { name = "Tour this panel", role = "button" } }]
+
+[[journey.step]]
+do = "Cancel the job"
+click = { name = "Cancel", role = "button" }
+until = [{ shows = { name = "Cancel the job", role = "button" } }]
+
+[[journey.step]]
+do = "Yes, cancel it"
+click = { name = "Cancel the job", role = "button" }
+within = 25
+until = [{ query = "SELECT state FROM job WHERE kind = 'scene_clips' ORDER BY rowid DESC LIMIT 1", is = "cancelled" }]
+
+[[journey.step]]
+do = "Close Jobs"
+click = { name = "Jobs", role = "tabitem" }
+until = [{ hides = { name = "Tour this panel", role = "button" } }]
+
+[[journey.step]]
+do = "What the scene says"
+only_the_picture = "the scene's model and price are scrolled into view"
+hover = { name = "Animate", role = "button" }
+evidence = [{ check = "Q297.01", expect = [{ shows = { name = "Animate", role = "button" } }] }]
+
+[[journey.step]]
+do = "Animate the scene"
+click = { name = "Animate", role = "button" }
+until = [{ shows = { name = "Fetch the paid clip", role = "button" } }]
+evidence = [{ check = "Q297.01", expect = [{ asked = "kling-clip-held", times = 1 }, { query = "SELECT count(*) || ' of ' || sum(amount_micros) FROM cost_record WHERE provider = 'kling'", is = "1 of 784000" }] }]
+
+[[journey.step]]
+do = "Fetch the clip"
+click = { name = "Fetch the paid clip", role = "button" }
+within = 60
+until = [{ shows = { name = "Use new clip", role = "button" } }]
+evidence = [{ check = "Q297.01", expect = [{ asked = "kling-clip-held", times = 1 }, { query = "SELECT count(*) || ' of ' || sum(amount_micros) FROM cost_record WHERE provider = 'kling'", is = "1 of 784000" }] }]
+
+[[journey.step]]
+do = "Open Jobs"
+click = { name = "Jobs", role = "tabitem" }
+until = [{ shows = { name = "Tour this panel", role = "button" } }]
+
+[[journey.step]]
+do = "Retry the job it came from"
+click = { name = "Retry", role = "button" }
+within = 20
+until = [{ hides = { name = "Retry", role = "button" } }]
+evidence = [{ check = "Q297.07", expect = [{ asked = "kling-clip-held", times = 1 }, { query = "SELECT count(*) || ' of ' || sum(amount_micros) FROM cost_record WHERE provider = 'kling'", is = "1 of 784000" }] }]
+
+[[journey.step]]
+do = "Close Jobs"
+click = { name = "Jobs", role = "tabitem" }
+until = [{ hides = { name = "Tour this panel", role = "button" } }]
+
+[[journey.step]]
+do = "The scene is as it was"
+only_the_picture = "the scene is scrolled into view"
+hover = { name = "Use new clip", role = "button" }
+evidence = [{ check = "Q297.07", expect = [{ query = "SELECT count(*) || ' of ' || sum(amount_micros) FROM cost_record WHERE provider = 'kling'", is = "1 of 784000" }] }]
+
+[[journey.step]]
+do = "Open Costs"
+click = { name = "Costs", role = "tabitem" }
+until = [{ shows = { name = "Kling", role = "group" } }]
+evidence = [
+    { check = "Q297.01", expect = [{ query = "SELECT count(*) || ' of ' || sum(amount_micros) FROM cost_record WHERE provider = 'kling'", is = "1 of 784000" }] },
+    { check = "Q297.07", expect = [{ query = "SELECT count(*) || ' of ' || sum(amount_micros) FROM cost_record WHERE provider = 'kling'", is = "1 of 784000" }] },
+]
+
+[[journey]]
+id = "pay-again"
+about = "What the scene asks for changes, and a second clip is paid for on purpose."
+
+[[journey.step]]
+do = "Go somewhere else first"
+click = { name = "Guide", role = "tabitem" }
+until = [{ chosen = { name = "Guide", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Go to the Overview"
+click = { name = "Overview", role = "tabitem" }
+until = [{ shows = { name = "Open video", role = "button" } }]
+
+[[journey.step]]
+do = "Open the video"
+click = { name = "Open video", role = "button" }
+until = [{ shows = { starts = "Clips", pt = "Clipes", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open Clips"
+click = { starts = "Clips", pt = "Clipes", role = "tabitem" }
+until = [{ shows = { starts = "1 ·", role = "listitem" } }]
+
+[[journey.step]]
+do = "Pick scene 3"
+click = { starts = "3 ·", role = "listitem" }
+until = [{ chosen = { starts = "3 ·", role = "listitem" } }]
+
+[[journey.step]]
+do = "Pick scene 1"
+click = { starts = "1 ·", role = "listitem" }
+until = [{ chosen = { starts = "1 ·", role = "listitem" } }]
+
+[[journey.step]]
+do = "Discard the clip"
+click = { name = "Discard", role = "button" }
+until = [{ hides = { name = "Discard", role = "button" } }]
+
+[[journey.step]]
+do = "Animate the scene"
+click = { name = "Animate · about $0.78", role = "button" }
+until = [{ asked = "kling-clip-held-second" }]
+
+[[journey.step]]
+do = "Open Jobs"
+click = { name = "Jobs", role = "tabitem" }
+until = [{ shows = { name = "Tour this panel", role = "button" } }]
+
+[[journey.step]]
+do = "Cancel the job"
+click = { name = "Cancel", role = "button" }
+until = [{ shows = { name = "Cancel the job", role = "button" } }]
+
+[[journey.step]]
+do = "Yes, cancel it"
+click = { name = "Cancel the job", role = "button" }
+within = 25
+until = [{ query = "SELECT state FROM job WHERE kind = 'scene_clips' ORDER BY rowid DESC LIMIT 1", is = "cancelled" }]
+
+[[journey.step]]
+do = "Close Jobs"
+click = { name = "Jobs", role = "tabitem" }
+until = [{ hides = { name = "Tour this panel", role = "button" } }]
+
+[[journey.step]]
+do = "What the scene says"
+only_the_picture = "the scene's model and price are scrolled into view"
+hover = { name = "Animate", role = "button" }
+evidence = [{ check = "Q297.03", expect = [{ query = "SELECT count(*) || ' of ' || sum(amount_micros) FROM cost_record WHERE provider = 'kling'", is = "2 of 1568000" }] }]
+
+[[journey.step]]
+do = "Edit the motion"
+click = { name = "Edit motion", role = "button" }
+until = [{ shows = { name = "Motion", role = "edit" } }]
+
+[[journey.step]]
+do = "Ask for another motion"
+only_the_picture = "a field's text is not read on every system"
+fill = { field = { name = "Motion", role = "edit" }, text = "Slow pan to the left" }
+
+[[journey.step]]
+do = "Save it"
+click = { name = "Save prompt", role = "button" }
+until = [{ shows = { name = "Animate · about $0.78", role = "button" } }]
+
+[[journey.step]]
+do = "What the scene says"
+only_the_picture = "the scene's model and price are scrolled into view"
+hover = { name = "Animate · about $0.78", role = "button" }
+evidence = [{ check = "Q297.03", expect = [{ shows = { name = "Animate · about $0.78", role = "button" } }] }]
+
+[[journey.step]]
+do = "Animate the scene"
+click = { name = "Animate · about $0.78", role = "button" }
+until = [{ asked = "kling-clip-third" }]
+
+[[journey.step]]
+do = "Wait for the clip"
+within = 40
+until = [{ shows = { name = "Use new clip", role = "button" } }]
+evidence = [{ check = "Q297.03", expect = [{ query = "SELECT count(*) || ' of ' || sum(amount_micros) FROM cost_record WHERE provider = 'kling'", is = "3 of 2352000" }] }]
+
+[[journey.step]]
+do = "Discard it"
+click = { name = "Discard", role = "button" }
+until = [{ hides = { name = "Discard", role = "button" } }]
+
+[[journey.step]]
+do = "Edit the motion"
+click = { name = "Edit motion", role = "button" }
+until = [{ shows = { name = "Motion", role = "edit" } }]
+
+[[journey.step]]
+do = "Write the first motion again"
+only_the_picture = "a field's text is not read on every system"
+fill = { field = { name = "Motion", role = "edit" }, text = "A small probe on a launch pad, archival photo, 1977" }
+
+[[journey.step]]
+do = "Save it"
+click = { name = "Save prompt", role = "button" }
+until = [{ shows = { name = "Animate", role = "button" } }]
+
+[[journey.step]]
+do = "What the scene says"
+only_the_picture = "the scene's model and price are scrolled into view"
+hover = { name = "Animate", role = "button" }
+evidence = [{ check = "Q297.03", expect = [{ query = "SELECT count(*) || ' of ' || sum(amount_micros) FROM cost_record WHERE provider = 'kling'", is = "3 of 2352000" }] }]
+
+[[journey.step]]
+do = "Open the versions of the model"
+click = { name = "3.0", role = "button" }
+until = [{ shows = { name = "2.6", role = "menuitem" } }]
+
+[[journey.step]]
+do = "Pick another one"
+click = { name = "2.6", role = "menuitem" }
+until = [{ shows = { starts = "Animate · ", role = "button" } }]
+
+[[journey.step]]
+do = "What the scene says"
+only_the_picture = "the scene's model and price are scrolled into view"
+hover = { starts = "Animate · ", role = "button" }
+evidence = [{ check = "Q297.03", expect = [{ query = "SELECT count(*) || ' of ' || sum(amount_micros) FROM cost_record WHERE provider = 'kling'", is = "3 of 2352000" }] }]
+
+[[journey.step]]
+do = "Open the versions again"
+click = { name = "2.6", role = "button" }
+until = [{ shows = { name = "3.0", role = "menuitem" } }]
+
+[[journey.step]]
+do = "Go back to the first"
+click = { name = "3.0", role = "menuitem" }
+until = [{ shows = { name = "Animate", role = "button" } }]
+
+[[journey.step]]
+do = "What the scene says"
+only_the_picture = "the scene's model and price are scrolled into view"
+hover = { name = "Animate", role = "button" }
+evidence = [
+    { check = "Q297.03", expect = [{ query = "SELECT count(*) || ' of ' || sum(amount_micros) FROM cost_record WHERE provider = 'kling'", is = "3 of 2352000" }] },
+    { check = "Q297.04", expect = [{ query = "SELECT count(*) || ' of ' || sum(amount_micros) FROM cost_record WHERE provider = 'kling'", is = "3 of 2352000" }] },
+]
+
+[[journey.step]]
+do = "Animate the scene"
+click = { name = "Animate", role = "button" }
+until = [{ shows = { name = "Fetch the paid clip", role = "button" } }]
+evidence = [{ check = "Q297.04", expect = [{ query = "SELECT count(*) || ' of ' || sum(amount_micros) FROM cost_record WHERE provider = 'kling'", is = "3 of 2352000" }] }]
+
+[[journey.step]]
+do = "Pay again"
+click = { starts = "Pay again for a new clip", role = "button" }
+until = [{ asked = "kling-clip-fourth", times = 1 }]
+
+[[journey.step]]
+do = "Wait for the clip"
+within = 40
+until = [{ shows = { name = "Use new clip", role = "button" } }]
+evidence = [{ check = "Q297.04", expect = [{ query = "SELECT count(*) || ' of ' || sum(amount_micros) FROM cost_record WHERE provider = 'kling'", is = "4 of 3136000" }] }]
+
+[[journey.step]]
+do = "Discard it"
+click = { name = "Discard", role = "button" }
+until = [{ hides = { name = "Discard", role = "button" } }]
+
+[[journey.step]]
+do = "Open Jobs"
+click = { name = "Jobs", role = "tabitem" }
+until = [{ shows = { name = "Tour this panel", role = "button" } }]
+
+[[journey.step]]
+do = "Retry the job that was cancelled"
+click = { name = "Retry", role = "button" }
+within = 60
+until = [{ hides = { name = "Retry", role = "button" } }]
+evidence = [{ check = "Q297.04", expect = [{ asked = "kling-clip-held-second", times = 1 }, { query = "SELECT count(*) || ' of ' || sum(amount_micros) FROM cost_record WHERE provider = 'kling'", is = "4 of 3136000" }] }]
+
+[[journey.step]]
+do = "Close Jobs"
+click = { name = "Jobs", role = "tabitem" }
+until = [{ hides = { name = "Tour this panel", role = "button" } }]
+
+[[journey.step]]
+do = "Wait for its clip"
+within = 60
+until = [{ shows = { name = "Use new clip", role = "button" } }]
+
+[[journey.step]]
+do = "Its clip is there"
+only_the_picture = "the scene is scrolled into view"
+hover = { name = "Use new clip", role = "button" }
+evidence = [{ check = "Q297.04", expect = [{ query = "SELECT count(*) || ' of ' || sum(amount_micros) FROM cost_record WHERE provider = 'kling'", is = "4 of 3136000" }] }]
+
+[[journey]]
+id = "no-clip-comes"
+about = "The fetched request ends with no clip, then another one the provider no longer knows."
+
+[[journey.step]]
+do = "Go somewhere else first"
+click = { name = "Guide", role = "tabitem" }
+until = [{ chosen = { name = "Guide", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Go to the Overview"
+click = { name = "Overview", role = "tabitem" }
+until = [{ shows = { name = "Open video", role = "button" } }]
+
+[[journey.step]]
+do = "Open the video"
+click = { name = "Open video", role = "button" }
+until = [{ shows = { starts = "Clips", pt = "Clipes", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open Clips"
+click = { starts = "Clips", pt = "Clipes", role = "tabitem" }
+until = [{ shows = { starts = "1 ·", role = "listitem" } }]
+
+[[journey.step]]
+do = "Pick scene 3"
+click = { starts = "3 ·", role = "listitem" }
+until = [{ chosen = { starts = "3 ·", role = "listitem" } }]
+
+[[journey.step]]
+do = "Pick scene 1"
+click = { starts = "1 ·", role = "listitem" }
+until = [{ chosen = { starts = "1 ·", role = "listitem" } }]
+
+[[journey.step]]
+do = "Discard the clip"
+click = { name = "Discard", role = "button" }
+until = [{ hides = { name = "Discard", role = "button" } }]
+
+[[journey.step]]
+do = "Animate the scene"
+click = { name = "Animate · about $0.78", role = "button" }
+until = [{ asked = "kling-clip-ends-empty" }]
+
+[[journey.step]]
+do = "Open Jobs"
+click = { name = "Jobs", role = "tabitem" }
+until = [{ shows = { name = "Tour this panel", role = "button" } }]
+
+[[journey.step]]
+do = "Cancel the job"
+click = { name = "Cancel", role = "button" }
+until = [{ shows = { name = "Cancel the job", role = "button" } }]
+
+[[journey.step]]
+do = "Yes, cancel it"
+click = { name = "Cancel the job", role = "button" }
+within = 25
+until = [{ query = "SELECT state FROM job WHERE kind = 'scene_clips' ORDER BY rowid DESC LIMIT 1", is = "cancelled" }]
+
+[[journey.step]]
+do = "Close Jobs"
+click = { name = "Jobs", role = "tabitem" }
+until = [{ hides = { name = "Tour this panel", role = "button" } }]
+
+[[journey.step]]
+do = "Animate the scene"
+click = { name = "Animate", role = "button" }
+until = [{ shows = { name = "Fetch the paid clip", role = "button" } }]
+
+[[journey.step]]
+do = "Fetch the clip"
+click = { name = "Fetch the paid clip", role = "button" }
+within = 60
+until = [{ query = "SELECT state FROM job WHERE kind = 'scene_clips' ORDER BY rowid DESC LIMIT 1", is = "failed" }]
+
+[[journey.step]]
+do = "What the scene says"
+only_the_picture = "the scene is scrolled into view"
+hover = { starts = "Animate · ", role = "button" }
+evidence = [{ check = "Q297.05", expect = [{ query = "SELECT count(*) || ' of ' || sum(amount_micros) FROM cost_record WHERE provider = 'kling'", is = "4 of 3136000" }] }]
+
+[[journey.step]]
+do = "Animate the scene"
+click = { name = "Animate · about $0.78", role = "button" }
+until = [{ asked = "kling-clip-forgotten" }]
+
+[[journey.step]]
+do = "Open Jobs"
+click = { name = "Jobs", role = "tabitem" }
+until = [{ shows = { name = "Tour this panel", role = "button" } }]
+
+[[journey.step]]
+do = "Cancel the job"
+click = { name = "Cancel", role = "button" }
+until = [{ shows = { name = "Cancel the job", role = "button" } }]
+
+[[journey.step]]
+do = "Yes, cancel it"
+click = { name = "Cancel the job", role = "button" }
+within = 25
+until = [{ query = "SELECT state FROM job WHERE kind = 'scene_clips' ORDER BY rowid DESC LIMIT 1", is = "cancelled" }]
+
+[[journey.step]]
+do = "Close Jobs"
+click = { name = "Jobs", role = "tabitem" }
+until = [{ hides = { name = "Tour this panel", role = "button" } }]
+
+[[journey.step]]
+do = "Animate the scene"
+click = { name = "Animate", role = "button" }
+until = [{ shows = { name = "Fetch the paid clip", role = "button" } }]
+
+[[journey.step]]
+do = "Fetch the clip"
+click = { name = "Fetch the paid clip", role = "button" }
+within = 60
+until = [{ query = "SELECT state FROM job WHERE kind = 'scene_clips' ORDER BY rowid DESC LIMIT 1", is = "failed" }]
+
+[[journey.step]]
+do = "What the scene says"
+only_the_picture = "the scene is scrolled into view"
+hover = { starts = "Animate · ", role = "button" }
+evidence = [{ check = "Q297.05", expect = [{ query = "SELECT count(*) || ' of ' || sum(amount_micros) FROM cost_record WHERE provider = 'kling'", is = "5 of 3920000" }] }]
+
+[[journey.step]]
+do = "Open Costs"
+click = { name = "Costs", role = "tabitem" }
+until = [{ shows = { name = "Kling", role = "group" } }]
+evidence = [{ check = "Q297.05", expect = [{ query = "SELECT count(*) || ' of ' || sum(amount_micros) FROM cost_record WHERE provider = 'kling'", is = "5 of 3920000" }] }]
+
+[[journey]]
+id = "the-file-does-not-come"
+about = "A clip is ready and its file cannot be downloaded: the next Animate offers it."
+
+[[journey.step]]
+do = "Go somewhere else first"
+click = { name = "Guide", role = "tabitem" }
+until = [{ chosen = { name = "Guide", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Go to the Overview"
+click = { name = "Overview", role = "tabitem" }
+until = [{ shows = { name = "Open video", role = "button" } }]
+
+[[journey.step]]
+do = "Open the video"
+click = { name = "Open video", role = "button" }
+until = [{ shows = { starts = "Clips", pt = "Clipes", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open Clips"
+click = { starts = "Clips", pt = "Clipes", role = "tabitem" }
+until = [{ shows = { starts = "1 ·", role = "listitem" } }]
+
+[[journey.step]]
+do = "Pick scene 3"
+click = { starts = "3 ·", role = "listitem" }
+until = [{ chosen = { starts = "3 ·", role = "listitem" } }]
+
+[[journey.step]]
+do = "Pick scene 1"
+click = { starts = "1 ·", role = "listitem" }
+until = [{ chosen = { starts = "1 ·", role = "listitem" } }]
+
+[[journey.step]]
+do = "Animate the scene"
+click = { name = "Animate · about $0.78", role = "button" }
+until = [{ asked = "kling-clip-not-downloaded" }]
+
+[[journey.step]]
+do = "Wait for the job to give up"
+within = 90
+until = [{ query = "SELECT state FROM job WHERE kind = 'scene_clips' ORDER BY rowid DESC LIMIT 1", is = "failed" }]
+
+[[journey.step]]
+do = "What the scene says"
+only_the_picture = "the scene's model and price are scrolled into view"
+hover = { name = "Animate", role = "button" }
+evidence = [{ check = "Q297.02", expect = [{ query = "SELECT count(*) || ' of ' || sum(amount_micros) FROM cost_record WHERE provider = 'kling'", is = "6 of 4704000" }] }]
+
+[[journey.step]]
+do = "Animate the scene"
+click = { name = "Animate", role = "button" }
+until = [{ shows = { name = "Fetch the paid clip", role = "button" } }]
+evidence = [{ check = "Q297.02", expect = [{ query = "SELECT count(*) || ' of ' || sum(amount_micros) FROM cost_record WHERE provider = 'kling'", is = "6 of 4704000" }] }]
+
+[[journey.step]]
+do = "Fetch the clip"
+click = { name = "Fetch the paid clip", role = "button" }
+within = 60
+until = [{ shows = { name = "Use new clip", role = "button" } }]
+evidence = [{ check = "Q297.02", expect = [{ query = "SELECT count(*) || ' of ' || sum(amount_micros) FROM cost_record WHERE provider = 'kling'", is = "6 of 4704000" }, { asked = "kling-clip-not-downloaded", times = 1 }] }]
+
+[[journey]]
+id = "cancelled-while-sent"
+about = "The job is cancelled before its request is answered."
+
+[[journey.step]]
+do = "Go somewhere else first"
+click = { name = "Guide", role = "tabitem" }
+until = [{ chosen = { name = "Guide", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Go to the Overview"
+click = { name = "Overview", role = "tabitem" }
+until = [{ shows = { name = "Open video", role = "button" } }]
+
+[[journey.step]]
+do = "Open the video"
+click = { name = "Open video", role = "button" }
+until = [{ shows = { starts = "Clips", pt = "Clipes", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open Clips"
+click = { starts = "Clips", pt = "Clipes", role = "tabitem" }
+until = [{ shows = { starts = "1 ·", role = "listitem" } }]
+
+[[journey.step]]
+do = "Pick scene 3"
+click = { starts = "3 ·", role = "listitem" }
+until = [{ chosen = { starts = "3 ·", role = "listitem" } }]
+
+[[journey.step]]
+do = "Pick scene 1"
+click = { starts = "1 ·", role = "listitem" }
+until = [{ chosen = { starts = "1 ·", role = "listitem" } }]
+
+[[journey.step]]
+do = "Discard the clip"
+click = { name = "Discard", role = "button" }
+until = [{ hides = { name = "Discard", role = "button" } }]
+
+[[journey.step]]
+do = "Animate the scene"
+click = { name = "Animate · about $0.78", role = "button" }
+until = [{ asked = "kling-clip-slow-to-start" }]
+
+[[journey.step]]
+do = "Open Jobs"
+click = { name = "Jobs", role = "tabitem" }
+until = [{ shows = { name = "Tour this panel", role = "button" } }]
+
+[[journey.step]]
+do = "Cancel the job"
+only_the_picture = "the job asks or stops"
+click = { name = "Cancel", role = "button" }

@@ -1,0 +1,13 @@
+{
+ "reply": "This scene shows your product, so its picture changes in the image chat, where you check it against the real one. Here I can only make another clip of the same picture.",
+ "kind": "proposal",
+ "recommended": 0,
+ "options": [
+  {
+   "kind": "new_clip",
+   "instruction": "Make the clip again with a slower push in and no pan.",
+   "prompt": "The same scene, unchanged",
+   "motion": "Very slow push in, no pan, the light holds steady"
+  }
+ ]
+}
