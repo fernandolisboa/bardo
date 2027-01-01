@@ -35,6 +35,7 @@ use bardo_app::{Bardo, BudgetConsent};
 use bardo_domain::*;
 use bardo_storage::{DataPaths, Database};
 use serde_json::{Value, json};
+use sha2::{Digest as _, Sha256};
 
 mod library;
 
@@ -1598,8 +1599,49 @@ fn research(
     Ok(())
 }
 
-/// Runs the bundled ffmpeg to make a fixture file.
+/// The folder a job of the QA runner keeps what [`make`] made in: every run
+/// of it starts from the same pictures and recordings, and drawing them took
+/// Windows half a minute each time.
+const MADE: &str = "BARDO_QA_MADE";
+
+/// Runs the bundled ffmpeg to make a fixture file, or copies the one made
+/// before from the same arguments.
 pub fn make(ffmpeg: &Path, args: &[&str], out: &Path) -> anyhow::Result<()> {
+    match std::env::var_os(MADE) {
+        Some(made) => make_once(Path::new(&made), ffmpeg, args, out),
+        None => draw(ffmpeg, args, out),
+    }
+}
+
+fn make_once(made: &Path, ffmpeg: &Path, args: &[&str], out: &Path) -> anyhow::Result<()> {
+    // What comes from a file is not told by its arguments.
+    if args.iter().any(|arg| Path::new(arg).is_file()) {
+        return draw(ffmpeg, args, out);
+    }
+    let mut hash = Sha256::new();
+    for arg in args {
+        hash.update(arg.len().to_le_bytes());
+        hash.update(arg);
+    }
+    let kind = out.extension().unwrap_or_default().to_string_lossy();
+    let kept = made.join(format!("{:x}.{kind}", hash.finalize()));
+    if kept.is_file() {
+        std::fs::copy(&kept, out).with_context(|| format!("copying to {}", out.display()))?;
+        return Ok(());
+    }
+    draw(ffmpeg, args, out)?;
+    // A pattern (`%02d`) leaves files of other names.
+    if out.is_file() {
+        std::fs::create_dir_all(made)?;
+        // Whole or not at all, should the program be ended meanwhile.
+        let half = kept.with_extension("half");
+        std::fs::copy(out, &half)?;
+        std::fs::rename(&half, &kept)?;
+    }
+    Ok(())
+}
+
+fn draw(ffmpeg: &Path, args: &[&str], out: &Path) -> anyhow::Result<()> {
     let output = Command::new(ffmpeg)
         .args(["-y", "-hide_banner", "-loglevel", "error"])
         .args(args)

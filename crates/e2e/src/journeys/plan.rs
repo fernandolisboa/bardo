@@ -8,11 +8,15 @@ use serde::Serialize;
 
 use super::format::{Evidence, File, Journey, OneLook, Seed, Step, Window};
 use super::names::Names;
+use super::rounds::Shown;
 use crate::plants::Plants;
 
-/// A job's share, in minutes of journeys. With the install and the builds'
-/// download it stays well under an hour.
-pub const SHARD_MINUTES: u32 = 40;
+/// A job's share, in seconds of journeys. Short enough that the last job does
+/// not hold a round long after the others, and long enough that its own start
+/// (the install and the downloads, about a minute) is a small part of it.
+const SHARD_SECONDS: u32 = 12 * 60;
+/// The most one run may say it takes, so that its job ends within the hour.
+pub const RUN_MINUTES: u32 = 40;
 /// GitHub's limit on a matrix.
 const SHARDS_AT_MOST: usize = 256;
 
@@ -20,6 +24,9 @@ const SHARDS_AT_MOST: usize = 256;
 pub struct Plan {
     pub pass: usize,
     pub shards: Vec<Shard>,
+    /// What earlier rounds of the pull request showed already
+    /// ([`super::rounds`]).
+    pub shown: Vec<Shown>,
 }
 
 #[derive(Debug, Serialize)]
@@ -45,8 +52,15 @@ pub struct Run {
     pub must_go_wrong: Option<String>,
     /// With the calibration set's defects in it.
     pub planted: bool,
+    /// The most it may take.
     pub minutes: u32,
     pub journeys: Vec<Journey>,
+    /// Tells all it is played on.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub inputs: Option<String>,
+    /// Played in every round, whatever the ones before showed.
+    #[serde(skip)]
+    pub always: bool,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
@@ -184,13 +198,13 @@ pub fn plan(files: &[File], pass: usize, names: &Names) -> anyhow::Result<Plan> 
                 .with_context(|| format!("{}, {}, pass {pass}", file.name, journey.id))?;
         }
     }
-    let shards = share(runs);
-    ensure!(
-        shards.len() <= SHARDS_AT_MOST,
-        "{} jobs, and a workflow takes {SHARDS_AT_MOST}",
-        shards.len()
-    );
-    Ok(Plan { pass, shards })
+    let mut plan = Plan {
+        pass,
+        shards: Vec::new(),
+        shown: Vec::new(),
+    };
+    plan.share(runs)?;
+    Ok(plan)
 }
 
 /// A calibration run and the same with its defects planted, under names of
@@ -328,34 +342,51 @@ fn run(file: &File, mut look: Look, names: &Names, kept: Kept) -> anyhow::Result
             .minutes
             .unwrap_or_else(|| (60 + steps + 5 * journeys.len()).div_ceil(60) as u32),
         journeys,
+        inputs: None,
+        always: file.always || file.plants.is_some(),
     })
 }
 
-/// Fills jobs in order, so a file's looks stay together.
-fn share(runs: Vec<Run>) -> Vec<Shard> {
-    let mut shards: Vec<Shard> = Vec::new();
-    let mut minutes = u32::MAX;
-    for run in runs {
-        minutes = minutes.saturating_add(run.minutes);
-        if minutes > SHARD_MINUTES {
-            minutes = run.minutes;
-            shards.push(Shard {
-                name: format!("{:02}", shards.len() + 1),
-                runs: Vec::new(),
-            });
-        }
-        if let Some(shard) = shards.last_mut() {
-            shard.runs.push(run);
-        }
-    }
-    shards
+/// How long a run is likely to take, as the first rounds of 900 runs on
+/// Windows had it: 1.4 s a step, 5 s a journey and 25 s to set it up. A file
+/// that asks for more `minutes` names the most; most took a tenth of that.
+fn seconds(run: &Run) -> u32 {
+    let steps: usize = run.journeys.iter().map(|journey| journey.step.len()).sum();
+    let likely = 25 + 5 * run.journeys.len() + steps * 7 / 5;
+    (likely as u32).max(run.minutes * 60 / 8)
 }
 
 impl Plan {
+    /// Shares `runs` among jobs, in order, so a file's looks stay together.
+    pub fn share(&mut self, runs: Vec<Run>) -> anyhow::Result<()> {
+        self.shards.clear();
+        let mut full = u32::MAX;
+        for run in runs {
+            full = full.saturating_add(seconds(&run));
+            if full > SHARD_SECONDS {
+                full = seconds(&run);
+                self.shards.push(Shard {
+                    name: format!("{:02}", self.shards.len() + 1),
+                    runs: Vec::new(),
+                });
+            }
+            if let Some(shard) = self.shards.last_mut() {
+                shard.runs.push(run);
+            }
+        }
+        let jobs = self.shards.len();
+        ensure!(
+            jobs <= SHARDS_AT_MOST,
+            "{jobs} jobs, and a workflow takes {SHARDS_AT_MOST}"
+        );
+        Ok(())
+    }
+
+    /// The jobs in the order they should start: the longest first, so that
+    /// none of them is left for the end.
     pub fn shard_names(&self) -> Vec<&str> {
-        self.shards
-            .iter()
-            .map(|shard| shard.name.as_str())
-            .collect()
+        let mut shards: Vec<&Shard> = self.shards.iter().collect();
+        shards.sort_by_key(|shard| std::cmp::Reverse(shard.runs.iter().map(seconds).sum::<u32>()));
+        shards.iter().map(|shard| shard.name.as_str()).collect()
     }
 }

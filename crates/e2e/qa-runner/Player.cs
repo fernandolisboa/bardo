@@ -13,6 +13,7 @@ sealed class Player(Run run, Stage stage, string evidenceTo, string harnessTo)
 {
     readonly double scale = run.Window.Scale / 100.0;
     readonly List<string> wrong = [];
+    bool bardos;
     Process? process;
     IntPtr window;
     Tree? tree;
@@ -54,7 +55,7 @@ sealed class Player(Run run, Stage stage, string evidenceTo, string harnessTo)
         }
         try { stage.Keep(harnessTo, Path.Combine(harnessTo, "../../videos", run.Name)); }
         catch (Exception error) when (error is IOException or UnauthorizedAccessException) { wrong.Add($"keeping the run's files: {error.Message}"); }
-        return new(run.Name, run.Look.Name, wrong, Math.Round(clock.Elapsed.TotalSeconds, 1), played, journeys);
+        return new(run.Name, run.Look.Name, wrong, Math.Round(clock.Elapsed.TotalSeconds, 1), played, journeys) { Bardos = bardos };
     }
 
     // The window
@@ -81,7 +82,7 @@ sealed class Player(Run run, Stage stage, string evidenceTo, string harnessTo)
                 // The one before, on its way out.
                 catch (Exception error) when (error is InvalidOperationException or System.ComponentModel.Win32Exception) { }
             }
-            if (clock.ElapsedMilliseconds > 30_000) throw new Stop("Bardo did not start again within 30 s");
+            if (clock.ElapsedMilliseconds > 30_000) throw new Failed("Bardo did not start again within 30 s");
             Thread.Sleep(100);
         }
         Opened();
@@ -106,7 +107,7 @@ sealed class Player(Run run, Stage stage, string evidenceTo, string harnessTo)
     void Opened()
     {
         try { window = Win.Of(process!.Id); }
-        catch (TimeoutException error) { throw new Stop(error.Message); }
+        catch (TimeoutException error) { throw new Failed(error.Message); }
         tree = new Tree(window);
         Win.Front(window);
         Resize(run.Window.Width, run.Window.Height);
@@ -166,7 +167,7 @@ sealed class Player(Run run, Stage stage, string evidenceTo, string harnessTo)
     {
         var code = process!.ExitCode;
         Gone();
-        if (code != 0) throw new Stop($"Bardo ended with {code}");
+        if (code != 0) throw new Failed($"Bardo ended with {code}");
         // Windows may hold the files of a process a moment after it ended, and
         // Bardo opened at once then cannot open its data.
         Thread.Sleep(1000);
@@ -191,7 +192,7 @@ sealed class Player(Run run, Stage stage, string evidenceTo, string harnessTo)
 
     Tree Seen()
     {
-        if (process is { HasExited: true }) throw new Stop($"Bardo closed by itself, with {process.ExitCode}");
+        if (process is { HasExited: true }) throw new Failed($"Bardo closed by itself, with {process.ExitCode}");
         return tree ?? throw new Stop("Bardo is closed");
     }
 
@@ -475,6 +476,7 @@ sealed class Player(Run run, Stage stage, string evidenceTo, string harnessTo)
         {
             var step = at < journey.Step.Count ? $"step {at + 1} ({journey.Step[at].What}): " : "";
             stopped = step + (error is Stop ? error.Message : error.ToString());
+            bardos |= error is Failed || process is { HasExited: true };
             Console.WriteLine($"    stopped at {stopped}");
             Stopped(journey, at);
         }
@@ -492,7 +494,11 @@ sealed class Player(Run run, Stage stage, string evidenceTo, string harnessTo)
         catch (Exception error) { badly = $"the recording failed: {error.Message}"; }
         if (badly is not null) wrong.Add($"{journey.Id}: {badly}");
         // A crash after the last step would be lost otherwise.
-        if (stopped is null && process is { HasExited: true }) stopped = $"Bardo closed by itself, with {process.ExitCode}";
+        if (stopped is null && process is { HasExited: true })
+        {
+            stopped = $"Bardo closed by itself, with {process.ExitCode}";
+            bardos = true;
+        }
         Kill();
         AllDrawn(journey);
         Json.Write(Path.Combine(harnessTo, $"{journey.Id}.steps.json"), steps);
@@ -594,7 +600,7 @@ sealed class Player(Run run, Stage stage, string evidenceTo, string harnessTo)
             Thread.Sleep(1000);
             var stands = Standing();
             if (stands.Except(stood).Concat(stood.Except(stands)).FirstOrDefault() is { } other)
-                throw new Stop($"something happened: {other} was not as it was");
+                throw new Failed($"something happened: {other} was not as it was");
         }
         return note;
     }
@@ -677,7 +683,7 @@ sealed class Player(Run run, Stage stage, string evidenceTo, string harnessTo)
             // Bardo may ask first: the step then waits for the question, and
             // the one that answers it for Bardo to be `closed`.
             if (step.Until.Count > 0) return null;
-            if (!process!.WaitForExit(20_000)) throw new Stop("Bardo did not close within 20 s");
+            if (!process!.WaitForExit(20_000)) throw new Failed("Bardo did not close within 20 s");
             Ended();
         }
         return note;

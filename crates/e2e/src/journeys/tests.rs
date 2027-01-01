@@ -1,3 +1,5 @@
+use std::collections::BTreeMap;
+
 use bardo_storage::Database;
 
 use super::format::{File, problems, read_folder};
@@ -266,11 +268,34 @@ evidence = [{ check = "S12.5", look = true }]
 #[test]
 fn jobs_are_filled_up_to_their_share() {
     let names = Names::read(root()).unwrap();
-    let long = PALETTE.replace("seed = ", "minutes = 15\nseed = ");
+    // Two minutes each, by what it says it may take.
+    let long = PALETTE.replace("seed = ", "minutes = 16\nseed = ");
     let plan = plan(&[file(&long)], 0, &names).unwrap();
     let shares: Vec<_> = plan.shards.iter().map(|shard| shard.runs.len()).collect();
-    assert_eq!(shares, [2, 2, 2, 2]);
-    assert_eq!(plan.shard_names(), ["01", "02", "03", "04"]);
+    assert_eq!(shares, [6, 2]);
+    assert_eq!(plan.shard_names(), ["01", "02"]);
+}
+
+#[test]
+fn the_longest_job_starts_first() {
+    let names = Names::read(root()).unwrap();
+    let long = PALETTE.replace("seed = ", "minutes = 60\nseed = ");
+    let once = |text: &str| {
+        let mut one = file(text);
+        (one.every_look, one.first_look) = (false, true);
+        for step in one.journey.iter_mut().flat_map(|one| &mut one.step) {
+            step.evidence.iter_mut().for_each(|one| one.look = false);
+        }
+        one
+    };
+    let files = [once(PALETTE), once(&long), once(&long)];
+    let plan = plan(&files, 0, &names).unwrap();
+    let shares: Vec<_> = plan.shards.iter().map(|shard| shard.runs.len()).collect();
+    assert_eq!(shares, [2, 1]);
+    assert_eq!(plan.shard_names(), ["01", "02"]);
+    let files = [once(&long), once(PALETTE), once(&long), once(&long)];
+    let plan = self::plan(&files, 0, &names).unwrap();
+    assert_eq!(plan.shard_names()[0], "01");
 }
 
 #[test]
@@ -291,8 +316,10 @@ fn a_run_is_green_only_when_everything_was_seen() {
                 why: Some("a | b".into()),
             }],
         }],
+        first_try: Vec::new(),
     };
     let report = |run: RunResult| Report {
+        shown: Vec::new(),
         silent_shards: Vec::new(),
         runs: vec![run],
     };
@@ -305,6 +332,7 @@ fn a_run_is_green_only_when_everything_was_seen() {
     silent.silent_shards.push("b".into());
     assert!(!silent.green());
     let nothing = Report {
+        shown: Vec::new(),
         silent_shards: Vec::new(),
         runs: Vec::new(),
     };
@@ -317,6 +345,42 @@ fn a_run_is_green_only_when_everything_was_seen() {
     assert!(
         text.contains("0 captured from a live call, 2 written"),
         "{text}"
+    );
+}
+
+#[test]
+fn a_run_that_held_the_second_time_is_green_and_said_to_be_unstable() {
+    let run = |stopped: Option<&str>| RunResult {
+        name: "a-paper".into(),
+        look: "paper".into(),
+        wrong: Vec::new(),
+        seconds: 60.0,
+        recordings: BTreeMap::new(),
+        journeys: vec![JourneyResult {
+            id: "a".into(),
+            stopped: stopped.map(str::to_owned),
+            steps: 3,
+            checks: Vec::new(),
+        }],
+        first_try: vec!["a: the click was lost".into()],
+    };
+    let report = |run| Report {
+        shown: Vec::new(),
+        silent_shards: Vec::new(),
+        runs: vec![run],
+    };
+    let held = report(run(None));
+    assert!(held.green());
+    assert!(held.markdown().contains("**Unstable:**"),);
+    assert!(
+        held.markdown()
+            .contains("| a-paper | a: the click was lost |")
+    );
+    let again = report(run(Some("the click was lost")));
+    assert!(!again.green());
+    assert!(
+        !again.markdown().contains("Unstable"),
+        "it is wrong, no less"
     );
 }
 

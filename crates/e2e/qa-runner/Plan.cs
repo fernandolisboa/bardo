@@ -55,12 +55,28 @@ sealed class TargetReader : JsonConverter<Target>
 }
 
 /// `result.json`, read by `bardo-e2e journeys report`.
-record RunResult(string Name, string Look, List<string> Wrong, double Seconds, Dictionary<string, int> Recordings, List<JourneyResult> Journeys);
+record RunResult(string Name, string Look, List<string> Wrong, double Seconds, Dictionary<string, int> Recordings, List<JourneyResult> Journeys)
+{
+    /// What stopped it the first time, when this is the second.
+    public List<string> FirstTry { get; init; } = [];
+
+    /// Bardo itself failed, or did what it must not: no second time makes
+    /// that right.
+    [JsonIgnore]
+    public bool Bardos { get; init; }
+
+    [JsonIgnore]
+    public bool Green => Wrong.Count == 0 && Journeys.All(journey => journey.Stopped is null && journey.Checks.All(check => check.Verdict is "held" or "for-the-reviewers"));
+}
 record JourneyResult(string Id, string? Stopped, int Steps, List<CheckResult> Checks);
 record CheckResult(string Check, string Verdict, string? Why);
 
 /// Why a journey cannot go on.
-sealed class Stop(string why) : Exception(why);
+class Stop(string why) : Exception(why);
+
+/// The same, when Bardo is what failed: it ended by itself, or something
+/// happened that must not.
+sealed class Failed(string why) : Stop(why);
 
 static class Json
 {

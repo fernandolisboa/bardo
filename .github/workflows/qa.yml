@@ -5,7 +5,9 @@ name: AI QA
 # recordings. A pass is a push to `qa/pass-N`; any other `qa/` branch runs
 # every journey as pass 0, and `qa/calibration…` the calibration set alone,
 # for reviewers to be tried on (e2e/qa/calibration). A pull request runs the
-# runner's own proof, the journeys it changes, and the set when it changes.
+# runner's own proof, the journeys it changes, and the set when it changes;
+# of the last two, its later pushes play only what was not green yet, or is
+# not played on the same as it was (crates/e2e/src/journeys/rounds.rs).
 
 on:
   push:
@@ -38,6 +40,7 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 permissions:
+  actions: read
   contents: read
   pull-requests: read
 
@@ -61,13 +64,18 @@ jobs:
         with:
           key: qa
       # A change to the journeys or the runner alone builds no Bardo. All that
-      # goes into one is here: its sources, the guide it embeds, this recipe.
+      # goes into one is here: its sources, the guide it embeds, the recipe.
+      - name: Which Bardo this is
+        id: bardo
+        env:
+          MARK: ${{ hashFiles('.cargo/**', 'Cargo.*', 'assets/**', 'crates/**', '!crates/e2e/**', 'docs/**', '!docs/adr/**', '!docs/qa/**', '!docs/spec/**', 'e2e/windows/qa-build.ps1', 'installer/**', 'native/**', 'xtask/**') }}
+        run: '"mark=$env:MARK" >> $env:GITHUB_OUTPUT'
       - name: Bardo, when these sources were built before
         id: built
-        uses: actions/cache@v4
+        uses: actions/cache/restore@v4
         with:
           path: qa-build
-          key: qa-bardo-${{ hashFiles('.cargo/**', '.github/workflows/qa.yml', 'Cargo.*', 'assets/**', 'crates/**', '!crates/e2e/**', 'docs/**', '!docs/adr/**', '!docs/qa/**', '!docs/spec/**', 'installer/**', 'native/**', 'xtask/**') }}
+          key: qa-bardo-${{ steps.bardo.outputs.mark }}
       - name: Cache the pinned ffmpeg
         if: steps.built.outputs.cache-hit != 'true'
         uses: actions/cache@v4
@@ -87,14 +95,14 @@ jobs:
           tool: cargo-about@0.9.2
       - name: Package, then the QA build (never shipped)
         if: steps.built.outputs.cache-hit != 'true'
-        run: |
-          $ErrorActionPreference = 'Stop'
-          $PSNativeCommandUseErrorActionPreference = $true
-          cargo xtask package
-          New-Item -ItemType Directory -Force qa-build | Out-Null
-          Copy-Item target/package/Bardo-Setup-*.exe qa-build/
-          cargo build -p bardo-ui --release --locked --features showcase,qa-replay,qa-plant
-          Copy-Item target/release/bardo.exe qa-build/
+        run: ./e2e/windows/qa-build.ps1
+      # At once: whatever goes wrong after it, the next round has its Bardo.
+      - name: Keep this Bardo
+        if: steps.built.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v4
+        with:
+          path: qa-build
+          key: qa-bardo-${{ steps.bardo.outputs.mark }}
       - uses: actions/setup-dotnet@v4
         with:
           dotnet-version: 8.0.x
@@ -116,6 +124,9 @@ jobs:
           BRANCH: ${{ github.ref_name }}
           ASKED: ${{ inputs.pass }}
           PULL: ${{ github.event.pull_request.number }}
+          HEAD: ${{ github.head_ref }}
+          OURS: ${{ github.event.pull_request.head.repo.full_name == github.repository }}
+          MARK: ${{ steps.bardo.outputs.mark }}
         run: |
           $ErrorActionPreference = 'Stop'
           $PSNativeCommandUseErrorActionPreference = $true
@@ -126,7 +137,12 @@ jobs:
             $journeys = @('e2e/qa/runner') + @($changed | Where-Object { $_ -like 'e2e/qa/journeys/*.toml' -and (Test-Path $_) })
             if ($changed -match '^(e2e/qa/calibration/|crates/(app/src|ui/src/kit)/plant\.rs)') { $journeys += 'e2e/qa/calibration' }
           }
-          $shards = out/bardo-e2e.exe journeys plan out/plan.json $pass @journeys
+          $rounds = @('--bardo', $env:MARK)
+          if ($env:EVENT -eq 'pull_request' -and $env:OURS -eq 'true') {
+            ./e2e/windows/qa-rounds.ps1 $env:GITHUB_REPOSITORY $env:HEAD rounds
+            $rounds += '--after', 'rounds'
+          }
+          $shards = out/bardo-e2e.exe journeys plan out/plan.json $pass @rounds @journeys
           "shards=$shards" >> $env:GITHUB_OUTPUT
           "Pass $pass, jobs $shards" | Tee-Object -Append $env:GITHUB_STEP_SUMMARY
       - uses: actions/upload-artifact@v4
