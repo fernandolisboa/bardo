@@ -1,7 +1,7 @@
 about = "From the guide's “show me” to the controls of Settings"
 seed = "showcase"
 window = { width = 1260, height = 780 }
-prepare = [["save-keys"]]
+prepare = [["save-keys", "app"]]
 every_look = false
 first_look = true
 

@@ -1,7 +1,7 @@
 about = "A pose of the user's own: refused, added, taken out, added again and drawn"
 seed = "showcase"
 window = { width = 1260, height = 780 }
-prepare = [["save-keys", "projects"], ["seed-world"]]
+prepare = [["save-keys"], ["seed-world"]]
 cassettes = ["figure-rest:1", "figure-own:1"]
 every_look = false
 

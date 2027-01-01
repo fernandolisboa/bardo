@@ -1,7 +1,7 @@
 about = "What the sheet says of the picture model chosen in Settings"
 seed = "showcase"
 window = { width = 1260, height = 780 }
-prepare = [["save-keys", "projects"], ["seed-world"]]
+prepare = [["save-keys"], ["seed-world"]]
 every_look = false
 
 [[journey]]

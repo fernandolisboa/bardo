@@ -1,7 +1,7 @@
 about = "Cards two across, in the order they are read"
 seed = "showcase"
 window = { width = 1900, height = 1000 }
-prepare = [["save-keys", "projects"], ["seed-world"]]
+prepare = [["save-keys"], ["seed-world"]]
 
 [[journey]]
 id = "cards-in-order"

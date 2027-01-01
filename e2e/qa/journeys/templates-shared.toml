@@ -1,7 +1,7 @@
 about = "A template two projects share: on the project, on the global library, linked, and made global"
 seed = "showcase"
 window = { width = 1260, height = 780 }
-prepare = [["save-keys"]]
+prepare = [["save-keys", "app"]]
 every_look = false
 
 [[journey]]

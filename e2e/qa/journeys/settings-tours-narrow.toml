@@ -1,7 +1,7 @@
 about = "The tour of each place of Settings, at 640 × 600"
 seed = "showcase"
 window = { width = 640, height = 600 }
-prepare = [["save-keys"]]
+prepare = [["save-keys", "app"]]
 every_look = false
 
 [[journey]]

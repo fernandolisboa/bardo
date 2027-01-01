@@ -1,7 +1,7 @@
 about = "The list's search in Portuguese, and with no accent"
 seed = "showcase"
 window = { width = 1260, height = 780 }
-prepare = [["save-keys"]]
+prepare = [["save-keys", "app"]]
 
 [[journey]]
 id = "settings-search-accents"

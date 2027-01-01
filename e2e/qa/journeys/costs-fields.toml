@@ -1,7 +1,7 @@
 about = "Amounts typed in several rows of Costs at once, in every look"
 seed = "showcase"
 window = { width = 1260, height = 780 }
-prepare = [["save-keys"]]
+prepare = [["save-keys", "app"]]
 
 [[journey]]
 id = "costs-fields-budgets"

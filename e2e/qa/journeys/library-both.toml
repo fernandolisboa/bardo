@@ -1,7 +1,7 @@
 about = "A narrator and a product open in a project and in the global library at once"
 seed = "showcase"
 window = { width = 1260, height = 780 }
-prepare = [["save-keys", "projects"]]
+prepare = [["save-keys"]]
 cassettes = ["claude-look-prompt:1", "gemini-look:1"]
 every_look = false
 

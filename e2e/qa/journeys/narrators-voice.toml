@@ -1,7 +1,7 @@
 about = "A narrator's voice: the lists of both providers, what is heard and what it costs"
 seed = "showcase"
 window = { width = 1260, height = 780 }
-prepare = [["save-keys", "projects"]]
+prepare = [["save-keys"]]
 cassettes = [
     "elevenlabs-sample",
     "gemini-sample",

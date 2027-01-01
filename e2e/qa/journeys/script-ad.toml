@@ -1,7 +1,7 @@
 about = "The script of an ad and its claims check, in every look"
 seed = "showcase"
 window = { width = 1260, height = 780 }
-prepare = [["save-keys", "projects"]]
+prepare = [["save-keys"]]
 cassettes = ["claude-ad-script:1", "claude-claims-check:1", "claude-claims-check-backed:1"]
 
 [[journey]]

@@ -1,7 +1,7 @@
 about = "The check of a narration in every look: a serious note, a silence, a dismissed one and the marks over the wave"
 seed = "showcase"
 window = { width = 1260, height = 780 }
-prepare = [["save-keys", "projects"], ["seed-texts"]]
+prepare = [["save-keys"], ["seed-texts"]]
 cassettes = ["elevenlabs-coin-heard:1"]
 
 [[journey]]

@@ -1,7 +1,7 @@
 about = "Every place of Settings, one after the other, in every look"
 seed = "showcase"
 window = { width = 1260, height = 780 }
-prepare = [["save-keys"]]
+prepare = [["save-keys", "app"]]
 
 [[journey]]
 id = "settings-places-general"

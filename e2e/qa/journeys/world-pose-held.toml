@@ -1,7 +1,7 @@
 about = "What a video shows cannot be taken out of the World until the video is archived"
 seed = "showcase"
 window = { width = 1260, height = 780 }
-prepare = [["save-keys", "projects"], ["seed-texts"], ["set", "UPDATE video_project SET visual_style = 'ink' WHERE title IN ('The probe that never came back', 'The cent that should not exist')"], ["set", "UPDATE pose_sheet_picture SET state = 'kept' WHERE pose = 'point'"]]
+prepare = [["save-keys"], ["seed-texts"], ["set", "UPDATE video_project SET visual_style = 'ink' WHERE title IN ('The probe that never came back', 'The cent that should not exist')"], ["set", "UPDATE pose_sheet_picture SET state = 'kept' WHERE pose = 'point'"]]
 every_look = false
 
 [[journey]]

@@ -1,7 +1,7 @@
 about = "A version in another language of a video with a line over its first seconds"
 seed = "showcase"
 window = { width = 1260, height = 780 }
-prepare = [["save-keys", "projects"], ["set", "UPDATE channel SET default_persona_id = (SELECT default_persona_id FROM channel WHERE name = 'Space Archives')"]]
+prepare = [["save-keys"], ["set", "UPDATE channel SET default_persona_id = (SELECT default_persona_id FROM channel WHERE name = 'Space Archives')"]]
 cassettes = [
     "claude-version-line:1",
     "elevenlabs-probe-pt:1",

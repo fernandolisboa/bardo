@@ -1,7 +1,7 @@
 about = "What the search lights first on the stage of a video"
 seed = "showcase"
 window = { width = 1260, height = 780 }
-prepare = [["save-keys", "projects"], ["seed-texts"]]
+prepare = [["save-keys"], ["seed-texts"]]
 every_look = false
 
 [[journey]]

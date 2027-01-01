@@ -1,7 +1,7 @@
 about = "A video narrated by a Google voice, and then by the channel's own again"
 seed = "showcase"
 window = { width = 1260, height = 780 }
-prepare = [["save-keys", "projects"]]
+prepare = [["save-keys"]]
 cassettes = [
     "claude-script:1",
     "claude-scene-plan:1",

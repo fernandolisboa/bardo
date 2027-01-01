@@ -1,7 +1,7 @@
 about = "Ideas suggested in a project with its own key, in one without, and on OpenAI: which key paid and what Costs says"
 seed = "showcase"
 window = { width = 1260, height = 780 }
-prepare = [["save-keys"], ["set", "UPDATE niche_seed SET channel_id = (SELECT id FROM channel WHERE name = 'Vozes do Mar') WHERE rowid = (SELECT MAX(rowid) FROM niche_seed)"], ["set", "UPDATE channel SET owner_project_id = (SELECT id FROM project WHERE name = 'Kitchen Lab') WHERE name = 'Vozes do Mar'"]]
+prepare = [["save-keys", "app"], ["set", "UPDATE niche_seed SET channel_id = (SELECT id FROM channel WHERE name = 'Vozes do Mar') WHERE rowid = (SELECT MAX(rowid) FROM niche_seed)"], ["set", "UPDATE channel SET owner_project_id = (SELECT id FROM project WHERE name = 'Kitchen Lab') WHERE name = 'Vozes do Mar'"]]
 cassettes = ["claude-text-json:2", "openai-ideas-any:1", "jev-ideas-any:3"]
 every_look = false
 

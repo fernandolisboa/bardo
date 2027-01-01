@@ -1,7 +1,7 @@
 about = "One clip is out at Higgsfield and one at Kling, in one job"
 seed = "showcase"
 window = { width = 1260, height = 780 }
-prepare = [["save-keys"], ["set", "UPDATE video_project SET production_mode = 'animated', own_clip_provider = 'higgsfield', own_clip_model = 'kling-video/v3.0/std/image-to-video' WHERE title = 'The probe that never came back'"], ["set", "UPDATE scene SET clip_provider = 'kling', clip_model = 'kling-3.0/720p' WHERE position = 2"]]
+prepare = [["save-keys", "app"], ["set", "UPDATE video_project SET production_mode = 'animated', own_clip_provider = 'higgsfield', own_clip_model = 'kling-video/v3.0/std/image-to-video' WHERE title = 'The probe that never came back'"], ["set", "UPDATE scene SET clip_provider = 'kling', clip_model = 'kling-3.0/720p' WHERE position = 2"]]
 cassettes = ["higgsfield-clip-estimate:6", "higgsfield-picture-upload:1", "higgsfield-clip-waits-a:1", "kling-clip-waits-a:1"]
 every_look = false
 

@@ -1,7 +1,7 @@
 about = "A version in another language: its script checked against the one it came from, and adapted again"
 seed = "showcase"
 window = { width = 1260, height = 780 }
-prepare = [["save-keys", "projects"], ["seed-texts"]]
+prepare = [["save-keys"], ["seed-texts"]]
 cassettes = [
     "claude-version-rough:1",
     "claude-version:2",

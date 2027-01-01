@@ -1,7 +1,7 @@
 about = "Higgsfield cannot be reached when the job is cancelled: both costs stay, and trying again picks both clips up"
 seed = "showcase"
 window = { width = 1260, height = 780 }
-prepare = [["save-keys"], ["set", "UPDATE video_project SET production_mode = 'animated', own_clip_provider = 'higgsfield', own_clip_model = 'kling-video/v3.0/std/image-to-video' WHERE title = 'The probe that never came back'"]]
+prepare = [["save-keys", "app"], ["set", "UPDATE video_project SET production_mode = 'animated', own_clip_provider = 'higgsfield', own_clip_model = 'kling-video/v3.0/std/image-to-video' WHERE title = 'The probe that never came back'"]]
 cassettes = ["higgsfield-clip-estimate:6", "higgsfield-picture-upload:2", "higgsfield-clip-cancel-unanswered-a:1", "higgsfield-clip-cancel-unanswered-b:1"]
 every_look = false
 

@@ -1,7 +1,7 @@
 about = "The prompt of a video's music, before and after its narration, and a track by Lyria"
 seed = "showcase"
 window = { width = 1260, height = 780 }
-prepare = [["save-keys", "projects"], ["seed-texts"]]
+prepare = [["save-keys"], ["seed-texts"]]
 cassettes = ["claude-script:1", "claude-music-prompt:9", "lyria-track:1", "elevenlabs-moon:1"]
 every_look = false
 

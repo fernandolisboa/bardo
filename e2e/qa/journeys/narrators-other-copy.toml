@@ -1,7 +1,7 @@
 about = "Narrators and products taken to a clean Bardo in a settings file"
 seed = "showcase"
 window = { width = 1260, height = 780 }
-prepare = [["save-keys", "projects"]]
+prepare = [["save-keys"]]
 every_look = false
 
 [[journey]]

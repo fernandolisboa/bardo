@@ -1,7 +1,7 @@
 about = "A first pose two videos show is drawn again, before and after one of them is exported"
 seed = "showcase"
 window = { width = 1260, height = 780 }
-prepare = [["save-keys", "projects"], ["seed-texts"], ["set", "UPDATE video_project SET visual_style = 'ink' WHERE title IN ('The probe that never came back', 'The cent that should not exist')"], ["set", "UPDATE pose_sheet_picture SET state = 'kept' WHERE pose = 'point'"]]
+prepare = [["save-keys"], ["seed-texts"], ["set", "UPDATE video_project SET visual_style = 'ink' WHERE title IN ('The probe that never came back', 'The cent that should not exist')"], ["set", "UPDATE pose_sheet_picture SET state = 'kept' WHERE pose = 'point'"]]
 cassettes = ["claude-scene-plan-world:1", "figure-rest:1", "figure-rest-again:1"]
 every_look = false
 

@@ -1,7 +1,7 @@
 about = "Reference pictures: drawn, drawn again, kept, imported and copied"
 seed = "showcase"
 window = { width = 1260, height = 780 }
-prepare = [["save-keys", "projects"]]
+prepare = [["save-keys"]]
 cassettes = ["gemini-look:1", "gemini-look-again:1"]
 every_look = false
 

@@ -1,7 +1,7 @@
 about = "What each check and a version say when the writer has no key, with the way to the keys"
 seed = "showcase"
 window = { width = 1260, height = 780 }
-prepare = [["save-keys", "projects"], ["set", "DELETE FROM project_key"], ["seed-texts"], ["set", "UPDATE video_project SET spend_cap_kind = 'own', spend_cap_micros = 900000000"]]
+prepare = [["save-keys"], ["set", "DELETE FROM project_key"], ["seed-texts"], ["set", "UPDATE video_project SET spend_cap_kind = 'own', spend_cap_micros = 900000000"]]
 cassettes = ["claude-ad-script:1", "claude-claims-check:1", "run-posts:1", "jev-answers:9"]
 every_look = false
 

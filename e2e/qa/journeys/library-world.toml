@@ -1,7 +1,7 @@
 about = "A character added to the global library shows in every project"
 seed = "showcase"
 window = { width = 1260, height = 780 }
-prepare = [["save-keys", "projects"], ["seed-texts"]]
+prepare = [["save-keys"], ["seed-texts"]]
 every_look = false
 
 [[journey]]

@@ -1,7 +1,7 @@
 about = "A World that keeps no picture, and a place the model will not draw"
 seed = "showcase"
 window = { width = 1260, height = 780 }
-prepare = [["save-keys", "projects"], ["seed-texts"], ["block-world"]]
+prepare = [["save-keys"], ["seed-texts"], ["block-world"]]
 cassettes = [
     "claude-scene-plan-world:2",
     "gemini-place:1",

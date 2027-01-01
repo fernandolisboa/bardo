@@ -1,7 +1,7 @@
 about = "An ad's length, and its claims check as the script changes"
 seed = "showcase"
 window = { width = 1260, height = 780 }
-prepare = [["save-keys", "projects"]]
+prepare = [["save-keys"]]
 cassettes = ["claude-ad-script:1", "claude-claims-check:1", "claude-ad-script-again:9", "claude-claims-check-backed:9"]
 every_look = false
 

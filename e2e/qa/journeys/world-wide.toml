@@ -1,7 +1,7 @@
 about = "Forms in two columns and texts in the middle, in the widest window"
 seed = "showcase"
 window = { width = 1900, height = 1000 }
-prepare = [["save-keys", "projects"], ["seed-world"]]
+prepare = [["save-keys"], ["seed-world"]]
 every_look = false
 
 [[journey]]

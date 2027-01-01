@@ -1,7 +1,7 @@
 about = "Changes what the library holds: what a save says, what a rename reaches and what asks first"
 seed = "showcase"
 window = { width = 1260, height = 780 }
-prepare = [["save-keys", "projects"]]
+prepare = [["save-keys"]]
 cassettes = ["elevenlabs-voices:9"]
 every_look = false
 

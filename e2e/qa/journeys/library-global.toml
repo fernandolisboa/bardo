@@ -1,7 +1,7 @@
 about = "The global library: its tabs, who uses a narrator, its tour, and bringing an item into the project"
 seed = "showcase"
 window = { width = 1260, height = 780 }
-prepare = [["save-keys"]]
+prepare = [["save-keys", "app"]]
 
 [[journey]]
 id = "library-global"

@@ -1,7 +1,7 @@
 about = "The picture models a pose sheet offers before its first pose, with no OpenAI key"
 seed = "showcase"
 window = { width = 1260, height = 780 }
-prepare = [["save-keys", "projects"], ["machine", "forget-key", "openai"], ["seed-world"]]
+prepare = [["save-keys"], ["machine", "forget-key", "openai"], ["seed-world"]]
 
 [[journey]]
 id = "poses-models"

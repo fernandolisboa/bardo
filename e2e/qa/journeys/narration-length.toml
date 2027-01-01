@@ -1,7 +1,7 @@
 about = "How long a narration runs against what the video aims at, before and after it is paid for"
 seed = "showcase"
 window = { width = 1260, height = 780 }
-prepare = [["save-keys", "projects"]]
+prepare = [["save-keys"]]
 cassettes = ["claude-script:1", "elevenlabs-moon-twice:1", "elevenlabs-moon-short:1", "elevenlabs-moon:1"]
 every_look = false
 

@@ -43,7 +43,7 @@ mod seed_texts;
 mod sheets;
 mod shots;
 
-const USAGE: &str = "usage: bardo-e2e <state | save-keys [projects] | save-app-credentials | seed-channel \
+const USAGE: &str = "usage: bardo-e2e <state | save-keys [app] | save-app-credentials | seed-channel \
                      | export-settings <file> <password> | import-settings <file> <password> \
                      | diagnostics <zip> | agent <on|off|start> | backup <zip> [media] \
                      | restore <zip> | window-lock | seed-showcase | seed-texts | seed-recording | seed-world | block-world \
@@ -141,8 +141,8 @@ fn main() -> anyhow::Result<()> {
     let mut bardo = start()?;
     let out = match (command.as_str(), &args[1..]) {
         ("state", []) => state(&bardo)?,
-        ("save-keys", []) => save_keys(&mut bardo, false)?,
-        ("save-keys", [projects]) if projects == "projects" => save_keys(&mut bardo, true)?,
+        ("save-keys", []) => save_keys(&mut bardo, true)?,
+        ("save-keys", [only]) if only == "app" => save_keys(&mut bardo, false)?,
         ("save-app-credentials", []) => save_app_credentials(&mut bardo)?,
         ("seed-channel", []) => seed_channel(&bardo)?,
         ("export-settings", [file, password]) => export_settings(&bardo, file, password)?,
@@ -324,8 +324,8 @@ fn fixture_key(provider: Provider, profile: &str) -> String {
 }
 
 /// Saves a key for every provider that takes one, after accepting the
-/// privacy policy YouTube's key waits for. Prints the keys. With `projects`,
-/// also one for each key a project notes as its own.
+/// privacy policy YouTube's key waits for. Prints the keys. Without
+/// `projects` a key a project notes as its own stays one that cannot be read.
 fn save_keys(bardo: &mut Bardo, projects: bool) -> anyhow::Result<Value> {
     bardo.accept_privacy_policy()?;
     let profile = bardo.profile().id.to_string();

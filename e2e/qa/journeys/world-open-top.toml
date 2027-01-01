@@ -1,7 +1,7 @@
 about = "An item opens at its top, whatever was seen of the one before, and a project made and archived by key"
 seed = "showcase"
 window = { width = 1260, height = 680 }
-prepare = [["save-keys", "projects"], ["seed-world"]]
+prepare = [["save-keys"], ["seed-world"]]
 every_look = false
 
 [[journey]]

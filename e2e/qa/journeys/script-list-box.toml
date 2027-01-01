@@ -1,7 +1,7 @@
 about = "The search box of a list, in Portuguese"
 seed = "showcase"
 window = { width = 1260, height = 780 }
-prepare = [["save-keys", "projects"]]
+prepare = [["save-keys"]]
 
 [[journey]]
 id = "box"

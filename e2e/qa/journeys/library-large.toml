@@ -1,7 +1,7 @@
 about = "A library of ten channels, 300 videos, 2,000 costs and 5,000 pictures: the places open at once and scroll whole"
 seed = "showcase"
 window = { width = 1260, height = 780 }
-prepare = [["save-keys"], ["seed-library"]]
+prepare = [["save-keys", "app"], ["seed-library"]]
 every_look = false
 minutes = 15
 

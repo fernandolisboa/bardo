@@ -1,7 +1,7 @@
 about = "A narrator that leaves in a file and comes back, with no look, a drawn one and a photo, and a photo that becomes the look"
 seed = "showcase"
 window = { width = 1260, height = 780 }
-prepare = [["save-keys", "projects"]]
+prepare = [["save-keys"]]
 cassettes = ["claude-look-prompt:1", "gemini-look:1", "elevenlabs-voices:9"]
 every_look = false
 

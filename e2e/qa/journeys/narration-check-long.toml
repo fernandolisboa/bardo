@@ -1,7 +1,7 @@
 about = "The check of a recording longer than one request takes: Bardo closed between its parts, and the check cancelled before the last"
 seed = "showcase"
 window = { width = 1260, height = 780 }
-prepare = [["save-keys", "projects"], ["seed-recording"], ["set", "UPDATE user_profile SET transcription_provider = 'google'"]]
+prepare = [["save-keys"], ["seed-recording"], ["set", "UPDATE user_profile SET transcription_provider = 'google'"]]
 cassettes = ["gemini-neptune-heard:1"]
 every_look = false
 

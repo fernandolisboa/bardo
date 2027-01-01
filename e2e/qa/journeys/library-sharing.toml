@@ -1,7 +1,7 @@
 about = "A narrator shared between projects: linked and independent copies, unlinked, unshared and made global"
 seed = "showcase"
 window = { width = 1260, height = 780 }
-prepare = [["save-keys"], ["set", "UPDATE channel SET owner_project_id = (SELECT id FROM project WHERE name = 'Kitchen Lab') WHERE name = 'Vozes do Mar'"]]
+prepare = [["save-keys", "app"], ["set", "UPDATE channel SET owner_project_id = (SELECT id FROM project WHERE name = 'Kitchen Lab') WHERE name = 'Vozes do Mar'"]]
 every_look = false
 
 [[journey]]

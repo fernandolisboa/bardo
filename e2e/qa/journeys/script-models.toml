@@ -1,7 +1,7 @@
 about = "Scripts by other models: one video by OpenAI, another by Claude, and one by Gemini"
 seed = "showcase"
 window = { width = 1260, height = 780 }
-prepare = [["save-keys", "projects"], ["seed-texts"]]
+prepare = [["save-keys"], ["seed-texts"]]
 cassettes = ["openai-script:2", "claude-script:1", "gemini-script:1"]
 every_look = false
 

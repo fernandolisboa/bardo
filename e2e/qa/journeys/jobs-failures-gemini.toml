@@ -1,7 +1,7 @@
 about = "What Jobs says when Gemini fails, each way it can, and that trying again works"
 seed = "showcase"
 window = { width = 1260, height = 780 }
-prepare = [["save-keys"], ["set", "DELETE FROM project_budget; DELETE FROM project_key"], ["set", "UPDATE user_profile SET text_provider = 'google', text_model = ''"]]
+prepare = [["save-keys", "app"], ["set", "DELETE FROM project_budget; DELETE FROM project_key"], ["set", "UPDATE user_profile SET text_provider = 'google', text_model = ''"]]
 cassettes = ["gemini-text-wrong-key:1", "gemini-text-credit-used-up:1", "gemini-text-daily-quota:1", "gemini-text-rate-limited:4", "gemini-text-overloaded:8", "gemini-text-stopped:1", "gemini-ideas-unanswered:1", "gemini-ideas-any:1", "jev-ideas-any:1"]
 every_look = false
 minutes = 6
