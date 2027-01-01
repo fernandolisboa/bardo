@@ -181,6 +181,11 @@ until = [
 
 [[journey.step]]
 do = "Open “Finish”"
-only_the_picture = "the page is a text"
+only_the_picture = "the page is a text, and it moves to the section"
 click = { name = "The editor › Finish", pt = "O editor › Acabamento", role = "listitem" }
+
+[[journey.step]]
+do = "Read it once the page has come to rest"
+only_the_picture = "the section is at the top of the page"
+hover = { name = "Search or ask", role = "edit" }
 evidence = [{ check = "S12.601", look = true }]

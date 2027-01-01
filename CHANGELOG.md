@@ -352,7 +352,9 @@ with the same issue numbers; `cargo test -p xtask` checks that the two match.
 - **A question about a paid step shows with its buttons** (#535): asked
   from an open notice of Scenes or Clips, as by *Draw them again* over
   the video's cap, it had no room under the notices, and *Continue
-  anyway* and *Cancel* stayed behind the table. The notices now fold.
+  anyway* and *Cancel* stayed behind the table. The notices now fold, and
+  in a small window the details over the list go away and the rows give
+  the question the height it needs.
 
 ### Channels
 

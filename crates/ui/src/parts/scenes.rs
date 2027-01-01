@@ -39,6 +39,8 @@ const TEXT_BESIDE_FACTS: f32 = 240.;
 const HEAD_HEIGHT: f32 = 32.;
 /// Rows the table always shows, however tall what leads the stage is.
 const ROWS_AT_LEAST: f32 = 3.;
+/// The same while a question over them waits for its answer.
+const ROWS_UNDER_QUESTION: f32 = 1.;
 /// The edge of a chosen picture in the gallery, and of a chosen row.
 const CHOSEN_EDGE: f32 = 2.;
 const CHOSEN_BAR: f32 = 3.;
@@ -134,6 +136,7 @@ pub fn table(collection: Collection, after: Vec<AnyElement>, width: f32, cx: &Ap
         headings,
         keys,
         upright,
+        asked,
         ..
     } = collection;
     let after = (!after.is_empty()).then(|| v_flex().px_4().py_2().gap_2().children(after));
@@ -356,11 +359,17 @@ pub fn table(collection: Collection, after: Vec<AnyElement>, width: f32, cx: &Ap
             })
     });
 
+    let rows_at_least = if asked {
+        ROWS_UNDER_QUESTION
+    } else {
+        ROWS_AT_LEAST
+    };
     let scroll = keys.as_ref().and_then(|keys| keys.scroll.clone());
     take_keys(v_flex().id(id), keys)
+        .debug_selector(|| "scene-table".to_owned())
         .flex_1()
         .min_h(kit::scaled(
-            HEAD_HEIGHT + ROWS_AT_LEAST * t.row_miniature_px,
+            HEAD_HEIGHT + rows_at_least * t.row_miniature_px,
         ))
         .w_full()
         .when(!controls.is_empty(), |table| {
