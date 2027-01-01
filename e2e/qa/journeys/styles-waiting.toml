@@ -108,8 +108,13 @@ press = "enter"
 until = [{ shows = { name = "Cancel", role = "button" } }]
 
 [[journey.step]]
-do = "Keep it with a double click"
-double_click = { name = "Keep the new one", nth = 2, role = "button" }
+do = "Go to its Keep with the keyboard"
+only_the_picture = "the ring moves"
+press = "shift+tab"
+
+[[journey.step]]
+do = "Keep it with the keyboard"
+press = "enter"
 until = [{ hides = { name = "Keep the new one", role = "button" } }]
 evidence = [{ check = "Q1021.05", expect = [{ query = "SELECT COUNT(*) FROM pose_sheet_picture WHERE state = 'waiting'", is = "1" }] }]
 
@@ -120,7 +125,7 @@ until = [{ shows = { name = "Keep", role = "button" } }]
 evidence = [{ check = "Q1021.05" }]
 
 [[journey.step]]
-do = "Keep it with the keyboard"
+do = "Keep that one with the keyboard"
 press = "enter"
 until = [{ hides = { name = "Keep", role = "button" } }]
 evidence = [{ check = "Q1021.05" }]

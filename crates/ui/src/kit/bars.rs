@@ -17,7 +17,7 @@ use gpui_kit::component::spinner::Spinner;
 use gpui_kit::component::{ActiveTheme as _, Icon, IconName, Sizable as _, StyledExt as _, h_flex};
 use gpui_kit::prelude::*;
 use gpui_kit::{
-    AnyElement, App, Div, FocusHandle, Global, Hsla, MouseButton, Pixels, Role, SharedString, Window,
+    AnyElement, App, Div, FocusHandle, Global, Hsla, MouseButton, Pixels, SharedString, Window,
     div, px,
 };
 
@@ -369,10 +369,6 @@ fn facts_behind(facts: &[Fact], on_facts: Option<OnClick>, facts_more: &FactsMor
         })
         .child(SharedString::from(format!("+{}", facts.len())))
         .tooltip(tip(name.clone()))
-        // Said too where there is no pointer to open its tooltip.
-        .when(on_facts.is_none(), |more| {
-            more.role(Role::Label).aria_value(name.clone())
-        })
         .when_some(on_facts, |more, on_facts| {
             more.cursor_pointer()
                 .hover(|more| more.text_color(t.text))

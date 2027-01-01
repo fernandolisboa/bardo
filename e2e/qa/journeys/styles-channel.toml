@@ -64,8 +64,8 @@ evidence = [{ check = "S12.380" }]
 
 [[journey.step]]
 do = "Look at its empty sections"
-only_the_picture = "the page rolls"
-hover = { name = "Music", role = "checkbox" }
+only_the_picture = "the form rolls"
+wheel = { over = { name = "Learned style", role = "combobox" }, notches = -3 }
 evidence = [{ check = "S12.380" }]
 
 [[journey.step]]
@@ -323,7 +323,7 @@ until = [{ shows = { name = "All videos", role = "button" } }]
 [[journey.step]]
 do = "Point at the rest of its facts"
 only_the_picture = "the pointer moves"
-hover = { contains = " more: ", role = "text" }
+hover = { contains = " more: ", role = "button" }
 
 [[journey.step]]
 do = "Read them"

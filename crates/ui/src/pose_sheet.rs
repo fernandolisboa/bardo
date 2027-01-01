@@ -2166,15 +2166,15 @@ impl PoseSheetPanel {
                     tr(bardo, Text::PoseRemoveConfirm),
                     kit::Rank::Danger,
                 )
-                .on_click(
-                    cx.listener(move |this, event: &ClickEvent, window, cx| match ask {
+                .on_click(cx.listener(
+                    move |this, event: &ClickEvent, window, cx| match ask {
                         _ if event.click_count() > 1 => {}
                         Ask::RemoveMouth(id, mouth) => {
                             this.discard(id, mouth, Text::PoseRemoved, window, cx)
                         }
                         _ => this.remove_pose(window, cx),
-                    }),
-                );
+                    },
+                ));
                 vec![
                     question,
                     kit::buttons()

@@ -589,7 +589,7 @@ evidence = [{ check = "S12.631" }]
 [[journey.step]]
 do = "Point at the rest of its facts"
 only_the_picture = "the pointer moves"
-hover = { contains = " more: ", role = "text" }
+hover = { contains = " more: ", role = "button" }
 
 [[journey.step]]
 do = "Read them"
