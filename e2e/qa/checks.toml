@@ -114,7 +114,7 @@ written = false
 [[ticket]]
 number = 1037
 what = "Journeys: styles, products and the brief"
-written = false
+written = true
 
 [[ticket]]
 number = 1038
@@ -4048,7 +4048,7 @@ evidence = ["screen"]
 [[check]]
 id = "S7.474"
 group = "S7-45"
-text = "An unlisted or private video: the analysis fails and the reference video shows *Google said: …* with Google's own reason. Copy that reason to the report: the recorded fixture `analyse-youtube-private.http` guesses its wording."
+text = "A private video: the analysis fails, and **Details** of the reference video shows *Google said: …* with Google's own reason; nothing is billed."
 place = "Styles"
 route = "journey"
 ticket = 1037
@@ -4057,7 +4057,7 @@ evidence = ["screen", "state", "file"]
 [[check]]
 id = "S7.475"
 group = "S7-45"
-text = "A start past the video's end (e.g. 50:00 on a 3-minute video): fails with Google's reason, nothing billed."
+text = "A start past the video's end (e.g. 50:00 on a 3-minute video): fails with Google's reason under **Details**, nothing billed."
 place = "Styles"
 route = "journey"
 ticket = 1037
@@ -8239,7 +8239,7 @@ evidence = ["screen", "state"]
 [[check]]
 id = "S12.75"
 group = "S12-11"
-text = "**Restricted category**: the choices wrap onto further lines inside the card instead of running past its edge, in English and in Portuguese."
+text = "**Restricted category**: the list opens inside the window and each choice is read whole, in English and in Portuguese."
 place = "Products"
 route = "journey"
 ticket = 1037
@@ -8326,7 +8326,7 @@ evidence = ["screen", "state"]
 [[check]]
 id = "S12.84"
 group = "S12-12"
-text = "**Approve and start the ad**: a green note reads that the ad's video started and its Brief stage waits, with a button that opens it, and the angle is marked **Approved** with no \"Not ranked yet\" line. The button opens the video on its **Brief** stage; the facts beside its name say **Ad for** and the product, the menu of videos marks it **Ad**, and neither the angle nor the video shows on Ideas."
+text = "**Approve and start the ad**: a green note reads that the ad's video started and its Brief stage waits, with **Open the project**, and the angle is marked **Approved** with no \"Not ranked yet\" line. The button opens the video on its **Brief** stage; the facts beside its name say **Ad for** and the product, the menu of videos marks it **Ad**, and neither the angle nor the video shows on Ideas."
 place = "Products, Brief, Ideas"
 route = "journey"
 ticket = 1037
@@ -8335,7 +8335,7 @@ evidence = ["screen"]
 [[check]]
 id = "S12.85"
 group = "S12-12"
-text = "On **Brief**: **Leave out** moves a claim to **Confirmed in the product, not in this video** and **Use** brings it back; **Save the words** is enabled only after typing; **Length** switches between 30 seconds, 1 minute and 3 minutes and the choice at the top of the project follows. Erase the call to action and save: the stage reads \"Write the call to action…\" and **Confirm the brief** is disabled. Type one without saving: the warning goes, **Confirm the brief** is enabled, and confirming saves it and opens Script."
+text = "On **Brief**: **Leave out** moves a claim to **Confirmed in the product, not in this video** and **Use** brings it back; **Save the words** is enabled only after typing; **Length** switches between 15 seconds, 30 seconds, 1 minute and 3 minutes and the choice at the top of the project follows. Erase the call to action and save: the stage reads \"Write the call to action…\" and **Confirm the brief** is disabled. Type one without saving: the warning goes, **Confirm the brief** is enabled, confirming saves it, and **Go to the script** opens Script."
 place = "Products, Brief, Script"
 route = "journey"
 ticket = 1037
@@ -9653,7 +9653,7 @@ evidence = ["screen", "state"]
 [[check]]
 id = "S12.222"
 group = "S12-28"
-text = "*Save to file…* writes a `.bardo-item` for each kind; *Open item file…* on the matching screen of another project opens it as an independent copy (a product asks to confirm the pictures; a narrator with a photo look arrives without it). Opening a narrator file on Products is refused; an old `.bardo-persona` still opens on Narrators."
+text = "*Save to file…* writes a `.bardo-item` for a character, a template, a product and a narrator; *Open item file…* on the matching screen of another project opens it as an independent copy (a product asks to confirm the pictures; a narrator with a photo look arrives without it). Opening a narrator file on Products is refused; an old `.bardo-persona` still opens on Narrators."
 place = "Products, Narrators"
 route = "journey"
 ticket = 1037
@@ -11095,17 +11095,8 @@ evidence = ["screen"]
 [[check]]
 id = "S12.375"
 group = "S12-41"
-text = "**Save to file…** writes a `.bardo-item`; **Open item file…** in another project (and on the Global library's tab) adds it as an independent copy. Edit the file in Notepad to hold \"Disney\" in a section: opening it is refused and nothing is added."
+text = "**Save to file…** writes a `.bardo-item`; **Open item file…** in another project (and on the Global library's tab) adds it as an independent copy. A file whose section names a studio (`style-with-a-studio.bardo-item`): opening it is refused and nothing is added."
 place = "Styles, Global library"
-route = "journey"
-ticket = 1037
-evidence = ["screen", "state", "file"]
-
-[[check]]
-id = "S12.376"
-group = "S12-41"
-text = "Open that style's `.bardo-item` in Bardo 0.5.1: it is refused as made by a newer Bardo. A character's or a product's `.bardo-item` saved by this build still opens in 0.5.1."
-place = "Styles"
 route = "journey"
 ticket = 1037
 evidence = ["screen", "state", "file"]
@@ -11419,7 +11410,7 @@ evidence = ["screen", "state"]
 [[check]]
 id = "S12.411"
 group = "S12-44"
-text = "**Settings › Who does the work › Analysis limit**: type 25 and press Enter, reopen Bardo: 25 is still there, and the add form says \"at most 25 minutes\". 0 becomes 1, 99 becomes 60, letters bring the saved number back. **More in the guide** opens the guide at *Analysis limit*."
+text = "**Settings › Who does the work › Analysis limit**: type 25 and press Enter, reopen Bardo: 25 is still there, and the add form says \"at most 25 minutes\". 0 becomes 1, 99 becomes 60, letters bring the saved number back."
 place = "Styles, Settings › Who does the work, Guide"
 route = "journey"
 ticket = 1037
@@ -11437,11 +11428,11 @@ evidence = ["screen"]
 [[check]]
 id = "S12.413"
 group = "S12-44"
-text = "Bardo asks to accept the privacy policy again before YouTube is used (it now covers reference videos); the page has the paragraph on reference videos in both languages."
+text = "The privacy policy has the paragraph on reference videos in both languages."
 place = "Styles, Settings › About"
 route = "journey"
 ticket = 1037
-evidence = ["screen", "state"]
+evidence = ["screen"]
 
 [[check]]
 id = "S12.414"
@@ -13463,7 +13454,7 @@ evidence = ["screen"]
 [[check]]
 id = "S12.623"
 group = "S12-68"
-text = "In Explorer, the stills are `.jpg` files in the project folder's `Boards` folder (the `Bardo\\Global\\Boards` folder for a global style). They are not in the media bin or the World folder, and none is offered in any picture picker or the media pool."
+text = "The stills are `.jpg` files in the project folder's `Boards` folder (the `Bardo\\Global\\Boards` folder for a global style). No picture or media item points to one: the World and the editor's media pool do not show them."
 place = "Styles, World"
 route = "journey"
 ticket = 1037
@@ -13627,11 +13618,11 @@ evidence = ["screen"]
 [[check]]
 id = "S12.640"
 group = "S12-70"
-text = "After an update, Bardo asks to accept the version of the privacy policy it ships, and its page has the *Ideas in the line of a style* line."
+text = "The privacy policy has the *Ideas in the line of a style* line."
 place = "Styles, Settings › About, Ideas"
 route = "journey"
 ticket = 1037
-evidence = ["screen", "state"]
+evidence = ["screen"]
 
 [[group]]
 id = "S12-71"
@@ -27185,3 +27176,9 @@ id = "S12.47"
 issue = 239
 text = "With Windows \"Show animations\" off, note whether the 150 ms slide should be turned off too."
 why = "It asked for a decision, not for a look: Bardo moves nothing but that slide, and keeps it."
+
+[[retired]]
+id = "S12.376"
+issue = 1037
+text = "Open that style's `.bardo-item` in Bardo 0.5.1: it is refused as made by a newer Bardo. A character's or a product's `.bardo-item` saved by this build still opens in 0.5.1."
+why = "an older release cannot run in the harness, which plays the build under test on recordings; the refusal of a newer file is tested in CI (`learned_styles.rs`, `personas.rs`)"

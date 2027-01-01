@@ -18,7 +18,7 @@ harness = ["look", "phosphor", "bancada", "pt-BR", "100"]
 [[journey.step]]
 do = "Open it again"
 bardo = "open"
-until = [{ shows = { name = "Ajuda", role = "button" } }]
+until = [{ shows = { name = "Buscar ou ir para…", role = "button" } }]
 
 [[journey.step]]
 do = "Open the search"
@@ -107,7 +107,7 @@ until = [{ shows = { name = "Buscar ou ir para…", role = "edit" } }]
 
 [[journey.step]]
 do = "Write “Vídeos”"
-type = "Vídeos"
+type = "Videos"
 until = [{ shows = { name = "Vídeos", nth = 1, role = "text" } }, { hides = { name = "Mundo", role = "text" } }]
 
 [[journey.step]]
@@ -184,7 +184,7 @@ harness = ["look", "phosphor-light", "palco", "pt-BR", "100"]
 [[journey.step]]
 do = "Open it again"
 bardo = "open"
-until = [{ shows = { name = "Ajuda", role = "button" } }]
+until = [{ shows = { name = "Buscar ou ir para…", role = "button" } }]
 
 [[journey.step]]
 do = "Open the search"
@@ -273,18 +273,13 @@ until = [{ shows = { name = "Buscar ou ir para…", role = "edit" } }]
 
 [[journey.step]]
 do = "Write “Vídeos”"
-type = "Vídeos"
+type = "Videos"
 until = [{ shows = { name = "Vídeos", nth = 1, role = "text" } }, { hides = { name = "Mundo", role = "text" } }]
 
 [[journey.step]]
 do = "Open Vídeos"
 press = "enter"
 until = [{ hides = { name = "Buscar ou ir para…", role = "edit" } }]
-
-[[journey.step]]
-do = "Go back to the list"
-click = { name = "Todos os vídeos", role = "button" }
-until = [{ shows = { name = "Novo vídeo", role = "button" } }]
 
 [[journey.step]]
 do = "Look at the list"
@@ -355,7 +350,7 @@ harness = ["look", "phosphor", "caderno", "pt-BR", "100"]
 [[journey.step]]
 do = "Open it again"
 bardo = "open"
-until = [{ shows = { name = "Ajuda", role = "button" } }]
+until = [{ shows = { name = "Buscar ou ir para…", role = "button" } }]
 
 [[journey.step]]
 do = "Open the search"
@@ -444,18 +439,13 @@ until = [{ shows = { name = "Buscar ou ir para…", role = "edit" } }]
 
 [[journey.step]]
 do = "Write “Vídeos”"
-type = "Vídeos"
+type = "Videos"
 until = [{ shows = { name = "Vídeos", nth = 1, role = "text" } }, { hides = { name = "Mundo", role = "text" } }]
 
 [[journey.step]]
 do = "Open Vídeos"
 press = "enter"
 until = [{ hides = { name = "Buscar ou ir para…", role = "edit" } }]
-
-[[journey.step]]
-do = "Go back to the list"
-click = { name = "Todos os vídeos", role = "button" }
-until = [{ shows = { name = "Novo vídeo", role = "button" } }]
 
 [[journey.step]]
 do = "Look at the list"

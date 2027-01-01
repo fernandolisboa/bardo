@@ -1,0 +1,68 @@
+about = "The stills of a style's board: files of their own, offered nowhere as pictures"
+seed = "showcase"
+window = { width = 1260, height = 900 }
+every_look = false
+
+[[journey]]
+id = "stills-stay-apart"
+about = "Reads the stills of a board in the project's folder, then looks for them in the World and in the editor's media pool"
+
+[[journey.step]]
+do = "Open the project switcher"
+click = { name = "Switch project", role = "button" }
+until = [{ shows = { name = "New project…", role = "button" } }]
+
+[[journey.step]]
+do = "Open Archives"
+click = { name = "Archives", role = "radiobutton" }
+until = [{ hides = { name = "New project…", role = "button" } }]
+
+[[journey.step]]
+do = "Open Styles"
+click = { name = "Styles", role = "tabitem" }
+until = [{ chosen = { name = "Styles", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open Reference videos"
+click = { name = "Reference videos", role = "tabitem" }
+until = [{ chosen = { name = "Reference videos", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open the first video"
+click = { name = "Details", nth = 1, role = "button" }
+until = [{ shows = { name = "Hide details", role = "button" } }]
+
+[[journey.step]]
+do = "Roll to its board"
+only_the_picture = "the page rolls"
+hover = { name = "Details", nth = 1, role = "button" }
+evidence = [
+    { check = "S12.623", expect = [{ file = "{projects}/Archives/Boards/still-*.jpg" }, { query = "SELECT (SELECT COUNT(*) FROM media_asset WHERE file LIKE '%still-%') + (SELECT COUNT(*) FROM reference_picture WHERE file LIKE '%still-%')", is = "0" }], files = ["{projects}/Archives/Boards/still-*.jpg"] },
+]
+
+[[journey.step]]
+do = "Open World"
+click = { name = "World", role = "tabitem" }
+until = [{ chosen = { name = "World", role = "tabitem" } }]
+evidence = [{ check = "S12.623" }]
+
+[[journey.step]]
+do = "Open Videos"
+click = { name = "Videos", nth = 1, role = "tabitem" }
+until = [{ shows = { name = "New video", role = "button" } }]
+
+[[journey.step]]
+do = "Open a video"
+click = { name = "The probe that never came back", role = "button" }
+until = [{ shows = { name = "All videos", role = "button" } }]
+
+[[journey.step]]
+do = "Open the editor"
+click = { starts = "Edit ·", role = "tabitem" }
+until = [{ shows = { name = "Review & render", role = "button" } }]
+
+[[journey.step]]
+do = "Open its media"
+only_the_picture = "the panel changes"
+click = { name = "Media", role = "radiobutton" }
+evidence = [{ check = "S12.623" }]
