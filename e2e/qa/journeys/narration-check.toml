@@ -184,6 +184,11 @@ only_the_picture = "the caret is there"
 click = { name = "Script", role = "edit" }
 
 [[journey.step]]
+do = "Choose the whole text"
+only_the_picture = "the text is lit"
+press = "ctrl+a"
+
+[[journey.step]]
 do = "Go to the end"
 only_the_picture = "the caret is there"
 press = "ctrl+end"

@@ -25,17 +25,6 @@ type = "Aa "
 evidence = [{ check = "Q867.03" }]
 
 [[journey.step]]
-do = "Press the right edge of Name"
-only_the_picture = "the ring of the field"
-click = { name = "Name", role = "edit", at = [0.994, 0.5] }
-
-[[journey.step]]
-do = "Type there"
-only_the_picture = "the field shows it"
-type = " zz"
-evidence = [{ check = "Q867.03" }]
-
-[[journey.step]]
 do = "Press the left edge of Appearance"
 only_the_picture = "the ring of the field"
 click = { name = "Appearance", role = "edit", at = [0.006, 0.25] }
@@ -44,6 +33,17 @@ click = { name = "Appearance", role = "edit", at = [0.006, 0.25] }
 do = "Type there"
 only_the_picture = "the field shows it"
 type = "Aa "
+evidence = [{ check = "Q867.03" }]
+
+[[journey.step]]
+do = "Press the right edge of Name"
+only_the_picture = "the ring of the field"
+click = { name = "Name", role = "edit", at = [0.994, 0.5] }
+
+[[journey.step]]
+do = "Type there"
+only_the_picture = "the field shows it"
+type = " zz"
 evidence = [{ check = "Q867.03" }]
 
 [[journey.step]]

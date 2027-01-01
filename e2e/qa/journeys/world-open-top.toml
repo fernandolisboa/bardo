@@ -146,7 +146,7 @@ until = [{ shows = { name = "Create project", role = "button" } }]
 [[journey.step]]
 do = "Type its name"
 type = "Deep Sea Notes"
-until = [{ field = { name = "Name", role = "edit", nth = 1 }, is = "Deep Sea Notes" }]
+until = [{ field = { name = "Name", role = "edit", nth = 2 }, is = "Deep Sea Notes" }]
 evidence = [{ check = "Q1004.03" }]
 
 [[journey.step]]

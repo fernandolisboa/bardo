@@ -167,6 +167,9 @@ sealed class Player(Run run, Stage stage, string evidenceTo, string harnessTo)
         var code = process!.ExitCode;
         Gone();
         if (code != 0) throw new Stop($"Bardo ended with {code}");
+        // Windows may hold the files of a process a moment after it ended, and
+        // Bardo opened at once then cannot open its data.
+        Thread.Sleep(1000);
     }
 
     void Gone()
@@ -336,7 +339,7 @@ sealed class Player(Run run, Stage stage, string evidenceTo, string harnessTo)
                 {
                     Hand.Wheel(over, -notches);
                     var moved = false;
-                    for (var tries = 0; tries < 10 && !moved; tries++)
+                    for (var tries = 0; tries < 25 && !moved; tries++)
                     {
                         Thread.Sleep(100);
                         // A long list lets go of the rows that left its box.
@@ -344,9 +347,19 @@ sealed class Player(Run run, Stage stage, string evidenceTo, string harnessTo)
                         moved = now.Count != 1 || Spot(now[0], target) != spot;
                     }
                     // Nothing had rolled, something else moved (a job's
-                    // circle, a bar that came in): that took it out of its
-                    // place.
-                    if (moved) Hand.Wheel(over, notches);
+                    // circle, a tooltip, a bar that came in): that took it out
+                    // of its place, and the tree says a moment later that it
+                    // is back.
+                    if (moved)
+                    {
+                        Hand.Wheel(over, notches);
+                        for (var tries = 0; tries < 25 && moved; tries++)
+                        {
+                            Thread.Sleep(100);
+                            var now = Tree.Find(Seen().All(), target);
+                            moved = now.Count != 1 || Spot(now[0], target) != spot;
+                        }
+                    }
                 }
                 break;
             }
@@ -587,9 +600,9 @@ sealed class Player(Run run, Stage stage, string evidenceTo, string harnessTo)
     }
 
     /// What is in the tree and how it stands, wherever it is. A tooltip comes
-    /// and goes with the pointer alone, and an age ("27 min ago") goes on by
-    /// itself.
-    HashSet<string> Standing() => Seen().All().Where(node => node.Type != "ToolTip").Select(node => Regex.Replace($"{node.Type} “{node.Name}” {node.Value} {node.State}", @"\d+ min", "min"))
+    /// and goes with the pointer alone, and an age ("just now", "27 min ago") goes
+    /// on by itself.
+    HashSet<string> Standing() => Seen().All().Where(node => node.Type != "ToolTip").Select(node => Regex.Replace($"{node.Type} “{node.Name}” {node.Value} {node.State}", @"just now|\d+ min ago|agora há pouco|há \d+ min", "age"))
         .GroupBy(said => said).SelectMany(alike => alike.Select((said, n) => $"{said} ({n + 1})")).ToHashSet();
 
     /// The step's action; what lies over its target, when something does.
@@ -646,7 +659,8 @@ sealed class Player(Run run, Stage stage, string evidenceTo, string harnessTo)
         else if (step.Harness is { } command)
         {
             // What is done to the computer around it never opens Bardo's data.
-            if (process is not null && command[0] != "machine") throw new Stop("bardo-e2e needs Bardo closed");
+            // `set` changes a row beside it, as another program would.
+            if (process is not null && command[0] is not ("machine" or "set")) throw new Stop("bardo-e2e needs Bardo closed");
             stage.Harness(command);
         }
         else if (step.Bardo == "open") Open();

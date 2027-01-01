@@ -210,11 +210,6 @@ until = [{ hides = { name = "Discard changes", role = "button" } }]
 evidence = [{ check = "Q983.02" }]
 
 [[journey.step]]
-do = "Put the caret in the page"
-only_the_picture = "the ring of the field"
-click = { name = "Script", role = "edit" }
-
-[[journey.step]]
 do = "Bring them back with Ctrl+Z"
 press = "ctrl+z"
 until = [{ shows = { name = "Discard changes", role = "button" } }]

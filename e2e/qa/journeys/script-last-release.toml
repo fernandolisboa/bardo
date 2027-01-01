@@ -1,6 +1,6 @@
 about = "The scripts of a database the last release left: one edited, one with a version to review and one of an ad"
 seed = "showcase"
-window = { width = 1260, height = 780 }
+window = { width = 1260, height = 840 }
 cassettes = [
     "commons-thumbnail:9",
     "commons-picture-file:9",

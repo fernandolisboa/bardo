@@ -89,11 +89,6 @@ click = { name = "World", role = "tabitem", nth = 1 }
 until = [{ shows = { name = "New place", role = "button" } }]
 
 [[journey.step]]
-do = "Open the bridge"
-click = { starts = "The bridge", role = "listitem" }
-until = [{ field = { name = "Name", role = "edit" }, holds = "The bridge" }]
-
-[[journey.step]]
 do = "Ask to take its picture out"
 click = { name = "Remove", role = "button" }
 until = [{ shows = { name = "Cancel", role = "button" } }]

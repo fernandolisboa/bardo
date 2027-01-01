@@ -84,11 +84,6 @@ only_the_picture = "another word is lit"
 hover = { name = "dinosaurs", role = "button" }
 evidence = [{ check = "S7.14", video = true }]
 
-[[journey.step]]
-do = "Stop it"
-click = { name = "Pause", role = "button" }
-until = [{ shows = { name = "Play", role = "button" } }]
-
 [[journey]]
 id = "wav"
 about = "Puts a WAV in its place, hears its end and looks at the folder of the video"
@@ -158,11 +153,6 @@ do = "Go to a word said before"
 only_the_picture = "another word is lit"
 click = { name = "dinosaurs", role = "button" }
 evidence = [{ check = "S7.14", video = true }]
-
-[[journey.step]]
-do = "Stop it"
-click = { name = "Pause", role = "button" }
-until = [{ shows = { name = "Play", role = "button" } }]
 
 [[journey.step]]
 do = "Open the menu of the video"

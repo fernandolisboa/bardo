@@ -83,6 +83,12 @@ click = { starts = "Scenes", pt = "Cenas", role = "tabitem" }
 until = [{ chosen = { starts = "Scenes", pt = "Cenas", role = "tabitem" } }]
 
 [[journey.step]]
+do = "See the scenes in a gallery"
+only_in = ["caderno"]
+click = { name = "Scenes view: Gallery", role = "button" }
+only_the_picture = "the scenes stand side by side"
+
+[[journey.step]]
 do = "Pick the fourth scene"
 click = { starts = "4 ·", role = "listitem" }
 until = [{ chosen = { starts = "4 ·", role = "listitem" } }]

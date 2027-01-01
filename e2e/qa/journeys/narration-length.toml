@@ -80,8 +80,8 @@ press = "ctrl+end"
 
 [[journey.step]]
 do = "Part the two"
-nothing_happens = "a space at the end of a text does not show"
 type = " "
+until = [{ field = { name = "Script", role = "edit" }, holds = "this close again. " }]
 
 [[journey.step]]
 do = "Paste it after itself"

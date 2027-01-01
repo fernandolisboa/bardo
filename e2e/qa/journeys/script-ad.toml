@@ -75,6 +75,11 @@ only_the_picture = "a caret, and the ring of the field"
 click = { name = "Script", role = "edit" }
 
 [[journey.step]]
+do = "Choose the whole text"
+only_the_picture = "the text is lit"
+press = "ctrl+a"
+
+[[journey.step]]
 do = "Go to its start"
 only_the_picture = "the caret moves"
 press = "ctrl+home"

@@ -212,6 +212,11 @@ click = { name = "Choose a voice", pt = "Escolher uma voz", role = "button" }
 until = [{ shows = { name = "Florence", role = "listitem" } }]
 
 [[journey.step]]
+do = "Point at Florence, once the list stands still"
+only_the_picture = "the row is lit"
+hover = { name = "Florence", role = "listitem" }
+
+[[journey.step]]
 do = "Choose one"
 click = { name = "Florence", role = "listitem" }
 until = [{ chosen = { name = "Florence", role = "listitem" } }]
@@ -257,10 +262,20 @@ until = [
 ]
 
 [[journey.step]]
+do = "Roll the fields that come up from under the buttons"
+only_the_picture = "the page is rolled there"
+hover = { name = "Link (optional)", role = "edit" }
+
+[[journey.step]]
 do = "Name a product"
 fill = { field = { name = "Name", pt = "Nome", role = "edit", nth = 1 }, text = "Night Lamp" }
 until = [{ field = { name = "Name", pt = "Nome", role = "edit", nth = 1 }, is = "Night Lamp" }]
 evidence = [{ check = "S12.577", look = true }]
+
+[[journey.step]]
+do = "Roll them again: the name brought the page back"
+only_the_picture = "the page is rolled there"
+hover = { name = "Link (optional)", role = "edit" }
 
 [[journey.step]]
 do = "Say what it is"

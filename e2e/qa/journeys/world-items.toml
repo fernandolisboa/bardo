@@ -139,6 +139,11 @@ until = [{ shows = { starts = "The lantern", role = "listitem" } }]
 evidence = [{ check = "S12.192" }]
 
 [[journey.step]]
+do = "Put the caret in its name, whose field has no help below"
+only_the_picture = "the ring of the field"
+click = { name = "Name", role = "edit" }
+
+[[journey.step]]
 do = "Ask who it belongs to"
 click = { name = "Belongs to", role = "combobox" }
 until = [{ shows = { name = "Zoé", role = "text" } }]

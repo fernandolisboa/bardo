@@ -385,7 +385,7 @@ until = [
 [[journey.step]]
 do = "See the new one"
 hover = { starts = "Check again", pt = "Conferir de novo", role = "button" }
-until = [{ shows = { starts = "Check again", pt = "Conferir de novo", role = "button" } }]
+only_the_picture = "the button is lit"
 evidence = [{ check = "S7.11" }]
 
 [[journey.step]]

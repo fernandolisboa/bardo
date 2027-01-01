@@ -123,7 +123,7 @@ fn moved_folders(db: &Connection, base: &Path) -> anyhow::Result<Vec<(String, Pa
     Ok(folders)
 }
 
-/// Writes in Bardo's database, closed: a state no screen leads to.
+/// Writes in Bardo's database, open or closed: a state no screen leads to.
 pub fn set(sql: &str) -> anyhow::Result<Value> {
     in_a_run()?;
     let db = Connection::open(bardo_storage::default_database_path()?)?;
