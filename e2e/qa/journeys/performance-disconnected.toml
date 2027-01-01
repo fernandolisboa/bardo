@@ -69,6 +69,11 @@ only_the_picture = "The page rolls"
 evidence = [{ check = "S11.27" }]
 
 [[journey.step]]
+do = "Go back to the top"
+wheel = { over = { name = "Open post", role = "button" }, notches = 40 }
+only_the_picture = "The page rolls back"
+
+[[journey.step]]
 do = "Press Sync now"
 click = { name = "Sync now", role = "button" }
 until = [

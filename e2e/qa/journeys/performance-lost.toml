@@ -44,6 +44,6 @@ evidence = [{ check = "S11.25", expect = [{ query = "SELECT state FROM job WHERE
 
 [[journey.step]]
 do = "Show all its figures"
-wheel = { over = { name = "Sync now", role = "button" }, notches = -30 }
-only_the_picture = "The page rolls"
+hover = { name = "Open post", role = "button" }
+only_the_picture = "The pointer lights the button"
 evidence = [{ check = "S11.25" }]

@@ -88,6 +88,11 @@ within = 30
 evidence = [{ check = "S12.506", expect = [{ query = "SELECT basis FROM declared_import ORDER BY declared_at DESC LIMIT 1", is = "press-kit" }] }]
 
 [[journey.step]]
+do = "Go back to the top"
+wheel = { over = { role = "window", at = [0.5, 0.6] }, notches = 60 }
+only_the_picture = "The page rolls"
+
+[[journey.step]]
 do = "Add a declared import"
 click = { name = "Add a declared import", role = "button" }
 only_the_picture = "Windows' file window opens"
