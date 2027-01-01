@@ -9,7 +9,7 @@ prepare = [
 ]
 every_look = false
 window = { width = 1260, height = 780 }
-cassettes = ["claude-scene-chat-named:1"]
+cassettes = ["claude-scene-chat-named:1", "gemini-pictures-nano-banana-3"]
 
 [[journey]]
 id = "real-person-named"
@@ -79,6 +79,12 @@ only_the_picture = "The page rolls to it"
 evidence = [{ check = "S12.452", expect = [{ query = "SELECT count(*) FROM job WHERE kind = 'scene_images' AND state = 'failed' AND paid_call = 1", is = "0" }] }]
 
 [[journey.step]]
+do = "Show why it failed"
+wheel = { over = { name = "Drawn", role = "button" }, notches = -40 }
+only_the_picture = "The panel rolls"
+evidence = [{ check = "S12.452" }]
+
+[[journey.step]]
 do = "Edit it again"
 click = { name = "Edit prompt", role = "button", within = { name = "Image prompt", role = "group" } }
 until = [{ shows = { name = "Image prompt", role = "edit" } }]
@@ -92,6 +98,18 @@ until = [{ field = { name = "Image prompt", role = "edit" }, is = "A small probe
 do = "Save it again"
 click = { name = "Save prompt", role = "button" }
 until = [{ hides = { name = "Image prompt", role = "edit" } }]
+evidence = [{ check = "S12.452" }]
+
+[[journey.step]]
+do = "Draw it without the name"
+click = { starts = "Draw again · ", pt = "Desenhar de novo · ", role = "button" }
+until = [{ query = "SELECT state FROM job WHERE kind = 'scene_images' ORDER BY rowid DESC LIMIT 1", is = "done" }]
+within = 40
+
+[[journey.step]]
+do = "Look at the picture"
+hover = { name = "Help", pt = "Ajuda", role = "button" }
+only_the_picture = "The pointer lights a button, and the page has settled"
 evidence = [{ check = "S12.452" }]
 
 [[journey.step]]
@@ -126,6 +144,11 @@ until = [{ chosen = { starts = "Clips · ", pt = "Clipes · ", role = "tabitem" 
 do = "Edit its motion"
 click = { name = "Edit motion", role = "button" }
 until = [{ shows = { name = "Motion", role = "edit" } }]
+
+[[journey.step]]
+do = "Roll up to its field"
+wheel = { over = { name = "Open in Scenes", role = "button" }, notches = 30 }
+only_the_picture = "The panel rolls"
 
 [[journey.step]]
 do = "Fill Motion"

@@ -89,6 +89,8 @@ impl Section {
 enum Said {
     Done(Text),
     Error(SharedString),
+    /// Why the open form was not taken: it goes with the form.
+    Refused(SharedString),
 }
 
 /// Asks for the map of a file in the editor, to pick an excerpt of it
@@ -311,7 +313,8 @@ impl DossierMediaPanel {
     fn close_form(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         self.form = None;
         // Why it was refused goes with it.
-        self.said.take_if(|said| matches!(said, Said::Error(_)));
+        self.said
+            .take_if(|said| matches!(said, Said::Error(_) | Said::Refused(_)));
         self.confirmed = false;
         self.basis = BasisKind::PublisherRules;
         self.credit_filled.clear();
@@ -455,7 +458,7 @@ impl DossierMediaPanel {
                     }
                     Err(error) => {
                         let says = self.bardo.read(cx).declared_error_text(&error);
-                        self.said = Some(Said::Error(says.into()));
+                        self.said = Some(Said::Refused(says.into()));
                     }
                 }
                 self.reload(cx);
@@ -465,7 +468,7 @@ impl DossierMediaPanel {
                     Ok(import) => import,
                     Err(error) => {
                         let says = self.bardo.read(cx).declared_error_text(&error);
-                        self.said = Some(Said::Error(says.into()));
+                        self.said = Some(Said::Refused(says.into()));
                         cx.notify();
                         return;
                     }
@@ -516,7 +519,7 @@ impl DossierMediaPanel {
             }
             Err(error) if here => {
                 let says = self.bardo.read(cx).declared_error_text(&error);
-                self.said = Some(Said::Error(says.into()));
+                self.said = Some(Said::Refused(says.into()));
             }
             // The form is there, as it was, when the video opens again.
             Err(_) => {}
@@ -594,7 +597,7 @@ impl DossierMediaPanel {
         self.said.clone().map(|said| {
             match said {
                 Said::Done(text) => kit::said(Tone::Success, text, bardo, cx),
-                Said::Error(says) => kit::notice(Tone::Danger, says, cx),
+                Said::Error(says) | Said::Refused(says) => kit::notice(Tone::Danger, says, cx),
             }
             .into_any_element()
         })
@@ -602,7 +605,7 @@ impl DossierMediaPanel {
 
     /// Whether what is said is why the open form was not taken.
     fn form_refused(&self) -> bool {
-        self.form.is_some() && matches!(self.said, Some(Said::Error(_)))
+        self.form.is_some() && matches!(self.said, Some(Said::Refused(_)))
     }
 
     /// The declaration form: the basis, what it needs, the credit line,

@@ -122,6 +122,7 @@ until = [{ shows = { name = "Niche", role = "combobox" } }]
 do = "Approve “Why Skylab came down early”"
 click = { name = "Approve", role = "button", within = { name = "Why Skylab came down early", role = "group" } }
 until = [{ shows = { name = "Open video", pt = "Abrir vídeo", role = "button", within = { name = "Why Skylab came down early", role = "group" } } }]
+evidence = [{ check = "Q964.01" }]
 
 [[journey.step]]
 do = "Open its video"
@@ -204,6 +205,39 @@ evidence = [
     { check = "Q859.06", expect = [{ query = "SELECT video_format FROM theme WHERE title = 'The ship that came home twice'", is = "long" }] },
     { check = "S12.233", expect = [{ query = "SELECT video_format FROM theme WHERE title = 'The ship that came home twice'", is = "long" }] },
 ]
+
+[[journey.step]]
+do = "Open the channels"
+click = { name = "Channel", role = "combobox" }
+until = [{ shows = { name = "Vozes do Mar", role = "text" } }]
+
+[[journey.step]]
+do = "Pick Vozes do Mar"
+click = { name = "Vozes do Mar", role = "text" }
+until = [{ hides = { name = "Vozes do Mar", role = "text" } }]
+
+[[journey.step]]
+do = "Approve “The ship that came home twice”"
+click = { name = "Approve", role = "button", within = { name = "The ship that came home twice", role = "group" } }
+until = [{ shows = { name = "Open video", pt = "Abrir vídeo", role = "button", within = { name = "The ship that came home twice", role = "group" } } }]
+evidence = [{ check = "S12.233" }, { check = "S12.234" }]
+
+[[journey.step]]
+do = "Open its video"
+click = { name = "Open video", pt = "Abrir vídeo", role = "button", nth = 1 }
+until = [{ shows = { name = "Run ahead…", role = "button" } }]
+evidence = [{ check = "S12.233" }]
+
+[[journey.step]]
+do = "Open its settings"
+click = { name = "Edit", role = "button", pt = "Editar" }
+until = [{ shows = { name = "Cap", role = "edit" } }]
+
+[[journey.step]]
+do = "Show its cap"
+hover = { name = "Cap", role = "edit" }
+only_the_picture = "The settings roll to it"
+evidence = [{ check = "S7.157", expect = [{ field = { name = "Cap", role = "edit" }, is = "20.00" }] }]
 
 [[journey]]
 id = "caps-by-format"

@@ -49,6 +49,11 @@ bardo = "open"
 do = "Open Performance"
 click = { name = "Performance", role = "tabitem" }
 until = [{ shows = { name = "Sync now", role = "button" } }]
+
+[[journey.step]]
+do = "Show when the posts were read"
+hover = { name = "Sync now", role = "button" }
+only_the_picture = "The pointer lights the button"
 evidence = [{ check = "S11.05", expect = [{ query = "SELECT count(*) FROM publication WHERE checked_at > (unixepoch() - 600) * 1000", is = "0" }] }]
 
 [[journey.step]]
@@ -91,4 +96,9 @@ until = [
     { query = "SELECT count(*) FROM publication WHERE checked_at > (unixepoch() - 600) * 1000", is = "4" },
 ]
 within = 30
+
+[[journey.step]]
+do = "Show when the posts were read"
+hover = { name = "Sync now", role = "button" }
+only_the_picture = "The pointer lights the button"
 evidence = [{ check = "S11.05" }]

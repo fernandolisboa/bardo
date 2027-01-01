@@ -30,38 +30,38 @@ evidence = [{ check = "Q879.03" }]
 
 [[journey.step]]
 do = "Point elsewhere"
-hover = { name = "Help", pt = "Ajuda", role = "button" }
-until = [{ hides = { role = "tooltip" } }]
+hover = { name = "Overview", role = "tabitem" }
+only_the_picture = "The tooltip goes"
 
 [[journey.step]]
 do = "Rest on the age of “The probe that never came back”"
 hover = { role = "radiobutton", name = "The probe that never came back", at = [0.93, 0.5] }
 until = [{ shows = { role = "tooltip" } }]
-evidence = [{ check = "Q879.22" }]
+evidence = [{ check = "Q879.22", look = true }]
 
 [[journey.step]]
 do = "Rest on the age of “Voices from Apollo 13”"
 hover = { role = "radiobutton", name = "Voices from Apollo 13", at = [0.93, 0.5] }
 only_the_picture = "The exact time shows"
-evidence = [{ check = "Q879.22" }]
+evidence = [{ check = "Q879.22", look = true }]
 
 [[journey.step]]
 do = "Rest on the age of “The station that fell on Australia”"
 hover = { role = "radiobutton", name = "The station that fell on Australia", at = [0.93, 0.5] }
 only_the_picture = "The exact time shows"
-evidence = [{ check = "Q879.22" }]
+evidence = [{ check = "Q879.22", look = true }]
 
 [[journey.step]]
 do = "Rest on the age of “The cosmonaut who was erased”"
 hover = { role = "radiobutton", name = "The cosmonaut who was erased", at = [0.93, 0.5] }
 only_the_picture = "The exact time shows"
-evidence = [{ check = "Q879.22" }]
+evidence = [{ check = "Q879.22", look = true }]
 
 [[journey.step]]
 do = "Rest on the age of “Who really built the first rocket, and who was written out of it”"
 hover = { role = "radiobutton", name = "Who really built the first rocket, and who was written out of it", at = [0.93, 0.5] }
 only_the_picture = "The exact time shows"
-evidence = [{ check = "Q879.22" }]
+evidence = [{ check = "Q879.22", look = true }]
 
 [[journey]]
 id = "confidence"

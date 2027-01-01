@@ -44,6 +44,7 @@ evidence = [{ check = "S12.545" }, { check = "S12.785" }, { check = "S12.504" }]
 do = "Add a declared import"
 click = { name = "Add a declared import", role = "button" }
 only_the_picture = "Windows' file window opens"
+evidence = [{ check = "S12.552", screen = true }]
 
 [[journey.step]]
 do = "Choose clip-8s-wide.mp4"
@@ -99,9 +100,32 @@ within = 30
 evidence = [{ check = "Q479.01" }]
 
 [[journey.step]]
-do = "Close the form"
-click = { name = "Cancel", role = "button" }
+do = "Pick My own for the picture"
+click = { name = "My own", role = "button" }
+until = [{ chosen = { name = "My own", role = "button" } }]
+
+[[journey.step]]
+do = "Tick that the picture may be used"
+click = { name = "I declare I may use this file on this basis.", role = "checkbox" }
+only_the_picture = "The box is ticked"
+
+[[journey.step]]
+do = "Declare the picture"
+click = { name = "Declare", role = "button" }
 until = [{ hides = { name = "Declare", role = "button" } }]
+within = 30
+evidence = [{ check = "S12.506", expect = [{ query = "SELECT count(*) FROM declared_import", is = "4" }] }]
+
+[[journey.step]]
+do = "Show both in the list"
+wheel = { over = { name = "Add a declared import", role = "button" }, notches = -20 }
+only_the_picture = "The page rolls"
+evidence = [{ check = "S12.506" }]
+
+[[journey.step]]
+do = "Go back to the head"
+hover = { name = "Declared imports", role = "button" }
+only_the_picture = "The page rolls back"
 
 [[journey.step]]
 do = "Add a declared import"
@@ -128,7 +152,7 @@ only_the_picture = "The box is ticked"
 do = "Declare picture.tiff"
 click = { name = "Declare", role = "button" }
 only_the_picture = "The reason shows"
-evidence = [{ check = "S12.506", expect = [{ query = "SELECT count(*) FROM declared_import", is = "3" }] }]
+evidence = [{ check = "S12.506", expect = [{ query = "SELECT count(*) FROM declared_import", is = "4" }] }]
 
 [[journey.step]]
 do = "Close the form"
@@ -160,7 +184,7 @@ only_the_picture = "The box is ticked"
 do = "Declare page.pdf"
 click = { name = "Declare", role = "button" }
 only_the_picture = "The reason shows"
-evidence = [{ check = "S12.506", expect = [{ query = "SELECT count(*) FROM declared_import", is = "3" }] }]
+evidence = [{ check = "S12.506", expect = [{ query = "SELECT count(*) FROM declared_import", is = "4" }] }]
 
 [[journey.step]]
 do = "Close the form"
@@ -192,7 +216,7 @@ only_the_picture = "The box is ticked"
 do = "Declare too-wide.png"
 click = { name = "Declare", role = "button" }
 only_the_picture = "The reason shows"
-evidence = [{ check = "S12.506", expect = [{ query = "SELECT count(*) FROM declared_import", is = "3" }] }]
+evidence = [{ check = "S12.506", expect = [{ query = "SELECT count(*) FROM declared_import", is = "4" }] }]
 
 [[journey.step]]
 do = "Close the form"
@@ -224,7 +248,7 @@ only_the_picture = "The box is ticked"
 do = "Declare music-30s.mp3"
 click = { name = "Declare", role = "button" }
 only_the_picture = "The reason shows"
-evidence = [{ check = "S12.506", expect = [{ query = "SELECT count(*) FROM declared_import", is = "3" }] }]
+evidence = [{ check = "S12.506", expect = [{ query = "SELECT count(*) FROM declared_import", is = "4" }] }]
 
 [[journey.step]]
 do = "Close the form"
@@ -377,6 +401,12 @@ until = [{ hides = { name = "Search or go to…", role = "edit" } }]
 do = "Open the Media tab"
 click = { name = "Media", role = "button" }
 until = [{ chosen = { name = "Media", role = "button" } }]
+
+[[journey.step]]
+do = "Show the three sections, closed"
+wheel = { over = { name = "Search the banks", role = "button" }, notches = -60 }
+only_the_picture = "The page rolls"
+evidence = [{ check = "S12.545" }]
 
 [[journey.step]]
 do = "Open the footage of the editor"

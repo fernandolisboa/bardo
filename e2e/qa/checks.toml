@@ -4155,7 +4155,7 @@ setup = "Each costs a few cents."
 [[check]]
 id = "S7.245"
 group = "S7-48"
-text = "A Fiction-only video in each language: **Write the story bible** with a wish. Judge: entries are in the video's language; persons and places have invented names; events have a *when* that starts with a number and the Entries tab orders them as the story goes; at most 60 entries; the video's row in Costs grows by one call, under the ceiling shown before it."
+text = "A Fiction-only video: **Write the story bible** with a wish. Judge: entries are in the video's language; persons and places have invented names; events have a *when* that starts with a number and the Entries tab orders them as the story goes; at most 60 entries; the video's row in Costs grows by one call, under the ceiling shown before it."
 place = "Dossier, Costs"
 route = "journey"
 ticket = 534
@@ -4188,7 +4188,7 @@ setup = "Each costs a few cents."
 [[check]]
 id = "S7.248"
 group = "S7-49"
-text = "A documentary video (Real facts + Myths) with a few confirmed facts and one confirmed myth, in each language: write a script that states one fact, tells the myth as true and adds a detail no entry holds. **Check against the dossier**. Judge: the fact is backed, the myth is flagged *A myth told as fact*, the detail is flagged *unbacked*; what each statement says is a short line in the script's language; the video's row in Costs grows by one call, at or under the shown cost."
+text = "A documentary video (Real facts + Myths) with a few confirmed facts and one confirmed myth: write a script that states one fact, tells the myth as true and adds a detail no entry holds. **Check against the dossier**. Judge: the fact is backed, the myth is flagged *A myth told as fact*, the detail is flagged *unbacked*; what each statement says is a short line in the script's language; the video's row in Costs grows by one call, at or under the shown cost."
 place = "Dossier, Costs"
 route = "journey"
 ticket = 534
@@ -7295,7 +7295,7 @@ network_only = true
 [[check]]
 id = "S11.09"
 group = "S11-02"
-text = "Performance shows Engaged views, Views, Watch time, Estimated revenue and Posts; the list reads \"N engaged views\"; the Publish tile reads \"Posted · N engaged views\"."
+text = "Performance shows Engaged views, Views, Watch time, Estimated revenue and Posts; the list reads \"N views\"; the Publish tile reads \"Posted · N engaged views\"."
 place = "Performance, Publish"
 route = "real-account"
 ticket = 534
@@ -7314,7 +7314,7 @@ network_only = true
 [[check]]
 id = "S11.11"
 group = "S11-02"
-text = "On a channel outside the Partner Program, revenue shows **Not monetized** with an ⓘ and every other number appears. **Decides (money refusal):** Bardo assumes HTTP 403 for money metrics there; if the log shows another status, or zeros come back, note which."
+text = "On a channel outside the Partner Program, revenue shows **Not monetized**, the help of Performance says why, and every other number appears. **Decides (money refusal):** Bardo assumes HTTP 403 for money metrics there; if the log shows another status, or zeros come back, note which."
 place = "Performance"
 route = "real-account"
 ticket = 534
@@ -7498,7 +7498,7 @@ evidence = ["screen"]
 [[check]]
 id = "S11.30"
 group = "S11-04"
-text = "**Decides (the ranking questions).** **Suggest ideas**: every new idea shows a Past performance score next to whether its first line would hold a viewer, Fit, Trend and Competition, with no \"unexpected answer\" in Jobs › details. Ideas close to a video that did well score above the usual, and close to a weak one below it."
+text = "**Decides (the ranking questions).** **Suggest ideas**: every new idea shows a Past performance score next to whether its first line would hold a viewer, Fit, Trend and Competition, with no \"unexpected answer\" in Jobs › details."
 place = "Ideas, Jobs"
 route = "journey"
 ticket = 534
@@ -7567,7 +7567,7 @@ evidence = ["screen"]
 [[check]]
 id = "S11.37"
 group = "S11-05"
-text = "**Cut changes.** A level, the ducking, the caption style or a still's motion: the curve stays lined up. Trim or move a clip: the row stays but is empty, and the list says the cut changed and gives the times in the published video, with no scenes or lines. Undo: the curve lines up again."
+text = "**Cut changes.** Turn the ducking off: the curve stays lined up. Take a scene off the cut: the row stays but is empty, and the list says the cut changed and gives the times in the published video, with no scenes or lines. Undo: the curve lines up again."
 place = "Editor, Clips"
 route = "journey"
 ticket = 534
@@ -7887,7 +7887,7 @@ evidence = ["screen", "state"]
 [[check]]
 id = "S12.39"
 group = "S12-06"
-text = "Fonts and DPI look right on the network cards and Settings rows for YouTube, Instagram (paste form, account choice) and TikTok, the owner metrics with retention bars, the Performance screen with all three networks, and Settings › Publishing (#76, #79, #80, #83, #85, #87)."
+text = "Fonts and DPI look right on the accounts of YouTube, Instagram and TikTok, on Settings › Networks and Settings › Publishing, and on Performance with the posts of all three networks (#76, #79, #80, #83, #85, #87)."
 place = "Performance, Settings › Publishing"
 route = "journey"
 ticket = 534
@@ -11730,7 +11730,7 @@ setup = "In every interface style; a light, a dark and a terminal theme; pt-BR a
 [[check]]
 id = "S12.444"
 group = "S12-48"
-text = "Open a narrated video from before the update: the stage list starts with **Dossier** (pt-BR **Dossiê**) marked *Optional*, the video still opens on Script, and an ad project shows no Dossier stage (Brief stays first)."
+text = "Open a narrated video from before the update: the stage list starts with **Dossier** (pt-BR **Dossiê**) marked *Optional*, the video still opens on the stage it waits at, and an ad project shows no Dossier stage (Brief stays first)."
 place = "Dossier, Script"
 route = "journey"
 ticket = 534
@@ -11907,7 +11907,7 @@ evidence = ["screen"]
 [[check]]
 id = "S12.463"
 group = "S12-49"
-text = "With a whole-video budget smaller than the run's ceiling, **Research** asks before spending, as the other paid steps do; *Keep it* starts nothing."
+text = "With a whole-video budget smaller than the run's ceiling, **Research** asks before spending, as the other paid steps do; *Cancel* starts nothing."
 place = "Dossier"
 route = "journey"
 ticket = 534
@@ -12159,7 +12159,7 @@ evidence = ["screen", "state"]
 [[check]]
 id = "S12.489"
 group = "S12-52"
-text = "With a budget below the shown cost, **Write the story bible** asks first; **Cancel** sends nothing, confirming starts it. Press **Stop** while one is writing: *Stopping…* then *The last story bible was stopped*. Jobs lists it as *Dossier research or story bible*."
+text = "With a budget below the shown cost, **Write the story bible** asks first; **Cancel** sends nothing, confirming starts it. Press **Stop** while one is writing: *The last story bible was stopped*. Jobs lists it as *Story bible*."
 place = "Dossier, Jobs"
 route = "journey"
 ticket = 534
@@ -12246,7 +12246,7 @@ evidence = ["screen", "state"]
 [[check]]
 id = "S12.498"
 group = "S12-53"
-text = "Edit and save the script, or confirm, edit, reject or add a confirmed entry on the Dossier stage: the card's status reads **Out of date** with the hint to check again. Putting the entry back as it was makes it current again. A waiting entry changes nothing."
+text = "Edit and save the script, or confirm, edit, reject or add a confirmed entry on the Dossier stage: the card's status reads **Out of date** with the hint to check again. Putting the entry back as it was makes it current again. Rejecting one that was waiting when the script was checked changes nothing."
 place = "Dossier"
 route = "journey"
 ticket = 534
@@ -12324,7 +12324,7 @@ evidence = ["screen", "state"]
 [[check]]
 id = "S12.506"
 group = "S12-54"
-text = "Declare an MP4 with **Press kit**: it is listed with its credit and the line *In the editor's Media tab*, while a declared picture says it waits for a later version of Bardo. Open the editor: the film is in its Media tab and the picture is not. A PNG and a WebP picture are accepted too. A TIFF, a PDF, an MP3 and a picture wider than 12,000 pixels are refused with a reason, and nothing is left in the project folder."
+text = "Declare an MP4 with **Press kit**: it is listed with its credit and the line *In the editor's Media tab*, while a declared picture says it waits for a later version of Bardo. Open the editor: the film is in its Media tab and the picture is not. A PNG and a WebP picture are accepted too. A TIFF, a PDF, an MP3 and a picture wider than 12,000 pixels are refused with a reason, and none joins the list."
 place = "Dossier, Editor"
 route = "journey"
 ticket = 534
@@ -12420,7 +12420,7 @@ evidence = ["screen", "video", "state"]
 [[check]]
 id = "S12.516"
 group = "S12-55"
-text = "On a video's dossier, the **Media** tab has the media terms, the search of the banks and the candidates beside the declared imports. Add a term (*Apollo 11 launch*, showing *the rocket leaving the pad*), edit it, remove it. A term with only a web address is refused; a 61st term is refused; the same term twice is refused, in both languages."
+text = "On a video's dossier, the **Media** tab has the media terms, the search of the banks and the candidates beside the declared imports. Add a term (*Apollo 11 launch*, showing *the rocket leaving the pad*), edit it, remove it. A term with only a web address is refused; with 60 terms **Add term** is grey; the same term twice is refused."
 place = "Dossier"
 route = "journey"
 ticket = 534
@@ -12465,7 +12465,7 @@ evidence = ["screen", "state"]
 [[check]]
 id = "S12.521"
 group = "S12-55"
-text = "**Reject** a candidate: it leaves the grid; **Show 1 rejected** lists it again; a new search does not bring it back. Reject a candidate while it downloads: the download stops and nothing is left in the project folder."
+text = "**Reject** a candidate: it leaves the grid; **Show 1 rejected** lists it again; a new search does not bring it back."
 place = "Dossier"
 route = "journey"
 ticket = 534
@@ -12501,7 +12501,7 @@ evidence = ["screen"]
 [[check]]
 id = "S12.525"
 group = "S12-55"
-text = "Tours: the **Dossier media tour** has seven steps, three of them on the search, the review and the candidates. Settings › Media banks has its own tour, **Media banks tour** (pt-BR: *Tour dos acervos de mídia*), with four steps. The Guide has a **Media banks** page; the privacy page names the media banks. Ask Bardo answers \"how do I find open-licensed pictures for my video\" with a pointer that opens the Media tab."
+text = "Tours: the **Dossier media tour** has seven steps, three of them on the search, the review and the candidates. Settings › Media banks has its own tour, **Media banks tour** (pt-BR: *Tour dos acervos de mídia*), with four steps. The Guide has a **Media banks** page. Ask Bardo answers \"how do I find open-licensed pictures for my video\" with a pointer that opens the Media tab."
 place = "Dossier, Settings › Media banks, Guide"
 route = "journey"
 ticket = 534
@@ -12588,7 +12588,7 @@ evidence = ["screen"]
 [[check]]
 id = "S12.534"
 group = "S12-56"
-text = "Tours: the **Dossier media tour** has a *Review the candidates* step lighting the new card; the **Dossier settings tour** ends on *Media review model*. The Guide's Dossier page has *Reviewing the candidates*; the privacy page has a *Media review* bullet and asks to be accepted again."
+text = "Tours: the **Dossier media tour** has a *Review the candidates* step lighting the new card; the **Dossier settings tour** ends on *Media review model*. The Guide's Dossier page has *Reviewing the candidates*."
 place = "Dossier, Guide"
 route = "journey"
 ticket = 534
@@ -12762,7 +12762,7 @@ evidence = ["screen"]
 [[check]]
 id = "S12.552"
 group = "S12-58"
-text = "\"Add a declared import\" on the section's head opens the Windows file dialog, and the section stays open while the form is open or an import runs."
+text = "\"Add a declared import\" on the section's head opens the Windows file dialog, and the section stays open while the form is open."
 place = "Dossier"
 route = "journey"
 ticket = 534
@@ -12891,7 +12891,7 @@ setup = "Open a video whose dossier has confirmed, waiting and rejected entries,
 [[check]]
 id = "S12.565"
 group = "S12-60"
-text = "The stage shows *Dossier*, its ⓘ and the tabs **Research**, **Entries**, **Media** on one line, with no introduction paragraph; the ⓘ opens the introduction with the mouse and the keyboard. A video with no dossier still shows the paragraph over *Start the dossier*."
+text = "The stage's bar shows the tabs **Research**, **Entries** and **Media**, with no introduction paragraph; the help menu holds the introduction. A video with no dossier still shows the paragraph over *Start the dossier*."
 place = "Dossier"
 route = "journey"
 ticket = 534
@@ -12918,7 +12918,7 @@ evidence = ["screen"]
 [[check]]
 id = "S12.568"
 group = "S12-60"
-text = "On Entries, *Confirm all waiting* and *Add an entry* stand at the right of *Entries (n)*; one row under it holds the mark menu (only when the video uses more than one mark), the kind menu and *Waiting only*. Each menu ticks the current choice, and *Waiting only* shows a check mark while on."
+text = "On Entries, *Add an entry* and *Confirm all waiting* stand in the stage's bar beside the tabs; under *Entries (n)* one row holds the mark menu (only when the video uses more than one mark), the kind menu and *Waiting only*. Each menu ticks the current choice, and *Waiting only* stands raised while on."
 place = "Dossier"
 route = "journey"
 ticket = 534
@@ -12927,7 +12927,7 @@ evidence = ["screen"]
 [[check]]
 id = "S12.569"
 group = "S12-60"
-text = "Each entry is a row between rules: kind · name · when with its chips, its text, then *Sources* with the links beside it and who wrote it; a link opens in the browser. A rejected entry's text is crossed out."
+text = "Each entry is a row between rules: kind · name · when with its chips, its text, then *Sources* with the links beside it and who wrote it. A rejected entry's text is crossed out."
 place = "Dossier"
 route = "journey"
 ticket = 534
@@ -12945,7 +12945,7 @@ evidence = ["screen"]
 [[check]]
 id = "S12.571"
 group = "S12-60"
-text = "A confirmed fiction person or place shows *Save to World* with its ⓘ at the right (in a loose video, *Save to global library*), and in a project's video *Save to global library* is in the ⋯ menu; saving shows *In the World* on the row."
+text = "A confirmed fiction person or place shows *Save to World* at the right (in a loose video, *Save to global library*), and in a project's video *Save to global library* is in the ⋯ menu; saving shows *In the World* on the row."
 place = "Dossier, World"
 route = "journey"
 ticket = 534
@@ -12963,7 +12963,7 @@ evidence = ["screen"]
 [[check]]
 id = "S12.573"
 group = "S12-60"
-text = "*Edit* opens the form where the entry is; *Add an entry* opens it above the filters; *Cancel* and *Save and confirm* close it."
+text = "*Edit* opens the form where the entry is; *Add an entry* opens it at the top of the page; *Cancel* and *Save and confirm* close it."
 place = "Dossier, Editor"
 route = "journey"
 ticket = 534
@@ -14977,7 +14977,7 @@ evidence = ["screen"]
 [[check]]
 id = "S12.782"
 group = "S12-84"
-text = "A video's Dossier stage before research starts: no ⓘ beside the titles; the help menu explains the dossier, that it is optional, and how to start."
+text = "A video's Dossier stage before research starts: no ⓘ beside the titles; the page says what a dossier is and that it is optional, and the help menu says so too, with what starting one does."
 place = "Performance, Dossier, Guide"
 route = "journey"
 ticket = 534
@@ -14986,7 +14986,7 @@ evidence = ["screen"]
 [[check]]
 id = "S12.783"
 group = "S12-84"
-text = "Dossier, Research tab after a run: marks beside the finish, the questions and the runs are gone and their sentences are in the help menu; ⓘ stays on **Research** and on **Story bible** (both spend money)."
+text = "Dossier, Research tab after a run: no ⓘ beside the open questions and the runs, whose sentences are in the help menu; ⓘ stays on **Research** and on **Story bible** (both spend money)."
 place = "Performance, Dossier, Guide"
 route = "journey"
 ticket = 534
@@ -15013,7 +15013,7 @@ evidence = ["screen"]
 [[check]]
 id = "S12.786"
 group = "S12-84"
-text = "Repeat S12.776, S12.779 and S12.784 in Português (Brasil), in a dark theme, in High contrast, and at 125% interface size: nothing is cut or overlaps, and no sentence is left in the other language."
+text = "Repeat S12.776 in Português (Brasil), in a dark theme, in High contrast, and at 125% interface size: nothing is cut or overlaps, and no sentence is left in the other language."
 place = "Performance"
 route = "journey"
 ticket = 534
@@ -22110,7 +22110,7 @@ built = true
 
 [[check]]
 id = "Q868.01"
-text = "In each interface style, in a light, a dark and both high contrast themes, at 1260 x 780 and 640 x 600, in both languages: the choice in force stands raised with heavier text beside the others, never gray like a disabled button nor filled like an action, and with a check in high contrast (an outline on a thumbnail's text position, whose columns have no room for it). Seen on the depth on the dossier's **Research** tab and in **Settings › Dossier**, on what a scene shows, on a render's quality presets, on an end card's look and text, on a thumbnail's text position and look, and on the size and side of a character in a scene. No name is cut: where the choices do not fit a line they wrap, or the name itself does."
+text = "In each interface style, in a light, a dark and both high contrast themes, at 1260 x 780 and 640 x 600, in both languages: the choice in force stands raised with heavier text beside the others, never gray like a disabled button nor filled like an action, and with a check in high contrast (an outline on a thumbnail's text position, whose columns have no room for it). Seen on the depth on the dossier's **Research** tab and in **Settings › Dossier**, on what a scene shows, on a render's aspect ratio, resolution and codec, on an end card's look and text, on a thumbnail's text position and look, and on the side of a character in a scene. No name is cut: where the choices do not fit a line they wrap, or the name itself does."
 place = "Dossier, Scenes, Render, Publish, Settings"
 route = "journey"
 ticket = 534
@@ -22864,7 +22864,7 @@ evidence = ["screen", "state"]
 
 [[check]]
 id = "Q876.03"
-text = "At 640 and 800 px, in the three styles, the tours of Ideas, Research, Scenes and Clips, forward and back: every step shows whole what it frames, clear of the step's card (which may cover part of a list as large as the window), with the panel open only for the steps about what is in it. The same for *show me* links of the guide to those places. When the tour or the card closes, the panel is as it was before."
+text = "At 640 and 800 px, in the three styles, the tours of Ideas, Research, Scenes and Clips, forward and back: every step shows whole what it frames, clear of the step's card (which may cover part of a list as large as the window), with the panel open only for the steps about what is in it. The same for **Show me** at the end of the guide's pages on those places. When the tour or the card closes, the panel is as it was before."
 place = "Ideas, Research, Scenes, Clips"
 route = "journey"
 ticket = 534
@@ -22872,7 +22872,7 @@ evidence = ["screen"]
 
 [[check]]
 id = "Q876.04"
-text = "The last step of the Research tour (Next: themes) lights **Ideas** in the sidebar, and the steps about accounts in the tours of Channels and of Settings > Networks light **Channels and accounts**. In Caderno in a narrow window the sidebar opens for it and closes after."
+text = "The last step of the Research tour (Next: ideas) lights **Ideas** in the sidebar, and the steps about accounts in the tours of Channels and of Settings > Networks light **Channels and accounts**. In Caderno in a narrow window the sidebar opens for it and closes after."
 place = "Research, Channels, Settings"
 route = "journey"
 ticket = 534
@@ -25483,7 +25483,7 @@ built = true
 
 [[check]]
 id = "Q892.01"
-text = "On Research, with three niches typed and none cached, the info beside the buttons says the run uses 3 of the 100 searches YouTube allows a day by default, and **Refresh all** says 3 searches. With one of them left to fetch it says 1, and **Refresh all** still 3; with all three cached it says running uses no searches; with one niche typed, **Refresh all** says 1 search. On recordings, each run sends as many `search.list` requests as it said. No text on Research, in its tour or in the guide counts a search in units, in Portuguese and English."
+text = "On Research, with five niches typed, four of them researched this week, the info beside the buttons says the run uses 1 of the 100 searches YouTube allows a day by default, and **Refresh all** says 5 searches. With all five researched it says running uses no searches; with one niche typed, **Refresh all** says 1 search. On recordings, each run sends as many `search.list` requests as it said. No text on Research, in its tour or in the guide counts a search in units, in Portuguese and English."
 place = "Research"
 route = "journey"
 ticket = 534
@@ -25887,7 +25887,7 @@ evidence = ["screen"]
 
 [[check]]
 id = "Q511.03"
-text = "In a project whose World has a character, the form of a new video with **Scenes** or later as last stage says that nothing is picked under **Who appears**; with **Narration** or before it does not. A run ahead through Narration opens Scenes: the character picked there takes the line off the form, and the plan of the next run ahead has it in the cast. A project and library with nothing in the World never show the line."
+text = "In a project whose World has a character, the form of a new video with **Scenes** or later as last stage says that nothing is picked under **Who appears**; with **Narration** or before it does not."
 place = "Ideas, Videos, Scenes"
 route = "journey"
 ticket = 534

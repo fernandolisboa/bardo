@@ -4,6 +4,7 @@ window = { width = 1260, height = 780 }
 prepare = [
     ["save-keys"],
     ["change", "UPDATE user_profile SET offer_screen_tours = 0"],
+    ["render", "youtube"],
     ["change", "UPDATE user_profile SET metrics_sync = 'off'; INSERT INTO publication (id, project_id, network, profile_id, account_id, render_id, kind, post_id, url, posted_at, linked_at) SELECT lower(hex(randomblob(4)) || '-' || hex(randomblob(2)) || '-4' || substr(hex(randomblob(2)), 2) || '-8' || substr(hex(randomblob(2)), 2) || '-' || hex(randomblob(6))), v.id, a.network, a.profile_id, a.id, (SELECT render_id FROM publication LIMIT 1), 'manual', 'e2eProbe001', 'https://www.youtube.com/watch?v=e2eProbe001', (unixepoch() - 21 * 86400) * 1000, (unixepoch() - 21 * 86400) * 1000 FROM video_project v, network_account a WHERE v.title LIKE 'The probe%' AND a.network = 'youtube' AND a.handle = 'spacearchives'; DELETE FROM metrics_snapshot; WITH RECURSIVE t(i) AS (SELECT 0 UNION ALL SELECT i + 1 FROM t WHERE i < 59) INSERT INTO metrics_snapshot (publication_id, taken_at, views, likes, comments) SELECT p.id, (unixepoch() - (59 - t.i) * 3 * 3600) * 1000, w.top * (t.i + 1) / 60, CASE w.top WHEN 24000 THEN NULL ELSE w.top / 20 END, CASE w.top WHEN 24000 THEN NULL ELSE w.top / 400 END FROM t, publication p JOIN (SELECT p.id, CASE p.post_id WHEN 'e2eArchive0' THEN 12000 WHEN 'e2eArchive1' THEN 6000 WHEN 'e2eArchive2' THEN 24000 WHEN 'e2eArchive3' THEN 3000 END AS top FROM publication p) w ON w.id = p.id WHERE w.top IS NOT NULL AND (unixepoch() - (59 - t.i) * 3 * 3600) * 1000 > p.posted_at; UPDATE publication SET checked_at = unixepoch() * 1000"],
 ]
 
@@ -132,6 +133,54 @@ do = "Put the newest first again"
 click = { name = "Newest", role = "button" }
 until = [{ chosen = { name = "Newest", role = "button" } }]
 evidence = [{ check = "Q872.04", look = true, expect = [{ chosen = { name = "The station that fell on Australia", role = "listitem", nth = 1 } }] }]
+
+[[journey]]
+id = "on-publish"
+about = "The chart and the hidden numbers of a post on its video's Publish stage"
+
+[[journey.step]]
+do = "Close Bardo"
+bardo = "close"
+
+[[journey.step]]
+do = "Give its post the numbers of another"
+harness = [
+    "change",
+    "INSERT INTO metrics_snapshot (publication_id, taken_at, views, likes, comments) SELECT (SELECT id FROM publication WHERE post_id = 'e2eProbe001'), taken_at, views, NULL, NULL FROM metrics_snapshot WHERE publication_id = (SELECT publication_id FROM metrics_snapshot GROUP BY 1 ORDER BY max(views) DESC LIMIT 1)",
+]
+
+[[journey.step]]
+do = "Open Bardo"
+bardo = "open"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “The probe that never came back”"
+type = "The probe that never came back"
+until = [{ field = { name = "Search or go to…", role = "edit" }, is = "The probe that never came back" }]
+
+[[journey.step]]
+do = "Open The probe that never came back"
+press = "enter"
+until = [
+    { hides = { name = "Search or go to…", role = "edit" } },
+    { shows = { starts = "Publish · ", pt = "Publicação · ", role = "tabitem" } },
+]
+
+[[journey.step]]
+do = "Open Publish"
+click = { starts = "Publish · ", pt = "Publicação · ", role = "tabitem" }
+until = [{ chosen = { starts = "Publish · ", pt = "Publicação · ", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Show the post's numbers"
+hover = { role = "image", nth = 1, at = [0.5, 0.5] }
+only_the_picture = "The page rolls to them"
+evidence = [{ check = "Q872.02", look = true }, { check = "Q872.05", look = true }]
 
 [[journey]]
 id = "help"

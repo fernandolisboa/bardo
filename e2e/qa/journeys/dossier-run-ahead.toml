@@ -174,7 +174,7 @@ until = [
     { chosen = { starts = "Entries", role = "button" } },
     { hides = { name = "Mark all seen", role = "button" } },
 ]
-evidence = [{ check = "Q506.02" }]
+evidence = [{ check = "Q506.02" }, { check = "Q512.03" }]
 
 [[journey.step]]
 do = "Open the menu of one that is unseen"

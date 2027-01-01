@@ -90,7 +90,7 @@ evidence = [{ check = "Q794.06" }]
 do = "Open the Media tab"
 click = { name = "Media", role = "button" }
 until = [{ chosen = { name = "Media", role = "button" } }]
-evidence = [{ check = "S12.524" }]
+evidence = [{ check = "S12.524" }, { check = "S12.529" }]
 
 [[journey.step]]
 do = "Show the approved one"
@@ -505,7 +505,7 @@ evidence = [{ check = "Q794.06", expect = [{ query = "SELECT count(*) FROM conte
 do = "Open the Media tab"
 click = { name = "Media", role = "button" }
 until = [{ chosen = { name = "Media", role = "button" } }]
-evidence = [{ check = "S12.524" }]
+evidence = [{ check = "S12.524" }, { check = "S12.529" }]
 
 [[journey.step]]
 do = "Show the approved one"

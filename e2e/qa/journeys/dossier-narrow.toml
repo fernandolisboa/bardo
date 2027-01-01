@@ -161,7 +161,7 @@ until = [{ hides = { name = "Search or go to…", role = "edit" } }]
 do = "Open the Media tab"
 click = { name = "Media", role = "button" }
 until = [{ chosen = { name = "Media", role = "button" } }]
-evidence = [{ check = "S12.513", look = true }, { check = "S12.554", look = true }]
+evidence = [{ check = "S12.513", look = true }, { check = "S12.554", look = true }, { check = "S12.555", look = true }]
 
 [[journey.step]]
 do = "Show the first card"
@@ -185,11 +185,6 @@ evidence = [{ check = "S12.554", look = true }]
 do = "Edit its look"
 click = { name = "Edit look", role = "menuitem" }
 until = [{ shows = { name = "How it looks, in English", role = "edit" } }]
-
-[[journey.step]]
-do = "Show the box"
-hover = { name = "How it looks, in English", role = "edit" }
-only_the_picture = "The page rolls to it where it was not on screen"
 evidence = [{ check = "S12.535", look = true }]
 
 [[journey.step]]
@@ -271,6 +266,38 @@ wheel = { over = { role = "window", at = [0.5, 0.7] }, notches = -60 }
 only_the_picture = "The page rolls"
 evidence = [{ check = "S12.513", look = true }]
 
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “Settings dossier”"
+type = "Settings dossier"
+until = [{ field = { name = "Search or go to…", role = "edit" }, is = "Settings dossier" }]
+not_in = ["pt-BR"]
+
+[[journey.step]]
+do = "Write “Configurações dossiê”"
+type = "Configurações dossiê"
+until = [{ field = { name = "Search or go to…", role = "edit" }, is = "Configurações dossiê" }]
+only_in = ["pt-BR"]
+
+[[journey.step]]
+do = "Open Settings dossier"
+press = "enter"
+until = [
+    { hides = { name = "Search or go to…", role = "edit" } },
+    { chosen = { name = "Full · 3 passes", role = "button" } },
+]
+evidence = [{ check = "S12.513", look = true }]
+
+[[journey.step]]
+do = "Show the licenses of media"
+wheel = { over = { role = "window", at = [0.5, 0.7] }, notches = -12 }
+only_the_picture = "The page rolls"
+evidence = [{ check = "S12.513", look = true }]
+
 [[journey]]
 id = "script-check-narrow"
 about = "The check of the script against the dossier, 640 wide"
@@ -300,7 +327,7 @@ until = [{ chosen = { starts = "Script · ", pt = "Roteiro · ", role = "tabitem
 
 [[journey.step]]
 do = "Show the card"
-hover = { name = "About: The dossier check", role = "button" }
+hover = { name = "About: The dossier check", pt = "Sobre: A checagem do dossiê", role = "button" }
 only_the_picture = "The page rolls to it where it was not on screen"
 evidence = [{ check = "S12.503", look = true }]
 

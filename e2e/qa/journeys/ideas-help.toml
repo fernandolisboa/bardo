@@ -95,7 +95,7 @@ evidence = [{ check = "S12.785" }]
 
 [[journey.step]]
 do = "Show the rest of it"
-wheel = { over = { name = "More in the guide", role = "button", nth = 1 }, notches = -60 }
+wheel = { over = { name = "More in the guide", role = "button", nth = 1 }, notches = -3 }
 only_the_picture = "The sentences roll inside the menu"
 evidence = [{ check = "S12.785" }]
 

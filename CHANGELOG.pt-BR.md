@@ -1822,6 +1822,16 @@ as versões anteriores estão só no `CHANGELOG.md`.
 - **O Ctrl+K abre a linha acesa pelo que você digitou** (#534): com o
   ponteiro parado onde uma linha dos resultados aparecia, Enter abria essa
   linha em vez da primeira.
+- **Um provedor que para por cota não é mais confundido com o YouTube**
+  (#534): o motivo de uma tarefa parada falava da cota diária do YouTube,
+  qualquer que fosse o provedor. Agora diz para conferir o plano e o
+  crédito dele ou tentar de novo mais tarde.
+- **O tour do dossiê abre a aba de cada passo** (#534): com as entradas na
+  tela, os passos sobre as marcas e a pesquisa acendiam a página inteira. O
+  aviso do que foi feito em uma aba também some quando você abre outra, e
+  *Fatos e ficção juntos* não ocupa mais a largura do cartão.
+- **Desempenho só diz que todas as publicações estão sincronizadas depois
+  de uma sincronização** (#534).
 - **Uma chave que falta só é pedida onde falta** (#534): depois que Cenas
   pedia a chave de quem planeja as cenas, as outras etapas do vídeo
   continuavam pedindo. Em inglês, com a OpenAI escrevendo, o texto do

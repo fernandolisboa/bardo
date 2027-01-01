@@ -140,6 +140,35 @@ evidence = [
 ]
 
 [[journey.step]]
+do = "Open Costs"
+click = { name = "Costs", role = "tabitem" }
+until = [{ shows = { name = "Budgets", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Show what the video cost"
+wheel = { over = { name = "Project", role = "combobox" }, notches = -30 }
+only_the_picture = "The page rolls"
+evidence = [{ check = "S7.240" }]
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for “The station that fell on Australia”"
+type = "the station that fell"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "the station that fell" },
+    { shows = { name = "The station that fell on Australia", role = "text" } },
+]
+
+[[journey.step]]
+do = "Open it"
+press = "enter"
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
 do = "Open the jobs again"
 click = { name = "Jobs", role = "tabitem" }
 until = [{ shows = { name = "Retry", pt = "Tentar de novo", role = "button" } }]

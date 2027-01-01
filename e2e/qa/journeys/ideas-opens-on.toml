@@ -98,7 +98,12 @@ until = [
     { hides = { name = "Search or go to…", role = "edit" } },
     { shows = { name = "Approve", role = "button", nth = 1 } },
 ]
-evidence = [{ check = "Q1020.03" }]
+
+[[journey.step]]
+do = "Look at the tabs of Ideas"
+hover = { name = "Help", pt = "Ajuda", role = "button" }
+only_the_picture = "The pointer lights a button, and the page has settled"
+evidence = [{ check = "S12.158" }, { check = "Q1020.03" }]
 
 [[journey.step]]
 do = "Open Research again"
@@ -171,3 +176,14 @@ do = "Open Ideas with none waiting"
 click = { name = "Ideas", role = "tabitem", nth = 1 }
 until = [{ shows = { name = "Run research", role = "button" } }]
 evidence = [{ check = "Q1020.03" }]
+
+[[journey.step]]
+do = "Open Channels and accounts"
+click = { name = "Channels and accounts", role = "tabitem" }
+until = [{ shows = { name = "Accounts", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Look at the tabs of Channels and accounts"
+hover = { name = "Help", pt = "Ajuda", role = "button" }
+only_the_picture = "The pointer lights a button, and the page has settled"
+evidence = [{ check = "S12.158" }]

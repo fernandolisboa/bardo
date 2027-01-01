@@ -169,6 +169,39 @@ only_the_picture = "The row lights, and its whole title shows"
 evidence = [{ check = "Q964.02" }, { check = "Q964.04" }]
 
 [[journey.step]]
+do = "Open the form of an own idea"
+click = { name = "Write my own idea", role = "button" }
+until = [{ shows = { name = "Add the idea", role = "button" } }]
+
+[[journey.step]]
+do = "Close the form"
+click = { name = "Cancel", role = "button" }
+until = [{ hides = { name = "Add the idea", role = "button" } }]
+
+[[journey.step]]
+do = "Go to the list by the keyboard"
+press = "shift+tab"
+only_the_picture = "The ring is on a row"
+evidence = [{ check = "Q964.02" }]
+
+[[journey.step]]
+do = "Go up one row"
+press = "up"
+only_the_picture = "The ring moves"
+evidence = [{ check = "Q964.02" }]
+
+[[journey.step]]
+do = "Open it with Enter"
+press = "enter"
+until = [{ shows = { starts = "Dossier · ", pt = "Dossiê · ", role = "tabitem" } }]
+evidence = [{ check = "Q964.02" }]
+
+[[journey.step]]
+do = "Open Ideas"
+click = { name = "Ideas", role = "tabitem" }
+until = [{ shows = { name = "Niche", role = "combobox" } }]
+
+[[journey.step]]
 do = "Open it from its row"
 click = { name = "The station that fell on Australia", role = "radiobutton" }
 until = [{ shows = { starts = "Dossier · ", pt = "Dossiê · ", role = "tabitem" } }]

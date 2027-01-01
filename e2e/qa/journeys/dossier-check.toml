@@ -24,7 +24,12 @@ about = "A script that tells a myth as fact and adds a detail no entry holds, an
 do = "Open Costs"
 click = { name = "Costs", role = "tabitem" }
 until = [{ shows = { name = "Budgets", role = "tabitem" } }]
-evidence = [{ check = "S12.497" }]
+
+[[journey.step]]
+do = "Show what the video cost"
+wheel = { over = { name = "Project", role = "combobox" }, notches = -30 }
+only_the_picture = "The page rolls"
+evidence = [{ check = "S12.497" }, { check = "S7.248" }]
 
 [[journey.step]]
 do = "Open the search"
@@ -48,6 +53,7 @@ until = [{ hides = { name = "Search or go to…", role = "edit" } }]
 do = "Confirm the legend"
 click = { name = "Confirm", role = "button", within = { name = "Some say the probe sent one last picture that was kept secret; no record of it exists.", role = "group" } }
 until = [{ hides = { name = "Confirm", role = "button", within = { name = "Some say the probe sent one last picture that was kept secret; no record of it exists.", role = "group" } } }]
+evidence = [{ check = "S7.248" }]
 
 [[journey.step]]
 do = "Open Script"
@@ -57,7 +63,7 @@ evidence = [{ check = "S12.496" }]
 
 [[journey.step]]
 do = "Open what its ⓘ says"
-click = { name = "About: The dossier check", role = "button" }
+click = { name = "About: The dossier check", pt = "Sobre: A checagem do dossiê", role = "button" }
 until = [{ shows = { name = "More in the guide", role = "hyperlink" } }]
 evidence = [{ check = "S12.496" }]
 
@@ -177,6 +183,12 @@ click = { name = "Confirm", role = "button", within = { name = "The craft had tr
 until = [{ hides = { name = "Confirm", role = "button", within = { name = "The craft had travelled 724 million kilometres when it fell silent.", role = "group" } } }]
 
 [[journey.step]]
+do = "Look at the entries confirmed"
+hover = { name = "Help", pt = "Ajuda", role = "button" }
+only_the_picture = "The pointer lights a button, and the page has settled"
+evidence = [{ check = "S12.498" }]
+
+[[journey.step]]
 do = "Open Script"
 click = { starts = "Script · ", pt = "Roteiro · ", role = "tabitem" }
 until = [{ chosen = { starts = "Script · ", pt = "Roteiro · ", role = "tabitem" } }]
@@ -196,6 +208,7 @@ until = [{ shows = { name = "Reject", role = "menuitem" } }]
 do = "Reject it"
 click = { name = "Reject", role = "menuitem" }
 until = [{ query = "SELECT state FROM dossier_entry WHERE text = 'The craft had travelled 724 million kilometres when it fell silent.'", is = "rejected" }]
+evidence = [{ check = "S12.498" }]
 
 [[journey.step]]
 do = "Open Script"
@@ -218,7 +231,12 @@ until = [{ hides = { name = "Project", role = "combobox" } }]
 do = "Open Costs"
 click = { name = "Costs", role = "tabitem" }
 until = [{ shows = { name = "Budgets", role = "tabitem" } }]
-evidence = [{ check = "S12.497" }]
+
+[[journey.step]]
+do = "Look at what the video cost"
+hover = { name = "Help", pt = "Ajuda", role = "button" }
+only_the_picture = "The pointer lights a button, and the page has settled"
+evidence = [{ check = "S12.497" }, { check = "S7.248" }]
 
 [[journey]]
 id = "check-written"

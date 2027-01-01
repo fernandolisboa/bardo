@@ -48,13 +48,13 @@ until = [{ hides = { name = "Mark all seen", pt = "Marcar tudo como visto", role
 do = "Open the Media tab"
 click = { name = "Media", pt = "Mídia", role = "button" }
 until = [{ chosen = { name = "Media", pt = "Mídia", role = "button" } }]
-evidence = [{ check = "Q512.04", look = true }]
+evidence = [{ check = "Q512.04", look = true }, { check = "S12.555", look = true }]
 
 [[journey.step]]
 do = "Show the cards"
 wheel = { over = { role = "window", at = [0.5, 0.6] }, notches = -5 }
 only_the_picture = "The page rolls"
-evidence = [{ check = "Q512.04", look = true }]
+evidence = [{ check = "Q512.04", look = true }, { check = "S12.555", look = true }]
 
 [[journey.step]]
 do = "Show the next ones"

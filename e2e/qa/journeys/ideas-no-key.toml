@@ -3,10 +3,13 @@ seed = "showcase"
 every_look = false
 window = { width = 1260, height = 780 }
 prepare = [
-    ["change", "UPDATE user_profile SET offer_screen_tours = 0, privacy_version = 52, privacy_accepted_at = unixepoch() * 1000"],
+    ["save-keys"],
+    ["change", "UPDATE user_profile SET offer_screen_tours = 0"],
+    ["remove-keys", "claude", "openai", "gemini", "elevenlabs", "youtube-data", "kling", "higgsfield", "byteplus", "typesafe"],
     ["change", "DELETE FROM budget; DELETE FROM project_budget; DELETE FROM project_key; UPDATE video_project SET spend_cap_micros = 900000000, spend_cap_kind = 'own'"],
     ["render", "youtube"],
 ]
+cassettes = ["claude-key-check"]
 
 [[journey]]
 id = "ideas-with-no-key"
@@ -269,4 +272,40 @@ evidence = [{ check = "Q965.01" }]
 do = "Open Keys and plans"
 click = { name = "Open Keys and plans", role = "button" }
 until = [{ shows = { name = "Save key", role = "button" } }]
+evidence = [{ check = "Q965.01" }]
+
+[[journey.step]]
+do = "Type a key"
+fill = { field = { role = "edit", nth = 2 }, text = "sk-ant-api03-e2e-made-up-key" }
+only_the_picture = "A key field shows dots"
+
+[[journey.step]]
+do = "Save it"
+click = { name = "Save key", role = "button" }
+until = [{ hides = { name = "Save key", role = "button" } }]
+within = 20
+evidence = [{ check = "Q965.01" }]
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for “The probe that never came back”"
+type = "the probe that"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "the probe that" },
+    { shows = { name = "The probe that never came back", role = "text" } },
+]
+
+[[journey.step]]
+do = "Open it"
+press = "enter"
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look at the button again"
+hover = { starts = "Research again · ", pt = "Pesquisar de novo · ", role = "button" }
+only_the_picture = "The page rolls to it"
 evidence = [{ check = "Q965.01" }]

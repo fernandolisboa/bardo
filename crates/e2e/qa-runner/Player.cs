@@ -342,9 +342,9 @@ sealed class Player(Run run, Stage stage, string evidenceTo, string harnessTo)
         if (condition.Opened is { } opened)
         {
             var part = stage.Fill(opened);
-            var found = Win.Opened().FirstOrDefault(one => Win.Title(one).Contains(part) || Seen().Addresses(one).Any(address => address.Contains(part)));
-            if (found == IntPtr.Zero) return (false, $"no window that Windows opened shows “{part}”: {string.Join(", ", Win.Opened().Select(Win.Title))}");
-            Win.Beside(found, window);
+            var theirs = Win.Opened().FirstOrDefault(one => Win.Title(one).Contains(part) || Seen().Addresses(one).Any(address => address.Contains(part)));
+            if (theirs == IntPtr.Zero) return (false, $"no window that Windows opened shows “{part}”: {string.Join(", ", Win.Opened().Select(Win.Title))}");
+            Win.Beside(theirs, window);
             return (true, "");
         }
         var target = condition.Shows ?? condition.Hides ?? condition.Chosen ?? condition.Off ?? condition.Field!;

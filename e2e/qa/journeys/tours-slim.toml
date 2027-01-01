@@ -298,6 +298,184 @@ press = "escape"
 until = [{ hides = { name = "Back", pt = "Voltar", role = "button" } }]
 
 [[journey]]
+id = "slim-show-me"
+about = "Presses Show me on the pages of the Guide on Ideas, Research, Scenes and Clips"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “Ideas”"
+type = "Ideas"
+until = [{ field = { name = "Search or go to…", role = "edit" }, is = "Ideas" }]
+not_in = ["pt-BR"]
+
+[[journey.step]]
+do = "Write “Ideias”"
+type = "Ideias"
+until = [{ field = { name = "Search or go to…", role = "edit" }, is = "Ideias" }]
+only_in = ["pt-BR"]
+
+[[journey.step]]
+do = "Open Ideas"
+press = "enter"
+until = [
+    { hides = { name = "Search or go to…", role = "edit" } },
+    { shows = { name = "Details", role = "button", nth = 1 } },
+]
+
+[[journey.step]]
+do = "Open the Guide on Ideas"
+press = "f1"
+until = [{ shows = { name = "Search or ask", role = "edit" } }]
+
+[[journey.step]]
+do = "Go to the end of the page"
+wheel = { over = { role = "window", at = [0.75, 0.7] }, notches = -600 }
+only_the_picture = "The page rolls"
+
+[[journey.step]]
+do = "Press Show me on Ideas"
+click = { name = "Show me", role = "button" }
+until = [{ shows = { name = "Next", pt = "Próximo", role = "button" } }]
+within = 20
+evidence = [{ check = "Q876.03", look = true }]
+
+[[journey.step]]
+do = "Go to the next step"
+press = "right"
+only_the_picture = "The next step is lit"
+evidence = [{ check = "Q876.03", look = true }]
+
+[[journey.step]]
+do = "Close the tour"
+press = "escape"
+until = [{ hides = { name = "Next", pt = "Próximo", role = "button" } }]
+evidence = [{ check = "Q876.03", look = true }]
+
+[[journey.step]]
+do = "Open Research"
+click = { name = "Research", role = "tabitem", pt = "Pesquisa" }
+until = [{ shows = { name = "Research…", role = "button" } }]
+
+[[journey.step]]
+do = "Open the Guide on Research"
+press = "f1"
+until = [{ shows = { name = "Search or ask", role = "edit" } }]
+
+[[journey.step]]
+do = "Go to the end of the page"
+wheel = { over = { role = "window", at = [0.75, 0.7] }, notches = -600 }
+only_the_picture = "The page rolls"
+
+[[journey.step]]
+do = "Press Show me on Research"
+click = { name = "Show me", role = "button" }
+until = [{ shows = { name = "Next", pt = "Próximo", role = "button" } }]
+within = 20
+evidence = [{ check = "Q876.03", look = true }]
+
+[[journey.step]]
+do = "Go to the next step"
+press = "right"
+only_the_picture = "The next step is lit"
+evidence = [{ check = "Q876.03", look = true }]
+
+[[journey.step]]
+do = "Close the tour"
+press = "escape"
+until = [{ hides = { name = "Next", pt = "Próximo", role = "button" } }]
+evidence = [{ check = "Q876.03", look = true }]
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “The probe that never came back”"
+type = "The probe that never came back"
+until = [{ field = { name = "Search or go to…", role = "edit" }, is = "The probe that never came back" }]
+
+[[journey.step]]
+do = "Open The probe that never came back"
+press = "enter"
+until = [
+    { hides = { name = "Search or go to…", role = "edit" } },
+    { shows = { starts = "Scenes · ", pt = "Cenas · ", role = "tabitem" } },
+]
+
+[[journey.step]]
+do = "Open Scenes"
+click = { starts = "Scenes · ", pt = "Cenas · ", role = "tabitem" }
+until = [{ shows = { starts = "Review scene ", pt = "Revisar a cena ", role = "button" } }]
+
+[[journey.step]]
+do = "Open the Guide on Scenes"
+press = "f1"
+until = [{ shows = { name = "Search or ask", role = "edit" } }]
+
+[[journey.step]]
+do = "Go to the end of the page"
+wheel = { over = { role = "window", at = [0.75, 0.7] }, notches = -600 }
+only_the_picture = "The page rolls"
+
+[[journey.step]]
+do = "Press Show me on Scenes"
+click = { name = "Show me", role = "button" }
+until = [{ shows = { name = "Next", pt = "Próximo", role = "button" } }]
+within = 20
+evidence = [{ check = "Q876.03", look = true }]
+
+[[journey.step]]
+do = "Go to the next step"
+press = "right"
+only_the_picture = "The next step is lit"
+evidence = [{ check = "Q876.03", look = true }]
+
+[[journey.step]]
+do = "Close the tour"
+press = "escape"
+until = [{ hides = { name = "Next", pt = "Próximo", role = "button" } }]
+evidence = [{ check = "Q876.03", look = true }]
+
+[[journey.step]]
+do = "Open Clips"
+click = { starts = "Clips · ", pt = "Clipes · ", role = "tabitem" }
+until = [{ chosen = { starts = "Clips · ", pt = "Clipes · ", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open the Guide on Clips"
+press = "f1"
+until = [{ shows = { name = "Search or ask", role = "edit" } }]
+
+[[journey.step]]
+do = "Go to the end of the page"
+wheel = { over = { role = "window", at = [0.75, 0.7] }, notches = -600 }
+only_the_picture = "The page rolls"
+
+[[journey.step]]
+do = "Press Show me on Clips"
+click = { name = "Show me", role = "button" }
+until = [{ shows = { name = "Next", pt = "Próximo", role = "button" } }]
+within = 20
+evidence = [{ check = "Q876.03", look = true }]
+
+[[journey.step]]
+do = "Go to the next step"
+press = "right"
+only_the_picture = "The next step is lit"
+evidence = [{ check = "Q876.03", look = true }]
+
+[[journey.step]]
+do = "Close the tour"
+press = "escape"
+until = [{ hides = { name = "Next", pt = "Próximo", role = "button" } }]
+evidence = [{ check = "Q876.03", look = true }]
+
+[[journey]]
 id = "slim-at-800"
 about = "Takes the tour of Ideas in a window 800 wide"
 

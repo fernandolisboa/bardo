@@ -51,6 +51,72 @@ hover = { name = "Retention", role = "button" }
 until = [{ shows = { role = "tooltip" } }]
 evidence = [{ check = "S11.34", expect = [{ off = { name = "Retention", role = "button" } }] }]
 
+[[journey.step]]
+do = "Leave the editor"
+click = { name = "Videos", role = "button", nth = 1 }
+until = [{ hides = { name = "Undo", role = "button" } }]
+
+[[journey.step]]
+do = "Close Bardo"
+bardo = "close"
+
+[[journey.step]]
+do = "Give it a post of yesterday"
+harness = [
+    "change",
+    "INSERT INTO publication (id, project_id, network, profile_id, account_id, render_id, kind, post_id, url, posted_at, linked_at) SELECT lower(hex(randomblob(4)) || '-' || hex(randomblob(2)) || '-4' || substr(hex(randomblob(2)), 2) || '-8' || substr(hex(randomblob(2)), 2) || '-' || hex(randomblob(6))), v.id, a.network, a.profile_id, a.id, (SELECT render_id FROM publication LIMIT 1), 'manual', 'e2eProbe001', 'https://www.youtube.com/watch?v=e2eProbe001', (unixepoch() - 1 * 86400) * 1000, (unixepoch() - 1 * 86400) * 1000 FROM video_project v, network_account a WHERE v.title LIKE 'The probe%' AND a.network = 'youtube' AND a.handle = 'spacearchives'",
+]
+
+[[journey.step]]
+do = "Open Bardo"
+bardo = "open"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for “The probe that never came back”"
+type = "the probe that"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "the probe that" },
+    { shows = { name = "The probe that never came back", role = "text" } },
+]
+
+[[journey.step]]
+do = "Open it"
+press = "enter"
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Open Edit"
+click = { starts = "Edit · ", pt = "Edição · ", role = "tabitem" }
+until = [{ shows = { name = "Undo", role = "button" } }]
+
+[[journey.step]]
+do = "Point at Retention again"
+hover = { name = "Retention", role = "button" }
+until = [{ shows = { role = "tooltip" } }]
+evidence = [{ check = "S11.34", expect = [{ off = { name = "Retention", role = "button" } }] }]
+
+[[journey.step]]
+do = "Leave the editor"
+click = { name = "Videos", role = "button", nth = 1 }
+until = [{ hides = { name = "Undo", role = "button" } }]
+
+[[journey.step]]
+do = "Close Bardo"
+bardo = "close"
+
+[[journey.step]]
+do = "Take the post away"
+harness = ["change", "DELETE FROM publication WHERE post_id = 'e2eProbe001'"]
+
+[[journey.step]]
+do = "Open Bardo"
+bardo = "open"
+
 [[journey]]
 id = "post-and-curve"
 about = "Links the post of a Short, and sees where its viewers leave on Publish and on the timeline"
@@ -110,8 +176,20 @@ evidence = [{ check = "S12.780" }]
 
 [[journey.step]]
 do = "Show the sentences of the figures"
-wheel = { over = { name = "More in the guide", role = "button", nth = 1 }, notches = -60 }
+wheel = { over = { name = "More in the guide", role = "button", nth = 1 }, notches = -3 }
 only_the_picture = "The sentences roll inside the menu"
+evidence = [{ check = "S12.780" }]
+
+[[journey.step]]
+do = "Show the sentences that come next"
+wheel = { over = { role = "window", at = [0.87, 0.27] }, notches = -4 }
+only_the_picture = "They roll inside the menu"
+evidence = [{ check = "S12.780" }]
+
+[[journey.step]]
+do = "Show the last of them"
+wheel = { over = { role = "window", at = [0.87, 0.27] }, notches = -60 }
+only_the_picture = "They roll to the end"
 evidence = [{ check = "S12.780" }]
 
 [[journey.step]]

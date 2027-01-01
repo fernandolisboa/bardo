@@ -53,7 +53,7 @@ evidence = [
 do = "Open the kinds"
 click = { name = "All kinds", role = "button" }
 until = [{ shows = { name = "Person", role = "menuitem" } }]
-evidence = [{ check = "Q868.03", look = true }, { check = "S12.568", look = true }]
+evidence = [{ check = "Q779.04", look = true }, { check = "Q868.03", look = true }, { check = "S12.568", look = true }]
 
 [[journey.step]]
 do = "Show only persons"
@@ -134,6 +134,12 @@ do = "Open the menu of entry 1"
 click = { name = "More actions", role = "button", nth = 2 }
 until = [{ shows = { name = "Delete", role = "menuitem" } }]
 evidence = [{ check = "S12.570", look = true }, { check = "S12.450", look = true }]
+
+[[journey.step]]
+do = "Go down in it by the keyboard"
+press = "down"
+only_the_picture = "A row of the menu is lit"
+evidence = [{ check = "S12.570" }]
 
 [[journey.step]]
 do = "Edit it"

@@ -102,6 +102,7 @@ only_the_picture = "The page rolls"
 evidence = [
     { check = "S7.237" },
     { check = "S7.238" },
+    { check = "S12.567" },
     { check = "S12.783" },
     { check = "S12.970" },
     { check = "S12.972" },

@@ -30,6 +30,7 @@ click = { starts = "Dossier · ", pt = "Dossiê · ", role = "tabitem" }
 until = [{ chosen = { starts = "Dossier · ", pt = "Dossiê · ", role = "tabitem" } }]
 evidence = [
     { check = "S12.444", look = true },
+    { check = "S12.445", look = true },
     { check = "S12.565", look = true },
     { check = "S12.455", look = true },
     { check = "S12.566", look = true },
@@ -108,6 +109,58 @@ do = "Untick Fiction"
 click = { name = "Fiction", role = "checkbox" }
 until = [{ hides = { name = "What the story should be (optional)", role = "edit" } }]
 evidence = [{ check = "S12.487" }]
+
+[[journey]]
+id = "dossier-optional"
+about = "The stages of a narrated video with no dossier, and of an ad"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for “O navio que sumiu duas vezes”"
+type = "o navio que"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "o navio que" },
+    { shows = { name = "O navio que sumiu duas vezes", role = "text" } },
+]
+
+[[journey.step]]
+do = "Open it"
+press = "enter"
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look at the stages of the video"
+hover = { name = "Help", pt = "Ajuda", role = "button" }
+only_the_picture = "The pointer lights a button, and the page has settled"
+evidence = [{ check = "S12.444" }]
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for “The lamp that makes your desk a set”"
+type = "the lamp that"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "the lamp that" },
+    { shows = { name = "The lamp that makes your desk a set", role = "text" } },
+]
+
+[[journey.step]]
+do = "Open it"
+press = "enter"
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look at the stages of the ad"
+hover = { name = "Help", pt = "Ajuda", role = "button" }
+only_the_picture = "The pointer lights a button, and the page has settled"
+evidence = [{ check = "S12.444" }]
 
 [[journey]]
 id = "dossier-entry"

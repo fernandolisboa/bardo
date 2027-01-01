@@ -381,7 +381,10 @@ do = "Start the tour of the screen"
 press = "shift+f1"
 until = [{ shows = { name = "Next", pt = "Próximo", role = "button" } }]
 within = 20
-evidence = [{ check = "S12.50", look = true, expect = [{ shows = { name = "Next", pt = "Próximo", role = "button" } }] }]
+evidence = [
+    { check = "S12.50", look = true, expect = [{ shows = { name = "Next", pt = "Próximo", role = "button" } }] },
+    { check = "S12.39", look = true, expect = [{ shows = { name = "Next", pt = "Próximo", role = "button" } }] },
+]
 
 [[journey.step]]
 do = "Go on: “One account per network”"

@@ -7,21 +7,39 @@ id = "tour-networks"
 about = "The tour of Settings › Networks"
 
 [[journey.step]]
-do = "Open Settings"
-click = { name = "Settings", role = "tabitem" }
-until = [{ shows = { name = "Keys and plans", role = "listitem" } }]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “Networks”"
+type = "Networks"
+until = [{ field = { name = "Search or go to…", role = "edit" }, is = "Networks" }]
+not_in = ["pt-BR"]
+
+[[journey.step]]
+do = "Write “Redes”"
+type = "Redes"
+until = [{ field = { name = "Search or go to…", role = "edit" }, is = "Redes" }]
+only_in = ["pt-BR"]
 
 [[journey.step]]
 do = "Open Networks"
-click = { name = "Networks", role = "listitem" }
-until = [{ chosen = { name = "Networks", role = "listitem" } }]
+press = "enter"
+until = [
+    { hides = { name = "Search or go to…", role = "edit" } },
+    { shows = { name = "OAuth 2.0 Client ID", role = "edit" } },
+]
 
 [[journey.step]]
 do = "Start the tour of the screen"
 press = "shift+f1"
 until = [{ shows = { name = "Next", pt = "Próximo", role = "button" } }]
 within = 20
-evidence = [{ check = "S12.50", look = true, expect = [{ shows = { name = "Next", pt = "Próximo", role = "button" } }] }]
+evidence = [
+    { check = "S12.50", look = true, expect = [{ shows = { name = "Next", pt = "Próximo", role = "button" } }] },
+    { check = "S12.39", look = true, expect = [{ shows = { name = "Next", pt = "Próximo", role = "button" } }] },
+]
 
 [[journey.step]]
 do = "Go on: “Your own apps”"
@@ -116,9 +134,26 @@ press = "escape"
 until = [{ hides = { name = "Back", pt = "Voltar", role = "button" } }]
 
 [[journey.step]]
-do = "Open Appearance"
-click = { name = "Appearance", role = "listitem" }
-until = [{ chosen = { name = "Appearance", role = "listitem" } }]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “Settings appearance”"
+type = "Settings appearance"
+until = [{ field = { name = "Search or go to…", role = "edit" }, is = "Settings appearance" }]
+not_in = ["pt-BR"]
+
+[[journey.step]]
+do = "Write “Configurações aparência”"
+type = "Configurações aparência"
+until = [{ field = { name = "Search or go to…", role = "edit" }, is = "Configurações aparência" }]
+only_in = ["pt-BR"]
+
+[[journey.step]]
+do = "Open Settings appearance"
+press = "enter"
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
 
 [[journey.step]]
 do = "Start the tour of the screen"
@@ -167,14 +202,29 @@ id = "tour-metrics-publishing"
 about = "The tours of Metrics and of Publishing"
 
 [[journey.step]]
-do = "Open Settings"
-click = { name = "Settings", role = "tabitem" }
-until = [{ shows = { name = "Keys and plans", role = "listitem" } }]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
 
 [[journey.step]]
-do = "Open Metrics"
-click = { name = "Metrics", role = "listitem" }
-until = [{ chosen = { name = "Metrics", role = "listitem" } }]
+do = "Write “Settings metrics”"
+type = "Settings metrics"
+until = [{ field = { name = "Search or go to…", role = "edit" }, is = "Settings metrics" }]
+not_in = ["pt-BR"]
+
+[[journey.step]]
+do = "Write “Configurações métricas”"
+type = "Configurações métricas"
+until = [{ field = { name = "Search or go to…", role = "edit" }, is = "Configurações métricas" }]
+only_in = ["pt-BR"]
+
+[[journey.step]]
+do = "Open Settings metrics"
+press = "enter"
+until = [
+    { hides = { name = "Search or go to…", role = "edit" } },
+    { shows = { name = "Sync on start", role = "combobox" } },
+]
 
 [[journey.step]]
 do = "Start the tour of the screen"
@@ -201,16 +251,39 @@ press = "escape"
 until = [{ hides = { name = "Back", pt = "Voltar", role = "button" } }]
 
 [[journey.step]]
-do = "Open Publishing"
-click = { name = "Publishing", role = "listitem" }
-until = [{ chosen = { name = "Publishing", role = "listitem" } }]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “Settings publishing”"
+type = "Settings publishing"
+until = [{ field = { name = "Search or go to…", role = "edit" }, is = "Settings publishing" }]
+not_in = ["pt-BR"]
+
+[[journey.step]]
+do = "Write “Configurações publicação”"
+type = "Configurações publicação"
+until = [{ field = { name = "Search or go to…", role = "edit" }, is = "Configurações publicação" }]
+only_in = ["pt-BR"]
+
+[[journey.step]]
+do = "Open Settings publishing"
+press = "enter"
+until = [
+    { hides = { name = "Search or go to…", role = "edit" } },
+    { hides = { name = "Sync on start", role = "combobox" } },
+]
 
 [[journey.step]]
 do = "Start the tour of the screen"
 press = "shift+f1"
 until = [{ shows = { name = "Next", pt = "Próximo", role = "button" } }]
 within = 20
-evidence = [{ check = "S12.50", look = true, expect = [{ shows = { name = "Next", pt = "Próximo", role = "button" } }] }]
+evidence = [
+    { check = "S12.50", look = true, expect = [{ shows = { name = "Next", pt = "Próximo", role = "button" } }] },
+    { check = "S12.39", look = true, expect = [{ shows = { name = "Next", pt = "Próximo", role = "button" } }] },
+]
 
 [[journey.step]]
 do = "Go on: “Publish while Bardo is closed”"

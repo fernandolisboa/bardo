@@ -62,5 +62,13 @@ evidence = [{ check = "Q512.03" }]
 [[journey.step]]
 do = "Mark it seen"
 click = { name = "Mark seen", role = "menuitem" }
-until = [{ query = "SELECT count(*) FROM unseen WHERE kind = 'found_media' AND seen_at IS NULL", is = "0" }]
+until = [
+    { query = "SELECT count(*) FROM unseen WHERE kind = 'found_media' AND seen_at IS NULL", is = "0" },
+    { shows = { name = "Unseen: 1", role = "button" } },
+]
+
+[[journey.step]]
+do = "Look at the card, seen"
+hover = { name = "Help", pt = "Ajuda", role = "button" }
+only_the_picture = "The pointer lights a button, and the page has settled"
 evidence = [{ check = "Q512.03" }]

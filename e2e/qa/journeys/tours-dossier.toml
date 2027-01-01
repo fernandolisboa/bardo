@@ -89,6 +89,12 @@ press = "right"
 until = [{ hides = { name = "Back", pt = "Voltar", role = "button" } }]
 
 [[journey.step]]
+do = "Look at what it offers"
+hover = { name = "Tour this stage", role = "button" }
+only_the_picture = "The pointer lights the button"
+evidence = [{ check = "S12.466" }]
+
+[[journey.step]]
 do = "Open the help of the stage"
 click = { name = "Tour this stage", role = "button" }
 until = [{ shows = { name = "User guide", role = "button" } }]
@@ -211,6 +217,32 @@ do = "Open the help of the stage"
 click = { name = "Tour this screen", role = "button" }
 until = [{ shows = { name = "User guide", role = "button" } }]
 evidence = [{ check = "S12.574" }, { check = "S12.553" }]
+
+[[journey]]
+id = "guide-of-the-banks"
+about = "The pages of the Guide on the media banks and on the review of the candidates"
+
+[[journey.step]]
+do = "Open the Guide"
+press = "f1"
+until = [{ shows = { name = "Search or ask", role = "edit" } }]
+
+[[journey.step]]
+do = "Open Media banks"
+click = { name = "Media banks", role = "listitem" }
+until = [{ chosen = { name = "Media banks", role = "listitem" } }]
+evidence = [{ check = "S12.525" }]
+
+[[journey.step]]
+do = "Open Dossier"
+click = { name = "Dossier", role = "listitem" }
+until = [{ chosen = { name = "Dossier", role = "listitem" } }]
+
+[[journey.step]]
+do = "Go to Reviewing the candidates"
+click = { name = "Reviewing the candidates", role = "button" }
+only_the_picture = "The page rolls to it"
+evidence = [{ check = "S12.534" }]
 
 [[journey]]
 id = "tour-script-checks"

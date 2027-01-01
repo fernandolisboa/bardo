@@ -124,3 +124,9 @@ do = "Wait for the end"
 until = [{ query = "SELECT state FROM job WHERE kind = 'media_search' ORDER BY rowid DESC LIMIT 1", is = "done" }]
 within = 60
 evidence = [{ check = "S12.518" }, { check = "S12.521" }]
+
+[[journey.step]]
+do = "Look at what the last search added"
+hover = { name = "Help", pt = "Ajuda", role = "button" }
+only_the_picture = "The pointer lights a button, and the page has settled"
+evidence = [{ check = "S12.517" }, { check = "S12.518" }, { check = "S12.521" }]

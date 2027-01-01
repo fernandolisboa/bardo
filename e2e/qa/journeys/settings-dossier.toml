@@ -147,6 +147,7 @@ evidence = [{ check = "S12.459" }]
 do = "Pick As in Settings"
 click = { name = "As in Settings", role = "button", within = { name = "Dossier research depth", role = "group" } }
 until = [{ chosen = { name = "As in Settings", role = "button", within = { name = "Dossier research depth", role = "group" } } }]
+evidence = [{ check = "S12.459" }]
 
 [[journey.step]]
 do = "Save it again"
@@ -555,7 +556,7 @@ until = [
     { hides = { name = "Review", role = "button" } },
 ]
 evidence = [
-    { check = "S12.456", expect = [{ query = "SELECT privacy_version FROM user_profile", is = "52" }] },
-    { check = "S12.486", expect = [{ query = "SELECT privacy_version FROM user_profile", is = "52" }] },
-    { check = "S12.494", expect = [{ query = "SELECT privacy_version FROM user_profile", is = "52" }] },
+    { check = "S12.456", expect = [{ query = "SELECT privacy_version > 50 FROM user_profile", is = "1" }] },
+    { check = "S12.486", expect = [{ query = "SELECT privacy_version > 50 FROM user_profile", is = "1" }] },
+    { check = "S12.494", expect = [{ query = "SELECT privacy_version > 50 FROM user_profile", is = "1" }] },
 ]

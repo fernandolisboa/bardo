@@ -70,7 +70,7 @@ evidence = [{ check = "Q868.01", look = true }]
 
 [[journey.step]]
 do = "Show who"
-hover = { name = "Captain Vega", role = "button" }
+hover = { name = "Open Captain Vega in the World", pt = "Abrir Captain Vega no Mundo", role = "button" }
 only_the_picture = "The page rolls to it where it was not on screen"
 evidence = [{ check = "Q868.01", look = true }]
 
@@ -94,6 +94,11 @@ do = "Show the presets"
 hover = { name = "Default (1080p)", role = "button" }
 only_the_picture = "The page rolls to it where it was not on screen"
 evidence = [{ check = "Q868.01", look = true }]
+
+[[journey.step]]
+do = "Look at the stage"
+hover = { name = "Help", pt = "Ajuda", role = "button" }
+only_the_picture = "The pointer lights a button, and the page has settled"
 
 [[journey.step]]
 do = "Open the search"
@@ -199,6 +204,6 @@ evidence = [{ check = "Q868.01", look = true }]
 
 [[journey.step]]
 do = "Show the looks of the text"
-hover = { name = "Bold: white, black outline", role = "button" }
+hover = { name = "Yellow: yellow, black outline", role = "button" }
 only_the_picture = "The page rolls to it where it was not on screen"
 evidence = [{ check = "Q868.01", look = true }]

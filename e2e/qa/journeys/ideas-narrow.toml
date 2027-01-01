@@ -182,14 +182,36 @@ until = [{ hides = { name = "Close the details", role = "button" } }]
 evidence = [{ check = "Q876.02" }]
 
 [[journey.step]]
+do = "Click on a scene"
+click = { starts = "2 · ", pt = "2 · ", role = "listitem" }
+until = [{ shows = { name = "Close the details", role = "button" } }]
+evidence = [{ check = "Q876.02" }]
+
+[[journey.step]]
+do = "Put its details away"
+press = "escape"
+until = [{ hides = { name = "Close the details", role = "button" } }]
+
+[[journey.step]]
+do = "Go to the next scene by the arrow"
+press = "down"
+until = [{ shows = { name = "Close the details", role = "button" } }]
+evidence = [{ check = "Q876.02" }]
+
+[[journey.step]]
+do = "Put them away again"
+press = "escape"
+until = [{ hides = { name = "Close the details", role = "button" } }]
+
+[[journey.step]]
 do = "Open Clips"
 click = { starts = "Clips · ", pt = "Clipes · ", role = "tabitem" }
 until = [{ chosen = { starts = "Clips · ", pt = "Clipes · ", role = "tabitem" } }]
-evidence = [{ check = "Q876.01", look = true, expect = [{ shows = { starts = "Review scene ", pt = "Revisar a cena ", role = "button" } }] }]
+evidence = [{ check = "Q876.01", look = true, expect = [{ shows = { name = "Scene details", role = "button" } }] }]
 
 [[journey.step]]
 do = "Open the side panel"
-click = { starts = "Review scene ", pt = "Revisar a cena ", role = "button" }
+click = { name = "Scene details", role = "button" }
 until = [{ shows = { name = "Close the details", role = "button" } }]
 evidence = [{ check = "Q876.02", look = true }]
 
@@ -201,7 +223,7 @@ evidence = [{ check = "Q876.02" }]
 
 [[journey.step]]
 do = "Open it again"
-click = { starts = "Review scene ", pt = "Revisar a cena ", role = "button" }
+click = { name = "Scene details", role = "button" }
 until = [{ shows = { name = "Close the details", role = "button" } }]
 
 [[journey.step]]
@@ -209,6 +231,28 @@ do = "Put it away with Esc"
 press = "escape"
 until = [{ hides = { name = "Close the details", role = "button" } }]
 evidence = [{ check = "Q876.02" }]
+
+[[journey.step]]
+do = "Click on a scene"
+click = { starts = "2 · ", pt = "2 · ", role = "listitem" }
+until = [{ shows = { name = "Close the details", role = "button" } }]
+evidence = [{ check = "Q876.02" }]
+
+[[journey.step]]
+do = "Put its details away"
+press = "escape"
+until = [{ hides = { name = "Close the details", role = "button" } }]
+
+[[journey.step]]
+do = "Go to the next scene by the arrow"
+press = "down"
+until = [{ shows = { name = "Close the details", role = "button" } }]
+evidence = [{ check = "Q876.02" }]
+
+[[journey.step]]
+do = "Put them away again"
+press = "escape"
+until = [{ hides = { name = "Close the details", role = "button" } }]
 
 [[journey]]
 id = "panel-and-width"
@@ -266,4 +310,40 @@ evidence = [{ check = "Q876.01" }]
 do = "Open Research"
 click = { name = "Research", role = "tabitem", pt = "Pesquisa" }
 until = [{ shows = { name = "Research…", role = "button" } }]
+evidence = [{ check = "Q876.01" }]
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “The probe that never came back”"
+type = "The probe that never came back"
+until = [{ field = { name = "Search or go to…", role = "edit" }, is = "The probe that never came back" }]
+
+[[journey.step]]
+do = "Open The probe that never came back"
+press = "enter"
+until = [
+    { hides = { name = "Search or go to…", role = "edit" } },
+    { shows = { starts = "Scenes · ", pt = "Cenas · ", role = "tabitem" } },
+]
+
+[[journey.step]]
+do = "Open Scenes"
+click = { starts = "Scenes · ", pt = "Cenas · ", role = "tabitem" }
+until = [
+    { chosen = { starts = "Scenes · ", pt = "Cenas · ", role = "tabitem" } },
+    { shows = { starts = "Review scene ", pt = "Revisar a cena ", role = "button" } },
+]
+evidence = [{ check = "Q876.01" }]
+
+[[journey.step]]
+do = "Open Clips"
+click = { starts = "Clips · ", pt = "Clipes · ", role = "tabitem" }
+until = [
+    { chosen = { starts = "Clips · ", pt = "Clipes · ", role = "tabitem" } },
+    { shows = { name = "Scene details", role = "button" } },
+]
 evidence = [{ check = "Q876.01" }]

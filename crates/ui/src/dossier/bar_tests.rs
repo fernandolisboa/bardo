@@ -236,10 +236,13 @@ fn that_the_dossier_is_busy_is_no_longer_said_once_it_is_not(cx: &mut TestAppCon
     panel(&mut screen).update(screen.cx, |panel, cx| {
         // A change was refused while a run, now over, was at work.
         panel.notice = Some(Notice::Error(Text::DossierBusy));
+        panel.refused = Some(Text::DossierBusy);
+        panel.bible_refused = Some(Text::DossierBusy);
         panel.revision = panel.revision.wrapping_sub(1);
         panel.seen = (Vec::new(), true, None);
         panel.poll(cx);
         assert!(panel.notice.is_none());
+        assert!(panel.refused.is_none() && panel.bible_refused.is_none());
     });
 }
 
@@ -254,10 +257,25 @@ fn a_research_that_cannot_start_says_why_beside_its_button(cx: &mut TestAppConte
     // out of sight.
     screen.cx.update(|window, cx| {
         panel.update(cx, |panel, cx| {
+            panel.tab = DossierTab::Research;
+            panel.set_mark(Mark::Fiction, true, window, cx);
             panel.research(BudgetConsent::Confirmed, window, cx);
             assert!(panel.refused.is_some() && panel.notice.is_none());
             panel.write_bible(BudgetConsent::Confirmed, window, cx);
             assert!(panel.bible_refused.is_some() && panel.notice.is_none());
+            cx.notify();
+        })
+    });
+    screen.cx.run_until_parked();
+    for said in ["dossier-research-refused", "dossier-bible-refused"] {
+        assert!(screen.cx.debug_bounds(said).is_some(), "{said}");
+    }
+    // Back from Settings, where the key may have been saved.
+    screen.cx.update(|window, cx| {
+        panel.update(cx, |panel, cx| {
+            let video = panel.video;
+            panel.show(video, window, cx);
+            assert!(panel.refused.is_none() && panel.bible_refused.is_none());
         })
     });
 }
@@ -273,8 +291,17 @@ fn a_question_refused_says_why_in_its_card(cx: &mut TestAppContext) {
     // of sight.
     screen.cx.update(|window, cx| {
         panel.update(cx, |panel, cx| {
+            panel.tab = DossierTab::Research;
             panel.add_question(window, cx);
             assert!(panel.question_refused.is_some() && panel.notice.is_none());
+            cx.notify();
+        })
+    });
+    screen.cx.run_until_parked();
+    let said = "dossier-question-refused";
+    assert!(screen.cx.debug_bounds(said).is_some());
+    screen.cx.update(|window, cx| {
+        panel.update(cx, |panel, cx| {
             panel.new_question.update(cx, |input, cx| {
                 input.set_value("Who kept the tapes?", window, cx)
             });

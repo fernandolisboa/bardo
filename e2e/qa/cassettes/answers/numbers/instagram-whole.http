@@ -1,0 +1,88 @@
+HTTP/2 200
+content-type: application/json; charset=utf-8
+
+{
+ "data": [
+  {
+   "name": "views",
+   "period": "lifetime",
+   "values": [
+    {
+     "value": 18340
+    }
+   ]
+  },
+  {
+   "name": "reach",
+   "period": "lifetime",
+   "values": [
+    {
+     "value": 15120
+    }
+   ]
+  },
+  {
+   "name": "likes",
+   "period": "lifetime",
+   "values": [
+    {
+     "value": 1204
+    }
+   ]
+  },
+  {
+   "name": "comments",
+   "period": "lifetime",
+   "values": [
+    {
+     "value": 61
+    }
+   ]
+  },
+  {
+   "name": "shares",
+   "period": "lifetime",
+   "values": [
+    {
+     "value": 97
+    }
+   ]
+  },
+  {
+   "name": "saved",
+   "period": "lifetime",
+   "values": [
+    {
+     "value": 143
+    }
+   ]
+  },
+  {
+   "name": "total_interactions",
+   "period": "lifetime",
+   "values": [
+    {
+     "value": 1505
+    }
+   ]
+  },
+  {
+   "name": "ig_reels_avg_watch_time",
+   "period": "lifetime",
+   "values": [
+    {
+     "value": 9180
+    }
+   ]
+  },
+  {
+   "name": "ig_reels_video_view_total_time",
+   "period": "lifetime",
+   "values": [
+    {
+     "value": 168361200
+    }
+   ]
+  }
+ ]
+}

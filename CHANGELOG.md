@@ -1735,6 +1735,14 @@ with the same issue numbers; `cargo test -p xtask` checks that the two match.
 - **Ctrl+K opens the row lit for what you typed** (#534): with the pointer
   left where a row of the results came to be, Enter opened that row in
   place of the first.
+- **A provider that stops for its quota is not taken for YouTube** (#534):
+  the reason of a stopped job spoke of YouTube's daily quota whoever the
+  provider was. It now says to check its plan and credit, or to retry later.
+- **The dossier's tour opens the tab of each step** (#534): with the
+  entries on screen, the steps about the marks and the research lit the
+  whole page. What was said on a tab also goes when you open another, and
+  *Facts and fiction together* is no longer as wide as the card.
+- **Performance says all posts are synced only after a sync** (#534).
 - **A missing key is asked for only where it is missing** (#534): after
   Scenes asked for the key that plans them, the other stages of the video
   went on asking for it. And with OpenAI writing, Bardo now says "Save your

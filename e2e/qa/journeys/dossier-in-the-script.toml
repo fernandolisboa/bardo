@@ -247,4 +247,9 @@ do = "Write the ad"
 click = { starts = "Generate script · ", pt = "Gerar roteiro · ", role = "button" }
 until = [{ shows = { name = "Script", role = "edit" } }]
 within = 60
+
+[[journey.step]]
+do = "Look at the checks of the ad"
+hover = { name = "Help", pt = "Ajuda", role = "button" }
+only_the_picture = "The pointer lights a button, and the page has settled"
 evidence = [{ check = "S12.495" }]

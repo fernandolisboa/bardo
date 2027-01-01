@@ -43,6 +43,12 @@ only_the_picture = "A line names the key"
 evidence = [{ check = "S12.461", expect = [{ query = "SELECT count(*) FROM job WHERE kind = 'dossier_research' AND state <> 'done'", is = "0" }] }]
 
 [[journey.step]]
+do = "Show what it says"
+wheel = { over = { starts = "Research again · ", pt = "Pesquisar de novo · ", role = "button" }, notches = -3 }
+only_the_picture = "The page rolls"
+evidence = [{ check = "S12.461" }, { check = "Q965.01" }]
+
+[[journey.step]]
 do = "Open the Media tab"
 click = { name = "Media", role = "button" }
 until = [{ chosen = { name = "Media", role = "button" } }]

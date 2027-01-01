@@ -75,7 +75,7 @@ ranking("jev-ideas-one-mute", "JEV ranking of ten ideas, the third with no first
 ranking("jev-ideas-few", "JEV ranking of one or two ideas", LEVELS, "{ present = false }")
 
 # The posts of Space Archives. YouTube's are the showcase's four and the
-# Short a journey renders and posts; the other networks' are the ones
+# Short and the regular video a journey links; the other networks' are the ones
 # `performance` journeys start from.
 
 PUBLISH = "crates/publish/tests/fixtures"
@@ -85,6 +85,7 @@ POSTS = {
     "e2eArchive2": ("2026-12-17T14:00:00Z", {"viewCount": "13950", "likeCount": "1204", "commentCount": "131"}),
     # No date, so that its post keeps the one its journey gives it.
     "e2eArchive3": (None, {"viewCount": "2890", "likeCount": "188"}),
+    "e2eArchive4": ("2026-11-30T14:00:00Z", {"viewCount": "31400", "likeCount": "2050", "commentCount": "164"}),
     "e2eProbe001": ("2026-12-10T14:00:00Z", {"viewCount": "48210", "likeCount": "3120", "commentCount": "207"}),
 }
 
@@ -118,6 +119,13 @@ market("youtube-market-long", "videos of 4 to 20 minutes", "medium", "search-spa
 cassette("youtube-own-channel", "YouTube tells whose channel an account is", NETWORK, step(
     "GET", "www.googleapis.com", "/youtube/v3/channels", f"{PUBLISH}/google-oauth/channels-mine.http", query='{ mine = "true" }'))
 
+cassette("youtube-same-channel", "YouTube answers a check of the account: the channel that signed in", NETWORK, step(
+    "GET", "www.googleapis.com", "/youtube/v3/channels",
+    answer("youtube-same-channel", {"items": [{"id": "UCe2eArchives", "snippet": {"title": "spacearchives"}}]}), query='{ mine = "true" }'))
+
+cassette("youtube-money-refused", "YouTube Analytics refuses the money metrics: a channel outside the Partner Program", NETWORK, step(
+    "GET", "youtubeanalytics.googleapis.com", "/v2/reports", f"{PUBLISH}/youtube-analytics/money-forbidden.http", query='{ metrics = { contains = "estimatedRevenue" } }'))
+
 cassette("youtube-video-new", "YouTube Analytics has nothing yet of the newest post", NETWORK, step(
     "GET", "youtubeanalytics.googleapis.com", "/v2/reports", f"{PUBLISH}/youtube-analytics/video-empty.http", query='{ filters = "video==e2eArchive3" }'))
 
@@ -126,9 +134,10 @@ MEDIA = {
     "few": ("17900000000000102", "reel", "DXarchive02"),
     "new": ("17900000000000103", "reel", "DXarchive03"),
     "feed": ("17900000000000105", "p", "DXarchive05"),
+    "whole": ("17900000000000106", "reel", "DXarchive06"),
 }
 GRAPH = "graph.facebook.com"
-cassette("instagram-listing", "Instagram listing of an account's media: three Reels and a feed post", NETWORK, step(
+cassette("instagram-listing", "Instagram listing of an account's media: four Reels and a feed post", NETWORK, step(
     "GET", GRAPH, "/v25.0/{user}/media", answer("instagram-listing", {"data": [
         {"id": number, "permalink": f"https://www.instagram.com/{kind}/{code}/", "shortcode": code, "timestamp": "2026-12-20T21:10:00+0000"}
         for number, kind, code in MEDIA.values()]})))
@@ -146,6 +155,8 @@ def insights(name, call, number, *files):
 
 insights("instagram-reel", "Instagram insights of a Reel, its reach left out", MEDIA["numbered"][0],
          answer("instagram-reel", reel(48210, None, 2310, 92, 181, 106, 2689, 7342, 353957820)))
+insights("instagram-whole", "Instagram insights of a Reel with every number", MEDIA["whole"][0],
+         answer("instagram-whole", reel(18340, 15120, 1204, 61, 97, 143, 1505, 9180, 168361200)))
 insights("instagram-few-viewers", "Instagram insights refused: not enough viewers", MEDIA["few"][0],
          f"{PUBLISH}/instagram-insights/not-enough-viewers.http")
 insights("instagram-new", "Instagram insights of a Reel under two days old: none yet", MEDIA["new"][0],
@@ -159,6 +170,8 @@ cassette("tiktok-posts", "TikTok numbers of an account's two posts, one of them 
     "data": {"videos": [{"id": "7301234567890123456", "create_time": 1797000000, "view_count": 125400, "like_count": 9810,
                          "comment_count": 312, "share_count": 88}], "cursor": 0, "has_more": False},
     "error": {"code": "ok", "message": "", "log_id": "20261220070000FIXTURE0001"}})))
+cassette("tiktok-gone", "TikTok leaves out a post made private", NETWORK, step(*TIKTOK, answer("tiktok-gone", {
+    "data": {"videos": [], "cursor": 0, "has_more": False}, "error": {"code": "ok", "message": "", "log_id": "20261220070000FIXTURE0002"}})))
 cassette("tiktok-no-scope", "TikTok refuses the numbers: the permission was taken back", NETWORK,
          step(*TIKTOK, f"{PUBLISH}/tiktok-video-query/scope-not-authorized.http"))
 

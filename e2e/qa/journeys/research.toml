@@ -32,6 +32,33 @@ only_the_picture = "The hint shows under the field"
 evidence = [{ check = "S12.746" }]
 
 [[journey.step]]
+do = "Follow the link of the hint"
+click = { name = "More in the guide", role = "hyperlink" }
+until = [{ shows = { name = "Search or ask", role = "edit" } }]
+evidence = [{ check = "S12.746" }]
+
+[[journey.step]]
+do = "Open Ideas"
+click = { name = "Ideas", role = "tabitem" }
+until = [{ shows = { name = "Niche", role = "combobox" } }]
+
+[[journey.step]]
+do = "Open Research"
+click = { name = "Research", role = "tabitem", pt = "Pesquisa" }
+until = [{ shows = { name = "Run research", role = "button" } }]
+
+[[journey.step]]
+do = "Click into the niches again"
+click = { name = "Niches or keywords", role = "edit" }
+only_the_picture = "The hint shows"
+
+[[journey.step]]
+do = "Click elsewhere"
+click = { role = "window", at = [0.3, 0.18] }
+only_the_picture = "The hint goes"
+evidence = [{ check = "S12.746" }]
+
+[[journey.step]]
 do = "Type one more niche"
 fill = { field = { name = "Niches or keywords", role = "edit" }, text = "space history\nlost missions\ncold war science\nrocket failures\ndeep sea creatures" }
 until = [{ shows = { name = "Refresh all (5 searches)", pt = "Atualizar tudo (5 buscas)", role = "button" } }]

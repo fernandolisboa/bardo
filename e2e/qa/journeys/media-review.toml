@@ -92,6 +92,12 @@ click = { name = "Jobs", role = "tabitem" }
 until = [{ hides = { name = "Project", role = "combobox" } }]
 
 [[journey.step]]
+do = "Show the cards whose picture shows an entry"
+wheel = { over = { name = "Search the banks", role = "button" }, notches = -5 }
+only_the_picture = "The page rolls"
+evidence = [{ check = "S12.528" }]
+
+[[journey.step]]
 do = "Show the first cards"
 wheel = { over = { name = "Search the banks", role = "button" }, notches = -14 }
 only_the_picture = "The page rolls"

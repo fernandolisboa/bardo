@@ -22,7 +22,7 @@ until = [{ shows = { name = "Niche", role = "combobox" } }]
 do = "Approve one and open the form"
 click = { name = "Approve and run ahead…", role = "button", within = { name = "The last message from Mars 3", role = "group" } }
 until = [{ shows = { name = "Start", role = "button", pt = "Começar" } }]
-evidence = [{ check = "Q511.01", expect = [{ query = "SELECT count(*) FROM job WHERE kind = 'script'", is = "0" }] }]
+evidence = [{ check = "Q511.01", expect = [{ query = "SELECT count(*) FROM job WHERE kind = 'script_generation'", is = "0" }] }]
 
 [[journey.step]]
 do = "Close it by its ×"

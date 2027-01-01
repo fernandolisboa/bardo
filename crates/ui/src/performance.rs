@@ -336,7 +336,8 @@ impl PerformanceScreen {
             view.posts.len().to_string(),
         );
         // The count of synced posts, unless it would repeat the figure.
-        posts.beside = Some(
+        // Nothing was before the first sync.
+        posts.beside = view.status.last_checked.is_some().then(|| {
             if !view.posts.is_empty() && view.status.tracked == view.posts.len() {
                 tr(bardo, Text::PerformanceTrackedAll)
             } else {
@@ -348,8 +349,8 @@ impl PerformanceScreen {
                     ),
                     &[("n", &view.status.tracked.to_string())],
                 ))
-            },
-        );
+            }
+        });
         // With the owner's numbers, they lead; likes and comments stay on
         // each post.
         if let Some(owner) = totals.owner {

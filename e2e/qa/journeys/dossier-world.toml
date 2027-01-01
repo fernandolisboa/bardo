@@ -149,7 +149,7 @@ evidence = [{ check = "S12.490" }]
 
 [[journey.step]]
 do = "Show its places"
-wheel = { over = { name = "Instruction for this video", role = "edit", nth = 1 }, notches = -20 }
+wheel = { over = { name = "Instruction for this video", role = "edit", nth = 1 }, notches = -4 }
 only_the_picture = "The card rolls"
 evidence = [{ check = "S12.490" }]
 

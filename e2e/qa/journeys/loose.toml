@@ -63,13 +63,13 @@ until = [{ field = { name = "Angle", role = "edit" }, is = "Who carried it, and 
 [[journey.step]]
 do = "Open “Settings from”"
 click = { name = "Settings from", role = "combobox" }
-until = [{ shows = { name = "Archives › Vozes do Mar", role = "text" } }]
+until = [{ shows = { name = "Archives › Space Archives", role = "text" } }]
 
 [[journey.step]]
-do = "Pick “Archives › Vozes do Mar”"
-click = { name = "Archives › Vozes do Mar", role = "text" }
+do = "Pick “Archives › Space Archives”"
+click = { name = "Archives › Space Archives", role = "text" }
 until = [
-    { hides = { name = "Archives › Vozes do Mar", role = "text" } },
+    { hides = { name = "Archives › Space Archives", role = "text" } },
     { shows = { name = "Start the video", role = "button" } },
 ]
 evidence = [{ check = "S12.226", look = true }, { check = "S12.234", look = true }]

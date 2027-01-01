@@ -185,7 +185,7 @@ until = [{ chosen = { starts = "Scenes · ", pt = "Cenas · ", role = "tabitem" 
 
 [[journey.step]]
 do = "Pick scene 2"
-click = { starts = "2 · ", role = "listitem" }
+click = { starts = "2 · ", pt = "2 · ", role = "listitem" }
 only_the_picture = "Its details open"
 evidence = [{ check = "S12.589" }]
 
