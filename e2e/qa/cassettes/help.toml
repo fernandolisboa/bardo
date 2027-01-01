@@ -1,0 +1,296 @@
+# Answers of Ask Bardo to the questions of a journey, in both languages.
+# Written: the wording is the journey's, the shape the model's.
+
+[[cassette]]
+id = "claude-help-after"
+call = "Ask Bardo: and after that?"
+origin = "written"
+capture = false
+why_not_captured = "an answer to a question is not the same twice: this one has the steps a journey follows"
+
+[[cassette.step]]
+method = "POST"
+host = "api.anthropic.com"
+path = "/v1/messages"
+body = { "/model" = "claude-haiku-{version}", "/messages/0/content" = { contains = "\n<question>\nand after that?\n</question>" } }
+answer = "e2e/qa/cassettes/answers/help/after.http"
+
+[[cassette]]
+id = "claude-help-after-pt"
+call = "Ask Bardo: e depois?"
+origin = "written"
+capture = false
+why_not_captured = "an answer to a question is not the same twice: this one has the steps a journey follows"
+
+[[cassette.step]]
+method = "POST"
+host = "api.anthropic.com"
+path = "/v1/messages"
+body = { "/model" = "claude-haiku-{version}", "/messages/0/content" = { contains = "\n<question>\ne depois?\n</question>" } }
+answer = "e2e/qa/cassettes/answers/help/after-pt.http"
+
+[[cassette]]
+id = "claude-help-product"
+call = "Ask Bardo: I want an ad for a product, why can't I create one?"
+origin = "written"
+capture = false
+why_not_captured = "an answer to a question is not the same twice: this one has the steps a journey follows"
+
+[[cassette.step]]
+method = "POST"
+host = "api.anthropic.com"
+path = "/v1/messages"
+body = { "/model" = "claude-haiku-{version}", "/messages/0/content" = { contains = "\n<question>\nI want an ad for a product, why can't I create one?\n</question>" } }
+answer = "e2e/qa/cassettes/answers/help/product.http"
+
+[[cassette]]
+id = "claude-help-product-pt"
+call = "Ask Bardo: Quero um anúncio de um produto, por que não consigo criar um?"
+origin = "written"
+capture = false
+why_not_captured = "an answer to a question is not the same twice: this one has the steps a journey follows"
+
+[[cassette.step]]
+method = "POST"
+host = "api.anthropic.com"
+path = "/v1/messages"
+body = { "/model" = "claude-haiku-{version}", "/messages/0/content" = { contains = "\n<question>\nQuero um anúncio de um produto, por que não consigo criar um?\n</question>" } }
+answer = "e2e/qa/cassettes/answers/help/product-pt.http"
+
+[[cassette]]
+id = "claude-help-youtube"
+call = "Ask Bardo: How do I connect my YouTube channel?"
+origin = "written"
+capture = false
+why_not_captured = "an answer to a question is not the same twice: this one has the steps a journey follows"
+
+[[cassette.step]]
+method = "POST"
+host = "api.anthropic.com"
+path = "/v1/messages"
+body = { "/model" = "claude-haiku-{version}", "/messages/0/content" = { contains = "\n<question>\nHow do I connect my YouTube channel?\n</question>" } }
+answer = "e2e/qa/cassettes/answers/help/youtube.http"
+
+[[cassette]]
+id = "claude-help-youtube-pt"
+call = "Ask Bardo: Como conecto meu canal do YouTube?"
+origin = "written"
+capture = false
+why_not_captured = "an answer to a question is not the same twice: this one has the steps a journey follows"
+
+[[cassette.step]]
+method = "POST"
+host = "api.anthropic.com"
+path = "/v1/messages"
+body = { "/model" = "claude-haiku-{version}", "/messages/0/content" = { contains = "\n<question>\nComo conecto meu canal do YouTube?\n</question>" } }
+answer = "e2e/qa/cassettes/answers/help/youtube-pt.http"
+
+[[cassette]]
+id = "claude-help-spent"
+call = "Ask Bardo: Where do I see what I spent this month?"
+origin = "written"
+capture = false
+why_not_captured = "an answer to a question is not the same twice: this one has the steps a journey follows"
+
+[[cassette.step]]
+method = "POST"
+host = "api.anthropic.com"
+path = "/v1/messages"
+body = { "/model" = "claude-haiku-{version}", "/messages/0/content" = { contains = "\n<question>\nWhere do I see what I spent this month?\n</question>" } }
+answer = "e2e/qa/cassettes/answers/help/spent.http"
+
+[[cassette]]
+id = "claude-help-spent-pt"
+call = "Ask Bardo: Onde vejo quanto gastei este mês?"
+origin = "written"
+capture = false
+why_not_captured = "an answer to a question is not the same twice: this one has the steps a journey follows"
+
+[[cassette.step]]
+method = "POST"
+host = "api.anthropic.com"
+path = "/v1/messages"
+body = { "/model" = "claude-haiku-{version}", "/messages/0/content" = { contains = "\n<question>\nOnde vejo quanto gastei este mês?\n</question>" } }
+answer = "e2e/qa/cassettes/answers/help/spent-pt.http"
+
+[[cassette]]
+id = "claude-help-failed"
+call = "Ask Bardo: Why did my narration job fail?"
+origin = "written"
+capture = false
+why_not_captured = "an answer to a question is not the same twice: this one has the steps a journey follows"
+
+[[cassette.step]]
+method = "POST"
+host = "api.anthropic.com"
+path = "/v1/messages"
+body = { "/model" = "claude-haiku-{version}", "/messages/0/content" = { contains = "\n<question>\nWhy did my narration job fail?\n</question>" } }
+answer = "e2e/qa/cassettes/answers/help/failed.http"
+
+[[cassette]]
+id = "claude-help-failed-pt"
+call = "Ask Bardo: Por que a minha narração falhou?"
+origin = "written"
+capture = false
+why_not_captured = "an answer to a question is not the same twice: this one has the steps a journey follows"
+
+[[cassette.step]]
+method = "POST"
+host = "api.anthropic.com"
+path = "/v1/messages"
+body = { "/model" = "claude-haiku-{version}", "/messages/0/content" = { contains = "\n<question>\nPor que a minha narração falhou?\n</question>" } }
+answer = "e2e/qa/cassettes/answers/help/failed-pt.http"
+
+[[cassette]]
+id = "claude-help-photoshop"
+call = "Ask Bardo: Can Bardo edit my photos in Photoshop?"
+origin = "written"
+capture = false
+why_not_captured = "an answer to a question is not the same twice: this one has the steps a journey follows"
+
+[[cassette.step]]
+method = "POST"
+host = "api.anthropic.com"
+path = "/v1/messages"
+body = { "/model" = "claude-haiku-{version}", "/messages/0/content" = { contains = "\n<question>\nCan Bardo edit my photos in Photoshop?\n</question>" } }
+answer = "e2e/qa/cassettes/answers/help/photoshop.http"
+
+[[cassette]]
+id = "claude-help-photoshop-pt"
+call = "Ask Bardo: O Bardo edita minhas fotos no Photoshop?"
+origin = "written"
+capture = false
+why_not_captured = "an answer to a question is not the same twice: this one has the steps a journey follows"
+
+[[cassette.step]]
+method = "POST"
+host = "api.anthropic.com"
+path = "/v1/messages"
+body = { "/model" = "claude-haiku-{version}", "/messages/0/content" = { contains = "\n<question>\nO Bardo edita minhas fotos no Photoshop?\n</question>" } }
+answer = "e2e/qa/cassettes/answers/help/photoshop-pt.http"
+
+[[cassette]]
+id = "claude-help-niche"
+call = "Ask Bardo: What niche should I pick to get rich?"
+origin = "written"
+capture = false
+why_not_captured = "an answer to a question is not the same twice: this one has the steps a journey follows"
+
+[[cassette.step]]
+method = "POST"
+host = "api.anthropic.com"
+path = "/v1/messages"
+body = { "/model" = "claude-haiku-{version}", "/messages/0/content" = { contains = "\n<question>\nWhat niche should I pick to get rich?\n</question>" } }
+answer = "e2e/qa/cassettes/answers/help/niche.http"
+
+[[cassette]]
+id = "claude-help-niche-pt"
+call = "Ask Bardo: Que nicho escolher para ficar rico?"
+origin = "written"
+capture = false
+why_not_captured = "an answer to a question is not the same twice: this one has the steps a journey follows"
+
+[[cassette.step]]
+method = "POST"
+host = "api.anthropic.com"
+path = "/v1/messages"
+body = { "/model" = "claude-haiku-{version}", "/messages/0/content" = { contains = "\n<question>\nQue nicho escolher para ficar rico?\n</question>" } }
+answer = "e2e/qa/cassettes/answers/help/niche-pt.http"
+
+[[cassette]]
+id = "claude-help-reply"
+call = "Ask Bardo: I press Generate narration and nothing plays"
+origin = "written"
+capture = false
+why_not_captured = "an answer to a question is not the same twice: this one has the steps a journey follows"
+
+[[cassette.step]]
+method = "POST"
+host = "api.anthropic.com"
+path = "/v1/messages"
+body = { "/model" = "claude-haiku-{version}", "/messages/0/content" = { contains = "\n<question>\nI press Generate narration and nothing plays\n</question>" } }
+answer = "e2e/qa/cassettes/answers/help/reply.http"
+
+[[cassette]]
+id = "claude-help-reply-pt"
+call = "Ask Bardo: Clico em Gerar narração e nada toca"
+origin = "written"
+capture = false
+why_not_captured = "an answer to a question is not the same twice: this one has the steps a journey follows"
+
+[[cassette.step]]
+method = "POST"
+host = "api.anthropic.com"
+path = "/v1/messages"
+body = { "/model" = "claude-haiku-{version}", "/messages/0/content" = { contains = "\n<question>\nClico em Gerar narração e nada toca\n</question>" } }
+answer = "e2e/qa/cassettes/answers/help/reply-pt.http"
+
+[[cassette]]
+id = "claude-help-unclear"
+call = "Ask Bardo: it doesn't work"
+origin = "written"
+capture = false
+why_not_captured = "an answer to a question is not the same twice: this one has the steps a journey follows"
+
+[[cassette.step]]
+method = "POST"
+host = "api.anthropic.com"
+path = "/v1/messages"
+body = { "/model" = "claude-haiku-{version}", "/messages/0/content" = { contains = "\n<question>\nit doesn't work\n</question>" } }
+answer = "e2e/qa/cassettes/answers/help/unclear.http"
+
+[[cassette]]
+id = "claude-help-unclear-pt"
+call = "Ask Bardo: não funciona"
+origin = "written"
+capture = false
+why_not_captured = "an answer to a question is not the same twice: this one has the steps a journey follows"
+
+[[cassette.step]]
+method = "POST"
+host = "api.anthropic.com"
+path = "/v1/messages"
+body = { "/model" = "claude-haiku-{version}", "/messages/0/content" = { contains = "\n<question>\nnão funciona\n</question>" } }
+answer = "e2e/qa/cassettes/answers/help/unclear-pt.http"
+
+[[cassette]]
+id = "claude-help-look"
+call = "Ask Bardo: Can I use a voice recording I already have?"
+origin = "written"
+capture = false
+why_not_captured = "an answer to a question is not the same twice: this one has the steps a journey follows"
+
+[[cassette.step]]
+method = "POST"
+host = "api.anthropic.com"
+path = "/v1/messages"
+body = { "/model" = "claude-haiku-{version}", "/messages/0/content" = { contains = "\n<question>\nCan I use a voice recording I already have?\n</question>" } }
+answer = "e2e/qa/cassettes/answers/help/look.http"
+
+[[cassette]]
+id = "claude-help-looked"
+call = "Ask Bardo: Can I use a voice recording I already have?"
+origin = "written"
+capture = false
+why_not_captured = "an answer to a question is not the same twice: this one has the steps a journey follows"
+
+[[cassette.step]]
+method = "POST"
+host = "api.anthropic.com"
+path = "/v1/messages"
+body = { "/model" = "claude-haiku-{version}", "/messages/0/content" = { contains = "\n<question>\nCan I use a voice recording I already have?\n</question>" } }
+answer = "e2e/qa/cassettes/answers/help/looked.http"
+
+[[cassette]]
+id = "claude-help-main"
+call = "Ask Bardo: How do I connect my YouTube channel?"
+origin = "written"
+capture = false
+why_not_captured = "an answer to a question is not the same twice: this one has the steps a journey follows"
+
+[[cassette.step]]
+method = "POST"
+host = "api.anthropic.com"
+path = "/v1/messages"
+body = { "/model" = "claude-opus-{version}", "/messages/0/content" = { contains = "\n<question>\nHow do I connect my YouTube channel?\n</question>" } }
+answer = "e2e/qa/cassettes/answers/help/main.http"

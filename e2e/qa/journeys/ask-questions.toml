@@ -1,0 +1,315 @@
+about = "The questions a user asks, in both languages"
+seed = "showcase"
+cassettes = [
+    "claude-help-after:2",
+    "claude-help-after-pt:2",
+    "claude-help-product:2",
+    "claude-help-product-pt:2",
+    "claude-help-youtube:2",
+    "claude-help-youtube-pt:2",
+    "claude-help-spent:2",
+    "claude-help-spent-pt:2",
+    "claude-help-failed:2",
+    "claude-help-failed-pt:2",
+    "claude-help-photoshop:2",
+    "claude-help-photoshop-pt:2",
+    "claude-help-niche:2",
+    "claude-help-niche-pt:2",
+    "claude-help-reply:2",
+    "claude-help-reply-pt:2",
+    "claude-help-unclear:2",
+    "claude-help-unclear-pt:2",
+]
+prepare = [["save-keys"]]
+
+[[journey]]
+id = "ask-no-project"
+about = "Asks for an ad with no project open, and follows both steps"
+
+[[journey.step]]
+do = "Open the project switcher"
+click = { name = "Switch project", role = "button" }
+until = [{ shows = { name = "New project…", role = "button" } }]
+
+[[journey.step]]
+do = "Close the project"
+click = { name = "No project", role = "radiobutton" }
+until = [{ hides = { name = "New project…", role = "button" } }]
+
+[[journey.step]]
+do = "Open the Ask panel"
+press = "ctrl+f1"
+until = [{ shows = { name = "Search or ask", role = "edit" } }]
+
+[[journey.step]]
+do = "Ask “I want an ad for a product, why can't I create one?”"
+fill = { field = { name = "Search or ask", role = "edit" }, text = "I want an ad for a product, why can't I create one?" }
+until = [{ field = { name = "Search or ask", role = "edit" }, is = "I want an ad for a product, why can't I create one?" }]
+not_in = ["pt-BR"]
+evidence = [
+    { check = "S7.450", look = true },
+    { check = "S7.468", look = true },
+]
+
+[[journey.step]]
+do = "Ask “Quero um anúncio de um produto, por que não consigo criar um?”"
+fill = { field = { name = "Search or ask", role = "edit" }, text = "Quero um anúncio de um produto, por que não consigo criar um?" }
+until = [{ field = { name = "Search or ask", role = "edit" }, is = "Quero um anúncio de um produto, por que não consigo criar um?" }]
+only_in = ["pt-BR"]
+evidence = [
+    { check = "S7.450", look = true },
+    { check = "S7.468", look = true },
+]
+
+[[journey.step]]
+do = "Ask"
+press = "ctrl+enter"
+until = [{ shows = { name = "Show me", role = "button", nth = 2 } }]
+within = 40
+evidence = [
+    { check = "S7.459", look = true },
+    { check = "S7.450", look = true },
+    { check = "S7.468", look = true },
+]
+
+[[journey.step]]
+do = "Follow the first step"
+click = { name = "Show me", role = "button", nth = 1 }
+until = [{ shows = { name = "Show the answer", role = "button" } }]
+evidence = [{ check = "S7.459", look = true }]
+
+[[journey.step]]
+do = "Go back to the answer"
+click = { name = "Show the answer", role = "button" }
+until = [{ hides = { name = "Show the answer", role = "button" } }]
+
+[[journey.step]]
+do = "Follow the second"
+click = { name = "Show me", role = "button", nth = 2 }
+until = [{ shows = { name = "Show the answer", role = "button" } }]
+evidence = [{ check = "S7.459", look = true }]
+
+[[journey.step]]
+do = "Go back to the answer"
+click = { name = "Show the answer", role = "button" }
+until = [{ hides = { name = "Show the answer", role = "button" } }]
+
+[[journey]]
+id = "ask-youtube"
+about = "Asks how to connect YouTube, and what comes after"
+
+[[journey.step]]
+do = "Open the Ask panel"
+press = "ctrl+f1"
+until = [{ shows = { name = "Search or ask", role = "edit" } }]
+
+[[journey.step]]
+do = "Ask “How do I connect my YouTube channel?”"
+fill = { field = { name = "Search or ask", role = "edit" }, text = "How do I connect my YouTube channel?" }
+until = [{ field = { name = "Search or ask", role = "edit" }, is = "How do I connect my YouTube channel?" }]
+not_in = ["pt-BR"]
+evidence = [
+    { check = "S7.450", look = true },
+    { check = "S7.468", look = true },
+]
+
+[[journey.step]]
+do = "Ask “Como conecto meu canal do YouTube?”"
+fill = { field = { name = "Search or ask", role = "edit" }, text = "Como conecto meu canal do YouTube?" }
+until = [{ field = { name = "Search or ask", role = "edit" }, is = "Como conecto meu canal do YouTube?" }]
+only_in = ["pt-BR"]
+evidence = [
+    { check = "S7.450", look = true },
+    { check = "S7.468", look = true },
+]
+
+[[journey.step]]
+do = "Ask"
+press = "ctrl+enter"
+until = [{ shows = { name = "Show me", role = "button", nth = 2 } }]
+within = 40
+evidence = [
+    { check = "S7.461", look = true },
+    { check = "S7.450", look = true },
+    { check = "S7.468", look = true },
+]
+
+[[journey.step]]
+do = "Ask “and after that?”"
+fill = { field = { name = "Ask a follow-up", role = "edit" }, text = "and after that?" }
+until = [{ field = { name = "Ask a follow-up", role = "edit" }, is = "and after that?" }]
+not_in = ["pt-BR"]
+
+[[journey.step]]
+do = "Ask “e depois?”"
+fill = { field = { name = "Ask a follow-up", role = "edit" }, text = "e depois?" }
+until = [{ field = { name = "Ask a follow-up", role = "edit" }, is = "e depois?" }]
+only_in = ["pt-BR"]
+
+[[journey.step]]
+do = "Ask"
+press = "ctrl+enter"
+until = [{ shows = { name = "Ask a follow-up", role = "edit" } }, { shows = { name = "Copy", role = "button", nth = 2 } }]
+within = 40
+evidence = [{ check = "S7.467", look = true }]
+
+[[journey.step]]
+do = "Show what follows"
+hover = { name = "Copy", role = "button", nth = 2 }
+only_the_picture = "it rolls into view"
+evidence = [{ check = "S7.467", look = true }]
+
+[[journey]]
+id = "ask-spent"
+about = "Asks for the month's spend"
+
+[[journey.step]]
+do = "Open the Ask panel"
+press = "ctrl+f1"
+until = [{ shows = { name = "Search or ask", role = "edit" } }]
+
+[[journey.step]]
+do = "Ask “Where do I see what I spent this month?”"
+fill = { field = { name = "Search or ask", role = "edit" }, text = "Where do I see what I spent this month?" }
+until = [{ field = { name = "Search or ask", role = "edit" }, is = "Where do I see what I spent this month?" }]
+not_in = ["pt-BR"]
+evidence = [
+    { check = "S7.450", look = true },
+    { check = "S7.468", look = true },
+]
+
+[[journey.step]]
+do = "Ask “Onde vejo quanto gastei este mês?”"
+fill = { field = { name = "Search or ask", role = "edit" }, text = "Onde vejo quanto gastei este mês?" }
+until = [{ field = { name = "Search or ask", role = "edit" }, is = "Onde vejo quanto gastei este mês?" }]
+only_in = ["pt-BR"]
+evidence = [
+    { check = "S7.450", look = true },
+    { check = "S7.468", look = true },
+]
+
+[[journey.step]]
+do = "Ask"
+press = "ctrl+enter"
+until = [{ shows = { name = "Show me", role = "button", nth = 1 } }]
+within = 40
+evidence = [
+    { check = "S7.462", look = true },
+    { check = "S7.450", look = true },
+    { check = "S7.468", look = true },
+]
+
+[[journey.step]]
+do = "Follow the step"
+click = { name = "Show me", role = "button", nth = 1 }
+until = [{ shows = { name = "Show the answer", role = "button" } }]
+evidence = [{ check = "S7.462", look = true }]
+
+[[journey]]
+id = "ask-not-covered"
+about = "Asks for what the guide does not cover, and for what Bardo does not do"
+
+[[journey.step]]
+do = "Open the Ask panel"
+press = "ctrl+f1"
+until = [{ shows = { name = "Search or ask", role = "edit" } }]
+
+[[journey.step]]
+do = "Ask “Can Bardo edit my photos in Photoshop?”"
+fill = { field = { name = "Search or ask", role = "edit" }, text = "Can Bardo edit my photos in Photoshop?" }
+until = [{ field = { name = "Search or ask", role = "edit" }, is = "Can Bardo edit my photos in Photoshop?" }]
+not_in = ["pt-BR"]
+evidence = [
+    { check = "S7.450", look = true },
+    { check = "S7.468", look = true },
+]
+
+[[journey.step]]
+do = "Ask “O Bardo edita minhas fotos no Photoshop?”"
+fill = { field = { name = "Search or ask", role = "edit" }, text = "O Bardo edita minhas fotos no Photoshop?" }
+until = [{ field = { name = "Search or ask", role = "edit" }, is = "O Bardo edita minhas fotos no Photoshop?" }]
+only_in = ["pt-BR"]
+evidence = [
+    { check = "S7.450", look = true },
+    { check = "S7.468", look = true },
+]
+
+[[journey.step]]
+do = "Ask"
+press = "ctrl+enter"
+until = [{ shows = { name = "Copy", role = "button", nth = 1 } }]
+within = 40
+evidence = [
+    { check = "S7.464", look = true },
+    { check = "S7.450", look = true },
+    { check = "S7.468", look = true },
+]
+
+[[journey.step]]
+do = "Ask “What niche should I pick to get rich?”"
+fill = { field = { name = "Search or ask", role = "edit" }, text = "What niche should I pick to get rich?" }
+until = [{ field = { name = "Search or ask", role = "edit" }, is = "What niche should I pick to get rich?" }]
+not_in = ["pt-BR"]
+evidence = [
+    { check = "S7.450", look = true },
+    { check = "S7.468", look = true },
+]
+
+[[journey.step]]
+do = "Ask “Que nicho escolher para ficar rico?”"
+fill = { field = { name = "Search or ask", role = "edit" }, text = "Que nicho escolher para ficar rico?" }
+until = [{ field = { name = "Search or ask", role = "edit" }, is = "Que nicho escolher para ficar rico?" }]
+only_in = ["pt-BR"]
+evidence = [
+    { check = "S7.450", look = true },
+    { check = "S7.468", look = true },
+]
+
+[[journey.step]]
+do = "Ask"
+press = "ctrl+enter"
+until = [{ shows = { name = "Copy", role = "button", nth = 1 } }]
+within = 40
+evidence = [
+    { check = "S7.465", look = true },
+    { check = "S7.450", look = true },
+    { check = "S7.468", look = true },
+]
+
+[[journey.step]]
+do = "Ask “it doesn't work”"
+fill = { field = { name = "Search or ask", role = "edit" }, text = "it doesn't work" }
+until = [{ field = { name = "Search or ask", role = "edit" }, is = "it doesn't work" }]
+not_in = ["pt-BR"]
+
+[[journey.step]]
+do = "Ask “não funciona”"
+fill = { field = { name = "Search or ask", role = "edit" }, text = "não funciona" }
+until = [{ field = { name = "Search or ask", role = "edit" }, is = "não funciona" }]
+only_in = ["pt-BR"]
+
+[[journey.step]]
+do = "Ask"
+press = "ctrl+enter"
+until = [{ shows = { name = "Copy", role = "button", nth = 1 } }]
+within = 40
+evidence = [{ check = "S7.466", look = true }]
+
+[[journey.step]]
+do = "Ask “I press Generate narration and nothing plays”"
+fill = { field = { name = "Ask a follow-up", role = "edit" }, text = "I press Generate narration and nothing plays" }
+until = [{ field = { name = "Ask a follow-up", role = "edit" }, is = "I press Generate narration and nothing plays" }]
+not_in = ["pt-BR"]
+
+[[journey.step]]
+do = "Ask “Clico em Gerar narração e nada toca”"
+fill = { field = { name = "Ask a follow-up", role = "edit" }, text = "Clico em Gerar narração e nada toca" }
+until = [{ field = { name = "Ask a follow-up", role = "edit" }, is = "Clico em Gerar narração e nada toca" }]
+only_in = ["pt-BR"]
+
+[[journey.step]]
+do = "Ask"
+press = "ctrl+enter"
+until = [{ shows = { name = "Show me", role = "button" } }]
+within = 40
+evidence = [{ check = "S7.466", look = true }]

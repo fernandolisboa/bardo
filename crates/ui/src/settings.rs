@@ -2656,8 +2656,10 @@ impl SettingsScreen {
         let bardo = self.bardo.read(cx);
         let chosen = bardo.ai_choice().text;
         let segments = TextProvider::ALL.map(|option| {
-            kit::Segment::from(tr(bardo, Text::TextProviderOption(option)))
-                .held_because((option != chosen && !bardo.text_provider_ready(option)).then(|| crate::priced_picker::needs_key(bardo, option.provider())))
+            kit::Segment::from(tr(bardo, Text::TextProviderOption(option))).held_because(
+                (option != chosen && !bardo.text_provider_ready(option))
+                    .then(|| crate::priced_picker::needs_key(bardo, option.provider())),
+            )
         });
         let picker = kit::segmented(
             "text-provider",
@@ -2849,8 +2851,10 @@ impl SettingsScreen {
                 // The line under the field says why it never researches.
                 .disabled(option != chosen && !option.offered())
                 .held_because(
-                    (option != chosen && option.offered() && !bardo.research_provider_ready(option))
-                        .then(|| crate::priced_picker::needs_key(bardo, option.provider())),
+                    (option != chosen
+                        && option.offered()
+                        && !bardo.research_provider_ready(option))
+                    .then(|| crate::priced_picker::needs_key(bardo, option.provider())),
                 )
         });
         let picker = kit::segmented(
@@ -2894,8 +2898,10 @@ impl SettingsScreen {
         let bardo = self.bardo.read(cx);
         let chosen = bardo.ai_choice().transcription;
         let segments = TranscriptionProvider::ALL.map(|option| {
-            kit::Segment::from(tr(bardo, Text::TranscriptionProviderOption(option)))
-                .held_because((option != chosen && !bardo.transcription_provider_ready(option)).then(|| crate::priced_picker::needs_key(bardo, option.provider())))
+            kit::Segment::from(tr(bardo, Text::TranscriptionProviderOption(option))).held_because(
+                (option != chosen && !bardo.transcription_provider_ready(option))
+                    .then(|| crate::priced_picker::needs_key(bardo, option.provider())),
+            )
         });
         let picker = kit::segmented(
             "transcription-provider",
@@ -2975,8 +2981,10 @@ impl SettingsScreen {
         let bardo = self.bardo.read(cx);
         let chosen = bardo.ai_choice().video_analysis;
         let segments = VideoAnalysisProvider::ALL.map(|option| {
-            kit::Segment::from(tr(bardo, Text::VideoAnalysisProviderOption(option)))
-                .held_because((option != chosen && !bardo.video_analysis_provider_ready(option)).then(|| crate::priced_picker::needs_key(bardo, option.provider())))
+            kit::Segment::from(tr(bardo, Text::VideoAnalysisProviderOption(option))).held_because(
+                (option != chosen && !bardo.video_analysis_provider_ready(option))
+                    .then(|| crate::priced_picker::needs_key(bardo, option.provider())),
+            )
         });
         let picker = kit::segmented(
             "video-analysis-provider",

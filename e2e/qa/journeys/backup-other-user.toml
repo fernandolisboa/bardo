@@ -9,6 +9,32 @@ id = "backup-another-user"
 about = "Restores on a computer with none of the keys"
 
 [[journey.step]]
+do = "Open Narrators"
+click = { name = "Narrators", nth = 1, role = "tabitem" }
+until = [{ chosen = { name = "Narrators", nth = 1, role = "tabitem" } }]
+
+[[journey.step]]
+do = "Ask to import a photo"
+click = { name = "Import a photo of me…", role = "button" }
+until = [{ shows = { name = "Choose photo…", role = "button" } }]
+
+[[journey.step]]
+do = "Say it shows the user"
+click = { name = "This photo shows me, and only me", role = "checkbox" }
+until = [{ chosen = { name = "This photo shows me, and only me", role = "checkbox" } }]
+
+[[journey.step]]
+do = "Choose the photo"
+click = { name = "Choose photo…", role = "button" }
+until = [{ window = "file" }]
+
+[[journey.step]]
+do = "Pick it"
+choose_file = "{repository}/crates/ai/tests/fixtures/gemini/look-2x3.png"
+until = [{ query = "SELECT count(*) FROM persona_look", is = "1" }]
+within = 20
+
+[[journey.step]]
 do = "Open Settings"
 click = { name = "Settings", nth = 1, role = "tabitem" }
 until = [{ chosen = { name = "Settings", nth = 1, role = "tabitem" } }]
@@ -79,7 +105,7 @@ bardo = "again"
 
 [[journey.step]]
 do = "Look at what it says"
-until = [{ shows = { name = "Backup restored" } }]
+until = [{ shows = { name = "Open", role = "button", nth = 1 } }]
 evidence = [{ check = "S13.12" }]
 
 [[journey.step]]

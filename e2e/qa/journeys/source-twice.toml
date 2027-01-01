@@ -1,0 +1,85 @@
+about = "The same file added twice is read once"
+seed = "showcase"
+window = { width = 1260, height = 780 }
+every_look = false
+prepare = [["save-keys"]]
+
+[[journey]]
+id = "source-twice"
+about = "Adds a file already read a second time, then removes both"
+
+[[journey.step]]
+do = "Open Highlights"
+click = { name = "Highlights", nth = 1, role = "tabitem" }
+until = [{ chosen = { name = "Highlights", nth = 1, role = "tabitem" } }]
+
+[[journey.step]]
+do = "Ask for a new source"
+click = { name = "New source video…", role = "button" }
+until = [{ shows = { name = "Choose the file…", role = "button" } }]
+
+[[journey.step]]
+do = "Ask for the file"
+click = { name = "Choose the file…", role = "button" }
+until = [{ window = "file" }]
+
+[[journey.step]]
+do = "Pick the one already there"
+choose_file = "{local}/Source videos/night-sky-live-ep-12.mp4"
+until = [{ shows = { name = "Choose another…", role = "button" } }]
+within = 30
+
+[[journey.step]]
+do = "Add it"
+click = { name = "Add the source", role = "button" }
+until = [{ query = "SELECT count(*) FROM source_video WHERE file_name = 'night-sky-live-ep-12.mp4'", is = "2" }]
+within = 30
+evidence = [{ check = "Q706.09" }]
+
+[[journey.step]]
+do = "Open its text"
+click = { name = "Transcript", role = "tabitem" }
+until = [{ chosen = { name = "Transcript", role = "tabitem" } }]
+evidence = [{ check = "Q706.09", expect = [{ query = "SELECT count(*) FROM reading", is = "1" }] }]
+
+[[journey.step]]
+do = "Open the source's menu"
+click = { name = "Item actions", role = "button" }
+until = [{ shows = { name = "Remove…", role = "text" } }]
+
+[[journey.step]]
+do = "Ask to remove it"
+click = { name = "Remove…", role = "text" }
+until = [{ shows = { name = "Remove", role = "button" } }]
+
+[[journey.step]]
+do = "Remove it"
+click = { name = "Remove", role = "button" }
+until = [{ query = "SELECT count(*) FROM source_video WHERE file_name = 'night-sky-live-ep-12.mp4'", is = "1" }]
+
+[[journey.step]]
+do = "Open the other"
+click = { name = "What we still hear from Voyager, with the people who listen", role = "listitem" }
+only_the_picture = "it is the one open"
+
+[[journey.step]]
+do = "Open its text"
+click = { name = "Transcript", role = "tabitem" }
+until = [{ chosen = { name = "Transcript", role = "tabitem" } }]
+evidence = [{ check = "Q706.09", expect = [{ query = "SELECT count(*) FROM reading", is = "1" }] }]
+
+[[journey.step]]
+do = "Open the source's menu"
+click = { name = "Item actions", role = "button" }
+until = [{ shows = { name = "Remove…", role = "text" } }]
+
+[[journey.step]]
+do = "Ask to remove it"
+click = { name = "Remove…", role = "text" }
+until = [{ shows = { name = "Remove", role = "button" } }]
+
+[[journey.step]]
+do = "Remove it"
+click = { name = "Remove", role = "button" }
+until = [{ query = "SELECT count(*) FROM source_video WHERE file_name = 'night-sky-live-ep-12.mp4'", is = "0" }]
+evidence = [{ check = "Q706.09", expect = [{ query = "SELECT count(*) FROM reading", is = "0" }] }]

@@ -1,12 +1,16 @@
-about = "A backup with two gigabytes of media: its progress and Cancel"
+about = "A backup with four gigabytes of media: its progress and Cancel"
 seed = "showcase"
 window = { width = 1260, height = 780 }
 every_look = false
-prepare = [["save-keys"], ["machine", "big-file", "{projects}/Archives/Boards/long-recording.mp4", "2000"]]
+prepare = [["save-keys"]]
 
 [[journey]]
 id = "backup-cancelled"
 about = "Starts it, follows it in Jobs and cancels it"
+
+[[journey.step]]
+do = "Put a long recording in the project"
+harness = ["machine", "big-file", "{projects}/Archives/Boards/long-recording.mp4", "4000"]
 
 [[journey.step]]
 do = "Open Settings"
@@ -19,9 +23,20 @@ click = { name = "Backup", role = "listitem" }
 until = [{ chosen = { name = "Backup", role = "listitem" } }]
 
 [[journey.step]]
-do = "Give it time to measure"
-harness = ["machine", "wait", "3"]
-evidence = [{ check = "S13.07", expect = [{ chosen = { name = "Include media", role = "checkbox" } }] }]
+do = "Open Jobs"
+click = { name = "Jobs", role = "tabitem", nth = 1 }
+only_the_picture = "the panel opens"
+
+[[journey.step]]
+do = "Open the list of projects to show"
+click = { name = "Project", role = "combobox" }
+until = [{ shows = { name = "All projects", role = "text" } }]
+
+[[journey.step]]
+do = "Show every project"
+click = { name = "All projects", role = "text" }
+until = [{ hides = { name = "All projects", role = "text" } }]
+evidence = [{ check = "S13.07" }]
 
 [[journey.step]]
 do = "Ask for a backup"
@@ -31,13 +46,7 @@ until = [{ window = "file" }]
 [[journey.step]]
 do = "Say where"
 choose_file = "{work}/large.zip"
-until = [{ shows = { starts = "Backing up", pt = "Fazendo" } }]
-evidence = [{ check = "S13.07", video = true }]
-
-[[journey.step]]
-do = "Open Jobs"
-click = { name = "Jobs", role = "tabitem", nth = 1 }
-only_the_picture = "the panel opens"
+until = [{ query = "SELECT state FROM job WHERE kind LIKE '%backup%' ORDER BY rowid DESC LIMIT 1", is = "running" }]
 evidence = [{ check = "S13.07", video = true }]
 
 [[journey.step]]

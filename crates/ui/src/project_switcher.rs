@@ -808,7 +808,8 @@ impl ProjectSwitcher {
         cx.notify();
     }
 
-    fn cancel_import(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+    /// Puts the dialog away, the keyboard back in the list.
+    fn close_import(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         self.import = None;
         self.search
             .update(cx, |search, cx| search.focus(window, cx));
@@ -816,7 +817,7 @@ impl ProjectSwitcher {
     }
 
     /// Queues the import chosen in the dialog.
-    fn import(&mut self, _window: &mut Window, cx: &mut Context<Self>) {
+    fn import(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         let Some(form) = &self.import else {
             return;
         };
@@ -836,7 +837,7 @@ impl ProjectSwitcher {
         });
         match queued {
             Ok(_) => {
-                self.import = None;
+                self.close_import(window, cx);
                 let bardo = self.bardo.read(cx);
                 self.notice = Some(bardo.text_with(Text::PackageImportStarted, &[("name", &name)]));
             }
@@ -1867,10 +1868,10 @@ impl ProjectSwitcher {
             )
         });
         let title = bardo.text_with(Text::ImportPackageTitle, &[("name", &manifest.name)]);
-        v_flex()
+        let asked = v_flex()
             .id("project-import")
             .gap_3()
-            .max_h(kit::scaled(520.))
+            .max_h(kit::scaled(460.))
             .scrolls_y()
             .child(kit::section_heading(title))
             .child(
@@ -1927,7 +1928,11 @@ impl ProjectSwitcher {
                     .into_any_element(),
                 None,
             ))
-            .children(templates_field)
+            .children(templates_field);
+        // The buttons stay in sight, whatever the package brings.
+        v_flex()
+            .gap_3()
+            .child(asked)
             .child(
                 kit::buttons()
                     .justify_end()
@@ -1939,7 +1944,7 @@ impl ProjectSwitcher {
                         )
                         .on_click(cx.listener(
                             |this, _: &ClickEvent, window, cx| {
-                                this.cancel_import(window, cx);
+                                this.close_import(window, cx);
                             },
                         )),
                     )

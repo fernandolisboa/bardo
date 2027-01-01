@@ -1,0 +1,350 @@
+about = "A settings file with everything ticked, from one copy of Bardo to another"
+seed = "showcase"
+window = { width = 1260, height = 780 }
+every_look = false
+prepare = [["save-keys"], ["set", "UPDATE user_profile SET text_provider = 'openai', guide_cpp_on = 0; UPDATE channel SET thumbnail_look = 'banner', video_format = 'long', motion_strength = 'strong', caption_highlight = 'green', transition = 'zoom_in', transition_frames = 24 WHERE name = 'Space Archives'"]]
+minutes = 15
+
+[[journey]]
+id = "settings-moved"
+about = "Moves keys, choices, narrators, products and channels"
+
+[[journey.step]]
+do = "Open Narrators"
+click = { name = "Narrators", nth = 1, role = "tabitem" }
+until = [{ chosen = { name = "Narrators", nth = 1, role = "tabitem" } }]
+
+[[journey.step]]
+do = "Ask to import a photo"
+click = { name = "Import a photo of me…", role = "button" }
+until = [{ shows = { name = "Choose photo…", role = "button" } }]
+
+[[journey.step]]
+do = "Say it shows the user"
+click = { name = "This photo shows me, and only me", role = "checkbox" }
+until = [{ chosen = { name = "This photo shows me, and only me", role = "checkbox" } }]
+
+[[journey.step]]
+do = "Choose the photo"
+click = { name = "Choose photo…", role = "button" }
+until = [{ window = "file" }]
+
+[[journey.step]]
+do = "Pick it"
+choose_file = "{repository}/crates/ai/tests/fixtures/gemini/look-2x3.png"
+until = [{ query = "SELECT count(*) FROM persona_look", is = "1" }]
+within = 20
+
+[[journey.step]]
+do = "Open Settings"
+click = { name = "Settings", nth = 1, role = "tabitem" }
+until = [{ chosen = { name = "Settings", nth = 1, role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open Media banks"
+click = { name = "Media banks", role = "listitem" }
+until = [{ chosen = { name = "Media banks", role = "listitem" } }]
+
+[[journey.step]]
+do = "Write a key for Pexels"
+fill = { field = { name = "Free key", role = "edit", within = { name = "Pexels", role = "group" } }, text = "qaPexels1234567890abcdef1234567890abcdefqaPexels" }
+only_the_picture = "the text in the field"
+
+[[journey.step]]
+do = "Save it"
+click = { name = "Save key", role = "button", within = { name = "Pexels", role = "group" } }
+until = [{ shows = { name = "Remove key", role = "button", within = { name = "Pexels", role = "group" } } }]
+evidence = [{ check = "S7.253" }]
+
+[[journey.step]]
+do = "Write a key for Pixabay"
+fill = { field = { name = "Free key", role = "edit", within = { name = "Pixabay", role = "group" } }, text = "12345678-abcdef0123456789abcdef012" }
+only_the_picture = "the text in the field"
+
+[[journey.step]]
+do = "Save it"
+click = { name = "Save key", role = "button", within = { name = "Pixabay", role = "group" } }
+until = [{ shows = { name = "Remove key", role = "button", within = { name = "Pixabay", role = "group" } } }]
+evidence = [{ check = "S7.253" }]
+
+[[journey.step]]
+do = "Leave one bank out of the search"
+click = { name = "Search this bank", role = "checkbox", within = { name = "Openverse", role = "group" } }
+only_the_picture = "the box is empty"
+evidence = [{ check = "S7.253" }]
+
+[[journey.step]]
+do = "Open Backup"
+click = { name = "Backup", role = "listitem" }
+until = [{ chosen = { name = "Backup", role = "listitem" } }]
+
+[[journey.step]]
+do = "Ask for a settings file"
+click = { name = "Export settings…", role = "button" }
+until = [{ shows = { name = "Password again", role = "edit" } }]
+
+[[journey.step]]
+do = "Write a password"
+fill = { field = { name = "Password", role = "edit" }, text = "tide pools at dawn" }
+only_the_picture = "the text in the field"
+
+[[journey.step]]
+do = "Write it again"
+fill = { field = { name = "Password again", role = "edit" }, text = "tide pools at dawn" }
+only_the_picture = "the text in the field"
+
+[[journey.step]]
+do = "Save it"
+click = { name = "Save file…", role = "button" }
+until = [{ window = "file" }]
+
+[[journey.step]]
+do = "Say where"
+choose_file = "{work}/mine.bardo-settings"
+until = [{ hides = { name = "Password again", role = "edit" } }, { file = "{work}/mine.bardo-settings" }]
+
+[[journey.step]]
+do = "Open About"
+click = { name = "About", role = "listitem" }
+until = [{ chosen = { name = "About", role = "listitem" } }]
+
+[[journey.step]]
+do = "Export the diagnostics"
+click = { name = "Export diagnostics", role = "button" }
+until = [{ window = "file" }]
+
+[[journey.step]]
+do = "Say where"
+choose_file = "{work}/diagnostics.zip"
+until = [{ file = "{work}/diagnostics.zip" }, { shows = { name = "Show in folder", role = "button" } }]
+within = 30
+
+[[journey.step]]
+do = "Look for the banks' keys in the report and the logs"
+harness = ["machine", "search", "{exports}/pexels.txt", "qaPexels1234", "{work}/diagnostics.zip", "{local}/logs"]
+until = [{ file = "{exports}/pexels.txt", holds = "not found" }]
+evidence = [{ check = "S7.253", files = ["{exports}/pexels.txt"] }]
+
+[[journey.step]]
+do = "Look for the other"
+harness = ["machine", "search", "{exports}/pixabay.txt", "12345678-abcdef", "{work}/diagnostics.zip", "{local}/logs"]
+until = [{ file = "{exports}/pixabay.txt", holds = "not found" }]
+evidence = [{ check = "S7.253", files = ["{exports}/pixabay.txt"] }]
+
+[[journey.step]]
+do = "Open Channels and accounts"
+click = { name = "Channels and accounts", nth = 1, role = "tabitem" }
+until = [{ chosen = { name = "Channels and accounts", nth = 1, role = "tabitem" } }]
+evidence = [{ check = "S13.22" }]
+
+[[journey.step]]
+do = "Show the format"
+hover = { name = "Video format", role = "combobox" }
+only_the_picture = "it rolls into view"
+evidence = [{ check = "S13.22" }]
+
+[[journey.step]]
+do = "Show the strength"
+hover = { name = "Strength", role = "combobox" }
+only_the_picture = "it rolls into view"
+evidence = [{ check = "S13.22" }]
+
+[[journey.step]]
+do = "Show the thumbnail's look"
+hover = { name = "Thumbnail look", role = "combobox" }
+only_the_picture = "it rolls into view"
+evidence = [{ check = "S13.22" }]
+
+[[journey.step]]
+do = "Close Bardo"
+bardo = "close"
+
+[[journey.step]]
+do = "Start over, as another user of Windows"
+harness = ["start-over"]
+
+[[journey.step]]
+do = "Take the keys of the first user away"
+harness = ["machine", "forget-keys"]
+
+[[journey.step]]
+do = "Open Bardo"
+bardo = "open"
+
+[[journey.step]]
+do = "Open Settings"
+click = { name = "Settings", nth = 1, role = "tabitem" }
+until = [{ chosen = { name = "Settings", nth = 1, role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open Backup"
+click = { name = "Backup", role = "listitem" }
+until = [{ chosen = { name = "Backup", role = "listitem" } }]
+
+[[journey.step]]
+do = "Ask for a settings file to bring in"
+click = { name = "Import settings…", role = "button" }
+until = [{ window = "file" }]
+
+[[journey.step]]
+do = "Pick it"
+choose_file = "{work}/mine.bardo-settings"
+until = [{ shows = { name = "Open", role = "button" } }]
+
+[[journey.step]]
+do = "Write its password"
+fill = { field = { name = "Password", role = "edit" }, text = "tide pools at dawn" }
+only_the_picture = "the text in the field"
+
+[[journey.step]]
+do = "Open it"
+click = { name = "Open", role = "button" }
+until = [{ shows = { name = "Import", role = "button" } }]
+within = 30
+evidence = [{ check = "S13.22" }]
+
+[[journey.step]]
+do = "Bring it in"
+click = { name = "Import", role = "button" }
+until = [{ hides = { name = "Import", role = "button" } }, { query = "SELECT text_provider FROM user_profile", is = "openai" }]
+within = 40
+evidence = [{ check = "S13.22" }]
+
+[[journey.step]]
+do = "List what the keychain holds"
+harness = ["machine", "keys", "{exports}/keys.txt"]
+until = [{ file = "{exports}/keys.txt", holds = "pexels" }]
+evidence = [{ check = "S7.253", files = ["{exports}/keys.txt"] }]
+
+[[journey.step]]
+do = "Open Keys and plans"
+click = { name = "Keys and plans", role = "listitem" }
+until = [{ chosen = { name = "Keys and plans", role = "listitem" } }]
+evidence = [
+    { check = "S13.22" },
+    { check = "S12.891" },
+]
+
+[[journey.step]]
+do = "Open Who does the work"
+click = { name = "Who does the work", role = "listitem" }
+until = [{ chosen = { name = "Who does the work", role = "listitem" } }]
+evidence = [
+    { check = "S12.891", expect = [{ chosen = { name = "OpenAI", role = "button", within = { name = "Text", role = "group" } } }] },
+    { check = "S13.22", expect = [{ chosen = { name = "OpenAI", role = "button", within = { name = "Text", role = "group" } } }] },
+]
+
+[[journey.step]]
+do = "Open Media banks"
+click = { name = "Media banks", role = "listitem" }
+until = [{ chosen = { name = "Media banks", role = "listitem" } }]
+evidence = [{ check = "S7.253" }]
+
+[[journey.step]]
+do = "Show the second key"
+hover = { name = "Remove key", role = "button", within = { name = "Pixabay", role = "group" } }
+only_the_picture = "it rolls into view"
+evidence = [{ check = "S7.253" }]
+
+[[journey.step]]
+do = "Open Narrators"
+click = { name = "Narrators", nth = 1, role = "tabitem" }
+until = [{ chosen = { name = "Narrators", nth = 1, role = "tabitem" } }]
+evidence = [{ check = "S13.22" }]
+
+[[journey.step]]
+do = "Show its look"
+hover = { name = "Import a photo of me…", role = "button" }
+only_the_picture = "it rolls into view"
+evidence = [{ check = "S13.22" }]
+
+[[journey.step]]
+do = "Open Channels and accounts"
+click = { name = "Channels and accounts", nth = 1, role = "tabitem" }
+until = [{ chosen = { name = "Channels and accounts", nth = 1, role = "tabitem" } }]
+evidence = [{ check = "S13.22" }]
+
+[[journey.step]]
+do = "Show the format"
+hover = { name = "Video format", role = "combobox" }
+only_the_picture = "it rolls into view"
+evidence = [{ check = "S13.22" }]
+
+[[journey.step]]
+do = "Show the strength"
+hover = { name = "Strength", role = "combobox" }
+only_the_picture = "it rolls into view"
+evidence = [{ check = "S13.22" }]
+
+[[journey.step]]
+do = "Show the thumbnail's look"
+hover = { name = "Thumbnail look", role = "combobox" }
+only_the_picture = "it rolls into view"
+evidence = [{ check = "S13.22" }]
+
+[[journey.step]]
+do = "Close Bardo"
+bardo = "close"
+
+[[journey.step]]
+do = "Start over, as another user of Windows"
+harness = ["start-over"]
+
+[[journey.step]]
+do = "Take the keys of the first user away"
+harness = ["machine", "forget-keys"]
+
+[[journey.step]]
+do = "Open Bardo"
+bardo = "open"
+
+[[journey.step]]
+do = "Open Settings"
+click = { name = "Settings", nth = 1, role = "tabitem" }
+until = [{ chosen = { name = "Settings", nth = 1, role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open Backup"
+click = { name = "Backup", role = "listitem" }
+until = [{ chosen = { name = "Backup", role = "listitem" } }]
+
+[[journey.step]]
+do = "Ask for a settings file to bring in"
+click = { name = "Import settings…", role = "button" }
+until = [{ window = "file" }]
+
+[[journey.step]]
+do = "Pick it"
+choose_file = "{work}/mine.bardo-settings"
+until = [{ shows = { name = "Open", role = "button" } }]
+
+[[journey.step]]
+do = "Write its password"
+fill = { field = { name = "Password", role = "edit" }, text = "tide pools at dawn" }
+only_the_picture = "the text in the field"
+
+[[journey.step]]
+do = "Open it"
+click = { name = "Open", role = "button" }
+until = [{ shows = { name = "Import", role = "button" } }]
+within = 30
+evidence = [{ check = "S12.891" }]
+
+[[journey.step]]
+do = "Leave out OpenAI"
+click = { name = "OpenAI", role = "checkbox" }
+only_the_picture = "the box is empty"
+evidence = [{ check = "S12.891" }]
+
+[[journey.step]]
+do = "Bring it in"
+click = { name = "Import", role = "button" }
+until = [{ hides = { name = "Import", role = "button" } }]
+within = 40
+evidence = [{ check = "S12.891" }]
+
+[[journey.step]]
+do = "Open Who does the work"
+click = { name = "Who does the work", role = "listitem" }
+until = [{ chosen = { name = "Who does the work", role = "listitem" } }]
+evidence = [{ check = "S12.891", expect = [{ chosen = { name = "Claude", role = "button", within = { name = "Text", role = "group" } } }] }]

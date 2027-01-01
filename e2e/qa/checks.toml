@@ -5584,7 +5584,7 @@ group = "S7-81"
 text = "Claude route on the Claude plan (stand-in Claude Code, checked): write a script. It runs on the plan: Costs reads *Claude plan: … runs this month, at no charge. At the API's rates they would cost …* with a value above zero, and nothing is added under Claude in dollars."
 place = "Script"
 route = "journey"
-ticket = 1038
+ticket = 538
 evidence = ["screen", "state"]
 
 [[check]]
@@ -5593,7 +5593,7 @@ group = "S7-81"
 text = "Text = Gemini, Google route on the Google AI plan (stand-in Antigravity, checked): write a script and plan its scenes. Both run on the plan: Costs reads *Google AI plan: … runs this month, at no charge. At the Gemini API's rates they would cost …*, and nothing is added under Gemini in dollars."
 place = "Script"
 route = "journey"
-ticket = 1038
+ticket = 538
 evidence = ["screen", "state"]
 
 [[check]]

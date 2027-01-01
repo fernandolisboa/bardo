@@ -32,7 +32,7 @@ evidence = [{ check = "S13.02", screen = true }]
 [[journey.step]]
 do = "Cancel it"
 choose_file = ""
-nothing_happens = "the file window closes, and Bardo says nothing"
+until = [{ shows = { name = "Export diagnostics", role = "button" } }]
 evidence = [{ check = "S13.02" }]
 
 [[journey.step]]
@@ -66,6 +66,11 @@ do = "List what it holds"
 harness = ["machine", "look-in", "{exports}/diagnostics.txt", "{work}/diagnostics.zip"]
 until = [{ file = "{exports}/diagnostics.txt", holds = "system.txt" }]
 evidence = [{ check = "S13.02", files = ["{exports}/diagnostics.txt"] }]
+
+[[journey.step]]
+do = "Move the pointer away"
+hover = { name = "Open logs folder", role = "button" }
+only_the_picture = "the pointer leaves the button"
 
 [[journey.step]]
 do = "Show it in its folder"

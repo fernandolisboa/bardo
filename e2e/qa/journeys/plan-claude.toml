@@ -135,8 +135,8 @@ do = "Choose the plan"
 click = { name = "Claude plan", role = "button", within = { name = "Claude route", role = "group" } }
 until = [{ chosen = { name = "Claude plan", role = "button", within = { name = "Claude route", role = "group" } } }]
 evidence = [
-    { check = "S12.855", look = true, expect = [{ chosen = { name = "Claude plan", role = "button", within = { name = "Claude route", role = "group" } } }, { query = "SELECT claude_route FROM user_profile", is = "plan" }] },
-    { check = "S12.862", look = true, expect = [{ chosen = { name = "Claude plan", role = "button", within = { name = "Claude route", role = "group" } } }, { query = "SELECT claude_route FROM user_profile", is = "plan" }] },
+    { check = "S12.855", look = true, expect = [{ chosen = { name = "Claude plan", role = "button", within = { name = "Claude route", role = "group" } } }, { query = "SELECT claude_route FROM user_profile", is = "claude-plan" }] },
+    { check = "S12.862", look = true, expect = [{ chosen = { name = "Claude plan", role = "button", within = { name = "Claude route", role = "group" } } }, { query = "SELECT claude_route FROM user_profile", is = "claude-plan" }] },
 ]
 
 [[journey.step]]
@@ -151,8 +151,8 @@ click = { name = "Keys and plans", role = "listitem" }
 until = [{ shows = { name = "Details: Claude plan", role = "button" } }]
 
 [[journey.step]]
-do = "Open Claude plan's row"
-click = { name = "Set up: Claude plan", role = "button" }
+do = "Open its row again"
+click = { name = "Details: Claude plan", role = "button" }
 until = [{ shows = { name = "Close: Claude plan", role = "button" } }, { shows = { name = "Check", pt = "Conferir", role = "button", within = { name = "Plans you sign in to" } } }]
 
 [[journey.step]]

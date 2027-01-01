@@ -1,0 +1,123 @@
+about = "A project with a video to cut from, in a package opened on another computer"
+seed = "showcase"
+window = { width = 1260, height = 780 }
+every_look = false
+prepare = [["save-keys"]]
+minutes = 15
+
+[[journey]]
+id = "package-sources"
+about = "Carries the source, its text and the video made of it, and asks for the file"
+
+[[journey.step]]
+do = "Open Highlights"
+click = { name = "Highlights", nth = 1, role = "tabitem" }
+until = [{ chosen = { name = "Highlights", nth = 1, role = "tabitem" } }]
+evidence = [{ check = "Q706.09" }]
+
+[[journey.step]]
+do = "Open the project switcher"
+click = { name = "Switch project", role = "button" }
+until = [{ shows = { name = "New project…", role = "button" } }]
+
+[[journey.step]]
+do = "Open the menu of the open project"
+click = { name = "More actions", role = "button", nth = 1 }
+until = [{ shows = { name = "Export project…", role = "text" } }]
+
+[[journey.step]]
+do = "Export it"
+click = { name = "Export project…", role = "text" }
+until = [{ window = "file" }]
+
+[[journey.step]]
+do = "Say where"
+choose_file = "{work}/archives.bardo-project"
+until = [{ file = "{work}/archives.bardo-project" }]
+within = 60
+
+[[journey.step]]
+do = "List what it holds"
+harness = ["machine", "look-in", "{exports}/package.txt", "{work}/archives.bardo-project"]
+until = [{ file = "{exports}/package.txt", holds = "project" }]
+evidence = [{ check = "Q705.08", files = ["{exports}/package.txt"] }]
+
+[[journey.step]]
+do = "Look for the source's file"
+harness = ["machine", "search", "{exports}/source-path.txt", "Source videos", "{work}/archives.bardo-project"]
+until = [{ file = "{exports}/source-path.txt", holds = "not found" }]
+evidence = [{ check = "Q705.08", files = ["{exports}/source-path.txt"] }]
+
+[[journey.step]]
+do = "Close Bardo"
+bardo = "close"
+
+[[journey.step]]
+do = "Start over, as on another computer"
+harness = ["start-over"]
+
+[[journey.step]]
+do = "Take the sources' files away"
+harness = ["machine", "move", "{projects}/Archives", "{work}/old-archives"]
+
+[[journey.step]]
+do = "Open Bardo"
+bardo = "open"
+
+[[journey.step]]
+do = "Open the project switcher"
+click = { name = "Switch project", role = "button" }
+until = [{ shows = { name = "New project…", role = "button" } }]
+
+[[journey.step]]
+do = "Open the menu"
+click = { name = "Open or import…", role = "button" }
+until = [{ shows = { name = "Import a project package…", role = "text" } }]
+
+[[journey.step]]
+do = "Ask to import a package"
+click = { name = "Import a project package…", role = "text" }
+until = [{ window = "file" }]
+
+[[journey.step]]
+do = "Pick it"
+choose_file = "{work}/archives.bardo-project"
+until = [{ shows = { name = "Import", role = "button" } }]
+within = 30
+evidence = [{ check = "Q705.08" }]
+
+[[journey.step]]
+do = "Bring it in"
+click = { name = "Import", role = "button" }
+until = [{ query = "SELECT state FROM job WHERE kind = 'project_import' ORDER BY rowid DESC LIMIT 1", is = "done" }]
+within = 60
+evidence = [{ check = "Q705.08" }]
+
+[[journey.step]]
+do = "Close the switcher"
+press = "escape"
+until = [{ hides = { name = "New project…", role = "button" } }]
+
+[[journey.step]]
+do = "Open Highlights"
+click = { name = "Highlights", nth = 1, role = "tabitem" }
+until = [{ chosen = { name = "Highlights", nth = 1, role = "tabitem" } }]
+evidence = [
+    { check = "Q705.08" },
+    { check = "Q706.09" },
+]
+
+[[journey.step]]
+do = "Open what is known of it"
+click = { name = "Details", role = "tabitem" }
+until = [{ chosen = { name = "Details", role = "tabitem" } }]
+evidence = [
+    { check = "Q705.08" },
+    { check = "Q706.09" },
+]
+
+[[journey.step]]
+do = "Open its text"
+click = { name = "Transcript", role = "tabitem" }
+until = [{ chosen = { name = "Transcript", role = "tabitem" } }]
+evidence = [{ check = "Q706.09" }]

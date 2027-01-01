@@ -1,0 +1,21 @@
+HTTP/2 200 
+content-type: text/event-stream; charset=utf-8
+
+event: message_start
+data: {"type": "message_start", "message": {"id": "msg_01failedpt", "type": "message", "role": "assistant", "model": "claude-haiku-5-5", "content": [], "stop_reason": null, "stop_sequence": null, "usage": {"input_tokens": 12480, "cache_creation_input_tokens": 0, "cache_read_input_tokens": 0, "output_tokens": 1}}}
+
+event: content_block_start
+data: {"type": "content_block_start", "index": 0, "content_block": {"type": "text", "text": ""}}
+
+event: content_block_delta
+data: {"type": "content_block_delta", "index": 0, "delta": {"type": "text_delta", "text": "{\"kind\": \"answer\", \"reply\": \"O provedor recusou a chave que paga a narração, então nada foi feito.\", \"steps\": [{\"text\": \"Abra **Jobs**: o job que falhou diz isso e tem **Tentar de novo**.\", \"place\": \"jobs\", \"anchor\": \"jobs-panel\"}, {\"text\": \"Salve uma chave que funcione em **Configurações**, em **Chaves e planos**, e tente de novo.\", \"place\": \"settings/keys\", \"anchor\": \"\"}], \"sources\": [\"jobs#retry\"], \"look\": []}"}}
+
+event: content_block_stop
+data: {"type": "content_block_stop", "index": 0}
+
+event: message_delta
+data: {"type": "message_delta", "delta": {"stop_reason": "end_turn", "stop_sequence": null}, "usage": {"output_tokens": 388}}
+
+event: message_stop
+data: {"type": "message_stop"}
+

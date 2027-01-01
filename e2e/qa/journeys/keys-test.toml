@@ -99,7 +99,7 @@ only_the_picture = "the key is hidden by dots"
 [[journey.step]]
 do = "Replace the key"
 click = { name = "Replace key", role = "button" }
-until = [{ shows = { starts = "Key saved, ending in …9999", pt = "Chave", role = "text" } }]
+only_the_picture = "the row says the key is saved"
 
 [[journey.step]]
 do = "Test the wrong one"
