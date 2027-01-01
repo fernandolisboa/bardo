@@ -58,11 +58,11 @@ until = [
 ]
 
 [[journey.step]]
-do = "Look at what does not read well"
-only_the_picture = "it comes into view"
-hover = { name = "Save", pt = "Salvar", role = "button" }
+do = "Try to save what does not read well"
+only_the_picture = "what is wrong shows"
+click = { name = "Save", pt = "Salvar", role = "button" }
 evidence = [
-    { check = "Q957.01", expect = [{ off = { name = "Save", pt = "Salvar", role = "button" } }, { field = { name = "Number", role = "edit" }, is = "many" }] },
+    { check = "Q957.01", expect = [{ field = { name = "Number", role = "edit" }, is = "many" }, { shows = { name = "Scenes · not saved", pt = "Cenas · não salvo", role = "tabitem" } }] },
 ]
 
 [[journey.step]]
@@ -105,6 +105,11 @@ press = "enter"
 until = [{ hides = { name = "Search or go to…", role = "edit" } }]
 
 [[journey.step]]
+do = "Open Scenes"
+click = { starts = "Scenes · ", pt = "Cenas · ", role = "tabitem" }
+until = [{ chosen = { starts = "Scenes · ", pt = "Cenas · ", role = "tabitem" } }]
+
+[[journey.step]]
 do = "See the form after another project"
 only_the_picture = "it comes into view"
 hover = { name = "Number", role = "edit" }
@@ -120,7 +125,7 @@ until = [{ hides = { name = "Number", role = "edit" } }, { hides = { name = "Sce
 [[journey.step]]
 do = "See what was saved"
 only_the_picture = "it comes into view"
-hover = { name = "Title", pt = "Título", role = "edit" }
+hover = { starts = "Clips · ", pt = "Clipes · ", role = "tabitem" }
 evidence = [
     { check = "Q957.01", expect = [{ hides = { name = "Scenes · not saved", pt = "Cenas · não salvo", role = "tabitem" } }, { hides = { name = "Number", role = "edit" } }] },
 ]
@@ -138,7 +143,7 @@ until = [{ chosen = { starts = "5 · Decades", pt = "5 · Decades", role = "list
 [[journey.step]]
 do = "See that nothing came back"
 only_the_picture = "it comes into view"
-hover = { name = "Title", pt = "Título", role = "edit" }
+hover = { starts = "Clips · ", pt = "Clipes · ", role = "tabitem" }
 evidence = [
     { check = "Q957.01", expect = [{ hides = { name = "Scenes · not saved", pt = "Cenas · não salvo", role = "tabitem" } }, { hides = { name = "Number", role = "edit" } }] },
 ]
@@ -209,6 +214,11 @@ press = "enter"
 until = [{ hides = { name = "Search or go to…", role = "edit" } }]
 
 [[journey.step]]
+do = "Open Scenes"
+click = { starts = "Scenes · ", pt = "Cenas · ", role = "tabitem" }
+until = [{ chosen = { starts = "Scenes · ", pt = "Cenas · ", role = "tabitem" } }]
+
+[[journey.step]]
 do = "Pick scene 1"
 click = { starts = "1 · In 1977", pt = "1 · In 1977", role = "listitem" }
 until = [{ chosen = { starts = "1 · In 1977", pt = "1 · In 1977", role = "listitem" } }]
@@ -251,12 +261,6 @@ evidence = [
 ]
 
 [[journey.step]]
-do = "See whether it can be drawn again"
-only_the_picture = "it comes into view"
-hover = { starts = "Draw again · about", pt = "Desenhar de novo · cerca de", role = "button" }
-evidence = [{ check = "Q957.01", expect = [{ off = { starts = "Draw again · about", pt = "Desenhar de novo · cerca de", role = "button" } }] }]
-
-[[journey.step]]
 do = "Cancel it"
 click = { name = "Cancel", pt = "Cancelar", role = "button" }
 until = [
@@ -267,5 +271,5 @@ until = [
 [[journey.step]]
 do = "See the drawn scene back"
 only_the_picture = "it comes into view"
-hover = { name = "Drawn", role = "button" }
+hover = { starts = "Clips · ", pt = "Clipes · ", role = "tabitem" }
 evidence = [{ check = "Q957.01", expect = [{ chosen = { name = "Drawn", role = "button" } }] }]

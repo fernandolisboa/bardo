@@ -352,6 +352,7 @@ class Player:
             self.jog()
             time.sleep(0.1)
         self.settle()
+        self.hold_keyboard()
         if self.run["leave_offers"]:
             return
         for _ in range(2 if self.put_away else 12):
@@ -363,6 +364,7 @@ class Player:
             self.jog()
             time.sleep(0.25)
         self.settle()
+        self.hold_keyboard()
 
     def resize(self, width, height):
         self.x("windowsize", "--sync", self.window, width, height, "windowmove", self.window, 0, 0)
@@ -371,6 +373,15 @@ class Player:
 
     def point(self, x, y):
         self.x("mousemove", x, y)
+
+    def hold_keyboard(self):
+        """Gives Bardo the keyboard, which the window manager may still hold after the first try: every key would be lost."""
+        until = time.time() + 10
+        while self.x("getwindowfocus").strip() != str(self.window):
+            if time.time() > until:
+                raise Stop("the window does not get the keyboard")
+            self.x("windowactivate", self.window)
+            time.sleep(0.2)
 
     def jog(self):
         """Bardo under Xvfb may draw only when something comes in."""

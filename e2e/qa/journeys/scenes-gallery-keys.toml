@@ -245,27 +245,7 @@ click = { starts = "Scenes · ", pt = "Cenas · ", role = "tabitem" }
 until = [{ chosen = { starts = "Scenes · ", pt = "Cenas · ", role = "tabitem" } }]
 
 [[journey.step]]
-do = "Start the tour"
-press = "shift+f1"
-until = [{ shows = { name = "Next", pt = "Próximo", role = "button" } }]
-
-[[journey.step]]
-do = "Skip it"
-click = { name = "Skip tour", role = "button" }
-until = [{ hides = { name = "Skip tour", role = "button" } }]
-
-[[journey.step]]
-do = "Start the tour of the screen"
-click = { name = "Tour this screen", role = "button" }
-until = [{ shows = { name = "Next", pt = "Próximo", role = "button" } }]
-
-[[journey.step]]
-do = "Skip that one too"
-click = { name = "Skip tour", role = "button" }
-until = [{ hides = { name = "Skip tour", role = "button" } }]
-
-[[journey.step]]
 do = "Open the help menu"
-only_the_picture = "the menu opens"
-click = { name = "Help", role = "button" }
+click = { name = "Tour this stage", role = "button" }
+until = [{ shows = { name = "Keyboard shortcuts", role = "button" } }]
 evidence = [{ check = "S12.645" }]

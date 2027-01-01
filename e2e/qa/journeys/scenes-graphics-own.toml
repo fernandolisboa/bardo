@@ -30,6 +30,15 @@ click = { name = "Why the Moon drifts away", role = "button" }
 until = [{ shows = { starts = "Scenes · ", pt = "Cenas · ", role = "tabitem" } }]
 
 [[journey.step]]
+do = "Compose the two that wait"
+within = 40
+click = { starts = "Compose now", pt = "Compose now", role = "button" }
+until = [
+    { hides = { starts = "Compose now", pt = "Compose now", role = "button" } },
+    { query = "SELECT COUNT(*) FROM job WHERE state IN ('queued', 'running')", is = "0" },
+]
+
+[[journey.step]]
 do = "Pick scene 2"
 click = { starts = "2 · Its dish", pt = "2 · Its dish", role = "listitem" }
 until = [{ chosen = { starts = "2 · Its dish", pt = "2 · Its dish", role = "listitem" } }]

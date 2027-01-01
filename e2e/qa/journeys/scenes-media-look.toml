@@ -187,5 +187,5 @@ click = { name = "The editor › Finish", pt = "O editor › Acabamento", role =
 [[journey.step]]
 do = "Read it once the page has come to rest"
 only_the_picture = "the section is at the top of the page"
-hover = { name = "Videos", pt = "Vídeos", role = "tabitem" }
+hover = { name = "Back to the editor", pt = "Voltar ao editor", role = "button" }
 evidence = [{ check = "S12.601", look = true }]

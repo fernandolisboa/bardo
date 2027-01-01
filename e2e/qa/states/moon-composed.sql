@@ -26,7 +26,7 @@ FROM video_project v JOIN narration n ON n.project_id = v.id JOIN generation g O
 WHERE v.title = 'Why the Moon drifts away';
 
 INSERT INTO scene (plan_id, position, start_ms, end_ms, text, generated_prompt, prompt, motion_prompt, planned_motion_prompt, kind, composition)
-SELECT p.id, 0, 0, 5010, 'A satellite as small as a car left for the edge of the map.', 'A card with a title', 'A card with a title', 'Slow push in', 'Slow push in', 'composed', '{"format": 1, "design": "title", "title": "To the edge", "title_cue": {"at": 0, "word": "A"}}'
+SELECT p.id, 0, 0, 5010, 'A satellite as small as a car left for the edge of the map.', 'A card with a title', 'A card with a title', 'Slow push in', 'Slow push in', 'composed', '{"format": 1, "design": "title", "title": "To the edge", "title_cue": {"at": 0, "word": "a"}}'
 FROM video_project v JOIN scene_plan p ON p.project_id = v.id WHERE v.title = 'Why the Moon drifts away';
 
 INSERT INTO generation (id, profile_id, project_id, provider, model, template_version_id, instructions, prompt, output,
@@ -40,5 +40,5 @@ SELECT p.id, 1, 5010, 8595, 'Its dish was made to whisper across the dark.', 'A 
 FROM video_project v JOIN scene_plan p ON p.project_id = v.id WHERE v.title = 'Why the Moon drifts away';
 
 INSERT INTO scene (plan_id, position, start_ms, end_ms, text, generated_prompt, prompt, motion_prompt, planned_motion_prompt, kind, composition)
-SELECT p.id, 2, 8595, 11685, 'For years the whisper was all we had.', 'A card with a title', 'A card with a title', 'Slow push in', 'Slow push in', 'composed', '{"format": 1, "design": "title", "title": "A whisper", "title_cue": {"at": 0, "word": "For"}}'
+SELECT p.id, 2, 8595, 11685, 'For years the whisper was all we had.', 'A card with a title', 'A card with a title', 'Slow push in', 'Slow push in', 'composed', '{"format": 1, "design": "title", "title": "A whisper", "title_cue": {"at": 0, "word": "for"}}'
 FROM video_project v JOIN scene_plan p ON p.project_id = v.id WHERE v.title = 'Why the Moon drifts away';

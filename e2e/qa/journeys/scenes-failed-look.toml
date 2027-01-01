@@ -2,7 +2,7 @@ about = "A scene whose picture failed beside one that waits, in every look"
 seed = "showcase"
 window = { width = 1000, height = 700 }
 prepare = [["save-keys"], ["put", "plan-ten", "no-caps"]]
-cassettes = ["bardo-release-none", "gemini-pictures-declined:1", "gemini-pictures-nano-banana-3:2"]
+cassettes = ["bardo-release-none", "gemini-pictures-nano-banana-3:3", "gemini-pictures-declined"]
 minutes = 15
 
 [[journey]]
@@ -44,10 +44,17 @@ hover = { starts = "Clips · ", pt = "Clipes · ", role = "tabitem" }
 evidence = [{ check = "S12.647", look = true }, { check = "Q899.04", look = true }]
 
 [[journey.step]]
+do = "Roll to the scenes that wait"
+only_the_picture = "the list rolls"
+wheel = { over = { role = "window", at = [0.45, 0.75] }, notches = -5 }
+evidence = [{ check = "S12.647", look = true }]
+
+[[journey.step]]
 do = "Show them as the style does not"
 only_the_picture = "the view changes"
 click = { name = "Scenes view: Table", pt = "Visualização das cenas: Tabela", role = "button" }
-not_in = ["bancada"]
+only_in = ["palco"]
+not_in = ["pt-BR", "narrow"]
 evidence = [{ check = "S12.647", look = true }]
 
 [[journey.step]]
@@ -55,4 +62,5 @@ do = "Show the gallery"
 only_the_picture = "the view changes"
 click = { name = "Scenes view: Gallery", pt = "Visualização das cenas: Galeria", role = "button" }
 only_in = ["bancada"]
+not_in = ["terminal"]
 evidence = [{ check = "S12.647", look = true }]

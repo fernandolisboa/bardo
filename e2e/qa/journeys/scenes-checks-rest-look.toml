@@ -35,14 +35,7 @@ until = [{ chosen = { starts = "Scenes · ", pt = "Cenas · ", role = "tabitem" 
 [[journey.step]]
 do = "Pick scene 4"
 click = { starts = "4 · Engineers", pt = "4 · Engineers", role = "listitem" }
-not_in = ["caderno"]
 until = [{ chosen = { starts = "4 · Engineers", pt = "4 · Engineers", role = "listitem" } }]
-
-[[journey.step]]
-do = "Open scene 4"
-click = { starts = "4 · Engineers", pt = "4 · Engineers", role = "listitem" }
-only_in = ["caderno"]
-until = [{ hides = { starts = "4 · Engineers", pt = "4 · Engineers", role = "listitem" } }]
 
 [[journey.step]]
 do = "Look at its notes"
@@ -52,6 +45,11 @@ hover = { name = "Dismiss", pt = "Dispensar", role = "button", nth = 1 }
 [[journey.step]]
 do = "Dismiss the first"
 click = { name = "Dismiss", pt = "Dispensar", role = "button", nth = 1 }
+until = [{ shows = { name = "1 dismissed", pt = "1 dispensada", role = "button" } }]
+
+[[journey.step]]
+do = "Show what was dismissed"
+click = { name = "1 dismissed", pt = "1 dispensada", role = "button" }
 until = [{ shows = { name = "Bring back", pt = "Trazer de volta", role = "button" } }]
 
 [[journey.step]]

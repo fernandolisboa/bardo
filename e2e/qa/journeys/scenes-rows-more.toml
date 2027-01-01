@@ -214,6 +214,11 @@ press = "enter"
 until = [{ hides = { name = "Search or go to…", role = "edit" } }]
 
 [[journey.step]]
+do = "Open Scenes"
+click = { starts = "Scenes · ", pt = "Cenas · ", role = "tabitem" }
+until = [{ chosen = { starts = "Scenes · ", pt = "Cenas · ", role = "tabitem" } }]
+
+[[journey.step]]
 do = "Look at the rows"
 only_the_picture = "the pointer leaves the row"
 hover = { starts = "Script · ", pt = "Roteiro · ", role = "tabitem" }

@@ -365,6 +365,10 @@ as versões anteriores estão só no `CHANGELOG.md`.
 - **Uma versão só diz *Confira as deixas* onde a deixa foi para outra
   palavra** (#535): uma versão no mesmo idioma marcava todas as cenas
   compostas, também as ditas com as mesmas palavras.
+- **Uma imagem recusada não faz mais as próximas parecerem quase de
+  graça** (#535): o provedor cobra de uma imagem que recusa só o texto, e
+  o Bardo tomava isso como o preço de costume, como em *Gerar 5 imagens ·
+  menos de US$ 0,01*. O preço agora segue só as imagens desenhadas.
 - **A pergunta sobre uma etapa paga aparece com os botões** (#535): feita
   a partir de um aviso aberto de Cenas ou Clipes, como por *Desenhar
   todas de novo* acima do teto do vídeo, ela não cabia embaixo dos

@@ -73,6 +73,11 @@ only_in = ["narrow"]
 until = [{ hides = { name = "Close the details", pt = "Fechar os detalhes", role = "button" } }]
 
 [[journey.step]]
+do = "Let the page come to rest"
+only_the_picture = "it comes into view"
+hover = { starts = "Clips · ", pt = "Clipes · ", role = "tabitem" }
+
+[[journey.step]]
 do = "Plan again"
 click = { starts = "Plan again · ", pt = "Planejar de novo · ", role = "button" }
 until = [

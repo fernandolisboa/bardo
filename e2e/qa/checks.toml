@@ -8518,7 +8518,7 @@ evidence = ["screen", "state"]
 [[check]]
 id = "S12.104"
 group = "S12-14"
-text = "**Clips and the editor.** On **Clips**, a product shot's card shows no state to animate and its panel says a composed picture is not animated. In the editor, the clip of a product shot shows the composed picture in the preview and in the timeline; its panel reads **Composed from the product's own image** and has no **Framing** section; **Motion** offers **None**, **Zoom in** and **Zoom out** only, with the line that says a composed picture only zooms; **Use on every still** with a pan leaves the product shots zooming in. Play the cut with captions on: under the strongest zoom the whole product stays in the frame and no caption covers it. Render the cut for a network of the other shape (a Short to a 16:9 account, or a long ad to a 9:16 one) and play the file: the product shot shows whole, with bars, never cut."
+text = "**Clips and the editor.** On **Clips**, a product shot's card shows no state to animate and its panel says a composed picture is not animated. In the editor, the clip of a product shot shows the composed picture in the preview and in the timeline; its panel reads **Composed from the product's own image** and has no **Framing** section; **Motion** offers **None**, **Zoom in** and **Zoom out** only, with the line that says a composed picture only zooms; **Use on every still** with a pan leaves the product shots zooming in. Play the cut with captions on: under the strongest zoom the whole product stays in the frame and no caption covers it. Render the cut for a network of the other shape (a Short to a 16:9 account, or a long ad to a 9:16 one) and play the file: the product shot shows whole, with bars, never cut. In the capture screen's **Set**, the scene images offered leave the product shots and the end card out."
 place = "Scenes, Clips, Editor"
 route = "journey"
 ticket = 535
@@ -10540,7 +10540,7 @@ evidence = ["screen"]
 [[check]]
 id = "S12.316"
 group = "S12-37"
-text = "Send a request and cancel the *Scene chat reply* job in **Jobs** while it is out. Retry it: the reply shows once and what it cost counts once."
+text = "Send a request and cancel the *Scene chat reply* job in **Jobs** while it is out. Retry it: the reply shows once. What it cost counts once, and the request that was cancelled counts once too, by an estimate, since the provider may bill it."
 place = "Scenes, Jobs, Costs"
 route = "journey"
 ticket = 535
@@ -23891,7 +23891,7 @@ issues = [957]
 
 [[check]]
 id = "Q957.01"
-text = "In a composed scene's form, change the title, a word it enters on and the design, and leave a field that does not read well; then another scene, another video, another project, and Bardo closed at once by its close button and opened again. Each time the form is as it was left, marked **Not saved**, and Scenes says **not saved** on the strip; the scene's clip is still the saved one. **Cancel** brings back what was saved, **Save** keeps the form once it reads well, and nothing returns after either. The same for **Composed** picked on a drawn scene, whose **Draw again** waits meanwhile."
+text = "In a composed scene's form, change the title, a word it enters on and the design, and leave a field that does not read well; then another scene, another video, another project, and Bardo closed at once by its close button and opened again. Each time the form is as it was left, marked **Not saved**, and Scenes says **not saved** on the strip; the scene's clip is still the saved one. **Cancel** brings back what was saved, **Save** keeps the form once it reads well, and nothing returns after either. The same for **Composed** picked on a drawn scene, which does not offer **Draw again** meanwhile."
 place = "Scenes"
 route = "journey"
 ticket = 535

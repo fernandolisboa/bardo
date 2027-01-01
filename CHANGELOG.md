@@ -352,6 +352,10 @@ with the same issue numbers; `cargo test -p xtask` checks that the two match.
 - **A version says *Check the cues* only where a cue moved to another
   word** (#535): a version in the same language marked every composed scene,
   also those said with the same words.
+- **A declined picture no longer makes the next ones look almost free**
+  (#535): a provider bills a picture it declines for its words alone, and
+  Bardo took that for the usual price, as in *Generate 5 images · under
+  $0.01*. The price now follows only pictures that were drawn.
 - **A question about a paid step shows with its buttons** (#535): asked
   from an open notice of Scenes or Clips, as by *Draw them again* over
   the video's cap, it had no room under the notices, and *Continue

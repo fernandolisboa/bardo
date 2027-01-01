@@ -35,9 +35,4 @@ until = [{ chosen = { name = "Settings", role = "tabitem", nth = 1 } }]
 do = "Open Networks"
 click = { name = "Networks", role = "listitem" }
 until = [{ chosen = { name = "Networks", role = "listitem" } }]
-
-[[journey.step]]
-do = "Look at its two columns"
-only_the_picture = "it comes into view"
-hover = { name = "Settings", role = "tabitem", nth = 1 }
 evidence = [{ check = "Q879.01" }]

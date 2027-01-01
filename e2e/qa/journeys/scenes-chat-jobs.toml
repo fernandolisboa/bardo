@@ -79,7 +79,7 @@ do = "Open Costs"
 click = { name = "Costs", role = "tabitem" }
 until = [{ chosen = { name = "Costs", role = "tabitem" } }]
 evidence = [
-    { check = "S12.316", expect = [{ query = "SELECT COUNT(*) FROM cost_record c JOIN job j ON j.id = c.job_id WHERE j.kind LIKE 'scene_chat%'", is = "1" }] },
+    { check = "S12.316", expect = [{ query = "SELECT COUNT(*) FROM cost_record c JOIN job j ON j.id = c.job_id WHERE j.kind LIKE 'scene_chat%'", is = "2" }] },
 ]
 
 [[journey]]

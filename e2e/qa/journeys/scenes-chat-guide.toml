@@ -29,6 +29,11 @@ hover = { name = "Videos", role = "tabitem" }
 evidence = [{ check = "S12.364" }]
 
 [[journey.step]]
+do = "Ask for something else"
+fill = { field = { name = "Search or ask", role = "edit" }, text = "Kling" }
+until = [{ hides = { name = "Clips › Adjusting a clip with AI", role = "listitem" } }]
+
+[[journey.step]]
 do = "Look for the section"
 fill = { field = { name = "Search or ask", role = "edit" }, text = "Adjusting a clip with AI" }
 until = [{ shows = { name = "Clips › Adjusting a clip with AI", role = "listitem" } }]
@@ -83,6 +88,11 @@ do = "Read it once the page has come to rest"
 only_the_picture = "the section is at the top"
 hover = { name = "Vídeos", role = "tabitem" }
 evidence = [{ check = "S12.364" }]
+
+[[journey.step]]
+do = "Ask for something else"
+fill = { field = { name = "Buscar ou perguntar", role = "edit" }, text = "Kling" }
+until = [{ hides = { name = "Clipes › Ajustar um clipe com IA", role = "listitem" } }]
 
 [[journey.step]]
 do = "Look for the section"

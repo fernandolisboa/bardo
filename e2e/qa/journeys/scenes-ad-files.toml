@@ -60,8 +60,18 @@ until = [{ hides = { name = "Cancel", role = "button" } }]
 
 [[journey.step]]
 do = "Ask for another image"
-only_the_picture = "Windows' own window opens"
 click = { name = "Add image…", role = "button" }
+until = [{ shows = { name = "Choose image…", role = "button" } }]
+
+[[journey.step]]
+do = "Say it may be used"
+only_the_picture = "the box is ticked"
+click = { name = "I may use this picture and the brand it shows in ads.", role = "checkbox" }
+
+[[journey.step]]
+do = "Choose its file"
+only_the_picture = "Windows' own window opens"
+click = { name = "Choose image…", role = "button" }
 
 [[journey.step]]
 do = "Pick a photo a phone took held upright"
@@ -80,8 +90,18 @@ until = [{ hides = { name = "Cancel", role = "button" } }]
 
 [[journey.step]]
 do = "Ask for another image"
-only_the_picture = "Windows' own window opens"
 click = { name = "Add image…", role = "button" }
+until = [{ shows = { name = "Choose image…", role = "button" } }]
+
+[[journey.step]]
+do = "Say it may be used"
+only_the_picture = "the box is ticked"
+click = { name = "I may use this picture and the brand it shows in ads.", role = "checkbox" }
+
+[[journey.step]]
+do = "Choose its file"
+only_the_picture = "Windows' own window opens"
+click = { name = "Choose image…", role = "button" }
 
 [[journey.step]]
 do = "Pick a WebP"
@@ -91,7 +111,7 @@ choose_file = "{repository}/e2e/qa/states/media/lamp-photo.webp"
 [[journey.step]]
 do = "See the images"
 only_the_picture = "it comes into view"
-hover = { name = "Products", role = "tabitem" }
+hover = { name = "Styles", role = "tabitem" }
 evidence = [{ check = "S12.100" }]
 
 [[journey.step]]

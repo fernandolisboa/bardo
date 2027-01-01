@@ -7,3 +7,121 @@ minutes = 20
 [[journey]]
 id = "tour-small"
 about = "Reads the long steps to their end, and the card of the keyboard shortcuts"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for the video"
+type = "the probe that"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "the probe that" },
+    { shows = { name = "The probe that never came back", role = "text" } },
+    { hides = { name = "World", role = "text" } },
+]
+
+[[journey.step]]
+do = "Open it"
+press = "enter"
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Open Scenes"
+click = { starts = "Scenes · ", pt = "Cenas · ", role = "tabitem" }
+until = [{ chosen = { starts = "Scenes · ", pt = "Cenas · ", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open the help menu"
+click = { name = "Help", pt = "Ajuda", role = "button" }
+until = [{ shows = { name = "Keyboard shortcuts", pt = "Atalhos de teclado", role = "button" } }]
+
+[[journey.step]]
+do = "Open the shortcuts"
+click = { name = "Keyboard shortcuts", pt = "Atalhos de teclado", role = "button" }
+until = [{ hides = { name = "Reset tours", pt = "Reiniciar tours", role = "button" } }]
+evidence = [{ check = "Q840.01", look = true }]
+
+[[journey.step]]
+do = "Read on with the down key"
+only_the_picture = "the list rolls"
+press = "down"
+
+[[journey.step]]
+do = "Read on with the down key"
+only_the_picture = "the list rolls"
+press = "down"
+
+[[journey.step]]
+do = "Read on with the down key"
+only_the_picture = "the list rolls"
+press = "down"
+
+[[journey.step]]
+do = "Read on with the down key"
+only_the_picture = "the list rolls"
+press = "down"
+
+[[journey.step]]
+do = "Read on with the down key"
+only_the_picture = "the list rolls"
+press = "down"
+evidence = [{ check = "Q840.01", look = true }]
+
+[[journey.step]]
+do = "Close the card"
+only_the_picture = "the card goes"
+press = "escape"
+
+[[journey.step]]
+do = "Start the tour"
+press = "shift+f1"
+until = [{ shows = { name = "Next", pt = "Próximo", role = "button" } }]
+
+[[journey.step]]
+do = "Go on to “Plan and draw”"
+only_the_picture = "where the card stands is a picture"
+press = "right"
+
+[[journey.step]]
+do = "Go on to “The scenes”"
+only_the_picture = "where the card stands is a picture"
+press = "right"
+
+[[journey.step]]
+do = "Go on to “A scene”"
+only_the_picture = "where the card stands is a picture"
+press = "right"
+evidence = [{ check = "Q840.01", look = true }]
+
+[[journey.step]]
+do = "Read on with the down key"
+only_the_picture = "the text rolls, where it does not fit"
+press = "down"
+only_in = ["terminal"]
+not_in = ["bancada"]
+evidence = [{ check = "Q840.01", look = true }]
+
+[[journey.step]]
+do = "Go on to “Draw again or adjust with AI”"
+only_the_picture = "where the card stands is a picture"
+press = "right"
+
+[[journey.step]]
+do = "Go on to “A composed or custom scene”"
+only_the_picture = "where the card stands is a picture"
+press = "right"
+evidence = [{ check = "Q840.01", look = true }]
+
+[[journey.step]]
+do = "Roll its text to the end"
+only_the_picture = "the text rolls inside the card, where it does not fit"
+wheel = { over = { role = "window", at = [0.25, 0.5] }, notches = -40 }
+only_in = ["terminal", "narrow", "pt-BR"]
+evidence = [{ check = "Q840.01", look = true }]
+
+[[journey.step]]
+do = "Leave it"
+press = "escape"
+until = [{ hides = { name = "Skip tour", pt = "Pular tour", role = "button" } }]

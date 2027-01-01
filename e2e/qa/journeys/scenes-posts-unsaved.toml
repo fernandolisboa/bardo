@@ -2,7 +2,7 @@ about = "A title edited while the posts are written again"
 seed = "showcase"
 window = { width = 1600, height = 1000 }
 prepare = [["save-keys"], ["put", "wide-drawn", "long-rendered", "scenes-table", "no-caps"]]
-cassettes = ["bardo-release-none", "posts-again:1"]
+cassettes = ["bardo-release-none", "posts-again:1", "jev-answers-overloaded"]
 every_look = false
 
 [[journey]]
@@ -55,7 +55,7 @@ until = [{ shows = { name = "Go back", role = "button" } }]
 [[journey.step]]
 do = "Say yes"
 within = 30
-click = { starts = "Write all again · about", pt = "Escrever todos de novo · cerca de", role = "button", nth = 2 }
+click = { starts = "Write all again · about", pt = "Escrever todos de novo · cerca de", role = "button" }
 until = [
     { asked = "posts-again", times = 1 },
     { hides = { name = "Go back", role = "button" } },
