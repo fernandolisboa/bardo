@@ -103,6 +103,11 @@ until = [{ hides = { name = "Search or go to…", role = "edit" } }]
 do = "Open Narration"
 click = { starts = "Narration · ", pt = "Narração · ", role = "tabitem" }
 until = [{ chosen = { starts = "Narration · ", pt = "Narração · ", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Look at the wave of the narration"
+only_the_picture = "it comes into view"
+hover = { name = "Play", role = "button" }
 evidence = [{ check = "S12.243" }]
 
 [[journey.step]]

@@ -19,7 +19,9 @@ use crate::scenes::tests::{Harness, done, wait_done};
 use crate::testing::FakeTextGenerator;
 use crate::testing::arriving::wait_until;
 use crate::text_choice::TextWriter;
-use crate::{Bardo, BudgetConsent, CustomOrder, CustomSceneError, JobActionError, SceneError};
+use crate::{
+    Bardo, BudgetConsent, CustomOrder, CustomSceneError, JobActionError, SceneError, Text,
+};
 
 const SUBJECT: &str = "A probe leaves the Earth and its signal fades with the distance.";
 
@@ -419,12 +421,18 @@ fn a_scene_past_the_cap_asks_with_its_highest_figure() {
 fn a_model_with_no_key_is_said_before_anything_is_sent() {
     let mut s = Set::new();
     s.app.remove_provider_key(Provider::Claude).unwrap();
+    let error = (s.app.write_custom_scenes(s.video, BudgetConsent::Ask)).unwrap_err();
     assert!(matches!(
-        s.app.write_custom_scenes(s.video, BudgetConsent::Ask),
-        Err(CustomSceneError::Scene(SceneError::MissingKey(
-            Provider::Claude
-        )))
+        error,
+        CustomSceneError::NoWriterKey(TextProvider::Claude)
     ));
+    assert_eq!(
+        error.message(),
+        Text::CustomMissingKey(TextProvider::Claude)
+    );
+    // What draws a picture is another choice, and its message says so.
+    let pictures = CustomSceneError::from(SceneError::MissingKey(Provider::OpenAi));
+    assert_eq!(pictures.message(), Text::PictureMissingOpenAiKey);
     assert_eq!(s.state(), CustomState::ToWrite);
 }
 

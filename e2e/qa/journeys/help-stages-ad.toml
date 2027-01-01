@@ -119,6 +119,24 @@ press = "down"
 evidence = [{ check = "S12.795" }]
 
 [[journey.step]]
+do = "Roll the menu on"
+only_the_picture = "the sentences roll"
+wheel = { over = { role = "window", at = [0.84, 0.2] }, notches = -1 }
+evidence = [{ check = "S12.795" }]
+
+[[journey.step]]
+do = "Roll the menu further on"
+only_the_picture = "the sentences roll"
+wheel = { over = { role = "window", at = [0.84, 0.2] }, notches = -1 }
+evidence = [{ check = "S12.795" }]
+
+[[journey.step]]
+do = "Roll the menu to the end of Export for ads"
+only_the_picture = "the sentences roll"
+wheel = { over = { role = "window", at = [0.84, 0.2] }, notches = -1 }
+evidence = [{ check = "S12.795" }]
+
+[[journey.step]]
 do = "Read its sentence 4"
 only_the_picture = "the menu rolls to the sentence, and its words are one picture"
 press = "down"

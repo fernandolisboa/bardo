@@ -143,6 +143,11 @@ until = [{ hides = { name = "Search or go to…", role = "edit" } }]
 do = "Open Script"
 click = { starts = "Script · ", pt = "Roteiro · ", role = "tabitem" }
 until = [{ chosen = { starts = "Script · ", pt = "Roteiro · ", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Look at the check against the dossier"
+only_the_picture = "it comes into view"
+hover = { name = "About: The dossier check", role = "button" }
 evidence = [{ check = "S12.788" }]
 
 [[journey.step]]

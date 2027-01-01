@@ -2972,14 +2972,17 @@ impl ProjectsScreen {
                         h_flex()
                             .gap_1()
                             .items_center()
-                            .child(field_label(tr(
-                                bardo,
-                                if concept {
-                                    Text::ConceptCheckTitle
-                                } else {
-                                    Text::ProductCheckTitle
-                                },
-                            )))
+                            .child(
+                                field_label(tr(
+                                    bardo,
+                                    if concept {
+                                        Text::ConceptCheckTitle
+                                    } else {
+                                        Text::ProductCheckTitle
+                                    },
+                                ))
+                                .min_w_0(),
+                            )
                             .child(guide::info(
                                 bardo,
                                 ("product-check-info", index),
@@ -5454,7 +5457,9 @@ impl ProjectsScreen {
                             h_flex()
                                 .gap_1()
                                 .items_center()
-                                .child(field_label(tr(bardo, Text::ClipProductCheckTitle)))
+                                .child(
+                                    field_label(tr(bardo, Text::ClipProductCheckTitle)).min_w_0(),
+                                )
                                 .child(guide::info(
                                     bardo,
                                     ("clip-product-check-info", index),

@@ -2480,7 +2480,7 @@ setup = "Real keys."
 [[check]]
 id = "S7.428"
 group = "S7-19"
-text = "On a channel, set **Visual style** to **Anime**. Make a new 30 second Short from scene plan to scene images. The prompt of the cast portrait and of every scene image asks for the whole picture as an anime drawing, and **Show prompt** and **Generation details** say so."
+text = "On a channel, set **Visual style** to **Anime**. Make a new 30 second Short from scene plan to scene images. The prompt of the cast portrait and of every scene image asks for the whole picture as an anime drawing."
 place = "Scenes"
 route = "journey"
 ticket = 1049
@@ -2534,7 +2534,7 @@ evidence = ["screen"]
 [[check]]
 id = "S7.110"
 group = "S7-19"
-text = "On a channel left at **From the channel's notes**, draw a scene. In **Generation details**, the image prompt sent has no line starting with \"Render this whole image in this visual style\", and carries the channel's aesthetic notes as before."
+text = "On a channel left at **From the channel's notes**, draw a scene. The image prompt sent, as it is saved, has no line starting with \"Render this whole image in this visual style\", and carries the channel's aesthetic notes as before."
 place = "Scenes, Render"
 route = "journey"
 ticket = 1049

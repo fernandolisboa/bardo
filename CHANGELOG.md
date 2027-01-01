@@ -56,7 +56,11 @@ with the same issue numbers; `cargo test -p xtask` checks that the two match.
   it is, in scenes already drawn too.
 - **A clip waiting for your review says when it is a draft** (#1049):
   only the clip in use had the **Draft** mark. The line with a draft's
-  prices no longer runs past the panel.
+  prices no longer runs past the panel, and neither does the question of
+  the product's check on a clip, which took its ⓘ out of reach.
+- **A missing key names the model it is for** (#1049): without an OpenAI key,
+  **Generate images** on a model of OpenAI's said the key was for the model
+  that writes scenes; it now says it is for the picture model.
 
 ### Highlights
 

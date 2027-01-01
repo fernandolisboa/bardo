@@ -97,6 +97,11 @@ until = [{ hides = { name = "Search or go to…", role = "edit" } }]
 do = "Open Publish"
 click = { starts = "Publish · ", pt = "Publicação · ", role = "tabitem" }
 until = [{ chosen = { starts = "Publish · ", pt = "Publicação · ", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Look at the render"
+only_the_picture = "the line under its chip comes into view"
+hover = { name = "More in the guide", pt = "Mais no guia", role = "hyperlink" }
 evidence = [{ check = "S12.793", expect = [{ shows = { name = "More in the guide", pt = "Mais no guia", role = "hyperlink" } }] }]
 
 [[journey.step]]

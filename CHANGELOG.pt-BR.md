@@ -57,7 +57,11 @@ as versões anteriores estão só no `CHANGELOG.md`.
   vai como o que é, também nas cenas já desenhadas.
 - **Um clipe à espera da sua revisão diz quando é rascunho** (#1049): só
   o clipe em uso tinha a marca **Rascunho**. A linha com os preços de um
-  rascunho não passa mais da borda do painel.
+  rascunho não passa mais da borda do painel, nem a pergunta da conferência
+  do produto num clipe, que deixava o ⓘ fora de alcance.
+- **Uma chave que falta diz de que modelo é** (#1049): sem a chave da
+  OpenAI, **Gerar imagens** num modelo da OpenAI dizia que ela era do modelo
+  que escreve cenas; agora diz que é do modelo de imagem.
 
 ### Cortes
 

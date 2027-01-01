@@ -4,13 +4,11 @@
 
 use std::path::PathBuf;
 
-use bardo_domain::{
-    ChangeOf, Checker, Money, Scene, SubjectError, TextModelRef, TextProvider, VideoProjectId,
-};
+use bardo_domain::{ChangeOf, Checker, Money, Scene, SubjectError, TextModelRef, VideoProjectId};
 
 use super::{CustomSceneError, FilmRoom, writing_calls};
 use crate::text_choice::writing_with;
-use crate::{Bardo, SceneError, Text};
+use crate::{Bardo, Text};
 
 /// A model that can write custom scenes, for the *Scene writing* menu.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -37,10 +35,7 @@ impl CustomSceneError {
             CustomSceneError::Newer => Text::CustomNewer,
             CustomSceneError::WriterGone(_) => Text::CustomWriterGone,
             // The scenes' writer may be another provider than the text's.
-            CustomSceneError::Scene(SceneError::MissingKey(provider)) => TextProvider::ALL
-                .into_iter()
-                .find(|writer| writer.provider() == *provider)
-                .map_or(Text::ScenesMissingGeminiKey, Text::CustomMissingKey),
+            CustomSceneError::NoWriterKey(writer) => Text::CustomMissingKey(*writer),
             CustomSceneError::Scene(error) => error.message(),
         }
     }

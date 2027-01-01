@@ -109,7 +109,22 @@ evidence = [{ check = "S12.883" }]
 [[journey.step]]
 do = "Drag its top edge up"
 only_the_picture = "how tall the dock is is a picture"
+only_in = ["bancada"]
 drag = { from = { name = "At the bottom", role = "button", at = [-4, -0.55] }, by = [0, -150] }
+evidence = [{ check = "S12.883", video = true }]
+
+[[journey.step]]
+do = "Drag its top edge up"
+only_the_picture = "how tall the dock is is a picture"
+only_in = ["palco"]
+drag = { from = { name = "At the bottom", role = "button", at = [-4, -0.4] }, by = [0, -150] }
+evidence = [{ check = "S12.883", video = true }]
+
+[[journey.step]]
+do = "Drag its top edge up"
+only_the_picture = "how tall the dock is is a picture"
+only_in = ["caderno"]
+drag = { from = { name = "At the bottom", role = "button", at = [-4, -0.4] }, by = [0, -150] }
 evidence = [{ check = "S12.883", video = true }]
 
 [[journey]]
@@ -231,5 +246,20 @@ evidence = [{ check = "S12.883" }]
 [[journey.step]]
 do = "Drag its top edge up"
 only_the_picture = "how tall the dock is is a picture"
+only_in = ["bancada"]
 drag = { from = { name = "At the bottom", role = "button", at = [-4, -0.55] }, by = [0, -150] }
+evidence = [{ check = "S12.883", video = true }]
+
+[[journey.step]]
+do = "Drag its top edge up"
+only_the_picture = "how tall the dock is is a picture"
+only_in = ["palco"]
+drag = { from = { name = "At the bottom", role = "button", at = [-4, -0.4] }, by = [0, -150] }
+evidence = [{ check = "S12.883", video = true }]
+
+[[journey.step]]
+do = "Drag its top edge up"
+only_the_picture = "how tall the dock is is a picture"
+only_in = ["caderno"]
+drag = { from = { name = "At the bottom", role = "button", at = [-4, -0.4] }, by = [0, -150] }
 evidence = [{ check = "S12.883", video = true }]

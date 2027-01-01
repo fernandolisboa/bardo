@@ -442,7 +442,10 @@ fn sign_in(plan: &str, minutes: u64) -> anyhow::Result<()> {
     let provider = plan.parse::<Provider>()?;
     let database = bardo_storage::default_database_path()?;
     let owner = look_at::query(&database, "SELECT id FROM user_profile")?;
-    let owner = owner.as_str().context("no profile")?.parse::<uuid::Uuid>()?;
+    let owner = owner
+        .as_str()
+        .context("no profile")?
+        .parse::<uuid::Uuid>()?;
     let owner = ProfileId::from(owner);
     let tokens = TokenSet::granted(
         &TokenGrant {

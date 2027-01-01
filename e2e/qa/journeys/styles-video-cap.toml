@@ -99,7 +99,15 @@ click = { name = "Continue anyway", role = "button" }
 until = [
     { query = "SELECT COUNT(*) FROM generation WHERE model = 'gemini-nano-banana-3'", is = "8" },
     { query = "SELECT COUNT(*) FROM job WHERE state IN ('queued', 'running')", is = "0" },
+    { hides = { name = "Continue anyway", role = "button" } },
+    { hides = { starts = "Generate 6 images", pt = "Generate 6 images", role = "button" } },
 ]
 evidence = [
     { check = "S7.160", expect = [{ query = "SELECT COUNT(*) FROM generation WHERE model = 'gemini-nano-banana-3'", is = "8" }, { query = "SELECT COUNT(DISTINCT prompt) FROM generation WHERE model = 'gemini-nano-banana-3'", is = "8" }] },
 ]
+
+[[journey.step]]
+do = "Look at what was drawn"
+only_the_picture = "it comes into view"
+hover = { name = "Jobs", role = "tabitem" }
+evidence = [{ check = "S7.160", expect = [{ query = "SELECT COUNT(*) FROM generation WHERE model = 'gemini-nano-banana-3'", is = "8" }] }]

@@ -230,9 +230,9 @@ until = [{ shows = { name = "The rendered file", role = "slider" } }]
 evidence = [{ check = "S7.400", files = ["{projects}/**/render-*.mp4"] }]
 
 [[journey.step]]
-do = "Go to the middle of it"
+do = "Go to where scene 4 plays"
 only_the_picture = "the picture is another moment"
-click = { name = "The rendered file", role = "slider" }
+click = { name = "The rendered file", role = "slider", at = [0.62, 0.5] }
 
 [[journey.step]]
 do = "Play it there"
