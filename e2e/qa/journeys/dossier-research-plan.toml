@@ -110,11 +110,6 @@ click = { starts = "Dossier · ", pt = "Dossiê · ", role = "tabitem" }
 until = [{ chosen = { starts = "Dossier · ", pt = "Dossiê · ", role = "tabitem" } }]
 
 [[journey.step]]
-do = "Open the Research tab"
-click = { name = "Research", pt = "Pesquisa", role = "button" }
-until = [{ chosen = { name = "Research", pt = "Pesquisa", role = "button" } }]
-
-[[journey.step]]
 do = "Press Research"
 click = { starts = "Research · ", pt = "Pesquisar · ", role = "button" }
 until = [{ query = "SELECT state FROM job WHERE kind = 'dossier_research' ORDER BY rowid DESC LIMIT 1", is = "failed" }]

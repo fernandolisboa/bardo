@@ -5572,7 +5572,7 @@ evidence = ["screen", "state"]
 [[check]]
 id = "S7.352"
 group = "S7-81"
-text = "Text = Gemini: a dossier research runs on the Research choice (Claude or OpenAI), never on Gemini, and the Research field still lists Gemini as not offered with its reason."
+text = "Text = Gemini: a dossier research reads the web on the Research choice (Claude or OpenAI), never on Gemini, which only writes its plan and its entries, and the Research field still lists Gemini as not offered with its reason."
 place = "Dossier"
 route = "journey"
 ticket = 534

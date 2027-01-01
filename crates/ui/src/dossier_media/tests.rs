@@ -54,7 +54,11 @@ fn a_refused_basis_is_said_in_its_form_and_a_changed_one_is_told(cx: &mut TestAp
         media.basis = BasisKind::MyOwn;
         media.confirmed = true;
         media.save(window, cx);
-        assert!(matches!(media.said, Some(Said::Done(_))), "{:?}", media.said);
+        assert!(
+            matches!(media.said, Some(Said::Done(_))),
+            "{:?}",
+            media.said
+        );
     });
     screen.cx.run_until_parked();
     assert_eq!(told.get(), 1);

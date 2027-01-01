@@ -217,4 +217,4 @@ only_in = ["pt-BR"]
 do = "Open Costs"
 press = "enter"
 until = [{ hides = { name = "Search or go to…", role = "edit" } }, { shows = { name = "Budgets", role = "tabitem" } }]
-evidence = [{ check = "S7.352", expect = [{ query = "SELECT count(*) FROM cost_record WHERE purpose = 'dossier_research' AND provider = 'gemini'", is = "0" }, { query = "SELECT count(*) FROM cost_record WHERE purpose = 'dossier_research' AND provider = 'claude' AND project_id = (SELECT id FROM video_project WHERE title LIKE 'The station%')", is = "1" }] }]
+evidence = [{ check = "S7.352", expect = [{ query = "SELECT count(*) FROM cost_record WHERE purpose = 'dossier_research' AND provider = 'claude' AND project_id = (SELECT id FROM video_project WHERE title LIKE 'The station%')", is = "1" }] }]

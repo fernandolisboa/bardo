@@ -162,12 +162,12 @@ until = [{ chosen = { starts = "Publish · ", pt = "Publicação · ", role = "t
 [[journey.step]]
 do = "Open what “The upload review” says"
 click = { name = "About: The upload review", role = "button" }
-until = [{ shows = { name = "More in the guide", role = "hyperlink" } }]
+until = [{ shows = { name = "More in the guide", role = "hyperlink", nth = 2 } }]
 evidence = [{ check = "S12.59" }]
 
 [[journey.step]]
 do = "Follow its link"
-click = { name = "More in the guide", role = "hyperlink" }
+click = { name = "More in the guide", role = "hyperlink", nth = 2 }
 until = [{ shows = { name = "Search or ask", role = "edit" } }]
 evidence = [{ check = "S12.59" }]
 

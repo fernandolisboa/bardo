@@ -211,8 +211,8 @@ fill = { field = { name = "Script", role = "edit" }, text = "The sky fell in the
 only_the_picture = "The page holds it"
 
 [[journey.step]]
-do = "Show its mark is gone"
-hover = { name = "Script", role = "edit" }
+do = "Save it"
+click = { name = "Save", role = "button" }
 until = [{ query = "SELECT count(*) FROM unseen WHERE project_id = (SELECT id FROM video_project ORDER BY created_at DESC, rowid DESC LIMIT 1) AND seen_at IS NULL", is = "4" }]
 within = 20
 evidence = [{ check = "Q506.02" }]

@@ -1734,6 +1734,8 @@ impl ProjectsScreen {
                 // Why a button of the other stage did nothing stays there.
                 let bardo = self.bardo.read(cx);
                 self.error = (self.error).filter(|error| bardo.ways_out(*error).is_empty());
+                self.scenes_error =
+                    (self.scenes_error).filter(|error| bardo.ways_out(*error).is_empty());
             }
             let opened = self.stage != stage && stage == Stage::Publish;
             self.led_to.forget();

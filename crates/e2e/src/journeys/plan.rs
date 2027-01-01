@@ -143,7 +143,7 @@ pub fn plan(files: &[File], pass: usize, names: &Names) -> anyhow::Result<Plan> 
                 Some(OneLook::Narrow) => (5, About::Narrow),
             };
             // The same whatever the pass.
-            let right = run(file, look(0, n, about), names, |_| true)?;
+            let right = run(file, look(0, n, about), names, Kept::All)?;
             runs.extend(twice(right, plants));
         } else if file.every_look {
             for n in 0..4 {
