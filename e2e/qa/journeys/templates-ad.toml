@@ -5,7 +5,7 @@ prepare = [["save-keys"]]
 cassettes = ["claude-ad-script:1", "claude-claims-check:2"]
 
 [[journey]]
-id = "ad-template"
+id = "ad-script-template"
 about = "Reads the variables of the ad script and misspells one"
 
 [[journey.step]]

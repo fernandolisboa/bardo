@@ -219,7 +219,7 @@ pub(crate) fn no_tiles() -> Arc<dyn ElevationTiles> {
 /// A 3D model any reader of GLB opens: a mesh with nothing around it.
 pub(crate) fn glb() -> Vec<u8> {
     let mut json = br#"{"asset":{"version":"2.0"},"meshes":[{"primitives":[{}]}]}"#.to_vec();
-    while json.len() % 4 != 0 {
+    while !json.len().is_multiple_of(4) {
         json.push(b' ');
     }
     let mut bytes = b"glTF".to_vec();
