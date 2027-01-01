@@ -63,8 +63,13 @@ until = [{ asked = "kling-clip-wrong-key" }, { query = "SELECT state FROM job WH
 within = 30
 
 [[journey.step]]
+do = "Roll up: the bridge moved"
+wheel = { over = { role = "window", at = [0.87, 0.3] }, notches = 20 }
+only_the_picture = "the panel rolls to its start"
+
+[[journey.step]]
 do = "Read why it was not made"
-hover = { name = "Discard", role = "button" }
+wheel = { over = { name = "Crossfade", role = "radiobutton" }, notches = -4 }
 only_the_picture = "it comes into view"
 evidence = [{ check = "S12.304" }]
 
