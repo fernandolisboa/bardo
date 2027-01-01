@@ -139,7 +139,7 @@ Reviewers get `qa-evidence`: nothing in it, names included, says what the harnes
 - A row of the search or of a menu has its name in a `text` inside it. Other texts and notices are not in the tree: wait for a button they bring, a `query` or an `asked`.
 - A recording answers the same whatever was asked. A journey with its own script or narration brings its own answers.
 - A request with no recording fails the run, even when every step went well.
-- A run fails too when nothing asked for one of its recordings, unless a condition says `asked` with `times = 0`: a step that asks for one belongs in every look its file runs in.
+- A run fails too when nothing asked for one of its recordings, unless a condition says `asked` with `times = 0`: a step that asks for one belongs in every look its file runs in. Where the answer has to be in the language of the screen, list both `x` and `x-pt`: a run takes the one of its language.
 
 - *Play* on a scene's clip opens the computer's own video player: no picture of Bardo shows the clip. The cut's player in Render does: click its slider at a fraction of its width, hover its *Play*, and photograph the frame.
 - What a pop-up's own box scrolls out of sight still has a place inside the window, so the runner clicks there, on what is behind: `wheel` over the box first.

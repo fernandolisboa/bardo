@@ -7,7 +7,6 @@ cassettes = [
     "claude-help-look:1",
     "claude-help-looked:1",
     "claude-help-main",
-    "claude-help-product",
     "claude-help-failed",
     "elevenlabs-speech-wrong-key",
 ]

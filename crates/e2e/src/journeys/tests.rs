@@ -184,6 +184,21 @@ fn a_pass_shows_every_kind_of_theme_and_every_style() {
 }
 
 #[test]
+fn a_recording_of_each_language_goes_to_the_runs_in_it() {
+    let names = Names::read(root()).unwrap();
+    let mut file = file(PALETTE);
+    file.cassettes = ["both:2", "both-pt:2", "alone-pt", "alone"].map(str::to_owned).into();
+    let plan = plan(&[file], 0, &names).unwrap();
+    let runs: Vec<_> = plan.shards.iter().flat_map(|shard| &shard.runs).collect();
+    let holds = |at: usize, one: &str| runs[at].cassettes.iter().any(|id| id == one);
+    for (at, run) in runs.iter().enumerate() {
+        let portuguese = run.look.language == "pt-BR";
+        assert_eq!(holds(at, "both-pt:2"), portuguese);
+        assert_eq!(holds(at, "both:2"), !portuguese);
+    }
+}
+
+#[test]
 fn the_other_looks_take_only_evidence_about_the_look() {
     let names = Names::read(root()).unwrap();
     let plan = plan(&[file(PALETTE)], 0, &names).unwrap();

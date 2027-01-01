@@ -9,8 +9,6 @@ cassettes = [
     "claude-help-youtube-pt:2",
     "claude-help-spent:2",
     "claude-help-spent-pt:2",
-    "claude-help-failed:2",
-    "claude-help-failed-pt:2",
     "claude-help-photoshop:2",
     "claude-help-photoshop-pt:2",
     "claude-help-niche:2",

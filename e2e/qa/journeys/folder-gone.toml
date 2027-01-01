@@ -3,7 +3,7 @@ seed = "showcase"
 window = { width = 1260, height = 780 }
 every_look = false
 prepare = [["save-keys"]]
-cassettes = ["claude-key-check:1", "claude-skylab-script:2"]
+cassettes = ["claude-skylab-script:2"]
 
 [[journey]]
 id = "folder-gone"

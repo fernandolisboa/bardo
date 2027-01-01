@@ -3,6 +3,7 @@ seed = "showcase"
 window = { width = 1260, height = 780 }
 every_look = false
 prepare = [["save-keys"]]
+upkeep = ["youtube-numbers", "youtube-video-numbers"]
 
 [[journey]]
 id = "backup-automatic"
