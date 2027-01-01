@@ -1101,10 +1101,10 @@ impl ProjectsScreen {
                     .children(self.change_button((kind, index), ChangeOf::Waiting, busy, cx)),
             )
             .children_body(current.map(IntoElement::into_any_element))
-            .anchor(TourAnchor::Control(match kind {
-                CodeKind::Page => Control::SceneCustomClip,
-                CodeKind::Script => Control::SceneThreeDClip,
-            }))
+            .anchor(match kind {
+                CodeKind::Page => TourAnchor::Control(Control::SceneCustomClip),
+                CodeKind::Script => TourAnchor::Control(Control::SceneThreeDClip),
+            })
     }
 
     /// What did not come out right: its frames, what was wrong, and using
@@ -1487,10 +1487,10 @@ impl ProjectsScreen {
             .as_ref()
             .filter(|form| form.index == index && form.kind == kind)?;
         let view = self.scenes.as_ref()?;
-        let anchor = TourAnchor::Control(match kind {
-            CodeKind::Page => Control::SceneCustomWrite,
-            CodeKind::Script => Control::SceneThreeDWrite,
-        });
+        let anchor = match kind {
+            CodeKind::Page => TourAnchor::Control(Control::SceneCustomWrite),
+            CodeKind::Script => TourAnchor::Control(Control::SceneThreeDWrite),
+        };
         let bardo = self.bardo.read(cx);
         let started = custom.is_some_and(is_started);
         let edited = form.subject_edited(cx);
@@ -1866,12 +1866,12 @@ impl ProjectsScreen {
             CodeKind::Page => (
                 "write-custom-scenes",
                 Text::CustomWriteAll,
-                Control::ScenesWriteCustom,
+                TourAnchor::Control(Control::ScenesWriteCustom),
             ),
             CodeKind::Script => (
                 "write-3d-scenes",
                 Text::ThreeDWriteAll,
-                Control::ScenesWriteThreeD,
+                TourAnchor::Control(Control::ScenesWriteThreeD),
             ),
         };
         Some(
@@ -1889,7 +1889,7 @@ impl ProjectsScreen {
                 }),
             )
             .price(self.writing_price(kind, all.estimate, cx))
-            .anchor(TourAnchor::Control(anchor))
+            .anchor(anchor)
             .disabled(
                 self.writing_held(kind, cx)
                     .or_else(|| self.waits_for_text(SceneAction::WriteCustom(kind), cx)),
