@@ -3,7 +3,7 @@
 here=$(cd "$(dirname "$0")" && pwd)
 screen=${BARDO_QA_SCREEN:-90}
 [ -e "/tmp/.X$screen-lock" ] || { Xvfb ":$screen" -screen 0 1920x1080x24 >/dev/null 2>&1 & sleep 1; }
-export DISPLAY=":$screen" NO_AT_BRIDGE=0 PYTHONUNBUFFERED=1
+export DISPLAY=":$screen" BARDO_QA_CHOSEN="/tmp/bardo-qa-chosen-$screen" NO_AT_BRIDGE=0 PYTHONUNBUFFERED=1
 unset WAYLAND_DISPLAY
 # A key for each letter of Portuguese: xdotool lends one to a letter that has none, and takes it back before Bardo reads it.
 xkbcomp -w 0 - "$DISPLAY" 2>/dev/null <<'END'
@@ -28,5 +28,6 @@ cat > "/tmp/bardo-qa-openbox-$screen.xml" <<'END'
 <position force="yes"><x>0</x><y>0</y></position></application></applications></openbox_config>
 END
 exec dbus-run-session -- sh -c '
-    openbox --replace --config-file "$1" >/dev/null 2>&1 & shift; sleep 0.3
+    openbox --replace --config-file "$1" >/dev/null 2>&1 & shift
+    /usr/bin/python3.12 "$(dirname "$1")/portal.py" "$BARDO_QA_CHOSEN" >/dev/null 2>&1 & sleep 0.3
     /usr/bin/python3.12 "$@" 2>&3 3>&-' sh "/tmp/bardo-qa-openbox-$screen.xml" "$here/play.py" "$@" 3>&2 2>/dev/null

@@ -94,3 +94,19 @@ closed half-way, or its background agent, goes on where the run was.
 
 `media/` holds small files made with ffmpeg (test patterns and tones);
 `answers/` the few answers no adapter has a fixture of.
+
+## The words of the journeys
+
+`texts.toml` and `voices.toml` hold what the writer, the checker and the voices
+say about the showcase's videos, so that a journey reads as one story. Both
+come from a script, and a new line there is a new recording:
+
+- `answers/texts.py`: scripts (`claude-script`, then `claude-script-again` for
+  a second version; `openai-script`, `gemini-script`), an ad's script, the
+  checks' notes (`claude-script-check`, `openai-script-check`, the claims and
+  the dossier), a scene plan, music prompts, a version in Portuguese and a thumbnail. Each answers one
+  call, told by its instructions, whatever the prompt: name it `id:1` where a
+  second one has to answer after it.
+- `answers/voices.py`: that script read aloud, with pauses a wave can show and
+  the time of each letter, by ElevenLabs and by Gemini, and a narration whose
+  reading goes wrong, for the narration's check.
