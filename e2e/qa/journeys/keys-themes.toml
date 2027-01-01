@@ -360,6 +360,11 @@ click = { name = "Appearance", role = "listitem" }
 until = [{ chosen = { name = "Appearance", role = "listitem" } }]
 
 [[journey.step]]
+do = "Move away: the search lights the row under a pointer at rest (#1066)"
+only_the_picture = "the highlight leaves"
+hover = { role = "window", at = [0.5, 0.97] }
+
+[[journey.step]]
 do = "Open the search"
 press = "ctrl+k"
 until = [{ shows = { name = "Search or go to…", role = "edit" } }]
