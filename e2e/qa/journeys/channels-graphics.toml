@@ -98,6 +98,12 @@ only_in = ["narrow"]
 evidence = [{ check = "Q504.01", look = true }, { check = "Q504.08", look = true }]
 
 [[journey.step]]
+do = "Go back to the fields"
+only_the_picture = "it comes into view"
+hover = { name = "Background", pt = "Fundo", role = "edit" }
+only_in = ["narrow"]
+
+[[journey.step]]
 do = "Open Type"
 click = { name = "Type", pt = "Fontes", role = "combobox" }
 until = [{ shows = { name = "Technical: monospace", pt = "Técnica: monoespaçada", role = "text" } }]
@@ -184,6 +190,7 @@ evidence = [{ check = "Q504.01", look = true }, { check = "Q504.01", video = tru
 [[journey.step]]
 do = "Roll to the colours"
 only_the_picture = "the form rolls"
+not_in = ["narrow"]
 wheel = { over = { name = "Start from", pt = "Começar de", role = "combobox" }, notches = -3 }
 
 [[journey.step]]

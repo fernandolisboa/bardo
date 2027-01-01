@@ -80,6 +80,7 @@ hover = { name = "Propose custom scenes", pt = "Propor cenas livres", role = "ch
 do = "Tick Propose custom scenes"
 only_the_picture = "the box changes"
 click = { name = "Propose custom scenes", pt = "Propor cenas livres", role = "checkbox" }
+evidence = [{ check = "Q741.06" }]
 
 [[journey.step]]
 do = "Save it"
@@ -88,12 +89,6 @@ until = [
     { off = { name = "Save changes", role = "button" } },
     { query = "SELECT propose_custom FROM channel WHERE name = 'Space Archives'", is = "1" },
 ]
-
-[[journey.step]]
-do = "Look at the two switches"
-only_the_picture = "it comes into view"
-hover = { name = "Propose composed scenes", pt = "Propor cenas compostas", role = "checkbox" }
-evidence = [{ check = "Q741.06" }]
 
 [[journey.step]]
 do = "Take the pointer off the middle, where the search lists what it finds"
@@ -178,11 +173,6 @@ click = { name = "Channels and accounts", role = "text" }
 until = [{ hides = { name = "Search or go to…", role = "edit" } }, { shows = { name = "New channel", role = "button" } }]
 
 [[journey.step]]
-do = "Roll to the two switches"
-only_the_picture = "the form rolls"
-hover = { name = "Propose custom scenes", pt = "Propor cenas livres", role = "checkbox" }
-
-[[journey.step]]
 do = "Untick Propose custom scenes"
 only_the_picture = "the box changes"
 click = { name = "Propose custom scenes", pt = "Propor cenas livres", role = "checkbox" }
@@ -194,6 +184,11 @@ until = [
     { off = { name = "Save changes", role = "button" } },
     { query = "SELECT propose_custom FROM channel WHERE name = 'Space Archives'", is = "0" },
 ]
+
+[[journey.step]]
+do = "Take the pointer off the middle, where the search lists what it finds"
+only_the_picture = "the button lights up"
+hover = { name = "New channel", pt = "Novo canal", role = "button" }
 
 [[journey.step]]
 do = "Open the search"
@@ -221,14 +216,10 @@ click = { name = "Channels and accounts", role = "text" }
 until = [{ hides = { name = "Search or go to…", role = "edit" } }, { shows = { name = "New channel", role = "button" } }]
 
 [[journey.step]]
-do = "Roll to the two switches"
-only_the_picture = "the form rolls"
-hover = { name = "Propose composed scenes", pt = "Propor cenas compostas", role = "checkbox" }
-
-[[journey.step]]
 do = "Untick Propose composed scenes"
 only_the_picture = "the box changes"
 click = { name = "Propose composed scenes", pt = "Propor cenas compostas", role = "checkbox" }
+evidence = [{ check = "Q474.04" }]
 
 [[journey.step]]
 do = "Save it"
@@ -237,12 +228,6 @@ until = [
     { off = { name = "Save changes", role = "button" } },
     { query = "SELECT propose_composed FROM channel WHERE name = 'Space Archives'", is = "0" },
 ]
-
-[[journey.step]]
-do = "Look at the two switches"
-only_the_picture = "it comes into view"
-hover = { name = "Propose composed scenes", pt = "Propor cenas compostas", role = "checkbox" }
-evidence = [{ check = "Q474.04" }]
 
 [[journey.step]]
 do = "Take the pointer off the middle, where the search lists what it finds"
@@ -337,6 +322,11 @@ until = [
 ]
 
 [[journey.step]]
+do = "Take the pointer off the middle, where the search lists what it finds"
+only_the_picture = "the button lights up"
+hover = { name = "New channel", pt = "Novo canal", role = "button" }
+
+[[journey.step]]
 do = "Open the search"
 press = "ctrl+k"
 until = [{ shows = { name = "Search or go to…", role = "edit" } }]
@@ -362,14 +352,10 @@ click = { name = "Channels and accounts", role = "text" }
 until = [{ hides = { name = "Search or go to…", role = "edit" } }, { shows = { name = "New channel", role = "button" } }]
 
 [[journey.step]]
-do = "Roll to the two switches"
-only_the_picture = "the form rolls"
-hover = { name = "Propose composed scenes", pt = "Propor cenas compostas", role = "checkbox" }
-
-[[journey.step]]
 do = "Tick Propose composed scenes"
 only_the_picture = "the box changes"
 click = { name = "Propose composed scenes", pt = "Propor cenas compostas", role = "checkbox" }
+evidence = [{ check = "Q474.04" }]
 
 [[journey.step]]
 do = "Save it"
@@ -378,12 +364,6 @@ until = [
     { off = { name = "Save changes", role = "button" } },
     { query = "SELECT propose_composed FROM channel WHERE name = 'Space Archives'", is = "1" },
 ]
-
-[[journey.step]]
-do = "Look at the two switches"
-only_the_picture = "it comes into view"
-hover = { name = "Propose composed scenes", pt = "Propor cenas compostas", role = "checkbox" }
-evidence = [{ check = "Q474.04" }]
 
 [[journey.step]]
 do = "Take the pointer off the middle, where the search lists what it finds"
@@ -492,6 +472,7 @@ hover = { name = "Propose custom scenes", pt = "Propor cenas livres", role = "ch
 do = "Untick Propose custom scenes"
 only_the_picture = "the box changes"
 click = { name = "Propose custom scenes", pt = "Propor cenas livres", role = "checkbox" }
+evidence = [{ check = "Q741.06" }]
 
 [[journey.step]]
 do = "Save it"
@@ -500,12 +481,6 @@ until = [
     { off = { name = "Save changes", role = "button" } },
     { query = "SELECT propose_custom FROM channel WHERE name = 'Space Archives'", is = "0" },
 ]
-
-[[journey.step]]
-do = "Look at the two switches"
-only_the_picture = "it comes into view"
-hover = { name = "Propose composed scenes", pt = "Propor cenas compostas", role = "checkbox" }
-evidence = [{ check = "Q741.06" }]
 
 [[journey.step]]
 do = "Take the pointer off the middle, where the search lists what it finds"
@@ -563,14 +538,10 @@ click = { name = "Channels and accounts", role = "text" }
 until = [{ hides = { name = "Search or go to…", role = "edit" } }, { shows = { name = "New channel", role = "button" } }]
 
 [[journey.step]]
-do = "Roll to the two switches"
-only_the_picture = "the form rolls"
-hover = { name = "Propose custom scenes", pt = "Propor cenas livres", role = "checkbox" }
-
-[[journey.step]]
 do = "Tick Propose custom scenes"
 only_the_picture = "the box changes"
 click = { name = "Propose custom scenes", pt = "Propor cenas livres", role = "checkbox" }
+evidence = [{ check = "Q741.06" }]
 
 [[journey.step]]
 do = "Save it"
@@ -579,12 +550,6 @@ until = [
     { off = { name = "Save changes", role = "button" } },
     { query = "SELECT propose_custom FROM channel WHERE name = 'Space Archives'", is = "1" },
 ]
-
-[[journey.step]]
-do = "Look at the two switches"
-only_the_picture = "it comes into view"
-hover = { name = "Propose composed scenes", pt = "Propor cenas compostas", role = "checkbox" }
-evidence = [{ check = "Q741.06" }]
 
 [[journey.step]]
 do = "Take the pointer off the middle, where the search lists what it finds"

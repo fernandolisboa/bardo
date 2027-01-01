@@ -125,10 +125,9 @@ impl Shell {
     /// save was refused, comes to the front.
     fn keep_editing(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         self.to_leave = None;
-        let held = (self.forms(cx).into_iter())
-            .find(|(_, form)| {
-                form.unsaved(cx) && (form.held(cx).is_some() || form.to_fix(cx).is_some())
-            });
+        let held = (self.forms(cx).into_iter()).find(|(_, form)| {
+            form.unsaved(cx) && (form.held(cx).is_some() || form.to_fix(cx).is_some())
+        });
         if let Some((place, form)) = held {
             self.bring_words(place, &*form, window, cx);
         }

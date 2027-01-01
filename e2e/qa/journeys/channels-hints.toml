@@ -39,11 +39,6 @@ hover = { name = "Propose composed scenes", pt = "Propor cenas compostas", role 
 evidence = [{ check = "Q827.04", look = true }]
 
 [[journey.step]]
-do = "Look at Propose custom scenes"
-only_the_picture = "it comes into view"
-hover = { name = "Propose custom scenes", pt = "Propor cenas livres", role = "checkbox" }
-
-[[journey.step]]
 do = "Roll on to the end of what it says"
 only_the_picture = "its last line comes clear of the foot"
 wheel = { over = { name = "Propose custom scenes", pt = "Propor cenas livres", role = "checkbox" }, notches = -2 }
