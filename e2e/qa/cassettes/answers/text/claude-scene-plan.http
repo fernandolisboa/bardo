@@ -1,0 +1,126 @@
+HTTP/2 200
+content-type: text/event-stream; charset=utf-8
+
+event: message_start
+data: {"type":"message_start","message":{"id":"msg_01ClaudeScenePlan","type":"message","role":"assistant","model":"claude-opus-5-6","content":[],"stop_reason":null,"stop_sequence":null,"usage":{"input_tokens":1460,"cache_creation_input_tokens":0,"cache_read_input_tokens":0,"output_tokens":1}}}
+
+event: content_block_start
+data: {"type":"content_block_start","index":0,"content_block":{"type":"text","text":""}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"{\"story\": \"A panel of mirrors left on the Moon in 1969 answe"}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"rs a laser from a mountain, and tells that the Moon is leavi"}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"ng.\", \"cast\": [], \"places\": [], \"props\": [], \"scenes\": [{\"fi"}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"rst_sentence\": 0, \"place\": -1, \"prompt\": \"A full Moon low ov"}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"er a dark field, archival photograph, cold blues\", \"cast\": ["}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"], \"motion\": \"The Moon rises slowly\", \"objects\": [], \"props\""}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":": [], \"continues\": false, \"camera\": {\"position\": \"eye level\""}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":", \"lens\": \"35 mm\", \"move\": \"slow push in\", \"learns\": \"where "}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"we are\"}}, {\"first_sentence\": 1, \"place\": -1, \"prompt\": \"An "}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"astronaut's glove setting a panel of small mirrors on grey l"}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"unar dust, archival photograph, cold blues\", \"cast\": [], \"mo"}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"tion\": \"Dust settles\", \"objects\": [], \"props\": [], \"continue"}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"s\": false, \"camera\": {\"position\": \"eye level\", \"lens\": \"35 m"}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"m\", \"move\": \"slow push in\", \"learns\": \"where we are\"}}, {\"fi"}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"rst_sentence\": 3, \"place\": -1, \"prompt\": \"A green laser beam"}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":" leaving a mountain observatory for the Moon at night, cold "}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"blues\", \"cast\": [], \"motion\": \"The beam flickers\", \"objects\""}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":": [], \"props\": [], \"continues\": false, \"camera\": {\"position\""}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":": \"eye level\", \"lens\": \"35 mm\", \"move\": \"slow push in\", \"lea"}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"rns\": \"where we are\"}}, {\"first_sentence\": 5, \"place\": -1, \""}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"prompt\": \"Dark waves climbing a beach under the Moon, long e"}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"xposure, cold blues\", \"cast\": [], \"motion\": \"The tide comes "}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"in\", \"objects\": [], \"props\": [], \"continues\": false, \"camera"}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"\": {\"position\": \"eye level\", \"lens\": \"35 mm\", \"move\": \"slow "}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"push in\", \"learns\": \"where we are\"}}, {\"first_sentence\": 7, "}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"\"place\": -1, \"prompt\": \"A dinosaur looking up at a large Moo"}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"n over a shallow sea, painted plate, cold blues\", \"cast\": []"}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":", \"motion\": \"Grass moves in the wind\", \"objects\": [], \"props"}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"\": [], \"continues\": false, \"camera\": {\"position\": \"eye level"}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"\", \"lens\": \"35 mm\", \"move\": \"slow push in\", \"learns\": \"where"}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":" we are\"}}, {\"first_sentence\": 8, \"place\": -1, \"prompt\": \"A "}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"child at a window looking at the Moon, seen from behind, col"}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"d blues\", \"cast\": [], \"motion\": \"The curtain moves\", \"object"}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"s\": [], \"props\": [], \"continues\": false, \"camera\": {\"positio"}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"n\": \"eye level\", \"lens\": \"35 mm\", \"move\": \"slow push in\", \"l"}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"earns\": \"where we are\"}}]}"}}
+
+event: content_block_stop
+data: {"type":"content_block_stop","index":0}
+
+event: message_delta
+data: {"type":"message_delta","delta":{"stop_reason":"end_turn","stop_sequence":null},"usage":{"output_tokens":851}}
+
+event: message_stop
+data: {"type":"message_stop"}
+

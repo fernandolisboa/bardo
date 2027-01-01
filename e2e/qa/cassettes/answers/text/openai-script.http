@@ -1,0 +1,45 @@
+HTTP/2 200
+content-type: text/event-stream; charset=utf-8
+
+event: response.created
+data: {"type":"response.created","response":{"id":"resp_openaiscript","object":"response","created_at":1765600000,"status":"in_progress","error":null,"incomplete_details":null,"model":"gpt-6.2-sol-2026-11-20","output":[],"store":false,"usage":null},"sequence_number":0}
+
+event: response.output_item.added
+data: {"type":"response.output_item.added","output_index":0,"item":{"id":"msg_openaiscript","type":"message","status":"in_progress","role":"assistant","content":[]},"sequence_number":1}
+
+event: response.output_text.delta
+data: {"type":"response.output_text.delta","item_id":"msg_openaiscript","output_index":0,"content_index":0,"delta":"Point a laser at the Moon and the answer comes back in two a","logprobs":[],"sequence_number":2}
+
+event: response.output_text.delta
+data: {"type":"response.output_text.delta","item_id":"msg_openaiscript","output_index":0,"content_index":0,"delta":"nd a half seconds. A little later every year. The mirrors th","logprobs":[],"sequence_number":3}
+
+event: response.output_text.delta
+data: {"type":"response.output_text.delta","item_id":"msg_openaiscript","output_index":0,"content_index":0,"delta":"at send it home were set down by Apollo 11 in July 1969, and","logprobs":[],"sequence_number":4}
+
+event: response.output_text.delta
+data: {"type":"response.output_text.delta","item_id":"msg_openaiscript","output_index":0,"content_index":0,"delta":" they still work. What they tell us is simple: the Moon is l","logprobs":[],"sequence_number":5}
+
+event: response.output_text.delta
+data: {"type":"response.output_text.delta","item_id":"msg_openaiscript","output_index":0,"content_index":0,"delta":"eaving, 3.8 centimetres a year. Blame the oceans. Their tide","logprobs":[],"sequence_number":6}
+
+event: response.output_text.delta
+data: {"type":"response.output_text.delta","item_id":"msg_openaiscript","output_index":0,"content_index":0,"delta":"s run ahead of the Moon and pull it along, like a runner dra","logprobs":[],"sequence_number":7}
+
+event: response.output_text.delta
+data: {"type":"response.output_text.delta","item_id":"msg_openaiscript","output_index":0,"content_index":0,"delta":"gging a friend by the hand. The Earth pays for the ride and ","logprobs":[],"sequence_number":8}
+
+event: response.output_text.delta
+data: {"type":"response.output_text.delta","item_id":"msg_openaiscript","output_index":0,"content_index":0,"delta":"turns more slowly. The dinosaurs had days of twenty-three an","logprobs":[],"sequence_number":9}
+
+event: response.output_text.delta
+data: {"type":"response.output_text.delta","item_id":"msg_openaiscript","output_index":0,"content_index":0,"delta":"d a half hours. Ours has twenty-four. Nobody living will not","logprobs":[],"sequence_number":10}
+
+event: response.output_text.delta
+data: {"type":"response.output_text.delta","item_id":"msg_openaiscript","output_index":0,"content_index":0,"delta":"ice the next second.","logprobs":[],"sequence_number":11}
+
+event: response.output_text.done
+data: {"type":"response.output_text.done","item_id":"msg_openaiscript","output_index":0,"content_index":0,"text":"Point a laser at the Moon and the answer comes back in two and a half seconds. A little later every year. The mirrors that send it home were set down by Apollo 11 in July 1969, and they still work. What they tell us is simple: the Moon is leaving, 3.8 centimetres a year. Blame the oceans. Their tides run ahead of the Moon and pull it along, like a runner dragging a friend by the hand. The Earth pays for the ride and turns more slowly. The dinosaurs had days of twenty-three and a half hours. Ours has twenty-four. Nobody living will notice the next second.","logprobs":[],"sequence_number":12}
+
+event: response.completed
+data: {"type":"response.completed","response":{"id":"resp_openaiscript","object":"response","created_at":1765600000,"status":"completed","error":null,"incomplete_details":null,"model":"gpt-6.2-sol-2026-11-20","output":[{"id":"msg_openaiscript","type":"message","status":"completed","role":"assistant","content":[{"type":"output_text","text":"Point a laser at the Moon and the answer comes back in two and a half seconds. A little later every year. The mirrors that send it home were set down by Apollo 11 in July 1969, and they still work. What they tell us is simple: the Moon is leaving, 3.8 centimetres a year. Blame the oceans. Their tides run ahead of the Moon and pull it along, like a runner dragging a friend by the hand. The Earth pays for the ride and turns more slowly. The dinosaurs had days of twenty-three and a half hours. Ours has twenty-four. Nobody living will notice the next second.","annotations":[],"logprobs":[]}]}],"store":false,"usage":{"input_tokens":1380,"input_tokens_details":{"cached_tokens":0,"cache_write_tokens":0},"output_tokens":420,"output_tokens_details":{"reasoning_tokens":280},"total_tokens":1800}},"sequence_number":13}
+
