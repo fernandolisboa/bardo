@@ -242,3 +242,17 @@ host = "api.openai.com"
 path = "/v1/responses"
 body = { "/model" = "gpt-6.{version}", "/tools" = { contains = "video" } }
 answer = "crates/ai/tests/fixtures/openai/video-answer.http"
+
+[[cassette]]
+id = "openai-post-notes"
+call = "OpenAI check of the post texts, the thumbnail's picture with them: a note in every place"
+origin = "written"
+capture = false
+why_not_captured = "the words are the journey's own, so a live answer would not fit it"
+
+[[cassette.step]]
+method = "POST"
+host = "api.openai.com"
+path = "/v1/responses"
+body = { "/model" = "gpt-6.{version}", "/text/format/type" = "json_schema", "/text/format/schema/properties/findings" = { present = true }, "/input" = { contains = "input_image" } }
+answer = "e2e/qa/cassettes/answers/openai-post-notes.http"

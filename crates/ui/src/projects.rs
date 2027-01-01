@@ -869,6 +869,15 @@ impl ProjectsScreen {
                     _ => {}
                 },
             ),
+            cx.subscribe_in(
+                &chapter_title,
+                window,
+                |this, _, event: &InputEvent, window, cx| {
+                    if matches!(event, InputEvent::PressEnter { .. }) {
+                        this.save_chapter_title(window, cx);
+                    }
+                },
+            ),
             cx.subscribe(&schedule_date, |this, _, event: &InputEvent, cx| {
                 this.schedule_typed(event, cx)
             }),
@@ -1731,6 +1740,7 @@ impl ProjectsScreen {
             self.led_to.forget();
             self.stage = stage;
             if opened {
+                self.refresh_export(cx);
                 self.refresh_placements(cx);
             }
             self.ensure_render_checked(cx);

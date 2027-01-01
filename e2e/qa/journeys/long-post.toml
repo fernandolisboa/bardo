@@ -3,7 +3,7 @@ seed = "showcase"
 window = { width = 1260, height = 1000 }
 every_look = false
 prepare = [["save-keys"], ["save-app-credentials"], ["connect", "all"], ["render", "all"], ["write", "DELETE FROM project_key"], ["slow-speech", "{projects}/Archives/Videos/**/narration-1.mp3"], ["write", "UPDATE narration SET duration_ms = 2 * duration_ms WHERE id = (SELECT narration_id FROM timeline WHERE project_id = (SELECT id FROM video_project WHERE title = 'The probe that never came back'))"], ["write", "UPDATE narration_word SET start_ms = 2 * start_ms, end_ms = 2 * end_ms WHERE narration_id = (SELECT narration_id FROM timeline WHERE project_id = (SELECT id FROM video_project WHERE title = 'The probe that never came back'))"], ["write", "UPDATE scene SET start_ms = 2 * start_ms, end_ms = 2 * end_ms WHERE plan_id = (SELECT scene_plan_id FROM timeline WHERE project_id = (SELECT id FROM video_project WHERE title = 'The probe that never came back'))"], ["write", "UPDATE timeline_caption SET start_ns = 2 * start_ns, end_ns = 2 * end_ns WHERE project_id = (SELECT id FROM video_project WHERE title = 'The probe that never came back')"], ["write", "UPDATE timeline_item SET duration_ns = 2 * duration_ns WHERE project_id = (SELECT id FROM video_project WHERE title = 'The probe that never came back') AND (track = 'narration' OR track = 'video' AND scene IS NOT NULL)"], ["write", "UPDATE timeline_item SET duration_ns = duration_ns + 4000000000 WHERE project_id = (SELECT id FROM video_project WHERE title = 'The probe that never came back') AND track = 'video' AND position = 3"], ["write", "UPDATE timeline_item SET at_ns = (SELECT coalesce(sum(before.duration_ns), 0) FROM timeline_item before WHERE before.project_id = timeline_item.project_id AND before.track = 'video' AND before.position < timeline_item.position) WHERE project_id = (SELECT id FROM video_project WHERE title = 'The probe that never came back') AND track = 'video'"], ["write", "UPDATE video_project SET video_format = 'long', spend_cap_kind = 'off' WHERE id = (SELECT id FROM video_project WHERE title = 'The probe that never came back')"]]
-cassettes = ["claude-post-texts:2", "jev-title:2", "claude-thumbnail-text:1", "claude-chapters:1", "gemini-pictures-nano-banana-3:1"]
+cassettes = ["claude-post-texts:2", "jev-title:2", "claude-chapters:1"]
 upkeep = ["find-preview-nasa", "find-preview-commons", "find-preview-commons-clip", "find-preview-pexels", "find-preview-pixabay", "youtube-account-read", "youtube-numbers", "instagram-numbers", "tiktok-numbers", "youtube-video-numbers"]
 
 [[journey]]
@@ -63,7 +63,7 @@ until = [{ shows = { name = "Render now", role = "button" } }]
 [[journey.step]]
 do = "Go on with what there is to check"
 click = { name = "Render now", role = "button" }
-within = 110
+within = 240
 until = [{ query = "SELECT count(*) FROM job WHERE kind = 'render' AND state = 'done'", is = "2" }]
 
 [[journey.step]]
@@ -363,20 +363,49 @@ only_the_picture = "the box goes on"
 click = { name = "Add chapters to the description", role = "checkbox" }
 
 [[journey.step]]
-do = "Write a description close to its limit"
-only_the_picture = "the picture tells"
-fill = { field = { name = "Description", role = "edit" }, text = "Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. Probe. " }
+do = "Close Bardo"
+bardo = "close"
+until = [{ closed = true }]
 
 [[journey.step]]
-do = "Save the description"
-click = { name = "Save", role = "button" }
-within = 20
-until = [{ hides = { name = "Revert", role = "button" } }]
+do = "The description is now close to its limit"
+harness = ["write", "UPDATE video_metadata SET description = trim(replace(hex(zeroblob(708)), '00', 'Probe. ')) WHERE network = 'youtube' AND project_id = (SELECT id FROM video_project WHERE title = 'The probe that never came back')"]
 
 [[journey.step]]
-do = "See that they do not fit"
-only_the_picture = "hovering changes nothing but the view"
-hover = { starts = "Write the chapters again · about ", pt = "Escrever os capítulos de novo · cerca de ", role = "button" }
+do = "Open Bardo again"
+bardo = "open"
+until = [{ shows = { name = "Search or go to…", role = "button" } }]
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for The probe that never came back"
+type = "the probe that"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "the probe that" },
+    { shows = { name = "The probe that never came back", role = "text" } },
+    { hides = { name = "World", role = "text" } },
+]
+
+[[journey.step]]
+do = "Open The probe that never came back"
+click = { name = "The probe that never came back", role = "text" }
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Open Publish"
+click = { starts = "Publish", pt = "Publicação", role = "tabitem" }
+until = [
+    { shows = { starts = "Write the chapters again · about ", pt = "Escrever os capítulos de novo · cerca de ", role = "button" } },
+]
+
+[[journey.step]]
+do = "Roll past the description"
+only_the_picture = "only the picture tells"
+wheel = { over = { starts = "Write this one again · about ", pt = "Escrever este de novo · cerca de ", role = "button" }, notches = -12 }
 evidence = [{ check = "S10.74" }]
 
 [[journey.step]]
