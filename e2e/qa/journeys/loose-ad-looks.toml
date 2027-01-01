@@ -2,6 +2,7 @@ about = "A new loose ad from Videos, in every look"
 seed = "showcase"
 prepare = [["save-keys"], ["put", "no-caps"], ["write", "DELETE FROM project_key"], ["write", "DELETE FROM budget"], ["write", "INSERT INTO product (id,name,archived,profile_id,kind,description,audience,facts,offer,link,call_to_action,ownership,must_say,never_say,owner_project_id,shareable,follows_name,follows_project) SELECT '5e1f0a0a-1054-4c54-8a10-5d0c1054000a','Orbit Floor Lamp',0,profile_id,kind,description,audience,facts,offer,link,call_to_action,ownership,must_say,never_say,owner_project_id,shareable,follows_name,follows_project FROM product WHERE name = 'Orbit Desk Lamp'"], ["write", "INSERT INTO product (id,name,archived,profile_id,kind,description,audience,facts,offer,link,call_to_action,ownership,must_say,never_say,owner_project_id,shareable,follows_name,follows_project) SELECT '5e1f0a0b-1054-4c54-8a10-5d0c1054000b','Orbit Night Light',1,profile_id,kind,description,audience,facts,offer,link,call_to_action,ownership,must_say,never_say,owner_project_id,shareable,follows_name,follows_project FROM product WHERE name = 'Orbit Desk Lamp'"]]
 cassettes = ["claude-ad-angles:1", "jev-ad-angles:1"]
+window = { width = 1260, height = 900 }
 upkeep = ["find-preview-nasa", "find-preview-commons", "find-preview-commons-clip", "find-preview-pexels", "find-preview-pixabay", "youtube-account-read", "youtube-numbers", "instagram-numbers", "tiktok-numbers", "youtube-video-numbers"]
 
 [[journey]]
@@ -22,12 +23,37 @@ until = [{ hides = { name = "New project…", role = "button" } }]
 do = "Open Videos"
 click = { name = "Videos", role = "tabitem" }
 until = [{ shows = { name = "New ad…", role = "button" } }]
+not_in = ["narrow"]
+evidence = [{ check = "S12.988", look = true }]
+
+[[journey.step]]
+do = "Open Videos, narrow"
+click = { name = "Videos", role = "tabitem" }
+until = [{ shows = { name = "New loose video", role = "button" } }]
+only_in = ["narrow"]
 evidence = [{ check = "S12.988", look = true }]
 
 [[journey.step]]
 do = "Ask for a new ad"
 click = { name = "New ad…", role = "button" }
 until = [{ shows = { starts = "Orbit Desk Lamp", pt = "Orbit Desk Lamp", role = "radiobutton" } }]
+not_in = ["narrow"]
+evidence = [
+    { check = "S12.988", expect = [{ query = "SELECT count(*) FROM product_claim WHERE product_id = (SELECT id FROM product WHERE name = 'Orbit Floor Lamp') AND state = 'confirmed'", is = "0" }, { query = "SELECT archived FROM product WHERE name = 'Orbit Night Light'", is = "1" }], look = true },
+]
+
+[[journey.step]]
+do = "Open the menu of the header"
+click = { name = "More actions", role = "button" }
+until = [{ shows = { name = "New ad…", role = "menuitem" } }]
+only_in = ["narrow"]
+evidence = [{ check = "S12.988", look = true }]
+
+[[journey.step]]
+do = "Ask for a new ad there"
+click = { name = "New ad…", role = "menuitem" }
+until = [{ shows = { starts = "Orbit Desk Lamp", pt = "Orbit Desk Lamp", role = "radiobutton" } }]
+only_in = ["narrow"]
 evidence = [
     { check = "S12.988", expect = [{ query = "SELECT count(*) FROM product_claim WHERE product_id = (SELECT id FROM product WHERE name = 'Orbit Floor Lamp') AND state = 'confirmed'", is = "0" }, { query = "SELECT archived FROM product WHERE name = 'Orbit Night Light'", is = "1" }], look = true },
 ]
@@ -53,7 +79,7 @@ until = [{ shows = { name = "Students in the United States", role = "radiobutton
 
 [[journey.step]]
 do = "Ask for angles"
-click = { starts = "Propose ad angles · ", pt = "Propor ângulos de anúncio · ", role = "button" }
+click = { starts = "Propose ad angles", pt = "Propor ângulos de anúncio", role = "button" }
 within = 30
 until = [{ shows = { name = "Approve and start the ad", role = "button", nth = 1 } }]
 
@@ -71,6 +97,14 @@ until = [{ shows = { name = "Open the video", role = "button", nth = 1 } }]
 do = "Open Videos"
 click = { name = "Videos", role = "tabitem" }
 until = [{ shows = { name = "New ad…", role = "button" } }]
+not_in = ["narrow"]
+evidence = [{ check = "S12.988", look = true }]
+
+[[journey.step]]
+do = "Open Videos, narrow"
+click = { name = "Videos", role = "tabitem" }
+until = [{ shows = { name = "New loose video", role = "button" } }]
+only_in = ["narrow"]
 evidence = [{ check = "S12.988", look = true }]
 
 [[journey]]
@@ -81,11 +115,33 @@ about = "Asks for another ad of the same product, which opens on its first audie
 do = "Open Videos"
 click = { name = "Videos", role = "tabitem" }
 until = [{ shows = { name = "New ad…", role = "button" } }]
+not_in = ["narrow"]
+
+[[journey.step]]
+do = "Open Videos, narrow"
+click = { name = "Videos", role = "tabitem" }
+until = [{ shows = { name = "New loose video", role = "button" } }]
+only_in = ["narrow"]
 
 [[journey.step]]
 do = "Ask for a new ad"
 click = { name = "New ad…", role = "button" }
 until = [{ shows = { starts = "Orbit Desk Lamp", pt = "Orbit Desk Lamp", role = "radiobutton" } }]
+not_in = ["narrow"]
+evidence = [{ check = "S12.988", look = true }]
+
+[[journey.step]]
+do = "Open the menu of the header"
+click = { name = "More actions", role = "button" }
+until = [{ shows = { name = "New ad…", role = "menuitem" } }]
+only_in = ["narrow"]
+evidence = [{ check = "S12.988", look = true }]
+
+[[journey.step]]
+do = "Ask for a new ad there"
+click = { name = "New ad…", role = "menuitem" }
+until = [{ shows = { starts = "Orbit Desk Lamp", pt = "Orbit Desk Lamp", role = "radiobutton" } }]
+only_in = ["narrow"]
 evidence = [{ check = "S12.988", look = true }]
 
 [[journey.step]]
@@ -113,9 +169,31 @@ bardo = "open"
 do = "Open Videos"
 click = { name = "Videos", role = "tabitem" }
 until = [{ shows = { name = "New ad…", role = "button" } }]
+not_in = ["narrow"]
+
+[[journey.step]]
+do = "Open Videos, narrow"
+click = { name = "Videos", role = "tabitem" }
+until = [{ shows = { name = "New loose video", role = "button" } }]
+only_in = ["narrow"]
 
 [[journey.step]]
 do = "Ask for a new ad"
 click = { name = "New ad…", role = "button" }
 until = [{ shows = { name = "Open Products", role = "button" } }]
+not_in = ["narrow"]
+evidence = [{ check = "S12.988", look = true }]
+
+[[journey.step]]
+do = "Open the menu of the header"
+click = { name = "More actions", role = "button" }
+until = [{ shows = { name = "New ad…", role = "menuitem" } }]
+only_in = ["narrow"]
+evidence = [{ check = "S12.988", look = true }]
+
+[[journey.step]]
+do = "Ask for a new ad there"
+click = { name = "New ad…", role = "menuitem" }
+until = [{ shows = { name = "Open Products", role = "button" } }]
+only_in = ["narrow"]
 evidence = [{ check = "S12.988", look = true }]

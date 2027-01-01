@@ -235,9 +235,14 @@ click = { name = "Once processed", role = "button", nth = 2 }
 until = [{ hides = { name = "Date", role = "edit", nth = 2 } }]
 
 [[journey.step]]
-do = "See what is not offered again"
+do = "Reach what is not offered again"
 only_the_picture = "it comes into view"
 hover = { name = "TikTok: Arquivos do Espaço", role = "checkbox" }
+
+[[journey.step]]
+do = "See why it is not offered"
+only_the_picture = "the form is scrolled"
+wheel = { over = { role = "window", at = [0.58, 0.6] }, notches = -1 }
 evidence = [{ check = "Q510.07", look = true }]
 
 [[journey.step]]
