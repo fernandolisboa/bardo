@@ -275,7 +275,7 @@ class Player:
         self.program = options.work / "program"
         self.cassettes = self.home / "cassettes"
         self.env = dict(os.environ, HOME=str(self.home), XDG_DATA_HOME=str(self.home / "data"), XDG_CONFIG_HOME=str(self.home / "config"),
-                        BARDO_FFMPEG_DIR=str(options.ffmpeg), BARDO_QA_CASSETTES=str(self.cassettes), BARDO_QA_SECRETS=str(self.home / "secrets.json"))
+                        BARDO_FFMPEG_DIR=str(options.ffmpeg), BARDO_QA_RUN="1", BARDO_QA_CASSETTES=str(self.cassettes), BARDO_QA_SECRETS=str(self.home / "secrets.json"))
         self.bardo = self.tree = self.window = None
         self.put_away = False
         self.shots = options.shots / run["name"]
@@ -328,7 +328,7 @@ class Player:
     def _at(self, home):
         self.home, self.cassettes = home, home / "cassettes"
         self.env.update(HOME=str(home), XDG_DATA_HOME=str(home / "data"), XDG_CONFIG_HOME=str(home / "config"),
-                        BARDO_QA_CASSETTES=str(self.cassettes), BARDO_QA_SECRETS=str(home / "secrets.json"))
+                        BARDO_QA_RUN="1", BARDO_QA_CASSETTES=str(self.cassettes), BARDO_QA_SECRETS=str(home / "secrets.json"))
 
     def fill(self, text):
         places = {"{exports}": self.home / "Videos/Bardo", "{data}": self.home / "data/Bardo Dev", "{projects}": self.home / "Documents/Bardo Dev", "{documents}": self.home / "Documents",

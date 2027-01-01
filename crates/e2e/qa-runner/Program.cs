@@ -19,6 +19,8 @@ static class Program
         var plan = JsonSerializer.Deserialize<Plan>(File.ReadAllText(planFile), Json.Options)!;
         var shard = plan.Shards.First(one => one.Name == name);
         var work = Path.Combine(Path.GetTempPath(), "qa-journeys");
+        // What changes the computer around Bardo runs only with this.
+        Environment.SetEnvironmentVariable("BARDO_QA_RUN", "1");
         var stage = new Stage(program, repository, cassettes, work);
         var green = true;
         foreach (var run in shard.Runs)

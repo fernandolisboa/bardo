@@ -89,7 +89,7 @@ until = [{ shows = { name = "New project…", role = "button" } }]
 do = "Open the ways to bring one in"
 click = { name = "Open or import…", role = "button" }
 until = [{ shows = { name = "Import a project package…", role = "text" } }]
-evidence = [{ check = "S12.238" }]
+evidence = [{ check = "S12.238" }, { check = "Q966.02" }]
 
 [[journey.step]]
 do = "Pick Import a project package…"
@@ -102,7 +102,7 @@ do = "Pick the package"
 choose_file = "{work}/Archives.bardo-project"
 until = [{ shows = { name = "Import", role = "button" } }]
 within = 30
-evidence = [{ check = "S12.238" }]
+evidence = [{ check = "S12.238" }, { check = "Q966.02" }]
 
 [[journey.step]]
 do = "Keep the script's template as the project's"
@@ -114,7 +114,7 @@ evidence = [{ check = "S12.240" }]
 do = "Read the whole form"
 wheel = { over = { name = "Script", role = "checkbox" }, notches = -20 }
 only_the_picture = "it rolls to its end"
-evidence = [{ check = "S12.238" }, { check = "S12.240" }]
+evidence = [{ check = "S12.238" }, { check = "S12.240" }, { check = "Q966.02" }]
 
 [[journey.step]]
 do = "Import it"

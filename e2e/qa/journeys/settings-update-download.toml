@@ -12,7 +12,8 @@ about = "Downloads the update, follows it in About and opens the review"
 [[journey.step]]
 do = "Open Videos"
 click = { name = "Videos", role = "tabitem" }
-until = [{ chosen = { name = "Videos", role = "tabitem" } }]
+until = [{ chosen = { name = "Videos", role = "tabitem" } }, { shows = { name = "See what's new", role = "button" } }]
+within = 40
 
 [[journey.step]]
 do = "See what is new"
