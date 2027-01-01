@@ -123,6 +123,8 @@ mod showcase;
 mod small_defects_tests;
 mod sound;
 mod spend;
+#[cfg(test)]
+mod steady_rows_tests;
 mod storage;
 mod style_in_use;
 mod style_reference;

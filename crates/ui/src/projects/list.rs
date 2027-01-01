@@ -1,8 +1,8 @@
 //! The video list (#400): every video of the open project (or the loose
 //! videos) as a table with a miniature per row, where the Videos screen
 //! starts and where the way back from a video leads. The rows show at
-//! once; each video's stages are read after, one video at a time, and
-//! its miniature is made in the background.
+//! once, each as tall as it will be; each video's stages are read after,
+//! one video at a time, and its miniature is made in the background.
 
 use std::collections::HashMap;
 use std::rc::Rc;
@@ -127,7 +127,7 @@ impl ProjectsScreen {
             .list
             .videos
             .iter()
-            .filter(|video| !self.apart(video))
+            .filter(|video| video.posted.is_none())
             .map(|video| video.id)
             .collect();
         self.list.progress.retain(|id, _| listed.contains(id));
@@ -269,7 +269,10 @@ impl ProjectsScreen {
         if !video.is_highlight && posted.is_none() {
             facts.push(Fact::new(tr(bardo, Text::VideoFormatBrief(video.format))));
         }
-        let standing = progress.map(|progress| bardo.video_standing(progress));
+        let standing = match video.posted {
+            Some(posted) => Some(bardo.posted_standing(posted.at)),
+            None => progress.map(|progress| bardo.video_standing(progress)),
+        };
         let mut numbers = posted
             .map(|posted| bardo.posted_facts(posted))
             .unwrap_or_default()
@@ -291,6 +294,11 @@ impl ProjectsScreen {
             chips.push(chip(Tone::Neutral, Text::ArchivedTag));
         }
         let to_do = progress.is_some_and(|progress| matches!(progress.next, NextStep::Do(_)));
+        let price = progress.and_then(|progress| {
+            let whole = bardo.next_step_estimate(&progress.next)?;
+            let brief = bardo.next_step_estimate_brief(&progress.next)?;
+            Some((whole, brief))
+        });
         let action = Action::new(
             ("video-list-open", ix),
             tr(
@@ -304,11 +312,12 @@ impl ProjectsScreen {
             kit::Rank::Quiet,
             step,
         )
-        .estimate(
-            progress
-                .and_then(|progress| bardo.next_step_estimate(&progress.next))
-                .map(SharedString::from),
-        );
+        .estimate(price.as_ref().map(|(_, brief)| brief.clone().into()));
+        // Its drafts and their finals, in words.
+        let action = match price {
+            Some((whole, brief)) if whole != brief => action.tip(whole),
+            _ => action,
+        };
         let said = |part: fn(&bardo_app::VideoStanding) -> Option<String>| {
             standing.as_ref().and_then(part).map(SharedString::from)
         };
@@ -332,6 +341,7 @@ impl ProjectsScreen {
             step: said(|standing| standing.step.clone()),
             next: Some(action),
             on_click: open,
+            posted: video.posted.is_some(),
         }
     }
 
@@ -431,6 +441,7 @@ impl ProjectsScreen {
                         tr(bardo, Text::VideoTableNext),
                     ],
                     tiles: going,
+                    steady: true,
                 };
                 sections.push((heading, layout::video_table(table, window, cx)));
             }
@@ -476,5 +487,42 @@ impl ProjectsScreen {
             ),
         )
         .into_any_element()
+    }
+}
+
+#[cfg(test)]
+impl ProjectsScreen {
+    pub(crate) fn bardo_for_tests(&self) -> gpui_kit::Entity<bardo_app::Bardo> {
+        self.bardo.clone()
+    }
+
+    /// The list as it opens: its rows, and no stage read.
+    pub(crate) fn list_unread_for_tests(&mut self, cx: &mut Context<Self>) {
+        self.list = VideoList::new();
+        cx.notify();
+    }
+
+    /// How many of the listed videos wait for their stages.
+    pub(crate) fn stages_to_read_for_tests(&self) -> usize {
+        (self.list.videos.iter())
+            .filter(|video| video.posted.is_none())
+            .filter(|video| !self.list.progress.contains_key(&video.id))
+            .count()
+    }
+
+    /// Puts `progress` in place of what would be read of each video.
+    pub(crate) fn read_for_tests(
+        &mut self,
+        progress: impl Fn(VideoProjectId) -> Option<VideoProgress>,
+        cx: &mut Context<Self>,
+    ) {
+        self.list.reading = None;
+        let going = self
+            .list
+            .videos
+            .iter()
+            .filter(|video| video.posted.is_none());
+        self.list.progress = going.map(|video| (video.id, progress(video.id))).collect();
+        cx.notify();
     }
 }

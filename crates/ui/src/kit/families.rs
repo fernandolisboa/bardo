@@ -30,8 +30,8 @@ use gpui_kit::component::{
 };
 use gpui_kit::prelude::*;
 use gpui_kit::{
-    AnyElement, App, Bounds, ClickEvent, Div, ElementId, FocusHandle, Hsla, Pixels, ScrollHandle,
-    SharedString, Window, div,
+    AnyElement, App, Bounds, ClickEvent, Div, ElementId, FocusHandle, Hsla, Pixels, Rems,
+    ScrollHandle, SharedString, Window, div, relative,
 };
 
 use super::line::{Cut, cut_probe, while_cut};
@@ -1284,6 +1284,63 @@ pub fn action_at_start(action: &Action, cx: &App) -> Div {
 /// why it cannot run as its tooltip while it cannot.
 pub fn action(action: &Action, cx: &App) -> Div {
     drawn_action(action, false, false, cx)
+}
+
+/// An action of a row that is as tall whatever its button costs (#1058):
+/// the button at the start of the place, and its price beside it on two
+/// lines at most, never under it.
+pub fn action_kept(action: &Action, cx: &App) -> Div {
+    let price = (action.price.as_ref()).and_then(|price| price.rest.clone());
+    let quiet = action.asked == Asked::Rank(Rank::Quiet);
+    h_flex()
+        .w_full()
+        .min_w_0()
+        .h(price_lines())
+        .gap_2()
+        .items_center()
+        .child(
+            div()
+                .flex_none()
+                .child(drawn_button(action, quiet, false, cx)),
+        )
+        .children(price.map(|price| kept_price(price, cx).flex_1()))
+}
+
+/// The same where the action is its icon alone ([`action_icon_priced`]), at
+/// the end of the place, its price before it.
+pub fn action_icon_kept(action: &Action, cx: &App) -> Div {
+    let price = (action.price.as_ref()).and_then(|price| price.rest.clone());
+    let mut unpriced = action.clone();
+    if let Some(price) = unpriced.price.take() {
+        unpriced.label = format!("{} · {}", action.label, price.whole()).into();
+    }
+    h_flex()
+        .w_full()
+        .min_w_0()
+        .h(price_lines())
+        .gap_2()
+        .items_center()
+        .justify_end()
+        .children(price.map(|price| kept_price(price, cx).flex_1().text_right()))
+        .child(div().flex_none().child(action_icon(&unpriced, cx)))
+}
+
+/// A line of a price beside its button, as a multiple of its text's size:
+/// two of them are as tall as a button.
+const PRICE_LINE: f32 = 1.25;
+
+/// The height of a button, or of two lines of its price where they are more.
+pub fn price_lines() -> Rems {
+    let t = crate::appearance::tokens();
+    Rems(t.control.0.max(t.caption.0 * PRICE_LINE * 2.))
+}
+
+fn kept_price(price: SharedString, cx: &App) -> Div {
+    beside_a_button(price, cx)
+        .min_w_0()
+        .line_height(relative(PRICE_LINE))
+        .line_clamp(2)
+        .text_ellipsis()
 }
 
 fn drawn_action(action: &Action, pulled: bool, shortens: bool, cx: &App) -> Div {

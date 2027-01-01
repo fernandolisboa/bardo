@@ -680,6 +680,7 @@ impl OverviewScreen {
             ),
             next: Some(action),
             on_click: open,
+            posted: false,
         }
     }
 
@@ -740,6 +741,8 @@ impl OverviewScreen {
                             id: "overview-videos".into(),
                             headings,
                             tiles: others,
+                            // All of them are read before any shows.
+                            steady: false,
                         },
                         window,
                         cx,

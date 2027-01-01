@@ -978,10 +978,20 @@ impl HighlightsScreen {
         cx.notify();
     }
 
+    /// The list of videos that are files here, before any miniature of it
+    /// is made.
+    #[cfg(test)]
+    pub(crate) fn forget_pictures_for_tests(&mut self, cx: &mut Context<Self>) {
+        self.rows.retain(|row| !row.awaits_file);
+        self.miniatures = MiniatureLoader::default();
+        cx.notify();
+    }
+
     // Drawing.
 
     fn collection(&self, cx: &mut Context<Self>) -> Collection {
         let mut collection = Collection::new(CollectionKind::List, "source-list");
+        collection.pictured = true;
         let bardo = self.bardo.read(cx);
         collection.tiles = self
             .rows

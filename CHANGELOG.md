@@ -1188,6 +1188,15 @@ with the same issue numbers; `cargo test -p xtask` checks that the two match.
   info mark by what it is about, a choice by whether it is the chosen one,
   and the *Edit* of a card together with the card's name. The window's
   minimize, maximize and close have names too. Nothing looks different.
+- **A click on Videos opens the video under the pointer** (#1058): the
+  rows grew as each video's stages were read, one at a time, and pushed
+  down the ones below, so a click in that moment could open the video
+  above. A row now has its height from the start, in the three interface
+  styles and in any window. For that, a step's price stays beside its
+  button, and clips that are drafts first show two short amounts (~$1.40 +
+  ~$3.00), with the words in the button's tooltip. The list of
+  **Highlights** moved in the same way as its first picture arrived, and
+  no longer does.
 
 ### Composed scenes
 

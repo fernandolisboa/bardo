@@ -93,11 +93,11 @@ pub use bars::{
 pub use bars::{toolbar_cut_on_screen, toolbar_cut_reset};
 pub use empty::empty_state;
 pub use families::{
-    Above, RowLook, Segment, action, action_at_start, action_icon, action_icon_priced, chip,
-    chip_with, choice, choice_row, choice_select, choices, choices_in_columns, chosen_mark, count,
-    fact, facts, facts_line, focus_ring, focus_ring_in, focus_ring_under, focus_ring_while,
-    in_group, labelled, name_by_key, one_of, open_in_view, paid, paid_action, segmented,
-    segmented_menu, target_choice, toggle_chip,
+    Above, RowLook, Segment, action, action_at_start, action_icon, action_icon_kept,
+    action_icon_priced, action_kept, chip, chip_with, choice, choice_row, choice_select, choices,
+    choices_in_columns, chosen_mark, count, fact, facts, facts_line, focus_ring, focus_ring_in,
+    focus_ring_under, focus_ring_while, in_group, labelled, name_by_key, one_of, open_in_view,
+    paid, paid_action, price_lines, segmented, segmented_menu, target_choice, toggle_chip,
 };
 pub use fitting::{first_fitting, whole_or_none};
 pub use flow::{Flow, SEPARATOR, dotted, flow};
@@ -128,6 +128,7 @@ pub use lead::{Asked, Leading, Reveal, lead_if, reveal_from, reveal_settled, sho
 pub use line::{Piece, line, needs, whole_when_cut};
 pub use miniature::{
     miniature, miniature_filling, miniature_in_shape, picture, picture_wide, stage_segments,
+    stages_kept,
 };
 #[cfg(test)]
 pub(crate) use player::tests::bars;
@@ -169,6 +170,14 @@ use crate::tour::Anchored as _;
 /// padding off the spacing scale.
 pub fn scaled(px_at_100: f32) -> Rems {
     rems(px_at_100 / bardo_app::REM)
+}
+
+/// The height of `lines` lines of caption, for a place that is as tall
+/// before its text is there as with it (#1058).
+pub fn caption_lines(lines: usize) -> Rems {
+    /// A line's height, of its text's size: GPUI's own, where none is set.
+    const LINE: f32 = 1.618_034;
+    Rems(tokens().caption.0 * LINE * lines as f32)
 }
 
 /// [`scaled`] in px, for what takes no rem units (a picture's side, a

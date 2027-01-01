@@ -845,16 +845,7 @@ impl Bardo {
     /// Where a listed video stands, in the words of its row.
     pub fn video_standing(&self, progress: &VideoProgress) -> VideoStanding {
         if progress.next == NextStep::Finished {
-            return VideoStanding {
-                line: false,
-                state: Some(self.text(Text::VideoListPosted).into_owned()),
-                since: progress.posted_at.map(|at| {
-                    self.catalog
-                        .date_here(&bardo_domain::local_time(at, &self.zone))
-                }),
-                waiting: None,
-                step: None,
-            };
+            return self.posted_standing(progress.posted_at);
         }
         VideoStanding {
             line: true,
@@ -871,14 +862,41 @@ impl Bardo {
         }
     }
 
+    /// Where a posted video stands: that it is, and since when.
+    pub fn posted_standing(&self, at: Option<SystemTime>) -> VideoStanding {
+        VideoStanding {
+            line: false,
+            state: Some(self.text(Text::VideoListPosted).into_owned()),
+            since: at.map(|at| {
+                self.catalog
+                    .date_here(&bardo_domain::local_time(at, &self.zone))
+            }),
+            waiting: None,
+            step: None,
+        }
+    }
+
     /// The step under a heading that already says *Next step*: the step
     /// alone, as a line of its own ("Record the narration"), or why
     /// there is nothing to do.
     pub fn next_step_heading(&self, next: &NextStep) -> String {
         match next {
             NextStep::Do(action) => capitalized(&self.step_text(action.step)),
-            next => self.next_step_text(next),
+            NextStep::Working(stage) => self.text_with(
+                Text::OverviewWorkingBrief,
+                &[("stage", &self.text(Text::StageName(*stage)))],
+            ),
+            NextStep::WaitingOnPost { at: Some(at) } => self.text_with(
+                Text::OverviewWaitingAtBrief,
+                &[("when", &self.time_here(*at))],
+            ),
+            NextStep::WaitingOnPost { at: None } | NextStep::Finished => self.next_step_text(next),
         }
+    }
+
+    fn time_here(&self, at: SystemTime) -> String {
+        self.catalog
+            .date_time_here(&bardo_domain::local_time(at, &self.zone))
     }
 
     /// The step as Overview words it: "Next step: animate the scenes
@@ -923,15 +941,9 @@ impl Bardo {
                 Text::OverviewWorking,
                 &[("stage", &self.text(Text::StageName(*stage)))],
             ),
-            NextStep::WaitingOnPost { at: Some(at) } => self.text_with(
-                Text::OverviewWaitingAt,
-                &[(
-                    "when",
-                    &self
-                        .catalog
-                        .date_time_here(&bardo_domain::local_time(*at, &self.zone)),
-                )],
-            ),
+            NextStep::WaitingOnPost { at: Some(at) } => {
+                self.text_with(Text::OverviewWaitingAt, &[("when", &self.time_here(*at))])
+            }
             NextStep::WaitingOnPost { at: None } | NextStep::Finished => {
                 self.text(Text::OverviewWaiting).into_owned()
             }
@@ -960,6 +972,30 @@ impl Bardo {
         let estimate = action.estimate.as_ref()?;
         (estimate.total() > Money::default()).then(|| {
             self.about_with_finals(estimate, action.finals.as_ref().map(SpendEstimate::total))
+        })
+    }
+
+    /// [`Self::next_step_estimate`] where it has two short lines: the
+    /// drafts and their finals as two amounts ("~$1.40 + ~$3.00").
+    pub fn next_step_estimate_brief(&self, next: &NextStep) -> Option<String> {
+        let NextStep::Do(action) = next else {
+            return None;
+        };
+        let estimate = action.estimate.as_ref()?;
+        let finals = (action.finals.as_ref().map(SpendEstimate::total))
+            .filter(|finals| *finals > Money::default());
+        let (Some(finals), false) = (finals, estimate.at_most()) else {
+            return self.next_step_estimate(next);
+        };
+        let drafts = estimate.total();
+        (drafts > Money::default()).then(|| {
+            let brief = |amount| {
+                self.text_with(
+                    Text::EstimateAboutBrief,
+                    &[("amount", &self.money(amount))],
+                )
+            };
+            format!("{} + {}", brief(drafts), brief(finals))
         })
     }
 

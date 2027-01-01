@@ -112,6 +112,10 @@ pub enum Text {
     OverviewNextWithCost,
     OverviewWorking,
     OverviewWaitingAt,
+    /// The two of them under a heading that says *Next step*, in two short
+    /// lines at most (#1058).
+    OverviewWorkingBrief,
+    OverviewWaitingAtBrief,
     OverviewWaiting,
     OverviewIdeasTitle,
     OverviewIdeasNone,
@@ -8850,6 +8854,8 @@ impl Text {
             Text::OverviewNextWithCost => "overview.next_cost",
             Text::OverviewWorking => "overview.working",
             Text::OverviewWaitingAt => "overview.waiting_at",
+            Text::OverviewWorkingBrief => "overview.working_brief",
+            Text::OverviewWaitingAtBrief => "overview.waiting_at_brief",
             Text::OverviewWaiting => "overview.waiting",
             Text::OverviewIdeasTitle => "overview.ideas",
             Text::OverviewIdeasNone => "overview.ideas_none",
@@ -16632,6 +16638,8 @@ pub(crate) mod tests {
             Text::OverviewNextWithCost,
             Text::OverviewWorking,
             Text::OverviewWaitingAt,
+            Text::OverviewWorkingBrief,
+            Text::OverviewWaitingAtBrief,
             Text::OverviewWaiting,
             Text::OverviewIdeasTitle,
             Text::OverviewIdeasNone,
