@@ -104,3 +104,18 @@ path = "/v1beta/models/gemini-nano-banana-3:generateContent"
 body = { "/generationConfig/imageConfig/aspectRatio" = "9:16" }
 answer = "crates/ai/tests/fixtures/gemini/generate-image-nano-banana-3.http"
 wait_ms = 15000
+
+[[cassette]]
+id = "gemini-picture-held"
+call = "Gemini picture of a scene held back for a minute"
+origin = "written"
+capture = false
+why_not_captured = "the pictures of a journey: the call itself is captured with Nano Banana 3"
+
+[[cassette.step]]
+method = "POST"
+host = "generativelanguage.googleapis.com"
+path = "/v1beta/models/gemini-nano-banana-3:generateContent"
+body = { "/generationConfig/imageConfig/aspectRatio" = "9:16" }
+answer = "crates/ai/tests/fixtures/gemini/generate-image-nano-banana-3.http"
+wait_ms = 60000
