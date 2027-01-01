@@ -146,6 +146,11 @@ number = 1073
 what = "Journeys: what is left of Capture"
 written = false
 
+[[ticket]]
+number = 1079
+what = "Journeys: what the last fixes added"
+written = false
+
 # ==== S1: installing and updating
 
 [[group]]
@@ -18230,7 +18235,7 @@ id = "Q735.10"
 text = "A video with a map goes to Publish: its credits name each survey of the ground, and the synthetic-content disclosure is off. With a 3D model, in a dossier of *Real facts*, it is on, with the reason; one that is not the user's own counts as someone else's material."
 place = "Publish"
 route = "journey"
-ticket = 537
+ticket = 1072
 evidence = ["screen", "file"]
 
 [[check]]
@@ -18254,7 +18259,7 @@ id = "Q735.13"
 text = "A video with a drawn map and a 3D model exported as a package, and opened on a computer with no Blender: both clips play, the map shows from above, *Keep this clip* clears one made out of date, and the video renders."
 place = "Scenes, Render"
 route = "journey"
-ticket = 538
+ticket = 1072
 evidence = ["screen", "video", "file"]
 
 [[check]]
@@ -18262,7 +18267,7 @@ id = "Q735.14"
 text = "The forms of a map and of a 3D model in the three styles, a light and a dark theme, both languages, at 1280×800 and at 640×600: nothing is cut, and what was typed and not saved is there after another video was open."
 place = "Scenes"
 route = "journey"
-ticket = 533
+ticket = 1072
 evidence = ["screen"]
 
 [[check]]
@@ -24464,7 +24469,7 @@ id = "Q1058.01"
 text = "With a project of many videos (50 or more), open **Videos** and click a row at once, while the stages still arrive: the video that opens is the one under the pointer. From the first picture of the list to the last, no row moves and none changes its height; a row whose stages are not read yet keeps their room empty. In the three interface styles, at 1260 x 780 and 640 x 600."
 place = "Videos"
 route = "journey"
-ticket = 533
+ticket = 1079
 evidence = ["screen", "video"]
 
 [[check]]
@@ -24472,7 +24477,7 @@ id = "Q1058.02"
 text = "On **Videos**, every video in progress says its whole next step beside what it costs: a priced step has its price beside **Continue** and never under it, and clips that are drafts first show two amounts (~$1.40 + ~$3.00), with the words in the tooltip of the button. No price is cut; a line that ends in … says the whole of itself to the pointer. In both languages, in the three interface styles, at 1260 x 780, 640 x 600 and 1900 x 1000. Published videos and **Also in progress** on Overview look as they did."
 place = "Videos, Overview"
 route = "journey"
-ticket = 533
+ticket = 1079
 evidence = ["screen"]
 
 [[check]]
@@ -24480,7 +24485,7 @@ id = "Q1058.03"
 text = "On **Highlights**, with two or more video files added and their miniatures not made yet (the first time the place opens), each row of the list has its picture's empty slot from the start, and no row moves as the pictures arrive. With the file of one of them moved away, its state turns to **No file** on its own line under the title, and no row moves either."
 place = "Highlights"
 route = "journey"
-ticket = 533
+ticket = 1079
 evidence = ["screen"]
 
 # ==== models-per-video
@@ -24587,7 +24592,7 @@ id = "Q1055.01"
 text = "With OpenAI picked for Text and for Research on the web in Settings, go through Ideas, Script, Scenes, Music, Publish with its metadata, thumbnail and chapters, Products and the Dossier, in both languages: every text that says who writes or researches names OpenAI, as **an OpenAI** in English and **a OpenAI**, **da OpenAI**, **ela** in Portuguese, and none names Claude. Back on Claude, each reads as before."
 place = "Ideas, Script, Scenes, Publish, Products, Dossier"
 route = "journey"
-ticket = 534
+ticket = 1079
 evidence = ["screen"]
 
 [[check]]
@@ -24595,7 +24600,7 @@ id = "Q1055.02"
 text = "Claude writes in Settings and one video has Gemini as its own text model: the texts of its stages, its dossier and the tours opened over it name Gemini; Ideas, and another video, still name Claude. With Research on the web on OpenAI, the dossier's research names OpenAI and the entries it writes name Gemini."
 place = "Videos, Dossier, Ideas"
 route = "journey"
-ticket = 535
+ticket = 1079
 evidence = ["screen"]
 
 [[check]]
@@ -24603,7 +24608,7 @@ id = "Q1055.03"
 text = "Ask for a change in a scene's chat with Claude, change the video's text model to an OpenAI one and ask again: each reply is signed by who wrote it, and the first keeps Claude's name. An answer that cannot be used says it was OpenAI that did not reply, and its job in Jobs says OpenAI too."
 place = "Scenes, Jobs"
 route = "journey"
-ticket = 535
+ticket = 1079
 evidence = ["screen", "state"]
 
 [[check]]
@@ -24611,7 +24616,7 @@ id = "Q1055.04"
 text = "With an OpenAI picture model on a video, the line over its scenes says GPT Image draws them and OpenAI bills them, and a character's look names the picture model of Settings."
 place = "Scenes, World"
 route = "journey"
-ticket = 535
+ticket = 1079
 evidence = ["screen"]
 
 [[check]]
@@ -24619,7 +24624,7 @@ id = "Q1055.05"
 text = "The texts of this line with OpenAI picked, in Portuguese and English, in the three interface styles, at 1260 x 780 and 640 x 600: each reads whole or wraps, and no button is cut."
 place = "Script, Scenes, Publish, Products"
 route = "journey"
-ticket = 533
+ticket = 1079
 evidence = ["screen"]
 
 # ==== models
@@ -26282,7 +26287,7 @@ id = "Q1050.01"
 text = "A script with *It is worth US$ 5 today. Dr. Amelia Voss kept one. She met J. Hall at 5 p.m. Then she left.*: the page has four lines, *Dr.* and *J.* stay with their names and *Then she left.* has a line of its own. Narrated, **Show prompt** on Music lists the same four sentences, each with its time. In Portuguese, *A Sra. Lima viu moedas, selos, etc. Depois saiu.* has two lines."
 place = "Script, Music"
 route = "journey"
-ticket = 535
+ticket = 1079
 evidence = ["screen", "state"]
 
 [[check]]
@@ -26290,7 +26295,7 @@ id = "Q1050.02"
 text = "On the cut of that narration no caption ends on *Dr.*, and the scene plan starts no scene at *Amelia*. A video whose scenes were planned and captioned by 0.9.0, with a scene that starts right after *Dr.*, opens in this version with the same scenes, times and captions, and its narration made again keeps the scenes and their pictures."
 place = "Editor, Scenes"
 route = "journey"
-ticket = 535
+ticket = 1079
 evidence = ["screen", "state"]
 
 [[check]]
@@ -26298,7 +26303,7 @@ id = "Q1050.03"
 text = "A script with *Dr.* before its middle, checked by 0.9.0 (the AI check, and the claims or the dossier) with a note on a sentence after it: opened in this version, each note is on the sentence it was on, and no check says it is out of date."
 place = "Script"
 route = "journey"
-ticket = 535
+ticket = 1079
 evidence = ["screen", "state"]
 
 [[line]]

@@ -603,7 +603,7 @@ mod tests {
         assert!(meta["water"]["to"].as_f64().unwrap() > 61.0);
         assert!(meta["water"]["low"].as_f64().unwrap() < 0.0);
         let route = numbers(&made, "route.bin");
-        assert!(route.len() > 1_000 && route.len() % 3 == 0);
+        assert!(route.len() > 1_000 && route.len().is_multiple_of(3));
         assert!(route[0] < 0.0 && route[route.len() - 3] > 0.0);
     }
 

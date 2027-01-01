@@ -57,8 +57,9 @@ jobs:
         run: cargo clippy -p bardo-ui -p bardo-ai -p bardo-banks -p bardo-publish -p bardo-media --all-targets --locked --features bardo-media/qa-replay,bardo-ui/showcase,bardo-ui/qa-replay,bardo-ui/qa-plant,bardo-ai/qa-replay,bardo-banks/qa-replay,bardo-publish/qa-replay -- -D warnings
       - name: Clippy, the capture run (#540)
         run: cargo clippy -p bardo-e2e --all-targets --locked --features qa-capture -- -D warnings
+      # The interface's are most of the time: jobs of their own, below.
       - name: Tests
-        run: cargo test --workspace --locked
+        run: cargo test --workspace --exclude bardo-ui --locked
         env:
           # The C++ engine's golden frames must run here, not skip.
           BARDO_REQUIRE_MOTION_GUIDE: "1"
@@ -77,6 +78,57 @@ jobs:
         run: cargo run -p bardo-e2e --locked --features qa-capture -- capture rehearse --out ${{ runner.temp }}/rehearsal
       - name: Build app
         run: cargo build -p bardo-ui --locked
+
+  interface:
+    name: Interface tests (Windows, ${{ matrix.part }} of 4)
+    runs-on: windows-latest
+    timeout-minutes: 150
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [1, 2, 3, 4]
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          # One cache for the four: what they build is the same.
+          shared-key: interface
+          save-if: ${{ matrix.part == 1 }}
+      - name: Cache the pinned ffmpeg
+        uses: actions/cache@v4
+        with:
+          path: .ffmpeg
+          key: ffmpeg-${{ runner.os }}-${{ hashFiles('crates/media/ffmpeg.toml') }}
+      - name: Fetch the pinned ffmpeg (ADR-0007)
+        run: cargo xtask fetch-ffmpeg
+      - name: Cache the pinned vision models
+        uses: actions/cache@v4
+        with:
+          path: .models
+          key: models-${{ hashFiles('crates/vision/models.toml') }}
+      - name: Fetch the pinned vision models (ADR-0024)
+        run: cargo xtask fetch-models
+      - name: Build the C++ motion-guide engine with MSVC (#623)
+        run: cargo xtask build-motion-guide
+      - name: Build
+        run: cargo test -p bardo-ui --locked --no-run
+      # Every fourth of the list, whatever it holds: a new test needs no line here.
+      - name: Tests
+        run: |
+          cargo test -p bardo-ui --locked -- --list --format terse > list.txt
+          tr -d '\r' < list.txt | sed -n 's/: test$//p' > all.txt
+          awk 'NR % 4 == ${{ matrix.part }} % 4' all.txt > part.txt
+          echo "$(wc -l < part.txt) of $(wc -l < all.txt) tests"
+          test -s part.txt
+          xargs cargo test -p bardo-ui --locked -- --exact < part.txt
+      - name: Disk left after the tests
+        if: always()
+        shell: pwsh
+        run: Get-PSDrive C, D | Format-Table Name, Used, Free
 
   blender:
     name: Blender behind the wall (Windows)
