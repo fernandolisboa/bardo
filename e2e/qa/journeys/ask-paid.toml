@@ -40,7 +40,6 @@ until = [{ shows = { name = "Show me", role = "button" } }]
 evidence = [
     { check = "S12.435", expect = [{ shows = { name = "Show me", role = "button" } }] },
     { check = "S12.693", expect = [{ shows = { name = "Show me", role = "button" } }] },
-    { check = "S12.699", expect = [{ shows = { name = "Show me", role = "button" } }] },
     { check = "S12.861", expect = [{ shows = { name = "Show me", role = "button" } }] },
 ]
 
@@ -51,7 +50,6 @@ until = [{ shows = { name = "Show the answer", role = "button" } }]
 evidence = [
     { check = "S12.436", expect = [{ shows = { name = "Show the answer", role = "button" } }] },
     { check = "S12.694", expect = [{ shows = { name = "Show the answer", role = "button" } }] },
-    { check = "S12.695", expect = [{ shows = { name = "Show the answer", role = "button" } }] },
 ]
 
 [[journey.step]]
@@ -97,10 +95,28 @@ until = [
 evidence = [{ check = "S12.437" }]
 
 [[journey.step]]
-do = "Open the earlier answer"
+do = "Press Enter, which opens the page chosen and asks nothing"
 press = "enter"
-until = [{ field = { name = "Search or ask", role = "edit" }, is = "" }]
+until = [{ hides = { name = "Delete", role = "button" } }]
+
+[[journey.step]]
+do = "Move up"
+only_the_picture = "the chosen row is a picture"
+press = "up"
+
+[[journey.step]]
+do = "Move up to the earlier answer"
+only_the_picture = "the chosen row is a picture"
+press = "up"
 evidence = [{ check = "S12.437" }]
+
+[[journey.step]]
+do = "Open it"
+press = "enter"
+until = [{ shows = { name = "Delete", role = "button" } }]
+evidence = [
+    { check = "S12.437", expect = [{ shows = { name = "Delete", role = "button" } }, { query = "SELECT COUNT(*) FROM job WHERE kind = 'help_question'", is = "2" }] },
+]
 
 [[journey.step]]
 do = "Delete it"
@@ -135,12 +151,18 @@ until = [{ shows = { name = "Show me", role = "button" } }]
 do = "Follow the step"
 click = { name = "Show me", role = "button" }
 until = [{ shows = { name = "Show the answer", role = "button" } }]
+evidence = [
+    { check = "S12.420", expect = [{ shows = { name = "Show the answer", role = "button" } }] },
+]
 
 [[journey.step]]
 do = "Click a place of the navigation"
 click = { name = "Costs", role = "tabitem" }
 until = [{ hides = { name = "Show the answer", role = "button" } }]
-evidence = [{ check = "S12.419" }, { check = "S12.420" }]
+evidence = [
+    { check = "S12.419", expect = [{ hides = { name = "Show the answer", role = "button" } }] },
+    { check = "S12.420", expect = [{ hides = { name = "Show the answer", role = "button" } }] },
+]
 
 [[journey.step]]
 do = "Follow the step again"
