@@ -1020,10 +1020,11 @@ impl MetadataHandler {
             },
             project,
         );
+        let writer = crate::text_choice::provider_name(generated.provider);
         let not_usable = |detail: String| {
             JobFailure::new(
                 JobFailureKind::UnexpectedAnswer,
-                format!("Claude: the metadata is not usable ({detail})"),
+                format!("{writer}: the metadata is not usable ({detail})"),
             )
         };
         let answer: Answer =

@@ -162,6 +162,13 @@ impl SharingPanel {
         self.form.is_some()
     }
 
+    /// Whether the panel goes under the item's heading, where its menu's
+    /// actions are asked for: a form waits there, and what one did shows
+    /// where it was asked, not at the form's end.
+    pub fn on_top(&self) -> bool {
+        self.form_open() || self.notice.is_some()
+    }
+
     /// What the panel's last action said, alone: a screen that shows the
     /// panel on one of the item's tabs shows this on the others, where
     /// the whole card would repeat *Shareable* (#554).

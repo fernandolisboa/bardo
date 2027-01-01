@@ -400,10 +400,11 @@ impl ThumbnailHandler {
             },
             project,
         );
+        let writer = crate::text_choice::provider_name(generated.provider);
         let not_usable = |detail: String| {
             JobFailure::new(
                 JobFailureKind::UnexpectedAnswer,
-                format!("Claude: the thumbnail is not usable ({detail})"),
+                format!("{writer}: the thumbnail is not usable ({detail})"),
             )
         };
         let answer: Answer =
