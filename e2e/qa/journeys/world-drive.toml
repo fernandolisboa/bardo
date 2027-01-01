@@ -160,6 +160,13 @@ do = "Open the project switcher"
 click = { name = "Switch project", role = "button" }
 until = [{ shows = { name = "New project…", role = "button" } }]
 
+# The words of the missing folder take most of the menu, more so with the long
+# paths of Windows: the other projects are below what it shows.
+[[journey.step]]
+do = "Look for Archives"
+fill = { field = { name = "Search projects", role = "edit" }, text = "Archives" }
+until = [{ hides = { name = "Kitchen Lab", role = "radiobutton" } }]
+
 [[journey.step]]
 do = "Choose Archives"
 click = { name = "Archives", role = "radiobutton" }
