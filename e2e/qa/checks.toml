@@ -14594,7 +14594,7 @@ evidence = ["screen"]
 [[check]]
 id = "S12.741"
 group = "S12-80"
-text = "**Play** opens the composed clip in the Windows player; the element enters on the word picked. **Compose now** after cancelling the compose job in Jobs makes the clip again."
+text = "The composed clip plays in the cut, and its element enters on the word picked. **Compose now** after cancelling the compose job in Jobs makes the clip again."
 place = "Clips, Jobs"
 route = "journey"
 ticket = 1036
@@ -21530,7 +21530,7 @@ evidence = ["screen"]
 
 [[check]]
 id = "Q716.05"
-text = "Bardo is closed while the second hour of a source is being watched, and opened again: the search goes on from there, Costs has each part once and no copy is left at the provider."
+text = "Bardo is closed while the second hour of a source is being watched, and opened again: the search says that it stopped and *Continue* goes on from there, without the first hour again. Costs has each part answered once and an estimate for the one whose answer was lost, and no copy is left at the provider."
 place = "Highlights"
 route = "journey"
 ticket = 1036

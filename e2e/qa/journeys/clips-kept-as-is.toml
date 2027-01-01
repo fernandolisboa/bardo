@@ -77,7 +77,7 @@ evidence = [{ check = "S12.599", expect = [{ shows = { name = "Scene 1", nth = 2
 [[journey.step]]
 do = "Go down the second piece's panel"
 only_the_picture = "the end of the panel comes into view"
-wheel = { over = { name = "Medium", role = "radiobutton" }, notches = -12 }
+wheel = { over = { name = "Crossfade", role = "radiobutton" }, notches = -12 }
 evidence = [{ check = "S12.599", expect = [{ chosen = { name = "Keep as it is", role = "button" } }] }]
 
 [[journey.step]]

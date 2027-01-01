@@ -200,7 +200,10 @@ evidence = [{ check = "Q706.04", expect = [{ asked = "heard-club-slowly", times 
 [[journey.step]]
 do = "The answer is in"
 within = 60
-until = [{ query = "SELECT count(*) FROM job WHERE state IN ('queued', 'running')", is = "0" }]
+until = [
+    { query = "SELECT count(*) FROM job WHERE state IN ('queued', 'running')", is = "0" },
+    { shows = { name = "Search what is said", role = "edit" } },
+]
 
 [[journey.step]]
 do = "What was answered is kept"

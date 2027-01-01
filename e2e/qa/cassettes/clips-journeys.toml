@@ -1235,7 +1235,7 @@ media = { file = "e2e/qa/cassettes/texts/clips-closed-1.json", at = "/content/0/
 method = "POST"
 host = "api.anthropic.com"
 path = "/v1/messages"
-body = { "/output_config/format/schema/properties/findings/items/properties/clip" = { present = true }, "/messages/0/content/20" = { present = false } }
+body = { "/output_config/format/schema/properties/findings/items/properties/clip" = { present = true }, "/messages/0/content/20" = { present = false }, "/messages" = { contains = "recorded fixture" } }
 answer = "e2e/qa/cassettes/answers/claude-said.json"
 media = { file = "e2e/qa/cassettes/texts/clips-closed-2.json", at = "/content/0/text" }
 wait_ms = 25000

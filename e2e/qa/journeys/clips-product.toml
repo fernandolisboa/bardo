@@ -61,6 +61,7 @@ until = [{ hides = { starts = "Light copies ", role = "button" } }]
 do = "Put the line on the scene"
 click = { name = "Scene 2", role = "listitem" }
 until = [{ chosen = { name = "Scene 2", role = "listitem" } }]
+evidence = [{ check = "S12.115" }]
 
 [[journey.step]]
 do = "Play from there"
@@ -85,7 +86,7 @@ until = [{ chosen = { starts = "3 ·", pt = "3 ·", role = "listitem" } }]
 
 [[journey.step]]
 do = "Animate another scene"
-click = { starts = "Animate again", role = "button" }
+click = { starts = "Animate · ", role = "button" }
 until = [{ asked = "kling-clip-held" }]
 
 [[journey.step]]
@@ -102,7 +103,20 @@ evidence = [{ check = "S12.115", expect = [{ query = "SELECT count(*) FROM job W
 [[journey.step]]
 do = "The job ends"
 within = 90
-until = [{ query = "SELECT count(*) FROM job WHERE state IN ('queued', 'running') AND kind <> 'still_depth'", is = "0" }]
+until = [
+    { query = "SELECT count(*) FROM job WHERE state IN ('queued', 'running') AND kind <> 'still_depth'", is = "0" },
+    { shows = { name = "No jobs in progress", role = "button" } },
+]
+
+[[journey.step]]
+do = "Look at the scene before"
+click = { starts = "1 ·", role = "listitem" }
+until = [{ chosen = { starts = "1 ·", role = "listitem" } }]
+
+[[journey.step]]
+do = "Pick scene 2"
+click = { starts = "2 ·", pt = "2 ·", role = "listitem" }
+until = [{ chosen = { starts = "2 ·", pt = "2 ·", role = "listitem" } }]
 
 [[journey.step]]
 do = "Say that it stays the same"
@@ -124,6 +138,7 @@ until = [{ hides = { starts = "Light copies ", role = "button" } }]
 do = "Put the line on the scene"
 click = { name = "Scene 2", role = "listitem" }
 until = [{ chosen = { name = "Scene 2", role = "listitem" } }]
+evidence = [{ check = "S12.115" }]
 
 [[journey.step]]
 do = "Play from there"
@@ -154,11 +169,6 @@ until = [{ shows = { starts = "Clips", pt = "Clipes", role = "tabitem" } }]
 do = "Open Clips"
 click = { starts = "Clips", pt = "Clipes", role = "tabitem" }
 until = [{ shows = { starts = "1 ·", pt = "1 ·", role = "listitem" } }]
-
-[[journey.step]]
-do = "Pick scene 3"
-click = { starts = "3 ·", pt = "3 ·", role = "listitem" }
-until = [{ chosen = { starts = "3 ·", pt = "3 ·", role = "listitem" } }]
 
 [[journey.step]]
 do = "Pick scene 2"

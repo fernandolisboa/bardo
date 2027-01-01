@@ -194,11 +194,18 @@ evidence = [{ check = "Q711.08", look = true }]
 [[journey.step]]
 do = "More of the options"
 only_the_picture = "it comes into view"
-hover = { name = "Soundtrack", role = "combobox" }
+hover = { name = "Open on the strongest line", role = "checkbox" }
 evidence = [{ check = "Q711.08", look = true }]
 
 [[journey.step]]
-do = "More of the options"
+do = "The sound"
+only_the_picture = "it comes into view"
+hover = { name = "Soundtrack", role = "combobox" }
+only_in = ["narrow"]
+evidence = [{ check = "Q711.08", look = true }]
+
+[[journey.step]]
+do = "The price"
 only_the_picture = "it comes into view"
 hover = { starts = "Make 1 video", pt = "Criar 1 vídeo", role = "button" }
 evidence = [{ check = "Q711.08", look = true }]

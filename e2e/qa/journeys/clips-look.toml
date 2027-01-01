@@ -78,12 +78,6 @@ only_the_picture = "its panel opens"
 click = { starts = "3 ·", pt = "3 ·", role = "listitem" }
 
 [[journey.step]]
-do = "Open the panel of the scene"
-only_the_picture = "the panel opens over the list"
-click = { name = "Scene details", role = "button" }
-only_in = ["narrow"]
-
-[[journey.step]]
 do = "What the viewer learns"
 only_the_picture = "it comes into view"
 hover = { name = "The viewer learns", role = "group" }
@@ -131,12 +125,6 @@ only_the_picture = "its panel opens"
 click = { starts = "1 ·", pt = "1 ·", role = "listitem" }
 
 [[journey.step]]
-do = "Open the panel of the scene"
-only_the_picture = "the panel opens over the list"
-click = { name = "Scene details", role = "button" }
-only_in = ["narrow"]
-
-[[journey.step]]
 do = "The line on the scene"
 only_the_picture = "it comes into view"
 hover = { name = "Animate", role = "button" }
@@ -147,6 +135,13 @@ do = "Animate the scene"
 click = { name = "Animate", role = "button" }
 until = [{ shows = { name = "Fetch the paid clip", role = "button" } }]
 evidence = [{ check = "Q297.09", expect = [{ shows = { name = "Fetch the paid clip", role = "button" } }], look = true }]
+
+[[journey.step]]
+do = "Bring the other answers into view"
+only_the_picture = "the question is scrolled to its end"
+wheel = { over = { name = "Fetch the paid clip", role = "button" }, notches = -5 }
+only_in = ["terminal"]
+evidence = [{ check = "Q297.09", look = true }]
 
 [[journey.step]]
 do = "Leave it"
@@ -194,12 +189,6 @@ only_the_picture = "its panel opens"
 click = { starts = "5 ·", pt = "5 ·", role = "listitem" }
 
 [[journey.step]]
-do = "Open the panel of the scene"
-only_the_picture = "the panel opens over the list"
-click = { name = "Scene details", role = "button" }
-only_in = ["narrow"]
-
-[[journey.step]]
 do = "Open the minor ones"
 only_the_picture = "they unfold"
 click = { name = "5 minor notes", pt = "5 notas leves", role = "button" }
@@ -245,12 +234,6 @@ until = [{ chosen = { starts = "Clips", pt = "Clipes", role = "tabitem" } }]
 do = "Pick scene 5"
 only_the_picture = "its panel opens"
 click = { starts = "5 ·", pt = "5 ·", role = "listitem" }
-
-[[journey.step]]
-do = "Open the panel of the scene"
-only_the_picture = "the panel opens over the list"
-click = { name = "Scene details", role = "button" }
-only_in = ["narrow"]
 
 [[journey.step]]
 do = "Open the chat"
@@ -315,12 +298,6 @@ until = [{ chosen = { starts = "Clips", pt = "Clipes", role = "tabitem" } }]
 do = "Pick scene 4"
 only_the_picture = "its panel opens"
 click = { starts = "4 ·", pt = "4 ·", role = "listitem" }
-
-[[journey.step]]
-do = "Open the panel of the scene"
-only_the_picture = "the panel opens over the list"
-click = { name = "Scene details", role = "button" }
-only_in = ["narrow"]
 
 [[journey.step]]
 do = "Who checks the guide, and the prices"

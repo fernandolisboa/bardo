@@ -3,7 +3,7 @@ seed = "showcase"
 window = { width = 1260, height = 780 }
 prepare = [["save-keys"], ["put", "no-caps", "clips-six"]]
 every_look = false
-cassettes = ["claude-clips-closed:1", "claude-clips-cut:1", "claude-clips-five:1", "claude-clip-chat-look:1", "omni-clip-edited:1", "claude-clips-edited:1"]
+cassettes = ["claude-clips-edited:1", "claude-clips-closed:1", "claude-clips-cut:1", "claude-clips-five:1", "claude-clip-chat-look:1", "omni-clip-edited:1"]
 
 [[journey]]
 id = "closed-between"
@@ -22,8 +22,8 @@ until = [{ shows = { starts = "1 ·", pt = "1 ·", role = "listitem" } }]
 [[journey.step]]
 do = "Open the AI panel"
 click = { name = "AI", role = "button" }
-until = [{ shows = { starts = "Check the clips · about", role = "button" } }]
-evidence = [{ check = "Q792.01", expect = [{ shows = { starts = "Check the clips · about", role = "button" } }] }]
+until = [{ shows = { starts = "Check the clips", role = "button" } }]
+evidence = [{ check = "Q792.01", expect = [{ shows = { starts = "Check the clips", role = "button" } }] }]
 
 [[journey.step]]
 do = "Check them"
@@ -276,14 +276,15 @@ until = [
 [[journey.step]]
 do = "Open the AI panel"
 click = { name = "AI", role = "button" }
-until = [{ shows = { starts = "Check the clips · about", role = "button" } }]
-evidence = [{ check = "Q792.05", expect = [{ shows = { starts = "Check the clips · about", role = "button" } }] }]
+until = [{ shows = { starts = "Check the new clips", role = "button" } }]
+evidence = [{ check = "Q792.05", expect = [{ shows = { starts = "Check the new clips", role = "button" } }] }]
 
 [[journey.step]]
 do = "Check the one not read yet"
-click = { starts = "Check the clips", role = "button" }
+click = { starts = "Check the new clips", role = "button" }
 within = 40
 until = [
+    { asked = "claude-clips-edited" },
     { query = "SELECT state FROM job WHERE kind = 'content_review' ORDER BY rowid DESC LIMIT 1", is = "done" },
     { shows = { starts = "Check them all again", role = "button" } },
 ]

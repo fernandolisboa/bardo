@@ -216,6 +216,7 @@ within = 120
 until = [
     { asked = "captions-refused" },
     { query = "SELECT count(*) FROM job WHERE kind = 'highlight_making' AND state = 'done'", is = "5" },
+    { query = "SELECT count(*) FROM highlight_making WHERE state = 'going'", is = "0" },
     { query = "SELECT count(*) FROM job WHERE state IN ('queued', 'running')", is = "0" },
 ]
 

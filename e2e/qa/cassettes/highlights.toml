@@ -586,8 +586,8 @@ path = "/v1beta/files/q7x2m4k9wz1a"
 answer = "crates/ai/tests/fixtures/gemini/files-deleted.http"
 
 [[cassette]]
-id = "watched-hour-two"
-call = "Gemini watches the second of two hours, slowly: Bardo is closed meanwhile, deletes the copy it left, and asks again"
+id = "copied-for-google"
+call = "A small copy of an hour goes to Google's files and is ready"
 origin = "written"
 capture = false
 why_not_captured = "written for the journeys; the capture run has the same call from the live provider"
@@ -620,48 +620,12 @@ host = "generativelanguage.googleapis.com"
 path = "/v1beta/files/q7x2m4k9wz1a"
 answer = "crates/ai/tests/fixtures/gemini/files-active.http"
 
-[[cassette.step]]
-method = "POST"
-host = "generativelanguage.googleapis.com"
-path = "/v1beta/models/{model}:generateContent"
-body = { "/contents" = { contains = "fileData" } }
-answer = "e2e/qa/cassettes/answers/watched-second-hour.http"
-wait_ms = 20000
-many = true
-
-[[cassette.step]]
-method = "DELETE"
-host = "generativelanguage.googleapis.com"
-path = "/v1beta/files/q7x2m4k9wz1a"
-answer = "crates/ai/tests/fixtures/gemini/files-deleted.http"
-
-[[cassette.step]]
-method = "POST"
-host = "generativelanguage.googleapis.com"
-path = "/upload/v1beta/files"
-headers = { x-goog-upload-command = "start" }
-answer = "crates/ai/tests/fixtures/gemini/files-start.http"
-
-[[cassette.step]]
-method = "POST"
-host = "generativelanguage.googleapis.com"
-path = "/upload/v1beta/files"
-headers = { x-goog-upload-command = "upload" }
-answer = "crates/ai/tests/fixtures/gemini/files-chunk.http"
-many = true
-
-[[cassette.step]]
-method = "POST"
-host = "generativelanguage.googleapis.com"
-path = "/upload/v1beta/files"
-headers = { x-goog-upload-command = "upload, finalize" }
-answer = "crates/ai/tests/fixtures/gemini/files-finalized.http"
-
-[[cassette.step]]
-method = "GET"
-host = "generativelanguage.googleapis.com"
-path = "/v1beta/files/q7x2m4k9wz1a"
-answer = "crates/ai/tests/fixtures/gemini/files-active.http"
+[[cassette]]
+id = "watched-hour-two"
+call = "Gemini watches the second of two hours in 20 seconds: Bardo is closed meanwhile, and removes the copy it left"
+origin = "written"
+capture = false
+why_not_captured = "written for the journeys; the capture run has the same call from the live provider"
 
 [[cassette.step]]
 method = "POST"
@@ -670,7 +634,6 @@ path = "/v1beta/models/{model}:generateContent"
 body = { "/contents" = { contains = "fileData" } }
 answer = "e2e/qa/cassettes/answers/watched-second-hour.http"
 wait_ms = 20000
-many = true
 
 [[cassette.step]]
 method = "DELETE"
@@ -678,33 +641,12 @@ host = "generativelanguage.googleapis.com"
 path = "/v1beta/files/q7x2m4k9wz1a"
 answer = "crates/ai/tests/fixtures/gemini/files-deleted.http"
 
-[[cassette.step]]
-method = "POST"
-host = "generativelanguage.googleapis.com"
-path = "/upload/v1beta/files"
-headers = { x-goog-upload-command = "start" }
-answer = "crates/ai/tests/fixtures/gemini/files-start.http"
-
-[[cassette.step]]
-method = "POST"
-host = "generativelanguage.googleapis.com"
-path = "/upload/v1beta/files"
-headers = { x-goog-upload-command = "upload" }
-answer = "crates/ai/tests/fixtures/gemini/files-chunk.http"
-many = true
-
-[[cassette.step]]
-method = "POST"
-host = "generativelanguage.googleapis.com"
-path = "/upload/v1beta/files"
-headers = { x-goog-upload-command = "upload, finalize" }
-answer = "crates/ai/tests/fixtures/gemini/files-finalized.http"
-
-[[cassette.step]]
-method = "GET"
-host = "generativelanguage.googleapis.com"
-path = "/v1beta/files/q7x2m4k9wz1a"
-answer = "crates/ai/tests/fixtures/gemini/files-active.http"
+[[cassette]]
+id = "watched-last-minutes"
+call = "Gemini watches what is left after two hours: nothing"
+origin = "written"
+capture = false
+why_not_captured = "written for the journeys; the capture run has the same call from the live provider"
 
 [[cassette.step]]
 method = "POST"

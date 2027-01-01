@@ -1,9 +1,9 @@
-about = "Scenes that Bardo draws itself (#471): the clip played with its title on the word picked, and made again after its job was cancelled. Two source videos are read meanwhile, so that the job waits its turn."
+about = "Scenes that Bardo draws itself (#471): the clip plays in the cut with its title on the word picked, and made again after its job was cancelled. Two source videos are read meanwhile, so that the job waits its turn."
 seed = "showcase"
 window = { width = 1700, height = 960 }
 prepare = [["save-keys"], ["add-source", "two-hours", "Space Archives", "", "Ana"], ["put", "scenes-to-compose"]]
 every_look = false
-cassettes = ["heard-hour-held:1", "heard-club-held:1"]
+cassettes = ["heard-club-held:1", "heard-hour-held:1"]
 
 [[journey]]
 id = "made-again"
@@ -15,6 +15,11 @@ click = { name = "Highlights", role = "tabitem" }
 until = [{ shows = { name = "New source video…", role = "button" } }]
 
 [[journey.step]]
+do = "Pick the source"
+click = { name = "club-meeting-2026-11.mp4", role = "listitem" }
+until = [{ chosen = { name = "club-meeting-2026-11.mp4", role = "listitem" } }]
+
+[[journey.step]]
 do = "Open its transcript"
 click = { name = "Transcript", role = "tabitem" }
 until = [{ chosen = { name = "Transcript", role = "tabitem" } }]
@@ -23,18 +28,18 @@ until = [{ chosen = { name = "Transcript", role = "tabitem" } }]
 do = "Read one source"
 click = { starts = "Read the video", role = "button" }
 within = 40
-until = [{ asked = "heard-hour-held" }]
+until = [{ asked = "heard-club-held" }]
 
 [[journey.step]]
 do = "Pick the source"
-click = { name = "club-meeting-2026-11.mp4", role = "listitem" }
-until = [{ chosen = { name = "club-meeting-2026-11.mp4", role = "listitem" } }]
+click = { name = "two-hours.mp4", role = "listitem" }
+until = [{ chosen = { name = "two-hours.mp4", role = "listitem" } }]
 
 [[journey.step]]
 do = "Read another"
 click = { starts = "Read the video", role = "button" }
 within = 40
-until = [{ asked = "heard-club-held" }]
+until = [{ asked = "heard-hour-held" }]
 
 [[journey.step]]
 do = "Go to the Overview"
@@ -82,7 +87,7 @@ evidence = [{ check = "S12.741", expect = [{ hides = { starts = "Compose now", r
 
 [[journey]]
 id = "played"
-about = "The composed clip opens in the system's player, and its title enters on the word picked."
+about = "The composed clip plays in the cut, and its title enters on the word picked."
 
 [[journey.step]]
 do = "Go somewhere else first"
@@ -100,22 +105,29 @@ click = { name = "Open video", role = "button" }
 until = [{ shows = { starts = "Scenes", role = "tabitem" } }]
 
 [[journey.step]]
-do = "Open Scenes"
-click = { starts = "Scenes", role = "tabitem" }
-until = [{ shows = { starts = "1 ·", role = "listitem" } }]
+do = "Open the editor"
+click = { starts = "Edit", role = "tabitem" }
+within = 40
+until = [{ shows = { name = "Scene 5", role = "listitem" } }]
 
 [[journey.step]]
-do = "Pick scene 5"
-click = { starts = "5 ·", pt = "5 ·", role = "listitem" }
-until = [{ chosen = { starts = "5 ·", pt = "5 ·", role = "listitem" } }]
+do = "Its light copies"
+within = 120
+until = [{ hides = { starts = "Light copies ", role = "button" } }]
 
 [[journey.step]]
-do = "Play it"
-only_the_picture = "the clip opens in the system's player"
-click = { name = "Play", role = "button" }
-evidence = [{ check = "S12.741", video = true, screen = true }]
+do = "Put the line on the composed scene"
+click = { name = "Scene 5", role = "listitem", at = [0.1, 0.5] }
+until = [{ chosen = { name = "Scene 5", role = "listitem" } }]
 
 [[journey.step]]
-do = "Let it play"
-harness = ["wait", "6"]
-evidence = [{ check = "S12.741", video = true, screen = true }]
+do = "Play from there"
+only_the_picture = "the preview plays"
+press = "space"
+evidence = [{ check = "S12.741", video = true }]
+
+[[journey.step]]
+do = "Stop"
+only_the_picture = "the preview stops"
+press = "space"
+evidence = [{ check = "S12.741" }]
