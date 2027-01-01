@@ -536,6 +536,12 @@ wait_ms = 20000
 many = true
 
 [[cassette.step]]
+method = "DELETE"
+host = "generativelanguage.googleapis.com"
+path = "/v1beta/files/q7x2m4k9wz1a"
+answer = "crates/ai/tests/fixtures/gemini/files-deleted.http"
+
+[[cassette.step]]
 method = "POST"
 host = "generativelanguage.googleapis.com"
 path = "/upload/v1beta/files"

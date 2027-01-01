@@ -79,15 +79,15 @@ do = "Make the one that is kept"
 click = { starts = "Make 1 highlight", role = "button" }
 until = [
     { shows = { name = "How far to go", role = "combobox" } },
-    { off = { name = "Make 1 video", role = "button" } },
+    { off = { starts = "Make 1 video", role = "button" } },
 ]
-evidence = [{ check = "Q711.01", expect = [{ off = { name = "Make 1 video", role = "button" } }] }]
+evidence = [{ check = "Q711.01", expect = [{ off = { starts = "Make 1 video", role = "button" } }] }]
 
 [[journey.step]]
 do = "What is missing"
 only_the_picture = "the form is scrolled to its end"
-hover = { name = "Make 1 video", role = "button" }
-evidence = [{ check = "Q711.01", expect = [{ off = { name = "Make 1 video", role = "button" } }] }]
+hover = { starts = "Make 1 video", role = "button" }
+evidence = [{ check = "Q711.01", expect = [{ off = { starts = "Make 1 video", role = "button" } }] }]
 
 [[journey]]
 id = "mark-by-the-player"

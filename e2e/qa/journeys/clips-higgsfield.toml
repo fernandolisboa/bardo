@@ -134,6 +134,16 @@ click = { name = "Rates", role = "tabitem" }
 until = [{ shows = { name = "Add rate", role = "button" } }]
 
 [[journey.step]]
+do = "Scroll to the form"
+only_the_picture = "the long list goes by"
+hover = { name = "Model", role = "edit" }
+
+[[journey.step]]
+do = "All of the form"
+only_the_picture = "the form is in view"
+hover = { name = "Add rate", role = "button" }
+
+[[journey.step]]
 do = "For Higgsfield"
 click = { name = "Higgsfield", within = { name = "Provider", role = "group" }, role = "button" }
 until = [{ chosen = { name = "Higgsfield", within = { name = "Provider", role = "group" }, role = "button" } }]

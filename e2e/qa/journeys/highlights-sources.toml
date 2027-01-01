@@ -261,11 +261,6 @@ until = [{ shows = { name = "New source video…", role = "button" } }]
 evidence = [{ check = "Q705.01", expect = [{ shows = { name = "New source video…", role = "button" } }] }]
 
 [[journey.step]]
-do = "Start a new source"
-click = { name = "New source video…", role = "button" }
-until = [{ shows = { name = "Add the source", role = "button" } }]
-
-[[journey.step]]
 do = "The form"
 only_the_picture = "the pointer is on the form"
 hover = { name = "Add the source", role = "button" }

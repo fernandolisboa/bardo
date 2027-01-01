@@ -66,3 +66,38 @@ do = "Animate them"
 click = { starts = "Animate scenes without a clip", role = "button" }
 until = [{ shows = { starts = "Fetch 1", role = "button" } }]
 evidence = [{ check = "Q297.06" }]
+
+[[journey.step]]
+do = "Pick one of the other two"
+only_the_picture = "its panel opens under the question"
+click = { starts = "2 ·", role = "listitem" }
+
+[[journey.step]]
+do = "Open its versions"
+click = { name = "3.0", role = "button" }
+until = [{ shows = { starts = "2.6", role = "menuitem" } }]
+
+[[journey.step]]
+do = "Pick another for it"
+click = { starts = "2.6", role = "menuitem" }
+until = [{ shows = { name = "2.6", role = "button" } }]
+evidence = [{ check = "Q297.11" }]
+
+[[journey.step]]
+do = "Fetch and animate"
+only_the_picture = "it asks again, with the new price"
+click = { starts = "Fetch 1", role = "button" }
+evidence = [{ check = "Q297.11", expect = [{ asked = "kling-clip-second", times = 0 }] }]
+
+[[journey.step]]
+do = "Fetch and animate at that price"
+click = { starts = "Fetch 1", role = "button" }
+within = 60
+until = [
+    { query = "SELECT state FROM job WHERE kind = 'scene_clips' ORDER BY rowid DESC LIMIT 1", is = "done" },
+    { query = "SELECT count(*) FROM job WHERE state IN ('queued', 'running') AND kind <> 'still_depth'", is = "0" },
+]
+evidence = [
+    { check = "Q297.06", expect = [{ asked = "kling-clip-held", times = 1 }, { asked = "kling-clip-second", times = 1 }, { asked = "kling-clip-third", times = 1 }] },
+    { check = "Q297.11", expect = [{ asked = "kling-clip-held", times = 1 }, { asked = "kling-clip-second", times = 1 }, { asked = "kling-clip-third", times = 1 }] },
+]

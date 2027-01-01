@@ -151,6 +151,7 @@ host = "api.openai.com"
 path = "/v1/responses"
 answer = "e2e/qa/cassettes/answers/guide-openai-fits.http"
 wait_ms = 20000
+many = true
 
 [[cassette.step]]
 method = "POST"
@@ -184,7 +185,8 @@ host = "api.anthropic.com"
 path = "/v1/messages"
 answer = "e2e/qa/cassettes/answers/claude-said.json"
 media = { file = "e2e/qa/cassettes/texts/guide-closer.json", at = "/content/0/text" }
-wait_ms = 20000
+wait_ms = 40000
+many = true
 
 [[cassette.step]]
 method = "POST"

@@ -1,0 +1,192 @@
+about = "A video started in *Animated hook* before its model changed (#862): it keeps Kling 2.6, and changes when asked. Every answer is a recording."
+seed = "showcase"
+window = { width = 1260, height = 780 }
+prepare = [["save-keys"], ["put", "hook-before"]]
+every_look = false
+cassettes = ["kling-hook-26:1"]
+
+[[journey]]
+id = "kept-and-changed"
+about = "Its price, its clips and its words are Kling 2.6's until the new model is picked; the other modes say nothing of it."
+
+[[journey.step]]
+do = "Open the video"
+click = { name = "The probe that never came back", role = "button" }
+until = [{ shows = { starts = "Clips", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open the video's settings"
+click = { starts = "8 more", role = "button" }
+until = [{ shows = { name = "Close", role = "button" } }]
+
+[[journey.step]]
+do = "The note"
+only_the_picture = "it is scrolled into view"
+hover = { name = "Use Kling 3.0 at 1080p", role = "button" }
+evidence = [{ check = "Q862.03", expect = [{ shows = { name = "Use Kling 3.0 at 1080p", role = "button" } }] }]
+
+[[journey.step]]
+do = "Open the modes"
+click = { name = "Mode", role = "combobox" }
+until = [{ shows = { starts = "Economy · ", role = "text" } }]
+
+[[journey.step]]
+do = "Pick All animated"
+click = { starts = "All animated · ", role = "text" }
+until = [{ hides = { starts = "Economy · ", role = "text" } }]
+evidence = [{ check = "Q862.03", expect = [{ hides = { name = "Use Kling 3.0 at 1080p", role = "button" } }] }]
+
+[[journey.step]]
+do = "Open the modes"
+click = { name = "Mode", role = "combobox" }
+until = [{ shows = { starts = "Economy · ", role = "text" } }]
+
+[[journey.step]]
+do = "Pick Animated hook"
+click = { starts = "Animated hook · ", role = "text" }
+until = [{ hides = { starts = "Economy · ", role = "text" } }]
+
+[[journey.step]]
+do = "What the mode says"
+only_the_picture = "the mark opens what the mode does"
+click = { name = "About: How it is produced, and what it will cost", role = "button" }
+evidence = [{ check = "Q862.03", expect = [{ shows = { name = "Use Kling 3.0 at 1080p", role = "button" } }] }]
+
+[[journey.step]]
+do = "Leave it"
+only_the_picture = "the card closes"
+press = "escape"
+
+[[journey.step]]
+do = "Close the settings"
+press = "escape"
+until = [{ hides = { name = "Close", role = "button" } }]
+
+[[journey.step]]
+do = "Open Clips"
+click = { starts = "Clips", role = "tabitem" }
+until = [{ shows = { starts = "Animate the hook (2)", role = "button" } }]
+evidence = [{ check = "Q862.03", expect = [{ shows = { name = "Animate the hook (2) · about $0.42", role = "button" } }] }]
+
+[[journey.step]]
+do = "Pick scene 2"
+click = { starts = "2 ·", role = "listitem" }
+until = [{ chosen = { starts = "2 ·", role = "listitem" } }]
+
+[[journey.step]]
+do = "Pick scene 3"
+click = { starts = "3 ·", role = "listitem" }
+until = [{ chosen = { starts = "3 ·", role = "listitem" } }]
+
+[[journey.step]]
+do = "Animate one"
+click = { starts = "Animate · about $0.21", role = "button" }
+within = 40
+until = [{ shows = { name = "Use new clip", role = "button" } }]
+evidence = [{ check = "Q862.03", expect = [{ asked = "kling-hook-26", times = 1 }] }]
+
+[[journey.step]]
+do = "Use it"
+click = { name = "Use new clip", role = "button" }
+until = [{ hides = { name = "Use new clip", role = "button" } }]
+
+[[journey.step]]
+do = "Open the video's settings"
+click = { starts = "8 more", role = "button" }
+until = [{ shows = { name = "Close", role = "button" } }]
+
+[[journey.step]]
+do = "Use the new model"
+click = { name = "Use Kling 3.0 at 1080p", role = "button" }
+until = [{ hides = { name = "Use Kling 3.0 at 1080p", role = "button" } }]
+evidence = [{ check = "Q862.03", expect = [{ hides = { name = "Use Kling 3.0 at 1080p", role = "button" } }] }]
+
+[[journey.step]]
+do = "What the mode says now"
+only_the_picture = "the mark opens what the mode does"
+click = { name = "About: How it is produced, and what it will cost", role = "button" }
+evidence = [{ check = "Q862.03" }]
+
+[[journey.step]]
+do = "Leave it"
+only_the_picture = "the card closes"
+press = "escape"
+
+[[journey.step]]
+do = "Close the settings"
+press = "escape"
+until = [{ hides = { name = "Close", role = "button" } }]
+
+[[journey.step]]
+do = "Pick scene 1"
+click = { starts = "1 ·", role = "listitem" }
+until = [{ chosen = { starts = "1 ·", role = "listitem" } }]
+
+[[journey.step]]
+do = "The price under a scene"
+only_the_picture = "the button is scrolled into view"
+hover = { name = "Animate · about $0.34", role = "button" }
+evidence = [{ check = "Q862.03", expect = [{ shows = { name = "Animate · about $0.34", role = "button" } }, { query = "SELECT count(*) FROM scene_clip WHERE slot = 'current' AND position < 3", is = "2" }] }]
+
+[[journey.step]]
+do = "Leave Clips, which has a model of its own on screen"
+click = { starts = "Script", role = "tabitem" }
+until = [{ chosen = { starts = "Script", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open the video's settings"
+click = { starts = "8 more", role = "button" }
+until = [{ shows = { name = "Close", role = "button" } }]
+
+[[journey.step]]
+do = "Open the versions"
+click = { name = "3.0", role = "button" }
+until = [{ shows = { starts = "2.6", role = "menuitem" } }]
+
+[[journey.step]]
+do = "Pick 2.6"
+click = { starts = "2.6", role = "menuitem" }
+until = [{ shows = { name = "2.6", role = "button" } }]
+
+[[journey.step]]
+do = "Open the variants"
+click = { name = "1080p", role = "button" }
+until = [{ shows = { starts = "720p", role = "menuitem" } }]
+
+[[journey.step]]
+do = "Pick 720p"
+click = { starts = "720p", role = "menuitem" }
+until = [{ shows = { name = "720p", role = "button" } }]
+evidence = [{ check = "Q862.03", expect = [{ shows = { name = "720p", role = "button" } }] }]
+
+[[journey.step]]
+do = "No note with a model of its own"
+only_the_picture = "the mode is scrolled into view"
+hover = { name = "Mode", role = "combobox" }
+evidence = [{ check = "Q862.03", expect = [{ hides = { name = "Use Kling 3.0 at 1080p", role = "button" } }] }]
+
+[[journey.step]]
+do = "Close the settings"
+press = "escape"
+until = [{ hides = { name = "Close", role = "button" } }]
+
+[[journey.step]]
+do = "Come back to Clips"
+click = { starts = "Clips", role = "tabitem" }
+until = [{ shows = { starts = "1 ·", role = "listitem" } }]
+
+[[journey.step]]
+do = "Pick scene 3"
+click = { starts = "3 ·", role = "listitem" }
+until = [{ chosen = { starts = "3 ·", role = "listitem" } }]
+
+[[journey.step]]
+do = "Pick scene 1"
+click = { starts = "1 ·", role = "listitem" }
+until = [{ chosen = { starts = "1 ·", role = "listitem" } }]
+
+[[journey.step]]
+do = "The price is the old one again"
+only_the_picture = "the button is scrolled into view"
+hover = { name = "Animate · about $0.21", role = "button" }
+evidence = [{ check = "Q862.03", expect = [{ shows = { name = "Animate · about $0.21", role = "button" } }] }]
