@@ -279,7 +279,7 @@ This decides what is built. On each user's computer it is the test in Settings t
 - **Media**: tiles that are hostile (size, format, bytes); results that are links, junctions, folders, too large, of another size or not a picture; frames kept and taken up.
 - **On Windows CI, with a real Blender on the processor**: the hostile script in both runs, with a listener for each way out, each try written so that it succeeds without the wall; a build started on the user's desktop never runs its script; an OSL shader is refused; nothing of a run left after its end, a cancel or Bardo's own; a map, a 3D model and three of the spike's scripts compared with stored pictures. Blender comes from a cache, pinned by its hash. EEVEE cannot run there.
 - **Text model**: recorded fixtures of each answer on each provider.
-- **Checks that come with a slice** (`docs/spec/ai-qa.md`): `e2e/qa/slices/3d-scenes.toml`, lines `Q734`, `Q735`, `Q736`; the time on a card joins `M03`.
+- **Checks that come with a slice** (`docs/spec/ai-qa.md`): `e2e/qa/checks.toml`, lines `Q734`, `Q735`, `Q736`; the time on a card joins `M03`.
 - **Real key** (#736): twelve subjects not written for the test, on each provider's model, judged by a reviewer that did not write them. A row of its own, off unless approved by name, about US$ 6 a provider. Under six of twelve usable after two corrections, #736 says so on its panel or is not shipped.
 
 ## Not in this feature

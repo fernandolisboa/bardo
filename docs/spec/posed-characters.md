@@ -274,7 +274,7 @@ Drawing a sheet sends the picture model the character's appearance, the look's t
 - **Media**: the patch found on small drawn pictures, with one that changes nothing and one that changes everything; a shifted pose set right; golden frames from a sheet drawn by the test itself, in both shapes, equal on Linux and Windows; the mouth above the caption band in every shape and place.
 - **AI**: the recorded request with `store: false` and no background words; an answer with thoughts, a refusal, a refusal twice, a lost answer; tokens counted.
 - **App**: no step starts without the one before; a job stopped at any picture pays for none twice; removals refused, through a linked copy too; a video that went out untouched by a new pose, also when it was pinned before it had a character; an old render sent out after a pose was replaced; package and backup with a global character; an ad's and a plain plan's requests unchanged.
-- **Windows** (checks in `e2e/qa/slices/posed-characters.toml`): ten character scenes composed and timed; a render with sound judged for the mouth.
+- **Windows** (checks under `posed-characters` in `e2e/qa/checks.toml`): ten character scenes composed and timed; a render with sound judged for the mouth.
 - **Real key**, in the capture run and inside its budget for this line (`docs/spec/ai-qa.md`): one sheet of ten pictures from a character with a portrait, judged for the same face; a planned video in each language. The other picture models of #828 ask for a budget of their own.
 
 ## Not in this feature

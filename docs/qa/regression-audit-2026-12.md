@@ -3,7 +3,7 @@
 - Date: 2026-12-12
 - Scope: every checkbox of the regression pass #226, in its session issues #227 to #240, bodies and comments, as they stood on 2026-12-12
 - Plan this feeds: `docs/spec/ai-qa.md`
-- Later: the checks filed after it are in `docs/qa/regression-audit-2026-12-22.csv` (same columns, full text); routes corrected since are under `moved` in `e2e/qa/manual.toml`, which also replaces the two lists at the end of this page
+- Later: the checks filed after it are in `docs/qa/regression-audit-2026-12-22.csv` (same columns, full text); every check of both is in the catalog, `e2e/qa/checks.toml`, which is what holds from then on (*Since the audit*, at the end); `e2e/qa/manual.toml` replaces the two lists of what stays with a person
 - Read again on 2026-12-31, after the full review of the app (#726): 112 checks here and 38 of the later file went from valid to rewrite, because the app names or places something otherwise today. The tables below count the audit as it was made on 2026-12-12; the CSV holds each check's class and reason as of the second reading (1,149 valid, 278 to rewrite, 28 obsolete here; 315, 44 and 9 in the later file)
 - Per-check table: `docs/qa/regression-audit-2026-12.csv` (the `text` column holds the first 220 characters of each check and `group` the first 110 of its heading; the issues hold the full text)
 
@@ -213,3 +213,48 @@ The app's side of each of these runs as a journey on recorded network answers. M
 - **#166** (Windows-only checks in CI): its classification of the old 377-step script is superseded by this audit and the plan; the CI it built (installer, app, look, media jobs) is the base the plan extends. It closes when the plan's tracking issue takes its place.
 - **#207** (Project screen at 640 × 600, Format runs off the edge in Workspace, scene list collapses in Studio): both layouts are gone since #395; the narrow window is now covered by S12.672 to S12.676 and S12.646. It can close as not planned once a Bancada journey at 640 × 600 passes.
 
+## Since the audit
+
+This page and the two CSV files are the record of what was read. The catalog (`e2e/qa/checks.toml`, #531) took every living check in, those to rewrite with their new text, and lists the obsolete ones under `retired`. The tables above keep the ids of the day; where one was shared, the table below has the new ones (S7.94-S7.95 of the retired Google models are S7.415-S7.416).
+
+### New ids
+
+The 12 ids that two checks shared are retired and each check has its own; the 43 checks without an id took S7.434 to S7.476. The CSV's `check` column holds the new ids.
+
+| Shared id | Now |
+| --- | --- |
+| S7.91 | S7.412, S7.417 |
+| S7.92 | S7.413, S7.418 |
+| S7.93 | S7.414, S7.419 |
+| S7.94 | S7.415, S7.420 |
+| S7.95 | S7.416, S7.421 |
+| S7.104 | S7.422, S7.428 |
+| S7.105 | S7.423, S7.429 |
+| S7.106 | S7.424, S7.430 |
+| S7.107 | S7.425, S7.431 |
+| S7.108 | S7.426, S7.432 |
+| S7.109 | S7.427, S7.433 |
+| S12.171 | S12.993, S12.994 |
+
+### Routes corrected
+
+The catalog holds the route that is right; the CSV files keep the one each audit gave.
+
+| Checks | Route now | Ticket | Why |
+| --- | --- | --- | --- |
+| S3.35-S3.37, S3.39, S3.40, S3.42, S7.224 | real-account | #538 | The audit sent the Higgsfield plan to the capture run, but a runner signs in to nobody's plan. The app's side is a journey on written answers; the plan itself is M12. |
+| S14.61-S14.66, S14.68-S14.71 | journey | #539 | The audit sent BytePlus to the capture run, which leaves BytePlus out: written answers, and M15 if it is ever funded. |
+| S3.20, S7.02, S7.26 | live-judgment | #540 | The capture run makes the file; joins, words, loudness and vocals are measured in it. M17 listens again. |
+| S3.31, S7.53, S7.225 | journey | #535 | The replay counts the requests a closed and reopened Bardo sends. M20 looks once at a real provider's list. |
+| S2.04 | journey | #536 | The runner has Media Foundation, and the QA build can hide it, so both answers are seen. |
+| S8.03, S8.21, S8.28 | journey | #536 | The runner loads the Brazilian ABNT2 layout and sends its scan codes, dead keys included. |
+| S8.35 | journey | #536 | The runner has no sound device, which is the case the check asks for. |
+| S9.02 | journey | #536 | The QA build makes the chosen encoder fail half-way. |
+| S12.04, S12.07, S12.685 | journey | #533 | Edges, corners, the taskbar button and the stage strip are on the runner's desktop; its picture takes the taskbar in. The part about monitors is M06. |
+| S14.12-S14.14, S14.17, S14.18, S14.20-S14.26, S14.28-S14.32, S14.89 | journey | #539 | The analysis and the control video run on the processor, on a recording with a free license; the card changes how long they take, not what they show. |
+| S7.03 | journey | #535 | A sample played again is free: the replay sees no request. |
+| S12.249, S12.251 | journey | #538 | The replay sees which key each request carries, the project's or the app's. |
+| S5.06, S5.12-S5.14, S5.19, S5.20, S5.25-S5.27, S5.31, S5.32 | journey | #537 | What Bardo does with a refusal, a cancel, a missing permission or a busy port: written answers and a program holding the port. |
+| S10.02, S10.05-S10.09, S10.17, S10.18, S10.21, S10.23-S10.26, S10.28, S10.30, S10.32, S10.40-S10.42, S10.45, S10.47, S10.48, S10.55, S10.56, S10.59, S10.61, S10.62, S10.67-S10.75, S10.78, S10.80-S10.82 | journey | #537 | Reviews, limits, interruptions, lost answers and a crash at the due time, on written answers and a clock the QA build can move. An answer a network gives differently in real life shows as an unexpected answer in session E. |
+| S11.03-S11.06, S11.12, S11.17, S11.19-S11.21, S11.25-S11.34, S11.36, S11.37, S11.39-S11.43 | journey | #534 | How Bardo shows, keeps and ranks by numbers it was given: written answers with hidden, missing, refused and deleted posts. |
+| S13.06 | journey | #538 | A backup with a scheduled post and the agent running needs no network. |

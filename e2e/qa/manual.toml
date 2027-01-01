@@ -5,11 +5,10 @@
 #   cargo run -p bardo-e2e -- manual
 # prints its body. Change the file first, then the issue.
 #
-# Guarded by `qa_plan` in crates/e2e: every living check that either audit
-# (docs/qa/regression-audit-2026-12.csv, docs/qa/regression-audit-2026-12-22.csv),
-# providers-after-audit.toml or a file of slices/ leaves to a person is
-# covered by an item here, or listed under `moved` with the route that
-# covers it instead. Nothing leaves the list unseen.
+# Guarded by the tests of crates/e2e: every check of the catalog
+# (e2e/qa/checks.toml) whose route leaves it to a person is covered by an
+# item here. Nothing leaves the list unseen: a check that found another way
+# changes its `route` there.
 #
 # [[session]]  one sitting: what it needs, about how long it takes.
 # [[item]]     one thing to do.
@@ -20,10 +19,6 @@
 #              ids that are obsolete or belong elsewhere; the rest are its.
 #   optional   may be skipped with nothing left open.
 #   waits_on   the issue whose feature it checks, while that is not built.
-# [[moved]]    checks whose route an audit had wrong or that found another
-#              way since: `route` is the one that holds. An item of kind
-#              `double` only covers checks the AI pass has too, so those an
-#              audit left to a person are moved here first.
 
 [[session]]
 id = "A"
@@ -275,7 +270,7 @@ steps = [
   "Open each provider's usage page for that day: Claude Console, OpenAI, Google AI Studio, ElevenLabs, Higgsfield, Kling.",
 ]
 expect = "Each total is within 10% of the table, and no request appears twice. Send a picture of any page that differs."
-covers = ["S3.18", "S7.51", "S7.93", "S7.106", "S7.113", "S7.135", "S7.142", "S7.154", "S7.263", "S7.265", "S7.266", "S7.271", "S7.274", "S7.324", "S13.15", "S14.84"]
+covers = ["S3.18", "S7.51", "S7.414", "S7.424", "S7.113", "S7.135", "S7.142", "S7.154", "S7.263", "S7.265", "S7.266", "S7.271", "S7.274", "S7.324", "S13.15", "S14.84"]
 
 [[item]]
 id = "M15"
@@ -623,101 +618,3 @@ steps = [
 ]
 expect = "**Passed**, with your card in **Card or processor** and no line naming a card that did not draw right, and no window of Blender on screen. If your antivirus says something, write down what."
 covers = ["Q734.05"]
-
-# --- Routes that changed since the audits -----------------------------
-
-[[moved]]
-checks = ["S3.35-S3.37", "S3.39", "S3.40", "S3.42", "S7.224"]
-route = "real-account"
-ticket = 538
-why = "The audit sent the Higgsfield plan to the capture run, but a runner signs in to nobody's plan. The app's side is a journey on written answers; the plan itself is M12."
-
-[[moved]]
-checks = ["S14.61-S14.66", "S14.68-S14.71"]
-route = "journey"
-ticket = 539
-why = "The audit sent BytePlus to the capture run, which leaves BytePlus out: written answers, and M15 if it is ever funded."
-
-[[moved]]
-checks = ["S3.20", "S7.02", "S7.26"]
-route = "live-judgment"
-ticket = 540
-why = "The capture run makes the file; joins, words, loudness and vocals are measured in it. M17 listens again."
-
-[[moved]]
-checks = ["S3.31", "S7.53", "S7.225"]
-route = "journey"
-ticket = 535
-why = "The replay counts the requests a closed and reopened Bardo sends. M20 looks once at a real provider's list."
-
-[[moved]]
-checks = ["S2.04"]
-route = "journey"
-ticket = 536
-why = "The runner has Media Foundation, and the QA build can hide it, so both answers are seen."
-
-[[moved]]
-checks = ["S8.03", "S8.21", "S8.28"]
-route = "journey"
-ticket = 536
-why = "The runner loads the Brazilian ABNT2 layout and sends its scan codes, dead keys included."
-
-[[moved]]
-checks = ["S8.35"]
-route = "journey"
-ticket = 536
-why = "The runner has no sound device, which is the case the check asks for."
-
-[[moved]]
-checks = ["S9.02"]
-route = "journey"
-ticket = 536
-why = "The QA build makes the chosen encoder fail half-way."
-
-[[moved]]
-checks = ["S12.04", "S12.07", "S12.685"]
-route = "journey"
-ticket = 533
-why = "Edges, corners, the taskbar button and the stage strip are on the runner's desktop; its picture takes the taskbar in. The part about monitors is M06."
-
-[[moved]]
-checks = ["S14.12-S14.14", "S14.17", "S14.18", "S14.20-S14.26", "S14.28-S14.32", "S14.89"]
-route = "journey"
-ticket = 539
-why = "The analysis and the control video run on the processor, on a recording with a free license; the card changes how long they take, not what they show."
-
-[[moved]]
-checks = ["S7.03"]
-route = "journey"
-ticket = 535
-why = "A sample played again is free: the replay sees no request."
-
-[[moved]]
-checks = ["S12.249", "S12.251"]
-route = "journey"
-ticket = 538
-why = "The replay sees which key each request carries, the project's or the app's."
-
-[[moved]]
-checks = ["S5.06", "S5.12-S5.14", "S5.19", "S5.20", "S5.25-S5.27", "S5.31", "S5.32"]
-route = "journey"
-ticket = 537
-why = "What Bardo does with a refusal, a cancel, a missing permission or a busy port: written answers and a program holding the port."
-
-[[moved]]
-checks = ["S10.02", "S10.05-S10.09", "S10.17", "S10.18", "S10.21", "S10.23-S10.26", "S10.28", "S10.30", "S10.32", "S10.40-S10.42", "S10.45", "S10.47", "S10.48", "S10.55", "S10.56", "S10.59", "S10.61", "S10.62", "S10.67-S10.75", "S10.78", "S10.80-S10.82"]
-route = "journey"
-ticket = 537
-why = "Reviews, limits, interruptions, lost answers and a crash at the due time, on written answers and a clock the QA build can move. An answer a network gives differently in real life shows as an unexpected answer in session E."
-
-[[moved]]
-checks = ["S11.03-S11.06", "S11.12", "S11.17", "S11.19-S11.21", "S11.25-S11.34", "S11.36", "S11.37", "S11.39-S11.43"]
-route = "journey"
-ticket = 534
-why = "How Bardo shows, keeps and ranks by numbers it was given: written answers with hidden, missing, refused and deleted posts."
-
-[[moved]]
-checks = ["S13.06"]
-route = "journey"
-ticket = 538
-why = "A backup with a scheduled post and the agent running needs no network."
