@@ -549,7 +549,10 @@ sealed class Player(Run run, Stage stage, string evidenceTo, string harnessTo)
             return note;
         }
         var changed = Still(step.OnlyThePicture is null ? null : before);
-        if (step.OnlyThePicture is not null && !changed) throw new Stop("nothing changed on screen");
+        // `hover` brings into view what a picture has to show: what stood there
+        // already, in a look that does not light it, changes nothing.
+        if (step.OnlyThePicture is not null && !changed)
+            note = step.Hover is not null ? $"in view already, nothing changed{(note is null ? "" : $"; {note}")}" : throw new Stop("nothing changed on screen");
         // A player holds its first picture a while: its video goes on into
         // what it plays.
         if (step.OnlyThePicture is not null && step.Evidence.Any(evidence => evidence.Video))

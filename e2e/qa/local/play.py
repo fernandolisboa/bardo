@@ -737,7 +737,8 @@ class Player:
                 time.sleep(0.15)
         if self.bardo and (step["evidence"] or not step["until"]):
             self.settle()
-        if before is not None and not self.changed(before):
+        # What a `hover` shows may stand in view already.
+        if before is not None and not self.changed(before) and not step.get("hover"):
             raise Stop("nothing changed on screen")
         if stood is not None:
             time.sleep(1)
