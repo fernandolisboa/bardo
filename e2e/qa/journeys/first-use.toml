@@ -14,6 +14,7 @@ until = [{ shows = { name = "Create a channel", role = "button" } }]
 evidence = [
     { check = "Q902.01", expect = [{ shows = { name = "Create a channel", role = "button" } }, { shows = { name = "Take the 2-minute tour", role = "button" } }, { shows = { name = "Connect", role = "button" } }] },
     { check = "Q869.01", expect = [{ shows = { name = "Create a channel", role = "button" } }, { shows = { name = "Take the 2-minute tour", role = "button" } }, { shows = { name = "Connect", role = "button" } }] },
+    { check = "S12.670", expect = [{ shows = { name = "Create a channel", role = "button" } }, { shows = { name = "Take the 2-minute tour", role = "button" } }, { shows = { name = "Connect", role = "button" } }] },
 ]
 
 [[journey.step]]

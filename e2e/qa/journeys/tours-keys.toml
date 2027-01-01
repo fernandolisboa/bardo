@@ -113,8 +113,8 @@ until = [{ hides = { name = "Not now", role = "button" } }]
 
 [[journey.step]]
 do = "Look at the help button"
-only_the_picture = "a tooltip is a picture"
 hover = { name = "Tour this screen", role = "button" }
+until = [{ shows = { role = "tooltip" } }]
 evidence = [
     { check = "S12.56", expect = [{ shows = { name = "Tour this screen", role = "button" } }] },
 ]

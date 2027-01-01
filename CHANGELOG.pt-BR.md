@@ -1086,6 +1086,9 @@ as versões anteriores estão só no `CHANGELOG.md`.
 - **Cada opção de uma lista aberta tem nome** (#533): um leitor de tela
   agora diz cada opção de uma lista como Tema ou Canal. Antes ele lia
   linhas sem nada dentro.
+- **As setas e o Esc funcionam em toda a resposta** (#533): depois que o Tab
+  estava num botão de uma resposta do Pergunte ao Bardo, ↑ ↓ e Esc não
+  faziam nada. Agora seguem dali e voltam ao campo.
 - **A linha acesa do Buscar ou ir para é fácil de ver** (#940): ela tem uma
   barra no começo, na cor do foco, em todo tema. Só o fundo dela mal se
   distinguia do da lista, menos ainda no Alto contraste e no Grafite. E, num
