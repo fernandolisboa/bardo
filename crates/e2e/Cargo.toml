@@ -23,6 +23,8 @@ serde_json.workspace = true
 toml.workspace = true
 # Opens the backups old releases made of their own data (`seed-release`).
 tempfile = "3"
+# What the Recycle Bin holds, and its *Restore* (`machine`).
+trash = "5"
 uuid.workspace = true
 zip.workspace = true
 # Reads the look job's screenshots (`check-shots`) and writes the design

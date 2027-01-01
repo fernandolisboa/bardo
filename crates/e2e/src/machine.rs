@@ -157,6 +157,12 @@ pub fn machine(what: &[String]) -> anyhow::Result<Value> {
             std::fs::copy(from, to).with_context(|| format!("copying {from} to {to}"))?;
         }
         ["write", to, text] => write(to, text)?,
+        ["bin-list", to] => write(to, &binned()?)?,
+        ["bin-restore", name] => restore_from_bin(name)?,
+        ["big-file", to, megabytes] => {
+            std::fs::create_dir_all(Path::new(to).parent().context("no folder")?)?;
+            std::fs::File::create(to)?.set_len(megabytes.parse::<u64>()? << 20)?;
+        }
         _ => bail!("no such change: machine {}", words.join(" ")),
     }
     Ok(json!({ "done": words.join(" ") }))
@@ -418,6 +424,32 @@ fn recycle_bin(size: &str) -> anyhow::Result<()> {
         )?;
     }
     Ok(())
+}
+
+/// What the Recycle Bin shows: each thing and where it was.
+fn binned() -> anyhow::Result<String> {
+    let mut lines: Vec<String> = (trash::os_limited::list()?.iter())
+        .map(|item| format!("{}\n", item.original_path().display()))
+        .collect();
+    lines.sort();
+    Ok(format!(
+        "In the Recycle Bin: {}\n{}",
+        lines.len(),
+        lines.concat()
+    ))
+}
+
+/// *Restore* in the Recycle Bin, of what has this name there.
+fn restore_from_bin(name: &str) -> anyhow::Result<()> {
+    let items: Vec<_> = (trash::os_limited::list()?.into_iter())
+        .filter(|item| item.name.to_string_lossy() == name)
+        .collect();
+    ensure!(
+        items.len() == 1,
+        "{} of {name} in the Recycle Bin",
+        items.len()
+    );
+    Ok(trash::os_limited::restore_all(items)?)
 }
 
 /// A second drive, in a file of its own: a disk of Windows', not a folder
