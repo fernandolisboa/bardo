@@ -27,7 +27,7 @@ evidence = [{ check = "S12.682", look = true }]
 
 | Key of the file | What it does |
 | --- | --- |
-| `every_look` | `false` for journeys whose result no look changes (a paid call, a render): they run once, in a look that moves on with the file. Otherwise each runs in a light, a dark, a terminal and a high contrast theme, the interface styles turned over them. |
+| `every_look` | `false` for journeys whose result no look changes (a paid call, a render): they run once, in a look that moves on with the file and the pass, so they have to work in all three interface styles (`play.sh --pass 1` and `--pass 2` play the other two). Otherwise each runs in a light, a dark, a terminal and a high contrast theme, the interface styles turned over them. |
 | `window` | `width`, `height` (inner pixels at 100%, 1000 × 700 unless told; times the scale it must fit in 1920 × 1080), `scale` (Windows' display scale, up to 175) and `keyboard` (a layout's id: `00010416` is ABNT2). |
 | `minutes` | How long a run takes, where its steps do not tell (a long render): 40 at most, a job's share. |
 | `leave_offers` | `true` leaves the tour's offer on screen; the runner puts it away otherwise. |

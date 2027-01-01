@@ -1,6 +1,6 @@
 about = "The folder of a video, opened in Explorer"
 seed = "showcase"
-window = { width = 940, height = 780 }
+window = { width = 970, height = 780 }
 every_look = false
 
 [[journey]]
