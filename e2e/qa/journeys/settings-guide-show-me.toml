@@ -121,7 +121,7 @@ only_the_picture = "the page rolls to the section"
 [[journey.step]]
 do = "Follow its “show me”"
 click = { name = "Search or ask", role = "edit" }
-away = [497, 277]
+away = [562, 257]
 until = [{ chosen = { name = "Settings", nth = 1, role = "tabitem" } }, { chosen = { name = "Language and help", role = "listitem" } }]
 evidence = [{ check = "Q906.05", expect = [{ shows = { name = "Ask Bardo", role = "group" } }] }]
 
