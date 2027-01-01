@@ -2880,6 +2880,17 @@ impl Shell {
         self.bardo.read(cx).tour_step(false)
     }
 
+    /// Shows a question saved, on the Guide.
+    #[cfg(test)]
+    pub(crate) fn show_answer(
+        &self,
+        conversation: bardo_app::bardo_domain::HelpConversationId,
+        cx: &mut App,
+    ) {
+        self.guide_screen
+            .update(cx, |screen, cx| screen.open_answer(conversation, cx));
+    }
+
     /// What is typed in the command palette, while it is open.
     #[cfg(test)]
     pub(crate) fn palette_typed(&self, cx: &App) -> Option<String> {
@@ -2913,6 +2924,12 @@ impl Shell {
     #[cfg(test)]
     pub(crate) fn editor_shown_for_tests(&self) -> bool {
         self.editor.is_some() && !self.guide_over_editor
+    }
+
+    /// The interface size chosen.
+    #[cfg(test)]
+    pub(crate) fn size_for_tests(&self, cx: &App) -> bardo_app::bardo_domain::InterfaceSize {
+        self.bardo.read(cx).ui_size()
     }
 
     #[cfg(test)]

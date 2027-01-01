@@ -1,0 +1,61 @@
+about = "The Appearance panel and its place in Settings"
+seed = "showcase"
+window = { width = 1260, height = 780 }
+
+[[journey]]
+id = "appearance-panel"
+about = "Opens the panel from the title bar and the place it leads to"
+
+[[journey.step]]
+do = "Open the Appearance panel"
+click = { name = "Appearance", role = "button" }
+until = [{ shows = { name = "Density", role = "group" } }]
+evidence = [
+    { check = "S12.811", look = true, expect = [{ shows = { name = "Density", role = "group" } }, { shows = { name = "Mode", role = "group" } }] },
+    { check = "S12.823", look = true, expect = [{ shows = { name = "Density", role = "group" } }, { shows = { name = "Mode", role = "group" } }] },
+    { check = "S12.806", look = true, expect = [{ shows = { name = "Density", role = "group" } }, { shows = { name = "Mode", role = "group" } }] },
+    { check = "S12.802", look = true, expect = [{ shows = { name = "Density", role = "group" } }, { shows = { name = "Mode", role = "group" } }] },
+    { check = "Q880.06", look = true, expect = [{ shows = { name = "Density", role = "group" } }, { shows = { name = "Mode", role = "group" } }] },
+]
+
+[[journey.step]]
+do = "Follow “All options”"
+click = { name = "All options in Settings › Appearance", role = "hyperlink" }
+until = [{ shows = { name = "Interface size", role = "group" } }]
+evidence = [
+    { check = "S12.806", look = true, expect = [{ shows = { name = "Sidebar", role = "group" } }] },
+    { check = "S12.798", look = true, expect = [{ shows = { name = "Sidebar", role = "group" } }] },
+    { check = "S12.761", look = true, expect = [{ shows = { name = "Sidebar", role = "group" } }] },
+    { check = "S12.811", look = true, expect = [{ shows = { name = "Sidebar", role = "group" } }] },
+    { check = "S12.823", look = true, expect = [{ shows = { name = "Sidebar", role = "group" } }] },
+    { check = "Q880.06", look = true, expect = [{ shows = { name = "Sidebar", role = "group" } }] },
+]
+
+[[journey.step]]
+do = "Look at the themes"
+only_the_picture = "the place scrolls to them"
+hover = { name = "Interface size", role = "group" }
+evidence = [
+    { check = "S12.798", look = true },
+    { check = "S12.802", look = true },
+    { check = "Q880.06", look = true },
+]
+
+[[journey.step]]
+do = "Look at the room on screen"
+only_the_picture = "the place scrolls to them"
+hover = { name = "Sidebar", role = "group" }
+evidence = [
+    { check = "S12.798", look = true, expect = [{ shows = { name = "Density", role = "group" } }, { shows = { name = "Interface size", role = "group" } }] },
+    { check = "S12.761", look = true, expect = [{ shows = { name = "Density", role = "group" } }, { shows = { name = "Interface size", role = "group" } }] },
+    { check = "S12.871", look = true, expect = [{ shows = { name = "Density", role = "group" } }, { shows = { name = "Interface size", role = "group" } }] },
+]
+
+[[journey.step]]
+do = "Look at the rest"
+only_the_picture = "the place scrolls to it"
+hover = { name = "Scene chat", role = "group" }
+evidence = [
+    { check = "S12.798", look = true, expect = [{ shows = { name = "Scenes view", role = "group" } }, { shows = { name = "Start screen", role = "group" } }] },
+    { check = "S12.761", look = true, expect = [{ shows = { name = "Scenes view", role = "group" } }, { shows = { name = "Start screen", role = "group" } }] },
+]

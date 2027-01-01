@@ -1,0 +1,121 @@
+about = "The look changed over the open editor while it works"
+seed = "showcase"
+window = { width = 1260, height = 780 }
+every_look = false
+
+[[journey]]
+id = "editor-look"
+about = "Goes through styles, modes and density over the editor, with its job under way"
+
+[[journey.step]]
+do = "Open Videos"
+click = { name = "Videos", role = "tabitem" }
+until = [{ shows = { name = "New video", role = "button" } }]
+
+[[journey.step]]
+do = "Open a video"
+click = { name = "The probe that never came back", role = "button" }
+until = [{ shows = { starts = "Scenes · ", pt = "Cenas · ", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open the editor"
+click = { starts = "Edit · ", pt = "Edição · ", role = "tabitem" }
+until = [{ hides = { starts = "Scenes · ", pt = "Cenas · ", role = "tabitem" } }]
+evidence = [{ check = "G01.03" }]
+
+[[journey.step]]
+do = "Open the Appearance panel"
+click = { name = "Appearance", role = "button" }
+until = [{ shows = { name = "Density", role = "group" } }]
+evidence = [{ check = "G01.03" }]
+
+[[journey.step]]
+do = "Pick Bancada, to have Caderno to pick"
+click = { name = "Bancada", role = "radiobutton" }
+until = [{ chosen = { name = "Bancada", role = "radiobutton" } }]
+only_in = ["caderno"]
+
+[[journey.step]]
+do = "Pick Caderno"
+click = { name = "Caderno", role = "radiobutton" }
+until = [{ chosen = { name = "Caderno", role = "radiobutton" } }]
+evidence = [
+    { check = "G01.03", video = true, expect = [{ shows = { name = "Scene 1", nth = 1, role = "listitem" } }] },
+]
+
+[[journey.step]]
+do = "Pick Bancada"
+click = { name = "Bancada", role = "radiobutton" }
+until = [{ chosen = { name = "Bancada", role = "radiobutton" } }]
+evidence = [
+    { check = "G01.03", video = true, expect = [{ shows = { name = "Scene 1", nth = 1, role = "listitem" } }] },
+]
+
+[[journey.step]]
+do = "Pick Palco"
+click = { name = "Palco", role = "radiobutton" }
+until = [{ chosen = { name = "Palco", role = "radiobutton" } }]
+evidence = [
+    { check = "G01.03", video = true, expect = [{ shows = { name = "Scene 1", nth = 1, role = "listitem" } }] },
+]
+
+[[journey.step]]
+do = "Pick Windows"
+click = { name = "Windows", within = { name = "Mode", role = "group" }, role = "button" }
+until = [
+    { chosen = { name = "Windows", within = { name = "Mode", role = "group" }, role = "button" } },
+]
+
+[[journey.step]]
+do = "Pick Dark"
+click = { name = "Dark", within = { name = "Mode", role = "group" }, role = "button" }
+until = [
+    { chosen = { name = "Dark", within = { name = "Mode", role = "group" }, role = "button" } },
+]
+evidence = [
+    { check = "G01.03", expect = [{ shows = { name = "Scene 1", nth = 1, role = "listitem" } }] },
+]
+
+[[journey.step]]
+do = "Pick Compact"
+click = { name = "Compact", within = { name = "Density", role = "group" }, role = "button" }
+until = [
+    { chosen = { name = "Compact", within = { name = "Density", role = "group" }, role = "button" } },
+]
+evidence = [
+    { check = "G01.03", expect = [{ shows = { name = "Scene 1", nth = 1, role = "listitem" } }] },
+]
+
+[[journey.step]]
+do = "Close the panel"
+press = "escape"
+until = [{ hides = { name = "Density", role = "group" } }]
+evidence = [{ check = "G01.03" }]
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “interface size 125”"
+type = "interface size 125"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "interface size 125" },
+    { shows = { name = "Interface size: 125%", role = "text" } },
+    { hides = { name = "World", role = "text" } },
+]
+
+[[journey.step]]
+do = "Pick 125%"
+press = "enter"
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+evidence = [
+    { check = "G01.03", expect = [{ query = "SELECT ui_size FROM user_profile", is = "125" }] },
+]
+
+[[journey.step]]
+do = "Press Ctrl+F1, which the editor leaves alone"
+press = "ctrl+f1"
+nothing_happens = "Ask Bardo is not for the editor"
+evidence = [{ check = "S12.432" }]

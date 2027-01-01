@@ -53,6 +53,10 @@ impl SearchableListItem for ChannelChoice {
         self.title.clone()
     }
 
+    fn render(&self, _: &mut Window, _: &mut App) -> impl IntoElement {
+        kit::option_name(self.title())
+    }
+
     fn value(&self) -> &ChannelId {
         &self.id
     }

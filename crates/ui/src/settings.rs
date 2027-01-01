@@ -90,6 +90,10 @@ impl SearchableListItem for SyncChoice {
         self.title.clone()
     }
 
+    fn render(&self, _: &mut Window, _: &mut App) -> impl IntoElement {
+        kit::option_name(self.title())
+    }
+
     fn value(&self) -> &MetricsSyncOnStart {
         &self.value
     }
@@ -114,6 +118,10 @@ impl SearchableListItem for EngineChoice {
 
     fn title(&self) -> SharedString {
         self.title.clone()
+    }
+
+    fn render(&self, _: &mut Window, _: &mut App) -> impl IntoElement {
+        kit::option_name(self.title())
     }
 
     fn value(&self) -> &DecisionEngineId {

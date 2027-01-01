@@ -2875,9 +2875,9 @@ collapsed = "Sempre recolhida"
 not_saved = "Não foi possível salvar como a barra lateral aparece. Tente de novo."
 
 [appearance.sidebar.description]
-automatic = "Inteira a partir de 960 px de largura da janela, recolhida em ícones abaixo disso."
+automatic = "Inteira a partir de 960 px de largura da janela, recolhida em ícones abaixo disso (no Caderno, em um menu)."
 whole = "Inteira em qualquer janela, por mais estreita que seja."
-collapsed = "Só os ícones em qualquer janela. Cada ícone diz o lugar quando você aponta para ele."
+collapsed = "Só os ícones em qualquer janela; cada um diz o lugar quando você aponta para ele. No Caderno, um menu no lugar deles."
 
 [appearance.start_screen]
 title = "Tela inicial"

@@ -142,6 +142,8 @@ Se a barra lateral mostra os lugares pelo nome ou como uma coluna de ícones ([m
 - **Sempre inteira**: pelo nome em qualquer janela. Numa janela estreita a tela ao lado fica com o que sobra.
 - **Sempre recolhida**: só ícones em qualquer janela, para a tela ter o espaço. Aponte para um ícone para ver o nome.
 
+No Caderno, a barra recolhida é um menu no alto, no lugar dos ícones.
+
 <a id="scenes-view"></a>
 ## Visualização das cenas
 
