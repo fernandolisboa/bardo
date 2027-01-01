@@ -33,7 +33,7 @@ until = [{ field = { name = "Search or go to…", role = "edit" }, is = "The pro
 
 [[journey.step]]
 do = "Open it"
-press = "enter"
+click = { name = "The probe that never came back", role = "text", nth = 1 }
 until = [{ hides = { name = "Search or go to…", role = "edit" } }, { shows = { starts = "Clips · ", pt = "Clipes · ", role = "tabitem" } }]
 
 [[journey.step]]
@@ -89,7 +89,7 @@ until = [{ field = { name = "Search or go to…", role = "edit" }, is = "The pro
 
 [[journey.step]]
 do = "Open it"
-press = "enter"
+click = { name = "The probe that never came back", role = "text", nth = 1 }
 until = [{ hides = { name = "Search or go to…", role = "edit" } }, { shows = { starts = "Clips · ", pt = "Clipes · ", role = "tabitem" } }]
 
 [[journey.step]]
@@ -107,16 +107,25 @@ do = "Animate it"
 click = { starts = "Animate · ", pt = "Animar · ", role = "button" }
 until = [{ query = "SELECT state FROM job WHERE kind = 'scene_clips' ORDER BY rowid DESC LIMIT 1", is = "done" }]
 within = 90
-evidence = [{ check = "S3.37" }]
+evidence = [
+    { check = "S3.37" },
+    { check = "S12.895" },
+]
 
 [[journey.step]]
 do = "Open Jobs"
 click = { name = "Jobs", role = "tabitem", nth = 1 }
 only_the_picture = "the panel opens"
-evidence = [{ check = "S3.37" }]
+evidence = [
+    { check = "S3.37" },
+    { check = "S12.895" },
+]
 
 [[journey.step]]
 do = "Open Costs"
 click = { name = "Costs", role = "tabitem", nth = 1 }
 until = [{ chosen = { name = "Costs", role = "tabitem", nth = 1 } }]
-evidence = [{ check = "S3.37", expect = [{ query = "SELECT provider FROM cost_record ORDER BY rowid DESC LIMIT 1", is = "higgsfield-plan" }] }]
+evidence = [
+    { check = "S3.37", expect = [{ query = "SELECT provider FROM cost_record ORDER BY rowid DESC LIMIT 1", is = "higgsfield-plan" }] },
+    { check = "S12.895", expect = [{ query = "SELECT provider FROM cost_record ORDER BY rowid DESC LIMIT 1", is = "higgsfield-plan" }] },
+]

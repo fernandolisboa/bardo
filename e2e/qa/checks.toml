@@ -4716,7 +4716,7 @@ group = "S7-62"
 text = "With the plan first and a Claude key saved, a dossier research and a product research run on the key: Costs records them under Claude in dollars, and the plan's usage page shows nothing for the research itself (the writing step after it is on the plan)."
 place = "Dossier, Research, Costs"
 route = "journey"
-ticket = 534
+ticket = 538
 evidence = ["screen", "state"]
 
 [[check]]
@@ -5622,7 +5622,7 @@ group = "S7-81"
 text = "Text = OpenAI, OpenAI route on the ChatGPT plan (stand-in sign-in server): suggest ideas and write a script. Both run on the plan: Costs reads *ChatGPT plan: … runs this month, at no charge. At the API's rates they would cost …*."
 place = "Ideas"
 route = "journey"
-ticket = 534
+ticket = 538
 evidence = ["screen", "state"]
 
 [[check]]
@@ -15696,7 +15696,7 @@ group = "S12-91"
 text = "With the plan first and no Claude key saved, Ideas › **Suggest ideas** writes ideas with no console window flashing, and no `claude`, `node` or `cmd` process is left in Task Manager afterwards."
 place = "Ideas"
 route = "journey"
-ticket = 534
+ticket = 538
 evidence = ["screen", "video", "state"]
 
 [[check]]
@@ -16056,10 +16056,10 @@ setup = "The ChatGPT plan sign-in and the plan sign-ins' storage."
 [[check]]
 id = "S12.895"
 group = "S12-96"
-text = "Upgrade from v0.6.0 with the Higgsfield plan signed in: after the upgrade the card still shows the plan and its credits, **Check credits** works, a clip on the plan still submits."
+text = "A sign-in to the Higgsfield plan kept in the form v0.6.0 wrote (`bardo-plan-1`): the card shows the plan and its credits, **Check credits** works, and a clip on the plan is sent."
 place = "Clips"
 route = "journey"
-ticket = 1036
+ticket = 538
 evidence = ["screen"]
 
 [[check]]
@@ -19354,7 +19354,7 @@ id = "Q796.08"
 text = "The Google AI plan does the AI checks, on recordings: with no Gemini key saved the thumbnail's text is read without its picture, the section says so, and the job does not fail. With a Gemini key saved and the switch that lets a job move to it, the picture goes on the key and the price is shown."
 place = "Publish, Settings, Costs"
 route = "journey"
-ticket = 537
+ticket = 538
 evidence = ["screen", "state"]
 
 [[check]]

@@ -6,6 +6,8 @@ prepare = [
     ["save-keys"],
     ["machine", "sign-in", "higgsfield-plan", "240"],
     ["put", "no-caps"],
+    ["proxies"],
+    ["wait-jobs"],
 ]
 cassettes = [
     "higgsfield-plan-session:30",
@@ -31,7 +33,7 @@ until = [{ field = { name = "Search or go to…", role = "edit" }, is = "The pro
 
 [[journey.step]]
 do = "Open it"
-press = "enter"
+click = { name = "The probe that never came back", role = "text", nth = 1 }
 until = [{ hides = { name = "Search or go to…", role = "edit" } }, { shows = { starts = "Edit", pt = "Edi", role = "tabitem" } }]
 
 [[journey.step]]
@@ -46,32 +48,32 @@ until = [{ chosen = { name = "Scene 2", role = "listitem" } }]
 
 [[journey.step]]
 do = "Ask for a bridge into it"
-click = { name = "Smooth with AI", role = "button", nth = 1 }
-until = [{ shows = { starts = "Make bridge", pt = "Criar", role = "button" } }]
-
-[[journey.step]]
-do = "Roll to the models"
-wheel = { over = { name = "Use on every cut", role = "button" }, notches = -40 }
-only_the_picture = "the end of the list"
+click = { name = "Smooth with AI", role = "button", above = { name = "Split (S)", role = "button" } }
+until = [{ shows = { starts = "Make bridge", pt = "Criar", role = "button", above = { name = "Split (S)", role = "button" } } }]
 
 [[journey.step]]
 do = "Pick the plan's model"
-click = { name = "Kling 3.0 Standard", role = "radiobutton", nth = 2 }
-until = [{ chosen = { name = "Kling 3.0 Standard", role = "radiobutton", nth = 2 } }]
+click = { name = "Kling 3.0 Standard", role = "radiobutton", nth = 2, above = { name = "Split (S)", role = "button" } }
+until = [{ chosen = { name = "Kling 3.0 Standard", role = "radiobutton", nth = 2, above = { name = "Split (S)", role = "button" } } }]
 evidence = [{ check = "S7.224" }]
 
 [[journey.step]]
 do = "Make the bridge"
-click = { starts = "Make bridge", pt = "Criar", role = "button" }
+click = { starts = "Make bridge", pt = "Criar", role = "button", above = { name = "Split (S)", role = "button" } }
 until = [{ query = "SELECT state FROM job WHERE kind = 'bridge_clip' ORDER BY rowid DESC LIMIT 1", is = "done" }]
 within = 90
 evidence = [{ check = "S7.224", expect = [{ asked = "higgsfield-plan-clip", times = 1 }] }]
 
 [[journey.step]]
 do = "Use it"
-click = { name = "Use", role = "button", nth = 1 }
+click = { name = "Use", role = "button", above = { name = "Split (S)", role = "button" } }
 until = [{ shows = { starts = "AI bridge", pt = "Ponte", role = "listitem" } }]
 evidence = [{ check = "S7.224" }]
+
+[[journey.step]]
+do = "Leave the editor"
+click = { name = "Videos", role = "button", nth = 1 }
+until = [{ shows = { name = "New video", role = "button" } }]
 
 [[journey.step]]
 do = "Open Jobs"
@@ -101,7 +103,7 @@ until = [{ field = { name = "Search or go to…", role = "edit" }, is = "The pro
 
 [[journey.step]]
 do = "Open it"
-press = "enter"
+click = { name = "The probe that never came back", role = "text", nth = 1 }
 until = [{ hides = { name = "Search or go to…", role = "edit" } }, { shows = { starts = "Edit", pt = "Edi", role = "tabitem" } }]
 
 [[journey.step]]
@@ -116,22 +118,17 @@ until = [{ chosen = { name = "Scene 4", role = "listitem" } }]
 
 [[journey.step]]
 do = "Ask for a bridge into it"
-click = { name = "Smooth with AI", role = "button", nth = 1 }
-until = [{ shows = { starts = "Make bridge", pt = "Criar", role = "button" } }]
-
-[[journey.step]]
-do = "Roll to the models"
-wheel = { over = { name = "Use on every cut", role = "button" }, notches = -40 }
-only_the_picture = "the end of the list"
+click = { name = "Smooth with AI", role = "button", above = { name = "Split (S)", role = "button" } }
+until = [{ shows = { starts = "Make bridge", pt = "Criar", role = "button", above = { name = "Split (S)", role = "button" } } }]
 
 [[journey.step]]
 do = "Pick the plan's model"
-click = { name = "Kling 3.0 Standard", role = "radiobutton", nth = 2 }
-until = [{ chosen = { name = "Kling 3.0 Standard", role = "radiobutton", nth = 2 } }]
+click = { name = "Kling 3.0 Standard", role = "radiobutton", nth = 2, above = { name = "Split (S)", role = "button" } }
+until = [{ chosen = { name = "Kling 3.0 Standard", role = "radiobutton", nth = 2, above = { name = "Split (S)", role = "button" } } }]
 
 [[journey.step]]
 do = "Make the bridge"
-click = { starts = "Make bridge", pt = "Criar", role = "button" }
+click = { starts = "Make bridge", pt = "Criar", role = "button", above = { name = "Split (S)", role = "button" } }
 until = [{ query = "SELECT state FROM job WHERE kind = 'bridge_clip' ORDER BY rowid DESC LIMIT 1", is = "running" }]
 
 [[journey.step]]
@@ -162,7 +159,7 @@ until = [{ field = { name = "Search or go to…", role = "edit" }, is = "The pro
 
 [[journey.step]]
 do = "Open it"
-press = "enter"
+click = { name = "The probe that never came back", role = "text", nth = 1 }
 until = [{ hides = { name = "Search or go to…", role = "edit" } }, { shows = { starts = "Edit", pt = "Edi", role = "tabitem" } }]
 
 [[journey.step]]

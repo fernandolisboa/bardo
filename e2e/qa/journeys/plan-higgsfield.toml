@@ -98,7 +98,10 @@ evidence = [{ check = "S3.36" }]
 do = "Check the credits"
 click = { name = "Check credits", role = "button", within = { name = "Plans you sign in to" } }
 only_the_picture = "it says the credits left"
-evidence = [{ check = "S3.36" }]
+evidence = [
+    { check = "S3.36" },
+    { check = "S12.895" },
+]
 
 [[journey]]
 id = "higgsfield-sign-out"
