@@ -608,7 +608,8 @@ impl EditorView {
                 shows: clip.shows.clone(),
                 file: clip.file.clone(),
                 media: clip.media.clone(),
-                custom: (clip.composed_scene.as_ref()).is_some_and(|scene| scene.custom),
+                custom: (clip.composed_scene.as_ref())
+                    .is_some_and(|scene| scene.custom || scene.three_d),
             })
             .collect()
     }

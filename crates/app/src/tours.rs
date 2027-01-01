@@ -84,6 +84,12 @@ impl TourAnchor {
                     | Control::SceneCustom
                     | Control::SceneCustomWrite
                     | Control::SceneCustomClip
+                    | Control::SceneThreeD
+                    | Control::SceneThreeDClip
+                    | Control::SceneThreeDDraw
+                    | Control::SceneThreeDMap
+                    | Control::SceneThreeDModel
+                    | Control::SceneThreeDGround
                     | Control::SceneChat
                     | Control::ShotLook
                     | Control::EndCard
@@ -353,6 +359,20 @@ pub enum Control {
     SceneCustomClip,
     /// Scenes: *Write custom scenes (n)*, over the list (#742).
     ScenesWriteCustom,
+    /// Scenes: *3D* among what a scene shows (#735).
+    SceneThreeD,
+    /// Scenes: a 3D scene's clip and where it stands (#735).
+    SceneThreeDClip,
+    /// Scenes: *Draw it* and *Quick version*, with their times (#735).
+    SceneThreeDDraw,
+    /// Scenes: *Relief map* among what a 3D scene is made of (#735).
+    SceneThreeDMap,
+    /// Scenes: *3D model* among what a 3D scene is made of (#735).
+    SceneThreeDModel,
+    /// Scenes: *Fetch the ground* of a relief map (#735).
+    SceneThreeDGround,
+    /// Scenes: *Draw 3D scenes (n)*, over the list (#735).
+    ScenesDrawThreeD,
     /// Scenes and Clips: the picked scene's chat, to adjust its image or
     /// its clip in words (#368, #369).
     SceneChat,

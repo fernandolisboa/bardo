@@ -11,7 +11,7 @@ use bardo_app::bardo_domain::{
     BriefWord, CameraField, CardLine, ChatTarget, Network, PlacementText, PostText, Scene,
     ScenePlanId, SceneText, ThumbnailText, TypedText, UnsavedText, VideoProjectId, lined_script,
 };
-use bardo_app::{KeptDraft, PostLack, ScriptError, Stage, Text, scene_states};
+use bardo_app::{KeptDraft, PostLack, ScriptError, Stage, Text, ThreeDDraft, scene_states};
 use gpui_kit::component::{h_flex, v_flex};
 use gpui_kit::prelude::*;
 use gpui_kit::{
@@ -124,6 +124,7 @@ pub(super) fn scene_stage(text: SceneText) -> Stage {
         | SceneText::Cast(_)
         | SceneText::Place(_)
         | SceneText::Composed
+        | SceneText::ThreeD
         | SceneText::Subject
         | SceneText::SubjectAside
         | SceneText::Change(_)
@@ -362,8 +363,12 @@ impl ProjectsScreen {
     /// one cannot read: it stays, said in a notice, until it is discarded or
     /// the form is filled in again.
     pub(super) fn is_unreadable(&self, field: TypedText) -> bool {
-        matches!(field, TypedText::Scene(_, _, SceneText::Composed))
-            && (self.unsaved.kept(field)).is_some_and(|text| KeptDraft::read(&text.text).is_none())
+        let reads = |text: &UnsavedText| match field {
+            TypedText::Scene(_, _, SceneText::Composed) => KeptDraft::read(&text.text).is_some(),
+            TypedText::Scene(_, _, SceneText::ThreeD) => ThreeDDraft::read(&text.text).is_some(),
+            _ => true,
+        };
+        !self.unsaved.kept(field).is_none_or(reads)
     }
 
     /// What each field on the stages holds that is not saved.
@@ -373,6 +378,7 @@ impl ProjectsScreen {
         fields.extend(
             (self.composed_form.iter())
                 .map(|form| (form.field(), form.unsaved()))
+                .chain((self.three_d_form.iter()).map(|form| (form.field(), form.unsaved())))
                 .filter(|(field, unsaved)| unsaved.is_some() || !self.is_unreadable(*field)),
         );
         fields.extend(
@@ -651,6 +657,7 @@ impl ProjectsScreen {
         self.keep_unsaved(cx);
         self.drop_composed_form(cx);
         self.custom_form = None;
+        self.drop_three_d_form(cx);
         self.scene_chat.reset();
         let Unsaved {
             of,
@@ -772,7 +779,7 @@ impl ProjectsScreen {
             return;
         };
         // A form opens by itself (`prepare_composed_form`,
-        // `prepare_custom_form`).
+        // `prepare_custom_form`, `prepare_three_d_form`).
         let here = |index, text: SceneText| {
             index == shown && !text.has_a_form() && scene_stage(text) == stage
         };
@@ -910,12 +917,7 @@ impl ProjectsScreen {
         };
         match scene_stage(text) {
             Stage::Clips => scene.can_animate(),
-            _ => {
-                !(scene.shows_composed_shot()
-                    || scene.is_found()
-                    || scene.is_composed_scene()
-                    || scene.is_custom_scene())
-            }
+            _ => !(scene.shows_composed_shot() || scene.is_found() || scene.is_undrawn()),
         }
     }
 
@@ -983,6 +985,17 @@ impl ProjectsScreen {
                     true if in_field && shown == Some(index) && !self.describing(index) => {
                         Stands::InField
                     }
+                    true => Stands::Away,
+                });
+            }
+            TypedText::Scene(plan, index, SceneText::ThreeD) => {
+                let scenes = self.scenes.as_ref()?;
+                let shown = self.shown_scene_index(&scene_states(scenes, Stage::Scenes));
+                let covered = self.composing(index) || self.describing(index);
+                return Some(match self.has_three_d_form(plan, index) {
+                    false => Stands::Gone,
+                    true if self.is_unreadable(field) => Stands::Gone,
+                    true if in_field && shown == Some(index) && !covered => Stands::InField,
                     true => Stands::Away,
                 });
             }
@@ -1068,6 +1081,7 @@ impl ProjectsScreen {
                     SceneText::Camera(CameraField::Movement) => Text::CameraMovement,
                     SceneText::Camera(CameraField::Learns) => Text::CameraLearns,
                     SceneText::Composed => Text::ComposedTitle,
+                    SceneText::ThreeD => Text::ThreeDTitle,
                     SceneText::Subject | SceneText::SubjectAside => Text::CustomSubject,
                     SceneText::Change(_) | SceneText::ChangeSent(_) => Text::CustomChangeLabel,
                     SceneText::Chat(ChatTarget::Image) => Text::SceneChatTitle,
@@ -1149,9 +1163,13 @@ impl ProjectsScreen {
             let Some(stands) = self.stands(field, *in_field, cx) else {
                 continue;
             };
-            if let TypedText::Scene(plan, index, SceneText::Composed) = field {
+            if let TypedText::Scene(plan, index, text @ (SceneText::Composed | SceneText::ThreeD)) =
+                field
+            {
                 let name = self.name_of(field, unsaved, cx);
                 notices.extend(match stands {
+                    // What changed on a 3D scene is in its form already.
+                    Stands::InField if text == SceneText::ThreeD => None,
                     Stands::InField => self.composition_changed(field, &name, cx),
                     Stands::Away => Some(self.out_of_sight(field, name, cx)),
                     Stands::Gone => Some(self.form_left_over(field, (plan, index), unsaved, cx)),
@@ -1220,7 +1238,9 @@ impl ProjectsScreen {
             return self.unsaved_notice(field, &name, says, cx);
         }
         let says = match field {
-            TypedText::Scene(_, _, SceneText::Composed) => Text::UnsavedFormAway,
+            TypedText::Scene(_, _, SceneText::Composed | SceneText::ThreeD) => {
+                Text::UnsavedFormAway
+            }
             TypedText::Scene(_, _, SceneText::Change(_)) => Text::UnsavedChangeAway,
             TypedText::Scene(_, _, SceneText::Chat(_)) => Text::UnsavedChatAway,
             _ => Text::UnsavedAway,
@@ -1240,6 +1260,10 @@ impl ProjectsScreen {
                 if let TypedText::Scene(plan, index, text) = field {
                     match text {
                         SceneText::Composed => this.put_new_custom_aside(index, cx),
+                        SceneText::ThreeD => {
+                            this.put_new_custom_aside(index, cx);
+                            this.put_new_form_aside(plan, index, cx);
+                        }
                         SceneText::Subject | SceneText::Change(_) => {
                             this.show_custom_text((plan, index, text), window, cx);
                         }
@@ -1288,12 +1312,17 @@ impl ProjectsScreen {
             .and_then(|view| view.plan.as_ref())
             .is_some_and(|now| now.id == plan && now.scene(index).is_ok());
         let unreadable = self.is_unreadable(field);
+        let in_3d = matches!(field, TypedText::Scene(_, _, SceneText::ThreeD));
         let says = match (unreadable, there) {
             (true, _) => (Text::UnsavedGoneShort, Text::UnsavedFormUnreadable),
+            (false, true) if in_3d => (Text::UnsavedAwayShort, Text::ThreeDFormAside),
             (false, true) => (Text::UnsavedAwayShort, Text::UnsavedFormAside),
             (false, false) => (Text::UnsavedGoneShort, Text::UnsavedFormGone),
         };
-        let texts = self.form_texts(unsaved, cx);
+        let texts = match in_3d {
+            true => ThreeDDraft::read(&unsaved.text).map_or_else(String::new, |kept| kept.said()),
+            false => self.form_texts(unsaved, cx),
+        };
         let mut notice = self.unsaved_notice(field, &self.name_of(field, unsaved, cx), says, cx);
         if !texts.is_empty() {
             notice = notice.body(quoted(field, "left", &texts, cx));

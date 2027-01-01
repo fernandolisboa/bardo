@@ -270,8 +270,7 @@ impl Fetcher {
                         .ok_or(BankError::Refused(FetchRefusal::Redirect))?;
                     let next = absolute(&url, location)
                         .ok_or(BankError::Refused(FetchRefusal::Redirect))?;
-                    check(&next)
-                        .map_err(|_| BankError::Refused(FetchRefusal::Redirect))?;
+                    check(&next).map_err(|_| BankError::Refused(FetchRefusal::Redirect))?;
                     url = next;
                 }
                 status => {

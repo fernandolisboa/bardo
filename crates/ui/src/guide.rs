@@ -289,6 +289,7 @@ pub mod refs {
     pub const SCENES_AD: GuideRef = at("scenes", "ad");
     pub const SCENES_FOUND: GuideRef = at("scenes", "found");
     pub const SCENES_CUSTOM: GuideRef = at("scenes", "custom");
+    pub const SCENES_THREE_D: GuideRef = at("scenes", "3d");
     pub const SCENES_CUSTOM_CHECKS: GuideRef = at("scenes", "custom-checks");
     pub const SCENES_SHOT_LOOK: GuideRef = at("scenes", "shot-look");
     pub const SCENES_END_CARD: GuideRef = at("scenes", "end-card");
@@ -453,7 +454,7 @@ pub mod refs {
     pub const COSTS_PROJECT_KEYS: GuideRef = at("costs", "project-keys");
 
     #[cfg(test)]
-    pub const ALL: [GuideRef; 231] = [
+    pub const ALL: [GuideRef; 232] = [
         HIGHLIGHTS_BATCH,
         HIGHLIGHTS_RESULTS,
         HIGHLIGHTS_SOURCES,
@@ -563,6 +564,7 @@ pub mod refs {
         SCENES_FOUND,
         SCENES_CUSTOM,
         SCENES_CUSTOM_CHECKS,
+        SCENES_THREE_D,
         CHECKS_REUSE,
         CHECKS_VARIETY,
         CHECKS_PACING,

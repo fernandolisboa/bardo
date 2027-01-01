@@ -839,6 +839,7 @@ impl ProjectsScreen {
             of == index
                 && match text {
                     SceneText::Composed | SceneText::Subject => true,
+                    SceneText::ThreeD => false,
                     // It changes a page, which the chat never touches.
                     SceneText::Change(_) | SceneText::ChangeSent(_) | SceneText::Chat(_) => false,
                     text => match scene_stage(text) {

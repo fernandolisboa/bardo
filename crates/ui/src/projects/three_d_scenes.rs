@@ -30,11 +30,11 @@ use gpui_kit::{
 use super::composed_scenes::{entry_name, render_image};
 use super::scenes::{framed, framed_picture};
 use super::{ProjectsScreen, scene_chat};
+use crate::appearance::look;
 use crate::guide;
 use crate::kit::{self, TextRoles as _, Tone};
 use crate::parts::{Action, FieldHint, FormField, FormGroup, InspectorSection, Notice, State};
 use crate::shell::tr;
-use crate::theme::look;
 use bardo_app::Stage;
 
 /// The side of the map from above, in pixels.
@@ -456,8 +456,8 @@ impl ProjectsScreen {
             return false;
         };
         let (index, plan) = (form.index, form.plan);
-        let kept = (self.scene_of(plan, index))
-            .and_then(|scene| scene.three_d_scene()?.model().cloned());
+        let kept =
+            (self.scene_of(plan, index)).and_then(|scene| scene.three_d_scene()?.model().cloned());
         let saved = match (make, kept) {
             (Make::Map, _) => form.draft.to_map().map(|map| {
                 self.three_d_action(window, cx, |bardo, id| bardo.set_scene_map(id, index, map))
@@ -589,7 +589,8 @@ impl ProjectsScreen {
             let _ = this.update_in(cx, |this, window, cx| {
                 let result = brought.map_err(|error| error.message()).and_then(|model| {
                     // The scenes were planned again: no scene is waiting.
-                    let now = this.bardo.read(cx).scene_plan_id(project);
+                    let now = (this.bardo.read(cx).scenes(project).ok())
+                        .and_then(|view| Some(view.plan?.id));
                     if now != Some(plan) {
                         import.undo(&model);
                         return Err(Text::ThreeDNothing);
@@ -715,10 +716,7 @@ impl ProjectsScreen {
                 .then(|| (index, work_said(bardo, work).unwrap_or_default()))
         });
         let drawing = working.map(|(index, said)| {
-            let scene = bardo.text_with(
-                Text::UnsavedSceneName,
-                &[("n", &(index + 1).to_string())],
-            );
+            let scene = bardo.text_with(Text::UnsavedSceneName, &[("n", &(index + 1).to_string())]);
             format!("{}: {scene}, {said}", bardo.text(Text::ThreeDDrawingRuns))
         });
         [
@@ -821,7 +819,9 @@ impl ProjectsScreen {
             rest.push(self.make_section(index, kept.make(), form, locked, cx));
             match kept.make() {
                 Make::Map => rest.push(self.map_section(form, state, locked, cx)),
-                Make::Model => rest.extend(self.model_sections(form, scene, kept, state, locked, cx)),
+                Make::Model => {
+                    rest.extend(self.model_sections(form, scene, kept, state, locked, cx))
+                }
             }
         }
         (lead, rest)
@@ -834,7 +834,9 @@ impl ProjectsScreen {
         if let Some(said) = self.three_d_state_said(index, cx) {
             media = media.beside(kit::state(&said, cx));
         }
-        let clip = self.project.and_then(|id| bardo.three_d_clip_path(id, scene));
+        let clip = self
+            .project
+            .and_then(|id| bardo.three_d_clip_path(id, scene));
         let Some(clip) = clip else {
             return media
                 .body(kit::field_note(tr(bardo, Text::ThreeDHint), cx))
@@ -852,7 +854,7 @@ impl ProjectsScreen {
         let plate = scene.three_d_scene().and_then(ThreeDScene::plate);
         if let Some(plate) = plate {
             let device = match plate.device.as_str() {
-                "CPU" => bardo.text(Text::BlenderProcessor).into_owned(),
+                "CPU" => bardo.text(Text::BlenderDeviceProcessor).into_owned(),
                 card => card.to_owned(),
             };
             let said = bardo.text_with(
@@ -981,7 +983,8 @@ impl ProjectsScreen {
                     }
                     _ => {}
                 }
-                section = section.body(self.draw_controls(index, state, hold.is_some(), locked, cx));
+                section =
+                    section.body(self.draw_controls(index, state, hold.is_some(), locked, cx));
                 let keep = hold.is_some().then(keep).flatten();
                 if let Some(keep) = keep {
                     section = section
@@ -1013,7 +1016,7 @@ impl ProjectsScreen {
         let stale = view.is_some_and(|view| view.stale);
         let off = locked || stale || !state.can_draw;
         let leads = leads && !off;
-        let button = |id: &'static str, text: Text, rank: kit::Rank, finish: DrawFinish| {
+        let button = |id: &'static str, text: Text, rank: kit::Asked, finish: DrawFinish| {
             kit::button((id, index), tr(bardo, text), rank)
                 .disabled(off)
                 .on_click(cx.listener(move |this, _: &ClickEvent, window, cx| {
@@ -1036,7 +1039,7 @@ impl ProjectsScreen {
             .child(button(
                 "three-d-quick",
                 Text::ThreeDDrawQuick,
-                kit::Rank::Secondary,
+                kit::Rank::Secondary.into(),
                 DrawFinish::Quick,
             ));
         let time = state.full.zip(state.quick).map(|(full, quick)| {
@@ -1052,7 +1055,11 @@ impl ProjectsScreen {
         let held = (stale.then(|| self.held(cx)).flatten()).map(|why| kit::field_note(why, cx));
         kit::anchor(
             TourAnchor::Control(Control::SceneThreeDDraw),
-            v_flex().gap_1().child(buttons).children(time).children(held),
+            v_flex()
+                .gap_1()
+                .child(buttons)
+                .children(time)
+                .children(held),
         )
         .into_any_element()
     }
@@ -1306,9 +1313,7 @@ impl ProjectsScreen {
                     .overflow_hidden()
                     .rounded(t.radius)
                     .bg(t.sunken)
-                    .when(form.marking.is_some(), |picture| {
-                        picture.cursor_crosshair()
-                    })
+                    .when(form.marking.is_some(), |picture| picture.cursor_crosshair())
                     .on_mouse_down(
                         MouseButton::Left,
                         cx.listener(|this, press: &MouseDownEvent, _, cx| {
@@ -1437,8 +1442,8 @@ impl ProjectsScreen {
                 }),
                 picked,
                 cx.listener(move |this, at: &usize, _, cx| {
-                    let cue = (this.scenes.as_ref())
-                        .and_then(|view| view.composed.cue_on(index, *at));
+                    let cue =
+                        (this.scenes.as_ref()).and_then(|view| view.composed.cue_on(index, *at));
                     this.edit_three_d(cx, |form| {
                         form.draft.set_cue(slot, cue);
                         form.picking = None;
@@ -1619,15 +1624,19 @@ impl ProjectsScreen {
 
         // How it is drawn.
         let heights: Vec<u8> = (MAP_LIMITS.height.0..=MAP_LIMITS.height.1).collect();
-        let height = kit::choice_select(
-            format!("three-d-height-{index}"),
-            heights.iter().map(|n| match n {
+        let at = heights.iter().position(|n| *n == draft.map.height());
+        let names: Vec<SharedString> = (heights.iter())
+            .map(|n| match n {
                 1 => tr(bardo, Text::ThreeDMapHeightReal),
                 n => bardo
                     .text_with(Text::ThreeDMapHeightTimes, &[("n", &n.to_string())])
                     .into(),
-            }),
-            heights.iter().position(|n| *n == draft.map.height()),
+            })
+            .collect();
+        let height = kit::choice_select(
+            format!("three-d-height-{index}"),
+            names,
+            at,
             locked,
             cx.listener(move |this, picked: &usize, _, cx| {
                 let height = heights.get(*picked).copied();
@@ -1773,9 +1782,11 @@ impl ProjectsScreen {
                         kit::Rank::Secondary,
                     )
                     .disabled(locked)
-                    .on_click(cx.listener(move |this, _: &ClickEvent, _, cx| {
-                        this.edit_three_d(cx, |form| form.draft.add_name(make));
-                    })),
+                    .on_click(cx.listener(
+                        move |this, _: &ClickEvent, _, cx| {
+                            this.edit_three_d(cx, |form| form.draft.add_name(make));
+                        },
+                    )),
                 ),
             )
         })
@@ -1791,8 +1802,8 @@ impl ProjectsScreen {
         let bardo = self.bardo.read(cx);
         let index = form.index;
         let route = form.draft.map.route.as_ref();
-        let mut group = FormGroup::new(tr(bardo, Text::ThreeDMapRoute)).field(
-            FormField::unlabeled(
+        let mut group =
+            FormGroup::new(tr(bardo, Text::ThreeDMapRoute)).field(FormField::unlabeled(
                 kit::checkbox(
                     ("three-d-route", index),
                     tr(bardo, Text::ThreeDMapRouteOn),
@@ -1807,8 +1818,7 @@ impl ProjectsScreen {
                         form.refill();
                     });
                 })),
-            ),
-        );
+            ));
         let Some(route) = route else {
             return group;
         };
@@ -2113,12 +2123,11 @@ impl ProjectsScreen {
         for at in 0..draft.names.len() {
             let field = ThreeDField::Label(at);
             let label = (tr(bardo, Text::ThreeDNameText), None);
-            let row = (self.typed_field(form, field, label, &problems, locked, cx)).map(
-                |mut row| {
+            let row =
+                (self.typed_field(form, field, label, &problems, locked, cx)).map(|mut row| {
                     row.after.extend(self.mark_button(form, field, locked, cx));
                     row
-                },
-            );
+                });
             groups.push(self.name_group(
                 form,
                 (Make::Model, at),
@@ -2151,11 +2160,13 @@ impl ProjectsScreen {
         let mut section = InspectorSection::new(tr(bardo, Text::ThreeDModelFile)).ruled();
         if let Some(shot) = kept.model() {
             let file = &shot.file;
-            let mut facts = vec![bardo
-                .text(Text::DeclaredBasisName(file.declaration.basis().kind()))
-                .into_owned()];
+            let mut facts = vec![
+                bardo
+                    .text(Text::DeclaredBasisName(file.declaration.basis().kind()))
+                    .into_owned(),
+            ];
             if let Some(look) = &shot.look {
-                let n = kit::grouped(look.facts.triangles, bardo);
+                let n = bardo.compact_count(look.facts.triangles);
                 facts.push(bardo.text_with(Text::ThreeDModelTriangles, &[("n", &n)]));
                 facts.push(size_said(&look.facts));
             }
@@ -2167,7 +2178,7 @@ impl ProjectsScreen {
                         .child(SharedString::from(file.name.clone())),
                 )
                 .body(kit::field_note(facts.join(" · "), cx));
-            for look in &shot.look {
+            if let Some(look) = &shot.look {
                 if look.facts.is_heavy() {
                     section = section.body(
                         kit::notice(Tone::Warning, tr(bardo, Text::ThreeDModelHeavy), cx)
@@ -2185,7 +2196,7 @@ impl ProjectsScreen {
             return section.body(self.declare_model(form, file, locked, cx));
         }
         let (text, rank) = match kept.model() {
-            Some(_) => (Text::ThreeDModelAnother, kit::Rank::Secondary),
+            Some(_) => (Text::ThreeDModelAnother, kit::Rank::Secondary.into()),
             None => (
                 Text::ThreeDModelChoose,
                 kit::lead_if(!locked, kit::Lead::Decision),
@@ -2196,9 +2207,9 @@ impl ProjectsScreen {
             .on_click(
                 cx.listener(|this, _: &ClickEvent, window, cx| this.choose_model(window, cx)),
             );
-        section.body(kit::buttons().child(choose)).body(
-            kit::field_note(tr(bardo, Text::ThreeDModelChooseHint), cx),
-        )
+        section
+            .body(kit::buttons().child(choose))
+            .body(kit::field_note(tr(bardo, Text::ThreeDModelChooseHint), cx))
     }
 
     fn declare_model(
@@ -2346,9 +2357,11 @@ impl ProjectsScreen {
                         tr(bardo, Text::ComposedCancel),
                         kit::Rank::Quiet,
                     )
-                    .on_click(cx.listener(move |this, _: &ClickEvent, _, cx| {
-                        this.cancel_three_d(make, cx);
-                    })),
+                    .on_click(cx.listener(
+                        move |this, _: &ClickEvent, _, cx| {
+                            this.cancel_three_d(make, cx);
+                        },
+                    )),
                 )
                 .child(self.unsaved_chip("three-d-unsaved", cx))
             });

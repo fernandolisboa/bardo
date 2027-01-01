@@ -1121,6 +1121,7 @@ look = "Aparência de “{said}”"
 dossier_unreadable = "{name}: o que você preencheu e não salvou foi guardado por outra versão do Bardo, e esta não consegue ler. O dossiê está como você salvou da última vez. Abra aquela versão para continuar de onde parou, ou descarte."
 chat_away = "{name} tem um texto que você digitou e não enviou. Nada muda na cena até você clicar em Enviar e aplicar uma resposta."
 rewrite_waits = "{name} tem edições que você não salvou. Escreva a cena do zero com elas ou cancele antes."
+three_d_aside = "Você preencheu este formulário para {name} e não o salvou, e a cena mostra outra coisa agora. Escolha 3D na cena para continuar, ou descarte."
 
 [script.page]
 tab_music = "Música"
@@ -10392,6 +10393,8 @@ licences = "As licenças das mídias encontradas neste corte pedem isto. O Bardo
 post = "Post no {network}: {state}"
 music = "Música, {length}"
 thumbnail = "Miniatura do YouTube"
+three_d_flags = "{n} números em cenas 3D para conferir"
+three_d_flags_one = "1 número em uma cena 3D para conferir"
 
 [run_ahead.step]
 research = "pesquisando o assunto"
@@ -11290,6 +11293,7 @@ starts_on = "Começa em"
 ends_on = "Chega em"
 with_the_scene = "com a cena"
 at_the_end = "o fim da cena"
+editor_source = "3D: desenhada neste computador, nunca animada"
 
 [scenes.three_d.error]
 word = "Essa palavra é longa demais para esperar por ela."

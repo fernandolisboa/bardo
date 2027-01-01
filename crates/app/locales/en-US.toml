@@ -1121,6 +1121,7 @@ look = "Look of “{said}”"
 dossier_unreadable = "{name}: what you filled in and did not save was kept by another version of Bardo, and this one cannot read it. The dossier is as you last saved it. Open that version to go on with it, or discard it."
 chat_away = "{name} has words you typed and did not send. Nothing changes in the scene until you press Send and apply an answer."
 rewrite_waits = "{name} has edits you did not save. Write the scene from scratch with them, or cancel them first."
+three_d_aside = "You filled in this form for {name} and did not save it, and the scene shows something else now. Pick 3D on the scene to go on with it, or discard it."
 
 [script.page]
 tab_music = "Music"
@@ -10393,6 +10394,8 @@ licences = "The licenses of the found media in this cut ask for this. Bardo does
 post = "Post on {network}: {state}"
 music = "Music, {length}"
 thumbnail = "YouTube thumbnail"
+three_d_flags = "{n} numbers on 3D scenes to check"
+three_d_flags_one = "1 number on a 3D scene to check"
 
 [run_ahead.step]
 research = "researching the topic"
@@ -11291,6 +11294,7 @@ starts_on = "Starts on"
 ends_on = "Arrives on"
 with_the_scene = "with the scene"
 at_the_end = "the end of the scene"
+editor_source = "3D: drawn on this computer, never animated"
 
 [scenes.three_d.error]
 word = "That word is too long to wait for."
