@@ -153,7 +153,7 @@ until = [
     { query = "SELECT COUNT(*) FROM job WHERE state IN ('queued', 'running')", is = "0" },
 ]
 evidence = [
-    { check = "Q504.03", look = true, expect = [{ query = "SELECT COUNT(*) FROM cost_record WHERE job_id IN (SELECT id FROM job WHERE kind = 'scene_images' AND video_title LIKE 'The cosmonaut%')", is = "0" }, { query = "SELECT COUNT(*) FROM scene s JOIN scene_plan p ON p.id = s.plan_id JOIN video_project v ON v.id = p.project_id WHERE v.title LIKE 'The cosmonaut%' AND s.kind = 'composed' AND s.composed_file IS NULL", is = "0" }, { query = "SELECT COUNT(*) FROM scene s JOIN scene_plan p ON p.id = s.plan_id JOIN video_project v ON v.id = p.project_id WHERE v.title LIKE 'The station%' AND s.kind = 'composed' AND s.composed_file IS NULL", is = "3" }] },
+    { check = "Q504.03", look = true, expect = [{ query = "SELECT COUNT(*) FROM cost_record WHERE job_id IN (SELECT id FROM job WHERE kind = 'scene_images' AND video_title LIKE 'The cosmonaut%')", is = "0" }, { query = "SELECT COUNT(*) FROM scene s JOIN scene_plan p ON p.id = s.plan_id JOIN video_project v ON v.id = p.project_id WHERE v.title LIKE 'The cosmonaut%' AND s.kind = 'composed' AND s.composed_file IS NULL", is = "0" }, { query = "SELECT COUNT(*) FROM scene s JOIN scene_plan p ON p.id = s.plan_id JOIN video_project v ON v.id = p.project_id WHERE v.title LIKE 'The station%' AND s.kind = 'composed' AND s.composed_file IS NULL", is = "3" }, { query = "SELECT archived_at IS NOT NULL FROM video_project WHERE title LIKE 'The station%'", is = "1" }, { query = "SELECT COUNT(*) FROM job WHERE kind = 'scene_images' AND video_title LIKE 'The station%'", is = "0" }] },
 ]
 
 [[journey.step]]

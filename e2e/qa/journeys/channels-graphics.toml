@@ -54,6 +54,7 @@ do = "Pick Paper: news, finance"
 click = { name = "Paper: news, finance", pt = "Papel: notícias, finanças", role = "text" }
 not_in = ["narrow"]
 until = [{ hides = { name = "Paper: news, finance", pt = "Papel: notícias, finanças", role = "text" } }]
+evidence = [{ check = "Q504.01", look = true }, { check = "Q504.01", video = true }]
 
 [[journey.step]]
 do = "Go down one"
@@ -66,29 +67,7 @@ do = "Pick Paper: news, finance by the keyboard"
 press = "enter"
 only_in = ["narrow"]
 until = [{ hides = { name = "Paper: news, finance", pt = "Papel: notícias, finanças", role = "text" } }]
-
-[[journey.step]]
-do = "Look at the sample"
-only_the_picture = "it comes into view"
-hover = { name = "Background", pt = "Fundo", role = "edit" }
-not_in = ["caderno"]
-evidence = [{ check = "Q504.01", look = true }]
-
-[[journey.step]]
-do = "Look at the sample, Tab pressed"
-only_the_picture = "the ring moves on"
-press = "tab"
-only_in = ["caderno"]
-not_in = ["narrow"]
-evidence = [{ check = "Q504.01", look = true }]
-
-[[journey.step]]
-do = "Look at the sample in a narrow window"
-only_the_picture = "it comes into view"
-hover = { name = "Background", pt = "Fundo", role = "edit" }
-only_in = ["narrow"]
-not_in = ["bancada", "palco"]
-evidence = [{ check = "Q504.01", look = true }]
+evidence = [{ check = "Q504.01", look = true }, { check = "Q504.01", video = true }]
 
 [[journey.step]]
 do = "Roll up to the sample of Paper"

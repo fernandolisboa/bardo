@@ -44,6 +44,11 @@ click = { name = "Finish", pt = "Acabamento", role = "combobox" }
 until = [{ shows = { name = "Cinematic", pt = "Cinematográfico", role = "text" } }]
 
 [[journey.step]]
+do = "Rest on Cinematic"
+only_the_picture = "the row lights up"
+hover = { name = "Cinematic", pt = "Cinematográfico", role = "text" }
+
+[[journey.step]]
 do = "Pick Cinematic"
 click = { name = "Cinematic", pt = "Cinematográfico", role = "text" }
 until = [{ hides = { name = "Cinematic", pt = "Cinematográfico", role = "text" } }]
