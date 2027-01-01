@@ -1,7 +1,7 @@
 about = "Templates with no project open, one made a project's own, and the global one changed for all"
 seed = "showcase"
 window = { width = 1260, height = 780 }
-prepare = [["save-keys"], ["seed-texts"]]
+prepare = [["save-keys", "projects"], ["seed-texts"]]
 cassettes = ["claude-script:1", "claude-script-again:1"]
 every_look = false
 

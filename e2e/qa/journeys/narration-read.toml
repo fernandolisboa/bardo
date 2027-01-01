@@ -1,7 +1,7 @@
 about = "A narration made from the script, made again after the script changed, and the videos with no music and no narrator"
 seed = "showcase"
 window = { width = 1260, height = 780 }
-prepare = [["save-keys"]]
+prepare = [["save-keys", "projects"]]
 cassettes = ["claude-script:1", "elevenlabs-moon-edited:1", "elevenlabs-moon:1"]
 every_look = false
 

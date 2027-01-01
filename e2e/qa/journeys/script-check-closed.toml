@@ -1,7 +1,7 @@
 about = "Bardo closed while a script is written and while it is checked, a check cancelled, and one with no credit left"
 seed = "showcase"
 window = { width = 1260, height = 780 }
-prepare = [["save-keys"]]
+prepare = [["save-keys", "projects"]]
 cassettes = [
     "claude-script-slow:1",
     "claude-script-again:2",

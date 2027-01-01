@@ -1,7 +1,7 @@
 about = "The notes of two checks on a long script, each way, and as the text changes"
 seed = "showcase"
 window = { width = 1260, height = 780 }
-prepare = [["save-keys"], ["seed-texts"]]
+prepare = [["save-keys", "projects"], ["seed-texts"]]
 cassettes = ["claude-script-check:1", "claude-dossier-check:1"]
 every_look = false
 

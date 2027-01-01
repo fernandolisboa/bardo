@@ -1,7 +1,7 @@
 about = "The template of an ad's script: its variables, a misspelled one, and Bardo's own brought back"
 seed = "showcase"
 window = { width = 1260, height = 780 }
-prepare = [["save-keys"]]
+prepare = [["save-keys", "projects"]]
 cassettes = ["claude-ad-script:1", "claude-claims-check:2"]
 
 [[journey]]

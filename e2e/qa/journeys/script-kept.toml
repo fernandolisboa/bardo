@@ -1,7 +1,7 @@
 about = "Words typed and not saved: Bardo closed on them, a new script over them, and what Ctrl+Z brings back"
 seed = "showcase"
 window = { width = 1260, height = 780 }
-prepare = [["save-keys"], ["seed-texts"]]
+prepare = [["save-keys", "projects"], ["seed-texts"]]
 cassettes = ["claude-script-again:2", "claude-music-prompt:1", "claude-music-prompt-slow:1"]
 every_look = false
 

@@ -1,7 +1,7 @@
 about = "The text roles of a video's checks, of Costs, of Settings and of the lists, in every look"
 seed = "showcase"
 window = { width = 1260, height = 780 }
-prepare = [["save-keys"], ["seed-texts"]]
+prepare = [["save-keys", "projects"], ["seed-texts"]]
 
 [[journey]]
 id = "video-checks"

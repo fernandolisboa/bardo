@@ -1,7 +1,7 @@
 about = "A sheet whose first pose was drawn by two models, kept with the second"
 seed = "showcase"
 window = { width = 1260, height = 780 }
-prepare = [["save-keys"], ["seed-world"]]
+prepare = [["save-keys", "projects"], ["seed-world"]]
 cassettes = [
     "sunburst-rest:2",
     "figure-rest-again:1",

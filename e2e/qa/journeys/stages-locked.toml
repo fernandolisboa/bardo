@@ -1,7 +1,7 @@
 about = "The strip of the stages with the keyboard, where some are locked, under Ask Bardo and on a narrow window"
 seed = "showcase"
 window = { width = 1260, height = 780 }
-prepare = [["save-keys"], ["seed-texts"]]
+prepare = [["save-keys", "projects"], ["seed-texts"]]
 every_look = false
 
 [[journey]]

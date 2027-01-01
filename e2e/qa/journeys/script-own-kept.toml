@@ -1,7 +1,7 @@
 about = "A script of the user's own saved, and the model's beside it"
 seed = "showcase"
 window = { width = 1260, height = 780 }
-prepare = [["save-keys"], ["seed-texts"]]
+prepare = [["save-keys", "projects"], ["seed-texts"]]
 cassettes = ["claude-script-again:2"]
 every_look = false
 

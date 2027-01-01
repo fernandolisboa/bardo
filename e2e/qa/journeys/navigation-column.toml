@@ -1,7 +1,7 @@
 about = "The navigation of Caderno: a column of text"
 seed = "showcase"
 window = { width = 1260, height = 780 }
-prepare = [["save-keys"]]
+prepare = [["save-keys", "projects"]]
 
 [[journey]]
 id = "column"

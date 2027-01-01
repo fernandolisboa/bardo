@@ -1,7 +1,7 @@
 about = "What goes with a note: the rules of an ad, the entries of a dossier, the sentences of the video a version came from"
 seed = "showcase"
 window = { width = 1260, height = 780 }
-prepare = [["save-keys"], ["seed-texts"]]
+prepare = [["save-keys", "projects"], ["seed-texts"]]
 cassettes = [
     "claude-ad-script:1",
     "claude-claims-check:9",

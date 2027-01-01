@@ -1,7 +1,7 @@
 about = "A recording of one's own as the narration: what is taken, what it costs, how it is heard and what it replaces"
 seed = "showcase"
 window = { width = 1260, height = 780 }
-prepare = [["save-keys"]]
+prepare = [["save-keys", "projects"]]
 cassettes = ["claude-script:1", "elevenlabs-moon-aligned:2"]
 every_look = false
 

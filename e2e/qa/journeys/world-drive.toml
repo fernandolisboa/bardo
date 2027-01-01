@@ -1,7 +1,7 @@
 about = "A linked place whose project is on a drive that goes away and comes back"
 seed = "showcase"
 window = { width = 1260, height = 780 }
-prepare = [["save-keys"]]
+prepare = [["save-keys", "projects"]]
 every_look = false
 
 [[journey]]

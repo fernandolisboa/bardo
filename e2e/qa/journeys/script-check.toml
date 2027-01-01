@@ -1,7 +1,7 @@
 about = "The check of a script: asked for, its notes, and what an edit does to it"
 seed = "showcase"
 window = { width = 1260, height = 780 }
-prepare = [["save-keys"]]
+prepare = [["save-keys", "projects"]]
 cassettes = ["claude-script:1", "claude-script-again:9", "openai-script-check:9"]
 every_look = false
 

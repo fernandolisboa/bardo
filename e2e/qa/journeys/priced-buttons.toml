@@ -1,7 +1,7 @@
 about = "What every button that spends says: its amount after its name, and beside it what goes with the price"
 seed = "showcase"
 window = { width = 1260, height = 780 }
-prepare = [["save-keys"], ["seed-texts"]]
+prepare = [["save-keys", "projects"], ["seed-texts"]]
 every_look = false
 
 [[journey]]

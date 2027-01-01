@@ -1,7 +1,7 @@
 about = "A video run ahead with its narration checked by itself, a note put aside kept after Bardo closes, and the check in the package of its project"
 seed = "showcase"
 window = { width = 1260, height = 780 }
-prepare = [["save-keys"], ["seed-texts"], ["set", "UPDATE channel SET reviews = 'narration' WHERE name = 'Space Archives'"], ["set", "UPDATE script SET text = text || ' It always was.' WHERE project_id = (SELECT id FROM video_project WHERE title = 'The cent that should not exist')"], ["set", "DELETE FROM narration WHERE project_id = (SELECT id FROM video_project WHERE title = 'The cent that should not exist')"]]
+prepare = [["save-keys", "projects"], ["seed-texts"], ["set", "UPDATE channel SET reviews = 'narration' WHERE name = 'Space Archives'"], ["set", "UPDATE script SET text = text || ' It always was.' WHERE project_id = (SELECT id FROM video_project WHERE title = 'The cent that should not exist')"], ["set", "DELETE FROM narration WHERE project_id = (SELECT id FROM video_project WHERE title = 'The cent that should not exist')"]]
 cassettes = ["elevenlabs-coin-edited:1", "elevenlabs-coin-heard:1", "claude-scene-plan:1", "run-picture:20"]
 every_look = false
 
@@ -179,7 +179,7 @@ harness = ["start-over"]
 
 [[journey.step]]
 do = "Save the keys"
-harness = ["save-keys"]
+harness = ["save-keys", "projects"]
 
 [[journey.step]]
 do = "Open Bardo"

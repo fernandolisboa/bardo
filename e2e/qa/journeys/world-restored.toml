@@ -1,7 +1,7 @@
 about = "The World brought back from a backup: poses, places, objects, belongings and an imported picture"
 seed = "showcase"
 window = { width = 1260, height = 780 }
-prepare = [["save-keys"], ["set", "UPDATE pose_sheet_picture SET state = 'kept' WHERE pose = 'point'"], ["seed-world"]]
+prepare = [["save-keys", "projects"], ["set", "UPDATE pose_sheet_picture SET state = 'kept' WHERE pose = 'point'"], ["seed-world"]]
 cassettes = ["claude-scene-plan-world:1"]
 every_look = false
 

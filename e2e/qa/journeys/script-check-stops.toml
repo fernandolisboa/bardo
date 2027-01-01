@@ -1,7 +1,7 @@
 about = "The check of a script when a budget, a key, a cancel or a closed Bardo comes in its way"
 seed = "showcase"
 window = { width = 1260, height = 780 }
-prepare = [["save-keys"], ["seed-texts"]]
+prepare = [["save-keys", "projects"], ["seed-texts"]]
 cassettes = ["claude-script-slow:3", "claude-script:9", "openai-script-check-slow:2"]
 every_look = false
 

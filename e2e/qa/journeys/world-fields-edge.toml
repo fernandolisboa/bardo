@@ -1,7 +1,7 @@
 about = "Presses at the very edge of a field, of one line and of several, and of one that cannot be changed"
 seed = "showcase"
 window = { width = 1260, height = 780 }
-prepare = [["save-keys"]]
+prepare = [["save-keys", "projects"]]
 cassettes = ["gemini-picture-held:1"]
 
 [[journey]]

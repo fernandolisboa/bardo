@@ -1,7 +1,7 @@
 about = "A script asked for past the spending cap of its video"
 seed = "showcase"
 window = { width = 1260, height = 780 }
-prepare = [["save-keys"], ["seed-texts"]]
+prepare = [["save-keys", "projects"], ["seed-texts"]]
 cassettes = ["claude-script-again:1"]
 every_look = false
 

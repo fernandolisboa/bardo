@@ -67,7 +67,7 @@ so the pull request still gets a result.
 | `bardo-e2e` command | What it does |
 | --- | --- |
 | `state` | Profile, data home, keys and app credentials (saved, hint), agent, settings offer, last restore, update banner. |
-| `save-keys`, `save-app-credentials` | Saves made-up keys and app credentials for every provider and network. |
+| `save-keys`, `save-app-credentials` | Saves made-up keys and app credentials for every provider and network. `save-keys projects` also saves the keys the projects of the showcase only note as their own, so that their work can be paid. |
 | `seed-channel` | Adds a channel with an Instagram account. |
 | `export-settings FILE PASSWORD`, `import-settings FILE PASSWORD` | Settings transfer, everything ticked. |
 | `diagnostics ZIP` | Saves the diagnostics zip. |

@@ -1,7 +1,7 @@
 about = "Scenes planned and drawn with who was picked, and a place and a character of the plan kept for other videos"
 seed = "showcase"
 window = { width = 1260, height = 780 }
-prepare = [["save-keys"], ["seed-texts"]]
+prepare = [["save-keys", "projects"], ["seed-texts"]]
 cassettes = [
     "claude-scene-plan-world:3",
     "gemini-object:1",

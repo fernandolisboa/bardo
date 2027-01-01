@@ -1,7 +1,7 @@
 about = "A character with no sheet gets a whole one: a pose, three more and six mouths"
 seed = "showcase"
 window = { width = 1260, height = 780 }
-prepare = [["save-keys"], ["seed-world"]]
+prepare = [["save-keys", "projects"], ["seed-world"]]
 cassettes = [
     "gemini-look-figure:1",
     "figure-rest:1",

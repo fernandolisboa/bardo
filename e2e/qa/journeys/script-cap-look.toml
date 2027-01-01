@@ -1,7 +1,7 @@
 about = "The question about the cap comes into view, in every look"
 seed = "showcase"
 window = { width = 1260, height = 780 }
-prepare = [["save-keys"], ["seed-texts"]]
+prepare = [["save-keys", "projects"], ["seed-texts"]]
 
 [[journey]]
 id = "view"

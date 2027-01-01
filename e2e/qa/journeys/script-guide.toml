@@ -1,7 +1,7 @@
 about = "Sections of the guide on scripts and scenes, a link of a page to a stage, and links kept from before Videos and Narrators had their names"
 seed = "showcase"
 window = { width = 1260, height = 780 }
-prepare = [["save-keys"], ["set", "INSERT INTO help_question (id, profile_id, conversation_id, question, language, answer, model, version, asked_at) SELECT '5f0c6b8e-7a55-4b0e-9d55-0a1b2c3d4e5f', id, '5f0c6b8e-7a55-4b0e-9d55-0a1b2c3d4e60', 'Where do I find my narrators?', 'en-US', '{\"kind\":\"answer\",\"reply\":\"A narrator belongs to the project.\",\"steps\":[{\"text\":\"Open **Narrators**.\",\"place\":\"personas\"},{\"text\":\"Open **Videos**.\",\"place\":\"projects\"}],\"sources\":[\"personas\"]}', 'claude-haiku-5-5', '0.5.1', (strftime('%s','now') - 3600) * 1000 FROM user_profile"]]
+prepare = [["save-keys", "projects"], ["set", "INSERT INTO help_question (id, profile_id, conversation_id, question, language, answer, model, version, asked_at) SELECT '5f0c6b8e-7a55-4b0e-9d55-0a1b2c3d4e5f', id, '5f0c6b8e-7a55-4b0e-9d55-0a1b2c3d4e60', 'Where do I find my narrators?', 'en-US', '{\"kind\":\"answer\",\"reply\":\"A narrator belongs to the project.\",\"steps\":[{\"text\":\"Open **Narrators**.\",\"place\":\"personas\"},{\"text\":\"Open **Videos**.\",\"place\":\"projects\"}],\"sources\":[\"personas\"]}', 'claude-haiku-5-5', '0.5.1', (strftime('%s','now') - 3600) * 1000 FROM user_profile"]]
 every_look = false
 first_look = true
 

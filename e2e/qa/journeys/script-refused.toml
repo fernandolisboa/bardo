@@ -1,7 +1,7 @@
 about = "A note sent to a writer that refuses, and the note kept until it is written"
 seed = "showcase"
 window = { width = 1260, height = 780 }
-prepare = [["save-keys"], ["seed-texts"]]
+prepare = [["save-keys", "projects"], ["seed-texts"]]
 cassettes = ["claude-text-refused:1", "claude-script-again:9"]
 every_look = false
 

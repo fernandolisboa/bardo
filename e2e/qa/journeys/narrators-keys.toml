@@ -1,7 +1,7 @@
 about = "The voices a narrator can have with a key refused, with one provider's key and with none"
 seed = "showcase"
 window = { width = 1260, height = 780 }
-prepare = [["save-keys"]]
+prepare = [["save-keys", "projects"]]
 cassettes = ["elevenlabs-voices-wrong-key:1", "elevenlabs-voices:9"]
 every_look = false
 
@@ -91,7 +91,7 @@ until = [{ closed = true }]
 
 [[journey.step]]
 do = "Save every key again"
-harness = ["save-keys"]
+harness = ["save-keys", "projects"]
 
 [[journey.step]]
 do = "Open Bardo"

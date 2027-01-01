@@ -1,7 +1,7 @@
 about = "Linked copies that follow their original as it changes: a narrator, a product and a character"
 seed = "showcase"
 window = { width = 1260, height = 780 }
-prepare = [["save-keys"]]
+prepare = [["save-keys", "projects"]]
 cassettes = ["gemini-look:1"]
 every_look = false
 

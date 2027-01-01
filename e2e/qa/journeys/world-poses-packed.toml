@@ -1,7 +1,7 @@
 about = "A project with a pose sheet taken to another copy of Bardo in its package"
 seed = "showcase"
 window = { width = 1260, height = 780 }
-prepare = [["save-keys"], ["set", "UPDATE pose_sheet_picture SET state = 'kept' WHERE pose = 'point'"]]
+prepare = [["save-keys", "projects"], ["set", "UPDATE pose_sheet_picture SET state = 'kept' WHERE pose = 'point'"]]
 every_look = false
 
 [[journey]]

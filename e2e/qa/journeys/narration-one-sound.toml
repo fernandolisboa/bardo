@@ -1,7 +1,7 @@
 about = "One sound at a time: the narration, a music, a voice sample and the preview of the cut"
 seed = "showcase"
 window = { width = 1260, height = 780 }
-prepare = [["save-keys"]]
+prepare = [["save-keys", "projects"]]
 cassettes = [
     "elevenlabs-music:1",
     "elevenlabs-sample:1",

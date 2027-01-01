@@ -1,7 +1,7 @@
 about = "The boxes of the networks, by the keyboard on their list"
 seed = "showcase"
 window = { width = 1260, height = 780 }
-prepare = [["save-keys"]]
+prepare = [["save-keys", "projects"]]
 every_look = false
 
 [[journey]]
