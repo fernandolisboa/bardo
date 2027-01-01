@@ -29,7 +29,6 @@ WIKI = "https://en.wikipedia.org/wiki/Skylab"
 NASA = "https://www.nasa.gov/skylab/"
 ESPERANCE = "https://en.wikipedia.org/wiki/Esperance,_Western_Australia"
 THORNTON = "https://example.org/press/1979/skylab-prize"
-LEGENDS = "https://example.org/legends/skylab-cow"
 LESSONS = "https://example.org/space-law/after-skylab"
 
 SKYLAB_OVERVIEW = Research(
@@ -53,11 +52,6 @@ SKYLAB_AFTER = Research(
     [(LESSONS, "What changed after Skylab"), (ESPERANCE, "Esperance, Western Australia")],
     f"- In 2009 a radio host in California paid the fine with listeners' money ({ESPERANCE}).\n"
     f"- Large craft are now planned so that they come down over the empty South Pacific ({LESSONS}).",
-)
-SKYLAB_LEGENDS = Research(
-    "Skylab legends cow killed",
-    [(LEGENDS, "Did Skylab kill a cow?")],
-    f"Legend, disputed: a piece is said to have killed a cow. It is told in bars and on forums; no record of the time has it ({LEGENDS}).",
 )
 SKYLAB_PLAN = {
     "questions": [
@@ -92,9 +86,6 @@ SKYLAB_MORE = SKYLAB_ENTRIES[:4] + [
     entry("fact", "event", "The fine is paid", "A radio host in California paid the town's fine with money from listeners.", ESPERANCE, when="2009"),
     entry("fact", "point", "", "Nobody knows where the station's heart is now.", "https://example.org/never-read"),
 ]
-SKYLAB_LEGEND = [
-    entry("myth", "point", "", "It is said that a piece of the station killed a cow; no record of the time has it.", LEGENDS),
-]
 # Forty-five short ones, so that their check takes two requests.
 SKYLAB_MANY = [
     entry("fact", "thing", f"Piece {word}", f"A piece of the station found near Esperance: {what}.", WIKI)
@@ -111,24 +102,6 @@ OPENAI_SKYLAB = Research(
     f"- Skylab came back on 11 July 1979 over Western Australia ({WIKI}).\n"
     f"- Esperance sent NASA a fine for littering ({ESPERANCE}).",
 )
-
-# The dossier of "O navio que sumiu duas vezes", in Portuguese.
-CELESTE = "https://pt.wikipedia.org/wiki/Mary_Celeste"
-SHIP = Research(
-    "Mary Celeste navio encontrado à deriva 1872",
-    [(CELESTE, "Mary Celeste")],
-    f"- O veleiro foi achado à deriva em dezembro de 1872, entre os Açores e Portugal, sem ninguém a bordo ({CELESTE}).\n"
-    f"- O bote salva-vidas não estava lá; a carga, sim ({CELESTE}).",
-)
-SHIP_PLAN = {
-    "questions": ["Por que a tripulação deixou um navio que ainda navegava?"],
-    "media_terms": [{"term": "Mary Celeste", "shows": "An engraving of the brigantine under sail"}],
-}
-SHIP_ENTRIES = [
-    entry("fact", "event", "O encontro", "Um navio que passava achou o veleiro à deriva, com as velas içadas e ninguém a bordo.", CELESTE, when="Dezembro de 1872"),
-    entry("fact", "point", "", "O bote salva-vidas não estava no lugar; a carga e os pertences da tripulação, sim.", CELESTE),
-]
-
 
 def made(kind, name, text, when=""):
     return {"kind": kind, "name": name, "when": when, "text": text}
@@ -151,15 +124,6 @@ MOON_BIBLE_MORE = [
     made("event", "The letter", "Ilse writes the true number on a card and leaves it under the stove for Tomas.", "Night 5"),
     made("point", "", "Whoever has looked through the telescope in the Hollow Dome remembers the distance for life."),
 ]
-SHIP_BIBLE = [
-    made("person", "Inês Calado", "A menina que se esconde no porão do navio e vê tudo o que os outros não contam."),
-    made("person", "Mestre Anselmo", "O velho piloto, que jura já ter visto este navio afundar."),
-    made("place", "O porão das velas", "O canto seco do navio onde Inês dorme, entre lonas e cordas."),
-    made("event", "O sino", "O sino toca sozinho, e ninguém estava perto dele.", "Dia 1, à noite"),
-    made("event", "O outro navio", "Anselmo vê na névoa um navio igual ao seu, com ele mesmo no leme.", "Dia 2, ao amanhecer"),
-    made("event", "O bote", "Todos descem para o bote, menos Inês.", "Dia 3"),
-    made("point", "", "Nesta história, quem diz o nome do navio em voz alta esquece o próprio."),
-]
 PROBE_BIBLE = [
     made("person", "Nora Pell", "A night operator at the antenna, invented for this story, who keeps listening after the others go home."),
     made("place", "Room 9", "The small room under the antenna where Nora keeps a chair, a lamp and a radio of her own."),
@@ -168,6 +132,13 @@ PROBE_BIBLE = [
     made("point", "", "Nobody in the story ever learns what the probe saw."),
 ]
 
+
+# A script over those entries and two confirmed facts: one fact it changes.
+PROBE_STORY = (
+    "In August 1995 the probe went silent, three days before its orbit. At the antenna, Nora Pell was told to go home. She came "
+    "back the next night. In Room 9 she kept a chair, a lamp and a radio of her own. Thirty nights later, in the noise, she heard "
+    "her own call come back, a second late. Nobody ever learned what the probe saw."
+)
 
 # What a script says, held against the dossier.
 
@@ -184,6 +155,25 @@ PROBE_TOLD = {
         said(1, "the probe went silent in August 1993", "true", 1),
         said(2, "one last picture was sent and kept secret", "true", 3),
         said(3, "an engineer painted the antenna red", "true", 0),
+    ]
+}
+# The story of the probe: its entries are the silence (1), the flight director
+# (2) and the five made up (3 to 7).
+PROBE_STORY_TOLD = {
+    "statements": [
+        said(1, "the probe went silent in August 1995", "true", 0),
+        said(2, "Nora Pell worked at the antenna", "story", 3),
+        said(3, "she was told to stop and came back the next night", "story", 5),
+        said(4, "she kept a chair, a lamp and a radio in Room 9", "story", 4),
+        said(5, "her own call came back a second late", "story", 6),
+        said(6, "nobody learned what the probe saw", "story", 7),
+    ]
+}
+# A narration of 20 minutes: what its last sentence says is read, too.
+PROBE_LONG_TOLD = {
+    "statements": [
+        said(1, "Nora Pell worked at the antenna", "story", 3),
+        said(252, "the probe called back in August 1995", "true", 0),
     ]
 }
 # The same with the legend told as one.
@@ -316,33 +306,26 @@ ANSWERS = [
     ("claude-research-skylab-question", "claude", "research", SKYLAB_QUESTION, 0),
     ("claude-research-skylab-question-slow", "claude", "research", SKYLAB_QUESTION, 60_000),
     ("claude-research-skylab-after", "claude", "research", SKYLAB_AFTER, 0),
-    ("claude-research-skylab-legends", "claude", "research", SKYLAB_LEGENDS, 0),
     ("openai-research-skylab", "openai", "research", OPENAI_SKYLAB, 0),
-    ("claude-research-ship", "claude", "research", SHIP, 0),
     ("claude-plan-skylab", "claude", "research plan", SKYLAB_PLAN, 0),
     ("claude-plan-skylab-slow", "claude", "research plan", SKYLAB_PLAN, 5_000),
     ("openai-plan-skylab", "openai", "research plan", SKYLAB_PLAN, 0),
     ("gemini-plan-skylab", "gemini", "research plan", SKYLAB_PLAN, 0),
-    ("claude-plan-ship", "claude", "research plan", SHIP_PLAN, 0),
     ("claude-entries-skylab", "claude", "dossier entries", {"entries": SKYLAB_ENTRIES}, 0),
     ("claude-entries-skylab-slow", "claude", "dossier entries", {"entries": SKYLAB_ENTRIES}, 5_000),
     ("claude-entries-skylab-more", "claude", "dossier entries", {"entries": SKYLAB_MORE}, 0),
     ("claude-entries-skylab-many", "claude", "dossier entries", {"entries": SKYLAB_MANY}, 0),
-    ("claude-entries-skylab-legend", "claude", "dossier entries", {"entries": SKYLAB_ENTRIES + SKYLAB_LEGEND}, 0),
     ("openai-entries-skylab", "openai", "dossier entries", {"entries": SKYLAB_ENTRIES[3:]}, 0),
     ("gemini-entries-skylab", "gemini", "dossier entries", {"entries": SKYLAB_ENTRIES}, 0),
-    ("claude-entries-ship", "claude", "dossier entries", {"entries": SHIP_ENTRIES}, 0),
-    ("claude-bible-moon", "claude", "story bible", {"entries": MOON_BIBLE}, 0),
     ("claude-bible-moon-slow", "claude", "story bible", {"entries": MOON_BIBLE}, 30_000),
     ("claude-bible-moon-more", "claude", "story bible", {"entries": MOON_BIBLE_MORE}, 0),
-    ("claude-bible-ship", "claude", "story bible", {"entries": SHIP_BIBLE}, 0),
     ("claude-bible-probe", "claude", "story bible", {"entries": PROBE_BIBLE}, 0),
+    ("claude-script-probe-story", "claude", "script", PROBE_STORY, 0),
+    ("claude-dossier-check-story", "claude", "dossier check", PROBE_STORY_TOLD, 0),
+    ("claude-dossier-check-long", "claude", "dossier check", PROBE_LONG_TOLD, 0),
     ("claude-dossier-check-told", "claude", "dossier check", PROBE_TOLD, 0),
     ("claude-dossier-check-mended", "claude", "dossier check", PROBE_MENDED, 0),
     ("claude-dossier-check-none", "claude", "dossier check", {"statements": []}, 0),
-    ("openai-dossier-check-told", "openai", "dossier check", PROBE_TOLD, 0),
-    ("openai-dossier-check-told-slow", "openai", "dossier check", PROBE_TOLD, 5_000),
-    ("openai-dossier-check-mended", "openai", "dossier check", PROBE_MENDED, 0),
     ("claude-entries-check", "claude", "entries check", SKYLAB_NOTES, 0),
     ("claude-entries-check-first", "claude", "entries check", ALL_HELD, 0),
     ("claude-entries-check-rest", "claude", "entries check", REST_HELD, 0),
@@ -352,14 +335,11 @@ ANSWERS = [
     ("claude-media-review-slow", "claude", "media review", MEDIA_REVIEW, 30_000),
     ("claude-media-review-run", "claude", "media review", REVIEW_OF_A_RUN, 0),
     ("claude-media-review-none", "claude", "media review", REVIEW_PASSING_NONE, 0),
-    ("openai-media-review", "openai", "media review", MEDIA_REVIEW, 0),
-    ("openai-media-review-slow", "openai", "media review", MEDIA_REVIEW, 8_000),
     ("claude-ideas-short", "claude", "ideas", {"themes": SHORT_IDEAS}, 0),
     ("claude-ideas-long", "claude", "ideas", {"themes": LONG_IDEAS}, 0),
     ("claude-ideas-learned", "claude", "ideas", {"themes": WITH_A_COPY}, 0),
     ("claude-ideas-unresearched", "claude", "ideas", {"themes": SHORT_IDEAS}, 0),
     ("claude-ideas-one-mute", "claude", "ideas", {"themes": ONE_MUTE}, 0),
-    ("claude-ideas-with-a-copy", "claude", "ideas", {"themes": WITH_A_COPY}, 0),
     ("openai-ideas", "openai", "ideas", {"themes": SHORT_IDEAS}, 0),
 ]
 

@@ -370,20 +370,6 @@ body = { "/model" = "claude-opus-{version}", "/system" = { contains = "You resea
 answer = "e2e/qa/cassettes/answers/text/claude-research-skylab-after.http"
 
 [[cassette]]
-id = "claude-research-skylab-legends"
-call = "Claude research"
-origin = "written"
-capture = false
-why_not_captured = "the words of a journey: the call itself is captured once for each provider"
-
-[[cassette.step]]
-method = "POST"
-host = "api.anthropic.com"
-path = "/v1/messages"
-body = { "/model" = "claude-opus-{version}", "/system" = { contains = "You research the topic of a narrated video" }, "/tools" = { contains = "web_search" } }
-answer = "e2e/qa/cassettes/answers/text/claude-research-skylab-legends.http"
-
-[[cassette]]
 id = "openai-research-skylab"
 call = "OpenAI research"
 origin = "written"
@@ -396,20 +382,6 @@ host = "api.openai.com"
 path = "/v1/responses"
 body = { "/model" = "gpt-6.{version}", "/instructions" = { contains = "You research the topic of a narrated video" }, "/tools" = { contains = "web_search" } }
 answer = "e2e/qa/cassettes/answers/text/openai-research-skylab.http"
-
-[[cassette]]
-id = "claude-research-ship"
-call = "Claude research"
-origin = "written"
-capture = false
-why_not_captured = "the words of a journey: the call itself is captured once for each provider"
-
-[[cassette.step]]
-method = "POST"
-host = "api.anthropic.com"
-path = "/v1/messages"
-body = { "/model" = "claude-opus-{version}", "/system" = { contains = "You research the topic of a narrated video" }, "/tools" = { contains = "web_search" } }
-answer = "e2e/qa/cassettes/answers/text/claude-research-ship.http"
 
 [[cassette]]
 id = "claude-plan-skylab"
@@ -469,20 +441,6 @@ body = { "/systemInstruction/parts/0/text" = { contains = "You plan the next ste
 answer = "e2e/qa/cassettes/answers/text/gemini-plan-skylab.http"
 
 [[cassette]]
-id = "claude-plan-ship"
-call = "Claude research plan"
-origin = "written"
-capture = false
-why_not_captured = "the words of a journey: the call itself is captured once for each provider"
-
-[[cassette.step]]
-method = "POST"
-host = "api.anthropic.com"
-path = "/v1/messages"
-body = { "/model" = "claude-opus-{version}", "/system" = { contains = "You plan the next steps of a research" }, "/output_config/format/schema/properties/questions" = { present = true } }
-answer = "e2e/qa/cassettes/answers/text/claude-plan-ship.http"
-
-[[cassette]]
 id = "claude-entries-skylab"
 call = "Claude dossier entries"
 origin = "written"
@@ -540,20 +498,6 @@ body = { "/model" = "claude-opus-{version}", "/system" = { contains = "You write
 answer = "e2e/qa/cassettes/answers/text/claude-entries-skylab-many.http"
 
 [[cassette]]
-id = "claude-entries-skylab-legend"
-call = "Claude dossier entries"
-origin = "written"
-capture = false
-why_not_captured = "the words of a journey: the call itself is captured once for each provider"
-
-[[cassette.step]]
-method = "POST"
-host = "api.anthropic.com"
-path = "/v1/messages"
-body = { "/model" = "claude-opus-{version}", "/system" = { contains = "You write the entries of a video's dossier" }, "/output_config/format/schema/properties/entries" = { present = true } }
-answer = "e2e/qa/cassettes/answers/text/claude-entries-skylab-legend.http"
-
-[[cassette]]
 id = "openai-entries-skylab"
 call = "OpenAI dossier entries"
 origin = "written"
@@ -580,34 +524,6 @@ host = "generativelanguage.googleapis.com"
 path = "/v1beta/models/{gemini-4-neon|gemini-4-carbon|gemini-helium}:streamGenerateContent"
 body = { "/systemInstruction/parts/0/text" = { contains = "You write the entries of a video's dossier" }, "/generationConfig/responseJsonSchema/properties/entries" = { present = true } }
 answer = "e2e/qa/cassettes/answers/text/gemini-entries-skylab.http"
-
-[[cassette]]
-id = "claude-entries-ship"
-call = "Claude dossier entries"
-origin = "written"
-capture = false
-why_not_captured = "the words of a journey: the call itself is captured once for each provider"
-
-[[cassette.step]]
-method = "POST"
-host = "api.anthropic.com"
-path = "/v1/messages"
-body = { "/model" = "claude-opus-{version}", "/system" = { contains = "You write the entries of a video's dossier" }, "/output_config/format/schema/properties/entries" = { present = true } }
-answer = "e2e/qa/cassettes/answers/text/claude-entries-ship.http"
-
-[[cassette]]
-id = "claude-bible-moon"
-call = "Claude story bible"
-origin = "written"
-capture = false
-why_not_captured = "the words of a journey: the call itself is captured once for each provider"
-
-[[cassette.step]]
-method = "POST"
-host = "api.anthropic.com"
-path = "/v1/messages"
-body = { "/model" = "claude-opus-{version}", "/system" = { contains = "You write the story bible of a narrated video" }, "/output_config/format/schema/properties/entries" = { present = true } }
-answer = "e2e/qa/cassettes/answers/text/claude-bible-moon.http"
 
 [[cassette]]
 id = "claude-bible-moon-slow"
@@ -639,20 +555,6 @@ body = { "/model" = "claude-opus-{version}", "/system" = { contains = "You write
 answer = "e2e/qa/cassettes/answers/text/claude-bible-moon-more.http"
 
 [[cassette]]
-id = "claude-bible-ship"
-call = "Claude story bible"
-origin = "written"
-capture = false
-why_not_captured = "the words of a journey: the call itself is captured once for each provider"
-
-[[cassette.step]]
-method = "POST"
-host = "api.anthropic.com"
-path = "/v1/messages"
-body = { "/model" = "claude-opus-{version}", "/system" = { contains = "You write the story bible of a narrated video" }, "/output_config/format/schema/properties/entries" = { present = true } }
-answer = "e2e/qa/cassettes/answers/text/claude-bible-ship.http"
-
-[[cassette]]
 id = "claude-bible-probe"
 call = "Claude story bible"
 origin = "written"
@@ -665,6 +567,48 @@ host = "api.anthropic.com"
 path = "/v1/messages"
 body = { "/model" = "claude-opus-{version}", "/system" = { contains = "You write the story bible of a narrated video" }, "/output_config/format/schema/properties/entries" = { present = true } }
 answer = "e2e/qa/cassettes/answers/text/claude-bible-probe.http"
+
+[[cassette]]
+id = "claude-script-probe-story"
+call = "Claude script"
+origin = "written"
+capture = false
+why_not_captured = "the words of a journey: the call itself is captured once for each provider"
+
+[[cassette.step]]
+method = "POST"
+host = "api.anthropic.com"
+path = "/v1/messages"
+body = { "/model" = "claude-opus-{version}", "/system" = { contains = "You write narration scripts" } }
+answer = "e2e/qa/cassettes/answers/text/claude-script-probe-story.http"
+
+[[cassette]]
+id = "claude-dossier-check-story"
+call = "Claude dossier check"
+origin = "written"
+capture = false
+why_not_captured = "the words of a journey: the call itself is captured once for each provider"
+
+[[cassette.step]]
+method = "POST"
+host = "api.anthropic.com"
+path = "/v1/messages"
+body = { "/model" = "claude-opus-{version}", "/system" = { contains = "You check the narration of a video against its dossier" }, "/output_config/format/schema/properties/statements" = { present = true } }
+answer = "e2e/qa/cassettes/answers/text/claude-dossier-check-story.http"
+
+[[cassette]]
+id = "claude-dossier-check-long"
+call = "Claude dossier check"
+origin = "written"
+capture = false
+why_not_captured = "the words of a journey: the call itself is captured once for each provider"
+
+[[cassette.step]]
+method = "POST"
+host = "api.anthropic.com"
+path = "/v1/messages"
+body = { "/model" = "claude-opus-{version}", "/system" = { contains = "You check the narration of a video against its dossier" }, "/output_config/format/schema/properties/statements" = { present = true } }
+answer = "e2e/qa/cassettes/answers/text/claude-dossier-check-long.http"
 
 [[cassette]]
 id = "claude-dossier-check-told"
@@ -707,49 +651,6 @@ host = "api.anthropic.com"
 path = "/v1/messages"
 body = { "/model" = "claude-opus-{version}", "/system" = { contains = "You check the narration of a video against its dossier" }, "/output_config/format/schema/properties/statements" = { present = true } }
 answer = "e2e/qa/cassettes/answers/text/claude-dossier-check-none.http"
-
-[[cassette]]
-id = "openai-dossier-check-told"
-call = "OpenAI dossier check"
-origin = "written"
-capture = false
-why_not_captured = "the words of a journey: the call itself is captured once for each provider"
-
-[[cassette.step]]
-method = "POST"
-host = "api.openai.com"
-path = "/v1/responses"
-body = { "/model" = "gpt-6.{version}", "/instructions" = { contains = "You check the narration of a video against its dossier" }, "/text/format/schema/properties/statements" = { present = true } }
-answer = "e2e/qa/cassettes/answers/text/openai-dossier-check-told.http"
-
-[[cassette]]
-id = "openai-dossier-check-told-slow"
-call = "OpenAI dossier check, slowly enough to be closed on"
-origin = "written"
-capture = false
-why_not_captured = "the words of a journey: the call itself is captured once for each provider"
-
-[[cassette.step]]
-method = "POST"
-host = "api.openai.com"
-path = "/v1/responses"
-body = { "/model" = "gpt-6.{version}", "/instructions" = { contains = "You check the narration of a video against its dossier" }, "/text/format/schema/properties/statements" = { present = true } }
-answer = "e2e/qa/cassettes/answers/text/openai-dossier-check-told-slow.http"
-wait_ms = 5000
-
-[[cassette]]
-id = "openai-dossier-check-mended"
-call = "OpenAI dossier check"
-origin = "written"
-capture = false
-why_not_captured = "the words of a journey: the call itself is captured once for each provider"
-
-[[cassette.step]]
-method = "POST"
-host = "api.openai.com"
-path = "/v1/responses"
-body = { "/model" = "gpt-6.{version}", "/instructions" = { contains = "You check the narration of a video against its dossier" }, "/text/format/schema/properties/statements" = { present = true } }
-answer = "e2e/qa/cassettes/answers/text/openai-dossier-check-mended.http"
 
 [[cassette]]
 id = "claude-entries-check"
@@ -879,35 +780,6 @@ body = { "/model" = "claude-haiku-{version}", "/system" = { contains = "You revi
 answer = "e2e/qa/cassettes/answers/text/claude-media-review-none.http"
 
 [[cassette]]
-id = "openai-media-review"
-call = "OpenAI media review"
-origin = "written"
-capture = false
-why_not_captured = "the words of a journey: the call itself is captured once for each provider"
-
-[[cassette.step]]
-method = "POST"
-host = "api.openai.com"
-path = "/v1/responses"
-body = { "/model" = "gpt-6-luna", "/instructions" = { contains = "You review pictures found in open media banks" }, "/text/format/schema/properties/reviews" = { present = true } }
-answer = "e2e/qa/cassettes/answers/text/openai-media-review.http"
-
-[[cassette]]
-id = "openai-media-review-slow"
-call = "OpenAI media review, slowly enough to be closed on"
-origin = "written"
-capture = false
-why_not_captured = "the words of a journey: the call itself is captured once for each provider"
-
-[[cassette.step]]
-method = "POST"
-host = "api.openai.com"
-path = "/v1/responses"
-body = { "/model" = "gpt-6-luna", "/instructions" = { contains = "You review pictures found in open media banks" }, "/text/format/schema/properties/reviews" = { present = true } }
-answer = "e2e/qa/cassettes/answers/text/openai-media-review-slow.http"
-wait_ms = 8000
-
-[[cassette]]
 id = "claude-ideas-short"
 call = "Claude ideas"
 origin = "written"
@@ -976,20 +848,6 @@ host = "api.anthropic.com"
 path = "/v1/messages"
 body = { "/model" = "claude-opus-{version}", "/system" = { contains = "You develop video ideas for a faceless YouTube channel" }, "/output_config/format/schema/properties/themes" = { present = true } }
 answer = "e2e/qa/cassettes/answers/text/claude-ideas-one-mute.http"
-
-[[cassette]]
-id = "claude-ideas-with-a-copy"
-call = "Claude ideas"
-origin = "written"
-capture = false
-why_not_captured = "the words of a journey: the call itself is captured once for each provider"
-
-[[cassette.step]]
-method = "POST"
-host = "api.anthropic.com"
-path = "/v1/messages"
-body = { "/model" = "claude-opus-{version}", "/system" = { contains = "You develop video ideas for a faceless YouTube channel" }, "/output_config/format/schema/properties/themes" = { present = true } }
-answer = "e2e/qa/cassettes/answers/text/claude-ideas-with-a-copy.http"
 
 [[cassette]]
 id = "openai-ideas"

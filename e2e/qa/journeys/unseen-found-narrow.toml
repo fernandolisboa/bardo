@@ -175,9 +175,9 @@ within = 20
 evidence = [{ check = "Q512.04", look = true }]
 
 [[journey.step]]
-do = "Show why it cannot search"
-hover = { starts = "Use found media", pt = "Usar mídias encontradas", role = "checkbox" }
-only_the_picture = "The form rolls to it"
+do = "Ask for the research"
+click = { name = "Research the topic first", pt = "Pesquisar o assunto antes", role = "checkbox" }
+until = [{ shows = { starts = "Use found media", pt = "Usar mídias encontradas", role = "checkbox" } }]
 evidence = [{ check = "Q512.04", look = true }]
 
 [[journey.step]]

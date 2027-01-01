@@ -1,0 +1,220 @@
+about = "Dossier: a research read by OpenAI, and one that stays on Claude while Gemini writes"
+seed = "showcase"
+prepare = [
+    ["save-keys"],
+    ["change", "UPDATE user_profile SET offer_screen_tours = 0"],
+    ["change", "DELETE FROM budget; DELETE FROM project_budget; DELETE FROM project_key; UPDATE video_project SET spend_cap_micros = 900000000, spend_cap_kind = 'own'"],
+    ["change", "UPDATE user_profile SET text_provider = 'openai', research_provider = 'openai'"],
+]
+every_look = false
+window = { width = 1260, height = 780 }
+cassettes = [
+    "openai-research-skylab:1",
+    "openai-plan-skylab:1",
+    "openai-entries-skylab:1",
+    "claude-research-skylab:1",
+    "gemini-plan-skylab:1",
+    "gemini-entries-skylab:1",
+    "firecrawl-papers-lookup",
+    "firecrawl-government-lookup",
+]
+
+[[journey]]
+id = "research-on-openai"
+about = "Researches with OpenAI, and reads the pages and what it cost"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for “The station that fell on Australia”"
+type = "the station that fell"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "the station that fell" },
+    { shows = { name = "The station that fell on Australia", role = "text" } },
+]
+
+[[journey.step]]
+do = "Open it"
+press = "enter"
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Open Dossier"
+click = { starts = "Dossier · ", pt = "Dossiê · ", role = "tabitem" }
+until = [{ chosen = { starts = "Dossier · ", pt = "Dossiê · ", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Start the dossier"
+click = { name = "Start the dossier", role = "button" }
+until = [{ shows = { name = "Add an entry", role = "button" } }]
+
+[[journey.step]]
+do = "Open the Research tab"
+click = { name = "Research", pt = "Pesquisa", role = "button" }
+until = [{ chosen = { name = "Research", pt = "Pesquisa", role = "button" } }]
+
+[[journey.step]]
+do = "Pick Quick"
+click = { name = "Quick · 1 pass", role = "button" }
+until = [{ chosen = { name = "Quick · 1 pass", role = "button" } }]
+
+[[journey.step]]
+do = "Show what it will cost"
+hover = { starts = "Research · ", pt = "Pesquisar · ", role = "button" }
+only_the_picture = "The pointer lights the button"
+evidence = [{ check = "S7.349" }]
+
+[[journey.step]]
+do = "Press Research, and wait for the end"
+click = { starts = "Research · ", pt = "Pesquisar · ", role = "button" }
+until = [
+    { query = "SELECT count(*) FROM dossier_entry WHERE video_project_id = (SELECT id FROM video_project WHERE title LIKE 'The station%')", is = "3" },
+    { query = "SELECT state FROM job WHERE kind = 'dossier_research' ORDER BY rowid DESC LIMIT 1", is = "done" },
+]
+within = 90
+evidence = [{ check = "S7.349" }]
+
+[[journey.step]]
+do = "Show the run"
+wheel = { over = { role = "window", at = [0.5, 0.6] }, notches = -60 }
+only_the_picture = "The page rolls"
+evidence = [{ check = "S7.349" }]
+
+[[journey.step]]
+do = "Open the entries"
+click = { starts = "Entries", pt = "Entradas", role = "button" }
+until = [{ chosen = { starts = "Entries", pt = "Entradas", role = "button" } }]
+evidence = [{ check = "S7.349" }]
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “Costs”"
+type = "Costs"
+until = [{ field = { name = "Search or go to…", role = "edit" }, is = "Costs" }]
+not_in = ["pt-BR"]
+
+[[journey.step]]
+do = "Write “Custos”"
+type = "Custos"
+until = [{ field = { name = "Search or go to…", role = "edit" }, is = "Custos" }]
+only_in = ["pt-BR"]
+
+[[journey.step]]
+do = "Open Costs"
+press = "enter"
+until = [{ hides = { name = "Search or go to…", role = "edit" } }, { shows = { name = "Budgets", role = "tabitem" } }]
+evidence = [{ check = "S7.349", expect = [{ query = "SELECT group_concat(DISTINCT provider) FROM cost_record WHERE purpose LIKE 'dossier%' AND project_id = (SELECT id FROM video_project WHERE title LIKE 'The station%')", is = "openai" }] }]
+
+[[journey]]
+id = "research-while-gemini-writes"
+about = "Researches with Gemini writing: the web is read by Claude"
+
+[[journey.step]]
+do = "Close Bardo"
+bardo = "close"
+
+[[journey.step]]
+do = "Write with Gemini, research with Claude"
+harness = [
+    "change",
+    "UPDATE user_profile SET text_provider = 'google', research_provider = 'claude'; DELETE FROM dossier WHERE video_project_id = (SELECT id FROM video_project WHERE title LIKE 'The station%')",
+]
+
+[[journey.step]]
+do = "Open Bardo"
+bardo = "open"
+
+[[journey.step]]
+do = "Open Settings"
+click = { name = "Settings", role = "tabitem" }
+until = [{ shows = { name = "Keys and plans", role = "listitem" } }]
+
+[[journey.step]]
+do = "Open Who does the work"
+click = { name = "Who does the work", role = "listitem" }
+until = [{ chosen = { name = "Who does the work", role = "listitem" } }]
+evidence = [{ check = "S7.352" }]
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for “The station that fell on Australia”"
+type = "the station that fell"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "the station that fell" },
+    { shows = { name = "The station that fell on Australia", role = "text" } },
+]
+
+[[journey.step]]
+do = "Open it"
+press = "enter"
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Open Dossier"
+click = { starts = "Dossier · ", pt = "Dossiê · ", role = "tabitem" }
+until = [{ chosen = { starts = "Dossier · ", pt = "Dossiê · ", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Start the dossier"
+click = { name = "Start the dossier", role = "button" }
+until = [{ shows = { name = "Add an entry", role = "button" } }]
+
+[[journey.step]]
+do = "Open the Research tab"
+click = { name = "Research", pt = "Pesquisa", role = "button" }
+until = [{ chosen = { name = "Research", pt = "Pesquisa", role = "button" } }]
+
+[[journey.step]]
+do = "Pick Quick"
+click = { name = "Quick · 1 pass", role = "button" }
+until = [{ chosen = { name = "Quick · 1 pass", role = "button" } }]
+
+[[journey.step]]
+do = "Press Research, and wait for the end"
+click = { starts = "Research again · ", pt = "Pesquisar de novo · ", role = "button" }
+until = [
+    { query = "SELECT count(*) FROM dossier_entry WHERE video_project_id = (SELECT id FROM video_project WHERE title LIKE 'The station%')", is = "6" },
+    { query = "SELECT state FROM job WHERE kind = 'dossier_research' ORDER BY rowid DESC LIMIT 1", is = "done" },
+]
+within = 90
+evidence = [{ check = "S7.352" }]
+
+[[journey.step]]
+do = "Show the run"
+wheel = { over = { role = "window", at = [0.5, 0.6] }, notches = -60 }
+only_the_picture = "The page rolls"
+evidence = [{ check = "S7.352" }]
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “Costs”"
+type = "Costs"
+until = [{ field = { name = "Search or go to…", role = "edit" }, is = "Costs" }]
+not_in = ["pt-BR"]
+
+[[journey.step]]
+do = "Write “Custos”"
+type = "Custos"
+until = [{ field = { name = "Search or go to…", role = "edit" }, is = "Custos" }]
+only_in = ["pt-BR"]
+
+[[journey.step]]
+do = "Open Costs"
+press = "enter"
+until = [{ hides = { name = "Search or go to…", role = "edit" } }, { shows = { name = "Budgets", role = "tabitem" } }]
+evidence = [{ check = "S7.352", expect = [{ query = "SELECT count(*) FROM cost_record WHERE purpose = 'dossier_research' AND provider = 'gemini'", is = "0" }, { query = "SELECT count(*) FROM cost_record WHERE purpose = 'dossier_research' AND provider = 'claude' AND project_id = (SELECT id FROM video_project WHERE title LIKE 'The station%')", is = "1" }] }]

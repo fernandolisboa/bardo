@@ -103,6 +103,16 @@ press = "enter"
 until = [{ hides = { name = "Search or go to…", role = "edit" } }]
 
 [[journey.step]]
+do = "Open the Media tab"
+click = { name = "Media", role = "button" }
+until = [{ chosen = { name = "Media", role = "button" } }]
+
+[[journey.step]]
+do = "Open the declared imports"
+click = { name = "Declared imports", role = "button" }
+until = [{ shows = { name = "Remove", role = "button" } }]
+
+[[journey.step]]
 do = "Look at the files"
 hover = { name = "Remove", role = "button", nth = 3 }
 only_the_picture = "The page rolls to it where it was not on screen"

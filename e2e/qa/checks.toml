@@ -69,7 +69,7 @@ written = true
 [[ticket]]
 number = 534
 what = "Journeys: research, ideas, dossier and performance"
-written = false
+written = true
 
 [[ticket]]
 number = 535
@@ -3485,7 +3485,7 @@ group = "S7-36"
 text = "For a concept (idea) product, the ad texts never say it can be bought or ordered today."
 place = "Ideas"
 route = "journey"
-ticket = 534
+ticket = 537
 evidence = ["screen"]
 
 [[group]]
@@ -4696,13 +4696,13 @@ group = "S7-62"
 text = "With the plan first and a Claude key saved, a dossier research and a product research run on the key: Costs records them under Claude in dollars, and the plan's usage page shows nothing for the research itself (the writing step after it is on the plan)."
 place = "Dossier, Research, Costs"
 route = "journey"
-ticket = 534
+ticket = 538
 evidence = ["screen", "state"]
 
 [[check]]
 id = "S7.298"
 group = "S7-62"
-text = "With the plan first and no Claude key saved, starting a dossier research or a product research says a Claude key is needed and sends nothing."
+text = "With the plan first and no Claude key saved, starting a dossier research says a Claude key is needed, starting a product research says the keys it needs are missing, and neither sends anything."
 place = "Dossier"
 route = "journey"
 ticket = 534
@@ -5602,7 +5602,7 @@ group = "S7-81"
 text = "Text = OpenAI, OpenAI route on the ChatGPT plan (stand-in sign-in server): suggest ideas and write a script. Both run on the plan: Costs reads *ChatGPT plan: … runs this month, at no charge. At the API's rates they would cost …*."
 place = "Ideas"
 route = "journey"
-ticket = 534
+ticket = 538
 evidence = ["screen", "state"]
 
 [[check]]
@@ -15685,7 +15685,7 @@ group = "S12-91"
 text = "With the plan first and no Claude key saved, Ideas › **Suggest ideas** writes ideas with no console window flashing, and no `claude`, `node` or `cmd` process is left in Task Manager afterwards."
 place = "Ideas"
 route = "journey"
-ticket = 534
+ticket = 538
 evidence = ["screen", "video", "state"]
 
 [[check]]

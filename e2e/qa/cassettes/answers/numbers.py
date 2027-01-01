@@ -73,7 +73,6 @@ LEVELS = {
 ranking("jev-ideas", "JEV ranking of ten ideas, each with its first line", LEVELS)
 ranking("jev-ideas-one-mute", "JEV ranking of ten ideas, the third with no first line", LEVELS, "{ present = false }")
 ranking("jev-ideas-few", "JEV ranking of one or two ideas", LEVELS, "{ present = false }")
-ranking("jev-ideas-slow", "JEV ranking of ten ideas, slowly enough to be looked at", LEVELS, wait=8_000)
 
 # The posts of Space Archives. YouTube's are the showcase's four and the
 # Short a journey renders and posts; the other networks' are the ones
@@ -121,9 +120,6 @@ cassette("youtube-own-channel", "YouTube tells whose channel an account is", NET
 
 cassette("youtube-video-new", "YouTube Analytics has nothing yet of the newest post", NETWORK, step(
     "GET", "youtubeanalytics.googleapis.com", "/v2/reports", f"{PUBLISH}/youtube-analytics/video-empty.http", query='{ filters = "video==e2eArchive3" }'))
-cassette("youtube-video-no-money", "YouTube Analytics refuses the money of a channel that earns none", NETWORK, step(
-    "GET", "youtubeanalytics.googleapis.com", "/v2/reports", f"{PUBLISH}/youtube-analytics/money-forbidden.http",
-    query='{ metrics = { contains = "estimatedRevenue" } }'))
 
 MEDIA = {
     "numbered": ("17900000000000101", "reel", "DXarchive01"),

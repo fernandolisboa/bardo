@@ -44,21 +44,6 @@ body = { "/questions/t0_fit" = { present = true }, "/questions/t2_hook" = { pres
 answer = "e2e/qa/cassettes/answers/numbers/jev-ideas-few.http"
 
 [[cassette]]
-id = "jev-ideas-slow"
-call = "JEV ranking of ten ideas, slowly enough to be looked at"
-origin = "written"
-capture = false
-why_not_captured = "the numbers of a journey: the call itself is captured once"
-
-[[cassette.step]]
-method = "POST"
-host = "api.typesafe.ai"
-path = "/v1/systemone"
-body = { "/questions/t0_fit" = { present = true }, "/questions/t2_hook" = { present = true } }
-answer = "e2e/qa/cassettes/answers/numbers/jev-ideas-slow.http"
-wait_ms = 8000
-
-[[cassette]]
 id = "youtube-posts"
 call = "YouTube public numbers of the showcase's posts: one hides its likes, one its comments"
 origin = "written"
@@ -165,20 +150,6 @@ host = "youtubeanalytics.googleapis.com"
 path = "/v2/reports"
 query = { filters = "video==e2eArchive3" }
 answer = "crates/publish/tests/fixtures/youtube-analytics/video-empty.http"
-
-[[cassette]]
-id = "youtube-video-no-money"
-call = "YouTube Analytics refuses the money of a channel that earns none"
-origin = "written"
-capture = false
-why_not_captured = "a network: the capture run signs in to nobody's account and posts nothing"
-
-[[cassette.step]]
-method = "GET"
-host = "youtubeanalytics.googleapis.com"
-path = "/v2/reports"
-query = { metrics = { contains = "estimatedRevenue" } }
-answer = "crates/publish/tests/fixtures/youtube-analytics/money-forbidden.http"
 
 [[cassette]]
 id = "instagram-listing"

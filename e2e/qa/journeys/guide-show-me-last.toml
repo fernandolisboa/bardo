@@ -1,0 +1,317 @@
+about = "The Guide's Show me: the tour each page starts, the last third of the pages"
+seed = "showcase"
+prepare = [
+    ["save-keys"],
+    ["change", "UPDATE user_profile SET offer_screen_tours = 0"],
+    ["change", "DELETE FROM budget; DELETE FROM project_budget; DELETE FROM project_key; UPDATE video_project SET spend_cap_micros = 900000000, spend_cap_kind = 'own'"],
+    ["render", "youtube"],
+]
+every_look = false
+window = { width = 1260, height = 780 }
+
+[[journey]]
+id = "show-me-last"
+about = "Presses Show me on each page of the Guide that has a tour"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for “The probe that never came back”"
+type = "the probe that"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "the probe that" },
+    { shows = { name = "The probe that never came back", role = "text" } },
+]
+
+[[journey.step]]
+do = "Open it"
+press = "enter"
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Open the Guide"
+press = "f1"
+until = [{ shows = { name = "Search or ask", role = "edit" } }]
+
+[[journey.step]]
+do = "Open “Products”"
+click = { name = "Products", role = "listitem" }
+until = [{ chosen = { name = "Products", role = "listitem" } }]
+
+[[journey.step]]
+do = "Press Show me"
+click = { name = "Show me", role = "button" }
+until = [{ shows = { name = "Next", pt = "Próximo", role = "button" } }]
+within = 20
+evidence = [{ check = "S12.59" }]
+
+[[journey.step]]
+do = "Go back to the page from the tour"
+click = { name = "Learn more", role = "button" }
+until = [
+    { hides = { name = "Next", pt = "Próximo", role = "button" } },
+    { shows = { name = "Search or ask", role = "edit" } },
+]
+
+[[journey.step]]
+do = "Open “A project's own keys”"
+click = { name = "A project's own keys", role = "listitem" }
+until = [{ chosen = { name = "A project's own keys", role = "listitem" } }]
+
+[[journey.step]]
+do = "Press Show me"
+click = { name = "Show me", role = "button" }
+until = [{ shows = { name = "Next", pt = "Próximo", role = "button" } }]
+within = 20
+evidence = [{ check = "S12.59" }]
+
+[[journey.step]]
+do = "Go back to the page from the tour"
+click = { name = "Learn more", role = "button" }
+until = [
+    { hides = { name = "Next", pt = "Próximo", role = "button" } },
+    { shows = { name = "Search or ask", role = "edit" } },
+]
+
+[[journey.step]]
+do = "Open “Videos and stages”"
+click = { name = "Videos and stages", role = "listitem" }
+until = [{ chosen = { name = "Videos and stages", role = "listitem" } }]
+
+[[journey.step]]
+do = "Press Show me"
+click = { name = "Show me", role = "button" }
+until = [{ shows = { name = "Next", pt = "Próximo", role = "button" } }]
+within = 20
+evidence = [{ check = "S12.59" }]
+
+[[journey.step]]
+do = "Go back to the page from the tour"
+click = { name = "Learn more", role = "button" }
+until = [
+    { hides = { name = "Next", pt = "Próximo", role = "button" } },
+    { shows = { name = "Search or ask", role = "edit" } },
+]
+
+[[journey.step]]
+do = "Open “Review and render”"
+click = { name = "Review and render", role = "listitem" }
+until = [{ chosen = { name = "Review and render", role = "listitem" } }]
+
+[[journey.step]]
+do = "Press Show me"
+click = { name = "Show me", role = "button" }
+until = [{ shows = { name = "Next", pt = "Próximo", role = "button" } }]
+within = 20
+evidence = [{ check = "S12.59" }]
+
+[[journey.step]]
+do = "Go back to the page from the tour"
+click = { name = "Learn more", role = "button" }
+until = [
+    { hides = { name = "Next", pt = "Próximo", role = "button" } },
+    { shows = { name = "Search or ask", role = "edit" } },
+]
+
+[[journey.step]]
+do = "Open “Scenes and images”"
+click = { name = "Scenes and images", role = "listitem" }
+until = [{ chosen = { name = "Scenes and images", role = "listitem" } }]
+
+[[journey.step]]
+do = "Press Show me"
+click = { name = "Show me", role = "button" }
+until = [{ shows = { name = "Next", pt = "Próximo", role = "button" } }]
+within = 20
+evidence = [{ check = "S12.59" }]
+
+[[journey.step]]
+do = "Go back to the page from the tour"
+click = { name = "Learn more", role = "button" }
+until = [
+    { hides = { name = "Next", pt = "Próximo", role = "button" } },
+    { shows = { name = "Search or ask", role = "edit" } },
+]
+
+[[journey.step]]
+do = "Open “Script”"
+click = { name = "Script", role = "listitem" }
+until = [{ chosen = { name = "Script", role = "listitem" } }]
+
+[[journey.step]]
+do = "Press Show me"
+click = { name = "Show me", role = "button" }
+until = [{ shows = { name = "Next", pt = "Próximo", role = "button" } }]
+within = 20
+evidence = [{ check = "S12.59" }]
+
+[[journey.step]]
+do = "Go back to the page from the tour"
+click = { name = "Learn more", role = "button" }
+until = [
+    { hides = { name = "Next", pt = "Próximo", role = "button" } },
+    { shows = { name = "Search or ask", role = "edit" } },
+]
+
+[[journey.step]]
+do = "Open “Settings”"
+click = { name = "Settings", role = "listitem" }
+until = [{ chosen = { name = "Settings", role = "listitem" } }]
+
+[[journey.step]]
+do = "Press Show me"
+click = { name = "Show me", role = "button" }
+until = [{ shows = { name = "Next", pt = "Próximo", role = "button" } }]
+within = 20
+evidence = [{ check = "S12.59" }]
+
+[[journey.step]]
+do = "Go back to the page from the tour"
+click = { name = "Learn more", role = "button" }
+until = [
+    { hides = { name = "Next", pt = "Próximo", role = "button" } },
+    { shows = { name = "Search or ask", role = "edit" } },
+]
+
+[[journey.step]]
+do = "Open “Storage”"
+click = { name = "Storage", role = "listitem" }
+until = [{ chosen = { name = "Storage", role = "listitem" } }]
+
+[[journey.step]]
+do = "Press Show me"
+click = { name = "Show me", role = "button" }
+until = [{ shows = { name = "Next", pt = "Próximo", role = "button" } }]
+within = 20
+evidence = [{ check = "S12.59" }]
+
+[[journey.step]]
+do = "Go back to the page from the tour"
+click = { name = "Learn more", role = "button" }
+until = [
+    { hides = { name = "Next", pt = "Próximo", role = "button" } },
+    { shows = { name = "Search or ask", role = "edit" } },
+]
+
+[[journey.step]]
+do = "Open “Styles”"
+click = { name = "Styles", role = "listitem" }
+until = [{ chosen = { name = "Styles", role = "listitem" } }]
+
+[[journey.step]]
+do = "Press Show me"
+click = { name = "Show me", role = "button" }
+until = [{ shows = { name = "Next", pt = "Próximo", role = "button" } }]
+within = 20
+evidence = [{ check = "S12.59" }]
+
+[[journey.step]]
+do = "Go back to the page from the tour"
+click = { name = "Learn more", role = "button" }
+until = [
+    { hides = { name = "Next", pt = "Próximo", role = "button" } },
+    { shows = { name = "Search or ask", role = "edit" } },
+]
+
+[[journey.step]]
+do = "Open “Templates”"
+click = { name = "Templates", role = "listitem", pt = "Modelos de prompt" }
+until = [{ chosen = { name = "Templates", role = "listitem", pt = "Modelos de prompt" } }]
+
+[[journey.step]]
+do = "Press Show me"
+click = { name = "Show me", role = "button" }
+until = [{ shows = { name = "Next", pt = "Próximo", role = "button" } }]
+within = 20
+evidence = [{ check = "S12.59" }]
+
+[[journey.step]]
+do = "Go back to the page from the tour"
+click = { name = "Learn more", role = "button" }
+until = [
+    { hides = { name = "Next", pt = "Próximo", role = "button" } },
+    { shows = { name = "Search or ask", role = "edit" } },
+]
+
+[[journey.step]]
+do = "Open “Ideas and ranking”"
+click = { name = "Ideas and ranking", role = "listitem" }
+until = [{ chosen = { name = "Ideas and ranking", role = "listitem" } }]
+
+[[journey.step]]
+do = "Press Show me"
+click = { name = "Show me", role = "button" }
+until = [{ shows = { name = "Next", pt = "Próximo", role = "button" } }]
+within = 20
+evidence = [{ check = "S12.59" }]
+
+[[journey.step]]
+do = "Go back to the page from the tour"
+click = { name = "Learn more", role = "button" }
+until = [
+    { hides = { name = "Next", pt = "Próximo", role = "button" } },
+    { shows = { name = "Search or ask", role = "edit" } },
+]
+
+[[journey.step]]
+do = "Open “Uploading and scheduling”"
+click = { name = "Uploading and scheduling", role = "listitem" }
+until = [{ chosen = { name = "Uploading and scheduling", role = "listitem" } }]
+
+[[journey.step]]
+do = "Press Show me"
+click = { name = "Show me", role = "button" }
+until = [{ shows = { name = "Next", pt = "Próximo", role = "button" } }]
+within = 20
+evidence = [{ check = "S12.59" }]
+
+[[journey.step]]
+do = "Go back to the page from the tour"
+click = { name = "Learn more", role = "button" }
+until = [
+    { hides = { name = "Next", pt = "Próximo", role = "button" } },
+    { shows = { name = "Search or ask", role = "edit" } },
+]
+
+[[journey.step]]
+do = "Open “What Bardo is”"
+click = { name = "What Bardo is", role = "listitem" }
+until = [{ chosen = { name = "What Bardo is", role = "listitem" } }]
+
+[[journey.step]]
+do = "Press Show me"
+click = { name = "Show me", role = "button" }
+until = [{ shows = { name = "Next", pt = "Próximo", role = "button" } }]
+within = 20
+evidence = [{ check = "S12.59" }]
+
+[[journey.step]]
+do = "Go back to the page from the tour"
+click = { name = "Learn more", role = "button" }
+until = [
+    { hides = { name = "Next", pt = "Próximo", role = "button" } },
+    { shows = { name = "Search or ask", role = "edit" } },
+]
+
+[[journey.step]]
+do = "Open “World: characters, places and objects”"
+click = { name = "World: characters, places and objects", role = "listitem" }
+until = [{ chosen = { name = "World: characters, places and objects", role = "listitem" } }]
+
+[[journey.step]]
+do = "Press Show me"
+click = { name = "Show me", role = "button" }
+until = [{ shows = { name = "Next", pt = "Próximo", role = "button" } }]
+within = 20
+evidence = [{ check = "S12.59" }]
+
+[[journey.step]]
+do = "Go back to the page from the tour"
+click = { name = "Learn more", role = "button" }
+until = [
+    { hides = { name = "Next", pt = "Próximo", role = "button" } },
+    { shows = { name = "Search or ask", role = "edit" } },
+]
