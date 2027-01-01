@@ -296,7 +296,7 @@ sealed class Player(Run run, Stage stage, string evidenceTo, string harnessTo)
         var (up, untouched) = (spot.Y < top, Pixels());
         // What does not move any further is in sight: at its list's end, or
         // no part of one.
-        for (var rolls = 0; rolls < 60 && !Clear() && spot.Y < top == up; rolls++)
+        for (var rolls = 0; rolls < 150 && !Clear() && spot.Y < top == up; rolls++)
         {
             var notches = (up ? 1 : -1) * (rolls == 0 ? 1 : 2);
             Hand.Wheel(over, notches);

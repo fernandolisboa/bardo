@@ -524,7 +524,7 @@ class Player:
         self.point(min(max(x, 4), width - 4), middle)
         time.sleep(0.1)
         up, still = y < top, 0
-        for roll in range(60):
+        for roll in range(150):
             self.x("click", "--repeat", 1 if roll == 0 else 2, 4 if up else 5)
             time.sleep(0.15)
             self.jog()
