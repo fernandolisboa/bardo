@@ -1,0 +1,105 @@
+about = "What planning again would take, in every look"
+seed = "showcase"
+window = { width = 1260, height = 1000 }
+prepare = [["save-keys"], ["put", "figures-narrated", "no-caps"]]
+cassettes = ["bardo-release-none", "scenes-plan-composed", "gemini-pictures-nano-banana-3:2"]
+minutes = 20
+
+[[journey]]
+id = "plan-again-look"
+about = "Edits a composed scene and plans again, without images and then with them"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for the video"
+type = "the station that"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "the station that" },
+    { shows = { name = "The station that fell on Australia", role = "text" } },
+    { hides = { name = "World", role = "text" } },
+]
+
+[[journey.step]]
+do = "Open it"
+press = "enter"
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Plan the scenes"
+within = 60
+click = { starts = "Plan scenes · about", pt = "Planejar cenas · cerca de", role = "button" }
+until = [
+    { query = "SELECT COUNT(*) FROM scene s JOIN scene_plan p ON p.id = s.plan_id JOIN video_project v ON v.id = p.project_id WHERE v.title LIKE 'The station%' AND s.composed_file IS NOT NULL", is = "3" },
+    { query = "SELECT COUNT(*) FROM job WHERE state IN ('queued', 'running')", is = "0" },
+]
+
+[[journey.step]]
+do = "Pick scene 1"
+click = { starts = "1 · Voyager", pt = "1 · Voyager", role = "listitem" }
+not_in = ["caderno"]
+until = [{ chosen = { starts = "1 · Voyager", pt = "1 · Voyager", role = "listitem" } }]
+
+[[journey.step]]
+do = "Open scene 1"
+click = { starts = "1 · Voyager", pt = "1 · Voyager", role = "listitem" }
+only_in = ["caderno"]
+until = [{ hides = { starts = "1 · Voyager", pt = "1 · Voyager", role = "listitem" } }]
+
+[[journey.step]]
+do = "Type “Lift-off”"
+fill = { field = { name = "Title", pt = "Título", role = "edit" }, text = "Lift-off" }
+until = [
+    { field = { name = "Title", pt = "Título", role = "edit" }, is = "Lift-off" },
+    { shows = { name = "Scenes · not saved", pt = "Cenas · não salvo", role = "tabitem" } },
+]
+
+[[journey.step]]
+do = "Save it"
+within = 30
+click = { name = "Save", pt = "Salvar", role = "button" }
+until = [
+    { query = "SELECT s.composition FROM scene s JOIN scene_plan p ON p.id = s.plan_id JOIN video_project v ON v.id = p.project_id WHERE v.title LIKE 'The station%' AND s.position = 0", holds = "Lift-off" },
+    { query = "SELECT COUNT(*) FROM job WHERE state IN ('queued', 'running')", is = "0" },
+]
+
+[[journey.step]]
+do = "Put the panel away"
+click = { name = "Close the details", pt = "Fechar os detalhes", role = "button" }
+only_in = ["narrow"]
+until = [{ hides = { name = "Close the details", pt = "Fechar os detalhes", role = "button" } }]
+
+[[journey.step]]
+do = "Plan again"
+click = { starts = "Plan again · ", pt = "Planejar de novo · ", role = "button" }
+until = [
+    { shows = { starts = "Plan again and replace the scenes · about", pt = "Planejar de novo e substituir as cenas · cerca de", role = "button" } },
+]
+evidence = [{ check = "Q474.03", look = true }]
+
+[[journey.step]]
+do = "Keep these scenes"
+click = { name = "Keep these scenes", pt = "Manter estas cenas", role = "button" }
+until = [
+    { hides = { starts = "Plan again and replace the scenes · about", pt = "Planejar de novo e substituir as cenas · cerca de", role = "button" } },
+]
+
+[[journey.step]]
+do = "Draw the two images"
+within = 40
+click = { starts = "Generate 2 images", pt = "Gerar 2 imagens", role = "button" }
+until = [
+    { query = "SELECT COUNT(*) FROM scene s JOIN scene_plan p ON p.id = s.plan_id JOIN video_project v ON v.id = p.project_id WHERE v.title LIKE 'The station%' AND s.image_file IS NOT NULL", is = "2" },
+    { query = "SELECT COUNT(*) FROM job WHERE state IN ('queued', 'running')", is = "0" },
+]
+
+[[journey.step]]
+do = "Plan again"
+click = { starts = "Plan again · ", pt = "Planejar de novo · ", role = "button" }
+until = [
+    { shows = { starts = "Plan again and discard the files · about", pt = "Planejar de novo e descartar os arquivos · cerca de", role = "button" } },
+]
+evidence = [{ check = "Q474.03", look = true }]

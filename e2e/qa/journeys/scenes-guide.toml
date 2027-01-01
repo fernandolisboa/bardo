@@ -67,7 +67,7 @@ click = { name = "Scenes and images › Adjusting with AI", pt = "Cenas e imagen
 [[journey.step]]
 do = "Read it once the page has come to rest"
 only_the_picture = "the section is at the top of the page"
-hover = { name = "Search or ask", role = "edit" }
+hover = { name = "Videos", pt = "Vídeos", role = "tabitem" }
 evidence = [{ check = "S12.321", look = true }]
 
 [[journey.step]]
@@ -96,7 +96,7 @@ click = { name = "Scenes and images › Objects that come back", pt = "Cenas e i
 [[journey.step]]
 do = "Read it once the page has come to rest"
 only_the_picture = "the section is at the top of the page"
-hover = { name = "Search or ask", role = "edit" }
+hover = { name = "Videos", pt = "Vídeos", role = "tabitem" }
 evidence = [{ check = "S12.282", look = true }]
 
 [[journey.step]]
@@ -125,5 +125,108 @@ click = { name = "Scenes and images › Three-view sheet", pt = "Cenas e imagens
 [[journey.step]]
 do = "Read it once the page has come to rest"
 only_the_picture = "the section is at the top of the page"
-hover = { name = "Search or ask", role = "edit" }
+hover = { name = "Videos", pt = "Vídeos", role = "tabitem" }
 evidence = [{ check = "S12.977", look = true }]
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for the video"
+type = "the probe that"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "the probe that" },
+    { shows = { name = "The probe that never came back", role = "text" } },
+    { hides = { name = "World", role = "text" } },
+]
+
+[[journey.step]]
+do = "Open it"
+press = "enter"
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Open Scenes"
+click = { starts = "Scenes · ", pt = "Cenas · ", role = "tabitem" }
+until = [{ chosen = { starts = "Scenes · ", pt = "Cenas · ", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Start the tour"
+press = "shift+f1"
+until = [{ shows = { name = "Next", pt = "Próximo", role = "button" } }]
+
+[[journey.step]]
+do = "Go on to “Plan and draw”"
+only_the_picture = "where the card stands is a picture"
+press = "right"
+
+[[journey.step]]
+do = "Go on to “The scenes”"
+only_the_picture = "where the card stands is a picture"
+press = "right"
+
+[[journey.step]]
+do = "Go on to “A scene”"
+only_the_picture = "where the card stands is a picture"
+press = "right"
+evidence = [{ check = "Q840.01", look = true }]
+
+[[journey.step]]
+do = "Read on with the down key"
+only_the_picture = "the text rolls, where it does not fit"
+press = "down"
+
+[[journey.step]]
+do = "Read on with the down key"
+only_the_picture = "the text rolls, where it does not fit"
+press = "down"
+
+[[journey.step]]
+do = "Read on with the down key"
+only_the_picture = "the text rolls, where it does not fit"
+press = "down"
+
+[[journey.step]]
+do = "Read on with the down key"
+only_the_picture = "the text rolls, where it does not fit"
+press = "down"
+evidence = [{ check = "Q840.01", look = true }]
+
+[[journey.step]]
+do = "Go on to “Draw again or adjust with AI”"
+only_the_picture = "where the card stands is a picture"
+press = "right"
+
+[[journey.step]]
+do = "Go on to “A composed or custom scene”"
+only_the_picture = "where the card stands is a picture"
+press = "right"
+evidence = [{ check = "Q840.01", look = true }]
+
+[[journey.step]]
+do = "Read on with the down key"
+only_the_picture = "the text rolls, where it does not fit"
+press = "down"
+
+[[journey.step]]
+do = "Read on with the down key"
+only_the_picture = "the text rolls, where it does not fit"
+press = "down"
+
+[[journey.step]]
+do = "Read on with the down key"
+only_the_picture = "the text rolls, where it does not fit"
+press = "down"
+
+[[journey.step]]
+do = "Read on with the down key"
+only_the_picture = "the text rolls, where it does not fit"
+press = "down"
+evidence = [{ check = "Q840.01", look = true }]
+
+[[journey.step]]
+do = "Leave it"
+press = "escape"
+until = [{ hides = { name = "Skip tour", pt = "Pular tour", role = "button" } }]

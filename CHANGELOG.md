@@ -349,6 +349,9 @@ with the same issue numbers; `cargo test -p xtask` checks that the two match.
 - **The amount of *Plan again* is no longer cut in a narrow window**
   (#535): with the scenes out of date and pictures missing, *Generate
   images* beside it folds to its icon and its amount.
+- **A version says *Check the cues* only where a cue moved to another
+  word** (#535): a version in the same language marked every composed scene,
+  also those said with the same words.
 - **A question about a paid step shows with its buttons** (#535): asked
   from an open notice of Scenes or Clips, as by *Draw them again* over
   the video's cap, it had no room under the notices, and *Continue

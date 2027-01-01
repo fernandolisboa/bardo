@@ -1,0 +1,9 @@
+about = "The two long steps of the tour of Scenes in a small window, in every look"
+seed = "showcase"
+window = { width = 640, height = 600 }
+prepare = [["save-keys"], ["put", "no-caps"]]
+minutes = 20
+
+[[journey]]
+id = "tour-small"
+about = "Reads the long steps to their end, and the card of the keyboard shortcuts"

@@ -1,9 +1,9 @@
 about = "Amounts of money typed with a comma and with a point"
 seed = "showcase"
 window = { width = 1260, height = 1000 }
-prepare = [["save-keys"], ["put", "scenes-table", "no-caps"]]
+prepare = [["save-keys"], ["put", "scenes-table"]]
 every_look = false
-minutes = 25
+minutes = 30
 
 [[journey]]
 id = "amounts-video-en"
@@ -33,6 +33,13 @@ until = [{ shows = { name = "Cap", pt = "Teto", role = "edit" } }]
 do = "Look at the cap"
 only_the_picture = "it comes into view"
 hover = { name = "Cap", pt = "Teto", role = "edit" }
+evidence = [{ check = "Q782.02", expect = [{ field = { name = "Cap", pt = "Teto", role = "edit" }, is = "5.00" }] }]
+
+[[journey.step]]
+do = "Save it as it was filled"
+only_the_picture = "nothing else changes"
+click = { name = "Save", pt = "Salvar", role = "button" }
+evidence = [{ check = "Q782.02", expect = [{ query = "SELECT spend_cap_kind FROM video_project WHERE title LIKE 'The probe%'", is = "default" }] }]
 
 [[journey.step]]
 do = "Type 7,50"
@@ -110,6 +117,111 @@ do = "Look at the cap it kept"
 only_the_picture = "it comes into view"
 hover = { name = "Save", pt = "Salvar", role = "button" }
 evidence = [{ check = "Q782.02", expect = [{ field = { name = "Cap", pt = "Teto", role = "edit" }, is = "7.50" }] }]
+
+[[journey.step]]
+do = "Close them"
+press = "escape"
+until = [{ hides = { name = "Cap", pt = "Teto", role = "edit" } }]
+
+[[journey.step]]
+do = "Open Capture"
+click = { starts = "Capture · ", pt = "Capture · ", role = "tabitem" }
+until = [{ chosen = { starts = "Capture · ", pt = "Capture · ", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Change the cap of its performed takes"
+click = { name = "Change cap", pt = "Mudar teto", role = "button" }
+until = [{ shows = { name = "Cap per video (US$)", pt = "Teto por vídeo (US$)", role = "edit" } }]
+
+[[journey.step]]
+do = "Look at what it fills"
+only_the_picture = "it comes into view"
+hover = { name = "Cap per video (US$)", pt = "Teto por vídeo (US$)", role = "edit" }
+evidence = [{ check = "Q782.02", expect = [{ field = { name = "Cap per video (US$)", pt = "Teto por vídeo (US$)", role = "edit" }, is = "10.00" }] }]
+
+[[journey.step]]
+do = "Type 7,50"
+fill = { field = { name = "Cap per video (US$)", pt = "Teto por vídeo (US$)", role = "edit" }, text = "7,50" }
+until = [{ field = { name = "Cap per video (US$)", pt = "Teto por vídeo (US$)", role = "edit" }, is = "7,50" }]
+
+[[journey.step]]
+do = "Save it"
+click = { name = "Save cap", pt = "Salvar teto", role = "button" }
+until = [
+    { query = "SELECT take_cap_micros FROM video_project WHERE title LIKE 'The probe%'", is = "7500000" },
+    { hides = { name = "Cap per video (US$)", pt = "Teto por vídeo (US$)", role = "edit" } },
+]
+evidence = [{ check = "Q782.03", expect = [{ query = "SELECT take_cap_micros FROM video_project WHERE title LIKE 'The probe%'", is = "7500000" }] }]
+
+[[journey.step]]
+do = "Open it again"
+click = { name = "Change cap", pt = "Mudar teto", role = "button" }
+until = [{ shows = { name = "Cap per video (US$)", pt = "Teto por vídeo (US$)", role = "edit" } }]
+
+[[journey.step]]
+do = "Look at the amount it fills"
+only_the_picture = "the field is a picture"
+hover = { name = "Cap per video (US$)", pt = "Teto por vídeo (US$)", role = "edit" }
+evidence = [{ check = "Q782.02", expect = [{ field = { name = "Cap per video (US$)", pt = "Teto por vídeo (US$)", role = "edit" }, is = "7.50" }] }]
+
+[[journey.step]]
+do = "Type 1.000"
+fill = { field = { name = "Cap per video (US$)", pt = "Teto por vídeo (US$)", role = "edit" }, text = "1.000" }
+until = [{ field = { name = "Cap per video (US$)", pt = "Teto por vídeo (US$)", role = "edit" }, is = "1.000" }]
+
+[[journey.step]]
+do = "Try to save it"
+only_the_picture = "what is wrong shows under it"
+click = { name = "Save cap", pt = "Salvar teto", role = "button" }
+evidence = [
+    { check = "Q782.03", expect = [{ query = "SELECT take_cap_micros FROM video_project WHERE title LIKE 'The probe%'", is = "7500000" }, { field = { name = "Cap per video (US$)", pt = "Teto por vídeo (US$)", role = "edit" }, is = "1.000" }] },
+]
+
+[[journey.step]]
+do = "Type 1000"
+fill = { field = { name = "Cap per video (US$)", pt = "Teto por vídeo (US$)", role = "edit" }, text = "1000" }
+until = [{ field = { name = "Cap per video (US$)", pt = "Teto por vídeo (US$)", role = "edit" }, is = "1000" }]
+
+[[journey.step]]
+do = "Save it"
+click = { name = "Save cap", pt = "Salvar teto", role = "button" }
+until = [
+    { query = "SELECT take_cap_micros FROM video_project WHERE title LIKE 'The probe%'", is = "1000000000" },
+    { hides = { name = "Cap per video (US$)", pt = "Teto por vídeo (US$)", role = "edit" } },
+]
+evidence = [{ check = "Q782.03", expect = [{ query = "SELECT take_cap_micros FROM video_project WHERE title LIKE 'The probe%'", is = "1000000000" }] }]
+
+[[journey.step]]
+do = "Open it again"
+click = { name = "Change cap", pt = "Mudar teto", role = "button" }
+until = [{ shows = { name = "Cap per video (US$)", pt = "Teto por vídeo (US$)", role = "edit" } }]
+
+[[journey.step]]
+do = "Type 1,000"
+fill = { field = { name = "Cap per video (US$)", pt = "Teto por vídeo (US$)", role = "edit" }, text = "1,000" }
+until = [{ field = { name = "Cap per video (US$)", pt = "Teto por vídeo (US$)", role = "edit" }, is = "1,000" }]
+
+[[journey.step]]
+do = "Try to save it"
+only_the_picture = "what is wrong shows under it"
+click = { name = "Save cap", pt = "Salvar teto", role = "button" }
+evidence = [
+    { check = "Q782.03", expect = [{ query = "SELECT take_cap_micros FROM video_project WHERE title LIKE 'The probe%'", is = "1000000000" }, { field = { name = "Cap per video (US$)", pt = "Teto por vídeo (US$)", role = "edit" }, is = "1,000" }] },
+]
+
+[[journey.step]]
+do = "Type 7.50"
+fill = { field = { name = "Cap per video (US$)", pt = "Teto por vídeo (US$)", role = "edit" }, text = "7.50" }
+until = [{ field = { name = "Cap per video (US$)", pt = "Teto por vídeo (US$)", role = "edit" }, is = "7.50" }]
+
+[[journey.step]]
+do = "Save it"
+click = { name = "Save cap", pt = "Salvar teto", role = "button" }
+until = [
+    { query = "SELECT take_cap_micros FROM video_project WHERE title LIKE 'The probe%'", is = "7500000" },
+    { hides = { name = "Cap per video (US$)", pt = "Teto por vídeo (US$)", role = "edit" } },
+]
+evidence = [{ check = "Q782.03", expect = [{ query = "SELECT take_cap_micros FROM video_project WHERE title LIKE 'The probe%'", is = "7500000" }] }]
 
 [[journey]]
 id = "amounts-costs-en"
@@ -461,6 +573,7 @@ until = [{ shows = { name = "Teto", role = "edit" } }]
 do = "Look at the cap"
 only_the_picture = "it comes into view"
 hover = { name = "Teto", role = "edit" }
+evidence = [{ check = "Q782.02", expect = [{ field = { name = "Teto", role = "edit" }, is = "7,50" }] }]
 
 [[journey.step]]
 do = "Type 8,50"
@@ -538,6 +651,111 @@ do = "Look at the cap it kept"
 only_the_picture = "it comes into view"
 hover = { name = "Salvar", role = "button" }
 evidence = [{ check = "Q782.02", expect = [{ field = { name = "Teto", role = "edit" }, is = "8,50" }] }]
+
+[[journey.step]]
+do = "Close them"
+press = "escape"
+until = [{ hides = { name = "Teto", role = "edit" } }]
+
+[[journey.step]]
+do = "Open Capture"
+click = { starts = "Captura · ", pt = "Captura · ", role = "tabitem" }
+until = [{ chosen = { starts = "Captura · ", pt = "Captura · ", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Change the cap of its performed takes"
+click = { name = "Mudar teto", role = "button" }
+until = [{ shows = { name = "Teto por vídeo (US$)", role = "edit" } }]
+
+[[journey.step]]
+do = "Look at what it fills"
+only_the_picture = "it comes into view"
+hover = { name = "Teto por vídeo (US$)", role = "edit" }
+evidence = [{ check = "Q782.02", expect = [{ field = { name = "Teto por vídeo (US$)", role = "edit" }, is = "7,50" }] }]
+
+[[journey.step]]
+do = "Type 8,50"
+fill = { field = { name = "Teto por vídeo (US$)", role = "edit" }, text = "8,50" }
+until = [{ field = { name = "Teto por vídeo (US$)", role = "edit" }, is = "8,50" }]
+
+[[journey.step]]
+do = "Save it"
+click = { name = "Salvar teto", role = "button" }
+until = [
+    { query = "SELECT take_cap_micros FROM video_project WHERE title LIKE 'The probe%'", is = "8500000" },
+    { hides = { name = "Teto por vídeo (US$)", role = "edit" } },
+]
+evidence = [{ check = "Q782.03", expect = [{ query = "SELECT take_cap_micros FROM video_project WHERE title LIKE 'The probe%'", is = "8500000" }] }]
+
+[[journey.step]]
+do = "Open it again"
+click = { name = "Mudar teto", role = "button" }
+until = [{ shows = { name = "Teto por vídeo (US$)", role = "edit" } }]
+
+[[journey.step]]
+do = "Look at the amount it fills"
+only_the_picture = "the field is a picture"
+hover = { name = "Teto por vídeo (US$)", role = "edit" }
+evidence = [{ check = "Q782.02", expect = [{ field = { name = "Teto por vídeo (US$)", role = "edit" }, is = "8,50" }] }]
+
+[[journey.step]]
+do = "Type 1.000"
+fill = { field = { name = "Teto por vídeo (US$)", role = "edit" }, text = "1.000" }
+until = [{ field = { name = "Teto por vídeo (US$)", role = "edit" }, is = "1.000" }]
+
+[[journey.step]]
+do = "Try to save it"
+only_the_picture = "what is wrong shows under it"
+click = { name = "Salvar teto", role = "button" }
+evidence = [
+    { check = "Q782.03", expect = [{ query = "SELECT take_cap_micros FROM video_project WHERE title LIKE 'The probe%'", is = "8500000" }, { field = { name = "Teto por vídeo (US$)", role = "edit" }, is = "1.000" }] },
+]
+
+[[journey.step]]
+do = "Type 1000"
+fill = { field = { name = "Teto por vídeo (US$)", role = "edit" }, text = "1000" }
+until = [{ field = { name = "Teto por vídeo (US$)", role = "edit" }, is = "1000" }]
+
+[[journey.step]]
+do = "Save it"
+click = { name = "Salvar teto", role = "button" }
+until = [
+    { query = "SELECT take_cap_micros FROM video_project WHERE title LIKE 'The probe%'", is = "1000000000" },
+    { hides = { name = "Teto por vídeo (US$)", role = "edit" } },
+]
+evidence = [{ check = "Q782.03", expect = [{ query = "SELECT take_cap_micros FROM video_project WHERE title LIKE 'The probe%'", is = "1000000000" }] }]
+
+[[journey.step]]
+do = "Open it again"
+click = { name = "Mudar teto", role = "button" }
+until = [{ shows = { name = "Teto por vídeo (US$)", role = "edit" } }]
+
+[[journey.step]]
+do = "Type 1,000"
+fill = { field = { name = "Teto por vídeo (US$)", role = "edit" }, text = "1,000" }
+until = [{ field = { name = "Teto por vídeo (US$)", role = "edit" }, is = "1,000" }]
+
+[[journey.step]]
+do = "Try to save it"
+only_the_picture = "what is wrong shows under it"
+click = { name = "Salvar teto", role = "button" }
+evidence = [
+    { check = "Q782.03", expect = [{ query = "SELECT take_cap_micros FROM video_project WHERE title LIKE 'The probe%'", is = "1000000000" }, { field = { name = "Teto por vídeo (US$)", role = "edit" }, is = "1,000" }] },
+]
+
+[[journey.step]]
+do = "Type 8.50"
+fill = { field = { name = "Teto por vídeo (US$)", role = "edit" }, text = "8.50" }
+until = [{ field = { name = "Teto por vídeo (US$)", role = "edit" }, is = "8.50" }]
+
+[[journey.step]]
+do = "Save it"
+click = { name = "Salvar teto", role = "button" }
+until = [
+    { query = "SELECT take_cap_micros FROM video_project WHERE title LIKE 'The probe%'", is = "8500000" },
+    { hides = { name = "Teto por vídeo (US$)", role = "edit" } },
+]
+evidence = [{ check = "Q782.03", expect = [{ query = "SELECT take_cap_micros FROM video_project WHERE title LIKE 'The probe%'", is = "8500000" }] }]
 
 [[journey]]
 id = "amounts-costs-pt"
@@ -843,3 +1061,81 @@ until = [
     { hides = { name = "Orçamento mensal desta chave", role = "edit" } },
 ]
 evidence = [{ check = "Q782.03", expect = [{ query = "SELECT monthly_micros FROM project_budget", is = "8500000" }] }]
+
+[[journey.step]]
+do = "Open Settings"
+click = { name = "Settings", role = "tabitem", nth = 1 }
+until = [{ chosen = { name = "Settings", role = "tabitem", nth = 1 } }]
+
+[[journey.step]]
+do = "Open Who does the work"
+click = { name = "Who does the work", role = "listitem" }
+until = [{ chosen = { name = "Who does the work", role = "listitem" } }]
+
+[[journey.step]]
+do = "Make the window 1260 wide"
+only_the_picture = "the page takes the new width"
+resize = [1260, 1000]
+
+[[journey.step]]
+do = "Look at who checks"
+only_the_picture = "it comes into view"
+hover = { name = "Who checks pictures and clips", role = "group" }
+evidence = [{ check = "Q791.09" }]
+
+[[journey.step]]
+do = "Make the window 640 wide"
+only_the_picture = "the page takes the new width"
+resize = [640, 600]
+
+[[journey.step]]
+do = "Look at who checks"
+only_the_picture = "it comes into view"
+hover = { name = "Who checks pictures and clips", role = "group" }
+evidence = [{ check = "Q791.09" }]
+
+[[journey]]
+id = "who-checks-pt"
+about = "Reads the choice in Portuguese"
+
+[[journey.step]]
+do = "Open Settings"
+click = { name = "Settings", role = "tabitem", nth = 1 }
+until = [{ chosen = { name = "Settings", role = "tabitem", nth = 1 } }]
+
+[[journey.step]]
+do = "Open Language and help"
+click = { name = "Language and help", role = "listitem" }
+until = [{ chosen = { name = "Language and help", role = "listitem" } }]
+
+[[journey.step]]
+do = "Pick Português (Brasil)"
+click = { name = "Português (Brasil)", role = "button" }
+until = [{ hides = { name = "Overview", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open the other place"
+click = { name = "Quem faz o trabalho", role = "listitem" }
+until = [{ chosen = { name = "Quem faz o trabalho", role = "listitem" } }]
+
+[[journey.step]]
+do = "Make the window 1260 wide"
+only_the_picture = "the page takes the new width"
+resize = [1260, 1000]
+
+[[journey.step]]
+do = "Look at who checks"
+only_the_picture = "it comes into view"
+hover = { name = "Quem confere imagens e clipes", role = "group" }
+evidence = [{ check = "Q791.09" }]
+
+[[journey.step]]
+do = "Make the window 640 wide"
+only_the_picture = "the page takes the new width"
+resize = [640, 600]
+
+[[journey.step]]
+do = "Look at who checks"
+only_the_picture = "it comes into view"
+hover = { name = "Quem confere imagens e clipes", role = "group" }
+evidence = [{ check = "Q791.09" }]

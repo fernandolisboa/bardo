@@ -362,6 +362,9 @@ as versões anteriores estão só no `CHANGELOG.md`.
 - **O valor de *Planejar de novo* não é mais cortado em janela estreita**
   (#535): com as cenas desatualizadas e imagens faltando, *Gerar imagens*,
   ao lado, se recolhe ao ícone e ao valor.
+- **Uma versão só diz *Confira as deixas* onde a deixa foi para outra
+  palavra** (#535): uma versão no mesmo idioma marcava todas as cenas
+  compostas, também as ditas com as mesmas palavras.
 - **A pergunta sobre uma etapa paga aparece com os botões** (#535): feita
   a partir de um aviso aberto de Cenas ou Clipes, como por *Desenhar
   todas de novo* acima do teto do vídeo, ela não cabia embaixo dos

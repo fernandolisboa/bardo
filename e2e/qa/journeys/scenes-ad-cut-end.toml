@@ -1,0 +1,152 @@
+about = "Where the cut of an ad ends, with and without its end card"
+seed = "showcase"
+window = { width = 1600, height = 1000 }
+prepare = [["save-keys"], ["put", "lamp-planned", "lamp-pictures", "no-caps", "scenes-table"]]
+cassettes = ["bardo-release-none"]
+every_look = false
+
+[[journey]]
+id = "ad-cut-end"
+about = "Opens the editor with the last scene as the end card, and then drawn"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for the video"
+type = "the lamp that"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "the lamp that" },
+    { shows = { name = "The lamp that makes your desk a set", role = "text" } },
+    { hides = { name = "World", role = "text" } },
+]
+
+[[journey.step]]
+do = "Open it"
+press = "enter"
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Compose all that waits"
+within = 30
+click = { starts = "Compose now", pt = "Compor agora", role = "button", nth = 1 }
+until = [
+    { hides = { starts = "Compose now", pt = "Compor agora", role = "button" } },
+    { query = "SELECT s.shot_file IS NOT NULL FROM scene s JOIN scene_plan p ON p.id = s.plan_id JOIN video_project v ON v.id = p.project_id WHERE v.title LIKE 'The lamp%' AND s.position = 2", is = "1" },
+    { query = "SELECT s.shot_file IS NOT NULL FROM scene s JOIN scene_plan p ON p.id = s.plan_id JOIN video_project v ON v.id = p.project_id WHERE v.title LIKE 'The lamp%' AND s.position = 3", is = "1" },
+    { query = "SELECT s.shot_file IS NOT NULL FROM scene s JOIN scene_plan p ON p.id = s.plan_id JOIN video_project v ON v.id = p.project_id WHERE v.title LIKE 'The lamp%' AND s.position = 4", is = "1" },
+    { query = "SELECT COUNT(*) FROM job WHERE state IN ('queued', 'running')", is = "0" },
+]
+
+[[journey.step]]
+do = "Open the editor"
+within = 60
+click = { starts = "Edit · ", pt = "Edição · ", role = "tabitem" }
+until = [{ shows = { name = "Review & render", role = "button" } }]
+
+[[journey.step]]
+do = "Pick the last scene"
+within = 90
+click = { name = "Scene 5", role = "radiobutton" }
+until = [
+    { chosen = { name = "Scene 5", role = "radiobutton" } },
+    { query = "SELECT COUNT(*) FROM job WHERE state IN ('queued', 'running')", is = "0" },
+]
+
+[[journey.step]]
+do = "See the cut go on after the narration"
+only_the_picture = "it comes into view"
+hover = { name = "Scene 4", role = "radiobutton" }
+evidence = [{ check = "S12.131" }]
+
+[[journey.step]]
+do = "Go back to the video"
+click = { name = "Videos", role = "button" }
+until = [{ hides = { name = "Review & render", role = "button" } }]
+
+[[journey.step]]
+do = "Pick scene 4"
+click = { starts = "4 · It runs", pt = "4 · It runs", role = "listitem" }
+until = [{ chosen = { starts = "4 · It runs", pt = "4 · It runs", role = "listitem" } }]
+
+[[journey.step]]
+do = "Pick scene 5"
+click = { starts = "5 · Get yours", pt = "5 · Get yours", role = "listitem" }
+until = [{ chosen = { starts = "5 · Get yours", pt = "5 · Get yours", role = "listitem" } }]
+
+[[journey.step]]
+do = "Make it a drawn scene"
+click = { name = "Drawn", role = "button" }
+until = [{ chosen = { name = "Drawn", role = "button" } }]
+
+[[journey.step]]
+do = "Open the editor"
+within = 60
+click = { starts = "Edit · ", pt = "Edição · ", role = "tabitem" }
+until = [{ shows = { name = "Review & render", role = "button" } }]
+
+[[journey.step]]
+do = "Pick the last scene"
+within = 90
+click = { name = "Scene 5", role = "radiobutton" }
+until = [
+    { chosen = { name = "Scene 5", role = "radiobutton" } },
+    { query = "SELECT COUNT(*) FROM job WHERE state IN ('queued', 'running')", is = "0" },
+]
+
+[[journey.step]]
+do = "See the cut end with the narration"
+only_the_picture = "it comes into view"
+hover = { name = "Scene 4", role = "radiobutton" }
+evidence = [{ check = "S12.131" }]
+
+[[journey.step]]
+do = "Go back to the video"
+click = { name = "Videos", role = "button" }
+until = [{ hides = { name = "Review & render", role = "button" } }]
+
+[[journey.step]]
+do = "Pick scene 4"
+click = { starts = "4 · It runs", pt = "4 · It runs", role = "listitem" }
+until = [{ chosen = { starts = "4 · It runs", pt = "4 · It runs", role = "listitem" } }]
+
+[[journey.step]]
+do = "Pick scene 5"
+click = { starts = "5 · Get yours", pt = "5 · Get yours", role = "listitem" }
+until = [{ chosen = { starts = "5 · Get yours", pt = "5 · Get yours", role = "listitem" } }]
+
+[[journey.step]]
+do = "Make it the end card again"
+click = { name = "End card", pt = "Cartão final", role = "button" }
+until = [
+    { chosen = { name = "End card", pt = "Cartão final", role = "button" } },
+    { query = "SELECT COUNT(*) FROM job WHERE state IN ('queued', 'running')", is = "0" },
+]
+
+[[journey.step]]
+do = "Open the editor"
+within = 60
+click = { starts = "Edit · ", pt = "Edição · ", role = "tabitem" }
+until = [{ shows = { name = "Review & render", role = "button" } }]
+
+[[journey.step]]
+do = "Pick the last scene"
+within = 90
+click = { name = "Scene 5", role = "radiobutton" }
+until = [
+    { chosen = { name = "Scene 5", role = "radiobutton" } },
+    { query = "SELECT COUNT(*) FROM job WHERE state IN ('queued', 'running')", is = "0" },
+]
+
+[[journey.step]]
+do = "See the cut go on after the narration again"
+only_the_picture = "it comes into view"
+hover = { name = "Scene 4", role = "radiobutton" }
+evidence = [{ check = "S12.131" }]
+
+[[journey.step]]
+do = "Go back to the video"
+click = { name = "Videos", role = "button" }
+until = [{ hides = { name = "Review & render", role = "button" } }]

@@ -1,0 +1,8 @@
+about = "Who checks pictures and clips, in Settings"
+seed = "showcase"
+window = { width = 1260, height = 1000 }
+every_look = false
+
+[[journey]]
+id = "who-checks-en"
+about = "Reads the choice in English"

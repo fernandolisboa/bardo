@@ -74,6 +74,8 @@ click = { name = "Continue", role = "button" }
 until = [
     { query = "SELECT r.state || ' ' || COALESCE(r.halt, '') FROM run_ahead r ORDER BY r.started_at DESC LIMIT 1", holds = "reached " },
     { query = "SELECT COUNT(*) FROM scene s JOIN scene_plan p ON p.id = s.plan_id JOIN video_project v ON v.id = p.project_id WHERE v.title LIKE 'The station%' AND s.image_file IS NOT NULL", is = "2" },
+    { hides = { name = "Continue", role = "button" } },
+    { query = "SELECT COUNT(*) FROM job WHERE state IN ('queued', 'running')", is = "0" },
 ]
 evidence = [
     { check = "Q507.03", expect = [{ query = "SELECT r.state || ' ' || COALESCE(r.halt, '') FROM run_ahead r ORDER BY r.started_at DESC LIMIT 1", holds = "reached " }, { query = "SELECT COUNT(*) FROM scene s JOIN scene_plan p ON p.id = s.plan_id JOIN video_project v ON v.id = p.project_id WHERE v.title LIKE 'The station%' AND s.image_file IS NOT NULL", is = "2" }, { asked = "gemini-pictures-nano-banana-3", times = 2 }] },
@@ -172,7 +174,11 @@ until = [{ shows = { name = "Continue", role = "button" } }]
 do = "Go on again"
 within = 60
 click = { name = "Continue", role = "button" }
-until = [{ query = "SELECT r.state || ' ' || COALESCE(r.halt, '') FROM run_ahead r ORDER BY r.started_at DESC LIMIT 1", holds = "reached " }]
+until = [
+    { query = "SELECT r.state || ' ' || COALESCE(r.halt, '') FROM run_ahead r ORDER BY r.started_at DESC LIMIT 1", holds = "reached " },
+    { hides = { name = "Continue", role = "button" } },
+    { query = "SELECT COUNT(*) FROM job WHERE state IN ('queued', 'running')", is = "0" },
+]
 evidence = [
     { check = "Q507.03", expect = [{ query = "SELECT r.state || ' ' || COALESCE(r.halt, '') FROM run_ahead r ORDER BY r.started_at DESC LIMIT 1", holds = "reached " }, { asked = "kling-clip-tall", times = 3 }] },
 ]

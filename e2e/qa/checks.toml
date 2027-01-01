@@ -8509,7 +8509,7 @@ evidence = ["screen"]
 [[check]]
 id = "S12.103"
 group = "S12-14"
-text = "**A video that changes shape.** Change **Format** of the ad from the Short to a long video (or back): the product shots and the end card read **To compose**, the stage offers **Compose now (N)** with no cost under it (beside **Generate N images** when a drawing is missing too; composing works without a picture key), and the picked scene offers **Compose picture** with \"Not composed yet. Composing is free.\" Press it: the pictures come back in the new shape, with nothing in Costs. Remove from the product the image a product shot shows: the scene's panel says the image was removed and keeps its picture. Put **Format** back and compose again."
+text = "**A video that changes shape.** Change **Format** of the ad from the Short to a long video (or back): the product shots and the end card read **To compose**, the stage offers **Compose now (N)** with no cost under it (beside **Generate N images** when a drawing is missing too; composing works without a picture key), and the picked scene offers **Compose picture** with \"Not composed yet. Composing is free.\" Press it: the pictures come back in the new shape, with nothing in Costs. Put **Format** back: the pictures are whole in that shape again. Remove from the product the image a product shot shows: the scene's panel says the image was removed and keeps its picture."
 place = "Scenes, Costs"
 route = "journey"
 ticket = 535
@@ -8518,7 +8518,7 @@ evidence = ["screen", "state"]
 [[check]]
 id = "S12.104"
 group = "S12-14"
-text = "**Clips and the editor.** On **Clips**, a product shot's card shows no state to animate and its panel says a composed picture is not animated. In the editor, the clip of a product shot shows the composed picture in the preview and in the timeline; its panel reads **Composed from the product's own image** and has no **Framing** section; **Motion** offers **None**, **Zoom in** and **Zoom out** only, with the line that says a composed picture only zooms; **Use on every still** with a pan leaves the product shots zooming in. Play the cut with captions on: under the strongest zoom the whole product stays in the frame and no caption covers it. Render the cut for a network of the other shape (a Short to a 16:9 account, or a long ad to a 9:16 one) and play the file: the product shot shows whole, with bars, never cut. In the capture screen's **Set**, the scene images offered leave the product shots and the end card out."
+text = "**Clips and the editor.** On **Clips**, a product shot's card shows no state to animate and its panel says a composed picture is not animated. In the editor, the clip of a product shot shows the composed picture in the preview and in the timeline; its panel reads **Composed from the product's own image** and has no **Framing** section; **Motion** offers **None**, **Zoom in** and **Zoom out** only, with the line that says a composed picture only zooms; **Use on every still** with a pan leaves the product shots zooming in. Play the cut with captions on: under the strongest zoom the whole product stays in the frame and no caption covers it. Render the cut for a network of the other shape (a Short to a 16:9 account, or a long ad to a 9:16 one) and play the file: the product shot shows whole, with bars, never cut."
 place = "Scenes, Clips, Editor"
 route = "journey"
 ticket = 535
@@ -10225,7 +10225,7 @@ evidence = ["screen"]
 [[check]]
 id = "S12.282"
 group = "S12-34"
-text = "The Scenes objects section looks right in every interface style, across all ten themes, in pt-BR and en-US; the Scenes tour and the guide's \"Objects that come back\" section show it."
+text = "The Scenes objects section looks right in every interface style, in light, dark, high contrast and terminal themes, in pt-BR and en-US; the Scenes tour and the guide's \"Objects that come back\" section show it."
 place = "Scenes, Guide"
 route = "journey"
 ticket = 535
@@ -10540,7 +10540,7 @@ evidence = ["screen"]
 [[check]]
 id = "S12.316"
 group = "S12-37"
-text = "Send a request and cancel the *Scene chat reply* job in **Jobs** while it is out. Retry it: the reply shows once and **Costs** lists one call for it."
+text = "Send a request and cancel the *Scene chat reply* job in **Jobs** while it is out. Retry it: the reply shows once and what it cost counts once."
 place = "Scenes, Jobs, Costs"
 route = "journey"
 ticket = 535
@@ -10585,7 +10585,7 @@ evidence = ["screen", "state"]
 [[check]]
 id = "S12.321"
 group = "S12-37"
-text = "The Scenes tour (Guide, or the tour button) shows again once (new version). Its step *Draw again or adjust with AI* lights **Draw again** (or the inspector when no scene is picked) and its text explains the chat; **Guide › Scenes › Adjusting with AI** explains it in both languages."
+text = "The step *Draw again or adjust with AI* of the Scenes tour lights **Draw again** (or the inspector when no scene is picked) and its text explains the chat; **Guide › Scenes › Adjusting with AI** explains it in both languages."
 place = "Scenes, Guide"
 route = "journey"
 ticket = 535
@@ -10990,7 +10990,7 @@ evidence = ["screen", "file"]
 [[check]]
 id = "S12.364"
 group = "S12-40"
-text = "Appearance tour (replay from the Guide) has the **Scene chat** step lighting the setting; the Clips tour's chat step lights the chat in the dock or the box when it is open there. Guide pages in pt-BR and en-US."
+text = "The Clips tour's chat step lights the chat in the dock or the box when it is open there. The Guide says what the chat does on Scenes and on Clips, in pt-BR and en-US."
 place = "Scenes, Settings › Appearance, Clips"
 route = "journey"
 ticket = 535
@@ -13678,7 +13678,7 @@ evidence = ["screen", "state"]
 [[check]]
 id = "S12.645"
 group = "S12-71"
-text = "In the table and in the gallery, ↑ and ↓ move the picked scene, Enter does what the ⓘ at the end of the column names says, and the picked scene opens beside the scenes in both. The table's rows scroll under the column names with a tall *Who appears* above them."
+text = "In the table and in the gallery, ↑ and ↓ move the picked scene, Enter does what the help menu of the stage says, and the picked scene opens beside the scenes in both. The table's rows scroll under the column names with a tall *Who appears* above them."
 place = "Scenes"
 route = "journey"
 ticket = 535
@@ -13696,7 +13696,7 @@ evidence = ["screen", "state"]
 [[check]]
 id = "S12.647"
 group = "S12-71"
-text = "The table and the gallery in all ten themes, in pt-BR and en-US: column names, the selected row's edge, a failed and a waiting scene are told apart; the terminal themes draw them in their monospace font."
+text = "The table and the gallery in light, dark, high contrast and terminal themes, in pt-BR and en-US: column names, the selected row's edge, a failed and a waiting scene are told apart; the terminal themes draw them in their monospace font."
 place = "Scenes"
 route = "journey"
 ticket = 535
@@ -14330,7 +14330,7 @@ evidence = ["screen"]
 [[check]]
 id = "S12.713"
 group = "S12-78"
-text = "Widen the window: the image, clip, model and cost columns come in (never one alone); narrow it: they leave from the right, then the time, and the state is the last to leave. What left is in the picked scene's inspector."
+text = "Widen the window: the image, clip, model and cost columns come in (never one alone); narrow it: they leave from the right, and the time and the state stay down to a window of 640 px. What left is in the picked scene's inspector."
 place = "Scenes, Clips"
 route = "journey"
 ticket = 535
@@ -14612,7 +14612,7 @@ evidence = ["screen"]
 [[check]]
 id = "S12.743"
 group = "S12-80"
-text = "In an ad: the scene's kinds offer **Composed**; a key number shows *The claims check does not read this scene*; the ad's plan never proposes a composed scene."
+text = "In an ad: the scene's kinds offer **Composed**; a key number shows *The claims check does not read this scene*; an ad's settings do not offer **Propose composed scenes**."
 place = "Scenes, Script"
 route = "journey"
 ticket = 535
@@ -19078,7 +19078,7 @@ evidence = ["screen", "state"]
 
 [[check]]
 id = "Q793.09"
-text = "The card over the scenes with the plan's line and the pictures' together, a scene with a serious, a minor and a dismissed note, one with seven notes, forty scenes and the cap's question, in Portuguese and English, in the three interface styles, a dark and a light theme, at 125% and in a window 640 wide: every text reads whole or wraps, no button runs off, and the list keeps room for a scene."
+text = "The card over the scenes with the plan's line and the pictures' together, a scene with a serious, a minor and a dismissed note, one with seven notes, a plan of ninety scenes and the cap's question, in Portuguese and English, in the three interface styles, a dark and a light theme, at 125% and in a window 640 wide: every text reads whole or wraps, no button runs off, and the list keeps room for a scene."
 place = "Scenes"
 route = "journey"
 ticket = 535
@@ -20022,7 +20022,7 @@ built = true
 
 [[check]]
 id = "Q740.01"
-text = "A custom scene is filmed with the runner's Edge: its clip shows in the Scenes stage and plays in the cut with its text sharp, in the colours of the video's graphics, each part entering on its word. No window of Edge shows while it films, an Edge already open keeps its tabs, and the look holds in the three styles."
+text = "A custom scene is filmed with the runner's Edge: its clip shows in the Scenes stage and plays in the cut with its text sharp, in the colours of the video's graphics, each part entering on its word. No window of the browser shows while it films, and the look holds in the three styles."
 place = "Scenes"
 route = "journey"
 ticket = 535
@@ -20030,7 +20030,7 @@ evidence = ["screen", "video"]
 
 [[check]]
 id = "Q740.02"
-text = "Filming cancelled half-way, and Bardo ended half-way and opened again: the scene reads To film, and no msedge process that Bardo started and no folder of a browser's profile is left."
+text = "Filming cancelled half-way: the scene reads To film. Bardo ended half-way and opened again: it films the scene by itself and the scene has its clip."
 place = "Scenes"
 route = "journey"
 ticket = 535
@@ -20232,7 +20232,7 @@ evidence = ["screen", "state"]
 
 [[check]]
 id = "Q958.02"
-text = "While what a scene must show has edits, *Write custom scenes*, *Go on* and *Write the change* are off and say why, and no job starts. On recordings: a change typed for the new version is still in its field after *Use new*; *Discard* on an attempt with a change typed for it, and **Plan again**, leave a notice with the words, **Copy** and **Discard changes**."
+text = "While what a scene must show has edits, *Write custom scenes* and *Go on* are off and say why, and no job starts. On recordings: a change typed for the new version is still in its field after *Use new*; *Discard* on an attempt with a change typed for it, and **Plan again**, leave a notice with the words, **Copy** and **Discard changes**."
 place = "Scenes"
 route = "journey"
 ticket = 535

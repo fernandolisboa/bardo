@@ -227,5 +227,10 @@ evidence = [{ check = "Q978.01", expect = [{ shows = { name = "Plan again and di
 [[journey.step]]
 do = "Say yes"
 click = { name = "Plan again and discard the files", role = "button" }
-until = [{ query = "SELECT COUNT(*) || ' ' FROM job WHERE kind = 'scene_plan'", holds = "1 " }]
-evidence = [{ check = "Q978.01", expect = [{ query = "SELECT COUNT(*) || ' ' FROM job WHERE kind = 'scene_plan'", holds = "1 " }] }]
+until = [
+    { hides = { name = "Plan again and discard the files", role = "button" } },
+    { query = "SELECT COUNT(*) || ' ' FROM job WHERE kind = 'scene_plan'", holds = "1 " },
+]
+evidence = [
+    { check = "Q978.01", expect = [{ hides = { name = "Plan again and discard the files", role = "button" } }, { hides = { name = "Continue anyway", pt = "Continuar mesmo assim", role = "button" } }] },
+]

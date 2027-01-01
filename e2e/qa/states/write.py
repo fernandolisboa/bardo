@@ -354,6 +354,8 @@ state("lamp-cutout", "The second photo of the lamp was cut out, and the cutout w
 SELECT second.id, first.image, '', unixepoch() * 1000 FROM product_image second
 JOIN product_image first ON first.product_id = second.product_id AND first.position = 0
 WHERE second.position = 1 AND second.product_id IN (SELECT product_id FROM video_project WHERE title = {text(LAMP)});""")
+state("long-title", "The ad has a title no narrow window has room for.",
+      f"UPDATE video_project SET title = 'The lamp that makes your desk a set, filmed in one take at eleven at night' WHERE title = {text(LAMP)};")
 state("low-cap", "Every video has a cap of ten cents.", "UPDATE video_project SET spend_cap_kind = 'own', spend_cap_micros = 100000;")
 state("custom-go-on", "A custom scene whose writing stopped half way, asked to show something else since, and two drawn ones.", narrated(COSMONAUT, TEN[:3]), custom_scenes(COSMONAUT, TEN[:3], [
     ("custom", custom("A satellite the size of a car beside a car.", writing={**HALF, "stopped": {"why": "answer_lost"}})),

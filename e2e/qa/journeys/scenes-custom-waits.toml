@@ -54,14 +54,29 @@ until = [
 do = "Look at Go on"
 only_the_picture = "it comes into view"
 hover = { starts = "Go on · about", pt = "Continuar · cerca de", role = "button" }
+
+[[journey.step]]
+do = "Move away"
+hover = { name = "What it must show", pt = "O que deve mostrar", role = "edit" }
+until = [{ hides = { role = "tooltip" } }]
+
+[[journey.step]]
+do = "Point at Go on"
+hover = { starts = "Go on · about", pt = "Continuar · cerca de", role = "button" }
+until = [{ shows = { role = "tooltip" } }]
 evidence = [
     { check = "Q958.02", expect = [{ off = { starts = "Go on · about", pt = "Continuar · cerca de", role = "button" } }, { query = "SELECT COUNT(*) FROM job WHERE kind = 'scene_writing'", is = "0" }] },
 ]
 
 [[journey.step]]
-do = "Look at Write custom scenes"
-only_the_picture = "it comes into view"
+do = "Move away"
+hover = { name = "What it must show", pt = "O que deve mostrar", role = "edit" }
+until = [{ hides = { role = "tooltip" } }]
+
+[[journey.step]]
+do = "Point at Write custom scenes"
 hover = { starts = "Write custom scenes", pt = "Escrever cenas livres", role = "button" }
+until = [{ shows = { role = "tooltip" } }]
 evidence = [
     { check = "Q958.02", expect = [{ off = { starts = "Write custom scenes", pt = "Escrever cenas livres", role = "button" } }, { query = "SELECT COUNT(*) FROM job WHERE kind = 'scene_writing'", is = "0" }] },
 ]

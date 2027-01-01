@@ -35,22 +35,22 @@ until = [{ chosen = { starts = "Clips · ", pt = "Clipes · ", role = "tabitem" 
 do = "Make the window 1900 wide"
 only_the_picture = "the page takes the new width"
 resize = [1900, 1040]
-evidence = [{ check = "Q875.01", look = true }]
+evidence = [{ check = "Q875.01", look = true }, { check = "S12.716", look = true }]
 
 [[journey.step]]
 do = "Make the window 1260 wide"
 only_the_picture = "the page takes the new width"
 resize = [1260, 1000]
-evidence = [{ check = "Q875.01", look = true }]
+evidence = [{ check = "Q875.01", look = true }, { check = "S12.716", look = true }]
 
 [[journey.step]]
 do = "Make the window 1000 wide"
 only_the_picture = "the page takes the new width"
 resize = [1000, 700]
-evidence = [{ check = "Q875.01", look = true }]
+evidence = [{ check = "Q875.01", look = true }, { check = "S12.716", look = true }]
 
 [[journey.step]]
 do = "Make the window 640 wide"
 only_the_picture = "the page takes the new width"
 resize = [640, 600]
-evidence = [{ check = "Q875.01", look = true }]
+evidence = [{ check = "Q875.01", look = true }, { check = "S12.716", look = true }]

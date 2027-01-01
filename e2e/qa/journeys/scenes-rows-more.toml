@@ -1,0 +1,253 @@
+about = "The rows of Caderno on Scenes and on Clips, with an upright and a wide video"
+seed = "showcase"
+window = { width = 1260, height = 1000 }
+prepare = [["save-keys"], ["put", "wide-drawn", "no-caps"]]
+cassettes = ["bardo-release-none"]
+minutes = 20
+
+[[journey]]
+id = "rows-upright"
+about = "Reads an upright video at two widths, goes round its details with Tab, and looks at its script"
+only_in = ["caderno"]
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for the video"
+type = "the probe that"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "the probe that" },
+    { shows = { name = "The probe that never came back", role = "text" } },
+    { hides = { name = "World", role = "text" } },
+]
+
+[[journey.step]]
+do = "Open it"
+press = "enter"
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Open Scenes"
+click = { starts = "Scenes · ", pt = "Cenas · ", role = "tabitem" }
+until = [{ chosen = { starts = "Scenes · ", pt = "Cenas · ", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open the fourth"
+click = { starts = "4 · Engineers", pt = "4 · Engineers", role = "listitem" }
+until = [{ hides = { starts = "4 · Engineers", pt = "4 · Engineers", role = "listitem" } }]
+
+[[journey.step]]
+do = "Look at the rows"
+only_the_picture = "the pointer leaves the row"
+hover = { starts = "Script · ", pt = "Roteiro · ", role = "tabitem" }
+evidence = [{ check = "Q985.03", look = true }, { check = "Q879.01", look = true }]
+
+[[journey.step]]
+do = "Make the window 1920 wide"
+only_the_picture = "the page takes the new width"
+resize = [1920, 1040]
+
+[[journey.step]]
+do = "Look at the rows"
+only_the_picture = "the pointer leaves the row"
+hover = { starts = "Script · ", pt = "Roteiro · ", role = "tabitem" }
+evidence = [{ check = "Q985.03", look = true }, { check = "Q879.01", look = true }]
+
+[[journey.step]]
+do = "Put the keyboard in its details"
+only_the_picture = "the field takes the keyboard"
+click = { name = "Edit prompt", pt = "Editar prompt", role = "button" }
+
+[[journey.step]]
+do = "Go on with Tab"
+only_the_picture = "the ring moves"
+press = "tab"
+evidence = [{ check = "Q985.03", look = true }]
+
+[[journey.step]]
+do = "Go on with Tab"
+only_the_picture = "the ring moves"
+press = "tab"
+
+[[journey.step]]
+do = "Go on with Tab"
+only_the_picture = "the ring moves"
+press = "tab"
+
+[[journey.step]]
+do = "Go on with Tab"
+only_the_picture = "the ring moves"
+press = "tab"
+
+[[journey.step]]
+do = "Go on with Tab"
+only_the_picture = "the ring moves"
+press = "tab"
+
+[[journey.step]]
+do = "Go on with Tab"
+only_the_picture = "the ring moves"
+press = "tab"
+evidence = [{ check = "Q985.03", look = true }]
+
+[[journey.step]]
+do = "Go on with Tab"
+only_the_picture = "the ring moves"
+press = "tab"
+
+[[journey.step]]
+do = "Go on with Tab"
+only_the_picture = "the ring moves"
+press = "tab"
+
+[[journey.step]]
+do = "Go on with Tab"
+only_the_picture = "the ring moves"
+press = "tab"
+
+[[journey.step]]
+do = "Go on with Tab"
+only_the_picture = "the ring moves"
+press = "tab"
+
+[[journey.step]]
+do = "Go on with Tab"
+only_the_picture = "the ring moves"
+press = "tab"
+evidence = [{ check = "Q985.03", look = true }]
+
+[[journey.step]]
+do = "Go on with Tab"
+only_the_picture = "the ring moves"
+press = "tab"
+
+[[journey.step]]
+do = "Go on with Tab"
+only_the_picture = "the ring moves"
+press = "tab"
+
+[[journey.step]]
+do = "Go on with Tab"
+only_the_picture = "the ring moves"
+press = "tab"
+
+[[journey.step]]
+do = "Go on with Tab"
+only_the_picture = "the ring moves"
+press = "tab"
+
+[[journey.step]]
+do = "Go on with Tab"
+only_the_picture = "the ring moves"
+press = "tab"
+evidence = [{ check = "Q985.03", look = true }]
+
+[[journey.step]]
+do = "Open Clips"
+click = { starts = "Clips · ", pt = "Clipes · ", role = "tabitem" }
+until = [{ chosen = { starts = "Clips · ", pt = "Clipes · ", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Look at the rows"
+only_the_picture = "it comes into view"
+hover = { starts = "Script · ", pt = "Roteiro · ", role = "tabitem" }
+evidence = [{ check = "Q985.03", look = true }]
+
+[[journey.step]]
+do = "Make the window 1260 wide"
+only_the_picture = "the page takes the new width"
+resize = [1260, 1000]
+
+[[journey.step]]
+do = "Look at the rows"
+only_the_picture = "it comes into view"
+hover = { starts = "Script · ", pt = "Roteiro · ", role = "tabitem" }
+evidence = [{ check = "Q985.03", look = true }]
+
+[[journey.step]]
+do = "Open Script"
+click = { starts = "Script · ", pt = "Roteiro · ", role = "tabitem" }
+until = [{ chosen = { starts = "Script · ", pt = "Roteiro · ", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Look at the script"
+only_the_picture = "it comes into view"
+hover = { starts = "Scenes · ", pt = "Cenas · ", role = "tabitem" }
+evidence = [{ check = "Q985.03", look = true }]
+
+[[journey.step]]
+do = "Make the window 1920 wide"
+only_the_picture = "the page takes the new width"
+resize = [1920, 1040]
+
+[[journey.step]]
+do = "Look at the script"
+only_the_picture = "it comes into view"
+hover = { starts = "Scenes · ", pt = "Cenas · ", role = "tabitem" }
+evidence = [{ check = "Q985.03", look = true }]
+
+[[journey]]
+id = "rows-wide"
+about = "Reads a wide video at two widths"
+only_in = ["caderno"]
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for the video"
+type = "the cosmonaut"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "the cosmonaut" },
+    { shows = { name = "The cosmonaut who was erased", role = "text" } },
+    { hides = { name = "World", role = "text" } },
+]
+
+[[journey.step]]
+do = "Open it"
+press = "enter"
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look at the rows"
+only_the_picture = "the pointer leaves the row"
+hover = { starts = "Script · ", pt = "Roteiro · ", role = "tabitem" }
+evidence = [{ check = "Q985.03", look = true }]
+
+[[journey.step]]
+do = "Make the window 1920 wide"
+only_the_picture = "the page takes the new width"
+resize = [1920, 1040]
+
+[[journey.step]]
+do = "Look at the rows"
+only_the_picture = "the pointer leaves the row"
+hover = { starts = "Script · ", pt = "Roteiro · ", role = "tabitem" }
+evidence = [{ check = "Q985.03", look = true }]
+
+[[journey.step]]
+do = "Open Clips"
+click = { starts = "Clips · ", pt = "Clipes · ", role = "tabitem" }
+until = [{ chosen = { starts = "Clips · ", pt = "Clipes · ", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Look at the rows"
+only_the_picture = "it comes into view"
+hover = { starts = "Script · ", pt = "Roteiro · ", role = "tabitem" }
+evidence = [{ check = "Q985.03", look = true }]
+
+[[journey.step]]
+do = "Make the window 1260 wide"
+only_the_picture = "the page takes the new width"
+resize = [1260, 1000]
+
+[[journey.step]]
+do = "Look at the rows"
+only_the_picture = "it comes into view"
+hover = { starts = "Script · ", pt = "Roteiro · ", role = "tabitem" }
+evidence = [{ check = "Q985.03", look = true }]

@@ -88,4 +88,10 @@ until = [
 do = "Pick scene 5"
 click = { starts = "5 · Decades", pt = "5 · Decades", role = "listitem" }
 until = [{ chosen = { starts = "5 · Decades", pt = "5 · Decades", role = "listitem" } }]
+
+[[journey.step]]
+do = "Let its preview be drawn"
+within = 60
+hover = { name = "Play", pt = "Reproduzir", role = "button" }
+until = [{ chosen = { name = "Composed", role = "button" } }, { query = "SELECT COUNT(*) FROM job WHERE state IN ('queued', 'running')", is = "0" }]
 evidence = [{ check = "S12.744", expect = [{ chosen = { name = "Composed", role = "button" } }] }]

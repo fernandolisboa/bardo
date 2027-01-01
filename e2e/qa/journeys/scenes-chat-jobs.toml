@@ -74,6 +74,14 @@ click = { name = "Retry", pt = "Tentar de novo", role = "button" }
 until = [{ asked = "scene-chat-edit", times = 1 }, { query = "SELECT COUNT(*) FROM scene_chat_message WHERE author = 'reply'", is = "1" }]
 evidence = [{ check = "S12.316", expect = [{ query = "SELECT COUNT(*) FROM scene_chat_message WHERE author = 'reply'", is = "1" }] }]
 
+[[journey.step]]
+do = "Open Costs"
+click = { name = "Costs", role = "tabitem" }
+until = [{ chosen = { name = "Costs", role = "tabitem" } }]
+evidence = [
+    { check = "S12.316", expect = [{ query = "SELECT COUNT(*) FROM cost_record c JOIN job j ON j.id = c.job_id WHERE j.kind LIKE 'scene_chat%'", is = "1" }] },
+]
+
 [[journey]]
 id = "scene-chat-budget"
 about = "Sends over the budget of Claude"

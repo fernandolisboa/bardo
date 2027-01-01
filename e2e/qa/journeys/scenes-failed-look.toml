@@ -1,0 +1,58 @@
+about = "A scene whose picture failed beside one that waits, in every look"
+seed = "showcase"
+window = { width = 1000, height = 700 }
+prepare = [["save-keys"], ["put", "plan-ten", "no-caps"]]
+cassettes = ["bardo-release-none", "gemini-pictures-declined:1", "gemini-pictures-nano-banana-3:2"]
+minutes = 15
+
+[[journey]]
+id = "failed-look"
+about = "Draws a plan that stops at a picture its provider declines"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for the video"
+type = "the cosmonaut"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "the cosmonaut" },
+    { shows = { name = "The cosmonaut who was erased", role = "text" } },
+    { hides = { name = "World", role = "text" } },
+]
+
+[[journey.step]]
+do = "Open it"
+press = "enter"
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Draw the images"
+within = 60
+click = { starts = "Generate 8 images", pt = "Gerar 8 imagens", role = "button" }
+until = [
+    { query = "SELECT COUNT(*) FROM job WHERE kind = 'scene_images' AND state = 'failed'", is = "1" },
+    { query = "SELECT COUNT(*) FROM job WHERE state IN ('queued', 'running')", is = "0" },
+]
+
+[[journey.step]]
+do = "See what stopped beside the scenes"
+only_the_picture = "it comes into view"
+hover = { starts = "Clips · ", pt = "Clipes · ", role = "tabitem" }
+evidence = [{ check = "S12.647", look = true }, { check = "Q899.04", look = true }]
+
+[[journey.step]]
+do = "Show them as the style does not"
+only_the_picture = "the view changes"
+click = { name = "Scenes view: Table", pt = "Visualização das cenas: Tabela", role = "button" }
+not_in = ["bancada"]
+evidence = [{ check = "S12.647", look = true }]
+
+[[journey.step]]
+do = "Show the gallery"
+only_the_picture = "the view changes"
+click = { name = "Scenes view: Gallery", pt = "Visualização das cenas: Galeria", role = "button" }
+only_in = ["bancada"]
+evidence = [{ check = "S12.647", look = true }]
