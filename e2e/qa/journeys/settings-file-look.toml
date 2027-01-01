@@ -2,6 +2,7 @@ about = "What a settings file carries of the look, and what a file of 0.5.1 leav
 seed = "showcase"
 window = { width = 1260, height = 780 }
 every_look = false
+first_look = true
 
 [[journey]]
 id = "settings-file-look-round"

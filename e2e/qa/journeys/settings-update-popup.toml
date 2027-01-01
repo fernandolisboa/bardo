@@ -44,7 +44,7 @@ evidence = [
 do = "Close it with Esc"
 press = "escape"
 until = [{ hides = { name = "Release page", role = "button" } }, { shows = { name = "See what's new", role = "button" } }]
-evidence = [{ check = "S12.262" }]
+evidence = [{ check = "S12.262" }, { check = "S12.258", look = true }, { check = "S12.264", look = true }]
 
 [[journey.step]]
 do = "Open it again"
@@ -55,7 +55,10 @@ until = [{ shows = { name = "Release page", role = "button" } }]
 do = "Close it with its X"
 click = { name = "Close", role = "button" }
 until = [{ hides = { name = "Release page", role = "button" } }]
-evidence = [{ check = "S12.262", expect = [{ shows = { name = "See what's new", role = "button" } }] }]
+evidence = [
+    { check = "S12.262", expect = [{ shows = { name = "See what's new", role = "button" } }] },
+    { check = "S12.264", look = true },
+]
 
 [[journey.step]]
 do = "Open it once more"

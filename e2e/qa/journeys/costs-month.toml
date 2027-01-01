@@ -22,7 +22,7 @@ until = [{ shows = { name = "Not for a project", role = "text" } }]
 do = "See every project"
 click = { name = "All projects", role = "text" }
 until = [{ hides = { name = "Not for a project", role = "text" } }]
-evidence = [{ check = "S12.152" }]
+evidence = [{ check = "S12.152" }, { check = "S12.257" }]
 
 [[journey.step]]
 do = "Look at a month with nothing spent"
@@ -66,7 +66,7 @@ until = [{ shows = { name = "Delete project…", role = "menuitem" } }]
 do = "Go to delete it"
 click = { name = "Delete project…", role = "menuitem" }
 until = [{ off = { name = "Delete", role = "button" } }]
-evidence = [{ check = "S12.254" }, { check = "Q966.02" }]
+evidence = [{ check = "S12.254" }, { check = "S12.257" }, { check = "Q966.02" }]
 
 [[journey.step]]
 do = "Write its name"
@@ -102,7 +102,7 @@ until = [{ shows = { name = "Not for a project", role = "text" } }]
 do = "See every project's jobs"
 click = { name = "All projects", role = "text" }
 until = [{ hides = { name = "Not for a project", role = "text" } }]
-evidence = [{ check = "S12.178" }]
+evidence = [{ check = "S12.178" }, { check = "S12.152" }]
 
 [[journey.step]]
 do = "Forget its name"
@@ -112,6 +112,6 @@ evidence = [{ check = "S12.178" }]
 
 [[journey.step]]
 do = "See the keys left"
-harness = ["machine", "keys", "{work}/keys.txt"]
-until = [{ file = "{work}/keys.txt" }]
-evidence = [{ check = "S12.254", expect = [{ file = "{work}/keys.txt", holds = "claude" }] }]
+harness = ["machine", "keys", "{exports}/keys.txt"]
+until = [{ file = "{exports}/keys.txt" }]
+evidence = [{ check = "S12.254", files = ["{exports}/keys.txt"] }]

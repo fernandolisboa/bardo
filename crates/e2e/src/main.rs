@@ -210,8 +210,15 @@ fn main() -> anyhow::Result<()> {
         ("backup", [zip, media]) if media == "media" => backup(&bardo, zip, true)?,
         ("restore", [zip]) => restore(&bardo, zip)?,
         ("seed-showcase", []) => seed::seed_showcase(&mut bardo, &DataPaths::local_default()?)?,
+<<<<<<< HEAD
         ("seed-library", []) => seed::seed_library(&mut bardo, &DataPaths::local_default()?)?,
         ("stage", [name]) => seed::stage::stage(&mut bardo, &DataPaths::local_default()?, name)?,
+=======
+        ("seed-library", []) => {
+            machine::in_a_run()?;
+            seed::seed_library(&mut bardo, &DataPaths::local_default()?)?
+        }
+>>>>>>> origin/claude/project-thread-39h5bg
         ("look", [theme, style, language, size]) => {
             look_at::look(&mut bardo, [theme, style, language, size])?
         }

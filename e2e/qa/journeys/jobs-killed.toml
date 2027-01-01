@@ -28,7 +28,7 @@ until = [{ shows = { starts = "Suggest ideas · ", role = "button" } }]
 [[journey.step]]
 do = "Ask for ideas: the provider is overloaded, and the job waits"
 click = { starts = "Suggest ideas · ", role = "button" }
-until = [{ query = "SELECT state || ' ' || attempts FROM job WHERE kind = 'theme_suggestion' ORDER BY rowid DESC LIMIT 1", is = "queued 2" }]
+until = [{ query = "SELECT state || ' ' || attempts FROM job WHERE kind = 'theme_suggestion' ORDER BY rowid DESC LIMIT 1", is = "queued 2" }, { hides = { name = "Idea suggestion", role = "progressbar" } }]
 within = 60
 evidence = [{ check = "G03.02" }]
 

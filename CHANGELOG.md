@@ -667,12 +667,16 @@ with the same issue numbers; `cargo test -p xtask` checks that the two match.
   until you closed it and asked again.
 - **A project folder that is gone is not made again in silence** (#1039):
   with the folder moved or its drive unplugged, a video's job could make a
-  new one in the old place and save there. It now stops and says so.
+  new one in the old place and save there. It now waits for the folder; a
+  picture or a voice already paid for is kept, and put in the folder when
+  it is back.
 - **Esc closes the project menu after a package is imported** (#1039): the
   keyboard was left in the form that had just closed.
 
 ### Jobs
 
+- **A job's progress bar says which job it is** (#1039): a screen reader
+  read a percentage with no name.
 - **A job that failed for good no longer says it is retrying** (#798): when
   a provider could not be reached and Bardo's automatic attempts were
   over, Jobs, the stages and the scenes still said "Retrying
@@ -695,10 +699,10 @@ with the same issue numbers; `cargo test -p xtask` checks that the two match.
   that reads the depth of the stills, or the face in a narrator's look, is
   missing or does not run, the job now says so and what to do.
 - **Forgetting a deleted project's name reaches the open Jobs panel**
-  (#1039): the name left Costs but stayed in the panel's rows and filter
-  until something else changed. It now leaves both at once. In Costs, the
+  (#1039): the name left Costs but stayed in the panel's rows until
+  something else changed. It now leaves both at once. In Costs, the
   row of a deleted project wraps, so its name is no longer cut by its date.
-- **A failed job names the provider that failed** (#1039): with OpenAI or
+- **A failed job no longer names the wrong provider** (#1039): with OpenAI or
   Gemini writing, the details of a failure often said "Claude".
 - **A cancelled job no longer shows a cost that was given back** (#1039):
   when the provider cancelled the clips, Costs took them out but the row

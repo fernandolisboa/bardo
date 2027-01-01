@@ -367,7 +367,7 @@ until = [{ shows = { name = "Third archivist", role = "text" } }]
 [[journey.step]]
 do = "Pick the linked copy"
 click = { name = "Third archivist", role = "text" }
-until = [{ shows = { name = "Narrator: Third archivist", role = "button" } }]
+until = [{ shows = { contains = "Narrator: Third archivist", role = "button" } }]
 evidence = [{ check = "S12.220" }]
 
 [[journey.step]]
@@ -429,7 +429,7 @@ until = [{ chosen = { name = "Videos", role = "tabitem" } }]
 
 [[journey.step]]
 do = "Read who narrates the video"
-click = { name = "Narrator: Night archivist", role = "button" }
+click = { name = "Edit", role = "button" }
 until = [{ shows = { name = "Narrator", role = "combobox" } }]
 evidence = [{ check = "S12.220" }]
 

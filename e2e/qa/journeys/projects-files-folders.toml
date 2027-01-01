@@ -74,7 +74,7 @@ within = 20
 [[journey.step]]
 do = "Pick the folder"
 choose_file = "{projects}/Archives"
-until = [{ query = "SELECT COUNT(*) FROM project WHERE folder LIKE '%Elsewhere%'", is = "0" }]
+until = [{ query = "SELECT COUNT(*) FROM project WHERE folder LIKE '%Elsewhere%'", is = "0" }, { hides = { name = "Locate…", nth = 2, role = "button" } }]
 within = 20
 evidence = [{ check = "S12.242" }]
 

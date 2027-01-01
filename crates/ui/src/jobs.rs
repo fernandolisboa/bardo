@@ -380,13 +380,18 @@ impl JobsPanel {
         let progress = shows_progress(state, percent).then(|| {
             let bar = h_flex()
                 .gap_2()
-                .child(div().flex_1().child(kit::progress(
-                    SharedString::from(format!("job-progress-{id}")),
-                    f32::from(percent),
-                    // How far it got before it failed.
-                    (state == JobState::Failed).then_some(Tone::Danger),
-                    cx,
-                )))
+                .child(
+                    div().flex_1().child(
+                        kit::progress(
+                            SharedString::from(format!("job-progress-{id}")),
+                            f32::from(percent),
+                            // How far it got before it failed.
+                            (state == JobState::Failed).then_some(Tone::Danger),
+                            cx,
+                        )
+                        .accessibility_label(tr(bardo, bardo.job_name(job))),
+                    ),
+                )
                 .child(
                     // A figure, in the column every row's percent ends at.
                     div()
