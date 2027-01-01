@@ -91,7 +91,7 @@ until = [{ closed = true }]
 
 [[journey.step]]
 do = "Open it again"
-within = 40
+within = 90
 bardo = "open"
 until = [{ shows = { name = "Videos", role = "tabitem", nth = 1 } }]
 

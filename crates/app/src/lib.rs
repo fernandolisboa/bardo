@@ -1327,6 +1327,7 @@ pub struct Bardo {
     run_checking: std::sync::Mutex<run_ahead::RunChecking>,
     /// The last voice listing of this session, for the voice picker.
     voice_list: Option<VoiceList>,
+    voice_keys: u32,
     jobs: JobQueue,
     provider_keys: ProviderKeys,
     connection_book: ConnectionBook,
@@ -2476,6 +2477,7 @@ impl Bardo {
             spec_checks: std::sync::Mutex::default(),
             run_checking: std::sync::Mutex::default(),
             voice_list: None,
+            voice_keys: 0,
             jobs,
             provider_keys,
             connection_book,
@@ -2516,14 +2518,6 @@ impl Bardo {
                 // The app opens on a project, after the upgrade too.
                 let _ = bardo.open_some_project();
                 let _ = bardo.prepare_folders();
-                // Nothing to read but an empty folder, most times; on
-                // another volume, files to copy.
-                let files = Arc::clone(&bardo.files);
-                std::thread::spawn(move || {
-                    if let Err(error) = files.gather() {
-                        tracing::warn!("could not bring files into their videos' folders: {error}");
-                    }
-                });
             }
             bardo.mark_restored_connections();
             bardo.prune_installers();

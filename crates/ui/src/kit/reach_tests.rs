@@ -75,6 +75,8 @@ impl Render for Page {
             .h(fixed(120.))
             .scrolls_y()
             .track_scroll(&self.inner)
+            // Its lines are not as high as the window's.
+            .text_body()
             .p_2()
             .child(plain("within-first"))
             .child(far())
@@ -423,4 +425,27 @@ fn the_wheel_turns_one_scroll_at_a_time(cx: &mut TestAppContext) {
     turn(-60., cx);
     assert_eq!(inner.offset().y, -inner.max_offset().y);
     assert_eq!(outer.offset().y, start - fixed(60.));
+
+    // A mouse turns lines, each as high as the box's own.
+    outer.set_offset(point(fixed(0.), fixed(-800.)));
+    page.update(cx, |_, cx| cx.notify());
+    cx.run_until_parked();
+    let start = outer.offset().y;
+    let notch = |lines: f32, cx: &mut VisualTestContext| {
+        cx.simulate_event(ScrollWheelEvent {
+            position: inner.bounds().center(),
+            delta: ScrollDelta::Lines(point(0., lines)),
+            ..ScrollWheelEvent::default()
+        });
+        cx.run_until_parked();
+    };
+    notch(-3., cx);
+    assert!(outer.offset().y < start, "the page is stuck");
+    outer.set_offset(point(fixed(0.), fixed(-800.)));
+    page.update(cx, |_, cx| cx.notify());
+    cx.run_until_parked();
+    let start = outer.offset().y;
+    notch(3., cx);
+    assert!(inner.offset().y > -inner.max_offset().y);
+    assert_eq!(outer.offset().y, start);
 }

@@ -666,17 +666,17 @@ as versões anteriores estão só no `CHANGELOG.md`.
 - **Uma versão em outro idioma mantém as imagens e o som do original**
   (#1038): eles eram copiados para uma pasta que o vídeo novo não usa, e as
   cenas, os clipes e a música apareciam como perdidos. As versões já feitas
-  são consertadas na próxima vez que o Bardo abrir.
+  voltam a mostrá-los.
 - **A conferência de uma narração longa não volta mais a 0%** (#1038): o
   progresso recomeçava cada vez que o som da parte seguinte era preparado.
 - **A lista de vozes carrega depois que uma chave é salva** (#1038): com a
   lista aberta enquanto uma chave da ElevenLabs ou do Gemini era adicionada
   ou removida, ela esperava para sempre.
-- **A roda do mouse move uma coisa por vez** (#1038): sobre uma lista dentro
-  de uma página, um giro da roda movia a lista e a página juntas.
-- **A prévia de uma cena composta acompanha o personagem** (#1038): uma pose
-  mantida ou gráficos mudados em outro lugar deixavam o desenho antigo na
-  tela até a cena ser editada.
+- **Uma lista dentro de uma página rola sozinha** (#1038): a roda do mouse
+  movia a lista e a página juntas. Agora a página espera o fim da lista.
+- **A prévia de uma cena composta acompanha o clipe dela** (#1038): refeito
+  por causa de uma pose mantida ou de gráficos mudados em outro lugar, o
+  clipe era novo e a prévia ao lado ainda era o desenho antigo.
 - **Uma imagem que o Mundo recusa diz o tamanho dela** (#1038): a mensagem
   tinha um buraco no lugar da largura e da altura, que em Produtos aparecem.
 - **Valores pequenos aparecem como "menos de US$ 0,01"** (#1038), e não mais
