@@ -56,6 +56,23 @@ press = "enter"
 do = "Look at the sample"
 only_the_picture = "it comes into view"
 hover = { name = "Background", pt = "Fundo", role = "edit" }
+not_in = ["caderno"]
+evidence = [{ check = "Q504.01", look = true }]
+
+[[journey.step]]
+do = "Look at the sample, Tab pressed"
+only_the_picture = "the ring moves on"
+press = "tab"
+only_in = ["caderno"]
+not_in = ["narrow"]
+evidence = [{ check = "Q504.01", look = true }]
+
+[[journey.step]]
+do = "Look at the sample in a narrow window"
+only_the_picture = "it comes into view"
+hover = { name = "Background", pt = "Fundo", role = "edit" }
+only_in = ["narrow"]
+not_in = ["bancada", "palco"]
 evidence = [{ check = "Q504.01", look = true }]
 
 [[journey.step]]
@@ -140,6 +157,23 @@ press = "enter"
 do = "Look at the sample in the other language"
 only_the_picture = "it comes into view"
 hover = { name = "Background", pt = "Fundo", role = "edit" }
+not_in = ["caderno"]
+evidence = [{ check = "Q504.01", look = true }]
+
+[[journey.step]]
+do = "Look at the sample in the other language, Tab pressed"
+only_the_picture = "the ring moves on"
+press = "tab"
+only_in = ["caderno"]
+not_in = ["narrow"]
+evidence = [{ check = "Q504.01", look = true }]
+
+[[journey.step]]
+do = "Look at the sample in the other language in a narrow window"
+only_the_picture = "it comes into view"
+hover = { name = "Background", pt = "Fundo", role = "edit" }
+only_in = ["narrow"]
+not_in = ["bancada", "palco"]
 evidence = [{ check = "Q504.01", look = true }]
 
 [[journey.step]]
@@ -161,6 +195,23 @@ press = "enter"
 do = "Look at the sample in the other shape"
 only_the_picture = "it comes into view"
 hover = { name = "Background", pt = "Fundo", role = "edit" }
+not_in = ["caderno"]
+evidence = [{ check = "Q504.01", look = true }]
+
+[[journey.step]]
+do = "Look at the sample in the other shape, Tab pressed"
+only_the_picture = "the ring moves on"
+press = "tab"
+only_in = ["caderno"]
+not_in = ["narrow"]
+evidence = [{ check = "Q504.01", look = true }]
+
+[[journey.step]]
+do = "Look at the sample in the other shape in a narrow window"
+only_the_picture = "it comes into view"
+hover = { name = "Background", pt = "Fundo", role = "edit" }
+only_in = ["narrow"]
+not_in = ["bancada", "palco"]
 evidence = [{ check = "Q504.01", look = true }]
 
 [[journey.step]]

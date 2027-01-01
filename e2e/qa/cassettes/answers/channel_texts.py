@@ -192,6 +192,24 @@ def voiced(folder):
                    f'why_not_captured = "the words of a journey: each of these calls is captured in elevenlabs.toml"\n\n[[cassette.step]]\n'
                    f'method = "POST"\nhost = "api.elevenlabs.io"\npath = "{path}"\n' + (f"body = {{ {body} }}\n" if body else "")
                    + f'answer = "{answer}"\n' + (f'media = {{ file = "e2e/qa/cassettes/media/{media}" }}\n' if media else ""))
+    # The same narration, billed above its letters: what the check after it may still spend is gone.
+    said = (HERE / "scenes/voice-satellite.http").read_text().replace("character-cost: 143", "character-cost: 200")
+    (folder / "voice-satellite-dear.http").write_text(said, newline="\n")
+    out.append("""[[cassette]]
+id = "voice-satellite-dear"
+call = "ElevenLabs narration billed for more than its letters"
+origin = "written"
+capture = false
+why_not_captured = "the words of a journey: the call itself is captured as elevenlabs-speech"
+
+[[cassette.step]]
+method = "POST"
+host = "api.elevenlabs.io"
+path = "/v1/text-to-speech/{voice}/with-timestamps"
+body = { "/text" = { contains = "A satellite as small as a car left for" } }
+answer = "e2e/qa/cassettes/answers/channels/voice-satellite-dear.http"
+media = { file = "e2e/qa/cassettes/media/voice-satellite.mp3", at = "/audio_base64" }
+""")
     return out
 
 

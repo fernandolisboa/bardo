@@ -212,6 +212,21 @@ answer = "crates/ai/tests/fixtures/elevenlabs/voice-changer-audio.http"
 media = { file = "e2e/qa/cassettes/media/voice-satellite.mp3" }
 
 [[cassette]]
+id = "voice-satellite-dear"
+call = "ElevenLabs narration billed for more than its letters"
+origin = "written"
+capture = false
+why_not_captured = "the words of a journey: the call itself is captured as elevenlabs-speech"
+
+[[cassette.step]]
+method = "POST"
+host = "api.elevenlabs.io"
+path = "/v1/text-to-speech/{voice}/with-timestamps"
+body = { "/text" = { contains = "A satellite as small as a car left for" } }
+answer = "e2e/qa/cassettes/answers/channels/voice-satellite-dear.http"
+media = { file = "e2e/qa/cassettes/media/voice-satellite.mp3", at = "/audio_base64" }
+
+[[cassette]]
 id = "station-papers"
 call = "Firecrawl lookup, papers index, with nothing found"
 origin = "written"

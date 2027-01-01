@@ -46,10 +46,10 @@ evidence = [{ check = "S12.943", look = true }]
 [[journey.step]]
 do = "Open it"
 click = { name = "Scene clips", pt = "Clipes das cenas", role = "combobox" }
-until = [{ shows = { name = "A 480p draft first", pt = "Um rascunho em 480p primeiro", role = "text" } }]
+until = [{ shows = { name = "A 480p draft first", pt = "Primeiro um rascunho em 480p", role = "text" } }]
 evidence = [{ check = "S12.943", look = true }]
 
 [[journey.step]]
 do = "Put it away"
 press = "escape"
-until = [{ hides = { name = "A 480p draft first", pt = "Um rascunho em 480p primeiro", role = "text" } }]
+until = [{ hides = { name = "A 480p draft first", pt = "Primeiro um rascunho em 480p", role = "text" } }]

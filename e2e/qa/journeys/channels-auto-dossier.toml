@@ -162,7 +162,7 @@ do = "Open the entries"
 click = { starts = "Entries (", pt = "Entradas (", role = "button" }
 until = [{ shows = { name = "Dismiss", pt = "Dispensar", role = "button" } }]
 evidence = [
-    { check = "Q794.05", expect = [{ query = "SELECT COUNT(*) FROM dossier_entry WHERE project_id = (SELECT id FROM video_project WHERE title = 'The station that fell on Australia')", is = "5" }] },
+    { check = "Q794.05", expect = [{ query = "SELECT COUNT(*) FROM dossier_entry WHERE video_project_id = (SELECT id FROM video_project WHERE title = 'The station that fell on Australia')", is = "5" }] },
 ]
 
 [[journey.step]]

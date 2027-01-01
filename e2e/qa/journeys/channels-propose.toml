@@ -91,6 +91,11 @@ hover = { name = "Propose composed scenes", pt = "Propor cenas compostas", role 
 evidence = [{ check = "Q741.06" }]
 
 [[journey.step]]
+do = "Take the pointer off the middle, where the search lists what it finds"
+only_the_picture = "the button lights up"
+hover = { name = "New channel", pt = "Novo canal", role = "button" }
+
+[[journey.step]]
 do = "Open the search"
 press = "ctrl+k"
 until = [{ shows = { name = "Search or go to…", role = "edit" } }]
@@ -225,6 +230,11 @@ hover = { name = "Propose composed scenes", pt = "Propor cenas compostas", role 
 evidence = [{ check = "Q474.04" }]
 
 [[journey.step]]
+do = "Take the pointer off the middle, where the search lists what it finds"
+only_the_picture = "the button lights up"
+hover = { name = "New channel", pt = "Novo canal", role = "button" }
+
+[[journey.step]]
 do = "Open the search"
 press = "ctrl+k"
 until = [{ shows = { name = "Search or go to…", role = "edit" } }]
@@ -348,6 +358,11 @@ do = "Look at the two switches"
 only_the_picture = "it comes into view"
 hover = { name = "Propose composed scenes", pt = "Propor cenas compostas", role = "checkbox" }
 evidence = [{ check = "Q474.04" }]
+
+[[journey.step]]
+do = "Take the pointer off the middle, where the search lists what it finds"
+only_the_picture = "the button lights up"
+hover = { name = "New channel", pt = "Novo canal", role = "button" }
 
 [[journey.step]]
 do = "Open the search"

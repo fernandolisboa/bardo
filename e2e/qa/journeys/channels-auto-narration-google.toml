@@ -1,8 +1,8 @@
 about = "The price of a narration by Google's voice, and a cap the narration all but fills"
 seed = "showcase"
 window = { width = 1600, height = 1000 }
-prepare = [["save-keys"], ["put", "script-read", "no-caps"], ["write", "UPDATE persona SET voice_provider = 'gemini', voice_id = 'Kore', voice_name = 'Kore' WHERE name = 'Documentary Narrator (en-US)'"], ["write", "UPDATE video_project SET persona_id = (SELECT id FROM persona WHERE name = 'Documentary Narrator (en-US)') WHERE title = 'The station that fell on Australia'"], ["write", "UPDATE video_project SET spend_cap_kind = 'own', spend_cap_micros = 12000 WHERE title = 'The cosmonaut who was erased'"]]
-cassettes = ["bardo-release-none", "voice-satellite:1"]
+prepare = [["save-keys"], ["put", "script-read", "no-caps"], ["write", "UPDATE persona SET voice_provider = 'gemini', voice_id = 'Kore', voice_name = 'Kore' WHERE name = 'Documentary Narrator (en-US)'"], ["write", "UPDATE video_project SET persona_id = (SELECT id FROM persona WHERE name = 'Documentary Narrator (en-US)') WHERE title = 'The station that fell on Australia'"], ["write", "UPDATE video_project SET spend_cap_kind = 'own', spend_cap_micros = 13000 WHERE title = 'The cosmonaut who was erased'"]]
+cassettes = ["bardo-release-none", "voice-satellite-dear:1"]
 every_look = false
 minutes = 20
 
@@ -101,7 +101,7 @@ evidence = [{ check = "Q795.04" }]
 
 [[journey]]
 id = "auto-narration-cap"
-about = "Narrates a video whose cap the narration all but fills"
+about = "Narrates a video whose cap the narration fills, billed for more than its letters"
 
 [[journey.step]]
 do = "Open the search"
@@ -133,12 +133,12 @@ do = "Narrate it"
 within = 40
 click = { starts = "Generate narration", pt = "Gerar narração", role = "button" }
 until = [
-    { asked = "voice-satellite", times = 1 },
+    { asked = "voice-satellite-dear", times = 1 },
     { shows = { name = "Play", role = "button" } },
     { query = "SELECT COUNT(*) FROM job WHERE state IN ('queued', 'running')", is = "0" },
 ]
 evidence = [
-    { check = "Q795.04", expect = [{ asked = "voice-satellite", times = 1 }, { query = "SELECT COUNT(*) FROM job WHERE kind = 'content_review' AND video_title = 'The cosmonaut who was erased'", is = "0" }] },
+    { check = "Q795.04", expect = [{ asked = "voice-satellite-dear", times = 1 }, { query = "SELECT COUNT(*) FROM job WHERE kind = 'content_review' AND video_title = 'The cosmonaut who was erased'", is = "0" }] },
 ]
 
 [[journey.step]]

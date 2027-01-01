@@ -57,8 +57,8 @@ until = [{ hides = { name = "Search or go to…", role = "edit" } }]
 
 [[journey.step]]
 do = "Open Publish"
-click = { starts = "Publish · ", pt = "Publicar · ", role = "tabitem" }
-until = [{ chosen = { starts = "Publish · ", pt = "Publicar · ", role = "tabitem" } }]
+click = { starts = "Publish · ", pt = "Publicação · ", role = "tabitem" }
+until = [{ chosen = { starts = "Publish · ", pt = "Publicação · ", role = "tabitem" } }]
 
 [[journey.step]]
 do = "See every notice: four others made"
@@ -381,8 +381,8 @@ until = [{ hides = { name = "Search or go to…", role = "edit" } }]
 
 [[journey.step]]
 do = "Open Publish"
-click = { starts = "Publish · ", pt = "Publicar · ", role = "tabitem" }
-until = [{ chosen = { starts = "Publish · ", pt = "Publicar · ", role = "tabitem" } }]
+click = { starts = "Publish · ", pt = "Publicação · ", role = "tabitem" }
+until = [{ chosen = { starts = "Publish · ", pt = "Publicação · ", role = "tabitem" } }]
 
 [[journey.step]]
 do = "See every notice: Make it an ad"
@@ -453,8 +453,8 @@ until = [{ hides = { name = "Search or go to…", role = "edit" } }]
 
 [[journey.step]]
 do = "Open Publish"
-click = { starts = "Publish · ", pt = "Publicar · ", role = "tabitem" }
-until = [{ chosen = { starts = "Publish · ", pt = "Publicar · ", role = "tabitem" } }]
+click = { starts = "Publish · ", pt = "Publicação · ", role = "tabitem" }
+until = [{ chosen = { starts = "Publish · ", pt = "Publicação · ", role = "tabitem" } }]
 
 [[journey.step]]
 do = "See every notice: Make it a highlight"
@@ -508,8 +508,8 @@ until = [{ hides = { name = "Search or go to…", role = "edit" } }]
 
 [[journey.step]]
 do = "Open Publish"
-click = { starts = "Publish · ", pt = "Publicar · ", role = "tabitem" }
-until = [{ chosen = { starts = "Publish · ", pt = "Publicar · ", role = "tabitem" } }]
+click = { starts = "Publish · ", pt = "Publicação · ", role = "tabitem" }
+until = [{ chosen = { starts = "Publish · ", pt = "Publicação · ", role = "tabitem" } }]
 
 [[journey.step]]
 do = "See every notice: a loose video"

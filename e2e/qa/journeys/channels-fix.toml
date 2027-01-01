@@ -794,11 +794,14 @@ until = [
 [[journey.step]]
 do = "Open Settings › This project|Configurações › Este projeto"
 click = { name = "Settings › This project", pt = "Configurações › Este projeto", role = "text" }
-until = [{ hides = { name = "Search or go to…", role = "edit" } }, { shows = { name = "Add key: BytePlus ModelArk", role = "button" } }]
+until = [
+    { hides = { name = "Search or go to…", role = "edit" } },
+    { shows = { name = "Add key: BytePlus ModelArk", pt = "Adicionar: BytePlus ModelArk", role = "button" } },
+]
 
 [[journey.step]]
 do = "Add a key"
-click = { name = "Add key: BytePlus ModelArk", role = "button" }
+click = { name = "Add key: BytePlus ModelArk", pt = "Adicionar: BytePlus ModelArk", role = "button" }
 until = [{ shows = { name = "ModelArk API key", role = "edit" } }]
 
 [[journey.step]]

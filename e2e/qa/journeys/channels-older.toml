@@ -150,12 +150,6 @@ press = "enter"
 until = [{ hides = { name = "Search or go to…", role = "edit" } }]
 
 [[journey.step]]
-do = "Open Script"
-click = { starts = "Script · ", pt = "Roteiro · ", role = "tabitem" }
-until = [{ chosen = { starts = "Script · ", pt = "Roteiro · ", role = "tabitem" } }]
-evidence = [{ check = "Q607.08" }]
-
-[[journey.step]]
 do = "Write its script"
 within = 40
 click = { starts = "Generate script", pt = "Gerar roteiro", role = "button" }

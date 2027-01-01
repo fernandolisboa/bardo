@@ -224,14 +224,21 @@ until = [{ chosen = { starts = "Clips · ", pt = "Clipes · ", role = "tabitem" 
 [[journey.step]]
 do = "Pick scene 1"
 click = { starts = "1 · In 1977", pt = "1 · In 1977", role = "listitem" }
-not_in = ["caderno"]
+not_in = ["caderno", "narrow"]
 until = [{ chosen = { starts = "1 · In 1977", pt = "1 · In 1977", role = "listitem" } }]
 
 [[journey.step]]
 do = "Open scene 1"
 click = { starts = "1 · In 1977", pt = "1 · In 1977", role = "listitem" }
 only_in = ["caderno"]
+not_in = ["narrow"]
 until = [{ hides = { starts = "1 · In 1977", pt = "1 · In 1977", role = "listitem" } }]
+
+[[journey.step]]
+do = "Pick scene 1, whose panel comes over the list"
+click = { starts = "1 · In 1977", pt = "1 · In 1977", role = "listitem" }
+only_in = ["narrow"]
+until = [{ shows = { name = "Default (Kling)", pt = "Padrão (Kling)", role = "button" } }]
 
 [[journey.step]]
 do = "Open the list"
@@ -244,7 +251,7 @@ click = { name = "BytePlus ModelArk", role = "menuitem" }
 until = [
     { hides = { name = "BytePlus ModelArk", role = "menuitem" } },
     { shows = { name = "BytePlus ModelArk", pt = "BytePlus ModelArk", role = "button" } },
-    { shows = { name = "Animate · about $0.71", pt = "Animar · cerca de US$ 0,71", role = "button" } },
+    { shows = { name = "Animate · about $0.71", pt = "Animar · cerca de US$ 0,71", role = "button" } },
     { query = "SELECT s.clip_provider FROM scene s JOIN scene_plan p ON p.id = s.plan_id JOIN video_project v ON v.id = p.project_id WHERE v.title LIKE 'The probe%' AND s.position = 0", is = "byteplus" },
     { query = "SELECT s.clip_model FROM scene s JOIN scene_plan p ON p.id = s.plan_id JOIN video_project v ON v.id = p.project_id WHERE v.title LIKE 'The probe%' AND s.position = 0", is = "seedance-2-6-flash/720p" },
 ]
@@ -271,7 +278,7 @@ do = "Pick 1080p"
 click = { name = "1080p", role = "menuitem" }
 until = [
     { hides = { name = "1080p", role = "menuitem" } },
-    { shows = { name = "Animate · about $1.43", pt = "Animar · cerca de US$ 1,43", role = "button" } },
+    { shows = { name = "Animate · about $1.43", pt = "Animar · cerca de US$ 1,43", role = "button" } },
     { query = "SELECT s.clip_provider FROM scene s JOIN scene_plan p ON p.id = s.plan_id JOIN video_project v ON v.id = p.project_id WHERE v.title LIKE 'The probe%' AND s.position = 0", is = "byteplus" },
     { query = "SELECT s.clip_model FROM scene s JOIN scene_plan p ON p.id = s.plan_id JOIN video_project v ON v.id = p.project_id WHERE v.title LIKE 'The probe%' AND s.position = 0", is = "seedance-2-6-flash/1080p" },
 ]
@@ -287,7 +294,7 @@ do = "Pick 2.6"
 click = { name = "2.6", role = "menuitem" }
 until = [
     { hides = { name = "2.6", role = "menuitem" } },
-    { shows = { name = "Animate · about $4.35", pt = "Animar · cerca de US$ 4,35", role = "button" } },
+    { shows = { name = "Animate · about $4.35", pt = "Animar · cerca de US$ 4,35", role = "button" } },
     { query = "SELECT s.clip_provider FROM scene s JOIN scene_plan p ON p.id = s.plan_id JOIN video_project v ON v.id = p.project_id WHERE v.title LIKE 'The probe%' AND s.position = 0", is = "byteplus" },
     { query = "SELECT s.clip_model FROM scene s JOIN scene_plan p ON p.id = s.plan_id JOIN video_project v ON v.id = p.project_id WHERE v.title LIKE 'The probe%' AND s.position = 0", is = "seedance-2-6/1080p" },
 ]
@@ -303,7 +310,7 @@ do = "Pick 720p"
 click = { name = "720p", role = "menuitem" }
 until = [
     { hides = { name = "720p", role = "menuitem" } },
-    { shows = { name = "Animate · about $1.77", pt = "Animar · cerca de US$ 1,77", role = "button" } },
+    { shows = { name = "Animate · about $1.77", pt = "Animar · cerca de US$ 1,77", role = "button" } },
     { query = "SELECT s.clip_provider FROM scene s JOIN scene_plan p ON p.id = s.plan_id JOIN video_project v ON v.id = p.project_id WHERE v.title LIKE 'The probe%' AND s.position = 0", is = "byteplus" },
     { query = "SELECT s.clip_model FROM scene s JOIN scene_plan p ON p.id = s.plan_id JOIN video_project v ON v.id = p.project_id WHERE v.title LIKE 'The probe%' AND s.position = 0", is = "seedance-2-6/720p" },
 ]

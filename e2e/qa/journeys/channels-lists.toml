@@ -79,6 +79,14 @@ evidence = [{ check = "Q988.01", look = true }]
 [[journey.step]]
 do = "Open the help menu"
 click = { name = "Tour this screen", role = "button" }
+not_in = ["narrow"]
+until = [{ shows = { name = "User guide", role = "button" } }]
+evidence = [{ check = "Q988.01", look = true }]
+
+[[journey.step]]
+do = "Open the help"
+click = { name = "Help", role = "button" }
+only_in = ["narrow"]
 until = [{ shows = { name = "User guide", role = "button" } }]
 evidence = [{ check = "Q988.01", look = true }]
 
@@ -165,6 +173,14 @@ evidence = [{ check = "Q988.01", look = true }]
 [[journey.step]]
 do = "Open the help menu"
 click = { name = "Tour this screen", role = "button" }
+not_in = ["narrow"]
+until = [{ shows = { name = "User guide", role = "button" } }]
+evidence = [{ check = "Q988.01", look = true }]
+
+[[journey.step]]
+do = "Open the help"
+click = { name = "Help", role = "button" }
+only_in = ["narrow"]
 until = [{ shows = { name = "User guide", role = "button" } }]
 evidence = [{ check = "Q988.01", look = true }]
 
@@ -252,6 +268,14 @@ evidence = [{ check = "Q988.01", look = true }]
 [[journey.step]]
 do = "Open the help menu"
 click = { name = "Tour this screen", role = "button" }
+not_in = ["narrow"]
+until = [{ shows = { name = "User guide", role = "button" } }]
+evidence = [{ check = "Q988.01", look = true }]
+
+[[journey.step]]
+do = "Open the help"
+click = { name = "Help", role = "button" }
+only_in = ["narrow"]
 until = [{ shows = { name = "User guide", role = "button" } }]
 evidence = [{ check = "Q988.01", look = true }]
 
@@ -343,6 +367,14 @@ evidence = [{ check = "Q988.01", look = true }]
 [[journey.step]]
 do = "Open the help menu"
 click = { name = "Tour this screen", role = "button" }
+not_in = ["narrow"]
+until = [{ shows = { name = "User guide", role = "button" } }]
+evidence = [{ check = "Q988.01", look = true }]
+
+[[journey.step]]
+do = "Open the help"
+click = { name = "Help", role = "button" }
+only_in = ["narrow"]
 until = [{ shows = { name = "User guide", role = "button" } }]
 evidence = [{ check = "Q988.01", look = true }]
 
@@ -412,6 +444,14 @@ evidence = [{ check = "Q988.01", look = true }]
 [[journey.step]]
 do = "Open the help menu"
 click = { name = "Tour this screen", role = "button" }
+not_in = ["narrow"]
+until = [{ shows = { name = "User guide", role = "button" } }]
+evidence = [{ check = "Q988.01", look = true }]
+
+[[journey.step]]
+do = "Open the help"
+click = { name = "Help", role = "button" }
+only_in = ["narrow"]
 until = [{ shows = { name = "User guide", role = "button" } }]
 evidence = [{ check = "Q988.01", look = true }]
 
@@ -509,6 +549,14 @@ evidence = [{ check = "Q988.01", look = true }]
 [[journey.step]]
 do = "Open the help menu"
 click = { name = "Tour this screen", role = "button" }
+not_in = ["narrow"]
+until = [{ shows = { name = "User guide", role = "button" } }]
+evidence = [{ check = "Q988.01", look = true }]
+
+[[journey.step]]
+do = "Open the help"
+click = { name = "Help", role = "button" }
+only_in = ["narrow"]
 until = [{ shows = { name = "User guide", role = "button" } }]
 evidence = [{ check = "Q988.01", look = true }]
 
@@ -596,6 +644,14 @@ evidence = [{ check = "Q988.01", look = true }]
 [[journey.step]]
 do = "Open the help menu"
 click = { name = "Tour this screen", role = "button" }
+not_in = ["narrow"]
+until = [{ shows = { name = "User guide", role = "button" } }]
+evidence = [{ check = "Q988.01", look = true }]
+
+[[journey.step]]
+do = "Open the help"
+click = { name = "Help", role = "button" }
+only_in = ["narrow"]
 until = [{ shows = { name = "User guide", role = "button" } }]
 evidence = [{ check = "Q988.01", look = true }]
 
@@ -687,6 +743,14 @@ evidence = [{ check = "Q988.01", look = true }]
 [[journey.step]]
 do = "Open the help menu"
 click = { name = "Tour this screen", role = "button" }
+not_in = ["narrow"]
+until = [{ shows = { name = "User guide", role = "button" } }]
+evidence = [{ check = "Q988.01", look = true }]
+
+[[journey.step]]
+do = "Open the help"
+click = { name = "Help", role = "button" }
+only_in = ["narrow"]
 until = [{ shows = { name = "User guide", role = "button" } }]
 evidence = [{ check = "Q988.01", look = true }]
 
