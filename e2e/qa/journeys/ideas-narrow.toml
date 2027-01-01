@@ -155,12 +155,12 @@ until = [
 [[journey.step]]
 do = "Open Scenes"
 click = { starts = "Scenes · ", pt = "Cenas · ", role = "tabitem" }
-until = [{ shows = { name = "Scene details", role = "button" } }]
-evidence = [{ check = "Q876.01", look = true }]
+until = [{ chosen = { starts = "Scenes · ", pt = "Cenas · ", role = "tabitem" } }]
+evidence = [{ check = "Q876.01", look = true, expect = [{ shows = { starts = "Review scene ", pt = "Revisar a cena ", role = "button" } }] }]
 
 [[journey.step]]
 do = "Open the side panel"
-click = { name = "Scene details", role = "button" }
+click = { starts = "Review scene ", pt = "Revisar a cena ", role = "button" }
 until = [{ shows = { name = "Close the details", role = "button" } }]
 evidence = [{ check = "Q876.02", look = true }]
 
@@ -172,7 +172,7 @@ evidence = [{ check = "Q876.02" }]
 
 [[journey.step]]
 do = "Open it again"
-click = { name = "Scene details", role = "button" }
+click = { starts = "Review scene ", pt = "Revisar a cena ", role = "button" }
 until = [{ shows = { name = "Close the details", role = "button" } }]
 
 [[journey.step]]
@@ -184,12 +184,12 @@ evidence = [{ check = "Q876.02" }]
 [[journey.step]]
 do = "Open Clips"
 click = { starts = "Clips · ", pt = "Clipes · ", role = "tabitem" }
-until = [{ shows = { name = "Scene details", role = "button" } }]
-evidence = [{ check = "Q876.01", look = true }]
+until = [{ chosen = { starts = "Clips · ", pt = "Clipes · ", role = "tabitem" } }]
+evidence = [{ check = "Q876.01", look = true, expect = [{ shows = { starts = "Review scene ", pt = "Revisar a cena ", role = "button" } }] }]
 
 [[journey.step]]
 do = "Open the side panel"
-click = { name = "Scene details", role = "button" }
+click = { starts = "Review scene ", pt = "Revisar a cena ", role = "button" }
 until = [{ shows = { name = "Close the details", role = "button" } }]
 evidence = [{ check = "Q876.02", look = true }]
 
@@ -201,7 +201,7 @@ evidence = [{ check = "Q876.02" }]
 
 [[journey.step]]
 do = "Open it again"
-click = { name = "Scene details", role = "button" }
+click = { starts = "Review scene ", pt = "Revisar a cena ", role = "button" }
 until = [{ shows = { name = "Close the details", role = "button" } }]
 
 [[journey.step]]

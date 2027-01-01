@@ -1,0 +1,92 @@
+about = "Names, ages and the one confidence of an idea"
+seed = "showcase"
+prepare = [
+    ["save-keys"],
+    ["change", "UPDATE user_profile SET offer_screen_tours = 0"],
+    ["change", "UPDATE video_project SET created_at = (unixepoch() - 23 * 3600) * 1000 WHERE title LIKE 'The probe that%'; UPDATE video_project SET created_at = (unixepoch() - 24 * 3600 - 60) * 1000 WHERE title LIKE 'Voices%'; UPDATE video_project SET created_at = (unixepoch() - 47 * 3600) * 1000 WHERE title LIKE 'The station%'; UPDATE video_project SET created_at = (unixepoch() - 6 * 86400) * 1000 WHERE title LIKE 'The cosmonaut%'; UPDATE video_project SET created_at = (unixepoch() - 8 * 86400) * 1000, title = 'Who really built the first rocket, and who was written out of it' WHERE title LIKE 'Who really%'"],
+]
+window = { width = 1260, height = 780 }
+
+[[journey]]
+id = "ages"
+about = "Rests on the age of videos made a day, two and more ago, and on a title that is cut"
+
+[[journey.step]]
+do = "Open Ideas"
+click = { name = "Ideas", role = "tabitem" }
+until = [{ shows = { name = "Niche", role = "combobox" } }]
+
+[[journey.step]]
+do = "Rest on “The probe that never came back”"
+hover = { name = "The probe that never came back", role = "radiobutton" }
+only_the_picture = "The row lights, with no tooltip"
+evidence = [{ check = "Q879.03" }]
+
+[[journey.step]]
+do = "Rest on “Who really built the first rocket, and who was written out of it”"
+hover = { name = "Who really built the first rocket, and who was written out of it", role = "radiobutton" }
+until = [{ shows = { role = "tooltip" } }]
+evidence = [{ check = "Q879.03" }]
+
+[[journey.step]]
+do = "Rest on the age of “The probe that never came back”"
+hover = { role = "radiobutton", name = "The probe that never came back", at = [0.93, 0.5] }
+until = [{ shows = { role = "tooltip" } }]
+evidence = [{ check = "Q879.22" }]
+
+[[journey.step]]
+do = "Rest on the age of “Voices from Apollo 13”"
+hover = { role = "radiobutton", name = "Voices from Apollo 13", at = [0.93, 0.5] }
+only_the_picture = "The exact time shows"
+evidence = [{ check = "Q879.22" }]
+
+[[journey.step]]
+do = "Rest on the age of “The station that fell on Australia”"
+hover = { role = "radiobutton", name = "The station that fell on Australia", at = [0.93, 0.5] }
+only_the_picture = "The exact time shows"
+evidence = [{ check = "Q879.22" }]
+
+[[journey.step]]
+do = "Rest on the age of “The cosmonaut who was erased”"
+hover = { role = "radiobutton", name = "The cosmonaut who was erased", at = [0.93, 0.5] }
+only_the_picture = "The exact time shows"
+evidence = [{ check = "Q879.22" }]
+
+[[journey.step]]
+do = "Rest on the age of “Who really built the first rocket, and who was written out of it”"
+hover = { role = "radiobutton", name = "Who really built the first rocket, and who was written out of it", at = [0.93, 0.5] }
+only_the_picture = "The exact time shows"
+evidence = [{ check = "Q879.22" }]
+
+[[journey]]
+id = "confidence"
+about = "Shows the one confidence of an idea, its details, an ad's angle and the formats in the lists"
+
+[[journey.step]]
+do = "Open Ideas"
+click = { name = "Ideas", role = "tabitem" }
+until = [{ shows = { name = "Niche", role = "combobox" } }]
+evidence = [{ check = "Q879.23" }]
+
+[[journey.step]]
+do = "Open the details"
+click = { name = "Details", role = "button", nth = 1 }
+only_the_picture = "The details open"
+evidence = [{ check = "Q879.23" }]
+
+[[journey.step]]
+do = "Close them"
+press = "escape"
+only_the_picture = "They close"
+
+[[journey.step]]
+do = "Open Overview"
+click = { name = "Overview", role = "tabitem" }
+until = [{ shows = { name = "Continue", role = "button", nth = 1 } }]
+evidence = [{ check = "Q879.23" }]
+
+[[journey.step]]
+do = "Open Videos"
+click = { name = "Videos", role = "tabitem" }
+until = [{ shows = { name = "New video", role = "button" } }]
+evidence = [{ check = "Q879.23" }]
