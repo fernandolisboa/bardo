@@ -102,14 +102,9 @@ click = { name = "Switch project", role = "button" }
 until = [{ shows = { name = "New project…", role = "button" } }]
 
 [[journey.step]]
-do = "Choose Kitchen Lab"
+do = "Choose Kitchen Lab, where the copy is open"
 click = { name = "Kitchen Lab", role = "radiobutton" }
-until = [{ hides = { name = "New project…", role = "button" } }, { query = "SELECT name FROM project ORDER BY opened_at DESC LIMIT 1", is = "Kitchen Lab" }]
-
-[[journey.step]]
-do = "Pick the copy"
-click = { starts = "Night archivist", role = "listitem" }
-until = [{ field = { name = "Tone", role = "edit" }, holds = "Dry and quick." }]
+until = [{ hides = { name = "New project…", role = "button" } }, { query = "SELECT name FROM project ORDER BY opened_at DESC LIMIT 1", is = "Kitchen Lab" }, { chosen = { starts = "Night archivist", role = "listitem" } }, { field = { name = "Tone", role = "edit" }, holds = "Dry and quick." }]
 evidence = [{ check = "S12.216" }]
 
 [[journey]]

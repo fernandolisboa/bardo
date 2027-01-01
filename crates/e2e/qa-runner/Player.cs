@@ -328,7 +328,19 @@ sealed class Player(Run run, Stage stage, string evidenceTo, string harnessTo)
                 }
                 if (!inside.Contains(spot) && ++still < 12) continue;
                 // It rolled what lies beside: back, as it was.
-                if (rolls == 0 && Differ(untouched, Pixels())) Hand.Wheel(over, -notches);
+                if (rolls == 0 && Differ(untouched, Pixels()))
+                {
+                    Hand.Wheel(over, -notches);
+                    var away = spot;
+                    for (var tries = 0; tries < 10 && away == spot; tries++)
+                    {
+                        Thread.Sleep(100);
+                        away = Spot(One(target), target);
+                    }
+                    // Nothing had rolled, something else moved (a job's
+                    // circle): that took it out of its place.
+                    if (away != spot) Hand.Wheel(over, notches);
+                }
                 break;
             }
             if (Clear() || (inside.Contains(spot) && node.Height < 100 * scale)) break;
