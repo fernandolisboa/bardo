@@ -81,6 +81,12 @@ evidence = [
 ]
 
 [[journey.step]]
+do = "Read the request whole"
+harness = ["machine", "rows", "{exports}/ad-request.txt", "SELECT prompt AS each_request_in_order FROM generation WHERE project_id = (SELECT id FROM video_project WHERE title = 'The lamp that makes your desk a set') ORDER BY generated_at, rowid"]
+until = [{ file = "{exports}/ad-request.txt", holds = "insomnia" }]
+evidence = [{ check = "Q854.03", files = ["{exports}/ad-request.txt"] }]
+
+[[journey.step]]
 do = "Hide it"
 click = { name = "Hide prompt", role = "button" }
 until = [{ hides = { name = "Hide prompt", role = "button" } }]
@@ -138,6 +144,12 @@ wheel = { over = { name = "Hide prompt", role = "button" }, notches = -20 }
 evidence = [
     { check = "Q854.03", expect = [{ query = "SELECT prompt FROM generation JOIN video_project ON video_project.id = generation.project_id WHERE title = 'One night over Neptune' ORDER BY generated_at DESC, generation.rowid DESC LIMIT 1", holds = "Voyager 2 passed Neptune" }] },
 ]
+
+[[journey.step]]
+do = "Read the request whole"
+harness = ["machine", "rows", "{exports}/dossier-request.txt", "SELECT prompt AS each_request_in_order FROM generation WHERE project_id = (SELECT id FROM video_project WHERE title = 'One night over Neptune') ORDER BY generated_at, rowid"]
+until = [{ file = "{exports}/dossier-request.txt", holds = "Voyager 2" }]
+evidence = [{ check = "Q854.03", files = ["{exports}/dossier-request.txt"] }]
 
 [[journey.step]]
 do = "Hide it"

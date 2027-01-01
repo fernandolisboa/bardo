@@ -16,7 +16,7 @@ until = [{ shows = { name = "New project…", role = "button" } }]
 [[journey.step]]
 do = "Choose Kitchen Lab"
 click = { name = "Kitchen Lab", role = "radiobutton" }
-until = [{ hides = { name = "New project…", role = "button" } }]
+until = [{ hides = { name = "New project…", role = "button" } }, { query = "SELECT name FROM project ORDER BY opened_at DESC LIMIT 1", is = "Kitchen Lab" }]
 
 [[journey.step]]
 do = "Open the search"
@@ -45,11 +45,39 @@ click = { starts = "Generate script", pt = "Gerar roteiro", role = "button" }
 until = [{ hides = { starts = "Generate script", pt = "Gerar roteiro", role = "button" } }]
 
 [[journey.step]]
+not_in = ["narrow"]
 do = "Look at Jobs, where an attempt failed"
 within = 30
 click = { name = "1 job in progress", pt = "1 tarefa em andamento", role = "button" }
 until = [
     { shows = { name = "Tour this panel", pt = "Tour deste painel", role = "button" } },
+    { query = "SELECT COUNT(*) FROM job WHERE state = 'queued' AND attempts > 0", is = "1" },
+]
+evidence = [{ check = "Q798.01", look = true }]
+
+[[journey.step]]
+do = "Open the search, in the narrow window"
+only_in = ["narrow"]
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “Jobs”"
+only_in = ["narrow"]
+type = "Jobs"
+until = [
+    { shows = { name = "Jobs", role = "text", nth = 1 } },
+    { field = { name = "Search or go to…", role = "edit" }, is = "Jobs" },
+]
+
+[[journey.step]]
+do = "Look at Jobs, where an attempt failed, in the narrow window"
+only_in = ["narrow"]
+within = 30
+click = { name = "Jobs", role = "text", nth = 1 }
+until = [
+    { shows = { name = "Tour this panel", pt = "Tour deste painel", role = "button" } },
+    { hides = { name = "Search or go to…", role = "edit" } },
     { query = "SELECT COUNT(*) FROM job WHERE state = 'queued' AND attempts > 0", is = "1" },
 ]
 evidence = [{ check = "Q798.01", look = true }]
@@ -65,11 +93,13 @@ until = [
 evidence = [{ check = "Q798.01", look = true }]
 
 [[journey.step]]
+not_in = ["narrow"]
 do = "Close Jobs"
 click = { name = "No jobs in progress", pt = "Nenhuma tarefa em andamento", role = "button" }
 until = [{ hides = { name = "Retry", pt = "Tentar de novo", role = "button" } }]
 
 [[journey.step]]
+not_in = ["narrow"]
 do = "See what the stage says"
 only_the_picture = "the button is lit"
 hover = { name = "Write it myself", pt = "Escrever o meu", role = "button" }

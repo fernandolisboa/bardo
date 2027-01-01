@@ -2,7 +2,7 @@ about = "Words typed and not saved: Bardo closed on them, a new script over them
 seed = "showcase"
 window = { width = 1260, height = 780 }
 prepare = [["save-keys"], ["seed-texts"]]
-cassettes = ["claude-script-again:2", "claude-music-prompt:1"]
+cassettes = ["claude-script-again:2", "claude-music-prompt:1", "claude-music-prompt-slow:1"]
 every_look = false
 
 [[journey]]
@@ -288,6 +288,23 @@ evidence = [{ check = "Q1019.04" }]
 do = "Discard that"
 click = { name = "Discard changes", role = "button" }
 until = [{ off = { name = "Discard changes", role = "button" } }]
+
+[[journey.step]]
+do = "Ask for another prompt"
+click = { starts = "Generate again", role = "button" }
+until = [{ hides = { starts = "Generate again", role = "button" } }]
+evidence = [{ check = "Q951.04", video = true }]
+
+[[journey.step]]
+do = "Type while it is written"
+nothing_happens = "the text cannot be typed in"
+click = { name = "Music prompt", role = "edit" }
+
+[[journey.step]]
+do = "Type a word"
+nothing_happens = "the text cannot be typed in"
+type = "Loud."
+evidence = [{ check = "Q951.04" }]
 
 [[journey]]
 id = "replaced"

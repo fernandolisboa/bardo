@@ -1250,51 +1250,59 @@ impl PersonasScreen {
         let theme = cx.theme();
         let loading = self.listing.is_some();
 
-        let current: AnyElement =
-            match &self.voice {
-                Some(voice) => {
-                    let status = match bardo.voice_status(voice) {
-                        VoiceStatus::Available => Some((Text::VoiceAvailable, Tone::Success)),
-                        VoiceStatus::Missing => Some((Text::VoiceMissing, Tone::Warning)),
-                        VoiceStatus::Unknown => None,
-                    };
-                    v_flex()
-                        .gap(kit::scaled(2.))
-                        .child(
-                            h_flex()
-                                .flex_wrap()
-                                .gap_x_2()
-                                .items_baseline()
-                                .child(
-                                    div()
-                                        .min_w_0()
-                                        .text_body()
-                                        .font_semibold()
-                                        .child(SharedString::from(voice.name().to_owned())),
-                                )
-                                .child(
-                                    div()
-                                        .min_w_0()
-                                        .text_caption()
-                                        .text_color(theme.muted_foreground)
-                                        .child(SharedString::from(format!(
-                                            "{} · {}",
-                                            bardo.text(Text::ProviderName(voice.provider())),
-                                            voice.id()
-                                        ))),
-                                ),
-                        )
-                        .children(status.map(|(text, tone)| {
-                            h_flex().child(kit::chip(tone, tr(bardo, text), cx))
-                        }))
-                        .into_any_element()
-                }
-                None => div()
-                    .text_body()
-                    .text_color(theme.muted_foreground)
-                    .child(tr(bardo, Text::PersonaVoiceNone))
-                    .into_any_element(),
-            };
+        let current: AnyElement = match &self.voice {
+            Some(voice) => {
+                let status = match bardo.voice_status(voice) {
+                    VoiceStatus::Available => Some((Text::VoiceAvailable, Tone::Success)),
+                    VoiceStatus::Missing => Some((Text::VoiceMissing, Tone::Warning)),
+                    VoiceStatus::Unknown => None,
+                };
+                v_flex()
+                    .gap(kit::scaled(2.))
+                    .child(
+                        h_flex()
+                            .flex_wrap()
+                            .gap_x_2()
+                            .items_baseline()
+                            .child(
+                                div()
+                                    .min_w_0()
+                                    .text_body()
+                                    .font_semibold()
+                                    .child(SharedString::from(voice.name().to_owned())),
+                            )
+                            .child(
+                                div()
+                                    .min_w_0()
+                                    .text_caption()
+                                    .text_color(theme.muted_foreground)
+                                    .child(SharedString::from(format!(
+                                        "{} · {}",
+                                        bardo.text(Text::ProviderName(voice.provider())),
+                                        voice.id()
+                                    ))),
+                            ),
+                    )
+                    .children(status.map(|(text, tone)| {
+                        // What is wrong is a sentence or two, more than
+                        // a mark holds.
+                        match tone {
+                            Tone::Warning => {
+                                kit::notice(tone, tr(bardo, text), cx).into_any_element()
+                            }
+                            _ => h_flex()
+                                .child(kit::chip(tone, tr(bardo, text), cx))
+                                .into_any_element(),
+                        }
+                    }))
+                    .into_any_element()
+            }
+            None => div()
+                .text_body()
+                .text_color(theme.muted_foreground)
+                .child(tr(bardo, Text::PersonaVoiceNone))
+                .into_any_element(),
+        };
 
         let toggle = if self.picker_open {
             Text::HideVoices

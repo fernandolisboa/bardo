@@ -36,6 +36,12 @@ until = [{ shows = { name = "Script", role = "edit" } }]
 evidence = [{ check = "Q903.01" }]
 
 [[journey.step]]
+do = "Read the saved text before"
+harness = ["machine", "rows", "{exports}/before.txt", "SELECT script.text AS saved_text FROM script WHERE project_id = (SELECT id FROM video_project WHERE title = 'The cent that should not exist')"]
+until = [{ file = "{exports}/before.txt" }]
+evidence = [{ check = "Q903.01", files = ["{exports}/before.txt"] }]
+
+[[journey.step]]
 do = "Put the caret in the first line"
 only_the_picture = "a caret, and the ring of the field"
 click = { role = "edit", name = "Script", at = [0.018, 0.04] }
@@ -63,6 +69,12 @@ hover = { starts = "Details", role = "button", nth = 2 }
 evidence = [
     { check = "Q903.01", expect = [{ hides = { name = "Save", role = "button" } }, { query = "SELECT length((SELECT script.text FROM script JOIN video_project ON video_project.id = script.project_id WHERE title = 'The cent that should not exist'))", is = "243" }] },
 ]
+
+[[journey.step]]
+do = "Read the saved text after it was read"
+harness = ["machine", "rows", "{exports}/after-reading.txt", "SELECT script.text AS saved_text FROM script WHERE project_id = (SELECT id FROM video_project WHERE title = 'The cent that should not exist')"]
+until = [{ file = "{exports}/after-reading.txt" }]
+evidence = [{ check = "Q903.01", files = ["{exports}/after-reading.txt"] }]
 
 [[journey.step]]
 do = "Put the caret in the first line"
@@ -97,6 +109,12 @@ until = [{ hides = { name = "Save", role = "button" } }]
 evidence = [
     { check = "Q903.01", expect = [{ query = "SELECT replace((SELECT script.text FROM script JOIN video_project ON video_project.id = script.project_id WHERE title = 'The cent that should not exist'), ' anyway', '') = ('In 1943 the Mint struck a steel cent worth US$ 5 today. Dr. Amelia Voss kept one in a well-worn box for forty years.' || char(10) || char(10) || 'Nobody asked her about it. Then a dealer in Tucson read her letter twice. He drove all night to see the coin.' || char(10) || char(10) || 'It was copper.')", is = "1" }] },
 ]
+
+[[journey.step]]
+do = "Read the saved text with the word"
+harness = ["machine", "rows", "{exports}/after-the-word.txt", "SELECT script.text AS saved_text FROM script WHERE project_id = (SELECT id FROM video_project WHERE title = 'The cent that should not exist')"]
+until = [{ file = "{exports}/after-the-word.txt", holds = "anyway" }]
+evidence = [{ check = "Q903.01", files = ["{exports}/after-the-word.txt"] }]
 
 [[journey]]
 id = "join"

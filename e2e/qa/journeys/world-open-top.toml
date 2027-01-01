@@ -1,0 +1,221 @@
+about = "An item opens at its top, whatever was seen of the one before, and a project made and archived by key"
+seed = "showcase"
+window = { width = 1260, height = 680 }
+prepare = [["save-keys"], ["seed-world"]]
+every_look = false
+
+[[journey]]
+id = "open-top"
+about = "Reads one item to its end and opens another, in each list"
+
+[[journey.step]]
+do = "Open the World"
+click = { name = "World", role = "tabitem", nth = 1 }
+until = [{ shows = { name = "Captain Vega", role = "listitem" } }]
+
+[[journey.step]]
+do = "See the end of Ada Quill"
+only_the_picture = "the page rolls to its end"
+wheel = { over = { role = "window", at = [0.985, 0.6] }, notches = -60 }
+evidence = [{ check = "Q1004.03" }]
+
+[[journey.step]]
+do = "Open Captain Vega"
+click = { name = "Captain Vega", role = "listitem" }
+until = [{ chosen = { name = "Captain Vega", role = "listitem" } }]
+evidence = [{ check = "Q1004.03" }]
+
+[[journey.step]]
+do = "Open Templates"
+click = { name = "Templates", role = "tabitem", nth = 1 }
+until = [{ shows = { name = "Metadata", role = "listitem" } }]
+
+[[journey.step]]
+do = "See the end of the first one"
+only_the_picture = "the page rolls to its end"
+wheel = { over = { role = "window", at = [0.985, 0.6] }, notches = -60 }
+evidence = [{ check = "Q1004.03" }]
+
+[[journey.step]]
+do = "Open Metadata"
+click = { name = "Metadata", role = "listitem" }
+until = [{ chosen = { name = "Metadata", role = "listitem" } }]
+evidence = [{ check = "Q1004.03" }]
+
+[[journey.step]]
+do = "Open Channels and accounts"
+click = { name = "Channels and accounts", role = "tabitem", nth = 1 }
+until = [{ shows = { name = "Vozes do Mar", role = "listitem" } }]
+
+[[journey.step]]
+do = "See the end of Space Archives"
+only_the_picture = "the page rolls to its end"
+wheel = { over = { role = "window", at = [0.985, 0.6] }, notches = -60 }
+evidence = [{ check = "Q1004.03" }]
+
+[[journey.step]]
+do = "Open Vozes do Mar"
+click = { name = "Vozes do Mar", role = "listitem" }
+until = [{ chosen = { name = "Vozes do Mar", role = "listitem" } }]
+evidence = [{ check = "Q1004.03" }]
+
+[[journey.step]]
+do = "Open Products"
+click = { name = "Products", role = "tabitem", nth = 1 }
+until = [{ shows = { name = "Orbit Desk Lamp", role = "listitem" } }]
+
+[[journey.step]]
+do = "Open its menu"
+click = { name = "Item actions", role = "button" }
+until = [{ shows = { name = "Duplicate", role = "menuitem" } }]
+
+[[journey.step]]
+do = "Duplicate it"
+click = { name = "Duplicate", role = "menuitem" }
+until = [{ shows = { name = "Orbit Desk Lamp (copy)", role = "listitem" } }]
+
+[[journey.step]]
+do = "See the end of the copy"
+only_the_picture = "the page rolls to its end"
+wheel = { over = { role = "window", at = [0.985, 0.6] }, notches = -60 }
+evidence = [{ check = "Q1004.03" }]
+
+[[journey.step]]
+do = "Open Orbit Desk Lamp"
+click = { name = "Orbit Desk Lamp", role = "listitem" }
+until = [{ chosen = { name = "Orbit Desk Lamp", role = "listitem" } }]
+evidence = [{ check = "Q1004.03" }]
+
+[[journey.step]]
+do = "Open the global library, at its narrators"
+click = { name = "Global library", role = "tabitem" }
+until = [{ shows = { name = "Dramatic Storyteller (en-US)", role = "listitem" } }]
+
+[[journey.step]]
+do = "See the end of the first one"
+only_the_picture = "the page rolls to its end"
+wheel = { over = { role = "window", at = [0.985, 0.6] }, notches = -60 }
+evidence = [{ check = "Q1004.03" }]
+
+[[journey.step]]
+do = "Open Dramatic Storyteller (en-US)"
+click = { name = "Dramatic Storyteller (en-US)", role = "listitem" }
+until = [{ chosen = { name = "Dramatic Storyteller (en-US)", role = "listitem" } }]
+evidence = [{ check = "Q1004.03" }]
+
+[[journey]]
+id = "by-key"
+about = "Makes a project, archives it and answers a question, by key"
+
+[[journey.step]]
+do = "Open the World"
+click = { name = "World", role = "tabitem", nth = 1 }
+until = [{ shows = { name = "Captain Vega", role = "listitem" } }]
+
+[[journey.step]]
+do = "Open the switcher"
+click = { name = "Switch project", role = "button" }
+until = [{ shows = { name = "New project…", role = "button" } }]
+
+[[journey.step]]
+do = "Move the ring (1)"
+only_the_picture = "the ring moves"
+press = "tab"
+
+[[journey.step]]
+do = "Move the ring (2)"
+only_the_picture = "the ring moves"
+press = "tab"
+
+[[journey.step]]
+do = "Move the ring (3)"
+only_the_picture = "the ring moves"
+press = "tab"
+
+[[journey.step]]
+do = "Move the ring to the new project"
+only_the_picture = "the ring moves"
+press = "tab"
+evidence = [{ check = "Q1004.03" }]
+
+[[journey.step]]
+do = "Ask for a new one"
+press = "enter"
+until = [{ shows = { name = "Create project", role = "button" } }]
+
+[[journey.step]]
+do = "Type its name"
+type = "Deep Sea Notes"
+until = [{ field = { name = "Name", role = "edit", nth = 1 }, is = "Deep Sea Notes" }]
+evidence = [{ check = "Q1004.03" }]
+
+[[journey.step]]
+do = "Create it"
+press = "enter"
+until = [
+    { hides = { name = "Create project", role = "button" } },
+    { query = "SELECT COUNT(*) FROM project WHERE name = 'Deep Sea Notes'", is = "1" },
+]
+evidence = [{ check = "Q1004.03" }]
+
+[[journey.step]]
+do = "Open the switcher"
+click = { name = "Switch project", role = "button" }
+until = [{ shows = { name = "New project…", role = "button" } }]
+
+[[journey.step]]
+do = "Open the project's menu"
+click = { name = "More actions", role = "button", nth = 1 }
+until = [{ shows = { name = "Archive project…", role = "text" } }]
+
+[[journey.step]]
+do = "Ask to archive it"
+click = { name = "Archive project…", role = "text" }
+until = [{ shows = { name = "Archive", role = "button" } }]
+
+[[journey.step]]
+do = "Move the ring"
+only_the_picture = "the ring moves"
+press = "tab"
+
+[[journey.step]]
+do = "Move the ring to Archive"
+only_the_picture = "the ring moves"
+press = "tab"
+evidence = [{ check = "Q1004.03" }]
+
+[[journey.step]]
+do = "Archive it"
+press = "enter"
+until = [
+    { hides = { name = "Archive", role = "button" } },
+    { query = "SELECT COUNT(*) FROM project WHERE name = 'Deep Sea Notes' AND state = 'archived'", is = "1" },
+]
+evidence = [{ check = "Q1004.03" }]
+
+[[journey.step]]
+do = "Start a character"
+click = { name = "New character", role = "button" }
+until = [{ shows = { name = "Create character", role = "button" } }]
+
+[[journey.step]]
+do = "Type its name"
+type = "Zed"
+until = [{ field = { name = "Name", role = "edit" }, is = "Zed" }]
+
+[[journey.step]]
+do = "Go to the places with it not saved"
+click = { name = "Places", role = "button" }
+until = [{ shows = { name = "Keep editing", role = "button" } }]
+
+[[journey.step]]
+do = "Press the dimmed page"
+nothing_happens = "the page under a question takes no press"
+click = { role = "window", at = [0.6, 0.85] }
+evidence = [{ check = "Q1004.03" }]
+
+[[journey.step]]
+do = "Take the answer with the ring"
+press = "enter"
+until = [{ hides = { name = "Keep editing", role = "button" } }]
+evidence = [{ check = "Q1004.03" }]

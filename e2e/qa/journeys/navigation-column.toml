@@ -7,6 +7,7 @@ prepare = [["save-keys"]]
 id = "column"
 about = "Goes down the navigation with the keys and opens a place with Enter"
 only_in = ["caderno"]
+not_in = ["narrow"]
 
 [[journey.step]]
 do = "Open Videos"

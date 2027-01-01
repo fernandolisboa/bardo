@@ -519,23 +519,56 @@ class Player:
         # A page may end under a stage's bars, which end at 275 at most. What
         # stands in a bar, or at the top of its page, does not move.
         top, bottom = 275, height - 90
-        if top <= y < bottom or node.type in ("MenuItem", "TabItem") or 0 <= y < 32:
+        # The title bar's come first in the tree; what else is there is rolled
+        # under it.
+        names = [other.type for other in self.nodes()]
+        title = names.index("TabItem") if "TabItem" in names else len(names)
+        on_it = node.y >= 0 and y < 32 and any(other.path == node.path for other in self.nodes()[:title])
+        # A list that hangs from the title bar closes with a wheel beside it, and
+        # has its buttons under what rolls in it.
+        pane = next((other for other in self.nodes() if other.type == "Pane" and 30 <= other.y < 50 and other.x <= x < other.x + other.w and y >= 50), None)
+        hangs = pane and y < min(top, pane.y + pane.h)
+        under = pane and pane.w < width // 2 and node.type != "Button" and y >= pane.y + pane.h - 95
+        if under:
+            top, bottom = 50, pane.y + pane.h - 95
+        elif top <= y < bottom or node.type == "MenuItem" or (node.type == "TabItem" and y >= 32) or on_it or hangs:
             return x, y
-        self.point(min(max(x, 4), width - 4), height // 2)
-        time.sleep(0.1)
-        up, still = y < top, 0
-        for roll in range(200):
-            self.x("click", "--repeat", 1 if roll == 0 else 2, 4 if up else 5)
-            time.sleep(0.15)
-            self.jog()
-            was = (x, y)
+        # Lower down and at the window's right edge next: a box that rolls by
+        # itself keeps the wheel over it, and the page around it goes on beyond.
+        # Never for a small one in sight: it may be in a list that closes when
+        # left.
+        column = min(max(x, 4), width - 4)
+        for spot in ((column, pane.y + pane.h // 2),) if under else ((column, height // 2), (column, height * 4 // 5), (width - 10, height // 2)):
+            self.point(*spot)
+            time.sleep(0.3)
+            up, still, untouched = y < top, 0, self.pixels()
+            for roll in range(200):
+                self.x("click", "--repeat", 1 if roll == 0 else 2, 4 if up else 5)
+                time.sleep(0.15)
+                self.jog()
+                was = (x, y)
+                x, y = self.one(target).middle(at)
+                # A Bardo short of processor moves a little after the wheel.
+                for _ in range(12 if roll == 0 else 0):
+                    if (x, y) != was:
+                        break
+                    time.sleep(0.15)
+                    self.jog()
+                    x, y = self.one(target).middle(at)
+                if roll == 0 and (x, y) == was:
+                    # It rolled what lies beside: back, as it was. What is at its
+                    # end already did not move, and a caret that blinks is not it.
+                    row, now = 3 * width, self.pixels()
+                    if sum(untouched[i:i + row] != now[i:i + row] for i in range(0, len(now), row)) > 40:
+                        self.x("click", 5 if up else 4)
+                    break
+                still = still + 1 if (x, y) == was else 0
+                if still == (4 if 0 <= y < height else 15) or top <= y < bottom or (y < top) != up:
+                    break
+            self.settle(1)
             x, y = self.one(target).middle(at)
-            # A Bardo short of processor moves a little after the wheel.
-            still = still + 1 if (x, y) == was else 0
-            if still == (4 if 0 <= y < height else 15) or top <= y < bottom or (y < top) != up:
+            if top <= y < bottom or (0 <= y < height and node.h < 100):
                 break
-        self.settle(1)
-        x, y = self.one(target).middle(at)
         if not (0 <= x < width and 0 <= y < height):
             raise Stop(f"{words(target)} is at {x}, {y}, out of the window, and the wheel does not bring it")
         return x, y
@@ -747,7 +780,12 @@ class Player:
                                 bad.append(f"{journey['id']} {evidence['check']}: {why}")
                                 print("   broke:", bad[-1])
                         for pattern in evidence["files"]:
-                            if not glob.glob(self.fill(pattern), recursive=True):
+                            found = [Path(one) for one in glob.glob(self.fill(pattern), recursive=True)]
+                            self.shots.mkdir(parents=True, exist_ok=True)
+                            for one in found:
+                                if one.is_file() and one.stat().st_size < 1 << 20:
+                                    shutil.copy(one, self.shots / f"{journey['id']}-{at + 1:02}-{evidence['check']}-{one.name}")
+                            if not found:
                                 bad.append(f"{journey['id']} {evidence['check']}: no file {pattern}")
                                 print("   broke:", bad[-1])
                     if step["evidence"] and self.bardo:
@@ -771,9 +809,16 @@ class Player:
             self.kill()
             print(f" {'STOPPED' if stopped else 'ok'} {journey['id']} ({time.time() - began:.0f} s, {len(steps)} steps) {stopped or ''}", flush=True)
         check = subprocess.run([self.program / "bardo-e2e", "cassettes", "check", self.cassettes], capture_output=True, text=True, cwd=REPOSITORY, env=self.env).stdout
-        for one in json.loads(check)["unmatched"] if check.strip() else []:
-            bad.append(f"no recording for {one}")
-            print("  ", bad[-1])
+        report = json.loads(check) if check.strip() else {"unmatched": [], "never_played": []}
+        silent = {condition["asked"] for journey in self.run["journeys"] for step in journey["step"]
+                  for condition in step["until"] + [one for evidence in step["evidence"] for one in evidence["expect"]]
+                  if condition.get("times") == 0 and condition.get("asked")}
+        # Played whole only: a journey left out leaves its recordings unasked.
+        quiet = [] if self.options.only or bad else [one for one in report["never_played"]
+                                                     if one not in silent and not one.startswith("bardo-release")]
+        for why in [f"no recording for {one}" for one in report["unmatched"]] + [f"nothing asked for the recording {one}" for one in quiet]:
+            bad.append(why)
+            print("  ", why)
         if self.cannot:
             print("   not checked here:", "; ".join(sorted(set(self.cannot))))
         return bad

@@ -136,5 +136,10 @@ evidence = [{ check = "Q903.02" }]
 do = "Check the script again"
 within = 30
 click = { starts = "Check again", role = "button", nth = 2 }
-until = [{ query = "SELECT COUNT(*) FROM job WHERE kind = 'content_review' AND state = 'done'", is = "1" }]
+until = [{ query = "SELECT COUNT(*) FROM job WHERE kind = 'content_review' AND state = 'done'", is = "1" }, { hides = { name = "Reading the script…", role = "text" } }]
+
+[[journey.step]]
+do = "See the new notes"
+only_the_picture = "the notes of the text as saved"
+hover = { starts = "Check again", role = "button", nth = 2 }
 evidence = [{ check = "Q903.02" }]

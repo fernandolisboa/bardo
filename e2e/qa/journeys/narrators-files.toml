@@ -113,7 +113,7 @@ until = [{ shows = { name = "Keep this look", role = "button" } }]
 do = "Keep it"
 click = { name = "Keep this look", role = "button" }
 until = [{ shows = { name = "Remove look", role = "button" } }]
-evidence = [{ check = "S7.48" }]
+evidence = [{ check = "S7.49" }, { check = "S7.48" }]
 
 [[journey.step]]
 do = "Open its menu"
@@ -247,6 +247,28 @@ until = [{ shows = { name = "Import a photo of me…", role = "button" } }]
 evidence = [
     { check = "S7.44", expect = [{ chosen = { name = "Realistic look (reads as a real person)", role = "checkbox" } }] },
 ]
+
+[[journey.step]]
+do = "Make the window small"
+only_the_picture = "the window is smaller"
+resize = [640, 600]
+
+[[journey.step]]
+do = "See the picture under the name"
+only_the_picture = "the page is rolled there"
+hover = { name = "Item actions", role = "button" }
+evidence = [{ check = "Q971.02" }]
+
+[[journey.step]]
+do = "Make it large again"
+only_the_picture = "the window is larger"
+resize = [1260, 780]
+
+[[journey.step]]
+do = "See the picture beside the name"
+only_the_picture = "the button is no longer lit"
+hover = { name = "Name", role = "edit" }
+evidence = [{ check = "Q971.02" }]
 
 [[journey.step]]
 do = "Open its menu"

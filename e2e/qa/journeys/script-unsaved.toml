@@ -30,6 +30,12 @@ until = [
 ]
 
 [[journey.step]]
+do = "See the price of its narration"
+click = { starts = "Narration", role = "tabitem" }
+until = [{ shows = { starts = "Generate again", role = "button" } }]
+evidence = [{ check = "Q951.01" }]
+
+[[journey.step]]
 do = "Open its script"
 click = { starts = "Script", pt = "Roteiro", role = "tabitem" }
 until = [{ shows = { name = "Script", role = "edit" } }]
@@ -173,7 +179,7 @@ until = [{ shows = { name = "New project…", role = "button" } }]
 [[journey.step]]
 do = "Choose Kitchen Lab"
 click = { name = "Kitchen Lab", role = "radiobutton" }
-until = [{ hides = { name = "New project…", role = "button" } }]
+until = [{ hides = { name = "New project…", role = "button" } }, { query = "SELECT name FROM project ORDER BY opened_at DESC LIMIT 1", is = "Kitchen Lab" }]
 
 [[journey.step]]
 do = "Open the project switcher"
@@ -183,7 +189,7 @@ until = [{ shows = { name = "New project…", role = "button" } }]
 [[journey.step]]
 do = "Choose Archives"
 click = { name = "Archives", role = "radiobutton" }
-until = [{ hides = { name = "New project…", role = "button" } }]
+until = [{ hides = { name = "New project…", role = "button" } }, { query = "SELECT name FROM project ORDER BY opened_at DESC LIMIT 1", is = "Archives" }]
 
 [[journey.step]]
 do = "Open the search"
@@ -250,6 +256,18 @@ until = [{ hides = { name = "Discard changes", role = "button" } }]
 evidence = [
     { check = "Q951.01", expect = [{ query = "SELECT count(*) FROM unsaved_text WHERE field = 'script'", is = "0" }] },
 ]
+
+[[journey.step]]
+do = "Bring the words back with Ctrl+Z"
+press = "ctrl+z"
+until = [{ shows = { name = "Discard changes", role = "button" } }]
+evidence = [{ check = "Q955.01" }]
+
+[[journey.step]]
+do = "Take them out with Ctrl+Y"
+press = "ctrl+y"
+until = [{ hides = { name = "Discard changes", role = "button" } }]
+evidence = [{ check = "Q955.01" }]
 
 [[journey.step]]
 do = "Open another screen"

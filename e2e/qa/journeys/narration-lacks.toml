@@ -2,7 +2,6 @@ about = "What a narrated video lacks: its music, and a narrator before it is nar
 seed = "showcase"
 window = { width = 1260, height = 780 }
 prepare = [["save-keys"]]
-cassettes = ["elevenlabs-voices:3", "commons-thumbnail:1", "pexels-footage-thumbnail:1"]
 every_look = false
 
 [[journey]]

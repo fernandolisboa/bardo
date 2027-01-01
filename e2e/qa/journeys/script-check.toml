@@ -40,6 +40,18 @@ evidence = [
     { check = "Q790.02", expect = [{ query = "SELECT COUNT(*) FROM job WHERE kind = 'content_review' AND video_title = 'The last message from Mars 3'", is = "0" }, { query = "SELECT group_concat(provider || ' ' || purpose, ', ') FROM (SELECT provider, purpose FROM cost_record WHERE project_id = (SELECT id FROM video_project WHERE title = 'The last message from Mars 3') ORDER BY at, rowid)", is = "claude script" }] },
 ]
 
+[[journey.step]]
+do = "Read what Bardo keeps of the cost"
+harness = ["machine", "rows", "{exports}/script-alone.txt", "SELECT provider, model, purpose, basis, amount_micros AS millionths_of_a_dollar FROM cost_record WHERE project_id = (SELECT id FROM video_project WHERE title = 'The last message from Mars 3') ORDER BY at, rowid"]
+until = [{ file = "{exports}/script-alone.txt", holds = "claude" }]
+evidence = [{ check = "Q790.02", files = ["{exports}/script-alone.txt"] }]
+
+[[journey.step]]
+do = "Read the jobs of the video"
+harness = ["machine", "rows", "{exports}/jobs-alone.txt", "SELECT kind, state FROM job WHERE video_title = 'The last message from Mars 3'"]
+until = [{ file = "{exports}/jobs-alone.txt", holds = "script" }]
+evidence = [{ check = "Q790.02", files = ["{exports}/jobs-alone.txt"] }]
+
 [[journey]]
 id = "notes"
 about = "Has the script checked by another provider, puts notes aside and has it written again with the rest"
@@ -122,6 +134,12 @@ do = "Look at Jobs"
 click = { name = "Jobs", role = "tabitem", nth = 1 }
 until = [{ shows = { name = "Tour this panel", role = "button" } }]
 evidence = [{ check = "Q790.01" }]
+
+[[journey.step]]
+do = "Read what Bardo keeps of the cost"
+harness = ["machine", "rows", "{exports}/script-and-check.txt", "SELECT provider, model, purpose, basis, amount_micros AS millionths_of_a_dollar FROM cost_record WHERE project_id = (SELECT id FROM video_project WHERE title = 'The last message from Mars 3') ORDER BY at, rowid"]
+until = [{ file = "{exports}/script-and-check.txt", holds = "openai" }]
+evidence = [{ check = "Q790.01", files = ["{exports}/script-and-check.txt"] }]
 
 [[journey.step]]
 do = "Close Jobs"
@@ -257,6 +275,12 @@ until = [
     { shows = { name = "3 dismissed", role = "button" } },
     { hides = { starts = "Write again with these notes", role = "button" } },
 ]
+evidence = [{ check = "Q790.05" }]
+
+[[journey.step]]
+do = "See the card with no button to write again"
+only_the_picture = "the button is lit"
+hover = { starts = "Check again", role = "button" }
 evidence = [{ check = "Q790.05" }]
 
 [[journey]]

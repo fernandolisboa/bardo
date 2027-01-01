@@ -99,6 +99,38 @@ press = "ctrl+k"
 until = [{ shows = { name = "Search or go to…", role = "edit" } }]
 
 [[journey.step]]
+do = "Write “Research”"
+not_in = ["pt-BR"]
+type = "Research"
+until = [
+    { shows = { name = "Ideas › Research", pt = "Ideias › Pesquisa", role = "text", nth = 1 } },
+    { field = { name = "Search or go to…", role = "edit" }, is = "Research" },
+]
+
+[[journey.step]]
+do = "Write “Research” in Portuguese"
+only_in = ["pt-BR"]
+type = "Pesquisa"
+until = [
+    { shows = { name = "Ideas › Research", pt = "Ideias › Pesquisa", role = "text", nth = 1 } },
+    { field = { name = "Search or go to…", role = "edit" }, is = "Pesquisa" },
+]
+
+[[journey.step]]
+do = "Open Research"
+click = { name = "Ideas › Research", pt = "Ideias › Pesquisa", role = "text", nth = 1 }
+until = [
+    { shows = { name = "Open a project", role = "button" } },
+    { hides = { name = "Search or go to…", role = "edit" } },
+]
+evidence = [{ check = "Q869.03", look = true }]
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
 do = "Write “Products”"
 not_in = ["pt-BR"]
 type = "Products"

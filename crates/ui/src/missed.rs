@@ -436,7 +436,13 @@ impl Render for MissedPosts {
                     .gap_y_1()
                     .items_center()
                     .justify_between()
-                    .child(kit::title(tr(bardo, Text::MissedTitle)))
+                    .child(
+                        // On more lines in a card narrower than it.
+                        div()
+                            .min_w_0()
+                            .max_w_full()
+                            .child(kit::title(tr(bardo, Text::MissedTitle))),
+                    )
                     .children(guide::missed_posts_tour(bardo, cx)),
             )
             .child(
@@ -464,6 +470,7 @@ impl Render for MissedPosts {
                     .justify_between()
                     .child(
                         div()
+                            .min_w_0()
                             .text_caption()
                             .text_color(tokens.text2)
                             .child(tr(bardo, Text::MissedLaterHint)),

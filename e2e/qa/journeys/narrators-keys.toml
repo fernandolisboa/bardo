@@ -53,6 +53,12 @@ until = [{ shows = { name = "Kore", role = "listitem" } }, { hides = { name = "F
 evidence = [{ check = "S12.918" }]
 
 [[journey.step]]
+do = "Roll to the end of the voices"
+only_the_picture = "the list is at its end"
+wheel = { over = { name = "Voice", role = "group" }, notches = -40 }
+evidence = [{ check = "S12.918" }]
+
+[[journey.step]]
 do = "Open Settings"
 click = { name = "Settings", role = "tabitem", nth = 1 }
 until = [{ shows = { name = "Change: Gemini", role = "button" } }]
@@ -118,4 +124,10 @@ do = "Open the voices"
 within = 20
 click = { name = "Choose a voice", role = "button" }
 until = [{ shows = { name = "Florence", role = "listitem" } }, { hides = { name = "Kore", role = "listitem" } }]
+evidence = [{ check = "S12.918" }]
+
+[[journey.step]]
+do = "Roll to the end of the voices"
+only_the_picture = "the list is at its end"
+wheel = { over = { name = "Voice", role = "group" }, notches = -40 }
 evidence = [{ check = "S12.918" }]

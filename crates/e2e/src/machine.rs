@@ -144,6 +144,10 @@ pub fn machine(what: &[String]) -> anyhow::Result<Value> {
         ["drive", "fill", folder] => fill(Path::new(folder))?,
         ["drive", "empty", folder] => std::fs::remove_file(Path::new(folder).join(FILLER))?,
         ["keys", to] => write(to, &keychain()?)?,
+        ["rows", to, sql] => {
+            let database = bardo_storage::default_database_path()?;
+            write(to, &look_at::rows(&database, sql)?)?;
+        }
         ["look-in", to, path] => write(to, &contents(Path::new(path))?)?,
         ["list", to, path] => write(to, &listed(Path::new(path))?)?,
         ["search", to, text, ref places @ ..] if !places.is_empty() => {

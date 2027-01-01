@@ -38,4 +38,24 @@ until = [{ shows = { name = "Narrator", pt = "Narrador", role = "combobox" } }]
 do = "Open who narrates"
 click = { name = "Narrator", pt = "Narrador", role = "combobox" }
 until = [{ shows = { name = "Narrators", pt = "Narradores", role = "edit" } }]
+
+[[journey.step]]
+do = "Put the list away"
+press = "escape"
+until = [{ hides = { name = "Narrators", role = "edit" } }]
+
+[[journey.step]]
+do = "Put the settings away"
+press = "escape"
+until = [{ hides = { name = "Narrator", role = "combobox" } }]
+
+[[journey.step]]
+do = "Open Jobs"
+click = { name = "No jobs in progress", role = "button" }
+until = [{ shows = { name = "Project", role = "combobox" } }]
+
+[[journey.step]]
+do = "Open its list of projects"
+click = { name = "Project", role = "combobox" }
+until = [{ shows = { name = "Search the list", role = "edit" } }]
 evidence = [{ check = "Q879.24", look = true }]

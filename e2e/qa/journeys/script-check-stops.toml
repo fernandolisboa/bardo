@@ -2,7 +2,7 @@ about = "The check of a script when a budget, a key, a cancel or a closed Bardo 
 seed = "showcase"
 window = { width = 1260, height = 780 }
 prepare = [["save-keys"], ["seed-texts"]]
-cassettes = ["claude-script-slow:3", "claude-script:9", "openai-script-check-slow:2", "openai-script-check:9"]
+cassettes = ["claude-script-slow:3", "claude-script:9", "openai-script-check-slow:2"]
 every_look = false
 
 [[journey]]
@@ -127,12 +127,18 @@ until = [{ hides = { name = "Tour this panel", role = "button" } }]
 do = "Ask for the check"
 click = { starts = "Check the script", role = "button" }
 until = [{ shows = { name = "Continue anyway", role = "button" } }]
-evidence = [{ check = "Q790.04" }]
+evidence = [{ check = "S12.93" }, { check = "Q790.04" }]
 
 [[journey.step]]
-do = "Say no"
-click = { name = "Cancel", role = "button" }
+do = "Go to Narration with the question open"
+click = { starts = "Narration", role = "tabitem" }
 until = [{ hides = { name = "Continue anyway", role = "button" } }]
+
+[[journey.step]]
+do = "Come back to the script"
+click = { starts = "Script", role = "tabitem" }
+until = [{ shows = { name = "Script", role = "edit" } }]
+evidence = [{ check = "S12.93" }]
 
 [[journey]]
 id = "ask"
@@ -179,6 +185,10 @@ evidence = [{ check = "Q787.05", expect = [{ asked = "claude-script", times = 0 
 [[journey]]
 id = "key"
 about = "Has a script written with the checker's key gone"
+
+[[journey.step]]
+do = "Take the month's budgets away"
+harness = ["set", "DELETE FROM budget"]
 
 [[journey.step]]
 do = "Open Settings"
@@ -233,3 +243,9 @@ do = "See what the check of the script says"
 only_the_picture = "the page is rolled there"
 hover = { starts = "Check the script", role = "button", nth = 1 }
 evidence = [{ check = "Q790.04", expect = [{ asked = "openai-script-check-slow", times = 0 }] }]
+
+[[journey.step]]
+do = "Ask for the check without the key"
+only_the_picture = "what it says under the button"
+click = { starts = "Check the script", role = "button", nth = 1 }
+evidence = [{ check = "Q790.04" }]

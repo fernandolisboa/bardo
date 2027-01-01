@@ -5,6 +5,7 @@ prepare = [["save-keys"]]
 cassettes = [
     "claude-script:1",
     "claude-scene-plan:1",
+    "gemini-pictures-nano-banana-3:6",
     "gemini-moon-spoken:2",
     "gemini-moon-heard:3",
     "elevenlabs-moon:2",
@@ -112,6 +113,12 @@ until = [{ shows = { name = "Script", role = "edit" } }]
 evidence = [{ check = "S7.11" }]
 
 [[journey.step]]
+do = "Read what the script was asked with"
+harness = ["machine", "rows", "{exports}/asked.txt", "SELECT prompt AS each_request_in_order FROM generation WHERE project_id = (SELECT id FROM video_project WHERE title = 'The last message from Mars 3') ORDER BY generated_at, rowid"]
+until = [{ file = "{exports}/asked.txt", holds = "Dry, close" }]
+evidence = [{ check = "S7.11", files = ["{exports}/asked.txt"] }]
+
+[[journey.step]]
 do = "Go to Narration"
 click = { starts = "Narration", pt = "Narração", role = "tabitem" }
 until = [{ shows = { starts = "Generate narration", pt = "Gerar narração", role = "button" } }]
@@ -137,6 +144,12 @@ evidence = [
     { check = "S12.921", expect = [{ asked = "gemini-moon-spoken" }, { asked = "gemini-moon-heard" }] },
     { check = "S7.11", expect = [{ asked = "gemini-moon-spoken" }, { asked = "gemini-moon-heard" }] },
 ]
+
+[[journey.step]]
+do = "Read which voice spoke"
+harness = ["machine", "rows", "{exports}/voice.txt", "SELECT voice_provider, voice_name FROM narration WHERE project_id = (SELECT id FROM video_project WHERE title = 'The last message from Mars 3')"]
+until = [{ file = "{exports}/voice.txt", holds = "Kore" }]
+evidence = [{ check = "S7.11", files = ["{exports}/voice.txt"] }]
 
 [[journey.step]]
 do = "Hear it"
@@ -171,6 +184,12 @@ click = { name = "Jobs", role = "tabitem", nth = 1 }
 until = [{ shows = { name = "Tour this panel", role = "button" } }]
 evidence = [{ check = "S12.922" }]
 
+[[journey.step]]
+do = "Read what Bardo keeps of the cost"
+harness = ["machine", "rows", "{exports}/narration.txt", "SELECT provider, model, purpose, basis, amount_micros AS millionths_of_a_dollar FROM cost_record WHERE provider = 'gemini' AND purpose = 'narration' ORDER BY at, rowid"]
+until = [{ file = "{exports}/narration.txt", holds = "gemini-transcribe-1" }]
+evidence = [{ check = "S12.922", files = ["{exports}/narration.txt"] }]
+
 [[journey]]
 id = "captions"
 about = "Plans its scenes and sees the captions over what is said"
@@ -199,8 +218,14 @@ until = [
 [[journey.step]]
 do = "Plan its scenes"
 within = 40
-click = { starts = "Plan scenes", pt = "Planejar cenas", role = "button" }
-until = [{ shows = { name = "Edit · Opens the editor", pt = "Editar · Abre o editor", role = "tabitem" } }]
+click = { starts = "Plan scenes", role = "button" }
+until = [{ shows = { starts = "Generate 6 images", role = "button" } }]
+
+[[journey.step]]
+do = "Draw their pictures"
+within = 90
+click = { starts = "Generate 6 images", role = "button" }
+until = [{ shows = { name = "Scenes · 6 of 6 images", role = "tabitem" } }]
 
 [[journey.step]]
 do = "Open the editor"
@@ -238,6 +263,12 @@ until = [{ shows = { name = "Remove", pt = "Remover", role = "button" } }]
 do = "Take the key out"
 click = { name = "Remove", pt = "Remover", role = "button" }
 until = [{ hides = { name = "Remove", pt = "Remover", role = "button" } }]
+
+[[journey.step]]
+do = "Look at Costs"
+click = { name = "Costs", role = "tabitem", nth = 1 }
+until = [{ shows = { name = "Gemini", role = "group" } }]
+evidence = [{ check = "Q795.01" }]
 
 [[journey.step]]
 do = "Open the search"
@@ -279,6 +310,12 @@ do = "Ask for another narration"
 only_the_picture = "a line says what is missing"
 click = { starts = "Generate again", pt = "Gerar de novo", role = "button" }
 evidence = [{ check = "S12.923" }]
+
+[[journey.step]]
+do = "Look at Costs again"
+click = { name = "Costs", role = "tabitem", nth = 1 }
+until = [{ shows = { name = "Gemini", role = "group" } }]
+evidence = [{ check = "Q795.01" }]
 
 [[journey]]
 id = "channel"
@@ -333,9 +370,14 @@ click = { starts = "Narration", pt = "Narração", role = "tabitem" }
 until = [{ shows = { starts = "Generate again", pt = "Gerar de novo", role = "button" } }]
 
 [[journey.step]]
+do = "Ask for it again"
+click = { starts = "Generate again", role = "button" }
+until = [{ shows = { starts = "Replace the narration", role = "button" } }]
+
+[[journey.step]]
 do = "Narrate it again"
 within = 30
-click = { starts = "Generate again", pt = "Gerar de novo", role = "button" }
+click = { starts = "Replace the narration", role = "button" }
 until = [
     { query = "SELECT narration.voice_provider FROM narration JOIN video_project ON video_project.id = narration.project_id WHERE title = 'The last message from Mars 3'", is = "elevenlabs" },
 ]
@@ -345,3 +387,9 @@ do = "See the new one"
 hover = { starts = "Check again", pt = "Conferir de novo", role = "button" }
 until = [{ shows = { starts = "Check again", pt = "Conferir de novo", role = "button" } }]
 evidence = [{ check = "S7.11" }]
+
+[[journey.step]]
+do = "Read which voice spoke"
+harness = ["machine", "rows", "{exports}/channel-voice.txt", "SELECT voice_provider, voice_name FROM narration WHERE project_id = (SELECT id FROM video_project WHERE title = 'The last message from Mars 3')"]
+until = [{ file = "{exports}/channel-voice.txt", holds = "Archivist" }]
+evidence = [{ check = "S7.11", files = ["{exports}/channel-voice.txt"] }]

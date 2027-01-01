@@ -46,6 +46,26 @@ pub fn query(database: &Path, sql: &str) -> anyhow::Result<Value> {
     })
 }
 
+/// All that `sql` finds, a line a row under the names of its columns.
+pub fn rows(database: &Path, sql: &str) -> anyhow::Result<String> {
+    let connection = open(database)?;
+    let mut statement = connection.prepare(sql)?;
+    let mut lines = vec![statement.column_names().join(" | ")];
+    let many = statement.column_count();
+    let mut rows = statement.query([])?;
+    while let Some(row) = rows.next()? {
+        let mut cells = Vec::new();
+        for at in 0..many {
+            cells.push(match value(row.get_ref(at)?) {
+                Value::String(text) => text,
+                other => other.to_string(),
+            });
+        }
+        lines.push(cells.join(" | "));
+    }
+    Ok(lines.join("\n") + "\n")
+}
+
 fn value(held: ValueRef<'_>) -> Value {
     match held {
         ValueRef::Null => Value::Null,
@@ -106,6 +126,14 @@ mod tests {
             held(&file).unwrap(),
             json!({ "jobs": [], "costs": [] }),
             "every column is still there"
+        );
+        assert_eq!(
+            rows(
+                &file,
+                "SELECT 1 AS one, 'two' AS two, NULL AS three UNION SELECT 3, 'four', 5"
+            )
+            .unwrap(),
+            "one | two | three\n1 | two | null\n3 | four | 5\n"
         );
         // Asked by a journey, never told.
         assert!(query(&file, "DELETE FROM user_profile RETURNING id").is_err());

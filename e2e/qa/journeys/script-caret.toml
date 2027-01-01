@@ -39,7 +39,7 @@ do = "Ask for another"
 within = 40
 click = { starts = "Regenerate", pt = "Gerar de novo", role = "button" }
 until = [
-    { shows = { name = "Accept new script", pt = "Aceitar novo roteiro", role = "button" } },
+    { shows = { name = "Accept new script", pt = "Aceitar o novo roteiro", role = "button" } },
     { query = "SELECT COUNT(*) FROM job WHERE state IN ('queued', 'running')", is = "0" },
 ]
 
@@ -52,7 +52,6 @@ click = { name = "Script", pt = "Roteiro", role = "edit" }
 do = "Go to its end"
 only_the_picture = "the page follows the caret"
 press = "ctrl+end"
-evidence = [{ check = "Q955.03", look = true }]
 
 [[journey.step]]
 do = "Type a few words"
@@ -64,6 +63,7 @@ evidence = [{ check = "Q955.03", look = true }]
 do = "Go up with Page Up"
 only_the_picture = "the page follows the caret"
 press = "pageup"
+evidence = [{ check = "Q955.03", look = true }]
 
 [[journey.step]]
 do = "Type a letter there"
@@ -75,6 +75,7 @@ evidence = [{ check = "Q955.03", look = true }]
 do = "Go down with Page Down"
 only_the_picture = "the page follows the caret"
 press = "pagedown"
+evidence = [{ check = "Q955.03", look = true }]
 
 [[journey.step]]
 do = "Go up a line"

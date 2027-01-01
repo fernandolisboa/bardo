@@ -73,7 +73,7 @@ until = [{ hides = { name = "Length", role = "combobox" } }]
 [[journey.step]]
 do = "See the brief follow"
 only_the_picture = "the page is rolled there, or the button is lit"
-hover = { name = "15 seconds", role = "button" }
+hover = { name = "1 minute", role = "button" }
 evidence = [{ check = "S12.91", expect = [{ chosen = { name = "15 seconds", role = "button" } }] }]
 
 [[journey.step]]
@@ -86,6 +86,12 @@ evidence = [{ check = "S12.91" }]
 do = "See the settings follow"
 click = { name = "Edit", role = "button" }
 until = [{ shows = { name = "Length", role = "combobox" } }]
+evidence = [{ check = "S12.91" }]
+
+[[journey.step]]
+do = "See its length"
+only_the_picture = "the field is in view"
+hover = { name = "Length", role = "combobox" }
 evidence = [{ check = "S12.91" }]
 
 [[journey.step]]
@@ -163,21 +169,6 @@ until = [{ shows = { name = "Script", role = "edit" } }]
 evidence = [{ check = "S12.93" }]
 
 [[journey.step]]
-do = "Check its claims again"
-only_the_picture = "the button gives way to the line that it runs"
-click = { starts = "Check again", role = "button" }
-evidence = [{ check = "S12.93", video = true }]
-
-[[journey.step]]
-do = "See everything backed"
-within = 30
-until = [
-    { shows = { starts = "Check again", role = "button" } },
-    { hides = { name = "Show in the text", role = "button" } },
-]
-evidence = [{ check = "S12.92", expect = [{ asked = "claude-claims-check-backed" }] }]
-
-[[journey.step]]
 do = "Have another script written"
 only_the_picture = "the button goes as the script is written"
 click = { starts = "Regenerate", pt = "Gerar de novo", role = "button" }
@@ -202,6 +193,12 @@ until = [{ hides = { name = "Keep current", role = "button" } }]
 evidence = [{ check = "S12.94" }]
 
 [[journey.step]]
+do = "See the check of the script in use"
+only_the_picture = "the column of the checks is rolled"
+wheel = { over = { starts = "Regenerate", role = "button" }, notches = 40 }
+evidence = [{ check = "S12.94" }]
+
+[[journey.step]]
 do = "Have another written"
 within = 40
 click = { starts = "Regenerate", pt = "Gerar de novo", role = "button" }
@@ -212,3 +209,24 @@ do = "Accept it"
 click = { name = "Accept new script", role = "button" }
 until = [{ hides = { name = "Accept new script", role = "button" } }]
 evidence = [{ check = "S12.94" }]
+
+[[journey.step]]
+do = "See whose result the check holds now"
+only_the_picture = "the column of the checks is rolled"
+wheel = { over = { starts = "Regenerate", role = "button" }, notches = 40 }
+evidence = [{ check = "S12.94" }]
+
+[[journey.step]]
+do = "Check its claims again"
+only_the_picture = "the button gives way to the line that it runs"
+click = { starts = "Check again", role = "button" }
+evidence = [{ check = "S12.93", video = true }]
+
+[[journey.step]]
+do = "See everything backed"
+within = 30
+until = [
+    { shows = { starts = "Check again", role = "button" } },
+    { hides = { name = "Show in the text", role = "button" } },
+]
+evidence = [{ check = "S12.92", expect = [{ asked = "claude-claims-check-backed" }] }]

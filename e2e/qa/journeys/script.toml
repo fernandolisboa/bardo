@@ -129,6 +129,11 @@ only_the_picture = "a caret, and the ring of the field"
 click = { role = "edit", name = "Script", at = [0.018, 0.04] }
 
 [[journey.step]]
+do = "Go to its start"
+only_the_picture = "the caret moves"
+press = "ctrl+home"
+
+[[journey.step]]
 do = "Type a word of its own"
 type = "Look up. "
 until = [{ shows = { name = "Save", role = "button" } }]
@@ -184,3 +189,9 @@ until = [{ shows = { name = "Accept new script", role = "button" } }]
 evidence = [
     { check = "Q854.01", expect = [{ query = "SELECT instr((SELECT prompt FROM generation JOIN video_project ON video_project.id = generation.project_id WHERE title = 'The last message from Mars 3' ORDER BY generated_at DESC, generation.rowid DESC LIMIT 1), 'name the year')", is = "0" }] },
 ]
+
+[[journey.step]]
+do = "Read what each request held"
+harness = ["machine", "rows", "{exports}/each-request.txt", "SELECT prompt AS each_request_in_order FROM generation WHERE project_id = (SELECT id FROM video_project WHERE title = 'The last message from Mars 3') ORDER BY generated_at, rowid"]
+until = [{ file = "{exports}/each-request.txt", holds = "Open with the storm" }]
+evidence = [{ check = "Q854.01", files = ["{exports}/each-request.txt"] }]

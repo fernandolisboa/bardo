@@ -76,7 +76,7 @@ only_the_picture = "The script shows"
 evidence = [{ check = "Q511.01" }]
 
 [[journey]]
-id = "who-appears"
+id = "run-ahead-who-appears"
 about = "The form names who appears only for a run that draws scenes, until somebody is picked"
 
 [[journey.step]]

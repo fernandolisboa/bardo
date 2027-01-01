@@ -4500,7 +4500,7 @@ body = "The mode says which scenes become AI clips and with which model: Economy
 
 [tour.projects.edit]
 title = "Change the settings"
-body = "Edit opens this video's settings in a popup: narrator, format, length, visual style, models, mode and spend cap, and Style for this video; what explains the first four shows while you are in the field, and the mode has its ⓘ, the learned style it is made with. Models picks who writes, checks, draws and animates this video, each with its price; left alone, it follows the channel. The facts beside the title update as you change them, and a click on one opens the same popup."
+body = "Edit opens this video's settings in a popup: narrator, format, length, visual style, models, mode and spend cap, and Style for this video; what explains the first four shows while you are in the field, and the mode and the learned style each have their ⓘ. Models picks who writes, checks, draws and animates this video, each with its price; left alone, it follows the channel. The facts beside the title update as you change them, and a click on one opens the same popup."
 
 [tour.projects.stages]
 title = "Its stages"
@@ -7666,7 +7666,7 @@ not_compared = "{model} has not been compared yet at keeping a character the sam
 keep_settles = "Keeping this pose settles the sheet on {drawn}, which drew it. To use {model}, draw it again."
 linked = "This is a linked copy: its poses come from the original, and new ones are drawn there."
 save_first = "Save the changes first: poses are drawn from the saved character."
-missing_key = "Poses are drawn with {model}, which needs your {provider} key."
+missing_key = "Poses are drawn with {model}, which needs a key for {provider}."
 add_key = "Add the key"
 other_model = "Your pictures are drawn with {chosen}, which Bardo does not offer for poses. Poses are drawn with {model}, at the price shown here; {chosen} still draws everything else."
 retired = "{model}, which drew this sheet, is no longer offered. The sheet stays in use as it is. To add or redraw poses, draw a new first pose with a current model."

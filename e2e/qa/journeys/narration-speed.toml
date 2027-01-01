@@ -2,7 +2,6 @@ about = "A narrator that reads faster, and what it does to the length of a scrip
 seed = "showcase"
 window = { width = 1260, height = 780 }
 prepare = [["save-keys"], ["seed-texts"]]
-cassettes = ["elevenlabs-voices:9"]
 every_look = false
 
 [[journey]]
@@ -140,6 +139,7 @@ until = [{ shows = { name = "Eleven v4", role = "button" } }]
 do = "Pick Eleven v4"
 click = { name = "Eleven v4", role = "button" }
 until = [{ chosen = { name = "Eleven v4", role = "button" } }]
+evidence = [{ check = "Q853.02" }]
 
 [[journey.step]]
 do = "Open the search"

@@ -3,7 +3,6 @@ seed = "showcase"
 window = { width = 1260, height = 780 }
 prepare = [["save-keys"]]
 cassettes = [
-    "elevenlabs-sample-pt",
     "elevenlabs-sample",
     "gemini-sample",
     "elevenlabs-voices:9",
@@ -194,6 +193,12 @@ within = 20
 until = [{ shows = { name = "Play sample", role = "button" } }]
 
 [[journey.step]]
+do = "Read what Bardo keeps of the cost"
+harness = ["machine", "rows", "{exports}/sample.txt", "SELECT provider, model, purpose, basis, amount_micros AS millionths_of_a_dollar FROM cost_record WHERE provider = 'gemini' AND purpose = 'voice_sample' ORDER BY at, rowid"]
+until = [{ file = "{exports}/sample.txt", holds = "gemini-3.8-flash-tts" }]
+evidence = [{ check = "S12.920", files = ["{exports}/sample.txt"] }]
+
+[[journey.step]]
 do = "Save the narrator"
 click = { name = "Save changes", role = "button" }
 until = [{ shows = { name = "Save anyway", role = "button" } }]
@@ -260,3 +265,29 @@ until = [{ off = { name = "Save changes", role = "button" } }]
 evidence = [
     { check = "S3.15", expect = [{ query = "SELECT persona.name FROM channel JOIN persona ON persona.id = channel.default_persona_id WHERE channel.name = 'Vozes do Mar'", is = "Archivist" }] },
 ]
+
+[[journey]]
+id = "voice-guide"
+about = "Reads where the key of a voice is kept, and goes to the guide from there"
+
+[[journey.step]]
+do = "Open Narrators"
+click = { name = "Narrators", role = "tabitem", nth = 1 }
+until = [{ shows = { name = "Archivist", role = "listitem" } }]
+
+[[journey.step]]
+do = "Open the voices"
+click = { name = "Choose a voice", role = "button" }
+until = [{ shows = { name = "Florence", role = "listitem" } }]
+
+[[journey.step]]
+do = "See the line under them"
+only_the_picture = "the page is rolled there"
+hover = { name = "More in the guide", role = "hyperlink", nth = 1 }
+evidence = [{ check = "S12.728" }]
+
+[[journey.step]]
+do = "Open the guide there"
+click = { name = "More in the guide", role = "hyperlink", nth = 1 }
+until = [{ hides = { name = "Hide voices", role = "button" } }]
+evidence = [{ check = "S12.728" }]

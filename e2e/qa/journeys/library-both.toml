@@ -2,7 +2,7 @@ about = "A narrator and a product open in a project and in the global library at
 seed = "showcase"
 window = { width = 1260, height = 780 }
 prepare = [["save-keys"]]
-cassettes = ["elevenlabs-voices:9", "claude-look-prompt:1", "gemini-look:1"]
+cassettes = ["claude-look-prompt:1", "gemini-look:1"]
 every_look = false
 
 [[journey]]
@@ -23,6 +23,7 @@ until = [{ chosen = { name = "Global library", role = "tabitem" } }]
 do = "Name it Archivist II"
 fill = { field = { name = "Name", role = "edit" }, text = "Archivist II" }
 until = [{ field = { name = "Name", role = "edit" }, is = "Archivist II" }]
+evidence = [{ check = "S12.727" }]
 
 [[journey.step]]
 do = "Save it"
@@ -36,7 +37,7 @@ until = [
     { shows = { name = "Archivist II", role = "listitem" } },
     { hides = { name = "Save anyway", role = "button" } },
 ]
-evidence = [{ check = "Q1008.01" }]
+evidence = [{ check = "S12.727" }, { check = "Q1008.01" }]
 
 [[journey.step]]
 do = "Open Narrators of the project"
@@ -80,6 +81,11 @@ until = [{ chosen = { name = "Narrators", role = "tabitem", nth = 1 } }]
 evidence = [{ check = "Q1008.01", expect = [{ shows = { name = "Archivist III", role = "listitem" } }] }]
 
 [[journey.step]]
+do = "Name it once more, from the project"
+fill = { field = { name = "Name", role = "edit" }, text = "Archivist IV" }
+until = [{ field = { name = "Name", role = "edit" }, is = "Archivist IV" }]
+
+[[journey.step]]
 do = "Save the words"
 click = { name = "Save changes", role = "button" }
 until = [{ shows = { name = "Save anyway", role = "button" } }]
@@ -91,10 +97,52 @@ until = [{ hides = { name = "Save anyway", role = "button" } }]
 evidence = [{ check = "Q1008.01" }]
 
 [[journey.step]]
+do = "See the notes that were kept"
+only_the_picture = "the button is lit"
+hover = { name = "Choose a voice", role = "button" }
+evidence = [{ check = "Q1008.01" }]
+
+[[journey.step]]
 do = "Open the global library"
 click = { name = "Global library", role = "tabitem" }
 until = [{ chosen = { name = "Global library", role = "tabitem" } }]
-evidence = [{ check = "Q1008.01", expect = [{ shows = { name = "Archivist III", role = "listitem" } }] }]
+evidence = [{ check = "Q1008.01", expect = [{ shows = { name = "Archivist IV", role = "listitem" } }] }]
+
+[[journey.step]]
+do = "See the notes there too"
+only_the_picture = "the button is lit"
+hover = { name = "Choose a voice", role = "button" }
+evidence = [
+    { check = "Q1008.01", expect = [{ field = { name = "Name", role = "edit" }, is = "Archivist IV" }, { field = { name = "Tone", role = "edit" }, is = "Warm, and never in a hurry." }] },
+]
+
+[[journey.step]]
+do = "Describe its look"
+fill = { field = { name = "Describe the character", role = "edit" }, text = "An archivist in a mustard cardigan" }
+until = [{ field = { name = "Describe the character", role = "edit" }, is = "An archivist in a mustard cardigan" }]
+
+[[journey.step]]
+do = "Draw it"
+within = 40
+click = { starts = "Draw ·", pt = "Desenhar ·", role = "button" }
+until = [{ shows = { name = "Keep this look", role = "button" } }]
+
+[[journey.step]]
+do = "Keep it"
+click = { name = "Keep this look", role = "button" }
+until = [{ shows = { name = "Remove look", role = "button" } }]
+evidence = [{ check = "Q1008.01" }]
+
+[[journey.step]]
+do = "Open Narrators of the project again"
+click = { name = "Narrators", role = "tabitem", nth = 1 }
+until = [{ chosen = { name = "Narrators", role = "tabitem", nth = 1 } }]
+
+[[journey.step]]
+do = "See the same look"
+only_the_picture = "the page is rolled there"
+hover = { name = "Remove look", role = "button" }
+evidence = [{ check = "Q1008.01" }]
 
 [[journey]]
 id = "both-product"
@@ -119,11 +167,13 @@ until = [{ chosen = { name = "Products", role = "tabitem", nth = 2 } }]
 do = "Name it Orbit Desk Lamp II"
 fill = { field = { name = "Name", role = "edit" }, text = "Orbit Desk Lamp II" }
 until = [{ field = { name = "Name", role = "edit" }, is = "Orbit Desk Lamp II" }]
+evidence = [{ check = "S12.727" }]
 
 [[journey.step]]
 do = "Save it"
 click = { name = "Save changes", role = "button" }
 until = [{ shows = { name = "Save anyway", role = "button" } }]
+evidence = [{ check = "S12.208" }]
 
 [[journey.step]]
 do = "Save it everywhere"
@@ -132,7 +182,7 @@ until = [
     { shows = { name = "Orbit Desk Lamp II", role = "listitem" } },
     { hides = { name = "Save anyway", role = "button" } },
 ]
-evidence = [{ check = "Q1008.01" }]
+evidence = [{ check = "S12.727" }, { check = "Q1008.01" }]
 
 [[journey.step]]
 do = "Open Products of the project"
@@ -176,6 +226,11 @@ until = [{ chosen = { name = "Products", role = "tabitem", nth = 1 } }]
 evidence = [{ check = "Q1008.01", expect = [{ shows = { name = "Orbit Desk Lamp III", role = "listitem" } }] }]
 
 [[journey.step]]
+do = "Name it once more, from the project"
+fill = { field = { name = "Name", role = "edit" }, text = "Orbit Desk Lamp IV" }
+until = [{ field = { name = "Name", role = "edit" }, is = "Orbit Desk Lamp IV" }]
+
+[[journey.step]]
 do = "Save the words"
 click = { name = "Save changes", role = "button" }
 until = [{ shows = { name = "Save anyway", role = "button" } }]
@@ -187,7 +242,13 @@ until = [{ hides = { name = "Save anyway", role = "button" } }]
 evidence = [{ check = "Q1008.01" }]
 
 [[journey.step]]
+do = "See the words that were kept"
+only_the_picture = "the button is no longer lit"
+hover = { name = "What it is", role = "edit" }
+evidence = [{ check = "Q1008.01" }]
+
+[[journey.step]]
 do = "Open the global library"
 click = { name = "Global library", role = "tabitem" }
 until = [{ chosen = { name = "Global library", role = "tabitem" } }]
-evidence = [{ check = "Q1008.01", expect = [{ shows = { name = "Orbit Desk Lamp III", role = "listitem" } }] }]
+evidence = [{ check = "Q1008.01", expect = [{ shows = { name = "Orbit Desk Lamp IV", role = "listitem" } }] }]

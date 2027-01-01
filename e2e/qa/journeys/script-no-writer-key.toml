@@ -17,7 +17,7 @@ until = [{ shows = { name = "New project…", role = "button" } }]
 [[journey.step]]
 do = "Choose Kitchen Lab"
 click = { name = "Kitchen Lab", role = "radiobutton" }
-until = [{ hides = { name = "New project…", role = "button" } }]
+until = [{ hides = { name = "New project…", role = "button" } }, { query = "SELECT name FROM project ORDER BY opened_at DESC LIMIT 1", is = "Kitchen Lab" }]
 
 [[journey.step]]
 do = "Open the search"
@@ -59,7 +59,7 @@ until = [{ shows = { name = "New project…", role = "button" } }]
 [[journey.step]]
 do = "Choose Archives"
 click = { name = "Archives", role = "radiobutton" }
-until = [{ hides = { name = "New project…", role = "button" } }]
+until = [{ hides = { name = "New project…", role = "button" } }, { query = "SELECT name FROM project ORDER BY opened_at DESC LIMIT 1", is = "Archives" }]
 
 [[journey.step]]
 do = "Open the search"
@@ -133,8 +133,8 @@ until = [{ shows = { name = "Script", role = "edit" } }, { hides = { name = "Sea
 
 [[journey.step]]
 do = "Ask for the claims check"
-only_the_picture = "the line under it says what is missing"
 click = { starts = "Check again", role = "button" }
+until = [{ shows = { name = "Open Keys and plans", role = "button" } }]
 evidence = [{ check = "Q879.24" }]
 
 [[journey.step]]
@@ -165,8 +165,8 @@ until = [{ shows = { name = "Script", role = "edit" } }]
 
 [[journey.step]]
 do = "Ask for the script check"
-only_the_picture = "the line under it says what is missing"
 click = { starts = "Check again", role = "button", nth = 2 }
+until = [{ shows = { name = "Open Keys and plans", role = "button" } }]
 evidence = [{ check = "Q879.24" }]
 
 [[journey.step]]
@@ -176,8 +176,8 @@ until = [{ shows = { starts = "Make version", role = "button" } }]
 
 [[journey.step]]
 do = "Ask for a version"
-only_the_picture = "the line under it says what is missing"
 click = { starts = "Make version", role = "button" }
+until = [{ shows = { name = "Open Keys and plans", role = "button" } }]
 evidence = [{ check = "Q879.24" }]
 
 [[journey.step]]
@@ -192,8 +192,8 @@ until = [{ shows = { starts = "Check them all again", role = "button" } }]
 
 [[journey.step]]
 do = "Ask for it"
-only_the_picture = "the line under it says what is missing"
 click = { starts = "Check them all again", role = "button" }
+until = [{ shows = { name = "Open Keys and plans", role = "button" } }]
 evidence = [{ check = "Q879.24" }]
 
 [[journey.step]]
@@ -208,8 +208,8 @@ until = [{ shows = { starts = "Check the new pictures", role = "button" } }]
 
 [[journey.step]]
 do = "Ask for the check of the scene plan"
-only_the_picture = "the line under it says what is missing"
 click = { starts = "Check them all again", role = "button" }
+until = [{ shows = { name = "Open Keys and plans", role = "button" } }]
 evidence = [{ check = "Q879.24" }]
 
 [[journey.step]]
@@ -220,7 +220,7 @@ until = [{ shows = { name = "New project…", role = "button" } }]
 [[journey.step]]
 do = "Choose Kitchen Lab"
 click = { name = "Kitchen Lab", role = "radiobutton" }
-until = [{ hides = { name = "New project…", role = "button" } }]
+until = [{ hides = { name = "New project…", role = "button" } }, { query = "SELECT name FROM project ORDER BY opened_at DESC LIMIT 1", is = "Kitchen Lab" }]
 
 [[journey.step]]
 do = "Open the search"
@@ -250,6 +250,6 @@ until = [{ shows = { starts = "Check the post texts", role = "button" } }]
 
 [[journey.step]]
 do = "Ask for the check of the texts"
-only_the_picture = "the line under it says what is missing"
 click = { starts = "Check the post texts", role = "button" }
+until = [{ shows = { name = "Open Keys and plans", role = "button" } }]
 evidence = [{ check = "Q879.24" }]

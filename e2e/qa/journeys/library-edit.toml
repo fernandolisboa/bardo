@@ -1,6 +1,8 @@
 about = "Changes what the library holds: what a save says, what a rename reaches and what asks first"
 seed = "showcase"
 window = { width = 1260, height = 780 }
+prepare = [["save-keys"]]
+cassettes = ["elevenlabs-voices:9"]
 every_look = false
 
 [[journey]]
@@ -79,6 +81,7 @@ evidence = [{ check = "S12.207" }, { check = "S12.204" }]
 do = "Open the global one again"
 only_the_picture = "another narrator is open"
 click = { name = "Archivist", role = "listitem", nth = 1 }
+evidence = [{ check = "S12.206" }]
 
 [[journey.step]]
 do = "Open its menu"
@@ -86,18 +89,65 @@ click = { name = "Item actions", role = "button" }
 until = [{ shows = { name = "Bring into the project", role = "text" } }]
 
 [[journey.step]]
-do = "Ask to bring it again"
+do = "Ask for it again, with the name taken"
 click = { name = "Bring into the project", role = "text" }
-until = [
-    { shows = { name = "Name in this project", role = "edit" } },
-    { field = { name = "Name in this project", role = "edit" }, holds = "Archivist (Global)" },
-]
+until = [{ shows = { name = "Name in this project", role = "edit" } }]
+
+[[journey.step]]
+do = "Bring it under the name it has"
+click = { name = "Bring it", role = "button" }
+until = [{ field = { name = "Name in this project", role = "edit" }, is = "Archivist (Global)" }]
 evidence = [{ check = "S12.206" }]
 
 [[journey.step]]
 do = "Leave it"
 click = { name = "Cancel", role = "button" }
 until = [{ hides = { name = "Name in this project", role = "edit" } }]
+
+[[journey.step]]
+do = "Write another tone for the global one"
+fill = { field = { name = "Tone", role = "edit" }, text = "Slow, and a little sad." }
+until = [{ field = { name = "Tone", role = "edit" }, holds = "a little sad" }]
+
+[[journey.step]]
+do = "Save it"
+click = { name = "Save changes", role = "button" }
+until = [{ shows = { name = "Save anyway", role = "button" } }]
+evidence = [{ check = "S12.205" }]
+
+[[journey.step]]
+do = "Save it anyway"
+click = { name = "Save anyway", role = "button" }
+until = [{ hides = { name = "Save anyway", role = "button" } }]
+evidence = [
+    { check = "S12.205", expect = [{ query = "SELECT count(*) FROM persona WHERE tone LIKE '%a little sad%'", is = "1" }] },
+]
+
+[[journey.step]]
+do = "Start a narrator of this project"
+click = { name = "New narrator", role = "button" }
+until = [{ shows = { starts = "Create narrator", role = "button" } }]
+
+[[journey.step]]
+do = "Name it"
+type = "Dune reader"
+until = [{ field = { name = "Name", role = "edit" }, is = "Dune reader" }]
+
+[[journey.step]]
+do = "Ask for its voices"
+click = { name = "Choose a voice", role = "button" }
+until = [{ shows = { name = "Florence", role = "listitem" } }]
+
+[[journey.step]]
+do = "Choose one"
+click = { name = "Florence", role = "listitem" }
+until = [{ chosen = { name = "Florence", role = "listitem" } }]
+
+[[journey.step]]
+do = "Create it"
+click = { starts = "Create narrator", role = "button" }
+until = [{ shows = { name = "Dune reader", role = "listitem" } }]
+evidence = [{ check = "S12.204" }]
 
 [[journey.step]]
 do = "Open the project switcher"
@@ -107,7 +157,7 @@ until = [{ shows = { name = "New project…", role = "button" } }]
 [[journey.step]]
 do = "Choose another project"
 click = { name = "Kitchen Lab", role = "radiobutton" }
-until = [{ hides = { name = "Archivist (copy)", role = "listitem" } }]
+until = [{ hides = { name = "Dune reader", role = "listitem" } }]
 evidence = [{ check = "S12.204" }]
 
 [[journey.step]]
@@ -178,13 +228,40 @@ evidence = [
 ]
 
 [[journey.step]]
+do = "Open the one a channel and a video use"
+click = { name = "Archivist", role = "listitem" }
+until = [{ chosen = { name = "Archivist", role = "listitem" } }]
+
+[[journey.step]]
+do = "Write another tone"
+fill = { field = { name = "Tone", role = "edit" }, text = "Quick, and a little amused." }
+until = [{ field = { name = "Tone", role = "edit" }, holds = "a little amused" }]
+
+[[journey.step]]
+do = "Ask for another narrator"
+click = { name = "Narradora da noite", role = "listitem" }
+until = [{ shows = { name = "Save and open", role = "button" } }]
+
+[[journey.step]]
+do = "Save and open"
+press = "enter"
+until = [{ shows = { name = "Save anyway", role = "button" } }]
+evidence = [{ check = "Q988.07" }]
+
+[[journey.step]]
+do = "Save it anyway"
+click = { name = "Save anyway", role = "button" }
+until = [{ chosen = { name = "Narradora da noite", role = "listitem" } }]
+evidence = [{ check = "Q988.07" }]
+
+[[journey.step]]
 do = "Empty the name of this one"
 fill = { field = { name = "Name", role = "edit" }, text = "" }
 until = [{ field = { name = "Name", role = "edit" }, is = "" }]
 
 [[journey.step]]
 do = "Open another"
-click = { name = "Narradora da noite", role = "listitem" }
+click = { name = "Archivist", role = "listitem" }
 until = [{ shows = { name = "Keep editing", role = "button" } }]
 evidence = [{ check = "Q988.07" }]
 
@@ -196,7 +273,7 @@ evidence = [{ check = "Q988.07" }]
 
 [[journey.step]]
 do = "Open another again"
-click = { name = "Narradora da noite", role = "listitem" }
+click = { name = "Archivist", role = "listitem" }
 until = [{ shows = { name = "Open without saving", role = "button" } }]
 
 [[journey.step]]
@@ -213,4 +290,80 @@ until = [{ shows = { starts = "Create narrator", role = "button" } }]
 do = "Write its name at once"
 type = "Aba"
 until = [{ field = { name = "Name", role = "edit" }, is = "Aba" }]
-evidence = [{ check = "Q947.01" }]
+
+[[journey.step]]
+do = "Leave what was typed"
+fill = { field = { name = "Name", role = "edit" }, text = "" }
+until = [{ field = { name = "Name", role = "edit" }, is = "" }]
+
+[[journey.step]]
+do = "Go back to the list"
+only_the_picture = "the ring is on the button before the field"
+press = "shift+tab"
+
+[[journey.step]]
+do = "Go to its first narrator"
+only_the_picture = "the ring is on the first of the list"
+press = "shift+tab"
+evidence = [{ check = "Q988.03" }]
+
+[[journey.step]]
+do = "Open it"
+press = "enter"
+until = [{ chosen = { name = "Archivist", role = "listitem" } }]
+evidence = [{ check = "Q988.03" }]
+
+[[journey]]
+id = "template-open-question"
+about = "Asks about a text not saved of a global template, out of sight"
+
+[[journey.step]]
+do = "Open the project switcher"
+click = { name = "Switch project", role = "button" }
+until = [{ shows = { name = "New project…", role = "button" } }]
+
+[[journey.step]]
+do = "Open the menu of Kitchen Lab"
+click = { name = "More actions", role = "button", within = { name = "Kitchen Lab", role = "radiobutton" } }
+until = [{ shows = { name = "Archive project…", role = "text" } }]
+
+[[journey.step]]
+do = "Ask to archive it"
+click = { name = "Archive project…", role = "text" }
+until = [{ shows = { name = "Archive", role = "button" } }]
+
+[[journey.step]]
+do = "Archive it"
+click = { name = "Archive", role = "button" }
+until = [{ query = "SELECT state FROM project WHERE name = 'Kitchen Lab'", is = "archived" }]
+
+[[journey.step]]
+do = "Open the Global library"
+click = { name = "Global library", role = "tabitem" }
+until = [{ chosen = { name = "Global library", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open its templates"
+click = { name = "Templates", role = "tabitem", nth = 2 }
+until = [{ chosen = { name = "Templates", role = "tabitem", nth = 2 } }]
+
+[[journey.step]]
+do = "Write in the prompt"
+only_the_picture = "the ring is on the field"
+click = { name = "Prompt", role = "edit" }
+
+[[journey.step]]
+do = "Write some words"
+type = " (half done)"
+until = [{ shows = { name = "Discard changes", role = "button" } }]
+
+[[journey.step]]
+do = "Ask for another template"
+click = { name = "Metadata", role = "listitem" }
+until = [{ shows = { name = "Save and open", role = "button" } }]
+
+[[journey.step]]
+do = "Save and open"
+click = { name = "Save and open", role = "button" }
+until = [{ shows = { name = "Save anyway", role = "button" } }]
+evidence = [{ check = "S12.209" }, { check = "Q988.07" }]
