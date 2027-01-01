@@ -76,6 +76,7 @@ until = [
     { query = "SELECT COUNT(*) FROM pinned_graphics", is = "1" },
     { query = "SELECT COUNT(*) FROM job WHERE state IN ('queued', 'running')", is = "0" },
 ]
+evidence = [{ check = "Q504.03", files = ["{projects}/**/render-*.mp4"], expect = [{ query = "SELECT COUNT(*) FROM render", is = "1" }] }]
 
 [[journey.step]]
 do = "Open the search"
@@ -231,7 +232,7 @@ evidence = [{ check = "Q504.03", look = true }]
 do = "Open Publish"
 click = { starts = "Publish · ", pt = "Publicação · ", role = "tabitem" }
 until = [{ chosen = { starts = "Publish · ", pt = "Publicação · ", role = "tabitem" } }]
-evidence = [{ check = "Q504.03", look = true, expect = [{ query = "SELECT COUNT(*) FROM render", is = "1" }] }]
+evidence = [{ check = "Q504.03", look = true, files = ["{projects}/**/render-*.mp4"], expect = [{ query = "SELECT COUNT(*) FROM render", is = "1" }] }]
 
 [[journey.step]]
 do = "Open the search"
