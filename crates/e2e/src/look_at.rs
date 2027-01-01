@@ -1,0 +1,115 @@
+//! What the QA runner asks of a Bardo from beside it: the look a run is in
+//! (`look`, before the window opens), and what its database holds (`query`
+//! and `held`), read without opening a second Bardo, which would take the
+//! first one's jobs.
+
+use std::path::Path;
+
+use anyhow::{Context as _, anyhow};
+use bardo_app::Bardo;
+use bardo_domain::{InterfaceSize, UiLanguage, UiStyle, UiTheme, UiThemePreference};
+use rusqlite::types::ValueRef;
+use rusqlite::{Connection, OpenFlags};
+use serde_json::{Map, Value, json};
+
+/// Puts Bardo in one theme, interface style, language and interface size,
+/// as Settings would.
+pub fn look(bardo: &mut Bardo, [theme, style, language, size]: [&str; 4]) -> anyhow::Result<Value> {
+    let theme: UiTheme = theme.parse()?;
+    let style: UiStyle = style.parse()?;
+    let language: UiLanguage = language.parse()?;
+    let size: InterfaceSize = size.parse()?;
+    bardo
+        .set_ui_language(language)
+        .and_then(|()| bardo.set_ui_theme(UiThemePreference::fixed(theme)))
+        .and_then(|()| bardo.set_ui_style(style))
+        .and_then(|()| bardo.set_ui_size(size))
+        .map_err(|error| anyhow!("{error:?}"))?;
+    Ok(
+        json!({ "theme": theme.code(), "style": style.code(), "language": language.tag(), "size": size.code() }),
+    )
+}
+
+fn open(database: &Path) -> anyhow::Result<Connection> {
+    Connection::open_with_flags(database, OpenFlags::SQLITE_OPEN_READ_ONLY)
+        .with_context(|| format!("opening {}", database.display()))
+}
+
+/// The first value `sql` finds; null when it finds no row.
+pub fn query(database: &Path, sql: &str) -> anyhow::Result<Value> {
+    let connection = open(database)?;
+    let mut statement = connection.prepare(sql)?;
+    let mut rows = statement.query([])?;
+    Ok(match rows.next()? {
+        Some(row) => value(row.get_ref(0)?),
+        None => Value::Null,
+    })
+}
+
+fn value(held: ValueRef<'_>) -> Value {
+    match held {
+        ValueRef::Null => Value::Null,
+        ValueRef::Integer(number) => json!(number),
+        ValueRef::Real(number) => json!(number),
+        ValueRef::Text(text) => json!(String::from_utf8_lossy(text)),
+        ValueRef::Blob(bytes) => json!(format!("{} bytes", bytes.len())),
+    }
+}
+
+/// The jobs and what was spent, for the harness's side of an evidence pack.
+pub fn held(database: &Path) -> anyhow::Result<Value> {
+    let connection = open(database)?;
+    let table = |sql: &str| -> anyhow::Result<Vec<Value>> {
+        let mut statement = connection.prepare(sql)?;
+        let names: Vec<String> = statement
+            .column_names()
+            .into_iter()
+            .map(str::to_owned)
+            .collect();
+        let mut rows = statement.query([])?;
+        let mut found = Vec::new();
+        while let Some(row) = rows.next()? {
+            let mut one = Map::new();
+            for (at, name) in names.iter().enumerate() {
+                one.insert(name.clone(), value(row.get_ref(at)?));
+            }
+            found.push(Value::Object(one));
+        }
+        Ok(found)
+    };
+    Ok(json!({
+        "jobs": table(
+            "SELECT id, kind, state, progress, attempts, failure_kind, failure_detail, updated_at \
+             FROM job ORDER BY created_at",
+        )?,
+        "costs": table(
+            "SELECT provider, model, purpose, basis, amount_micros FROM cost_record ORDER BY at",
+        )?,
+    }))
+}
+
+#[cfg(test)]
+mod tests {
+    use bardo_storage::Database;
+
+    use super::*;
+
+    #[test]
+    fn a_database_is_read_while_another_holds_it() {
+        let folder = std::env::temp_dir().join(format!("bardo-e2e-query-{}", std::process::id()));
+        std::fs::create_dir_all(&folder).unwrap();
+        let file = folder.join("bardo.db");
+        let open = Database::open(&file).unwrap();
+        assert_eq!(query(&file, "SELECT count(*) FROM job").unwrap(), json!(0));
+        assert_eq!(query(&file, "SELECT id FROM job").unwrap(), Value::Null);
+        assert_eq!(
+            held(&file).unwrap(),
+            json!({ "jobs": [], "costs": [] }),
+            "every column is still there"
+        );
+        // Asked by a journey, never told.
+        assert!(query(&file, "DELETE FROM user_profile RETURNING id").is_err());
+        drop(open);
+        std::fs::remove_dir_all(&folder).unwrap();
+    }
+}

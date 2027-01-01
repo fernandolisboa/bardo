@@ -144,8 +144,13 @@ impl Heard {
             open.extend(node.children());
             let data = node.data();
             let Rect { x0, y0, x1, y1 } = data.bounds().unwrap_or_default();
+            // Windows takes a text's name from its value.
             let own = |node: &accesskit_consumer::Node| {
-                node.label().filter(|name| !name.trim().is_empty())
+                let name = match node.label_comes_from_value() {
+                    true => node.value(),
+                    false => node.label(),
+                };
+                name.filter(|name| !name.trim().is_empty())
             };
             let around = std::iter::successors(node.parent(), |node| node.parent());
             let mut within: Vec<String> = around.filter_map(|node| own(&node)).collect();

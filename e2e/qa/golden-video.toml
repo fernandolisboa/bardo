@@ -1,0 +1,70 @@
+# The golden video's brief (docs/spec/ai-qa.md, *The golden video*). It
+# stays the same from run to run, so that the videos of two runs can be
+# watched side by side.
+title = "The 1943 copper penny worth a fortune"
+angle = "A coin that should not exist: why 1943 cents are steel, how a few were struck in copper, and how to tell one with a magnet."
+first_line = "This penny is worth more than your house, and it exists by mistake."
+niche = "coin collecting"
+channel = "Change Worth Keeping"
+audience = "Curious adults in the United States who like money, history and collectibles."
+long_title = "The 1943 copper penny: the mistake collectors still hunt"
+long_angle = "The whole story in ten minutes: copper for the war, the steel cent, the few copper ones, the fakes, the sales and the simple tests at home."
+
+[[facts]]
+says = "In 1943 the US Mint struck cents in zinc-coated steel, to save copper for the war."
+source = "https://en.wikipedia.org/wiki/1943_steel_cent"
+
+[[facts]]
+says = "About forty 1943 cents are believed to have been struck in copper by mistake; 27 are confirmed."
+source = "https://en.wikipedia.org/wiki/1943_steel_cent"
+
+[[facts]]
+says = "A steel 1943 cent sticks to a magnet; a copper one does not."
+source = "https://en.wikipedia.org/wiki/1943_steel_cent"
+
+[[facts]]
+says = "A 1943 copper cent from the Denver Mint was sold for 1.7 million dollars in 2010."
+source = "https://en.wikipedia.org/wiki/1943_steel_cent"
+
+[[myths]]
+says = "Every 1943 penny is valuable. Ordinary steel ones are worth cents to a few dollars."
+source = "https://en.wikipedia.org/wiki/1943_steel_cent"
+
+[[myths]]
+says = "A 1943 penny the colour of copper is a copper one. Many are steel ones plated later: a magnet still picks them up."
+source = "https://en.wikipedia.org/wiki/1943_steel_cent"
+# Four more ways into the same facts, one minute each: a scene planner is
+# judged on several stories, not on one told four times.
+[[stories]]
+title = "A magnet tells you if your 1943 penny is rare"
+angle = "One test at the kitchen table: what a magnet does to a steel cent, a copper one and a plated fake, and why."
+first_line = "Before you sell that penny, hold a magnet to it."
+
+[[stories]]
+title = "The year the penny went to war"
+angle = "Why the Mint gave up copper for one year, what people thought of the grey coins, and what happened when copper came back."
+first_line = "In 1943 the copper in your pocket was needed at the front."
+
+[[stories]]
+title = "Why your 1943 penny is probably worth ten cents"
+angle = "The myth that every 1943 cent is a treasure, who it helps, and the one case in which it is true."
+first_line = "Almost everyone who finds one of these gets the same bad news."
+
+[[stories]]
+title = "The one cent coin that sold for 1.7 million dollars"
+angle = "One coin from the Denver Mint, from a leftover blank in a press to a sale in 2010."
+first_line = "Someone paid 1.7 million dollars for one cent."
+
+# A style as Bardo keeps one learned from a reference: its render line, then
+# what it says of framing, pacing, script, music, narration and themes.
+[style]
+name = "Kitchen table macro"
+render_line = "Macro photograph on a worn wooden table, warm window light, shallow depth of field, soft film grain, copper and steel tones"
+sections = [
+    "Close shots of one object at a time, seen from slightly above, with hands at most.",
+    "A new picture every two to four seconds at the start, longer once the story settles.",
+    "Opens on the object. Short sentences, one surprise at a time, and a last line that lands.",
+    "A slow plucked bass and brushed drums, dry and close, with room for the voice.",
+    "Low and near, like a friend across the table, with short pauses before each turn.",
+    "Everyday things that turn out to be worth something.",
+]

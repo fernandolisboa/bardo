@@ -475,6 +475,10 @@ pub fn reencode(bytes: &[u8], side: u32) -> Result<Vec<u8>, BankError> {
 /// the same choice for its own seam.
 pub(crate) fn outgoing(body: Duration) -> Arc<dyn Wire> {
     #[cfg(feature = "qa-replay")]
+    if let Some(capture) = bardo_replay::capture() {
+        return Arc::new(CapturedWire(capture, UreqWire::waiting(body)));
+    }
+    #[cfg(feature = "qa-replay")]
     if let Some(player) = bardo_replay::active() {
         return Arc::new(ReplayWire(player));
     }
@@ -488,31 +492,79 @@ struct ReplayWire(&'static bardo_replay::Player);
 #[cfg(feature = "qa-replay")]
 impl Wire for ReplayWire {
     fn get(&self, url: &str, headers: &[(&str, String)]) -> Result<WireAnswer, WireError> {
-        use bardo_replay::{NoAnswer, Request};
-
-        let headers: Vec<(&str, &str)> = headers
-            .iter()
-            .map(|(name, value)| (*name, value.as_str()))
-            .collect();
-        let answer = self
-            .0
-            .answer(&Request {
-                method: "GET",
-                url,
-                headers: &headers,
-                body: &[],
-            })
-            .map_err(|error| match error {
-                NoAnswer::Unmatched(why) | NoAnswer::NotSent(why) | NoAnswer::Unanswered(why) => {
-                    WireError::Failed(why)
-                }
-            })?;
-        Ok(WireAnswer {
-            status: answer.status,
-            headers: answer.headers,
-            body: Box::new(std::io::Cursor::new(answer.body)),
-        })
+        recorded(asked(url, headers, |request| self.0.answer(request)))
     }
+}
+
+/// The capture run's way out: its guard lets each request leave or refuses
+/// it, and keeps what came back.
+#[cfg(feature = "qa-replay")]
+struct CapturedWire(&'static bardo_replay::Capture, UreqWire);
+
+#[cfg(feature = "qa-replay")]
+impl Wire for CapturedWire {
+    fn get(&self, url: &str, headers: &[(&str, String)]) -> Result<WireAnswer, WireError> {
+        let ticket =
+            asked(url, headers, |request| self.0.admit(request)).map_err(WireError::Failed)?;
+        let came = match self.0.stand() {
+            Some(stand) => recorded(asked(url, headers, |request| stand.answer(request))),
+            None => self.1.get(url, headers),
+        };
+        match came {
+            Ok(answer) => Ok(WireAnswer {
+                status: answer.status,
+                headers: answer.headers.clone(),
+                body: Box::new(bardo_replay::Overheard::new(
+                    answer.body,
+                    self.0,
+                    ticket,
+                    answer.status,
+                    answer.headers,
+                )),
+            }),
+            Err(error) => {
+                self.0.unanswered(&ticket, &format!("{error:?}"), false);
+                Err(error)
+            }
+        }
+    }
+}
+
+/// A `GET` as the recordings read it, handed to `then`.
+#[cfg(feature = "qa-replay")]
+fn asked<T>(
+    url: &str,
+    headers: &[(&str, String)],
+    then: impl FnOnce(&bardo_replay::Request<'_>) -> T,
+) -> T {
+    let headers: Vec<(&str, &str)> = headers
+        .iter()
+        .map(|(name, value)| (*name, value.as_str()))
+        .collect();
+    then(&bardo_replay::Request {
+        method: "GET",
+        url,
+        headers: &headers,
+        body: &[],
+    })
+}
+
+#[cfg(feature = "qa-replay")]
+fn recorded(
+    answer: Result<bardo_replay::Answer, bardo_replay::NoAnswer>,
+) -> Result<WireAnswer, WireError> {
+    use bardo_replay::NoAnswer;
+
+    let answer = answer.map_err(|error| match error {
+        NoAnswer::Unmatched(why) | NoAnswer::NotSent(why) | NoAnswer::Unanswered(why) => {
+            WireError::Failed(why)
+        }
+    })?;
+    Ok(WireAnswer {
+        status: answer.status,
+        headers: answer.headers,
+        body: Box::new(std::io::Cursor::new(answer.body)),
+    })
 }
 
 // ---------------------------------------------------------------------
