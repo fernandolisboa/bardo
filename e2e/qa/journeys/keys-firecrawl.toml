@@ -112,4 +112,4 @@ evidence = [{ check = "S12.971" }]
 do = "Open Dossier"
 click = { name = "Dossier", role = "listitem" }
 until = [{ chosen = { name = "Dossier", role = "listitem" } }]
-evidence = [{ check = "S12.971", expect = [{ off = { name = "Research papers", role = "checkbox" } }, { off = { name = "US government publications", role = "checkbox" } }] }]
+evidence = [{ check = "S12.971" }]

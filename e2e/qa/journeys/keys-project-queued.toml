@@ -3,7 +3,7 @@ seed = "showcase"
 every_look = false
 prepare = [["save-keys"], ["set", "DELETE FROM project_key"]]
 cassettes = ["claude-skylab-script-slow:2", "claude-skylab-script:1"]
-window = { width = 1260, height = 780 }
+window = { width = 1500, height = 780 }
 
 [[journey]]
 id = "keys-project-while-queued"

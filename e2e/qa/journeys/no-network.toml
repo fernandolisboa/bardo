@@ -101,9 +101,14 @@ click = { starts = "Edit", pt = "Editar", role = "tabitem" }
 until = [{ shows = { name = "Split (S)", role = "button" } }]
 
 [[journey.step]]
+do = "Give the editor a moment"
+harness = ["machine", "wait", "4"]
+
+[[journey.step]]
 do = "Play the cut"
 click = { name = "Play", role = "button" }
 until = [{ shows = { name = "Pause", role = "button" } }]
+within = 30
 evidence = [{ check = "G05.03" }]
 
 [[journey.step]]

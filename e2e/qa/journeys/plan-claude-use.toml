@@ -6,7 +6,7 @@ prepare = [
     ["set", "UPDATE user_profile SET claude_route = 'claude-plan'"],
 ]
 every_look = false
-window = { width = 1260, height = 780 }
+window = { width = 1500, height = 780 }
 
 [[journey]]
 id = "claude-plan-script"

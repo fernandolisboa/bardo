@@ -4,6 +4,7 @@ every_look = false
 window = { width = 1260, height = 1000 }
 prepare = [
     ["save-keys"],
+    ["machine", "forget-key", "firecrawl"],
     ["machine", "stand-in", "claude", "claude-plan/signed-in", "e2e/qa/plans/claude-research-writing"],
     ["set", "UPDATE user_profile SET claude_route = 'claude-plan'"],
     ["put", "no-caps"],

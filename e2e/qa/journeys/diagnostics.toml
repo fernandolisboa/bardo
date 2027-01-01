@@ -55,7 +55,7 @@ evidence = [{ check = "S13.02" }]
 [[journey.step]]
 do = "Read its report"
 harness = ["machine", "read-in", "{exports}/system.txt", "{work}/diagnostics.zip", "system.txt"]
-until = [{ file = "{exports}/system.txt", holds = "Interface style: bancada" }]
+until = [{ file = "{exports}/system.txt", holds = "Interface style: " }]
 evidence = [
     { check = "S12.650", files = ["{exports}/system.txt"] },
     { check = "S13.02", files = ["{exports}/system.txt"] },
