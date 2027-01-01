@@ -106,7 +106,7 @@ until = [
 [[journey.step]]
 do = "See what would be read, by whom and for how much"
 only_the_picture = "hovering changes nothing but the view"
-hover = { starts = "Check the post texts · about ", pt = "Verificar os textos das postagens · cerca de ", role = "button" }
+hover = { starts = "Write the chapters again · about ", pt = "Escrever os capítulos de novo · cerca de ", role = "button" }
 evidence = [{ check = "Q796.01", expect = [{ asked = "openai-post-notes", times = 0 }] }]
 
 [[journey.step]]

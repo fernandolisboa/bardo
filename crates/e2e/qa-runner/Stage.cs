@@ -32,7 +32,7 @@ sealed class Stage(string program, string repository, string cassettes, string w
     /// `{repository}` in a path.
     public string Fill(string text) => text
         .Replace("{exports}", Exports).Replace("{data}", Roaming).Replace("{local}", Local).Replace("{projects}", Projects)
-        .Replace("{documents}", Folder(Environment.SpecialFolder.MyDocuments)).Replace("{work}", work).Replace("{models}", Models)
+        .Replace("{documents}", Folder(Environment.SpecialFolder.MyDocuments)).Replace("{logs}", Path.Combine(Local, "logs")).Replace("{work}", work).Replace("{models}", Models)
         .Replace("{repository}", repository);
 
     /// The files a path stands for: `*` in a piece of it, `**` in place of one

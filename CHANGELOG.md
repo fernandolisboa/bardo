@@ -1859,6 +1859,43 @@ with the same issue numbers; `cargo test -p xtask` checks that the two match.
 - **A full disk says so** (#536): a render, a backup or a file for an ad
   manager that runs out of room says that the disk is full, and no longer
   that something went wrong inside Bardo.
+- **Publish says why, and where** (#537): playing every check of the stage
+  found small faults, now fixed.
+  - A post X refused, as a duplicate for one, shows X's own reason, and one
+    refused for a missing permission says what to check on that network, where
+    it spoke of a key.
+  - An account that cannot be removed while it is connected says so in its
+    own card, not at the end of the page.
+  - After you confirm an upload in a long review, how the post goes comes
+    into view.
+  - TikTok's limit of drafts says when the next one can go also under a
+    draft already sent.
+  - The time zone under a post's date is the one of that date, on either
+    side of a clock change.
+  - **Edit** on a note about the thumbnail or a chapter brings its field into
+    view, and **Enter** saves a chapter's name.
+  - The stage looks for the rendered files again each time it opens, and no
+    longer says twice that a thumbnail is saved.
+- **Changed credits put the render out of date at once** (#537): turning a
+  credit on, or taking a declared import away, on Dossier left Render and
+  Publish saying the old file was current until the video was opened again.
+- **Export for ads makes the depth it draws with** (#537): an ad whose
+  camera move uses depth failed in the shapes for ads when its depth maps
+  were not made yet.
+- **Costs follows the month** (#537): left open over the turn of a month, it
+  opens on the new one. A month you picked stays.
+- **Why a recording was not imported is in view** (#537): on Narration, a
+  recording or a capture that could not be imported, for want of a key for
+  one, said so at the top of the page, out of sight of the button.
+- **The Guide's tables keep words whole** (#537): a short column beside a long
+  one broke "Instagram" in two.
+- **An account whose access was taken back says so once** (#537): after
+  **Check**, its card gave the same reason twice. And the steps to generate
+  Instagram's token, in the Guide, no longer count step 3 twice.
+- **A double click on Change time leaves the keyboard on the date** (#537):
+  its second press took it away, and what was typed went nowhere.
+- **A scheduled Reel says its time while Instagram processes it** (#537): it
+  said that Bardo would publish it as soon as it was ready. X the same.
 
 ## 0.9.0
 

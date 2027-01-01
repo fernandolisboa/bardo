@@ -61,6 +61,21 @@ query = { pageids = "107058792" }
 answer = "e2e/qa/cassettes/answers/commons-clip.json"
 
 [[cassette]]
+id = "commons-look-up-slow"
+call = "Wikimedia Commons clip asked for again, slow to answer"
+origin = "written"
+capture = false
+why_not_captured = "the same call as `commons-look-up-footage`, made slow"
+
+[[cassette.step]]
+method = "GET"
+host = "commons.wikimedia.org"
+path = "/w/api.php"
+query = { pageids = "107058792" }
+answer = "e2e/qa/cassettes/answers/commons-clip.json"
+wait_ms = 6000
+
+[[cassette]]
 id = "commons-thumbnail"
 call = "A thumbnail from Wikimedia Commons"
 origin = "written"

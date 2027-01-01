@@ -31,7 +31,7 @@ until = [{ hides = { name = "Search or go to…", role = "edit" } }]
 
 [[journey.step]]
 do = "Open Publish"
-click = { starts = "Publish · ", pt = "Publicar · ", role = "tabitem" }
+click = { starts = "Publish · ", pt = "Publicação · ", role = "tabitem" }
 until = [{ shows = { starts = "Export (", pt = "Exportar (", role = "button" } }]
 
 [[journey.step]]
@@ -166,6 +166,22 @@ do = "See what X says: no more requests for now"
 only_the_picture = "the picture tells"
 hover = { name = "About: The upload review", role = "button" }
 evidence = [{ check = "G02.02" }]
+
+[[journey.step]]
+do = "Open its menu"
+click = { name = "More actions", role = "button", nth = 1 }
+until = [{ shows = { name = "Archive…", role = "text" } }]
+
+[[journey.step]]
+do = "Try to archive the video while an upload waits"
+click = { name = "Archive…", role = "text" }
+until = [{ off = { name = "Archive", role = "button" } }]
+evidence = [{ check = "S12.173", expect = [{ off = { name = "Archive", role = "button" } }] }]
+
+[[journey.step]]
+do = "Leave it"
+click = { name = "Cancel", role = "button", nth = 1 }
+until = [{ hides = { name = "Archive", role = "button" } }]
 
 [[journey.step]]
 do = "Two hours go by"

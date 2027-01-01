@@ -1,0 +1,130 @@
+about = "A recording to transcribe with no key saved: where the key goes and who does the work are one button away"
+seed = "showcase"
+window = { width = 1260, height = 1000 }
+prepare = [["write", "DELETE FROM project_key"], ["write", "UPDATE user_profile SET transcription_provider = 'google'"], ["write", "DELETE FROM capture WHERE project_id = (SELECT id FROM video_project WHERE title = 'The probe that never came back')"]]
+cassettes = []
+upkeep = ["find-preview-nasa", "find-preview-commons", "find-preview-commons-clip", "find-preview-pexels", "find-preview-pixabay", "youtube-account-read", "youtube-numbers", "instagram-numbers", "tiktok-numbers", "youtube-video-numbers"]
+
+[[journey]]
+id = "way-keys"
+about = "The key"
+
+[[journey.step]]
+do = "The recording is in a folder of the computer"
+beside = ["copy-file", "{projects}/**/capture-*.mov", "{work}/my-take.mov"]
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for The probe that never came back"
+type = "the probe that"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "the probe that" },
+    { shows = { name = "The probe that never came back", role = "text" } },
+    { hides = { name = "World", role = "text" } },
+]
+
+[[journey.step]]
+do = "Open The probe that never came back"
+click = { name = "The probe that never came back", role = "text" }
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Open Narration"
+click = { starts = "Narration", pt = "Narração", role = "tabitem" }
+until = [{ shows = { name = "Import capture", role = "button" } }]
+
+[[journey.step]]
+do = "Import a capture"
+click = { name = "Import capture", role = "button" }
+only_the_picture = "Windows opens its own file window"
+
+[[journey.step]]
+do = "Choose the recording"
+choose_file = "{work}/my-take.mov"
+until = [{ shows = { name = "This recording shows only me.", role = "checkbox" } }]
+
+[[journey.step]]
+do = "Say who it shows"
+click = { name = "This recording shows only me.", role = "checkbox" }
+until = [{ chosen = { name = "This recording shows only me.", role = "checkbox" } }]
+
+[[journey.step]]
+do = "Import it"
+click = { starts = "Import this capture", pt = "Importar esta captura", role = "button" }
+until = [
+    { shows = { name = "Open Keys and plans", role = "button" } },
+    { shows = { name = "Open Who does the work", role = "button" } },
+]
+evidence = [
+    { check = "Q965.02", expect = [{ query = "SELECT count(*) FROM job WHERE kind = 'capture'", is = "0" }], look = true },
+]
+
+[[journey.step]]
+do = "Go where it leads"
+click = { name = "Open Keys and plans", role = "button" }
+until = [{ hides = { name = "Open Keys and plans", role = "button" } }]
+evidence = [{ check = "Q965.02", look = true }]
+
+[[journey]]
+id = "way-who"
+about = "Who does the work"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for The probe that never came back"
+type = "the probe that"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "the probe that" },
+    { shows = { name = "The probe that never came back", role = "text" } },
+    { hides = { name = "World", role = "text" } },
+]
+
+[[journey.step]]
+do = "Open The probe that never came back"
+click = { name = "The probe that never came back", role = "text" }
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Open Narration"
+click = { starts = "Narration", pt = "Narração", role = "tabitem" }
+until = [{ shows = { name = "Import capture", role = "button" } }]
+
+[[journey.step]]
+do = "Import a capture"
+click = { name = "Import capture", role = "button" }
+only_the_picture = "Windows opens its own file window"
+
+[[journey.step]]
+do = "Choose the recording"
+choose_file = "{work}/my-take.mov"
+until = [{ shows = { name = "This recording shows only me.", role = "checkbox" } }]
+
+[[journey.step]]
+do = "Say who it shows"
+click = { name = "This recording shows only me.", role = "checkbox" }
+until = [{ chosen = { name = "This recording shows only me.", role = "checkbox" } }]
+
+[[journey.step]]
+do = "Import it"
+click = { starts = "Import this capture", pt = "Importar esta captura", role = "button" }
+until = [
+    { shows = { name = "Open Keys and plans", role = "button" } },
+    { shows = { name = "Open Who does the work", role = "button" } },
+]
+evidence = [
+    { check = "Q965.02", expect = [{ query = "SELECT count(*) FROM job WHERE kind = 'capture'", is = "0" }], look = true },
+]
+
+[[journey.step]]
+do = "Go where it leads"
+click = { name = "Open Who does the work", role = "button" }
+until = [{ hides = { name = "Open Who does the work", role = "button" } }]
+evidence = [{ check = "Q965.02", look = true }]

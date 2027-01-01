@@ -1165,7 +1165,12 @@ impl NetworkAccountsPanel {
                 ConnectionState::NotConnected | ConnectionState::ReconnectNeeded { .. }
             ))
         .then(|| self.render_paste(id, network, cx));
-        let hint = matches!(state, ConnectionState::ReconnectNeeded { .. }).then(|| {
+        // A check just refused says the same in its notice.
+        let said = self
+            .connection_notices
+            .get(&id)
+            .is_some_and(|notice| matches!(notice.refusal, Some(Text::ConnectionReconnectHint(_))));
+        let hint = (matches!(state, ConnectionState::ReconnectNeeded { .. }) && !said).then(|| {
             div()
                 .text_caption()
                 .text_color(look(cx).tokens.text2)

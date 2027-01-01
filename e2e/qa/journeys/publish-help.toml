@@ -1,0 +1,97 @@
+about = "What the app says about publishing outside Publish: the Guide's group, and the screens on audits and reviews"
+seed = "showcase"
+window = { width = 1260, height = 1000 }
+prepare = [["save-keys"], ["save-app-credentials"]]
+cassettes = []
+upkeep = ["find-preview-nasa", "find-preview-commons", "find-preview-commons-clip", "find-preview-pexels", "find-preview-pixabay", "youtube-account-read", "youtube-numbers", "instagram-numbers", "tiktok-numbers", "youtube-video-numbers"]
+
+[[journey]]
+id = "publishing-guide"
+about = "The Guide's group on publishing"
+
+[[journey.step]]
+do = "Open the Guide"
+press = "f1"
+until = [{ shows = { name = "Search or ask", role = "edit" } }]
+
+[[journey.step]]
+do = "Open its page on the app credentials"
+click = { name = "Network app credentials", pt = "Credenciais de app das redes", role = "listitem" }
+until = [{ shows = { name = "Audits and reviews", role = "button" } }]
+
+[[journey.step]]
+do = "See the whole group"
+only_the_picture = "hovering changes nothing but the view"
+hover = { name = "Publishing while Bardo is closed", pt = "Publicar com o Bardo fechado", role = "listitem" }
+evidence = [{ check = "S12.63", look = true }]
+
+[[journey]]
+id = "audits"
+about = "Each network's screen on audits and reviews"
+
+[[journey.step]]
+do = "Open Settings"
+click = { name = "Settings", pt = "Configurações", role = "tabitem" }
+until = [{ shows = { name = "Search settings", role = "edit" } }]
+
+[[journey.step]]
+do = "Open Networks"
+click = { name = "Networks", role = "listitem" }
+until = [{ shows = { name = "Audits and reviews", role = "button", nth = 1 } }]
+
+[[journey.step]]
+do = "See YouTube's two buttons"
+only_the_picture = "hovering changes nothing but the view"
+hover = { name = "Audits and reviews", role = "button", nth = 1 }
+evidence = [{ check = "S5.06", look = true }]
+
+[[journey.step]]
+do = "Open YouTube's audits and reviews"
+click = { name = "Audits and reviews", role = "button", nth = 1 }
+until = [{ shows = { name = "Back to Networks", role = "button" } }]
+evidence = [{ check = "S5.06", look = true }]
+
+[[journey.step]]
+do = "Copy what the form asks"
+only_the_picture = "its button says it was copied"
+click = { name = "Copy for the form", role = "button" }
+evidence = [{ check = "S5.06", look = true }]
+
+[[journey.step]]
+do = "Go back"
+click = { name = "Back to Networks", role = "button" }
+until = [{ shows = { name = "Audits and reviews", role = "button", nth = 1 } }]
+
+[[journey.step]]
+do = "See TikTok's two buttons"
+only_the_picture = "hovering changes nothing but the view"
+hover = { name = "Audits and reviews", role = "button", nth = 2 }
+evidence = [{ check = "S5.06", look = true }]
+
+[[journey.step]]
+do = "Open TikTok's audits and reviews"
+click = { name = "Audits and reviews", role = "button", nth = 2 }
+until = [{ shows = { name = "Back to Networks", role = "button" } }]
+evidence = [{ check = "S5.06", look = true }]
+
+[[journey.step]]
+do = "Go back"
+click = { name = "Back to Networks", role = "button" }
+until = [{ shows = { name = "Audits and reviews", role = "button", nth = 1 } }]
+
+[[journey.step]]
+do = "See Instagram's two buttons"
+only_the_picture = "hovering changes nothing but the view"
+hover = { name = "Audits and reviews", role = "button", nth = 3 }
+evidence = [{ check = "S5.06", look = true }]
+
+[[journey.step]]
+do = "Open Instagram's audits and reviews"
+click = { name = "Audits and reviews", role = "button", nth = 3 }
+until = [{ shows = { name = "Back to Networks", role = "button" } }]
+evidence = [{ check = "S5.06", look = true }]
+
+[[journey.step]]
+do = "Go back"
+click = { name = "Back to Networks", role = "button" }
+until = [{ shows = { name = "Audits and reviews", role = "button", nth = 1 } }]

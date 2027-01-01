@@ -636,3 +636,227 @@ host = "www.googleapis.com"
 path = "/youtube/v3/videos"
 query = { part = "snippet,status" }
 answer = "crates/publish/tests/fixtures/youtube-upload/videos-processed-private.http"
+
+[[cassette]]
+id = "youtube-upload-unlisted"
+call = "YouTube upload processed as unlisted"
+origin = "written"
+capture = false
+why_not_captured = "a network: the capture run signs in to nobody's account and posts nothing"
+
+[[cassette.step]]
+method = "POST"
+host = "www.googleapis.com"
+path = "/upload/youtube/v3/videos"
+query = { uploadType = "resumable" }
+answer = "crates/publish/tests/fixtures/youtube-upload/session-started.http"
+
+[[cassette.step]]
+method = "PUT"
+host = "www.googleapis.com"
+path = "/upload/youtube/v3/videos"
+query = { upload_id = { present = true } }
+answer = "crates/publish/tests/fixtures/youtube-upload/upload-complete.http"
+
+[[cassette.step]]
+method = "GET"
+host = "www.googleapis.com"
+path = "/youtube/v3/videos"
+query = { part = "snippet,status" }
+answer = "e2e/qa/cassettes/answers/youtube-unlisted.http"
+
+[[cassette]]
+id = "youtube-upload-scheduled"
+call = "YouTube upload processed, private until its time"
+origin = "written"
+capture = false
+why_not_captured = "a network: the capture run signs in to nobody's account and posts nothing"
+
+[[cassette.step]]
+method = "POST"
+host = "www.googleapis.com"
+path = "/upload/youtube/v3/videos"
+query = { uploadType = "resumable" }
+answer = "crates/publish/tests/fixtures/youtube-upload/session-started.http"
+
+[[cassette.step]]
+method = "PUT"
+host = "www.googleapis.com"
+path = "/upload/youtube/v3/videos"
+query = { upload_id = { present = true } }
+answer = "crates/publish/tests/fixtures/youtube-upload/upload-complete.http"
+
+[[cassette.step]]
+method = "GET"
+host = "www.googleapis.com"
+path = "/youtube/v3/videos"
+query = { part = "snippet,status" }
+answer = "e2e/qa/cassettes/answers/youtube-scheduled.http"
+
+[[cassette]]
+id = "youtube-schedule-moved"
+call = "YouTube video given another time: read, then written"
+origin = "written"
+capture = false
+why_not_captured = "a network: the capture run signs in to nobody's account and posts nothing"
+
+[[cassette.step]]
+method = "GET"
+host = "www.googleapis.com"
+path = "/youtube/v3/videos"
+query = { part = "snippet,status" }
+answer = "e2e/qa/cassettes/answers/youtube-scheduled.http"
+
+[[cassette.step]]
+method = "PUT"
+host = "www.googleapis.com"
+path = "/youtube/v3/videos"
+query = { part = "status" }
+answer = "e2e/qa/cassettes/answers/youtube-rescheduled.http"
+
+[[cassette]]
+id = "youtube-schedule-cancelled"
+call = "YouTube video whose time is taken away: read, then written"
+origin = "written"
+capture = false
+why_not_captured = "a network: the capture run signs in to nobody's account and posts nothing"
+
+[[cassette.step]]
+method = "GET"
+host = "www.googleapis.com"
+path = "/youtube/v3/videos"
+query = { part = "snippet,status" }
+answer = "e2e/qa/cassettes/answers/youtube-rescheduled-read.http"
+
+[[cassette.step]]
+method = "PUT"
+host = "www.googleapis.com"
+path = "/youtube/v3/videos"
+query = { part = "status" }
+answer = "e2e/qa/cassettes/answers/youtube-unscheduled.http"
+
+[[cassette]]
+id = "youtube-went-public"
+call = "YouTube made the video public at its time"
+origin = "written"
+capture = false
+why_not_captured = "a network: the capture run signs in to nobody's account and posts nothing"
+
+[[cassette.step]]
+method = "GET"
+host = "www.googleapis.com"
+path = "/youtube/v3/videos"
+query = { part = "snippet,status" }
+answer = "e2e/qa/cassettes/answers/youtube-went-public.http"
+
+[[cassette]]
+id = "youtube-stayed-private"
+call = "YouTube left the video private past its time, and keeps the time it was given"
+origin = "written"
+capture = false
+why_not_captured = "a network: the capture run signs in to nobody's account and posts nothing"
+
+[[cassette.step]]
+method = "GET"
+host = "www.googleapis.com"
+path = "/youtube/v3/videos"
+query = { part = "snippet,status" }
+answer = "e2e/qa/cassettes/answers/youtube-scheduled.http"
+
+[[cassette]]
+id = "youtube-numbers-with-upload"
+call = "Public numbers of the channel's posts, the one just uploaded with them"
+origin = "written"
+capture = false
+why_not_captured = "a network: the capture run signs in to nobody's account and posts nothing"
+
+[[cassette.step]]
+method = "GET"
+host = "www.googleapis.com"
+path = "/youtube/v3/videos"
+query = { part = "statistics,snippet" }
+answer = "e2e/qa/cassettes/answers/youtube-numbers-with-upload.http"
+
+[[cassette]]
+id = "youtube-numbers-went-public"
+call = "Public numbers of the channel's posts, with the one that went public at its time"
+origin = "written"
+capture = false
+why_not_captured = "a network: the capture run signs in to nobody's account and posts nothing"
+
+[[cassette.step]]
+method = "GET"
+host = "www.googleapis.com"
+path = "/youtube/v3/videos"
+query = { part = "statistics,snippet" }
+answer = "e2e/qa/cassettes/answers/youtube-numbers-went-public.http"
+
+[[cassette]]
+id = "youtube-thumbnail-refused"
+call = "YouTube takes no thumbnail from a channel it did not verify"
+origin = "written"
+capture = false
+why_not_captured = "a refusal: nobody makes a network refuse on purpose"
+
+[[cassette.step]]
+method = "POST"
+host = "www.googleapis.com"
+path = "/upload/youtube/v3/thumbnails/set"
+answer = "crates/publish/tests/fixtures/youtube-upload/thumbnail-forbidden.http"
+
+[[cassette]]
+id = "youtube-upload-in-pieces"
+call = "YouTube upload of four pieces: one is taken, the second waits long enough to be stopped, and it goes on from there"
+origin = "written"
+capture = false
+why_not_captured = "a network: the capture run signs in to nobody's account and posts nothing"
+
+[[cassette.step]]
+method = "POST"
+host = "www.googleapis.com"
+path = "/upload/youtube/v3/videos"
+query = { uploadType = "resumable" }
+answer = "crates/publish/tests/fixtures/youtube-upload/session-started.http"
+
+[[cassette.step]]
+method = "PUT"
+host = "www.googleapis.com"
+path = "/upload/youtube/v3/videos"
+query = { upload_id = { present = true } }
+answer = "e2e/qa/cassettes/answers/youtube-piece-1.http"
+
+[[cassette.step]]
+method = "PUT"
+host = "www.googleapis.com"
+path = "/upload/youtube/v3/videos"
+query = { upload_id = { present = true } }
+answer = "e2e/qa/cassettes/answers/youtube-piece-2.http"
+wait_ms = 20000
+
+[[cassette.step]]
+method = "PUT"
+host = "www.googleapis.com"
+path = "/upload/youtube/v3/videos"
+query = { upload_id = { present = true } }
+answer = "e2e/qa/cassettes/answers/youtube-piece-2.http"
+
+[[cassette.step]]
+method = "PUT"
+host = "www.googleapis.com"
+path = "/upload/youtube/v3/videos"
+query = { upload_id = { present = true } }
+answer = "e2e/qa/cassettes/answers/youtube-piece-3.http"
+
+[[cassette.step]]
+method = "PUT"
+host = "www.googleapis.com"
+path = "/upload/youtube/v3/videos"
+query = { upload_id = { present = true } }
+answer = "crates/publish/tests/fixtures/youtube-upload/upload-complete.http"
+
+[[cassette.step]]
+method = "GET"
+host = "www.googleapis.com"
+path = "/youtube/v3/videos"
+query = { part = "snippet,status" }
+answer = "crates/publish/tests/fixtures/youtube-upload/videos-processed-private.http"

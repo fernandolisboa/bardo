@@ -32,6 +32,7 @@ toml.workspace = true
 tempfile = "3"
 # What the Recycle Bin holds, and its *Restore* (`machine`).
 trash = "5"
+# The ids of the accounts whose tokens are listed (`beside`).
 uuid.workspace = true
 zip.workspace = true
 # Reads the look job's screenshots (`check-shots`) and writes the design

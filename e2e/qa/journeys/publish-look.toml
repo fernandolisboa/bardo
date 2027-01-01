@@ -39,7 +39,7 @@ evidence = [{ check = "Q984.04", look = true }, { check = "Q874.04", look = true
 [[journey.step]]
 do = "See its texts"
 only_the_picture = "hovering changes nothing but the view"
-hover = { starts = "Write this one again · about ", pt = "Escrever este de novo · cerca de ", role = "button" }
+hover = { starts = "Write this one again", pt = "Escrever este de novo", role = "button" }
 evidence = [{ check = "Q994.01", look = true }, { check = "Q874.05", look = true }]
 
 [[journey.step]]
@@ -58,7 +58,7 @@ evidence = [{ check = "Q874.05", look = true }, { check = "Q796.09", look = true
 do = "See the file"
 only_the_picture = "hovering changes nothing but the view"
 hover = { name = "Open the edit", role = "button" }
-evidence = [{ check = "Q984.04", look = true }]
+evidence = [{ check = "Q984.04", look = true }, { check = "S10.69", look = true }]
 
 [[journey.step]]
 do = "Pick TikTok"
@@ -80,7 +80,7 @@ evidence = [{ check = "Q994.01", look = true }]
 [[journey.step]]
 do = "See the end of them"
 only_the_picture = "hovering changes nothing but the view"
-hover = { starts = "Write this one again · about ", pt = "Escrever este de novo · cerca de ", role = "button" }
+hover = { starts = "Write this one again", pt = "Escrever este de novo", role = "button" }
 evidence = [{ check = "Q994.01", look = true }]
 
 [[journey.step]]
@@ -103,7 +103,7 @@ evidence = [{ check = "Q994.01", look = true }]
 [[journey.step]]
 do = "See the end of them"
 only_the_picture = "hovering changes nothing but the view"
-hover = { starts = "Write this one again · about ", pt = "Escrever este de novo · cerca de ", role = "button" }
+hover = { starts = "Write this one again", pt = "Escrever este de novo", role = "button" }
 evidence = [{ check = "Q994.01", look = true }]
 
 [[journey.step]]
@@ -173,6 +173,7 @@ hover = { name = "Back", role = "button" }
 evidence = [
     { check = "Q953.04", expect = [{ off = { name = "Upload", pt = "Enviar", role = "button" } }], look = true },
     { check = "Q796.09", expect = [{ off = { name = "Upload", pt = "Enviar", role = "button" } }], look = true },
+    { check = "S10.69", expect = [{ off = { name = "Upload", pt = "Enviar", role = "button" } }], look = true },
 ]
 
 [[journey.step]]

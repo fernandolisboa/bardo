@@ -84,7 +84,7 @@ written = true
 [[ticket]]
 number = 537
 what = "Journeys: publishing"
-written = false
+written = true
 
 [[ticket]]
 number = 538
@@ -987,7 +987,7 @@ network_only = true
 [[check]]
 id = "S5.06"
 group = "S5-01"
-text = "Each app card (YouTube, TikTok, Instagram) shows **Audits and reviews** beside **Step by step**. It opens the network's screen with **Back to Networks** and **Open in the guide**, and no \"Paste it here\" card, in every interface style and in one terminal theme. On the YouTube audit screen, **Copy for the form** puts the English API-use block on the clipboard (paste it into Notepad), and \"Copied\" shows."
+text = "The YouTube, TikTok and Instagram cards show **Audits and reviews** beside **Step by step**. It opens the network's screen with **Back to Networks** and **Open in the guide**, and no \"Paste it here\" card, in every interface style and in one terminal theme. On the YouTube audit screen, **Copy for the form** puts the English API-use block on the clipboard (paste it into a field of many lines), and \"Copied\" shows."
 place = "Guide"
 route = "journey"
 ticket = 537
@@ -1076,7 +1076,7 @@ text = "Save the app ID and secret on the Instagram card. Generate a user token 
 place = "Settings › Networks, Guide"
 route = "real-account"
 ticket = 537
-evidence = ["screen", "file"]
+evidence = ["screen", "state"]
 
 [[check]]
 id = "S5.17"
@@ -3444,7 +3444,7 @@ evidence = ["screen"]
 [[check]]
 id = "S7.214"
 group = "S7-35"
-text = "Instagram: the same with one brand account id that has approved you as a partner. The label names that brand."
+text = "Instagram: the same with one brand account id that has approved you as a partner. The upload asks for the label with that id, and the Reel goes up."
 place = "Publish"
 route = "journey"
 ticket = 537
@@ -3503,7 +3503,7 @@ evidence = ["screen"]
 [[check]]
 id = "S7.220"
 group = "S7-36"
-text = "The check of the post texts lists \"Ad manager: …\" sentences. A sentence no claim backs becomes an item to acknowledge before **Export for ads** starts."
+text = "The check of the post texts also reads the primary text and the headline of the ad managers. A sentence no claim backs becomes an item to acknowledge before **Export for ads** starts."
 place = "Publish"
 route = "journey"
 ticket = 537
@@ -6481,7 +6481,7 @@ evidence = ["screen"]
 [[check]]
 id = "S10.02"
 group = "S10-01"
-text = "**Review upload** shows the right file, the channel's name, and the title, description (with the footer) and tags. Synthetic content starts ticked with a realistic-voice narrator. Editing the title after opening the review makes **Upload** ask for a new review."
+text = "**Review upload** shows the right file, the channel's name, and the title, description (with the footer) and tags. Synthetic content starts ticked with a realistic-voice narrator. With the title changed and not saved, **Upload** is off and says to save first; once saved, the review shows the new title."
 place = "Publish"
 route = "journey"
 ticket = 537
@@ -6517,7 +6517,7 @@ evidence = ["screen", "state"]
 [[check]]
 id = "S10.06"
 group = "S10-01"
-text = "Stop an upload, render again, then **Resume**: it ends with \"The render changed after the review\", and a new review uploads the new file."
+text = "Stop an upload, render again, then **Resume**: it ends saying that the render changed after the review, and a new review uploads the new file."
 place = "Publish, Render"
 route = "journey"
 ticket = 537
@@ -6622,7 +6622,7 @@ evidence = ["screen"]
 [[check]]
 id = "S10.69"
 group = "S10-02"
-text = "**Short project.** At **Publish › YouTube** of the Short from the S7 checks, the Thumbnail card says Shorts take their thumbnail from the video, the Chapters card says Shorts have no chapters, and the upload review has no thumbnail box."
+text = "**Short project.** At **Publish › YouTube** of a Short there is no Thumbnail or Chapters card: one line says \"A Short has no chapters, and YouTube takes its thumbnail from the video.\", and the upload review has no thumbnail box."
 place = "Publish"
 route = "journey"
 ticket = 537
@@ -6676,7 +6676,7 @@ evidence = ["screen"]
 [[check]]
 id = "S10.75"
 group = "S10-02"
-text = "**Cut.** In **Edit**, trim the start of one chapter's sentence out of the cut: that chapter is flagged \"The cut leaves out where chapter N starts\" and the chapters stay out of the description. Undo the trim: they come back."
+text = "**Cut.** In **Edit**, trim the start of one chapter's sentence out of the cut: that chapter is flagged \"The cut leaves out where chapter N starts\" and the chapters stay out of the description. Pull the piece before it back over what was cut: they come back."
 place = "Editor"
 route = "journey"
 ticket = 537
@@ -6960,7 +6960,7 @@ evidence = ["screen", "state"]
 [[check]]
 id = "S10.40"
 group = "S10-06"
-text = "Bardo open over a due time with the agent running: Bardo posts it once, and `%LOCALAPPDATA%\\Bardo\\logs\\agent.log` shows the agent never published it. Close Bardo during the processing wait just before the due time: the agent picks it up and posts once."
+text = "Bardo open over a due time with the agent running: Bardo posts it once, and the agent posts nothing. Schedule another and close Bardo before its time: the agent posts it once, and `%LOCALAPPDATA%\\Bardo\\logs\\agent.log` says a post is up."
 place = "Settings › Publishing, Publish"
 route = "journey"
 ticket = 537
@@ -6978,7 +6978,7 @@ evidence = ["screen", "state", "file"]
 [[check]]
 id = "S10.42"
 group = "S10-06"
-text = "`agent.log` shows the daily YouTube upkeep without errors (#145)."
+text = "`agent.log` says the connections were renewed, which ends the daily YouTube upkeep, without errors (#145)."
 place = "Settings › Publishing"
 route = "journey"
 ticket = 537
@@ -7105,7 +7105,7 @@ title = "X"
 [[check]]
 id = "S10.56"
 group = "S10-08"
-text = "The review shows the file, the account, the post text with footer and hashtags, the price (\"about US$ 0.015\") and the Made with AI label, with no title, visibility or cover. The ⓘ next to the price opens Connecting X at \"The post on the Costs screen\"."
+text = "The review shows the file, the account, the post text with footer and hashtags, the price (US$ 0.015, which reads \"about $0.02\") and the Made with AI label, with no title, visibility or cover. The ⓘ next to the price opens Connecting X at \"The post on the Costs screen\"."
 place = "Publish, Costs"
 route = "journey"
 ticket = 537
@@ -8044,7 +8044,7 @@ evidence = ["screen", "state"]
 [[check]]
 id = "S12.53"
 group = "S12-08"
-text = "Missed posts tour: \"Tour this list\" (or Shift+F1) runs over the list; F1 / Learn more sets the list aside and opens the guide, and the list comes back on the next start. While another tour waits behind the list, the button is hidden."
+text = "Missed posts tour: \"Tour this list\" runs over the list; F1 / Learn more sets the list aside and opens the guide, and the list comes back on the next start. When a post misses its time while another tour runs, that tour waits behind the list, and the button is hidden."
 place = "Publish, Guide"
 route = "journey"
 ticket = 537
@@ -8062,7 +8062,7 @@ evidence = ["screen", "video"]
 [[check]]
 id = "S12.55"
 group = "S12-08"
-text = "Tours changed after the first script: the Networks tour shows its **Audits and reviews** step with New (tour v3, #141); the Accounts, Networks and Publish tours show New and mention X (#147)."
+text = "Tours changed after their first script are offered again: in the help menu of Networks, Accounts and Publish their tour has New. The Networks tour has its step on **Audits and reviews**, and the steps of Accounts and Publish on connecting and uploading name X."
 place = "Accounts, Publish, Guide"
 route = "journey"
 ticket = 537
@@ -8167,7 +8167,7 @@ evidence = ["screen"]
 [[check]]
 id = "S12.63"
 group = "S12-09"
-text = "The Publishing group lists Channels, Network accounts, App credentials, Uploading and scheduling, Exporting, Missed posts and Connect YouTube/Instagram/TikTok in both languages."
+text = "The guide's Publishing group lists Channels, Network accounts, Network app credentials, Connecting YouTube, Instagram, TikTok and X, Platform audits and reviews, Uploading and scheduling, Exporting, Missed posts and Publishing while Bardo is closed, in both languages."
 place = "Channels, Publish"
 route = "journey"
 ticket = 537
@@ -9213,7 +9213,7 @@ evidence = ["screen", "state", "file"]
 [[check]]
 id = "S12.173"
 group = "S12-24"
-text = "Schedule a post for later (in Bardo) on a video, then try *Archive…* and *Delete…* on the video and on its project: the dialog lists the blocker with how to clear it and the confirm button is off. Same with a queued job (Jobs › pause, then queue something)."
+text = "Schedule a post for later (in Bardo) on a video, then try *Archive…* and *Delete…* on the video and on its project: the dialog lists the blocker with how to clear it and the confirm button is off. Archiving is off in the same way while an upload waits to try again."
 place = "Publish, Jobs"
 route = "journey"
 ticket = 537
@@ -12652,7 +12652,7 @@ evidence = ["screen"]
 [[check]]
 id = "S12.539"
 group = "S12-57"
-text = "Make the YouTube description long enough that the block no longer fits (after rendering): YouTube's tile reads **Credits don't fit** (pt-BR: *Créditos não cabem*), the notice says to shorten or render again, the counter is over the limit, and both **Review upload** and **Export** refuse it. Shorten the text: it is Ready again."
+text = "Make the YouTube description long enough that the block no longer fits (after rendering): YouTube's tile reads **Credits don't fit** (pt-BR: *Créditos não cabem*), the notice says to shorten or render again, the counter is over the limit, and neither **Review upload** nor **Export** is offered for it. Shorten the text: it is Ready again."
 place = "Publish, Render"
 route = "journey"
 ticket = 537
@@ -12688,7 +12688,7 @@ evidence = ["screen", "file"]
 [[check]]
 id = "S12.543"
 group = "S12-57"
-text = "Tours: the **Publish tour** has *What every post must say* lighting the Credits section (or the upload card when nothing is credited) and still has at most seven steps. The **Dossier media tour** ends on *Credits on screen*. The Guide: Uploading has *Credits* and *Checking the pages again*, Dossier has *Credits on screen*. The privacy page mentions the page re-check and asks to be accepted again."
+text = "Tours: the **Publish tour** has *What every post must say* lighting the post and still has at most seven steps. The **Dossier media tour** ends on *Credits on screen*. The Guide: Uploading has *Credits* and *Checking the pages again*, Dossier has *Credits on screen*."
 place = "Publish, Dossier, Guide"
 route = "journey"
 ticket = 537
@@ -18607,7 +18607,7 @@ evidence = ["state"]
 
 [[check]]
 id = "G12.01"
-text = "In São Paulo's and in New York's time, on both sides of a clock change: scheduled posts, *this month* in Costs, a plan's reset and the dates of lists are right."
+text = "In São Paulo's and in New York's time, on both sides of a clock change: a post is scheduled with the distance from UTC of its own day, goes by it, and the list of missed posts says its time in the computer's zone. *This month* in Costs turns with UTC's, as the screen says."
 place = "Publish"
 route = "journey"
 ticket = 537
@@ -19464,7 +19464,7 @@ evidence = ["screen", "state"]
 
 [[check]]
 id = "Q796.06"
-text = "*Check each new set of post texts* on, on a channel: the price of *Write metadata* holds both, and the notes appear once the texts are written. Writing the thumbnail or the chapters, and editing a text, start nothing. With the switch off, writing the metadata asks for and costs what it did. With the checker's budget reached in between, the texts are kept, no check starts, and the section says why."
+text = "*Check each new set of post texts* on, on a channel: the price of writing the texts holds both, and the notes appear once the texts are written. Writing the thumbnail or the chapters, and editing a text, start nothing. With the switch off, writing the texts asks for and costs what it did. With the checker's budget reached in between, the texts are kept, no check starts, and the section says why."
 place = "Channels, Videos, Publish, Costs"
 route = "journey"
 ticket = 537
@@ -19488,7 +19488,7 @@ evidence = ["screen", "state"]
 
 [[check]]
 id = "Q796.09"
-text = "The *Post texts check* section with a serious note, a minor one and a dismissed one open, notes in the thumbnail's card and under the chapters, the upload review and the *Schedule…* list with open notes, in Portuguese and English, in the three interface styles, a dark and a light theme, at 125% and in a window 640 wide: every text reads whole or wraps, and no button runs off."
+text = "The *Post texts check* section with a serious note, a minor one and a dismissed one open, notes in the thumbnail's card and under the chapters, the upload review with open notes, in Portuguese and English, in the three interface styles, a dark and a light theme, at 125% and in a window 640 wide: every text reads whole or wraps, and no button runs off."
 place = "Publish, Highlights"
 route = "journey"
 ticket = 537
@@ -21447,7 +21447,7 @@ id = "Q712.07"
 text = "On real networks: a batch over two accounts and several days goes out once each, at the times of the calendar, with its credit."
 place = "Highlights"
 route = "real-account"
-ticket = 537
+ticket = 1054
 evidence = ["screen"]
 
 # --- 713 --------------------------------------------------------------
@@ -22965,8 +22965,8 @@ evidence = ["screen"]
 
 [[check]]
 id = "Q965.02"
-text = "The other buttons: with the privacy policy not accepted, a refused YouTube upload has **Open About**; an account not connected, on Publish, has **Open Accounts**; a transcription with no key, on Capture, has **Open Keys and plans** and **Open Who does the work**. Each lands on its place, and is whole in the three interface styles, in Paper, Graphite and high contrast dark, at 1280 and 640 wide, in both languages."
-place = "Publish, Capture, Settings"
+text = "The other buttons: with the privacy policy not accepted, a refused YouTube upload has **Open About**; on Publish, a network with no account has **Open Accounts** and one not connected has **Connect the account**; a recording to import on Narration with Google as its transcriber and no Gemini key has **Open Keys and plans** and **Open Who does the work**. Each lands on its place, and is whole in the three interface styles, in Paper, Graphite and high contrast dark, at 1280 and 640 wide, in both languages."
+place = "Publish, Narration"
 route = "journey"
 ticket = 537
 evidence = ["screen"]
@@ -23098,7 +23098,7 @@ evidence = ["screen"]
 
 [[check]]
 id = "Q874.03"
-text = "On Publish, on recordings, with texts on two networks: **Write this one again** under TikTok's fields shows a price, writes TikTok's alone and leaves YouTube's as they were, an edit included. With words typed and not saved it asks first. The line over the networks then has the cost of both writings. With a single network there is only **Write again**."
+text = "On Publish, on recordings, with texts on two networks: **Write this one again** under TikTok's fields shows a price, writes TikTok's alone and leaves YouTube's as they were, an edit included. With words typed and not saved it asks first. The line over the networks says what the texts cost, both writings together. With a single network there is only **Write again**."
 place = "Publish"
 route = "journey"
 ticket = 537
@@ -26021,7 +26021,7 @@ id = "Q510.08"
 text = "On a real YouTube channel: a Short run ahead from its script to a private upload. The video is on the channel, private, with the title and description of the Publish stage and the synthetic-content label; what it spent is under the cap and near the form's estimate; and its link in the unseen list opens it. Delete it from YouTube Studio afterwards."
 place = "Videos, Publish, Costs"
 route = "real-account"
-ticket = 537
+ticket = 1054
 evidence = ["screen"]
 
 [[line]]

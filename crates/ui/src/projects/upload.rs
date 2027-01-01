@@ -48,7 +48,9 @@ use gpui_kit::component::input::InputEvent;
 use gpui_kit::component::spinner::Spinner;
 use gpui_kit::component::{Sizable as _, StyledExt as _, h_flex, v_flex};
 use gpui_kit::prelude::*;
-use gpui_kit::{AnyElement, App, ClickEvent, ObjectFit, SharedString, Window, div, img};
+use gpui_kit::{
+    AnyElement, App, ClickEvent, MouseButton, ObjectFit, SharedString, Window, div, img,
+};
 
 use super::{ProjectsScreen, clock, muted};
 use crate::appearance::look;
@@ -1091,6 +1093,13 @@ impl ProjectsScreen {
                 .p_3()
                 .gap_2()
                 .border_color(look(cx).tokens.accent_edge)
+                // The second press of a double click lands here, where the
+                // first one opened this: the keyboard stays on the date.
+                .on_mouse_down(MouseButton::Left, |event, window, _| {
+                    if event.click_count > 1 {
+                        window.prevent_default();
+                    }
+                })
                 .child(editor)
                 .into_any_element(),
         )

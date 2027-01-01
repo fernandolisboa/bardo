@@ -37,7 +37,7 @@ until = [{ hides = { name = "Search or go to…", role = "edit" } }]
 
 [[journey.step]]
 do = "Open Publish"
-click = { starts = "Publish · ", pt = "Publicar · ", role = "tabitem" }
+click = { starts = "Publish · ", pt = "Publicação · ", role = "tabitem" }
 until = [{ shows = { starts = "Export (", pt = "Exportar (", role = "button" } }]
 
 [[journey.step]]
@@ -188,7 +188,7 @@ until = [{ hides = { name = "Search or go to…", role = "edit" } }]
 
 [[journey.step]]
 do = "Open Publish"
-click = { starts = "Publish · ", pt = "Publicar · ", role = "tabitem" }
+click = { starts = "Publish · ", pt = "Publicação · ", role = "tabitem" }
 until = [{ shows = { starts = "Export (", pt = "Exportar (", role = "button" } }]
 
 [[journey.step]]
@@ -214,6 +214,42 @@ do = "Yes, cancel it"
 click = { name = "Cancel post", role = "button" }
 until = [{ query = "SELECT count(*) FROM publication WHERE network = 'x'", is = "0" }]
 evidence = [{ check = "S10.30" }]
+
+[[journey]]
+id = "missed-tour-waits"
+about = "Misses it with Bardo open and a tour running: the tour waits behind the list"
+
+[[journey.step]]
+do = "Put the tour's offer away"
+click = { name = "Not now", role = "button" }
+until = [{ hides = { name = "Not now", role = "button" } }]
+
+[[journey.step]]
+do = "Start the tour of Overview"
+press = "shift+f1"
+until = [{ shows = { name = "Skip tour", role = "button" } }]
+
+[[journey.step]]
+do = "Two days go by"
+beside = ["clock", "+2d"]
+within = 30
+until = [
+    { shows = { name = "Decide later", role = "button" } },
+    { hides = { name = "Skip tour", role = "button" } },
+]
+evidence = [
+    { check = "S12.53", expect = [{ query = "SELECT count(*) FROM publication WHERE upload_failure = 'schedule_missed'", is = "1" }] },
+    { check = "S12.45", expect = [{ query = "SELECT count(*) FROM publication WHERE upload_failure = 'schedule_missed'", is = "1" }] },
+]
+
+[[journey.step]]
+do = "Decide later"
+click = { name = "Decide later", role = "button" }
+until = [
+    { shows = { name = "Skip tour", role = "button" } },
+    { hides = { name = "Decide later", role = "button" } },
+]
+evidence = [{ check = "S12.45" }]
 
 [[journey]]
 id = "missed-post-now"
@@ -276,7 +312,7 @@ until = [{ hides = { name = "Search or go to…", role = "edit" } }]
 
 [[journey.step]]
 do = "Open Publish"
-click = { starts = "Publish · ", pt = "Publicar · ", role = "tabitem" }
+click = { starts = "Publish · ", pt = "Publicação · ", role = "tabitem" }
 until = [{ shows = { starts = "Export (", pt = "Exportar (", role = "button" } }]
 
 [[journey.step]]

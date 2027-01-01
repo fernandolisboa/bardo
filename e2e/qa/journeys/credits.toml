@@ -3,7 +3,7 @@ seed = "showcase"
 window = { width = 1260, height = 1000 }
 every_look = false
 prepare = [["save-keys"], ["save-app-credentials"], ["connect", "all"], ["write", "UPDATE video_project SET spend_cap_kind = 'off' WHERE id = (SELECT id FROM video_project WHERE title = 'The probe that never came back')"], ["write", "UPDATE media_candidate SET bank = 'wikimedia-commons', result_id = '107058792', title = 'Suurupi ylemine tuletorn 2021', author = 'Sillerkiil', page = 'https://commons.wikimedia.org/wiki/File:Suurupi_ylemine_tuletorn_2021.webm', file = 'https://upload.wikimedia.org/wikipedia/commons/7/75/Suurupi_ylemine_tuletorn_2021.webm', licence = 'cc0', stated = 'cc0', raw_licence = 'cc0', restrictions = '', width = 1920, height = 1080, seconds = 14.714 WHERE bank = 'nasa' AND kind = 'footage' AND project_id = (SELECT id FROM video_project WHERE title = 'The probe that never came back')"], ["write", "UPDATE declared_import SET notice = 'Used with permission of the agency.' WHERE basis = 'press-kit' AND project_id = (SELECT id FROM video_project WHERE title = 'The probe that never came back')"], ["write", "UPDATE network_account SET description_footer = 'More from the archive every week.' WHERE network = 'youtube'"]]
-cassettes = ["commons-footage-file", "commons-look-up-footage"]
+cassettes = ["commons-footage-file", "commons-look-up-slow:1", "commons-look-up-footage:1"]
 upkeep = ["find-preview-nasa", "find-preview-commons", "find-preview-commons-clip", "find-preview-pexels", "find-preview-pixabay", "youtube-account-read", "youtube-numbers", "instagram-numbers", "tiktok-numbers", "youtube-video-numbers"]
 
 [[journey]]
@@ -160,7 +160,61 @@ hover = { name = "Check the pages again", role = "button" }
 evidence = [{ check = "S12.537" }]
 
 [[journey.step]]
-do = "Check the pages again"
+do = "Check the pages again: it takes a while"
+only_the_picture = "it spins"
+click = { name = "Check the pages again", role = "button" }
+evidence = [{ check = "S12.541" }]
+
+[[journey.step]]
+do = "Leave the video while it runs"
+click = { name = "Videos", role = "tabitem" }
+until = [{ shows = { name = "New video", role = "button" } }]
+
+[[journey.step]]
+do = "It ends meanwhile"
+beside = ["clock", "+1m"]
+within = 20
+until = [{ asked = "commons-look-up-slow", times = 1 }]
+
+[[journey.step]]
+do = "Give it a moment"
+beside = ["clock", "+1m"]
+
+[[journey.step]]
+do = "Give it a moment"
+beside = ["clock", "+1m"]
+
+[[journey.step]]
+do = "Give it a moment"
+beside = ["clock", "+1m"]
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for The probe that never came back"
+type = "the probe that"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "the probe that" },
+    { shows = { name = "The probe that never came back", role = "text" } },
+    { hides = { name = "World", role = "text" } },
+]
+
+[[journey.step]]
+do = "Open The probe that never came back"
+click = { name = "The probe that never came back", role = "text" }
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "See that nothing spins"
+only_the_picture = "hovering changes nothing but the view"
+hover = { name = "Check the pages again", role = "button" }
+evidence = [{ check = "S12.541" }]
+
+[[journey.step]]
+do = "Check them once more"
 click = { name = "Check the pages again", role = "button" }
 until = [{ asked = "commons-look-up-footage", times = 1 }]
 evidence = [{ check = "S12.541" }]
@@ -169,7 +223,7 @@ evidence = [{ check = "S12.541" }]
 do = "See what it found"
 only_the_picture = "hovering changes nothing but the view"
 hover = { name = "TikTok", role = "listitem" }
-evidence = [{ check = "S12.541" }]
+evidence = [{ check = "S12.541", video = true, since = 1 }]
 
 [[journey.step]]
 do = "Pick TikTok"
@@ -262,7 +316,7 @@ until = [{ hides = { name = "Revert", role = "button" } }]
 [[journey.step]]
 do = "See it ready again"
 only_the_picture = "hovering changes nothing but the view"
-hover = { name = "YouTube", role = "listitem" }
+hover = { name = "About: The upload review", role = "button" }
 evidence = [
     { check = "S12.539", expect = [{ shows = { name = "Review upload", role = "button" } }] },
 ]

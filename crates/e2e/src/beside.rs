@@ -10,6 +10,8 @@ use std::time::{Duration, SystemTime};
 
 use anyhow::{Context as _, anyhow, bail, ensure};
 use serde_json::{Value, json};
+use sha2::Digest as _;
+use uuid::Uuid;
 
 /// How long `hold-port` holds one that nobody frees, and `hold-files` its files.
 const HELD: Duration = Duration::from_secs(120);
@@ -25,12 +27,14 @@ pub fn run(args: &[String]) -> Option<anyhow::Result<Value>> {
     Some(match args.as_slice() {
         ["clock", by] => clock(by),
         ["consent", answer] => consent(answer),
+        ["list-tokens"] => list_tokens(),
         ["timezone", zone] => timezone(zone),
         ["hold-port", port] => hold_port(port),
         ["free-port", port] => free_port(port),
         ["holding-port", port] => holding_port(port),
         ["delete-files", pattern] => change_files(pattern, None),
         ["rename-files", pattern, suffix] => change_files(pattern, Some(suffix)),
+        ["copy-file", pattern, to] => copy_file(pattern, Path::new(to)),
         ["grow-files", pattern, megabytes] => grow_files(pattern, megabytes),
         ["slow-start", pattern] => slow_start(pattern),
         ["slow-speech", pattern] => slow_speech(pattern),
@@ -120,7 +124,61 @@ fn consent(answer: &str) -> anyhow::Result<Value> {
     )?;
     let mut page = String::new();
     stream.read_to_string(&mut page)?;
+    // What the user's browser would show, for a journey that keeps it.
+    std::fs::write(
+        beside_the_log("sign-in-page.html")?,
+        page.split_once("\r\n\r\n").map_or("", |(_, body)| body),
+    )?;
     Ok(json!({ "page": page.lines().next().unwrap_or_default() }))
+}
+
+fn beside_the_log(name: &str) -> anyhow::Result<PathBuf> {
+    let log = bardo_app::logging::default_log_path().context("no folder for the logs")?;
+    Ok(log.with_file_name(name))
+}
+
+/// What the vault holds for each account, in `{logs}/tokens.txt`: nothing,
+/// or a short fingerprint of each token, which tells a new one from the old
+/// without showing either.
+fn list_tokens() -> anyhow::Result<Value> {
+    let database = bardo_storage::default_database_path()?;
+    let accounts = crate::look_at::query(
+        &database,
+        "SELECT json_group_array(json_array(profile_id, id, network, handle)) \
+         FROM (SELECT * FROM network_account ORDER BY network, handle)",
+    )?;
+    let accounts: Vec<[String; 4]> =
+        serde_json::from_str(accounts.as_str().context("no accounts")?)?;
+    let secrets = bardo_storage::platform_connection_secrets()?;
+    let mut lines = Vec::new();
+    for [owner, account, network, handle] in accounts {
+        let tokens = secrets
+            .tokens(
+                owner.parse::<Uuid>()?.into(),
+                account.parse::<Uuid>()?.into(),
+            )
+            .map_err(|error| anyhow!("reading the vault: {error:?}"))?;
+        lines.push(match tokens {
+            None => format!("{network} {handle}: no tokens"),
+            Some(tokens) => format!(
+                "{network} {handle}: access token {}, refresh token {}",
+                fingerprint(tokens.access_token()),
+                tokens
+                    .refresh_token()
+                    .map_or("none".to_owned(), fingerprint)
+            ),
+        });
+    }
+    std::fs::write(beside_the_log("tokens.txt")?, lines.join("\n") + "\n")?;
+    Ok(json!({ "accounts": lines }))
+}
+
+fn fingerprint(token: &str) -> String {
+    let digest = sha2::Sha256::digest(token.as_bytes());
+    digest[..3]
+        .iter()
+        .map(|byte| format!("{byte:02x}"))
+        .collect()
 }
 
 /// The computer's time zone, by its IANA name.
@@ -200,6 +258,15 @@ fn change_files(pattern: &str, suffix: Option<&str>) -> anyhow::Result<Value> {
         }
     }
     Ok(json!({ "files": found }))
+}
+
+/// The one file `pattern` names, by a path a journey knows, as `choose_file`
+/// needs.
+fn copy_file(pattern: &str, to: &Path) -> anyhow::Result<Value> {
+    let found = files(pattern)?;
+    ensure!(found.len() == 1, "{pattern} names {} files", found.len());
+    std::fs::copy(&found[0], to)?;
+    Ok(json!({ "file": to }))
 }
 
 /// A video of `megabytes` more, as a long render would be: an empty box at

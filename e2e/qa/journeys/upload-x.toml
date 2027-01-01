@@ -31,7 +31,7 @@ until = [{ hides = { name = "Search or go to…", role = "edit" } }]
 
 [[journey.step]]
 do = "Open Publish"
-click = { starts = "Publish · ", pt = "Publicar · ", role = "tabitem" }
+click = { starts = "Publish · ", pt = "Publicação · ", role = "tabitem" }
 until = [{ shows = { starts = "Export (", pt = "Exportar (", role = "button" } }]
 
 [[journey.step]]
@@ -74,6 +74,8 @@ do = "See the post up"
 only_the_picture = "the picture tells"
 hover = { name = "About: The upload review", role = "button" }
 evidence = [
+    { check = "Q984.03" },
+    { check = "S10.57", expect = [{ query = "SELECT url FROM publication WHERE network = 'x' AND url IS NOT NULL", holds = "x.com/i/status/" }] },
     { check = "S10.61", expect = [{ query = "SELECT count(*) || ' ' || coalesce(sum(amount_micros), 0) FROM cost_record WHERE provider = 'x'", is = "1 15000" }] },
     { check = "S10.81", expect = [{ query = "SELECT count(*) || ' ' || coalesce(sum(amount_micros), 0) FROM cost_record WHERE provider = 'x'", is = "1 15000" }] },
 ]
@@ -103,7 +105,7 @@ until = [{ hides = { name = "Search or go to…", role = "edit" } }]
 
 [[journey.step]]
 do = "Open Publish"
-click = { starts = "Publish · ", pt = "Publicar · ", role = "tabitem" }
+click = { starts = "Publish · ", pt = "Publicação · ", role = "tabitem" }
 until = [{ shows = { starts = "Export (", pt = "Exportar (", role = "button" } }]
 
 [[journey.step]]
@@ -165,7 +167,7 @@ until = [{ hides = { name = "Search or go to…", role = "edit" } }]
 
 [[journey.step]]
 do = "Open Publish"
-click = { starts = "Publish · ", pt = "Publicar · ", role = "tabitem" }
+click = { starts = "Publish · ", pt = "Publicação · ", role = "tabitem" }
 until = [{ shows = { starts = "Export (", pt = "Exportar (", role = "button" } }]
 
 [[journey.step]]
@@ -258,7 +260,7 @@ until = [{ hides = { name = "Search or go to…", role = "edit" } }]
 
 [[journey.step]]
 do = "Open Publish"
-click = { starts = "Publish · ", pt = "Publicar · ", role = "tabitem" }
+click = { starts = "Publish · ", pt = "Publicação · ", role = "tabitem" }
 until = [{ shows = { starts = "Export (", pt = "Exportar (", role = "button" } }]
 
 [[journey.step]]
@@ -311,6 +313,7 @@ do = "See what X took"
 only_the_picture = "the picture tells"
 hover = { name = "Rates", role = "tabitem" }
 evidence = [
+    { check = "S10.57" },
     { check = "S10.62" },
     { check = "S10.61" },
     { check = "S10.56" },

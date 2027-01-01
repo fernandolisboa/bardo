@@ -1592,6 +1592,7 @@ impl UploadHandler {
         if let Some(issue) = &post.issue {
             tracing::info!(network = network.code(), %issue, "published with an issue");
         }
+        tracing::info!(network = network.code(), "a post is up");
         if network.bills_posts() {
             self.record_post(payload, job);
         }
@@ -2288,6 +2289,11 @@ impl Bardo {
             UploadFailure::Job(JobFailureKind::AnswerLost) => {
                 with(Text::UploadFailureAnswerLost, "")
             }
+            // What the account or its app lacks, in the network's own words:
+            // no key of a provider is involved.
+            UploadFailure::Job(JobFailureKind::NotAllowed) => self
+                .text(Text::SignInFailure(network, SignInFailureKind::NotAllowed))
+                .into_owned(),
             UploadFailure::Job(kind) => self.text(Text::JobFailureKindName(*kind)).into_owned(),
         }
     }
@@ -4312,6 +4318,12 @@ pub(crate) mod tests {
             ),
             "YouTube rejected the video (duplicate). Fix it and upload again."
         );
+        // A permission taken away is the account's, not a key's.
+        let text = s.app.upload_failure_text(
+            &UploadFailure::Job(JobFailureKind::NotAllowed),
+            Network::InstagramReels,
+        );
+        assert!(text.starts_with("Meta refused access."), "{text}");
         // A new upload replaces it once confirmed.
         let again = self::review(&s);
         assert_eq!(again.block(), None);

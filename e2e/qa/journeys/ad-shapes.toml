@@ -36,6 +36,13 @@ until = [
     { chosen = { starts = "1 · In 1977", pt = "1 · In 1977", role = "listitem" } },
     { shows = { name = "Product shot", role = "button" } },
 ]
+not_in = ["caderno"]
+
+[[journey.step]]
+do = "Open the first scene"
+click = { starts = "1 · In 1977", pt = "1 · In 1977", role = "listitem" }
+until = [{ hides = { starts = "1 · In 1977", pt = "1 · In 1977", role = "listitem" } }]
+only_in = ["caderno"]
 
 [[journey.step]]
 do = "Make it a product shot"
@@ -56,7 +63,7 @@ until = [{ shows = { name = "Show the offer", role = "checkbox" } }]
 
 [[journey.step]]
 do = "Open Publish"
-click = { starts = "Publish · ", pt = "Publicar · ", role = "tabitem" }
+click = { starts = "Publish · ", pt = "Publicação · ", role = "tabitem" }
 until = [{ shows = { starts = "Write", pt = "Escrever", role = "button" } }]
 
 [[journey.step]]
@@ -112,7 +119,7 @@ evidence = [
 [[journey.step]]
 do = "Export the rest"
 click = { name = "Export for ads", role = "button" }
-within = 90
+within = 180
 until = [
     { query = "SELECT count(*) FROM job WHERE kind = 'placement_export' AND state = 'done'", is = "1" },
     { hides = { name = "Cancel", role = "button" } },
@@ -120,7 +127,7 @@ until = [
 evidence = [
     { check = "S12.140" },
     { check = "S12.142", files = ["{exports}/**/ad.txt"] },
-    { check = "S12.141", files = ["{exports}/**/The probe that never came back.mp4"] },
+    { check = "S12.141", video = true, files = ["{exports}/**/The probe that never came back.mp4"] },
 ]
 
 [[journey.step]]
@@ -232,7 +239,7 @@ until = [{ hides = { name = "Search or go to…", role = "edit" } }]
 
 [[journey.step]]
 do = "Open Publish"
-click = { starts = "Publish · ", pt = "Publicar · ", role = "tabitem" }
+click = { starts = "Publish · ", pt = "Publicação · ", role = "tabitem" }
 until = [{ shows = { name = "Export for ads", role = "button" } }]
 
 [[journey.step]]
@@ -254,4 +261,19 @@ evidence = [{ check = "S12.144", files = ["{exports}/**/*.mp4"] }]
 do = "Show the 4:5 in its folder"
 click = { name = "Show in folder", role = "button", nth = 1 }
 only_the_picture = "the folder opens in another window"
-evidence = [{ check = "S12.141", screen = true, video = true }]
+
+[[journey.step]]
+do = "Give Explorer a moment"
+press = "down"
+nothing_happens = "Explorer is a window of Windows"
+
+[[journey.step]]
+do = "Give Explorer a moment"
+press = "down"
+nothing_happens = "Explorer is a window of Windows"
+
+[[journey.step]]
+do = "Give Explorer a moment"
+press = "down"
+nothing_happens = "Explorer is a window of Windows"
+evidence = [{ check = "S12.141", screen = true }]

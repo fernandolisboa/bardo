@@ -11,6 +11,7 @@ use bardo_app::bardo_domain::{
 };
 use bardo_app::{
     Bardo, ConnectionState, ExportTarget, GuidePlace, PublishedPost, Stage, Text, UploadReview,
+    UploadState,
 };
 use gpui_kit::{Entity, Focusable as _, Modifiers, TestAppContext, VisualTestContext};
 
@@ -776,6 +777,13 @@ fn a_post_that_waits_in_bardo_takes_another_time(cx: &mut TestAppContext) {
         publish_at: Some(due),
         ..Upload::queued(Visibility::Public, job.unwrap())
     });
+    // Sent ahead of its time, it says when it goes while X processes it.
+    for (state, at) in [
+        (UploadState::Processing, Some(due)),
+        (UploadState::Stopped, None),
+    ] {
+        assert_eq!(crate::metrics::goes_at(&post.publication, &state), at);
+    }
     let mut review = ready.review.clone();
     review.network = Network::X;
     review.replaces = Some(post.publication.clone());
@@ -790,8 +798,12 @@ fn a_post_that_waits_in_bardo_takes_another_time(cx: &mut TestAppContext) {
         assert!(change.right() <= stop.left(), "{said}");
     }
     let at = cx.debug_bounds("schedule-change").unwrap();
-    cx.simulate_click(at.center(), Modifiers::none());
-    cx.run_until_parked();
+    // The second press of a double click lands on the form just opened, and
+    // leaves the keyboard on its date.
+    for click_count in [1, 2] {
+        kit::player::tests::tap(at.center(), click_count, cx);
+        cx.run_until_parked();
+    }
     assert!(cx.debug_bounds("schedule-change").is_none());
     let stop = cx.debug_bounds("upload-stop");
     assert!(stop.is_none(), "a second click would stop the post");

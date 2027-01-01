@@ -57,7 +57,7 @@ click = { starts = "Write with Claude", pt = "Escrever com o Claude", role = "bu
 [[journey.step]]
 do = "See why it did nothing"
 only_the_picture = "hovering changes nothing but the view"
-hover = { name = "Open Keys and plans", role = "button" }
+hover = { name = "Open Keys and plans", role = "button", nth = 2 }
 evidence = [{ check = "Q871.04", look = true }]
 
 [[journey.step]]
@@ -73,7 +73,7 @@ click = { starts = "Draw a background", pt = "Desenhar um fundo", role = "button
 [[journey.step]]
 do = "See why it did nothing"
 only_the_picture = "hovering changes nothing but the view"
-hover = { name = "Open Keys and plans", role = "button" }
+hover = { name = "Open Keys and plans", role = "button", nth = 2 }
 evidence = [
     { check = "Q871.04", expect = [{ query = "SELECT prompt FROM thumbnail WHERE project_id = (SELECT id FROM video_project WHERE title = 'The probe that never came back')", is = "A small probe adrift in deep space" }], look = true },
 ]
