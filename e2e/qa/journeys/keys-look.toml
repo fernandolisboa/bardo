@@ -72,6 +72,6 @@ until = [{ shows = { name = "Change: OpenAI", role = "button" } }]
 
 [[journey.step]]
 do = "Open Jobs"
-click = { name = "No jobs in progress", role = "button" }
+click = { name = "Jobs", nth = 1, role = "tabitem" }
 only_the_picture = "the panel opens"
 evidence = [{ check = "S12.37", look = true }]
