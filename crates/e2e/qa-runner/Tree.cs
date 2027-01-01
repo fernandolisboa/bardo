@@ -72,8 +72,19 @@ sealed class Tree : IDisposable
             does.Contains("value") ? Property(of.Value.Value)?.ToString() : null, state, does.ToArray());
     }
 
-    /// Every element in the window now, in the tree's order.
+    /// Every element in the window now, in the tree's order. A Bardo that is
+    /// busy drawing may not answer the first request in time.
     public List<Node> All()
+    {
+        var until = DateTime.UtcNow.AddSeconds(15);
+        while (true)
+        {
+            try { return Once(); }
+            catch (TimeoutException) when (DateTime.UtcNow < until) { Thread.Sleep(200); }
+        }
+    }
+
+    List<Node> Once()
     {
         var origin = Win.Client(hwnd).Location;
         var nodes = new List<Node>();
@@ -100,20 +111,11 @@ sealed class Tree : IDisposable
     public List<Node> Settled(int seconds = 15)
     {
         var until = DateTime.UtcNow.AddSeconds(seconds);
-        // A Bardo that only just opened may be too busy to answer at once.
-        List<Node> Answer()
-        {
-            while (true)
-            {
-                try { return All(); }
-                catch (TimeoutException) when (DateTime.UtcNow < until) { }
-            }
-        }
-        var before = Answer();
+        var before = All();
         while (DateTime.UtcNow < until)
         {
             Thread.Sleep(150);
-            var now = Answer();
+            var now = All();
             if (now.Count > 1 && now.SequenceEqual(before, Alike.One)) return now;
             before = now;
         }

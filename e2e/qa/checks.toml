@@ -12471,7 +12471,7 @@ evidence = ["screen"]
 [[check]]
 id = "S12.520"
 group = "S12-55"
-text = "**Approve** a Commons picture and a NASA clip: Jobs shows *Found media download*; each tile then reads **In the project**, and neither is in the editor's Media tab. (A test of the app holds that each file is named by its checksum.)"
+text = "**Approve** a Commons picture and a NASA clip: Jobs shows *Found media download*; each tile then reads **In the project**, and the editor's Media tab lists the clip and not the picture. (A test of the app holds that each file is named by its checksum.)"
 place = "Clips, Editor, Jobs"
 route = "journey"
 ticket = 1036

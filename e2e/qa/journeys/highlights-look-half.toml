@@ -27,5 +27,15 @@ until = [{ chosen = { name = "club-meeting-2026-11.mp4", role = "listitem" } }]
 [[journey.step]]
 do = "Open its transcript"
 click = { name = "Transcript", role = "tabitem" }
-until = [{ chosen = { name = "Transcript", role = "tabitem" } }]
+until = [
+    { chosen = { name = "Transcript", role = "tabitem" } },
+    { shows = { name = "Search what is said", role = "edit" } },
+]
+evidence = [{ check = "Q706.10", look = true }]
+
+[[journey.step]]
+do = "The words that were read"
+only_the_picture = "the text moves"
+wheel = { over = { name = "Open Keys and plans", role = "button" }, notches = -8 }
+only_in = ["narrow"]
 evidence = [{ check = "Q706.10", look = true }]

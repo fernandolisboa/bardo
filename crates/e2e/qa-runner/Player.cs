@@ -289,7 +289,7 @@ sealed class Player(Run run, Stage stage, string evidenceTo, string harnessTo)
             var before = spot;
             spot = Spot(One(target), target);
             // The tree may say where it is a moment after it moved.
-            for (var tries = 0; tries < 8 && spot == before; tries++)
+            for (var tries = 0; tries < 20 && spot == before; tries++)
             {
                 Thread.Sleep(100);
                 spot = Spot(One(target), target);

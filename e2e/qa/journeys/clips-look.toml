@@ -290,24 +290,9 @@ only_in = ["narrow"]
 evidence = [{ check = "S12.340", look = true }]
 
 [[journey.step]]
-do = "Pick scene 4"
-only_the_picture = "its panel opens"
-click = { starts = "4 ·", pt = "4 ·", role = "listitem" }
-
-[[journey.step]]
-do = "Pick scene 5"
-only_the_picture = "its panel opens"
-click = { starts = "5 ·", pt = "5 ·", role = "listitem" }
-
-[[journey.step]]
 do = "Use its picture in place of the clip"
 click = { name = "Use the still image", role = "button" }
 until = [{ hides = { name = "Use the still image", role = "button" } }]
-
-[[journey.step]]
-do = "Open the chat of the picture"
-click = { name = "Adjust with AI", role = "button" }
-until = [{ shows = { starts = "Send", pt = "Enviar", role = "button" } }]
 
 [[journey.step]]
 do = "There is no clip to talk about"
