@@ -242,17 +242,17 @@ query = { q = { present = true } }
 answer = "e2e/qa/cassettes/answers/openverse-none.json"
 
 [[cassette]]
-id = "openverse-gone"
-call = "Openverse picture that is no longer there"
+id = "openverse-picture-gone"
+call = "A picture of Openverse's whose file is no longer there"
 origin = "written"
 capture = false
 why_not_captured = "a failure"
 
 [[cassette.step]]
 method = "GET"
-host = "api.openverse.org"
-path = "/v1/images/d8c72d11-8f91-4dba-a800-a121fb2b9b63/"
-answer = "e2e/qa/cassettes/answers/openverse-gone.http"
+host = "live.staticflickr.com"
+path = "/{file...}"
+answer = "e2e/qa/cassettes/answers/openverse-picture-gone.http"
 
 [[cassette]]
 id = "openverse-search"

@@ -30,10 +30,10 @@ cassettes = [
     "openverse-none",
     "commons-thumbnail",
     "openverse-thumbnail",
-    "nasa-thumbnail",
+    "nasa-picture-file",
     "claude-media-review-run:1",
     "claude-media-review-none",
-    "openverse-gone",
+    "openverse-picture-gone",
     "commons-look-up-footage",
     "commons-footage-file",
 ]
@@ -81,7 +81,7 @@ evidence = [{ check = "Q506.02" }]
 
 [[journey.step]]
 do = "Wait for the script's turn"
-until = [{ query = "SELECT state FROM job WHERE kind = 'script' ORDER BY rowid DESC LIMIT 1", is = "running" }]
+until = [{ query = "SELECT state FROM job WHERE kind = 'script_generation' ORDER BY rowid DESC LIMIT 1", is = "running" }]
 within = 60
 
 [[journey.step]]
@@ -90,9 +90,19 @@ click = { starts = "Dossier · ", pt = "Dossiê · ", role = "tabitem" }
 until = [{ chosen = { starts = "Dossier · ", pt = "Dossiê · ", role = "tabitem" } }]
 
 [[journey.step]]
+do = "Open the entries"
+click = { starts = "Entries", pt = "Entradas", role = "button" }
+until = [{ chosen = { starts = "Entries", pt = "Entradas", role = "button" } }]
+
+[[journey.step]]
 do = "Add an entry while it runs"
 click = { name = "Add an entry", pt = "Adicionar entrada", role = "button" }
 until = [{ shows = { name = "Save and confirm", role = "button" } }]
+
+[[journey.step]]
+do = "Pick Point"
+click = { name = "Point", role = "button", within = { name = "Kind", role = "group" } }
+until = [{ hides = { name = "When", role = "edit" } }]
 
 [[journey.step]]
 do = "Fill What it says"
@@ -103,7 +113,7 @@ until = [{ field = { name = "What it says", role = "edit", pt = "O que diz" }, i
 do = "Save it"
 click = { name = "Save and confirm", role = "button" }
 until = [{ hides = { name = "Save and confirm", role = "button" } }]
-evidence = [{ check = "Q506.02", expect = [{ query = "SELECT state FROM run_ahead ORDER BY rowid DESC LIMIT 1", is = "running" }] }]
+evidence = [{ check = "Q506.02", expect = [{ query = "SELECT state FROM run_ahead ORDER BY rowid DESC LIMIT 1", is = "going" }] }]
 
 [[journey.step]]
 do = "Wait for the end"
@@ -133,6 +143,90 @@ evidence = [{ check = "Q506.02" }]
 do = "Show the script in it"
 wheel = { over = { name = "Mark all seen", role = "button" }, notches = -30 }
 only_the_picture = "The list rolls"
+evidence = [{ check = "Q506.02" }]
+
+[[journey.step]]
+do = "Ask to mark them all"
+click = { name = "Mark all seen", role = "button" }
+until = [{ shows = { name = "Keep it", role = "button" } }]
+evidence = [{ check = "Q506.02" }]
+
+[[journey.step]]
+do = "Leave them"
+click = { name = "Keep it", role = "button" }
+until = [{ hides = { name = "Keep it", role = "button" } }]
+
+[[journey.step]]
+do = "Mark one seen"
+click = { name = "Mark seen", role = "button", nth = 1 }
+until = [{ query = "SELECT count(*) FROM unseen WHERE project_id = (SELECT id FROM video_project ORDER BY created_at DESC, rowid DESC LIMIT 1) AND seen_at IS NULL", is = "6" }]
+evidence = [{ check = "Q506.02" }]
+
+[[journey.step]]
+do = "Open the dossier from it"
+click = { name = "Open", role = "button", nth = 1 }
+until = [
+    { chosen = { starts = "Entries", role = "button" } },
+    { hides = { name = "Mark all seen", role = "button" } },
+]
+evidence = [{ check = "Q506.02" }]
+
+[[journey.step]]
+do = "Open the menu of one that is unseen"
+click = { name = "More actions", role = "button", nth = 3 }
+until = [{ shows = { name = "Edit", role = "menuitem", pt = "Editar" } }]
+
+[[journey.step]]
+do = "Edit it"
+click = { name = "Edit", role = "menuitem", pt = "Editar" }
+until = [{ shows = { name = "Save and confirm", role = "button" } }]
+
+[[journey.step]]
+do = "Fill What it says"
+fill = { field = { name = "What it says", role = "edit", pt = "O que diz" }, text = "The station fell over the desert, and nobody was hurt." }
+until = [{ field = { name = "What it says", role = "edit", pt = "O que diz" }, is = "The station fell over the desert, and nobody was hurt." }]
+
+[[journey.step]]
+do = "Save it"
+click = { name = "Save and confirm", role = "button" }
+until = [
+    { hides = { name = "Save and confirm", role = "button" } },
+    { query = "SELECT count(*) FROM unseen WHERE project_id = (SELECT id FROM video_project ORDER BY created_at DESC, rowid DESC LIMIT 1) AND seen_at IS NULL", is = "5" },
+]
+evidence = [{ check = "Q506.02" }]
+
+[[journey.step]]
+do = "Open Script"
+click = { starts = "Script · ", pt = "Roteiro · ", role = "tabitem" }
+until = [{ chosen = { starts = "Script · ", pt = "Roteiro · ", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Change the script"
+fill = { field = { name = "Script", role = "edit" }, text = "The sky fell in the night, and a small town found the pieces." }
+only_the_picture = "The page holds it"
+
+[[journey.step]]
+do = "Show its mark is gone"
+hover = { name = "Script", role = "edit" }
+until = [{ query = "SELECT count(*) FROM unseen WHERE project_id = (SELECT id FROM video_project ORDER BY created_at DESC, rowid DESC LIMIT 1) AND seen_at IS NULL", is = "4" }]
+within = 20
+evidence = [{ check = "Q506.02" }]
+
+[[journey.step]]
+do = "Open the list"
+click = { name = "Unseen: 4", pt = "Não vistos: 4", role = "button" }
+until = [{ shows = { name = "Mark all seen", role = "button" } }]
+evidence = [{ check = "Q506.02" }]
+
+[[journey.step]]
+do = "Ask to mark them all"
+click = { name = "Mark all seen", role = "button" }
+until = [{ shows = { name = "Keep it", role = "button" } }]
+
+[[journey.step]]
+do = "Mark them all"
+click = { name = "Mark all seen", role = "button", nth = 1 }
+until = [{ query = "SELECT count(*) FROM unseen WHERE project_id = (SELECT id FROM video_project ORDER BY created_at DESC, rowid DESC LIMIT 1) AND seen_at IS NULL", is = "0" }]
 evidence = [{ check = "Q506.02" }]
 
 [[journey]]
@@ -217,7 +311,7 @@ evidence = [{ check = "Q512.03" }]
 
 [[journey.step]]
 do = "Show why it halted"
-click = { name = "Details", role = "button" }
+click = { name = "Details", role = "button", nth = 1 }
 only_the_picture = "The strip opens"
 evidence = [{ check = "Q512.03" }]
 
@@ -228,22 +322,9 @@ until = [{ chosen = { name = "Jobs", role = "tabitem" } }]
 evidence = [{ check = "Q512.02" }]
 
 [[journey.step]]
-do = "Open the search"
-press = "ctrl+k"
-until = [{ shows = { name = "Search or go to…", role = "edit" } }]
-
-[[journey.step]]
-do = "Look for “The last message from Mars 3”"
-type = "the last message"
-until = [
-    { field = { name = "Search or go to…", role = "edit" }, is = "the last message" },
-    { shows = { name = "The last message from Mars 3", role = "text" } },
-]
-
-[[journey.step]]
-do = "Open it"
-press = "enter"
-until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+do = "Close the jobs"
+click = { name = "Jobs", role = "tabitem" }
+until = [{ hides = { name = "Project", role = "combobox" } }]
 
 [[journey.step]]
 do = "Continue without the file"
@@ -294,7 +375,7 @@ evidence = [{ check = "Q512.02" }]
 
 [[journey.step]]
 do = "Show what it says"
-click = { name = "Details", role = "button" }
+click = { name = "Details", role = "button", nth = 1 }
 only_the_picture = "The strip opens"
 evidence = [{ check = "Q512.02" }]
 
@@ -331,6 +412,6 @@ evidence = [{ check = "Q512.02" }]
 
 [[journey.step]]
 do = "Show what it says"
-click = { name = "Details", role = "button" }
+click = { name = "Details", role = "button", nth = 1 }
 only_the_picture = "The strip opens"
 evidence = [{ check = "Q512.02" }]

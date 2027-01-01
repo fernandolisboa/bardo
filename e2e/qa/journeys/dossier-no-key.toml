@@ -10,7 +10,7 @@ every_look = false
 window = { width = 1260, height = 780 }
 
 [[journey]]
-id = "no-key"
+id = "dossier-with-no-key"
 about = "Research, the check of the script and the review of the candidates, with no Claude key"
 
 [[journey.step]]

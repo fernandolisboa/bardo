@@ -228,6 +228,13 @@ The first ticket was a **spike** that settled this on `windows-latest`. Real inp
 - Where what matters is outside the window (its place on the screen, Explorer, Bardo closed), the evidence says `screen = true` and is a picture of the whole screen.
 - Every option of an open select has its name in the tree, so a journey picks one as a user does.
 
+**As built (#534).**
+
+- The ideas, the research, the dossier and the performance are played on recordings written for them: `e2e/qa/cassettes/answers/topics.py` holds what the models say, `numbers.toml` what the networks count. A recording is played once or a number of times (`id:n`), then the next one that fits answers, so a journey passes from a first answer to a second.
+- A journey that would spend keeps `every_look = false`: it runs in one look, which moves on with the pass.
+- New lines in a text typed into a field press Enter, as a person would.
+- A journey may change the database between two openings of Bardo (`harness = ["change", …]`), for what only time or an older version leaves behind: a result of any length, a month gone by.
+
 ### Computer use beside the driver
 
 A computer-use agent (a model that looks at screenshots and answers with mouse and keyboard actions) needs no accessibility tree, which is the driver's main risk. It does not replace the scripted driver for the whole pass:

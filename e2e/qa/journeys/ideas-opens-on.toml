@@ -44,8 +44,13 @@ until = [{ shows = { name = "Run research", role = "button" } }]
 [[journey.step]]
 do = "Press Ideas in the navigation"
 click = { name = "Ideas", role = "tabitem", nth = 1 }
-nothing_happens = "Research is already a tab of Ideas"
-evidence = [{ check = "Q1020.03" }]
+only_the_picture = "The pointer rests on it"
+
+[[journey.step]]
+do = "Look at what is open"
+hover = { name = "Run research", role = "button" }
+only_the_picture = "The page rolls to it where it was not on screen"
+evidence = [{ check = "Q1020.03", expect = [{ chosen = { name = "Research", role = "tabitem", pt = "Pesquisa" } }] }]
 
 [[journey.step]]
 do = "Open the search"
@@ -106,7 +111,7 @@ bardo = "close"
 
 [[journey.step]]
 do = "Leave no idea waiting"
-harness = ["change", "UPDATE theme SET status = 'rejected' WHERE status = 'suggested'"]
+harness = ["change", "UPDATE theme SET status = 'discarded' WHERE status = 'suggested'"]
 
 [[journey.step]]
 do = "Open Bardo"

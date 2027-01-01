@@ -6,7 +6,7 @@ prepare = [
     ["change", "DELETE FROM budget; DELETE FROM project_budget; DELETE FROM project_key; UPDATE video_project SET spend_cap_micros = 900000000, spend_cap_kind = 'own'"],
 ]
 every_look = false
-window = { width = 1260, height = 780 }
+window = { width = 1600, height = 900 }
 
 [[journey]]
 id = "value-not-backed"
@@ -97,7 +97,7 @@ evidence = [{ check = "S12.740" }]
 
 [[journey.step]]
 do = "Wait for the scene"
-until = [{ query = "SELECT composed_file IS NOT NULL AND composition LIKE '%731%' FROM scene WHERE position = 5 AND plan_id = (SELECT id FROM scene_plan WHERE project_id = (SELECT id FROM video_project WHERE title = 'The probe that never came back') ORDER BY rowid DESC LIMIT 1)", is = "1" }]
+until = [{ query = "SELECT composed_file IS NOT NULL AND composition LIKE '%731%' FROM scene WHERE position = 4 AND plan_id = (SELECT id FROM scene_plan WHERE project_id = (SELECT id FROM video_project WHERE title = 'The probe that never came back') ORDER BY rowid DESC LIMIT 1)", is = "1" }]
 within = 90
 evidence = [{ check = "S12.740" }]
 

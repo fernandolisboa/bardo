@@ -73,7 +73,7 @@ only_the_picture = "Every entry shows"
 
 [[journey.step]]
 do = "Open the menu of one of the two"
-click = { name = "More actions", role = "button", nth = 7 }
+click = { name = "More actions", role = "button", nth = 6 }
 until = [{ shows = { name = "Edit", role = "menuitem", pt = "Editar" } }]
 
 [[journey.step]]

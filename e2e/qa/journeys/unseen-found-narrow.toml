@@ -1,0 +1,192 @@
+about = "Run ahead's form with found media and with no bank on, and the list and the cards of what it found, in a narrow window"
+seed = "showcase"
+prepare = [
+    ["save-keys"],
+    ["change", "UPDATE user_profile SET offer_screen_tours = 0"],
+    ["change", "DELETE FROM budget; DELETE FROM project_budget; DELETE FROM project_key; UPDATE video_project SET spend_cap_micros = 900000000, spend_cap_kind = 'own'"],
+    ["render", "youtube"],
+    ["change", "INSERT INTO licence_record (id, project_id, asset_id, bank, result_id, page, raw_licence, title, author, licence, stated, credit_line, conditions, found_at, downloaded_at, size, checksum) SELECT lower(hex(randomblob(4)) || '-' || hex(randomblob(2)) || '-4' || substr(hex(randomblob(2)), 2) || '-8' || substr(hex(randomblob(2)), 2) || '-' || hex(randomblob(6))), project_id, (SELECT id FROM media_asset WHERE name = 'drone over antennas.mp4'), bank, 'on-the-cut', page, raw_licence, 'Antennas from above', author, 'us-gov', 'us-gov', 'NASA', 'no-agency-insignia,no-endorsement', found_at, found_at, 1000, '0000000000000000000000000000000000000000000000000000000000000000' FROM media_candidate WHERE result_id = 'seed-0'; UPDATE media_asset SET source = 'found' WHERE name = 'drone over antennas.mp4'; UPDATE render SET credited_files = (SELECT file FROM media_asset WHERE id = (SELECT id FROM media_asset WHERE name = 'drone over antennas.mp4')); UPDATE media_candidate SET state = 'approved', asset_id = (SELECT id FROM media_asset WHERE name = 'launch-pad.png') WHERE result_id = 'seed-1'; INSERT INTO unseen (project_id, kind, thing_id, made_at) SELECT (SELECT id FROM video_project WHERE title = 'The probe that never came back'), 'render', id, unixepoch() * 1000 FROM render; INSERT INTO unseen (project_id, kind, thing_id, made_at) VALUES ((SELECT id FROM video_project WHERE title = 'The probe that never came back'), 'found_media', (SELECT id FROM media_candidate WHERE result_id = 'seed-1'), unixepoch() * 1000)"],
+    ["change", "UPDATE user_profile SET reuse_threshold = 10"],
+]
+cassettes = ["nasa-picture-file", "commons-thumbnail", "seed-thumbnail-openverse", "seed-thumbnail-pexels"]
+window = { width = 640, height = 600 }
+
+[[journey]]
+id = "found-media-unseen-narrow"
+about = "Looks at the found media and the files nobody has seen, and at the form that asks for it"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for “The probe that never came back”"
+type = "the probe that"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "the probe that" },
+    { shows = { name = "The probe that never came back", role = "text" } },
+]
+
+[[journey.step]]
+do = "Open it"
+press = "enter"
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Open the list"
+click = { name = "Unseen: 2", pt = "Não vistos: 2", role = "button" }
+until = [{ shows = { name = "Mark all seen", pt = "Marcar tudo como visto", role = "button" } }]
+evidence = [{ check = "Q512.04", look = true }]
+
+[[journey.step]]
+do = "Show the rest of it"
+wheel = { over = { role = "window", at = [0.5, 0.6] }, notches = -30 }
+only_the_picture = "The list rolls"
+evidence = [{ check = "Q512.04", look = true }]
+
+[[journey.step]]
+do = "Close it"
+press = "escape"
+until = [{ hides = { name = "Mark all seen", pt = "Marcar tudo como visto", role = "button" } }]
+
+[[journey.step]]
+do = "Open the Media tab"
+click = { name = "Media", pt = "Mídia", role = "button" }
+until = [{ chosen = { name = "Media", pt = "Mídia", role = "button" } }]
+evidence = [{ check = "Q512.04", look = true }]
+
+[[journey.step]]
+do = "Show the cards"
+wheel = { over = { role = "window", at = [0.5, 0.6] }, notches = -5 }
+only_the_picture = "The page rolls"
+evidence = [{ check = "Q512.04", look = true }]
+
+[[journey.step]]
+do = "Show the next ones"
+wheel = { over = { role = "window", at = [0.5, 0.6] }, notches = -5 }
+only_the_picture = "The page rolls"
+evidence = [{ check = "Q512.04", look = true }]
+
+[[journey]]
+id = "found-media-form-narrow"
+about = "Opens the form with found media ticked, and with no bank on"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “Ideas”"
+type = "Ideas"
+until = [{ field = { name = "Search or go to…", role = "edit" }, is = "Ideas" }]
+not_in = ["pt-BR"]
+
+[[journey.step]]
+do = "Write “Ideias”"
+type = "Ideias"
+until = [{ field = { name = "Search or go to…", role = "edit" }, is = "Ideias" }]
+only_in = ["pt-BR"]
+
+[[journey.step]]
+do = "Open Ideas"
+press = "enter"
+until = [
+    { hides = { name = "Search or go to…", role = "edit" } },
+    { shows = { name = "Details", role = "button", nth = 1 } },
+]
+
+[[journey.step]]
+do = "Approve an idea and open the form"
+click = { name = "Approve and run ahead…", pt = "Aprovar e adiantar…", role = "button", nth = 1 }
+until = [{ shows = { name = "I accept these risks", pt = "Aceito estes riscos", role = "checkbox" } }]
+within = 20
+evidence = [{ check = "Q512.04", look = true }]
+
+[[journey.step]]
+do = "Ask for the research"
+click = { name = "Research the topic first", pt = "Pesquisar o assunto antes", role = "checkbox" }
+until = [{ shows = { starts = "Use found media", pt = "Usar mídias encontradas", role = "checkbox" } }]
+evidence = [{ check = "Q512.04", look = true }]
+
+[[journey.step]]
+do = "Ask for found media"
+click = { starts = "Use found media", pt = "Usar mídias encontradas", role = "checkbox" }
+only_the_picture = "The box is ticked"
+evidence = [{ check = "Q512.04", look = true }]
+
+[[journey.step]]
+do = "Show its end"
+wheel = { over = { role = "window", at = [0.5, 0.6] }, notches = -60 }
+only_the_picture = "The form rolls"
+evidence = [{ check = "Q512.04", look = true }]
+
+[[journey.step]]
+do = "Close the form"
+press = "escape"
+until = [{ hides = { name = "I accept these risks", pt = "Aceito estes riscos", role = "checkbox" } }]
+
+[[journey.step]]
+do = "Close Bardo"
+bardo = "close"
+
+[[journey.step]]
+do = "Turn every bank off"
+harness = [
+    "change",
+    "INSERT OR REPLACE INTO media_bank_switch (profile_id, bank, enabled) SELECT user_profile.id, b.bank, 0 FROM user_profile, (SELECT 'wikimedia-commons' AS bank UNION SELECT 'openverse' UNION SELECT 'nasa' UNION SELECT 'pexels' UNION SELECT 'pixabay' UNION SELECT 'custom:' || id FROM custom_bank) b",
+]
+
+[[journey.step]]
+do = "Open Bardo"
+bardo = "open"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “Ideas”"
+type = "Ideas"
+until = [{ field = { name = "Search or go to…", role = "edit" }, is = "Ideas" }]
+not_in = ["pt-BR"]
+
+[[journey.step]]
+do = "Write “Ideias”"
+type = "Ideias"
+until = [{ field = { name = "Search or go to…", role = "edit" }, is = "Ideias" }]
+only_in = ["pt-BR"]
+
+[[journey.step]]
+do = "Open Ideas"
+press = "enter"
+until = [
+    { hides = { name = "Search or go to…", role = "edit" } },
+    { shows = { name = "Details", role = "button", nth = 1 } },
+]
+
+[[journey.step]]
+do = "Approve another and open the form"
+click = { name = "Approve and run ahead…", pt = "Aprovar e adiantar…", role = "button", nth = 1 }
+until = [{ shows = { name = "I accept these risks", pt = "Aceito estes riscos", role = "checkbox" } }]
+within = 20
+evidence = [{ check = "Q512.04", look = true }]
+
+[[journey.step]]
+do = "Show why it cannot search"
+hover = { starts = "Use found media", pt = "Usar mídias encontradas", role = "checkbox" }
+only_the_picture = "The form rolls to it"
+evidence = [{ check = "Q512.04", look = true }]
+
+[[journey.step]]
+do = "Show its end"
+wheel = { over = { role = "window", at = [0.5, 0.6] }, notches = -60 }
+only_the_picture = "The form rolls"
+evidence = [{ check = "Q512.04", look = true }]
+
+[[journey.step]]
+do = "Close the form"
+press = "escape"
+until = [{ hides = { name = "I accept these risks", pt = "Aceito estes riscos", role = "checkbox" } }]

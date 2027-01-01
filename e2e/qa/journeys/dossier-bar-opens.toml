@@ -116,5 +116,118 @@ only_the_picture = "The question opens"
 [[journey.step]]
 do = "Confirm them"
 click = { name = "Confirm them", pt = "Confirmar", role = "button", nth = 1 }
+until = [{ query = "SELECT count(*) FROM dossier_entry WHERE state = 'suggested' AND video_project_id = (SELECT id FROM video_project WHERE title = 'The probe that never came back')", is = "3" }]
+evidence = [{ check = "Q969.02", look = true }]
+
+[[journey.step]]
+do = "Confirm one of those with a serious note"
+click = { name = "Confirm", role = "button", nth = 1 }
+until = [{ query = "SELECT count(*) FROM dossier_entry WHERE state = 'suggested' AND video_project_id = (SELECT id FROM video_project WHERE title = 'The probe that never came back')", is = "2" }]
+
+[[journey.step]]
+do = "Confirm another of those with a serious note"
+click = { name = "Confirm", role = "button", nth = 1 }
+until = [{ query = "SELECT count(*) FROM dossier_entry WHERE state = 'suggested' AND video_project_id = (SELECT id FROM video_project WHERE title = 'The probe that never came back')", is = "1" }]
+
+[[journey.step]]
+do = "Confirm the last of those with a serious note"
+click = { name = "Confirm", role = "button", nth = 1 }
 until = [{ query = "SELECT count(*) FROM dossier_entry WHERE state = 'suggested' AND video_project_id = (SELECT id FROM video_project WHERE title = 'The probe that never came back')", is = "0" }]
 evidence = [{ check = "Q969.02", look = true }]
+
+[[journey]]
+id = "opened-by-the-keyboard"
+about = "Opens what the bar opens with the list at its end, by the keyboard alone"
+
+[[journey.step]]
+do = "Close Bardo"
+bardo = "close"
+
+[[journey.step]]
+do = "Put the entries back"
+harness = [
+    "change",
+    "UPDATE dossier_entry SET state = 'suggested' WHERE text = 'The craft had travelled 724 million kilometres when it fell silent.'",
+]
+
+[[journey.step]]
+do = "Open Bardo"
+bardo = "open"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for “The probe that never came back”"
+type = "the probe that"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "the probe that" },
+    { shows = { name = "The probe that never came back", role = "text" } },
+]
+
+[[journey.step]]
+do = "Open it"
+press = "enter"
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Press the button once to stand on it"
+click = { name = "Confirm all waiting", role = "button" }
+only_the_picture = "The question opens"
+
+[[journey.step]]
+do = "Close it with Enter"
+press = "enter"
+only_the_picture = "The question closes"
+
+[[journey.step]]
+do = "Go to the end of the list"
+wheel = { over = { name = "More actions", role = "button", nth = 2 }, notches = -80 }
+only_the_picture = "The list rolls to its end"
+
+[[journey.step]]
+do = "Open it with Enter"
+press = "enter"
+only_the_picture = "The question is in view"
+evidence = [{ check = "Q969.02" }]
+
+[[journey.step]]
+do = "Close it again"
+press = "enter"
+only_the_picture = "The question closes"
+
+[[journey.step]]
+do = "Go back to the AI button"
+press = "shift+tab"
+only_the_picture = "The ring moves"
+
+[[journey.step]]
+do = "Go back once more"
+press = "shift+tab"
+only_the_picture = "The ring moves"
+evidence = [{ check = "Q969.02" }]
+
+[[journey.step]]
+do = "Open the check with Enter"
+press = "enter"
+until = [{ shows = { starts = "Check them all again · ", role = "button" } }]
+evidence = [{ check = "Q969.02" }]
+
+[[journey.step]]
+do = "Close the check with Enter"
+press = "enter"
+until = [{ hides = { starts = "Check them all again · ", role = "button" } }]
+evidence = [{ check = "Q969.02" }]
+
+[[journey.step]]
+do = "Go on to the next button"
+press = "tab"
+only_the_picture = "The ring moves"
+
+[[journey.step]]
+do = "Add an entry with Enter"
+press = "enter"
+until = [{ shows = { name = "Save and confirm", role = "button" } }]
+evidence = [{ check = "Q969.02" }]

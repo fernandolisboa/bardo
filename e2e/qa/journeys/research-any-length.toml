@@ -4,7 +4,7 @@ prepare = [
     ["save-keys"],
     ["change", "UPDATE user_profile SET offer_screen_tours = 0"],
     ["change", "DELETE FROM budget; DELETE FROM project_budget; DELETE FROM project_key; UPDATE video_project SET spend_cap_micros = 900000000, spend_cap_kind = 'own'"],
-    ["change", "UPDATE niche_research SET format = NULL, fetched_at = (unixepoch() - 3600) * 1000 WHERE niche IN ('space history','lost missions'); UPDATE niche_research SET fetched_at = (unixepoch() - 9 * 86400) * 1000 WHERE niche = 'cold war science'"],
+    ["change", "UPDATE niche_research SET format = 'any', fetched_at = (unixepoch() - 3600) * 1000 WHERE niche IN ('space history','lost missions'); UPDATE niche_research SET fetched_at = (unixepoch() - 9 * 86400) * 1000 WHERE niche = 'cold war science'"],
 ]
 every_look = false
 window = { width = 1260, height = 780 }

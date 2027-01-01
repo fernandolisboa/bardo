@@ -51,19 +51,14 @@ until = [{ chosen = { starts = "Exhaustive · ", role = "button", within = { nam
 evidence = [{ check = "S12.460" }]
 
 [[journey.step]]
-do = "Open the search"
-press = "ctrl+k"
-until = [{ shows = { name = "Search or go to…", role = "edit" } }]
-
-[[journey.step]]
-do = "Write “Backup”"
-type = "Backup"
-until = [{ field = { name = "Search or go to…", role = "edit" }, is = "Backup" }]
+do = "Open Settings"
+click = { name = "Settings", role = "tabitem" }
+until = [{ shows = { name = "Keys and plans", role = "listitem" } }]
 
 [[journey.step]]
 do = "Open Backup"
-press = "enter"
-until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+click = { name = "Backup", role = "listitem" }
+until = [{ chosen = { name = "Backup", role = "listitem" } }]
 
 [[journey.step]]
 do = "Ask for a settings file"

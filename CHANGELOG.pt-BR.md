@@ -1803,6 +1803,17 @@ as versões anteriores estão só no `CHANGELOG.md`.
   que não é de um post na rede, o teclado vai para o campo e o motivo fica
   logo abaixo dele. **Trocar link** abre com o teclado no campo, Enter nele
   salva o link, e o teclado segue para **Abrir publicação**.
+- **Mudar a base de uso de um arquivo aparece na hora** (#534): depois de
+  declarar um arquivo com outra base em Dossiê › Mídia, Render e Publicação
+  continuavam dizendo que o vídeo estava em dia até outra coisa mudar.
+  Agora avisam que ele está desatualizado assim que muda a base, um arquivo
+  declarado ou um crédito na tela. Quando a mudança é recusada, o motivo
+  aparece no formulário, acima dos botões, e não mais no topo da aba, fora
+  da vista.
+- **O dossiê não diz mais que está ocupado depois de terminar** (#534): uma
+  mudança recusada durante uma pesquisa deixava o aviso na tela depois que
+  a pesquisa acabava, e a linha em Perguntas em aberto saía cortada em uma
+  janela estreita.
 
 ## 0.9.0
 

@@ -93,5 +93,5 @@ evidence = [{ check = "S12.662" }]
 
 [[journey.step]]
 do = "Keep it"
-click = { name = "Cancel", role = "button" }
+click = { name = "Keep it", role = "button" }
 until = [{ hides = { name = "Delete it", role = "button", pt = "Excluir" } }]

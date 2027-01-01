@@ -93,6 +93,17 @@ until = [{ chosen = { starts = "Render · ", pt = "Render · ", role = "tabitem"
 evidence = [{ check = "Q479.08" }]
 
 [[journey.step]]
+do = "Show why it is out of date"
+wheel = { over = { role = "window", at = [0.75, 0.75] }, notches = -80 }
+only_the_picture = "The page rolls"
+evidence = [{ check = "Q479.08" }]
+
+[[journey.step]]
+do = "Go back up"
+wheel = { over = { role = "window", at = [0.75, 0.75] }, notches = 80 }
+only_the_picture = "The page rolls back"
+
+[[journey.step]]
 do = "See every notice"
 click = { name = "See all", role = "button" }
 until = [{ shows = { name = "Collapse", role = "button" } }]
@@ -127,7 +138,10 @@ within = 20
 [[journey.step]]
 do = "Render it now"
 click = { name = "Render now", role = "button" }
-until = [{ query = "SELECT count(*) FROM job WHERE kind = 'render' AND state = 'done'", is = "2" }]
+until = [
+    { query = "SELECT count(*) FROM job WHERE kind = 'render' AND state = 'done'", is = "2" },
+    { shows = { starts = "Render · Files: 4", role = "tabitem" } },
+]
 within = 240
 evidence = [{ check = "Q479.08" }]
 

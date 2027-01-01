@@ -5,7 +5,7 @@ prepare = [
     ["change", "UPDATE user_profile SET offer_screen_tours = 0"],
     ["change", "DELETE FROM budget; DELETE FROM project_budget; DELETE FROM project_key; UPDATE video_project SET spend_cap_micros = 900000000, spend_cap_kind = 'own'"],
     ["render", "youtube"],
-    ["change", "UPDATE niche_research SET format = NULL WHERE niche = 'lost missions'"],
+    ["change", "UPDATE niche_research SET format = 'any' WHERE niche = 'lost missions'"],
 ]
 every_look = false
 window = { width = 1260, height = 780 }
@@ -39,8 +39,13 @@ until = [{ chosen = { starts = "Highlight · ", pt = "Corte · ", role = "tabite
 evidence = [{ check = "Q975.05" }]
 
 [[journey.step]]
+do = "Wait for the player"
+until = [{ shows = { name = "Play", role = "button" } }]
+within = 90
+
+[[journey.step]]
 do = "Play it"
-click = { name = "Play", role = "button", nth = 1 }
+click = { name = "Play", role = "button" }
 only_the_picture = "It plays"
 
 [[journey.step]]

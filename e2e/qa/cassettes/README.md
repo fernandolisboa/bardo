@@ -107,6 +107,11 @@ come from a script, and a new line there is a new recording:
   the dossier), a scene plan, music prompts, a version in Portuguese and a thumbnail. Each answers one
   call, told by its instructions, whatever the prompt: name it `id:1` where a
   second one has to answer after it.
+- `answers/topics.py`, which `texts.py` takes in: the research of a topic, its
+  plan and its entries, the story bible, the checks of the entries and of a
+  script against them, the review of found pictures, ideas, and the answers of
+  Ask Bardo about them. `claude-media-review-run` has fits of 70 and 69 and two
+  warnings, for what a run ahead approves by itself.
 - `answers/voices.py`: that script read aloud, with pauses a wave can show and
   the time of each letter, by ElevenLabs and by Gemini, and a narration whose
   reading goes wrong, for the narration's check.

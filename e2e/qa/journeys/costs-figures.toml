@@ -153,7 +153,7 @@ until = [{ shows = { name = "6 without use", pt = "6 sem uso", role = "button" }
 evidence = [{ check = "Q873.03" }]
 
 [[journey]]
-id = "one-key"
+id = "figures-of-one-key"
 about = "The same month paid by one key alone"
 
 [[journey.step]]

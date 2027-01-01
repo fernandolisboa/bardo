@@ -1716,6 +1716,17 @@ with the same issue numbers; `cargo test -p xtask` checks that the two match.
   that is not a post on the network, the keyboard goes to the field and the
   reason is right under it. **Change link** opens with the keyboard in it,
   Enter in it saves the link, and the keyboard goes on to **Open post**.
+- **Changing what a file may be used for is known at once** (#534): after
+  a file was declared on another basis under Dossier › Media, Render and
+  Publish went on saying the video was up to date until something else
+  changed. They now say it is out of date as soon as the basis, a declared
+  file or a credit on screen changes. When the change is refused, the
+  reason shows in the form, over its buttons, and no longer at the top of
+  the tab, out of view.
+- **A dossier no longer says it is busy once it is not** (#534): a change
+  refused while a research ran left its message there after the research
+  ended, and the line under Open questions was cut short in a narrow
+  window.
 
 ## 0.9.0
 
