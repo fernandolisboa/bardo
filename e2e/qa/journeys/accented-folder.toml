@@ -52,11 +52,11 @@ until = [{ field = { name = "Search or go to…", role = "edit" }, is = "The pro
 [[journey.step]]
 do = "Open it"
 click = { name = "The probe that never came back", role = "text", nth = 1 }
-until = [{ hides = { name = "Search or go to…", role = "edit" } }, { shows = { starts = "Edit", pt = "Editar", role = "tabitem" } }]
+until = [{ hides = { name = "Search or go to…", role = "edit" } }, { shows = { starts = "Edit", pt = "Edição", role = "tabitem" } }]
 
 [[journey.step]]
 do = "Open Edit"
-click = { starts = "Edit", pt = "Editar", role = "tabitem" }
+click = { starts = "Edit", pt = "Edição", role = "tabitem" }
 until = [{ shows = { name = "Split (S)", role = "button" } }]
 
 [[journey.step]]
@@ -131,8 +131,8 @@ evidence = [{ check = "G12.02" }]
 
 [[journey.step]]
 do = "Open Publish"
-click = { starts = "Publish", pt = "Publicar", role = "tabitem" }
-until = [{ chosen = { starts = "Publish", pt = "Publicar", role = "tabitem" } }]
+click = { starts = "Publish", pt = "Publicação", role = "tabitem" }
+until = [{ chosen = { starts = "Publish", pt = "Publicação", role = "tabitem" } }]
 
 [[journey.step]]
 do = "Export for the networks"

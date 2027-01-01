@@ -94,8 +94,8 @@ until = [{ query = "SELECT state FROM job WHERE kind = 'render' ORDER BY rowid D
 
 [[journey.step]]
 do = "Open Publish"
-click = { starts = "Publish", pt = "Publicar", role = "tabitem" }
-until = [{ chosen = { starts = "Publish", pt = "Publicar", role = "tabitem" } }]
+click = { starts = "Publish", pt = "Publicação", role = "tabitem" }
+until = [{ chosen = { starts = "Publish", pt = "Publicação", role = "tabitem" } }]
 
 [[journey.step]]
 do = "Click the open network"

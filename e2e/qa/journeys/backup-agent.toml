@@ -67,11 +67,11 @@ until = [{ field = { name = "Search or go to…", role = "edit" }, is = "The pro
 [[journey.step]]
 do = "Open it"
 click = { name = "The probe that never came back", role = "text", nth = 1 }
-until = [{ hides = { name = "Search or go to…", role = "edit" } }, { shows = { starts = "Publish", pt = "Publicar", role = "tabitem" } }]
+until = [{ hides = { name = "Search or go to…", role = "edit" } }, { shows = { starts = "Publish", pt = "Publicação", role = "tabitem" } }]
 
 [[journey.step]]
 do = "Open Publish"
-click = { starts = "Publish", pt = "Publicar", role = "tabitem" }
+click = { starts = "Publish", pt = "Publicação", role = "tabitem" }
 only_the_picture = "the stage is open"
 
 [[journey.step]]
