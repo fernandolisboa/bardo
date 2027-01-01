@@ -1,0 +1,165 @@
+about = "A template two projects share: on the project, on the global library, linked, and made global"
+seed = "showcase"
+window = { width = 1260, height = 780 }
+prepare = [["save-keys"]]
+every_look = false
+
+[[journey]]
+id = "templates-shared-words"
+about = "Changes the instructions on the global library while the project's prompt holds words not saved"
+
+[[journey.step]]
+do = "Open Templates"
+click = { name = "Templates", role = "tabitem" }
+until = [{ chosen = { name = "Templates", nth = 1, role = "tabitem" } }]
+
+[[journey.step]]
+do = "Write in the prompt"
+click = { name = "Prompt", role = "edit" }
+only_the_picture = "the field has the keyboard"
+
+[[journey.step]]
+do = "Type words"
+type = " (my own words)"
+until = [{ shows = { name = "Discard changes", role = "button" } }]
+evidence = [{ check = "Q1008.02" }]
+
+[[journey.step]]
+do = "Open the global library"
+click = { name = "Global library", role = "tabitem" }
+until = [{ chosen = { name = "Global library", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open its Templates"
+click = { name = "Templates", nth = 2, role = "tabitem" }
+until = [{ chosen = { name = "Templates", nth = 2, role = "tabitem" } }, { off = { name = "Save as new version", role = "button" } }]
+evidence = [{ check = "Q1008.02" }]
+
+[[journey.step]]
+do = "Write in the instructions"
+click = { name = "Instructions", role = "edit" }
+only_the_picture = "the field has the keyboard"
+
+[[journey.step]]
+do = "Type words there"
+type = " (kept short)"
+until = [{ shows = { name = "Discard changes", role = "button" } }]
+
+[[journey.step]]
+do = "Save it"
+click = { name = "Save as new version", role = "button" }
+until = [{ shows = { name = "Save anyway", role = "button" } }]
+
+[[journey.step]]
+do = "Save anyway"
+click = { name = "Save anyway", role = "button" }
+until = [{ shows = { name = "Version 2", role = "listitem" } }]
+evidence = [{ check = "Q1008.02" }]
+
+[[journey.step]]
+do = "Go back to the project's"
+click = { name = "Templates", nth = 1, role = "tabitem" }
+until = [{ chosen = { name = "Templates", nth = 1, role = "tabitem" } }, { shows = { name = "Discard changes", role = "button" } }]
+evidence = [{ check = "Q1008.02" }]
+
+[[journey.step]]
+do = "Save both"
+click = { name = "Save as new version", role = "button" }
+until = [{ shows = { name = "Save anyway", role = "button" } }]
+evidence = [{ check = "Q1008.02" }]
+
+[[journey.step]]
+do = "Save anyway"
+click = { name = "Save anyway", role = "button" }
+until = [{ shows = { name = "Version 3", role = "listitem" } }, { query = "SELECT COUNT(*) FROM template_version WHERE instructions LIKE '%(kept short)%' AND prompt LIKE '%(my own words)%'", is = "1" }]
+evidence = [{ check = "Q1008.02" }]
+
+[[journey]]
+id = "templates-shared-question"
+about = "Is asked before another project opens, and keeps editing"
+
+[[journey.step]]
+do = "Open Templates"
+click = { name = "Templates", nth = 1, role = "tabitem" }
+until = [{ shows = { name = "Metadata", role = "listitem" } }]
+
+[[journey.step]]
+do = "Pick the metadata"
+click = { name = "Metadata", role = "listitem" }
+until = [{ chosen = { name = "Metadata", role = "listitem" } }]
+
+[[journey.step]]
+do = "Write in its prompt"
+click = { name = "Prompt", role = "edit" }
+only_the_picture = "the field has the keyboard"
+
+[[journey.step]]
+do = "Type words"
+type = " (half done)"
+until = [{ shows = { name = "Discard changes", role = "button" } }]
+
+[[journey.step]]
+do = "Open the project switcher"
+click = { name = "Switch project", role = "button" }
+until = [{ shows = { name = "Kitchen Lab", role = "radiobutton" } }]
+
+[[journey.step]]
+do = "Open Kitchen Lab"
+click = { name = "Kitchen Lab", role = "radiobutton" }
+until = [{ shows = { name = "Keep editing", role = "button" } }]
+evidence = [{ check = "Q1012.02" }]
+
+[[journey.step]]
+do = "Keep editing"
+click = { name = "Keep editing", role = "button" }
+until = [{ hides = { name = "Keep editing", role = "button" } }]
+evidence = [{ check = "Q1012.02" }]
+
+[[journey.step]]
+do = "Type on"
+type = " and on"
+only_the_picture = "the words go where the caret was"
+evidence = [{ check = "Q1012.02" }]
+
+[[journey.step]]
+do = "Open Overview"
+click = { name = "Overview", role = "tabitem" }
+until = [{ chosen = { name = "Overview", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Come back"
+click = { name = "Templates", role = "tabitem" }
+until = [{ chosen = { name = "Templates", role = "tabitem" } }, { shows = { name = "Discard changes", role = "button" } }]
+evidence = [{ check = "Q1012.02" }]
+
+[[journey.step]]
+do = "Open the project switcher"
+click = { name = "Switch project", role = "button" }
+until = [{ shows = { name = "No project", role = "radiobutton" } }]
+
+[[journey.step]]
+do = "Open No project"
+click = { name = "No project", role = "radiobutton" }
+until = [{ shows = { name = "Open without saving", role = "button" } }]
+evidence = [{ check = "Q1012.02" }]
+
+[[journey.step]]
+do = "Open without saving"
+click = { name = "Open without saving", role = "button" }
+until = [{ hides = { name = "Open without saving", role = "button" } }]
+
+[[journey.step]]
+do = "Write in the prompt of no project"
+click = { name = "Prompt", role = "edit" }
+only_the_picture = "the field has the keyboard"
+
+[[journey.step]]
+do = "Type words"
+type = " (no project)"
+until = [{ shows = { name = "Discard changes", role = "button" } }, { off = { name = "Save as new version", role = "button" } }]
+
+[[journey.step]]
+do = "Show why it cannot be saved"
+hover = { name = "Discard changes", role = "button" }
+only_the_picture = "it rolls into view"
+evidence = [{ check = "S12.579" }]

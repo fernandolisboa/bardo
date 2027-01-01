@@ -1,0 +1,451 @@
+about = "A narrator shared between projects: linked and independent copies, unlinked, unshared and made global"
+seed = "showcase"
+window = { width = 1260, height = 780 }
+prepare = [["save-keys"], ["set", "UPDATE channel SET owner_project_id = (SELECT id FROM project WHERE name = 'Kitchen Lab') WHERE name = 'Vozes do Mar'"]]
+every_look = false
+
+[[journey]]
+id = "library-sharing-copies"
+about = "Shares a narrator of one project and brings it into another, linked and independent"
+
+[[journey.step]]
+do = "Open Narrators"
+click = { name = "Narrators", role = "tabitem" }
+until = [{ chosen = { name = "Narrators", role = "tabitem" } }]
+evidence = [{ check = "S12.159" }]
+
+[[journey.step]]
+do = "Open the item's menu"
+click = { name = "Item actions", nth = 1, role = "button" }
+until = [{ shows = { name = "Bring into the project", role = "menuitem" } }]
+
+[[journey.step]]
+do = "Pick Bring into the project"
+click = { name = "Bring into the project", role = "menuitem" }
+until = [{ shows = { name = "Name in this project", role = "edit" } }]
+
+[[journey.step]]
+do = "Name the copy"
+fill = { field = { name = "Name in this project", role = "edit" }, text = "Night archivist" }
+until = [{ field = { name = "Name in this project", role = "edit" }, is = "Night archivist" }]
+
+[[journey.step]]
+do = "Bring it"
+click = { name = "Bring it", role = "button" }
+until = [{ chosen = { name = "Night archivist", role = "listitem" } }, { shows = { name = "Shareable", role = "checkbox" } }]
+evidence = [{ check = "S12.214" }]
+
+[[journey.step]]
+do = "Open its menu"
+click = { name = "Item actions", nth = 1, role = "button" }
+until = [{ shows = { name = "Export to another project", role = "menuitem" } }]
+evidence = [
+    { check = "S12.214", expect = [{ shows = { name = "Make global", role = "menuitem" } }, { shows = { name = "Save to file…", role = "menuitem" } }] },
+]
+
+[[journey.step]]
+do = "Close it"
+press = "escape"
+until = [{ hides = { name = "Make global", role = "menuitem" } }]
+
+[[journey.step]]
+do = "Share it"
+click = { name = "Shareable", role = "checkbox" }
+until = [{ chosen = { name = "Shareable", role = "checkbox" } }]
+evidence = [{ check = "S12.214" }]
+
+[[journey.step]]
+do = "Open the project switcher"
+click = { name = "Switch project", role = "button" }
+until = [{ shows = { name = "Kitchen Lab", role = "radiobutton" } }]
+
+[[journey.step]]
+do = "Open Kitchen Lab"
+click = { name = "Kitchen Lab", role = "radiobutton" }
+until = [{ hides = { name = "Kitchen Lab", role = "radiobutton" } }, { hides = { name = "Archivist", role = "listitem" } }]
+
+[[journey.step]]
+do = "Open the item's menu"
+click = { name = "Item actions", nth = 1, role = "button" }
+until = [{ shows = { name = "Import from another project", role = "menuitem" } }]
+
+[[journey.step]]
+do = "Pick Import from another project"
+click = { name = "Import from another project", role = "menuitem" }
+until = [{ shows = { name = "Linked copy", role = "button" } }]
+evidence = [{ check = "S12.215" }]
+
+[[journey.step]]
+do = "Bring a linked copy"
+click = { name = "Linked copy", role = "button" }
+until = [{ chosen = { name = "Night archivist", role = "listitem" } }, { off = { name = "Save changes", role = "button" } }]
+evidence = [{ check = "S12.215" }]
+
+[[journey.step]]
+do = "Open Products"
+click = { name = "Products", role = "tabitem" }
+until = [{ chosen = { name = "Products", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open Narrators"
+click = { name = "Narrators", role = "tabitem" }
+until = [{ chosen = { name = "Narrators", role = "tabitem" } }]
+evidence = [{ check = "S12.215" }]
+
+[[journey.step]]
+do = "Go to its sharing"
+wheel = { over = { role = "window", at = [0.7, 0.6] }, notches = -30 }
+only_the_picture = "it rolls to the end"
+evidence = [{ check = "S12.215" }]
+
+[[journey.step]]
+do = "Open the item's menu"
+click = { name = "Item actions", nth = 1, role = "button" }
+until = [{ shows = { name = "Import from another project", role = "menuitem" } }]
+
+[[journey.step]]
+do = "Pick Import from another project"
+click = { name = "Import from another project", role = "menuitem" }
+until = [{ shows = { name = "Independent copy", role = "button" } }]
+
+[[journey.step]]
+do = "Bring an independent copy"
+click = { name = "Independent copy", role = "button" }
+until = [{ shows = { name = "Name of the copy", role = "edit" } }]
+evidence = [{ check = "S12.217" }]
+
+[[journey.step]]
+do = "Take the name it suggests"
+click = { name = "Independent copy", role = "button" }
+until = [{ chosen = { name = "Night archivist (Archives)", role = "listitem" } }]
+evidence = [{ check = "S12.217" }]
+
+[[journey]]
+id = "library-sharing-follows"
+about = "Changes the original, then unlinks a copy and stops sharing"
+
+[[journey.step]]
+do = "Open the project switcher"
+click = { name = "Switch project", role = "button" }
+until = [{ shows = { name = "Archives", role = "radiobutton" } }]
+
+[[journey.step]]
+do = "Open Archives"
+click = { name = "Archives", role = "radiobutton" }
+until = [{ hides = { name = "Archives", role = "radiobutton" } }]
+
+[[journey.step]]
+do = "Open Narrators"
+click = { name = "Narrators", role = "tabitem" }
+until = [{ chosen = { name = "Narrators", role = "tabitem" } }, { shows = { name = "Archivist", role = "listitem" } }]
+
+[[journey.step]]
+do = "Pick the original"
+click = { name = "Night archivist", role = "listitem" }
+until = [{ shows = { name = "Shareable", role = "checkbox" } }]
+
+[[journey.step]]
+do = "Write another tone"
+fill = { field = { name = "Tone", role = "edit" }, text = "Dry and quick." }
+until = [{ field = { name = "Tone", role = "edit" }, is = "Dry and quick." }]
+
+[[journey.step]]
+do = "Save it"
+click = { name = "Save changes", role = "button" }
+until = [{ off = { name = "Save changes", role = "button" } }]
+evidence = [{ check = "S12.217" }]
+
+[[journey.step]]
+do = "Open the project switcher"
+click = { name = "Switch project", role = "button" }
+until = [{ shows = { name = "Kitchen Lab", role = "radiobutton" } }]
+
+[[journey.step]]
+do = "Open Kitchen Lab"
+click = { name = "Kitchen Lab", role = "radiobutton" }
+until = [{ hides = { name = "Kitchen Lab", role = "radiobutton" } }, { shows = { name = "Night archivist (Archives)", role = "listitem" } }]
+
+[[journey.step]]
+do = "See the independent copy"
+click = { name = "Night archivist (Archives)", role = "listitem" }
+until = [{ chosen = { name = "Night archivist (Archives)", role = "listitem" } }]
+evidence = [
+    { check = "S12.217", expect = [{ field = { name = "Tone", role = "edit" }, is = "Calm, curious, a little wry." }] },
+]
+
+[[journey.step]]
+do = "See the linked copy"
+click = { name = "Night archivist", role = "listitem" }
+until = [{ chosen = { name = "Night archivist", role = "listitem" } }]
+evidence = [
+    { check = "S12.215", expect = [{ field = { name = "Tone", role = "edit" }, is = "Dry and quick." }] },
+    { check = "S12.217", expect = [{ field = { name = "Tone", role = "edit" }, is = "Dry and quick." }] },
+]
+
+[[journey.step]]
+do = "Open the item's menu"
+click = { name = "Item actions", nth = 1, role = "button" }
+until = [{ shows = { name = "Unlink", role = "menuitem" } }]
+
+[[journey.step]]
+do = "Pick Unlink"
+click = { name = "Unlink", role = "menuitem" }
+until = [{ shows = { name = "Shareable", role = "checkbox" } }]
+evidence = [{ check = "S12.218" }]
+
+[[journey.step]]
+do = "Change it"
+fill = { field = { name = "Tone", role = "edit" }, text = "Its own now." }
+until = [{ field = { name = "Tone", role = "edit" }, is = "Its own now." }]
+evidence = [{ check = "S12.218" }]
+
+[[journey.step]]
+do = "Save it"
+click = { name = "Save changes", role = "button" }
+until = [{ off = { name = "Save changes", role = "button" } }, { query = "SELECT COUNT(*) FROM persona WHERE tone = 'Its own now.'", is = "1" }]
+evidence = [{ check = "S12.218" }]
+
+[[journey.step]]
+do = "Open the item's menu"
+click = { name = "Item actions", nth = 1, role = "button" }
+until = [{ shows = { name = "Import from another project", role = "menuitem" } }]
+
+[[journey.step]]
+do = "Pick Import from another project"
+click = { name = "Import from another project", role = "menuitem" }
+until = [{ shows = { name = "Linked copy", role = "button" } }]
+
+[[journey.step]]
+do = "Ask for a linked copy again"
+click = { name = "Linked copy", role = "button" }
+until = [{ shows = { name = "Name of the copy", role = "edit" } }]
+
+[[journey.step]]
+do = "Name it"
+fill = { field = { name = "Name of the copy", role = "edit" }, text = "Second archivist" }
+until = [{ field = { name = "Name of the copy", role = "edit" }, is = "Second archivist" }]
+
+[[journey.step]]
+do = "Bring it"
+click = { name = "Linked copy", role = "button" }
+until = [{ chosen = { name = "Second archivist", role = "listitem" } }]
+evidence = [{ check = "S12.218" }]
+
+[[journey.step]]
+do = "Open the project switcher"
+click = { name = "Switch project", role = "button" }
+until = [{ shows = { name = "Archives", role = "radiobutton" } }]
+
+[[journey.step]]
+do = "Open Archives"
+click = { name = "Archives", role = "radiobutton" }
+until = [{ hides = { name = "Archives", role = "radiobutton" } }, { shows = { name = "Archivist", role = "listitem" } }]
+
+[[journey.step]]
+do = "Pick the original"
+click = { name = "Night archivist", role = "listitem" }
+until = [{ shows = { name = "Shareable", role = "checkbox" } }]
+
+[[journey.step]]
+do = "Stop sharing it"
+click = { name = "Shareable", role = "checkbox" }
+until = [{ query = "SELECT COUNT(*) FROM persona WHERE shareable = 1", is = "0" }]
+evidence = [{ check = "S12.218" }]
+
+[[journey.step]]
+do = "Open the project switcher"
+click = { name = "Switch project", role = "button" }
+until = [{ shows = { name = "Kitchen Lab", role = "radiobutton" } }]
+
+[[journey.step]]
+do = "Open Kitchen Lab"
+click = { name = "Kitchen Lab", role = "radiobutton" }
+until = [{ hides = { name = "Kitchen Lab", role = "radiobutton" } }, { shows = { name = "Night archivist (Archives)", role = "listitem" } }]
+
+[[journey.step]]
+do = "See the copy it left"
+click = { name = "Second archivist", role = "listitem" }
+until = [{ shows = { name = "Got it", role = "button" } }]
+
+[[journey.step]]
+do = "Read its note"
+hover = { name = "Got it", role = "button" }
+only_the_picture = "it rolls into view"
+evidence = [{ check = "S12.218" }]
+
+[[journey.step]]
+do = "Put the note away"
+click = { name = "Got it", role = "button" }
+until = [{ hides = { name = "Got it", role = "button" } }]
+evidence = [{ check = "S12.218" }]
+
+[[journey]]
+id = "library-sharing-global"
+about = "Makes the original global while a video of another project uses its linked copy"
+
+[[journey.step]]
+do = "Open the project switcher"
+click = { name = "Switch project", role = "button" }
+until = [{ shows = { name = "Archives", role = "radiobutton" } }]
+
+[[journey.step]]
+do = "Open Archives"
+click = { name = "Archives", role = "radiobutton" }
+until = [{ hides = { name = "Archives", role = "radiobutton" } }]
+
+[[journey.step]]
+do = "Open Narrators"
+click = { name = "Narrators", role = "tabitem" }
+until = [{ chosen = { name = "Narrators", role = "tabitem" } }, { shows = { name = "Archivist", role = "listitem" } }]
+
+[[journey.step]]
+do = "Pick the original"
+click = { name = "Night archivist", role = "listitem" }
+until = [{ shows = { name = "Shareable", role = "checkbox" } }]
+
+[[journey.step]]
+do = "Share it again"
+click = { name = "Shareable", role = "checkbox" }
+until = [{ chosen = { name = "Shareable", role = "checkbox" } }]
+
+[[journey.step]]
+do = "Open the project switcher"
+click = { name = "Switch project", role = "button" }
+until = [{ shows = { name = "Kitchen Lab", role = "radiobutton" } }]
+
+[[journey.step]]
+do = "Open Kitchen Lab"
+click = { name = "Kitchen Lab", role = "radiobutton" }
+until = [{ hides = { name = "Kitchen Lab", role = "radiobutton" } }, { shows = { name = "Night archivist (Archives)", role = "listitem" } }]
+
+[[journey.step]]
+do = "Open the item's menu"
+click = { name = "Item actions", nth = 1, role = "button" }
+until = [{ shows = { name = "Import from another project", role = "menuitem" } }]
+
+[[journey.step]]
+do = "Pick Import from another project"
+click = { name = "Import from another project", role = "menuitem" }
+until = [{ shows = { name = "Linked copy", role = "button" } }]
+
+[[journey.step]]
+do = "Ask for a linked copy"
+click = { name = "Linked copy", role = "button" }
+until = [{ shows = { name = "Name of the copy", role = "edit" } }]
+
+[[journey.step]]
+do = "Name it"
+fill = { field = { name = "Name of the copy", role = "edit" }, text = "Third archivist" }
+until = [{ field = { name = "Name of the copy", role = "edit" }, is = "Third archivist" }]
+
+[[journey.step]]
+do = "Bring it"
+click = { name = "Linked copy", role = "button" }
+until = [{ chosen = { name = "Third archivist", role = "listitem" } }]
+evidence = [{ check = "S12.220" }]
+
+[[journey.step]]
+do = "Open Videos"
+click = { name = "Videos", role = "tabitem" }
+until = [{ chosen = { name = "Videos", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open the video"
+click = { name = "O navio que sumiu duas vezes", role = "button" }
+until = [{ shows = { name = "Choose a narrator", role = "button" } }]
+
+[[journey.step]]
+do = "Open its narrators"
+click = { name = "Choose a narrator", role = "button" }
+until = [{ shows = { name = "Narrator", role = "combobox" } }]
+
+[[journey.step]]
+do = "See them"
+click = { name = "Narrator", role = "combobox" }
+until = [{ shows = { name = "Third archivist", role = "text" } }]
+
+[[journey.step]]
+do = "Pick the linked copy"
+click = { name = "Third archivist", role = "text" }
+until = [{ shows = { contains = "Narrator: Third archivist", role = "button" } }]
+evidence = [{ check = "S12.220" }]
+
+[[journey.step]]
+do = "Close the settings"
+press = "escape"
+until = [{ hides = { name = "Narrator", role = "combobox" } }]
+
+[[journey.step]]
+do = "Open the project switcher"
+click = { name = "Switch project", role = "button" }
+until = [{ shows = { name = "Archives", role = "radiobutton" } }]
+
+[[journey.step]]
+do = "Open Archives"
+click = { name = "Archives", role = "radiobutton" }
+until = [{ hides = { name = "Archives", role = "radiobutton" } }]
+
+[[journey.step]]
+do = "Open Narrators"
+click = { name = "Narrators", role = "tabitem" }
+until = [{ chosen = { name = "Narrators", role = "tabitem" } }, { shows = { name = "Archivist", role = "listitem" } }]
+
+[[journey.step]]
+do = "Pick the original"
+click = { name = "Night archivist", role = "listitem" }
+until = [{ shows = { name = "Shareable", role = "checkbox" } }]
+
+[[journey.step]]
+do = "Open the item's menu"
+click = { name = "Item actions", nth = 1, role = "button" }
+until = [{ shows = { name = "Make global", role = "menuitem" } }]
+
+[[journey.step]]
+do = "Pick Make global"
+click = { name = "Make global", role = "menuitem" }
+until = [{ shows = { name = "Name in the global library", role = "edit" } }]
+evidence = [{ check = "S12.220" }]
+
+[[journey.step]]
+do = "Make it global"
+click = { name = "Make global", role = "button" }
+until = [{ hides = { name = "Name in the global library", role = "edit" } }, { query = "SELECT COUNT(*) FROM persona WHERE owner_project_id IS NULL", is = "6" }]
+evidence = [{ check = "S12.220" }]
+
+[[journey.step]]
+do = "Open the project switcher"
+click = { name = "Switch project", role = "button" }
+until = [{ shows = { name = "Kitchen Lab", role = "radiobutton" } }]
+
+[[journey.step]]
+do = "Open Kitchen Lab"
+click = { name = "Kitchen Lab", role = "radiobutton" }
+until = [{ hides = { name = "Kitchen Lab", role = "radiobutton" } }]
+
+[[journey.step]]
+do = "Open Videos"
+click = { name = "Videos", role = "tabitem" }
+until = [{ chosen = { name = "Videos", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Read who narrates the video"
+click = { name = "Edit", role = "button" }
+until = [{ shows = { name = "Narrator", role = "combobox" } }]
+evidence = [{ check = "S12.220" }]
+
+[[journey.step]]
+do = "Close the settings"
+press = "escape"
+until = [{ hides = { name = "Narrator", role = "combobox" } }]
+
+[[journey.step]]
+do = "Open Narrators"
+click = { name = "Narrators", role = "tabitem" }
+until = [{ chosen = { name = "Narrators", role = "tabitem" } }]
+evidence = [{ check = "S12.220" }]
+
+[[journey.step]]
+do = "Open Global library"
+click = { name = "Global library", role = "tabitem" }
+until = [{ chosen = { name = "Global library", role = "tabitem" } }]
+evidence = [{ check = "S12.220" }, { check = "S12.159" }]

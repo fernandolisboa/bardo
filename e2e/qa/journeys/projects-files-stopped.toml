@@ -1,0 +1,236 @@
+about = "A large package cancelled, and one that Bardo is ended in the middle of"
+seed = "showcase"
+window = { width = 1260, height = 780 }
+every_look = false
+minutes = 8
+
+[[journey]]
+id = "project-package-stopped"
+about = "Cancels an export and an import, and ends Bardo in the middle of one"
+
+[[journey.step]]
+do = "Close Bardo"
+bardo = "close"
+
+[[journey.step]]
+do = "Give the project a large file"
+harness = ["machine", "big-file", "{projects}/Archives/World/large.bin", "5000"]
+
+[[journey.step]]
+do = "Open Bardo"
+bardo = "open"
+
+[[journey.step]]
+do = "Open the project switcher"
+click = { name = "Switch project", role = "button" }
+until = [{ shows = { name = "New project…", role = "button" } }]
+
+[[journey.step]]
+do = "Open the menu of the open project"
+click = { name = "More actions", nth = 1, role = "button" }
+until = [{ shows = { name = "Export project…", role = "text" } }]
+
+[[journey.step]]
+do = "Pick Export project…"
+click = { name = "Export project…", role = "text" }
+until = [{ window = "file" }]
+within = 20
+
+[[journey.step]]
+do = "Say where"
+choose_file = "{work}/Big.bardo-project"
+until = [{ query = "SELECT state FROM job WHERE kind = 'project_export' ORDER BY created_at DESC LIMIT 1", is = "running" }]
+within = 30
+evidence = [{ check = "S12.236" }]
+
+[[journey.step]]
+do = "Open Jobs"
+click = { name = "Jobs", role = "tabitem" }
+until = [{ chosen = { name = "Jobs", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Cancel it"
+click = { name = "Cancel", nth = 1, role = "button" }
+until = [{ query = "SELECT state FROM job WHERE kind = 'project_export' ORDER BY created_at DESC LIMIT 1", is = "cancelled" }]
+evidence = [{ check = "S12.236" }]
+
+[[journey.step]]
+do = "List what is beside it"
+harness = ["machine", "look-in", "{exports}/after-cancel.txt", "{work}"]
+until = [{ file = "{exports}/after-cancel.txt", holds = "0 files" }]
+evidence = [{ check = "S12.236", files = ["{exports}/after-cancel.txt"] }]
+
+[[journey.step]]
+do = "Choose which jobs it lists"
+click = { name = "Project", role = "combobox" }
+until = [{ shows = { name = "All projects", role = "text" } }]
+
+[[journey.step]]
+do = "List those of every project"
+click = { name = "All projects", role = "text" }
+only_the_picture = "the list changes"
+
+[[journey.step]]
+do = "Open the project switcher"
+click = { name = "Switch project", role = "button" }
+until = [{ shows = { name = "New project…", role = "button" } }]
+
+[[journey.step]]
+do = "Open the menu of the open project"
+click = { name = "More actions", nth = 1, role = "button" }
+until = [{ shows = { name = "Export project…", role = "text" } }]
+
+[[journey.step]]
+do = "Pick Export project…"
+click = { name = "Export project…", role = "text" }
+until = [{ window = "file" }]
+within = 20
+
+[[journey.step]]
+do = "Say where"
+choose_file = "{work}/Big.bardo-project"
+until = [{ file = "{work}/Big.bardo-project" }, { query = "SELECT state FROM job WHERE kind = 'project_export' ORDER BY created_at DESC LIMIT 1", is = "done" }]
+within = 120
+
+[[journey.step]]
+do = "Take the large file away"
+harness = ["machine", "remove", "{projects}/Archives/World/large.bin"]
+
+[[journey.step]]
+do = "Open the ways to bring one in"
+click = { name = "Open or import…", role = "button" }
+until = [{ shows = { name = "Import a project package…", role = "text" } }]
+
+[[journey.step]]
+do = "Pick Import a project package…"
+click = { name = "Import a project package…", role = "text" }
+until = [{ window = "file" }]
+within = 20
+
+[[journey.step]]
+do = "Pick the package"
+choose_file = "{work}/Big.bardo-project"
+until = [{ shows = { name = "Import", role = "button" } }, { shows = { name = "Name", role = "edit" } }]
+within = 30
+
+[[journey.step]]
+do = "Name it"
+fill = { field = { name = "Name", role = "edit" }, text = "Second Archives" }
+only_the_picture = "the name is in the field"
+
+[[journey.step]]
+do = "Go to its end"
+wheel = { over = { name = "Name", role = "edit" }, notches = -20 }
+only_the_picture = "it rolls to its end"
+
+[[journey.step]]
+do = "Import it"
+click = { name = "Import", role = "button" }
+until = [{ query = "SELECT state FROM job WHERE kind = 'project_import' ORDER BY created_at DESC LIMIT 1", is = "running" }, { shows = { name = "New project…", role = "button" } }]
+within = 30
+evidence = [{ check = "S12.241" }]
+
+[[journey.step]]
+do = "Close the switcher"
+press = "escape"
+until = [{ hides = { name = "New project…", role = "button" } }]
+
+[[journey.step]]
+do = "Cancel it"
+click = { name = "Cancel", nth = 1, role = "button" }
+until = [{ query = "SELECT state FROM job WHERE kind = 'project_import' ORDER BY created_at DESC LIMIT 1", is = "cancelled" }]
+within = 30
+evidence = [{ check = "S12.241" }]
+
+[[journey.step]]
+do = "List the projects' folders"
+harness = ["machine", "look-in", "{exports}/after-cancelled-import.txt", "{projects}"]
+until = [{ file = "{exports}/after-cancelled-import.txt", holds = "Archives/" }]
+evidence = [{ check = "S12.241", files = ["{exports}/after-cancelled-import.txt"] }]
+
+[[journey.step]]
+do = "Open the project switcher"
+click = { name = "Switch project", role = "button" }
+until = [{ shows = { name = "New project…", role = "button" } }]
+
+[[journey.step]]
+do = "Open the ways to bring one in"
+click = { name = "Open or import…", role = "button" }
+until = [{ shows = { name = "Import a project package…", role = "text" } }]
+
+[[journey.step]]
+do = "Pick Import a project package…"
+click = { name = "Import a project package…", role = "text" }
+until = [{ window = "file" }]
+within = 20
+
+[[journey.step]]
+do = "Pick the package"
+choose_file = "{work}/Big.bardo-project"
+until = [{ shows = { name = "Import", role = "button" } }, { shows = { name = "Name", role = "edit" } }]
+within = 30
+
+[[journey.step]]
+do = "Name it"
+fill = { field = { name = "Name", role = "edit" }, text = "Third Archives" }
+only_the_picture = "the name is in the field"
+
+[[journey.step]]
+do = "Go to its end"
+wheel = { over = { name = "Name", role = "edit" }, notches = -20 }
+only_the_picture = "it rolls to its end"
+
+[[journey.step]]
+do = "Import it"
+click = { name = "Import", role = "button" }
+until = [{ query = "SELECT state FROM job WHERE kind = 'project_import' ORDER BY created_at DESC LIMIT 1", is = "running" }, { shows = { name = "New project…", role = "button" } }]
+within = 30
+
+[[journey.step]]
+do = "End Bardo in the middle"
+bardo = "kill"
+
+[[journey.step]]
+do = "Open it again"
+bardo = "open"
+
+[[journey.step]]
+do = "Open Jobs"
+click = { name = "Jobs", role = "tabitem" }
+until = [{ chosen = { name = "Jobs", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Choose which jobs it lists"
+click = { name = "Project", role = "combobox" }
+until = [{ shows = { name = "All projects", role = "text" } }]
+
+[[journey.step]]
+do = "List those of every project"
+click = { name = "All projects", role = "text" }
+only_the_picture = "the list changes"
+evidence = [{ check = "S12.241" }]
+
+[[journey.step]]
+do = "Wait for it to end"
+until = [{ query = "SELECT state FROM job WHERE kind = 'project_import' ORDER BY created_at DESC LIMIT 1", is = "done" }]
+within = 120
+evidence = [
+    { check = "S12.241", expect = [{ query = "SELECT group_concat(name, ', ') FROM (SELECT name FROM project ORDER BY name)", is = "Archives, Kitchen Lab, Product Ads, Third Archives" }] },
+]
+
+[[journey.step]]
+do = "List the projects' folders"
+harness = ["machine", "look-in", "{exports}/after-resumed-import.txt", "{projects}"]
+until = [{ file = "{exports}/after-resumed-import.txt", holds = "Third Archives/" }]
+evidence = [{ check = "S12.241", files = ["{exports}/after-resumed-import.txt"] }]
+
+[[journey.step]]
+do = "Open the project switcher"
+click = { name = "Switch project", role = "button" }
+until = [{ shows = { name = "New project…", role = "button" } }]
+
+[[journey.step]]
+do = "Show the projects"
+hover = { name = "Third Archives", role = "radiobutton" }
+only_the_picture = "the pointer is on it"
+evidence = [{ check = "S12.241" }]

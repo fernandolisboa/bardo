@@ -361,6 +361,20 @@ fn the_keyboard_alone_goes_from_the_list_to_a_place_and_back(cx: &mut TestAppCon
 }
 
 #[gpui_kit::test]
+fn the_last_place_of_a_narrow_list_can_be_reached(cx: &mut TestAppContext) {
+    let (screen, _, cx) = screen(cx);
+    window(640., cx);
+    for style in [UiStyle::Bancada, UiStyle::Palco, UiStyle::Caderno] {
+        cx.update(|_, cx| layout::show(style, bardo_app::bardo_domain::ScenesForm::Table, cx));
+        screen.update_in(cx, |screen, window, cx| screen.open_list(window, cx));
+        cx.simulate_resize(gpui_kit::size(kit::fixed(640.), kit::fixed(500.)));
+        cx.run_until_parked();
+        let list = cx.debug_bounds("list-view").expect("the list");
+        assert!(list.bottom() <= kit::fixed(500.), "{style:?}: {list:?}");
+    }
+}
+
+#[gpui_kit::test]
 fn a_narrow_window_shows_the_list_a_tour_points_at(cx: &mut TestAppContext) {
     let (screen, bardo, cx) = screen(cx);
     window(640., cx);

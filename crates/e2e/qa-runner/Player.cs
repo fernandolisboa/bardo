@@ -58,10 +58,39 @@ sealed class Player(Run run, Stage stage, string evidenceTo, string harnessTo)
 
     // The window
 
+    /// The Bardo that started itself again once the one before had `closed`.
+    void Again()
+    {
+        if (process is not null) throw new Stop("Bardo is open already");
+        var clock = Stopwatch.StartNew();
+        while (Process.GetProcessesByName("bardo").FirstOrDefault() is var found)
+        {
+            if (found is not null)
+            {
+                try
+                {
+                    // Held, or how it ends could not be asked.
+                    _ = found.SafeHandle;
+                    if (!found.HasExited)
+                    {
+                        process = found;
+                        break;
+                    }
+                }
+                // The one before, on its way out.
+                catch (Exception error) when (error is InvalidOperationException or System.ComponentModel.Win32Exception) { }
+            }
+            if (clock.ElapsedMilliseconds > 30_000) throw new Stop("Bardo did not start again within 30 s");
+            Thread.Sleep(100);
+        }
+        Opened();
+    }
+
     void Open()
     {
         if (process is not null) throw new Stop("Bardo is open already");
         var start = new ProcessStartInfo(stage.Bardo) { UseShellExecute = false };
+        foreach (var (name, value) in run.Environment) start.Environment[name] = stage.Fill(value).Replace('/', '\\');
         // The calibration's: Bardo draws the defects the file names, and
         // says beside it which it drew.
         if (playing!.Plants.Count > 0)
@@ -70,7 +99,12 @@ sealed class Player(Run run, Stage stage, string evidenceTo, string harnessTo)
             start.Environment["BARDO_QA_PLANT"] = Planted(playing, "json");
         }
         process = Process.Start(start)!;
-        try { window = Win.Of(process.Id); }
+        Opened();
+    }
+
+    void Opened()
+    {
+        try { window = Win.Of(process!.Id); }
         catch (TimeoutException error) { throw new Stop(error.Message); }
         tree = new Tree(window);
         Win.Front(window);
@@ -120,6 +154,7 @@ sealed class Player(Run run, Stage stage, string evidenceTo, string harnessTo)
             "minimized" => Win.Minimized(window),
             "half" => !Win.Maximized(window) && Near(outer.Width, screen.Width / 2) && Near(outer.Height, screen.Height),
             "moved" => outer.Location != stoodAt,
+            "file" => Win.FileWindow(process!.Id) != IntPtr.Zero,
             _ => how.Split('x') is [var width, var height]
                 && Win.Client(window).Size is var now && Math.Abs(now.Width - int.Parse(width) * scale) <= 1 && Math.Abs(now.Height - int.Parse(height) * scale) <= 1,
         };
@@ -245,14 +280,17 @@ sealed class Player(Run run, Stage stage, string evidenceTo, string harnessTo)
         var inside = new Rectangle(Point.Empty, Win.Client(window).Size);
         var (top, bottom) = ((int)(200 * scale), inside.Height - (int)(90 * scale));
         bool Clear() => spot.Y >= top && spot.Y < bottom;
-        // The title bar never rolls, and a menu closes when it is left.
-        if (Clear() || node.Type == "MenuItem" || (inside.Contains(spot) && spot.Y < 32 * scale)) return Inside();
+        // The title bar never rolls, and a menu closes when it is left. What
+        // begins above the window is part of a page that rolled under the bar.
+        if (Clear() || node.Type == "MenuItem" || (inside.Contains(spot) && node.Y >= 0 && spot.Y < 32 * scale)) return Inside();
         var over = OnScreen(new(Math.Clamp(spot.X, 4, inside.Width - 4), inside.Height / 2));
         Hand.Move(over);
         Still(atMost: 500);
         var (up, untouched) = (spot.Y < top, Pixels());
         // What does not move any further is in sight: at its list's end, or
-        // no part of one.
+        // no part of one. What is out of the window has to come: a field
+        // under the pointer first rolls its own text, then the page.
+        var still = 0;
         for (var rolls = 0; rolls < 60 && !Clear() && spot.Y < top == up; rolls++)
         {
             var notches = (up ? 1 : -1) * (rolls == 0 ? 1 : 2);
@@ -260,7 +298,12 @@ sealed class Player(Run run, Stage stage, string evidenceTo, string harnessTo)
             Thread.Sleep(120);
             var before = spot;
             spot = Spot(One(target), target);
-            if (spot != before) continue;
+            if (spot != before)
+            {
+                still = 0;
+                continue;
+            }
+            if (!inside.Contains(spot) && ++still < 12) continue;
             // It rolled what lies beside: back, as it was.
             if (rolls == 0 && Differ(untouched, Pixels())) Hand.Wheel(over, -notches);
             break;
@@ -520,10 +563,16 @@ sealed class Player(Run run, Stage stage, string evidenceTo, string harnessTo)
                 note = $"under the pointer: {under.Type} “{under.Name}”";
             return OnScreen(spot);
         }
-        if (step.Click is { } click) Hand.Click(At(click));
+        Point Off(Point at) => step.Away is { } away ? new(at.X + (int)(away[0] * scale), at.Y + (int)(away[1] * scale)) : at;
+        if (step.Click is { } click) Hand.Click(Off(At(click)));
         else if (step.DoubleClick is { } twice) Hand.Click(At(twice), times: 2);
         else if (step.RightClick is { } right) Hand.Click(At(right), right: true);
-        else if (step.Hover is { } hover) Hand.Move(At(hover));
+        else if (step.Hover is { } hover)
+        {
+            Hand.Move(Off(At(hover)));
+            // A tooltip comes half a second after the pointer, the highlight at once.
+            Thread.Sleep(800);
+        }
         else if (step.Drag is { } drag)
         {
             var from = At(drag.From);
@@ -538,16 +587,19 @@ sealed class Player(Run run, Stage stage, string evidenceTo, string harnessTo)
             Hand.Click(At(fill.Field));
             Thread.Sleep(100);
             Keys.Press("ctrl+a");
-            Hand.Type(stage.Fill(fill.Text));
+            if (stage.Fill(fill.Text) is { Length: > 0 } words) Hand.Type(words);
+            else Keys.Press("backspace");
         }
         else if (step.ChooseFile is { } file) Choose(stage.Fill(file).Replace('/', '\\'));
         else if (step.Resize is [var width, var height]) Resize(width, height);
         else if (step.Harness is { } command)
         {
-            if (process is not null) throw new Stop("bardo-e2e needs Bardo closed");
+            // What is done to the computer around it never opens Bardo's data.
+            if (process is not null && command[0] != "machine") throw new Stop("bardo-e2e needs Bardo closed");
             stage.Harness(command);
         }
         else if (step.Bardo == "open") Open();
+        else if (step.Bardo == "again") Again();
         else if (step.Bardo == "kill")
         {
             Seen();
@@ -569,6 +621,16 @@ sealed class Player(Run run, Stage stage, string evidenceTo, string harnessTo)
     /// Windows' own file window opens with the keyboard in the name's field.
     void Choose(string path)
     {
+        bool Gone(int within)
+        {
+            var clock = Stopwatch.StartNew();
+            while (clock.ElapsedMilliseconds < within)
+            {
+                if (Win.FileWindow(process!.Id) == IntPtr.Zero) return true;
+                Thread.Sleep(100);
+            }
+            return false;
+        }
         IntPtr Window(bool open)
         {
             var clock = Stopwatch.StartNew();
@@ -587,6 +649,9 @@ sealed class Player(Run run, Stage stage, string evidenceTo, string harnessTo)
         Hand.Type(path);
         Thread.Sleep(200);
         Keys.Press("enter");
+        // A folder typed whole may only be gone into: the next Enter takes
+        // the folder the window is in.
+        if (Directory.Exists(path) && !Gone(within: 2_000)) Keys.Press("enter");
         Window(open: false);
     }
 

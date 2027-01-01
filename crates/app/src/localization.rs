@@ -1318,7 +1318,7 @@ impl LocalizationHandler {
 fn not_usable(detail: &str) -> JobFailure {
     JobFailure::new(
         JobFailureKind::UnexpectedAnswer,
-        format!("Claude: the adaptation is not usable ({detail})"),
+        format!("the adaptation is not usable ({detail})"),
     )
 }
 
@@ -2524,6 +2524,7 @@ mod tests {
             // Run here, outside the queue: no job runs to note a call on.
             costs: crate::costs::CostBook {
                 in_flight: Arc::default(),
+                spent: Arc::default(),
                 ..app.cost_book.clone()
             },
         }

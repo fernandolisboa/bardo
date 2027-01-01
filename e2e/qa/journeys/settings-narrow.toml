@@ -1,0 +1,76 @@
+about = "Settings in the narrowest window, with the keyboard alone"
+seed = "showcase"
+window = { width = 640, height = 600 }
+prepare = [["save-keys"]]
+
+[[journey]]
+id = "settings-narrow-keys"
+about = "Opens Settings, a place and the list again without the mouse"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “Settings”"
+type = "Settings"
+until = [{ field = { name = "Search or go to…", role = "edit" }, is = "Settings" }, { shows = { name = "Settings", role = "text" } }]
+
+[[journey.step]]
+do = "Open Settings"
+press = "enter"
+until = [{ hides = { name = "Search or go to…", role = "edit" } }, { chosen = { name = "Keys and plans", role = "listitem" } }]
+evidence = [{ check = "Q906.02" }]
+
+[[journey.step]]
+do = "Mark the next place"
+press = "down"
+until = [{ chosen = { name = "Who does the work", role = "listitem" } }]
+evidence = [{ check = "Q906.02" }]
+
+[[journey.step]]
+do = "Mark the one after"
+press = "down"
+until = [{ chosen = { name = "Checks", pt = "Checagens", role = "listitem" } }]
+evidence = [{ check = "Q906.02" }]
+
+[[journey.step]]
+do = "Open it"
+press = "enter"
+until = [{ hides = { name = "Checks", pt = "Checagens", role = "listitem" } }, { shows = { name = "Reuse notice", role = "group" } }]
+evidence = [{ check = "Q906.02" }]
+
+[[journey.step]]
+do = "Go to the first thing it holds"
+press = "tab"
+only_the_picture = "the keyboard's ring moves"
+evidence = [{ check = "Q906.02" }]
+
+[[journey.step]]
+do = "And to the next"
+press = "tab"
+only_the_picture = "the keyboard's ring moves"
+evidence = [{ check = "Q906.02" }]
+
+[[journey.step]]
+do = "Go back to the list"
+press = "escape"
+until = [{ chosen = { name = "Checks", pt = "Checagens", role = "listitem" } }]
+evidence = [{ check = "Q906.02" }]
+
+[[journey.step]]
+do = "Open it again"
+press = "enter"
+until = [{ hides = { name = "Checks", pt = "Checagens", role = "listitem" } }]
+
+[[journey.step]]
+do = "Go to the button before its name"
+press = "tab"
+only_the_picture = "the keyboard's ring moves"
+
+[[journey.step]]
+do = "Press it"
+press = "enter"
+until = [{ chosen = { name = "Checks", pt = "Checagens", role = "listitem" } }]
+evidence = [{ check = "Q906.02" }]

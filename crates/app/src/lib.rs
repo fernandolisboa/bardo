@@ -1627,6 +1627,7 @@ impl Bardo {
             costs,
             themes: Arc::clone(&themes),
             in_flight: Arc::default(),
+            spent: Arc::default(),
             route: claude_route.clone(),
         };
         // What a switch to the key passes first (#549). Its book has a

@@ -1,0 +1,51 @@
+about = "Where a new project can be: a folder of the user's, and one too deep"
+seed = "showcase"
+window = { width = 1260, height = 780 }
+every_look = false
+
+[[journey]]
+id = "project-too-deep"
+about = "Makes a project in a folder nested too deep, and in one of the user's"
+
+[[journey.step]]
+do = "Make a deep folder"
+harness = ["machine", "write", "{work}/a folder inside a folder 0/a folder inside a folder 1/a folder inside a folder 2/a folder inside a folder 3/a folder inside a folder 4/a folder inside a folder 5/x.txt", "x"]
+
+[[journey.step]]
+do = "Open the project switcher"
+click = { name = "Switch project", role = "button" }
+until = [{ shows = { name = "New project…", role = "button" } }]
+
+[[journey.step]]
+do = "Ask for a new project"
+click = { name = "New project…", role = "button" }
+until = [{ shows = { name = "Name", role = "edit" } }]
+
+[[journey.step]]
+do = "Name it"
+fill = { field = { name = "Name", role = "edit" }, text = "Deep down" }
+until = [{ field = { name = "Name", role = "edit" }, is = "Deep down" }]
+
+[[journey.step]]
+do = "Ask for another place"
+click = { name = "Choose…", role = "button" }
+until = [{ window = "file" }]
+within = 20
+
+[[journey.step]]
+do = "Pick the folder"
+choose_file = "{work}/a folder inside a folder 0/a folder inside a folder 1/a folder inside a folder 2/a folder inside a folder 3/a folder inside a folder 4/a folder inside a folder 5"
+only_the_picture = "the form shows the place"
+within = 20
+
+[[journey.step]]
+do = "Create it"
+click = { name = "Create project", role = "button" }
+within = 30
+only_the_picture = "the refusal shows"
+evidence = [{ check = "S12.167" }]
+
+[[journey.step]]
+do = "Cancel"
+press = "escape"
+until = [{ hides = { name = "Create project", role = "button" } }, { query = "SELECT COUNT(*) FROM project WHERE name = 'Deep down'", is = "0" }]

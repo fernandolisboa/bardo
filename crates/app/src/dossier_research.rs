@@ -661,7 +661,7 @@ fn read_bible(answer: &str) -> Result<(Vec<BibleEntry>, usize), JobFailure> {
     let answer: BibleAnswer = serde_json::from_str(answer).map_err(|e| {
         JobFailure::new(
             JobFailureKind::UnexpectedAnswer,
-            format!("Claude: the story bible is not usable ({e})"),
+            format!("the story bible is not usable ({e})"),
         )
     })?;
     let filled = |text: String| {
@@ -720,7 +720,7 @@ fn read_plan(answer: &str) -> Result<Plan, JobFailure> {
     let answer: PlanAnswer = serde_json::from_str(answer).map_err(|e| {
         JobFailure::new(
             JobFailureKind::UnexpectedAnswer,
-            format!("Claude: the dossier's plan is not usable ({e})"),
+            format!("the dossier's plan is not usable ({e})"),
         )
     })?;
     Ok((
@@ -745,7 +745,7 @@ fn read_entries(answer: &str) -> Result<(Vec<WrittenEntry>, usize), JobFailure> 
     let answer: WritingAnswer = serde_json::from_str(answer).map_err(|e| {
         JobFailure::new(
             JobFailureKind::UnexpectedAnswer,
-            format!("Claude: the dossier's entries are not usable ({e})"),
+            format!("the dossier's entries are not usable ({e})"),
         )
     })?;
     let filled = |text: String| {

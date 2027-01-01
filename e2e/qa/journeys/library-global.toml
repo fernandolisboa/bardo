@@ -1,0 +1,85 @@
+about = "The global library: its tabs, who uses a narrator, its tour, and bringing an item into the project"
+seed = "showcase"
+window = { width = 1260, height = 780 }
+prepare = [["save-keys"]]
+
+[[journey]]
+id = "library-global"
+about = "Goes through the global library and asks to bring a narrator into the project"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “Global library”"
+type = "Global library"
+until = [{ field = { name = "Search or go to…", role = "edit" }, is = "Global library" }, { shows = { name = "Global library", pt = "Biblioteca global", nth = 1, role = "text" } }]
+not_in = ["pt-BR"]
+
+[[journey.step]]
+do = "Write “Biblioteca global”"
+type = "Biblioteca global"
+until = [{ field = { name = "Search or go to…", role = "edit" }, is = "Biblioteca global" }, { shows = { name = "Global library", pt = "Biblioteca global", nth = 1, role = "text" } }]
+only_in = ["pt-BR"]
+
+[[journey.step]]
+do = "Go to Global library"
+click = { name = "Global library", pt = "Biblioteca global", nth = 1, role = "text" }
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+evidence = [{ check = "S12.159" }, { check = "S12.581" }, { check = "S12.680", look = true }]
+
+[[journey.step]]
+do = "Open its World"
+click = { name = "World", nth = 2, role = "tabitem" }
+until = [{ chosen = { name = "World", nth = 2, role = "tabitem" } }]
+not_in = ["narrow", "pt-BR"]
+evidence = [{ check = "S12.159" }]
+
+[[journey.step]]
+do = "Open its Styles"
+click = { name = "Styles", nth = 2, role = "tabitem" }
+until = [{ chosen = { name = "Styles", nth = 2, role = "tabitem" } }]
+not_in = ["narrow", "pt-BR"]
+evidence = [{ check = "S12.159" }]
+
+[[journey.step]]
+do = "Open its Products"
+click = { name = "Products", nth = 2, role = "tabitem" }
+until = [{ chosen = { name = "Products", nth = 2, role = "tabitem" } }]
+not_in = ["narrow", "pt-BR"]
+evidence = [{ check = "S12.159" }]
+
+[[journey.step]]
+do = "Open its Templates"
+click = { name = "Templates", pt = "Templates", nth = 2, role = "tabitem" }
+until = [{ chosen = { name = "Templates", pt = "Templates", nth = 2, role = "tabitem" } }]
+not_in = ["narrow", "pt-BR"]
+evidence = [{ check = "S12.159" }]
+
+[[journey.step]]
+do = "Open its Narrators"
+click = { name = "Narrators", nth = 2, role = "tabitem" }
+until = [{ chosen = { name = "Narrators", nth = 2, role = "tabitem" } }]
+not_in = ["narrow", "pt-BR"]
+evidence = [{ check = "S12.159" }, { check = "S12.581" }]
+
+[[journey.step]]
+do = "Open the narrator's menu"
+click = { name = "Item actions", nth = 1, role = "button" }
+until = [{ shows = { name = "Bring into the project", role = "menuitem" } }]
+evidence = [
+    { check = "S12.583", expect = [{ shows = { name = "Open item file…", role = "menuitem" } }], look = true },
+]
+
+[[journey.step]]
+do = "Bring it into the project"
+click = { name = "Bring into the project", role = "menuitem" }
+until = [{ shows = { name = "Name in this project", role = "edit" } }]
+evidence = [{ check = "S12.583", look = true }]
+
+[[journey.step]]
+do = "Cancel"
+click = { name = "Cancel", role = "button" }
+until = [{ hides = { name = "Name in this project", role = "edit" } }]

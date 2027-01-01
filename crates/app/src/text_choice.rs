@@ -499,6 +499,16 @@ pub(crate) fn provider_name(provider: Provider) -> &'static str {
     }
 }
 
+/// Names who wrote an answer that did not read, before what was wrong.
+pub(crate) fn written_by(
+    provider: Provider,
+) -> impl Fn(bardo_domain::JobFailure) -> bardo_domain::JobFailure {
+    move |failure| bardo_domain::JobFailure {
+        detail: format!("{}: {}", provider_name(provider), failure.detail),
+        ..failure
+    }
+}
+
 /// Why a text or research choice was not changed.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, thiserror::Error)]
 pub enum AiChoiceError {

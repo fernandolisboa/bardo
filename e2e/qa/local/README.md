@@ -32,6 +32,7 @@ e2e/qa/local/play.sh --only search-by-keyboard --tree e2e/qa/journeys/search.tom
 
 - It says which step a journey stopped at and why, and which `expect` broke. Pictures, one per piece of evidence, and the stopped ones are in `/tmp/bardo-qa/shots/<file>-<look>/`. Look at them: a step that holds can still photograph the wrong thing.
 - `--tree` also writes what was in the tree at each journey's end (`<journey>-end.txt`). That is how to learn what a place calls its controls: a journey that only goes there, with `only_the_picture`.
+- `--steps` does the same after every step, with a picture.
 - Files in parallel: one screen each, `BARDO_QA_SCREEN=91 e2e/qa/local/play.sh …`. Four Bardos drawn by the processor are as many as four cores take.
 
 ## What it cannot tell
@@ -39,7 +40,8 @@ e2e/qa/local/play.sh --only search-by-keyboard --tree e2e/qa/journeys/search.tom
 | | Here |
 | --- | --- |
 | What a field holds (`field`) | not read; the run lists those conditions as *not checked here* |
-| `choose_file`, `places`, Windows' display scale | a step with one stops the journey |
+| `places`, Windows' display scale | a step with one stops the journey |
+| `choose_file` | answered in place of the desktop's file window, which is not shown: what the window lists or starts with is for Windows |
 | The title bar, drags of the window, the taskbar, Explorer, notifications | Windows' own: write them from the README of the journeys and prove them there |
 | Keys | in a file of the run (`BARDO_QA_SECRETS`, in this build only), not in Credential Manager |
 | Fonts, sharpness | other drawing than Windows': never judged here |

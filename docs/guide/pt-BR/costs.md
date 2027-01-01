@@ -74,7 +74,7 @@ Um passo pago que chamaria um modelo sem preço pergunta antes de começar e diz
 <a id="channels"></a>
 ## Gasto por canal
 
-**Por canal** mostra quanto os vídeos de cada canal custaram no mês, com uma barra comparada ao canal que mais gastou. Chamadas feitas sem canal, como a amostra de voz ou a aparência de um narrador, contam como **Canal desconhecido**.
+**Por canal** mostra quanto os vídeos de cada canal custaram no mês, com uma barra comparada ao canal que mais gastou. Chamadas feitas sem canal, como a amostra de voz ou a aparência de um narrador, contam como **Fora de canais**. **Canal desconhecido** é um que foi excluído e não deixou o nome.
 
 <a id="videos"></a>
 ## Os vídeos mais caros
