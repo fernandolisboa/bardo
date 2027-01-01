@@ -207,9 +207,17 @@ A user's way in is the screen, so the pass drives the installed window from outs
 
 The runner's screen starts at 1024 × 768 and 100%, and the spike (`docs/spikes/ui-automation.md`) set it to 1920 × 1080, the largest it takes. The showcase walk already works at 1000 × 700 and 640 × 600; checks that ask for 1260 or 1700 px run on the larger screen. The scale of the display changes there without signing out (`DisplayConfigSetDeviceInfo`), up to 175%: the scaling checks of M05 up to that become journeys, and the person keeps 200%, two monitors and one look at sharpness. M05 shrinks in `manual.toml` in the pull request that writes those journeys, not before.
 
-The **runner** (`crates/e2e/qa-runner`, a .NET 8 console app, built and run only by the QA workflow) reads a journey, finds elements in the UI Automation tree by role and name, and acts with real mouse and keyboard input (`SendInput`). GPUI's element id is not in the tree, and an automation id can be given only to elements Bardo draws itself, so names carry the journeys. Where a control is not in the tree, the QA build reports element bounds the way the showcase build reports a settled shot, and the runner clicks those coordinates: still real input, still the real hit-test. Reaching a place goes through the navigation or Ctrl+K, as a user would: `bardo:go/...` links work only inside Bardo. State the journey needs before it starts comes from `bardo-e2e` seeds, as the look and media jobs do today.
+The **runner** (`crates/e2e/qa-runner`, a .NET 8 console app, built and run only by the QA workflow) reads a journey, finds elements in the UI Automation tree by role and name, and acts with real mouse and keyboard input (`SendInput`). GPUI's element id is not in the tree, and an automation id can be given only to elements Bardo draws itself, so names carry the journeys. What has no name of its own (a trim handle, a crop frame) is a place on an element that has one. Reaching a place goes through the navigation or Ctrl+K, as a user would: `bardo:go/...` links work only inside Bardo. State the journey needs before it starts comes from `bardo-e2e` seeds, as the look and media jobs do today.
 
 The first ticket was a **spike** that settled this on `windows-latest`. Real input works under WARP and a thirty-step journey takes well under a minute, but on the eight busiest places the tree holds only a third of the visible controls with a name. The fix is in Bardo (roles and names on the kit's controls, ticket 2), which also serves screen reader users; the report lists what is missing.
+
+**As built (#532).**
+
+- `e2e/qa/journeys/README.md` is the format. `crates/e2e/src/journeys` reads it, translates names to pt-BR, turns the looks over with the pass and shares the runs among jobs of at most 40 minutes (`bardo-e2e journeys plan`); `crates/e2e/qa-runner` plays one job's share; `bardo-e2e journeys report` makes the run's summary and `verdicts.json`.
+- A step names the result it waits for. The runner stops when all of it already held before the step, when a name fits two elements, and when nothing changed on screen where only the picture can tell. `e2e/qa/runner/` proves it on every pull request that touches the runner: journeys in every look, the whole app on recordings alone (keys, an image, a clip, a question, a render), and journeys that must stop, break a check or ask for what nobody recorded.
+- `qa.yml` runs on pushes to `qa/**` (`qa/pass-N` is pass N), by hand, and on pull requests that change the runner, the recordings or the journeys, where it plays the runner's proof and the changed journeys only. The QA build is cached by its sources, so a change to a journey alone builds no Bardo.
+- `bardo.exe` and `bardo-e2e.exe` are behind a firewall rule, proved in each job by a blocked copy of `curl`.
+- The bounds the QA build was to report for controls outside the tree were not needed: since #529 every control has a name, and `at` reaches a part of one.
 
 ### Computer use beside the driver
 
@@ -221,21 +229,21 @@ A computer-use agent (a model that looks at screenshots and answers with mouse a
 | Same journey, same result | Yes | No: an agent may take another path or stop elsewhere |
 | Runs on every pull request after the pass | Yes | No: the cost repeats on each run |
 | Runner time | Minutes per session | About 12 hours, in shards (about 9,000 steps of a few seconds) |
-| Depends on the accessibility tree | Yes (fallback: bounds the QA build reports) | No |
+| Depends on the accessibility tree | Yes | No |
 
 The estimate assumes about 1,250 checks with an app side, about six actions each plus a fifth more for retries, and per step a 1024 × 768 screenshot (about 1,050 input tokens), the toolset (about 4,500 tokens, cached), the last three screenshots and the journey's brief, at the providers' list prices on 2026-12-15 (Claude Sonnet 5.5 and GPT-6.2 Sol US$ 2 / 10 per million tokens, Claude Opus 5.5 US$ 4 / 20). Running two providers on every check doubles it.
 
 So computer use has three jobs beside the driver:
 
 1. **Pilot in the spike (ticket 1).** The same three journeys and ten planted defects are run by Claude's computer use and by OpenAI's, at about US$ 5–10 in all. The spike reports, per provider, steps that reached their goal, defects noticed, time and cost; the better one becomes the pass's computer-use provider. Public benchmarks (OSWorld-Verified) put the two within a few points of each other and their sources disagree, so the choice is measured on Bardo, not read from a table.
-2. **Fallback where the tree is thin.** A place the spike finds unreachable through UI Automation, and that the QA build's bounds do not cover, is driven by the chosen agent; its steps are recorded and kept as evidence like any journey's.
+2. **Fallback where the tree is thin.** A place the spike finds unreachable through UI Automation is driven by the chosen agent; its steps are recorded and kept as evidence like any journey's.
 3. **The exploratory agent** (below), after the first pass.
 
 Claude's computer use can draw on the monthly API credits a Claude Max or Ultra plan includes, through the linked Console organization's key in the `qa-capture` environment; OpenAI's is paid from OpenAI credits.
 
 ### Journeys
 
-A **journey** is a TOML file of steps: go to a place, act (click, type, press, drag, pick), wait for a state, and **record evidence for a check** (`evidence = "S12.682"`). Journeys are grouped by session and place, start from a seed, and run in a fixed order inside one job so a later journey can use what an earlier one made, the way the manual sessions did.
+A **journey** is a TOML file of steps: go to a place, act (click, type, press, drag, pick), wait for a state, and **record evidence for a check** (`evidence = [{ check = "S12.682" }]`). Journeys are grouped by session and place, start from a seed, and run in a fixed order inside one job so a later journey can use what an earlier one made, the way the manual sessions did.
 
 - Agents write the journeys from the catalog. Each journey ticket first reads the checks it covers against `main` (the audit's *valid* means only that nothing known contradicts it), rewrites what changed, and confirms each check's route.
 - A journey asserts what a machine can read (a file exists, a state field, a control's name and enabled state) and records evidence for what a person would look at. Assertions give the **harness verdict**; reviewers never see it.
@@ -355,7 +363,7 @@ What is kept, and where:
 | Evidence | Kept | Where |
 | --- | --- | --- |
 | Every pack of a run, under a neutral name (no harness verdict in names or folders) | 14 days | Workflow artifact, retention 14 days |
-| Packs of failed or disputed checks, after the review | 90 days | Re-uploaded by a small job the coordinator starts with the verdict file; linked from the bug issue |
+| Packs of failed or disputed checks, after the review | 90 days | Re-uploaded by a small job the coordinator starts with the run and the checks (`qa-keep.yml`); linked from the bug issue |
 | Every video Bardo itself renders or exports during the pass (stand-in media), and the golden video | 90 days | Workflow artifact `bardo-videos`, apart from the evidence; the golden video is also handed to the project's owner |
 | Whole-journey videos | Until the review ends | Inside the 14-day artifact; the coordinator deletes the run's artifact once the failures are re-uploaded |
 | Verdict table (check, verdicts, reviewers' one-line reasons, links) | For good | A comment on the tracking issue and `docs/qa/pass-YYYY-MM.md` |

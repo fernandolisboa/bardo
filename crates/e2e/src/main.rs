@@ -29,6 +29,8 @@ use serde_json::{Value, json};
 mod cassettes;
 #[cfg(test)]
 mod catalog;
+mod journeys;
+mod look_at;
 mod manual;
 mod media;
 mod motion_guide;
@@ -43,7 +45,9 @@ const USAGE: &str = "usage: bardo-e2e <state | save-keys | save-app-credentials 
                      | render <networks|all> [cancel-second] | wait-jobs \
                      | media-fixtures <folder> | import-media <file>... | export <networks|all> [title] \
                      | motion-guide-cpp | manual \
-                     | cassettes <list | pack <out> <id>[:plays]... | check <folder>>>";
+                     | cassettes <list | pack <out> <id>[:plays]... | check <folder>> \
+                     | journeys <plan <out.json> <pass> <folder>... | report <folder>> \
+                     | look <theme> <style> <language> <size> | query <sql> | held>";
 
 /// The channel and account names `seed-channel` makes, which a diagnostic
 /// export must never show.
@@ -79,6 +83,23 @@ fn main() -> anyhow::Result<()> {
     if command == "cassettes" {
         return cassettes::run(&args[1..]);
     }
+    // The QA runner's plan and its report: no Bardo opens.
+    if command == "journeys" {
+        return journeys::run(&args[1..]);
+    }
+    // Reads the database beside an open Bardo.
+    let read = match (command.as_str(), &args[1..]) {
+        ("query", [sql]) => Some(look_at::query(
+            &bardo_storage::default_database_path()?,
+            sql,
+        )?),
+        ("held", []) => Some(look_at::held(&bardo_storage::default_database_path()?)?),
+        _ => None,
+    };
+    if let Some(out) = read {
+        println!("{}", serde_json::to_string_pretty(&out)?);
+        return Ok(());
+    }
     // Runs the installed C++ motion-guide engine only: no Bardo opens.
     if let ("motion-guide-cpp", []) = (command.as_str(), &args[1..]) {
         let out = motion_guide::motion_guide_cpp()?;
@@ -99,6 +120,9 @@ fn main() -> anyhow::Result<()> {
         ("backup", [zip, media]) if media == "media" => backup(&bardo, zip, true)?,
         ("restore", [zip]) => restore(&bardo, zip)?,
         ("seed-showcase", []) => seed::seed_showcase(&mut bardo, &DataPaths::local_default()?)?,
+        ("look", [theme, style, language, size]) => {
+            look_at::look(&mut bardo, [theme, style, language, size])?
+        }
         ("proxies", []) => media::proxies(&bardo)?,
         ("edit-cut", []) => media::edit_cut(&bardo)?,
         ("cut-state", []) => media::cut_state(&bardo)?,

@@ -99,7 +99,7 @@ pub fn about(held: Div, id: impl Into<ElementId>, name: impl Into<SharedString>)
 /// `words` as a text that is in the tree by itself, for what the library
 /// gives a role and no name (a row of the search, of a menu).
 pub fn row_name(words: Div, text: SharedString) -> Stateful<Div> {
-    words.id(text.clone()).role(Role::Label).aria_label(text)
+    words.id(text.clone()).role(Role::Label).aria_value(text)
 }
 
 /// Choices drawn in `well`, which are one thing under the label over them.

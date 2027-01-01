@@ -1,0 +1,45 @@
+about = "The runner's own proof: a journey in every look"
+seed = "showcase"
+
+[[journey]]
+id = "runner-search"
+about = "Opens the search with the keyboard, closes it, and does it again after a restart"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+evidence = [{ check = "R.01", look = true, video = true, expect = [{ shows = { name = "World", role = "text" } }] }]
+
+[[journey.step]]
+do = "Look for a place"
+type = "Templates"
+until = [{ hides = { name = "World", role = "text" } }]
+not_in = ["pt-BR"]
+
+[[journey.step]]
+do = "Empty the field"
+press = "escape"
+until = [{ field = { name = "Search or go to…", role = "edit" }, is = "" }]
+not_in = ["pt-BR"]
+
+[[journey.step]]
+do = "Close it"
+press = "escape"
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Open Videos"
+click = { name = "Videos", role = "tabitem" }
+until = [{ chosen = { name = "Videos", role = "tabitem" } }]
+evidence = [{ check = "R.02", look = true, video = true, since = 1, expect = [{ shows = { name = "New video", role = "button" } }] }]
+
+[[journey.step]]
+do = "Close Bardo"
+bardo = "close"
+
+[[journey.step]]
+do = "Open it again"
+bardo = "open"
+until = [{ shows = { name = "Settings", role = "tabitem" } }]
+evidence = [{ check = "R.03" }]

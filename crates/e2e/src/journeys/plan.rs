@@ -1,0 +1,298 @@
+//! Which looks each file of journeys runs in, and which job runs it.
+
+use anyhow::{Context as _, ensure};
+use bardo_domain::{InterfaceSize, ThemeFamily, ThemeMode, UiLanguage, UiStyle, UiTheme};
+use serde::Serialize;
+
+use super::format::{Evidence, File, Journey, Seed, Step, Window};
+use super::names::Names;
+
+/// A job's share, in minutes of journeys. With the install and the builds'
+/// download it stays well under an hour.
+pub const SHARD_MINUTES: u32 = 40;
+/// GitHub's limit on a matrix.
+const SHARDS_AT_MOST: usize = 256;
+
+#[derive(Debug, Serialize)]
+pub struct Plan {
+    pub pass: usize,
+    pub shards: Vec<Shard>,
+}
+
+#[derive(Debug, Serialize)]
+pub struct Shard {
+    pub name: String,
+    pub runs: Vec<Run>,
+}
+
+/// A file of journeys in one look, from its seed to its last step.
+#[derive(Debug, Clone, Serialize)]
+pub struct Run {
+    pub name: String,
+    pub about: String,
+    pub look: Look,
+    pub window: Window,
+    pub seed: Seed,
+    pub prepare: Vec<Vec<String>>,
+    pub cassettes: Vec<String>,
+    pub leave_offers: bool,
+    /// The button that puts the tour's offer away, in the run's language.
+    pub not_now: String,
+    pub must_go_wrong: Option<String>,
+    pub minutes: u32,
+    pub journeys: Vec<Journey>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+pub struct Look {
+    /// A neutral name for folders: `paper-bancada`, `slate-palco-pt-BR`.
+    pub name: String,
+    pub theme: &'static str,
+    pub style: &'static str,
+    pub language: &'static str,
+    pub interface: &'static str,
+    #[serde(skip)]
+    facets: Vec<&'static str>,
+}
+
+/// What a look is about, beside its colors.
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum About {
+    Colors,
+    Portuguese,
+    Interface(InterfaceSize),
+    Narrow,
+}
+
+/// One theme of each kind; which one moves on at each pass.
+fn themes(pass: usize) -> [(UiTheme, &'static str); 4] {
+    let of = |family: ThemeFamily, mode: Option<ThemeMode>| {
+        let all: Vec<UiTheme> = UiTheme::ALL
+            .into_iter()
+            .filter(|theme| theme.family() == family && mode.is_none_or(|m| theme.mode() == m))
+            .collect();
+        all[pass % all.len()]
+    };
+    [
+        (of(ThemeFamily::Base, Some(ThemeMode::Light)), "light"),
+        (of(ThemeFamily::Base, Some(ThemeMode::Dark)), "dark"),
+        (of(ThemeFamily::Terminal, None), "terminal"),
+        (of(ThemeFamily::HighContrast, None), "contrast"),
+    ]
+}
+
+/// The `n`th look of a pass: the four kinds of theme in turn, the interface
+/// styles turned over them, so that the pairs move on with the pass.
+fn look(pass: usize, n: usize, about: About) -> Look {
+    let (theme, kind) = themes(pass)[n % 4];
+    let style = UiStyle::ALL[(n + pass) % UiStyle::ALL.len()];
+    let language = match about {
+        About::Portuguese => UiLanguage::PtBr,
+        _ => UiLanguage::EnUs,
+    };
+    let interface = match about {
+        About::Interface(size) => size,
+        _ => InterfaceSize::default(),
+    };
+    let mut name = format!("{}-{}", theme.code(), style.code());
+    match about {
+        About::Colors => {}
+        About::Portuguese => name.push_str("-pt-BR"),
+        About::Interface(size) => name.push_str(&format!("-{}", size.code())),
+        About::Narrow => name.push_str("-narrow"),
+    }
+    let mut facets = vec![kind, style.code(), language.tag()];
+    if about == About::Narrow {
+        facets.push("narrow");
+    }
+    Look {
+        name,
+        theme: theme.code(),
+        style: style.code(),
+        language: language.tag(),
+        interface: interface.code(),
+        facets,
+    }
+}
+
+impl Look {
+    fn takes(&self, step: &Step) -> bool {
+        let has = |facet: &String| self.facets.contains(&facet.as_str());
+        (step.only_in.is_empty() || step.only_in.iter().any(has)) && !step.not_in.iter().any(has)
+    }
+}
+
+pub fn plan(files: &[File], pass: usize, names: &Names) -> anyhow::Result<Plan> {
+    let mut runs = Vec::new();
+    for (at, file) in files.iter().enumerate() {
+        let first = runs.len();
+        if file.every_look {
+            for n in 0..4 {
+                runs.push(run(file, look(pass, n, About::Colors), names, |_| true)?);
+            }
+        } else {
+            runs.push(run(file, look(pass, at, About::Colors), names, |_| true)?);
+        }
+        let looks = |journey: &Journey| {
+            let mut evidence = journey.step.iter().flat_map(|step| &step.evidence);
+            evidence.any(|one| one.look)
+        };
+        if file.journey.iter().any(looks) {
+            for (n, about) in [
+                About::Portuguese,
+                About::Interface(InterfaceSize::Smaller),
+                About::Interface(InterfaceSize::Largest),
+                About::Narrow,
+            ]
+            .into_iter()
+            .enumerate()
+            {
+                // Their own pairs of theme and style, not the first four's.
+                let look = look(pass + 1, at + n, about);
+                runs.push(run(file, look, names, |evidence| evidence.look)?);
+            }
+        }
+        for journey in &file.journey {
+            nothing_is_lost(file, journey, &runs[first..])
+                .with_context(|| format!("{}, {}, pass {pass}", file.name, journey.id))?;
+        }
+    }
+    let shards = share(runs);
+    ensure!(
+        shards.len() <= SHARDS_AT_MOST,
+        "{} jobs, and a workflow takes {SHARDS_AT_MOST}",
+        shards.len()
+    );
+    Ok(Plan { pass, shards })
+}
+
+/// Evidence kept to looks this pass does not have would go missing with no
+/// word, and a misspelt name would be hidden for ever.
+fn nothing_is_lost(file: &File, journey: &Journey, runs: &[Run]) -> anyhow::Result<()> {
+    let expected = |step: &Step| step.evidence.clone();
+    for evidence in journey.step.iter().flat_map(expected) {
+        let taken = |run: &Run| {
+            let mut journeys = run.journeys.iter().filter(|one| one.id == journey.id);
+            journeys.any(|one| {
+                let mut all = one.step.iter().flat_map(|step| &step.evidence);
+                all.any(|one| one.check == evidence.check)
+            })
+        };
+        ensure!(
+            runs.iter().any(taken),
+            "no run takes the evidence of {}",
+            evidence.check
+        );
+        for hidden in evidence.expect.iter().filter_map(|one| one.hides.as_ref()) {
+            ensure!(
+                journey.shows(hidden),
+                "{}: a check expects {hidden:?} hidden, and no step acts on it or waits for it: \
+                 one that was never there says nothing",
+                evidence.check
+            );
+        }
+    }
+    for run in runs {
+        let mut journeys = run.journeys.iter().filter(|one| one.id == journey.id);
+        ensure!(
+            journeys.all(|one| !one.step.is_empty()),
+            "no step is taken in {}{}",
+            run.look.name,
+            if file.every_look {
+                ""
+            } else {
+                ", its only look"
+            }
+        );
+    }
+    Ok(())
+}
+
+/// `file` in one look: its steps for that look, its names in that look's
+/// language, and the evidence `kept`.
+fn run(
+    file: &File,
+    mut look: Look,
+    names: &Names,
+    kept: impl Fn(&Evidence) -> bool,
+) -> anyhow::Result<Run> {
+    let mut journeys = file.journey.clone();
+    for journey in &mut journeys {
+        journey.step.retain(|step| look.takes(step));
+        for step in &mut journey.step {
+            step.evidence.retain(&kept);
+            if look.language == UiLanguage::PtBr.tag() {
+                let at = format!("{}, {}, {}", file.name, journey.id, step.what);
+                for target in step.targets_mut() {
+                    names.in_portuguese(target).with_context(|| at.clone())?;
+                }
+            }
+        }
+    }
+    // It chooses its look itself.
+    if file.seed == Seed::FirstStart {
+        look.name = "first-start".to_owned();
+    }
+    let mut window = file.window.clone();
+    if look.facets.contains(&"narrow") {
+        (window.width, window.height) = (640, 600);
+    }
+    let steps: usize = journeys.iter().map(|journey| journey.step.len()).sum();
+    let mut cassettes = file.cassettes.clone();
+    // An installed Bardo asks for a newer one when it opens.
+    if !cassettes.iter().any(|id| id.starts_with("bardo-release")) {
+        cassettes.push("bardo-release-none".to_owned());
+    }
+    let not_now = "Not now";
+    let not_now = match look.language == UiLanguage::PtBr.tag() {
+        true => names.of_text(not_now)?,
+        false => not_now.to_owned(),
+    };
+    Ok(Run {
+        name: format!("{}-{}", file.name, look.name),
+        about: file.about.clone(),
+        look,
+        window,
+        seed: file.seed,
+        prepare: file.prepare.clone(),
+        cassettes,
+        leave_offers: file.leave_offers,
+        not_now,
+        must_go_wrong: file.must_go_wrong.clone(),
+        // About 1 s a step (`docs/spikes/ui-automation.md`), 5 s to open
+        // Bardo for each journey and a minute to seed.
+        minutes: file
+            .minutes
+            .unwrap_or_else(|| (60 + steps + 5 * journeys.len()).div_ceil(60) as u32),
+        journeys,
+    })
+}
+
+/// Fills jobs in order, so a file's looks stay together.
+fn share(runs: Vec<Run>) -> Vec<Shard> {
+    let mut shards: Vec<Shard> = Vec::new();
+    let mut minutes = u32::MAX;
+    for run in runs {
+        minutes = minutes.saturating_add(run.minutes);
+        if minutes > SHARD_MINUTES {
+            minutes = run.minutes;
+            shards.push(Shard {
+                name: format!("{:02}", shards.len() + 1),
+                runs: Vec::new(),
+            });
+        }
+        if let Some(shard) = shards.last_mut() {
+            shard.runs.push(run);
+        }
+    }
+    shards
+}
+
+impl Plan {
+    pub fn shard_names(&self) -> Vec<&str> {
+        self.shards
+            .iter()
+            .map(|shard| shard.name.as_str())
+            .collect()
+    }
+}

@@ -15,6 +15,8 @@ bardo-media.workspace = true
 # Packs and checks the recorded answers of a QA run (`cassettes`).
 bardo-replay.workspace = true
 bardo-storage.workspace = true
+# Reads Bardo's database beside an open Bardo (`query`).
+rusqlite.workspace = true
 serde.workspace = true
 serde_json.workspace = true
 # Reads `e2e/qa/*.toml` (`manual`, and the tests that guard them).
