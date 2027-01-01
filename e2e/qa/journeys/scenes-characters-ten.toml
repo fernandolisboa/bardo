@@ -87,6 +87,7 @@ do = "Let it finish"
 within = 180
 click = { starts = "1 · I was", pt = "1 · I was", role = "listitem" }
 until = [
+    { chosen = { starts = "1 · I was", pt = "1 · I was", role = "listitem" } },
     { query = "SELECT COUNT(*) FROM job WHERE state IN ('queued', 'running')", is = "0" },
     { query = "SELECT COUNT(*)  FROM scene s JOIN scene_plan p ON p.id = s.plan_id JOIN video_project v ON v.id = p.project_id WHERE v.title LIKE 'The cosmonaut%' AND s.composed_file IS NOT NULL", is = "10" },
 ]
