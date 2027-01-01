@@ -1,0 +1,204 @@
+about = "A narrator and a character saved each to a file of its own, and opened from it in another project"
+seed = "showcase"
+window = { width = 1260, height = 780 }
+every_look = false
+
+[[journey]]
+id = "narrator-item"
+about = "Saves a narrator to an item file and brings it into another project"
+
+[[journey.step]]
+do = "Open Narrators"
+click = { name = "Narrators", role = "tabitem", nth = 1 }
+until = [{ shows = { name = "New narrator", role = "button" } }]
+
+[[journey.step]]
+do = "Open its menu"
+click = { name = "Item actions", role = "button" }
+until = [{ shows = { name = "Save to file…", role = "menuitem" } }]
+evidence = [{ check = "S12.725" }]
+
+[[journey.step]]
+do = "Close it"
+press = "escape"
+until = [{ hides = { name = "Save to file…", role = "menuitem" } }]
+
+[[journey.step]]
+do = "Open its menu"
+click = { name = "Item actions", role = "button" }
+until = [{ shows = { name = "Save to file…", role = "menuitem" } }]
+
+[[journey.step]]
+do = "Choose Save to file…"
+click = { name = "Save to file…", role = "menuitem" }
+until = [{ hides = { name = "Save to file…", role = "menuitem" } }]
+evidence = [{ check = "S12.725", screen = true }]
+
+[[journey.step]]
+do = "Say where it goes"
+only_the_picture = "a line says where it went"
+choose_file = "{work}/archivist.bardo-item"
+evidence = [
+    { check = "S12.725", expect = [{ file = "{work}/archivist.bardo-item", holds = "\"bardo-item\"" }], files = ["{work}/archivist.bardo-item"] },
+]
+
+[[journey.step]]
+do = "Open the project switcher"
+click = { name = "Switch project", role = "button" }
+until = [{ shows = { name = "New project…", role = "button" } }]
+
+[[journey.step]]
+do = "Choose Kitchen Lab"
+click = { name = "Kitchen Lab", role = "radiobutton" }
+until = [{ hides = { name = "New project…", role = "button" } }]
+
+[[journey.step]]
+do = "Open its menu"
+click = { name = "Item actions", role = "button" }
+until = [{ shows = { name = "Open item file…", role = "menuitem" } }]
+
+[[journey.step]]
+do = "Choose Open item file…"
+click = { name = "Open item file…", role = "menuitem" }
+until = [{ hides = { name = "Open item file…", role = "menuitem" } }]
+evidence = [{ check = "S12.725", screen = true }]
+
+[[journey.step]]
+do = "Choose the file"
+only_the_picture = "the form says what it brings"
+choose_file = "{work}/archivist.bardo-item"
+evidence = [{ check = "S12.725" }]
+
+[[journey.step]]
+do = "Open the menu of the one it brought"
+click = { name = "Item actions", role = "button" }
+until = [{ shows = { name = "Make global", role = "menuitem" } }]
+evidence = [{ check = "S12.725" }]
+
+[[journey.step]]
+do = "Close it"
+press = "escape"
+until = [{ hides = { name = "Make global", role = "menuitem" } }]
+
+[[journey.step]]
+do = "Open its menu"
+click = { name = "Item actions", role = "button" }
+until = [{ shows = { name = "Export to another project", role = "menuitem" } }]
+
+[[journey.step]]
+do = "Choose Export to another project"
+click = { name = "Export to another project", role = "menuitem" }
+until = [{ shows = { name = "Name of the copy", role = "edit" } }]
+evidence = [{ check = "S12.725" }]
+
+[[journey.step]]
+do = "Close it"
+click = { name = "Cancel", role = "button" }
+until = [{ hides = { name = "Name of the copy", role = "edit" } }]
+
+[[journey.step]]
+do = "Open its menu"
+click = { name = "Item actions", role = "button" }
+until = [{ shows = { name = "Make global", role = "menuitem" } }]
+
+[[journey.step]]
+do = "Choose Make global"
+click = { name = "Make global", role = "menuitem" }
+until = [{ shows = { name = "Name in the global library", role = "edit" } }]
+evidence = [{ check = "S12.725" }]
+
+[[journey.step]]
+do = "Close it"
+click = { name = "Cancel", role = "button" }
+until = [{ hides = { name = "Name in the global library", role = "edit" } }]
+
+[[journey.step]]
+do = "Open its menu"
+click = { name = "Item actions", role = "button" }
+until = [{ shows = { name = "Duplicate", role = "menuitem" } }]
+
+[[journey.step]]
+do = "Choose Duplicate"
+click = { name = "Duplicate", role = "menuitem" }
+until = [{ shows = { name = "Archivist (copy)", role = "listitem" } }]
+evidence = [{ check = "S12.725" }]
+
+[[journey.step]]
+do = "Open its menu"
+click = { name = "Item actions", role = "button" }
+until = [{ shows = { name = "Import from another project", role = "menuitem" } }]
+
+[[journey.step]]
+do = "Choose Import from another project"
+only_the_picture = "the box lists what is shared"
+click = { name = "Import from another project", role = "menuitem" }
+evidence = [{ check = "S12.725" }]
+
+[[journey]]
+id = "character-item"
+about = "Saves a character with a sheet to an item file and brings it into another project"
+
+[[journey.step]]
+do = "Open the project switcher"
+click = { name = "Switch project", role = "button" }
+until = [{ shows = { name = "New project…", role = "button" } }]
+
+[[journey.step]]
+do = "Choose Archives"
+click = { name = "Archives", role = "radiobutton" }
+until = [{ hides = { name = "New project…", role = "button" } }]
+
+[[journey.step]]
+do = "Open World"
+click = { name = "World", role = "tabitem", nth = 1 }
+until = [{ shows = { name = "Captain Vega", role = "listitem" } }]
+
+[[journey.step]]
+do = "Open its menu"
+click = { name = "Item actions", role = "button" }
+until = [{ shows = { name = "Save to file…", role = "menuitem" } }]
+
+[[journey.step]]
+do = "Choose Save to file…"
+click = { name = "Save to file…", role = "menuitem" }
+until = [{ hides = { name = "Save to file…", role = "menuitem" } }]
+
+[[journey.step]]
+do = "Say where it goes"
+only_the_picture = "a line says where it went"
+choose_file = "{work}/vega.bardo-item"
+evidence = [
+    { check = "Q824.07", expect = [{ file = "{work}/vega.bardo-item", holds = "\"bardo-item\"" }], files = ["{work}/vega.bardo-item"] },
+]
+
+[[journey.step]]
+do = "Open the project switcher"
+click = { name = "Switch project", role = "button" }
+until = [{ shows = { name = "New project…", role = "button" } }]
+
+[[journey.step]]
+do = "Choose Kitchen Lab"
+click = { name = "Kitchen Lab", role = "radiobutton" }
+until = [{ hides = { name = "New project…", role = "button" } }]
+
+[[journey.step]]
+do = "Open its menu"
+click = { name = "Item actions", role = "button" }
+until = [{ shows = { name = "Open item file…", role = "menuitem" } }]
+
+[[journey.step]]
+do = "Choose Open item file…"
+click = { name = "Open item file…", role = "menuitem" }
+until = [{ hides = { name = "Open item file…", role = "menuitem" } }]
+
+[[journey.step]]
+do = "Choose the file"
+only_the_picture = "the form says what it brings"
+choose_file = "{work}/vega.bardo-item"
+evidence = [{ check = "Q824.07" }]
+
+[[journey.step]]
+do = "See that it has no sheet"
+only_the_picture = "the page is rolled there"
+wheel = { over = { name = "Name", role = "edit" }, notches = -40 }
+evidence = [{ check = "Q824.07" }]

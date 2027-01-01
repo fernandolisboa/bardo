@@ -141,32 +141,31 @@ fill = { field = { name = "Name", role = "edit" }, text = "Narradora da noite" }
 until = [{ field = { name = "Name", role = "edit" }, is = "Narradora da noite" }]
 
 [[journey.step]]
+do = "Leave the name"
+only_the_picture = "the ring is on the menu of the item"
+press = "shift+tab"
+
+[[journey.step]]
 do = "Go back to the list"
 only_the_picture = "the ring is on the list"
 press = "shift+tab"
 evidence = [{ check = "Q988.03" }]
 
 [[journey.step]]
-do = "Go down the list"
-only_the_picture = "the ring moves"
+do = "Go down, from the last of the list"
+nothing_happens = "the last one stays open, with what was typed"
 press = "down"
 evidence = [{ check = "Q988.03" }]
 
 [[journey.step]]
 do = "Go to its end"
-only_the_picture = "the ring moves"
+nothing_happens = "the last one stays open, with what was typed"
 press = "end"
 evidence = [{ check = "Q988.03", expect = [{ field = { name = "Name", role = "edit" }, is = "Narradora da noite" }] }]
 
 [[journey.step]]
-do = "Go to its start"
-only_the_picture = "the ring moves"
-press = "home"
-evidence = [{ check = "Q988.03" }]
-
-[[journey.step]]
-do = "Open the one with the ring"
-press = "enter"
+do = "Go up, to another one"
+press = "up"
 until = [{ shows = { name = "Save and open", role = "button" } }]
 evidence = [{ check = "Q988.07" }]
 

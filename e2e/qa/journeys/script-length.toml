@@ -189,7 +189,7 @@ until = [{ hides = { name = "Length", role = "combobox" } }]
 evidence = [{ check = "Q853.01" }]
 
 [[journey]]
-id = "ad"
+id = "ad-length-line"
 about = "Opens an ad, which aims two seconds under its length"
 
 [[journey.step]]

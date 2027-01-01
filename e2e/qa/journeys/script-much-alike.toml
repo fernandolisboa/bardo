@@ -6,7 +6,7 @@ cassettes = ["run-posts:1", "jev-answers:9"]
 every_look = false
 
 [[journey]]
-id = "changed"
+id = "much-alike-changed"
 about = "Gives the video another title, first sentence and look"
 
 [[journey.step]]

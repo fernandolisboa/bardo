@@ -663,6 +663,24 @@ as versões anteriores estão só no `CHANGELOG.md`.
   ou ir para lista as ideias que você ainda não aprovou nem descartou, e
   escolher uma abre Ideias no cartão dela. Antes, o título não achava nada
   e o Enter abria a ajuda.
+- **Uma versão em outro idioma mantém as imagens e o som do original**
+  (#1038): eles eram copiados para uma pasta que o vídeo novo não usa, e as
+  cenas, os clipes e a música apareciam como perdidos. As versões já feitas
+  são consertadas na próxima vez que o Bardo abrir.
+- **A conferência de uma narração longa não volta mais a 0%** (#1038): o
+  progresso recomeçava cada vez que o som da parte seguinte era preparado.
+- **A lista de vozes carrega depois que uma chave é salva** (#1038): com a
+  lista aberta enquanto uma chave da ElevenLabs ou do Gemini era adicionada
+  ou removida, ela esperava para sempre.
+- **A roda do mouse move uma coisa por vez** (#1038): sobre uma lista dentro
+  de uma página, um giro da roda movia a lista e a página juntas.
+- **A prévia de uma cena composta acompanha o personagem** (#1038): uma pose
+  mantida ou gráficos mudados em outro lugar deixavam o desenho antigo na
+  tela até a cena ser editada.
+- **Uma imagem que o Mundo recusa diz o tamanho dela** (#1038): a mensagem
+  tinha um buraco no lugar da largura e da altura, que em Produtos aparecem.
+- **Valores pequenos aparecem como "menos de US$ 0,01"** (#1038), e não mais
+  como "até menos de US$ 0,01".
 - **Custos diz quando um gasto não foi de um canal** (#1059): um estilo
   aprendido, um produto ou a aparência de um narrador apareciam como canal
   desconhecido. A contagem de notas embaixo de uma cena também aparece

@@ -106,7 +106,7 @@ press = "tab"
 evidence = [{ check = "Q937.02" }]
 
 [[journey]]
-id = "ask"
+id = "strip-under-ask"
 about = "Opens Ask Bardo over the end of the strip"
 
 [[journey.step]]

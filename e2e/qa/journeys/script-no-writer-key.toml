@@ -6,7 +6,7 @@ cassettes = ["claude-ad-script:1", "claude-claims-check:1", "run-posts:1", "jev-
 every_look = false
 
 [[journey]]
-id = "no-key"
+id = "no-writer-key"
 about = "Has an ad and post texts written, takes the key out and asks for each check"
 
 [[journey.step]]

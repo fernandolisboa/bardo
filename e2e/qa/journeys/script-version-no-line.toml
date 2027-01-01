@@ -14,7 +14,7 @@ cassettes = [
 every_look = false
 
 [[journey]]
-id = "version-line"
+id = "version-no-line"
 about = "Has a video with a line over its first seconds adapted, narrated and its scenes placed"
 
 [[journey.step]]

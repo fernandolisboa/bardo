@@ -36,7 +36,7 @@ const SAME_OPENING: &str =
 #[derive(Deserialize)]
 struct Read {
     text: String,
-    letters: Vec<(String, f64, f64)>,
+    letters: Vec<Said>,
 }
 
 /// An ElevenLabs answer, as far as it says when each letter is said.
@@ -191,10 +191,13 @@ fn read_aloud(text: &str) -> anyhow::Result<NarrationSource> {
     })
 }
 
+/// A word and when it is said, from and to, in seconds.
+type Said = (String, f64, f64);
+
 /// The parts of Neptune's narration named by `parts`, one after the other:
 /// when each letter is said, and the sound.
-fn read_neptune(parts: &[usize]) -> anyhow::Result<(Vec<(String, f64, f64)>, Vec<u8>)> {
-    let mut letters: Vec<(String, f64, f64)> = Vec::new();
+fn read_neptune(parts: &[usize]) -> anyhow::Result<(Vec<Said>, Vec<u8>)> {
+    let mut letters: Vec<Said> = Vec::new();
     for &part in parts {
         let (answer, sound) = (NEPTUNE_TIMES[part], NEPTUNE_MP3[part]);
         let body = answer
@@ -404,7 +407,7 @@ impl Seed<'_> {
         &self,
         video: &VideoProject,
         text: &str,
-        letters: Vec<(String, f64, f64)>,
+        letters: Vec<Said>,
         sound: &[u8],
         source: NarrationSource,
     ) -> anyhow::Result<()> {
