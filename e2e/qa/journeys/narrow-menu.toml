@@ -28,7 +28,7 @@ evidence = [{ check = "Q937.04" }]
 [[journey.step]]
 do = "Leave it"
 only_the_picture = "the highlight leaves"
-hover = { name = "Appearance", role = "button" }
+hover = { role = "window", at = [0.5, 0.6] }
 
 [[journey.step]]
 do = "Point at it again"
