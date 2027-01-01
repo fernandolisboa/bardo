@@ -518,6 +518,9 @@ class Player:
         if condition.get("file"):
             files = glob.glob(self.fill(condition["file"]), recursive=True)
             return bool(files) and (condition.get("holds") is None or any(self.told(condition, Path(one).read_text()) for one in files)), f"no file {condition['file']}"
+        if condition.get("no_file"):
+            files = glob.glob(self.fill(condition["no_file"]), recursive=True)
+            return not files, f"{files[0] if files else None} is still there"
         if condition.get("asked"):
             times = self.asked(condition["asked"]) - self.before.get(condition["asked"], 0)
             return times == condition["times"] if condition.get("times") is not None else times > 0, f"{condition['asked']} was asked {times} times"
