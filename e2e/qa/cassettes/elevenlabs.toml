@@ -144,6 +144,21 @@ body = { "/model_id" = "scribe_{version}" }
 answer = "crates/ai/tests/fixtures/elevenlabs/stt-words.http"
 
 [[cassette]]
+id = "elevenlabs-crew"
+call = "ElevenLabs transcription of five minutes, two speakers"
+origin = "written"
+capture = false
+why_not_captured = "its words are those of a journey's own film; elevenlabs-transcription captures the call"
+
+[[cassette.step]]
+method = "POST"
+host = "api.elevenlabs.io"
+path = "/v1/speech-to-text"
+body = { "/model_id" = "scribe_{version}" }
+answer = "crates/ai/tests/fixtures/elevenlabs/stt-crew.json"
+wait_ms = 3000
+
+[[cassette]]
 id = "elevenlabs-music"
 call = "ElevenLabs music"
 origin = "written"

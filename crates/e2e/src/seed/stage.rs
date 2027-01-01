@@ -64,6 +64,7 @@ pub fn stage(bardo: &mut Bardo, paths: &DataPaths, name: &str) -> anyhow::Result
         "clips" => stage.clips(),
         "pacing" => stage.pacing(),
         "hours" => stage.hours(),
+        "scored" => stage.scored(),
         "depth" => stage.depth(),
         "excerpts" => stage.excerpts(),
         "map" => stage.map(),
@@ -498,6 +499,38 @@ impl Stage<'_> {
             }
             std::thread::sleep(Duration::from_millis(200));
         }
+    }
+
+    /// What the decision engine spent this month, near its budget.
+    fn scored(&mut self) -> anyhow::Result<Value> {
+        let owner = self.bardo.profile().id;
+        self.db.record_cost(&CostRecord {
+            id: CostRecordId::new(),
+            owner,
+            provider: Provider::TypeSafe,
+            model: "jev-1.16.0".into(),
+            purpose: CostPurpose::CutSuggestions,
+            usage: Metered {
+                input_tokens: 812_000,
+                output_tokens: 96_000,
+                ..Metered::default()
+            },
+            cost: Cost::Estimated(Money::from_cents(43)),
+            channel: Some(self.space.id),
+            project: None,
+            job: None,
+            origin: WorkOrigin::default(),
+            paid_by: KeyPayer::App,
+            at: self.now,
+        })?;
+        self.db.save_budget(
+            owner,
+            &Budget {
+                provider: Provider::TypeSafe,
+                monthly: Money::from_cents(50),
+            },
+        )?;
+        Ok(json!({ "stage": "scored" }))
     }
 
     /// Forty minutes in 180 scenes, a sixth of them clips (G06.02).

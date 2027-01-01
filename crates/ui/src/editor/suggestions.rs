@@ -743,18 +743,21 @@ impl EditorScreen {
                 )
         });
         let budget = self.cuts.ask.as_ref().map(|estimate| {
-            budget_question(
-                "cuts-budget",
-                bardo,
-                estimate,
+            super::on_app_ground(
+                budget_question(
+                    "cuts-budget",
+                    bardo,
+                    estimate,
+                    cx,
+                    cx.listener(|this, _: &ClickEvent, _, cx| {
+                        this.suggest_cuts(BudgetConsent::Confirmed, cx)
+                    }),
+                    cx.listener(|this, _: &ClickEvent, _, cx| {
+                        this.cuts.ask = None;
+                        cx.notify();
+                    }),
+                ),
                 cx,
-                cx.listener(|this, _: &ClickEvent, _, cx| {
-                    this.suggest_cuts(BudgetConsent::Confirmed, cx)
-                }),
-                cx.listener(|this, _: &ClickEvent, _, cx| {
-                    this.cuts.ask = None;
-                    cx.notify();
-                }),
             )
         });
 
@@ -937,9 +940,15 @@ impl EditorScreen {
             h_flex()
                 .gap_1()
                 .items_start()
-                .child(icon(IconName::TriangleAlert, ACCENT).size_3())
+                .child(
+                    icon(IconName::TriangleAlert, ACCENT)
+                        .size_3()
+                        .flex_none(),
+                )
                 .child(
                     div()
+                        .flex_1()
+                        .min_w_0()
                         .text_size(px(11.))
                         .text_color(color(TEXT_2))
                         .child(text),

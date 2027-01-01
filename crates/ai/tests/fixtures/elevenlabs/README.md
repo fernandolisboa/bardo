@@ -71,6 +71,8 @@ with a real key):
 
 - `stt-words.http`: "Hi, you. It is 1969." as words, with the spacing
   entries and a sound event (`audio_event`) between them.
+- `stt-crew.json`: written, two people over five minutes, for the journeys of
+  the footage map (`elevenlabs-crew`).
 - `stt-speakers.http`: an answer to `diarize` and `tag_audio_events`
   (#706; read on 2026-12-22): a `speaker_id` for each word, sound events
   between them, one with no end and one with no time.

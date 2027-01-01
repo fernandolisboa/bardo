@@ -522,8 +522,19 @@ class Player:
                 except subprocess.TimeoutExpired:
                     raise Stop("Bardo did not close within 20 s") from None
                 self.bardo = None
-        elif step.get("choose_file") or step.get("places"):
-            raise Cannot("Windows' own file window and scan codes are for the Windows runner")
+        elif step.get("choose_file"):
+            self.choose(self.fill(step["choose_file"]))
+        elif step.get("places"):
+            raise Cannot("scan codes are for the Windows runner")
+
+    def choose(self, path):
+        """Answers the file window Bardo asked for: portal.py waits for the path."""
+        answer, until = Path(os.environ["BARDO_QA_PORTAL"]), time.time() + 10
+        while not answer.with_suffix(".asked").exists():
+            if time.time() > until:
+                raise Stop("no file window opened")
+            time.sleep(0.1)
+        answer.write_text(path)
 
     # Reading
 

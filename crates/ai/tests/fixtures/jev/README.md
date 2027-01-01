@@ -22,3 +22,7 @@ left unanswered).
 
 Lost answers (ADR-0030): `systemone-gateway-timeout.http`, synthetic, a
 gateway's 504 page in place of the API's answer.
+
+`systemone-cuts.json` answers the questions of *Suggest cuts* for points 0 to
+239, with scores that vary; the recordings `jev-cuts` and `jev-cuts-slow` play it.
+`systemone-ideas.json` answers *Rank again* for up to 20 ideas (`jev-rank`).

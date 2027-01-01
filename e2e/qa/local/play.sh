@@ -29,6 +29,8 @@ cat > "/tmp/bardo-qa-openbox-$screen.xml" <<'END'
 <applications><application class="*"><decor>no</decor>
 <position force="yes"><x>0</x><y>0</y></position></application></applications></openbox_config>
 END
+export BARDO_QA_PORTAL="/tmp/bardo-qa-portal-$screen"
 exec dbus-run-session -- sh -c '
-    openbox --replace --config-file "$1" >/dev/null 2>&1 & shift; sleep 0.3
+    openbox --replace --config-file "$1" >/dev/null 2>&1 & shift
+    /usr/bin/python3.12 "$(dirname "$1")/portal.py" >/dev/null 2>&1 & sleep 0.3
     /usr/bin/python3.12 "$@" 2>&3 3>&-' sh "/tmp/bardo-qa-openbox-$screen.xml" "$here/play.py" "$@" 3>&2 2>/dev/null
