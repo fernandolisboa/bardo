@@ -1,0 +1,242 @@
+about = "Making, naming, putting away and deleting what a project has in its world"
+seed = "showcase"
+window = { width = 1260, height = 780 }
+every_look = false
+
+[[journey]]
+id = "world-create"
+about = "Creates a character with an accent in its name, is refused a second one, and takes the name in another project"
+
+[[journey.step]]
+do = "Open World"
+click = { name = "World", role = "tabitem" }
+until = [{ shows = { name = "New character", role = "button" } }]
+
+[[journey.step]]
+do = "Start a character"
+click = { name = "New character", role = "button" }
+until = [{ shows = { name = "Create character", role = "button" } }]
+evidence = [{ check = "Q971.01" }]
+
+[[journey.step]]
+do = "Name it"
+type = "Zoé"
+until = [{ field = { name = "Name", role = "edit" }, is = "Zoé" }]
+evidence = [{ check = "S12.183" }, { check = "Q971.01" }, { check = "Q947.01" }]
+
+[[journey.step]]
+do = "Describe it"
+fill = { field = { name = "Appearance", role = "edit" }, text = "A young diver with curly hair and a yellow raincoat" }
+until = [{ field = { name = "Appearance", role = "edit" }, holds = "raincoat" }]
+evidence = [{ check = "S12.729" }]
+
+[[journey.step]]
+do = "Create it"
+click = { name = "Create character", role = "button" }
+until = [{ shows = { name = "Zoé", role = "listitem" } }]
+evidence = [{ check = "S12.183", expect = [{ query = "SELECT count(*) FROM character WHERE name = 'Zoé'", is = "1" }] }]
+
+[[journey.step]]
+do = "Start another"
+click = { name = "New character", role = "button" }
+until = [{ shows = { name = "Create character", role = "button" } }]
+
+[[journey.step]]
+do = "Give it the same name"
+type = "zoé"
+until = [{ field = { name = "Name", role = "edit" }, is = "zoé" }]
+
+[[journey.step]]
+do = "Describe it too"
+fill = { field = { name = "Appearance", role = "edit" }, text = "Another one" }
+until = [{ field = { name = "Appearance", role = "edit" }, holds = "Another" }]
+
+[[journey.step]]
+do = "Try to create it"
+only_the_picture = "the form says the name is taken"
+click = { name = "Create character", role = "button" }
+evidence = [
+    { check = "S12.183", expect = [{ query = "SELECT count(*) FROM character WHERE lower(name) LIKE 'zo%'", is = "1" }] },
+]
+
+[[journey.step]]
+do = "Open the project switcher"
+click = { name = "Switch project", role = "button" }
+until = [{ shows = { name = "New project…", role = "button" } }]
+
+[[journey.step]]
+do = "Choose another project"
+click = { name = "Kitchen Lab", role = "radiobutton" }
+until = [{ shows = { name = "Open without saving", role = "button" } }]
+
+[[journey.step]]
+do = "Leave the form"
+click = { name = "Open without saving", role = "button" }
+until = [{ hides = { name = "Open without saving", role = "button" } }]
+evidence = [{ check = "S12.181" }]
+
+[[journey.step]]
+do = "Give a character there the name"
+fill = { field = { name = "Name", role = "edit" }, text = "Zoé" }
+until = [{ field = { name = "Name", role = "edit" }, is = "Zoé" }]
+
+[[journey.step]]
+do = "Describe it there"
+fill = { field = { name = "Appearance", role = "edit" }, text = "A cook with a white apron" }
+until = [{ field = { name = "Appearance", role = "edit" }, holds = "apron" }]
+
+[[journey.step]]
+do = "Create it there"
+click = { name = "Create character", role = "button" }
+until = [{ shows = { name = "Zoé", role = "listitem" } }]
+evidence = [
+    { check = "S12.183", expect = [{ query = "SELECT count(*) FROM character WHERE name = 'Zoé'", is = "2" }] },
+    { check = "S12.181", expect = [{ query = "SELECT count(*) FROM character WHERE name = 'Zoé'", is = "2" }] },
+]
+
+[[journey]]
+id = "world-menu"
+about = "Duplicates a character, archives and restores the copy, and deletes it after the question"
+
+[[journey.step]]
+do = "Open the project switcher"
+click = { name = "Switch project", role = "button" }
+until = [{ shows = { name = "New project…", role = "button" } }]
+
+[[journey.step]]
+do = "Go back to the project"
+click = { name = "Archives", role = "radiobutton" }
+until = [{ hides = { name = "New project…", role = "button" } }]
+
+[[journey.step]]
+do = "Open World"
+click = { name = "World", role = "tabitem" }
+until = [{ shows = { name = "Captain Vega", role = "listitem" } }]
+
+[[journey.step]]
+do = "Open its menu"
+click = { name = "Item actions", role = "button" }
+until = [{ shows = { name = "Duplicate", role = "text" } }]
+evidence = [{ check = "S12.730" }]
+
+[[journey.step]]
+do = "Duplicate it"
+click = { name = "Duplicate", role = "text" }
+until = [{ shows = { name = "Captain Vega (2)", role = "listitem" } }]
+evidence = [{ check = "S12.730" }]
+
+[[journey.step]]
+do = "Open its menu"
+click = { name = "Item actions", role = "button" }
+until = [{ shows = { name = "Archive", role = "text" } }]
+
+[[journey.step]]
+do = "Archive it"
+click = { name = "Archive", role = "text" }
+until = [{ shows = { name = "More actions", role = "button" } }]
+evidence = [{ check = "S12.730" }]
+
+[[journey.step]]
+do = "Open its menu"
+click = { name = "Item actions", role = "button" }
+until = [{ shows = { name = "Restore", role = "text" } }]
+evidence = [{ check = "S12.730" }]
+
+[[journey.step]]
+do = "Restore it"
+click = { name = "Restore", role = "text" }
+until = [{ hides = { name = "More actions", role = "button" } }]
+evidence = [{ check = "S12.730" }]
+
+[[journey.step]]
+do = "Open its menu"
+click = { name = "Item actions", role = "button" }
+until = [{ shows = { name = "Delete…", role = "text" } }]
+
+[[journey.step]]
+do = "Ask to delete it"
+click = { name = "Delete…", role = "text" }
+until = [{ shows = { name = "Cancel", role = "button" } }]
+evidence = [{ check = "S12.730", expect = [{ shows = { name = "Delete", role = "button" } }] }]
+
+[[journey.step]]
+do = "Keep it"
+click = { name = "Cancel", role = "button" }
+until = [{ hides = { name = "Cancel", role = "button" } }]
+
+[[journey.step]]
+do = "Open its menu"
+click = { name = "Item actions", role = "button" }
+until = [{ shows = { name = "Delete…", role = "text" } }]
+
+[[journey.step]]
+do = "Ask again"
+click = { name = "Delete…", role = "text" }
+until = [{ shows = { name = "Delete", role = "button" } }]
+
+[[journey.step]]
+do = "Delete it"
+click = { name = "Delete", role = "button" }
+until = [
+    { shows = { name = "Review “Pointing”", role = "button" } },
+    { hides = { name = "Captain Vega (2)", role = "listitem" } },
+]
+evidence = [{ check = "S12.730" }]
+
+[[journey.step]]
+do = "Open its menu"
+click = { name = "Item actions", role = "button" }
+until = [{ shows = { name = "Delete…", role = "text" } }]
+
+[[journey.step]]
+do = "Ask to delete one a video uses"
+only_the_picture = "the form says it is used"
+click = { name = "Delete…", role = "text" }
+evidence = [
+    { check = "S12.190", expect = [{ query = "SELECT count(*) FROM character WHERE name = 'Captain Vega'", is = "1" }] },
+]
+
+[[journey]]
+id = "world-appearance"
+about = "Changes the appearance of a character with pictures: asked first, then the pictures go"
+
+[[journey.step]]
+do = "Open World"
+click = { name = "World", role = "tabitem" }
+until = [{ shows = { name = "Captain Vega", role = "listitem" } }]
+
+[[journey.step]]
+do = "See that nothing is to be saved"
+only_the_picture = "the pointer is over the button"
+hover = { name = "Save changes", role = "button" }
+evidence = [{ check = "S12.727", expect = [{ off = { name = "Save changes", role = "button" } }] }]
+
+[[journey.step]]
+do = "Change the appearance"
+fill = { field = { name = "Appearance", role = "edit" }, text = "A woman in her fifties, long red hair, green flight jacket" }
+until = [{ field = { name = "Appearance", role = "edit" }, holds = "fifties" }]
+evidence = [{ check = "S12.727" }, { check = "S12.186" }, { check = "S12.729" }]
+
+[[journey.step]]
+do = "See the buttons that draw"
+only_the_picture = "the form is rolled to its pictures"
+hover = { starts = "Draw picture", role = "button" }
+evidence = [{ check = "S12.186", expect = [{ off = { starts = "Draw picture", role = "button" } }] }]
+
+[[journey.step]]
+do = "Save"
+click = { name = "Save changes", role = "button" }
+until = [{ shows = { name = "Save and drop them", role = "button" } }]
+evidence = [{ check = "S12.186" }, { check = "S12.730" }, { check = "Q824.07" }]
+
+[[journey.step]]
+do = "Drop the pictures"
+click = { name = "Save and drop them", role = "button" }
+until = [{ hides = { name = "Save and drop them", role = "button" } }]
+evidence = [{ check = "S12.186" }, { check = "Q971.01" }, { check = "S12.727" }]
+
+[[journey.step]]
+do = "See the sheet, kept and marked"
+only_the_picture = "the form is rolled to the sheet"
+hover = { name = "Describe a pose…", role = "button" }
+evidence = [{ check = "Q823.05" }]

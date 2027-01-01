@@ -1,0 +1,57 @@
+about = "Changes what the library holds: what a save says, what a rename reaches and what asks first"
+seed = "showcase"
+window = { width = 1260, height = 780 }
+every_look = false
+
+[[journey]]
+id = "narrator-save"
+about = "Changes a global narrator that two projects use, and brings it into the project"
+
+[[journey.step]]
+do = "Open Narrators"
+click = { name = "Narrators", role = "tabitem" }
+until = [{ shows = { name = "Archivist", role = "listitem" } }]
+evidence = [{ check = "S12.204" }]
+
+[[journey.step]]
+do = "See that nothing is to be saved"
+only_the_picture = "the pointer is over the button"
+hover = { name = "Save changes", role = "button" }
+evidence = [{ check = "S12.727", expect = [{ off = { name = "Save changes", role = "button" } }] }]
+
+[[journey.step]]
+do = "Change its tone"
+fill = { field = { name = "Tone", role = "edit" }, text = "Calm, curious, and in no hurry" }
+until = [{ field = { name = "Tone", role = "edit" }, holds = "hurry" }]
+evidence = [{ check = "S12.727" }]
+
+[[journey.step]]
+do = "See the form's end, with the button in sight"
+only_the_picture = "the form is rolled to its end"
+hover = { name = "Import a photo of me…", role = "button" }
+evidence = [{ check = "S12.727" }]
+
+[[journey.step]]
+do = "Save"
+click = { name = "Save changes", role = "button" }
+until = [{ shows = { name = "Save anyway", role = "button" } }]
+evidence = [{ check = "S12.205" }]
+
+[[journey.step]]
+do = "Keep it as it was"
+click = { name = "Cancel", role = "button" }
+until = [{ hides = { name = "Save anyway", role = "button" } }]
+evidence = [
+    { check = "S12.205", expect = [{ query = "SELECT count(*) FROM persona WHERE tone LIKE '%hurry%'", is = "0" }] },
+]
+
+[[journey.step]]
+do = "Open the menu"
+click = { name = "Item actions", role = "button" }
+until = [{ shows = { name = "Bring into the project", role = "text" } }]
+
+[[journey.step]]
+do = "Ask to bring it into the project, with the change"
+click = { name = "Bring into the project", role = "text" }
+until = [{ shows = { name = "Name in this project", role = "edit" } }]
+evidence = [{ check = "S12.206" }]

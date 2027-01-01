@@ -132,8 +132,6 @@ impl Preset {
     }
 }
 
-/// The width of the preview button in the voice picker.
-const PREVIEW_BUTTON: f32 = 20.;
 /// The room of a preset's value beside its slider, in px at 100%: the
 /// longest one, 120%, in every style and theme.
 const PRESET_VALUE: f32 = 44.;
@@ -1507,7 +1505,7 @@ impl PersonasScreen {
                     ))
                 }) {
                     Some(button) => button.into_any_element(),
-                    None => div().w(kit::scaled(PREVIEW_BUTTON)).into_any_element(),
+                    None => div().w(crate::appearance::tokens().control).into_any_element(),
                 };
                 kit::list_row(("voice", ix), selected, cx)
                     .child(
