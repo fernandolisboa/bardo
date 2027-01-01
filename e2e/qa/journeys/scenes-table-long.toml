@@ -1,0 +1,34 @@
+about = "A plan of ninety scenes, scrolled and walked"
+seed = "showcase"
+window = { width = 1260, height = 1000 }
+prepare = [["save-keys"], ["put", "plan-ninety", "scenes-table", "no-caps"]]
+every_look = false
+
+[[journey]]
+id = "table-long"
+about = "Scrolls ninety scenes under their column names"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for the video"
+type = "the cosmonaut"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "the cosmonaut" },
+    { shows = { name = "The cosmonaut who was erased", role = "text" } },
+    { hides = { name = "World", role = "text" } },
+]
+
+[[journey.step]]
+do = "Open it"
+press = "enter"
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Roll the rows"
+only_the_picture = "the rows go under the names"
+wheel = { over = { starts = "3 · ", pt = "3 · ", role = "listitem" }, notches = -12 }
+evidence = [{ check = "S12.645" }]

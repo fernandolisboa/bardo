@@ -179,6 +179,8 @@ fn patience() -> u32 {
 #[serde(rename_all = "kebab-case")]
 pub enum Life {
     Open,
+    /// The Bardo that started itself again, as after a restore.
+    Again,
     /// As its close button does.
     Close,
     /// As a power cut does.

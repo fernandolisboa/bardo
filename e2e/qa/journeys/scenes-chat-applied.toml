@@ -56,6 +56,17 @@ click = { starts = "Send · about", pt = "Enviar · cerca de", role = "button" }
 until = [{ shows = { starts = "Apply · about", pt = "Aplicar · cerca de", role = "button" } }, { asked = "scene-chat-edit", times = 1 }]
 
 [[journey.step]]
+do = "Look at what it cost in Jobs"
+click = { name = "Jobs", role = "tabitem" }
+until = [{ shows = { name = "Project", role = "combobox" } }]
+evidence = [{ check = "S12.309", expect = [{ shows = { name = "Project", role = "combobox" } }, { asked = "scene-chat-edit", times = 1 }] }]
+
+[[journey.step]]
+do = "Close the panel"
+click = { name = "Jobs", role = "tabitem" }
+until = [{ hides = { name = "Project", role = "combobox" } }]
+
+[[journey.step]]
 do = "Apply it"
 click = { starts = "Apply · about", pt = "Aplicar · cerca de", role = "button" }
 until = [

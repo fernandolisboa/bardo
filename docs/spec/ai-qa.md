@@ -228,6 +228,15 @@ The first ticket was a **spike** that settled this on `windows-latest`. Real inp
 - Where what matters is outside the window (its place on the screen, Explorer, Bardo closed), the evidence says `screen = true` and is a picture of the whole screen.
 - Every option of an open select has its name in the tree, so a journey picks one as a user does.
 
+**As built (#535).**
+
+- A **state** (`e2e/qa/states/`) is where a journey starts when getting there by hand would take many steps or a provider: one file of SQL, put on the showcase with Bardo closed (`bardo-e2e put`). What the journey is there to prove is never put.
+- What a model says in a journey is written by a script, one recording for each thing it says (`e2e/qa/cassettes/answers/`), so that the plan, the notes and the chat of a video read as one story.
+- A custom scene is filmed for real, by the browser of the computer that plays the journey; a journey waits until Bardo has tried it.
+- After a restore Bardo starts itself again, and `bardo = "again"` takes up that one.
+- A file window of Windows cannot be read from the tree: the step before `choose_file` names what its picture shows.
+- **Play** on a scene opens the computer's own player, which no journey sees, so a clip is seen moving in the cut.
+
 **As built (#1037).** Styles, Products and the Brief are in `styles*.toml`, `products*.toml`, `brief*.toml` and `rows-*.toml`. What they added to the harness: the condition `no_file`; the harness commands that write the showcase's keys and take a backup and restore it, so that one journey can play two copies of Bardo; the cutout model, which the workflow fetches, checks by its hash and keeps in a cache, and which recordings serve from `.models/` (a checkout without it still loads the recordings, and only the journeys that cut a picture stop). Four checks on what a learned style's text says (S7.455, S7.457, S7.458, S7.476) need a real answer and went to the capture run (#540).
 
 ### Computer use beside the driver

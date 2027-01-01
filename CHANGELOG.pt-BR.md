@@ -354,6 +354,10 @@ as versões anteriores estão só no `CHANGELOG.md`.
   o Edge, Chrome, Brave ou Helium que já está no computador: sem janela,
   sem rede, sem nenhum dado da sua navegação e sem deixar nada para trás
   quando termina.
+- **Os estados de uma cena não aparecem mais cortados na tabela** (#535):
+  um mais longo, como *Palavras mudaram* ou *Livre falhou*, continua numa
+  segunda linha, e a revisão do render diz que os valores sem apoio no
+  dossiê também podem estar em cenas livres.
 
 ### Canais
 
@@ -465,6 +469,8 @@ as versões anteriores estão só no `CHANGELOG.md`.
   **N**, não Tab. As listas de vídeos, os projetos no seletor, os cortes
   encontrados, as cores e os fundos para escolher e o **Nesta página** do
   guia são alcançados do mesmo jeito.
+- **O editor diz quando um clipe é mídia encontrada** (#535): o cartão e
+  os detalhes diziam que a cena não tinha imagem.
 
 ### Anúncios
 
@@ -1833,6 +1839,9 @@ as versões anteriores estão só no `CHANGELOG.md`.
   que não é de um post na rede, o teclado vai para o campo e o motivo fica
   logo abaixo dele. **Trocar link** abre com o teclado no campo, Enter nele
   salva o link, e o teclado segue para **Abrir publicação**.
+- **Salvar os ajustes de uma rede mantém a escolha das outras** (#535):
+  no Render, isso marcava de novo as redes que você tinha deixado de
+  fora.
 
 ## 0.9.0
 

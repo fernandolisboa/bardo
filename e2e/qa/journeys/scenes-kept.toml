@@ -1,0 +1,676 @@
+about = "Words of scenes, clips and posts that were not saved"
+seed = "showcase"
+window = { width = 1600, height = 1000 }
+prepare = [["save-keys"], ["put", "wide-drawn", "long-rendered", "scenes-table", "no-caps"]]
+cassettes = ["bardo-release-none"]
+every_look = false
+minutes = 25
+
+[[journey]]
+id = "kept-scenes"
+about = "Leaves words in a prompt, in a motion and in a lens, and looks for them after another video, another project and a restart"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for the video"
+type = "the cosmonaut"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "the cosmonaut" },
+    { shows = { name = "The cosmonaut who was erased", role = "text" } },
+    { hides = { name = "World", role = "text" } },
+]
+
+[[journey.step]]
+do = "Open it"
+press = "enter"
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Open Scenes"
+click = { starts = "Scenes · ", pt = "Cenas · ", role = "tabitem" }
+until = [{ chosen = { starts = "Scenes · ", pt = "Cenas · ", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Pick scene 3"
+click = { starts = "3 · For years", pt = "3 · For years", role = "listitem" }
+until = [{ chosen = { starts = "3 · For years", pt = "3 · For years", role = "listitem" } }]
+
+[[journey.step]]
+do = "Edit its prompt"
+click = { name = "Edit prompt", pt = "Editar prompt", role = "button" }
+until = [{ shows = { name = "Image prompt", pt = "Prompt da imagem", role = "edit" } }]
+
+[[journey.step]]
+do = "Type “An empty place in a row of men”"
+fill = { field = { name = "Image prompt", pt = "Prompt da imagem", role = "edit" }, text = "An empty place in a row of men" }
+until = [
+    { field = { name = "Image prompt", pt = "Prompt da imagem", role = "edit" }, is = "An empty place in a row of men" },
+    { shows = { name = "Scenes · not saved", pt = "Cenas · não salvo", role = "tabitem" } },
+]
+evidence = [{ check = "Q953.01", expect = [{ shows = { name = "Scenes · not saved", pt = "Cenas · não salvo", role = "tabitem" } }] }]
+
+[[journey.step]]
+do = "Open Clips"
+click = { starts = "Clips · ", pt = "Clips · ", role = "tabitem" }
+until = [{ chosen = { starts = "Clips · ", pt = "Clips · ", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Pick scene 1"
+click = { starts = "1 · A satellite", pt = "1 · A satellite", role = "listitem" }
+until = [{ chosen = { starts = "1 · A satellite", pt = "1 · A satellite", role = "listitem" } }]
+
+[[journey.step]]
+do = "Edit its motion"
+click = { name = "Edit motion", pt = "Editar movimento", role = "button" }
+until = [{ shows = { name = "Motion", pt = "Movimento", role = "edit" } }]
+
+[[journey.step]]
+do = "Type “The camera creeps toward the empty place”"
+fill = { field = { name = "Motion", pt = "Movimento", role = "edit" }, text = "The camera creeps toward the empty place" }
+until = [
+    { field = { name = "Motion", pt = "Movimento", role = "edit" }, is = "The camera creeps toward the empty place" },
+    { chosen = { name = "Clips · not saved", pt = "Clipes · não salvo", role = "tabitem" } },
+]
+evidence = [{ check = "Q953.01", expect = [{ chosen = { name = "Clips · not saved", pt = "Clipes · não salvo", role = "tabitem" } }] }]
+
+[[journey.step]]
+do = "Pick scene 2"
+click = { starts = "2 · Its dish", pt = "2 · Its dish", role = "listitem" }
+until = [{ chosen = { starts = "2 · Its dish", pt = "2 · Its dish", role = "listitem" } }]
+
+[[journey.step]]
+do = "Edit its lens"
+click = { name = "Edit", pt = "Editar", role = "button", nth = 3 }
+until = [{ shows = { name = "Lens", pt = "Lente", role = "edit" } }]
+
+[[journey.step]]
+do = "Type “A wide lens, close to the floor”"
+fill = { field = { name = "Lens", pt = "Lente", role = "edit" }, text = "A wide lens, close to the floor" }
+until = [{ field = { name = "Lens", pt = "Lente", role = "edit" }, is = "A wide lens, close to the floor" }]
+evidence = [{ check = "Q953.01" }, { check = "Q957.03" }]
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for the video"
+type = "the probe that"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "the probe that" },
+    { shows = { name = "The probe that never came back", role = "text" } },
+    { hides = { name = "World", role = "text" } },
+]
+
+[[journey.step]]
+do = "Open it"
+press = "enter"
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for the video"
+type = "the cosmonaut"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "the cosmonaut" },
+    { shows = { name = "The cosmonaut who was erased", role = "text" } },
+    { hides = { name = "World", role = "text" } },
+]
+
+[[journey.step]]
+do = "Open it"
+press = "enter"
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Open Scenes"
+click = { name = "Scenes · not saved", pt = "Cenas · não salvo", role = "tabitem" }
+until = [{ chosen = { name = "Scenes · not saved", pt = "Cenas · não salvo", role = "tabitem" } }]
+evidence = [{ check = "Q953.01", expect = [{ chosen = { name = "Scenes · not saved", pt = "Cenas · não salvo", role = "tabitem" } }] }]
+
+[[journey.step]]
+do = "Pick another scene"
+click = { starts = "2 · Its dish", pt = "2 · Its dish", role = "listitem" }
+until = [{ chosen = { starts = "2 · Its dish", pt = "2 · Its dish", role = "listitem" } }]
+
+[[journey.step]]
+do = "See all notices"
+click = { name = "See all", role = "button" }
+until = [{ shows = { name = "Collapse", role = "button" } }]
+evidence = [{ check = "Q953.01", expect = [{ shows = { name = "Show", pt = "Mostrar", role = "button" } }] }]
+
+[[journey.step]]
+do = "Show the words"
+click = { name = "Show", pt = "Mostrar", role = "button", nth = 1 }
+until = [
+    { chosen = { starts = "3 · For years", pt = "3 · For years", role = "listitem" } },
+    { shows = { name = "Image prompt", pt = "Prompt da imagem", role = "edit" } },
+]
+evidence = [
+    { check = "Q953.01", expect = [{ field = { name = "Image prompt", pt = "Prompt da imagem", role = "edit" }, is = "An empty place in a row of men" }] },
+]
+
+[[journey.step]]
+do = "Open the project switcher"
+click = { name = "Switch project", role = "button" }
+until = [{ shows = { name = "New project…", role = "button" } }]
+
+[[journey.step]]
+do = "Pick Kitchen Lab"
+click = { name = "Kitchen Lab", role = "radiobutton" }
+until = [{ hides = { name = "New project…", role = "button" } }]
+
+[[journey.step]]
+do = "Open the project switcher"
+click = { name = "Switch project", role = "button" }
+until = [{ shows = { name = "New project…", role = "button" } }]
+
+[[journey.step]]
+do = "Pick Archives"
+click = { name = "Archives", role = "radiobutton" }
+until = [{ hides = { name = "New project…", role = "button" } }]
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for the video"
+type = "the cosmonaut"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "the cosmonaut" },
+    { shows = { name = "The cosmonaut who was erased", role = "text" } },
+    { hides = { name = "World", role = "text" } },
+]
+
+[[journey.step]]
+do = "Open it"
+press = "enter"
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Pick scene 1"
+click = { starts = "1 · A satellite", pt = "1 · A satellite", role = "listitem" }
+until = [{ chosen = { starts = "1 · A satellite", pt = "1 · A satellite", role = "listitem" } }]
+evidence = [
+    { check = "Q953.01", expect = [{ field = { name = "Motion", pt = "Movimento", role = "edit" }, is = "The camera creeps toward the empty place" }, { chosen = { name = "Clips · not saved", pt = "Clipes · não salvo", role = "tabitem" } }] },
+]
+
+[[journey.step]]
+do = "Pick scene 2"
+click = { starts = "2 · Its dish", pt = "2 · Its dish", role = "listitem" }
+until = [{ chosen = { starts = "2 · Its dish", pt = "2 · Its dish", role = "listitem" } }]
+evidence = [
+    { check = "Q953.01", expect = [{ field = { name = "Lens", pt = "Lente", role = "edit" }, is = "A wide lens, close to the floor" }, { chosen = { name = "Clips · not saved", pt = "Clipes · não salvo", role = "tabitem" } }] },
+]
+
+[[journey.step]]
+do = "Close Bardo at once"
+bardo = "close"
+
+[[journey.step]]
+do = "Open Bardo again"
+bardo = "open"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for the video"
+type = "the cosmonaut"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "the cosmonaut" },
+    { shows = { name = "The cosmonaut who was erased", role = "text" } },
+    { hides = { name = "World", role = "text" } },
+]
+
+[[journey.step]]
+do = "Open it"
+press = "enter"
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Open Scenes"
+click = { name = "Scenes · not saved", pt = "Cenas · não salvo", role = "tabitem" }
+until = [{ chosen = { name = "Scenes · not saved", pt = "Cenas · não salvo", role = "tabitem" } }]
+evidence = [{ check = "Q953.01", expect = [{ chosen = { name = "Scenes · not saved", pt = "Cenas · não salvo", role = "tabitem" } }] }]
+
+[[journey.step]]
+do = "Pick scene 2"
+click = { starts = "2 · Its dish", pt = "2 · Its dish", role = "listitem" }
+until = [{ chosen = { starts = "2 · Its dish", pt = "2 · Its dish", role = "listitem" } }]
+
+[[journey.step]]
+do = "Pick scene 3"
+click = { starts = "3 · For years", pt = "3 · For years", role = "listitem" }
+until = [{ chosen = { starts = "3 · For years", pt = "3 · For years", role = "listitem" } }]
+evidence = [
+    { check = "Q953.01", expect = [{ field = { name = "Image prompt", pt = "Prompt da imagem", role = "edit" }, is = "An empty place in a row of men" }] },
+]
+
+[[journey.step]]
+do = "Save it"
+click = { name = "Save prompt", pt = "Salvar prompt", role = "button" }
+until = [{ hides = { name = "Scenes · not saved", pt = "Cenas · não salvo", role = "tabitem" } }]
+evidence = [{ check = "Q953.01", expect = [{ hides = { name = "Scenes · not saved", pt = "Cenas · não salvo", role = "tabitem" } }] }]
+
+[[journey.step]]
+do = "Open Clips"
+click = { name = "Clips · not saved", pt = "Clipes · não salvo", role = "tabitem" }
+until = [{ chosen = { name = "Clips · not saved", pt = "Clipes · não salvo", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Pick scene 1"
+click = { starts = "1 · A satellite", pt = "1 · A satellite", role = "listitem" }
+until = [{ chosen = { starts = "1 · A satellite", pt = "1 · A satellite", role = "listitem" } }]
+
+[[journey.step]]
+do = "Pick scene 2"
+click = { starts = "2 · Its dish", pt = "2 · Its dish", role = "listitem" }
+until = [{ chosen = { starts = "2 · Its dish", pt = "2 · Its dish", role = "listitem" } }]
+evidence = [{ check = "Q953.01", expect = [{ field = { name = "Lens", pt = "Lente", role = "edit" }, is = "A wide lens, close to the floor" }] }]
+
+[[journey.step]]
+do = "Go back to the lens it had"
+click = { name = "Cancel", pt = "Cancelar", role = "button" }
+until = [{ hides = { name = "Lens", pt = "Lente", role = "edit" } }]
+evidence = [{ check = "Q953.01", expect = [{ hides = { name = "Lens", pt = "Lente", role = "edit" } }] }]
+
+[[journey.step]]
+do = "Pick scene 1"
+click = { starts = "1 · A satellite", pt = "1 · A satellite", role = "listitem" }
+until = [{ chosen = { starts = "1 · A satellite", pt = "1 · A satellite", role = "listitem" } }]
+
+[[journey.step]]
+do = "Save the motion"
+click = { name = "Save prompt", pt = "Salvar prompt", role = "button" }
+until = [
+    { hides = { name = "Motion", pt = "Movimento", role = "edit" } },
+    { hides = { name = "Clips · not saved", pt = "Clipes · não salvo", role = "tabitem" } },
+]
+evidence = [{ check = "Q953.01", expect = [{ hides = { name = "Clips · not saved", pt = "Clipes · não salvo", role = "tabitem" } }] }]
+
+[[journey.step]]
+do = "Close Bardo at once"
+bardo = "close"
+
+[[journey.step]]
+do = "Open Bardo again"
+bardo = "open"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for the video"
+type = "the cosmonaut"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "the cosmonaut" },
+    { shows = { name = "The cosmonaut who was erased", role = "text" } },
+    { hides = { name = "World", role = "text" } },
+]
+
+[[journey.step]]
+do = "Open it"
+press = "enter"
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Pick scene 2"
+click = { starts = "2 · Its dish", pt = "2 · Its dish", role = "listitem" }
+until = [{ chosen = { starts = "2 · Its dish", pt = "2 · Its dish", role = "listitem" } }]
+evidence = [{ check = "Q953.01", expect = [{ chosen = { starts = "Clips · ", pt = "Clips · ", role = "tabitem" } }] }]
+
+[[journey.step]]
+do = "Open Scenes"
+click = { starts = "Scenes · ", pt = "Cenas · ", role = "tabitem" }
+until = [{ chosen = { starts = "Scenes · ", pt = "Cenas · ", role = "tabitem" } }]
+evidence = [{ check = "Q953.01", expect = [{ chosen = { starts = "Scenes · ", pt = "Cenas · ", role = "tabitem" } }] }]
+
+[[journey]]
+id = "kept-posts"
+about = "Leaves words in a post, in the thumbnail and in a chapter, and looks for them after the same"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for the video"
+type = "the cosmonaut"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "the cosmonaut" },
+    { shows = { name = "The cosmonaut who was erased", role = "text" } },
+    { hides = { name = "World", role = "text" } },
+]
+
+[[journey.step]]
+do = "Open it"
+press = "enter"
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Open Publish"
+click = { starts = "Publish · ", pt = "Publicar · ", role = "tabitem" }
+until = [{ chosen = { starts = "Publish · ", pt = "Publicar · ", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Rename the second chapter"
+click = { name = "Rename chapter", pt = "Renomear capítulo", role = "button", nth = 2 }
+until = [{ shows = { name = "Rename chapter", pt = "Renomear capítulo", role = "edit" } }]
+
+[[journey.step]]
+do = "Type “The list of names”"
+fill = { field = { name = "Rename chapter", pt = "Renomear capítulo", role = "edit" }, text = "The list of names" }
+until = [
+    { field = { name = "Rename chapter", pt = "Renomear capítulo", role = "edit" }, is = "The list of names" },
+    { chosen = { name = "Publish · not saved", pt = "Publicar · não salvo", role = "tabitem" } },
+]
+evidence = [{ check = "Q953.01", expect = [{ chosen = { name = "Publish · not saved", pt = "Publicar · não salvo", role = "tabitem" } }] }]
+
+[[journey.step]]
+do = "Type “A name nobody would give”"
+fill = { field = { name = "Title", pt = "Título", role = "edit" }, text = "A name nobody would give" }
+until = [{ field = { name = "Title", pt = "Título", role = "edit" }, is = "A name nobody would give" }]
+evidence = [{ check = "Q953.01" }]
+
+[[journey.step]]
+do = "Type “He was in the photo.”"
+fill = { field = { name = "Description", pt = "Descrição", role = "edit" }, text = "He was in the photo." }
+until = [{ field = { name = "Description", pt = "Descrição", role = "edit" }, is = "He was in the photo." }]
+evidence = [{ check = "Q953.01" }]
+
+[[journey.step]]
+do = "Type “space, erased”"
+fill = { field = { name = "Tags", pt = "Tags", role = "edit" }, text = "space, erased" }
+until = [{ field = { name = "Tags", pt = "Tags", role = "edit" }, is = "space, erased" }]
+evidence = [{ check = "Q953.01" }]
+
+[[journey.step]]
+do = "Type “WHO WAS HE”"
+fill = { field = { name = "Text", pt = "Texto", role = "edit" }, text = "WHO WAS HE" }
+until = [{ field = { name = "Text", pt = "Texto", role = "edit" }, is = "WHO WAS HE" }]
+evidence = [{ check = "Q953.01" }]
+
+[[journey.step]]
+do = "Type “An old photo with a gap where a man stood”"
+fill = { field = { name = "Background prompt", pt = "Prompt do fundo", role = "edit" }, text = "An old photo with a gap where a man stood" }
+until = [{ field = { name = "Background prompt", pt = "Prompt do fundo", role = "edit" }, is = "An old photo with a gap where a man stood" }]
+evidence = [{ check = "Q953.01" }]
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for the video"
+type = "the probe that"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "the probe that" },
+    { shows = { name = "The probe that never came back", role = "text" } },
+    { hides = { name = "World", role = "text" } },
+]
+
+[[journey.step]]
+do = "Open it"
+press = "enter"
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for the video"
+type = "the cosmonaut"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "the cosmonaut" },
+    { shows = { name = "The cosmonaut who was erased", role = "text" } },
+    { hides = { name = "World", role = "text" } },
+]
+
+[[journey.step]]
+do = "Open it"
+press = "enter"
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Open Publish"
+click = { name = "Publish · not saved", pt = "Publicar · não salvo", role = "tabitem" }
+until = [{ chosen = { name = "Publish · not saved", pt = "Publicar · não salvo", role = "tabitem" } }]
+evidence = [{ check = "Q953.01", expect = [{ chosen = { name = "Publish · not saved", pt = "Publicar · não salvo", role = "tabitem" } }] }]
+
+[[journey.step]]
+do = "Look at the title and the description"
+only_the_picture = "it comes into view"
+hover = { name = "Title", pt = "Título", role = "edit" }
+evidence = [
+    { check = "Q953.01", expect = [{ field = { name = "Title", pt = "Título", role = "edit" }, is = "A name nobody would give" }, { field = { name = "Description", pt = "Descrição", role = "edit" }, is = "He was in the photo." }, { field = { name = "Tags", pt = "Tags", role = "edit" }, is = "space, erased" }] },
+]
+
+[[journey.step]]
+do = "Look at the chapter"
+only_the_picture = "it comes into view"
+hover = { name = "Rename chapter", pt = "Renomear capítulo", role = "edit" }
+evidence = [
+    { check = "Q953.01", expect = [{ field = { name = "Rename chapter", pt = "Renomear capítulo", role = "edit" }, is = "The list of names" }] },
+]
+
+[[journey.step]]
+do = "Look at the thumbnail"
+only_the_picture = "it comes into view"
+hover = { name = "Background prompt", pt = "Prompt do fundo", role = "edit" }
+evidence = [
+    { check = "Q953.01", expect = [{ field = { name = "Text", pt = "Texto", role = "edit" }, is = "WHO WAS HE" }, { field = { name = "Background prompt", pt = "Prompt do fundo", role = "edit" }, is = "An old photo with a gap where a man stood" }] },
+]
+
+[[journey.step]]
+do = "Open the project switcher"
+click = { name = "Switch project", role = "button" }
+until = [{ shows = { name = "New project…", role = "button" } }]
+
+[[journey.step]]
+do = "Pick Kitchen Lab"
+click = { name = "Kitchen Lab", role = "radiobutton" }
+until = [{ hides = { name = "New project…", role = "button" } }]
+
+[[journey.step]]
+do = "Open the project switcher"
+click = { name = "Switch project", role = "button" }
+until = [{ shows = { name = "New project…", role = "button" } }]
+
+[[journey.step]]
+do = "Pick Archives"
+click = { name = "Archives", role = "radiobutton" }
+until = [{ hides = { name = "New project…", role = "button" } }]
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for the video"
+type = "the cosmonaut"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "the cosmonaut" },
+    { shows = { name = "The cosmonaut who was erased", role = "text" } },
+    { hides = { name = "World", role = "text" } },
+]
+
+[[journey.step]]
+do = "Open it"
+press = "enter"
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Open Publish"
+click = { name = "Publish · not saved", pt = "Publicar · não salvo", role = "tabitem" }
+until = [{ chosen = { name = "Publish · not saved", pt = "Publicar · não salvo", role = "tabitem" } }]
+evidence = [{ check = "Q953.01", expect = [{ chosen = { name = "Publish · not saved", pt = "Publicar · não salvo", role = "tabitem" } }] }]
+
+[[journey.step]]
+do = "Look at the title and the description"
+only_the_picture = "it comes into view"
+hover = { name = "Title", pt = "Título", role = "edit" }
+evidence = [
+    { check = "Q953.01", expect = [{ field = { name = "Title", pt = "Título", role = "edit" }, is = "A name nobody would give" }, { field = { name = "Description", pt = "Descrição", role = "edit" }, is = "He was in the photo." }, { field = { name = "Tags", pt = "Tags", role = "edit" }, is = "space, erased" }] },
+]
+
+[[journey.step]]
+do = "Look at the chapter"
+only_the_picture = "it comes into view"
+hover = { name = "Rename chapter", pt = "Renomear capítulo", role = "edit" }
+evidence = [
+    { check = "Q953.01", expect = [{ field = { name = "Rename chapter", pt = "Renomear capítulo", role = "edit" }, is = "The list of names" }] },
+]
+
+[[journey.step]]
+do = "Look at the thumbnail"
+only_the_picture = "it comes into view"
+hover = { name = "Background prompt", pt = "Prompt do fundo", role = "edit" }
+evidence = [
+    { check = "Q953.01", expect = [{ field = { name = "Text", pt = "Texto", role = "edit" }, is = "WHO WAS HE" }, { field = { name = "Background prompt", pt = "Prompt do fundo", role = "edit" }, is = "An old photo with a gap where a man stood" }] },
+]
+
+[[journey.step]]
+do = "Close Bardo at once"
+bardo = "close"
+
+[[journey.step]]
+do = "Open Bardo again"
+bardo = "open"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for the video"
+type = "the cosmonaut"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "the cosmonaut" },
+    { shows = { name = "The cosmonaut who was erased", role = "text" } },
+    { hides = { name = "World", role = "text" } },
+]
+
+[[journey.step]]
+do = "Open it"
+press = "enter"
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Open Publish"
+click = { name = "Publish · not saved", pt = "Publicar · não salvo", role = "tabitem" }
+until = [{ chosen = { name = "Publish · not saved", pt = "Publicar · não salvo", role = "tabitem" } }]
+evidence = [{ check = "Q953.01", expect = [{ chosen = { name = "Publish · not saved", pt = "Publicar · não salvo", role = "tabitem" } }] }]
+
+[[journey.step]]
+do = "Look at the title and the description"
+only_the_picture = "it comes into view"
+hover = { name = "Title", pt = "Título", role = "edit" }
+evidence = [
+    { check = "Q953.01", expect = [{ field = { name = "Title", pt = "Título", role = "edit" }, is = "A name nobody would give" }, { field = { name = "Description", pt = "Descrição", role = "edit" }, is = "He was in the photo." }, { field = { name = "Tags", pt = "Tags", role = "edit" }, is = "space, erased" }] },
+]
+
+[[journey.step]]
+do = "Look at the chapter"
+only_the_picture = "it comes into view"
+hover = { name = "Rename chapter", pt = "Renomear capítulo", role = "edit" }
+evidence = [
+    { check = "Q953.01", expect = [{ field = { name = "Rename chapter", pt = "Renomear capítulo", role = "edit" }, is = "The list of names" }] },
+]
+
+[[journey.step]]
+do = "Look at the thumbnail"
+only_the_picture = "it comes into view"
+hover = { name = "Background prompt", pt = "Prompt do fundo", role = "edit" }
+evidence = [
+    { check = "Q953.01", expect = [{ field = { name = "Text", pt = "Texto", role = "edit" }, is = "WHO WAS HE" }, { field = { name = "Background prompt", pt = "Prompt do fundo", role = "edit" }, is = "An old photo with a gap where a man stood" }] },
+]
+
+[[journey.step]]
+do = "Put the thumbnail back"
+only_the_picture = "its button goes"
+click = { name = "Revert", role = "button", nth = 3 }
+evidence = [{ check = "Q953.01" }]
+
+[[journey.step]]
+do = "Put the chapter back"
+click = { name = "Revert", role = "button", nth = 2 }
+until = [{ hides = { name = "Rename chapter", pt = "Renomear capítulo", role = "edit" } }]
+evidence = [{ check = "Q953.01", expect = [{ hides = { name = "Rename chapter", pt = "Renomear capítulo", role = "edit" } }] }]
+
+[[journey.step]]
+do = "Save the post"
+click = { name = "Save", role = "button", nth = 1 }
+until = [
+    { query = "SELECT m.title FROM video_metadata m JOIN video_project v ON v.id = m.project_id WHERE v.title LIKE 'The cosmonaut%' AND m.network = 'youtube'", is = "A name nobody would give" },
+    { hides = { name = "Publish · not saved", pt = "Publicar · não salvo", role = "tabitem" } },
+]
+evidence = [
+    { check = "Q953.01", expect = [{ query = "SELECT m.title FROM video_metadata m JOIN video_project v ON v.id = m.project_id WHERE v.title LIKE 'The cosmonaut%' AND m.network = 'youtube'", is = "A name nobody would give" }, { hides = { name = "Publish · not saved", pt = "Publicar · não salvo", role = "tabitem" } }] },
+]
+
+[[journey.step]]
+do = "Close Bardo at once"
+bardo = "close"
+
+[[journey.step]]
+do = "Open Bardo again"
+bardo = "open"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for the video"
+type = "the cosmonaut"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "the cosmonaut" },
+    { shows = { name = "The cosmonaut who was erased", role = "text" } },
+    { hides = { name = "World", role = "text" } },
+]
+
+[[journey.step]]
+do = "Open it"
+press = "enter"
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Open Publish"
+click = { starts = "Publish · ", pt = "Publicar · ", role = "tabitem" }
+until = [{ chosen = { starts = "Publish · ", pt = "Publicar · ", role = "tabitem" } }]
+evidence = [{ check = "Q953.01", expect = [{ chosen = { starts = "Publish · ", pt = "Publicar · ", role = "tabitem" } }] }]
+
+[[journey.step]]
+do = "Look at the chapters"
+only_the_picture = "it comes into view"
+hover = { name = "Rename chapter", pt = "Renomear capítulo", role = "button", nth = 2 }
+evidence = [{ check = "Q953.01" }]
+
+[[journey.step]]
+do = "Look at the thumbnail"
+only_the_picture = "it comes into view"
+hover = { name = "Text", pt = "Texto", role = "edit" }
+evidence = [{ check = "Q953.01" }]
