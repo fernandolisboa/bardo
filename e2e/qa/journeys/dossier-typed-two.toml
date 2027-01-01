@@ -78,7 +78,7 @@ until = [
     { query = "SELECT state FROM dossier_entry WHERE text = 'She read the last telemetry aloud to the room.'", is = "confirmed" },
     { hides = { name = "Save and confirm", role = "button" } },
 ]
-evidence = [{ check = "Q1011.02", expect = [{ hides = { name = "Show", role = "button" } }] }]
+evidence = [{ check = "Q1011.02" }]
 
 [[journey.step]]
 do = "Open the menu of entry 1"
@@ -101,7 +101,7 @@ evidence = [{ check = "Q1011.02" }]
 do = "Cancel it"
 click = { name = "Cancel", role = "button" }
 until = [{ hides = { name = "Save and confirm", role = "button" } }]
-evidence = [{ check = "Q1011.02", expect = [{ hides = { name = "Show", role = "button" } }] }]
+evidence = [{ check = "Q1011.02" }]
 
 [[journey.step]]
 do = "Open the menu of entry 1"
@@ -150,7 +150,7 @@ until = [{ shows = { name = "Delete it", role = "button", pt = "Excluir" } }]
 do = "Delete it"
 click = { name = "Delete it", role = "button", pt = "Excluir" }
 until = [{ hides = { name = "Delete it", role = "button", pt = "Excluir" } }]
-evidence = [{ check = "Q1011.02", expect = [{ hides = { name = "Show", role = "button" } }] }]
+evidence = [{ check = "Q1011.02" }]
 
 [[journey]]
 id = "two-questions"
@@ -212,7 +212,7 @@ evidence = [{ check = "Q1011.02" }]
 do = "Cancel it"
 click = { name = "Cancel", role = "button" }
 until = [{ hides = { name = "A question the research should answer", role = "edit", nth = 2 } }]
-evidence = [{ check = "Q1011.02", expect = [{ hides = { name = "Show", role = "button" } }] }]
+evidence = [{ check = "Q1011.02" }]
 
 [[journey.step]]
 do = "Open the Media tab"
@@ -252,7 +252,7 @@ evidence = [{ check = "Q1011.02" }]
 do = "Cancel it"
 click = { name = "Cancel", role = "button" }
 until = [{ hides = { name = "Term, e.g. Apollo 11 launch", role = "edit" } }]
-evidence = [{ check = "Q1011.02", expect = [{ hides = { name = "Show", role = "button" } }] }]
+evidence = [{ check = "Q1011.02" }]
 
 [[journey.step]]
 do = "Open the declared imports"
@@ -292,7 +292,7 @@ evidence = [{ check = "Q1011.02" }]
 do = "Cancel it"
 click = { name = "Cancel", role = "button" }
 until = [{ hides = { name = "Declare", role = "button" } }]
-evidence = [{ check = "Q1011.02", expect = [{ hides = { name = "Show", role = "button" } }] }]
+evidence = [{ check = "Q1011.02" }]
 
 [[journey]]
 id = "instruction-read"

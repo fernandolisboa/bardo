@@ -335,9 +335,9 @@ until = [{ shows = { name = "Show", role = "button", nth = 1 } }]
 evidence = [{ check = "Q1011.01", look = true }]
 
 [[journey.step]]
-do = "Point at the notice of the entry changed"
-hover = { name = "Show", role = "button", nth = 3 }
-only_the_picture = "The page rolls to it where it was not on screen"
+do = "Roll to the notice of the entry changed"
+wheel = { over = { name = "Show", role = "button", nth = 1 }, notches = -3 }
+only_the_picture = "The notices roll"
 
 [[journey.step]]
 do = "Show the entry changed"

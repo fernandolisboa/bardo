@@ -38,13 +38,13 @@ evidence = [{ check = "Q969.01", look = true }]
 [[journey.step]]
 do = "Open what the AI can do"
 click = { name = "AI", role = "button" }
-until = [{ shows = { starts = "Check them all again · ", pt = "Pedir outra revisão de todas · ", role = "button" } }]
+until = [{ shows = { starts = "Check them all again · ", pt = "Pedir outra revisão da IA · ", role = "button" } }]
 evidence = [{ check = "Q969.01", look = true }, { check = "Q794.07", look = true }]
 
 [[journey.step]]
 do = "Close it"
 click = { name = "AI", role = "button" }
-until = [{ hides = { starts = "Check them all again · ", pt = "Pedir outra revisão de todas · ", role = "button" } }]
+until = [{ hides = { starts = "Check them all again · ", pt = "Pedir outra revisão da IA · ", role = "button" } }]
 
 [[journey.step]]
 do = "Ask to confirm all"
@@ -147,5 +147,5 @@ until = [{ hides = { name = "Dismiss", role = "button" } }]
 [[journey.step]]
 do = "Open what the AI can do"
 click = { name = "AI", role = "button" }
-until = [{ shows = { starts = "Check them all again · ", pt = "Pedir outra revisão de todas · ", role = "button" } }]
+until = [{ shows = { starts = "Check them all again · ", pt = "Pedir outra revisão da IA · ", role = "button" } }]
 evidence = [{ check = "Q794.07", look = true }]
