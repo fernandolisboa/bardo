@@ -83,16 +83,12 @@ pub fn pack(library: &Library, wanted: &[String], out: &Path) -> anyhow::Result<
                     &out.join("stand-ins").join(id).join(name),
                 )?;
             }
-            for file in step
-                .answer
-                .iter()
-                .chain(
-                    step.media
-                        .iter()
-                        .filter(|_| !step.waits_for_a_fetch(&library.root))
-                        .map(|media| &media.file),
-                )
-            {
+            for file in step.answer.iter().chain(
+                step.media
+                    .iter()
+                    .filter(|_| !step.waits_for_a_fetch(&library.root))
+                    .map(|media| &media.file),
+            ) {
                 copy(&library.root.join(file), &out.join(file))
                     .with_context(|| format!("{id} step {}", at + 1))?;
             }

@@ -77,7 +77,10 @@ pub fn sent(cassettes: &Path) -> anyhow::Result<String> {
     for text in list(cassettes) {
         writeln!(said, "  {text}")?;
     }
-    writeln!(said, "  the place a picture was taken (GPS, in EXIF or XMP)")?;
+    writeln!(
+        said,
+        "  the place a picture was taken (GPS, in EXIF or XMP)"
+    )?;
     writeln!(said, "\nBodies that held any of it: {}", holding.len())?;
     for entry in holding {
         writeln!(said, "  {}: {}", entry.address(), entry.holds.join(", "))?;
