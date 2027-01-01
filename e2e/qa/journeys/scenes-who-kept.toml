@@ -557,7 +557,6 @@ until = [{ shows = { name = "Collapse", role = "button" } }]
 do = "Roll to the request"
 only_the_picture = "the notices roll"
 wheel = { over = { name = "Show", role = "button", nth = 1 }, notches = -12 }
-only_in = ["palco"]
 
 [[journey.step]]
 do = "Show the request in a narrow window"

@@ -52,8 +52,8 @@ until = [
 
 [[journey.step]]
 do = "Look at Go on"
-only_the_picture = "it comes into view"
 hover = { starts = "Go on · about", pt = "Continuar · cerca de", role = "button" }
+until = [{ shows = { role = "tooltip" } }]
 
 [[journey.step]]
 do = "Move away"
