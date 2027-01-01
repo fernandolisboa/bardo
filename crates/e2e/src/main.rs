@@ -285,6 +285,19 @@ fn save_keys(bardo: &mut Bardo) -> anyhow::Result<Value> {
             .map_err(|error| anyhow!("saving the {} key: {error:?}", provider.code()))?;
         saved.insert(provider.code().to_owned(), json!(key));
     }
+    // A project of the showcase notes a key of its own, and only notes it:
+    // without one, nothing it pays for can be asked.
+    for project in bardo.projects()? {
+        for status in bardo.project_keys(project.id) {
+            let provider = status.key.provider;
+            if matches!(status.key.state, KeyState::NotSet | KeyState::Saved { .. }) {
+                continue;
+            }
+            bardo
+                .save_project_key(project.id, provider, &fixture_key(provider, &profile))
+                .map_err(|error| anyhow!("the project's {} key: {error:?}", provider.code()))?;
+        }
+    }
     Ok(json!({ "profile": profile, "keys": saved }))
 }
 

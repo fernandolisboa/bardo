@@ -431,3 +431,27 @@ fn a_process_told_of_no_folder_refuses_every_request() {
     let why = unmatched(answer.map(|_| String::new()));
     assert!(why.contains("BARDO_QA_CASSETTES is not set"), "{why}");
 }
+
+#[test]
+fn what_a_model_said_goes_in_an_answer_as_it_is() {
+    let folder = folder(&cassette(
+        "said",
+        "",
+        &[(
+            "GET",
+            "/said",
+            r#"media = { file = "s.json", at = "/content/0/text" }"#,
+            "j",
+        )],
+    ));
+    let at = folder.path();
+    std::fs::write(
+        at.join("j.http"),
+        "HTTP/1.1 200 OK\r\n\r\n{\"content\":[{\"text\":\"\"}]}",
+    )
+    .unwrap();
+    std::fs::write(at.join("s.json"), "{\"findings\": []}").unwrap();
+    let answer: serde_json::Value =
+        serde_json::from_str(&ask(at, "GET", "/said").unwrap()).unwrap();
+    assert_eq!(answer["content"][0]["text"], "{\"findings\": []}");
+}
