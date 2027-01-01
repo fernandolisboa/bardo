@@ -4,12 +4,15 @@
     python3 e2e/qa/cassettes/answers/channel_texts.py
 
 As `texts.py`, whose writers it uses: the research of a dossier about "The
-station that fell on Australia", its plan, its entries and their check.
+station that fell on Australia", its plan, its entries and their check, and a
+short narration timed, heard and voiced. `media/capture-satellite.mp4` is
+`media/voice-satellite.mp3` under a test pattern.
 """
 
 import json
 from pathlib import Path
 
+import scene_texts
 import texts
 
 HERE = Path(__file__).resolve().parent
@@ -74,6 +77,95 @@ ANSWERS = [
     }),
 ]
 
+# Two clips out at Kling for as long as it takes to open another place and change something there.
+SLOW_CLIP = """[[cassette]]
+id = "kling-clip-long"
+call = "Kling clip from its first frame, long in the making"
+origin = "written"
+capture = false
+why_not_captured = "the call itself is captured as kling-clip"
+"""
+KLING = "crates/ai/tests/fixtures/kling"
+WAITING = """
+[[cassette.step]]
+method = "GET"
+host = "api-singapore.klingai.com"
+path = "/tasks"
+query = { task_ids = { present = true } }
+answer = "%s/status-%s.http"
+"""
+
+
+def slow_clip():
+    out = SLOW_CLIP + f"""
+[[cassette.step]]
+method = "POST"
+host = "api-singapore.klingai.com"
+path = "/image-to-video/kling-{{version}}"
+answer = "{KLING}/submit-submitted.http"
+"""
+    for state in ["submitted"] + ["processing"] * 5 + ["succeeded"]:
+        out += WAITING % (KLING, state)
+    return out + f"""
+[[cassette.step]]
+method = "GET"
+host = "cdn.kling.example"
+path = "/output/893605946402811985.mp4"
+answer = "{KLING}/download-clip.http"
+media = {{ file = "e2e/qa/cassettes/media/clip-8s-wide.mp4" }}
+"""
+
+
+# The script of the state `script-read`, as it is spoken in `voice-satellite.mp3`, in `capture-satellite.mp4` and by a
+# voice change of it: timed against the script, and written down from the sound with a word that is another.
+SAID = [
+    ("satellite-aligned", "forced alignment of three sentences", "/v1/forced-alignment", '"/text" = { contains = "A satellite as small" }', None),
+    ("satellite-heard", "transcription of three sentences, word for word", "/v1/speech-to-text", '"/model_id" = "scribe_{version}"', None),
+    ("satellite-heard-other", "transcription of three sentences, one word another", "/v1/speech-to-text", '"/model_id" = "scribe_{version}"', None),
+    ("satellite-voice", "voice change of three sentences", "/v1/voice-changer/{voice}", None, "voice-satellite.mp3"),
+]
+
+
+def timed(text):
+    """Each word of `text` with when it is said, evenly over ten seconds and a half."""
+    each, out, at = 10.5 / len(text), [], 0
+    for word in text.split(" "):
+        out.append((word, round(at * each, 3), round((at + len(word)) * each, 3)))
+        at += len(word) + 1
+    return out
+
+
+def aligned(text):
+    each = 10.5 / len(text)
+    letters = [{"text": letter, "start": round(at * each, 3), "end": round((at + 1) * each, 3)} for at, letter in enumerate(text)]
+    return {"characters": letters, "words": [{"text": word, "start": start, "end": end, "loss": 0.02} for word, start, end in timed(text)], "loss": 0.02}
+
+
+def heard(text):
+    out = []
+    for word, start, end in timed(text):
+        if out:
+            out.append({"text": " ", "start": out[-1]["end"], "end": start, "type": "spacing"})
+        out.append({"text": word, "start": start, "end": end, "type": "word", "speaker_id": None, "logprob": -0.02})
+    return {"language_code": "eng", "language_probability": 0.99, "text": text, "words": out}
+
+
+def voiced(folder):
+    """The cassettes of `SAID`, their answers written to `folder`."""
+    text, out = scene_texts.SATELLITE, []
+    answers = {"satellite-aligned": aligned(text), "satellite-heard": heard(text), "satellite-heard-other": heard(text.replace("whisper across", "listen across"))}
+    for name, call, path, body, media in SAID:
+        answer = "crates/ai/tests/fixtures/elevenlabs/voice-changer-audio.http"
+        if name in answers:
+            answer = f"e2e/qa/cassettes/answers/channels/{name}.http"
+            head = "HTTP/2 200\ncontent-type: application/json; charset=utf-8\n\n"
+            (folder / f"{name}.http").write_text(head + json.dumps(answers[name], separators=(",", ":")) + "\n", newline="\n")
+        out.append(f'[[cassette]]\nid = "{name}"\ncall = "ElevenLabs {call}"\norigin = "written"\ncapture = false\n'
+                   f'why_not_captured = "the words of a journey: each of these calls is captured in elevenlabs.toml"\n\n[[cassette.step]]\n'
+                   f'method = "POST"\nhost = "api.elevenlabs.io"\npath = "{path}"\n' + (f"body = {{ {body} }}\n" if body else "")
+                   + f'answer = "{answer}"\n' + (f'media = {{ file = "e2e/qa/cassettes/media/{media}" }}\n' if media else ""))
+    return out
+
 
 def main():
     texts.CALLS.update(CALLS)
@@ -107,6 +199,8 @@ answer = "e2e/qa/cassettes/answers/channels/dossier-research.http"
         out.append(f'[[cassette]]\nid = "{name}"\ncall = "{texts.WHO["claude"]} {call}"\norigin = "written"\ncapture = false\n'
                    f'why_not_captured = "the words of a journey: the call itself is captured once for each provider"\n\n[[cassette.step]]\n'
                    f'{texts.request("claude", call)}answer = "e2e/qa/cassettes/answers/channels/{name}.http"\n')
+    out.append(slow_clip())
+    out += voiced(folder)
     (HERE.parent / "channels.toml").write_text("\n".join(out), newline="\n")
 
 

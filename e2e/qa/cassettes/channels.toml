@@ -56,3 +56,128 @@ host = "api.anthropic.com"
 path = "/v1/messages"
 body = { "/model" = "claude-opus-{version}", "/system" = { contains = "You check the entries of a video's dossier" }, "/output_config/format/schema/properties/held" = { present = true } }
 answer = "e2e/qa/cassettes/answers/channels/dossier-entries-check.http"
+
+[[cassette]]
+id = "kling-clip-long"
+call = "Kling clip from its first frame, long in the making"
+origin = "written"
+capture = false
+why_not_captured = "the call itself is captured as kling-clip"
+
+[[cassette.step]]
+method = "POST"
+host = "api-singapore.klingai.com"
+path = "/image-to-video/kling-{version}"
+answer = "crates/ai/tests/fixtures/kling/submit-submitted.http"
+
+[[cassette.step]]
+method = "GET"
+host = "api-singapore.klingai.com"
+path = "/tasks"
+query = { task_ids = { present = true } }
+answer = "crates/ai/tests/fixtures/kling/status-submitted.http"
+
+[[cassette.step]]
+method = "GET"
+host = "api-singapore.klingai.com"
+path = "/tasks"
+query = { task_ids = { present = true } }
+answer = "crates/ai/tests/fixtures/kling/status-processing.http"
+
+[[cassette.step]]
+method = "GET"
+host = "api-singapore.klingai.com"
+path = "/tasks"
+query = { task_ids = { present = true } }
+answer = "crates/ai/tests/fixtures/kling/status-processing.http"
+
+[[cassette.step]]
+method = "GET"
+host = "api-singapore.klingai.com"
+path = "/tasks"
+query = { task_ids = { present = true } }
+answer = "crates/ai/tests/fixtures/kling/status-processing.http"
+
+[[cassette.step]]
+method = "GET"
+host = "api-singapore.klingai.com"
+path = "/tasks"
+query = { task_ids = { present = true } }
+answer = "crates/ai/tests/fixtures/kling/status-processing.http"
+
+[[cassette.step]]
+method = "GET"
+host = "api-singapore.klingai.com"
+path = "/tasks"
+query = { task_ids = { present = true } }
+answer = "crates/ai/tests/fixtures/kling/status-processing.http"
+
+[[cassette.step]]
+method = "GET"
+host = "api-singapore.klingai.com"
+path = "/tasks"
+query = { task_ids = { present = true } }
+answer = "crates/ai/tests/fixtures/kling/status-succeeded.http"
+
+[[cassette.step]]
+method = "GET"
+host = "cdn.kling.example"
+path = "/output/893605946402811985.mp4"
+answer = "crates/ai/tests/fixtures/kling/download-clip.http"
+media = { file = "e2e/qa/cassettes/media/clip-8s-wide.mp4" }
+
+[[cassette]]
+id = "satellite-aligned"
+call = "ElevenLabs forced alignment of three sentences"
+origin = "written"
+capture = false
+why_not_captured = "the words of a journey: each of these calls is captured in elevenlabs.toml"
+
+[[cassette.step]]
+method = "POST"
+host = "api.elevenlabs.io"
+path = "/v1/forced-alignment"
+body = { "/text" = { contains = "A satellite as small" } }
+answer = "e2e/qa/cassettes/answers/channels/satellite-aligned.http"
+
+[[cassette]]
+id = "satellite-heard"
+call = "ElevenLabs transcription of three sentences, word for word"
+origin = "written"
+capture = false
+why_not_captured = "the words of a journey: each of these calls is captured in elevenlabs.toml"
+
+[[cassette.step]]
+method = "POST"
+host = "api.elevenlabs.io"
+path = "/v1/speech-to-text"
+body = { "/model_id" = "scribe_{version}" }
+answer = "e2e/qa/cassettes/answers/channels/satellite-heard.http"
+
+[[cassette]]
+id = "satellite-heard-other"
+call = "ElevenLabs transcription of three sentences, one word another"
+origin = "written"
+capture = false
+why_not_captured = "the words of a journey: each of these calls is captured in elevenlabs.toml"
+
+[[cassette.step]]
+method = "POST"
+host = "api.elevenlabs.io"
+path = "/v1/speech-to-text"
+body = { "/model_id" = "scribe_{version}" }
+answer = "e2e/qa/cassettes/answers/channels/satellite-heard-other.http"
+
+[[cassette]]
+id = "satellite-voice"
+call = "ElevenLabs voice change of three sentences"
+origin = "written"
+capture = false
+why_not_captured = "the words of a journey: each of these calls is captured in elevenlabs.toml"
+
+[[cassette.step]]
+method = "POST"
+host = "api.elevenlabs.io"
+path = "/v1/voice-changer/{voice}"
+answer = "crates/ai/tests/fixtures/elevenlabs/voice-changer-audio.http"
+media = { file = "e2e/qa/cassettes/media/voice-satellite.mp3" }
