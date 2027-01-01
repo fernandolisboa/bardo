@@ -130,6 +130,11 @@ within = 40
 evidence = [{ check = "Q479.08" }]
 
 [[journey.step]]
+do = "Close the notices"
+click = { name = "Collapse", role = "button" }
+until = [{ hides = { name = "Collapse", role = "button" } }]
+
+[[journey.step]]
 do = "Render"
 click = { starts = "Render (", pt = "Renderizar (", role = "button" }
 until = [{ shows = { name = "Render now", role = "button" } }]
