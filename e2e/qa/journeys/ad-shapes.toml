@@ -164,8 +164,8 @@ evidence = [
 
 [[journey.step]]
 do = "Write a headline that is too long"
-only_the_picture = "the picture tells"
 fill = { field = { name = "Headline", role = "edit" }, text = "The lamp that makes every desk in the house a set" }
+until = [{ field = { name = "Headline", role = "edit" }, is = "The lamp that makes every desk in the house a set" }]
 evidence = [{ check = "S12.143" }]
 
 [[journey.step]]
@@ -188,8 +188,8 @@ evidence = [
 
 [[journey.step]]
 do = "Write one that fits"
-only_the_picture = "the picture tells"
 fill = { field = { name = "Headline", role = "edit" }, text = "The lamp that makes your desk shine" }
+until = [{ field = { name = "Headline", role = "edit" }, is = "The lamp that makes your desk shine" }]
 
 [[journey.step]]
 do = "Save the texts"

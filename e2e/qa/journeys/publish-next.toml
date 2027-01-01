@@ -76,8 +76,8 @@ evidence = [{ check = "Q1019.03", look = true }]
 
 [[journey.step]]
 do = "Type a link of another site"
-only_the_picture = "the reason goes away"
 fill = { field = { name = "Paste the post's link", role = "edit" }, text = "https://example.com/watch" }
+until = [{ field = { name = "Paste the post's link", role = "edit" }, is = "https://example.com/watch" }]
 evidence = [{ check = "Q1019.03", look = true }]
 
 [[journey.step]]
@@ -88,8 +88,8 @@ evidence = [{ check = "Q1019.03", look = true }]
 
 [[journey.step]]
 do = "Type the post's link"
-only_the_picture = "the picture tells"
 fill = { field = { name = "Paste the post's link", role = "edit" }, text = "https://x.com/space_archives/status/1790000000000000001" }
+until = [{ field = { name = "Paste the post's link", role = "edit" }, is = "https://x.com/space_archives/status/1790000000000000001" }]
 
 [[journey.step]]
 do = "Press Enter again"

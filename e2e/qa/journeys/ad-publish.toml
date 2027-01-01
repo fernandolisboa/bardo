@@ -175,8 +175,8 @@ until = [
 
 [[journey.step]]
 do = "Type a name for the brand"
-only_the_picture = "the picture tells"
 fill = { field = { name = "Brand accounts (optional)", role = "edit" }, text = "@brand" }
+until = [{ field = { name = "Brand accounts (optional)", role = "edit" }, is = "@brand" }]
 
 [[journey.step]]
 do = "Ask to send it"
@@ -193,8 +193,8 @@ evidence = [
 
 [[journey.step]]
 do = "Type three ids"
-only_the_picture = "the picture tells"
 fill = { field = { name = "Brand accounts (optional)", role = "edit" }, text = "17841400000000000, 17841400000000001, 17841400000000002" }
+until = [{ field = { name = "Brand accounts (optional)", role = "edit" }, is = "17841400000000000, 17841400000000001, 17841400000000002" }]
 
 [[journey.step]]
 do = "Ask to send it again"
@@ -211,8 +211,8 @@ evidence = [
 
 [[journey.step]]
 do = "Type one id"
-only_the_picture = "the picture tells"
 fill = { field = { name = "Brand accounts (optional)", role = "edit" }, text = "17841400000000000" }
+until = [{ field = { name = "Brand accounts (optional)", role = "edit" }, is = "17841400000000000" }]
 
 [[journey.step]]
 do = "Send it to Instagram Reels"
@@ -241,8 +241,8 @@ until = [
 
 [[journey.step]]
 do = "Type the id of a brand that said yes"
-only_the_picture = "the picture tells"
 fill = { field = { name = "Brand accounts (optional)", role = "edit" }, text = "17841400000000000" }
+until = [{ field = { name = "Brand accounts (optional)", role = "edit" }, is = "17841400000000000" }]
 evidence = [{ check = "S7.214" }]
 
 [[journey.step]]

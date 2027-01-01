@@ -156,8 +156,8 @@ evidence = [{ check = "S10.71", files = ["{projects}/**/thumbnail-*.jpg"] }]
 
 [[journey.step]]
 do = "Change the text"
-only_the_picture = "the picture tells"
 fill = { field = { name = "Text", role = "edit" }, text = "THE SIGNAL CAME HOME" }
+until = [{ field = { name = "Text", role = "edit" }, is = "THE SIGNAL CAME HOME" }]
 
 [[journey.step]]
 do = "Apply it"

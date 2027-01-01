@@ -42,12 +42,8 @@ click = { starts = "Write with Claude · about ", pt = "Escrever com o Claude ·
 within = 20
 until = [
     { query = "SELECT count(*) FROM job WHERE kind = 'thumbnail' AND state = 'done'", is = "1" },
+    { shows = { starts = "Write the thumbnail again · about ", pt = "Escrever a miniatura de novo · cerca de ", role = "button" } },
 ]
-
-[[journey.step]]
-do = "See what came"
-only_the_picture = "hovering changes nothing but the view"
-hover = { starts = "Write the thumbnail again · about ", pt = "Escrever a miniatura de novo · cerca de ", role = "button" }
 evidence = [
     { check = "Q855.02", expect = [{ asked = "claude-thumbnail-scripted", times = 1 }, { asked = "claude-thumbnail-ad", times = 0 }] },
 ]
@@ -87,12 +83,8 @@ click = { starts = "Write with Claude · about ", pt = "Escrever com o Claude ·
 within = 20
 until = [
     { query = "SELECT count(*) FROM job WHERE kind = 'thumbnail' AND state = 'done'", is = "2" },
+    { shows = { starts = "Write the thumbnail again · about ", pt = "Escrever a miniatura de novo · cerca de ", role = "button" } },
 ]
-
-[[journey.step]]
-do = "See what came"
-only_the_picture = "hovering changes nothing but the view"
-hover = { starts = "Write the thumbnail again · about ", pt = "Escrever a miniatura de novo · cerca de ", role = "button" }
 evidence = [{ check = "Q855.02", expect = [{ asked = "claude-thumbnail-no-script", times = 1 }] }]
 
 [[journey.step]]

@@ -181,8 +181,8 @@ until = [{ shows = { name = "Mark as posted", role = "button" } }]
 
 [[journey.step]]
 do = "Type the link of its post"
-only_the_picture = "the picture tells"
 fill = { field = { name = "Paste the post's link", role = "edit" }, text = "https://x.com/space_archives/status/1790000000000000001" }
+until = [{ field = { name = "Paste the post's link", role = "edit" }, is = "https://x.com/space_archives/status/1790000000000000001" }]
 
 [[journey.step]]
 do = "Press Enter"

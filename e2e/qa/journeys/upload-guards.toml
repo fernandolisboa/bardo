@@ -84,8 +84,8 @@ until = [{ shows = { name = "Paste the post's link", role = "edit" } }]
 
 [[journey.step]]
 do = "Paste the link of its post"
-only_the_picture = "the picture tells"
 fill = { field = { name = "Paste the post's link", role = "edit" }, text = "https://www.youtube.com/watch?v=dQw4w9WgXcQ" }
+until = [{ field = { name = "Paste the post's link", role = "edit" }, is = "https://www.youtube.com/watch?v=dQw4w9WgXcQ" }]
 
 [[journey.step]]
 do = "Mark it as posted"
@@ -133,8 +133,8 @@ until = [{ shows = { name = "Paste the post's link", role = "edit" } }]
 
 [[journey.step]]
 do = "Paste another link"
-only_the_picture = "the picture tells"
 fill = { field = { name = "Paste the post's link", role = "edit" }, text = "https://www.youtube.com/watch?v=aqz-KE-bpKQ" }
+until = [{ field = { name = "Paste the post's link", role = "edit" }, is = "https://www.youtube.com/watch?v=aqz-KE-bpKQ" }]
 
 [[journey.step]]
 do = "Save it"

@@ -248,8 +248,8 @@ evidence = [{ check = "Q861.02" }]
 
 [[journey.step]]
 do = "Type a title by hand"
-only_the_picture = "the picture tells"
 fill = { field = { name = "Title", role = "edit" }, text = "The day a silent probe spoke" }
+until = [{ field = { name = "Title", role = "edit" }, is = "The day a silent probe spoke" }]
 evidence = [{ check = "Q861.02" }]
 
 [[journey.step]]
@@ -319,8 +319,8 @@ until = [{ shows = { name = "Rename chapter", role = "edit" } }]
 
 [[journey.step]]
 do = "Type its name"
-only_the_picture = "the picture tells"
 fill = { field = { name = "Rename chapter", role = "edit" }, text = "Beyond Mars" }
+until = [{ field = { name = "Rename chapter", role = "edit" }, is = "Beyond Mars" }]
 
 [[journey.step]]
 do = "Save the name"

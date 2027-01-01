@@ -230,8 +230,8 @@ evidence = [{ check = "S10.50" }]
 
 [[journey.step]]
 do = "Paste its link"
-only_the_picture = "the picture tells"
 fill = { field = { name = "Paste the post's link", role = "edit" }, text = "https://www.tiktok.com/@spacearchives/video/7301234567890123456" }
+until = [{ field = { name = "Paste the post's link", role = "edit" }, is = "https://www.tiktok.com/@spacearchives/video/7301234567890123456" }]
 
 [[journey.step]]
 do = "Save it"

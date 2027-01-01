@@ -410,17 +410,20 @@ class Player:
             return x, y
         self.point(min(max(x, 4), width - 4), height // 2)
         time.sleep(0.1)
-        up, still = y < top, 0
+        up, still, past = y < top, 0, False
         for roll in range(60):
-            self.x("click", "--repeat", 1 if roll == 0 else 2, 4 if up else 5)
+            self.x("click", "--repeat", 1 if roll == 0 or past else 2, 4 if up else 5)
             time.sleep(0.15)
             self.jog()
             was = (x, y)
             x, y = self.one(target).middle(at)
             # A Bardo short of processor moves a little after the wheel.
             still = still + 1 if (x, y) == was else 0
-            if still == 10 or top <= y < bottom or (y < top) != up:
+            if still == 10 or top <= y < bottom:
                 break
+            # It answered late, and went past: back, a little at a time.
+            if (y < top) != up:
+                up, past = not up, True
         self.settle(1)
         x, y = self.one(target).middle(at)
         if not (0 <= x < width and 0 <= y < height):
@@ -485,10 +488,15 @@ class Player:
         elif step.get("type"):
             self.write(step["type"])
         elif step.get("fill"):
-            self.press_at(self.reach(step["fill"]["field"]))
-            time.sleep(0.1)
-            self.keys("ctrl+a")
-            self.write(step["fill"]["text"]) if step["fill"]["text"] else self.keys("backspace")
+            # Under load the virtual screen may keep an old picture: once more.
+            for _ in range(2):
+                self.press_at(self.reach(step["fill"]["field"]))
+                self.settle(1)
+                stood = self.pixels()
+                self.keys("ctrl+a")
+                self.write(step["fill"]["text"]) if step["fill"]["text"] else self.keys("backspace")
+                if self.changed(stood):
+                    break
         elif step.get("resize"):
             self.resize(*step["resize"])
         elif step.get("harness"):
