@@ -186,7 +186,7 @@ fn only_a_model_with_a_see_through_ground_is_asked() {
     let see_through: Vec<String> = adapter
         .models()
         .iter()
-        .filter(|model| model.see_through)
+        .filter(|model| model.figures.is_some())
         .map(|model| model.id.model().to_owned())
         .collect();
     assert_eq!(see_through, [IMAGE_MODEL]);
