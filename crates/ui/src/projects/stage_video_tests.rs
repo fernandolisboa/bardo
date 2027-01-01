@@ -230,6 +230,22 @@ fn publish_plays_the_file_that_goes_out(cx: &mut TestAppContext) {
     assert_eq!((shown.of, shown.duration), (FilmOf::File, render.duration));
     assert!(cx.debug_bounds("stage-video").is_some());
 
+    // Render shows the same file, which stops on the way and stays there.
+    screen.update(cx, |screen, cx| {
+        screen.selected_target = Some(render.account);
+        screen.act_on_stage_video(PlayerAct::Toggle, cx);
+        assert!(screen.stage_player.is_playing());
+    });
+    for stage in [Stage::Render, Stage::Publish] {
+        screen.update_in(cx, |screen, window, cx| {
+            screen.show_stage(stage, window, cx);
+        });
+        until("a picture", &screen, cx, with_picture);
+        screen.update(cx, |screen, _| {
+            assert!(!screen.stage_player.is_playing(), "{stage:?}");
+        });
+    }
+
     // Beside a wide one too, what is said of the file has room to be read.
     screen.update(cx, |screen, _| {
         let Some(StageVideo::Film(film)) = &mut screen.stage_player.shown else {

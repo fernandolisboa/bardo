@@ -311,7 +311,7 @@ id = "S2.04"
 group = "S2-01"
 text = "Media Foundation (`h264_mf`) either works or is skipped cleanly on this PC (an N edition of Windows has none). _(Windows CI checks a runner that has it.)_"
 place = "Editor"
-route = "journey"
+route = "ci"
 ticket = 536
 evidence = ["screen"]
 
@@ -851,8 +851,8 @@ id = "S4.04"
 group = "S4-01"
 text = "**Decides (D3D11 shared texture, in the real editor).** The preview holds 30 fps at 16:9 and at 9:16, and CPU stays reasonable. If it misses, that is the ADR-0007 trigger, together with the S2 checks' probe."
 place = "Editor"
-route = "journey"
-ticket = 536
+route = "person-hardware"
+ticket = 543
 evidence = ["screen"]
 
 [[check]]
@@ -860,8 +860,8 @@ id = "S4.05"
 group = "S4-01"
 text = "Sound plays through the default device in sync with the picture. Seek and frame steps (← →, Home, End) restart both together."
 place = "Editor"
-route = "journey"
-ticket = 536
+route = "person-hardware"
+ticket = 543
 evidence = ["screen", "video", "state"]
 
 [[check]]
@@ -5945,8 +5945,8 @@ id = "S8.15"
 group = "S8-03"
 text = "A file on OneDrive imports, and the original is unchanged (size and modified time). _(Windows CI checks another drive, a network share, accents and spaces, and read-only originals.)_"
 place = "Editor"
-route = "journey"
-ticket = 536
+route = "person-hardware"
+ticket = 543
 evidence = ["screen"]
 
 [[check]]
@@ -6059,7 +6059,7 @@ id = "S8.27"
 group = "S8-06"
 text = "Opening the test project after the update: the saved cut opens as it was, all cuts and no transitions, and the channel's **Default transition** reads Crossfade, 0.5 s."
 place = "Editor"
-route = "journey"
+route = "ci"
 ticket = 536
 evidence = ["screen", "state"]
 
@@ -6128,7 +6128,7 @@ id = "S8.43"
 group = "S8-07"
 text = "**Existing channel.** The channel made before the update (S1.14) reads **Motion on stills: None** and **Strength: Medium**. Only with a video from before the setting existed: in **Edit** its stills do not move, and a render made before it still shows as current on **Render**."
 place = "Editor, Render"
-route = "journey"
+route = "ci"
 ticket = 536
 evidence = ["screen"]
 
@@ -6197,7 +6197,7 @@ id = "S8.50"
 group = "S8-08"
 text = "**Existing channel.** The channel made before the update (S1.14) reads **Spoken word: Off**. Only with a video from before the setting existed: its captions show whole, as before, and a render made before it still shows as current."
 place = "Editor, Render"
-route = "journey"
+route = "ci"
 ticket = 536
 evidence = ["screen"]
 
@@ -6254,7 +6254,7 @@ title = "Edge cases (#20)"
 [[check]]
 id = "S8.35"
 group = "S8-09"
-text = "Disable the sound device and press Play: the preview plays on the wall clock with a \"no sound\" note."
+text = "With no sound device, press Play: the preview plays on the wall clock with a \"no sound\" note."
 place = "Editor"
 route = "journey"
 ticket = 536
@@ -6359,7 +6359,7 @@ id = "S9.02"
 group = "S9-01"
 text = "If a GPU encoder fails mid-render (old driver, or the GPU busy with a game), the file still renders in software, and the last-file line shows the software encoder."
 place = "Render"
-route = "journey"
+route = "ci"
 ticket = 536
 evidence = ["screen"]
 
@@ -6386,8 +6386,8 @@ id = "S9.14"
 group = "S9-01"
 text = "**Motion on stills (#180).** Render a Short (1080×1920) with motion: it plays smoothly in your usual player and is as long as the review says. Note the render time, and the time for the same cut with every still at **None**: the reference-machine cost of motion for ADR-0019. Watch peak memory in Task Manager during a Long render (16:9, 60 or more stills)."
 place = "Render"
-route = "journey"
-ticket = 536
+route = "person-hardware"
+ticket = 543
 evidence = ["screen", "video"]
 
 [[check]]
@@ -6418,9 +6418,10 @@ id = "S9.10"
 group = "S9-02"
 text = "Each field's Copy button pastes correctly into the network's real upload form; for TikTok and Instagram the hashtags are already in the caption."
 place = "Publish"
-route = "journey"
-ticket = 536
+route = "real-account"
+ticket = 543
 evidence = ["screen"]
+network_only = true
 
 [[check]]
 id = "S9.11"
@@ -8022,7 +8023,7 @@ evidence = ["screen"]
 [[check]]
 id = "S12.54"
 group = "S12-08"
-text = "Editor: **Editor tour** (with New) shows once the cut has something; Shift+F1 starts it and pauses playback. It reads well over the editor in Paper or Sand and in high contrast. Finishing part 1 offers part 2. Esc midway, then the tour button, returns to that step. The title bar's buttons work during the tour."
+text = "Editor: **Editor tour** (with New) shows once the cut has something; Shift+F1 starts it and pauses playback. It reads well over the editor in Paper or Sand and in high contrast. Finishing part 1 offers part 2. Esc midway, then the tour button, returns to that step. The title bar's buttons work during the tour: **Appearance** closes it, and the tour button goes back to its step."
 place = "Editor, Title bar, Guide"
 route = "journey"
 ticket = 536
@@ -14119,7 +14120,7 @@ evidence = ["screen", "state"]
 [[check]]
 id = "S12.692"
 group = "S12-76"
-text = "The help button's menu (**?**) › **Ask Bardo…** opens the same panel; on the Guide it puts the keyboard in the Guide's own field (no panel); in the editor, Ctrl+F1 does nothing and the menu opens the Guide over the editor."
+text = "The help button's menu (**?**) › **Ask Bardo…** opens the same panel; on the Guide it puts the keyboard in the Guide's own field (no panel); in the editor, which has no **?**, Ctrl+F1 does nothing and the row **Ask Bardo** of Ctrl+K opens the Guide over it, with the same menu."
 place = "Editor, Ask Bardo, Guide"
 route = "journey"
 ticket = 536
@@ -22180,7 +22181,7 @@ evidence = ["screen"]
 
 [[check]]
 id = "Q877.03"
-text = "With nothing selected, the panel's heading is **The cut** (**O corte** in Portuguese), with the length, the finish and the captions' style; a caption style chosen there changes every caption, and **Ctrl+Z** takes it back. The bin has the tabs **Scenes**, **Text and rhythm** (where there is one) and **Media** only. A composed scene with no clip yet shows a film icon with **To compose**, and a scene waiting for its clip shows **No clip**."
+text = "With nothing selected, the panel's heading is **The cut** (**O corte** in Portuguese), with the length, the finish and the captions' style; a caption style chosen there changes every caption, and **Ctrl+Z** takes it back. The bin has the tabs **Scenes**, **Text and rhythm** (where there is one) and **Media** only. A composed scene with no clip yet shows an icon with **To compose**, and a scene waiting for its clip shows **No clip**."
 place = "Editor"
 route = "journey"
 ticket = 536
@@ -22196,7 +22197,7 @@ evidence = ["screen"]
 
 [[check]]
 id = "Q877.05"
-text = "**Editor tour** at 1000 x 700 with the keyboard alone: **→** and **Enter** go from the first step to the last, **←** goes back, and the playhead does not move. At **Retention over the cut**, whose tool waits in the menu at that width, **⋯** is lit."
+text = "**Editor tour** at 1000 x 700 with the keyboard alone: **→** and **Enter** go from the first step to the last, **←** goes back, and the playhead does not move. At **Captions**, in the second part, whose switch waits in the menu at that width, **⋯** is lit."
 place = "Editor"
 route = "journey"
 ticket = 536
@@ -25605,7 +25606,7 @@ why = "The render is the stage's own job on the bundled ffmpeg: nothing here nee
 
 [[check]]
 id = "Q508.01"
-text = "A video with a YouTube and a Kick account, **Run ahead…** with **Render** as last stage and **Compose the music** off, started at the script: after the clips the line says it is checking the cut, then that it renders, with one job marked **Run ahead** in Jobs that costs nothing. It ends as reached, both files play, no other network has one, and Bardo stays responsive through the check."
+text = "A video with a YouTube and a Kick account, **Run ahead…** with **Render** as last stage and **Compose the music** off, started once its scenes are drawn: the line says it is checking the cut, then that it renders, with one job marked **Run ahead** in Jobs that costs nothing. It ends as reached, both files play, no other network has one, and Bardo stays responsive through the check."
 place = "Videos, Render, Jobs, Costs"
 route = "journey"
 ticket = 536

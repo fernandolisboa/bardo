@@ -91,6 +91,40 @@ id = "timeline-zoom"
 about = "Zooming keeps the playhead where it is on the screen"
 
 [[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “The probe that never c”"
+type = "The probe that never c"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "The probe that never c" },
+    { shows = { name = "The probe that never came back", role = "text" } },
+]
+
+[[journey.step]]
+do = "Open “The probe that never came back”"
+click = { name = "The probe that never came back", role = "text" }
+until = [
+    { hides = { name = "Search or go to…", role = "edit" } },
+    { shows = { starts = "Edit · ", pt = "Edição · ", role = "tabitem" } },
+]
+
+[[journey.step]]
+do = "Open the editor"
+click = { starts = "Edit · ", pt = "Edição · ", role = "tabitem" }
+until = [
+    { shows = { name = "Review & render", role = "button" } },
+    { hides = { starts = "Publish · ", pt = "Publicação · ", role = "tabitem" } },
+]
+
+[[journey.step]]
+do = "Wait for its light copies"
+within = 90
+until = [{ hides = { starts = "Light copies ", pt = "Cópias leves ", role = "button" } }]
+
+[[journey.step]]
 do = "Select “Scene 2”"
 click = { name = "Scene 2", role = "listitem", at = [0.5, 0.5] }
 until = [{ chosen = { name = "Scene 2", role = "listitem" } }]
@@ -129,9 +163,42 @@ id = "timeline-cut"
 about = "With nothing selected the panel is about the cut"
 
 [[journey.step]]
-do = "Select nothing"
-only_the_picture = "nothing is selected"
-press = "escape"
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “The probe that never c”"
+type = "The probe that never c"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "The probe that never c" },
+    { shows = { name = "The probe that never came back", role = "text" } },
+]
+
+[[journey.step]]
+do = "Open “The probe that never came back”"
+click = { name = "The probe that never came back", role = "text" }
+until = [
+    { hides = { name = "Search or go to…", role = "edit" } },
+    { shows = { starts = "Edit · ", pt = "Edição · ", role = "tabitem" } },
+]
+
+[[journey.step]]
+do = "Open the editor"
+click = { starts = "Edit · ", pt = "Edição · ", role = "tabitem" }
+until = [
+    { shows = { name = "Review & render", role = "button" } },
+    { hides = { starts = "Publish · ", pt = "Publicação · ", role = "tabitem" } },
+]
+
+[[journey.step]]
+do = "Wait for its light copies"
+within = 90
+until = [{ hides = { starts = "Light copies ", pt = "Cópias leves ", role = "button" } }]
+
+[[journey.step]]
+do = "Let it play for 1 s"
+harness = ["wait", "1"]
 evidence = [{ check = "Q877.03" }]
 
 [[journey.step]]
@@ -290,14 +357,6 @@ evidence = [
 [[journey]]
 id = "timeline-channel"
 about = "A new channel's editing defaults"
-
-[[journey.step]]
-do = "Go back to the video"
-click = { name = "Videos", role = "button" }
-until = [
-    { hides = { name = "Review & render", role = "button" } },
-    { shows = { starts = "Edit · ", pt = "Edição · ", role = "tabitem" } },
-]
 
 [[journey.step]]
 do = "Open Channels and accounts"

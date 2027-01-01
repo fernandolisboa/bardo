@@ -5,7 +5,7 @@ prepare = [["proxies"], ["wait-jobs"]]
 every_look = false
 
 [[journey]]
-id = "tour-keys"
+id = "editor-tour-keys"
 about = "The arrows and Enter go through both parts and the playhead stays"
 
 [[journey.step]]

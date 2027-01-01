@@ -84,6 +84,32 @@ fn the_tour_of_videos_starts_on_the_list(cx: &mut TestAppContext) {
     }
 }
 
+/// The title bar's panels opened under the tour's dimming, out of reach.
+#[gpui_kit::test]
+fn what_opens_from_the_title_bar_closes_the_tour(cx: &mut TestAppContext) {
+    let folder = tempfile::tempdir().unwrap();
+    let (shell, cx) = shell_over(headless::showcase(folder.path()), cx);
+    let mut screen = Screen { shell, cx };
+    screen.open(UiStyle::Bancada, VIDEOS, 1260., 780.);
+    screen.guide_event(GuideEvent::Start(TourId::Projects));
+    assert!(screen.step().is_some());
+    let switcher = screen
+        .shell
+        .read_with(screen.cx, |shell, _| shell.switcher_for_tests());
+    switcher.update_in(screen.cx, |switcher, window, cx| switcher.show(window, cx));
+    screen.cx.run_until_parked();
+    assert!(screen.step().is_none(), "the list of projects is in reach");
+    assert!(switcher.read_with(screen.cx, |switcher, _| switcher.is_open()));
+    switcher.update_in(screen.cx, |switcher, window, cx| {
+        switcher.put_away(window, cx)
+    });
+    screen.guide_event(GuideEvent::Resume);
+    assert!(
+        screen.step().is_some(),
+        "the tour goes on from where it was"
+    );
+}
+
 #[gpui_kit::test]
 fn a_pointer_shows_the_side_of_videos_it_lights(cx: &mut TestAppContext) {
     let folder = tempfile::tempdir().unwrap();

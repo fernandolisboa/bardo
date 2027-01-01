@@ -1,0 +1,580 @@
+about = "The stops of Tab in the editor in the smallest window, in every look"
+seed = "showcase"
+window = { width = 640, height = 600 }
+prepare = [["proxies"], ["wait-jobs"]]
+minutes = 15
+
+[[journey]]
+id = "keys-round-small"
+about = "Tab goes round the editor with nothing selected, and back"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “The probe that never c”"
+type = "The probe that never c"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "The probe that never c" },
+    { shows = { name = "The probe that never came back", role = "text" } },
+]
+
+[[journey.step]]
+do = "Open “The probe that never came back”"
+click = { name = "The probe that never came back", role = "text" }
+until = [
+    { hides = { name = "Search or go to…", role = "edit" } },
+    { shows = { starts = "Edit · ", pt = "Edição · ", role = "tabitem" } },
+]
+
+[[journey.step]]
+do = "Open the editor"
+click = { starts = "Edit · ", pt = "Edição · ", role = "tabitem" }
+until = [
+    { shows = { name = "Review & render", role = "button" } },
+    { hides = { starts = "Publish · ", pt = "Publicação · ", role = "tabitem" } },
+]
+
+[[journey.step]]
+do = "Wait for its light copies"
+within = 90
+until = [{ hides = { starts = "Light copies ", pt = "Cópias leves ", role = "button" } }]
+
+[[journey.step]]
+do = "Press Tab (1)"
+only_the_picture = "the ring goes to the next stop"
+press = "tab"
+evidence = [{ check = "Q1016.01" }]
+
+[[journey.step]]
+do = "Press Tab (2)"
+only_the_picture = "the ring goes to the next stop"
+press = "tab"
+evidence = [{ check = "Q1016.01" }]
+
+[[journey.step]]
+do = "Press Tab (3)"
+only_the_picture = "the ring goes to the next stop"
+press = "tab"
+evidence = [{ check = "Q1016.01" }]
+
+[[journey.step]]
+do = "Press Tab (4)"
+only_the_picture = "the ring goes to the next stop"
+press = "tab"
+evidence = [{ check = "Q1016.01" }]
+
+[[journey.step]]
+do = "Press Tab (5)"
+only_the_picture = "the ring goes to the next stop"
+press = "tab"
+evidence = [{ check = "Q1016.01" }]
+
+[[journey.step]]
+do = "Press Tab (6)"
+only_the_picture = "the ring goes to the next stop"
+press = "tab"
+evidence = [{ check = "Q1016.01" }]
+
+[[journey.step]]
+do = "Press Tab (7)"
+only_the_picture = "the ring goes to the next stop"
+press = "tab"
+evidence = [{ check = "Q1016.01" }]
+
+[[journey.step]]
+do = "Press Tab (8)"
+only_the_picture = "the ring goes to the next stop"
+press = "tab"
+evidence = [{ check = "Q1016.01" }]
+
+[[journey.step]]
+do = "Press Tab (9)"
+only_the_picture = "the ring goes to the next stop"
+press = "tab"
+evidence = [{ check = "Q1016.01" }]
+
+[[journey.step]]
+do = "Press Tab (10)"
+only_the_picture = "the ring goes to the next stop"
+press = "tab"
+evidence = [{ check = "Q1016.01" }]
+
+[[journey.step]]
+do = "Press Tab (11)"
+only_the_picture = "the ring goes to the next stop"
+press = "tab"
+evidence = [{ check = "Q1016.01" }]
+
+[[journey.step]]
+do = "Press Tab (12)"
+only_the_picture = "the ring goes to the next stop"
+press = "tab"
+evidence = [{ check = "Q1016.01" }]
+
+[[journey.step]]
+do = "Press Tab (13)"
+only_the_picture = "the ring goes to the next stop"
+press = "tab"
+evidence = [{ check = "Q1016.01" }]
+
+[[journey.step]]
+do = "Press Tab (14)"
+only_the_picture = "the ring goes to the next stop"
+press = "tab"
+evidence = [{ check = "Q1016.01" }]
+
+[[journey.step]]
+do = "Press Tab (15)"
+only_the_picture = "the ring goes to the next stop"
+press = "tab"
+evidence = [{ check = "Q1016.01" }]
+
+[[journey.step]]
+do = "Press Tab (16)"
+only_the_picture = "the ring goes to the next stop"
+press = "tab"
+evidence = [{ check = "Q1016.01" }]
+
+[[journey.step]]
+do = "Press Tab (17)"
+only_the_picture = "the ring goes to the next stop"
+press = "tab"
+evidence = [{ check = "Q1016.01" }]
+
+[[journey.step]]
+do = "Press Tab (18)"
+only_the_picture = "the ring goes to the next stop"
+press = "tab"
+evidence = [{ check = "Q1016.01" }]
+
+[[journey.step]]
+do = "Press Tab (19)"
+only_the_picture = "the ring goes to the next stop"
+press = "tab"
+evidence = [{ check = "Q1016.01" }]
+
+[[journey.step]]
+do = "Press Tab (20)"
+only_the_picture = "the ring goes to the next stop"
+press = "tab"
+evidence = [{ check = "Q1016.01" }]
+
+[[journey.step]]
+do = "Press Shift+Tab (1)"
+only_the_picture = "the ring goes to the stop before"
+press = "shift+tab"
+evidence = [{ check = "Q1016.01" }]
+
+[[journey.step]]
+do = "Press Shift+Tab (2)"
+only_the_picture = "the ring goes to the stop before"
+press = "shift+tab"
+evidence = [{ check = "Q1016.01" }]
+
+[[journey.step]]
+do = "Press Shift+Tab (3)"
+only_the_picture = "the ring goes to the stop before"
+press = "shift+tab"
+evidence = [{ check = "Q1016.01" }]
+
+[[journey.step]]
+do = "Press Shift+Tab (4)"
+only_the_picture = "the ring goes to the stop before"
+press = "shift+tab"
+evidence = [{ check = "Q1016.01" }]
+
+[[journey]]
+id = "keys-round-clip-small"
+about = "With a clip selected, Tab goes round the inspector's groups"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “The probe that never c”"
+type = "The probe that never c"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "The probe that never c" },
+    { shows = { name = "The probe that never came back", role = "text" } },
+]
+
+[[journey.step]]
+do = "Open “The probe that never came back”"
+click = { name = "The probe that never came back", role = "text" }
+until = [
+    { hides = { name = "Search or go to…", role = "edit" } },
+    { shows = { starts = "Edit · ", pt = "Edição · ", role = "tabitem" } },
+]
+
+[[journey.step]]
+do = "Open the editor"
+click = { starts = "Edit · ", pt = "Edição · ", role = "tabitem" }
+until = [
+    { shows = { name = "Review & render", role = "button" } },
+    { hides = { starts = "Publish · ", pt = "Publicação · ", role = "tabitem" } },
+]
+
+[[journey.step]]
+do = "Wait for its light copies"
+within = 90
+until = [{ hides = { starts = "Light copies ", pt = "Cópias leves ", role = "button" } }]
+
+[[journey.step]]
+do = "Select the first clip with the keyboard"
+only_the_picture = "a clip is chosen"
+press = "ctrl+right"
+evidence = [{ check = "Q1016.01" }]
+
+[[journey.step]]
+do = "Press Tab (1)"
+only_the_picture = "the ring goes to the next stop"
+press = "tab"
+evidence = [{ check = "Q1016.01" }]
+
+[[journey.step]]
+do = "Press Tab (2)"
+only_the_picture = "the ring goes to the next stop"
+press = "tab"
+evidence = [{ check = "Q1016.01" }]
+
+[[journey.step]]
+do = "Press Tab (3)"
+only_the_picture = "the ring goes to the next stop"
+press = "tab"
+evidence = [{ check = "Q1016.01" }]
+
+[[journey.step]]
+do = "Press Tab (4)"
+only_the_picture = "the ring goes to the next stop"
+press = "tab"
+evidence = [{ check = "Q1016.01" }]
+
+[[journey.step]]
+do = "Press Tab (5)"
+only_the_picture = "the ring goes to the next stop"
+press = "tab"
+evidence = [{ check = "Q1016.01" }]
+
+[[journey.step]]
+do = "Press Tab (6)"
+only_the_picture = "the ring goes to the next stop"
+press = "tab"
+evidence = [{ check = "Q1016.01" }]
+
+[[journey.step]]
+do = "Press Tab (7)"
+only_the_picture = "the ring goes to the next stop"
+press = "tab"
+evidence = [{ check = "Q1016.01" }]
+
+[[journey.step]]
+do = "Press Tab (8)"
+only_the_picture = "the ring goes to the next stop"
+press = "tab"
+evidence = [{ check = "Q1016.01" }]
+
+[[journey.step]]
+do = "Press Tab (9)"
+only_the_picture = "the ring goes to the next stop"
+press = "tab"
+evidence = [{ check = "Q1016.01" }]
+
+[[journey.step]]
+do = "Press Tab (10)"
+only_the_picture = "the ring goes to the next stop"
+press = "tab"
+evidence = [{ check = "Q1016.01" }]
+
+[[journey.step]]
+do = "Press Tab (11)"
+only_the_picture = "the ring goes to the next stop"
+press = "tab"
+evidence = [{ check = "Q1016.01" }]
+
+[[journey.step]]
+do = "Press Tab (12)"
+only_the_picture = "the ring goes to the next stop"
+press = "tab"
+evidence = [{ check = "Q1016.01" }]
+
+[[journey.step]]
+do = "Press Tab (13)"
+only_the_picture = "the ring goes to the next stop"
+press = "tab"
+evidence = [{ check = "Q1016.01" }]
+
+[[journey.step]]
+do = "Press Tab (14)"
+only_the_picture = "the ring goes to the next stop"
+press = "tab"
+evidence = [{ check = "Q1016.01" }]
+
+[[journey.step]]
+do = "Press Tab (15)"
+only_the_picture = "the ring goes to the next stop"
+press = "tab"
+evidence = [{ check = "Q1016.01" }]
+
+[[journey.step]]
+do = "Press Tab (16)"
+only_the_picture = "the ring goes to the next stop"
+press = "tab"
+evidence = [{ check = "Q1016.01" }]
+
+[[journey.step]]
+do = "Press Tab (17)"
+only_the_picture = "the ring goes to the next stop"
+press = "tab"
+evidence = [{ check = "Q1016.01" }]
+
+[[journey.step]]
+do = "Press Tab (18)"
+only_the_picture = "the ring goes to the next stop"
+press = "tab"
+evidence = [{ check = "Q1016.01" }]
+
+[[journey.step]]
+do = "Press Tab (19)"
+only_the_picture = "the ring goes to the next stop"
+press = "tab"
+evidence = [{ check = "Q1016.01" }]
+
+[[journey.step]]
+do = "Press Tab (20)"
+only_the_picture = "the ring goes to the next stop"
+press = "tab"
+evidence = [{ check = "Q1016.01" }]
+
+[[journey.step]]
+do = "Press Tab (21)"
+only_the_picture = "the ring goes to the next stop"
+press = "tab"
+evidence = [{ check = "Q1016.01" }]
+
+[[journey.step]]
+do = "Press Tab (22)"
+only_the_picture = "the ring goes to the next stop"
+press = "tab"
+evidence = [{ check = "Q1016.01" }]
+
+[[journey.step]]
+do = "Press Tab (23)"
+only_the_picture = "the ring goes to the next stop"
+press = "tab"
+evidence = [{ check = "Q1016.01" }]
+
+[[journey.step]]
+do = "Press Tab (24)"
+only_the_picture = "the ring goes to the next stop"
+press = "tab"
+evidence = [{ check = "Q1016.01" }]
+
+[[journey.step]]
+do = "Press Tab (25)"
+only_the_picture = "the ring goes to the next stop"
+press = "tab"
+evidence = [{ check = "Q1016.01" }]
+
+[[journey.step]]
+do = "Press Tab (26)"
+only_the_picture = "the ring goes to the next stop"
+press = "tab"
+evidence = [{ check = "Q1016.01" }]
+
+[[journey]]
+id = "keys-round-caption-small"
+about = "With a caption selected"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “The probe that never c”"
+type = "The probe that never c"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "The probe that never c" },
+    { shows = { name = "The probe that never came back", role = "text" } },
+]
+
+[[journey.step]]
+do = "Open “The probe that never came back”"
+click = { name = "The probe that never came back", role = "text" }
+until = [
+    { hides = { name = "Search or go to…", role = "edit" } },
+    { shows = { starts = "Edit · ", pt = "Edição · ", role = "tabitem" } },
+]
+
+[[journey.step]]
+do = "Open the editor"
+click = { starts = "Edit · ", pt = "Edição · ", role = "tabitem" }
+until = [
+    { shows = { name = "Review & render", role = "button" } },
+    { hides = { starts = "Publish · ", pt = "Publicação · ", role = "tabitem" } },
+]
+
+[[journey.step]]
+do = "Wait for its light copies"
+within = 90
+until = [{ hides = { starts = "Light copies ", pt = "Cópias leves ", role = "button" } }]
+
+[[journey.step]]
+do = "Select the first clip"
+only_the_picture = "a clip is chosen"
+press = "ctrl+right"
+
+[[journey.step]]
+do = "Go up to the captions"
+only_the_picture = "a caption is chosen"
+press = "up"
+evidence = [{ check = "Q1016.01" }]
+
+[[journey.step]]
+do = "Press Tab (1)"
+only_the_picture = "the ring goes to the next stop"
+press = "tab"
+evidence = [{ check = "Q1016.01" }]
+
+[[journey.step]]
+do = "Press Tab (2)"
+only_the_picture = "the ring goes to the next stop"
+press = "tab"
+evidence = [{ check = "Q1016.01" }]
+
+[[journey.step]]
+do = "Press Tab (3)"
+only_the_picture = "the ring goes to the next stop"
+press = "tab"
+evidence = [{ check = "Q1016.01" }]
+
+[[journey.step]]
+do = "Press Tab (4)"
+only_the_picture = "the ring goes to the next stop"
+press = "tab"
+evidence = [{ check = "Q1016.01" }]
+
+[[journey.step]]
+do = "Press Tab (5)"
+only_the_picture = "the ring goes to the next stop"
+press = "tab"
+evidence = [{ check = "Q1016.01" }]
+
+[[journey.step]]
+do = "Press Tab (6)"
+only_the_picture = "the ring goes to the next stop"
+press = "tab"
+evidence = [{ check = "Q1016.01" }]
+
+[[journey.step]]
+do = "Press Tab (7)"
+only_the_picture = "the ring goes to the next stop"
+press = "tab"
+evidence = [{ check = "Q1016.01" }]
+
+[[journey.step]]
+do = "Press Tab (8)"
+only_the_picture = "the ring goes to the next stop"
+press = "tab"
+evidence = [{ check = "Q1016.01" }]
+
+[[journey.step]]
+do = "Press Tab (9)"
+only_the_picture = "the ring goes to the next stop"
+press = "tab"
+evidence = [{ check = "Q1016.01" }]
+
+[[journey.step]]
+do = "Press Tab (10)"
+only_the_picture = "the ring goes to the next stop"
+press = "tab"
+evidence = [{ check = "Q1016.01" }]
+
+[[journey.step]]
+do = "Press Tab (11)"
+only_the_picture = "the ring goes to the next stop"
+press = "tab"
+evidence = [{ check = "Q1016.01" }]
+
+[[journey.step]]
+do = "Press Tab (12)"
+only_the_picture = "the ring goes to the next stop"
+press = "tab"
+evidence = [{ check = "Q1016.01" }]
+
+[[journey.step]]
+do = "Press Tab (13)"
+only_the_picture = "the ring goes to the next stop"
+press = "tab"
+evidence = [{ check = "Q1016.01" }]
+
+[[journey.step]]
+do = "Press Tab (14)"
+only_the_picture = "the ring goes to the next stop"
+press = "tab"
+evidence = [{ check = "Q1016.01" }]
+
+[[journey.step]]
+do = "Press Tab (15)"
+only_the_picture = "the ring goes to the next stop"
+press = "tab"
+evidence = [{ check = "Q1016.01" }]
+
+[[journey.step]]
+do = "Press Tab (16)"
+only_the_picture = "the ring goes to the next stop"
+press = "tab"
+evidence = [{ check = "Q1016.01" }]
+
+[[journey.step]]
+do = "Press Tab (17)"
+only_the_picture = "the ring goes to the next stop"
+press = "tab"
+evidence = [{ check = "Q1016.01" }]
+
+[[journey.step]]
+do = "Press Tab (18)"
+only_the_picture = "the ring goes to the next stop"
+press = "tab"
+evidence = [{ check = "Q1016.01" }]
+
+[[journey.step]]
+do = "Press Tab (19)"
+only_the_picture = "the ring goes to the next stop"
+press = "tab"
+evidence = [{ check = "Q1016.01" }]
+
+[[journey.step]]
+do = "Press Tab (20)"
+only_the_picture = "the ring goes to the next stop"
+press = "tab"
+evidence = [{ check = "Q1016.01" }]
+
+[[journey.step]]
+do = "Press Tab (21)"
+only_the_picture = "the ring goes to the next stop"
+press = "tab"
+evidence = [{ check = "Q1016.01" }]
+
+[[journey.step]]
+do = "Press Tab (22)"
+only_the_picture = "the ring goes to the next stop"
+press = "tab"
+evidence = [{ check = "Q1016.01" }]
+
+[[journey.step]]
+do = "Press Tab (23)"
+only_the_picture = "the ring goes to the next stop"
+press = "tab"
+evidence = [{ check = "Q1016.01" }]
+
+[[journey.step]]
+do = "Press Tab (24)"
+only_the_picture = "the ring goes to the next stop"
+press = "tab"
+evidence = [{ check = "Q1016.01" }]

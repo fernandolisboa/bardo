@@ -43,11 +43,6 @@ within = 90
 until = [{ hides = { starts = "Light copies ", pt = "Cópias leves ", role = "button" } }]
 
 [[journey.step]]
-do = "Select “Scene 2”"
-click = { name = "Scene 2", role = "listitem", at = [0.5, 0.5] }
-until = [{ chosen = { name = "Scene 2", role = "listitem" } }]
-
-[[journey.step]]
 do = "Open the Appearance panel"
 click = { name = "Appearance", role = "button" }
 until = [{ shows = { name = "Theme", role = "combobox" } }]
@@ -76,9 +71,14 @@ until = [
 ]
 
 [[journey.step]]
-do = "Close the panel"
+do = "Press Esc"
+only_the_picture = "what is open closes"
 press = "escape"
-until = [{ hides = { name = "Theme", role = "combobox" } }]
+
+[[journey.step]]
+do = "Select “Scene 3”"
+click = { name = "Scene 3", role = "listitem" }
+until = [{ chosen = { name = "Scene 3", role = "listitem" } }]
 
 [[journey.step]]
 do = "Move the ring"
@@ -108,9 +108,14 @@ until = [
 ]
 
 [[journey.step]]
-do = "Close the panel"
+do = "Press Esc"
+only_the_picture = "what is open closes"
 press = "escape"
-until = [{ hides = { name = "Theme", role = "combobox" } }]
+
+[[journey.step]]
+do = "Select “Scene 2”"
+click = { name = "Scene 2", role = "listitem" }
+until = [{ chosen = { name = "Scene 2", role = "listitem" } }]
 
 [[journey.step]]
 do = "Move the ring"
@@ -140,9 +145,14 @@ until = [
 ]
 
 [[journey.step]]
-do = "Close the panel"
+do = "Press Esc"
+only_the_picture = "what is open closes"
 press = "escape"
-until = [{ hides = { name = "Theme", role = "combobox" } }]
+
+[[journey.step]]
+do = "Select “Scene 3”"
+click = { name = "Scene 3", role = "listitem" }
+until = [{ chosen = { name = "Scene 3", role = "listitem" } }]
 
 [[journey.step]]
 do = "Move the ring"
@@ -173,9 +183,14 @@ until = [
 ]
 
 [[journey.step]]
-do = "Close the panel"
+do = "Press Esc"
+only_the_picture = "what is open closes"
 press = "escape"
-until = [{ hides = { name = "Theme", role = "combobox" } }]
+
+[[journey.step]]
+do = "Select “Scene 2”"
+click = { name = "Scene 2", role = "listitem" }
+until = [{ chosen = { name = "Scene 2", role = "listitem" } }]
 
 [[journey.step]]
 do = "Move the ring"
@@ -206,9 +221,14 @@ until = [
 ]
 
 [[journey.step]]
-do = "Close the panel"
+do = "Press Esc"
+only_the_picture = "what is open closes"
 press = "escape"
-until = [{ hides = { name = "Theme", role = "combobox" } }]
+
+[[journey.step]]
+do = "Select “Scene 3”"
+click = { name = "Scene 3", role = "listitem" }
+until = [{ chosen = { name = "Scene 3", role = "listitem" } }]
 
 [[journey.step]]
 do = "Move the ring"
@@ -230,6 +250,40 @@ id = "themes-dark"
 about = "The themes of the dark mode, the title bar and the ring in each"
 
 [[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “The probe that never c”"
+type = "The probe that never c"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "The probe that never c" },
+    { shows = { name = "The probe that never came back", role = "text" } },
+]
+
+[[journey.step]]
+do = "Open “The probe that never came back”"
+click = { name = "The probe that never came back", role = "text" }
+until = [
+    { hides = { name = "Search or go to…", role = "edit" } },
+    { shows = { starts = "Edit · ", pt = "Edição · ", role = "tabitem" } },
+]
+
+[[journey.step]]
+do = "Open the editor"
+click = { starts = "Edit · ", pt = "Edição · ", role = "tabitem" }
+until = [
+    { shows = { name = "Review & render", role = "button" } },
+    { hides = { starts = "Publish · ", pt = "Publicação · ", role = "tabitem" } },
+]
+
+[[journey.step]]
+do = "Open the Appearance panel"
+click = { name = "Appearance", role = "button" }
+until = [{ shows = { name = "Theme", role = "combobox" } }]
+
+[[journey.step]]
 do = "Pick Dark"
 click = { name = "Dark", within = { name = "Mode", role = "group" }, role = "button" }
 until = [{ chosen = { name = "Dark", within = { name = "Mode", role = "group" }, role = "button" } }]
@@ -248,9 +302,14 @@ until = [
 ]
 
 [[journey.step]]
-do = "Close the panel"
+do = "Press Esc"
+only_the_picture = "what is open closes"
 press = "escape"
-until = [{ hides = { name = "Theme", role = "combobox" } }]
+
+[[journey.step]]
+do = "Select “Scene 3”"
+click = { name = "Scene 3", role = "listitem" }
+until = [{ chosen = { name = "Scene 3", role = "listitem" } }]
 
 [[journey.step]]
 do = "Move the ring"
@@ -280,9 +339,14 @@ until = [
 ]
 
 [[journey.step]]
-do = "Close the panel"
+do = "Press Esc"
+only_the_picture = "what is open closes"
 press = "escape"
-until = [{ hides = { name = "Theme", role = "combobox" } }]
+
+[[journey.step]]
+do = "Select “Scene 2”"
+click = { name = "Scene 2", role = "listitem" }
+until = [{ chosen = { name = "Scene 2", role = "listitem" } }]
 
 [[journey.step]]
 do = "Move the ring"
@@ -312,9 +376,14 @@ until = [
 ]
 
 [[journey.step]]
-do = "Close the panel"
+do = "Press Esc"
+only_the_picture = "what is open closes"
 press = "escape"
-until = [{ hides = { name = "Theme", role = "combobox" } }]
+
+[[journey.step]]
+do = "Select “Scene 3”"
+click = { name = "Scene 3", role = "listitem" }
+until = [{ chosen = { name = "Scene 3", role = "listitem" } }]
 
 [[journey.step]]
 do = "Move the ring"
@@ -345,9 +414,14 @@ until = [
 ]
 
 [[journey.step]]
-do = "Close the panel"
+do = "Press Esc"
+only_the_picture = "what is open closes"
 press = "escape"
-until = [{ hides = { name = "Theme", role = "combobox" } }]
+
+[[journey.step]]
+do = "Select “Scene 2”"
+click = { name = "Scene 2", role = "listitem" }
+until = [{ chosen = { name = "Scene 2", role = "listitem" } }]
 
 [[journey.step]]
 do = "Move the ring"
@@ -378,9 +452,14 @@ until = [
 ]
 
 [[journey.step]]
-do = "Close the panel"
+do = "Press Esc"
+only_the_picture = "what is open closes"
 press = "escape"
-until = [{ hides = { name = "Theme", role = "combobox" } }]
+
+[[journey.step]]
+do = "Select “Scene 3”"
+click = { name = "Scene 3", role = "listitem" }
+until = [{ chosen = { name = "Scene 3", role = "listitem" } }]
 
 [[journey.step]]
 do = "Move the ring"

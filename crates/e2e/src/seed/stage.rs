@@ -1352,8 +1352,10 @@ impl Stage<'_> {
     }
 
     /// Videos drawn and ready to be run ahead to their files: one with a
-    /// YouTube and a Kick account, one of a channel with none, and one
-    /// whose YouTube account takes less than it lasts.
+    /// YouTube and a Kick account, one of a channel with none, one whose
+    /// YouTube account takes less than it lasts, one with no account that
+    /// takes it, and one of a channel that makes drafts of its clips, with
+    /// two accounts that take less.
     fn ahead(&mut self) -> anyhow::Result<Value> {
         let owner = self.bardo.profile().id;
         let said: Vec<(String, u64)> = SENTENCES[..3]
@@ -1378,6 +1380,15 @@ impl Stage<'_> {
                 "Ahead with none that fits",
                 &[(Network::YouTube, Some(10))],
             ),
+            (
+                "Two Left Out",
+                "Ahead with two left out",
+                &[
+                    (Network::YouTube, Some(10)),
+                    (Network::TikTok, Some(10)),
+                    (Network::Kick, None),
+                ],
+            ),
         ] {
             let channel = channel(
                 &self.db,
@@ -1389,6 +1400,7 @@ impl Stage<'_> {
                     language: ContentLanguage::English,
                     country: Country::UnitedStates,
                     default_persona: self.space.details.default_persona(),
+                    clip_drafts: networks.len() == 3,
                     ..ChannelDraft::default()
                 },
             )?;
@@ -1483,7 +1495,7 @@ impl Stage<'_> {
             .map(|line| ((*line).to_owned(), 4_000))
             .collect();
         let narration = self.narrate(&waits, &said)?;
-        self.plan(&waits, &narration, each_sentence(3), |index| match index {
+        let mut plan = self.plan(&waits, &narration, each_sentence(3), |index| match index {
             0 => Shows::Still,
             _ => Shows::Nothing,
         })?;
@@ -1493,9 +1505,9 @@ impl Stage<'_> {
         });
         let title = Composition::read(&title.to_string())
             .map_err(|error| anyhow!("the scene that waits: {error:?}"))?;
-        self.bardo
-            .save_composition(waits.id, 1, title)
-            .map_err(|error| anyhow!("the scene that waits: {error}"))?;
+        plan.set_scene_composed(1, Some(title), self.now)
+            .map_err(|error| anyhow!("the scene that waits: {error:?}"))?;
+        self.db.save_scene_plan(&plan)?;
         // Its first scene has words of its own.
         let silence = self.video("A year of silence")?;
         self.composed(

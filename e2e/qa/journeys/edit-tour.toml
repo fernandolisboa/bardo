@@ -92,9 +92,12 @@ until = [
 evidence = [{ check = "S12.54", expect = [{ shows = { name = "Next", pt = "Próximo", role = "button" } }] }]
 
 [[journey.step]]
-do = "Open the Appearance panel during the tour"
+do = "Open the Appearance panel, which closes the tour"
 click = { name = "Appearance", role = "button" }
-until = [{ shows = { name = "Theme", role = "combobox" } }]
+until = [
+    { shows = { name = "Theme", role = "combobox" } },
+    { hides = { name = "Next", pt = "Próximo", role = "button" } },
+]
 evidence = [{ check = "S12.54", expect = [{ shows = { name = "Theme", role = "combobox" } }] }]
 
 [[journey.step]]
@@ -113,9 +116,17 @@ click = { name = "High contrast dark", role = "text" }
 until = [{ query = "SELECT ui_theme FROM user_profile", holds = "hc-dark" }]
 
 [[journey.step]]
-do = "Close the panel"
-press = "escape"
-until = [{ hides = { name = "Theme", role = "combobox" } }]
+do = "Press in the editor"
+only_the_picture = "what is open closes"
+click = { name = "Scene 2", role = "listitem" }
+
+[[journey.step]]
+do = "Press the tour's button"
+click = { name = "Editor tour", role = "button" }
+until = [
+    { shows = { name = "Next", pt = "Próximo", role = "button" } },
+    { shows = { name = "Back", role = "button" } },
+]
 evidence = [{ check = "S12.54", expect = [{ shows = { name = "Next", pt = "Próximo", role = "button" } }] }]
 
 [[journey.step]]
@@ -165,6 +176,40 @@ until = [{ hides = { name = "Skip tour", role = "button" } }]
 [[journey]]
 id = "tour-guide"
 about = "The guide opens over the editor and gives it back with its keys; its tour runs over the editor, and another place closes it"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “The probe that never c”"
+type = "The probe that never c"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "The probe that never c" },
+    { shows = { name = "The probe that never came back", role = "text" } },
+]
+
+[[journey.step]]
+do = "Open “The probe that never came back”"
+click = { name = "The probe that never came back", role = "text" }
+until = [
+    { hides = { name = "Search or go to…", role = "edit" } },
+    { shows = { starts = "Edit · ", pt = "Edição · ", role = "tabitem" } },
+]
+
+[[journey.step]]
+do = "Open the editor"
+click = { starts = "Edit · ", pt = "Edição · ", role = "tabitem" }
+until = [
+    { shows = { name = "Review & render", role = "button" } },
+    { hides = { starts = "Publish · ", pt = "Publicação · ", role = "tabitem" } },
+]
+
+[[journey.step]]
+do = "Wait for its light copies"
+within = 90
+until = [{ hides = { starts = "Light copies ", pt = "Cópias leves ", role = "button" } }]
 
 [[journey.step]]
 do = "Play it"
@@ -230,6 +275,10 @@ press = "ctrl+z"
 until = [
     { query = "SELECT count(*) FROM timeline_item WHERE project_id=(SELECT id FROM video_project WHERE title='The probe that never came back') AND track='video'", is = "6" },
 ]
+
+[[journey.step]]
+do = "Let it play for 1.5 s"
+harness = ["wait", "1.5"]
 
 [[journey.step]]
 do = "Press Ctrl+F1, which the editor leaves alone"

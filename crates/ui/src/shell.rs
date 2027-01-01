@@ -232,6 +232,18 @@ impl Shell {
                     this.go(GuidePlace::Settings(SettingsTab::Appearance), window, cx);
                 },
             ),
+            // The title bar stays in reach during a tour, and what opens
+            // from it would lie under the tour's dimming, out of reach.
+            cx.observe_in(&appearance_button, window, |this, button, window, cx| {
+                if button.read(cx).is_open() {
+                    this.leave_tour(window, cx);
+                }
+            }),
+            cx.observe_in(&switcher, window, |this, switcher, window, cx| {
+                if switcher.read(cx).is_open() {
+                    this.leave_tour(window, cx);
+                }
+            }),
             cx.subscribe_in(
                 &palette,
                 window,
@@ -1449,11 +1461,17 @@ impl Shell {
         if missed_open || self.editor.is_some() && !self.guide_over_editor {
             return;
         }
+        self.leave_tour(window, cx);
+        self.guide.update(cx, |guide, cx| guide.close_cards(cx));
+        self.ask_bardo(window, cx);
+    }
+
+    /// Closes the running tour as Esc closes it, for what opens in its
+    /// place: *Resume tour* goes back to it.
+    fn leave_tour(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         if self.bardo.read(cx).tour_step(false).is_some() {
             self.guide_event(GuideEvent::Close, window, cx);
         }
-        self.guide.update(cx, |guide, cx| guide.close_cards(cx));
-        self.ask_bardo(window, cx);
     }
 
     /// Whether *Search or go to…* may open: not while the missed posts
@@ -2369,6 +2387,7 @@ impl Render for Shell {
                 working: jobs > 0,
                 open: self.jobs_open,
                 on_click: std::rc::Rc::new(cx.listener(|this, _: &ClickEvent, window, cx| {
+                    this.leave_tour(window, cx);
                     this.pick(Destination::Jobs, window, cx);
                 })),
             }
