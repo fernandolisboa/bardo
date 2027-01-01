@@ -37,6 +37,7 @@ evidence = [{ check = "S7.450", expect = [{ query = "SELECT count(*) FROM cost_r
 do = "Ask for the same again"
 fill = { field = { name = "Search or ask", role = "edit" }, text = "Can I use a voice recording I already have?" }
 until = [{ shows = { starts = "Your earlier answer", pt = "Sua", role = "listitem" } }]
+within = 30
 evidence = [{ check = "S7.469" }]
 
 [[journey.step]]

@@ -55,7 +55,7 @@ evidence = [{ check = "Q791.08", expect = [{ query = "SELECT failure_kind FROM j
 [[journey.step]]
 do = "Open Jobs"
 click = { name = "Jobs", role = "tabitem", nth = 1 }
-only_the_picture = "the panel opens"
+until = [{ shows = { name = "Tour this panel", role = "button" } }]
 evidence = [{ check = "Q791.08" }]
 
 [[journey]]

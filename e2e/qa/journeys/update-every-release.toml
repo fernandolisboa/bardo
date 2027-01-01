@@ -1,6 +1,7 @@
 about = "What each release from 0.6.0 left, opened by this one"
 seed = "showcase"
 every_look = false
+upkeep = ["find-preview-nasa", "find-preview-commons", "find-preview-commons-clip", "find-preview-pexels", "find-preview-pixabay", "youtube-numbers", "youtube-video-numbers"]
 minutes = 25
 window = { width = 1260, height = 780 }
 

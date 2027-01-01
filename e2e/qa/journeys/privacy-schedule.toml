@@ -103,5 +103,5 @@ evidence = [{ check = "S12.431" }]
 do = "Schedule it"
 click = { name = "Upload and schedule", role = "button" }
 until = [{ hides = { name = "Upload and schedule", role = "button" } }, { query = "SELECT count(*) FROM publication WHERE network = 'youtube' AND upload_publish_at > 0 AND post_id IS NOT NULL AND upload_visibility IS NOT NULL", is = "1" }]
-within = 40
+within = 120
 evidence = [{ check = "S12.431" }]

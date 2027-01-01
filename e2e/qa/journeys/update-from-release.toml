@@ -1,6 +1,7 @@
 about = "What a user of the release before finds after the update"
 seed = "showcase"
 every_look = false
+upkeep = ["find-preview-nasa", "find-preview-commons", "find-preview-commons-clip", "find-preview-pexels", "find-preview-pixabay", "youtube-numbers", "youtube-video-numbers"]
 window = { width = 1260, height = 780 }
 
 [[journey]]

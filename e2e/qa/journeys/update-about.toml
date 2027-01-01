@@ -18,7 +18,16 @@ until = [{ chosen = { name = "Settings", nth = 1, role = "tabitem" } }]
 do = "Open About"
 click = { name = "About", role = "listitem" }
 until = [{ chosen = { name = "About", role = "listitem" } }]
-evidence = [{ check = "S1.05", expect = [{ asked = "bardo-release-offline", times = 1 }] }]
+
+[[journey.step]]
+do = "Wait for its answer"
+until = [{ asked = "bardo-release-offline", times = 1 }]
+within = 60
+
+[[journey.step]]
+do = "See what it says"
+harness = ["machine", "wait", "3"]
+evidence = [{ check = "S1.05" }]
 
 [[journey]]
 id = "update-about"

@@ -37,7 +37,7 @@ only_the_picture = "the stage is open"
 [[journey.step]]
 do = "Ask for the script again"
 click = { starts = "Regenerate", pt = "Gerar", role = "button" }
-until = [{ query = "SELECT count(*) FROM job WHERE kind = 'script_generation' AND state = 'done'", is = "1" }]
+until = [{ query = "SELECT count(*) FROM job WHERE kind = 'script_generation' AND state = 'done'", is = "1" }, { shows = { name = "Keep current", role = "button" } }]
 within = 40
 evidence = [{ check = "S7.354" }]
 

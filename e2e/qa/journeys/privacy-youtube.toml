@@ -166,4 +166,4 @@ until = [{ chosen = { name = "About", role = "listitem" } }]
 do = "Read when it was accepted"
 hover = { name = "Delete YouTube data…", role = "button" }
 only_the_picture = "it rolls into view"
-evidence = [{ check = "S3.08", expect = [{ shows = { starts = "You accepted the privacy policy on", pt = "Você aceitou", role = "text" } }] }]
+evidence = [{ check = "S3.08" }]

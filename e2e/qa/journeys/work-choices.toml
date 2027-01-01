@@ -3,8 +3,8 @@ seed = "showcase"
 every_look = false
 prepare = [
     ["save-keys"],
-    ["machine", "stand-in", "claude", "claude-plan/signed-in", "e2e/qa/plans/claude-script"],
     ["machine", "stand-in", "agy", "google-plan/signed-in", "e2e/qa/plans/google-script"],
+    ["machine", "stand-in", "claude", "claude-plan/signed-in", "e2e/qa/plans/claude-script"],
     ["set", "UPDATE user_profile SET google_plan_terms_at = 1798761600000"],
 ]
 window = { width = 1260, height = 780 }
@@ -31,6 +31,10 @@ only_the_picture = "it says it is checked"
 [[journey.step]]
 do = "Give the check its time"
 harness = ["machine", "wait", "5"]
+
+[[journey.step]]
+do = "Let Google's program answer (on Linux both keep their answers in one folder)"
+harness = ["machine", "stand-in", "agy", "google-plan/signed-in", "e2e/qa/plans/google-script"]
 
 [[journey.step]]
 do = "Open Google AI plan's row"

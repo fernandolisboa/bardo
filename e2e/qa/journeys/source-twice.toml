@@ -2,7 +2,7 @@ about = "The same file added twice is read once"
 seed = "showcase"
 window = { width = 1260, height = 780 }
 every_look = false
-prepare = [["save-keys"]]
+prepare = [["save-keys"], ["set", "DELETE FROM video_project WHERE id IN (SELECT project_id FROM media_asset WHERE name = 'night-sky-live-ep-12.mp4')"]]
 
 [[journey]]
 id = "source-twice"

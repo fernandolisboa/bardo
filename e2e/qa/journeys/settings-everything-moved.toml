@@ -151,8 +151,7 @@ evidence = [{ check = "S13.22" }]
 
 [[journey.step]]
 do = "Show the thumbnail's look"
-hover = { name = "Thumbnail look", role = "combobox" }
-only_the_picture = "it rolls into view"
+harness = ["machine", "wait", "1"]
 evidence = [{ check = "S13.22" }]
 
 [[journey.step]]
@@ -278,8 +277,7 @@ evidence = [{ check = "S13.22" }]
 
 [[journey.step]]
 do = "Show the thumbnail's look"
-hover = { name = "Thumbnail look", role = "combobox" }
-only_the_picture = "it rolls into view"
+harness = ["machine", "wait", "1"]
 evidence = [{ check = "S13.22" }]
 
 [[journey.step]]

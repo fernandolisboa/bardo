@@ -164,6 +164,11 @@ within = 40
 evidence = [{ check = "Q796.08" }]
 
 [[journey.step]]
+do = "Roll below the post's texts"
+wheel = { over = { starts = "Check again", role = "button" }, notches = -4 }
+only_the_picture = "the thumbnail is under them"
+
+[[journey.step]]
 do = "See the note on the thumbnail"
 hover = { starts = "Write the thumbnail again", pt = "Escrever a miniatura", role = "button" }
 only_the_picture = "it rolls into view"

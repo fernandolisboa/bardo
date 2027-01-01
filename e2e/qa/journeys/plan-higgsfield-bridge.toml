@@ -73,7 +73,7 @@ evidence = [{ check = "S7.224" }]
 [[journey.step]]
 do = "Leave the editor"
 click = { name = "Videos", role = "button", nth = 1 }
-until = [{ shows = { name = "New video", role = "button" } }]
+until = [{ shows = { name = "Jobs", role = "tabitem", nth = 1 } }]
 
 [[journey.step]]
 do = "Open Jobs"

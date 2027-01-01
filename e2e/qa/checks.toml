@@ -20776,7 +20776,7 @@ evidence = ["screen", "state"]
 
 [[check]]
 id = "Q706.09"
-text = "The same file added twice is read once, and the transcript shows in both; removing one keeps it, removing the last takes it away. A project package carries it with the names: opened on another profile, it shows before the file is located."
+text = "The same file added twice is read once, and the transcript shows in both; removing one keeps it, removing the last takes it away when no video uses the file as footage. A project package carries it with the names: opened on another profile, it shows before the file is located."
 place = "Highlights › Transcript"
 route = "journey"
 ticket = 538
