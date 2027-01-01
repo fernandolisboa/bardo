@@ -583,6 +583,10 @@ impl Element for Spotlight {
                 window.paint_quad(fill(part, scrim));
             }
         }
+        #[cfg(feature = "qa-plant")]
+        if let Some(hole) = placed.hole.as_mut().filter(|_| self.ring.is_some()) {
+            hole.origin += crate::kit::plant::ring();
+        }
         if let (Some(ring), Some(hole)) = (self.ring, placed.hole) {
             window.paint_quad(
                 outline(hole.dilate(ring.width), ring.color, BorderStyle::Solid)

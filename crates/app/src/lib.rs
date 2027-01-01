@@ -108,6 +108,8 @@ mod pictures;
 mod place_catalog;
 mod placements;
 mod plans;
+#[cfg(feature = "qa-plant")]
+pub mod plant;
 mod pointers;
 mod pose_screen;
 mod pose_sheets;
