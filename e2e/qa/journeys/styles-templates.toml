@@ -102,6 +102,11 @@ within = 30
 until = [{ shows = { name = "Script", role = "edit" } }]
 
 [[journey.step]]
+do = "Point at the prompt, once the script is on the page"
+only_the_picture = "the button lights up"
+hover = { name = "Show prompt", role = "button" }
+
+[[journey.step]]
 do = "Show what was asked"
 click = { name = "Show prompt", role = "button" }
 until = [{ shows = { name = "Hide prompt", role = "button" } }]

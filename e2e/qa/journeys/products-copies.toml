@@ -262,73 +262,38 @@ until = [{ shows = { name = "Deep-space documentary", role = "listitem" } }]
 evidence = [{ check = "S12.392" }]
 
 [[journey.step]]
-do = "Point at text 1"
-only_the_picture = "the button lights up"
-hover = { name = "Accept", nth = 1, role = "button" }
-
-[[journey.step]]
 do = "Accept text 1"
 click = { name = "Accept", nth = 1, role = "button" }
 until = [{ chosen = { name = "Text · 6 waiting", role = "tabitem" } }]
 
 [[journey.step]]
-do = "Point at text 2"
-only_the_picture = "the button lights up"
-hover = { name = "Accept", nth = 1, role = "button" }
-
-[[journey.step]]
-do = "Accept text 2"
-click = { name = "Accept", nth = 1, role = "button" }
+do = "Accept text 2 with the keyboard, which is on it"
+press = "enter"
 until = [{ chosen = { name = "Text · 5 waiting", role = "tabitem" } }]
 
 [[journey.step]]
-do = "Point at text 3"
-only_the_picture = "the button lights up"
-hover = { name = "Accept", nth = 1, role = "button" }
-
-[[journey.step]]
-do = "Accept text 3"
-click = { name = "Accept", nth = 1, role = "button" }
+do = "Accept text 3 with the keyboard, which is on it"
+press = "enter"
 until = [{ chosen = { name = "Text · 4 waiting", role = "tabitem" } }]
 
 [[journey.step]]
-do = "Point at text 4"
-only_the_picture = "the button lights up"
-hover = { name = "Accept", nth = 1, role = "button" }
-
-[[journey.step]]
-do = "Accept text 4"
-click = { name = "Accept", nth = 1, role = "button" }
+do = "Accept text 4 with the keyboard, which is on it"
+press = "enter"
 until = [{ chosen = { name = "Text · 3 waiting", role = "tabitem" } }]
 
 [[journey.step]]
-do = "Point at text 5"
-only_the_picture = "the button lights up"
-hover = { name = "Accept", nth = 1, role = "button" }
-
-[[journey.step]]
-do = "Accept text 5"
-click = { name = "Accept", nth = 1, role = "button" }
+do = "Accept text 5 with the keyboard, which is on it"
+press = "enter"
 until = [{ chosen = { name = "Text · 2 waiting", role = "tabitem" } }]
 
 [[journey.step]]
-do = "Point at text 6"
-only_the_picture = "the button lights up"
-hover = { name = "Accept", nth = 1, role = "button" }
-
-[[journey.step]]
-do = "Accept text 6"
-click = { name = "Accept", nth = 1, role = "button" }
+do = "Accept text 6 with the keyboard, which is on it"
+press = "enter"
 until = [{ chosen = { name = "Text · 1 waiting", role = "tabitem" } }]
 
 [[journey.step]]
-do = "Point at text 7"
-only_the_picture = "the button lights up"
-hover = { name = "Accept", nth = 1, role = "button" }
-
-[[journey.step]]
-do = "Accept text 7"
-click = { name = "Accept", nth = 1, role = "button" }
+do = "Accept text 7 with the keyboard, which is on it"
+press = "enter"
 until = [{ chosen = { name = "Text", role = "tabitem" } }]
 
 [[journey.step]]
