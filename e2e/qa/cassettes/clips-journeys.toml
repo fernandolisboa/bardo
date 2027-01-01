@@ -234,7 +234,7 @@ media = { file = "e2e/qa/cassettes/media/clip-8s-tall.mp4" }
 
 [[cassette]]
 id = "kling-clip-not-downloaded"
-call = "Kling clip that is ready, and whose link no longer works the first times"
+call = "Kling clip that is ready, and whose link no longer works the first time"
 origin = "written"
 capture = false
 why_not_captured = "written for the journeys; the capture run has the same call from the live provider"
@@ -251,32 +251,6 @@ host = "api-singapore.klingai.com"
 path = "/tasks"
 query = { task_ids = "893605946402811985" }
 answer = "crates/ai/tests/fixtures/kling/status-submitted.http"
-
-[[cassette.step]]
-method = "GET"
-host = "api-singapore.klingai.com"
-path = "/tasks"
-query = { task_ids = "893605946402811985" }
-answer = "crates/ai/tests/fixtures/kling/status-succeeded.http"
-
-[[cassette.step]]
-method = "GET"
-host = "cdn.kling.example"
-path = "/output/893605946402811985.mp4"
-answer = "crates/ai/tests/fixtures/kling/download-expired.http"
-
-[[cassette.step]]
-method = "GET"
-host = "api-singapore.klingai.com"
-path = "/tasks"
-query = { task_ids = "893605946402811985" }
-answer = "crates/ai/tests/fixtures/kling/status-succeeded.http"
-
-[[cassette.step]]
-method = "GET"
-host = "cdn.kling.example"
-path = "/output/893605946402811985.mp4"
-answer = "crates/ai/tests/fixtures/kling/download-expired.http"
 
 [[cassette.step]]
 method = "GET"
@@ -541,7 +515,7 @@ media = { file = "e2e/qa/cassettes/media/clip-8s-tall.mp4" }
 
 [[cassette]]
 id = "kling-clip-slow-to-start"
-call = "Kling clip whose start takes eight seconds to be answered"
+call = "Kling clip whose start takes twenty seconds to be answered"
 origin = "written"
 capture = false
 why_not_captured = "written for the journeys; the capture run has the same call from the live provider"
@@ -551,7 +525,7 @@ method = "POST"
 host = "api-singapore.klingai.com"
 path = "/image-to-video/kling-{version}"
 answer = "crates/ai/tests/fixtures/kling/submit-submitted.http"
-wait_ms = 8000
+wait_ms = 22000
 
 [[cassette.step]]
 method = "GET"
@@ -622,7 +596,7 @@ answer = "e2e/qa/cassettes/answers/byteplus-2-submit-submitted.http"
 method = "GET"
 host = "ark.ap-southeast.bytepluses.com"
 path = "/api/v3/contents/generations/tasks/cgt-20261218120000-c2p0a"
-answer = "e2e/qa/cassettes/answers/byteplus-2-status-queued.http"
+answer = "e2e/qa/cassettes/answers/byteplus-2-status-running.http"
 
 [[cassette.step]]
 method = "GET"
@@ -660,3 +634,644 @@ host = "ark-content-generation-{region}.bytepluses.com"
 path = "/dreamina-seedance-{version}/{file}"
 answer = "crates/ai/tests/fixtures/byteplus-clips/download-clip.http"
 media = { file = "e2e/qa/cassettes/media/clip-8s-tall.mp4" }
+
+[[cassette]]
+id = "byteplus-clip-draft-second"
+call = "BytePlus Seedance draft of a second task"
+origin = "written"
+capture = false
+why_not_captured = "written for the journeys; the capture run has the same call from the live provider"
+
+[[cassette.step]]
+method = "POST"
+host = "ark.ap-southeast.bytepluses.com"
+path = "/api/v3/contents/generations/tasks"
+body = { "/draft" = true }
+answer = "e2e/qa/cassettes/answers/byteplus-2-submit-submitted.http"
+
+[[cassette.step]]
+method = "GET"
+host = "ark.ap-southeast.bytepluses.com"
+path = "/api/v3/contents/generations/tasks/cgt-20261218120000-c2p0a"
+answer = "e2e/qa/cassettes/answers/byteplus-2-status-running.http"
+
+[[cassette.step]]
+method = "GET"
+host = "ark.ap-southeast.bytepluses.com"
+path = "/api/v3/contents/generations/tasks/cgt-20261218120000-c2p0a"
+answer = "e2e/qa/cassettes/answers/byteplus-2-status-succeeded.http"
+
+[[cassette.step]]
+method = "GET"
+host = "ark-content-generation-{region}.bytepluses.com"
+path = "/dreamina-seedance-{version}/{file}"
+answer = "crates/ai/tests/fixtures/byteplus-clips/download-clip.http"
+media = { file = "e2e/qa/cassettes/media/clip-8s-tall.mp4" }
+
+[[cassette]]
+id = "byteplus-clip-final-second"
+call = "BytePlus Seedance final of the second task's draft"
+origin = "written"
+capture = false
+why_not_captured = "written for the journeys; the capture run has the same call from the live provider"
+
+[[cassette.step]]
+method = "POST"
+host = "ark.ap-southeast.bytepluses.com"
+path = "/api/v3/contents/generations/tasks"
+body = { "/content/0/type" = "draft_task", "/content/0/draft_task/id" = "cgt-20261218120000-c2p0a" }
+answer = "e2e/qa/cassettes/answers/byteplus-final-2.http"
+
+[[cassette.step]]
+method = "GET"
+host = "ark.ap-southeast.bytepluses.com"
+path = "/api/v3/contents/generations/tasks/cgt-20261218130000-f2n4l"
+answer = "e2e/qa/cassettes/answers/byteplus-final-2-running.http"
+
+[[cassette.step]]
+method = "GET"
+host = "ark.ap-southeast.bytepluses.com"
+path = "/api/v3/contents/generations/tasks/cgt-20261218130000-f2n4l"
+answer = "e2e/qa/cassettes/answers/byteplus-final-2-succeeded.http"
+
+[[cassette.step]]
+method = "GET"
+host = "ark-content-generation-{region}.bytepluses.com"
+path = "/dreamina-seedance-{version}/{file}"
+answer = "crates/ai/tests/fixtures/byteplus-clips/download-clip.http"
+media = { file = "e2e/qa/cassettes/media/clip-8s-tall.mp4" }
+
+[[cassette]]
+id = "byteplus-clip-draft-third"
+call = "BytePlus Seedance draft of a third task"
+origin = "written"
+capture = false
+why_not_captured = "written for the journeys; the capture run has the same call from the live provider"
+
+[[cassette.step]]
+method = "POST"
+host = "ark.ap-southeast.bytepluses.com"
+path = "/api/v3/contents/generations/tasks"
+body = { "/draft" = true }
+answer = "e2e/qa/cassettes/answers/byteplus-3-submit-submitted.http"
+
+[[cassette.step]]
+method = "GET"
+host = "ark.ap-southeast.bytepluses.com"
+path = "/api/v3/contents/generations/tasks/cgt-20261218120000-c3p0a"
+answer = "e2e/qa/cassettes/answers/byteplus-3-status-running.http"
+
+[[cassette.step]]
+method = "GET"
+host = "ark.ap-southeast.bytepluses.com"
+path = "/api/v3/contents/generations/tasks/cgt-20261218120000-c3p0a"
+answer = "e2e/qa/cassettes/answers/byteplus-3-status-succeeded.http"
+
+[[cassette.step]]
+method = "GET"
+host = "ark-content-generation-{region}.bytepluses.com"
+path = "/dreamina-seedance-{version}/{file}"
+answer = "crates/ai/tests/fixtures/byteplus-clips/download-clip.http"
+media = { file = "e2e/qa/cassettes/media/clip-8s-tall.mp4" }
+
+[[cassette]]
+id = "byteplus-clip-draft-fourth"
+call = "BytePlus Seedance draft of a fourth task"
+origin = "written"
+capture = false
+why_not_captured = "written for the journeys; the capture run has the same call from the live provider"
+
+[[cassette.step]]
+method = "POST"
+host = "ark.ap-southeast.bytepluses.com"
+path = "/api/v3/contents/generations/tasks"
+body = { "/draft" = true }
+answer = "e2e/qa/cassettes/answers/byteplus-4-submit-submitted.http"
+
+[[cassette.step]]
+method = "GET"
+host = "ark.ap-southeast.bytepluses.com"
+path = "/api/v3/contents/generations/tasks/cgt-20261218120000-c4p0a"
+answer = "e2e/qa/cassettes/answers/byteplus-4-status-running.http"
+
+[[cassette.step]]
+method = "GET"
+host = "ark.ap-southeast.bytepluses.com"
+path = "/api/v3/contents/generations/tasks/cgt-20261218120000-c4p0a"
+answer = "e2e/qa/cassettes/answers/byteplus-4-status-succeeded.http"
+
+[[cassette.step]]
+method = "GET"
+host = "ark-content-generation-{region}.bytepluses.com"
+path = "/dreamina-seedance-{version}/{file}"
+answer = "crates/ai/tests/fixtures/byteplus-clips/download-clip.http"
+media = { file = "e2e/qa/cassettes/media/clip-8s-tall.mp4" }
+
+[[cassette]]
+id = "byteplus-clip-final-fourth"
+call = "BytePlus Seedance final of the fourth task's draft"
+origin = "written"
+capture = false
+why_not_captured = "written for the journeys; the capture run has the same call from the live provider"
+
+[[cassette.step]]
+method = "POST"
+host = "ark.ap-southeast.bytepluses.com"
+path = "/api/v3/contents/generations/tasks"
+body = { "/content/0/type" = "draft_task", "/content/0/draft_task/id" = "cgt-20261218120000-c4p0a" }
+answer = "e2e/qa/cassettes/answers/byteplus-final-4.http"
+
+[[cassette.step]]
+method = "GET"
+host = "ark.ap-southeast.bytepluses.com"
+path = "/api/v3/contents/generations/tasks/cgt-20261218130000-f4n4l"
+answer = "e2e/qa/cassettes/answers/byteplus-final-4-running.http"
+
+[[cassette.step]]
+method = "GET"
+host = "ark.ap-southeast.bytepluses.com"
+path = "/api/v3/contents/generations/tasks/cgt-20261218130000-f4n4l"
+answer = "e2e/qa/cassettes/answers/byteplus-final-4-succeeded.http"
+
+[[cassette.step]]
+method = "GET"
+host = "ark-content-generation-{region}.bytepluses.com"
+path = "/dreamina-seedance-{version}/{file}"
+answer = "crates/ai/tests/fixtures/byteplus-clips/download-clip.http"
+media = { file = "e2e/qa/cassettes/media/clip-8s-tall.mp4" }
+
+[[cassette]]
+id = "byteplus-clip-draft-fifth"
+call = "BytePlus Seedance draft of a fifth task"
+origin = "written"
+capture = false
+why_not_captured = "written for the journeys; the capture run has the same call from the live provider"
+
+[[cassette.step]]
+method = "POST"
+host = "ark.ap-southeast.bytepluses.com"
+path = "/api/v3/contents/generations/tasks"
+body = { "/draft" = true }
+answer = "e2e/qa/cassettes/answers/byteplus-5-submit-submitted.http"
+
+[[cassette.step]]
+method = "GET"
+host = "ark.ap-southeast.bytepluses.com"
+path = "/api/v3/contents/generations/tasks/cgt-20261218120000-c5p0a"
+answer = "e2e/qa/cassettes/answers/byteplus-5-status-running.http"
+
+[[cassette.step]]
+method = "GET"
+host = "ark.ap-southeast.bytepluses.com"
+path = "/api/v3/contents/generations/tasks/cgt-20261218120000-c5p0a"
+answer = "e2e/qa/cassettes/answers/byteplus-5-status-succeeded.http"
+
+[[cassette.step]]
+method = "GET"
+host = "ark-content-generation-{region}.bytepluses.com"
+path = "/dreamina-seedance-{version}/{file}"
+answer = "crates/ai/tests/fixtures/byteplus-clips/download-clip.http"
+media = { file = "e2e/qa/cassettes/media/clip-8s-tall.mp4" }
+
+[[cassette]]
+id = "byteplus-clip-final-fifth"
+call = "BytePlus Seedance final of the fifth task's draft"
+origin = "written"
+capture = false
+why_not_captured = "written for the journeys; the capture run has the same call from the live provider"
+
+[[cassette.step]]
+method = "POST"
+host = "ark.ap-southeast.bytepluses.com"
+path = "/api/v3/contents/generations/tasks"
+body = { "/content/0/type" = "draft_task", "/content/0/draft_task/id" = "cgt-20261218120000-c5p0a" }
+answer = "e2e/qa/cassettes/answers/byteplus-final-5.http"
+
+[[cassette.step]]
+method = "GET"
+host = "ark.ap-southeast.bytepluses.com"
+path = "/api/v3/contents/generations/tasks/cgt-20261218130000-f5n4l"
+answer = "e2e/qa/cassettes/answers/byteplus-final-5-running.http"
+
+[[cassette.step]]
+method = "GET"
+host = "ark.ap-southeast.bytepluses.com"
+path = "/api/v3/contents/generations/tasks/cgt-20261218130000-f5n4l"
+answer = "e2e/qa/cassettes/answers/byteplus-final-5-succeeded.http"
+
+[[cassette.step]]
+method = "GET"
+host = "ark-content-generation-{region}.bytepluses.com"
+path = "/dreamina-seedance-{version}/{file}"
+answer = "crates/ai/tests/fixtures/byteplus-clips/download-clip.http"
+media = { file = "e2e/qa/cassettes/media/clip-8s-tall.mp4" }
+
+[[cassette]]
+id = "byteplus-clip-portrait"
+call = "BytePlus Seedance clip of an upright scene with its picture and a portrait as references"
+origin = "written"
+capture = false
+why_not_captured = "written for the journeys; the capture run has the same call from the live provider"
+
+[[cassette.step]]
+method = "POST"
+host = "ark.ap-southeast.bytepluses.com"
+path = "/api/v3/contents/generations/tasks"
+body = { "/content/1/role" = "reference_image", "/content/2/role" = "reference_image" }
+answer = "e2e/qa/cassettes/answers/byteplus-6-submit-submitted.http"
+
+[[cassette.step]]
+method = "GET"
+host = "ark.ap-southeast.bytepluses.com"
+path = "/api/v3/contents/generations/tasks/cgt-20261218120000-c6p0a"
+answer = "e2e/qa/cassettes/answers/byteplus-6-status-running.http"
+
+[[cassette.step]]
+method = "GET"
+host = "ark.ap-southeast.bytepluses.com"
+path = "/api/v3/contents/generations/tasks/cgt-20261218120000-c6p0a"
+answer = "e2e/qa/cassettes/answers/byteplus-6-status-succeeded.http"
+
+[[cassette.step]]
+method = "GET"
+host = "ark-content-generation-{region}.bytepluses.com"
+path = "/dreamina-seedance-{version}/{file}"
+answer = "crates/ai/tests/fixtures/byteplus-clips/download-clip.http"
+media = { file = "e2e/qa/cassettes/media/clip-8s-tall.mp4" }
+
+[[cassette]]
+id = "byteplus-clip-follows"
+call = "BytePlus Seedance clip that follows on: from two frames, with no reference"
+origin = "written"
+capture = false
+why_not_captured = "written for the journeys; the capture run has the same call from the live provider"
+
+[[cassette.step]]
+method = "POST"
+host = "ark.ap-southeast.bytepluses.com"
+path = "/api/v3/contents/generations/tasks"
+body = { "/content/1/role" = "first_frame", "/content/3" = { present = false } }
+answer = "e2e/qa/cassettes/answers/byteplus-7-submit-submitted.http"
+
+[[cassette.step]]
+method = "GET"
+host = "ark.ap-southeast.bytepluses.com"
+path = "/api/v3/contents/generations/tasks/cgt-20261218120000-c7p0a"
+answer = "e2e/qa/cassettes/answers/byteplus-7-status-running.http"
+
+[[cassette.step]]
+method = "GET"
+host = "ark.ap-southeast.bytepluses.com"
+path = "/api/v3/contents/generations/tasks/cgt-20261218120000-c7p0a"
+answer = "e2e/qa/cassettes/answers/byteplus-7-status-succeeded.http"
+
+[[cassette.step]]
+method = "GET"
+host = "ark-content-generation-{region}.bytepluses.com"
+path = "/dreamina-seedance-{version}/{file}"
+answer = "crates/ai/tests/fixtures/byteplus-clips/download-clip.http"
+media = { file = "e2e/qa/cassettes/media/clip-8s-tall.mp4" }
+
+[[cassette]]
+id = "byteplus-clip-held"
+call = "BytePlus Seedance clip still being made while Bardo is closed"
+origin = "written"
+capture = false
+why_not_captured = "written for the journeys; the capture run has the same call from the live provider"
+
+[[cassette.step]]
+method = "POST"
+host = "ark.ap-southeast.bytepluses.com"
+path = "/api/v3/contents/generations/tasks"
+body = {  }
+answer = "e2e/qa/cassettes/answers/byteplus-8-submit-submitted.http"
+
+[[cassette.step]]
+method = "GET"
+host = "ark.ap-southeast.bytepluses.com"
+path = "/api/v3/contents/generations/tasks/cgt-20261218120000-c8p0a"
+answer = "e2e/qa/cassettes/answers/byteplus-8-status-running.http"
+
+[[cassette.step]]
+method = "GET"
+host = "ark.ap-southeast.bytepluses.com"
+path = "/api/v3/contents/generations/tasks/cgt-20261218120000-c8p0a"
+answer = "e2e/qa/cassettes/answers/byteplus-8-status-running.http"
+
+[[cassette.step]]
+method = "GET"
+host = "ark.ap-southeast.bytepluses.com"
+path = "/api/v3/contents/generations/tasks/cgt-20261218120000-c8p0a"
+answer = "e2e/qa/cassettes/answers/byteplus-8-status-running.http"
+
+[[cassette.step]]
+method = "GET"
+host = "ark.ap-southeast.bytepluses.com"
+path = "/api/v3/contents/generations/tasks/cgt-20261218120000-c8p0a"
+answer = "e2e/qa/cassettes/answers/byteplus-8-status-running.http"
+
+[[cassette.step]]
+method = "GET"
+host = "ark.ap-southeast.bytepluses.com"
+path = "/api/v3/contents/generations/tasks/cgt-20261218120000-c8p0a"
+answer = "e2e/qa/cassettes/answers/byteplus-8-status-running.http"
+
+[[cassette.step]]
+method = "GET"
+host = "ark.ap-southeast.bytepluses.com"
+path = "/api/v3/contents/generations/tasks/cgt-20261218120000-c8p0a"
+answer = "e2e/qa/cassettes/answers/byteplus-8-status-running.http"
+
+[[cassette.step]]
+method = "GET"
+host = "ark.ap-southeast.bytepluses.com"
+path = "/api/v3/contents/generations/tasks/cgt-20261218120000-c8p0a"
+answer = "e2e/qa/cassettes/answers/byteplus-8-status-succeeded.http"
+
+[[cassette.step]]
+method = "GET"
+host = "ark-content-generation-{region}.bytepluses.com"
+path = "/dreamina-seedance-{version}/{file}"
+answer = "crates/ai/tests/fixtures/byteplus-clips/download-clip.http"
+media = { file = "e2e/qa/cassettes/media/clip-8s-tall.mp4" }
+
+[[cassette]]
+id = "byteplus-clip-queued"
+call = "BytePlus Seedance clip cancelled while it is queued, which costs nothing"
+origin = "written"
+capture = false
+why_not_captured = "written for the journeys; the capture run has the same call from the live provider"
+
+[[cassette.step]]
+method = "POST"
+host = "ark.ap-southeast.bytepluses.com"
+path = "/api/v3/contents/generations/tasks"
+answer = "e2e/qa/cassettes/answers/byteplus-9-submit-submitted.http"
+
+[[cassette.step]]
+method = "GET"
+host = "ark.ap-southeast.bytepluses.com"
+path = "/api/v3/contents/generations/tasks/cgt-20261218120000-c9p0a"
+answer = "e2e/qa/cassettes/answers/byteplus-9-status-queued.http"
+
+[[cassette.step]]
+method = "DELETE"
+host = "ark.ap-southeast.bytepluses.com"
+path = "/api/v3/contents/generations/tasks/cgt-20261218120000-c9p0a"
+answer = "crates/ai/tests/fixtures/byteplus-clips/cancel-accepted.http"
+
+[[cassette.step]]
+method = "GET"
+host = "ark.ap-southeast.bytepluses.com"
+path = "/api/v3/contents/generations/tasks/cgt-20261218120000-c9p0a"
+answer = "e2e/qa/cassettes/answers/byteplus-9-status-cancelled.http"
+
+[[cassette]]
+id = "byteplus-clip-not-open"
+call = "BytePlus Seedance clip refused: the account has not activated the model"
+origin = "written"
+capture = false
+why_not_captured = "written for the journeys; the capture run has the same call from the live provider"
+
+[[cassette.step]]
+method = "POST"
+host = "ark.ap-southeast.bytepluses.com"
+path = "/api/v3/contents/generations/tasks"
+answer = "crates/ai/tests/fixtures/byteplus/submit-not-open.http"
+
+[[cassette]]
+id = "kling-clip-portrait"
+call = "Kling 4.0 clip with the scene's picture and a portrait as references, delivered with a sound track"
+origin = "written"
+capture = false
+why_not_captured = "written for the journeys; the capture run has the same call from the live provider"
+
+[[cassette.step]]
+method = "POST"
+host = "api-singapore.klingai.com"
+path = "/omni-video/kling-4.0"
+answer = "e2e/qa/cassettes/answers/kling-5-submit-submitted.http"
+
+[[cassette.step]]
+method = "GET"
+host = "api-singapore.klingai.com"
+path = "/tasks"
+query = { task_ids = "893605946402811989" }
+answer = "e2e/qa/cassettes/answers/kling-5-status-submitted.http"
+
+[[cassette.step]]
+method = "GET"
+host = "api-singapore.klingai.com"
+path = "/tasks"
+query = { task_ids = "893605946402811989" }
+answer = "e2e/qa/cassettes/answers/kling-5-status-processing.http"
+
+[[cassette.step]]
+method = "GET"
+host = "api-singapore.klingai.com"
+path = "/tasks"
+query = { task_ids = "893605946402811989" }
+answer = "e2e/qa/cassettes/answers/kling-5-status-succeeded.http"
+
+[[cassette.step]]
+method = "GET"
+host = "cdn.kling.example"
+path = "/output/893605946402811989.mp4"
+answer = "crates/ai/tests/fixtures/kling/download-clip.http"
+media = { file = "e2e/qa/cassettes/media/clip-8s-tall-sound.mp4" }
+
+[[cassette]]
+id = "kling-clip-40-held"
+call = "Kling 4.0 clip still being made while Bardo is closed"
+origin = "written"
+capture = false
+why_not_captured = "written for the journeys; the capture run has the same call from the live provider"
+
+[[cassette.step]]
+method = "POST"
+host = "api-singapore.klingai.com"
+path = "/image-to-video/kling-4.0"
+answer = "e2e/qa/cassettes/answers/kling-6-submit-submitted.http"
+
+[[cassette.step]]
+method = "GET"
+host = "api-singapore.klingai.com"
+path = "/tasks"
+query = { task_ids = "893605946402811990" }
+answer = "e2e/qa/cassettes/answers/kling-6-status-submitted.http"
+
+[[cassette.step]]
+method = "GET"
+host = "api-singapore.klingai.com"
+path = "/tasks"
+query = { task_ids = "893605946402811990" }
+answer = "e2e/qa/cassettes/answers/kling-6-status-processing.http"
+
+[[cassette.step]]
+method = "GET"
+host = "api-singapore.klingai.com"
+path = "/tasks"
+query = { task_ids = "893605946402811990" }
+answer = "e2e/qa/cassettes/answers/kling-6-status-processing.http"
+
+[[cassette.step]]
+method = "GET"
+host = "api-singapore.klingai.com"
+path = "/tasks"
+query = { task_ids = "893605946402811990" }
+answer = "e2e/qa/cassettes/answers/kling-6-status-processing.http"
+
+[[cassette.step]]
+method = "GET"
+host = "api-singapore.klingai.com"
+path = "/tasks"
+query = { task_ids = "893605946402811990" }
+answer = "e2e/qa/cassettes/answers/kling-6-status-processing.http"
+
+[[cassette.step]]
+method = "GET"
+host = "api-singapore.klingai.com"
+path = "/tasks"
+query = { task_ids = "893605946402811990" }
+answer = "e2e/qa/cassettes/answers/kling-6-status-processing.http"
+
+[[cassette.step]]
+method = "GET"
+host = "api-singapore.klingai.com"
+path = "/tasks"
+query = { task_ids = "893605946402811990" }
+answer = "e2e/qa/cassettes/answers/kling-6-status-processing.http"
+
+[[cassette.step]]
+method = "GET"
+host = "api-singapore.klingai.com"
+path = "/tasks"
+query = { task_ids = "893605946402811990" }
+answer = "e2e/qa/cassettes/answers/kling-6-status-succeeded.http"
+
+[[cassette.step]]
+method = "GET"
+host = "cdn.kling.example"
+path = "/output/893605946402811990.mp4"
+answer = "crates/ai/tests/fixtures/kling/download-clip.http"
+media = { file = "e2e/qa/cassettes/media/clip-8s-tall.mp4" }
+
+[[cassette]]
+id = "kling-clip-not-allowed"
+call = "Kling clip refused: the key only allows other network addresses"
+origin = "written"
+capture = false
+why_not_captured = "written for the journeys; the capture run has the same call from the live provider"
+
+[[cassette.step]]
+method = "POST"
+host = "api-singapore.klingai.com"
+path = "/{way}/kling-{version}"
+answer = "e2e/qa/cassettes/answers/kling-address-not-allowed.http"
+
+[[cassette]]
+id = "claude-clips-five"
+call = "Claude check of five clips in two requests: notes on four of them"
+origin = "written"
+capture = false
+why_not_captured = "the journeys' clips are test patterns; claude-text-json captures an answer of this shape"
+
+[[cassette.step]]
+method = "POST"
+host = "api.anthropic.com"
+path = "/v1/messages"
+body = { "/output_config/format/schema/properties/findings/items/properties/clip" = { present = true } }
+answer = "e2e/qa/cassettes/answers/claude-said.json"
+media = { file = "e2e/qa/cassettes/texts/clips-five-1.json", at = "/content/0/text" }
+
+[[cassette.step]]
+method = "POST"
+host = "api.anthropic.com"
+path = "/v1/messages"
+body = { "/output_config/format/schema/properties/findings/items/properties/clip" = { present = true } }
+answer = "e2e/qa/cassettes/answers/claude-said.json"
+media = { file = "e2e/qa/cassettes/texts/clips-five-2.json", at = "/content/0/text" }
+
+[[cassette]]
+id = "claude-clips-closed"
+call = "Claude check of the clips, Bardo closed while the second answer is on its way, which is then lost"
+origin = "written"
+capture = false
+why_not_captured = "the journeys' clips are test patterns; claude-text-json captures an answer of this shape"
+
+[[cassette.step]]
+method = "POST"
+host = "api.anthropic.com"
+path = "/v1/messages"
+body = { "/output_config/format/schema/properties/findings/items/properties/clip" = { present = true } }
+answer = "e2e/qa/cassettes/answers/claude-said.json"
+media = { file = "e2e/qa/cassettes/texts/clips-closed-1.json", at = "/content/0/text" }
+
+[[cassette.step]]
+method = "POST"
+host = "api.anthropic.com"
+path = "/v1/messages"
+body = { "/output_config/format/schema/properties/findings/items/properties/clip" = { present = true } }
+answer = "e2e/qa/cassettes/answers/claude-said.json"
+media = { file = "e2e/qa/cassettes/texts/clips-closed-2.json", at = "/content/0/text" }
+wait_ms = 25000
+
+[[cassette.step]]
+method = "POST"
+host = "api.anthropic.com"
+path = "/v1/messages"
+body = { "/output_config/format/schema/properties/findings/items/properties/clip" = { present = true } }
+answer = "e2e/qa/cassettes/answers/claude-said.json"
+media = { file = "e2e/qa/cassettes/texts/clips-closed-3.json", at = "/content/0/text" }
+wait_ms = 25000
+
+[[cassette]]
+id = "claude-clips-cut"
+call = "Claude check of the clips, the network gone before the second request, then the clips left"
+origin = "written"
+capture = false
+why_not_captured = "the journeys' clips are test patterns; claude-text-json captures an answer of this shape"
+
+[[cassette.step]]
+method = "POST"
+host = "api.anthropic.com"
+path = "/v1/messages"
+body = { "/output_config/format/schema/properties/findings/items/properties/clip" = { present = true } }
+answer = "e2e/qa/cassettes/answers/claude-said.json"
+media = { file = "e2e/qa/cassettes/texts/clips-cut-1.json", at = "/content/0/text" }
+
+[[cassette.step]]
+method = "POST"
+host = "api.anthropic.com"
+path = "/v1/messages"
+body = { "/output_config/format/schema/properties/findings/items/properties/clip" = { present = true } }
+fails = "not-sent"
+
+[[cassette.step]]
+method = "POST"
+host = "api.anthropic.com"
+path = "/v1/messages"
+body = { "/output_config/format/schema/properties/findings/items/properties/clip" = { present = true } }
+fails = "not-sent"
+
+[[cassette.step]]
+method = "POST"
+host = "api.anthropic.com"
+path = "/v1/messages"
+body = { "/output_config/format/schema/properties/findings/items/properties/clip" = { present = true } }
+fails = "not-sent"
+
+[[cassette.step]]
+method = "POST"
+host = "api.anthropic.com"
+path = "/v1/messages"
+body = { "/output_config/format/schema/properties/findings/items/properties/clip" = { present = true } }
+fails = "not-sent"
+
+[[cassette.step]]
+method = "POST"
+host = "api.anthropic.com"
+path = "/v1/messages"
+body = { "/output_config/format/schema/properties/findings/items/properties/clip" = { present = true } }
+answer = "e2e/qa/cassettes/answers/claude-said.json"
+media = { file = "e2e/qa/cassettes/texts/clips-cut-6.json", at = "/content/0/text" }

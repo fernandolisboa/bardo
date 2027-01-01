@@ -560,5 +560,45 @@ until = [{ shows = { name = "Tour this panel", role = "button" } }]
 
 [[journey.step]]
 do = "Cancel the job"
-only_the_picture = "the job asks or stops"
 click = { name = "Cancel", role = "button" }
+until = [{ shows = { name = "Cancel the job", role = "button" } }]
+
+[[journey.step]]
+do = "Yes, cancel it"
+click = { name = "Cancel the job", role = "button" }
+until = [{ query = "SELECT state FROM job WHERE kind = 'scene_clips' ORDER BY rowid DESC LIMIT 1", is = "cancelled" }]
+
+[[journey.step]]
+do = "Close Jobs"
+click = { name = "Jobs", role = "tabitem" }
+until = [{ hides = { name = "Tour this panel", role = "button" } }]
+
+[[journey.step]]
+do = "Animate while it stops"
+nothing_happens = "Bardo says why over the scenes"
+click = { name = "Animate · about $0.78", role = "button" }
+evidence = [{ check = "Q297.10", expect = [{ hides = { name = "Fetch the paid clip", role = "button" } }, { query = "SELECT count(*) || ' of ' || sum(amount_micros) FROM cost_record WHERE provider = 'kling'", is = "6 of 4704000" }] }]
+
+[[journey.step]]
+do = "Wait for it to stop"
+hover = { starts = "1 ·", role = "listitem" }
+within = 40
+until = [{ shows = { name = "Animate", role = "button" } }]
+
+[[journey.step]]
+do = "Animate the scene"
+click = { name = "Animate", role = "button" }
+until = [{ shows = { name = "Fetch the paid clip", role = "button" } }]
+
+[[journey.step]]
+do = "The question"
+only_the_picture = "the question is there"
+hover = { name = "Fetch the paid clip", role = "button" }
+evidence = [{ check = "Q297.10", expect = [{ asked = "kling-clip-slow-to-start", times = 1 }, { query = "SELECT count(*) || ' of ' || sum(amount_micros) FROM cost_record WHERE provider = 'kling'", is = "7 of 5488000" }] }]
+
+[[journey.step]]
+do = "Fetch the clip"
+click = { name = "Fetch the paid clip", role = "button" }
+within = 60
+until = [{ shows = { name = "Use new clip", role = "button" } }]
+evidence = [{ check = "Q297.10", expect = [{ asked = "kling-clip-slow-to-start", times = 1 }, { query = "SELECT count(*) || ' of ' || sum(amount_micros) FROM cost_record WHERE provider = 'kling'", is = "7 of 5488000" }] }]

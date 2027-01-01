@@ -587,3 +587,45 @@ fn a_tour_shows_the_part_it_lights(cx: &mut TestAppContext) {
     assert_eq!(lit, 3);
     assert_eq!(height(cx), folded);
 }
+
+/// What tells about drafts and finals stands at the side of the button that
+/// makes one, not alone on the line under it (#1047).
+#[gpui_kit::test]
+fn the_mark_of_a_draft_stands_beside_its_button(cx: &mut TestAppContext) {
+    let folder = tempfile::tempdir().unwrap();
+    let (screen, cx) = open(folder.path(), Some(&[0, 8, 16]), cx);
+    let (video, files, model) = screen.update(cx, |screen, cx| {
+        let video = screen.project.unwrap();
+        let bardo = screen.bardo.read(cx);
+        let drafts = (bardo.take_models().iter())
+            .find(|model| model.draft.is_some())
+            .map(|model| model.id.clone());
+        (video, bardo.video_folder(video), drafts.unwrap())
+    });
+    screen.update_in(cx, |screen, window, cx| {
+        screen.set_take_model(0, Some(model.clone()), window, cx)
+    });
+    let db = Database::open(&folder.path().join("bardo.db")).unwrap();
+    prompted(&db, &files, video, &model, |_| &[TakeStep::Test]);
+    reload(&screen, cx);
+    let stands = screen.update(cx, |screen, _| screen.take_stands());
+    assert_eq!(stands[0], TakeStand::ToDraft);
+
+    for style in STYLES {
+        cx.update(|_, cx| layout::show(style, ScenesForm::Table, cx));
+        for width in [1260., 640.] {
+            cx.simulate_resize(size(kit::fixed(width), kit::fixed(780.)));
+            cx.run_until_parked();
+            let found = ["marked-button", "paid-mark"].map(|name| cx.debug_bounds(name));
+            let [Some(button), Some(mark)] = found else {
+                panic!("{style:?} {width}: {found:?}");
+            };
+            assert!(
+                mark.left() >= button.right()
+                    && mark.left() - button.right() < kit::fixed(12.)
+                    && (button.top()..button.bottom()).contains(&mark.center().y),
+                "{style:?} {width}: {button:?} {mark:?}",
+            );
+        }
+    }
+}

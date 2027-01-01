@@ -1,0 +1,37 @@
+about = "Bardo is closed while clips are being made, and opened again (#730, #731): one request and one cost each. Every answer is a recording."
+seed = "showcase"
+window = { width = 1260, height = 780 }
+prepare = [["save-keys"], ["change", "UPDATE video_project SET spend_cap_kind = 'off' WHERE title = 'The probe that never came back'"], ["change", "UPDATE video_project SET production_mode = 'premium' WHERE title = 'The probe that never came back'; UPDATE video_project SET spend_cap_kind = 'off'; UPDATE scene_clip SET slot = 'current'; UPDATE scene SET pending_file = NULL, pending_generation_id = NULL; UPDATE scene SET clip_provider = 'kling', clip_model = 'kling-4.0/720p' WHERE position = 0; UPDATE scene SET clip_provider = 'byteplus', clip_model = 'seedance-2-6-flash/1080p' WHERE position = 1"]]
+every_look = false
+cassettes = ["kling-clip-40-held:1", "kling-clip-held-second:1", "byteplus-clip-held:1", "byteplus-clip-queued:1"]
+
+[[journey]]
+id = "closed-with-kling"
+about = "Two Kling clips are being made, one of each version, when the power goes."
+
+[[journey.step]]
+do = "Open the video"
+click = { name = "The probe that never came back", role = "button" }
+until = [{ shows = { starts = "Clips", pt = "Clipes", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open Clips"
+click = { starts = "Clips", pt = "Clipes", role = "tabitem" }
+until = [{ shows = { starts = "1 ·", role = "listitem" } }]
+
+[[journey.step]]
+do = "Animate what is missing"
+click = { starts = "Animate scenes without a clip", role = "button" }
+within = 30
+until = [{ asked = "kling-clip-40-held" }, { asked = "kling-clip-held-second" }]
+
+[[journey.step]]
+do = "The power goes"
+bardo = "kill"
+until = [{ closed = true }]
+
+[[journey.step]]
+do = "Open it again"
+bardo = "open"
+within = 90
+until = [{ query = "SELECT count(*) FROM scene_clip WHERE slot = 'pending'", is = "2" }]

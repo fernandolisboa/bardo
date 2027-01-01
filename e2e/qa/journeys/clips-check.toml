@@ -1,0 +1,252 @@
+about = "The AI check of a video's clips (#792): its price, its two requests, what it notes and where, and what is left after it stops. Every answer is a recording."
+seed = "showcase"
+window = { width = 1260, height = 780 }
+prepare = [["save-keys"], ["change", "UPDATE video_project SET spend_cap_kind = 'off' WHERE title = 'The probe that never came back'"], ["change", "CREATE TEMP TABLE one AS SELECT * FROM scene WHERE position = 3; UPDATE one SET position = 5, start_ms = 21000, end_ms = 24000, text = 'heard it again.'; INSERT INTO scene SELECT * FROM one; UPDATE scene SET end_ms = 21000, text = 'Decades later, one quiet morning, the antennas' WHERE position = 4; CREATE TEMP TABLE g1 AS SELECT * FROM generation WHERE id = (SELECT generation_id FROM scene_clip WHERE position = 1); UPDATE g1 SET id = 'a0000000-0000-4000-8000-000000000001'; INSERT INTO generation SELECT * FROM g1; INSERT INTO scene_clip (plan_id, position, slot, file, seconds, source_image_id, generation_id, stretch_percent) SELECT s.plan_id, s.position, 'current', c.file, c.seconds, s.image_generation_id, 'a0000000-0000-4000-8000-000000000001', 0 FROM scene s, scene_clip c WHERE c.position = 1 AND s.position = 0; CREATE TEMP TABLE g2 AS SELECT * FROM generation WHERE id = (SELECT generation_id FROM scene_clip WHERE position = 1); UPDATE g2 SET id = 'a0000000-0000-4000-8000-000000000002'; INSERT INTO generation SELECT * FROM g2; INSERT INTO scene_clip (plan_id, position, slot, file, seconds, source_image_id, generation_id, stretch_percent) SELECT s.plan_id, s.position, 'current', c.file, c.seconds, s.image_generation_id, 'a0000000-0000-4000-8000-000000000002', 0 FROM scene s, scene_clip c WHERE c.position = 1 AND s.position = 2; CREATE TEMP TABLE g3 AS SELECT * FROM generation WHERE id = (SELECT generation_id FROM scene_clip WHERE position = 1); UPDATE g3 SET id = 'a0000000-0000-4000-8000-000000000003'; INSERT INTO generation SELECT * FROM g3; INSERT INTO scene_clip (plan_id, position, slot, file, seconds, source_image_id, generation_id, stretch_percent) SELECT s.plan_id, s.position, 'current', c.file, c.seconds, s.image_generation_id, 'a0000000-0000-4000-8000-000000000003', 0 FROM scene s, scene_clip c WHERE c.position = 1 AND s.position = 5; UPDATE scene_clip SET slot = 'current' WHERE position = 1; UPDATE scene_clip SET stretch_percent = 20 WHERE position = 0; DELETE FROM content_review WHERE kind = 'clips'"]]
+every_look = false
+cassettes = ["claude-clips-closed:1", "claude-clips-cut:1", "claude-clips-five:1", "claude-clip-chat-motion:1", "omni-clip-edited:1"]
+
+[[journey]]
+id = "closed-between"
+about = "Bardo is closed between the two requests of a check: the notes that came stay, and checking goes on with the clip left."
+
+[[journey.step]]
+do = "Open the video"
+click = { name = "The probe that never came back", role = "button" }
+until = [{ shows = { starts = "Clips", pt = "Clipes", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open Clips"
+click = { starts = "Clips", pt = "Clipes", role = "tabitem" }
+until = [{ shows = { starts = "1 ·", role = "listitem" } }]
+
+[[journey.step]]
+do = "Open the AI panel"
+click = { name = "AI", role = "button" }
+until = [{ shows = { starts = "Check the clips · about", role = "button" } }]
+evidence = [{ check = "Q792.01", expect = [{ shows = { starts = "Check the clips · about", role = "button" } }] }]
+
+[[journey.step]]
+do = "Check them"
+click = { starts = "Check the clips", role = "button" }
+within = 40
+until = [{ query = "SELECT count(*) FROM cost_record WHERE purpose = 'clip_review'", is = "2" }]
+
+[[journey.step]]
+do = "The power goes"
+bardo = "kill"
+until = [{ closed = true }]
+
+[[journey.step]]
+do = "Open it again"
+bardo = "open"
+until = [{ shows = { name = "Open video", role = "button" } }]
+
+[[journey.step]]
+do = "Open the video"
+click = { name = "Open video", role = "button" }
+until = [{ shows = { starts = "Clips", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open Clips"
+click = { starts = "Clips", role = "tabitem" }
+until = [{ shows = { starts = "1 ·", role = "listitem" } }]
+
+[[journey.step]]
+do = "Open the AI panel"
+only_the_picture = "the panel is open while the check goes on"
+click = { name = "AI", role = "button" }
+until = [{ shows = { name = "AI", role = "button" } }]
+evidence = [{ check = "Q792.02", expect = [{ query = "SELECT state FROM job WHERE kind = 'clip_review' ORDER BY rowid DESC LIMIT 1", is = "running" }] }]
+
+[[journey.step]]
+do = "The other clip is read"
+within = 40
+until = [{ shows = { starts = "Check them all again", role = "button" } }]
+evidence = [{ check = "Q792.02", expect = [{ asked = "claude-clips-closed", times = 1 }, { query = "SELECT state FROM job WHERE kind = 'clip_review' ORDER BY rowid DESC LIMIT 1", is = "done" }, { query = "SELECT count(*) FROM cost_record WHERE purpose = 'clip_review'", is = "3" }] }]
+
+[[journey]]
+id = "the-network-goes"
+about = "The network goes between the two requests: the panel says so, and checking goes on with the clip left."
+
+[[journey.step]]
+do = "Go somewhere else first"
+click = { name = "Guide", role = "tabitem" }
+until = [{ chosen = { name = "Guide", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Go to the Overview"
+click = { name = "Overview", role = "tabitem" }
+until = [{ shows = { name = "Open video", role = "button" } }]
+
+[[journey.step]]
+do = "Open the video"
+click = { name = "Open video", role = "button" }
+until = [{ shows = { starts = "Clips", pt = "Clipes", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open Clips"
+click = { starts = "Clips", pt = "Clipes", role = "tabitem" }
+until = [{ shows = { starts = "1 ·", role = "listitem" } }]
+
+[[journey.step]]
+do = "Open the AI panel"
+click = { name = "AI", role = "button" }
+until = [{ shows = { starts = "Check them all again", role = "button" } }]
+
+[[journey.step]]
+do = "Check them all again"
+click = { starts = "Check them all again", role = "button" }
+within = 60
+until = [{ query = "SELECT state FROM job WHERE kind = 'clip_review' ORDER BY rowid DESC LIMIT 1", is = "failed" }]
+evidence = [{ check = "Q792.02" }]
+
+[[journey.step]]
+do = "Go on with the check"
+click = { starts = "Check", role = "button" }
+within = 40
+until = [{ query = "SELECT state FROM job WHERE kind = 'clip_review' ORDER BY rowid DESC LIMIT 1", is = "done" }]
+evidence = [{ check = "Q792.02", expect = [{ asked = "claude-clips-cut", times = 1 }] }]
+
+[[journey]]
+id = "five-clips"
+about = "Checks five clips in two requests, and reads each note under its own clip."
+
+[[journey.step]]
+do = "Go somewhere else first"
+click = { name = "Guide", role = "tabitem" }
+until = [{ chosen = { name = "Guide", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Go to the Overview"
+click = { name = "Overview", role = "tabitem" }
+until = [{ shows = { name = "Open video", role = "button" } }]
+
+[[journey.step]]
+do = "Open the video"
+click = { name = "Open video", role = "button" }
+until = [{ shows = { starts = "Clips", pt = "Clipes", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open Clips"
+click = { starts = "Clips", pt = "Clipes", role = "tabitem" }
+until = [{ shows = { starts = "1 ·", role = "listitem" } }]
+
+[[journey.step]]
+do = "Open the AI panel"
+click = { name = "AI", role = "button" }
+until = [{ shows = { starts = "Check them all again", role = "button" } }]
+
+[[journey.step]]
+do = "Check them all again"
+click = { starts = "Check them all again", role = "button" }
+within = 60
+until = [{ query = "SELECT state FROM job WHERE kind = 'clip_review' ORDER BY rowid DESC LIMIT 1", is = "done" }]
+evidence = [{ check = "Q792.01", expect = [{ asked = "claude-clips-five", times = 1 }] }]
+
+[[journey.step]]
+do = "Pick scene 3"
+click = { starts = "3 ·", role = "listitem" }
+until = [{ chosen = { starts = "3 ·", role = "listitem" } }]
+
+[[journey.step]]
+do = "The notes of scene 1"
+click = { starts = "1 ·", role = "listitem" }
+until = [{ chosen = { starts = "1 ·", role = "listitem" } }]
+evidence = [{ check = "Q792.01" }, { check = "Q792.04" }]
+
+[[journey.step]]
+do = "The notes of scene 2"
+click = { starts = "2 ·", role = "listitem" }
+until = [{ chosen = { starts = "2 ·", role = "listitem" } }]
+evidence = [{ check = "Q792.01" }]
+
+[[journey.step]]
+do = "The notes of scene 3"
+click = { starts = "3 ·", role = "listitem" }
+until = [{ chosen = { starts = "3 ·", role = "listitem" } }]
+evidence = [{ check = "Q792.01" }]
+
+[[journey.step]]
+do = "The notes of scene 4"
+click = { starts = "4 ·", role = "listitem" }
+until = [{ chosen = { starts = "4 ·", role = "listitem" } }]
+evidence = [{ check = "Q792.01" }]
+
+[[journey.step]]
+do = "The notes of scene 5"
+click = { starts = "5 ·", role = "listitem" }
+until = [{ chosen = { starts = "5 ·", role = "listitem" } }]
+evidence = [{ check = "Q792.01" }]
+
+[[journey.step]]
+do = "The notes of scene 6"
+click = { starts = "6 ·", role = "listitem" }
+until = [{ chosen = { starts = "6 ·", role = "listitem" } }]
+evidence = [{ check = "Q792.01" }]
+
+[[journey.step]]
+do = "Open Costs"
+click = { name = "Costs", role = "tabitem" }
+until = [{ shows = { name = "Claude", role = "group" } }]
+evidence = [{ check = "Q792.01", expect = [{ query = "SELECT count(*) > 0 FROM cost_record WHERE purpose = 'clip_review'", is = "1" }] }]
+
+[[journey]]
+id = "change-this-clip"
+about = "A note opens the scene's chat on its clip, with the note written and nothing sent."
+
+[[journey.step]]
+do = "Go somewhere else first"
+click = { name = "Guide", role = "tabitem" }
+until = [{ chosen = { name = "Guide", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Go to the Overview"
+click = { name = "Overview", role = "tabitem" }
+until = [{ shows = { name = "Open video", role = "button" } }]
+
+[[journey.step]]
+do = "Open the video"
+click = { name = "Open video", role = "button" }
+until = [{ shows = { starts = "Clips", pt = "Clipes", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open Clips"
+click = { starts = "Clips", pt = "Clipes", role = "tabitem" }
+until = [{ shows = { starts = "1 ·", role = "listitem" } }]
+
+[[journey.step]]
+do = "Pick scene 3"
+click = { starts = "3 ·", role = "listitem" }
+until = [{ chosen = { starts = "3 ·", role = "listitem" } }]
+
+[[journey.step]]
+do = "Pick scene 1"
+click = { starts = "1 ·", role = "listitem" }
+until = [{ chosen = { starts = "1 ·", role = "listitem" } }]
+
+[[journey.step]]
+do = "Open the chat"
+click = { name = "Adjust with AI", role = "button" }
+until = [{ shows = { starts = "Send", role = "button" } }]
+
+[[journey.step]]
+do = "Write something of one's own"
+only_the_picture = "a field's text is not read on every system"
+fill = { field = { name = "e.g. slower camera, she turns to the window", role = "edit" }, text = "Keep the smoke white." }
+
+[[journey.step]]
+do = "Turn the chat to the picture"
+click = { name = "Image", role = "button" }
+until = [{ chosen = { name = "Image", role = "button" } }]
+
+[[journey.step]]
+do = "Change this clip"
+click = { name = "Change this clip", role = "button" }
+until = [{ chosen = { name = "Clip", role = "button" } }]
+evidence = [{ check = "Q792.05", expect = [{ asked = "claude-clip-chat-motion", times = 0 }] }]
+
+[[journey.step]]
+do = "The message"
+only_the_picture = "the chat is scrolled into view"
+hover = { starts = "Send", role = "button" }
+evidence = [{ check = "Q792.05" }]

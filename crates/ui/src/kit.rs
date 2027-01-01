@@ -91,7 +91,7 @@ pub use bars::{
 pub use bars::{toolbar_cut_on_screen, toolbar_cut_reset};
 pub use empty::empty_state;
 pub use families::{
-    Above, RowLook, Segment, action, action_at_start, action_icon, action_icon_priced, chip,
+    Above, Paid, RowLook, Segment, action, action_at_start, action_icon, action_icon_priced, chip,
     chip_with, choice, choice_row, choice_select, choices, choices_in_columns, chosen_mark, count,
     fact, facts, facts_line, focus_ring, focus_ring_in, focus_ring_under, focus_ring_while,
     in_group, labelled, name_by_key, one_of, open_in_view, paid, paid_action, segmented,

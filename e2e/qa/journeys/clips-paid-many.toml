@@ -1,0 +1,68 @@
+about = "Several scenes at once, with a clip paid for among them (#297, #751), and jobs that stop before and after they send (#291). Every answer is a recording."
+seed = "showcase"
+window = { width = 1260, height = 780 }
+prepare = [["save-keys"], ["change", "UPDATE video_project SET production_mode = 'premium', spend_cap_kind = 'off' WHERE title = 'The probe that never came back'; DELETE FROM scene_clip WHERE position = 1; UPDATE scene_clip SET slot = 'current'; UPDATE scene SET pending_file = NULL, pending_generation_id = NULL"]]
+every_look = false
+cassettes = ["kling-clip-held:1", "kling-clip-second:1", "kling-clip-third:1"]
+
+[[journey]]
+id = "one-of-three"
+about = "Of three scenes without a clip one is paid for: the button counts it, the question fetches it and animates two."
+
+[[journey.step]]
+do = "Open the video"
+click = { name = "The probe that never came back", role = "button" }
+until = [{ shows = { starts = "Clips", pt = "Clipes", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open Clips"
+click = { starts = "Clips", pt = "Clipes", role = "tabitem" }
+until = [{ shows = { starts = "1 ·", role = "listitem" } }]
+
+[[journey.step]]
+do = "Pick scene 3"
+click = { starts = "3 ·", role = "listitem" }
+until = [{ chosen = { starts = "3 ·", role = "listitem" } }]
+
+[[journey.step]]
+do = "Pick scene 1"
+click = { starts = "1 ·", role = "listitem" }
+until = [{ chosen = { starts = "1 ·", role = "listitem" } }]
+
+[[journey.step]]
+do = "Animate the scene"
+click = { name = "Animate · about $0.78", role = "button" }
+until = [{ asked = "kling-clip-held" }]
+
+[[journey.step]]
+do = "Open Jobs"
+click = { name = "Jobs", role = "tabitem" }
+until = [{ shows = { name = "Tour this panel", role = "button" } }]
+
+[[journey.step]]
+do = "Cancel the job"
+click = { name = "Cancel", role = "button" }
+until = [{ shows = { name = "Cancel the job", role = "button" } }]
+
+[[journey.step]]
+do = "Yes, cancel it"
+click = { name = "Cancel the job", role = "button" }
+within = 25
+until = [{ query = "SELECT state FROM job WHERE kind = 'scene_clips' ORDER BY rowid DESC LIMIT 1", is = "cancelled" }]
+
+[[journey.step]]
+do = "Close Jobs"
+click = { name = "Jobs", role = "tabitem" }
+until = [{ hides = { name = "Tour this panel", role = "button" } }]
+
+[[journey.step]]
+do = "What the stage says"
+only_the_picture = "the pointer rests on the button"
+hover = { starts = "Animate scenes without a clip", role = "button" }
+evidence = [{ check = "Q297.06" }]
+
+[[journey.step]]
+do = "Animate them"
+click = { starts = "Animate scenes without a clip", role = "button" }
+until = [{ shows = { starts = "Fetch 1", role = "button" } }]
+evidence = [{ check = "Q297.06" }]

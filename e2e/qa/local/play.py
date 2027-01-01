@@ -11,6 +11,7 @@ no evidence: README.md beside it says what it cannot tell.
 
 import argparse
 import glob
+import hashlib
 import json
 import os
 import re
@@ -222,7 +223,7 @@ class Player:
     def set(self):
         """As `Stage.Set`, with the seed kept between tries."""
         run, kept = self.run, self.options.work / "seeds"
-        key = re.sub(r"[^a-z0-9]+", "-", json.dumps([run["seed"], run["prepare"]]).lower()).strip("-")[:150]
+        key = hashlib.sha256(json.dumps([run["seed"], run["prepare"]]).encode()).hexdigest()[:16]
         program = max((self.program / name).stat().st_mtime for name in ("bardo", "bardo-e2e"))
         empty(self.home)
         seed = kept / f"{self.options.home.name}-{key}.tar"
