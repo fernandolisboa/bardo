@@ -218,6 +218,20 @@ body = { "/model" = "claude-opus-{version}", "/output_config/format/schema/prope
 answer = "e2e/qa/cassettes/answers/claude-post-texts.http"
 
 [[cassette]]
+id = "claude-post-texts-dear"
+call = "Claude post texts that cost far more than their price said"
+origin = "written"
+capture = false
+why_not_captured = "the words are the journey's own, so a live answer would not fit it"
+
+[[cassette.step]]
+method = "POST"
+host = "api.anthropic.com"
+path = "/v1/messages"
+body = { "/model" = "claude-opus-{version}", "/output_config/format/schema/properties/posts" = { present = true }, "/output_config/format/schema/properties/ad" = { present = false } }
+answer = "e2e/qa/cassettes/answers/claude-post-texts-dear.http"
+
+[[cassette]]
 id = "claude-post-texts-one"
 call = "Claude post text of one network written again"
 origin = "written"

@@ -1,0 +1,83 @@
+about = "What a long video past its cap asks before each paid step of its post, in every look"
+seed = "showcase"
+window = { width = 1260, height = 1000 }
+prepare = [["save-keys"], ["save-app-credentials"], ["connect", "all"], ["render", "all"], ["write", "DELETE FROM project_key"], ["slow-speech", "{projects}/Archives/Videos/**/narration-1.mp3"], ["write", "UPDATE narration SET duration_ms = 2 * duration_ms WHERE id = (SELECT narration_id FROM timeline WHERE project_id = (SELECT id FROM video_project WHERE title = 'The probe that never came back'))"], ["write", "UPDATE narration_word SET start_ms = 2 * start_ms, end_ms = 2 * end_ms WHERE narration_id = (SELECT narration_id FROM timeline WHERE project_id = (SELECT id FROM video_project WHERE title = 'The probe that never came back'))"], ["write", "UPDATE scene SET start_ms = 2 * start_ms, end_ms = 2 * end_ms WHERE plan_id = (SELECT scene_plan_id FROM timeline WHERE project_id = (SELECT id FROM video_project WHERE title = 'The probe that never came back'))"], ["write", "UPDATE timeline_caption SET start_ns = 2 * start_ns, end_ns = 2 * end_ns WHERE project_id = (SELECT id FROM video_project WHERE title = 'The probe that never came back')"], ["write", "UPDATE timeline_item SET duration_ns = 2 * duration_ns WHERE project_id = (SELECT id FROM video_project WHERE title = 'The probe that never came back') AND (track = 'narration' OR track = 'video' AND scene IS NOT NULL)"], ["write", "UPDATE timeline_item SET duration_ns = duration_ns + 4000000000 WHERE project_id = (SELECT id FROM video_project WHERE title = 'The probe that never came back') AND track = 'video' AND position = 3"], ["write", "UPDATE timeline_item SET at_ns = (SELECT coalesce(sum(before.duration_ns), 0) FROM timeline_item before WHERE before.project_id = timeline_item.project_id AND before.track = 'video' AND before.position < timeline_item.position) WHERE project_id = (SELECT id FROM video_project WHERE title = 'The probe that never came back') AND track = 'video'"], ["write", "UPDATE video_project SET video_format = 'long', spend_cap_kind = 'off' WHERE id = (SELECT id FROM video_project WHERE title = 'The probe that never came back')"], ["write", "UPDATE video_project SET spend_cap_kind = 'own', spend_cap_micros = 10000 WHERE id = (SELECT id FROM video_project WHERE title = 'The probe that never came back')"], ["write", "INSERT INTO cost_record (id, profile_id, provider, model, purpose, input_tokens, output_tokens, image_tokens, characters, basis, amount_micros, project_id, at) SELECT '53700934-0000-4000-8000-000000000000', id, 'claude', 'claude-opus-5-6', 'metadata', 1000, 1000, 0, 0, 'reported', 30000, (SELECT id FROM video_project WHERE title = 'The probe that never came back'), unixepoch() * 1000 FROM user_profile"]]
+cassettes = []
+upkeep = ["find-preview-nasa", "find-preview-commons", "find-preview-commons-clip", "find-preview-pexels", "find-preview-pixabay", "youtube-account-read", "youtube-numbers", "instagram-numbers", "tiktok-numbers", "youtube-video-numbers"]
+
+[[journey]]
+id = "long-cap"
+about = "Each of the three asks right under its button, and Cancel closes it"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for The probe that never came back"
+type = "the probe that"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "the probe that" },
+    { shows = { name = "The probe that never came back", role = "text" } },
+    { hides = { name = "World", role = "text" } },
+]
+
+[[journey.step]]
+do = "Open The probe that never came back"
+click = { name = "The probe that never came back", role = "text" }
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Open Publish"
+click = { starts = "Publish", pt = "Publicação", role = "tabitem" }
+until = [
+    { shows = { starts = "Write chapters · about ", pt = "Escrever capítulos · cerca de ", role = "button" } },
+]
+
+[[journey.step]]
+do = "Press Write chapters"
+click = { starts = "Write chapters · about ", pt = "Escrever capítulos · cerca de ", role = "button" }
+until = [{ shows = { name = "Continue anyway", role = "button" } }]
+evidence = [{ check = "Q934.01", look = true }]
+
+[[journey.step]]
+do = "Cancel it"
+click = { name = "Cancel", role = "button" }
+until = [{ hides = { name = "Continue anyway", role = "button" } }]
+evidence = [
+    { check = "Q934.01", expect = [{ query = "SELECT count(*) FROM job WHERE kind IN ('chapters', 'thumbnail', 'thumbnail_background')", is = "0" }] },
+]
+
+[[journey.step]]
+do = "Press Write with Claude"
+click = { starts = "Write with Claude · about ", pt = "Escrever com o Claude · cerca de ", role = "button" }
+until = [{ shows = { name = "Continue anyway", role = "button" } }]
+evidence = [{ check = "Q934.01", look = true }]
+
+[[journey.step]]
+do = "Cancel it"
+click = { name = "Cancel", role = "button" }
+until = [{ hides = { name = "Continue anyway", role = "button" } }]
+evidence = [
+    { check = "Q934.01", expect = [{ query = "SELECT count(*) FROM job WHERE kind IN ('chapters', 'thumbnail', 'thumbnail_background')", is = "0" }] },
+]
+
+[[journey.step]]
+do = "Type what to draw"
+only_the_picture = "the picture tells"
+fill = { field = { name = "Background prompt", role = "edit" }, text = "A small probe adrift in deep space" }
+
+[[journey.step]]
+do = "Press Draw a background"
+click = { starts = "Draw a background · about ", pt = "Desenhar um fundo · cerca de ", role = "button" }
+until = [{ shows = { name = "Continue anyway", role = "button" } }]
+evidence = [{ check = "Q934.01", look = true }]
+
+[[journey.step]]
+do = "Cancel it"
+click = { name = "Cancel", role = "button" }
+until = [{ hides = { name = "Continue anyway", role = "button" } }]
+evidence = [
+    { check = "Q934.01", expect = [{ query = "SELECT count(*) FROM job WHERE kind IN ('chapters', 'thumbnail', 'thumbnail_background')", is = "0" }] },
+]

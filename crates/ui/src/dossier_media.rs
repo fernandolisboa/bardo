@@ -96,6 +96,12 @@ pub struct PickExcerpt(pub MediaAssetId);
 
 impl EventEmitter<PickExcerpt> for DossierMediaPanel {}
 
+/// What the video's files must credit, or show of it over the picture,
+/// changed: a file rendered before may be out of date.
+pub struct CreditsChanged;
+
+impl EventEmitter<CreditsChanged> for DossierMediaPanel {}
+
 /// Whether a file is a picture by its name; which it is comes from what is
 /// in it, once it is brought in.
 fn named_as_picture(path: &std::path::Path) -> bool {
@@ -504,6 +510,7 @@ impl DossierMediaPanel {
                 }
                 self.aside.forget(target.text());
                 self.said = Some(Said::Done(Text::DeclaredDone));
+                cx.emit(CreditsChanged);
             }
             Err(error) if here => {
                 let says = self.bardo.read(cx).declared_error_text(&error);
@@ -529,6 +536,7 @@ impl DossierMediaPanel {
         self.said = Some(match bardo.remove_declared_import(video, asset) {
             Ok(()) => {
                 self.discard(DossierText::Import(asset), window, cx);
+                cx.emit(CreditsChanged);
                 Said::Done(Text::DeclaredRemoved)
             }
             Err(error) => Said::Error(bardo.declared_error_text(&error).into()),
@@ -545,6 +553,7 @@ impl DossierMediaPanel {
         if let Err(error) = bardo.set_credit_on_screen(video, asset, on) {
             self.said = Some(Said::Error(tr(bardo, error.message())));
         }
+        cx.emit(CreditsChanged);
         self.reload(cx);
     }
 
