@@ -53,8 +53,8 @@ pub use form::{
 pub use import::{ModelImport, ModelImportError};
 pub(crate) use names::NamesHandler;
 pub use screen::{
-    MapPreview, ThreeDHold, ThreeDHolds, ThreeDNotDrawn, ThreeDSceneView, ThreeDScenesView,
-    ThreeDWork, place_on_map, point_on_map,
+    MapDrawn, MapPreview, ThreeDHold, ThreeDHolds, ThreeDNotDrawn, ThreeDSceneView,
+    ThreeDScenesView, ThreeDWork, place_on_map, point_on_map,
 };
 pub(crate) use setup::SetupHandler;
 

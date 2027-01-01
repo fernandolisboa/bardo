@@ -568,6 +568,7 @@ fn channel_draft(brief: &golden::Video) -> ChannelDraft {
         graphics: None,
         propose_composed: None,
         propose_custom: None,
+        propose_maps: None,
     }
 }
 

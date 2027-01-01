@@ -9,10 +9,10 @@ use std::rc::Rc;
 use std::sync::Arc;
 
 use bardo_app::bardo_domain::{
-    BasisDetail, DrawFinish, HitGrid, Job, JobState, MAP_LIMITS, Make, MapCamera, MapColours,
-    ModelAction, ModelFacts, ModelLight, NotDrawnWhy, ReliefMap, Scene, SceneKind, ScenePlanId,
-    SceneText, StoredThreeDScene, ThreeDScene, ThreeDState, TypedText, UiLanguage, UnsavedText,
-    VideoProjectId,
+    BasisDetail, DrawFinish, GeoPoint, HitGrid, Job, JobState, MAP_LIMITS, Make, MapCamera,
+    MapColours, ModelAction, ModelFacts, ModelLight, NotDrawnWhy, ReliefMap, Scene, SceneKind,
+    ScenePlanId, SceneText, StoredThreeDScene, ThreeDScene, ThreeDState, TypedText, UiLanguage,
+    UnsavedText, VideoProjectId,
 };
 use bardo_app::{
     Bardo, Control, MapPreview, ModelFileDraft, NotReady, Place, Text, ThreeDCue, ThreeDDraft,
@@ -41,6 +41,9 @@ use bardo_app::Stage;
 /// The side of the map from above, in pixels.
 const MAP_SIDE: u32 = 640;
 
+/// How wide an upright picture of a 3D model is shown.
+const UPRIGHT_WIDTH: f32 = 220.;
+
 /// The form of the 3D scene the inspector shows.
 pub(super) struct ThreeDForm {
     pub index: usize,
@@ -61,6 +64,8 @@ pub(super) struct ThreeDForm {
     preview: Preview,
     /// Where each place of the 3D model's picture is, by the picture's file.
     hits: Option<(PathBuf, HitGrid)>,
+    /// The last press on the 3D model's picture was beside it.
+    missed: bool,
     /// Marking started: the picture comes into view once.
     show_picture: Rc<Cell<bool>>,
     /// Where the picture that is marked on was drawn last.
@@ -77,6 +82,8 @@ struct Preview {
     /// What it shows, or is being drawn for.
     of: Option<MapPreview>,
     image: Option<Arc<RenderImage>>,
+    /// The places on it the video never shows.
+    unseen: Vec<GeoPoint>,
     drawing: bool,
     failed: bool,
 }
@@ -97,6 +104,7 @@ impl ThreeDForm {
             show_refusal: Rc::default(),
             preview: Preview::default(),
             hits: None,
+            missed: false,
             show_picture: Rc::default(),
             drawn: Rc::default(),
             confirmed: false,
@@ -130,6 +138,7 @@ impl ThreeDForm {
         self.picking = None;
         self.choosing = None;
         self.marking = None;
+        self.missed = false;
     }
 }
 
@@ -350,7 +359,12 @@ impl ProjectsScreen {
                     return;
                 }
                 form.preview.drawing = false;
-                match frame.ok().and_then(render_image) {
+                let (frame, unseen) = match frame {
+                    Ok(drawn) => (Some(drawn.picture), drawn.unseen),
+                    Err(_) => (None, Vec::new()),
+                };
+                form.preview.unseen = unseen;
+                match frame.and_then(render_image) {
                     Some(image) => {
                         if let Some(old) = form.preview.image.replace(image) {
                             cx.drop_image(old, None);
@@ -712,7 +726,9 @@ impl ProjectsScreen {
                 three.drawing.as_ref(),
                 (Text::ThreeDDrawingRuns, Text::ThreeDDrawingStopped),
                 drawing,
-                holds.to_draw + holds.not_drawn > 0,
+                // One with a clip may have been drawn again, and failed.
+                holds.to_draw + holds.not_drawn > 0
+                    || (three.scenes.iter().flatten()).any(|scene| scene.not_drawn.is_some()),
             ),
             (
                 "three-d-setup",
@@ -945,7 +961,7 @@ impl ProjectsScreen {
             hold => {
                 let mut section = section;
                 match (hold, &state.not_drawn) {
-                    (Some(ThreeDHold::NotDrawn), Some(failed)) => {
+                    (_, Some(failed)) => {
                         let why = match failed.why {
                             NotDrawnWhy::Scene => Text::ThreeDNotDrawnScene,
                             NotDrawnWhy::Blender => Text::ThreeDNotDrawnBlender,
@@ -1013,6 +1029,7 @@ impl ProjectsScreen {
         };
         let full = match leads {
             true => Text::ThreeDDraw,
+            false if state.state == (ThreeDState::Ready { quick: true }) => Text::ThreeDDrawFull,
             false => Text::ThreeDDrawAgain,
         };
         let buttons = kit::buttons()
@@ -1112,10 +1129,10 @@ impl ProjectsScreen {
             Make::ALL.map(|make| {
                 kit::Segment::from(tr(bardo, make_name(make)))
                     .disabled(locked || form.importing)
-                    .anchor(TourAnchor::Control(match make {
-                        Make::Map => Control::SceneThreeDMap,
-                        Make::Model => Control::SceneThreeDModel,
-                    }))
+                    .anchor(match make {
+                        Make::Map => TourAnchor::Control(Control::SceneThreeDMap),
+                        Make::Model => TourAnchor::Control(Control::SceneThreeDModel),
+                    })
             }),
             Make::ALL.iter().position(|one| *one == make),
             cx.listener(move |this, picked: &usize, window, cx| {
@@ -1232,6 +1249,7 @@ impl ProjectsScreen {
                 .on_click(cx.listener(move |this, _: &ClickEvent, _, cx| {
                     this.edit_three_d(cx, |form| {
                         form.marking = (!marking).then_some(field);
+                        form.missed = false;
                         form.show_picture.set(!marking);
                         // It starts at the middle, for who marks with no
                         // mouse.
@@ -1292,22 +1310,32 @@ impl ProjectsScreen {
             });
         let marking = form.marking.map(|field| {
             let what = marked_name(bardo, form, field);
-            kit::notice(
-                Tone::Info,
-                bardo.text_with(Text::ThreeDMarking, &[("what", &what)]),
-                cx,
-            )
-            .text_caption()
+            let (tone, said) = match form.missed {
+                true => (Tone::Warning, Text::ThreeDMarkMissed),
+                false => (Tone::Info, Text::ThreeDMarking),
+            };
+            kit::notice(tone, bardo.text_with(said, &[("what", &what)]), cx).text_caption()
         });
         v_flex()
+            .relative()
             .gap_1()
+            // With what says to press on it.
+            .child(kit::reveal_once(
+                Rc::clone(&form.show_picture),
+                Some(self.scene_scroller(cx)),
+            ))
             .children(marking)
             .child(
                 div()
                     .id("three-d-picture")
                     .debug_selector(|| "three-d-picture".into())
                     .relative()
-                    .w_full()
+                    // An upright one fits in a low window with what is said
+                    // over it. As a `max_w` it would keep the full height.
+                    .map(|picture| match aspect < 1. {
+                        true => picture.w(kit::scaled(UPRIGHT_WIDTH)),
+                        false => picture.w_full(),
+                    })
                     .aspect_ratio(aspect)
                     .overflow_hidden()
                     .rounded(t.radius)
@@ -1321,10 +1349,6 @@ impl ProjectsScreen {
                     )
                     .child(picture)
                     .child(scene_chat::record_bounds(drawn))
-                    .child(kit::reveal_once(
-                        Rc::clone(&form.show_picture),
-                        Some(self.scene_scroller(cx)),
-                    ))
                     .children(pins),
             )
             .into_any_element()
@@ -1598,7 +1622,11 @@ impl ProjectsScreen {
                 (Some(_), false) => Text::ThreeDMapNeedsGround,
                 (None, _) => Text::ThreeDMapNeedsPlace,
             };
-            place = place.body(kit::field_note(tr(bardo, waits), cx));
+            // With its center said, what lacks is the width, and that field
+            // says so.
+            if map.is_some() || draft.at(ThreeDField::Centre).is_none() {
+                place = place.body(kit::field_note(tr(bardo, waits), cx));
+            }
         }
         if needs_ground || form.preview.failed {
             let leads = needs_ground && !fetching && !locked;
@@ -1702,6 +1730,9 @@ impl ProjectsScreen {
                 typed(ThreeDField::NameAt(at), Text::ThreeDNameAt, None).map(|mut field| {
                     let mark = self.mark_button(form, ThreeDField::NameAt(at), locked, cx);
                     field.after.extend(mark);
+                    field
+                        .after
+                        .extend(unseen_said(bardo, form, ThreeDField::NameAt(at), cx));
                     field
                 }),
             ];
@@ -1853,6 +1884,7 @@ impl ProjectsScreen {
                     .children(remove)
                     .into_any_element(),
             );
+            field_row.after.extend(unseen_said(bardo, form, field, cx));
             group = group.field(field_row);
         }
         if form.draft.can_add_stop() {
@@ -2255,8 +2287,9 @@ impl ProjectsScreen {
                 },
             )
         });
-        let title = bardo.text_with(Text::ThreeDModelImportTitle, &[("name", &file.name())]);
-        let group = FormGroup::new(title)
+        // The name as it is: a heading may be in capitals.
+        let group = FormGroup::new(tr(bardo, Text::ThreeDModelImportTitle))
+            .note(FieldHint::always(SharedString::from(file.name())))
             .field(
                 FormField::new(tr(bardo, Text::DeclaredBasis), choices).hint(Some(
                     FieldHint::always(tr(bardo, Text::DeclaredBasisHint(basis))),
@@ -2367,7 +2400,7 @@ impl ProjectsScreen {
         // What is wrong may be a screen above.
         let blocked = (problems.form)
             .or_else(|| problems.fields.first().map(|(_, problem)| *problem))
-            .map(|problem| kit::field_error(tr(bardo, problem), cx).into_any_element());
+            .map(|problem| kit::field_refusal(problem, bardo, cx).into_any_element());
         v_flex()
             .min_w_0()
             .gap_3()
@@ -2402,6 +2435,7 @@ impl ThreeDForm {
                 self.marking = None;
             }
         }
+        self.missed = moves && hit.is_none();
     }
 }
 
@@ -2434,6 +2468,21 @@ fn work_said(bardo: &Bardo, work: ThreeDWork) -> String {
             }
         }
     }
+}
+
+/// That the video never shows the place in `field`, where that is so.
+fn unseen_said(
+    bardo: &Bardo,
+    form: &ThreeDForm,
+    field: ThreeDField,
+    cx: &App,
+) -> Option<AnyElement> {
+    let at = form.draft.at(field)?;
+    (form.preview.unseen.contains(&at)).then(|| {
+        kit::said(Tone::Warning, Text::ThreeDPlaceUnseen, bardo, cx)
+            .text_caption()
+            .into_any_element()
+    })
 }
 
 /// The places of `map`, with what each is called.

@@ -305,3 +305,23 @@ fn a_changed_word_is_noticed() {
     map.change_cues(|_| None);
     assert_eq!(map.cues().count(), 0);
 }
+
+#[test]
+fn a_place_the_camera_never_shows_is_told() {
+    let mut map = canyon();
+    let ground = hills(1_800.0);
+    let middle = map.centre.at;
+    let (east, north) = (near(&map, 28.0, 0.0), near(&map, 0.0, 28.0));
+    map.names = vec![name("Here", middle), name("East", east)];
+    map.route = Some(MapRoute {
+        points: vec![middle, north],
+        from: None,
+        to: None,
+    });
+    // An upright frame leaves the east out, and a wide one the north.
+    assert!(unseen_places(&map, &ground, VERTICAL, 90).contains(&east));
+    assert!(unseen_places(&map, &ground, WIDE, 90).contains(&north));
+    for size in [VERTICAL, WIDE] {
+        assert!(!unseen_places(&map, &ground, size, 90).contains(&middle));
+    }
+}

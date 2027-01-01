@@ -388,6 +388,12 @@ fn a_3d_model_is_set_up_once_it_was_looked_at() {
     assert!(points[0].2 > 0.9, "{:?}", points[0]);
     // Turned a third of the way round and more, it goes.
     assert!(points[130].2 < 0.1, "{:?}", points[130]);
+    // What it names is within what the model takes of the frame.
+    let [left, top, right, bottom] = track.around.unwrap();
+    assert!(left < right && top < bottom);
+    assert!((points.iter()).all(|(x, y, seen)| {
+        *seen == 0.0 || ((left..=right).contains(x) && (top..=bottom).contains(y))
+    }));
 }
 
 #[test]

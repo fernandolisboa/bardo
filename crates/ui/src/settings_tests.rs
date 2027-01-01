@@ -212,7 +212,7 @@ fn window(width: f32, cx: &mut VisualTestContext) {
 /// What a place draws that the search leaves out on purpose: a name that
 /// is there twice, which its group or its row answers for, and a heading
 /// over options that each have their own.
-const LEFT_OUT: [Text; 12] = [
+const LEFT_OUT: [Text; 13] = [
     Text::ClaudeSwitchesLabel,
     Text::SettingsReuseThreshold,
     Text::SettingsVarietyThreshold,
@@ -225,6 +225,8 @@ const LEFT_OUT: [Text; 12] = [
     Text::WorkGroupRecordings,
     Text::WorkGroupRoutes,
     Text::BanksKeyLabel,
+    // Only where a Blender is installed, and found by its group's name.
+    Text::BlenderChoice,
 ];
 
 #[gpui_kit::test]

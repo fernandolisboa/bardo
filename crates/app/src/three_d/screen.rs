@@ -5,9 +5,9 @@ use std::path::PathBuf;
 use std::time::Duration;
 
 use bardo_domain::{
-    DrawFinish, GeoPoint, Graphics, HitGrid, Job, JobKind, Make, MapError, ModelError, NotDrawnWhy,
-    ReliefMap, RepositoryError, Scene, SceneKind, ScenePlan, ThreeDState, UiLanguage, ValueFlag,
-    VideoProject, VideoProjectId, drawn_frames,
+    DrawFinish, GeoPoint, Graphics, HitGrid, Job, JobKind, Make, MapError, MapName, ModelError,
+    NotDrawnWhy, ReliefMap, RepositoryError, Scene, SceneKind, ScenePlan, ThreeDState, UiLanguage,
+    ValueFlag, VideoProject, VideoProjectId, drawn_frames, unseen_places,
 };
 use bardo_media::three_d::relief;
 
@@ -230,6 +230,17 @@ pub struct MapPreview {
     ground: String,
     map: ReliefMap,
     graphics: Graphics,
+    size: (u32, u32),
+    frames: u32,
+}
+
+/// A map from above, as drawn.
+#[derive(Debug)]
+pub struct MapDrawn {
+    pub picture: PreviewFrame,
+    /// The names and the points of the route the video's camera never
+    /// shows, where the map has them.
+    pub unseen: Vec<GeoPoint>,
 }
 
 impl std::fmt::Debug for MapPreview {
@@ -241,23 +252,28 @@ impl std::fmt::Debug for MapPreview {
     }
 }
 
-/// The same picture, whatever its names say and its camera does.
+/// The same picture and the same places, whatever its names say.
 impl PartialEq for MapPreview {
     fn eq(&self, other: &Self) -> bool {
         let drawn = |map: &ReliefMap| ReliefMap {
-            names: Vec::new(),
-            camera: Default::default(),
+            names: (map.names.iter())
+                .map(|name| MapName {
+                    text: String::new(),
+                    ..name.clone()
+                })
+                .collect(),
             ..map.clone()
         };
         self.ground == other.ground
             && self.graphics == other.graphics
+            && (self.size, self.frames) == (other.size, other.frames)
             && drawn(&self.map) == drawn(&other.map)
     }
 }
 
 impl MapPreview {
     /// The square around the map's centre, `side` pixels wide.
-    pub fn draw(&self, side: u32) -> Result<PreviewFrame, String> {
+    pub fn draw(&self, side: u32) -> Result<MapDrawn, String> {
         let grid = self
             .stage
             .grid(self.project, &self.ground)
@@ -268,10 +284,13 @@ impl MapPreview {
             .pixels()
             .flat_map(|pixel| [pixel[0], pixel[1], pixel[2], 255])
             .collect();
-        Ok(PreviewFrame {
-            width,
-            height,
-            rgba,
+        Ok(MapDrawn {
+            picture: PreviewFrame {
+                width,
+                height,
+                rgba,
+            },
+            unseen: unseen_places(&self.map, &grid, self.size, self.frames),
         })
     }
 }
@@ -576,6 +595,8 @@ impl Bardo {
             ground: ground.file.clone(),
             map: map.clone(),
             graphics: self.video_graphics(&video)?,
+            size: self.three_d.look_of(&video)?.size(),
+            frames: drawn_frames(plan.scene(index)?.duration()),
         }))
     }
 }

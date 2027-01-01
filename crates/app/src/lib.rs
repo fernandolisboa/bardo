@@ -547,9 +547,9 @@ pub use text_choice::{
 };
 pub use themes::{LineStyle, NicheStanding, SUGGESTIONS_PER_RUN, ThemeError, ThemesView};
 pub use three_d::{
-    LabelDraft, MapDraft, MapPreview, ModelDraft, ModelFileDraft, ModelImport, ModelImportError,
-    NameDraft, PlaceDraft, RouteDraft, ThreeDCue, ThreeDDraft, ThreeDField, ThreeDHold,
-    ThreeDHolds, ThreeDNotDrawn, ThreeDProblems, ThreeDSceneError, ThreeDSceneView,
+    LabelDraft, MapDraft, MapDrawn, MapPreview, ModelDraft, ModelFileDraft, ModelImport,
+    ModelImportError, NameDraft, PlaceDraft, RouteDraft, ThreeDCue, ThreeDDraft, ThreeDField,
+    ThreeDHold, ThreeDHolds, ThreeDNotDrawn, ThreeDProblems, ThreeDSceneError, ThreeDSceneView,
     ThreeDScenesView, ThreeDValue, ThreeDWork, WaterDraft, place_on_map, point_on_map,
 };
 pub use thumbnails::{

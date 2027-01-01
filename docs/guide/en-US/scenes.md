@@ -206,13 +206,13 @@ What you type and do not save [stays with its scene](projects.md#unsaved), marke
 
 **Relief map** draws the real ground of a place, with its mountains and its sea.
 
-1. **Centre**: a city, mountain, river, sea or country. The list is inside Bardo, and nothing typed there is sent. A latitude and longitude, such as `36.1, -112.1`, work too.
+1. **Center**: a city, mountain, river, sea or country. The list is inside Bardo, and nothing typed there is sent. A latitude and longitude, such as `36.1, -112.1`, work too.
 2. **Width, in km**, from 5 to 1,500: about 30 shows a city, 60 a mountain, 400 a region.
 3. **Fetch the ground** ([show me](bardo:show/videos/scenes#scene-three-d-ground)) downloads the heights of that area once, 1 to 8 MB, from the public Terrain Tiles on Amazon. [Amazon sees your address and the area](privacy.md#shared). From then on the map draws with no internet, and the ground travels with the video's package.
 
 The map then shows **from above**, drawn by Bardo itself, before any Blender. On it go:
 
-- **Names**, up to 6, and a **route** of 2 to 12 points: type a place, or select **Mark on the map** and click it. Each enters on a word of the narration, or with the scene.
+- **Names**, up to 6, and a **route** of 2 to 12 points: type a place, or select **Mark on the map** and click it. Each enters on a word of the narration, or with the scene. The map from above shows more ground than the video does: a place the camera never shows says so.
 - **Water**, raised 1 to 1,000 m above today's sea. It fills all ground below that level, connected to the sea or not: it is a picture of height, **not a forecast of flooding**.
 - **Height drawn**, from as it is to 10 times. Above the real height the scene says so: say it in the video too when the height matters.
 - **Camera**: fly in, orbit, follow the route, or look down and then across.

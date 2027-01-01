@@ -359,11 +359,25 @@ fn a_map_holds_the_render_and_the_stage_until_it_has_a_clip() {
 #[test]
 fn only_settings_speaks_of_3d_until_a_blender_passed() {
     let h = Harness::new();
-    let app = h.start();
+    let mut app = h.start();
     let (video, _) = h.planned_project(&app);
+    // The steps of the Scenes tour that speak of it.
+    fn of_3d(app: &mut Bardo) -> usize {
+        let place = crate::navigation::Destination::Videos;
+        app.start_tour(bardo_domain::TourId::Scenes, place, false)
+            .unwrap();
+        let mut told = 0;
+        while let Some(step) = app.tour_step(false) {
+            told += usize::from(step.more == Some(crate::i18n::Text::TourScenesThreeD));
+            app.tour_next();
+        }
+        told
+    }
     assert!(!app.scenes(video.id).unwrap().three_d.offered);
+    assert_eq!(of_3d(&mut app), 0);
     pass(&h, &app);
     assert!(app.scenes(video.id).unwrap().three_d.offered);
+    assert_eq!(of_3d(&mut app), 1);
 }
 
 #[test]

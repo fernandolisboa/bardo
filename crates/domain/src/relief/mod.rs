@@ -12,7 +12,7 @@ mod survey;
 #[cfg(test)]
 mod tests;
 
-pub use camera::{CameraPath, Pose, SCENE_UNITS, frame_halves, scene_place};
+pub use camera::{CameraPath, Pose, SCENE_UNITS, frame_halves, scene_place, unseen_places};
 pub use ground::{GROUND_SHARE, Ground, GroundArea, GroundGrid, NotAGrid};
 pub use map::entry_id;
 pub use map::{

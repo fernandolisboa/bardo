@@ -110,7 +110,8 @@ impl Paints {
                 .map(light)
                 .to_vec(),
                 rock: Some(light(Rgb(118, 100, 86))),
-                snow: light(Rgb(222, 228, 236)),
+                // Any lighter, and the sun burns it to a white with no shape.
+                snow: light(Rgb(190, 197, 208)),
                 shallow: light(Rgb(66, 132, 146)),
                 deep: light(Rgb(18, 52, 88)),
                 rising: light(Rgb(58, 128, 158)),
@@ -397,11 +398,17 @@ fn route(map: &ReliefMap, grid: &GroundGrid) -> Vec<[f64; 3]> {
         }));
     }
     points.extend(places.last());
-    points
-        .into_iter()
-        .map(|(east, north)| {
-            let side = f64::from(map.width_km) * GROUND_SHARE;
-            let height = f64::from(grid.surface(0.5 + east / side, 0.5 - north / side));
+    let side = f64::from(map.width_km) * GROUND_SHARE;
+    let heights: Vec<f64> = (points.iter())
+        .map(|(east, north)| f64::from(grid.surface(0.5 + east / side, 0.5 - north / side)))
+        .collect();
+    // It goes over what is rough, and never under the ground.
+    let over = near(&heights, |near| {
+        near.iter().copied().fold(f64::MIN, f64::max)
+    });
+    let smooth = near(&over, |near| near.iter().sum::<f64>() / near.len() as f64);
+    (points.into_iter().zip(smooth))
+        .map(|((east, north), height)| {
             let unit = SCENE_UNITS / f64::from(map.width_km);
             [
                 east * unit,
@@ -409,6 +416,14 @@ fn route(map: &ReliefMap, grid: &GroundGrid) -> Vec<[f64; 3]> {
                 height * metre(map) + SCENE_UNITS * 0.004,
             ]
         })
+        .collect()
+}
+
+/// What `of` makes of each number with those close to it.
+fn near(numbers: &[f64], of: impl Fn(&[f64]) -> f64) -> Vec<f64> {
+    const REACH: usize = 7;
+    (0..numbers.len())
+        .map(|at| of(&numbers[at.saturating_sub(REACH)..(at + REACH + 1).min(numbers.len())]))
         .collect()
 }
 

@@ -2854,6 +2854,8 @@ pub struct TourStepView {
     pub count: usize,
     pub title: Text,
     pub body: Text,
+    /// A line under it, where what it says is there to use.
+    pub more: Option<Text>,
     pub side: Side,
     pub anchor: Option<TourAnchor>,
     /// Where "Learn more" leads, when the step names a guide section.
@@ -2960,6 +2962,7 @@ impl TourRun {
             count: self.tour.len(),
             title: Text::TourStepTitle(self.tour.id, step.key),
             body: Text::TourStepBody(self.tour.id, step.key),
+            more: None,
             side: step.side,
             anchor: step.anchor,
             guide: step.guide,
@@ -3166,7 +3169,15 @@ impl Bardo {
         self.tours
             .run
             .filter(|run| !missed_posts_open || run.tour.over_missed_posts())
-            .map(|run| run.view())
+            .map(|run| {
+                let mut view = run.view();
+                // 3D is only spoken of where a Blender passed its test (#735).
+                let of_kinds = view.body == Text::TourStepBody(TourId::Scenes, "composed");
+                if of_kinds && self.blender.may_draw().is_ok() {
+                    view.more = Some(Text::TourScenesThreeD);
+                }
+                view
+            })
     }
 
     /// What lights up for the step on screen, given the anchors on screen.

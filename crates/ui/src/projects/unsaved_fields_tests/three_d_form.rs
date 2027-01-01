@@ -241,7 +241,8 @@ fn a_name_is_marked_on_the_3d_model(cx: &mut TestAppContext) {
     assert!(!e.unsaved_at(Stage::Scenes));
 
     let hits = (0..16 * 9)
-        .map(|at| Some([(at % 16) as i16 * 10, 0, 0]))
+        // Its last columns are beside the model.
+        .map(|at| (at % 16 < 12).then_some([(at % 16) as i16 * 10, 0, 0]))
         .collect();
     let hits = HitGrid::new(16, 9, hits).unwrap().to_json();
     let hits = e.file("hits.json", hits.as_bytes());
@@ -280,6 +281,9 @@ fn a_name_is_marked_on_the_3d_model(cx: &mut TestAppContext) {
     e.click("three-d-mark-400");
     let middle = e.three_d().unwrap().model.unwrap().names[0].at;
     assert!(middle.is_some());
+    // A press beside the model moves nothing, and goes on waiting for one.
+    e.mark(ThreeDField::Label(0), 0.99, 0.5);
+    assert_eq!(e.three_d().unwrap().model.unwrap().names[0].at, middle);
     e.mark(ThreeDField::Label(0), 0.05, 0.5);
     e.click("three-d-save-0");
     let model = e.stored(0).model().unwrap().clone();

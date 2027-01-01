@@ -1437,7 +1437,8 @@ impl Guide {
         let body = div()
             .text_body()
             .text_color(t.text2)
-            .child(tr(bardo, step.body));
+            .child(tr(bardo, step.body))
+            .children((step.more).map(|more| div().mt_2().child(tr(bardo, more))));
         let buttons = self.button_row(Layer::Tour(step), cx);
         self.explained(header, title, body, buttons, cx)
     }

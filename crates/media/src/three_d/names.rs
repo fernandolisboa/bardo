@@ -18,8 +18,10 @@ const COMES: f32 = 0.35;
 const NAME: FitRule = FitRule::new(40.0, 26.0, 1);
 const METRES: FitRule = FitRule::new(92.0, 60.0, 1);
 const PAD: (f32, f32) = (22.0, 12.0);
-/// Between a name and its place, nearest first.
-const AWAY: [f32; 4] = [70.0, 110.0, 160.0, 230.0];
+/// Between a name and its place.
+const AWAY: f32 = 70.0;
+/// Between two places tried for a name.
+const STEP: f32 = 16.0;
 /// Between two names.
 const APART: f32 = 14.0;
 
@@ -86,7 +88,6 @@ impl Names {
         // What points at nothing has one place only, so it goes first.
         let (loose, pointing): (Vec<_>, Vec<_>) =
             tracks.iter().partition(|track| track.points.is_none());
-        let middles: Vec<(f32, f32)> = pointing.iter().map(|track| middle(track, size)).collect();
         for track in loose {
             let (width, height, text) = measure(&mut shaper, track, unit, room.width, true);
             let top = labels
@@ -99,51 +100,48 @@ impl Names {
                 height,
             }));
         }
+        let paths: Vec<Vec<(f32, f32, f32)>> =
+            pointing.iter().map(|track| path(track, size)).collect();
         for (index, track) in pointing.iter().enumerate() {
             let (width, height, text) = measure(&mut shaper, track, unit, room.width, false);
-            let at = middles[index];
-            let mut best: Option<(f32, Area)> = None;
-            for (rank, away) in AWAY.iter().enumerate() {
-                let away = away * unit;
-                // Above first, where a name on a map is looked for.
-                let sides = [
-                    (-width / 2.0, -away - height),
-                    (away * 0.7, -away * 0.7 - height),
-                    (-away * 0.7 - width, -away * 0.7 - height),
-                    (away, -height / 2.0),
-                    (-away - width, -height / 2.0),
-                    (-width / 2.0, away),
-                    (away * 0.7, away * 0.7),
-                    (-away * 0.7 - width, away * 0.7),
-                ];
-                for (order, (right, down)) in sides.iter().enumerate() {
-                    let wanted = (at.0 + right, at.1 + down);
+            let around = track.around.map(|[left, top, right, bottom]| Area {
+                x: left as f32 * size.0 as f32,
+                y: top as f32 * size.1 as f32,
+                width: (right - left) as f32 * size.0 as f32,
+                height: (bottom - top) as f32 * size.1 as f32,
+            });
+            let cost = |area: &Area| {
+                let near = wider(area, APART * unit);
+                let over: f32 = labels.iter().map(|label| shared(&near, &label.area)).sum();
+                let hidden = around.map_or(0.0, |around| shared(area, &around));
+                let mut cost = (over * 20.0 + hidden) / (unit * unit);
+                for (other, path) in paths.iter().enumerate() {
+                    let weight = if other == index { 60_000.0 } else { 8_000.0 };
+                    cost += weight * covered(&near, path);
+                }
+                cost + strays(area, &paths[index], unit)
+            };
+            let free = (
+                (room.right() - width).max(room.x),
+                (room.bottom() - height).max(room.y),
+            );
+            let steps = |from: f32, to: f32| {
+                let count = ((to - from) / (STEP * unit)).ceil().max(1.0) as usize;
+                (0..=count).map(move |step| from + (to - from) * step as f32 / count as f32)
+            };
+            let best = steps(room.y, free.1)
+                .flat_map(|y| steps(room.x, free.0).map(move |x| (x, y)))
+                .map(|(x, y)| {
                     let area = Area {
-                        x: wanted.0.clamp(room.x, (room.right() - width).max(room.x)),
-                        y: wanted.1.clamp(room.y, (room.bottom() - height).max(room.y)),
+                        x,
+                        y,
                         width,
                         height,
                     };
-                    let moved = (area.x - wanted.0).hypot(area.y - wanted.1) / unit;
-                    let near = wider(&area, APART * unit);
-                    let over: f32 = labels.iter().map(|label| shared(&near, &label.area)).sum();
-                    let hides = middles
-                        .iter()
-                        .filter(|(x, y)| {
-                            (near.x..near.right()).contains(x)
-                                && (near.y..near.bottom()).contains(y)
-                        })
-                        .count();
-                    let cost = over / (unit * unit)
-                        + hides as f32 * 4_000.0
-                        + moved * 2.0
-                        + (rank * 8 + order) as f32;
-                    if best.is_none_or(|(least, _)| cost < least) {
-                        best = Some((cost, area));
-                    }
-                }
-            }
-            let (_, area) = best.expect("there is always a side");
+                    (cost(&area), area)
+                })
+                .min_by(|a, b| a.0.total_cmp(&b.0));
+            let (_, area) = best.expect("there is always a place");
             labels.push(text.at(area));
         }
         if shaper.missing_glyph() {
@@ -325,20 +323,56 @@ fn measure(
     )
 }
 
-/// Where a track is for most of the time it is seen, in pixels.
-fn middle(track: &NameTrack, size: (u32, u32)) -> (f32, f32) {
-    let points = track.points.iter().flatten();
+/// Where a track's place is in the frames it is seen in, in pixels, with how
+/// much of it is seen: a few of them, as it moves little between two.
+fn path(track: &NameTrack, size: (u32, u32)) -> Vec<(f32, f32, f32)> {
+    const EACH: usize = 5;
+    let points = track.points.as_deref().unwrap_or_default();
     let enters = (track.enters.as_secs_f64() * f64::from(THREE_D_FPS)) as usize;
-    let (x, y, all) = points
-        .skip(enters)
-        .fold((0.0, 0.0, 0.0), |(x, y, all), (at_x, at_y, seen)| {
-            (x + at_x * seen, y + at_y * seen, all + seen)
-        });
-    let share = |sum: f64| if all > 0.0 { sum / all } else { 0.5 };
-    (
-        share(x) as f32 * size.0 as f32,
-        share(y) as f32 * size.1 as f32,
-    )
+    let after = points.get(enters..).unwrap_or_default();
+    let last = after.last().into_iter();
+    (after.iter().step_by(EACH).chain(last))
+        .filter(|(_, _, seen)| *seen > 0.0)
+        .map(|(x, y, seen)| {
+            (
+                *x as f32 * size.0 as f32,
+                *y as f32 * size.1 as f32,
+                *seen as f32,
+            )
+        })
+        .collect()
+}
+
+/// For how much of its time a place is under `area`, from 0 to 1.
+fn covered(area: &Area, path: &[(f32, f32, f32)]) -> f32 {
+    let all: f32 = path.iter().map(|(_, _, seen)| seen).sum();
+    let under: f32 = (path.iter())
+        .filter(|(x, y, _)| {
+            (area.x..area.right()).contains(x) && (area.y..area.bottom()).contains(y)
+        })
+        .map(|(_, _, seen)| seen)
+        .sum();
+    if all > 0.0 { under / all } else { 0.0 }
+}
+
+/// How far from the best distance to its place `area` is on average: near,
+/// with a short line between, and above it, where a name is looked for.
+fn strays(area: &Area, path: &[(f32, f32, f32)], unit: f32) -> f32 {
+    let mut all = 0.0;
+    let mut cost = 0.0;
+    for (x, y, seen) in path {
+        let across = (area.x - x).max(x - area.right()).max(0.0);
+        let down = (area.y - y).max(y - area.bottom()).max(0.0);
+        let away = across.hypot(down) / unit - AWAY;
+        let below = (area.y + area.height / 2.0 - y) / unit;
+        let aside = (area.x + area.width / 2.0 - x).abs() / unit;
+        all += seen;
+        cost += seen
+            * (if away > 0.0 { away } else { away * -2.0 }
+                + if below > 0.0 { 40.0 } else { 0.0 }
+                + aside * 0.15);
+    }
+    if all > 0.0 { cost / all } else { 0.0 }
 }
 
 #[cfg(test)]
@@ -354,6 +388,7 @@ mod tests {
             text: text.to_owned(),
             enters: Duration::from_secs_f64(enters),
             points: Some(vec![(x, y, 1.0); 60]),
+            around: None,
         }
     }
 
@@ -412,6 +447,7 @@ mod tests {
             text: "+60 m".to_owned(),
             enters: Duration::ZERO,
             points: None,
+            around: None,
         };
         let names = names(&[late, metres], FrameShape::Landscape, (1_920, 1_080));
         let texts = |index: usize| -> Vec<String> {
@@ -425,6 +461,44 @@ mod tests {
         assert_eq!(texts(20), ["+60 m"]);
         assert_eq!(texts(40), ["+60 m", "Lisboa"]);
         assert_eq!(texts(50), ["+60 m"]);
+    }
+
+    #[test]
+    fn a_name_never_hides_what_it_names() {
+        // A place that crosses the frame, as one on a turning model does.
+        let sweep = |from: f64, to: f64, y: f64| NameTrack {
+            points: Some(
+                (0..180)
+                    .map(|at| (from + (to - from) * f64::from(at) / 179.0, y, 1.0))
+                    .collect(),
+            ),
+            ..track("Gold eye", 0.0, 0.0, 0.0)
+        };
+        for (shape, size) in [
+            (FrameShape::Landscape, (1_920, 1_080)),
+            (FrameShape::Vertical, (1_080, 1_920)),
+        ] {
+            let mut turning = sweep(0.25, 0.75, 0.45);
+            turning.around = Some(match shape {
+                FrameShape::Landscape => [0.25, 0.15, 0.75, 0.85],
+                _ => [0.1, 0.3, 0.9, 0.6],
+            });
+            for moving in [turning, sweep(0.3, 0.7, 0.5)] {
+                let label = names(std::slice::from_ref(&moving), shape, size).labels[0].clone();
+                let over = covered(&label.area, &path(&moving, size));
+                assert_eq!(over, 0.0, "{:?}", label.area);
+                if let Some([left, top, right, bottom]) = moving.around {
+                    let (wide, tall) = (size.0 as f32, size.1 as f32);
+                    let around = Area {
+                        x: left as f32 * wide,
+                        y: top as f32 * tall,
+                        width: (right - left) as f32 * wide,
+                        height: (bottom - top) as f32 * tall,
+                    };
+                    assert_eq!(shared(&label.area, &around), 0.0, "{:?}", label.area);
+                }
+            }
+        }
     }
 
     struct Gray(u32);

@@ -116,6 +116,31 @@ pub fn scene_place(map: &ReliefMap, grid: &GroundGrid, point: GeoPoint) -> [f64;
     [x, y, height_in_scene(map, grid, x, y)]
 }
 
+/// The names and the points of the route of `map` that no frame of its video
+/// shows: the camera looks at less than the whole map.
+pub fn unseen_places(
+    map: &ReliefMap,
+    grid: &GroundGrid,
+    size: (u32, u32),
+    frames: u32,
+) -> Vec<GeoPoint> {
+    const INSIDE: std::ops::RangeInclusive<f64> = 0.02..=0.98;
+    let path = CameraPath::of(map, grid, size, frames);
+    let names = map.names.iter().map(|name| name.at);
+    let stops = map
+        .route
+        .iter()
+        .flat_map(|route| route.points.iter().copied());
+    (names.chain(stops))
+        .filter(|point| {
+            let place = scene_place(map, grid, *point);
+            !(path.poses().iter())
+                .filter_map(|pose| pose.sees(place, size))
+                .any(|(x, y)| INSIDE.contains(&x) && INSIDE.contains(&y))
+        })
+        .collect()
+}
+
 /// How high the ground is at a place of the scene.
 fn height_in_scene(map: &ReliefMap, grid: &GroundGrid, x: f64, y: f64) -> f64 {
     let side = SCENE_UNITS * GROUND_SHARE;

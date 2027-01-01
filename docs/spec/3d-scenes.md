@@ -340,7 +340,9 @@ What the second slice settled, or does otherwise than the sections above:
 - ***Draw 3D scenes*** tries again those that were not drawn. It shows only where a scene waits; with no Blender that can draw, it is off and says so.
 - **A quick version is a warning** in the render review, with *See scene*.
 - **Proposed maps are offered where they can be drawn.** *Propose relief maps* shows on a channel or a loose video once a Blender passed on this computer, or where it is on already, since the settings file may bring it. The plan's request changes only when it is on **and** a Blender passed.
-- **No tour step.** The Scenes tour is the same for everyone, and only Settings mentions 3D where no Blender passed. The guide and Ask Bardo point at each control instead.
+- **No tour step of its own.** Only Settings mentions 3D where no Blender passed, so the step about composed scenes gains a sentence about it where one did. The guide and Ask Bardo point at each control.
+- **A name never hides what it names.** It keeps one place for the whole clip, the one that covers the least over every frame: outside the model's outline, and clear of the other names and of what they point at.
+- **A place the camera never shows is said in the form**, under its name or its point of the route, since the preview shows the whole square and the clip does not.
 - **The test's fingerprint changed once**: what the report says of the computer no longer carries a letter of its language, which Windows gave broken. Every user tests again.
 
 ## Slices
