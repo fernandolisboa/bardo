@@ -230,6 +230,12 @@ answer = "crates/ai/tests/fixtures/elevenlabs/dub-project-preparing.http"
 [[cassette.step]]
 method = "GET"
 host = "api.elevenlabs.io"
+path = "/v1/dubbing/project/dubprj_4k2n8v/language/dublng_9x1c7m"
+answer = "crates/ai/tests/fixtures/elevenlabs/dub-language-processing.http"
+
+[[cassette.step]]
+method = "GET"
+host = "api.elevenlabs.io"
 path = "/v1/dubbing/project/dubprj_4k2n8v"
 answer = "crates/ai/tests/fixtures/elevenlabs/dub-project-ready.http"
 

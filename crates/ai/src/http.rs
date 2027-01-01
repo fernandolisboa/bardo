@@ -819,6 +819,10 @@ enum Way {
     Network(UreqTransport),
     #[cfg(feature = "qa-replay")]
     Recordings(replayed::ReplayTransport),
+    /// The capture run's: the network, or its rehearsal's stand, behind the
+    /// guard that bounds what is paid.
+    #[cfg(feature = "qa-replay")]
+    Captured(captured::CapturedTransport),
 }
 
 impl Outgoing {
@@ -826,6 +830,13 @@ impl Outgoing {
     pub const MAX_BODY_BYTES: u64 = UreqTransport::MAX_BODY_BYTES;
 
     fn choose(network: impl FnOnce() -> UreqTransport) -> Self {
+        #[cfg(feature = "qa-replay")]
+        if let Some(capture) = bardo_replay::capture() {
+            return Self(Way::Captured(captured::CapturedTransport::new(
+                capture,
+                network(),
+            )));
+        }
         #[cfg(feature = "qa-replay")]
         if let Some(player) = bardo_replay::active() {
             return Self(Way::Recordings(replayed::ReplayTransport(player)));
@@ -890,6 +901,8 @@ impl Outgoing {
             Way::Network(network) => Self(Way::Network(network.with_max_body(bytes))),
             #[cfg(feature = "qa-replay")]
             Way::Recordings(recordings) => Self(Way::Recordings(recordings)),
+            #[cfg(feature = "qa-replay")]
+            Way::Captured(captured) => Self(Way::Captured(captured.with_max_body(bytes))),
         }
     }
 
@@ -898,6 +911,8 @@ impl Outgoing {
             Way::Network(network) => network,
             #[cfg(feature = "qa-replay")]
             Way::Recordings(recordings) => recordings,
+            #[cfg(feature = "qa-replay")]
+            Way::Captured(captured) => captured,
         }
     }
 }
@@ -937,44 +952,66 @@ mod replayed {
     /// Answers from recordings and never reaches the network.
     pub(super) struct ReplayTransport(pub(super) &'static Player);
 
+    /// `request` as the recordings read it, handed to `then`.
+    pub(super) fn asked<T>(request: &HttpRequest, then: impl FnOnce(&Request<'_>) -> T) -> T {
+        let headers: Vec<(&str, &str)> = request
+            .headers
+            .iter()
+            .map(|(name, value)| (name.as_ref(), value.as_str()))
+            .collect();
+        then(&Request {
+            method: match request.method {
+                Method::Get => "GET",
+                Method::Post => "POST",
+                Method::Put => "PUT",
+                Method::Delete => "DELETE",
+            },
+            url: &request.url,
+            headers: &headers,
+            body: request.body.as_deref().unwrap_or_default(),
+        })
+    }
+
+    pub(super) fn failed(error: NoAnswer) -> TransportError {
+        match error {
+            NoAnswer::Unmatched(why) | NoAnswer::NotSent(why) => TransportError::not_sent(why),
+            NoAnswer::Unanswered(why) => TransportError::unanswered(why),
+        }
+    }
+
+    /// As from the network: a body that is not text tells only its status.
+    pub(super) fn as_text(answer: Answer) -> HttpResponse {
+        HttpResponse {
+            status: answer.status,
+            headers: answer.headers,
+            body: String::from_utf8(answer.body).unwrap_or_default(),
+        }
+    }
+
+    pub(super) fn as_bytes(
+        answer: Answer,
+        max_bytes: u64,
+    ) -> Result<BinaryResponse, TransportError> {
+        if answer.body.len() as u64 > max_bytes {
+            return Err(TransportError::unanswered(format!(
+                "the body is over {max_bytes} bytes"
+            )));
+        }
+        Ok(BinaryResponse {
+            status: answer.status,
+            bytes: answer.body,
+        })
+    }
+
     impl ReplayTransport {
         fn answer(&self, request: &HttpRequest) -> Result<Answer, TransportError> {
-            let headers: Vec<(&str, &str)> = request
-                .headers
-                .iter()
-                .map(|(name, value)| (name.as_ref(), value.as_str()))
-                .collect();
-            self.0
-                .answer(&Request {
-                    method: match request.method {
-                        Method::Get => "GET",
-                        Method::Post => "POST",
-                        Method::Put => "PUT",
-                        Method::Delete => "DELETE",
-                    },
-                    url: &request.url,
-                    headers: &headers,
-                    body: request.body.as_deref().unwrap_or_default(),
-                })
-                .map_err(|error| match error {
-                    NoAnswer::Unmatched(why) | NoAnswer::NotSent(why) => {
-                        TransportError::not_sent(why)
-                    }
-                    NoAnswer::Unanswered(why) => TransportError::unanswered(why),
-                })
+            asked(request, |request| self.0.answer(request)).map_err(failed)
         }
     }
 
     impl Transport for ReplayTransport {
         fn send(&self, request: &HttpRequest) -> Result<HttpResponse, TransportError> {
-            let answer = self.answer(request)?;
-            Ok(HttpResponse {
-                status: answer.status,
-                headers: answer.headers,
-                // As from the network: a body that is not text tells only
-                // its status.
-                body: String::from_utf8(answer.body).unwrap_or_default(),
-            })
+            self.answer(request).map(as_text)
         }
 
         fn send_for_bytes(
@@ -982,16 +1019,7 @@ mod replayed {
             request: &HttpRequest,
             max_bytes: u64,
         ) -> Result<BinaryResponse, TransportError> {
-            let answer = self.answer(request)?;
-            if answer.body.len() as u64 > max_bytes {
-                return Err(TransportError::unanswered(format!(
-                    "the body is over {max_bytes} bytes"
-                )));
-            }
-            Ok(BinaryResponse {
-                status: answer.status,
-                bytes: answer.body,
-            })
+            as_bytes(self.answer(request)?, max_bytes)
         }
 
         fn send_streamed(&self, request: &HttpRequest) -> Result<StreamedResponse, TransportError> {
@@ -1001,6 +1029,131 @@ mod replayed {
                 headers: answer.headers,
                 body: Box::new(std::io::Cursor::new(answer.body)),
             })
+        }
+    }
+}
+
+#[cfg(feature = "qa-replay")]
+mod captured {
+    use bardo_replay::{Answer, Capture, Overheard, Ticket};
+
+    use super::replayed::{as_bytes, as_text, asked, failed};
+    use super::*;
+
+    /// The capture run's way out: `capture` lets each request leave or
+    /// refuses it, and keeps what came back.
+    pub(super) struct CapturedTransport {
+        capture: &'static Capture,
+        network: UreqTransport,
+    }
+
+    impl CapturedTransport {
+        pub(super) fn new(capture: &'static Capture, network: UreqTransport) -> Self {
+            Self { capture, network }
+        }
+
+        pub(super) fn with_max_body(self, bytes: u64) -> Self {
+            Self {
+                network: self.network.with_max_body(bytes),
+                ..self
+            }
+        }
+
+        fn admit(&self, request: &HttpRequest) -> Result<Ticket, TransportError> {
+            asked(request, |request| self.capture.admit(request)).map_err(TransportError::not_sent)
+        }
+
+        /// The rehearsal's answer, or None when this run is a real one.
+        fn stand(&self, request: &HttpRequest) -> Option<Result<Answer, TransportError>> {
+            let stand = self.capture.stand()?;
+            Some(asked(request, |request| stand.answer(request)).map_err(failed))
+        }
+
+        /// Keeps how a request that has its whole answer ended.
+        fn kept<T>(
+            &self,
+            ticket: &Ticket,
+            came: Result<T, TransportError>,
+            answer: impl FnOnce(&T) -> Answer,
+        ) -> Result<T, TransportError> {
+            match &came {
+                Ok(response) => self.capture.answered(ticket, answer(response), false),
+                Err(error) => self
+                    .capture
+                    .unanswered(ticket, &error.0, error.never_left()),
+            }
+            came
+        }
+    }
+
+    impl Transport for CapturedTransport {
+        fn send(&self, request: &HttpRequest) -> Result<HttpResponse, TransportError> {
+            let ticket = self.admit(request)?;
+            let came = match self.stand(request) {
+                Some(answer) => answer.map(as_text),
+                None => self.network.send(request),
+            };
+            self.kept(&ticket, came, |response| Answer {
+                status: response.status,
+                headers: response.headers.clone(),
+                body: response.body.clone().into_bytes(),
+            })
+        }
+
+        fn send_for_bytes(
+            &self,
+            request: &HttpRequest,
+            max_bytes: u64,
+        ) -> Result<BinaryResponse, TransportError> {
+            let ticket = self.admit(request)?;
+            let came = match self.stand(request) {
+                Some(answer) => answer.and_then(|answer| as_bytes(answer, max_bytes)),
+                None => self.network.send_for_bytes(request, max_bytes),
+            };
+            self.kept(&ticket, came, |response| Answer {
+                status: response.status,
+                headers: Vec::new(),
+                body: response.bytes.clone(),
+            })
+        }
+
+        fn send_streamed(&self, request: &HttpRequest) -> Result<StreamedResponse, TransportError> {
+            self.send_streamed_until(request, &Stop::never())
+        }
+
+        fn send_streamed_until(
+            &self,
+            request: &HttpRequest,
+            stop: &Stop,
+        ) -> Result<StreamedResponse, TransportError> {
+            let ticket = self.admit(request)?;
+            let came = match self.stand(request) {
+                Some(_) if stop.asked() => Err(TransportError::not_sent(GIVEN_UP_UNSENT)),
+                Some(answer) => answer.map(|answer| StreamedResponse {
+                    status: answer.status,
+                    headers: answer.headers,
+                    body: Box::new(std::io::Cursor::new(answer.body)),
+                }),
+                None => self.network.send_streamed_until(request, stop),
+            };
+            match came {
+                Ok(response) => Ok(StreamedResponse {
+                    status: response.status,
+                    headers: response.headers.clone(),
+                    body: Box::new(Overheard::new(
+                        response.body,
+                        self.capture,
+                        ticket,
+                        response.status,
+                        response.headers,
+                    )),
+                }),
+                Err(error) => {
+                    self.capture
+                        .unanswered(&ticket, &error.0, error.never_left());
+                    Err(error)
+                }
+            }
         }
     }
 }

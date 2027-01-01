@@ -224,6 +224,10 @@ as versões anteriores estão só no `CHANGELOG.md`.
   dos vídeos criados de outros. **Manter** ou **Descartar** pelo teclado
   passa para o mesmo botão do próximo e, depois do último, para **Criar N
   cortes**.
+- **Um vídeo gravado num plano só pode ser assistido em busca de cortes**
+  (#540): achar cortes pelo que se vê falhava com um erro de mídia num
+  trecho cuja imagem nunca muda de plano, como uma pessoa falando para uma
+  câmera parada, e aprender um estilo de um vídeo assim também falhava.
 
 ### Legendas
 
