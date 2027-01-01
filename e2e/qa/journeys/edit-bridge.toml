@@ -534,8 +534,13 @@ evidence = [{ check = "Q792.06" }]
 
 [[journey.step]]
 do = "Check what is new"
-only_the_picture = "the button is pressed"
 click = { starts = "Check the new clips", pt = "Checar os clipes novos", role = "button" }
+until = [{ shows = { name = "Continue anyway", role = "button" } }]
+
+[[journey.step]]
+do = "Say yes"
+click = { name = "Continue anyway", role = "button" }
+until = [{ hides = { name = "Continue anyway", role = "button" } }]
 
 [[journey.step]]
 do = "Wait for the check"

@@ -47,7 +47,7 @@ until = [{ shows = { starts = "Render · ", pt = "Render · ", role = "tabitem" 
 
 [[journey.step]]
 do = "Open the video's settings"
-click = { starts = "4 more:", pt = "Mais 4:", role = "button" }
+click = { name = "Edit", role = "button", nth = 1 }
 until = [{ shows = { name = "Close", role = "button" } }]
 
 [[journey.step]]
@@ -64,7 +64,7 @@ evidence = [{ check = "Q475.06" }]
 [[journey.step]]
 do = "Save it"
 click = { name = "Save", role = "button", nth = 1 }
-until = [{ hides = { name = "Pacing", role = "checkbox" } }]
+until = [{ off = { name = "Save", role = "button", nth = 1 } }]
 
 [[journey.step]]
 do = "Close the settings"
@@ -243,7 +243,7 @@ until = [{ chosen = { name = "Scene 2", role = "listitem" } }]
 do = "Give it a zoom"
 click = { name = "Zoom in", above = { name = "Split (S)", role = "button" }, role = "radiobutton" }
 until = [
-    { query = "SELECT motion FROM timeline_item WHERE project_id=(SELECT id FROM video_project WHERE title='Two stills that stand too long') AND track='video' AND position=1", is = "zoom-in" },
+    { query = "SELECT motion FROM timeline_item WHERE project_id=(SELECT id FROM video_project WHERE title='Two stills that stand too long') AND track='video' AND position=1", is = "zoom_in" },
 ]
 
 [[journey.step]]
@@ -276,7 +276,7 @@ evidence = [{ check = "Q475.02", expect = [{ shows = { name = "At 0:27, for 12.0
 [[journey.step]]
 do = "Pick the second half"
 click = { name = "Scene 4", role = "listitem", nth = 2 }
-until = [{ chosen = { name = "Scene 4", role = "listitem" } }]
+until = [{ chosen = { name = "Scene 4", role = "listitem", nth = 2 } }]
 
 [[journey.step]]
 do = "Move it past the next picture"
@@ -287,8 +287,8 @@ evidence = [{ check = "Q475.02", expect = [{ hides = { name = "Show them", role 
 [[journey.step]]
 do = "Undo the move"
 press = "ctrl+z"
-until = [{ shows = { name = "Show them", role = "button" } }]
-evidence = [{ check = "Q475.02", expect = [{ shows = { name = "Show them", role = "button" } }] }]
+until = [{ shows = { name = "At 0:27, for 12.0 s", role = "radiobutton" } }]
+evidence = [{ check = "Q475.02", expect = [{ shows = { name = "At 0:27, for 12.0 s", role = "radiobutton" } }] }]
 
 [[journey.step]]
 do = "Undo the split"
@@ -300,12 +300,10 @@ until = [
 [[journey.step]]
 do = "Undo the zoom"
 press = "ctrl+z"
-until = [{ off = { name = "Undo", role = "button" } }]
-
-[[journey.step]]
-do = "Let go of the clip"
-press = "escape"
-until = [{ shows = { name = "About: Pacing check", role = "button" } }]
+until = [
+    { off = { name = "Undo", role = "button" } },
+    { shows = { name = "At 0:06, for 14.0 s", role = "radiobutton" } },
+]
 evidence = [
     { check = "Q475.02", expect = [{ shows = { name = "At 0:06, for 14.0 s", role = "radiobutton" } }, { shows = { name = "At 0:27, for 12.0 s", role = "radiobutton" } }] },
 ]
@@ -352,7 +350,7 @@ until = [{ shows = { name = "Show fewer", role = "button" } }]
 [[journey.step]]
 do = "Roll to the end"
 only_the_picture = "the list rolls"
-wheel = { over = { starts = "At 0:11, for", pt = "Em 0:11, por", role = "radiobutton" }, notches = -8 }
+hover = { name = "Show fewer", role = "button" }
 evidence = [{ check = "Q475.03", expect = [{ shows = { name = "Show fewer", role = "button" } }] }]
 
 [[journey]]

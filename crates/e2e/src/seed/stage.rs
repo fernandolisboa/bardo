@@ -7,7 +7,10 @@
 //! flashes and claps together at every full second.
 
 use super::*;
-use bardo_domain::{PostRetention, RetentionCurve, RetentionPoint, Share};
+use bardo_domain::{
+    ConnectedIdentity, ConnectionStatus, NetworkConnection, NetworkConnectionRepository,
+    PostRetention, RetentionCurve, RetentionPoint, Share,
+};
 
 /// What the stages work with.
 struct Stage<'a> {
@@ -19,6 +22,9 @@ struct Stage<'a> {
     /// and an X account.
     space: Channel,
     now: SystemTime,
+    /// The styles the next pictures are drawn in, one a scene; with fewer
+    /// than the scenes, the last ones in none.
+    styles: Vec<VisualStyle>,
 }
 
 /// What a scene shows.
@@ -60,6 +66,7 @@ pub fn stage(bardo: &mut Bardo, paths: &DataPaths, name: &str) -> anyhow::Result
         templates,
         space,
         now: SystemTime::now(),
+        styles: Vec::new(),
     };
     match name {
         "clips" => stage.clips(),
@@ -99,6 +106,41 @@ fn still(n: usize, size: &str) -> String {
         "gradients=s={size}:c0={}:c1=0x101418:x0=0:y0=0:x1=1280:y1=720:d=1,\
          drawbox=x=iw/4:y=ih/3:w=iw/2:h=ih/3:color=0xd8c8a0@1:t=6{squares}",
         COLORS[(n.max(1) - 1) % COLORS.len()]
+    )
+}
+
+/// A drawn room of depth: a floor that runs to the horizon under the sky,
+/// and a pillar near, one farther and one far, in the `n`th's light.
+fn columns(n: usize) -> String {
+    let sky = [
+        [90, 120, 165],
+        [150, 95, 80],
+        [70, 120, 105],
+        [110, 90, 150],
+    ][(n.max(1) - 1) % 4];
+    let plane = |light: u32| {
+        format!(
+            "if(lt(Y,0.42*H),{light}+60*Y/(0.42*H),\
+             if(mod(floor((X/W-0.5)*6/((Y/H-0.42)+0.02)+100)+floor(1.6/((Y/H-0.42)+0.02)),2),70,135)\
+             *min(1,0.35+2*(Y/H-0.42)))"
+        )
+    };
+    let pillars: String = [
+        (0.60, 0.34, 0.02, 0.13, "0x8a8072"),
+        (0.44, 0.27, 0.045, 0.30, "0xa08f76"),
+        (0.12, 0.02, 0.14, 0.94, "0xc2a67c"),
+        (0.23, 0.02, 0.03, 0.94, "0x7d6748"),
+    ]
+    .iter()
+    .map(|(x, y, w, h, color)| {
+        format!(",drawbox=x=iw*{x}:y=ih*{y}:w=iw*{w}:h=ih*{h}:color={color}@1:t=fill")
+    })
+    .collect();
+    format!(
+        "color=c=black:s=1280x720:d=1,format=rgb24,geq=r='{}':g='{}':b='{}'{pillars}",
+        plane(sky[0]),
+        plane(sky[1]),
+        plane(sky[2])
     )
 }
 
@@ -297,10 +339,17 @@ impl Stage<'_> {
             .collect();
         for index in drawn {
             let file = format!("scene-{}.png", index + 1);
-            let picture = still(index + 1, "1280x720");
+            let picture = match self.styles.get(index) {
+                Some(VisualStyle::Photorealistic) => columns(index + 1),
+                _ => still(index + 1, "1280x720"),
+            };
             self.make(&[&picture], &["-frames:v", "1"], &dir.join(&file))?;
             let scene = plan.scene_mut(index, self.now)?;
-            let generation = self.generation(video.id, Provider::Gemini, "image-fixture", image);
+            let mut generation =
+                self.generation(video.id, Provider::Gemini, "image-fixture", image);
+            if let Some(style) = self.styles.get(index) {
+                generation.prompt = format!("{}\n{}", generation.prompt, style.line());
+            }
             let source_image = generation.id;
             scene.add_image(SceneImage { file, generation });
             let _ = scene.accept_image();
@@ -476,13 +525,33 @@ impl Stage<'_> {
     }
 
     /// Posts `video` on YouTube by its link, with the curve of who stayed:
-    /// one steep drop at a third of it.
+    /// one steep drop at a third of it. The account reads as connected, as
+    /// the curve is forgotten without one.
     fn posted_with_a_curve(&self, video: &VideoProject) -> anyhow::Result<()> {
+        let account = (self.bardo.network_accounts(self.space.id)?.into_iter())
+            .find(|account| account.network == Network::YouTube)
+            .ok_or_else(|| anyhow!("the showcase's YouTube account"))?;
+        NetworkConnectionRepository::save(
+            &self.db,
+            &NetworkConnection {
+                account: account.id,
+                owner: self.bardo.profile().id,
+                status: ConnectionStatus::Connected,
+                identity: ConnectedIdentity {
+                    id: "UCe2eSpaceArchives000000".into(),
+                    name: "Space Archives".into(),
+                },
+                scopes: vec!["https://www.googleapis.com/auth/yt-analytics.readonly".into()],
+                expires_at: self.now + DAY,
+                connected_at: self.now - DAY * 6,
+                refreshed_at: None,
+            },
+        )?;
         let publication = Publication {
             id: PublicationId::new(),
             owner: self.bardo.profile().id,
             project: video.id,
-            account: NetworkAccountId::new(),
+            account: account.id,
             network: Network::YouTube,
             render: RenderId::new(),
             link: Some(
@@ -600,24 +669,35 @@ impl Stage<'_> {
         Ok(json!({ "scenes": plan.scenes().len(), "seconds": narration.duration.as_secs() }))
     }
 
-    /// A video with no cut yet of three photorealistic stills, and one of
-    /// manga stills: what depth of stills is read for, and what it is not.
+    /// Videos with no cut yet: three photorealistic stills, three manga
+    /// ones, and two of each: what depth of stills is read for, and what it
+    /// is not.
     fn depth(&mut self) -> anyhow::Result<Value> {
         let mut made = Vec::new();
-        for (title, style) in [
-            ("Three photographs with depth", VisualStyle::Photorealistic),
-            ("Three pages of ink", VisualStyle::Manga),
+        let (photo, ink) = (VisualStyle::Photorealistic, VisualStyle::Manga);
+        for (title, drawn) in [
+            ("Three photographs with depth", &[photo; 3][..]),
+            ("Three pages of ink", &[ink; 3]),
+            (
+                "Photographs between pages of ink",
+                &[photo, ink, ink, photo],
+            ),
         ] {
             let video = self.start(&self.space, title, VideoFormat::Long)?;
             self.bardo
-                .set_project_style(video.id, Some(StyleChoice::Catalog(style)))
+                .set_project_style(video.id, Some(StyleChoice::Catalog(drawn[0])))
                 .map_err(|error| anyhow!("the style of {title}: {error:?}"))?;
-            let said: Vec<(String, u64)> = SENTENCES[..3]
+            let said: Vec<(String, u64)> = SENTENCES[..drawn.len()]
                 .iter()
                 .map(|line| ((*line).to_owned(), 4_000))
                 .collect();
             let narration = self.narrate(&video, &said)?;
-            self.plan(&video, &narration, each_sentence(3), |_| Shows::Still)?;
+            self.styles = drawn.to_vec();
+            let plan = self.plan(&video, &narration, each_sentence(drawn.len()), |_| {
+                Shows::Still
+            });
+            self.styles.clear();
+            plan?;
             made.push(video.id.to_string());
         }
         Ok(json!(made))

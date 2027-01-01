@@ -940,11 +940,7 @@ impl EditorScreen {
             h_flex()
                 .gap_1()
                 .items_start()
-                .child(
-                    icon(IconName::TriangleAlert, ACCENT)
-                        .size_3()
-                        .flex_none(),
-                )
+                .child(icon(IconName::TriangleAlert, ACCENT).size_3().flex_none())
                 .child(
                     div()
                         .flex_1()
