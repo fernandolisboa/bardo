@@ -55,3 +55,163 @@ do = "Ask to bring it into the project, with the change"
 click = { name = "Bring into the project", role = "text" }
 until = [{ shows = { name = "Name in this project", role = "edit" } }]
 evidence = [{ check = "S12.206" }]
+
+[[journey.step]]
+do = "Bring it"
+click = { name = "Bring it", role = "button" }
+until = [{ hides = { name = "Name in this project", role = "edit" } }]
+evidence = [
+    { check = "S12.206", expect = [{ query = "SELECT count(*) FROM persona WHERE tone LIKE '%hurry%'", is = "1" }] },
+]
+
+[[journey.step]]
+do = "Open the menu of the copy"
+click = { name = "Item actions", role = "button" }
+until = [{ shows = { name = "Duplicate", role = "text" } }]
+
+[[journey.step]]
+do = "Duplicate it"
+click = { name = "Duplicate", role = "text" }
+until = [{ shows = { name = "Archivist (copy)", role = "listitem" } }]
+evidence = [{ check = "S12.207" }, { check = "S12.204" }]
+
+[[journey.step]]
+do = "Open the global one again"
+only_the_picture = "another narrator is open"
+click = { name = "Archivist", role = "listitem", nth = 1 }
+
+[[journey.step]]
+do = "Open its menu"
+click = { name = "Item actions", role = "button" }
+until = [{ shows = { name = "Bring into the project", role = "text" } }]
+
+[[journey.step]]
+do = "Ask to bring it again"
+click = { name = "Bring into the project", role = "text" }
+until = [
+    { shows = { name = "Name in this project", role = "edit" } },
+    { field = { name = "Name in this project", role = "edit" }, holds = "Archivist (Global)" },
+]
+evidence = [{ check = "S12.206" }]
+
+[[journey.step]]
+do = "Leave it"
+click = { name = "Cancel", role = "button" }
+until = [{ hides = { name = "Name in this project", role = "edit" } }]
+
+[[journey.step]]
+do = "Open the project switcher"
+click = { name = "Switch project", role = "button" }
+until = [{ shows = { name = "New project…", role = "button" } }]
+
+[[journey.step]]
+do = "Choose another project"
+click = { name = "Kitchen Lab", role = "radiobutton" }
+until = [{ hides = { name = "Archivist (copy)", role = "listitem" } }]
+evidence = [{ check = "S12.204" }]
+
+[[journey.step]]
+do = "Open the global library"
+click = { name = "Global library", role = "tabitem" }
+until = [{ shows = { name = "Documentary Narrator (en-US)", role = "listitem" } }]
+evidence = [{ check = "S12.203" }, { check = "S12.204" }]
+
+[[journey]]
+id = "narrator-open-questions"
+about = "Leaves a narrator half changed with the keyboard, and answers the question from the list"
+
+[[journey.step]]
+do = "Open World, then the library"
+click = { name = "World", role = "tabitem", nth = 1 }
+until = [{ shows = { name = "New character", role = "button" } }]
+
+[[journey.step]]
+do = "Open the global library"
+click = { name = "Global library", role = "tabitem" }
+until = [{ shows = { name = "Archivist", role = "listitem" } }]
+
+[[journey.step]]
+do = "Open the last one of the library"
+click = { name = "Narradora Documental (pt-BR)", role = "listitem" }
+until = [{ chosen = { name = "Narradora Documental (pt-BR)", role = "listitem" } }]
+
+[[journey.step]]
+do = "Write in its name"
+fill = { field = { name = "Name", role = "edit" }, text = "Narradora da noite" }
+until = [{ field = { name = "Name", role = "edit" }, is = "Narradora da noite" }]
+
+[[journey.step]]
+do = "Go back to the list"
+only_the_picture = "the ring is on the list"
+press = "shift+tab"
+evidence = [{ check = "Q988.03" }]
+
+[[journey.step]]
+do = "Go down the list"
+only_the_picture = "the ring moves"
+press = "down"
+evidence = [{ check = "Q988.03" }]
+
+[[journey.step]]
+do = "Go to its end"
+only_the_picture = "the ring moves"
+press = "end"
+evidence = [{ check = "Q988.03", expect = [{ field = { name = "Name", role = "edit" }, is = "Narradora da noite" }] }]
+
+[[journey.step]]
+do = "Go to its start"
+only_the_picture = "the ring moves"
+press = "home"
+evidence = [{ check = "Q988.03" }]
+
+[[journey.step]]
+do = "Open the one with the ring"
+press = "enter"
+until = [{ shows = { name = "Save and open", role = "button" } }]
+evidence = [{ check = "Q988.07" }]
+
+[[journey.step]]
+do = "Answer with Enter"
+press = "enter"
+until = [{ hides = { name = "Save and open", role = "button" } }]
+evidence = [
+    { check = "Q988.07", expect = [{ query = "SELECT count(*) FROM persona WHERE name = 'Narradora da noite'", is = "1" }] },
+]
+
+[[journey.step]]
+do = "Empty the name of this one"
+fill = { field = { name = "Name", role = "edit" }, text = "" }
+until = [{ field = { name = "Name", role = "edit" }, is = "" }]
+
+[[journey.step]]
+do = "Open another"
+click = { name = "Narradora da noite", role = "listitem" }
+until = [{ shows = { name = "Keep editing", role = "button" } }]
+evidence = [{ check = "Q988.07" }]
+
+[[journey.step]]
+do = "Keep editing"
+press = "enter"
+until = [{ hides = { name = "Keep editing", role = "button" } }]
+evidence = [{ check = "Q988.07" }]
+
+[[journey.step]]
+do = "Open another again"
+click = { name = "Narradora da noite", role = "listitem" }
+until = [{ shows = { name = "Open without saving", role = "button" } }]
+
+[[journey.step]]
+do = "Leave the words"
+click = { name = "Open without saving", role = "button" }
+until = [{ hides = { name = "Open without saving", role = "button" } }]
+
+[[journey.step]]
+do = "Start a new one"
+click = { name = "New narrator", role = "button" }
+until = [{ shows = { starts = "Create narrator", role = "button" } }]
+
+[[journey.step]]
+do = "Write its name at once"
+type = "Aba"
+until = [{ field = { name = "Name", role = "edit" }, is = "Aba" }]
+evidence = [{ check = "Q947.01" }]

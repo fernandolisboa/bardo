@@ -1505,7 +1505,9 @@ impl PersonasScreen {
                     ))
                 }) {
                     Some(button) => button.into_any_element(),
-                    None => div().w(crate::appearance::tokens().control).into_any_element(),
+                    None => div()
+                        .w(crate::appearance::tokens().control)
+                        .into_any_element(),
                 };
                 kit::list_row(("voice", ix), selected, cx)
                     .child(
