@@ -100,7 +100,7 @@ For now there is one engine, **JEV (TypeSafe)**, so it uses your TypeSafe key. A
 <a id="pictures"></a>
 ## Picture model
 
-**Picture model** ([show me](bardo:show/settings/work#picture-model)) picks the model that draws every picture: scene images and the cast's portraits, world pictures, thumbnails' backgrounds, product backdrops and concepts, and narrators' looks.
+**Picture model** ([show me](bardo:show/settings/work#picture-model)) picks the model that draws every picture: scene images and the cast's portraits, world pictures, thumbnails' backgrounds, product backdrops and concepts, and narrators' looks. The [pose sheet](world.md#poses-model) of a character has a model of its own, chosen on the sheet.
 
 - **Nano Banana 3**, Google's, is the default, paid from your [Gemini key](get-api-keys.md#gemini).
 - **Nano Banana Pro**, also Google's, thinks the most before it draws and costs the most; it is paid from the same key. Google has deprecated Nano Banana 2 and names Nano Banana 3 in its place, so a choice of it draws with Nano Banana 3.

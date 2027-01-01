@@ -619,15 +619,33 @@ steps = [
 expect = "**Passed**, with your card in **Card or processor** and no line naming a card that did not draw right, and no window of Blender on screen. If your antivirus says something, write down what."
 covers = ["Q734.05"]
 
+# --- C again: the characters' picture models -------------------------
+
 [[item]]
 id = "M39"
+session = "C"
+title = "Compare the picture models of the characters"
+kind = "double"
+why = "The character is the face of your channel. A model can measure that a picture moved; whether it is still the same person, and which drawing you prefer, is yours to say."
+ai = "Face, clothes, size and ground compared from pose to pose, mouths laid over their pose, what was refused; a verdict for each model."
+steps = [
+  "Open the sheet of pictures the AI pass made for this item: five characters, one row for each model, with Nano Banana 3 (`docs/spikes/pose-sheets/`) beside the two of OpenAI.",
+  "In each row, look at the face first, then at the clothes and the size, and last at the mouths.",
+]
+expect = "For each of the two OpenAI models write one line: keep it, or take it out. One taken out is removed from the choice; what it drew stays."
+covers = ["Q828.04"]
+
+# --- A again: 3D scenes ---------------------------------------------
+
+[[item]]
+id = "M40"
 session = "A"
 title = "Draw a relief map and a 3D model on your computer"
 kind = "only"
 why = "How a map of a place you know looks, and whether the computer stays usable while your card draws, only you can tell."
 steps = [
   "With M38 passed, open a narrated video, pick a scene on **Scenes** and choose **3D** in **What it shows**.",
-  "Type a place you know in **Centre**, press **Fetch the ground**, add its name under **Names** and press **Draw it**. Go on using the computer meanwhile.",
+  "Type a place you know in **Center**, press **Fetch the ground**, add its name under **Names** and press **Draw it**. Go on using the computer meanwhile.",
   "On another scene choose **3D**, then **3D model**, bring in a `.glb` of yours and press **Draw it**.",
   "Play both clips.",
 ]
