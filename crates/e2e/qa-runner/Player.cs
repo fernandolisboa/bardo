@@ -261,14 +261,28 @@ sealed class Player(Run run, Stage stage, string evidenceTo, string harnessTo)
         var spot = Spot(node, target);
         // The window itself: its borders are outside what Bardo draws.
         if (node.Depth == 0) return spot;
+        // What just opened may still be finding its place.
+        for (var looks = 0; looks < 10; looks++)
+        {
+            Thread.Sleep(60);
+            var was = spot;
+            spot = Spot(One(target), target);
+            if (spot == was) break;
+        }
         var inside = new Rectangle(Point.Empty, Win.Client(window).Size);
         var (top, bottom) = ((int)(200 * scale), inside.Height - (int)(90 * scale));
+        var middle = inside.Height / 2;
+        if (target.Above is { } edge)
+        {
+            bottom = One(edge).Y - (int)(12 * scale);
+            middle = bottom - (int)(60 * scale);
+        }
         bool Clear() => spot.Y >= top && spot.Y < bottom;
         // The title bar never rolls, and a menu closes when it is left. What
         // rolled behind the bar stands lower than the bar's own controls.
         var bar = node.Y >= 0 && node.Y <= 4 * scale && spot.Y < 32 * scale && inside.Contains(spot);
         if (Clear() || node.Type == "MenuItem" || bar) return Inside();
-        var over = OnScreen(new(Math.Clamp(spot.X, 4, inside.Width - 4), inside.Height / 2));
+        var over = OnScreen(new(Math.Clamp(spot.X, 4, inside.Width - 4), middle));
         Hand.Move(over);
         Still(atMost: 500);
         var (up, untouched) = (spot.Y < top, Pixels());
@@ -520,7 +534,7 @@ sealed class Player(Run run, Stage stage, string evidenceTo, string harnessTo)
         else if (step.Drag is { } drag)
         {
             var from = At(drag.From);
-            Hand.Drag(from, drag.To is { } to ? At(to) : new(from.X + (int)(drag.By![0] * scale), from.Y + (int)(drag.By[1] * scale)));
+            Hand.Drag(from, drag.To is { } to ? At(to) : new(from.X + (int)(drag.By![0] * scale), from.Y + (int)(drag.By[1] * scale)), drag.Holding, drag.Rest ?? 0);
         }
         else if (step.Wheel is { } wheel) Hand.Wheel(At(wheel.Over), wheel.Notches);
         else if (step.Press is { } keys) Keys.Press(keys);
@@ -539,7 +553,7 @@ sealed class Player(Run run, Stage stage, string evidenceTo, string harnessTo)
         else if (step.Harness is { } command)
         {
             // What is done to the computer around it never opens Bardo's data.
-            if (process is not null && command[0] != "machine") throw new Stop("bardo-e2e needs Bardo closed");
+            if (process is not null && command[0] is not ("machine" or "file" or "disk" or "measure" or "wait")) throw new Stop($"bardo-e2e {command[0]} needs Bardo closed");
             stage.Harness(command);
         }
         else if (step.Beside is { } beside) stage.Harness(beside);
@@ -584,7 +598,8 @@ sealed class Player(Run run, Stage stage, string evidenceTo, string harnessTo)
         else
         {
             Keys.Press("ctrl+a");
-            Hand.Type(path);
+            var files = path.Split('\n', StringSplitOptions.RemoveEmptyEntries);
+            Hand.Type(files.Length == 1 ? path : string.Join(" ", files.Select(file => $"\"{file}\"")));
             Thread.Sleep(200);
             Keys.Press("enter");
         }

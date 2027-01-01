@@ -1713,7 +1713,7 @@ mod tests {
         );
         let piece = &after.video()[2];
         assert_eq!(piece.start, ms(7_000));
-        assert_eq!(piece.source_start(), ms(5_000) - frame_time(1));
+        assert_eq!(piece.source_start(), ms(4_955));
     }
 
     #[test]

@@ -200,6 +200,9 @@ pub struct Element {
     pub role: Option<String>,
     /// The element it is in, by name: a card's group, a dialog.
     pub within: Option<Box<Target>>,
+    /// What stands right under the panel it scrolls in: it is rolled clear
+    /// of it before the action, for the tree also places what is hidden.
+    pub above: Option<Box<Target>>,
     /// Which one, from 1 and in the tree's order, where no name tells.
     pub nth: Option<usize>,
     /// Where on it, from 0 to 1 across and down; its middle otherwise.
@@ -225,6 +228,11 @@ pub struct Drag {
     pub to: Option<Target>,
     /// Pixels at 100%, in place of `to`.
     pub by: Option<[i32; 2]>,
+    /// A key held all along: `alt`, `ctrl` or `shift`.
+    pub holding: Option<String>,
+    /// Seconds the pointer rests where it got to before it lets go: what a
+    /// video has to show of a drag.
+    pub rest: Option<f32>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -518,6 +526,13 @@ impl Step {
         {
             found.push("a drag goes `to` something or `by` pixels".to_owned());
         }
+        if let Some(Drag {
+            holding: Some(key), ..
+        }) = &self.drag
+            && !["alt", "ctrl", "shift"].contains(&key.as_str())
+        {
+            found.push(format!("a drag holds alt, ctrl or shift, not {key}"));
+        }
         for condition in self.conditions() {
             found.extend(condition.problem());
         }
@@ -677,6 +692,9 @@ impl Element {
         {
             return Some(format!("{role} is no role"));
         }
-        self.within.as_ref()?.element().problem()
+        [&self.within, &self.above]
+            .into_iter()
+            .flatten()
+            .find_map(|other| other.element().problem())
     }
 }

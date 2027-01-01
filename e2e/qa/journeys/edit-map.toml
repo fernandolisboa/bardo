@@ -1,0 +1,692 @@
+about = "The footage map: marking a stretch with nothing read, reading, searching, and the same file elsewhere"
+seed = "showcase"
+window = { width = 1600, height = 960 }
+prepare = [["stage", "map"], ["stage", "pacing"], ["save-keys"], ["proxies"], ["wait-jobs"]]
+cassettes = ["elevenlabs-crew"]
+every_look = false
+
+[[journey]]
+id = "map-mark"
+about = "Marks a stretch of a film of twenty minutes with nothing read, and puts it on the cut"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “The probe that never c”"
+type = "The probe that never c"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "The probe that never c" },
+    { shows = { name = "The probe that never came back", role = "text" } },
+]
+
+[[journey.step]]
+do = "Open “The probe that never came back”"
+click = { name = "The probe that never came back", role = "text" }
+until = [
+    { hides = { name = "Search or go to…", role = "edit" } },
+    { shows = { starts = "Edit · ", pt = "Edição · ", role = "tabitem" } },
+]
+
+[[journey.step]]
+do = "Open the editor"
+click = { starts = "Edit · ", pt = "Edição · ", role = "tabitem" }
+until = [
+    { shows = { name = "Review & render", role = "button" } },
+    { hides = { starts = "Publish · ", pt = "Publicação · ", role = "tabitem" } },
+]
+
+[[journey.step]]
+do = "Open Media"
+click = { name = "Media", role = "radiobutton" }
+until = [{ chosen = { name = "Media", role = "radiobutton" } }]
+
+[[journey.step]]
+do = "Roll the media down"
+only_the_picture = "the files roll"
+wheel = { over = { role = "window", at = [0.08, 0.5] }, notches = -12 }
+
+[[journey.step]]
+do = "Open the map of A night at the dish.mp4"
+click = { name = "Open the map", above = { name = "Split (S)", role = "button" }, role = "button", nth = 5 }
+until = [{ shows = { name = "Close the map", role = "button" } }]
+evidence = [
+    { check = "Q477.01", expect = [{ query = "SELECT count(*) FROM cost_record WHERE purpose='source_reading'", is = "0" }, { query = "SELECT count(*) FROM job WHERE kind='source_reading'", is = "0" }] },
+]
+
+[[journey.step]]
+do = "Play it"
+only_the_picture = "the film plays"
+click = { name = "Play", role = "button", nth = 1 }
+
+[[journey.step]]
+do = "Let it play for 2.5 s"
+harness = ["wait", "2.5"]
+evidence = [{ check = "Q477.01", video = true, since = 1 }]
+
+[[journey.step]]
+do = "Mark where it starts"
+press = "i"
+until = [{ shows = { name = "Clear the selection", role = "button" } }]
+evidence = [{ check = "Q1016.04" }]
+
+[[journey.step]]
+do = "Let it play for 3 s"
+harness = ["wait", "3"]
+
+[[journey.step]]
+do = "Mark where it ends"
+only_the_picture = "the stretch has its end"
+press = "o"
+evidence = [
+    { check = "Q477.01" },
+    { check = "Q1016.04" },
+]
+
+[[journey.step]]
+do = "Pause"
+only_the_picture = "the film stands"
+press = "space"
+
+[[journey.step]]
+do = "A second back"
+only_the_picture = "the film goes back a second"
+press = "left"
+evidence = [{ check = "Q1016.04" }]
+
+[[journey.step]]
+do = "A second forward"
+only_the_picture = "the film goes forward a second"
+press = "right"
+evidence = [{ check = "Q1016.04" }]
+
+[[journey.step]]
+do = "Add it to the cut"
+click = { name = "Add to the cut", role = "button" }
+until = [
+    { query = "SELECT count(*) FROM timeline_item WHERE project_id=(SELECT id FROM video_project WHERE title='The probe that never came back') AND track='video'", is = "7" },
+]
+evidence = [
+    { check = "Q477.01", expect = [{ query = "SELECT count(*) FROM timeline_item WHERE project_id=(SELECT id FROM video_project WHERE title='The probe that never came back') AND track='video' AND at_ns=0 AND start_ns>1000000000 AND scene IS NULL", is = "1" }, { query = "SELECT count(*) FROM cost_record WHERE purpose='source_reading'", is = "0" }, { query = "SELECT count(*) FROM job WHERE kind='source_reading'", is = "0" }] },
+]
+
+[[journey.step]]
+do = "Undo it"
+press = "ctrl+z"
+until = [
+    { query = "SELECT count(*) FROM timeline_item WHERE project_id=(SELECT id FROM video_project WHERE title='The probe that never came back') AND track='video'", is = "6" },
+]
+evidence = [
+    { check = "Q477.01", expect = [{ query = "SELECT count(*) FROM timeline_item WHERE project_id=(SELECT id FROM video_project WHERE title='The probe that never came back') AND track='video'", is = "6" }] },
+]
+
+[[journey.step]]
+do = "Make the timeline taller"
+only_the_picture = "the edge has the keyboard"
+click = { starts = "Drag to make the timeline taller", pt = "Arraste para deixar a linha", role = "button" }
+
+[[journey.step]]
+do = "With the up arrow"
+only_the_picture = "the timeline is taller"
+press = "up"
+evidence = [{ check = "Q1016.04" }]
+
+[[journey.step]]
+do = "With the down arrow"
+only_the_picture = "the timeline is lower"
+press = "down"
+evidence = [{ check = "Q1016.04" }]
+
+[[journey.step]]
+do = "Up again"
+only_the_picture = "the timeline is taller"
+press = "up"
+
+[[journey.step]]
+do = "Back to its usual height"
+only_the_picture = "the timeline has its usual height"
+press = "enter"
+evidence = [{ check = "Q1016.04" }]
+
+[[journey]]
+id = "map-read"
+about = "Reads the speech and the shots of a film, and finds where a word is said"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “The probe that never c”"
+type = "The probe that never c"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "The probe that never c" },
+    { shows = { name = "The probe that never came back", role = "text" } },
+]
+
+[[journey.step]]
+do = "Open “The probe that never came back”"
+click = { name = "The probe that never came back", role = "text" }
+until = [
+    { hides = { name = "Search or go to…", role = "edit" } },
+    { shows = { starts = "Edit · ", pt = "Edição · ", role = "tabitem" } },
+]
+
+[[journey.step]]
+do = "Open the editor"
+click = { starts = "Edit · ", pt = "Edição · ", role = "tabitem" }
+until = [
+    { shows = { name = "Review & render", role = "button" } },
+    { hides = { starts = "Publish · ", pt = "Publicação · ", role = "tabitem" } },
+]
+
+[[journey.step]]
+do = "Open Media"
+click = { name = "Media", role = "radiobutton" }
+until = [{ chosen = { name = "Media", role = "radiobutton" } }]
+
+[[journey.step]]
+do = "Roll the media down"
+only_the_picture = "the files roll"
+wheel = { over = { role = "window", at = [0.08, 0.5] }, notches = -12 }
+
+[[journey.step]]
+do = "Open the map of Five minutes with the crew.mp4"
+click = { name = "Open the map", above = { name = "Split (S)", role = "button" }, role = "button", nth = 6 }
+until = [{ shows = { name = "Close the map", role = "button" } }]
+evidence = [
+    { check = "Q477.02", expect = [{ query = "SELECT count(*) FROM cost_record WHERE purpose='source_reading'", is = "0" }, { query = "SELECT count(*) FROM job WHERE kind='source_reading'", is = "0" }] },
+]
+
+[[journey.step]]
+do = "Read it"
+click = { starts = "Read speech and shots", pt = "Ler a fala e os planos", role = "button" }
+until = [{ hides = { starts = "Read speech and shots", pt = "Ler a fala e os planos", role = "button" } }]
+evidence = [{ check = "Q477.02" }]
+
+[[journey.step]]
+do = "Wait for the reading"
+within = 90
+until = [
+    { shows = { name = "Search what is said", role = "edit" } },
+    { query = "SELECT state FROM job WHERE kind='source_reading' ORDER BY rowid DESC LIMIT 1", is = "done" },
+]
+evidence = [
+    { check = "Q477.02", expect = [{ query = "SELECT count(*) FROM cost_record WHERE purpose='source_reading'", is = "1" }, { asked = "elevenlabs-crew", times = 1 }] },
+]
+
+[[journey.step]]
+do = "Look for a word"
+fill = { field = { name = "Search what is said", role = "edit" }, text = "signal" }
+until = [
+    { field = { name = "Search what is said", role = "edit" }, is = "signal" },
+    { shows = { name = "Next", role = "button" } },
+]
+evidence = [{ check = "Q477.02" }]
+
+[[journey.step]]
+do = "Go to the next place"
+only_the_picture = "the next place is in sight"
+click = { name = "Next", role = "button" }
+evidence = [{ check = "Q477.02" }]
+
+[[journey.step]]
+do = "Play a passage"
+only_the_picture = "its moment is marked and plays"
+click = { starts = "Mark this moment: 2:06", pt = "Marcar este momento: 2:06", role = "radiobutton" }
+
+[[journey.step]]
+do = "Let it play for 2 s"
+harness = ["wait", "2"]
+evidence = [{ check = "Q477.02", video = true, since = 1 }]
+
+[[journey.step]]
+do = "Pause"
+only_the_picture = "the film stands"
+press = "space"
+
+[[journey.step]]
+do = "Look at it in Jobs"
+click = { name = "No jobs in progress", role = "button" }
+until = [{ shows = { name = "Tour this panel", role = "button" } }]
+evidence = [{ check = "Q477.02" }]
+
+[[journey.step]]
+do = "Put Jobs away"
+click = { name = "No jobs in progress", role = "button" }
+until = [{ hides = { name = "Tour this panel", role = "button" } }]
+
+[[journey.step]]
+do = "Back to the video"
+click = { name = "Videos", role = "button" }
+until = [{ shows = { starts = "Edit · ", pt = "Edição · ", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open Costs"
+click = { name = "Costs", role = "tabitem" }
+until = [{ chosen = { name = "Costs", role = "tabitem" } }]
+evidence = [{ check = "Q477.02", expect = [{ query = "SELECT amount_micros>0 FROM cost_record WHERE purpose='source_reading'", is = "1" }] }]
+
+[[journey]]
+id = "map-elsewhere"
+about = "The same file in Highlights and in a second video is read already"
+
+[[journey.step]]
+do = "Open Highlights"
+click = { name = "Highlights", role = "tabitem", nth = 1 }
+until = [{ shows = { name = "New source video…", role = "button" } }]
+
+[[journey.step]]
+do = "Add a source"
+click = { name = "New source video…", role = "button" }
+until = [{ shows = { name = "Choose the file…", role = "button" } }]
+
+[[journey.step]]
+do = "Choose its file"
+only_the_picture = "the button is pressed"
+click = { name = "Choose the file…", role = "button" }
+
+[[journey.step]]
+do = "The crew's film"
+choose_file = "{projects}/Films/Five minutes with the crew.mp4"
+within = 30
+until = [{ shows = { name = "Choose another…", role = "button" } }]
+
+[[journey.step]]
+do = "Add it"
+click = { name = "Add the source", role = "button" }
+within = 30
+until = [{ shows = { name = "Transcript", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open its transcript"
+click = { name = "Transcript", role = "tabitem" }
+until = [{ chosen = { name = "Transcript", role = "tabitem" } }]
+evidence = [{ check = "Q477.03", expect = [{ query = "SELECT count(*) FROM cost_record WHERE purpose='source_reading'", is = "1" }] }]
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “Two stills that stand ”"
+type = "Two stills that stand "
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "Two stills that stand " },
+    { shows = { name = "Two stills that stand too long", role = "text" } },
+]
+
+[[journey.step]]
+do = "Open “Two stills that stand too long”"
+click = { name = "Two stills that stand too long", role = "text" }
+until = [
+    { hides = { name = "Search or go to…", role = "edit" } },
+    { shows = { starts = "Edit · ", pt = "Edição · ", role = "tabitem" } },
+]
+
+[[journey.step]]
+do = "Open the editor"
+click = { starts = "Edit · ", pt = "Edição · ", role = "tabitem" }
+until = [
+    { shows = { name = "Review & render", role = "button" } },
+    { hides = { starts = "Publish · ", pt = "Publicação · ", role = "tabitem" } },
+]
+
+[[journey.step]]
+do = "Open Media"
+click = { name = "Media", role = "radiobutton" }
+until = [{ chosen = { name = "Media", role = "radiobutton" } }]
+
+[[journey.step]]
+do = "Import a file"
+only_the_picture = "the button is pressed"
+click = { name = "Import files…", role = "button" }
+
+[[journey.step]]
+do = "Choose the film"
+choose_file = "{projects}/Films/Five minutes with the crew.mp4"
+within = 60
+until = [{ shows = { name = "Open the map", role = "button" } }]
+
+[[journey.step]]
+do = "Open the map of Five minutes with the crew.mp4"
+click = { name = "Open the map", above = { name = "Split (S)", role = "button" }, role = "button" }
+until = [{ shows = { name = "Search what is said", role = "edit" } }]
+evidence = [
+    { check = "Q477.03", expect = [{ query = "SELECT count(*) FROM cost_record WHERE purpose='source_reading'", is = "1" }, { query = "SELECT count(*) FROM job WHERE kind='source_reading'", is = "1" }] },
+]
+
+[[journey.step]]
+do = "Back to the video"
+click = { name = "Videos", role = "button" }
+until = [{ shows = { starts = "Edit · ", pt = "Edição · ", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open Highlights"
+click = { name = "Highlights", role = "tabitem", nth = 1 }
+until = [{ shows = { name = "New source video…", role = "button" } }]
+
+[[journey.step]]
+do = "Open the source's menu"
+click = { name = "Item actions", role = "button", nth = 1 }
+until = [{ shows = { name = "Remove…", role = "menuitem" } }]
+
+[[journey.step]]
+do = "Remove it"
+click = { name = "Remove…", role = "menuitem" }
+until = [{ shows = { name = "Remove", role = "button" } }]
+
+[[journey.step]]
+do = "Yes"
+click = { name = "Remove", role = "button" }
+until = [
+    { hides = { name = "Remove", role = "button" } },
+    { query = "SELECT count(*) FROM source_video WHERE file_name LIKE '%crew%'", is = "0" },
+]
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “Two stills that stand ”"
+type = "Two stills that stand "
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "Two stills that stand " },
+    { shows = { name = "Two stills that stand too long", role = "text" } },
+]
+
+[[journey.step]]
+do = "Open “Two stills that stand too long”"
+click = { name = "Two stills that stand too long", role = "text" }
+until = [
+    { hides = { name = "Search or go to…", role = "edit" } },
+    { shows = { starts = "Edit · ", pt = "Edição · ", role = "tabitem" } },
+]
+
+[[journey.step]]
+do = "Open the editor"
+click = { starts = "Edit · ", pt = "Edição · ", role = "tabitem" }
+until = [
+    { shows = { name = "Review & render", role = "button" } },
+    { hides = { starts = "Publish · ", pt = "Publicação · ", role = "tabitem" } },
+]
+
+[[journey.step]]
+do = "Open Media"
+click = { name = "Media", role = "radiobutton" }
+until = [{ chosen = { name = "Media", role = "radiobutton" } }]
+
+[[journey.step]]
+do = "Open the map of Five minutes with the crew.mp4"
+click = { name = "Open the map", above = { name = "Split (S)", role = "button" }, role = "button" }
+until = [{ shows = { name = "Search what is said", role = "edit" } }]
+evidence = [{ check = "Q477.03", expect = [{ query = "SELECT count(*) FROM cost_record WHERE purpose='source_reading'", is = "1" }] }]
+
+[[journey]]
+id = "map-files"
+about = "Another film in the place of a file, then no file at all"
+
+[[journey.step]]
+do = "Put another film in its place"
+harness = ["file", "copy", "{projects}/Films/A night at the dish.mp4", "{projects}/Archives/Videos/Two stills*/media-*.mp4"]
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “Two stills that stand ”"
+type = "Two stills that stand "
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "Two stills that stand " },
+    { shows = { name = "Two stills that stand too long", role = "text" } },
+]
+
+[[journey.step]]
+do = "Open “Two stills that stand too long”"
+click = { name = "Two stills that stand too long", role = "text" }
+until = [
+    { hides = { name = "Search or go to…", role = "edit" } },
+    { shows = { starts = "Edit · ", pt = "Edição · ", role = "tabitem" } },
+]
+
+[[journey.step]]
+do = "Open the editor"
+click = { starts = "Edit · ", pt = "Edição · ", role = "tabitem" }
+until = [
+    { shows = { name = "Review & render", role = "button" } },
+    { hides = { starts = "Publish · ", pt = "Publicação · ", role = "tabitem" } },
+]
+
+[[journey.step]]
+do = "Open Media"
+click = { name = "Media", role = "radiobutton" }
+until = [{ chosen = { name = "Media", role = "radiobutton" } }]
+
+[[journey.step]]
+do = "Open the map of Five minutes with the crew.mp4"
+click = { name = "Open the map", above = { name = "Split (S)", role = "button" }, role = "button" }
+until = [{ shows = { starts = "Read speech and shots", pt = "Ler a fala e os planos", role = "button" } }]
+evidence = [{ check = "Q477.05", expect = [{ shows = { starts = "Read speech and shots", pt = "Ler a fala e os planos", role = "button" } }] }]
+
+[[journey.step]]
+do = "Close the map"
+click = { name = "Close the map", role = "button" }
+until = [{ hides = { name = "Close the map", role = "button" } }]
+
+[[journey.step]]
+do = "Take the file away"
+harness = ["file", "aside", "{projects}/Archives/Videos/Two stills*/media-*.mp4", "{work}/away"]
+
+[[journey.step]]
+do = "Open the map of Five minutes with the crew.mp4"
+click = { name = "Open the map", above = { name = "Split (S)", role = "button" }, role = "button" }
+until = [{ shows = { name = "Look again", role = "button" } }]
+evidence = [{ check = "Q477.05", expect = [{ shows = { name = "Look again", role = "button" } }] }]
+
+[[journey.step]]
+do = "Put it back"
+harness = ["file", "back", "{work}/away"]
+
+[[journey.step]]
+do = "Look again"
+click = { name = "Look again", role = "button" }
+until = [
+    { hides = { name = "Look again", role = "button" } },
+    { shows = { starts = "Read speech and shots", pt = "Ler a fala e os planos", role = "button" } },
+]
+evidence = [{ check = "Q477.05", expect = [{ shows = { starts = "Read speech and shots", pt = "Ler a fala e os planos", role = "button" } }] }]
+
+[[journey]]
+id = "map-again"
+about = "A reading goes on by itself after Bardo is closed, and shots alone are free"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “The probe that never c”"
+type = "The probe that never c"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "The probe that never c" },
+    { shows = { name = "The probe that never came back", role = "text" } },
+]
+
+[[journey.step]]
+do = "Open “The probe that never came back”"
+click = { name = "The probe that never came back", role = "text" }
+until = [
+    { hides = { name = "Search or go to…", role = "edit" } },
+    { shows = { starts = "Edit · ", pt = "Edição · ", role = "tabitem" } },
+]
+
+[[journey.step]]
+do = "Open the editor"
+click = { starts = "Edit · ", pt = "Edição · ", role = "tabitem" }
+until = [
+    { shows = { name = "Review & render", role = "button" } },
+    { hides = { starts = "Publish · ", pt = "Publicação · ", role = "tabitem" } },
+]
+
+[[journey.step]]
+do = "Open Media"
+click = { name = "Media", role = "radiobutton" }
+until = [{ chosen = { name = "Media", role = "radiobutton" } }]
+
+[[journey.step]]
+do = "Roll the media down"
+only_the_picture = "the files roll"
+wheel = { over = { role = "window", at = [0.08, 0.5] }, notches = -12 }
+
+[[journey.step]]
+do = "Open the map of A night at the dish.mp4"
+click = { name = "Open the map", above = { name = "Split (S)", role = "button" }, role = "button", nth = 5 }
+until = [{ shows = { name = "Close the map", role = "button" } }]
+
+[[journey.step]]
+do = "Read it"
+click = { starts = "Read speech and shots", pt = "Ler a fala e os planos", role = "button" }
+until = [{ hides = { starts = "Read speech and shots", pt = "Ler a fala e os planos", role = "button" } }]
+
+[[journey.step]]
+do = "Close Bardo once the speech is paid"
+within = 60
+until = [{ query = "SELECT count(*) FROM cost_record WHERE purpose='source_reading'", is = "2" }]
+evidence = [
+    { check = "Q477.04", expect = [{ query = "SELECT state FROM job WHERE kind='source_reading' ORDER BY rowid DESC LIMIT 1", is = "running" }] },
+]
+
+[[journey.step]]
+do = "Close it"
+bardo = "close"
+until = [{ closed = true }]
+
+[[journey.step]]
+do = "Open Bardo"
+bardo = "open"
+until = [{ shows = { name = "Overview", role = "tabitem" } }]
+evidence = [{ check = "Q477.04" }]
+
+[[journey.step]]
+do = "It ends by itself"
+within = 120
+until = [{ query = "SELECT state FROM job WHERE kind='source_reading' ORDER BY rowid DESC LIMIT 1", is = "done" }]
+evidence = [
+    { check = "Q477.04", expect = [{ query = "SELECT state FROM job WHERE kind='source_reading' ORDER BY rowid DESC LIMIT 1", is = "done" }, { query = "SELECT count(*) FROM cost_record WHERE purpose='source_reading'", is = "2" }, { asked = "elevenlabs-crew", times = 1 }] },
+]
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “The probe that never c”"
+type = "The probe that never c"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "The probe that never c" },
+    { shows = { name = "The probe that never came back", role = "text" } },
+]
+
+[[journey.step]]
+do = "Open “The probe that never came back”"
+click = { name = "The probe that never came back", role = "text" }
+until = [
+    { hides = { name = "Search or go to…", role = "edit" } },
+    { shows = { starts = "Edit · ", pt = "Edição · ", role = "tabitem" } },
+]
+
+[[journey.step]]
+do = "Open the editor"
+click = { starts = "Edit · ", pt = "Edição · ", role = "tabitem" }
+until = [
+    { shows = { name = "Review & render", role = "button" } },
+    { hides = { starts = "Publish · ", pt = "Publicação · ", role = "tabitem" } },
+]
+
+[[journey.step]]
+do = "Open Media"
+click = { name = "Media", role = "radiobutton" }
+until = [{ chosen = { name = "Media", role = "radiobutton" } }]
+
+[[journey.step]]
+do = "Roll the media down"
+only_the_picture = "the files roll"
+wheel = { over = { role = "window", at = [0.08, 0.5] }, notches = -12 }
+
+[[journey.step]]
+do = "Open the map of A night at the dish.mp4"
+click = { name = "Open the map", above = { name = "Split (S)", role = "button" }, role = "button", nth = 5 }
+until = [{ shows = { name = "Search what is said", role = "edit" } }]
+evidence = [{ check = "Q477.04", expect = [{ shows = { name = "Search what is said", role = "edit" } }, { asked = "elevenlabs-crew", times = 1 }] }]
+
+[[journey.step]]
+do = "Close the map"
+click = { name = "Close the map", role = "button" }
+until = [{ hides = { name = "Close the map", role = "button" } }]
+
+[[journey.step]]
+do = "Roll the media down"
+only_the_picture = "the files roll"
+wheel = { over = { role = "window", at = [0.08, 0.5] }, notches = -30 }
+
+[[journey.step]]
+do = "Roll the media down"
+only_the_picture = "the files roll"
+wheel = { over = { role = "window", at = [0.08, 0.5] }, notches = -12 }
+
+[[journey.step]]
+do = "Open the map of Rooftop with no sound.mp4"
+click = { name = "Open the map", above = { name = "Split (S)", role = "button" }, role = "button", nth = 7 }
+until = [{ shows = { name = "Find the shots, free", role = "button" } }]
+evidence = [{ check = "Q477.04", expect = [{ shows = { name = "Find the shots, free", role = "button" } }] }]
+
+[[journey.step]]
+do = "Find its shots"
+click = { name = "Find the shots, free", role = "button" }
+until = [{ hides = { name = "Find the shots, free", role = "button" } }]
+
+[[journey.step]]
+do = "Wait for them"
+within = 60
+until = [
+    { query = "SELECT state FROM job WHERE kind='source_reading' ORDER BY rowid DESC LIMIT 1", is = "done" },
+    { shows = { starts = "Mark this moment: 0:00", pt = "Marcar este momento: 0:00", role = "radiobutton" } },
+]
+evidence = [{ check = "Q477.04", expect = [{ query = "SELECT count(*) FROM cost_record WHERE purpose='source_reading'", is = "2" }] }]
+
+[[journey.step]]
+do = "Close the map"
+click = { name = "Close the map", role = "button" }
+until = [{ hides = { name = "Close the map", role = "button" } }]
+
+[[journey.step]]
+do = "Roll the media up"
+only_the_picture = "the files roll"
+wheel = { over = { role = "window", at = [0.08, 0.5] }, notches = 20 }
+
+[[journey.step]]
+do = "Bring the recording into the media"
+click = { name = "Bring into the media", role = "button" }
+until = [{ hides = { name = "Bring into the media", role = "button" } }]
+evidence = [{ check = "Q477.06" }]
+
+[[journey.step]]
+do = "Roll the media down"
+only_the_picture = "the files roll"
+wheel = { over = { role = "window", at = [0.08, 0.5] }, notches = -30 }
+
+[[journey.step]]
+do = "Open the map of the recording"
+click = { name = "Open the map", above = { name = "Split (S)", role = "button" }, role = "button", nth = 8 }
+until = [{ shows = { name = "Close the map", role = "button" } }]
+evidence = [{ check = "Q477.06" }]

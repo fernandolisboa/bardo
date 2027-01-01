@@ -1,0 +1,20 @@
+{
+ "id": "msg_01BridgeChecked00000000",
+ "type": "message",
+ "role": "assistant",
+ "model": "claude-opus-5-6",
+ "content": [
+  {
+   "type": "text",
+   "text": "{\"findings\": [{\"clip\": 1, \"kind\": \"comes_and_goes\", \"weight\": \"serious\", \"what\": \"A second moon shows halfway and is gone at the end.\", \"why\": \"Neither picture beside the bridge has it.\", \"mend\": \"Keep the sky as it is in the two pictures.\"}, {\"clip\": 1, \"kind\": \"changes_on_the_way\", \"weight\": \"minor\", \"what\": \"The edge of the planet loses its shape for a moment.\", \"why\": \"It is round in both pictures.\", \"mend\": \"Keep the planet round all the way.\"}]}"
+  }
+ ],
+ "stop_reason": "end_turn",
+ "stop_sequence": null,
+ "usage": {
+  "input_tokens": 5200,
+  "cache_creation_input_tokens": 0,
+  "cache_read_input_tokens": 0,
+  "output_tokens": 1400
+ }
+}

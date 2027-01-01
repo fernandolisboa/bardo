@@ -37,6 +37,7 @@ use bardo_storage::{DataPaths, Database};
 use serde_json::{Value, json};
 
 mod library;
+pub mod stage;
 
 pub use library::seed_library;
 
