@@ -50,6 +50,11 @@ until = [
 ]
 
 [[journey.step]]
+do = "Go to its design"
+only_the_picture = "the form has come to rest, and the button answers"
+hover = { name = "Title", pt = "Título", role = "button" }
+
+[[journey.step]]
 do = "Open the designs"
 click = { name = "Title", pt = "Título", role = "button" }
 until = [{ shows = { name = "Character", pt = "Personagem", role = "menuitem" } }]
@@ -61,12 +66,6 @@ until = [
     { hides = { name = "Character", pt = "Personagem", role = "menuitem" } },
     { shows = { name = "Open the World", pt = "Abrir o Mundo", role = "button" } },
 ]
-evidence = [{ check = "Q826.01" }]
-
-[[journey.step]]
-do = "Look at what it says"
-only_the_picture = "it comes into view"
-hover = { name = "Open the World", pt = "Abrir o Mundo", role = "button" }
 evidence = [{ check = "Q826.01" }]
 
 [[journey.step]]

@@ -50,6 +50,11 @@ until = [
 ]
 
 [[journey.step]]
+do = "Go to its design"
+only_the_picture = "the form has come to rest, and the button answers"
+hover = { name = "Title", pt = "Título", role = "button" }
+
+[[journey.step]]
 do = "Open the designs"
 click = { name = "Title", pt = "Título", role = "button" }
 until = [{ shows = { name = "Character", pt = "Personagem", role = "menuitem" } }]
@@ -93,7 +98,10 @@ evidence = [{ check = "Q826.04" }]
 [[journey.step]]
 do = "Type “A mission nobody expected”"
 fill = { field = { name = "Title", pt = "Título", role = "edit" }, text = "A mission nobody expected" }
-until = [{ field = { name = "Title", pt = "Título", role = "edit" }, is = "A mission nobody expected" }]
+until = [
+    { field = { name = "Title", pt = "Título", role = "edit" }, is = "A mission nobody expected" },
+    { shows = { name = "Pick a word", pt = "Escolher palavra", role = "button" } },
+]
 
 [[journey.step]]
 do = "Add a line"
@@ -103,7 +111,10 @@ until = [{ shows = { name = "Line", role = "edit" } }]
 [[journey.step]]
 do = "Type “It left in 1977”"
 fill = { field = { name = "Line", role = "edit" }, text = "It left in 1977" }
-until = [{ field = { name = "Line", role = "edit" }, is = "It left in 1977" }]
+until = [
+    { field = { name = "Line", role = "edit" }, is = "It left in 1977" },
+    { shows = { name = "Pick a word", pt = "Escolher palavra", role = "button", nth = 2 } },
+]
 
 [[journey.step]]
 do = "Add a line"
@@ -113,7 +124,10 @@ until = [{ shows = { name = "Line", role = "edit", nth = 2 } }]
 [[journey.step]]
 do = "Type “It passed Mars in a year”"
 fill = { field = { name = "Line", role = "edit", nth = 2 }, text = "It passed Mars in a year" }
-until = [{ field = { name = "Line", role = "edit", nth = 2 }, is = "It passed Mars in a year" }]
+until = [
+    { field = { name = "Line", role = "edit", nth = 2 }, is = "It passed Mars in a year" },
+    { shows = { name = "Pick a word", pt = "Escolher palavra", role = "button", nth = 3 } },
+]
 
 [[journey.step]]
 do = "Add a line"
@@ -123,7 +137,10 @@ until = [{ shows = { name = "Line", role = "edit", nth = 3 } }]
 [[journey.step]]
 do = "Type “It is still out there”"
 fill = { field = { name = "Line", role = "edit", nth = 3 }, text = "It is still out there" }
-until = [{ field = { name = "Line", role = "edit", nth = 3 }, is = "It is still out there" }]
+until = [
+    { field = { name = "Line", role = "edit", nth = 3 }, is = "It is still out there" },
+    { shows = { name = "Pick a word", pt = "Escolher palavra", role = "button", nth = 4 } },
+]
 
 [[journey.step]]
 do = "Look at the title and the lines, in a tall video"
@@ -335,6 +352,11 @@ until = [
 ]
 
 [[journey.step]]
+do = "Go to its design"
+only_the_picture = "the form has come to rest, and the button answers"
+hover = { name = "Title", pt = "Título", role = "button" }
+
+[[journey.step]]
 do = "Open the designs"
 click = { name = "Title", pt = "Título", role = "button" }
 until = [{ shows = { name = "Character", pt = "Personagem", role = "menuitem" } }]
@@ -356,7 +378,10 @@ evidence = [{ check = "Q826.04" }]
 [[journey.step]]
 do = "Type “A satellite the size of a car”"
 fill = { field = { name = "Title", pt = "Título", role = "edit" }, text = "A satellite the size of a car" }
-until = [{ field = { name = "Title", pt = "Título", role = "edit" }, is = "A satellite the size of a car" }]
+until = [
+    { field = { name = "Title", pt = "Título", role = "edit" }, is = "A satellite the size of a car" },
+    { shows = { name = "Pick a word", pt = "Escolher palavra", role = "button" } },
+]
 
 [[journey.step]]
 do = "Add a line"
@@ -366,7 +391,10 @@ until = [{ shows = { name = "Line", role = "edit" } }]
 [[journey.step]]
 do = "Type “It left in 1977”"
 fill = { field = { name = "Line", role = "edit" }, text = "It left in 1977" }
-until = [{ field = { name = "Line", role = "edit" }, is = "It left in 1977" }]
+until = [
+    { field = { name = "Line", role = "edit" }, is = "It left in 1977" },
+    { shows = { name = "Pick a word", pt = "Escolher palavra", role = "button", nth = 2 } },
+]
 
 [[journey.step]]
 do = "Add a line"
@@ -376,7 +404,10 @@ until = [{ shows = { name = "Line", role = "edit", nth = 2 } }]
 [[journey.step]]
 do = "Type “It passed Mars in a year”"
 fill = { field = { name = "Line", role = "edit", nth = 2 }, text = "It passed Mars in a year" }
-until = [{ field = { name = "Line", role = "edit", nth = 2 }, is = "It passed Mars in a year" }]
+until = [
+    { field = { name = "Line", role = "edit", nth = 2 }, is = "It passed Mars in a year" },
+    { shows = { name = "Pick a word", pt = "Escolher palavra", role = "button", nth = 3 } },
+]
 
 [[journey.step]]
 do = "Add a line"
@@ -386,7 +417,10 @@ until = [{ shows = { name = "Line", role = "edit", nth = 3 } }]
 [[journey.step]]
 do = "Type “It is still out there”"
 fill = { field = { name = "Line", role = "edit", nth = 3 }, text = "It is still out there" }
-until = [{ field = { name = "Line", role = "edit", nth = 3 }, is = "It is still out there" }]
+until = [
+    { field = { name = "Line", role = "edit", nth = 3 }, is = "It is still out there" },
+    { shows = { name = "Pick a word", pt = "Escolher palavra", role = "button", nth = 4 } },
+]
 
 [[journey.step]]
 do = "Look at the title and the lines"
