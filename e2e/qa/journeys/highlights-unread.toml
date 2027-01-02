@@ -108,41 +108,60 @@ do = "Open its tab"
 click = { name = "Highlights", nth = 2, role = "tabitem" }
 until = [{ chosen = { name = "Highlights", nth = 2, role = "tabitem" } }]
 
-# A moment chosen on the line plays from there, and a step takes its time while
-# it does: where the two buttons are is found before.
-[[journey.step]]
-do = "Point at where a highlight ends"
-only_the_picture = "its tooltip"
-hover = { name = "Highlight ends here", role = "button" }
-
-[[journey.step]]
-do = "Point at where it starts"
-only_the_picture = "its tooltip"
-hover = { name = "Highlight starts here", role = "button" }
-
+# A moment chosen on the line plays from there, and how far it plays before the
+# next step is the computer's pace: it is paused before an end is marked. Only
+# the few seconds between two presses of a key are what is too short.
 [[journey.step]]
 do = "Go to a fifth of it"
 only_the_picture = "the line of the player moves"
 click = { name = "Playback position", role = "group", at = [0.2, 0.5] }
 
 [[journey.step]]
-do = "It starts here"
-only_the_picture = "the start is marked"
-click = { name = "Highlight starts here", role = "button" }
-evidence = [{ check = "Q707.05" }]
+do = "Pause it"
+click = { name = "Pause", role = "button" }
+only_the_picture = "a video that plays is slow to read"
 
 [[journey.step]]
-# On Windows the start was marked eight seconds after the click on the line, and
-# the end is ten after this one: five apart. On Linux they are over ten apart,
-# and the journey stops there.
-do = "Go back to near it"
+do = "It starts here"
+click = { name = "Highlight starts here", role = "button" }
+only_the_picture = "the start is marked"
+evidence = [{ check = "Q707.05" }]
+
+# A key does not look for its button first, which takes seconds while a video plays.
+[[journey.step]]
+do = "Back to the picture's size"
+only_the_picture = "the ring moves"
+press = "shift+tab"
+
+[[journey.step]]
+do = "Back to where it ends"
+only_the_picture = "the ring moves"
+press = "shift+tab"
+
+[[journey.step]]
+do = "Back to where it starts"
+only_the_picture = "the ring moves"
+press = "shift+tab"
+
+[[journey.step]]
+do = "Back to Play"
+only_the_picture = "the ring moves"
+press = "shift+tab"
+
+[[journey.step]]
+do = "Play a few seconds of it"
 only_the_picture = "the line of the player moves"
-click = { name = "Playback position", role = "group", at = [0.202, 0.5] }
+press = "space"
+
+[[journey.step]]
+do = "Pause it again"
+only_the_picture = "the button turns to Play"
+press = "space"
 
 [[journey.step]]
 do = "It ends here"
-only_the_picture = "the end is marked"
 click = { name = "Highlight ends here", role = "button" }
+until = [{ shows = { name = "Mark as a highlight", role = "button" } }]
 
 [[journey.step]]
 do = "Too short to be one"
@@ -151,9 +170,9 @@ hover = { name = "Mark as a highlight", role = "button" }
 evidence = [{ check = "Q707.05", expect = [{ off = { name = "Mark as a highlight", role = "button" } }] }]
 
 [[journey.step]]
-do = "Go half a minute on"
+do = "Go to a third of it"
 only_the_picture = "the line of the player moves"
-click = { name = "Playback position", role = "group", at = [0.22, 0.5] }
+click = { name = "Playback position", role = "group", at = [0.3, 0.5] }
 
 [[journey.step]]
 do = "It ends here instead"
