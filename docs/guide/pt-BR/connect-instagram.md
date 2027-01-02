@@ -104,7 +104,7 @@ Deixe o Bardo aberto nesse horário e o computador ligado, ou ligue o [agente em
 Com a conta conectada, toda sincronização de métricas lê os insights dos Reels do canal: os que o Bardo publicou e os posts vinculados com **Marcar como publicado**. Eles não precisam de chave do YouTube.
 
 - **O que ela lê:** visualizações, alcance, curtidas, comentários, compartilhamentos, salvamentos, interações e, num Reel, o tempo de exibição médio e total. O Instagram não informa receita.
-- **Dados atrasados.** Os números do Instagram chegam até dois dias depois do post. Até lá, o post diz que ainda não tem números, e um número que o Instagram deixa de fora aparece como "—", não 0.
+- **Dados atrasados.** Os números do Instagram chegam até dois dias depois do post. Até lá, o post diz que ainda não tem números; depois disso, que o Instagram ainda não deu nenhum. Um número que o Instagram deixa de fora aparece como "—", não 0.
 - **Posts vinculados.** Um link colado traz um código curto, não o id que os insights usam, então a primeira sincronização procura o post nas mídias da conta (as 2.000 mais recentes) e guarda o id dele. Um post vinculado que a conta não tem aparece como **Não encontrado**.
 - **Custo.** Cerca de uma requisição por Reel por sincronização (duas para um post do feed), mais a lista de mídias para um post vinculado até a sincronização encontrá-lo ali.
 - Se o Instagram não mostrar os insights de um post (ele os segura em posts com poucos espectadores), o post mantém o link e espera a próxima sincronização; ele não é marcado como **Não encontrado**.

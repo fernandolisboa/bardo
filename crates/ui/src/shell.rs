@@ -476,6 +476,7 @@ impl Shell {
             cx.observe_window_appearance(window, |this, window, cx| {
                 appearance_choices::show(&this.bardo, window, cx);
             }),
+            kit::closes_tips(window, cx),
             // An interface size above 100% gives way in a window too
             // small for it, and comes back as the window grows (#408).
             cx.observe_window_bounds(window, |this, window, cx| {
@@ -3030,6 +3031,16 @@ impl Shell {
     #[cfg(test)]
     pub(crate) fn highlights_for_tests(&self) -> Entity<HighlightsScreen> {
         self.highlights.clone()
+    }
+
+    #[cfg(test)]
+    pub(crate) fn bardo_for_tests(&self) -> Entity<Bardo> {
+        self.bardo.clone()
+    }
+
+    #[cfg(test)]
+    pub(crate) fn guide_screen_for_tests(&self) -> Entity<GuideScreen> {
+        self.guide_screen.clone()
     }
 
     #[cfg(test)]

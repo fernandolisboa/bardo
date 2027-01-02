@@ -12,7 +12,7 @@
 //! onto it and Enter ([`AskCursor`]). An answer opens in the content as a
 //! page of its own; the saved ones are listed under *Your questions*.
 
-use std::cell::RefCell;
+use std::cell::{Cell, RefCell};
 use std::collections::HashMap;
 use std::rc::Rc;
 use std::time::Duration;
@@ -68,6 +68,10 @@ pub fn init(cx: &mut App) {
 /// `REVEAL_STEADY` frames, for at most `REVEAL_FRAMES` frames.
 const REVEAL_FRAMES: u8 = 60;
 const REVEAL_STEADY: u8 = 4;
+
+/// How near the top of the page a section's title is to be the one being
+/// read, in px at 100%: a link leaves it 8 under the top.
+const READ_FROM: f32 = 24.;
 
 /// How often the screen looks whether a help job moved.
 const POLL_EVERY: Duration = Duration::from_millis(250);
@@ -193,6 +197,15 @@ pub struct GuideScreen {
     scroll: ScrollHandle,
     /// Where each section of the open page was drawn, by id.
     sections: Rc<RefCell<HashMap<String, Bounds<Pixels>>>>,
+    /// How far the page was scrolled as they were drawn.
+    sections_at: Rc<Cell<Pixels>>,
+    /// The section the page was opened at, and where that left the page:
+    /// one near the end never comes to the top, and is the one being read
+    /// until the page moves.
+    opened_at: Option<(String, Point<Pixels>)>,
+    /// The page changed under the pointer: what it rests on lights up once
+    /// it moves, not before.
+    pointer_rests: bool,
     reveal: Option<Reveal>,
     /// The language the search box's placeholder is in.
     language: Option<UiLanguage>,
@@ -308,6 +321,9 @@ impl GuideScreen {
             list_scroll: ScrollHandle::new(),
             scroll: ScrollHandle::new(),
             sections: Rc::default(),
+            sections_at: Rc::default(),
+            opened_at: None,
+            pointer_rests: false,
             reveal: None,
             language: None,
             found: RefCell::default(),
@@ -355,6 +371,8 @@ impl GuideScreen {
         self.view = View::Page;
         // The budget's question was about what this page offered.
         self.budget = None;
+        self.opened_at = None;
+        self.pointer_rests = true;
         self.reveal = Some(Reveal {
             section: section.map(str::to_owned),
             frames: REVEAL_FRAMES,
@@ -875,11 +893,11 @@ impl GuideScreen {
             self.reveal = None;
             return;
         }
+        let max = self.scroll.max_offset();
         let target = match &reveal.section {
             None => Some(point(current.x, px(0.))),
             Some(section) => self.sections.borrow().get(section).map(|bounds| {
                 let viewport = self.scroll.bounds();
-                let max = self.scroll.max_offset();
                 let y = current.y - (bounds.top() - viewport.top()) + kit::scaled_px(8.);
                 point(current.x, y.clamp(-max.y, px(0.)))
             }),
@@ -893,7 +911,9 @@ impl GuideScreen {
             // Not laid out yet.
             None => {}
         }
-        reveal.left_at = Some(target.unwrap_or(current));
+        let left_at = target.unwrap_or(current);
+        reveal.left_at = Some(left_at);
+        self.opened_at = reveal.section.clone().map(|section| (section, left_at));
         reveal.frames = reveal.frames.saturating_sub(1);
         if reveal.frames == 0 || reveal.steady >= REVEAL_STEADY {
             self.reveal = None;
@@ -1339,11 +1359,13 @@ impl GuideScreen {
         }
         for section in &page.sections {
             let sections = Rc::clone(&self.sections);
+            let (sections_at, scroll) = (Rc::clone(&self.sections_at), self.scroll.clone());
             let id = section.id.clone();
             // Records where the section was drawn, for links to it.
             let probe = canvas(
                 move |bounds, _, _| {
                     sections.borrow_mut().insert(id.clone(), bounds);
+                    sections_at.set(scroll.offset().y);
                 },
                 |_, _, _, _| {},
             )
@@ -1780,12 +1802,64 @@ impl GuideScreen {
         }
     }
 
+    /// The section being read: the one the page was opened at, while it
+    /// stays there, else the last whose title went by the top of the page.
+    fn section_read(&self, page: &GuidePage) -> Option<String> {
+        let at = self.scroll.offset();
+        // Scrolled since they were drawn, they are that much further.
+        let top = self.scroll.bounds().top() + kit::scaled_px(READ_FROM)
+            - (at.y - self.sections_at.get());
+        let sections = self.sections.borrow();
+        if let Some((section, left_at)) = &self.opened_at
+            && *left_at == at
+            // At the page's end, or at its top still: the text may have
+            // moved as the window changed size.
+            && (at.y <= -self.scroll.max_offset().y
+                || (sections.get(section)).is_some_and(|bounds| {
+                    bounds.top() <= top && bounds.bottom() > self.scroll.bounds().top()
+                }))
+        {
+            return Some(section.clone());
+        }
+        let drawn = page.sections.iter().take_while(|section| {
+            (sections.get(&section.id)).is_some_and(|bounds| bounds.top() <= top)
+        });
+        drawn.last().map(|section| section.id.clone())
+    }
+
+    /// What the frame after one drawn does: a test's window has no frames
+    /// of its own.
+    #[cfg(test)]
+    pub(crate) fn next_frame_for_tests(&mut self, cx: &mut Context<Self>) {
+        self.apply_reveal(cx);
+    }
+
+    /// Whether what the pointer rests on is not to light up.
+    #[cfg(test)]
+    pub(crate) fn rests_for_tests(&self) -> bool {
+        self.pointer_rests
+    }
+
+    #[cfg(test)]
+    pub(crate) fn read_for_tests(&self, cx: &App) -> Option<String> {
+        let page = self.bardo.read(cx).guide().page(&self.page).cloned();
+        self.section_read(&page?)
+    }
+
+    #[cfg(test)]
+    pub(crate) fn scroll_for_tests(&self) -> ScrollHandle {
+        self.scroll.clone()
+    }
+
     /// "On this page": the sections, the page's tour and its place.
     fn aside(&self, page: &GuidePage, cx: &mut Context<Self>) -> AnyElement {
         let t = look(cx).tokens;
         let bardo = self.bardo.read(cx);
+        let read = self.section_read(page);
+        let rests = self.pointer_rests;
         let links = page.sections.iter().map(|section| {
             let (page_id, id) = (page.id.clone(), section.id.clone());
+            let read = read.as_ref() == Some(&id);
             kit::press(
                 ElementId::Name(format!("guide-toc-{id}").into()),
                 section.title.clone(),
@@ -1794,9 +1868,12 @@ impl GuideScreen {
             .py_1()
             .rounded(t.radius)
             .text_body()
-            .text_color(t.text2)
+            .text_color(if read { t.text } else { t.text2 })
             .cursor_pointer()
-            .hover(|row| row.bg(t.hover).text_color(t.text))
+            .when(read, |row| row.bg(t.selected))
+            .when(!read && !rests, |row| {
+                row.hover(|row| row.bg(t.hover).text_color(t.text))
+            })
             .child(SharedString::from(section.title.clone()))
             .on_click(cx.listener(move |this, _: &ClickEvent, _, cx| {
                 this.open(&page_id, Some(&id), cx);
@@ -1826,6 +1903,12 @@ impl GuideScreen {
         });
         v_flex()
             .gap_3()
+            .when(rests, |aside| {
+                aside.on_mouse_move(cx.listener(|this, _, _, cx| {
+                    this.pointer_rests = false;
+                    cx.notify();
+                }))
+            })
             .child(
                 v_flex()
                     .gap(kit::scaled(2.))

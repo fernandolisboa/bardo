@@ -4950,6 +4950,7 @@ pub enum Text {
     MetricsInstagramLine,
     MetricsTikTokLine,
     MetricsInsightsEmpty,
+    MetricsInsightsNone,
     MetricsInsightsPending,
     PerformanceInfo,
     PerformanceEmpty,
@@ -14292,6 +14293,7 @@ impl Text {
             Text::MetricsInstagramLine => "metrics.instagram_line",
             Text::MetricsTikTokLine => "metrics.tiktok_line",
             Text::MetricsInsightsEmpty => "metrics.insights_empty",
+            Text::MetricsInsightsNone => "metrics.insights_none",
             Text::MetricsInsightsPending => "metrics.insights_pending",
             Text::PerformanceOwnerNotConnected => "performance.owner_not_connected",
             Text::PerformanceOwnerReconnect => "performance.owner_reconnect",
@@ -23334,6 +23336,7 @@ pub(crate) mod tests {
         texts.push(Text::MetricsInstagramLine);
         texts.push(Text::MetricsTikTokLine);
         texts.push(Text::MetricsInsightsEmpty);
+        texts.push(Text::MetricsInsightsNone);
         texts.push(Text::MetricsInsightsPending);
         texts.push(Text::PerformanceOwnerNotConnected);
         texts.push(Text::PerformanceOwnerReconnect);
@@ -26067,6 +26070,30 @@ pub(crate) mod tests {
         let research = pt.get(Text::SheetResearchHint);
         assert!(research.starts_with("A OpenAI lê"), "{research}");
         assert!(research.contains("O que ela encontra"), "{research}");
+    }
+
+    /// The user may untick the disclosure: what says why Bardo ticks it
+    /// stays on screen, and is not to say that it is made (issue #1069).
+    #[test]
+    fn what_explains_the_disclosure_does_not_say_it_is_made() {
+        use bardo_domain::SyntheticReason;
+        for (language, made) in [
+            (UiLanguage::EnUs, ["disclosed", "starts on", "On because"]),
+            (UiLanguage::PtBr, ["declarado", "vem marcado", "Marcado"]),
+        ] {
+            let texts = Catalog::load(language);
+            for text in [
+                Text::AttentionSynthetic,
+                Text::UploadSyntheticOn,
+                Text::SyntheticReasonsTitle,
+                Text::SyntheticReasonName(SyntheticReason::ChangedVoice),
+                Text::SyntheticReasonName(SyntheticReason::NarratedPart),
+                Text::SyntheticReasonName(SyntheticReason::Dub),
+            ] {
+                let said = texts.get(text);
+                assert!(!made.iter().any(|made| said.contains(made)), "{said}");
+            }
+        }
     }
 
     /// A name that fills a text takes the article it asks for too.

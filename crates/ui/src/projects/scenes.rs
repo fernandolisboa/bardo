@@ -408,6 +408,19 @@ impl ProjectsScreen {
         cx.notify();
     }
 
+    /// The same as it is asked for by its button: the field opens where the
+    /// text is read, maybe out of sight, and comes into view.
+    pub(super) fn show_scene_field(
+        &mut self,
+        index: usize,
+        field: SceneText,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        self.edit_scene(index, field, window, cx);
+        self.made_review.reveal.set(true);
+    }
+
     /// Keeps cast member `member` as a character of the video's project,
     /// or of the global library with `global`, with its portrait.
     fn save_cast_to_world(
@@ -2779,7 +2792,7 @@ impl ProjectsScreen {
                     kit::Rank::Quiet,
                 )
                 .on_click(cx.listener(move |this, _: &ClickEvent, window, cx| {
-                    this.edit_scene(index, SceneText::Image, window, cx)
+                    this.show_scene_field(index, SceneText::Image, window, cx)
                 })),
             );
         }
@@ -3776,7 +3789,7 @@ impl ProjectsScreen {
                     kit::Rank::Quiet,
                 )
                 .on_click(cx.listener(move |this, _: &ClickEvent, window, cx| {
-                    this.edit_scene(index, SceneText::Place(at), window, cx)
+                    this.show_scene_field(index, SceneText::Place(at), window, cx)
                 })),
             );
         }
@@ -4028,7 +4041,12 @@ impl ProjectsScreen {
                             )
                             .on_click(cx.listener(
                                 move |this, _: &ClickEvent, window, cx| {
-                                    this.edit_scene(index, SceneText::Cast(member), window, cx)
+                                    this.show_scene_field(
+                                        index,
+                                        SceneText::Cast(member),
+                                        window,
+                                        cx,
+                                    )
                                 },
                             )),
                         ))
@@ -4384,7 +4402,7 @@ impl ProjectsScreen {
                     kit::Rank::Quiet,
                 )
                 .on_click(cx.listener(move |this, _: &ClickEvent, window, cx| {
-                    this.edit_scene(index, SceneText::Camera(field), window, cx)
+                    this.show_scene_field(index, SceneText::Camera(field), window, cx)
                 }));
                 // The *Edit* of this line, not of the one under it.
                 let edit = kit::about(
@@ -5342,7 +5360,7 @@ impl ProjectsScreen {
                     )
                     .on_click(cx.listener(
                         move |this, _: &ClickEvent, window, cx| {
-                            this.edit_scene(index, SceneText::Motion, window, cx)
+                            this.show_scene_field(index, SceneText::Motion, window, cx)
                         },
                     )),
                 ))

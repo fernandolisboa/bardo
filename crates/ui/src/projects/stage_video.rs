@@ -440,7 +440,7 @@ impl ProjectsScreen {
         let (anchor, scroll) = match stage {
             Stage::Render => (
                 TourAnchor::Control(Control::RenderVideo),
-                Some(&self.inspector_scroll),
+                Some(&self.page_scroll),
             ),
             Stage::Publish => (
                 TourAnchor::Control(Control::PublishVideo),

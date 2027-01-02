@@ -631,6 +631,8 @@ impl MediaPoolPanel {
         };
         let busy = self.dossier_busy;
         let edit = tr(bardo, Text::DossierEdit);
+        // At the most it holds, the button says so.
+        let full = terms.len() >= MAX_MEDIA_TERMS;
         let chips = terms.iter().enumerate().map(|(at, term)| {
             // What it should show reads on the chip's name.
             let hint = if term.shows.is_empty() {
@@ -689,13 +691,17 @@ impl MediaPoolPanel {
                     kit::Rank::Secondary,
                 )
                 .selected(self.adding)
-                .disabled(busy || terms.len() >= MAX_MEDIA_TERMS)
+                .disabled(busy || full)
                 .on_click(cx.listener(|this, _: &ClickEvent, _, cx| {
                     this.aside.put(this.edited_term(cx));
                     this.adding = !this.adding;
                     this.editing = None;
                     cx.notify();
-                })),
+                }))
+                .tip_if(
+                    "pool-term-add",
+                    full.then(|| tr(bardo, Text::DossierTermsFull)),
+                ),
             )
             .into_any_element()
     }

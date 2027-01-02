@@ -2178,6 +2178,17 @@ with the same issue numbers; `cargo test -p xtask` checks that the two match.
 - **A full disk says so** (#536): a render, a backup or a file for an ad
   manager that runs out of room says that the disk is full, and no longer
   that something went wrong inside Bardo.
+- **Small defects found by the QA of ideas, dossier and posts** (#1069):
+  what an open *n left out* or **Details** says goes with its button as
+  the page rolls it away, and a tooltip goes as the window changes size.
+  **Edit motion** in Clips and **Write my own idea** roll to the field
+  they open. In the Render tour, *This video's settings* and *The last
+  file* roll into view and light up. At 60 media terms, **Add term** says
+  why it is gray. In the Guide, *On this page* marks the section on
+  screen. The upload no longer says the synthetic content is disclosed
+  while its box is off. A Reel with no numbers two days after posting
+  says Instagram still gives none, and one no longer found says only
+  that.
 
 ### Clips and highlights that say one thing
 

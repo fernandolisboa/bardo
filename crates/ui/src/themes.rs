@@ -985,6 +985,8 @@ impl ThemesScreen {
             select
         });
         title.update(cx, |title, cx| title.focus(window, cx));
+        // It may open below what is on screen.
+        self.reveal_own.set(true);
         self.leave_started();
         self.own_saved = None;
         self.own_idea = Some(OwnIdea {

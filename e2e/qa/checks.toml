@@ -12399,7 +12399,7 @@ evidence = ["screen", "video", "state"]
 [[check]]
 id = "S12.516"
 group = "S12-55"
-text = "On a video's dossier, the **Media** tab has the media terms, the search of the banks and the candidates beside the declared imports. Add a term (*Apollo 11 launch*, showing *the rocket leaving the pad*), edit it, remove it. A term with only a web address is refused; with 60 terms **Add term** is grey; the same term twice is refused."
+text = "On a video's dossier, the **Media** tab has the media terms, the search of the banks and the candidates beside the declared imports. Add a term (*Apollo 11 launch*, showing *the rocket leaving the pad*), edit it, remove it. A term with only a web address is refused; with 60 terms **Add term** is grey and its tooltip says why; the same term twice is refused."
 place = "Dossier"
 route = "journey"
 ticket = 534

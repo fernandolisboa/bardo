@@ -999,6 +999,7 @@ pub(super) fn screen(parts: ScreenParts, fit: Fit, top: Top, cx: &App) -> AnyEle
             } else {
                 said(lead.into_iter().chain(notices).collect())
             };
+            let [first, last] = crate::tour::scrolls(scroll.as_ref());
             h_flex()
                 .w_full()
                 .flex_1()
@@ -1021,6 +1022,7 @@ pub(super) fn screen(parts: ScreenParts, fit: Fit, top: Top, cx: &App) -> AnyEle
                                 .when(fill.is_some(), |record| record.still())
                                 .when_some(scroll, |record, scroll| record.track_scroll(&scroll))
                                 .when(room == PageRoom::Read, |record| record.items_center())
+                                .child(first)
                                 .child(
                                     v_flex()
                                         .when(room == PageRoom::Read, |record| record.w_full())
@@ -1047,7 +1049,8 @@ pub(super) fn screen(parts: ScreenParts, fit: Fit, top: Top, cx: &App) -> AnyEle
                                         .children(
                                             fill.map(|fill| div().flex_1().min_h_0().child(fill)),
                                         ),
-                                ),
+                                )
+                                .child(last),
                         )
                         .children(pinned.map(|pinned| {
                             // Docked, a bar under the record; floating,

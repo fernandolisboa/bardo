@@ -2297,6 +2297,17 @@ as versões anteriores estão só no `CHANGELOG.md`.
 - **Disco cheio agora é dito** (#536): um render, um backup ou um arquivo
   para um gerenciador de anúncios que fica sem espaço diz que o disco está
   cheio, e não mais que algo deu errado dentro do Bardo.
+- **Pequenos defeitos achados pelo QA de ideias, dossiê e publicações**
+  (#1069): o que um *n deixados de fora* ou **Detalhes** aberto diz some
+  com o botão dele quando a página rola, e uma dica some quando a janela
+  muda de tamanho. **Editar movimento** em Clipes e **Escrever minha
+  ideia** rolam até o campo que abrem. No tour de Render, *Ajustes deste
+  vídeo* e *O último arquivo* entram na tela e acendem. Com 60 termos de
+  mídia, **Adicionar termo** diz por que está cinza. No Guia, *Nesta
+  página* marca a seção que está na tela. O envio não diz mais que o
+  conteúdo sintético foi declarado com a caixa desmarcada. Um Reel sem
+  números dois dias depois da publicação diz que o Instagram ainda não deu
+  nenhum, e um que não é mais encontrado diz só isso.
 
 ### Clipes e cortes que dizem uma coisa só
 

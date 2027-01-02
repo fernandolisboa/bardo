@@ -299,7 +299,7 @@ impl ProjectsScreen {
         });
         if account.is_some() {
             self.selected_target = account;
-            self.inspector_scroll.set_offset(point(px(0.), px(0.)));
+            self.page_scroll.set_offset(point(px(0.), px(0.)));
             self.fill_render_settings(false, window, cx);
         }
     }
@@ -328,6 +328,7 @@ impl ProjectsScreen {
         (parts.attention.notices).extend(self.render_warnings(review, job, cx));
         parts.collection = Some(self.render_targets(review, job, cx));
         parts.inspector = shown.map(|target| self.target_inspector(review, target, job, cx));
+        parts.scroll = Some(self.page_scroll.clone());
     }
 
     fn render_figures(&self, review: &RenderReview, cx: &App) -> Vec<Figure> {
@@ -1100,7 +1101,7 @@ impl ProjectsScreen {
                 kit::anchor_in(
                     TourAnchor::Control(Control::RenderChecks),
                     section(Text::RenderColumnChecks, checks),
-                    Some(&self.inspector_scroll),
+                    Some(&self.page_scroll),
                 )
                 .into_any_element(),
             );
@@ -1116,7 +1117,7 @@ impl ProjectsScreen {
         let settings = kit::anchor_in(
             TourAnchor::Control(Control::RenderSettings),
             settings,
-            Some(&self.inspector_scroll),
+            Some(&self.page_scroll),
         )
         .into_any_element();
 
@@ -1220,7 +1221,7 @@ impl ProjectsScreen {
         let last = kit::anchor_in(
             TourAnchor::Control(Control::RenderLast),
             section(Text::RenderColumnLast, last),
-            Some(&self.inspector_scroll),
+            Some(&self.page_scroll),
         )
         .into_any_element();
         body.extend(if to_look_at {
@@ -1232,7 +1233,7 @@ impl ProjectsScreen {
         let mut inspector = Inspector::new(body);
         inspector.title = Some(title);
         inspector.footer = footer;
-        inspector.scroll = Some(self.inspector_scroll.clone());
+        inspector.scroll = Some(self.page_scroll.clone());
         inspector
     }
 }
