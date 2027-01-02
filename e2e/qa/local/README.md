@@ -35,7 +35,7 @@ e2e/qa/local/play.sh --only search-by-keyboard --tree e2e/qa/journeys/search.tom
 - `--tree` also writes what was in the tree at each journey's end (`<journey>-end.txt`). That is how to learn what a place calls its controls: a journey that only goes there, with `only_the_picture`.
 - `--steps` does the same after every step, with a picture.
 - `--keep-seeds` starts from the seeds already made, though the program was built since: right while the change is to the window, wrong when it is to what a seed writes.
-- Files in parallel: one screen each, `BARDO_QA_SCREEN=91 e2e/qa/local/play.sh …`. Four Bardos drawn by the processor are as many as four cores take.
+- Files in parallel: one screen each, `BARDO_QA_SCREEN=91 e2e/qa/local/play.sh …`. Four Bardos drawn by the processor are as many as four cores take. A file with `timezone` in it (`grep -l timezone e2e/qa/journeys/*.toml`) plays alone: the zone is the whole computer's, and a Bardo that starts meanwhile takes it.
 
 ## What it cannot tell
 

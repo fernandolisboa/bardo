@@ -241,6 +241,27 @@ with the same issue numbers; `cargo test -p xtask` checks that the two match.
   camera, and so did learning a style from such a video.
 - **A source video stops when you leave it** (#1036): it kept playing, with
   its sound, after you opened another place.
+- **Where a batch's posts are follows them** (#1054): with the videos
+  made on screen, a post cancelled in Jobs stayed there as scheduled, and
+  one on its way never said that it arrived, until you left the place and
+  came back. Each now changes as it happens, and so does the line that
+  counts them.
+- **When a waiting draft goes is the same everywhere** (#1054): a TikTok
+  draft past the five of a day said in Jobs that it waited for an hour
+  from now, which is only when Bardo looks for a place again. Jobs now
+  says which limit it waits for and when a place frees, as Publish does.
+- **Times across a change of the clocks** (#1054): the review of several
+  posts put today's distance from UTC on days after the clocks change. It
+  now names the time zone alone.
+- **A wrong time is not promised** (#1054): with a date that cannot be
+  read, the form of a run ahead still said that the post would go at the
+  last right one. That account now leaves **What gets posted** until its
+  date is right.
+- **A Reel or post on its way survives the computer's sleep** (#1054):
+  when the computer slept while Instagram or X was still processing the
+  video, Bardo woke up, gave the post up and left it unpublished. It now
+  goes on and publishes it, still only once. Awake more than 15 minutes
+  after a scheduled time, it leaves the post to you, as it says it does.
 
 ### Captions
 

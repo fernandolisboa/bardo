@@ -280,6 +280,8 @@ The first ticket was a **spike** that settled this on `windows-latest`. Real inp
 - The runner has no sound device. What is heard is not proved here: only which video plays and which one stops.
 - A cancel that reaches the provider too late is an answer that waits: the recording of it holds the question before the cancel for 40 s.
 
+**As built (#1054).** Running ahead to the post, a batch of highlights and the loose ad are in `ahead*.toml`, `batch-*.toml` and `loose-ad*.toml`. Each post of a batch has recordings of its own, with its own ids and its own moment, so a journey tells a post made twice from two posts; `cassettes/answers/runs.py`, `batch.py` and `loose_ad.py` write them. The three days with Bardo closed (Q712.05) move the clock and put the computer in the zone of New York, so on one machine nothing else plays beside that file. What was posted to each account is read from the database and from the count of requests, and a picture shows what the screen says of it.
+
 ### Computer use beside the driver
 
 A computer-use agent (a model that looks at screenshots and answers with mouse and keyboard actions) needs no accessibility tree, which is the driver's main risk. It does not replace the scripted driver for the whole pass:

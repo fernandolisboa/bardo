@@ -481,6 +481,12 @@ pub fn problems(files: &[File]) -> Vec<String> {
                         .into_iter()
                         .map(|one| format!("{at}: {one}")),
                 );
+                let kept = step.evidence.iter().flat_map(|one| &one.files);
+                for path in kept.filter(|path| starred_folder(path)) {
+                    found.push(format!(
+                        "{at}: {path}: `*` goes in the last piece, after `**/`"
+                    ));
+                }
                 for asked in step.conditions().filter_map(|one| one.asked.as_ref()) {
                     if !recorded(asked) {
                         found.push(format!("{at}: {asked} is not among the file's recordings"));
@@ -490,6 +496,13 @@ pub fn problems(files: &[File]) -> Vec<String> {
         }
     }
     found
+}
+
+/// Whether `path` has a `*` where the runner takes none: before its last
+/// piece, but for `**/`.
+fn starred_folder(path: &str) -> bool {
+    path.rsplit_once('/')
+        .is_some_and(|(folder, _)| folder.strip_suffix("**").unwrap_or(folder).contains('*'))
 }
 
 /// A calibration run is one look, twice: right, and planted.
@@ -742,9 +755,7 @@ impl Condition {
         } else if self.times.is_some() && self.asked.is_none() {
             Some("`times` is about a recording".to_owned())
         } else if let Some(path) = self.file.as_ref().or(self.no_file.as_ref())
-            && path.rsplit_once('/').is_some_and(|(folder, _)| {
-                folder.strip_suffix("**").unwrap_or(folder).contains('*')
-            })
+            && starred_folder(path)
         {
             Some(format!("{path}: `*` goes in the last piece, after `**/`"))
         } else if let Some(window) = &self.window

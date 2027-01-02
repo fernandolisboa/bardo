@@ -1,0 +1,115 @@
+about = "A batch at the limits of each network: what goes now, what waits and what is left out"
+seed = "showcase"
+window = { width = 1260, height = 1000 }
+every_look = false
+prepare = [["save-keys"], ["save-app-credentials"], ["connect", "all"], ["write", "DELETE FROM project_key"], ["write", "UPDATE video_project SET spend_cap_kind = 'off'"], ["write", "DELETE FROM budget"], ["write", "DELETE FROM project_budget"], ["write", "UPDATE network_connection SET connected_at = 1836288000000"], ["write", "UPDATE video_project SET title = 'The other probe' WHERE title = 'The probe that never came back'"], ["write", "UPDATE video_project SET title = 'The probe that never came back' WHERE title = 'And everybody in the room stood up'"], ["render", "all"], ["write", "UPDATE video_project SET title = 'And everybody in the room stood up' WHERE title = 'The probe that never came back'"], ["write", "UPDATE video_project SET title = 'The probe that never came back' WHERE title = 'The other probe'"], ["write", "INSERT INTO video_project (id, profile_id, channel_id, niche, title, created_at, video_format, spend_cap_kind, folder_name, folder_project_id, own_reviews, own_motion_depth, hook_model, opening_text) WITH more (n, name) AS (VALUES (1, 'The signal that crossed the void'), (2, 'A dish the size of a stadium'), (3, 'Why they never switched it off'), (4, 'What a whisper costs'), (5, 'The engineer who came back')) SELECT substr(id, 1, 32) || printf('fe%02d', n), profile_id, channel_id, niche, name, created_at - 60000 * n, video_format, spend_cap_kind, folder_name, folder_project_id, own_reviews, own_motion_depth, hook_model, opening_text FROM video_project, more WHERE title = 'And everybody in the room stood up'"], ["write", "INSERT INTO highlight (id, source_id, start_ms, end_ms, title, opening, strongest_start_ms, strongest_end_ms, kind, reason, origin, state, edited, stands_alone_score, stands_alone_confidence, hook_score, hook_confidence, payoff_score, payoff_confidence, fit_score, fit_confidence, ranked_by, ranked_at, created_at, updated_at, found_in, strong) WITH more (n, name) AS (VALUES (1, 'The signal that crossed the void'), (2, 'A dish the size of a stadium'), (3, 'Why they never switched it off'), (4, 'What a whisper costs'), (5, 'The engineer who came back')) SELECT substr(id, 1, 32) || printf('fe%02d', n), source_id, start_ms + 40000 * n, end_ms + 40000 * n, name, opening, strongest_start_ms, strongest_end_ms, kind, reason, origin, state, edited, 95 - 4 * n, 0.8, 93 - 4 * n, 0.8, 91 - 4 * n, 0.8, 96 - 4 * n, 0.8, 'jev', created_at, created_at, updated_at, found_in, strong FROM highlight, more WHERE title = 'And everybody in the room stood up'"], ["write", "INSERT INTO highlight_piece (id, project_id, profile_id, picture, voice, from_ns, length_ns, start_ns, end_ns, words, made_at, strongest_start_ns, strongest_end_ns, sounds, strong) WITH more (n, name) AS (VALUES (1, 'The signal that crossed the void'), (2, 'A dish the size of a stadium'), (3, 'Why they never switched it off'), (4, 'What a whisper costs'), (5, 'The engineer who came back')) SELECT substr(id, 1, 32) || printf('fe%02d', n), substr(project_id, 1, 32) || printf('fe%02d', n), profile_id, picture, voice, from_ns, length_ns, start_ns, end_ns, words, made_at, strongest_start_ns, strongest_end_ns, sounds, strong FROM highlight_piece, more WHERE project_id = (SELECT id FROM video_project WHERE title = 'And everybody in the room stood up')"], ["write", "INSERT INTO piece_faces (piece_id, width, height, looked, shots, cameras) WITH more (n, name) AS (VALUES (1, 'The signal that crossed the void'), (2, 'A dish the size of a stadium'), (3, 'Why they never switched it off'), (4, 'What a whisper costs'), (5, 'The engineer who came back')) SELECT substr(piece_id, 1, 32) || printf('fe%02d', n), width, height, looked, shots, cameras FROM piece_faces, more WHERE piece_id = (SELECT id FROM highlight_piece WHERE project_id = (SELECT id FROM video_project WHERE title = 'And everybody in the room stood up'))"], ["write", "INSERT INTO highlight_video (project_id, profile_id, highlight_id, source_id, source_file, start_ms, end_ms, opening, author, title, address, own_credit, credit_in_text, credit_screen, credit_card, frame, captions, touches, captions_in, captions_show) WITH more (n, name) AS (VALUES (1, 'The signal that crossed the void'), (2, 'A dish the size of a stadium'), (3, 'Why they never switched it off'), (4, 'What a whisper costs'), (5, 'The engineer who came back')) SELECT substr(project_id, 1, 32) || printf('fe%02d', n), profile_id, substr(highlight_id, 1, 32) || printf('fe%02d', n), source_id, source_file, start_ms + 40000 * n, end_ms + 40000 * n, opening, author, title, address, own_credit, credit_in_text, credit_screen, credit_card, frame, captions, touches, captions_in, captions_show FROM highlight_video, more WHERE project_id = (SELECT id FROM video_project WHERE title = 'And everybody in the room stood up')"], ["write", "INSERT INTO render (id, project_id, profile_id, account_id, network, aspect, resolution, codec, bitrate_kbps, max_duration_secs, loudness_tenths, file, encoder, duration_ns, size_bytes, integrated_cents, true_peak_cents, cut, rendered_at, credited_files, card_length_ns, warnings) WITH more (n, name) AS (VALUES (1, 'The signal that crossed the void'), (2, 'A dish the size of a stadium'), (3, 'Why they never switched it off'), (4, 'What a whisper costs'), (5, 'The engineer who came back')) SELECT substr(id, 1, 32) || printf('fe%02d', n), substr(project_id, 1, 32) || printf('fe%02d', n), profile_id, account_id, network, aspect, resolution, codec, bitrate_kbps, max_duration_secs, loudness_tenths, file, encoder, duration_ns, size_bytes, integrated_cents, true_peak_cents, cut, rendered_at, credited_files, card_length_ns, warnings FROM render, more WHERE project_id = (SELECT id FROM video_project WHERE title = 'And everybody in the room stood up')"], ["write", "INSERT INTO rendered_cut (render_id, project_id, length_ns, aspect, cut, timing) WITH more (n, name) AS (VALUES (1, 'The signal that crossed the void'), (2, 'A dish the size of a stadium'), (3, 'Why they never switched it off'), (4, 'What a whisper costs'), (5, 'The engineer who came back')) SELECT substr(render_id, 1, 32) || printf('fe%02d', n), substr(project_id, 1, 32) || printf('fe%02d', n), length_ns, aspect, cut, timing FROM rendered_cut, more WHERE project_id = (SELECT id FROM video_project WHERE title = 'And everybody in the room stood up')"], ["write", "INSERT INTO video_metadata (project_id, network, profile_id, title, description, tags, generation_id, edited, updated_at) WITH net (name) AS (VALUES ('youtube'), ('tiktok'), ('instagram_reels'), ('x'), ('kick')) SELECT p.id, net.name, p.profile_id, CASE WHEN net.name IN ('youtube', 'kick') THEN p.title ELSE '' END, p.title || '. A short piece of a long talk about Voyager, with the people who still listen to it.', 'space' || char(10) || 'voyager', (SELECT generation_id FROM video_metadata LIMIT 1), 0, p.created_at FROM video_project p, highlight_video h, net WHERE h.project_id = p.id"], ["write", "INSERT INTO job (id, profile_id, kind, payload, state, progress, attempts, checkpoint) WITH RECURSIVE n (i) AS (VALUES (1) UNION ALL SELECT i + 1 FROM n WHERE i < 96) SELECT 'c760e03b-0955-4762-8c62-0000000000aa', id, 'upload', '{\"project\":\"c760e03b-0955-4762-8c62-3cf94ce3e6ff\",\"publication\":\"48839dee-e40f-4f1a-a3d2-c69f18c9bbff\",\"account\":\"5896e7be-c9ad-4f93-90bf-39308f6e6dff\",\"network\":\"youtube\",\"render\":\"48155cd5-02eb-4ff5-9861-5bd1aeae01ff\",\"file\":\"render-youtube.mp4\",\"size\":1,\"title\":\"Earlier today\",\"description\":\"\",\"tags\":[],\"visibility\":\"public\",\"made_for_kids\":false,\"synthetic\":false,\"share_to_feed\":true,\"destination\":\"UCx9Fixture-Channel-Id01\"}', 'done', 1000, 1, '{\"confirmed\":1,\"video\":\"Xb7kQ2mN9pA\",\"sessions\":[' || (SELECT group_concat(1836290000000 + i) FROM n) || ']}' FROM user_profile"]]
+cassettes = ["instagram-limit-full:1", "batch-youtube-03-11-09:1", "batch-youtube-03-11-13:1", "batch-youtube-03-11-18:1", "batch-youtube-03-12-09:1", "batch-youtube-03-12-13:1", "batch-youtube-03-12-18:1", "batch-reel-1:1", "batch-reel-2:1", "tiktok-upload:6"]
+upkeep = ["find-preview-nasa", "find-preview-commons", "find-preview-commons-clip", "find-preview-pexels", "find-preview-pixabay", "youtube-account-read", "youtube-numbers", "instagram-numbers", "tiktok-numbers", "youtube-video-numbers"]
+
+[[journey]]
+id = "batch-at-the-limits"
+about = "YouTube has four uploads left today, Instagram none, and the TikTok inbox takes five of six drafts"
+
+[[journey.step]]
+do = "It is 9:10 of March 10, 2028"
+beside = ["clock", "2028-03-10T09:10"]
+
+[[journey.step]]
+do = "Open Highlights"
+click = { name = "Highlights", role = "tabitem" }
+until = [{ shows = { name = "Schedule…", role = "button" } }]
+
+[[journey.step]]
+do = "Schedule the posts of all of them"
+click = { name = "Schedule…", role = "button" }
+until = [{ shows = { name = "YouTube", role = "checkbox" } }]
+
+[[journey.step]]
+do = "Leave X out of all of them"
+only_the_picture = "an empty box"
+click = { name = "X", role = "checkbox" }
+
+[[journey.step]]
+do = "Review the posts"
+click = { name = "Review the posts", role = "button" }
+within = 20
+until = [{ shows = { starts = "Confirm 17 posts", pt = "Confirmar 17 posts", role = "button" } }]
+evidence = [{ check = "Q712.04" }]
+
+[[journey.step]]
+do = "See what is left out and what goes"
+only_the_picture = "it comes into view"
+hover = { name = "Show the post", role = "hyperlink", nth = 1 }
+evidence = [{ check = "Q712.04" }]
+
+[[journey.step]]
+do = "See the draft that waits and the uploads of another day"
+only_the_picture = "it comes into view"
+hover = { starts = "Confirm 17 posts", pt = "Confirmar 17 posts", role = "button" }
+evidence = [{ check = "Q712.04" }]
+
+[[journey.step]]
+do = "Confirm them"
+click = { starts = "Confirm 17 posts", pt = "Confirmar 17 posts", role = "button" }
+within = 30
+until = [
+    { hides = { starts = "Confirm 17 posts", pt = "Confirmar 17 posts", role = "button" } },
+    { shows = { name = "Schedule…", role = "button" } },
+    { query = "SELECT count(*) FROM publication WHERE kind = 'uploaded' AND upload_status IS NOT NULL", is = "17" },
+]
+
+[[journey.step]]
+do = "The first five drafts arrive"
+beside = ["clock", "+6m"]
+within = 40
+until = [
+    { query = "SELECT count(*) FROM publication WHERE network = 'tiktok' AND upload_status = 'draft_sent'", is = "5" },
+]
+
+[[journey.step]]
+do = "Open Jobs"
+click = { name = "Jobs", role = "tabitem" }
+until = [{ shows = { name = "Cancel", role = "button", nth = 1 } }]
+evidence = [
+    { check = "Q712.04", expect = [{ query = "SELECT count(*) FROM publication WHERE network = 'tiktok' AND upload_status = 'draft_sent'", is = "5" }, { asked = "tiktok-upload", times = 5 }] },
+]
+
+[[journey.step]]
+do = "See the draft that waits for its turn"
+only_the_picture = "it comes into view"
+hover = { name = "Cancel", role = "button", nth = 8 }
+evidence = [{ check = "Q712.04" }]
+
+[[journey.step]]
+do = "Almost a day goes by since the first"
+beside = ["clock", "+23h40m"]
+
+[[journey.step]]
+do = "See it wait still"
+only_the_picture = "it comes into view"
+hover = { name = "Cancel", role = "button", nth = 7 }
+evidence = [
+    { check = "Q712.04", expect = [{ query = "SELECT count(*) FROM publication WHERE network = 'tiktok' AND upload_status = 'draft_sent'", is = "5" }, { asked = "tiktok-upload", times = 5 }] },
+]
+
+[[journey.step]]
+do = "The day is over"
+beside = ["clock", "+20m"]
+within = 40
+until = [{ asked = "tiktok-upload", times = 6 }]
+
+[[journey.step]]
+do = "The sixth arrives"
+beside = ["clock", "+6m"]
+within = 40
+until = [
+    { query = "SELECT count(*) FROM publication WHERE network = 'tiktok' AND upload_status = 'draft_sent'", is = "6" },
+]
+
+[[journey.step]]
+do = "Close Jobs"
+click = { name = "Jobs", role = "tabitem" }
+until = [{ hides = { name = "Tour this panel", role = "button" } }]
+evidence = [
+    { check = "Q712.04", expect = [{ query = "SELECT count(*) FROM publication WHERE network = 'tiktok' AND upload_status = 'draft_sent'", is = "6" }] },
+]

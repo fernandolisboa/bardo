@@ -1,0 +1,123 @@
+about = "An ad that runs ahead stops at its own review, which only the user makes"
+seed = "showcase"
+window = { width = 1260, height = 1000 }
+every_look = false
+prepare = [["save-keys"], ["save-app-credentials"], ["write", "DELETE FROM project_key"], ["write", "UPDATE dossier_entry SET state = 'confirmed' WHERE video_project_id = (SELECT id FROM video_project WHERE title = 'The probe that never came back')"], ["write", "UPDATE scene SET pending_file = NULL, pending_generation_id = NULL WHERE plan_id = (SELECT id FROM scene_plan WHERE project_id = (SELECT id FROM video_project WHERE title = 'The probe that never came back'))"], ["write", "UPDATE scene_clip SET slot = 'current' WHERE plan_id = (SELECT id FROM scene_plan WHERE project_id = (SELECT id FROM video_project WHERE title = 'The probe that never came back'))"], ["write", "DELETE FROM capture WHERE project_id = (SELECT id FROM video_project WHERE title = 'The probe that never came back')"], ["write", "UPDATE narration SET source = 'generated', recording_name = NULL, aligner = NULL, model = 'eleven_multilingual_v2', billed_characters = 260 WHERE project_id = (SELECT id FROM video_project WHERE title = 'The probe that never came back')"], ["write", "UPDATE timeline SET aspect = '9:16' WHERE project_id = (SELECT id FROM video_project WHERE title = 'The probe that never came back')"], ["write", "UPDATE video_project SET product_id = (SELECT product_id FROM ad_brief WHERE project_id = (SELECT id FROM video_project WHERE title = 'The lamp that makes your desk a set')), video_format = 'short', spend_cap_kind = 'off' WHERE id = (SELECT id FROM video_project WHERE title = 'The probe that never came back')"], ["write", "INSERT INTO ad_brief (project_id, product_id, angle_id, offer, call_to_action, link, confirmed_at, changed_at, concept) SELECT (SELECT id FROM video_project WHERE title = 'The probe that never came back'), product_id, angle_id, offer, call_to_action, link, changed_at, changed_at, concept FROM ad_brief WHERE project_id = (SELECT id FROM video_project WHERE title = 'The lamp that makes your desk a set')"], ["write", "INSERT INTO ad_brief_claim (project_id, position, claim_id, text, kind, sensitive, kept_text, kept_confirmed) SELECT (SELECT id FROM video_project WHERE title = 'The probe that never came back'), position, claim_id, text, kind, sensitive, kept_text, kept_confirmed FROM ad_brief_claim WHERE project_id = (SELECT id FROM video_project WHERE title = 'The lamp that makes your desk a set')"], ["write", "UPDATE video_project SET spend_cap_kind = 'off'"], ["write", "DELETE FROM budget"], ["write", "DELETE FROM project_budget"], ["write", "DELETE FROM video_metadata WHERE project_id = (SELECT id FROM video_project WHERE title = 'The probe that never came back')"], ["render", "all"]]
+cassettes = ["claude-ad-texts:1", "claude-ad-claims:1"]
+upkeep = ["find-preview-nasa", "find-preview-commons", "find-preview-commons-clip", "find-preview-pexels", "find-preview-pixabay", "youtube-account-read", "youtube-numbers", "instagram-numbers", "tiktok-numbers", "youtube-video-numbers"]
+
+[[journey]]
+id = "ahead-ad-review"
+about = "The texts are written and checked, and nothing is exported until the review is made by hand"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for The probe that never came back"
+type = "the probe that"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "the probe that" },
+    { shows = { name = "The probe that never came back", role = "text" } },
+    { hides = { name = "World", role = "text" } },
+]
+
+[[journey.step]]
+do = "Open The probe that never came back"
+click = { name = "The probe that never came back", role = "text" }
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Open the form of a run ahead"
+click = { name = "Run ahead…", role = "button" }
+until = [
+    { shows = { name = "Start", pt = "Começar", role = "button" } },
+    { chosen = { name = "Publish", role = "button" } },
+]
+
+[[journey.step]]
+do = "Roll the form to its end"
+only_the_picture = "the form is scrolled"
+wheel = { over = { role = "window", at = [0.58, 0.6] }, notches = -30 }
+
+[[journey.step]]
+do = "Accept the risks"
+click = { name = "I accept these risks", role = "checkbox" }
+until = [{ chosen = { name = "I accept these risks", role = "checkbox" } }]
+
+[[journey.step]]
+do = "Start it"
+click = { name = "Start", pt = "Começar", role = "button" }
+within = 40
+until = [
+    { hides = { name = "Start", pt = "Começar", role = "button" } },
+    { query = "SELECT state FROM run_ahead WHERE project_id = (SELECT id FROM video_project WHERE title = 'The probe that never came back') ORDER BY started_at DESC LIMIT 1", is = "halted" },
+]
+
+[[journey.step]]
+do = "See why it stopped"
+click = { name = "Details", role = "button", nth = 1 }
+until = [{ shows = { name = "Collapse", role = "button" } }]
+evidence = [
+    { check = "Q509.04", expect = [{ query = "SELECT count(*) FROM export", is = "0" }, { query = "SELECT count(*) FROM job WHERE kind = 'metadata' AND state = 'done'", is = "1" }, { asked = "claude-ad-claims", times = 1 }] },
+]
+
+[[journey.step]]
+do = "Continue it once"
+only_the_picture = "it stops for the same reason"
+click = { name = "Continue", role = "button" }
+evidence = [
+    { check = "Q509.04", expect = [{ query = "SELECT state FROM run_ahead WHERE project_id = (SELECT id FROM video_project WHERE title = 'The probe that never came back') ORDER BY started_at DESC LIMIT 1", is = "halted" }, { query = "SELECT count(*) FROM export", is = "0" }, { query = "SELECT count(*) FROM job WHERE kind = 'export'", is = "0" }, { query = "SELECT count(*) FROM job WHERE kind = 'metadata'", is = "1" }] },
+]
+
+[[journey.step]]
+do = "Continue it again"
+nothing_happens = "it stops at once, for the same reason"
+click = { name = "Continue", role = "button" }
+evidence = [
+    { check = "Q509.04", expect = [{ query = "SELECT state FROM run_ahead WHERE project_id = (SELECT id FROM video_project WHERE title = 'The probe that never came back') ORDER BY started_at DESC LIMIT 1", is = "halted" }, { query = "SELECT count(*) FROM export", is = "0" }, { query = "SELECT count(*) FROM job WHERE kind = 'export'", is = "0" }, { query = "SELECT count(*) FROM job WHERE kind = 'metadata'", is = "1" }] },
+]
+
+[[journey.step]]
+do = "Open Publish"
+click = { starts = "Publish · ", role = "tabitem" }
+until = [{ chosen = { starts = "Publish · ", role = "tabitem" } }]
+
+[[journey.step]]
+do = "See that no box is ticked"
+only_the_picture = "it comes into view"
+hover = { name = "Acknowledge all", role = "button" }
+evidence = [{ check = "Q509.04", expect = [{ query = "SELECT count(*) FROM export", is = "0" }] }]
+
+[[journey.step]]
+do = "Acknowledge them by hand"
+click = { name = "Acknowledge all", role = "button" }
+until = [{ hides = { name = "Acknowledge all", role = "button" } }]
+
+[[journey.step]]
+do = "Export by hand"
+click = { starts = "Export (", role = "button" }
+within = 40
+until = [{ query = "SELECT count(*) FROM job WHERE kind = 'export' AND state = 'done'", is = "1" }]
+
+[[journey.step]]
+do = "Open what the line says"
+click = { name = "See all", role = "button" }
+until = [{ shows = { name = "Collapse", role = "button" } }]
+
+[[journey.step]]
+do = "Continue it"
+click = { name = "Continue", role = "button" }
+until = [
+    { query = "SELECT state FROM run_ahead WHERE project_id = (SELECT id FROM video_project WHERE title = 'The probe that never came back') ORDER BY started_at DESC LIMIT 1", is = "reached" },
+]
+
+[[journey.step]]
+do = "See where it ended"
+only_the_picture = "it comes into view"
+hover = { name = "Collapse", role = "button" }
+evidence = [
+    { check = "Q509.04", expect = [{ query = "SELECT count(*) FROM job WHERE kind = 'export'", is = "1" }] },
+]

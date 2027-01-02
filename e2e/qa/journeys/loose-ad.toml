@@ -1,0 +1,655 @@
+about = "A loose ad from its angle to the files of each network, moved to a project, carried in its package and back from the Recycle Bin"
+seed = "showcase"
+prepare = [["save-keys"], ["put", "no-caps", "lamp-pictures"], ["write", "DELETE FROM project_key"], ["write", "DELETE FROM budget"]]
+window = { width = 1260, height = 1000 }
+every_look = false
+first_look = true
+cassettes = ["claude-ad-angles:1", "jev-ad-angles:1", "loose-ad-script:1", "loose-ad-claims:1", "loose-ad-voice:1", "scenes-plan-ad:1", "gemini-pictures-nano-banana-3", "claude-ad-texts:1", "claude-ad-claims:1"]
+upkeep = ["find-preview-nasa", "find-preview-commons", "find-preview-commons-clip", "find-preview-pexels", "find-preview-pixabay", "youtube-account-read", "youtube-numbers", "instagram-numbers", "tiktok-numbers", "youtube-video-numbers"]
+
+[[journey]]
+id = "loose-ad-made"
+about = "Starts an ad from an angle of a global product, writes, narrates, draws, cuts and renders it, and exports it for every network"
+
+[[journey.step]]
+do = "Open the project switcher"
+click = { name = "Switch project", role = "button" }
+until = [{ shows = { name = "New project…", role = "button" } }]
+
+[[journey.step]]
+do = "Close the project"
+click = { name = "No project", role = "radiobutton" }
+until = [{ hides = { name = "New project…", role = "button" } }]
+
+[[journey.step]]
+do = "Open Videos"
+click = { name = "Videos", role = "tabitem" }
+until = [{ shows = { name = "New ad…", role = "button" } }]
+
+[[journey.step]]
+do = "Ask for a new ad"
+click = { name = "New ad…", role = "button" }
+until = [{ shows = { name = "Orbit Desk Lamp", role = "radiobutton" } }]
+
+[[journey.step]]
+do = "Pick the product"
+click = { name = "Orbit Desk Lamp", role = "radiobutton" }
+until = [
+    { shows = { name = "Who they are", role = "edit" } },
+    { chosen = { name = "Ad angles", pt = "Ângulos", role = "button" } },
+]
+
+[[journey.step]]
+do = "Write “Name”"
+fill = { field = { name = "Name", role = "edit" }, text = "Students in the United States" }
+until = [{ field = { name = "Name", role = "edit" }, is = "Students in the United States" }]
+
+[[journey.step]]
+do = "Write “Who they are”"
+fill = { field = { name = "Who they are", role = "edit" }, text = "University students who study at night in small rooms" }
+until = [
+    { field = { name = "Who they are", role = "edit" }, is = "University students who study at night in small rooms" },
+]
+
+[[journey.step]]
+do = "Open the narrators"
+click = { name = "Narrator", role = "combobox" }
+until = [{ shows = { name = "Archivist", role = "text" } }]
+
+[[journey.step]]
+do = "Pick Archivist"
+only_the_picture = "the field shows the name"
+click = { name = "Archivist", role = "text" }
+
+[[journey.step]]
+do = "Save the audience"
+click = { name = "Save the audience", role = "button" }
+until = [{ shows = { name = "Students in the United States", role = "radiobutton" } }]
+
+[[journey.step]]
+do = "Ask for angles"
+click = { starts = "Propose ad angles · ", pt = "Propor ângulos de anúncio · ", role = "button" }
+within = 30
+until = [{ shows = { name = "Approve and start the ad", role = "button", nth = 1 } }]
+
+[[journey.step]]
+do = "Approve the first one"
+click = { name = "Approve and start the ad", role = "button", nth = 1 }
+until = [{ shows = { name = "Settings from", role = "combobox" } }]
+
+[[journey.step]]
+do = "Open the channels to take settings from"
+click = { name = "Settings from", role = "combobox" }
+until = [{ shows = { name = "Archives › Space Archives", role = "text" } }]
+
+[[journey.step]]
+do = "Take those of Space Archives"
+only_the_picture = "the field shows the channel"
+click = { name = "Archives › Space Archives", role = "text" }
+
+[[journey.step]]
+do = "Start the ad"
+click = { name = "Start the loose ad", role = "button" }
+until = [{ shows = { name = "Open the video", role = "button" } }]
+
+[[journey.step]]
+do = "Open the ad"
+click = { name = "Open the video", role = "button", nth = 1 }
+until = [{ shows = { name = "Confirm the brief", role = "button" } }]
+evidence = [{ check = "S12.989" }]
+
+[[journey.step]]
+do = "Confirm the brief"
+click = { name = "Confirm the brief", role = "button" }
+until = [{ shows = { name = "Go to the script", role = "button" } }]
+
+[[journey.step]]
+do = "Go to the script"
+click = { name = "Go to the script", role = "button" }
+until = [{ shows = { starts = "Generate script · ", pt = "Gerar roteiro · ", role = "button" } }]
+
+[[journey.step]]
+do = "Write the script, with its claims checked"
+click = { starts = "Generate script · ", pt = "Gerar roteiro · ", role = "button" }
+within = 40
+until = [
+    { shows = { starts = "Check again · ", pt = "Conferir de novo · ", role = "button" } },
+    { asked = "loose-ad-claims" },
+    { query = "SELECT count(*) FROM job WHERE state IN ('queued','running')", is = "0" },
+]
+evidence = [{ check = "S12.989" }]
+
+[[journey.step]]
+do = "Open Narration"
+click = { starts = "Narration · ", pt = "Narração · ", role = "tabitem" }
+until = [
+    { shows = { starts = "Generate narration · ", pt = "Gerar narração · ", role = "button" } },
+]
+
+[[journey.step]]
+do = "Narrate it"
+click = { starts = "Generate narration · ", pt = "Gerar narração · ", role = "button" }
+within = 40
+until = [
+    { asked = "loose-ad-voice" },
+    { hides = { starts = "Generate narration · ", pt = "Gerar narração · ", role = "button" } },
+    { query = "SELECT count(*) FROM job WHERE state IN ('queued','running')", is = "0" },
+]
+evidence = [{ check = "S12.989" }]
+
+[[journey.step]]
+do = "Open Scenes"
+click = { starts = "Scenes · ", pt = "Cenas · ", role = "tabitem" }
+until = [{ shows = { starts = "Plan scenes · ", pt = "Planejar cenas · ", role = "button" } }]
+
+[[journey.step]]
+do = "Plan the scenes"
+click = { starts = "Plan scenes · ", pt = "Planejar cenas · ", role = "button" }
+within = 40
+until = [
+    { shows = { starts = "Generate 2 images · ", pt = "Gerar 2 imagens · ", role = "button" } },
+]
+
+[[journey.step]]
+do = "Draw the pictures"
+click = { starts = "Generate 2 images · ", pt = "Gerar 2 imagens · ", role = "button" }
+within = 60
+until = [
+    { query = "SELECT count(*) FROM job WHERE state IN ('queued','running')", is = "0" },
+    { asked = "gemini-pictures-nano-banana-3", times = 2 },
+]
+
+[[journey.step]]
+do = "Pick the scene with the product in use"
+click = { starts = "2 · Turn", pt = "2 · Turn", role = "listitem" }
+until = [{ shows = { name = "It matches", role = "button" } }]
+evidence = [{ check = "S12.989" }]
+
+[[journey.step]]
+do = "Say that the product is right"
+click = { name = "It matches", role = "button" }
+until = [{ hides = { name = "It matches", role = "button" } }]
+evidence = [{ check = "S12.989" }]
+
+[[journey.step]]
+do = "Pick the product shot"
+click = { starts = "4 · It runs", pt = "4 · It runs", role = "listitem" }
+until = [{ chosen = { starts = "4 · It runs", pt = "4 · It runs", role = "listitem" } }]
+evidence = [{ check = "S12.989" }]
+
+[[journey.step]]
+do = "Pick the end card"
+click = { starts = "5 · Get", pt = "5 · Get", role = "listitem" }
+until = [{ chosen = { starts = "5 · Get", pt = "5 · Get", role = "listitem" } }]
+evidence = [{ check = "S12.989" }]
+
+[[journey.step]]
+do = "Open Edit"
+click = { starts = "Edit · ", pt = "Edição · ", role = "tabitem" }
+until = [
+    { shows = { name = "Review & render", role = "button" } },
+    { query = "SELECT count(*) FROM job WHERE state IN ('queued','running')", is = "0" },
+]
+evidence = [{ check = "S12.989" }]
+
+[[journey.step]]
+do = "Go to the render"
+click = { name = "Review & render", role = "button" }
+until = [{ chosen = { starts = "Render · ", pt = "Render · ", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Tick TikTok"
+click = { name = "TikTok · File", role = "checkbox" }
+until = [{ chosen = { name = "TikTok · File", role = "checkbox" } }]
+
+[[journey.step]]
+do = "Tick Instagram Reels"
+click = { name = "Instagram Reels · File", role = "checkbox" }
+until = [{ chosen = { name = "Instagram Reels · File", role = "checkbox" } }]
+
+[[journey.step]]
+do = "Tick X"
+click = { name = "X · File", role = "checkbox" }
+until = [{ chosen = { name = "X · File", role = "checkbox" } }]
+
+[[journey.step]]
+do = "Tick Kick"
+click = { name = "Kick · File", role = "checkbox" }
+until = [{ chosen = { name = "Kick · File", role = "checkbox" } }]
+evidence = [{ check = "S12.989" }]
+
+[[journey.step]]
+do = "Ask to render"
+click = { name = "Render (5)", role = "button" }
+until = [{ shows = { name = "Render now", role = "button" } }]
+
+[[journey.step]]
+do = "Render"
+click = { name = "Render now", role = "button" }
+within = 240
+until = [
+    { query = "SELECT count(*) FROM render", is = "5" },
+    { query = "SELECT count(*) FROM job WHERE state IN ('queued','running')", is = "0" },
+]
+
+[[journey.step]]
+do = "Open Publish"
+click = { starts = "Publish · ", pt = "Publicar · ", role = "tabitem" }
+until = [{ chosen = { starts = "Publish · ", pt = "Publicar · ", role = "tabitem" } }]
+evidence = [{ check = "S12.989" }]
+
+[[journey.step]]
+do = "Write the texts"
+click = { starts = "Write metadata · ", pt = "Escrever metadados · ", role = "button" }
+within = 40
+until = [
+    { asked = "claude-ad-claims" },
+    { query = "SELECT count(*) FROM job WHERE state IN ('queued','running')", is = "0" },
+    { shows = { name = "Headline", role = "edit" } },
+]
+evidence = [{ check = "S12.989" }]
+
+[[journey.step]]
+do = "Acknowledge the review of the ad"
+click = { name = "Acknowledge all", role = "button" }
+until = [{ hides = { name = "Acknowledge all", role = "button" } }]
+evidence = [{ check = "S12.989" }]
+
+[[journey.step]]
+do = "Export for every network"
+click = { name = "Export (5)", role = "button" }
+within = 60
+until = [
+    { query = "SELECT count(DISTINCT network) FROM export", is = "5" },
+    { query = "SELECT count(*) FROM job WHERE state IN ('queued','running')", is = "0" },
+    { hides = { name = "Export (5)", role = "button" } },
+]
+evidence = [
+    { check = "S12.989", files = ["{exports}/**/metadata.txt"] },
+]
+
+[[journey.step]]
+do = "Export for ads"
+click = { name = "Export for ads", role = "button" }
+within = 120
+until = [
+    { file = "{exports}/**/ad.txt" },
+    { query = "SELECT count(*) FROM job WHERE state IN ('queued','running')", is = "0" },
+    { off = { name = "Export for ads", role = "button" } },
+]
+evidence = [{ check = "S12.989", files = ["{exports}/**/ad.txt"] }]
+
+[[journey]]
+id = "loose-ad-moved"
+about = "Moves the ad to a project, and finds it from the angle of its product, with the project open and then archived"
+
+[[journey.step]]
+do = "Open Videos"
+click = { name = "Videos", role = "tabitem" }
+until = [{ shows = { name = "The desk that looks finished", role = "button" } }]
+
+[[journey.step]]
+do = "Open the ad"
+click = { name = "The desk that looks finished", role = "button" }
+until = [{ shows = { starts = "Brief · ", pt = "Briefing · ", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open what else there is"
+click = { name = "More actions", role = "button", nth = 1 }
+until = [{ shows = { name = "Move to a project…", role = "menuitem" } }]
+
+[[journey.step]]
+do = "Ask to move it"
+click = { name = "Move to a project…", role = "menuitem" }
+until = [{ shows = { name = "Project and channel", role = "combobox" } }]
+
+[[journey.step]]
+do = "Open the channels"
+click = { name = "Project and channel", role = "combobox" }
+until = [{ shows = { name = "Archives › Space Archives", role = "text" } }]
+
+[[journey.step]]
+do = "Pick Space Archives"
+only_the_picture = "the field shows the channel"
+click = { name = "Archives › Space Archives", role = "text" }
+
+[[journey.step]]
+do = "Move it"
+click = { name = "Move the video", role = "button" }
+within = 30
+until = [
+    { hides = { name = "Project and channel", role = "combobox" } },
+    { query = "SELECT count(*) FROM video_project WHERE title = 'The desk that looks finished' AND channel_id IS NOT NULL", is = "1" },
+]
+
+[[journey.step]]
+do = "Open the Global library"
+click = { name = "Global library", role = "tabitem" }
+until = [{ chosen = { name = "Global library", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open Products"
+click = { name = "Products", role = "tabitem", nth = 2 }
+until = [{ shows = { name = "Ad angles", pt = "Ângulos", role = "button" } }]
+
+[[journey.step]]
+do = "See the angles"
+click = { name = "Ad angles", pt = "Ângulos", role = "button" }
+until = [{ shows = { name = "Students in the United States", role = "radiobutton" } }]
+
+[[journey.step]]
+do = "See where the first one went"
+only_the_picture = "it comes into view"
+hover = { name = "Open the video", role = "button", nth = 1 }
+evidence = [{ check = "S12.990" }]
+
+[[journey.step]]
+do = "Open the video"
+click = { name = "Open the video", role = "button", nth = 1 }
+until = [
+    { shows = { name = "Channel: Space Archives", pt = "Canal: Space Archives", role = "button" } },
+]
+evidence = [{ check = "S12.990" }]
+
+[[journey.step]]
+do = "Open the brief"
+click = { starts = "Brief · ", pt = "Briefing · ", role = "tabitem" }
+until = [{ chosen = { starts = "Brief · ", pt = "Briefing · ", role = "tabitem" } }]
+evidence = [
+    { check = "S12.990", expect = [{ query = "SELECT count(*) FROM ad_brief WHERE project_id = (SELECT id FROM video_project WHERE title = 'The desk that looks finished') AND confirmed_at IS NOT NULL AND angle_id IS NOT NULL", is = "1" }, { query = "SELECT count(*) FROM ad_brief_claim WHERE project_id = (SELECT id FROM video_project WHERE title = 'The desk that looks finished')", is = "3" }] },
+]
+
+[[journey.step]]
+do = "Open the project switcher"
+click = { name = "Switch project", role = "button" }
+until = [{ shows = { name = "New project…", role = "button" } }]
+
+[[journey.step]]
+do = "Open the menu of Archives"
+click = { name = "More actions", role = "button", within = { name = "Archives", role = "radiobutton" } }
+until = [{ shows = { name = "Archive project…", role = "menuitem" } }]
+
+[[journey.step]]
+do = "Ask to archive it"
+click = { name = "Archive project…", role = "menuitem" }
+until = [{ shows = { name = "Compress media", role = "checkbox" } }]
+
+[[journey.step]]
+do = "Archive it"
+click = { name = "Archive", role = "button" }
+until = [
+    { hides = { name = "Compress media", role = "checkbox" } },
+    { query = "SELECT count(*) FROM project WHERE state = 'archived'", is = "1" },
+]
+
+[[journey.step]]
+do = "See what the angle says now"
+click = { name = "Global library", role = "tabitem" }
+until = [{ off = { name = "Open the video", role = "button", nth = 1 } }]
+evidence = [{ check = "S12.990" }]
+
+[[journey.step]]
+do = "Open the project switcher"
+click = { name = "Switch project", role = "button" }
+until = [{ shows = { name = "New project…", role = "button" } }]
+
+[[journey.step]]
+do = "Open the archived projects"
+click = { name = "Archived projects (1)", role = "button" }
+until = [{ shows = { name = "Unarchive", role = "button" } }]
+
+[[journey.step]]
+do = "Bring it back"
+click = { name = "Unarchive", role = "button" }
+until = [
+    { hides = { name = "Unarchive", role = "button" } },
+    { query = "SELECT count(*) FROM project WHERE state = 'archived'", is = "0" },
+]
+
+[[journey]]
+id = "loose-ad-back"
+about = "Deletes the project of the ad, puts its folder back from the Recycle Bin and opens it"
+
+[[journey.step]]
+do = "Open the project switcher"
+click = { name = "Switch project", role = "button" }
+until = [{ shows = { name = "New project…", role = "button" } }]
+
+[[journey.step]]
+do = "Open Archives"
+click = { name = "Archives", role = "radiobutton" }
+until = [{ hides = { name = "New project…", role = "button" } }]
+
+[[journey.step]]
+do = "Open the project switcher"
+click = { name = "Switch project", role = "button" }
+until = [{ shows = { name = "New project…", role = "button" } }]
+
+[[journey.step]]
+do = "Open the menu of Archives"
+click = { name = "More actions", role = "button", within = { name = "Archives", role = "radiobutton" } }
+until = [{ shows = { name = "Delete project…", role = "menuitem" } }]
+
+[[journey.step]]
+do = "Ask to delete it"
+click = { name = "Delete project…", role = "menuitem" }
+until = [
+    { shows = { name = "Type Archives to confirm", pt = "Digite Archives para confirmar", role = "edit" } },
+]
+
+[[journey.step]]
+do = "Type its name"
+fill = { field = { name = "Type Archives to confirm", pt = "Digite Archives para confirmar", role = "edit" }, text = "Archives" }
+until = [
+    { field = { name = "Type Archives to confirm", pt = "Digite Archives para confirmar", role = "edit" }, is = "Archives" },
+]
+evidence = [{ check = "S12.992" }]
+
+[[journey.step]]
+do = "Delete it"
+click = { name = "Delete", role = "button" }
+within = 30
+until = [
+    { hides = { name = "Type Archives to confirm", pt = "Digite Archives para confirmar", role = "edit" } },
+    { query = "SELECT count(*) FROM video_project WHERE title = 'The desk that looks finished'", is = "0" },
+    { no_file = "{projects}/Archives" },
+]
+evidence = [{ check = "S12.992" }]
+
+[[journey.step]]
+do = "Restore the folder in the Recycle Bin"
+harness = ["machine", "bin-restore", "Archives"]
+until = [{ file = "{projects}/Archives" }]
+
+[[journey.step]]
+do = "List what came back"
+harness = ["machine", "list", "{exports}/back.txt", "{projects}/Archives"]
+evidence = [{ check = "S12.992", files = ["{exports}/back.txt"] }]
+
+[[journey.step]]
+do = "Open the project switcher"
+click = { name = "Switch project", role = "button" }
+until = [{ shows = { name = "New project…", role = "button" } }]
+
+[[journey.step]]
+do = "Open the ways to bring one in"
+click = { name = "Open or import…", role = "button" }
+until = [{ shows = { name = "Open a project from a folder…", role = "menuitem" } }]
+
+[[journey.step]]
+do = "Pick Open a project from a folder…"
+click = { name = "Open a project from a folder…", role = "menuitem" }
+within = 20
+until = [{ window = "file" }]
+
+[[journey.step]]
+do = "Pick the folder"
+choose_file = "{projects}/Archives"
+within = 30
+until = [{ chosen = { name = "Archives", role = "radiobutton" } }]
+
+[[journey.step]]
+do = "Close the switcher"
+press = "escape"
+until = [{ hides = { name = "New project…", role = "button" } }]
+evidence = [{ check = "S12.992" }]
+
+[[journey.step]]
+do = "Open Videos"
+click = { name = "Videos", role = "tabitem" }
+until = [{ chosen = { name = "Videos", role = "tabitem" } }]
+evidence = [{ check = "S12.992" }]
+
+[[journey.step]]
+do = "Open the ad"
+click = { name = "The desk that looks finished", role = "button" }
+until = [{ shows = { starts = "Brief · ", pt = "Briefing · ", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open its brief"
+click = { starts = "Brief · ", pt = "Briefing · ", role = "tabitem" }
+until = [{ chosen = { starts = "Brief · ", pt = "Briefing · ", role = "tabitem" } }]
+evidence = [
+    { check = "S12.992", expect = [{ query = "SELECT count(*) FROM ad_brief WHERE project_id = (SELECT id FROM video_project WHERE title = 'The desk that looks finished') AND confirmed_at IS NOT NULL AND angle_id IS NOT NULL", is = "1" }, { query = "SELECT count(*) FROM ad_brief_claim WHERE project_id = (SELECT id FROM video_project WHERE title = 'The desk that looks finished')", is = "3" }] },
+]
+
+[[journey]]
+id = "loose-ad-package"
+about = "Exports that project, and imports it on a clean profile"
+
+[[journey.step]]
+do = "Open the project switcher"
+click = { name = "Switch project", role = "button" }
+until = [{ shows = { name = "New project…", role = "button" } }]
+
+[[journey.step]]
+do = "Open the menu of Archives"
+click = { name = "More actions", role = "button", within = { name = "Archives", role = "radiobutton" } }
+until = [{ shows = { name = "Export project…", role = "menuitem" } }]
+
+[[journey.step]]
+do = "Ask for its package"
+click = { name = "Export project…", role = "menuitem" }
+within = 20
+until = [{ window = "file" }]
+
+[[journey.step]]
+do = "Say where"
+choose_file = "{work}/Archives.bardo-project"
+within = 60
+until = [
+    { file = "{work}/Archives.bardo-project" },
+    { query = "SELECT count(*) FROM job WHERE state IN ('queued','running')", is = "0" },
+]
+
+[[journey.step]]
+do = "Close Bardo"
+bardo = "close"
+
+[[journey.step]]
+do = "Start over, as another user of Windows"
+harness = ["start-over"]
+
+[[journey.step]]
+do = "Open Bardo"
+bardo = "open"
+
+[[journey.step]]
+do = "Open the project switcher"
+click = { name = "Switch project", role = "button" }
+until = [{ shows = { name = "New project…", role = "button" } }]
+
+[[journey.step]]
+do = "Open the ways to bring one in"
+click = { name = "Open or import…", role = "button" }
+until = [{ shows = { name = "Import a project package…", role = "menuitem" } }]
+
+[[journey.step]]
+do = "Pick Import a project package…"
+click = { name = "Import a project package…", role = "menuitem" }
+within = 20
+until = [{ window = "file" }]
+
+[[journey.step]]
+do = "Pick the package"
+choose_file = "{work}/Archives.bardo-project"
+within = 30
+until = [{ shows = { name = "Ad metadata", role = "checkbox" } }]
+evidence = [{ check = "S12.991", files = ["{work}/Archives.bardo-project"] }]
+
+[[journey.step]]
+do = "Roll the form to its end"
+only_the_picture = "it rolls"
+wheel = { over = { name = "Ad metadata", role = "checkbox" }, notches = -20 }
+evidence = [{ check = "S12.991" }]
+
+[[journey.step]]
+do = "Import it"
+click = { name = "Import", role = "button" }
+within = 90
+until = [
+    { hides = { name = "Import", role = "button" } },
+    { query = "SELECT count(*) FROM job WHERE state IN ('queued','running')", is = "0" },
+    { chosen = { name = "Archives", role = "radiobutton" } },
+]
+
+[[journey.step]]
+do = "Close the switcher"
+press = "escape"
+until = [{ hides = { name = "New project…", role = "button" } }]
+
+[[journey.step]]
+do = "Open Videos"
+click = { name = "Videos", role = "tabitem" }
+until = [{ chosen = { name = "Videos", role = "tabitem" } }]
+evidence = [{ check = "S12.991" }]
+
+[[journey.step]]
+do = "Open the ad"
+click = { name = "The desk that looks finished", role = "button" }
+until = [{ shows = { starts = "Brief · ", pt = "Briefing · ", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open its brief"
+click = { starts = "Brief · ", pt = "Briefing · ", role = "tabitem" }
+until = [{ chosen = { starts = "Brief · ", pt = "Briefing · ", role = "tabitem" } }]
+evidence = [
+    { check = "S12.991", expect = [{ query = "SELECT count(*) FROM ad_brief WHERE project_id = (SELECT id FROM video_project WHERE title = 'The desk that looks finished') AND confirmed_at IS NOT NULL AND angle_id IS NOT NULL", is = "1" }, { query = "SELECT count(*) FROM ad_brief_claim WHERE project_id = (SELECT id FROM video_project WHERE title = 'The desk that looks finished')", is = "3" }] },
+]
+
+[[journey.step]]
+do = "Open the project's products"
+click = { name = "Products", role = "tabitem" }
+until = [{ shows = { name = "Ad angles", pt = "Ângulos", role = "button" } }]
+
+[[journey.step]]
+do = "See its ad angles"
+click = { name = "Ad angles", pt = "Ângulos", role = "button" }
+until = [{ chosen = { name = "Ad angles", pt = "Ângulos", role = "button" } }]
+evidence = [{ check = "S12.991" }]
+
+[[journey.step]]
+do = "Pick the audience that came with it"
+click = { name = "Students in the United States", role = "radiobutton" }
+until = [{ chosen = { name = "Students in the United States", role = "radiobutton" } }]
+evidence = [{ check = "S12.991" }]
+
+[[journey.step]]
+do = "Open what else the audience offers"
+click = { name = "Item actions", role = "button" }
+until = [{ shows = { name = "Delete the audience", role = "menuitem" } }]
+evidence = [{ check = "S12.991" }]
+
+[[journey.step]]
+do = "Ask to delete it"
+click = { name = "Delete the audience", role = "menuitem" }
+until = [{ shows = { name = "Delete it", role = "button" } }]
+
+[[journey.step]]
+do = "Try to delete it while its video is there"
+click = { name = "Delete it", role = "button" }
+until = [
+    { hides = { name = "Delete it", role = "button" } },
+    { query = "SELECT count(*) FROM loose_audience WHERE name = 'Students in the United States'", is = "1" },
+]
+evidence = [{ check = "S12.991" }]

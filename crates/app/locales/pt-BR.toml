@@ -7333,7 +7333,7 @@ not_saved = "Não foi possível guardar os passos. Tente de novo."
 
 [overview.step]
 confirm_brief = "confirmar o briefing"
-decide_claims = "manter ou descartar as alegações alteradas ({n})"
+decide_claims = "manter ou descartar as afirmações alteradas ({n})"
 complete_brief = "completar o briefing"
 write_script = "escrever o roteiro"
 review_script = "revisar o roteiro novo"

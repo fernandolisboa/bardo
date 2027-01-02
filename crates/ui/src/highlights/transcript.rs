@@ -493,7 +493,7 @@ impl HighlightsScreen {
         self.load_transcript(false, cx);
         if self.finding_moved(cx) {
             self.load_finding(cx);
-        } else if self.batch_moves() || self.batch_asks() {
+        } else if self.batch_moves() || self.batch_asks() || self.posts_move() {
             self.load_batch(cx);
         }
         self.read_texts(true, cx);

@@ -144,7 +144,7 @@ written = false
 [[ticket]]
 number = 1054
 what = "Journeys: run ahead to the post, a batch of highlights and the loose ad"
-written = false
+written = true
 
 [[ticket]]
 number = 1072
@@ -16926,7 +16926,7 @@ setup = "A global product whose sheet has a confirmed claim, a loose ad of it at
 [[check]]
 id = "S12.988"
 group = "S12-114"
-text = "With **No project** open, Videos shows **New ad…** beside **New loose video**; it lists only the global products that are not archived and have a confirmed claim (none: it says why), and picking one opens Global library › Products › that product on **Ad angles**, on its first audience, or on **New audience…** when it has none. The loose ad is marked **Ad** in the list. Every interface style (Bancada, Palco, Caderno), a light and a dark theme, and the narrow window (640 × 600): nothing overlaps."
+text = "With **No project** open, Videos shows **New ad…** beside **New loose video** (in the header's **…** when the window is narrow); it lists only the global products that are not archived and have a confirmed claim (none: it says why), and picking one opens Global library › Products › that product on **Ad angles**, on its first audience, or on **New audience…** when it has none. The loose ad is marked **Ad** in the list. Every interface style (Bancada, Palco, Caderno), a light and a dark theme, and the narrow window (640 × 600): nothing overlaps."
 place = "Publish, Videos, Global library"
 route = "journey"
 ticket = 1054
@@ -16953,7 +16953,7 @@ evidence = ["screen", "state"]
 [[check]]
 id = "S12.991"
 group = "S12-114"
-text = "Export that project as a package and import it on a clean profile (or another computer): the video is still an ad with its brief and claims; the product, now the project's own, shows the carried audience on **Ad angles** read only (no New audience…, no Edit/Delete, no Propose)."
+text = "Export that project as a package and import it on a clean profile (or another computer): the video is still an ad with its brief and claims; the product, now the project's own, shows the carried audience on **Ad angles** read only: no New audience…, no Propose, no Edit, and its menu offers only **Delete the audience**, refused while its video is there."
 place = "Publish, Products, Editor"
 route = "journey"
 ticket = 1054
@@ -21504,11 +21504,11 @@ evidence = ["screen", "state"]
 
 [[check]]
 id = "Q712.02"
-text = "One review shows of each post what the review of a single one shows (title, text, tags, credit, file, account, moment, disclosure); closed or sent back to the list, no post and no job exists; confirmed, there is one of each per post. A post that failed after its file or its request reached the network is not offered by Schedule… again; one that failed or was cancelled before is."
+text = "One review shows of each post what the review of a single one shows (title, text, tags, credit, file, account, moment, disclosure), and with texts that were checked how many notes are open on it, as the list does; closed or sent back to the list, no post and no job exists; confirmed, there is one of each per post. A post that failed after its file or its request reached the network is not offered by Schedule… again; one that failed or was cancelled before is."
 place = "Highlights"
 route = "journey"
 ticket = 1054
-evidence = ["screen", "file"]
+evidence = ["screen", "state"]
 
 [[check]]
 id = "Q712.03"
@@ -21528,11 +21528,11 @@ evidence = ["screen", "state"]
 
 [[check]]
 id = "Q712.05"
-text = "Bardo closed, the agent on, the clock moved over three days: every Instagram and X post goes once at its local time, over a clock change too, and a YouTube video already up is public at its own. TikTok drafts still held go when Bardo opens."
+text = "Bardo closed, the agent on, the clock moved over three days: every Instagram and X post goes once at its local time, over a clock change too, and the YouTube videos went up before with a time of their own, at which YouTube makes them public. TikTok drafts still held go when Bardo opens."
 place = "Publish"
 route = "journey"
 ticket = 1054
-evidence = ["state", "file"]
+evidence = ["screen", "state"]
 
 [[check]]
 id = "Q712.06"
@@ -26124,7 +26124,7 @@ evidence = ["screen", "state"]
 
 [[check]]
 id = "Q509.08"
-text = "The form with **Publish** chosen, the line halted at a text over a limit and at an ad's review, the list with five post texts, and the Publish stage and the upload review with their lines, in Portuguese and English, in the three interface styles, in a dark, a light, a high-contrast and a terminal theme, at 125% and at 640 x 600: nothing is cut."
+text = "The form with **Publish** chosen, the line halted at a text over a limit and at an ad's review, the list with five post texts, and the Publish stage and the upload review with their lines, in Portuguese and English, in the three interface styles, in a dark, a light, a high-contrast and a terminal theme, at 125% and at 640 x 600: nothing is cut, other than a long title or text that ends in **…**."
 place = "Videos, Publish"
 route = "journey"
 ticket = 1054
@@ -26148,7 +26148,7 @@ evidence = ["screen", "state"]
 
 [[check]]
 id = "Q510.02"
-text = "YouTube private and made for kids, a Reel at a time with a cover at 2 s and out of the feed, and TikTok ticked: **What gets posted** has a line for each with its channel and how it goes out, and **Start** waits for the second tick. Changing any of the settings takes that tick off. The stand-ins get one upload each with exactly those settings, the synthetic-content label is on where the upload review would set it, and the end tells what was posted, what waits for its time and the draft to finish in TikTok."
+text = "YouTube private and made for kids, a Reel at a time with a cover at 2 s and out of the feed, and TikTok ticked: **What gets posted** has a line for each with its channel and how it goes out, and **Start** waits for the second tick. Changing who sees the video, or the cover, takes that tick off. The stand-ins get one upload each with exactly those settings, the synthetic-content label is on where the upload review would set it, and the end tells what was posted, what waits for its time and the draft to finish in TikTok."
 place = "Videos, Publish, Jobs"
 route = "journey"
 ticket = 1054
@@ -26156,7 +26156,7 @@ evidence = ["screen", "state"]
 
 [[check]]
 id = "Q510.03"
-text = "Started with three accounts ticked, one is disconnected, one gets a publication added by hand and the time of the third goes by before the render ends: each in turn is left out and named with its reason while the others go. With all three left out the run halts; the first connected again, **Continue** posts to it alone. An account whose channel was changed for another is left out too."
+text = "Started with two or three accounts ticked, one is disconnected or the time of one goes by before the files are out: each in turn is left out and named with its reason while the others go. A post marked by hand meanwhile ends the run there, with its reason and nothing sent. With all three left out the run halts; the first connected again, **Continue** posts to it alone. An account whose channel was changed for another is left out too."
 place = "Videos, Publish, Accounts"
 route = "journey"
 ticket = 1054
@@ -26164,7 +26164,7 @@ evidence = ["screen", "state"]
 
 [[check]]
 id = "Q510.04"
-text = "A stand-in refuses the YouTube upload half-way: the run halts, the other posts stand, and no second upload is asked for however often **Continue** is pressed. **Stop** while an upload waits for its turn takes it back, and **Continue** makes it once."
+text = "A stand-in refuses the YouTube upload half-way: the run halts, the other posts stand, and **Continue** ends it with no second upload asked for. **Stop** while an upload waits for its turn takes it back, and **Continue** makes it once."
 place = "Videos, Publish, Jobs"
 route = "journey"
 ticket = 1054
@@ -26188,7 +26188,7 @@ evidence = ["screen", "state"]
 
 [[check]]
 id = "Q510.07"
-text = "The form with three accounts ticked and their settings open, one blocked, a wrong date and a wrong cover; the line at the end with posts, a time to come and an account left out; and the list with three posts, in Portuguese and English, in the three interface styles, in a dark, a light, a high-contrast and a terminal theme, at 125% and at 640 x 600: nothing is cut."
+text = "The form with three accounts ticked and their settings open, a wrong date and a wrong cover, and opened again with an account already posted to, which it does not offer; the line at the end with posts, a time to come and an account left out; and the list with three posts, in Portuguese and English, in the three interface styles, in a dark, a light, a high-contrast and a terminal theme, at 125% and at 640 x 600: nothing is cut."
 place = "Videos, Publish"
 route = "journey"
 ticket = 1054

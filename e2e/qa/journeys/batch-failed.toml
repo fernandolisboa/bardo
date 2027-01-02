@@ -1,0 +1,93 @@
+about = "Posts of a batch that failed or were cancelled: only those that never reached the network are offered again"
+seed = "showcase"
+window = { width = 1260, height = 1000 }
+every_look = false
+prepare = [["save-keys"], ["save-app-credentials"], ["connect", "all"], ["write", "DELETE FROM project_key"], ["write", "UPDATE video_project SET spend_cap_kind = 'off'"], ["write", "DELETE FROM budget"], ["write", "DELETE FROM project_budget"], ["write", "UPDATE network_connection SET connected_at = 1836288000000"], ["write", "UPDATE video_project SET title = 'The other probe' WHERE title = 'The probe that never came back'"], ["write", "UPDATE video_project SET title = 'The probe that never came back' WHERE title = 'And everybody in the room stood up'"], ["render", "all"], ["write", "UPDATE video_project SET title = 'And everybody in the room stood up' WHERE title = 'The probe that never came back'"], ["write", "UPDATE video_project SET title = 'The probe that never came back' WHERE title = 'The other probe'"], ["write", "INSERT INTO video_project (id, profile_id, channel_id, niche, title, created_at, video_format, spend_cap_kind, folder_name, folder_project_id, own_reviews, own_motion_depth, hook_model, opening_text) WITH more (n, name) AS (VALUES (1, 'The signal that crossed the void')) SELECT substr(id, 1, 32) || printf('fe%02d', n), profile_id, channel_id, niche, name, created_at - 60000 * n, video_format, spend_cap_kind, folder_name, folder_project_id, own_reviews, own_motion_depth, hook_model, opening_text FROM video_project, more WHERE title = 'And everybody in the room stood up'"], ["write", "INSERT INTO highlight (id, source_id, start_ms, end_ms, title, opening, strongest_start_ms, strongest_end_ms, kind, reason, origin, state, edited, stands_alone_score, stands_alone_confidence, hook_score, hook_confidence, payoff_score, payoff_confidence, fit_score, fit_confidence, ranked_by, ranked_at, created_at, updated_at, found_in, strong) WITH more (n, name) AS (VALUES (1, 'The signal that crossed the void')) SELECT substr(id, 1, 32) || printf('fe%02d', n), source_id, start_ms + 40000 * n, end_ms + 40000 * n, name, opening, strongest_start_ms, strongest_end_ms, kind, reason, origin, state, edited, 95 - 4 * n, 0.8, 93 - 4 * n, 0.8, 91 - 4 * n, 0.8, 96 - 4 * n, 0.8, 'jev', created_at, created_at, updated_at, found_in, strong FROM highlight, more WHERE title = 'And everybody in the room stood up'"], ["write", "INSERT INTO highlight_piece (id, project_id, profile_id, picture, voice, from_ns, length_ns, start_ns, end_ns, words, made_at, strongest_start_ns, strongest_end_ns, sounds, strong) WITH more (n, name) AS (VALUES (1, 'The signal that crossed the void')) SELECT substr(id, 1, 32) || printf('fe%02d', n), substr(project_id, 1, 32) || printf('fe%02d', n), profile_id, picture, voice, from_ns, length_ns, start_ns, end_ns, words, made_at, strongest_start_ns, strongest_end_ns, sounds, strong FROM highlight_piece, more WHERE project_id = (SELECT id FROM video_project WHERE title = 'And everybody in the room stood up')"], ["write", "INSERT INTO piece_faces (piece_id, width, height, looked, shots, cameras) WITH more (n, name) AS (VALUES (1, 'The signal that crossed the void')) SELECT substr(piece_id, 1, 32) || printf('fe%02d', n), width, height, looked, shots, cameras FROM piece_faces, more WHERE piece_id = (SELECT id FROM highlight_piece WHERE project_id = (SELECT id FROM video_project WHERE title = 'And everybody in the room stood up'))"], ["write", "INSERT INTO highlight_video (project_id, profile_id, highlight_id, source_id, source_file, start_ms, end_ms, opening, author, title, address, own_credit, credit_in_text, credit_screen, credit_card, frame, captions, touches, captions_in, captions_show) WITH more (n, name) AS (VALUES (1, 'The signal that crossed the void')) SELECT substr(project_id, 1, 32) || printf('fe%02d', n), profile_id, substr(highlight_id, 1, 32) || printf('fe%02d', n), source_id, source_file, start_ms + 40000 * n, end_ms + 40000 * n, opening, author, title, address, own_credit, credit_in_text, credit_screen, credit_card, frame, captions, touches, captions_in, captions_show FROM highlight_video, more WHERE project_id = (SELECT id FROM video_project WHERE title = 'And everybody in the room stood up')"], ["write", "INSERT INTO render (id, project_id, profile_id, account_id, network, aspect, resolution, codec, bitrate_kbps, max_duration_secs, loudness_tenths, file, encoder, duration_ns, size_bytes, integrated_cents, true_peak_cents, cut, rendered_at, credited_files, card_length_ns, warnings) WITH more (n, name) AS (VALUES (1, 'The signal that crossed the void')) SELECT substr(id, 1, 32) || printf('fe%02d', n), substr(project_id, 1, 32) || printf('fe%02d', n), profile_id, account_id, network, aspect, resolution, codec, bitrate_kbps, max_duration_secs, loudness_tenths, file, encoder, duration_ns, size_bytes, integrated_cents, true_peak_cents, cut, rendered_at, credited_files, card_length_ns, warnings FROM render, more WHERE project_id = (SELECT id FROM video_project WHERE title = 'And everybody in the room stood up')"], ["write", "INSERT INTO rendered_cut (render_id, project_id, length_ns, aspect, cut, timing) WITH more (n, name) AS (VALUES (1, 'The signal that crossed the void')) SELECT substr(render_id, 1, 32) || printf('fe%02d', n), substr(project_id, 1, 32) || printf('fe%02d', n), length_ns, aspect, cut, timing FROM rendered_cut, more WHERE project_id = (SELECT id FROM video_project WHERE title = 'And everybody in the room stood up')"], ["write", "INSERT INTO video_metadata (project_id, network, profile_id, title, description, tags, generation_id, edited, updated_at) WITH net (name) AS (VALUES ('youtube'), ('tiktok'), ('instagram_reels'), ('x'), ('kick')) SELECT p.id, net.name, p.profile_id, CASE WHEN net.name IN ('youtube', 'kick') THEN p.title ELSE '' END, p.title || '. A short piece of a long talk about Voyager, with the people who still listen to it.', 'space' || char(10) || 'voyager', (SELECT generation_id FROM video_metadata LIMIT 1), 0, p.created_at FROM video_project p, highlight_video h, net WHERE h.project_id = p.id"]]
+cassettes = ["youtube-upload-quota:1", "run-upload-refused:1", "instagram-limit-room"]
+upkeep = ["find-preview-nasa", "find-preview-commons", "find-preview-commons-clip", "find-preview-pexels", "find-preview-pixabay", "youtube-account-read", "youtube-numbers", "instagram-numbers", "tiktok-numbers", "youtube-video-numbers"]
+
+[[journey]]
+id = "batch-offered-again"
+about = "YouTube refuses one before its file and one in the middle of it; one post is cancelled before its time"
+
+[[journey.step]]
+do = "It is 9:10 of March 10, 2028"
+beside = ["clock", "2028-03-10T09:10"]
+
+[[journey.step]]
+do = "Open Highlights"
+click = { name = "Highlights", role = "tabitem" }
+until = [{ shows = { name = "Schedule…", role = "button" } }]
+
+[[journey.step]]
+do = "Schedule the posts of all of them"
+click = { name = "Schedule…", role = "button" }
+until = [{ shows = { name = "YouTube", role = "checkbox" } }]
+
+[[journey.step]]
+do = "Leave TikTok out of all of them"
+only_the_picture = "an empty box"
+click = { name = "TikTok", role = "checkbox" }
+
+[[journey.step]]
+do = "Leave X out of all of them"
+only_the_picture = "an empty box"
+click = { name = "X", role = "checkbox" }
+
+[[journey.step]]
+do = "Review the posts"
+click = { name = "Review the posts", role = "button" }
+within = 20
+until = [{ shows = { starts = "Confirm 4 posts", pt = "Confirmar 4 posts", role = "button" } }]
+
+[[journey.step]]
+do = "Confirm them"
+click = { starts = "Confirm 4 posts", pt = "Confirmar 4 posts", role = "button" }
+within = 30
+until = [
+    { hides = { starts = "Confirm 4 posts", pt = "Confirmar 4 posts", role = "button" } },
+    { shows = { name = "Schedule…", role = "button" } },
+    { query = "SELECT group_concat(network || ' ' || upload_status, ', ') FROM (SELECT network, upload_status FROM publication WHERE kind = 'uploaded' AND upload_status IS NOT NULL AND project_id = (SELECT id FROM video_project WHERE title = 'The signal that crossed the void') ORDER BY network)", is = "instagram_reels queued, youtube failed" },
+    { query = "SELECT group_concat(network || ' ' || upload_status, ', ') FROM (SELECT network, upload_status FROM publication WHERE kind = 'uploaded' AND upload_status IS NOT NULL AND project_id = (SELECT id FROM video_project WHERE title = 'And everybody in the room stood up') ORDER BY network)", is = "instagram_reels queued, youtube failed" },
+]
+
+[[journey.step]]
+do = "See where each one is"
+only_the_picture = "it comes into view"
+hover = { name = "Open", role = "button", nth = 1 }
+evidence = [
+    { check = "Q712.02", expect = [{ query = "SELECT p.title FROM video_project p, job j WHERE j.kind = 'upload' AND j.state = 'failed' AND j.external_handle IS NOT NULL AND json_extract(j.payload, '$.project') = p.id", is = "And everybody in the room stood up" }, { query = "SELECT group_concat(network || ' ' || upload_status, ', ') FROM (SELECT network, upload_status FROM publication WHERE kind = 'uploaded' AND upload_status IS NOT NULL AND project_id = (SELECT id FROM video_project WHERE title = 'The signal that crossed the void') ORDER BY network)", is = "instagram_reels queued, youtube failed" }, { query = "SELECT group_concat(network || ' ' || upload_status, ', ') FROM (SELECT network, upload_status FROM publication WHERE kind = 'uploaded' AND upload_status IS NOT NULL AND project_id = (SELECT id FROM video_project WHERE title = 'And everybody in the room stood up') ORDER BY network)", is = "instagram_reels queued, youtube failed" }, { asked = "youtube-upload-quota", times = 1 }, { asked = "run-upload-refused", times = 1 }] },
+]
+
+[[journey.step]]
+do = "Open Jobs"
+click = { name = "Jobs", role = "tabitem" }
+until = [{ shows = { name = "Retry", role = "button", nth = 2 } }]
+
+[[journey.step]]
+do = "Cancel the Reel of the first video"
+click = { name = "Cancel", role = "button", nth = 1 }
+until = [
+    { query = "SELECT count(*) FROM job WHERE kind = 'upload' AND state = 'cancelled'", is = "1" },
+    { shows = { name = "Retry", role = "button", nth = 3 } },
+]
+evidence = [{ check = "Q712.02" }]
+
+[[journey.step]]
+do = "Close Jobs"
+click = { name = "Jobs", role = "tabitem" }
+until = [{ hides = { name = "Retry", role = "button" } }]
+
+[[journey.step]]
+do = "See where each one is now"
+only_the_picture = "it comes into view"
+hover = { name = "Open", role = "button", nth = 1 }
+evidence = [
+    { check = "Q712.02", expect = [{ query = "SELECT p.title FROM video_project p, job j WHERE j.kind = 'upload' AND j.state = 'failed' AND j.external_handle IS NOT NULL AND json_extract(j.payload, '$.project') = p.id", is = "And everybody in the room stood up" }, { asked = "youtube-upload-quota", times = 1 }, { asked = "run-upload-refused", times = 1 }] },
+]
+
+[[journey.step]]
+do = "Schedule the posts of all of them"
+click = { name = "Schedule…", role = "button" }
+until = [{ shows = { name = "YouTube", role = "checkbox" } }]
+evidence = [{ check = "Q712.02" }]

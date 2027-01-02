@@ -71,7 +71,7 @@ const USAGE: &str = "usage: bardo-e2e <state | save-keys [app | but <provider>..
                      | clock <+3d2h|time> | consent <allow|deny> \
                      | timezone <zone> | hold-port <port> | free-port <port> | delete-files <pattern> \
                      | rename-files <pattern> <suffix> | copy-file <pattern> <to> | grow-files <pattern> <megabytes> | hold-files <pattern> \
-                     | slow-start <pattern> | slow-speech <pattern> \
+                     | long-copy <pattern> <times> | slow-start <pattern> | slow-speech <pattern> \
                      | look <theme> <style> <language> <size> | put <state>... | set-aside \
                      | query <sql> | change <sql> | write <sql> | remove-keys <provider>... | held | source-file <name> \
                      | add-source <name> <channel> <link> <author>>";

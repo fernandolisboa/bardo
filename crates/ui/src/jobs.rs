@@ -505,14 +505,11 @@ impl JobsPanel {
                     .into_any_element(),
             ),
             // A job that waits for its time (a scheduled post) says when.
-            (JobState::Queued, None) => job.run_at().map(|at| {
+            (JobState::Queued, None) => bardo.job_wait_text(job).map(|says| {
                 div()
                     .text_caption()
                     .text_color(theme.muted_foreground)
-                    .child(SharedString::from(bardo.text_with(
-                        Text::JobWaitsUntil,
-                        &[("when", &bardo.publish_time_text(at))],
-                    )))
+                    .child(SharedString::from(says))
                     .into_any_element()
             }),
             _ => None,

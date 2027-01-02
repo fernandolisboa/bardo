@@ -560,6 +560,12 @@ impl UploadState {
                 | UploadState::Due(_)
         )
     }
+
+    /// Whether it may still change while Bardo is open: all but a post that
+    /// went, as one that failed or was stopped can be tried again in Jobs.
+    pub fn may_move(&self) -> bool {
+        !matches!(self, UploadState::Published | UploadState::DraftSent)
+    }
 }
 
 /// Where `upload` stands given its job (`None` when the job is gone).
@@ -1870,11 +1876,32 @@ impl JobHandler for UploadHandler {
         // step; false when it is not this run's any more. Claimed every
         // time, not once: a run whose job another runner took meanwhile
         // (its lease ran out) stops before it publishes.
+        // One that gets there too late for its first claim (the computer
+        // slept meanwhile) leaves the post to the user, as one that starts
+        // too late does.
         let claim_due = || -> Result<bool, JobFailure> {
-            match due {
-                Some(due) if bardo_domain::now() >= due => self.claim(publication_id, job),
-                _ => Ok(true),
+            if due.is_none() {
+                return Ok(true);
             }
+            let stored = self
+                .publications
+                .publication(publication_id)
+                .map_err(unexpected)?;
+            let Some((due, claimed)) = stored
+                .as_ref()
+                .filter(|stored| stored.upload().is_some_and(|upload| upload.job == job))
+                .and_then(|stored| Some((stored.due()?, stored.upload()?.claimed_at)))
+            else {
+                return Ok(false);
+            };
+            let now = bardo_domain::now();
+            if now < due {
+                return Ok(true);
+            }
+            if claimed.is_none() && due_step(due, None, now, self.opened_at) == DueStep::Missed {
+                return Err(self.miss(publication_id, job, network));
+            }
+            self.claim(publication_id, job)
         };
         let uploader = self
             .uploaders
@@ -2443,6 +2470,30 @@ impl Bardo {
             ),
             _ => self.text_with(Text::UploadOverLimitSoonHint, &[("when", &when)]),
         }
+    }
+
+    /// What a queued job waits for, when it waits for a time: an upload
+    /// over its network's limit says which, and when a place frees, which
+    /// is not when it looks for one again.
+    pub fn job_wait_text(&self, job: &Job) -> Option<String> {
+        let at = job.run_at()?;
+        let held = held(job).and_then(|held| {
+            let payload: UploadPayload = serde_json::from_str(job.payload()).ok()?;
+            Some((held, payload.network.parse::<Network>().ok()?))
+        });
+        Some(match held {
+            Some((held, network)) => self.upload_over_limit_text(
+                network,
+                from_millis(held.until),
+                held.frees,
+                held.used,
+                held.total,
+            ),
+            None => self.text_with(
+                Text::JobWaitsUntil,
+                &[("when", &self.publish_time_text(at))],
+            ),
+        })
     }
 
     /// Why the review refuses another TikTok draft now, and when it may go.

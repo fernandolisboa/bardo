@@ -283,7 +283,7 @@ class Player:
         self.cassettes = self.home / "cassettes"
         self.env = dict(os.environ, HOME=str(self.home), XDG_DATA_HOME=str(self.home / "data"), XDG_CONFIG_HOME=str(self.home / "config"),
                         BARDO_FFMPEG_DIR=str(options.ffmpeg), BARDO_QA_RUN="1", BARDO_QA_CASSETTES=str(self.cassettes), BARDO_QA_SECRETS=str(self.home / "secrets.json"))
-        self.bardo = self.tree = self.window = None
+        self.bardo = self.agent = self.tree = self.window = None
         self.put_away = False
         self.shots = options.shots / run["name"]
         self.cannot = []
@@ -294,6 +294,9 @@ class Player:
         done = subprocess.run([self.program / "bardo-e2e", *map(self.fill, arguments)], env=self.env, cwd=REPOSITORY, capture_output=True, text=True)
         if done.returncode:
             raise Stop(f"bardo-e2e {' '.join(arguments)} failed: {done.stderr.strip()[-800:]}")
+        if arguments[0] == "agent" and arguments[1] != "off" and (self.agent is None or self.agent.poll() is not None):
+            # Windows' Task Scheduler starts it; here nothing does. It ends by itself once it is off.
+            self.agent = subprocess.Popen([self.program / "bardo", "--agent"], env=self.env, cwd=self.home, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
         return done.stdout
 
     def set(self):
@@ -809,6 +812,20 @@ class Player:
                 raise Stop(f"something happened: {min(other)} was not as it was")
 
     def play(self):
+        # A journey may take the computer to another zone: the next file starts in this one.
+        zone = Path("/etc/localtime")
+        zone = zone, os.readlink(zone) if zone.is_symlink() else None
+        try:
+            return self._play()
+        finally:
+            if self.agent:
+                self.agent.kill()
+                self.agent.wait()
+            if zone[1] and os.readlink(zone[0]) != zone[1]:
+                zone[0].unlink()
+                zone[0].symlink_to(zone[1])
+
+    def _play(self):
         bad = []
         self.set()
         for journey in self.run["journeys"]:

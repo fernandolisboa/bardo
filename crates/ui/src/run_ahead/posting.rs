@@ -179,13 +179,21 @@ impl RunAheadPanel {
             .or((!open.posting_accepted).then_some(Text::RunAheadPostingNotAccepted))
     }
 
+    /// The accounts ticked whose settings can be read: the settings keep
+    /// the last time that could, which is not the one on screen.
+    fn posts_read(&self, open: &OpenForm, cx: &App) -> Vec<Network> {
+        let wrong = |network: &Network| self.posting_problem(open, *network, cx).is_some();
+        let ticked = open.post_to.iter().copied();
+        ticked.filter(|network| !wrong(network)).collect()
+    }
+
     /// What gets posted, in one line for beside *Start*.
     pub(super) fn posting_summary(&self, open: &OpenForm, cx: &App) -> Option<SharedString> {
         (open.choices.last == Stage::Publish && !open.post_to.is_empty()).then(|| {
             let settings = &open.choices.posting;
             SharedString::from(self.bardo.read(cx).posting_summary(
                 &open.form,
-                &open.post_to,
+                &self.posts_read(open, cx),
                 settings,
             ))
         })
@@ -471,11 +479,9 @@ impl RunAheadPanel {
         if open.choices.last != Stage::Publish || open.post_to.is_empty() {
             return None;
         }
-        // What cannot be read cannot be accepted.
-        let wrong = open
-            .post_to
-            .iter()
-            .any(|network| self.posting_problem(open, *network, cx).is_some());
+        // What cannot be read cannot be accepted, nor told.
+        let read = self.posts_read(open, cx);
+        let wrong = read.len() < open.post_to.len();
         let accept = cx.listener(|this, on: &bool, _, cx| {
             if let Some(Dialog::Form(open)) = this.dialog.as_mut() {
                 open.posting_accepted = *on;
@@ -484,7 +490,7 @@ impl RunAheadPanel {
             }
         });
         let bardo = self.bardo.read(cx);
-        let lines = bardo.posting_statement(&open.form, &open.post_to, &open.choices.posting);
+        let lines = bardo.posting_statement(&open.form, &read, &open.choices.posting);
         Some(
             v_flex()
                 .gap_2()

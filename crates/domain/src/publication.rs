@@ -1047,8 +1047,10 @@ pub trait PublicationRepository: Send + Sync {
 
     /// Claims a scheduled upload for the run of its job at `now`, in one
     /// step, so no two runs publish it: only the row of the same
-    /// publication and upload job, still to publish, due by `now` and not
-    /// claimed yet, takes the claim. Returns whether this call took it.
+    /// publication and upload job, still to publish and due by `now`, for
+    /// the runner that holds its job, which takes back a lease of its own
+    /// that ran out and nobody took. A run that claims again keeps the first
+    /// claim's time. Returns whether the claim is this run's.
     fn claim_upload(
         &self,
         publication: &Publication,

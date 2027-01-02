@@ -250,6 +250,29 @@ as versões anteriores estão só no `CHANGELOG.md`.
   câmera parada, e aprender um estilo de um vídeo assim também falhava.
 - **O vídeo de origem para quando você sai dele** (#1036): ele seguia
   tocando, com som, depois que você abria outro lugar.
+- **Onde estão os posts de um lote acompanha o que acontece** (#1054): com
+  os vídeos feitos na tela, um post cancelado em Tarefas continuava ali
+  como agendado, e um a caminho nunca dizia que chegou, até você sair do
+  lugar e voltar. Agora cada um muda na hora, e a linha que conta todos
+  também.
+- **Quando um rascunho na fila sai é igual em todo lugar** (#1054): um
+  rascunho do TikTok além dos cinco do dia dizia em Tarefas que esperava
+  por uma hora a partir de agora, que é só quando o Bardo procura vaga de
+  novo. Agora diz qual limite ele espera e quando abre uma vaga, como em
+  Publicar.
+- **Horários que passam pela mudança do relógio** (#1054): a revisão de
+  vários posts mostrava a distância de hoje até o UTC em dias depois da
+  mudança do relógio. Agora ela diz só o fuso.
+- **Um horário errado não é prometido** (#1054): com uma data que não dá
+  para ler, o formulário de adiantar ainda dizia que o post sairia na
+  última data certa. Essa conta agora sai de **O que vai ser postado**
+  até a data ficar certa.
+- **Um Reel ou post a caminho sobrevive à suspensão do computador**
+  (#1054): quando o computador suspendia enquanto o Instagram ou o X ainda
+  processava o vídeo, o Bardo voltava, desistia do post e o deixava sem
+  publicar. Agora ele continua e publica, ainda uma vez só. Se volta mais
+  de 15 minutos depois do horário agendado, deixa o post para você decidir,
+  como já diz que faz.
 
 ### Legendas
 

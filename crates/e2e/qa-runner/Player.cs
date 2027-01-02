@@ -300,18 +300,16 @@ sealed class Player(Run run, Stage stage, string evidenceTo, string harnessTo)
         bool Clear() => spot.Y >= top && spot.Y < bottom;
         // The title bar never rolls, and a menu closes when it is left. What
         // rolled out of sight under the bar stands across its edges.
-        var bar = new Rectangle(0, 0, inside.Width, (int)Math.Ceiling(32 * drawn));
+        // No check box belongs to it, and one scrolled there may fit whole.
+        var bar = new Rectangle(0, 0, inside.Width, (int)Math.Ceiling(32 * scale));
         // A list that hangs from the title bar closes with a wheel beside it, and
         // has its buttons under what rolls in it.
         var pane = spot.Y < 50 * drawn ? null : Seen().All().FirstOrDefault(other =>
             other.Type == "Pane" && other.Y >= 30 * drawn && other.Y < 50 * drawn && spot.X >= other.Box.Left && spot.X < other.Box.Right);
         var hangs = pane is not null && spot.Y < Math.Min(top, pane.Box.Bottom);
-        var under = pane is not null && pane.Box.Width < inside.Width / 2 && node.Type != "Button" && spot.Y >= pane.Box.Bottom - (int)(95 * drawn);
-        if (under) (top, bottom) = ((int)(50 * drawn), pane!.Box.Bottom - (int)(95 * drawn));
-        else if (Clear() || hangs || node.Type == "MenuItem" || bar.Contains(node.Box)) return Inside();
-        // Tried before, and no wheel moved it from there: a player's buttons.
-        if (pinned.TryGetValue($"{target}", out var pin) && pin == spot) return Inside();
-        var first = spot;
+        var under = pane is not null && pane.Box.Width < inside.Width / 2 && node.Type != "Button" && spot.Y >= pane.Box.Bottom - (int)(95 * scale);
+        if (under) (top, bottom) = ((int)(50 * scale), pane!.Box.Bottom - (int)(95 * scale));
+        else if (Clear() || hangs || node.Type == "MenuItem" || (node.Type != "CheckBox" && bar.Contains(node.Box))) return Inside();
         // Lower down and at the window's right edge next: a box that rolls by
         // itself keeps the wheel over it, and the page around it goes on beyond.
         // Never for a small one in sight: it may be in a list that closes when
