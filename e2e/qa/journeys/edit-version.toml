@@ -238,19 +238,11 @@ harness = ["wait", "1"]
 evidence = [{ check = "Q752.06" }]
 
 [[journey.step]]
-do = "Play it"
+do = "Play it, for 3 s"
 press = "space"
-until = [{ shows = { name = "Pause", role = "button" } }]
-
-[[journey.step]]
-do = "Let it play for 3 s"
-harness = ["wait", "3"]
-evidence = [{ check = "Q752.06", video = true, since = 1 }]
-
-[[journey.step]]
-do = "Pause it"
-press = "space"
-until = [{ shows = { name = "Play", role = "button" } }]
+again = 3
+only_the_picture = "it played on, and stands paused"
+evidence = [{ check = "Q752.06", video = true }]
 
 [[journey.step]]
 do = "Review it"

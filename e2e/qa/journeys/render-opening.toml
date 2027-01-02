@@ -226,11 +226,6 @@ within = 30
 until = [{ shows = { name = "Review & render", role = "button" } }]
 
 [[journey.step]]
-do = "Select nothing"
-only_the_picture = "nothing is selected"
-press = "escape"
-
-[[journey.step]]
 do = "Pick “Boxed”"
 click = { name = "Boxed", role = "radiobutton" }
 until = [
@@ -291,11 +286,6 @@ within = 30
 until = [{ shows = { name = "Review & render", role = "button" } }]
 
 [[journey.step]]
-do = "Select nothing"
-only_the_picture = "nothing is selected"
-press = "escape"
-
-[[journey.step]]
 do = "Pick “Punch”"
 click = { name = "Punch", role = "radiobutton" }
 until = [
@@ -354,11 +344,6 @@ do = "Open the edit"
 click = { name = "Open the edit", role = "button" }
 within = 30
 until = [{ shows = { name = "Review & render", role = "button" } }]
-
-[[journey.step]]
-do = "Select nothing"
-only_the_picture = "nothing is selected"
-press = "escape"
 
 [[journey.step]]
 do = "Pick “Aged”"

@@ -283,6 +283,13 @@ sealed class Player(Run run, Stage stage, string evidenceTo, string harnessTo)
     /// makes each try slow, and there are six of them.
     readonly Dictionary<string, Point> pinned = [];
 
+    /// What a file holds, also one that another program is writing.
+    static string Shared(string file)
+    {
+        using var open = new FileStream(file, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
+        return new StreamReader(open).ReadToEnd();
+    }
+
     /// Where `target` is on the window, rolled into view when it may not be:
     /// the tree says that what is scrolled out of sight is on screen, and
     /// where, under a header or a bar at the foot as much as past the window's
@@ -313,7 +320,7 @@ sealed class Player(Run run, Stage stage, string evidenceTo, string harnessTo)
         bool Covered() => edge is { } end && spot.Y >= end + (int)(12 * drawn);
         // The title bar never rolls, and a menu closes when it is left. What
         // rolled out of sight under the bar stands across its edges.
-        // No check box belongs to it, and one scrolled there may fit whole.
+        // No check box and no field belongs to it, and one scrolled there may fit whole.
         var bar = new Rectangle(0, 0, inside.Width, (int)Math.Ceiling(32 * drawn));
         // A list that hangs from the title bar closes with a wheel beside it, and
         // has its buttons under what rolls in it.
@@ -322,7 +329,7 @@ sealed class Player(Run run, Stage stage, string evidenceTo, string harnessTo)
         var hangs = pane is not null && spot.Y < Math.Min(top, pane.Box.Bottom);
         var under = pane is not null && pane.Box.Width < inside.Width / 2 && node.Type != "Button" && spot.Y >= pane.Box.Bottom - (int)(95 * drawn);
         if (under) (top, bottom) = ((int)(50 * drawn), pane!.Box.Bottom - (int)(95 * drawn));
-        else if (Clear() || hangs || node.Type == "MenuItem" || (node.Type != "CheckBox" && bar.Contains(node.Box))) return Inside();
+        else if (Clear() || hangs || node.Type == "MenuItem" || (node.Type is not ("CheckBox" or "Edit") && bar.Contains(node.Box))) return Inside();
         // Tried before, and no wheel moved it from there: a player's buttons.
         if (!Covered() && pinned.TryGetValue($"{target}", out var pin) && pin == spot) return Inside();
         var first = spot;
@@ -423,7 +430,7 @@ sealed class Player(Run run, Stage stage, string evidenceTo, string harnessTo)
             {
                 var files = stage.Files(path);
                 if (files.Count == 0) return (false, $"no file {path}");
-                return (condition.Holds is null || files.Any(file => Told(File.ReadAllText(file))), $"{path} does not hold “{condition.Holds}”");
+                return (condition.Holds is null || files.Any(file => Told(Shared(file))), $"{path} does not hold “{condition.Holds}”");
             }
             catch (Exception error) when (error is IOException or UnauthorizedAccessException) { return (false, error.Message); }
         }
@@ -678,7 +685,19 @@ sealed class Player(Run run, Stage stage, string evidenceTo, string harnessTo)
             return OnScreen(spot);
         }
         Point Off(Point at) => step.Away is { } away ? new(at.X + (int)(away[0] * scale), at.Y + (int)(away[1] * scale)) : at;
-        if (step.Click is { } click) Hand.Click(Off(At(click)));
+        // While it plays, one look at the tree takes seconds: none in between.
+        void Once(Action act)
+        {
+            act();
+            if (step.Again is not { } again) return;
+            Thread.Sleep(TimeSpan.FromSeconds(again));
+            act();
+        }
+        if (step.Click is { } click)
+        {
+            var at = Off(At(click));
+            Once(() => Hand.Click(at));
+        }
         else if (step.DoubleClick is { } twice) Hand.Click(At(twice), times: 2);
         else if (step.RightClick is { } right) Hand.Click(At(right), right: true);
         else if (step.ShiftClick is { } shifted) Hand.ShiftClick(At(shifted));
@@ -694,7 +713,7 @@ sealed class Player(Run run, Stage stage, string evidenceTo, string harnessTo)
             Hand.Drag(from, drag.To is { } to ? At(to) : new(from.X + (int)(drag.By![0] * scale), from.Y + (int)(drag.By[1] * scale)), drag.Holding, drag.Rest ?? 0);
         }
         else if (step.Wheel is { } wheel) Hand.Wheel(At(wheel.Over), wheel.Notches);
-        else if (step.Press is { } keys) Keys.Press(keys);
+        else if (step.Press is { } keys) Once(() => Keys.Press(keys));
         else if (step.Text is { } text) Hand.Type(stage.Fill(text));
         else if (step.Places is { } places) places.ForEach(Keys.PressPlace);
         else if (step.Fill is { } fill)
@@ -780,8 +799,13 @@ sealed class Player(Run run, Stage stage, string evidenceTo, string harnessTo)
         }
         Keys.Press("enter");
         // A folder typed whole may only be gone into: the next Enter takes
-        // the folder the window is in.
-        if (Directory.Exists(path) && !Gone(within: 2_000)) Keys.Press("enter");
+        // the folder the window is in. Or the list of names closed on one.
+        for (var tries = 0; tries < 3 && Directory.Exists(path) && !Gone(within: 2_000); tries++)
+        {
+            // Its own name, in the field again, would only be gone into.
+            if (tries == 1) { Keys.Press("ctrl+a"); Keys.Press("backspace"); }
+            Keys.Press("enter");
+        }
         Window(open: false);
     }
 

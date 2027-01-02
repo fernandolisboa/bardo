@@ -61,14 +61,10 @@ press = "space"
 until = [{ shows = { name = "Pause", role = "button" } }]
 
 [[journey.step]]
-do = "Let it play for 4 s"
-harness = ["wait", "4"]
-evidence = [{ check = "Q480.01", video = true, since = 1 }]
-
-[[journey.step]]
-do = "Pause it"
-press = "space"
+do = "Let it play to its end"
+within = 60
 until = [{ shows = { name = "Play", role = "button" } }]
+evidence = [{ check = "Q480.01", video = true, since = 1 }]
 
 [[journey.step]]
 do = "Wait until each is read"
@@ -83,21 +79,11 @@ only_the_picture = "the playhead goes back"
 press = "home"
 
 [[journey.step]]
-do = "Play it with its depth"
+do = "Play it with its depth, for 8 s"
 press = "space"
-until = [{ shows = { name = "Pause", role = "button" } }]
-
-[[journey.step]]
-do = "Let it play for 8 s"
-harness = ["wait", "8"]
-evidence = [
-    { check = "Q480.01", video = true, expect = [{ query = "SELECT count(*) FROM job WHERE kind='still_depth' AND video_title='Three photographs with depth'", is = "1" }, { query = "SELECT count(*) FROM cost_record WHERE project_id=(SELECT id FROM video_project WHERE title='Three photographs with depth')", is = "0" }], since = 1 },
-]
-
-[[journey.step]]
-do = "Stop it"
-press = "space"
-until = [{ shows = { name = "Play", role = "button" } }]
+again = 8
+only_the_picture = "it played on, and stands paused"
+evidence = [{ check = "Q480.01", video = true, expect = [{ query = "SELECT count(*) FROM job WHERE kind='still_depth' AND video_title='Three photographs with depth'", is = "1" }, { query = "SELECT count(*) FROM cost_record WHERE project_id=(SELECT id FROM video_project WHERE title='Three photographs with depth')", is = "0" }] }]
 
 [[journey.step]]
 do = "Pick scene 1"

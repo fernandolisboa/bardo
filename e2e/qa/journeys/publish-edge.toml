@@ -38,13 +38,14 @@ until = [
 ]
 
 [[journey.step]]
+# Not in the last pixels: on Windows they are the edge that resizes.
 do = "See the button the bottom cuts"
 only_the_picture = "hovering changes nothing but the view"
-hover = { role = "window", at = [0.943, 0.996] }
+hover = { role = "window", at = [0.943, 0.989] }
 evidence = [{ check = "Q886.02" }]
 
 [[journey.step]]
 do = "Press what shows of it"
-click = { role = "window", at = [0.943, 0.996] }
+click = { role = "window", at = [0.943, 0.989] }
 until = [{ shows = { name = "2 dismissed", role = "button" } }]
 evidence = [{ check = "Q886.02" }]

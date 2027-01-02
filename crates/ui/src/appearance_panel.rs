@@ -16,7 +16,8 @@ use gpui_kit::component::select::{SelectEvent, SelectState};
 use gpui_kit::component::{Icon, IconName, IndexPath, h_flex, v_flex};
 use gpui_kit::prelude::*;
 use gpui_kit::{
-    AnyElement, ClickEvent, Context, Entity, EventEmitter, SharedString, Subscription, Window, div,
+    AnyElement, App, Bounds, ClickEvent, Context, DispatchPhase, Entity, EventEmitter,
+    HitboxBehavior, MouseDownEvent, Point, SharedString, Subscription, Window, canvas, div,
 };
 
 use crate::appearance::{self, look};
@@ -295,7 +296,7 @@ impl AppearanceButton {
         );
         let all = tr(bardo, Text::AppearancePanelAll);
         let theme_label = tr(bardo, Text::AppearanceTheme);
-        v_flex()
+        let panel = v_flex()
             .key_context(kit::IN_POPOVER)
             .w(kit::scaled(WIDTH))
             .gap_3()
@@ -331,9 +332,43 @@ impl AppearanceButton {
                             cx.emit(OpenAppearanceSettings);
                         },
                     ))),
-            )
+            );
+        // The popover's own padding, here so that the edge is the panel's.
+        div()
+            .debug_selector(|| "appearance-panel".into())
+            .relative()
+            .p_3()
+            .child(panel)
+            .child(pressed_outside(cx.listener(|this, _: &(), window, cx| {
+                this.set_open(false, window, cx);
+            })))
             .into_any_element()
     }
+}
+
+/// Runs `leave` at a press outside the panel it fills. The list of themes
+/// reaches past the panel's edge: a press there is a choice, and the
+/// popover's own way to close would take the list away before it is made.
+fn pressed_outside(leave: impl Fn(&(), &mut Window, &mut App) + 'static) -> impl IntoElement {
+    canvas(
+        |panel, window, _| {
+            let all = Bounds::new(Point::default(), window.viewport_size());
+            (panel, window.insert_hitbox(all, HitboxBehavior::Normal))
+        },
+        move |_, (panel, all), window, _| {
+            window.on_mouse_event(move |press: &MouseDownEvent, phase, window, cx| {
+                if phase == DispatchPhase::Capture
+                    && !panel.contains(&press.position)
+                    // Nothing in the way: an open list is.
+                    && all.is_hovered_at(press.position, window)
+                {
+                    leave(&(), window, cx);
+                }
+            });
+        },
+    )
+    .absolute()
+    .inset_0()
 }
 
 impl Render for AppearanceButton {
@@ -346,6 +381,8 @@ impl Render for AppearanceButton {
         let on_change = cx.entity().downgrade();
         let popover = Popover::new("appearance-panel")
             .open(self.open)
+            .overlay_closable(false)
+            .p_0()
             .on_open_change(move |open, window, cx| {
                 let open = *open;
                 let _ = on_change.update(cx, |this, cx| this.set_open(open, window, cx));
@@ -362,5 +399,66 @@ impl Render for AppearanceButton {
                 .child(popover)
                 .when(!self.open, |boxed| boxed.tooltip(kit::tip(name))),
         )
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use bardo_app::bardo_domain::UiStyle;
+    use gpui_kit::{Modifiers, TestAppContext, px, size};
+
+    use super::*;
+    use crate::headless;
+
+    /// Under a theme with its own accent the panel is short, and the list
+    /// of themes ends below it.
+    #[gpui_kit::test]
+    fn a_theme_listed_past_the_panels_edge_is_picked(cx: &mut TestAppContext) {
+        let bardo = headless::bardo();
+        cx.update(|cx| {
+            gpui_kit::init(cx);
+            appearance::init(UiStyle::Bancada, appearance::Choices::of(&bardo), cx);
+        });
+        let bardo = cx.new(|_| bardo);
+        let (button, cx) = {
+            let bardo = bardo.clone();
+            cx.add_window_view(|window, cx| AppearanceButton::new(bardo, window, cx))
+        };
+        cx.simulate_resize(size(px(1260.), px(780.)));
+        let mode = button.update_in(cx, |button, window, cx| {
+            let mode = AppearanceButton::mode_showing(&button.bardo, window, cx);
+            let themes: Vec<UiTheme> = UiTheme::of_mode(mode).collect();
+            let [.., before, last] = themes[..] else {
+                panic!("two themes at least");
+            };
+            appearance_choices::set_theme_of_mode(&button.bardo, before, window, cx).unwrap();
+            button.open_panel(window, cx);
+            (mode, last)
+        });
+        cx.run_until_parked();
+        cx.update(|window, cx| {
+            window.refresh();
+            window.draw(cx).clear(cx);
+        });
+        button.update_in(cx, |button, window, cx| {
+            button
+                .themes
+                .update(cx, |themes, cx| themes.focus(window, cx));
+        });
+        cx.simulate_keystrokes("down");
+        cx.run_until_parked();
+
+        let panel = cx.debug_bounds("appearance-panel").expect("the panel");
+        let past = gpui_kit::point(panel.center().x, panel.bottom() + px(8.));
+        cx.simulate_click(past, Modifiers::none());
+        cx.run_until_parked();
+        let (mode, last) = mode;
+        let chosen = bardo.read_with(cx, |bardo, _| bardo.ui_theme().of_mode(mode));
+        assert_eq!(chosen, last);
+        assert!(button.read_with(cx, |button, _| button.is_open()));
+
+        cx.simulate_click(past, Modifiers::none());
+        cx.run_until_parked();
+        assert!(!button.read_with(cx, |button, _| button.is_open()));
     }
 }

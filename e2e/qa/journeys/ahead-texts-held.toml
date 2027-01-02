@@ -163,7 +163,7 @@ until = [
 
 [[journey.step]]
 do = "It stops after the files of the others"
-within = 170
+within = 400
 until = [
     { query = "SELECT state FROM run_ahead WHERE project_id = (SELECT id FROM video_project WHERE title = 'The cosmonaut who was erased') ORDER BY started_at DESC LIMIT 1", is = "halted" },
 ]

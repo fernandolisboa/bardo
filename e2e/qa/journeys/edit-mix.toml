@@ -41,22 +41,15 @@ until = [
 ]
 
 [[journey.step]]
+do = "Pick the narration's track"
+click = { name = "Narration", role = "radiobutton" }
+until = [{ shows = { name = "Level: less", role = "button" } }]
+
+[[journey.step]]
 do = "Play it"
 press = "space"
 until = [{ shows = { name = "Pause", role = "button" } }]
-
-[[journey.step]]
-do = "Let it play for 2.5 s"
-harness = ["wait", "2.5"]
-evidence = [{ check = "S4.03", video = true, expect = [{ shows = { name = "Pause", role = "button" } }], since = 1 }]
-
-[[journey.step]]
-do = "Pick the narration's track"
-click = { name = "Narration", role = "radiobutton" }
-until = [
-    { shows = { name = "Level: less", role = "button" } },
-    { shows = { name = "Pause", role = "button" } },
-]
+evidence = [{ check = "S4.03", video = true, expect = [{ shows = { name = "Pause", role = "button" } }] }]
 
 [[journey.step]]
 do = "Lower it"
@@ -88,8 +81,8 @@ evidence = [
 ]
 
 [[journey.step]]
-do = "Pause it"
-press = "space"
+do = "Let it play to its end"
+within = 60
 until = [{ shows = { name = "Play", role = "button" } }]
 
 [[journey.step]]
@@ -501,19 +494,11 @@ only_the_picture = "the playhead goes there"
 click = { name = "Narration", role = "listitem", nth = 2, at = [0.05, 0.5] }
 
 [[journey.step]]
-do = "Play from the middle of the fade"
+do = "Play from the middle of the fade, for 2.5 s"
 press = "space"
-until = [{ shows = { name = "Pause", role = "button" } }]
-
-[[journey.step]]
-do = "Let it play for 2.5 s"
-harness = ["wait", "2.5"]
-evidence = [{ check = "S8.10", video = true, since = 1 }]
-
-[[journey.step]]
-do = "Pause it"
-press = "space"
-until = [{ shows = { name = "Play", role = "button" } }]
+again = 2.5
+only_the_picture = "it played on, and stands paused"
+evidence = [{ check = "S8.10", video = true }]
 
 [[journey.step]]
 do = "Hear the narration alone"

@@ -53,8 +53,8 @@ until = [{ shows = { starts = "Make bridge", pt = "Criar", role = "button", abov
 
 [[journey.step]]
 do = "Pick the plan's model"
-click = { name = "Kling 3.0 Standard", role = "radiobutton", nth = 2, above = { name = "Split (S)", role = "button" } }
-until = [{ chosen = { name = "Kling 3.0 Standard", role = "radiobutton", nth = 2, above = { name = "Split (S)", role = "button" } } }]
+click = { name = "Kling 3.0 Standard · Higgsfield plan", role = "radiobutton", above = { name = "Split (S)", role = "button" } }
+until = [{ chosen = { name = "Kling 3.0 Standard · Higgsfield plan", role = "radiobutton", above = { name = "Split (S)", role = "button" } } }]
 
 [[journey.step]]
 do = "Make the bridge"

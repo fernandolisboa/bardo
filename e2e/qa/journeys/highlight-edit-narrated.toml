@@ -142,19 +142,11 @@ until = [
 ]
 
 [[journey.step]]
-do = "Play the opening and the start of the stretch"
+do = "Play the opening and the start of the stretch, for 7 s"
 press = "space"
-until = [{ shows = { name = "Pause", role = "button" } }]
-
-[[journey.step]]
-do = "Let it play for 7 s"
-harness = ["wait", "7"]
-evidence = [{ check = "Q715.03", video = true, since = 1 }]
-
-[[journey.step]]
-do = "Pause it"
-press = "space"
-until = [{ shows = { name = "Play", role = "button" } }]
+again = 7
+only_the_picture = "it played on, and stands paused"
+evidence = [{ check = "Q715.03", video = true }]
 
 [[journey.step]]
 do = "Wait a second"
@@ -250,19 +242,11 @@ until = [
 ]
 
 [[journey.step]]
-do = "Play the opening over the blur"
+do = "Play the opening over the blur, for 3 s"
 press = "space"
-until = [{ shows = { name = "Pause", role = "button" } }]
-
-[[journey.step]]
-do = "Let it play for 3 s"
-harness = ["wait", "3"]
-evidence = [{ check = "Q715.03", video = true, since = 1 }]
-
-[[journey.step]]
-do = "Pause it"
-press = "space"
-until = [{ shows = { name = "Play", role = "button" } }]
+again = 3
+only_the_picture = "it played on, and stands paused"
+evidence = [{ check = "Q715.03", video = true }]
 
 [[journey.step]]
 do = "Back to the video"
@@ -701,19 +685,11 @@ until = [
 ]
 
 [[journey.step]]
-do = "Play the opening: the old words"
+do = "Play the opening: the old words, for 3 s"
 press = "space"
-until = [{ shows = { name = "Pause", role = "button" } }]
-
-[[journey.step]]
-do = "Let it play for 3 s"
-harness = ["wait", "3"]
-evidence = [{ check = "Q715.04", video = true, since = 1 }]
-
-[[journey.step]]
-do = "Pause it"
-press = "space"
-until = [{ shows = { name = "Play", role = "button" } }]
+again = 3
+only_the_picture = "it played on, and stands paused"
+evidence = [{ check = "Q715.04", video = true }]
 
 [[journey.step]]
 do = "Back to the video"
@@ -784,19 +760,11 @@ until = [
 ]
 
 [[journey.step]]
-do = "Play the opening: the new words"
+do = "Play the opening: the new words, for 3 s"
 press = "space"
-until = [{ shows = { name = "Pause", role = "button" } }]
-
-[[journey.step]]
-do = "Let it play for 3 s"
-harness = ["wait", "3"]
-evidence = [{ check = "Q715.04", video = true, since = 1 }]
-
-[[journey.step]]
-do = "Pause it"
-press = "space"
-until = [{ shows = { name = "Play", role = "button" } }]
+again = 3
+only_the_picture = "it played on, and stands paused"
+evidence = [{ check = "Q715.04", video = true }]
 
 [[journey.step]]
 do = "Back to the video"

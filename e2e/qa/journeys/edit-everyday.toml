@@ -63,22 +63,14 @@ evidence = [
 ]
 
 [[journey.step]]
-do = "Play it"
+do = "Play it, for 3 s"
 press = "space"
-until = [{ shows = { name = "Pause", role = "button" } }]
-
-[[journey.step]]
-do = "Let it play for 3 s"
-harness = ["wait", "3"]
+again = 3
+only_the_picture = "it played on, and stands paused"
 evidence = [
-    { check = "S8.35", video = true, expect = [{ shows = { name = "Pause", role = "button" } }], since = 1 },
-    { check = "S4.06", video = true, screen = true, since = 1 },
+    { check = "S8.35", video = true },
+    { check = "S4.06", video = true, screen = true },
 ]
-
-[[journey.step]]
-do = "Pause it"
-press = "space"
-until = [{ shows = { name = "Play", role = "button" } }]
 
 [[journey]]
 id = "everyday-undo"
@@ -326,11 +318,6 @@ until = [
 do = "Wait for its light copies"
 within = 90
 until = [{ hides = { starts = "Light copies ", pt = "Cópias leves ", role = "button" } }]
-
-[[journey.step]]
-do = "Select nothing"
-only_the_picture = "nothing is selected"
-press = "escape"
 
 [[journey.step]]
 do = "Play it"

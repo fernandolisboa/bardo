@@ -104,6 +104,11 @@ until = [
 evidence = [{ check = "S12.54", expect = [{ shows = { name = "Theme", role = "combobox" } }] }]
 
 [[journey.step]]
+do = "Pick Windows' own mode, so that Dark is a change"
+click = { name = "Windows", within = { name = "Mode", role = "group" }, role = "button" }
+until = [{ chosen = { name = "Windows", within = { name = "Mode", role = "group" }, role = "button" } }]
+
+[[journey.step]]
 do = "Pick Dark"
 click = { name = "Dark", within = { name = "Mode", role = "group" }, role = "button" }
 until = [{ chosen = { name = "Dark", within = { name = "Mode", role = "group" }, role = "button" } }]
@@ -262,19 +267,16 @@ until = [
 evidence = [{ check = "S12.58", expect = [{ shows = { name = "Play", role = "button" } }] }]
 
 [[journey.step]]
-do = "Play it"
-press = "space"
-until = [{ shows = { name = "Pause", role = "button" } }]
+do = "Go back to the start"
+only_the_picture = "the playhead goes back"
+press = "home"
 
 [[journey.step]]
-do = "Let it play for 1 s"
-harness = ["wait", "1"]
-evidence = [{ check = "S12.58", video = true, expect = [{ shows = { name = "Pause", role = "button" } }], since = 1 }]
-
-[[journey.step]]
-do = "Pause it"
+do = "Play it, for 1 s"
 press = "space"
-until = [{ shows = { name = "Play", role = "button" } }]
+again = 1
+only_the_picture = "it played on, and stands paused"
+evidence = [{ check = "S12.58", video = true }]
 
 [[journey.step]]
 do = "Step a frame with an arrow"

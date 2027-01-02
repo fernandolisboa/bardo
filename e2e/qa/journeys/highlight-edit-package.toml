@@ -240,19 +240,11 @@ until = [
 ]
 
 [[journey.step]]
-do = "Play it"
+do = "Play it, for 5 s"
 press = "space"
-until = [{ shows = { name = "Pause", role = "button" } }]
-
-[[journey.step]]
-do = "Let it play for 5 s"
-harness = ["wait", "5"]
-evidence = [{ check = "Q708.08", video = true, since = 1 }]
-
-[[journey.step]]
-do = "Pause it"
-press = "space"
-until = [{ shows = { name = "Play", role = "button" } }]
+again = 5
+only_the_picture = "it played on, and stands paused"
+evidence = [{ check = "Q708.08", video = true }]
 
 [[journey.step]]
 do = "List what the video's folder holds"

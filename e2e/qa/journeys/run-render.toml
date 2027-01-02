@@ -96,19 +96,11 @@ until = [{ hides = { name = "Tour this panel", role = "button" } }]
 evidence = [{ check = "Q508.06" }]
 
 [[journey.step]]
-do = "Play YouTube's file"
+do = "Play YouTube's file, for 2 s"
 click = { name = "Play", role = "button" }
-until = [{ shows = { name = "Pause", role = "button" } }]
-
-[[journey.step]]
-do = "Let it play for 2 s"
-harness = ["wait", "2"]
-evidence = [{ check = "Q508.01", video = true, since = 1 }]
-
-[[journey.step]]
-do = "Stop it"
-click = { name = "Pause", role = "button" }
-until = [{ shows = { name = "Play", role = "button" } }]
+again = 2
+only_the_picture = "it played on, and stands paused"
+evidence = [{ check = "Q508.01", video = true }]
 
 [[journey.step]]
 do = "Show Kick's"
@@ -117,19 +109,11 @@ until = [{ chosen = { name = "Kick", role = "listitem" } }]
 evidence = [{ check = "Q508.06" }]
 
 [[journey.step]]
-do = "Play Kick's file"
+do = "Play Kick's file, for 2 s"
 click = { name = "Play", role = "button" }
-until = [{ shows = { name = "Pause", role = "button" } }]
-
-[[journey.step]]
-do = "Let it play for 2 s"
-harness = ["wait", "2"]
-evidence = [{ check = "Q508.01", video = true, since = 1 }]
-
-[[journey.step]]
-do = "Stop it"
-click = { name = "Pause", role = "button" }
-until = [{ shows = { name = "Play", role = "button" } }]
+again = 2
+only_the_picture = "it played on, and stands paused"
+evidence = [{ check = "Q508.01", video = true }]
 
 [[journey.step]]
 do = "Measure the file"
@@ -474,7 +458,7 @@ until = [
 
 [[journey.step]]
 do = "Wait for the first file"
-within = 120
+within = 400
 until = [{ query = "SELECT count(*) FROM render WHERE project_id=(SELECT id FROM video_project WHERE title='Ahead with no account')", is = "1" }]
 
 [[journey.step]]

@@ -70,22 +70,14 @@ until = [
 ]
 
 [[journey.step]]
-do = "Play it from the start"
+do = "Play it from the start, for 12 s"
 press = "space"
-until = [{ shows = { name = "Pause", role = "button" } }]
-
-[[journey.step]]
-do = "Let it play for 12 s"
-harness = ["wait", "12"]
+again = 12
+only_the_picture = "it played on, and stands paused"
 evidence = [
-    { check = "Q709.02", video = true, since = 1 },
-    { check = "Q710.04", video = true, since = 1 },
+    { check = "Q709.02", video = true },
+    { check = "Q710.04", video = true },
 ]
-
-[[journey.step]]
-do = "Pause it"
-press = "space"
-until = [{ shows = { name = "Play", role = "button" } }]
 
 [[journey.step]]
 do = "Back to the video"
@@ -454,19 +446,11 @@ until = [
 ]
 
 [[journey.step]]
-do = "Play it"
+do = "Play it, for 3 s"
 press = "space"
-until = [{ shows = { name = "Pause", role = "button" } }]
-
-[[journey.step]]
-do = "Let it play for 3 s"
-harness = ["wait", "3"]
-evidence = [{ check = "Q710.04", video = true, since = 1 }]
-
-[[journey.step]]
-do = "Pause it"
-press = "space"
-until = [{ shows = { name = "Play", role = "button" } }]
+again = 3
+only_the_picture = "it played on, and stands paused"
+evidence = [{ check = "Q710.04", video = true }]
 
 [[journey.step]]
 do = "Back to the video"

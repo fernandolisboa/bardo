@@ -495,6 +495,9 @@ as versões anteriores estão só no `CHANGELOG.md`.
 
 ### Editor
 
+- **A janela de corte acompanha a mão até a borda da imagem** (#1095):
+  arrastada para fora da prévia em 9:16 num gesto rápido, ela parava antes
+  da borda. O mesmo valia para as duas janelas de um corte.
 - **O recado para uma ponte de IA fica guardado** (#1013): o que você
   digitava para o modelo se perdia ao abrir a ponte de outro corte ou fechar
   o editor. Agora ele espera no corte dele, também depois de outro vídeo,
@@ -1072,6 +1075,9 @@ as versões anteriores estão só no `CHANGELOG.md`.
 
 ### Aparência
 
+- **Todo tema do painel Aparência aceita o clique** (#1096): com Latão e os
+  temas Fósforo, a lista termina abaixo do painel, e um clique no último
+  tema fechava os dois sem escolher nada.
 - **Um aviso em que falta algo tem o botão que leva até lá** (#965): onde
   uma tela dizia "salve uma chave nas Configurações", agora ela diz o que
   falta e tem **Abrir Chaves e planos**, que abre a linha daquele provedor,

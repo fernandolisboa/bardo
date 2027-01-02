@@ -155,6 +155,9 @@ pub struct Step {
     /// How far from the middle of what is clicked or pointed at, right and down: for what
     /// has no place in the tree, as a link inside a text of the Guide.
     pub away: Option<[i32; 2]>,
+    /// The same click or key once more after so many seconds, with no look at
+    /// the screen between: what plays is paused where the journey says.
+    pub again: Option<f64>,
     pub drag: Option<Drag>,
     pub wheel: Option<Wheel>,
     /// `ctrl+k`, `enter`, `shift+tab`.
@@ -628,6 +631,13 @@ impl Step {
         }
         if self.away.is_some() && self.click.is_none() && self.hover.is_none() {
             found.push("`away` goes with a `click` or a `hover`".to_owned());
+        }
+        if self.again.is_some()
+            && ((self.click.is_none() && self.press.is_none()) || self.only_the_picture.is_none())
+        {
+            found.push(
+                "`again` goes with a `click` or a `press`, and with `only_the_picture`".to_owned(),
+            );
         }
         if let Some(drag) = &self.drag
             && drag.to.is_some() == drag.by.is_some()

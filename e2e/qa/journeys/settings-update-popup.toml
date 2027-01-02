@@ -54,8 +54,8 @@ until = [{ shows = { name = "Release page", role = "button" } }]
 
 [[journey.step]]
 do = "Make the window low"
-resize = [1260, 560]
-until = [{ window = "1260x560" }]
+resize = [1260, 600]
+until = [{ window = "1260x600" }]
 not_in = ["narrow"]
 
 [[journey.step]]

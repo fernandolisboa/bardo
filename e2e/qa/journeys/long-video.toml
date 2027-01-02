@@ -137,19 +137,11 @@ only_the_picture = "the playhead goes there"
 click = { name = "Scene 140", role = "listitem", at = [0.5, 0.5] }
 
 [[journey.step]]
-do = "Play from there"
+do = "Play from there, for 3 s"
 press = "space"
-until = [{ shows = { name = "Pause", role = "button" } }]
-
-[[journey.step]]
-do = "Let it play for 3 s"
-harness = ["wait", "3"]
-evidence = [{ check = "S8.46", video = true, since = 1 }]
-
-[[journey.step]]
-do = "Pause it"
-press = "space"
-until = [{ shows = { name = "Play", role = "button" } }]
+again = 3
+only_the_picture = "it played on, and stands paused"
+evidence = [{ check = "S8.46", video = true }]
 
 [[journey.step]]
 do = "Take the motion off every still"
@@ -162,19 +154,11 @@ only_the_picture = "no still moves"
 click = { name = "Use on every still", above = { name = "Show them", pt = "Ver quais", role = "button" }, role = "button" }
 
 [[journey.step]]
-do = "Play from there with no motion"
+do = "Play from there with no motion, for 3 s"
 press = "space"
-until = [{ shows = { name = "Pause", role = "button" } }]
-
-[[journey.step]]
-do = "Let it play for 3 s"
-harness = ["wait", "3"]
-evidence = [{ check = "S8.46", video = true, since = 1 }]
-
-[[journey.step]]
-do = "Pause it"
-press = "space"
-until = [{ shows = { name = "Play", role = "button" } }]
+again = 3
+only_the_picture = "it played on, and stands paused"
+evidence = [{ check = "S8.46", video = true }]
 
 [[journey]]
 id = "long-file"

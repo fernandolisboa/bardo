@@ -124,22 +124,14 @@ only_the_picture = "the playhead goes there"
 click = { name = "Narration", role = "listitem", nth = 1, at = [0.9, 0.5] }
 
 [[journey.step]]
-do = "Play it"
+do = "Play it, for 6 s"
 press = "space"
-until = [{ shows = { name = "Pause", role = "button" } }]
-
-[[journey.step]]
-do = "Let it play for 6 s"
-harness = ["wait", "6"]
+again = 6
+only_the_picture = "it played on, and stands paused"
 evidence = [
-    { check = "Q479.02", video = true, since = 1 },
-    { check = "Q752.01", video = true, since = 1 },
+    { check = "Q479.02", video = true },
+    { check = "Q752.01", video = true },
 ]
-
-[[journey.step]]
-do = "Pause it"
-press = "space"
-until = [{ shows = { name = "Play", role = "button" } }]
 
 [[journey.step]]
 do = "Undo it"
@@ -232,19 +224,11 @@ only_the_picture = "the playhead goes there"
 click = { name = "Narration", role = "listitem", at = [0.4, 0.5] }
 
 [[journey.step]]
-do = "Play over it"
+do = "Play over it, for 5 s"
 press = "space"
-until = [{ shows = { name = "Pause", role = "button" } }]
-
-[[journey.step]]
-do = "Let it play for 5 s"
-harness = ["wait", "5"]
-evidence = [{ check = "Q479.02", video = true, since = 1 }]
-
-[[journey.step]]
-do = "Pause it"
-press = "space"
-until = [{ shows = { name = "Play", role = "button" } }]
+again = 5
+only_the_picture = "it played on, and stands paused"
+evidence = [{ check = "Q479.02", video = true }]
 
 [[journey.step]]
 do = "Undo it"
@@ -866,19 +850,11 @@ only_the_picture = "the playhead goes to the start"
 press = "home"
 
 [[journey.step]]
-do = "Play it"
+do = "Play it, for 2.5 s"
 press = "space"
-until = [{ shows = { name = "Pause", role = "button" } }]
-
-[[journey.step]]
-do = "Let it play for 2.5 s"
-harness = ["wait", "2.5"]
-evidence = [{ check = "Q752.02", video = true, since = 2 }]
-
-[[journey.step]]
-do = "Pause it"
-press = "space"
-until = [{ shows = { name = "Play", role = "button" } }]
+again = 2.5
+only_the_picture = "it played on, and stands paused"
+evidence = [{ check = "Q752.02", video = true, since = 1 }]
 
 [[journey.step]]
 do = "Trim the end of the second half"
@@ -919,19 +895,11 @@ only_the_picture = "the playhead goes to the start"
 press = "home"
 
 [[journey.step]]
-do = "Play both halves where they are"
+do = "Play both halves where they are, for 10 s"
 press = "space"
-until = [{ shows = { name = "Pause", role = "button" } }]
-
-[[journey.step]]
-do = "Let it play for 10 s"
-harness = ["wait", "10"]
-evidence = [{ check = "Q752.02", video = true, since = 1 }]
-
-[[journey.step]]
-do = "Pause it"
-press = "space"
-until = [{ shows = { name = "Play", role = "button" } }]
+again = 10
+only_the_picture = "it played on, and stands paused"
+evidence = [{ check = "Q752.02", video = true }]
 
 [[journey.step]]
 do = "Undo the move"

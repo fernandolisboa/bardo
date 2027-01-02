@@ -183,19 +183,11 @@ until = [
 ]
 
 [[journey.step]]
-do = "Play what is left"
+do = "Play what is left, for 5 s"
 press = "space"
-until = [{ shows = { name = "Pause", role = "button" } }]
-
-[[journey.step]]
-do = "Let it play for 5 s"
-harness = ["wait", "5"]
-evidence = [{ check = "Q708.01", video = true, since = 1 }]
-
-[[journey.step]]
-do = "Pause it"
-press = "space"
-until = [{ shows = { name = "Play", role = "button" } }]
+again = 5
+only_the_picture = "it played on, and stands paused"
+evidence = [{ check = "Q708.01", video = true }]
 
 [[journey.step]]
 do = "Undo (1)"

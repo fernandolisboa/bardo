@@ -121,19 +121,11 @@ until = [
 ]
 
 [[journey.step]]
-do = "Play it with the translation alone"
+do = "Play it with the translation alone, for 4 s"
 press = "space"
-until = [{ shows = { name = "Pause", role = "button" } }]
-
-[[journey.step]]
-do = "Let it play for 4 s"
-harness = ["wait", "4"]
-evidence = [{ check = "Q718.01", video = true, since = 1 }]
-
-[[journey.step]]
-do = "Pause it"
-press = "space"
-until = [{ shows = { name = "Play", role = "button" } }]
+again = 4
+only_the_picture = "it played on, and stands paused"
+evidence = [{ check = "Q718.01", video = true }]
 
 [[journey.step]]
 do = "Back to the video"
@@ -178,19 +170,11 @@ until = [
 ]
 
 [[journey.step]]
-do = "Play it with both"
+do = "Play it with both, for 4 s"
 press = "space"
-until = [{ shows = { name = "Pause", role = "button" } }]
-
-[[journey.step]]
-do = "Let it play for 4 s"
-harness = ["wait", "4"]
-evidence = [{ check = "Q718.01", video = true, since = 1 }]
-
-[[journey.step]]
-do = "Pause it"
-press = "space"
-until = [{ shows = { name = "Play", role = "button" } }]
+again = 4
+only_the_picture = "it played on, and stands paused"
+evidence = [{ check = "Q718.01", video = true }]
 
 [[journey.step]]
 do = "Back to the video"

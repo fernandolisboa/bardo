@@ -161,6 +161,11 @@ fn a_step_that_would_prove_nothing_is_refused() {
             "press = \"escape\"\nnothing_happens = \"no\"\n",
             "says the whole of it",
         ),
+        (
+            "press = \"escape\"\n",
+            "press = \"escape\"\nagain = 2\n",
+            "`again` goes with",
+        ),
     ] {
         let found = wrong(from, to);
         assert!(found.contains(said), "{to}: {found}");

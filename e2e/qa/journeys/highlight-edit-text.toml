@@ -125,19 +125,11 @@ until = [
 ]
 
 [[journey.step]]
-do = "Play the line and then the start"
+do = "Play the line and then the start, for 11 s"
 press = "space"
-until = [{ shows = { name = "Pause", role = "button" } }]
-
-[[journey.step]]
-do = "Let it play for 11 s"
-harness = ["wait", "11"]
-evidence = [{ check = "Q713.03", video = true, since = 1 }]
-
-[[journey.step]]
-do = "Pause it"
-press = "space"
-until = [{ shows = { name = "Play", role = "button" } }]
+again = 11
+only_the_picture = "it played on, and stands paused"
+evidence = [{ check = "Q713.03", video = true }]
 
 [[journey.step]]
 do = "Turn off “Open on the strongest line”"

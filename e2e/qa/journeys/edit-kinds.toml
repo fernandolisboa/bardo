@@ -120,19 +120,11 @@ click = { name = "Scene 2", role = "listitem", at = [0.65, 0.5] }
 until = [{ chosen = { name = "Scene 2", role = "listitem" } }]
 
 [[journey.step]]
-do = "Play over the cut"
+do = "Play over the cut, for 2.8 s"
 press = "space"
-until = [{ shows = { name = "Pause", role = "button" } }]
-
-[[journey.step]]
-do = "Let it play for 2.8 s"
-harness = ["wait", "2.8"]
-evidence = [{ check = "S8.30", video = true, since = 1 }]
-
-[[journey.step]]
-do = "Stop"
-press = "space"
-until = [{ shows = { name = "Play", role = "button" } }]
+again = 2.8
+only_the_picture = "it played on, and stands paused"
+evidence = [{ check = "S8.30", video = true }]
 
 [[journey.step]]
 do = "Select “Scene 4”"
@@ -152,19 +144,11 @@ click = { name = "Scene 2", role = "listitem", at = [0.65, 0.5] }
 until = [{ chosen = { name = "Scene 2", role = "listitem" } }]
 
 [[journey.step]]
-do = "Play over the cut"
+do = "Play over the cut, for 2.8 s"
 press = "space"
-until = [{ shows = { name = "Pause", role = "button" } }]
-
-[[journey.step]]
-do = "Let it play for 2.8 s"
-harness = ["wait", "2.8"]
-evidence = [{ check = "S8.30", video = true, since = 1 }]
-
-[[journey.step]]
-do = "Stop"
-press = "space"
-until = [{ shows = { name = "Play", role = "button" } }]
+again = 2.8
+only_the_picture = "it played on, and stands paused"
+evidence = [{ check = "S8.30", video = true }]
 
 [[journey.step]]
 do = "Select “Scene 4”"
@@ -184,19 +168,11 @@ click = { name = "Scene 2", role = "listitem", at = [0.65, 0.5] }
 until = [{ chosen = { name = "Scene 2", role = "listitem" } }]
 
 [[journey.step]]
-do = "Play over the cut"
+do = "Play over the cut, for 2.8 s"
 press = "space"
-until = [{ shows = { name = "Pause", role = "button" } }]
-
-[[journey.step]]
-do = "Let it play for 2.8 s"
-harness = ["wait", "2.8"]
-evidence = [{ check = "S8.30", video = true, since = 1 }]
-
-[[journey.step]]
-do = "Stop"
-press = "space"
-until = [{ shows = { name = "Play", role = "button" } }]
+again = 2.8
+only_the_picture = "it played on, and stands paused"
+evidence = [{ check = "S8.30", video = true }]
 
 [[journey.step]]
 do = "Select “Scene 4”"
@@ -216,19 +192,11 @@ click = { name = "Scene 2", role = "listitem", at = [0.65, 0.5] }
 until = [{ chosen = { name = "Scene 2", role = "listitem" } }]
 
 [[journey.step]]
-do = "Play over the cut"
+do = "Play over the cut, for 2.8 s"
 press = "space"
-until = [{ shows = { name = "Pause", role = "button" } }]
-
-[[journey.step]]
-do = "Let it play for 2.8 s"
-harness = ["wait", "2.8"]
-evidence = [{ check = "S8.30", video = true, since = 1 }]
-
-[[journey.step]]
-do = "Stop"
-press = "space"
-until = [{ shows = { name = "Play", role = "button" } }]
+again = 2.8
+only_the_picture = "it played on, and stands paused"
+evidence = [{ check = "S8.30", video = true }]
 
 [[journey.step]]
 do = "Select “Scene 4”"
@@ -248,19 +216,11 @@ click = { name = "Scene 2", role = "listitem", at = [0.65, 0.5] }
 until = [{ chosen = { name = "Scene 2", role = "listitem" } }]
 
 [[journey.step]]
-do = "Play over the cut"
+do = "Play over the cut, for 2.8 s"
 press = "space"
-until = [{ shows = { name = "Pause", role = "button" } }]
-
-[[journey.step]]
-do = "Let it play for 2.8 s"
-harness = ["wait", "2.8"]
-evidence = [{ check = "S8.30", video = true, since = 1 }]
-
-[[journey.step]]
-do = "Stop"
-press = "space"
-until = [{ shows = { name = "Play", role = "button" } }]
+again = 2.8
+only_the_picture = "it played on, and stands paused"
+evidence = [{ check = "S8.30", video = true }]
 
 [[journey.step]]
 do = "Select “Scene 4”"
@@ -280,19 +240,11 @@ click = { name = "Scene 2", role = "listitem", at = [0.65, 0.5] }
 until = [{ chosen = { name = "Scene 2", role = "listitem" } }]
 
 [[journey.step]]
-do = "Play over the cut"
+do = "Play over the cut, for 2.8 s"
 press = "space"
-until = [{ shows = { name = "Pause", role = "button" } }]
-
-[[journey.step]]
-do = "Let it play for 2.8 s"
-harness = ["wait", "2.8"]
-evidence = [{ check = "S8.30", video = true, since = 1 }]
-
-[[journey.step]]
-do = "Stop"
-press = "space"
-until = [{ shows = { name = "Play", role = "button" } }]
+again = 2.8
+only_the_picture = "it played on, and stands paused"
+evidence = [{ check = "S8.30", video = true }]
 
 [[journey.step]]
 do = "Select “Scene 4”"
@@ -312,19 +264,11 @@ click = { name = "Scene 2", role = "listitem", at = [0.65, 0.5] }
 until = [{ chosen = { name = "Scene 2", role = "listitem" } }]
 
 [[journey.step]]
-do = "Play over the cut"
+do = "Play over the cut, for 2.8 s"
 press = "space"
-until = [{ shows = { name = "Pause", role = "button" } }]
-
-[[journey.step]]
-do = "Let it play for 2.8 s"
-harness = ["wait", "2.8"]
-evidence = [{ check = "S8.30", video = true, since = 1 }]
-
-[[journey.step]]
-do = "Stop"
-press = "space"
-until = [{ shows = { name = "Play", role = "button" } }]
+again = 2.8
+only_the_picture = "it played on, and stands paused"
+evidence = [{ check = "S8.30", video = true }]
 
 [[journey.step]]
 do = "Select “Scene 4”"
@@ -344,19 +288,11 @@ click = { name = "Scene 2", role = "listitem", at = [0.65, 0.5] }
 until = [{ chosen = { name = "Scene 2", role = "listitem" } }]
 
 [[journey.step]]
-do = "Play over the cut"
+do = "Play over the cut, for 2.8 s"
 press = "space"
-until = [{ shows = { name = "Pause", role = "button" } }]
-
-[[journey.step]]
-do = "Let it play for 2.8 s"
-harness = ["wait", "2.8"]
-evidence = [{ check = "S8.30", video = true, since = 1 }]
-
-[[journey.step]]
-do = "Stop"
-press = "space"
-until = [{ shows = { name = "Play", role = "button" } }]
+again = 2.8
+only_the_picture = "it played on, and stands paused"
+evidence = [{ check = "S8.30", video = true }]
 
 [[journey.step]]
 do = "Select “Scene 4”"
@@ -376,19 +312,11 @@ click = { name = "Scene 2", role = "listitem", at = [0.65, 0.5] }
 until = [{ chosen = { name = "Scene 2", role = "listitem" } }]
 
 [[journey.step]]
-do = "Play over the cut"
+do = "Play over the cut, for 2.8 s"
 press = "space"
-until = [{ shows = { name = "Pause", role = "button" } }]
-
-[[journey.step]]
-do = "Let it play for 2.8 s"
-harness = ["wait", "2.8"]
-evidence = [{ check = "S8.30", video = true, since = 1 }]
-
-[[journey.step]]
-do = "Stop"
-press = "space"
-until = [{ shows = { name = "Play", role = "button" } }]
+again = 2.8
+only_the_picture = "it played on, and stands paused"
+evidence = [{ check = "S8.30", video = true }]
 
 [[journey.step]]
 do = "Select “Scene 4”"
@@ -408,16 +336,8 @@ click = { name = "Scene 2", role = "listitem", at = [0.65, 0.5] }
 until = [{ chosen = { name = "Scene 2", role = "listitem" } }]
 
 [[journey.step]]
-do = "Play over the cut"
+do = "Play over the cut, for 2.8 s"
 press = "space"
-until = [{ shows = { name = "Pause", role = "button" } }]
-
-[[journey.step]]
-do = "Let it play for 2.8 s"
-harness = ["wait", "2.8"]
-evidence = [{ check = "S8.30", video = true, since = 1 }]
-
-[[journey.step]]
-do = "Stop"
-press = "space"
-until = [{ shows = { name = "Play", role = "button" } }]
+again = 2.8
+only_the_picture = "it played on, and stands paused"
+evidence = [{ check = "S8.30", video = true }]

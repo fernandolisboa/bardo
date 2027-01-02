@@ -299,21 +299,11 @@ only_the_picture = "the playhead goes back"
 press = "shift+left"
 
 [[journey.step]]
-do = "Play over the cut"
+do = "Play over the cut, for 3 s"
 press = "space"
-until = [{ shows = { name = "Pause", role = "button" } }]
-
-[[journey.step]]
-do = "Let it play for 3 s"
-harness = ["wait", "3"]
-evidence = [
-    { check = "S9.01", video = true, expect = [{ query = "SELECT count(*) FROM timeline_item WHERE project_id=(SELECT id FROM video_project WHERE title='The probe that never came back') AND track='video'", is = "7" }], since = 1 },
-]
-
-[[journey.step]]
-do = "Pause it"
-press = "space"
-until = [{ shows = { name = "Play", role = "button" } }]
+again = 3
+only_the_picture = "it played on, and stands paused"
+evidence = [{ check = "S9.01", video = true, expect = [{ query = "SELECT count(*) FROM timeline_item WHERE project_id=(SELECT id FROM video_project WHERE title='The probe that never came back') AND track='video'", is = "7" }] }]
 
 [[journey.step]]
 do = "Review it"

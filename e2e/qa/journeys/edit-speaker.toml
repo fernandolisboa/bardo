@@ -53,19 +53,11 @@ until = [{ chosen = { name = "Scene 2", role = "listitem" } }]
 evidence = [{ check = "Q825.01", expect = [{ chosen = { name = "Scene 2", role = "listitem" } }] }]
 
 [[journey.step]]
-do = "Play it"
+do = "Play it, for 5 s"
 press = "space"
-until = [{ shows = { name = "Pause", role = "button" } }]
-
-[[journey.step]]
-do = "Let it play for 5 s"
-harness = ["wait", "5"]
-evidence = [{ check = "Q825.01", video = true, since = 1 }]
-
-[[journey.step]]
-do = "Stop"
-press = "space"
-until = [{ shows = { name = "Play", role = "button" } }]
+again = 5
+only_the_picture = "it played on, and stands paused"
+evidence = [{ check = "Q825.01", video = true }]
 
 [[journey.step]]
 do = "Go to Render"

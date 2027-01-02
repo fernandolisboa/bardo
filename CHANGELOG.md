@@ -474,6 +474,9 @@ with the same issue numbers; `cargo test -p xtask` checks that the two match.
 
 ### Editor
 
+- **The crop window follows a quick hand to the picture's edge** (#1095):
+  dragged out of a 9:16 preview in one fast move, it stopped short of the
+  edge. So did the two windows of a highlight.
 - **The note for an AI bridge is kept** (#1013): what you typed for the
   model was lost when you opened the bridge of another cut or closed the
   editor. It now waits on its cut, also after another video, another project
@@ -1017,6 +1020,9 @@ with the same issue numbers; `cargo test -p xtask` checks that the two match.
 
 ### Appearance
 
+- **Every theme in the Appearance panel can be clicked** (#1096): under
+  Brass and the Phosphor themes the list ends below the panel, and a click
+  on its last theme closed both without choosing it.
 - **A notice that lacks something has the button that goes there** (#965):
   where a screen used to say "save a key under Settings", it now says what
   is missing and has **Open Keys and plans**, which opens that provider's

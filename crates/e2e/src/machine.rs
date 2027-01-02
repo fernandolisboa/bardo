@@ -9,7 +9,7 @@ use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
 
 use anyhow::{Context as _, anyhow, bail, ensure};
-use bardo_domain::{ProfileId, ProjectId, Provider};
+use bardo_domain::{PROJECT_MANIFEST, ProfileId, ProjectId, Provider};
 use bardo_storage::DataPaths;
 use rusqlite::Connection;
 use serde_json::{Value, json};
@@ -88,6 +88,14 @@ pub fn seed_release(release: &str, changes: &[String]) -> anyhow::Result<Value> 
             continue;
         }
         std::fs::create_dir_all(to.parent().context("no folder")?)?;
+        // The profiles come from a build of its own, whose folders an installed
+        // Bardo takes for another's.
+        if to.file_name().is_some_and(|name| name == PROJECT_MANIFEST) {
+            let mut manifest: Value = serde_json::from_reader(&mut entry)?;
+            manifest["data_home"] = json!(bardo_storage::data_home().folder());
+            std::fs::write(&to, serde_json::to_vec_pretty(&manifest)?)?;
+            continue;
+        }
         std::io::copy(&mut entry, &mut std::fs::File::create(&to)?)?;
     }
     for change in changes {
@@ -218,7 +226,6 @@ pub fn machine(what: &[String]) -> anyhow::Result<Value> {
         ["browser-answers", "denied"] => accounts::browser_answers(None)?,
         ["browser-answers", "allowed", account] => accounts::browser_answers(Some(account))?,
         ["close-browser"] => accounts::close_browser()?,
-        ["set-up", program] => set_up(Path::new(program))?,
         ["setup-choices", file] => setup_choices(file)?,
         ["opened", to] => write(to, &(accounts::opened()?.join("\n") + "\n"))?,
         ["running", to, ref names @ ..] => write(to, &accounts::running(names)?)?,
@@ -227,23 +234,6 @@ pub fn machine(what: &[String]) -> anyhow::Result<Value> {
         _ => bail!("no such change: machine {}", words.join(" ")),
     }
     Ok(json!({ "done": words.join(" ") }))
-}
-
-/// Runs the installer of this build again over `program`, with Bardo
-/// closed, and puts the QA build back in the installed one's place, as the
-/// run's start does.
-fn set_up(program: &Path) -> anyhow::Result<()> {
-    let installer = std::env::var_os("BARDO_QA_SETUP").context("no installer: BARDO_QA_SETUP")?;
-    let bardo = program.join("bardo.exe");
-    let played = std::fs::read(&bardo)?;
-    let done = Command::new(installer)
-        .args(["/VERYSILENT", "/SUPPRESSMSGBOXES", "/NORESTART"])
-        .status();
-    // Whatever came of it, the runs after this one play the QA build.
-    std::fs::write(bardo, played)?;
-    let done = done?;
-    ensure!(done.success(), "the installer ended with {done}");
-    Ok(())
 }
 
 /// What the installer leaves for Bardo's first start after a settings file

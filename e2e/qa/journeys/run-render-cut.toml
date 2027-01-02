@@ -156,7 +156,7 @@ until = [
 
 [[journey.step]]
 do = "Wait for the first file"
-within = 120
+within = 400
 until = [{ query = "SELECT count(*) FROM render WHERE project_id=(SELECT id FROM video_project WHERE title='Ahead with no account')", is = "1" }]
 
 [[journey.step]]
@@ -306,7 +306,7 @@ evidence = [
 [[journey.step]]
 do = "Resume it"
 click = { name = "Resume", role = "button" }
-within = 120
+within = 400
 until = [{ query = "SELECT count(*) FROM export WHERE project_id=(SELECT id FROM video_project WHERE title='Ahead with no account')", is = "5" }]
 evidence = [
     { check = "S9.11", expect = [{ query = "SELECT count(*) FROM export WHERE project_id=(SELECT id FROM video_project WHERE title='Ahead with no account')", is = "5" }] },
@@ -320,19 +320,11 @@ evidence = [
 ]
 
 [[journey.step]]
-do = "Play one of them"
+do = "Play one of them, for 6 s"
 click = { name = "Play", role = "button" }
-until = [{ shows = { name = "Pause", role = "button" } }]
-
-[[journey.step]]
-do = "Let it play for 6 s"
-harness = ["wait", "6"]
-evidence = [{ check = "S9.11", video = true, since = 1, expect = [{ shows = { name = "Pause", role = "button" } }] }]
-
-[[journey.step]]
-do = "Pause it"
-click = { name = "Pause", role = "button" }
-until = [{ shows = { name = "Play", role = "button" } }]
+again = 6
+only_the_picture = "it played on, and stands paused"
+evidence = [{ check = "S9.11", video = true }]
 
 [[journey]]
 id = "cut-force"

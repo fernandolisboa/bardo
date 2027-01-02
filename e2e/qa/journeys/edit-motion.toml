@@ -243,14 +243,15 @@ press = "space"
 until = [{ shows = { name = "Pause", role = "button" } }]
 
 [[journey.step]]
-do = "Let it play for 7 s"
-harness = ["wait", "7"]
+do = "Let it play to its end"
+within = 60
+until = [{ shows = { name = "Play", role = "button" } }]
 evidence = [{ check = "S8.46", video = true, since = 1 }]
 
 [[journey.step]]
-do = "Pause inside it"
-press = "space"
-until = [{ shows = { name = "Play", role = "button" } }]
+do = "Go back into it"
+only_the_picture = "the playhead stands inside the still"
+click = { name = "Scene 2", role = "listitem", at = [0.6, 0.5] }
 evidence = [{ check = "S8.46" }]
 
 [[journey.step]]
@@ -295,11 +296,6 @@ press = "space"
 until = [{ shows = { name = "Pause", role = "button" } }]
 
 [[journey.step]]
-do = "Let it play for 1.5 s"
-harness = ["wait", "1.5"]
-evidence = [{ check = "S8.17", video = true, since = 1 }]
-
-[[journey.step]]
 do = "Cut in “Landscape (16:9)” while it plays"
 click = { name = "Landscape (16:9)", role = "radiobutton" }
 until = [
@@ -311,8 +307,20 @@ evidence = [
 ]
 
 [[journey.step]]
-do = "Let it play for 1.2 s"
-harness = ["wait", "1.2"]
+do = "Let it play to its end"
+within = 60
+until = [{ shows = { name = "Play", role = "button" } }]
+evidence = [{ check = "S8.17", video = true, since = 2 }]
+
+[[journey.step]]
+do = "Go back to it"
+only_the_picture = "the playhead stands at its start"
+click = { name = "drone over antennas.mp4", role = "listitem", at = [0.06, 0.5] }
+
+[[journey.step]]
+do = "Play it again"
+press = "space"
+until = [{ shows = { name = "Pause", role = "button" } }]
 
 [[journey.step]]
 do = "And in “Vertical (9:16)”"
@@ -324,7 +332,3 @@ until = [
 evidence = [
     { check = "S8.22", video = true, expect = [{ query = "SELECT aspect FROM timeline WHERE project_id=(SELECT id FROM video_project WHERE title='The probe that never came back')", is = "9:16" }, { shows = { name = "Pause", role = "button" } }] },
 ]
-
-[[journey.step]]
-do = "Let it play for 1.2 s"
-harness = ["wait", "1.2"]

@@ -97,19 +97,11 @@ until = [
 ]
 
 [[journey.step]]
-do = "Play it: the music goes down under the voice, and each word is lit"
+do = "Play it: the music goes down under the voice, and each word is lit, for 7 s"
 press = "space"
-until = [{ shows = { name = "Pause", role = "button" } }]
-
-[[journey.step]]
-do = "Let it play for 7 s"
-harness = ["wait", "7"]
-evidence = [{ check = "Q708.04", video = true, since = 1 }]
-
-[[journey.step]]
-do = "Pause it"
-press = "space"
-until = [{ shows = { name = "Play", role = "button" } }]
+again = 7
+only_the_picture = "it played on, and stands paused"
+evidence = [{ check = "Q708.04", video = true }]
 
 [[journey.step]]
 do = "Drag the end of the cut back a little"
@@ -183,19 +175,11 @@ until = [
 ]
 
 [[journey.step]]
-do = "Play into the film and out of it"
+do = "Play into the film and out of it, for 7 s"
 press = "space"
-until = [{ shows = { name = "Pause", role = "button" } }]
-
-[[journey.step]]
-do = "Let it play for 7 s"
-harness = ["wait", "7"]
-evidence = [{ check = "Q708.04", video = true, since = 1 }]
-
-[[journey.step]]
-do = "Pause it"
-press = "space"
-until = [{ shows = { name = "Play", role = "button" } }]
+again = 7
+only_the_picture = "it played on, and stands paused"
+evidence = [{ check = "Q708.04", video = true }]
 
 [[journey.step]]
 do = "Back to the video"

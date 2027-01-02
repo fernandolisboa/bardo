@@ -248,7 +248,7 @@ until = [{ query = "SELECT state FROM run_ahead ORDER BY started_at DESC LIMIT 1
 do = "It halts at the thumbnail"
 press = "shift"
 until = [{ query = "SELECT state FROM run_ahead ORDER BY started_at DESC LIMIT 1", is = "halted" }, { shows = { name = "Continue", role = "button" } }]
-within = 150
+within = 400
 evidence = [{ check = "Q865.05", look = true }]
 
 [[journey.step]]

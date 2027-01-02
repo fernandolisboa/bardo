@@ -332,13 +332,10 @@ evidence = [
     { check = "S12.765" },
 ]
 
+# The key's field has the keyboard since its row opened, and has it again
+# each time the search closes.
 [[journey.step]]
-do = "Start at the key field"
-click = { name = "sk-proj-…", role = "edit" }
-only_the_picture = "the caret stands in it"
-
-[[journey.step]]
-do = "Go to the next field with Tab"
+do = "Go from the key's field to the next with Tab"
 press = "tab"
 only_the_picture = "the ring moves"
 evidence = [{ check = "S12.765" }]

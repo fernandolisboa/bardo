@@ -17,9 +17,9 @@ use bardo_app::{
 use gpui_kit::component::{IconName, h_flex, v_flex};
 use gpui_kit::prelude::*;
 use gpui_kit::{
-    AnyElement, Bounds, ClickEvent, Hsla, ImageSource, MouseButton, MouseDownEvent, MouseMoveEvent,
-    MouseUpEvent, ObjectFit, Pixels, Point, RenderImage, SharedString, canvas, div, img, px,
-    relative,
+    AnyElement, Bounds, ClickEvent, DispatchPhase, Hsla, ImageSource, MouseButton, MouseDownEvent,
+    MouseMoveEvent, MouseUpEvent, ObjectFit, Pixels, Point, RenderImage, SharedString, canvas, div,
+    img, px, relative,
 };
 
 use super::tokens::*;
@@ -106,6 +106,29 @@ impl CropDrag {
     fn is_under_way(&self) -> bool {
         self.moved || self.face.is_none()
     }
+}
+
+/// Hands `moves` every move of the pointer, wherever it goes: a quick hand
+/// leaves the picture between two moves, and the window goes with it to the
+/// edge.
+pub(super) fn follows(
+    cx: &Context<EditorScreen>,
+    moves: impl Fn(&mut EditorScreen, &MouseMoveEvent, &mut Context<EditorScreen>) + 'static,
+) -> impl IntoElement {
+    let screen = cx.entity().downgrade();
+    canvas(
+        |_, _, _| {},
+        move |_, (), window, _| {
+            window.on_mouse_event(move |event: &MouseMoveEvent, phase, _, cx| {
+                if phase == DispatchPhase::Capture {
+                    // Gone with its screen: nothing to drag.
+                    let _ = screen.update(cx, |this, cx| moves(this, event, cx));
+                }
+            });
+        },
+    )
+    .absolute()
+    .inset_0()
 }
 
 /// A clip's crop window as the preview shows it over its picture.
@@ -301,7 +324,7 @@ impl EditorScreen {
                         .text_size(px(10.)),
                 )
             })
-            .on_mouse_move(cx.listener(move |this, event: &MouseMoveEvent, _, cx| {
+            .child(follows(cx, move |this, event, cx| {
                 let size = this.framing_box.get().size;
                 let (width, height): (f32, f32) = (size.width.into(), size.height.into());
                 if event.pressed_button != Some(MouseButton::Left) {

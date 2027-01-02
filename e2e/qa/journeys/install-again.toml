@@ -33,7 +33,7 @@ evidence = [{ check = "S13.23", files = ["{exports}/without-it.txt"] }]
 
 [[journey.step]]
 do = "Run the installer again"
-harness = ["machine", "set-up", "{program}"]
+harness = ["machine", "set-up"]
 within = 300
 
 [[journey.step]]

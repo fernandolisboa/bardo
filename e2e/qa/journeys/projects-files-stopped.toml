@@ -56,6 +56,10 @@ until = [{ query = "SELECT state FROM job WHERE kind = 'project_export' ORDER BY
 evidence = [{ check = "S12.236" }]
 
 [[journey.step]]
+do = "Wait until its file is gone"
+until = [{ no_file = "{work}/Big*" }]
+
+[[journey.step]]
 do = "List what is beside it"
 harness = ["machine", "look-in", "{data}/after-cancel.txt", "{work}"]
 until = [{ file = "{data}/after-cancel.txt", holds = "0 files" }]

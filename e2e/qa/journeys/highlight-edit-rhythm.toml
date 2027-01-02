@@ -115,19 +115,11 @@ until = [
 ]
 
 [[journey.step]]
-do = "Play it"
+do = "Play it, for 6 s"
 press = "space"
-until = [{ shows = { name = "Pause", role = "button" } }]
-
-[[journey.step]]
-do = "Let it play for 6 s"
-harness = ["wait", "6"]
-evidence = [{ check = "Q713.02", video = true, since = 1 }]
-
-[[journey.step]]
-do = "Pause it"
-press = "space"
-until = [{ shows = { name = "Play", role = "button" } }]
+again = 6
+only_the_picture = "it played on, and stands paused"
+evidence = [{ check = "Q713.02", video = true }]
 
 [[journey.step]]
 do = "Back to the video"
@@ -260,19 +252,11 @@ until = [
 ]
 
 [[journey.step]]
-do = "Play it"
+do = "Play it, for 6 s"
 press = "space"
-until = [{ shows = { name = "Pause", role = "button" } }]
-
-[[journey.step]]
-do = "Let it play for 6 s"
-harness = ["wait", "6"]
-evidence = [{ check = "Q713.02", video = true, since = 1 }]
-
-[[journey.step]]
-do = "Pause it"
-press = "space"
-until = [{ shows = { name = "Play", role = "button" } }]
+again = 6
+only_the_picture = "it played on, and stands paused"
+evidence = [{ check = "Q713.02", video = true }]
 
 [[journey.step]]
 do = "Drag the start of the fourth clip over the “tipo” left out before it"
@@ -300,19 +284,11 @@ until = [
 ]
 
 [[journey.step]]
-do = "Play the word that came back"
+do = "Play the word that came back, for 3 s"
 press = "space"
-until = [{ shows = { name = "Pause", role = "button" } }]
-
-[[journey.step]]
-do = "Let it play for 3 s"
-harness = ["wait", "3"]
-evidence = [{ check = "Q713.02", video = true, since = 1 }]
-
-[[journey.step]]
-do = "Pause it"
-press = "space"
-until = [{ shows = { name = "Play", role = "button" } }]
+again = 3
+only_the_picture = "it played on, and stands paused"
+evidence = [{ check = "Q713.02", video = true }]
 
 [[journey.step]]
 do = "Undo it"

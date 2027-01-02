@@ -535,19 +535,11 @@ only_the_picture = "the playhead goes there"
 click = { name = "Scene 1", role = "listitem", at = [0.6, 0.5] }
 
 [[journey.step]]
-do = "Play over the bridge in the editor"
+do = "Play over the bridge in the editor, for 7 s"
 press = "space"
-until = [{ shows = { name = "Pause", role = "button" } }]
-
-[[journey.step]]
-do = "Let it play for 7 s"
-harness = ["wait", "7"]
-evidence = [{ check = "S12.305", video = true, since = 1 }]
-
-[[journey.step]]
-do = "Pause it"
-press = "space"
-until = [{ shows = { name = "Play", role = "button" } }]
+again = 7
+only_the_picture = "it played on, and stands paused"
+evidence = [{ check = "S12.305", video = true }]
 
 [[journey.step]]
 do = "Go back to the video"

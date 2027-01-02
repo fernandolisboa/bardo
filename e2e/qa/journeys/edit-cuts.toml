@@ -50,7 +50,7 @@ harness = ["wait", "1"]
 
 [[journey.step]]
 do = "Drag the edge a second to the left and hold it there"
-drag = { from = { name = "Scene 1", role = "listitem", at = [0.996, 0.5] }, by = [-54, 0], rest = 1.5 }
+drag = { from = { name = "Scene 1", role = "listitem", at = [0.988, 0.5] }, by = [-54, 0], rest = 1.5 }
 until = [
     { query = "SELECT CAST(duration_ns/100000000 AS INT)<64 FROM timeline_item WHERE project_id=(SELECT id FROM video_project WHERE title='The probe that never came back') AND track='video' AND position=0", is = "1" },
 ]
@@ -66,7 +66,7 @@ until = [
 
 [[journey.step]]
 do = "Drag it again with Alt held"
-drag = { from = { name = "Scene 1", role = "listitem", at = [0.996, 0.5] }, by = [-46, 0], rest = 1.5, holding = "alt" }
+drag = { from = { name = "Scene 1", role = "listitem", at = [0.988, 0.5] }, by = [-46, 0], rest = 1.5, holding = "alt" }
 until = [
     { query = "SELECT CAST(duration_ns/100000000 AS INT)<64 FROM timeline_item WHERE project_id=(SELECT id FROM video_project WHERE title='The probe that never came back') AND track='video' AND position=0", is = "1" },
 ]

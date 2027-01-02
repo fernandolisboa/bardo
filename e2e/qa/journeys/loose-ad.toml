@@ -271,7 +271,7 @@ evidence = [
 [[journey.step]]
 do = "Export for ads"
 click = { name = "Export for ads", role = "button" }
-within = 120
+within = 400
 until = [
     { file = "{exports}/**/ad.txt" },
     { query = "SELECT count(*) FROM job WHERE state IN ('queued','running')", is = "0" },

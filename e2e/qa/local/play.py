@@ -731,6 +731,9 @@ class Player:
         if step.get("click"):
             x, y = self.rested(step["click"])
             self.press_at((x + off[0], y + off[1]))
+            if again := step.get("again"):
+                time.sleep(again)
+                self.press_at((x + off[0], y + off[1]))
         elif step.get("double_click"):
             self.press_at(self.rested(step["double_click"]), times=2)
         elif step.get("right_click"):
@@ -769,6 +772,9 @@ class Player:
             self.options.files_window.choose("")
         elif step.get("press"):
             self.keys(step["press"])
+            if again := step.get("again"):
+                time.sleep(again)
+                self.keys(step["press"])
         elif step.get("type"):
             self.write(step["type"])
         elif step.get("fill"):

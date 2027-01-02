@@ -54,6 +54,7 @@ At most one action, then what it brings about:
 | `click`, `double_click`, `right_click`, `shift_click`, `hover` | A target (below). |
 | `fill = { field, text }` | Clicks the field and replaces what it holds. `\n` in the text presses Enter. |
 | `away = [x, y]`, beside a `click` or a `hover` | So far from the middle of the target, right and down: for what is not in the tree, as a link inside a text of the Guide. Only in a file with `first_look = true`, since the text moves with each look. |
+| `again = 3`, beside a `click` or a `press` | The same once more after so many seconds, with no look at the screen between: plays and pauses part of the way. While a video plays, one look at the tree takes Windows seconds, and a *Pause it* of its own may come after the end. With `only_the_picture`. |
 | `type`, `press` | Text for what has the keyboard; keys (`ctrl+k`, `shift+tab`, `f1`). |
 | `places` | Keys by where they are on the keyboard (scan codes: `["27", "shift+28", "altgr+03"]`), for a layout. |
 | `drag = { from, to }` or `{ from, by = [x, y] }` | `holding = "alt"` (or `ctrl`, `shift`) keeps a key down all along; `rest = 1.5` keeps the pointer where it got to for so many seconds before it lets go, for a `video` of what a drag shows. |
@@ -102,7 +103,7 @@ Paths take `{exports}`, `{projects}`, `{documents}`, `{data}`, `{logs}` (of Bard
 | `search`, to, text, places… | Whether the text is anywhere in them, packages included |
 | `write`, `copy`, `move`, `remove`, `big-file` | Files of the user's |
 | `second-bardo`, seconds | Another window of Bardo on the same data |
-| `set-up`, `{program}` | Runs the installer again over Bardo, closed (Windows) |
+| `set-up` | Runs the installer again over Bardo, closed (Windows: the runner does it itself) |
 | `setup-choices`, file | What the installer leaves when a settings file was picked on its page |
 | `never-send`, `{cassettes}`, texts… | No body may hold these from now on |
 | `sent`, to, `{cassettes}` | Every address asked, and whether a body held what none may |

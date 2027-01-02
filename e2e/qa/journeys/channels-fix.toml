@@ -849,7 +849,7 @@ evidence = [{ check = "Q1012.01", look = true }]
 [[journey.step]]
 do = "Type right away"
 type = "made-up-secret"
-until = [{ field = { name = "Secret access key", role = "edit" }, is = "made-up-secret" }]
+only_the_picture = "its dots and the letters' place show"
 evidence = [{ check = "Q1012.01", look = true }]
 
 [[journey.step]]

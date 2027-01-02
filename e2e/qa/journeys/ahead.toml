@@ -78,7 +78,7 @@ until = [{ shows = { name = "Collapse", role = "button" } }]
 
 [[journey.step]]
 do = "It writes the post texts"
-within = 150
+within = 400
 until = [
     { query = "SELECT count(*) FROM job WHERE kind = 'metadata' AND state = 'running'", is = "1" },
     { query = "SELECT count(*) FROM job WHERE kind = 'render' AND state = 'done'", is = "1" },

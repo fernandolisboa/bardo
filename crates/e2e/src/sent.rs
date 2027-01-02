@@ -35,8 +35,10 @@ pub fn never_sent(cassettes: &Path) -> anyhow::Result<()> {
         texts.push(run.to_string_lossy().into_owned());
     }
     texts.push(std::env::current_dir()?.to_string_lossy().into_owned());
-    // The keys of more than one part: see `fixture_key`.
-    texts.extend(["e2e-key-id-", "e2e-key-secret-", "e2e-ak-", "e2e-sk-"].map(str::to_owned));
+    // The keys of more than one part: see `fixture_key`. BytePlus's access
+    // key id (`e2e-ak-`) is no secret: the signed links of the files it is
+    // given to read carry it.
+    texts.extend(["e2e-key-id-", "e2e-key-secret-", "e2e-sk-"].map(str::to_owned));
     texts.extend(Provider::with_keys().map(|provider| format!("e2e-{}-key-", provider.code())));
     write(cassettes, &texts)
 }

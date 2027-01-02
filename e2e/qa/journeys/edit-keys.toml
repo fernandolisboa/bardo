@@ -58,18 +58,10 @@ press = "ctrl+right"
 evidence = [{ check = "Q1016.03" }]
 
 [[journey.step]]
-do = "Play it"
+do = "Play it, for 1.2 s"
 press = "space"
-until = [{ shows = { name = "Pause", role = "button" } }]
-
-[[journey.step]]
-do = "Let it play for 1.2 s"
-harness = ["wait", "1.2"]
-
-[[journey.step]]
-do = "Stop it"
-press = "space"
-until = [{ shows = { name = "Play", role = "button" } }]
+again = 1.2
+only_the_picture = "it played on, and stands paused"
 
 [[journey.step]]
 do = "Split it"

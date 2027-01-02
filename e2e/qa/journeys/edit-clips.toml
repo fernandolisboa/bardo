@@ -126,7 +126,7 @@ until = [{ chosen = { name = "Scene 2", role = "listitem" } }]
 
 [[journey.step]]
 do = "Drag its end three seconds to the right"
-drag = { from = { name = "Scene 2", role = "listitem", at = [0.996, 0.5] }, by = [140, 0], rest = 1 }
+drag = { from = { name = "Scene 2", role = "listitem", at = [0.98, 0.5] }, by = [140, 0], rest = 1 }
 until = [
     { query = "SELECT duration_ns>6000000000 FROM timeline_item WHERE project_id=(SELECT id FROM video_project WHERE title='The probe that never came back') AND track='video' AND scene=1", is = "1" },
 ]
@@ -141,16 +141,8 @@ click = { name = "Scene 2", role = "listitem", at = [0.9, 0.5] }
 evidence = [{ check = "S8.07" }]
 
 [[journey.step]]
-do = "Play to the clip after"
+do = "Play to the clip after, for 2.5 s"
 press = "space"
-until = [{ shows = { name = "Pause", role = "button" } }]
-
-[[journey.step]]
-do = "Let it play for 2.5 s"
-harness = ["wait", "2.5"]
-evidence = [{ check = "S8.07", video = true, since = 1 }]
-
-[[journey.step]]
-do = "Pause it"
-press = "space"
-until = [{ shows = { name = "Play", role = "button" } }]
+again = 2.5
+only_the_picture = "it played on, and stands paused"
+evidence = [{ check = "S8.07", video = true }]

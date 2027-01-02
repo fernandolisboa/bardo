@@ -330,19 +330,11 @@ until = [
 ]
 
 [[journey.step]]
-do = "Play its start"
+do = "Play its start, for 4 s"
 press = "space"
-until = [{ shows = { name = "Pause", role = "button" } }]
-
-[[journey.step]]
-do = "Let it play for 4 s"
-harness = ["wait", "4"]
+again = 4
+only_the_picture = "it played on, and stands paused"
 evidence = [{ check = "Q713.06" }]
-
-[[journey.step]]
-do = "Pause it"
-press = "space"
-until = [{ shows = { name = "Play", role = "button" } }]
 
 [[journey.step]]
 do = "Look at its rhythm"

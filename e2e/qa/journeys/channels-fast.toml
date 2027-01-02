@@ -189,9 +189,9 @@ only_in = ["narrow"]
 until = [{ shows = { name = "Search settings", role = "edit" } }]
 
 [[journey.step]]
-do = "Empty Search settings"
-fill = { field = { name = "Search settings", pt = "Buscar opções", role = "edit" }, text = "" }
-until = [{ field = { name = "Search settings", pt = "Buscar opções", role = "edit" }, is = "" }]
+do = "Go to Search settings"
+click = { name = "Search settings", pt = "Buscar opções", role = "edit" }
+only_the_picture = "the caret stands in it"
 
 [[journey.step]]
 do = "Type ten letters fast, in Settings › Appearance"

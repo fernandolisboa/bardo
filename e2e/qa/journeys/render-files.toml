@@ -48,19 +48,11 @@ until = [{ chosen = { name = "TikTok", role = "listitem" } }]
 evidence = [{ check = "Q905.01" }]
 
 [[journey.step]]
-do = "Play"
+do = "Play, for 2.5 s"
 click = { name = "Play", role = "button" }
-until = [{ shows = { name = "Pause", role = "button" } }]
-
-[[journey.step]]
-do = "Let it play for 2.5 s"
-harness = ["wait", "2.5"]
-evidence = [{ check = "Q905.01", video = true, since = 1 }]
-
-[[journey.step]]
-do = "Pause"
-click = { name = "Pause", role = "button" }
-until = [{ shows = { name = "Play", role = "button" } }]
+again = 2.5
+only_the_picture = "it played on, and stands paused"
+evidence = [{ check = "Q905.01", video = true }]
 
 [[journey.step]]
 do = "Show the 16:9 one"
@@ -227,19 +219,11 @@ until = [
 ]
 
 [[journey.step]]
-do = "Play its file"
+do = "Play its file, for 6 s"
 click = { name = "Play", role = "button" }
-until = [{ shows = { name = "Pause", role = "button" } }]
-
-[[journey.step]]
-do = "Let it play for 6 s"
-harness = ["wait", "6"]
-evidence = [{ check = "S9.15", video = true, since = 1, expect = [{ shows = { name = "Pause", role = "button" } }] }]
-
-[[journey.step]]
-do = "Pause it"
-click = { name = "Pause", role = "button" }
-until = [{ shows = { name = "Play", role = "button" } }]
+again = 6
+only_the_picture = "it played on, and stands paused"
+evidence = [{ check = "S9.15", video = true }]
 
 [[journey.step]]
 do = "Measure the file"

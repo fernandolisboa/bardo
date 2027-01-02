@@ -32,7 +32,21 @@ sealed class Stage(string program, string repository, string cassettes, string w
     public string Bardo { get; } = Path.Combine(program, "bardo.exe");
     readonly string harness = Path.Combine(program, "bardo-e2e.exe");
     string Models => Path.Combine(Path.GetDirectoryName(Bardo)!, "models");
-    public string Tool(string name) => Directory.EnumerateFiles(Path.Combine(program, "ffmpeg"), name, SearchOption.AllDirectories).First();
+
+    // The recorder's own copy of ffmpeg: the installer, run again over Bardo,
+    // ends whatever holds one of its files, and the console it runs in.
+    readonly Lazy<string> tools = new(() =>
+    {
+        var (from, to) = (Path.Combine(program, "ffmpeg"), Directory.CreateTempSubdirectory("bardo-qa-ffmpeg").FullName);
+        foreach (var file in Directory.EnumerateFiles(from, "*", SearchOption.AllDirectories))
+        {
+            var copy = Path.Combine(to, Path.GetRelativePath(from, file));
+            Directory.CreateDirectory(Path.GetDirectoryName(copy)!);
+            File.Copy(file, copy);
+        }
+        return to;
+    });
+    public string Tool(string name) => Directory.EnumerateFiles(tools.Value, name, SearchOption.AllDirectories).First();
 
     /// `{exports}/x`, `{data}`, `{local}`, `{projects}`, `{documents}`, `{work}` (the
     /// journeys' own files), `{program}` (where Bardo is installed), `{models}` (the
@@ -141,8 +155,28 @@ sealed class Stage(string program, string repository, string cassettes, string w
         }
     }
 
+    /// Runs the installer again over Bardo, closed. Not in `bardo-e2e`, whose
+    /// program stands among the files the installer puts back.
+    void SetUp()
+    {
+        var installer = Environment.GetEnvironmentVariable("BARDO_QA_SETUP") ?? throw new Stop("no installer: BARDO_QA_SETUP");
+        var played = File.ReadAllBytes(Bardo);
+        try
+        {
+            var (code, _, error) = Command(installer, 300, "/VERYSILENT", "/SUPPRESSMSGBOXES", "/NORESTART");
+            if (code != 0) throw new Stop($"the installer ended with {code}: {error.Trim()}");
+        }
+        // Whatever came of it, the runs after this one play the QA build.
+        finally { File.WriteAllBytes(Bardo, played); }
+    }
+
     public string Harness(IReadOnlyList<string> arguments)
     {
+        if (arguments is ["machine", "set-up"])
+        {
+            SetUp();
+            return "";
+        }
         var clock = Stopwatch.StartNew();
         var (code, said, error) = Command(harness, 600, arguments.Select(Fill).ToArray());
         // What a round waits for, to be read in its log.

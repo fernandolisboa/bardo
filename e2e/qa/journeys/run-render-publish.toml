@@ -38,18 +38,10 @@ do = "Let it play for 2 s"
 harness = ["wait", "2"]
 
 [[journey.step]]
-do = "Play it"
+do = "Play it, for 3 s"
 click = { name = "Play", role = "button" }
-until = [{ shows = { name = "Pause", role = "button" } }]
-
-[[journey.step]]
-do = "Let it play for 3 s"
-harness = ["wait", "3"]
-
-[[journey.step]]
-do = "Pause it"
-click = { name = "Pause", role = "button" }
-until = [{ shows = { name = "Play", role = "button" } }]
+again = 3
+only_the_picture = "it played on, and stands paused"
 
 [[journey.step]]
 do = "Open the edit"
@@ -160,19 +152,11 @@ only_the_picture = "the page rolls to the player"
 hover = { name = "Play", role = "button" }
 
 [[journey.step]]
-do = "Play it"
+do = "Play it, for 5 s"
 click = { name = "Play", role = "button" }
-until = [{ shows = { name = "Pause", role = "button" } }]
-
-[[journey.step]]
-do = "Let it play for 5 s"
-harness = ["wait", "5"]
-evidence = [{ check = "Q905.04", video = true, since = 1 }]
-
-[[journey.step]]
-do = "Pause it"
-click = { name = "Pause", role = "button" }
-until = [{ shows = { name = "Play", role = "button" } }]
+again = 5
+only_the_picture = "it played on, and stands paused"
+evidence = [{ check = "Q905.04", video = true }]
 
 [[journey.step]]
 do = "Open the edit"
@@ -235,19 +219,11 @@ only_the_picture = "the page rolls to the player"
 hover = { name = "Play", role = "button" }
 
 [[journey.step]]
-do = "Play it"
+do = "Play it, for 4 s"
 click = { name = "Play", role = "button" }
-until = [{ shows = { name = "Pause", role = "button" } }]
-
-[[journey.step]]
-do = "Let it play for 4 s"
-harness = ["wait", "4"]
-evidence = [{ check = "Q905.04", video = true, since = 1 }]
-
-[[journey.step]]
-do = "Pause it"
-click = { name = "Pause", role = "button" }
-until = [{ shows = { name = "Play", role = "button" } }]
+again = 4
+only_the_picture = "it played on, and stands paused"
+evidence = [{ check = "Q905.04", video = true }]
 
 [[journey.step]]
 do = "Open it in the editor"
@@ -680,19 +656,11 @@ until = [
 evidence = [{ check = "Q905.05", expect = [{ query = "SELECT state FROM job WHERE kind='render' ORDER BY rowid DESC LIMIT 1", is = "done" }] }]
 
 [[journey.step]]
-do = "Play it"
+do = "Play it, for 2 s"
 click = { name = "Play", role = "button" }
-until = [{ shows = { name = "Pause", role = "button" } }]
-
-[[journey.step]]
-do = "Let it play for 2 s"
-harness = ["wait", "2"]
-evidence = [{ check = "Q905.05", expect = [{ shows = { name = "Pause", role = "button" } }], video = true, since = 1 }]
-
-[[journey.step]]
-do = "Pause it"
-click = { name = "Pause", role = "button" }
-until = [{ shows = { name = "Play", role = "button" } }]
+again = 2
+only_the_picture = "it played on, and stands paused"
+evidence = [{ check = "Q905.05", video = true }]
 
 [[journey]]
 id = "both-gone"

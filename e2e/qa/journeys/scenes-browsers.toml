@@ -118,7 +118,7 @@ click = { name = "Film now (2)", role = "button" }
 until = [{ query = "SELECT count(*) FROM job WHERE kind = 'filming' AND state = 'done'", is = "1" }, { query = "SELECT count(*) FROM job WHERE state IN ('queued', 'running')", is = "0" }]
 within = 150
 evidence = [
-    { check = "Q740.04", expect = [{ query = "SELECT count(*) FROM scene WHERE custom ->> '$.in_use.clip.browser' LIKE 'Edge%'", is = "2" }] },
+    { check = "Q740.04", expect = [{ query = "SELECT count(*) FROM scene WHERE custom ->> '$.in_use.clip.browser' LIKE 'Edg/%'", is = "2" }] },
 ]
 
 [[journey.step]]
@@ -322,5 +322,5 @@ do = "Look at what filmed them"
 hover = { name = "More actions", role = "button" }
 until = [{ shows = { role = "tooltip" } }]
 evidence = [
-    { check = "Q742.02", expect = [{ query = "SELECT count(*) FROM scene WHERE custom ->> '$.in_use.clip.browser' LIKE 'Edge%'", is = "2" }] },
+    { check = "Q742.02", expect = [{ query = "SELECT count(*) FROM scene WHERE custom ->> '$.in_use.clip.browser' LIKE 'Edg/%'", is = "2" }] },
 ]
