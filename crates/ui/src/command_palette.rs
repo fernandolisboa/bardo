@@ -708,7 +708,15 @@ impl CommandPalette {
             .occlude()
             // A press inside is the list's own.
             .on_mouse_down(MouseButton::Left, |_, _, cx| cx.stop_propagation())
-            .on_scroll_wheel(cx.listener(|this, _, _, _| this.resting = None))
+            .on_scroll_wheel(
+                cx.listener(|this, event: &gpui_kit::ScrollWheelEvent, _, _| {
+                    // A turn of nothing only closes a tooltip.
+                    let turned = event.delta.pixel_delta(kit::fixed(1.));
+                    if turned != gpui_kit::Point::default() {
+                        this.resting = None;
+                    }
+                }),
+            )
             // Esc closes the list and nothing under it.
             .on_key_down(|event: &KeyDownEvent, _, cx| {
                 if event.keystroke.key == "escape" {

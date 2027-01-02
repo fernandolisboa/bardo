@@ -220,7 +220,6 @@ impl ProjectsScreen {
             // maybe out of sight.
             Made::Plan => {
                 self.edit_scene(index, SceneText::Image, window, cx);
-                self.made_review.reveal.set(true);
                 self.scene_editor
                     .clone()
                     .update(cx, |input, cx| input.focus(window, cx));

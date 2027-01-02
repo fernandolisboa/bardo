@@ -151,11 +151,6 @@ click = { name = "Edit motion", role = "button" }
 until = [{ shows = { name = "Motion", role = "edit" } }]
 
 [[journey.step]]
-do = "Roll up to its field"
-wheel = { over = { name = "Open in Scenes", role = "button" }, notches = 30 }
-only_the_picture = "The panel rolls"
-
-[[journey.step]]
 do = "Fill Motion"
 fill = { field = { name = "Motion", role = "edit" }, text = "ada HARWICK walks around the probe" }
 until = [{ field = { name = "Motion", role = "edit" }, is = "ada HARWICK walks around the probe" }]

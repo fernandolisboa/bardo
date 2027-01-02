@@ -395,6 +395,8 @@ impl ProjectsScreen {
         self.scene_field_error = None;
         self.scene_editor
             .update(cx, |input, cx| input.set_value(text, window, cx));
+        // The field opens where the text is read, maybe out of sight.
+        self.made_review.reveal.set(true);
         cx.notify();
     }
 
