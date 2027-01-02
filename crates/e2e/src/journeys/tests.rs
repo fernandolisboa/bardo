@@ -346,7 +346,7 @@ fn too_many_journeys_make_longer_jobs() {
 #[test]
 fn the_longest_job_starts_first() {
     let names = Names::read(root()).unwrap();
-    let long = PALETTE.replace("seed = ", "minutes = 60\nseed = ");
+    let long = PALETTE.replace("seed = ", "minutes = 40\nseed = ");
     let once = |text: &str| {
         let mut one = file(text);
         (one.every_look, one.first_look) = (false, true);
