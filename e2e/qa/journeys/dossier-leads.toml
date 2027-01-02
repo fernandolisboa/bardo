@@ -1,0 +1,236 @@
+about = "The index leads: their switches with the key and without it, an index that refuses, and none asked"
+seed = "showcase"
+prepare = [
+    ["save-keys"],
+    ["change", "UPDATE user_profile SET offer_screen_tours = 0"],
+    ["change", "DELETE FROM budget; DELETE FROM project_budget; DELETE FROM project_key; UPDATE video_project SET spend_cap_micros = 900000000, spend_cap_kind = 'own'"],
+]
+every_look = false
+window = { width = 1260, height = 780 }
+cassettes = [
+    "firecrawl-lookup-no-credits:1",
+    "firecrawl-government-lookup:1",
+    "claude-research-skylab:2",
+    "claude-plan-skylab:2",
+    "claude-entries-skylab:1",
+    "claude-entries-skylab-more:1",
+    "claude-research-skylab-question",
+]
+
+[[journey]]
+id = "lookup-refused"
+about = "A research with an index that has no credits left"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for “The station that fell on Australia”"
+type = "the station that fell"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "the station that fell" },
+    { shows = { name = "The station that fell on Australia", role = "text" } },
+]
+
+[[journey.step]]
+do = "Open it"
+press = "enter"
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Open Dossier"
+click = { starts = "Dossier · ", pt = "Dossiê · ", role = "tabitem" }
+until = [{ chosen = { starts = "Dossier · ", pt = "Dossiê · ", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Start the dossier"
+click = { name = "Start the dossier", role = "button" }
+until = [{ shows = { name = "Add an entry", role = "button" } }]
+
+[[journey.step]]
+do = "Open the Research tab"
+click = { name = "Research", pt = "Pesquisa", role = "button" }
+until = [{ chosen = { name = "Research", pt = "Pesquisa", role = "button" } }]
+
+[[journey.step]]
+do = "Pick Quick"
+click = { name = "Quick · 1 pass", role = "button" }
+until = [{ chosen = { name = "Quick · 1 pass", role = "button" } }]
+
+[[journey.step]]
+do = "Press Research, and wait for the end"
+click = { starts = "Research · ", pt = "Pesquisar · ", role = "button" }
+until = [
+    { query = "SELECT count(*) FROM dossier_entry WHERE video_project_id = (SELECT id FROM video_project WHERE title LIKE 'The station%')", is = "6" },
+    { query = "SELECT state FROM job WHERE kind = 'dossier_research' ORDER BY rowid DESC LIMIT 1", is = "done" },
+]
+within = 90
+evidence = [{ check = "S12.972" }]
+
+[[journey.step]]
+do = "Show the run"
+wheel = { over = { name = "A question the research should answer", role = "edit" }, notches = -30 }
+only_the_picture = "The page rolls"
+evidence = [{ check = "S12.972" }]
+
+[[journey]]
+id = "switches"
+about = "Turns the two indexes off, researches with none, and takes the key away"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “Settings dossier”"
+type = "Settings dossier"
+until = [{ field = { name = "Search or go to…", role = "edit" }, is = "Settings dossier" }]
+not_in = ["pt-BR"]
+
+[[journey.step]]
+do = "Write “Configurações dossiê”"
+type = "Configurações dossiê"
+until = [{ field = { name = "Search or go to…", role = "edit" }, is = "Configurações dossiê" }]
+only_in = ["pt-BR"]
+
+[[journey.step]]
+do = "Open Settings dossier"
+press = "enter"
+until = [
+    { hides = { name = "Search or go to…", role = "edit" } },
+    { chosen = { name = "Research papers", role = "checkbox" } },
+    { chosen = { name = "US government publications", role = "checkbox" } },
+]
+evidence = [{ check = "S12.969" }]
+
+[[journey.step]]
+do = "Turn the papers off"
+click = { name = "Research papers", role = "checkbox" }
+only_the_picture = "The box is empty"
+
+[[journey.step]]
+do = "Turn the publications off"
+click = { name = "US government publications", role = "checkbox" }
+only_the_picture = "The box is empty"
+
+[[journey.step]]
+do = "Close Bardo"
+bardo = "close"
+
+[[journey.step]]
+do = "Open it again"
+bardo = "open"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “Settings dossier”"
+type = "Settings dossier"
+until = [{ field = { name = "Search or go to…", role = "edit" }, is = "Settings dossier" }]
+not_in = ["pt-BR"]
+
+[[journey.step]]
+do = "Write “Configurações dossiê”"
+type = "Configurações dossiê"
+until = [{ field = { name = "Search or go to…", role = "edit" }, is = "Configurações dossiê" }]
+only_in = ["pt-BR"]
+
+[[journey.step]]
+do = "Open Settings dossier"
+press = "enter"
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+evidence = [{ check = "S12.969" }]
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for “The station that fell on Australia”"
+type = "the station that fell"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "the station that fell" },
+    { shows = { name = "The station that fell on Australia", role = "text" } },
+]
+
+[[journey.step]]
+do = "Open it"
+press = "enter"
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Open the Research tab"
+click = { name = "Research", role = "button" }
+until = [{ chosen = { name = "Research", role = "button" } }]
+
+[[journey.step]]
+do = "Show what it will cost"
+hover = { starts = "Research again · ", pt = "Pesquisar de novo · ", role = "button" }
+only_the_picture = "The pointer lights the button"
+evidence = [{ check = "S12.972" }]
+
+[[journey.step]]
+do = "Press Research again"
+click = { starts = "Research again · ", pt = "Pesquisar de novo · ", role = "button" }
+until = [
+    { query = "SELECT state FROM job WHERE kind = 'dossier_research' ORDER BY rowid DESC LIMIT 1", is = "done" },
+    { query = "SELECT count(*) FROM job WHERE kind = 'dossier_research' AND video_title LIKE 'The station%'", is = "2" },
+]
+within = 90
+
+[[journey.step]]
+do = "Show the runs"
+wheel = { over = { name = "A question the research should answer", role = "edit" }, notches = -30 }
+only_the_picture = "The page rolls"
+evidence = [{ check = "S12.972" }]
+
+[[journey.step]]
+do = "Close Bardo"
+bardo = "close"
+
+[[journey.step]]
+do = "Take the key away"
+harness = ["remove-keys", "firecrawl"]
+
+[[journey.step]]
+do = "Open Bardo"
+bardo = "open"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “Settings dossier”"
+type = "Settings dossier"
+until = [{ field = { name = "Search or go to…", role = "edit" }, is = "Settings dossier" }]
+not_in = ["pt-BR"]
+
+[[journey.step]]
+do = "Write “Configurações dossiê”"
+type = "Configurações dossiê"
+until = [{ field = { name = "Search or go to…", role = "edit" }, is = "Configurações dossiê" }]
+only_in = ["pt-BR"]
+
+[[journey.step]]
+do = "Open Settings dossier"
+press = "enter"
+until = [
+    { hides = { name = "Search or go to…", role = "edit" } },
+    { shows = { name = "Open Keys and plans", role = "button" } },
+]
+evidence = [{ check = "S12.969" }]
+
+[[journey.step]]
+do = "Follow the link beside them"
+click = { name = "Open Keys and plans", role = "button" }
+until = [{ chosen = { name = "Keys and plans", role = "listitem" } }]
+evidence = [{ check = "S12.969" }]

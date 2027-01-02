@@ -2,7 +2,7 @@ about = "Ideas in the line of a learned style: the offer, who is asked for, a na
 seed = "showcase"
 window = { width = 1260, height = 780 }
 prepare = [["save-keys"]]
-cassettes = ["claude-text-json:2", "jev-ideas:2", "claude-help-style-ideas:1", "claude-help-style-menu:1"]
+cassettes = ["claude-text-json:2", "jev-ideas-styles:2", "claude-help-style-ideas:1", "claude-help-style-menu:1"]
 every_look = false
 
 [[journey]]

@@ -1,0 +1,129 @@
+about = "Dossier: a search of the banks, stopped and resumed, and the review of what it found"
+seed = "showcase"
+prepare = [
+    ["save-keys"],
+    ["change", "UPDATE user_profile SET offer_screen_tours = 0"],
+    ["change", "DELETE FROM budget; DELETE FROM project_budget; DELETE FROM project_key; UPDATE video_project SET spend_cap_micros = 900000000, spend_cap_kind = 'own'"],
+]
+every_look = false
+window = { width = 1260, height = 780 }
+cassettes = [
+    "commons-pictures-slow:1",
+    "openverse-search-slow:1",
+    "commons-pictures",
+    "commons-footage",
+    "nasa-search",
+    "openverse-search",
+    "commons-thumbnail",
+    "openverse-thumbnail",
+    "nasa-picture-file",
+]
+
+[[journey]]
+id = "media-run"
+about = "Searches with two ticked terms, is stopped halfway, resumed and asked again"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for “The probe that never came back”"
+type = "the probe that"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "the probe that" },
+    { shows = { name = "The probe that never came back", role = "text" } },
+]
+
+[[journey.step]]
+do = "Open it"
+press = "enter"
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Open the Media tab"
+click = { name = "Media", role = "button" }
+until = [{ chosen = { name = "Media", role = "button" } }]
+
+[[journey.step]]
+do = "Tick the first term"
+click = { name = "1990s space probe", role = "checkbox" }
+until = [{ shows = { name = "Search the banks for 1 ticked term", role = "button" } }]
+evidence = [{ check = "S12.546" }]
+
+[[journey.step]]
+do = "Tick the second"
+click = { name = "deep space antenna", role = "checkbox" }
+until = [{ shows = { name = "Search the banks for 2 ticked terms", role = "button" } }]
+evidence = [{ check = "S12.517" }]
+
+[[journey.step]]
+do = "Search"
+click = { name = "Search the banks for 2 ticked terms", role = "button" }
+until = [{ asked = "openverse-search-slow" }]
+within = 40
+evidence = [
+    { check = "S12.548", expect = [{ query = "SELECT state FROM job WHERE kind = 'media_search' ORDER BY rowid DESC LIMIT 1", is = "running" }] },
+    { check = "S12.517", video = true, expect = [{ query = "SELECT state FROM job WHERE kind = 'media_search' ORDER BY rowid DESC LIMIT 1", is = "running" }] },
+]
+
+[[journey.step]]
+do = "Open the jobs"
+click = { name = "Jobs", role = "tabitem" }
+until = [{ chosen = { name = "Jobs", role = "tabitem" } }, { shows = { name = "Cancel", role = "button" } }]
+evidence = [{ check = "S12.517" }]
+
+[[journey.step]]
+do = "Stop it"
+click = { name = "Cancel", role = "button" }
+until = [
+    { hides = { name = "Cancel", role = "button" } },
+    { shows = { name = "Retry", pt = "Tentar de novo", role = "button" } },
+]
+within = 30
+evidence = [{ check = "S12.518", expect = [{ query = "SELECT state FROM job WHERE kind = 'media_search' ORDER BY rowid DESC LIMIT 1", is = "cancelled" }] }]
+
+[[journey.step]]
+do = "Resume it"
+click = { name = "Retry", pt = "Tentar de novo", role = "button" }
+until = [{ query = "SELECT state FROM job WHERE kind = 'media_search' ORDER BY rowid DESC LIMIT 1", is = "done" }]
+within = 60
+evidence = [
+    { check = "S12.518", expect = [{ query = "SELECT count(*) FROM cost_record WHERE purpose LIKE 'media%'", is = "0" }] },
+    { check = "S12.517", expect = [{ query = "SELECT count(*) FROM cost_record WHERE purpose LIKE 'media%'", is = "0" }] },
+]
+
+[[journey.step]]
+do = "Close the jobs"
+click = { name = "Jobs", role = "tabitem" }
+until = [{ hides = { name = "Project", role = "combobox" } }]
+
+[[journey.step]]
+do = "Open what was left out"
+click = { name = "32 left out", pt = "32 deixados de fora", role = "button" }
+only_the_picture = "The breakdown opens"
+evidence = [{ check = "S12.548" }, { check = "S12.517" }]
+
+[[journey.step]]
+do = "Show the new cards"
+wheel = { over = { name = "Add term", role = "button" }, notches = -30 }
+only_the_picture = "The page rolls"
+evidence = [{ check = "S12.517" }, { check = "S12.549" }]
+
+[[journey.step]]
+do = "Search again"
+click = { name = "Search the banks for 2 ticked terms", role = "button" }
+until = [{ query = "SELECT state FROM job WHERE kind = 'media_search' ORDER BY rowid DESC LIMIT 1", is = "running" }]
+
+[[journey.step]]
+do = "Wait for the end"
+until = [{ query = "SELECT state FROM job WHERE kind = 'media_search' ORDER BY rowid DESC LIMIT 1", is = "done" }]
+within = 60
+evidence = [{ check = "S12.518" }, { check = "S12.521" }]
+
+[[journey.step]]
+do = "Look at what the last search added"
+hover = { name = "Help", pt = "Ajuda", role = "button" }
+only_the_picture = "The pointer lights a button, and the page has settled"
+evidence = [{ check = "S12.517" }, { check = "S12.518" }, { check = "S12.521" }]

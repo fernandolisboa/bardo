@@ -1,0 +1,316 @@
+# What the decision engine and the networks answer about the ideas, the niches
+# and the posts of the showcase. Written by `answers/numbers.py`: change it there.
+
+[[cassette]]
+id = "jev-ideas"
+call = "JEV ranking of ten ideas, each with its first line"
+origin = "written"
+capture = false
+why_not_captured = "the numbers of a journey: the call itself is captured once"
+
+[[cassette.step]]
+method = "POST"
+host = "api.typesafe.ai"
+path = "/v1/systemone"
+body = { "/questions/t0_fit" = { present = true }, "/questions/t2_hook" = { present = true } }
+answer = "e2e/qa/cassettes/answers/numbers/jev-ideas.http"
+
+[[cassette]]
+id = "jev-ideas-one-mute"
+call = "JEV ranking of ten ideas, the third with no first line"
+origin = "written"
+capture = false
+why_not_captured = "the numbers of a journey: the call itself is captured once"
+
+[[cassette.step]]
+method = "POST"
+host = "api.typesafe.ai"
+path = "/v1/systemone"
+body = { "/questions/t0_fit" = { present = true }, "/questions/t2_hook" = { present = false } }
+answer = "e2e/qa/cassettes/answers/numbers/jev-ideas-one-mute.http"
+
+[[cassette]]
+id = "jev-ideas-few"
+call = "JEV ranking of one or two ideas"
+origin = "written"
+capture = false
+why_not_captured = "the numbers of a journey: the call itself is captured once"
+
+[[cassette.step]]
+method = "POST"
+host = "api.typesafe.ai"
+path = "/v1/systemone"
+body = { "/questions/t0_fit" = { present = true }, "/questions/t2_hook" = { present = false } }
+answer = "e2e/qa/cassettes/answers/numbers/jev-ideas-few.http"
+
+[[cassette]]
+id = "youtube-posts"
+call = "YouTube public numbers of the showcase's posts: one hides its likes, one its comments"
+origin = "written"
+capture = false
+why_not_captured = "the numbers of a journey: the call itself is captured once"
+
+[[cassette.step]]
+method = "GET"
+host = "www.googleapis.com"
+path = "/youtube/v3/videos"
+query = { part = "statistics,snippet" }
+answer = "e2e/qa/cassettes/answers/numbers/youtube-posts.http"
+
+[[cassette]]
+id = "youtube-posts-one-gone"
+call = "YouTube public numbers of the showcase's posts, one of them made private"
+origin = "written"
+capture = false
+why_not_captured = "the numbers of a journey: the call itself is captured once"
+
+[[cassette.step]]
+method = "GET"
+host = "www.googleapis.com"
+path = "/youtube/v3/videos"
+query = { part = "statistics,snippet" }
+answer = "e2e/qa/cassettes/answers/numbers/youtube-posts-one-gone.http"
+
+[[cassette]]
+id = "youtube-market-short"
+call = "YouTube market data of a niche, videos under 4 minutes"
+origin = "written"
+capture = false
+why_not_captured = "the numbers of a journey: the call itself is captured once"
+
+[[cassette.step]]
+method = "GET"
+host = "www.googleapis.com"
+path = "/youtube/v3/search"
+query = { type = "video", videoDuration = "short" }
+answer = "crates/ai/tests/fixtures/market-data/search-space-history-short.http"
+
+[[cassette.step]]
+method = "GET"
+host = "www.googleapis.com"
+path = "/youtube/v3/videos"
+answer = "crates/ai/tests/fixtures/market-data/videos-space-history.http"
+
+[[cassette.step]]
+method = "GET"
+host = "www.googleapis.com"
+path = "/youtube/v3/channels"
+answer = "crates/ai/tests/fixtures/market-data/channels-space-history.http"
+
+[[cassette]]
+id = "youtube-market-long"
+call = "YouTube market data of a niche, videos of 4 to 20 minutes"
+origin = "written"
+capture = false
+why_not_captured = "the numbers of a journey: the call itself is captured once"
+
+[[cassette.step]]
+method = "GET"
+host = "www.googleapis.com"
+path = "/youtube/v3/search"
+query = { type = "video", videoDuration = "medium" }
+answer = "crates/ai/tests/fixtures/market-data/search-space-history-medium.http"
+
+[[cassette.step]]
+method = "GET"
+host = "www.googleapis.com"
+path = "/youtube/v3/videos"
+answer = "crates/ai/tests/fixtures/market-data/videos-space-history.http"
+
+[[cassette.step]]
+method = "GET"
+host = "www.googleapis.com"
+path = "/youtube/v3/channels"
+answer = "crates/ai/tests/fixtures/market-data/channels-space-history.http"
+
+[[cassette]]
+id = "youtube-own-channel"
+call = "YouTube tells whose channel an account is"
+origin = "written"
+capture = false
+why_not_captured = "a network: the capture run signs in to nobody's account and posts nothing"
+
+[[cassette.step]]
+method = "GET"
+host = "www.googleapis.com"
+path = "/youtube/v3/channels"
+query = { mine = "true" }
+answer = "crates/publish/tests/fixtures/google-oauth/channels-mine.http"
+
+[[cassette]]
+id = "youtube-same-channel"
+call = "YouTube answers a check of the account: the channel that signed in"
+origin = "written"
+capture = false
+why_not_captured = "a network: the capture run signs in to nobody's account and posts nothing"
+
+[[cassette.step]]
+method = "GET"
+host = "www.googleapis.com"
+path = "/youtube/v3/channels"
+query = { mine = "true" }
+answer = "e2e/qa/cassettes/answers/numbers/youtube-same-channel.http"
+
+[[cassette]]
+id = "youtube-money-refused"
+call = "YouTube Analytics refuses the money metrics: a channel outside the Partner Program"
+origin = "written"
+capture = false
+why_not_captured = "a network: the capture run signs in to nobody's account and posts nothing"
+
+[[cassette.step]]
+method = "GET"
+host = "youtubeanalytics.googleapis.com"
+path = "/v2/reports"
+query = { metrics = { contains = "estimatedRevenue" } }
+answer = "crates/publish/tests/fixtures/youtube-analytics/money-forbidden.http"
+
+[[cassette]]
+id = "youtube-video-new"
+call = "YouTube Analytics has nothing yet of the newest post"
+origin = "written"
+capture = false
+why_not_captured = "a network: the capture run signs in to nobody's account and posts nothing"
+
+[[cassette.step]]
+method = "GET"
+host = "youtubeanalytics.googleapis.com"
+path = "/v2/reports"
+query = { filters = "video==e2eArchive3" }
+answer = "crates/publish/tests/fixtures/youtube-analytics/video-empty.http"
+
+[[cassette]]
+id = "instagram-listing"
+call = "Instagram listing of an account's media: four Reels and a feed post"
+origin = "written"
+capture = false
+why_not_captured = "a network: the capture run signs in to nobody's account and posts nothing"
+
+[[cassette.step]]
+method = "GET"
+host = "graph.facebook.com"
+path = "/v25.0/{user}/media"
+answer = "e2e/qa/cassettes/answers/numbers/instagram-listing.http"
+
+[[cassette]]
+id = "instagram-reel"
+call = "Instagram insights of a Reel, its reach left out"
+origin = "written"
+capture = false
+why_not_captured = "a network: the capture run signs in to nobody's account and posts nothing"
+
+[[cassette.step]]
+method = "GET"
+host = "graph.facebook.com"
+path = "/v25.0/17900000000000101/insights"
+answer = "e2e/qa/cassettes/answers/numbers/instagram-reel.http"
+
+[[cassette]]
+id = "instagram-whole"
+call = "Instagram insights of a Reel with every number"
+origin = "written"
+capture = false
+why_not_captured = "a network: the capture run signs in to nobody's account and posts nothing"
+
+[[cassette.step]]
+method = "GET"
+host = "graph.facebook.com"
+path = "/v25.0/17900000000000106/insights"
+answer = "e2e/qa/cassettes/answers/numbers/instagram-whole.http"
+
+[[cassette]]
+id = "instagram-few-viewers"
+call = "Instagram insights refused: not enough viewers"
+origin = "written"
+capture = false
+why_not_captured = "a network: the capture run signs in to nobody's account and posts nothing"
+
+[[cassette.step]]
+method = "GET"
+host = "graph.facebook.com"
+path = "/v25.0/17900000000000102/insights"
+answer = "crates/publish/tests/fixtures/instagram-insights/not-enough-viewers.http"
+
+[[cassette]]
+id = "instagram-new"
+call = "Instagram insights of a Reel under two days old: none yet"
+origin = "written"
+capture = false
+why_not_captured = "a network: the capture run signs in to nobody's account and posts nothing"
+
+[[cassette.step]]
+method = "GET"
+host = "graph.facebook.com"
+path = "/v25.0/17900000000000103/insights"
+answer = "crates/publish/tests/fixtures/instagram-insights/insights-empty.http"
+
+[[cassette]]
+id = "instagram-feed"
+call = "Instagram insights of a feed post: the Reels' metrics refused, then its own"
+origin = "written"
+capture = false
+why_not_captured = "a network: the capture run signs in to nobody's account and posts nothing"
+
+[[cassette.step]]
+method = "GET"
+host = "graph.facebook.com"
+path = "/v25.0/17900000000000105/insights"
+answer = "crates/publish/tests/fixtures/instagram-insights/feed-metric-refused.http"
+
+[[cassette.step]]
+method = "GET"
+host = "graph.facebook.com"
+path = "/v25.0/17900000000000105/insights"
+answer = "crates/publish/tests/fixtures/instagram-insights/feed-insights.http"
+
+[[cassette]]
+id = "instagram-gone"
+call = "Instagram insights of a deleted Reel"
+origin = "written"
+capture = false
+why_not_captured = "a network: the capture run signs in to nobody's account and posts nothing"
+
+[[cassette.step]]
+method = "GET"
+host = "graph.facebook.com"
+path = "/v25.0/17900000000000104/insights"
+answer = "crates/publish/tests/fixtures/instagram-insights/media-gone.http"
+
+[[cassette]]
+id = "tiktok-posts"
+call = "TikTok numbers of an account's two posts, one of them made private"
+origin = "written"
+capture = false
+why_not_captured = "a network: the capture run signs in to nobody's account and posts nothing"
+
+[[cassette.step]]
+method = "POST"
+host = "open.tiktokapis.com"
+path = "/v2/video/query/"
+answer = "e2e/qa/cassettes/answers/numbers/tiktok-posts.http"
+
+[[cassette]]
+id = "tiktok-gone"
+call = "TikTok leaves out a post made private"
+origin = "written"
+capture = false
+why_not_captured = "a network: the capture run signs in to nobody's account and posts nothing"
+
+[[cassette.step]]
+method = "POST"
+host = "open.tiktokapis.com"
+path = "/v2/video/query/"
+answer = "e2e/qa/cassettes/answers/numbers/tiktok-gone.http"
+
+[[cassette]]
+id = "tiktok-no-scope"
+call = "TikTok refuses the numbers: the permission was taken back"
+origin = "written"
+capture = false
+why_not_captured = "a network: the capture run signs in to nobody's account and posts nothing"
+
+[[cassette.step]]
+method = "POST"
+host = "open.tiktokapis.com"
+path = "/v2/video/query/"
+answer = "crates/publish/tests/fixtures/tiktok-video-query/scope-not-authorized.http"

@@ -2047,6 +2047,39 @@ as versões anteriores estão só no `CHANGELOG.md`.
 - **Salvar os ajustes de uma rede mantém a escolha das outras** (#535):
   no Render, isso marcava de novo as redes que você tinha deixado de
   fora.
+- **Mudar a base de uso de um arquivo aparece na hora** (#534): depois de
+  declarar um arquivo com outra base em Dossiê › Mídia, Render e Publicação
+  continuavam dizendo que o vídeo estava em dia até outra coisa mudar.
+  Agora avisam que ele está desatualizado assim que muda a base, um arquivo
+  declarado ou um crédito na tela. Quando a mudança é recusada, o motivo
+  aparece no formulário, acima dos botões, e não mais no topo da aba, fora
+  da vista.
+- **O dossiê não diz mais que está ocupado depois de terminar** (#534): uma
+  mudança recusada durante uma pesquisa deixava o aviso na tela depois que
+  a pesquisa acabava, e a linha em Perguntas em aberto saía cortada em uma
+  janela estreita.
+- **Uma pesquisa que não pode começar diz o motivo ao lado do botão**
+  (#534): sem chave salva, **Pesquisar** e a bíblia da história do dossiê
+  escreviam o motivo no topo da página, fora da vista, e pareciam não
+  fazer nada. Uma pergunta em aberto recusada também diz o motivo no cartão
+  dela, e o cartão avisa quando está cheio.
+- **O Ctrl+K abre a linha acesa pelo que você digitou** (#534): com o
+  ponteiro parado onde uma linha dos resultados aparecia, Enter abria essa
+  linha em vez da primeira.
+- **Um provedor que para por cota não é mais confundido com o YouTube**
+  (#534): o motivo de uma tarefa parada falava da cota diária do YouTube,
+  qualquer que fosse o provedor. Agora diz para conferir o plano e o
+  crédito dele ou tentar de novo mais tarde.
+- **O tour do dossiê abre a aba de cada passo** (#534): com as entradas na
+  tela, os passos sobre as marcas e a pesquisa acendiam a página inteira. O
+  aviso do que foi feito em uma aba também some quando você abre outra, e
+  *Fatos e ficção juntos* não ocupa mais a largura do cartão.
+- **Desempenho só diz que todas as publicações estão sincronizadas quando
+  uma sincronização já leu cada uma** (#534).
+- **Uma chave que falta só é pedida onde falta** (#534): depois que Cenas
+  pedia a chave de quem planeja as cenas, as outras etapas do vídeo
+  continuavam pedindo. Em inglês, com a OpenAI escrevendo, o texto do
+  aviso também estava errado ("a OpenAI key").
 
 ## 0.9.0
 

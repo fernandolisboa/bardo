@@ -229,6 +229,15 @@ The first ticket was a **spike** that settled this on `windows-latest`. Real inp
 - Where what matters is outside the window (its place on the screen, Explorer, Bardo closed), the evidence says `screen = true` and is a picture of the whole screen.
 - Every option of an open select has its name in the tree, so a journey picks one as a user does.
 
+**As built (#534).**
+
+- The ideas, the research, the dossier and the performance are played on recordings written for them: `e2e/qa/cassettes/answers/topics.py` holds what the models say, `numbers.toml` what the networks count. A recording is played once or a number of times (`id:n`), then the next one that fits answers, so a journey passes from a first answer to a second.
+- A journey that would spend keeps `every_look = false`: it runs in one look, which moves on with the pass.
+- New lines in a text typed into a field press Enter, as a person would.
+- A journey may change the database between two openings of Bardo (`harness = ["change", …]`), for what only time or an older version leaves behind: a result of any length, a month gone by.
+- What a `real-account` check asks of Bardo itself is a journey as well: a post linked by hand, a channel outside the Partner Program, the curve over the cut. What only the network's own page can say stays with a person.
+- `harness = ["start-over"]` takes Bardo's data away, as on a computer it was never on, so that a package or a settings file is brought into an empty Bardo.
+
 **As built (#539), the capture journeys.**
 
 - `e2e/qa/recordings` holds what a journey puts in front of the analysis: real people, cut from films NASA publishes. Its README says where each comes from, and `make.py` makes them again with the ElevenLabs answers that fit them.

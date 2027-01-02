@@ -1,0 +1,104 @@
+about = "Performance: the sync on start, never and after an hour"
+seed = "showcase"
+prepare = [
+    ["save-keys"],
+    ["change", "UPDATE user_profile SET offer_screen_tours = 0"],
+    ["change", "UPDATE publication SET checked_at = (unixepoch() - 5400) * 1000"],
+]
+every_look = false
+window = { width = 1260, height = 780 }
+cassettes = ["youtube-posts:1"]
+
+[[journey]]
+id = "sync-on-start"
+about = "Opens Bardo with the sync on start off, then with one after an hour"
+
+[[journey.step]]
+do = "Open Settings"
+click = { name = "Settings", role = "tabitem" }
+until = [{ shows = { name = "Keys and plans", role = "listitem" } }]
+
+[[journey.step]]
+do = "Open Metrics"
+click = { name = "Metrics", role = "listitem" }
+until = [
+    { chosen = { name = "Metrics", role = "listitem" } },
+    { shows = { name = "Sync on start", role = "combobox" } },
+]
+
+[[journey.step]]
+do = "Open “Sync on start”"
+click = { name = "Sync on start", role = "combobox" }
+until = [{ shows = { name = "Never", role = "text" } }]
+
+[[journey.step]]
+do = "Pick “Never”"
+click = { name = "Never", role = "text" }
+until = [{ hides = { name = "Never", role = "text" } }]
+evidence = [{ check = "S11.05" }]
+
+[[journey.step]]
+do = "Close Bardo"
+bardo = "close"
+
+[[journey.step]]
+do = "Open it again"
+bardo = "open"
+
+[[journey.step]]
+do = "Open Performance"
+click = { name = "Performance", role = "tabitem" }
+until = [{ shows = { name = "Sync now", role = "button" } }]
+
+[[journey.step]]
+do = "Show when the posts were read"
+hover = { name = "Sync now", role = "button" }
+only_the_picture = "The pointer lights the button"
+evidence = [{ check = "S11.05", expect = [{ query = "SELECT count(*) FROM publication WHERE checked_at > (unixepoch() - 600) * 1000", is = "0" }] }]
+
+[[journey.step]]
+do = "Open Settings"
+click = { name = "Settings", role = "tabitem" }
+until = [{ shows = { name = "Keys and plans", role = "listitem" } }]
+
+[[journey.step]]
+do = "Open Metrics"
+click = { name = "Metrics", role = "listitem" }
+until = [
+    { chosen = { name = "Metrics", role = "listitem" } },
+    { shows = { name = "Sync on start", role = "combobox" } },
+]
+
+[[journey.step]]
+do = "Open “Sync on start”"
+click = { name = "Sync on start", role = "combobox" }
+until = [{ shows = { name = "When older than 1 hour", role = "text" } }]
+
+[[journey.step]]
+do = "Pick “When older than 1 hour”"
+click = { name = "When older than 1 hour", role = "text" }
+until = [{ hides = { name = "When older than 1 hour", role = "text" } }]
+evidence = [{ check = "S11.05" }]
+
+[[journey.step]]
+do = "Close Bardo"
+bardo = "close"
+
+[[journey.step]]
+do = "Open it again"
+bardo = "open"
+
+[[journey.step]]
+do = "Open Performance"
+click = { name = "Performance", role = "tabitem" }
+until = [
+    { shows = { name = "Sync now", role = "button" } },
+    { query = "SELECT count(*) FROM publication WHERE checked_at > (unixepoch() - 600) * 1000", is = "4" },
+]
+within = 30
+
+[[journey.step]]
+do = "Show when the posts were read"
+hover = { name = "Sync now", role = "button" }
+only_the_picture = "The pointer lights the button"
+evidence = [{ check = "S11.05" }]

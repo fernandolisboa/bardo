@@ -1,0 +1,43 @@
+about = "Ideas ranked on what the channel's Reels and TikTok posts did in their first week"
+seed = "showcase"
+prepare = [
+    ["save-keys"],
+    ["change", "UPDATE user_profile SET offer_screen_tours = 0"],
+    ["change", "DELETE FROM budget; DELETE FROM project_budget; DELETE FROM project_key; UPDATE video_project SET spend_cap_micros = 900000000, spend_cap_kind = 'own'"],
+    ["change", "INSERT INTO publication (id, project_id, network, profile_id, account_id, render_id, kind, post_id, url, posted_at, linked_at) SELECT lower(hex(randomblob(4)) || '-' || hex(randomblob(2)) || '-4' || substr(hex(randomblob(2)), 2) || '-8' || substr(hex(randomblob(2)), 2) || '-' || hex(randomblob(6))), v.id, a.network, a.profile_id, a.id, (SELECT render_id FROM publication LIMIT 1), 'manual', 'DXarchive01', 'https://www.instagram.com/reel/DXarchive01/', (unixepoch() - 20 * 86400) * 1000, (unixepoch() - 20 * 86400) * 1000 FROM video_project v, network_account a WHERE v.title LIKE 'Who really%' AND a.network = 'instagram_reels' AND a.handle = 'spacearchives'; INSERT INTO publication (id, project_id, network, profile_id, account_id, render_id, kind, post_id, url, posted_at, linked_at) SELECT lower(hex(randomblob(4)) || '-' || hex(randomblob(2)) || '-4' || substr(hex(randomblob(2)), 2) || '-8' || substr(hex(randomblob(2)), 2) || '-' || hex(randomblob(6))), v.id, a.network, a.profile_id, a.id, (SELECT render_id FROM publication LIMIT 1), 'manual', 'DXarchive02', 'https://www.instagram.com/reel/DXarchive02/', (unixepoch() - 12 * 86400) * 1000, (unixepoch() - 12 * 86400) * 1000 FROM video_project v, network_account a WHERE v.title LIKE 'The cosmonaut%' AND a.network = 'instagram_reels' AND a.handle = 'spacearchives'; INSERT INTO publication (id, project_id, network, profile_id, account_id, render_id, kind, post_id, url, posted_at, linked_at) SELECT lower(hex(randomblob(4)) || '-' || hex(randomblob(2)) || '-4' || substr(hex(randomblob(2)), 2) || '-8' || substr(hex(randomblob(2)), 2) || '-' || hex(randomblob(6))), v.id, a.network, a.profile_id, a.id, (SELECT render_id FROM publication LIMIT 1), 'manual', 'DXarchive03', 'https://www.instagram.com/reel/DXarchive03/', (unixepoch() - 1 * 86400) * 1000, (unixepoch() - 1 * 86400) * 1000 FROM video_project v, network_account a WHERE v.title LIKE 'The station%' AND a.network = 'instagram_reels' AND a.handle = 'spacearchives'; INSERT INTO publication (id, project_id, network, profile_id, account_id, render_id, kind, post_id, url, posted_at, linked_at) SELECT lower(hex(randomblob(4)) || '-' || hex(randomblob(2)) || '-4' || substr(hex(randomblob(2)), 2) || '-8' || substr(hex(randomblob(2)), 2) || '-' || hex(randomblob(6))), v.id, a.network, a.profile_id, a.id, (SELECT render_id FROM publication LIMIT 1), 'manual', 'DXarchive05', 'https://www.instagram.com/p/DXarchive05/', (unixepoch() - 9 * 86400) * 1000, (unixepoch() - 9 * 86400) * 1000 FROM video_project v, network_account a WHERE v.title LIKE 'Voices%' AND a.network = 'instagram_reels' AND a.handle = 'spacearchives'; INSERT INTO publication (id, project_id, network, profile_id, account_id, render_id, kind, post_id, url, posted_at, linked_at) SELECT lower(hex(randomblob(4)) || '-' || hex(randomblob(2)) || '-4' || substr(hex(randomblob(2)), 2) || '-8' || substr(hex(randomblob(2)), 2) || '-' || hex(randomblob(6))), v.id, a.network, a.profile_id, a.id, (SELECT render_id FROM publication LIMIT 1), 'manual', '7301234567890123456', 'https://www.tiktok.com/@spacearchives/video/7301234567890123456', (unixepoch() - 18 * 86400) * 1000, (unixepoch() - 18 * 86400) * 1000 FROM video_project v, network_account a WHERE v.title LIKE 'Who really%' AND a.network = 'tiktok' AND a.handle = 'spacearchives'; INSERT INTO publication (id, project_id, network, profile_id, account_id, render_id, kind, post_id, url, posted_at, linked_at) SELECT lower(hex(randomblob(4)) || '-' || hex(randomblob(2)) || '-4' || substr(hex(randomblob(2)), 2) || '-8' || substr(hex(randomblob(2)), 2) || '-' || hex(randomblob(6))), v.id, a.network, a.profile_id, a.id, (SELECT render_id FROM publication LIMIT 1), 'manual', '7309876543210987654', 'https://www.tiktok.com/@spacearchives/video/7309876543210987654', (unixepoch() - 10 * 86400) * 1000, (unixepoch() - 10 * 86400) * 1000 FROM video_project v, network_account a WHERE v.title LIKE 'The station%' AND a.network = 'tiktok' AND a.handle = 'spacearchives'; DELETE FROM publication WHERE network = 'youtube' OR post_id IN ('DXarchive03'); DELETE FROM metrics_snapshot; INSERT INTO metrics_snapshot (publication_id, taken_at, views, reach) SELECT id, posted_at + 6 * 86400000, 3000 + (rowid % 7) * 900, 2500 FROM publication"],
+]
+every_look = false
+window = { width = 1260, height = 780 }
+cassettes = ["claude-ideas-short:1", "jev-ideas:1"]
+
+[[journey]]
+id = "ranked-on-reels"
+about = "Suggests ideas with a week of Instagram and TikTok numbers and no YouTube post"
+
+[[journey.step]]
+do = "Open Ideas"
+click = { name = "Ideas", role = "tabitem" }
+until = [{ shows = { name = "Niche", role = "combobox" } }]
+evidence = [{ check = "S11.33" }]
+
+[[journey.step]]
+do = "Show the lines about past performance"
+hover = { starts = "Suggest ideas · ", pt = "Sugerir ideias · ", role = "button" }
+only_the_picture = "The pointer lights the button"
+evidence = [{ check = "S11.33" }]
+
+[[journey.step]]
+do = "Press Suggest ideas"
+click = { starts = "Suggest ideas · ", pt = "Sugerir ideias · ", role = "button" }
+until = [
+    { asked = "claude-ideas-short" },
+    { query = "SELECT state FROM job WHERE kind = 'theme_suggestion' ORDER BY rowid DESC LIMIT 1", is = "done" },
+]
+within = 40
+evidence = [{ check = "S11.33", expect = [{ query = "SELECT count(*) FROM theme WHERE performance_score IS NOT NULL AND suggestion_job IS NOT NULL", is = "10" }] }]
+
+[[journey.step]]
+do = "Open the first card's details"
+click = { name = "Details", role = "button", nth = 1 }
+only_the_picture = "The details open"
+evidence = [{ check = "S11.33" }]

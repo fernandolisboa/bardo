@@ -182,6 +182,8 @@ sealed class Player(Run run, Stage stage, string evidenceTo, string harnessTo)
 
     void Kill()
     {
+        // What its links opened, so that the next journey finds none of it.
+        foreach (var opened in Win.Opened()) Win.Close(opened);
         if (process is { HasExited: false })
         {
             process.Kill(true);
@@ -317,7 +319,7 @@ sealed class Player(Run run, Stage stage, string evidenceTo, string harnessTo)
             // no part of one. What is out of the window has to come: a field
             // under the pointer first rolls its own text, then the page.
             var still = 0;
-            for (var rolls = 0; rolls < 60 && !Clear() && spot.Y < top == up; rolls++)
+            for (var rolls = 0; rolls < 200 && !Clear() && spot.Y < top == up; rolls++)
             {
                 var notches = (up ? 1 : -1) * (rolls == 0 ? 1 : 2);
                 Hand.Wheel(over, notches);
@@ -340,28 +342,9 @@ sealed class Player(Run run, Stage stage, string evidenceTo, string harnessTo)
                 if (rolls == 0 && Differ(untouched, Pixels()))
                 {
                     Hand.Wheel(over, -notches);
-                    var moved = false;
-                    for (var tries = 0; tries < 25 && !moved; tries++)
-                    {
-                        Thread.Sleep(100);
-                        // A long list lets go of the rows that left its box.
-                        var now = Tree.Find(Seen().All(), target);
-                        moved = now.Count != 1 || Spot(now[0], target) != spot;
-                    }
-                    // Nothing had rolled, something else moved (a job's
-                    // circle, a tooltip, a bar that came in): that took it out
-                    // of its place, and the tree says a moment later that it
-                    // is back.
-                    if (moved)
-                    {
-                        Hand.Wheel(over, notches);
-                        for (var tries = 0; tries < 25 && moved; tries++)
-                        {
-                            Thread.Sleep(100);
-                            var now = Tree.Find(Seen().All(), target);
-                            moved = now.Count != 1 || Spot(now[0], target) != spot;
-                        }
-                    }
+                    Thread.Sleep(120);
+                    // It stood at its end, and only a light had changed.
+                    if (Spot(One(target), target) != before) Hand.Wheel(over, notches);
                 }
                 break;
             }
@@ -421,6 +404,14 @@ sealed class Player(Run run, Stage stage, string evidenceTo, string harnessTo)
             return (true, "");
         }
         if (condition.Window is { } how) return (Stands(how), $"the window is not {how}: it is at {Win.Outer(window)}");
+        if (condition.Opened is { } opened)
+        {
+            var part = stage.Fill(opened);
+            var theirs = Win.Opened().FirstOrDefault(one => Win.Title(one).Contains(part) || Seen().Addresses(one).Any(address => address.Contains(part)));
+            if (theirs == IntPtr.Zero) return (false, $"no window that Windows opened shows “{part}”: {string.Join(", ", Win.Opened().Select(Win.Title))}");
+            Win.Beside(theirs, window);
+            return (true, "");
+        }
         var target = condition.Shows ?? condition.Hides ?? condition.Chosen ?? condition.Off ?? condition.Field!;
         var found = Tree.Find(Seen().All(), target);
         if (condition.Shows is not null) return (found.Count > 0, $"{target} does not show");
@@ -610,10 +601,12 @@ sealed class Player(Run run, Stage stage, string evidenceTo, string harnessTo)
         return note;
     }
 
+    /// An age ("2 min ago"), which goes up by itself, in either language.
+    static readonly Regex Age = new(@"just now|agora há pouco|há \d+ (min|h)\b|\d+ (min|h) ago");
+
     /// What is in the tree and how it stands, wherever it is. A tooltip comes
-    /// and goes with the pointer alone, and an age ("just now", "27 min ago") goes
-    /// on by itself.
-    HashSet<string> Standing() => Seen().All().Where(node => node.Type != "ToolTip").Select(node => Regex.Replace($"{node.Type} “{node.Name}” {node.Value} {node.State}", @"just now|\d+ min ago|agora há pouco|há \d+ min", "age"))
+    /// and goes with the pointer alone, and an age with the clock.
+    HashSet<string> Standing() => Seen().All().Where(node => node.Type != "ToolTip").Select(node => $"{node.Type} “{Age.Replace(node.Name, "…")}” {node.Value} {node.State}")
         .GroupBy(said => said).SelectMany(alike => alike.Select((said, n) => $"{said} ({n + 1})")).ToHashSet();
 
     /// The step's action; what lies over its target, when something does.

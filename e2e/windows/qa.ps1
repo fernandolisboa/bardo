@@ -41,6 +41,9 @@ function Block-Network {
 $code = Install-Bardo (Get-ChildItem "$Build/Bardo-Setup-*.exe" | Select-Object -First 1).FullName '' "$Out/install.log"
 if ($code -ne 0) { throw "the install failed with $code" }
 Copy-Item "$Build/bardo.exe", "$Build/bardo-e2e.exe" $paths.Program -Force
+# The browser that Bardo's links open shows their address at once.
+New-Item -Force HKLM:\SOFTWARE\Policies\Microsoft\Edge | Out-Null
+Set-ItemProperty HKLM:\SOFTWARE\Policies\Microsoft\Edge HideFirstRunExperience 1 -Type DWord
 Block-Network $paths.Exe, (Join-Path $paths.Program 'bardo-e2e.exe')
 
 # For the Windows user, too: Task Scheduler starts the background agent

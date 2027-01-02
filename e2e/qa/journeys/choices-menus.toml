@@ -1,0 +1,165 @@
+about = "The menus of choices: of models and mode in a video's settings, of an angle, of a product and of a scene"
+seed = "showcase"
+prepare = [["save-keys"], ["change", "UPDATE user_profile SET offer_screen_tours = 0"]]
+window = { width = 1260, height = 780 }
+
+[[journey]]
+id = "menus-of-a-video"
+about = "The menus of a video's settings and of a composed scene, under the pointer and open"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for “The probe that never came back”"
+type = "the probe that"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "the probe that" },
+    { shows = { name = "The probe that never came back", role = "text" } },
+]
+
+[[journey.step]]
+do = "Open it"
+press = "enter"
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Open its settings"
+click = { name = "Edit", role = "button", pt = "Editar" }
+until = [{ shows = { name = "Cap", role = "edit" } }]
+evidence = [{ check = "Q879.23" }]
+
+[[journey.step]]
+do = "Point at the writer's menu"
+hover = { starts = "Text: ", pt = "Texto: ", role = "button" }
+only_the_picture = "The button lights"
+evidence = [{ check = "Q779.04", look = true }]
+
+[[journey.step]]
+do = "Open it"
+click = { starts = "Text: ", pt = "Texto: ", role = "button" }
+only_the_picture = "The menu opens"
+evidence = [{ check = "Q779.04", look = true }]
+
+[[journey.step]]
+do = "Close it"
+press = "escape"
+only_the_picture = "It closes"
+
+[[journey.step]]
+do = "Open the modes"
+click = { name = "Mode", role = "combobox" }
+only_the_picture = "The list opens"
+evidence = [{ check = "Q779.04", look = true }]
+
+[[journey.step]]
+do = "Close the modes"
+press = "escape"
+only_the_picture = "It closes"
+
+[[journey.step]]
+do = "Close the settings"
+press = "escape"
+until = [{ hides = { name = "Cap", role = "edit" } }]
+
+[[journey.step]]
+do = "Open Scenes"
+click = { starts = "Scenes · ", pt = "Cenas · ", role = "tabitem" }
+until = [{ chosen = { starts = "Scenes · ", pt = "Cenas · ", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Pick scene 5"
+click = { starts = "5 · Decades later", pt = "5 · Decades later", role = "listitem" }
+only_the_picture = "The scene is picked"
+
+[[journey.step]]
+do = "Open its designs"
+click = { name = "Title", role = "button", within = { name = "Design", role = "group" } }
+until = [{ shows = { name = "Character", role = "menuitem" } }]
+evidence = [{ check = "Q868.03", look = true }]
+
+[[journey.step]]
+do = "Close them"
+press = "escape"
+until = [{ hides = { name = "Character", role = "menuitem" } }]
+
+[[journey]]
+id = "menus-of-a-product"
+about = "The menus of an ad's angle and of a product's sheet"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “Products”"
+type = "Products"
+until = [{ field = { name = "Search or go to…", role = "edit" }, is = "Products" }]
+not_in = ["pt-BR"]
+
+[[journey.step]]
+do = "Write “Produtos”"
+type = "Produtos"
+until = [{ field = { name = "Search or go to…", role = "edit" }, is = "Produtos" }]
+only_in = ["pt-BR"]
+
+[[journey.step]]
+do = "Open Products"
+press = "enter"
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Open its angles"
+click = { name = "Ad angles", role = "button", pt = "Ângulos" }
+until = [{ shows = { name = "Details", role = "button", nth = 2 } }]
+
+[[journey.step]]
+do = "Open the details of one"
+click = { name = "Details", role = "button", nth = 2 }
+only_the_picture = "The details open"
+evidence = [{ check = "Q879.23" }]
+
+[[journey.step]]
+do = "Close them"
+press = "escape"
+only_the_picture = "They close"
+
+[[journey.step]]
+do = "Edit the other"
+click = { name = "Edit", role = "button", pt = "Editar" }
+until = [{ shows = { name = "First words", role = "edit" } }]
+
+[[journey.step]]
+do = "Open its formats"
+click = { name = "Format: Demonstration", role = "button" }
+until = [{ shows = { name = "Before and after", role = "menuitem" } }]
+evidence = [{ check = "Q868.03", look = true }]
+
+[[journey.step]]
+do = "Close them"
+press = "escape"
+until = [{ hides = { name = "Before and after", role = "menuitem" } }]
+
+[[journey.step]]
+do = "Close the form"
+click = { name = "Cancel", role = "button" }
+until = [{ hides = { name = "First words", role = "edit" } }]
+
+[[journey.step]]
+do = "Open the sheet"
+click = { name = "Sheet", role = "button" }
+until = [{ shows = { name = "Restricted category: None", pt = "Categoria restrita: Nenhuma", role = "button" } }]
+
+[[journey.step]]
+do = "Open its categories"
+click = { name = "Restricted category: None", pt = "Categoria restrita: Nenhuma", role = "button" }
+only_the_picture = "The menu opens"
+evidence = [{ check = "Q868.03", look = true }]
+
+[[journey.step]]
+do = "Close them"
+press = "escape"
+only_the_picture = "It closes"

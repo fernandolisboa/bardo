@@ -1,0 +1,192 @@
+about = "Dossier: its fiction saved to the World and to the global library, and real names kept out of prompts"
+seed = "showcase"
+prepare = [
+    ["save-keys"],
+    ["change", "UPDATE user_profile SET offer_screen_tours = 0"],
+    ["change", "DELETE FROM budget; DELETE FROM project_budget; DELETE FROM project_key; UPDATE video_project SET spend_cap_micros = 900000000, spend_cap_kind = 'own'"],
+    ["change", "INSERT INTO dossier_entry (id, video_project_id, position, mark, kind, name, when_text, text, arrived, origin, state, added_at, changed_at) VALUES (lower(hex(randomblob(4)) || '-' || hex(randomblob(2)) || '-4' || substr(hex(randomblob(2)), 2) || '-8' || substr(hex(randomblob(2)), 2) || '-' || hex(randomblob(6))), (SELECT id FROM video_project WHERE title LIKE 'The probe that%'), 5, 'fiction', 'person', 'Odd Lindqvist', NULL, 'A night guard who talks to the dish, tall, in a grey wool coat, with a radio on his belt.', 'A night guard who talks to the dish, tall, in a grey wool coat, with a radio on his belt.', 'model', 'confirmed', unixepoch() * 1000, unixepoch() * 1000); INSERT INTO dossier_entry (id, video_project_id, position, mark, kind, name, when_text, text, arrived, origin, state, added_at, changed_at) VALUES (lower(hex(randomblob(4)) || '-' || hex(randomblob(2)) || '-4' || substr(hex(randomblob(2)), 2) || '-8' || substr(hex(randomblob(2)), 2) || '-' || hex(randomblob(6))), (SELECT id FROM video_project WHERE title LIKE 'The probe that%'), 6, 'fiction', 'person', 'Mira Sol', NULL, 'A radio amateur who hears the probe first.', 'A radio amateur who hears the probe first.', 'model', 'suggested', unixepoch() * 1000, unixepoch() * 1000); INSERT INTO dossier_entry (id, video_project_id, position, mark, kind, name, when_text, text, arrived, origin, state, added_at, changed_at) VALUES (lower(hex(randomblob(4)) || '-' || hex(randomblob(2)) || '-4' || substr(hex(randomblob(2)), 2) || '-8' || substr(hex(randomblob(2)), 2) || '-' || hex(randomblob(6))), (SELECT id FROM video_project WHERE title LIKE 'The probe that%'), 7, 'fiction', 'place', 'The Listening Hill', NULL, 'A bare hill with one white dish and a wooden hut.', 'A bare hill with one white dish and a wooden hut.', 'model', 'confirmed', unixepoch() * 1000, unixepoch() * 1000); INSERT INTO dossier_entry (id, video_project_id, position, mark, kind, name, when_text, text, arrived, origin, state, added_at, changed_at) VALUES (lower(hex(randomblob(4)) || '-' || hex(randomblob(2)) || '-4' || substr(hex(randomblob(2)), 2) || '-8' || substr(hex(randomblob(2)), 2) || '-' || hex(randomblob(6))), (SELECT id FROM video_project WHERE title LIKE 'The probe that%'), 8, 'fiction', 'place', 'The Archive Cellar', NULL, 'A low cellar of steel shelves under a yellow lamp.', 'A low cellar of steel shelves under a yellow lamp.', 'model', 'confirmed', unixepoch() * 1000, unixepoch() * 1000); INSERT INTO dossier_entry (id, video_project_id, position, mark, kind, name, when_text, text, arrived, origin, state, added_at, changed_at) VALUES (lower(hex(randomblob(4)) || '-' || hex(randomblob(2)) || '-4' || substr(hex(randomblob(2)), 2) || '-8' || substr(hex(randomblob(2)), 2) || '-' || hex(randomblob(6))), (SELECT id FROM video_project WHERE title LIKE 'The probe that%'), 9, 'fiction', 'place', 'Pier Nine', NULL, 'A wet pier with a single crane, at dawn.', 'A wet pier with a single crane, at dawn.', 'model', 'confirmed', unixepoch() * 1000, unixepoch() * 1000); INSERT INTO dossier_entry (id, video_project_id, position, mark, kind, name, when_text, text, arrived, origin, state, added_at, changed_at) VALUES (lower(hex(randomblob(4)) || '-' || hex(randomblob(2)) || '-4' || substr(hex(randomblob(2)), 2) || '-8' || substr(hex(randomblob(2)), 2) || '-' || hex(randomblob(6))), (SELECT id FROM video_project WHERE title LIKE 'The probe that%'), 10, 'fiction', 'event', 'The second signal', NULL, 'The dish hears three knocks.', 'The dish hears three knocks.', 'model', 'confirmed', unixepoch() * 1000, unixepoch() * 1000); INSERT INTO dossier_entry (id, video_project_id, position, mark, kind, name, when_text, text, arrived, origin, state, added_at, changed_at) VALUES (lower(hex(randomblob(4)) || '-' || hex(randomblob(2)) || '-4' || substr(hex(randomblob(2)), 2) || '-8' || substr(hex(randomblob(2)), 2) || '-' || hex(randomblob(6))), (SELECT id FROM video_project WHERE title LIKE 'The probe that%'), 11, 'fiction', 'point', NULL, NULL, 'Nobody in the hut may speak the name of the probe.', 'Nobody in the hut may speak the name of the probe.', 'model', 'confirmed', unixepoch() * 1000, unixepoch() * 1000); INSERT INTO dossier_entry (id, video_project_id, position, mark, kind, name, when_text, text, arrived, origin, state, added_at, changed_at) VALUES (lower(hex(randomblob(4)) || '-' || hex(randomblob(2)) || '-4' || substr(hex(randomblob(2)), 2) || '-8' || substr(hex(randomblob(2)), 2) || '-' || hex(randomblob(6))), (SELECT id FROM video_project WHERE title LIKE 'The probe that%'), 12, 'fiction', 'person', 'Young Ada Harwick', NULL, 'Ada as a girl, with a toy radio.', 'Ada as a girl, with a toy radio.', 'model', 'confirmed', unixepoch() * 1000, unixepoch() * 1000)"],
+]
+every_look = false
+window = { width = 1260, height = 780 }
+
+[[journey]]
+id = "fiction-saved"
+about = "Saves the people and places a story invented, until the video shows as many as it can"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for “The probe that never came back”"
+type = "the probe that"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "the probe that" },
+    { shows = { name = "The probe that never came back", role = "text" } },
+]
+
+[[journey.step]]
+do = "Open it"
+press = "enter"
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Open the menu of the real person"
+click = { name = "More actions", role = "button", nth = 3 }
+until = [{ shows = { name = "Edit", role = "menuitem", pt = "Editar" } }]
+evidence = [{ check = "S12.490" }]
+
+[[journey.step]]
+do = "Close it"
+press = "escape"
+until = [{ hides = { name = "Edit", role = "menuitem", pt = "Editar" } }]
+
+[[journey.step]]
+do = "Open the menu of the event"
+click = { name = "More actions", role = "button", nth = 7 }
+until = [{ shows = { name = "Edit", role = "menuitem", pt = "Editar" } }]
+evidence = [{ check = "S12.490" }]
+
+[[journey.step]]
+do = "Close it"
+press = "escape"
+until = [{ hides = { name = "Edit", role = "menuitem", pt = "Editar" } }]
+
+[[journey.step]]
+do = "Open the menu of the night guard"
+click = { name = "More actions", role = "button", nth = 8 }
+until = [
+    { shows = { name = "Edit", role = "menuitem", pt = "Editar" } },
+    { shows = { name = "Save to global library", role = "menuitem" } },
+]
+evidence = [{ check = "S12.490" }]
+
+[[journey.step]]
+do = "Close it"
+press = "escape"
+until = [{ hides = { name = "Edit", role = "menuitem", pt = "Editar" } }]
+
+[[journey.step]]
+do = "Open the menu of the one who waits"
+click = { name = "More actions", role = "button", nth = 9 }
+until = [{ shows = { name = "Edit", role = "menuitem", pt = "Editar" } }]
+evidence = [{ check = "S12.490" }]
+
+[[journey.step]]
+do = "Close it"
+press = "escape"
+until = [{ hides = { name = "Edit", role = "menuitem", pt = "Editar" } }]
+
+[[journey.step]]
+do = "Open the menu of the one named after a real person"
+click = { name = "More actions", role = "button", nth = 10 }
+until = [{ shows = { name = "Edit", role = "menuitem", pt = "Editar" } }]
+evidence = [{ check = "S12.490" }]
+
+[[journey.step]]
+do = "Close it"
+press = "escape"
+until = [{ hides = { name = "Edit", role = "menuitem", pt = "Editar" } }]
+
+[[journey.step]]
+do = "Open the menu of the point"
+click = { name = "More actions", role = "button", nth = 14 }
+until = [{ shows = { name = "Edit", role = "menuitem", pt = "Editar" } }]
+evidence = [{ check = "S12.490" }]
+
+[[journey.step]]
+do = "Close it"
+press = "escape"
+until = [{ hides = { name = "Edit", role = "menuitem", pt = "Editar" } }]
+
+[[journey.step]]
+do = "Save the night guard"
+click = { name = "Save to World", role = "button", nth = 1 }
+until = [{ hides = { name = "Save to World", role = "button", nth = 4 } }]
+evidence = [{ check = "S12.490" }]
+
+[[journey.step]]
+do = "Go back to the top"
+wheel = { over = { name = "More actions", role = "button", nth = 8 }, notches = 60 }
+only_the_picture = "The page rolls"
+evidence = [{ check = "S12.490", expect = [{ query = "SELECT count(*) FROM character WHERE name = 'Odd Lindqvist'", is = "1" }] }]
+
+[[journey.step]]
+do = "Open the menu of the hill"
+click = { name = "More actions", role = "button", nth = 11 }
+until = [{ shows = { name = "Save to global library", role = "menuitem" } }]
+
+[[journey.step]]
+do = "Save it to the global library"
+click = { name = "Save to global library", role = "menuitem" }
+until = [{ hides = { name = "Save to World", role = "button", nth = 3 } }]
+evidence = [{ check = "S12.490" }]
+
+[[journey.step]]
+do = "Save the cellar"
+click = { name = "Save to World", role = "button", nth = 1 }
+until = [{ hides = { name = "Save to World", role = "button", nth = 2 } }]
+evidence = [{ check = "S12.490" }]
+
+[[journey.step]]
+do = "Save the pier, one place too many"
+click = { name = "Save to World", role = "button", nth = 1 }
+until = [{ hides = { name = "Save to World", role = "button" } }]
+evidence = [{ check = "S12.490" }]
+
+[[journey.step]]
+do = "Go back to the top"
+wheel = { over = { name = "More actions", role = "button", nth = 12 }, notches = 60 }
+only_the_picture = "The page rolls"
+evidence = [{ check = "S12.490" }]
+
+[[journey.step]]
+do = "Open who appears"
+click = { name = "Edit", pt = "Editar", role = "button" }
+until = [{ shows = { name = "Instruction for this video", role = "edit", nth = 1 } }]
+evidence = [{ check = "S12.490" }]
+
+[[journey.step]]
+do = "Show its places"
+wheel = { over = { name = "Instruction for this video", role = "edit", nth = 1 }, notches = -4 }
+only_the_picture = "The card rolls"
+evidence = [{ check = "S12.490" }]
+
+[[journey.step]]
+do = "Close it"
+press = "escape"
+only_the_picture = "The picker closes"
+
+[[journey.step]]
+do = "Open World"
+click = { name = "World", role = "tabitem" }
+until = [{ chosen = { name = "World", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Pick Odd Lindqvist"
+click = { name = "Odd Lindqvist", role = "listitem" }
+until = [{ chosen = { name = "Odd Lindqvist", role = "listitem" } }]
+evidence = [{ check = "S12.490" }]
+
+[[journey.step]]
+do = "Open Places"
+click = { name = "Places", role = "button" }
+until = [{ shows = { name = "Pier Nine", role = "listitem" } }]
+evidence = [{ check = "S12.490" }]
+
+[[journey.step]]
+do = "Open Global library"
+click = { name = "Global library", role = "tabitem" }
+until = [{ chosen = { name = "Global library", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open its World"
+click = { name = "World", role = "tabitem", nth = 2 }
+until = [{ chosen = { name = "World", role = "tabitem", nth = 2 } }]
+
+[[journey.step]]
+do = "Open its places"
+click = { name = "Places", role = "button" }
+until = [{ shows = { name = "The Listening Hill", role = "listitem" } }]
+evidence = [{ check = "S12.490" }]

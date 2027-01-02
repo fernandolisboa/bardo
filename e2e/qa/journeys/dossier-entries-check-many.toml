@@ -1,0 +1,119 @@
+about = "Dossier: the check of more than forty entries, refused on its second request and resumed"
+seed = "showcase"
+prepare = [
+    ["save-keys"],
+    ["change", "UPDATE user_profile SET offer_screen_tours = 0"],
+    ["change", "DELETE FROM budget; DELETE FROM project_budget; DELETE FROM project_key; UPDATE video_project SET spend_cap_micros = 900000000, spend_cap_kind = 'own'"],
+]
+every_look = false
+window = { width = 1260, height = 780 }
+cassettes = [
+    "claude-research-skylab:1",
+    "claude-plan-skylab:1",
+    "claude-entries-skylab-many:1",
+    "claude-entries-check-first:1",
+    "claude-text-refused:1",
+    "claude-entries-check-rest:1",
+    "firecrawl-papers-lookup",
+    "firecrawl-government-lookup",
+]
+
+[[journey]]
+id = "entries-check-many"
+about = "Checks forty-five entries in two requests, the second refused, then retried in Jobs"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for “The station that fell on Australia”"
+type = "the station that fell"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "the station that fell" },
+    { shows = { name = "The station that fell on Australia", role = "text" } },
+]
+
+[[journey.step]]
+do = "Open it"
+press = "enter"
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Open Dossier"
+click = { starts = "Dossier · ", pt = "Dossiê · ", role = "tabitem" }
+until = [{ chosen = { starts = "Dossier · ", pt = "Dossiê · ", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Start the dossier"
+click = { name = "Start the dossier", role = "button" }
+until = [{ shows = { name = "Add an entry", role = "button" } }]
+
+[[journey.step]]
+do = "Open the Research tab"
+click = { name = "Research", pt = "Pesquisa", role = "button" }
+until = [{ chosen = { name = "Research", pt = "Pesquisa", role = "button" } }]
+
+[[journey.step]]
+do = "Pick Quick"
+click = { name = "Quick · 1 pass", role = "button" }
+until = [{ chosen = { name = "Quick · 1 pass", role = "button" } }]
+
+[[journey.step]]
+do = "Press Research, and wait for the end"
+click = { starts = "Research · ", pt = "Pesquisar · ", role = "button" }
+until = [
+    { query = "SELECT count(*) FROM dossier_entry WHERE video_project_id = (SELECT id FROM video_project WHERE title LIKE 'The station%')", is = "45" },
+    { query = "SELECT state FROM job WHERE kind = 'dossier_research' ORDER BY rowid DESC LIMIT 1", is = "done" },
+]
+within = 90
+
+[[journey.step]]
+do = "Open the entries"
+click = { starts = "Entries", pt = "Entradas", role = "button" }
+until = [{ chosen = { starts = "Entries", pt = "Entradas", role = "button" } }]
+
+[[journey.step]]
+do = "Open what the AI can do"
+click = { name = "AI", role = "button" }
+until = [{ shows = { starts = "Check the entries · ", pt = "Conferir as entradas · ", role = "button" } }]
+
+[[journey.step]]
+do = "Check the entries"
+click = { starts = "Check the entries · ", pt = "Conferir as entradas · ", role = "button" }
+until = [
+    { asked = "claude-text-refused" },
+    { query = "SELECT count(*) FROM content_review WHERE kind = 'dossier' AND video_project_id = (SELECT id FROM video_project WHERE title LIKE 'The station%')", is = "40" },
+    { query = "SELECT state FROM job WHERE kind = 'content_review' ORDER BY rowid DESC LIMIT 1", is = "failed" },
+]
+within = 40
+evidence = [{ check = "Q794.04" }]
+
+[[journey.step]]
+do = "Open the jobs"
+click = { name = "Jobs", role = "tabitem" }
+until = [{ shows = { name = "Retry", pt = "Tentar de novo", role = "button" } }]
+evidence = [{ check = "Q794.04" }]
+
+[[journey.step]]
+do = "Retry it"
+click = { name = "Retry", pt = "Tentar de novo", role = "button", nth = 1 }
+until = [
+    { asked = "claude-entries-check-rest" },
+    { query = "SELECT count(*) FROM content_review WHERE kind = 'dossier' AND video_project_id = (SELECT id FROM video_project WHERE title LIKE 'The station%')", is = "45" },
+    { query = "SELECT state FROM job WHERE kind = 'content_review' ORDER BY rowid DESC LIMIT 1", is = "done" },
+]
+within = 40
+evidence = [{ check = "Q794.04", expect = [{ asked = "claude-entries-check-first", times = 1 }] }]
+
+[[journey.step]]
+do = "Close the jobs"
+click = { name = "Jobs", role = "tabitem" }
+until = [{ hides = { name = "Project", role = "combobox" } }]
+
+[[journey.step]]
+do = "Open Costs"
+click = { name = "Costs", role = "tabitem" }
+until = [{ chosen = { name = "Costs", role = "tabitem" } }]
+evidence = [{ check = "Q794.04", expect = [{ query = "SELECT count(*) FROM cost_record WHERE purpose = 'dossier_review'", is = "2" }] }]

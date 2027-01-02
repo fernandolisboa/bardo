@@ -1,0 +1,303 @@
+about = "Dossier: what the bar opens comes into view from the end of the list"
+seed = "showcase"
+prepare = [
+    ["save-keys"],
+    ["change", "UPDATE user_profile SET offer_screen_tours = 0"],
+    ["change", "INSERT INTO dossier_entry (id, video_project_id, position, mark, kind, name, when_text, text, arrived, origin, state, added_at, changed_at) VALUES (lower(hex(randomblob(4)) || '-' || hex(randomblob(2)) || '-4' || substr(hex(randomblob(2)), 2) || '-8' || substr(hex(randomblob(2)), 2) || '-' || hex(randomblob(6))), (SELECT id FROM video_project WHERE title LIKE 'The probe that%'), 5, 'fact', 'point', NULL, NULL, 'The probe travelled alone for the whole of its voyage.', 'The probe travelled alone for the whole of its voyage.', 'model', 'suggested', unixepoch() * 1000, unixepoch() * 1000); INSERT INTO dossier_entry (id, video_project_id, position, mark, kind, name, when_text, text, arrived, origin, state, added_at, changed_at) VALUES (lower(hex(randomblob(4)) || '-' || hex(randomblob(2)) || '-4' || substr(hex(randomblob(2)), 2) || '-8' || substr(hex(randomblob(2)), 2) || '-' || hex(randomblob(6))), (SELECT id FROM video_project WHERE title LIKE 'The probe that%'), 6, 'fact', 'point', NULL, NULL, 'A second probe followed it all the way to Mars.', 'A second probe followed it all the way to Mars.', 'model', 'suggested', unixepoch() * 1000, unixepoch() * 1000); INSERT INTO dossier_entry (id, video_project_id, position, mark, kind, name, when_text, text, arrived, origin, state, added_at, changed_at) VALUES (lower(hex(randomblob(4)) || '-' || hex(randomblob(2)) || '-4' || substr(hex(randomblob(2)), 2) || '-8' || substr(hex(randomblob(2)), 2) || '-' || hex(randomblob(6))), (SELECT id FROM video_project WHERE title LIKE 'The probe that%'), 7, 'fact', 'point', NULL, NULL, 'The dish that listened for it stood in a desert.', 'The dish that listened for it stood in a desert.', 'model', 'suggested', unixepoch() * 1000, unixepoch() * 1000); INSERT INTO content_review (video_project_id, kind, thing, subject, findings, reviewed_at, model, job_id) SELECT (SELECT id FROM video_project WHERE title LIKE 'The probe that%'), 'dossier', id, '{\"entry\": \"[fact] Point: The probe travelled alone for the whole of its voyage.\", \"against\": [{\"id\": \"' || (SELECT id FROM dossier_entry WHERE text = 'A second probe followed it all the way to Mars.') || '\", \"entry\": \"[fact] Point: A second probe followed it all the way to Mars.\"}]}', '[{\"place\": 0, \"kind\": \"contradiction\", \"weight\": \"serious\", \"what\": \"One entry says it travelled alone, the other that a second probe followed it.\", \"why\": \"The script would say one thing and then the other.\", \"mend\": \"Keep the one the record holds.\", \"dismissed\": false}]', unixepoch() * 1000, 'claude-fixture', NULL FROM dossier_entry WHERE text = 'The probe travelled alone for the whole of its voyage.'; INSERT INTO content_review (video_project_id, kind, thing, subject, findings, reviewed_at, model, job_id) SELECT (SELECT id FROM video_project WHERE title LIKE 'The probe that%'), 'dossier', id, '{\"entry\": \"[fact] Point: A second probe followed it all the way to Mars.\", \"against\": []}', '[]', unixepoch() * 1000, 'claude-fixture', NULL FROM dossier_entry WHERE text = 'A second probe followed it all the way to Mars.'; INSERT INTO content_review (video_project_id, kind, thing, subject, findings, reviewed_at, model, job_id) SELECT (SELECT id FROM video_project WHERE title LIKE 'The probe that%'), 'dossier', id, '{\"entry\": \"[fact] Point: The dish that listened for it stood in a desert.\", \"against\": []}', '[{\"kind\": \"notes_differ\", \"weight\": \"minor\", \"what\": \"The entry says “in a desert”; the notes say only “in a dry valley”.\", \"why\": \"A picture would be drawn from it.\", \"mend\": \"Say “in a dry valley”.\", \"dismissed\": false}]', unixepoch() * 1000, 'claude-fixture', NULL FROM dossier_entry WHERE text = 'The dish that listened for it stood in a desert.'; INSERT INTO dossier_entry SELECT lower(hex(randomblob(4)) || '-' || hex(randomblob(2)) || '-4' || substr(hex(randomblob(2)), 2) || '-8' || substr(hex(randomblob(2)), 2) || '-' || hex(randomblob(6))), video_project_id, 8, mark, kind, name, when_text, 'The room fell quiet when the signal stopped.', 'The room fell quiet when the signal stopped.', origin, state, added_at, changed_at, world_item_id FROM dossier_entry WHERE text = 'The dish that listened for it stood in a desert.'; INSERT INTO content_review (video_project_id, kind, thing, subject, findings, reviewed_at, model, job_id) SELECT (SELECT id FROM video_project WHERE title LIKE 'The probe that%'), 'dossier', id, '{\"entry\": \"[fact] Point: The room fell quiet when the signal stopped.\", \"against\": []}', '[{\"kind\": \"not_in_notes\", \"weight\": \"minor\", \"what\": \"No note holds that the room fell quiet.\", \"why\": \"It is a scene nobody told.\", \"mend\": \"Leave it out, or find who said it.\", \"dismissed\": true}]', unixepoch() * 1000, 'claude-fixture', NULL FROM dossier_entry WHERE text = 'The room fell quiet when the signal stopped.'"],
+]
+every_look = false
+window = { width = 1260, height = 780 }
+
+[[journey]]
+id = "opened-from-the-end"
+about = "Opens what the bar opens with the list at its end, by the mouse"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for “The probe that never came back”"
+type = "the probe that"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "the probe that" },
+    { shows = { name = "The probe that never came back", role = "text" } },
+]
+
+[[journey.step]]
+do = "Open it"
+press = "enter"
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Go to the end of the list"
+wheel = { over = { name = "More actions", role = "button", nth = 2 }, notches = -80 }
+only_the_picture = "The list rolls to its end"
+evidence = [{ check = "Q969.02", look = true }]
+
+[[journey.step]]
+do = "Ask to confirm all"
+click = { name = "Confirm all waiting", role = "button" }
+only_the_picture = "The question is in view"
+evidence = [{ check = "Q969.02", look = true }]
+
+[[journey.step]]
+do = "Put it away"
+click = { name = "Confirm all waiting", role = "button" }
+only_the_picture = "The question closes"
+evidence = [{ check = "Q969.02", look = true }]
+
+[[journey.step]]
+do = "Go to the end again"
+wheel = { over = { name = "More actions", role = "button", nth = 2 }, notches = -80 }
+only_the_picture = "The list rolls to its end"
+
+[[journey.step]]
+do = "Add an entry"
+click = { name = "Add an entry", pt = "Adicionar uma entrada", role = "button" }
+until = [{ shows = { name = "Save and confirm", role = "button" } }]
+evidence = [{ check = "Q969.02", look = true }]
+
+[[journey.step]]
+do = "Close the form"
+click = { name = "Cancel", role = "button" }
+until = [{ hides = { name = "Save and confirm", role = "button" } }]
+
+[[journey.step]]
+do = "Go to the end again"
+wheel = { over = { name = "More actions", role = "button", nth = 2 }, notches = -80 }
+only_the_picture = "The list rolls to its end"
+
+[[journey.step]]
+do = "Open what the AI can do"
+click = { name = "AI", role = "button" }
+until = [{ shows = { starts = "Check them all again · ", pt = "Pedir outra revisão da IA · ", role = "button" } }]
+evidence = [{ check = "Q969.02", look = true }]
+
+[[journey.step]]
+do = "Ask to confirm all over it"
+click = { name = "Confirm all waiting", role = "button" }
+until = [{ hides = { starts = "Check them all again · ", pt = "Pedir outra revisão da IA · ", role = "button" } }]
+evidence = [{ check = "Q969.02", look = true }]
+
+[[journey.step]]
+do = "Open what the AI can do again"
+click = { name = "AI", role = "button" }
+until = [{ shows = { starts = "Check them all again · ", pt = "Pedir outra revisão da IA · ", role = "button" } }]
+
+[[journey.step]]
+do = "Add an entry over it"
+click = { name = "Add an entry", pt = "Adicionar uma entrada", role = "button" }
+until = [{ hides = { starts = "Check them all again · ", pt = "Pedir outra revisão da IA · ", role = "button" } }]
+evidence = [{ check = "Q969.02", look = true }]
+
+[[journey.step]]
+do = "Close the form"
+click = { name = "Cancel", role = "button" }
+until = [{ hides = { name = "Save and confirm", role = "button" } }]
+
+[[journey.step]]
+do = "Open what the AI can do once more"
+click = { name = "AI", role = "button" }
+until = [{ shows = { starts = "Check them all again · ", pt = "Pedir outra revisão da IA · ", role = "button" } }]
+
+[[journey.step]]
+do = "Close it"
+click = { name = "AI", role = "button" }
+until = [{ hides = { starts = "Check them all again · ", pt = "Pedir outra revisão da IA · ", role = "button" } }]
+evidence = [{ check = "Q969.02", look = true }]
+
+[[journey.step]]
+do = "Ask to confirm all at last"
+click = { name = "Confirm all waiting", role = "button" }
+only_the_picture = "The question opens"
+
+[[journey.step]]
+do = "Confirm them"
+click = { name = "Confirm them", pt = "Confirmar", role = "button", nth = 1 }
+until = [{ query = "SELECT count(*) FROM dossier_entry WHERE state = 'suggested' AND video_project_id = (SELECT id FROM video_project WHERE title = 'The probe that never came back')", is = "3" }]
+evidence = [{ check = "Q969.02", look = true }]
+
+[[journey.step]]
+do = "Confirm one of those with a serious note"
+click = { name = "Confirm", role = "button", nth = 1 }
+until = [{ query = "SELECT count(*) FROM dossier_entry WHERE state = 'suggested' AND video_project_id = (SELECT id FROM video_project WHERE title = 'The probe that never came back')", is = "2" }]
+
+[[journey.step]]
+do = "Confirm another of those with a serious note"
+click = { name = "Confirm", role = "button", nth = 1 }
+until = [{ query = "SELECT count(*) FROM dossier_entry WHERE state = 'suggested' AND video_project_id = (SELECT id FROM video_project WHERE title = 'The probe that never came back')", is = "1" }]
+
+[[journey.step]]
+do = "Confirm the last of those with a serious note"
+click = { name = "Confirm", role = "button", nth = 1 }
+until = [{ query = "SELECT count(*) FROM dossier_entry WHERE state = 'suggested' AND video_project_id = (SELECT id FROM video_project WHERE title = 'The probe that never came back')", is = "0" }]
+evidence = [{ check = "Q969.02", look = true }]
+
+[[journey]]
+id = "opened-by-the-keyboard"
+about = "Opens what the bar opens with the list at its end, by the keyboard"
+
+[[journey.step]]
+do = "Close Bardo"
+bardo = "close"
+
+[[journey.step]]
+do = "Put the entries back"
+harness = [
+    "change",
+    "UPDATE dossier_entry SET state = 'suggested' WHERE text = 'The craft had travelled 724 million kilometres when it fell silent.'",
+]
+
+[[journey.step]]
+do = "Open Bardo"
+bardo = "open"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for “The probe that never came back”"
+type = "the probe that"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "the probe that" },
+    { shows = { name = "The probe that never came back", role = "text" } },
+]
+
+[[journey.step]]
+do = "Open it"
+press = "enter"
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Add an entry, which stands on its first field"
+click = { name = "Add an entry", pt = "Adicionar uma entrada", role = "button" }
+until = [{ shows = { name = "Save and confirm", role = "button" } }]
+
+[[journey.step]]
+do = "Go back to Point"
+press = "shift+tab"
+only_the_picture = "The ring moves"
+
+[[journey.step]]
+do = "Go back to Thing"
+press = "shift+tab"
+only_the_picture = "The ring moves"
+
+[[journey.step]]
+do = "Go back to Work"
+press = "shift+tab"
+only_the_picture = "The ring moves"
+
+[[journey.step]]
+do = "Go back to Place"
+press = "shift+tab"
+only_the_picture = "The ring moves"
+
+[[journey.step]]
+do = "Go back to Person"
+press = "shift+tab"
+only_the_picture = "The ring moves"
+
+[[journey.step]]
+do = "Go back to Event"
+press = "shift+tab"
+only_the_picture = "The ring moves"
+
+[[journey.step]]
+do = "Go back to Fiction"
+press = "shift+tab"
+only_the_picture = "The ring moves"
+
+[[journey.step]]
+do = "Go back to Myths and legends"
+press = "shift+tab"
+only_the_picture = "The ring moves"
+
+[[journey.step]]
+do = "Go back to Real facts"
+press = "shift+tab"
+only_the_picture = "The ring moves"
+
+[[journey.step]]
+do = "Go back to With AI notes"
+press = "shift+tab"
+only_the_picture = "The ring moves"
+
+[[journey.step]]
+do = "Go back to Waiting only"
+press = "shift+tab"
+only_the_picture = "The ring moves"
+
+[[journey.step]]
+do = "Go back to All kinds"
+press = "shift+tab"
+only_the_picture = "The ring moves"
+
+[[journey.step]]
+do = "Go back to All marks"
+press = "shift+tab"
+only_the_picture = "The ring moves"
+
+[[journey.step]]
+do = "Go back to Confirm all waiting"
+press = "shift+tab"
+only_the_picture = "The ring moves"
+
+[[journey.step]]
+do = "Close the form, which leaves the ring where it is"
+click = { name = "Cancel", role = "button" }
+until = [{ hides = { name = "Save and confirm", role = "button" } }]
+
+[[journey.step]]
+do = "Go to the end of the list"
+wheel = { over = { name = "More actions", role = "button", nth = 2 }, notches = -80 }
+only_the_picture = "The list rolls to its end"
+
+[[journey.step]]
+do = "Open it with Enter"
+press = "enter"
+only_the_picture = "The question is in view"
+evidence = [{ check = "Q969.02" }]
+
+[[journey.step]]
+do = "Close it again"
+press = "enter"
+only_the_picture = "The question closes"
+
+[[journey.step]]
+do = "Go back to the AI button"
+press = "shift+tab"
+only_the_picture = "The ring moves"
+
+[[journey.step]]
+do = "Go back once more"
+press = "shift+tab"
+only_the_picture = "The ring moves"
+evidence = [{ check = "Q969.02" }]
+
+[[journey.step]]
+do = "Open the check with Enter"
+press = "enter"
+until = [{ shows = { starts = "Check them all again · ", pt = "Pedir outra revisão da IA · ", role = "button" } }]
+evidence = [{ check = "Q969.02" }]
+
+[[journey.step]]
+do = "Close the check with Enter"
+press = "enter"
+until = [{ hides = { starts = "Check them all again · ", pt = "Pedir outra revisão da IA · ", role = "button" } }]
+evidence = [{ check = "Q969.02" }]
+
+[[journey.step]]
+do = "Go on to the next button"
+press = "tab"
+only_the_picture = "The ring moves"
+
+[[journey.step]]
+do = "Add an entry with Enter"
+press = "enter"
+until = [{ shows = { name = "Save and confirm", role = "button" } }]
+evidence = [{ check = "Q969.02" }]

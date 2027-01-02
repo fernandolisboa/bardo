@@ -45,6 +45,21 @@ answer = "e2e/qa/cassettes/answers/text/claude-script-slow.http"
 wait_ms = 15000
 
 [[cassette]]
+id = "claude-script-slower"
+call = "Claude script, slowly enough to be closed on"
+origin = "written"
+capture = false
+why_not_captured = "the words of a journey: the call itself is captured once for each provider"
+
+[[cassette.step]]
+method = "POST"
+host = "api.anthropic.com"
+path = "/v1/messages"
+body = { "/model" = "claude-opus-{version}", "/system" = { contains = "You write narration scripts" } }
+answer = "e2e/qa/cassettes/answers/text/claude-script-slower.http"
+wait_ms = 75000
+
+[[cassette]]
 id = "openai-script"
 call = "OpenAI script"
 origin = "written"
@@ -353,3 +368,653 @@ host = "api.anthropic.com"
 path = "/v1/messages"
 body = { "/model" = "claude-opus-{version}", "/system" = { contains = "You write the YouTube thumbnail" }, "/output_config/format/schema/properties/background_prompt" = { present = true } }
 answer = "e2e/qa/cassettes/answers/text/claude-thumbnail.http"
+
+[[cassette]]
+id = "claude-research-skylab"
+call = "Claude research"
+origin = "written"
+capture = false
+why_not_captured = "the words of a journey: the call itself is captured once for each provider"
+
+[[cassette.step]]
+method = "POST"
+host = "api.anthropic.com"
+path = "/v1/messages"
+body = { "/model" = "claude-opus-{version}", "/system" = { contains = "You research the topic of a narrated video" }, "/tools" = { contains = "web_search" } }
+answer = "e2e/qa/cassettes/answers/text/claude-research-skylab.http"
+
+[[cassette]]
+id = "claude-research-skylab-slow"
+call = "Claude research, slowly enough to be closed on"
+origin = "written"
+capture = false
+why_not_captured = "the words of a journey: the call itself is captured once for each provider"
+
+[[cassette.step]]
+method = "POST"
+host = "api.anthropic.com"
+path = "/v1/messages"
+body = { "/model" = "claude-opus-{version}", "/system" = { contains = "You research the topic of a narrated video" }, "/tools" = { contains = "web_search" } }
+answer = "e2e/qa/cassettes/answers/text/claude-research-skylab-slow.http"
+wait_ms = 6000
+
+[[cassette]]
+id = "claude-research-skylab-question"
+call = "Claude research"
+origin = "written"
+capture = false
+why_not_captured = "the words of a journey: the call itself is captured once for each provider"
+
+[[cassette.step]]
+method = "POST"
+host = "api.anthropic.com"
+path = "/v1/messages"
+body = { "/model" = "claude-opus-{version}", "/system" = { contains = "You research the topic of a narrated video" }, "/tools" = { contains = "web_search" } }
+answer = "e2e/qa/cassettes/answers/text/claude-research-skylab-question.http"
+
+[[cassette]]
+id = "claude-research-skylab-question-slow"
+call = "Claude research, slowly enough to be closed on"
+origin = "written"
+capture = false
+why_not_captured = "the words of a journey: the call itself is captured once for each provider"
+
+[[cassette.step]]
+method = "POST"
+host = "api.anthropic.com"
+path = "/v1/messages"
+body = { "/model" = "claude-opus-{version}", "/system" = { contains = "You research the topic of a narrated video" }, "/tools" = { contains = "web_search" } }
+answer = "e2e/qa/cassettes/answers/text/claude-research-skylab-question-slow.http"
+wait_ms = 60000
+
+[[cassette]]
+id = "claude-research-skylab-after"
+call = "Claude research"
+origin = "written"
+capture = false
+why_not_captured = "the words of a journey: the call itself is captured once for each provider"
+
+[[cassette.step]]
+method = "POST"
+host = "api.anthropic.com"
+path = "/v1/messages"
+body = { "/model" = "claude-opus-{version}", "/system" = { contains = "You research the topic of a narrated video" }, "/tools" = { contains = "web_search" } }
+answer = "e2e/qa/cassettes/answers/text/claude-research-skylab-after.http"
+
+[[cassette]]
+id = "openai-research-skylab"
+call = "OpenAI research"
+origin = "written"
+capture = false
+why_not_captured = "the words of a journey: the call itself is captured once for each provider"
+
+[[cassette.step]]
+method = "POST"
+host = "api.openai.com"
+path = "/v1/responses"
+body = { "/model" = "gpt-6.{version}", "/instructions" = { contains = "You research the topic of a narrated video" }, "/tools" = { contains = "web_search" } }
+answer = "e2e/qa/cassettes/answers/text/openai-research-skylab.http"
+
+[[cassette]]
+id = "claude-plan-skylab"
+call = "Claude research plan"
+origin = "written"
+capture = false
+why_not_captured = "the words of a journey: the call itself is captured once for each provider"
+
+[[cassette.step]]
+method = "POST"
+host = "api.anthropic.com"
+path = "/v1/messages"
+body = { "/model" = "claude-opus-{version}", "/system" = { contains = "You plan the next steps of a research" }, "/output_config/format/schema/properties/questions" = { present = true } }
+answer = "e2e/qa/cassettes/answers/text/claude-plan-skylab.http"
+
+[[cassette]]
+id = "claude-plan-skylab-slow"
+call = "Claude research plan, slowly enough to be closed on"
+origin = "written"
+capture = false
+why_not_captured = "the words of a journey: the call itself is captured once for each provider"
+
+[[cassette.step]]
+method = "POST"
+host = "api.anthropic.com"
+path = "/v1/messages"
+body = { "/model" = "claude-opus-{version}", "/system" = { contains = "You plan the next steps of a research" }, "/output_config/format/schema/properties/questions" = { present = true } }
+answer = "e2e/qa/cassettes/answers/text/claude-plan-skylab-slow.http"
+wait_ms = 5000
+
+[[cassette]]
+id = "openai-plan-skylab"
+call = "OpenAI research plan"
+origin = "written"
+capture = false
+why_not_captured = "the words of a journey: the call itself is captured once for each provider"
+
+[[cassette.step]]
+method = "POST"
+host = "api.openai.com"
+path = "/v1/responses"
+body = { "/model" = "gpt-6.{version}", "/instructions" = { contains = "You plan the next steps of a research" }, "/text/format/schema/properties/questions" = { present = true } }
+answer = "e2e/qa/cassettes/answers/text/openai-plan-skylab.http"
+
+[[cassette]]
+id = "gemini-plan-skylab"
+call = "Gemini research plan"
+origin = "written"
+capture = false
+why_not_captured = "the words of a journey: the call itself is captured once for each provider"
+
+[[cassette.step]]
+method = "POST"
+host = "generativelanguage.googleapis.com"
+path = "/v1beta/models/{gemini-4-neon|gemini-4-carbon|gemini-helium}:streamGenerateContent"
+body = { "/systemInstruction/parts/0/text" = { contains = "You plan the next steps of a research" }, "/generationConfig/responseJsonSchema/properties/questions" = { present = true } }
+answer = "e2e/qa/cassettes/answers/text/gemini-plan-skylab.http"
+
+[[cassette]]
+id = "claude-entries-skylab"
+call = "Claude dossier entries"
+origin = "written"
+capture = false
+why_not_captured = "the words of a journey: the call itself is captured once for each provider"
+
+[[cassette.step]]
+method = "POST"
+host = "api.anthropic.com"
+path = "/v1/messages"
+body = { "/model" = "claude-opus-{version}", "/system" = { contains = "You write the entries of a video's dossier" }, "/output_config/format/schema/properties/entries" = { present = true } }
+answer = "e2e/qa/cassettes/answers/text/claude-entries-skylab.http"
+
+[[cassette]]
+id = "claude-entries-skylab-slow"
+call = "Claude dossier entries, slowly enough to be closed on"
+origin = "written"
+capture = false
+why_not_captured = "the words of a journey: the call itself is captured once for each provider"
+
+[[cassette.step]]
+method = "POST"
+host = "api.anthropic.com"
+path = "/v1/messages"
+body = { "/model" = "claude-opus-{version}", "/system" = { contains = "You write the entries of a video's dossier" }, "/output_config/format/schema/properties/entries" = { present = true } }
+answer = "e2e/qa/cassettes/answers/text/claude-entries-skylab-slow.http"
+wait_ms = 5000
+
+[[cassette]]
+id = "claude-entries-skylab-more"
+call = "Claude dossier entries"
+origin = "written"
+capture = false
+why_not_captured = "the words of a journey: the call itself is captured once for each provider"
+
+[[cassette.step]]
+method = "POST"
+host = "api.anthropic.com"
+path = "/v1/messages"
+body = { "/model" = "claude-opus-{version}", "/system" = { contains = "You write the entries of a video's dossier" }, "/output_config/format/schema/properties/entries" = { present = true } }
+answer = "e2e/qa/cassettes/answers/text/claude-entries-skylab-more.http"
+
+[[cassette]]
+id = "claude-entries-skylab-many"
+call = "Claude dossier entries"
+origin = "written"
+capture = false
+why_not_captured = "the words of a journey: the call itself is captured once for each provider"
+
+[[cassette.step]]
+method = "POST"
+host = "api.anthropic.com"
+path = "/v1/messages"
+body = { "/model" = "claude-opus-{version}", "/system" = { contains = "You write the entries of a video's dossier" }, "/output_config/format/schema/properties/entries" = { present = true } }
+answer = "e2e/qa/cassettes/answers/text/claude-entries-skylab-many.http"
+
+[[cassette]]
+id = "openai-entries-skylab"
+call = "OpenAI dossier entries"
+origin = "written"
+capture = false
+why_not_captured = "the words of a journey: the call itself is captured once for each provider"
+
+[[cassette.step]]
+method = "POST"
+host = "api.openai.com"
+path = "/v1/responses"
+body = { "/model" = "gpt-6.{version}", "/instructions" = { contains = "You write the entries of a video's dossier" }, "/text/format/schema/properties/entries" = { present = true } }
+answer = "e2e/qa/cassettes/answers/text/openai-entries-skylab.http"
+
+[[cassette]]
+id = "gemini-entries-skylab"
+call = "Gemini dossier entries"
+origin = "written"
+capture = false
+why_not_captured = "the words of a journey: the call itself is captured once for each provider"
+
+[[cassette.step]]
+method = "POST"
+host = "generativelanguage.googleapis.com"
+path = "/v1beta/models/{gemini-4-neon|gemini-4-carbon|gemini-helium}:streamGenerateContent"
+body = { "/systemInstruction/parts/0/text" = { contains = "You write the entries of a video's dossier" }, "/generationConfig/responseJsonSchema/properties/entries" = { present = true } }
+answer = "e2e/qa/cassettes/answers/text/gemini-entries-skylab.http"
+
+[[cassette]]
+id = "claude-bible-moon-slow"
+call = "Claude story bible, slowly enough to be closed on"
+origin = "written"
+capture = false
+why_not_captured = "the words of a journey: the call itself is captured once for each provider"
+
+[[cassette.step]]
+method = "POST"
+host = "api.anthropic.com"
+path = "/v1/messages"
+body = { "/model" = "claude-opus-{version}", "/system" = { contains = "You write the story bible of a narrated video" }, "/output_config/format/schema/properties/entries" = { present = true } }
+answer = "e2e/qa/cassettes/answers/text/claude-bible-moon-slow.http"
+wait_ms = 45000
+
+[[cassette]]
+id = "claude-bible-moon-more"
+call = "Claude story bible"
+origin = "written"
+capture = false
+why_not_captured = "the words of a journey: the call itself is captured once for each provider"
+
+[[cassette.step]]
+method = "POST"
+host = "api.anthropic.com"
+path = "/v1/messages"
+body = { "/model" = "claude-opus-{version}", "/system" = { contains = "You write the story bible of a narrated video" }, "/output_config/format/schema/properties/entries" = { present = true } }
+answer = "e2e/qa/cassettes/answers/text/claude-bible-moon-more.http"
+
+[[cassette]]
+id = "claude-bible-probe"
+call = "Claude story bible"
+origin = "written"
+capture = false
+why_not_captured = "the words of a journey: the call itself is captured once for each provider"
+
+[[cassette.step]]
+method = "POST"
+host = "api.anthropic.com"
+path = "/v1/messages"
+body = { "/model" = "claude-opus-{version}", "/system" = { contains = "You write the story bible of a narrated video" }, "/output_config/format/schema/properties/entries" = { present = true } }
+answer = "e2e/qa/cassettes/answers/text/claude-bible-probe.http"
+
+[[cassette]]
+id = "claude-script-probe-story"
+call = "Claude script"
+origin = "written"
+capture = false
+why_not_captured = "the words of a journey: the call itself is captured once for each provider"
+
+[[cassette.step]]
+method = "POST"
+host = "api.anthropic.com"
+path = "/v1/messages"
+body = { "/model" = "claude-opus-{version}", "/system" = { contains = "You write narration scripts" } }
+answer = "e2e/qa/cassettes/answers/text/claude-script-probe-story.http"
+
+[[cassette]]
+id = "claude-dossier-check-story"
+call = "Claude dossier check"
+origin = "written"
+capture = false
+why_not_captured = "the words of a journey: the call itself is captured once for each provider"
+
+[[cassette.step]]
+method = "POST"
+host = "api.anthropic.com"
+path = "/v1/messages"
+body = { "/model" = "claude-opus-{version}", "/system" = { contains = "You check the narration of a video against its dossier" }, "/output_config/format/schema/properties/statements" = { present = true } }
+answer = "e2e/qa/cassettes/answers/text/claude-dossier-check-story.http"
+
+[[cassette]]
+id = "claude-dossier-check-long"
+call = "Claude dossier check"
+origin = "written"
+capture = false
+why_not_captured = "the words of a journey: the call itself is captured once for each provider"
+
+[[cassette.step]]
+method = "POST"
+host = "api.anthropic.com"
+path = "/v1/messages"
+body = { "/model" = "claude-opus-{version}", "/system" = { contains = "You check the narration of a video against its dossier" }, "/output_config/format/schema/properties/statements" = { present = true } }
+answer = "e2e/qa/cassettes/answers/text/claude-dossier-check-long.http"
+
+[[cassette]]
+id = "claude-dossier-check-told"
+call = "Claude dossier check"
+origin = "written"
+capture = false
+why_not_captured = "the words of a journey: the call itself is captured once for each provider"
+
+[[cassette.step]]
+method = "POST"
+host = "api.anthropic.com"
+path = "/v1/messages"
+body = { "/model" = "claude-opus-{version}", "/system" = { contains = "You check the narration of a video against its dossier" }, "/output_config/format/schema/properties/statements" = { present = true } }
+answer = "e2e/qa/cassettes/answers/text/claude-dossier-check-told.http"
+
+[[cassette]]
+id = "claude-dossier-check-mended"
+call = "Claude dossier check"
+origin = "written"
+capture = false
+why_not_captured = "the words of a journey: the call itself is captured once for each provider"
+
+[[cassette.step]]
+method = "POST"
+host = "api.anthropic.com"
+path = "/v1/messages"
+body = { "/model" = "claude-opus-{version}", "/system" = { contains = "You check the narration of a video against its dossier" }, "/output_config/format/schema/properties/statements" = { present = true } }
+answer = "e2e/qa/cassettes/answers/text/claude-dossier-check-mended.http"
+
+[[cassette]]
+id = "claude-dossier-check-none"
+call = "Claude dossier check"
+origin = "written"
+capture = false
+why_not_captured = "the words of a journey: the call itself is captured once for each provider"
+
+[[cassette.step]]
+method = "POST"
+host = "api.anthropic.com"
+path = "/v1/messages"
+body = { "/model" = "claude-opus-{version}", "/system" = { contains = "You check the narration of a video against its dossier" }, "/output_config/format/schema/properties/statements" = { present = true } }
+answer = "e2e/qa/cassettes/answers/text/claude-dossier-check-none.http"
+
+[[cassette]]
+id = "claude-entries-check"
+call = "Claude entries check"
+origin = "written"
+capture = false
+why_not_captured = "the words of a journey: the call itself is captured once for each provider"
+
+[[cassette.step]]
+method = "POST"
+host = "api.anthropic.com"
+path = "/v1/messages"
+body = { "/model" = "claude-opus-{version}", "/system" = { contains = "You check the entries of a video's dossier" }, "/output_config/format/schema/properties/held" = { present = true } }
+answer = "e2e/qa/cassettes/answers/text/claude-entries-check.http"
+
+[[cassette]]
+id = "claude-entries-check-first"
+call = "Claude entries check"
+origin = "written"
+capture = false
+why_not_captured = "the words of a journey: the call itself is captured once for each provider"
+
+[[cassette.step]]
+method = "POST"
+host = "api.anthropic.com"
+path = "/v1/messages"
+body = { "/model" = "claude-opus-{version}", "/system" = { contains = "You check the entries of a video's dossier" }, "/output_config/format/schema/properties/held" = { present = true } }
+answer = "e2e/qa/cassettes/answers/text/claude-entries-check-first.http"
+
+[[cassette]]
+id = "claude-entries-check-rest"
+call = "Claude entries check"
+origin = "written"
+capture = false
+why_not_captured = "the words of a journey: the call itself is captured once for each provider"
+
+[[cassette.step]]
+method = "POST"
+host = "api.anthropic.com"
+path = "/v1/messages"
+body = { "/model" = "claude-opus-{version}", "/system" = { contains = "You check the entries of a video's dossier" }, "/output_config/format/schema/properties/held" = { present = true } }
+answer = "e2e/qa/cassettes/answers/text/claude-entries-check-rest.http"
+
+[[cassette]]
+id = "claude-scene-chat-named"
+call = "Claude scene chat"
+origin = "written"
+capture = false
+why_not_captured = "the words of a journey: the call itself is captured once for each provider"
+
+[[cassette.step]]
+method = "POST"
+host = "api.anthropic.com"
+path = "/v1/messages"
+body = { "/model" = "claude-opus-{version}", "/system" = { contains = "You help the user adjust one scene" }, "/output_config/format/schema/properties/options" = { present = true } }
+answer = "e2e/qa/cassettes/answers/text/claude-scene-chat-named.http"
+
+[[cassette]]
+id = "claude-media-review"
+call = "Claude media review"
+origin = "written"
+capture = false
+why_not_captured = "the words of a journey: the call itself is captured once for each provider"
+
+[[cassette.step]]
+method = "POST"
+host = "api.anthropic.com"
+path = "/v1/messages"
+body = { "/model" = "claude-haiku-{version}", "/system" = { contains = "You review pictures found in open media banks" }, "/output_config/format/schema/properties/reviews" = { present = true } }
+answer = "e2e/qa/cassettes/answers/text/claude-media-review.http"
+
+[[cassette]]
+id = "claude-media-review-again"
+call = "Claude media review"
+origin = "written"
+capture = false
+why_not_captured = "the words of a journey: the call itself is captured once for each provider"
+
+[[cassette.step]]
+method = "POST"
+host = "api.anthropic.com"
+path = "/v1/messages"
+body = { "/model" = "claude-haiku-{version}", "/system" = { contains = "You review pictures found in open media banks" }, "/output_config/format/schema/properties/reviews" = { present = true } }
+answer = "e2e/qa/cassettes/answers/text/claude-media-review-again.http"
+
+[[cassette]]
+id = "claude-media-review-slow"
+call = "Claude media review, slowly enough to be closed on"
+origin = "written"
+capture = false
+why_not_captured = "the words of a journey: the call itself is captured once for each provider"
+
+[[cassette.step]]
+method = "POST"
+host = "api.anthropic.com"
+path = "/v1/messages"
+body = { "/model" = "claude-haiku-{version}", "/system" = { contains = "You review pictures found in open media banks" }, "/output_config/format/schema/properties/reviews" = { present = true } }
+answer = "e2e/qa/cassettes/answers/text/claude-media-review-slow.http"
+wait_ms = 30000
+
+[[cassette]]
+id = "claude-media-review-run"
+call = "Claude media review"
+origin = "written"
+capture = false
+why_not_captured = "the words of a journey: the call itself is captured once for each provider"
+
+[[cassette.step]]
+method = "POST"
+host = "api.anthropic.com"
+path = "/v1/messages"
+body = { "/model" = "claude-haiku-{version}", "/system" = { contains = "You review pictures found in open media banks" }, "/output_config/format/schema/properties/reviews" = { present = true } }
+answer = "e2e/qa/cassettes/answers/text/claude-media-review-run.http"
+
+[[cassette]]
+id = "claude-media-review-none"
+call = "Claude media review"
+origin = "written"
+capture = false
+why_not_captured = "the words of a journey: the call itself is captured once for each provider"
+
+[[cassette.step]]
+method = "POST"
+host = "api.anthropic.com"
+path = "/v1/messages"
+body = { "/model" = "claude-haiku-{version}", "/system" = { contains = "You review pictures found in open media banks" }, "/output_config/format/schema/properties/reviews" = { present = true } }
+answer = "e2e/qa/cassettes/answers/text/claude-media-review-none.http"
+
+[[cassette]]
+id = "claude-ideas-short"
+call = "Claude ideas"
+origin = "written"
+capture = false
+why_not_captured = "the words of a journey: the call itself is captured once for each provider"
+
+[[cassette.step]]
+method = "POST"
+host = "api.anthropic.com"
+path = "/v1/messages"
+body = { "/model" = "claude-opus-{version}", "/system" = { contains = "You develop video ideas for a faceless YouTube channel" }, "/output_config/format/schema/properties/themes" = { present = true }, "/messages/0/content" = "{x}Format of these video ideas: a Short, a vertical video of under a minute{x}under 4 minutes long): competition {x}Each idea is for a Short of under a minute{x}the first line: the very words{x}" }
+answer = "e2e/qa/cassettes/answers/text/claude-ideas-short.http"
+
+[[cassette]]
+id = "claude-ideas-long"
+call = "Claude ideas"
+origin = "written"
+capture = false
+why_not_captured = "the words of a journey: the call itself is captured once for each provider"
+
+[[cassette.step]]
+method = "POST"
+host = "api.anthropic.com"
+path = "/v1/messages"
+body = { "/model" = "claude-opus-{version}", "/system" = { contains = "You develop video ideas for a faceless YouTube channel" }, "/output_config/format/schema/properties/themes" = { present = true }, "/messages/0/content" = "{x}Format of these video ideas: a long video, 8 to 10 minutes in landscape{x}Each idea is for a video of 8 to 10 minutes{x}the first line: the very words{x}" }
+answer = "e2e/qa/cassettes/answers/text/claude-ideas-long.http"
+
+[[cassette]]
+id = "claude-ideas-learned"
+call = "Claude ideas"
+origin = "written"
+capture = false
+why_not_captured = "the words of a journey: the call itself is captured once for each provider"
+
+[[cassette.step]]
+method = "POST"
+host = "api.anthropic.com"
+path = "/v1/messages"
+body = { "/model" = "claude-opus-{version}", "/system" = { contains = "You develop video ideas for a faceless YouTube channel" }, "/output_config/format/schema/properties/themes" = { present = true }, "/messages/0/content" = "{x}How this channel's own published videos did in their first 7 days, newest first.{x}- \"{x}\" (niche: {x}): {x} the channel's usual, {x} views{x}propose more of that. Copy none of these videos{x}" }
+answer = "e2e/qa/cassettes/answers/text/claude-ideas-learned.http"
+
+[[cassette]]
+id = "claude-ideas-many"
+call = "Claude ideas"
+origin = "written"
+capture = false
+why_not_captured = "the words of a journey: the call itself is captured once for each provider"
+
+[[cassette.step]]
+method = "POST"
+host = "api.anthropic.com"
+path = "/v1/messages"
+body = { "/model" = "claude-opus-{version}", "/system" = { contains = "You develop video ideas for a faceless YouTube channel" }, "/output_config/format/schema/properties/themes" = { present = true }, "/messages/0/content" = "{x}in their first 7 days, newest first.{x}- and 2 older videos{x}propose more of that. Copy none of these videos{x}" }
+answer = "e2e/qa/cassettes/answers/text/claude-ideas-many.http"
+
+[[cassette]]
+id = "claude-ideas-line"
+call = "Claude ideas"
+origin = "written"
+capture = false
+why_not_captured = "the words of a journey: the call itself is captured once for each provider"
+
+[[cassette.step]]
+method = "POST"
+host = "api.anthropic.com"
+path = "/v1/messages"
+body = { "/model" = "claude-opus-{version}", "/system" = { contains = "You develop video ideas for a faceless YouTube channel" }, "/output_config/format/schema/properties/themes" = { present = true }, "/messages/0/content" = "{x}- and 2 older videos{x}Propose these ideas in the territory of a way of making videos the channel learned{x}<style_themes>{x}" }
+answer = "e2e/qa/cassettes/answers/text/claude-ideas-line.http"
+
+[[cassette]]
+id = "claude-ideas-unresearched"
+call = "Claude ideas"
+origin = "written"
+capture = false
+why_not_captured = "the words of a journey: the call itself is captured once for each provider"
+
+[[cassette.step]]
+method = "POST"
+host = "api.anthropic.com"
+path = "/v1/messages"
+body = { "/model" = "claude-opus-{version}", "/system" = { contains = "You develop video ideas for a faceless YouTube channel" }, "/output_config/format/schema/properties/themes" = { present = true }, "/messages/0/content" = "{x}YouTube research on this niche: not run yet.{x}" }
+answer = "e2e/qa/cassettes/answers/text/claude-ideas-unresearched.http"
+
+[[cassette]]
+id = "claude-ideas-one-mute"
+call = "Claude ideas"
+origin = "written"
+capture = false
+why_not_captured = "the words of a journey: the call itself is captured once for each provider"
+
+[[cassette.step]]
+method = "POST"
+host = "api.anthropic.com"
+path = "/v1/messages"
+body = { "/model" = "claude-opus-{version}", "/system" = { contains = "You develop video ideas for a faceless YouTube channel" }, "/output_config/format/schema/properties/themes" = { present = true } }
+answer = "e2e/qa/cassettes/answers/text/claude-ideas-one-mute.http"
+
+[[cassette]]
+id = "openai-ideas"
+call = "OpenAI ideas"
+origin = "written"
+capture = false
+why_not_captured = "the words of a journey: the call itself is captured once for each provider"
+
+[[cassette.step]]
+method = "POST"
+host = "api.openai.com"
+path = "/v1/responses"
+body = { "/model" = "gpt-6.{version}", "/instructions" = { contains = "You develop video ideas for a faceless YouTube channel" }, "/text/format/schema/properties/themes" = { present = true } }
+answer = "e2e/qa/cassettes/answers/text/openai-ideas.http"
+
+[[cassette]]
+id = "claude-help-research"
+call = "Claude help"
+origin = "written"
+capture = false
+why_not_captured = "the words of a journey: the call itself is captured once for each provider"
+
+[[cassette.step]]
+method = "POST"
+host = "api.anthropic.com"
+path = "/v1/messages"
+body = { "/model" = "claude-haiku-{version}", "/system" = { contains = "You answer questions about how to use Bardo" }, "/output_config/format/schema/properties/steps" = { present = true }, "/messages/0/content" = "{x}how do I research the facts of my video?{x}" }
+answer = "e2e/qa/cassettes/answers/text/claude-help-research.http"
+
+[[cassette]]
+id = "claude-help-bible"
+call = "Claude help"
+origin = "written"
+capture = false
+why_not_captured = "the words of a journey: the call itself is captured once for each provider"
+
+[[cassette.step]]
+method = "POST"
+host = "api.anthropic.com"
+path = "/v1/messages"
+body = { "/model" = "claude-haiku-{version}", "/system" = { contains = "You answer questions about how to use Bardo" }, "/output_config/format/schema/properties/steps" = { present = true }, "/messages/0/content" = "{x}how do I write a story bible?{x}" }
+answer = "e2e/qa/cassettes/answers/text/claude-help-bible.http"
+
+[[cassette]]
+id = "claude-help-dossier-check"
+call = "Claude help"
+origin = "written"
+capture = false
+why_not_captured = "the words of a journey: the call itself is captured once for each provider"
+
+[[cassette.step]]
+method = "POST"
+host = "api.anthropic.com"
+path = "/v1/messages"
+body = { "/model" = "claude-haiku-{version}", "/system" = { contains = "You answer questions about how to use Bardo" }, "/output_config/format/schema/properties/steps" = { present = true }, "/messages/0/content" = "{x}how do I check the script against the dossier?{x}" }
+answer = "e2e/qa/cassettes/answers/text/claude-help-dossier-check.http"
+
+[[cassette]]
+id = "claude-help-banks"
+call = "Claude help"
+origin = "written"
+capture = false
+why_not_captured = "the words of a journey: the call itself is captured once for each provider"
+
+[[cassette.step]]
+method = "POST"
+host = "api.anthropic.com"
+path = "/v1/messages"
+body = { "/model" = "claude-haiku-{version}", "/system" = { contains = "You answer questions about how to use Bardo" }, "/output_config/format/schema/properties/steps" = { present = true }, "/messages/0/content" = "{x}how do I find open-licensed pictures for my video?{x}" }
+answer = "e2e/qa/cassettes/answers/text/claude-help-banks.http"

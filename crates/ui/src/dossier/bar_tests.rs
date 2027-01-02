@@ -2,11 +2,11 @@
 //! list starts high, confirming leads, and the AI review is a button of
 //! the bar.
 
-use bardo_app::bardo_domain::{EntryState, Stage, UiLanguage, UiStyle};
-use bardo_app::{Control, GuidePlace, TourAnchor};
-use gpui_kit::{Bounds, Entity, Modifiers, Pixels, TestAppContext, point};
+use bardo_app::bardo_domain::{EntryState, Mark, Provider, Stage, UiLanguage, UiStyle};
+use bardo_app::{BudgetConsent, Control, GuidePlace, Text, TourAnchor};
+use gpui_kit::{Bounds, Entity, Modifiers, Pixels, TestAppContext, VisualTestContext, point};
 
-use super::{DossierPanel, DossierTab};
+use super::{DossierPanel, DossierTab, Notice};
 use crate::attention_tests::shell_on;
 use crate::covered_tests::Screen;
 use crate::{kit, tour};
@@ -225,4 +225,108 @@ fn what_the_bar_opens_is_in_view_with_the_review_open(cx: &mut TestAppContext) {
             screen.cx.run_until_parked();
         }
     }
+}
+
+#[gpui_kit::test]
+fn that_the_dossier_is_busy_is_no_longer_said_once_it_is_not(cx: &mut TestAppContext) {
+    let folder = tempfile::tempdir().unwrap();
+    let (shell, cx) = shell_on(folder.path(), cx);
+    let mut screen = Screen { shell, cx };
+    screen.open(UiStyle::Bancada, DOSSIER, 1260., 780.);
+    panel(&mut screen).update(screen.cx, |panel, cx| {
+        // A change was refused while a run, now over, was at work.
+        panel.notice = Some(Notice::Error(Text::DossierBusy));
+        panel.refused = Some(Text::DossierBusy);
+        panel.bible_refused = Some(Text::DossierBusy);
+        panel.revision = panel.revision.wrapping_sub(1);
+        panel.seen = (Vec::new(), true, None);
+        panel.poll(cx);
+        assert!(panel.notice.is_none());
+        assert!(panel.refused.is_none() && panel.bible_refused.is_none());
+    });
+}
+
+#[gpui_kit::test]
+fn a_research_that_cannot_start_says_why_beside_its_button(cx: &mut TestAppContext) {
+    let folder = tempfile::tempdir().unwrap();
+    let (shell, cx) = shell_on(folder.path(), cx);
+    let mut screen = Screen { shell, cx };
+    screen.open(UiStyle::Bancada, DOSSIER, 1260., 780.);
+    let panel = panel(&mut screen);
+    // No key is saved here. At the top of the page, what it says would be
+    // out of sight.
+    screen.cx.update(|window, cx| {
+        panel.update(cx, |panel, cx| {
+            panel.tab = DossierTab::Research;
+            panel.set_mark(Mark::Fiction, true, window, cx);
+        })
+    });
+    screen.cx.run_until_parked();
+    screen.cx.update(|window, cx| {
+        panel.update(cx, |panel, cx| {
+            panel.research(BudgetConsent::Confirmed, window, cx);
+            assert!(panel.refused.is_some() && panel.notice.is_none());
+            panel.write_bible(BudgetConsent::Confirmed, window, cx);
+            assert!(panel.bible_refused.is_some() && panel.notice.is_none());
+            cx.notify();
+        })
+    });
+    screen.cx.run_until_parked();
+    for said in ["dossier-research-refused", "dossier-bible-refused"] {
+        assert!(screen.cx.debug_bounds(said).is_some(), "{said}");
+    }
+    // Any job that moves shows the video again: what is missing stays said.
+    let show = |cx: &mut VisualTestContext| {
+        cx.update(|window, cx| {
+            panel.update(cx, |panel, cx| {
+                let video = panel.video;
+                panel.show(video, window, cx);
+                (panel.refused.is_some(), panel.bible_refused.is_some())
+            })
+        })
+    };
+    assert_eq!(show(screen.cx), (true, true));
+    // Back from Settings, with the keys saved.
+    screen.cx.update(|_, cx| {
+        panel.read(cx).bardo.clone().update(cx, |bardo, _| {
+            for (provider, key) in [
+                (Provider::Claude, "sk-ant-api03-bar-tests-0001"),
+                (Provider::Firecrawl, "fc-bar-tests-0123456789"),
+            ] {
+                bardo.save_provider_key(provider, key).unwrap();
+            }
+        })
+    });
+    assert_eq!(show(screen.cx), (false, false));
+}
+
+#[gpui_kit::test]
+fn a_question_refused_says_why_in_its_card(cx: &mut TestAppContext) {
+    let folder = tempfile::tempdir().unwrap();
+    let (shell, cx) = shell_on(folder.path(), cx);
+    let mut screen = Screen { shell, cx };
+    screen.open(UiStyle::Bancada, DOSSIER, 1260., 780.);
+    let panel = panel(&mut screen);
+    // Nothing is typed. At the top of the page, what it says would be out
+    // of sight.
+    screen.cx.update(|window, cx| {
+        panel.update(cx, |panel, cx| {
+            panel.tab = DossierTab::Research;
+            panel.add_question(window, cx);
+            assert!(panel.question_refused.is_some() && panel.notice.is_none());
+            cx.notify();
+        })
+    });
+    screen.cx.run_until_parked();
+    let said = "dossier-question-refused";
+    assert!(screen.cx.debug_bounds(said).is_some());
+    screen.cx.update(|window, cx| {
+        panel.update(cx, |panel, cx| {
+            panel.new_question.update(cx, |input, cx| {
+                input.set_value("Who kept the tapes?", window, cx)
+            });
+            panel.add_question(window, cx);
+            assert!(panel.question_refused.is_none() && panel.notice.is_none());
+        })
+    });
 }

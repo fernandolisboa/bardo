@@ -1,0 +1,269 @@
+about = "The ⓘ of each place, and where its More in the guide leads"
+seed = "showcase"
+prepare = [
+    ["save-keys"],
+    ["change", "UPDATE user_profile SET offer_screen_tours = 0"],
+    ["change", "DELETE FROM budget; DELETE FROM project_budget; DELETE FROM project_key; UPDATE video_project SET spend_cap_micros = 900000000, spend_cap_kind = 'own'"],
+    ["render", "youtube"],
+    ["change", "UPDATE render SET credited_files = 'gone.mp4'"],
+]
+every_look = false
+window = { width = 1260, height = 780 }
+
+[[journey]]
+id = "info-leads-to-the-guide"
+about = "Opens an ⓘ of each place and follows its link"
+
+[[journey.step]]
+do = "Open Ideas"
+click = { name = "Ideas", role = "tabitem" }
+until = [{ shows = { name = "Niche", role = "combobox" } }]
+
+[[journey.step]]
+do = "Open what “Suggest ideas and rank again” says"
+click = { name = "About: Suggest ideas and rank again", role = "button" }
+until = [{ shows = { name = "More in the guide", role = "hyperlink" } }]
+evidence = [{ check = "S12.59" }]
+
+[[journey.step]]
+do = "Follow its link"
+click = { name = "More in the guide", role = "hyperlink" }
+until = [{ shows = { name = "Search or ask", role = "edit" } }]
+evidence = [{ check = "S12.59" }]
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for “The probe that never came back”"
+type = "the probe that"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "the probe that" },
+    { shows = { name = "The probe that never came back", role = "text" } },
+]
+
+[[journey.step]]
+do = "Open it"
+press = "enter"
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Open the Research tab"
+click = { name = "Research", pt = "Pesquisa", role = "button" }
+until = [{ chosen = { name = "Research", pt = "Pesquisa", role = "button" } }]
+
+[[journey.step]]
+do = "Open what “Researching the topic” says"
+click = { name = "About: Researching the topic", role = "button" }
+until = [{ shows = { name = "More in the guide", role = "hyperlink" } }]
+evidence = [{ check = "S12.59" }]
+
+[[journey.step]]
+do = "Follow its link"
+click = { name = "More in the guide", role = "hyperlink" }
+until = [{ shows = { name = "Search or ask", role = "edit" } }]
+evidence = [{ check = "S12.59" }]
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for “The probe that never came back”"
+type = "the probe that"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "the probe that" },
+    { shows = { name = "The probe that never came back", role = "text" } },
+]
+
+[[journey.step]]
+do = "Open it"
+press = "enter"
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Open Script"
+click = { starts = "Script · ", pt = "Roteiro · ", role = "tabitem" }
+until = [{ chosen = { starts = "Script · ", pt = "Roteiro · ", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open what “The script check” says"
+click = { name = "About: The script check", role = "button" }
+until = [{ shows = { name = "More in the guide", role = "hyperlink" } }]
+evidence = [{ check = "S12.59" }]
+
+[[journey.step]]
+do = "Follow its link"
+click = { name = "More in the guide", role = "hyperlink" }
+until = [{ shows = { name = "Search or ask", role = "edit" } }]
+evidence = [{ check = "S12.59" }]
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for “The probe that never came back”"
+type = "the probe that"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "the probe that" },
+    { shows = { name = "The probe that never came back", role = "text" } },
+]
+
+[[journey.step]]
+do = "Open it"
+press = "enter"
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Open Scenes"
+click = { starts = "Scenes · ", pt = "Cenas · ", role = "tabitem" }
+until = [{ chosen = { starts = "Scenes · ", pt = "Cenas · ", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open what “Planning and drawing” says"
+click = { name = "About: Planning and drawing", role = "button" }
+until = [{ shows = { name = "More in the guide", role = "hyperlink" } }]
+evidence = [{ check = "S12.59" }]
+
+[[journey.step]]
+do = "Follow its link"
+click = { name = "More in the guide", role = "hyperlink" }
+until = [{ shows = { name = "Search or ask", role = "edit" } }]
+evidence = [{ check = "S12.59" }]
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for “The probe that never came back”"
+type = "the probe that"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "the probe that" },
+    { shows = { name = "The probe that never came back", role = "text" } },
+]
+
+[[journey.step]]
+do = "Open it"
+press = "enter"
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Open Publish"
+click = { starts = "Publish · ", pt = "Publicação · ", role = "tabitem" }
+until = [{ chosen = { starts = "Publish · ", pt = "Publicação · ", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open what “The upload review” says"
+click = { name = "About: The upload review", role = "button" }
+until = [{ shows = { name = "More in the guide", role = "hyperlink", nth = 2 } }]
+evidence = [{ check = "S12.59" }]
+
+[[journey.step]]
+do = "Follow its link"
+click = { name = "More in the guide", role = "hyperlink", nth = 2 }
+until = [{ shows = { name = "Search or ask", role = "edit" } }]
+evidence = [{ check = "S12.59" }]
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for “The probe that never came back”"
+type = "the probe that"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "the probe that" },
+    { shows = { name = "The probe that never came back", role = "text" } },
+]
+
+[[journey.step]]
+do = "Open it"
+press = "enter"
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Open Render"
+click = { starts = "Render · ", pt = "Render · ", role = "tabitem" }
+until = [{ chosen = { starts = "Render · ", pt = "Render · ", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Show what the file out of date says"
+hover = { name = "More in the guide", role = "hyperlink" }
+only_the_picture = "The page rolls to it where it was not on screen"
+evidence = [{ check = "S12.59" }]
+
+[[journey.step]]
+do = "Follow its link"
+click = { name = "More in the guide", role = "hyperlink" }
+until = [{ shows = { name = "Search or ask", role = "edit" } }]
+evidence = [{ check = "S12.59" }]
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “Costs”"
+type = "Costs"
+until = [{ field = { name = "Search or go to…", role = "edit" }, is = "Costs" }]
+not_in = ["pt-BR"]
+
+[[journey.step]]
+do = "Write “Custos”"
+type = "Custos"
+until = [{ field = { name = "Search or go to…", role = "edit" }, is = "Custos" }]
+only_in = ["pt-BR"]
+
+[[journey.step]]
+do = "Open Costs"
+press = "enter"
+until = [{ hides = { name = "Search or go to…", role = "edit" } }, { shows = { name = "Budgets", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open what “Budgets” says"
+click = { name = "About: Budgets", role = "button" }
+until = [{ shows = { name = "More in the guide", role = "hyperlink" } }]
+evidence = [{ check = "S12.59" }]
+
+[[journey.step]]
+do = "Follow its link"
+click = { name = "More in the guide", role = "hyperlink" }
+until = [{ shows = { name = "Search or ask", role = "edit" } }]
+evidence = [{ check = "S12.59" }]
+
+[[journey.step]]
+do = "Open Settings"
+click = { name = "Settings", role = "tabitem" }
+until = [{ shows = { name = "Keys and plans", role = "listitem" } }]
+
+[[journey.step]]
+do = "Open Dossier"
+click = { name = "Dossier", role = "listitem" }
+until = [{ chosen = { name = "Dossier", role = "listitem" } }]
+
+[[journey.step]]
+do = "Open what “Research depth” says"
+click = { name = "About: Research depth", role = "button" }
+until = [{ shows = { name = "More in the guide", role = "hyperlink", nth = 4 } }]
+evidence = [{ check = "S12.59" }]
+
+[[journey.step]]
+do = "Follow its link"
+click = { name = "More in the guide", role = "hyperlink", nth = 4 }
+until = [{ shows = { name = "Search or ask", role = "edit" } }]
+evidence = [{ check = "S12.59" }]
+
+[[journey.step]]
+do = "Open the jobs"
+click = { name = "Jobs", role = "tabitem" }
+until = [{ chosen = { name = "Jobs", role = "tabitem" } }]
+evidence = [{ check = "S12.59" }]

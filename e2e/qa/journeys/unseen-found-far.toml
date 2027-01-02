@@ -1,0 +1,74 @@
+about = "A found media nobody has seen, far down a long list in a narrow window"
+seed = "showcase"
+cassettes = ["commons-thumbnail"]
+prepare = [
+    ["save-keys"],
+    ["change", "UPDATE user_profile SET offer_screen_tours = 0"],
+    ["change", "DELETE FROM budget; DELETE FROM project_budget; DELETE FROM project_key; UPDATE video_project SET spend_cap_micros = 900000000, spend_cap_kind = 'own'"],
+    ["render", "youtube"],
+    ["change", "INSERT INTO licence_record (id, project_id, asset_id, bank, result_id, page, raw_licence, title, author, licence, stated, credit_line, conditions, found_at, downloaded_at, size, checksum) SELECT lower(hex(randomblob(4)) || '-' || hex(randomblob(2)) || '-4' || substr(hex(randomblob(2)), 2) || '-8' || substr(hex(randomblob(2)), 2) || '-' || hex(randomblob(6))), project_id, (SELECT id FROM media_asset WHERE name = 'drone over antennas.mp4'), bank, 'on-the-cut', page, raw_licence, 'Antennas from above', author, 'us-gov', 'us-gov', 'NASA', 'no-agency-insignia,no-endorsement', found_at, found_at, 1000, '0000000000000000000000000000000000000000000000000000000000000000' FROM media_candidate WHERE result_id = 'seed-0'; UPDATE media_asset SET source = 'found' WHERE name = 'drone over antennas.mp4'; UPDATE render SET credited_files = (SELECT file FROM media_asset WHERE id = (SELECT id FROM media_asset WHERE name = 'drone over antennas.mp4')); UPDATE media_candidate SET state = 'approved', asset_id = (SELECT id FROM media_asset WHERE name = 'launch-pad.png') WHERE result_id = 'seed-1'; INSERT INTO unseen (project_id, kind, thing_id, made_at) SELECT (SELECT id FROM video_project WHERE title = 'The probe that never came back'), 'render', id, unixepoch() * 1000 FROM render; INSERT INTO unseen (project_id, kind, thing_id, made_at) VALUES ((SELECT id FROM video_project WHERE title = 'The probe that never came back'), 'found_media', (SELECT id FROM media_candidate WHERE result_id = 'seed-1'), unixepoch() * 1000)"],
+    ["change", "UPDATE user_profile SET reuse_threshold = 10"],
+    ["change", "INSERT INTO media_candidate (id, project_id, bank, result_id, kind, page, file, thumbnail, title, author, licence, stated, raw_licence, restrictions, term, state, found_at, width, height, fit, fit_reason, reviewed_at, review_model, warnings, summary, look_line, illustrates, asset_id) WITH RECURSIVE n(i) AS (SELECT 10 UNION ALL SELECT i + 1 FROM n WHERE i < 33) SELECT '00000000-0000-4000-8000-0000000001' || i, project_id, bank, 'far-' || i, kind, page, file, thumbnail, 'Antenna ' || i, author, licence, stated, raw_licence, restrictions, term, 'approved', found_at - 60000, width, height, 95, 'The antenna the script names.', reviewed_at, review_model, warnings, summary, look_line, illustrates, asset_id FROM media_candidate, n WHERE result_id = 'seed-1'; UPDATE media_candidate SET fit = 20 WHERE result_id = 'seed-1'"],
+]
+window = { width = 640, height = 600 }
+every_look = false
+
+[[journey]]
+id = "found-far-down"
+about = "Opens a found media from the list of what nobody has seen, and marks it seen"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for “The probe that never came back”"
+type = "the probe that"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "the probe that" },
+    { shows = { name = "The probe that never came back", role = "text" } },
+]
+
+[[journey.step]]
+do = "Open it"
+press = "enter"
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Open the list"
+click = { name = "Unseen: 2", pt = "Não vistos: 2", role = "button" }
+until = [{ shows = { name = "Mark all seen", role = "button" } }]
+evidence = [{ check = "Q512.03" }]
+
+[[journey.step]]
+do = "Open the found media"
+click = { starts = "Deep space antenna, Goldstone", role = "button" }
+until = [{ hides = { name = "Mark all seen", role = "button" } }]
+evidence = [{ check = "Q512.03" }]
+
+[[journey.step]]
+do = "Show its mark"
+wheel = { over = { role = "window", at = [0.5, 0.6] }, notches = -4 }
+only_the_picture = "The page rolls"
+evidence = [{ check = "Q512.03" }]
+
+[[journey.step]]
+do = "Open its menu"
+click = { name = "More actions", role = "button", nth = 26 }
+until = [{ shows = { name = "Mark seen", role = "menuitem" } }]
+evidence = [{ check = "Q512.03" }]
+
+[[journey.step]]
+do = "Mark it seen"
+click = { name = "Mark seen", role = "menuitem" }
+until = [
+    { query = "SELECT count(*) FROM unseen WHERE kind = 'found_media' AND seen_at IS NULL", is = "0" },
+    { shows = { name = "Unseen: 1", role = "button" } },
+]
+
+[[journey.step]]
+do = "Look at the card, seen"
+hover = { name = "Help", pt = "Ajuda", role = "button" }
+only_the_picture = "The pointer lights a button, and the page has settled"
+evidence = [{ check = "Q512.03" }]

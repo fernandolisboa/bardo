@@ -1,0 +1,255 @@
+about = "The dossier in the templates, in the request of a script and beside it"
+seed = "showcase"
+prepare = [
+    ["save-keys"],
+    ["change", "UPDATE user_profile SET offer_screen_tours = 0"],
+    ["change", "DELETE FROM budget; DELETE FROM project_budget; DELETE FROM project_key; UPDATE video_project SET spend_cap_micros = 900000000, spend_cap_kind = 'own'"],
+]
+every_look = false
+window = { width = 1280, height = 1000 }
+cassettes = ["claude-script:3", "claude-ad-script:1", "claude-claims-check", "claude-dossier-check-none"]
+
+[[journey]]
+id = "dossier-in-templates"
+about = "Finds the dossier's place among those of the two templates"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “Templates”"
+type = "Templates"
+until = [{ field = { name = "Search or go to…", role = "edit" }, is = "Templates" }]
+not_in = ["pt-BR"]
+
+[[journey.step]]
+do = "Write “Modelos”"
+type = "Modelos"
+until = [{ field = { name = "Search or go to…", role = "edit" }, is = "Modelos" }]
+only_in = ["pt-BR"]
+
+[[journey.step]]
+do = "Open Templates"
+press = "enter"
+until = [
+    { hides = { name = "Search or go to…", role = "edit" } },
+    { chosen = { name = "Script", role = "listitem" } },
+]
+
+[[journey.step]]
+do = "Show the places of the script's"
+wheel = { over = { name = "Prompt", role = "edit" }, notches = -60 }
+only_the_picture = "The page rolls"
+evidence = [{ check = "S12.451" }]
+
+[[journey.step]]
+do = "Open Image prompts"
+click = { name = "Image prompts", role = "listitem" }
+until = [{ chosen = { name = "Image prompts", role = "listitem" } }]
+
+[[journey.step]]
+do = "Show its places"
+wheel = { over = { name = "Prompt", role = "edit" }, notches = -60 }
+only_the_picture = "The page rolls"
+evidence = [{ check = "S12.451" }]
+
+[[journey]]
+id = "dossier-in-the-request"
+about = "Writes the script of a video whose dossier is empty, then with one entry confirmed"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for “The station that fell on Australia”"
+type = "the station that fell"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "the station that fell" },
+    { shows = { name = "The station that fell on Australia", role = "text" } },
+]
+
+[[journey.step]]
+do = "Open it"
+press = "enter"
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Open Dossier"
+click = { starts = "Dossier · ", pt = "Dossiê · ", role = "tabitem" }
+until = [{ chosen = { starts = "Dossier · ", pt = "Dossiê · ", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Start the dossier"
+click = { name = "Start the dossier", role = "button" }
+until = [{ shows = { name = "Add an entry", role = "button" } }]
+
+[[journey.step]]
+do = "Open the Research tab"
+click = { name = "Research", pt = "Pesquisa", role = "button" }
+until = [{ chosen = { name = "Research", pt = "Pesquisa", role = "button" } }]
+
+[[journey.step]]
+do = "Open Script"
+click = { starts = "Script · ", pt = "Roteiro · ", role = "tabitem" }
+until = [{ chosen = { starts = "Script · ", pt = "Roteiro · ", role = "tabitem" } }]
+evidence = [{ check = "S12.495" }]
+
+[[journey.step]]
+do = "Write the script"
+click = { starts = "Generate script · ", pt = "Gerar roteiro · ", role = "button" }
+until = [{ query = "SELECT prompt LIKE '%What is known about this video''s topic, from its dossier%' FROM generation WHERE project_id = (SELECT id FROM video_project WHERE title LIKE 'The station%') ORDER BY rowid DESC LIMIT 1", is = "0" }]
+within = 60
+evidence = [
+    { check = "S12.451", expect = [{ query = "SELECT prompt LIKE '%What is known about this video''s topic, from its dossier%' FROM generation WHERE project_id = (SELECT id FROM video_project WHERE title LIKE 'The station%') ORDER BY rowid DESC LIMIT 1", is = "0" }] },
+    { check = "S12.495", expect = [{ query = "SELECT prompt LIKE '%What is known about this video''s topic, from its dossier%' FROM generation WHERE project_id = (SELECT id FROM video_project WHERE title LIKE 'The station%') ORDER BY rowid DESC LIMIT 1", is = "0" }] },
+]
+
+[[journey.step]]
+do = "Show the prompt"
+click = { name = "Show prompt", role = "button" }
+until = [{ shows = { name = "Hide prompt", role = "button" } }]
+
+[[journey.step]]
+do = "Show the end of what was sent"
+wheel = { over = { role = "window", at = [0.85, 0.9] }, notches = -80 }
+only_the_picture = "The panel rolls"
+evidence = [{ check = "S12.451" }]
+
+[[journey.step]]
+do = "Show what comes before it"
+wheel = { over = { role = "window", at = [0.85, 0.9] }, notches = 7 }
+only_the_picture = "The panel rolls back"
+evidence = [{ check = "S12.451" }]
+
+[[journey.step]]
+do = "Open Dossier"
+click = { starts = "Dossier · ", pt = "Dossiê · ", role = "tabitem" }
+until = [{ chosen = { starts = "Dossier · ", pt = "Dossiê · ", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open the entries"
+click = { starts = "Entries", pt = "Entradas", role = "button" }
+until = [{ chosen = { starts = "Entries", pt = "Entradas", role = "button" } }]
+
+[[journey.step]]
+do = "Add an entry"
+click = { name = "Add an entry", pt = "Adicionar uma entrada", role = "button" }
+until = [{ shows = { name = "Save and confirm", role = "button" } }]
+
+[[journey.step]]
+do = "Fill What it says"
+fill = { field = { name = "What it says", role = "edit", pt = "O que diz" }, text = "Pieces came down near Esperance." }
+until = [{ field = { name = "What it says", role = "edit", pt = "O que diz" }, is = "Pieces came down near Esperance." }]
+
+[[journey.step]]
+do = "Save it"
+click = { name = "Save and confirm", role = "button" }
+until = [{ hides = { name = "Save and confirm", role = "button" } }]
+evidence = [{ check = "S12.451" }]
+
+[[journey.step]]
+do = "Open Script"
+click = { starts = "Script · ", pt = "Roteiro · ", role = "tabitem" }
+until = [{ chosen = { starts = "Script · ", pt = "Roteiro · ", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Write it again"
+click = { starts = "Regenerate · ", pt = "Gerar de novo · ", role = "button" }
+until = [{ query = "SELECT prompt LIKE '%What is known about this video''s topic, from its dossier%' FROM generation WHERE project_id = (SELECT id FROM video_project WHERE title LIKE 'The station%') ORDER BY rowid DESC LIMIT 1", is = "1" }]
+within = 60
+evidence = [{ check = "S12.451", expect = [{ query = "SELECT prompt LIKE '%What is known about this video''s topic, from its dossier%' FROM generation WHERE project_id = (SELECT id FROM video_project WHERE title LIKE 'The station%') ORDER BY rowid DESC LIMIT 1", is = "1" }] }]
+
+[[journey.step]]
+do = "Accept it"
+click = { name = "Accept new script", role = "button" }
+until = [{ hides = { name = "Accept new script", role = "button" } }]
+
+[[journey.step]]
+do = "Show the prompt"
+click = { name = "Show prompt", role = "button" }
+until = [{ shows = { name = "Hide prompt", role = "button" } }]
+
+[[journey.step]]
+do = "Show the end of what was sent"
+wheel = { over = { role = "window", at = [0.85, 0.9] }, notches = -80 }
+only_the_picture = "The panel rolls"
+evidence = [{ check = "S12.451" }]
+
+[[journey.step]]
+do = "Show what comes before it"
+wheel = { over = { role = "window", at = [0.85, 0.9] }, notches = 7 }
+only_the_picture = "The panel rolls back"
+evidence = [{ check = "S12.451" }]
+
+[[journey]]
+id = "no-dossier-no-card"
+about = "Writes the script of a video with no dossier and of an ad: neither shows a check against a dossier"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for “Who really built the first rocket”"
+type = "who really built"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "who really built" },
+    { shows = { name = "Who really built the first rocket", role = "text" } },
+]
+
+[[journey.step]]
+do = "Open it"
+press = "enter"
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write the script"
+click = { starts = "Generate script · ", pt = "Gerar roteiro · ", role = "button" }
+until = [{ shows = { name = "Script", role = "edit" } }]
+within = 60
+evidence = [{ check = "S12.495" }]
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for “The lamp that makes your desk a set”"
+type = "the lamp that"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "the lamp that" },
+    { shows = { name = "The lamp that makes your desk a set", role = "text" } },
+]
+
+[[journey.step]]
+do = "Open it"
+press = "enter"
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Confirm the brief"
+click = { name = "Confirm the brief", role = "button" }
+until = [{ shows = { name = "Go to the script", role = "button" } }]
+
+[[journey.step]]
+do = "Go to the script"
+click = { name = "Go to the script", role = "button" }
+until = [{ shows = { starts = "Generate script · ", pt = "Gerar roteiro · ", role = "button" } }]
+
+[[journey.step]]
+do = "Write the ad"
+click = { starts = "Generate script · ", pt = "Gerar roteiro · ", role = "button" }
+until = [{ shows = { name = "Script", role = "edit" } }]
+within = 60
+
+[[journey.step]]
+do = "Look at the checks of the ad"
+hover = { name = "Help", pt = "Ajuda", role = "button" }
+only_the_picture = "The pointer lights a button, and the page has settled"
+evidence = [{ check = "S12.495" }]

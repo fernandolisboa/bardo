@@ -1,0 +1,36 @@
+HTTP/2 200
+content-type: text/event-stream; charset=utf-8
+
+event: response.created
+data: {"type":"response.created","response":{"id":"resp_openairesearchskylab","object":"response","created_at":1765600000,"status":"in_progress","error":null,"incomplete_details":null,"model":"gpt-6.2-sol-2026-11-20","output":[],"store":false,"usage":null},"sequence_number":0}
+
+event: response.output_item.done
+data: {"type":"response.output_item.done","output_index":0,"item":{"id":"ws_openairesearchskylab0","type":"web_search_call","status":"completed","action":{"type":"search","query":"Skylab re-entry Esperance","queries":["Skylab re-entry Esperance"],"sources":[{"type":"url","url":"https://en.wikipedia.org/wiki/Skylab"},{"type":"url","url":"https://en.wikipedia.org/wiki/Esperance,_Western_Australia"}]}},"sequence_number":1}
+
+event: response.output_item.done
+data: {"type":"response.output_item.done","output_index":1,"item":{"id":"ws_openairesearchskylab1","type":"web_search_call","status":"completed","action":{"type":"open_page","url":"https://en.wikipedia.org/wiki/Skylab"}},"sequence_number":2}
+
+event: response.output_item.done
+data: {"type":"response.output_item.done","output_index":2,"item":{"id":"ws_openairesearchskylab2","type":"web_search_call","status":"completed","action":{"type":"open_page","url":"https://en.wikipedia.org/wiki/Esperance,_Western_Australia"}},"sequence_number":3}
+
+event: response.output_item.added
+data: {"type":"response.output_item.added","output_index":3,"item":{"id":"msg_openairesearchskylab","type":"message","status":"in_progress","role":"assistant","content":[]},"sequence_number":4}
+
+event: response.output_text.delta
+data: {"type":"response.output_text.delta","item_id":"msg_openairesearchskylab","output_index":3,"content_index":0,"delta":"- Skylab came back on 11 July 1979 over Western Australia (h","logprobs":[],"sequence_number":5}
+
+event: response.output_text.delta
+data: {"type":"response.output_text.delta","item_id":"msg_openairesearchskylab","output_index":3,"content_index":0,"delta":"ttps://en.wikipedia.org/wiki/Skylab).\n- Esperance sent NASA ","logprobs":[],"sequence_number":6}
+
+event: response.output_text.delta
+data: {"type":"response.output_text.delta","item_id":"msg_openairesearchskylab","output_index":3,"content_index":0,"delta":"a fine for littering (https://en.wikipedia.org/wiki/Esperanc","logprobs":[],"sequence_number":7}
+
+event: response.output_text.delta
+data: {"type":"response.output_text.delta","item_id":"msg_openairesearchskylab","output_index":3,"content_index":0,"delta":"e,_Western_Australia).","logprobs":[],"sequence_number":8}
+
+event: response.output_item.done
+data: {"type":"response.output_item.done","output_index":3,"item":{"id":"msg_openairesearchskylab","type":"message","status":"completed","role":"assistant","content":[{"type":"output_text","text":"- Skylab came back on 11 July 1979 over Western Australia (https://en.wikipedia.org/wiki/Skylab).\n- Esperance sent NASA a fine for littering (https://en.wikipedia.org/wiki/Esperance,_Western_Australia).","annotations":[{"type":"url_citation","start_index":59,"end_index":95,"url":"https://en.wikipedia.org/wiki/Skylab","title":"Skylab"},{"type":"url_citation","start_index":142,"end_index":200,"url":"https://en.wikipedia.org/wiki/Esperance,_Western_Australia","title":"Esperance, Western Australia"}],"logprobs":[]}]},"sequence_number":9}
+
+event: response.completed
+data: {"type":"response.completed","response":{"id":"resp_openairesearchskylab","object":"response","created_at":1765600000,"status":"completed","error":null,"incomplete_details":null,"model":"gpt-6.2-sol-2026-11-20","output":[{"id":"ws_openairesearchskylab0","type":"web_search_call","status":"completed","action":{"type":"search","query":"Skylab re-entry Esperance","queries":["Skylab re-entry Esperance"],"sources":[{"type":"url","url":"https://en.wikipedia.org/wiki/Skylab"},{"type":"url","url":"https://en.wikipedia.org/wiki/Esperance,_Western_Australia"}]}},{"id":"ws_openairesearchskylab1","type":"web_search_call","status":"completed","action":{"type":"open_page","url":"https://en.wikipedia.org/wiki/Skylab"}},{"id":"ws_openairesearchskylab2","type":"web_search_call","status":"completed","action":{"type":"open_page","url":"https://en.wikipedia.org/wiki/Esperance,_Western_Australia"}},{"id":"msg_openairesearchskylab","type":"message","status":"completed","role":"assistant","content":[{"type":"output_text","text":"- Skylab came back on 11 July 1979 over Western Australia (https://en.wikipedia.org/wiki/Skylab).\n- Esperance sent NASA a fine for littering (https://en.wikipedia.org/wiki/Esperance,_Western_Australia).","annotations":[{"type":"url_citation","start_index":59,"end_index":95,"url":"https://en.wikipedia.org/wiki/Skylab","title":"Skylab"},{"type":"url_citation","start_index":142,"end_index":200,"url":"https://en.wikipedia.org/wiki/Esperance,_Western_Australia","title":"Esperance, Western Australia"}],"logprobs":[]}]}],"store":false,"usage":{"input_tokens":9200,"input_tokens_details":{"cached_tokens":0,"cache_write_tokens":0},"output_tokens":750,"output_tokens_details":{"reasoning_tokens":700},"total_tokens":9950}},"sequence_number":10}
+

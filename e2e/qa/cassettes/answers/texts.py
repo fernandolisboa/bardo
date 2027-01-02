@@ -10,6 +10,8 @@ One entry of `ANSWERS` is one recording: who answers, which call it is for
 import json
 from pathlib import Path
 
+import topics
+
 HERE = Path(__file__).resolve().parent
 
 # Which call an answer is for: words of its instructions no other call has,
@@ -25,7 +27,11 @@ CALLS = {
     "version": ("You adapt the narration of a faceless YouTube video", "sentences"),
     "thumbnail": ("You write the YouTube thumbnail", "background_prompt"),
     "look prompt": ("Whatever the text above says: never write a prompt for a real", "declined"),
+    **topics.CALLS,
 }
+# The ones asked of the provider's quick model, and its name.
+QUICK_CALLS = {"media review", "help"}
+QUICK = {"claude": "claude-haiku-{version}", "openai": "gpt-6-luna"}
 
 MOON = (
     "Every year the Moon slips a little farther from us. In July 1969 the crew of Apollo 11 left a panel of mirrors in the "
@@ -211,6 +217,7 @@ ANSWERS = [
     ("claude-script", "claude", "script", MOON, 0),
     ("claude-script-again", "claude", "script", MOON_AGAIN, 0),
     ("claude-script-slow", "claude", "script", MOON_AGAIN, 15_000),
+    ("claude-script-slower", "claude", "script", MOON_AGAIN, 75_000),
     ("openai-script", "openai", "script", MOON_SOL, 0),
     ("gemini-script", "gemini", "script", MOON_NEON, 0),
     ("claude-ad-script", "claude", "ad script", LAMP, 0),
@@ -233,6 +240,7 @@ ANSWERS = [
     ("claude-version-line", "claude", "version", dict(PROBE_PT, opening_text="Ninguém ouviu ela se calar."), 0),
     ("claude-look-prompt", "claude", "look prompt", KEEPER, 0),
     ("claude-thumbnail", "claude", "thumbnail", THUMBNAIL, 0),
+    *topics.ANSWERS,
 ]
 
 WHO = {"claude": "Claude", "openai": "OpenAI", "gemini": "Gemini"}
@@ -297,7 +305,64 @@ def gemini(name, text):
     return out
 
 
-def request(who, call):
+def claude_research(name, told):
+    """A search, the pages it opens, and the notes."""
+    word = "".join(part.title() for part in name.split("-"))
+    usage = {"input_tokens": 2140, "cache_creation_input_tokens": 0, "cache_read_input_tokens": 0, "output_tokens": 1}
+    out = event("message_start", {"type": "message_start", "message": {
+        "id": f"msg_01{word}", "type": "message", "role": "assistant", "model": "claude-opus-5-6", "content": [], "stop_reason": None,
+        "stop_sequence": None, "usage": usage}})
+    blocks = []
+
+    def use(tool, asks, result):
+        id = f"srvtoolu_01{word}{len(blocks)}"
+        blocks.append(({"type": "server_tool_use", "id": id, "name": tool, "input": {}},
+                       [{"type": "input_json_delta", "partial_json": json.dumps(asks, ensure_ascii=False)}]))
+        blocks.append(({"type": f"{tool}_tool_result", "tool_use_id": id, "content": result}, []))
+
+    use("web_search", {"query": told.query}, [{"type": "web_search_result", "url": url, "title": title, "encrypted_content": "EqgfFixture",
+                                               "page_age": "October 3, 2026"} for url, title in told.pages])
+    for url, title in told.pages:
+        use("web_fetch", {"url": url}, {"type": "web_fetch_result", "url": url, "retrieved_at": "2027-01-04T12:00:00Z", "content": {
+            "type": "document", "title": title, "source": {"type": "text", "media_type": "text/plain", "data": title}}})
+    blocks.append(({"type": "text", "text": ""}, [{"type": "text_delta", "text": piece} for piece in pieces(told.notes)]))
+    for at, (block, deltas) in enumerate(blocks):
+        out += event("content_block_start", {"type": "content_block_start", "index": at, "content_block": block})
+        for delta in deltas:
+            out += event("content_block_delta", {"type": "content_block_delta", "index": at, "delta": delta})
+        out += event("content_block_stop", {"type": "content_block_stop", "index": at})
+    out += event("message_delta", {"type": "message_delta", "delta": {"stop_reason": "end_turn", "stop_sequence": None}, "usage": {
+        "output_tokens": tokens(told.notes) + 900, "server_tool_use": {"web_search_requests": 1, "web_fetch_requests": len(told.pages)}}})
+    return out + event("message_stop", {"type": "message_stop"})
+
+
+def openai_research(name, told):
+    word = name.replace("-", "")
+    whole = {"id": f"resp_{word}", "object": "response", "created_at": 1765600000, "status": "in_progress", "error": None,
+             "incomplete_details": None, "model": "gpt-6.2-sol-2026-11-20", "output": [], "store": False, "usage": None}
+    output = [{"id": f"ws_{word}0", "type": "web_search_call", "status": "completed", "action": {
+        "type": "search", "query": told.query, "queries": [told.query], "sources": [{"type": "url", "url": url} for url, _ in told.pages]}}]
+    output += [{"id": f"ws_{word}{at + 1}", "type": "web_search_call", "status": "completed", "action": {"type": "open_page", "url": url}}
+               for at, (url, _) in enumerate(told.pages)]
+    marks = [{"type": "url_citation", "start_index": told.notes.index(url), "end_index": told.notes.index(url) + len(url), "url": url, "title": title}
+             for url, title in told.pages]
+    output.append({"id": f"msg_{word}", "type": "message", "status": "completed", "role": "assistant", "content": [
+        {"type": "output_text", "text": told.notes, "annotations": marks, "logprobs": []}]})
+    last = len(output) - 1
+    events = [{"type": "response.created", "response": whole}]
+    events += [{"type": "response.output_item.done", "output_index": at, "item": item} for at, item in enumerate(output[:-1])]
+    events += [{"type": "response.output_item.added", "output_index": last, "item": dict(output[last], status="in_progress", content=[])}]
+    events += [{"type": "response.output_text.delta", "item_id": f"msg_{word}", "output_index": last, "content_index": 0, "delta": piece,
+                "logprobs": []} for piece in pieces(told.notes)]
+    events.append({"type": "response.output_item.done", "output_index": last, "item": output[last]})
+    written = tokens(told.notes)
+    usage = {"input_tokens": 9200, "input_tokens_details": {"cached_tokens": 0, "cache_write_tokens": 0}, "output_tokens": written + 700,
+             "output_tokens_details": {"reasoning_tokens": 700}, "total_tokens": 9900 + written}
+    events.append({"type": "response.completed", "response": dict(whole, status="completed", output=output, usage=usage)})
+    return "".join(event(one["type"], dict(one, sequence_number=at)) for at, one in enumerate(events))
+
+
+def request(who, call, asked=None):
     """The step of the cassette: where the request goes and what tells it from the others."""
     told, field = CALLS[call]
     contains = f'{{ contains = "{told}" }}'
@@ -313,9 +378,15 @@ def request(who, call):
         host, path = "generativelanguage.googleapis.com", "/v1beta/models/{gemini-4-neon|gemini-4-carbon|gemini-helium}:streamGenerateContent"
         body = {"/systemInstruction/parts/0/text": contains}
         shape = "/generationConfig/responseJsonSchema"
+    if call in QUICK_CALLS:
+        body["/model"] = f'"{QUICK[who]}"'
+    if call == "research":
+        body["/tools"] = '{ contains = "web_search" }'
     if field:
         inner = "" if who == "gemini" else "/schema"
         body[f"{shape}{inner}/properties/{field}"] = "{ present = true }"
+    if asked:
+        body[{"claude": "/messages/0/content", "openai": "/input"}[who]] = json.dumps(asked)
     fields = ", ".join(f'"{pointer}" = {value}' for pointer, value in body.items())
     return f'method = "POST"\nhost = "{host}"\npath = "{path}"\nbody = {{ {fields} }}\n'
 
@@ -326,13 +397,15 @@ def main():
     out = ["# What the writer and the checker say in the journeys, about the videos of the showcase.\n"
            "# Written by `answers/texts.py`: change it there.\n"]
     for name, who, call, says, wait in ANSWERS:
-        text = says if isinstance(says, str) else json.dumps(says, ensure_ascii=False)
+        research = isinstance(says, topics.Research)
+        text = says if isinstance(says, str) or research else json.dumps(says, ensure_ascii=False)
+        speaks = {"claude": claude_research, "openai": openai_research}[who] if research else {"claude": claude, "openai": openai, "gemini": gemini}[who]
         head = "HTTP/2 200\ncontent-type: text/event-stream; charset=utf-8\n\n"
-        (folder / f"{name}.http").write_text(head + {"claude": claude, "openai": openai, "gemini": gemini}[who](name, text), newline="\n")
+        (folder / f"{name}.http").write_text(head + speaks(name, text), newline="\n")
         slowly = ", slowly enough to be closed on" if wait else ""
         out.append(f'[[cassette]]\nid = "{name}"\ncall = "{WHO[who]} {call}{slowly}"\norigin = "written"\ncapture = false\n'
                    f'why_not_captured = "the words of a journey: the call itself is captured once for each provider"\n\n[[cassette.step]]\n'
-                   f'{request(who, call)}answer = "e2e/qa/cassettes/answers/text/{name}.http"\n' + (f"wait_ms = {wait}\n" if wait else ""))
+                   f'{request(who, call, topics.ASKED.get(name))}answer = "e2e/qa/cassettes/answers/text/{name}.http"\n' + (f"wait_ms = {wait}\n" if wait else ""))
     (HERE.parent / "texts.toml").write_text("\n".join(out), newline="\n")
 
 

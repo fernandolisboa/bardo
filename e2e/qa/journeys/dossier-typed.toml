@@ -1,0 +1,493 @@
+about = "Dossier: what was typed and not saved, after another video, another project and Bardo closed"
+seed = "showcase"
+window = { width = 1260, height = 780 }
+prepare = [
+    ["save-keys"],
+    ["change", "UPDATE user_profile SET offer_screen_tours = 0"],
+    ["change", "DELETE FROM budget; DELETE FROM project_budget; DELETE FROM project_key; UPDATE video_project SET spend_cap_micros = 900000000, spend_cap_kind = 'own'"],
+]
+
+[[journey]]
+id = "typed-and-left"
+about = "Types on the three tabs of a dossier, leaves for a video, a project and Windows, and comes back"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for “The station that fell on Australia”"
+type = "the station that fell"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "the station that fell" },
+    { shows = { name = "The station that fell on Australia", role = "text" } },
+]
+
+[[journey.step]]
+do = "Open it"
+press = "enter"
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Open Dossier"
+click = { starts = "Dossier · ", pt = "Dossiê · ", role = "tabitem" }
+until = [{ chosen = { starts = "Dossier · ", pt = "Dossiê · ", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Start the dossier"
+click = { name = "Start the dossier", role = "button" }
+until = [{ shows = { name = "Add an entry", role = "button" } }]
+
+[[journey.step]]
+do = "Open the Research tab"
+click = { name = "Research", pt = "Pesquisa", role = "button" }
+until = [{ chosen = { name = "Research", pt = "Pesquisa", role = "button" } }]
+
+[[journey.step]]
+do = "Tick Fiction"
+click = { name = "Fiction", role = "checkbox" }
+until = [{ shows = { name = "What the story should be (optional)", role = "edit" } }]
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for “The probe that never came back”"
+type = "the probe that"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "the probe that" },
+    { shows = { name = "The probe that never came back", role = "text" } },
+]
+
+[[journey.step]]
+do = "Open it"
+press = "enter"
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Open the Research tab"
+click = { name = "Research", pt = "Pesquisa", role = "button" }
+until = [{ chosen = { name = "Research", pt = "Pesquisa", role = "button" } }]
+
+[[journey.step]]
+do = "Tick Fiction"
+click = { name = "Fiction", role = "checkbox" }
+until = [{ shows = { name = "What the story should be (optional)", role = "edit" } }]
+
+[[journey.step]]
+do = "Fill Instruction for this run (optional)"
+fill = { field = { name = "Instruction for this run (optional)", role = "edit" }, text = "Look for the hour it fell silent" }
+until = [{ field = { name = "Instruction for this run (optional)", role = "edit" }, is = "Look for the hour it fell silent" }]
+evidence = [{ check = "Q1011.01", look = true }]
+
+[[journey.step]]
+do = "Fill What the story should be (optional)"
+fill = { field = { name = "What the story should be (optional)", role = "edit" }, text = "Told by the night shift" }
+until = [{ field = { name = "What the story should be (optional)", role = "edit" }, is = "Told by the night shift" }]
+evidence = [{ check = "Q1011.01", look = true }]
+
+[[journey.step]]
+do = "Fill A question the research should answer"
+fill = { field = { name = "A question the research should answer", role = "edit" }, text = "Who heard it last?" }
+until = [{ field = { name = "A question the research should answer", role = "edit" }, is = "Who heard it last?" }]
+
+[[journey.step]]
+do = "Change a question"
+click = { name = "Edit", role = "button", nth = 2, pt = "Editar" }
+until = [{ shows = { name = "A question the research should answer", role = "edit", nth = 2 } }]
+
+[[journey.step]]
+do = "Change its words"
+fill = { field = { name = "A question the research should answer", role = "edit", nth = 1 }, text = "Who turned the dish away?" }
+until = [{ field = { name = "A question the research should answer", role = "edit", nth = 1 }, is = "Who turned the dish away?" }]
+evidence = [{ check = "Q1011.01", look = true }]
+
+[[journey.step]]
+do = "Open the entries"
+click = { starts = "Entries", pt = "Entradas", role = "button" }
+until = [{ chosen = { starts = "Entries", pt = "Entradas", role = "button" } }]
+
+[[journey.step]]
+do = "Add an entry"
+click = { name = "Add an entry", pt = "Adicionar uma entrada", role = "button" }
+until = [{ shows = { name = "Name", role = "edit" } }]
+
+[[journey.step]]
+do = "Fill Name"
+fill = { field = { name = "Name", role = "edit" }, text = "The night shift" }
+until = [{ field = { name = "Name", role = "edit" }, is = "The night shift" }]
+
+[[journey.step]]
+do = "Fill What it says"
+fill = { field = { name = "What it says", role = "edit", pt = "O que diz" }, text = "Three people were on duty that night." }
+until = [{ field = { name = "What it says", role = "edit", pt = "O que diz" }, is = "Three people were on duty that night." }]
+evidence = [{ check = "Q1011.01", look = true }]
+
+[[journey.step]]
+do = "Open the menu of an entry"
+click = { name = "More actions", role = "button", nth = 3 }
+until = [{ shows = { name = "Edit", role = "menuitem", pt = "Editar" } }]
+
+[[journey.step]]
+do = "Edit it"
+click = { name = "Edit", role = "menuitem", pt = "Editar" }
+only_the_picture = "Its form opens in place of the new one"
+
+[[journey.step]]
+do = "Pick Place"
+click = { name = "Place", role = "button", within = { name = "Kind", role = "group" } }
+until = [{ chosen = { name = "Place", role = "button" } }]
+
+[[journey.step]]
+do = "Pick Myths and legends"
+click = { name = "Myths and legends", role = "button", within = { name = "Mark", role = "group", pt = "Marca" } }
+until = [{ chosen = { name = "Myths and legends", role = "button" } }]
+
+[[journey.step]]
+do = "Fill What it says"
+fill = { field = { name = "What it says", role = "edit", pt = "O que diz" }, text = "The room where the last telemetry was read aloud." }
+until = [{ field = { name = "What it says", role = "edit", pt = "O que diz" }, is = "The room where the last telemetry was read aloud." }]
+evidence = [{ check = "Q1011.01", look = true }]
+
+[[journey.step]]
+do = "Open the Media tab"
+click = { name = "Media", role = "button" }
+until = [{ chosen = { name = "Media", role = "button" } }]
+
+[[journey.step]]
+do = "Change a term"
+click = { name = "deep space antenna", role = "button" }
+until = [{ shows = { name = "Term, e.g. Apollo 11 launch", role = "edit" } }]
+
+[[journey.step]]
+do = "Change its words"
+fill = { field = { name = "Term, e.g. Apollo 11 launch", role = "edit" }, text = "dish at night" }
+until = [{ field = { name = "Term, e.g. Apollo 11 launch", role = "edit" }, is = "dish at night" }]
+evidence = [{ check = "Q1011.01", look = true }]
+
+[[journey.step]]
+do = "Add a term"
+click = { name = "Add term", role = "button", nth = 1 }
+until = [{ field = { name = "Term, e.g. Apollo 11 launch", role = "edit" }, is = "" }]
+
+[[journey.step]]
+do = "Type it"
+fill = { field = { name = "Term, e.g. Apollo 11 launch", role = "edit" }, text = "empty control room" }
+until = [{ field = { name = "Term, e.g. Apollo 11 launch", role = "edit" }, is = "empty control room" }]
+evidence = [{ check = "Q1011.01", look = true }]
+
+[[journey.step]]
+do = "Open the menu of a card"
+click = { name = "More actions", role = "button", nth = 2 }
+until = [{ shows = { name = "Edit look", role = "menuitem" } }]
+
+[[journey.step]]
+do = "Edit its look"
+click = { name = "Edit look", role = "menuitem" }
+until = [{ shows = { name = "How it looks, in English", role = "edit" } }]
+
+[[journey.step]]
+do = "Type a look"
+fill = { field = { name = "How it looks, in English", role = "edit" }, text = "An empty clean room under a yellow lamp" }
+until = [{ field = { name = "How it looks, in English", role = "edit" }, is = "An empty clean room under a yellow lamp" }]
+evidence = [{ check = "Q1011.01", look = true }]
+
+[[journey.step]]
+do = "Open the declared imports"
+click = { name = "Declared imports", role = "button" }
+until = [{ shows = { name = "Change the basis", role = "button", nth = 1 } }]
+
+[[journey.step]]
+do = "Add a declared import"
+click = { name = "Add a declared import", role = "button" }
+only_the_picture = "Windows' file window opens"
+
+[[journey.step]]
+do = "Choose clip-8s-wide.mp4"
+choose_file = "{repository}/e2e/qa/cassettes/media/clip-8s-wide.mp4"
+until = [{ shows = { name = "Declare", role = "button" } }]
+within = 30
+
+[[journey.step]]
+do = "Pick Press kit"
+click = { name = "Press kit", role = "button" }
+until = [{ chosen = { name = "Press kit", role = "button" } }]
+
+[[journey.step]]
+do = "Fill Credit line"
+fill = { field = { name = "Credit line", role = "edit" }, text = "Courtesy of Deep Sky Studio" }
+until = [{ field = { name = "Credit line", role = "edit" }, is = "Courtesy of Deep Sky Studio" }]
+evidence = [{ check = "Q1011.01", look = true }]
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for “The station that fell on Australia”"
+type = "the station that fell"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "the station that fell" },
+    { shows = { name = "The station that fell on Australia", role = "text" } },
+]
+
+[[journey.step]]
+do = "Open it"
+press = "enter"
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Open Dossier"
+click = { starts = "Dossier · ", pt = "Dossiê · ", role = "tabitem" }
+until = [{ chosen = { starts = "Dossier · ", pt = "Dossiê · ", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Look at its instruction"
+hover = { name = "Exhaustive · 6 passes", role = "button" }
+only_the_picture = "The page rolls to it where it was not on screen"
+evidence = [{ check = "Q1011.01", look = true }]
+
+[[journey.step]]
+do = "Look at its questions"
+hover = { name = "Add question", role = "button" }
+only_the_picture = "The page rolls to it where it was not on screen"
+evidence = [{ check = "Q1011.01", look = true }]
+
+[[journey.step]]
+do = "Look at its wish"
+hover = { starts = "Write the story bible · ", pt = "Escrever a bíblia da história · ", role = "button" }
+only_the_picture = "The page rolls to it where it was not on screen"
+evidence = [{ check = "Q1011.01", look = true }]
+
+[[journey.step]]
+do = "Open its entries"
+click = { name = "Entries", role = "button" }
+until = [{ chosen = { name = "Entries", role = "button" } }]
+evidence = [{ check = "Q1011.01", look = true }]
+
+[[journey.step]]
+do = "Open the Media tab"
+click = { name = "Media", role = "button" }
+until = [{ chosen = { name = "Media", role = "button" } }]
+evidence = [{ check = "Q1011.01", look = true }]
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for “The probe that never came back”"
+type = "the probe that"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "the probe that" },
+    { shows = { name = "The probe that never came back", role = "text" } },
+]
+
+[[journey.step]]
+do = "Open it"
+press = "enter"
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Open the Research tab"
+click = { name = "Research", pt = "Pesquisa", role = "button" }
+until = [{ chosen = { name = "Research", pt = "Pesquisa", role = "button" } }]
+
+[[journey.step]]
+do = "Look at the instruction"
+hover = { name = "Exhaustive · 6 passes", role = "button" }
+only_the_picture = "The page rolls to it where it was not on screen"
+evidence = [{ check = "Q1011.01", look = true }]
+
+[[journey.step]]
+do = "Look at the questions"
+hover = { name = "Add question", role = "button" }
+only_the_picture = "The page rolls to it where it was not on screen"
+evidence = [{ check = "Q1011.01", look = true }]
+
+[[journey.step]]
+do = "Look at the wish"
+hover = { starts = "Write the story bible · ", pt = "Escrever a bíblia da história · ", role = "button" }
+only_the_picture = "The page rolls to it where it was not on screen"
+evidence = [{ check = "Q1011.01", look = true }]
+
+[[journey.step]]
+do = "Open the entries"
+click = { starts = "Entries", pt = "Entradas", role = "button" }
+until = [{ chosen = { starts = "Entries", pt = "Entradas", role = "button" } }]
+evidence = [{ check = "Q1011.01", look = true }]
+
+[[journey.step]]
+do = "Look at the rest of the form"
+hover = { name = "Save and confirm", role = "button" }
+only_the_picture = "The page rolls to it where it was not on screen"
+evidence = [{ check = "Q1011.01", look = true }]
+
+[[journey.step]]
+do = "See every notice"
+click = { name = "See all", role = "button" }
+until = [{ shows = { name = "Show", role = "button", nth = 1 } }]
+evidence = [{ check = "Q1011.01", look = true }]
+
+[[journey.step]]
+do = "Roll to the notice of the entry changed"
+wheel = { over = { name = "Show", role = "button", nth = 1 }, notches = -4 }
+only_the_picture = "The notices roll"
+
+[[journey.step]]
+do = "Show the entry changed"
+click = { name = "Show", role = "button", nth = 3 }
+until = [{ chosen = { name = "Myths and legends", role = "button", within = { name = "Mark", role = "group", pt = "Marca" } } }]
+evidence = [{ check = "Q1011.01", look = true }]
+
+[[journey.step]]
+do = "Open the project switcher"
+click = { name = "Switch project", role = "button" }
+until = [{ shows = { name = "New project…", role = "button" } }]
+
+[[journey.step]]
+do = "Open Kitchen Lab"
+click = { name = "Kitchen Lab", role = "radiobutton" }
+until = [{ hides = { name = "New project…", role = "button" } }]
+
+[[journey.step]]
+do = "Open the project switcher"
+click = { name = "Switch project", role = "button" }
+until = [{ shows = { name = "New project…", role = "button" } }]
+
+[[journey.step]]
+do = "Open Archives"
+click = { name = "Archives", role = "radiobutton" }
+until = [{ hides = { name = "New project…", role = "button" } }]
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for “The probe that never came back”"
+type = "the probe that"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "the probe that" },
+    { shows = { name = "The probe that never came back", role = "text" } },
+]
+
+[[journey.step]]
+do = "Open it"
+press = "enter"
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look at the rest of the form"
+hover = { name = "Save and confirm", role = "button" }
+only_the_picture = "The page rolls to it where it was not on screen"
+evidence = [{ check = "Q1011.01", look = true }]
+
+[[journey.step]]
+do = "Open the Research tab"
+click = { name = "Research", pt = "Pesquisa", role = "button" }
+until = [{ chosen = { name = "Research", pt = "Pesquisa", role = "button" } }]
+
+[[journey.step]]
+do = "Look at the instruction"
+hover = { name = "Exhaustive · 6 passes", role = "button" }
+only_the_picture = "The page rolls to it where it was not on screen"
+evidence = [{ check = "Q1011.01", look = true }]
+
+[[journey.step]]
+do = "Look at the questions"
+hover = { name = "Add question", role = "button" }
+only_the_picture = "The page rolls to it where it was not on screen"
+evidence = [{ check = "Q1011.01", look = true }]
+
+[[journey.step]]
+do = "Close Bardo"
+bardo = "close"
+
+[[journey.step]]
+do = "Open Bardo"
+bardo = "open"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for “The probe that never came back”"
+type = "the probe that"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "the probe that" },
+    { shows = { name = "The probe that never came back", role = "text" } },
+]
+
+[[journey.step]]
+do = "Open it"
+press = "enter"
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Open the Research tab"
+click = { name = "Research", pt = "Pesquisa", role = "button" }
+until = [{ chosen = { name = "Research", pt = "Pesquisa", role = "button" } }]
+evidence = [{ check = "Q1011.01", look = true }]
+
+[[journey.step]]
+do = "Look at the instruction"
+hover = { name = "Exhaustive · 6 passes", role = "button" }
+only_the_picture = "The page rolls to it where it was not on screen"
+evidence = [{ check = "Q1011.01", look = true }]
+
+[[journey.step]]
+do = "Look at the questions"
+hover = { name = "Add question", role = "button" }
+only_the_picture = "The page rolls to it where it was not on screen"
+evidence = [{ check = "Q1011.01", look = true }]
+
+[[journey.step]]
+do = "Look at the wish"
+hover = { starts = "Write the story bible · ", pt = "Escrever a bíblia da história · ", role = "button" }
+only_the_picture = "The page rolls to it where it was not on screen"
+evidence = [{ check = "Q1011.01", look = true }]
+
+[[journey.step]]
+do = "Open the Media tab"
+click = { name = "Media", role = "button" }
+until = [{ chosen = { name = "Media", role = "button" } }]
+evidence = [{ check = "Q1011.01", look = true }]
+
+[[journey.step]]
+do = "See every notice"
+click = { name = "See all", role = "button" }
+until = [{ shows = { name = "Show", role = "button", nth = 1 } }]
+evidence = [{ check = "Q1011.01", look = true }]
+
+[[journey.step]]
+do = "Roll to the notice of the new term"
+wheel = { over = { name = "Show", role = "button", nth = 1 }, notches = -60 }
+only_the_picture = "The notices roll"
+evidence = [{ check = "Q1011.01", look = true }]
+
+[[journey.step]]
+do = "Show the new term"
+click = { name = "Show", role = "button", nth = 5 }
+until = [{ field = { name = "Term, e.g. Apollo 11 launch", role = "edit" }, is = "empty control room" }]
+evidence = [{ check = "Q1011.01", look = true }]
+
+[[journey.step]]
+do = "Look at the card's look"
+hover = { name = "Cancel", role = "button", nth = 2 }
+only_the_picture = "The page rolls to it where it was not on screen"
+evidence = [{ check = "Q1011.01", look = true }]
+
+[[journey.step]]
+do = "Look at the file's form"
+hover = { name = "Declare", role = "button" }
+only_the_picture = "The page rolls to it where it was not on screen"
+evidence = [{ check = "Q1011.01", look = true }]

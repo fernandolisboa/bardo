@@ -1,0 +1,21 @@
+HTTP/2 200
+content-type: text/event-stream; charset=utf-8
+
+data: {"candidates":[{"content":{"parts":[{"text":"{\"questions\": [\"Who found the first piece, and what happened"}],"role":"model"},"index":0}],"usageMetadata":{"promptTokenCount":1510,"totalTokenCount":1510},"modelVersion":"gemini-4-neon","responseId":"gemini-plan-skylab"}
+
+data: {"candidates":[{"content":{"parts":[{"text":" to it?\", \"Was anybody on the ground hurt?\", \"Did anybody ev"}],"role":"model"},"index":0}],"usageMetadata":{"promptTokenCount":1510,"totalTokenCount":1510},"modelVersion":"gemini-4-neon","responseId":"gemini-plan-skylab"}
+
+data: {"candidates":[{"content":{"parts":[{"text":"er pay the fine?\"], \"media_terms\": [{\"term\": \"Skylab in orbi"}],"role":"model"},"index":0}],"usageMetadata":{"promptTokenCount":1510,"totalTokenCount":1510},"modelVersion":"gemini-4-neon","responseId":"gemini-plan-skylab"}
+
+data: {"candidates":[{"content":{"parts":[{"text":"t\", \"shows\": \"The station over the Earth, seen from the last"}],"role":"model"},"index":0}],"usageMetadata":{"promptTokenCount":1510,"totalTokenCount":1510},"modelVersion":"gemini-4-neon","responseId":"gemini-plan-skylab"}
+
+data: {"candidates":[{"content":{"parts":[{"text":" crew's ship\"}, {\"term\": \"Skylab debris Esperance\", \"shows\":"}],"role":"model"},"index":0}],"usageMetadata":{"promptTokenCount":1510,"totalTokenCount":1510},"modelVersion":"gemini-4-neon","responseId":"gemini-plan-skylab"}
+
+data: {"candidates":[{"content":{"parts":[{"text":" \"A charred tank in the museum of Esperance\"}, {\"term\": \"Wes"}],"role":"model"},"index":0}],"usageMetadata":{"promptTokenCount":1510,"totalTokenCount":1510},"modelVersion":"gemini-4-neon","responseId":"gemini-plan-skylab"}
+
+data: {"candidates":[{"content":{"parts":[{"text":"tern Australia outback\", \"shows\": \"Red, empty land from the "}],"role":"model"},"index":0}],"usageMetadata":{"promptTokenCount":1510,"totalTokenCount":1510},"modelVersion":"gemini-4-neon","responseId":"gemini-plan-skylab"}
+
+data: {"candidates":[{"content":{"parts":[{"text":"air\"}, {\"term\": \"1979 newspaper\", \"shows\": \"A front page of "}],"role":"model"},"index":0}],"usageMetadata":{"promptTokenCount":1510,"totalTokenCount":1510},"modelVersion":"gemini-4-neon","responseId":"gemini-plan-skylab"}
+
+data: {"candidates":[{"content":{"parts":[{"text":"July 1979 about the station\"}]}"}],"role":"model"},"index":0,"finishReason":"STOP"}],"usageMetadata":{"promptTokenCount":1510,"candidatesTokenCount":127,"thoughtsTokenCount":300,"totalTokenCount":1937},"modelVersion":"gemini-4-neon","responseId":"gemini-plan-skylab"}
+

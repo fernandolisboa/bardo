@@ -1,0 +1,126 @@
+about = "Dossier and products: a research asks for a Claude key with the plan first"
+seed = "showcase"
+prepare = [
+    ["save-keys"],
+    ["change", "UPDATE user_profile SET offer_screen_tours = 0"],
+    ["change", "DELETE FROM budget; DELETE FROM project_budget; DELETE FROM project_key; UPDATE video_project SET spend_cap_micros = 900000000, spend_cap_kind = 'own'"],
+    ["remove-keys", "claude"],
+    ["change", "UPDATE user_profile SET claude_route = 'claude-plan'"],
+]
+every_look = false
+window = { width = 1260, height = 780 }
+cassettes = ["claude-text-credit-used-up", "firecrawl-papers-lookup", "firecrawl-government-lookup"]
+
+[[journey]]
+id = "plan-and-no-key"
+about = "Asks for a research of a dossier and of a product with the plan first and no key"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for “The station that fell on Australia”"
+type = "the station that fell"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "the station that fell" },
+    { shows = { name = "The station that fell on Australia", role = "text" } },
+]
+
+[[journey.step]]
+do = "Open it"
+press = "enter"
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Open Dossier"
+click = { starts = "Dossier · ", pt = "Dossiê · ", role = "tabitem" }
+until = [{ chosen = { starts = "Dossier · ", pt = "Dossiê · ", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Start the dossier"
+click = { name = "Start the dossier", role = "button" }
+until = [{ shows = { name = "Add an entry", role = "button" } }]
+
+[[journey.step]]
+do = "Open the Research tab"
+click = { name = "Research", pt = "Pesquisa", role = "button" }
+until = [{ chosen = { name = "Research", pt = "Pesquisa", role = "button" } }]
+
+[[journey.step]]
+do = "Press Research"
+click = { starts = "Research · ", pt = "Pesquisar · ", role = "button" }
+only_the_picture = "A line names the key"
+evidence = [{ check = "S7.298", expect = [{ query = "SELECT count(*) FROM job WHERE kind = 'dossier_research' AND state <> 'done'", is = "0" }] }]
+
+[[journey.step]]
+do = "Open Products"
+click = { name = "Products", role = "tabitem" }
+until = [{ chosen = { name = "Products", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open its sheet"
+click = { name = "Sheet", role = "button" }
+until = [{ chosen = { name = "Sheet", role = "button" } }]
+
+[[journey.step]]
+do = "Press Research on the product"
+click = { starts = "Research on the web · ", role = "button" }
+only_the_picture = "A line names the key"
+evidence = [{ check = "S7.298", expect = [{ query = "SELECT count(*) FROM job WHERE kind LIKE 'product%' AND state <> 'done'", is = "0" }] }]
+
+[[journey]]
+id = "key-out-of-credit"
+about = "Researches with the plan first and a key with no credit left"
+
+[[journey.step]]
+do = "Close Bardo"
+bardo = "close"
+
+[[journey.step]]
+do = "Save a key"
+harness = ["save-keys"]
+
+[[journey.step]]
+do = "Open Bardo"
+bardo = "open"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for “The station that fell on Australia”"
+type = "the station that fell"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "the station that fell" },
+    { shows = { name = "The station that fell on Australia", role = "text" } },
+]
+
+[[journey.step]]
+do = "Open it"
+press = "enter"
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Open Dossier"
+click = { starts = "Dossier · ", pt = "Dossiê · ", role = "tabitem" }
+until = [{ chosen = { starts = "Dossier · ", pt = "Dossiê · ", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Press Research"
+click = { starts = "Research · ", pt = "Pesquisar · ", role = "button" }
+until = [{ query = "SELECT state FROM job WHERE kind = 'dossier_research' ORDER BY rowid DESC LIMIT 1", is = "failed" }]
+within = 60
+evidence = [{ check = "S7.299" }]
+
+[[journey.step]]
+do = "Open the jobs"
+click = { name = "Jobs", role = "tabitem" }
+until = [
+    { chosen = { name = "Jobs", role = "tabitem" } },
+    { hides = { name = "Use the Claude plan for this job", role = "button" } },
+]
+evidence = [{ check = "S7.299" }]

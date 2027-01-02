@@ -26,6 +26,7 @@ use bardo_e2e::{JOB_PATIENCE, capture_seed, seed, wait_for};
 use bardo_storage::{DataPaths, Database};
 use serde_json::{Value, json};
 
+mod beside;
 #[cfg(feature = "qa-capture")]
 mod capture;
 mod cassettes;
@@ -62,13 +63,13 @@ const USAGE: &str = "usage: bardo-e2e <state | save-keys [app | but <provider>..
                      | motion-guide-cpp | manual \
                      | cassettes <list | pack <out> <id>[:plays]... | check <folder>> \
                      | capture <plan | prices | rehearse | run | gate | merge> \
-                     | connect <network> \
+                     | connect <all | network...> \
                      | journeys <plan <out.json> <pass> <folder>... | report <folder>> \
                      | seed-library | start-over | seed-release <version> [sql]... | set <sql> \
                      | machine <forget-key | keys | rows | look-in | search | edge-debugging | recycle-bin | recycled | bin-list | bin-restore | sign-in | claude-launcher | drive | move | remove | copy | write> ... \
                      | review <deal <run> <out> | again <out> | tally <out> | score <out>> \
                      | look <theme> <style> <language> <size> | put <state>... | set-aside \
-                     | query <sql> | held | source-file <name> \
+                     | query <sql> | change <sql> | remove-keys <provider>... | held | source-file <name> \
                      | add-source <name> <channel> <link> <author>>";
 
 /// The channel and account names `seed-channel` makes, which a diagnostic
@@ -185,6 +186,13 @@ fn main() -> anyhow::Result<()> {
         println!("{}", serde_json::to_string_pretty(&out)?);
         return Ok(());
     }
+    // The rows an older Bardo or a day long past would have left: no Bardo
+    // opens, which would put them right.
+    if let ("change", [sql]) = (command.as_str(), &args[1..]) {
+        let out = beside::change(&bardo_storage::default_database_path()?, sql)?;
+        println!("{}", serde_json::to_string_pretty(&out)?);
+        return Ok(());
+    }
     let mut bardo = start()?;
     let out = match (command.as_str(), &args[1..]) {
         ("state", []) => state(&bardo)?,
@@ -194,7 +202,13 @@ fn main() -> anyhow::Result<()> {
             save_keys(&mut bardo, true, left_out)?
         }
         ("save-app-credentials", []) => save_app_credentials(&mut bardo)?,
-        ("connect", [network]) => connected::connect(&mut bardo, network)?,
+        ("connect", [all]) if all == "all" => connected::connect(&mut bardo, all)?,
+        ("remove-keys", providers) if !providers.is_empty() => {
+            beside::remove_keys(&mut bardo, providers)?
+        }
+        ("connect", networks) if !networks.is_empty() => {
+            beside::connect(&bardo, &bardo_storage::default_database_path()?, networks)?
+        }
         ("seed-channel", []) => seed_channel(&bardo)?,
         ("export-settings", [file, password]) => export_settings(&bardo, file, password)?,
         ("import-settings", [file, password]) => import_settings(&mut bardo, file, password)?,

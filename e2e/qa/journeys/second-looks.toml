@@ -1,0 +1,138 @@
+about = "What Performance says of a post and the Dossier of its entries, in every look"
+seed = "showcase"
+window = { width = 1260, height = 780 }
+prepare = [
+    ["save-keys"],
+    ["change", "UPDATE user_profile SET offer_screen_tours = 0, metrics_sync = 'off'"],
+    ["render", "youtube"],
+    ["change", "UPDATE publication SET missing_since = unixepoch() * 1000, checked_at = unixepoch() * 1000 WHERE post_id = 'e2eArchive2'; INSERT INTO publication (id, project_id, network, profile_id, account_id, render_id, kind, upload_status, upload_visibility, upload_job, posted_at, linked_at) SELECT lower(hex(randomblob(4)) || '-' || hex(randomblob(2)) || '-4' || substr(hex(randomblob(2)), 2) || '-8' || substr(hex(randomblob(2)), 2) || '-' || hex(randomblob(6))), v.id, a.network, a.profile_id, a.id, (SELECT id FROM render WHERE project_id = v.id LIMIT 1), 'uploaded', 'processing', 'public', (SELECT id FROM job WHERE state = 'done' LIMIT 1), unixepoch() * 1000, unixepoch() * 1000 FROM video_project v, network_account a WHERE v.title LIKE 'The probe%' AND a.network = 'youtube' AND a.handle = 'spacearchives'"],
+]
+
+[[journey]]
+id = "states-of-posts"
+about = "Looks at a post that is not found and at one the network is processing"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “Performance”"
+type = "Performance"
+until = [{ field = { name = "Search or go to…", role = "edit" }, is = "Performance" }]
+not_in = ["pt-BR"]
+
+[[journey.step]]
+do = "Write “Desempenho”"
+type = "Desempenho"
+until = [{ field = { name = "Search or go to…", role = "edit" }, is = "Desempenho" }]
+only_in = ["pt-BR"]
+
+[[journey.step]]
+do = "Open Performance"
+press = "enter"
+until = [{ hides = { name = "Search or go to…", role = "edit" } }, { shows = { name = "Newest", role = "button" } }]
+
+[[journey.step]]
+do = "Pick the post that is not found"
+click = { name = "The station that fell on Australia", role = "listitem", nth = 1 }
+until = [{ chosen = { name = "The station that fell on Australia", role = "listitem", nth = 1 } }]
+
+[[journey.step]]
+do = "Show what its state means"
+hover = { name = "Open post", role = "button" }
+only_the_picture = "The button lights"
+evidence = [{ check = "S12.786", look = true }]
+
+[[journey.step]]
+do = "Open the search again"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for “The probe that never came back”"
+type = "the probe that"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "the probe that" },
+    { shows = { name = "The probe that never came back", role = "text" } },
+]
+
+[[journey.step]]
+do = "Open it"
+press = "enter"
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Open Publish"
+click = { starts = "Publish", pt = "Publicação", role = "tabitem" }
+until = [{ chosen = { starts = "Publish", pt = "Publicação", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Show what that state means"
+hover = { name = "Check again", pt = "Verificar de novo", role = "button" }
+only_the_picture = "The button lights"
+evidence = [{ check = "S12.786", look = true }]
+
+[[journey]]
+id = "help-of-entries"
+about = "Opens the help over the entries, and the hint of an entry's name"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for “The probe that never came back”"
+type = "the probe that"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "the probe that" },
+    { shows = { name = "The probe that never came back", role = "text" } },
+]
+
+[[journey.step]]
+do = "Open it"
+press = "enter"
+until = [{ hides = { name = "Search or go to…", role = "edit" } }, { shows = { name = "Add an entry", role = "button" } }]
+
+[[journey.step]]
+do = "Open the help"
+click = { name = "Help", pt = "Ajuda", role = "button" }
+until = [{ shows = { name = "User guide", role = "button" } }]
+evidence = [{ check = "S12.786", look = true }]
+
+[[journey.step]]
+do = "Show the sentences that come next"
+wheel = { over = { role = "window", at = [0.87, 0.27] }, notches = -4 }
+only_the_picture = "The sentences roll inside the menu"
+evidence = [{ check = "S12.786", look = true }]
+not_in = ["narrow"]
+
+[[journey.step]]
+do = "Show the sentences that come next in the narrow window"
+wheel = { over = { role = "window", at = [0.6, 0.27] }, notches = -4 }
+only_the_picture = "The sentences roll inside the menu"
+evidence = [{ check = "S12.786", look = true }]
+only_in = ["narrow"]
+
+[[journey.step]]
+do = "Close it"
+press = "escape"
+until = [{ hides = { name = "User guide", role = "button" } }]
+
+[[journey.step]]
+do = "Add an entry"
+click = { name = "Add an entry", role = "button" }
+until = [{ shows = { name = "Name", role = "edit" } }]
+
+[[journey.step]]
+do = "Pick Person"
+click = { name = "Person", role = "button", within = { name = "Kind", role = "group" } }
+until = [{ hides = { name = "When", role = "edit" } }]
+
+[[journey.step]]
+do = "Focus its name"
+click = { name = "Name", role = "edit" }
+only_the_picture = "The hint shows"
+evidence = [{ check = "S12.786", look = true }]

@@ -1,0 +1,85 @@
+about = "A video of real facts that looks like photographs: what the dossier suggests and what its upload discloses"
+seed = "showcase"
+every_look = false
+window = { width = 1260, height = 780 }
+prepare = [
+    ["save-keys"],
+    ["change", "UPDATE user_profile SET offer_screen_tours = 0"],
+    ["change", "DELETE FROM budget; DELETE FROM project_budget; DELETE FROM project_key; UPDATE video_project SET spend_cap_micros = 900000000, spend_cap_kind = 'own'"],
+    ["render", "youtube"],
+    ["connect", "youtube"],
+    ["change", "UPDATE persona SET realistic_voice = 0"],
+]
+cassettes = ["youtube-same-channel", "youtube-upload"]
+
+[[journey]]
+id = "synthetic-disclosed"
+about = "Reads the suggestion on the dossier, and the reasons in the review of the upload"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for “The probe that never came back”"
+type = "the probe that"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "the probe that" },
+    { shows = { name = "The probe that never came back", role = "text" } },
+]
+
+[[journey.step]]
+do = "Open it"
+press = "enter"
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Open the Research tab"
+click = { name = "Research", pt = "Pesquisa", role = "button" }
+until = [{ chosen = { name = "Research", pt = "Pesquisa", role = "button" } }]
+
+[[journey.step]]
+do = "Show what it says of the look"
+hover = { name = "Full · 3 passes", role = "button" }
+only_the_picture = "The page rolls to it"
+evidence = [{ check = "S12.594" }]
+
+[[journey.step]]
+do = "Open Publish"
+click = { starts = "Publish · ", pt = "Publicação · ", role = "tabitem" }
+until = [{ chosen = { starts = "Publish · ", pt = "Publicação · ", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Review the upload"
+click = { name = "Review upload", role = "button" }
+until = [{ chosen = { name = "Altered or synthetic content", role = "checkbox" } }]
+evidence = [{ check = "S12.594" }]
+
+[[journey.step]]
+do = "Show why it is disclosed"
+hover = { name = "Altered or synthetic content", role = "checkbox" }
+only_the_picture = "The page rolls to it"
+evidence = [{ check = "S12.594" }]
+
+[[journey.step]]
+do = "Show the reasons"
+wheel = { over = { name = "Altered or synthetic content", role = "checkbox" }, notches = -3 }
+only_the_picture = "The page rolls"
+evidence = [{ check = "S12.594" }]
+
+[[journey.step]]
+do = "Untick it"
+click = { name = "Altered or synthetic content", role = "checkbox" }
+only_the_picture = "The box is empty"
+evidence = [{ check = "S12.594" }]
+
+[[journey.step]]
+do = "Upload it"
+click = { name = "Upload", pt = "Enviar", role = "button" }
+until = [
+    { hides = { name = "Altered or synthetic content", role = "checkbox" } },
+    { query = "SELECT count(*) FROM publication WHERE network = 'youtube' AND project_id = (SELECT id FROM video_project WHERE title = 'The probe that never came back')", is = "1" },
+]
+within = 40
+evidence = [{ check = "S12.594" }]

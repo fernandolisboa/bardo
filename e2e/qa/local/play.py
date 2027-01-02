@@ -20,12 +20,16 @@ import subprocess
 import sys
 import threading
 import time
+from collections import Counter
 from pathlib import Path
 
 import gi
 
 gi.require_version("Atspi", "2.0")
 from gi.repository import Atspi, Gio, GLib  # noqa: E402
+
+# An age, which goes up by itself, in either language.
+AGE = re.compile(r"just now|agora há pouco|há \d+ (min|h)\b|\d+ (min|h) ago")
 
 REPOSITORY = Path(__file__).resolve().parents[3]
 # What UI Automation calls each of AT-SPI's roles, for a tree of AccessKit's.
@@ -366,6 +370,12 @@ class Player:
     def open(self):
         if self.bardo:
             raise Stop("Bardo is open already")
+        # What a link or a folder opens with: it only writes down what it was given.
+        opener = self.home / "bin/xdg-open"
+        opener.parent.mkdir(exist_ok=True)
+        opener.write_text(f'#!/bin/sh\necho "$1" >> "{self.home}/opened.log"\n')
+        opener.chmod(0o755)
+        self.env["PATH"] = f"{opener.parent}:{os.environ['PATH']}"
         self.bardo = subprocess.Popen([self.program / "bardo"], env=self.env | {name: self.fill(value) for name, value in self.run["environment"].items()}, cwd=self.home, stdout=open(self.home / "bardo.log", "a"), stderr=subprocess.STDOUT)
         self.opened()
 
@@ -482,9 +492,20 @@ class Player:
             seen = now
         return changed
 
+    def still(self, most=1.5):
+        """The tree can be ahead of what is drawn; what turns for good is not waited for."""
+        until, before = time.time() + most, None
+        while time.time() < until:
+            self.jog()
+            time.sleep(0.15)
+            now = self.pixels()
+            if now == before:
+                return
+            before = now
+
     def standing(self):
-        # An age ("just now", "27 min ago") goes on by itself.
-        return {re.sub(r"just now|\d+ min ago|agora há pouco|há \d+ min", "age", f"{node.type} “{node.name}” {node.state}") for node in self.nodes() if node.type != "ToolTip"}
+        alike = Counter(f"{node.type} “{AGE.sub('…', node.name or '')}” {node.state}" for node in self.nodes() if node.type != "ToolTip")
+        return {f"{said} ({n + 1})" for said, times in alike.items() for n in range(times)}
 
     # Acting
 
@@ -509,7 +530,16 @@ class Player:
         node = self.one(target)
         x, y = node.middle(at)
         width, height = self.size
-        top, bottom = 230, height - 120
+        # The wheel of the step before may still be rolling the page.
+        for _ in range(12):
+            time.sleep(0.2)
+            self.jog()
+            was, (x, y) = (x, y), self.one(target).middle(at)
+            if (x, y) == was:
+                break
+        # A page may end under a stage's bars, which end at 275 at most. What
+        # stands in a bar, or at the top of its page, does not move.
+        top, bottom = 275, height - 120
         # The title bar's come first in the tree; what else is there is rolled
         # under it.
         names = [other.type for other in self.nodes()]
@@ -522,7 +552,7 @@ class Player:
         under = pane and pane.w < width // 2 and node.type != "Button" and y >= pane.y + pane.h - 95
         if under:
             top, bottom = 50, pane.y + pane.h - 95
-        elif top <= y < bottom or node.type == "MenuItem" or on_it or hangs:
+        elif top <= y < bottom or node.type == "MenuItem" or (node.type == "TabItem" and 32 <= y < height) or on_it or hangs:
             return x, y
         # Lower down and at the window's right edge next: a box that rolls by
         # itself keeps the wheel over it, and the page around it goes on beyond.
@@ -533,7 +563,7 @@ class Player:
             self.point(*spot)
             time.sleep(0.3)
             up, still, untouched = y < top, 0, self.pixels()
-            for roll in range(60):
+            for roll in range(200):
                 self.x("click", "--repeat", 1 if roll == 0 else 2, 4 if up else 5)
                 time.sleep(0.15)
                 self.jog()
@@ -552,9 +582,14 @@ class Player:
                     row, now = 3 * width, self.pixels()
                     if sum(untouched[i:i + row] != now[i:i + row] for i in range(0, len(now), row)) > 40:
                         self.x("click", 5 if up else 4)
+                        time.sleep(0.3)
+                        self.jog()
+                        # It stood at its end, and only a light had changed.
+                        if self.one(target).middle(at) != was:
+                            self.x("click", 4 if up else 5)
                     break
                 still = still + 1 if (x, y) == was else 0
-                if still == 4 or top <= y < bottom or (y < top) != up:
+                if still == (4 if 0 <= y < height else 15) or top <= y < bottom or (y < top) != up:
                     break
             self.settle(1)
             x, y = self.one(target).middle(at)
@@ -584,7 +619,11 @@ class Player:
         return (spent() - was) / seconds
 
     def write(self, text):
-        self.x("type", "--delay", 12, "--", self.fill(text))
+        for at, line in enumerate(self.fill(text).split("\n")):
+            if at:
+                self.keys("enter")
+            if line:
+                self.x("type", "--delay", 12, "--", line)
         # What a field holds cannot be read here, so its list gets the time
         # the journey gives it with a `field` condition.
         time.sleep(0.5)
@@ -626,6 +665,7 @@ class Player:
             notches = step["wheel"]["notches"]
             self.point(*self.reach(step["wheel"]["over"]))
             self.x("click", "--repeat", abs(notches), "--delay", 20, 4 if notches > 0 else 5)
+            self.settle(10)
         elif step.get("press") == "escape" and self.options.files_window.asked:
             self.options.files_window.choose(None)
         elif step.get("press"):
@@ -694,6 +734,9 @@ class Player:
             return condition["window"] == "{}x{}".format(*self.size), f"the window is {self.size}"
         if condition.get("window"):
             raise Cannot("only Windows has a title bar and borders to try")
+        if condition.get("opened"):
+            opened = self.home / "opened.log"
+            return opened.exists() and self.fill(condition["opened"]) in opened.read_text(), f"nothing opened {condition['opened']}"
         kind = next(kind for kind in ("shows", "hides", "chosen", "off", "field") if condition.get(kind))
         target = condition[kind]
         found = find(self.nodes(), target)
@@ -747,8 +790,7 @@ class Player:
                 time.sleep(0.15)
         if self.bardo and (step["evidence"] or not step["until"]):
             self.settle()
-        # What a `hover` shows may stand in view already.
-        if before is not None and not self.changed(before) and not step.get("hover"):
+        if before is not None and not self.changed(before, step["within"]):
             raise Stop("nothing changed on screen")
         if stood is not None:
             time.sleep(1)
@@ -786,6 +828,7 @@ class Player:
                                 bad.append(f"{journey['id']} {evidence['check']}: no file {pattern}")
                                 print("   broke:", bad[-1])
                     if step["evidence"] and self.bardo:
+                        self.still()
                         self.picture(f"{journey['id']}-{at + 1:02}-{'+'.join(one['check'] for one in step['evidence'])[:80]}")
             except (Stop, Cannot) as error:
                 stopped = f"step {at + 1} ({steps[at]['do'] if steps else ''}): {error}"

@@ -1,0 +1,84 @@
+about = "Run ahead with found media when the media banks have nothing"
+seed = "showcase"
+prepare = [
+    ["save-keys"],
+    ["change", "UPDATE user_profile SET offer_screen_tours = 0"],
+    ["change", "DELETE FROM budget; DELETE FROM project_budget; DELETE FROM project_key; UPDATE video_project SET spend_cap_micros = 900000000, spend_cap_kind = 'own'"],
+]
+every_look = false
+window = { width = 1260, height = 780 }
+cassettes = [
+    "claude-research-skylab",
+    "claude-plan-skylab",
+    "claude-entries-skylab",
+    "claude-script",
+    "claude-dossier-check-none",
+    "firecrawl-papers-lookup",
+    "firecrawl-government-lookup",
+    "commons-none-pictures",
+    "commons-none-footage",
+    "nasa-none",
+    "openverse-none",
+]
+
+[[journey]]
+id = "found-media-none-found"
+about = "Runs ahead with found media when the banks have nothing"
+
+[[journey.step]]
+do = "Open Ideas"
+click = { name = "Ideas", role = "tabitem" }
+until = [{ shows = { name = "Niche", role = "combobox" } }]
+
+[[journey.step]]
+do = "Approve it and open the form"
+click = { name = "Approve and run ahead…", role = "button", within = { name = "The thirteen who never flew", role = "group" } }
+until = [{ shows = { name = "Start", role = "button", pt = "Começar" } }]
+
+[[journey.step]]
+do = "Stop at Script"
+click = { name = "Script", role = "button", nth = 2 }
+only_the_picture = "Script is chosen"
+
+[[journey.step]]
+do = "Ask for the research"
+click = { name = "Research the topic first", role = "checkbox" }
+until = [{ shows = { name = "Quick · 1 pass", role = "button" } }]
+
+[[journey.step]]
+do = "Pick Quick"
+click = { name = "Quick · 1 pass", role = "button" }
+until = [{ chosen = { name = "Quick · 1 pass", role = "button" } }]
+
+[[journey.step]]
+do = "Ask for found media"
+click = { starts = "Use found media", pt = "Usar mídia achada", role = "checkbox" }
+only_the_picture = "The box is ticked"
+
+[[journey.step]]
+do = "Show the end of the form"
+wheel = { over = { role = "window", at = [0.58, 0.5] }, notches = -40 }
+only_the_picture = "The form rolls to what may happen"
+
+[[journey.step]]
+do = "Accept the risks"
+click = { name = "I accept these risks", role = "checkbox" }
+until = [{ chosen = { name = "I accept these risks", role = "checkbox" } }]
+
+[[journey.step]]
+do = "Start"
+click = { name = "Start", role = "button", pt = "Começar" }
+until = [{ hides = { name = "I accept these risks", role = "checkbox" } }]
+within = 20
+
+[[journey.step]]
+do = "Wait for the end"
+until = [{ query = "SELECT state FROM run_ahead ORDER BY rowid DESC LIMIT 1", is = "reached" }]
+within = 60
+evidence = [{ check = "Q512.02" }]
+
+[[journey.step]]
+do = "Show what it says"
+click = { name = "Details", role = "button", nth = 1 }
+only_the_picture = "The strip opens"
+evidence = [{ check = "Q512.02" }]

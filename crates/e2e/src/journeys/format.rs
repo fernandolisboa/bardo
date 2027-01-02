@@ -268,7 +268,7 @@ pub struct Fill {
     pub text: String,
 }
 
-/// Something a machine can read. Exactly one of the first ten.
+/// Something a machine can read. Exactly one of the first twelve.
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Condition {
@@ -295,6 +295,9 @@ pub struct Condition {
     /// screen), `moved` (since the step began) or its inner size, `640x600`;
     /// or `file`, Windows' file window open over it.
     pub window: Option<String>,
+    /// What Windows opened for Bardo, in the browser or in Explorer: part of
+    /// the window's title or of the address in it.
+    pub opened: Option<String>,
 
     pub is: Option<String>,
     pub holds: Option<String>,
@@ -709,6 +712,7 @@ impl Condition {
             self.asked.is_some(),
             self.closed == Some(true),
             self.window.is_some(),
+            self.opened.is_some(),
         ];
         let read = self.is.is_some() || self.holds.is_some();
         let both = self.is.is_some() && self.holds.is_some();

@@ -1,0 +1,66 @@
+about = "Ideas from before they had a format and a first line"
+seed = "showcase"
+prepare = [
+    ["save-keys"],
+    ["change", "UPDATE user_profile SET offer_screen_tours = 0"],
+    ["change", "DELETE FROM budget; DELETE FROM project_budget; DELETE FROM project_key; UPDATE video_project SET spend_cap_micros = 900000000, spend_cap_kind = 'own'"],
+    ["change", "UPDATE theme SET video_format = NULL, first_line = '', hook_score = NULL, hook_confidence = NULL"],
+]
+every_look = false
+window = { width = 1260, height = 780 }
+cassettes = ["jev-ideas-few:1"]
+
+[[journey]]
+id = "old-ideas"
+about = "Ranks the one that waits, edits one and approves another"
+
+[[journey.step]]
+do = "Open Ideas"
+click = { name = "Ideas", role = "tabitem" }
+until = [{ shows = { name = "Niche", role = "combobox" } }]
+evidence = [{ check = "Q859.05" }]
+
+[[journey.step]]
+do = "Show the rest"
+wheel = { over = { name = "Details", role = "button", nth = 1 }, notches = -12 }
+only_the_picture = "The page rolls"
+evidence = [{ check = "Q859.05" }]
+
+[[journey.step]]
+do = "Press Rank again"
+click = { starts = "Rank again · ", pt = "Classificar de novo · ", role = "button" }
+until = [
+    { asked = "jev-ideas-few" },
+    { query = "SELECT count(*) FROM theme WHERE status = 'suggested' AND fit_score IS NULL", is = "0" },
+    { hides = { starts = "Rank again · ", pt = "Classificar de novo · ", role = "button" } },
+]
+within = 40
+evidence = [{ check = "Q859.05", expect = [{ query = "SELECT count(*) FROM theme WHERE hook_score IS NOT NULL", is = "0" }] }]
+
+[[journey.step]]
+do = "Go back to the top"
+wheel = { over = { name = "Details", role = "button", nth = 5 }, notches = 40 }
+only_the_picture = "The page rolls back"
+
+[[journey.step]]
+do = "Edit one"
+click = { name = "Edit", role = "button", within = { name = "The last message from Mars 3", role = "group" }, pt = "Editar" }
+until = [{ shows = { name = "First line", role = "edit" } }]
+evidence = [{ check = "Q859.05" }]
+
+[[journey.step]]
+do = "Fill First line"
+fill = { field = { name = "First line", role = "edit" }, text = "Twenty seconds, and then nothing." }
+until = [{ field = { name = "First line", role = "edit" }, is = "Twenty seconds, and then nothing." }]
+
+[[journey.step]]
+do = "Save it"
+click = { name = "Save", role = "button" }
+until = [{ hides = { name = "First line", role = "edit" } }]
+evidence = [{ check = "Q859.05", expect = [{ query = "SELECT count(*) FROM theme WHERE first_line = 'Twenty seconds, and then nothing.'", is = "1" }] }]
+
+[[journey.step]]
+do = "Approve another"
+click = { name = "Approve", role = "button", within = { name = "The satellite that fell on Canada", role = "group" } }
+until = [{ shows = { name = "Open video", pt = "Abrir vídeo", role = "button", within = { name = "The satellite that fell on Canada", role = "group" } } }]
+evidence = [{ check = "Q859.05", expect = [{ query = "SELECT coalesce(video_format, 'of the channel') FROM video_project ORDER BY rowid DESC LIMIT 1", is = "of the channel" }] }]

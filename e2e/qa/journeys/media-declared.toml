@@ -1,0 +1,437 @@
+about = "Dossier: declared imports, what each basis asks and what is refused"
+seed = "showcase"
+prepare = [
+    ["save-keys"],
+    ["change", "UPDATE user_profile SET offer_screen_tours = 0"],
+    ["change", "DELETE FROM budget; DELETE FROM project_budget; DELETE FROM project_key; UPDATE video_project SET spend_cap_micros = 900000000, spend_cap_kind = 'own'"],
+]
+window = { width = 1260, height = 780 }
+
+[[journey]]
+id = "declare"
+about = "Declares footage with a press kit, a picture, and films as commentary"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for “The probe that never came back”"
+type = "the probe that"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "the probe that" },
+    { shows = { name = "The probe that never came back", role = "text" } },
+]
+
+[[journey.step]]
+do = "Open it"
+press = "enter"
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Open the Media tab"
+click = { name = "Media", role = "button" }
+until = [{ chosen = { name = "Media", role = "button" } }]
+
+[[journey.step]]
+do = "Open the declared imports"
+click = { name = "Declared imports", role = "button" }
+until = [{ shows = { name = "Change the basis", role = "button", nth = 1 } }]
+evidence = [{ check = "S12.545" }, { check = "S12.785" }, { check = "S12.504" }]
+
+[[journey.step]]
+do = "Add a declared import"
+click = { name = "Add a declared import", role = "button" }
+only_the_picture = "Windows' file window opens"
+evidence = [{ check = "S12.552", screen = true }]
+
+[[journey.step]]
+do = "Choose clip-8s-wide.mp4"
+choose_file = "{repository}/e2e/qa/cassettes/media/clip-8s-wide.mp4"
+until = [{ shows = { name = "Declare", role = "button" } }]
+within = 30
+evidence = [{ check = "S12.552" }, { check = "S12.545" }]
+
+[[journey.step]]
+do = "Pick Press kit"
+click = { name = "Press kit", role = "button" }
+until = [{ chosen = { name = "Press kit", role = "button" } }]
+evidence = [{ check = "S12.785" }]
+
+[[journey.step]]
+do = "Declare with nothing ticked"
+click = { name = "Declare", role = "button" }
+only_the_picture = "The reason shows"
+evidence = [{ check = "S12.506" }]
+
+[[journey.step]]
+do = "Fill Address"
+fill = { field = { name = "Address", role = "edit" }, text = "https://example.org/press/probe" }
+until = [{ field = { name = "Address", role = "edit" }, is = "https://example.org/press/probe" }]
+
+[[journey.step]]
+do = "Fill Credit line"
+fill = { field = { name = "Credit line", role = "edit" }, text = "Courtesy of Deep Sky Studio" }
+until = [{ field = { name = "Credit line", role = "edit" }, is = "Courtesy of Deep Sky Studio" }]
+
+[[journey.step]]
+do = "Tick that it may be used"
+click = { name = "I declare I may use this file on this basis.", role = "checkbox" }
+only_the_picture = "The box is ticked"
+
+[[journey.step]]
+do = "Declare it"
+click = { name = "Declare", role = "button" }
+until = [{ hides = { name = "Declare", role = "button" } }]
+within = 30
+evidence = [{ check = "S12.506", expect = [{ query = "SELECT basis FROM declared_import ORDER BY declared_at DESC LIMIT 1", is = "press-kit" }] }]
+
+[[journey.step]]
+do = "Go back to the top"
+wheel = { over = { role = "window", at = [0.5, 0.6] }, notches = 60 }
+only_the_picture = "The page rolls"
+
+[[journey.step]]
+do = "Add a declared import"
+click = { name = "Add a declared import", role = "button" }
+only_the_picture = "Windows' file window opens"
+
+[[journey.step]]
+do = "Choose picture-wide.webp"
+choose_file = "{repository}/e2e/qa/cassettes/media/picture-wide.webp"
+until = [{ shows = { name = "Declare", role = "button" } }]
+within = 30
+evidence = [{ check = "Q479.01" }]
+
+[[journey.step]]
+do = "Pick My own for the picture"
+click = { name = "My own", role = "button" }
+until = [{ chosen = { name = "My own", role = "button" } }]
+
+[[journey.step]]
+do = "Tick that the picture may be used"
+click = { name = "I declare I may use this file on this basis.", role = "checkbox" }
+only_the_picture = "The box is ticked"
+
+[[journey.step]]
+do = "Declare the picture"
+click = { name = "Declare", role = "button" }
+until = [{ hides = { name = "Declare", role = "button" } }]
+within = 30
+evidence = [{ check = "S12.506", expect = [{ query = "SELECT count(*) FROM declared_import", is = "4" }] }]
+
+[[journey.step]]
+do = "Show both in the list"
+wheel = { over = { name = "Add a declared import", role = "button" }, notches = -20 }
+only_the_picture = "The page rolls"
+evidence = [{ check = "S12.506" }]
+
+[[journey.step]]
+do = "List the project's folder before the refused files"
+harness = ["machine", "list", "{exports}/before-the-refused.txt", "{projects}/Archives"]
+until = [{ file = "{exports}/before-the-refused.txt", holds = "bytes" }]
+
+[[journey.step]]
+do = "Go back to the head"
+hover = { name = "Declared imports", role = "button" }
+only_the_picture = "The page rolls back"
+
+[[journey.step]]
+do = "Add a declared import"
+click = { name = "Add a declared import", role = "button" }
+only_the_picture = "Windows' file window opens"
+
+[[journey.step]]
+do = "Choose picture.tiff"
+choose_file = "{repository}/e2e/qa/cassettes/media/refused/picture.tiff"
+until = [{ shows = { name = "Declare", role = "button" } }]
+within = 30
+
+[[journey.step]]
+do = "Pick My own"
+click = { name = "My own", role = "button" }
+until = [{ chosen = { name = "My own", role = "button" } }]
+
+[[journey.step]]
+do = "Tick that it may be used"
+click = { name = "I declare I may use this file on this basis.", role = "checkbox" }
+only_the_picture = "The box is ticked"
+
+[[journey.step]]
+do = "Declare picture.tiff"
+click = { name = "Declare", role = "button" }
+only_the_picture = "The reason shows"
+evidence = [{ check = "S12.506", expect = [{ query = "SELECT count(*) FROM declared_import", is = "4" }, { no_file = "{projects}/**/*.tiff*" }] }]
+
+[[journey.step]]
+do = "Close the form"
+click = { name = "Cancel", role = "button" }
+until = [{ hides = { name = "Declare", role = "button" } }]
+
+[[journey.step]]
+do = "Add a declared import"
+click = { name = "Add a declared import", role = "button" }
+only_the_picture = "Windows' file window opens"
+
+[[journey.step]]
+do = "Choose page.pdf"
+choose_file = "{repository}/e2e/qa/cassettes/media/refused/page.pdf"
+until = [{ shows = { name = "Declare", role = "button" } }]
+within = 30
+
+[[journey.step]]
+do = "Pick My own"
+click = { name = "My own", role = "button" }
+until = [{ chosen = { name = "My own", role = "button" } }]
+
+[[journey.step]]
+do = "Tick that it may be used"
+click = { name = "I declare I may use this file on this basis.", role = "checkbox" }
+only_the_picture = "The box is ticked"
+
+[[journey.step]]
+do = "Declare page.pdf"
+click = { name = "Declare", role = "button" }
+only_the_picture = "The reason shows"
+evidence = [{ check = "S12.506", expect = [{ query = "SELECT count(*) FROM declared_import", is = "4" }, { no_file = "{projects}/**/*.pdf*" }] }]
+
+[[journey.step]]
+do = "Close the form"
+click = { name = "Cancel", role = "button" }
+until = [{ hides = { name = "Declare", role = "button" } }]
+
+[[journey.step]]
+do = "Add a declared import"
+click = { name = "Add a declared import", role = "button" }
+only_the_picture = "Windows' file window opens"
+
+[[journey.step]]
+do = "Choose too-wide.png"
+choose_file = "{repository}/e2e/qa/cassettes/media/refused/too-wide.png"
+until = [{ shows = { name = "Declare", role = "button" } }]
+within = 30
+
+[[journey.step]]
+do = "Pick My own"
+click = { name = "My own", role = "button" }
+until = [{ chosen = { name = "My own", role = "button" } }]
+
+[[journey.step]]
+do = "Tick that it may be used"
+click = { name = "I declare I may use this file on this basis.", role = "checkbox" }
+only_the_picture = "The box is ticked"
+
+[[journey.step]]
+do = "Declare too-wide.png"
+click = { name = "Declare", role = "button" }
+only_the_picture = "The reason shows"
+evidence = [{ check = "S12.506", expect = [{ query = "SELECT count(*) FROM declared_import", is = "4" }] }]
+
+[[journey.step]]
+do = "Close the form"
+click = { name = "Cancel", role = "button" }
+until = [{ hides = { name = "Declare", role = "button" } }]
+
+[[journey.step]]
+do = "Add a declared import"
+click = { name = "Add a declared import", role = "button" }
+only_the_picture = "Windows' file window opens"
+
+[[journey.step]]
+do = "Choose music-30s.mp3"
+choose_file = "{repository}/e2e/qa/cassettes/media/music-30s.mp3"
+until = [{ shows = { name = "Declare", role = "button" } }]
+within = 30
+
+[[journey.step]]
+do = "Pick My own"
+click = { name = "My own", role = "button" }
+until = [{ chosen = { name = "My own", role = "button" } }]
+
+[[journey.step]]
+do = "Tick that it may be used"
+click = { name = "I declare I may use this file on this basis.", role = "checkbox" }
+only_the_picture = "The box is ticked"
+
+[[journey.step]]
+do = "Declare music-30s.mp3"
+click = { name = "Declare", role = "button" }
+only_the_picture = "The reason shows"
+evidence = [{ check = "S12.506", expect = [{ query = "SELECT count(*) FROM declared_import", is = "4" }] }]
+
+[[journey.step]]
+do = "Close the form"
+click = { name = "Cancel", role = "button" }
+until = [{ hides = { name = "Declare", role = "button" } }]
+
+[[journey.step]]
+do = "List it after them"
+harness = ["machine", "list", "{exports}/after-the-refused.txt", "{projects}/Archives"]
+until = [{ file = "{exports}/after-the-refused.txt", holds = "bytes" }]
+evidence = [{ check = "S12.506", files = ["{exports}/before-the-refused.txt", "{exports}/after-the-refused.txt"] }]
+
+[[journey.step]]
+do = "Add a declared import"
+click = { name = "Add a declared import", role = "button" }
+only_the_picture = "Windows' file window opens"
+
+[[journey.step]]
+do = "Choose clip-8s-tall.mp4"
+choose_file = "{repository}/e2e/qa/cassettes/media/clip-8s-tall.mp4"
+until = [{ shows = { name = "Declare", role = "button" } }]
+within = 30
+
+[[journey.step]]
+do = "Pick Commentary or criticism"
+click = { name = "Commentary or criticism", role = "button" }
+until = [{ shows = { name = "The work", role = "edit" } }]
+evidence = [{ check = "Q479.01" }]
+
+[[journey.step]]
+do = "Fill The work"
+fill = { field = { name = "The work", role = "edit" }, text = "Nosferatu, F. W. Murnau, 1922" }
+until = [{ field = { name = "Credit line", role = "edit" }, is = "Nosferatu, F. W. Murnau, 1922" }]
+evidence = [{ check = "Q479.01" }]
+
+[[journey.step]]
+do = "Fill Credit line"
+fill = { field = { name = "Credit line", role = "edit" }, text = "From Nosferatu, by F. W. Murnau" }
+until = [{ field = { name = "Credit line", role = "edit" }, is = "From Nosferatu, by F. W. Murnau" }]
+evidence = [{ check = "Q479.01" }]
+
+[[journey.step]]
+do = "Fill The work"
+fill = { field = { name = "The work", role = "edit" }, text = "Nosferatu, F. W. Murnau, 1922, Germany" }
+until = [{ field = { name = "Credit line", role = "edit" }, is = "From Nosferatu, by F. W. Murnau" }]
+evidence = [{ check = "Q479.01" }]
+
+[[journey.step]]
+do = "Tick that it may be used again"
+click = { name = "I declare I may use this file on this basis.", role = "checkbox" }
+only_the_picture = "The box is ticked"
+
+[[journey.step]]
+do = "Declare the film"
+click = { name = "Declare", role = "button" }
+until = [{ shows = { name = "Pick an excerpt…", role = "button" } }]
+within = 30
+evidence = [{ check = "Q479.01", expect = [{ query = "SELECT basis FROM declared_import ORDER BY declared_at DESC LIMIT 1", is = "commentary" }] }]
+
+[[journey.step]]
+do = "Open the entries"
+click = { name = "Entries (2 waiting)", pt = "Entradas (2 aguardando)", role = "button" }
+until = [{ shows = { name = "Add an entry", pt = "Adicionar uma entrada", role = "button" } }]
+
+[[journey.step]]
+do = "Open the research"
+click = { name = "Research", pt = "Pesquisa", role = "button" }
+until = [{ chosen = { name = "Research", pt = "Pesquisa", role = "button" } }]
+
+[[journey]]
+id = "excerpt"
+about = "Picks an excerpt of the film on its map in the editor"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for “The probe that never came back”"
+type = "the probe that"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "the probe that" },
+    { shows = { name = "The probe that never came back", role = "text" } },
+]
+
+[[journey.step]]
+do = "Open it"
+press = "enter"
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Open the Media tab"
+click = { name = "Media", role = "button" }
+until = [{ chosen = { name = "Media", role = "button" } }]
+
+[[journey.step]]
+do = "Open the declared imports"
+click = { name = "Declared imports", role = "button" }
+until = [{ shows = { name = "Pick an excerpt…", role = "button" } }]
+evidence = [{ check = "S12.545" }]
+
+[[journey.step]]
+do = "Pick an excerpt"
+click = { name = "Pick an excerpt…", role = "button" }
+until = [{ shows = { name = "Close the map", role = "button" } }]
+within = 20
+evidence = [{ check = "Q479.01" }]
+
+[[journey.step]]
+do = "Close the map"
+click = { name = "Close the map", role = "button" }
+until = [{ hides = { name = "Close the map", role = "button" } }]
+
+[[journey.step]]
+do = "Open the editor's media"
+click = { name = "Media", role = "radiobutton" }
+until = [{ chosen = { name = "Media", role = "radiobutton" } }]
+evidence = [{ check = "Q479.01" }, { check = "S12.506" }]
+
+[[journey.step]]
+do = "Roll to the footage"
+wheel = { over = { role = "window", at = [0.1, 0.4] }, notches = -5 }
+only_the_picture = "The list of the media rolls"
+evidence = [{ check = "Q479.01" }, { check = "S12.506" }]
+
+[[journey.step]]
+do = "Roll to its end"
+wheel = { over = { role = "window", at = [0.1, 0.4] }, notches = -60 }
+only_the_picture = "The list of the media rolls"
+evidence = [{ check = "Q479.01" }, { check = "S12.506" }]
+
+[[journey]]
+id = "own-footage"
+about = "Declares another basis for footage imported in the editor and already on the cut, after a render"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for “The probe that never came back”"
+type = "the probe that"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "the probe that" },
+    { shows = { name = "The probe that never came back", role = "text" } },
+]
+
+[[journey.step]]
+do = "Open it"
+press = "enter"
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Open the Media tab"
+click = { name = "Media", role = "button" }
+until = [{ chosen = { name = "Media", role = "button" } }]
+
+[[journey.step]]
+do = "Show the three sections, closed"
+wheel = { over = { name = "Search the banks", role = "button" }, notches = -60 }
+only_the_picture = "The page rolls"
+evidence = [{ check = "S12.545" }]
+
+[[journey.step]]
+do = "Open the footage of the editor"
+click = { name = "Footage imported in the editor", role = "button" }
+until = [{ shows = { name = "Declare another basis", role = "button", nth = 1 } }]
+evidence = [{ check = "S12.545" }]
+
+[[journey.step]]
+do = "Open the credits"
+click = { name = "Credits on screen", role = "button" }
+only_the_picture = "The section opens"
+evidence = [{ check = "S12.545" }]

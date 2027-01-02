@@ -1,0 +1,289 @@
+about = "Costs: what the app's key and a project's own paid, each with its budget, and the providers with no use"
+seed = "showcase"
+window = { width = 1260, height = 780 }
+prepare = [
+    ["change", "UPDATE user_profile SET offer_screen_tours = 0"],
+    ["change", "UPDATE video_project SET title = 'The probe that never came back, and the eleven engineers who waited for it every night' WHERE title LIKE 'The probe that%'; UPDATE cost_record SET video_title = 'The probe that never came back, and the eleven engineers who waited for it every night' WHERE video_title LIKE 'The probe that%'"],
+]
+
+[[journey]]
+id = "two-keys"
+about = "Claude paid by the app's key and by a project's own, whatever the project picked"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “Costs”"
+type = "Costs"
+until = [{ field = { name = "Search or go to…", role = "edit" }, is = "Costs" }]
+not_in = ["pt-BR"]
+
+[[journey.step]]
+do = "Write “Custos”"
+type = "Custos"
+until = [{ field = { name = "Search or go to…", role = "edit" }, is = "Custos" }]
+only_in = ["pt-BR"]
+
+[[journey.step]]
+do = "Open Costs"
+press = "enter"
+until = [{ hides = { name = "Search or go to…", role = "edit" } }, { shows = { name = "Budgets", role = "tabitem" } }]
+evidence = [
+    { check = "Q873.01", look = true },
+    { check = "Q873.02", look = true },
+    { check = "Q873.03", look = true },
+    { check = "Q974.04", look = true },
+]
+
+[[journey.step]]
+do = "Show the project's own key"
+hover = { name = "About: Projects' own keys", role = "button" }
+only_the_picture = "The page rolls where it was not on screen"
+evidence = [{ check = "Q873.01", look = true }, { check = "Q873.02" }]
+
+[[journey.step]]
+do = "Open the projects"
+click = { name = "Project", role = "combobox" }
+until = [{ shows = { name = "Kitchen Lab", role = "text" } }]
+
+[[journey.step]]
+do = "Pick another project"
+click = { name = "Kitchen Lab", role = "text" }
+until = [{ hides = { name = "Kitchen Lab", role = "text" } }]
+evidence = [{ check = "Q873.01" }]
+
+[[journey]]
+id = "no-use"
+about = "Opens and closes the line of the providers with no use, and gives one a budget"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “Costs”"
+type = "Costs"
+until = [{ field = { name = "Search or go to…", role = "edit" }, is = "Costs" }]
+not_in = ["pt-BR"]
+
+[[journey.step]]
+do = "Write “Custos”"
+type = "Custos"
+until = [{ field = { name = "Search or go to…", role = "edit" }, is = "Custos" }]
+only_in = ["pt-BR"]
+
+[[journey.step]]
+do = "Open Costs"
+press = "enter"
+until = [{ hides = { name = "Search or go to…", role = "edit" } }, { shows = { name = "Budgets", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open the line"
+click = { name = "6 without use", pt = "6 sem uso", role = "button" }
+until = [{ shows = { name = "OpenAI", role = "group" } }]
+evidence = [{ check = "Q873.03", look = true }]
+
+[[journey.step]]
+do = "Close it"
+click = { name = "6 without use", pt = "6 sem uso", role = "button" }
+until = [{ hides = { name = "OpenAI", role = "group" } }]
+evidence = [{ check = "Q873.03" }]
+
+[[journey.step]]
+do = "Open the projects"
+click = { name = "Project", role = "combobox" }
+until = [{ shows = { name = "Kitchen Lab", role = "text" } }]
+
+[[journey.step]]
+do = "Close them, which leaves the focus there"
+press = "escape"
+until = [{ hides = { name = "Kitchen Lab", role = "text" } }]
+
+[[journey.step]]
+do = "Go back by Shift and Tab"
+press = "shift+tab"
+only_the_picture = "The ring is one control before"
+
+[[journey.step]]
+do = "Go back by Shift and Tab"
+press = "shift+tab"
+only_the_picture = "The ring is one control before"
+
+[[journey.step]]
+do = "Open the line by the keyboard"
+press = "enter"
+until = [{ shows = { name = "OpenAI", role = "group" } }]
+evidence = [{ check = "Q873.03" }]
+
+[[journey.step]]
+do = "Close it by the keyboard"
+press = "enter"
+until = [{ hides = { name = "OpenAI", role = "group" } }]
+evidence = [{ check = "Q873.03" }]
+
+[[journey.step]]
+do = "Open it once more"
+press = "enter"
+until = [{ shows = { name = "OpenAI", role = "group" } }]
+
+[[journey.step]]
+do = "Press Set budget"
+click = { name = "Set budget", role = "button", within = { name = "OpenAI", role = "group" } }
+until = [{ shows = { name = "Save", role = "button", within = { name = "OpenAI", role = "group" } } }]
+
+[[journey.step]]
+do = "Type 20"
+type = "20"
+only_the_picture = "The field holds it"
+
+[[journey.step]]
+do = "Save it"
+press = "enter"
+until = [{ shows = { name = "5 without use", pt = "5 sem uso", role = "button" } }]
+evidence = [{ check = "Q873.03" }]
+
+[[journey.step]]
+do = "Remove the budget"
+click = { name = "Remove", role = "button", within = { name = "OpenAI", role = "group" } }
+until = [{ shows = { name = "6 without use", pt = "6 sem uso", role = "button" } }]
+evidence = [{ check = "Q873.03" }]
+
+[[journey]]
+id = "figures-of-one-key"
+about = "The same month paid by one key alone"
+
+[[journey.step]]
+do = "Close Bardo"
+bardo = "close"
+
+[[journey.step]]
+do = "Give Gemini a budget far off"
+harness = ["change", "UPDATE budget SET monthly_micros = 900000000 WHERE provider = 'gemini'"]
+
+[[journey.step]]
+do = "Open Bardo"
+bardo = "open"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “Costs”"
+type = "Costs"
+until = [{ field = { name = "Search or go to…", role = "edit" }, is = "Costs" }]
+not_in = ["pt-BR"]
+
+[[journey.step]]
+do = "Write “Custos”"
+type = "Custos"
+until = [{ field = { name = "Search or go to…", role = "edit" }, is = "Custos" }]
+only_in = ["pt-BR"]
+
+[[journey.step]]
+do = "Open Costs"
+press = "enter"
+until = [{ hides = { name = "Search or go to…", role = "edit" } }, { shows = { name = "Budgets", role = "tabitem" } }]
+evidence = [{ check = "Q873.02", look = true }]
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for “The probe that never came back, and the eleven engineers who waited for it every night”"
+type = "the probe that"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "the probe that" },
+    { shows = { name = "The probe that never came back, and the eleven engineers who waited for it every night", role = "text" } },
+]
+
+[[journey.step]]
+do = "Open it"
+press = "enter"
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Open the notices"
+click = { name = "See all", role = "button" }
+only_the_picture = "The notices open"
+evidence = [{ check = "Q873.02" }]
+
+[[journey.step]]
+do = "Close Bardo"
+bardo = "close"
+
+[[journey.step]]
+do = "Leave what the app's key paid"
+harness = ["change", "DELETE FROM cost_record WHERE key_project_id IS NOT NULL"]
+
+[[journey.step]]
+do = "Open Bardo"
+bardo = "open"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “Costs”"
+type = "Costs"
+until = [{ field = { name = "Search or go to…", role = "edit" }, is = "Costs" }]
+not_in = ["pt-BR"]
+
+[[journey.step]]
+do = "Write “Custos”"
+type = "Custos"
+until = [{ field = { name = "Search or go to…", role = "edit" }, is = "Custos" }]
+only_in = ["pt-BR"]
+
+[[journey.step]]
+do = "Open Costs"
+press = "enter"
+until = [{ hides = { name = "Search or go to…", role = "edit" } }, { shows = { name = "Budgets", role = "tabitem" } }]
+evidence = [{ check = "Q873.01" }]
+
+[[journey.step]]
+do = "Close Bardo"
+bardo = "close"
+
+[[journey.step]]
+do = "Leave what the project's key paid"
+harness = [
+    "change",
+    "UPDATE cost_record SET key_project_id = (SELECT id FROM project WHERE name = 'Archives') WHERE provider = 'claude'",
+]
+
+[[journey.step]]
+do = "Open Bardo"
+bardo = "open"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “Costs”"
+type = "Costs"
+until = [{ field = { name = "Search or go to…", role = "edit" }, is = "Costs" }]
+not_in = ["pt-BR"]
+
+[[journey.step]]
+do = "Write “Custos”"
+type = "Custos"
+until = [{ field = { name = "Search or go to…", role = "edit" }, is = "Custos" }]
+only_in = ["pt-BR"]
+
+[[journey.step]]
+do = "Open Costs"
+press = "enter"
+until = [{ hides = { name = "Search or go to…", role = "edit" } }, { shows = { name = "Budgets", role = "tabitem" } }]
+evidence = [{ check = "Q873.01" }]

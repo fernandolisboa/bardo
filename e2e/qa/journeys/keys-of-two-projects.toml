@@ -1,0 +1,216 @@
+about = "Settings: the own keys and budgets of two projects"
+seed = "showcase"
+every_look = false
+window = { width = 1260, height = 780 }
+prepare = [
+    ["save-keys"],
+    ["change", "UPDATE user_profile SET offer_screen_tours = 0"],
+    ["change", "DELETE FROM budget; DELETE FROM project_budget; DELETE FROM project_key; UPDATE video_project SET spend_cap_micros = 900000000, spend_cap_kind = 'own'"],
+]
+
+[[journey]]
+id = "keys-of-two-projects"
+about = "Saves a key and a budget in two projects, goes between them, and changes them in one"
+
+[[journey.step]]
+do = "Open Settings"
+click = { name = "Settings", role = "tabitem" }
+until = [{ shows = { name = "Keys and plans", role = "listitem" } }]
+
+[[journey.step]]
+do = "Open This project"
+click = { name = "This project", role = "listitem" }
+until = [
+    { chosen = { name = "This project", role = "listitem" } },
+    { shows = { name = "Add key: ElevenLabs", pt = "Adicionar chave: ElevenLabs", role = "button" } },
+]
+
+[[journey.step]]
+do = "Open the row of ElevenLabs"
+click = { name = "Add key: ElevenLabs", pt = "Adicionar chave: ElevenLabs", role = "button" }
+until = [{ shows = { name = "Save key", role = "button" } }]
+
+[[journey.step]]
+do = "Type a key"
+fill = { field = { name = "Your ElevenLabs API key", role = "edit" }, text = "e2e-made-up-key-of-eleven-labs-0001" }
+only_the_picture = "A key field shows dots"
+
+[[journey.step]]
+do = "Save it"
+click = { name = "Save key", role = "button" }
+until = [{ shows = { name = "Replace key", role = "button" } }]
+within = 20
+
+[[journey.step]]
+do = "Set its budget"
+click = { name = "Set budget", role = "button" }
+until = [{ shows = { name = "Monthly budget for this key", role = "edit" } }]
+
+[[journey.step]]
+do = "Fill Monthly budget for this key"
+fill = { field = { name = "Monthly budget for this key", role = "edit" }, text = "10" }
+until = [{ field = { name = "Monthly budget for this key", role = "edit" }, is = "10" }]
+
+[[journey.step]]
+do = "Save the budget"
+click = { name = "Save", role = "button" }
+until = [{ hides = { name = "Monthly budget for this key", role = "edit" } }]
+evidence = [{ check = "Q1007.01" }]
+
+[[journey.step]]
+do = "Open the project switcher"
+click = { name = "Switch project", role = "button" }
+until = [{ shows = { name = "New project…", role = "button" } }]
+
+[[journey.step]]
+do = "Open Kitchen Lab"
+click = { name = "Kitchen Lab", role = "radiobutton" }
+until = [{ shows = { name = "Add key: ElevenLabs", pt = "Adicionar chave: ElevenLabs", role = "button" } }]
+
+[[journey.step]]
+do = "Open the row of ElevenLabs"
+click = { name = "Add key: ElevenLabs", pt = "Adicionar chave: ElevenLabs", role = "button" }
+until = [{ shows = { name = "Save key", role = "button" } }]
+
+[[journey.step]]
+do = "Type a key"
+fill = { field = { name = "Your ElevenLabs API key", role = "edit" }, text = "e2e-made-up-key-of-eleven-labs-0002" }
+only_the_picture = "A key field shows dots"
+
+[[journey.step]]
+do = "Save it"
+click = { name = "Save key", role = "button" }
+until = [{ shows = { name = "Replace key", role = "button" } }]
+within = 20
+
+[[journey.step]]
+do = "Set its budget"
+click = { name = "Set budget", role = "button" }
+until = [{ shows = { name = "Monthly budget for this key", role = "edit" } }]
+
+[[journey.step]]
+do = "Fill Monthly budget for this key"
+fill = { field = { name = "Monthly budget for this key", role = "edit" }, text = "20" }
+until = [{ field = { name = "Monthly budget for this key", role = "edit" }, is = "20" }]
+
+[[journey.step]]
+do = "Save the budget"
+click = { name = "Save", role = "button" }
+until = [{ hides = { name = "Monthly budget for this key", role = "edit" } }]
+evidence = [{ check = "Q1007.01" }]
+
+[[journey.step]]
+do = "Open the project switcher"
+click = { name = "Switch project", role = "button" }
+until = [{ shows = { name = "New project…", role = "button" } }]
+
+[[journey.step]]
+do = "Open Archives"
+click = { name = "Archives", role = "radiobutton" }
+until = [{ shows = { name = "Own keys for Archives", pt = "Chaves próprias de Archives", role = "group" } }]
+
+[[journey.step]]
+do = "Open the project switcher"
+click = { name = "Switch project", role = "button" }
+until = [{ shows = { name = "New project…", role = "button" } }]
+
+[[journey.step]]
+do = "Open Kitchen Lab"
+click = { name = "Kitchen Lab", role = "radiobutton" }
+until = [{ shows = { name = "Own keys for Kitchen Lab", pt = "Chaves próprias de Kitchen Lab", role = "group" } }]
+
+[[journey.step]]
+do = "Open the project switcher"
+click = { name = "Switch project", role = "button" }
+until = [{ shows = { name = "New project…", role = "button" } }]
+
+[[journey.step]]
+do = "Open Archives"
+click = { name = "Archives", role = "radiobutton" }
+until = [{ shows = { name = "Own keys for Archives", pt = "Chaves próprias de Archives", role = "group" } }]
+
+[[journey.step]]
+do = "Open the row of ElevenLabs"
+click = { name = "Change: ElevenLabs", pt = "Trocar: ElevenLabs", role = "button" }
+until = [{ shows = { name = "Replace key", role = "button" } }]
+evidence = [{ check = "Q1007.01" }]
+
+[[journey.step]]
+do = "Type another key"
+fill = { field = { name = "Your ElevenLabs API key", role = "edit" }, text = "e2e-made-up-key-of-eleven-labs-0003" }
+only_the_picture = "A key field shows dots"
+
+[[journey.step]]
+do = "Open the project switcher"
+click = { name = "Switch project", role = "button" }
+until = [{ shows = { name = "New project…", role = "button" } }]
+
+[[journey.step]]
+do = "Open Kitchen Lab"
+click = { name = "Kitchen Lab", role = "radiobutton" }
+until = [{ shows = { name = "Save and open", role = "button" } }]
+evidence = [{ check = "Q1007.01" }]
+
+[[journey.step]]
+do = "Save and open"
+click = { name = "Save and open", role = "button" }
+until = [
+    { hides = { name = "Save and open", role = "button" } },
+    { shows = { name = "Own keys for Kitchen Lab", pt = "Chaves próprias de Kitchen Lab", role = "group" } },
+]
+within = 20
+evidence = [{ check = "Q1007.01", expect = [{ query = "SELECT group_concat(monthly_micros / 1000000, ' ') FROM (SELECT monthly_micros FROM project_budget WHERE provider = 'elevenlabs' ORDER BY monthly_micros)", is = "10 20" }] }]
+
+[[journey.step]]
+do = "Open the row of ElevenLabs"
+click = { name = "Change: ElevenLabs", pt = "Trocar: ElevenLabs", role = "button" }
+until = [{ shows = { name = "Replace key", role = "button" } }]
+evidence = [{ check = "Q1007.01" }]
+
+[[journey.step]]
+do = "Open the project switcher"
+click = { name = "Switch project", role = "button" }
+until = [{ shows = { name = "New project…", role = "button" } }]
+
+[[journey.step]]
+do = "Open Archives"
+click = { name = "Archives", role = "radiobutton" }
+until = [{ shows = { name = "Own keys for Archives", pt = "Chaves próprias de Archives", role = "group" } }]
+
+[[journey.step]]
+do = "Open the row of ElevenLabs"
+click = { name = "Change: ElevenLabs", pt = "Trocar: ElevenLabs", role = "button" }
+until = [{ shows = { name = "Replace key", role = "button" } }]
+evidence = [{ check = "Q1007.01" }]
+
+[[journey.step]]
+do = "Change its budget"
+click = { name = "Change", role = "button" }
+until = [{ shows = { name = "Monthly budget for this key", role = "edit" } }]
+
+[[journey.step]]
+do = "Fill Monthly budget for this key"
+fill = { field = { name = "Monthly budget for this key", role = "edit" }, text = "35" }
+until = [{ field = { name = "Monthly budget for this key", role = "edit" }, is = "35" }]
+
+[[journey.step]]
+do = "Save the budget"
+click = { name = "Save", role = "button" }
+until = [{ hides = { name = "Monthly budget for this key", role = "edit" } }]
+evidence = [{ check = "Q1007.01", expect = [{ query = "SELECT group_concat(monthly_micros / 1000000, ' ') FROM (SELECT monthly_micros FROM project_budget WHERE provider = 'elevenlabs' ORDER BY monthly_micros)", is = "20 35" }] }]
+
+[[journey.step]]
+do = "Open the project switcher"
+click = { name = "Switch project", role = "button" }
+until = [{ shows = { name = "New project…", role = "button" } }]
+
+[[journey.step]]
+do = "Open Kitchen Lab"
+click = { name = "Kitchen Lab", role = "radiobutton" }
+until = [{ shows = { name = "Own keys for Kitchen Lab", pt = "Chaves próprias de Kitchen Lab", role = "group" } }]
+
+[[journey.step]]
+do = "Open the row of ElevenLabs"
+click = { name = "Change: ElevenLabs", pt = "Trocar: ElevenLabs", role = "button" }
+until = [{ shows = { name = "Replace key", role = "button" } }]
+evidence = [{ check = "Q1007.01" }]
