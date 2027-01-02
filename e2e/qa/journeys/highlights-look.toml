@@ -80,9 +80,34 @@ do = "The place as it opens"
 only_the_picture = "the pointer is on the source"
 hover = { name = "What we still hear from Voyager, with the people who listen", role = "listitem" }
 
+# In a narrow window of Palco only the first two tabs fit.
+[[journey.step]]
+do = "Open the menu of the tabs that did not fit"
+click = { name = "More tabs", role = "button" }
+only_in = ["narrow"]
+not_in = ["bancada", "caderno"]
+until = [{ shows = { name = "Transcript", role = "menuitem" } }]
+
+[[journey.step]]
+do = "Open its transcript from there"
+click = { name = "Transcript", role = "menuitem" }
+only_in = ["narrow"]
+not_in = ["bancada", "caderno"]
+until = [{ chosen = { name = "Transcript", role = "tabitem" } }]
+evidence = [{ check = "Q706.10", look = true }]
+
 [[journey.step]]
 do = "Open its transcript"
 click = { name = "Transcript", role = "tabitem" }
+not_in = ["narrow"]
+until = [{ chosen = { name = "Transcript", role = "tabitem" } }]
+evidence = [{ check = "Q706.10", look = true }]
+
+[[journey.step]]
+do = "Open its transcript"
+click = { name = "Transcript", role = "tabitem" }
+only_in = ["narrow"]
+not_in = ["palco"]
 until = [{ chosen = { name = "Transcript", role = "tabitem" } }]
 evidence = [{ check = "Q706.10", look = true }]
 
