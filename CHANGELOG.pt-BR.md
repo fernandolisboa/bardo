@@ -273,6 +273,18 @@ as versões anteriores estão só no `CHANGELOG.md`.
   publicar. Agora ele continua e publica, ainda uma vez só. Se volta mais
   de 15 minutos depois do horário agendado, deixa o post para você decidir,
   como já diz que faz.
+- **O primeiro trecho de um corte pode ser puxado pelo começo** (#1056):
+  arrastá-lo para antes de 0:00 não fazia nada, e os segundos de sobra que
+  um corte guarda antes do seu começo ficavam fora de alcance. O que você
+  arrasta agora volta, com a imagem, a voz e as legendas, até onde o
+  arquivo vai.
+- **Voltar para duas janelas traz de volta o plano inteiro** (#1056): com
+  *Duas janelas onde couber* ligado, *Uma janela* mudava por inteiro um
+  plano em que duas pessoas se revezam, mas *Duas pessoas* depois mudava
+  só a fala sob o cursor. Agora cada uma muda o plano inteiro.
+- **O aviso sobre uma gravação posta num corte diz o que aconteceu**
+  (#1056): dizia que a narração e as legendas tinham ficado onde estavam,
+  quando os clipes de um corte levam as deles e só a música fica.
 
 ### Legendas
 

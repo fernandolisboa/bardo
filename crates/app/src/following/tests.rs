@@ -481,6 +481,12 @@ fn two_people_go_one_above_the_other_where_they_fit_and_back_in_one_edit() {
             ..
         ]
     ));
+    // And back to two, for both turns as well.
+    set(&mut editor, None);
+    assert!(windows(&editor).is_empty());
+    assert_eq!(framings(&s, &editor), shown);
+    s.app.edit(&mut editor, EditAction::Undo).unwrap();
+    assert_eq!(windows(&editor).len(), 2);
     s.app.edit(&mut editor, EditAction::Undo).unwrap();
     assert!(windows(&editor).is_empty());
     assert_eq!(framings(&s, &editor), shown);

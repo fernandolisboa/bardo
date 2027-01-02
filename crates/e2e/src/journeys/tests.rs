@@ -63,8 +63,10 @@ fn the_journeys_in_the_repository_hold_together() {
     let database = folder.join("bardo.db");
     let _open = Database::open(&database).unwrap();
     for file in &files {
+        let mut packed = std::collections::BTreeSet::new();
         for cassette in file.cassettes.iter().chain(&file.upkeep) {
             let id = cassette.split(':').next().unwrap();
+            assert!(packed.insert(id), "{}: {id} twice", file.name);
             assert!(library.get(id).is_some(), "{}: no {id}", file.name);
         }
         let harness = file.journey.iter().flat_map(|journey| &journey.step);

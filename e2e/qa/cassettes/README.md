@@ -53,6 +53,7 @@ answer = "crates/ai/tests/fixtures/kling/submit-submitted.http"
 | a field's value | `"gpt-6.{version}"` the whole text, `true` or a number, `{ contains = "input_image" }` a text anywhere inside, `{ present = false }`. |
 | `answer` | A recorded response from the repository's root: a `.http` file, or a `.json` file for a plain 200. |
 | `media` | A real picture, clip or sound in place of the recording's few bytes: `file`, and `at` for the JSON pointer of its base64. A `.json` or `.txt` file is what a model said, and goes in `at` as it is. A file of `.models/` is in no commit: the workflow fetches it (the model that cuts a product out, 90 MB), and only playing it asks for it. |
+| `echo` | What the play was sent and sends back: `{ step = 1, field = "/reference", at = "/projects/0/reference" }` puts that field of the first step's request in this answer, in place of the text at `at`. For a reference Bardo makes up and later looks for. |
 | `fails` | Instead of an answer: `not-sent`, or `unanswered`. |
 | `wait_ms` | How long the answer takes. |
 | `many` | The request may come any number of times, or none, before the next step's. |

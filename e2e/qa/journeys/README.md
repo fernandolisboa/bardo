@@ -62,7 +62,7 @@ At most one action, then what it brings about:
 | `resize = [w, h]` | |
 | `bardo` | `open`, `close` (its close button), `kill` (a power cut) or `again` (the Bardo that started itself again after a step that waited for `{ closed = true }`, as a restore does). With `until`, `close` waits for Bardo's question; the step that answers it waits for `{ closed = true }`. |
 | `harness` | A `bardo-e2e` command, with Bardo closed: `put` and its states, for one, or `set-aside`, after which Bardo opens as one never opened, with `{work}` and `{exports}` as they were. `machine …` is what happens to the computer around Bardo (a key deleted by hand, a folder moved, a full drive, what a package holds, or the rows that a query finds in Bardo's data, written to a file), so Bardo may be open. So may it be for `set`, which changes a row of its data: the screen shows it when it reads that row again. `file`, `disk`, `measure`, `sent`, `write`, `wait` and `windows-mode` (below) also run beside an open Bardo. |
-| `beside` | One that opens no Bardo, run while the window is open: `["clock", "+3d2h"]` (or a time of the computer's zone) moves Bardo's clock and its agent's ahead, `["consent", "allow"]` or `"deny"` (or `"error:<code>"`) answers the page of a sign-in just begun, which a QA build opens in no browser (the page Bardo then shows there is kept as `{logs}/sign-in-page.html`), `["list-tokens"]` writes in `{logs}/tokens.txt` which accounts have tokens in the vault, by a short fingerprint of each, and when the access was renewed and ends, `["list-requests", "{any}.tiktokapis.com"]` writes in `{logs}/requests.txt` what those hosts were asked and the status each answered (with `"whole"` after the host, what each request said too), `["timezone", "America/New_York"]`, `["hold-port", "47147"]` and `["free-port", "47147"]`, `["delete-files", "{projects}/**/render-*.mp4"]`, `["rename-files", …, ".away"]`, `["long-copy", "{projects}/**/render-tiktok.mp4", "40"]` (beside it, the same file so many times over, as `render-tiktok.mp4.long.mp4`), `["copy-file", "{projects}/**/capture-*.mov", "{work}/mine.mov"]` (one file, by a path `choose_file` can take), `["grow-files", …, "70"]` (megabytes more, for an upload in many pieces), `["hold-files", …]` (a player has them open for two minutes). `["slow-start", …]` puts a video's index at its end, and `["slow-speech", …]` makes a narration last twice as long. |
+| `beside` | One that opens no Bardo, run while the window is open: `["clock", "+3d2h"]` (or a time of the computer's zone) moves Bardo's clock and its agent's ahead, `["consent", "allow"]` or `"deny"` (or `"error:<code>"`) answers the page of a sign-in just begun, which a QA build opens in no browser (the page Bardo then shows there is kept as `{logs}/sign-in-page.html`), `["list-tokens"]` writes in `{logs}/tokens.txt` which accounts have tokens in the vault, by a short fingerprint of each, and when the access was renewed and ends, `["list-requests", "{any}.tiktokapis.com"]` writes in `{logs}/requests.txt` what those hosts were asked and the status each answered (with `"whole"` after the host, what each request said too), `["timezone", "America/New_York"]`, `["hold-export", "2"]` (the next export waits once it wrote two networks, as on a slow disk, until it is cancelled or two minutes go by), `["hold-port", "47147"]` and `["free-port", "47147"]`, `["delete-files", "{projects}/**/render-*.mp4"]`, `["rename-files", …, ".away"]`, `["long-copy", "{projects}/**/render-tiktok.mp4", "40"]` (beside it, the same file so many times over, as `render-tiktok.mp4.long.mp4`), `["copy-file", "{projects}/**/capture-*.mov", "{work}/mine.mov"]` (one file, by a path `choose_file` can take), `["grow-files", …, "70"]` (megabytes more, for an upload in many pieces), `["hold-files", …]` (a player has them open for two minutes). `["slow-start", …]` puts a video's index at its end, and `["slow-speech", …]` makes a narration last twice as long. |
 
 **`until` names the result.** The step ends when all of it holds at once, within `within` seconds (10); with evidence, it must still hold when the picture is taken. What is saved (`query`, `asked`, `file`) holds before the screen shows it: the picture waits two seconds more, and what comes later still (a preview, a clip) needs a `shows` or a step of its own. When all of it already held before the action it proves nothing, and the runner stops there: name something the step changes. (What held in part is noted in `steps.json`; `bardo`, `harness` and `beside` steps are not asked, and may go without `until`.) Only when no machine can tell, `only_the_picture = "why"` takes a changed picture instead; a caret that blinks is no change, an animation is, and so is the highlight under the pointer, which any key puts away. When the action has to do nothing (a click outside a dialog, a shortcut that is off), `nothing_happens = "why"` stops the runner if anything in the tree changed within a second (an age like "27 min ago" may go on).
 
@@ -154,6 +154,8 @@ Reviewers get `qa-evidence`: nothing in it, names included, says what the harnes
 - Typing is not instant: the list under a field follows letter by letter, and what a step waits for may hold before the last one. Wait for the field too (`{ field = …, is = "the whole text" }`), or the next step acts on a list that still moves.
 - While a video plays, a step on Windows takes from four to twenty seconds, and a short video is over two steps later. To show it playing, click *Play* and then *Pause*, with nothing between; near its end, wait for *Pause* to leave by itself.
 - What loads by itself moves what is under it: in the form of a composed scene, wait for the line about browsers to leave before a click.
+- To open a video from the search, wait for its title in the first row (`within = { within = { role = "list" }, role = "listitem", nth = 1 }`) and click it there: the page behind may show the same title, and the guide's rows come before the video's. Not Enter, which runs the row under the pointer once the pointer moves over the list, and the player moves it.
+- A list that grows, or a notice that goes when a job ends, moves the buttons below it: wait a second (`harness = ["wait", "1"]`) before the click.
 - A theme of high contrast or of the terminal brings its own accent, so *Accent* is not in the Appearance panel; Caderno folds the channel of a video's header into “+11”, its narrow window has a menu in place of the rail, and it opens a scene in the list, not beside it. Say `not_in` or `only_in` where a step meets one.
 - A file's recordings have to be asked for in every look its journeys run in: paid journeys go in a file with no `look` evidence, and `every_look = false` where no look changes their result.
 - The theme and the style of a run turn with the pass. A journey that changes one waits for something else (the panel closing) and says the choice in `expect`, which may already hold.
@@ -188,6 +190,32 @@ These `harness` commands work with Bardo open:
 - On a full disk Bardo cannot record how a job ended: wait for *No jobs in progress* and read the picture, not a `query`.
 - After an edit Render ticks every network again; after a render only those with no current file.
 - The ring of the keyboard is not in the tree: a `press = "tab"` says `only_the_picture`, and its picture proves it.
+
+## Where a journey of a highlight starts
+
+`prepare` runs `["stage", <name>]` on the showcase, then `["proxies"]` and `["wait-jobs"]`. Each makes its own film, with faces that Bardo's models find and voices that are tones, one pitch a person, so that a file's sound can be told apart:
+
+| Stage | What is there |
+|---|---|
+| `talk` | *The night the dish heard it again*: two people taking turns, alone and together, with seconds to spare at both ends |
+| `walker` | someone who walks across the picture |
+| `camera` | three lessons with a small camera over the screen: in two corners, one with a border, one that is not found |
+| `fillers` | the same things said with pauses and filler words, in English and in Portuguese, over a clapper; the first also has six highlights kept and not made; with a mark for the channel in `Films` |
+| `hush` | nobody speaks |
+| `long` | six and a half minutes of one voice, and two highlights kept: over 2:20 and over 3 minutes |
+| `sync` | a flash and a clap at every second, in H.264, HEVC and VP9, one with a variable frame rate and one whose sound starts late |
+| `films` | films and sounds to import |
+
+They leave the channel with every option off, as its last batch; `["write", "DELETE FROM highlight_last_options"]` after them is a channel with no batch yet. `connect <network>` signs an account in. `file list <pattern> <file>` writes what a folder holds, and `measure voices <files> <folder>` compares voices of one length, sample by sample. What the providers answer about these films is `e2e/qa/cassettes/answers/night_shift.py`.
+
+- Going back from the editor lands on *Render* of a video opened straight into it, and on *Highlight* once that stage was open.
+- Over the editor the search lists no other video: go back first.
+- A cut is saved a moment after it changes; a `query` waits for it. New translations reach the cut when the editor opens it.
+- With a text field in use, Ctrl+Z undoes what was typed: click *Undo*.
+- The preview draws a moment after the click that changed it. Take its picture on a step of its own, `harness = ["wait", "1"]`, or it shows the cut as it was.
+- A video's folder holds only the start of a long title, so a pattern of its files does too: `{projects}/**/The night the dish h*/render-youtube.mp4`.
+- After a render, *Render* has the network that is done unticked: tick it to make its file again.
+- Videos that Bardo 0.9.0 made and rendered: [`profiles`](../profiles/README.md).
 
 ## How much fits
 

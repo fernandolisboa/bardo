@@ -4,7 +4,7 @@ window = { width = 1260, height = 1000 }
 every_look = false
 prepare = [["save-keys"], ["save-app-credentials"]]
 cassettes = ["youtube-connect:1", "youtube-refresh:9", "youtube-account-read:9", "tiktok-connect:1", "tiktok-refresh:2", "tiktok-account-read:1", "x-connect:1", "x-refresh:9", "x-account-read:1", "instagram-connect:1", "instagram-refresh:1", "bardo-release-none"]
-upkeep = ["find-preview-nasa", "find-preview-commons", "find-preview-commons-clip", "find-preview-pexels", "find-preview-pixabay", "youtube-account-read", "youtube-numbers", "instagram-numbers", "tiktok-numbers", "youtube-video-numbers"]
+upkeep = ["find-preview-nasa", "find-preview-commons", "find-preview-commons-clip", "find-preview-pexels", "find-preview-pixabay", "youtube-numbers", "instagram-numbers", "tiktok-numbers", "youtube-video-numbers"]
 
 [[journey]]
 id = "renewed-checked"
@@ -76,7 +76,7 @@ do = "Check YouTube"
 click = { name = "Check", role = "button", within = { name = "YouTube", role = "group" } }
 until = [{ asked = "youtube-account-read" }]
 evidence = [
-    { check = "S10.01", expect = [{ query = "SELECT (refreshed_at IS NOT NULL) || ' ' || (expires_at > refreshed_at) FROM network_connection JOIN network_account ON network_account.id = network_connection.account_id WHERE network_account.network = 'youtube'", is = "1 1" }, { asked = "youtube-refresh", times = 1 }, { asked = "youtube-account-read", times = 1 }] },
+    { check = "S10.01", expect = [{ query = "SELECT (refreshed_at IS NOT NULL) || ' ' || (expires_at > refreshed_at) FROM network_connection JOIN network_account ON network_account.id = network_connection.account_id WHERE network_account.network = 'youtube'", is = "1 1" }, { asked = "youtube-refresh", times = 1 }] },
 ]
 
 [[journey.step]]

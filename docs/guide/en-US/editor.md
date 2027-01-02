@@ -109,7 +109,7 @@ The reading is a job you can follow in [Jobs](jobs.md). It goes in parts, kept a
 - Drag over the words, to take just them. Selecting one word plays from it.
 - Play the file and select **The stretch starts here** and **The stretch ends here** beside its time, or press **I** and **O**. This works with nothing read.
 
-**Add to the cut** puts the stretch on the video track, with its start and its end already trimmed, at the join nearest to the playhead, and the next one you add goes after it. Its picture plays there without its sound, as any footage on the cut does. **Ctrl+Z** takes it off again. As with any clip you add, the clips after it play later and the length of the cut follows the video track, while the narration, the captions and the music stay where they were; a note over the timeline says so.
+**Add to the cut** puts the stretch on the video track, with its start and its end already trimmed, at the join nearest to the playhead, and the next one you add goes after it. Its picture plays there without its sound, as any footage on the cut does. **Ctrl+Z** takes it off again. As with any clip you add, the clips after it play later and the length of the cut follows the video track, while the narration, the captions and the music stay where they were; in a highlight, each clip takes its voice and its captions with it, and only the music stays. A note over the timeline says so.
 
 The map changes nothing in what may enter a video: it reads your own files and the imports you declared. Media [found](scenes.md#found) in a bank and clips made by a model have no map.
 

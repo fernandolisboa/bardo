@@ -229,6 +229,12 @@ do = "Ask for it again"
 click = { starts = "Regenerate", pt = "Gerar", role = "button" }
 until = [{ query = "SELECT count(*) FROM job WHERE kind = 'script_generation' AND state = 'failed'", is = "1" }]
 
+# The stage has details of its own, more in one interface style than in another.
+[[journey.step]]
+do = "Leave the video"
+click = { name = "Overview", role = "tabitem", nth = 1 }
+until = [{ chosen = { name = "Overview", role = "tabitem", nth = 1 } }]
+
 [[journey.step]]
 do = "Open Jobs"
 click = { name = "Jobs", role = "tabitem", nth = 1 }
@@ -237,6 +243,6 @@ evidence = [{ check = "S12.868" }]
 
 [[journey.step]]
 do = "Open its details"
-click = { name = "Details", nth = 2, role = "button" }
+click = { name = "Details", role = "button" }
 only_the_picture = "its details open"
 evidence = [{ check = "S12.868" }]

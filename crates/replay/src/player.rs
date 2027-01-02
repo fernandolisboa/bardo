@@ -8,7 +8,7 @@ use anyhow::{Context as _, bail, ensure};
 use base64::Engine as _;
 use serde_json::Value;
 
-use crate::cassette::{Cassette, Cassettes, Failure, PlayedBy, Step, inside};
+use crate::cassette::{Cassette, Cassettes, Echo, Failure, PlayedBy, Step, inside};
 use crate::log::{Entry, Held, Outcome, Played};
 use crate::matching::{Parts, Request};
 
@@ -134,9 +134,13 @@ impl Player {
                 Some(Failure::Unanswered) => Err(NoAnswer::Unanswered(
                     "qa-replay: recorded as never answered".into(),
                 )),
-                None => Ok(Recording::load(folder, step)
-                    .map_err(|error| format!("{}: {error:#}", cassette.id))?
-                    .answer),
+                None => Recording::load(folder, step)
+                    .and_then(|recording| match &step.echo {
+                        Some(echo) => echoed(recording.answer, echo, &log.entries, &played),
+                        None => Ok(recording.answer),
+                    })
+                    .map(Ok)
+                    .map_err(|error| format!("{}: {error:#}", cassette.id))?,
             };
             Ok((answer, step.wait_ms.unwrap_or(0), played))
         });
@@ -158,6 +162,33 @@ impl Player {
             }
         }
     }
+}
+
+/// `answer` with what `echo` names in it, as this play was sent it.
+fn echoed(
+    mut answer: Answer,
+    echo: &Echo,
+    entries: &[Entry],
+    play: &Played,
+) -> anyhow::Result<Answer> {
+    let sent = (entries.iter().rev())
+        .find(|entry| {
+            entry.played.as_ref().is_some_and(|played| {
+                played.cassette == play.cassette
+                    && played.play == play.play
+                    && played.step + 1 == echo.step
+            })
+        })
+        .and_then(|entry| entry.body.pointer(&echo.field))
+        .and_then(Value::as_str)
+        .with_context(|| format!("step {} was sent no {}", echo.step, echo.field))?;
+    let mut body: Value = serde_json::from_slice(&answer.body).context("an echo needs JSON")?;
+    match body.pointer_mut(&echo.at) {
+        Some(Value::String(held)) => sent.clone_into(held),
+        _ => bail!("the answer has no text at {}", echo.at),
+    }
+    answer.body = serde_json::to_vec(&body)?;
+    Ok(answer)
 }
 
 fn load(folder: &Path) -> anyhow::Result<Vec<Cassette>> {

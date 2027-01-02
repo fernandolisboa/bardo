@@ -113,7 +113,8 @@ fn some(pattern: &str) -> anyhow::Result<Vec<PathBuf>> {
     Ok(found)
 }
 
-/// `aside <pattern> <folder>` puts files out of reach and `back <folder>`
+/// `list <pattern> <file>` writes the names of what is there; `aside
+/// <pattern> <folder>` puts files out of reach and `back <folder>`
 /// puts them where they were; `remove <pattern>`; `copy <from> <to>`, over
 /// what is there; `spoil <pattern>` leaves a file that is no picture and no
 /// film under the same name; `grow <pattern> <MB>` makes a film so much
@@ -121,6 +122,15 @@ fn some(pattern: &str) -> anyhow::Result<Vec<PathBuf>> {
 pub fn file(arguments: &[String]) -> anyhow::Result<Value> {
     let arguments: Vec<&str> = arguments.iter().map(String::as_str).collect();
     let done = match arguments[..] {
+        // For a file that is gone: what is there, by name.
+        ["list", pattern, to] => {
+            let names: Vec<_> = find(pattern)?
+                .iter()
+                .filter_map(|path| Some(path.file_name()?.to_string_lossy().into_owned()))
+                .collect();
+            std::fs::write(to, names.join("\n") + "\n")?;
+            names.len()
+        }
         ["aside", pattern, to] => {
             let to = Path::new(to);
             std::fs::create_dir_all(to)?;
@@ -177,23 +187,38 @@ pub fn file(arguments: &[String]) -> anyhow::Result<Value> {
             files.len()
         }
         ["grow", pattern, more] => {
-            let more: u32 = more.parse().context("how many megabytes more")?;
+            let more: u64 = more.parse().context("how many megabytes more")?;
             let files = some(pattern)?;
             for file in &files {
-                let mut film = std::fs::OpenOptions::new().append(true).open(file)?;
-                // An MP4's box of nothing, which every player steps over.
-                let mut nothing = vec![0; 1 << 20];
-                nothing[..4].copy_from_slice(&(1_u32 << 20).to_be_bytes());
-                nothing[4..8].copy_from_slice(b"free");
-                for _ in 0..more {
-                    film.write_all(&nothing)?;
-                }
+                lengthen(Path::new(file), more * 1_048_576)?;
             }
             files.len()
         }
-        _ => bail!("file <aside | back | remove | copy | move | spoil | grow> …"),
+        _ => bail!("file <list | aside | back | remove | copy | move | spoil | grow> …"),
     };
     Ok(json!({ "files": done }))
+}
+
+/// Ends an MP4 with a box of `more` bytes of nothing, which every player
+/// steps over. They take no room on the disk here, only in a copy.
+fn lengthen(file: &Path, more: u64) -> anyhow::Result<()> {
+    if cfg!(windows) {
+        // Windows gives a length its room at once, unless the file says so.
+        let sparse = std::process::Command::new("fsutil")
+            .args(["sparse", "setflag"])
+            .arg(file)
+            .output()?;
+        anyhow::ensure!(sparse.status.success(), "{} stays whole", file.display());
+    }
+    // Not in append mode: Windows then refuses to set a length.
+    let mut film = std::fs::OpenOptions::new().write(true).open(file)?;
+    let size = film.seek(SeekFrom::End(0))?;
+    // A length of 1 says that the real one follows, in 64 bits.
+    film.write_all(&1_u32.to_be_bytes())?;
+    film.write_all(b"free")?;
+    film.write_all(&more.to_be_bytes())?;
+    film.set_len(size + more)?;
+    Ok(())
 }
 
 /// Leaves `disk hold` running once this command ends.
@@ -434,7 +459,10 @@ mod tests {
         assert_eq!(std::fs::read(deep.join("scene-1.png")).unwrap(), b"one");
         run(&["grow", &pattern, "1"]).unwrap();
         for file in find(&pattern).unwrap() {
-            assert!(std::fs::metadata(file).unwrap().len() > 1 << 20);
+            let grown = std::fs::read(file).unwrap();
+            assert_eq!(grown.len(), 3 + (1 << 20));
+            assert_eq!(&grown[3..11], b"\0\0\0\x01free");
+            assert_eq!(grown[11..19], (1_u64 << 20).to_be_bytes());
         }
         run(&["spoil", &pattern]).unwrap();
         assert_ne!(std::fs::read(deep.join("scene-1.png")).unwrap(), b"one");

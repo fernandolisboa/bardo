@@ -27,6 +27,12 @@ do = "Ask for the script"
 click = { starts = "Generate script", pt = "Gerar roteiro", role = "button" }
 until = [{ query = "SELECT count(*) FROM job WHERE kind = 'script_generation' AND state = 'failed'", is = "1" }]
 
+# The stage has details of its own, more in one interface style than in another.
+[[journey.step]]
+do = "Leave the video"
+click = { name = "Overview", role = "tabitem", nth = 1 }
+until = [{ chosen = { name = "Overview", role = "tabitem", nth = 1 } }]
+
 [[journey.step]]
 do = "Open Jobs"
 click = { name = "Jobs", role = "tabitem", nth = 1 }
@@ -34,7 +40,7 @@ only_the_picture = "the panel opens"
 
 [[journey.step]]
 do = "Read why it stopped"
-click = { name = "Details", role = "button", nth = 3 }
+click = { name = "Details", role = "button" }
 only_the_picture = "the reason opens"
 evidence = [{ check = "S12.857", expect = [{ query = "SELECT count(*) FROM cost_record WHERE provider = 'claude-plan' AND purpose = 'script' AND model NOT LIKE '%fixture%'", is = "0" }, { query = "SELECT count(*) FROM cost_record WHERE provider = 'claude' AND purpose = 'script' AND model NOT LIKE '%fixture%'", is = "0" }] }]
 

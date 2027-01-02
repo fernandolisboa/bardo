@@ -276,7 +276,10 @@ until = [{ shows = { name = "Decide later", role = "button" } }]
 do = "Post it now"
 click = { name = "Post now", role = "button" }
 within = 20
-until = [{ asked = "instagram-upload" }, { hides = { name = "Decide later", role = "button" } }]
+until = [
+    { asked = "instagram-upload" }, { hides = { name = "Decide later", role = "button" } },
+    { query = "SELECT upload_status FROM publication WHERE network = 'instagram_reels' AND upload_status IS NOT NULL ORDER BY rowid DESC LIMIT 1", is = "processing" },
+]
 
 [[journey.step]]
 do = "Some minutes go by"

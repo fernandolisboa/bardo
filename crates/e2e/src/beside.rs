@@ -27,6 +27,7 @@ pub fn run(args: &[String]) -> Option<anyhow::Result<Value>> {
     Some(match args.as_slice() {
         ["clock", by] => clock(by),
         ["consent", answer] => consent(answer),
+        ["hold-export", networks] => hold_export(networks),
         ["list-tokens"] => list_tokens(),
         ["list-requests", host] => list_requests(host, false),
         ["list-requests", host, "whole"] => list_requests(host, true),
@@ -133,6 +134,18 @@ fn consent(answer: &str) -> anyhow::Result<Value> {
         page.split_once("\r\n\r\n").map_or("", |(_, body)| body),
     )?;
     Ok(json!({ "page": page.lines().next().unwrap_or_default() }))
+}
+
+/// Has the next export wait once it wrote so many networks, as on a slow
+/// disk, until someone cancels it or two minutes go by.
+fn hold_export(networks: &str) -> anyhow::Result<Value> {
+    let after: usize = networks.parse().context("after how many networks")?;
+    let folder = std::env::var_os(bardo_replay::FOLDER_VARIABLE).context("no run's folder")?;
+    std::fs::write(
+        Path::new(&folder).join("hold-export.txt"),
+        after.to_string(),
+    )?;
+    Ok(json!({ "waits_after": after }))
 }
 
 fn beside_the_log(name: &str) -> anyhow::Result<PathBuf> {

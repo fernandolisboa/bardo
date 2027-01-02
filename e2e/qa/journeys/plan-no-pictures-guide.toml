@@ -42,7 +42,7 @@ until = [{ chosen = { starts = "1 · In 1977", role = "listitem" } }]
 
 [[journey.step]]
 do = "Make a motion guide"
-click = { starts = "Make a motion guide · ", pt = "Fazer", role = "button" }
+click = { starts = "Make a motion guide", pt = "Criar guia de movimento", role = "button" }
 until = [{ query = "SELECT count(*) FROM job WHERE kind = 'scene_guide' AND state = 'failed'", is = "1" }]
 within = 40
 evidence = [{ check = "Q788.05", expect = [{ asked = "guide-written", times = 0 }] }]
@@ -107,13 +107,13 @@ until = [{ chosen = { starts = "1 · In 1977", role = "listitem" } }]
 
 [[journey.step]]
 do = "See what it costs"
-hover = { starts = "Make the guide again · ", pt = "Fazer o guia de novo · ", role = "button" }
+hover = { starts = "Make the guide again", pt = "Criar o guia de novo", role = "button" }
 only_the_picture = "the button lights"
 evidence = [{ check = "Q788.05" }]
 
 [[journey.step]]
 do = "Make the guide again"
-click = { starts = "Make the guide again · ", pt = "Fazer", role = "button" }
+click = { starts = "Make the guide again", pt = "Criar o guia de novo", role = "button" }
 until = [{ query = "SELECT count(*) FROM job WHERE state IN ('queued', 'running')", is = "0" }, { asked = "guide-written", times = 1 }, { asked = "gemini-guide-fits", times = 1 }]
 evidence = [{ check = "Q788.05" }]
 within = 30

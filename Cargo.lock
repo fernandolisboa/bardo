@@ -762,6 +762,7 @@ dependencies = [
  "anyhow",
  "base64 0.22.1",
  "form_urlencoded",
+ "memchr",
  "serde",
  "serde_json",
  "tempfile",

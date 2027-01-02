@@ -6,6 +6,7 @@
 use std::path::Path;
 
 use base64::Engine as _;
+use memchr::memmem;
 use serde_json::Value;
 
 /// Beside the cassettes, a text on each line.
@@ -24,10 +25,11 @@ pub(crate) fn held(folder: &Path, body: &[u8]) -> Vec<String> {
     if let Ok(json) = serde_json::from_slice::<Value>(body) {
         unpack(&json, &mut bytes);
     }
+    let small: Vec<Vec<u8>> = bytes.iter().map(|all| all.to_ascii_lowercase()).collect();
     let mut held: Vec<String> = list
         .lines()
         .filter(|text| !text.is_empty())
-        .filter(|text| bytes.iter().any(|all| has(all, text.as_bytes())))
+        .filter(|text| small.iter().any(|all| has(all, text)))
         .map(str::to_owned)
         .collect();
     if bytes.iter().any(|all| says_where(all)) {
@@ -73,14 +75,27 @@ fn unescaped(body: &[u8]) -> Vec<u8> {
     read
 }
 
-/// Ignores the case of plain letters: Windows does, in a path. A text that
-/// starts or ends in a letter is a whole word: the user may be called what
-/// another word starts with.
-fn has(bytes: &[u8], text: &[u8]) -> bool {
+/// Where `mark` is in `bytes`, each time. A body may be a whole video, which
+/// a step through its bytes takes half a minute to read in a debug build.
+fn places<'a>(bytes: &'a [u8], mark: &'a [u8]) -> impl Iterator<Item = usize> + 'a {
+    let finder = memmem::Finder::new(mark);
+    let mut from = 0;
+    std::iter::from_fn(move || {
+        let at = from + finder.find(bytes.get(from..)?)?;
+        from = at + 1;
+        Some(at)
+    })
+}
+
+/// Whether `bytes`, in small letters, hold `text`, whose case is ignored as
+/// Windows does in a path. A text that starts or ends in a letter is a whole
+/// word: the user may be called what another word starts with.
+fn has(bytes: &[u8], text: &str) -> bool {
+    let text = text.to_ascii_lowercase();
+    let text = text.as_bytes();
     let word = |byte: Option<&u8>| byte.is_some_and(u8::is_ascii_alphanumeric);
-    bytes.windows(text.len()).enumerate().any(|(at, here)| {
-        here.eq_ignore_ascii_case(text)
-            && !(word(text.first()) && at > 0 && word(bytes.get(at - 1)))
+    places(bytes, text).any(|at| {
+        !(word(text.first()) && at > 0 && word(bytes.get(at - 1)))
             && !(word(text.last()) && word(bytes.get(at + text.len())))
     })
 }
@@ -90,11 +105,7 @@ fn has(bytes: &[u8], text: &[u8]) -> bool {
 /// text, or the box a phone writes in an MP4.
 fn says_where(bytes: &[u8]) -> bool {
     let after = |mark: &'static [u8], skip: usize| {
-        bytes
-            .windows(mark.len())
-            .enumerate()
-            .filter(move |(_, at)| *at == mark)
-            .filter_map(move |(at, _)| bytes.get(at + mark.len() + skip..))
+        places(bytes, mark).filter_map(move |at| bytes.get(at + mark.len() + skip..))
     };
     after(b"Exif\0\0", 0)
         .chain(after(b"eXIf", 0))
@@ -107,7 +118,7 @@ fn says_where(bytes: &[u8]) -> bool {
             b"loci\0\0\0\0",
         ]
         .iter()
-        .any(|mark| bytes.windows(mark.len()).any(|at| at == *mark))
+        .any(|mark| memmem::find(bytes, mark).is_some())
 }
 
 /// Whether the first directory of an EXIF block points at a GPS one.
@@ -182,6 +193,25 @@ mod tests {
         let at = has_at(&turned, b"\x25\x88");
         turned[at..at + 2].copy_from_slice(&[0x12, 0x01]);
         assert!(found(&turned).is_empty());
+    }
+
+    /// A network gets a video in one body: the wait for it to leave is the
+    /// journey's too.
+    #[test]
+    fn a_whole_video_is_read_at_once() {
+        let video: Vec<u8> = (0..8_000_000_u32)
+            .map(|n| (n.wrapping_mul(2_654_435_761) >> 24) as u8)
+            .collect();
+        let mut held = video.clone();
+        held.extend(b" C:\\Users\\Ana\\x.mp4");
+        let started = std::time::Instant::now();
+        assert!(found(&video).is_empty());
+        assert_eq!(found(&held), ["C:\\Users\\ana"]);
+        assert!(
+            started.elapsed() < std::time::Duration::from_secs(8),
+            "took {:?}",
+            started.elapsed()
+        );
     }
 
     fn has_at(bytes: &[u8], mark: &[u8]) -> usize {

@@ -18,6 +18,28 @@ do = "Open a row"
 click = { name = "Change: OpenAI", role = "button" }
 until = [{ shows = { name = "Close: OpenAI", role = "button" } }]
 
+# A dark look lists the dark themes alone.
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “Mode: Light”"
+type = "Mode: Light"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "Mode: Light" },
+    { shows = { name = "Mode: Light", role = "text" } },
+]
+
+[[journey.step]]
+do = "Pick it"
+press = "enter"
+until = [
+    { hides = { name = "Search or go to…", role = "edit" } },
+    { query = "SELECT ui_theme LIKE 'light:%' FROM user_profile", is = "1" },
+]
+
 [[journey.step]]
 do = "Open the search"
 press = "ctrl+k"
@@ -364,6 +386,28 @@ do = "Move away: the search lights the row under a pointer at rest (#1066)"
 only_the_picture = "the highlight leaves"
 hover = { role = "window", at = [0.5, 0.97] }
 
+# A dark look lists the dark themes alone.
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “Mode: Light”"
+type = "Mode: Light"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "Mode: Light" },
+    { shows = { name = "Mode: Light", role = "text" } },
+]
+
+[[journey.step]]
+do = "Pick it"
+press = "enter"
+until = [
+    { hides = { name = "Search or go to…", role = "edit" } },
+    { query = "SELECT ui_theme LIKE 'light:%' FROM user_profile", is = "1" },
+]
+
 [[journey.step]]
 do = "Open the search"
 press = "ctrl+k"
@@ -634,6 +678,28 @@ about = "The same over Costs"
 do = "Open Costs"
 click = { name = "Costs", role = "tabitem" }
 until = [{ chosen = { name = "Costs", role = "tabitem" } }]
+
+# A dark look lists the dark themes alone.
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “Mode: Light”"
+type = "Mode: Light"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "Mode: Light" },
+    { shows = { name = "Mode: Light", role = "text" } },
+]
+
+[[journey.step]]
+do = "Pick it"
+press = "enter"
+until = [
+    { hides = { name = "Search or go to…", role = "edit" } },
+    { query = "SELECT ui_theme LIKE 'light:%' FROM user_profile", is = "1" },
+]
 
 [[journey.step]]
 do = "Open the search"
@@ -910,6 +976,28 @@ until = [{ chosen = { name = "Settings", nth = 1, role = "tabitem" } }]
 do = "Open Who does the work"
 click = { name = "Who does the work", role = "listitem" }
 until = [{ chosen = { name = "Who does the work", role = "listitem" } }]
+
+# A dark look lists the dark themes alone.
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “Mode: Light”"
+type = "Mode: Light"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "Mode: Light" },
+    { shows = { name = "Mode: Light", role = "text" } },
+]
+
+[[journey.step]]
+do = "Pick it"
+press = "enter"
+until = [
+    { hides = { name = "Search or go to…", role = "edit" } },
+    { query = "SELECT ui_theme LIKE 'light:%' FROM user_profile", is = "1" },
+]
 
 [[journey.step]]
 do = "Open the search"

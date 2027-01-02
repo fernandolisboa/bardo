@@ -149,7 +149,7 @@ written = true
 [[ticket]]
 number = 1056
 what = "Journeys: a highlight's cut, framing, text, voice and languages"
-written = false
+written = true
 
 [[ticket]]
 number = 1072
@@ -21137,7 +21137,7 @@ evidence = ["screen"]
 
 [[check]]
 id = "Q708.01"
-text = "In the editor of a highlight a stretch is split, trimmed, removed and reordered, by its picture and by its voice, then all is undone and done again: the two lanes move together, and on a source with a flash and a clap at every second they stay within one frame. The voice alone is not dragged and offers no fades, and the cut between two stretches offers no bridge and says why. Closed and opened again, the cut is as it was left."
+text = "In the editor of a highlight a stretch is split, trimmed and removed, by its picture and by its voice, and put in another order by its picture, then all is undone and done again: the two lanes move together, and on a source with a flash and a clap at every second they stay within one frame. The voice alone is not dragged and offers no fades, and the cut between two stretches offers no bridge and says why. Closed and opened again, the cut is as it was left."
 place = "Editor"
 route = "journey"
 ticket = 1056
@@ -21597,7 +21597,7 @@ evidence = ["file", "video"]
 
 [[check]]
 id = "Q714.05"
-text = "Bardo is closed while a long voice is being changed, and opened again: it goes on from the part it was at, and Costs has each part once."
+text = "Bardo is closed while the second part of a long voice is being changed, and opened again: the *Sound* card says that the answer was lost, and Costs has each part once. Asked again, only the part that was lost is sent, and its price is the one shown."
 place = "Highlight"
 route = "journey"
 ticket = 1056

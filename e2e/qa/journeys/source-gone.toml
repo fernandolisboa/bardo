@@ -1,6 +1,6 @@
 about = "A video made of a source that is gone, with its file"
 seed = "showcase"
-window = { width = 1260, height = 780 }
+window = { width = 1500, height = 780 }
 every_look = false
 cassettes = ["claude-posts"]
 prepare = [["save-keys"]]

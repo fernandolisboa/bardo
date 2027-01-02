@@ -54,6 +54,96 @@ pub fn measure(pattern: &str, folder: &Path, stretch: Option<&str>) -> anyhow::R
     Ok(json!(measured))
 }
 
+/// Each voice made for a highlight that `pattern` names, beside the one it
+/// was filmed with: where the two are the same sample by sample and where
+/// they are not, in a text and as three waves (as filmed, as made, and the
+/// one less the other).
+pub fn voices(pattern: &str, folder: &Path) -> anyhow::Result<Value> {
+    std::fs::create_dir_all(folder)?;
+    let ffmpeg = bardo_media::ffmpeg::Ffmpeg::locate()
+        .map_err(|error| anyhow!("the bundled ffmpeg: {error:?}"))?
+        .ffmpeg_path()
+        .to_path_buf();
+    let mut compared = Vec::new();
+    for made in find(pattern)? {
+        let name = made.file_name().unwrap_or_default().to_string_lossy();
+        let Some((filmed, _)) = name.split_once("-voice-") else {
+            continue;
+        };
+        let filmed = made.with_file_name(format!("{filmed}.flac"));
+        let samples = |file: &Path| -> anyhow::Result<Vec<i16>> {
+            let how = ["-map", "0:a:0", "-ac", "1", "-f", "s16le", "-"];
+            let (bytes, _) = read(&ffmpeg, file, None, &how)?;
+            Ok(bytes
+                .as_chunks::<2>()
+                .0
+                .iter()
+                .map(|two| i16::from_le_bytes(*two))
+                .collect())
+        };
+        let (one, other) = (samples(&filmed)?, samples(&made)?);
+        let mut text = format!(
+            "A highlight's voice as filmed and as made, of {} and {} samples.\n",
+            one.len(),
+            other.len()
+        );
+        let apart = apart(&one, &other);
+        for [from, to] in &apart {
+            text += &format!("Not the same from {from:.2} to {to:.2} s\n");
+        }
+        text += if apart.is_empty() {
+            "The two are the same, sample by sample.\n"
+        } else {
+            "Everywhere else the two are the same, sample by sample.\n"
+        };
+        let out = folder.join(format!("{:02}", compared.len() + 1));
+        std::fs::write(format!("{}-voices.txt", out.display()), text)?;
+        let wave = "showwavespic=s=1600x200:split_channels=0";
+        let made_by = Command::new(&ffmpeg)
+            .args(["-y", "-hide_banner", "-nostats", "-i"])
+            .arg(&filmed)
+            .arg("-i")
+            .arg(&made)
+            .arg("-filter_complex")
+            .arg(format!(
+                "[0:a]asplit[a][a2];[1:a]asplit[b][b2];\
+                 [a2][b2]amix=inputs=2:weights=1 -1:normalize=0[less];\
+                 [a]{wave}:colors=0x1d6fa5[one];[b]{wave}:colors=0xa5561d[two];\
+                 [less]{wave}:colors=0x444444[three];[one][two][three]vstack=inputs=3[waves]"
+            ))
+            .args(["-map", "[waves]", "-frames:v", "1"])
+            .arg(format!("{}-voices.png", out.display()))
+            .output()?;
+        if !made_by.status.success() {
+            bail!("{}", String::from_utf8_lossy(&made_by.stderr));
+        }
+        compared.push(json!({ "apart": apart, "samples": [one.len(), other.len()] }));
+    }
+    if compared.is_empty() {
+        bail!("no voice made: {pattern}");
+    }
+    Ok(json!(compared))
+}
+
+/// The stretches, in seconds, where two sounds differ: differences closer
+/// than a tenth of a second are one.
+fn apart(one: &[i16], other: &[i16]) -> Vec<[f64; 2]> {
+    let mut found: Vec<[usize; 2]> = Vec::new();
+    for at in 0..one.len().max(other.len()) {
+        if one.get(at) == other.get(at) {
+            continue;
+        }
+        match found.last_mut() {
+            Some(last) if at - last[1] <= RATE / 10 => last[1] = at,
+            _ => found.push([at, at]),
+        }
+    }
+    found
+        .iter()
+        .map(|[from, to]| [*from as f64 / RATE as f64, (*to + 1) as f64 / RATE as f64])
+        .collect()
+}
+
 /// Runs ffmpeg on `file`, in the stretch asked for, and gives back what it
 /// wrote to its output and what it said.
 fn read(
@@ -322,6 +412,16 @@ mod tests {
         let said = "  Stream #0:0[0x1](und): Video: h264 (High) (avc1 / 0x31637661), \
                     yuv420p(tv, bt709), 1280x720 [SAR 1:1 DAR 16:9], 6000 kb/s, 30 fps";
         assert_eq!(size(said), Some((1280, 720)));
+    }
+
+    #[test]
+    fn two_sounds_are_apart_where_their_samples_are() {
+        let one = vec![7; RATE];
+        let mut other = one.clone();
+        assert!(apart(&one, &other).is_empty());
+        other[RATE / 4..RATE / 2].fill(8);
+        other[RATE / 2 + 10] = 8;
+        assert_eq!(apart(&one, &other), [[0.25, 0.5 + 11. / RATE as f64]]);
     }
 
     #[test]

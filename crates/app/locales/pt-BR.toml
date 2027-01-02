@@ -2424,6 +2424,7 @@ stale = "A narração mudou depois que as cenas foram planejadas. Na etapa Cenas
 
 cut_reset = "As cenas ou a narração mudaram desde a sua última edição, então o corte recomeça do corte bruto."
 footage_pushed = "Os clipes depois do que você pôs agora tocam mais tarde. A narração, as legendas e a música ficaram onde estavam."
+footage_pushed_voice = "Os clipes depois do que você pôs agora tocam mais tarde, com a voz e as legendas deles. A música ficou onde estava."
 
 [editor.bin]
 scenes = "Cenas"

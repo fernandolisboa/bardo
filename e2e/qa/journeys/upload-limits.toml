@@ -186,11 +186,16 @@ until = [{ hides = { name = "Archive", role = "button" } }]
 [[journey.step]]
 do = "Two hours go by"
 beside = ["clock", "+2h"]
-until = [{ asked = "instagram-upload" }, { asked = "tiktok-upload" }]
+until = [
+    { asked = "instagram-upload" }, { asked = "tiktok-upload" },
+    { query = "SELECT upload_status FROM publication WHERE network = 'instagram_reels' AND upload_status IS NOT NULL ORDER BY rowid DESC LIMIT 1", is = "processing" },
+    { query = "SELECT upload_status FROM publication WHERE network = 'tiktok' AND upload_status IS NOT NULL ORDER BY rowid DESC LIMIT 1", is = "processing" },
+]
 
 [[journey.step]]
 do = "Both networks get ready with them"
 beside = ["clock", "+10m"]
+within = 40
 until = [
     { query = "SELECT upload_status FROM publication WHERE network = 'instagram_reels' AND upload_status IS NOT NULL ORDER BY rowid DESC LIMIT 1", is = "published" },
     { query = "SELECT upload_status FROM publication WHERE network = 'tiktok' AND upload_status IS NOT NULL ORDER BY rowid DESC LIMIT 1", is = "draft_sent" },
@@ -204,6 +209,7 @@ beside = ["clock", "+10m"]
 [[journey.step]]
 do = "It is up on X"
 beside = ["clock", "+10m"]
+within = 40
 until = [
     { query = "SELECT upload_status FROM publication WHERE network = 'x' AND upload_status IS NOT NULL ORDER BY rowid DESC LIMIT 1", is = "published" },
 ]

@@ -1187,6 +1187,7 @@ impl JobHandler for ExportHandler {
             if checkpoint.done.contains(&order.network) {
                 continue;
             }
+            crate::qa::hold_export(checkpoint.done.len(), || cx.should_stop());
             if cx.should_stop() {
                 return Ok(());
             }

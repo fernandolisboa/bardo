@@ -351,7 +351,10 @@ evidence = [{ check = "Q796.05" }]
 [[journey.step]]
 do = "Send it to YouTube"
 click = { name = "Upload", role = "button" }
-until = [{ hides = { name = "Upload", role = "button" } }, { asked = "youtube-upload" }]
+until = [
+    { hides = { name = "Upload", role = "button" } }, { asked = "youtube-upload" },
+    { query = "SELECT upload_status FROM publication WHERE network = 'youtube' AND upload_status IS NOT NULL ORDER BY rowid DESC LIMIT 1", is = "processing" },
+]
 evidence = [{ check = "Q796.05" }]
 
 [[journey.step]]

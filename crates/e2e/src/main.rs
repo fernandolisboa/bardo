@@ -78,8 +78,8 @@ const USAGE: &str = "usage: bardo-e2e <state | save-keys [app | but <provider>..
                      | look <theme> <style> <language> <size> | put <state>... | set-aside \
                      | query <sql> | change <sql> | write <sql> | held | source-file <name> \
                      | add-source <name> <channel> <link> <author> \
-                     | file <aside | back | remove | copy | move | spoil | grow> … | disk <fill | free> … \
-                     | windows-mode <light | dark> | wait <seconds> | measure <files> <folder> [<from>-<to>]>";
+                     | file <list | aside | back | remove | copy | move | spoil | grow> … | disk <fill | free> … \
+                     | windows-mode <light | dark> | wait <seconds> | measure <files> <folder> [<from>-<to>] | measure voices <files> <folder>>";
 
 /// The channel and account names `seed-channel` makes, which a diagnostic
 /// export must never show.
@@ -213,6 +213,9 @@ fn main() -> anyhow::Result<()> {
             );
             std::thread::sleep(std::time::Duration::from_secs_f32(seconds));
             Some(serde_json::json!({ "waited": seconds }))
+        }
+        ("measure", [what, pattern, folder]) if what == "voices" => {
+            Some(measure::voices(pattern, Path::new(folder))?)
         }
         ("measure", [pattern, folder]) => Some(measure::measure(pattern, Path::new(folder), None)?),
         ("measure", [pattern, folder, stretch]) => {

@@ -74,6 +74,7 @@ click = { name = "Upload and publish", role = "button" }
 until = [
     { hides = { name = "Upload and publish", role = "button" } },
     { asked = "instagram-upload" },
+    { query = "SELECT upload_status FROM publication WHERE network = 'instagram_reels' AND upload_status IS NOT NULL ORDER BY rowid DESC LIMIT 1", is = "processing" },
 ]
 
 [[journey.step]]
@@ -254,6 +255,7 @@ click = { name = "Upload and publish", role = "button" }
 until = [
     { hides = { name = "Upload and publish", role = "button" } },
     { asked = "instagram-upload-long-processing" },
+    { query = "SELECT upload_status FROM publication WHERE network = 'instagram_reels' AND upload_status IS NOT NULL ORDER BY rowid DESC LIMIT 1", is = "processing" },
 ]
 
 [[journey.step]]

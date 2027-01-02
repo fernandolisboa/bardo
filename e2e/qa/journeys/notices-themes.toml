@@ -14,6 +14,28 @@ click = { name = "Costs", role = "tabitem", nth = 1 }
 until = [{ chosen = { name = "Costs", role = "tabitem", nth = 1 } }]
 evidence = [{ check = "S12.667" }]
 
+# A dark look lists the dark themes alone.
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “Mode: Light”"
+type = "Mode: Light"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "Mode: Light" },
+    { shows = { name = "Mode: Light", role = "text" } },
+]
+
+[[journey.step]]
+do = "Pick it"
+press = "enter"
+until = [
+    { hides = { name = "Search or go to…", role = "edit" } },
+    { query = "SELECT ui_theme LIKE 'light:%' FROM user_profile", is = "1" },
+]
+
 [[journey.step]]
 do = "Open the search"
 press = "ctrl+k"
@@ -299,6 +321,28 @@ until = [{ hides = { name = "Search or go to…", role = "edit" } }, { shows = {
 do = "Open Scenes"
 click = { starts = "Scenes", pt = "Cenas", role = "tabitem" }
 only_the_picture = "the stage is open"
+
+# A dark look lists the dark themes alone.
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “Mode: Light”"
+type = "Mode: Light"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "Mode: Light" },
+    { shows = { name = "Mode: Light", role = "text" } },
+]
+
+[[journey.step]]
+do = "Pick it"
+press = "enter"
+until = [
+    { hides = { name = "Search or go to…", role = "edit" } },
+    { query = "SELECT ui_theme LIKE 'light:%' FROM user_profile", is = "1" },
+]
 
 [[journey.step]]
 do = "Open the search"

@@ -1,0 +1,631 @@
+about = "What goes over a highlight's picture, switched on and off: in the preview, in the file, and the rest of the cut stays"
+seed = "showcase"
+window = { width = 1600, height = 960 }
+prepare = [["save-keys"], ["stage", "talk"], ["stage", "walker"], ["proxies"], ["wait-jobs"]]
+cassettes = ["night-posts"]
+every_look = false
+
+[[journey]]
+id = "text-strongest"
+about = "The strongest line first and then the start, off again; one marked by hand has no such line"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “The walk to the dish”"
+type = "The walk to the dish"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "The walk to the dish" },
+    { shows = { name = "The walk to the dish", within = { within = { role = "list" }, role = "listitem", nth = 1 }, role = "text" } },
+]
+
+[[journey.step]]
+do = "Open “The walk to the dish”, the first of the list"
+click = { name = "The walk to the dish", within = { within = { role = "list" }, role = "listitem", nth = 1 }, role = "text" }
+until = [
+    { hides = { name = "Search or go to…", role = "edit" } },
+    { shows = { starts = "Edit · ", pt = "Edição · ", role = "tabitem" } },
+]
+
+[[journey.step]]
+do = "Open the editor"
+click = { starts = "Edit · ", pt = "Edição · ", role = "tabitem" }
+until = [
+    { shows = { name = "Review & render", role = "button" } },
+    { hides = { starts = "Publish · ", pt = "Publicação · ", role = "tabitem" } },
+]
+
+[[journey.step]]
+do = "Look for the strongest line of one marked by hand"
+only_the_picture = "the panel rolls"
+wheel = { over = { role = "window", at = [0.08, 0.4] }, notches = -6 }
+
+[[journey.step]]
+do = "Let the picture catch up"
+harness = ["wait", "1"]
+evidence = [{ check = "Q713.03", expect = [{ hides = { name = "Open on the strongest line", role = "button" } }] }]
+
+[[journey.step]]
+do = "Back to the video"
+click = { name = "Videos", role = "button" }
+until = [{ shows = { starts = "Render · ", pt = "Render · ", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “The night the dish hea”"
+type = "The night the dish hea"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "The night the dish hea" },
+    { shows = { name = "The night the dish heard it again", within = { within = { role = "list" }, role = "listitem", nth = 1 }, role = "text" } },
+]
+
+[[journey.step]]
+do = "Open “The night the dish heard it again”, the first of the list"
+click = { name = "The night the dish heard it again", within = { within = { role = "list" }, role = "listitem", nth = 1 }, role = "text" }
+until = [
+    { hides = { name = "Search or go to…", role = "edit" } },
+    { shows = { starts = "Edit · ", pt = "Edição · ", role = "tabitem" } },
+]
+
+[[journey.step]]
+do = "Open the editor"
+click = { starts = "Edit · ", pt = "Edição · ", role = "tabitem" }
+until = [
+    { shows = { name = "Review & render", role = "button" } },
+    { hides = { starts = "Publish · ", pt = "Publicação · ", role = "tabitem" } },
+]
+
+[[journey.step]]
+do = "Let the preview get ready"
+harness = ["wait", "1"]
+
+[[journey.step]]
+do = "Wait for its light copies"
+within = 90
+until = [
+    { hides = { starts = "Light copies ", pt = "Cópias leves ", role = "button" } },
+    { query = "SELECT count(*) FROM job WHERE state IN ('queued','running')", is = "0" },
+]
+
+[[journey.step]]
+do = "Roll the panel"
+only_the_picture = "the panel rolls"
+wheel = { over = { role = "window", at = [0.08, 0.4] }, notches = -4 }
+
+[[journey.step]]
+do = "Turn on “Open on the strongest line”"
+click = { name = "Open on the strongest line", role = "button" }
+until = [
+    { chosen = { name = "Open on the strongest line", role = "button" } },
+    { query = "SELECT count(*) FROM timeline_item WHERE project_id=(SELECT id FROM video_project WHERE title='The night the dish heard it again') AND track='video'", is = "2" },
+]
+
+[[journey.step]]
+do = "Let the picture catch up"
+harness = ["wait", "1"]
+evidence = [{ check = "Q713.03" }]
+
+[[journey.step]]
+do = "Let the preview get ready"
+harness = ["wait", "1"]
+
+[[journey.step]]
+do = "Wait for its light copies"
+within = 90
+until = [
+    { hides = { starts = "Light copies ", pt = "Cópias leves ", role = "button" } },
+    { query = "SELECT count(*) FROM job WHERE state IN ('queued','running')", is = "0" },
+]
+
+[[journey.step]]
+do = "Play the line and then the start"
+press = "space"
+until = [{ shows = { name = "Pause", role = "button" } }]
+
+[[journey.step]]
+do = "Let it play for 11 s"
+harness = ["wait", "11"]
+evidence = [{ check = "Q713.03", video = true, since = 1 }]
+
+[[journey.step]]
+do = "Pause it"
+press = "space"
+until = [{ shows = { name = "Play", role = "button" } }]
+
+[[journey.step]]
+do = "Turn off “Open on the strongest line”"
+click = { name = "Open on the strongest line", role = "button" }
+until = [
+    { query = "SELECT count(*)||' of '||(sum(duration_ns)/1000000) FROM timeline_item WHERE project_id=(SELECT id FROM video_project WHERE title='The night the dish heard it again') AND track='video'", is = "1 of 43433" },
+]
+
+[[journey.step]]
+do = "Let the picture catch up"
+harness = ["wait", "1"]
+evidence = [{ check = "Q713.03" }]
+
+[[journey]]
+id = "text-switches"
+about = "The opening line, the bar, the mark and the end card go on and off, each one undo; then all of them in the file"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “The night the dish hea”"
+type = "The night the dish hea"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "The night the dish hea" },
+    { shows = { name = "The night the dish heard it again", within = { within = { role = "list" }, role = "listitem", nth = 1 }, role = "text" } },
+]
+
+[[journey.step]]
+do = "Open “The night the dish heard it again”, the first of the list"
+click = { name = "The night the dish heard it again", within = { within = { role = "list" }, role = "listitem", nth = 1 }, role = "text" }
+until = [
+    { hides = { name = "Search or go to…", role = "edit" } },
+    { shows = { starts = "Edit · ", pt = "Edição · ", role = "tabitem" } },
+]
+
+[[journey.step]]
+do = "Open the editor"
+click = { starts = "Edit · ", pt = "Edição · ", role = "tabitem" }
+until = [
+    { shows = { name = "Review & render", role = "button" } },
+    { hides = { starts = "Publish · ", pt = "Publicação · ", role = "tabitem" } },
+]
+
+[[journey.step]]
+do = "Put the playhead in the cut"
+click = { name = "Highlight", role = "listitem", at = [0.5, 0.5] }
+until = [{ shows = { name = "Who speaks", role = "radiobutton" } }]
+
+[[journey.step]]
+do = "Split it there, so that the cut is somebody's"
+press = "s"
+until = [
+    { query = "SELECT count(*) FROM timeline_item WHERE project_id=(SELECT id FROM video_project WHERE title='The night the dish heard it again') AND track='video'", is = "2" },
+]
+
+[[journey.step]]
+do = "Go to the start"
+only_the_picture = "the playhead is at the start"
+press = "home"
+
+[[journey.step]]
+do = "Show the opening line for 3 seconds"
+click = { name = "First 3 seconds", role = "radiobutton" }
+until = [{ chosen = { name = "First 3 seconds", role = "radiobutton" } }]
+
+[[journey.step]]
+do = "Let the picture catch up"
+harness = ["wait", "1"]
+evidence = [
+    { check = "Q713.01", expect = [{ query = "SELECT touches ->> 'opening' FROM timeline WHERE project_id=(SELECT id FROM video_project WHERE title='The night the dish heard it again')", is = "start" }] },
+]
+
+[[journey.step]]
+do = "Put the playhead on “Two of us and a damn cold coffee”"
+click = { name = "Two of us and a damn cold coffee", role = "listitem", at = [0.5, 0.5] }
+until = [{ chosen = { name = "Two of us and a damn cold coffee", role = "listitem" } }]
+
+[[journey.step]]
+do = "Let the picture catch up"
+harness = ["wait", "1"]
+evidence = [{ check = "Q713.01" }]
+
+[[journey.step]]
+do = "Keep it all along"
+click = { name = "The whole time", role = "radiobutton" }
+until = [
+    { chosen = { name = "The whole time", role = "radiobutton" } },
+    { query = "SELECT touches ->> 'opening' FROM timeline WHERE project_id=(SELECT id FROM video_project WHERE title='The night the dish heard it again')", is = "throughout" },
+]
+
+[[journey.step]]
+do = "Let the picture catch up"
+harness = ["wait", "1"]
+evidence = [{ check = "Q713.01" }]
+
+[[journey.step]]
+do = "Undo it"
+press = "ctrl+z"
+until = [{ chosen = { name = "First 3 seconds", role = "radiobutton" } }]
+
+[[journey.step]]
+do = "Let the picture catch up"
+harness = ["wait", "1"]
+evidence = [{ check = "Q713.01" }]
+
+[[journey.step]]
+do = "Undo the line"
+press = "ctrl+z"
+until = [{ chosen = { name = "Off", role = "radiobutton", nth = 1 } }]
+
+[[journey.step]]
+do = "Let the picture catch up"
+harness = ["wait", "1"]
+evidence = [{ check = "Q713.01" }]
+
+[[journey.step]]
+do = "Turn on “Progress bar”"
+click = { name = "Progress bar", role = "button" }
+until = [{ chosen = { name = "Progress bar", role = "button" } }]
+
+[[journey.step]]
+do = "Let the picture catch up"
+harness = ["wait", "1"]
+evidence = [
+    { check = "Q713.01", expect = [{ query = "SELECT touches ->> 'progress_bar' FROM timeline WHERE project_id=(SELECT id FROM video_project WHERE title='The night the dish heard it again')", is = "1" }] },
+]
+
+[[journey.step]]
+do = "Undo the bar"
+press = "ctrl+z"
+until = [
+    { query = "SELECT touches ->> 'progress_bar' FROM timeline WHERE project_id=(SELECT id FROM video_project WHERE title='The night the dish heard it again')", is = "0" },
+]
+
+[[journey.step]]
+do = "Let the picture catch up"
+harness = ["wait", "1"]
+evidence = [{ check = "Q713.01" }]
+
+[[journey.step]]
+do = "Look at what Undo would take back"
+only_the_picture = "the pointer lights what it is over"
+hover = { name = "Undo", role = "button" }
+
+[[journey.step]]
+do = "Turn on the channel's mark"
+only_the_picture = "Windows asks for the file"
+click = { name = "Channel mark in the corner", role = "button" }
+
+[[journey.step]]
+do = "Choose Archives mark.png"
+choose_file = "{projects}/Films/Archives mark.png"
+within = 60
+until = [
+    { shows = { name = "Change the picture…", role = "button" } },
+    { chosen = { name = "Channel mark in the corner", role = "button" } },
+]
+evidence = [{ check = "Q713.01" }]
+
+[[journey.step]]
+do = "Undo the mark"
+press = "ctrl+z"
+until = [
+    { hides = { name = "Change the picture…", role = "button" } },
+    { query = "SELECT coalesce(touches->>'mark',0) FROM timeline WHERE project_id=(SELECT id FROM video_project WHERE title='The night the dish heard it again')", is = "0" },
+]
+
+[[journey.step]]
+do = "Let the picture catch up"
+harness = ["wait", "1"]
+evidence = [{ check = "Q713.01" }]
+
+[[journey.step]]
+do = "Turn on “End card”"
+click = { name = "End card", role = "button" }
+until = [{ chosen = { name = "End card", role = "button" } }]
+
+[[journey.step]]
+do = "Let the picture catch up"
+harness = ["wait", "1"]
+evidence = [{ check = "Q713.01" }]
+
+[[journey.step]]
+do = "Undo the card"
+only_the_picture = "the end card goes"
+press = "ctrl+z"
+
+[[journey.step]]
+do = "Let the picture catch up"
+harness = ["wait", "1"]
+evidence = [
+    { check = "Q713.01", expect = [{ query = "SELECT count(*)||' of '||(sum(duration_ns)/1000000) FROM timeline_item WHERE project_id=(SELECT id FROM video_project WHERE title='The night the dish heard it again') AND track='video'", is = "2 of 43433" }] },
+]
+
+[[journey.step]]
+do = "Turn everything on: the line"
+click = { name = "The whole time", role = "radiobutton" }
+until = [{ chosen = { name = "The whole time", role = "radiobutton" } }]
+
+[[journey.step]]
+do = "Turn on “Progress bar”"
+click = { name = "Progress bar", role = "button" }
+until = [{ chosen = { name = "Progress bar", role = "button" } }]
+
+[[journey.step]]
+do = "Turn on “Channel mark in the corner”"
+click = { name = "Channel mark in the corner", role = "button" }
+until = [{ chosen = { name = "Channel mark in the corner", role = "button" } }]
+
+[[journey.step]]
+do = "Turn on “End card”"
+click = { name = "End card", role = "button" }
+until = [{ chosen = { name = "End card", role = "button" } }]
+
+[[journey.step]]
+do = "Let the picture catch up"
+harness = ["wait", "1"]
+evidence = [{ check = "Q713.01" }]
+
+[[journey.step]]
+do = "Look at the end card"
+only_the_picture = "the playhead is in it"
+press = "end"
+
+[[journey.step]]
+do = "Let the picture catch up"
+harness = ["wait", "1"]
+evidence = [{ check = "Q713.01" }]
+
+[[journey.step]]
+do = "Back to the video"
+click = { name = "Videos", role = "button" }
+until = [{ shows = { starts = "Render · ", pt = "Render · ", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Wait for its check"
+within = 60
+until = [{ shows = { name = "Check again", role = "button" } }]
+
+[[journey.step]]
+do = "Untick TikTok"
+click = { name = "TikTok · spacearchives", role = "checkbox" }
+until = [{ shows = { name = "Render (3)", role = "button" } }]
+
+[[journey.step]]
+do = "Untick Instagram Reels"
+click = { name = "Instagram Reels · spacearchives", role = "checkbox" }
+until = [{ shows = { name = "Render (2)", role = "button" } }]
+
+[[journey.step]]
+do = "Untick X"
+click = { name = "X · space_archives", role = "checkbox" }
+until = [{ shows = { name = "Render (1)", role = "button" } }]
+
+[[journey.step]]
+do = "Press Render"
+click = { name = "Render (1)", role = "button" }
+until = [{ shows = { name = "Render now", role = "button" } }]
+
+[[journey.step]]
+do = "Render now"
+click = { name = "Render now", role = "button" }
+until = [
+    { shows = { name = "Cancel", role = "button" } },
+    { hides = { name = "Check again", role = "button" } },
+]
+
+[[journey.step]]
+do = "Wait for the files"
+within = 240
+until = [{ shows = { name = "Check again", role = "button" } }]
+
+[[journey.step]]
+do = "Measure the file"
+harness = ["measure", "{projects}/**/render-youtube.mp4", "{work}/all-on"]
+evidence = [{ check = "Q713.01", files = ["{work}/all-on/*.png", "{work}/all-on/*.txt"] }]
+
+[[journey]]
+id = "text-covered"
+about = "A list of one word and an asterisk: covered in the sound, the captions, the opening line and every post, but not in an address"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “The night the dish hea”"
+type = "The night the dish hea"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "The night the dish hea" },
+    { shows = { name = "The night the dish heard it again", within = { within = { role = "list" }, role = "listitem", nth = 1 }, role = "text" } },
+]
+
+[[journey.step]]
+do = "Open “The night the dish heard it again”, the first of the list"
+click = { name = "The night the dish heard it again", within = { within = { role = "list" }, role = "listitem", nth = 1 }, role = "text" }
+until = [
+    { hides = { name = "Search or go to…", role = "edit" } },
+    { shows = { starts = "Edit · ", pt = "Edição · ", role = "tabitem" } },
+]
+
+[[journey.step]]
+do = "Open the editor"
+click = { starts = "Edit · ", pt = "Edição · ", role = "tabitem" }
+until = [
+    { shows = { name = "Review & render", role = "button" } },
+    { hides = { starts = "Publish · ", pt = "Publicação · ", role = "tabitem" } },
+]
+
+[[journey.step]]
+do = "Turn off the card"
+only_the_picture = "the end card goes"
+click = { name = "End card", role = "button" }
+
+[[journey.step]]
+do = "Turn on “Cover words”"
+click = { name = "Cover words", role = "button" }
+until = [
+    { chosen = { name = "Cover words", role = "button" } },
+    { shows = { name = "Words to cover (idiot* also covers idiots)", pt = "Palavras a cobrir (idiot* também cobre idiotas)", role = "edit" } },
+]
+
+[[journey.step]]
+do = "Roll the panel"
+only_the_picture = "the panel rolls"
+wheel = { over = { role = "window", at = [0.08, 0.4] }, notches = -4 }
+
+[[journey.step]]
+do = "Write the list"
+fill = { field = { name = "Words to cover (idiot* also covers idiots)", pt = "Palavras a cobrir (idiot* também cobre idiotas)", role = "edit" }, text = "damn*" }
+until = [
+    { field = { name = "Words to cover (idiot* also covers idiots)", pt = "Palavras a cobrir (idiot* também cobre idiotas)", role = "edit" }, is = "damn*" },
+]
+
+[[journey.step]]
+do = "Save it"
+press = "enter"
+until = [{ query = "SELECT words FROM word_list WHERE list='masked'", is = "[\"damn*\"]" }]
+
+[[journey.step]]
+do = "Let the picture catch up"
+harness = ["wait", "1"]
+evidence = [{ check = "Q713.04" }]
+
+[[journey.step]]
+do = "Look at the line with the word"
+click = { starts = "Two of us and a", role = "listitem" }
+until = [{ shows = { name = "Text", role = "edit" } }]
+
+[[journey.step]]
+do = "Let the picture catch up"
+harness = ["wait", "1"]
+evidence = [{ check = "Q713.04" }]
+
+[[journey.step]]
+do = "Look at the line with the longer word"
+only_the_picture = "the playhead is on it"
+click = { starts = "One ", role = "listitem" }
+
+[[journey.step]]
+do = "Let the picture catch up"
+harness = ["wait", "1"]
+evidence = [{ check = "Q713.04" }]
+
+[[journey.step]]
+do = "Back to the video"
+click = { name = "Videos", role = "button" }
+until = [{ shows = { starts = "Render · ", pt = "Render · ", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open its Render"
+click = { starts = "Render · ", pt = "Render · ", role = "tabitem" }
+within = 60
+until = [
+    { chosen = { starts = "Render · ", pt = "Render · ", role = "tabitem" } },
+    { shows = { name = "Check again", role = "button" } },
+]
+
+[[journey.step]]
+do = "Untick TikTok"
+click = { name = "TikTok · spacearchives", role = "checkbox" }
+until = [{ shows = { name = "Render (3)", role = "button" } }]
+
+[[journey.step]]
+do = "Untick Instagram Reels"
+click = { name = "Instagram Reels · spacearchives", role = "checkbox" }
+until = [{ shows = { name = "Render (2)", role = "button" } }]
+
+[[journey.step]]
+do = "Untick X"
+click = { name = "X · space_archives", role = "checkbox" }
+until = [{ shows = { name = "Render (1)", role = "button" } }]
+
+[[journey.step]]
+do = "Press Render"
+click = { name = "Render (1)", role = "button" }
+until = [{ shows = { name = "Render now", role = "button" } }]
+
+[[journey.step]]
+do = "Render now"
+click = { name = "Render now", role = "button" }
+until = [
+    { shows = { name = "Cancel", role = "button" } },
+    { hides = { name = "Check again", role = "button" } },
+]
+
+[[journey.step]]
+do = "Wait for the files"
+within = 240
+until = [{ shows = { name = "Check again", role = "button" } }]
+
+[[journey.step]]
+do = "Measure the file"
+harness = ["measure", "{projects}/**/render-youtube.mp4", "{work}/covered"]
+evidence = [{ check = "Q713.04", files = ["{work}/covered/*.png", "{work}/covered/*.txt"] }]
+
+[[journey.step]]
+do = "Open Publish"
+click = { starts = "Publish · ", pt = "Publicar · ", role = "tabitem" }
+until = [{ chosen = { starts = "Publish · ", pt = "Publicar · ", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Have the posts written"
+click = { starts = "Write metadata · ", pt = "Escrever metadados · ", role = "button" }
+within = 30
+until = [
+    { shows = { starts = "Write all again · ", pt = "Escrever todos de novo · ", role = "button" } },
+    { query = "SELECT count(*) FROM job WHERE state IN ('queued','running')", is = "0" },
+]
+
+[[journey.step]]
+do = "Show the post's text"
+harness = ["wait", "1"]
+evidence = [{ check = "Q713.04" }]
+
+[[journey.step]]
+do = "Show TikTok's"
+only_the_picture = "its text shows"
+click = { starts = "TikTok", role = "listitem" }
+
+[[journey.step]]
+do = "Let the picture catch up"
+harness = ["wait", "1"]
+evidence = [{ check = "Q713.04" }]
+
+[[journey.step]]
+do = "Show Instagram Reels's"
+only_the_picture = "its text shows"
+click = { starts = "Instagram Reels", role = "listitem" }
+
+[[journey.step]]
+do = "Let the picture catch up"
+harness = ["wait", "1"]
+evidence = [{ check = "Q713.04" }]
+
+[[journey.step]]
+do = "Show X's"
+only_the_picture = "its text shows"
+click = { starts = "X", role = "listitem" }
+
+[[journey.step]]
+do = "Let the picture catch up"
+harness = ["wait", "1"]
+evidence = [{ check = "Q713.04" }]
+
+[[journey.step]]
+do = "Open the editor"
+click = { starts = "Edit · ", pt = "Edição · ", role = "tabitem" }
+until = [
+    { shows = { name = "Review & render", role = "button" } },
+    { hides = { starts = "Publish · ", pt = "Publicação · ", role = "tabitem" } },
+]
+
+[[journey.step]]
+do = "Turn off “Cover words”"
+click = { name = "Cover words", role = "button" }
+until = [{ hides = { name = "Words to cover (idiot* also covers idiots)", pt = "Palavras a cobrir (idiot* também cobre idiotas)", role = "edit" } }]
+
+[[journey.step]]
+do = "Back to the video"
+click = { name = "Videos", role = "button" }
+until = [{ shows = { starts = "Render · ", pt = "Render · ", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Read the post as it was written"
+harness = ["wait", "1"]
+evidence = [{ check = "Q713.04" }]

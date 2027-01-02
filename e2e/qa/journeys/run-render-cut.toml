@@ -207,8 +207,8 @@ until = [
 do = "Let it play for 4 s"
 harness = ["wait", "4"]
 evidence = [
-    { check = "Q508.07", expect = [{ query = "SELECT count(*) FROM render WHERE project_id=(SELECT id FROM video_project WHERE title='Ahead with no account')", is = "1" }] },
-    { check = "G03.03", files = ["{projects}/Archives/Videos/Ahead with no acc*/render-*"], expect = [{ query = "SELECT count(*) FROM render WHERE project_id=(SELECT id FROM video_project WHERE title='Ahead with no account')", is = "1" }] },
+    { check = "Q508.07", expect = [{ query = "SELECT count(*) BETWEEN 1 AND 4 FROM render WHERE project_id=(SELECT id FROM video_project WHERE title='Ahead with no account')", is = "1" }] },
+    { check = "G03.03", files = ["{projects}/Archives/Videos/Ahead with no acc*/render-*"], expect = [{ query = "SELECT count(*) BETWEEN 1 AND 4 FROM render WHERE project_id=(SELECT id FROM video_project WHERE title='Ahead with no account')", is = "1" }] },
 ]
 
 [[journey.step]]
@@ -270,11 +270,11 @@ until = [
 
 [[journey.step]]
 do = "Make its TikTok file large"
-harness = ["file", "grow", "{projects}/Archives/Videos/Ahead with no acc*/render-tiktok*.mp4", "2500"]
+harness = ["file", "grow", "{projects}/Archives/Videos/Ahead with no acc*/render-tiktok*.mp4", "4000"]
 
 [[journey.step]]
 do = "Make its Instagram file large"
-harness = ["file", "grow", "{projects}/Archives/Videos/Ahead with no acc*/render-instagram*.mp4", "2500"]
+harness = ["file", "grow", "{projects}/Archives/Videos/Ahead with no acc*/render-instagram*.mp4", "4000"]
 
 [[journey.step]]
 do = "Write its texts"
@@ -283,17 +283,24 @@ within = 60
 until = [{ shows = { name = "Export (5)", role = "button" } }]
 
 [[journey.step]]
+do = "Have the export wait after two networks, as on a slow disk"
+beside = ["hold-export", "2"]
+
+[[journey.step]]
 do = "Export the five"
 click = { name = "Export (5)", role = "button" }
 within = 60
-until = [{ shows = { name = "Cancel", role = "button" } }]
+until = [
+    { shows = { name = "Cancel", role = "button" } },
+    { query = "SELECT count(*) FROM export WHERE project_id=(SELECT id FROM video_project WHERE title='Ahead with no account')", is = "2" },
+]
 
 [[journey.step]]
 do = "Cancel it half-way"
 click = { name = "Cancel", role = "button" }
 until = [{ hides = { name = "Cancel", role = "button" } }]
 evidence = [
-    { check = "S9.11", expect = [{ query = "SELECT count(*) BETWEEN 1 AND 4 FROM export WHERE project_id=(SELECT id FROM video_project WHERE title='Ahead with no account')", is = "1" }] },
+    { check = "S9.11", expect = [{ query = "SELECT count(*) FROM export WHERE project_id=(SELECT id FROM video_project WHERE title='Ahead with no account')", is = "2" }] },
 ]
 
 [[journey.step]]

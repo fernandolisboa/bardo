@@ -70,7 +70,7 @@ until = [{ chosen = { name = "Media", role = "radiobutton" } }]
 [[journey.step]]
 do = "See the footage it lists"
 only_the_picture = "the list rolls"
-wheel = { over = { name = "+ Video", pt = "+ Vídeo", role = "button", nth = 1 }, notches = -20 }
+wheel = { over = { name = "+ Music", role = "button", nth = 1 }, notches = -20 }
 evidence = [{ check = "S12.536" }]
 
 [[journey.step]]

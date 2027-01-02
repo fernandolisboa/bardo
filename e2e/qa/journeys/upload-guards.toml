@@ -186,6 +186,7 @@ click = { name = "Send to TikTok inbox", role = "button" }
 until = [
     { hides = { name = "Send to TikTok inbox", role = "button" } },
     { asked = "tiktok-upload", times = 1 },
+    { query = "SELECT upload_status FROM publication WHERE network = 'tiktok' AND upload_status IS NOT NULL ORDER BY rowid DESC LIMIT 1", is = "processing" },
 ]
 
 [[journey.step]]
@@ -213,6 +214,7 @@ click = { name = "Send to TikTok inbox", role = "button" }
 until = [
     { hides = { name = "Send to TikTok inbox", role = "button" } },
     { asked = "tiktok-upload", times = 2 },
+    { query = "SELECT upload_status FROM publication WHERE network = 'tiktok' AND upload_status IS NOT NULL ORDER BY rowid DESC LIMIT 1", is = "processing" },
 ]
 
 [[journey.step]]
@@ -240,6 +242,7 @@ click = { name = "Send to TikTok inbox", role = "button" }
 until = [
     { hides = { name = "Send to TikTok inbox", role = "button" } },
     { asked = "tiktok-upload", times = 3 },
+    { query = "SELECT upload_status FROM publication WHERE network = 'tiktok' AND upload_status IS NOT NULL ORDER BY rowid DESC LIMIT 1", is = "processing" },
 ]
 
 [[journey.step]]
@@ -267,6 +270,7 @@ click = { name = "Send to TikTok inbox", role = "button" }
 until = [
     { hides = { name = "Send to TikTok inbox", role = "button" } },
     { asked = "tiktok-upload", times = 4 },
+    { query = "SELECT upload_status FROM publication WHERE network = 'tiktok' AND upload_status IS NOT NULL ORDER BY rowid DESC LIMIT 1", is = "processing" },
 ]
 
 [[journey.step]]
@@ -294,6 +298,7 @@ click = { name = "Send to TikTok inbox", role = "button" }
 until = [
     { hides = { name = "Send to TikTok inbox", role = "button" } },
     { asked = "tiktok-upload", times = 5 },
+    { query = "SELECT upload_status FROM publication WHERE network = 'tiktok' AND upload_status IS NOT NULL ORDER BY rowid DESC LIMIT 1", is = "processing" },
 ]
 
 [[journey.step]]

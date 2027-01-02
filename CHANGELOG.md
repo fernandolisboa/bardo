@@ -262,6 +262,17 @@ with the same issue numbers; `cargo test -p xtask` checks that the two match.
   video, Bardo woke up, gave the post up and left it unpublished. It now
   goes on and publishes it, still only once. Awake more than 15 minutes
   after a scheduled time, it leaves the post to you, as it says it does.
+- **The first clip of a cut can be pulled out at its start** (#1056):
+  dragging it to before 0:00 did nothing, so the spare seconds a highlight
+  keeps before its start were out of reach. What you drag now comes back,
+  with its picture, its voice and its captions, as far as the file goes.
+- **Going back to two windows brings back the whole shot** (#1056): with
+  *Two windows where they fit* on, *One window* changed a shot where two
+  people take turns as a whole, but *Two people* then changed only the turn
+  under the playhead. Each now changes the whole shot.
+- **The note about footage put in a highlight says what happened** (#1056):
+  it said that the narration and the captions had stayed where they were,
+  while a highlight's clips take theirs with them and only the music stays.
 
 ### Captions
 
