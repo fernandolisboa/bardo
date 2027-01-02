@@ -17,6 +17,7 @@ A lista traz os vídeos de origem do projeto aberto, ou os adicionados em **Sem 
 
 - **Não lido**: o arquivo está lá, e nada foi lido dele ainda.
 - **Lendo**, com quanto já foi; **Parando…**, enquanto a última resposta chega; **Lido em parte**, quando ainda falta algo; e **Lido**.
+- **Sem som**: ninguém fala nele, então só há as trocas de câmera para encontrar. Procure os cortes [no que aparece](#seen).
 - **Encontrando cortes…**, enquanto o Bardo procura, e depois quantos foram **sugeridos** e esperam você manter ou descartar.
 - **Só o link**: o vídeo de origem veio como um link do YouTube e ainda não tem arquivo. Veja [Começar por um link do YouTube](#from-link).
 - **Sem arquivo**: o arquivo não está onde estava. Veja [Encontrar um arquivo de novo](#locate).
@@ -146,7 +147,7 @@ Você pode procurar cortes antes de ter o arquivo do vídeo. Em um novo vídeo d
 
 O arquivo pode começar antes ou depois do vídeo no YouTube, por exemplo com uma abertura cortada. Por isso o Bardo mostra um dos momentos no seu arquivo: reproduza e, se ele não começar ali, mova com os botões ou digite onde começa. Todos os cortes andam pela mesma diferença. Os cortes que ficariam fora do arquivo são contados antes de você confirmar, e removidos quando você confirma.
 
-Quando um vídeo é privado, não listado, bloqueado ou saiu do ar, a busca falha, e **Detalhes** ao lado dela mostra o que o Google respondeu. O resto do Bardo continua como antes, e com o arquivo você ainda pode procurar nele.
+Quando um vídeo é privado, não listado, bloqueado ou saiu do ar, a busca falha e diz que pode ser por isso, e **Detalhes** ao lado dela mostra o que o Google respondeu. O resto do Bardo continua como antes, e com o arquivo você ainda pode procurar nele.
 
 <a id="review"></a>
 ## Revisar os cortes
@@ -156,7 +157,7 @@ Os cortes ficam em **Sugeridos**, com a melhor nota primeiro, **Mantidos** e **D
 - **Reproduzir** toca o corte do início e para no fim dele.
 - **Manter** e **Descartar** decidem. Você pode mudar de ideia quando quiser: um corte descartado pode ser mantido depois, e clicar de novo no sinal de mantido devolve o corte às sugestões. Pelo teclado, cada decisão passa para o mesmo botão da próxima sugestão, então Enter mantém, ou descarta, uma depois da outra.
 - Clique em um corte para abri-lo. Mude o **Título** e a **Frase de abertura**, as palavras na tela nos primeiros segundos. Os dois são salvos quando você sai do campo.
-- Os botões ao lado de **Início** e **Fim** movem cada ponta por uma palavra ou por uma frase. Onde nada foi lido, elas andam meio segundo ou 5 segundos.
+- Os botões ao lado de **Início** e **Fim** movem cada ponta por uma palavra ou por uma frase. Onde nada foi lido, ou ninguém fala, elas andam meio segundo ou 5 segundos.
 - As respostas às perguntas também estão ali, de 0 a 100. A nota é do corte como foi sugerido, e não muda quando você move as pontas.
 
 <a id="mark"></a>

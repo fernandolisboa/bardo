@@ -273,7 +273,7 @@ impl Catalog {
                     &self.paying_provider(crossing.provider, crossing.paid_by),
                 ),
                 ("spent", &self.money(crossing.spent)),
-                ("budget", &self.money(crossing.budget)),
+                ("budget", &self.limit(crossing.budget)),
             ],
         )
     }
@@ -294,7 +294,7 @@ impl Catalog {
     /// One budget past 80% or reached.
     pub fn budget_alert(&self, alert: &BudgetStanding) -> String {
         let provider = self.paying_provider(alert.provider, alert.paid_by);
-        let (spent, budget) = (self.money(alert.spent), self.money(alert.budget));
+        let (spent, budget) = (self.money(alert.spent), self.limit(alert.budget));
         let percent = alert.percent.to_string();
         self.format(
             match alert.level {
@@ -336,7 +336,7 @@ impl Bardo {
                     &self.paying_provider(provider.provider, provider.paid_by),
                 ),
                 ("spent", &self.money(provider.spent)),
-                ("budget", &self.money(provider.budget.unwrap_or_default())),
+                ("budget", &self.limit(provider.budget.unwrap_or_default())),
                 ("amount", &self.amount_text(amount, provider.at_most)),
             ],
         )
@@ -362,7 +362,7 @@ impl Bardo {
                 line,
                 &[
                     ("spent", &self.money(cap.spent)),
-                    ("cap", &self.money(cap.cap)),
+                    ("cap", &self.limit(cap.cap)),
                     ("amount", &self.amount_text(cap.step, estimate.at_most())),
                 ],
             );

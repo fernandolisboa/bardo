@@ -2081,6 +2081,31 @@ as versões anteriores estão só no `CHANGELOG.md`.
   continuavam pedindo. Em inglês, com a OpenAI escrevendo, o texto do
   aviso também estava errado ("a OpenAI key").
 
+### Clipes e cortes que dizem uma coisa só
+
+- **Um vídeo de origem sem som não se contradiz mais** (#1075): a lista
+  diz **Sem som** onde dizia *Lido em parte*, o corte aberto diz que
+  ninguém fala nele, e a revisão do render diz **Legendas: Nenhuma** onde
+  dizia *Ligadas*.
+- **Um vídeo do YouTube que o Google não consegue abrir é tratado como
+  tal** (#1075): uma busca por link que o Google recusa diz que o vídeo
+  pode ser privado, não listado ou ter saído do ar, em vez de "uma
+  resposta que o Bardo não entende". As palavras do Google continuam em
+  **Detalhes**.
+- **Valores abaixo de um centavo se leem bem dentro de uma frase**
+  (#1075): acabou o *cerca de menos de US$ 0,01*, e um orçamento ou limite
+  tão pequeno aparece como foi definido, como em *US$ 4,20 do orçamento de
+  US$ 0,002*.
+- **Palavras menores** (#1075): uma tarefa de um só clipe ou de uma só
+  imagem não fala mais em *1 of 1 clips*; um rascunho em 480p leva 480p no
+  nome, não o tamanho cheio do modelo; um clipe que falhou diz **Nenhum
+  clipe novo**, porque a cena ainda pode ter um; e o movimento da câmera
+  agora é **Movimento da câmera**, separado do **Movimento** da imagem.
+- **O que é dito nunca deixa um ponto de interrogação sozinho na linha**
+  (#1075): a última palavra vai com ele.
+- **A imagem grande deixa espaço para a transcrição numa janela pequena**
+  (#1075): ela cobria a transcrição e parte das abas.
+
 ## 0.9.0
 
 ### Clipes

@@ -360,6 +360,9 @@ pub struct HighlightDetail {
     pub strongest: String,
     /// The ends move by words and sentences, not by seconds.
     pub by_words: bool,
+    /// All of it was heard, or there is no sound to hear: with no words,
+    /// nobody speaks in it.
+    pub heard: bool,
     moves: Vec<EndMove>,
 }
 
@@ -1388,6 +1391,16 @@ pub fn keeps_answers(job: &Job) -> bool {
     }
 }
 
+/// Why a search failed, for its own screen. Google refuses a link to a
+/// video it cannot open with an error that names no kind, so the user is
+/// told what that usually is; its own words are in the details.
+pub fn finding_failure(failure: &JobFailure) -> Text {
+    if failure.detail.starts_with(watching::LINK_REFUSED) {
+        return Text::HighlightLinkUnread;
+    }
+    crate::readings::reading_failure(failure.kind)
+}
+
 fn text_failure(failure: &ProviderFailure) -> JobFailure {
     JobFailure::new(
         failure.kind.into(),
@@ -1878,6 +1891,9 @@ impl Bardo {
                 .map(|said| said_in(&text, said))
                 .unwrap_or_default(),
             by_words: moves_by_words(&text, highlight.stretch),
+            heard: (self.read_so_far(&(&source).into())?)
+                .missing_words(highlight.stretch)
+                .is_empty(),
             moves,
             highlight,
         })

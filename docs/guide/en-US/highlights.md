@@ -17,6 +17,7 @@ The list holds the sources of the open project, or those added under **No projec
 
 - **Not read**: the file is there, and nothing has been read from it yet.
 - **Reading**, with how far it is; **Stopping…**, while the last answer comes in; **Partly read**, when some of it is still missing; and **Read**.
+- **No sound**: nobody speaks in it, so there is nothing to read but where the shot changes. Look for its highlights in [what is seen](#seen).
 - **Finding highlights…**, while Bardo looks for them, and then how many are **suggested** and wait for you to keep or discard them.
 - **Only the link**: the source came as a YouTube link and has no file yet. See [Start from a YouTube link](#from-link).
 - **No file**: the file is not where it was. See [Find a file again](#locate).
@@ -146,7 +147,7 @@ You can look for highlights before you have the video's file. In a new source, p
 
 The file may start earlier or later than the video on YouTube, for example with an opening cut off. So Bardo shows one of the moments in your file: play it, and if it does not start there, move it with the buttons or type where it starts. Every highlight moves by the same difference. Highlights that would be outside the file are counted before you confirm, and removed when you do.
 
-When a video is private, unlisted, blocked or gone, the search fails, and **Details** beside it shows what Google said. The rest of Bardo goes on as before, and with the file you can still look in it.
+When a video is private, unlisted, blocked or gone, the search fails and says that this may be why, and **Details** beside it shows what Google said. The rest of Bardo goes on as before, and with the file you can still look in it.
 
 <a id="review"></a>
 ## Review the highlights
@@ -156,7 +157,7 @@ The highlights stand under **Suggested**, with the best score first, **Kept** an
 - **Play** plays it from its start and stops at its end.
 - **Keep** and **Discard** decide. You can change your mind at any time: a discarded one can be kept later, and pressing the check of a kept suggestion puts it back among the suggestions. By keyboard, each decision moves on to the same button of the next suggestion, so Enter keeps them, or discards them, one after the other.
 - Press a highlight to open it. Change its **Title** and its **Opening line**, the words on screen in the first seconds. Both are saved when you leave the field.
-- The buttons beside **Start** and **End** move each end by a word or by a sentence. Where nothing is read, they move by half a second or 5 seconds.
+- The buttons beside **Start** and **End** move each end by a word or by a sentence. Where nothing is read, or there are no words, they move by half a second or 5 seconds.
 - The answers to the questions are there too, from 0 to 100. The score is of the highlight as it was suggested, and does not change when you move its ends.
 
 <a id="mark"></a>

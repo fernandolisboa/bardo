@@ -346,10 +346,10 @@ impl ProjectsScreen {
             tr(bardo, Text::RenderFigureCaptions),
             tr(
                 bardo,
-                if cut.captions_shown {
-                    Text::RenderCaptionsOn
-                } else {
-                    Text::RenderCaptionsOff
+                match (cut.captions_shown, cut.has_captions) {
+                    (false, _) => Text::RenderCaptionsOff,
+                    (true, true) => Text::RenderCaptionsOn,
+                    (true, false) => Text::RenderCaptionsNone,
                 },
             ),
         );

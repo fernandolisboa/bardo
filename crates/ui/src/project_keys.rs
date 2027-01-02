@@ -725,7 +725,7 @@ impl ProjectKeysPanel {
                 Some(budget) => bardo
                     .text_with(
                         Text::ProjectBudgetAmount,
-                        &[("budget", &bardo.money(budget))],
+                        &[("budget", &bardo.limit(budget))],
                     )
                     .into(),
                 None => tr(bardo, Text::ProjectBudgetNone),

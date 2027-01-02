@@ -262,6 +262,8 @@ pub struct SourceVideoRow {
     /// It only has a link so far: its length is not known, and making a
     /// highlight asks for the file.
     pub awaits_file: bool,
+    /// Its file has no sound: there are no words in it to read.
+    pub silent: bool,
     /// Where the file was last known to be.
     pub path: Option<PathBuf>,
     /// How far its range is read (#706).
@@ -540,6 +542,7 @@ impl Bardo {
                 credited: !source.credit.is_empty(),
                 length: source.file.facts.length,
                 awaits_file: source.file.is_awaited(),
+                silent: source.file.is_silent(),
                 path: source.file.path,
                 reading,
                 finding: searched.contains(&source.id.to_string()),

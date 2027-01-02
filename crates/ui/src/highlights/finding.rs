@@ -16,7 +16,7 @@ use bardo_app::bardo_domain::{
 use bardo_app::{
     Bardo, BudgetConsent, Control, FindRequest, FindingPlan, FindingState, HighlightDetail,
     HighlightError, HighlightsView, JobActionError, MakingPlan, SourceReadingState, SpendEstimate,
-    Stage, Text, TourAnchor, highlight_length, keeps_answers, reading_failure,
+    Stage, Text, TourAnchor, finding_failure, highlight_length, keeps_answers,
 };
 use gpui_kit::component::input::{InputEvent, InputState};
 use gpui_kit::component::searchable_list::{SearchableListItem, SearchableVec};
@@ -1176,7 +1176,7 @@ impl HighlightsScreen {
         let failure = job.failure().filter(|_| job.state() == JobState::Failed);
         let said = [
             Some(Text::HighlightFindFailed),
-            failure.map(|failure| reading_failure(failure.kind)),
+            failure.map(finding_failure),
             keeps_answers(job).then_some(Text::HighlightFindKept),
         ]
         .into_iter()
@@ -2124,8 +2124,14 @@ impl HighlightsScreen {
             }
         })
         .collect::<Vec<_>>();
-        let seconds =
-            (!detail.by_words).then(|| kit::field_note(tr(bardo, Text::HighlightBySeconds), cx));
+        let seconds = (!detail.by_words).then(|| {
+            let moves_by = if detail.heard {
+                Text::HighlightBySecondsSilent
+            } else {
+                Text::HighlightBySeconds
+            };
+            kit::field_note(tr(bardo, moves_by), cx)
+        });
         let fold = if narrow { WORDS_FOLD.1 } else { WORDS_FOLD.0 };
         let long = detail.words.chars().count() > fold;
         let folded = long && !opened.all_words;
@@ -2161,7 +2167,7 @@ impl HighlightsScreen {
                             .when(folded, |words| {
                                 words.line_clamp(WORDS_LINES).text_ellipsis()
                             })
-                            .child(SharedString::from(text.to_owned())),
+                            .child(kit::prose(text.to_owned())),
                     )
             })
         };

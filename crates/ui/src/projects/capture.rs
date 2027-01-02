@@ -208,7 +208,7 @@ fn spend_line(bardo: &Bardo, spend: &TakeSpend) -> SharedString {
             ("spent", &bardo.money(spend.spent)),
             ("to_come", &bardo.money(spend.to_come)),
             ("total", &bardo.money(spend.projected())),
-            ("cap", &bardo.money(spend.cap)),
+            ("cap", &bardo.limit(spend.cap)),
         ],
     ))
 }
@@ -1465,7 +1465,7 @@ impl ProjectsScreen {
                 Text::TakeSpendFact,
                 &[
                     ("spent", &bardo.money(spend.spent)),
-                    ("cap", &bardo.money(cap)),
+                    ("cap", &bardo.limit(cap)),
                 ],
             );
             let spent = kit::fact(&labelled(Text::TakeSpendTitle, says.into()), cx)

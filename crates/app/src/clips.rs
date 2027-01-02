@@ -2439,9 +2439,8 @@ impl ClipJob<'_> {
             Some((_, first)) => Err(JobFailure::new(
                 first.kind,
                 format!(
-                    "{} of {} clips were not made. {}",
-                    failed.len(),
-                    total,
+                    "{} {}",
+                    crate::fallen_short(failed.len(), total, "clip", "made"),
                     failed
                         .iter()
                         .map(|(_, failure)| failure.detail.as_str())
