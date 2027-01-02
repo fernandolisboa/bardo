@@ -38,6 +38,7 @@ use serde_json::{Value, json};
 use sha2::{Digest as _, Sha256};
 
 mod library;
+pub mod stage;
 
 pub use library::seed_library;
 

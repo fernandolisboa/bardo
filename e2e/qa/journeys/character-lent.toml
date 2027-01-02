@@ -1,0 +1,165 @@
+about = "A character's portrait is lent to the next video of its look, and drawn for another look"
+seed = "showcase"
+every_look = false
+window = { width = 1260, height = 1000 }
+prepare = [
+    ["save-keys"],
+    ["put", "figures-narrated", "no-caps", "captain-lent"],
+    ["set", "DELETE FROM budget"],
+    ["set", "DELETE FROM project_budget"],
+]
+cassettes = ["scenes-plan-captain:1", "gemini-pictures-nano-banana-3:12"]
+
+[[journey]]
+id = "portrait-lent"
+about = "The second video draws its scenes with the captain's portrait of the first"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “The station that fell on Australia”"
+type = "The station that fell on Australia"
+until = [{ field = { name = "Search or go to…", role = "edit" }, is = "The station that fell on Australia" }, { shows = { name = "The station that fell on Australia", role = "text", nth = 1 } }, { hides = { name = "World", role = "text" } }]
+
+[[journey.step]]
+do = "Open it"
+click = { name = "The station that fell on Australia", role = "text", nth = 1 }
+until = [{ hides = { name = "Search or go to…", role = "edit" } }, { shows = { starts = "Scenes", pt = "Cenas", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open Scenes"
+click = { starts = "Scenes", pt = "Cenas", role = "tabitem" }
+only_the_picture = "the stage is open"
+
+[[journey.step]]
+do = "Plan the scenes"
+click = { starts = "Plan scenes", pt = "Planejar", role = "button" }
+until = [{ query = "SELECT count(*) FROM job WHERE kind = 'scene_plan' AND state = 'done'", is = "1" }]
+within = 60
+evidence = [{ check = "S7.243" }]
+
+[[journey.step]]
+do = "Draw the pictures"
+click = { starts = "Generate 5 images", pt = "Gerar 5 imagens", role = "button" }
+until = [{ asked = "gemini-pictures-nano-banana-3", times = 5 }, { hides = { starts = "Generate ", pt = "Gerar ", role = "button" } }]
+within = 90
+evidence = [{ check = "S7.243", expect = [{ query = "SELECT count(*) FROM reference_picture r JOIN character c ON c.id = r.character_id WHERE c.name = 'Captain Vega'", is = "1" }, { asked = "gemini-pictures-nano-banana-3", times = 5 }] }]
+
+[[journey.step]]
+do = "See what went with the picture"
+click = { name = "Generation details", role = "button" }
+only_the_picture = "its references are listed"
+evidence = [{ check = "S7.243" }]
+
+[[journey.step]]
+do = "Open World"
+click = { name = "World", nth = 1, role = "tabitem" }
+until = [{ chosen = { name = "World", nth = 1, role = "tabitem" } }]
+
+[[journey.step]]
+do = "See the captain's portraits"
+harness = ["machine", "wait", "2"]
+evidence = [{ check = "S7.243" }]
+
+[[journey.step]]
+do = "Open Costs"
+click = { name = "Costs", role = "tabitem", nth = 1 }
+until = [{ chosen = { name = "Costs", role = "tabitem", nth = 1 } }]
+evidence = [
+    { check = "S7.243" },
+    { check = "S13.16", expect = [{ query = "SELECT count(*) FROM cost_record WHERE basis = 'unpriced' AND model <> 'clip-fixture'", is = "0" }] },
+]
+
+[[journey]]
+id = "portrait-drawn"
+about = "With Visual off, the next portrait is drawn in the channel's own look"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “The station that fell on Australia”"
+type = "The station that fell on Australia"
+until = [{ field = { name = "Search or go to…", role = "edit" }, is = "The station that fell on Australia" }, { shows = { name = "The station that fell on Australia", role = "text", nth = 1 } }, { hides = { name = "World", role = "text" } }]
+
+[[journey.step]]
+do = "Open it"
+click = { name = "The station that fell on Australia", role = "text", nth = 1 }
+until = [{ hides = { name = "Search or go to…", role = "edit" } }, { shows = { starts = "Scenes", pt = "Cenas", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open Scenes"
+click = { starts = "Scenes", pt = "Cenas", role = "tabitem" }
+only_the_picture = "the stage is open"
+
+[[journey.step]]
+do = "Open the video's settings"
+click = { name = "Edit", role = "button", nth = 1 }
+until = [{ shows = { name = "Visual style", role = "combobox" } }]
+
+[[journey.step]]
+do = "Roll to its learned style"
+hover = { name = "About: Style for this video", role = "button" }
+only_the_picture = "it rolls into view"
+
+[[journey.step]]
+do = "Change it"
+click = { name = "Change", role = "button" }
+until = [{ shows = { name = "Visual", role = "checkbox" } }]
+evidence = [{ check = "S7.243" }]
+
+[[journey.step]]
+do = "Turn Visual off"
+click = { name = "Visual", role = "checkbox" }
+only_the_picture = "the box is empty"
+evidence = [{ check = "S7.243" }]
+
+[[journey.step]]
+do = "Save it"
+click = { name = "Save", role = "button", nth = 1 }
+only_the_picture = "the style is saved"
+evidence = [{ check = "S7.243" }]
+
+[[journey.step]]
+do = "Close the settings"
+click = { name = "Close", role = "button" }
+until = [{ hides = { name = "Visual style", role = "combobox" } }]
+
+[[journey.step]]
+do = "Give it a moment"
+harness = ["machine", "wait", "1"]
+evidence = [{ check = "S7.243" }]
+
+[[journey.step]]
+do = "Draw them in the new look"
+click = { starts = "Draw them again", pt = "Gerar de novo", role = "button" }
+until = [{ query = "SELECT count(*) FROM reference_picture r JOIN character c ON c.id = r.character_id WHERE c.name = 'Captain Vega'", is = "2" }, { query = "SELECT count(*) FROM job WHERE state IN ('queued', 'running')", is = "0" }]
+within = 90
+evidence = [{ check = "S7.243" }]
+
+[[journey.step]]
+do = "See what went with the new picture"
+click = { name = "Generation details", role = "button" }
+only_the_picture = "its references are listed"
+evidence = [{ check = "S7.243" }]
+
+[[journey.step]]
+do = "Open World"
+click = { name = "World", role = "tabitem", nth = 1 }
+until = [{ chosen = { name = "World", role = "tabitem", nth = 1 } }]
+
+[[journey.step]]
+do = "See the captain's portraits"
+harness = ["machine", "wait", "1"]
+evidence = [{ check = "S7.243" }]
+
+[[journey.step]]
+do = "Open Costs"
+click = { name = "Costs", role = "tabitem", nth = 1 }
+until = [{ chosen = { name = "Costs", role = "tabitem", nth = 1 } }]
+evidence = [{ check = "S7.243" }]

@@ -700,6 +700,7 @@ dependencies = [
  "image",
  "jiff 0.2.37",
  "regex",
+ "ring",
  "rusqlite",
  "serde",
  "serde_json",

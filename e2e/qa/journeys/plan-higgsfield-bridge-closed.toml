@@ -1,0 +1,116 @@
+about = "A bridge between two scenes, made on the Higgsfield plan while Bardo closes"
+seed = "showcase"
+window = { width = 1600, height = 960 }
+every_look = false
+prepare = [
+    ["save-keys"],
+    ["machine", "sign-in", "higgsfield-plan", "240"],
+    ["put", "no-caps"],
+    ["proxies"],
+    ["wait-jobs"],
+]
+cassettes = [
+    "higgsfield-plan-session:30",
+    "higgsfield-plan-balance:9",
+    "higgsfield-plan-estimate:9",
+    "higgsfield-plan-upload:4",
+    "higgsfield-plan-clip:1",
+]
+
+[[journey]]
+id = "higgsfield-bridge-closed"
+about = "Closes Bardo while the next one is made, and finds it when it opens"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “The probe that never came back”"
+type = "The probe that never came back"
+until = [{ field = { name = "Search or go to…", role = "edit" }, is = "The probe that never came back" }, { shows = { name = "The probe that never came back", role = "text", nth = 1 } }, { hides = { name = "World", role = "text" } }]
+
+[[journey.step]]
+do = "Open it"
+click = { name = "The probe that never came back", role = "text", nth = 1 }
+until = [{ hides = { name = "Search or go to…", role = "edit" } }, { shows = { starts = "Edit", pt = "Edi", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open Edit"
+click = { starts = "Edit", pt = "Edi", role = "tabitem" }
+only_the_picture = "the stage is open"
+
+[[journey.step]]
+do = "Select scene 4"
+click = { name = "Scene 4", role = "listitem" }
+until = [{ chosen = { name = "Scene 4", role = "listitem" } }]
+
+[[journey.step]]
+do = "Ask for a bridge into it"
+click = { name = "Smooth with AI", role = "button", above = { name = "Split (S)", role = "button" } }
+until = [{ shows = { starts = "Make bridge", pt = "Criar", role = "button", above = { name = "Split (S)", role = "button" } } }]
+
+[[journey.step]]
+do = "Pick the plan's model"
+click = { name = "Kling 3.0 Standard", role = "radiobutton", nth = 2, above = { name = "Split (S)", role = "button" } }
+until = [{ chosen = { name = "Kling 3.0 Standard", role = "radiobutton", nth = 2, above = { name = "Split (S)", role = "button" } } }]
+
+[[journey.step]]
+do = "Make the bridge"
+click = { starts = "Make bridge", pt = "Criar", role = "button", above = { name = "Split (S)", role = "button" } }
+until = [{ query = "SELECT state FROM job WHERE kind = 'bridge_clip' ORDER BY rowid DESC LIMIT 1", is = "running" }]
+evidence = [{ check = "S7.225" }]
+
+[[journey.step]]
+do = "Close Bardo"
+bardo = "close"
+
+[[journey.step]]
+do = "Open Bardo"
+bardo = "open"
+until = [{ query = "SELECT state FROM job WHERE kind = 'bridge_clip' ORDER BY rowid DESC LIMIT 1", is = "done" }]
+within = 90
+
+[[journey.step]]
+do = "Open Jobs"
+click = { name = "Jobs", role = "tabitem", nth = 1 }
+only_the_picture = "the panel opens"
+evidence = [{ check = "S7.225", expect = [{ asked = "higgsfield-plan-clip", times = 1 }] }]
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “The probe that never came back”"
+type = "The probe that never came back"
+until = [{ field = { name = "Search or go to…", role = "edit" }, is = "The probe that never came back" }, { shows = { name = "The probe that never came back", role = "text", nth = 1 } }, { hides = { name = "World", role = "text" } }]
+
+[[journey.step]]
+do = "Open it"
+click = { name = "The probe that never came back", role = "text", nth = 1 }
+until = [{ hides = { name = "Search or go to…", role = "edit" } }, { shows = { starts = "Edit", pt = "Edi", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open Edit"
+click = { starts = "Edit", pt = "Edi", role = "tabitem" }
+until = [{ shows = { name = "Review & render", role = "button" } }]
+
+[[journey.step]]
+do = "Select scene 4"
+click = { name = "Scene 4", role = "listitem" }
+until = [{ chosen = { name = "Scene 4", role = "listitem" } }]
+evidence = [{ check = "S7.225" }]
+
+[[journey.step]]
+do = "Leave the editor"
+click = { name = "Videos", nth = 1, role = "button" }
+until = [{ shows = { starts = "Render", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open Costs"
+click = { name = "Costs", nth = 1, role = "tabitem" }
+until = [{ chosen = { name = "Costs", nth = 1, role = "tabitem" } }]
+evidence = [{ check = "S7.225" }]

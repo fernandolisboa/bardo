@@ -1,0 +1,162 @@
+about = "Texts written on the ChatGPT plan, and what its limit does"
+seed = "showcase"
+every_look = false
+prepare = [
+    ["save-keys"],
+    ["machine", "sign-in", "chatgpt-plan", "240"],
+    ["set", "UPDATE user_profile SET openai_route = 'chatgpt-plan', text_provider = 'openai', research_provider = 'openai'"],
+]
+cassettes = [
+    "chatgpt-skylab-script:1",
+    "chatgpt-limit-then-key:2",
+    "chatgpt-models:9",
+]
+window = { width = 1260, height = 780 }
+
+[[journey]]
+id = "chatgpt-plan-script"
+about = "A script written on the plan"
+
+[[journey.step]]
+do = "Open Videos"
+click = { name = "Videos", nth = 1, role = "tabitem" }
+until = [{ chosen = { name = "Videos", nth = 1, role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open the video"
+click = { name = "The station that fell on Australia", role = "button" }
+until = [{ shows = { starts = "Generate script", pt = "Gerar roteiro", role = "button" } }]
+
+[[journey.step]]
+do = "Ask for the script"
+click = { starts = "Generate script", pt = "Gerar roteiro", role = "button" }
+until = [{ query = "SELECT count(*) FROM job WHERE kind = 'script_generation' AND state = 'done'", is = "1" }]
+
+[[journey.step]]
+do = "Open Jobs"
+click = { name = "Jobs", role = "tabitem", nth = 1 }
+only_the_picture = "the panel opens"
+evidence = [{ check = "S7.409" }]
+
+[[journey.step]]
+do = "Open Costs"
+click = { name = "Costs", role = "tabitem", nth = 1 }
+until = [{ chosen = { name = "Costs", role = "tabitem", nth = 1 } }]
+evidence = [
+    { check = "S7.409", expect = [{ query = "SELECT provider||' '||amount_micros FROM cost_record ORDER BY rowid DESC LIMIT 1", is = "chatgpt-plan 0" }] },
+    { check = "S7.355", expect = [{ query = "SELECT provider||' '||amount_micros FROM cost_record ORDER BY rowid DESC LIMIT 1", is = "chatgpt-plan 0" }] },
+]
+
+[[journey]]
+id = "chatgpt-plan-limit"
+about = "The plan's limit stops a job; the key runs it"
+
+[[journey.step]]
+do = "Open Videos"
+click = { name = "Videos", nth = 1, role = "tabitem" }
+until = [{ chosen = { name = "Videos", nth = 1, role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open the video"
+click = { name = "The station that fell on Australia", role = "button" }
+until = [{ shows = { starts = "Script", pt = "Roteiro", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Look at another stage first"
+click = { starts = "Dossier", pt = "Dossiê", role = "tabitem" }
+until = [{ chosen = { starts = "Dossier", pt = "Dossiê", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open its script"
+click = { starts = "Script", pt = "Roteiro", role = "tabitem" }
+until = [{ shows = { starts = "Regenerate", pt = "Gerar", role = "button" } }]
+
+[[journey.step]]
+do = "Ask for it again"
+click = { starts = "Regenerate", pt = "Gerar", role = "button" }
+until = [{ query = "SELECT count(*) FROM job WHERE kind = 'script_generation' AND state = 'failed'", is = "1" }]
+
+[[journey.step]]
+do = "Open Jobs"
+click = { name = "Jobs", role = "tabitem", nth = 1 }
+only_the_picture = "the panel opens"
+evidence = [{ check = "S7.316", expect = [{ shows = { name = "See ChatGPT usage", role = "button" } }, { shows = { starts = "Use the API key for this job", role = "button", pt = "Usar" } }] }]
+
+[[journey.step]]
+do = "Open its details"
+click = { name = "Details", nth = 3, role = "button" }
+only_the_picture = "its details open"
+evidence = [{ check = "S7.316" }]
+
+[[journey.step]]
+do = "Ask for ChatGPT's usage"
+click = { name = "See ChatGPT usage", role = "button" }
+only_the_picture = "the browser opens"
+evidence = [{ check = "S7.316" }]
+
+[[journey.step]]
+do = "Say what the browser opened"
+harness = ["machine", "opened", "{exports}/usage.txt"]
+until = [{ file = "{exports}/usage.txt", holds = "openai.com" }]
+evidence = [{ check = "S7.316", files = ["{exports}/usage.txt"] }]
+
+[[journey.step]]
+do = "Close the browser"
+harness = ["machine", "close-browser"]
+
+[[journey.step]]
+do = "Use the key for this job"
+click = { starts = "Use the API key for this job", role = "button", pt = "Usar" }
+until = [{ query = "SELECT count(*) FROM job WHERE kind = 'script_generation' AND state = 'done'", is = "2" }]
+evidence = [{ check = "S7.316" }]
+
+[[journey]]
+id = "chatgpt-plan-to-key"
+about = "With the switch on the job goes to the key by itself"
+
+[[journey.step]]
+do = "Open Settings"
+click = { name = "Settings", nth = 1, role = "tabitem" }
+until = [{ chosen = { name = "Settings", nth = 1, role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open Who does the work"
+click = { name = "Who does the work", role = "listitem" }
+until = [{ chosen = { name = "Who does the work", role = "listitem" } }]
+
+[[journey.step]]
+do = "Let the key take over"
+click = { name = "When the plan's limit is reached, use the API key", role = "checkbox", nth = 2 }
+until = [{ chosen = { name = "When the plan's limit is reached, use the API key", role = "checkbox", nth = 2 } }, { query = "SELECT openai_switch_to_key FROM user_profile", is = "1" }]
+evidence = [{ check = "S7.317" }]
+
+[[journey.step]]
+do = "Open Videos"
+click = { name = "Videos", nth = 1, role = "tabitem" }
+until = [{ chosen = { name = "Videos", nth = 1, role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open the video"
+click = { name = "The station that fell on Australia", role = "button" }
+until = [{ shows = { starts = "Script", pt = "Roteiro", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Look at another stage first"
+click = { starts = "Dossier", pt = "Dossiê", role = "tabitem" }
+until = [{ chosen = { starts = "Dossier", pt = "Dossiê", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open its script"
+click = { starts = "Script", pt = "Roteiro", role = "tabitem" }
+until = [{ shows = { starts = "Regenerate", pt = "Gerar", role = "button" } }]
+
+[[journey.step]]
+do = "Ask for it again"
+click = { starts = "Regenerate", pt = "Gerar", role = "button" }
+until = [{ query = "SELECT count(*) FROM job WHERE kind = 'script_generation' AND state = 'done'", is = "3" }]
+
+[[journey.step]]
+do = "Open Jobs"
+click = { name = "Jobs", role = "tabitem", nth = 1 }
+only_the_picture = "the panel opens"
+evidence = [{ check = "S7.317", expect = [{ query = "SELECT provider FROM cost_record ORDER BY rowid DESC LIMIT 1", is = "openai" }] }]

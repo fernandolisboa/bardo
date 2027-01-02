@@ -75,6 +75,21 @@ body = { "/method" = "tools/call", "/params/name" = "balance" }
 answer = "crates/ai/tests/fixtures/higgsfield-plan/balance-plus.http"
 
 [[cassette]]
+id = "higgsfield-plan-balance-low"
+call = "Higgsfield plan credits left, fewer than a clip needs"
+auth = "plan"
+origin = "written"
+capture = false
+why_not_captured = "a plan: a runner signs in to nobody's plan"
+
+[[cassette.step]]
+method = "POST"
+host = "mcp.higgsfield.ai"
+path = "/mcp"
+body = { "/method" = "tools/call", "/params/name" = "balance" }
+answer = "e2e/qa/cassettes/answers/plans/higgsfield-balance-low.http"
+
+[[cassette]]
 id = "higgsfield-plan-estimate"
 call = "Higgsfield plan price of a clip, in credits"
 auth = "plan"

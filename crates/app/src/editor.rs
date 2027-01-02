@@ -2276,6 +2276,7 @@ pub(crate) fn timeline_plan(
                 depth,
                 slowed,
                 offset: item.source.from(),
+                last_frame: item.source.last_frame(),
                 finish: timeline.clip_finish(index),
             };
             let faces = view.faces.as_ref().filter(|_| item.shows_piece());
@@ -2311,6 +2312,7 @@ pub(crate) fn timeline_plan(
             depth: None,
             slowed: None,
             offset: Duration::ZERO,
+            last_frame: None,
             finish: Finish::None,
         });
     }

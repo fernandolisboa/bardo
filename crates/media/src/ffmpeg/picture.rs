@@ -13,16 +13,26 @@ use super::{Ffmpeg, MediaError, partial_path, path_arg, process, remove_partial}
 /// the file is small enough.
 const QUALITIES: [u8; 4] = [2, 4, 7, 12];
 
+/// Puts a picture over white: a JPEG has no transparency, and what a
+/// cutout hides under it is often black.
+const OVER_WHITE: &str = "format=rgba,split[picture][white];\
+                          [white]drawbox=color=white:t=fill:replace=1[white];\
+                          [white][picture]overlay=format=auto";
+
 impl Ffmpeg {
     /// Writes `source` as a JPEG at `destination`, same width and height,
-    /// within `max_bytes`.
+    /// within `max_bytes`, over white where it is transparent.
     pub fn fit_picture(
         &self,
         source: &Path,
         destination: &Path,
         max_bytes: u64,
     ) -> Result<(), MediaError> {
-        self.jpeg(source, None, destination, max_bytes)
+        let a_photo = source
+            .extension()
+            .is_some_and(|extension| extension.eq_ignore_ascii_case("jpg"));
+        let filter = (!a_photo).then_some(OVER_WHITE);
+        self.jpeg_filtered(source, None, filter, destination, max_bytes)
     }
 
     /// Writes the frame of the video at `source` shown at `at` as a JPEG

@@ -1,0 +1,96 @@
+about = "The backup Bardo makes by itself every week"
+seed = "showcase"
+window = { width = 1260, height = 780 }
+every_look = false
+prepare = [["save-keys"]]
+upkeep = ["youtube-numbers", "youtube-video-numbers"]
+
+[[journey]]
+id = "backup-automatic"
+about = "Makes one at a start, and keeps four"
+
+[[journey.step]]
+do = "Open Settings"
+click = { name = "Settings", nth = 1, role = "tabitem" }
+until = [{ chosen = { name = "Settings", nth = 1, role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open Backup"
+click = { name = "Backup", role = "listitem" }
+until = [{ chosen = { name = "Backup", role = "listitem" } }]
+evidence = [{ check = "S13.08", expect = [{ chosen = { name = "Back up the database every week", role = "checkbox" } }] }]
+
+[[journey.step]]
+do = "List the folder"
+harness = ["machine", "look-in", "{exports}/before.txt", "{local}/backups"]
+until = [{ file = "{exports}/before.txt", holds = "1 files" }]
+
+[[journey.step]]
+do = "Close Bardo"
+bardo = "close"
+
+[[journey.step]]
+do = "Make it an old one"
+harness = ["machine", "move", "{local}/backups/bardo-auto-*.zip", "{local}/backups/bardo-auto-20261001-090000.zip"]
+
+[[journey.step]]
+do = "Put one of 10-08 beside it"
+harness = ["machine", "copy", "{local}/backups/bardo-auto-20261001-090000.zip", "{local}/backups/bardo-auto-20261008-090000.zip"]
+
+[[journey.step]]
+do = "Put one of 10-15 beside it"
+harness = ["machine", "copy", "{local}/backups/bardo-auto-20261001-090000.zip", "{local}/backups/bardo-auto-20261015-090000.zip"]
+
+[[journey.step]]
+do = "Put one of 10-22 beside it"
+harness = ["machine", "copy", "{local}/backups/bardo-auto-20261001-090000.zip", "{local}/backups/bardo-auto-20261022-090000.zip"]
+
+[[journey.step]]
+do = "List the folder with four"
+harness = ["machine", "look-in", "{exports}/four.txt", "{local}/backups"]
+until = [{ file = "{exports}/four.txt", holds = "4 files" }]
+evidence = [{ check = "S13.08", files = ["{exports}/four.txt"] }]
+
+[[journey.step]]
+do = "Move the clock to another week"
+beside = ["clock", "2027-03-14T10:00"]
+
+[[journey.step]]
+do = "Open Bardo"
+bardo = "open"
+
+[[journey.step]]
+do = "Wait for the new one"
+until = [{ file = "{local}/backups/bardo-auto-20270314-*.zip" }]
+within = 30
+
+[[journey.step]]
+do = "Give the oldest a moment to go"
+harness = ["machine", "wait", "3"]
+
+[[journey.step]]
+do = "List the folder again"
+harness = ["machine", "look-in", "{exports}/after.txt", "{local}/backups"]
+until = [{ file = "{exports}/after.txt", holds = "4 files" }]
+evidence = [{ check = "S13.08", files = ["{exports}/after.txt"] }]
+
+[[journey.step]]
+do = "Open Settings"
+click = { name = "Settings", nth = 1, role = "tabitem" }
+until = [{ chosen = { name = "Settings", nth = 1, role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open Backup"
+click = { name = "Backup", role = "listitem" }
+until = [{ chosen = { name = "Backup", role = "listitem" } }]
+evidence = [{ check = "S13.08" }]
+
+[[journey.step]]
+do = "Open the folder"
+click = { name = "Open folder", role = "button" }
+only_the_picture = "the button was pressed"
+
+[[journey.step]]
+do = "Give Explorer a moment"
+harness = ["machine", "wait", "6"]
+evidence = [{ check = "S13.08", screen = true }]

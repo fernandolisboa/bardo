@@ -1,0 +1,252 @@
+about = "Motion on stills in the editor"
+seed = "showcase"
+window = { width = 1600, height = 960 }
+prepare = [["proxies"], ["wait-jobs"]]
+every_look = false
+
+[[journey]]
+id = "motion-inspector"
+about = "Gives a still a motion and a strength, takes it off, and undoes each"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “The probe that never c”"
+type = "The probe that never c"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "The probe that never c" },
+    { shows = { name = "The probe that never came back", role = "text" } },
+]
+
+[[journey.step]]
+do = "Open “The probe that never came back”"
+click = { name = "The probe that never came back", role = "text" }
+until = [
+    { hides = { name = "Search or go to…", role = "edit" } },
+    { shows = { starts = "Edit · ", pt = "Edição · ", role = "tabitem" } },
+]
+
+[[journey.step]]
+do = "Open the editor"
+click = { starts = "Edit · ", pt = "Edição · ", role = "tabitem" }
+until = [
+    { shows = { name = "Review & render", role = "button" } },
+    { hides = { starts = "Publish · ", pt = "Publicação · ", role = "tabitem" } },
+]
+
+[[journey.step]]
+do = "Select “Scene 2”"
+click = { name = "Scene 2", role = "listitem", at = [0.3, 0.5] }
+until = [{ chosen = { name = "Scene 2", role = "listitem" } }]
+
+[[journey.step]]
+do = "Pick “Pan ↑”"
+click = { name = "Pan ↑", above = { name = "Split (S)", role = "button" }, role = "radiobutton" }
+until = [
+    { query = "SELECT (SELECT coalesce(motion,'none')||' '||coalesce(motion_strength,'') FROM timeline_item WHERE project_id=(SELECT id FROM video_project WHERE title='The probe that never came back') AND track='video' AND scene=1) LIKE 'pan_up%'", is = "1" },
+]
+evidence = [{ check = "S8.47" }]
+
+[[journey.step]]
+do = "Pick “Strong”"
+click = { name = "Strong", above = { name = "Split (S)", role = "button" }, role = "radiobutton" }
+until = [
+    { query = "SELECT (SELECT coalesce(motion,'none')||' '||coalesce(motion_strength,'') FROM timeline_item WHERE project_id=(SELECT id FROM video_project WHERE title='The probe that never came back') AND track='video' AND scene=1) LIKE 'pan_up strong'", is = "1" },
+]
+evidence = [
+    { check = "S8.47", expect = [{ query = "SELECT (SELECT coalesce(motion,'none')||' '||coalesce(motion_strength,'') FROM timeline_item WHERE project_id=(SELECT id FROM video_project WHERE title='The probe that never came back') AND track='video' AND scene=1) LIKE 'pan_up strong'", is = "1" }] },
+]
+
+[[journey.step]]
+do = "Pick “None”"
+click = { name = "None", above = { name = "Split (S)", role = "button" }, role = "radiobutton" }
+until = [
+    { query = "SELECT (SELECT coalesce(motion,'none')||' '||coalesce(motion_strength,'') FROM timeline_item WHERE project_id=(SELECT id FROM video_project WHERE title='The probe that never came back') AND track='video' AND scene=1) LIKE 'none%'", is = "1" },
+]
+evidence = [{ check = "S8.47" }]
+
+[[journey.step]]
+do = "Undo it"
+press = "ctrl+z"
+until = [
+    { query = "SELECT (SELECT coalesce(motion,'none')||' '||coalesce(motion_strength,'') FROM timeline_item WHERE project_id=(SELECT id FROM video_project WHERE title='The probe that never came back') AND track='video' AND scene=1) LIKE 'pan_up strong'", is = "1" },
+]
+evidence = [{ check = "S8.47" }]
+
+[[journey.step]]
+do = "Undo the strength"
+press = "ctrl+z"
+until = [
+    { query = "SELECT (SELECT coalesce(motion,'none')||' '||coalesce(motion_strength,'') FROM timeline_item WHERE project_id=(SELECT id FROM video_project WHERE title='The probe that never came back') AND track='video' AND scene=1) LIKE 'pan_up medium'", is = "1" },
+]
+evidence = [{ check = "S8.47" }]
+
+[[journey.step]]
+do = "Select “Scene 2”"
+click = { name = "Scene 2", role = "listitem", at = [0.3, 0.5] }
+until = [{ chosen = { name = "Scene 2", role = "listitem" } }]
+
+[[journey.step]]
+do = "Pick “None” again"
+click = { name = "None", above = { name = "Split (S)", role = "button" }, role = "radiobutton" }
+until = [
+    { query = "SELECT (SELECT coalesce(motion,'none')||' '||coalesce(motion_strength,'') FROM timeline_item WHERE project_id=(SELECT id FROM video_project WHERE title='The probe that never came back') AND track='video' AND scene=1) LIKE 'none%'", is = "1" },
+]
+
+[[journey.step]]
+do = "Take the motion off every still"
+click = { name = "Use on every still", above = { name = "Split (S)", role = "button" }, role = "button" }
+until = [
+    { query = "SELECT count(motion) FROM timeline_item WHERE project_id=(SELECT id FROM video_project WHERE title='The probe that never came back') AND track='video'", is = "0" },
+]
+evidence = [
+    { check = "S8.47", expect = [{ query = "SELECT count(motion) FROM timeline_item WHERE project_id=(SELECT id FROM video_project WHERE title='The probe that never came back') AND track='video'", is = "0" }] },
+]
+
+[[journey.step]]
+do = "Vary every still"
+click = { name = "Vary every still", above = { name = "Split (S)", role = "button" }, role = "button" }
+until = [
+    { query = "SELECT group_concat(coalesce(motion,'-')) FROM timeline_item WHERE project_id=(SELECT id FROM video_project WHERE title='The probe that never came back') AND track='video' AND scene<4", is = "zoom_in,pan_right,zoom_out,pan_left" },
+]
+evidence = [
+    { check = "S8.44", expect = [{ query = "SELECT group_concat(coalesce(motion,'-')) FROM timeline_item WHERE project_id=(SELECT id FROM video_project WHERE title='The probe that never came back') AND track='video' AND scene<4", is = "zoom_in,pan_right,zoom_out,pan_left" }] },
+]
+
+[[journey]]
+id = "motion-plays"
+about = "Plays stills that move, steps inside one, and looks at what has no motion to set"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “The probe that never c”"
+type = "The probe that never c"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "The probe that never c" },
+    { shows = { name = "The probe that never came back", role = "text" } },
+]
+
+[[journey.step]]
+do = "Open “The probe that never came back”"
+click = { name = "The probe that never came back", role = "text" }
+until = [
+    { hides = { name = "Search or go to…", role = "edit" } },
+    { shows = { starts = "Edit · ", pt = "Edição · ", role = "tabitem" } },
+]
+
+[[journey.step]]
+do = "Open the editor"
+click = { starts = "Edit · ", pt = "Edição · ", role = "tabitem" }
+until = [
+    { shows = { name = "Review & render", role = "button" } },
+    { hides = { starts = "Publish · ", pt = "Publicação · ", role = "tabitem" } },
+]
+
+[[journey.step]]
+do = "Select “Scene 2”"
+click = { name = "Scene 2", role = "listitem", at = [0.06, 0.5] }
+until = [{ chosen = { name = "Scene 2", role = "listitem" } }]
+
+[[journey.step]]
+do = "Play the still"
+press = "space"
+until = [{ shows = { name = "Pause", role = "button" } }]
+
+[[journey.step]]
+do = "Let it play for 3.2 s"
+harness = ["wait", "3.2"]
+evidence = [{ check = "S8.46", video = true, since = 1 }]
+
+[[journey.step]]
+do = "Pause inside it"
+press = "space"
+until = [{ shows = { name = "Play", role = "button" } }]
+evidence = [{ check = "S8.46" }]
+
+[[journey.step]]
+do = "Step a frame on"
+only_the_picture = "the still moves a frame"
+press = "right"
+
+[[journey.step]]
+do = "Step a frame on"
+only_the_picture = "the still moves a frame"
+press = "right"
+evidence = [{ check = "S8.46", video = true, since = 2 }]
+
+[[journey.step]]
+do = "Step a frame back"
+only_the_picture = "the still moves a frame back"
+press = "left"
+evidence = [{ check = "S8.46" }]
+
+[[journey.step]]
+do = "Select “drone over antennas.mp4”"
+click = { name = "drone over antennas.mp4", role = "listitem", at = [0.06, 0.5] }
+until = [{ chosen = { name = "drone over antennas.mp4", role = "listitem" } }]
+evidence = [
+    { check = "S8.48" },
+    { check = "S8.17" },
+]
+
+[[journey.step]]
+do = "Cut in “Vertical (9:16)”"
+click = { name = "Vertical (9:16)", role = "radiobutton" }
+until = [
+    { query = "SELECT aspect FROM timeline WHERE project_id=(SELECT id FROM video_project WHERE title='The probe that never came back')", is = "9:16" },
+]
+evidence = [
+    { check = "S8.17", expect = [{ query = "SELECT aspect FROM timeline WHERE project_id=(SELECT id FROM video_project WHERE title='The probe that never came back')", is = "9:16" }] },
+]
+
+[[journey.step]]
+do = "Play the footage"
+press = "space"
+until = [{ shows = { name = "Pause", role = "button" } }]
+
+[[journey.step]]
+do = "Let it play for 1.5 s"
+harness = ["wait", "1.5"]
+evidence = [{ check = "S8.17", video = true, since = 1 }]
+
+[[journey.step]]
+do = "Cut in “Landscape (16:9)” while it plays"
+click = { name = "Landscape (16:9)", role = "radiobutton" }
+until = [
+    { query = "SELECT aspect FROM timeline WHERE project_id=(SELECT id FROM video_project WHERE title='The probe that never came back')", is = "16:9" },
+    { shows = { name = "Pause", role = "button" } },
+]
+evidence = [
+    { check = "S8.22", video = true, expect = [{ query = "SELECT aspect FROM timeline WHERE project_id=(SELECT id FROM video_project WHERE title='The probe that never came back')", is = "16:9" }, { shows = { name = "Pause", role = "button" } }] },
+]
+
+[[journey.step]]
+do = "Let it play for 1.2 s"
+harness = ["wait", "1.2"]
+
+[[journey.step]]
+do = "And in “Vertical (9:16)”"
+click = { name = "Vertical (9:16)", role = "radiobutton" }
+until = [
+    { query = "SELECT aspect FROM timeline WHERE project_id=(SELECT id FROM video_project WHERE title='The probe that never came back')", is = "9:16" },
+    { shows = { name = "Pause", role = "button" } },
+]
+evidence = [
+    { check = "S8.22", video = true, expect = [{ query = "SELECT aspect FROM timeline WHERE project_id=(SELECT id FROM video_project WHERE title='The probe that never came back')", is = "9:16" }, { shows = { name = "Pause", role = "button" } }] },
+]
+
+[[journey.step]]
+do = "Let it play for 1.2 s"
+harness = ["wait", "1.2"]
+
+[[journey.step]]
+do = "Pause it"
+press = "space"
+until = [{ shows = { name = "Play", role = "button" } }]

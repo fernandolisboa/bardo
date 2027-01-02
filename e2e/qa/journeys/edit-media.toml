@@ -1,0 +1,669 @@
+about = "The Media tab of the editor: large files, odd names, and what the dossier says of footage of your own"
+seed = "showcase"
+window = { width = 1600, height = 960 }
+prepare = [["stage", "opening"], ["stage", "films"], ["proxies"], ["wait-jobs"]]
+every_look = false
+
+[[journey]]
+id = "media-large"
+about = "Two films of 300 MB come in together while the editor goes on answering"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “The signal from a dead”"
+type = "The signal from a dead"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "The signal from a dead" },
+    { shows = { name = "The signal from a dead probe", role = "text" } },
+]
+
+[[journey.step]]
+do = "Open “The signal from a dead probe”"
+click = { name = "The signal from a dead probe", role = "text" }
+until = [
+    { hides = { name = "Search or go to…", role = "edit" } },
+    { shows = { starts = "Edit · ", pt = "Edição · ", role = "tabitem" } },
+]
+
+[[journey.step]]
+do = "Open the editor"
+click = { starts = "Edit · ", pt = "Edição · ", role = "tabitem" }
+until = [
+    { shows = { name = "Review & render", role = "button" } },
+    { hides = { starts = "Publish · ", pt = "Publicação · ", role = "tabitem" } },
+]
+
+[[journey.step]]
+do = "Wait for its light copies"
+within = 90
+until = [{ hides = { starts = "Light copies ", pt = "Cópias leves ", role = "button" } }]
+
+[[journey.step]]
+do = "Open Media"
+click = { name = "Media", role = "radiobutton" }
+until = [{ chosen = { name = "Media", role = "radiobutton" } }]
+
+[[journey.step]]
+do = "Import files"
+only_the_picture = "the button is pressed"
+click = { name = "Import files…", role = "button" }
+
+[[journey.step]]
+do = "Choose Big reel A.mp4, Big reel B.mp4"
+choose_file = "{projects}/Films/Big reel A.mp4\n{projects}/Films/Big reel B.mp4"
+within = 60
+until = [{ shows = { name = "Open the map", above = { name = "Split (S)", role = "button" }, role = "button", nth = 2 } }]
+evidence = [
+    { check = "S8.12", video = true, expect = [{ query = "SELECT count(*) FROM media_asset WHERE project_id=(SELECT id FROM video_project WHERE title='The signal from a dead probe') AND source='imported'", is = "2" }] },
+]
+
+[[journey.step]]
+do = "Let it play for 1 s"
+harness = ["wait", "1"]
+evidence = [
+    { check = "S8.12", expect = [{ query = "SELECT count(*) FROM media_asset WHERE project_id=(SELECT id FROM video_project WHERE title='The signal from a dead probe') AND source='imported'", is = "2" }] },
+]
+
+[[journey]]
+id = "media-odd"
+about = "A film whose name has a quote, brackets and a percent sign plays and renders"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “How long a signal last”"
+type = "How long a signal last"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "How long a signal last" },
+    { shows = { name = "How long a signal lasts", role = "text" } },
+]
+
+[[journey.step]]
+do = "Open “How long a signal lasts”"
+click = { name = "How long a signal lasts", role = "text" }
+until = [
+    { hides = { name = "Search or go to…", role = "edit" } },
+    { shows = { starts = "Edit · ", pt = "Edição · ", role = "tabitem" } },
+]
+
+[[journey.step]]
+do = "Open the editor"
+click = { starts = "Edit · ", pt = "Edição · ", role = "tabitem" }
+until = [
+    { shows = { name = "Review & render", role = "button" } },
+    { hides = { starts = "Publish · ", pt = "Publicação · ", role = "tabitem" } },
+]
+
+[[journey.step]]
+do = "Wait for its light copies"
+within = 90
+until = [{ hides = { starts = "Light copies ", pt = "Cópias leves ", role = "button" } }]
+
+[[journey.step]]
+do = "Open Media"
+click = { name = "Media", role = "radiobutton" }
+until = [{ chosen = { name = "Media", role = "radiobutton" } }]
+
+[[journey.step]]
+do = "Import files"
+only_the_picture = "the button is pressed"
+click = { name = "Import files…", role = "button" }
+
+[[journey.step]]
+do = "Choose it's [test], 100%.mp4"
+choose_file = "{projects}/Films/it's [test], 100%.mp4"
+within = 60
+until = [{ shows = { name = "Open the map", above = { name = "Split (S)", role = "button" }, role = "button" } }]
+
+[[journey.step]]
+do = "Put it's [test], 100%.mp4 on the cut"
+click = { name = "+ Video", above = { name = "Split (S)", role = "button" }, role = "button" }
+within = 20
+until = [{ shows = { name = "it's [test], 100%.mp4", role = "listitem" } }]
+
+[[journey.step]]
+do = "Let it play for 1 s"
+harness = ["wait", "1"]
+evidence = [
+    { check = "S8.49", expect = [{ query = "SELECT count(*) FROM media_asset WHERE project_id=(SELECT id FROM video_project WHERE title='How long a signal lasts') AND source='imported'", is = "1" }] },
+]
+
+[[journey.step]]
+do = "Play it"
+press = "space"
+until = [{ shows = { name = "Pause", role = "button" } }]
+
+[[journey.step]]
+do = "Let it play for 2 s"
+harness = ["wait", "2"]
+evidence = [{ check = "S8.49", video = true, since = 1 }]
+
+[[journey.step]]
+do = "Pause it"
+press = "space"
+until = [{ shows = { name = "Play", role = "button" } }]
+
+[[journey.step]]
+do = "Review it"
+click = { name = "Review & render", role = "button" }
+within = 60
+until = [
+    { shows = { name = "Check again", role = "button" } },
+    { hides = { name = "Review & render", role = "button" } },
+]
+
+[[journey.step]]
+do = "Untick TikTok"
+click = { name = "TikTok · spacearchives", role = "checkbox" }
+until = [{ shows = { name = "Render (3)", role = "button" } }]
+
+[[journey.step]]
+do = "Untick Instagram Reels"
+click = { name = "Instagram Reels · spacearchives", role = "checkbox" }
+until = [{ shows = { name = "Render (2)", role = "button" } }]
+
+[[journey.step]]
+do = "Untick X"
+click = { name = "X · space_archives", role = "checkbox" }
+until = [{ shows = { name = "Render (1)", role = "button" } }]
+
+[[journey.step]]
+do = "Press Render"
+click = { name = "Render (1)", role = "button" }
+until = [{ shows = { name = "Render now", role = "button" } }]
+
+[[journey.step]]
+do = "Render now"
+click = { name = "Render now", role = "button" }
+until = [
+    { shows = { name = "Cancel", role = "button" } },
+    { hides = { name = "Check again", role = "button" } },
+]
+
+[[journey.step]]
+do = "Wait for the files"
+within = 240
+until = [{ shows = { name = "Check again", role = "button" } }]
+
+[[journey.step]]
+do = "Measure the file"
+harness = ["measure", "{projects}/**/How long a signal lasts*/render-youtube.mp4", "{work}/odd", "0-4"]
+evidence = [{ check = "S8.49", files = ["{work}/odd/*.png", "{work}/odd/*.txt"] }]
+
+[[journey]]
+id = "media-declare"
+about = "A photo is declared only with its address, its credit and the box ticked"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “A year of silence”"
+type = "A year of silence"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "A year of silence" },
+    { shows = { name = "A year of silence", role = "text" } },
+]
+
+[[journey.step]]
+do = "Open “A year of silence”"
+click = { name = "A year of silence", role = "text" }
+until = [
+    { hides = { name = "Search or go to…", role = "edit" } },
+    { shows = { starts = "Edit · ", pt = "Edição · ", role = "tabitem" } },
+]
+
+[[journey.step]]
+do = "Open its dossier"
+click = { starts = "Dossier · ", pt = "Dossiê · ", role = "tabitem" }
+until = [
+    { chosen = { starts = "Dossier · ", pt = "Dossiê · ", role = "tabitem" } },
+    { shows = { name = "Start the dossier", role = "button" } },
+]
+
+[[journey.step]]
+do = "Start it"
+click = { name = "Start the dossier", role = "button" }
+until = [{ shows = { name = "Media", role = "button" } }]
+
+[[journey.step]]
+do = "Open its media"
+click = { name = "Media", role = "button" }
+until = [{ shows = { name = "Add a declared import", role = "button" } }]
+
+[[journey.step]]
+do = "Declare a file"
+only_the_picture = "the file window opens"
+click = { name = "Add a declared import", role = "button" }
+
+[[journey.step]]
+do = "Let it play for 2 s"
+harness = ["wait", "2"]
+evidence = [{ check = "S12.505", screen = true }]
+
+[[journey.step]]
+do = "Choose the photo"
+choose_file = "{projects}/Films/The dish at Arecibo.jpg"
+within = 30
+until = [{ shows = { name = "Credit line", role = "edit" } }]
+evidence = [{ check = "S12.505" }]
+
+[[journey.step]]
+do = "Pick Press kit"
+click = { name = "Press kit", role = "button" }
+until = [{ chosen = { name = "Press kit", role = "button" } }]
+
+[[journey.step]]
+do = "Declare it with nothing filled"
+only_the_picture = "the form says why not"
+click = { name = "Declare", role = "button" }
+
+[[journey.step]]
+do = "Let it play for 1 s"
+harness = ["wait", "1"]
+evidence = [
+    { check = "S12.505", expect = [{ shows = { name = "Declare", role = "button" } }, { query = "SELECT count(*) FROM declared_import WHERE project_id=(SELECT id FROM video_project WHERE title='A year of silence')", is = "0" }] },
+]
+
+[[journey.step]]
+do = "Tick the box"
+click = { name = "I declare I may use this file on this basis.", role = "checkbox" }
+until = [{ chosen = { name = "I declare I may use this file on this basis.", role = "checkbox" } }]
+
+[[journey.step]]
+do = "Declare it with no address"
+only_the_picture = "the form says why not"
+click = { name = "Declare", role = "button" }
+
+[[journey.step]]
+do = "Let it play for 1 s"
+harness = ["wait", "1"]
+evidence = [
+    { check = "S12.505", expect = [{ shows = { name = "Declare", role = "button" } }, { query = "SELECT count(*) FROM declared_import WHERE project_id=(SELECT id FROM video_project WHERE title='A year of silence')", is = "0" }] },
+]
+
+[[journey.step]]
+do = "Write an address that is not one"
+fill = { field = { name = "Address", role = "edit" }, text = "the press page" }
+until = [{ field = { name = "Address", role = "edit" }, is = "the press page" }]
+
+[[journey.step]]
+do = "Write the credit"
+fill = { field = { name = "Credit line", role = "edit" }, text = "Courtesy of the observatory" }
+until = [{ field = { name = "Credit line", role = "edit" }, is = "Courtesy of the observatory" }]
+
+[[journey.step]]
+do = "Declare it"
+only_the_picture = "the form says why not"
+click = { name = "Declare", role = "button" }
+
+[[journey.step]]
+do = "Let it play for 1 s"
+harness = ["wait", "1"]
+evidence = [
+    { check = "S12.505", expect = [{ shows = { name = "Declare", role = "button" } }, { query = "SELECT count(*) FROM declared_import WHERE project_id=(SELECT id FROM video_project WHERE title='A year of silence')", is = "0" }] },
+]
+
+[[journey.step]]
+do = "Write its address"
+fill = { field = { name = "Address", role = "edit" }, text = "https://example.com/press" }
+until = [{ field = { name = "Address", role = "edit" }, is = "https://example.com/press" }]
+
+[[journey.step]]
+do = "Empty the credit"
+fill = { field = { name = "Credit line", role = "edit" }, text = "" }
+until = [{ field = { name = "Credit line", role = "edit" }, is = "" }]
+
+[[journey.step]]
+do = "Declare it with no credit"
+only_the_picture = "the form says why not"
+click = { name = "Declare", role = "button" }
+
+[[journey.step]]
+do = "Let it play for 1 s"
+harness = ["wait", "1"]
+evidence = [
+    { check = "S12.505", expect = [{ shows = { name = "Declare", role = "button" } }, { query = "SELECT count(*) FROM declared_import WHERE project_id=(SELECT id FROM video_project WHERE title='A year of silence')", is = "0" }] },
+]
+
+[[journey.step]]
+do = "Write the credit again"
+fill = { field = { name = "Credit line", role = "edit" }, text = "Courtesy of the observatory" }
+until = [{ field = { name = "Credit line", role = "edit" }, is = "Courtesy of the observatory" }]
+
+[[journey.step]]
+do = "Write the notice"
+fill = { field = { name = "Notice (optional)", role = "edit" }, text = "Not endorsed by the observatory." }
+until = [{ field = { name = "Notice (optional)", role = "edit" }, is = "Not endorsed by the observatory." }]
+
+[[journey.step]]
+do = "Declare the photo"
+click = { name = "Declare", role = "button" }
+within = 30
+until = [
+    { hides = { name = "Declare", role = "button" } },
+    { shows = { name = "Change the basis", role = "button" } },
+]
+evidence = [
+    { check = "S12.505", expect = [{ query = "SELECT count(*) FROM declared_import WHERE project_id=(SELECT id FROM video_project WHERE title='A year of silence')", is = "1" }] },
+]
+
+[[journey]]
+id = "media-own"
+about = "Footage of your own on the cut keeps its basis, and says it must leave the cut first"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “How long a signal last”"
+type = "How long a signal last"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "How long a signal last" },
+    { shows = { name = "How long a signal lasts", role = "text" } },
+]
+
+[[journey.step]]
+do = "Open “How long a signal lasts”"
+click = { name = "How long a signal lasts", role = "text" }
+until = [
+    { hides = { name = "Search or go to…", role = "edit" } },
+    { shows = { starts = "Edit · ", pt = "Edição · ", role = "tabitem" } },
+]
+
+[[journey.step]]
+do = "Open its dossier"
+click = { starts = "Dossier · ", pt = "Dossiê · ", role = "tabitem" }
+until = [
+    { chosen = { starts = "Dossier · ", pt = "Dossiê · ", role = "tabitem" } },
+    { shows = { name = "Start the dossier", role = "button" } },
+]
+
+[[journey.step]]
+do = "Start it"
+click = { name = "Start the dossier", role = "button" }
+until = [{ shows = { name = "Media", role = "button" } }]
+
+[[journey.step]]
+do = "Open its media"
+click = { name = "Media", role = "button" }
+until = [{ shows = { name = "Add a declared import", role = "button" } }]
+
+[[journey.step]]
+do = "Open the footage of the editor"
+click = { name = "Footage imported in the editor", role = "button" }
+until = [{ shows = { name = "Declare another basis", role = "button" } }]
+evidence = [{ check = "S12.507" }]
+
+[[journey.step]]
+do = "Declare another basis"
+click = { name = "Declare another basis", role = "button" }
+until = [{ shows = { name = "Declare", role = "button" } }]
+
+[[journey.step]]
+do = "Pick Press kit"
+click = { name = "Press kit", role = "button" }
+until = [{ chosen = { name = "Press kit", role = "button" } }]
+
+[[journey.step]]
+do = "Write its address"
+fill = { field = { name = "Address", role = "edit" }, text = "https://example.com/press" }
+until = [{ field = { name = "Address", role = "edit" }, is = "https://example.com/press" }]
+
+[[journey.step]]
+do = "Write the credit"
+fill = { field = { name = "Credit line", role = "edit" }, text = "Courtesy of the studio" }
+until = [{ field = { name = "Credit line", role = "edit" }, is = "Courtesy of the studio" }]
+
+[[journey.step]]
+do = "Tick the box"
+click = { name = "I declare I may use this file on this basis.", role = "checkbox" }
+until = [{ chosen = { name = "I declare I may use this file on this basis.", role = "checkbox" } }]
+
+[[journey.step]]
+do = "Declare it"
+click = { name = "Declare", role = "button" }
+within = 20
+until = [
+    { hides = { name = "Declare", role = "button" } },
+    { query = "SELECT count(*) FROM declared_import WHERE project_id=(SELECT id FROM video_project WHERE title='How long a signal lasts')", is = "1" },
+]
+
+[[journey.step]]
+do = "Open the declared imports"
+click = { name = "Declared imports", role = "button" }
+until = [{ shows = { name = "Change the basis", role = "button" } }]
+evidence = [
+    { check = "S12.507", expect = [{ query = "SELECT count(*) FROM declared_import WHERE project_id=(SELECT id FROM video_project WHERE title='How long a signal lasts')", is = "1" }, { query = "SELECT count(*) FROM timeline_item WHERE project_id=(SELECT id FROM video_project WHERE title='How long a signal lasts') AND track='video' AND scene IS NULL", is = "1" }] },
+]
+
+[[journey.step]]
+do = "Point at Remove"
+hover = { name = "Remove", role = "button" }
+until = [{ shows = { role = "tooltip" } }]
+evidence = [{ check = "S12.507", expect = [{ off = { name = "Remove", role = "button" } }] }]
+
+[[journey]]
+id = "media-interlaced"
+about = "An interlaced film and one of wide pixels, rendered with no finish and with Neutral"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “How long a signal last”"
+type = "How long a signal last"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "How long a signal last" },
+    { shows = { name = "How long a signal lasts", role = "text" } },
+]
+
+[[journey.step]]
+do = "Open “How long a signal lasts”"
+click = { name = "How long a signal lasts", role = "text" }
+until = [
+    { hides = { name = "Search or go to…", role = "edit" } },
+    { shows = { starts = "Edit · ", pt = "Edição · ", role = "tabitem" } },
+]
+
+[[journey.step]]
+do = "Open the editor"
+click = { starts = "Edit · ", pt = "Edição · ", role = "tabitem" }
+until = [
+    { shows = { name = "Review & render", role = "button" } },
+    { hides = { starts = "Publish · ", pt = "Publicação · ", role = "tabitem" } },
+]
+
+[[journey.step]]
+do = "Wait for its light copies"
+within = 90
+until = [{ hides = { starts = "Light copies ", pt = "Cópias leves ", role = "button" } }]
+
+[[journey.step]]
+do = "Open Media"
+click = { name = "Media", role = "radiobutton" }
+until = [{ chosen = { name = "Media", role = "radiobutton" } }]
+
+[[journey.step]]
+do = "Import files"
+only_the_picture = "the button is pressed"
+click = { name = "Import files…", role = "button" }
+
+[[journey.step]]
+do = "Choose Old tape 1080i.mpg"
+choose_file = "{projects}/Films/Old tape 1080i.mpg"
+within = 60
+until = [
+    { query = "SELECT count(*) FROM media_asset WHERE project_id=(SELECT id FROM video_project WHERE title='How long a signal lasts') AND source='imported'", is = "2" },
+]
+
+[[journey.step]]
+do = "Let it play for 1 s"
+harness = ["wait", "1"]
+
+[[journey.step]]
+do = "Put Old tape 1080i.mpg on the cut"
+click = { name = "+ Video", above = { name = "Split (S)", role = "button" }, role = "button", nth = 2 }
+within = 20
+until = [{ shows = { name = "Old tape 1080i.mpg", role = "listitem" } }]
+
+[[journey.step]]
+do = "Import files"
+only_the_picture = "the button is pressed"
+click = { name = "Import files…", role = "button" }
+
+[[journey.step]]
+do = "Choose Camcorder 1440.mpg"
+choose_file = "{projects}/Films/Camcorder 1440.mpg"
+within = 60
+until = [
+    { query = "SELECT count(*) FROM media_asset WHERE project_id=(SELECT id FROM video_project WHERE title='How long a signal lasts') AND source='imported'", is = "3" },
+]
+
+[[journey.step]]
+do = "Let it play for 1 s"
+harness = ["wait", "1"]
+
+[[journey.step]]
+do = "Put Camcorder 1440.mpg on the cut"
+click = { name = "+ Video", above = { name = "Split (S)", role = "button" }, role = "button", nth = 3 }
+within = 20
+until = [{ shows = { name = "Camcorder 1440.mpg", role = "listitem" } }]
+
+[[journey.step]]
+do = "Let it play for 1 s"
+harness = ["wait", "1"]
+evidence = [{ check = "S12.598" }]
+
+[[journey.step]]
+do = "Review it"
+click = { name = "Review & render", role = "button" }
+within = 60
+until = [
+    { shows = { name = "Check again", role = "button" } },
+    { hides = { name = "Review & render", role = "button" } },
+]
+
+[[journey.step]]
+do = "Untick TikTok"
+click = { name = "TikTok · spacearchives", role = "checkbox" }
+until = [{ shows = { name = "Render (3)", role = "button" } }]
+
+[[journey.step]]
+do = "Untick Instagram Reels"
+click = { name = "Instagram Reels · spacearchives", role = "checkbox" }
+until = [{ shows = { name = "Render (2)", role = "button" } }]
+
+[[journey.step]]
+do = "Untick X"
+click = { name = "X · space_archives", role = "checkbox" }
+until = [{ shows = { name = "Render (1)", role = "button" } }]
+
+[[journey.step]]
+do = "Press Render"
+click = { name = "Render (1)", role = "button" }
+until = [{ shows = { name = "Render now", role = "button" } }]
+
+[[journey.step]]
+do = "Render now"
+click = { name = "Render now", role = "button" }
+until = [
+    { shows = { name = "Cancel", role = "button" } },
+    { hides = { name = "Check again", role = "button" } },
+]
+
+[[journey.step]]
+do = "Wait for the files"
+within = 240
+until = [{ shows = { name = "Check again", role = "button" } }]
+
+[[journey.step]]
+do = "Measure the file"
+harness = ["measure", "{projects}/**/How long a signal lasts*/render-youtube.mp4", "{work}/wide", "2-3"]
+evidence = [{ check = "S12.598", files = ["{work}/wide/*picture.png", "{work}/wide/*.txt"] }]
+
+[[journey.step]]
+do = "Measure the file"
+harness = ["measure", "{projects}/**/How long a signal lasts*/render-youtube.mp4", "{work}/none", "7-8"]
+evidence = [{ check = "S12.598", files = ["{work}/none/*detail.png", "{work}/none/*.txt"] }]
+
+[[journey.step]]
+do = "Open the edit"
+click = { name = "Open the edit", role = "button" }
+within = 30
+until = [{ shows = { name = "Review & render", role = "button" } }]
+
+[[journey.step]]
+do = "Pick Neutral"
+click = { name = "Neutral", role = "radiobutton" }
+until = [
+    { query = "SELECT finish FROM timeline WHERE project_id=(SELECT id FROM video_project WHERE title='How long a signal lasts')", is = "neutral" },
+]
+evidence = [
+    { check = "S12.598", expect = [{ query = "SELECT finish FROM timeline WHERE project_id=(SELECT id FROM video_project WHERE title='How long a signal lasts')", is = "neutral" }] },
+]
+
+[[journey.step]]
+do = "Review it again"
+click = { name = "Review & render", role = "button" }
+within = 60
+until = [
+    { shows = { name = "Check again", role = "button" } },
+    { hides = { name = "Review & render", role = "button" } },
+]
+
+[[journey.step]]
+do = "Untick TikTok"
+click = { name = "TikTok · spacearchives", role = "checkbox" }
+until = [{ shows = { name = "Render (3)", role = "button" } }]
+
+[[journey.step]]
+do = "Untick Instagram Reels"
+click = { name = "Instagram Reels · spacearchives", role = "checkbox" }
+until = [{ shows = { name = "Render (2)", role = "button" } }]
+
+[[journey.step]]
+do = "Untick X"
+click = { name = "X · space_archives", role = "checkbox" }
+until = [{ shows = { name = "Render (1)", role = "button" } }]
+
+[[journey.step]]
+do = "Press Render"
+click = { name = "Render (1)", role = "button" }
+until = [{ shows = { name = "Render now", role = "button" } }]
+
+[[journey.step]]
+do = "Render now"
+click = { name = "Render now", role = "button" }
+until = [
+    { shows = { name = "Cancel", role = "button" } },
+    { hides = { name = "Check again", role = "button" } },
+]
+
+[[journey.step]]
+do = "Wait for the files"
+within = 240
+until = [{ shows = { name = "Check again", role = "button" } }]
+
+[[journey.step]]
+do = "Measure the file"
+harness = ["measure", "{projects}/**/How long a signal lasts*/render-youtube.mp4", "{work}/wide2", "2-3"]
+evidence = [{ check = "S12.598", files = ["{work}/wide2/*picture.png", "{work}/wide2/*.txt"] }]
+
+[[journey.step]]
+do = "Measure the file"
+harness = ["measure", "{projects}/**/How long a signal lasts*/render-youtube.mp4", "{work}/neutral", "7-8"]
+evidence = [{ check = "S12.598", files = ["{work}/neutral/*detail.png", "{work}/neutral/*.txt"] }]

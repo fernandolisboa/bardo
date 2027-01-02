@@ -18,6 +18,7 @@ mod library;
 mod log;
 mod matching;
 mod player;
+mod private;
 pub mod testing;
 
 pub use capture::{
@@ -26,9 +27,10 @@ pub use capture::{
 pub use cassette::{Cassette, Cassettes, Expected, Media, Origin, PlayedBy, Step};
 pub use clock::{clock_ahead, move_clock};
 pub use library::{Library, pack};
-pub use log::{Entry, LOG, Outcome, Report, report};
+pub use log::{Entry, LOG, Outcome, Report, entries, report};
 pub use matching::{Request, fits};
 pub use player::{Answer, NoAnswer, Player, active};
+pub use private::NEVER_SENT;
 
 /// Names the folder a QA build answers from. Without it, a QA build
 /// refuses every request.

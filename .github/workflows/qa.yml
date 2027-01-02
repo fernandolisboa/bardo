@@ -112,9 +112,11 @@ jobs:
           $PSNativeCommandUseErrorActionPreference = $true
           # Its Bardo answers from the recordings, too.
           cargo build -p bardo-e2e --release --locked --features bardo-app/qa-replay
+          # The programs of a plan, which journeys put in place.
+          cargo build -p bardo-ai --bin claude-standin --release --locked
           New-Item -ItemType Directory -Force out | Out-Null
           Copy-Item qa-build/* out/
-          Copy-Item target/release/bardo-e2e.exe out/
+          Copy-Item target/release/bardo-e2e.exe, target/release/claude-standin.exe out/
           dotnet publish crates/e2e/qa-runner -c Release -o out/runner -p:RestoreLockedMode=true
       - name: Plan
         id: plan

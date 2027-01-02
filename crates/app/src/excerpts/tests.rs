@@ -722,7 +722,7 @@ fn a_tie_follows_its_sentence_into_a_version_adapted_in_smaller_pieces() {
             end: Duration::from_secs(2),
         },
         Placing::OverVoice,
-        SystemTime::UNIX_EPOCH,
+        std::time::SystemTime::UNIX_EPOCH,
     );
     excerpt.ties = vec![TiedSentence {
         text: "Dr. Voss kept one.".into(),

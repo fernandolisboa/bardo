@@ -280,7 +280,7 @@ answer = "e2e/qa/cassettes/answers/byteplus-take-test-done.json"
 
 [[cassette.step]]
 method = "GET"
-host = "ark-content-generation-ap-southeast-1.tos-ap-southeast-1.bytepluses.com"
+host = "ark-content-generation-{region}.bytepluses.com"
 path = "/dreamina-seedance-2-5/test.mp4"
 answer = "crates/ai/tests/fixtures/byteplus/download-take.http"
 media = { file = "e2e/qa/cassettes/media/take-5s-480p.mp4" }
@@ -337,7 +337,7 @@ answer = "e2e/qa/cassettes/answers/byteplus-take-draft-done.json"
 
 [[cassette.step]]
 method = "GET"
-host = "ark-content-generation-ap-southeast-1.tos-ap-southeast-1.bytepluses.com"
+host = "ark-content-generation-{region}.bytepluses.com"
 path = "/dreamina-seedance-2-5/draft.mp4"
 answer = "crates/ai/tests/fixtures/byteplus/download-take.http"
 media = { file = "e2e/qa/cassettes/media/take-5s-480p.mp4" }
@@ -370,7 +370,7 @@ answer = "e2e/qa/cassettes/answers/byteplus-take-final-done.json"
 
 [[cassette.step]]
 method = "GET"
-host = "ark-content-generation-ap-southeast-1.tos-ap-southeast-1.bytepluses.com"
+host = "ark-content-generation-{region}.bytepluses.com"
 path = "/dreamina-seedance-2-5/final.mp4"
 answer = "crates/ai/tests/fixtures/byteplus/download-take.http"
 media = { file = "e2e/qa/cassettes/media/take-5s-1080p.mp4" }
@@ -471,7 +471,7 @@ answer = "e2e/qa/cassettes/answers/byteplus-take-lost-done.json"
 
 [[cassette.step]]
 method = "GET"
-host = "ark-content-generation-ap-southeast-1.tos-ap-southeast-1.bytepluses.com"
+host = "ark-content-generation-{region}.bytepluses.com"
 path = "/dreamina-seedance-2-5/lost.mp4"
 answer = "crates/ai/tests/fixtures/byteplus/download-take.http"
 media = { file = "e2e/qa/cassettes/media/take-5s-480p.mp4" }
@@ -604,7 +604,7 @@ answer = "e2e/qa/cassettes/answers/byteplus-clip-kept-done.json"
 
 [[cassette.step]]
 method = "GET"
-host = "ark-content-generation-ap-southeast-1.tos-ap-southeast-1.bytepluses.com"
+host = "ark-content-generation-{region}.bytepluses.com"
 path = "/dreamina-seedance-2-6-flash/{file}"
 answer = "crates/ai/tests/fixtures/byteplus-clips/download-clip.http"
 media = { file = "e2e/qa/cassettes/media/clip-4s-hevc10.mp4" }
@@ -716,7 +716,7 @@ answer = "e2e/qa/cassettes/answers/byteplus-take-kept-done.json"
 
 [[cassette.step]]
 method = "GET"
-host = "ark-content-generation-ap-southeast-1.tos-ap-southeast-1.bytepluses.com"
+host = "ark-content-generation-{region}.bytepluses.com"
 path = "/dreamina-seedance-2-5/going.mp4"
 answer = "crates/ai/tests/fixtures/byteplus/download-take.http"
 media = { file = "e2e/qa/cassettes/media/take-5s-480p.mp4" }

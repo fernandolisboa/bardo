@@ -1236,6 +1236,7 @@ pub(crate) fn file_plan(
             depth: None,
             slowed: None,
             offset: std::time::Duration::ZERO,
+            last_frame: None,
             finish: bardo_domain::Finish::None,
         }],
         audio: vec![AudioTrack {

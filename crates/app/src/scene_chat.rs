@@ -37,7 +37,7 @@ use crate::costs::{BudgetConsent, CostBook, PaidCall, PlannedCall, SpendEstimate
 use crate::jobs::{JobContext, JobHandler, Kept, Work};
 use crate::production::StepMakes;
 use crate::scene_guides::GuidePrice;
-use crate::scenes::{clock, id, images_call, parse, to_json, unexpected};
+use crate::scenes::{Outgoing, clock, id, images_call, parse, to_json, unexpected};
 use crate::{Bardo, KeyState, SceneError, ScriptError, TemplateError, Text};
 
 /// What Claude answers with: a reply for the user, and a question or the
@@ -642,12 +642,21 @@ fn chat_image(
     project: VideoProjectId,
     file: &str,
 ) -> Result<TextImage, JobFailure> {
-    if let Some(bytes) = crate::scenes::small_copy(files, media, project, file) {
-        return Ok(TextImage {
-            bytes,
-            format: ImageFormat::Jpeg,
-            label: None,
-        });
+    match crate::scenes::small_copy(files, media, project, file) {
+        Outgoing::Copy(bytes) => {
+            return Ok(TextImage {
+                bytes,
+                format: ImageFormat::Jpeg,
+                label: None,
+            });
+        }
+        Outgoing::AsSaved => {}
+        Outgoing::Withheld => {
+            return Err(JobFailure::new(
+                JobFailureKind::Files,
+                "the scene's image may say where it was taken, and will not be rewritten",
+            ));
+        }
     }
     let format = crate::scenes::saved_format(file).ok_or_else(|| {
         JobFailure::new(

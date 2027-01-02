@@ -1,0 +1,43 @@
+about = "Networks at 150%"
+seed = "showcase"
+every_look = false
+window = { width = 1000, height = 640, scale = 150 }
+
+[[journey]]
+id = "keys-networks-150"
+about = "Reads Networks with Windows at 150%, by the keyboard too"
+
+[[journey.step]]
+do = "Open Settings"
+click = { name = "Settings", nth = 1, role = "tabitem" }
+until = [{ chosen = { name = "Settings", nth = 1, role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open Networks"
+click = { name = "Networks", role = "listitem" }
+until = [{ chosen = { name = "Networks", role = "listitem" } }]
+evidence = [{ check = "S12.765" }]
+
+[[journey.step]]
+do = "Click into YouTube's client ID"
+click = { name = "Client ID", role = "edit" }
+only_the_picture = "the caret is in its first field"
+evidence = [{ check = "S12.765" }]
+
+[[journey.step]]
+do = "Go on with Tab"
+press = "tab"
+only_the_picture = "the ring moves"
+evidence = [{ check = "S12.765" }]
+
+[[journey.step]]
+do = "Go on with Tab"
+press = "tab"
+only_the_picture = "the ring moves"
+evidence = [{ check = "S12.765" }]
+
+[[journey.step]]
+do = "Go on with Tab"
+press = "tab"
+only_the_picture = "the ring moves"
+evidence = [{ check = "S12.765" }]

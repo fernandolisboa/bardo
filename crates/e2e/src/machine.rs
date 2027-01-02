@@ -6,17 +6,15 @@
 
 use std::io::Read as _;
 use std::path::{Path, PathBuf};
-use std::time::{Duration, SystemTime};
+use std::process::{Command, Stdio};
 
 use anyhow::{Context as _, anyhow, bail, ensure};
-use bardo_domain::{
-    PlanIdentity, PlanSession, ProfileId, ProjectId, Provider, SecretText, TokenGrant, TokenSet,
-};
+use bardo_domain::{ProfileId, ProjectId, Provider};
 use bardo_storage::DataPaths;
 use rusqlite::Connection;
 use serde_json::{Value, json};
 
-use crate::look_at;
+use crate::{accounts, look_at};
 
 /// Where the data of older releases is: backups each made of its own
 /// showcase (`e2e/qa/profiles/README.md`).
@@ -24,9 +22,6 @@ const PROFILES: &str = "e2e/qa/profiles";
 
 /// What the stand-in of Claude Code answers from, behind a `claude.cmd`.
 const WRITES_PROSE: &str = "crates/ai/tests/fixtures/claude-plan/write-prose";
-
-/// What a ChatGPT plan's sign-in has to have granted to be used.
-const CHATGPT_SCOPES: [&str; 2] = ["resource.invoke", "chatgpt.tokens.use.direct"];
 
 pub fn in_a_run() -> anyhow::Result<()> {
     ensure!(
@@ -140,6 +135,25 @@ pub fn set(sql: &str) -> anyhow::Result<Value> {
     Ok(json!({ "changed": db.changes() }))
 }
 
+/// Another Bardo on the same data for `seconds`, as a second window is to
+/// the first, with no window of its own to cover it.
+fn second_bardo(seconds: u64) -> anyhow::Result<()> {
+    let mut other = Command::new(std::env::current_exe()?);
+    other
+        .args(["stay-open", &seconds.min(90).to_string()])
+        .stdin(Stdio::null())
+        .stdout(Stdio::null())
+        .stderr(Stdio::null());
+    #[cfg(windows)]
+    {
+        use std::os::windows::process::CommandExt;
+        const CREATE_NO_WINDOW: u32 = 0x0800_0000;
+        other.creation_flags(CREATE_NO_WINDOW);
+    }
+    other.spawn()?;
+    Ok(())
+}
+
 /// What may be done while Bardo is open, for it never opens its data.
 pub fn machine(what: &[String]) -> anyhow::Result<Value> {
     in_a_run()?;
@@ -147,10 +161,10 @@ pub fn machine(what: &[String]) -> anyhow::Result<Value> {
     match words[..] {
         ["forget-key", provider] => forget_key(provider, None)?,
         ["forget-key", provider, project] => forget_key(provider, Some(project))?,
+        ["forget-keys"] => forget_keys()?,
         ["edge-debugging", on @ ("on" | "off")] => edge_debugging(on == "on")?,
         ["recycle-bin", size] => recycle_bin(size)?,
         ["recycled", to, path] => write(to, &contents(&kept_in_the_bin(&recycled(path)?))?)?,
-        ["sign-in", plan, minutes] => sign_in(plan, minutes.parse()?)?,
         ["claude-launcher", folder] => claude_launcher(Path::new(folder))?,
         ["drive", "add", letter, megabytes] => add_drive(letter, megabytes.parse()?)?,
         ["drive", "fill", folder] => fill(Path::new(folder))?,
@@ -161,29 +175,82 @@ pub fn machine(what: &[String]) -> anyhow::Result<Value> {
             write(to, &look_at::rows(&database, sql)?)?;
         }
         ["look-in", to, path] => write(to, &contents(Path::new(path))?)?,
+        ["read-in", to, path, part] => {
+            let (_, bytes) = parts(Path::new(path))?
+                .into_iter()
+                .find(|(name, _)| name == part)
+                .with_context(|| format!("no {part} in {path}"))?;
+            write(to, &String::from_utf8_lossy(&bytes))?;
+        }
         ["list", to, path] => write(to, &listed(Path::new(path))?)?,
         ["search", to, text, ref places @ ..] if !places.is_empty() => {
             write(to, &searched(text, places)?)?;
         }
         ["move", from, to] => {
-            std::fs::rename(from, to).with_context(|| format!("moving {from} to {to}"))?
+            std::fs::rename(the_one(from)?, to).with_context(|| format!("moving {from} to {to}"))?
         }
         ["remove", path] => remove(Path::new(path))?,
         ["copy", from, to] => {
             std::fs::create_dir_all(Path::new(to).parent().context("no folder")?)?;
             std::fs::copy(from, to).with_context(|| format!("copying {from} to {to}"))?;
         }
+        ["sent", to, cassettes] => write(to, &crate::sent::sent(Path::new(cassettes))?)?,
+        ["addresses", to] => write(to, &crate::sent::named(Path::new("."))?)?,
+        ["never-send", cassettes, ref texts @ ..] => {
+            crate::sent::never_send(Path::new(cassettes), texts)?;
+        }
+        ["big-file", to, megabytes] => big_file(Path::new(to), megabytes.parse()?)?,
         ["write", to, text] => write(to, text)?,
+        ["stand-in", "at", to, ref scenarios @ ..] => {
+            accounts::stand_in_at(Path::new(to), scenarios)?;
+        }
+        ["stand-in", program, ref scenarios @ ..] => accounts::stand_in(program, scenarios)?,
+        ["uninstall", program] => accounts::uninstall(program)?,
+        ["wait", seconds] => {
+            let seconds = seconds.parse::<u64>()?.min(90);
+            std::thread::sleep(std::time::Duration::from_secs(seconds));
+        }
+        ["second-bardo", seconds] => second_bardo(seconds.parse()?)?,
+        ["programs", to] => write(to, &accounts::programs()?)?,
+        ["sign-in", plan, minutes] => accounts::sign_in(plan, minutes.parse()?)?,
+        ["browser-answers", "denied"] => accounts::browser_answers(None)?,
+        ["browser-answers", "allowed", account] => accounts::browser_answers(Some(account))?,
+        ["close-browser"] => accounts::close_browser()?,
+        ["set-up", program] => set_up(Path::new(program))?,
+        ["setup-choices", file] => setup_choices(file)?,
+        ["opened", to] => write(to, &(accounts::opened()?.join("\n") + "\n"))?,
+        ["running", to, ref names @ ..] => write(to, &accounts::running(names)?)?,
         ["bin-list", to] => write(to, &binned()?)?,
         ["bin-restore", name] => restore_from_bin(name)?,
-        ["big-file", to, megabytes] => {
-            let to = named(Path::new(to))?;
-            std::fs::create_dir_all(to.parent().context("no folder")?)?;
-            std::fs::File::create(to)?.set_len(megabytes.parse::<u64>()? << 20)?;
-        }
         _ => bail!("no such change: machine {}", words.join(" ")),
     }
     Ok(json!({ "done": words.join(" ") }))
+}
+
+/// Runs the installer of this build again over `program`, with Bardo
+/// closed, and puts the QA build back in the installed one's place, as the
+/// run's start does.
+fn set_up(program: &Path) -> anyhow::Result<()> {
+    let installer = std::env::var_os("BARDO_QA_SETUP").context("no installer: BARDO_QA_SETUP")?;
+    let bardo = program.join("bardo.exe");
+    let played = std::fs::read(&bardo)?;
+    let done = Command::new(installer)
+        .args(["/VERYSILENT", "/SUPPRESSMSGBOXES", "/NORESTART"])
+        .status();
+    // Whatever came of it, the runs after this one play the QA build.
+    std::fs::write(bardo, played)?;
+    let done = done?;
+    ensure!(done.success(), "the installer ended with {done}");
+    Ok(())
+}
+
+/// What the installer leaves for Bardo's first start after a settings file
+/// was picked on its page.
+fn setup_choices(file: &str) -> anyhow::Result<()> {
+    let to = bardo_storage::default_setup_choices_path()?;
+    std::fs::create_dir_all(to.parent().context("no folder")?)?;
+    let text = format!("background_agent = false\nsettings_file = '''{file}'''\n");
+    Ok(std::fs::write(to, text)?)
 }
 
 fn write(to: &str, text: &str) -> anyhow::Result<()> {
@@ -372,6 +439,57 @@ fn remove(path: &Path) -> anyhow::Result<()> {
     Ok(())
 }
 
+/// The one file `path` names, with a `*` in its last piece at most: what
+/// Bardo named after the time.
+fn the_one(path: &str) -> anyhow::Result<PathBuf> {
+    let path = Path::new(path);
+    let name = path.file_name().and_then(|name| name.to_str());
+    let Some((start, end)) = name.and_then(|name| name.split_once('*')) else {
+        return Ok(path.to_owned());
+    };
+    let mut found = Vec::new();
+    for entry in std::fs::read_dir(path.parent().context("no folder")?)? {
+        let entry = entry?;
+        let name = entry.file_name().to_string_lossy().into_owned();
+        if name.len() >= start.len() + end.len() && name.starts_with(start) && name.ends_with(end) {
+            found.push(entry.path());
+        }
+    }
+    ensure!(
+        found.len() == 1,
+        "{} files are {}",
+        found.len(),
+        path.display()
+    );
+    Ok(found.remove(0))
+}
+
+/// Takes everything of Bardo's out of the keychain: that of a user of
+/// Windows, or of a computer, Bardo was never on.
+fn forget_keys() -> anyhow::Result<()> {
+    if cfg!(windows) {
+        let list = Command::new("cmdkey").arg("/list").output()?;
+        for line in String::from_utf8_lossy(&list.stdout).lines() {
+            let Some(at) = line.find("Bardo/") else {
+                continue;
+            };
+            let done = Command::new("cmdkey")
+                .arg(format!("/delete:{}", line[at..].trim()))
+                .output()?;
+            ensure!(done.status.success(), "{}", line[at..].trim());
+        }
+        return Ok(());
+    }
+    let file = PathBuf::from(std::env::var_os("BARDO_QA_SECRETS").context("no keys' file")?);
+    for entry in std::fs::read_dir(file.parent().context("no folder")?)? {
+        let entry = entry?.path();
+        if entry.is_file() && entry.file_stem() == file.file_stem() {
+            std::fs::remove_file(entry)?;
+        }
+    }
+    Ok(())
+}
+
 /// Deletes a saved key as its owner would in the keychain, Bardo not told.
 fn forget_key(provider: &str, project: Option<&str>) -> anyhow::Result<()> {
     let database = bardo_storage::default_database_path()?;
@@ -398,6 +516,23 @@ fn forget_key(provider: &str, project: Option<&str>) -> anyhow::Result<()> {
 
 /// What fills a drive.
 const FILLER: &str = "filler.bin";
+
+/// A file of so many megabytes, no two blocks alike: a long recording, to
+/// whoever copies it.
+fn big_file(to: &Path, megabytes: u32) -> anyhow::Result<()> {
+    use std::io::Write as _;
+    let to = named(to)?;
+    std::fs::create_dir_all(to.parent().context("no folder")?)?;
+    let mut file = std::fs::File::create(to)?;
+    let mut block: Vec<u8> = (0..1024 * 1024_u32)
+        .map(|at| (at.wrapping_mul(2_654_435_761) >> 13) as u8)
+        .collect();
+    for at in 0..megabytes {
+        block[..4].copy_from_slice(&at.to_le_bytes());
+        file.write_all(&block)?;
+    }
+    Ok(())
+}
 
 /// Takes up all the room a drive has left but a few hundred kilobytes.
 fn fill(folder: &Path) -> anyhow::Result<()> {
@@ -496,46 +631,6 @@ fn recycle_bin(size: &str) -> anyhow::Result<()> {
         )?;
     }
     Ok(())
-}
-
-/// Signs in to a plan whose sign-in no recording can play, its access good
-/// for `minutes`.
-fn sign_in(plan: &str, minutes: u64) -> anyhow::Result<()> {
-    let provider = plan.parse::<Provider>()?;
-    let database = bardo_storage::default_database_path()?;
-    let owner = look_at::query(&database, "SELECT id FROM user_profile")?;
-    let owner = owner
-        .as_str()
-        .context("no profile")?
-        .parse::<uuid::Uuid>()?;
-    let owner = ProfileId::from(owner);
-    let tokens = TokenSet::granted(
-        &TokenGrant {
-            access_token: SecretText::new("qa-plan-access-0001"),
-            refresh_token: Some(SecretText::new("qa-plan-refresh-0001")),
-            expires_in: Duration::from_secs(minutes * 60),
-            scopes: Vec::new(),
-        },
-        SystemTime::now(),
-    );
-    let mut session = PlanSession::new("qa-plan-client", tokens).context("no session")?;
-    let secrets = bardo_storage::platform_connection_secrets()?;
-    if provider == Provider::ChatGptPlan {
-        let who = PlanIdentity {
-            subject: "user-qa-0001".into(),
-            name: "user@example.com".into(),
-        };
-        let scopes = CHATGPT_SCOPES.map(str::to_owned).to_vec();
-        session = session
-            .with_sign_in(who, scopes, None)
-            .context("no identity")?;
-        secrets
-            .set_plan_host_id(provider, "bardo-0a1b2c3d-0000-4000-8000-000000000538")
-            .map_err(|error| anyhow!("{error:?}"))?;
-    }
-    secrets
-        .set_plan_session(owner, provider, &session)
-        .map_err(|error| anyhow!("{error:?}"))
 }
 
 /// A Claude Code as npm installs it: a `claude.cmd` in `folder`, in front of
@@ -666,7 +761,7 @@ mod tests {
         let folder = Path::new(env!("CARGO_MANIFEST_DIR"))
             .join("../../")
             .join(PROFILES);
-        for release in ["v0.4.0", "v0.5.1", "v0.9.0"] {
+        for release in ["v0.4.0", "v0.5.1", "v0.6.0", "v0.7.0", "v0.8.0", "v0.9.0"] {
             let file = std::fs::File::open(folder.join(format!("{release}.zip"))).unwrap();
             let mut archive = zip::ZipArchive::new(file).unwrap();
             assert!(archive.by_name("bardo.db").is_ok(), "{release}");

@@ -1,0 +1,87 @@
+about = "The same sample is heard again for nothing, and a new speed is billed"
+seed = "showcase"
+every_look = false
+window = { width = 1260, height = 1000 }
+prepare = [["save-keys"]]
+cassettes = [
+    "elevenlabs-sample:1",
+    "elevenlabs-sample-fast:1",
+    "elevenlabs-voices:9",
+]
+
+[[journey]]
+id = "narrator-sample-again"
+about = "Hears a sample, hears it again, moves Speed and hears the other one"
+
+[[journey.step]]
+do = "Open Narrators"
+click = { name = "Narrators", role = "tabitem", nth = 1 }
+until = [{ shows = { name = "Archivist", role = "listitem" } }]
+
+[[journey.step]]
+do = "Open the voices"
+click = { name = "Choose a voice", role = "button" }
+until = [{ shows = { name = "Florence", role = "listitem" } }]
+within = 20
+
+[[journey.step]]
+do = "Choose Florence"
+click = { name = "Florence", role = "listitem" }
+until = [{ chosen = { name = "Florence", role = "listitem" } }]
+
+[[journey.step]]
+do = "Close the list"
+click = { name = "Hide voices", role = "button" }
+until = [{ shows = { name = "Choose a voice", role = "button" } }]
+
+[[journey.step]]
+do = "Hear it"
+click = { name = "Play sample", role = "button" }
+until = [{ shows = { name = "Stop", role = "button" } }]
+within = 20
+
+[[journey.step]]
+do = "Hear it: to its end"
+until = [{ shows = { name = "Play sample", role = "button" } }]
+within = 20
+
+[[journey.step]]
+do = "Hear the same again"
+click = { name = "Play sample", role = "button" }
+until = [{ shows = { name = "Stop", role = "button" } }]
+within = 20
+evidence = [{ check = "S7.03", video = true }]
+
+[[journey.step]]
+do = "Hear the same again: to its end"
+until = [{ shows = { name = "Play sample", role = "button" } }]
+within = 20
+evidence = [{ check = "S7.03", expect = [{ asked = "elevenlabs-sample", times = 1 }] }]
+
+[[journey.step]]
+do = "Set the speed to its most"
+click = { name = "Speed", role = "group", at = [0.995, 0.5] }
+only_the_picture = "the handle is at the end"
+evidence = [{ check = "S7.03" }]
+
+[[journey.step]]
+do = "Hear the faster one"
+click = { name = "Play sample", role = "button" }
+until = [{ shows = { name = "Stop", role = "button" } }]
+within = 20
+evidence = [{ check = "S7.03", video = true }]
+
+[[journey.step]]
+do = "Hear the faster one: to its end"
+until = [{ shows = { name = "Play sample", role = "button" } }]
+within = 20
+evidence = [{ check = "S7.03", expect = [{ asked = "elevenlabs-sample-fast", times = 1 }] }]
+
+[[journey.step]]
+do = "Open Costs"
+click = { name = "Costs", role = "tabitem", nth = 1 }
+until = [{ chosen = { name = "Costs", role = "tabitem", nth = 1 } }]
+evidence = [
+    { check = "S7.03" },
+    { check = "S13.16", expect = [{ query = "SELECT count(*) FROM cost_record WHERE basis = 'unpriced' AND model <> 'clip-fixture'", is = "0" }] },
+]

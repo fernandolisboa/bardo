@@ -1,0 +1,58 @@
+about = "Ask Bardo on the Google AI plan, which has no quick model"
+seed = "showcase"
+every_look = false
+window = { width = 1260, height = 1000 }
+prepare = [
+    ["save-keys"],
+    ["machine", "stand-in", "agy", "google-plan/signed-in", "e2e/qa/plans/google-script"],
+    ["set", "UPDATE user_profile SET google_route = 'google-plan', google_plan_terms_at = 1798761600000"],
+    ["set", "UPDATE user_profile SET text_provider = 'google'"],
+]
+
+[[journey]]
+id = "google-plan-ask"
+about = "Asks with the quick model on the plan, and no leave to use the key"
+
+[[journey.step]]
+do = "Open Settings"
+click = { name = "Settings", nth = 1, role = "tabitem" }
+until = [{ chosen = { name = "Settings", nth = 1, role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open Google AI plan's row"
+click = { name = "Set up: Google AI plan", role = "button" }
+until = [{ shows = { name = "Close: Google AI plan", role = "button" } }]
+
+[[journey.step]]
+do = "Check the plan"
+click = { name = "Check", pt = "Conferir", role = "button", within = { name = "Plans you sign in to" } }
+only_the_picture = "it says it is checked"
+
+[[journey.step]]
+do = "Give the check its time"
+harness = ["machine", "wait", "6"]
+
+[[journey.step]]
+do = "Open Ask Bardo"
+press = "ctrl+f1"
+until = [{ shows = { name = "Search or ask", role = "edit" } }]
+
+[[journey.step]]
+do = "Write the question"
+fill = { field = { name = "Search or ask", role = "edit" }, text = "How do I connect my YouTube channel?" }
+until = [{ field = { name = "Search or ask", role = "edit" }, is = "How do I connect my YouTube channel?" }]
+
+[[journey.step]]
+do = "Ask it"
+press = "ctrl+enter"
+only_the_picture = "it is asked"
+
+[[journey.step]]
+do = "Give it time"
+harness = ["machine", "wait", "8"]
+
+[[journey.step]]
+do = "Read what it says"
+hover = { name = "Try again", role = "button" }
+only_the_picture = "it rolls into view"
+evidence = [{ check = "S7.346" }]

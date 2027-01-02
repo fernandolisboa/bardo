@@ -27,9 +27,8 @@ You need this only for clips with Seedance straight from BytePlus ModelArk: scen
    - **Name**: any free name, such as `bardo-takes-` followed by a few letters of your own (lowercase letters, digits and hyphens);
    - **Region**: `ap-southeast-1`, the same as ModelArk;
    - **Versioning**: off;
-   - **Bucket policy**: **Private**.
-
-   Leave the rest as it is and select **Create**.
+   - **Bucket policy**: **Private**;
+   - the rest as it is, and select **Create**.
 6. Add a lifecycle rule, so that nothing stays in the bucket if Bardo cannot delete it (for example, while the computer is off for weeks). In the bucket, select **Basic configurations › Lifecycle**, then **Create rule**, and set:
    - **Rule name**: `bardo-takes`;
    - **Status**: **Enable**;

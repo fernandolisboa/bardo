@@ -293,10 +293,22 @@ sealed class Player(Run run, Stage stage, string evidenceTo, string harnessTo)
         var spot = Spot(node, target);
         // The window itself: its borders are outside what Bardo draws.
         if (node.Depth == 0) return spot;
+        // What just opened may still be finding its place.
+        for (var looks = 0; looks < 10; looks++)
+        {
+            Thread.Sleep(60);
+            var was = spot;
+            spot = Spot(One(target), target);
+            if (spot == was) break;
+        }
         var inside = new Rectangle(Point.Empty, Win.Client(window).Size);
-        // Bardo's own interface size makes its bars higher too.
-        var drawn = scale * Math.Max(100, int.Parse(run.Look.Interface)) / 100;
-        var (top, bottom) = ((int)(230 * drawn), inside.Height - (int)(120 * drawn));
+        var (top, bottom) = ((int)(230 * scale), inside.Height - (int)(120 * scale));
+        var middle = inside.Height / 2;
+        if (target.Above is { } edge)
+        {
+            bottom = One(edge).Y - (int)(12 * scale);
+            middle = bottom - (int)(60 * scale);
+        }
         bool Clear() => spot.Y >= top && spot.Y < bottom;
         // The title bar never rolls, and a menu closes when it is left. What
         // rolled out of sight under the bar stands across its edges.
@@ -316,6 +328,7 @@ sealed class Player(Run run, Stage stage, string evidenceTo, string harnessTo)
         // left.
         var column = Math.Clamp(spot.X, 4, inside.Width - 4);
         foreach (var at in under ? [new(column, pane!.Box.Top + pane.Box.Height / 2)]
+            : target.Above is not null ? [new(column, middle)]
             : new Point[] { new(column, inside.Height / 2), new(column, inside.Height * 4 / 5), new(inside.Width - (int)(10 * scale), inside.Height / 2) })
         {
             var over = OnScreen(at);
@@ -591,7 +604,7 @@ sealed class Player(Run run, Stage stage, string evidenceTo, string harnessTo)
             // What only passes by (a job at work) is enough to go on.
             if (step.Evidence.Count == 0) return note;
             // What is saved is known here before the screen hears of it.
-            if (step.Until.Any(one => one.Query is not null || one.Asked is not null || one.File is not null)) Thread.Sleep(1000);
+            if (step.Until.Any(one => one.Query is not null || one.Asked is not null || one.File is not null)) Thread.Sleep(2000);
             Still();
             Wait();
             return note;
@@ -671,7 +684,7 @@ sealed class Player(Run run, Stage stage, string evidenceTo, string harnessTo)
         else if (step.Drag is { } drag)
         {
             var from = At(drag.From);
-            Hand.Drag(from, drag.To is { } to ? At(to) : new(from.X + (int)(drag.By![0] * scale), from.Y + (int)(drag.By[1] * scale)));
+            Hand.Drag(from, drag.To is { } to ? At(to) : new(from.X + (int)(drag.By![0] * scale), from.Y + (int)(drag.By[1] * scale)), drag.Holding, drag.Rest ?? 0);
         }
         else if (step.Wheel is { } wheel) Hand.Wheel(At(wheel.Over), wheel.Notches);
         else if (step.Press is { } keys) Keys.Press(keys);
@@ -691,7 +704,7 @@ sealed class Player(Run run, Stage stage, string evidenceTo, string harnessTo)
         {
             // What is done to the computer around it never opens Bardo's data.
             // `set` changes a row beside it, as another program would.
-            if (process is not null && command[0] is not ("machine" or "set")) throw new Stop("bardo-e2e needs Bardo closed");
+            if (process is not null && command[0] is not ("machine" or "set" or "file" or "disk" or "measure" or "wait")) throw new Stop("bardo-e2e needs Bardo closed");
             stage.Harness(command);
         }
         else if (step.Beside is { } beside) stage.Harness(beside);
@@ -742,11 +755,19 @@ sealed class Player(Run run, Stage stage, string evidenceTo, string harnessTo)
         }
         var files = Window(open: true);
         Thread.Sleep(700);
+        if (path.Length == 0)
+        {
+            Keys.Press("escape");
+            Window(open: false);
+            return;
+        }
+        var several = path.Split('\n', StringSplitOptions.RemoveEmptyEntries);
+        var typed = several.Length == 1 ? path : string.Join(" ", several.Select(file => $"\"{file}\""));
         // The list of names it offers meanwhile may cost it a letter.
-        for (var tries = 0; tries < 3 && Win.Focused(files) != path; tries++)
+        for (var tries = 0; tries < 3 && Win.Focused(files) != typed; tries++)
         {
             Keys.Press("ctrl+a");
-            Hand.Type(path, apart: 10 + 20 * tries);
+            Hand.Type(typed, apart: 10 + 20 * tries);
             Thread.Sleep(200);
         }
         Keys.Press("enter");

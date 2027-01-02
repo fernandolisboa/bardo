@@ -7,3 +7,4 @@ What a journey gives Windows' file window (`choose_file`) and is not a recording
 | `custom-bank.yaml` | The description in the guide's *Custom banks*, word for word (a test compares them) |
 | `custom-bank-localhost.yaml` | The same with `localhost` among its hosts, which Bardo refuses |
 | `not-a-bank.txt` | A text that is no description |
+| `phone-photo.jpg` | A photo as a phone saves it, with the camera's notes and the place it was taken (made up: a tower in Paris) |

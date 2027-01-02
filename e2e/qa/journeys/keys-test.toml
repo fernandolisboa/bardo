@@ -1,0 +1,138 @@
+about = "Keys saved and tested in the row and at the end of the steps, right and wrong"
+seed = "empty"
+every_look = false
+cassettes = [
+    "claude-key-check:1",
+    "openai-key-check:1",
+    "openai-key-refused:1",
+]
+window = { width = 1260, height = 780 }
+
+[[journey]]
+id = "keys-from-steps"
+about = "Saves and tests a key where the steps end"
+
+[[journey.step]]
+do = "Open Settings"
+click = { name = "Settings", nth = 1, role = "tabitem" }
+until = [{ chosen = { name = "Settings", nth = 1, role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open Claude's row"
+click = { name = "Add key: Claude", role = "button" }
+until = [{ shows = { name = "Step by step", role = "button" } }]
+
+[[journey.step]]
+do = "Open its steps"
+click = { name = "Step by step", role = "button" }
+until = [{ shows = { name = "Back to Keys and plans", role = "button" } }]
+evidence = [{ check = "S3.04" }]
+
+[[journey.step]]
+do = "Go to the field"
+click = { name = "Claude", role = "edit" }
+only_the_picture = "the caret is in it"
+
+[[journey.step]]
+do = "Write a key"
+type = "sk-ant-api03-qa-claude-0000000000001234"
+only_the_picture = "the key is hidden by dots"
+
+[[journey.step]]
+do = "Save it"
+click = { name = "Save key", role = "button" }
+until = [{ shows = { name = "Test key", role = "button" } }]
+evidence = [{ check = "S3.04" }]
+
+[[journey.step]]
+do = "Test it"
+click = { name = "Test key", role = "button" }
+until = [{ asked = "claude-key-check", times = 1 }]
+evidence = [{ check = "S3.04" }]
+
+[[journey.step]]
+do = "Go back to the list"
+click = { name = "Back to Keys and plans", role = "button" }
+until = [{ hides = { name = "Back to Keys and plans", role = "button" } }]
+evidence = [{ check = "S3.04" }]
+
+[[journey]]
+id = "keys-right-and-wrong"
+about = "Tests a key that works and one that is refused, then removes it"
+
+[[journey.step]]
+do = "Open Settings"
+click = { name = "Settings", nth = 1, role = "tabitem" }
+until = [{ chosen = { name = "Settings", nth = 1, role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open OpenAI's row"
+click = { name = "Add key: OpenAI", role = "button" }
+until = [{ shows = { name = "Step by step", role = "button" } }]
+evidence = [
+    { check = "S12.886" },
+    { check = "S12.758" },
+]
+
+[[journey.step]]
+do = "Open its steps"
+click = { name = "Step by step", role = "button" }
+until = [{ shows = { name = "Back to Keys and plans", role = "button" } }]
+evidence = [{ check = "S12.886" }, { check = "S12.758" }]
+
+[[journey.step]]
+do = "Go back to the list"
+click = { name = "Back to Keys and plans", role = "button" }
+until = [{ hides = { name = "Back to Keys and plans", role = "button" } }]
+
+[[journey.step]]
+do = "Go to the empty field"
+click = { nth = 2, role = "edit" }
+only_the_picture = "the caret shows"
+
+[[journey.step]]
+do = "Write a key"
+type = "sk-proj-qa-openai-0000000000001234"
+only_the_picture = "the key is hidden by dots"
+
+[[journey.step]]
+do = "Save it"
+click = { name = "Save key", role = "button" }
+until = [{ shows = { name = "Test key", role = "button" } }]
+evidence = [{ check = "S12.758" }]
+
+[[journey.step]]
+do = "Test it"
+click = { name = "Test key", role = "button" }
+until = [{ asked = "openai-key-check", times = 1 }]
+evidence = [{ check = "S12.886" }]
+
+[[journey.step]]
+do = "Go to the field"
+click = { name = "sk-proj-…", role = "edit" }
+only_the_picture = "the caret is in it"
+
+[[journey.step]]
+do = "Write a key"
+type = "sk-proj-qa-openai-0000000000009999"
+only_the_picture = "the key is hidden by dots"
+
+[[journey.step]]
+do = "Replace the key"
+click = { name = "Replace key", role = "button" }
+only_the_picture = "the row says the key is saved"
+
+[[journey.step]]
+do = "Test the wrong one"
+click = { name = "Test key", role = "button" }
+until = [{ asked = "openai-key-refused", times = 1 }]
+evidence = [
+    { check = "S12.886", expect = [{ shows = { name = "Close: OpenAI", role = "button" } }] },
+    { check = "S12.758", expect = [{ shows = { name = "Close: OpenAI", role = "button" } }] },
+]
+
+[[journey.step]]
+do = "Remove it"
+click = { name = "Remove", role = "button" }
+only_the_picture = "Bardo asks or removes"
+evidence = [{ check = "S12.758" }]

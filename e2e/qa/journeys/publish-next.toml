@@ -217,7 +217,7 @@ evidence = [{ check = "Q962.03", look = true }]
 
 [[journey.step]]
 do = "Go back"
-click = { name = "Go back", role = "button" }
+click = { name = "Go back", pt = "Voltar", role = "button" }
 until = [{ hides = { name = "Export as they are", role = "button" } }]
 evidence = [
     { check = "Q962.03", expect = [{ query = "SELECT count(*) FROM job WHERE kind = 'export'", is = "2" }], look = true },

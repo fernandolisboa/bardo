@@ -226,6 +226,30 @@ fn words_on_another_tab_are_said(cx: &mut TestAppContext) {
     assert_eq!(e.holds(field), Some(typed));
 }
 
+/// A declaration with nothing filled is refused in the form, where its
+/// button is, and the reason goes with the form.
+#[gpui_kit::test]
+fn a_refused_declaration_says_why_in_its_form(cx: &mut TestAppContext) {
+    let folder = tempfile::tempdir().unwrap();
+    let mut e = Open::new(folder.path(), false, cx);
+    e.records();
+    let file = folder.path().join("one.png");
+    image::RgbImage::new(64, 64).save(&file).unwrap();
+    let of = DossierText::NewImport(Said::of(&file.to_string_lossy()));
+    let media = e
+        .dossier()
+        .read_with(e.cx, |panel, _| panel.media().clone());
+    media.update_in(e.cx, |media, window, cx| {
+        media.choose_for_tests(file, window, cx);
+        media.press_for_tests(window, cx);
+    });
+    e.cx.run_until_parked();
+    let refused = |e: &Open| media.read_with(e.cx, |media, _| media.refused_for_tests());
+    assert!(refused(&e).is_some());
+    media.update_in(e.cx, |media, window, cx| media.discard(of, window, cx));
+    assert!(refused(&e).is_none());
+}
+
 /// A file being imported goes on when its video is left, and its form does
 /// not come back once it is in: pressed again, it would import it twice.
 #[gpui_kit::test]

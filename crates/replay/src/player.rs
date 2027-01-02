@@ -92,7 +92,12 @@ impl Player {
     /// for. Blocking.
     pub fn answer(&self, request: &Request<'_>) -> Result<Answer, NoAnswer> {
         let parts = Parts::of(request);
-        let (answer, wait) = self.find(&parts)?;
+        let holds = self
+            .folder
+            .as_deref()
+            .map(|folder| crate::private::held(folder, request.body))
+            .unwrap_or_default();
+        let (answer, wait) = self.find(&parts, holds)?;
         std::thread::sleep(wait);
         answer
     }
@@ -100,7 +105,11 @@ impl Player {
     /// Picks the step and writes it down, with the log held; the wait
     /// comes after, so a slow answer keeps no other request waiting.
     #[allow(clippy::type_complexity)]
-    fn find(&self, parts: &Parts) -> Result<(Result<Answer, NoAnswer>, Duration), NoAnswer> {
+    fn find(
+        &self,
+        parts: &Parts,
+        holds: Vec<String>,
+    ) -> Result<(Result<Answer, NoAnswer>, Duration), NoAnswer> {
         let unmatched =
             |why: String| NoAnswer::Unmatched(format!("qa-replay: {}: {why}", parts.address()));
         let unwritten = |error: std::io::Error| unmatched(format!("the log: {error}"));
@@ -111,6 +120,7 @@ impl Player {
         };
         let mut log = Held::open(folder).map_err(unwritten)?;
         let mut entry = Entry::of(parts);
+        entry.holds = holds;
         let found = match &self.cassettes {
             Ok(cassettes) => choose(cassettes, &log.entries, parts),
             Err(why) => Err(why.clone()),

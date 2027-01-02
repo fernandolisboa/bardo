@@ -446,6 +446,7 @@ impl DossierMediaPanel {
             return;
         };
         let draft = self.draft(cx);
+        self.said = None;
         match target {
             Target::Existing(asset) => {
                 let saved = self.bardo.read(cx).declare_basis(video, asset, &draft);
@@ -473,7 +474,6 @@ impl DossierMediaPanel {
                         return;
                     }
                 };
-                self.said = None;
                 let file = path.clone();
                 let task = cx.spawn_in(window, async move |this, cx| {
                     let copied = file.clone();
@@ -1149,6 +1149,21 @@ impl DossierMediaPanel {
             Some(Said::Done(text)) => format!("{text:?}"),
             Some(Said::Error(says) | Said::Refused(says)) => says.to_string(),
             None => String::new(),
+        }
+    }
+
+    /// Presses *Declare* with the form as it is.
+    #[cfg(test)]
+    pub(crate) fn press_for_tests(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        self.save(window, cx);
+    }
+
+    /// Why the open form was not taken.
+    #[cfg(test)]
+    pub(crate) fn refused_for_tests(&self) -> Option<SharedString> {
+        match &self.said {
+            Some(Said::Refused(says)) => Some(says.clone()),
+            _ => None,
         }
     }
 

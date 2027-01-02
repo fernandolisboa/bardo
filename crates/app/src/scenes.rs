@@ -61,6 +61,7 @@ use bardo_domain::{
     VideoFormat, VideoLook, VideoProject, VideoProjectId, scene_image_prompt, sentences,
 };
 use bardo_media::MediaEngine;
+use bardo_media::ffmpeg::MediaError;
 use serde::{Deserialize, Serialize};
 
 use crate::ad_scenes::{AdPlan, AdScenes};
@@ -1204,43 +1205,97 @@ pub(crate) const REFERENCE_BYTES: usize = 2 * 1024 * 1024;
 /// (base64 adds a third), with room for five references.
 const MAX_REFERENCE_BYTES: usize = 12 * 1024 * 1024;
 
+/// Whether a picture's file carries what a camera or a photo program wrote
+/// beside it (EXIF, IPTC, or a place in XMP), which may say where and with
+/// what it was taken. Such a file is rewritten before it goes to a provider.
+pub(crate) fn carries_metadata(image: &[u8]) -> bool {
+    const MARKS: [&[u8]; 9] = [
+        b"Exif\0\0",
+        b"eXIf",
+        b"EXIF",
+        b"GPSLatitude",
+        // EXIF and IPTC packed as text in a PNG, and XMP packed there.
+        b"Raw profile type",
+        b"XML:com.adobe.xmp\0\x01",
+        // IPTC in a JPEG, which has fields for a city and a country, and
+        // the same fields in XMP.
+        b"Photoshop 3.0\0",
+        b"photoshop:City",
+        b"Iptc4xmp",
+    ];
+    image
+        .windows(4)
+        .enumerate()
+        .any(|(at, _)| MARKS.iter().any(|mark| image[at..].starts_with(mark)))
+}
+
 /// The name of the small copy of the image `file` that goes as a
 /// reference, kept beside it in the project folder.
 pub(crate) fn reference_name(file: &str) -> String {
     format!("reference-{file}.jpg")
 }
 
-/// The image `file` as a JPEG within [`REFERENCE_BYTES`]: the copy made
-/// before, or a new one, kept for the next request. `None` when the image
-/// is small enough as it is, or will not be rewritten (then it goes as it
-/// was saved, if the request has room).
+/// How an image of the project may go to a provider.
+pub(crate) enum Outgoing {
+    /// As this JPEG.
+    Copy(Vec<u8>),
+    /// As it was saved.
+    AsSaved,
+    /// Not at all: it may say where it was taken, and could not be
+    /// rewritten without that.
+    Withheld,
+}
+
+/// How the image `file` goes: as a JPEG within [`REFERENCE_BYTES`] (the
+/// copy made before, or a new one, kept for the next request) when it is
+/// large or may say where it was taken, else as it was saved. A large one
+/// that will not be rewritten and says nothing goes as it was saved too, if
+/// the request has room.
 pub(crate) fn small_copy(
     files: &dyn ProjectFiles,
     media: &dyn MediaEngine,
     project: VideoProjectId,
     file: &str,
-) -> Option<Vec<u8>> {
+) -> Outgoing {
     let name = reference_name(file);
     if let Ok(bytes) = files.read(project, &name) {
-        return Some(bytes);
+        return Outgoing::Copy(bytes);
     }
-    if files.size(project, file).ok()? <= REFERENCE_BYTES as u64 {
-        return None;
+    // One that will not read fails again, with its reason, where it goes.
+    let Ok(image) = files.read(project, file) else {
+        return Outgoing::AsSaved;
+    };
+    let says_more = carries_metadata(&image);
+    if image.len() <= REFERENCE_BYTES && !says_more {
+        return Outgoing::AsSaved;
     }
+    match rewritten(media, file, &image) {
+        Ok(bytes) => {
+            let _ = files.write(project, &name, &bytes);
+            Outgoing::Copy(bytes)
+        }
+        Err(error) => {
+            tracing::warn!("could not make a small copy of a reference image: {error}");
+            if says_more {
+                Outgoing::Withheld
+            } else {
+                Outgoing::AsSaved
+            }
+        }
+    }
+}
+
+/// `image`, saved as `file`, as a JPEG within [`REFERENCE_BYTES`] with
+/// nothing a camera wrote.
+fn rewritten(media: &dyn MediaEngine, file: &str, image: &[u8]) -> Result<Vec<u8>, MediaError> {
     let folder = tempfile::Builder::new()
         .prefix("bardo-reference-")
-        .tempdir()
-        .ok()?;
+        .tempdir()?;
     let source = folder.path().join(file);
     let destination = folder.path().join("reference.jpg");
-    std::fs::write(&source, files.read(project, file).ok()?).ok()?;
-    if let Err(error) = media.fit_picture(&source, &destination, REFERENCE_BYTES as u64) {
-        tracing::warn!("could not make a small copy of a reference image: {error}");
-        return None;
-    }
-    let bytes = std::fs::read(&destination).ok()?;
-    let _ = files.write(project, &name, &bytes);
-    Some(bytes)
+    std::fs::write(&source, image)?;
+    media.fit_picture(&source, &destination, REFERENCE_BYTES as u64)?;
+    Ok(std::fs::read(&destination)?)
 }
 
 /// The reference images of one image request, in the order they are sent.
@@ -1284,10 +1339,14 @@ impl References {
         file: &str,
     ) -> Result<(), NotAdded> {
         let format = saved_format(file).ok_or(NotAdded::Unreadable)?;
-        let small = small_copy(files, media, project, file).map(|bytes| (bytes, ImageFormat::Jpeg));
-        let (bytes, format) = small
-            .or_else(|| Some((files.read(project, file).ok()?, format)))
-            .ok_or(NotAdded::Unreadable)?;
+        let (bytes, format) = match small_copy(files, media, project, file) {
+            Outgoing::Copy(bytes) => (bytes, ImageFormat::Jpeg),
+            Outgoing::AsSaved => {
+                let saved = files.read(project, file);
+                (saved.map_err(|_| NotAdded::Unreadable)?, format)
+            }
+            Outgoing::Withheld => return Err(NotAdded::Unreadable),
+        };
         self.room = self.room.checked_sub(bytes.len()).ok_or(NotAdded::NoRoom)?;
         self.images.push(ReferenceImage { bytes, format });
         Ok(())
@@ -1297,7 +1356,8 @@ impl References {
 /// Why an image is not among a request's references.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 enum NotAdded {
-    /// Not an image Bardo saved, or its file is gone or will not read.
+    /// Not an image Bardo saved, or its file is gone, will not read, or
+    /// says where it was taken and will not be rewritten.
     Unreadable,
     /// It would take the request past [`MAX_REFERENCE_BYTES`].
     NoRoom,
@@ -6853,6 +6913,34 @@ pub(crate) mod tests {
         // And the copy goes with its image.
         crate::proxies::remove_media(&files, project, "scene-a.png");
         assert!(!files.exists(project, "reference-scene-a.png.jpg"));
+    }
+
+    #[test]
+    fn a_small_photo_with_a_cameras_notes_goes_rewritten() {
+        let files = MemoryProjectFiles::default();
+        let project = VideoProjectId::new();
+        let mut photo = b"\x89PNG\r\n\x1a\n\x00\x00\x00\x0dIHDR".to_vec();
+        photo.extend(1200u32.to_be_bytes());
+        photo.extend(900u32.to_be_bytes());
+        photo.extend(b"\0\0\0\x1aeXIfII*\0");
+        files.write(project, "scene-a.png", &photo).unwrap();
+        let media = crate::editor::testing::FakeMedia::default();
+        let mut references = References::default();
+        assert!(references.add(&files, &media, project, "scene-a.png"));
+        assert_eq!(references.images[0].format, ImageFormat::Jpeg);
+        assert!(!carries_metadata(&references.images[0].bytes));
+
+        // One that will not be rewritten stays here. A file ffmpeg reads as
+        // no picture stands for it.
+        files
+            .write(
+                project,
+                "scene-b.png",
+                b"\x89PNG\r\n\x1a\n\0\0\0\x1aeXIfII*\0",
+            )
+            .unwrap();
+        assert!(!references.add(&files, &media, project, "scene-b.png"));
+        assert_eq!(references.images.len(), 1);
     }
 
     #[test]

@@ -1,0 +1,19 @@
+HTTP/2 200
+content-type: text/event-stream
+
+data: {"candidates":[{"content":{"parts":[{"text":"In July 1979, a space station the size of a house fell on Australia. N"}],"role":"model"},"index":0}],"usageMetadata":{"promptTokenCount":1840,"totalTokenCount":1840},"modelVersion":"gemini-4-neon","responseId":"fx-0538"}
+
+data: {"candidates":[{"content":{"parts":[{"text":"obody was flying it. Skylab had waited five years, empty, for a shuttl"}],"role":"model"},"index":0}],"usageMetadata":{"promptTokenCount":1840,"totalTokenCount":1840},"modelVersion":"gemini-4-neon","responseId":"fx-0538"}
+
+data: {"candidates":[{"content":{"parts":[{"text":"e that was late. The sun was restless, the air above us swelled, and e"}],"role":"model"},"index":0}],"usageMetadata":{"promptTokenCount":1840,"totalTokenCount":1840},"modelVersion":"gemini-4-neon","responseId":"fx-0538"}
+
+data: {"candidates":[{"content":{"parts":[{"text":"very orbit dragged the station a little lower. Controllers turned it o"}],"role":"model"},"index":0}],"usageMetadata":{"promptTokenCount":1840,"totalTokenCount":1840},"modelVersion":"gemini-4-neon","responseId":"fx-0538"}
+
+data: {"candidates":[{"content":{"parts":[{"text":"ne last time, to aim for the ocean. Most of it missed. In Esperance, p"}],"role":"model"},"index":0}],"usageMetadata":{"promptTokenCount":1840,"totalTokenCount":1840},"modelVersion":"gemini-4-neon","responseId":"fx-0538"}
+
+data: {"candidates":[{"content":{"parts":[{"text":"eople woke to sonic booms and found pieces of America in their paddock"}],"role":"model"},"index":0}],"usageMetadata":{"promptTokenCount":1840,"totalTokenCount":1840},"modelVersion":"gemini-4-neon","responseId":"fx-0538"}
+
+data: {"candidates":[{"content":{"parts":[{"text":"s. The town fined NASA four hundred dollars for littering. It was paid"}],"role":"model"},"index":0}],"usageMetadata":{"promptTokenCount":1840,"totalTokenCount":1840},"modelVersion":"gemini-4-neon","responseId":"fx-0538"}
+
+data: {"candidates":[{"content":{"parts":[{"text":" thirty years later, by a radio host."}],"role":"model"},"index":0,"finishReason":"STOP"}],"usageMetadata":{"promptTokenCount":1840,"candidatesTokenCount":160,"totalTokenCount":2100,"thoughtsTokenCount":100},"modelVersion":"gemini-4-neon","responseId":"fx-0538"}
+

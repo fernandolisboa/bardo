@@ -148,18 +148,18 @@ until = [{ shows = { name = "Revert", role = "button" } }]
 [[journey.step]]
 do = "Ask for them again"
 click = { starts = "Write this one again · about ", pt = "Escrever este de novo · cerca de ", role = "button" }
-until = [{ shows = { name = "Go back", role = "button" } }]
+until = [{ shows = { name = "Go back", pt = "Voltar", role = "button" } }]
 evidence = [{ check = "Q874.03", expect = [{ asked = "claude-post-texts-one", times = 1 }] }]
 
 [[journey.step]]
 do = "Go back"
-click = { name = "Go back", role = "button" }
-until = [{ hides = { name = "Go back", role = "button" } }]
+click = { name = "Go back", pt = "Voltar", role = "button" }
+until = [{ hides = { name = "Go back", pt = "Voltar", role = "button" } }]
 
 [[journey.step]]
 do = "Ask once more"
 click = { starts = "Write this one again · about ", pt = "Escrever este de novo · cerca de ", role = "button" }
-until = [{ shows = { name = "Go back", role = "button" } }]
+until = [{ shows = { name = "Go back", pt = "Voltar", role = "button" } }]
 
 [[journey.step]]
 do = "Write them anyway"
@@ -167,7 +167,7 @@ click = { starts = "Write this one again · about ", pt = "Escrever este de novo
 within = 20
 until = [
     { asked = "claude-post-texts-one", times = 2 },
-    { hides = { name = "Go back", role = "button" } },
+    { hides = { name = "Go back", pt = "Voltar", role = "button" } },
 ]
 evidence = [{ check = "Q874.03" }]
 

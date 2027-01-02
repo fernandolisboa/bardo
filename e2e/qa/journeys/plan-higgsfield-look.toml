@@ -1,0 +1,55 @@
+about = "The Higgsfield plan's row: signed in, out and expired"
+seed = "showcase"
+prepare = [["machine", "sign-in", "higgsfield-plan", "240"]]
+cassettes = ["higgsfield-plan-session:9", "higgsfield-plan-balance:9"]
+window = { width = 1260, height = 860 }
+
+[[journey]]
+id = "higgsfield-row"
+about = "Opens the row signed in, checks the credits and signs out"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “Settings”"
+type = "Settings"
+until = [{ field = { name = "Search or go to…", role = "edit" }, is = "Settings" }, { shows = { name = "Settings", role = "text", pt = "Configurações" } }]
+not_in = ["pt-BR"]
+
+[[journey.step]]
+do = "Write “Configurações”"
+type = "Configurações"
+until = [{ field = { name = "Search or go to…", role = "edit" }, is = "Configurações" }, { shows = { name = "Settings", role = "text", pt = "Configurações" } }]
+only_in = ["pt-BR"]
+
+[[journey.step]]
+do = "Go to Settings"
+press = "enter"
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Open Keys and plans"
+click = { name = "Keys and plans", role = "listitem" }
+until = [{ hides = { name = "Keys and plans", role = "listitem" } }]
+only_in = ["narrow"]
+
+[[journey.step]]
+do = "Open Higgsfield plan's row"
+click = { name = "Details: Higgsfield plan", role = "button" }
+until = [{ shows = { name = "Close: Higgsfield plan", role = "button" } }]
+evidence = [{ check = "S3.42", look = true }]
+
+[[journey.step]]
+do = "Check the credits"
+click = { name = "Check credits", role = "button", within = { name = "Plans you sign in to" } }
+only_the_picture = "it says the credits left"
+evidence = [{ check = "S3.42", look = true }]
+
+[[journey.step]]
+do = "Sign out"
+click = { name = "Sign out", role = "button", within = { name = "Plans you sign in to" } }
+until = [{ shows = { name = "Sign in", role = "button", within = { name = "Plans you sign in to" } } }]
+evidence = [{ check = "S3.42", look = true }]

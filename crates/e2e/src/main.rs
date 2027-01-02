@@ -22,10 +22,11 @@ use bardo_domain::{
     AgentTask, AgentTaskError, ChannelDraft, ContentLanguage, Country, JobId, Network,
     NetworkAccountDraft, Provider,
 };
-use bardo_e2e::{JOB_PATIENCE, capture_seed, seed, wait_for};
+use bardo_e2e::{JOB_PATIENCE, capture_seed, files, measure, seed, wait_for};
 use bardo_storage::{DataPaths, Database};
 use serde_json::{Value, json};
 
+mod accounts;
 mod beside;
 #[cfg(feature = "qa-capture")]
 mod capture;
@@ -42,6 +43,7 @@ mod motion_guide;
 mod plants;
 mod review;
 mod seed_texts;
+mod sent;
 mod sheets;
 mod shots;
 mod stage;
@@ -54,7 +56,7 @@ mod states;
 const USAGE: &str = "usage: bardo-e2e <state | save-keys [app | but <provider>...] | save-app-credentials | seed-channel \
                      | export-settings <file> <password> | import-settings <file> <password> \
                      | diagnostics <zip> | agent <on|off|start> | backup <zip> [media] \
-                     | restore <zip> | window-lock | seed-showcase | seed-texts | seed-recording | seed-world | block-world \
+                     | restore <zip> | window-lock | seed-showcase | seed-texts | seed-recording | seed-world | block-world | stage <name> \
                      | seed-capture | capture-scenes <title> | expire-staged | large-picture <file> \
                      | recording-away <title> [back] | long-recording <from> <file> \
                      | check-shots <folder> | sheets <folder> <out> | proxies | edit-cut | cut-state \
@@ -155,6 +157,29 @@ fn main() -> anyhow::Result<()> {
         );
         return Ok(());
     }
+    // What happens to files beside Bardo, open or not.
+    let beside = match (command.as_str(), &args[1..]) {
+        ("file", words) => Some(files::file(words)?),
+        ("disk", words) => Some(files::disk(words)?),
+        ("wait", [seconds]) => {
+            let seconds: f32 = seconds.parse().context("wait takes seconds")?;
+            anyhow::ensure!(
+                (0.0..=120.0).contains(&seconds),
+                "wait takes 0 to 120 seconds"
+            );
+            std::thread::sleep(std::time::Duration::from_secs_f32(seconds));
+            Some(serde_json::json!({ "waited": seconds }))
+        }
+        ("measure", [pattern, folder]) => Some(measure::measure(pattern, Path::new(folder), None)?),
+        ("measure", [pattern, folder, stretch]) => {
+            Some(measure::measure(pattern, Path::new(folder), Some(stretch))?)
+        }
+        _ => None,
+    };
+    if let Some(out) = beside {
+        println!("{}", serde_json::to_string_pretty(&out)?);
+        return Ok(());
+    }
     // Writes the database of a closed Bardo: no Bardo opens.
     if let ("put", names) = (command.as_str(), &args[1..])
         && !names.is_empty()
@@ -203,6 +228,10 @@ fn main() -> anyhow::Result<()> {
     let mut bardo = start()?;
     let out = match (command.as_str(), &args[1..]) {
         ("state", []) => state(&bardo)?,
+        ("stay-open", [seconds]) => {
+            std::thread::sleep(Duration::from_secs(seconds.parse()?));
+            json!({ "open_for": seconds })
+        }
         ("save-keys", []) => save_keys(&mut bardo, true, &[])?,
         ("save-keys", [only]) if only == "app" => save_keys(&mut bardo, false, &[])?,
         ("save-keys", [but, left_out @ ..]) if but == "but" && !left_out.is_empty() => {
@@ -242,6 +271,7 @@ fn main() -> anyhow::Result<()> {
             machine::in_a_run()?;
             seed_texts::block_world(&bardo)?
         }
+        ("stage", [name]) => seed::stage::stage(&mut bardo, &DataPaths::local_default()?, name)?,
         ("seed-capture", []) => capture_seed::seed_capture(&bardo, &DataPaths::local_default()?)?,
         ("capture-scenes", [title]) => {
             capture_seed::capture_scenes(&bardo, &DataPaths::local_default()?, title)?

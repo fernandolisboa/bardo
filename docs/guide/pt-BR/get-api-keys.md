@@ -27,9 +27,8 @@ Você só precisa disto para clipes com o Seedance direto do BytePlus ModelArk: 
    - **Name**: qualquer nome livre, como `bardo-takes-` seguido de algumas letras suas (letras minúsculas, dígitos e hífens);
    - **Region**: `ap-southeast-1`, a mesma do ModelArk;
    - **Versioning**: desligado;
-   - **Bucket policy**: **Private**.
-
-   Deixe o resto como está e escolha **Create**.
+   - **Bucket policy**: **Private**;
+   - o resto como está, e escolha **Create**.
 6. Adicione uma regra de ciclo de vida, para que nada fique no bucket se o Bardo não conseguir apagar (por exemplo, com o computador desligado por semanas). No bucket, escolha **Basic configurations › Lifecycle**, depois **Create rule**, e defina:
    - **Rule name**: `bardo-takes`;
    - **Status**: **Enable**;

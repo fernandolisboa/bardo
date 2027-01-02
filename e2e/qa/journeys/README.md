@@ -56,15 +56,15 @@ At most one action, then what it brings about:
 | `away = [x, y]`, beside a `click` or a `hover` | So far from the middle of the target, right and down: for what is not in the tree, as a link inside a text of the Guide. Only in a file with `first_look = true`, since the text moves with each look. |
 | `type`, `press` | Text for what has the keyboard; keys (`ctrl+k`, `shift+tab`, `f1`). |
 | `places` | Keys by where they are on the keyboard (scan codes: `["27", "shift+28", "altgr+03"]`), for a layout. |
-| `drag = { from, to }` or `{ from, by = [x, y] }` | |
+| `drag = { from, to }` or `{ from, by = [x, y] }` | `holding = "alt"` (or `ctrl`, `shift`) keeps a key down all along; `rest = 1.5` keeps the pointer where it got to for so many seconds before it lets go, for a `video` of what a drag shows. |
 | `wheel = { over, notches }` | Down when negative. A target out of sight is rolled into view by itself. |
-| `choose_file` | Answers Windows' own file window with a path. |
+| `choose_file` | Answers Windows' own file window with a path, or with several, one a line; `""` cancels it. |
 | `resize = [w, h]` | |
 | `bardo` | `open`, `close` (its close button), `kill` (a power cut) or `again` (the Bardo that started itself again after a step that waited for `{ closed = true }`, as a restore does). With `until`, `close` waits for Bardo's question; the step that answers it waits for `{ closed = true }`. |
-| `harness` | A `bardo-e2e` command, with Bardo closed: `put` and its states, for one, or `set-aside`, after which Bardo opens as one never opened, with `{work}` and `{exports}` as they were. `machine …` is what happens to the computer around Bardo (a key deleted by hand, a folder moved, a full drive, what a package holds, or the rows that a query finds in Bardo's data, written to a file), so Bardo may be open. So may it be for `set`, which changes a row of its data: the screen shows it when it reads that row again. |
+| `harness` | A `bardo-e2e` command, with Bardo closed: `put` and its states, for one, or `set-aside`, after which Bardo opens as one never opened, with `{work}` and `{exports}` as they were. `machine …` is what happens to the computer around Bardo (a key deleted by hand, a folder moved, a full drive, what a package holds, or the rows that a query finds in Bardo's data, written to a file), so Bardo may be open. So may it be for `file`, `disk`, `measure` and `wait` (below), and for `set`, which changes a row of its data: the screen shows it when it reads that row again. |
 | `beside` | One that opens no Bardo, run while the window is open: `["clock", "+3d2h"]` (or a time of the computer's zone) moves Bardo's clock and its agent's ahead, `["consent", "allow"]` or `"deny"` (or `"error:<code>"`) answers the page of a sign-in just begun, which a QA build opens in no browser (the page Bardo then shows there is kept as `{logs}/sign-in-page.html`), `["list-tokens"]` writes in `{logs}/tokens.txt` which accounts have tokens in the vault, by a short fingerprint of each, and when the access was renewed and ends, `["list-requests", "{any}.tiktokapis.com"]` writes in `{logs}/requests.txt` what those hosts were asked and the status each answered (with `"whole"` after the host, what each request said too), `["timezone", "America/New_York"]`, `["hold-port", "47147"]` and `["free-port", "47147"]`, `["delete-files", "{projects}/**/render-*.mp4"]`, `["rename-files", …, ".away"]`, `["long-copy", "{projects}/**/render-tiktok.mp4", "40"]` (beside it, the same file so many times over, as `render-tiktok.mp4.long.mp4`), `["copy-file", "{projects}/**/capture-*.mov", "{work}/mine.mov"]` (one file, by a path `choose_file` can take), `["grow-files", …, "70"]` (megabytes more, for an upload in many pieces), `["hold-files", …]` (a player has them open for two minutes). `["slow-start", …]` puts a video's index at its end, and `["slow-speech", …]` makes a narration last twice as long. |
 
-**`until` names the result.** The step ends when all of it holds at once, within `within` seconds (10); with evidence, it must still hold when the picture is taken. What is saved (`query`, `asked`, `file`) holds before the screen shows it: the picture waits a second more, and what comes later still (a preview, a clip) needs a `shows` or a step of its own. When all of it already held before the action it proves nothing, and the runner stops there: name something the step changes. (What held in part is noted in `steps.json`; `bardo`, `harness` and `beside` steps are not asked, and may go without `until`.) Only when no machine can tell, `only_the_picture = "why"` takes a changed picture instead; a caret that blinks is no change, an animation is, and so is the highlight under the pointer, which any key puts away. When the action has to do nothing (a click outside a dialog, a shortcut that is off), `nothing_happens = "why"` stops the runner if anything in the tree changed within a second (an age like "27 min ago" may go on).
+**`until` names the result.** The step ends when all of it holds at once, within `within` seconds (10); with evidence, it must still hold when the picture is taken. What is saved (`query`, `asked`, `file`) holds before the screen shows it: the picture waits two seconds more, and what comes later still (a preview, a clip) needs a `shows` or a step of its own. When all of it already held before the action it proves nothing, and the runner stops there: name something the step changes. (What held in part is noted in `steps.json`; `bardo`, `harness` and `beside` steps are not asked, and may go without `until`.) Only when no machine can tell, `only_the_picture = "why"` takes a changed picture instead; a caret that blinks is no change, an animation is, and so is the highlight under the pointer, which any key puts away. When the action has to do nothing (a click outside a dialog, a shortcut that is off), `nothing_happens = "why"` stops the runner if anything in the tree changed within a second (an age like "27 min ago" may go on).
 
 | Condition | Holds when |
 | --- | --- |
@@ -80,17 +80,44 @@ At most one action, then what it brings about:
 | `opened` | Windows opened that for Bardo: part of the title, or of the address, of a browser's or Explorer's window. The runner moves it beside Bardo, so its evidence takes `screen = true`; the journey's end closes it |
 | `window` | Windows has the window so: `"maximized"`, `"minimized"`, `"half"` of the screen, `"moved"` since the step began, or its inner size at 100% (`"640x600"`); `"file"` is Windows' own file window open over it, which `choose_file` then answers |
 
-Paths take `{exports}`, `{projects}`, `{documents}`, `{data}`, `{logs}` (of Bardo and its agent), `{local}` (what stays on this computer: the browsers known, the showcase's source videos), `{work}` (an empty folder for the run) and `{repository}`, `*` in the last piece and `**/` before it.
+Paths take `{exports}`, `{projects}`, `{documents}`, `{data}`, `{logs}` (of Bardo and its agent), `{local}` (what stays on this computer: the browsers known, the showcase's source videos, its logs and backups), `{work}` (an empty folder for the run), `{program}` (where Bardo is installed), `{repository}` and `{cassettes}` (the run's recordings and requests), `*` in the last piece and `**/` before it.
 
 `only_in` and `not_in` keep a step to looks: `light`, `dark`, `terminal`, `contrast`, `bancada`, `palco`, `caderno`, `en-US`, `pt-BR`, `narrow`.
 
+## The computer around Bardo
+
+`harness = ["machine", …]`, the ones a journey is likely to want. Those with `to` write a text file a reviewer reads (`files`).
+
+| `machine …` | What it does |
+| --- | --- |
+| `stand-in`, program, answers… | Puts a stand-in of `claude` or `agy` where the plan's own installer does; its answers are folders of `crates/ai/tests/fixtures` or of `e2e/qa/plans`, the first for the check of the sign-in, the others one for each run. `stand-in at`, path, answers… puts it in a file of the user's |
+| `uninstall`, program | Takes that stand-in away |
+| `sign-in`, plan, minutes | The plan is signed in, for so long |
+| `browser-answers`, `allowed`, account (or `denied`); `close-browser` | Answers, or closes, the page of a plan's sign-in |
+| `programs`, to; `running`, to, names… | Where each plan's program is; what of it runs under Bardo now |
+| `opened`, to | Every page Bardo asked the browser for |
+| `keys`, to; `forget-key`, provider; `forget-keys` | The names in the keychain, never a value; takes one or all away |
+| `look-in`, `list`, `read-in`, to, path | What a folder or a package holds; the whole tree; one part's text |
+| `search`, to, text, places… | Whether the text is anywhere in them, packages included |
+| `write`, `copy`, `move`, `remove`, `big-file` | Files of the user's |
+| `second-bardo`, seconds | Another window of Bardo on the same data |
+| `set-up`, `{program}` | Runs the installer again over Bardo, closed (Windows) |
+| `setup-choices`, file | What the installer leaves when a settings file was picked on its page |
+| `never-send`, `{cassettes}`, texts… | No body may hold these from now on |
+| `sent`, to, `{cassettes}` | Every address asked, and whether a body held what none may |
+| `addresses`, to | Every address the pass can ask, with the privacy policy's words (`e2e/qa/addresses.toml`) |
+| `wait`, seconds | For what no screen tells |
+
+**No request may hold** the user's folder or name, the run's folder, the repository's or the temporary one, the made-up key of any provider or the place a picture or a video was taken: the player looks in every body, whole, and a journey where one did fails. It does not look at headers, where the key belongs, nor at what a plan's own program is given.
+
 ## A target
 
-A name, or `{ name, role, within, nth, at }`; it must be the only one, or the runner stops and says how many there are.
+A name, or `{ name, role, within, above, nth, at }`; it must be the only one, or the runner stops and says how many there are.
 
 - `name` is the whole name in en-US, `starts` its start (`"Draw again · about "`, whose price moves) and `contains` a part of it (`" more: "`, whose number moves), which need a `pt` where the journey runs in pt-BR. There the name is looked up in `crates/app/locales`, values included; a user's own words stay. Where a text has two translations the plan asks which: give it as `pt`.
 - `role` is UI Automation's: `button`, `tabitem`, `edit`, `listitem`, `checkbox`, `combobox`, `group`, `text`…
 - `within` is the card or dialog it is in, another target.
+- `above` is the control right under the panel it scrolls in (the editor's *Split (S)*, under the inspector): the tree also places what a panel hides, so without it the click may land on what lies below.
 - `nth` counts from 1, only where no name tells two apart.
 - `at = [across, down]`, from 0 to 1, is where on it: how a trim handle or a crop frame, which have no name, is reached.
 - `{ role = "window", at = [x, y] }` is the window itself, borders included: how its title bar and its edges are dragged (`title-bar.toml`).
@@ -120,7 +147,7 @@ Reviewers get `qa-evidence`: nothing in it, names included, says what the harnes
 - A row of the search or of a menu has its name in a `text` inside it. Other texts and notices are not in the tree: wait for a button they bring, a `query` or an `asked`.
 - A recording answers the same whatever was asked. A journey with its own script or narration brings its own answers.
 - A request with no recording fails the run, even when every step went well.
-- A run fails too when nothing asked for one of its recordings, unless a condition says `asked` with `times = 0`: a step that asks for one belongs in every look its file runs in.
+- A run fails too when nothing asked for one of its recordings, unless a condition says `asked` with `times = 0`: a step that asks for one belongs in every look its file runs in. Where the answer has to be in the language of the screen, list both `x` and `x-pt`: a run takes the one of its language.
 
 - *Play* on a scene's clip opens the computer's own video player: no picture of Bardo shows the clip. The cut's player in Render does: click its slider at a fraction of its width, hover its *Play*, and photograph the frame.
 - What a pop-up's own box scrolls out of sight still has a place inside the window, so the runner clicks there, on what is behind: `wheel` over the box first.

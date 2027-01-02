@@ -1,0 +1,5 @@
+HTTP/2 200
+content-type: text/event-stream; charset=utf-8
+
+data: {"candidates": [{"content": {"parts": [{"text": "{\"findings\": [{\"text\": 1, \"kind\": \"broken_promise\", \"weight\": \"serious\", \"what\": \"The title says who it called back, and the video never says.\", \"why\": \"Who clicks for the answer leaves without it.\", \"mend\": \"Say who heard it, or ask something the video answers.\"}, {\"text\": 8, \"kind\": \"hard_to_read\", \"weight\": \"serious\", \"what\": \"The text on the thumbnail is lost against the picture.\", \"why\": \"Nobody reads it on a phone.\", \"mend\": \"Put it on a band, or make it yellow.\"}]}"}], "role": "model"}, "index": 0, "finishReason": "STOP"}], "usageMetadata": {"promptTokenCount": 2900, "candidatesTokenCount": 240, "thoughtsTokenCount": 120, "totalTokenCount": 3260}, "modelVersion": "gemini-4-neon", "responseId": "post-notes"}
+

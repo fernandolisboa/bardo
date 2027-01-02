@@ -1,0 +1,179 @@
+about = "A video made of a source that is gone, with its file"
+seed = "showcase"
+window = { width = 1260, height = 780 }
+every_look = false
+cassettes = ["claude-posts"]
+prepare = [["save-keys"]]
+minutes = 15
+
+[[journey]]
+id = "source-gone"
+about = "Opens, edits, renders and exports it, and puts it in a package and a backup"
+
+[[journey.step]]
+do = "Open Highlights"
+click = { name = "Highlights", nth = 1, role = "tabitem" }
+until = [{ chosen = { name = "Highlights", nth = 1, role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open the source's menu"
+click = { name = "Item actions", role = "button" }
+until = [{ shows = { name = "Remove…", role = "text" } }]
+
+[[journey.step]]
+do = "Ask to remove it"
+click = { name = "Remove…", role = "text" }
+until = [{ shows = { name = "Remove", role = "button" } }]
+
+[[journey.step]]
+do = "Remove it"
+click = { name = "Remove", role = "button" }
+until = [{ query = "SELECT count(*) FROM source_video WHERE file_name = 'night-sky-live-ep-12.mp4'", is = "0" }]
+evidence = [{ check = "Q709.06" }]
+
+[[journey.step]]
+do = "Delete its file too"
+harness = ["machine", "remove", "{local}/Source videos/night-sky-live-ep-12.mp4"]
+
+[[journey.step]]
+do = "List what is left"
+harness = ["machine", "look-in", "{exports}/sources.txt", "{local}/Source videos"]
+until = [{ file = "{exports}/sources.txt" }]
+evidence = [{ check = "Q709.06", files = ["{exports}/sources.txt"] }]
+
+[[journey.step]]
+do = "Open Videos"
+click = { name = "Videos", nth = 1, role = "tabitem" }
+until = [{ chosen = { name = "Videos", nth = 1, role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open the video"
+click = { name = "And everybody in the room stood up", role = "button" }
+until = [{ shows = { starts = "Edit", pt = "Ed", role = "tabitem" } }]
+evidence = [{ check = "Q709.06" }]
+
+[[journey.step]]
+do = "Open its cut"
+click = { starts = "Edit", pt = "Ed", role = "tabitem" }
+until = [{ shows = { name = "Split (S)", role = "button" } }]
+
+[[journey.step]]
+do = "Give the editor a moment"
+harness = ["machine", "wait", "4"]
+evidence = [{ check = "Q709.06" }]
+
+[[journey.step]]
+do = "Hide its captions"
+click = { name = "Show captions", role = "button", nth = 2 }
+only_the_picture = "the captions leave the picture"
+evidence = [{ check = "Q709.06" }]
+
+[[journey.step]]
+do = "Go to its render"
+click = { name = "Review & render", role = "button" }
+until = [{ shows = { starts = "Render (", pt = "Renderizar (", role = "button" } }]
+evidence = [{ check = "Q709.06" }]
+
+[[journey.step]]
+do = "Ask to render it"
+click = { starts = "Render (", pt = "Renderizar (", role = "button" }
+until = [{ shows = { name = "Render now", role = "button" } }]
+
+[[journey.step]]
+do = "Render it"
+click = { name = "Render now", role = "button" }
+until = [{ query = "SELECT count(*) FROM job WHERE kind = 'render'", is = "1" }]
+within = 20
+
+[[journey.step]]
+do = "Wait for the file"
+until = [{ query = "SELECT state FROM job WHERE kind = 'render' ORDER BY rowid DESC LIMIT 1", is = "done" }, { shows = { name = "Check again", role = "button" } }]
+within = 240
+evidence = [{ check = "Q709.06" }]
+
+[[journey.step]]
+do = "Open Publish"
+click = { starts = "Publish", pt = "Publicação", role = "tabitem" }
+until = [{ chosen = { starts = "Publish", pt = "Publicação", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Have its texts written"
+click = { starts = "Write metadata", pt = "Escrever metadados", role = "button" }
+until = [{ shows = { starts = "Export (", pt = "Exportar (", role = "button" } }]
+within = 40
+
+[[journey.step]]
+do = "Export for the networks"
+click = { starts = "Export (", pt = "Exportar (", role = "button" }
+until = [{ query = "SELECT state FROM job WHERE kind = 'export' ORDER BY rowid DESC LIMIT 1", is = "done" }]
+within = 60
+evidence = [{ check = "Q709.06" }]
+
+[[journey.step]]
+do = "Go back to the videos"
+click = { name = "All videos", role = "button" }
+until = [{ shows = { name = "New video", role = "button" } }]
+
+[[journey.step]]
+do = "Open Overview"
+click = { name = "Overview", nth = 1, role = "tabitem" }
+until = [{ chosen = { name = "Overview", nth = 1, role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open the project switcher"
+click = { name = "Switch project", role = "button" }
+until = [{ shows = { name = "New project…", role = "button" } }]
+
+[[journey.step]]
+do = "Open the menu of the open project"
+click = { name = "More actions", role = "button", nth = 1 }
+until = [{ shows = { name = "Export project…", role = "text" } }]
+
+[[journey.step]]
+do = "Export it"
+click = { name = "Export project…", role = "text" }
+until = [{ window = "file" }]
+
+[[journey.step]]
+do = "Say where"
+choose_file = "{work}/archives.bardo-project"
+until = [{ file = "{work}/archives.bardo-project" }]
+within = 60
+
+[[journey.step]]
+do = "List what it holds"
+harness = ["machine", "look-in", "{exports}/package.txt", "{work}/archives.bardo-project"]
+until = [{ file = "{exports}/package.txt", holds = "piece-" }]
+evidence = [{ check = "Q709.06", files = ["{exports}/package.txt"] }]
+
+[[journey.step]]
+do = "Close the switcher"
+press = "escape"
+until = [{ hides = { name = "New project…", role = "button" } }]
+
+[[journey.step]]
+do = "Open Settings"
+click = { name = "Settings", nth = 1, role = "tabitem" }
+until = [{ chosen = { name = "Settings", nth = 1, role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open Backup"
+click = { name = "Backup", role = "listitem" }
+until = [{ chosen = { name = "Backup", role = "listitem" } }]
+
+[[journey.step]]
+do = "Ask for a backup"
+click = { name = "Back up…", role = "button" }
+until = [{ window = "file" }]
+
+[[journey.step]]
+do = "Say where"
+choose_file = "{work}/whole.zip"
+until = [{ shows = { name = "Show in folder" } }, { file = "{work}/whole.zip" }]
+within = 90
+
+[[journey.step]]
+do = "List what the backup holds"
+harness = ["machine", "look-in", "{exports}/backup.txt", "{work}/whole.zip"]
+until = [{ file = "{exports}/backup.txt", holds = "piece-" }]
+evidence = [{ check = "Q709.06", files = ["{exports}/backup.txt"] }]

@@ -1,0 +1,72 @@
+# Checks done by Gemini of what Claude wrote or other models drew. Written: the same words as
+# the checks by Claude in scenes.toml and claude-clips.toml, in Gemini's shape.
+
+[[cassette]]
+id = "gemini-guide-fits"
+call = "Gemini check of a motion guide"
+origin = "written"
+capture = false
+why_not_captured = "the words of a journey: the call itself is captured once for each provider"
+
+[[cassette.step]]
+method = "POST"
+host = "generativelanguage.googleapis.com"
+path = "/v1beta/models/{gemini-4-neon|gemini-4-carbon|gemini-helium}:streamGenerateContent"
+body = { "/systemInstruction/parts/0/text" = { contains = "You check a motion guide" } }
+answer = "e2e/qa/cassettes/answers/google-checks/guide-fits.http"
+
+[[cassette]]
+id = "gemini-pictures-check"
+call = "Gemini check of the pictures"
+origin = "written"
+capture = false
+why_not_captured = "the words of a journey: the call itself is captured once for each provider"
+
+[[cassette.step]]
+method = "POST"
+host = "generativelanguage.googleapis.com"
+path = "/v1beta/models/{gemini-4-neon|gemini-4-carbon|gemini-helium}:streamGenerateContent"
+body = { "/systemInstruction/parts/0/text" = { contains = "You look over the still pictures" } }
+answer = "e2e/qa/cassettes/answers/google-checks/pictures.http"
+
+[[cassette]]
+id = "gemini-pictures-check-quick"
+call = "Gemini check of the pictures, on its quick model"
+origin = "written"
+capture = false
+why_not_captured = "the words of a journey: the call itself is captured once for each provider"
+
+[[cassette.step]]
+method = "POST"
+host = "generativelanguage.googleapis.com"
+path = "/v1beta/models/gemini-3.5-flash-lite:streamGenerateContent"
+body = { "/systemInstruction/parts/0/text" = { contains = "You look over the still pictures" } }
+answer = "e2e/qa/cassettes/answers/google-checks/pictures-quick.http"
+
+[[cassette]]
+id = "gemini-clips-check"
+call = "Gemini check of the clips"
+origin = "written"
+capture = false
+why_not_captured = "the words of a journey: the call itself is captured once for each provider"
+
+[[cassette.step]]
+method = "POST"
+host = "generativelanguage.googleapis.com"
+path = "/v1beta/models/{gemini-4-neon|gemini-4-carbon|gemini-helium}:streamGenerateContent"
+body = { "/systemInstruction/parts/0/text" = { contains = "You look over the short clips" } }
+answer = "e2e/qa/cassettes/answers/google-checks/clips.http"
+
+[[cassette]]
+id = "gemini-post-notes"
+call = "Gemini check of the post texts, the thumbnail's picture with them"
+origin = "written"
+capture = false
+why_not_captured = "the words of a journey: the call itself is captured once for each provider"
+
+[[cassette.step]]
+method = "POST"
+host = "generativelanguage.googleapis.com"
+path = "/v1beta/models/{gemini-4-neon|gemini-4-carbon|gemini-helium}:streamGenerateContent"
+body = { "/systemInstruction/parts/0/text" = { contains = "You review the texts a video is posted with" } }
+answer = "e2e/qa/cassettes/answers/google-checks/post-notes.http"

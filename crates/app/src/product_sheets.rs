@@ -687,15 +687,18 @@ impl ProductSheetHandler {
     }
 
     /// The product's images as a model takes them. A file too large for
-    /// the provider is rewritten as a JPEG of the same size; one that
-    /// cannot be is left out, and the call goes on without it.
+    /// the provider, or one that may say where it was taken, is rewritten
+    /// as a JPEG of the same size; one that cannot be is left out, and the
+    /// call goes on without it.
     fn pictures(&self, product: ProductId) -> Result<Vec<TextImage>, JobFailure> {
         let images = self.products.images(product).map_err(unexpected)?;
         Ok(images
             .into_iter()
             .filter_map(|image| {
                 let picture = image.picture;
-                if picture.bytes().len() as u64 <= MODEL_PICTURE_MAX_BYTES {
+                if picture.bytes().len() as u64 <= MODEL_PICTURE_MAX_BYTES
+                    && !crate::scenes::carries_metadata(picture.bytes())
+                {
                     return Some(TextImage {
                         bytes: picture.bytes().to_vec(),
                         format: picture.format(),
@@ -2261,6 +2264,23 @@ mod tests {
         assert_eq!(research.images[0].format, ImageFormat::Jpeg);
         assert!((research.images[0].bytes.len() as u64) < MODEL_PICTURE_MAX_BYTES);
         assert_eq!(*h.media.fitted.lock().unwrap(), [MODEL_PICTURE_MAX_BYTES]);
+    }
+
+    #[test]
+    fn a_photo_that_may_say_where_it_was_taken_is_rewritten_before_it_goes() {
+        let h = Harness::new();
+        let app = h.start();
+        let product = app.create_product(draft()).unwrap();
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("phone.png");
+        let mut photo = png(1200, 900);
+        photo.extend(b"eXIfMM\0*");
+        std::fs::write(&path, photo).unwrap();
+        app.import_product_image(product.id, &path, true).unwrap();
+        researched(&h, &app, product.id, usual_claims());
+        let research = h.researcher.requests().pop().unwrap();
+        assert_eq!(research.images[0].format, ImageFormat::Jpeg);
+        assert!(!crate::scenes::carries_metadata(&research.images[0].bytes));
     }
 
     #[test]

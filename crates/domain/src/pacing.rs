@@ -12,6 +12,7 @@ use std::time::Duration;
 
 use crate::{
     Entrance, Finish, Framing, Timeline, VideoFormat, VideoItem, VideoMeasures, VideoSource,
+    frame_at,
 };
 
 /// How long one picture may stay unchanged before the check lists it, in
@@ -106,9 +107,11 @@ impl StillStretch {
         self.at + self.length
     }
 
-    /// Whether the picture stands still in it at `time`.
+    /// Whether the picture shown at `time` is one of it. Told by frames, as
+    /// a playhead is: an element of a composed scene settles between two,
+    /// and a playhead sent there stands on the first.
     pub fn holds(&self, time: Duration) -> bool {
-        (self.at..self.end()).contains(&time)
+        (frame_at(self.at)..frame_at(self.end())).contains(&frame_at(time))
     }
 }
 

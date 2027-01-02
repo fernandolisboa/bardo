@@ -565,6 +565,16 @@ as versões anteriores estão só no `CHANGELOG.md`.
 - **Uma exclusão recusada para de avisar quando o desenho acaba** (#1037):
   *Uma imagem de conceito já está sendo desenhada para este produto* ficava
   ali com nada mais sendo desenhado.
+- **Uma foto vai para o provedor sem o que a câmera anotou nela**
+  (#538): a foto de um produto de até 3,5 MB, e uma foto pequena usada
+  como referência, iam como chegaram, com o local em que foram tiradas
+  quando o celular o anotou. Agora são regravadas antes, e a que não pode
+  ser regravada não é enviada; o seu arquivo fica como está. A cópia de um
+  vídeo de referência enviada para análise também perde o local.
+- **O que a pesquisa precisa é dito por inteiro** (#538): com um plano em
+  primeiro lugar e sem chave, a ficha do produto diz que a pesquisa na
+  web precisa da chave do provedor dela, e que o resto pode ser escrito
+  no plano.
 
 ### Estilos aprendidos
 
@@ -828,6 +838,10 @@ as versões anteriores estão só no `CHANGELOG.md`.
   criar outra no lugar antigo e salvar ali. Agora ela espera a pasta; uma
   imagem ou uma voz já paga fica guardada e vai para a pasta quando ela
   volta.
+- **Importar e Cancelar ficam à vista num pacote com muita coisa**
+  (#538): uma lista longa empurrava os dois para fora da janela. Agora a
+  lista rola acima deles, e o teclado volta aos projetos quando ela
+  fecha.
 
 ### Tarefas
 
@@ -865,6 +879,9 @@ as versões anteriores estão só no `CHANGELOG.md`.
 - **Uma tarefa cancelada não mostra mais um custo que foi devolvido**
   (#1039, #1073): quando o provedor cancelava um clipe ou uma ponte antes de
   começar, o custo saía de Custos, mas a linha em Tarefas mantinha o valor.
+- **Uma recusa por falta de permissão diz isso** (#538): quando a chave
+  ou o plano vale mas não pode fazer o que foi pedido, a tarefa diz isso
+  também do plano, e onde conferir em Configurações.
 
 ### Configurações
 
@@ -914,6 +931,21 @@ as versões anteriores estão só no `CHANGELOG.md`.
   na altura do cabeçalho, e **Este projeto** ficava cortado ou fora de
   alcance. Agora a lista termina junto com a janela, em todos os estilos
   da interface.
+- **Verificar espera um programa que exista** (#538): com um arquivo de
+  programa escolhido e depois movido, o **Verificar** de um plano rodava
+  e falhava. Agora fica desligado até o arquivo ser achado ou outro ser
+  escolhido.
+- **Quem faz o trabalho diz qual chave falta** (#538): um provedor que
+  ainda não pode ser escolhido diz, ao passar o mouse, a chave de que
+  precisa.
+- **Os botões longos de uma tarefa que falhou quebram a linha** (#538):
+  o de tentar de novo depois que o limite volta, com a data, passava da
+  borda do painel de Tarefas. Agora ocupa as linhas de que precisa.
+- **Os passos da BytePlus ModelArk têm a numeração certa** (#538): uma
+  linha que continuava o passo 5 aparecia como outro passo 5.
+- **A política de privacidade cita o X e o GitHub** (#538): faltava o X
+  entre as redes que recebem o que você posta, e o GitHub como o lugar em
+  que o Bardo procura as versões novas. O que é enviado não mudou.
 
 ### Modelos
 

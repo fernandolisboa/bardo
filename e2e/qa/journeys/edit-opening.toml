@@ -1,0 +1,468 @@
+about = "The line over the first seconds of a narrated video: where it starts on, what it says and what the tab warns of"
+seed = "showcase"
+window = { width = 1600, height = 960 }
+prepare = [["stage", "opening"], ["stage", "ad"], ["proxies"], ["wait-jobs"]]
+every_look = false
+
+[[journey]]
+id = "opening-short"
+about = "A Short whose idea has a first line: on in the picture and the file, off at a click, and off for good"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “The signal from a dead”"
+type = "The signal from a dead"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "The signal from a dead" },
+    { shows = { name = "The signal from a dead probe", role = "text" } },
+]
+
+[[journey.step]]
+do = "Open “The signal from a dead probe”"
+click = { name = "The signal from a dead probe", role = "text" }
+until = [
+    { hides = { name = "Search or go to…", role = "edit" } },
+    { shows = { starts = "Edit · ", pt = "Edição · ", role = "tabitem" } },
+]
+
+[[journey.step]]
+do = "Open the editor"
+click = { starts = "Edit · ", pt = "Edição · ", role = "tabitem" }
+until = [
+    { shows = { name = "Review & render", role = "button" } },
+    { hides = { starts = "Publish · ", pt = "Publicação · ", role = "tabitem" } },
+]
+evidence = [{ check = "Q863.01" }]
+
+[[journey.step]]
+do = "Wait for its light copies"
+within = 90
+until = [{ hides = { starts = "Light copies ", pt = "Cópias leves ", role = "button" } }]
+
+[[journey.step]]
+do = "Open “Text and rhythm”"
+click = { name = "Text and rhythm", role = "radiobutton" }
+until = [{ chosen = { name = "Text and rhythm", role = "radiobutton" } }]
+evidence = [
+    { check = "Q863.01", expect = [{ chosen = { name = "First 3 seconds", role = "radiobutton" } }, { field = { name = "Opening line on screen", role = "edit" }, is = "It had been dead for thirty years" }] },
+]
+
+[[journey.step]]
+do = "Play it"
+press = "space"
+until = [{ shows = { name = "Pause", role = "button" } }]
+
+[[journey.step]]
+do = "Let it play for 4 s"
+harness = ["wait", "4"]
+evidence = [{ check = "Q863.01", video = true, since = 1 }]
+
+[[journey.step]]
+do = "Pause it"
+press = "space"
+until = [{ shows = { name = "Play", role = "button" } }]
+
+[[journey.step]]
+do = "Go back to the start"
+only_the_picture = "the playhead is at the start"
+press = "home"
+
+[[journey.step]]
+do = "Turn it off"
+click = { name = "Off", role = "radiobutton", nth = 1 }
+until = [{ chosen = { name = "Off", role = "radiobutton", nth = 1 } }]
+evidence = [{ check = "Q863.01", expect = [{ chosen = { name = "Off", role = "radiobutton", nth = 1 } }] }]
+
+[[journey.step]]
+do = "Undo it once"
+press = "ctrl+z"
+until = [
+    { chosen = { name = "First 3 seconds", role = "radiobutton" } },
+    { off = { name = "Undo", role = "button" } },
+]
+evidence = [{ check = "Q863.01", expect = [{ chosen = { name = "First 3 seconds", role = "radiobutton" } }] }]
+
+[[journey.step]]
+do = "Turn it off for good"
+click = { name = "Off", role = "radiobutton", nth = 1 }
+until = [{ chosen = { name = "Off", role = "radiobutton", nth = 1 } }]
+
+[[journey.step]]
+do = "Go back to the video"
+click = { name = "Videos", role = "button" }
+until = [
+    { hides = { name = "Review & render", role = "button" } },
+    { shows = { starts = "Edit · ", pt = "Edição · ", role = "tabitem" } },
+]
+
+[[journey.step]]
+do = "Open the editor"
+click = { starts = "Edit · ", pt = "Edição · ", role = "tabitem" }
+until = [
+    { shows = { name = "Review & render", role = "button" } },
+    { hides = { starts = "Publish · ", pt = "Publicação · ", role = "tabitem" } },
+]
+
+[[journey.step]]
+do = "Open “Text and rhythm”"
+click = { name = "Text and rhythm", role = "radiobutton" }
+until = [{ chosen = { name = "Text and rhythm", role = "radiobutton" } }]
+evidence = [{ check = "Q863.01", expect = [{ chosen = { name = "Off", role = "radiobutton", nth = 1 } }] }]
+
+[[journey.step]]
+do = "Turn it on again"
+click = { name = "First 3 seconds", role = "radiobutton" }
+until = [{ chosen = { name = "First 3 seconds", role = "radiobutton" } }]
+
+[[journey]]
+id = "opening-starts-off"
+about = "A long video, one that is loose and a Short that opens on a title start with it off; an ad has no such tab"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “How long a signal last”"
+type = "How long a signal last"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "How long a signal last" },
+    { shows = { name = "How long a signal lasts", role = "text" } },
+]
+
+[[journey.step]]
+do = "Open “How long a signal lasts”"
+click = { name = "How long a signal lasts", role = "text" }
+until = [
+    { hides = { name = "Search or go to…", role = "edit" } },
+    { shows = { starts = "Edit · ", pt = "Edição · ", role = "tabitem" } },
+]
+
+[[journey.step]]
+do = "Open the editor"
+click = { starts = "Edit · ", pt = "Edição · ", role = "tabitem" }
+until = [
+    { shows = { name = "Review & render", role = "button" } },
+    { hides = { starts = "Publish · ", pt = "Publicação · ", role = "tabitem" } },
+]
+
+[[journey.step]]
+do = "Wait for its light copies"
+within = 90
+until = [{ hides = { starts = "Light copies ", pt = "Cópias leves ", role = "button" } }]
+
+[[journey.step]]
+do = "Open “Text and rhythm”"
+click = { name = "Text and rhythm", role = "radiobutton" }
+until = [{ chosen = { name = "Text and rhythm", role = "radiobutton" } }]
+evidence = [{ check = "Q863.02", expect = [{ chosen = { name = "Off", role = "radiobutton", nth = 1 } }] }]
+
+[[journey.step]]
+do = "Write “It had been dead for thirty years”"
+fill = { field = { name = "Opening line on screen", role = "edit" }, text = "It had been dead for thirty years" }
+until = [{ field = { name = "Opening line on screen", role = "edit" }, is = "It had been dead for thirty years" }]
+
+[[journey.step]]
+do = "Press Enter"
+press = "enter"
+until = [{ chosen = { name = "First 3 seconds", role = "radiobutton" } }]
+evidence = [{ check = "Q863.02", expect = [{ chosen = { name = "First 3 seconds", role = "radiobutton" } }] }]
+
+[[journey.step]]
+do = "Write “The antennas of the far side kept listening. They ”"
+fill = { field = { name = "Opening line on screen", role = "edit" }, text = "The antennas of the far side kept listening. They heard nothing for a year. Then one night a pattern came out of the noise, and nobody in the room knew what to say about it." }
+until = [
+    { field = { name = "Opening line on screen", role = "edit" }, is = "The antennas of the far side kept listening. They heard nothing for a year. Then one night a pattern came out of the noise, and nobody in the room knew what to say about it." },
+]
+
+[[journey.step]]
+do = "Press Enter"
+only_the_picture = "the picture takes the line"
+press = "enter"
+
+[[journey.step]]
+do = "Let it play for 1 s"
+harness = ["wait", "1"]
+evidence = [{ check = "Q863.02", expect = [{ chosen = { name = "First 3 seconds", role = "radiobutton" } }] }]
+
+[[journey.step]]
+do = "Go back to the video"
+click = { name = "Videos", role = "button" }
+until = [
+    { hides = { name = "Review & render", role = "button" } },
+    { shows = { starts = "Edit · ", pt = "Edição · ", role = "tabitem" } },
+]
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “A year of silence”"
+type = "A year of silence"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "A year of silence" },
+    { shows = { name = "A year of silence", role = "text" } },
+]
+
+[[journey.step]]
+do = "Open “A year of silence”"
+click = { name = "A year of silence", role = "text" }
+until = [
+    { hides = { name = "Search or go to…", role = "edit" } },
+    { shows = { starts = "Edit · ", pt = "Edição · ", role = "tabitem" } },
+]
+
+[[journey.step]]
+do = "Open the editor"
+click = { starts = "Edit · ", pt = "Edição · ", role = "tabitem" }
+until = [
+    { shows = { name = "Review & render", role = "button" } },
+    { hides = { starts = "Publish · ", pt = "Publicação · ", role = "tabitem" } },
+]
+
+[[journey.step]]
+do = "Open “Text and rhythm”"
+click = { name = "Text and rhythm", role = "radiobutton" }
+until = [{ chosen = { name = "Text and rhythm", role = "radiobutton" } }]
+evidence = [{ check = "Q863.02", expect = [{ chosen = { name = "Off", role = "radiobutton", nth = 1 } }] }]
+
+[[journey.step]]
+do = "Turn it on over the title"
+click = { name = "First 3 seconds", role = "radiobutton" }
+until = [
+    { chosen = { name = "First 3 seconds", role = "radiobutton" } },
+    { field = { name = "Opening line on screen", role = "edit" }, is = "Nobody heard it for a year" },
+]
+
+[[journey.step]]
+do = "Let it play for 1 s"
+harness = ["wait", "1"]
+evidence = [{ check = "Q863.02", expect = [{ chosen = { name = "First 3 seconds", role = "radiobutton" } }] }]
+
+[[journey.step]]
+do = "Go back to the video"
+click = { name = "Videos", role = "button" }
+until = [
+    { hides = { name = "Review & render", role = "button" } },
+    { shows = { starts = "Edit · ", pt = "Edição · ", role = "tabitem" } },
+]
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “The lamp that makes yo”"
+type = "The lamp that makes yo"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "The lamp that makes yo" },
+    { shows = { name = "The lamp that makes your desk a set", role = "text" } },
+]
+
+[[journey.step]]
+do = "Open “The lamp that makes your desk a set”"
+click = { name = "The lamp that makes your desk a set", role = "text" }
+until = [
+    { hides = { name = "Search or go to…", role = "edit" } },
+    { shows = { starts = "Edit · ", pt = "Edição · ", role = "tabitem" } },
+]
+
+[[journey.step]]
+do = "Open the editor"
+click = { starts = "Edit · ", pt = "Edição · ", role = "tabitem" }
+until = [
+    { shows = { name = "Review & render", role = "button" } },
+    { hides = { starts = "Publish · ", pt = "Publicação · ", role = "tabitem" } },
+]
+
+[[journey.step]]
+do = "Let it play for 1 s"
+harness = ["wait", "1"]
+evidence = [{ check = "Q863.02", expect = [{ hides = { name = "Text and rhythm", role = "radiobutton" } }] }]
+
+[[journey.step]]
+do = "Go back to the video"
+click = { name = "Videos", role = "button" }
+until = [
+    { hides = { name = "Review & render", role = "button" } },
+    { shows = { starts = "Edit · ", pt = "Edição · ", role = "tabitem" } },
+]
+
+[[journey.step]]
+do = "Open the project switcher"
+click = { name = "Switch project", role = "button" }
+until = [{ shows = { name = "New project…", role = "button" } }]
+
+[[journey.step]]
+do = "Close the project"
+click = { name = "No project", role = "radiobutton" }
+until = [{ hides = { name = "New project…", role = "button" } }]
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “A signal of nobody's”"
+type = "A signal of nobody's"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "A signal of nobody's" },
+    { shows = { name = "A signal of nobody's", role = "text" } },
+]
+
+[[journey.step]]
+do = "Open “A signal of nobody's”"
+click = { name = "A signal of nobody's", role = "text" }
+until = [
+    { hides = { name = "Search or go to…", role = "edit" } },
+    { shows = { starts = "Edit · ", pt = "Edição · ", role = "tabitem" } },
+]
+
+[[journey.step]]
+do = "Open the editor"
+click = { starts = "Edit · ", pt = "Edição · ", role = "tabitem" }
+until = [
+    { shows = { name = "Review & render", role = "button" } },
+    { hides = { starts = "Publish · ", pt = "Publicação · ", role = "tabitem" } },
+]
+
+[[journey.step]]
+do = "Open “Text and rhythm”"
+click = { name = "Text and rhythm", role = "radiobutton" }
+until = [{ chosen = { name = "Text and rhythm", role = "radiobutton" } }]
+evidence = [{ check = "Q863.02", expect = [{ chosen = { name = "Off", role = "radiobutton", nth = 1 } }] }]
+
+[[journey.step]]
+do = "Go back to the video"
+click = { name = "Videos", role = "button" }
+until = [
+    { hides = { name = "Review & render", role = "button" } },
+    { shows = { starts = "Edit · ", pt = "Edição · ", role = "tabitem" } },
+]
+
+[[journey.step]]
+do = "Open the project switcher"
+click = { name = "Switch project", role = "button" }
+until = [{ shows = { name = "New project…", role = "button" } }]
+
+[[journey.step]]
+do = "Open Archives"
+click = { name = "Archives", role = "radiobutton" }
+until = [{ hides = { name = "New project…", role = "button" } }]
+
+[[journey]]
+id = "opening-repeats"
+about = "Says when the line is the first caption again, and when it no longer is"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “The signal from a dead”"
+type = "The signal from a dead"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "The signal from a dead" },
+    { shows = { name = "The signal from a dead probe", role = "text" } },
+]
+
+[[journey.step]]
+do = "Open “The signal from a dead probe”"
+click = { name = "The signal from a dead probe", role = "text" }
+until = [
+    { hides = { name = "Search or go to…", role = "edit" } },
+    { shows = { starts = "Edit · ", pt = "Edição · ", role = "tabitem" } },
+]
+
+[[journey.step]]
+do = "Open the editor"
+click = { starts = "Edit · ", pt = "Edição · ", role = "tabitem" }
+until = [
+    { shows = { name = "Review & render", role = "button" } },
+    { hides = { starts = "Publish · ", pt = "Publicação · ", role = "tabitem" } },
+]
+
+[[journey.step]]
+do = "Wait for its light copies"
+within = 90
+until = [{ hides = { starts = "Light copies ", pt = "Cópias leves ", role = "button" } }]
+
+[[journey.step]]
+do = "Open “Text and rhythm”"
+click = { name = "Text and rhythm", role = "radiobutton" }
+until = [{ chosen = { name = "Text and rhythm", role = "radiobutton" } }]
+
+[[journey.step]]
+do = "Write “the antenna, turns SLOWLY and!”"
+fill = { field = { name = "Opening line on screen", role = "edit" }, text = "the antenna, turns SLOWLY and!" }
+until = [{ field = { name = "Opening line on screen", role = "edit" }, is = "the antenna, turns SLOWLY and!" }]
+
+[[journey.step]]
+do = "Press Enter"
+only_the_picture = "the picture takes the line"
+press = "enter"
+
+[[journey.step]]
+do = "Let it play for 1 s"
+harness = ["wait", "1"]
+evidence = [{ check = "Q863.05", expect = [{ chosen = { name = "First 3 seconds", role = "radiobutton" } }] }]
+
+[[journey.step]]
+do = "Write “The antenna turns slowly again”"
+fill = { field = { name = "Opening line on screen", role = "edit" }, text = "The antenna turns slowly again" }
+until = [{ field = { name = "Opening line on screen", role = "edit" }, is = "The antenna turns slowly again" }]
+
+[[journey.step]]
+do = "Press Enter"
+only_the_picture = "the picture takes the line"
+press = "enter"
+
+[[journey.step]]
+do = "Let it play for 1 s"
+harness = ["wait", "1"]
+evidence = [{ check = "Q863.05", expect = [{ chosen = { name = "First 3 seconds", role = "radiobutton" } }] }]
+
+[[journey.step]]
+do = "Write “the antenna, turns SLOWLY and!”"
+fill = { field = { name = "Opening line on screen", role = "edit" }, text = "the antenna, turns SLOWLY and!" }
+until = [{ field = { name = "Opening line on screen", role = "edit" }, is = "the antenna, turns SLOWLY and!" }]
+
+[[journey.step]]
+do = "Press Enter"
+only_the_picture = "the picture takes the line"
+press = "enter"
+
+[[journey.step]]
+do = "Turn the captions off"
+only_the_picture = "the captions go"
+click = { name = "Show captions", role = "button", nth = 2 }
+
+[[journey.step]]
+do = "Let it play for 1 s"
+harness = ["wait", "1"]
+evidence = [{ check = "Q863.05", expect = [{ chosen = { name = "First 3 seconds", role = "radiobutton" } }] }]
+
+[[journey.step]]
+do = "Turn them on"
+only_the_picture = "the captions come back"
+click = { name = "Show captions", role = "button", nth = 2 }
+
+[[journey.step]]
+do = "Turn the line off"
+click = { name = "Off", role = "radiobutton", nth = 1 }
+until = [{ chosen = { name = "Off", role = "radiobutton", nth = 1 } }]
+
+[[journey.step]]
+do = "Let it play for 1 s"
+harness = ["wait", "1"]
+evidence = [{ check = "Q863.05", expect = [{ chosen = { name = "Off", role = "radiobutton", nth = 1 } }] }]

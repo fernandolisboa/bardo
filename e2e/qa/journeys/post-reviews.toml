@@ -173,13 +173,13 @@ until = [
 [[journey.step]]
 do = "Ask for them all"
 click = { starts = "Write all again · about ", pt = "Escrever todos de novo · cerca de ", role = "button" }
-until = [{ shows = { name = "Go back", role = "button" } }]
+until = [{ shows = { name = "Go back", pt = "Voltar", role = "button" } }]
 
 [[journey.step]]
 do = "Write over the edits"
 click = { starts = "Write all again · about ", pt = "Escrever todos de novo · cerca de ", role = "button" }
 within = 20
-until = [{ asked = "claude-post-texts-dear" }, { hides = { name = "Go back", role = "button" } }]
+until = [{ asked = "claude-post-texts-dear" }, { hides = { name = "Go back", pt = "Voltar", role = "button" } }]
 
 [[journey.step]]
 do = "See why no check followed"

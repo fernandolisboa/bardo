@@ -1,0 +1,176 @@
+about = "A project in a folder with accents, spaces and a long path: edited, rendered, exported and backed up"
+seed = "showcase"
+every_look = false
+window = { width = 1260, height = 1000 }
+prepare = [["save-keys"], ["put", "no-caps"]]
+
+[[journey]]
+id = "accented-folder"
+about = "Finds the project in its new folder, and makes its file from there"
+
+[[journey.step]]
+do = "Make the folder, with a video in it"
+harness = ["machine", "copy", "{local}/Source videos/club-meeting-2026-11.mp4", "{work}/José Ação/Vídeos do canal, com espaços e acentuação/Produções de 2027/Reunião à noite.mp4"]
+
+[[journey.step]]
+do = "Move the project there"
+harness = ["machine", "move", "{projects}/Archives", "{work}/José Ação/Vídeos do canal, com espaços e acentuação/Produções de 2027/Archives"]
+
+[[journey.step]]
+do = "Open the project switcher"
+click = { name = "Switch project", role = "button" }
+until = [{ shows = { name = "New project…", role = "button" } }]
+
+[[journey.step]]
+do = "Ask for its folder"
+click = { name = "Locate…", role = "button", nth = 2 }
+until = [{ window = "file" }]
+within = 20
+
+[[journey.step]]
+do = "Pick it"
+choose_file = "{work}/José Ação/Vídeos do canal, com espaços e acentuação/Produções de 2027/Archives"
+until = [{ query = "SELECT COUNT(*) FROM project WHERE folder LIKE '%José Ação%'", is = "1" }]
+within = 30
+evidence = [{ check = "G12.02" }]
+
+[[journey.step]]
+do = "Close the switcher"
+press = "escape"
+until = [{ hides = { name = "New project…", role = "button" } }]
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “The probe that never came back”"
+type = "The probe that never came back"
+until = [{ field = { name = "Search or go to…", role = "edit" }, is = "The probe that never came back" }, { shows = { name = "The probe that never came back", role = "text", nth = 1 } }, { hides = { name = "World", role = "text" } }]
+
+[[journey.step]]
+do = "Open it"
+click = { name = "The probe that never came back", role = "text", nth = 1 }
+until = [{ hides = { name = "Search or go to…", role = "edit" } }, { shows = { starts = "Edit", pt = "Edição", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open Edit"
+click = { starts = "Edit", pt = "Edição", role = "tabitem" }
+until = [{ shows = { name = "Split (S)", role = "button" } }]
+
+[[journey.step]]
+do = "Give the editor a moment"
+harness = ["machine", "wait", "4"]
+
+[[journey.step]]
+do = "Play the cut"
+click = { name = "Play", role = "button" }
+until = [{ shows = { name = "Pause", role = "button" } }]
+within = 30
+evidence = [{ check = "G12.02" }]
+
+[[journey.step]]
+do = "Stop it"
+click = { name = "Pause", role = "button" }
+until = [{ shows = { name = "Play", role = "button" } }]
+
+[[journey.step]]
+do = "Open Media"
+click = { name = "Media", role = "radiobutton" }
+until = [{ chosen = { name = "Media", role = "radiobutton" } }]
+
+# The editor takes one job at a time: Import waits for the light copies.
+[[journey.step]]
+do = "Wait for the light copies"
+until = [{ query = "SELECT count(*) FROM job WHERE kind = 'proxies' AND state IN ('queued', 'running')", is = "0" }]
+within = 120
+
+[[journey.step]]
+do = "Import files"
+click = { name = "Import files…", role = "button" }
+only_the_picture = "the window to choose a file"
+
+[[journey.step]]
+do = "Choose a video with accents in its name"
+choose_file = "{work}/José Ação/Vídeos do canal, com espaços e acentuação/Produções de 2027/Reunião à noite.mp4"
+until = [{ shows = { name = "Open the map", role = "button", nth = 5, above = { name = "Split (S)", role = "button" } } }]
+within = 60
+
+[[journey.step]]
+do = "See it among the media"
+hover = { name = "Open the map", role = "button", nth = 5, above = { name = "Split (S)", role = "button" } }
+only_the_picture = "it rolls into view"
+evidence = [{ check = "G12.02" }]
+
+[[journey.step]]
+do = "Give it a moment"
+harness = ["machine", "wait", "3"]
+evidence = [{ check = "G12.02" }]
+
+[[journey.step]]
+do = "Leave the editor"
+click = { name = "Videos", role = "button", nth = 1 }
+until = [{ shows = { starts = "Render", pt = "Renderizar", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open Render"
+click = { starts = "Render", pt = "Renderizar", role = "tabitem" }
+until = [{ chosen = { starts = "Render", pt = "Renderizar", role = "tabitem" } }, { shows = { name = "Check again", role = "button" } }]
+within = 60
+
+[[journey.step]]
+do = "Press Render"
+click = { starts = "Render (", pt = "Renderizar (", role = "button" }
+until = [{ shows = { name = "Render now", role = "button" } }]
+
+[[journey.step]]
+do = "Render now"
+click = { name = "Render now", role = "button" }
+until = [{ shows = { name = "Cancel", role = "button" } }]
+
+[[journey.step]]
+do = "Wait for the file"
+until = [{ shows = { name = "Check again", role = "button" } }, { query = "SELECT state FROM job WHERE kind = 'render' ORDER BY rowid DESC LIMIT 1", is = "done" }]
+within = 240
+evidence = [{ check = "G12.02" }]
+
+[[journey.step]]
+do = "Open Publish"
+click = { starts = "Publish", pt = "Publicação", role = "tabitem" }
+until = [{ chosen = { starts = "Publish", pt = "Publicação", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Export for the networks"
+click = { starts = "Export (", pt = "Exportar (", role = "button" }
+until = [{ query = "SELECT count(*) FROM job WHERE state IN ('queued', 'running')", is = "0" }, { query = "SELECT state FROM job WHERE kind = 'export' ORDER BY rowid DESC LIMIT 1", is = "done" }]
+evidence = [{ check = "G12.02" }]
+within = 60
+
+[[journey.step]]
+do = "List the project's folder"
+harness = ["machine", "list", "{exports}/folder.txt", "{work}/José Ação/Vídeos do canal, com espaços e acentuação/Produções de 2027"]
+until = [{ file = "{exports}/folder.txt", holds = "render-" }]
+evidence = [{ check = "G12.02", files = ["{exports}/folder.txt"] }]
+
+[[journey.step]]
+do = "Open Settings"
+click = { name = "Settings", nth = 1, role = "tabitem" }
+until = [{ chosen = { name = "Settings", nth = 1, role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open Backup"
+click = { name = "Backup", role = "listitem" }
+until = [{ chosen = { name = "Backup", role = "listitem" } }]
+
+[[journey.step]]
+do = "Ask for a backup"
+click = { name = "Back up…", role = "button" }
+until = [{ window = "file" }]
+
+[[journey.step]]
+do = "Say where"
+choose_file = "{work}/José Ação/Vídeos do canal, com espaços e acentuação/Produções de 2027/Cópia de segurança.zip"
+until = [{ shows = { name = "Show in folder", role = "button" } }, { file = "{work}/José Ação/Vídeos do canal, com espaços e acentuação/Produções de 2027/Cópia de segurança.zip" }]
+within = 120
+evidence = [{ check = "G12.02" }]

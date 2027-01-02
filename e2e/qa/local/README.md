@@ -14,7 +14,8 @@
    export CARGO_PROFILE_DEV_DEBUG=0
    cargo build -p bardo-ui --features showcase,qa-replay
    cargo build -p bardo-e2e --features bardo-app/qa-replay
-   mkdir -p /tmp/bardo-qa/program && cp target/debug/bardo target/debug/bardo-e2e /tmp/bardo-qa/program/
+   cargo build -p bardo-ai --bin claude-standin
+   mkdir -p /tmp/bardo-qa/program && cp target/debug/bardo target/debug/bardo-e2e target/debug/claude-standin /tmp/bardo-qa/program/
    ```
 
    Again after a change to `crates/`; a change to a journey or a recording needs neither.
@@ -42,8 +43,8 @@ e2e/qa/local/play.sh --only search-by-keyboard --tree e2e/qa/journeys/search.tom
 | | Here |
 | --- | --- |
 | What a field holds (`field`) | not read; the run lists those conditions as *not checked here* |
-| `choose_file` | answered without a window: what the window shows or filters is not seen |
 | `places`, Windows' display scale | a step with one stops the journey |
+| `choose_file` | answered in place of the desktop's file window, which is not shown: what the window lists or starts with is for Windows |
 | The title bar, drags of the window, the taskbar, Explorer, notifications | Windows' own: write them from the README of the journeys and prove them there |
 | Keys | in a file of the run (`BARDO_QA_SECRETS`, in this build only), not in Credential Manager |
 | A pointer at rest | the player moves it one pixel to make Bardo draw, so a row that comes to be under it lights up: before a search opens over the page, point at *Help* |

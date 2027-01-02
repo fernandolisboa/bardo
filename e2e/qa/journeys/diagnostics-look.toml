@@ -1,0 +1,77 @@
+about = "The Diagnostics step of About's tour, in every look"
+seed = "showcase"
+prepare = [["save-keys"]]
+
+[[journey]]
+id = "diagnostics-tour"
+about = "Goes to the tour's last step"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “Settings”"
+type = "Settings"
+until = [{ field = { name = "Search or go to…", role = "edit" }, is = "Settings" }, { shows = { name = "Settings", role = "text", pt = "Configurações" } }]
+not_in = ["pt-BR"]
+
+[[journey.step]]
+do = "Write “Configurações”"
+type = "Configurações"
+until = [{ field = { name = "Search or go to…", role = "edit" }, is = "Configurações" }, { shows = { name = "Settings", role = "text", pt = "Configurações" } }]
+only_in = ["pt-BR"]
+
+[[journey.step]]
+do = "Go to Settings"
+click = { name = "Settings", role = "text", pt = "Configurações" }
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Open About"
+click = { name = "About", role = "listitem" }
+until = [{ chosen = { name = "About", role = "listitem" } }]
+not_in = ["narrow"]
+
+[[journey.step]]
+do = "Open About"
+click = { name = "About", role = "listitem" }
+until = [{ hides = { name = "About", role = "listitem" } }]
+only_in = ["narrow"]
+
+[[journey.step]]
+do = "Start its tour"
+press = "shift+f1"
+until = [{ shows = { name = "Next", pt = "Próximo", role = "button" } }]
+
+[[journey.step]]
+do = "Go to step 2"
+press = "right"
+only_the_picture = "where the card stands is a picture"
+
+[[journey.step]]
+do = "Go to step 3"
+press = "right"
+only_the_picture = "where the card stands is a picture"
+
+[[journey.step]]
+do = "Go to step 4"
+press = "right"
+only_the_picture = "where the card stands is a picture"
+
+[[journey.step]]
+do = "Go to step 5"
+press = "right"
+only_the_picture = "where the card stands is a picture"
+
+[[journey.step]]
+do = "Go to step 6"
+press = "right"
+only_the_picture = "where the card stands is a picture"
+evidence = [{ check = "S13.05", look = true }]
+
+[[journey.step]]
+do = "Leave it"
+press = "escape"
+until = [{ hides = { name = "Skip tour", role = "button" } }, { hides = { name = "Finish", pt = "Concluir", role = "button" } }]
