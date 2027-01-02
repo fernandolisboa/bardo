@@ -2080,6 +2080,17 @@ as versões anteriores estão só no `CHANGELOG.md`.
   pedia a chave de quem planeja as cenas, as outras etapas do vídeo
   continuavam pedindo. Em inglês, com a OpenAI escrevendo, o texto do
   aviso também estava errado ("a OpenAI key").
+- **Pequenos defeitos achados pelo QA de ideias, dossiê e publicações**
+  (#1069): o que um *n deixados de fora* ou **Detalhes** aberto diz some
+  com o botão dele quando a página rola, e uma dica some quando a janela
+  muda de tamanho. **Editar movimento** em Clipes e **Escrever minha
+  ideia** rolam até o campo que abrem. No tour de Render, *Ajustes deste
+  vídeo* e *O último arquivo* entram na tela e acendem. Com 60 termos de
+  mídia, **Adicionar termo** diz por que está cinza. No Guia, *Nesta
+  página* marca a seção que está na tela. O envio não diz mais que o
+  conteúdo sintético foi declarado com a caixa desmarcada. Um Reel sem
+  números dois dias depois da publicação diz que o Instagram ainda não deu
+  nenhum, e um que não é mais encontrado diz só isso.
 
 ## 0.9.0
 

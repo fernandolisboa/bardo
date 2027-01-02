@@ -1976,6 +1976,17 @@ with the same issue numbers; `cargo test -p xtask` checks that the two match.
   Scenes asked for the key that plans them, the other stages of the video
   went on asking for it. And with OpenAI writing, Bardo now says "Save your
   OpenAI key", not "a OpenAI key".
+- **Small defects found by the QA of ideas, dossier and posts** (#1069):
+  what an open *n left out* or **Details** says goes with its button as
+  the page rolls it away, and a tooltip goes as the window changes size.
+  **Edit motion** in Clips and **Write my own idea** roll to the field
+  they open. In the Render tour, *This video's settings* and *The last
+  file* roll into view and light up. At 60 media terms, **Add term** says
+  why it is gray. In the Guide, *On this page* marks the section on
+  screen. The upload no longer says the synthetic content is disclosed
+  while its box is off. A Reel with no numbers two days after posting
+  says Instagram still gives none, and one no longer found says only
+  that.
 
 ## 0.9.0
 
