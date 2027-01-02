@@ -479,7 +479,9 @@ evidence = [{ check = "S12.486" }, { check = "S12.494" }]
 
 [[journey.step]]
 do = "Open the link of Story bible"
-click = { role = "window", at = [0.634, 0.477] }
+# The links of a text are not in the tree. These places are Windows', where the
+# lines of the policy break elsewhere than on Linux: the local player stops here.
+click = { role = "window", at = [0.638, 0.585] }
 until = [{ shows = { name = "Saving fiction to the World", role = "button" } }]
 evidence = [{ check = "S12.486" }]
 
@@ -540,7 +542,7 @@ only_the_picture = "The page rolls back"
 
 [[journey.step]]
 do = "Open the link of the Script stage"
-click = { role = "window", at = [0.694, 0.747] }
+click = { role = "window", at = [0.697, 0.882] }
 until = [{ shows = { name = "The claims check", role = "button" } }]
 evidence = [{ check = "S12.494" }]
 

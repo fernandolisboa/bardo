@@ -108,6 +108,18 @@ do = "Open its tab"
 click = { name = "Highlights", nth = 2, role = "tabitem" }
 until = [{ chosen = { name = "Highlights", nth = 2, role = "tabitem" } }]
 
+# A moment chosen on the line plays from there, and a step takes its time while
+# it does: where the two buttons are is found before.
+[[journey.step]]
+do = "Point at where a highlight ends"
+only_the_picture = "its tooltip"
+hover = { name = "Highlight ends here", role = "button" }
+
+[[journey.step]]
+do = "Point at where it starts"
+only_the_picture = "its tooltip"
+hover = { name = "Highlight starts here", role = "button" }
+
 [[journey.step]]
 do = "Go to a fifth of it"
 only_the_picture = "the line of the player moves"
@@ -120,9 +132,10 @@ click = { name = "Highlight starts here", role = "button" }
 evidence = [{ check = "Q707.05" }]
 
 [[journey.step]]
-do = "Go a few seconds on"
+# It goes on for some ten seconds before the next click.
+do = "Go a few seconds back"
 only_the_picture = "the line of the player moves"
-click = { name = "Playback position", role = "group", at = [0.203, 0.5] }
+click = { name = "Playback position", role = "group", at = [0.196, 0.5] }
 
 [[journey.step]]
 do = "It ends here"

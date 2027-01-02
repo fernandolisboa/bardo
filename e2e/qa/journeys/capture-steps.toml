@@ -357,10 +357,10 @@ until = [
     { hides = { name = "Pause", role = "button" } },
     { shows = { name = "Stop", role = "button", within = { name = "Take 1", role = "group" } } },
 ]
+# It is over, and its button is Play again, by the time the evidence is read.
 evidence = [
     { check = "Q972.06", video = true, since = 1, expect = [
         { hides = { name = "Pause", role = "button" } },
-        { shows = { name = "Stop", role = "button", within = { name = "Take 1", role = "group" } } },
     ] },
 ]
 

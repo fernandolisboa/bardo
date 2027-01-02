@@ -279,6 +279,10 @@ sealed class Player(Run run, Stage stage, string evidenceTo, string harnessTo)
         ? new(node.X + (int)Math.Round(across * (node.Width - 1)), node.Y + (int)Math.Round(down * (node.Height - 1)))
         : node.Middle;
 
+    /// Where a target stood that no wheel moved: what a playing video draws
+    /// makes each try slow, and there are six of them.
+    readonly Dictionary<string, Point> pinned = [];
+
     /// Where `target` is on the window, rolled into view when it may not be:
     /// the tree says that what is scrolled out of sight is on screen, and
     /// where, under a header or a bar at the foot as much as past the window's
@@ -305,6 +309,9 @@ sealed class Player(Run run, Stage stage, string evidenceTo, string harnessTo)
         var under = pane is not null && pane.Box.Width < inside.Width / 2 && node.Type != "Button" && spot.Y >= pane.Box.Bottom - (int)(95 * drawn);
         if (under) (top, bottom) = ((int)(50 * drawn), pane!.Box.Bottom - (int)(95 * drawn));
         else if (Clear() || hangs || node.Type == "MenuItem" || bar.Contains(node.Box)) return Inside();
+        // Tried before, and no wheel moved it from there: a player's buttons.
+        if (pinned.TryGetValue($"{target}", out var pin) && pin == spot) return Inside();
+        var first = spot;
         // Lower down and at the window's right edge next: a box that rolls by
         // itself keeps the wheel over it, and the page around it goes on beyond.
         // Never for a small one in sight: it may be in a list that closes when
@@ -359,6 +366,7 @@ sealed class Player(Run run, Stage stage, string evidenceTo, string harnessTo)
         }
         Still(atMost: 1000);
         spot = Spot(One(target), target);
+        if (spot == first) pinned[$"{target}"] = spot;
         return Inside();
 
         // By the clock: while a video plays, one look at the tree takes most of a
