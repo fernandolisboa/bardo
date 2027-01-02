@@ -63,6 +63,8 @@ mod leaving_tests;
 mod library;
 #[cfg(test)]
 mod list_keys_tests;
+#[cfg(test)]
+mod lost_click_tests;
 mod media_banks;
 mod media_pool;
 mod metrics;

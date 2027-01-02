@@ -1443,6 +1443,12 @@ as versões anteriores estão só no `CHANGELOG.md`.
   botão. A lista de **Cortes** andava do mesmo jeito quando a primeira
   imagem chegava ou um arquivo não era encontrado, e não anda mais: o
   estado de cada vídeo tem ali uma linha própria.
+- **Um clique basta abaixo de um campo que se explica** (#1085): alguns
+  campos mostram uma nota só enquanto estão com o teclado, como **Formato**
+  nas configurações de um vídeo, o link de uma fonte, **Sempre** em Mundo e
+  a maioria das escolhas de um canal. Clicar num controle abaixo deles
+  tirava a nota na hora, o formulário subia sob o ponteiro e o clique não
+  fazia nada. Agora a nota fica até o botão do mouse ser solto.
 
 ### Cenas compostas
 
