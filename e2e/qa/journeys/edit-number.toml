@@ -1,0 +1,459 @@
+about = "A composed scene with a key number, in a video in English and in Portuguese, and the lists of the other designs"
+seed = "showcase"
+window = { width = 1600, height = 960 }
+prepare = [["stage", "ad"], ["proxies"], ["wait-jobs"]]
+every_look = false
+minutes = 15
+
+[[journey]]
+id = "number-en"
+about = "With a comma for thousands it is refused, with a point for decimals it is drawn; a list, bars and a timeline stop at their limits"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “The lamp that makes yo”"
+type = "The lamp that makes yo"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "The lamp that makes yo" },
+    { shows = { starts = "Ask Bardo: ", pt = "Pergunte ao Bardo: ", role = "text" } },
+    { shows = { name = "The lamp that makes your desk a set", within = { within = { role = "list" }, role = "listitem", nth = 1 }, role = "text" } },
+]
+
+[[journey.step]]
+do = "Open “The lamp that makes your desk a set”, the first of the list"
+click = { name = "The lamp that makes your desk a set", within = { within = { role = "list" }, role = "listitem", nth = 1 }, role = "text" }
+within = 30
+until = [
+    { hides = { name = "Search or go to…", role = "edit" } },
+    { shows = { starts = "Edit · ", pt = "Edição · ", role = "tabitem" } },
+]
+
+[[journey.step]]
+do = "Open its Scenes"
+click = { starts = "Scenes · ", pt = "Cenas · ", role = "tabitem" }
+until = [{ chosen = { starts = "Scenes · ", pt = "Cenas · ", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open scene 1"
+not_in = ["caderno"]
+click = { starts = "1 · Your desk", pt = "1 · Your desk", role = "listitem" }
+until = [{ chosen = { starts = "1 · Your desk", pt = "1 · Your desk", role = "listitem" } }]
+
+[[journey.step]]
+do = "Open scene 1 in the list"
+only_in = ["caderno"]
+click = { starts = "1 · Your desk", pt = "1 · Your desk", role = "listitem" }
+until = [{ hides = { starts = "1 · Your desk", pt = "1 · Your desk", role = "listitem" } }]
+
+[[journey.step]]
+do = "Pick Composed"
+click = { name = "Composed", role = "button" }
+until = [{ shows = { name = "Title", role = "button" } }]
+
+[[journey.step]]
+do = "Open the designs over “Title”"
+click = { name = "Title", role = "button", nth = 1 }
+until = [{ shows = { name = "Key number", role = "menuitem" } }]
+
+[[journey.step]]
+do = "Pick “Key number”"
+click = { name = "Key number", role = "menuitem" }
+until = [{ hides = { name = "Key number", role = "menuitem" } }]
+
+[[journey.step]]
+do = "Write “1,500”"
+fill = { field = { name = "Number", role = "edit" }, text = "1,500" }
+until = [{ field = { name = "Number", role = "edit" }, is = "1,500" }]
+
+[[journey.step]]
+do = "Let it play for 2.5 s"
+harness = ["wait", "2.5"]
+evidence = [{ check = "S12.739" }]
+
+[[journey.step]]
+do = "Write “1500.5”"
+fill = { field = { name = "Number", role = "edit" }, text = "1500.5" }
+until = [{ field = { name = "Number", role = "edit" }, is = "1500.5" }]
+
+[[journey.step]]
+do = "Let it play for 2.5 s"
+harness = ["wait", "2.5"]
+
+[[journey.step]]
+do = "Roll up to the preview"
+only_the_picture = "the preview of the scene shows"
+wheel = { over = { name = "Number", role = "edit" }, notches = 20 }
+
+[[journey.step]]
+do = "Let it play for 0.5 s"
+harness = ["wait", "0.5"]
+evidence = [{ check = "S12.739" }]
+
+[[journey.step]]
+do = "Write “25000.5”"
+fill = { field = { name = "Number", role = "edit" }, text = "25000.5" }
+until = [{ field = { name = "Number", role = "edit" }, is = "25000.5" }]
+
+[[journey.step]]
+do = "Let it play for 2.5 s"
+harness = ["wait", "2.5"]
+
+[[journey.step]]
+do = "Roll up to the preview"
+only_the_picture = "the preview of the scene shows"
+wheel = { over = { name = "Number", role = "edit" }, notches = 20 }
+
+[[journey.step]]
+do = "Let it play for 0.5 s"
+harness = ["wait", "0.5"]
+evidence = [{ check = "S12.739" }]
+
+[[journey.step]]
+do = "Save it"
+click = { name = "Save", role = "button" }
+within = 30
+until = [{ off = { name = "Save", role = "button" } }]
+
+[[journey.step]]
+do = "Open scene 2"
+not_in = ["caderno"]
+click = { starts = "2 · This lamp", pt = "2 · This lamp", role = "listitem" }
+until = [{ chosen = { starts = "2 · This lamp", pt = "2 · This lamp", role = "listitem" } }]
+
+[[journey.step]]
+do = "Open scene 2 in the list"
+only_in = ["caderno"]
+click = { starts = "2 · This lamp", pt = "2 · This lamp", role = "listitem" }
+until = [{ hides = { starts = "2 · This lamp", pt = "2 · This lamp", role = "listitem" } }]
+
+[[journey.step]]
+do = "Show it without the product"
+click = { name = "Drawn", role = "button" }
+until = [{ chosen = { name = "Drawn", role = "button" } }]
+
+[[journey.step]]
+do = "Pick Composed"
+click = { name = "Composed", role = "button" }
+until = [{ shows = { name = "Title", role = "button" } }]
+
+[[journey.step]]
+do = "Open the designs over “Title”"
+click = { name = "Title", role = "button", nth = 1 }
+until = [{ shows = { name = "Ranked list", role = "menuitem" } }]
+
+[[journey.step]]
+do = "Pick “Ranked list”"
+click = { name = "Ranked list", role = "menuitem" }
+until = [{ hides = { name = "Ranked list", role = "menuitem" } }]
+
+[[journey.step]]
+do = "Add line 2"
+click = { name = "Add", role = "button" }
+until = [{ shows = { name = "Line 2", pt = "Linha 2", role = "group" } }]
+
+[[journey.step]]
+do = "Add line 3"
+click = { name = "Add", role = "button" }
+until = [{ shows = { name = "Line 3", pt = "Linha 3", role = "group" } }]
+
+[[journey.step]]
+do = "Add line 4"
+click = { name = "Add", role = "button" }
+until = [{ shows = { name = "Line 4", pt = "Linha 4", role = "group" } }]
+
+[[journey.step]]
+do = "Add line 5"
+click = { name = "Add", role = "button" }
+until = [{ shows = { name = "Line 5", pt = "Linha 5", role = "group" } }]
+
+[[journey.step]]
+do = "Add line 6"
+click = { name = "Add", role = "button" }
+until = [{ shows = { name = "Line 6", pt = "Linha 6", role = "group" } }]
+
+[[journey.step]]
+do = "Add line 7"
+click = { name = "Add", role = "button" }
+until = [
+    { shows = { name = "Line 7", pt = "Linha 7", role = "group" } },
+    { hides = { name = "Add", role = "button" } },
+]
+evidence = [{ check = "S12.739", expect = [{ hides = { name = "Add", role = "button" } }] }]
+
+[[journey.step]]
+do = "See that nothing more can be added to 7"
+only_the_picture = "the end of the list shows"
+hover = { name = "Footnote", role = "edit" }
+evidence = [{ check = "S12.739", expect = [{ hides = { name = "Add", role = "button" } }] }]
+
+[[journey.step]]
+do = "Remove one of 7"
+click = { name = "Remove", role = "button", nth = 1 }
+until = [{ hides = { name = "Line 7", pt = "Linha 7", role = "group" } }]
+
+[[journey.step]]
+do = "Remove one of 6"
+click = { name = "Remove", role = "button", nth = 1 }
+until = [{ hides = { name = "Line 6", pt = "Linha 6", role = "group" } }]
+
+[[journey.step]]
+do = "Remove one of 5"
+click = { name = "Remove", role = "button", nth = 1 }
+until = [{ hides = { name = "Line 5", pt = "Linha 5", role = "group" } }]
+
+[[journey.step]]
+do = "Remove one of 4"
+click = { name = "Remove", role = "button", nth = 1 }
+until = [{ hides = { name = "Line 4", pt = "Linha 4", role = "group" } }]
+
+[[journey.step]]
+do = "Remove one of 3"
+click = { name = "Remove", role = "button", nth = 1 }
+until = [{ hides = { name = "Line 3", pt = "Linha 3", role = "group" } }]
+
+[[journey.step]]
+do = "Remove one of 2"
+click = { name = "Remove", role = "button", nth = 1 }
+until = [
+    { hides = { name = "Line 2", pt = "Linha 2", role = "group" } },
+    { hides = { name = "Remove", role = "button", nth = 1 } },
+]
+evidence = [{ check = "S12.739", expect = [{ hides = { name = "Remove", role = "button", nth = 1 } }] }]
+
+[[journey.step]]
+do = "Open the designs over “Ranked list”"
+click = { name = "Ranked list", role = "button", nth = 1 }
+until = [{ shows = { name = "Comparison", role = "menuitem" } }]
+
+[[journey.step]]
+do = "Pick “Comparison”"
+click = { name = "Comparison", role = "menuitem" }
+until = [{ hides = { name = "Comparison", role = "menuitem" } }]
+
+[[journey.step]]
+do = "Add bar 3"
+click = { name = "Add", role = "button" }
+until = [{ shows = { name = "Bar 3", pt = "Barra 3", role = "group" } }]
+
+[[journey.step]]
+do = "Add bar 4"
+click = { name = "Add", role = "button" }
+until = [{ shows = { name = "Bar 4", pt = "Barra 4", role = "group" } }]
+
+[[journey.step]]
+do = "Add bar 5"
+click = { name = "Add", role = "button" }
+until = [{ shows = { name = "Bar 5", pt = "Barra 5", role = "group" } }]
+
+[[journey.step]]
+do = "Add bar 6"
+click = { name = "Add", role = "button" }
+until = [
+    { shows = { name = "Bar 6", pt = "Barra 6", role = "group" } },
+    { hides = { name = "Add", role = "button" } },
+]
+evidence = [{ check = "S12.739", expect = [{ hides = { name = "Add", role = "button" } }] }]
+
+[[journey.step]]
+do = "See that nothing more can be added to 6"
+only_the_picture = "the end of the list shows"
+hover = { name = "Footnote", role = "edit" }
+evidence = [{ check = "S12.739", expect = [{ hides = { name = "Add", role = "button" } }] }]
+
+[[journey.step]]
+do = "Remove one of 6"
+click = { name = "Remove", role = "button", nth = 1 }
+until = [{ hides = { name = "Bar 6", pt = "Barra 6", role = "group" } }]
+
+[[journey.step]]
+do = "Remove one of 5"
+click = { name = "Remove", role = "button", nth = 1 }
+until = [{ hides = { name = "Bar 5", pt = "Barra 5", role = "group" } }]
+
+[[journey.step]]
+do = "Remove one of 4"
+click = { name = "Remove", role = "button", nth = 1 }
+until = [{ hides = { name = "Bar 4", pt = "Barra 4", role = "group" } }]
+
+[[journey.step]]
+do = "Remove one of 3"
+click = { name = "Remove", role = "button", nth = 1 }
+until = [
+    { hides = { name = "Bar 3", pt = "Barra 3", role = "group" } },
+    { hides = { name = "Remove", role = "button", nth = 1 } },
+]
+evidence = [{ check = "S12.739", expect = [{ hides = { name = "Remove", role = "button", nth = 1 } }] }]
+
+[[journey.step]]
+do = "Open the designs over “Comparison”"
+click = { name = "Comparison", role = "button", nth = 1 }
+until = [{ shows = { name = "Timeline", role = "menuitem" } }]
+
+[[journey.step]]
+do = "Pick “Timeline”"
+click = { name = "Timeline", role = "menuitem" }
+until = [{ hides = { name = "Timeline", role = "menuitem" } }]
+
+[[journey.step]]
+do = "Add event 3"
+click = { name = "Add", role = "button" }
+until = [{ shows = { name = "Event 3", pt = "Evento 3", role = "group" } }]
+
+[[journey.step]]
+do = "Add event 4"
+click = { name = "Add", role = "button" }
+until = [{ shows = { name = "Event 4", pt = "Evento 4", role = "group" } }]
+
+[[journey.step]]
+do = "Add event 5"
+click = { name = "Add", role = "button" }
+until = [{ shows = { name = "Event 5", pt = "Evento 5", role = "group" } }]
+
+[[journey.step]]
+do = "Add event 6"
+click = { name = "Add", role = "button" }
+until = [{ shows = { name = "Event 6", pt = "Evento 6", role = "group" } }]
+
+[[journey.step]]
+do = "Add event 7"
+click = { name = "Add", role = "button" }
+until = [{ shows = { name = "Event 7", pt = "Evento 7", role = "group" } }]
+
+[[journey.step]]
+do = "Add event 8"
+click = { name = "Add", role = "button" }
+until = [
+    { shows = { name = "Event 8", pt = "Evento 8", role = "group" } },
+    { hides = { name = "Add", role = "button" } },
+]
+evidence = [{ check = "S12.739", expect = [{ hides = { name = "Add", role = "button" } }] }]
+
+[[journey.step]]
+do = "See that nothing more can be added to 8"
+only_the_picture = "the end of the list shows"
+hover = { name = "Footnote", role = "edit" }
+evidence = [{ check = "S12.739", expect = [{ hides = { name = "Add", role = "button" } }] }]
+
+[[journey.step]]
+do = "Remove one of 8"
+click = { name = "Remove", role = "button", nth = 1 }
+until = [{ hides = { name = "Event 8", pt = "Evento 8", role = "group" } }]
+
+[[journey.step]]
+do = "Remove one of 7"
+click = { name = "Remove", role = "button", nth = 1 }
+until = [{ hides = { name = "Event 7", pt = "Evento 7", role = "group" } }]
+
+[[journey.step]]
+do = "Remove one of 6"
+click = { name = "Remove", role = "button", nth = 1 }
+until = [{ hides = { name = "Event 6", pt = "Evento 6", role = "group" } }]
+
+[[journey.step]]
+do = "Remove one of 5"
+click = { name = "Remove", role = "button", nth = 1 }
+until = [{ hides = { name = "Event 5", pt = "Evento 5", role = "group" } }]
+
+[[journey.step]]
+do = "Remove one of 4"
+click = { name = "Remove", role = "button", nth = 1 }
+until = [{ hides = { name = "Event 4", pt = "Evento 4", role = "group" } }]
+
+[[journey.step]]
+do = "Remove one of 3"
+click = { name = "Remove", role = "button", nth = 1 }
+until = [
+    { hides = { name = "Event 3", pt = "Evento 3", role = "group" } },
+    { hides = { name = "Remove", role = "button", nth = 1 } },
+]
+evidence = [{ check = "S12.739", expect = [{ hides = { name = "Remove", role = "button", nth = 1 } }] }]
+
+[[journey.step]]
+do = "Put it away"
+click = { name = "Cancel", role = "button" }
+until = [{ hides = { name = "Cancel", role = "button" } }]
+
+[[journey]]
+id = "number-pt"
+about = "The same number in a video in Portuguese: a point for thousands is refused, a comma for decimals is drawn"
+
+[[journey.step]]
+do = "Open the channels"
+click = { name = "Channels and accounts", role = "tabitem" }
+until = [{ shows = { name = "Content language", role = "combobox" } }]
+
+[[journey.step]]
+do = "Open the languages"
+click = { name = "Content language", role = "combobox" }
+until = [{ shows = { name = "Portuguese", role = "text" } }]
+
+[[journey.step]]
+do = "Pick Portuguese"
+only_the_picture = "the language is picked"
+click = { name = "Portuguese", role = "text" }
+
+[[journey.step]]
+do = "Save the channel"
+click = { name = "Save changes", role = "button" }
+until = [{ off = { name = "Save changes", role = "button" } }]
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “The lamp that makes yo”"
+type = "The lamp that makes yo"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "The lamp that makes yo" },
+    { shows = { starts = "Ask Bardo: ", pt = "Pergunte ao Bardo: ", role = "text" } },
+    { shows = { name = "The lamp that makes your desk a set", within = { within = { role = "list" }, role = "listitem", nth = 1 }, role = "text" } },
+]
+
+[[journey.step]]
+do = "Open “The lamp that makes your desk a set”, the first of the list"
+click = { name = "The lamp that makes your desk a set", within = { within = { role = "list" }, role = "listitem", nth = 1 }, role = "text" }
+within = 30
+until = [
+    { hides = { name = "Search or go to…", role = "edit" } },
+    { shows = { starts = "Edit · ", pt = "Edição · ", role = "tabitem" } },
+]
+
+[[journey.step]]
+do = "Let it play for 2 s"
+harness = ["wait", "2"]
+evidence = [{ check = "S12.739" }]
+
+[[journey.step]]
+do = "Write “1.500”"
+fill = { field = { name = "Number", role = "edit" }, text = "1.500" }
+until = [{ field = { name = "Number", role = "edit" }, is = "1.500" }]
+
+[[journey.step]]
+do = "Let it play for 2.5 s"
+harness = ["wait", "2.5"]
+evidence = [{ check = "S12.739" }]
+
+[[journey.step]]
+do = "Write “24,9”"
+fill = { field = { name = "Number", role = "edit" }, text = "24,9" }
+until = [{ field = { name = "Number", role = "edit" }, is = "24,9" }]
+
+[[journey.step]]
+do = "Let it play for 2.5 s"
+harness = ["wait", "2.5"]
+
+[[journey.step]]
+do = "Roll up to the preview"
+only_the_picture = "the preview of the scene shows"
+wheel = { over = { name = "Number", role = "edit" }, notches = 20 }
+
+[[journey.step]]
+do = "Let it play for 0.5 s"
+harness = ["wait", "0.5"]
+evidence = [{ check = "S12.739" }]

@@ -18,12 +18,14 @@ do = "Write “The probe that never c”"
 type = "The probe that never c"
 until = [
     { field = { name = "Search or go to…", role = "edit" }, is = "The probe that never c" },
-    { shows = { name = "The probe that never came back", role = "text" } },
+    { shows = { starts = "Ask Bardo: ", pt = "Pergunte ao Bardo: ", role = "text" } },
+    { shows = { name = "The probe that never came back", within = { within = { role = "list" }, role = "listitem", nth = 1 }, role = "text" } },
 ]
 
 [[journey.step]]
-do = "Open “The probe that never came back”"
-click = { name = "The probe that never came back", role = "text" }
+do = "Open “The probe that never came back”, the first of the list"
+click = { name = "The probe that never came back", within = { within = { role = "list" }, role = "listitem", nth = 1 }, role = "text" }
+within = 30
 until = [
     { hides = { name = "Search or go to…", role = "edit" } },
     { shows = { starts = "Edit · ", pt = "Edição · ", role = "tabitem" } },
@@ -32,6 +34,7 @@ until = [
 [[journey.step]]
 do = "Open the editor"
 click = { starts = "Edit · ", pt = "Edição · ", role = "tabitem" }
+within = 30
 until = [
     { shows = { name = "Review & render", role = "button" } },
     { hides = { starts = "Publish · ", pt = "Publicação · ", role = "tabitem" } },
@@ -136,12 +139,14 @@ do = "Write “The probe that never c”"
 type = "The probe that never c"
 until = [
     { field = { name = "Search or go to…", role = "edit" }, is = "The probe that never c" },
-    { shows = { name = "The probe that never came back", role = "text" } },
+    { shows = { starts = "Ask Bardo: ", pt = "Pergunte ao Bardo: ", role = "text" } },
+    { shows = { name = "The probe that never came back", within = { within = { role = "list" }, role = "listitem", nth = 1 }, role = "text" } },
 ]
 
 [[journey.step]]
-do = "Open “The probe that never came back”"
-click = { name = "The probe that never came back", role = "text" }
+do = "Open “The probe that never came back”, the first of the list"
+click = { name = "The probe that never came back", within = { within = { role = "list" }, role = "listitem", nth = 1 }, role = "text" }
+within = 30
 until = [
     { hides = { name = "Search or go to…", role = "edit" } },
     { shows = { starts = "Edit · ", pt = "Edição · ", role = "tabitem" } },
@@ -150,6 +155,7 @@ until = [
 [[journey.step]]
 do = "Open the editor"
 click = { starts = "Edit · ", pt = "Edição · ", role = "tabitem" }
+within = 30
 until = [
     { shows = { name = "Review & render", role = "button" } },
     { hides = { starts = "Publish · ", pt = "Publicação · ", role = "tabitem" } },
@@ -229,6 +235,10 @@ click = { name = "Length: more", above = { name = "Split (S)", role = "button" }
 until = [
     { query = "SELECT max(transition_frames) FROM timeline_item WHERE project_id=(SELECT id FROM video_project WHERE title='The probe that never came back') AND track='video'", is = "30" },
 ]
+
+[[journey.step]]
+do = "Let it play for 1 s"
+harness = ["wait", "1"]
 
 [[journey.step]]
 do = "Put that length on every cut"

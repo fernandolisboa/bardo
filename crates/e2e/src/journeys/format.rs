@@ -490,10 +490,8 @@ pub fn problems(files: &[File]) -> Vec<String> {
                         .map(|one| format!("{at}: {one}")),
                 );
                 let kept = step.evidence.iter().flat_map(|one| &one.files);
-                for path in kept.filter(|path| starred_folder(path)) {
-                    found.push(format!(
-                        "{at}: {path}: `*` goes in the last piece, after `**/`"
-                    ));
+                for path in kept.filter(|path| misplaced_stars(path)) {
+                    found.push(format!("{at}: {path}: `**` stands for whole folders"));
                 }
                 for asked in step.conditions().filter_map(|one| one.asked.as_ref()) {
                     if !recorded(asked) {
@@ -506,11 +504,14 @@ pub fn problems(files: &[File]) -> Vec<String> {
     found
 }
 
-/// Whether `path` has a `*` where the runner takes none: before its last
-/// piece, but for `**/`.
-fn starred_folder(path: &str) -> bool {
-    path.rsplit_once('/')
-        .is_some_and(|(folder, _)| folder.strip_suffix("**").unwrap_or(folder).contains('*'))
+/// Whether `path` has a `**` that is not a whole piece of it, or is its last:
+/// the runner takes `*` for part of a name and `**` for every folder under one.
+fn misplaced_stars(path: &str) -> bool {
+    let (folders, file) = path.rsplit_once('/').unwrap_or(("", path));
+    file.contains("**")
+        || folders
+            .split('/')
+            .any(|piece| piece != "**" && piece.contains("**"))
 }
 
 /// A calibration run is one look, twice: right, and planted.
@@ -770,9 +771,9 @@ impl Condition {
         } else if self.times.is_some() && self.asked.is_none() {
             Some("`times` is about a recording".to_owned())
         } else if let Some(path) = self.file.as_ref().or(self.no_file.as_ref())
-            && starred_folder(path)
+            && misplaced_stars(path)
         {
-            Some(format!("{path}: `*` goes in the last piece, after `**/`"))
+            Some(format!("{path}: `**` stands for whole folders"))
         } else if let Some(window) = &self.window
             && !["maximized", "minimized", "half", "moved", "file"].contains(&window.as_str())
             && !window.split_once('x').is_some_and(|(width, height)| {

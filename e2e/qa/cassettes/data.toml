@@ -862,19 +862,6 @@ answer = "crates/ai/tests/fixtures/higgsfield/download-clip.http"
 media = { file = "e2e/qa/cassettes/media/clip-8s-wide.mp4" }
 
 [[cassette]]
-id = "jev-title"
-call = "JEV picks the second of three titles"
-origin = "written"
-capture = false
-why_not_captured = "the words are the journey's own, so a live answer would not fit it"
-
-[[cassette.step]]
-method = "POST"
-host = "api.typesafe.ai"
-path = "/v1/systemone"
-answer = "e2e/qa/cassettes/answers/jev-title.http"
-
-[[cassette]]
 id = "no-network-get"
 call = "Any GET with no network"
 origin = "written"

@@ -751,6 +751,23 @@ impl BridgeJob<'_> {
 }
 
 impl Bardo {
+    /// How the panel calls each of `models`: two that are the same model on
+    /// two routes say whose each is, since each is paid to another account.
+    pub fn bridge_model_names(&self, models: &[BridgeModel]) -> Vec<String> {
+        let names: Vec<String> = (models.iter())
+            .map(|model| model.model.name.to_string())
+            .collect();
+        (models.iter().zip(&names))
+            .map(|(model, name)| {
+                if names.iter().filter(|other| *other == name).count() < 2 {
+                    return name.clone();
+                }
+                let provider = self.text(Text::ProviderName(model.model.id.provider()));
+                format!("{name} · {provider}")
+            })
+            .collect()
+    }
+
     /// Every model that can end a clip on a given frame and has its key or
     /// plan set up, the video's clip model first when it is one of them.
     fn bridge_models(

@@ -1,8 +1,6 @@
 //! Excerpts for commentary (#479): declared, picked, described, measured,
 //! and followed through renders, exports, the record and a new narration.
 
-use std::time::SystemTime;
-
 use bardo_domain::{
     Alignment, AspectRatio, BasisKind, CharTiming, Decibels, DeclarationDraft, DeclarationError,
     ExcerptMix, ExcerptSound, ExportFiles, Network, ScriptText, WordTimings,

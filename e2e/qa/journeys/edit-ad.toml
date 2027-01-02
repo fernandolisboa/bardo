@@ -18,12 +18,14 @@ do = "Write “The lamp that makes yo”"
 type = "The lamp that makes yo"
 until = [
     { field = { name = "Search or go to…", role = "edit" }, is = "The lamp that makes yo" },
-    { shows = { name = "The lamp that makes your desk a set", role = "text" } },
+    { shows = { starts = "Ask Bardo: ", pt = "Pergunte ao Bardo: ", role = "text" } },
+    { shows = { name = "The lamp that makes your desk a set", within = { within = { role = "list" }, role = "listitem", nth = 1 }, role = "text" } },
 ]
 
 [[journey.step]]
-do = "Open “The lamp that makes your desk a set”"
-click = { name = "The lamp that makes your desk a set", role = "text" }
+do = "Open “The lamp that makes your desk a set”, the first of the list"
+click = { name = "The lamp that makes your desk a set", within = { within = { role = "list" }, role = "listitem", nth = 1 }, role = "text" }
+within = 30
 until = [
     { hides = { name = "Search or go to…", role = "edit" } },
     { shows = { starts = "Edit · ", pt = "Edição · ", role = "tabitem" } },
@@ -32,6 +34,7 @@ until = [
 [[journey.step]]
 do = "Open the editor"
 click = { starts = "Edit · ", pt = "Edição · ", role = "tabitem" }
+within = 30
 until = [
     { shows = { name = "Review & render", role = "button" } },
     { hides = { starts = "Publish · ", pt = "Publicação · ", role = "tabitem" } },
@@ -44,7 +47,7 @@ until = [{ hides = { starts = "Light copies ", pt = "Cópias leves ", role = "bu
 
 [[journey.step]]
 do = "Pick scene 2"
-click = { name = "Scene 2", role = "radiobutton" }
+click = { name = "Scene 2", above = { name = "Split (S)", role = "button" }, role = "radiobutton" }
 until = [{ chosen = { name = "Scene 2", role = "radiobutton" } }]
 
 [[journey.step]]
@@ -83,12 +86,14 @@ do = "Write “The lamp that makes yo”"
 type = "The lamp that makes yo"
 until = [
     { field = { name = "Search or go to…", role = "edit" }, is = "The lamp that makes yo" },
-    { shows = { name = "The lamp that makes your desk a set", role = "text" } },
+    { shows = { starts = "Ask Bardo: ", pt = "Pergunte ao Bardo: ", role = "text" } },
+    { shows = { name = "The lamp that makes your desk a set", within = { within = { role = "list" }, role = "listitem", nth = 1 }, role = "text" } },
 ]
 
 [[journey.step]]
-do = "Open “The lamp that makes your desk a set”"
-click = { name = "The lamp that makes your desk a set", role = "text" }
+do = "Open “The lamp that makes your desk a set”, the first of the list"
+click = { name = "The lamp that makes your desk a set", within = { within = { role = "list" }, role = "listitem", nth = 1 }, role = "text" }
+within = 30
 until = [
     { hides = { name = "Search or go to…", role = "edit" } },
     { shows = { starts = "Edit · ", pt = "Edição · ", role = "tabitem" } },
@@ -101,8 +106,15 @@ until = [{ chosen = { starts = "Scenes · ", pt = "Cenas · ", role = "tabitem" 
 
 [[journey.step]]
 do = "Open scene 4"
+not_in = ["caderno"]
 click = { starts = "4 · Get yours", pt = "4 · Get yours", role = "listitem" }
 until = [{ chosen = { starts = "4 · Get yours", pt = "4 · Get yours", role = "listitem" } }]
+
+[[journey.step]]
+do = "Open scene 4 in the list"
+only_in = ["caderno"]
+click = { starts = "4 · Get yours", pt = "4 · Get yours", role = "listitem" }
+until = [{ hides = { starts = "4 · Get yours", pt = "4 · Get yours", role = "listitem" } }]
 
 [[journey.step]]
 do = "Write “Only until Sunday night”"
@@ -135,6 +147,11 @@ harness = ["wait", "0.5"]
 evidence = [{ check = "S12.126", files = ["{projects}/**/The lamp that makes yo*/shot-*.png"] }]
 
 [[journey.step]]
+do = "Wait for its picture"
+within = 60
+until = [{ shows = { name = "No jobs in progress", role = "button" } }]
+
+[[journey.step]]
 do = "Pick “Yellow: yellow, black outline”"
 click = { name = "Yellow: yellow, black outline", role = "button" }
 until = [{ chosen = { name = "Yellow: yellow, black outline", role = "button" } }]
@@ -152,6 +169,11 @@ wheel = { over = { name = "End card", role = "button" }, notches = 12 }
 do = "Let it play for 0.5 s"
 harness = ["wait", "0.5"]
 evidence = [{ check = "S12.126", files = ["{projects}/**/The lamp that makes yo*/shot-*.png"] }]
+
+[[journey.step]]
+do = "Wait for its picture"
+within = 60
+until = [{ shows = { name = "No jobs in progress", role = "button" } }]
 
 [[journey.step]]
 do = "Pick “Banner: white on a dark band”"
@@ -173,6 +195,11 @@ harness = ["wait", "0.5"]
 evidence = [{ check = "S12.126", files = ["{projects}/**/The lamp that makes yo*/shot-*.png"] }]
 
 [[journey.step]]
+do = "Wait for its picture"
+within = 60
+until = [{ shows = { name = "No jobs in progress", role = "button" } }]
+
+[[journey.step]]
 do = "Pick “Below the image”"
 click = { name = "Below the image", role = "button" }
 until = [{ chosen = { name = "Below the image", role = "button" } }]
@@ -192,6 +219,11 @@ harness = ["wait", "0.5"]
 evidence = [{ check = "S12.126", files = ["{projects}/**/The lamp that makes yo*/shot-*.png"] }]
 
 [[journey.step]]
+do = "Wait for its picture"
+within = 60
+until = [{ shows = { name = "No jobs in progress", role = "button" } }]
+
+[[journey.step]]
 do = "Pick “With the text”"
 click = { name = "With the text", role = "button" }
 until = [{ chosen = { name = "With the text", role = "button" } }]
@@ -209,6 +241,11 @@ wheel = { over = { name = "End card", role = "button" }, notches = 12 }
 do = "Let it play for 0.5 s"
 harness = ["wait", "0.5"]
 evidence = [{ check = "S12.126", files = ["{projects}/**/The lamp that makes yo*/shot-*.png"] }]
+
+[[journey.step]]
+do = "Wait for its picture"
+within = 60
+until = [{ shows = { name = "No jobs in progress", role = "button" } }]
 
 [[journey.step]]
 do = "Pick “Bold: white, black outline”"
@@ -255,7 +292,7 @@ evidence = [{ check = "S12.127", files = ["{projects}/**/The lamp that makes yo*
 
 [[journey.step]]
 do = "Open the video's settings"
-click = { starts = "Format: ", pt = "Formato: ", role = "button" }
+click = { name = "Edit", role = "button", nth = 1 }
 until = [{ shows = { name = "Format", role = "combobox" } }]
 
 [[journey.step]]
@@ -311,6 +348,11 @@ do = "Let it play for 2 s"
 harness = ["wait", "2"]
 
 [[journey.step]]
+do = "Wait for its picture"
+within = 60
+until = [{ shows = { name = "No jobs in progress", role = "button" } }]
+
+[[journey.step]]
 do = "Pick “Yellow: yellow, black outline”"
 click = { name = "Yellow: yellow, black outline", role = "button" }
 until = [{ chosen = { name = "Yellow: yellow, black outline", role = "button" } }]
@@ -328,6 +370,11 @@ wheel = { over = { name = "End card", role = "button" }, notches = 12 }
 do = "Let it play for 0.5 s"
 harness = ["wait", "0.5"]
 evidence = [{ check = "S12.126", files = ["{projects}/**/The lamp that makes yo*/shot-*.png"] }]
+
+[[journey.step]]
+do = "Wait for its picture"
+within = 60
+until = [{ shows = { name = "No jobs in progress", role = "button" } }]
 
 [[journey.step]]
 do = "Pick “Banner: white on a dark band”"
@@ -349,6 +396,11 @@ harness = ["wait", "0.5"]
 evidence = [{ check = "S12.126", files = ["{projects}/**/The lamp that makes yo*/shot-*.png"] }]
 
 [[journey.step]]
+do = "Wait for its picture"
+within = 60
+until = [{ shows = { name = "No jobs in progress", role = "button" } }]
+
+[[journey.step]]
 do = "Pick “Above the image”"
 click = { name = "Above the image", role = "button" }
 until = [{ chosen = { name = "Above the image", role = "button" } }]
@@ -366,6 +418,11 @@ wheel = { over = { name = "End card", role = "button" }, notches = 12 }
 do = "Let it play for 0.5 s"
 harness = ["wait", "0.5"]
 evidence = [{ check = "S12.126", files = ["{projects}/**/The lamp that makes yo*/shot-*.png"] }]
+
+[[journey.step]]
+do = "Wait for its picture"
+within = 60
+until = [{ shows = { name = "No jobs in progress", role = "button" } }]
 
 [[journey.step]]
 do = "Pick “In the corner”"
@@ -400,21 +457,46 @@ do = "Write “The lamp that makes yo”"
 type = "The lamp that makes yo"
 until = [
     { field = { name = "Search or go to…", role = "edit" }, is = "The lamp that makes yo" },
-    { shows = { name = "The lamp that makes your desk a set", role = "text" } },
+    { shows = { starts = "Ask Bardo: ", pt = "Pergunte ao Bardo: ", role = "text" } },
+    { shows = { name = "The lamp that makes your desk a set", within = { within = { role = "list" }, role = "listitem", nth = 1 }, role = "text" } },
 ]
 
 [[journey.step]]
-do = "Open “The lamp that makes your desk a set”"
-click = { name = "The lamp that makes your desk a set", role = "text" }
+do = "Open “The lamp that makes your desk a set”, the first of the list"
+click = { name = "The lamp that makes your desk a set", within = { within = { role = "list" }, role = "listitem", nth = 1 }, role = "text" }
+within = 30
 until = [
     { hides = { name = "Search or go to…", role = "edit" } },
     { shows = { starts = "Edit · ", pt = "Edição · ", role = "tabitem" } },
 ]
 
 [[journey.step]]
+do = "Open its Script"
+click = { starts = "Script · ", pt = "Roteiro · ", role = "tabitem" }
+until = [{ chosen = { starts = "Script · ", pt = "Roteiro · ", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open its Scenes"
+click = { starts = "Scenes · ", pt = "Cenas · ", role = "tabitem" }
+until = [{ chosen = { starts = "Scenes · ", pt = "Cenas · ", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open scene 1 in the list"
+only_in = ["caderno"]
+click = { starts = "1 · Your desk", pt = "1 · Your desk", role = "listitem" }
+until = [{ hides = { starts = "1 · Your desk", pt = "1 · Your desk", role = "listitem" } }]
+
+[[journey.step]]
 do = "Open scene 3"
+not_in = ["caderno"]
 click = { starts = "3 · One turn", pt = "3 · One turn", role = "listitem" }
 until = [{ chosen = { starts = "3 · One turn", pt = "3 · One turn", role = "listitem" } }]
+
+[[journey.step]]
+do = "Open scene 3 in the list"
+only_in = ["caderno"]
+click = { starts = "3 · One turn", pt = "3 · One turn", role = "listitem" }
+until = [{ hides = { starts = "3 · One turn", pt = "3 · One turn", role = "listitem" } }]
 
 [[journey.step]]
 do = "Show it without the product"
@@ -423,7 +505,7 @@ until = [{ chosen = { name = "Drawn", role = "button" } }]
 
 [[journey.step]]
 do = "Open the video's settings"
-click = { starts = "Format: ", pt = "Formato: ", role = "button" }
+click = { name = "Edit", role = "button", nth = 1 }
 until = [{ shows = { name = "Format", role = "combobox" } }]
 
 [[journey.step]]
@@ -447,7 +529,7 @@ click = { starts = "Render · ", pt = "Render · ", role = "tabitem" }
 within = 60
 until = [
     { chosen = { starts = "Render · ", pt = "Render · ", role = "tabitem" } },
-    { shows = { name = "Check again", role = "button" } },
+    { shows = { name = "Check again", pt = "Verificar de novo", role = "button" } },
 ]
 evidence = [{ check = "S12.130", expect = [{ hides = { starts = "Render (", pt = "Renderizar (", role = "button" } }] }]
 
@@ -468,11 +550,112 @@ do = "Render now"
 click = { name = "Render now", role = "button" }
 until = [
     { shows = { name = "Cancel", role = "button" } },
-    { hides = { name = "Check again", role = "button" } },
+    { hides = { name = "Check again", pt = "Verificar de novo", role = "button" } },
 ]
 evidence = [{ check = "S12.130" }]
 
 [[journey.step]]
 do = "Wait for the files"
-within = 240
-until = [{ shows = { name = "Check again", role = "button" } }]
+within = 480
+until = [{ shows = { name = "Check again", pt = "Verificar de novo", role = "button" } }]
+
+[[journey]]
+id = "ad-two-wait"
+about = "With a composed scene and the end card to compose, Render counts both and has Compose now in its button's place"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “The lamp that makes yo”"
+type = "The lamp that makes yo"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "The lamp that makes yo" },
+    { shows = { starts = "Ask Bardo: ", pt = "Pergunte ao Bardo: ", role = "text" } },
+    { shows = { name = "The lamp that makes your desk a set", within = { within = { role = "list" }, role = "listitem", nth = 1 }, role = "text" } },
+]
+
+[[journey.step]]
+do = "Open “The lamp that makes your desk a set”, the first of the list"
+click = { name = "The lamp that makes your desk a set", within = { within = { role = "list" }, role = "listitem", nth = 1 }, role = "text" }
+within = 30
+until = [
+    { hides = { name = "Search or go to…", role = "edit" } },
+    { shows = { starts = "Edit · ", pt = "Edição · ", role = "tabitem" } },
+]
+
+[[journey.step]]
+do = "Open its Scenes"
+click = { starts = "Scenes · ", pt = "Cenas · ", role = "tabitem" }
+until = [{ chosen = { starts = "Scenes · ", pt = "Cenas · ", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Pick Composed"
+click = { name = "Composed", role = "button" }
+until = [{ shows = { name = "Title", role = "button" } }]
+
+[[journey.step]]
+do = "Open the designs"
+click = { name = "Title", role = "button", nth = 1 }
+until = [{ shows = { name = "Key number", role = "menuitem" } }]
+
+[[journey.step]]
+do = "Pick “Key number”"
+click = { name = "Key number", role = "menuitem" }
+until = [{ hides = { name = "Key number", role = "menuitem" } }]
+
+[[journey.step]]
+do = "Write “1500”"
+fill = { field = { name = "Number", role = "edit" }, text = "1500" }
+until = [{ field = { name = "Number", role = "edit" }, is = "1500" }]
+
+[[journey.step]]
+do = "Save it"
+click = { name = "Save", role = "button" }
+within = 30
+until = [{ off = { name = "Save", role = "button" } }]
+
+[[journey.step]]
+do = "Let it be composed"
+harness = ["wait", "4"]
+
+[[journey.step]]
+do = "Open the video's settings"
+click = { name = "Edit", role = "button", nth = 1 }
+until = [{ shows = { name = "Format", role = "combobox" } }]
+
+[[journey.step]]
+do = "Open the formats"
+click = { name = "Format", role = "combobox" }
+until = [{ shows = { name = "Long", role = "text" } }]
+
+[[journey.step]]
+do = "Pick Long"
+click = { name = "Long", role = "text" }
+until = [{ query = "SELECT video_format FROM video_project WHERE title='The lamp that makes your desk a set'", is = "long" }]
+
+[[journey.step]]
+do = "Close the settings"
+click = { name = "Close", role = "button" }
+until = [{ hides = { name = "Close", role = "button" } }]
+
+[[journey.step]]
+do = "Open its Render"
+click = { starts = "Render · ", pt = "Render · ", role = "tabitem" }
+within = 60
+until = [
+    { chosen = { starts = "Render · ", pt = "Render · ", role = "tabitem" } },
+    { shows = { name = "Check again", pt = "Verificar de novo", role = "button" } },
+]
+evidence = [
+    { check = "Q874.01", expect = [{ shows = { name = "Compose now (2)", role = "button" } }, { hides = { starts = "Render (", pt = "Renderizar (", role = "button" } }] },
+]
+
+[[journey.step]]
+do = "Compose both"
+click = { name = "Compose now (2)", role = "button" }
+within = 90
+until = [{ shows = { starts = "Render (", pt = "Renderizar (", role = "button" } }]
+evidence = [{ check = "Q874.01", expect = [{ hides = { name = "Compose now (2)", role = "button" } }] }]

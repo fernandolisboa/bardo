@@ -3,8 +3,8 @@ seed = "showcase"
 window = { width = 1600, height = 960 }
 prepare = [["save-keys"], ["proxies"], ["wait-jobs"]]
 cassettes = [
-    "kling-clip:3",
-    "claude-bridge-checked",
+    "kling-clip:4",
+    "claude-bridge-checked:2",
 ]
 every_look = false
 
@@ -22,12 +22,14 @@ do = "Write “The probe that never c”"
 type = "The probe that never c"
 until = [
     { field = { name = "Search or go to…", role = "edit" }, is = "The probe that never c" },
-    { shows = { name = "The probe that never came back", role = "text" } },
+    { shows = { starts = "Ask Bardo: ", pt = "Pergunte ao Bardo: ", role = "text" } },
+    { shows = { name = "The probe that never came back", within = { within = { role = "list" }, role = "listitem", nth = 1 }, role = "text" } },
 ]
 
 [[journey.step]]
-do = "Open “The probe that never came back”"
-click = { name = "The probe that never came back", role = "text" }
+do = "Open “The probe that never came back”, the first of the list"
+click = { name = "The probe that never came back", within = { within = { role = "list" }, role = "listitem", nth = 1 }, role = "text" }
+within = 30
 until = [
     { hides = { name = "Search or go to…", role = "edit" } },
     { shows = { starts = "Edit · ", pt = "Edição · ", role = "tabitem" } },
@@ -36,6 +38,7 @@ until = [
 [[journey.step]]
 do = "Open the editor"
 click = { starts = "Edit · ", pt = "Edição · ", role = "tabitem" }
+within = 30
 until = [
     { shows = { name = "Review & render", role = "button" } },
     { hides = { starts = "Publish · ", pt = "Publicação · ", role = "tabitem" } },
@@ -64,7 +67,7 @@ click = { name = "Smooth with AI", above = { name = "Split (S)", role = "button"
 until = [{ shows = { starts = "Make bridge", pt = "Fazer ponte", above = { name = "Split (S)", role = "button" }, role = "button" } }]
 evidence = [
     { check = "S12.296", expect = [{ shows = { starts = "Make bridge", pt = "Fazer ponte", above = { name = "Split (S)", role = "button" }, role = "button" } }] },
-    { check = "Q731.03", expect = [{ shows = { name = "Kling 4.0 720p", role = "radiobutton" } }] },
+    { check = "Q731.03", expect = [{ shows = { starts = "Kling 4.0 720p · ", pt = "Kling 4.0 720p · ", role = "radiobutton" } }] },
 ]
 
 [[journey.step]]
@@ -75,6 +78,18 @@ evidence = [
     { check = "S12.296" },
     { check = "Q731.03" },
 ]
+
+[[journey.step]]
+do = "A longer one"
+only_the_picture = "the length and the price change"
+click = { name = "Length: more", above = { name = "Split (S)", role = "button" }, role = "button", nth = 2 }
+evidence = [{ check = "S12.296" }]
+
+[[journey.step]]
+do = "A shorter one"
+only_the_picture = "the length and the price change back"
+click = { name = "Length: less", above = { name = "Split (S)", role = "button" }, role = "button", nth = 2 }
+evidence = [{ check = "S12.296" }]
 
 [[journey.step]]
 do = "Pick Kling 2.5 Turbo"
@@ -115,6 +130,199 @@ evidence = [
     { check = "S12.298", expect = [{ query = "SELECT count(*) FROM job WHERE kind='bridge_clip'", is = "0" }, { asked = "kling-clip", times = 0 }] },
 ]
 
+[[journey.step]]
+do = "Put the panel away"
+click = { name = "Cancel", above = { name = "Split (S)", role = "button" }, role = "button", nth = 1 }
+until = [{ hides = { starts = "Make bridge", pt = "Fazer ponte", above = { name = "Split (S)", role = "button" }, role = "button" } }]
+
+[[journey.step]]
+do = "Put the playhead near the start of Scene 2"
+only_the_picture = "the playhead goes there"
+click = { name = "Scene 2", role = "listitem", at = [0.03, 0.5] }
+
+[[journey.step]]
+do = "Split it"
+press = "s"
+until = [
+    { query = "SELECT count(*) FROM timeline_item WHERE project_id=(SELECT id FROM video_project WHERE title='The probe that never came back') AND track='video'", is = "7" },
+]
+
+[[journey.step]]
+do = "Put the playhead near the end of Scene 1"
+only_the_picture = "the playhead goes there"
+click = { name = "Scene 1", role = "listitem", at = [0.97, 0.5] }
+
+[[journey.step]]
+do = "Split it too"
+press = "s"
+until = [
+    { query = "SELECT count(*) FROM timeline_item WHERE project_id=(SELECT id FROM video_project WHERE title='The probe that never came back') AND track='video'", is = "8" },
+]
+
+[[journey.step]]
+do = "Select the short piece after the cut"
+click = { name = "Scene 2", role = "listitem", nth = 1 }
+until = [{ chosen = { name = "Scene 2", role = "listitem", nth = 1 } }]
+
+[[journey.step]]
+do = "Press “Smooth with AI” between two very short clips"
+only_the_picture = "the panel says the clips are too short"
+click = { name = "Smooth with AI", above = { name = "Split (S)", role = "button" }, role = "button" }
+evidence = [{ check = "S12.296" }]
+
+[[journey.step]]
+do = "Undo one split"
+press = "ctrl+z"
+until = [
+    { query = "SELECT count(*) FROM timeline_item WHERE project_id=(SELECT id FROM video_project WHERE title='The probe that never came back') AND track='video'", is = "7" },
+]
+
+[[journey.step]]
+do = "Undo the other"
+press = "ctrl+z"
+until = [
+    { query = "SELECT count(*) FROM timeline_item WHERE project_id=(SELECT id FROM video_project WHERE title='The probe that never came back') AND track='video'", is = "6" },
+    { off = { name = "Undo", role = "button" } },
+]
+
+[[journey]]
+id = "bridge-no-key"
+about = "Without a key for a model that ends on a frame, the panel says so, and the note typed before is kept"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “The probe that never c”"
+type = "The probe that never c"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "The probe that never c" },
+    { shows = { starts = "Ask Bardo: ", pt = "Pergunte ao Bardo: ", role = "text" } },
+    { shows = { name = "The probe that never came back", within = { within = { role = "list" }, role = "listitem", nth = 1 }, role = "text" } },
+]
+
+[[journey.step]]
+do = "Open “The probe that never came back”, the first of the list"
+click = { name = "The probe that never came back", within = { within = { role = "list" }, role = "listitem", nth = 1 }, role = "text" }
+within = 30
+until = [
+    { hides = { name = "Search or go to…", role = "edit" } },
+    { shows = { starts = "Edit · ", pt = "Edição · ", role = "tabitem" } },
+]
+
+[[journey.step]]
+do = "Open the editor"
+click = { starts = "Edit · ", pt = "Edição · ", role = "tabitem" }
+within = 30
+until = [
+    { shows = { name = "Review & render", role = "button" } },
+    { hides = { starts = "Publish · ", pt = "Publicação · ", role = "tabitem" } },
+]
+
+[[journey.step]]
+do = "Select “Scene 2”"
+click = { name = "Scene 2", role = "listitem", at = [0.5, 0.5] }
+until = [{ chosen = { name = "Scene 2", role = "listitem" } }]
+
+[[journey.step]]
+do = "Press “Smooth with AI”"
+click = { name = "Smooth with AI", above = { name = "Split (S)", role = "button" }, role = "button" }
+until = [{ shows = { starts = "Make bridge", pt = "Fazer ponte", above = { name = "Split (S)", role = "button" }, role = "button" } }]
+
+[[journey.step]]
+do = "Write “Slow pan to the Side, Steady”"
+fill = { field = { name = "Note for the model (optional)", above = { name = "Split (S)", role = "button" }, role = "edit" }, text = "Slow pan to the Side, Steady" }
+until = [
+    { field = { name = "Note for the model (optional)", above = { name = "Split (S)", role = "button" }, role = "edit" }, is = "Slow pan to the Side, Steady" },
+]
+
+[[journey.step]]
+do = "Close Bardo"
+bardo = "close"
+until = [{ closed = true }]
+
+[[journey.step]]
+do = "Take the keys away"
+harness = ["remove-keys"]
+
+[[journey.step]]
+do = "Open Bardo"
+bardo = "open"
+until = [{ shows = { name = "Overview", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “The probe that never c”"
+type = "The probe that never c"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "The probe that never c" },
+    { shows = { starts = "Ask Bardo: ", pt = "Pergunte ao Bardo: ", role = "text" } },
+    { shows = { name = "The probe that never came back", within = { within = { role = "list" }, role = "listitem", nth = 1 }, role = "text" } },
+]
+
+[[journey.step]]
+do = "Open “The probe that never came back”, the first of the list"
+click = { name = "The probe that never came back", within = { within = { role = "list" }, role = "listitem", nth = 1 }, role = "text" }
+within = 30
+until = [
+    { hides = { name = "Search or go to…", role = "edit" } },
+    { shows = { starts = "Edit · ", pt = "Edição · ", role = "tabitem" } },
+]
+
+[[journey.step]]
+do = "Open the editor"
+click = { starts = "Edit · ", pt = "Edição · ", role = "tabitem" }
+within = 30
+until = [
+    { shows = { name = "Review & render", role = "button" } },
+    { hides = { starts = "Publish · ", pt = "Publicação · ", role = "tabitem" } },
+]
+
+[[journey.step]]
+do = "Select “Scene 2”"
+click = { name = "Scene 2", role = "listitem", at = [0.5, 0.5] }
+until = [{ chosen = { name = "Scene 2", role = "listitem" } }]
+
+[[journey.step]]
+do = "Press “Smooth with AI” with no key"
+only_the_picture = "the panel says a key is missing"
+click = { name = "Smooth with AI", above = { name = "Split (S)", role = "button" }, role = "button" }
+evidence = [
+    { check = "S12.296" },
+    { check = "Q1013.01" },
+]
+
+[[journey.step]]
+do = "Press Cancel there"
+only_the_picture = "the panel closes"
+click = { name = "Cancel", above = { name = "Split (S)", role = "button" }, role = "button", nth = 1 }
+
+[[journey.step]]
+do = "Roll to the bridge"
+only_the_picture = "what the bridge says shows"
+wheel = { over = { name = "Use on every cut", above = { name = "Split (S)", role = "button" }, role = "button" }, notches = -2 }
+evidence = [{ check = "Q1013.01" }]
+
+[[journey.step]]
+do = "Close Bardo again"
+bardo = "close"
+until = [{ closed = true }]
+
+[[journey.step]]
+do = "Save the keys again"
+harness = ["save-keys"]
+
+[[journey.step]]
+do = "Open Bardo again"
+bardo = "open"
+until = [{ shows = { name = "Overview", role = "tabitem" } }]
+
 [[journey]]
 id = "bridge-make"
 about = "Makes the bridge with a note, plays it in place, uses it, and takes it back"
@@ -129,12 +337,14 @@ do = "Write “The probe that never c”"
 type = "The probe that never c"
 until = [
     { field = { name = "Search or go to…", role = "edit" }, is = "The probe that never c" },
-    { shows = { name = "The probe that never came back", role = "text" } },
+    { shows = { starts = "Ask Bardo: ", pt = "Pergunte ao Bardo: ", role = "text" } },
+    { shows = { name = "The probe that never came back", within = { within = { role = "list" }, role = "listitem", nth = 1 }, role = "text" } },
 ]
 
 [[journey.step]]
-do = "Open “The probe that never came back”"
-click = { name = "The probe that never came back", role = "text" }
+do = "Open “The probe that never came back”, the first of the list"
+click = { name = "The probe that never came back", within = { within = { role = "list" }, role = "listitem", nth = 1 }, role = "text" }
+within = 30
 until = [
     { hides = { name = "Search or go to…", role = "edit" } },
     { shows = { starts = "Edit · ", pt = "Edição · ", role = "tabitem" } },
@@ -143,6 +353,7 @@ until = [
 [[journey.step]]
 do = "Open the editor"
 click = { starts = "Edit · ", pt = "Edição · ", role = "tabitem" }
+within = 30
 until = [
     { shows = { name = "Review & render", role = "button" } },
     { hides = { starts = "Publish · ", pt = "Publicação · ", role = "tabitem" } },
@@ -208,6 +419,28 @@ evidence = [
 ]
 
 [[journey.step]]
+do = "Open Jobs"
+click = { name = "No jobs in progress", role = "button" }
+until = [{ shows = { name = "Tour this panel", role = "button" } }]
+evidence = [{ check = "S12.297" }]
+
+[[journey.step]]
+do = "Put Jobs away"
+click = { name = "No jobs in progress", role = "button" }
+until = [{ hides = { name = "Tour this panel", role = "button" } }]
+
+[[journey.step]]
+do = "See the media before it is used"
+click = { name = "Media", role = "radiobutton" }
+until = [{ shows = { name = "Import files…", role = "button" } }]
+
+[[journey.step]]
+do = "Roll the media down"
+only_the_picture = "the files roll"
+wheel = { over = { role = "window", at = [0.08, 0.5] }, notches = -30 }
+evidence = [{ check = "S12.300", expect = [{ hides = { starts = "AI bridge 00", pt = "Ponte com IA 00", role = "listitem" } }] }]
+
+[[journey.step]]
 do = "Play it in place"
 click = { name = "Preview on the cut", above = { name = "Split (S)", role = "button" }, role = "button" }
 until = [{ shows = { name = "Stop preview", above = { name = "Split (S)", role = "button" }, role = "button" } }]
@@ -238,11 +471,6 @@ until = [
 evidence = [
     { check = "S12.301", expect = [{ query = "SELECT 1 FROM timeline WHERE project_id=(SELECT id FROM video_project WHERE title='The probe that never came back')", is = "1" }, { shows = { starts = "AI bridge 00", pt = "Ponte com IA 00", role = "listitem" } }] },
 ]
-
-[[journey.step]]
-do = "See it in the media"
-click = { name = "Media", role = "radiobutton" }
-until = [{ shows = { name = "Import files…", role = "button" } }]
 
 [[journey.step]]
 do = "Roll the media down"
@@ -279,12 +507,74 @@ do = "Write “The probe that never c”"
 type = "The probe that never c"
 until = [
     { field = { name = "Search or go to…", role = "edit" }, is = "The probe that never c" },
-    { shows = { name = "The probe that never came back", role = "text" } },
+    { shows = { starts = "Ask Bardo: ", pt = "Pergunte ao Bardo: ", role = "text" } },
+    { shows = { name = "The probe that never came back", within = { within = { role = "list" }, role = "listitem", nth = 1 }, role = "text" } },
 ]
 
 [[journey.step]]
-do = "Open “The probe that never came back”"
-click = { name = "The probe that never came back", role = "text" }
+do = "Open “The probe that never came back”, the first of the list"
+click = { name = "The probe that never came back", within = { within = { role = "list" }, role = "listitem", nth = 1 }, role = "text" }
+within = 30
+until = [
+    { hides = { name = "Search or go to…", role = "edit" } },
+    { shows = { starts = "Edit · ", pt = "Edição · ", role = "tabitem" } },
+]
+
+[[journey.step]]
+do = "Open the editor"
+click = { starts = "Edit · ", pt = "Edição · ", role = "tabitem" }
+within = 30
+until = [
+    { shows = { name = "Review & render", role = "button" } },
+    { hides = { starts = "Publish · ", pt = "Publicação · ", role = "tabitem" } },
+]
+
+[[journey.step]]
+do = "Put the playhead before the bridge"
+only_the_picture = "the playhead goes there"
+click = { name = "Scene 1", role = "listitem", at = [0.6, 0.5] }
+
+[[journey.step]]
+do = "Play over the bridge in the editor"
+press = "space"
+until = [{ shows = { name = "Pause", role = "button" } }]
+
+[[journey.step]]
+do = "Let it play for 7 s"
+harness = ["wait", "7"]
+evidence = [{ check = "S12.305", video = true, since = 1 }]
+
+[[journey.step]]
+do = "Pause it"
+press = "space"
+until = [{ shows = { name = "Play", role = "button" } }]
+
+[[journey.step]]
+do = "Go back to the video"
+click = { name = "Videos", role = "button" }
+until = [
+    { hides = { name = "Review & render", role = "button" } },
+    { shows = { starts = "Edit · ", pt = "Edição · ", role = "tabitem" } },
+]
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “The probe that never c”"
+type = "The probe that never c"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "The probe that never c" },
+    { shows = { starts = "Ask Bardo: ", pt = "Pergunte ao Bardo: ", role = "text" } },
+    { shows = { name = "The probe that never came back", within = { within = { role = "list" }, role = "listitem", nth = 1 }, role = "text" } },
+]
+
+[[journey.step]]
+do = "Open “The probe that never came back”, the first of the list"
+click = { name = "The probe that never came back", within = { within = { role = "list" }, role = "listitem", nth = 1 }, role = "text" }
+within = 30
 until = [
     { hides = { name = "Search or go to…", role = "edit" } },
     { shows = { starts = "Edit · ", pt = "Edição · ", role = "tabitem" } },
@@ -325,14 +615,14 @@ do = "Render now"
 click = { name = "Render now", role = "button" }
 until = [
     { shows = { name = "Cancel", role = "button" } },
-    { hides = { name = "Check again", role = "button" } },
+    { hides = { name = "Check again", pt = "Verificar de novo", role = "button" } },
 ]
 
 [[journey.step]]
 do = "Wait for the files"
-within = 240
+within = 600
 until = [
-    { shows = { name = "Check again", role = "button" } },
+    { shows = { name = "Check again", pt = "Verificar de novo", role = "button" } },
     { query = "SELECT count(*) FROM render WHERE project_id=(SELECT id FROM video_project WHERE title='The probe that never came back')", is = "1" },
 ]
 
@@ -340,6 +630,21 @@ until = [
 do = "Measure the file"
 harness = ["measure", "{projects}/**/render-tiktok.mp4", "{work}/bridge"]
 evidence = [{ check = "S12.305", files = ["{work}/bridge/*.png", "{work}/bridge/*.txt"] }]
+
+[[journey.step]]
+do = "Show TikTok"
+click = { name = "TikTok", role = "listitem" }
+until = [{ chosen = { name = "TikTok", role = "listitem" } }]
+
+[[journey.step]]
+do = "Play the file"
+click = { name = "Play", role = "button" }
+until = [{ shows = { name = "Pause", role = "button" } }]
+
+[[journey.step]]
+do = "Let it play for 14 s"
+harness = ["wait", "14"]
+evidence = [{ check = "S12.305", video = true, since = 1 }]
 
 [[journey]]
 id = "bridge-stale"
@@ -355,12 +660,14 @@ do = "Write “The probe that never c”"
 type = "The probe that never c"
 until = [
     { field = { name = "Search or go to…", role = "edit" }, is = "The probe that never c" },
-    { shows = { name = "The probe that never came back", role = "text" } },
+    { shows = { starts = "Ask Bardo: ", pt = "Pergunte ao Bardo: ", role = "text" } },
+    { shows = { name = "The probe that never came back", within = { within = { role = "list" }, role = "listitem", nth = 1 }, role = "text" } },
 ]
 
 [[journey.step]]
-do = "Open “The probe that never came back”"
-click = { name = "The probe that never came back", role = "text" }
+do = "Open “The probe that never came back”, the first of the list"
+click = { name = "The probe that never came back", within = { within = { role = "list" }, role = "listitem", nth = 1 }, role = "text" }
+within = 30
 until = [
     { hides = { name = "Search or go to…", role = "edit" } },
     { shows = { starts = "Edit · ", pt = "Edição · ", role = "tabitem" } },
@@ -369,6 +676,7 @@ until = [
 [[journey.step]]
 do = "Open the editor"
 click = { starts = "Edit · ", pt = "Edição · ", role = "tabitem" }
+within = 30
 until = [
     { shows = { name = "Review & render", role = "button" } },
     { hides = { starts = "Publish · ", pt = "Publicação · ", role = "tabitem" } },
@@ -452,12 +760,14 @@ do = "Write “The probe that never c”"
 type = "The probe that never c"
 until = [
     { field = { name = "Search or go to…", role = "edit" }, is = "The probe that never c" },
-    { shows = { name = "The probe that never came back", role = "text" } },
+    { shows = { starts = "Ask Bardo: ", pt = "Pergunte ao Bardo: ", role = "text" } },
+    { shows = { name = "The probe that never came back", within = { within = { role = "list" }, role = "listitem", nth = 1 }, role = "text" } },
 ]
 
 [[journey.step]]
-do = "Open “The probe that never came back”"
-click = { name = "The probe that never came back", role = "text" }
+do = "Open “The probe that never came back”, the first of the list"
+click = { name = "The probe that never came back", within = { within = { role = "list" }, role = "listitem", nth = 1 }, role = "text" }
+within = 30
 until = [
     { hides = { name = "Search or go to…", role = "edit" } },
     { shows = { starts = "Edit · ", pt = "Edição · ", role = "tabitem" } },
@@ -466,6 +776,7 @@ until = [
 [[journey.step]]
 do = "Open the editor"
 click = { starts = "Edit · ", pt = "Edição · ", role = "tabitem" }
+within = 30
 until = [
     { shows = { name = "Review & render", role = "button" } },
     { hides = { starts = "Publish · ", pt = "Publicação · ", role = "tabitem" } },
@@ -578,6 +889,24 @@ click = { name = "Dismiss", above = { name = "Split (S)", role = "button" }, rol
 evidence = [{ check = "Q792.06" }]
 
 [[journey.step]]
+do = "Roll to the dismissed note"
+only_the_picture = "the dismissed note shows"
+wheel = { over = { name = "Preview on the cut", above = { name = "Split (S)", role = "button" }, role = "button" }, notches = -3 }
+evidence = [{ check = "Q792.06" }]
+
+[[journey.step]]
+do = "Open what was dismissed"
+click = { starts = "1 dismissed", pt = "1 dispensad", role = "button" }
+until = [{ shows = { name = "Bring back", above = { name = "Split (S)", role = "button" }, role = "button", nth = 1 } }]
+evidence = [{ check = "Q792.06" }]
+
+[[journey.step]]
+do = "Bring it back"
+only_the_picture = "the note is back"
+click = { name = "Bring back", above = { name = "Split (S)", role = "button" }, role = "button", nth = 1 }
+evidence = [{ check = "Q792.06" }]
+
+[[journey.step]]
 do = "Discard the bridge"
 click = { name = "Discard", above = { name = "Split (S)", role = "button" }, role = "button" }
 until = [
@@ -585,3 +914,104 @@ until = [
     { hides = { name = "Dismiss", role = "button" } },
 ]
 evidence = [{ check = "Q792.06", expect = [{ query = "SELECT count(*) FROM bridge", is = "0" }, { hides = { name = "Dismiss", role = "button" } }] }]
+
+[[journey.step]]
+do = "Press “Smooth with AI”"
+click = { name = "Smooth with AI", above = { name = "Split (S)", role = "button" }, role = "button" }
+until = [{ shows = { starts = "Make bridge", pt = "Fazer ponte", above = { name = "Split (S)", role = "button" }, role = "button" } }]
+
+[[journey.step]]
+do = "Pick Kling 2.5 Turbo"
+click = { name = "Kling 2.5 Turbo 1080p", above = { name = "Split (S)", role = "button" }, role = "radiobutton" }
+until = [{ chosen = { name = "Kling 2.5 Turbo 1080p", above = { name = "Split (S)", role = "button" }, role = "radiobutton" } }]
+
+[[journey.step]]
+do = "Press “Make bridge”"
+click = { starts = "Make bridge", pt = "Fazer ponte", above = { name = "Split (S)", role = "button" }, role = "button" }
+until = [{ shows = { name = "Continue anyway", above = { name = "Split (S)", role = "button" }, role = "button" } }]
+
+[[journey.step]]
+do = "Say yes"
+click = { name = "Continue anyway", above = { name = "Split (S)", role = "button" }, role = "button" }
+until = [{ hides = { starts = "Make bridge", pt = "Fazer ponte", above = { name = "Split (S)", role = "button" }, role = "button" } }]
+
+[[journey.step]]
+do = "Roll up to what it says"
+only_the_picture = "the panel rolls to its top"
+wheel = { over = { name = "Use on every still", above = { name = "Split (S)", role = "button" }, role = "button" }, notches = 12 }
+
+[[journey.step]]
+do = "Roll to the bridge"
+only_the_picture = "what the bridge says shows"
+wheel = { over = { name = "Use on every cut", above = { name = "Split (S)", role = "button" }, role = "button" }, notches = -2 }
+
+[[journey.step]]
+do = "Wait for the bridge"
+within = 60
+until = [
+    { shows = { name = "Preview on the cut", above = { name = "Split (S)", role = "button" }, role = "button" } },
+    { shows = { name = "Use", above = { name = "Split (S)", role = "button" }, role = "button" } },
+    { query = "SELECT state FROM job WHERE kind='bridge_clip' ORDER BY rowid DESC LIMIT 1", is = "done" },
+]
+
+[[journey.step]]
+do = "Back to the video"
+click = { name = "Videos", role = "button" }
+until = [{ shows = { starts = "Render · ", pt = "Render · ", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Its Clips, where it was left"
+harness = ["wait", "2"]
+evidence = [{ check = "Q792.06" }]
+
+[[journey.step]]
+do = "Check what is new"
+click = { starts = "Check the new clips", pt = "Checar os clipes novos", role = "button" }
+until = [{ shows = { name = "Continue anyway", role = "button" } }]
+
+[[journey.step]]
+do = "Say yes"
+click = { name = "Continue anyway", role = "button" }
+until = [{ hides = { name = "Continue anyway", role = "button" } }]
+
+[[journey.step]]
+do = "Wait for the check"
+within = 40
+until = [{ asked = "claude-bridge-checked", times = 2 }]
+
+[[journey.step]]
+do = "See what it counts"
+harness = ["wait", "2"]
+evidence = [{ check = "Q792.06", expect = [{ asked = "claude-bridge-checked", times = 2 }] }]
+
+[[journey.step]]
+do = "Open the editor again"
+click = { starts = "Edit · ", pt = "Edição · ", role = "tabitem" }
+until = [
+    { shows = { name = "Review & render", role = "button" } },
+    { hides = { starts = "Publish · ", pt = "Publicação · ", role = "tabitem" } },
+]
+
+[[journey.step]]
+do = "Select “Scene 4”"
+click = { name = "Scene 4", role = "listitem", at = [0.5, 0.5] }
+until = [{ chosen = { name = "Scene 4", role = "listitem" } }]
+
+[[journey.step]]
+do = "Roll to the new notes"
+only_the_picture = "the notes show"
+wheel = { over = { name = "Use on every cut", above = { name = "Split (S)", role = "button" }, role = "button" }, notches = -3 }
+evidence = [{ check = "Q792.06", expect = [{ shows = { name = "Dismiss", role = "button" } }] }]
+
+[[journey.step]]
+do = "Use the bridge"
+click = { name = "Use", above = { name = "Split (S)", role = "button" }, role = "button" }
+until = [{ shows = { starts = "AI bridge 00:00:14", pt = "Ponte com IA 00:00:14", role = "listitem" } }]
+evidence = [
+    { check = "Q792.06", expect = [{ shows = { starts = "AI bridge 00:00:14", pt = "Ponte com IA 00:00:14", role = "listitem" } }, { hides = { name = "Dismiss", role = "button" } }] },
+]
+
+[[journey.step]]
+do = "Undo it"
+press = "ctrl+z"
+until = [{ hides = { starts = "AI bridge 00:00:14", pt = "Ponte com IA 00:00:14", role = "listitem" } }]

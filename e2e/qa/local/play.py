@@ -16,6 +16,7 @@ import json
 import os
 import re
 import shutil
+import signal
 import subprocess
 import sys
 import threading
@@ -48,7 +49,8 @@ NICKS = {int(getattr(Atspi.Role, n)): n.lower().replace("_", "-") for n in dir(A
 STATES = {n.lower(): int(getattr(Atspi.StateType, n)) for n in dir(Atspi.StateType) if n.isupper()}
 KEYS = {"win": "super", "enter": "Return", "escape": "Escape", "tab": "Tab", "space": "space", "backspace": "BackSpace", "delete": "Delete",
         "pageup": "Prior", "pagedown": "Next", "end": "End", "home": "Home", "left": "Left", "up": "Up", "right": "Right", "down": "Down",
-        "+": "plus", "-": "minus", "/": "slash", ",": "comma", ".": "period", "?": "question"}
+        "+": "plus", "-": "minus", "/": "slash", ",": "comma", ".": "period", "?": "question",
+        "[": "bracketleft", "]": "bracketright"}
 
 
 # The one part of a desktop's portal Bardo asks for: its file window.
@@ -341,6 +343,12 @@ class Player:
         browser.parent.mkdir(exist_ok=True)
         browser.write_text('#!/bin/sh\necho "$1" >> "$BARDO_QA_OPENED"\n')
         browser.chmod(0o755)
+        # Links, so a journey that takes a model away takes it from itself alone.
+        (self.home / "models").mkdir(exist_ok=True)
+        for model in (REPOSITORY / ".models").glob("*"):
+            (self.home / "models" / model.name).symlink_to(model)
+        self.env["BARDO_MODELS_DIR"] = str(self.home / "models")
+        shutil.rmtree(self.cassettes, ignore_errors=True)
         self.command("cassettes", "pack", str(self.cassettes), *run["cassettes"])
         if run["seed"] != "first-start":
             look = run["look"]
@@ -356,7 +364,7 @@ class Player:
 
     def fill(self, text):
         places = {"{program}": self.program, "{exports}": self.home / "Videos/Bardo", "{data}": self.home / "data/Bardo Dev", "{local}": self.home / "data/Bardo Dev", "{logs}": self.home / "data/Bardo Dev/logs", "{projects}": self.home / "Documents/Bardo Dev", "{documents}": self.home / "Documents",
-                  "{work}": self.home / "work", "{repository}": REPOSITORY, "{cassettes}": self.cassettes}
+                  "{work}": self.home / "work", "{models}": self.home / "models", "{repository}": REPOSITORY, "{cassettes}": self.cassettes}
         for name, place in places.items():
             text = str(text).replace(name, str(place))
         return text
@@ -421,16 +429,27 @@ class Player:
         self.hold_keyboard()
         if self.run["leave_offers"]:
             return
-        for _ in range(2 if self.put_away else 12):
+        was = None
+        for _ in range(4 if self.put_away else 12):
             offer = [node for node in self.nodes() if node.name == self.run["not_now"]]
             # The tree may still say where it stood before the window took its size.
             if offer and offer[0].x < self.size[0] and offer[0].y < self.size[1]:
-                self.press_at(offer[0].middle())
-                self.put_away = True
-                # `jog` moves the pointer, and a list that opens under it would light that row.
-                self.point(self.size[0] - 3, self.size[1] - 3)
-                time.sleep(1)
-                break
+                # The card comes up while the screen is still being laid out:
+                # a press before it rests goes to what is under it.
+                if offer[0].middle() == was:
+                    self.press_at(was)
+                    self.put_away = True
+                    # A Bardo still loading takes the press seconds later, and
+                    # a key sent behind it goes to the card that is leaving.
+                    until = time.time() + 20
+                    while any(node.name == self.run["not_now"] for node in self.nodes()) and time.time() < until:
+                        self.jog()
+                        time.sleep(0.2)
+                    # `jog` moves the pointer, and a list that opens under it would light that row.
+                    self.point(self.size[0] - 3, self.size[1] - 3)
+                    time.sleep(1)
+                    break
+                was = offer[0].middle()
             self.jog()
             time.sleep(0.25)
         self.settle()
@@ -478,6 +497,13 @@ class Player:
         if self.bardo and self.bardo.poll() is None:
             self.bardo.kill()
             self.bardo.wait()
+            # An ffmpeg of its own outlives it, and slows the journeys after.
+            for one in Path("/proc").glob("[0-9]*"):
+                try:
+                    if (one / "comm").read_text().strip() == "ffmpeg" and os.readlink(one / "cwd").startswith(str(self.home)):
+                        os.kill(int(one.name), signal.SIGKILL)
+                except OSError:
+                    pass
         self.bardo = self.tree = None
 
     def picture(self, name):
@@ -532,6 +558,22 @@ class Player:
             self.jog()
             time.sleep(0.1)
 
+    def rested(self, target):
+        """Where to press it, once it is there twice in a row: a list just
+        rolled, or a card whose text comes in, moves it a little later."""
+        spot = self.reach(target)
+        at = target.get("at") if isinstance(target, dict) else None
+        if at and target.get("role") == "window":
+            return spot
+        for _ in range(8):
+            self.jog()
+            time.sleep(0.05)
+            node = self.one(target)
+            if node.depth == 0 or node.middle(at) == spot:
+                break
+            spot = self.reach(target)
+        return spot
+
     def reach(self, target):
         at = target.get("at") if isinstance(target, dict) else None
         if at and target.get("role") == "window":
@@ -568,6 +610,11 @@ class Player:
         pane = next((other for other in self.nodes() if other.type == "Pane" and 30 <= other.y < 50 and other.x <= x < other.x + other.w and y >= 50), None)
         hangs = pane and y < min(top, pane.y + pane.h)
         under = pane and pane.w < width // 2 and node.type != "Button" and y >= pane.y + pane.h - 95
+        # A panel that rolls under another control: as far as that one.
+        above = target.get("above") if isinstance(target, dict) else None
+        if above:
+            # No stage's bars stand over it, only the panel's own head.
+            top, bottom = 120, self.one(above).y - 12
         if under:
             top, bottom = 50, pane.y + pane.h - 95
         # A page's own tabs may have rolled under its header, which ends at 105 at most.
@@ -578,7 +625,8 @@ class Player:
         # Never for a small one in sight: it may be in a list that closes when
         # left.
         column = min(max(x, 4), width - 4)
-        for spot in ((column, pane.y + pane.h // 2),) if under else ((column, middle),) if above else ((column, height // 2), (column, height * 4 // 5), (width - 10, height // 2)):
+        # A Bardo busy with something else may take the wheel late: once more then.
+        for spot in ((column, bottom - 60),) * 3 if above else ((column, pane.y + pane.h // 2),) if under else ((column, height // 2), (column, height * 4 // 5), (width - 10, height // 2)):
             self.point(*spot)
             time.sleep(0.3)
             up, still, untouched = y < top, 0, self.pixels()
@@ -612,10 +660,12 @@ class Player:
                     break
             self.settle(1)
             x, y = self.one(target).middle(at)
-            if top <= y < bottom or (0 <= y < height and node.h < 100):
+            if top <= y < bottom or (0 <= y < (bottom + 12 if above else height) and node.h < 100):
                 break
         if not (0 <= x < width and 0 <= y < height):
             raise Stop(f"{words(target)} is at {x}, {y}, out of the window, and the wheel does not bring it")
+        if above and y >= bottom + 12:
+            raise Stop(f"{words(target)} is at {x}, {y}, under {words(above)}, and the wheel does not bring it")
         return x, y
 
     def press_at(self, spot, button=1, times=1):
@@ -624,6 +674,10 @@ class Player:
         self.x("click", "--repeat", times, "--delay", 60, button)
 
     def keys(self, keys):
+        # A window manager that is busy may not have given Bardo the keyboard.
+        if self.x("getwindowfocus").strip() != self.window:
+            self.x("windowactivate", self.window)
+            time.sleep(0.2)
         plus = keys == "+" or keys.endswith("++")
         parts = [part for part in (keys[:-1] if plus else keys).split("+") if part] + (["+"] if plus else [])
         self.x("key", "--clearmodifiers", "+".join(KEYS.get(part, part.upper() if re.fullmatch(r"f\d+", part) else part) for part in parts))
@@ -648,17 +702,18 @@ class Player:
         time.sleep(0.5)
         # A debug build may take seconds to draw a long text: until the thread
         # of its window rests, none of it is on screen.
-        until = time.time() + 45
-        while self.busy(0.4) > 0.5 and time.time() < until:
-            pass
+        # Other Bardos may leave it less than half a processor meanwhile.
+        until, rests = time.time() + 60, 0
+        while rests < 2 and time.time() < until:
+            rests = rests + 1 if self.busy(0.4) < 0.15 else 0
 
     def act(self, step):
         off = step.get("away") or (0, 0)
         if step.get("click"):
-            x, y = self.reach(step["click"])
+            x, y = self.rested(step["click"])
             self.press_at((x + off[0], y + off[1]))
         elif step.get("double_click"):
-            self.press_at(self.reach(step["double_click"]), times=2)
+            self.press_at(self.rested(step["double_click"]), times=2)
         elif step.get("right_click"):
             self.press_at(self.reach(step["right_click"]), button=3)
         elif step.get("shift_click"):
@@ -700,7 +755,7 @@ class Player:
         elif step.get("fill"):
             # Under load the virtual screen may keep an old picture: once more.
             for _ in range(2):
-                self.press_at(self.reach(step["fill"]["field"]))
+                self.press_at(self.rested(step["fill"]["field"]))
                 self.settle(1)
                 stood = self.pixels()
                 self.keys("ctrl+a")
@@ -857,8 +912,8 @@ class Player:
                 continue
             self.before = {one.split(":")[0]: self.asked(one.split(":")[0]) for one in self.run["cassettes"]}
             began, at, stopped, steps = time.time(), 0, None, journey["step"]
-            for rest in ("[0-9][0-9]*", "step-*", "stopped*", "end*"):
-                for old in self.shots.glob(f"{journey['id']}-{rest}"):
+            for old in self.shots.glob(f"{journey['id']}-*"):
+                if re.match(r"\d\d|stopped|end", old.name[len(journey["id"]) + 1:]):
                     old.unlink()
             try:
                 self.open()

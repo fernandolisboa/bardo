@@ -1,0 +1,518 @@
+about = "The record of the excerpts: in each export, saved on its own, and what changes it"
+seed = "showcase"
+window = { width = 1600, height = 960 }
+prepare = [["stage", "excerpts"], ["proxies"], ["wait-jobs"]]
+every_look = false
+minutes = 25
+
+[[journey]]
+id = "record-heard"
+about = "Two excerpts, one heard: the export lists them, and goes on saying what the rendered file plays"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “The probe that never c”"
+type = "The probe that never c"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "The probe that never c" },
+    { shows = { starts = "Ask Bardo: ", pt = "Pergunte ao Bardo: ", role = "text" } },
+    { shows = { name = "The probe that never came back", within = { within = { role = "list" }, role = "listitem", nth = 1 }, role = "text" } },
+]
+
+[[journey.step]]
+do = "Open “The probe that never came back”, the first of the list"
+click = { name = "The probe that never came back", within = { within = { role = "list" }, role = "listitem", nth = 1 }, role = "text" }
+within = 30
+until = [
+    { hides = { name = "Search or go to…", role = "edit" } },
+    { shows = { starts = "Edit · ", pt = "Edição · ", role = "tabitem" } },
+]
+
+[[journey.step]]
+do = "Open the editor"
+click = { starts = "Edit · ", pt = "Edição · ", role = "tabitem" }
+within = 30
+until = [
+    { shows = { name = "Review & render", role = "button" } },
+    { hides = { starts = "Publish · ", pt = "Publicação · ", role = "tabitem" } },
+]
+
+[[journey.step]]
+do = "Wait for its light copies"
+within = 90
+until = [{ hides = { starts = "Light copies ", pt = "Cópias leves ", role = "button" } }]
+
+[[journey.step]]
+do = "Open Media"
+click = { name = "Media", role = "radiobutton" }
+until = [{ chosen = { name = "Media", role = "radiobutton" } }]
+
+[[journey.step]]
+do = "Roll the media down"
+only_the_picture = "the files roll"
+wheel = { over = { role = "window", at = [0.08, 0.5] }, notches = -12 }
+
+[[journey.step]]
+do = "Pick an excerpt of the long watch"
+click = { name = "Pick an excerpt…", above = { name = "Split (S)", role = "button" }, role = "button", nth = 1 }
+until = [{ shows = { name = "The stretch starts here (I)", role = "button" } }]
+
+[[journey.step]]
+do = "Mark where it starts"
+press = "i"
+until = [{ shows = { name = "Clear the selection", role = "button" } }]
+
+[[journey.step]]
+do = "Play it"
+only_the_picture = "the film plays"
+click = { name = "Play", role = "button", nth = 1 }
+
+[[journey.step]]
+do = "Let it play for 3 s"
+harness = ["wait", "3"]
+
+[[journey.step]]
+do = "Mark where it ends"
+only_the_picture = "the stretch has its end"
+press = "o"
+
+[[journey.step]]
+do = "Pause"
+only_the_picture = "the film stands"
+press = "space"
+
+[[journey.step]]
+do = "Put it in a pause"
+click = { name = "In a pause", role = "button" }
+until = [{ shows = { name = "Done", role = "button" } }]
+
+[[journey.step]]
+do = "Say what it is for, in words with accents"
+fill = { field = { name = "In your own words (optional)", role = "edit" }, text = "A história começa aqui: é o começo" }
+until = [{ field = { name = "In your own words (optional)", role = "edit" }, is = "A história começa aqui: é o começo" }]
+
+[[journey.step]]
+do = "Close what it asks"
+click = { name = "Done", role = "button" }
+until = [{ hides = { name = "Done", role = "button" } }]
+
+[[journey.step]]
+do = "Close the map"
+click = { name = "Close the map", role = "button" }
+until = [{ hides = { name = "Close the map", role = "button" } }]
+
+[[journey.step]]
+do = "Roll the media down"
+only_the_picture = "the files roll"
+wheel = { over = { role = "window", at = [0.08, 0.5] }, notches = -12 }
+
+[[journey.step]]
+do = "Pick an excerpt of the silent reel"
+click = { name = "Pick an excerpt…", above = { name = "Split (S)", role = "button" }, role = "button", nth = 2 }
+until = [{ shows = { name = "The stretch starts here (I)", role = "button" } }]
+
+[[journey.step]]
+do = "Mark where it starts"
+press = "i"
+until = [{ shows = { name = "Clear the selection", role = "button" } }]
+
+[[journey.step]]
+do = "Play it"
+only_the_picture = "the film plays"
+click = { name = "Play", role = "button", nth = 1 }
+
+[[journey.step]]
+do = "Let it play for 3 s"
+harness = ["wait", "3"]
+
+[[journey.step]]
+do = "Mark where it ends"
+only_the_picture = "the stretch has its end"
+press = "o"
+
+[[journey.step]]
+do = "Pause"
+only_the_picture = "the film stands"
+press = "space"
+
+[[journey.step]]
+do = "Put it over the voice"
+click = { name = "Over the voice", role = "button" }
+until = [{ shows = { name = "Done", role = "button" } }]
+
+[[journey.step]]
+do = "Close what it asks"
+click = { name = "Done", role = "button" }
+until = [{ hides = { name = "Done", role = "button" } }]
+
+[[journey.step]]
+do = "Close the map"
+click = { name = "Close the map", role = "button" }
+until = [{ hides = { name = "Close the map", role = "button" } }]
+evidence = [{ check = "Q479.07" }]
+
+[[journey.step]]
+do = "Back to the video"
+click = { name = "Videos", role = "button" }
+until = [{ shows = { starts = "Render · ", pt = "Render · ", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open its Render"
+click = { starts = "Render · ", pt = "Render · ", role = "tabitem" }
+within = 60
+until = [
+    { chosen = { starts = "Render · ", pt = "Render · ", role = "tabitem" } },
+    { shows = { name = "Check again", pt = "Verificar de novo", role = "button" } },
+]
+
+[[journey.step]]
+do = "Untick TikTok"
+click = { name = "TikTok · spacearchives", role = "checkbox" }
+until = [{ shows = { name = "Render (3)", role = "button" } }]
+
+[[journey.step]]
+do = "Untick Instagram Reels"
+click = { name = "Instagram Reels · spacearchives", role = "checkbox" }
+until = [{ shows = { name = "Render (2)", role = "button" } }]
+
+[[journey.step]]
+do = "Untick X"
+click = { name = "X · space_archives", role = "checkbox" }
+until = [{ shows = { name = "Render (1)", role = "button" } }]
+
+[[journey.step]]
+do = "Press Render"
+click = { name = "Render (1)", role = "button" }
+until = [{ shows = { name = "Render now", role = "button" } }]
+
+[[journey.step]]
+do = "Render now"
+click = { name = "Render now", role = "button" }
+until = [
+    { shows = { name = "Cancel", role = "button" } },
+    { hides = { name = "Check again", pt = "Verificar de novo", role = "button" } },
+]
+
+[[journey.step]]
+do = "Wait for the files"
+within = 600
+until = [
+    { shows = { name = "Check again", pt = "Verificar de novo", role = "button" } },
+    { query = "SELECT count(*) FROM render WHERE project_id=(SELECT id FROM video_project WHERE title='The probe that never came back')", is = "1" },
+]
+
+[[journey.step]]
+do = "Open its Publish"
+click = { starts = "Publish · ", pt = "Publicação · ", role = "tabitem" }
+until = [{ chosen = { starts = "Publish · ", pt = "Publicação · ", role = "tabitem" } }]
+evidence = [{ check = "Q479.07", expect = [{ shows = { name = "Export", role = "button" } }] }]
+
+[[journey.step]]
+do = "Export it"
+click = { name = "Export", role = "button" }
+until = [
+    { file = "{exports}/The probe*/YouTube/excerpts.txt", holds = "começo" },
+    { hides = { name = "Export", role = "button" } },
+]
+evidence = [
+    { check = "Q479.07", files = ["{exports}/The probe*/YouTube/*.txt"], expect = [{ file = "{exports}/The probe*/YouTube/excerpts.txt", holds = "começo" }] },
+    { check = "Q752.05", files = ["{exports}/The probe*/YouTube/excerpts.txt"], expect = [{ file = "{exports}/The probe*/YouTube/excerpts.txt", holds = "Sound: heard" }, { file = "{exports}/The probe*/YouTube/excerpts.txt", holds = "Sound: not heard" }] },
+]
+
+[[journey.step]]
+do = "Save the record"
+only_the_picture = "the file window opens"
+click = { name = "Save the record…", role = "button" }
+
+[[journey.step]]
+do = "Name it"
+choose_file = "{work}/heard.txt"
+until = [{ file = "{work}/heard.txt" }]
+evidence = [
+    { check = "Q479.07", files = ["{work}/heard.txt"], expect = [{ file = "{work}/heard.txt", holds = "começo" }] },
+    { check = "Q752.05", files = ["{work}/heard.txt"], expect = [{ file = "{work}/heard.txt", holds = "Sound: heard" }] },
+]
+
+[[journey.step]]
+do = "Open the editor again"
+click = { starts = "Edit · ", pt = "Edição · ", role = "tabitem" }
+until = [
+    { shows = { name = "Review & render", role = "button" } },
+    { hides = { starts = "Publish · ", pt = "Publicação · ", role = "tabitem" } },
+]
+
+[[journey.step]]
+do = "Select the excerpt"
+click = { name = "The long watch (1968).mp4", role = "listitem", at = [0.5, 0.5] }
+until = [{ shows = { name = "Take off the cut", above = { name = "About: Someone else's material", role = "button" }, role = "button" } }]
+evidence = [{ check = "Q479.07" }]
+
+[[journey.step]]
+do = "Turn its sound off"
+click = { name = "Play its sound", above = { name = "About: Someone else's material", role = "button" }, role = "button" }
+until = [
+    { query = "SELECT sound FROM commentary_excerpt WHERE project_id=(SELECT id FROM video_project WHERE title='The probe that never came back') AND sound=0 AND placing='in-pause' ORDER BY rowid DESC LIMIT 1", is = "0" },
+]
+
+[[journey.step]]
+do = "Back to the video"
+click = { name = "Videos", role = "button" }
+until = [{ shows = { starts = "Render · ", pt = "Render · ", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Let it play for 1 s"
+harness = ["wait", "1"]
+evidence = [{ check = "Q752.05" }]
+
+[[journey.step]]
+do = "Save the record"
+only_the_picture = "the file window opens"
+click = { name = "Save the record…", role = "button" }
+
+[[journey.step]]
+do = "Name it"
+choose_file = "{work}/switched.txt"
+until = [{ file = "{work}/switched.txt" }]
+evidence = [{ check = "Q752.05", files = ["{work}/switched.txt"], expect = [{ file = "{work}/switched.txt", holds = "Sound: heard" }] }]
+
+[[journey.step]]
+do = "Open its Render"
+click = { starts = "Render · ", pt = "Render · ", role = "tabitem" }
+within = 60
+until = [
+    { chosen = { starts = "Render · ", pt = "Render · ", role = "tabitem" } },
+    { shows = { name = "Check again", pt = "Verificar de novo", role = "button" } },
+]
+
+[[journey.step]]
+do = "Untick TikTok"
+click = { name = "TikTok · spacearchives", role = "checkbox" }
+until = [{ shows = { name = "Render (3)", role = "button" } }]
+
+[[journey.step]]
+do = "Untick Instagram Reels"
+click = { name = "Instagram Reels · spacearchives", role = "checkbox" }
+until = [{ shows = { name = "Render (2)", role = "button" } }]
+
+[[journey.step]]
+do = "Untick X"
+click = { name = "X · space_archives", role = "checkbox" }
+until = [{ shows = { name = "Render (1)", role = "button" } }]
+
+[[journey.step]]
+do = "Press Render"
+click = { name = "Render (1)", role = "button" }
+until = [{ shows = { name = "Render now", role = "button" } }]
+
+[[journey.step]]
+do = "Render now"
+click = { name = "Render now", role = "button" }
+until = [
+    { shows = { name = "Cancel", role = "button" } },
+    { hides = { name = "Check again", pt = "Verificar de novo", role = "button" } },
+]
+
+[[journey.step]]
+do = "Wait for the file"
+within = 240
+until = [{ shows = { name = "Check again", pt = "Verificar de novo", role = "button" } }]
+
+[[journey.step]]
+do = "Open its Publish"
+click = { starts = "Publish · ", pt = "Publicação · ", role = "tabitem" }
+until = [{ chosen = { starts = "Publish · ", pt = "Publicação · ", role = "tabitem" } }]
+evidence = [{ check = "Q752.05", expect = [{ shows = { name = "Export", role = "button" } }] }]
+
+[[journey.step]]
+do = "Export it"
+only_the_picture = "the export starts"
+click = { name = "Export", role = "button" }
+
+[[journey.step]]
+do = "Let it play for 3 s"
+harness = ["wait", "3"]
+evidence = [{ check = "Q752.05", files = ["{exports}/The probe*/YouTube/excerpts.txt"] }]
+
+[[journey.step]]
+do = "Save the record"
+only_the_picture = "the file window opens"
+click = { name = "Save the record…", role = "button" }
+
+[[journey.step]]
+do = "Name it"
+choose_file = "{work}/silent.txt"
+until = [{ file = "{work}/silent.txt" }]
+evidence = [{ check = "Q752.05", files = ["{work}/silent.txt"], expect = [{ file = "{work}/silent.txt", holds = "Sound: not heard" }] }]
+
+[[journey]]
+id = "record-changes"
+about = "Another purpose puts the export out of date, and with no excerpt on the cut there is no record"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “The probe that never c”"
+type = "The probe that never c"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "The probe that never c" },
+    { shows = { starts = "Ask Bardo: ", pt = "Pergunte ao Bardo: ", role = "text" } },
+    { shows = { name = "The probe that never came back", within = { within = { role = "list" }, role = "listitem", nth = 1 }, role = "text" } },
+]
+
+[[journey.step]]
+do = "Open “The probe that never came back”, the first of the list"
+click = { name = "The probe that never came back", within = { within = { role = "list" }, role = "listitem", nth = 1 }, role = "text" }
+within = 30
+until = [
+    { hides = { name = "Search or go to…", role = "edit" } },
+    { shows = { starts = "Edit · ", pt = "Edição · ", role = "tabitem" } },
+]
+
+[[journey.step]]
+do = "Open the editor"
+click = { starts = "Edit · ", pt = "Edição · ", role = "tabitem" }
+within = 30
+until = [
+    { shows = { name = "Review & render", role = "button" } },
+    { hides = { starts = "Publish · ", pt = "Publicação · ", role = "tabitem" } },
+]
+
+[[journey.step]]
+do = "Select the excerpt"
+click = { name = "The long watch (1968).mp4", role = "listitem", at = [0.5, 0.5] }
+until = [{ shows = { name = "Take off the cut", above = { name = "About: Someone else's material", role = "button" }, role = "button" } }]
+
+[[journey.step]]
+do = "Roll to its purpose"
+only_the_picture = "the inspector rolls"
+wheel = { over = { role = "window", at = [0.9, 0.5] }, notches = -6 }
+
+[[journey.step]]
+do = "Say its purpose"
+click = { name = "A historical sequence", above = { name = "About: Someone else's material", role = "button" }, role = "radiobutton" }
+until = [
+    { query = "SELECT purpose FROM commentary_excerpt WHERE project_id=(SELECT id FROM video_project WHERE title='The probe that never came back') AND placing='in-pause' ORDER BY rowid DESC LIMIT 1", is = "historical" },
+]
+evidence = [{ check = "Q479.07" }]
+
+[[journey.step]]
+do = "Back to the video"
+click = { name = "Videos", role = "button" }
+until = [{ shows = { starts = "Render · ", pt = "Render · ", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open its Publish"
+click = { starts = "Publish · ", pt = "Publicação · ", role = "tabitem" }
+until = [{ chosen = { starts = "Publish · ", pt = "Publicação · ", role = "tabitem" } }]
+evidence = [{ check = "Q479.07", expect = [{ shows = { name = "Export", role = "button" } }] }]
+
+[[journey.step]]
+do = "Export it"
+click = { name = "Export", role = "button" }
+until = [
+    { file = "{exports}/The probe*/YouTube/excerpts.txt", holds = "historical" },
+    { hides = { name = "Export", role = "button" } },
+]
+evidence = [
+    { check = "Q479.07", files = ["{exports}/The probe*/YouTube/excerpts.txt"], expect = [{ file = "{exports}/The probe*/YouTube/excerpts.txt", holds = "historical" }] },
+]
+
+[[journey.step]]
+do = "Open the editor again"
+click = { starts = "Edit · ", pt = "Edição · ", role = "tabitem" }
+until = [
+    { shows = { name = "Review & render", role = "button" } },
+    { hides = { starts = "Publish · ", pt = "Publicação · ", role = "tabitem" } },
+]
+
+[[journey.step]]
+do = "Select the excerpt"
+click = { name = "The long watch (1968).mp4", role = "listitem", at = [0.5, 0.5] }
+until = [{ shows = { name = "Take off the cut", above = { name = "About: Someone else's material", role = "button" }, role = "button" } }]
+
+[[journey.step]]
+do = "Take it off the cut"
+click = { name = "Take off the cut", above = { name = "About: Someone else's material", role = "button" }, role = "button" }
+until = [{ hides = { name = "Take off the cut", above = { name = "About: Someone else's material", role = "button" }, role = "button" } }]
+
+[[journey.step]]
+do = "Select the other"
+click = { name = "Silent reel (1921).mp4", role = "listitem" }
+until = [{ shows = { name = "Take off the cut", above = { name = "About: Someone else's material", role = "button" }, role = "button" } }]
+
+[[journey.step]]
+do = "Take it off the cut"
+click = { name = "Take off the cut", above = { name = "About: Someone else's material", role = "button" }, role = "button" }
+until = [{ hides = { name = "Take off the cut", above = { name = "About: Someone else's material", role = "button" }, role = "button" } }]
+evidence = [{ check = "Q479.07" }]
+
+[[journey.step]]
+do = "Back to the video"
+click = { name = "Videos", role = "button" }
+until = [{ shows = { starts = "Render · ", pt = "Render · ", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open its Render"
+click = { starts = "Render · ", pt = "Render · ", role = "tabitem" }
+within = 60
+until = [
+    { chosen = { starts = "Render · ", pt = "Render · ", role = "tabitem" } },
+    { shows = { name = "Check again", pt = "Verificar de novo", role = "button" } },
+]
+
+[[journey.step]]
+do = "Untick TikTok"
+click = { name = "TikTok · spacearchives", role = "checkbox" }
+until = [{ shows = { name = "Render (3)", role = "button" } }]
+
+[[journey.step]]
+do = "Untick Instagram Reels"
+click = { name = "Instagram Reels · spacearchives", role = "checkbox" }
+until = [{ shows = { name = "Render (2)", role = "button" } }]
+
+[[journey.step]]
+do = "Untick X"
+click = { name = "X · space_archives", role = "checkbox" }
+until = [{ shows = { name = "Render (1)", role = "button" } }]
+
+[[journey.step]]
+do = "Press Render"
+click = { name = "Render (1)", role = "button" }
+until = [{ shows = { name = "Render now", role = "button" } }]
+
+[[journey.step]]
+do = "Render now"
+click = { name = "Render now", role = "button" }
+until = [
+    { shows = { name = "Cancel", role = "button" } },
+    { hides = { name = "Check again", pt = "Verificar de novo", role = "button" } },
+]
+
+[[journey.step]]
+do = "Wait for the file"
+within = 240
+until = [{ shows = { name = "Check again", pt = "Verificar de novo", role = "button" } }]
+
+[[journey.step]]
+do = "Open its Publish"
+click = { starts = "Publish · ", pt = "Publicação · ", role = "tabitem" }
+until = [{ chosen = { starts = "Publish · ", pt = "Publicação · ", role = "tabitem" } }]
+evidence = [{ check = "Q479.07", expect = [{ shows = { name = "Export", role = "button" } }] }]
+
+[[journey.step]]
+do = "Export it"
+click = { name = "Export", role = "button" }
+until = [{ hides = { name = "Export", role = "button" } }]
+evidence = [{ check = "Q479.07" }]
+
+[[journey.step]]
+do = "Let it play for 1 s"
+harness = ["wait", "1"]
+evidence = [{ check = "Q479.07", files = ["{exports}/The probe*/YouTube/*"] }]

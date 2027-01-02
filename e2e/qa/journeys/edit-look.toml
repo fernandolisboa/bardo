@@ -1,0 +1,137 @@
+about = "The editor in every look: its tracks, its tools, the tabs of its bin, its inspector"
+seed = "showcase"
+window = { width = 1260, height = 840 }
+prepare = [["save-keys"], ["proxies"], ["wait-jobs"]]
+
+[[journey]]
+id = "look-tracks"
+about = "The five tracks, the tools and the tabs of the bin"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “The probe that never c”"
+type = "The probe that never c"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "The probe that never c" },
+    { shows = { starts = "Ask Bardo: ", pt = "Pergunte ao Bardo: ", role = "text" } },
+    { shows = { name = "The probe that never came back", within = { within = { role = "list" }, role = "listitem", nth = 1 }, role = "text" } },
+]
+
+[[journey.step]]
+do = "Open “The probe that never came back”, the first of the list"
+click = { name = "The probe that never came back", within = { within = { role = "list" }, role = "listitem", nth = 1 }, role = "text" }
+within = 30
+until = [
+    { hides = { name = "Search or go to…", role = "edit" } },
+    { shows = { starts = "Edit · ", pt = "Edição · ", role = "tabitem" } },
+]
+
+[[journey.step]]
+do = "Open the editor"
+click = { starts = "Edit · ", pt = "Edição · ", role = "tabitem" }
+within = 30
+until = [
+    { shows = { name = "Review & render", role = "button" } },
+    { hides = { starts = "Publish · ", pt = "Publicação · ", role = "tabitem" } },
+]
+
+[[journey.step]]
+do = "Wait for its light copies"
+within = 90
+until = [{ hides = { starts = "Light copies ", pt = "Cópias leves ", role = "button" } }]
+
+[[journey.step]]
+do = "Let it play for 1 s"
+harness = ["wait", "1"]
+evidence = [
+    { check = "S12.01", look = true },
+    { check = "S12.09", look = true },
+    { check = "S12.11", look = true },
+    { check = "S12.12", look = true },
+    { check = "S12.875", look = true },
+    { check = "S12.690", look = true },
+    { check = "N01.02", look = true },
+    { check = "Q877.01", look = true },
+    { check = "Q863.07", look = true },
+    { check = "Q877.03", look = true },
+]
+
+[[journey.step]]
+do = "Open the tools that do not fit"
+only_in = ["narrow"]
+only_the_picture = "the list of tools opens"
+click = { starts = "More tools", pt = "Mais ferramentas", role = "button" }
+evidence = [{ check = "Q877.01", look = true }]
+
+[[journey.step]]
+do = "Close it"
+only_in = ["narrow"]
+only_the_picture = "the list closes"
+press = "escape"
+
+[[journey.step]]
+do = "Point at a tool"
+hover = { name = "Zoom in", role = "button" }
+until = [{ shows = { role = "tooltip" } }]
+evidence = [{ check = "S12.875", look = true }]
+
+[[journey.step]]
+do = "Open Text and rhythm"
+click = { name = "Text and rhythm", role = "radiobutton" }
+until = [{ chosen = { name = "Text and rhythm", role = "radiobutton" } }]
+evidence = [{ check = "Q863.07", look = true }]
+
+[[journey.step]]
+do = "Open Media"
+click = { name = "Media", role = "radiobutton" }
+until = [{ chosen = { name = "Media", role = "radiobutton" } }]
+evidence = [{ check = "Q863.07", look = true }]
+
+[[journey.step]]
+do = "Roll the media down"
+only_in = ["narrow"]
+only_the_picture = "the files roll"
+wheel = { over = { role = "window", at = [0.08, 0.5] }, notches = -20 }
+evidence = [{ check = "Q863.07", look = true }]
+
+[[journey.step]]
+do = "Put the keyboard on the tracks"
+click = { name = "Scene 2", role = "listitem", at = [0.5, 0.5] }
+until = [{ chosen = { name = "Scene 2", role = "listitem" } }]
+evidence = [
+    { check = "S12.875", look = true },
+    { check = "S12.12", look = true },
+]
+
+[[journey.step]]
+do = "Open the search over the editor"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+evidence = [{ check = "S12.875", look = true }]
+
+[[journey.step]]
+do = "Put it away"
+press = "escape"
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Press “Smooth with AI”"
+click = { name = "Smooth with AI", above = { name = "Split (S)", role = "button" }, role = "button" }
+until = [{ shows = { starts = "Make bridge", pt = "Fazer ponte", above = { name = "Split (S)", role = "button" }, role = "button" } }]
+evidence = [{ check = "S12.306", look = true }]
+
+[[journey.step]]
+do = "Point at the note"
+only_the_picture = "the pointer lights what it is over"
+hover = { name = "Note for the model (optional)", above = { name = "Split (S)", role = "button" }, role = "edit" }
+evidence = [{ check = "S12.306", look = true }]
+
+[[journey.step]]
+do = "Roll to “Make bridge”"
+only_the_picture = "the form rolls to its button"
+wheel = { over = { name = "Note for the model (optional)", above = { name = "Split (S)", role = "button" }, role = "edit" }, notches = -4 }
+evidence = [{ check = "S12.306", look = true }]

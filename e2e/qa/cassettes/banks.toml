@@ -215,6 +215,19 @@ answer = "e2e/qa/cassettes/answers/clip.http"
 media = { file = "e2e/qa/cassettes/media/clip-8s-wide.mp4" }
 
 [[cassette]]
+id = "nasa-footage-gone"
+call = "A clip NASA no longer has"
+origin = "written"
+capture = false
+why_not_captured = "a failure: a live call cannot be made to fail this way"
+
+[[cassette.step]]
+method = "GET"
+host = "images-assets.nasa.gov"
+path = "/{file...}.mp4"
+answer = "e2e/qa/cassettes/answers/gone.http"
+
+[[cassette]]
 id = "nasa-picture-file"
 call = "A picture or thumbnail downloaded from NASA"
 origin = "written"

@@ -1,0 +1,443 @@
+about = "A run ahead and an export cut short: Bardo closed while the cut is checked, ended by force in the middle of a file, an export cancelled and one ended by force"
+seed = "showcase"
+window = { width = 1600, height = 960 }
+prepare = [["save-keys"], ["stage", "ahead"], ["wait-jobs"]]
+cassettes = ["claude-posts"]
+every_look = false
+minutes = 30
+
+[[journey]]
+id = "cut-checking"
+about = "Bardo closed right after the start goes on or says why it halted"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “Ahead to YouTube and K”"
+type = "Ahead to YouTube and K"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "Ahead to YouTube and K" },
+    { shows = { starts = "Ask Bardo: ", pt = "Pergunte ao Bardo: ", role = "text" } },
+    { shows = { name = "Ahead to YouTube and Kick", within = { within = { role = "list" }, role = "listitem", nth = 1 }, role = "text" } },
+]
+
+[[journey.step]]
+do = "Open “Ahead to YouTube and Kick”, the first of the list"
+click = { name = "Ahead to YouTube and Kick", within = { within = { role = "list" }, role = "listitem", nth = 1 }, role = "text" }
+within = 30
+until = [
+    { hides = { name = "Search or go to…", role = "edit" } },
+    { shows = { starts = "Edit · ", pt = "Edição · ", role = "tabitem" } },
+]
+
+[[journey.step]]
+do = "Open Run ahead"
+click = { name = "Run ahead…", role = "button" }
+until = [{ shows = { name = "Start", pt = "Começar", role = "button" } }]
+
+[[journey.step]]
+do = "Leave the music out"
+only_the_picture = "its box is empty"
+click = { name = "Compose the music", role = "checkbox" }
+
+[[journey.step]]
+do = "Accept what may happen"
+click = { name = "I accept these risks", role = "checkbox" }
+until = [{ chosen = { name = "I accept these risks", role = "checkbox" } }]
+
+[[journey.step]]
+do = "Start it"
+click = { name = "Start", pt = "Começar", role = "button" }
+until = [
+    { hides = { name = "Start", pt = "Começar", role = "button" } },
+    { shows = { name = "Stop", role = "button" } },
+]
+
+[[journey.step]]
+do = "Close Bardo"
+bardo = "close"
+until = [{ closed = true }]
+
+[[journey.step]]
+do = "Open Bardo"
+bardo = "open"
+until = [{ shows = { name = "Overview", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “Ahead to YouTube and K”"
+type = "Ahead to YouTube and K"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "Ahead to YouTube and K" },
+    { shows = { starts = "Ask Bardo: ", pt = "Pergunte ao Bardo: ", role = "text" } },
+    { shows = { name = "Ahead to YouTube and Kick", within = { within = { role = "list" }, role = "listitem", nth = 1 }, role = "text" } },
+]
+
+[[journey.step]]
+do = "Open “Ahead to YouTube and Kick”, the first of the list"
+click = { name = "Ahead to YouTube and Kick", within = { within = { role = "list" }, role = "listitem", nth = 1 }, role = "text" }
+within = 30
+until = [
+    { hides = { name = "Search or go to…", role = "edit" } },
+    { shows = { starts = "Edit · ", pt = "Edição · ", role = "tabitem" } },
+]
+
+[[journey.step]]
+do = "Let it play for 6 s"
+harness = ["wait", "6"]
+evidence = [{ check = "Q508.07" }]
+
+[[journey.step]]
+do = "Show its notices"
+click = { name = "See all", role = "button" }
+until = [{ shows = { name = "Collapse", role = "button" } }]
+evidence = [{ check = "Q508.07" }]
+
+[[journey]]
+id = "cut-second"
+about = "Ended by force while the second file renders: the first is not made again and no half file counts"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “Ahead with no account”"
+type = "Ahead with no account"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "Ahead with no account" },
+    { shows = { starts = "Ask Bardo: ", pt = "Pergunte ao Bardo: ", role = "text" } },
+    { shows = { name = "Ahead with no account", pt = "Ahead with no account", within = { within = { role = "list" }, role = "listitem", nth = 1 }, role = "text" } },
+]
+
+[[journey.step]]
+do = "Let the list settle"
+harness = ["wait", "1.5"]
+
+[[journey.step]]
+do = "Open “Ahead with no account”, the first of the list"
+click = { name = "Ahead with no account", pt = "Ahead with no account", within = { within = { role = "list" }, role = "listitem", nth = 1 }, role = "text" }
+within = 30
+until = [
+    { hides = { name = "Search or go to…", role = "edit" } },
+    { shows = { starts = "Edit · ", pt = "Edição · ", role = "tabitem" } },
+]
+
+[[journey.step]]
+do = "Open Run ahead"
+click = { name = "Run ahead…", role = "button" }
+until = [{ shows = { name = "Start", pt = "Começar", role = "button" } }]
+
+[[journey.step]]
+do = "Leave the music out"
+only_the_picture = "its box is empty"
+click = { name = "Compose the music", role = "checkbox" }
+
+[[journey.step]]
+do = "Accept what may happen"
+click = { name = "I accept these risks", role = "checkbox" }
+until = [{ chosen = { name = "I accept these risks", role = "checkbox" } }]
+
+[[journey.step]]
+do = "Start it"
+click = { name = "Start", pt = "Começar", role = "button" }
+until = [
+    { hides = { name = "Start", pt = "Começar", role = "button" } },
+    { shows = { name = "Stop", role = "button" } },
+]
+
+[[journey.step]]
+do = "Wait for the first file"
+within = 120
+until = [{ query = "SELECT count(*) FROM render WHERE project_id=(SELECT id FROM video_project WHERE title='Ahead with no account')", is = "1" }]
+
+[[journey.step]]
+do = "Let it play for 1.5 s"
+harness = ["wait", "1.5"]
+
+[[journey.step]]
+do = "End Bardo by force"
+bardo = "kill"
+
+[[journey.step]]
+do = "Open Bardo"
+bardo = "open"
+until = [{ shows = { name = "Overview", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Let it play for 3 s"
+harness = ["wait", "3"]
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “Ahead with no account”"
+type = "Ahead with no account"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "Ahead with no account" },
+    { shows = { starts = "Ask Bardo: ", pt = "Pergunte ao Bardo: ", role = "text" } },
+    { shows = { name = "Ahead with no account", pt = "Ahead with no account", within = { within = { role = "list" }, role = "listitem", nth = 1 }, role = "text" } },
+]
+
+[[journey.step]]
+do = "Let the list settle"
+harness = ["wait", "1.5"]
+
+[[journey.step]]
+do = "Open “Ahead with no account”, the first of the list"
+click = { name = "Ahead with no account", pt = "Ahead with no account", within = { within = { role = "list" }, role = "listitem", nth = 1 }, role = "text" }
+within = 30
+until = [
+    { hides = { name = "Search or go to…", role = "edit" } },
+    { shows = { starts = "Edit · ", pt = "Edição · ", role = "tabitem" } },
+]
+
+[[journey.step]]
+do = "Let it play for 4 s"
+harness = ["wait", "4"]
+evidence = [
+    { check = "Q508.07", expect = [{ query = "SELECT count(*) FROM render WHERE project_id=(SELECT id FROM video_project WHERE title='Ahead with no account')", is = "1" }] },
+    { check = "G03.03", files = ["{projects}/Archives/Videos/Ahead with no acc*/render-*"], expect = [{ query = "SELECT count(*) FROM render WHERE project_id=(SELECT id FROM video_project WHERE title='Ahead with no account')", is = "1" }] },
+]
+
+[[journey.step]]
+do = "Show its notices"
+click = { name = "See all", role = "button" }
+until = [{ shows = { name = "Collapse", role = "button" } }]
+evidence = [
+    { check = "Q508.07" },
+    { check = "G03.03" },
+]
+
+[[journey.step]]
+do = "Wait for it to end"
+within = 300
+until = [
+    { query = "SELECT count(*) FROM render WHERE project_id=(SELECT id FROM video_project WHERE title='Ahead with no account')", is = "5" },
+    { query = "SELECT state FROM job WHERE kind='render' ORDER BY rowid DESC LIMIT 1", is = "done" },
+]
+evidence = [
+    { check = "Q508.07", expect = [{ query = "SELECT count(*) FROM render WHERE project_id=(SELECT id FROM video_project WHERE title='Ahead with no account')", is = "5" }] },
+    { check = "G03.03", expect = [{ query = "SELECT count(*) FROM render WHERE project_id=(SELECT id FROM video_project WHERE title='Ahead with no account')", is = "5" }] },
+]
+
+[[journey.step]]
+do = "Measure the file"
+harness = ["measure", "{projects}/**/Ahead with no account*/render-*.mp4", "{work}/cut"]
+evidence = [{ check = "Q508.07", files = ["{work}/cut/*.txt", "{work}/cut/*picture.png"] }]
+
+[[journey]]
+id = "cut-export"
+about = "An export cancelled half-way resumes with the networks left, and every file plays in full"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “Ahead with no account”"
+type = "Ahead with no account"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "Ahead with no account" },
+    { shows = { starts = "Ask Bardo: ", pt = "Pergunte ao Bardo: ", role = "text" } },
+    { shows = { name = "Ahead with no account", pt = "Ahead with no account", within = { within = { role = "list" }, role = "listitem", nth = 1 }, role = "text" } },
+]
+
+[[journey.step]]
+do = "Let the list settle"
+harness = ["wait", "1.5"]
+
+[[journey.step]]
+do = "Open “Ahead with no account”, the first of the list"
+click = { name = "Ahead with no account", pt = "Ahead with no account", within = { within = { role = "list" }, role = "listitem", nth = 1 }, role = "text" }
+within = 30
+until = [
+    { hides = { name = "Search or go to…", role = "edit" } },
+    { shows = { starts = "Edit · ", pt = "Edição · ", role = "tabitem" } },
+]
+
+[[journey.step]]
+do = "Make its TikTok file large"
+harness = ["file", "grow", "{projects}/Archives/Videos/Ahead with no acc*/render-tiktok*.mp4", "2500"]
+
+[[journey.step]]
+do = "Make its Instagram file large"
+harness = ["file", "grow", "{projects}/Archives/Videos/Ahead with no acc*/render-instagram*.mp4", "2500"]
+
+[[journey.step]]
+do = "Write its texts"
+click = { starts = "Write metadata", pt = "Escrever metadados", role = "button" }
+within = 60
+until = [{ shows = { name = "Export (5)", role = "button" } }]
+
+[[journey.step]]
+do = "Export the five"
+click = { name = "Export (5)", role = "button" }
+within = 60
+until = [{ shows = { name = "Cancel", role = "button" } }]
+
+[[journey.step]]
+do = "Cancel it half-way"
+click = { name = "Cancel", role = "button" }
+until = [{ hides = { name = "Cancel", role = "button" } }]
+evidence = [
+    { check = "S9.11", expect = [{ query = "SELECT count(*) BETWEEN 1 AND 4 FROM export WHERE project_id=(SELECT id FROM video_project WHERE title='Ahead with no account')", is = "1" }] },
+]
+
+[[journey.step]]
+do = "Resume it"
+click = { name = "Resume", role = "button" }
+within = 120
+until = [{ query = "SELECT count(*) FROM export WHERE project_id=(SELECT id FROM video_project WHERE title='Ahead with no account')", is = "5" }]
+evidence = [
+    { check = "S9.11", expect = [{ query = "SELECT count(*) FROM export WHERE project_id=(SELECT id FROM video_project WHERE title='Ahead with no account')", is = "5" }] },
+]
+
+[[journey.step]]
+do = "Measure the file"
+harness = ["measure", "{exports}/Ahead with no acc*/**/*.mp4", "{work}/both"]
+evidence = [
+    { check = "S9.11", files = ["{work}/both/*.txt", "{work}/both/*picture.png"], expect = [{ query = "SELECT count(*) FROM export WHERE project_id=(SELECT id FROM video_project WHERE title='Ahead with no account')", is = "5" }] },
+]
+
+[[journey.step]]
+do = "Play one of them"
+click = { name = "Play", role = "button" }
+until = [{ shows = { name = "Pause", role = "button" } }]
+
+[[journey.step]]
+do = "Let it play for 6 s"
+harness = ["wait", "6"]
+evidence = [{ check = "S9.11", video = true, since = 1, expect = [{ shows = { name = "Pause", role = "button" } }] }]
+
+[[journey.step]]
+do = "Pause it"
+click = { name = "Pause", role = "button" }
+until = [{ shows = { name = "Play", role = "button" } }]
+
+[[journey]]
+id = "cut-force"
+about = "An export ended by force leaves only whole files under the names of whole ones"
+
+[[journey.step]]
+do = "Empty the exports"
+harness = ["file", "remove", "{exports}/Ahead with no acc*/**/*.mp4"]
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “Ahead with no account”"
+type = "Ahead with no account"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "Ahead with no account" },
+    { shows = { starts = "Ask Bardo: ", pt = "Pergunte ao Bardo: ", role = "text" } },
+    { shows = { name = "Ahead with no account", pt = "Ahead with no account", within = { within = { role = "list" }, role = "listitem", nth = 1 }, role = "text" } },
+]
+
+[[journey.step]]
+do = "Let the list settle"
+harness = ["wait", "1.5"]
+
+[[journey.step]]
+do = "Open “Ahead with no account”, the first of the list"
+click = { name = "Ahead with no account", pt = "Ahead with no account", within = { within = { role = "list" }, role = "listitem", nth = 1 }, role = "text" }
+within = 30
+until = [
+    { hides = { name = "Search or go to…", role = "edit" } },
+    { shows = { starts = "Edit · ", pt = "Edição · ", role = "tabitem" } },
+]
+
+[[journey.step]]
+do = "Let it play for 2 s"
+harness = ["wait", "2"]
+
+[[journey.step]]
+do = "Tick YouTube"
+click = { name = "YouTube", role = "checkbox" }
+until = [{ chosen = { name = "YouTube", role = "checkbox" } }]
+
+[[journey.step]]
+do = "Tick TikTok"
+click = { name = "TikTok", role = "checkbox" }
+until = [{ chosen = { name = "TikTok", role = "checkbox" } }]
+
+[[journey.step]]
+do = "Tick Instagram Reels"
+click = { name = "Instagram Reels", role = "checkbox" }
+until = [{ chosen = { name = "Instagram Reels", role = "checkbox" } }]
+
+[[journey.step]]
+do = "Tick X"
+click = { name = "X", role = "checkbox" }
+until = [{ chosen = { name = "X", role = "checkbox" } }]
+
+[[journey.step]]
+do = "Tick Kick"
+click = { name = "Kick", role = "checkbox" }
+until = [{ chosen = { name = "Kick", role = "checkbox" } }]
+
+[[journey.step]]
+do = "Export the five again"
+click = { name = "Export (5)", role = "button" }
+until = [{ shows = { name = "Cancel", role = "button" } }]
+
+[[journey.step]]
+do = "End Bardo by force in the middle"
+bardo = "kill"
+
+[[journey.step]]
+do = "Measure the file"
+harness = ["measure", "{exports}/Ahead with no acc*/**/*.mp4", "{work}/forced"]
+evidence = [{ check = "G03.03", files = ["{work}/forced/*.txt", "{work}/forced/*picture.png"] }]
+
+[[journey.step]]
+do = "Open Bardo"
+bardo = "open"
+until = [{ shows = { name = "Overview", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “Ahead with no account”"
+type = "Ahead with no account"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "Ahead with no account" },
+    { shows = { starts = "Ask Bardo: ", pt = "Pergunte ao Bardo: ", role = "text" } },
+    { shows = { name = "Ahead with no account", pt = "Ahead with no account", within = { within = { role = "list" }, role = "listitem", nth = 1 }, role = "text" } },
+]
+
+[[journey.step]]
+do = "Let the list settle"
+harness = ["wait", "1.5"]
+
+[[journey.step]]
+do = "Open “Ahead with no account”, the first of the list"
+click = { name = "Ahead with no account", pt = "Ahead with no account", within = { within = { role = "list" }, role = "listitem", nth = 1 }, role = "text" }
+within = 30
+until = [
+    { hides = { name = "Search or go to…", role = "edit" } },
+    { shows = { starts = "Edit · ", pt = "Edição · ", role = "tabitem" } },
+]
+
+[[journey.step]]
+do = "Let it play for 3 s"
+harness = ["wait", "3"]
+evidence = [{ check = "G03.03" }]

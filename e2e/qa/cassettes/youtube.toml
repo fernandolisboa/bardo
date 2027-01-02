@@ -100,7 +100,7 @@ query = { part = "snippet,status" }
 answer = "crates/publish/tests/fixtures/youtube-upload/videos-processed-private.http"
 
 [[cassette]]
-id = "youtube-upload-scheduled"
+id = "youtube-upload-scheduled-2027"
 call = "YouTube upload kept private until its time, and the two reads after it"
 origin = "written"
 capture = false

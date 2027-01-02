@@ -5,6 +5,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use anyhow::{Context as _, ensure};
 use bardo_domain::{InterfaceSize, ThemeFamily, ThemeMode, UiLanguage, UiStyle, UiTheme};
 use serde::Serialize;
+use sha2::{Digest as _, Sha256};
 
 use super::format::{Evidence, File, Journey, OneLook, Seed, Step, Window};
 use super::names::Names;
@@ -137,6 +138,13 @@ fn look(pass: usize, n: usize, about: About) -> Look {
     }
 }
 
+/// Where a file begins among the looks, by its name alone: the files beside
+/// it, which are others in each pull request and when branches are joined,
+/// do not change what it is played in.
+fn turn(name: &str) -> usize {
+    usize::from(Sha256::digest(name)[0]) % (4 * UiStyle::ALL.len())
+}
+
 impl Look {
     /// Whether what is for some looks (`only_in`, `not_in`) is for this one.
     fn takes(&self, only_in: &[String], not_in: &[String]) -> bool {
@@ -147,7 +155,8 @@ impl Look {
 
 pub fn plan(files: &[File], pass: usize, names: &Names) -> anyhow::Result<Plan> {
     let mut runs = Vec::new();
-    for (at, file) in files.iter().enumerate() {
+    for file in files {
+        let at = turn(&file.name);
         let first = runs.len();
         if let Some(plants) = &file.plants {
             let (n, about) = match file.look {

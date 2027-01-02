@@ -400,16 +400,17 @@ impl SceneHandler {
                     ComposeError::Media(_) => JobFailureKind::Media,
                     _ => JobFailureKind::Files,
                 };
+                let failure = JobFailure::new(
+                    kind,
+                    format!("scene {} could not be composed: {error}", index + 1),
+                );
                 if let Some(mut plan) = self.saved_plan(project, plan_id)? {
                     plan.scene_mut(index, bardo_domain::now())
                         .map_err(|error| JobFailure::unexpected(error.to_string()))?
-                        .fail(kind);
+                        .fail(failure.kind);
                     self.plans.save_scene(&plan, index).map_err(unexpected)?;
                 }
-                return Err(JobFailure::new(
-                    kind,
-                    format!("scene {} could not be composed: {error}", index + 1),
-                ));
+                return Err(failure);
             }
         }
         // Read again: the user may have changed the scene meanwhile. The

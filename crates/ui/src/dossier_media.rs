@@ -446,7 +446,6 @@ impl DossierMediaPanel {
             return;
         };
         let draft = self.draft(cx);
-        self.said = None;
         match target {
             Target::Existing(asset) => {
                 let saved = self.bardo.read(cx).declare_basis(video, asset, &draft);
@@ -474,6 +473,7 @@ impl DossierMediaPanel {
                         return;
                     }
                 };
+                self.said = None;
                 let file = path.clone();
                 let task = cx.spawn_in(window, async move |this, cx| {
                     let copied = file.clone();

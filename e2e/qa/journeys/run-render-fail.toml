@@ -1,0 +1,267 @@
+about = "A run ahead whose second file fails, made again with the captions off; and one to Publish of a long video with no music, thumbnail or chapters"
+seed = "showcase"
+window = { width = 1600, height = 960 }
+prepare = [["save-keys"], ["stage", "ahead"], ["wait-jobs"]]
+cassettes = ["claude-posts"]
+every_look = false
+minutes = 25
+
+[[journey]]
+id = "fail-half"
+about = "The second file fails half-way: the run halts, and with the captions off both files are made again"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “Ahead to YouTube and K”"
+type = "Ahead to YouTube and K"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "Ahead to YouTube and K" },
+    { shows = { starts = "Ask Bardo: ", pt = "Pergunte ao Bardo: ", role = "text" } },
+    { shows = { name = "Ahead to YouTube and Kick", within = { within = { role = "list" }, role = "listitem", nth = 1 }, role = "text" } },
+]
+
+[[journey.step]]
+do = "Open “Ahead to YouTube and Kick”, the first of the list"
+click = { name = "Ahead to YouTube and Kick", within = { within = { role = "list" }, role = "listitem", nth = 1 }, role = "text" }
+within = 30
+until = [
+    { hides = { name = "Search or go to…", role = "edit" } },
+    { shows = { starts = "Edit · ", pt = "Edição · ", role = "tabitem" } },
+]
+
+[[journey.step]]
+do = "Open Run ahead"
+click = { name = "Run ahead…", role = "button" }
+until = [{ shows = { name = "Start", pt = "Começar", role = "button" } }]
+
+[[journey.step]]
+do = "Leave the music out"
+only_the_picture = "its box is empty"
+click = { name = "Compose the music", role = "checkbox" }
+
+[[journey.step]]
+do = "Accept what may happen"
+click = { name = "I accept these risks", role = "checkbox" }
+until = [{ chosen = { name = "I accept these risks", role = "checkbox" } }]
+
+[[journey.step]]
+do = "Start it"
+click = { name = "Start", pt = "Começar", role = "button" }
+until = [
+    { hides = { name = "Start", pt = "Começar", role = "button" } },
+    { shows = { name = "Stop", role = "button" } },
+]
+
+[[journey.step]]
+do = "Wait for the first file"
+within = 120
+until = [{ query = "SELECT count(*) FROM render WHERE project_id=(SELECT id FROM video_project WHERE title='Ahead to YouTube and Kick')", is = "1" }]
+
+[[journey.step]]
+do = "Take a picture away"
+harness = ["file", "aside", "{projects}/Archives/Videos/Ahead to YouTube*/scene-3.png", "{work}/gone"]
+
+[[journey.step]]
+do = "Wait for the second to fail"
+within = 120
+until = [
+    { query = "SELECT state FROM job WHERE kind='render' ORDER BY rowid DESC LIMIT 1", is = "failed" },
+    { hides = { name = "Stop", role = "button" } },
+]
+evidence = [
+    { check = "Q508.05", expect = [{ query = "SELECT count(*) FROM render WHERE project_id=(SELECT id FROM video_project WHERE title='Ahead to YouTube and Kick')", is = "1" }] },
+]
+
+[[journey.step]]
+do = "Show its notices"
+click = { name = "See all", role = "button" }
+until = [{ shows = { name = "Continue", role = "button" } }]
+evidence = [
+    { check = "Q508.05", expect = [{ query = "SELECT count(*) FROM render WHERE project_id=(SELECT id FROM video_project WHERE title='Ahead to YouTube and Kick')", is = "1" }, { shows = { name = "Continue", role = "button" } }] },
+]
+
+[[journey.step]]
+do = "Put it back"
+harness = ["file", "back", "{work}/gone"]
+
+[[journey.step]]
+do = "Let it play for 5 s"
+harness = ["wait", "5"]
+evidence = [
+    { check = "Q508.05", expect = [{ query = "SELECT count(*) FROM render WHERE project_id=(SELECT id FROM video_project WHERE title='Ahead to YouTube and Kick')", is = "1" }, { query = "SELECT state FROM job WHERE kind='render' ORDER BY rowid DESC LIMIT 1", is = "failed" }] },
+]
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “Ahead to YouTube and K”"
+type = "Ahead to YouTube and K"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "Ahead to YouTube and K" },
+    { shows = { starts = "Ask Bardo: ", pt = "Pergunte ao Bardo: ", role = "text" } },
+    { shows = { name = "Ahead to YouTube and Kick", within = { within = { role = "list" }, role = "listitem", nth = 1 }, role = "text" } },
+]
+
+[[journey.step]]
+do = "Open “Ahead to YouTube and Kick”, the first of the list"
+click = { name = "Ahead to YouTube and Kick", within = { within = { role = "list" }, role = "listitem", nth = 1 }, role = "text" }
+within = 30
+until = [
+    { hides = { name = "Search or go to…", role = "edit" } },
+    { shows = { starts = "Edit · ", pt = "Edição · ", role = "tabitem" } },
+]
+
+[[journey.step]]
+do = "Open the editor"
+click = { starts = "Edit · ", pt = "Edição · ", role = "tabitem" }
+within = 30
+until = [
+    { shows = { name = "Review & render", role = "button" } },
+    { hides = { starts = "Publish · ", pt = "Publicação · ", role = "tabitem" } },
+]
+
+[[journey.step]]
+do = "Turn the captions off"
+only_the_picture = "the captions go off"
+click = { name = "Show captions", role = "button", nth = 1 }
+evidence = [{ check = "Q508.05" }]
+
+[[journey.step]]
+do = "Go back to the video"
+click = { name = "Videos", role = "button" }
+until = [
+    { hides = { name = "Review & render", role = "button" } },
+    { shows = { starts = "Render · ", pt = "Render · ", role = "tabitem" } },
+]
+evidence = [{ check = "Q508.05", expect = [{ shows = { name = "Continue", role = "button" } }] }]
+
+[[journey.step]]
+do = "Continue"
+click = { name = "Continue", role = "button" }
+until = [
+    { hides = { name = "Continue", role = "button" } },
+    { shows = { name = "Stop", role = "button" } },
+]
+
+[[journey.step]]
+do = "Let it play for 2 s"
+harness = ["wait", "2"]
+evidence = [{ check = "Q508.05" }]
+
+[[journey.step]]
+do = "Wait for it to end"
+within = 240
+until = [
+    { query = "SELECT count(*) FROM render WHERE project_id=(SELECT id FROM video_project WHERE title='Ahead to YouTube and Kick')", is = "2" },
+    { query = "SELECT state FROM job WHERE kind='render' ORDER BY rowid DESC LIMIT 1", is = "done" },
+    { shows = { name = "Unseen: 2", role = "button" } },
+]
+evidence = [
+    { check = "Q508.05", expect = [{ query = "SELECT count(*) FROM render WHERE project_id=(SELECT id FROM video_project WHERE title='Ahead to YouTube and Kick')", is = "2" }] },
+]
+
+[[journey.step]]
+do = "Measure the file"
+harness = ["measure", "{projects}/**/Ahead to YouTube and Kick*/render-*.mp4", "{work}/again"]
+evidence = [{ check = "Q508.05", files = ["{work}/again/*.txt", "{work}/again/*picture.png"] }]
+
+[[journey]]
+id = "fail-none"
+about = "To Publish with the music and the thumbnail left out: it ends, and the list says what the video lacks"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “Ahead with a long one”"
+type = "Ahead with a long one"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "Ahead with a long one" },
+    { shows = { starts = "Ask Bardo: ", pt = "Pergunte ao Bardo: ", role = "text" } },
+    { shows = { name = "Ahead with a long one", within = { within = { role = "list" }, role = "listitem", nth = 1 }, role = "text" } },
+]
+
+[[journey.step]]
+do = "Open “Ahead with a long one”, the first of the list"
+click = { name = "Ahead with a long one", within = { within = { role = "list" }, role = "listitem", nth = 1 }, role = "text" }
+within = 30
+until = [
+    { hides = { name = "Search or go to…", role = "edit" } },
+    { shows = { starts = "Edit · ", pt = "Edição · ", role = "tabitem" } },
+]
+
+[[journey.step]]
+do = "Open Run ahead"
+click = { name = "Run ahead…", role = "button" }
+until = [{ shows = { name = "Start", pt = "Começar", role = "button" } }]
+
+[[journey.step]]
+do = "Go through Publish"
+click = { name = "Publish", role = "button" }
+until = [{ shows = { name = "Make the thumbnail", role = "checkbox" } }]
+
+[[journey.step]]
+do = "Leave the music out"
+only_the_picture = "its box is empty"
+click = { name = "Compose the music", role = "checkbox" }
+
+[[journey.step]]
+do = "Leave the thumbnail out"
+only_the_picture = "its box is empty"
+click = { name = "Make the thumbnail", role = "checkbox" }
+evidence = [{ check = "Q856.03" }]
+
+[[journey.step]]
+do = "Go to the end of the form"
+only_the_picture = "the form rolls to the risks"
+wheel = { over = { role = "window", at = [0.5, 0.55] }, notches = -40 }
+
+[[journey.step]]
+do = "Accept what may happen"
+click = { name = "I accept these risks", role = "checkbox" }
+until = [{ chosen = { name = "I accept these risks", role = "checkbox" } }]
+
+[[journey.step]]
+do = "Start it"
+click = { name = "Start", pt = "Começar", role = "button" }
+until = [
+    { hides = { name = "Start", pt = "Começar", role = "button" } },
+    { shows = { name = "Stop", role = "button" } },
+]
+
+[[journey.step]]
+do = "Wait for it to end"
+within = 300
+until = [
+    { query = "SELECT count(*) FROM export WHERE project_id=(SELECT id FROM video_project WHERE title='Ahead with a long one')", is = "5" },
+    { hides = { name = "Stop", role = "button" } },
+]
+evidence = [
+    { check = "Q856.03", expect = [{ query = "SELECT count(*) FROM render WHERE project_id=(SELECT id FROM video_project WHERE title='Ahead with a long one')", is = "5" }, { query = "SELECT count(*) FROM export WHERE project_id=(SELECT id FROM video_project WHERE title='Ahead with a long one')", is = "5" }] },
+]
+
+[[journey.step]]
+do = "Open the list of what was not seen"
+click = { starts = "Unseen: ", pt = "Não visto", role = "button" }
+until = [{ shows = { name = "Mark all seen", role = "button" } }]
+evidence = [{ check = "Q856.03" }]
+
+[[journey.step]]
+do = "Go down the list"
+only_the_picture = "the list rolls"
+wheel = { over = { role = "window", at = [0.5, 0.6] }, notches = -40 }
+evidence = [{ check = "Q856.03" }]
+
+[[journey.step]]
+do = "Close it"
+press = "escape"
+until = [{ hides = { name = "Mark all seen", role = "button" } }]

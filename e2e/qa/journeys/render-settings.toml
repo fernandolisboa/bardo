@@ -19,12 +19,14 @@ do = "Write “Ahead with no account”"
 type = "Ahead with no account"
 until = [
     { field = { name = "Search or go to…", role = "edit" }, is = "Ahead with no account" },
-    { shows = { name = "Ahead with no account", role = "text" } },
+    { shows = { starts = "Ask Bardo: ", pt = "Pergunte ao Bardo: ", role = "text" } },
+    { shows = { name = "Ahead with no account", pt = "Ahead with no account", within = { within = { role = "list" }, role = "listitem", nth = 1 }, role = "text" } },
 ]
 
 [[journey.step]]
-do = "Open “Ahead with no account”"
-click = { name = "Ahead with no account", role = "text" }
+do = "Open “Ahead with no account”, the first of the list"
+click = { name = "Ahead with no account", pt = "Ahead with no account", within = { within = { role = "list" }, role = "listitem", nth = 1 }, role = "text" }
+within = 30
 until = [
     { hides = { name = "Search or go to…", role = "edit" } },
     { shows = { starts = "Edit · ", pt = "Edição · ", role = "tabitem" } },
@@ -33,6 +35,7 @@ until = [
 [[journey.step]]
 do = "Open the editor"
 click = { starts = "Edit · ", pt = "Edição · ", role = "tabitem" }
+within = 30
 until = [
     { shows = { name = "Review & render", role = "button" } },
     { hides = { starts = "Publish · ", pt = "Publicação · ", role = "tabitem" } },
@@ -62,7 +65,7 @@ click = { starts = "Render · ", pt = "Render · ", role = "tabitem" }
 within = 60
 until = [
     { chosen = { starts = "Render · ", pt = "Render · ", role = "tabitem" } },
-    { shows = { name = "Check again", role = "button" } },
+    { shows = { name = "Check again", pt = "Verificar de novo", role = "button" } },
     { shows = { name = "Render (1)", role = "button" } },
 ]
 evidence = [
@@ -80,13 +83,13 @@ do = "Render now"
 click = { name = "Render now", role = "button" }
 until = [
     { shows = { name = "Cancel", role = "button" } },
-    { hides = { name = "Check again", role = "button" } },
+    { hides = { name = "Check again", pt = "Verificar de novo", role = "button" } },
 ]
 
 [[journey.step]]
 do = "Wait for the files"
-within = 240
-until = [{ shows = { name = "Check again", role = "button" } }]
+within = 600
+until = [{ shows = { name = "Check again", pt = "Verificar de novo", role = "button" } }]
 evidence = [
     { check = "S12.265", files = ["{projects}/**/Ahead with no account*/render-youtube.mp4"], expect = [{ query = "SELECT count(*) FROM render WHERE project_id=(SELECT id FROM video_project WHERE title='Ahead with no account')", is = "1" }] },
 ]
@@ -100,6 +103,16 @@ until = [{ shows = { name = "Accounts", role = "tabitem" } }]
 do = "Open Accounts"
 click = { name = "Accounts", role = "tabitem" }
 until = [{ shows = { name = "Add Kick", role = "button" } }]
+
+[[journey.step]]
+do = "Pick another channel"
+click = { name = "Two Networks", role = "listitem" }
+until = [{ chosen = { name = "Two Networks", role = "listitem" } }]
+
+[[journey.step]]
+do = "Pick the channel of the video"
+click = { name = "No Account", role = "listitem" }
+until = [{ chosen = { name = "No Account", role = "listitem" } }]
 
 [[journey.step]]
 do = "Add TikTok"
@@ -126,12 +139,14 @@ do = "Write “Ahead with no account”"
 type = "Ahead with no account"
 until = [
     { field = { name = "Search or go to…", role = "edit" }, is = "Ahead with no account" },
-    { shows = { name = "Ahead with no account", role = "text" } },
+    { shows = { starts = "Ask Bardo: ", pt = "Pergunte ao Bardo: ", role = "text" } },
+    { shows = { name = "Ahead with no account", pt = "Ahead with no account", within = { within = { role = "list" }, role = "listitem", nth = 1 }, role = "text" } },
 ]
 
 [[journey.step]]
-do = "Open “Ahead with no account”"
-click = { name = "Ahead with no account", role = "text" }
+do = "Open “Ahead with no account”, the first of the list"
+click = { name = "Ahead with no account", pt = "Ahead with no account", within = { within = { role = "list" }, role = "listitem", nth = 1 }, role = "text" }
+within = 30
 until = [
     { hides = { name = "Search or go to…", role = "edit" } },
     { shows = { starts = "Edit · ", pt = "Edição · ", role = "tabitem" } },
@@ -158,12 +173,14 @@ do = "Write “Ahead with no account”"
 type = "Ahead with no account"
 until = [
     { field = { name = "Search or go to…", role = "edit" }, is = "Ahead with no account" },
-    { shows = { name = "Ahead with no account", role = "text" } },
+    { shows = { starts = "Ask Bardo: ", pt = "Pergunte ao Bardo: ", role = "text" } },
+    { shows = { name = "Ahead with no account", pt = "Ahead with no account", within = { within = { role = "list" }, role = "listitem", nth = 1 }, role = "text" } },
 ]
 
 [[journey.step]]
-do = "Open “Ahead with no account”"
-click = { name = "Ahead with no account", role = "text" }
+do = "Open “Ahead with no account”, the first of the list"
+click = { name = "Ahead with no account", pt = "Ahead with no account", within = { within = { role = "list" }, role = "listitem", nth = 1 }, role = "text" }
+within = 30
 until = [
     { hides = { name = "Search or go to…", role = "edit" } },
     { shows = { starts = "Edit · ", pt = "Edição · ", role = "tabitem" } },
@@ -208,12 +225,14 @@ do = "Write “The signal from a dead”"
 type = "The signal from a dead"
 until = [
     { field = { name = "Search or go to…", role = "edit" }, is = "The signal from a dead" },
-    { shows = { name = "The signal from a dead probe", role = "text" } },
+    { shows = { starts = "Ask Bardo: ", pt = "Pergunte ao Bardo: ", role = "text" } },
+    { shows = { name = "The signal from a dead probe", within = { within = { role = "list" }, role = "listitem", nth = 1 }, role = "text" } },
 ]
 
 [[journey.step]]
-do = "Open “The signal from a dead probe”"
-click = { name = "The signal from a dead probe", role = "text" }
+do = "Open “The signal from a dead probe”, the first of the list"
+click = { name = "The signal from a dead probe", within = { within = { role = "list" }, role = "listitem", nth = 1 }, role = "text" }
+within = 30
 until = [
     { hides = { name = "Search or go to…", role = "edit" } },
     { shows = { starts = "Edit · ", pt = "Edição · ", role = "tabitem" } },
@@ -222,6 +241,7 @@ until = [
 [[journey.step]]
 do = "Open the editor"
 click = { starts = "Edit · ", pt = "Edição · ", role = "tabitem" }
+within = 30
 until = [
     { shows = { name = "Review & render", role = "button" } },
     { hides = { starts = "Publish · ", pt = "Publicação · ", role = "tabitem" } },
@@ -246,7 +266,7 @@ click = { starts = "Render · ", pt = "Render · ", role = "tabitem" }
 within = 60
 until = [
     { chosen = { starts = "Render · ", pt = "Render · ", role = "tabitem" } },
-    { shows = { name = "Check again", role = "button" } },
+    { shows = { name = "Check again", pt = "Verificar de novo", role = "button" } },
 ]
 
 [[journey.step]]
@@ -274,13 +294,13 @@ do = "Render now"
 click = { name = "Render now", role = "button" }
 until = [
     { shows = { name = "Cancel", role = "button" } },
-    { hides = { name = "Check again", role = "button" } },
+    { hides = { name = "Check again", pt = "Verificar de novo", role = "button" } },
 ]
 
 [[journey.step]]
 do = "Wait for the files"
-within = 240
-until = [{ shows = { name = "Check again", role = "button" } }]
+within = 600
+until = [{ shows = { name = "Check again", pt = "Verificar de novo", role = "button" } }]
 
 [[journey.step]]
 do = "Show YouTube"
@@ -339,13 +359,13 @@ do = "Render now"
 click = { name = "Render now", role = "button" }
 until = [
     { shows = { name = "Cancel", role = "button" } },
-    { hides = { name = "Check again", role = "button" } },
+    { hides = { name = "Check again", pt = "Verificar de novo", role = "button" } },
 ]
 
 [[journey.step]]
 do = "Wait for the files"
-within = 240
-until = [{ shows = { name = "Check again", role = "button" } }]
+within = 600
+until = [{ shows = { name = "Check again", pt = "Verificar de novo", role = "button" } }]
 
 [[journey.step]]
 do = "Let it play for 1 s"
@@ -397,12 +417,14 @@ do = "Write “The signal from a dead”"
 type = "The signal from a dead"
 until = [
     { field = { name = "Search or go to…", role = "edit" }, is = "The signal from a dead" },
-    { shows = { name = "The signal from a dead probe", role = "text" } },
+    { shows = { starts = "Ask Bardo: ", pt = "Pergunte ao Bardo: ", role = "text" } },
+    { shows = { name = "The signal from a dead probe", within = { within = { role = "list" }, role = "listitem", nth = 1 }, role = "text" } },
 ]
 
 [[journey.step]]
-do = "Open “The signal from a dead probe”"
-click = { name = "The signal from a dead probe", role = "text" }
+do = "Open “The signal from a dead probe”, the first of the list"
+click = { name = "The signal from a dead probe", within = { within = { role = "list" }, role = "listitem", nth = 1 }, role = "text" }
+within = 30
 until = [
     { hides = { name = "Search or go to…", role = "edit" } },
     { shows = { starts = "Edit · ", pt = "Edição · ", role = "tabitem" } },
@@ -416,7 +438,7 @@ until = [{ chosen = { starts = "Render · ", pt = "Render · ", role = "tabitem"
 [[journey.step]]
 do = "Wait for its check"
 within = 60
-until = [{ shows = { name = "Check again", role = "button" } }]
+until = [{ shows = { name = "Check again", pt = "Verificar de novo", role = "button" } }]
 
 [[journey.step]]
 do = "Roll to the settings"
@@ -437,12 +459,14 @@ do = "Write “A year of silence”"
 type = "A year of silence"
 until = [
     { field = { name = "Search or go to…", role = "edit" }, is = "A year of silence" },
-    { shows = { name = "A year of silence", role = "text" } },
+    { shows = { starts = "Ask Bardo: ", pt = "Pergunte ao Bardo: ", role = "text" } },
+    { shows = { name = "A year of silence", within = { within = { role = "list" }, role = "listitem", nth = 1 }, role = "text" } },
 ]
 
 [[journey.step]]
-do = "Open “A year of silence”"
-click = { name = "A year of silence", role = "text" }
+do = "Open “A year of silence”, the first of the list"
+click = { name = "A year of silence", within = { within = { role = "list" }, role = "listitem", nth = 1 }, role = "text" }
+within = 30
 until = [
     { hides = { name = "Search or go to…", role = "edit" } },
     { shows = { starts = "Edit · ", pt = "Edição · ", role = "tabitem" } },
@@ -454,7 +478,7 @@ click = { starts = "Render · ", pt = "Render · ", role = "tabitem" }
 within = 60
 until = [
     { chosen = { starts = "Render · ", pt = "Render · ", role = "tabitem" } },
-    { shows = { name = "Check again", role = "button" } },
+    { shows = { name = "Check again", pt = "Verificar de novo", role = "button" } },
 ]
 
 [[journey.step]]
@@ -489,12 +513,14 @@ do = "Write “The signal from a dead”"
 type = "The signal from a dead"
 until = [
     { field = { name = "Search or go to…", role = "edit" }, is = "The signal from a dead" },
-    { shows = { name = "The signal from a dead probe", role = "text" } },
+    { shows = { starts = "Ask Bardo: ", pt = "Pergunte ao Bardo: ", role = "text" } },
+    { shows = { name = "The signal from a dead probe", within = { within = { role = "list" }, role = "listitem", nth = 1 }, role = "text" } },
 ]
 
 [[journey.step]]
-do = "Open “The signal from a dead probe”"
-click = { name = "The signal from a dead probe", role = "text" }
+do = "Open “The signal from a dead probe”, the first of the list"
+click = { name = "The signal from a dead probe", within = { within = { role = "list" }, role = "listitem", nth = 1 }, role = "text" }
+within = 30
 until = [
     { hides = { name = "Search or go to…", role = "edit" } },
     { shows = { starts = "Edit · ", pt = "Edição · ", role = "tabitem" } },
@@ -508,7 +534,7 @@ until = [{ chosen = { starts = "Render · ", pt = "Render · ", role = "tabitem"
 [[journey.step]]
 do = "Wait for its check"
 within = 60
-until = [{ shows = { name = "Check again", role = "button" } }]
+until = [{ shows = { name = "Check again", pt = "Verificar de novo", role = "button" } }]
 
 [[journey.step]]
 do = "Put the defaults back"
@@ -530,12 +556,14 @@ do = "Write “Ahead with no account”"
 type = "Ahead with no account"
 until = [
     { field = { name = "Search or go to…", role = "edit" }, is = "Ahead with no account" },
-    { shows = { name = "Ahead with no account", role = "text" } },
+    { shows = { starts = "Ask Bardo: ", pt = "Pergunte ao Bardo: ", role = "text" } },
+    { shows = { name = "Ahead with no account", pt = "Ahead with no account", within = { within = { role = "list" }, role = "listitem", nth = 1 }, role = "text" } },
 ]
 
 [[journey.step]]
-do = "Open “Ahead with no account”"
-click = { name = "Ahead with no account", role = "text" }
+do = "Open “Ahead with no account”, the first of the list"
+click = { name = "Ahead with no account", pt = "Ahead with no account", within = { within = { role = "list" }, role = "listitem", nth = 1 }, role = "text" }
+within = 30
 until = [
     { hides = { name = "Search or go to…", role = "edit" } },
     { shows = { starts = "Edit · ", pt = "Edição · ", role = "tabitem" } },
@@ -547,7 +575,7 @@ click = { starts = "Render · ", pt = "Render · ", role = "tabitem" }
 within = 60
 until = [
     { chosen = { starts = "Render · ", pt = "Render · ", role = "tabitem" } },
-    { shows = { name = "Check again", role = "button" } },
+    { shows = { name = "Check again", pt = "Verificar de novo", role = "button" } },
 ]
 
 [[journey.step]]

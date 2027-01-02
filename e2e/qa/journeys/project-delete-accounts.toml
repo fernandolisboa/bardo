@@ -13,6 +13,18 @@ cassettes = [
     "x-disconnect:9",
     "instagram-disconnect:9",
 ]
+upkeep = [
+    "find-preview-nasa",
+    "find-preview-commons",
+    "find-preview-commons-clip",
+    "find-preview-pexels",
+    "find-preview-pixabay",
+    "youtube-account-read",
+    "youtube-numbers",
+    "instagram-numbers",
+    "tiktok-numbers",
+    "youtube-video-numbers",
+]
 
 [[journey]]
 id = "project-delete-accounts"

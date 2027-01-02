@@ -3223,88 +3223,89 @@ fn pose_sheet(
 ) -> anyhow::Result<()> {
     let look = Look::Style(VisualStyle::InkDrawing);
     let mut sheet = PoseSheet::new(captain.id, 1, look, now);
-    // A figure of boxes on a see-through ground: hair, head, body, legs,
-    // what the arm does and the mouth.
-    let figure = |arm: &str, mouth: &str| {
-        let boxes = [
-            "x=332:y=90:w=200:h=60:color=0xc8c8d0",
-            "x=342:y=140:w=180:h=200:color=0xe0ac8a",
-            "x=292:y=350:w=280:h=420:color=0x1f2a5a",
-            "x=322:y=770:w=220:h=382:color=0x2b2f3a",
-            arm,
-            mouth,
-        ]
-        .map(|part| format!("drawbox={part}@1:t=fill:replace=1"))
-        .join(",");
-        format!("color=c=black@0:s=864x1152,format=rgba,{boxes}")
-    };
-    let at_side = "x=572:y=360:w=60:h=340:color=0x1f2a5a";
-    let closed = "x=402:y=290:w=60:h=8:color=0x8a3b3b";
     let pictures = [
-        (PoseSlot::FIRST, at_side, closed, true),
-        (
-            PoseSlot::mouth(PoseKey::Rest, Mouth::Small),
-            at_side,
-            "x=406:y=284:w=52:h=20:color=0x5a1f1f",
-            true,
-        ),
-        (
-            PoseSlot::mouth(PoseKey::Rest, Mouth::Wide),
-            at_side,
-            "x=402:y=276:w=60:h=44:color=0x5a1f1f",
-            true,
-        ),
-        (
-            PoseSlot::pose(PoseKey::Explain),
-            "x=572:y=360:w=200:h=60:color=0x1f2a5a",
-            closed,
-            true,
-        ),
-        (
-            PoseSlot::pose(PoseKey::Point),
-            "x=572:y=200:w=60:h=220:color=0x1f2a5a",
-            closed,
-            false,
-        ),
+        (PoseSlot::FIRST, true),
+        (PoseSlot::mouth(PoseKey::Rest, Mouth::Small), true),
+        (PoseSlot::mouth(PoseKey::Rest, Mouth::Wide), true),
+        (PoseSlot::pose(PoseKey::Explain), true),
+        (PoseSlot::pose(PoseKey::Point), false),
     ];
-    for (number, (slot, arm, mouth, kept)) in (1..).zip(pictures) {
-        let id = PosePictureId::new();
-        let file = format!("pose-{id}.png");
-        let path = world.join(&file);
-        make(
-            ffmpeg,
-            &["-f", "lavfi", "-i", &figure(arm, mouth), "-frames:v", "1"],
-            &path,
-        )?;
-        let drawing = PoseDrawing {
-            file,
-            provider: Provider::Gemini,
-            model: "gemini-nano-banana-3".into(),
-            prompt: format!("\n{}\n", captain.details.appearance()),
-            from: (slot != PoseSlot::FIRST).then_some(1),
-            measure: bardo_media::pose::measure(&std::fs::read(&path)?)?,
-            mouth: slot.mouth.map(|_| MouthFound {
-                patch: Some(MouthPatch {
-                    x: 382,
-                    y: 260,
-                    width: 100,
-                    height: 76,
-                }),
-                doubtful: false,
-            }),
-        };
-        sheet.pictures.push(PosePicture {
-            id,
-            number,
-            slot,
-            state: if kept {
-                PoseState::Kept(drawing)
-            } else {
-                PoseState::Waiting(drawing)
-            },
-            job: None,
-            at: now,
-        });
+    for (number, (slot, kept)) in (1..).zip(pictures) {
+        let picture = pose_picture(captain, world, ffmpeg, number, slot, kept, now)?;
+        sheet.pictures.push(picture);
     }
     Ok(PoseSheetRepository::add_pose_sheet(db, &sheet)?)
+}
+
+/// One picture of the captain's sheet: a figure of boxes on a see-through
+/// ground, with the arm of its pose and the mouth of its slot.
+fn pose_picture(
+    captain: &WorldItem,
+    world: &Path,
+    ffmpeg: &Path,
+    number: u32,
+    slot: PoseSlot,
+    kept: bool,
+    now: SystemTime,
+) -> anyhow::Result<PosePicture> {
+    let arm = match slot.pose {
+        PoseKey::Explain => "x=572:y=360:w=200:h=60:color=0x1f2a5a",
+        PoseKey::Point => "x=572:y=200:w=60:h=220:color=0x1f2a5a",
+        _ => "x=572:y=360:w=60:h=340:color=0x1f2a5a",
+    };
+    let mouth = match slot.mouth {
+        None => "x=402:y=290:w=60:h=8:color=0x8a3b3b",
+        Some(Mouth::Small) => "x=406:y=284:w=52:h=20:color=0x5a1f1f",
+        Some(Mouth::Wide) => "x=402:y=276:w=60:h=44:color=0x5a1f1f",
+        Some(Mouth::Round) => "x=416:y=276:w=32:h=40:color=0x5a1f1f",
+    };
+    // Hair, head, body, legs, what the arm does and the mouth.
+    let boxes = [
+        "x=332:y=90:w=200:h=60:color=0xc8c8d0",
+        "x=342:y=140:w=180:h=200:color=0xe0ac8a",
+        "x=292:y=350:w=280:h=420:color=0x1f2a5a",
+        "x=322:y=770:w=220:h=382:color=0x2b2f3a",
+        arm,
+        mouth,
+    ]
+    .map(|part| format!("drawbox={part}@1:t=fill:replace=1"))
+    .join(",");
+    let figure = format!("color=c=black@0:s=864x1152,format=rgba,{boxes}");
+    let id = PosePictureId::new();
+    let file = format!("pose-{id}.png");
+    let path = world.join(&file);
+    make(
+        ffmpeg,
+        &["-f", "lavfi", "-i", &figure, "-frames:v", "1"],
+        &path,
+    )?;
+    let drawing = PoseDrawing {
+        file,
+        provider: Provider::Gemini,
+        model: "gemini-nano-banana-3".into(),
+        prompt: format!("\n{}\n", captain.details.appearance()),
+        from: (slot != PoseSlot::FIRST).then_some(1),
+        measure: bardo_media::pose::measure(&std::fs::read(&path)?)?,
+        mouth: slot.mouth.map(|_| MouthFound {
+            patch: Some(MouthPatch {
+                x: 382,
+                y: 260,
+                width: 100,
+                height: 76,
+            }),
+            doubtful: false,
+        }),
+    };
+    Ok(PosePicture {
+        id,
+        number,
+        slot,
+        state: if kept {
+            PoseState::Kept(drawing)
+        } else {
+            PoseState::Waiting(drawing)
+        },
+        job: None,
+        at: now,
+    })
 }

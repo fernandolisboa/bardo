@@ -18,12 +18,14 @@ do = "Write “The probe that never c”"
 type = "The probe that never c"
 until = [
     { field = { name = "Search or go to…", role = "edit" }, is = "The probe that never c" },
-    { shows = { name = "The probe that never came back", role = "text" } },
+    { shows = { starts = "Ask Bardo: ", pt = "Pergunte ao Bardo: ", role = "text" } },
+    { shows = { name = "The probe that never came back", within = { within = { role = "list" }, role = "listitem", nth = 1 }, role = "text" } },
 ]
 
 [[journey.step]]
-do = "Open “The probe that never came back”"
-click = { name = "The probe that never came back", role = "text" }
+do = "Open “The probe that never came back”, the first of the list"
+click = { name = "The probe that never came back", within = { within = { role = "list" }, role = "listitem", nth = 1 }, role = "text" }
+within = 30
 until = [
     { hides = { name = "Search or go to…", role = "edit" } },
     { shows = { starts = "Edit · ", pt = "Edição · ", role = "tabitem" } },
@@ -32,6 +34,7 @@ until = [
 [[journey.step]]
 do = "Open the editor"
 click = { starts = "Edit · ", pt = "Edição · ", role = "tabitem" }
+within = 30
 until = [
     { shows = { name = "Review & render", role = "button" } },
     { hides = { starts = "Publish · ", pt = "Publicação · ", role = "tabitem" } },
@@ -67,8 +70,15 @@ evidence = [
 ]
 
 [[journey.step]]
+do = "Lower it again"
+click = { name = "Level: less", role = "button" }
+until = [
+    { query = "SELECT gain_tenths FROM timeline_lane WHERE project_id=(SELECT id FROM video_project WHERE title='The probe that never came back') AND lane='narration'", is = "-10" },
+]
+
+[[journey.step]]
 do = "Lower it more"
-double_click = { name = "Level: less", role = "button" }
+click = { name = "Level: less", role = "button" }
 until = [
     { query = "SELECT gain_tenths FROM timeline_lane WHERE project_id=(SELECT id FROM video_project WHERE title='The probe that never came back') AND lane='narration'", is = "-15" },
     { shows = { name = "Pause", role = "button" } },
@@ -118,7 +128,7 @@ until = [
 
 [[journey]]
 id = "mix-fades"
-about = "Gives a piece of the narration half a second of fade at each end, and plays from the middle of one"
+about = "Gives a piece of the narration two seconds of fade at each end, and plays from the middle of one"
 
 [[journey.step]]
 do = "Open the search"
@@ -130,12 +140,14 @@ do = "Write “The probe that never c”"
 type = "The probe that never c"
 until = [
     { field = { name = "Search or go to…", role = "edit" }, is = "The probe that never c" },
-    { shows = { name = "The probe that never came back", role = "text" } },
+    { shows = { starts = "Ask Bardo: ", pt = "Pergunte ao Bardo: ", role = "text" } },
+    { shows = { name = "The probe that never came back", within = { within = { role = "list" }, role = "listitem", nth = 1 }, role = "text" } },
 ]
 
 [[journey.step]]
-do = "Open “The probe that never came back”"
-click = { name = "The probe that never came back", role = "text" }
+do = "Open “The probe that never came back”, the first of the list"
+click = { name = "The probe that never came back", within = { within = { role = "list" }, role = "listitem", nth = 1 }, role = "text" }
+within = 30
 until = [
     { hides = { name = "Search or go to…", role = "edit" } },
     { shows = { starts = "Edit · ", pt = "Edição · ", role = "tabitem" } },
@@ -144,6 +156,7 @@ until = [
 [[journey.step]]
 do = "Open the editor"
 click = { starts = "Edit · ", pt = "Edição · ", role = "tabitem" }
+within = 30
 until = [
     { shows = { name = "Review & render", role = "button" } },
     { hides = { starts = "Publish · ", pt = "Publicação · ", role = "tabitem" } },
@@ -168,6 +181,23 @@ until = [
     { query = "SELECT at_ns>7000000000 FROM timeline_item WHERE project_id=(SELECT id FROM video_project WHERE title='The probe that never came back') AND track='narration' AND position=1", is = "1" },
 ]
 evidence = [{ check = "S8.02", video = true }]
+
+[[journey.step]]
+do = "Drag the first piece along too"
+drag = { from = { name = "Narration", role = "listitem", nth = 1, at = [0.5, 0.3] }, by = [70, 0], rest = 1 }
+until = [
+    { query = "SELECT min(at_ns)>0 FROM timeline_item WHERE project_id=(SELECT id FROM video_project WHERE title='The probe that never came back') AND track='narration'", is = "1" },
+]
+
+[[journey.step]]
+do = "Drag it past the start"
+drag = { from = { name = "Narration", role = "listitem", nth = 1, at = [0.5, 0.3] }, by = [-200, 0], rest = 1.5 }
+until = [
+    { query = "SELECT min(at_ns) FROM timeline_item WHERE project_id=(SELECT id FROM video_project WHERE title='The probe that never came back') AND track='narration'", is = "0" },
+]
+evidence = [
+    { check = "S8.02", video = true, expect = [{ query = "SELECT min(at_ns) FROM timeline_item WHERE project_id=(SELECT id FROM video_project WHERE title='The probe that never came back') AND track='narration'", is = "0" }] },
+]
 
 [[journey.step]]
 do = "Drag it back over the first piece"
@@ -213,6 +243,111 @@ until = [
 ]
 
 [[journey.step]]
+do = "Press “Fade in: more”"
+click = { name = "Fade in: more", role = "button" }
+until = [
+    { query = "SELECT max(fade_in_ns)/1000000 FROM timeline_item WHERE project_id=(SELECT id FROM video_project WHERE title='The probe that never came back') AND track='narration'", is = "600" },
+]
+
+[[journey.step]]
+do = "Press “Fade in: more”"
+click = { name = "Fade in: more", role = "button" }
+until = [
+    { query = "SELECT max(fade_in_ns)/1000000 FROM timeline_item WHERE project_id=(SELECT id FROM video_project WHERE title='The probe that never came back') AND track='narration'", is = "700" },
+]
+
+[[journey.step]]
+do = "Press “Fade in: more”"
+click = { name = "Fade in: more", role = "button" }
+until = [
+    { query = "SELECT max(fade_in_ns)/1000000 FROM timeline_item WHERE project_id=(SELECT id FROM video_project WHERE title='The probe that never came back') AND track='narration'", is = "800" },
+]
+
+[[journey.step]]
+do = "Press “Fade in: more”"
+click = { name = "Fade in: more", role = "button" }
+until = [
+    { query = "SELECT max(fade_in_ns)/1000000 FROM timeline_item WHERE project_id=(SELECT id FROM video_project WHERE title='The probe that never came back') AND track='narration'", is = "900" },
+]
+
+[[journey.step]]
+do = "Press “Fade in: more”"
+click = { name = "Fade in: more", role = "button" }
+until = [
+    { query = "SELECT max(fade_in_ns)/1000000 FROM timeline_item WHERE project_id=(SELECT id FROM video_project WHERE title='The probe that never came back') AND track='narration'", is = "1000" },
+]
+
+[[journey.step]]
+do = "Press “Fade in: more”"
+click = { name = "Fade in: more", role = "button" }
+until = [
+    { query = "SELECT max(fade_in_ns)/1000000 FROM timeline_item WHERE project_id=(SELECT id FROM video_project WHERE title='The probe that never came back') AND track='narration'", is = "1100" },
+]
+
+[[journey.step]]
+do = "Press “Fade in: more”"
+click = { name = "Fade in: more", role = "button" }
+until = [
+    { query = "SELECT max(fade_in_ns)/1000000 FROM timeline_item WHERE project_id=(SELECT id FROM video_project WHERE title='The probe that never came back') AND track='narration'", is = "1200" },
+]
+
+[[journey.step]]
+do = "Press “Fade in: more”"
+click = { name = "Fade in: more", role = "button" }
+until = [
+    { query = "SELECT max(fade_in_ns)/1000000 FROM timeline_item WHERE project_id=(SELECT id FROM video_project WHERE title='The probe that never came back') AND track='narration'", is = "1300" },
+]
+
+[[journey.step]]
+do = "Press “Fade in: more”"
+click = { name = "Fade in: more", role = "button" }
+until = [
+    { query = "SELECT max(fade_in_ns)/1000000 FROM timeline_item WHERE project_id=(SELECT id FROM video_project WHERE title='The probe that never came back') AND track='narration'", is = "1400" },
+]
+
+[[journey.step]]
+do = "Press “Fade in: more”"
+click = { name = "Fade in: more", role = "button" }
+until = [
+    { query = "SELECT max(fade_in_ns)/1000000 FROM timeline_item WHERE project_id=(SELECT id FROM video_project WHERE title='The probe that never came back') AND track='narration'", is = "1500" },
+]
+
+[[journey.step]]
+do = "Press “Fade in: more”"
+click = { name = "Fade in: more", role = "button" }
+until = [
+    { query = "SELECT max(fade_in_ns)/1000000 FROM timeline_item WHERE project_id=(SELECT id FROM video_project WHERE title='The probe that never came back') AND track='narration'", is = "1600" },
+]
+
+[[journey.step]]
+do = "Press “Fade in: more”"
+click = { name = "Fade in: more", role = "button" }
+until = [
+    { query = "SELECT max(fade_in_ns)/1000000 FROM timeline_item WHERE project_id=(SELECT id FROM video_project WHERE title='The probe that never came back') AND track='narration'", is = "1700" },
+]
+
+[[journey.step]]
+do = "Press “Fade in: more”"
+click = { name = "Fade in: more", role = "button" }
+until = [
+    { query = "SELECT max(fade_in_ns)/1000000 FROM timeline_item WHERE project_id=(SELECT id FROM video_project WHERE title='The probe that never came back') AND track='narration'", is = "1800" },
+]
+
+[[journey.step]]
+do = "Press “Fade in: more”"
+click = { name = "Fade in: more", role = "button" }
+until = [
+    { query = "SELECT max(fade_in_ns)/1000000 FROM timeline_item WHERE project_id=(SELECT id FROM video_project WHERE title='The probe that never came back') AND track='narration'", is = "1900" },
+]
+
+[[journey.step]]
+do = "Press “Fade in: more”"
+click = { name = "Fade in: more", role = "button" }
+until = [
+    { query = "SELECT max(fade_in_ns)/1000000 FROM timeline_item WHERE project_id=(SELECT id FROM video_project WHERE title='The probe that never came back') AND track='narration'", is = "2000" },
+]
+
+[[journey.step]]
 do = "Press “Fade out: more”"
 click = { name = "Fade out: more", role = "button" }
 until = [
@@ -248,17 +383,122 @@ until = [
 ]
 
 [[journey.step]]
+do = "Press “Fade out: more”"
+click = { name = "Fade out: more", role = "button" }
+until = [
+    { query = "SELECT max(fade_out_ns)/1000000 FROM timeline_item WHERE project_id=(SELECT id FROM video_project WHERE title='The probe that never came back') AND track='narration'", is = "600" },
+]
+
+[[journey.step]]
+do = "Press “Fade out: more”"
+click = { name = "Fade out: more", role = "button" }
+until = [
+    { query = "SELECT max(fade_out_ns)/1000000 FROM timeline_item WHERE project_id=(SELECT id FROM video_project WHERE title='The probe that never came back') AND track='narration'", is = "700" },
+]
+
+[[journey.step]]
+do = "Press “Fade out: more”"
+click = { name = "Fade out: more", role = "button" }
+until = [
+    { query = "SELECT max(fade_out_ns)/1000000 FROM timeline_item WHERE project_id=(SELECT id FROM video_project WHERE title='The probe that never came back') AND track='narration'", is = "800" },
+]
+
+[[journey.step]]
+do = "Press “Fade out: more”"
+click = { name = "Fade out: more", role = "button" }
+until = [
+    { query = "SELECT max(fade_out_ns)/1000000 FROM timeline_item WHERE project_id=(SELECT id FROM video_project WHERE title='The probe that never came back') AND track='narration'", is = "900" },
+]
+
+[[journey.step]]
+do = "Press “Fade out: more”"
+click = { name = "Fade out: more", role = "button" }
+until = [
+    { query = "SELECT max(fade_out_ns)/1000000 FROM timeline_item WHERE project_id=(SELECT id FROM video_project WHERE title='The probe that never came back') AND track='narration'", is = "1000" },
+]
+
+[[journey.step]]
+do = "Press “Fade out: more”"
+click = { name = "Fade out: more", role = "button" }
+until = [
+    { query = "SELECT max(fade_out_ns)/1000000 FROM timeline_item WHERE project_id=(SELECT id FROM video_project WHERE title='The probe that never came back') AND track='narration'", is = "1100" },
+]
+
+[[journey.step]]
+do = "Press “Fade out: more”"
+click = { name = "Fade out: more", role = "button" }
+until = [
+    { query = "SELECT max(fade_out_ns)/1000000 FROM timeline_item WHERE project_id=(SELECT id FROM video_project WHERE title='The probe that never came back') AND track='narration'", is = "1200" },
+]
+
+[[journey.step]]
+do = "Press “Fade out: more”"
+click = { name = "Fade out: more", role = "button" }
+until = [
+    { query = "SELECT max(fade_out_ns)/1000000 FROM timeline_item WHERE project_id=(SELECT id FROM video_project WHERE title='The probe that never came back') AND track='narration'", is = "1300" },
+]
+
+[[journey.step]]
+do = "Press “Fade out: more”"
+click = { name = "Fade out: more", role = "button" }
+until = [
+    { query = "SELECT max(fade_out_ns)/1000000 FROM timeline_item WHERE project_id=(SELECT id FROM video_project WHERE title='The probe that never came back') AND track='narration'", is = "1400" },
+]
+
+[[journey.step]]
+do = "Press “Fade out: more”"
+click = { name = "Fade out: more", role = "button" }
+until = [
+    { query = "SELECT max(fade_out_ns)/1000000 FROM timeline_item WHERE project_id=(SELECT id FROM video_project WHERE title='The probe that never came back') AND track='narration'", is = "1500" },
+]
+
+[[journey.step]]
+do = "Press “Fade out: more”"
+click = { name = "Fade out: more", role = "button" }
+until = [
+    { query = "SELECT max(fade_out_ns)/1000000 FROM timeline_item WHERE project_id=(SELECT id FROM video_project WHERE title='The probe that never came back') AND track='narration'", is = "1600" },
+]
+
+[[journey.step]]
+do = "Press “Fade out: more”"
+click = { name = "Fade out: more", role = "button" }
+until = [
+    { query = "SELECT max(fade_out_ns)/1000000 FROM timeline_item WHERE project_id=(SELECT id FROM video_project WHERE title='The probe that never came back') AND track='narration'", is = "1700" },
+]
+
+[[journey.step]]
+do = "Press “Fade out: more”"
+click = { name = "Fade out: more", role = "button" }
+until = [
+    { query = "SELECT max(fade_out_ns)/1000000 FROM timeline_item WHERE project_id=(SELECT id FROM video_project WHERE title='The probe that never came back') AND track='narration'", is = "1800" },
+]
+
+[[journey.step]]
+do = "Press “Fade out: more”"
+click = { name = "Fade out: more", role = "button" }
+until = [
+    { query = "SELECT max(fade_out_ns)/1000000 FROM timeline_item WHERE project_id=(SELECT id FROM video_project WHERE title='The probe that never came back') AND track='narration'", is = "1900" },
+]
+
+[[journey.step]]
+do = "Press “Fade out: more”"
+click = { name = "Fade out: more", role = "button" }
+until = [
+    { query = "SELECT max(fade_out_ns)/1000000 FROM timeline_item WHERE project_id=(SELECT id FROM video_project WHERE title='The probe that never came back') AND track='narration'", is = "2000" },
+]
+
+[[journey.step]]
 do = "Look at both ramps"
 only_the_picture = "the pointer lights what it is over"
 hover = { name = "Narration", role = "listitem", nth = 2 }
 evidence = [
-    { check = "S8.10", expect = [{ query = "SELECT (max(fade_in_ns)/1000000)||' '||(max(fade_out_ns)/1000000) FROM timeline_item WHERE project_id=(SELECT id FROM video_project WHERE title='The probe that never came back') AND track='narration'", is = "500 500" }] },
+    { check = "S8.10", expect = [{ query = "SELECT (max(fade_in_ns)/1000000)||' '||(max(fade_out_ns)/1000000) FROM timeline_item WHERE project_id=(SELECT id FROM video_project WHERE title='The probe that never came back') AND track='narration'", is = "2000 2000" }] },
 ]
 
 [[journey.step]]
 do = "Put the playhead inside the fade in"
 only_the_picture = "the playhead goes there"
-click = { name = "Narration", role = "listitem", nth = 2, at = [0.012, 0.5] }
+click = { name = "Narration", role = "listitem", nth = 2, at = [0.05, 0.5] }
 
 [[journey.step]]
 do = "Play from the middle of the fade"
@@ -275,6 +515,73 @@ do = "Pause it"
 press = "space"
 until = [{ shows = { name = "Play", role = "button" } }]
 
+[[journey.step]]
+do = "Hear the narration alone"
+click = { name = "Solo: Narration", role = "button" }
+until = [
+    { query = "SELECT solo FROM timeline_lane WHERE project_id=(SELECT id FROM video_project WHERE title='The probe that never came back') AND lane='narration'", is = "1" },
+]
+
+[[journey.step]]
+do = "Back to the video"
+click = { name = "Videos", role = "button" }
+until = [{ shows = { starts = "Render · ", pt = "Render · ", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open its Render"
+click = { starts = "Render · ", pt = "Render · ", role = "tabitem" }
+within = 60
+until = [
+    { chosen = { starts = "Render · ", pt = "Render · ", role = "tabitem" } },
+    { shows = { name = "Check again", pt = "Verificar de novo", role = "button" } },
+]
+
+[[journey.step]]
+do = "Untick YouTube"
+click = { name = "YouTube · spacearchives", role = "checkbox" }
+until = [{ shows = { name = "Render (3)", role = "button" } }]
+
+[[journey.step]]
+do = "Untick Instagram Reels"
+click = { name = "Instagram Reels · spacearchives", role = "checkbox" }
+until = [{ shows = { name = "Render (2)", role = "button" } }]
+
+[[journey.step]]
+do = "Untick X"
+click = { name = "X · space_archives", role = "checkbox" }
+until = [{ shows = { name = "Render (1)", role = "button" } }]
+
+[[journey.step]]
+do = "Press Render"
+click = { name = "Render (1)", role = "button" }
+until = [{ shows = { name = "Render now", role = "button" } }]
+
+[[journey.step]]
+do = "Render now"
+click = { name = "Render now", role = "button" }
+until = [
+    { shows = { name = "Cancel", role = "button" } },
+    { hides = { name = "Check again", pt = "Verificar de novo", role = "button" } },
+]
+
+[[journey.step]]
+do = "Wait for the files"
+within = 600
+until = [{ shows = { name = "Check again", pt = "Verificar de novo", role = "button" } }]
+
+[[journey.step]]
+do = "Measure the file"
+harness = ["measure", "{projects}/**/render-tiktok.mp4", "{work}/fades"]
+evidence = [{ check = "S8.10", files = ["{work}/fades/*.png", "{work}/fades/*.txt"] }]
+
+[[journey.step]]
+do = "Open the editor again"
+click = { starts = "Edit · ", pt = "Edição · ", role = "tabitem" }
+until = [
+    { shows = { name = "Review & render", role = "button" } },
+    { hides = { starts = "Publish · ", pt = "Publicação · ", role = "tabitem" } },
+]
+
 [[journey]]
 id = "mix-duck"
 about = "Changes how much the music goes down under the narration, and turns that off"
@@ -289,12 +596,14 @@ do = "Write “The probe that never c”"
 type = "The probe that never c"
 until = [
     { field = { name = "Search or go to…", role = "edit" }, is = "The probe that never c" },
-    { shows = { name = "The probe that never came back", role = "text" } },
+    { shows = { starts = "Ask Bardo: ", pt = "Pergunte ao Bardo: ", role = "text" } },
+    { shows = { name = "The probe that never came back", within = { within = { role = "list" }, role = "listitem", nth = 1 }, role = "text" } },
 ]
 
 [[journey.step]]
-do = "Open “The probe that never came back”"
-click = { name = "The probe that never came back", role = "text" }
+do = "Open “The probe that never came back”, the first of the list"
+click = { name = "The probe that never came back", within = { within = { role = "list" }, role = "listitem", nth = 1 }, role = "text" }
+within = 30
 until = [
     { hides = { name = "Search or go to…", role = "edit" } },
     { shows = { starts = "Edit · ", pt = "Edição · ", role = "tabitem" } },
@@ -303,6 +612,7 @@ until = [
 [[journey.step]]
 do = "Open the editor"
 click = { starts = "Edit · ", pt = "Edição · ", role = "tabitem" }
+within = 30
 until = [
     { shows = { name = "Review & render", role = "button" } },
     { hides = { starts = "Publish · ", pt = "Publicação · ", role = "tabitem" } },

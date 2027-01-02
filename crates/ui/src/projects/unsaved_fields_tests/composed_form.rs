@@ -504,3 +504,18 @@ fn a_word_picked_by_key_gives_the_keyboard_back(cx: &mut TestAppContext) {
     assert_ne!(e.draft(last).title_cue, before.title_cue);
     assert!(on_the_button(&mut e));
 }
+
+/// *Composed* on what an ad shows of its product opens the form, in place
+/// of what the product shot has.
+#[gpui_kit::test]
+fn the_form_opens_over_a_product_shot(cx: &mut TestAppContext) {
+    let folder = tempfile::tempdir().unwrap();
+    let mut e = Open::new(folder.path(), true, cx);
+    let last = e.last();
+    e.video(e.video, Stage::Scenes);
+    e.pick(last);
+    assert!(e.shows(&format!("save-end-card-{last}")));
+    e.compose(last);
+    assert!(e.shows(&format!("composed-save-{last}")));
+    assert!(!e.shows(&format!("save-end-card-{last}")));
+}

@@ -209,7 +209,19 @@ fn one(
         // What the sheet is too small for: how large the picture is, one of
         // them whole, and its middle at twice its size.
         let middle = (seconds / 2.).to_string();
-        let whole = ["-map", "0:v:0", "-an", "-ss", &middle, "-frames:v", "1"];
+        // The frames up to it were read above, where a broken one fails; here
+        // the reading is cut short, which ffmpeg may count as errors.
+        let whole = [
+            "-max_error_rate",
+            "1",
+            "-map",
+            "0:v:0",
+            "-an",
+            "-ss",
+            &middle,
+            "-frames:v",
+            "1",
+        ];
         let picture = to("picture.png");
         let (_, said) = read(&[&whole[..], &[&picture]].concat())?;
         if let Some((width, height)) = size(&said) {

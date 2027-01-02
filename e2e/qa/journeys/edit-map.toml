@@ -10,6 +10,14 @@ id = "map-mark"
 about = "Marks a stretch of a film of twenty minutes with nothing read, and puts it on the cut"
 
 [[journey.step]]
+do = "Open Costs"
+click = { name = "Costs", role = "tabitem" }
+until = [{ chosen = { name = "Costs", role = "tabitem" } }]
+evidence = [
+    { check = "Q477.01", expect = [{ query = "SELECT count(*) FROM cost_record WHERE purpose='source_reading'", is = "0" }, { query = "SELECT count(*) FROM job WHERE kind='source_reading'", is = "0" }] },
+]
+
+[[journey.step]]
 do = "Open the search"
 press = "ctrl+k"
 until = [{ shows = { name = "Search or go to…", role = "edit" } }]
@@ -19,12 +27,14 @@ do = "Write “The probe that never c”"
 type = "The probe that never c"
 until = [
     { field = { name = "Search or go to…", role = "edit" }, is = "The probe that never c" },
-    { shows = { name = "The probe that never came back", role = "text" } },
+    { shows = { starts = "Ask Bardo: ", pt = "Pergunte ao Bardo: ", role = "text" } },
+    { shows = { name = "The probe that never came back", within = { within = { role = "list" }, role = "listitem", nth = 1 }, role = "text" } },
 ]
 
 [[journey.step]]
-do = "Open “The probe that never came back”"
-click = { name = "The probe that never came back", role = "text" }
+do = "Open “The probe that never came back”, the first of the list"
+click = { name = "The probe that never came back", within = { within = { role = "list" }, role = "listitem", nth = 1 }, role = "text" }
+within = 30
 until = [
     { hides = { name = "Search or go to…", role = "edit" } },
     { shows = { starts = "Edit · ", pt = "Edição · ", role = "tabitem" } },
@@ -33,6 +43,7 @@ until = [
 [[journey.step]]
 do = "Open the editor"
 click = { starts = "Edit · ", pt = "Edição · ", role = "tabitem" }
+within = 30
 until = [
     { shows = { name = "Review & render", role = "button" } },
     { hides = { starts = "Publish · ", pt = "Publicação · ", role = "tabitem" } },
@@ -123,6 +134,19 @@ evidence = [
 ]
 
 [[journey.step]]
+do = "Look at it in Jobs"
+click = { name = "No jobs in progress", role = "button" }
+until = [{ shows = { name = "Tour this panel", role = "button" } }]
+evidence = [
+    { check = "Q477.01", expect = [{ query = "SELECT count(*) FROM cost_record WHERE purpose='source_reading'", is = "0" }, { query = "SELECT count(*) FROM job WHERE kind='source_reading'", is = "0" }] },
+]
+
+[[journey.step]]
+do = "Put Jobs away"
+click = { name = "No jobs in progress", role = "button" }
+until = [{ hides = { name = "Tour this panel", role = "button" } }]
+
+[[journey.step]]
 do = "Make the timeline taller"
 only_the_picture = "the edge has the keyboard"
 click = { starts = "Drag to make the timeline taller", pt = "Arraste para deixar a linha", role = "button" }
@@ -150,6 +174,22 @@ only_the_picture = "the timeline has its usual height"
 press = "enter"
 evidence = [{ check = "Q1016.04" }]
 
+[[journey.step]]
+do = "Go back to the video"
+click = { name = "Videos", role = "button" }
+until = [
+    { hides = { name = "Review & render", role = "button" } },
+    { shows = { starts = "Edit · ", pt = "Edição · ", role = "tabitem" } },
+]
+
+[[journey.step]]
+do = "Open Costs"
+click = { name = "Costs", role = "tabitem" }
+until = [{ chosen = { name = "Costs", role = "tabitem" } }]
+evidence = [
+    { check = "Q477.01", expect = [{ query = "SELECT count(*) FROM cost_record WHERE purpose='source_reading'", is = "0" }, { query = "SELECT count(*) FROM job WHERE kind='source_reading'", is = "0" }] },
+]
+
 [[journey]]
 id = "map-read"
 about = "Reads the speech and the shots of a film, and finds where a word is said"
@@ -164,12 +204,14 @@ do = "Write “The probe that never c”"
 type = "The probe that never c"
 until = [
     { field = { name = "Search or go to…", role = "edit" }, is = "The probe that never c" },
-    { shows = { name = "The probe that never came back", role = "text" } },
+    { shows = { starts = "Ask Bardo: ", pt = "Pergunte ao Bardo: ", role = "text" } },
+    { shows = { name = "The probe that never came back", within = { within = { role = "list" }, role = "listitem", nth = 1 }, role = "text" } },
 ]
 
 [[journey.step]]
-do = "Open “The probe that never came back”"
-click = { name = "The probe that never came back", role = "text" }
+do = "Open “The probe that never came back”, the first of the list"
+click = { name = "The probe that never came back", within = { within = { role = "list" }, role = "listitem", nth = 1 }, role = "text" }
+within = 30
 until = [
     { hides = { name = "Search or go to…", role = "edit" } },
     { shows = { starts = "Edit · ", pt = "Edição · ", role = "tabitem" } },
@@ -178,6 +220,7 @@ until = [
 [[journey.step]]
 do = "Open the editor"
 click = { starts = "Edit · ", pt = "Edição · ", role = "tabitem" }
+within = 30
 until = [
     { shows = { name = "Review & render", role = "button" } },
     { hides = { starts = "Publish · ", pt = "Publicação · ", role = "tabitem" } },
@@ -203,8 +246,8 @@ evidence = [
 
 [[journey.step]]
 do = "Read it"
-click = { starts = "Read speech and shots", pt = "Ler a fala e os planos", role = "button" }
-until = [{ hides = { starts = "Read speech and shots", pt = "Ler a fala e os planos", role = "button" } }]
+click = { starts = "Read speech and shots", pt = "Ler falas e cortes de câmera", role = "button" }
+until = [{ hides = { starts = "Read speech and shots", pt = "Ler falas e cortes de câmera", role = "button" } }]
 evidence = [{ check = "Q477.02" }]
 
 [[journey.step]]
@@ -275,6 +318,12 @@ id = "map-elsewhere"
 about = "The same file in Highlights and in a second video is read already"
 
 [[journey.step]]
+do = "Open Costs"
+click = { name = "Costs", role = "tabitem" }
+until = [{ chosen = { name = "Costs", role = "tabitem" } }]
+evidence = [{ check = "Q477.03", expect = [{ query = "SELECT count(*) FROM cost_record WHERE purpose='source_reading'", is = "1" }] }]
+
+[[journey.step]]
 do = "Open Highlights"
 click = { name = "Highlights", role = "tabitem", nth = 1 }
 until = [{ shows = { name = "New source video…", role = "button" } }]
@@ -317,12 +366,14 @@ do = "Write “Two stills that stand ”"
 type = "Two stills that stand "
 until = [
     { field = { name = "Search or go to…", role = "edit" }, is = "Two stills that stand " },
-    { shows = { name = "Two stills that stand too long", role = "text" } },
+    { shows = { starts = "Ask Bardo: ", pt = "Pergunte ao Bardo: ", role = "text" } },
+    { shows = { name = "Two stills that stand too long", within = { within = { role = "list" }, role = "listitem", nth = 1 }, role = "text" } },
 ]
 
 [[journey.step]]
-do = "Open “Two stills that stand too long”"
-click = { name = "Two stills that stand too long", role = "text" }
+do = "Open “Two stills that stand too long”, the first of the list"
+click = { name = "Two stills that stand too long", within = { within = { role = "list" }, role = "listitem", nth = 1 }, role = "text" }
+within = 30
 until = [
     { hides = { name = "Search or go to…", role = "edit" } },
     { shows = { starts = "Edit · ", pt = "Edição · ", role = "tabitem" } },
@@ -331,6 +382,7 @@ until = [
 [[journey.step]]
 do = "Open the editor"
 click = { starts = "Edit · ", pt = "Edição · ", role = "tabitem" }
+within = 30
 until = [
     { shows = { name = "Review & render", role = "button" } },
     { hides = { starts = "Publish · ", pt = "Publicação · ", role = "tabitem" } },
@@ -398,12 +450,14 @@ do = "Write “Two stills that stand ”"
 type = "Two stills that stand "
 until = [
     { field = { name = "Search or go to…", role = "edit" }, is = "Two stills that stand " },
-    { shows = { name = "Two stills that stand too long", role = "text" } },
+    { shows = { starts = "Ask Bardo: ", pt = "Pergunte ao Bardo: ", role = "text" } },
+    { shows = { name = "Two stills that stand too long", within = { within = { role = "list" }, role = "listitem", nth = 1 }, role = "text" } },
 ]
 
 [[journey.step]]
-do = "Open “Two stills that stand too long”"
-click = { name = "Two stills that stand too long", role = "text" }
+do = "Open “Two stills that stand too long”, the first of the list"
+click = { name = "Two stills that stand too long", within = { within = { role = "list" }, role = "listitem", nth = 1 }, role = "text" }
+within = 30
 until = [
     { hides = { name = "Search or go to…", role = "edit" } },
     { shows = { starts = "Edit · ", pt = "Edição · ", role = "tabitem" } },
@@ -412,6 +466,7 @@ until = [
 [[journey.step]]
 do = "Open the editor"
 click = { starts = "Edit · ", pt = "Edição · ", role = "tabitem" }
+within = 30
 until = [
     { shows = { name = "Review & render", role = "button" } },
     { hides = { starts = "Publish · ", pt = "Publicação · ", role = "tabitem" } },
@@ -426,6 +481,20 @@ until = [{ chosen = { name = "Media", role = "radiobutton" } }]
 do = "Open the map of Five minutes with the crew.mp4"
 click = { name = "Open the map", above = { name = "Split (S)", role = "button" }, role = "button" }
 until = [{ shows = { name = "Search what is said", role = "edit" } }]
+evidence = [{ check = "Q477.03", expect = [{ query = "SELECT count(*) FROM cost_record WHERE purpose='source_reading'", is = "1" }] }]
+
+[[journey.step]]
+do = "Go back to the video"
+click = { name = "Videos", role = "button" }
+until = [
+    { hides = { name = "Review & render", role = "button" } },
+    { shows = { starts = "Edit · ", pt = "Edição · ", role = "tabitem" } },
+]
+
+[[journey.step]]
+do = "Open Costs"
+click = { name = "Costs", role = "tabitem" }
+until = [{ chosen = { name = "Costs", role = "tabitem" } }]
 evidence = [{ check = "Q477.03", expect = [{ query = "SELECT count(*) FROM cost_record WHERE purpose='source_reading'", is = "1" }] }]
 
 [[journey]]
@@ -446,12 +515,14 @@ do = "Write “Two stills that stand ”"
 type = "Two stills that stand "
 until = [
     { field = { name = "Search or go to…", role = "edit" }, is = "Two stills that stand " },
-    { shows = { name = "Two stills that stand too long", role = "text" } },
+    { shows = { starts = "Ask Bardo: ", pt = "Pergunte ao Bardo: ", role = "text" } },
+    { shows = { name = "Two stills that stand too long", within = { within = { role = "list" }, role = "listitem", nth = 1 }, role = "text" } },
 ]
 
 [[journey.step]]
-do = "Open “Two stills that stand too long”"
-click = { name = "Two stills that stand too long", role = "text" }
+do = "Open “Two stills that stand too long”, the first of the list"
+click = { name = "Two stills that stand too long", within = { within = { role = "list" }, role = "listitem", nth = 1 }, role = "text" }
+within = 30
 until = [
     { hides = { name = "Search or go to…", role = "edit" } },
     { shows = { starts = "Edit · ", pt = "Edição · ", role = "tabitem" } },
@@ -460,6 +531,7 @@ until = [
 [[journey.step]]
 do = "Open the editor"
 click = { starts = "Edit · ", pt = "Edição · ", role = "tabitem" }
+within = 30
 until = [
     { shows = { name = "Review & render", role = "button" } },
     { hides = { starts = "Publish · ", pt = "Publicação · ", role = "tabitem" } },
@@ -473,8 +545,8 @@ until = [{ chosen = { name = "Media", role = "radiobutton" } }]
 [[journey.step]]
 do = "Open the map of Five minutes with the crew.mp4"
 click = { name = "Open the map", above = { name = "Split (S)", role = "button" }, role = "button" }
-until = [{ shows = { starts = "Read speech and shots", pt = "Ler a fala e os planos", role = "button" } }]
-evidence = [{ check = "Q477.05", expect = [{ shows = { starts = "Read speech and shots", pt = "Ler a fala e os planos", role = "button" } }] }]
+until = [{ shows = { starts = "Read speech and shots", pt = "Ler falas e cortes de câmera", role = "button" } }]
+evidence = [{ check = "Q477.05", expect = [{ shows = { starts = "Read speech and shots", pt = "Ler falas e cortes de câmera", role = "button" } }] }]
 
 [[journey.step]]
 do = "Close the map"
@@ -500,9 +572,9 @@ do = "Look again"
 click = { name = "Look again", role = "button" }
 until = [
     { hides = { name = "Look again", role = "button" } },
-    { shows = { starts = "Read speech and shots", pt = "Ler a fala e os planos", role = "button" } },
+    { shows = { starts = "Read speech and shots", pt = "Ler falas e cortes de câmera", role = "button" } },
 ]
-evidence = [{ check = "Q477.05", expect = [{ shows = { starts = "Read speech and shots", pt = "Ler a fala e os planos", role = "button" } }] }]
+evidence = [{ check = "Q477.05", expect = [{ shows = { starts = "Read speech and shots", pt = "Ler falas e cortes de câmera", role = "button" } }] }]
 
 [[journey]]
 id = "map-again"
@@ -518,12 +590,14 @@ do = "Write “The probe that never c”"
 type = "The probe that never c"
 until = [
     { field = { name = "Search or go to…", role = "edit" }, is = "The probe that never c" },
-    { shows = { name = "The probe that never came back", role = "text" } },
+    { shows = { starts = "Ask Bardo: ", pt = "Pergunte ao Bardo: ", role = "text" } },
+    { shows = { name = "The probe that never came back", within = { within = { role = "list" }, role = "listitem", nth = 1 }, role = "text" } },
 ]
 
 [[journey.step]]
-do = "Open “The probe that never came back”"
-click = { name = "The probe that never came back", role = "text" }
+do = "Open “The probe that never came back”, the first of the list"
+click = { name = "The probe that never came back", within = { within = { role = "list" }, role = "listitem", nth = 1 }, role = "text" }
+within = 30
 until = [
     { hides = { name = "Search or go to…", role = "edit" } },
     { shows = { starts = "Edit · ", pt = "Edição · ", role = "tabitem" } },
@@ -532,6 +606,7 @@ until = [
 [[journey.step]]
 do = "Open the editor"
 click = { starts = "Edit · ", pt = "Edição · ", role = "tabitem" }
+within = 30
 until = [
     { shows = { name = "Review & render", role = "button" } },
     { hides = { starts = "Publish · ", pt = "Publicação · ", role = "tabitem" } },
@@ -554,8 +629,8 @@ until = [{ shows = { name = "Close the map", role = "button" } }]
 
 [[journey.step]]
 do = "Read it"
-click = { starts = "Read speech and shots", pt = "Ler a fala e os planos", role = "button" }
-until = [{ hides = { starts = "Read speech and shots", pt = "Ler a fala e os planos", role = "button" } }]
+click = { starts = "Read speech and shots", pt = "Ler falas e cortes de câmera", role = "button" }
+until = [{ hides = { starts = "Read speech and shots", pt = "Ler falas e cortes de câmera", role = "button" } }]
 
 [[journey.step]]
 do = "Close Bardo once the speech is paid"
@@ -594,12 +669,14 @@ do = "Write “The probe that never c”"
 type = "The probe that never c"
 until = [
     { field = { name = "Search or go to…", role = "edit" }, is = "The probe that never c" },
-    { shows = { name = "The probe that never came back", role = "text" } },
+    { shows = { starts = "Ask Bardo: ", pt = "Pergunte ao Bardo: ", role = "text" } },
+    { shows = { name = "The probe that never came back", within = { within = { role = "list" }, role = "listitem", nth = 1 }, role = "text" } },
 ]
 
 [[journey.step]]
-do = "Open “The probe that never came back”"
-click = { name = "The probe that never came back", role = "text" }
+do = "Open “The probe that never came back”, the first of the list"
+click = { name = "The probe that never came back", within = { within = { role = "list" }, role = "listitem", nth = 1 }, role = "text" }
+within = 30
 until = [
     { hides = { name = "Search or go to…", role = "edit" } },
     { shows = { starts = "Edit · ", pt = "Edição · ", role = "tabitem" } },
@@ -608,6 +685,7 @@ until = [
 [[journey.step]]
 do = "Open the editor"
 click = { starts = "Edit · ", pt = "Edição · ", role = "tabitem" }
+within = 30
 until = [
     { shows = { name = "Review & render", role = "button" } },
     { hides = { starts = "Publish · ", pt = "Publicação · ", role = "tabitem" } },
@@ -633,16 +711,6 @@ evidence = [{ check = "Q477.04", expect = [{ shows = { name = "Search what is sa
 do = "Close the map"
 click = { name = "Close the map", role = "button" }
 until = [{ hides = { name = "Close the map", role = "button" } }]
-
-[[journey.step]]
-do = "Roll the media down"
-only_the_picture = "the files roll"
-wheel = { over = { role = "window", at = [0.08, 0.5] }, notches = -30 }
-
-[[journey.step]]
-do = "Roll the media down"
-only_the_picture = "the files roll"
-wheel = { over = { role = "window", at = [0.08, 0.5] }, notches = -12 }
 
 [[journey.step]]
 do = "Open the map of Rooftop with no sound.mp4"
@@ -690,3 +758,17 @@ do = "Open the map of the recording"
 click = { name = "Open the map", above = { name = "Split (S)", role = "button" }, role = "button", nth = 8 }
 until = [{ shows = { name = "Close the map", role = "button" } }]
 evidence = [{ check = "Q477.06" }]
+
+[[journey.step]]
+do = "Go back to the video"
+click = { name = "Videos", role = "button" }
+until = [
+    { hides = { name = "Review & render", role = "button" } },
+    { shows = { starts = "Edit · ", pt = "Edição · ", role = "tabitem" } },
+]
+
+[[journey.step]]
+do = "Open Costs"
+click = { name = "Costs", role = "tabitem" }
+until = [{ chosen = { name = "Costs", role = "tabitem" } }]
+evidence = [{ check = "Q477.04", expect = [{ query = "SELECT count(*) FROM cost_record WHERE purpose='source_reading'", is = "2" }] }]

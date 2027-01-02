@@ -389,9 +389,17 @@ impl Captions {
         let touching = |&&(start, end): &&(Duration, Duration)| {
             start < caption.end && caption.start < end.max(start + Duration::from_nanos(1))
         };
+        // The words are in order of their start, while two people talking
+        // over each other may end in any order: only those that start near
+        // the caption are looked at, or a long video would read its whole
+        // narration once for each of its captions.
+        const LONGEST_WORD: Duration = Duration::from_secs(30);
+        let near = &self.spoken[..(self.spoken).partition_point(|(start, _)| *start < caption.end)];
+        let near =
+            &near[near.partition_point(|(start, _)| *start + LONGEST_WORD < caption.start)..];
         let heard: [Vec<&(Duration, Duration)>; 2] = [
-            self.spoken.iter().filter(middle_inside).collect(),
-            self.spoken.iter().filter(touching).collect(),
+            near.iter().filter(middle_inside).collect(),
+            near.iter().filter(touching).collect(),
         ];
         if let Some(heard) = heard.iter().find(|heard| heard.len() == words.len()) {
             return heard
@@ -636,6 +644,21 @@ mod tests {
         let captions = Captions::from_words(words, ms(2_000));
         assert_eq!(captions.lines()[0].text, "Wait — what now.");
         assert_eq!(captions.word_starts(0), [ms(0), ms(1_000), ms(1_500)]);
+    }
+
+    #[test]
+    fn words_said_over_each_other_keep_their_times() {
+        // The first word ends after the two said over it.
+        let words = [
+            ("Listen", ms(0), ms(1_800)),
+            ("to", ms(200), ms(500)),
+            ("this.", ms(600), ms(1_000)),
+        ];
+        let mut captions = Captions::from_words(words, ms(2_000));
+        captions.lines.truncate(1);
+        captions.lines[0].text = "Listen this.".into();
+        (captions.lines[0].start, captions.lines[0].end) = (ms(700), ms(1_000));
+        assert_eq!(captions.word_starts(0), [ms(700), ms(700)]);
     }
 
     #[test]

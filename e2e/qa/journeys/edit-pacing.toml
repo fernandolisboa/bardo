@@ -18,12 +18,14 @@ do = "Write “Two stills that stand ”"
 type = "Two stills that stand "
 until = [
     { field = { name = "Search or go to…", role = "edit" }, is = "Two stills that stand " },
-    { shows = { name = "Two stills that stand too long", role = "text" } },
+    { shows = { starts = "Ask Bardo: ", pt = "Pergunte ao Bardo: ", role = "text" } },
+    { shows = { name = "Two stills that stand too long", within = { within = { role = "list" }, role = "listitem", nth = 1 }, role = "text" } },
 ]
 
 [[journey.step]]
-do = "Open “Two stills that stand too long”"
-click = { name = "Two stills that stand too long", role = "text" }
+do = "Open “Two stills that stand too long”, the first of the list"
+click = { name = "Two stills that stand too long", within = { within = { role = "list" }, role = "listitem", nth = 1 }, role = "text" }
+within = 30
 until = [
     { hides = { name = "Search or go to…", role = "edit" } },
     { shows = { starts = "Edit · ", pt = "Edição · ", role = "tabitem" } },
@@ -32,6 +34,7 @@ until = [
 [[journey.step]]
 do = "Open the editor"
 click = { starts = "Edit · ", pt = "Edição · ", role = "tabitem" }
+within = 30
 until = [
     { shows = { name = "Review & render", role = "button" } },
     { hides = { starts = "Publish · ", pt = "Publicação · ", role = "tabitem" } },
@@ -83,9 +86,70 @@ evidence = [
     { check = "Q475.06", expect = [{ hides = { name = "At 0:20, for 7.0 s", role = "radiobutton" } }, { shows = { name = "At 0:27, for 12.0 s", role = "radiobutton" } }] },
 ]
 
+[[journey.step]]
+do = "Back to the video"
+click = { name = "Videos", role = "button" }
+until = [{ shows = { starts = "Render · ", pt = "Render · ", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open the video's settings"
+click = { name = "Edit", role = "button", nth = 1 }
+until = [{ shows = { name = "Close", role = "button" } }]
+
+[[journey.step]]
+do = "Open its style"
+click = { name = "Change", role = "button" }
+until = [{ shows = { name = "Pacing", role = "checkbox" } }]
+
+[[journey.step]]
+do = "Open the learned styles"
+click = { name = "Learned style", role = "combobox" }
+until = [{ shows = { starts = "Fast explainer · ", role = "text" } }]
+
+[[journey.step]]
+do = "Pick one whose references are links"
+click = { starts = "Fast explainer · ", role = "text" }
+until = [{ hides = { starts = "Fast explainer · ", role = "text" } }]
+
+[[journey.step]]
+do = "Roll to its Pacing"
+only_the_picture = "Pacing is in sight, ticked"
+hover = { name = "Pacing", role = "checkbox" }
+evidence = [{ check = "Q475.06", expect = [{ chosen = { name = "Pacing", role = "checkbox" } }] }]
+
+[[journey.step]]
+do = "Save it"
+click = { name = "Save", role = "button", nth = 1 }
+until = [{ off = { name = "Save", role = "button", nth = 1 } }]
+
+[[journey.step]]
+do = "Close the settings"
+click = { name = "Close", role = "button" }
+until = [{ hides = { name = "Close", role = "button" } }]
+
+[[journey.step]]
+do = "Open the editor"
+click = { starts = "Edit · ", pt = "Edição · ", role = "tabitem" }
+until = [
+    { shows = { name = "Review & render", role = "button" } },
+    { hides = { name = "At 0:20, for 7.0 s", role = "radiobutton" } },
+    { shows = { name = "At 0:06, for 14.0 s", role = "radiobutton" } },
+]
+evidence = [
+    { check = "Q475.06", expect = [{ hides = { name = "At 0:20, for 7.0 s", role = "radiobutton" } }, { shows = { name = "At 0:27, for 12.0 s", role = "radiobutton" } }] },
+]
+
 [[journey]]
 id = "pacing-list"
 about = "Two stills of more than ten seconds: the line, the list, and a click on each"
+
+[[journey.step]]
+do = "Open Costs"
+click = { name = "Costs", role = "tabitem" }
+until = [{ chosen = { name = "Costs", role = "tabitem" } }]
+evidence = [
+    { check = "Q475.01", expect = [{ query = "SELECT count(*) FROM job WHERE kind NOT IN ('proxies','still_depth','backup','waveforms') AND created_at>(SELECT strftime('%Y-%m-%dT%H:%M:%fZ',max(p.updated_at)/1000.0,'unixepoch') FROM scene_plan p)", is = "0" }] },
+]
 
 [[journey.step]]
 do = "Open the search"
@@ -97,12 +161,14 @@ do = "Write “Two stills that stand ”"
 type = "Two stills that stand "
 until = [
     { field = { name = "Search or go to…", role = "edit" }, is = "Two stills that stand " },
-    { shows = { name = "Two stills that stand too long", role = "text" } },
+    { shows = { starts = "Ask Bardo: ", pt = "Pergunte ao Bardo: ", role = "text" } },
+    { shows = { name = "Two stills that stand too long", within = { within = { role = "list" }, role = "listitem", nth = 1 }, role = "text" } },
 ]
 
 [[journey.step]]
-do = "Open “Two stills that stand too long”"
-click = { name = "Two stills that stand too long", role = "text" }
+do = "Open “Two stills that stand too long”, the first of the list"
+click = { name = "Two stills that stand too long", within = { within = { role = "list" }, role = "listitem", nth = 1 }, role = "text" }
+within = 30
 until = [
     { hides = { name = "Search or go to…", role = "edit" } },
     { shows = { starts = "Edit · ", pt = "Edição · ", role = "tabitem" } },
@@ -111,6 +177,7 @@ until = [
 [[journey.step]]
 do = "Open the editor"
 click = { starts = "Edit · ", pt = "Edição · ", role = "tabitem" }
+within = 30
 until = [
     { shows = { name = "Review & render", role = "button" } },
     { hides = { starts = "Publish · ", pt = "Publicação · ", role = "tabitem" } },
@@ -147,6 +214,19 @@ do = "Go to the first"
 click = { name = "At 0:06, for 14.0 s", role = "radiobutton" }
 until = [{ chosen = { name = "At 0:06, for 14.0 s", role = "radiobutton" } }]
 evidence = [{ check = "Q475.01", expect = [{ chosen = { name = "At 0:06, for 14.0 s", role = "radiobutton" } }] }]
+
+[[journey.step]]
+do = "Open Jobs"
+click = { name = "No jobs in progress", role = "button" }
+until = [{ shows = { name = "Tour this panel", role = "button" } }]
+evidence = [
+    { check = "Q475.01", expect = [{ query = "SELECT count(*) FROM job WHERE kind NOT IN ('proxies','still_depth','backup','waveforms') AND created_at>(SELECT strftime('%Y-%m-%dT%H:%M:%fZ',max(p.updated_at)/1000.0,'unixepoch') FROM scene_plan p)", is = "0" }] },
+]
+
+[[journey.step]]
+do = "Put Jobs away"
+click = { name = "No jobs in progress", role = "button" }
+until = [{ hides = { name = "Tour this panel", role = "button" } }]
 
 [[journey.step]]
 do = "Turn Retention on"
@@ -201,6 +281,22 @@ click = { name = "At 0:27, for 12.0 s", role = "radiobutton" }
 until = [{ chosen = { name = "At 0:27, for 12.0 s", role = "radiobutton" } }]
 evidence = [{ check = "Q475.03", expect = [{ chosen = { name = "At 0:27, for 12.0 s", role = "radiobutton" } }] }]
 
+[[journey.step]]
+do = "Go back to the video"
+click = { name = "Videos", role = "button" }
+until = [
+    { hides = { name = "Review & render", role = "button" } },
+    { shows = { starts = "Edit · ", pt = "Edição · ", role = "tabitem" } },
+]
+
+[[journey.step]]
+do = "Open Costs"
+click = { name = "Costs", role = "tabitem" }
+until = [{ chosen = { name = "Costs", role = "tabitem" } }]
+evidence = [
+    { check = "Q475.01", expect = [{ query = "SELECT count(*) FROM job WHERE kind NOT IN ('proxies','still_depth','backup','waveforms') AND created_at>(SELECT strftime('%Y-%m-%dT%H:%M:%fZ',max(p.updated_at)/1000.0,'unixepoch') FROM scene_plan p)", is = "0" }] },
+]
+
 [[journey]]
 id = "pacing-mend"
 about = "A zoom on one, and another picture in the middle of the other: each leaves the list, and comes back with Undo"
@@ -215,12 +311,14 @@ do = "Write “Two stills that stand ”"
 type = "Two stills that stand "
 until = [
     { field = { name = "Search or go to…", role = "edit" }, is = "Two stills that stand " },
-    { shows = { name = "Two stills that stand too long", role = "text" } },
+    { shows = { starts = "Ask Bardo: ", pt = "Pergunte ao Bardo: ", role = "text" } },
+    { shows = { name = "Two stills that stand too long", within = { within = { role = "list" }, role = "listitem", nth = 1 }, role = "text" } },
 ]
 
 [[journey.step]]
-do = "Open “Two stills that stand too long”"
-click = { name = "Two stills that stand too long", role = "text" }
+do = "Open “Two stills that stand too long”, the first of the list"
+click = { name = "Two stills that stand too long", within = { within = { role = "list" }, role = "listitem", nth = 1 }, role = "text" }
+within = 30
 until = [
     { hides = { name = "Search or go to…", role = "edit" } },
     { shows = { starts = "Edit · ", pt = "Edição · ", role = "tabitem" } },
@@ -229,6 +327,7 @@ until = [
 [[journey.step]]
 do = "Open the editor"
 click = { starts = "Edit · ", pt = "Edição · ", role = "tabitem" }
+within = 30
 until = [
     { shows = { name = "Review & render", role = "button" } },
     { hides = { starts = "Publish · ", pt = "Publicação · ", role = "tabitem" } },
@@ -304,6 +403,10 @@ until = [
     { off = { name = "Undo", role = "button" } },
     { shows = { name = "At 0:06, for 14.0 s", role = "radiobutton" } },
 ]
+
+[[journey.step]]
+do = "See both in the list again"
+harness = ["wait", "1"]
 evidence = [
     { check = "Q475.02", expect = [{ shows = { name = "At 0:06, for 14.0 s", role = "radiobutton" } }, { shows = { name = "At 0:27, for 12.0 s", role = "radiobutton" } }] },
 ]
@@ -322,12 +425,14 @@ do = "Write “Twelve stills that sta”"
 type = "Twelve stills that sta"
 until = [
     { field = { name = "Search or go to…", role = "edit" }, is = "Twelve stills that sta" },
-    { shows = { name = "Twelve stills that stand too long", role = "text" } },
+    { shows = { starts = "Ask Bardo: ", pt = "Pergunte ao Bardo: ", role = "text" } },
+    { shows = { name = "Twelve stills that stand too long", within = { within = { role = "list" }, role = "listitem", nth = 1 }, role = "text" } },
 ]
 
 [[journey.step]]
-do = "Open “Twelve stills that stand too long”"
-click = { name = "Twelve stills that stand too long", role = "text" }
+do = "Open “Twelve stills that stand too long”, the first of the list"
+click = { name = "Twelve stills that stand too long", within = { within = { role = "list" }, role = "listitem", nth = 1 }, role = "text" }
+within = 30
 until = [
     { hides = { name = "Search or go to…", role = "edit" } },
     { shows = { starts = "Edit · ", pt = "Edição · ", role = "tabitem" } },
@@ -336,6 +441,7 @@ until = [
 [[journey.step]]
 do = "Open the editor"
 click = { starts = "Edit · ", pt = "Edição · ", role = "tabitem" }
+within = 30
 until = [
     { shows = { name = "Review & render", role = "button" } },
     { hides = { starts = "Publish · ", pt = "Publicação · ", role = "tabitem" } },
@@ -367,12 +473,14 @@ do = "Write “A title that settles l”"
 type = "A title that settles l"
 until = [
     { field = { name = "Search or go to…", role = "edit" }, is = "A title that settles l" },
-    { shows = { name = "A title that settles late", role = "text" } },
+    { shows = { starts = "Ask Bardo: ", pt = "Pergunte ao Bardo: ", role = "text" } },
+    { shows = { name = "A title that settles late", within = { within = { role = "list" }, role = "listitem", nth = 1 }, role = "text" } },
 ]
 
 [[journey.step]]
-do = "Open “A title that settles late”"
-click = { name = "A title that settles late", role = "text" }
+do = "Open “A title that settles late”, the first of the list"
+click = { name = "A title that settles late", within = { within = { role = "list" }, role = "listitem", nth = 1 }, role = "text" }
+within = 30
 until = [
     { hides = { name = "Search or go to…", role = "edit" } },
     { shows = { starts = "Edit · ", pt = "Edição · ", role = "tabitem" } },
@@ -381,6 +489,7 @@ until = [
 [[journey.step]]
 do = "Open the editor"
 click = { starts = "Edit · ", pt = "Edição · ", role = "tabitem" }
+within = 30
 until = [
     { shows = { name = "Review & render", role = "button" } },
     { hides = { starts = "Publish · ", pt = "Publicação · ", role = "tabitem" } },

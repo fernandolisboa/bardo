@@ -19,12 +19,14 @@ do = "Write “The probe that never c”"
 type = "The probe that never c"
 until = [
     { field = { name = "Search or go to…", role = "edit" }, is = "The probe that never c" },
-    { shows = { name = "The probe that never came back", role = "text" } },
+    { shows = { starts = "Ask Bardo: ", pt = "Pergunte ao Bardo: ", role = "text" } },
+    { shows = { name = "The probe that never came back", within = { within = { role = "list" }, role = "listitem", nth = 1 }, role = "text" } },
 ]
 
 [[journey.step]]
-do = "Open “The probe that never came back”"
-click = { name = "The probe that never came back", role = "text" }
+do = "Open “The probe that never came back”, the first of the list"
+click = { name = "The probe that never came back", within = { within = { role = "list" }, role = "listitem", nth = 1 }, role = "text" }
+within = 30
 until = [
     { hides = { name = "Search or go to…", role = "edit" } },
     { shows = { starts = "Edit · ", pt = "Edição · ", role = "tabitem" } },
@@ -33,6 +35,7 @@ until = [
 [[journey.step]]
 do = "Open the editor"
 click = { starts = "Edit · ", pt = "Edição · ", role = "tabitem" }
+within = 30
 until = [
     { shows = { name = "Review & render", role = "button" } },
     { hides = { starts = "Publish · ", pt = "Publicação · ", role = "tabitem" } },
@@ -108,9 +111,9 @@ until = [
 ]
 
 [[journey.step]]
-do = "Point at its note"
-only_the_picture = "the pointer lights what it is over"
-hover = { name = "Note for the model (optional)", above = { name = "Split (S)", role = "button" }, role = "edit" }
+do = "Point at what makes it, under its note"
+only_the_picture = "the button lights up"
+hover = { starts = "Make bridge", pt = "Fazer ponte", above = { name = "Split (S)", role = "button" }, role = "button" }
 evidence = [
     { check = "Q1013.01", expect = [{ field = { name = "Note for the model (optional)", above = { name = "Split (S)", role = "button" }, role = "edit" }, is = "Slow pan to the Side, Steady" }] },
 ]
@@ -130,12 +133,14 @@ do = "Write “Two stills that stand ”"
 type = "Two stills that stand "
 until = [
     { field = { name = "Search or go to…", role = "edit" }, is = "Two stills that stand " },
-    { shows = { name = "Two stills that stand too long", role = "text" } },
+    { shows = { starts = "Ask Bardo: ", pt = "Pergunte ao Bardo: ", role = "text" } },
+    { shows = { name = "Two stills that stand too long", within = { within = { role = "list" }, role = "listitem", nth = 1 }, role = "text" } },
 ]
 
 [[journey.step]]
-do = "Open “Two stills that stand too long”"
-click = { name = "Two stills that stand too long", role = "text" }
+do = "Open “Two stills that stand too long”, the first of the list"
+click = { name = "Two stills that stand too long", within = { within = { role = "list" }, role = "listitem", nth = 1 }, role = "text" }
+within = 30
 until = [
     { hides = { name = "Search or go to…", role = "edit" } },
     { shows = { starts = "Edit · ", pt = "Edição · ", role = "tabitem" } },
@@ -144,6 +149,7 @@ until = [
 [[journey.step]]
 do = "Open the editor"
 click = { starts = "Edit · ", pt = "Edição · ", role = "tabitem" }
+within = 30
 until = [
     { shows = { name = "Review & render", role = "button" } },
     { hides = { starts = "Publish · ", pt = "Publicação · ", role = "tabitem" } },
@@ -164,12 +170,14 @@ do = "Write “The probe that never c”"
 type = "The probe that never c"
 until = [
     { field = { name = "Search or go to…", role = "edit" }, is = "The probe that never c" },
-    { shows = { name = "The probe that never came back", role = "text" } },
+    { shows = { starts = "Ask Bardo: ", pt = "Pergunte ao Bardo: ", role = "text" } },
+    { shows = { name = "The probe that never came back", within = { within = { role = "list" }, role = "listitem", nth = 1 }, role = "text" } },
 ]
 
 [[journey.step]]
-do = "Open “The probe that never came back”"
-click = { name = "The probe that never came back", role = "text" }
+do = "Open “The probe that never came back”, the first of the list"
+click = { name = "The probe that never came back", within = { within = { role = "list" }, role = "listitem", nth = 1 }, role = "text" }
+within = 30
 until = [
     { hides = { name = "Search or go to…", role = "edit" } },
     { shows = { starts = "Edit · ", pt = "Edição · ", role = "tabitem" } },
@@ -178,6 +186,7 @@ until = [
 [[journey.step]]
 do = "Open the editor"
 click = { starts = "Edit · ", pt = "Edição · ", role = "tabitem" }
+within = 30
 until = [
     { shows = { name = "Review & render", role = "button" } },
     { hides = { starts = "Publish · ", pt = "Publicação · ", role = "tabitem" } },
@@ -205,9 +214,9 @@ until = [
 ]
 
 [[journey.step]]
-do = "Point at its note"
-only_the_picture = "the pointer lights what it is over"
-hover = { name = "Note for the model (optional)", above = { name = "Split (S)", role = "button" }, role = "edit" }
+do = "Point at what makes it, under its note"
+only_the_picture = "the button lights up"
+hover = { starts = "Make bridge", pt = "Fazer ponte", above = { name = "Split (S)", role = "button" }, role = "button" }
 evidence = [
     { check = "Q1013.01", expect = [{ field = { name = "Note for the model (optional)", above = { name = "Split (S)", role = "button" }, role = "edit" }, is = "Slow pan to the Side, Steady" }] },
 ]
@@ -250,12 +259,14 @@ do = "Write “The probe that never c”"
 type = "The probe that never c"
 until = [
     { field = { name = "Search or go to…", role = "edit" }, is = "The probe that never c" },
-    { shows = { name = "The probe that never came back", role = "text" } },
+    { shows = { starts = "Ask Bardo: ", pt = "Pergunte ao Bardo: ", role = "text" } },
+    { shows = { name = "The probe that never came back", within = { within = { role = "list" }, role = "listitem", nth = 1 }, role = "text" } },
 ]
 
 [[journey.step]]
-do = "Open “The probe that never came back”"
-click = { name = "The probe that never came back", role = "text" }
+do = "Open “The probe that never came back”, the first of the list"
+click = { name = "The probe that never came back", within = { within = { role = "list" }, role = "listitem", nth = 1 }, role = "text" }
+within = 30
 until = [
     { hides = { name = "Search or go to…", role = "edit" } },
     { shows = { starts = "Edit · ", pt = "Edição · ", role = "tabitem" } },
@@ -264,6 +275,7 @@ until = [
 [[journey.step]]
 do = "Open the editor"
 click = { starts = "Edit · ", pt = "Edição · ", role = "tabitem" }
+within = 30
 until = [
     { shows = { name = "Review & render", role = "button" } },
     { hides = { starts = "Publish · ", pt = "Publicação · ", role = "tabitem" } },
@@ -302,12 +314,14 @@ do = "Write “The probe that never c”"
 type = "The probe that never c"
 until = [
     { field = { name = "Search or go to…", role = "edit" }, is = "The probe that never c" },
-    { shows = { name = "The probe that never came back", role = "text" } },
+    { shows = { starts = "Ask Bardo: ", pt = "Pergunte ao Bardo: ", role = "text" } },
+    { shows = { name = "The probe that never came back", within = { within = { role = "list" }, role = "listitem", nth = 1 }, role = "text" } },
 ]
 
 [[journey.step]]
-do = "Open “The probe that never came back”"
-click = { name = "The probe that never came back", role = "text" }
+do = "Open “The probe that never came back”, the first of the list"
+click = { name = "The probe that never came back", within = { within = { role = "list" }, role = "listitem", nth = 1 }, role = "text" }
+within = 30
 until = [
     { hides = { name = "Search or go to…", role = "edit" } },
     { shows = { starts = "Edit · ", pt = "Edição · ", role = "tabitem" } },
@@ -316,6 +330,7 @@ until = [
 [[journey.step]]
 do = "Open the editor"
 click = { starts = "Edit · ", pt = "Edição · ", role = "tabitem" }
+within = 30
 until = [
     { shows = { name = "Review & render", role = "button" } },
     { hides = { starts = "Publish · ", pt = "Publicação · ", role = "tabitem" } },
@@ -343,9 +358,9 @@ until = [
 ]
 
 [[journey.step]]
-do = "Point at its note"
-only_the_picture = "the pointer lights what it is over"
-hover = { name = "Note for the model (optional)", above = { name = "Split (S)", role = "button" }, role = "edit" }
+do = "Point at what makes it, under its note"
+only_the_picture = "the button lights up"
+hover = { starts = "Make bridge", pt = "Fazer ponte", above = { name = "Split (S)", role = "button" }, role = "button" }
 evidence = [
     { check = "Q1013.01", expect = [{ field = { name = "Note for the model (optional)", above = { name = "Split (S)", role = "button" }, role = "edit" }, is = "Slow pan to the Side, Steady" }] },
 ]
@@ -364,9 +379,9 @@ until = [
 ]
 
 [[journey.step]]
-do = "Point at its note"
-only_the_picture = "the pointer lights what it is over"
-hover = { name = "Note for the model (optional)", above = { name = "Split (S)", role = "button" }, role = "edit" }
+do = "Point at what makes it, under its note"
+only_the_picture = "the button lights up"
+hover = { starts = "Make bridge", pt = "Fazer ponte", above = { name = "Split (S)", role = "button" }, role = "button" }
 evidence = [
     { check = "Q1013.01", expect = [{ field = { name = "Note for the model (optional)", above = { name = "Split (S)", role = "button" }, role = "edit" }, is = "" }] },
 ]
@@ -381,6 +396,9 @@ do = "Write “Slow pan to the Side, Steady”"
 fill = { field = { name = "Note for the model (optional)", above = { name = "Split (S)", role = "button" }, role = "edit" }, text = "Slow pan to the Side, Steady" }
 until = [
     { field = { name = "Note for the model (optional)", above = { name = "Split (S)", role = "button" }, role = "edit" }, is = "Slow pan to the Side, Steady" },
+]
+evidence = [
+    { check = "S7.226", expect = [{ field = { name = "Note for the model (optional)", above = { name = "Split (S)", role = "button" }, role = "edit" }, is = "Slow pan to the Side, Steady" }] },
 ]
 
 [[journey.step]]
@@ -399,6 +417,15 @@ within = 60
 until = [{ query = "SELECT state FROM job WHERE kind='bridge_clip' ORDER BY rowid DESC LIMIT 1", is = "done" }]
 evidence = [
     { check = "Q1013.01", expect = [{ query = "SELECT note FROM bridge ORDER BY asked_at DESC LIMIT 1", is = "Slow pan to the Side, Steady" }, { asked = "kling-clip", times = 1 }] },
+    { check = "S7.226", expect = [{ query = "SELECT note FROM bridge ORDER BY asked_at DESC LIMIT 1", is = "Slow pan to the Side, Steady" }, { asked = "kling-clip", times = 1 }] },
+]
+
+[[journey.step]]
+do = "Write down what was sent"
+harness = ["sent", "kling-clip", "{work}/bridge.txt"]
+evidence = [
+    { check = "Q1013.01", files = ["{work}/bridge.txt"] },
+    { check = "S7.226", files = ["{work}/bridge.txt"] },
 ]
 
 [[journey.step]]
@@ -406,6 +433,37 @@ do = "Roll to what became of it"
 only_the_picture = "what the bridge says shows"
 wheel = { over = { name = "Use on every cut", above = { name = "Split (S)", role = "button" }, role = "button" }, notches = -2 }
 evidence = [{ check = "Q1013.01" }]
+
+[[journey.step]]
+do = "Preview it on the cut"
+click = { name = "Preview on the cut", above = { name = "Split (S)", role = "button" }, role = "button" }
+until = [{ shows = { name = "Stop preview", above = { name = "Split (S)", role = "button" }, role = "button" } }]
+
+[[journey.step]]
+do = "Let it play for 4 s"
+harness = ["wait", "4"]
+evidence = [{ check = "S7.226", video = true, since = 1 }]
+
+[[journey.step]]
+do = "Discard it"
+click = { name = "Discard", above = { name = "Split (S)", role = "button" }, role = "button" }
+until = [{ hides = { name = "Discard", above = { name = "Split (S)", role = "button" }, role = "button" } }]
+
+[[journey.step]]
+do = "Press “Smooth with AI”"
+click = { name = "Smooth with AI", above = { name = "Split (S)", role = "button" }, role = "button" }
+until = [
+    { shows = { starts = "Make bridge", pt = "Fazer ponte", above = { name = "Split (S)", role = "button" }, role = "button" } },
+    { field = { name = "Note for the model (optional)", above = { name = "Split (S)", role = "button" }, role = "edit" }, is = "" },
+]
+
+[[journey.step]]
+do = "Point at what makes it, under its note"
+only_the_picture = "the button lights up"
+hover = { starts = "Make bridge", pt = "Fazer ponte", above = { name = "Split (S)", role = "button" }, role = "button" }
+evidence = [
+    { check = "Q1013.01", expect = [{ field = { name = "Note for the model (optional)", above = { name = "Split (S)", role = "button" }, role = "edit" }, is = "" }] },
+]
 
 [[journey]]
 id = "note-left"
@@ -421,12 +479,14 @@ do = "Write “The probe that never c”"
 type = "The probe that never c"
 until = [
     { field = { name = "Search or go to…", role = "edit" }, is = "The probe that never c" },
-    { shows = { name = "The probe that never came back", role = "text" } },
+    { shows = { starts = "Ask Bardo: ", pt = "Pergunte ao Bardo: ", role = "text" } },
+    { shows = { name = "The probe that never came back", within = { within = { role = "list" }, role = "listitem", nth = 1 }, role = "text" } },
 ]
 
 [[journey.step]]
-do = "Open “The probe that never came back”"
-click = { name = "The probe that never came back", role = "text" }
+do = "Open “The probe that never came back”, the first of the list"
+click = { name = "The probe that never came back", within = { within = { role = "list" }, role = "listitem", nth = 1 }, role = "text" }
+within = 30
 until = [
     { hides = { name = "Search or go to…", role = "edit" } },
     { shows = { starts = "Edit · ", pt = "Edição · ", role = "tabitem" } },
@@ -435,6 +495,7 @@ until = [
 [[journey.step]]
 do = "Open the editor"
 click = { starts = "Edit · ", pt = "Edição · ", role = "tabitem" }
+within = 30
 until = [
     { shows = { name = "Review & render", role = "button" } },
     { hides = { starts = "Publish · ", pt = "Publicação · ", role = "tabitem" } },
@@ -517,9 +578,9 @@ until = [
 ]
 
 [[journey.step]]
-do = "Point at its note"
-only_the_picture = "the pointer lights what it is over"
-hover = { name = "Note for the model (optional)", above = { name = "Split (S)", role = "button" }, role = "edit" }
+do = "Point at what makes it, under its note"
+only_the_picture = "the button lights up"
+hover = { starts = "Make bridge", pt = "Fazer ponte", above = { name = "Split (S)", role = "button" }, role = "button" }
 evidence = [
     { check = "Q1013.02", expect = [{ field = { name = "Note for the model (optional)", above = { name = "Split (S)", role = "button" }, role = "edit" }, is = "Start on the antenna and let the camera drift to the right, slowly, as if it floated with the probe. Keep the sky dark and the stars small and still. The planet comes in from the left edge, soft at first, and its ring catches the light only at the very end. Nothing else moves: no lens flare, no dust, no text. End exactly on the next picture, with the horizon level and the probe in the middle. Hold it there." }] },
 ]
@@ -611,9 +672,9 @@ until = [
 ]
 
 [[journey.step]]
-do = "Point at its note"
-only_the_picture = "the pointer lights what it is over"
-hover = { name = "Note for the model (optional)", above = { name = "Split (S)", role = "button" }, role = "edit" }
+do = "Point at what makes it, under its note"
+only_the_picture = "the button lights up"
+hover = { starts = "Make bridge", pt = "Fazer ponte", above = { name = "Split (S)", role = "button" }, role = "button" }
 evidence = [
     { check = "Q1013.02", expect = [{ field = { name = "Note for the model (optional)", above = { name = "Split (S)", role = "button" }, role = "edit" }, is = "" }] },
 ]

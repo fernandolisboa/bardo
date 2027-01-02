@@ -251,12 +251,16 @@ impl ProjectsScreen {
         };
         let state = &mut self.stage_player;
         let same = film.is_some() && state.player.is_some() && film.as_deref() == state.film();
+        let same_stage = (state.asked)
+            .is_some_and(|(project, stage, ..)| (project, stage) == (asked.0, asked.1));
+        // Render and Publish show the same file: it stops between them too.
+        if same && !same_stage {
+            state.stop();
+        }
         if !same {
             // Another network's shape of the same video goes on from where
             // this one is, and plays on while the stage is the same.
-            let was = state.asked;
-            let plays_on = state.is_playing()
-                && was.is_some_and(|(project, stage, ..)| (project, stage) == (asked.0, asked.1));
+            let plays_on = state.is_playing() && same_stage;
             state.free_player(window, cx);
             if let Some(film) = &film {
                 let mut player = self.bardo.read(cx).film_player(film);

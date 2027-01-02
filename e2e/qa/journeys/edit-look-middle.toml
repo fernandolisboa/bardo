@@ -1,0 +1,82 @@
+about = "The editor in a window of 1000 x 700, in every look"
+seed = "showcase"
+window = { width = 1000, height = 700 }
+prepare = [["proxies"], ["wait-jobs"]]
+
+[[journey]]
+id = "middle-tracks"
+about = "The five tracks and the tools, the last ones in their menu"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “The probe that never c”"
+type = "The probe that never c"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "The probe that never c" },
+    { shows = { starts = "Ask Bardo: ", pt = "Pergunte ao Bardo: ", role = "text" } },
+    { shows = { name = "The probe that never came back", within = { within = { role = "list" }, role = "listitem", nth = 1 }, role = "text" } },
+]
+
+[[journey.step]]
+do = "Open “The probe that never came back”, the first of the list"
+click = { name = "The probe that never came back", within = { within = { role = "list" }, role = "listitem", nth = 1 }, role = "text" }
+within = 30
+until = [
+    { hides = { name = "Search or go to…", role = "edit" } },
+    { shows = { starts = "Edit · ", pt = "Edição · ", role = "tabitem" } },
+]
+
+[[journey.step]]
+do = "Open the editor"
+click = { starts = "Edit · ", pt = "Edição · ", role = "tabitem" }
+within = 30
+until = [
+    { shows = { name = "Review & render", role = "button" } },
+    { hides = { starts = "Publish · ", pt = "Publicação · ", role = "tabitem" } },
+]
+
+[[journey.step]]
+do = "Wait for its light copies"
+within = 90
+until = [{ hides = { starts = "Light copies ", pt = "Cópias leves ", role = "button" } }]
+
+[[journey.step]]
+do = "Let it play for 1 s"
+harness = ["wait", "1"]
+evidence = [
+    { check = "Q877.01" },
+    { check = "Q863.07" },
+]
+
+[[journey.step]]
+do = "Open the tools that do not fit"
+only_the_picture = "the list of tools opens"
+click = { starts = "More tools", pt = "Mais ferramentas", role = "button" }
+evidence = [{ check = "Q877.01" }]
+
+[[journey.step]]
+do = "Hide the captions there"
+click = { name = "Show captions", role = "text" }
+until = [
+    { query = "SELECT captions_shown FROM timeline WHERE project_id=(SELECT id FROM video_project WHERE title='The probe that never came back')", is = "0" },
+]
+evidence = [
+    { check = "Q877.01", expect = [{ query = "SELECT captions_shown FROM timeline WHERE project_id=(SELECT id FROM video_project WHERE title='The probe that never came back')", is = "0" }] },
+]
+
+[[journey.step]]
+do = "Open the tools again"
+only_the_picture = "the list of tools opens"
+click = { starts = "More tools", pt = "Mais ferramentas", role = "button" }
+evidence = [{ check = "Q877.01" }]
+
+[[journey.step]]
+do = "Show them again"
+click = { name = "Show captions", role = "text" }
+until = [
+    { query = "SELECT captions_shown FROM timeline WHERE project_id=(SELECT id FROM video_project WHERE title='The probe that never came back')", is = "1" },
+]

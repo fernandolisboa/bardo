@@ -1513,6 +1513,8 @@ impl JobHandler for SceneHandler {
                         JobFailureKind::Files
                             | JobFailureKind::Media
                             | JobFailureKind::PortraitMissing
+                            // Nor is there room for a composed one.
+                            | JobFailureKind::DiskFull
                     )
                 {
                     self.compose_after(payload);

@@ -90,8 +90,10 @@ impl Entry {
     }
 }
 
-/// The most characters of a text the log keeps.
-const KEPT: usize = 12_000;
+/// The most characters of a text the log keeps: of words, a whole prompt;
+/// of a file written in letters, its start.
+const KEPT: usize = 300;
+const KEPT_WORDS: usize = 12_000;
 
 fn shown(name: &str, value: &str) -> String {
     if is_secret(name) {
@@ -104,10 +106,12 @@ fn shown(name: &str, value: &str) -> String {
     }
     let value = &without_queries(value);
     let long = value.chars().count();
-    if long <= KEPT {
+    let words = value.chars().take(KEPT).any(char::is_whitespace);
+    let kept = if words { KEPT_WORDS } else { KEPT };
+    if long <= kept {
         return value.to_owned();
     }
-    let start: String = value.chars().take(KEPT).collect();
+    let start: String = value.chars().take(kept).collect();
     format!("{start}… ({long} characters)")
 }
 

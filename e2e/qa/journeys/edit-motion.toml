@@ -5,6 +5,52 @@ prepare = [["proxies"], ["wait-jobs"]]
 every_look = false
 
 [[journey]]
+id = "motion-channel"
+about = "Sets the channel's motion to none and back to varied"
+
+[[journey.step]]
+do = "Open the channels"
+click = { name = "Channels and accounts", role = "tabitem" }
+until = [{ shows = { name = "Motion on stills", role = "combobox" } }]
+
+[[journey.step]]
+do = "Open the motions"
+click = { name = "Motion on stills", role = "combobox" }
+until = [{ shows = { name = "Zoom in", role = "text" } }]
+
+[[journey.step]]
+do = "Pick None"
+click = { name = "None", role = "text" }
+until = [{ hides = { name = "Zoom in", role = "text" } }]
+
+[[journey.step]]
+do = "Save the channel"
+click = { name = "Save changes", role = "button" }
+until = [{ off = { name = "Save changes", role = "button" } }]
+evidence = [{ check = "S8.44" }]
+
+[[journey.step]]
+do = "Open the motions"
+click = { name = "Motion on stills", role = "combobox" }
+until = [{ shows = { name = "Zoom in", role = "text" } }]
+
+[[journey.step]]
+do = "Pick Varied"
+click = { name = "Varied", role = "text" }
+until = [{ hides = { name = "Zoom in", role = "text" } }]
+
+[[journey.step]]
+do = "Save the channel"
+click = { name = "Save changes", role = "button" }
+until = [{ off = { name = "Save changes", role = "button" } }]
+
+[[journey.step]]
+do = "Look at the motion saved"
+only_the_picture = "the motion saved is in sight"
+hover = { name = "Motion on stills", role = "combobox" }
+evidence = [{ check = "S8.44" }]
+
+[[journey]]
 id = "motion-inspector"
 about = "Gives a still a motion and a strength, takes it off, and undoes each"
 
@@ -18,12 +64,14 @@ do = "Write “The probe that never c”"
 type = "The probe that never c"
 until = [
     { field = { name = "Search or go to…", role = "edit" }, is = "The probe that never c" },
-    { shows = { name = "The probe that never came back", role = "text" } },
+    { shows = { starts = "Ask Bardo: ", pt = "Pergunte ao Bardo: ", role = "text" } },
+    { shows = { name = "The probe that never came back", within = { within = { role = "list" }, role = "listitem", nth = 1 }, role = "text" } },
 ]
 
 [[journey.step]]
-do = "Open “The probe that never came back”"
-click = { name = "The probe that never came back", role = "text" }
+do = "Open “The probe that never came back”, the first of the list"
+click = { name = "The probe that never came back", within = { within = { role = "list" }, role = "listitem", nth = 1 }, role = "text" }
+within = 30
 until = [
     { hides = { name = "Search or go to…", role = "edit" } },
     { shows = { starts = "Edit · ", pt = "Edição · ", role = "tabitem" } },
@@ -32,6 +80,7 @@ until = [
 [[journey.step]]
 do = "Open the editor"
 click = { starts = "Edit · ", pt = "Edição · ", role = "tabitem" }
+within = 30
 until = [
     { shows = { name = "Review & render", role = "button" } },
     { hides = { starts = "Publish · ", pt = "Publicação · ", role = "tabitem" } },
@@ -116,6 +165,30 @@ evidence = [
     { check = "S8.44", expect = [{ query = "SELECT group_concat(coalesce(motion,'-')) FROM timeline_item WHERE project_id=(SELECT id FROM video_project WHERE title='The probe that never came back') AND track='video' AND scene<4", is = "zoom_in,pan_right,zoom_out,pan_left" }] },
 ]
 
+[[journey.step]]
+do = "Select “Scene 1”"
+click = { name = "Scene 1", role = "listitem", at = [0.3, 0.5] }
+until = [{ chosen = { name = "Scene 1", role = "listitem" } }]
+evidence = [{ check = "S8.44" }]
+
+[[journey.step]]
+do = "Select “Scene 3”"
+click = { name = "Scene 3", role = "listitem", at = [0.3, 0.5] }
+until = [{ chosen = { name = "Scene 3", role = "listitem" } }]
+evidence = [{ check = "S8.44" }]
+
+[[journey.step]]
+do = "Select “Scene 4”"
+click = { name = "Scene 4", role = "listitem", at = [0.3, 0.5] }
+until = [{ chosen = { name = "Scene 4", role = "listitem" } }]
+evidence = [{ check = "S8.44" }]
+
+[[journey.step]]
+do = "Select “Scene 5”"
+click = { name = "Scene 5", role = "listitem", at = [0.3, 0.5] }
+until = [{ chosen = { name = "Scene 5", role = "listitem" } }]
+evidence = [{ check = "S8.44" }]
+
 [[journey]]
 id = "motion-plays"
 about = "Plays stills that move, steps inside one, and looks at what has no motion to set"
@@ -130,12 +203,14 @@ do = "Write “The probe that never c”"
 type = "The probe that never c"
 until = [
     { field = { name = "Search or go to…", role = "edit" }, is = "The probe that never c" },
-    { shows = { name = "The probe that never came back", role = "text" } },
+    { shows = { starts = "Ask Bardo: ", pt = "Pergunte ao Bardo: ", role = "text" } },
+    { shows = { name = "The probe that never came back", within = { within = { role = "list" }, role = "listitem", nth = 1 }, role = "text" } },
 ]
 
 [[journey.step]]
-do = "Open “The probe that never came back”"
-click = { name = "The probe that never came back", role = "text" }
+do = "Open “The probe that never came back”, the first of the list"
+click = { name = "The probe that never came back", within = { within = { role = "list" }, role = "listitem", nth = 1 }, role = "text" }
+within = 30
 until = [
     { hides = { name = "Search or go to…", role = "edit" } },
     { shows = { starts = "Edit · ", pt = "Edição · ", role = "tabitem" } },
@@ -144,6 +219,7 @@ until = [
 [[journey.step]]
 do = "Open the editor"
 click = { starts = "Edit · ", pt = "Edição · ", role = "tabitem" }
+within = 30
 until = [
     { shows = { name = "Review & render", role = "button" } },
     { hides = { starts = "Publish · ", pt = "Publicação · ", role = "tabitem" } },
@@ -151,17 +227,24 @@ until = [
 
 [[journey.step]]
 do = "Select “Scene 2”"
-click = { name = "Scene 2", role = "listitem", at = [0.06, 0.5] }
+click = { name = "Scene 2", role = "listitem", at = [0.3, 0.5] }
 until = [{ chosen = { name = "Scene 2", role = "listitem" } }]
 
 [[journey.step]]
-do = "Play the still"
+do = "Pick “Crossfade”"
+click = { name = "Crossfade", above = { name = "Split (S)", role = "button" }, role = "radiobutton" }
+until = [
+    { query = "SELECT (SELECT coalesce(transition,'cut')||coalesce(' '||transition_frames,'') FROM timeline_item WHERE project_id=(SELECT id FROM video_project WHERE title='The probe that never came back') AND track='video' AND scene=1) LIKE 'crossfade%'", is = "1" },
+]
+
+[[journey.step]]
+do = "Play the still into the next"
 press = "space"
 until = [{ shows = { name = "Pause", role = "button" } }]
 
 [[journey.step]]
-do = "Let it play for 3.2 s"
-harness = ["wait", "3.2"]
+do = "Let it play for 7 s"
+harness = ["wait", "7"]
 evidence = [{ check = "S8.46", video = true, since = 1 }]
 
 [[journey.step]]
@@ -245,8 +328,3 @@ evidence = [
 [[journey.step]]
 do = "Let it play for 1.2 s"
 harness = ["wait", "1.2"]
-
-[[journey.step]]
-do = "Pause it"
-press = "space"
-until = [{ shows = { name = "Play", role = "button" } }]

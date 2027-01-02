@@ -247,26 +247,21 @@ press = "ctrl+k"
 until = [{ shows = { name = "Search or go to…", role = "edit" } }]
 
 [[journey.step]]
-do = "Write “Settings”"
-type = "Settings"
-until = [{ field = { name = "Search or go to…", role = "edit" }, is = "Settings" }, { shows = { name = "Settings", pt = "Configurações", role = "text" } }]
+do = "Write “Media banks”"
+type = "Media banks"
+until = [{ field = { name = "Search or go to…", role = "edit" }, is = "Media banks" }]
 not_in = ["pt-BR"]
 
 [[journey.step]]
-do = "Write “Configurações”"
-type = "Configurações"
-until = [{ field = { name = "Search or go to…", role = "edit" }, is = "Configurações" }, { shows = { name = "Settings", pt = "Configurações", role = "text" } }]
+do = "Write “Acervos de mídia”"
+type = "Acervos de mídia"
+until = [{ field = { name = "Search or go to…", role = "edit" }, is = "Acervos de mídia" }]
 only_in = ["pt-BR"]
 
 [[journey.step]]
-do = "Go to Settings"
-click = { name = "Settings", pt = "Configurações", role = "text" }
-until = [{ hides = { name = "Search or go to…", role = "edit" } }]
-
-[[journey.step]]
 do = "Open Media banks"
-click = { name = "Media banks", role = "listitem" }
-until = [{ shows = { name = "Pixabay", role = "group" } }]
+press = "enter"
+until = [{ hides = { name = "Search or go to…", role = "edit" } }, { shows = { name = "Pixabay", role = "group" } }]
 evidence = [{ check = "S12.513", look = true }]
 
 [[journey.step]]

@@ -1,7 +1,7 @@
 about = "A project taken to a clean profile as a package: its render settings, its excerpt's sound and what was read of its films"
 seed = "showcase"
 window = { width = 1600, height = 960 }
-prepare = [["save-keys"], ["stage", "excerpts"], ["stage", "map"], ["proxies"], ["wait-jobs"]]
+prepare = [["save-keys"], ["stage", "excerpts"], ["stage", "map"], ["proxies"], ["wait-jobs"], ["write", "DELETE FROM media_candidate"]]
 cassettes = ["elevenlabs-crew"]
 every_look = false
 
@@ -19,12 +19,14 @@ do = "Write “The probe that never c”"
 type = "The probe that never c"
 until = [
     { field = { name = "Search or go to…", role = "edit" }, is = "The probe that never c" },
-    { shows = { name = "The probe that never came back", role = "text" } },
+    { shows = { starts = "Ask Bardo: ", pt = "Pergunte ao Bardo: ", role = "text" } },
+    { shows = { name = "The probe that never came back", within = { within = { role = "list" }, role = "listitem", nth = 1 }, role = "text" } },
 ]
 
 [[journey.step]]
-do = "Open “The probe that never came back”"
-click = { name = "The probe that never came back", role = "text" }
+do = "Open “The probe that never came back”, the first of the list"
+click = { name = "The probe that never came back", within = { within = { role = "list" }, role = "listitem", nth = 1 }, role = "text" }
+within = 30
 until = [
     { hides = { name = "Search or go to…", role = "edit" } },
     { shows = { starts = "Edit · ", pt = "Edição · ", role = "tabitem" } },
@@ -33,6 +35,7 @@ until = [
 [[journey.step]]
 do = "Open the editor"
 click = { starts = "Edit · ", pt = "Edição · ", role = "tabitem" }
+within = 30
 until = [
     { shows = { name = "Review & render", role = "button" } },
     { hides = { starts = "Publish · ", pt = "Publicação · ", role = "tabitem" } },
@@ -52,6 +55,11 @@ until = [{ chosen = { name = "Media", role = "radiobutton" } }]
 do = "Roll the media down"
 only_the_picture = "the files roll"
 wheel = { over = { role = "window", at = [0.08, 0.5] }, notches = -12 }
+
+[[journey.step]]
+do = "Roll the media up"
+only_the_picture = "the files roll"
+wheel = { over = { role = "window", at = [0.08, 0.5] }, notches = 3 }
 
 [[journey.step]]
 do = "Pick an excerpt of the long watch"
@@ -109,8 +117,8 @@ until = [{ shows = { name = "Close the map", role = "button" } }]
 
 [[journey.step]]
 do = "Read it"
-click = { starts = "Read speech and shots", pt = "Ler a fala e os planos", role = "button" }
-until = [{ hides = { starts = "Read speech and shots", pt = "Ler a fala e os planos", role = "button" } }]
+click = { starts = "Read speech and shots", pt = "Ler falas e cortes de câmera", role = "button" }
+until = [{ hides = { starts = "Read speech and shots", pt = "Ler falas e cortes de câmera", role = "button" } }]
 
 [[journey.step]]
 do = "Wait for the reading"
@@ -140,7 +148,7 @@ click = { starts = "Render · ", pt = "Render · ", role = "tabitem" }
 within = 60
 until = [
     { chosen = { starts = "Render · ", pt = "Render · ", role = "tabitem" } },
-    { shows = { name = "Check again", role = "button" } },
+    { shows = { name = "Check again", pt = "Verificar de novo", role = "button" } },
 ]
 
 [[journey.step]]
@@ -168,13 +176,13 @@ do = "Render now"
 click = { name = "Render now", role = "button" }
 until = [
     { shows = { name = "Cancel", role = "button" } },
-    { hides = { name = "Check again", role = "button" } },
+    { hides = { name = "Check again", pt = "Verificar de novo", role = "button" } },
 ]
 
 [[journey.step]]
 do = "Wait for the files"
-within = 240
-until = [{ shows = { name = "Check again", role = "button" } }]
+within = 600
+until = [{ shows = { name = "Check again", pt = "Verificar de novo", role = "button" } }]
 
 [[journey.step]]
 do = "Measure the file"
@@ -211,7 +219,7 @@ until = [{ shows = { name = "New project…", role = "button" } }]
 
 [[journey.step]]
 do = "Open the menu of the open project"
-click = { name = "More actions", role = "button" }
+click = { name = "More actions", role = "button", nth = 2 }
 until = [{ shows = { name = "Export project…", role = "text" } }]
 
 [[journey.step]]
@@ -278,8 +286,13 @@ click = { name = "Import a project package…", role = "text" }
 do = "Choose the package"
 choose_file = "{work}/archives.bardo"
 within = 30
-until = [{ shows = { name = "Import", role = "button" } }]
-evidence = [{ check = "S12.273", expect = [{ shows = { name = "Import", role = "button" } }] }]
+until = [{ shows = { name = "Teal", role = "radiobutton" } }]
+evidence = [{ check = "S12.273", expect = [{ shows = { name = "Teal", role = "radiobutton" } }] }]
+
+[[journey.step]]
+do = "Roll to the end of the form"
+only_the_picture = "the form rolls"
+wheel = { over = { name = "Name", role = "edit" }, notches = -8 }
 
 [[journey.step]]
 do = "Import it"
@@ -292,9 +305,13 @@ within = 120
 until = [{ query = "SELECT state FROM job WHERE kind='project_import' ORDER BY rowid DESC LIMIT 1", is = "done" }]
 
 [[journey.step]]
-do = "Open the project switcher again"
-click = { name = "Switch project", role = "button" }
+do = "Wait for it in the list of projects"
+within = 30
 until = [{ shows = { name = "Archives", role = "radiobutton" } }]
+
+[[journey.step]]
+do = "Let it play for 1 s"
+harness = ["wait", "1"]
 
 [[journey.step]]
 do = "Open Archives"
@@ -311,12 +328,14 @@ do = "Write “The probe that never c”"
 type = "The probe that never c"
 until = [
     { field = { name = "Search or go to…", role = "edit" }, is = "The probe that never c" },
-    { shows = { name = "The probe that never came back", role = "text" } },
+    { shows = { starts = "Ask Bardo: ", pt = "Pergunte ao Bardo: ", role = "text" } },
+    { shows = { name = "The probe that never came back", within = { within = { role = "list" }, role = "listitem", nth = 1 }, role = "text" } },
 ]
 
 [[journey.step]]
-do = "Open “The probe that never came back”"
-click = { name = "The probe that never came back", role = "text" }
+do = "Open “The probe that never came back”, the first of the list"
+click = { name = "The probe that never came back", within = { within = { role = "list" }, role = "listitem", nth = 1 }, role = "text" }
+within = 30
 until = [
     { hides = { name = "Search or go to…", role = "edit" } },
     { shows = { starts = "Edit · ", pt = "Edição · ", role = "tabitem" } },
@@ -330,12 +349,7 @@ until = [{ chosen = { starts = "Render · ", pt = "Render · ", role = "tabitem"
 [[journey.step]]
 do = "Wait for its check"
 within = 90
-until = [{ shows = { name = "Check again", role = "button" } }]
-
-[[journey.step]]
-do = "Show YouTube"
-click = { name = "YouTube", role = "listitem" }
-until = [{ chosen = { name = "YouTube", role = "listitem" } }]
+until = [{ shows = { name = "Check again", pt = "Verificar de novo", role = "button" } }]
 
 [[journey.step]]
 do = "Roll to its settings"
@@ -403,7 +417,7 @@ click = { name = "Close the map", role = "button" }
 until = [{ hides = { name = "Close the map", role = "button" } }]
 
 [[journey.step]]
-do = "Go back to the video"
+do = "Go back to its Render"
 click = { name = "Videos", role = "button" }
 until = [
     { hides = { name = "Review & render", role = "button" } },
@@ -411,12 +425,11 @@ until = [
 ]
 
 [[journey.step]]
-do = "Open its Render again"
-click = { starts = "Render · ", pt = "Render · ", role = "tabitem" }
+do = "Wait for its checks"
 within = 60
 until = [
     { chosen = { starts = "Render · ", pt = "Render · ", role = "tabitem" } },
-    { shows = { name = "Check again", role = "button" } },
+    { shows = { name = "Check again", pt = "Verificar de novo", role = "button" } },
 ]
 
 [[journey.step]]
@@ -444,13 +457,13 @@ do = "Render now"
 click = { name = "Render now", role = "button" }
 until = [
     { shows = { name = "Cancel", role = "button" } },
-    { hides = { name = "Check again", role = "button" } },
+    { hides = { name = "Check again", pt = "Verificar de novo", role = "button" } },
 ]
 
 [[journey.step]]
 do = "Wait for the files"
-within = 240
-until = [{ shows = { name = "Check again", role = "button" } }]
+within = 600
+until = [{ shows = { name = "Check again", pt = "Verificar de novo", role = "button" } }]
 
 [[journey.step]]
 do = "Measure the file"

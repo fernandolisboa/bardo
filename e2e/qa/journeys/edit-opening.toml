@@ -18,12 +18,14 @@ do = "Write “The signal from a dead”"
 type = "The signal from a dead"
 until = [
     { field = { name = "Search or go to…", role = "edit" }, is = "The signal from a dead" },
-    { shows = { name = "The signal from a dead probe", role = "text" } },
+    { shows = { starts = "Ask Bardo: ", pt = "Pergunte ao Bardo: ", role = "text" } },
+    { shows = { name = "The signal from a dead probe", within = { within = { role = "list" }, role = "listitem", nth = 1 }, role = "text" } },
 ]
 
 [[journey.step]]
-do = "Open “The signal from a dead probe”"
-click = { name = "The signal from a dead probe", role = "text" }
+do = "Open “The signal from a dead probe”, the first of the list"
+click = { name = "The signal from a dead probe", within = { within = { role = "list" }, role = "listitem", nth = 1 }, role = "text" }
+within = 30
 until = [
     { hides = { name = "Search or go to…", role = "edit" } },
     { shows = { starts = "Edit · ", pt = "Edição · ", role = "tabitem" } },
@@ -32,6 +34,7 @@ until = [
 [[journey.step]]
 do = "Open the editor"
 click = { starts = "Edit · ", pt = "Edição · ", role = "tabitem" }
+within = 30
 until = [
     { shows = { name = "Review & render", role = "button" } },
     { hides = { starts = "Publish · ", pt = "Publicação · ", role = "tabitem" } },
@@ -132,12 +135,14 @@ do = "Write “How long a signal last”"
 type = "How long a signal last"
 until = [
     { field = { name = "Search or go to…", role = "edit" }, is = "How long a signal last" },
-    { shows = { name = "How long a signal lasts", role = "text" } },
+    { shows = { starts = "Ask Bardo: ", pt = "Pergunte ao Bardo: ", role = "text" } },
+    { shows = { name = "How long a signal lasts", within = { within = { role = "list" }, role = "listitem", nth = 1 }, role = "text" } },
 ]
 
 [[journey.step]]
-do = "Open “How long a signal lasts”"
-click = { name = "How long a signal lasts", role = "text" }
+do = "Open “How long a signal lasts”, the first of the list"
+click = { name = "How long a signal lasts", within = { within = { role = "list" }, role = "listitem", nth = 1 }, role = "text" }
+within = 30
 until = [
     { hides = { name = "Search or go to…", role = "edit" } },
     { shows = { starts = "Edit · ", pt = "Edição · ", role = "tabitem" } },
@@ -146,6 +151,7 @@ until = [
 [[journey.step]]
 do = "Open the editor"
 click = { starts = "Edit · ", pt = "Edição · ", role = "tabitem" }
+within = 30
 until = [
     { shows = { name = "Review & render", role = "button" } },
     { hides = { starts = "Publish · ", pt = "Publicação · ", role = "tabitem" } },
@@ -208,12 +214,14 @@ do = "Write “A year of silence”"
 type = "A year of silence"
 until = [
     { field = { name = "Search or go to…", role = "edit" }, is = "A year of silence" },
-    { shows = { name = "A year of silence", role = "text" } },
+    { shows = { starts = "Ask Bardo: ", pt = "Pergunte ao Bardo: ", role = "text" } },
+    { shows = { name = "A year of silence", within = { within = { role = "list" }, role = "listitem", nth = 1 }, role = "text" } },
 ]
 
 [[journey.step]]
-do = "Open “A year of silence”"
-click = { name = "A year of silence", role = "text" }
+do = "Open “A year of silence”, the first of the list"
+click = { name = "A year of silence", within = { within = { role = "list" }, role = "listitem", nth = 1 }, role = "text" }
+within = 30
 until = [
     { hides = { name = "Search or go to…", role = "edit" } },
     { shows = { starts = "Edit · ", pt = "Edição · ", role = "tabitem" } },
@@ -264,12 +272,14 @@ do = "Write “The lamp that makes yo”"
 type = "The lamp that makes yo"
 until = [
     { field = { name = "Search or go to…", role = "edit" }, is = "The lamp that makes yo" },
-    { shows = { name = "The lamp that makes your desk a set", role = "text" } },
+    { shows = { starts = "Ask Bardo: ", pt = "Pergunte ao Bardo: ", role = "text" } },
+    { shows = { name = "The lamp that makes your desk a set", within = { within = { role = "list" }, role = "listitem", nth = 1 }, role = "text" } },
 ]
 
 [[journey.step]]
-do = "Open “The lamp that makes your desk a set”"
-click = { name = "The lamp that makes your desk a set", role = "text" }
+do = "Open “The lamp that makes your desk a set”, the first of the list"
+click = { name = "The lamp that makes your desk a set", within = { within = { role = "list" }, role = "listitem", nth = 1 }, role = "text" }
+within = 30
 until = [
     { hides = { name = "Search or go to…", role = "edit" } },
     { shows = { starts = "Edit · ", pt = "Edição · ", role = "tabitem" } },
@@ -316,12 +326,14 @@ do = "Write “A signal of nobody's”"
 type = "A signal of nobody's"
 until = [
     { field = { name = "Search or go to…", role = "edit" }, is = "A signal of nobody's" },
-    { shows = { name = "A signal of nobody's", role = "text" } },
+    { shows = { starts = "Ask Bardo: ", pt = "Pergunte ao Bardo: ", role = "text" } },
+    { shows = { name = "A signal of nobody's", within = { within = { role = "list" }, role = "listitem", nth = 1 }, role = "text" } },
 ]
 
 [[journey.step]]
-do = "Open “A signal of nobody's”"
-click = { name = "A signal of nobody's", role = "text" }
+do = "Open “A signal of nobody's”, the first of the list"
+click = { name = "A signal of nobody's", within = { within = { role = "list" }, role = "listitem", nth = 1 }, role = "text" }
+within = 30
 until = [
     { hides = { name = "Search or go to…", role = "edit" } },
     { shows = { starts = "Edit · ", pt = "Edição · ", role = "tabitem" } },
@@ -373,12 +385,14 @@ do = "Write “The signal from a dead”"
 type = "The signal from a dead"
 until = [
     { field = { name = "Search or go to…", role = "edit" }, is = "The signal from a dead" },
-    { shows = { name = "The signal from a dead probe", role = "text" } },
+    { shows = { starts = "Ask Bardo: ", pt = "Pergunte ao Bardo: ", role = "text" } },
+    { shows = { name = "The signal from a dead probe", within = { within = { role = "list" }, role = "listitem", nth = 1 }, role = "text" } },
 ]
 
 [[journey.step]]
-do = "Open “The signal from a dead probe”"
-click = { name = "The signal from a dead probe", role = "text" }
+do = "Open “The signal from a dead probe”, the first of the list"
+click = { name = "The signal from a dead probe", within = { within = { role = "list" }, role = "listitem", nth = 1 }, role = "text" }
+within = 30
 until = [
     { hides = { name = "Search or go to…", role = "edit" } },
     { shows = { starts = "Edit · ", pt = "Edição · ", role = "tabitem" } },
@@ -387,6 +401,7 @@ until = [
 [[journey.step]]
 do = "Open the editor"
 click = { starts = "Edit · ", pt = "Edição · ", role = "tabitem" }
+within = 30
 until = [
     { shows = { name = "Review & render", role = "button" } },
     { hides = { starts = "Publish · ", pt = "Publicação · ", role = "tabitem" } },
@@ -466,3 +481,129 @@ until = [{ chosen = { name = "Off", role = "radiobutton", nth = 1 } }]
 do = "Let it play for 1 s"
 harness = ["wait", "1"]
 evidence = [{ check = "Q863.05", expect = [{ chosen = { name = "Off", role = "radiobutton", nth = 1 } }] }]
+
+[[journey]]
+id = "opening-covered"
+about = "A word of the line that is on the list of covered words shows covered, and the captions stay whole"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “And everybody in the r”"
+type = "And everybody in the r"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "And everybody in the r" },
+    { shows = { starts = "Ask Bardo: ", pt = "Pergunte ao Bardo: ", role = "text" } },
+    { shows = { name = "And everybody in the room stood up", within = { within = { role = "list" }, role = "listitem", nth = 1 }, role = "text" } },
+]
+
+[[journey.step]]
+do = "Open “And everybody in the room stood up”, the first of the list"
+click = { name = "And everybody in the room stood up", within = { within = { role = "list" }, role = "listitem", nth = 1 }, role = "text" }
+within = 30
+until = [
+    { hides = { name = "Search or go to…", role = "edit" } },
+    { shows = { starts = "Edit · ", pt = "Edição · ", role = "tabitem" } },
+]
+
+[[journey.step]]
+do = "Open its Highlight"
+click = { starts = "Highlight · ", pt = "Corte · ", role = "tabitem" }
+until = [{ chosen = { starts = "Highlight · ", pt = "Corte · ", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open it in the editor"
+click = { name = "Open in the editor", role = "button" }
+within = 30
+until = [
+    { shows = { name = "Review & render", role = "button" } },
+    { hides = { starts = "Publish · ", pt = "Publicação · ", role = "tabitem" } },
+]
+
+[[journey.step]]
+do = "Roll to the words"
+only_the_picture = "the tab rolls"
+wheel = { over = { role = "window", at = [0.08, 0.45] }, notches = -3 }
+
+[[journey.step]]
+do = "Turn “Cover words” on"
+click = { name = "Cover words", role = "button" }
+until = [{ shows = { name = "Words to cover (idiot* also covers idiots)", role = "edit" } }]
+
+[[journey.step]]
+do = "Write a word to cover"
+fill = { field = { name = "Words to cover (idiot* also covers idiots)", role = "edit" }, text = "slowly" }
+until = [{ field = { name = "Words to cover (idiot* also covers idiots)", role = "edit" }, is = "slowly" }]
+
+[[journey.step]]
+do = "Leave the field"
+only_the_picture = "the ring goes on"
+press = "tab"
+evidence = [{ check = "Q863.05" }]
+
+[[journey.step]]
+do = "Go back to the video"
+click = { name = "Videos", role = "button" }
+until = [
+    { hides = { name = "Review & render", role = "button" } },
+    { shows = { starts = "Highlight · ", pt = "Corte · ", role = "tabitem" } },
+]
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “The signal from a dead”"
+type = "The signal from a dead"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "The signal from a dead" },
+    { shows = { starts = "Ask Bardo: ", pt = "Pergunte ao Bardo: ", role = "text" } },
+    { shows = { name = "The signal from a dead probe", within = { within = { role = "list" }, role = "listitem", nth = 1 }, role = "text" } },
+]
+
+[[journey.step]]
+do = "Open “The signal from a dead probe”, the first of the list"
+click = { name = "The signal from a dead probe", within = { within = { role = "list" }, role = "listitem", nth = 1 }, role = "text" }
+within = 30
+until = [
+    { hides = { name = "Search or go to…", role = "edit" } },
+    { shows = { starts = "Edit · ", pt = "Edição · ", role = "tabitem" } },
+]
+
+[[journey.step]]
+do = "Open the editor"
+click = { starts = "Edit · ", pt = "Edição · ", role = "tabitem" }
+until = [
+    { shows = { name = "Review & render", role = "button" } },
+    { hides = { starts = "Publish · ", pt = "Publicação · ", role = "tabitem" } },
+]
+
+[[journey.step]]
+do = "Open “Text and rhythm”"
+click = { name = "Text and rhythm", role = "radiobutton" }
+until = [{ chosen = { name = "Text and rhythm", role = "radiobutton" } }]
+
+[[journey.step]]
+do = "Turn the line on for 3 seconds"
+click = { name = "First 3 seconds", role = "radiobutton" }
+until = [{ chosen = { name = "First 3 seconds", role = "radiobutton" } }]
+
+[[journey.step]]
+do = "Write “It turned slowly for years”"
+fill = { field = { name = "Opening line on screen", role = "edit" }, text = "It turned slowly for years" }
+until = [{ field = { name = "Opening line on screen", role = "edit" }, is = "It turned slowly for years" }]
+
+[[journey.step]]
+do = "Press Enter"
+only_the_picture = "the picture takes the line"
+press = "enter"
+
+[[journey.step]]
+do = "Let it play for 1 s"
+harness = ["wait", "1"]
+evidence = [{ check = "Q863.05", expect = [{ chosen = { name = "First 3 seconds", role = "radiobutton" } }] }]

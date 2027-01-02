@@ -266,7 +266,8 @@ pub(crate) fn failure_of(error: &DrawError) -> Option<JobFailure> {
     let kind = match error {
         DrawError::Cancelled => return None,
         DrawError::CannotBeDrawn(_) => JobFailureKind::NotDrawn,
-        DrawError::CannotRun(Failure::DiskFull) | DrawError::Files(_) => JobFailureKind::Files,
+        DrawError::CannotRun(Failure::DiskFull) => JobFailureKind::DiskFull,
+        DrawError::Files(_) => JobFailureKind::Files,
         DrawError::CannotRun(_) => JobFailureKind::Blender,
         DrawError::Media(_) => JobFailureKind::Media,
     };

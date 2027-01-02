@@ -478,6 +478,7 @@ landscape = "Landscape (16:9)"
 
 [jobs]
 title = "Jobs"
+close = "Close Jobs"
 empty = "No jobs yet"
 empty_why = "Long work such as generation and rendering shows up here."
 running = "Running"
@@ -619,6 +620,7 @@ declined = "The provider declined this request under its safety rules. Change wh
 media = "ffmpeg could not read or write a media file. Check the file named, then retry."
 missed = "The scheduled post's time passed without it, so nothing was posted. Choose what to do on the project's Publish stage."
 files = "A file couldn't be read or written. Check that the folder exists and the disk has room, then retry."
+disk_full = "The disk is full, so this stopped. What was already made is kept. Free some space, then retry."
 folder_away = "The project's folder went away while this ran (a drive unplugged, a network share gone). Nothing was lost or drawn again: it goes on by itself once the folder is back."
 browser = "No browser on this computer could film the scene. Update Microsoft Edge or install Google Chrome, then retry."
 cut_short = "Bardo closed before it finished. Start it again."

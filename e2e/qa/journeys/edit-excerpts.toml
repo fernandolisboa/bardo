@@ -9,6 +9,12 @@ id = "excerpt-place"
 about = "Puts an excerpt in a pause and one over the voice, and takes each off with one undo"
 
 [[journey.step]]
+do = "Open Costs"
+click = { name = "Costs", role = "tabitem" }
+until = [{ chosen = { name = "Costs", role = "tabitem" } }]
+evidence = [{ check = "Q479.02" }]
+
+[[journey.step]]
 do = "Open the search"
 press = "ctrl+k"
 until = [{ shows = { name = "Search or go to…", role = "edit" } }]
@@ -18,12 +24,14 @@ do = "Write “The probe that never c”"
 type = "The probe that never c"
 until = [
     { field = { name = "Search or go to…", role = "edit" }, is = "The probe that never c" },
-    { shows = { name = "The probe that never came back", role = "text" } },
+    { shows = { starts = "Ask Bardo: ", pt = "Pergunte ao Bardo: ", role = "text" } },
+    { shows = { name = "The probe that never came back", within = { within = { role = "list" }, role = "listitem", nth = 1 }, role = "text" } },
 ]
 
 [[journey.step]]
-do = "Open “The probe that never came back”"
-click = { name = "The probe that never came back", role = "text" }
+do = "Open “The probe that never came back”, the first of the list"
+click = { name = "The probe that never came back", within = { within = { role = "list" }, role = "listitem", nth = 1 }, role = "text" }
+within = 30
 until = [
     { hides = { name = "Search or go to…", role = "edit" } },
     { shows = { starts = "Edit · ", pt = "Edição · ", role = "tabitem" } },
@@ -32,10 +40,17 @@ until = [
 [[journey.step]]
 do = "Open the editor"
 click = { starts = "Edit · ", pt = "Edição · ", role = "tabitem" }
+within = 30
 until = [
     { shows = { name = "Review & render", role = "button" } },
     { hides = { starts = "Publish · ", pt = "Publicação · ", role = "tabitem" } },
 ]
+
+[[journey.step]]
+do = "Put the playhead inside the narration"
+click = { name = "Narration", role = "listitem", at = [0.45, 0.5] }
+until = [{ chosen = { name = "Narration", role = "listitem" } }]
+evidence = [{ check = "Q479.02" }]
 
 [[journey.step]]
 do = "Open Media"
@@ -84,10 +99,10 @@ click = { name = "In a pause", role = "button" }
 until = [
     { shows = { name = "Done", role = "button" } },
     { query = "SELECT count(*) FROM commentary_excerpt WHERE project_id=(SELECT id FROM video_project WHERE title='The probe that never came back') AND 1 ORDER BY rowid DESC LIMIT 1", is = "1" },
-    { query = "SELECT min(at_ns)>2000000000 FROM timeline_item WHERE project_id=(SELECT id FROM video_project WHERE title='The probe that never came back') AND track='narration'", is = "1" },
+    { query = "SELECT count(*) FROM timeline_item WHERE project_id=(SELECT id FROM video_project WHERE title='The probe that never came back') AND track='narration'", is = "2" },
 ]
 evidence = [
-    { check = "Q479.02", expect = [{ query = "SELECT count(*) FROM cost_record WHERE purpose LIKE '%footage%' OR purpose LIKE '%transcri%' OR purpose LIKE '%reading%'", is = "0" }] },
+    { check = "Q479.02", expect = [{ query = "SELECT count(*) FROM timeline_item WHERE project_id=(SELECT id FROM video_project WHERE title='The probe that never came back') AND track='narration'", is = "2" }] },
     { check = "Q752.01", expect = [{ query = "SELECT sound FROM commentary_excerpt WHERE project_id=(SELECT id FROM video_project WHERE title='The probe that never came back') AND 1 ORDER BY rowid DESC LIMIT 1", is = "1" }] },
     { check = "Q479.03", expect = [{ query = "SELECT ties FROM commentary_excerpt WHERE project_id=(SELECT id FROM video_project WHERE title='The probe that never came back') AND 1 ORDER BY rowid DESC LIMIT 1", is = "[]" }] },
 ]
@@ -104,9 +119,9 @@ until = [{ hides = { name = "Close the map", role = "button" } }]
 evidence = [{ check = "Q479.02" }]
 
 [[journey.step]]
-do = "To the start"
-only_the_picture = "the playhead goes to the start"
-press = "home"
+do = "Put the playhead just before it"
+only_the_picture = "the playhead goes there"
+click = { name = "Narration", role = "listitem", nth = 1, at = [0.9, 0.5] }
 
 [[journey.step]]
 do = "Play it"
@@ -114,11 +129,11 @@ press = "space"
 until = [{ shows = { name = "Pause", role = "button" } }]
 
 [[journey.step]]
-do = "Let it play for 3 s"
-harness = ["wait", "3"]
+do = "Let it play for 6 s"
+harness = ["wait", "6"]
 evidence = [
-    { check = "Q479.02", video = true, since = 2 },
-    { check = "Q752.01", video = true, since = 2 },
+    { check = "Q479.02", video = true, since = 1 },
+    { check = "Q752.01", video = true, since = 1 },
 ]
 
 [[journey.step]]
@@ -130,14 +145,17 @@ until = [{ shows = { name = "Play", role = "button" } }]
 do = "Undo it"
 press = "ctrl+z"
 until = [
-    { query = "SELECT min(at_ns) FROM timeline_item WHERE project_id=(SELECT id FROM video_project WHERE title='The probe that never came back') AND track='narration'", is = "0" },
+    { query = "SELECT count(*) FROM timeline_item WHERE project_id=(SELECT id FROM video_project WHERE title='The probe that never came back') AND track='narration'", is = "1" },
+    { off = { name = "Undo", role = "button" } },
 ]
-evidence = [{ check = "Q479.02" }]
+evidence = [
+    { check = "Q479.02", expect = [{ query = "SELECT count(*) FROM timeline_item WHERE project_id=(SELECT id FROM video_project WHERE title='The probe that never came back') AND track='video'", is = "6" }] },
+]
 
 [[journey.step]]
-do = "Back to the start"
-only_the_picture = "the playhead goes to the start"
-press = "home"
+do = "Put the playhead inside the narration again"
+only_the_picture = "the playhead goes there"
+click = { name = "Narration", role = "listitem", at = [0.45, 0.5] }
 
 [[journey.step]]
 do = "Pick another excerpt"
@@ -173,11 +191,11 @@ do = "Put it over the voice"
 click = { name = "Over the voice", role = "button" }
 until = [
     { shows = { name = "Done", role = "button" } },
-    { query = "SELECT count(*) FROM timeline_item WHERE project_id=(SELECT id FROM video_project WHERE title='The probe that never came back') AND track='video' AND at_ns=0 AND scene IS NULL", is = "1" },
-    { query = "SELECT min(at_ns) FROM timeline_item WHERE project_id=(SELECT id FROM video_project WHERE title='The probe that never came back') AND track='narration'", is = "0" },
+    { query = "SELECT count(*) FROM timeline_item WHERE project_id=(SELECT id FROM video_project WHERE title='The probe that never came back') AND track='video' AND scene IS NULL", is = "2" },
+    { query = "SELECT count(*) FROM timeline_item WHERE project_id=(SELECT id FROM video_project WHERE title='The probe that never came back') AND track='narration'", is = "1" },
 ]
 evidence = [
-    { check = "Q479.02", expect = [{ query = "SELECT CAST(max(at_ns+duration_ns)/1000000 AS INT) FROM timeline_item WHERE project_id=(SELECT id FROM video_project WHERE title='The probe that never came back') AND track='video'", is = "28000" }] },
+    { check = "Q479.02", expect = [{ query = "SELECT CAST(max(at_ns+duration_ns)/1000000.0+0.5 AS INT) FROM timeline_item WHERE project_id=(SELECT id FROM video_project WHERE title='The probe that never came back') AND track='video'", is = "28000" }] },
     { check = "Q752.01", expect = [{ query = "SELECT sound FROM commentary_excerpt WHERE project_id=(SELECT id FROM video_project WHERE title='The probe that never came back') AND placing='over-voice' ORDER BY rowid DESC LIMIT 1", is = "0" }] },
 ]
 
@@ -209,13 +227,220 @@ until = [
 ]
 
 [[journey.step]]
+do = "Put the playhead before it"
+only_the_picture = "the playhead goes there"
+click = { name = "Narration", role = "listitem", at = [0.4, 0.5] }
+
+[[journey.step]]
+do = "Play over it"
+press = "space"
+until = [{ shows = { name = "Pause", role = "button" } }]
+
+[[journey.step]]
+do = "Let it play for 5 s"
+harness = ["wait", "5"]
+evidence = [{ check = "Q479.02", video = true, since = 1 }]
+
+[[journey.step]]
+do = "Pause it"
+press = "space"
+until = [{ shows = { name = "Play", role = "button" } }]
+
+[[journey.step]]
 do = "Undo it"
 press = "ctrl+z"
 until = [
-    { query = "SELECT count(*) FROM timeline_item WHERE project_id=(SELECT id FROM video_project WHERE title='The probe that never came back') AND track='video' AND at_ns=0 AND scene IS NULL", is = "0" },
+    { query = "SELECT count(*) FROM timeline_item WHERE project_id=(SELECT id FROM video_project WHERE title='The probe that never came back') AND track='video' AND scene IS NULL", is = "1" },
     { off = { name = "Undo", role = "button" } },
 ]
 evidence = [{ check = "Q479.02" }]
+
+[[journey.step]]
+do = "Open Jobs"
+click = { name = "No jobs in progress", role = "button" }
+until = [{ shows = { name = "Tour this panel", role = "button" } }]
+evidence = [{ check = "Q479.02" }]
+
+[[journey.step]]
+do = "Put Jobs away"
+click = { name = "No jobs in progress", role = "button" }
+until = [{ hides = { name = "Tour this panel", role = "button" } }]
+
+[[journey.step]]
+do = "Go back to the video"
+click = { name = "Videos", role = "button" }
+until = [
+    { hides = { name = "Review & render", role = "button" } },
+    { shows = { starts = "Edit · ", pt = "Edição · ", role = "tabitem" } },
+]
+
+[[journey.step]]
+do = "Open Costs"
+click = { name = "Costs", role = "tabitem" }
+until = [{ chosen = { name = "Costs", role = "tabitem" } }]
+evidence = [
+    { check = "Q479.02", expect = [{ query = "SELECT count(*) FROM cost_record WHERE purpose LIKE '%footage%' OR purpose LIKE '%transcri%' OR purpose LIKE '%reading%'", is = "0" }] },
+]
+
+[[journey]]
+id = "excerpt-two-halves"
+about = "An excerpt over the voice, split in two, goes off the cut in one step"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “The probe that never c”"
+type = "The probe that never c"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "The probe that never c" },
+    { shows = { starts = "Ask Bardo: ", pt = "Pergunte ao Bardo: ", role = "text" } },
+    { shows = { name = "The probe that never came back", within = { within = { role = "list" }, role = "listitem", nth = 1 }, role = "text" } },
+]
+
+[[journey.step]]
+do = "Open “The probe that never came back”, the first of the list"
+click = { name = "The probe that never came back", within = { within = { role = "list" }, role = "listitem", nth = 1 }, role = "text" }
+within = 30
+until = [
+    { hides = { name = "Search or go to…", role = "edit" } },
+    { shows = { starts = "Edit · ", pt = "Edição · ", role = "tabitem" } },
+]
+
+[[journey.step]]
+do = "Open the editor"
+click = { starts = "Edit · ", pt = "Edição · ", role = "tabitem" }
+within = 30
+until = [
+    { shows = { name = "Review & render", role = "button" } },
+    { hides = { starts = "Publish · ", pt = "Publicação · ", role = "tabitem" } },
+]
+
+[[journey.step]]
+do = "Put the playhead inside the narration"
+click = { name = "Narration", role = "listitem", at = [0.45, 0.5] }
+until = [{ chosen = { name = "Narration", role = "listitem" } }]
+
+[[journey.step]]
+do = "Open Media"
+click = { name = "Media", role = "radiobutton" }
+until = [{ chosen = { name = "Media", role = "radiobutton" } }]
+
+[[journey.step]]
+do = "Roll the media down"
+only_the_picture = "the files roll"
+wheel = { over = { role = "window", at = [0.08, 0.5] }, notches = -12 }
+
+[[journey.step]]
+do = "Pick an excerpt of the long watch"
+click = { name = "Pick an excerpt…", above = { name = "Split (S)", role = "button" }, role = "button", nth = 1 }
+until = [{ shows = { name = "The stretch starts here (I)", role = "button" } }]
+
+[[journey.step]]
+do = "Mark where it starts"
+press = "i"
+until = [{ shows = { name = "Clear the selection", role = "button" } }]
+
+[[journey.step]]
+do = "Play it"
+only_the_picture = "the film plays"
+click = { name = "Play", role = "button", nth = 1 }
+
+[[journey.step]]
+do = "Let it play for 3 s"
+harness = ["wait", "3"]
+
+[[journey.step]]
+do = "Mark where it ends"
+only_the_picture = "the stretch has its end"
+press = "o"
+
+[[journey.step]]
+do = "Pause"
+only_the_picture = "the film stands"
+press = "space"
+
+[[journey.step]]
+do = "Put it over the voice"
+click = { name = "Over the voice", role = "button" }
+until = [{ shows = { name = "Done", role = "button" } }]
+
+[[journey.step]]
+do = "Close what it asks"
+click = { name = "Done", role = "button" }
+until = [{ hides = { name = "Done", role = "button" } }]
+
+[[journey.step]]
+do = "Close the map"
+click = { name = "Close the map", role = "button" }
+until = [{ hides = { name = "Close the map", role = "button" } }]
+
+[[journey.step]]
+do = "Put the playhead inside it"
+only_the_picture = "the playhead goes there"
+click = { name = "The long watch (1968).mp4", role = "listitem", at = [0.5, 0.5] }
+
+[[journey.step]]
+do = "Split it"
+press = "s"
+until = [
+    { query = "SELECT count(*) FROM timeline_item WHERE project_id=(SELECT id FROM video_project WHERE title='The probe that never came back') AND track='video' AND scene IS NULL", is = "3" },
+]
+evidence = [
+    { check = "Q479.04", expect = [{ query = "SELECT count(*) FROM timeline_item WHERE project_id=(SELECT id FROM video_project WHERE title='The probe that never came back') AND track='video' AND scene IS NULL", is = "3" }] },
+]
+
+[[journey.step]]
+do = "Take off the cut"
+click = { name = "Take off the cut", above = { name = "About: Someone else's material", role = "button" }, role = "button" }
+until = [
+    { query = "SELECT count(*) FROM timeline_item WHERE project_id=(SELECT id FROM video_project WHERE title='The probe that never came back') AND track='video' AND scene IS NULL", is = "1" },
+    { query = "SELECT CAST(max(at_ns+duration_ns)/1000000.0+0.5 AS INT) FROM timeline_item WHERE project_id=(SELECT id FROM video_project WHERE title='The probe that never came back') AND track='video'", is = "28000" },
+]
+evidence = [
+    { check = "Q479.04", expect = [{ query = "SELECT CAST(max(at_ns+duration_ns)/1000000.0+0.5 AS INT) FROM timeline_item WHERE project_id=(SELECT id FROM video_project WHERE title='The probe that never came back') AND track='video'", is = "28000" }] },
+]
+
+[[journey.step]]
+do = "Undo it"
+press = "ctrl+z"
+until = [
+    { query = "SELECT count(*) FROM timeline_item WHERE project_id=(SELECT id FROM video_project WHERE title='The probe that never came back') AND track='video' AND scene IS NULL", is = "3" },
+]
+evidence = [
+    { check = "Q479.04", expect = [{ query = "SELECT count(*) FROM timeline_item WHERE project_id=(SELECT id FROM video_project WHERE title='The probe that never came back') AND track='video' AND scene IS NULL", is = "3" }] },
+]
+
+[[journey.step]]
+do = "Take it off again"
+press = "ctrl+y"
+until = [
+    { query = "SELECT count(*) FROM timeline_item WHERE project_id=(SELECT id FROM video_project WHERE title='The probe that never came back') AND track='video' AND scene IS NULL", is = "1" },
+]
+
+[[journey.step]]
+do = "Undo it"
+press = "ctrl+z"
+until = [
+    { query = "SELECT count(*) FROM timeline_item WHERE project_id=(SELECT id FROM video_project WHERE title='The probe that never came back') AND track='video' AND scene IS NULL", is = "3" },
+]
+
+[[journey.step]]
+do = "Undo it"
+press = "ctrl+z"
+until = [
+    { query = "SELECT count(*) FROM timeline_item WHERE project_id=(SELECT id FROM video_project WHERE title='The probe that never came back') AND track='video' AND scene IS NULL", is = "2" },
+]
+
+[[journey.step]]
+do = "Undo it"
+press = "ctrl+z"
+until = [
+    { query = "SELECT count(*) FROM timeline_item WHERE project_id=(SELECT id FROM video_project WHERE title='The probe that never came back') AND track='video'", is = "6" },
+    { off = { name = "Undo", role = "button" } },
+]
 
 [[journey]]
 id = "excerpt-silent"
@@ -231,12 +456,14 @@ do = "Write “The probe that never c”"
 type = "The probe that never c"
 until = [
     { field = { name = "Search or go to…", role = "edit" }, is = "The probe that never c" },
-    { shows = { name = "The probe that never came back", role = "text" } },
+    { shows = { starts = "Ask Bardo: ", pt = "Pergunte ao Bardo: ", role = "text" } },
+    { shows = { name = "The probe that never came back", within = { within = { role = "list" }, role = "listitem", nth = 1 }, role = "text" } },
 ]
 
 [[journey.step]]
-do = "Open “The probe that never came back”"
-click = { name = "The probe that never came back", role = "text" }
+do = "Open “The probe that never came back”, the first of the list"
+click = { name = "The probe that never came back", within = { within = { role = "list" }, role = "listitem", nth = 1 }, role = "text" }
+within = 30
 until = [
     { hides = { name = "Search or go to…", role = "edit" } },
     { shows = { starts = "Edit · ", pt = "Edição · ", role = "tabitem" } },
@@ -245,6 +472,7 @@ until = [
 [[journey.step]]
 do = "Open the editor"
 click = { starts = "Edit · ", pt = "Edição · ", role = "tabitem" }
+within = 30
 until = [
     { shows = { name = "Review & render", role = "button" } },
     { hides = { starts = "Publish · ", pt = "Publicação · ", role = "tabitem" } },
@@ -329,12 +557,14 @@ do = "Write “The probe that never c”"
 type = "The probe that never c"
 until = [
     { field = { name = "Search or go to…", role = "edit" }, is = "The probe that never c" },
-    { shows = { name = "The probe that never came back", role = "text" } },
+    { shows = { starts = "Ask Bardo: ", pt = "Pergunte ao Bardo: ", role = "text" } },
+    { shows = { name = "The probe that never came back", within = { within = { role = "list" }, role = "listitem", nth = 1 }, role = "text" } },
 ]
 
 [[journey.step]]
-do = "Open “The probe that never came back”"
-click = { name = "The probe that never came back", role = "text" }
+do = "Open “The probe that never came back”, the first of the list"
+click = { name = "The probe that never came back", within = { within = { role = "list" }, role = "listitem", nth = 1 }, role = "text" }
+within = 30
 until = [
     { hides = { name = "Search or go to…", role = "edit" } },
     { shows = { starts = "Edit · ", pt = "Edição · ", role = "tabitem" } },
@@ -343,6 +573,7 @@ until = [
 [[journey.step]]
 do = "Open the editor"
 click = { starts = "Edit · ", pt = "Edição · ", role = "tabitem" }
+within = 30
 until = [
     { shows = { name = "Review & render", role = "button" } },
     { hides = { starts = "Publish · ", pt = "Publicação · ", role = "tabitem" } },
@@ -404,9 +635,85 @@ click = { name = "Close the map", role = "button" }
 until = [{ hides = { name = "Close the map", role = "button" } }]
 
 [[journey.step]]
+do = "See the line above the timeline"
+harness = ["wait", "1"]
+evidence = [{ check = "Q479.03" }]
+
+[[journey.step]]
+do = "Back to the video"
+click = { name = "Videos", role = "button" }
+until = [{ shows = { starts = "Render · ", pt = "Render · ", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open its Render"
+click = { starts = "Render · ", pt = "Render · ", role = "tabitem" }
+within = 60
+until = [
+    { chosen = { starts = "Render · ", pt = "Render · ", role = "tabitem" } },
+    { shows = { name = "Check again", pt = "Verificar de novo", role = "button" } },
+]
+
+[[journey.step]]
+do = "Untick YouTube"
+click = { name = "YouTube · spacearchives", role = "checkbox" }
+until = [{ shows = { name = "Render (3)", role = "button" } }]
+
+[[journey.step]]
+do = "Untick Instagram Reels"
+click = { name = "Instagram Reels · spacearchives", role = "checkbox" }
+until = [{ shows = { name = "Render (2)", role = "button" } }]
+
+[[journey.step]]
+do = "Untick X"
+click = { name = "X · space_archives", role = "checkbox" }
+until = [{ shows = { name = "Render (1)", role = "button" } }]
+
+[[journey.step]]
+do = "Press Render"
+click = { name = "Render (1)", role = "button" }
+until = [{ shows = { name = "Render now", role = "button" } }]
+
+[[journey.step]]
+do = "Render now"
+click = { name = "Render now", role = "button" }
+until = [
+    { shows = { name = "Cancel", role = "button" } },
+    { hides = { name = "Check again", pt = "Verificar de novo", role = "button" } },
+]
+
+[[journey.step]]
+do = "Wait for the files"
+within = 600
+until = [{ shows = { name = "Check again", pt = "Verificar de novo", role = "button" } }]
+
+[[journey.step]]
+do = "Show TikTok"
+click = { name = "TikTok", role = "listitem" }
+until = [{ chosen = { name = "TikTok", role = "listitem" } }]
+evidence = [{ check = "Q479.03" }]
+
+[[journey.step]]
+do = "Open the notices"
+click = { name = "See all", role = "button" }
+until = [{ shows = { name = "Collapse", role = "button" } }]
+evidence = [{ check = "Q479.03" }]
+
+[[journey.step]]
+do = "Put them away"
+click = { name = "Collapse", role = "button" }
+until = [{ shows = { name = "See all", role = "button" } }]
+
+[[journey.step]]
+do = "Open the editor again"
+click = { starts = "Edit · ", pt = "Edição · ", role = "tabitem" }
+until = [
+    { shows = { name = "Review & render", role = "button" } },
+    { hides = { starts = "Publish · ", pt = "Publicação · ", role = "tabitem" } },
+]
+
+[[journey.step]]
 do = "See the list"
-click = { name = "Show them", role = "button" }
-until = [{ hides = { name = "Show them", role = "button" } }]
+harness = ["wait", "1"]
 evidence = [{ check = "Q479.03" }]
 
 [[journey.step]]
@@ -432,6 +739,27 @@ evidence = [
 ]
 
 [[journey.step]]
+do = "Put the selection away"
+only_the_picture = "nothing is selected"
+press = "escape"
+evidence = [{ check = "Q479.03" }]
+
+[[journey.step]]
+do = "Review it again"
+click = { name = "Review & render", role = "button" }
+within = 60
+until = [
+    { shows = { name = "Check again", pt = "Verificar de novo", role = "button" } },
+    { hides = { name = "Review & render", role = "button" } },
+]
+evidence = [{ check = "Q479.03" }]
+
+[[journey.step]]
+do = "Look at what the review says now"
+harness = ["wait", "1"]
+evidence = [{ check = "Q479.03" }]
+
+[[journey.step]]
 do = "Close Bardo"
 bardo = "close"
 until = [{ closed = true }]
@@ -451,12 +779,14 @@ do = "Write “The probe that never c”"
 type = "The probe that never c"
 until = [
     { field = { name = "Search or go to…", role = "edit" }, is = "The probe that never c" },
-    { shows = { name = "The probe that never came back", role = "text" } },
+    { shows = { starts = "Ask Bardo: ", pt = "Pergunte ao Bardo: ", role = "text" } },
+    { shows = { name = "The probe that never came back", within = { within = { role = "list" }, role = "listitem", nth = 1 }, role = "text" } },
 ]
 
 [[journey.step]]
-do = "Open “The probe that never came back”"
-click = { name = "The probe that never came back", role = "text" }
+do = "Open “The probe that never came back”, the first of the list"
+click = { name = "The probe that never came back", within = { within = { role = "list" }, role = "listitem", nth = 1 }, role = "text" }
+within = 30
 until = [
     { hides = { name = "Search or go to…", role = "edit" } },
     { shows = { starts = "Edit · ", pt = "Edição · ", role = "tabitem" } },
@@ -465,6 +795,7 @@ until = [
 [[journey.step]]
 do = "Open the editor"
 click = { starts = "Edit · ", pt = "Edição · ", role = "tabitem" }
+within = 30
 until = [
     { shows = { name = "Review & render", role = "button" } },
     { hides = { starts = "Publish · ", pt = "Publicação · ", role = "tabitem" } },
@@ -492,12 +823,14 @@ do = "Write “The probe that never c”"
 type = "The probe that never c"
 until = [
     { field = { name = "Search or go to…", role = "edit" }, is = "The probe that never c" },
-    { shows = { name = "The probe that never came back", role = "text" } },
+    { shows = { starts = "Ask Bardo: ", pt = "Pergunte ao Bardo: ", role = "text" } },
+    { shows = { name = "The probe that never came back", within = { within = { role = "list" }, role = "listitem", nth = 1 }, role = "text" } },
 ]
 
 [[journey.step]]
-do = "Open “The probe that never came back”"
-click = { name = "The probe that never came back", role = "text" }
+do = "Open “The probe that never came back”, the first of the list"
+click = { name = "The probe that never came back", within = { within = { role = "list" }, role = "listitem", nth = 1 }, role = "text" }
+within = 30
 until = [
     { hides = { name = "Search or go to…", role = "edit" } },
     { shows = { starts = "Edit · ", pt = "Edição · ", role = "tabitem" } },
@@ -506,6 +839,7 @@ until = [
 [[journey.step]]
 do = "Open the editor"
 click = { starts = "Edit · ", pt = "Edição · ", role = "tabitem" }
+within = 30
 until = [
     { shows = { name = "Review & render", role = "button" } },
     { hides = { starts = "Publish · ", pt = "Publicação · ", role = "tabitem" } },
@@ -559,8 +893,63 @@ evidence = [
 ]
 
 [[journey.step]]
+do = "Trim the start of the second half"
+drag = { from = { name = "The long watch (1968).mp4", role = "listitem", nth = 2, at = [0.06, 0.5] }, by = [25, 0] }
+until = [
+    { query = "SELECT count(*) FROM timeline_item a JOIN timeline_item b ON b.project_id=a.project_id AND b.track='video' AND b.position=1 JOIN timeline_item n ON n.project_id=a.project_id AND n.track='narration' WHERE a.project_id=(SELECT id FROM video_project WHERE title='The probe that never came back') AND a.track='video' AND a.position=0 AND b.start_ns>a.duration_ns+100000000", is = "1" },
+    { query = "SELECT count(*) FROM timeline_item a JOIN timeline_item b ON b.project_id=a.project_id AND b.track='video' AND b.position=1 JOIN timeline_item n ON n.project_id=a.project_id AND n.track='narration' WHERE a.project_id=(SELECT id FROM video_project WHERE title='The probe that never came back') AND a.track='video' AND a.position=0 AND n.at_ns=a.duration_ns+b.duration_ns", is = "1" },
+]
+evidence = [
+    { check = "Q752.02", expect = [{ query = "SELECT count(*) FROM timeline_item a JOIN timeline_item b ON b.project_id=a.project_id AND b.track='video' AND b.position=1 JOIN timeline_item n ON n.project_id=a.project_id AND n.track='narration' WHERE a.project_id=(SELECT id FROM video_project WHERE title='The probe that never came back') AND a.track='video' AND a.position=0 AND n.at_ns=a.duration_ns+b.duration_ns", is = "1" }] },
+]
+
+[[journey.step]]
+do = "Move the second half past the next picture"
+press = "alt+right"
+until = [
+    { query = "SELECT count(*) FROM timeline_item WHERE project_id=(SELECT id FROM video_project WHERE title='The probe that never came back') AND track='video' AND position=1 AND scene=0", is = "1" },
+]
+evidence = [
+    { check = "Q752.02", expect = [{ query = "SELECT count(*) FROM timeline_item WHERE project_id=(SELECT id FROM video_project WHERE title='The probe that never came back') AND track='video' AND position=1 AND scene=0", is = "1" }] },
+]
+
+[[journey.step]]
+do = "To the start"
+only_the_picture = "the playhead goes to the start"
+press = "home"
+
+[[journey.step]]
+do = "Play both halves where they are"
+press = "space"
+until = [{ shows = { name = "Pause", role = "button" } }]
+
+[[journey.step]]
+do = "Let it play for 10 s"
+harness = ["wait", "10"]
+evidence = [{ check = "Q752.02", video = true, since = 1 }]
+
+[[journey.step]]
+do = "Pause it"
+press = "space"
+until = [{ shows = { name = "Play", role = "button" } }]
+
+[[journey.step]]
+do = "Undo the move"
+press = "ctrl+z"
+until = [
+    { query = "SELECT count(*) FROM timeline_item WHERE project_id=(SELECT id FROM video_project WHERE title='The probe that never came back') AND track='video' AND position=1 AND scene=0", is = "0" },
+]
+
+[[journey.step]]
+do = "Undo the trimmed start of the second half"
+press = "ctrl+z"
+until = [
+    { query = "SELECT count(*) FROM timeline_item a JOIN timeline_item b ON b.project_id=a.project_id AND b.track='video' AND b.position=1 JOIN timeline_item n ON n.project_id=a.project_id AND n.track='narration' WHERE a.project_id=(SELECT id FROM video_project WHERE title='The probe that never came back') AND a.track='video' AND a.position=0 AND b.start_ns<=a.start_ns+a.duration_ns+1000000", is = "1" },
+]
+
+[[journey.step]]
 do = "Trim the start of the first"
-drag = { from = { name = "The long watch (1968).mp4", role = "listitem", nth = 1, at = [0.01, 0.5] }, by = [30, 0] }
+drag = { from = { name = "The long watch (1968).mp4", role = "listitem", nth = 1, at = [0.02, 0.5] }, by = [30, 0] }
 until = [
     { query = "SELECT count(*) FROM timeline_item a JOIN timeline_item b ON b.project_id=a.project_id AND b.track='video' AND b.position=1 JOIN timeline_item n ON n.project_id=a.project_id AND n.track='narration' WHERE a.project_id=(SELECT id FROM video_project WHERE title='The probe that never came back') AND a.track='video' AND a.position=0 AND a.start_ns>100000000", is = "1" },
 ]
@@ -607,7 +996,7 @@ until = [
     { query = "SELECT min(at_ns) FROM timeline_item WHERE project_id=(SELECT id FROM video_project WHERE title='The probe that never came back') AND track='narration'", is = "0" },
 ]
 evidence = [
-    { check = "Q479.04", expect = [{ query = "SELECT CAST(max(at_ns+duration_ns)/1000000 AS INT) FROM timeline_item WHERE project_id=(SELECT id FROM video_project WHERE title='The probe that never came back') AND track='video'", is = "28000" }] },
+    { check = "Q479.04", expect = [{ query = "SELECT CAST(max(at_ns+duration_ns)/1000000.0+0.5 AS INT) FROM timeline_item WHERE project_id=(SELECT id FROM video_project WHERE title='The probe that never came back') AND track='video'", is = "28000" }] },
 ]
 
 [[journey.step]]

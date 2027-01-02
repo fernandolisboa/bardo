@@ -18,12 +18,14 @@ do = "Write “Forty minutes with the”"
 type = "Forty minutes with the"
 until = [
     { field = { name = "Search or go to…", role = "edit" }, is = "Forty minutes with the" },
-    { shows = { name = "Forty minutes with the antennas", role = "text" } },
+    { shows = { starts = "Ask Bardo: ", pt = "Pergunte ao Bardo: ", role = "text" } },
+    { shows = { name = "Forty minutes with the antennas", within = { within = { role = "list" }, role = "listitem", nth = 1 }, role = "text" } },
 ]
 
 [[journey.step]]
-do = "Open “Forty minutes with the antennas”"
-click = { name = "Forty minutes with the antennas", role = "text" }
+do = "Open “Forty minutes with the antennas”, the first of the list"
+click = { name = "Forty minutes with the antennas", within = { within = { role = "list" }, role = "listitem", nth = 1 }, role = "text" }
+within = 30
 until = [
     { hides = { name = "Search or go to…", role = "edit" } },
     { shows = { starts = "Edit · ", pt = "Edição · ", role = "tabitem" } },
@@ -32,21 +34,30 @@ until = [
 [[journey.step]]
 do = "Open the editor"
 click = { starts = "Edit · ", pt = "Edição · ", role = "tabitem" }
+within = 60
 until = [
     { shows = { name = "Review & render", role = "button" } },
     { hides = { starts = "Publish · ", pt = "Publicação · ", role = "tabitem" } },
 ]
 
 [[journey.step]]
+do = "Wait for its light copies"
+within = 300
+until = [{ hides = { starts = "Light copies ", pt = "Cópias leves ", role = "button" } }]
+
+[[journey.step]]
+do = "Let it play for 2 s"
+harness = ["wait", "2"]
+
+[[journey.step]]
 do = "Pick scene 2"
-click = { name = "Scene 2", role = "radiobutton" }
+click = { name = "Scene 2", above = { name = "Split (S)", role = "button" }, role = "radiobutton" }
 within = 40
 until = [{ chosen = { name = "Scene 2", role = "radiobutton" } }]
 
 [[journey.step]]
-do = "Vary every still"
-click = { name = "Vary every still", above = { name = "Show them", role = "button" }, role = "button" }
-within = 30
+do = "Wait for the reading of its stills, which begins by itself"
+within = 90
 until = [
     { shows = { starts = "Depth of stills: ", pt = "Profundidade das imagens: ", role = "button" } },
     { query = "SELECT state FROM job WHERE kind='still_depth' AND video_title='Forty minutes with the antennas' ORDER BY rowid DESC LIMIT 1", is = "running" },
@@ -55,6 +66,7 @@ until = [
 [[journey.step]]
 do = "Open Jobs"
 click = { starts = "Depth of stills: ", pt = "Profundidade das imagens: ", role = "button" }
+within = 40
 until = [{ shows = { name = "Cancel", role = "button" } }]
 evidence = [
     { check = "Q480.03", expect = [{ query = "SELECT state FROM job WHERE kind='still_depth' AND video_title='Forty minutes with the antennas' ORDER BY rowid DESC LIMIT 1", is = "running" }] },
@@ -73,7 +85,7 @@ evidence = [
 [[journey.step]]
 do = "Put Jobs away"
 click = { name = "No jobs in progress", role = "button" }
-until = [{ hides = { name = "Retry", role = "button" } }]
+until = [{ hides = { name = "Tour this panel", role = "button" } }]
 
 [[journey.step]]
 do = "Roll to the last scenes"
@@ -82,18 +94,23 @@ wheel = { over = { name = "Scene 5", role = "radiobutton" }, notches = -400 }
 
 [[journey.step]]
 do = "Pick scene 180"
-click = { name = "Scene 180", role = "radiobutton" }
+click = { name = "Scene 180", above = { name = "Split (S)", role = "button" }, role = "radiobutton" }
 until = [{ chosen = { name = "Scene 180", role = "radiobutton" } }]
 
 [[journey.step]]
 do = "Roll to what its depth says"
 only_the_picture = "what the switch says shows"
-wheel = { over = { name = "With depth", above = { name = "Show them", role = "button" }, role = "button" }, notches = -2 }
+wheel = { over = { name = "With depth", above = { name = "Show them", pt = "Ver quais", role = "button" }, role = "button" }, notches = -2 }
 evidence = [{ check = "Q480.03", expect = [{ shows = { name = "Try again", role = "button" } }] }]
 
 [[journey.step]]
+do = "Let it play for 3 s"
+harness = ["wait", "3"]
+
+[[journey.step]]
 do = "Try again"
-click = { name = "Try again", above = { name = "Show them", role = "button" }, role = "button" }
+click = { name = "Try again", above = { name = "Show them", pt = "Ver quais", role = "button" }, role = "button" }
+within = 40
 until = [
     { shows = { starts = "Depth of stills: ", pt = "Profundidade das imagens: ", role = "button" } },
     { query = "SELECT state FROM job WHERE kind='still_depth' AND video_title='Forty minutes with the antennas' ORDER BY rowid DESC LIMIT 1", is = "running" },
@@ -111,6 +128,10 @@ until = [{ closed = true }]
 do = "Open Bardo"
 bardo = "open"
 until = [{ shows = { name = "Overview", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Let its first screen load"
+harness = ["wait", "5"]
 
 [[journey.step]]
 do = "Open Jobs"

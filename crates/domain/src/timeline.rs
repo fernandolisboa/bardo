@@ -117,7 +117,17 @@ impl VideoSource {
     pub fn last_frame(&self) -> Option<Duration> {
         const LAST: Duration = Duration::from_millis(45);
         match self {
-            VideoSource::Clip { length, .. } => Some(length.saturating_sub(LAST)),
+            VideoSource::Clip {
+                length,
+                stretched_from,
+                ..
+            } => {
+                // Slowed, its frames last longer.
+                let slowed = stretched_from
+                    .filter(|from| !from.is_zero() && from < length)
+                    .map_or(1., |from| length.as_secs_f64() / from.as_secs_f64());
+                Some(length.saturating_sub(LAST.mul_f64(slowed)))
+            }
             VideoSource::Still(_) | VideoSource::Missing => None,
         }
     }
@@ -1973,6 +1983,21 @@ pub(crate) mod tests {
     }
 
     #[test]
+    fn the_last_frame_of_a_slowed_clip_is_as_far_from_its_end_as_it_lasts() {
+        let clip = |stretched_from| VideoSource::Clip {
+            file: "clip.mp4".into(),
+            length: ms(7_500),
+            stretched_from,
+            from: Duration::ZERO,
+        };
+        assert_eq!(clip(None).last_frame(), Some(ms(7_455)));
+        // Half again as slow: 45 ms of the film are 67.5 ms of the clip.
+        let slowed = clip(Some(ms(5_000))).last_frame().unwrap();
+        assert_eq!(slowed.as_micros(), 7_432_500);
+        assert_eq!(VideoSource::Missing.last_frame(), None);
+    }
+
+    #[test]
     fn a_stretch_stops_at_the_limit_the_clip_was_made_under() {
         // The scene grew after its clip was made (a version in another
         // language, say): the clip plays as slow as a stretch goes and
@@ -2030,7 +2055,8 @@ pub(crate) mod tests {
         tail.start = ms(5_500);
         assert_eq!(tail.source_start(), ms(5_500));
         tail.start = ms(9_000);
-        assert_eq!(tail.source_start(), ms(6_955));
+        // 45 ms of the file, slowed from five seconds to seven.
+        assert_eq!(tail.source_start(), ms(6_937));
     }
 
     #[test]

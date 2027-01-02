@@ -27,7 +27,7 @@ evidence = [{ check = "S12.682", look = true }]
 
 | Key of the file | What it does |
 | --- | --- |
-| `every_look` | `false` for journeys whose result no look changes (a paid call, a render): they run once, in a look that moves on with the file and the pass, so they have to work in all three interface styles (`play.sh --pass 1` and `--pass 2` play the other two). Otherwise each runs in a light, a dark, a terminal and a high contrast theme, the interface styles turned over them. |
+| `every_look` | `false` for journeys whose result no look changes (a paid call, a render): they run once, in a look that the file's name and the pass choose, so they have to work in all three interface styles (`play.sh --pass 1` and `--pass 2` play the other two). Otherwise each runs in a light, a dark, a terminal and a high contrast theme, the interface styles turned over them. |
 | `first_look` | Beside `every_look = false`: `true` plays the file in the first look (Paper, Bancada) in every pass, for steps that go by where words are (`away`), or by a list that another style does not have (the scenes' rows are not there in Caderno). |
 | `upkeep` | Recordings of what Bardo asks in its own time once a post is up or an account connected (`youtube-numbers`, `youtube-account-read`): they answer after those of `cassettes`, and a run does not fail when nobody asked. |
 | `window` | `width`, `height` (inner pixels at 100%, 1000 × 700 unless told; times the scale it must fit in 1920 × 1080), `scale` (Windows' display scale, up to 175) and `keyboard` (a layout's id: `00010416` is ABNT2). |
@@ -58,10 +58,10 @@ At most one action, then what it brings about:
 | `places` | Keys by where they are on the keyboard (scan codes: `["27", "shift+28", "altgr+03"]`), for a layout. |
 | `drag = { from, to }` or `{ from, by = [x, y] }` | `holding = "alt"` (or `ctrl`, `shift`) keeps a key down all along; `rest = 1.5` keeps the pointer where it got to for so many seconds before it lets go, for a `video` of what a drag shows. |
 | `wheel = { over, notches }` | Down when negative. A target out of sight is rolled into view by itself. |
-| `choose_file` | Answers Windows' own file window with a path, or with several, one a line; `""` cancels it. |
+| `choose_file` | Answers Windows' own file window with a path, or with several, one a line or each in quotes; `""` cancels it. |
 | `resize = [w, h]` | |
 | `bardo` | `open`, `close` (its close button), `kill` (a power cut) or `again` (the Bardo that started itself again after a step that waited for `{ closed = true }`, as a restore does). With `until`, `close` waits for Bardo's question; the step that answers it waits for `{ closed = true }`. |
-| `harness` | A `bardo-e2e` command, with Bardo closed: `put` and its states, for one, or `set-aside`, after which Bardo opens as one never opened, with `{work}` and `{exports}` as they were. `machine …` is what happens to the computer around Bardo (a key deleted by hand, a folder moved, a full drive, what a package holds, or the rows that a query finds in Bardo's data, written to a file), so Bardo may be open. So may it be for `file`, `disk`, `measure` and `wait` (below), and for `set`, which changes a row of its data: the screen shows it when it reads that row again. |
+| `harness` | A `bardo-e2e` command, with Bardo closed: `put` and its states, for one, or `set-aside`, after which Bardo opens as one never opened, with `{work}` and `{exports}` as they were. `machine …` is what happens to the computer around Bardo (a key deleted by hand, a folder moved, a full drive, what a package holds, or the rows that a query finds in Bardo's data, written to a file), so Bardo may be open. So may it be for `set`, which changes a row of its data: the screen shows it when it reads that row again. `file`, `disk`, `measure`, `sent`, `write`, `wait` and `windows-mode` (below) also run beside an open Bardo. |
 | `beside` | One that opens no Bardo, run while the window is open: `["clock", "+3d2h"]` (or a time of the computer's zone) moves Bardo's clock and its agent's ahead, `["consent", "allow"]` or `"deny"` (or `"error:<code>"`) answers the page of a sign-in just begun, which a QA build opens in no browser (the page Bardo then shows there is kept as `{logs}/sign-in-page.html`), `["list-tokens"]` writes in `{logs}/tokens.txt` which accounts have tokens in the vault, by a short fingerprint of each, and when the access was renewed and ends, `["list-requests", "{any}.tiktokapis.com"]` writes in `{logs}/requests.txt` what those hosts were asked and the status each answered (with `"whole"` after the host, what each request said too), `["timezone", "America/New_York"]`, `["hold-port", "47147"]` and `["free-port", "47147"]`, `["delete-files", "{projects}/**/render-*.mp4"]`, `["rename-files", …, ".away"]`, `["long-copy", "{projects}/**/render-tiktok.mp4", "40"]` (beside it, the same file so many times over, as `render-tiktok.mp4.long.mp4`), `["copy-file", "{projects}/**/capture-*.mov", "{work}/mine.mov"]` (one file, by a path `choose_file` can take), `["grow-files", …, "70"]` (megabytes more, for an upload in many pieces), `["hold-files", …]` (a player has them open for two minutes). `["slow-start", …]` puts a video's index at its end, and `["slow-speech", …]` makes a narration last twice as long. |
 
 **`until` names the result.** The step ends when all of it holds at once, within `within` seconds (10); with evidence, it must still hold when the picture is taken. What is saved (`query`, `asked`, `file`) holds before the screen shows it: the picture waits two seconds more, and what comes later still (a preview, a clip) needs a `shows` or a step of its own. When all of it already held before the action it proves nothing, and the runner stops there: name something the step changes. (What held in part is noted in `steps.json`; `bardo`, `harness` and `beside` steps are not asked, and may go without `until`.) Only when no machine can tell, `only_the_picture = "why"` takes a changed picture instead; a caret that blinks is no change, an animation is, and so is the highlight under the pointer, which any key puts away. When the action has to do nothing (a click outside a dialog, a shortcut that is off), `nothing_happens = "why"` stops the runner if anything in the tree changed within a second (an age like "27 min ago" may go on).
@@ -80,7 +80,7 @@ At most one action, then what it brings about:
 | `opened` | Windows opened that for Bardo: part of the title, or of the address, of a browser's or Explorer's window. The runner moves it beside Bardo, so its evidence takes `screen = true`; the journey's end closes it |
 | `window` | Windows has the window so: `"maximized"`, `"minimized"`, `"half"` of the screen, `"moved"` since the step began, or its inner size at 100% (`"640x600"`); `"file"` is Windows' own file window open over it, which `choose_file` then answers |
 
-Paths take `{exports}`, `{projects}`, `{documents}`, `{data}`, `{logs}` (of Bardo and its agent), `{local}` (what stays on this computer: the browsers known, the showcase's source videos, its logs and backups), `{work}` (an empty folder for the run), `{program}` (where Bardo is installed), `{repository}` and `{cassettes}` (the run's recordings and requests), `*` in the last piece and `**/` before it.
+Paths take `{exports}`, `{projects}`, `{documents}`, `{data}`, `{logs}` (of Bardo and its agent), `{local}` (what stays on this computer: the browsers known, the showcase's source videos, its logs and backups), `{work}` (an empty folder for the run), `{program}` (where Bardo is installed), `{models}` (the vision models beside Bardo; take one away with `file aside` to `{models}-aside`, which the next stage puts back if the journey stops), `{repository}` and `{cassettes}` (the run's recordings and requests), `*` for part of a name, and `**` in place of a folder for every one under it.
 
 `only_in` and `not_in` keep a step to looks: `light`, `dark`, `terminal`, `contrast`, `bancada`, `palco`, `caderno`, `en-US`, `pt-BR`, `narrow`.
 
@@ -167,6 +167,28 @@ Reviewers get `qa-evidence`: nothing in it, names included, says what the harnes
 - The notices of a video open with *See all*, or *Details* when there is one alone.
 - A `hides` proves something only for what was there: show it first, in the same journey.
 
+## Where a journey of the editor starts, and what happens beside Bardo
+
+`prepare` may run `["stage", <name>]` on the showcase, then `["proxies"]` and `["wait-jobs"]`. The editor's are `clips`, `pacing`, `hours` (forty minutes in 180 scenes), `depth`, `excerpts`, `map`, `films` (files to import), `ad`, `speaker`, `ahead` and `opening`; what each leaves is said above its function in `crates/e2e/src/seed/stage.rs`. Data of an older Bardo is in `e2e/qa/profiles`.
+
+These `harness` commands work with Bardo open:
+
+| Command | What it does |
+|---|---|
+| `file aside <files> <folder>`, `file back <folder>` | puts files out of reach, and back where they were |
+| `file remove`, `copy`, `move`, `spoil`, `grow` | deletes files, copies one over another or to a new name, moves a folder, makes files unreadable, makes them larger |
+| `disk fill <file> <MB>`, `disk free <file>` | leaves that much room on the file's drive, and gives it back; with `0` it keeps taking what is freed |
+| `measure <files> <folder> [<from>-<to>]` | writes frames, a picture and figures of the sound of each file, for `files` of the evidence |
+| `remove-keys` | takes the keys of `save-keys` away again, with Bardo closed |
+| `sent <cassette> <file>` | writes what was sent to that recording so far, for `files` of the evidence: words that go out and no screen shows |
+| `write <sql>` | changes a row; it fails where none changes |
+| `wait <seconds>` | lets a player play |
+| `windows-mode <light \| dark>` | Windows' own mode, for a theme that follows it; Windows only |
+
+- On a full disk Bardo cannot record how a job ended: wait for *No jobs in progress* and read the picture, not a `query`.
+- After an edit Render ticks every network again; after a render only those with no current file.
+- The ring of the keyboard is not in the tree: a `press = "tab"` says `only_the_picture`, and its picture proves it.
+
 ## How much fits
 
 A run of a file is one look, and a job takes about 12 minutes of them. A step takes about half a second here and about one and a half on Windows; opening Bardo takes five, and setting a run up some ten (half a minute for the first of a job, which draws the showcase's pictures for the others). Journeys of 10 to 50 steps are easy to follow when one stops: one subject, from where it starts to where a user would be done. Split a file where the seed, the recordings or the looks differ, not by number of checks. One journey can answer for many checks: the same picture may name several in its `evidence`.
@@ -176,7 +198,7 @@ A run of a file is one look, and a job takes about 12 minutes of them. A step ta
 The first push of a pull request plays every journey it changes. A later one plays the runner's own proof and, of the changed journeys, only the runs that no earlier round had green, or whose steps, look, recordings, states, files or Bardo are not the same as they were (`crates/e2e/src/journeys/rounds.rs` has the list). The summary says how many runs count from earlier rounds, and from which. What the runner is made of (`crates/e2e/qa-runner`) is not in that list: waiting longer does not unsay that Bardo did it. A change that makes the runner *stricter* about what holds raises `RULES` there, and everything plays again. A push to `qa/pass-N`, or the workflow started by hand, plays everything.
 
 - Put everything known to be wrong right in one push. Two or three fixes cost minutes, not another whole round.
-- A new or a removed file moves the looks of the `every_look = false` files after it, which then play again.
+- A file's looks come from its name and the pass, whatever the files beside it. A renamed file gets others, and plays again.
 - A change to Bardo itself plays everything again. So keep a fix of a journey out of the sources of the app.
 
 ## Played twice

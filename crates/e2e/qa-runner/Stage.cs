@@ -31,16 +31,18 @@ sealed class Stage(string program, string repository, string cassettes, string w
 
     public string Bardo { get; } = Path.Combine(program, "bardo.exe");
     readonly string harness = Path.Combine(program, "bardo-e2e.exe");
+    string Models => Path.Combine(Path.GetDirectoryName(Bardo)!, "models");
     public string Tool(string name) => Directory.EnumerateFiles(Path.Combine(program, "ffmpeg"), name, SearchOption.AllDirectories).First();
 
     /// `{exports}/x`, `{data}`, `{local}`, `{projects}`, `{documents}`, `{work}` (the
-    /// journeys' own files), `{program}` (where Bardo is installed), `{repository}` and `{cassettes}`
+    /// journeys' own files), `{program}` (where Bardo is installed), `{models}` (the
+    /// vision models beside it), `{repository}` and `{cassettes}`
     /// (the run's recordings and requests) in a path.
     public string Fill(string text) => text
         .Replace("{exports}", Exports).Replace("{data}", Roaming).Replace("{local}", Local).Replace("{projects}", Projects)
         .Replace("{logs}", Path.Combine(Local, "logs"))
         .Replace("{documents}", Folder(Environment.SpecialFolder.MyDocuments)).Replace("{work}", work)
-        .Replace("{program}", program).Replace("{repository}", repository).Replace("{cassettes}", cassettes);
+        .Replace("{program}", program).Replace("{models}", Models).Replace("{repository}", repository).Replace("{cassettes}", cassettes);
 
     /// The files a path stands for: `*` in a piece of it, `**` in place of one
     /// for every folder under it.
@@ -62,6 +64,12 @@ sealed class Stage(string program, string repository, string cassettes, string w
         {
             one.Kill(true);
             one.WaitForExit(15_000);
+        }
+        // Models a journey that stopped left aside go back.
+        if (Directory.Exists(Models + "-aside"))
+        {
+            Harness(["file", "back", Models + "-aside"]);
+            Remove(Models + "-aside");
         }
         Command("schtasks.exe", 60, "/Delete", "/F", "/TN", $"Bardo publishing agent ({Environment.UserName})");
         foreach (var folder in ProjectFolders.Concat(ProjectFolders.Select(folder => folder + " set aside")).Concat(PlanPrograms).Concat([Roaming, Local, Exports, cassettes, work])) Remove(folder);
@@ -130,7 +138,10 @@ sealed class Stage(string program, string repository, string cassettes, string w
 
     public string Harness(IReadOnlyList<string> arguments)
     {
+        var clock = Stopwatch.StartNew();
         var (code, said, error) = Command(harness, 600, arguments.Select(Fill).ToArray());
+        // What a round waits for, to be read in its log.
+        if (clock.ElapsedMilliseconds >= 1000) Console.WriteLine($"    {arguments[0]} took {clock.Elapsed.TotalSeconds:0.0} s");
         if (code != 0) throw new Stop($"bardo-e2e {string.Join(' ', arguments)} failed: {error.Trim()}");
         return said;
     }

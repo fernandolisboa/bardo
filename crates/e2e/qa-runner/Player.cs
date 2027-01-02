@@ -303,13 +303,12 @@ sealed class Player(Run run, Stage stage, string evidenceTo, string harnessTo)
         }
         var inside = new Rectangle(Point.Empty, Win.Client(window).Size);
         var (top, bottom) = ((int)(230 * scale), inside.Height - (int)(120 * scale));
-        var middle = inside.Height / 2;
-        if (target.Above is { } edge)
-        {
-            bottom = One(edge).Y - (int)(12 * scale);
-            middle = bottom - (int)(60 * scale);
-        }
+        // A panel that rolls under another control: as far as that one.
+        int? edge = target.Above is { } above ? One(above).Y - (int)(12 * scale) : null;
+        // No stage's bars stand over it, only the panel's own head.
+        if (edge is { } foot) (top, bottom) = ((int)(120 * scale), foot);
         bool Clear() => spot.Y >= top && spot.Y < bottom;
+        bool Covered() => edge is { } end && spot.Y >= end + (int)(12 * scale);
         // The title bar never rolls, and a menu closes when it is left. What
         // rolled out of sight under the bar stands across its edges.
         // No check box belongs to it, and one scrolled there may fit whole.
@@ -327,8 +326,9 @@ sealed class Player(Run run, Stage stage, string evidenceTo, string harnessTo)
         // Never for a small one in sight: it may be in a list that closes when
         // left.
         var column = Math.Clamp(spot.X, 4, inside.Width - 4);
-        foreach (var at in under ? [new(column, pane!.Box.Top + pane.Box.Height / 2)]
-            : target.Above is not null ? [new(column, middle)]
+        // A Bardo busy with something else may take the wheel late: once more then.
+        foreach (var at in edge is not null ? Enumerable.Repeat(new Point(column, bottom - (int)(60 * scale)), 3).ToArray()
+            : under ? new Point[] { new(column, pane!.Box.Top + pane.Box.Height / 2) }
             : new Point[] { new(column, inside.Height / 2), new(column, inside.Height * 4 / 5), new(inside.Width - (int)(10 * scale), inside.Height / 2) })
         {
             var over = OnScreen(at);
@@ -373,11 +373,11 @@ sealed class Player(Run run, Stage stage, string evidenceTo, string harnessTo)
                 }
                 break;
             }
-            if (Clear() || (inside.Contains(spot) && node.Height < 100 * scale)) break;
+            if (Clear() || (inside.Contains(spot) && !Covered() && node.Height < 100 * scale)) break;
         }
         Still(atMost: 1000);
         spot = Spot(One(target), target);
-        if (spot == first) pinned[$"{target}"] = spot;
+        if (!under && Covered()) throw new Stop($"{target} is at {spot.X}, {spot.Y}, under {target.Above}, and the wheel does not bring it");
         return Inside();
 
         // By the clock: while a video plays, one look at the tree takes most of a
@@ -702,9 +702,10 @@ sealed class Player(Run run, Stage stage, string evidenceTo, string harnessTo)
         else if (step.Resize is [var width, var height]) Resize(width, height);
         else if (step.Harness is { } command)
         {
-            // What is done to the computer around it never opens Bardo's data.
-            // `set` changes a row beside it, as another program would.
-            if (process is not null && command[0] is not ("machine" or "set" or "file" or "disk" or "measure" or "wait")) throw new Stop("bardo-e2e needs Bardo closed");
+            // What is done to the files, the computer or a row beside it, as
+            // another program would, never opens Bardo's data.
+            if (process is not null && command[0] is not ("machine" or "set" or "file" or "disk" or "measure" or "wait" or "write" or "sent" or "windows-mode"))
+                throw new Stop($"bardo-e2e {command[0]} needs Bardo closed");
             stage.Harness(command);
         }
         else if (step.Beside is { } beside) stage.Harness(beside);

@@ -544,6 +544,26 @@ as versões anteriores estão só no `CHANGELOG.md`.
 - **O editor diz quando um clipe é mídia encontrada** (#535): o cartão
   mostrava um prompt que não é usado, e os detalhes diziam que a cena não
   tinha imagem.
+- **A prévia de um clipe mais longo que o filme dele começa onde deve**
+  (#536): um clipe esticado além do fim do filme podia também começar depois
+  desse fim, e não mostrava nada.
+- **O anel do teclado nunca se perde no editor** (#536): quando o botão
+  apertado some, como ao remover um clipe, o teclado volta para as trilhas.
+- **Vídeos longos abrem e trocam de etapa em um instante** (#536): as
+  legendas de um vídeo de 40 minutos eram comparadas, uma a uma, com a
+  narração inteira: Cenas, Edição e Render levavam até dez vezes mais.
+- **As sugestões de corte perguntam do orçamento em palavras que dá para
+  ler** (#536): nos temas claros a pergunta saía clara sobre o painel escuro
+  do editor, e a linha do mês passava da borda.
+- **A checagem de ritmo acende o trecho escolhido** (#536): a linha dele na
+  lista ficava como estava.
+- **Um arquivo recusado na importação diz por quê onde você olha** (#536): o
+  motivo ficava abaixo do que aparece do painel de mídia.
+- **O mesmo modelo por dois caminhos se distingue na ponte** (#536): quando
+  um modelo de vídeo é oferecido pelo fabricante e pelo plano da Higgsfield,
+  cada um diz de quem é.
+- **A ajuda funciona sobre o editor** (#536): com o Guia aberto ali, o menu
+  dele e o cartão de atalhos abrem, e o Ctrl+F1 também.
 
 ### Anúncios
 
@@ -882,6 +902,10 @@ as versões anteriores estão só no `CHANGELOG.md`.
 - **Uma recusa por falta de permissão diz isso** (#538): quando a chave
   ou o plano vale mas não pode fazer o que foi pedido, a tarefa diz isso
   também do plano, e onde conferir em Configurações.
+- **Tarefas fecha pelo próprio painel** (#536): em uma janela estreita o
+  painel cobre o botão que o abriu, por isso agora tem um **×**.
+- **Um modelo posto de volta é encontrado por Tentar de novo** (#536): a
+  profundidade das imagens falhava outra vez até o Bardo ser reaberto.
 
 ### Configurações
 
@@ -1498,6 +1522,8 @@ as versões anteriores estão só no `CHANGELOG.md`.
   botão. A lista de **Cortes** andava do mesmo jeito quando a primeira
   imagem chegava ou um arquivo não era encontrado, e não anda mais: o
   estado de cada vídeo tem ali uma linha própria.
+- **O que abre pela barra de título fecha um tour** (#536): os menus da
+  barra de título abriam embaixo do cartão do tour.
 
 ### Cenas compostas
 
@@ -1527,6 +1553,11 @@ as versões anteriores estão só no `CHANGELOG.md`.
 - **O progresso de várias cenas compostas não volta mais a cada cena**
   (#1048): Tarefas mostrava 100% no fim de cada cena e depois menos. Agora conta desde o
   começo todas as cenas que faltam compor.
+- **Uma cena de produto pode voltar a ser composta** (#536): **Composta**
+  não abria nada em uma cena com produto.
+- **Trocar o modelo de uma cena composta não guarda linhas vazias** (#536):
+  ir para um com menos linhas dizia que havia linhas demais, mesmo com as
+  que sobravam vazias.
 
 ### Cenas livres
 
@@ -2194,6 +2225,14 @@ as versões anteriores estão só no `CHANGELOG.md`.
   segundo clique o tirava de lá, e o que se digitava se perdia.
 - **Um Reel agendado diz o horário enquanto o Instagram o processa** (#537):
   ele dizia que o Bardo publicaria assim que ficasse pronto. No X também.
+- **A pergunta antes de um render ou de uma exportação recebe o teclado**
+  (#536): Enter responde, e **Voltar** devolve o teclado ao botão que
+  perguntou. Antes, o Tab dava a volta na janela inteira para chegar lá.
+- **O som para ao sair de Render ou de Publicação** (#536): ir de uma para a
+  outra deixava o vídeo tocando.
+- **Disco cheio agora é dito** (#536): um render, um backup ou um arquivo
+  para um gerenciador de anúncios que fica sem espaço diz que o disco está
+  cheio, e não mais que algo deu errado dentro do Bardo.
 
 ## 0.9.0
 

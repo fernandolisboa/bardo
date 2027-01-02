@@ -135,13 +135,13 @@ fn a_step_that_would_prove_nothing_is_refused() {
         ),
         (
             "check = \"S12.2\"",
-            "check = \"S12.2\", expect = [{ no_file = \"{projects}/The probe*/guide-*\" }]",
-            "`*` goes in the last piece",
+            "check = \"S12.2\", expect = [{ no_file = \"{projects}/The probe**/guide-*\" }]",
+            "`**` stands for whole folders",
         ),
         (
             "check = \"S12.2\"",
-            "check = \"S12.2\", files = [\"{exports}/The probe (*)/ad.txt\"]",
-            "`*` goes in the last piece",
+            "check = \"S12.2\", files = [\"{exports}/The probe/**\"]",
+            "`**` stands for whole folders",
         ),
         ("seed = ", "minutes = 41\nseed = ", "at most 40"),
         (
@@ -253,6 +253,26 @@ fn a_file_of_the_first_look_keeps_it_in_every_pass() {
         assert_eq!(runs.len(), 2);
         assert!(runs.iter().all(|run| run.look.name == "paper-bancada"));
     }
+}
+
+#[test]
+fn the_files_beside_it_do_not_move_a_files_looks() {
+    let names = Names::read(root()).unwrap();
+    let named = |name: &str| {
+        let mut one = file(PALETTE);
+        one.name = name.into();
+        one.every_look = false;
+        one
+    };
+    let looks = |files: &[File]| -> Vec<String> {
+        let plan = plan(files, 0, &names).unwrap();
+        let runs = plan.shards.iter().flat_map(|shard| &shard.runs);
+        let of_it = runs.filter(|run| run.name.starts_with("lamp-"));
+        of_it.map(|run| run.name.clone()).collect()
+    };
+    let alone = looks(&[named("lamp")]);
+    assert_eq!(alone.len(), 5);
+    assert_eq!(looks(&[named("a"), named("b"), named("lamp")]), alone);
 }
 
 #[test]

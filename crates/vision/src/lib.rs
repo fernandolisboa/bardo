@@ -20,7 +20,7 @@ mod mask;
 mod runtime;
 mod state;
 
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 use std::io::Read as _;
 use std::path::{Path, PathBuf};
 use std::sync::Mutex;
@@ -141,7 +141,7 @@ pub struct OnnxVision {
     dir: PathBuf,
     wanted: Wanted,
     manifest: Manifest,
-    checked: Mutex<HashMap<String, Result<(), VisionError>>>,
+    checked: Mutex<HashSet<String>>,
 }
 
 impl OnnxVision {
@@ -180,23 +180,23 @@ impl OnnxVision {
         let entry = self.entry(file)?;
         let path = self.dir.join(file);
         let mut checked = self.checked.lock().unwrap_or_else(|p| p.into_inner());
-        let result = checked
-            .entry(file.to_owned())
-            .or_insert_with(|| {
-                let missing = || VisionError::Missing(file.to_owned());
-                let size = std::fs::metadata(&path).map_err(|_| missing())?.len();
-                if entry.sha256.is_empty() || size != entry.size {
-                    return Err(missing());
-                }
-                let digest = sha256_file(&path).map_err(|_| missing())?;
-                if digest != entry.sha256 {
-                    tracing::warn!(file, "vision model does not match its pin");
-                    return Err(missing());
-                }
-                Ok(())
-            })
-            .clone();
-        result.map(|()| path)
+        if checked.contains(file) {
+            return Ok(path);
+        }
+        // Only a model that is there is remembered: one put back while
+        // Bardo is open is read when it is asked for again.
+        let missing = || VisionError::Missing(file.to_owned());
+        let size = std::fs::metadata(&path).map_err(|_| missing())?.len();
+        if entry.sha256.is_empty() || size != entry.size {
+            return Err(missing());
+        }
+        let digest = sha256_file(&path).map_err(|_| missing())?;
+        if digest != entry.sha256 {
+            tracing::warn!(file, "vision model does not match its pin");
+            return Err(missing());
+        }
+        checked.insert(file.to_owned());
+        Ok(path)
     }
 
     fn load(&self, file: &str, threads: usize) -> Result<runtime::Model, VisionError> {

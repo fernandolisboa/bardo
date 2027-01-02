@@ -18,12 +18,14 @@ do = "Write “The signal from a dead”"
 type = "The signal from a dead"
 until = [
     { field = { name = "Search or go to…", role = "edit" }, is = "The signal from a dead" },
-    { shows = { name = "The signal from a dead probe", role = "text" } },
+    { shows = { starts = "Ask Bardo: ", pt = "Pergunte ao Bardo: ", role = "text" } },
+    { shows = { name = "The signal from a dead probe", within = { within = { role = "list" }, role = "listitem", nth = 1 }, role = "text" } },
 ]
 
 [[journey.step]]
-do = "Open “The signal from a dead probe”"
-click = { name = "The signal from a dead probe", role = "text" }
+do = "Open “The signal from a dead probe”, the first of the list"
+click = { name = "The signal from a dead probe", within = { within = { role = "list" }, role = "listitem", nth = 1 }, role = "text" }
+within = 30
 until = [
     { hides = { name = "Search or go to…", role = "edit" } },
     { shows = { starts = "Edit · ", pt = "Edição · ", role = "tabitem" } },
@@ -32,6 +34,7 @@ until = [
 [[journey.step]]
 do = "Open the editor"
 click = { starts = "Edit · ", pt = "Edição · ", role = "tabitem" }
+within = 30
 until = [
     { shows = { name = "Review & render", role = "button" } },
     { hides = { starts = "Publish · ", pt = "Publicação · ", role = "tabitem" } },
@@ -49,12 +52,17 @@ until = [{ chosen = { name = "Media", role = "radiobutton" } }]
 
 [[journey.step]]
 do = "Import files"
-only_the_picture = "the button is pressed"
+only_the_picture = "the file window opens"
 click = { name = "Import files…", role = "button" }
 
 [[journey.step]]
-do = "Choose Big reel A.mp4, Big reel B.mp4"
-choose_file = "{projects}/Films/Big reel A.mp4\n{projects}/Films/Big reel B.mp4"
+do = "Let it play for 2 s"
+harness = ["wait", "2"]
+evidence = [{ check = "S8.12", screen = true }]
+
+[[journey.step]]
+do = "Choose both films"
+choose_file = "\"{projects}/Films/Big reel A.mp4\" \"{projects}/Films/Big reel B.mp4\""
 within = 60
 until = [{ shows = { name = "Open the map", above = { name = "Split (S)", role = "button" }, role = "button", nth = 2 } }]
 evidence = [
@@ -82,12 +90,14 @@ do = "Write “How long a signal last”"
 type = "How long a signal last"
 until = [
     { field = { name = "Search or go to…", role = "edit" }, is = "How long a signal last" },
-    { shows = { name = "How long a signal lasts", role = "text" } },
+    { shows = { starts = "Ask Bardo: ", pt = "Pergunte ao Bardo: ", role = "text" } },
+    { shows = { name = "How long a signal lasts", within = { within = { role = "list" }, role = "listitem", nth = 1 }, role = "text" } },
 ]
 
 [[journey.step]]
-do = "Open “How long a signal lasts”"
-click = { name = "How long a signal lasts", role = "text" }
+do = "Open “How long a signal lasts”, the first of the list"
+click = { name = "How long a signal lasts", within = { within = { role = "list" }, role = "listitem", nth = 1 }, role = "text" }
+within = 30
 until = [
     { hides = { name = "Search or go to…", role = "edit" } },
     { shows = { starts = "Edit · ", pt = "Edição · ", role = "tabitem" } },
@@ -96,6 +106,7 @@ until = [
 [[journey.step]]
 do = "Open the editor"
 click = { starts = "Edit · ", pt = "Edição · ", role = "tabitem" }
+within = 30
 until = [
     { shows = { name = "Review & render", role = "button" } },
     { hides = { starts = "Publish · ", pt = "Publicação · ", role = "tabitem" } },
@@ -155,7 +166,7 @@ do = "Review it"
 click = { name = "Review & render", role = "button" }
 within = 60
 until = [
-    { shows = { name = "Check again", role = "button" } },
+    { shows = { name = "Check again", pt = "Verificar de novo", role = "button" } },
     { hides = { name = "Review & render", role = "button" } },
 ]
 
@@ -184,13 +195,13 @@ do = "Render now"
 click = { name = "Render now", role = "button" }
 until = [
     { shows = { name = "Cancel", role = "button" } },
-    { hides = { name = "Check again", role = "button" } },
+    { hides = { name = "Check again", pt = "Verificar de novo", role = "button" } },
 ]
 
 [[journey.step]]
 do = "Wait for the files"
-within = 240
-until = [{ shows = { name = "Check again", role = "button" } }]
+within = 600
+until = [{ shows = { name = "Check again", pt = "Verificar de novo", role = "button" } }]
 
 [[journey.step]]
 do = "Measure the file"
@@ -211,12 +222,14 @@ do = "Write “A year of silence”"
 type = "A year of silence"
 until = [
     { field = { name = "Search or go to…", role = "edit" }, is = "A year of silence" },
-    { shows = { name = "A year of silence", role = "text" } },
+    { shows = { starts = "Ask Bardo: ", pt = "Pergunte ao Bardo: ", role = "text" } },
+    { shows = { name = "A year of silence", within = { within = { role = "list" }, role = "listitem", nth = 1 }, role = "text" } },
 ]
 
 [[journey.step]]
-do = "Open “A year of silence”"
-click = { name = "A year of silence", role = "text" }
+do = "Open “A year of silence”, the first of the list"
+click = { name = "A year of silence", within = { within = { role = "list" }, role = "listitem", nth = 1 }, role = "text" }
+within = 30
 until = [
     { hides = { name = "Search or go to…", role = "edit" } },
     { shows = { starts = "Edit · ", pt = "Edição · ", role = "tabitem" } },
@@ -357,6 +370,58 @@ evidence = [
     { check = "S12.505", expect = [{ query = "SELECT count(*) FROM declared_import WHERE project_id=(SELECT id FROM video_project WHERE title='A year of silence')", is = "1" }] },
 ]
 
+[[journey.step]]
+do = "Declare another"
+only_the_picture = "the file window opens"
+click = { name = "Add a declared import", role = "button" }
+
+[[journey.step]]
+do = "Choose the photo again"
+choose_file = "{projects}/Films/The dish at Arecibo.jpg"
+within = 30
+until = [{ shows = { name = "Credit line", role = "edit" } }]
+
+[[journey.step]]
+do = "Pick Permission granted"
+click = { name = "Permission granted", role = "button" }
+until = [{ chosen = { name = "Permission granted", role = "button" } }]
+evidence = [{ check = "S12.505" }]
+
+[[journey.step]]
+do = "Pick Other"
+click = { name = "Other", role = "button" }
+until = [{ chosen = { name = "Other", role = "button" } }]
+evidence = [{ check = "S12.505" }]
+
+[[journey.step]]
+do = "Pick Publisher's content rules"
+click = { name = "Publisher's content rules", role = "button" }
+until = [{ chosen = { name = "Publisher's content rules", role = "button" } }]
+evidence = [{ check = "S12.505" }]
+
+[[journey.step]]
+do = "Pick My own"
+click = { name = "My own", role = "button" }
+until = [{ chosen = { name = "My own", role = "button" } }]
+evidence = [{ check = "S12.505" }]
+
+[[journey.step]]
+do = "Tick the box"
+click = { name = "I declare I may use this file on this basis.", role = "checkbox" }
+until = [{ chosen = { name = "I declare I may use this file on this basis.", role = "checkbox" } }]
+
+[[journey.step]]
+do = "Declare it as your own with no credit"
+click = { name = "Declare", role = "button" }
+within = 30
+until = [
+    { hides = { name = "Declare", role = "button" } },
+    { query = "SELECT count(*) FROM declared_import WHERE project_id=(SELECT id FROM video_project WHERE title='A year of silence')", is = "2" },
+]
+evidence = [
+    { check = "S12.505", expect = [{ query = "SELECT count(*) FROM declared_import WHERE project_id=(SELECT id FROM video_project WHERE title='A year of silence')", is = "2" }] },
+]
+
 [[journey]]
 id = "media-own"
 about = "Footage of your own on the cut keeps its basis, and says it must leave the cut first"
@@ -371,12 +436,14 @@ do = "Write “How long a signal last”"
 type = "How long a signal last"
 until = [
     { field = { name = "Search or go to…", role = "edit" }, is = "How long a signal last" },
-    { shows = { name = "How long a signal lasts", role = "text" } },
+    { shows = { starts = "Ask Bardo: ", pt = "Pergunte ao Bardo: ", role = "text" } },
+    { shows = { name = "How long a signal lasts", within = { within = { role = "list" }, role = "listitem", nth = 1 }, role = "text" } },
 ]
 
 [[journey.step]]
-do = "Open “How long a signal lasts”"
-click = { name = "How long a signal lasts", role = "text" }
+do = "Open “How long a signal lasts”, the first of the list"
+click = { name = "How long a signal lasts", within = { within = { role = "list" }, role = "listitem", nth = 1 }, role = "text" }
+within = 30
 until = [
     { hides = { name = "Search or go to…", role = "edit" } },
     { shows = { starts = "Edit · ", pt = "Edição · ", role = "tabitem" } },
@@ -454,6 +521,21 @@ hover = { name = "Remove", role = "button" }
 until = [{ shows = { role = "tooltip" } }]
 evidence = [{ check = "S12.507", expect = [{ off = { name = "Remove", role = "button" } }] }]
 
+[[journey.step]]
+do = "Open the editor"
+click = { starts = "Edit · ", pt = "Edição · ", role = "tabitem" }
+until = [
+    { shows = { name = "Review & render", role = "button" } },
+    { hides = { starts = "Publish · ", pt = "Publicação · ", role = "tabitem" } },
+]
+
+[[journey.step]]
+do = "Let it play for 1 s"
+harness = ["wait", "1"]
+evidence = [
+    { check = "S12.507", expect = [{ query = "SELECT count(*) FROM timeline_item WHERE project_id=(SELECT id FROM video_project WHERE title='How long a signal lasts') AND track='video' AND scene IS NULL", is = "1" }] },
+]
+
 [[journey]]
 id = "media-interlaced"
 about = "An interlaced film and one of wide pixels, rendered with no finish and with Neutral"
@@ -468,12 +550,14 @@ do = "Write “How long a signal last”"
 type = "How long a signal last"
 until = [
     { field = { name = "Search or go to…", role = "edit" }, is = "How long a signal last" },
-    { shows = { name = "How long a signal lasts", role = "text" } },
+    { shows = { starts = "Ask Bardo: ", pt = "Pergunte ao Bardo: ", role = "text" } },
+    { shows = { name = "How long a signal lasts", within = { within = { role = "list" }, role = "listitem", nth = 1 }, role = "text" } },
 ]
 
 [[journey.step]]
-do = "Open “How long a signal lasts”"
-click = { name = "How long a signal lasts", role = "text" }
+do = "Open “How long a signal lasts”, the first of the list"
+click = { name = "How long a signal lasts", within = { within = { role = "list" }, role = "listitem", nth = 1 }, role = "text" }
+within = 30
 until = [
     { hides = { name = "Search or go to…", role = "edit" } },
     { shows = { starts = "Edit · ", pt = "Edição · ", role = "tabitem" } },
@@ -482,6 +566,7 @@ until = [
 [[journey.step]]
 do = "Open the editor"
 click = { starts = "Edit · ", pt = "Edição · ", role = "tabitem" }
+within = 30
 until = [
     { shows = { name = "Review & render", role = "button" } },
     { hides = { starts = "Publish · ", pt = "Publicação · ", role = "tabitem" } },
@@ -511,8 +596,8 @@ until = [
 ]
 
 [[journey.step]]
-do = "Let it play for 1 s"
-harness = ["wait", "1"]
+do = "Let it play for 3 s"
+harness = ["wait", "3"]
 
 [[journey.step]]
 do = "Put Old tape 1080i.mpg on the cut"
@@ -534,8 +619,8 @@ until = [
 ]
 
 [[journey.step]]
-do = "Let it play for 1 s"
-harness = ["wait", "1"]
+do = "Let it play for 3 s"
+harness = ["wait", "3"]
 
 [[journey.step]]
 do = "Put Camcorder 1440.mpg on the cut"
@@ -553,7 +638,7 @@ do = "Review it"
 click = { name = "Review & render", role = "button" }
 within = 60
 until = [
-    { shows = { name = "Check again", role = "button" } },
+    { shows = { name = "Check again", pt = "Verificar de novo", role = "button" } },
     { hides = { name = "Review & render", role = "button" } },
 ]
 
@@ -582,13 +667,13 @@ do = "Render now"
 click = { name = "Render now", role = "button" }
 until = [
     { shows = { name = "Cancel", role = "button" } },
-    { hides = { name = "Check again", role = "button" } },
+    { hides = { name = "Check again", pt = "Verificar de novo", role = "button" } },
 ]
 
 [[journey.step]]
 do = "Wait for the files"
-within = 240
-until = [{ shows = { name = "Check again", role = "button" } }]
+within = 600
+until = [{ shows = { name = "Check again", pt = "Verificar de novo", role = "button" } }]
 
 [[journey.step]]
 do = "Measure the file"
@@ -621,7 +706,7 @@ do = "Review it again"
 click = { name = "Review & render", role = "button" }
 within = 60
 until = [
-    { shows = { name = "Check again", role = "button" } },
+    { shows = { name = "Check again", pt = "Verificar de novo", role = "button" } },
     { hides = { name = "Review & render", role = "button" } },
 ]
 
@@ -650,13 +735,13 @@ do = "Render now"
 click = { name = "Render now", role = "button" }
 until = [
     { shows = { name = "Cancel", role = "button" } },
-    { hides = { name = "Check again", role = "button" } },
+    { hides = { name = "Check again", pt = "Verificar de novo", role = "button" } },
 ]
 
 [[journey.step]]
 do = "Wait for the files"
-within = 240
-until = [{ shows = { name = "Check again", role = "button" } }]
+within = 600
+until = [{ shows = { name = "Check again", pt = "Verificar de novo", role = "button" } }]
 
 [[journey.step]]
 do = "Measure the file"

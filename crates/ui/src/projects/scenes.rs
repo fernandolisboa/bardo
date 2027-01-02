@@ -2637,7 +2637,8 @@ impl ProjectsScreen {
         cx: &mut Context<Self>,
     ) -> (Vec<InspectorSection>, Vec<InspectorSection>) {
         let kind = self.render_scene_kind(index, scene, busy, open.is_some(), cx);
-        if scene.shows_composed_shot() {
+        // A new form opened over a product shot shows in its place.
+        if scene.shows_composed_shot() && !self.composed_form_open(index) {
             return self.composed_scene_sections(index, scene, kind, busy, cx);
         }
         // What it shows (#444): found media take the drawing's place.
@@ -2918,7 +2919,7 @@ impl ProjectsScreen {
         // Which of the product's images a composed scene shows.
         let shown = scene
             .product_image()
-            .filter(|_| scene.shows_composed_shot());
+            .filter(|_| scene.shows_composed_shot() && !composing);
         let images = shown.map(|shown| {
             let ids: Vec<ProductImageId> = kinds.images.iter().map(|image| image.id).collect();
             v_flex()
