@@ -1,0 +1,210 @@
+about = "The sheet: who buys, what holds them back, and the claims an ad may state"
+seed = "showcase"
+window = { width = 1260, height = 1040 }
+prepare = [["save-keys"]]
+cassettes = ["claude-research:1", "claude-product-sheet:1"]
+every_look = false
+
+[[journey]]
+id = "sheet-claims"
+about = "Adds, edits, rejects and brings back a claim"
+
+[[journey.step]]
+do = "Open Products"
+click = { name = "Products", role = "tabitem" }
+until = [{ chosen = { name = "Products", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open the sheet"
+click = { name = "Sheet", role = "button" }
+until = [{ chosen = { name = "Sheet", role = "button" } }]
+
+[[journey.step]]
+do = "Write a claim"
+fill = { field = { name = "One statement, in your own words", role = "edit" }, text = "Ships with 2 spare rings" }
+until = [{ field = { name = "One statement, in your own words", role = "edit" }, is = "Ships with 2 spare rings" }]
+
+[[journey.step]]
+do = "Add it"
+click = { name = "Add a claim", role = "button" }
+until = [{ shows = { name = "Reject", nth = 4, role = "button" } }, { chosen = { name = "Sensitive", nth = 4, role = "checkbox" } }]
+evidence = [
+    { check = "S12.77", expect = [{ query = "SELECT COUNT(*) FROM product_claim WHERE product_id = (SELECT id FROM product WHERE name = 'Orbit Desk Lamp') AND text = 'Ships with 2 spare rings'", is = "1" }] },
+]
+
+[[journey.step]]
+do = "Edit it"
+click = { name = "Edit", nth = 4, role = "button" }
+until = [{ shows = { name = "Claims", role = "edit" } }]
+evidence = [{ check = "S12.77" }]
+
+[[journey.step]]
+do = "Write it again"
+fill = { field = { name = "Claims", role = "edit" }, text = "Comes with 2 spare rings" }
+until = [{ field = { name = "Claims", role = "edit" }, is = "Comes with 2 spare rings" }]
+
+[[journey.step]]
+do = "Save it"
+click = { name = "Save", nth = 1, role = "button" }
+until = [{ hides = { name = "Claims", role = "edit" } }]
+evidence = [
+    { check = "S12.77", expect = [{ query = "SELECT COUNT(*) FROM product_claim WHERE product_id = (SELECT id FROM product WHERE name = 'Orbit Desk Lamp') AND text = 'Comes with 2 spare rings'", is = "1" }] },
+]
+
+[[journey.step]]
+do = "Reject it"
+click = { name = "Reject", nth = 4, role = "button" }
+until = [{ shows = { name = "Bring back", role = "button" } }]
+evidence = [{ check = "S12.77" }]
+
+[[journey.step]]
+do = "Bring it back"
+click = { name = "Bring back", role = "button" }
+until = [{ hides = { name = "Bring back", role = "button" } }, { shows = { name = "Reject", nth = 4, role = "button" } }]
+evidence = [{ check = "S12.77" }]
+
+[[journey]]
+id = "sheet-people"
+about = "Writes who buys, an objection and an alternative"
+
+[[journey.step]]
+do = "Open Products"
+click = { name = "Products", role = "tabitem" }
+until = [{ chosen = { name = "Products", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open the sheet"
+click = { name = "Sheet", role = "button" }
+until = [{ chosen = { name = "Sheet", role = "button" } }]
+
+[[journey.step]]
+do = "Add a group"
+click = { name = "Add a group", role = "button" }
+until = [{ shows = { name = "Group of buyers", role = "edit" } }]
+evidence = [{ check = "S12.76" }]
+
+[[journey.step]]
+do = "Add an objection"
+click = { name = "Add an objection", role = "button" }
+until = [{ shows = { name = "Objection", role = "edit" } }]
+evidence = [{ check = "S12.76" }]
+
+[[journey.step]]
+do = "Add an alternative"
+click = { name = "Add an alternative", role = "button" }
+until = [{ shows = { name = "Alternative", role = "edit" } }]
+evidence = [{ check = "S12.76" }]
+
+[[journey.step]]
+do = "Write what the group wants"
+fill = { field = { name = "What they want", role = "edit" }, text = "A light that does not wake the room" }
+until = [{ field = { name = "What they want", role = "edit" }, is = "A light that does not wake the room" }]
+
+[[journey.step]]
+do = "Write the answer"
+fill = { field = { name = "Answer", role = "edit" }, text = "It dims from the ring" }
+until = [{ field = { name = "Answer", role = "edit" }, is = "It dims from the ring" }]
+
+[[journey.step]]
+do = "Write how it differs"
+fill = { field = { name = "How the product differs", role = "edit" }, text = "It lights the desk, not the screen" }
+until = [{ field = { name = "How the product differs", role = "edit" }, is = "It lights the desk, not the screen" }]
+
+[[journey.step]]
+do = "Save, with no name on them"
+only_the_picture = "each part says what it lacks"
+click = { name = "Save the sheet", role = "button" }
+evidence = [
+    { check = "S12.76", expect = [{ query = "SELECT COUNT(*) FROM product_sheet_segment WHERE product_id = (SELECT id FROM product WHERE name = 'Orbit Desk Lamp') AND 1 = 1", is = "0" }] },
+]
+
+[[journey.step]]
+do = "Name the group"
+fill = { field = { name = "Group of buyers", role = "edit" }, text = "Students who study at night" }
+until = [{ field = { name = "Group of buyers", role = "edit" }, is = "Students who study at night" }]
+
+[[journey.step]]
+do = "Name the objection"
+fill = { field = { name = "Objection", role = "edit" }, text = "Is it bright enough to read?" }
+until = [{ field = { name = "Objection", role = "edit" }, is = "Is it bright enough to read?" }]
+
+[[journey.step]]
+do = "Name the alternative"
+fill = { field = { name = "Alternative", role = "edit" }, text = "A bar over the monitor" }
+until = [{ field = { name = "Alternative", role = "edit" }, is = "A bar over the monitor" }]
+
+[[journey.step]]
+do = "Save the sheet"
+click = { name = "Save the sheet", role = "button" }
+until = [{ query = "SELECT COUNT(*) FROM product_sheet_segment WHERE product_id = (SELECT id FROM product WHERE name = 'Orbit Desk Lamp') AND 1 = 1", is = "1" }]
+evidence = [
+    { check = "S12.76", expect = [{ query = "SELECT COUNT(*) FROM product_sheet_objection WHERE product_id = (SELECT id FROM product WHERE name = 'Orbit Desk Lamp') AND 1 = 1", is = "1" }, { query = "SELECT COUNT(*) FROM product_sheet_alternative WHERE product_id = (SELECT id FROM product WHERE name = 'Orbit Desk Lamp') AND 1 = 1", is = "1" }] },
+]
+
+[[journey.step]]
+do = "Open the brief"
+click = { name = "Brief", role = "button" }
+until = [{ chosen = { name = "Brief", role = "button" } }]
+
+[[journey.step]]
+do = "Open the sheet again"
+click = { name = "Sheet", role = "button" }
+until = [{ chosen = { name = "Sheet", role = "button" } }]
+
+[[journey.step]]
+do = "Roll to who buys"
+only_the_picture = "the page rolls"
+hover = { name = "Save the sheet", role = "button" }
+evidence = [{ check = "S12.76" }]
+
+[[journey.step]]
+do = "Point at the category"
+only_the_picture = "the page rolls"
+hover = { starts = "Restricted category", role = "button" }
+
+[[journey.step]]
+do = "Open the restricted categories"
+only_the_picture = "the choices open"
+click = { starts = "Restricted category", role = "button" }
+evidence = [{ check = "S12.75" }]
+
+[[journey.step]]
+do = "Close them"
+only_the_picture = "they close"
+press = "escape"
+
+[[journey.step]]
+do = "Open the product's menu"
+click = { name = "Brief", role = "button" }
+until = [{ chosen = { name = "Brief", role = "button" } }]
+
+[[journey]]
+id = "sheet-research"
+about = "Fills the sheet from the web, and answers what it found"
+
+[[journey.step]]
+do = "Open Products"
+click = { name = "Products", role = "tabitem" }
+until = [{ chosen = { name = "Products", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open the sheet"
+click = { name = "Sheet", role = "button" }
+until = [{ chosen = { name = "Sheet", role = "button" } }]
+
+[[journey.step]]
+do = "Research on the web"
+click = { starts = "Research on the web", role = "button" }
+until = [{ shows = { name = "Continue anyway", role = "button" } }]
+
+[[journey.step]]
+do = "Go on"
+click = { name = "Continue anyway", role = "button" }
+until = [{ shows = { name = "Open the page", nth = 2, role = "hyperlink" } }, { shows = { name = "Confirm", nth = 2, role = "button" } }]
+evidence = [{ check = "S12.78" }]
+
+[[journey.step]]
+do = "Confirm the first"
+click = { name = "Confirm", nth = 1, role = "button" }
+until = [{ hides = { name = "Confirm", nth = 2, role = "button" } }]
+evidence = [{ check = "S12.78" }]

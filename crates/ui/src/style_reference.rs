@@ -121,14 +121,14 @@ pub struct ReferenceSection {
     open: Option<ReferenceVideoId>,
     label: Entity<InputState>,
     /// The YouTube address being typed on *Add reference videos*.
-    link: Entity<InputState>,
+    pub link: Entity<InputState>,
     ask: Option<(Run, SpendEstimate)>,
     notice: Option<Notice>,
     seen: Seen,
     revision: u64,
     pick: Option<Task<()>>,
     _poll: Task<()>,
-    _name: Subscription,
+    _typed: [Subscription; 2],
 }
 
 impl ReferenceSection {
@@ -152,8 +152,23 @@ impl ReferenceSection {
         });
         let revision = bardo.read(cx).jobs_revision();
         // The start button follows the name as it is typed.
-        let named = cx.subscribe(&name, |_, _, event, cx| {
+        let named = cx.subscribe(&name, |this: &mut Self, _, event, cx| {
             if matches!(event, InputEvent::Change) {
+                // What was refused was the name before this one.
+                if matches!(
+                    this.notice,
+                    Some(Notice::Error(Text::LearnedStyleNameTaken))
+                ) {
+                    this.notice = None;
+                }
+                cx.notify();
+            }
+        });
+        let linked = cx.subscribe(&link, |this, _, event, cx| {
+            if matches!(event, InputEvent::Change)
+                && let Some(form) = &mut this.add
+                && form.link_error.take().is_some()
+            {
                 cx.notify();
             }
         });
@@ -175,17 +190,17 @@ impl ReferenceSection {
             revision,
             pick: None,
             _poll: poll,
-            _name: named,
+            _typed: [named, linked],
         }
     }
 
-    /// Shows the reference videos of `style` as they are stored; `None`
-    /// while a new style is being written.
     /// How many videos the form to add holds, not yet sent anywhere.
     pub fn picked(&self) -> usize {
         self.add.as_ref().map_or(0, |form| form.entries.len())
     }
 
+    /// Shows the reference videos of `style` as they are stored; `None`
+    /// while a new style is being written.
     pub fn show(&mut self, style: Option<LearnedStyleId>, cx: &mut Context<Self>) {
         if self.style != style {
             self.style = style;
@@ -1722,6 +1737,25 @@ impl Render for ReferenceSection {
             TourAnchor::Control(Control::StyleReferenceVideos),
             drawn,
             Some(&scroll),
+        )
+    }
+}
+
+#[cfg(test)]
+impl ReferenceSection {
+    /// Refuses the address and the name typed.
+    pub fn refuse(&mut self) {
+        self.add.get_or_insert_default().link_error = Some(Text::ReferenceVideoLinkTwice);
+        self.notice = Some(Notice::Error(Text::LearnedStyleNameTaken));
+    }
+
+    /// Whether the address and the name still say they were refused.
+    pub fn refused(&self) -> (bool, bool) {
+        (
+            self.add
+                .as_ref()
+                .is_some_and(|form| form.link_error.is_some()),
+            self.notice.is_some(),
         )
     }
 }

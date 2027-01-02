@@ -1,0 +1,459 @@
+about = "Ad angles: for a channel and for an audience with no project, edited, discarded, approved and gone"
+seed = "showcase"
+window = { width = 1260, height = 1040 }
+prepare = [["save-keys"]]
+cassettes = ["claude-ad-angles-slow:1", "jev-ad-angles"]
+every_look = false
+
+[[journey]]
+id = "angles-card"
+about = "Edits an angle, approves it, and starts its ad"
+
+[[journey.step]]
+do = "Open Products"
+click = { name = "Products", role = "tabitem" }
+until = [{ chosen = { name = "Products", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open the angles"
+click = { name = "Ad angles", role = "button" }
+until = [{ chosen = { name = "Ad angles", role = "button" } }]
+evidence = [{ check = "S12.982" }]
+
+[[journey.step]]
+do = "Edit an angle"
+click = { name = "Edit", role = "button" }
+until = [{ shows = { name = "First words", role = "edit" } }]
+evidence = [{ check = "S12.83" }]
+
+[[journey.step]]
+do = "Click the words of a claim"
+only_the_picture = "its box changes"
+click = { name = "USB-C powered", role = "checkbox", at = [0.9, 0.5] }
+evidence = [{ check = "S12.83" }]
+
+[[journey.step]]
+do = "Change its first words"
+fill = { field = { name = "First words", role = "edit" }, text = "Nobody keeps this" }
+until = [{ field = { name = "First words", role = "edit" }, is = "Nobody keeps this" }]
+
+[[journey.step]]
+do = "Cancel"
+click = { name = "Cancel", role = "button" }
+until = [{ hides = { name = "First words", role = "edit" } }]
+evidence = [{ check = "S12.83", expect = [{ query = "SELECT COUNT(*) FROM ad_angle WHERE hook = 'Nobody keeps this'", is = "0" }] }]
+
+[[journey.step]]
+do = "Approve it"
+click = { name = "Approve and start the ad", role = "button" }
+until = [{ hides = { name = "Approve and start the ad", role = "button" } }, { shows = { name = "Open the project", nth = 3, role = "button" } }]
+evidence = [{ check = "S12.84" }]
+
+[[journey.step]]
+do = "Open the ad's video"
+click = { name = "Open the project", nth = 1, role = "button" }
+until = [{ shows = { starts = "Brief", role = "tabitem" } }]
+evidence = [{ check = "S12.84" }]
+
+[[journey.step]]
+do = "Open the list of videos"
+click = { name = "Switch video", role = "button" }
+until = [{ shows = { name = "No switch, just turn the ring · Ad", role = "menuitem" } }]
+evidence = [{ check = "S12.84" }]
+
+[[journey.step]]
+do = "Close the list"
+press = "escape"
+until = [{ hides = { name = "No switch, just turn the ring · Ad", role = "menuitem" } }]
+
+[[journey.step]]
+do = "Look at the ideas"
+click = { name = "Ideas", nth = 1, role = "tabitem" }
+until = [{ chosen = { name = "Ideas", nth = 1, role = "tabitem" } }]
+evidence = [{ check = "S12.84" }]
+
+[[journey]]
+id = "angles-audience"
+about = "Writes an audience and has angles proposed for it"
+
+[[journey.step]]
+do = "Open Products"
+click = { name = "Products", role = "tabitem" }
+until = [{ chosen = { name = "Products", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open the angles"
+click = { name = "Ad angles", role = "button" }
+until = [{ chosen = { name = "Ad angles", role = "button" } }]
+
+[[journey.step]]
+do = "Write a new audience"
+click = { name = "New audience…", role = "button" }
+until = [{ shows = { name = "Who they are", role = "edit" } }]
+evidence = [{ check = "S12.983" }]
+
+[[journey.step]]
+do = "Save it with no name"
+only_the_picture = "Name says what it lacks"
+click = { name = "Save the audience", role = "button" }
+evidence = [{ check = "S12.983", expect = [{ query = "SELECT COUNT(*) FROM loose_audience", is = "0" }] }]
+
+[[journey.step]]
+do = "Open the narrators"
+click = { name = "Narrator", role = "combobox" }
+until = [{ shows = { name = "Search narrators", role = "edit" } }]
+evidence = [{ check = "S12.983" }]
+
+[[journey.step]]
+do = "Pick one"
+click = { name = "Archivist", role = "text" }
+until = [{ hides = { name = "Search narrators", role = "edit" } }]
+
+[[journey.step]]
+do = "Name it"
+fill = { field = { name = "Name", role = "edit" }, text = "Students in Brazil" }
+until = [{ field = { name = "Name", role = "edit" }, is = "Students in Brazil" }]
+
+[[journey.step]]
+do = "Open the list of Language"
+click = { name = "Language", role = "combobox" }
+until = [{ shows = { name = "French", role = "text" } }]
+
+[[journey.step]]
+do = "Pick Portuguese"
+click = { name = "Portuguese", role = "text" }
+until = [{ hides = { name = "French", role = "text" } }]
+
+[[journey.step]]
+do = "Open the list of Country"
+click = { name = "Country", role = "combobox" }
+until = [{ shows = { name = "Brazil", role = "text" } }]
+
+[[journey.step]]
+do = "Pick Brazil"
+click = { name = "Brazil", role = "text" }
+until = [{ hides = { name = "Brazil", role = "text" } }]
+evidence = [{ check = "S12.985" }]
+
+[[journey.step]]
+do = "Save it"
+click = { name = "Save the audience", role = "button" }
+until = [{ hides = { name = "Who they are", role = "edit" } }, { chosen = { name = "Students in Brazil", role = "radiobutton" } }]
+evidence = [
+    { check = "S12.983", expect = [{ query = "SELECT COUNT(*) FROM loose_audience", is = "1" }] },
+    { check = "S12.982", expect = [{ query = "SELECT COUNT(*) FROM loose_audience", is = "1" }] },
+]
+
+[[journey.step]]
+do = "Write another"
+click = { name = "New audience…", role = "button" }
+until = [{ shows = { name = "Who they are", role = "edit" } }]
+
+[[journey.step]]
+do = "Give it the same name"
+fill = { field = { name = "Name", role = "edit" }, text = "STUDENTS IN BRAZIL" }
+until = [{ field = { name = "Name", role = "edit" }, is = "STUDENTS IN BRAZIL" }]
+
+[[journey.step]]
+do = "Save it"
+only_the_picture = "Name says it is taken"
+click = { name = "Save the audience", role = "button" }
+evidence = [{ check = "S12.983", expect = [{ query = "SELECT COUNT(*) FROM loose_audience", is = "1" }] }]
+
+[[journey.step]]
+do = "Cancel"
+click = { name = "Cancel", role = "button" }
+until = [{ hides = { name = "Who they are", role = "edit" } }]
+
+[[journey.step]]
+do = "Propose angles"
+click = { starts = "Propose ad angles", role = "button" }
+until = [{ off = { name = "Propose ad angles", role = "button" } }]
+
+[[journey.step]]
+do = "Open the audience's menu"
+click = { name = "Item actions", role = "button" }
+until = [{ shows = { starts = "Delete the audience", role = "menuitem" } }]
+evidence = [{ check = "S12.987" }]
+
+[[journey.step]]
+do = "Close the menu"
+press = "escape"
+until = [{ hides = { starts = "Delete the audience", role = "menuitem" } }]
+
+[[journey.step]]
+do = "Wait for the angles"
+within = 40
+until = [{ shows = { name = "Approve and start the ad", nth = 3, role = "button" } }]
+evidence = [{ check = "S12.982", expect = [{ query = "SELECT COUNT(*) FROM ad_angle WHERE 1 = 1", is = "5" }] }]
+
+[[journey.step]]
+do = "Edit the audience: open its menu"
+click = { name = "Item actions", role = "button" }
+until = [{ shows = { name = "Edit the audience", role = "menuitem" } }]
+
+[[journey.step]]
+do = "Edit it"
+click = { name = "Edit the audience", role = "menuitem" }
+until = [{ shows = { name = "Who they are", role = "edit" } }]
+evidence = [{ check = "S12.983" }]
+
+[[journey.step]]
+do = "Write who they are"
+fill = { field = { name = "Who they are", role = "edit" }, text = "Students who share a room and study at night." }
+until = [{ field = { name = "Who they are", role = "edit" }, is = "Students who share a room and study at night." }]
+
+[[journey.step]]
+do = "Save it"
+click = { name = "Save the audience", role = "button" }
+until = [{ hides = { name = "Who they are", role = "edit" } }]
+evidence = [
+    { check = "S12.983", expect = [{ query = "SELECT COUNT(*) FROM loose_audience WHERE name = 'Students in Brazil' AND who = 'Students who share a room and study at night.'", is = "1" }] },
+]
+
+[[journey.step]]
+do = "Discard the third angle"
+click = { name = "Discard", nth = 3, role = "button" }
+until = [{ hides = { name = "Approve and start the ad", nth = 3, role = "button" } }]
+evidence = [{ check = "S12.83" }]
+
+[[journey]]
+id = "angles-loose"
+about = "Starts a loose ad from the audience's angle, then lets go of it"
+
+[[journey.step]]
+do = "Open Products"
+click = { name = "Products", role = "tabitem" }
+until = [{ chosen = { name = "Products", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open the angles"
+click = { name = "Ad angles", role = "button" }
+until = [{ chosen = { name = "Ad angles", role = "button" } }]
+
+[[journey.step]]
+do = "Pick the audience"
+click = { name = "Students in Brazil", role = "radiobutton" }
+until = [{ chosen = { name = "Students in Brazil", role = "radiobutton" } }]
+
+[[journey.step]]
+do = "Approve an angle"
+click = { name = "Approve and start the ad", nth = 1, role = "button" }
+until = [{ shows = { name = "Start the loose ad", role = "button" } }]
+evidence = [{ check = "S12.985" }]
+
+[[journey.step]]
+do = "Open where its settings come from"
+click = { name = "Settings from", role = "combobox" }
+until = [{ shows = { name = "Archives › Space Archives", role = "text" } }]
+evidence = [{ check = "S12.985" }]
+
+[[journey.step]]
+do = "Close the list"
+press = "escape"
+until = [{ hides = { name = "Archives › Space Archives", role = "text" } }]
+
+[[journey.step]]
+do = "Start the loose ad"
+click = { name = "Start the loose ad", role = "button" }
+until = [{ shows = { name = "Open the video", nth = 2, role = "button" } }]
+evidence = [{ check = "S12.985" }]
+
+[[journey.step]]
+do = "Open the audience's menu"
+click = { name = "Item actions", role = "button" }
+until = [{ shows = { starts = "Delete the audience", role = "menuitem" } }]
+
+[[journey.step]]
+do = "Ask to delete it"
+click = { starts = "Delete the audience", role = "menuitem" }
+until = [{ shows = { name = "Delete it", role = "button" } }]
+evidence = [{ check = "S12.987" }]
+
+[[journey.step]]
+do = "Delete it"
+click = { name = "Delete it", role = "button" }
+until = [{ hides = { name = "Delete it", role = "button" } }]
+evidence = [{ check = "S12.987", expect = [{ query = "SELECT COUNT(*) FROM loose_audience", is = "1" }] }]
+
+[[journey.step]]
+do = "Open the video"
+click = { name = "Open the video", nth = 1, role = "button" }
+until = [{ shows = { starts = "Brief", role = "tabitem" } }]
+evidence = [{ check = "S12.985" }]
+
+[[journey.step]]
+do = "Open its settings"
+click = { name = "Edit", nth = 1, role = "button" }
+until = [{ shows = { name = "Mode", role = "combobox" } }]
+evidence = [{ check = "S12.985", expect = [{ shows = { name = "Length", role = "combobox" } }] }]
+
+[[journey.step]]
+do = "Close them"
+press = "escape"
+until = [{ hides = { name = "Mode", role = "combobox" } }]
+
+[[journey.step]]
+do = "Open its menu"
+click = { name = "More actions", role = "button" }
+until = [{ shows = { name = "Delete…", role = "menuitem" } }]
+
+[[journey.step]]
+do = "Ask to delete it"
+click = { name = "Delete…", role = "menuitem" }
+until = [{ shows = { starts = "Type The desk", role = "edit" } }]
+
+[[journey.step]]
+do = "Type its name"
+fill = { field = { starts = "Type The desk", role = "edit" }, text = "The desk that looks finished" }
+until = [{ field = { starts = "Type The desk", role = "edit" }, is = "The desk that looks finished" }]
+
+[[journey.step]]
+do = "Delete it"
+click = { name = "Delete", role = "button" }
+until = [{ hides = { starts = "Type The desk", role = "edit" } }]
+
+[[journey.step]]
+do = "Open Global library"
+click = { name = "Global library", role = "tabitem" }
+until = [{ chosen = { name = "Global library", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open its products"
+click = { name = "Products", nth = 2, role = "tabitem" }
+until = [{ chosen = { name = "Products", nth = 2, role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open the angles"
+click = { name = "Ad angles", role = "button" }
+until = [{ chosen = { name = "Ad angles", role = "button" } }, { shows = { name = "Approve and start the ad", role = "button" } }]
+evidence = [{ check = "S12.986" }, { check = "S12.982" }]
+
+[[journey.step]]
+do = "Open the audience's menu"
+click = { name = "Item actions", role = "button" }
+until = [{ shows = { starts = "Delete the audience", role = "menuitem" } }]
+
+[[journey.step]]
+do = "Ask to delete it"
+click = { starts = "Delete the audience", role = "menuitem" }
+until = [{ shows = { name = "Delete it", role = "button" } }]
+evidence = [{ check = "S12.987" }]
+
+[[journey.step]]
+do = "Delete it"
+click = { name = "Delete it", role = "button" }
+until = [{ hides = { name = "Students in Brazil", role = "radiobutton" } }]
+evidence = [
+    { check = "S12.987", expect = [{ query = "SELECT COUNT(*) FROM loose_audience", is = "0" }, { query = "SELECT COUNT(*) FROM ad_angle WHERE 1 = 1", is = "2" }] },
+]
+
+[[journey]]
+id = "angles-none"
+about = "Opens the angles of a product that is not ready for them"
+
+[[journey.step]]
+do = "Open the project switcher"
+click = { name = "Switch project", role = "button" }
+until = [{ shows = { name = "New project…", role = "button" } }]
+
+[[journey.step]]
+do = "Open Product Ads"
+click = { name = "Product Ads", role = "radiobutton" }
+until = [{ hides = { name = "New project…", role = "button" } }]
+
+[[journey.step]]
+do = "Open Products"
+click = { name = "Products", role = "tabitem" }
+until = [{ chosen = { name = "Products", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Write Name"
+fill = { field = { name = "Name", role = "edit" }, text = "Tide Bottle" }
+until = [{ field = { name = "Name", role = "edit" }, is = "Tide Bottle" }]
+
+[[journey.step]]
+do = "Write What it is"
+fill = { field = { name = "What it is", role = "edit" }, text = "A steel bottle." }
+until = [{ field = { name = "What it is", role = "edit" }, is = "A steel bottle." }]
+
+[[journey.step]]
+do = "Write Who it is for"
+fill = { field = { name = "Who it is for", role = "edit" }, text = "People who train outside." }
+until = [{ field = { name = "Who it is for", role = "edit" }, is = "People who train outside." }]
+
+[[journey.step]]
+do = "Create it"
+click = { name = "Create product", role = "button" }
+until = [{ shows = { name = "Tide Bottle", role = "listitem" } }]
+
+[[journey.step]]
+do = "Open the angles"
+click = { name = "Ad angles", role = "button" }
+until = [{ chosen = { name = "Ad angles", role = "button" } }, { off = { name = "Propose ad angles", role = "button" } }]
+evidence = [
+    { check = "S12.82", expect = [{ off = { name = "Propose ad angles", role = "button" } }] },
+    { check = "S12.982", expect = [{ off = { name = "Propose ad angles", role = "button" } }] },
+]
+
+[[journey.step]]
+do = "Open the sheet"
+click = { name = "Sheet", role = "button" }
+until = [{ chosen = { name = "Sheet", role = "button" } }]
+
+[[journey.step]]
+do = "Fill it by hand"
+click = { name = "Fill in by hand", role = "button" }
+until = [{ shows = { name = "One statement, in your own words", role = "edit" } }]
+
+[[journey.step]]
+do = "Write a claim"
+fill = { field = { name = "One statement, in your own words", role = "edit" }, text = "Keeps water cold for a day" }
+until = [{ field = { name = "One statement, in your own words", role = "edit" }, is = "Keeps water cold for a day" }]
+
+[[journey.step]]
+do = "Add it"
+click = { name = "Add a claim", role = "button" }
+until = [{ shows = { name = "Reject", role = "button" } }]
+
+[[journey.step]]
+do = "Reject it"
+click = { name = "Reject", role = "button" }
+until = [{ shows = { name = "Bring back", role = "button" } }]
+
+[[journey.step]]
+do = "Open the angles"
+click = { name = "Ad angles", role = "button" }
+until = [{ chosen = { name = "Ad angles", role = "button" } }, { off = { name = "Propose ad angles", role = "button" } }]
+evidence = [{ check = "S12.82", expect = [{ off = { name = "Propose ad angles", role = "button" } }] }]
+
+[[journey.step]]
+do = "Open the sheet"
+click = { name = "Sheet", role = "button" }
+until = [{ chosen = { name = "Sheet", role = "button" } }]
+
+[[journey.step]]
+do = "Bring it back"
+click = { name = "Bring back", role = "button" }
+until = [{ shows = { name = "Reject", role = "button" } }]
+
+[[journey.step]]
+do = "Open the brief"
+click = { name = "Brief", role = "button" }
+until = [{ chosen = { name = "Brief", role = "button" } }]
+
+[[journey.step]]
+do = "Open the product's menu"
+click = { name = "Item actions", role = "button" }
+until = [{ shows = { name = "Archive", role = "menuitem" } }]
+
+[[journey.step]]
+do = "Archive it"
+click = { name = "Archive", role = "menuitem" }
+until = [{ query = "SELECT COUNT(*) FROM product WHERE name = 'Tide Bottle' AND archived = 1", is = "1" }]
+
+[[journey.step]]
+do = "Open the angles"
+click = { name = "Ad angles", role = "button" }
+until = [{ chosen = { name = "Ad angles", role = "button" } }, { off = { name = "Propose ad angles", role = "button" } }]
+evidence = [{ check = "S12.82", expect = [{ off = { name = "Propose ad angles", role = "button" } }] }]

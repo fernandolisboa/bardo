@@ -1,0 +1,346 @@
+about = "Ideas in the line of a learned style: the offer, who is asked for, a name that stays out, and the help that points at it"
+seed = "showcase"
+window = { width = 1260, height = 780 }
+prepare = [["save-keys"]]
+cassettes = ["claude-text-json:2", "jev-ideas:2", "claude-help-style-ideas:1", "claude-help-style-menu:1"]
+every_look = false
+
+[[journey]]
+id = "line-run"
+about = "Gives a second style its themes, then asks for ideas in the line of it"
+
+[[journey.step]]
+do = "Open the Global library"
+click = { name = "Global library", role = "tabitem" }
+until = [{ shows = { name = "Templates", nth = 2, role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open its styles"
+click = { name = "Styles", nth = 2, role = "tabitem" }
+until = [{ shows = { name = "Fast explainer", role = "listitem" } }]
+
+[[journey.step]]
+do = "Write its themes"
+fill = { field = { name = "Themes", role = "edit" }, text = "Everyday objects, and the one decision that shaped each." }
+until = [{ field = { name = "Themes", role = "edit" }, is = "Everyday objects, and the one decision that shaped each." }]
+
+[[journey.step]]
+do = "Save it"
+click = { name = "Save style", role = "button" }
+until = [{ off = { name = "Save style", role = "button" } }]
+
+[[journey.step]]
+do = "Open Ideas"
+click = { name = "Ideas", nth = 1, role = "tabitem" }
+until = [{ shows = { starts = "Suggest ideas · about ", role = "button" } }]
+evidence = [{ check = "S12.634" }, { check = "S12.639" }]
+
+[[journey.step]]
+do = "Open the offer"
+click = { name = "Suggest in the line of a style", role = "button" }
+until = [{ shows = { name = "Learned style", role = "combobox" } }]
+evidence = [{ check = "S12.635", expect = [{ shows = { starts = "Suggest · about ", role = "button" } }] }]
+
+[[journey.step]]
+do = "Leave it"
+click = { name = "Cancel", role = "button" }
+until = [{ hides = { name = "Learned style", role = "combobox" } }]
+evidence = [{ check = "S12.635" }]
+
+[[journey.step]]
+do = "Open it again"
+click = { name = "Suggest in the line of a style", role = "button" }
+until = [{ shows = { name = "Learned style", role = "combobox" } }]
+
+[[journey.step]]
+do = "Open the list"
+click = { name = "Learned style", role = "combobox" }
+until = [{ shows = { name = "Fast explainer", role = "text" } }]
+evidence = [{ check = "S12.635" }]
+
+[[journey.step]]
+do = "Pick the other style"
+click = { name = "Fast explainer", role = "text" }
+until = [{ hides = { name = "Fast explainer", role = "text" } }]
+evidence = [{ check = "S12.635" }]
+
+[[journey.step]]
+do = "Suggest"
+click = { starts = "Suggest · about ", role = "button" }
+within = 30
+until = [{ hides = { name = "Learned style", role = "combobox" } }]
+evidence = [{ check = "S12.635", expect = [{ query = "SELECT COUNT(*) FROM job WHERE kind = 'theme_suggestion'", is = "1" }] }]
+
+[[journey.step]]
+do = "Let it end"
+within = 40
+until = [{ query = "SELECT state FROM job WHERE kind = 'theme_suggestion' ORDER BY rowid DESC LIMIT 1", is = "done" }]
+evidence = [{ check = "S12.635", expect = [{ query = "SELECT COUNT(*) FROM theme WHERE in_line_of = 'Fast explainer'", is = "3" }] }]
+
+[[journey.step]]
+do = "Open Jobs"
+click = { name = "Jobs", role = "tabitem" }
+until = [{ shows = { name = "Project", role = "combobox" } }]
+evidence = [{ check = "S12.635" }]
+
+[[journey.step]]
+do = "Close Jobs"
+click = { name = "Jobs", role = "tabitem" }
+until = [{ hides = { name = "Project", role = "combobox" } }]
+
+[[journey]]
+id = "line-renamed"
+about = "Renames a style after ideas were asked for in its line"
+
+[[journey.step]]
+do = "Open Styles"
+click = { name = "Styles", role = "tabitem" }
+until = [{ chosen = { name = "Styles", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Rename it"
+fill = { field = { name = "Name", role = "edit" }, text = "Long-exposure documentary" }
+until = [{ field = { name = "Name", role = "edit" }, is = "Long-exposure documentary" }]
+
+[[journey.step]]
+do = "Save it"
+click = { name = "Save style", role = "button" }
+until = [{ shows = { name = "Long-exposure documentary", role = "listitem" } }]
+evidence = [{ check = "S12.636" }]
+
+[[journey.step]]
+do = "Open Ideas"
+click = { name = "Ideas", nth = 1, role = "tabitem" }
+until = [{ shows = { starts = "Suggest ideas · about ", role = "button" } }]
+evidence = [{ check = "S12.636" }]
+
+[[journey.step]]
+do = "Open Styles"
+click = { name = "Styles", role = "tabitem" }
+until = [{ chosen = { name = "Styles", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Give it its name back"
+fill = { field = { name = "Name", role = "edit" }, text = "Deep-space documentary" }
+until = [{ field = { name = "Name", role = "edit" }, is = "Deep-space documentary" }]
+
+[[journey.step]]
+do = "Save it"
+click = { name = "Save style", role = "button" }
+until = [{ shows = { name = "Deep-space documentary", role = "listitem" } }]
+
+[[journey]]
+id = "line-name"
+about = "A style whose themes hold a name it keeps out"
+
+[[journey.step]]
+do = "Open Styles"
+click = { name = "Styles", role = "tabitem" }
+until = [{ chosen = { name = "Styles", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Write a name of its list in the themes, allowed there"
+fill = { field = { name = "Themes", role = "edit" }, text = "What Voyager left unsaid." }
+until = [{ field = { name = "Themes", role = "edit" }, is = "What Voyager left unsaid." }]
+
+[[journey.step]]
+do = "Save it"
+click = { name = "Save style", role = "button" }
+until = [{ off = { name = "Save style", role = "button" } }]
+
+[[journey.step]]
+do = "Refuse the name again"
+click = { name = "Refuse again", role = "button" }
+until = [{ hides = { name = "Refuse again", role = "button" } }]
+evidence = [{ check = "S12.637" }]
+
+[[journey.step]]
+do = "Open Ideas"
+click = { name = "Ideas", nth = 1, role = "tabitem" }
+until = [{ shows = { starts = "Suggest ideas · about ", role = "button" } }]
+
+[[journey.step]]
+do = "Open the offer"
+click = { name = "Suggest in the line of a style", role = "button" }
+until = [{ shows = { name = "Learned style", role = "combobox" } }]
+
+[[journey.step]]
+do = "Suggest"
+only_the_picture = "a note under it says why not"
+click = { starts = "Suggest · about ", role = "button" }
+
+[[journey.step]]
+do = "Roll to the note"
+only_the_picture = "the page rolls"
+hover = { name = "Write my own idea", role = "button" }
+evidence = [{ check = "S12.637", expect = [{ query = "SELECT COUNT(*) FROM job WHERE kind = 'theme_suggestion'", is = "1" }] }]
+
+[[journey.step]]
+do = "Open Styles"
+click = { name = "Styles", role = "tabitem" }
+until = [{ chosen = { name = "Styles", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Write the themes in other words"
+fill = { field = { name = "Themes", role = "edit" }, text = "What Voyager never said." }
+until = [{ field = { name = "Themes", role = "edit" }, is = "What Voyager never said." }]
+
+[[journey.step]]
+do = "Save"
+click = { name = "Save style", role = "button" }
+until = [{ shows = { name = "Allow “Voyager” in this section", role = "button" } }]
+
+[[journey.step]]
+do = "Allow the name"
+click = { name = "Allow “Voyager” in this section", role = "button" }
+until = [{ shows = { name = "Refuse again", role = "button" } }]
+evidence = [{ check = "S12.637" }]
+
+[[journey.step]]
+do = "Save it"
+click = { name = "Save style", role = "button" }
+until = [{ off = { name = "Save style", role = "button" } }]
+
+[[journey.step]]
+do = "Open Ideas"
+click = { name = "Ideas", nth = 1, role = "tabitem" }
+until = [{ shows = { starts = "Suggest ideas · about ", role = "button" } }]
+
+[[journey.step]]
+do = "Suggest"
+click = { starts = "Suggest · about ", role = "button" }
+within = 30
+until = [{ hides = { name = "Learned style", role = "combobox" } }, { query = "SELECT COUNT(*) FROM job WHERE kind = 'theme_suggestion'", is = "2" }]
+evidence = [{ check = "S12.637", expect = [{ query = "SELECT COUNT(*) FROM job WHERE kind = 'theme_suggestion'", is = "2" }] }]
+
+[[journey]]
+id = "line-none"
+about = "Takes the themes out of both styles: the offer goes"
+
+[[journey.step]]
+do = "Open Styles"
+click = { name = "Styles", role = "tabitem" }
+until = [{ chosen = { name = "Styles", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Empty its themes"
+fill = { field = { name = "Themes", role = "edit" }, text = "" }
+until = [{ field = { name = "Themes", role = "edit" }, is = "" }]
+
+[[journey.step]]
+do = "Save it"
+click = { name = "Save style", role = "button" }
+until = [{ off = { name = "Save style", role = "button" } }]
+
+[[journey.step]]
+do = "Open Fast explainer"
+click = { name = "Fast explainer", role = "listitem" }
+until = [{ chosen = { name = "Fast explainer", role = "listitem" } }]
+
+[[journey.step]]
+do = "Empty its themes"
+fill = { field = { name = "Themes", role = "edit" }, text = "" }
+until = [{ field = { name = "Themes", role = "edit" }, is = "" }]
+
+[[journey.step]]
+do = "Save it"
+click = { name = "Save style", role = "button" }
+until = [{ off = { name = "Save style", role = "button" } }]
+
+[[journey.step]]
+do = "Open Ideas"
+click = { name = "Ideas", nth = 1, role = "tabitem" }
+until = [{ shows = { starts = "Suggest ideas · about ", role = "button" } }]
+
+[[journey.step]]
+do = "Look where it was"
+only_the_picture = "the pointer lights it"
+hover = { starts = "Rank again · ", role = "button" }
+evidence = [
+    { check = "S12.634", expect = [{ shows = { starts = "Suggest ideas · about ", role = "button" } }, { hides = { name = "Suggest in the line of a style", role = "button" } }] },
+]
+
+[[journey.step]]
+do = "Open Styles"
+click = { name = "Styles", role = "tabitem" }
+until = [{ chosen = { name = "Styles", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Write its themes"
+fill = { field = { name = "Themes", role = "edit" }, text = "Everyday objects, and the one decision that shaped each." }
+until = [{ field = { name = "Themes", role = "edit" }, is = "Everyday objects, and the one decision that shaped each." }]
+
+[[journey.step]]
+do = "Save it"
+click = { name = "Save style", role = "button" }
+until = [{ off = { name = "Save style", role = "button" } }]
+
+[[journey.step]]
+do = "Open Ideas"
+click = { name = "Ideas", nth = 1, role = "tabitem" }
+until = [{ shows = { starts = "Suggest ideas · about ", role = "button" } }]
+
+[[journey.step]]
+do = "Look at the offer a global style brings"
+only_the_picture = "the pointer lights it"
+hover = { name = "Suggest in the line of a style", role = "button" }
+evidence = [{ check = "S12.634", expect = [{ shows = { name = "Suggest in the line of a style", role = "button" } }] }]
+
+[[journey]]
+id = "line-help"
+about = "Asks Bardo where it is, and where a style is deleted"
+
+[[journey.step]]
+do = "Open the Ask panel"
+press = "ctrl+f1"
+until = [{ shows = { name = "Search or ask", role = "edit" } }]
+
+[[journey.step]]
+do = "Ask it"
+fill = { field = { name = "Search or ask", role = "edit" }, text = "How do I get ideas in the line of a style?" }
+until = [{ field = { name = "Search or ask", role = "edit" }, is = "How do I get ideas in the line of a style?" }, { shows = { name = "Ask Bardo", role = "listitem" } }]
+
+[[journey.step]]
+do = "Send it"
+press = "ctrl+enter"
+within = 40
+until = [{ shows = { name = "Show me", role = "button" } }]
+evidence = [{ check = "S12.639" }]
+
+[[journey.step]]
+do = "Follow the step"
+click = { name = "Show me", role = "button" }
+until = [{ shows = { name = "Show the answer", role = "button" } }]
+evidence = [{ check = "S12.639" }]
+
+[[journey.step]]
+do = "Close Bardo"
+bardo = "close"
+
+[[journey.step]]
+do = "Open it again"
+bardo = "open"
+until = [{ shows = { name = "Settings", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open the Ask panel"
+press = "ctrl+f1"
+until = [{ shows = { name = "Search or ask", role = "edit" } }]
+
+[[journey.step]]
+do = "Ask it"
+fill = { field = { name = "Search or ask", role = "edit" }, text = "How do I delete a learned style?" }
+until = [{ field = { name = "Search or ask", role = "edit" }, is = "How do I delete a learned style?" }, { shows = { name = "Ask Bardo", role = "listitem" } }]
+
+[[journey.step]]
+do = "Send it"
+press = "ctrl+enter"
+within = 40
+until = [{ shows = { name = "Show me", role = "button" } }]
+evidence = [{ check = "S12.774" }]
+
+[[journey.step]]
+do = "Follow the step"
+click = { name = "Show me", role = "button" }
+until = [{ shows = { name = "Show the answer", role = "button" } }]
+evidence = [{ check = "S12.774" }]

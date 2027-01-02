@@ -1,0 +1,255 @@
+about = "What was applied to a video stays with it in a backup and in the project's package"
+seed = "empty"
+window = { width = 1260, height = 1040 }
+prepare = [["backup", "{work}/empty.zip"], ["seed-showcase"]]
+cassettes = ["commons-thumbnail", "commons-picture-file", "pixabay-thumbnail", "nasa-picture-file", "pexels-footage-thumbnail"]
+every_look = false
+
+[[journey]]
+id = "applied-copies"
+about = "Applies a style's suggestions to a video, brings them back from a backup, and takes them in the project's package"
+
+[[journey.step]]
+do = "Open the project switcher"
+click = { name = "Switch project", role = "button" }
+until = [{ shows = { name = "New project…", role = "button" } }]
+
+[[journey.step]]
+do = "Open Archives"
+click = { name = "Archives", role = "radiobutton" }
+until = [{ hides = { name = "New project…", role = "button" } }]
+
+[[journey.step]]
+do = "Open Videos"
+click = { name = "Videos", role = "tabitem" }
+until = [{ shows = { name = "New video", role = "button" } }]
+
+[[journey.step]]
+do = "Open “The probe that never came back”"
+click = { name = "The probe that never came back", role = "button" }
+until = [{ shows = { name = "All videos", role = "button" } }]
+
+[[journey.step]]
+do = "Open its settings"
+click = { name = "Edit", role = "button" }
+until = [{ shows = { name = "Mode", role = "combobox" } }]
+
+[[journey.step]]
+do = "Change its style"
+click = { name = "Change", role = "button" }
+until = [{ shows = { name = "Learned style", role = "combobox" } }]
+
+[[journey.step]]
+do = "Go to what it suggests"
+only_the_picture = "the page rolls"
+hover = { name = "Apply to this video", role = "button" }
+
+[[journey.step]]
+do = "Apply it"
+click = { name = "Apply to this video", role = "button" }
+until = [{ shows = { name = "Follow the channel's again", role = "button" } }]
+evidence = [{ check = "S12.633" }]
+
+[[journey.step]]
+do = "Look at the format"
+only_the_picture = "the page rolls"
+hover = { name = "Format", role = "combobox" }
+evidence = [
+    { check = "S12.633", expect = [{ query = "SELECT COALESCE(own_caption_style,'') || ' ' || COALESCE(own_transition,'') || ' ' || COALESCE(own_motion,'') FROM video_project WHERE title = 'The probe that never came back'", is = "boxed  varied" }] },
+]
+
+[[journey.step]]
+do = "Close the settings"
+press = "escape"
+until = [{ hides = { name = "Mode", role = "combobox" } }]
+
+[[journey.step]]
+do = "Open Overview"
+click = { name = "Overview", role = "tabitem" }
+until = [{ chosen = { name = "Overview", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open the project switcher"
+click = { name = "Switch project", role = "button" }
+until = [{ shows = { name = "New project…", role = "button" } }]
+
+[[journey.step]]
+do = "Open the project's menu"
+click = { name = "More actions", role = "button" }
+until = [{ shows = { name = "Export project…", role = "menuitem" } }]
+
+[[journey.step]]
+do = "Export it"
+only_the_picture = "Windows' own file window opens over Bardo"
+click = { name = "Export project…", role = "menuitem" }
+
+[[journey.step]]
+do = "Say where"
+choose_file = "{work}/archives.bardo-project"
+until = [{ file = "{work}/archives.bardo-project" }]
+
+[[journey.step]]
+do = "Close Bardo"
+bardo = "close"
+
+[[journey.step]]
+do = "Keep a backup of it"
+harness = ["backup", "{work}/applied.zip"]
+
+[[journey.step]]
+do = "Open it again"
+bardo = "open"
+until = [{ shows = { name = "Settings", nth = 1, role = "tabitem" } }]
+
+[[journey.step]]
+do = "Close Bardo"
+bardo = "close"
+
+[[journey.step]]
+do = "Become a Bardo with nothing in it"
+harness = ["restore", "{work}/empty.zip"]
+
+[[journey.step]]
+do = "Open it again"
+bardo = "open"
+until = [{ shows = { name = "Settings", nth = 1, role = "tabitem" } }]
+
+[[journey.step]]
+do = "Close Bardo"
+bardo = "close"
+
+[[journey.step]]
+do = "Restore the backup"
+harness = ["restore", "{work}/applied.zip"]
+
+[[journey.step]]
+do = "Open it again"
+bardo = "open"
+until = [{ shows = { name = "Settings", nth = 1, role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open Videos"
+click = { name = "Videos", role = "tabitem" }
+until = [{ shows = { name = "The probe that never came back", role = "button" } }]
+
+[[journey.step]]
+do = "Open the video"
+click = { name = "The probe that never came back", role = "button" }
+until = [{ shows = { name = "All videos", role = "button" } }]
+
+[[journey.step]]
+do = "Open its settings"
+click = { name = "Edit", role = "button" }
+until = [{ shows = { name = "Mode", role = "combobox" } }]
+
+[[journey.step]]
+do = "Change its style"
+click = { name = "Change", role = "button" }
+until = [{ shows = { name = "Learned style", role = "combobox" } }]
+
+[[journey.step]]
+do = "Look at the format"
+only_the_picture = "the page rolls"
+hover = { name = "Format", role = "combobox" }
+evidence = [
+    { check = "S12.633", expect = [{ query = "SELECT COALESCE(own_caption_style,'') || ' ' || COALESCE(own_transition,'') || ' ' || COALESCE(own_motion,'') FROM video_project WHERE title = 'The probe that never came back'", is = "boxed  varied" }] },
+]
+
+[[journey.step]]
+do = "Look at what it holds of its own"
+only_the_picture = "the page rolls"
+hover = { name = "Follow the channel's again", role = "button" }
+evidence = [{ check = "S12.633" }]
+
+[[journey.step]]
+do = "Close the settings"
+press = "escape"
+until = [{ hides = { name = "Mode", role = "combobox" } }]
+
+[[journey.step]]
+do = "Close Bardo"
+bardo = "close"
+
+[[journey.step]]
+do = "Become a Bardo with nothing in it again"
+harness = ["restore", "{work}/empty.zip"]
+
+[[journey.step]]
+do = "Open it again"
+bardo = "open"
+until = [{ shows = { name = "Settings", nth = 1, role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open the project switcher"
+click = { name = "Switch project", role = "button" }
+until = [{ shows = { name = "New project…", role = "button" } }]
+
+[[journey.step]]
+do = "Open the ways to bring a project in"
+click = { name = "Open or import…", role = "button" }
+until = [{ shows = { name = "Import a project package…", role = "menuitem" } }]
+
+[[journey.step]]
+do = "Import the package"
+only_the_picture = "Windows' own file window opens over Bardo"
+click = { name = "Import a project package…", role = "menuitem" }
+
+[[journey.step]]
+do = "Pick it"
+choose_file = "{work}/archives.bardo-project"
+until = [{ shows = { name = "Name", role = "edit" } }]
+
+[[journey.step]]
+do = "Roll to the end of the form"
+only_the_picture = "the form rolls"
+wheel = { over = { name = "Name", role = "edit" }, notches = -30 }
+
+[[journey.step]]
+do = "Import it"
+click = { name = "Import", role = "button" }
+within = 60
+until = [{ query = "SELECT COUNT(*) FROM project WHERE name = 'Archives'", is = "1" }]
+
+[[journey.step]]
+do = "Open the project"
+click = { name = "Archives", role = "radiobutton" }
+until = [{ hides = { name = "New project…", role = "button" } }]
+
+[[journey.step]]
+do = "Open Videos"
+click = { name = "Videos", role = "tabitem" }
+until = [{ shows = { name = "The probe that never came back", role = "button" } }]
+
+[[journey.step]]
+do = "Open the video"
+click = { name = "The probe that never came back", role = "button" }
+until = [{ shows = { name = "All videos", role = "button" } }]
+
+[[journey.step]]
+do = "Open its settings"
+click = { name = "Edit", role = "button" }
+until = [{ shows = { name = "Mode", role = "combobox" } }]
+
+[[journey.step]]
+do = "Change its style"
+click = { name = "Change", role = "button" }
+until = [{ shows = { name = "Learned style", role = "combobox" } }]
+
+[[journey.step]]
+do = "Look at the format"
+only_the_picture = "the page rolls"
+hover = { name = "Format", role = "combobox" }
+evidence = [
+    { check = "S12.633", expect = [{ query = "SELECT COALESCE(own_caption_style,'') || ' ' || COALESCE(own_transition,'') || ' ' || COALESCE(own_motion,'') FROM video_project WHERE title = 'The probe that never came back'", is = "boxed  varied" }] },
+]
+
+[[journey.step]]
+do = "Look at what it holds of its own"
+only_the_picture = "the page rolls"
+hover = { name = "Follow the channel's again", role = "button" }
+evidence = [{ check = "S12.633" }]
+
+[[journey.step]]
+do = "Close the settings"
+press = "escape"
+until = [{ hides = { name = "Mode", role = "combobox" } }]

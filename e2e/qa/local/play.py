@@ -83,6 +83,7 @@ class FileWindow:
         self.asked.append((sender, handle))
 
     def choose(self, path):
+        """Chooses `path` (or several, each in quotes, as Windows' own window takes them), or cancels with none."""
         until = time.time() + 5
         while not self.asked:
             if time.time() > until:
@@ -90,7 +91,8 @@ class FileWindow:
             time.sleep(0.05)
         time.sleep(0.2)
         sender, handle = self.asked.pop(0)
-        found = {"uris": GLib.Variant("as", [GLib.filename_to_uri(path)])} if path else {}
+        paths = re.findall('"([^"]+)"', path or "") or [path]
+        found = {"uris": GLib.Variant("as", [GLib.filename_to_uri(one) for one in paths])} if path else {}
         self.bus.emit_signal(sender, handle, "org.freedesktop.portal.Request", "Response", GLib.Variant("(ua{sv})", (0 if path else 1, found)))
 
 
@@ -624,6 +626,8 @@ class Player:
             notches = step["wheel"]["notches"]
             self.point(*self.reach(step["wheel"]["over"]))
             self.x("click", "--repeat", abs(notches), "--delay", 20, 4 if notches > 0 else 5)
+        elif step.get("press") == "escape" and self.options.files_window.asked:
+            self.options.files_window.choose(None)
         elif step.get("press"):
             self.keys(step["press"])
         elif step.get("type"):

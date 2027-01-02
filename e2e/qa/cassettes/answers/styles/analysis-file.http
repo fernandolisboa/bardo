@@ -1,0 +1,40 @@
+HTTP/2 200
+content-type: application/json; charset=UTF-8
+
+{
+  "candidates": [
+    {
+      "content": {
+        "parts": [
+          {
+            "text": "{\"visual\": \"Flat test patterns in full frame, one color field at a time, with a counter in a corner.\", \"pacing\": \"One continuous take; nothing cuts.\", \"script\": \"No words are spoken: a counter runs from the first second to the last.\", \"music\": \"A single steady tone under everything.\", \"narration\": \"Nobody speaks.\", \"themes\": \"Signals, countdowns and machines waiting for someone.\", \"subject\": \"A test signal that counts the seconds\", \"names\": [\"Harbor Lights\"], \"moments\": [{\"second\": 1, \"shows\": \"The counter starts over colored bars\"}, {\"second\": 4, \"shows\": \"The bars slide to the right\"}, {\"second\": 7, \"shows\": \"The last second, with the tone still on\"}], \"music_share_percent\": 90, \"shots_per_minute\": 1, \"average_shot_seconds\": 8}"
+          }
+        ],
+        "role": "model"
+      },
+      "finishReason": "STOP",
+      "index": 0
+    }
+  ],
+  "usageMetadata": {
+    "promptTokenCount": 3900,
+    "candidatesTokenCount": 520,
+    "totalTokenCount": 4420,
+    "promptTokensDetails": [
+      {
+        "modality": "TEXT",
+        "tokenCount": 700
+      },
+      {
+        "modality": "VIDEO",
+        "tokenCount": 2133
+      },
+      {
+        "modality": "AUDIO",
+        "tokenCount": 1066
+      }
+    ]
+  },
+  "modelVersion": "gemini-helium",
+  "responseId": "analysis-file"
+}

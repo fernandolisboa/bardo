@@ -1,0 +1,75 @@
+about = "What a learned style asks for before it learns: the key of who watches and of who writes"
+seed = "showcase"
+window = { width = 1260, height = 1040 }
+cassettes = ["gemini-key-check:1"]
+every_look = false
+
+[[journey]]
+id = "reference-no-key"
+about = "Tries to learn with no key, then with Gemini's alone"
+
+[[journey.step]]
+do = "Open the Global library"
+click = { name = "Global library", role = "tabitem" }
+until = [{ shows = { name = "Templates", nth = 2, role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open its styles"
+click = { name = "Styles", nth = 2, role = "tabitem" }
+until = [{ chosen = { name = "Styles", nth = 2, role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open Reference videos"
+click = { name = "Reference videos", role = "tabitem" }
+until = [{ chosen = { name = "Reference videos", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Add reference videos"
+click = { name = "Add reference videos", role = "button" }
+until = [{ shows = { name = "YouTube link", role = "edit" } }]
+
+[[journey.step]]
+do = "Paste https://youtu.be/dQw4w9WgXcQ"
+fill = { field = { name = "YouTube link", role = "edit" }, text = "https://youtu.be/dQw4w9WgXcQ" }
+until = [{ field = { name = "YouTube link", role = "edit" }, is = "https://youtu.be/dQw4w9WgXcQ" }]
+
+[[journey.step]]
+do = "Add it"
+click = { name = "Add link", role = "button" }
+until = [{ field = { name = "YouTube link", role = "edit" }, is = "" }]
+
+[[journey.step]]
+do = "Add and learn"
+click = { starts = "Add and learn · up to ", role = "button" }
+until = [{ shows = { name = "Open Keys and plans", role = "button" } }]
+evidence = [
+    { check = "S12.410", expect = [{ query = "SELECT COUNT(*) FROM reference_video r JOIN learned_style s ON s.id = r.style_id WHERE s.owner_project_id IS NULL", is = "0" }, { query = "SELECT COUNT(*) FROM job WHERE kind = 'style_learning'", is = "0" }] },
+]
+
+[[journey.step]]
+do = "Open the keys"
+click = { name = "Open Keys and plans", role = "button" }
+until = [{ shows = { name = "Your Gemini API key", role = "edit" } }]
+
+[[journey.step]]
+do = "Paste it"
+only_the_picture = "the field fills with dots"
+fill = { field = { name = "Your Gemini API key", role = "edit" }, text = "e2e-gemini-key" }
+
+[[journey.step]]
+do = "Save it"
+click = { name = "Save key", role = "button" }
+until = [{ shows = { name = "Replace key", role = "button" } }]
+
+[[journey.step]]
+do = "Open the Global library"
+click = { name = "Global library", role = "tabitem" }
+until = [{ shows = { name = "Templates", nth = 2, role = "tabitem" } }]
+
+[[journey.step]]
+do = "Add and learn"
+only_the_picture = "the note under the button names the key that is missing"
+click = { starts = "Add and learn · up to ", role = "button" }
+evidence = [
+    { check = "S12.426", expect = [{ query = "SELECT COUNT(*) FROM reference_video r JOIN learned_style s ON s.id = r.style_id WHERE s.owner_project_id IS NULL", is = "0" }, { query = "SELECT COUNT(*) FROM job WHERE kind = 'style_learning'", is = "0" }] },
+]
