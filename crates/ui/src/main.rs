@@ -154,6 +154,8 @@ mod who_appears;
 mod who_writes_tests;
 #[cfg(test)]
 mod wide_tests;
+#[cfg(target_os = "windows")]
+mod window_menu;
 mod world;
 
 use anyhow::Context as _;

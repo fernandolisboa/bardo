@@ -1370,6 +1370,9 @@ with the same issue numbers; `cargo test -p xtask` checks that the two match.
   **Highlights** moved in the same way as its first picture arrived or a
   file turned out to be gone, and no longer does: a video's state has a
   line of its own there.
+- **A right click on the title bar opens the window's menu** (#1083):
+  Restore, Move, Size, Minimize, Maximize and Close, at the pointer, as in
+  other Windows apps. Only Alt+Space opened it before.
 
 ### Composed scenes
 

@@ -102,10 +102,60 @@ evidence = [
     { check = "S12.02", screen = true, expect = [{ window = "1500x780" }] },
 ]
 
-# A right click on the bar should open it too, and opens nothing (#1083): that
-# goes here with its fix.
 [[journey.step]]
-do = "Open the window's menu with the keyboard"
+do = "Right click the bar"
+only_the_picture = "the menu is a window of Windows"
+right_click = { role = "window", at = [0.285, 0.02] }
+evidence = [{ check = "S12.03", screen = true }]
+
+[[journey.step]]
+do = "Choose Maximize in the menu"
+press = "x"
+until = [
+    { window = "maximized" },
+    { shows = { name = "Restore", pt = "Restaurar", role = "button" } },
+]
+evidence = [{ check = "S12.03", screen = true, expect = [{ window = "maximized" }] }]
+
+[[journey.step]]
+do = "Right click the bar of the maximized window"
+only_the_picture = "the menu is a window of Windows"
+right_click = { role = "window", at = [0.285, 0.02] }
+evidence = [{ check = "S12.03", screen = true }]
+
+[[journey.step]]
+do = "Choose Restore in it"
+press = "r"
+until = [{ window = "1500x780" }, { shows = { name = "Maximize", role = "button" } }]
+evidence = [{ check = "S12.03", screen = true, expect = [{ window = "1500x780" }] }]
+
+[[journey.step]]
+do = "Right click the bar again"
+only_the_picture = "the menu is a window of Windows"
+right_click = { role = "window", at = [0.285, 0.02] }
+evidence = [{ check = "S12.03", screen = true }]
+
+# Move takes the arrows, and Enter leaves the window where they put it.
+[[journey.step]]
+do = "Choose Move in it"
+only_the_picture = "Windows puts the pointer on the bar and waits for the arrows"
+press = "m"
+evidence = [{ check = "S12.03", screen = true }]
+
+[[journey.step]]
+do = "Move it by an arrow"
+press = "down"
+until = [{ window = "moved" }]
+evidence = [{ check = "S12.03", screen = true }]
+
+[[journey.step]]
+do = "Leave it there"
+nothing_happens = "Enter only ends the move: the picture shows the window where the arrow put it"
+press = "enter"
+evidence = [{ check = "S12.03", screen = true }]
+
+[[journey.step]]
+do = "Open the same menu with the keyboard"
 only_the_picture = "the menu is a window of Windows"
 press = "alt+space"
 evidence = [{ check = "S12.03", screen = true }]
@@ -120,13 +170,13 @@ until = [
 evidence = [{ check = "S12.03", screen = true, expect = [{ window = "maximized" }] }]
 
 [[journey.step]]
-do = "Open the same menu again"
+do = "Open it again"
 only_the_picture = "the menu is a window of Windows"
 press = "alt+space"
 evidence = [{ check = "S12.03", screen = true }]
 
 [[journey.step]]
-do = "Choose Restore in it"
+do = "Choose Restore in it, too"
 press = "r"
 until = [{ window = "1500x780" }, { shows = { name = "Maximize", role = "button" } }]
 evidence = [{ check = "S12.03", screen = true, expect = [{ window = "1500x780" }] }]

@@ -7,14 +7,18 @@
 //!
 //! On Windows every part declares what it is ([`WindowControlArea`]) and
 //! the system does the rest, as it does for its own caption: dragging,
-//! double click to maximize, snapping, the snap layouts flyout on the
-//! maximize button and the system menu. Elsewhere the bar drags and
+//! double click to maximize, snapping and the snap layouts flyout on the
+//! maximize button. The window's menu is the exception: Windows leaves it
+//! out over a bar it did not draw, so a right click opens it from here
+//! ([`crate::window_menu`]). Elsewhere the bar drags and
 //! zooms the window itself, and leaves the buttons to the window manager
 //! when it draws its own decorations.
 
 use bardo_app::{Bardo, Text};
+#[cfg(not(target_os = "windows"))]
+use gpui_kit::component::InteractiveElementExt as _;
 use gpui_kit::component::StyledExt as _;
-use gpui_kit::component::{Icon, IconName, InteractiveElementExt as _, h_flex};
+use gpui_kit::component::{Icon, IconName, h_flex};
 use gpui_kit::prelude::*;
 use gpui_kit::{
     AnyElement, App, Decorations, Hsla, MouseButton, Pixels, SharedString, Window,
@@ -178,7 +182,8 @@ impl TitleBar {
     }
 }
 
-/// Whether a press on the drag area may still turn into a window move.
+/// Whether a press on the drag area may still turn into a window move or, on
+/// Windows, into the window's menu.
 struct Pressed(bool);
 
 impl RenderOnce for TitleBar {
@@ -313,9 +318,30 @@ fn drag_area(
     cx: &mut App,
 ) -> gpui_kit::Stateful<gpui_kit::Div> {
     let drag = h_flex().id(id).h_full().min_w_0().items_center();
-    if cfg!(target_os = "windows") {
+    #[cfg(target_os = "windows")]
+    {
+        // The press stays here too: handed on, Windows may wait for the
+        // release itself, and the bar would never hear of it.
+        let pressed = window.use_keyed_state(id, cx, |_, _| Pressed(false));
+        let down = pressed.clone();
+        let out = pressed.clone();
         drag.window_control_area(WindowControlArea::Drag)
-    } else {
+            .on_mouse_down(MouseButton::Right, move |_, _, cx| {
+                cx.stop_propagation();
+                down.update(cx, |pressed, _| pressed.0 = true);
+            })
+            .on_mouse_down_out(move |_, _, cx| {
+                out.update(cx, |pressed, _| pressed.0 = false);
+            })
+            .on_mouse_up(MouseButton::Right, move |_, _, cx| {
+                if pressed.update(cx, |pressed, _| std::mem::take(&mut pressed.0)) {
+                    cx.stop_propagation();
+                    crate::window_menu::open(cx);
+                }
+            })
+    }
+    #[cfg(not(target_os = "windows"))]
+    {
         // Without the system's caption the bar moves the window itself,
         // once the pointer moves, so a double click still reaches it.
         let pressed = window.use_keyed_state(id, cx, |_, _| Pressed(false));
