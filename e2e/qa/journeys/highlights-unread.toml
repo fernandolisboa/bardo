@@ -132,10 +132,12 @@ click = { name = "Highlight starts here", role = "button" }
 evidence = [{ check = "Q707.05" }]
 
 [[journey.step]]
-# It goes on for some ten seconds before the next click.
-do = "Go back to just before it"
+# On Windows the start was marked eight seconds after the click on the line, and
+# the end is ten after this one: five apart. On Linux they are over ten apart,
+# and the journey stops there.
+do = "Go back to near it"
 only_the_picture = "the line of the player moves"
-click = { name = "Playback position", role = "group", at = [0.198, 0.5] }
+click = { name = "Playback position", role = "group", at = [0.202, 0.5] }
 
 [[journey.step]]
 do = "It ends here"
