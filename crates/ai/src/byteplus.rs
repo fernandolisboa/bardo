@@ -696,9 +696,9 @@ fn failure_check(part: &str, failure: ProviderFailure) -> KeyCheck {
         ProviderFailureKind::Unreachable | ProviderFailureKind::AnswerLost => {
             KeyCheckOutcome::Unreachable
         }
-        ProviderFailureKind::Unexpected | ProviderFailureKind::Declined => {
-            KeyCheckOutcome::Unexpected
-        }
+        ProviderFailureKind::Unexpected
+        | ProviderFailureKind::Declined
+        | ProviderFailureKind::VoiceNotTaken => KeyCheckOutcome::Unexpected,
     };
     KeyCheck::new(outcome, Some(format!("{part}: {}", failure.detail)))
 }
@@ -736,7 +736,7 @@ impl<T: Transport> BytePlusTakes<T> {
             transport,
             backoff: Backoff::default(),
             sleep: thread_sleeper(),
-            clock: SystemTime::now,
+            clock: bardo_domain::now,
             names: Arc::new(|| uuid::Uuid::new_v4().to_string()),
         }
     }

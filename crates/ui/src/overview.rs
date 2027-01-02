@@ -281,6 +281,11 @@ impl OverviewScreen {
         )
     }
 
+    #[cfg(test)]
+    pub(crate) fn forget_for_tests(&mut self) {
+        self.view = None;
+    }
+
     /// Re-reads the open project: its videos moved on elsewhere.
     pub fn reload(&mut self, cx: &mut Context<Self>) {
         self.runs = self.bardo.read(cx).runs_ahead_shown();
@@ -1021,7 +1026,7 @@ fn closest_budget(bardo: &Bardo, budget: &BudgetStanding, cx: &App) -> AnyElemen
         Text::BudgetUsed,
         &[
             ("spent", &bardo.money(budget.spent)),
-            ("budget", &bardo.money(budget.budget)),
+            ("budget", &bardo.limit(budget.budget)),
             ("percent", &budget.percent.to_string()),
         ],
     );

@@ -1,0 +1,92 @@
+about = "Highlights made into videos all at once (#711), with Bardo ended by force in the middle. Every answer is a recording."
+seed = "showcase"
+window = { width = 1260, height = 780 }
+# The last highlight is made longer, so that one is surely under way when the
+# first ones are whole.
+prepare = [
+    ["save-keys"],
+    ["put", "highlights-kept"],
+    ["set", "UPDATE highlight SET end_ms = end_ms + 60000 WHERE title = 'You cannot turn up what you cannot find'"],
+]
+every_look = false
+cassettes = ["highlight-posts"]
+
+[[journey]]
+id = "batch-killed"
+about = "Ended once the first is whole and another renders; opened again, the rest are made and nothing is paid for twice."
+
+[[journey.step]]
+do = "Open Highlights"
+click = { name = "Highlights", role = "tabitem" }
+until = [{ shows = { name = "New source video…", role = "button" } }]
+
+[[journey.step]]
+do = "Open its highlights"
+click = { name = "Highlights", nth = 2, role = "tabitem" }
+until = [{ chosen = { name = "Highlights", nth = 2, role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open the options"
+click = { name = "Make 4 highlights…", role = "button" }
+until = [{ shows = { name = "How far to go", role = "combobox" } }]
+
+[[journey.step]]
+do = "Make them"
+click = { starts = "Make 4 video", role = "button" }
+within = 900
+until = [
+    { query = "SELECT count(*) > 0 FROM job WHERE kind = 'metadata' AND state = 'done'", is = "1" },
+    { query = "SELECT count(*) FROM job WHERE kind = 'metadata' AND state IN ('queued', 'running')", is = "0" },
+    { query = "SELECT count(*) > 0 FROM job WHERE kind = 'render' AND state = 'running'", is = "1" },
+]
+evidence = [{ check = "Q711.03" }]
+
+[[journey.step]]
+do = "The power goes"
+bardo = "kill"
+until = [{ closed = true }]
+
+[[journey.step]]
+do = "Read what had been asked by then"
+harness = ["machine", "asked", "{exports}/asked-before.txt", "{log}"]
+until = [{ file = "{exports}/asked-before.txt", holds = "api.anthropic.com" }]
+evidence = [{ check = "Q711.03", files = ["{exports}/asked-before.txt"] }]
+
+[[journey.step]]
+do = "Open it again"
+bardo = "open"
+within = 900
+until = [
+    { query = "SELECT count(*) FROM job WHERE kind = 'render' AND state = 'done'", is = "4" },
+    { query = "SELECT count(*) FROM job WHERE kind = 'metadata' AND state = 'done'", is = "4" },
+    { query = "SELECT count(*) FROM job WHERE state IN ('queued', 'running')", is = "0" },
+]
+
+[[journey.step]]
+do = "Open Highlights"
+click = { name = "Highlights", role = "tabitem" }
+until = [{ shows = { name = "New source video…", role = "button" } }]
+
+[[journey.step]]
+do = "Open its highlights"
+click = { name = "Highlights", nth = 2, role = "tabitem" }
+until = [{ chosen = { name = "Highlights", nth = 2, role = "tabitem" } }]
+evidence = [{ check = "Q711.03", expect = [{ asked = "highlight-posts", times = 4 }] }]
+
+[[journey.step]]
+do = "Go down the videos"
+only_the_picture = "the results are scrolled"
+hover = { name = "Play You cannot turn up what you cannot find", role = "button" }
+evidence = [{ check = "Q711.03" }]
+
+[[journey.step]]
+do = "Read all that was asked"
+harness = ["machine", "asked", "{exports}/asked-in-all.txt", "{log}"]
+until = [{ file = "{exports}/asked-in-all.txt", holds = "api.anthropic.com" }]
+evidence = [{ check = "Q711.03", files = ["{exports}/asked-in-all.txt"] }]
+
+[[journey.step]]
+do = "Read what was paid"
+harness = ["machine", "rows", "{exports}/paid.txt", "SELECT video_project.title, cost_record.provider, cost_record.purpose, count(*) AS times, sum(amount_micros) AS millionths_of_a_dollar FROM cost_record JOIN highlight_making ON highlight_making.project_id = cost_record.project_id JOIN video_project ON video_project.id = cost_record.project_id GROUP BY 1, 2, 3"]
+until = [{ file = "{exports}/paid.txt", holds = "metadata" }]
+evidence = [{ check = "Q711.03", files = ["{exports}/paid.txt"] }]

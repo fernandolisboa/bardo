@@ -1,0 +1,212 @@
+about = "Bardo is closed and its agent posts a batch over three days, one of them an hour shorter"
+seed = "showcase"
+window = { width = 1260, height = 1000 }
+every_look = false
+prepare = [["save-keys"], ["save-app-credentials"], ["connect", "all"], ["write", "DELETE FROM project_key"], ["write", "UPDATE video_project SET spend_cap_kind = 'off'"], ["write", "DELETE FROM budget"], ["write", "DELETE FROM project_budget"], ["write", "UPDATE network_connection SET connected_at = 1836288000000"], ["write", "UPDATE video_project SET title = 'The other probe' WHERE title = 'The probe that never came back'"], ["write", "UPDATE video_project SET title = 'The probe that never came back' WHERE title = 'And everybody in the room stood up'"], ["render", "all"], ["write", "UPDATE video_project SET title = 'And everybody in the room stood up' WHERE title = 'The probe that never came back'"], ["write", "UPDATE video_project SET title = 'The probe that never came back' WHERE title = 'The other probe'"], ["write", "INSERT INTO video_project (id, profile_id, channel_id, niche, title, created_at, video_format, spend_cap_kind, folder_name, folder_project_id, own_reviews, own_motion_depth, hook_model, opening_text) WITH more (n, name) AS (VALUES (1, 'The signal that crossed the void'), (2, 'A dish the size of a stadium')) SELECT substr(id, 1, 32) || printf('fe%02d', n), profile_id, channel_id, niche, name, created_at - 60000 * n, video_format, spend_cap_kind, folder_name, folder_project_id, own_reviews, own_motion_depth, hook_model, opening_text FROM video_project, more WHERE title = 'And everybody in the room stood up'"], ["write", "INSERT INTO highlight (id, source_id, start_ms, end_ms, title, opening, strongest_start_ms, strongest_end_ms, kind, reason, origin, state, edited, stands_alone_score, stands_alone_confidence, hook_score, hook_confidence, payoff_score, payoff_confidence, fit_score, fit_confidence, ranked_by, ranked_at, created_at, updated_at, found_in, strong) WITH more (n, name) AS (VALUES (1, 'The signal that crossed the void'), (2, 'A dish the size of a stadium')) SELECT substr(id, 1, 32) || printf('fe%02d', n), source_id, start_ms + 40000 * n, end_ms + 40000 * n, name, opening, strongest_start_ms, strongest_end_ms, kind, reason, origin, state, edited, 95 - 4 * n, 0.8, 93 - 4 * n, 0.8, 91 - 4 * n, 0.8, 96 - 4 * n, 0.8, 'jev', created_at, created_at, updated_at, found_in, strong FROM highlight, more WHERE title = 'And everybody in the room stood up'"], ["write", "INSERT INTO highlight_piece (id, project_id, profile_id, picture, voice, from_ns, length_ns, start_ns, end_ns, words, made_at, strongest_start_ns, strongest_end_ns, sounds, strong) WITH more (n, name) AS (VALUES (1, 'The signal that crossed the void'), (2, 'A dish the size of a stadium')) SELECT substr(id, 1, 32) || printf('fe%02d', n), substr(project_id, 1, 32) || printf('fe%02d', n), profile_id, picture, voice, from_ns, length_ns, start_ns, end_ns, words, made_at, strongest_start_ns, strongest_end_ns, sounds, strong FROM highlight_piece, more WHERE project_id = (SELECT id FROM video_project WHERE title = 'And everybody in the room stood up')"], ["write", "INSERT INTO piece_faces (piece_id, width, height, looked, shots, cameras) WITH more (n, name) AS (VALUES (1, 'The signal that crossed the void'), (2, 'A dish the size of a stadium')) SELECT substr(piece_id, 1, 32) || printf('fe%02d', n), width, height, looked, shots, cameras FROM piece_faces, more WHERE piece_id = (SELECT id FROM highlight_piece WHERE project_id = (SELECT id FROM video_project WHERE title = 'And everybody in the room stood up'))"], ["write", "INSERT INTO highlight_video (project_id, profile_id, highlight_id, source_id, source_file, start_ms, end_ms, opening, author, title, address, own_credit, credit_in_text, credit_screen, credit_card, frame, captions, touches, captions_in, captions_show) WITH more (n, name) AS (VALUES (1, 'The signal that crossed the void'), (2, 'A dish the size of a stadium')) SELECT substr(project_id, 1, 32) || printf('fe%02d', n), profile_id, substr(highlight_id, 1, 32) || printf('fe%02d', n), source_id, source_file, start_ms + 40000 * n, end_ms + 40000 * n, opening, author, title, address, own_credit, credit_in_text, credit_screen, credit_card, frame, captions, touches, captions_in, captions_show FROM highlight_video, more WHERE project_id = (SELECT id FROM video_project WHERE title = 'And everybody in the room stood up')"], ["write", "INSERT INTO render (id, project_id, profile_id, account_id, network, aspect, resolution, codec, bitrate_kbps, max_duration_secs, loudness_tenths, file, encoder, duration_ns, size_bytes, integrated_cents, true_peak_cents, cut, rendered_at, credited_files, card_length_ns, warnings) WITH more (n, name) AS (VALUES (1, 'The signal that crossed the void'), (2, 'A dish the size of a stadium')) SELECT substr(id, 1, 32) || printf('fe%02d', n), substr(project_id, 1, 32) || printf('fe%02d', n), profile_id, account_id, network, aspect, resolution, codec, bitrate_kbps, max_duration_secs, loudness_tenths, file, encoder, duration_ns, size_bytes, integrated_cents, true_peak_cents, cut, rendered_at, credited_files, card_length_ns, warnings FROM render, more WHERE project_id = (SELECT id FROM video_project WHERE title = 'And everybody in the room stood up')"], ["write", "INSERT INTO rendered_cut (render_id, project_id, length_ns, aspect, cut, timing) WITH more (n, name) AS (VALUES (1, 'The signal that crossed the void'), (2, 'A dish the size of a stadium')) SELECT substr(render_id, 1, 32) || printf('fe%02d', n), substr(project_id, 1, 32) || printf('fe%02d', n), length_ns, aspect, cut, timing FROM rendered_cut, more WHERE project_id = (SELECT id FROM video_project WHERE title = 'And everybody in the room stood up')"], ["write", "INSERT INTO video_metadata (project_id, network, profile_id, title, description, tags, generation_id, edited, updated_at) WITH net (name) AS (VALUES ('youtube'), ('tiktok'), ('instagram_reels'), ('x'), ('kick')) SELECT p.id, net.name, p.profile_id, CASE WHEN net.name IN ('youtube', 'kick') THEN p.title ELSE '' END, p.title || '. A short piece of a long talk about Voyager, with the people who still listen to it.', 'space' || char(10) || 'voyager', (SELECT generation_id FROM video_metadata LIMIT 1), 0, p.created_at FROM video_project p, highlight_video h, net WHERE h.project_id = p.id"], ["write", "INSERT INTO job (id, profile_id, kind, payload, state, progress, attempts, checkpoint) SELECT 'c760e03b-0955-4762-8c62-0000000000ab', p.id, 'upload', '{\"project\":\"c760e03b-0955-4762-8c62-3cf94ce3e6ff\",\"publication\":\"48839dee-e40f-4f1a-a3d2-c69f18c9bbff\",\"account\":\"' || c.account_id || '\",\"network\":\"tiktok\",\"render\":\"48155cd5-02eb-4ff5-9861-5bd1aeae01ff\",\"file\":\"render-tiktok.mp4\",\"size\":1,\"title\":\"Earlier today\",\"description\":\"\",\"tags\":[],\"visibility\":\"public\",\"made_for_kids\":false,\"synthetic\":false,\"share_to_feed\":true,\"destination\":\"' || c.identity_id || '\"}', 'done', 1000, 1, '{\"confirmed\":1,\"sessions\":[1836306000000,1836306000001,1836306000002,1836306000003,1836306000004]}' FROM user_profile p, network_connection c JOIN network_account a ON a.id = c.account_id WHERE a.network = 'tiktok'"]]
+cassettes = ["instagram-limit-room", "batch-youtube-03-11-23:1", "batch-youtube-03-12-22:1", "batch-youtube-03-13-22:1", "batch-reel-1:1", "batch-reel-2:1", "batch-reel-3:1", "batch-tweet-1:1", "batch-tweet-2:1", "batch-tweet-3:1", "tiktok-upload:3"]
+upkeep = ["youtube-account-read", "youtube-numbers", "instagram-numbers", "tiktok-numbers", "youtube-video-numbers", "batch-youtube-03-11-23-live", "batch-youtube-03-12-22-live", "batch-youtube-03-13-22-live"]
+
+[[journey]]
+id = "batch-by-the-agent"
+about = "Schedules three videos at six in the evening of New York, closes Bardo, and opens it three days later"
+
+[[journey.step]]
+do = "Close Bardo"
+bardo = "close"
+
+[[journey.step]]
+do = "The computer is in New York"
+beside = ["timezone", "America/New_York"]
+
+[[journey.step]]
+do = "Turn the agent on"
+harness = ["agent", "on"]
+
+[[journey.step]]
+do = "Open Bardo"
+bardo = "open"
+
+[[journey.step]]
+do = "It is 9:10 of March 10, 2028"
+beside = ["clock", "2028-03-10T09:10"]
+
+[[journey.step]]
+do = "Open Highlights"
+click = { name = "Highlights", role = "tabitem" }
+until = [{ shows = { name = "Schedule…", role = "button" } }]
+
+[[journey.step]]
+do = "Schedule the posts of all of them"
+click = { name = "Schedule…", role = "button" }
+until = [{ shows = { name = "YouTube", role = "checkbox" } }]
+
+[[journey.step]]
+do = "One a day"
+click = { name = "1", role = "button" }
+until = [{ chosen = { name = "1", role = "button" } }]
+
+[[journey.step]]
+do = "See the three days"
+only_the_picture = "it comes into view"
+hover = { name = "Review the posts", role = "button" }
+evidence = [{ check = "Q712.05" }]
+
+[[journey.step]]
+do = "Review the posts"
+click = { name = "Review the posts", role = "button" }
+within = 20
+until = [{ shows = { starts = "Confirm 12 posts", pt = "Confirmar 12 posts", role = "button" } }]
+evidence = [{ check = "Q712.05" }]
+
+[[journey.step]]
+do = "Read the first post on YouTube"
+only_the_picture = "a text that was folded"
+click = { name = "Show the post", role = "hyperlink", nth = 1 }
+evidence = [{ check = "Q712.07" }]
+
+[[journey.step]]
+do = "Read the first post on TikTok"
+only_the_picture = "a text that was folded"
+click = { name = "Show the post", role = "hyperlink", nth = 1 }
+evidence = [{ check = "Q712.07" }]
+
+[[journey.step]]
+do = "Read the first post on Instagram"
+only_the_picture = "a text that was folded"
+click = { name = "Show the post", role = "hyperlink", nth = 1 }
+evidence = [{ check = "Q712.07" }]
+
+[[journey.step]]
+do = "Read the first post on X"
+only_the_picture = "a text that was folded"
+click = { name = "Show the post", role = "hyperlink", nth = 1 }
+evidence = [{ check = "Q712.07" }]
+
+[[journey.step]]
+do = "Confirm them"
+click = { starts = "Confirm 12 posts", pt = "Confirmar 12 posts", role = "button" }
+within = 30
+until = [
+    { hides = { starts = "Confirm 12 posts", pt = "Confirmar 12 posts", role = "button" } },
+    { query = "SELECT count(*) FROM publication WHERE kind = 'uploaded' AND upload_status IS NOT NULL", is = "12" },
+]
+
+[[journey.step]]
+do = "The videos are on YouTube"
+beside = ["clock", "+6m"]
+within = 40
+until = [
+    { query = "SELECT count(*) FROM publication WHERE network = 'youtube' AND upload_status = 'scheduled'", is = "3" },
+]
+
+[[journey.step]]
+do = "See where each one is"
+only_the_picture = "it comes into view"
+hover = { name = "Open", role = "button", nth = 3 }
+evidence = [
+    { check = "Q712.05", expect = [{ asked = "batch-youtube-03-11-23", times = 1 }, { asked = "batch-youtube-03-12-22", times = 1 }, { asked = "batch-youtube-03-13-22", times = 1 }] },
+]
+
+[[journey.step]]
+do = "Close Bardo"
+bardo = "close"
+
+[[journey.step]]
+do = "It is six in the evening of the first day"
+beside = ["clock", "2028-03-11T18:01"]
+within = 40
+until = [
+    { query = "SELECT count(*) FROM publication WHERE network IN ('instagram_reels', 'x') AND upload_status = 'processing'", is = "2" },
+]
+
+[[journey.step]]
+do = "X has the video ready, and posts it"
+beside = ["clock", "+6m"]
+within = 70
+until = [
+    { query = "SELECT count(*) FROM publication WHERE network = 'x' AND upload_status = 'published'", is = "1" },
+]
+
+[[journey.step]]
+do = "The agent has posted both"
+beside = ["clock", "+6m"]
+within = 70
+until = [
+    { query = "SELECT count(*) FROM publication WHERE network IN ('instagram_reels', 'x') AND upload_status = 'published'", is = "2" },
+    { asked = "batch-tweet-1", times = 1 },
+    { asked = "batch-reel-1", times = 1 },
+]
+
+[[journey.step]]
+do = "It is six in the evening of the second, when the clocks went forward in the night"
+beside = ["clock", "2028-03-12T18:01"]
+within = 40
+until = [
+    { query = "SELECT count(*) FROM publication WHERE network IN ('instagram_reels', 'x') AND upload_status = 'processing'", is = "2" },
+]
+
+[[journey.step]]
+do = "The agent has posted both"
+beside = ["clock", "+6m"]
+within = 70
+until = [
+    { query = "SELECT count(*) FROM publication WHERE network = 'x' AND upload_status = 'published'", is = "2" },
+    { query = "SELECT count(*) FROM publication WHERE network IN ('instagram_reels', 'x') AND upload_status = 'published'", is = "4" },
+    { asked = "batch-tweet-2", times = 1 },
+    { asked = "batch-reel-2", times = 1 },
+]
+
+[[journey.step]]
+do = "It is six in the evening of the third"
+beside = ["clock", "2028-03-13T18:01"]
+within = 40
+until = [
+    { query = "SELECT count(*) FROM publication WHERE network IN ('instagram_reels', 'x') AND upload_status = 'processing'", is = "2" },
+]
+
+[[journey.step]]
+do = "The agent has posted both"
+beside = ["clock", "+6m"]
+within = 70
+until = [
+    { query = "SELECT count(*) FROM publication WHERE network = 'x' AND upload_status = 'published'", is = "3" },
+    { query = "SELECT count(*) FROM publication WHERE network IN ('instagram_reels', 'x') AND upload_status = 'published'", is = "6" },
+    { asked = "batch-tweet-3", times = 1 },
+    { asked = "batch-reel-3", times = 1 },
+]
+
+[[journey.step]]
+do = "Open Bardo"
+bardo = "open"
+
+[[journey.step]]
+do = "The drafts go"
+beside = ["clock", "+6m"]
+within = 60
+until = [
+    { query = "SELECT count(*) FROM publication WHERE network = 'tiktok' AND upload_status = 'draft_sent'", is = "3" },
+]
+
+[[journey.step]]
+do = "Open Highlights"
+click = { name = "Highlights", role = "tabitem" }
+until = [{ shows = { name = "Open", role = "button", nth = 3 } }]
+
+[[journey.step]]
+do = "See where the first ones are"
+only_the_picture = "it comes into view"
+hover = { name = "Open", role = "button", nth = 1 }
+evidence = [
+    { check = "Q712.07", expect = [{ query = "SELECT count(*) FROM publication WHERE network IN ('instagram_reels', 'x') AND upload_status = 'published'", is = "6" }, { query = "SELECT group_concat(t, ', ') FROM (SELECT DISTINCT strftime('%m-%d %H', upload_publish_at / 1000, 'unixepoch') AS t FROM publication WHERE network IN ('instagram_reels', 'x') AND upload_status = 'published' AND posted_at BETWEEN upload_publish_at AND upload_publish_at + 900000 ORDER BY t)", is = "03-11 23, 03-12 22, 03-13 22" }, { query = "SELECT count(*) FROM job WHERE kind = 'upload' AND json_extract(payload, '$.network') <> 'tiktok' AND json_extract(payload, '$.description') LIKE '%by Night Sky Live%'", is = "9" }, { asked = "batch-reel-1", times = 1 }, { asked = "batch-reel-2", times = 1 }, { asked = "batch-reel-3", times = 1 }, { asked = "batch-tweet-1", times = 1 }, { asked = "batch-tweet-2", times = 1 }, { asked = "batch-tweet-3", times = 1 }] },
+    { check = "Q712.05", expect = [{ query = "SELECT group_concat(t, ', ') FROM (SELECT DISTINCT strftime('%m-%d %H', upload_publish_at / 1000, 'unixepoch') AS t FROM publication WHERE network IN ('instagram_reels', 'x') AND upload_status = 'published' AND posted_at BETWEEN upload_publish_at AND upload_publish_at + 900000 ORDER BY t)", is = "03-11 23, 03-12 22, 03-13 22" }, { asked = "batch-reel-1", times = 1 }, { asked = "batch-reel-2", times = 1 }, { asked = "batch-reel-3", times = 1 }, { asked = "batch-tweet-1", times = 1 }, { asked = "batch-tweet-2", times = 1 }, { asked = "batch-tweet-3", times = 1 }, { query = "SELECT count(*) FROM publication WHERE network = 'tiktok' AND upload_status = 'draft_sent'", is = "3" }, { query = "SELECT count(*) FROM publication WHERE network IN ('instagram_reels', 'x') AND upload_status = 'published'", is = "6" }] },
+]
+
+[[journey.step]]
+do = "See where the last one is"
+only_the_picture = "it comes into view"
+hover = { name = "Open", role = "button", nth = 3 }
+evidence = [{ check = "Q712.05" }, { check = "Q712.07" }]
+
+[[journey.step]]
+do = "Put the computer back in its zone"
+beside = ["timezone", "UTC"]

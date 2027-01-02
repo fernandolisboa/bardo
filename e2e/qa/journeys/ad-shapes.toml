@@ -1,0 +1,286 @@
+about = "An ad in the three shapes of the ad managers: its texts, the window of each clip, and its files"
+seed = "showcase"
+window = { width = 1260, height = 1000 }
+every_look = false
+prepare = [["save-keys"], ["save-app-credentials"], ["connect", "all"], ["write", "DELETE FROM project_key"], ["write", "UPDATE timeline SET aspect = '9:16' WHERE project_id = (SELECT id FROM video_project WHERE title = 'The probe that never came back')"], ["write", "UPDATE video_project SET product_id = (SELECT product_id FROM ad_brief WHERE project_id = (SELECT id FROM video_project WHERE title = 'The lamp that makes your desk a set')), video_format = 'short', spend_cap_kind = 'off' WHERE id = (SELECT id FROM video_project WHERE title = 'The probe that never came back')"], ["write", "INSERT INTO ad_brief (project_id, product_id, angle_id, offer, call_to_action, link, confirmed_at, changed_at, concept) SELECT (SELECT id FROM video_project WHERE title = 'The probe that never came back'), product_id, angle_id, offer, call_to_action, link, changed_at, changed_at, concept FROM ad_brief WHERE project_id = (SELECT id FROM video_project WHERE title = 'The lamp that makes your desk a set')"], ["write", "INSERT INTO ad_brief_claim (project_id, position, claim_id, text, kind, sensitive, kept_text, kept_confirmed) SELECT (SELECT id FROM video_project WHERE title = 'The probe that never came back'), position, claim_id, text, kind, sensitive, kept_text, kept_confirmed FROM ad_brief_claim WHERE project_id = (SELECT id FROM video_project WHERE title = 'The lamp that makes your desk a set')"], ["render", "all"]]
+cassettes = ["claude-ad-texts:2", "claude-ad-claims:3"]
+upkeep = ["find-preview-nasa", "find-preview-commons", "find-preview-commons-clip", "find-preview-pexels", "find-preview-pixabay", "youtube-account-read", "youtube-numbers", "instagram-numbers", "tiktok-numbers", "youtube-video-numbers"]
+
+[[journey]]
+id = "ad-shapes"
+about = "Gives the ad a product shot and an end card, writes its texts and exports its three shapes"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for The probe that never came back"
+type = "the probe that"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "the probe that" },
+    { shows = { name = "The probe that never came back", role = "text" } },
+    { hides = { name = "World", role = "text" } },
+]
+
+[[journey.step]]
+do = "Open The probe that never came back"
+click = { name = "The probe that never came back", role = "text" }
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Pick the first scene"
+click = { starts = "1 · In 1977", pt = "1 · In 1977", role = "listitem" }
+until = [
+    { chosen = { starts = "1 · In 1977", pt = "1 · In 1977", role = "listitem" } },
+    { shows = { name = "Product shot", role = "button" } },
+]
+not_in = ["caderno"]
+
+[[journey.step]]
+do = "Open the first scene"
+click = { starts = "1 · In 1977", pt = "1 · In 1977", role = "listitem" }
+until = [{ hides = { starts = "1 · In 1977", pt = "1 · In 1977", role = "listitem" } }]
+only_in = ["caderno"]
+
+[[journey.step]]
+do = "Make it a product shot"
+click = { name = "Product shot", role = "button" }
+within = 20
+until = [{ shows = { name = "Cut out", role = "button" } }]
+
+[[journey.step]]
+do = "Pick the last scene"
+click = { starts = "5 · Decades", pt = "5 · Decades", role = "listitem" }
+until = [{ shows = { name = "End card", role = "button" } }]
+
+[[journey.step]]
+do = "Make it the end card"
+click = { name = "End card", role = "button" }
+within = 20
+until = [{ shows = { name = "Show the offer", role = "checkbox" } }]
+
+[[journey.step]]
+do = "Open Publish"
+click = { starts = "Publish · ", pt = "Publicação · ", role = "tabitem" }
+until = [{ shows = { starts = "Write", pt = "Escrever", role = "button" } }]
+
+[[journey.step]]
+do = "Write the texts of the ad"
+click = { starts = "Write all again · about ", pt = "Escrever todos de novo · cerca de ", role = "button" }
+within = 20
+until = [
+    { query = "SELECT count(*) FROM job WHERE kind = 'metadata' AND state = 'done'", is = "1" },
+    { shows = { name = "Headline", role = "edit" } },
+    { shows = { starts = "The post texts state \"It makes you study", pt = "Os textos das postagens afirmam \"It makes you study", role = "checkbox" } },
+]
+
+[[journey.step]]
+do = "Acknowledge what is left"
+click = { name = "Acknowledge all", role = "button" }
+until = [{ hides = { name = "Acknowledge all", role = "button" } }]
+
+[[journey.step]]
+do = "See the texts and the shapes"
+only_the_picture = "hovering changes nothing but the view"
+hover = { name = "16:9 (1920 × 1080)", role = "checkbox" }
+evidence = [{ check = "S12.138" }]
+
+[[journey.step]]
+do = "See the window of each clip"
+only_the_picture = "hovering changes nothing but the view"
+hover = { name = "Export for ads", role = "button" }
+evidence = [{ check = "S12.138" }]
+
+[[journey.step]]
+do = "Export the three shapes"
+click = { name = "Export for ads", role = "button" }
+until = [{ shows = { name = "Cancel", role = "button" } }]
+evidence = [{ check = "S12.140" }]
+
+[[journey.step]]
+do = "Cancel after the first"
+click = { name = "Cancel", role = "button" }
+within = 30
+until = [
+    { hides = { name = "Cancel", role = "button" } },
+    { shows = { name = "Export for ads", role = "button" } },
+]
+
+[[journey.step]]
+do = "See what was exported and what was not"
+only_the_picture = "hovering changes nothing but the view"
+hover = { name = "Export for ads", role = "button" }
+evidence = [
+    { check = "S12.140", expect = [{ query = "SELECT count(*) FROM job WHERE kind = 'placement_export' AND state = 'done'", is = "0" }] },
+]
+
+[[journey.step]]
+do = "Export the rest"
+click = { name = "Export for ads", role = "button" }
+within = 900
+until = [
+    { query = "SELECT count(*) FROM job WHERE kind = 'placement_export' AND state = 'done'", is = "1" },
+    { hides = { name = "Cancel", role = "button" } },
+]
+evidence = [
+    { check = "S12.140" },
+    { check = "S12.142", files = ["{exports}/**/ad.txt"] },
+    { check = "S12.141", video = true, files = ["{exports}/**/The probe that never came back.mp4"] },
+]
+
+[[journey.step]]
+do = "Move the window of a clip to the right"
+only_the_picture = "the window moves"
+click = { name = "→", role = "button", nth = 1 }
+
+[[journey.step]]
+do = "Move it once more"
+only_the_picture = "the window moves"
+click = { name = "→", role = "button", nth = 1 }
+evidence = [{ check = "S12.139" }]
+
+[[journey.step]]
+do = "See which shape it put out of date"
+only_the_picture = "hovering changes nothing but the view"
+hover = { name = "4:5 (1080 × 1350)", role = "checkbox" }
+evidence = [
+    { check = "S12.139", expect = [{ chosen = { name = "4:5 (1080 × 1350)", role = "checkbox" } }] },
+]
+
+[[journey.step]]
+do = "Put it back in the center"
+only_the_picture = "the window moves back"
+click = { name = "Center", role = "button", nth = 1 }
+
+[[journey.step]]
+do = "See it in the center again"
+only_the_picture = "the picture tells"
+hover = { name = "4:5 (1080 × 1350)", role = "checkbox" }
+evidence = [
+    { check = "S12.139" },
+]
+
+[[journey.step]]
+do = "Write a headline that is too long"
+fill = { field = { name = "Headline", role = "edit" }, text = "The lamp that makes every desk in the house a set" }
+until = [{ field = { name = "Headline", role = "edit" }, is = "The lamp that makes every desk in the house a set" }]
+evidence = [{ check = "S12.143" }]
+
+[[journey.step]]
+do = "Save it all the same"
+click = { name = "Save texts", role = "button" }
+until = [{ hides = { name = "Save texts", role = "button" } }]
+
+[[journey.step]]
+do = "Acknowledge what the new text brought back"
+click = { name = "Acknowledge all", role = "button" }
+until = [{ hides = { name = "Acknowledge all", role = "button" } }]
+
+[[journey.step]]
+do = "See that the export stays off"
+only_the_picture = "hovering changes nothing but the view"
+hover = { name = "Export for ads", role = "button" }
+evidence = [
+    { check = "S12.143", expect = [{ off = { name = "Export for ads", role = "button" } }] },
+]
+
+[[journey.step]]
+do = "Write one that fits"
+fill = { field = { name = "Headline", role = "edit" }, text = "The lamp that makes your desk shine" }
+until = [{ field = { name = "Headline", role = "edit" }, is = "The lamp that makes your desk shine" }]
+
+[[journey.step]]
+do = "Save the texts"
+click = { name = "Save texts", role = "button" }
+until = [{ hides = { name = "Save texts", role = "button" } }]
+evidence = [{ check = "S12.143" }]
+
+[[journey.step]]
+do = "Ask for new texts"
+click = { starts = "Write all again · about ", pt = "Escrever todos de novo · cerca de ", role = "button" }
+until = [{ shows = { name = "Go back", pt = "Voltar", role = "button" } }]
+evidence = [{ check = "S12.143" }]
+
+[[journey]]
+id = "ad-in-use"
+about = "Exports 4:5 again under another name while a player has the old file open"
+
+[[journey.step]]
+do = "A player opens the old videos"
+beside = ["hold-files", "{exports}/**/The probe that never came back.mp4"]
+
+[[journey.step]]
+do = "Close Bardo"
+bardo = "close"
+until = [{ closed = true }]
+
+[[journey.step]]
+do = "The ad gets another title"
+harness = ["write", "UPDATE video_project SET title = 'The lamp on my desk' WHERE id = (SELECT id FROM video_project WHERE title = 'The probe that never came back')"]
+
+[[journey.step]]
+do = "Open Bardo again"
+bardo = "open"
+until = [{ shows = { name = "Search or go to…", role = "button" } }]
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for The lamp on my desk"
+type = "the lamp on my"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "the lamp on my" },
+    { shows = { name = "The lamp on my desk", role = "text" } },
+    { hides = { name = "World", role = "text" } },
+]
+
+[[journey.step]]
+do = "Open The lamp on my desk"
+click = { name = "The lamp on my desk", role = "text" }
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Open Publish"
+click = { starts = "Publish · ", pt = "Publicação · ", role = "tabitem" }
+until = [{ shows = { name = "Export for ads", role = "button" } }]
+
+[[journey.step]]
+do = "Acknowledge what is left"
+click = { name = "Acknowledge all", role = "button" }
+until = [{ hides = { name = "Acknowledge all", role = "button" } }]
+
+[[journey.step]]
+do = "Export it again"
+click = { name = "Export for ads", role = "button" }
+within = 90
+until = [
+    { query = "SELECT count(*) FROM job WHERE kind = 'placement_export' AND state = 'done'", is = "2" },
+    { hides = { name = "Cancel", role = "button" } },
+]
+evidence = [{ check = "S12.144", files = ["{exports}/**/*.mp4"] }]
+
+[[journey.step]]
+do = "Show the 4:5 in its folder"
+click = { name = "Show in folder", role = "button", nth = 1 }
+only_the_picture = "the folder opens in another window"
+
+[[journey.step]]
+do = "Give Explorer a moment"
+press = "down"
+nothing_happens = "Explorer is a window of Windows"
+
+[[journey.step]]
+do = "Give Explorer a moment"
+press = "down"
+nothing_happens = "Explorer is a window of Windows"
+
+[[journey.step]]
+do = "Give Explorer a moment"
+press = "down"
+nothing_happens = "Explorer is a window of Windows"
+evidence = [{ check = "S12.141", screen = true }]

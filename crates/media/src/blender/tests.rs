@@ -935,6 +935,186 @@ mod made {
         yard.is_clean();
     }
 
+    const LIT: &str = "
+import bpy, math
+scene = bpy.context.scene
+world = bpy.data.worlds.new('w')
+world.color = (0.05, 0.05, 0.05)
+scene.world = world
+camera = bpy.data.objects.new('camera', bpy.data.cameras.new('camera'))
+camera.location = (0, -8, 0)
+camera.rotation_euler = (math.pi / 2, 0, 0)
+scene.collection.objects.link(camera)
+scene.camera = camera
+lamp = bpy.data.objects.new('lamp', bpy.data.lights.new('lamp', 'AREA'))
+lamp.data.energy = 800
+lamp.location = (0, -6, 4)
+lamp.rotation_euler = (math.radians(50), 0, 0)
+scene.collection.objects.link(lamp)
+mesh = bpy.data.meshes.new('box')
+mesh.from_pydata([(x, y, z) for x in (-1, 1) for y in (-1, 1) for z in (-1, 1)], [],
+    [(0, 1, 3, 2), (4, 6, 7, 5), (0, 4, 5, 1), (2, 3, 7, 6), (0, 2, 6, 4), (1, 5, 7, 3)])
+paint = bpy.data.materials.new('paint')
+paint.use_nodes = True
+paint.node_tree.nodes['Principled BSDF'].inputs['Base Color'].default_value = COLOURS['accent']
+mesh.materials.append(paint)
+box = bpy.data.objects.new('box', mesh)
+scene.collection.objects.link(box)
+";
+
+    /// A model's script, as its maker has it drawn.
+    fn written(yard: &Yard, script: &str, frames: &[u32]) -> Result<Stills, DrawError> {
+        let graphics = Graphics::default();
+        let files = crate::three_d::written::files(script, &[(2, 1.0)], &graphics.colours);
+        let files: Vec<(&str, &[u8])> = (files.iter())
+            .map(|(name, bytes)| (*name, bytes.as_slice()))
+            .collect();
+        let scene = Scene {
+            script: crate::three_d::written::SCRIPT,
+            files: &files,
+            size: (320, 180),
+            frames: 60,
+            fps: 30,
+            samples: 8,
+        };
+        (yard.blenders).stills(&yard.blender, PROCESSOR, &scene, frames, &())
+    }
+
+    #[test]
+    fn a_models_script_is_given_its_words_and_colours() {
+        use crate::three_d::written::{Built, are_the_same, is_one_colour};
+        let Some(yard) = yard() else { return };
+        let script = format!(
+            "{LIT}
+assert CUES == {{2: 31}} and FRAMES == 60 and FPS == 30
+box.location.x = -3
+box.keyframe_insert('location', frame=CUES[2])
+box.location.x = 2
+box.keyframe_insert('location', frame=FRAMES)
+second = bpy.data.objects.new('second', camera.data.copy())
+second.location = (1, -8, 0)
+second.rotation_euler = camera.rotation_euler
+scene.collection.objects.link(second)
+scene.timeline_markers.new('first', frame=1).camera = camera
+scene.timeline_markers.new('then', frame=50).camera = second
+print('FACT triangles 9')
+"
+        );
+        let drawn = written(&yard, &script, &[1, 31, 60]).unwrap();
+        let frames: Vec<_> = drawn.frames.iter().map(|one| &one.picture).collect();
+        keep("written-1.png", frames[0]);
+        keep("written-60.png", frames[2]);
+        assert!(are_the_same(frames[0], frames[1]), "it waits for its word");
+        assert!(!are_the_same(frames[1], frames[2]));
+        assert!(!frames.iter().any(|frame| is_one_colour(frame)));
+        assert_eq!(Built::of(&drawn.told).triangles, 12, "{:?}", drawn.told);
+
+        let empty = LIT.replace("(0, -8, 0)", "(0, 80, 0)");
+        let drawn = written(&yard, &empty, &[1]).unwrap();
+        assert!(is_one_colour(&drawn.frames[0].picture));
+        yard.is_clean();
+    }
+
+    /// What its model is told of a script that cannot be drawn.
+    fn told_of(yard: &Yard, script: &str) -> String {
+        match written(yard, script, &[1]) {
+            Err(DrawError::CannotBeDrawn(fault)) => crate::three_d::written::reason(&fault),
+            other => panic!("{other:?}"),
+        }
+    }
+
+    #[test]
+    fn a_script_is_read_before_it_runs() {
+        let Some(yard) = yard() else { return };
+        // Refused before it runs: with no camera, it would say that.
+        for (script, says) in [
+            ("import os", "line 1: it imports os"),
+            ("import bpy, os.path", "imports os.path"),
+            ("from . import x", "it imports"),
+            ("x = 1\nopen('a')", "line 2: it uses open"),
+            ("f = eval", "it uses eval"),
+            ("().__class__", "two underscores"),
+            ("getattr(1, '__class__')", "two underscores"),
+            ("def a__b(): pass", "two underscores"),
+            ("if True", "line 1: it is not valid Python"),
+            (
+                "import bpy\nbpy.app.handlers.frame_change_pre.append(1)",
+                "a handler",
+            ),
+            ("import bpy\nbpy.app.timers.register(f)", "a timer"),
+        ] {
+            let told = told_of(&yard, script);
+            assert!(told.contains(says), "{script}: {told}");
+        }
+        yard.is_clean();
+    }
+
+    #[test]
+    fn what_a_saved_scene_cannot_carry_is_refused_with_its_reason() {
+        let Some(yard) = yard() else { return };
+        for (more, says) in [
+            ("bpy.data.curves.new('t', 'FONT')", "no text"),
+            (
+                "getattr(box, 'driver' + '_add')('location', 0)",
+                "a driver on box",
+            ),
+            (
+                "getattr(bpy.app, 'hand' + 'lers').frame_change_pre.append(print)",
+                "a handler",
+            ),
+            ("box.modifiers.new('c', 'CLOTH')", "it simulates box"),
+            ("box.modifiers.new('p', 'PARTICLE_SYSTEM')", "it simulates"),
+            (
+                "scene.keyframe_insert('view_settings.exposure')",
+                "the scene's own settings",
+            ),
+            (
+                "bpy.data.images.new('i', 4, 4).filepath = '/a.png'\n\
+                 bpy.data.images['i'].source = 'FILE'",
+                "reads a file",
+            ),
+            ("box.data.nwe()", "line 26: box.data.nwe()\nAttributeError"),
+            ("raise SystemExit(0)", "ended Blender by itself"),
+            ("def broken(:", "it is not valid Python"),
+            ("raise ValueError('\\ud800')", "ValueError"),
+        ] {
+            let told = told_of(&yard, &format!("{LIT}{more}\n"));
+            assert!(told.contains(says), "{more}: {told}");
+            assert!(
+                !told.contains("bardo") && !told.contains("runner"),
+                "{told}"
+            );
+        }
+        let no_camera = LIT.replace("scene.camera = camera", "");
+        assert_eq!(told_of(&yard, &no_camera), "the scene has no camera");
+        yard.is_clean();
+    }
+
+    /// What a script does to its own run ends that run, never Bardo's work.
+    #[test]
+    fn a_models_script_that_takes_too_much_is_its_own_fault() {
+        let Some(yard) = yard_with(Patience {
+            build: Duration::from_secs(12),
+            ..Patience::default()
+        }) else {
+            return;
+        };
+        // Only the wall holds memory, and it is there on Windows alone.
+        let hoards =
+            cfg!(windows).then_some("held = []\nwhile True: held.append(' ' * 100_000_000)");
+        for script in ["while True: pass", "while True: print('x' * 100_000)"]
+            .into_iter()
+            .chain(hoards)
+        {
+            let ended = written(&yard, script, &[1]);
+            assert!(
+                matches!(ended, Err(DrawError::CannotBeDrawn(_))),
+                "{script}: {ended:?}"
+            );
+        }
+        yard.is_clean();
+    }
+
     #[test]
     fn a_model_is_shown_and_told_of() {
         use crate::three_d::model;

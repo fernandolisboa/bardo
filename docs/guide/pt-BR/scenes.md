@@ -178,7 +178,7 @@ Com **Propor cenas livres** ligado no [grafismo do canal](channels.md#graphics) 
 <a id="3d"></a>
 ## Cenas 3D
 
-Uma **cena 3D** é desenhada pelo [Blender](3d-scene-settings.md) neste computador, de graça: um **mapa em relevo** de um lugar real ou um **modelo 3D** que você traz. O clipe dela toca no corte. Ela nunca é desenhada pelo modelo de imagem, nunca é [animada](clips.md#animate) ("Desenhada neste computador, nunca animada") e não tem [chat](#chat). Nenhuma imagem dela vai para um modelo de IA.
+Uma **cena 3D** é desenhada pelo [Blender](3d-scene-settings.md) neste computador, de graça: um **mapa em relevo** de um lugar real, um **modelo 3D** que você traz ou uma [cena escrita](#3d-written), cuja escrita é paga. O clipe dela toca no corte. Ela nunca é desenhada pelo modelo de imagem, nunca é [animada](clips.md#animate) ("Desenhada neste computador, nunca animada") e não tem [chat](#chat). Nenhuma imagem de um mapa ou do seu modelo 3D vai para um modelo de IA; três quadros de uma cena escrita vão, para serem conferidos.
 
 **3D** ([mostrar](bardo:show/videos/scenes#scene-three-d)) fica ao lado de **Livre** em **O que mostra**, em todo vídeo que não é anúncio, depois que um Blender [passou no teste](3d-scene-settings.md#test). Tornar uma cena 3D e voltar atrás guarda tudo o que ela tinha. Preencha o formulário, **Salvar**, e desenhe:
 
@@ -195,6 +195,7 @@ Nada que leve minutos começa sem você pedir, ou sem chegar a vez dela em um [a
 | **Não desenhada** | O Blender parou: a cena diz se a falha é dela ou do Blender |
 | **Escrevendo** | Nada: o Bardo escreve os nomes em segundos, sem o Blender |
 | **Palavras mudaram** | A narração mudou, e uma palavra que a cena espera agora é outra. **Usar estas palavras**, ou escolha de novo |
+| **A escrever**, **Escrevendo**, **Parada**, **Revisar** | Só em uma [cena escrita](#3d-written) |
 | **Rápida** | Ela toca. Desenhe em tamanho cheio antes de publicar |
 
 Um clipe fica desatualizado quando muda algo que ele desenha. **Manter este clipe** fica com o que ela tem mesmo assim. Palavras que mudam até 0,2 segundo de lugar em uma nova narração não mudam nada. Os nomes, as palavras deles e a fonte são escritos sobre o desenho, então mudá-los nunca desenha a cena de novo.
@@ -232,6 +233,27 @@ Com **Propor mapas em relevo** ligado no [grafismo do canal](channels.md#graphic
 4. Adicione até 4 **nomes**: **Marcar na imagem**, e clique no que cada um aponta. O nome acompanha esse lugar enquanto a câmera se move.
 
 O modelo fica parado: a animação, as luzes e as câmeras dele ficam de fora. Em um vídeo cujo dossiê usa *Fatos reais*, ele liga o [aviso de conteúdo sintético](uploading.md#disclosure); um mapa em relevo não.
+
+<a id="3d-written"></a>
+## Cenas 3D escritas
+
+**Cena escrita** ([mostrar](bardo:show/videos/scenes#scene-three-d-written)) serve para o que você não tem em arquivo: duas engrenagens que se encaixam, uma fechadura que abre, um planeta e as luas dele. Um modelo de texto escreve um pequeno programa só para esta cena, e o Blender a desenha. Escrever é pago; desenhar é de graça. Ela é a irmã 3D de uma [cena livre](#custom), e é escrita, conferida e mudada do mesmo jeito.
+
+1. Escreva **O que deve mostrar**: de uma a três frases sobre os objetos que aparecem e o que cada parte faz enquanto a cena é narrada. Formas simples saem melhor. Ela não mostra palavras escritas, mapas, pessoas, animais nem logotipos: uma cena [composta](#composed) ou livre mostra texto.
+2. Leia o custo: quanto costuma dar e o máximo a que pode chegar. O máximo conta duas correções.
+3. **Escrever** começa. **Guardar para depois** a deixa como **A escrever**, e **Escrever cenas 3D (n)**, no alto, escreve todas as que esperam.
+
+O Blender desenha **três quadros**, que são enviados para conferência: é o que você pediu, inteiro na imagem e iluminado? O que está errado é corrigido, no máximo duas vezes. A cena então fica **A desenhar**, com os três quadros no painel: olhe para eles e, se concordar, use **Desenhar** ou faça uma **Versão rápida**. O clipe nunca é desenhado sem você, ou sem um [adiantamento](run-ahead.md) que você começou. Enquanto o Blender desenha uma cena, nenhuma outra é escrita: as duas coisas precisam do computador.
+
+**Só essa conferência e os seus olhos dizem se o desenho é verdadeiro.** Uma engrenagem pode girar para o lado errado e parecer certa. Veja o clipe antes de publicar. Em um vídeo cujo dossiê usa *Fatos reais*, uma cena escrita liga o [aviso de conteúdo sintético](uploading.md#disclosure).
+
+- **Pedir uma mudança** e **Escrever do zero** fazem uma nova versão, que espera em **Revisar** com os três quadros dela enquanto a que está em uso toca. **Usar a nova** a coloca na cena, ainda por desenhar. Enquanto o clipe dela não é desenhado, **Voltar à anterior** traz de volta a versão de antes, com o clipe que ela tinha.
+- **Parada**: a escrita acabou antes do veredito. **Continuar** paga só o que falta. Quando foi o Blender que não conseguiu rodar, nada foi cobrado por isso, e o que já foi pago está guardado.
+- **Quando não sai certa** depois da segunda correção, nada mais é pago, e a tentativa fica na cena com os quadros e o que estava errado: **Usar assim mesmo**, **Pedir uma mudança** ou **Descartar**.
+- **Confira esta cena** lista o que as verificações gratuitas do Bardo acharam: uma imagem quase de uma cor só, nada que se mova, triângulos demais, que fazem o clipe demorar, uma cena lenta de montar. Nada é bloqueado.
+- **O texto do programa** é o que o modelo escreveu, para ler e copiar. Não dá para editar aqui.
+
+O programa roda [isolado dos seus arquivos e da internet](3d-scene-settings.md#isolation), e nunca onde o clipe é desenhado. Um que veio em um pacote de projeto ou em um backup só roda pela primeira vez quando você mesmo desenha aquela cena: **Desenhar cenas 3D** e um adiantamento passam por ela até lá. Quando o vídeo muda de formato, o clipe toca com barras; **Escrever do zero** faz uma no novo formato.
 
 <a id="ad"></a>
 ## As cenas de um anúncio

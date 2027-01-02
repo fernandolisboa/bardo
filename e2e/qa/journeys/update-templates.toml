@@ -1,0 +1,501 @@
+about = "Prompt templates of a profile from 0.9.0 after the update"
+seed = "showcase"
+window = { width = 1260, height = 1000 }
+cassettes = ["commons-thumbnail", "commons-picture-file", "nasa-picture-file", "pixabay-thumbnail", "seeded-footage-thumbnail", "youtube-posts", "run-script", "run-music-prompt", "claude-thumbnail", "posts-one-title", "claude-scene-plan"]
+every_look = false
+minutes = 10
+
+[[journey]]
+id = "update-templates-untouched"
+about = "Opens the templates nobody had edited, and saves an old one again"
+
+[[journey.step]]
+do = "Close Bardo"
+bardo = "close"
+
+[[journey.step]]
+do = "Put back a profile of 0.9.0"
+harness = ["seed-release", "v0.9.0", "INSERT INTO template_version (id, profile_id, kind, number, instructions, prompt, created_at) SELECT '5b0e7f0a-3c0e-4c55-8f43-6a1f5d7c9e21', id, 'thumbnail', 1, 'You write the YouTube thumbnail of a faceless long-form video: a short text that Bardo draws in big letters over a background picture, and the prompt an image model draws that background from.\n\nThe text is a hook of one to five words, at most 40 characters, in {{language}}. It adds to the video''s title instead of repeating it: a question, a stake or a contradiction that makes people want to know more. No hashtags, emoji or quotes, and no claim the video does not pay off.\n\nThe background prompt is in English, whatever the video''s language. Describe one strong subject with high contrast and a clear, uncluttered side where the text can sit, wide (16:9). The prompt below may have a line that starts with \"Visual style:\". When that line names a style and says Bardo adds it, Bardo adds the style''s words to the background prompt itself: leave out every word about how the picture is rendered. In every other case, write the look of the aesthetic notes into the prompt. The picture is original: no recognizable real people, logos, brands or copyrighted characters, and no text, letters or watermarks in it. Keep it safe for advertisers.', 'Channel: {{channel_name}}\nChannel niche: {{channel_niche}}\nAesthetic notes: {{aesthetic_notes}}\nVisual style: {{visual_style}}\n\nVideo niche: {{niche}}\nVideo title on YouTube: {{video_title}}\nWorking title: {{theme_title}}\nAngle: {{theme_angle}}\n\nWrite the thumbnail''s text and the prompt for its background.', 1798773147800 FROM user_profile", "INSERT INTO render (id, project_id, profile_id, account_id, network, aspect, resolution, codec, bitrate_kbps, max_duration_secs, loudness_tenths, file, encoder, duration_ns, size_bytes, cut, rendered_at) SELECT '0d6d7b1e-52a5-4a0f-9a5a-1f1f6f0b7c11', v.id, v.profile_id, a.id, 'youtube', '16:9', 1080, 'h264', 12000, 43200, -140, 'render-youtube.mp4', 'libopenh264', 24000000000, 1000, '[]', 1798773147800 FROM video_project v JOIN network_account a ON a.channel_id = v.channel_id AND a.network = 'youtube' WHERE v.id = (SELECT id FROM video_project WHERE title = 'The probe that never came back')"]
+
+[[journey.step]]
+do = "Save the keys"
+harness = ["save-keys", "app"]
+
+[[journey.step]]
+do = "Open Bardo, which updates it"
+bardo = "open"
+
+[[journey.step]]
+do = "Open Templates"
+click = { name = "Templates", role = "tabitem" }
+until = [{ chosen = { name = "Templates", role = "tabitem" } }, { shows = { name = "Version 2", role = "listitem" } }]
+evidence = [{ check = "Q852.04" }]
+
+[[journey.step]]
+do = "Roll to the buttons"
+wheel = { over = { name = "Version 1", role = "listitem" }, notches = -3 }
+only_the_picture = "the page is scrolled"
+
+[[journey.step]]
+do = "Load today's default"
+click = { name = "Load Bardo's default", role = "button" }
+nothing_happens = "it is what the newest version says"
+evidence = [{ check = "Q852.04" }]
+
+[[journey.step]]
+do = "Open the version from before"
+click = { name = "Version 1", role = "listitem" }
+until = [{ chosen = { name = "Version 1", role = "listitem" } }]
+evidence = [{ check = "Q852.04" }]
+
+[[journey.step]]
+do = "Open Image prompts"
+click = { name = "Image prompts", role = "listitem" }
+until = [{ chosen = { name = "Image prompts", role = "listitem" } }]
+evidence = [{ check = "Q862.05" }]
+
+[[journey.step]]
+do = "Roll to the buttons"
+wheel = { over = { name = "Version 1", role = "listitem" }, notches = -3 }
+only_the_picture = "the page is scrolled"
+
+[[journey.step]]
+do = "Load today's default"
+click = { name = "Load Bardo's default", role = "button" }
+nothing_happens = "it is what the newest version says"
+evidence = [{ check = "Q862.05" }]
+
+[[journey.step]]
+do = "Open the version from before"
+click = { name = "Version 1", role = "listitem" }
+until = [{ chosen = { name = "Version 1", role = "listitem" } }]
+evidence = [{ check = "Q862.05" }]
+
+[[journey.step]]
+do = "Open Music prompt"
+click = { name = "Music prompt", role = "listitem" }
+until = [{ chosen = { name = "Music prompt", role = "listitem" } }]
+evidence = [{ check = "Q855.03" }]
+
+[[journey.step]]
+do = "Roll to the buttons"
+wheel = { over = { name = "Version 1", role = "listitem" }, notches = -3 }
+only_the_picture = "the page is scrolled"
+
+[[journey.step]]
+do = "Load today's default"
+click = { name = "Load Bardo's default", role = "button" }
+nothing_happens = "it is what the newest version says"
+evidence = [{ check = "Q855.03" }]
+
+[[journey.step]]
+do = "Open the version from before"
+click = { name = "Version 1", role = "listitem" }
+until = [{ chosen = { name = "Version 1", role = "listitem" } }]
+evidence = [{ check = "Q855.03" }]
+
+[[journey.step]]
+do = "Open Metadata"
+click = { name = "Metadata", role = "listitem" }
+until = [{ chosen = { name = "Metadata", role = "listitem" } }]
+evidence = [{ check = "Q861.05" }]
+
+[[journey.step]]
+do = "Roll to the buttons"
+wheel = { over = { name = "Version 1", role = "listitem" }, notches = -3 }
+only_the_picture = "the page is scrolled"
+
+[[journey.step]]
+do = "Load today's default"
+click = { name = "Load Bardo's default", role = "button" }
+nothing_happens = "it is what the newest version says"
+evidence = [{ check = "Q861.05" }]
+
+[[journey.step]]
+do = "Open the version from before"
+click = { name = "Version 1", role = "listitem" }
+until = [{ chosen = { name = "Version 1", role = "listitem" } }]
+evidence = [{ check = "Q861.05" }]
+
+[[journey.step]]
+do = "Open Thumbnail"
+click = { name = "Thumbnail", role = "listitem" }
+until = [{ chosen = { name = "Thumbnail", role = "listitem" } }]
+evidence = [{ check = "Q855.03" }]
+
+[[journey.step]]
+do = "Roll to the buttons"
+wheel = { over = { name = "Version 1", role = "listitem" }, notches = -3 }
+only_the_picture = "the page is scrolled"
+
+[[journey.step]]
+do = "Load today's default"
+click = { name = "Load Bardo's default", role = "button" }
+nothing_happens = "it is what the newest version says"
+evidence = [{ check = "Q855.03" }]
+
+[[journey.step]]
+do = "Open the version from before"
+click = { name = "Version 1", role = "listitem" }
+until = [{ chosen = { name = "Version 1", role = "listitem" } }]
+evidence = [{ check = "Q855.03" }]
+
+[[journey.step]]
+do = "Open Videos"
+click = { name = "Videos", role = "tabitem" }
+until = [{ shows = { name = "New video", role = "button" } }]
+
+[[journey.step]]
+do = "Open the video with its post texts"
+click = { name = "The probe that never came back", role = "button" }
+until = [{ shows = { name = "All videos", role = "button" } }]
+
+[[journey.step]]
+do = "Open Publish"
+click = { starts = "Publish", role = "tabitem" }
+only_the_picture = "Publish is open"
+evidence = [{ check = "Q861.05" }]
+
+[[journey]]
+id = "update-templates-prompts"
+about = "Opens templates with the prompt edited, and writes a script, a music prompt, a thumbnail and post texts with them"
+
+[[journey.step]]
+do = "Close Bardo"
+bardo = "close"
+
+[[journey.step]]
+do = "Put back a profile of 0.9.0"
+harness = ["seed-release", "v0.9.0", "INSERT INTO template_version (id, profile_id, kind, number, instructions, prompt, created_at) SELECT '5b0e7f0a-3c0e-4c55-8f43-6a1f5d7c9e21', id, 'thumbnail', 1, 'You write the YouTube thumbnail of a faceless long-form video: a short text that Bardo draws in big letters over a background picture, and the prompt an image model draws that background from.\n\nThe text is a hook of one to five words, at most 40 characters, in {{language}}. It adds to the video''s title instead of repeating it: a question, a stake or a contradiction that makes people want to know more. No hashtags, emoji or quotes, and no claim the video does not pay off.\n\nThe background prompt is in English, whatever the video''s language. Describe one strong subject with high contrast and a clear, uncluttered side where the text can sit, wide (16:9). The prompt below may have a line that starts with \"Visual style:\". When that line names a style and says Bardo adds it, Bardo adds the style''s words to the background prompt itself: leave out every word about how the picture is rendered. In every other case, write the look of the aesthetic notes into the prompt. The picture is original: no recognizable real people, logos, brands or copyrighted characters, and no text, letters or watermarks in it. Keep it safe for advertisers.', 'Channel: {{channel_name}}\nChannel niche: {{channel_niche}}\nAesthetic notes: {{aesthetic_notes}}\nVisual style: {{visual_style}}\n\nVideo niche: {{niche}}\nVideo title on YouTube: {{video_title}}\nWorking title: {{theme_title}}\nAngle: {{theme_angle}}\n\nWrite the thumbnail''s text and the prompt for its background.', 1798773147800 FROM user_profile", "INSERT INTO render (id, project_id, profile_id, account_id, network, aspect, resolution, codec, bitrate_kbps, max_duration_secs, loudness_tenths, file, encoder, duration_ns, size_bytes, cut, rendered_at) SELECT '0d6d7b1e-52a5-4a0f-9a5a-1f1f6f0b7c11', v.id, v.profile_id, a.id, 'youtube', '16:9', 1080, 'h264', 12000, 43200, -140, 'render-youtube.mp4', 'libopenh264', 24000000000, 1000, '[]', 1798773147800 FROM video_project v JOIN network_account a ON a.channel_id = v.channel_id AND a.network = 'youtube' WHERE v.id = (SELECT id FROM video_project WHERE title = 'The probe that never came back')", "UPDATE template_version SET prompt = 'Keep it calm. ' || prompt", "UPDATE template_version SET instructions = 'Keep it calm. ' || instructions WHERE kind = 'metadata'", "UPDATE video_project SET video_format = 'long' WHERE id = (SELECT id FROM video_project WHERE title = 'The probe that never came back')", "DELETE FROM metrics_snapshot WHERE publication_id IN (SELECT id FROM publication WHERE project_id = (SELECT id FROM video_project WHERE title = 'The cosmonaut who was erased'))", "DELETE FROM publication WHERE project_id = (SELECT id FROM video_project WHERE title = 'The cosmonaut who was erased')", "DELETE FROM project_key", "DELETE FROM project_budget", "UPDATE video_project SET spend_cap_kind = 'off'", "DELETE FROM budget"]
+
+[[journey.step]]
+do = "Save the keys"
+harness = ["save-keys", "app"]
+
+[[journey.step]]
+do = "Open Bardo, which updates it"
+bardo = "open"
+
+[[journey.step]]
+do = "Open Templates"
+click = { name = "Templates", role = "tabitem" }
+until = [{ chosen = { name = "Templates", role = "tabitem" } }, { shows = { name = "Version 2", role = "listitem" } }]
+evidence = [{ check = "Q852.04" }]
+
+[[journey.step]]
+do = "Open Music prompt"
+click = { name = "Music prompt", role = "listitem" }
+until = [{ chosen = { name = "Music prompt", role = "listitem" } }]
+evidence = [{ check = "Q855.03" }]
+
+[[journey.step]]
+do = "Open Thumbnail"
+click = { name = "Thumbnail", role = "listitem" }
+until = [{ chosen = { name = "Thumbnail", role = "listitem" } }]
+evidence = [{ check = "Q855.03" }]
+
+[[journey.step]]
+do = "Open Metadata"
+click = { name = "Metadata", role = "listitem" }
+until = [{ chosen = { name = "Metadata", role = "listitem" } }]
+evidence = [{ check = "Q861.05" }]
+
+[[journey.step]]
+do = "Open Videos"
+click = { name = "Videos", role = "tabitem" }
+until = [{ shows = { name = "New video", role = "button" } }]
+
+[[journey.step]]
+do = "Open a video with no script"
+click = { name = "The cosmonaut who was erased", role = "button" }
+until = [{ shows = { name = "All videos", role = "button" } }]
+
+[[journey.step]]
+do = "Write its script"
+click = { starts = "Generate script", role = "button" }
+until = [{ query = "SELECT COUNT(*) FROM script WHERE text LIKE '%Nelyubov%'", is = "1" }]
+within = 30
+evidence = [{ check = "Q852.04" }]
+
+[[journey.step]]
+do = "Show what was sent"
+click = { name = "Show prompt", role = "button" }
+until = [{ shows = { name = "Hide prompt", role = "button" } }]
+evidence = [{ check = "Q852.04" }]
+
+[[journey.step]]
+do = "Open Videos"
+click = { name = "Videos", role = "tabitem" }
+until = [{ shows = { name = "New video", role = "button" } }]
+
+[[journey.step]]
+do = "Open a video with a script"
+click = { name = "The probe that never came back", role = "button" }
+until = [{ shows = { name = "All videos", role = "button" } }]
+
+[[journey.step]]
+do = "Open Script"
+click = { starts = "Script", role = "tabitem" }
+until = [{ chosen = { starts = "Script", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open its music"
+click = { starts = "Music", role = "button" }
+until = [{ shows = { name = "Music prompt", role = "edit" } }]
+
+[[journey.step]]
+do = "Write the music prompt again"
+click = { starts = "Generate again", role = "button" }
+until = [{ query = "SELECT COUNT(*) FROM music_prompt WHERE text LIKE '%1961%'", is = "1" }]
+within = 30
+
+[[journey.step]]
+do = "Show what was sent"
+click = { name = "Show prompt", role = "button" }
+until = [{ shows = { name = "Hide prompt", role = "button" } }]
+evidence = [{ check = "Q855.03" }]
+
+[[journey.step]]
+do = "Open Publish"
+click = { starts = "Publish", role = "tabitem" }
+until = [{ chosen = { starts = "Publish", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Write the post texts again"
+click = { starts = "Write all again", role = "button" }
+until = [{ query = "SELECT COUNT(*) FROM video_metadata WHERE title LIKE 'The cosmonaut they%'", is = "1" }]
+within = 30
+
+[[journey.step]]
+do = "Look at them"
+hover = { starts = "Write this one again", role = "button" }
+only_the_picture = "the button is lit"
+evidence = [{ check = "Q861.05" }]
+
+[[journey.step]]
+do = "Write the thumbnail"
+click = { starts = "Write with Claude", role = "button" }
+until = [{ query = "SELECT COUNT(*) FROM thumbnail", is = "1" }]
+within = 30
+
+[[journey.step]]
+do = "Look at it"
+hover = { starts = "Write the thumbnail again", role = "button" }
+only_the_picture = "the button is lit"
+evidence = [{ check = "Q855.03" }]
+
+[[journey.step]]
+do = "Write down what was sent"
+harness = ["machine", "last-asked", "{exports}/thumbnail-prompts.txt", "{log}"]
+until = [{ file = "{exports}/thumbnail-prompts.txt" }]
+evidence = [{ check = "Q855.03", expect = [{ file = "{exports}/thumbnail-prompts.txt", holds = "Write the thumbnail's text" }], files = ["{exports}/thumbnail-prompts.txt"] }]
+
+[[journey]]
+id = "update-templates-instructions"
+about = "Opens templates with the instructions edited, and plans scenes and writes a music prompt and a thumbnail with them"
+
+[[journey.step]]
+do = "Close Bardo"
+bardo = "close"
+
+[[journey.step]]
+do = "Put back a profile of 0.9.0"
+harness = ["seed-release", "v0.9.0", "INSERT INTO template_version (id, profile_id, kind, number, instructions, prompt, created_at) SELECT '5b0e7f0a-3c0e-4c55-8f43-6a1f5d7c9e21', id, 'thumbnail', 1, 'You write the YouTube thumbnail of a faceless long-form video: a short text that Bardo draws in big letters over a background picture, and the prompt an image model draws that background from.\n\nThe text is a hook of one to five words, at most 40 characters, in {{language}}. It adds to the video''s title instead of repeating it: a question, a stake or a contradiction that makes people want to know more. No hashtags, emoji or quotes, and no claim the video does not pay off.\n\nThe background prompt is in English, whatever the video''s language. Describe one strong subject with high contrast and a clear, uncluttered side where the text can sit, wide (16:9). The prompt below may have a line that starts with \"Visual style:\". When that line names a style and says Bardo adds it, Bardo adds the style''s words to the background prompt itself: leave out every word about how the picture is rendered. In every other case, write the look of the aesthetic notes into the prompt. The picture is original: no recognizable real people, logos, brands or copyrighted characters, and no text, letters or watermarks in it. Keep it safe for advertisers.', 'Channel: {{channel_name}}\nChannel niche: {{channel_niche}}\nAesthetic notes: {{aesthetic_notes}}\nVisual style: {{visual_style}}\n\nVideo niche: {{niche}}\nVideo title on YouTube: {{video_title}}\nWorking title: {{theme_title}}\nAngle: {{theme_angle}}\n\nWrite the thumbnail''s text and the prompt for its background.', 1798773147800 FROM user_profile", "INSERT INTO render (id, project_id, profile_id, account_id, network, aspect, resolution, codec, bitrate_kbps, max_duration_secs, loudness_tenths, file, encoder, duration_ns, size_bytes, cut, rendered_at) SELECT '0d6d7b1e-52a5-4a0f-9a5a-1f1f6f0b7c11', v.id, v.profile_id, a.id, 'youtube', '16:9', 1080, 'h264', 12000, 43200, -140, 'render-youtube.mp4', 'libopenh264', 24000000000, 1000, '[]', 1798773147800 FROM video_project v JOIN network_account a ON a.channel_id = v.channel_id AND a.network = 'youtube' WHERE v.id = (SELECT id FROM video_project WHERE title = 'The probe that never came back')", "UPDATE template_version SET instructions = replace(instructions, 'about every 4 to 8 seconds', 'about every 2 to 3 seconds') WHERE kind = 'image_prompt'", "UPDATE template_version SET instructions = 'Keep it calm. ' || instructions WHERE kind <> 'image_prompt'", "UPDATE video_project SET video_format = 'long' WHERE id = (SELECT id FROM video_project WHERE title = 'The probe that never came back')", "DELETE FROM project_key", "DELETE FROM project_budget", "UPDATE video_project SET spend_cap_kind = 'off'", "DELETE FROM budget"]
+
+[[journey.step]]
+do = "Save the keys"
+harness = ["save-keys", "app"]
+
+[[journey.step]]
+do = "Open Bardo, which updates it"
+bardo = "open"
+
+[[journey.step]]
+do = "Open Templates"
+click = { name = "Templates", role = "tabitem" }
+until = [{ chosen = { name = "Templates", role = "tabitem" } }, { shows = { name = "Version 2", role = "listitem" } }]
+
+[[journey.step]]
+do = "Open Image prompts"
+click = { name = "Image prompts", role = "listitem" }
+until = [{ chosen = { name = "Image prompts", role = "listitem" } }]
+evidence = [{ check = "Q862.05" }]
+
+[[journey.step]]
+do = "Open Music prompt"
+click = { name = "Music prompt", role = "listitem" }
+until = [{ chosen = { name = "Music prompt", role = "listitem" } }]
+evidence = [{ check = "Q855.03" }]
+
+[[journey.step]]
+do = "Open Thumbnail"
+click = { name = "Thumbnail", role = "listitem" }
+until = [{ chosen = { name = "Thumbnail", role = "listitem" } }]
+evidence = [{ check = "Q855.03" }]
+
+[[journey.step]]
+do = "Open Videos"
+click = { name = "Videos", role = "tabitem" }
+until = [{ shows = { name = "New video", role = "button" } }]
+
+[[journey.step]]
+do = "Open a video with a script"
+click = { name = "The probe that never came back", role = "button" }
+until = [{ shows = { name = "All videos", role = "button" } }]
+
+[[journey.step]]
+do = "Open Script"
+click = { starts = "Script", role = "tabitem" }
+until = [{ chosen = { starts = "Script", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open its music"
+click = { starts = "Music", role = "button" }
+until = [{ shows = { name = "Music prompt", role = "edit" } }]
+
+[[journey.step]]
+do = "Write the music prompt again"
+click = { starts = "Generate again", role = "button" }
+until = [{ query = "SELECT COUNT(*) FROM music_prompt WHERE text LIKE '%1961%'", is = "1" }]
+within = 30
+
+[[journey.step]]
+do = "Show what was sent"
+click = { name = "Show prompt", role = "button" }
+until = [{ shows = { name = "Hide prompt", role = "button" } }]
+evidence = [{ check = "Q855.03" }]
+
+[[journey.step]]
+do = "Open Publish"
+click = { starts = "Publish", role = "tabitem" }
+until = [{ chosen = { starts = "Publish", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Write the thumbnail"
+click = { starts = "Write with Claude", role = "button" }
+until = [{ query = "SELECT COUNT(*) FROM thumbnail", is = "1" }]
+within = 30
+
+[[journey.step]]
+do = "Look at it"
+hover = { starts = "Write the thumbnail again", role = "button" }
+only_the_picture = "the button is lit"
+evidence = [{ check = "Q855.03" }]
+
+[[journey.step]]
+do = "Write down what was sent"
+harness = ["machine", "last-asked", "{exports}/thumbnail-instructions.txt", "{log}"]
+until = [{ file = "{exports}/thumbnail-instructions.txt" }]
+evidence = [{ check = "Q855.03", expect = [{ file = "{exports}/thumbnail-instructions.txt", holds = "<script>" }], files = ["{exports}/thumbnail-instructions.txt"] }]
+
+[[journey]]
+id = "update-templates-pace"
+about = "Plans a Short again with the pace the edited instructions name"
+
+[[journey.step]]
+do = "Close Bardo"
+bardo = "close"
+
+[[journey.step]]
+do = "Put back a profile of 0.9.0"
+harness = ["seed-release", "v0.9.0", "UPDATE template_version SET instructions = replace(instructions, 'about every 4 to 8 seconds', 'about every 2 to 3 seconds') WHERE kind = 'image_prompt'", "DELETE FROM project_key", "DELETE FROM project_budget", "UPDATE video_project SET spend_cap_kind = 'off'", "DELETE FROM budget"]
+
+[[journey.step]]
+do = "Save the keys"
+harness = ["save-keys", "app"]
+
+[[journey.step]]
+do = "Open Bardo, which updates it"
+bardo = "open"
+
+[[journey.step]]
+do = "Open Videos"
+click = { name = "Videos", role = "tabitem" }
+until = [{ shows = { name = "New video", role = "button" } }]
+
+[[journey.step]]
+do = "Open a Short with scenes"
+click = { name = "The probe that never came back", role = "button" }
+until = [{ shows = { name = "All videos", role = "button" } }]
+
+[[journey.step]]
+do = "Open Scenes"
+click = { starts = "Scenes", role = "tabitem" }
+until = [{ chosen = { starts = "Scenes", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Plan its scenes again"
+click = { starts = "Plan again", role = "button" }
+until = [{ shows = { name = "Keep these scenes", role = "button" } }]
+
+[[journey.step]]
+do = "Say yes"
+click = { starts = "Plan again and discard the files", role = "button" }
+until = [{ hides = { name = "Keep these scenes", role = "button" } }, { query = "SELECT COUNT(*) FROM cost_record WHERE purpose = 'scene_plan'", is = "2" }]
+within = 30
+
+[[journey.step]]
+do = "Show what was sent"
+click = { name = "Show prompt", role = "button" }
+until = [{ shows = { name = "Hide prompt", role = "button" } }]
+evidence = [{ check = "Q862.05" }]
+
+[[journey]]
+id = "update-templates-saved"
+about = "Loads the old script template, saves it by hand, and finds it after closing and opening Bardo"
+
+[[journey.step]]
+do = "Close Bardo"
+bardo = "close"
+
+[[journey.step]]
+do = "Put back a profile of 0.9.0"
+harness = ["seed-release", "v0.9.0"]
+
+[[journey.step]]
+do = "Save the keys"
+harness = ["save-keys", "app"]
+
+[[journey.step]]
+do = "Open Bardo, which updates it"
+bardo = "open"
+
+[[journey.step]]
+do = "Open Templates"
+click = { name = "Templates", role = "tabitem" }
+until = [{ chosen = { name = "Templates", role = "tabitem" } }, { shows = { name = "Version 2", role = "listitem" } }]
+
+[[journey.step]]
+do = "Open the old version"
+click = { name = "Version 1", role = "listitem" }
+until = [{ chosen = { name = "Version 1", role = "listitem" } }]
+
+[[journey.step]]
+do = "Save it by hand"
+click = { name = "Save as new version", role = "button" }
+until = [{ shows = { name = "Save anyway", role = "button" } }]
+
+[[journey.step]]
+do = "Say yes"
+click = { name = "Save anyway", role = "button" }
+until = [{ shows = { name = "Version 3", role = "listitem" } }]
+evidence = [{ check = "Q852.04" }]
+
+[[journey.step]]
+do = "Close Bardo"
+bardo = "close"
+
+[[journey.step]]
+do = "Open Bardo again"
+bardo = "open"
+
+[[journey.step]]
+do = "Open Templates again"
+click = { name = "Templates", role = "tabitem" }
+until = [{ chosen = { name = "Templates", role = "tabitem" } }, { shows = { name = "Version 3", role = "listitem" } }]
+
+[[journey.step]]
+do = "Look at its versions"
+hover = { name = "Version 2", role = "listitem" }
+only_the_picture = "the row is lit"
+evidence = [{ check = "Q852.04" }]

@@ -1,0 +1,37 @@
+about = "A Higgsfield sign-in over an hour old renews itself"
+seed = "showcase"
+every_look = false
+prepare = [["machine", "sign-in", "higgsfield-plan", "0"]]
+cassettes = [
+    "higgsfield-plan-refresh:1",
+    "higgsfield-plan-session:9",
+    "higgsfield-plan-balance:9",
+]
+window = { width = 1260, height = 780 }
+
+[[journey]]
+id = "higgsfield-renews"
+about = "Checks the credits with a token that ran out"
+
+[[journey.step]]
+do = "Open Settings"
+click = { name = "Settings", nth = 1, role = "tabitem" }
+until = [{ chosen = { name = "Settings", nth = 1, role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open Higgsfield plan's row"
+click = { name = "Details: Higgsfield plan", role = "button" }
+until = [{ shows = { name = "Close: Higgsfield plan", role = "button" } }]
+
+[[journey.step]]
+do = "Check the credits"
+click = { name = "Check credits", role = "button", within = { name = "Plans you sign in to" } }
+until = [{ asked = "higgsfield-plan-refresh", times = 1 }]
+within = 20
+evidence = [{ check = "S3.40" }]
+
+[[journey.step]]
+do = "List what Higgsfield was asked"
+harness = ["machine", "sent", "{exports}/asked.txt", "{cassettes}"]
+until = [{ file = "{exports}/asked.txt" }]
+evidence = [{ check = "S3.40", files = ["{exports}/asked.txt"] }]

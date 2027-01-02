@@ -160,7 +160,9 @@ const DAY: Duration = Duration::from_secs(24 * 60 * 60);
 /// and what it is asked not to keep (#828).
 /// Version 54: the policy says that fetching the ground of a relief map
 /// shows Amazon this computer's address and about where the map is (#735).
-pub const PRIVACY_POLICY_VERSION: u32 = 54;
+/// Version 55: the policy says what having a 3D scene written sends, and
+/// what its program could read (#736).
+pub const PRIVACY_POLICY_VERSION: u32 = 55;
 
 /// The privacy policy the user accepted, and when.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

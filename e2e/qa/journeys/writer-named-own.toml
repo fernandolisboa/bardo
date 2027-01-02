@@ -1,0 +1,321 @@
+about = "Two videos write with Gemini while Settings has Claude, and OpenAI researches"
+seed = "showcase"
+window = { width = 1260, height = 780 }
+prepare = [["save-keys"], ["change", "UPDATE user_profile SET offer_screen_tours = 0, research_provider = 'openai'"], ["put", "wide-drawn", "long-rendered", "long-narrated", "no-caps"], ["change", "DELETE FROM chapters; DELETE FROM video_metadata; DELETE FROM budget; DELETE FROM project_budget"], ["change", "UPDATE video_project SET own_text_provider = 'google', own_text_model = 'gemini-4-neon' WHERE title IN ('The station that fell on Australia', 'The cosmonaut who was erased')"]]
+every_look = false
+minutes = 5
+
+[[journey]]
+id = "its-stages"
+about = "Reads the stages of the video that has Gemini, and a tour over one of them"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “The station that fell”"
+type = "The station that fell"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "The station that fell" },
+    { shows = { name = "The station that fell on Australia", within = { within = { role = "list" }, role = "listitem", nth = 1 }, role = "text" } },
+]
+
+[[journey.step]]
+do = "Open “The station that fell on Australia”"
+click = { name = "The station that fell on Australia", within = { within = { role = "list" }, role = "listitem", nth = 1 }, role = "text" }
+until = [
+    { hides = { name = "Search or go to…", role = "edit" } },
+    { shows = { starts = "Plan scenes", pt = "Planejar cenas", role = "button" } },
+]
+
+[[journey.step]]
+do = "Look at its empty Scenes"
+only_the_picture = "the pointer lights what it is over"
+hover = { starts = "Plan scenes", pt = "Planejar cenas", role = "button" }
+evidence = [{ check = "Q1055.02" }]
+
+[[journey.step]]
+do = "Read who plans its scenes"
+click = { name = "About: Planning and drawing", pt = "Sobre: Planejar e desenhar", role = "button" }
+until = [{ shows = { role = "pane" } }]
+evidence = [{ check = "Q1055.02" }]
+
+[[journey.step]]
+do = "Close it"
+press = "escape"
+until = [{ hides = { role = "pane" } }]
+
+[[journey.step]]
+do = "Open its Script"
+click = { starts = "Script · ", pt = "Roteiro · ", role = "tabitem" }
+until = [{ shows = { name = "Script", role = "edit" } }]
+
+[[journey.step]]
+do = "Open its music"
+click = { starts = "Music", pt = "Música", role = "button" }
+until = [{ hides = { name = "Script", role = "edit" } }]
+
+[[journey.step]]
+do = "Read who writes the music's prompt"
+click = { name = "About: The music prompt", pt = "Sobre: O prompt de música", role = "button" }
+until = [{ shows = { role = "pane" } }]
+evidence = [{ check = "Q1055.02" }]
+
+[[journey.step]]
+do = "Close it"
+press = "escape"
+until = [{ hides = { role = "pane" } }]
+
+[[journey.step]]
+do = "Go back to the text"
+click = { name = "Script", role = "button" }
+until = [{ shows = { name = "Script", role = "edit" } }]
+
+[[journey.step]]
+do = "Start the tour of the stage"
+press = "shift+f1"
+until = [{ shows = { name = "Next", pt = "Próximo", role = "button" } }]
+evidence = [{ check = "Q1055.02" }]
+
+[[journey.step]]
+do = "Leave the tour"
+press = "escape"
+until = [{ hides = { name = "Next", pt = "Próximo", role = "button" } }]
+
+[[journey]]
+id = "its-dossier"
+about = "Reads the dossier of that video: who researches, who writes, and the tour over it"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “The station that fell”"
+type = "The station that fell"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "The station that fell" },
+    { shows = { name = "The station that fell on Australia", within = { within = { role = "list" }, role = "listitem", nth = 1 }, role = "text" } },
+]
+
+[[journey.step]]
+do = "Open “The station that fell on Australia”"
+click = { name = "The station that fell on Australia", within = { within = { role = "list" }, role = "listitem", nth = 1 }, role = "text" }
+until = [
+    { hides = { name = "Search or go to…", role = "edit" } },
+    { shows = { starts = "Script · ", pt = "Roteiro · ", role = "tabitem" } },
+]
+
+[[journey.step]]
+do = "Open its Dossier"
+click = { starts = "Dossier · ", pt = "Dossiê · ", role = "tabitem" }
+until = [{ shows = { name = "Start the dossier", role = "button" } }]
+
+[[journey.step]]
+do = "Start the dossier"
+click = { name = "Start the dossier", role = "button" }
+until = [{ shows = { name = "Add an entry", role = "button" } }]
+
+[[journey.step]]
+do = "Open the research"
+click = { name = "Research", pt = "Pesquisa", role = "button" }
+until = [{ shows = { name = "Fiction", role = "checkbox" } }]
+
+[[journey.step]]
+do = "Tell fiction too"
+click = { name = "Fiction", role = "checkbox" }
+until = [{ chosen = { name = "Fiction", role = "checkbox" } }]
+
+[[journey.step]]
+do = "Read who researches and who writes the entries"
+click = { name = "About: Researching the topic", pt = "Sobre: Pesquisar o assunto", role = "button" }
+until = [{ shows = { role = "pane" } }]
+evidence = [{ check = "Q1055.02" }]
+
+[[journey.step]]
+do = "Close it"
+press = "escape"
+until = [{ hides = { role = "pane" } }]
+
+[[journey.step]]
+do = "Read who writes the fiction"
+click = { name = "About: Story bible", pt = "Sobre: Bíblia da história", role = "button" }
+until = [{ shows = { role = "pane" } }]
+evidence = [{ check = "Q1055.02" }]
+
+[[journey.step]]
+do = "Close it"
+press = "escape"
+until = [{ hides = { role = "pane" } }]
+
+[[journey.step]]
+do = "Start the tour of the dossier"
+press = "shift+f1"
+until = [{ shows = { name = "Next", pt = "Próximo", role = "button" } }]
+evidence = [{ check = "Q1055.02" }]
+
+[[journey.step]]
+do = "Go on to the questions"
+press = "right"
+until = [{ shows = { name = "Back", pt = "Voltar", role = "button" } }]
+
+[[journey.step]]
+do = "Go on to the story bible"
+only_the_picture = "the card moves to the story bible"
+press = "right"
+evidence = [{ check = "Q1055.02" }]
+
+[[journey.step]]
+do = "Leave the tour"
+press = "escape"
+until = [{ hides = { name = "Next", pt = "Próximo", role = "button" } }]
+
+[[journey]]
+id = "its-posts"
+about = "Reads who writes the posts, the chapters and the thumbnail of a finished one that has Gemini"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “The cosmonaut who was”"
+type = "The cosmonaut who was"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "The cosmonaut who was" },
+    { shows = { name = "The cosmonaut who was erased", within = { within = { role = "list" }, role = "listitem", nth = 1 }, role = "text" } },
+]
+
+[[journey.step]]
+do = "Open “The cosmonaut who was erased”"
+click = { name = "The cosmonaut who was erased", within = { within = { role = "list" }, role = "listitem", nth = 1 }, role = "text" }
+until = [
+    { hides = { name = "Search or go to…", role = "edit" } },
+    { shows = { starts = "Script · ", pt = "Roteiro · ", role = "tabitem" } },
+]
+
+[[journey.step]]
+do = "Open its Publish"
+click = { starts = "Publish · ", pt = "Publicação · ", role = "tabitem" }
+until = [{ shows = { starts = "Write metadata", pt = "Escrever metadados", role = "button" } }]
+
+[[journey.step]]
+do = "Look at its empty metadata"
+only_the_picture = "the pointer lights what it is over"
+hover = { starts = "Write metadata", pt = "Escrever metadados", role = "button" }
+evidence = [{ check = "Q1055.02" }]
+
+[[journey.step]]
+do = "Read who writes its metadata"
+click = { name = "About: Metadata and its limits", pt = "Sobre: Metadados e seus limites", role = "button" }
+until = [{ shows = { role = "pane" } }]
+evidence = [{ check = "Q1055.02" }]
+
+[[journey.step]]
+do = "Close it"
+press = "escape"
+until = [{ hides = { role = "pane" } }]
+
+[[journey.step]]
+do = "Read who writes its chapters"
+click = { name = "About: Chapters", pt = "Sobre: Capítulos", role = "button" }
+until = [{ shows = { role = "pane" } }]
+evidence = [{ check = "Q1055.02" }]
+
+[[journey.step]]
+do = "Close it"
+press = "escape"
+until = [{ hides = { role = "pane" } }]
+
+[[journey.step]]
+do = "Read who writes its thumbnail"
+click = { name = "About: Thumbnail", pt = "Sobre: Miniatura", role = "button" }
+until = [{ shows = { role = "pane" } }]
+evidence = [{ check = "Q1055.02" }]
+
+[[journey.step]]
+do = "Close it"
+press = "escape"
+until = [{ hides = { role = "pane" } }]
+
+[[journey]]
+id = "the-others"
+about = "Reads another video and Ideas, which still have Claude"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “Who really built”"
+type = "Who really built"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "Who really built" },
+    { shows = { name = "Who really built the first rocket", within = { within = { role = "list" }, role = "listitem", nth = 1 }, role = "text" } },
+]
+
+[[journey.step]]
+do = "Open “Who really built the first rocket”"
+click = { name = "Who really built the first rocket", within = { within = { role = "list" }, role = "listitem", nth = 1 }, role = "text" }
+until = [
+    { hides = { name = "Search or go to…", role = "edit" } },
+    { shows = { starts = "Generate script", pt = "Gerar roteiro", role = "button" } },
+]
+
+[[journey.step]]
+do = "Look at its empty Script"
+only_the_picture = "the pointer lights what it is over"
+hover = { starts = "Generate script", pt = "Gerar roteiro", role = "button" }
+evidence = [{ check = "Q1055.02" }]
+
+[[journey.step]]
+do = "Read who writes its script"
+click = { name = "About: Generate, then edit", pt = "Sobre: Gere e depois edite", role = "button" }
+until = [{ shows = { role = "pane" } }]
+evidence = [{ check = "Q1055.02" }]
+
+[[journey.step]]
+do = "Close it"
+press = "escape"
+until = [{ hides = { role = "pane" } }]
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “Ideas”"
+not_in = ["pt-BR"]
+type = "Ideas"
+until = [{ field = { name = "Search or go to…", role = "edit" }, is = "Ideas" }]
+
+[[journey.step]]
+do = "Write “Ideias”"
+only_in = ["pt-BR"]
+type = "Ideias"
+until = [{ field = { name = "Search or go to…", role = "edit" }, is = "Ideias" }]
+
+[[journey.step]]
+do = "Open Ideas"
+click = { name = "Ideas", within = { within = { role = "list" }, role = "listitem", nth = 1 }, role = "text" }
+until = [
+    { hides = { name = "Search or go to…", role = "edit" } },
+    { shows = { name = "The satellite that fell on Canada", role = "group" } },
+]
+
+[[journey.step]]
+do = "Read who proposes ideas"
+click = { name = "About: Suggest ideas and rank again", pt = "Sobre: Sugerir ideias e ranquear de novo", role = "button" }
+until = [{ shows = { role = "pane" } }]
+evidence = [{ check = "Q1055.02" }]
+
+[[journey.step]]
+do = "Close it"
+press = "escape"
+until = [{ hides = { role = "pane" } }]

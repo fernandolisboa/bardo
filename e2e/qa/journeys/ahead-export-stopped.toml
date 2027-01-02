@@ -1,0 +1,174 @@
+about = "The export of a run ahead is cancelled after its first network"
+seed = "showcase"
+window = { width = 1260, height = 1000 }
+every_look = false
+prepare = [["save-keys"], ["save-app-credentials"], ["write", "DELETE FROM project_key"], ["write", "DELETE FROM network_account WHERE network NOT IN ('youtube', 'tiktok', 'instagram_reels')"], ["write", "UPDATE dossier_entry SET state = 'confirmed' WHERE video_project_id = (SELECT id FROM video_project WHERE title = 'The probe that never came back')"], ["write", "UPDATE scene SET pending_file = NULL, pending_generation_id = NULL WHERE plan_id = (SELECT id FROM scene_plan WHERE project_id = (SELECT id FROM video_project WHERE title = 'The probe that never came back'))"], ["write", "UPDATE scene_clip SET slot = 'current' WHERE plan_id = (SELECT id FROM scene_plan WHERE project_id = (SELECT id FROM video_project WHERE title = 'The probe that never came back'))"], ["write", "DELETE FROM capture WHERE project_id = (SELECT id FROM video_project WHERE title = 'The probe that never came back')"], ["write", "UPDATE narration SET source = 'generated', recording_name = NULL, aligner = NULL, model = 'eleven_multilingual_v2', billed_characters = 260 WHERE project_id = (SELECT id FROM video_project WHERE title = 'The probe that never came back')"], ["write", "UPDATE video_project SET spend_cap_kind = 'off'"], ["write", "DELETE FROM budget"], ["write", "DELETE FROM project_budget"], ["render", "all"]]
+cassettes = []
+upkeep = ["find-preview-nasa", "find-preview-commons", "find-preview-commons-clip", "find-preview-pexels", "find-preview-pixabay", "youtube-account-read", "youtube-numbers", "instagram-numbers", "tiktok-numbers", "youtube-video-numbers"]
+
+[[journey]]
+id = "ahead-export-cancelled"
+about = "Cancels the export in Jobs, waits, closes Bardo, opens it again, and continues with the networks left"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for The probe that never came back"
+type = "the probe that"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "the probe that" },
+    { shows = { name = "The probe that never came back", role = "text" } },
+    { hides = { name = "World", role = "text" } },
+]
+
+[[journey.step]]
+do = "Open The probe that never came back"
+click = { name = "The probe that never came back", role = "text" }
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Open Jobs"
+click = { name = "Jobs", role = "tabitem" }
+until = [{ chosen = { name = "Jobs", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Make the files long to copy"
+beside = ["grow-files", "{projects}/**/render-*.mp4", "1500"]
+
+[[journey.step]]
+do = "Open the form of a run ahead"
+click = { name = "Run ahead…", role = "button" }
+until = [
+    { shows = { name = "Start", pt = "Começar", role = "button" } },
+    { chosen = { name = "Publish", role = "button" } },
+]
+
+[[journey.step]]
+do = "Roll the form to its end"
+only_the_picture = "the form is scrolled"
+wheel = { over = { role = "window", at = [0.58, 0.6] }, notches = -30 }
+
+[[journey.step]]
+do = "Accept the risks"
+click = { name = "I accept these risks", role = "checkbox" }
+until = [{ chosen = { name = "I accept these risks", role = "checkbox" } }]
+
+[[journey.step]]
+do = "Start it"
+click = { name = "Start", pt = "Começar", role = "button" }
+until = [{ hides = { name = "Start", pt = "Começar", role = "button" } }]
+
+[[journey.step]]
+do = "The first network is exported"
+within = 400
+until = [{ query = "SELECT count(*) FROM export", is = "1" }]
+
+[[journey.step]]
+do = "Cancel the export"
+click = { name = "Cancel", role = "button" }
+within = 900
+until = [
+    { query = "SELECT state FROM run_ahead WHERE project_id = (SELECT id FROM video_project WHERE title = 'The probe that never came back') ORDER BY started_at DESC LIMIT 1", is = "halted" },
+    { query = "SELECT count(*) FROM job WHERE kind = 'export' AND state = 'cancelled'", is = "1" },
+]
+
+[[journey.step]]
+do = "See why it stopped"
+click = { name = "Details", role = "button", nth = 1 }
+until = [{ shows = { name = "Collapse", role = "button" } }]
+evidence = [
+    { check = "Q509.05", expect = [{ query = "SELECT count(*) BETWEEN 1 AND 2 FROM export", is = "1" }] },
+]
+
+[[journey.step]]
+do = "Put Jobs away"
+click = { name = "Jobs", role = "tabitem" }
+until = [{ hides = { name = "Retry", role = "button" } }]
+
+[[journey.step]]
+do = "Open Publish"
+click = { starts = "Publish · ", role = "tabitem" }
+until = [{ chosen = { starts = "Publish · ", role = "tabitem" } }]
+evidence = [
+    { check = "Q509.05", expect = [{ query = "SELECT state FROM run_ahead WHERE project_id = (SELECT id FROM video_project WHERE title = 'The probe that never came back') ORDER BY started_at DESC LIMIT 1", is = "halted" }, { query = "SELECT count(*) BETWEEN 1 AND 2 FROM export", is = "1" }, { query = "SELECT count(*) FROM job WHERE kind = 'export'", is = "1" }] },
+]
+
+[[journey.step]]
+do = "An hour goes by"
+beside = ["clock", "+1h"]
+
+[[journey.step]]
+do = "See that nothing was exported meanwhile"
+only_the_picture = "it comes into view"
+hover = { name = "YouTube", role = "listitem" }
+evidence = [
+    { check = "Q509.05", expect = [{ query = "SELECT state FROM run_ahead WHERE project_id = (SELECT id FROM video_project WHERE title = 'The probe that never came back') ORDER BY started_at DESC LIMIT 1", is = "halted" }, { query = "SELECT count(*) BETWEEN 1 AND 2 FROM export", is = "1" }, { query = "SELECT count(*) FROM job WHERE kind = 'export'", is = "1" }] },
+]
+
+[[journey.step]]
+do = "Close Bardo"
+bardo = "close"
+
+[[journey.step]]
+do = "Open Bardo again"
+bardo = "open"
+
+[[journey.step]]
+do = "See it still stopped on the Overview"
+only_the_picture = "the card is a picture"
+hover = { name = "Continue", role = "button", nth = 1 }
+evidence = [
+    { check = "Q509.05", expect = [{ query = "SELECT state FROM run_ahead WHERE project_id = (SELECT id FROM video_project WHERE title = 'The probe that never came back') ORDER BY started_at DESC LIMIT 1", is = "halted" }, { query = "SELECT count(*) BETWEEN 1 AND 2 FROM export", is = "1" }, { query = "SELECT count(*) FROM job WHERE kind = 'export'", is = "1" }] },
+]
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for The probe that never came back"
+type = "the probe that"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "the probe that" },
+    { shows = { name = "The probe that never came back", role = "text" } },
+    { hides = { name = "World", role = "text" } },
+]
+
+[[journey.step]]
+do = "Open The probe that never came back"
+click = { name = "The probe that never came back", role = "text" }
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Open Publish again"
+click = { starts = "Publish · ", role = "tabitem" }
+until = [{ chosen = { starts = "Publish · ", role = "tabitem" } }]
+evidence = [
+    { check = "Q509.05", expect = [{ query = "SELECT state FROM run_ahead WHERE project_id = (SELECT id FROM video_project WHERE title = 'The probe that never came back') ORDER BY started_at DESC LIMIT 1", is = "halted" }, { query = "SELECT count(*) BETWEEN 1 AND 2 FROM export", is = "1" }, { query = "SELECT count(*) FROM job WHERE kind = 'export'", is = "1" }] },
+]
+
+[[journey.step]]
+do = "Open what the line says"
+click = { name = "See all", role = "button" }
+until = [{ shows = { name = "Collapse", role = "button" } }]
+
+[[journey.step]]
+do = "Continue it"
+click = { name = "Continue", role = "button" }
+within = 900
+until = [
+    { query = "SELECT state FROM run_ahead WHERE project_id = (SELECT id FROM video_project WHERE title = 'The probe that never came back') ORDER BY started_at DESC LIMIT 1", is = "reached" },
+    { query = "SELECT count(*) FROM export", is = "5" },
+]
+
+[[journey.step]]
+do = "See where it ended"
+only_the_picture = "it comes into view"
+hover = { name = "TikTok", role = "listitem" }
+evidence = [
+    { check = "Q509.05", expect = [{ query = "SELECT count(*) FROM job WHERE kind = 'export'", is = "2" }] },
+]

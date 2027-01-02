@@ -8,7 +8,7 @@ tour: 3d-scene-settings
 
 # 3D scenes
 
-3D scenes are drawn by [Blender](https://www.blender.org/), a free program you install yourself. [Settings › 3D scenes](bardo:go/settings/3d-scenes) finds it, tests it and picks the card that draws. Testing and drawing are free: everything runs here, and nothing is sent anywhere. [Show me around](bardo:tour/3d-scene-settings).
+3D scenes are drawn by [Blender](https://www.blender.org/), a free program you install yourself. [Settings › 3D scenes](bardo:go/settings/3d-scenes) finds it, tests it and picks the card that draws. Testing and drawing are free: everything runs here, and nothing is sent anywhere. Only having a scene [written](scenes.md#3d-written) uses an AI provider, and is paid. [Show me around](bardo:tour/3d-scene-settings).
 
 <a id="blender"></a>
 ## Your Blender
@@ -23,7 +23,7 @@ Bardo draws with Blender **4.5 LTS**, and with **5.2 LTS or newer**. It never in
 <a id="isolation"></a>
 ## How it runs
 
-What builds a 3D scene is a small program, so Bardo does not trust it, not even when Bardo wrote it. Each time, Blender runs out of sight and isolated by Windows: with no network, unable to open your files, your saved passwords, your clipboard or your screen, and unable to start another program. It writes only in a folder made for that run, which is removed after it. A run that takes too long, or fills the memory or the disk, is ended.
+What builds a 3D scene is a small program, so Bardo does not trust it, not even when Bardo wrote it, and least of all when [a text model did](scenes.md#3d-written). Each time, Blender runs out of sight and isolated by Windows: with no network, unable to open your files, your saved passwords, your clipboard or your screen, and unable to start another program. It writes only in a folder made for that run, which is removed after it. A run that takes too long, or fills the memory or the disk, is ended.
 
 It can still read what every program on Windows can: the names of installed programs, and your part of the Windows registry, with recent files and what other programs wrote there.
 

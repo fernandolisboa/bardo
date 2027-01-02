@@ -1,0 +1,803 @@
+about = "Render and Publish of two networks: their players and the editor at the same moment, what leads, the networks by keys, a render seen from Publish and a file deleted outside"
+seed = "showcase"
+window = { width = 1600, height = 960 }
+prepare = [["save-keys"], ["stage", "ahead"], ["wait-jobs"]]
+cassettes = ["claude-posts"]
+every_look = false
+minutes = 35
+
+[[journey]]
+id = "both-render"
+about = "Renders the two ticked; then Go to Publish leads, until a network is ticked again"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “Ahead to YouTube and K”"
+type = "Ahead to YouTube and K"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "Ahead to YouTube and K" },
+    { shows = { starts = "Ask Bardo: ", pt = "Pergunte ao Bardo: ", role = "text" } },
+    { shows = { name = "Ahead to YouTube and Kick", within = { within = { role = "list" }, role = "listitem", nth = 1 }, role = "text" } },
+]
+
+[[journey.step]]
+do = "Open “Ahead to YouTube and Kick”, the first of the list"
+click = { name = "Ahead to YouTube and Kick", within = { within = { role = "list" }, role = "listitem", nth = 1 }, role = "text" }
+within = 30
+until = [
+    { hides = { name = "Search or go to…", role = "edit" } },
+    { shows = { starts = "Edit · ", pt = "Edição · ", role = "tabitem" } },
+]
+
+[[journey.step]]
+do = "Let it play for 2 s"
+harness = ["wait", "2"]
+
+[[journey.step]]
+do = "Play it, for 3 s"
+click = { name = "Play", role = "button" }
+again = 3
+only_the_picture = "it played on, and stands paused"
+
+[[journey.step]]
+do = "Open the edit"
+click = { name = "Open the edit", role = "button" }
+until = [
+    { shows = { name = "Review & render", role = "button" } },
+    { hides = { starts = "Publish · ", pt = "Publicação · ", role = "tabitem" } },
+]
+
+[[journey.step]]
+do = "Let it play for 1 s"
+harness = ["wait", "1"]
+evidence = [{ check = "Q905.04", expect = [{ shows = { name = "Play", role = "button" } }] }]
+
+[[journey.step]]
+do = "Go back to the video"
+click = { name = "Videos", role = "button" }
+until = [
+    { hides = { name = "Review & render", role = "button" } },
+    { shows = { starts = "Render · ", pt = "Render · ", role = "tabitem" } },
+]
+evidence = [{ check = "Q905.04", expect = [{ shows = { name = "Play", role = "button" } }] }]
+
+[[journey.step]]
+do = "Press Render (2)"
+click = { name = "Render (2)", role = "button" }
+until = [{ shows = { name = "Render now", role = "button" } }]
+evidence = [{ check = "Q968.02" }]
+
+[[journey.step]]
+do = "Render now"
+click = { name = "Render now", role = "button" }
+until = [
+    { shows = { name = "Cancel", role = "button" } },
+    { hides = { name = "Check again", pt = "Verificar de novo", role = "button" } },
+]
+
+[[journey.step]]
+do = "Wait for the files"
+within = 900
+until = [
+    { query = "SELECT count(*) FROM render WHERE project_id=(SELECT id FROM video_project WHERE title='Ahead to YouTube and Kick')", is = "2" },
+    { shows = { name = "Go to Publish", role = "button" } },
+]
+
+[[journey.step]]
+do = "Let it play for 1 s"
+harness = ["wait", "1"]
+evidence = [{ check = "Q968.02", expect = [{ shows = { name = "Go to Publish", role = "button" } }] }]
+
+[[journey.step]]
+do = "Tick YouTube again"
+click = { name = "YouTube · twonetworks", role = "checkbox" }
+until = [{ shows = { name = "Render (1)", role = "button" } }]
+
+[[journey.step]]
+do = "Let it play for 1 s"
+harness = ["wait", "1"]
+evidence = [{ check = "Q968.02", expect = [{ shows = { name = "Render (1)", role = "button" } }] }]
+
+[[journey.step]]
+do = "Untick it"
+click = { name = "YouTube · twonetworks", role = "checkbox" }
+until = [{ hides = { name = "Render (1)", role = "button" } }]
+
+[[journey.step]]
+do = "Go to Publish"
+click = { name = "Go to Publish", role = "button" }
+until = [{ chosen = { starts = "Publish · ", pt = "Publicação · ", role = "tabitem" } }]
+evidence = [{ check = "Q968.02", expect = [{ chosen = { starts = "Publish · ", pt = "Publicação · ", role = "tabitem" } }] }]
+
+[[journey.step]]
+do = "Write its texts"
+click = { starts = "Write metadata", pt = "Escrever metadados", role = "button" }
+within = 400
+until = [{ shows = { name = "YouTube", role = "checkbox" } }]
+
+[[journey]]
+id = "both-moment"
+about = "The editor opens at the moment the player of each stage stands at, and the player waits there"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “Ahead to YouTube and K”"
+type = "Ahead to YouTube and K"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "Ahead to YouTube and K" },
+    { shows = { starts = "Ask Bardo: ", pt = "Pergunte ao Bardo: ", role = "text" } },
+    { shows = { name = "Ahead to YouTube and Kick", within = { within = { role = "list" }, role = "listitem", nth = 1 }, role = "text" } },
+]
+
+[[journey.step]]
+do = "Open “Ahead to YouTube and Kick”, the first of the list"
+click = { name = "Ahead to YouTube and Kick", within = { within = { role = "list" }, role = "listitem", nth = 1 }, role = "text" }
+within = 30
+until = [
+    { hides = { name = "Search or go to…", role = "edit" } },
+    { shows = { starts = "Edit · ", pt = "Edição · ", role = "tabitem" } },
+]
+
+[[journey.step]]
+do = "Bring the player in sight"
+only_the_picture = "the page rolls to the player"
+hover = { name = "Play", role = "button" }
+
+[[journey.step]]
+do = "Play it, for 5 s"
+click = { name = "Play", role = "button" }
+again = 5
+only_the_picture = "it played on, and stands paused"
+evidence = [{ check = "Q905.04", video = true }]
+
+[[journey.step]]
+do = "Open the edit"
+click = { name = "Open the edit", role = "button" }
+until = [
+    { shows = { name = "Review & render", role = "button" } },
+    { hides = { starts = "Publish · ", pt = "Publicação · ", role = "tabitem" } },
+]
+
+[[journey.step]]
+do = "Let it play for 1 s"
+harness = ["wait", "1"]
+evidence = [{ check = "Q905.04", expect = [{ shows = { name = "Play", role = "button" } }] }]
+
+[[journey.step]]
+do = "Go back to the video"
+click = { name = "Videos", role = "button" }
+until = [
+    { hides = { name = "Review & render", role = "button" } },
+    { shows = { starts = "Publish · ", pt = "Publicação · ", role = "tabitem" } },
+]
+
+[[journey.step]]
+do = "Bring the player in sight"
+only_the_picture = "the page rolls to the player"
+hover = { name = "Play", role = "button" }
+evidence = [{ check = "Q905.04", expect = [{ shows = { name = "Play", role = "button" } }] }]
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “And everybody in the r”"
+type = "And everybody in the r"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "And everybody in the r" },
+    { shows = { starts = "Ask Bardo: ", pt = "Pergunte ao Bardo: ", role = "text" } },
+    { shows = { name = "And everybody in the room stood up", within = { within = { role = "list" }, role = "listitem", nth = 1 }, role = "text" } },
+]
+
+[[journey.step]]
+do = "Open “And everybody in the room stood up”, the first of the list"
+click = { name = "And everybody in the room stood up", within = { within = { role = "list" }, role = "listitem", nth = 1 }, role = "text" }
+within = 30
+until = [
+    { hides = { name = "Search or go to…", role = "edit" } },
+    { shows = { starts = "Edit · ", pt = "Edição · ", role = "tabitem" } },
+]
+
+[[journey.step]]
+do = "Open its Highlight"
+click = { starts = "Highlight · ", pt = "Corte · ", role = "tabitem" }
+until = [{ chosen = { starts = "Highlight · ", pt = "Corte · ", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Bring the player in sight"
+only_the_picture = "the page rolls to the player"
+hover = { name = "Play", role = "button" }
+
+[[journey.step]]
+do = "Play it, for 4 s"
+click = { name = "Play", role = "button" }
+again = 4
+only_the_picture = "it played on, and stands paused"
+evidence = [{ check = "Q905.04", video = true }]
+
+[[journey.step]]
+do = "Open it in the editor"
+click = { name = "Open in the editor", role = "button" }
+until = [
+    { shows = { name = "Review & render", role = "button" } },
+    { hides = { starts = "Publish · ", pt = "Publicação · ", role = "tabitem" } },
+]
+
+[[journey.step]]
+do = "Let it play for 1 s"
+harness = ["wait", "1"]
+evidence = [{ check = "Q905.04", expect = [{ shows = { name = "Play", role = "button" } }] }]
+
+[[journey.step]]
+do = "Go back to the video"
+click = { name = "Videos", role = "button" }
+until = [
+    { hides = { name = "Review & render", role = "button" } },
+    { shows = { starts = "Highlight · ", pt = "Corte · ", role = "tabitem" } },
+]
+
+[[journey.step]]
+do = "Let it play for 1 s"
+harness = ["wait", "1"]
+evidence = [{ check = "Q905.04", expect = [{ shows = { name = "Play", role = "button" } }] }]
+
+[[journey]]
+id = "both-stop"
+about = "What plays on a stage stops when the stage, the place or the editor changes"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “Ahead to YouTube and K”"
+type = "Ahead to YouTube and K"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "Ahead to YouTube and K" },
+    { shows = { starts = "Ask Bardo: ", pt = "Pergunte ao Bardo: ", role = "text" } },
+    { shows = { name = "Ahead to YouTube and Kick", within = { within = { role = "list" }, role = "listitem", nth = 1 }, role = "text" } },
+]
+
+[[journey.step]]
+do = "Open “Ahead to YouTube and Kick”, the first of the list"
+click = { name = "Ahead to YouTube and Kick", within = { within = { role = "list" }, role = "listitem", nth = 1 }, role = "text" }
+within = 30
+until = [
+    { hides = { name = "Search or go to…", role = "edit" } },
+    { shows = { starts = "Edit · ", pt = "Edição · ", role = "tabitem" } },
+]
+
+[[journey.step]]
+do = "Open its Render"
+click = { starts = "Render · ", pt = "Render · ", role = "tabitem" }
+until = [{ chosen = { starts = "Render · ", pt = "Render · ", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Play it"
+click = { name = "Play", role = "button" }
+until = [{ shows = { name = "Pause", role = "button" } }]
+
+[[journey.step]]
+do = "Let it play for 2 s"
+harness = ["wait", "2"]
+evidence = [{ check = "Q905.06", video = true, expect = [{ shows = { name = "Pause", role = "button" } }] }]
+
+[[journey.step]]
+do = "Open its Publish"
+click = { starts = "Publish · ", pt = "Publicação · ", role = "tabitem" }
+until = [{ chosen = { starts = "Publish · ", pt = "Publicação · ", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Let it play for 1 s"
+harness = ["wait", "1"]
+evidence = [{ check = "Q905.06", expect = [{ shows = { name = "Play", role = "button" } }] }]
+
+[[journey.step]]
+do = "Open its Render"
+click = { starts = "Render · ", pt = "Render · ", role = "tabitem" }
+until = [{ chosen = { starts = "Render · ", pt = "Render · ", role = "tabitem" } }]
+evidence = [{ check = "Q905.06", expect = [{ shows = { name = "Play", role = "button" } }] }]
+
+[[journey.step]]
+do = "Play it"
+click = { name = "Play", role = "button" }
+until = [{ shows = { name = "Pause", role = "button" } }]
+
+[[journey.step]]
+do = "Let it play for 1 s"
+harness = ["wait", "1"]
+
+[[journey.step]]
+do = "Open Ideas"
+click = { name = "Ideas", role = "tabitem", nth = 1 }
+until = [{ chosen = { name = "Ideas", role = "tabitem", nth = 1 } }]
+evidence = [{ check = "Q905.06" }]
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “Ahead to YouTube and K”"
+type = "Ahead to YouTube and K"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "Ahead to YouTube and K" },
+    { shows = { starts = "Ask Bardo: ", pt = "Pergunte ao Bardo: ", role = "text" } },
+    { shows = { name = "Ahead to YouTube and Kick", within = { within = { role = "list" }, role = "listitem", nth = 1 }, role = "text" } },
+]
+
+[[journey.step]]
+do = "Open “Ahead to YouTube and Kick”, the first of the list"
+click = { name = "Ahead to YouTube and Kick", within = { within = { role = "list" }, role = "listitem", nth = 1 }, role = "text" }
+within = 30
+until = [
+    { hides = { name = "Search or go to…", role = "edit" } },
+    { shows = { starts = "Edit · ", pt = "Edição · ", role = "tabitem" } },
+]
+
+[[journey.step]]
+do = "See it waits"
+only_the_picture = "the pointer lights what it is over"
+hover = { name = "Play", role = "button" }
+evidence = [{ check = "Q905.06", expect = [{ shows = { name = "Play", role = "button" } }] }]
+
+[[journey.step]]
+do = "Play it"
+click = { name = "Play", role = "button" }
+until = [{ shows = { name = "Pause", role = "button" } }]
+
+[[journey.step]]
+do = "Let it play for 1 s"
+harness = ["wait", "1"]
+
+[[journey.step]]
+do = "Open the editor"
+click = { starts = "Edit · ", pt = "Edição · ", role = "tabitem" }
+until = [
+    { shows = { name = "Review & render", role = "button" } },
+    { hides = { starts = "Publish · ", pt = "Publicação · ", role = "tabitem" } },
+]
+
+[[journey.step]]
+do = "Let it play for 1 s"
+harness = ["wait", "1"]
+evidence = [{ check = "Q905.06", expect = [{ shows = { name = "Play", role = "button" } }] }]
+
+[[journey.step]]
+do = "Go back to the video"
+click = { name = "Videos", role = "button" }
+until = [
+    { hides = { name = "Review & render", role = "button" } },
+    { shows = { starts = "Render · ", pt = "Render · ", role = "tabitem" } },
+]
+evidence = [{ check = "Q905.06", expect = [{ shows = { name = "Play", role = "button" } }] }]
+
+[[journey]]
+id = "both-keys"
+about = "The list of networks and its boxes by the keyboard, on Render and on Publish, and a title not saved"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “Ahead to YouTube and K”"
+type = "Ahead to YouTube and K"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "Ahead to YouTube and K" },
+    { shows = { starts = "Ask Bardo: ", pt = "Pergunte ao Bardo: ", role = "text" } },
+    { shows = { name = "Ahead to YouTube and Kick", within = { within = { role = "list" }, role = "listitem", nth = 1 }, role = "text" } },
+]
+
+[[journey.step]]
+do = "Open “Ahead to YouTube and Kick”, the first of the list"
+click = { name = "Ahead to YouTube and Kick", within = { within = { role = "list" }, role = "listitem", nth = 1 }, role = "text" }
+within = 30
+until = [
+    { hides = { name = "Search or go to…", role = "edit" } },
+    { shows = { starts = "Edit · ", pt = "Edição · ", role = "tabitem" } },
+]
+
+[[journey.step]]
+do = "Open its Render"
+click = { starts = "Render · ", pt = "Render · ", role = "tabitem" }
+until = [{ chosen = { starts = "Render · ", pt = "Render · ", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Show TikTok"
+click = { name = "TikTok", role = "listitem", at = [0.3, 0.3] }
+until = [{ chosen = { name = "TikTok", role = "listitem" } }]
+
+[[journey.step]]
+do = "Go up to YouTube"
+press = "up"
+until = [{ chosen = { name = "YouTube", role = "listitem" } }]
+evidence = [{ check = "Q988.02", expect = [{ chosen = { name = "YouTube", role = "listitem" } }] }]
+
+[[journey.step]]
+do = "Go down a network"
+only_the_picture = "the next network is shown"
+press = "down"
+evidence = [{ check = "Q988.02", expect = [{ shows = { name = "Go to Publish", role = "button" } }] }]
+
+[[journey.step]]
+do = "Go down a network"
+only_the_picture = "the next network is shown"
+press = "down"
+evidence = [{ check = "Q988.02", expect = [{ shows = { name = "Go to Publish", role = "button" } }] }]
+
+[[journey.step]]
+do = "Go down a network"
+only_the_picture = "the next network is shown"
+press = "down"
+evidence = [{ check = "Q988.02", expect = [{ shows = { name = "Go to Publish", role = "button" } }] }]
+
+[[journey.step]]
+do = "Go down a network"
+only_the_picture = "the next network is shown"
+press = "down"
+evidence = [{ check = "Q988.02", expect = [{ shows = { name = "Go to Publish", role = "button" } }] }]
+
+[[journey.step]]
+do = "Tick the open one"
+press = "space"
+until = [{ shows = { name = "Render (1)", role = "button" } }]
+evidence = [{ check = "Q988.02", expect = [{ chosen = { name = "Kick · twonetworks", role = "checkbox" } }] }]
+
+[[journey.step]]
+do = "Untick it"
+press = "space"
+until = [{ hides = { name = "Render (1)", role = "button" } }]
+
+[[journey.step]]
+do = "Go back up"
+only_the_picture = "the one above is shown"
+press = "up"
+
+[[journey.step]]
+do = "Go to the boxes"
+only_the_picture = "the ring is on a box"
+press = "tab"
+evidence = [{ check = "Q988.02" }]
+
+[[journey.step]]
+do = "Press the arrow"
+nothing_happens = "the arrows do nothing on a box"
+press = "down"
+evidence = [{ check = "Q988.02", expect = [{ shows = { name = "Go to Publish", role = "button" } }] }]
+
+[[journey.step]]
+do = "Tick the box"
+press = "space"
+until = [{ shows = { name = "Render (1)", role = "button" } }]
+evidence = [{ check = "Q988.02", expect = [{ chosen = { name = "YouTube · twonetworks", role = "checkbox" } }] }]
+
+[[journey.step]]
+do = "Untick it"
+press = "space"
+until = [{ hides = { name = "Render (1)", role = "button" } }]
+
+[[journey.step]]
+do = "Open its Publish"
+click = { starts = "Publish · ", pt = "Publicação · ", role = "tabitem" }
+until = [{ chosen = { starts = "Publish · ", pt = "Publicação · ", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Show Kick"
+click = { name = "Kick", role = "listitem", at = [0.3, 0.3] }
+until = [{ chosen = { name = "Kick", role = "listitem" } }]
+
+[[journey.step]]
+do = "Go up to YouTube"
+press = "up"
+until = [{ chosen = { name = "YouTube", role = "listitem" } }]
+evidence = [{ check = "Q988.02", expect = [{ chosen = { name = "YouTube", role = "listitem" } }] }]
+
+[[journey.step]]
+do = "Go down to Kick"
+press = "down"
+until = [{ chosen = { name = "Kick", role = "listitem" } }]
+evidence = [{ check = "Q988.02", expect = [{ shows = { name = "Export (2)", role = "button" } }] }]
+
+[[journey.step]]
+do = "Untick it"
+press = "space"
+until = [{ shows = { name = "Export (1)", role = "button" } }]
+evidence = [
+    { check = "Q988.02", expect = [{ shows = { name = "Export (1)", role = "button" } }] },
+    { check = "Q874.02", expect = [{ shows = { name = "Export (1)", role = "button" } }] },
+]
+
+[[journey.step]]
+do = "Tick it again"
+press = "space"
+until = [{ shows = { name = "Export (2)", role = "button" } }]
+evidence = [{ check = "Q874.02", expect = [{ shows = { name = "Export (2)", role = "button" } }] }]
+
+[[journey.step]]
+do = "Go back up"
+press = "up"
+until = [{ chosen = { name = "YouTube", role = "listitem" } }]
+
+[[journey.step]]
+do = "Go to its box"
+only_the_picture = "the ring is on the box"
+press = "tab"
+evidence = [{ check = "Q988.02" }]
+
+[[journey.step]]
+do = "Press the arrow"
+nothing_happens = "the arrows do nothing on a box"
+press = "down"
+evidence = [{ check = "Q988.02", expect = [{ chosen = { name = "YouTube", role = "listitem" } }] }]
+
+[[journey.step]]
+do = "Untick the box"
+press = "space"
+until = [{ shows = { name = "Export (1)", role = "button" } }]
+evidence = [{ check = "Q988.02", expect = [{ shows = { name = "Export (1)", role = "button" } }] }]
+
+[[journey.step]]
+do = "Tick it again"
+press = "space"
+until = [{ shows = { name = "Export (2)", role = "button" } }]
+
+[[journey.step]]
+do = "Write another title"
+fill = { field = { name = "Title", role = "edit" }, text = "A title not saved" }
+until = [{ shows = { name = "Revert", role = "button" } }]
+
+[[journey.step]]
+do = "Put the keyboard on Kick"
+click = { name = "Kick", role = "listitem", at = [0.3, 0.3] }
+until = [{ chosen = { name = "Kick", role = "listitem" } }]
+evidence = [{ check = "Q988.02", expect = [{ hides = { name = "Revert", role = "button" } }] }]
+
+[[journey.step]]
+do = "Go up to YouTube"
+press = "up"
+until = [{ chosen = { name = "YouTube", role = "listitem" } }]
+evidence = [
+    { check = "Q988.02", expect = [{ field = { name = "Title", role = "edit" }, is = "A title not saved" }, { shows = { name = "Revert", role = "button" } }] },
+]
+
+[[journey.step]]
+do = "Take the title back"
+click = { name = "Revert", role = "button" }
+until = [
+    { hides = { name = "Revert", role = "button" } },
+    { field = { name = "Title", role = "edit" }, is = "The signal nobody expected" },
+]
+
+[[journey]]
+id = "both-again"
+about = "Publish while its network renders again"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “Ahead to YouTube and K”"
+type = "Ahead to YouTube and K"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "Ahead to YouTube and K" },
+    { shows = { starts = "Ask Bardo: ", pt = "Pergunte ao Bardo: ", role = "text" } },
+    { shows = { name = "Ahead to YouTube and Kick", within = { within = { role = "list" }, role = "listitem", nth = 1 }, role = "text" } },
+]
+
+[[journey.step]]
+do = "Open “Ahead to YouTube and Kick”, the first of the list"
+click = { name = "Ahead to YouTube and Kick", within = { within = { role = "list" }, role = "listitem", nth = 1 }, role = "text" }
+within = 30
+until = [
+    { hides = { name = "Search or go to…", role = "edit" } },
+    { shows = { starts = "Edit · ", pt = "Edição · ", role = "tabitem" } },
+]
+
+[[journey.step]]
+do = "Open its Render"
+click = { starts = "Render · ", pt = "Render · ", role = "tabitem" }
+until = [{ chosen = { starts = "Render · ", pt = "Render · ", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Tick YouTube"
+click = { name = "YouTube · twonetworks", role = "checkbox" }
+until = [{ shows = { name = "Render (1)", role = "button" } }]
+
+[[journey.step]]
+do = "Press Render (1)"
+click = { name = "Render (1)", role = "button" }
+until = [{ shows = { name = "Render now", role = "button" } }]
+
+[[journey.step]]
+do = "Render now"
+click = { name = "Render now", role = "button" }
+until = [
+    { shows = { name = "Cancel", role = "button" } },
+    { hides = { name = "Check again", pt = "Verificar de novo", role = "button" } },
+]
+
+[[journey.step]]
+do = "Open its Publish"
+click = { starts = "Publish · ", pt = "Publicação · ", role = "tabitem" }
+until = [{ chosen = { starts = "Publish · ", pt = "Publicação · ", role = "tabitem" } }]
+evidence = [{ check = "Q905.05", expect = [{ query = "SELECT state FROM job WHERE kind='render' ORDER BY rowid DESC LIMIT 1", is = "running" }] }]
+
+[[journey.step]]
+do = "Go down to the player's place"
+only_the_picture = "the page rolls down"
+wheel = { over = { role = "window", at = [0.6, 0.6] }, notches = -12 }
+evidence = [
+    { check = "Q905.05", expect = [{ query = "SELECT state FROM job WHERE kind='render' ORDER BY rowid DESC LIMIT 1", is = "running" }, { hides = { name = "Play", role = "button" } }] },
+]
+
+[[journey.step]]
+do = "Wait for the file"
+within = 900
+until = [
+    { query = "SELECT state FROM job WHERE kind='render' ORDER BY rowid DESC LIMIT 1", is = "done" },
+    { shows = { name = "Play", role = "button" } },
+]
+evidence = [{ check = "Q905.05", expect = [{ query = "SELECT state FROM job WHERE kind='render' ORDER BY rowid DESC LIMIT 1", is = "done" }] }]
+
+[[journey.step]]
+do = "Play it, for 2 s"
+click = { name = "Play", role = "button" }
+again = 2
+only_the_picture = "it played on, and stands paused"
+evidence = [{ check = "Q905.05", video = true }]
+
+[[journey]]
+id = "both-gone"
+about = "A rendered file deleted outside is named everywhere, the other network exports alone, and rendering it again puts all back"
+
+[[journey.step]]
+do = "Delete YouTube's file"
+harness = ["file", "remove", "{projects}/Archives/Videos/Ahead to YouTube*/render-youtube.mp4"]
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “Ahead to YouTube and K”"
+type = "Ahead to YouTube and K"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "Ahead to YouTube and K" },
+    { shows = { starts = "Ask Bardo: ", pt = "Pergunte ao Bardo: ", role = "text" } },
+    { shows = { name = "Ahead to YouTube and Kick", within = { within = { role = "list" }, role = "listitem", nth = 1 }, role = "text" } },
+]
+
+[[journey.step]]
+do = "Open “Ahead to YouTube and Kick”, the first of the list"
+click = { name = "Ahead to YouTube and Kick", within = { within = { role = "list" }, role = "listitem", nth = 1 }, role = "text" }
+within = 30
+until = [
+    { hides = { name = "Search or go to…", role = "edit" } },
+    { shows = { starts = "Edit · ", pt = "Edição · ", role = "tabitem" } },
+]
+
+[[journey.step]]
+do = "Let it play for 1 s"
+harness = ["wait", "1"]
+evidence = [{ check = "Q962.01" }]
+
+[[journey.step]]
+do = "Show its notices"
+click = { name = "See all", role = "button" }
+until = [{ shows = { name = "Collapse", role = "button" } }]
+evidence = [{ check = "Q962.01" }]
+
+[[journey.step]]
+do = "Put them away"
+click = { name = "Collapse", role = "button" }
+until = [{ hides = { name = "Collapse", role = "button" } }]
+
+[[journey.step]]
+do = "Open its Publish"
+click = { starts = "Publish · ", pt = "Publicação · ", role = "tabitem" }
+until = [{ chosen = { starts = "Publish · ", pt = "Publicação · ", role = "tabitem" } }]
+evidence = [
+    { check = "Q962.01", expect = [{ shows = { name = "Kick", role = "checkbox" } }, { shows = { name = "Open Render", role = "button" } }] },
+    { check = "Q962.04" },
+]
+
+[[journey.step]]
+do = "Show YouTube"
+only_the_picture = "YouTube's post is shown"
+click = { name = "YouTube", role = "listitem", at = [0.3, 0.3] }
+evidence = [
+    { check = "Q962.01" },
+    { check = "Q962.04" },
+]
+
+[[journey.step]]
+do = "Export"
+click = { name = "Export (1)", role = "button" }
+within = 400
+until = [{ file = "{exports}/Ahead to YouTube*/Kick/*.mp4" }]
+evidence = [
+    { check = "Q962.01", expect = [{ file = "{exports}/Ahead to YouTube*/Kick/*.mp4" }, { shows = { name = "Open Render", role = "button" } }] },
+]
+
+[[journey.step]]
+do = "Open Overview"
+click = { name = "Overview", role = "tabitem" }
+until = [{ chosen = { name = "Overview", role = "tabitem" } }]
+evidence = [{ check = "Q962.01" }]
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “Ahead to YouTube and K”"
+type = "Ahead to YouTube and K"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "Ahead to YouTube and K" },
+    { shows = { starts = "Ask Bardo: ", pt = "Pergunte ao Bardo: ", role = "text" } },
+    { shows = { name = "Ahead to YouTube and Kick", within = { within = { role = "list" }, role = "listitem", nth = 1 }, role = "text" } },
+]
+
+[[journey.step]]
+do = "Open “Ahead to YouTube and Kick”, the first of the list"
+click = { name = "Ahead to YouTube and Kick", within = { within = { role = "list" }, role = "listitem", nth = 1 }, role = "text" }
+within = 30
+until = [
+    { hides = { name = "Search or go to…", role = "edit" } },
+    { shows = { starts = "Edit · ", pt = "Edição · ", role = "tabitem" } },
+]
+
+[[journey.step]]
+do = "Open Render from Publish"
+click = { name = "Open Render", role = "button" }
+until = [{ chosen = { starts = "Render · ", pt = "Render · ", role = "tabitem" } }]
+evidence = [
+    { check = "Q962.01", expect = [{ chosen = { name = "YouTube · twonetworks", role = "checkbox" } }, { shows = { name = "Render (1)", role = "button" } }] },
+]
+
+[[journey.step]]
+do = "Press Render (1)"
+click = { name = "Render (1)", role = "button" }
+until = [{ shows = { name = "Render now", role = "button" } }]
+evidence = [{ check = "Q962.04" }]
+
+[[journey.step]]
+do = "Render now"
+click = { name = "Render now", role = "button" }
+until = [
+    { shows = { name = "Cancel", role = "button" } },
+    { hides = { name = "Check again", pt = "Verificar de novo", role = "button" } },
+]
+
+[[journey.step]]
+do = "Wait for the file"
+within = 900
+until = [
+    { query = "SELECT state FROM job WHERE kind='render' ORDER BY rowid DESC LIMIT 1", is = "done" },
+    { shows = { name = "Go to Publish", role = "button" } },
+]
+evidence = [{ check = "Q962.01", expect = [{ shows = { name = "Go to Publish", role = "button" } }] }]
+
+[[journey.step]]
+do = "Open its Publish"
+click = { starts = "Publish · ", pt = "Publicação · ", role = "tabitem" }
+until = [{ chosen = { starts = "Publish · ", pt = "Publicação · ", role = "tabitem" } }]
+evidence = [{ check = "Q962.01", expect = [{ hides = { name = "Open Render", role = "button" } }] }]

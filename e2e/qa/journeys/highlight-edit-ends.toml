@@ -1,0 +1,207 @@
+about = "The ends of a highlight with its source gone, and the highlight with its own file gone"
+seed = "showcase"
+window = { width = 1600, height = 960 }
+prepare = [["save-keys"], ["stage", "talk"], ["proxies"], ["wait-jobs"]]
+every_look = false
+
+[[journey]]
+id = "ends-grow"
+about = "Both ends dragged out into what the piece has to spare, and no further; the words said there bring their captions"
+
+[[journey.step]]
+do = "Take the source's file away"
+harness = ["file", "remove", "{local}/Source videos/the-night-shift.mp4"]
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “The night the dish hea”"
+type = "The night the dish hea"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "The night the dish hea" },
+    { shows = { name = "The night the dish heard it again", within = { within = { role = "list" }, role = "listitem", nth = 1 }, role = "text" } },
+]
+
+[[journey.step]]
+do = "Open “The night the dish heard it again”, the first of the list"
+click = { name = "The night the dish heard it again", within = { within = { role = "list" }, role = "listitem", nth = 1 }, role = "text" }
+until = [
+    { hides = { name = "Search or go to…", role = "edit" } },
+    { shows = { starts = "Edit · ", pt = "Edição · ", role = "tabitem" } },
+]
+
+[[journey.step]]
+do = "Open the editor"
+click = { starts = "Edit · ", pt = "Edição · ", role = "tabitem" }
+until = [
+    { shows = { name = "Review & render", role = "button" } },
+    { hides = { starts = "Publish · ", pt = "Publicação · ", role = "tabitem" } },
+]
+
+[[journey.step]]
+do = "Let the preview get ready"
+harness = ["wait", "1"]
+
+[[journey.step]]
+do = "Wait for its light copies"
+within = 90
+until = [
+    { hides = { starts = "Light copies ", pt = "Cópias leves ", role = "button" } },
+    { query = "SELECT count(*) FROM job WHERE state IN ('queued','running')", is = "0" },
+]
+
+[[journey.step]]
+do = "Look at the cut"
+harness = ["wait", "1"]
+evidence = [{ check = "Q708.03" }]
+
+[[journey.step]]
+do = "See the track from further away"
+only_the_picture = "the clips get narrower"
+click = { name = "Zoom out", role = "button" }
+
+[[journey.step]]
+do = "Drag the end out"
+drag = { from = { name = "Highlight", role = "listitem", at = [0.997, 0.5] }, by = [60, 0] }
+until = [
+    { query = "SELECT (SELECT duration_ns/1000000 FROM timeline_item WHERE project_id=(SELECT id FROM video_project WHERE title='The night the dish heard it again') AND track='video' AND position=0)>44000", is = "1" },
+]
+
+[[journey.step]]
+do = "Let the picture catch up"
+harness = ["wait", "1"]
+evidence = [{ check = "Q708.03" }]
+
+[[journey.step]]
+do = "Drag it as far as it goes"
+drag = { from = { name = "Highlight", role = "listitem", at = [0.997, 0.5] }, by = [420, 0] }
+until = [
+    { query = "SELECT (SELECT duration_ns/1000000 FROM timeline_item WHERE project_id=(SELECT id FROM video_project WHERE title='The night the dish heard it again') AND track='video' AND position=0)>50000", is = "1" },
+]
+
+[[journey.step]]
+do = "Let the picture catch up"
+harness = ["wait", "1"]
+evidence = [{ check = "Q708.03" }]
+
+[[journey.step]]
+do = "Drag it further"
+nothing_happens = "there is no more of the piece"
+drag = { from = { name = "Highlight", role = "listitem", at = [0.997, 0.5] }, by = [60, 0] }
+evidence = [{ check = "Q708.03" }]
+
+[[journey.step]]
+do = "Drag the start out"
+drag = { from = { name = "Highlight", role = "listitem", at = [0.003, 0.5] }, by = [-150, 0] }
+until = [
+    { query = "SELECT (SELECT duration_ns/1000000 FROM timeline_item WHERE project_id=(SELECT id FROM video_project WHERE title='The night the dish heard it again') AND track='video' AND position=0)>66000", is = "1" },
+]
+
+[[journey.step]]
+do = "Let the picture catch up"
+harness = ["wait", "1"]
+evidence = [{ check = "Q708.03" }]
+
+[[journey.step]]
+do = "Let the preview get ready"
+harness = ["wait", "1"]
+
+[[journey.step]]
+do = "Wait for its light copies"
+within = 90
+until = [
+    { hides = { starts = "Light copies ", pt = "Cópias leves ", role = "button" } },
+    { query = "SELECT count(*) FROM job WHERE state IN ('queued','running')", is = "0" },
+]
+
+[[journey.step]]
+do = "Play the words from before the highlight, for 5 s"
+press = "space"
+again = 5
+only_the_picture = "it played on, and stands paused"
+evidence = [{ check = "Q708.03", video = true }]
+
+[[journey]]
+id = "piece-gone"
+about = "Its own file gone from the video's folder: the editor names it, and the render says what is missing"
+
+[[journey.step]]
+do = "Close Bardo"
+bardo = "close"
+until = [{ closed = true }]
+
+[[journey.step]]
+do = "Take the piece out of the video's folder"
+harness = ["file", "aside", "{projects}/**/The night the dish*/piece-*.mp4", "{work}/aside"]
+
+[[journey.step]]
+do = "Open Bardo"
+bardo = "open"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “The night the dish hea”"
+type = "The night the dish hea"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "The night the dish hea" },
+    { shows = { name = "The night the dish heard it again", within = { within = { role = "list" }, role = "listitem", nth = 1 }, role = "text" } },
+]
+
+[[journey.step]]
+do = "Open “The night the dish heard it again”, the first of the list"
+click = { name = "The night the dish heard it again", within = { within = { role = "list" }, role = "listitem", nth = 1 }, role = "text" }
+until = [
+    { hides = { name = "Search or go to…", role = "edit" } },
+    { shows = { starts = "Edit · ", pt = "Edição · ", role = "tabitem" } },
+]
+
+[[journey.step]]
+do = "Open the editor"
+click = { starts = "Edit · ", pt = "Edição · ", role = "tabitem" }
+until = [
+    { shows = { name = "Review & render", role = "button" } },
+    { hides = { starts = "Publish · ", pt = "Publicação · ", role = "tabitem" } },
+]
+
+[[journey.step]]
+do = "Let the preview get ready"
+harness = ["wait", "1"]
+
+[[journey.step]]
+do = "Wait for its light copies"
+within = 90
+until = [
+    { hides = { starts = "Light copies ", pt = "Cópias leves ", role = "button" } },
+    { query = "SELECT count(*) FROM job WHERE state IN ('queued','running')", is = "0" },
+]
+
+[[journey.step]]
+do = "Look at the cut"
+harness = ["wait", "1"]
+evidence = [
+    { check = "Q708.07" },
+    { check = "Q708.06" },
+]
+
+[[journey.step]]
+do = "Back to the video"
+click = { name = "Videos", role = "button" }
+until = [{ shows = { starts = "Render · ", pt = "Render · ", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Wait for its check"
+within = 60
+until = [{ shows = { name = "Check again", role = "button" } }]
+
+[[journey.step]]
+do = "See what the check says"
+only_the_picture = "the check is in sight"
+hover = { name = "Check again", role = "button" }
+evidence = [{ check = "Q708.07" }]

@@ -37,6 +37,9 @@ pub struct Entry {
     pub headers: Map<String, Value>,
     pub body: Value,
     pub body_bytes: usize,
+    /// What the body holds that none may: see [`crate::NEVER_SENT`].
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub holds: Vec<String>,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
@@ -78,16 +81,19 @@ impl Entry {
             headers: named(&parts.headers),
             body: shown_body("", &parts.body),
             body_bytes: parts.body_bytes,
+            holds: Vec::new(),
         }
     }
 
-    pub(crate) fn address(&self) -> String {
+    pub fn address(&self) -> String {
         format!("{} {}{}", self.method, self.host, self.path)
     }
 }
 
-/// The most characters of a text the log keeps.
+/// The most characters of a text the log keeps: of words, a whole prompt;
+/// of a file written in letters, its start.
 const KEPT: usize = 300;
+const KEPT_WORDS: usize = 12_000;
 
 fn shown(name: &str, value: &str) -> String {
     if is_secret(name) {
@@ -100,10 +106,12 @@ fn shown(name: &str, value: &str) -> String {
     }
     let value = &without_queries(value);
     let long = value.chars().count();
-    if long <= KEPT {
+    let words = value.chars().take(KEPT).any(char::is_whitespace);
+    let kept = if words { KEPT_WORDS } else { KEPT };
+    if long <= kept {
         return value.to_owned();
     }
-    let start: String = value.chars().take(KEPT).collect();
+    let start: String = value.chars().take(kept).collect();
     format!("{start}… ({long} characters)")
 }
 
@@ -205,6 +213,15 @@ fn read(text: &str) -> Vec<Entry> {
         .collect()
 }
 
+/// Every request written down in `folder`, in order.
+pub fn entries(folder: &Path) -> std::io::Result<Vec<Entry>> {
+    match std::fs::read(folder.join(LOG)) {
+        Ok(bytes) => Ok(read(&String::from_utf8_lossy(&bytes))),
+        Err(error) if error.kind() == std::io::ErrorKind::NotFound => Ok(Vec::new()),
+        Err(error) => Err(error),
+    }
+}
+
 /// What a run of the cassettes in a folder came to.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 pub struct Report {
@@ -215,6 +232,9 @@ pub struct Report {
     /// Requests nothing was recorded for, each with why. Any of them
     /// fails the journey.
     pub unmatched: Vec<String>,
+    /// Requests whose body held what none may, each with what. Any of them
+    /// fails the journey.
+    pub private: Vec<String>,
     /// Cassettes left before their last step (a job stopped half-way).
     pub unfinished: Vec<String>,
     pub never_played: Vec<String>,
@@ -266,6 +286,11 @@ pub fn report(folder: &Path) -> anyhow::Result<Report> {
                     entry.reason.as_deref().unwrap_or_default()
                 )
             })
+            .collect(),
+        private: entries
+            .iter()
+            .filter(|entry| !entry.holds.is_empty())
+            .map(|entry| format!("{}: {}", entry.address(), entry.holds.join(", ")))
             .collect(),
         unfinished,
         never_played,

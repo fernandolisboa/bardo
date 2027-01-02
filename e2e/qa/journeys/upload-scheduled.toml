@@ -1,0 +1,294 @@
+about = "A post with a time to go out at: where it shows, what it holds back, and when it goes"
+seed = "showcase"
+window = { width = 1260, height = 1000 }
+every_look = false
+prepare = [["save-keys"], ["save-app-credentials"], ["connect", "all"], ["render", "all"]]
+cassettes = ["instagram-upload-scheduled:1"]
+upkeep = ["find-preview-nasa", "find-preview-commons", "find-preview-commons-clip", "find-preview-pexels", "find-preview-pixabay", "youtube-account-read", "youtube-numbers", "instagram-numbers", "tiktok-numbers", "youtube-video-numbers"]
+
+[[journey]]
+id = "scheduled"
+about = "Schedules a Reel for four days ahead, and looks at all it holds back"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for The probe that never came back"
+type = "the probe that"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "the probe that" },
+    { shows = { name = "The probe that never came back", role = "text" } },
+    { hides = { name = "World", role = "text" } },
+]
+
+[[journey.step]]
+do = "Open The probe that never came back"
+click = { name = "The probe that never came back", role = "text" }
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Open Publish"
+click = { starts = "Publish · ", pt = "Publicação · ", role = "tabitem" }
+until = [{ shows = { starts = "Export (", pt = "Exportar (", role = "button" } }]
+
+[[journey.step]]
+do = "It is 9:10 of March 10, 2028"
+beside = ["clock", "2028-03-10T09:10"]
+
+[[journey.step]]
+do = "Pick Instagram Reels"
+click = { name = "Instagram Reels", role = "listitem" }
+until = [{ chosen = { name = "Instagram Reels", role = "listitem" } }]
+
+[[journey.step]]
+do = "Review the upload to Instagram Reels"
+click = { name = "Review upload", role = "button" }
+until = [{ shows = { name = "Upload and publish", role = "button" } }]
+
+[[journey.step]]
+do = "Pick a time for it"
+click = { name = "Schedule", role = "button" }
+until = [{ shows = { name = "Date", role = "edit" } }]
+
+[[journey.step]]
+do = "Schedule it"
+click = { name = "Schedule in Bardo", role = "button" }
+until = [{ shows = { name = "Change time", role = "button" } }]
+
+[[journey.step]]
+do = "See when it goes"
+only_the_picture = "the picture tells"
+hover = { name = "About: The upload review", pt = "Sobre: A revisão do envio", role = "button" }
+evidence = [{ check = "S10.28" }]
+
+[[journey.step]]
+do = "Change its time"
+click = { name = "Change time", role = "button" }
+until = [{ shows = { name = "Save time", role = "button" } }]
+
+[[journey.step]]
+do = "Give it a later day"
+only_the_picture = "the picture tells"
+fill = { field = { name = "Date", role = "edit" }, text = "03/14/2028" }
+
+[[journey.step]]
+do = "Save the time"
+click = { name = "Save time", role = "button" }
+until = [
+    { hides = { name = "Save time", role = "button" } },
+    { query = "SELECT strftime('%Y-%m-%d', upload_publish_at / 1000, 'unixepoch') FROM publication WHERE upload_status = 'queued'", is = "2028-03-14" },
+]
+
+[[journey.step]]
+do = "Open Jobs"
+click = { starts = "1 job in", pt = "1 tarefa", role = "button" }
+until = [{ shows = { name = "Cancel", role = "button" } }]
+evidence = [
+    { check = "S10.28", expect = [{ query = "SELECT state FROM job WHERE kind = 'upload' ORDER BY rowid DESC LIMIT 1", is = "queued" }, { asked = "instagram-upload-scheduled", times = 0 }] },
+]
+
+[[journey.step]]
+do = "Open its menu"
+click = { name = "More actions", role = "button", nth = 1 }
+until = [{ shows = { name = "Archive…", role = "text" } }]
+
+[[journey.step]]
+do = "Archive it"
+click = { name = "Archive…", role = "text" }
+until = [{ off = { name = "Archive", role = "button" } }]
+evidence = [{ check = "S12.173", expect = [{ off = { name = "Archive", role = "button" } }] }]
+
+[[journey.step]]
+do = "Leave it"
+click = { name = "Cancel", role = "button", nth = 1 }
+until = [{ hides = { name = "Archive", role = "button" } }]
+
+[[journey.step]]
+do = "Open its menu"
+click = { name = "More actions", role = "button", nth = 1 }
+until = [{ shows = { name = "Delete…", role = "text" } }]
+
+[[journey.step]]
+do = "Delete it"
+click = { name = "Delete…", role = "text" }
+until = [{ shows = { name = "Delete permanently", role = "checkbox" } }]
+
+[[journey.step]]
+do = "Type its name all the same"
+fill = { field = { starts = "Type The probe", pt = "Digite", role = "edit" }, text = "The probe that never came back" }
+until = [
+    { field = { starts = "Type The probe", pt = "Digite", role = "edit" }, is = "The probe that never came back" },
+]
+evidence = [{ check = "S12.173", expect = [{ off = { name = "Delete", role = "button" } }] }]
+
+[[journey.step]]
+do = "Leave it"
+press = "escape"
+until = [{ hides = { name = "Delete permanently", role = "checkbox" } }]
+
+[[journey.step]]
+do = "Open the projects"
+click = { name = "Switch project", role = "button" }
+until = [{ shows = { name = "Search projects", role = "edit" } }]
+
+[[journey.step]]
+do = "Open the project's menu"
+click = { name = "More actions", role = "button", within = { name = "Archives", role = "radiobutton" } }
+until = [{ shows = { name = "Archive project…", role = "text" } }]
+
+[[journey.step]]
+do = "Archive the project"
+click = { name = "Archive project…", role = "text" }
+until = [{ off = { name = "Archive", role = "button" } }]
+evidence = [{ check = "S12.173", expect = [{ off = { name = "Archive", role = "button" } }] }]
+
+[[journey.step]]
+do = "Leave it"
+press = "escape"
+until = [{ hides = { name = "Archive", role = "button" } }]
+
+[[journey.step]]
+do = "Open the project's menu"
+click = { name = "More actions", role = "button", within = { name = "Archives", role = "radiobutton" } }
+until = [{ shows = { name = "Delete project…", role = "text" } }]
+
+[[journey.step]]
+do = "Delete the project"
+click = { name = "Delete project…", role = "text" }
+until = [{ shows = { name = "Delete permanently", role = "checkbox" } }]
+evidence = [{ check = "S12.173", expect = [{ off = { name = "Delete", role = "button" } }] }]
+
+[[journey.step]]
+do = "Leave it"
+press = "escape"
+until = [{ hides = { name = "Delete permanently", role = "checkbox" } }]
+
+[[journey]]
+id = "scheduled-channel"
+about = "Moves a channel to another project, and may not move the one with the post"
+
+[[journey.step]]
+do = "Open Channels and accounts"
+click = { name = "Channels and accounts", role = "tabitem" }
+until = [{ shows = { name = "Vozes do Mar", role = "listitem" } }]
+
+[[journey.step]]
+do = "Open the channel's menu"
+click = { name = "Item actions", role = "button" }
+until = [{ shows = { name = "Move to another project…", role = "text" } }]
+
+[[journey.step]]
+do = "Move it to another project"
+click = { name = "Move to another project…", role = "text" }
+until = [{ shows = { name = "Cancel", role = "button" } }]
+evidence = [{ check = "S12.151" }]
+
+[[journey.step]]
+do = "Leave it"
+click = { name = "Cancel", role = "button" }
+until = [{ hides = { name = "Cancel", role = "button" } }]
+
+[[journey.step]]
+do = "Open the other channel"
+click = { name = "Vozes do Mar", role = "listitem" }
+until = [{ chosen = { name = "Vozes do Mar", role = "listitem" } }]
+
+[[journey.step]]
+do = "Open the channel's menu"
+click = { name = "Item actions", role = "button" }
+until = [{ shows = { name = "Move to another project…", role = "text" } }]
+
+[[journey.step]]
+do = "Move it to another project"
+click = { name = "Move to another project…", role = "text" }
+until = [{ shows = { name = "Move channel", role = "button" } }]
+
+[[journey.step]]
+do = "Open the projects it may go to"
+click = { name = "Project", role = "combobox" }
+until = [{ shows = { name = "Product Ads", role = "text" } }]
+
+[[journey.step]]
+do = "Pick Product Ads"
+click = { name = "Product Ads", role = "text" }
+until = [{ hides = { name = "Product Ads", role = "text" } }]
+evidence = [{ check = "S12.151" }]
+
+[[journey.step]]
+do = "Move it"
+click = { name = "Move channel", role = "button" }
+until = [{ hides = { name = "Vozes do Mar", role = "listitem" } }]
+evidence = [{ check = "S12.151" }]
+
+[[journey.step]]
+do = "Open the projects"
+click = { name = "Switch project", role = "button" }
+until = [{ shows = { name = "Search projects", role = "edit" } }]
+
+[[journey.step]]
+do = "Open Product Ads"
+click = { name = "Product Ads", role = "radiobutton" }
+until = [
+    { hides = { name = "Search projects", role = "edit" } },
+    { shows = { name = "Vozes do Mar", role = "listitem" } },
+]
+evidence = [{ check = "S12.151" }]
+
+[[journey]]
+id = "scheduled-overview"
+about = "The video waits for its post on Overview, and leaves it once the post is up"
+
+[[journey.step]]
+do = "Open the projects"
+click = { name = "Switch project", role = "button" }
+until = [{ shows = { name = "Search projects", role = "edit" } }]
+
+[[journey.step]]
+do = "Open Archives"
+click = { name = "Archives", role = "radiobutton" }
+until = [{ hides = { name = "Search projects", role = "edit" } }]
+
+[[journey.step]]
+do = "See the video that waits"
+only_the_picture = "the picture tells"
+hover = { name = "Open video", role = "button" }
+evidence = [
+    { check = "S12.156", expect = [{ query = "SELECT state FROM job WHERE kind = 'upload' ORDER BY rowid DESC LIMIT 1", is = "queued" }] },
+]
+
+[[journey.step]]
+do = "The morning of its day comes"
+beside = ["clock", "2028-03-14T09:30"]
+until = [
+    { asked = "instagram-upload-scheduled" },
+    { query = "SELECT count(*) FROM job WHERE kind = 'upload' AND state = 'running'", is = "1" },
+]
+
+[[journey.step]]
+do = "Instagram gets ready with the file"
+beside = ["clock", "2028-03-14T09:40"]
+
+[[journey.step]]
+do = "Its time comes"
+beside = ["clock", "2028-03-14T10:05"]
+
+[[journey.step]]
+do = "A few minutes more"
+beside = ["clock", "+5m"]
+within = 20
+until = [
+    { query = "SELECT upload_status FROM publication WHERE network = 'instagram_reels' AND upload_status IS NOT NULL ORDER BY rowid DESC LIMIT 1", is = "published" },
+    { shows = { name = "Continue", role = "button", nth = 1 } },
+    { hides = { name = "And everybody in the room stood up", role = "button" } },
+]
+
+[[journey.step]]
+do = "See Overview without it"
+only_the_picture = "the picture tells"
+hover = { name = "Open Ideas", role = "button" }
+evidence = [
+    { check = "S12.156", expect = [{ query = "SELECT upload_status FROM publication WHERE network = 'instagram_reels' AND upload_status IS NOT NULL ORDER BY rowid DESC LIMIT 1", is = "published" }] },
+]

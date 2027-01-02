@@ -71,7 +71,7 @@ pub struct StepEstimates {
     pub script: Option<SpendEstimate>,
     pub narration: Option<SpendEstimate>,
     pub plan: Option<SpendEstimate>,
-    /// Writing the custom scenes that wait (#741), as it usually goes.
+    /// Writing the custom and 3D scenes that wait (#741, #736), as it usually goes.
     pub custom: Option<SpendEstimate>,
     pub images: Option<SpendEstimate>,
     pub clips: Option<SpendEstimate>,
@@ -495,7 +495,7 @@ impl Bardo {
     /// video touched last. Best effort: a video that cannot be noted
     /// keeps its place.
     pub fn video_opened(&self, video: VideoProjectId) {
-        let now = crate::publications::whole_millis(SystemTime::now());
+        let now = crate::publications::whole_millis(bardo_domain::now());
         if let Err(error) = self.themes.project_opened(video, now) {
             tracing::warn!("a video's opening was not noted: {error}");
         }
@@ -1088,7 +1088,8 @@ impl Bardo {
             script: Some(script.estimate.clone()),
             narration: narration.estimate.clone(),
             plan: scenes.plan_estimate.clone(),
-            custom: (scenes.custom.estimate.as_ref()).map(|estimate| estimate.usual.clone()),
+            custom: (scenes.plan.as_ref())
+                .and_then(|plan| self.every_writing_estimate(plan).ok().flatten()),
             images: scenes.images_estimate.clone(),
             clips: scenes.clips.missing_estimate.clone(),
             clip_finals: scenes.clips.missing_finals.clone(),

@@ -154,6 +154,19 @@ fn cues_never_go_back_and_the_form_offers_only_the_words_between() {
 }
 
 #[test]
+fn blank_items_go_where_the_new_design_takes_fewer() {
+    let mut draft = ComposedDraft::new(Design::RankedList);
+    while draft.can_add_item() {
+        draft.add_item();
+    }
+    assert_eq!(draft.shown_items().len(), limits::LINES.1);
+    draft.items[6].text = "The last line".into();
+    let bars = draft.with_design(Design::Comparison);
+    assert_eq!(bars.shown_items().len(), limits::BARS.1);
+    assert_eq!(bars.shown_items()[5].text, "The last line");
+}
+
+#[test]
 fn turning_to_another_design_keeps_what_was_typed() {
     let mut draft = ComposedDraft::new(Design::Timeline);
     draft.title = "Voyager".into();

@@ -1,0 +1,265 @@
+about = "A character who speaks in three poses: in the editor, in both shapes of the file, and moved away from its voice"
+seed = "showcase"
+window = { width = 1600, height = 960 }
+prepare = [["stage", "speaker"], ["proxies"], ["wait-jobs"]]
+every_look = false
+minutes = 15
+
+[[journey]]
+id = "speaker-file"
+about = "Plays the scene in the editor and renders it in 9:16 and in 16:9, with its sound"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “The captain explains”"
+type = "The captain explains"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "The captain explains" },
+    { shows = { starts = "Ask Bardo: ", pt = "Pergunte ao Bardo: ", role = "text" } },
+    { shows = { name = "The captain explains", within = { within = { role = "list" }, role = "listitem", nth = 1 }, role = "text" } },
+]
+
+[[journey.step]]
+do = "Open “The captain explains”, the first of the list"
+click = { name = "The captain explains", within = { within = { role = "list" }, role = "listitem", nth = 1 }, role = "text" }
+within = 30
+until = [
+    { hides = { name = "Search or go to…", role = "edit" } },
+    { shows = { starts = "Edit · ", pt = "Edição · ", role = "tabitem" } },
+]
+
+[[journey.step]]
+do = "Open the editor"
+click = { starts = "Edit · ", pt = "Edição · ", role = "tabitem" }
+within = 30
+until = [
+    { shows = { name = "Review & render", role = "button" } },
+    { hides = { starts = "Publish · ", pt = "Publicação · ", role = "tabitem" } },
+]
+
+[[journey.step]]
+do = "Wait for its light copies"
+within = 90
+until = [{ hides = { starts = "Light copies ", pt = "Cópias leves ", role = "button" } }]
+
+[[journey.step]]
+do = "Go to the scene"
+click = { name = "Scene 2", role = "listitem", at = [0.5, 0.5] }
+until = [{ chosen = { name = "Scene 2", role = "listitem" } }]
+evidence = [{ check = "Q825.01", expect = [{ chosen = { name = "Scene 2", role = "listitem" } }] }]
+
+[[journey.step]]
+do = "Play it, for 5 s"
+press = "space"
+again = 5
+only_the_picture = "it played on, and stands paused"
+evidence = [{ check = "Q825.01", video = true }]
+
+[[journey.step]]
+do = "Go to Render"
+click = { name = "Review & render", role = "button" }
+until = [{ chosen = { starts = "Render · ", pt = "Render · ", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Wait for its check"
+within = 60
+until = [{ shows = { name = "Check again", role = "button" } }]
+
+[[journey.step]]
+do = "Untick YouTube"
+click = { name = "YouTube · spacearchives", role = "checkbox" }
+until = [{ shows = { name = "Render (3)", role = "button" } }]
+
+[[journey.step]]
+do = "Untick Instagram Reels"
+click = { name = "Instagram Reels · spacearchives", role = "checkbox" }
+until = [{ shows = { name = "Render (2)", role = "button" } }]
+
+[[journey.step]]
+do = "Press Render"
+click = { name = "Render (2)", role = "button" }
+until = [{ shows = { name = "Render now", role = "button" } }]
+
+[[journey.step]]
+do = "Render now"
+click = { name = "Render now", role = "button" }
+until = [
+    { shows = { name = "Cancel", role = "button" } },
+    { hides = { name = "Check again", pt = "Verificar de novo", role = "button" } },
+]
+
+[[journey.step]]
+do = "Wait for the files"
+within = 900
+until = [
+    { shows = { name = "Check again", pt = "Verificar de novo", role = "button" } },
+    { query = "SELECT count(*) FROM render WHERE project_id=(SELECT id FROM video_project WHERE title='The captain explains')", is = "2" },
+]
+
+[[journey.step]]
+do = "Measure the file"
+harness = ["measure", "{projects}/**/render-*.mp4", "{work}/said", "5-13"]
+evidence = [
+    { check = "Q825.01", files = ["{work}/said/*", "{projects}/Archives/Videos/The captain explains*/render-*.mp4"], expect = [{ query = "SELECT count(*) FROM render WHERE project_id=(SELECT id FROM video_project WHERE title='The captain explains')", is = "2" }] },
+]
+
+[[journey]]
+id = "speaker-moved"
+about = "Moved to another place of the cut, the inspector and the render review say that the mouth does not follow the voice; undone, both lines go"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “The captain explains”"
+type = "The captain explains"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "The captain explains" },
+    { shows = { starts = "Ask Bardo: ", pt = "Pergunte ao Bardo: ", role = "text" } },
+    { shows = { name = "The captain explains", within = { within = { role = "list" }, role = "listitem", nth = 1 }, role = "text" } },
+]
+
+[[journey.step]]
+do = "Open “The captain explains”, the first of the list"
+click = { name = "The captain explains", within = { within = { role = "list" }, role = "listitem", nth = 1 }, role = "text" }
+within = 30
+until = [
+    { hides = { name = "Search or go to…", role = "edit" } },
+    { shows = { starts = "Edit · ", pt = "Edição · ", role = "tabitem" } },
+]
+
+[[journey.step]]
+do = "Open the editor"
+click = { starts = "Edit · ", pt = "Edição · ", role = "tabitem" }
+within = 30
+until = [
+    { shows = { name = "Review & render", role = "button" } },
+    { hides = { starts = "Publish · ", pt = "Publicação · ", role = "tabitem" } },
+]
+
+[[journey.step]]
+do = "Wait for its light copies"
+within = 90
+until = [{ hides = { starts = "Light copies ", pt = "Cópias leves ", role = "button" } }]
+
+[[journey.step]]
+do = "Pick the scene"
+click = { name = "Scene 2", role = "listitem", at = [0.5, 0.5] }
+until = [{ chosen = { name = "Scene 2", role = "listitem" } }]
+evidence = [{ check = "Q826.07" }]
+
+[[journey.step]]
+do = "Move it before the one before"
+only_the_picture = "the clip changes places"
+press = "alt+left"
+evidence = [{ check = "Q826.07" }]
+
+[[journey.step]]
+do = "Undo it"
+press = "ctrl+z"
+until = [{ off = { name = "Undo", role = "button" } }]
+
+[[journey.step]]
+do = "Let it play for 1 s"
+harness = ["wait", "1"]
+evidence = [{ check = "Q826.07", expect = [{ off = { name = "Undo", role = "button" } }] }]
+
+[[journey.step]]
+do = "Move it again"
+only_the_picture = "the clip changes places again"
+press = "ctrl+y"
+
+[[journey.step]]
+do = "Go to Render"
+click = { name = "Review & render", role = "button" }
+until = [{ chosen = { starts = "Render · ", pt = "Render · ", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Let it play for 3 s"
+harness = ["wait", "3"]
+evidence = [{ check = "Q826.07" }]
+
+[[journey.step]]
+do = "Show its notices"
+only_the_picture = "the notices open"
+click = { name = "See all", role = "button" }
+evidence = [{ check = "Q826.07" }]
+
+[[journey.step]]
+do = "Wait for its check"
+within = 60
+until = [{ shows = { name = "Check again", role = "button" } }]
+
+[[journey.step]]
+do = "Untick YouTube"
+click = { name = "YouTube · spacearchives", role = "checkbox" }
+until = [{ shows = { name = "Render (3)", role = "button" } }]
+
+[[journey.step]]
+do = "Untick Instagram Reels"
+click = { name = "Instagram Reels · spacearchives", role = "checkbox" }
+until = [{ shows = { name = "Render (2)", role = "button" } }]
+
+[[journey.step]]
+do = "Untick X"
+click = { name = "X · space_archives", role = "checkbox" }
+until = [{ shows = { name = "Render (1)", role = "button" } }]
+
+[[journey.step]]
+do = "Press Render"
+click = { name = "Render (1)", role = "button" }
+until = [{ shows = { name = "Render now", role = "button" } }]
+
+[[journey.step]]
+do = "Render now"
+click = { name = "Render now", role = "button" }
+until = [
+    { shows = { name = "Cancel", role = "button" } },
+    { hides = { name = "Check again", pt = "Verificar de novo", role = "button" } },
+]
+
+[[journey.step]]
+do = "Wait for the files"
+within = 900
+until = [{ shows = { name = "Check again", pt = "Verificar de novo", role = "button" } }]
+evidence = [{ check = "Q826.07", expect = [{ shows = { name = "Check again", role = "button" } }] }]
+
+[[journey.step]]
+do = "Go back to the editor"
+click = { starts = "Edit · ", pt = "Edição · ", role = "tabitem" }
+until = [
+    { shows = { name = "Review & render", role = "button" } },
+    { hides = { starts = "Publish · ", pt = "Publicação · ", role = "tabitem" } },
+]
+
+[[journey.step]]
+do = "Pick the scene again"
+click = { name = "Scene 2", role = "listitem", at = [0.5, 0.5] }
+until = [{ chosen = { name = "Scene 2", role = "listitem" } }]
+evidence = [{ check = "Q826.07" }]
+
+[[journey.step]]
+do = "Move it back to its place"
+only_the_picture = "the clip goes back"
+press = "alt+right"
+
+[[journey.step]]
+do = "Let it play for 1 s"
+harness = ["wait", "1"]
+evidence = [{ check = "Q826.07" }]
+
+[[journey.step]]
+do = "Go to Render again"
+click = { name = "Review & render", role = "button" }
+until = [{ chosen = { starts = "Render · ", pt = "Render · ", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Let it play for 3 s"
+harness = ["wait", "3"]
+evidence = [{ check = "Q826.07" }]

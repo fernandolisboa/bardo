@@ -157,6 +157,20 @@ body = { "/model" = "claude-opus-{version}", "/system" = { contains = "You plan 
 answer = "e2e/qa/cassettes/answers/scenes/scenes-plan-character.http"
 
 [[cassette]]
+id = "scenes-plan-captain"
+call = "Claude scene plan with composed scenes"
+origin = "written"
+capture = false
+why_not_captured = "the words of a journey: the call itself is captured once for each provider"
+
+[[cassette.step]]
+method = "POST"
+host = "api.anthropic.com"
+path = "/v1/messages"
+body = { "/model" = "claude-opus-{version}", "/system" = { contains = "You plan the visuals of a faceless YouTube video" }, "/output_config/format/schema/properties/scenes/items/properties/composed" = { present = true } }
+answer = "e2e/qa/cassettes/answers/scenes/scenes-plan-captain.http"
+
+[[cassette]]
 id = "scenes-plan-ad"
 call = "Claude scene plan of an ad"
 origin = "written"
@@ -426,6 +440,48 @@ answer = "e2e/qa/cassettes/answers/scenes/scene-chat-slow.http"
 wait_ms = 15000
 
 [[cassette]]
+id = "scene-chat-openai"
+call = "OpenAI chat of a scene"
+origin = "written"
+capture = false
+why_not_captured = "the words of a journey: the call itself is captured once for each provider"
+
+[[cassette.step]]
+method = "POST"
+host = "api.openai.com"
+path = "/v1/responses"
+body = { "/model" = "gpt-6.{version}", "/instructions" = { contains = "You help the user adjust one scene" }, "/text/format/schema/properties/options" = { present = true } }
+answer = "e2e/qa/cassettes/answers/scenes/scene-chat-openai.http"
+
+[[cassette]]
+id = "scene-chat-openai-unusable"
+call = "OpenAI chat of a scene"
+origin = "written"
+capture = false
+why_not_captured = "the words of a journey: the call itself is captured once for each provider"
+
+[[cassette.step]]
+method = "POST"
+host = "api.openai.com"
+path = "/v1/responses"
+body = { "/model" = "gpt-6.{version}", "/instructions" = { contains = "You help the user adjust one scene" }, "/text/format/schema/properties/options" = { present = true } }
+answer = "e2e/qa/cassettes/answers/scenes/scene-chat-openai-unusable.http"
+
+[[cassette]]
+id = "scenes-plan-worth"
+call = "Claude scene plan"
+origin = "written"
+capture = false
+why_not_captured = "the words of a journey: the call itself is captured once for each provider"
+
+[[cassette.step]]
+method = "POST"
+host = "api.anthropic.com"
+path = "/v1/messages"
+body = { "/model" = "claude-opus-{version}", "/system" = { contains = "You plan the visuals of a faceless YouTube video" }, "/output_config/format/schema/properties/scenes" = { present = true } }
+answer = "e2e/qa/cassettes/answers/scenes/scenes-plan-worth.http"
+
+[[cassette]]
 id = "posts-again"
 call = "Claude post texts"
 origin = "written"
@@ -466,6 +522,20 @@ host = "api.anthropic.com"
 path = "/v1/messages"
 body = { "/model" = "claude-opus-{version}", "/system" = { contains = "Write the page that shows" }, "/output_config/format/schema/properties/page" = { present = true } }
 answer = "e2e/qa/cassettes/answers/scenes/custom-written.http"
+
+[[cassette]]
+id = "custom-written-gemini"
+call = "Gemini page of a custom scene"
+origin = "written"
+capture = false
+why_not_captured = "the words of a journey: the call itself is captured once for each provider"
+
+[[cassette.step]]
+method = "POST"
+host = "generativelanguage.googleapis.com"
+path = "/v1beta/models/{gemini-4-neon|gemini-4-carbon|gemini-helium}:streamGenerateContent"
+body = { "/systemInstruction/parts/0/text" = { contains = "Write the page that shows" }, "/generationConfig/responseJsonSchema/properties/page" = { present = true } }
+answer = "e2e/qa/cassettes/answers/scenes/custom-written-gemini.http"
 
 [[cassette]]
 id = "custom-written-wrong"

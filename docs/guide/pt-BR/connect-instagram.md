@@ -45,14 +45,12 @@ O Login do Facebook não devolve o login a um app para computador pelo navegador
 
 1. Abra o [Explorador da Graph API](https://developers.facebook.com/tools/explorer/) (o botão **Abrir o Explorador da Graph API** do cartão da conta leva até lá).
 2. Em **App da Meta**, escolha o seu app. Em **Usuário ou Página**, escolha **Obter token de acesso do usuário**.
-3. Marque estas permissões:
+3. Marque as permissões abaixo. Se a Página pertence a um portfólio empresarial (Meta Business Suite) e a sua função nela vem de lá, marque também `business_management`, `ads_management` e `ads_read`.
    - `instagram_basic`
    - `instagram_content_publish`
    - `instagram_manage_insights`
    - `pages_show_list`
    - `pages_read_engagement`
-
-   Se a Página pertence a um portfólio empresarial (Meta Business Suite) e a sua função nela vem de lá, marque também `business_management`, `ads_management` e `ads_read`.
 4. Escolha **Gerar token de acesso**, entre e, na janela, escolha a Página e a conta do Instagram que o Bardo pode usar. Permita todas as permissões.
 5. Copie o token do campo **Token de acesso**.
 
@@ -106,7 +104,7 @@ Deixe o Bardo aberto nesse horário e o computador ligado, ou ligue o [agente em
 Com a conta conectada, toda sincronização de métricas lê os insights dos Reels do canal: os que o Bardo publicou e os posts vinculados com **Marcar como publicado**. Eles não precisam de chave do YouTube.
 
 - **O que ela lê:** visualizações, alcance, curtidas, comentários, compartilhamentos, salvamentos, interações e, num Reel, o tempo de exibição médio e total. O Instagram não informa receita.
-- **Dados atrasados.** Os números do Instagram chegam até dois dias depois do post. Até lá, o post diz que ainda não tem números, e um número que o Instagram deixa de fora aparece como "—", não 0.
+- **Dados atrasados.** Os números do Instagram chegam até dois dias depois do post. Até lá, o post diz que ainda não tem números; depois disso, que o Instagram ainda não deu nenhum. Um número que o Instagram deixa de fora aparece como "—", não 0.
 - **Posts vinculados.** Um link colado traz um código curto, não o id que os insights usam, então a primeira sincronização procura o post nas mídias da conta (as 2.000 mais recentes) e guarda o id dele. Um post vinculado que a conta não tem aparece como **Não encontrado**.
 - **Custo.** Cerca de uma requisição por Reel por sincronização (duas para um post do feed), mais a lista de mídias para um post vinculado até a sincronização encontrá-lo ali.
 - Se o Instagram não mostrar os insights de um post (ele os segura em posts com poucos espectadores), o post mantém o link e espera a próxima sincronização; ele não é marcado como **Não encontrado**.

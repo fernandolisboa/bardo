@@ -16,6 +16,7 @@ import json
 import os
 import re
 import shutil
+import signal
 import subprocess
 import sys
 import threading
@@ -48,7 +49,8 @@ NICKS = {int(getattr(Atspi.Role, n)): n.lower().replace("_", "-") for n in dir(A
 STATES = {n.lower(): int(getattr(Atspi.StateType, n)) for n in dir(Atspi.StateType) if n.isupper()}
 KEYS = {"win": "super", "enter": "Return", "escape": "Escape", "tab": "Tab", "space": "space", "backspace": "BackSpace", "delete": "Delete",
         "pageup": "Prior", "pagedown": "Next", "end": "End", "home": "Home", "left": "Left", "up": "Up", "right": "Right", "down": "Down",
-        "+": "plus", "-": "minus", "/": "slash", ",": "comma", ".": "period", "?": "question"}
+        "+": "plus", "-": "minus", "/": "slash", ",": "comma", ".": "period", "?": "question",
+        "[": "bracketleft", "]": "bracketright"}
 
 
 # The one part of a desktop's portal Bardo asks for: its file window.
@@ -56,6 +58,10 @@ PORTAL = """<node><interface name="org.freedesktop.portal.FileChooser">
 <method name="OpenFile"><arg type="s" direction="in"/><arg type="s" direction="in"/><arg type="a{sv}" direction="in"/><arg type="o" direction="out"/></method>
 <method name="SaveFile"><arg type="s" direction="in"/><arg type="s" direction="in"/><arg type="a{sv}" direction="in"/><arg type="o" direction="out"/></method>
 <property name="version" type="u" access="read"/></interface></node>"""
+
+
+# The commands that never open Bardo's data, so they also run beside an open one.
+BESIDE = ("machine", "set", "file", "disk", "measure", "wait", "write", "sent", "windows-mode")
 
 
 class Stop(Exception):
@@ -95,7 +101,7 @@ class FileWindow:
             time.sleep(0.05)
         time.sleep(0.2)
         sender, handle = self.asked.pop(0)
-        paths = re.findall('"([^"]+)"', path or "") or [path]
+        paths = re.findall('"([^"]+)"', path or "") or (path or "").splitlines() or [path]
         found = {"uris": GLib.Variant("as", [GLib.filename_to_uri(one) for one in paths])} if path else {}
         self.bus.emit_signal(sender, handle, "org.freedesktop.portal.Request", "Response", GLib.Variant("(ua{sv})", (0 if path else 1, found)))
 
@@ -138,9 +144,18 @@ class Tree:
         session = Gio.bus_get_sync(Gio.BusType.SESSION)
         session.call_sync("org.a11y.Bus", "/org/a11y/bus", "org.freedesktop.DBus.Properties", "Set",
                           GLib.Variant("(ssv)", ("org.a11y.Status", "IsEnabled", GLib.Variant("b", True))), None, 0, -1)
-        address = session.call_sync("org.a11y.Bus", "/org/a11y/bus", "org.a11y.Bus", "GetAddress", None, None, 0, -1).unpack()[0]
         flags = Gio.DBusConnectionFlags.AUTHENTICATION_CLIENT | Gio.DBusConnectionFlags.MESSAGE_BUS_CONNECTION
-        self.bus = Gio.DBusConnection.new_for_address_sync(address, flags)
+        # Bardo ended by force may take the accessibility bus with it: for a
+        # moment its address is the one that is gone.
+        for again in range(20):
+            address = session.call_sync("org.a11y.Bus", "/org/a11y/bus", "org.a11y.Bus", "GetAddress", None, None, 0, -1).unpack()[0]
+            try:
+                self.bus = Gio.DBusConnection.new_for_address_sync(address, flags)
+                break
+            except GLib.Error:
+                if again == 19:
+                    raise
+                time.sleep(0.5)
         self.pid, self.name = pid, None
 
     def _call(self, name, path, interface, method, arguments=None):
@@ -282,8 +297,8 @@ class Player:
         self.program = options.work / "program"
         self.cassettes = self.home / "cassettes"
         self.env = dict(os.environ, HOME=str(self.home), XDG_DATA_HOME=str(self.home / "data"), XDG_CONFIG_HOME=str(self.home / "config"),
-                        BARDO_FFMPEG_DIR=str(options.ffmpeg), BARDO_QA_RUN="1", BARDO_QA_CASSETTES=str(self.cassettes), BARDO_QA_SECRETS=str(self.home / "secrets.json"))
-        self.bardo = self.tree = self.window = None
+                        BARDO_FFMPEG_DIR=str(options.ffmpeg), BARDO_MODELS_DIR=str(REPOSITORY / ".models"), BARDO_QA_RUN="1", BARDO_QA_CASSETTES=str(self.cassettes), BARDO_QA_SECRETS=str(self.home / "secrets.json"))
+        self.bardo = self.agent = self.tree = self.window = None
         self.put_away = False
         self.shots = options.shots / run["name"]
         self.cannot = []
@@ -294,6 +309,9 @@ class Player:
         done = subprocess.run([self.program / "bardo-e2e", *map(self.fill, arguments)], env=self.env, cwd=REPOSITORY, capture_output=True, text=True)
         if done.returncode:
             raise Stop(f"bardo-e2e {' '.join(arguments)} failed: {done.stderr.strip()[-800:]}")
+        if arguments[0] == "agent" and arguments[1] != "off" and (self.agent is None or self.agent.poll() is not None):
+            # Windows' Task Scheduler starts it; here nothing does. It ends by itself once it is off.
+            self.agent = subprocess.Popen([self.program / "bardo", "--agent"], env=self.env, cwd=self.home, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
         return done.stdout
 
     def set(self):
@@ -303,11 +321,12 @@ class Player:
         wanted = json.dumps([run["seed"], run["prepare"]])
         key = f"{run['seed']}-{hashlib.sha256(wanted.encode()).hexdigest()[:16]}"
         bare = kept / f"{self.options.home.name}-bare.tar"
-        states = max((one.stat().st_mtime for one in (REPOSITORY / "e2e/qa/states").rglob("*")), default=0)
+        states = max((one.stat().st_mtime for folder in ("states", "plans")
+                      for one in (REPOSITORY / "e2e/qa" / folder).rglob("*")), default=0)
         program = max((self.program / name).stat().st_mtime for name in ("bardo", "bardo-e2e"))
         empty(self.home)
         seed = kept / f"{self.options.home.name}-{key}.tar"
-        if not seed.exists() or seed.stat().st_mtime < max(program, states):
+        if not seed.exists() or (not self.options.keep_seeds and seed.stat().st_mtime < max(program, states)):
             kept.mkdir(parents=True, exist_ok=True)
             # Paths in the database are whole, so a seed is made where it is used.
             place, home = self.options.home, self.home
@@ -332,6 +351,17 @@ class Player:
         self.home.mkdir(parents=True)
         subprocess.run(["tar", "-xf", seed, "-C", self.home], check=True)
         (self.home / "work").mkdir(exist_ok=True)
+        # The browser of this screen: it notes each page and shows none.
+        browser = self.home / "bin/xdg-open"
+        browser.parent.mkdir(exist_ok=True)
+        browser.write_text('#!/bin/sh\necho "$1" >> "$BARDO_QA_OPENED"\n')
+        browser.chmod(0o755)
+        # Links, so a journey that takes a model away takes it from itself alone.
+        (self.home / "models").mkdir(exist_ok=True)
+        for model in (REPOSITORY / ".models").glob("*"):
+            (self.home / "models" / model.name).symlink_to(model)
+        self.env["BARDO_MODELS_DIR"] = str(self.home / "models")
+        shutil.rmtree(self.cassettes, ignore_errors=True)
         self.command("cassettes", "pack", str(self.cassettes), *run["cassettes"])
         if run["seed"] != "first-start":
             look = run["look"]
@@ -339,12 +369,15 @@ class Player:
 
     def _at(self, home):
         self.home, self.cassettes = home, home / "cassettes"
+        # A plan is played by its stand-in alone, never by the program of whoever plays.
+        theirs = [one for one in os.environ["PATH"].split(":") if not any((Path(one) / name).exists() for name in ("claude", "agy", "codex"))]
         self.env.update(HOME=str(home), XDG_DATA_HOME=str(home / "data"), XDG_CONFIG_HOME=str(home / "config"),
-                        BARDO_QA_RUN="1", BARDO_QA_CASSETTES=str(self.cassettes), BARDO_QA_SECRETS=str(home / "secrets.json"))
+                        BARDO_QA_RUN="1", BARDO_QA_CASSETTES=str(self.cassettes), BARDO_QA_SECRETS=str(home / "secrets.json"), BARDO_QA_OPENED=str(home / "opened.txt"),
+                        PATH=":".join([str(home / "bin"), *theirs]))
 
     def fill(self, text):
-        places = {"{exports}": self.home / "Videos/Bardo", "{data}": self.home / "data/Bardo Dev", "{local}": self.home / "data/Bardo Dev", "{projects}": self.home / "Documents/Bardo Dev", "{documents}": self.home / "Documents",
-                  "{work}": self.home / "work", "{repository}": REPOSITORY}
+        places = {"{program}": self.program, "{exports}": self.home / "Videos/Bardo", "{data}": self.home / "data/Bardo Dev", "{local}": self.home / "data/Bardo Dev", "{logs}": self.home / "data/Bardo Dev/logs", "{projects}": self.home / "Documents/Bardo Dev", "{documents}": self.home / "Documents",
+                  "{work}": self.home / "work", "{models}": self.home / "models", "{repository}": REPOSITORY, "{cassettes}": self.cassettes, "{log}": self.cassettes / "requests.jsonl"}
         for name, place in places.items():
             text = str(text).replace(name, str(place))
         return text
@@ -370,12 +403,6 @@ class Player:
     def open(self):
         if self.bardo:
             raise Stop("Bardo is open already")
-        # What a link or a folder opens with: it only writes down what it was given.
-        opener = self.home / "bin/xdg-open"
-        opener.parent.mkdir(exist_ok=True)
-        opener.write_text(f'#!/bin/sh\necho "$1" >> "{self.home}/opened.log"\n')
-        opener.chmod(0o755)
-        self.env["PATH"] = f"{opener.parent}:{os.environ['PATH']}"
         self.bardo = subprocess.Popen([self.program / "bardo"], env=self.env | {name: self.fill(value) for name, value in self.run["environment"].items()}, cwd=self.home, stdout=open(self.home / "bardo.log", "a"), stderr=subprocess.STDOUT)
         self.opened()
 
@@ -415,12 +442,27 @@ class Player:
         self.hold_keyboard()
         if self.run["leave_offers"]:
             return
-        for _ in range(2 if self.put_away else 12):
-            if offer := [node for node in self.nodes() if node.name == self.run["not_now"]]:
-                self.press_at(offer[0].middle())
-                self.put_away = True
-                time.sleep(1)
-                break
+        was = None
+        for _ in range(8 if self.put_away else 12):
+            offer = [node for node in self.nodes() if node.name == self.run["not_now"]]
+            # The tree may still say where it stood before the window took its size.
+            if offer and offer[0].x < self.size[0] and offer[0].y < self.size[1]:
+                # The card comes up while the screen is still being laid out:
+                # a press before it rests goes to what is under it.
+                if offer[0].middle() == was:
+                    self.press_at(was)
+                    self.put_away = True
+                    # A Bardo still loading takes the press seconds later, and
+                    # a key sent behind it goes to the card that is leaving.
+                    until = time.time() + 20
+                    while any(node.name == self.run["not_now"] for node in self.nodes()) and time.time() < until:
+                        self.jog()
+                        time.sleep(0.2)
+                    # `jog` moves the pointer, and a list that opens under it would light that row.
+                    self.point(self.size[0] - 3, self.size[1] - 3)
+                    time.sleep(1)
+                    break
+                was = offer[0].middle()
             self.jog()
             time.sleep(0.25)
         self.settle()
@@ -468,6 +510,13 @@ class Player:
         if self.bardo and self.bardo.poll() is None:
             self.bardo.kill()
             self.bardo.wait()
+            # An ffmpeg of its own outlives it, and slows the journeys after.
+            for one in Path("/proc").glob("[0-9]*"):
+                try:
+                    if (one / "comm").read_text().strip() == "ffmpeg" and os.readlink(one / "cwd").startswith(str(self.home)):
+                        os.kill(int(one.name), signal.SIGKILL)
+                except OSError:
+                    pass
         self.bardo = self.tree = None
 
     def picture(self, name):
@@ -522,14 +571,34 @@ class Player:
             self.jog()
             time.sleep(0.1)
 
+    def rested(self, target):
+        """Where to press it, once it is there twice in a row: a list just
+        rolled, or a card whose text comes in, moves it a little later."""
+        spot = self.reach(target)
+        at = target.get("at") if isinstance(target, dict) else None
+        if at and target.get("role") == "window":
+            return spot
+        for _ in range(8):
+            self.jog()
+            time.sleep(0.05)
+            node = self.one(target)
+            if node.depth == 0 or node.middle(at) == spot:
+                break
+            spot = self.reach(target)
+        return spot
+
     def reach(self, target):
         at = target.get("at") if isinstance(target, dict) else None
         if at and target.get("role") == "window":
             # Its own node says no size here.
             return tuple(round(part * side) for part, side in zip(at, self.size))
         node = self.one(target)
-        x, y = node.middle(at)
         width, height = self.size
+        # The window itself: the tree does not say where it is.
+        if node.depth == 0:
+            across, down = at or (0.5, 0.5)
+            return round(across * (width - 1)), round(down * (height - 1))
+        x, y = node.middle(at)
         # The wheel of the step before may still be rolling the page.
         for _ in range(12):
             time.sleep(0.2)
@@ -550,6 +619,11 @@ class Player:
         pane = next((other for other in self.nodes() if other.type == "Pane" and 30 <= other.y < 50 and other.x <= x < other.x + other.w and y >= 50), None)
         hangs = pane and y < min(top, pane.y + pane.h)
         under = pane and pane.w < width // 2 and node.type != "Button" and y >= pane.y + pane.h - 95
+        # A panel that rolls under another control: as far as that one.
+        above = target.get("above") if isinstance(target, dict) else None
+        if above:
+            # No stage's bars stand over it, only the panel's own head.
+            top, bottom = 120, self.one(above).y - 12
         if under:
             top, bottom = 50, pane.y + pane.h - 95
         # A page's own tabs may have rolled under its header, which ends at 105 at most.
@@ -560,7 +634,8 @@ class Player:
         # Never for a small one in sight: it may be in a list that closes when
         # left.
         column = min(max(x, 4), width - 4)
-        for spot in ((column, pane.y + pane.h // 2),) if under else ((column, height // 2), (column, height * 4 // 5), (width - 10, height // 2)):
+        # A Bardo busy with something else may take the wheel late: once more then.
+        for spot in ((column, bottom - 60),) * 3 if above else ((column, pane.y + pane.h // 2),) if under else ((column, height // 2), (column, height * 4 // 5), (width - 10, height // 2)):
             self.point(*spot)
             time.sleep(0.3)
             up, still, untouched = y < top, 0, self.pixels()
@@ -594,10 +669,22 @@ class Player:
                     break
             self.settle(1)
             x, y = self.one(target).middle(at)
-            if top <= y < bottom or (0 <= y < height and node.h < 100):
+            if top <= y < bottom or (0 <= y < (bottom + 12 if above else height) and node.h < 100):
                 break
+        # Where it stands, not where the last frame it was read from had it.
+        for _ in range(25):
+            was = (x, y)
+            self.jog()
+            time.sleep(0.2)
+            x, y = self.one(target).middle(at)
+            if was == (x, y):
+                break
+        else:
+            raise Stop(f"{words(target)} does not stand still")
         if not (0 <= x < width and 0 <= y < height):
             raise Stop(f"{words(target)} is at {x}, {y}, out of the window, and the wheel does not bring it")
+        if above and y >= bottom + 12:
+            raise Stop(f"{words(target)} is at {x}, {y}, under {words(above)}, and the wheel does not bring it")
         return x, y
 
     def press_at(self, spot, button=1, times=1):
@@ -606,6 +693,10 @@ class Player:
         self.x("click", "--repeat", times, "--delay", 60, button)
 
     def keys(self, keys):
+        # A window manager that is busy may not have given Bardo the keyboard.
+        if self.x("getwindowfocus").strip() != self.window:
+            self.x("windowactivate", self.window)
+            time.sleep(0.2)
         plus = keys == "+" or keys.endswith("++")
         parts = [part for part in (keys[:-1] if plus else keys).split("+") if part] + (["+"] if plus else [])
         self.x("key", "--clearmodifiers", "+".join(KEYS.get(part, part.upper() if re.fullmatch(r"f\d+", part) else part) for part in parts))
@@ -630,17 +721,21 @@ class Player:
         time.sleep(0.5)
         # A debug build may take seconds to draw a long text: until the thread
         # of its window rests, none of it is on screen.
-        until = time.time() + 45
-        while self.busy(0.4) > 0.5 and time.time() < until:
-            pass
+        # Other Bardos may leave it less than half a processor meanwhile.
+        until, rests = time.time() + 60, 0
+        while rests < 2 and time.time() < until:
+            rests = rests + 1 if self.busy(0.4) < 0.15 else 0
 
     def act(self, step):
         off = step.get("away") or (0, 0)
         if step.get("click"):
-            x, y = self.reach(step["click"])
+            x, y = self.rested(step["click"])
             self.press_at((x + off[0], y + off[1]))
+            if again := step.get("again"):
+                time.sleep(again)
+                self.press_at((x + off[0], y + off[1]))
         elif step.get("double_click"):
-            self.press_at(self.reach(step["double_click"]), times=2)
+            self.press_at(self.rested(step["double_click"]), times=2)
         elif step.get("right_click"):
             self.press_at(self.reach(step["right_click"]), button=3)
         elif step.get("shift_click"):
@@ -656,32 +751,51 @@ class Player:
             x, y = self.reach(step["drag"]["from"])
             to = self.reach(step["drag"]["to"]) if step["drag"].get("to") else (x + step["drag"]["by"][0], y + step["drag"]["by"][1])
             self.point(x, y)
+            if held := step["drag"].get("holding"):
+                self.x("keydown", held)
             self.x("mousedown", 1)
             for n in range(1, 13):
                 self.point(x + (to[0] - x) * n // 12, y + (to[1] - y) * n // 12)
                 time.sleep(0.02)
-            time.sleep(0.15)
+            time.sleep(0.15 + (step["drag"].get("rest") or 0))
+            if step["drag"].get("rest"):
+                self.picture(f"{self.at}-held")
             self.x("mouseup", 1)
+            if held:
+                self.x("keyup", held)
         elif step.get("wheel"):
             notches = step["wheel"]["notches"]
             self.point(*self.reach(step["wheel"]["over"]))
             self.x("click", "--repeat", abs(notches), "--delay", 20, 4 if notches > 0 else 5)
             self.settle(10)
         elif step.get("press") == "escape" and self.options.files_window.asked:
-            self.options.files_window.choose(None)
+            self.options.files_window.choose("")
         elif step.get("press"):
             self.keys(step["press"])
+            if again := step.get("again"):
+                time.sleep(again)
+                self.keys(step["press"])
         elif step.get("type"):
             self.write(step["type"])
         elif step.get("fill"):
-            self.press_at(self.reach(step["fill"]["field"]))
-            time.sleep(0.1)
-            self.keys("ctrl+a")
-            self.write(step["fill"]["text"]) if step["fill"]["text"] else self.keys("backspace")
+            # Under load the virtual screen may keep an old picture: once more.
+            for _ in range(2):
+                self.press_at(self.rested(step["fill"]["field"]))
+                self.settle(1)
+                stood = self.pixels()
+                self.keys("ctrl+a")
+                self.write(step["fill"]["text"]) if step["fill"]["text"] else self.keys("backspace")
+                if self.changed(stood):
+                    break
         elif step.get("resize"):
             self.resize(*step["resize"])
         elif step.get("harness"):
+            # The runner on Windows holds to this, and a journey that does not would stop only there.
+            if self.bardo and step["harness"][0] not in BESIDE:
+                raise Stop(f"bardo-e2e {step['harness'][0]} needs Bardo closed")
             self.command(*step["harness"])
+        elif step.get("beside"):
+            self.command(*step["beside"])
         elif step.get("bardo") == "open":
             self.open()
         elif step.get("bardo") == "again":
@@ -696,7 +810,7 @@ class Player:
                 except subprocess.TimeoutExpired:
                     raise Stop("Bardo did not close within 20 s") from None
                 self.bardo = None
-        elif step.get("choose_file"):
+        elif step.get("choose_file") is not None:
             self.options.files_window.choose(self.fill(step["choose_file"]))
         elif step.get("places"):
             raise Cannot("scan codes are for the Windows runner")
@@ -720,7 +834,7 @@ class Player:
             return bool(files) and (condition.get("holds") is None or any(self.told(condition, Path(one).read_text()) for one in files)), f"no file {condition['file']}"
         if condition.get("no_file"):
             files = glob.glob(self.fill(condition["no_file"]), recursive=True)
-            return not files, f"{files[:1]} is still there"
+            return not files, f"{files[0] if files else None} is still there"
         if condition.get("asked"):
             times = self.asked(condition["asked"]) - self.before.get(condition["asked"], 0)
             return times == condition["times"] if condition.get("times") is not None else times > 0, f"{condition['asked']} was asked {times} times"
@@ -736,9 +850,9 @@ class Player:
         if condition.get("window"):
             raise Cannot("only Windows has a title bar and borders to try")
         if condition.get("opened"):
-            opened = self.home / "opened.log"
+            opened = self.home / "opened.txt"
             return opened.exists() and self.fill(condition["opened"]) in opened.read_text(), f"nothing opened {condition['opened']}"
-        kind = next(kind for kind in ("shows", "hides", "chosen", "off", "field") if condition.get(kind))
+        kind = next(kind for kind in ("shows", "hides", "chosen", "off", "on", "field") if condition.get(kind))
         target = condition[kind]
         found = find(self.nodes(), target)
         if kind == "shows":
@@ -751,6 +865,8 @@ class Player:
             return found[0].state in ("selected", "On"), f"{words(target)} is not the chosen one"
         if kind == "off":
             return found[0].type == "Button" and "invoke" not in found[0].does, f"{words(target)} is not off"
+        if kind == "on":
+            return found[0].type == "Button" and "invoke" in found[0].does, f"{words(target)} is off"
         value = self.tree.value(found[0])
         if value is None:
             self.cannot.append(f"what {words(target)} holds")
@@ -759,7 +875,7 @@ class Player:
 
     def take(self, step):
         lives = bool(step.get("bardo") or step.get("harness"))
-        acts = any(step.get(one) for one in ("click", "double_click", "right_click", "shift_click", "hover", "drag", "wheel", "press", "type", "fill", "places", "choose_file", "resize"))
+        acts = any(step.get(one) is not None for one in ("click", "double_click", "right_click", "shift_click", "hover", "drag", "wheel", "press", "type", "fill", "places", "choose_file", "resize"))
         fields = len(self.cannot)
         if acts and step["until"] and all(self.read(one)[0] for one in step["until"]) and len(self.cannot) == fields:
             raise Stop("what it waits for held before it: it would prove nothing")
@@ -783,13 +899,18 @@ class Player:
                     held = time.time()
                     if held > until:
                         raise Stop(wrong)
-        if self.bardo and step["evidence"] and any(one.get(what) for one in step["until"] for what in ("query", "asked", "file")):
+        if self.bardo and step["evidence"] and any(one.get(what) is not None for one in step["until"] for what in ("query", "asked", "file")):
             # What is saved is known here before the screen hears of it.
             held = time.time()
-            while time.time() < held + 1:
+            while time.time() < held + 2:
                 self.jog()
                 time.sleep(0.15)
+            if wrong := next((why for holds, why in map(self.read, step["until"]) if not holds), None):
+                raise Stop(wrong)
         if self.bardo and (step["evidence"] or not step["until"]):
+            if step["evidence"]:
+                # Without a graphics card the next frame may still be on its way.
+                time.sleep(1)
             self.settle()
         # What a `hover` shows may stand in view already.
         if before is not None and not self.changed(before, *([] if step.get("hover") else [step["within"]])) and not step.get("hover"):
@@ -800,6 +921,20 @@ class Player:
                 raise Stop(f"something happened: {min(other)} was not as it was")
 
     def play(self):
+        # A journey may take the computer to another zone: the next file starts in this one.
+        zone = Path("/etc/localtime")
+        zone = zone, os.readlink(zone) if zone.is_symlink() else None
+        try:
+            return self._play()
+        finally:
+            if self.agent:
+                self.agent.kill()
+                self.agent.wait()
+            if zone[1] and os.readlink(zone[0]) != zone[1]:
+                zone[0].unlink()
+                zone[0].symlink_to(zone[1])
+
+    def _play(self):
         bad = []
         self.set()
         for journey in self.run["journeys"]:
@@ -807,9 +942,13 @@ class Player:
                 continue
             self.before = {one.split(":")[0]: self.asked(one.split(":")[0]) for one in self.run["cassettes"]}
             began, at, stopped, steps = time.time(), 0, None, journey["step"]
+            for old in self.shots.glob(f"{journey['id']}-*"):
+                if re.match(r"\d\d|stopped|end", old.name[len(journey["id"]) + 1:]):
+                    old.unlink()
             try:
                 self.open()
                 for at, step in enumerate(steps):
+                    self.at = f"{journey['id']}-{at + 1:02}"
                     self.take(step)
                     if self.options.steps and self.bardo and self.bardo.poll() is None:
                         self.settle()
@@ -850,16 +989,17 @@ class Player:
             self.kill()
             print(f" {'STOPPED' if stopped else 'ok'} {journey['id']} ({time.time() - began:.0f} s, {len(steps)} steps) {stopped or ''}", flush=True)
         check = subprocess.run([self.program / "bardo-e2e", "cassettes", "check", self.cassettes], capture_output=True, text=True, cwd=REPOSITORY, env=self.env).stdout
-        report = json.loads(check) if check.strip() else {"unmatched": [], "never_played": []}
-        silent = {condition["asked"] for journey in self.run["journeys"] for step in journey["step"]
-                  for condition in step["until"] + [one for evidence in step["evidence"] for one in evidence["expect"]]
-                  if condition.get("times") == 0 and condition.get("asked")}
+        check = json.loads(check) if check.strip() else {"unmatched": [], "private": [], "never_played": [], "unreadable": "the recordings were not checked"}
+        said = [f"requests unreadable: {check['unreadable']}"] if check.get("unreadable") else []
+        said += [f"no recording for {one}" for one in check["unmatched"]] + [f"sent what no request may: {one}" for one in check["private"]]
         # Played whole only: a journey left out leaves its recordings unasked.
-        quiet = [] if self.options.only or bad else [one for one in report["never_played"]
-                                                     if one not in silent and not one.startswith("bardo-release")]
-        for why in [f"no recording for {one}" for one in report["unmatched"]] + [f"nothing asked for the recording {one}" for one in quiet]:
-            bad.append(why)
-            print("  ", why)
+        if not self.options.only and not bad:
+            conditions = [one for journey in self.run["journeys"] for step in journey["step"] for one in step["until"] + [e for kept in step["evidence"] for e in kept["expect"]]]
+            silent = {one.get("asked") for one in conditions if one.get("times") == 0} | set(self.run["upkeep"])
+            said += [f"nothing asked for the recording {one}" for one in check["never_played"] if one not in silent and not one.startswith("bardo-release")]
+        for one in said:
+            bad.append(one)
+            print("  ", one)
         if self.cannot:
             print("   not checked here:", "; ".join(sorted(set(self.cannot))))
         return bad
@@ -879,6 +1019,7 @@ def main():
     options.add_argument("--only", action="append", help="only this journey (the ones before it are not played)")
     options.add_argument("--tree", action="store_true", help="keep the tree each journey ends on")
     options.add_argument("--steps", action="store_true", help="keep the tree and a picture of every step")
+    options.add_argument("--keep-seeds", action="store_true", help="start from the seeds already made, though the program is newer")
     options.add_argument("--pass", dest="turn", default="0", help="the pass, which turns the looks over")
     options.add_argument("--work", type=Path, default=Path("/tmp/bardo-qa"))
     options.add_argument("--shots", type=Path)

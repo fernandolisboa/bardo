@@ -1,0 +1,113 @@
+about = "A run ahead whose Bardo is ended by force between its first upload and its second. Every network is a recording."
+seed = "showcase"
+window = { width = 1260, height = 1000 }
+every_look = false
+prepare = [
+    ["save-keys"],
+    ["save-app-credentials"],
+    ["connect", "all"],
+    ["set", "DELETE FROM project_key; DELETE FROM budget; DELETE FROM project_budget; UPDATE video_project SET spend_cap_micros = NULL, spend_cap_kind = 'off'"],
+    ["set", "UPDATE dossier_entry SET state = 'confirmed' WHERE video_project_id = (SELECT id FROM video_project WHERE title = 'The probe that never came back')"],
+    ["set", "UPDATE scene SET pending_file = NULL, pending_generation_id = NULL WHERE plan_id = (SELECT id FROM scene_plan WHERE project_id = (SELECT id FROM video_project WHERE title = 'The probe that never came back'))"],
+    ["set", "UPDATE scene_clip SET slot = 'current' WHERE plan_id = (SELECT id FROM scene_plan WHERE project_id = (SELECT id FROM video_project WHERE title = 'The probe that never came back'))"],
+    ["set", "DELETE FROM capture WHERE project_id = (SELECT id FROM video_project WHERE title = 'The probe that never came back')"],
+    ["set", "UPDATE narration SET source = 'generated', recording_name = NULL, aligner = NULL, model = 'eleven_multilingual_v2', billed_characters = 260 WHERE project_id = (SELECT id FROM video_project WHERE title = 'The probe that never came back')"],
+    ["render", "all"],
+]
+cassettes = ["tiktok-start-slow:1", "youtube-upload:1", "tiktok-upload:1", "posts-youtube-channel"]
+
+[[journey]]
+id = "posts-killed-between"
+about = "Opened again, the second network gets the video, and the first is not sent it again"
+
+[[journey.step]]
+do = "Open Videos"
+click = { name = "Videos", role = "tabitem" }
+until = [{ shows = { name = "New video", role = "button" } }]
+
+[[journey.step]]
+do = "Open the video"
+click = { name = "The probe that never came back", role = "button" }
+until = [{ shows = { name = "Run ahead…", role = "button" } }]
+
+[[journey.step]]
+do = "Open the form of a run ahead"
+click = { name = "Run ahead…", role = "button" }
+until = [{ shows = { name = "Start", role = "button" } }, { chosen = { name = "Publish", role = "button" } }]
+
+[[journey.step]]
+do = "Tick YouTube"
+click = { name = "YouTube: Arquivos do Espaço", role = "checkbox" }
+until = [{ chosen = { name = "YouTube: Arquivos do Espaço", role = "checkbox" } }]
+
+[[journey.step]]
+do = "Make it private"
+click = { name = "Private", role = "button" }
+until = [{ chosen = { name = "Private", role = "button" } }]
+
+[[journey.step]]
+do = "Tick TikTok"
+click = { name = "TikTok: Arquivos do Espaço", role = "checkbox" }
+until = [{ chosen = { name = "TikTok: Arquivos do Espaço", role = "checkbox" } }]
+
+[[journey.step]]
+do = "Roll the form to its end"
+only_the_picture = "the form is scrolled"
+wheel = { over = { role = "window", at = [0.58, 0.6] }, notches = -30 }
+
+[[journey.step]]
+do = "Accept the risks"
+click = { name = "I accept these risks", role = "checkbox" }
+until = [{ chosen = { name = "I accept these risks", role = "checkbox" } }]
+
+[[journey.step]]
+do = "Accept the posts"
+click = { name = "I accept that Bardo posts this video without my review", role = "checkbox" }
+until = [{ chosen = { name = "I accept that Bardo posts this video without my review", role = "checkbox" } }]
+
+[[journey.step]]
+do = "Start it: YouTube has the video, TikTok not yet"
+click = { name = "Start", role = "button" }
+within = 400
+until = [{ asked = "tiktok-start-slow", times = 1 }, { query = "SELECT count(*) FROM publication WHERE network = 'youtube' AND upload_status IN ('processing', 'published') AND kind = 'uploaded' AND project_id = (SELECT id FROM video_project WHERE title = 'The probe that never came back')", is = "1" }]
+
+[[journey.step]]
+do = "Open Jobs"
+click = { name = "Jobs", role = "tabitem" }
+until = [{ chosen = { name = "Jobs", role = "tabitem" } }]
+evidence = [{ check = "Q510.05" }]
+
+[[journey.step]]
+do = "The power goes"
+bardo = "kill"
+until = [{ closed = true }]
+
+[[journey.step]]
+do = "Read what had been asked by then"
+harness = ["machine", "asked", "{exports}/asked-before-the-end.txt", "{log}"]
+until = [{ file = "{exports}/asked-before-the-end.txt", holds = "www.googleapis.com" }]
+evidence = [{ check = "Q510.05", files = ["{exports}/asked-before-the-end.txt"], expect = [{ asked = "youtube-upload", times = 1 }, { asked = "tiktok-upload", times = 0 }] }]
+
+[[journey.step]]
+do = "Open it again: the run goes on"
+bardo = "open"
+within = 900
+until = [{ query = "SELECT count(*) FROM publication WHERE network = 'youtube' AND upload_status = 'published' AND kind = 'uploaded' AND project_id = (SELECT id FROM video_project WHERE title = 'The probe that never came back')", is = "1" }, { asked = "tiktok-upload", times = 1 }, { query = "SELECT state FROM run_ahead WHERE project_id = (SELECT id FROM video_project WHERE title = 'The probe that never came back') ORDER BY started_at DESC LIMIT 1", is = "reached" }]
+
+[[journey.step]]
+do = "Open Jobs again"
+click = { name = "Jobs", role = "tabitem" }
+until = [{ chosen = { name = "Jobs", role = "tabitem" } }]
+evidence = [{ check = "Q510.05", expect = [{ asked = "youtube-upload", times = 1 }, { asked = "tiktok-upload", times = 1 }] }]
+
+[[journey.step]]
+do = "Read all that was asked of the networks"
+harness = ["machine", "asked", "{exports}/asked.txt", "{log}"]
+until = [{ file = "{exports}/asked.txt", holds = "www.googleapis.com" }]
+evidence = [{ check = "Q510.05", files = ["{exports}/asked.txt"] }]
+
+[[journey.step]]
+do = "Read where each post stands"
+harness = ["machine", "rows", "{exports}/posts.txt", "SELECT network, upload_status, (SELECT count(*) FROM job WHERE kind = 'upload' AND job.payload LIKE '%' || publication.id || '%') AS uploads FROM publication WHERE kind = 'uploaded' AND project_id = (SELECT id FROM video_project WHERE title = 'The probe that never came back')"]
+until = [{ file = "{exports}/posts.txt", holds = "youtube" }]
+evidence = [{ check = "Q510.05", files = ["{exports}/posts.txt"] }]

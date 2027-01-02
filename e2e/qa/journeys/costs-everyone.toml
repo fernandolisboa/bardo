@@ -1,0 +1,15 @@
+about = "A month of Costs with OpenAI, Gemini and two plans"
+seed = "showcase"
+every_look = false
+window = { width = 1260, height = 1000 }
+prepare = [["save-keys"], ["put", "costs-everyone"]]
+
+[[journey]]
+id = "costs-everyone"
+about = "Reads the month by provider, and what the plans' runs would have cost"
+
+[[journey.step]]
+do = "Open Costs"
+click = { name = "Costs", role = "tabitem", nth = 1 }
+until = [{ chosen = { name = "Costs", role = "tabitem", nth = 1 } }]
+evidence = [{ check = "S7.361" }]

@@ -1,0 +1,112 @@
+about = "A Short that Bardo 0.9.0 cut and rendered, upright and wide, in this Bardo"
+seed = "showcase"
+window = { width = 1600, height = 960 }
+prepare = [["restore", "{repository}/e2e/qa/profiles/0.9.0/backup.zip", "now"], ["save-keys"], ["proxies"], ["wait-jobs"], ["write", "DELETE FROM media_candidate"], ["write", "UPDATE publication SET checked_at = unixepoch() * 1000"], ["file", "copy", "{repository}/e2e/qa/profiles/0.9.0/render-youtube.mp4", "{projects}/Archives-*/Videos/The probe*/render-youtube.mp4"], ["write", "INSERT INTO render (id, project_id, profile_id, account_id, network, aspect, resolution, codec, bitrate_kbps, max_duration_secs, loudness_tenths, file, encoder, duration_ns, size_bytes, integrated_cents, true_peak_cents, cut, rendered_at, credited_files) SELECT 'afc157f1-4744-4fe0-bde5-41784c3c1667', project_id, profile_id, 'fcc03fc2-fb5d-435a-a2f3-dc454529d984', 'youtube', '9:16', 1080, 'h264', 12000, 180, -140, 'render-youtube.mp4', encoder, duration_ns, 5665208, integrated_cents, true_peak_cents, '4791d01dc99430bf', rendered_at, '' FROM render WHERE cut = '03ccb84ed9eb3e6f'"]]
+every_look = false
+
+[[journey]]
+id = "before-upright"
+about = "Its upright file still reads as rendered, and made again has its captions higher"
+
+[[journey.step]]
+do = "Measure the file"
+harness = ["measure", "{projects}/Archives-*/Videos/The probe*/render-youtube.mp4", "{work}/old"]
+evidence = [
+    { check = "Q783.04", files = ["{work}/old/*picture.png", "{work}/old/*frames.png", "{work}/old/*.txt"] },
+    { check = "Q752.04", files = ["{work}/old/*.png", "{work}/old/*.txt"] },
+]
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “The probe that never c”"
+type = "The probe that never c"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "The probe that never c" },
+    { shows = { starts = "Ask Bardo: ", pt = "Pergunte ao Bardo: ", role = "text" } },
+    { shows = { name = "The probe that never came back", within = { within = { role = "list" }, role = "listitem", nth = 1 }, role = "text" } },
+]
+
+[[journey.step]]
+do = "Open “The probe that never came back”, the first of the list"
+click = { name = "The probe that never came back", within = { within = { role = "list" }, role = "listitem", nth = 1 }, role = "text" }
+within = 30
+until = [
+    { hides = { name = "Search or go to…", role = "edit" } },
+    { shows = { starts = "Edit · ", pt = "Edição · ", role = "tabitem" } },
+]
+
+[[journey.step]]
+do = "Open its Render"
+click = { starts = "Render · ", pt = "Render · ", role = "tabitem" }
+until = [{ chosen = { starts = "Render · ", pt = "Render · ", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Wait for its check"
+within = 60
+until = [{ shows = { name = "Check again", role = "button" } }]
+
+[[journey.step]]
+do = "Let it play for 1 s"
+harness = ["wait", "1"]
+evidence = [
+    { check = "Q783.04", expect = [{ shows = { name = "Render (2)", role = "button" } }] },
+    { check = "Q752.04", expect = [{ shows = { name = "Render (2)", role = "button" } }] },
+]
+
+[[journey.step]]
+do = "Tick YouTube"
+click = { name = "YouTube · spacearchives", role = "checkbox" }
+until = [{ shows = { name = "Render (3)", role = "button" } }]
+
+[[journey.step]]
+do = "Untick TikTok"
+click = { name = "TikTok · spacearchives", role = "checkbox" }
+until = [{ shows = { name = "Render (2)", role = "button" } }]
+
+[[journey.step]]
+do = "Untick Instagram Reels"
+click = { name = "Instagram Reels · spacearchives", role = "checkbox" }
+until = [{ shows = { name = "Render (1)", role = "button" } }]
+
+[[journey.step]]
+do = "Press Render"
+click = { name = "Render (1)", role = "button" }
+until = [{ shows = { name = "Render now", role = "button" } }]
+
+[[journey.step]]
+do = "Render now"
+click = { name = "Render now", role = "button" }
+until = [
+    { shows = { name = "Cancel", role = "button" } },
+    { hides = { name = "Check again", pt = "Verificar de novo", role = "button" } },
+]
+
+[[journey.step]]
+do = "Wait for the files"
+within = 900
+until = [{ shows = { name = "Check again", pt = "Verificar de novo", role = "button" } }]
+evidence = [
+    { check = "Q783.04", expect = [{ query = "SELECT rendered_at > (SELECT max(rendered_at) FROM render WHERE network='x' AND project_id<>(SELECT id FROM video_project WHERE title='The probe that never came back')) FROM render WHERE network='youtube' AND project_id=(SELECT id FROM video_project WHERE title='The probe that never came back')", is = "1" }] },
+]
+
+[[journey.step]]
+do = "Show YouTube"
+click = { name = "YouTube", role = "listitem" }
+until = [{ chosen = { name = "YouTube", role = "listitem" } }]
+
+[[journey.step]]
+do = "Let it play for 1 s"
+harness = ["wait", "1"]
+evidence = [{ check = "Q783.04" }]
+
+[[journey.step]]
+do = "Measure the file"
+harness = ["measure", "{projects}/Archives-*/Videos/The probe*/render-youtube.mp4", "{work}/new"]
+evidence = [
+    { check = "Q783.04", files = ["{work}/new/*picture.png", "{work}/new/*frames.png", "{work}/new/*.txt"] },
+    { check = "Q752.04", files = ["{work}/new/*.png", "{work}/new/*.txt"] },
+]

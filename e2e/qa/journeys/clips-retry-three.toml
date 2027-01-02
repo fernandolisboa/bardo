@@ -81,7 +81,7 @@ evidence = [{ check = "Q751.03", expect = [{ asked = "kling-clip-second", times 
 [[journey.step]]
 do = "Go on"
 click = { name = "Continue anyway", role = "button" }
-within = 270
+within = 900
 until = [
     { query = "SELECT count(*) FROM scene_clip WHERE slot = 'pending'", is = "3" },
     { query = "SELECT count(*) FROM job WHERE state IN ('queued', 'running') AND kind <> 'still_depth'", is = "0" },

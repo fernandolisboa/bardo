@@ -21,7 +21,7 @@ Um aviso que pede uma chave quer dizer que a etapa precisa de um provedor cuja c
 <a id="quota"></a>
 ## Uma cota acabou
 
-"Uma cota, um limite de uso ou a falta de crédito parou o provedor" quer dizer que o provedor está recusando chamadas por enquanto, não que algo quebrou. As cotas do YouTube, da Data API e de envios, renovam todo dia à meia-noite do horário do Pacífico; os resultados de pesquisa ficam guardados por sete dias, então rodar de novo dentro de uma semana não gasta nada. Um provedor que funciona com créditos para quando eles acabam: adicione crédito no painel dele. Tarefas paradas por limite de requisições tentam de novo sozinhas primeiro; quando desistem, use **Tentar de novo** mais tarde.
+"Uma cota, um limite de uso ou a falta de crédito parou o provedor" quer dizer que o provedor está recusando chamadas por enquanto, não que algo quebrou. **Detalhes** traz as palavras dele: os créditos de um plano, por exemplo, dizem quantos o clipe pede e quantos restam. As cotas do YouTube, da Data API e de envios, renovam todo dia à meia-noite do horário do Pacífico; os resultados de pesquisa ficam guardados por sete dias, então rodar de novo dentro de uma semana não gasta nada. Um provedor que funciona com créditos para quando eles acabam: adicione crédito no painel dele. Tarefas paradas por limite de requisições tentam de novo sozinhas primeiro; quando desistem, use **Tentar de novo** mais tarde.
 
 <a id="answer-lost"></a>
 ## Um pedido pago ficou sem resposta

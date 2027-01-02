@@ -1,0 +1,170 @@
+about = "Music by Lyria: its price, a budget's question, and a track that may sing"
+seed = "showcase"
+every_look = false
+window = { width = 1260, height = 1000 }
+prepare = [
+    ["save-keys"],
+    ["put", "no-caps"],
+    ["set", "DELETE FROM budget"],
+    ["set", "DELETE FROM project_budget"],
+    ["set", "INSERT INTO budget (profile_id, provider, monthly_micros) SELECT id, 'elevenlabs', 1000000 FROM user_profile"],
+    ["set", "INSERT INTO budget (profile_id, provider, monthly_micros) SELECT id, 'gemini', 1000000 FROM user_profile"],
+]
+cassettes = ["claude-music-prompt:1", "lyria-track-sings:1"]
+
+[[journey]]
+id = "lyria-question"
+about = "Picks who composes, and answers the question of the one that is shown"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “The probe that never came back”"
+type = "The probe that never came back"
+until = [{ field = { name = "Search or go to…", role = "edit" }, is = "The probe that never came back" }, { shows = { name = "The probe that never came back", role = "text", nth = 1 } }, { hides = { name = "World", role = "text" } }]
+
+[[journey.step]]
+do = "Open it"
+click = { name = "The probe that never came back", role = "text", nth = 1 }
+until = [{ hides = { name = "Search or go to…", role = "edit" } }, { shows = { starts = "Script", pt = "Roteiro", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open Script"
+click = { starts = "Script", pt = "Roteiro", role = "tabitem" }
+until = [{ chosen = { starts = "Script", pt = "Roteiro", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open the music"
+click = { starts = "Music", pt = "Música", nth = 1, role = "button" }
+only_the_picture = "the music opens"
+
+[[journey.step]]
+do = "Have its prompt written"
+click = { starts = "Generate", nth = 1, role = "button" }
+until = [{ query = "SELECT count(*) FROM job WHERE kind = 'music_prompt' AND state = 'done'", is = "1" }]
+within = 30
+
+[[journey.step]]
+do = "Read the hint for ElevenLabs"
+click = { name = "About: Music from the prompt", pt = "Sobre: Música a partir do prompt", role = "button" }
+only_the_picture = "its text opens"
+evidence = [{ check = "S12.910" }]
+
+[[journey.step]]
+do = "Close it"
+press = "escape"
+only_the_picture = "its text closes"
+
+[[journey.step]]
+do = "Pick Lyria"
+click = { starts = "Lyria (Google)", role = "button" }
+until = [{ chosen = { starts = "Lyria (Google)", role = "button" } }]
+evidence = [{ check = "S12.910" }]
+
+[[journey.step]]
+do = "Read the hint for Lyria"
+click = { name = "About: Music from the prompt", pt = "Sobre: Música a partir do prompt", role = "button" }
+only_the_picture = "its text opens"
+evidence = [{ check = "S12.910" }]
+
+[[journey.step]]
+do = "Close it"
+press = "escape"
+only_the_picture = "its text closes"
+
+[[journey.step]]
+do = "Pick ElevenLabs again"
+click = { starts = "ElevenLabs Music", role = "button" }
+until = [{ chosen = { starts = "ElevenLabs Music", role = "button" } }]
+
+[[journey.step]]
+do = "Ask for the music"
+click = { starts = "Generate music ·", pt = "Gerar música ·", role = "button" }
+until = [{ shows = { name = "Continue anyway", role = "button" } }]
+evidence = [{ check = "S12.912" }]
+
+[[journey.step]]
+do = "Pick Lyria with the question open"
+click = { starts = "Lyria (Google)", role = "button" }
+until = [{ chosen = { starts = "Lyria (Google)", role = "button" } }, { hides = { name = "Continue anyway", role = "button" } }]
+evidence = [{ check = "S12.912" }]
+
+[[journey.step]]
+do = "Ask for the music again"
+click = { starts = "Generate music ·", pt = "Gerar música ·", role = "button" }
+until = [{ shows = { name = "Continue anyway", role = "button" } }]
+evidence = [{ check = "S12.912" }]
+
+[[journey.step]]
+do = "Say yes to Lyria's price"
+click = { name = "Continue anyway", role = "button" }
+until = [{ shows = { name = "Use this track", role = "button" } }]
+within = 30
+evidence = [{ check = "S12.912", expect = [{ query = "SELECT provider FROM cost_record WHERE amount_micros > 0 ORDER BY rowid DESC LIMIT 1", is = "gemini" }, { asked = "lyria-track-sings", times = 1 }] }]
+
+[[journey]]
+id = "lyria-sings"
+about = "Hears a track that is short and may sing before using it"
+
+[[journey.step]]
+do = "Close Bardo"
+bardo = "close"
+
+[[journey.step]]
+do = "Leave no budget in the way"
+harness = ["set", "DELETE FROM budget"]
+
+[[journey.step]]
+do = "Open Bardo"
+bardo = "open"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “The probe that never came back”"
+type = "The probe that never came back"
+until = [{ field = { name = "Search or go to…", role = "edit" }, is = "The probe that never came back" }, { shows = { name = "The probe that never came back", role = "text", nth = 1 } }, { hides = { name = "World", role = "text" } }]
+
+[[journey.step]]
+do = "Open it"
+click = { name = "The probe that never came back", role = "text", nth = 1 }
+until = [{ hides = { name = "Search or go to…", role = "edit" } }, { shows = { starts = "Script", pt = "Roteiro", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open Script"
+click = { starts = "Script", pt = "Roteiro", role = "tabitem" }
+until = [{ chosen = { starts = "Script", pt = "Roteiro", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open the music"
+click = { starts = "Music", pt = "Música", nth = 1, role = "button" }
+only_the_picture = "the music opens"
+
+[[journey.step]]
+do = "Read what it is marked with"
+harness = ["machine", "wait", "1"]
+evidence = [{ check = "S12.913" }]
+
+[[journey.step]]
+do = "Ask for another unheard"
+click = { starts = "Generate another", pt = "Gerar outra", role = "button" }
+only_the_picture = "it refuses"
+evidence = [{ check = "S12.913", expect = [{ asked = "lyria-track-sings", times = 0 }] }]
+
+[[journey.step]]
+do = "Play it"
+click = { name = "Play", role = "button" }
+until = [{ shows = { name = "Pause", role = "button" } }]
+evidence = [{ check = "S12.913", video = true }]
+
+[[journey.step]]
+do = "Use it"
+click = { name = "Use this track", role = "button" }
+until = [{ hides = { name = "Use this track", role = "button" } }]
+evidence = [{ check = "S12.913" }]

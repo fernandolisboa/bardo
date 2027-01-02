@@ -1,0 +1,5 @@
+HTTP/2 200
+content-type: text/event-stream; charset=utf-8
+
+data: {"candidates": [{"content": {"parts": [{"text": "{\"findings\": [{\"picture\": 1, \"kind\": \"wrong_count\", \"weight\": \"serious\", \"what\": \"The probe has three antennas.\", \"why\": \"It has one in every other scene.\", \"mend\": \"Leave one antenna.\"}, {\"picture\": 4, \"kind\": \"out_of_place\", \"weight\": \"minor\", \"what\": \"A flat screen stands on the desk.\", \"why\": \"The scene is of 1977.\", \"mend\": \"Make it a rounded glass monitor.\"}]}"}], "role": "model"}, "index": 0, "finishReason": "STOP"}], "usageMetadata": {"promptTokenCount": 2600, "candidatesTokenCount": 180, "thoughtsTokenCount": 120, "totalTokenCount": 2900}, "modelVersion": "gemini-3.5-flash-lite", "responseId": "pictures-quick"}
+

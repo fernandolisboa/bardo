@@ -1,0 +1,98 @@
+about = "Bardo closed while the scenes of a channel are composed again"
+seed = "showcase"
+window = { width = 1600, height = 1000 }
+prepare = [["save-keys"], ["put", "scenes-table", "no-caps", "channel-composed-long"]]
+cassettes = ["bardo-release-none"]
+every_look = false
+minutes = 25
+
+[[journey]]
+id = "composed-closed"
+about = "Saves new colours, closes, and finds the rest made and the render held until then"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for “channels and”"
+type = "channels and"
+not_in = ["pt-BR"]
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "channels and" },
+    { shows = { name = "Channels and accounts", role = "text" } },
+]
+
+[[journey.step]]
+do = "Look for “canais e”"
+type = "canais e"
+only_in = ["pt-BR"]
+until = [{ field = { name = "Search or go to…", role = "edit" }, is = "canais e" }, { shows = { name = "Channels and accounts", role = "text" } }]
+
+[[journey.step]]
+do = "Open Channels and accounts"
+click = { name = "Channels and accounts", role = "text" }
+until = [{ hides = { name = "Search or go to…", role = "edit" } }, { shows = { name = "New channel", role = "button" } }]
+
+[[journey.step]]
+do = "Type #103a4a in Background"
+only_the_picture = "the sample is a picture"
+fill = { field = { name = "Background", pt = "Fundo", role = "edit" }, text = "#103a4a" }
+
+[[journey.step]]
+do = "Save it"
+click = { name = "Save changes", role = "button" }
+until = [{ query = "SELECT COUNT(*) FROM job WHERE kind = 'scene_images' AND video_title LIKE 'The cosmonaut%' AND state = 'running'", is = "1" }]
+evidence = [{ check = "Q504.07", look = true }]
+
+[[journey.step]]
+do = "Close it half way"
+bardo = "close"
+
+[[journey.step]]
+do = "Open it again"
+bardo = "open"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for the video"
+type = "the cosmonaut"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "the cosmonaut" },
+    { shows = { name = "The cosmonaut who was erased", role = "text" } },
+    { hides = { name = "World", role = "text" } },
+]
+
+[[journey.step]]
+do = "Open it"
+press = "enter"
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look at its scenes"
+only_the_picture = "more of them are made"
+hover = { starts = "Pending ", pt = "Pending ", role = "button" }
+evidence = [{ check = "Q504.07", expect = [{ query = "SELECT COUNT(*) > 0 FROM scene WHERE kind = 'composed' AND composed_file IS NULL", is = "1" }] }]
+
+[[journey.step]]
+do = "Open Render"
+click = { starts = "Render · ", pt = "Render · ", role = "tabitem" }
+until = [{ chosen = { starts = "Render · ", pt = "Render · ", role = "tabitem" } }]
+evidence = [{ check = "Q504.07", expect = [{ query = "SELECT COUNT(*) > 0 FROM scene WHERE kind = 'composed' AND composed_file IS NULL", is = "1" }] }]
+
+[[journey.step]]
+do = "Wait for the rest"
+within = 900
+until = [
+    { query = "SELECT COUNT(*) FROM job WHERE state IN ('queued', 'running')", is = "0" },
+    { query = "SELECT COUNT(*) FROM scene s JOIN scene_plan p ON p.id = s.plan_id JOIN video_project v ON v.id = p.project_id WHERE v.title LIKE 'The cosmonaut%' AND s.kind = 'composed' AND s.composed_file IS NULL", is = "0" },
+    { shows = { starts = "Render (", pt = "Renderizar (", role = "button" } },
+]
+evidence = [
+    { check = "Q504.07", expect = [{ query = "SELECT COUNT(*) FROM cost_record WHERE job_id IN (SELECT id FROM job WHERE kind = 'scene_images' AND video_title LIKE 'The cosmonaut%')", is = "0" }] },
+]

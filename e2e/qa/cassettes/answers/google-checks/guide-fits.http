@@ -1,0 +1,5 @@
+HTTP/2 200
+content-type: text/event-stream; charset=utf-8
+
+data: {"candidates": [{"content": {"parts": [{"text": "{\"fits\": true, \"note\": \"\", \"guide\": \"\"}"}], "role": "model"}, "index": 0, "finishReason": "STOP"}], "usageMetadata": {"promptTokenCount": 1900, "candidatesTokenCount": 40, "thoughtsTokenCount": 120, "totalTokenCount": 2060}, "modelVersion": "gemini-4-neon", "responseId": "guide-fits"}
+

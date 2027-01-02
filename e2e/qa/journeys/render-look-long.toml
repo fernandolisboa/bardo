@@ -1,0 +1,126 @@
+about = "A long video with chapters in the smallest window, in every look"
+seed = "showcase"
+window = { width = 640, height = 600 }
+prepare = [["save-keys"], ["stage", "ahead"], ["file", "copy", "{repository}/e2e/qa/profiles/0.9.0/render-youtube.mp4", "{projects}/Archives/Videos/Ahead with a long*/render-youtube.mp4"], ["write", "INSERT INTO network_account (id, profile_id, channel_id, network, handle, description_footer, visibility) SELECT 'b7d0b6a5-3a53-4d0c-9a5e-6f6ab1a0c0d1', v.profile_id, v.channel_id, 'youtube', 'longahead', '', 'public' FROM video_project v WHERE v.title = 'Ahead with a long one'"], ["write", "INSERT INTO render (id, project_id, profile_id, account_id, network, aspect, resolution, codec, bitrate_kbps, max_duration_secs, loudness_tenths, file, encoder, duration_ns, size_bytes, integrated_cents, true_peak_cents, cut, rendered_at) SELECT 'afc157f1-4744-4fe0-bde5-41784c3c1667', v.id, v.profile_id, a.id, 'youtube', '16:9', 1080, 'h264', 12000, 43200, -140, 'render-youtube.mp4', 'libopenh264', 24000000000, 5665208, -1400, -150, 'earlier', 1767225600000 FROM video_project v JOIN network_account a ON a.channel_id = v.channel_id AND a.network = 'youtube' WHERE v.title = 'Ahead with a long one'"], ["write", "INSERT INTO chapters (project_id, profile_id, include, narration_id, generation_id, edited, updated_at) SELECT v.id, v.profile_id, 1, n.id, (SELECT g.id FROM generation g WHERE g.project_id = v.id LIMIT 1), 0, 1767225600000 FROM video_project v JOIN narration n ON n.project_id = v.id WHERE v.title = 'Ahead with a long one'"], ["write", "INSERT INTO chapter (project_id, position, start_ms, title) SELECT v.id, c.column1, c.column2, c.column3 FROM video_project v JOIN (VALUES (0, 0, 'Why the antenna on the far side of the Moon kept listening for a whole year'), (1, 4000, 'A year of silence, and what the engineers in the control room did with it'), (2, 8000, 'The pattern')) c WHERE v.title = 'Ahead with a long one'"], ["proxies"], ["wait-jobs"]]
+cassettes = ["claude-posts"]
+minutes = 10
+
+[[journey]]
+id = "look-long"
+about = "Render's networks, Publish's networks and the chapters under them"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “Ahead with a long one”"
+type = "Ahead with a long one"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "Ahead with a long one" },
+    { shows = { starts = "Ask Bardo: ", pt = "Pergunte ao Bardo: ", role = "text" } },
+    { shows = { name = "Ahead with a long one", within = { within = { role = "list" }, role = "listitem", nth = 1 }, role = "text" } },
+]
+
+[[journey.step]]
+do = "Open “Ahead with a long one”, the first of the list"
+click = { name = "Ahead with a long one", within = { within = { role = "list" }, role = "listitem", nth = 1 }, role = "text" }
+within = 30
+until = [
+    { hides = { name = "Search or go to…", role = "edit" } },
+    { shows = { starts = "Edit · ", pt = "Edição · ", role = "tabitem" } },
+]
+
+[[journey.step]]
+do = "Open its Publish"
+click = { starts = "Publish · ", pt = "Publicação · ", role = "tabitem" }
+until = [{ chosen = { starts = "Publish · ", pt = "Publicação · ", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Write its texts"
+click = { starts = "Write metadata", pt = "Escrever metadados", role = "button" }
+within = 60
+until = [{ shows = { name = "YouTube", role = "checkbox" } }]
+
+[[journey.step]]
+do = "Let it play for 1 s"
+harness = ["wait", "1"]
+evidence = [{ check = "Q856.04", look = true }]
+
+[[journey.step]]
+do = "Go down the page (1)"
+only_the_picture = "the page rolls"
+wheel = { over = { role = "window", at = [0.75, 0.7] }, notches = -5 }
+evidence = [{ check = "Q856.04", look = true }]
+
+[[journey.step]]
+do = "Go down the page (2)"
+only_the_picture = "the page rolls"
+wheel = { over = { role = "window", at = [0.75, 0.7] }, notches = -5 }
+evidence = [{ check = "Q856.04", look = true }]
+
+[[journey.step]]
+do = "Go down the page (3)"
+only_the_picture = "the page rolls"
+wheel = { over = { role = "window", at = [0.75, 0.7] }, notches = -5 }
+evidence = [{ check = "Q856.04", look = true }]
+
+[[journey.step]]
+do = "Go down the page (4)"
+only_the_picture = "the page rolls"
+wheel = { over = { role = "window", at = [0.75, 0.7] }, notches = -5 }
+evidence = [{ check = "Q856.04", look = true }]
+
+[[journey.step]]
+do = "Go down the page (5)"
+only_the_picture = "the page rolls"
+wheel = { over = { role = "window", at = [0.75, 0.7] }, notches = -5 }
+evidence = [{ check = "Q856.04", look = true }]
+
+[[journey.step]]
+do = "Go down the page (6)"
+only_the_picture = "the page rolls"
+wheel = { over = { role = "window", at = [0.75, 0.7] }, notches = -5 }
+evidence = [{ check = "Q856.04", look = true }]
+
+[[journey.step]]
+do = "Go down the page (7)"
+only_the_picture = "the page rolls"
+wheel = { over = { role = "window", at = [0.75, 0.7] }, notches = -5 }
+evidence = [{ check = "Q856.04", look = true }]
+
+[[journey.step]]
+do = "Go down the page (8)"
+not_in = ["caderno"]
+only_the_picture = "the page rolls"
+wheel = { over = { role = "window", at = [0.75, 0.7] }, notches = -5 }
+evidence = [{ check = "Q856.04", look = true }]
+
+[[journey.step]]
+do = "Open its Render"
+click = { starts = "Render · ", pt = "Render · ", role = "tabitem" }
+until = [{ chosen = { starts = "Render · ", pt = "Render · ", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Let it play for 2 s"
+harness = ["wait", "2"]
+evidence = [{ check = "Q856.04", look = true }]
+
+[[journey.step]]
+do = "Go down the page (1)"
+only_the_picture = "the page rolls"
+wheel = { over = { role = "window", at = [0.75, 0.7] }, notches = -5 }
+evidence = [{ check = "Q856.04", look = true }]
+
+[[journey.step]]
+do = "Go down the page (2)"
+only_the_picture = "the page rolls"
+wheel = { over = { role = "window", at = [0.75, 0.7] }, notches = -5 }
+evidence = [{ check = "Q856.04", look = true }]
+
+[[journey.step]]
+do = "Go down the page (3)"
+only_the_picture = "the page rolls"
+wheel = { over = { role = "window", at = [0.75, 0.7] }, notches = -5 }
+evidence = [{ check = "Q856.04", look = true }]

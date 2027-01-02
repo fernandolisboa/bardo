@@ -1,0 +1,236 @@
+about = "A video of 40 minutes and 180 scenes: Scenes, Clips, the editor and its file"
+seed = "showcase"
+window = { width = 1600, height = 960 }
+prepare = [["stage", "hours"], ["proxies"], ["wait-jobs"]]
+every_look = false
+minutes = 60
+
+[[journey]]
+id = "long-walk"
+about = "Scenes and Clips scroll to the end and select, the editor scrolls, selects, cuts and undoes, with no stall"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “Forty minutes with the”"
+type = "Forty minutes with the"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "Forty minutes with the" },
+    { shows = { starts = "Ask Bardo: ", pt = "Pergunte ao Bardo: ", role = "text" } },
+    { shows = { name = "Forty minutes with the antennas", within = { within = { role = "list" }, role = "listitem", nth = 1 }, role = "text" } },
+]
+
+[[journey.step]]
+do = "Open “Forty minutes with the antennas”, the first of the list"
+click = { name = "Forty minutes with the antennas", within = { within = { role = "list" }, role = "listitem", nth = 1 }, role = "text" }
+within = 30
+until = [
+    { hides = { name = "Search or go to…", role = "edit" } },
+    { shows = { starts = "Edit · ", pt = "Edição · ", role = "tabitem" } },
+]
+
+[[journey.step]]
+do = "Open its Scenes"
+click = { starts = "Scenes · ", pt = "Cenas · ", role = "tabitem" }
+within = 30
+until = [{ chosen = { starts = "Scenes · ", pt = "Cenas · ", role = "tabitem" } }]
+evidence = [{ check = "G06.02", video = true, since = 1, expect = [{ chosen = { starts = "Scenes · ", pt = "Cenas · ", role = "tabitem" } }] }]
+
+[[journey.step]]
+do = "Roll to the last scenes"
+only_the_picture = "the last scenes are in sight"
+wheel = { over = { role = "window", at = [0.45, 0.6] }, notches = -400 }
+
+[[journey.step]]
+do = "Pick the last one"
+click = { starts = "180 · Part 180", role = "listitem" }
+until = [{ chosen = { starts = "180 · Part 180", role = "listitem" } }]
+
+[[journey.step]]
+do = "Roll back to the first"
+only_the_picture = "the first scenes are in sight"
+wheel = { over = { role = "window", at = [0.45, 0.6] }, notches = 400 }
+
+[[journey.step]]
+do = "Pick the first"
+click = { starts = "1 · Part 1", role = "listitem" }
+until = [{ chosen = { starts = "1 · Part 1", role = "listitem" } }]
+evidence = [{ check = "G06.02", video = true, since = 3 }]
+
+[[journey.step]]
+do = "Open its Clips"
+click = { starts = "Clips · ", pt = "Clipes · ", role = "tabitem" }
+within = 30
+until = [{ chosen = { starts = "Clips · ", pt = "Clipes · ", role = "tabitem" } }]
+evidence = [{ check = "G06.02", video = true, since = 1, expect = [{ chosen = { starts = "Clips · ", pt = "Clipes · ", role = "tabitem" } }] }]
+
+[[journey.step]]
+do = "Roll to the last clips"
+only_the_picture = "the last clips are in sight"
+wheel = { over = { role = "window", at = [0.45, 0.6] }, notches = -400 }
+
+[[journey.step]]
+do = "Pick the last one"
+click = { starts = "180 · Part 180", role = "listitem" }
+until = [{ chosen = { starts = "180 · Part 180", role = "listitem" } }]
+evidence = [{ check = "G06.02", video = true, since = 1, expect = [{ chosen = { starts = "180 · Part 180", role = "listitem" } }] }]
+
+[[journey.step]]
+do = "Open the editor"
+click = { starts = "Edit · ", pt = "Edição · ", role = "tabitem" }
+within = 60
+until = [
+    { shows = { name = "Review & render", role = "button" } },
+    { hides = { starts = "Publish · ", pt = "Publicação · ", role = "tabitem" } },
+]
+
+[[journey.step]]
+do = "Wait for the depth of its stills"
+within = 900
+until = [
+    { query = "SELECT state FROM job WHERE kind='still_depth' AND video_title='Forty minutes with the antennas' ORDER BY rowid DESC LIMIT 1", is = "done" },
+]
+
+[[journey.step]]
+do = "Roll to the last scenes"
+only_the_picture = "the last scenes are in sight"
+wheel = { over = { name = "Scene 5", role = "radiobutton" }, notches = -400 }
+
+[[journey.step]]
+do = "Pick scene 180"
+click = { name = "Scene 180", above = { name = "Split (S)", role = "button" }, role = "radiobutton" }
+within = 40
+until = [{ chosen = { name = "Scene 180", role = "radiobutton" } }]
+
+[[journey.step]]
+do = "Put the playhead inside it"
+only_the_picture = "the playhead goes there"
+click = { name = "Scene 180", role = "listitem", at = [0.7, 0.5] }
+
+[[journey.step]]
+do = "Split it at the playhead"
+press = "s"
+until = [
+    { query = "SELECT count(*) FROM timeline_item WHERE project_id=(SELECT id FROM video_project WHERE title='Forty minutes with the antennas') AND track='video'", is = "181" },
+]
+
+[[journey.step]]
+do = "Undo it"
+press = "ctrl+z"
+until = [
+    { query = "SELECT count(*) FROM timeline_item WHERE project_id=(SELECT id FROM video_project WHERE title='Forty minutes with the antennas') AND track='video'", is = "180" },
+]
+
+[[journey.step]]
+do = "Let it play for 1 s"
+harness = ["wait", "1"]
+evidence = [
+    { check = "G06.02", video = true, since = 7, expect = [{ query = "SELECT count(*) FROM timeline_item WHERE project_id=(SELECT id FROM video_project WHERE title='Forty minutes with the antennas') AND track='video'", is = "180" }] },
+]
+
+[[journey.step]]
+do = "Put the playhead in the middle of the cut"
+only_the_picture = "the playhead goes there"
+click = { name = "Scene 140", role = "listitem", at = [0.5, 0.5] }
+
+[[journey.step]]
+do = "Play from there, for 3 s"
+press = "space"
+again = 3
+only_the_picture = "it played on, and stands paused"
+evidence = [{ check = "S8.46", video = true }]
+
+[[journey.step]]
+do = "Take the motion off every still"
+only_the_picture = "the still stops moving"
+click = { name = "None", above = { name = "Show them", pt = "Ver quais", role = "button" }, role = "radiobutton" }
+
+[[journey.step]]
+do = "Every still"
+only_the_picture = "no still moves"
+click = { name = "Use on every still", above = { name = "Show them", pt = "Ver quais", role = "button" }, role = "button" }
+
+[[journey.step]]
+do = "Play from there with no motion, for 3 s"
+press = "space"
+again = 3
+only_the_picture = "it played on, and stands paused"
+evidence = [{ check = "S8.46", video = true }]
+
+[[journey]]
+id = "long-file"
+about = "It renders, and the file has its forty minutes"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “Forty minutes with the”"
+type = "Forty minutes with the"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "Forty minutes with the" },
+    { shows = { starts = "Ask Bardo: ", pt = "Pergunte ao Bardo: ", role = "text" } },
+    { shows = { name = "Forty minutes with the antennas", within = { within = { role = "list" }, role = "listitem", nth = 1 }, role = "text" } },
+]
+
+[[journey.step]]
+do = "Open “Forty minutes with the antennas”, the first of the list"
+click = { name = "Forty minutes with the antennas", within = { within = { role = "list" }, role = "listitem", nth = 1 }, role = "text" }
+within = 30
+until = [
+    { hides = { name = "Search or go to…", role = "edit" } },
+    { shows = { starts = "Edit · ", pt = "Edição · ", role = "tabitem" } },
+]
+
+[[journey.step]]
+do = "Wait for its check"
+within = 400
+until = [{ shows = { name = "Render (1)", role = "button" } }]
+
+[[journey.step]]
+do = "Pick 720p"
+click = { name = "720p", role = "button" }
+until = [{ chosen = { name = "720p", role = "button" } }]
+
+[[journey.step]]
+do = "Save the settings"
+click = { name = "Save settings", role = "button" }
+until = [{ off = { name = "Save settings", role = "button" } }]
+
+[[journey.step]]
+do = "Roll up"
+only_the_picture = "the page rolls"
+wheel = { over = { role = "window", at = [0.65, 0.5] }, notches = 20 }
+
+[[journey.step]]
+do = "Wait for its check again"
+within = 400
+until = [{ shows = { name = "Render (1)", role = "button" } }]
+
+[[journey.step]]
+do = "Press Render"
+click = { name = "Render (1)", role = "button" }
+until = [{ shows = { name = "Render now", role = "button" } }]
+
+[[journey.step]]
+do = "Render now"
+click = { name = "Render now", role = "button" }
+until = [
+    { shows = { name = "Cancel", role = "button" } },
+    { hides = { name = "Check again", role = "button" } },
+]
+
+[[journey.step]]
+do = "Wait for the file"
+within = 3000
+until = [{ query = "SELECT state FROM job WHERE kind='render' ORDER BY rowid DESC LIMIT 1", is = "done" }]
+
+[[journey.step]]
+do = "Measure it"
+harness = ["measure", "{projects}/**/Forty minutes*/render-*.mp4", "{work}/long"]
+evidence = [{ check = "G06.02", files = ["{work}/long/*"] }]

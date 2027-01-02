@@ -1,0 +1,55 @@
+about = "The list of Settings' places in a dark theme and in both high contrast ones"
+seed = "showcase"
+window = { width = 1260, height = 780 }
+prepare = [["save-keys", "app"]]
+every_look = false
+first_look = true
+
+[[journey]]
+id = "settings-list-themes"
+about = "Reads the list of places in a dark theme and in both high contrast ones"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “Settings”"
+type = "Settings"
+until = [{ field = { name = "Search or go to…", role = "edit" }, is = "Settings" }, { shows = { name = "Settings", pt = "Configurações", role = "text" } }]
+not_in = ["pt-BR"]
+
+[[journey.step]]
+do = "Write “Configurações”"
+type = "Configurações"
+until = [{ field = { name = "Search or go to…", role = "edit" }, is = "Configurações" }, { shows = { name = "Settings", pt = "Configurações", role = "text" } }]
+only_in = ["pt-BR"]
+
+[[journey.step]]
+do = "Go to Settings"
+click = { name = "Settings", pt = "Configurações", role = "text" }
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Open Appearance"
+click = { name = "Appearance", role = "listitem" }
+until = [{ chosen = { name = "Appearance", role = "listitem" } }]
+
+[[journey.step]]
+do = "Pick High contrast light"
+click = { name = "High contrast light", role = "radiobutton" }
+until = [{ query = "SELECT ui_theme FROM user_profile", holds = "hc-light" }]
+evidence = [{ check = "Q906.01" }]
+
+[[journey.step]]
+do = "Go to Dark, in Graphite"
+click = { name = "Dark", within = { name = "Mode", role = "group" }, role = "button" }
+until = [{ query = "SELECT ui_theme FROM user_profile", holds = "dark:" }]
+evidence = [{ check = "Q906.01" }]
+
+[[journey.step]]
+do = "Pick High contrast dark"
+click = { name = "High contrast dark", role = "radiobutton" }
+until = [{ query = "SELECT ui_theme FROM user_profile", holds = "hc-dark" }]
+evidence = [{ check = "Q906.01" }]

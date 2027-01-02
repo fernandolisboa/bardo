@@ -676,7 +676,7 @@ impl JobHandler for StagingCleanupHandler {
             &self.generators,
             self.secrets.as_ref(),
             &|video| video_owner(&*self.projects, &*self.channels, video),
-            SystemTime::now(),
+            bardo_domain::now(),
         );
         // The analysis copies a learning left at its provider, too.
         let listed = crate::style_learning::sweep_provider_files(
@@ -685,7 +685,7 @@ impl JobHandler for StagingCleanupHandler {
             &*self.analyst,
             &*self.secrets,
             &self.staged_in_use,
-            SystemTime::now(),
+            bardo_domain::now(),
         );
         staged.and(listed)
     }
@@ -927,7 +927,7 @@ impl TakePromptHandler {
                 number: payload.template_number,
             }),
             writer: generated.model.clone(),
-            written_at: whole_millis(SystemTime::now()),
+            written_at: whole_millis(bardo_domain::now()),
             job: Some(cx.id()),
             edited: false,
         };
@@ -1032,7 +1032,7 @@ impl PerformedTakeHandler {
         let _ = self.files.remove(project, &old.file);
         if let Some(job) = old.job {
             self.staging
-                .release_staged_by(job, SystemTime::now())
+                .release_staged_by(job, bardo_domain::now())
                 .map_err(unexpected)?;
         }
         Ok(())
@@ -1247,7 +1247,7 @@ impl TakeRun<'_> {
             &generators,
             handler.secrets.as_ref(),
             &|video| video_owner(&*handler.projects, &*handler.channels, video),
-            SystemTime::now(),
+            bardo_domain::now(),
         ) {
             tracing::warn!(detail = %failure.detail, "staged files were not deleted yet");
         }
@@ -1265,7 +1265,7 @@ impl TakeRun<'_> {
     fn release(&self, job: JobId) -> Result<(), JobFailure> {
         self.handler
             .staging
-            .release_staged_by(job, SystemTime::now())
+            .release_staged_by(job, bardo_domain::now())
             .map_err(unexpected)
     }
 
@@ -1353,7 +1353,7 @@ impl TakeRun<'_> {
             && self
                 .payload
                 .draft_deadline
-                .is_some_and(|deadline| SystemTime::now() >= from_unix_millis(deadline));
+                .is_some_and(|deadline| bardo_domain::now() >= from_unix_millis(deadline));
         let too_late = || {
             JobFailure::new(
                 JobFailureKind::NotAllowed,
@@ -1417,13 +1417,13 @@ impl TakeRun<'_> {
                     }
                 }
             }
-            self.state.sent_at = Some(unix_millis(SystemTime::now()));
+            self.state.sent_at = Some(unix_millis(bardo_domain::now()));
             self.save_state(cx)?;
         } else if self.state.sent_at.is_none() {
             // Sent from here on: a lost answer leaves the job pending, so
             // checking again resends the same submission (which the
             // provider recognizes) instead of a new one, and its files stay.
-            self.state.sent_at = Some(unix_millis(SystemTime::now()));
+            self.state.sent_at = Some(unix_millis(bardo_domain::now()));
             self.save_state(cx)?;
         }
         let submission = format!(
@@ -1455,7 +1455,7 @@ impl TakeRun<'_> {
             && self.state.request.is_none()
             && self.state.sent_at.is_none()
             && self.state.staged_at.is_some_and(|staged| {
-                SystemTime::now()
+                bardo_domain::now()
                     .duration_since(from_unix_millis(staged))
                     .is_ok_and(|age| age > RESTAGE_AFTER)
             })
@@ -1549,7 +1549,7 @@ impl TakeRun<'_> {
             .stage(&key, TakeInput { bytes, mime })
             .map_err(|failure| provider_failure(generator.provider(), failure))?;
         if generator.keeps_staged() {
-            let now = whole_millis(SystemTime::now());
+            let now = whole_millis(bardo_domain::now());
             let listed = self.handler.staging.add_staged(&StagedUpload {
                 file: staged.0.clone(),
                 owner: self.handler.owner,
@@ -1831,7 +1831,7 @@ impl TakeRun<'_> {
             cost: quote,
             file: file.clone(),
             duration,
-            made_at: whole_millis(SystemTime::now()),
+            made_at: whole_millis(bardo_domain::now()),
             job: Some(cx.id()),
             accepted_at: None,
             seed,
@@ -1954,7 +1954,7 @@ impl Bardo {
     pub(crate) fn queue_staging_cleanup(&self) {
         let due = self
             .staging
-            .staged_due(self.profile.id, SystemTime::now())
+            .staged_due(self.profile.id, bardo_domain::now())
             .unwrap_or_else(|error| {
                 tracing::warn!(%error, "could not read the staged files");
                 Vec::new()
@@ -2175,7 +2175,7 @@ impl Bardo {
                 }))
         };
         let frame = bardo_domain::control_size(capture.video.width, capture.video.height);
-        let now = SystemTime::now();
+        let now = bardo_domain::now();
         let prompts = self.captures.take_prompts(project)?;
         let results = self.captures.take_results(project)?;
         let overrides = self.captures.preflight_overrides(project)?;
@@ -2696,7 +2696,7 @@ impl Bardo {
     ) -> Result<JobId, CaptureError> {
         let (capture, payload) = self.take_payload(project, index, step, consent)?;
         // Files an earlier attempt staged and never sent are not needed.
-        let now = SystemTime::now();
+        let now = bardo_domain::now();
         for (old, of) in self.performed_jobs(&capture) {
             if of.position == payload.position && !old.state().is_active() && !has_request(&old) {
                 self.staging.release_staged_by(old.id(), now)?;
@@ -2765,7 +2765,7 @@ impl Bardo {
         let finishes = (step == TakeStep::Final && model.finishes_draft)
             .then_some(view.draft.as_ref())
             .flatten();
-        if finishes.is_some_and(|draft| draft.expired(SystemTime::now())) {
+        if finishes.is_some_and(|draft| draft.expired(bardo_domain::now())) {
             return Err(CaptureError::DraftExpired);
         }
         if finishes.is_some() && view.finished {
@@ -2792,7 +2792,7 @@ impl Bardo {
                 model.draft_required()
                     && !view.finished
                     && view.draft.as_ref().is_none_or(|draft| {
-                        draft.accepted_at.is_none() || draft.expired(SystemTime::now())
+                        draft.accepted_at.is_none() || draft.expired(bardo_domain::now())
                     })
             }
             TakeStep::Test => false,
@@ -2948,7 +2948,7 @@ impl Bardo {
         project: VideoProjectId,
         index: usize,
     ) -> Result<(), CaptureError> {
-        self.accept_take(project, index, TakeStep::Draft, Some(SystemTime::now()))
+        self.accept_take(project, index, TakeStep::Draft, Some(bardo_domain::now()))
     }
 
     /// Takes take `index` back to its draft, which waits for review again.
@@ -3011,7 +3011,7 @@ impl Bardo {
             test.position,
             TakeStep::Test,
             &test.control,
-            Some(whole_millis(SystemTime::now())),
+            Some(whole_millis(bardo_domain::now())),
         )? {
             return Err(CaptureError::NoTakeResult);
         }
@@ -3068,7 +3068,7 @@ impl Bardo {
             capture: capture.id,
             position: index as u32,
             control: control.fingerprint,
-            at: whole_millis(SystemTime::now()),
+            at: whole_millis(bardo_domain::now()),
         };
         if !self.captures.save_preflight_override(&chosen)? {
             return Err(CaptureError::NoCapture);
@@ -3126,7 +3126,7 @@ impl Bardo {
             .ok()
             .and_then(|info| info.video)
             .map(|video| PictureSize::new(video.width, video.height));
-        let now = whole_millis(SystemTime::now());
+        let now = whole_millis(bardo_domain::now());
         let asset = MediaAsset {
             id,
             project,

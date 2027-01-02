@@ -1,0 +1,333 @@
+about = "How much of a cut is someone else's, said in the four places it is looked over"
+seed = "showcase"
+window = { width = 1600, height = 960 }
+prepare = [["save-keys"], ["stage", "pacing"], ["stage", "opening"], ["proxies"], ["wait-jobs"]]
+cassettes = ["claude-posts"]
+every_look = false
+
+[[journey]]
+id = "reuse-four"
+about = "The share of the picture as a line, and as a notice once it is over the limit in Settings"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “The reel in the archiv”"
+type = "The reel in the archiv"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "The reel in the archiv" },
+    { shows = { starts = "Ask Bardo: ", pt = "Pergunte ao Bardo: ", role = "text" } },
+    { shows = { name = "The reel in the archive", within = { within = { role = "list" }, role = "listitem", nth = 1 }, role = "text" } },
+]
+
+[[journey.step]]
+do = "Open “The reel in the archive”, the first of the list"
+click = { name = "The reel in the archive", within = { within = { role = "list" }, role = "listitem", nth = 1 }, role = "text" }
+within = 30
+until = [
+    { hides = { name = "Search or go to…", role = "edit" } },
+    { shows = { starts = "Edit · ", pt = "Edição · ", role = "tabitem" } },
+]
+
+[[journey.step]]
+do = "Open the editor"
+click = { starts = "Edit · ", pt = "Edição · ", role = "tabitem" }
+within = 30
+until = [
+    { shows = { name = "Review & render", role = "button" } },
+    { hides = { starts = "Publish · ", pt = "Publicação · ", role = "tabitem" } },
+]
+
+[[journey.step]]
+do = "Wait for its light copies"
+within = 90
+until = [{ hides = { starts = "Light copies ", pt = "Cópias leves ", role = "button" } }]
+
+[[journey.step]]
+do = "Open Media"
+click = { name = "Media", role = "radiobutton" }
+until = [{ chosen = { name = "Media", role = "radiobutton" } }]
+
+[[journey.step]]
+do = "Put Forty years in a box.mp4 on the cut"
+click = { name = "+ Video", above = { name = "Split (S)", role = "button" }, role = "button" }
+within = 20
+until = [{ shows = { name = "Forty years in a box.mp4", role = "listitem" } }]
+
+[[journey.step]]
+do = "Review it"
+click = { name = "Review & render", role = "button" }
+within = 60
+until = [
+    { shows = { name = "Check again", pt = "Verificar de novo", role = "button" } },
+    { hides = { name = "Review & render", role = "button" } },
+]
+
+[[journey.step]]
+do = "Untick TikTok"
+click = { name = "TikTok · spacearchives", role = "checkbox" }
+until = [{ hides = { name = "Render (4)", role = "button" } }]
+
+[[journey.step]]
+do = "Untick Instagram Reels"
+click = { name = "Instagram Reels · spacearchives", role = "checkbox" }
+until = [{ hides = { name = "Render (3)", role = "button" } }]
+
+[[journey.step]]
+do = "Untick X"
+click = { name = "X · space_archives", role = "checkbox" }
+until = [{ hides = { name = "Render (2)", role = "button" } }]
+
+[[journey.step]]
+do = "Press Render"
+click = { name = "Render (1)", role = "button" }
+until = [{ shows = { name = "Render now", role = "button" } }]
+
+[[journey.step]]
+do = "Render now"
+click = { name = "Render now", role = "button" }
+until = [
+    { shows = { name = "Cancel", role = "button" } },
+    { hides = { name = "Check again", pt = "Verificar de novo", role = "button" } },
+]
+
+[[journey.step]]
+do = "Wait for the files"
+within = 900
+until = [{ shows = { name = "Check again", pt = "Verificar de novo", role = "button" } }]
+
+[[journey.step]]
+do = "Open its Publish"
+click = { starts = "Publish · ", pt = "Publicação · ", role = "tabitem" }
+until = [{ chosen = { starts = "Publish · ", pt = "Publicação · ", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Ask for its texts"
+click = { starts = "Write metadata", pt = "Escrever metadados", role = "button" }
+within = 60
+until = [
+    { asked = "claude-posts", times = 1 },
+    { shows = { name = "Review upload", role = "button" } },
+]
+
+[[journey.step]]
+do = "Open Overview"
+click = { name = "Overview", role = "tabitem" }
+until = [{ chosen = { name = "Overview", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “The reel in the archiv”"
+type = "The reel in the archiv"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "The reel in the archiv" },
+    { shows = { starts = "Ask Bardo: ", pt = "Pergunte ao Bardo: ", role = "text" } },
+    { shows = { name = "The reel in the archive", within = { within = { role = "list" }, role = "listitem", nth = 1 }, role = "text" } },
+]
+
+[[journey.step]]
+do = "Open “The reel in the archive”, the first of the list"
+click = { name = "The reel in the archive", within = { within = { role = "list" }, role = "listitem", nth = 1 }, role = "text" }
+within = 30
+until = [
+    { hides = { name = "Search or go to…", role = "edit" } },
+    { shows = { starts = "Edit · ", pt = "Edição · ", role = "tabitem" } },
+]
+
+[[journey.step]]
+do = "Let it play for 1 s"
+harness = ["wait", "1"]
+
+[[journey.step]]
+do = "Show its notices"
+click = { name = "See all", role = "button" }
+until = [{ shows = { name = "Collapse", role = "button" } }]
+evidence = [{ check = "S12.593", expect = [{ shows = { name = "Export (1)", role = "button" } }] }]
+
+[[journey.step]]
+do = "Put the notices away"
+click = { name = "Collapse", role = "button" }
+until = [{ hides = { name = "Collapse", role = "button" } }]
+
+[[journey.step]]
+do = "Review the upload"
+click = { name = "Review upload", role = "button" }
+until = [{ shows = { name = "Upload", role = "button" } }]
+
+[[journey.step]]
+do = "Point at whose material it is"
+only_the_picture = "the pointer lights what it is over"
+hover = { name = "Altered or synthetic content", role = "checkbox" }
+evidence = [{ check = "S12.593", expect = [{ shows = { name = "Upload", role = "button" } }] }]
+
+[[journey.step]]
+do = "Put the review away"
+click = { name = "Back", role = "button" }
+until = [{ hides = { name = "Upload", role = "button" } }]
+
+[[journey.step]]
+do = "Open its Render"
+click = { starts = "Render · ", pt = "Render · ", role = "tabitem" }
+until = [{ chosen = { starts = "Render · ", pt = "Render · ", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Wait for its check"
+within = 60
+until = [{ shows = { name = "Check again", pt = "Verificar de novo", role = "button" } }]
+
+[[journey.step]]
+do = "Show its notices"
+click = { name = "See all", role = "button" }
+until = [{ shows = { name = "Collapse", role = "button" } }]
+evidence = [{ check = "S12.593" }]
+
+[[journey.step]]
+do = "Put the notices away"
+click = { name = "Collapse", role = "button" }
+until = [{ hides = { name = "Collapse", role = "button" } }]
+
+[[journey.step]]
+do = "Open the editor"
+click = { starts = "Edit · ", pt = "Edição · ", role = "tabitem" }
+until = [
+    { shows = { name = "Review & render", role = "button" } },
+    { hides = { starts = "Publish · ", pt = "Publicação · ", role = "tabitem" } },
+]
+
+[[journey.step]]
+do = "Let it play for 1 s"
+harness = ["wait", "1"]
+evidence = [{ check = "S12.593", expect = [{ shows = { name = "Review & render", role = "button" } }] }]
+
+[[journey.step]]
+do = "Go back to the video"
+click = { name = "Videos", role = "button" }
+until = [
+    { hides = { name = "Review & render", role = "button" } },
+    { shows = { starts = "Edit · ", pt = "Edição · ", role = "tabitem" } },
+]
+
+[[journey.step]]
+do = "Open Settings"
+click = { name = "Settings", role = "tabitem" }
+until = [{ shows = { name = "Checks", role = "listitem" } }]
+
+[[journey.step]]
+do = "Open Checks"
+click = { name = "Checks", role = "listitem" }
+until = [{ chosen = { name = "Checks", role = "listitem" } }]
+
+[[journey.step]]
+do = "Write 20 in Notice above"
+fill = { field = { name = "Notice above", role = "edit", nth = 1 }, text = "20" }
+until = [{ field = { name = "Notice above", role = "edit", nth = 1 }, is = "20" }]
+
+[[journey.step]]
+do = "Press Enter"
+only_the_picture = "the box keeps it"
+press = "enter"
+evidence = [{ check = "S12.593", expect = [{ field = { name = "Notice above", role = "edit", nth = 1 }, is = "20" }] }]
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “The reel in the archiv”"
+type = "The reel in the archiv"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "The reel in the archiv" },
+    { shows = { starts = "Ask Bardo: ", pt = "Pergunte ao Bardo: ", role = "text" } },
+    { shows = { name = "The reel in the archive", within = { within = { role = "list" }, role = "listitem", nth = 1 }, role = "text" } },
+]
+
+[[journey.step]]
+do = "Open “The reel in the archive”, the first of the list"
+click = { name = "The reel in the archive", within = { within = { role = "list" }, role = "listitem", nth = 1 }, role = "text" }
+within = 30
+until = [
+    { hides = { name = "Search or go to…", role = "edit" } },
+    { shows = { starts = "Edit · ", pt = "Edição · ", role = "tabitem" } },
+]
+
+[[journey.step]]
+do = "Open its Publish"
+click = { starts = "Publish · ", pt = "Publicação · ", role = "tabitem" }
+until = [{ chosen = { starts = "Publish · ", pt = "Publicação · ", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Show its notices"
+click = { name = "See all", role = "button" }
+until = [{ shows = { name = "Collapse", role = "button" } }]
+evidence = [{ check = "S12.593", expect = [{ shows = { name = "Export (1)", role = "button" } }] }]
+
+[[journey.step]]
+do = "Put the notices away"
+click = { name = "Collapse", role = "button" }
+until = [{ hides = { name = "Collapse", role = "button" } }]
+
+[[journey.step]]
+do = "Review the upload"
+click = { name = "Review upload", role = "button" }
+until = [{ shows = { name = "Upload", role = "button" } }]
+
+[[journey.step]]
+do = "Point at whose material it is"
+only_the_picture = "the pointer lights what it is over"
+hover = { name = "Altered or synthetic content", role = "checkbox" }
+evidence = [{ check = "S12.593", expect = [{ shows = { name = "Upload", role = "button" } }] }]
+
+[[journey.step]]
+do = "Put the review away"
+click = { name = "Back", role = "button" }
+until = [{ hides = { name = "Upload", role = "button" } }]
+
+[[journey.step]]
+do = "Open its Render"
+click = { starts = "Render · ", pt = "Render · ", role = "tabitem" }
+until = [{ chosen = { starts = "Render · ", pt = "Render · ", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Wait for its check"
+within = 60
+until = [{ shows = { name = "Check again", pt = "Verificar de novo", role = "button" } }]
+
+[[journey.step]]
+do = "Show its notices"
+click = { name = "See all", role = "button" }
+until = [{ shows = { name = "Collapse", role = "button" } }]
+evidence = [{ check = "S12.593" }]
+
+[[journey.step]]
+do = "Put the notices away"
+click = { name = "Collapse", role = "button" }
+until = [{ hides = { name = "Collapse", role = "button" } }]
+
+[[journey.step]]
+do = "Open the editor"
+click = { starts = "Edit · ", pt = "Edição · ", role = "tabitem" }
+until = [
+    { shows = { name = "Review & render", role = "button" } },
+    { hides = { starts = "Publish · ", pt = "Publicação · ", role = "tabitem" } },
+]
+
+[[journey.step]]
+do = "Let it play for 1 s"
+harness = ["wait", "1"]
+evidence = [{ check = "S12.593", expect = [{ shows = { name = "Review & render", role = "button" } }] }]
+
+[[journey.step]]
+do = "Go back to the video"
+click = { name = "Videos", role = "button" }
+until = [
+    { hides = { name = "Review & render", role = "button" } },
+    { shows = { starts = "Edit · ", pt = "Edição · ", role = "tabitem" } },
+]

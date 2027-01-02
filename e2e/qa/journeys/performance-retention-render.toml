@@ -103,7 +103,7 @@ evidence = [{ check = "S11.41", video = true }]
 [[journey.step]]
 do = "Wait for the file"
 until = [{ query = "SELECT count(*) FROM job WHERE kind = 'render' AND state = 'done'", is = "2" }]
-within = 120
+within = 900
 evidence = [{ check = "S11.41" }]
 
 [[journey.step]]

@@ -1,0 +1,113 @@
+about = "Bardo closed right after a dub was ordered, before the answer came: it is found again, and not ordered twice"
+seed = "showcase"
+window = { width = 1600, height = 960 }
+prepare = [["save-keys"], ["stage", "talk"], ["proxies"], ["wait-jobs"]]
+cassettes = ["night-dub-lost"]
+every_look = false
+
+[[journey]]
+id = "dub-lost"
+about = "A power cut before ElevenLabs says it has the order"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “The night the dish hea”"
+type = "The night the dish hea"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "The night the dish hea" },
+    { shows = { name = "The night the dish heard it again", within = { within = { role = "list" }, role = "listitem", nth = 1 }, role = "text" } },
+]
+
+[[journey.step]]
+do = "Open “The night the dish heard it again”, the first of the list"
+click = { name = "The night the dish heard it again", within = { within = { role = "list" }, role = "listitem", nth = 1 }, role = "text" }
+until = [
+    { hides = { name = "Search or go to…", role = "edit" } },
+    { shows = { starts = "Edit · ", pt = "Edição · ", role = "tabitem" } },
+]
+
+[[journey.step]]
+do = "Open its Highlight"
+click = { starts = "Highlight · ", pt = "Corte · ", role = "tabitem" }
+until = [{ chosen = { starts = "Highlight · ", pt = "Corte · ", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Choose “Dub it”"
+click = { name = "Dub it", role = "button" }
+until = [{ chosen = { name = "Dub it", role = "button" } }]
+
+[[journey.step]]
+do = "Dub it"
+click = { starts = "Dub the highlight · ", pt = "Dublar o corte · ", role = "button" }
+within = 40
+until = [{ asked = "night-dub-lost", times = 1 }]
+
+[[journey.step]]
+do = "Cut the power"
+bardo = "kill"
+
+[[journey.step]]
+do = "Open Bardo again"
+bardo = "open"
+within = 90
+until = [{ query = "SELECT state FROM job WHERE kind='highlight_voice' ORDER BY rowid DESC LIMIT 1", is = "done" }]
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “The night the dish hea”"
+type = "The night the dish hea"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "The night the dish hea" },
+    { shows = { name = "The night the dish heard it again", within = { within = { role = "list" }, role = "listitem", nth = 1 }, role = "text" } },
+]
+
+[[journey.step]]
+do = "Open “The night the dish heard it again”, the first of the list"
+click = { name = "The night the dish heard it again", within = { within = { role = "list" }, role = "listitem", nth = 1 }, role = "text" }
+until = [
+    { hides = { name = "Search or go to…", role = "edit" } },
+    { shows = { starts = "Edit · ", pt = "Edição · ", role = "tabitem" } },
+]
+
+[[journey.step]]
+do = "Open its Highlight"
+click = { starts = "Highlight · ", pt = "Corte · ", role = "tabitem" }
+until = [{ chosen = { starts = "Highlight · ", pt = "Corte · ", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Look at the dub in use"
+only_the_picture = "the card of the sound is in sight"
+hover = { name = "Use", role = "button" }
+evidence = [
+    { check = "Q718.06", expect = [{ query = "SELECT count(*) FROM piece_voice v JOIN highlight_piece p ON p.id=v.piece_id WHERE p.project_id=(SELECT id FROM video_project WHERE title='The night the dish heard it again')", is = "1" }, { query = "SELECT count(*) FROM cost_record WHERE project_id=(SELECT id FROM video_project WHERE title='The night the dish heard it again') AND purpose='dubbing'", is = "1" }] },
+]
+
+[[journey.step]]
+do = "Open Jobs, where each piece of work has its cost"
+click = { name = "Jobs", role = "tabitem" }
+until = [{ chosen = { name = "Jobs", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Let the picture catch up"
+harness = ["wait", "1"]
+evidence = [{ check = "Q718.06" }]
+
+[[journey.step]]
+do = "Open Costs"
+click = { name = "Costs", role = "tabitem" }
+until = [{ chosen = { name = "Costs", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Let the picture catch up"
+harness = ["wait", "1"]
+evidence = [
+    { check = "Q718.06", expect = [{ query = "SELECT count(*) FROM cost_record WHERE project_id=(SELECT id FROM video_project WHERE title='The night the dish heard it again') AND purpose='dubbing'", is = "1" }] },
+]

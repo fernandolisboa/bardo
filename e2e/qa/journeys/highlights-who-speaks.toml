@@ -1,0 +1,131 @@
+about = "Who speaks in a highlight (#710): stopped while Bardo looks, ended by force while it looks again, and finished when it opens"
+seed = "showcase"
+window = { width = 1600, height = 960 }
+# Two drawn people who take turns, in a film where nobody was looked for yet.
+prepare = [
+    ["stage", "talk"],
+    ["proxies"],
+    ["wait-jobs"],
+    ["set", "DELETE FROM piece_faces"],
+]
+every_look = false
+
+[[journey]]
+id = "who-speaks-stopped"
+about = "The window waits in the middle while nobody was looked for; a window placed by hand stays once the others follow who speaks"
+
+[[journey.step]]
+do = "Open Videos"
+click = { name = "Videos", role = "tabitem" }
+until = [{ shows = { name = "The night the dish heard it again", role = "button" } }]
+
+[[journey.step]]
+do = "Open the highlight's video"
+click = { name = "The night the dish heard it again", role = "button" }
+until = [{ shows = { starts = "Highlight · ", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open its first stage"
+click = { starts = "Highlight · ", role = "tabitem" }
+until = [{ shows = { name = "Look for who speaks", role = "button" } }]
+evidence = [{ check = "Q710.06" }]
+
+[[journey.step]]
+do = "Look for who speaks"
+click = { name = "Look for who speaks", role = "button" }
+until = [{ query = "SELECT kind || ' ' || state FROM job ORDER BY rowid DESC LIMIT 1", is = "highlight_making running" }, { shows = { name = "Stop", role = "button" } }]
+evidence = [{ check = "Q710.06" }]
+
+[[journey.step]]
+do = "Stop it"
+click = { name = "Stop", role = "button" }
+until = [{ shows = { name = "Look for who speaks", role = "button" } }]
+evidence = [{ check = "Q710.06" }]
+
+[[journey.step]]
+do = "Open the editor"
+click = { starts = "Edit · ", role = "tabitem" }
+until = [{ shows = { name = "Review & render", role = "button" } }]
+evidence = [{ check = "Q710.06" }]
+
+[[journey.step]]
+do = "Select the highlight's clip"
+click = { name = "Highlight", role = "listitem", at = [0.3, 0.5] }
+until = [{ shows = { name = "One window", role = "radiobutton" } }]
+
+[[journey.step]]
+do = "Go back to the start"
+only_the_picture = "the first picture is drawn"
+press = "home"
+evidence = [{ check = "Q710.06" }]
+
+[[journey.step]]
+do = "Place the window by hand"
+drag = { from = { role = "window", at = [0.481, 0.3] }, by = [200, 0] }
+until = [{ query = "SELECT json_array_length(shot_windows) FROM timeline WHERE project_id = (SELECT id FROM video_project WHERE title = 'The night the dish heard it again')", is = "1" }]
+evidence = [{ check = "Q710.06" }]
+
+[[journey.step]]
+do = "Back to the video"
+click = { name = "Videos", role = "button" }
+until = [{ shows = { name = "Look for who speaks", role = "button" } }]
+
+[[journey.step]]
+do = "Look for who speaks again"
+click = { name = "Look for who speaks", role = "button" }
+until = [{ query = "SELECT kind || ' ' || state FROM job ORDER BY rowid DESC LIMIT 1", is = "highlight_making running" }]
+
+[[journey.step]]
+do = "The power goes"
+bardo = "kill"
+until = [{ closed = true }]
+
+[[journey.step]]
+do = "Open Bardo again"
+bardo = "open"
+within = 60
+until = [{ shows = { name = "Videos", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open Videos again"
+click = { name = "Videos", role = "tabitem" }
+until = [{ shows = { name = "New video", role = "button" } }]
+
+[[journey.step]]
+do = "Open the highlight's video again"
+click = { name = "The night the dish heard it again", role = "button" }
+until = [{ shows = { starts = "Edit · ", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open the editor while Bardo looks"
+click = { starts = "Edit · ", role = "tabitem" }
+until = [{ shows = { name = "Review & render", role = "button" } }]
+
+[[journey.step]]
+do = "Select the clip again"
+click = { name = "Highlight", role = "listitem", at = [0.3, 0.5] }
+until = [{ shows = { name = "One window", role = "radiobutton" } }]
+evidence = [{ check = "Q710.06", expect = [{ query = "SELECT count(*) FROM piece_faces WHERE looked = 1", is = "0" }, { query = "SELECT kind || ' ' || state FROM job ORDER BY rowid DESC LIMIT 1", is = "highlight_making running" }] }]
+
+[[journey.step]]
+do = "The open editor takes the windows"
+within = 900
+until = [{ query = "SELECT looked FROM piece_faces", is = "1" }]
+evidence = [{ check = "Q710.06", expect = [{ chosen = { name = "Automatic", role = "radiobutton" } }] }]
+
+[[journey.step]]
+do = "Go back to the shot placed by hand"
+only_the_picture = "another shot is drawn"
+press = "home"
+evidence = [{ check = "Q710.06", expect = [{ chosen = { name = "Custom", role = "radiobutton" } }] }]
+
+[[journey.step]]
+do = "Back to the video again"
+click = { name = "Videos", role = "button" }
+until = [{ shows = { starts = "Highlight · ", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open its first stage again"
+click = { starts = "Highlight · ", role = "tabitem" }
+until = [{ shows = { name = "Open the source", role = "button" } }]
+evidence = [{ check = "Q710.06" }]

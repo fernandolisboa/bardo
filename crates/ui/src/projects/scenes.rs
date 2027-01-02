@@ -22,7 +22,7 @@ use std::path::PathBuf;
 use std::rc::Rc;
 
 use bardo_app::{
-    Bardo, BudgetConsent, ClipsAsked, Control, CustomOrder, CustomSceneError, GuideOffer,
+    Bardo, BudgetConsent, ClipsAsked, CodeKind, Control, CustomOrder, CustomSceneError, GuideOffer,
     GuidePlace, GuideUnavailable, PaidClips, SceneClipView, SceneError, SceneGuideError,
     SceneGuideView, SceneState, ScenesView, Stage, Step, Text, TourAnchor, scene_states,
     step_selection, waiting_scene,
@@ -37,6 +37,7 @@ use gpui_kit::{
     AnyElement, App, ClickEvent, ElementId, ObjectFit, SharedString, Window, div, img, rgb,
 };
 
+use super::custom_scenes::{Writings, order_writing};
 use super::made_review::Made;
 use super::{ProjectsScreen, PromptShown, clock, composed_scenes, muted, scene_chat};
 use crate::appearance::look;
@@ -95,13 +96,13 @@ pub(super) enum SceneAction {
     FixShot(usize, usize),
     /// Write every custom scene that waits, and go on with those that
     /// stopped (#742).
-    WriteCustom,
+    WriteCustom(CodeKind),
     /// Write one custom scene from what it must show.
-    CustomWrite(usize),
+    CustomWrite(CodeKind, usize),
     /// Go on with one that stopped, for what is left of its cost.
-    CustomGoOn(usize),
+    CustomGoOn(CodeKind, usize),
     /// Change a version of one as the inspector's field asks.
-    CustomChange(usize, ChangeOf),
+    CustomChange(CodeKind, usize, ChangeOf),
 }
 
 impl SceneAction {
@@ -151,6 +152,7 @@ fn scene_text(plan: &ScenePlan, index: usize, text: SceneText) -> Option<String>
         | SceneText::ThreeD
         | SceneText::Subject
         | SceneText::SubjectAside
+        | SceneText::ScriptSubject
         | SceneText::Chat(_)
         | SceneText::Change(_)
         | SceneText::ChangeSent(_) => return None,
@@ -288,8 +290,8 @@ impl ProjectsScreen {
         };
         if matches!(
             action,
-            SceneAction::CustomWrite(_)
-                | SceneAction::CustomGoOn(_)
+            SceneAction::CustomWrite(..)
+                | SceneAction::CustomGoOn(..)
                 | SceneAction::CustomChange(..)
         ) {
             self.stay_on_custom();
@@ -298,8 +300,10 @@ impl ProjectsScreen {
         self.scenes_error = match result {
             Ok(_) => {
                 match action {
-                    SceneAction::CustomWrite(index) => self.custom_write_started(index),
-                    SceneAction::CustomChange(index, of) => self.custom_change_sent(index, of, cx),
+                    SceneAction::CustomWrite(_, index) => self.custom_write_started(index),
+                    SceneAction::CustomChange(kind, index, of) => {
+                        self.custom_change_sent((kind, index), of, cx);
+                    }
                     _ => {}
                 }
                 None
@@ -347,15 +351,21 @@ impl ProjectsScreen {
             SceneAction::AnimateNew(asked, _) => bardo.animate_anew(id, asked, consent),
             SceneAction::Finish(index) => bardo.finish_scene_draft(id, index, consent),
             SceneAction::FixShot(index, shot) => bardo.fix_scene_shot(id, index, shot, consent),
-            SceneAction::WriteCustom => return bardo.write_custom_scenes(id, consent),
-            SceneAction::CustomWrite(index) => {
-                return self.start_custom(id, index, None, consent, cx);
+            SceneAction::WriteCustom(CodeKind::Page) => {
+                return bardo.write_custom_scenes(id, consent);
             }
-            SceneAction::CustomGoOn(index) => {
-                return bardo.write_custom_scene(id, index, CustomOrder::GoOn, consent);
+            SceneAction::WriteCustom(CodeKind::Script) => {
+                return bardo.write_three_d_scenes(id, consent);
             }
-            SceneAction::CustomChange(index, of) => {
-                return self.start_custom(id, index, Some(of), consent, cx);
+            SceneAction::CustomWrite(kind, index) => {
+                return self.start_custom(id, (kind, index), None, consent, cx);
+            }
+            SceneAction::CustomGoOn(kind, index) => {
+                let order = CustomOrder::GoOn;
+                return order_writing(bardo, id, (kind, index), order, consent);
+            }
+            SceneAction::CustomChange(kind, index, of) => {
+                return self.start_custom(id, (kind, index), Some(of), consent, cx);
             }
         }?)
     }
@@ -396,6 +406,19 @@ impl ProjectsScreen {
         self.scene_editor
             .update(cx, |input, cx| input.set_value(text, window, cx));
         cx.notify();
+    }
+
+    /// The same as it is asked for by its button: the field opens where the
+    /// text is read, maybe out of sight, and comes into view.
+    pub(super) fn show_scene_field(
+        &mut self,
+        index: usize,
+        field: SceneText,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        self.edit_scene(index, field, window, cx);
+        self.made_review.reveal.set(true);
     }
 
     /// Keeps cast member `member` as a character of the video's project,
@@ -458,6 +481,7 @@ impl ProjectsScreen {
             | SceneText::ThreeD
             | SceneText::Subject
             | SceneText::SubjectAside
+            | SceneText::ScriptSubject
             | SceneText::Chat(_)
             | SceneText::Change(_)
             | SceneText::ChangeSent(_) => Err(SceneError::Busy),
@@ -870,7 +894,10 @@ impl ProjectsScreen {
                     Text::ThreeDFactToSetUp,
                 ),
                 (in_3d.to_draw + in_3d.not_drawn, Text::ThreeDFactToDraw),
-                (view.custom.to_write.len(), Text::CustomFactToWrite),
+                (
+                    view.custom.to_write.len() + view.three_d.written.to_write.len(),
+                    Text::CustomFactToWrite,
+                ),
                 (holds.to_film + holds.not_filmed, Text::CustomFactToFilm),
             ] {
                 if n > 0 {
@@ -1202,9 +1229,10 @@ impl ProjectsScreen {
             self.waits_for(cx, |index, text| match text {
                 // A scene with a form of another kind not saved would be drawn
                 // for nothing.
-                SceneText::Image | SceneText::Composed | SceneText::Subject => {
-                    indexes.contains(&index)
-                }
+                SceneText::Image
+                | SceneText::Composed
+                | SceneText::Subject
+                | SceneText::ScriptSubject => indexes.contains(&index),
                 SceneText::Cast(member) => (indexes.iter())
                     .filter_map(|index| plan.scene(*index).ok())
                     .any(|scene| scene.cast().contains(&member)),
@@ -1238,20 +1266,30 @@ impl ProjectsScreen {
                     self.waits_for_clip_text(index, cx)
                 }
             },
-            SceneAction::WriteCustom => self.waits_for(cx, |index, text| match text {
-                // One turned composed is written for nothing.
-                SceneText::Composed => plan.scene(index).is_ok_and(Scene::is_custom_scene),
-                // It starts over the page a change is typed for, too.
-                SceneText::Subject | SceneText::Change(_) => view.custom.to_write.contains(&index),
-                _ => false,
-            }),
+            SceneAction::WriteCustom(kind) => {
+                let to_write = Writings::of(view, kind).to_write;
+                self.waits_for(cx, |index, text| match text {
+                    // One turned composed is written for nothing.
+                    SceneText::Composed => plan.scene(index).is_ok_and(|s| kind.is_shown(s)),
+                    // It starts over the page a change is typed for, too.
+                    SceneText::Subject | SceneText::ScriptSubject | SceneText::Change(_) => {
+                        to_write.contains(&index)
+                    }
+                    _ => false,
+                })
+            }
             // Each is written from what the scene must show. *Write it*
             // saves that first; the question about a budget comes after.
-            SceneAction::CustomWrite(index)
-            | SceneAction::CustomGoOn(index)
-            | SceneAction::CustomChange(index, _) => {
-                self.waits_for(cx, |of, text| of == index && text == SceneText::Subject)
-            }
+            SceneAction::CustomWrite(kind, index)
+            | SceneAction::CustomGoOn(kind, index)
+            | SceneAction::CustomChange(kind, index, _) => self.waits_for(cx, |of, text| {
+                of == index
+                    && match text {
+                        SceneText::Subject => kind == CodeKind::Page,
+                        SceneText::ScriptSubject => kind == CodeKind::Script,
+                        _ => false,
+                    }
+            }),
             // Planning says what it replaces, a draft's final goes by the
             // draft, and the rest reads none of these texts.
             SceneAction::Plan { .. }
@@ -1274,7 +1312,8 @@ impl ProjectsScreen {
                     SceneText::Motion
                     | SceneText::Camera(_)
                     | SceneText::Composed
-                    | SceneText::Subject => true,
+                    | SceneText::Subject
+                    | SceneText::ScriptSubject => true,
                     // A scene with no motion of its own moves by it.
                     SceneText::Image => (plan.scene(index))
                         .is_ok_and(|scene| scene.motion_prompt() == scene.prompt()),
@@ -1858,10 +1897,16 @@ impl ProjectsScreen {
                 index,
                 format!("{} ({})", say(Text::MotionGuideFixShot), shot + 1),
             ),
-            SceneAction::WriteCustom => many(Text::CustomWriteAll, view.custom.to_write.len()),
-            SceneAction::CustomWrite(index) => {
+            SceneAction::WriteCustom(kind) => many(
+                match kind {
+                    CodeKind::Page => Text::CustomWriteAll,
+                    CodeKind::Script => Text::ThreeDWriteAll,
+                },
+                Writings::of(view, kind).to_write.len(),
+            ),
+            SceneAction::CustomWrite(kind, index) => {
                 let started = plan
-                    .and_then(|plan| plan.scene(index).ok()?.custom_scene())
+                    .and_then(|plan| kind.record(plan.scene(index).ok()?))
                     .is_some_and(super::custom_scenes::is_started);
                 of(
                     index,
@@ -1871,8 +1916,8 @@ impl ProjectsScreen {
                     }),
                 )
             }
-            SceneAction::CustomGoOn(index) => of(index, say(Text::CustomGoOnStep)),
-            SceneAction::CustomChange(index, _) => of(index, say(Text::CustomChangeSend)),
+            SceneAction::CustomGoOn(_, index) => of(index, say(Text::CustomGoOnStep)),
+            SceneAction::CustomChange(_, index, _) => of(index, say(Text::CustomChangeSend)),
         })
     }
 
@@ -2605,7 +2650,8 @@ impl ProjectsScreen {
         cx: &mut Context<Self>,
     ) -> (Vec<InspectorSection>, Vec<InspectorSection>) {
         let kind = self.render_scene_kind(index, scene, busy, open.is_some(), cx);
-        if scene.shows_composed_shot() {
+        // A new form opened over a product shot shows in its place.
+        if scene.shows_composed_shot() && !self.composed_form_open(index) {
             return self.composed_scene_sections(index, scene, kind, busy, cx);
         }
         // What it shows (#444): found media take the drawing's place.
@@ -2746,7 +2792,7 @@ impl ProjectsScreen {
                     kit::Rank::Quiet,
                 )
                 .on_click(cx.listener(move |this, _: &ClickEvent, window, cx| {
-                    this.edit_scene(index, SceneText::Image, window, cx)
+                    this.show_scene_field(index, SceneText::Image, window, cx)
                 })),
             );
         }
@@ -2886,7 +2932,7 @@ impl ProjectsScreen {
         // Which of the product's images a composed scene shows.
         let shown = scene
             .product_image()
-            .filter(|_| scene.shows_composed_shot());
+            .filter(|_| scene.shows_composed_shot() && !composing);
         let images = shown.map(|shown| {
             let ids: Vec<ProductImageId> = kinds.images.iter().map(|image| image.id).collect();
             v_flex()
@@ -3743,7 +3789,7 @@ impl ProjectsScreen {
                     kit::Rank::Quiet,
                 )
                 .on_click(cx.listener(move |this, _: &ClickEvent, window, cx| {
-                    this.edit_scene(index, SceneText::Place(at), window, cx)
+                    this.show_scene_field(index, SceneText::Place(at), window, cx)
                 })),
             );
         }
@@ -3995,7 +4041,12 @@ impl ProjectsScreen {
                             )
                             .on_click(cx.listener(
                                 move |this, _: &ClickEvent, window, cx| {
-                                    this.edit_scene(index, SceneText::Cast(member), window, cx)
+                                    this.show_scene_field(
+                                        index,
+                                        SceneText::Cast(member),
+                                        window,
+                                        cx,
+                                    )
                                 },
                             )),
                         ))
@@ -4351,7 +4402,7 @@ impl ProjectsScreen {
                     kit::Rank::Quiet,
                 )
                 .on_click(cx.listener(move |this, _: &ClickEvent, window, cx| {
-                    this.edit_scene(index, SceneText::Camera(field), window, cx)
+                    this.show_scene_field(index, SceneText::Camera(field), window, cx)
                 }));
                 // The *Edit* of this line, not of the one under it.
                 let edit = kit::about(
@@ -5309,7 +5360,7 @@ impl ProjectsScreen {
                     )
                     .on_click(cx.listener(
                         move |this, _: &ClickEvent, window, cx| {
-                            this.edit_scene(index, SceneText::Motion, window, cx)
+                            this.show_scene_field(index, SceneText::Motion, window, cx)
                         },
                     )),
                 ))
@@ -5875,7 +5926,8 @@ pub(super) fn field_label(text: SharedString) -> gpui_kit::Div {
 /// is still offered.
 fn clip_record(bardo: &Bardo, models: &[ClipModel], clip: &SceneClip) -> SharedString {
     // A draft records its tier's id and a final its finishing model's
-    // (#604): both name the model the user picked.
+    // (#604): both name the model the user picked, a draft at the
+    // resolution it was made at.
     let made_by = |model: &&ClipModel| {
         model.id.model() == clip.generation.model
             || model.draft.as_ref().is_some_and(|tier| {
@@ -5885,7 +5937,12 @@ fn clip_record(bardo: &Bardo, models: &[ClipModel], clip: &SceneClip) -> SharedS
     };
     let model = models.iter().find(made_by).map_or_else(
         || clip.generation.model.clone(),
-        |model| model.name.to_string(),
+        |model| match &model.draft {
+            Some(tier) if tier.model.model() == clip.generation.model => {
+                model.name.at_resolution(tier.resolution).to_string()
+            }
+            _ => model.name.to_string(),
+        },
     );
     SharedString::from(bardo.text_with(
         Text::SceneClipRecord,

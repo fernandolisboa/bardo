@@ -5,7 +5,7 @@
 
 use std::path::Path;
 
-use anyhow::{Context as _, anyhow};
+use anyhow::{Context as _, anyhow, ensure};
 use bardo_app::Bardo;
 use bardo_domain::{InterfaceSize, UiLanguage, UiStyle, UiTheme, UiThemePreference};
 use rusqlite::types::ValueRef;
@@ -64,6 +64,19 @@ pub fn rows(database: &Path, sql: &str) -> anyhow::Result<String> {
         lines.push(cells.join(" | "));
     }
     Ok(lines.join("\n") + "\n")
+}
+
+/// Writes `sql` on the database, beside an open Bardo or before it opens: a
+/// state that takes days of use, or another version of Bardo, to come to.
+pub fn write(database: &Path, sql: &str) -> anyhow::Result<Value> {
+    let connection = Connection::open_with_flags(database, OpenFlags::SQLITE_OPEN_READ_WRITE)
+        .with_context(|| format!("opening {}", database.display()))?;
+    connection.busy_timeout(std::time::Duration::from_secs(10))?;
+    let before = connection.total_changes();
+    connection.execute_batch(&format!("PRAGMA foreign_keys = ON; BEGIN; {sql}; COMMIT;"))?;
+    let rows = connection.total_changes() - before;
+    ensure!(rows > 0, "no row changed by {sql}");
+    Ok(json!({ "rows": rows }))
 }
 
 fn value(held: ValueRef<'_>) -> Value {
@@ -137,6 +150,10 @@ mod tests {
         );
         // Asked by a journey, never told.
         assert!(query(&file, "DELETE FROM user_profile RETURNING id").is_err());
+        // Told, and told that nothing was there to change.
+        write(&file, "CREATE TABLE qa (a); INSERT INTO qa VALUES (1)").unwrap();
+        assert_eq!(query(&file, "SELECT a FROM qa").unwrap(), json!(1));
+        assert!(write(&file, "UPDATE qa SET a = 2 WHERE a = 3").is_err());
         drop(open);
         std::fs::remove_dir_all(&folder).unwrap();
     }

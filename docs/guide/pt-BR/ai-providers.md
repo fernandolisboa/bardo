@@ -56,7 +56,7 @@ O modelo rápido responde às perguntas curtas do Pergunte ao Bardo quando você
 - a [revisão das entradas de um dossiê](ai-reviews.md#dossier) com as notas da pesquisa, do mesmo jeito;
 - a [revisão dos textos do post](ai-reviews.md#post-texts), que lê títulos, descrições, tags, miniatura e capítulos, do mesmo jeito;
 - a conferência de um [guia de movimento](clips.md#motion-guide) na folha de contato;
-- a conferência dos quadros de uma [cena livre](scenes.md#custom).
+- a conferência dos quadros de uma [cena livre](scenes.md#custom) e de uma [cena 3D escrita](scenes.md#3d-written).
 
 Nenhum modelo de texto lê a narração: a [revisão da narração](ai-reviews.md#narration) é feita por quem faz a sua **Transcrição**.
 
@@ -77,7 +77,7 @@ A revisão aponta e nunca reescreve: você decide o que fica. Qual modelo lê as
 <a id="scene-writing"></a>
 ## Escrita de cenas
 
-**Escrita de cenas** ([mostrar](bardo:show/settings/work#scene-writing)) escolhe quem escreve e corrige as [cenas livres](scenes.md#custom). **O mesmo do texto**, o padrão, é o modelo de texto em vigor para o vídeo. Quantas cenas saem certas depende do modelo que as escreve, então esse trabalho pode ter um mais forte só para ele; o menu mostra cerca de quanto uma cena custa com cada um. Os modelos rápidos não são oferecidos: eles não fazem esse trabalho.
+**Escrita de cenas** ([mostrar](bardo:show/settings/work#scene-writing)) escolhe quem escreve e corrige as [cenas livres](scenes.md#custom) e as [cenas 3D escritas](scenes.md#3d-written). **O mesmo do texto**, o padrão, é o modelo de texto em vigor para o vídeo. Quantas cenas saem certas depende do modelo que as escreve, então esse trabalho pode ter um mais forte só para ele; o menu mostra cerca de quanto uma cena custa com cada um. Os modelos rápidos não são oferecidos: eles não fazem esse trabalho.
 
 Quem confere os quadros é a [Revisão por IA](#checks): **O mesmo que escreve** ali quer dizer este modelo. O [plano Google AI](google-plan.md) não recebe imagens, então uma escrita que precisa dele passa para a chave do Gemini quando você deixa, ou para antes de qualquer coisa ser escrita.
 
@@ -142,7 +142,7 @@ A voz de uma captura, a limpeza dela e o tempo das palavras ficam com a ElevenLa
 
 Toque a [amostra](personas.md#sample) de um narrador com cada um antes de mudar o som de um canal. Uma narração que já está na fila fica com o modelo com que entrou, e as narrações que você já tem ficam como estão.
 
-- **Vozes clonadas.** Um clone instantâneo lê com os dois modelos. Um clone profissional precisa antes ser treinado para o Eleven v4: no site da ElevenLabs, abra **My Voices** e use o botão de mais ao lado do Eleven v4.
+- **Vozes clonadas.** Um clone instantâneo lê com os dois modelos. Um clone profissional precisa antes ser treinado para o Eleven v4: no site da ElevenLabs, abra **My Voices** e use o botão de mais ao lado do Eleven v4. Até lá o modelo o recusa, e a narração falha dizendo isso: escolha outra voz para o narrador, ou o Multilingual v2, e gere de novo.
 - **Palavras entre colchetes.** O Eleven v4 as entende como instruções para interpretar, como uma risada ou um sussurro. Para nenhuma ser interpretada de surpresa, o Bardo as envia entre parênteses: elas são lidas como o resto do roteiro, e as legendas mostram o roteiro como você escreveu.
 
 <a id="video-analysis"></a>

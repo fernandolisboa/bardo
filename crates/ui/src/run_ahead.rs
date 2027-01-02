@@ -3,6 +3,8 @@
 //! what nobody looked at yet. The Videos screen puts them on itself; what a
 //! run ahead does, and every word about it, comes from `bardo_app`.
 
+#[cfg(test)]
+mod form_tests;
 mod posting;
 
 use bardo_app::bardo_domain::{
@@ -11,8 +13,8 @@ use bardo_app::bardo_domain::{
     VideoProjectId,
 };
 use bardo_app::{
-    Bardo, ExtraLack, RunAheadError, RunEstimate, RunExtra, RunForm, RunNow, RunOrder, RunRefusal,
-    RunView, Stage, Text, UnseenItem, UnseenList, WayOut,
+    Bardo, ExtraLack, RunAheadError, RunEstimate, RunExtra, RunForm, RunNow, RunOrder, RunPostRow,
+    RunRefusal, RunView, Stage, Text, UnseenItem, UnseenList, WayOut,
 };
 use gpui_kit::component::input::{InputEvent, InputState};
 use gpui_kit::component::{Disableable as _, IconName, StyledExt as _, h_flex, v_flex};
@@ -102,6 +104,29 @@ struct OpenForm {
     error: Option<Text>,
 }
 
+impl OpenForm {
+    /// The choices the risk statement has a line for, as they would be made.
+    fn risks(&self) -> [bool; 3] {
+        let made = self.form.with_extras(self.choices);
+        [made.found_media, made.music, made.thumbnail]
+    }
+
+    /// Takes the tick off the risk statement when it says more than `before`.
+    fn ask_again(&mut self, before: [bool; 3]) {
+        let more = (self.risks().into_iter().zip(before)).any(|(now, before)| now && !before);
+        self.accepted &= !more;
+    }
+}
+
+/// Whether the posting statement still says what it said of each network
+/// ticked: it names the channel and how each post is seen.
+fn same_posts(ticked: &[Network], before: &[RunPostRow], now: &[RunPostRow]) -> bool {
+    (ticked.iter()).all(|network| {
+        let of = |row: &&RunPostRow| row.network == *network;
+        before.iter().find(of) == now.iter().find(of)
+    })
+}
+
 /// The dialog over the video.
 enum Dialog {
     Form(Box<OpenForm>),
@@ -141,6 +166,11 @@ pub struct RunAheadPanel {
 /// line for each check that left any.
 fn open_notes(bardo: &Bardo, stage: Stage, unseen: &UnseenList) -> Vec<SharedString> {
     let checks = match stage {
+        Stage::Dossier => vec![(
+            unseen.entry_findings,
+            Text::DossierReviewUnseenOne,
+            Text::DossierReviewUnseen,
+        )],
         Stage::Script => vec![(
             unseen.findings,
             Text::ScriptReviewUnseenOne,
@@ -272,7 +302,8 @@ impl RunAheadPanel {
         }
     }
 
-    /// Reads `video`'s run ahead again; another video closes the dialog.
+    /// Reads `video`'s run ahead again, and with it the form that is open;
+    /// another video closes the dialog.
     pub fn show(&mut self, video: Option<VideoProjectId>, cx: &mut Context<Self>) {
         if self.video != video {
             self.video = video;
@@ -301,10 +332,58 @@ impl RunAheadPanel {
                 })
             })
             .unwrap_or_default();
-        if matches!(self.dialog, Some(Dialog::Unseen { .. })) {
-            self.want_miniatures(cx);
+        match self.dialog {
+            Some(Dialog::Unseen { .. }) => self.want_miniatures(cx),
+            Some(Dialog::Form(_)) => self.read_form_again(cx),
+            None => {}
         }
         cx.notify();
+    }
+
+    /// The open form, after something it asks about may have changed: it
+    /// sends the user to switch a bank on, save a key or connect an account.
+    /// What was chosen stays, but for what the video no longer has.
+    fn read_form_again(&mut self, cx: &mut Context<Self>) {
+        let (Some(video), Some(Dialog::Form(open))) = (self.video, self.dialog.as_mut()) else {
+            return;
+        };
+        let form = match self.bardo.read(cx).run_ahead_form(video) {
+            Ok(form) if form.refusal.is_some() => {
+                // The video says why.
+                self.dialog = None;
+                return;
+            }
+            Ok(form) => form,
+            Err(error) => {
+                tracing::warn!(%error, "could not read the form of a run ahead again");
+                return;
+            }
+        };
+        if form == open.form {
+            return;
+        }
+        let before = open.risks();
+        // The stage chosen is done: another one pays for what nobody accepted.
+        if !form.last_stages.contains(&open.choices.last) {
+            open.choices.last = form.choices.last;
+            open.accepted = false;
+        }
+        // A choice that could not be made starts as in a form just opened.
+        let lacked = |extra: Option<RunExtra>| extra.is_none_or(|it| it.lacks.is_some());
+        if lacked(open.form.music) {
+            open.choices.music |= form.choices.music;
+        }
+        if lacked(open.form.thumbnail) {
+            open.choices.thumbnail |= form.choices.thumbnail;
+        }
+        open.posting_accepted &= same_posts(&open.post_to, &open.form.post_rows, &form.post_rows);
+        open.post_to.retain(|network| {
+            let mut rows = form.post_rows.iter();
+            rows.any(|row| row.network == *network && row.block.is_none())
+        });
+        open.form = form;
+        open.ask_again(before);
+        self.estimate_again(cx);
     }
 
     /// Has the miniatures the open list shows made in the background.
@@ -406,18 +485,14 @@ impl RunAheadPanel {
     /// The same for one the risk statement speaks of: when it comes to say
     /// more, the tick under it goes, and is asked for again.
     fn choose_risk(&mut self, change: impl FnOnce(&mut RunAheadChoices), cx: &mut Context<Self>) {
-        let used = |this: &Self| match &this.dialog {
-            Some(Dialog::Form(open)) => {
-                let made = open.form.with_extras(open.choices);
-                [made.found_media, made.music, made.thumbnail]
-            }
+        let risks = |this: &Self| match &this.dialog {
+            Some(Dialog::Form(open)) => open.risks(),
             _ => [false; 3],
         };
-        let before = used(self);
+        let before = risks(self);
         self.choose(change, cx);
-        let more = (used(self).into_iter().zip(before)).any(|(now, before)| now && !before);
         if let Some(Dialog::Form(open)) = self.dialog.as_mut() {
-            open.accepted &= !more;
+            open.ask_again(before);
         }
     }
 
@@ -764,7 +839,7 @@ impl RunAheadPanel {
                 Text::RunAheadSpend,
                 &[
                     ("spent", &spent),
-                    ("cap", &bardo.money(cap)),
+                    ("cap", &bardo.limit(cap)),
                     ("run", &run_spent),
                 ],
             ),
@@ -1795,5 +1870,24 @@ impl RunAheadPanel {
                 .child(kit::button("unseen-all", mark, kit::Rank::Secondary).on_click(start))
                 .into_any_element()
         })
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn the_unseen_list_counts_the_notes_on_the_entries_of_a_research() {
+        let bardo = crate::headless::bardo();
+        let unseen = UnseenList {
+            entry_findings: 2,
+            ..UnseenList::default()
+        };
+        assert_eq!(
+            open_notes(&bardo, Stage::Dossier, &unseen),
+            ["2 AI notes on the entries are open."]
+        );
+        assert!(open_notes(&bardo, Stage::Script, &unseen).is_empty());
     }
 }

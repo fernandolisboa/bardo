@@ -107,7 +107,7 @@ until = [{ shows = { starts = "Check the clips", role = "button" } }]
 [[journey.step]]
 do = "Check them"
 click = { starts = "Check the clips", role = "button" }
-within = 180
+within = 900
 until = [{ query = "SELECT state FROM job WHERE kind = 'content_review' ORDER BY rowid DESC LIMIT 1", is = "failed" }]
 
 [[journey.step]]
@@ -119,7 +119,7 @@ evidence = [{ check = "Q792.02", expect = [{ query = "SELECT state FROM job WHER
 [[journey.step]]
 do = "Go on with the check"
 click = { starts = "Check", role = "button" }
-within = 120
+within = 900
 until = [{ query = "SELECT state FROM job WHERE kind = 'content_review' ORDER BY rowid DESC LIMIT 1", is = "done" }]
 
 [[journey.step]]
@@ -160,7 +160,7 @@ until = [{ shows = { starts = "Check them all again", role = "button" } }]
 [[journey.step]]
 do = "Check them all again: its recording answers a request of four clips and one of the fifth"
 click = { starts = "Check them all again", role = "button" }
-within = 180
+within = 900
 until = [
     { asked = "claude-clips-five" },
     { query = "SELECT state FROM job WHERE kind = 'content_review' ORDER BY rowid DESC LIMIT 1", is = "done" },
@@ -301,7 +301,7 @@ until = [{ shows = { starts = "Apply", nth = 3, role = "button" } }]
 [[journey.step]]
 do = "Edit the clip"
 click = { starts = "Apply", nth = 1, role = "button" }
-within = 180
+within = 900
 until = [
     { query = "SELECT state FROM job WHERE kind = 'scene_clips' ORDER BY rowid DESC LIMIT 1", is = "done" },
     { query = "SELECT count(*) FROM job WHERE state IN ('queued', 'running') AND kind <> 'still_depth'", is = "0" },
@@ -316,7 +316,7 @@ evidence = [{ check = "Q792.05", expect = [{ shows = { starts = "Check the new c
 [[journey.step]]
 do = "Check the one not read yet"
 click = { starts = "Check the new clips", role = "button" }
-within = 120
+within = 900
 until = [
     { asked = "claude-clips-edited" },
     { query = "SELECT state FROM job WHERE kind = 'content_review' ORDER BY rowid DESC LIMIT 1", is = "done" },

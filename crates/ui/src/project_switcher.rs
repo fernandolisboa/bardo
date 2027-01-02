@@ -38,8 +38,8 @@ use gpui_kit::component::popover::Popover;
 use gpui_kit::component::{Disableable as _, Icon, IconName, h_flex, v_flex};
 use gpui_kit::prelude::*;
 use gpui_kit::{
-    AnyElement, App, ClickEvent, Div, Entity, EventEmitter, PathPromptOptions, SharedString,
-    Subscription, Task, Window, div,
+    AnyElement, App, ClickEvent, Div, Entity, EventEmitter, FocusHandle, PathPromptOptions,
+    SharedString, Subscription, Task, Window, div,
 };
 
 use crate::appearance::look;
@@ -92,6 +92,8 @@ struct ImportForm {
 pub struct ProjectSwitcher {
     bardo: Entity<Bardo>,
     open: bool,
+    /// What holds the keyboard while it is open.
+    focus: FocusHandle,
     /// Closed while the shell asks about words not saved: a new project's
     /// form is there again when the popover is.
     aside: bool,
@@ -171,6 +173,7 @@ impl ProjectSwitcher {
         Self {
             bardo,
             open: false,
+            focus: cx.focus_handle(),
             aside: false,
             search,
             query: String::new(),
@@ -205,7 +208,12 @@ impl ProjectSwitcher {
         self.set_open(false, window, cx);
     }
 
+    /// Whether the keyboard is in the open list.
     #[cfg(test)]
+    pub fn has_keyboard(&self, window: &Window, cx: &App) -> bool {
+        self.focus.contains_focused(window, cx)
+    }
+
     pub fn is_open(&self) -> bool {
         self.open
     }
@@ -808,7 +816,8 @@ impl ProjectSwitcher {
         cx.notify();
     }
 
-    fn cancel_import(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+    /// Puts the dialog away, the keyboard back in the list.
+    fn close_import(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         self.import = None;
         self.search
             .update(cx, |search, cx| search.focus(window, cx));
@@ -836,9 +845,7 @@ impl ProjectSwitcher {
         });
         match queued {
             Ok(_) => {
-                // The form goes with the button pressed: the keyboard goes
-                // on in the list, where Esc closes it.
-                self.cancel_import(window, cx);
+                self.close_import(window, cx);
                 let bardo = self.bardo.read(cx);
                 self.notice = Some(bardo.text_with(Text::PackageImportStarted, &[("name", &name)]));
             }
@@ -1869,10 +1876,10 @@ impl ProjectSwitcher {
             )
         });
         let title = bardo.text_with(Text::ImportPackageTitle, &[("name", &manifest.name)]);
-        v_flex()
+        let asked = v_flex()
             .id("project-import")
             .gap_3()
-            .max_h(kit::scaled(520.))
+            .max_h(kit::scaled(460.))
             .scrolls_y()
             .child(kit::section_heading(title))
             .child(
@@ -1929,7 +1936,11 @@ impl ProjectSwitcher {
                     .into_any_element(),
                 None,
             ))
-            .children(templates_field)
+            .children(templates_field);
+        // The buttons stay in sight, whatever the package brings.
+        v_flex()
+            .gap_3()
+            .child(asked)
             .child(
                 kit::buttons()
                     .justify_end()
@@ -1941,7 +1952,7 @@ impl ProjectSwitcher {
                         )
                         .on_click(cx.listener(
                             |this, _: &ClickEvent, window, cx| {
-                                this.cancel_import(window, cx);
+                                this.close_import(window, cx);
                             },
                         )),
                     )
@@ -1970,11 +1981,14 @@ impl ProjectSwitcher {
             (None, None) if self.archived => self.render_archived(cx),
             (None, None) => self.render_list(cx),
         };
-        div()
+        // Tab goes round inside it, both ways: out of it, the keyboard was
+        // on what the list still lay over.
+        let panel = div()
+            .id("project-switcher-panel")
             .key_context(kit::IN_POPOVER)
             .w(kit::scaled(WIDTH))
-            .child(body)
-            .into_any_element()
+            .child(body);
+        kit::dialog(panel, &self.focus)
     }
 }
 

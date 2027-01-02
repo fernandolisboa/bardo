@@ -1,0 +1,22 @@
+about = "The guide's page on who does the AI work has a section on analysing videos, in both languages"
+seed = "showcase"
+
+[[journey]]
+id = "guide-video-analysis"
+about = "Opens the page and goes to its section"
+
+[[journey.step]]
+do = "Open Guide"
+click = { name = "Guide", nth = 1, role = "tabitem" }
+until = [{ chosen = { name = "Guide", nth = 1, role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open the page"
+click = { name = "Choose who does the AI work", role = "listitem" }
+until = [{ chosen = { name = "Choose who does the AI work", role = "listitem" } }]
+
+[[journey.step]]
+do = "Go to Video analysis"
+click = { name = "Video analysis", role = "button" }
+only_the_picture = "the page rolls to it"
+evidence = [{ check = "S12.950" }]

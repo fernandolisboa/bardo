@@ -20,7 +20,6 @@
 //! may not. Only the sheet's confirmed claims reach the prompt.
 
 use std::sync::Arc;
-use std::time::SystemTime;
 
 use bardo_domain::{
     AdAngle, AdAngleFieldError, AdAngleId, AdAngleIdea, AdAngleNotSuggested, AdBrief, AdFramework,
@@ -711,7 +710,7 @@ impl AdAngleHandler {
         );
         let ideas = usable_angles(&generated.text, generated.provider, &numbered, &existing)?;
 
-        let now = crate::publications::whole_millis(SystemTime::now());
+        let now = crate::publications::whole_millis(bardo_domain::now());
         let angles: Vec<AdAngle> = ideas
             .into_iter()
             .enumerate()
@@ -801,7 +800,7 @@ impl AdAngleHandler {
                 channel,
                 None,
             );
-            let ranked_at = crate::publications::whole_millis(SystemTime::now());
+            let ranked_at = crate::publications::whole_millis(bardo_domain::now());
 
             let mut ranked = Vec::new();
             for (index, angle) in batch.iter().enumerate() {
@@ -1685,7 +1684,7 @@ impl Bardo {
             .or_else(|_| Niche::new(channel.details.niche()))
             .or_else(|_| Niche::new(product.brief.name()))
             .map_err(|_| AdAngleError::ProductNotFound)?;
-        let now = crate::publications::whole_millis(SystemTime::now());
+        let now = crate::publications::whole_millis(bardo_domain::now());
         let start = angle.approve(niche, now)?;
         let brief = AdBrief::start(start.project.id, &product, angle.id, &sheet, now);
         self.ads.start_ad_project(&angle, &start, &brief)?;
@@ -1769,7 +1768,7 @@ impl Bardo {
                 crate::LooseError::Repository(error) => AdAngleError::Repository(error),
                 _ => AdAngleError::ChannelNotFound,
             })?;
-        let now = crate::publications::whole_millis(SystemTime::now());
+        let now = crate::publications::whole_millis(bardo_domain::now());
         let start = angle.approve_loose(&audience, settings, niche, now)?;
         let brief = AdBrief::start(start.video.id, &product, angle.id, &sheet, now);
         self.ads
@@ -1934,6 +1933,7 @@ pub(crate) mod testing {
 #[cfg(test)]
 mod tests {
     use std::sync::Arc;
+    use std::time::SystemTime;
     use std::time::{Duration, Instant};
 
     use bardo_domain::{

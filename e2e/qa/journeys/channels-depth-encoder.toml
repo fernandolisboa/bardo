@@ -1,0 +1,195 @@
+about = "A still with depth and without it, by the encoder on the processor"
+seed = "showcase"
+window = { width = 1600, height = 960 }
+prepare = [["save-keys"], ["stage", "depth"], ["proxies"], ["wait-jobs"]]
+every_look = false
+minutes = 20
+
+[[journey]]
+id = "depth-encoder"
+about = "Renders three stills with depth at 1080p, then the same ones without"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for the video"
+type = "three photographs with"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "three photographs with" },
+    { shows = { name = "Three photographs with depth", role = "text" } },
+    { hides = { name = "World", role = "text" } },
+]
+
+[[journey.step]]
+do = "Open it"
+press = "enter"
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Open the editor"
+within = 30
+click = { starts = "Edit · ", pt = "Edição · ", role = "tabitem" }
+until = [{ shows = { name = "Review & render", role = "button" } }, { hides = { starts = "Publish · ", pt = "Publicação · ", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Wait for its depths"
+within = 90
+until = [
+    { query = "SELECT state FROM job WHERE kind='still_depth' AND video_title='Three photographs with depth' ORDER BY rowid DESC LIMIT 1", is = "done" },
+]
+
+[[journey.step]]
+do = "Go back to the video"
+click = { name = "Videos", role = "button" }
+until = [{ hides = { name = "Review & render", role = "button" } }, { shows = { starts = "Render · ", pt = "Render · ", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open its Render"
+within = 60
+click = { starts = "Render · ", pt = "Render · ", role = "tabitem" }
+until = [{ chosen = { starts = "Render · ", pt = "Render · ", role = "tabitem" } }, { shows = { name = "Check again", role = "button" } }]
+
+[[journey.step]]
+do = "Untick TikTok"
+click = { name = "TikTok · spacearchives", role = "checkbox" }
+until = [{ shows = { name = "Render (3)", role = "button" } }]
+
+[[journey.step]]
+do = "Untick Instagram Reels"
+click = { name = "Instagram Reels · spacearchives", role = "checkbox" }
+until = [{ shows = { name = "Render (2)", role = "button" } }]
+
+[[journey.step]]
+do = "Untick X"
+click = { name = "X · space_archives", role = "checkbox" }
+until = [{ shows = { name = "Render (1)", role = "button" } }]
+
+[[journey.step]]
+do = "Press Render"
+click = { name = "Render (1)", role = "button" }
+until = [{ shows = { name = "Render now", role = "button" } }]
+
+[[journey.step]]
+do = "Render now"
+click = { name = "Render now", role = "button" }
+until = [{ shows = { name = "Cancel", role = "button" } }, { hides = { name = "Check again", role = "button" } }]
+
+[[journey.step]]
+do = "Wait for the files"
+within = 900
+until = [
+    { shows = { name = "Check again", role = "button" } },
+    { query = "SELECT count(*) FROM render WHERE project_id=(SELECT id FROM video_project WHERE title='Three photographs with depth')", is = "1" },
+]
+evidence = [
+    { check = "Q480.07", expect = [{ query = "SELECT count(*) FROM render WHERE project_id=(SELECT id FROM video_project WHERE title='Three photographs with depth')", is = "1" }] },
+]
+
+[[journey.step]]
+do = "Read the file with depth"
+within = 60
+harness = ["measure", "{projects}/**/Three photographs*/render-youtube.mp4", "{exports}/with-depth"]
+evidence = [{ check = "Q480.07", files = ["{exports}/with-depth/*"] }]
+
+[[journey.step]]
+do = "Open the edit again"
+within = 30
+click = { name = "Open the edit", role = "button" }
+until = [{ shows = { name = "Review & render", role = "button" } }]
+
+[[journey.step]]
+do = "Pick scene 1"
+click = { name = "Scene 1", role = "radiobutton" }
+until = [{ chosen = { name = "Scene 1", role = "radiobutton" } }]
+
+[[journey.step]]
+do = "Turn its depth off"
+click = { name = "With depth", role = "button", above = { name = "Split (S)", role = "button" } }
+until = [
+    { query = "SELECT count(*) FROM timeline_item WHERE track='video' AND motion_depth=1 AND project_id=(SELECT id FROM video_project WHERE title='Three photographs with depth')", is = "2" },
+]
+evidence = [{ check = "Q480.07" }]
+
+[[journey.step]]
+do = "Pick scene 2"
+click = { name = "Scene 2", role = "radiobutton" }
+until = [{ chosen = { name = "Scene 2", role = "radiobutton" } }]
+
+[[journey.step]]
+do = "Turn its depth off"
+click = { name = "With depth", role = "button", above = { name = "Split (S)", role = "button" } }
+until = [
+    { query = "SELECT count(*) FROM timeline_item WHERE track='video' AND motion_depth=1 AND project_id=(SELECT id FROM video_project WHERE title='Three photographs with depth')", is = "1" },
+]
+
+[[journey.step]]
+do = "Pick scene 3"
+click = { name = "Scene 3", role = "radiobutton" }
+until = [{ chosen = { name = "Scene 3", role = "radiobutton" } }]
+
+[[journey.step]]
+do = "Turn its depth off"
+click = { name = "With depth", role = "button", above = { name = "Split (S)", role = "button" } }
+until = [
+    { query = "SELECT count(*) FROM timeline_item WHERE track='video' AND motion_depth=1 AND project_id=(SELECT id FROM video_project WHERE title='Three photographs with depth')", is = "0" },
+]
+
+[[journey.step]]
+do = "Go back to the video"
+click = { name = "Videos", role = "button" }
+until = [{ hides = { name = "Review & render", role = "button" } }, { shows = { starts = "Render · ", pt = "Render · ", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open its Render"
+within = 60
+click = { starts = "Render · ", pt = "Render · ", role = "tabitem" }
+until = [{ chosen = { starts = "Render · ", pt = "Render · ", role = "tabitem" } }, { shows = { name = "Check again", role = "button" } }]
+
+[[journey.step]]
+do = "Untick TikTok"
+click = { name = "TikTok · spacearchives", role = "checkbox" }
+until = [{ shows = { name = "Render (3)", role = "button" } }]
+
+[[journey.step]]
+do = "Untick Instagram Reels"
+click = { name = "Instagram Reels · spacearchives", role = "checkbox" }
+until = [{ shows = { name = "Render (2)", role = "button" } }]
+
+[[journey.step]]
+do = "Untick X"
+click = { name = "X · space_archives", role = "checkbox" }
+until = [{ shows = { name = "Render (1)", role = "button" } }]
+
+[[journey.step]]
+do = "Press Render"
+click = { name = "Render (1)", role = "button" }
+until = [{ shows = { name = "Render now", role = "button" } }]
+
+[[journey.step]]
+do = "Render now"
+click = { name = "Render now", role = "button" }
+until = [{ shows = { name = "Cancel", role = "button" } }, { hides = { name = "Check again", role = "button" } }]
+
+[[journey.step]]
+do = "Wait for the file"
+within = 900
+until = [
+    { shows = { name = "Check again", role = "button" } },
+    { query = "SELECT count(*) FROM job WHERE kind='render' AND state='done' AND video_title='Three photographs with depth'", is = "2" },
+]
+evidence = [{ check = "Q480.07" }]
+
+[[journey.step]]
+do = "Read the file without depth"
+within = 60
+harness = ["measure", "{projects}/**/Three photographs*/render-youtube.mp4", "{exports}/without-depth"]
+evidence = [{ check = "Q480.07", files = ["{exports}/without-depth/*"] }]
+
+[[journey.step]]
+do = "Write down how long each job took"
+within = 20
+harness = ["machine", "job-times", "{exports}/times.txt"]
+evidence = [{ check = "Q480.07", files = ["{exports}/times.txt"] }]

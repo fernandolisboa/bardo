@@ -1,0 +1,46 @@
+about = "The small pictures of the lists, made again after their folder is deleted"
+seed = "showcase"
+window = { width = 1260, height = 1000 }
+every_look = false
+minutes = 3
+
+[[journey]]
+id = "lists-miniatures-gone"
+about = "Deletes the folder of the small pictures with Bardo closed"
+
+[[journey.step]]
+do = "Open Videos"
+click = { name = "Videos", role = "tabitem" }
+until = [{ shows = { name = "New video", role = "button" } }]
+evidence = [{ check = "S12.709" }]
+
+[[journey.step]]
+do = "Open Overview"
+click = { name = "Overview", role = "tabitem" }
+until = [{ chosen = { name = "Overview", role = "tabitem" } }]
+evidence = [{ check = "S12.709" }]
+
+[[journey.step]]
+do = "Close Bardo"
+bardo = "close"
+
+[[journey.step]]
+do = "Delete the small pictures"
+harness = ["machine", "remove", "{local}/cache/miniatures"]
+
+[[journey.step]]
+do = "List what is there"
+harness = ["machine", "look-in", "{exports}/none.txt", "{local}/cache"]
+until = [{ file = "{exports}/none.txt" }]
+evidence = [{ check = "S12.709", files = ["{exports}/none.txt"] }]
+
+[[journey.step]]
+do = "Open Bardo"
+bardo = "open"
+evidence = [{ check = "S12.709", video = true }]
+
+[[journey.step]]
+do = "Open Videos"
+click = { name = "Videos", role = "tabitem" }
+until = [{ shows = { name = "New video", role = "button" } }]
+evidence = [{ check = "S12.709" }]

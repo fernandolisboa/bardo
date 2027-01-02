@@ -1,0 +1,123 @@
+about = "An update downloaded twice, and not installed beside another window"
+seed = "showcase"
+every_look = false
+cassettes = ["bardo-release-next", "bardo-update-download:2"]
+environment = { BARDO_INSTALLATION = "installer" }
+window = { width = 1260, height = 780 }
+
+[[journey]]
+id = "update-cancelled"
+about = "Cancels the download, then lets it end"
+
+[[journey.step]]
+do = "Open Settings"
+click = { name = "Settings", nth = 1, role = "tabitem" }
+until = [{ chosen = { name = "Settings", nth = 1, role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open About"
+click = { name = "About", role = "listitem" }
+until = [{ chosen = { name = "About", role = "listitem" } }]
+
+[[journey.step]]
+do = "Open Jobs"
+click = { name = "Jobs", role = "tabitem", nth = 1 }
+only_the_picture = "the panel opens"
+
+[[journey.step]]
+do = "Open the list of projects"
+click = { name = "Project", role = "combobox" }
+until = [{ shows = { name = "All projects", role = "text" } }]
+
+[[journey.step]]
+do = "See the jobs of none too"
+click = { name = "All projects", role = "text" }
+only_the_picture = "the list closes"
+
+[[journey.step]]
+do = "Wait for the release to be read"
+until = [{ shows = { name = "Download", role = "button", nth = 1 } }]
+within = 60
+
+[[journey.step]]
+do = "Download it"
+click = { name = "Download", role = "button", nth = 1 }
+until = [{ hides = { name = "Download", role = "button", nth = 1 } }]
+evidence = [{ check = "S1.06" }]
+
+[[journey.step]]
+do = "Cancel it"
+click = { name = "Cancel", role = "button", nth = 1 }
+until = [{ hides = { name = "Cancel", role = "button", nth = 1 } }]
+evidence = [{ check = "S1.06" }]
+
+[[journey.step]]
+do = "List the updates' folder"
+harness = ["machine", "look-in", "{exports}/updates-cancelled.txt", "{local}/updates"]
+until = [{ file = "{exports}/updates-cancelled.txt" }]
+evidence = [{ check = "S1.06", files = ["{exports}/updates-cancelled.txt"] }]
+
+[[journey.step]]
+do = "Download it again"
+click = { name = "Download", role = "button", nth = 1 }
+until = [{ hides = { name = "Download", role = "button", nth = 1 } }]
+
+[[journey.step]]
+do = "Wait for the whole file"
+until = [{ shows = { name = "Install…", role = "button" } }]
+within = 40
+evidence = [{ check = "S1.06" }]
+
+[[journey.step]]
+do = "List the updates' folder"
+harness = ["machine", "look-in", "{exports}/updates-downloaded.txt", "{local}/updates"]
+until = [{ file = "{exports}/updates-downloaded.txt", holds = "Bardo-Setup-99.0.0-x64.exe" }]
+evidence = [{ check = "S1.06", files = ["{exports}/updates-downloaded.txt"] }]
+
+[[journey]]
+id = "update-second-window"
+about = "Asks to install beside another Bardo"
+
+[[journey.step]]
+do = "Open Settings"
+click = { name = "Settings", nth = 1, role = "tabitem" }
+until = [{ chosen = { name = "Settings", nth = 1, role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open About"
+click = { name = "About", role = "listitem" }
+until = [{ chosen = { name = "About", role = "listitem" } }]
+
+[[journey.step]]
+do = "Open Bardo a second time"
+harness = ["machine", "second-bardo", "40"]
+
+[[journey.step]]
+do = "Give it a moment"
+harness = ["machine", "wait", "4"]
+
+[[journey.step]]
+do = "Review the install"
+click = { name = "Install…", role = "button" }
+until = [{ off = { name = "Install and restart", role = "button" } }]
+
+[[journey.step]]
+do = "Roll past the question"
+wheel = { over = { name = "Check now", role = "button" }, notches = -20 }
+only_the_picture = "the page's end"
+
+[[journey.step]]
+do = "Roll back to what stands in the way"
+hover = { name = "Cancel", role = "button" }
+only_the_picture = "it rolls into view"
+evidence = [{ check = "S1.07" }]
+
+[[journey.step]]
+do = "Close the other one"
+harness = ["machine", "wait", "40"]
+
+[[journey.step]]
+do = "Look again"
+hover = { name = "Cancel", role = "button" }
+only_the_picture = "it rolls into view"
+evidence = [{ check = "S1.07" }]

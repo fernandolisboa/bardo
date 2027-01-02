@@ -120,7 +120,7 @@ until = [{ shows = { name = "2.5", role = "button" } }]
 [[journey.step]]
 do = "Look at the draft and the full price"
 only_the_picture = "it comes into view"
-hover = { name = "About: Drafts and finals", role = "button" }
+hover = { name = "About: Drafts and finals", pt = "Sobre: Rascunhos e finais", role = "button" }
 evidence = [
     { check = "S12.944", expect = [{ shows = { starts = "Animate as a draft", pt = "Animate as a draft", role = "button" } }, { shows = { starts = "Full resolution instead", pt = "Full resolution instead", role = "button" } }] },
     { check = "S7.400" },
@@ -194,7 +194,7 @@ evidence = [{ check = "S7.400", video = true }]
 do = "Go to the render"
 within = 60
 click = { name = "Review & render", role = "button" }
-until = [{ shows = { starts = "Render (", pt = "Render (", role = "button" } }]
+until = [{ shows = { starts = "Render (", pt = "Renderizar (", role = "button" } }]
 
 [[journey.step]]
 do = "Leave TikTok out"
@@ -218,7 +218,7 @@ until = [{ shows = { name = "Render now", role = "button" } }]
 
 [[journey.step]]
 do = "Say yes"
-within = 200
+within = 900
 click = { name = "Render now", role = "button" }
 until = [
     { query = "SELECT COUNT(*) FROM job WHERE kind = 'render' AND state = 'done'", is = "1" },

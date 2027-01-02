@@ -45,6 +45,7 @@ use crate::export::same_file_name;
 use crate::jobs::{JobContext, JobHandler};
 use crate::render::fingerprint;
 use crate::scenes::{SceneHandler, id, parse, to_json};
+use crate::still_depths::DepthMaker;
 use crate::{Bardo, ExportError, Text};
 
 /// The video bitrate of every shape: what a 1080-line H.264 upload takes.
@@ -278,6 +279,9 @@ struct PlacementPayload {
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
 struct PlacementCheckpoint {
     done: Vec<String>,
+    /// How many stills went without depth, which could not be read.
+    #[serde(default)]
+    left_out: usize,
 }
 
 /// How many shapes an export for ads has written, of how many.
@@ -289,6 +293,15 @@ pub fn placement_job_shapes(job: &Job) -> (usize, usize) {
         .and_then(|checkpoint| serde_json::from_str::<PlacementCheckpoint>(checkpoint).ok())
         .map_or(0, |checkpoint| checkpoint.done.len());
     (done.min(total), total)
+}
+
+/// How many stills an export for ads that ended shows without depth,
+/// because it could not be read.
+pub fn placement_job_left_out(job: &Job) -> usize {
+    job.checkpoint()
+        .filter(|_| job.state() == bardo_domain::JobState::Done)
+        .and_then(|checkpoint| serde_json::from_str::<PlacementCheckpoint>(checkpoint).ok())
+        .map_or(0, |checkpoint| checkpoint.left_out)
 }
 
 /// FNV-1a over `parts`, each ended by a separator.
@@ -737,7 +750,7 @@ impl Bardo {
             loudness_tenths: now.loudness.tenths(),
             orders,
             queued_at: u64::try_from(
-                SystemTime::now()
+                bardo_domain::now()
                     .duration_since(SystemTime::UNIX_EPOCH)
                     .unwrap_or_default()
                     .as_millis(),
@@ -849,6 +862,8 @@ impl Bardo {
 
 /// Renders an ad's export for ads, one shape after another.
 pub(crate) struct PlacementHandler {
+    /// Makes the depths the cut moves with that are not there yet.
+    pub(crate) depths: DepthMaker,
     /// Composes the shapes' pictures as the scenes compose the cut's.
     pub(crate) scenes: SceneHandler,
     pub(crate) ad_exports: Arc<dyn AdExportRepository>,
@@ -1096,8 +1111,12 @@ impl PlacementHandler {
 
 impl JobHandler for PlacementHandler {
     fn run(&self, payload: &str, cx: &mut JobContext) -> Result<(), JobFailure> {
-        let payload: PlacementPayload = parse(payload)?;
+        let mut payload: PlacementPayload = parse(payload)?;
         let project: VideoProjectId = id(&payload.project)?;
+        let plans = payload.orders.iter_mut().map(|order| &mut order.plan);
+        let Some(left_out) = self.depths.ready(project, plans, cx) else {
+            return Ok(());
+        };
         let product: ProductId = id(&payload.product)?;
         let loudness = Loudness::from_tenths(payload.loudness_tenths)
             .map_err(|_| JobFailure::unexpected("invalid loudness"))?;
@@ -1105,6 +1124,7 @@ impl JobHandler for PlacementHandler {
             Some(text) => parse(text)?,
             None => PlacementCheckpoint::default(),
         };
+        checkpoint.left_out = left_out;
         let total = payload.orders.len();
         let queued_at =
             SystemTime::UNIX_EPOCH + std::time::Duration::from_millis(payload.queued_at);
@@ -1176,7 +1196,7 @@ impl JobHandler for PlacementHandler {
                     made_from: order.made_from.clone(),
                     file: order.video_file.clone(),
                     size_bytes,
-                    exported_at: SystemTime::now(),
+                    exported_at: bardo_domain::now(),
                     disclosure,
                     acknowledged: payload.acknowledged.clone(),
                 })
@@ -1800,6 +1820,64 @@ mod tests {
         )
         .unwrap();
         assert!(!shape(&review(&app, &project), FrameShape::Portrait).clips[0].moved);
+    }
+
+    #[test]
+    fn the_export_reads_the_depths_that_are_missing() {
+        let h = Harness::new();
+        let exports: Arc<NotedExports> = Arc::default();
+        let (app, project) = ad(&h, &exports);
+        h.vision.seen.still_fails.store(u32::MAX, Ordering::SeqCst);
+        let mut editor = app.open_editor(project.id).unwrap();
+        app.edit(
+            &mut editor,
+            crate::EditAction::VaryMotion {
+                strength: bardo_domain::MotionStrength::Medium,
+                depth: true,
+            },
+        )
+        .unwrap();
+        app.refresh_editor(&mut editor).unwrap();
+        wait_done(&app, editor.view().depth_job.as_ref().unwrap().id());
+        app.refresh_editor(&mut editor).unwrap();
+        assert_eq!(editor.view().depths().1, 0);
+        // All but the first can be read now.
+        h.vision.seen.still_fails.store(1, Ordering::SeqCst);
+        let read = h.vision.seen.stills_read.load(Ordering::SeqCst);
+
+        write_texts(&h, &app, &project);
+        let review = review(&app, &project);
+        let job = app
+            .start_placement_export(
+                &review,
+                &[FrameShape::Portrait, FrameShape::Square],
+                &review.publishing.keys(),
+            )
+            .unwrap();
+        done(&app, job);
+        // One still read, once for both shapes; the other failed.
+        assert_eq!(h.vision.seen.stills_read.load(Ordering::SeqCst), read + 1);
+        let calls = h.media.renders();
+        assert_eq!(calls.len(), 2);
+        for call in calls {
+            // The scenes' own stills: a composed picture never has one.
+            let depths: Vec<bool> = call
+                .plan
+                .video
+                .iter()
+                .filter(|clip| {
+                    clip.motion.is_some() && clip.framing != bardo_media::ffmpeg::Framing::Fit
+                })
+                .map(|clip| clip.depth.is_some())
+                .collect();
+            assert_eq!(
+                depths,
+                [false, true],
+                "only the one that failed goes without"
+            );
+        }
+        let job = app.jobs().into_iter().find(|ended| ended.id() == job);
+        assert_eq!(placement_job_left_out(&job.unwrap()), 1, "and it says so");
     }
 
     #[test]

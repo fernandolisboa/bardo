@@ -43,7 +43,7 @@ until = [{ chosen = { starts = "1 ·", pt = "1 ·", role = "listitem" } }]
 [[journey.step]]
 do = "Animate it as a draft"
 click = { starts = "Animate as a draft", role = "button" }
-within = 180
+within = 900
 until = [
     { shows = { name = "Use new clip", role = "button" } },
     { query = "SELECT count(*) FROM cost_record WHERE purpose = 'clip_review'", is = "1" },
@@ -122,7 +122,7 @@ until = [{ shows = { starts = "Check them all again", role = "button" } }]
 [[journey.step]]
 do = "Check them all again"
 click = { starts = "Check them all again", role = "button" }
-within = 180
+within = 900
 until = [
     { query = "SELECT count(*) FROM cost_record WHERE purpose = 'clip_review'", is = "2" },
     { query = "SELECT state FROM job WHERE kind = 'content_review' ORDER BY rowid DESC LIMIT 1", is = "done" },

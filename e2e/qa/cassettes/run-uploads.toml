@@ -1,0 +1,137 @@
+# What the networks answer a run ahead that posts (#510), and only to the settings its form held.
+
+[[cassette]]
+id = "run-upload-youtube"
+call = "YouTube upload of a run ahead, private, made for kids and labelled as synthetic: started, sent in one piece, processed"
+origin = "written"
+capture = false
+why_not_captured = "a network: the capture run signs in to nobody's account and posts nothing"
+
+[[cassette.step]]
+method = "POST"
+host = "www.googleapis.com"
+path = "/upload/youtube/v3/videos"
+query = { uploadType = "resumable" }
+body = { "/status/privacyStatus" = "private", "/status/selfDeclaredMadeForKids" = true, "/status/containsSyntheticMedia" = true }
+answer = "crates/publish/tests/fixtures/youtube-upload/session-started.http"
+
+[[cassette.step]]
+method = "PUT"
+host = "www.googleapis.com"
+path = "/upload/youtube/v3/videos"
+query = { upload_id = { present = true } }
+answer = "crates/publish/tests/fixtures/youtube-upload/upload-complete.http"
+
+[[cassette.step]]
+method = "GET"
+host = "www.googleapis.com"
+path = "/youtube/v3/videos"
+query = { part = "snippet,status" }
+answer = "crates/publish/tests/fixtures/youtube-upload/videos-processing.http"
+
+[[cassette.step]]
+method = "GET"
+host = "www.googleapis.com"
+path = "/youtube/v3/videos"
+query = { part = "snippet,status" }
+answer = "crates/publish/tests/fixtures/youtube-upload/videos-processed-private.http"
+
+[[cassette]]
+id = "run-upload-reel"
+call = "Instagram Reel of a run ahead, its cover at 2 s, out of the feed and labelled as AI, sent ahead of its time, and published when it comes"
+origin = "written"
+capture = false
+why_not_captured = "a network: the capture run signs in to nobody's account and posts nothing"
+
+[[cassette.step]]
+method = "POST"
+host = "graph.facebook.com"
+path = "/v25.0/{user}/media"
+body = { "/share_to_feed" = "false", "/thumb_offset" = "2000", "/is_ai_generated" = "true" }
+answer = "crates/publish/tests/fixtures/instagram-upload/container-created.http"
+
+[[cassette.step]]
+method = "POST"
+host = "rupload.facebook.com"
+path = "/ig-api-upload/v25.0/{container}"
+answer = "crates/publish/tests/fixtures/instagram-upload/rupload-ok.http"
+
+[[cassette.step]]
+method = "GET"
+host = "graph.facebook.com"
+path = "/v25.0/{container}"
+answer = "crates/publish/tests/fixtures/instagram-upload/status-processing.http"
+
+[[cassette.step]]
+method = "GET"
+host = "graph.facebook.com"
+path = "/v25.0/{container}"
+answer = "crates/publish/tests/fixtures/instagram-upload/status-finished.http"
+many = true
+
+[[cassette.step]]
+method = "GET"
+host = "graph.facebook.com"
+path = "/v25.0/{user}/content_publishing_limit"
+answer = "crates/publish/tests/fixtures/instagram-upload/limit-room.http"
+many = true
+
+[[cassette.step]]
+method = "POST"
+host = "graph.facebook.com"
+path = "/v25.0/{user}/media_publish"
+answer = "crates/publish/tests/fixtures/instagram-upload/publish-ok.http"
+
+[[cassette.step]]
+method = "GET"
+host = "graph.facebook.com"
+path = "/v25.0/{media}"
+answer = "crates/publish/tests/fixtures/instagram-upload/permalink.http"
+
+[[cassette]]
+id = "run-upload-refused"
+call = "YouTube upload started, and refused as the file goes"
+origin = "written"
+capture = false
+why_not_captured = "a network: the capture run signs in to nobody's account and posts nothing"
+
+[[cassette.step]]
+method = "POST"
+host = "www.googleapis.com"
+path = "/upload/youtube/v3/videos"
+query = { uploadType = "resumable" }
+answer = "crates/publish/tests/fixtures/youtube-upload/session-started.http"
+
+[[cassette.step]]
+method = "PUT"
+host = "www.googleapis.com"
+path = "/upload/youtube/v3/videos"
+query = { upload_id = { present = true } }
+answer = "crates/publish/tests/fixtures/youtube-upload/quota-exceeded.http"
+
+[[cassette]]
+id = "run-connect-other"
+call = "Another YouTube channel connected in place of the one before: the code exchanged, the channel read"
+origin = "written"
+capture = false
+why_not_captured = "a network: the capture run signs in to nobody's account and posts nothing"
+
+[[cassette.step]]
+method = "POST"
+host = "oauth2.googleapis.com"
+path = "/token"
+body = { "/grant_type" = "authorization_code" }
+answer = "crates/publish/tests/fixtures/google-oauth/token-exchange.http"
+
+[[cassette.step]]
+method = "GET"
+host = "www.googleapis.com"
+path = "/youtube/v3/channels"
+answer = "e2e/qa/cassettes/answers/run-uploads/channel-other.http"
+
+# Bardo reads the channel again once connected.
+[[cassette.step]]
+method = "GET"
+host = "www.googleapis.com"
+path = "/youtube/v3/channels"
+answer = "e2e/qa/cassettes/answers/run-uploads/channel-other.http"

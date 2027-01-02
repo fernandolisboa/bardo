@@ -1,0 +1,62 @@
+about = "The editor of a video whose stills move with depth, on a computer with no depth model, in every look"
+seed = "showcase"
+window = { width = 1260, height = 840 }
+prepare = [["stage", "depth"]]
+
+[[journey]]
+id = "no-model"
+about = "The job says that the models are missing, in both languages; with the model back it reads them"
+
+[[journey.step]]
+do = "Take the model away"
+harness = ["file", "aside", "{models}/depth_anything_v2_small_280x504.onnx", "{models}-aside"]
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “Three photographs with”"
+type = "Three photographs with"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "Three photographs with" },
+    { shows = { starts = "Ask Bardo: ", pt = "Pergunte ao Bardo: ", role = "text" } },
+    { shows = { name = "Three photographs with depth", within = { within = { role = "list" }, role = "listitem", nth = 1 }, role = "text" } },
+]
+
+[[journey.step]]
+do = "Open “Three photographs with depth”, the first of the list"
+click = { name = "Three photographs with depth", within = { within = { role = "list" }, role = "listitem", nth = 1 }, role = "text" }
+within = 30
+until = [
+    { hides = { name = "Search or go to…", role = "edit" } },
+    { shows = { starts = "Edit · ", pt = "Edição · ", role = "tabitem" } },
+]
+
+[[journey.step]]
+do = "Open the editor"
+click = { starts = "Edit · ", pt = "Edição · ", role = "tabitem" }
+within = 30
+until = [
+    { shows = { name = "Review & render", role = "button" } },
+    { hides = { starts = "Publish · ", pt = "Publicação · ", role = "tabitem" } },
+]
+
+[[journey.step]]
+do = "Open Jobs"
+click = { starts = "1 job failed", pt = "1 tarefa falhou", role = "button" }
+within = 60
+until = [{ shows = { name = "Retry", role = "button", nth = 1 } }]
+evidence = [{ check = "Q1019.01", look = true }]
+
+[[journey.step]]
+do = "Put the model back"
+harness = ["file", "back", "{models}-aside"]
+
+[[journey.step]]
+do = "Try it again"
+click = { name = "Retry", role = "button", nth = 1 }
+within = 90
+until = [{ query = "SELECT state FROM job WHERE kind='still_depth' ORDER BY rowid DESC LIMIT 1", is = "done" }]
+evidence = [{ check = "Q1019.01", look = true }]

@@ -278,7 +278,7 @@ impl<T: Transport> VideoUploader for InstagramUploader<T> {
         }
         if size > REEL_MAX_BYTES {
             return Err(UploadError::new(
-                UploadErrorKind::Invalid,
+                UploadErrorKind::Local,
                 "the file is over the Reel limit",
             ));
         }

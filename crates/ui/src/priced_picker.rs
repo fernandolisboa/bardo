@@ -4,7 +4,7 @@
 
 use std::rc::Rc;
 
-use bardo_app::bardo_domain::{Checker, TextModelRef};
+use bardo_app::bardo_domain::{Checker, Provider, TextModelRef};
 use bardo_app::{Bardo, CheckerOption, Text, TextOption};
 use gpui_kit::component::Disableable as _;
 use gpui_kit::component::menu::DropdownMenu as _;
@@ -146,9 +146,8 @@ pub fn text_price(bardo: &Bardo, option: &TextOption) -> Option<String> {
     })
 }
 
-/// Why a model whose provider has no key cannot be picked.
-fn needs_key(bardo: &Bardo, model: &TextModelRef) -> String {
-    let provider = model.provider().provider();
+/// Why what `provider` would do cannot be picked: it has no key.
+pub(crate) fn needs_key(bardo: &Bardo, provider: Provider) -> String {
     bardo.text_with(
         Text::PictureModelNeedsKey,
         &[("provider", &bardo.text(Text::ProviderName(provider)))],
@@ -224,7 +223,7 @@ pub fn checker_picker(
             .chain(options.into_iter().map(|option| PricedOption {
                 title: text_model_title(bardo, &option.model),
                 price: check_price(bardo, &option),
-                held: (!option.ready).then(|| needs_key(bardo, &option.model)),
+                held: (!option.ready).then(|| needs_key(bardo, option.model.provider().provider())),
                 model: Checker::Model(option.model),
             }))
             .collect(),
@@ -265,7 +264,7 @@ pub fn scene_writer_picker(
                         bardo.text_with(Text::SceneWritingPer, &[("price", &bardo.money(price))])
                     }),
                 },
-                held: (!option.ready).then(|| needs_key(bardo, &option.model)),
+                held: (!option.ready).then(|| needs_key(bardo, option.model.provider().provider())),
                 model: option.model,
             })
             .collect(),
@@ -301,7 +300,7 @@ pub fn text_model_picker(
             .map(|option| PricedOption {
                 title: text_model_title(bardo, &option.model),
                 price: text_price(bardo, &option),
-                held: (!option.ready).then(|| needs_key(bardo, &option.model)),
+                held: (!option.ready).then(|| needs_key(bardo, option.model.provider().provider())),
                 model: option.model,
             })
             .collect(),

@@ -183,7 +183,7 @@ impl Database {
                     job.retry_at().map(to_unix_millis_not_before),
                     job.run_at().map(to_unix_millis_not_before),
                     self.runner(),
-                    to_unix_millis(SystemTime::now()),
+                    to_unix_millis(bardo_domain::now()),
                     job.paid_call(),
                     job.run_ahead().map(|id| id.to_string()),
                 ],

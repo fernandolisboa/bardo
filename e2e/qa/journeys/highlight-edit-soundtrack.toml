@@ -1,0 +1,215 @@
+about = "A soundtrack imported, heard, laid under a highlight and taken out, with music placed by hand beside it"
+seed = "showcase"
+window = { width = 1600, height = 960 }
+prepare = [["save-keys"], ["stage", "talk"], ["proxies"], ["wait-jobs"]]
+every_look = false
+
+[[journey]]
+id = "soundtrack-own"
+about = "Music placed by hand in the editor; a soundtrack picked in Windows' own window, played, stopped by leaving, under the voice, and out again"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “The night the dish hea”"
+type = "The night the dish hea"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "The night the dish hea" },
+    { shows = { name = "The night the dish heard it again", within = { within = { role = "list" }, role = "listitem", nth = 1 }, role = "text" } },
+]
+
+[[journey.step]]
+do = "Open “The night the dish heard it again”, the first of the list"
+click = { name = "The night the dish heard it again", within = { within = { role = "list" }, role = "listitem", nth = 1 }, role = "text" }
+until = [
+    { hides = { name = "Search or go to…", role = "edit" } },
+    { shows = { starts = "Edit · ", pt = "Edição · ", role = "tabitem" } },
+]
+
+[[journey.step]]
+do = "Open the editor"
+click = { starts = "Edit · ", pt = "Edição · ", role = "tabitem" }
+until = [
+    { shows = { name = "Review & render", role = "button" } },
+    { hides = { starts = "Publish · ", pt = "Publicação · ", role = "tabitem" } },
+]
+
+[[journey.step]]
+do = "Let the preview get ready"
+harness = ["wait", "1"]
+
+[[journey.step]]
+do = "Wait for its light copies"
+within = 90
+until = [
+    { hides = { starts = "Light copies ", pt = "Cópias leves ", role = "button" } },
+    { query = "SELECT count(*) FROM job WHERE state IN ('queued','running')", is = "0" },
+]
+
+[[journey.step]]
+do = "Open Media"
+click = { name = "Media", role = "radiobutton" }
+until = [{ chosen = { name = "Media", role = "radiobutton" } }]
+
+[[journey.step]]
+do = "Import a file to the cut"
+only_the_picture = "the button is pressed"
+click = { name = "Import files…", role = "button" }
+
+[[journey.step]]
+do = "Choose Night bed.wav"
+choose_file = "{projects}/Films/Night bed.wav"
+within = 60
+until = [
+    { shows = { name = "+ Music", role = "button" } },
+    { query = "SELECT count(*) FROM job WHERE state IN ('queued','running')", is = "0" },
+]
+
+[[journey.step]]
+do = "Put the playhead in the middle"
+only_the_picture = "the playhead moves"
+click = { name = "A year of silence for one wrong", role = "listitem" }
+
+[[journey.step]]
+do = "Place it there by hand"
+click = { name = "+ Music", role = "button" }
+until = [
+    { query = "SELECT count(*) FROM timeline_item WHERE project_id=(SELECT id FROM video_project WHERE title='The night the dish heard it again') AND track='music'", is = "1" },
+]
+
+[[journey.step]]
+do = "Let the picture catch up"
+harness = ["wait", "1"]
+evidence = [{ check = "Q714.07" }]
+
+[[journey.step]]
+do = "Back to the video"
+click = { name = "Videos", role = "button" }
+until = [{ shows = { starts = "Render · ", pt = "Render · ", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open its Highlight stage"
+click = { starts = "Highlight · ", pt = "Corte · ", role = "tabitem" }
+until = [{ chosen = { starts = "Highlight · ", pt = "Corte · ", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Import a soundtrack"
+only_the_picture = "the button is pressed"
+click = { name = "Import a file…", role = "button" }
+
+[[journey.step]]
+do = "Choose the file again"
+choose_file = "{projects}/Films/Night bed.wav"
+within = 60
+until = [
+    { shows = { name = "Delete this soundtrack", role = "button" } },
+    { query = "SELECT count(*) FROM timeline_item WHERE project_id=(SELECT id FROM video_project WHERE title='The night the dish heard it again') AND track='music'", is = "2" },
+]
+evidence = [{ check = "Q714.07" }]
+
+[[journey.step]]
+do = "Play it"
+click = { name = "Play", role = "button", nth = 1 }
+until = [{ shows = { name = "Pause", role = "button" } }]
+
+[[journey.step]]
+do = "Let the picture catch up"
+harness = ["wait", "1"]
+evidence = [{ check = "Q714.07" }]
+
+[[journey.step]]
+do = "Leave the screen while it plays"
+click = { name = "Costs", role = "tabitem" }
+until = [{ chosen = { name = "Costs", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Stay there a while"
+harness = ["wait", "4"]
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “The night the dish hea”"
+type = "The night the dish hea"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "The night the dish hea" },
+    { shows = { name = "The night the dish heard it again", within = { within = { role = "list" }, role = "listitem", nth = 1 }, role = "text" } },
+]
+
+[[journey.step]]
+do = "Open “The night the dish heard it again”, the first of the list"
+click = { name = "The night the dish heard it again", within = { within = { role = "list" }, role = "listitem", nth = 1 }, role = "text" }
+until = [
+    { hides = { name = "Search or go to…", role = "edit" } },
+    { shows = { starts = "Edit · ", pt = "Edição · ", role = "tabitem" } },
+]
+
+[[journey.step]]
+do = "See that it stopped"
+only_the_picture = "the pointer lights what it is over"
+hover = { name = "Soundtrack", role = "combobox" }
+evidence = [{ check = "Q714.07", expect = [{ hides = { name = "Pause", role = "button" } }] }]
+
+[[journey.step]]
+do = "Open the editor"
+click = { starts = "Edit · ", pt = "Edição · ", role = "tabitem" }
+until = [
+    { shows = { name = "Review & render", role = "button" } },
+    { hides = { starts = "Publish · ", pt = "Publicação · ", role = "tabitem" } },
+]
+
+[[journey.step]]
+do = "Let the picture catch up"
+harness = ["wait", "1"]
+evidence = [
+    { check = "Q714.07", expect = [{ query = "SELECT count(*) FROM timeline_item WHERE project_id=(SELECT id FROM video_project WHERE title='The night the dish heard it again') AND track='music'", is = "2" }] },
+]
+
+[[journey.step]]
+do = "Back to the video"
+click = { name = "Videos", role = "button" }
+until = [{ shows = { starts = "Render · ", pt = "Render · ", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Bring the whole card into sight"
+only_the_picture = "the pointer lights what it is over"
+hover = { name = "Same credit as the source", role = "checkbox" }
+
+[[journey.step]]
+do = "Open the soundtracks"
+click = { name = "Soundtrack", role = "combobox" }
+until = [{ shows = { name = "None", role = "text" } }]
+
+[[journey.step]]
+do = "Choose None"
+click = { name = "None", role = "text" }
+until = [
+    { query = "SELECT count(*) FROM timeline_item WHERE project_id=(SELECT id FROM video_project WHERE title='The night the dish heard it again') AND track='music'", is = "1" },
+    { hides = { name = "Delete this soundtrack", role = "button" } },
+]
+
+[[journey.step]]
+do = "Let the picture catch up"
+harness = ["wait", "1"]
+evidence = [{ check = "Q714.07" }]
+
+[[journey.step]]
+do = "Open the editor"
+click = { starts = "Edit · ", pt = "Edição · ", role = "tabitem" }
+until = [
+    { shows = { name = "Review & render", role = "button" } },
+    { hides = { starts = "Publish · ", pt = "Publicação · ", role = "tabitem" } },
+]
+
+[[journey.step]]
+do = "Let the picture catch up"
+harness = ["wait", "1"]
+evidence = [
+    { check = "Q714.07", expect = [{ query = "SELECT count(*) FROM timeline_item WHERE project_id=(SELECT id FROM video_project WHERE title='The night the dish heard it again') AND track='music'", is = "1" }] },
+]

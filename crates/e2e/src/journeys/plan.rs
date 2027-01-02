@@ -1,10 +1,11 @@
 //! Which looks each file of journeys runs in, and which job runs it.
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 
 use anyhow::{Context as _, ensure};
 use bardo_domain::{InterfaceSize, ThemeFamily, ThemeMode, UiLanguage, UiStyle, UiTheme};
 use serde::Serialize;
+use sha2::{Digest as _, Sha256};
 
 use super::format::{Evidence, File, Journey, OneLook, Seed, Step, Window};
 use super::names::Names;
@@ -15,8 +16,12 @@ use crate::plants::Plants;
 /// not hold a round long after the others, and long enough that its own start
 /// (the install and the downloads, about a minute) is a small part of it.
 const SHARD_SECONDS: u32 = 12 * 60;
-/// The most one run may say it takes, so that its job ends within the hour.
-pub const RUN_MINUTES: u32 = 40;
+/// What a job's share may grow to, when the journeys are too many for
+/// [`SHARDS_AT_MOST`] jobs of the usual one: it still ends within its hour.
+const SHARD_SECONDS_AT_MOST: u32 = 40 * 60;
+/// The most one run may say it takes. Over the share above it has a job to
+/// itself: the render of a long video.
+pub const RUN_MINUTES: u32 = 60;
 /// GitHub's limit on a matrix.
 const SHARDS_AT_MOST: usize = 256;
 
@@ -45,6 +50,8 @@ pub struct Run {
     pub seed: Seed,
     pub prepare: Vec<Vec<String>>,
     pub cassettes: Vec<String>,
+    /// Those of `cassettes` nobody has to ask for.
+    pub upkeep: Vec<String>,
     pub leave_offers: bool,
     pub environment: BTreeMap<String, String>,
     /// The button that puts the tour's offer away, in the run's language.
@@ -129,6 +136,9 @@ fn look(pass: usize, n: usize, about: About) -> Look {
     if about == About::Narrow {
         facets.push("narrow");
     }
+    if let About::Interface(size) = about {
+        facets.push(size.code());
+    }
     Look {
         name,
         theme: theme.code(),
@@ -137,6 +147,13 @@ fn look(pass: usize, n: usize, about: About) -> Look {
         interface: interface.code(),
         facets,
     }
+}
+
+/// Where a file begins among the looks, by its name alone: the files beside
+/// it, which are others in each pull request and when branches are joined,
+/// do not change what it is played in.
+fn turn(name: &str) -> usize {
+    usize::from(Sha256::digest(name)[0]) % (4 * UiStyle::ALL.len())
 }
 
 impl Look {
@@ -149,7 +166,8 @@ impl Look {
 
 pub fn plan(files: &[File], pass: usize, names: &Names) -> anyhow::Result<Plan> {
     let mut runs = Vec::new();
-    for (at, file) in files.iter().enumerate() {
+    for file in files {
+        let at = turn(&file.name);
         let first = runs.len();
         if let Some(plants) = &file.plants {
             let (n, about) = match file.look {
@@ -318,6 +336,15 @@ fn run(file: &File, mut look: Look, names: &Names, kept: Kept) -> anyhow::Result
     }
     let steps: usize = journeys.iter().map(|journey| journey.step.len()).sum();
     let mut cassettes = file.cassettes.clone();
+    // Of two recordings of one answer, `x` and `x-pt`, the run's language's.
+    let id = |one: &str| one.split(':').next().unwrap_or(one).to_owned();
+    let ids: BTreeSet<String> = cassettes.iter().map(|one| id(one)).collect();
+    let in_portuguese = look.language == UiLanguage::PtBr.tag();
+    cassettes.retain(|one| match id(one).strip_suffix("-pt") {
+        Some(english) => in_portuguese || !ids.contains(english),
+        None => !in_portuguese || !ids.contains(&format!("{}-pt", id(one))),
+    });
+    cassettes.extend(file.upkeep.clone());
     // An installed Bardo asks for a newer one when it opens.
     if !cassettes.iter().any(|id| id.starts_with("bardo-release")) {
         cassettes.push("bardo-release-none".to_owned());
@@ -335,6 +362,7 @@ fn run(file: &File, mut look: Look, names: &Names, kept: Kept) -> anyhow::Result
         seed: file.seed,
         prepare: file.prepare.clone(),
         cassettes,
+        upkeep: file.upkeep.clone(),
         leave_offers: file.leave_offers,
         environment: file.environment.clone(),
         not_now,
@@ -358,6 +386,9 @@ fn run(file: &File, mut look: Look, names: &Names, kept: Kept) -> anyhow::Result
 /// Windows had it: 1.4 s a step, 5 s a journey and 25 s to set it up. A file
 /// that asks for more `minutes` names the most; most took a tenth of that.
 fn seconds(run: &Run) -> u32 {
+    if run.minutes * 60 > SHARD_SECONDS_AT_MOST {
+        return SHARD_SECONDS_AT_MOST;
+    }
     if let Some(took) = run.took {
         return took;
     }
@@ -366,29 +397,45 @@ fn seconds(run: &Run) -> u32 {
     (likely as u32).max(run.minutes * 60 / 8)
 }
 
+/// How many of `runs`, in order, each job takes at `share` seconds a job.
+fn packed(runs: &[Run], share: u32) -> Vec<usize> {
+    let (mut jobs, mut full) = (Vec::new(), u32::MAX);
+    for run in runs {
+        full = full.saturating_add(seconds(run));
+        if full > share {
+            full = seconds(run);
+            jobs.push(0);
+        }
+        if let Some(size) = jobs.last_mut() {
+            *size += 1;
+        }
+    }
+    jobs
+}
+
 impl Plan {
     /// Shares `runs` among jobs, in order, so a file's looks stay together.
+    /// Each job takes more when they would be too many for one workflow.
     pub fn share(&mut self, runs: Vec<Run>) -> anyhow::Result<()> {
-        self.shards.clear();
-        let mut full = u32::MAX;
-        for run in runs {
-            full = full.saturating_add(seconds(&run));
-            if full > SHARD_SECONDS {
-                full = seconds(&run);
-                self.shards.push(Shard {
-                    name: format!("{:02}", self.shards.len() + 1),
-                    runs: Vec::new(),
-                });
-            }
-            if let Some(shard) = self.shards.last_mut() {
-                shard.runs.push(run);
-            }
+        let mut share = SHARD_SECONDS;
+        let mut jobs = packed(&runs, share);
+        while jobs.len() > SHARDS_AT_MOST && share < SHARD_SECONDS_AT_MOST {
+            share += 60;
+            jobs = packed(&runs, share);
         }
-        let jobs = self.shards.len();
         ensure!(
-            jobs <= SHARDS_AT_MOST,
-            "{jobs} jobs, and a workflow takes {SHARDS_AT_MOST}"
+            jobs.len() <= SHARDS_AT_MOST,
+            "{} jobs, and a workflow takes {SHARDS_AT_MOST}",
+            jobs.len()
         );
+        let mut runs = runs.into_iter();
+        self.shards = (1..)
+            .zip(jobs)
+            .map(|(n, size)| Shard {
+                name: format!("{n:02}"),
+                runs: runs.by_ref().take(size).collect(),
+            })
+            .collect();
         Ok(())
     }
 

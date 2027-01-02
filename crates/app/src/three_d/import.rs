@@ -4,7 +4,7 @@
 use std::io::Read as _;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
-use std::time::{SystemTime, UNIX_EPOCH};
+use std::time::UNIX_EPOCH;
 
 use bardo_domain::{
     DeclarationDraft, DeclarationError, ImportedModel, MODEL_LIMITS, ModelDeclaration,
@@ -64,7 +64,7 @@ impl ModelImport {
         path: &Path,
         draft: &DeclarationDraft,
     ) -> Result<ImportedModel, ModelImportError> {
-        let now = SystemTime::now()
+        let now = bardo_domain::now()
             .duration_since(UNIX_EPOCH)
             .unwrap_or_default();
         // First: nothing is read for a declaration that cannot be kept.

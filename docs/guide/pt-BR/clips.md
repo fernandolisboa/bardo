@@ -39,7 +39,7 @@ Uma edição ou um clipe novo pedido no [chat da cena](#chat), a versão final d
 
 O **prompt de movimento** diz como a imagem se move: um movimento de câmera e no máximo uma ação simples do assunto. O modelo de texto escreve um para cada cena quando [planeja as cenas](scenes.md#plan); cenas planejadas antes disso usam o prompt de imagem, marcadas como **Igual ao prompt de imagem**. **Editar movimento** o muda para o próximo clipe da cena, e salvá-lo vazio volta ao do modelo de texto. Uma edição que você deixa sem salvar [fica com a cena](projects.md#unsaved); o clipe é feito a partir do prompt salvo, então os botões que animam a cena esperam até você salvar ou cancelar a edição.
 
-Embaixo dele, **Câmera** diz como a cena é filmada, em quatro linhas: **Posição** (onde a câmera fica), **Lente**, **Movimento** e **O que o espectador entende** (o que o plano conta). O modelo de texto as preenche quando planeja as cenas; cenas planejadas antes mostram **Não definido**. **Editar** em uma linha a muda, em poucas palavras em inglês, e salvá-la vazia deixa por conta da imagem. O prompt do clipe as leva depois do movimento, então uma mudança vale a partir do próximo clipe da cena.
+Embaixo dele, **Câmera** diz como a cena é filmada, em quatro linhas: **Posição** (onde a câmera fica), **Lente**, **Movimento da câmera** e **O que o espectador entende** (o que o plano conta). O modelo de texto as preenche quando planeja as cenas; cenas planejadas antes mostram **Não definido**. **Editar** em uma linha a muda, em poucas palavras em inglês, e salvá-la vazia deixa por conta da imagem. O prompt do clipe as leva depois do movimento, então uma mudança vale a partir do próximo clipe da cena.
 
 <a id="references"></a>
 ## O que o clipe vê

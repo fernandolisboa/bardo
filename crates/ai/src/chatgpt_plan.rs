@@ -257,7 +257,7 @@ impl<T: Transport> ChatGptPlan<T> {
         if !audience {
             return Err(refused("issued to another client"));
         }
-        let now = SystemTime::now()
+        let now = bardo_domain::now()
             .duration_since(SystemTime::UNIX_EPOCH)
             .unwrap_or_default();
         let expires = claims["exp"].as_u64().ok_or_else(|| refused("no expiry"))?;

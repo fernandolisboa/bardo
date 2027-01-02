@@ -20,7 +20,7 @@
 mod watching;
 
 use std::sync::Arc;
-use std::time::{Duration, SystemTime};
+use std::time::Duration;
 
 use bardo_domain::{
     ApiKey, Channel, ChannelId, CostPurpose, CreditField, CreditFound, DecisionEngineId, Decisions,
@@ -360,6 +360,9 @@ pub struct HighlightDetail {
     pub strongest: String,
     /// The ends move by words and sentences, not by seconds.
     pub by_words: bool,
+    /// All of it was heard, or there is no sound to hear: with no words,
+    /// nobody speaks in it.
+    pub heard: bool,
     moves: Vec<EndMove>,
 }
 
@@ -1235,7 +1238,7 @@ impl FindingHandler {
                     .collect()
             })
             .collect();
-        let now = crate::publications::whole_millis(SystemTime::now());
+        let now = crate::publications::whole_millis(bardo_domain::now());
         let found_in = payload.found_in();
         let found: Vec<Highlight> = choose_proposals(
             answers,
@@ -1341,7 +1344,7 @@ impl FindingHandler {
                 channel,
                 None,
             );
-            let ranked_at = crate::publications::whole_millis(SystemTime::now());
+            let ranked_at = crate::publications::whole_millis(bardo_domain::now());
             let mut rankings = Vec::new();
             for (index, highlight) in batch.iter().enumerate() {
                 let of = |aspect: Aspect| reason(&decisions, &aspect.id(index));
@@ -1386,6 +1389,16 @@ pub fn keeps_answers(job: &Job) -> bool {
         Found::Asking { answers, .. } => !answers.is_empty(),
         Found::Asked { .. } | Found::Saved => true,
     }
+}
+
+/// Why a search failed, for its own screen. Google refuses a link to a
+/// video it cannot open with an error that names no kind, so the user is
+/// told what that usually is; its own words are in the details.
+pub fn finding_failure(failure: &JobFailure) -> Text {
+    if failure.detail.starts_with(watching::LINK_REFUSED) {
+        return Text::HighlightLinkUnread;
+    }
+    crate::readings::reading_failure(failure.kind)
 }
 
 fn text_failure(failure: &ProviderFailure) -> JobFailure {
@@ -1878,13 +1891,16 @@ impl Bardo {
                 .map(|said| said_in(&text, said))
                 .unwrap_or_default(),
             by_words: moves_by_words(&text, highlight.stretch),
+            heard: (self.read_so_far(&(&source).into())?)
+                .missing_words(highlight.stretch)
+                .is_empty(),
             moves,
             highlight,
         })
     }
 
     fn save_changed(&self, mut highlight: Highlight) -> Result<Highlight, HighlightError> {
-        highlight.updated_at = crate::publications::whole_millis(SystemTime::now());
+        highlight.updated_at = crate::publications::whole_millis(bardo_domain::now());
         self.highlights.save_highlight(&highlight)?;
         Ok(highlight)
     }
@@ -1992,7 +2008,7 @@ impl Bardo {
         } else {
             first_words(&words)
         };
-        let now = crate::publications::whole_millis(SystemTime::now());
+        let now = crate::publications::whole_millis(bardo_domain::now());
         let highlight = Highlight::marked(source.id, stretch, &title, now);
         self.highlights.save_highlight(&highlight)?;
         Ok(highlight.id)

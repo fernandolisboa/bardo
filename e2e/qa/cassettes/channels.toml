@@ -1,0 +1,255 @@
+# What the models say in the journeys of Channels.
+# Written by `answers/channel_texts.py`: change it there.
+
+[[cassette]]
+id = "dossier-research"
+call = "Claude research of a dossier"
+origin = "written"
+capture = false
+why_not_captured = "the words of a journey: the call itself is captured as claude-research"
+
+[[cassette.step]]
+method = "POST"
+host = "api.anthropic.com"
+path = "/v1/messages"
+body = { "/model" = "claude-opus-{version}", "/tools" = { contains = "web_search" } }
+answer = "e2e/qa/cassettes/answers/channels/dossier-research.http"
+
+[[cassette]]
+id = "dossier-research-slow"
+call = "Claude research of a dossier, slowly"
+origin = "written"
+capture = false
+why_not_captured = "the words of a journey: the call itself is captured as claude-research"
+
+[[cassette.step]]
+method = "POST"
+host = "api.anthropic.com"
+path = "/v1/messages"
+body = { "/model" = "claude-opus-{version}", "/tools" = { contains = "web_search" } }
+wait_ms = 40000
+answer = "e2e/qa/cassettes/answers/channels/dossier-research.http"
+
+[[cassette]]
+id = "dossier-plan"
+call = "Claude plan of a dossier"
+origin = "written"
+capture = false
+why_not_captured = "the words of a journey: the call itself is captured once for each provider"
+
+[[cassette.step]]
+method = "POST"
+host = "api.anthropic.com"
+path = "/v1/messages"
+body = { "/model" = "claude-opus-{version}", "/system" = { contains = "You plan the next steps of a research" }, "/output_config/format/schema/properties/media_terms" = { present = true } }
+answer = "e2e/qa/cassettes/answers/channels/dossier-plan.http"
+
+[[cassette]]
+id = "dossier-entries"
+call = "Claude entries of a dossier"
+origin = "written"
+capture = false
+why_not_captured = "the words of a journey: the call itself is captured once for each provider"
+
+[[cassette.step]]
+method = "POST"
+host = "api.anthropic.com"
+path = "/v1/messages"
+body = { "/model" = "claude-opus-{version}", "/system" = { contains = "You write the entries of a video's dossier" }, "/output_config/format/schema/properties/entries" = { present = true } }
+answer = "e2e/qa/cassettes/answers/channels/dossier-entries.http"
+
+[[cassette]]
+id = "dossier-entries-check"
+call = "Claude check of a dossier's entries"
+origin = "written"
+capture = false
+why_not_captured = "the words of a journey: the call itself is captured once for each provider"
+
+[[cassette.step]]
+method = "POST"
+host = "api.anthropic.com"
+path = "/v1/messages"
+body = { "/model" = "claude-opus-{version}", "/system" = { contains = "You check the entries of a video's dossier" }, "/output_config/format/schema/properties/held" = { present = true } }
+answer = "e2e/qa/cassettes/answers/channels/dossier-entries-check.http"
+
+[[cassette]]
+id = "channel-plan-custom"
+call = "Claude scene plan with a custom scene"
+origin = "written"
+capture = false
+why_not_captured = "the words of a journey: the call itself is captured once for each provider"
+
+[[cassette.step]]
+method = "POST"
+host = "api.anthropic.com"
+path = "/v1/messages"
+body = { "/model" = "claude-opus-{version}", "/system" = { contains = "You plan the visuals of a faceless YouTube video" }, "/output_config/format/schema/properties/scenes/items/properties/custom" = { present = true } }
+answer = "e2e/qa/cassettes/answers/channels/channel-plan-custom.http"
+
+[[cassette]]
+id = "kling-clip-long"
+call = "Kling clip from its first frame, long in the making"
+origin = "written"
+capture = false
+why_not_captured = "the call itself is captured as kling-clip"
+
+[[cassette.step]]
+method = "POST"
+host = "api-singapore.klingai.com"
+path = "/image-to-video/kling-{version}"
+answer = "crates/ai/tests/fixtures/kling/submit-submitted.http"
+
+[[cassette.step]]
+method = "GET"
+host = "api-singapore.klingai.com"
+path = "/tasks"
+query = { task_ids = { present = true } }
+answer = "crates/ai/tests/fixtures/kling/status-submitted.http"
+
+[[cassette.step]]
+method = "GET"
+host = "api-singapore.klingai.com"
+path = "/tasks"
+query = { task_ids = { present = true } }
+answer = "crates/ai/tests/fixtures/kling/status-processing.http"
+
+[[cassette.step]]
+method = "GET"
+host = "api-singapore.klingai.com"
+path = "/tasks"
+query = { task_ids = { present = true } }
+answer = "crates/ai/tests/fixtures/kling/status-processing.http"
+
+[[cassette.step]]
+method = "GET"
+host = "api-singapore.klingai.com"
+path = "/tasks"
+query = { task_ids = { present = true } }
+answer = "crates/ai/tests/fixtures/kling/status-processing.http"
+
+[[cassette.step]]
+method = "GET"
+host = "api-singapore.klingai.com"
+path = "/tasks"
+query = { task_ids = { present = true } }
+answer = "crates/ai/tests/fixtures/kling/status-processing.http"
+
+[[cassette.step]]
+method = "GET"
+host = "api-singapore.klingai.com"
+path = "/tasks"
+query = { task_ids = { present = true } }
+answer = "crates/ai/tests/fixtures/kling/status-processing.http"
+
+[[cassette.step]]
+method = "GET"
+host = "api-singapore.klingai.com"
+path = "/tasks"
+query = { task_ids = { present = true } }
+answer = "crates/ai/tests/fixtures/kling/status-succeeded.http"
+
+[[cassette.step]]
+method = "GET"
+host = "cdn.kling.example"
+path = "/output/893605946402811985.mp4"
+answer = "crates/ai/tests/fixtures/kling/download-clip.http"
+media = { file = "e2e/qa/cassettes/media/clip-8s-wide.mp4" }
+
+[[cassette]]
+id = "satellite-aligned"
+call = "ElevenLabs forced alignment of three sentences"
+origin = "written"
+capture = false
+why_not_captured = "the words of a journey: each of these calls is captured in elevenlabs.toml"
+
+[[cassette.step]]
+method = "POST"
+host = "api.elevenlabs.io"
+path = "/v1/forced-alignment"
+body = { "/text" = { contains = "A satellite as small" } }
+answer = "e2e/qa/cassettes/answers/channels/satellite-aligned.http"
+
+[[cassette]]
+id = "satellite-heard"
+call = "ElevenLabs transcription of three sentences, word for word"
+origin = "written"
+capture = false
+why_not_captured = "the words of a journey: each of these calls is captured in elevenlabs.toml"
+
+[[cassette.step]]
+method = "POST"
+host = "api.elevenlabs.io"
+path = "/v1/speech-to-text"
+body = { "/model_id" = "scribe_{version}" }
+answer = "e2e/qa/cassettes/answers/channels/satellite-heard.http"
+
+[[cassette]]
+id = "satellite-heard-other"
+call = "ElevenLabs transcription of three sentences, one word another"
+origin = "written"
+capture = false
+why_not_captured = "the words of a journey: each of these calls is captured in elevenlabs.toml"
+
+[[cassette.step]]
+method = "POST"
+host = "api.elevenlabs.io"
+path = "/v1/speech-to-text"
+body = { "/model_id" = "scribe_{version}" }
+answer = "e2e/qa/cassettes/answers/channels/satellite-heard-other.http"
+
+[[cassette]]
+id = "satellite-voice"
+call = "ElevenLabs voice change of three sentences"
+origin = "written"
+capture = false
+why_not_captured = "the words of a journey: each of these calls is captured in elevenlabs.toml"
+
+[[cassette.step]]
+method = "POST"
+host = "api.elevenlabs.io"
+path = "/v1/voice-changer/{voice}"
+answer = "crates/ai/tests/fixtures/elevenlabs/voice-changer-audio.http"
+media = { file = "e2e/qa/cassettes/media/voice-satellite.mp3" }
+
+[[cassette]]
+id = "voice-satellite-dear"
+call = "ElevenLabs narration billed for more than its letters"
+origin = "written"
+capture = false
+why_not_captured = "the words of a journey: the call itself is captured as elevenlabs-speech"
+
+[[cassette.step]]
+method = "POST"
+host = "api.elevenlabs.io"
+path = "/v1/text-to-speech/{voice}/with-timestamps"
+body = { "/text" = { contains = "A satellite as small as a car left for" } }
+answer = "e2e/qa/cassettes/answers/channels/voice-satellite-dear.http"
+media = { file = "e2e/qa/cassettes/media/voice-satellite.mp3", at = "/audio_base64" }
+
+[[cassette]]
+id = "station-papers"
+call = "Firecrawl lookup, papers index, with nothing found"
+origin = "written"
+capture = false
+why_not_captured = "the capture run holds no Firecrawl key, and the call itself is captured in firecrawl.toml"
+
+[[cassette.step]]
+method = "GET"
+host = "api.firecrawl.dev"
+path = "/v2/search/research/papers"
+many = true
+answer = "e2e/qa/cassettes/answers/channels/station-papers.http"
+
+[[cassette]]
+id = "station-government"
+call = "Firecrawl lookup, US government publications index, with nothing found"
+origin = "written"
+capture = false
+why_not_captured = "the capture run holds no Firecrawl key, and the call itself is captured in firecrawl.toml"
+
+[[cassette.step]]
+method = "GET"
+host = "api.firecrawl.dev"
+path = "/v2/search/gov"
+many = true
+answer = "e2e/qa/cassettes/answers/channels/station-government.http"

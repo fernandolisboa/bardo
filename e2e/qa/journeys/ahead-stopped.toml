@@ -1,0 +1,199 @@
+about = "A run ahead stopped, cancelled and refused while it writes the script"
+seed = "showcase"
+window = { width = 1260, height = 1000 }
+prepare = [["save-keys", "app"], ["set", "DELETE FROM project_key"], ["set", "UPDATE video_project SET spend_cap_kind = 'off'"], ["set", "DELETE FROM budget"], ["set", "DELETE FROM project_budget"]]
+cassettes = ["claude-script-slow:2", "claude-text-refused:1", "run-script"]
+every_look = false
+minutes = 6
+
+[[journey]]
+id = "ahead-stopped"
+about = "Stops a run ahead while its script is written: the script lands unseen"
+
+[[journey.step]]
+do = "Open Ideas"
+click = { name = "Ideas", nth = 1, role = "tabitem" }
+until = [{ chosen = { name = "Ideas", nth = 1, role = "tabitem" } }]
+
+[[journey.step]]
+do = "Approve an idea and open the form"
+click = { name = "Approve and run ahead…", nth = 1, role = "button" }
+until = [{ shows = { name = "Start", role = "button" } }]
+evidence = [{ check = "Q506.06" }]
+
+[[journey.step]]
+do = "Go as far as Script"
+click = { name = "Script", nth = 2, role = "button" }
+until = [{ chosen = { name = "Script", nth = 2, role = "button" } }]
+
+[[journey.step]]
+do = "Roll the form to its end"
+wheel = { over = { name = "Halt when the script has flagged statements", role = "checkbox" }, notches = -30 }
+only_the_picture = "the form is scrolled"
+
+[[journey.step]]
+do = "Accept the risks"
+click = { name = "I accept these risks", role = "checkbox" }
+until = [{ chosen = { name = "I accept these risks", role = "checkbox" } }]
+
+[[journey.step]]
+do = "Start it"
+click = { name = "Start", role = "button" }
+until = [{ hides = { name = "Start", role = "button" } }, { query = "SELECT state FROM run_ahead ORDER BY started_at DESC LIMIT 1", is = "going" }]
+within = 30
+
+[[journey.step]]
+do = "Open what it says"
+click = { name = "Details", nth = 1, role = "button" }
+until = [{ shows = { name = "Collapse", role = "button" } }]
+evidence = [{ check = "Q506.06" }]
+
+[[journey.step]]
+do = "Stop it"
+click = { name = "Stop", role = "button" }
+until = [{ hides = { name = "Stop", role = "button" } }, { shows = { name = "Continue", role = "button" } }]
+evidence = [
+    { check = "Q506.06", expect = [{ query = "SELECT state FROM job WHERE kind = 'script_generation' ORDER BY rowid DESC LIMIT 1", is = "running" }] },
+]
+
+[[journey.step]]
+do = "The script lands"
+press = "shift"
+until = [{ query = "SELECT state FROM job WHERE kind = 'script_generation' ORDER BY rowid DESC LIMIT 1", is = "done" }]
+within = 40
+evidence = [{ check = "Q506.06" }]
+
+[[journey.step]]
+do = "Look at it"
+hover = { name = "Continue", role = "button" }
+only_the_picture = "the pointer is on it"
+evidence = [{ check = "Q506.06" }]
+
+[[journey]]
+id = "ahead-cancelled"
+about = "Cancels the script's job in Jobs, and the run ahead halts"
+
+[[journey.step]]
+do = "Open Ideas"
+click = { name = "Ideas", nth = 1, role = "tabitem" }
+until = [{ chosen = { name = "Ideas", nth = 1, role = "tabitem" } }]
+
+[[journey.step]]
+do = "Approve an idea and open the form"
+click = { name = "Approve and run ahead…", nth = 1, role = "button" }
+until = [{ shows = { name = "Start", role = "button" } }]
+
+[[journey.step]]
+do = "Roll the form to its end"
+wheel = { over = { name = "Halt when the script has flagged statements", role = "checkbox" }, notches = -30 }
+only_the_picture = "the form is scrolled"
+
+[[journey.step]]
+do = "Accept the risks"
+click = { name = "I accept these risks", role = "checkbox" }
+until = [{ chosen = { name = "I accept these risks", role = "checkbox" } }]
+
+[[journey.step]]
+do = "Start it"
+click = { name = "Start", role = "button" }
+until = [{ hides = { name = "Start", role = "button" } }, { query = "SELECT state FROM run_ahead ORDER BY started_at DESC LIMIT 1", is = "going" }]
+within = 30
+
+[[journey.step]]
+do = "Open Jobs"
+click = { name = "Jobs", role = "tabitem" }
+until = [{ chosen = { name = "Jobs", role = "tabitem" } }, { shows = { name = "Cancel", role = "button" } }]
+evidence = [{ check = "Q506.06" }]
+
+[[journey.step]]
+do = "Cancel its job"
+click = { name = "Cancel", role = "button" }
+until = [{ query = "SELECT state FROM job WHERE kind = 'script_generation' ORDER BY rowid DESC LIMIT 1", is = "cancelled" }, { query = "SELECT state FROM run_ahead ORDER BY started_at DESC LIMIT 1", is = "halted" }]
+within = 30
+evidence = [{ check = "Q506.06" }]
+
+[[journey.step]]
+do = "Close Jobs"
+click = { name = "Jobs", role = "tabitem" }
+until = [{ hides = { name = "Project", role = "combobox" } }]
+
+[[journey.step]]
+do = "Read why it halted"
+click = { name = "Details", nth = 1, role = "button" }
+until = [{ shows = { name = "Continue", role = "button" } }]
+evidence = [{ check = "Q506.06" }]
+
+[[journey]]
+id = "ahead-refused"
+about = "The provider refuses the script; Retry in Jobs, then Continue, reach the last stage and the script is paid for once"
+
+[[journey.step]]
+do = "Open Ideas"
+click = { name = "Ideas", nth = 1, role = "tabitem" }
+until = [{ chosen = { name = "Ideas", nth = 1, role = "tabitem" } }]
+
+[[journey.step]]
+do = "Approve an idea and open the form"
+click = { name = "Approve and run ahead…", nth = 1, role = "button" }
+until = [{ shows = { name = "Start", role = "button" } }]
+
+[[journey.step]]
+do = "Roll the form to its end"
+wheel = { over = { name = "Halt when the script has flagged statements", role = "checkbox" }, notches = -30 }
+only_the_picture = "the form is scrolled"
+
+[[journey.step]]
+do = "Accept the risks"
+click = { name = "I accept these risks", role = "checkbox" }
+until = [{ chosen = { name = "I accept these risks", role = "checkbox" } }]
+
+[[journey.step]]
+do = "Start it"
+click = { name = "Start", role = "button" }
+until = [{ hides = { name = "Start", role = "button" } }, { query = "SELECT state FROM run_ahead ORDER BY started_at DESC LIMIT 1", is = "halted" }]
+within = 30
+
+[[journey.step]]
+do = "Read why"
+click = { name = "Details", nth = 1, role = "button" }
+until = [{ shows = { name = "Continue", role = "button" } }]
+evidence = [{ check = "Q506.06" }]
+
+[[journey.step]]
+do = "Open Jobs"
+click = { name = "Jobs", role = "tabitem" }
+until = [{ chosen = { name = "Jobs", role = "tabitem" } }, { shows = { name = "Retry", role = "button" } }]
+evidence = [{ check = "Q506.06" }]
+
+[[journey.step]]
+do = "Try the script again"
+click = { name = "Retry", nth = 1, role = "button" }
+until = [{ query = "SELECT state FROM job WHERE kind = 'script_generation' ORDER BY rowid DESC LIMIT 1", is = "done" }]
+within = 40
+evidence = [{ check = "Q506.06" }]
+
+[[journey.step]]
+do = "Close Jobs"
+click = { name = "Jobs", role = "tabitem" }
+until = [{ hides = { name = "Project", role = "combobox" } }]
+
+[[journey.step]]
+do = "Go on"
+click = { name = "Continue", role = "button" }
+until = [{ query = "SELECT state FROM run_ahead ORDER BY started_at DESC LIMIT 1", is = "reached" }, { hides = { name = "Continue", role = "button" } }]
+within = 30
+evidence = [{ check = "Q506.06" }]
+
+[[journey.step]]
+do = "Open Costs"
+click = { name = "Costs", role = "tabitem" }
+until = [{ chosen = { name = "Costs", role = "tabitem" } }]
+evidence = [{ check = "Q506.06" }]
+
+[[journey.step]]
+do = "Count what was asked"
+harness = ["machine", "asked", "{exports}/asked.txt", "{log}"]
+until = [{ file = "{exports}/asked.txt" }]
+evidence = [
+    { check = "Q506.06", expect = [{ file = "{exports}/asked.txt", holds = "Sent: 4" }], files = ["{exports}/asked.txt"] },
+]

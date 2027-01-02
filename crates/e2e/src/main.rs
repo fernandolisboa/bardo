@@ -22,10 +22,11 @@ use bardo_domain::{
     AgentTask, AgentTaskError, ChannelDraft, ContentLanguage, Country, JobId, Network,
     NetworkAccountDraft, Provider,
 };
-use bardo_e2e::{JOB_PATIENCE, capture_seed, seed, wait_for};
+use bardo_e2e::{JOB_PATIENCE, capture_seed, files, measure, seed, wait_for};
 use bardo_storage::{DataPaths, Database};
 use serde_json::{Value, json};
 
+mod accounts;
 mod beside;
 #[cfg(feature = "qa-capture")]
 mod capture;
@@ -42,6 +43,7 @@ mod motion_guide;
 mod plants;
 mod review;
 mod seed_texts;
+mod sent;
 mod sheets;
 mod shots;
 mod stage;
@@ -51,12 +53,13 @@ mod stage;
 mod standin;
 mod states;
 
-const USAGE: &str = "usage: bardo-e2e <state | save-keys [app | but <provider>...] | save-app-credentials | seed-channel \
+const USAGE: &str = "usage: bardo-e2e <state | save-keys [app | but <provider>...] | remove-keys [<provider>...] \
+                     | save-app-credentials | seed-channel \
                      | export-settings <file> <password> | import-settings <file> <password> \
                      | diagnostics <zip> | agent <on|off|start> | backup <zip> [media] \
-                     | restore <zip> | window-lock | seed-showcase | seed-texts | seed-recording | seed-world | block-world \
+                     | restore <zip> [now] | window-lock | seed-showcase | seed-texts | seed-recording | seed-world | block-world \
                      | seed-capture | capture-scenes <title> | expire-staged | large-picture <file> \
-                     | recording-away <title> [back] | long-recording <from> <file> \
+                     | recording-away <title> [back] | long-recording <from> <file> | stage <name> \
                      | check-shots <folder> | sheets <folder> <out> | proxies | edit-cut | cut-state \
                      | render <networks|all> [cancel-second] | wait-jobs \
                      | media-fixtures <folder> | import-media <file>... | export <networks|all> [title] \
@@ -66,11 +69,17 @@ const USAGE: &str = "usage: bardo-e2e <state | save-keys [app | but <provider>..
                      | connect <all | network...> \
                      | journeys <plan <out.json> <pass> [--bardo <mark> [--after <rounds>]] <folder>... | report <folder>> \
                      | seed-library | start-over | seed-release <version> [sql]... | set <sql> \
-                     | machine <forget-key | keys | rows | look-in | search | edge-debugging | recycle-bin | recycled | bin-list | bin-restore | sign-in | claude-launcher | drive | move | remove | copy | write> ... \
+                     | machine <forget-key | keys | rows | job-times | look-in | search | edge-debugging | recycle-bin | recycled | bin-list | bin-restore | bin-empty | sign-in | claude-launcher | drive | move | remove | copy | write> ... \
                      | review <deal <run> <out> | again <out> | tally <out> | score <out>> \
+                     | clock <+3d2h|time> | consent <allow|deny> \
+                     | timezone <zone> | hold-port <port> | free-port <port> | delete-files <pattern> \
+                     | rename-files <pattern> <suffix> | copy-file <pattern> <to> | grow-files <pattern> <megabytes> | hold-files <pattern> \
+                     | long-copy <pattern> <times> | slow-start <pattern> | slow-speech <pattern> \
                      | look <theme> <style> <language> <size> | put <state>... | set-aside \
-                     | query <sql> | change <sql> | remove-keys <provider>... | held | source-file <name> \
-                     | add-source <name> <channel> <link> <author>>";
+                     | query <sql> | change <sql> | write <sql> | held | source-file <name> \
+                     | add-source <name> <channel> <link> <author> \
+                     | file <list | aside | back | remove | copy | move | spoil | grow> … | disk <fill | free> … \
+                     | windows-mode <light | dark> | wait <seconds> | measure <files> <folder> [<from>-<to>] | measure voices <files> <folder>>";
 
 /// The channel and account names `seed-channel` makes, which a diagnostic
 /// export must never show.
@@ -79,6 +88,7 @@ const ACCOUNT_HANDLE: &str = "bardo_e2e_handle";
 
 fn main() -> anyhow::Result<()> {
     bardo_storage::use_data_home(bardo_app::this_data_home());
+    bardo_app::start_qa();
     let args: Vec<String> = std::env::args().skip(1).collect();
     let Some(command) = args.first() else {
         bail!("{USAGE}");
@@ -119,9 +129,18 @@ fn main() -> anyhow::Result<()> {
     if command == "review" {
         return review::run(&args[1..]);
     }
-    // Reads the database beside an open Bardo.
+    // What happens around an open Bardo in a journey.
+    if let Some(out) = beside::run(&args) {
+        println!("{}", serde_json::to_string_pretty(&out?)?);
+        return Ok(());
+    }
+    // Reads or writes the database beside an open Bardo.
     let read = match (command.as_str(), &args[1..]) {
         ("query", [sql]) => Some(look_at::query(
+            &bardo_storage::default_database_path()?,
+            sql,
+        )?),
+        ("change" | "write", [sql]) => Some(look_at::write(
             &bardo_storage::default_database_path()?,
             sql,
         )?),
@@ -180,35 +199,58 @@ fn main() -> anyhow::Result<()> {
         println!("{}", serde_json::to_string_pretty(&out)?);
         return Ok(());
     }
+    // What happens to files beside Bardo, open or not.
+    let beside = match (command.as_str(), &args[1..]) {
+        ("file", words) => Some(files::file(words)?),
+        ("disk", words) => Some(files::disk(words)?),
+        ("sent", [cassette, file]) => Some(files::sent(cassette, file)?),
+        ("windows-mode", [mode]) => Some(files::windows_mode(mode)?),
+        ("wait", [seconds]) => {
+            let seconds: f32 = seconds.parse().context("wait takes seconds")?;
+            anyhow::ensure!(
+                (0.0..=120.0).contains(&seconds),
+                "wait takes 0 to 120 seconds"
+            );
+            std::thread::sleep(std::time::Duration::from_secs_f32(seconds));
+            Some(serde_json::json!({ "waited": seconds }))
+        }
+        ("measure", [what, pattern, folder]) if what == "voices" => {
+            Some(measure::voices(pattern, Path::new(folder))?)
+        }
+        ("measure", [pattern, folder]) => Some(measure::measure(pattern, Path::new(folder), None)?),
+        ("measure", [pattern, folder, stretch]) => {
+            Some(measure::measure(pattern, Path::new(folder), Some(stretch))?)
+        }
+        _ => None,
+    };
+    if let Some(out) = beside {
+        println!("{}", serde_json::to_string_pretty(&out)?);
+        return Ok(());
+    }
     // Runs the installed C++ motion-guide engine only: no Bardo opens.
     if let ("motion-guide-cpp", []) = (command.as_str(), &args[1..]) {
         let out = motion_guide::motion_guide_cpp()?;
         println!("{}", serde_json::to_string_pretty(&out)?);
         return Ok(());
     }
-    // The rows an older Bardo or a day long past would have left: no Bardo
-    // opens, which would put them right.
-    if let ("change", [sql]) = (command.as_str(), &args[1..]) {
-        let out = beside::change(&bardo_storage::default_database_path()?, sql)?;
-        println!("{}", serde_json::to_string_pretty(&out)?);
-        return Ok(());
-    }
     let mut bardo = start()?;
     let out = match (command.as_str(), &args[1..]) {
         ("state", []) => state(&bardo)?,
+        ("stay-open", [seconds]) => {
+            std::thread::sleep(Duration::from_secs(seconds.parse()?));
+            json!({ "open_for": seconds })
+        }
         ("save-keys", []) => save_keys(&mut bardo, true, &[])?,
         ("save-keys", [only]) if only == "app" => save_keys(&mut bardo, false, &[])?,
         ("save-keys", [but, left_out @ ..]) if but == "but" && !left_out.is_empty() => {
             save_keys(&mut bardo, true, left_out)?
         }
+        ("remove-keys", []) => remove_every_key(&mut bardo)?,
         ("save-app-credentials", []) => save_app_credentials(&mut bardo)?,
-        ("connect", [all]) if all == "all" => connected::connect(&mut bardo, all)?,
-        ("remove-keys", providers) if !providers.is_empty() => {
-            beside::remove_keys(&mut bardo, providers)?
-        }
         ("connect", networks) if !networks.is_empty() => {
-            beside::connect(&bardo, &bardo_storage::default_database_path()?, networks)?
+            connected::connect(&mut bardo, &networks.join(","))?
         }
+        ("remove-keys", providers) if !providers.is_empty() => remove_keys(&mut bardo, providers)?,
         ("seed-channel", []) => seed_channel(&bardo)?,
         ("export-settings", [file, password]) => export_settings(&bardo, file, password)?,
         ("import-settings", [file, password]) => import_settings(&mut bardo, file, password)?,
@@ -217,6 +259,18 @@ fn main() -> anyhow::Result<()> {
         ("backup", [zip]) => backup(&bardo, zip, false)?,
         ("backup", [zip, media]) if media == "media" => backup(&bardo, zip, true)?,
         ("restore", [zip]) => restore(&bardo, zip)?,
+        // In place at once, as the next start of Bardo would put it: for a
+        // journey that starts from the data of an older Bardo.
+        ("restore", [zip, now]) if now == "now" => {
+            let staged = restore(&bardo, zip)?;
+            drop(bardo);
+            let paths = DataPaths::local_default()?;
+            let outcome = bardo_storage::apply_pending_restore(&paths)
+                .with_context(|| format!("no restore was staged: {staged}"))?;
+            anyhow::ensure!(outcome.succeeded(), "the backup did not go in place");
+            println!("{}", serde_json::to_string_pretty(&staged)?);
+            return Ok(());
+        }
         ("seed-showcase", []) => seed::seed_showcase(&mut bardo, &DataPaths::local_default()?)?,
         ("seed-library", []) => {
             machine::in_a_run()?;
@@ -238,6 +292,7 @@ fn main() -> anyhow::Result<()> {
             machine::in_a_run()?;
             seed_texts::block_world(&bardo)?
         }
+        ("stage", [name]) => seed::stage::stage(&mut bardo, &DataPaths::local_default()?, name)?,
         ("seed-capture", []) => capture_seed::seed_capture(&bardo, &DataPaths::local_default()?)?,
         ("capture-scenes", [title]) => {
             capture_seed::capture_scenes(&bardo, &DataPaths::local_default()?, title)?
@@ -406,6 +461,25 @@ fn fixture_key(provider: Provider, profile: &str) -> String {
     }
 }
 
+/// Takes away every key `save-keys` put there, as one by one in Settings.
+fn remove_every_key(bardo: &mut Bardo) -> anyhow::Result<Value> {
+    for provider in Provider::with_keys() {
+        bardo
+            .remove_provider_key(provider)
+            .map_err(|error| anyhow!("removing the {} key: {error:?}", provider.code()))?;
+    }
+    for project in bardo.projects()? {
+        for status in bardo.project_keys(project.id) {
+            if matches!(status.key.state, KeyState::Saved { .. }) {
+                bardo
+                    .remove_project_key(project.id, status.key.provider)
+                    .map_err(|error| anyhow!("the project's key: {error:?}"))?;
+            }
+        }
+    }
+    Ok(json!({ "keys": 0 }))
+}
+
 /// Saves a key for every provider that takes one, after accepting the
 /// privacy policy YouTube's key waits for. Those of `left_out`, by their
 /// codes, stay without one. Prints the keys. Without `projects` a key a
@@ -470,6 +544,17 @@ fn fixture_credentials(network: Network, profile: &str) -> (String, String) {
         _ => format!("e2e-client-{tail}"),
     };
     (id, format!("e2e-secret-{}-{tail}", network.code()))
+}
+
+/// Takes away the keys `save-keys` saved for `providers`.
+fn remove_keys(bardo: &mut Bardo, providers: &[String]) -> anyhow::Result<Value> {
+    for code in providers {
+        let provider: Provider = code.parse()?;
+        bardo
+            .remove_provider_key(provider)
+            .map_err(|error| anyhow!("removing the {code} key: {error:?}"))?;
+    }
+    Ok(json!({ "removed": providers }))
 }
 
 /// Saves app credentials for every network Bardo signs in to. Prints them.

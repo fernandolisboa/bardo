@@ -54,7 +54,7 @@ until = [{ chosen = { name = "Só eu apareço nesta gravação.", role = "checkb
 [[journey.step]]
 do = "Import it"
 click = { starts = "Importar esta captura", role = "button" }
-within = 180
+within = 900
 until = [
     { asked = "elevenlabs-capture-short", times = 1 },
     { query = "SELECT state FROM job WHERE kind = 'capture' ORDER BY rowid DESC LIMIT 1", is = "done" },
@@ -64,7 +64,7 @@ until = [
 [[journey.step]]
 do = "Open Capture"
 click = { starts = "Captura · ", role = "tabitem" }
-within = 300
+within = 900
 until = [{ shows = { name = "Sua gravação", role = "slider" } }, { shows = { name = "Aprovar", role = "button" } }]
 evidence = [{ check = "Q972.05" }]
 

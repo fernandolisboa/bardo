@@ -159,7 +159,7 @@ until = [{ chosen = { starts = "Script · ", pt = "Roteiro · ", role = "tabitem
 [[journey.step]]
 do = "Look at the check against the dossier"
 only_the_picture = "it comes into view"
-hover = { name = "About: The dossier check", role = "button" }
+hover = { name = "About: The dossier check", pt = "Sobre: A checagem do dossiê", role = "button" }
 evidence = [{ check = "S12.788" }]
 
 [[journey.step]]
@@ -171,7 +171,7 @@ evidence = [{ check = "S12.788" }]
 [[journey.step]]
 do = "Open the music"
 click = { name = "Music", role = "button" }
-until = [{ shows = { name = "About: Music from the prompt", role = "button" } }]
+until = [{ shows = { name = "About: Music from the prompt", pt = "Sobre: Música a partir do prompt", role = "button" } }]
 evidence = [{ check = "S12.788" }]
 
 [[journey.step]]
@@ -290,7 +290,7 @@ evidence = [
 [[journey.step]]
 do = "Look at the ways to make another"
 only_the_picture = "it comes into view"
-hover = { name = "About: Importing it", role = "button" }
+hover = { name = "About: Importing it", pt = "Sobre: Importar", role = "button" }
 evidence = [{ check = "S12.789" }]
 
 [[journey.step]]
@@ -369,7 +369,7 @@ evidence = [{ check = "S12.796", video = true, expect = [{ shows = { name = "Mor
 [[journey.step]]
 do = "Look at the production mode"
 only_the_picture = "it comes into view"
-hover = { name = "About: How it is produced, and what it will cost", role = "button" }
+hover = { name = "About: How it is produced, and what it will cost", pt = "Sobre: Como é produzido, e quanto vai custar", role = "button" }
 evidence = [{ check = "S12.796" }]
 
 [[journey.step]]
@@ -420,7 +420,7 @@ until = [{ chosen = { starts = "Script · ", pt = "Roteiro · ", role = "tabitem
 [[journey.step]]
 do = "Look at the check of the claims"
 only_the_picture = "it comes into view"
-hover = { name = "About: The claims check", role = "button" }
+hover = { name = "About: The claims check", pt = "Sobre: A checagem de afirmações", role = "button" }
 evidence = [{ check = "S12.788" }]
 
 [[journey]]

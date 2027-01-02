@@ -1,0 +1,267 @@
+about = "The stage Render: what it says before, the files it makes, and the same moments in the preview and in the file"
+seed = "showcase"
+window = { width = 1600, height = 960 }
+prepare = [["stage", "clips"], ["proxies"], ["wait-jobs"]]
+every_look = false
+
+[[journey]]
+id = "render-now-and-file"
+about = "Plays the video as it is now in both shapes, renders both and compares the same moments"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “The probe that never c”"
+type = "The probe that never c"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "The probe that never c" },
+    { shows = { starts = "Ask Bardo: ", pt = "Pergunte ao Bardo: ", role = "text" } },
+    { shows = { name = "The probe that never came back", within = { within = { role = "list" }, role = "listitem", nth = 1 }, role = "text" } },
+]
+
+[[journey.step]]
+do = "Open “The probe that never came back”, the first of the list"
+click = { name = "The probe that never came back", within = { within = { role = "list" }, role = "listitem", nth = 1 }, role = "text" }
+within = 30
+until = [
+    { hides = { name = "Search or go to…", role = "edit" } },
+    { shows = { starts = "Edit · ", pt = "Edição · ", role = "tabitem" } },
+]
+
+[[journey.step]]
+do = "Open its Render"
+click = { starts = "Render · ", pt = "Render · ", role = "tabitem" }
+until = [{ chosen = { starts = "Render · ", pt = "Render · ", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Wait for its check"
+within = 60
+until = [{ shows = { name = "Check again", role = "button" } }]
+
+[[journey.step]]
+do = "Play it in TikTok's shape"
+click = { name = "TikTok", role = "listitem" }
+until = [{ chosen = { name = "TikTok", role = "listitem" } }]
+evidence = [{ check = "Q905.01" }]
+
+[[journey.step]]
+do = "Play, for 2.5 s"
+click = { name = "Play", role = "button" }
+again = 2.5
+only_the_picture = "it played on, and stands paused"
+evidence = [{ check = "Q905.01", video = true }]
+
+[[journey.step]]
+do = "Show the 16:9 one"
+click = { name = "X", role = "listitem" }
+until = [{ chosen = { name = "X", role = "listitem" } }]
+evidence = [{ check = "Q905.01" }]
+
+[[journey.step]]
+do = "Play"
+click = { name = "Play", role = "button" }
+until = [{ shows = { name = "Pause", role = "button" } }]
+
+[[journey.step]]
+do = "Let it play for 2.5 s"
+harness = ["wait", "2.5"]
+evidence = [{ check = "Q905.01", video = true, since = 1 }]
+
+[[journey.step]]
+do = "Go to the tenth second"
+only_the_picture = "the picture goes there"
+click = { name = "The video as it is now", role = "slider", at = [0.4, 0.5] }
+evidence = [{ check = "Q905.01" }]
+
+[[journey.step]]
+do = "Pause there"
+click = { name = "Pause", role = "button" }
+until = [{ shows = { name = "Play", role = "button" } }]
+
+[[journey.step]]
+do = "Untick YouTube"
+click = { name = "YouTube · spacearchives", role = "checkbox" }
+until = [{ shows = { name = "Render (3)", role = "button" } }]
+evidence = [{ check = "Q874.01", expect = [{ shows = { name = "Render (3)", role = "button" } }] }]
+
+[[journey.step]]
+do = "Untick Instagram Reels"
+click = { name = "Instagram Reels · spacearchives", role = "checkbox" }
+until = [{ shows = { name = "Render (2)", role = "button" } }]
+evidence = [
+    { check = "Q874.01" },
+    { check = "Q874.02" },
+]
+
+[[journey.step]]
+do = "Press Render"
+click = { name = "Render (2)", role = "button" }
+until = [{ shows = { name = "Render now", role = "button" } }]
+evidence = [{ check = "Q874.01" }]
+
+[[journey.step]]
+do = "Render now"
+click = { name = "Render now", role = "button" }
+until = [
+    { shows = { name = "Cancel", role = "button" } },
+    { hides = { name = "Check again", pt = "Verificar de novo", role = "button" } },
+]
+
+[[journey.step]]
+do = "Show TikTok while it renders"
+click = { name = "TikTok", role = "listitem" }
+until = [{ chosen = { name = "TikTok", role = "listitem" } }]
+evidence = [
+    { check = "Q874.01" },
+    { check = "Q874.02" },
+]
+
+[[journey.step]]
+do = "Scroll the page meanwhile"
+only_the_picture = "the page rolls"
+wheel = { over = { role = "window", at = [0.7, 0.6] }, notches = -6 }
+evidence = [{ check = "S9.07", video = true }]
+
+[[journey.step]]
+do = "And back up"
+only_the_picture = "the page rolls back"
+wheel = { over = { role = "window", at = [0.7, 0.6] }, notches = 6 }
+
+[[journey.step]]
+do = "Open Costs meanwhile"
+click = { name = "Costs", role = "tabitem" }
+until = [{ chosen = { name = "Costs", role = "tabitem" } }]
+evidence = [{ check = "S9.07", video = true }]
+
+[[journey.step]]
+do = "Open Overview meanwhile"
+click = { name = "Overview", role = "tabitem" }
+until = [{ chosen = { name = "Overview", role = "tabitem" } }]
+evidence = [{ check = "S9.07", video = true }]
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “The probe that never c”"
+type = "The probe that never c"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "The probe that never c" },
+    { shows = { starts = "Ask Bardo: ", pt = "Pergunte ao Bardo: ", role = "text" } },
+    { shows = { name = "The probe that never came back", within = { within = { role = "list" }, role = "listitem", nth = 1 }, role = "text" } },
+]
+
+[[journey.step]]
+do = "Open “The probe that never came back”, the first of the list"
+click = { name = "The probe that never came back", within = { within = { role = "list" }, role = "listitem", nth = 1 }, role = "text" }
+within = 30
+until = [
+    { hides = { name = "Search or go to…", role = "edit" } },
+    { shows = { starts = "Edit · ", pt = "Edição · ", role = "tabitem" } },
+]
+
+[[journey.step]]
+do = "Wait for the files"
+within = 900
+until = [
+    { shows = { name = "Check again", pt = "Verificar de novo", role = "button" } },
+    { query = "SELECT count(*) FROM render WHERE project_id=(SELECT id FROM video_project WHERE title='The probe that never came back')", is = "2" },
+]
+
+[[journey.step]]
+do = "Show what TikTok got"
+click = { name = "YouTube", role = "listitem" }
+until = [{ chosen = { name = "YouTube", role = "listitem" } }]
+
+[[journey.step]]
+do = "Show TikTok"
+click = { name = "TikTok", role = "listitem" }
+until = [
+    { chosen = { name = "TikTok", role = "listitem" } },
+    { shows = { name = "The rendered file", role = "slider" } },
+]
+evidence = [
+    { check = "Q905.01", expect = [{ shows = { name = "The rendered file", role = "slider" } }] },
+    { check = "S9.07" },
+]
+
+[[journey.step]]
+do = "Go to the tenth second of the file"
+only_the_picture = "the picture goes there"
+click = { name = "The rendered file", role = "slider", at = [0.4, 0.5] }
+evidence = [{ check = "Q905.01" }]
+
+[[journey.step]]
+do = "Show X"
+click = { name = "X", role = "listitem" }
+until = [
+    { chosen = { name = "X", role = "listitem" } },
+    { shows = { name = "The rendered file", role = "slider" } },
+]
+
+[[journey.step]]
+do = "Go to the tenth second of the file"
+only_the_picture = "the picture goes there"
+click = { name = "The rendered file", role = "slider", at = [0.4, 0.5] }
+evidence = [{ check = "Q905.01" }]
+
+[[journey.step]]
+do = "Show TikTok again"
+click = { name = "TikTok", role = "listitem" }
+until = [
+    { chosen = { name = "TikTok", role = "listitem" } },
+    { shows = { name = "The rendered file", role = "slider" } },
+]
+
+[[journey.step]]
+do = "Play its file, for 6 s"
+click = { name = "Play", role = "button" }
+again = 6
+only_the_picture = "it played on, and stands paused"
+evidence = [{ check = "S9.15", video = true }]
+
+[[journey.step]]
+do = "Measure the file"
+harness = ["measure", "{projects}/**/render-*.mp4", "{work}/measured"]
+evidence = [
+    { check = "S9.01", files = ["{work}/measured/*.png", "{work}/measured/*.txt"] },
+    { check = "G10.01", files = ["{work}/measured/*.png", "{work}/measured/*.txt"] },
+    { check = "S9.15", files = ["{work}/measured/*.png", "{work}/measured/*.txt", "{projects}/**/render-tiktok.mp4"] },
+]
+
+[[journey.step]]
+do = "Open the edit"
+click = { name = "Open the edit", role = "button" }
+within = 30
+until = [{ shows = { name = "Review & render", role = "button" } }]
+
+[[journey.step]]
+do = "Box its captions"
+click = { name = "Boxed", role = "radiobutton" }
+until = [
+    { query = "SELECT caption_style FROM timeline WHERE project_id=(SELECT id FROM video_project WHERE title='The probe that never came back')", is = "boxed" },
+]
+
+[[journey.step]]
+do = "Go back to the video"
+click = { name = "Videos", role = "button" }
+until = [
+    { hides = { name = "Review & render", role = "button" } },
+    { shows = { starts = "Render · ", pt = "Render · ", role = "tabitem" } },
+]
+
+[[journey.step]]
+do = "See TikTok as it is now"
+harness = ["wait", "1"]
+evidence = [{ check = "Q905.01", expect = [{ shows = { name = "The video as it is now", role = "slider" } }] }]
+
+[[journey.step]]
+do = "Go to the tenth second of it"
+only_the_picture = "the picture goes there"
+click = { name = "The video as it is now", role = "slider", at = [0.4, 0.5] }
+evidence = [{ check = "Q905.01" }]

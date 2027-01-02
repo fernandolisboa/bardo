@@ -1,0 +1,11 @@
+HTTP/2 200
+content-type: text/event-stream; charset=utf-8
+
+data: {"candidates":[{"content":{"parts":[{"text":"{\"statements\": [{\"sentence\": 1, \"says\": \"the cosmonauts pose"}],"role":"model"},"index":0}],"usageMetadata":{"promptTokenCount":1510,"totalTokenCount":1510},"modelVersion":"gemini-4-neon","responseId":"cosmonaut-dossier-check-gemini"}
+
+data: {"candidates":[{"content":{"parts":[{"text":"d by the Black Sea in 1961\", \"framed\": \"true\", \"entry\": 1}, "}],"role":"model"},"index":0}],"usageMetadata":{"promptTokenCount":1510,"totalTokenCount":1510},"modelVersion":"gemini-4-neon","responseId":"cosmonaut-dossier-check-gemini"}
+
+data: {"candidates":[{"content":{"parts":[{"text":"{\"sentence\": 9, \"says\": \"Nelyubov died in 1966\", \"framed\": \""}],"role":"model"},"index":0}],"usageMetadata":{"promptTokenCount":1510,"totalTokenCount":1510},"modelVersion":"gemini-4-neon","responseId":"cosmonaut-dossier-check-gemini"}
+
+data: {"candidates":[{"content":{"parts":[{"text":"true\", \"entry\": 2}]}"}],"role":"model"},"index":0,"finishReason":"STOP"}],"usageMetadata":{"promptTokenCount":1510,"candidatesTokenCount":50,"thoughtsTokenCount":300,"totalTokenCount":1860},"modelVersion":"gemini-4-neon","responseId":"cosmonaut-dossier-check-gemini"}
+

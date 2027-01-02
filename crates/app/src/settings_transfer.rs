@@ -200,7 +200,7 @@ pub struct SettingsExport {
 
 impl SettingsExport {
     pub fn run(self) -> Result<PathBuf, SettingsTransferError> {
-        let bytes = settings_file::seal(&self.contents, &self.password, SystemTime::now())?;
+        let bytes = settings_file::seal(&self.contents, &self.password, bardo_domain::now())?;
         write_file(&self.to, &bytes).map_err(SettingsTransferError::Write)?;
         tracing::info!("exported a settings file");
         Ok(self.to)
@@ -2725,7 +2725,7 @@ impl Bardo {
         }
         // The sheet here is read and the file's taken in before anything
         // is written, so a sheet that cannot be read here changes nothing.
-        let now = crate::publications::whole_millis(SystemTime::now());
+        let now = crate::publications::whole_millis(bardo_domain::now());
         let id = existing.as_ref().map(|product| product.id);
         let held = match (&sheet, id) {
             (Some(_), Some(id)) => self.products.sheet(id).map_err(|_| failed)?,

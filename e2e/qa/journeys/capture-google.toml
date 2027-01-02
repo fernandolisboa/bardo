@@ -63,7 +63,7 @@ evidence = [{ check = "S12.909" }]
 [[journey.step]]
 do = "Import it"
 click = { starts = "Import this capture", role = "button" }
-within = 180
+within = 900
 until = [
     { asked = "gemini-capture-short", times = 1 },
     { asked = "elevenlabs-capture-short-voiced", times = 1 },

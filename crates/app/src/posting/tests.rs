@@ -478,6 +478,16 @@ fn what_may_be_on_the_network_is_never_sent_again_by_a_batch() {
             fake.will(Attempt::FailAfter(1, UploadErrorKind::Refused));
         });
         assert!(!offered, "{network:?} may have the file");
+        // A refused read or piece says nothing of what arrived before it.
+        let (_, offered) = stopped(network, true, |fake| {
+            let refused = Err(UploadErrorKind::Invalid);
+            fake.states.lock().unwrap().push_back(refused);
+        });
+        assert!(!offered, "{network:?} has the file all the same");
+        let (_, offered) = stopped(network, true, |fake| {
+            fake.will(Attempt::FailAfter(1, UploadErrorKind::Invalid));
+        });
+        assert!(!offered, "{network:?} has a part of it");
     }
     // The post was asked for, and no answer came.
     for network in [Network::InstagramReels, Network::X] {
@@ -662,6 +672,18 @@ fn drafts_past_tiktoks_cap_wait_for_a_place_and_have_no_time() {
         held[5..]
             .iter()
             .all(|job| job.state() == JobState::Queued && job.attempts() == 0)
+    );
+    // Jobs tells when a place frees, not when Bardo looks for one again.
+    let Some(UploadState::OverLimit { until, .. }) = state(5) else {
+        unreachable!()
+    };
+    assert!(held[5].run_at().unwrap() < until);
+    assert_eq!(
+        s.app.job_wait_text(&held[5]),
+        Some(
+            s.app
+                .upload_over_limit_text(Network::TikTok, until, true, None, None)
+        )
     );
 }
 
@@ -877,6 +899,11 @@ fn a_confirmed_batch_says_what_became_of_it_and_never_that_all_is_well_over_a_fa
     ];
     let tally = PostingTally::of(&states);
     assert_eq!((tally.needs_you, tally.coming, tally.sent), (2, 1, 1));
+    assert!(
+        UploadState::Stopped.may_move(),
+        "Jobs offers to try it again"
+    );
+    assert!(!UploadState::Published.may_move());
     let says = s.app.posting_tally_text(tally, 3);
     assert_eq!(
         says,

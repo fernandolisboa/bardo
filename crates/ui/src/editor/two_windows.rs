@@ -9,12 +9,14 @@ use bardo_app::{Bardo, EditAction, ShotInHand, Text, TwoInHand};
 use gpui_kit::component::{h_flex, v_flex};
 use gpui_kit::prelude::*;
 use gpui_kit::{
-    AnyElement, ClickEvent, Context, Div, ImageSource, MouseButton, MouseDownEvent, MouseMoveEvent,
-    MouseUpEvent, ObjectFit, RenderImage, SharedString, canvas, div, img, px, relative,
+    AnyElement, ClickEvent, Context, Div, ImageSource, MouseButton, MouseDownEvent, MouseUpEvent,
+    ObjectFit, RenderImage, SharedString, canvas, div, img, px, relative,
 };
 
 use super::excerpts::bordered;
-use super::framing::{CROP_STEP, CropDrag, FramedWindow, Upper, chip, hint, outlined, person};
+use super::framing::{
+    CROP_STEP, CropDrag, FramedWindow, Upper, chip, follows, hint, outlined, person,
+};
 use super::tokens::*;
 use super::{EditorScreen, color, label};
 use crate::kit::{Ways, grouped};
@@ -336,7 +338,7 @@ impl EditorScreen {
             .children(backdrop().map(|behind| behind.inset_0().size_full().opacity(0.32)))
             .children(panes.into_iter().map(|(.., pane)| pane))
             .children(numbers)
-            .on_mouse_move(cx.listener(|this, event: &MouseMoveEvent, _, cx| {
+            .child(follows(cx, |this, event, cx| {
                 let size = this.framing_box.get().size;
                 let (width, height): (f32, f32) = (size.width.into(), size.height.into());
                 if event.pressed_button != Some(MouseButton::Left) {

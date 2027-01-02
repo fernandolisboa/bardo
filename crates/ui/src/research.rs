@@ -389,7 +389,7 @@ impl ResearchScreen {
         };
         let seeds = self.typed_seeds(cx);
         self.asked = None;
-        let asked = SystemTime::now();
+        let asked = bardo_app::now();
         match self
             .bardo
             .read(cx)

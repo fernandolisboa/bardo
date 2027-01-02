@@ -22,7 +22,7 @@ use std::collections::{HashMap, HashSet};
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::{Arc, Mutex, OnceLock, RwLock, mpsc};
-use std::time::{Duration, Instant, SystemTime};
+use std::time::{Duration, Instant};
 
 use bardo_domain::{
     ChannelId, ChannelRepository, FolderMoveError, FolderPlaces, FolderRepository, Job, JobFailure,
@@ -1213,7 +1213,7 @@ impl JobHandler for MoveMediaHandler {
 
 impl MoveMediaHandler {
     fn renew_hold(&self) -> Result<(), JobFailure> {
-        let now = SystemTime::now();
+        let now = bardo_domain::now();
         match self.jobs.hold(now, now + MOVE_HOLD) {
             Ok(true) => Ok(()),
             Ok(false) => Err(unexpected("another Bardo holds the database")),
@@ -1242,7 +1242,7 @@ impl MoveMediaHandler {
         let mut free_once = false;
         loop {
             self.renew_hold()?;
-            let now = SystemTime::now();
+            let now = bardo_domain::now();
             let running = self.others_running(cx)?;
             let agent = self
                 .jobs
@@ -1282,7 +1282,7 @@ impl MoveMediaHandler {
             .videos_to_move(self.owner)
             .map_err(unexpected)?;
         let total = videos.len().max(1) as u64;
-        let mut renewed = SystemTime::now();
+        let mut renewed = bardo_domain::now();
         let mut failed: Vec<String> = Vec::new();
         for (index, video) in videos.iter().enumerate() {
             if cx.should_stop() {
@@ -1310,7 +1310,7 @@ impl MoveMediaHandler {
                     if renewed.elapsed().unwrap_or_default() >= self.tick
                         && self.renew_hold().is_ok()
                     {
-                        renewed = SystemTime::now();
+                        renewed = bardo_domain::now();
                     }
                     let within = done.saturating_mul(1000).checked_div(all).unwrap_or(0);
                     let permille = (index * 1000 + within) / total;
@@ -1349,6 +1349,7 @@ impl MoveMediaHandler {
 mod tests {
     use std::sync::{Condvar, Mutex};
     use std::time::Instant;
+    use std::time::SystemTime;
 
     use bardo_domain::{
         ChannelDraft, FolderMove, JobState, ProfileId, ProjectColor, ProjectDraft, VideoProject,

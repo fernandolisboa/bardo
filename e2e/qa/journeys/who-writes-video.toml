@@ -1,0 +1,233 @@
+about = "The models a video picked, put aside by Settings and brought back"
+seed = "showcase"
+window = { width = 1260, height = 1000 }
+prepare = [["save-keys", "app"], ["set", "DELETE FROM project_key"], ["set", "UPDATE video_project SET spend_cap_kind = 'off'"], ["set", "DELETE FROM budget"], ["set", "DELETE FROM project_budget"], ["set", "DELETE FROM cost_record"]]
+cassettes = ["claude-script-probe-story", "claude-dossier-check-story", "gemini-pictures-nano-banana-3", "kling-clip"]
+every_look = false
+minutes = 8
+
+[[journey]]
+id = "who-writes-video-off"
+about = "Picks three models for a video, then has every video follow its channel"
+
+[[journey.step]]
+do = "Open Videos"
+click = { name = "Videos", role = "tabitem" }
+until = [{ shows = { name = "New video", role = "button" } }]
+
+[[journey.step]]
+do = "Open a video with scenes"
+click = { name = "The probe that never came back", role = "button" }
+until = [{ shows = { name = "All videos", role = "button" } }]
+
+[[journey.step]]
+do = "Open its settings"
+click = { name = "Edit", nth = 1, role = "button" }
+until = [{ shows = { name = "Close", role = "button" } }]
+
+[[journey.step]]
+do = "Open the menu of Text"
+click = { starts = "Text: ", role = "button" }
+until = [{ shows = { starts = "GPT-6.3 Astra", role = "menuitem" } }]
+
+[[journey.step]]
+do = "Pick GPT-6.3 Astra"
+click = { starts = "GPT-6.3 Astra", role = "menuitem" }
+until = [{ hides = { starts = "GPT-6.3 Astra", role = "menuitem" } }]
+
+[[journey.step]]
+do = "Open the menu of Pictures"
+click = { starts = "Pictures: ", role = "button" }
+until = [{ shows = { starts = "Nano Banana Pro", role = "menuitem" } }]
+evidence = [{ check = "Q607.05" }]
+
+[[journey.step]]
+do = "Pick Nano Banana Pro"
+click = { starts = "Nano Banana Pro", role = "menuitem" }
+until = [{ hides = { starts = "Nano Banana Pro", role = "menuitem" } }]
+evidence = [{ check = "Q607.05" }]
+
+[[journey.step]]
+do = "Open the versions"
+click = { name = "3.0", role = "button" }
+until = [{ shows = { starts = "2.5", role = "menuitem" } }]
+evidence = [{ check = "Q607.05" }]
+
+[[journey.step]]
+do = "Pick 2.5 Turbo"
+click = { starts = "2.5", role = "menuitem" }
+until = [{ hides = { starts = "2.5", role = "menuitem" } }]
+evidence = [{ check = "Q607.05" }]
+
+[[journey.step]]
+do = "Close the settings"
+press = "escape"
+until = [{ hides = { name = "Close", role = "button" } }]
+
+[[journey.step]]
+do = "Open Settings"
+click = { name = "Settings", nth = 1, role = "tabitem" }
+until = [{ chosen = { name = "Settings", nth = 1, role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open Who does the work"
+click = { name = "Who does the work", role = "listitem" }
+until = [{ chosen = { name = "Who does the work", role = "listitem" } }]
+
+[[journey.step]]
+do = "Have every video follow its channel"
+click = { name = "Always the channel's", role = "button" }
+until = [{ chosen = { name = "Always the channel's", role = "button" } }]
+evidence = [{ check = "Q607.05" }]
+
+[[journey.step]]
+do = "Go back to the video"
+click = { name = "Videos", role = "tabitem" }
+until = [{ chosen = { name = "Videos", role = "tabitem" } }, { shows = { name = "Edit", nth = 1, role = "button" } }]
+
+[[journey.step]]
+do = "Open its settings"
+click = { name = "Edit", nth = 1, role = "button" }
+until = [{ shows = { name = "Close", role = "button" } }]
+
+[[journey.step]]
+do = "Read why they offer nothing"
+hover = { starts = "Each new script", role = "button" }
+only_the_picture = "it comes into view"
+evidence = [{ check = "Q607.05" }]
+
+[[journey.step]]
+do = "Close the settings"
+press = "escape"
+until = [{ hides = { name = "Close", role = "button" } }]
+
+[[journey.step]]
+do = "Open Script"
+click = { starts = "Script", role = "tabitem" }
+until = [{ chosen = { starts = "Script", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Write another script"
+click = { starts = "Regenerate", role = "button" }
+until = [{ query = "SELECT group_concat(model, ' ') FROM (SELECT model FROM cost_record WHERE purpose = 'script' ORDER BY rowid)", holds = "claude-opus-5-6" }, { query = "SELECT COUNT(*) FROM job WHERE state IN ('queued', 'running') AND kind = 'script_generation'", is = "0" }]
+within = 30
+evidence = [
+    { check = "Q607.05", expect = [{ query = "SELECT group_concat(model, ' ') FROM (SELECT model FROM cost_record WHERE purpose = 'script' ORDER BY rowid)", holds = "claude-opus-5-6" }] },
+]
+
+[[journey.step]]
+do = "Open Scenes"
+click = { starts = "Scenes", role = "tabitem" }
+until = [{ chosen = { starts = "Scenes", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Keep the picture there is"
+click = { name = "Keep current", role = "button" }
+until = [{ shows = { starts = "Draw again", role = "button" } }]
+
+[[journey.step]]
+do = "Draw it again"
+click = { starts = "Draw again", role = "button" }
+until = [{ shows = { name = "Use new image", role = "button" } }, { query = "SELECT group_concat(model, ' ') FROM (SELECT model FROM cost_record WHERE purpose = 'scene_image' ORDER BY rowid)", holds = "gemini-nano-banana-3" }]
+within = 30
+evidence = [{ check = "Q607.05" }]
+
+[[journey.step]]
+do = "Open Clips"
+click = { starts = "Clips", role = "tabitem" }
+until = [{ chosen = { starts = "Clips", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Animate the scenes with no clip"
+click = { starts = "Animate the hook", role = "button" }
+until = [{ query = "SELECT state FROM job WHERE kind = 'scene_clips' ORDER BY rowid DESC LIMIT 1", is = "done" }]
+within = 60
+evidence = [{ check = "Q607.05" }]
+
+[[journey.step]]
+do = "Open Costs"
+click = { name = "Costs", role = "tabitem" }
+until = [{ chosen = { name = "Costs", role = "tabitem" } }]
+evidence = [
+    { check = "Q607.05", expect = [{ query = "SELECT group_concat(model, ' ') FROM (SELECT DISTINCT model FROM cost_record ORDER BY model)", holds = "claude-opus-5-6" }] },
+]
+
+[[journey]]
+id = "who-writes-video-back"
+about = "Lets each video pick again, and finds the three models it had"
+
+[[journey.step]]
+do = "Open Settings"
+click = { name = "Settings", nth = 1, role = "tabitem" }
+until = [{ chosen = { name = "Settings", nth = 1, role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open Who does the work"
+click = { name = "Who does the work", role = "listitem" }
+until = [{ chosen = { name = "Who does the work", role = "listitem" } }]
+
+[[journey.step]]
+do = "Let each video pick"
+click = { name = "Each video can pick", role = "button" }
+until = [{ chosen = { name = "Each video can pick", role = "button" } }]
+evidence = [{ check = "Q607.05" }]
+
+[[journey.step]]
+do = "Open Videos"
+click = { name = "Videos", role = "tabitem" }
+until = [{ shows = { name = "New video", role = "button" } }]
+
+[[journey.step]]
+do = "Open the video"
+click = { name = "The probe that never came back", role = "button" }
+until = [{ shows = { name = "All videos", role = "button" } }]
+
+[[journey.step]]
+do = "Open its settings"
+click = { name = "Edit", nth = 1, role = "button" }
+until = [{ shows = { name = "Close", role = "button" } }]
+
+[[journey.step]]
+do = "Look at its models"
+hover = { starts = "Motion guides", role = "button" }
+only_the_picture = "they come into view"
+evidence = [{ check = "Q607.05" }]
+
+[[journey.step]]
+do = "Close the settings"
+press = "escape"
+until = [{ hides = { name = "Close", role = "button" } }]
+
+[[journey.step]]
+do = "Close Bardo"
+bardo = "close"
+
+[[journey.step]]
+do = "Open Bardo"
+bardo = "open"
+
+[[journey.step]]
+do = "Open Videos"
+click = { name = "Videos", role = "tabitem" }
+until = [{ shows = { name = "New video", role = "button" } }]
+
+[[journey.step]]
+do = "Open the video again"
+click = { name = "The probe that never came back", role = "button" }
+until = [{ shows = { name = "All videos", role = "button" } }]
+
+[[journey.step]]
+do = "Open its settings"
+click = { name = "Edit", nth = 1, role = "button" }
+until = [{ shows = { name = "Close", role = "button" } }]
+
+[[journey.step]]
+do = "Look at its models"
+hover = { starts = "Motion guides", role = "button" }
+only_the_picture = "they come into view"
+evidence = [{ check = "Q607.05" }]
+
+[[journey.step]]
+do = "Close the settings"
+press = "escape"
+until = [{ hides = { name = "Close", role = "button" } }]

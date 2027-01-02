@@ -1,0 +1,343 @@
+about = "The ten transitions, played over a cut between two animated clips"
+seed = "showcase"
+window = { width = 1600, height = 960 }
+prepare = [["stage", "clips"], ["proxies"], ["wait-jobs"]]
+every_look = false
+
+[[journey]]
+id = "transitions-kinds"
+about = "Plays each of the ten, a second long, over the cut between two clips"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “The probe that never c”"
+type = "The probe that never c"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "The probe that never c" },
+    { shows = { starts = "Ask Bardo: ", pt = "Pergunte ao Bardo: ", role = "text" } },
+    { shows = { name = "The probe that never came back", within = { within = { role = "list" }, role = "listitem", nth = 1 }, role = "text" } },
+]
+
+[[journey.step]]
+do = "Open “The probe that never came back”, the first of the list"
+click = { name = "The probe that never came back", within = { within = { role = "list" }, role = "listitem", nth = 1 }, role = "text" }
+within = 30
+until = [
+    { hides = { name = "Search or go to…", role = "edit" } },
+    { shows = { starts = "Edit · ", pt = "Edição · ", role = "tabitem" } },
+]
+
+[[journey.step]]
+do = "Open the editor"
+click = { starts = "Edit · ", pt = "Edição · ", role = "tabitem" }
+within = 30
+until = [
+    { shows = { name = "Review & render", role = "button" } },
+    { hides = { starts = "Publish · ", pt = "Publicação · ", role = "tabitem" } },
+]
+
+[[journey.step]]
+do = "Select “drone over antennas.mp4”"
+click = { name = "drone over antennas.mp4", role = "listitem", at = [0.5, 0.5] }
+until = [{ chosen = { name = "drone over antennas.mp4", role = "listitem" } }]
+
+[[journey.step]]
+do = "Take the footage off"
+press = "delete"
+until = [{ hides = { name = "drone over antennas.mp4", role = "listitem" } }]
+
+[[journey.step]]
+do = "Select “Scene 3”"
+click = { name = "Scene 3", role = "listitem", at = [0.5, 0.5] }
+until = [{ chosen = { name = "Scene 3", role = "listitem" } }]
+
+[[journey.step]]
+do = "Take the still off, so two clips meet"
+press = "delete"
+until = [{ hides = { name = "Scene 3", role = "listitem" } }]
+
+[[journey.step]]
+do = "Select “Scene 4”"
+click = { name = "Scene 4", role = "listitem", at = [0.3, 0.5] }
+until = [{ chosen = { name = "Scene 4", role = "listitem" } }]
+
+[[journey.step]]
+do = "Pick “Wipe ←”"
+click = { name = "Wipe ←", above = { name = "Split (S)", role = "button" }, role = "radiobutton" }
+until = [
+    { query = "SELECT (SELECT coalesce(transition,'cut')||coalesce(' '||transition_frames,'') FROM timeline_item WHERE project_id=(SELECT id FROM video_project WHERE title='The probe that never came back') AND track='video' AND scene=3) LIKE 'wipe_left%'", is = "1" },
+]
+
+[[journey.step]]
+do = "Lengthen it"
+click = { name = "Length: more", above = { name = "Split (S)", role = "button" }, role = "button" }
+until = [
+    { query = "SELECT max(transition_frames) FROM timeline_item WHERE project_id=(SELECT id FROM video_project WHERE title='The probe that never came back') AND track='video' AND scene=3", is = "18" },
+]
+
+[[journey.step]]
+do = "Lengthen it"
+click = { name = "Length: more", above = { name = "Split (S)", role = "button" }, role = "button" }
+until = [
+    { query = "SELECT max(transition_frames) FROM timeline_item WHERE project_id=(SELECT id FROM video_project WHERE title='The probe that never came back') AND track='video' AND scene=3", is = "21" },
+]
+
+[[journey.step]]
+do = "Lengthen it"
+click = { name = "Length: more", above = { name = "Split (S)", role = "button" }, role = "button" }
+until = [
+    { query = "SELECT max(transition_frames) FROM timeline_item WHERE project_id=(SELECT id FROM video_project WHERE title='The probe that never came back') AND track='video' AND scene=3", is = "24" },
+]
+
+[[journey.step]]
+do = "Lengthen it"
+click = { name = "Length: more", above = { name = "Split (S)", role = "button" }, role = "button" }
+until = [
+    { query = "SELECT max(transition_frames) FROM timeline_item WHERE project_id=(SELECT id FROM video_project WHERE title='The probe that never came back') AND track='video' AND scene=3", is = "27" },
+]
+
+[[journey.step]]
+do = "Lengthen it"
+click = { name = "Length: more", above = { name = "Split (S)", role = "button" }, role = "button" }
+until = [
+    { query = "SELECT max(transition_frames) FROM timeline_item WHERE project_id=(SELECT id FROM video_project WHERE title='The probe that never came back') AND track='video' AND scene=3", is = "30" },
+]
+
+[[journey.step]]
+do = "Pick “Crossfade”"
+click = { name = "Crossfade", above = { name = "Split (S)", role = "button" }, role = "radiobutton" }
+until = [
+    { query = "SELECT (SELECT coalesce(transition,'cut')||coalesce(' '||transition_frames,'') FROM timeline_item WHERE project_id=(SELECT id FROM video_project WHERE title='The probe that never came back') AND track='video' AND scene=3) LIKE 'crossfade%'", is = "1" },
+]
+
+[[journey.step]]
+do = "Go to the end of the clip before"
+click = { name = "Scene 2", role = "listitem", at = [0.65, 0.5] }
+until = [{ chosen = { name = "Scene 2", role = "listitem" } }]
+
+[[journey.step]]
+do = "Play over the cut, for 2.8 s"
+press = "space"
+again = 2.8
+only_the_picture = "it played on, and stands paused"
+evidence = [{ check = "S8.30", video = true }]
+
+[[journey.step]]
+do = "Select “Scene 4”"
+click = { name = "Scene 4", role = "listitem", at = [0.3, 0.5] }
+until = [{ chosen = { name = "Scene 4", role = "listitem" } }]
+
+[[journey.step]]
+do = "Pick “Through black”"
+click = { name = "Through black", above = { name = "Split (S)", role = "button" }, role = "radiobutton" }
+until = [
+    { query = "SELECT (SELECT coalesce(transition,'cut')||coalesce(' '||transition_frames,'') FROM timeline_item WHERE project_id=(SELECT id FROM video_project WHERE title='The probe that never came back') AND track='video' AND scene=3) LIKE 'fade_black%'", is = "1" },
+]
+
+[[journey.step]]
+do = "Go to the end of the clip before"
+click = { name = "Scene 2", role = "listitem", at = [0.65, 0.5] }
+until = [{ chosen = { name = "Scene 2", role = "listitem" } }]
+
+[[journey.step]]
+do = "Play over the cut, for 2.8 s"
+press = "space"
+again = 2.8
+only_the_picture = "it played on, and stands paused"
+evidence = [{ check = "S8.30", video = true }]
+
+[[journey.step]]
+do = "Select “Scene 4”"
+click = { name = "Scene 4", role = "listitem", at = [0.3, 0.5] }
+until = [{ chosen = { name = "Scene 4", role = "listitem" } }]
+
+[[journey.step]]
+do = "Pick “Through white”"
+click = { name = "Through white", above = { name = "Split (S)", role = "button" }, role = "radiobutton" }
+until = [
+    { query = "SELECT (SELECT coalesce(transition,'cut')||coalesce(' '||transition_frames,'') FROM timeline_item WHERE project_id=(SELECT id FROM video_project WHERE title='The probe that never came back') AND track='video' AND scene=3) LIKE 'fade_white%'", is = "1" },
+]
+
+[[journey.step]]
+do = "Go to the end of the clip before"
+click = { name = "Scene 2", role = "listitem", at = [0.65, 0.5] }
+until = [{ chosen = { name = "Scene 2", role = "listitem" } }]
+
+[[journey.step]]
+do = "Play over the cut, for 2.8 s"
+press = "space"
+again = 2.8
+only_the_picture = "it played on, and stands paused"
+evidence = [{ check = "S8.30", video = true }]
+
+[[journey.step]]
+do = "Select “Scene 4”"
+click = { name = "Scene 4", role = "listitem", at = [0.3, 0.5] }
+until = [{ chosen = { name = "Scene 4", role = "listitem" } }]
+
+[[journey.step]]
+do = "Pick “Wipe ←”"
+click = { name = "Wipe ←", above = { name = "Split (S)", role = "button" }, role = "radiobutton" }
+until = [
+    { query = "SELECT (SELECT coalesce(transition,'cut')||coalesce(' '||transition_frames,'') FROM timeline_item WHERE project_id=(SELECT id FROM video_project WHERE title='The probe that never came back') AND track='video' AND scene=3) LIKE 'wipe_left%'", is = "1" },
+]
+
+[[journey.step]]
+do = "Go to the end of the clip before"
+click = { name = "Scene 2", role = "listitem", at = [0.65, 0.5] }
+until = [{ chosen = { name = "Scene 2", role = "listitem" } }]
+
+[[journey.step]]
+do = "Play over the cut, for 2.8 s"
+press = "space"
+again = 2.8
+only_the_picture = "it played on, and stands paused"
+evidence = [{ check = "S8.30", video = true }]
+
+[[journey.step]]
+do = "Select “Scene 4”"
+click = { name = "Scene 4", role = "listitem", at = [0.3, 0.5] }
+until = [{ chosen = { name = "Scene 4", role = "listitem" } }]
+
+[[journey.step]]
+do = "Pick “Wipe →”"
+click = { name = "Wipe →", above = { name = "Split (S)", role = "button" }, role = "radiobutton" }
+until = [
+    { query = "SELECT (SELECT coalesce(transition,'cut')||coalesce(' '||transition_frames,'') FROM timeline_item WHERE project_id=(SELECT id FROM video_project WHERE title='The probe that never came back') AND track='video' AND scene=3) LIKE 'wipe_right%'", is = "1" },
+]
+
+[[journey.step]]
+do = "Go to the end of the clip before"
+click = { name = "Scene 2", role = "listitem", at = [0.65, 0.5] }
+until = [{ chosen = { name = "Scene 2", role = "listitem" } }]
+
+[[journey.step]]
+do = "Play over the cut, for 2.8 s"
+press = "space"
+again = 2.8
+only_the_picture = "it played on, and stands paused"
+evidence = [{ check = "S8.30", video = true }]
+
+[[journey.step]]
+do = "Select “Scene 4”"
+click = { name = "Scene 4", role = "listitem", at = [0.3, 0.5] }
+until = [{ chosen = { name = "Scene 4", role = "listitem" } }]
+
+[[journey.step]]
+do = "Pick “Slide ←”"
+click = { name = "Slide ←", above = { name = "Split (S)", role = "button" }, role = "radiobutton" }
+until = [
+    { query = "SELECT (SELECT coalesce(transition,'cut')||coalesce(' '||transition_frames,'') FROM timeline_item WHERE project_id=(SELECT id FROM video_project WHERE title='The probe that never came back') AND track='video' AND scene=3) LIKE 'slide_left%'", is = "1" },
+]
+
+[[journey.step]]
+do = "Go to the end of the clip before"
+click = { name = "Scene 2", role = "listitem", at = [0.65, 0.5] }
+until = [{ chosen = { name = "Scene 2", role = "listitem" } }]
+
+[[journey.step]]
+do = "Play over the cut, for 2.8 s"
+press = "space"
+again = 2.8
+only_the_picture = "it played on, and stands paused"
+evidence = [{ check = "S8.30", video = true }]
+
+[[journey.step]]
+do = "Select “Scene 4”"
+click = { name = "Scene 4", role = "listitem", at = [0.3, 0.5] }
+until = [{ chosen = { name = "Scene 4", role = "listitem" } }]
+
+[[journey.step]]
+do = "Pick “Slide →”"
+click = { name = "Slide →", above = { name = "Split (S)", role = "button" }, role = "radiobutton" }
+until = [
+    { query = "SELECT (SELECT coalesce(transition,'cut')||coalesce(' '||transition_frames,'') FROM timeline_item WHERE project_id=(SELECT id FROM video_project WHERE title='The probe that never came back') AND track='video' AND scene=3) LIKE 'slide_right%'", is = "1" },
+]
+
+[[journey.step]]
+do = "Go to the end of the clip before"
+click = { name = "Scene 2", role = "listitem", at = [0.65, 0.5] }
+until = [{ chosen = { name = "Scene 2", role = "listitem" } }]
+
+[[journey.step]]
+do = "Play over the cut, for 2.8 s"
+press = "space"
+again = 2.8
+only_the_picture = "it played on, and stands paused"
+evidence = [{ check = "S8.30", video = true }]
+
+[[journey.step]]
+do = "Select “Scene 4”"
+click = { name = "Scene 4", role = "listitem", at = [0.3, 0.5] }
+until = [{ chosen = { name = "Scene 4", role = "listitem" } }]
+
+[[journey.step]]
+do = "Pick “Slide ↑”"
+click = { name = "Slide ↑", above = { name = "Split (S)", role = "button" }, role = "radiobutton" }
+until = [
+    { query = "SELECT (SELECT coalesce(transition,'cut')||coalesce(' '||transition_frames,'') FROM timeline_item WHERE project_id=(SELECT id FROM video_project WHERE title='The probe that never came back') AND track='video' AND scene=3) LIKE 'slide_up%'", is = "1" },
+]
+
+[[journey.step]]
+do = "Go to the end of the clip before"
+click = { name = "Scene 2", role = "listitem", at = [0.65, 0.5] }
+until = [{ chosen = { name = "Scene 2", role = "listitem" } }]
+
+[[journey.step]]
+do = "Play over the cut, for 2.8 s"
+press = "space"
+again = 2.8
+only_the_picture = "it played on, and stands paused"
+evidence = [{ check = "S8.30", video = true }]
+
+[[journey.step]]
+do = "Select “Scene 4”"
+click = { name = "Scene 4", role = "listitem", at = [0.3, 0.5] }
+until = [{ chosen = { name = "Scene 4", role = "listitem" } }]
+
+[[journey.step]]
+do = "Pick “Slide ↓”"
+click = { name = "Slide ↓", above = { name = "Split (S)", role = "button" }, role = "radiobutton" }
+until = [
+    { query = "SELECT (SELECT coalesce(transition,'cut')||coalesce(' '||transition_frames,'') FROM timeline_item WHERE project_id=(SELECT id FROM video_project WHERE title='The probe that never came back') AND track='video' AND scene=3) LIKE 'slide_down%'", is = "1" },
+]
+
+[[journey.step]]
+do = "Go to the end of the clip before"
+click = { name = "Scene 2", role = "listitem", at = [0.65, 0.5] }
+until = [{ chosen = { name = "Scene 2", role = "listitem" } }]
+
+[[journey.step]]
+do = "Play over the cut, for 2.8 s"
+press = "space"
+again = 2.8
+only_the_picture = "it played on, and stands paused"
+evidence = [{ check = "S8.30", video = true }]
+
+[[journey.step]]
+do = "Select “Scene 4”"
+click = { name = "Scene 4", role = "listitem", at = [0.3, 0.5] }
+until = [{ chosen = { name = "Scene 4", role = "listitem" } }]
+
+[[journey.step]]
+do = "Pick “Zoom”"
+click = { name = "Zoom", above = { name = "Split (S)", role = "button" }, role = "radiobutton" }
+until = [
+    { query = "SELECT (SELECT coalesce(transition,'cut')||coalesce(' '||transition_frames,'') FROM timeline_item WHERE project_id=(SELECT id FROM video_project WHERE title='The probe that never came back') AND track='video' AND scene=3) LIKE 'zoom_in%'", is = "1" },
+]
+
+[[journey.step]]
+do = "Go to the end of the clip before"
+click = { name = "Scene 2", role = "listitem", at = [0.65, 0.5] }
+until = [{ chosen = { name = "Scene 2", role = "listitem" } }]
+
+[[journey.step]]
+do = "Play over the cut, for 2.8 s"
+press = "space"
+again = 2.8
+only_the_picture = "it played on, and stands paused"
+evidence = [{ check = "S8.30", video = true }]

@@ -1973,10 +1973,23 @@ impl Scene {
     /// ([`Self::standing_frame`]). A picture waiting for review never
     /// counts.
     pub fn miniature(&self) -> Option<(&str, Option<Duration>)> {
-        match self.picture() {
-            Some(file) => Some((file, None)),
-            None => (self.standing_frame()).map(|(file, at)| (file, Some(at))),
+        if let Some(file) = self.picture() {
+            return Some((file, None));
         }
+        let another = (self.three_d_scene().filter(|_| self.is_three_d_scene()))
+            .is_some_and(ThreeDScene::plays_another_script);
+        match self.standing_frame().filter(|_| !another) {
+            Some((file, at)) => Some((file, Some(at))),
+            None => self.script_frame().map(|file| (file, None)),
+        }
+    }
+
+    /// The middle one of the frames a written 3D scene whose clip is still
+    /// to be drawn was accepted on (#736).
+    fn script_frame(&self) -> Option<&str> {
+        let scene = self.three_d_scene().filter(|_| self.is_three_d_scene())?;
+        let frames = &scene.script().filter(|_| scene.is_written())?.frames;
+        Some(&frames.get(frames.len() / 2)?.file)
     }
 
     /// The frame that stands for a scene that plays a clip and has no

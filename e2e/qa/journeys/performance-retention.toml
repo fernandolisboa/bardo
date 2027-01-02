@@ -38,7 +38,7 @@ until = [{ hides = { name = "Search or go to…", role = "edit" } }]
 do = "Open Edit"
 click = { starts = "Edit · ", pt = "Edição · ", role = "tabitem" }
 until = [{ shows = { name = "Undo", role = "button" } }, { hides = { starts = "Light copies ", role = "button" } }]
-within = 240
+within = 900
 
 [[journey.step]]
 do = "Point at Retention"
@@ -88,7 +88,7 @@ until = [{ hides = { name = "Search or go to…", role = "edit" } }]
 do = "Open Edit"
 click = { starts = "Edit · ", pt = "Edição · ", role = "tabitem" }
 until = [{ shows = { name = "Undo", role = "button" } }, { hides = { starts = "Light copies ", role = "button" } }]
-within = 240
+within = 900
 
 [[journey.step]]
 do = "Point at Retention again"

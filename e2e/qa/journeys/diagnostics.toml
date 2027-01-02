@@ -1,0 +1,118 @@
+about = "Settings › About › Diagnostics: the logs folder and the file to send"
+seed = "showcase"
+every_look = false
+prepare = [["save-keys"]]
+window = { width = 1260, height = 780 }
+
+[[journey]]
+id = "diagnostics-export"
+about = "Exports the diagnostics, cancelled once and saved once"
+
+[[journey.step]]
+do = "Open Settings"
+click = { name = "Settings", nth = 1, role = "tabitem" }
+until = [{ chosen = { name = "Settings", nth = 1, role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open About"
+click = { name = "About", role = "listitem" }
+until = [{ chosen = { name = "About", role = "listitem" } }]
+
+[[journey.step]]
+do = "Go to Diagnostics"
+hover = { name = "Export diagnostics", role = "button" }
+only_the_picture = "it rolls into view"
+
+[[journey.step]]
+do = "Ask for the file"
+click = { name = "Export diagnostics", role = "button" }
+until = [{ window = "file" }]
+evidence = [{ check = "S13.02", screen = true }]
+
+[[journey.step]]
+do = "Cancel it"
+choose_file = ""
+until = [{ shows = { name = "Export diagnostics", role = "button" } }]
+evidence = [{ check = "S13.02" }]
+
+[[journey.step]]
+do = "Ask for the file again"
+click = { name = "Export diagnostics", role = "button" }
+until = [{ window = "file" }]
+
+[[journey.step]]
+do = "Say where"
+choose_file = "{work}/diagnostics.zip"
+until = [{ shows = { name = "Show in folder", role = "button" } }, { file = "{work}/diagnostics.zip" }]
+within = 30
+
+[[journey.step]]
+do = "Show what it says"
+hover = { name = "Show in folder", role = "button" }
+only_the_picture = "it rolls into view"
+evidence = [{ check = "S13.02" }]
+
+[[journey.step]]
+do = "Read its report"
+harness = ["machine", "read-in", "{exports}/system.txt", "{work}/diagnostics.zip", "system.txt"]
+until = [{ file = "{exports}/system.txt", holds = "Interface style: " }]
+evidence = [
+    { check = "S12.650", files = ["{exports}/system.txt"] },
+    { check = "S13.02", files = ["{exports}/system.txt"] },
+]
+
+[[journey.step]]
+do = "List what it holds"
+harness = ["machine", "look-in", "{exports}/diagnostics.txt", "{work}/diagnostics.zip"]
+until = [{ file = "{exports}/diagnostics.txt", holds = "system.txt" }]
+evidence = [{ check = "S13.02", files = ["{exports}/diagnostics.txt"] }]
+
+[[journey.step]]
+do = "Move the pointer away"
+hover = { name = "Open logs folder", role = "button" }
+only_the_picture = "the pointer leaves the button"
+
+[[journey.step]]
+do = "Show it in its folder"
+click = { name = "Show in folder", role = "button" }
+only_the_picture = "Explorer is a window of Windows"
+
+[[journey.step]]
+do = "Give Explorer a moment"
+harness = ["machine", "wait", "6"]
+evidence = [{ check = "S13.02", screen = true }]
+
+[[journey]]
+id = "diagnostics-logs"
+about = "Opens the folder of the logs"
+
+[[journey.step]]
+do = "Open Settings"
+click = { name = "Settings", nth = 1, role = "tabitem" }
+until = [{ chosen = { name = "Settings", nth = 1, role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open About"
+click = { name = "About", role = "listitem" }
+until = [{ chosen = { name = "About", role = "listitem" } }]
+
+[[journey.step]]
+do = "Go to Diagnostics"
+hover = { name = "Export diagnostics", role = "button" }
+only_the_picture = "it rolls into view"
+
+[[journey.step]]
+do = "Open the logs"
+click = { name = "Open logs folder", role = "button" }
+only_the_picture = "Explorer is a window of Windows"
+
+[[journey.step]]
+do = "Give Explorer a moment"
+harness = ["machine", "wait", "6"]
+evidence = [{ check = "S13.01", screen = true }]
+
+[[journey.step]]
+do = "List the logs"
+harness = ["machine", "look-in", "{exports}/logs.txt", "{local}/logs"]
+until = [{ file = "{exports}/logs.txt", holds = "bardo" }]
+evidence = [{ check = "S13.01", files = ["{exports}/logs.txt"] }]

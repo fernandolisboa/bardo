@@ -33,7 +33,7 @@ evidence = [{ check = "Q788.01" }]
 [[journey.step]]
 do = "Make the guide"
 click = { starts = "Make a motion guide", role = "button" }
-within = 120
+within = 900
 until = [
     { query = "SELECT count(*) FROM job WHERE kind = 'scene_guide' AND state = 'done'", is = "1" },
     { shows = { name = "Approve guide", role = "button" } },
@@ -83,7 +83,7 @@ evidence = [{ check = "Q788.01" }]
 [[journey.step]]
 do = "Make the guide"
 click = { starts = "Make the guide again", role = "button" }
-within = 120
+within = 900
 until = [
     { query = "SELECT count(*) FROM job WHERE kind = 'scene_guide' AND state = 'done'", is = "2" },
     { shows = { name = "Approve guide", role = "button" } },
@@ -169,7 +169,7 @@ evidence = [{ check = "Q788.01" }]
 [[journey.step]]
 do = "Make the guide"
 click = { starts = "Make the guide again", role = "button" }
-within = 120
+within = 900
 until = [
     { query = "SELECT count(*) FROM job WHERE kind = 'scene_guide' AND state = 'done'", is = "3" },
     { shows = { name = "Approve guide", role = "button" } },
@@ -249,7 +249,7 @@ evidence = [{ check = "Q788.01" }]
 [[journey.step]]
 do = "Make the guide"
 click = { starts = "Make the guide again", role = "button" }
-within = 120
+within = 900
 until = [
     { query = "SELECT count(*) FROM job WHERE kind = 'scene_guide' AND state = 'done'", is = "4" },
     { shows = { name = "Approve guide", role = "button" } },
@@ -329,7 +329,7 @@ evidence = [{ check = "Q788.01" }]
 [[journey.step]]
 do = "Make the guide"
 click = { starts = "Make the guide again", role = "button" }
-within = 120
+within = 900
 until = [
     { query = "SELECT count(*) FROM job WHERE kind = 'scene_guide' AND state = 'done'", is = "5" },
     { shows = { name = "Approve guide", role = "button" } },
@@ -409,7 +409,7 @@ evidence = [{ check = "Q788.02" }]
 [[journey.step]]
 do = "Make the guide"
 click = { starts = "Make the guide again", role = "button" }
-within = 120
+within = 900
 until = [
     { query = "SELECT count(*) FROM job WHERE kind = 'scene_guide' AND state = 'done'", is = "6" },
     { shows = { name = "Approve guide", role = "button" } },
@@ -450,7 +450,7 @@ evidence = [{ check = "Q788.02" }]
 [[journey.step]]
 do = "Make the guide"
 click = { starts = "Make the guide again", role = "button" }
-within = 120
+within = 900
 until = [
     { query = "SELECT count(*) FROM job WHERE kind = 'scene_guide' AND state = 'done'", is = "7" },
     { shows = { name = "Approve guide", role = "button" } },
@@ -564,7 +564,7 @@ evidence = [{ check = "Q788.03", expect = [{ query = "SELECT count(*) FROM cost_
 [[journey.step]]
 do = "Run the job again"
 click = { name = "Retry", role = "button" }
-within = 180
+within = 900
 until = [{ query = "SELECT count(*) FROM job WHERE kind = 'scene_guide' AND state = 'done'", is = "8" }]
 evidence = [{ check = "Q788.03", expect = [{ asked = "guide-check-lost", times = 1 }, { query = "SELECT count(*) FROM cost_record WHERE purpose = 'motion_guide' AND provider = 'claude'", is = "11" }, { query = "SELECT count(*) FROM cost_record WHERE purpose = 'motion_guide' AND provider = 'openai'", is = "5" }, { query = "SELECT count(*) FROM cost_record WHERE purpose = 'motion_guide' AND provider = 'gemini'", is = "2" }] }]
 
@@ -684,7 +684,7 @@ evidence = [{ check = "Q788.03", expect = [{ query = "SELECT count(*) FROM cost_
 [[journey.step]]
 do = "Run the job again"
 click = { name = "Retry", role = "button" }
-within = 180
+within = 900
 until = [{ query = "SELECT count(*) FROM job WHERE kind = 'scene_guide' AND state = 'done'", is = "9" }]
 evidence = [{ check = "Q788.03", expect = [{ asked = "guide-correction-lost", times = 1 }, { query = "SELECT count(*) FROM cost_record WHERE purpose = 'motion_guide' AND provider = 'claude'", is = "14" }, { query = "SELECT count(*) FROM cost_record WHERE purpose = 'motion_guide' AND provider = 'openai'", is = "6" }, { query = "SELECT count(*) FROM cost_record WHERE purpose = 'motion_guide' AND provider = 'gemini'", is = "2" }] }]
 

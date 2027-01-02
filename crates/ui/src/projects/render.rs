@@ -299,7 +299,7 @@ impl ProjectsScreen {
         });
         if account.is_some() {
             self.selected_target = account;
-            self.inspector_scroll.set_offset(point(px(0.), px(0.)));
+            self.page_scroll.set_offset(point(px(0.), px(0.)));
             self.fill_render_settings(false, window, cx);
         }
     }
@@ -328,6 +328,7 @@ impl ProjectsScreen {
         (parts.attention.notices).extend(self.render_warnings(review, job, cx));
         parts.collection = Some(self.render_targets(review, job, cx));
         parts.inspector = shown.map(|target| self.target_inspector(review, target, job, cx));
+        parts.scroll = Some(self.page_scroll.clone());
     }
 
     fn render_figures(&self, review: &RenderReview, cx: &App) -> Vec<Figure> {
@@ -346,10 +347,10 @@ impl ProjectsScreen {
             tr(bardo, Text::RenderFigureCaptions),
             tr(
                 bardo,
-                if cut.captions_shown {
-                    Text::RenderCaptionsOn
-                } else {
-                    Text::RenderCaptionsOff
+                match (cut.captions_shown, cut.has_captions) {
+                    (false, _) => Text::RenderCaptionsOff,
+                    (true, true) => Text::RenderCaptionsOn,
+                    (true, false) => Text::RenderCaptionsNone,
                 },
             ),
         );
@@ -524,8 +525,11 @@ impl ProjectsScreen {
                     kit::Lead::NextStep,
                 )
                 .debug_selector(|| "render-start".into())
+                .taking_focus(&self.render_back)
                 .on_click(cx.listener(|this, _: &ClickEvent, _, cx| {
                     this.confirm_render = true;
+                    // This button goes away: the keyboard goes to the answer.
+                    this.render_answer.set(true);
                     cx.notify();
                 })),
             );
@@ -835,9 +839,11 @@ impl ProjectsScreen {
                             tr(bardo, Text::RenderConfirmBack),
                             kit::Rank::Quiet,
                         )
+                        .debug_selector(|| "render-confirm-back".into())
                         .on_click(cx.listener(
                             |this, _: &ClickEvent, _, cx| {
                                 this.confirm_render = false;
+                                this.render_back.set(true);
                                 cx.notify();
                             },
                         )),
@@ -848,6 +854,8 @@ impl ProjectsScreen {
                             tr(bardo, Text::RenderConfirm),
                             kit::Lead::Decision,
                         )
+                        .debug_selector(|| "render-confirm".into())
+                        .taking_focus(&self.render_answer)
                         .on_click(cx.listener(
                             |this, _: &ClickEvent, window, cx| {
                                 this.start_render(window, cx);
@@ -1093,7 +1101,7 @@ impl ProjectsScreen {
                 kit::anchor_in(
                     TourAnchor::Control(Control::RenderChecks),
                     section(Text::RenderColumnChecks, checks),
-                    Some(&self.inspector_scroll),
+                    Some(&self.page_scroll),
                 )
                 .into_any_element(),
             );
@@ -1109,7 +1117,7 @@ impl ProjectsScreen {
         let settings = kit::anchor_in(
             TourAnchor::Control(Control::RenderSettings),
             settings,
-            Some(&self.inspector_scroll),
+            Some(&self.page_scroll),
         )
         .into_any_element();
 
@@ -1213,7 +1221,7 @@ impl ProjectsScreen {
         let last = kit::anchor_in(
             TourAnchor::Control(Control::RenderLast),
             section(Text::RenderColumnLast, last),
-            Some(&self.inspector_scroll),
+            Some(&self.page_scroll),
         )
         .into_any_element();
         body.extend(if to_look_at {
@@ -1225,7 +1233,7 @@ impl ProjectsScreen {
         let mut inspector = Inspector::new(body);
         inspector.title = Some(title);
         inspector.footer = footer;
-        inspector.scroll = Some(self.inspector_scroll.clone());
+        inspector.scroll = Some(self.page_scroll.clone());
         inspector
     }
 }

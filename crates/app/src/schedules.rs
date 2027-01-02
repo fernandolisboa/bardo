@@ -112,7 +112,7 @@ impl ScheduleUpdate {
             .upload()
             .and_then(|upload| upload.publish_at)
             .ok_or(ScheduleError::NotScheduled)?;
-        let now = SystemTime::now();
+        let now = bardo_domain::now();
         let result = match outcome {
             Ok(ScheduleOutcome::Changed) => match self.change.publish_at {
                 Some(at) => {
@@ -236,7 +236,7 @@ impl Bardo {
 
     /// The publish time a review starts with.
     pub fn default_publish_time(&self) -> SystemTime {
-        default_publish_time(SystemTime::now(), &self.zone)
+        default_publish_time(bardo_domain::now(), &self.zone)
     }
 
     /// `at` in words with its zone, e.g. `Sun, October 4, 2026, 6:00 PM
@@ -248,7 +248,7 @@ impl Bardo {
     /// [`Bardo::publish_time`] of a moment still to come.
     pub fn coming_time(&self, date: &str, time: &str) -> Result<SystemTime, ScheduleProblem> {
         let at = self.publish_time(date, time)?;
-        check_publish_time(at, SystemTime::now())?;
+        check_publish_time(at, bardo_domain::now())?;
         Ok(at)
     }
 
@@ -266,8 +266,27 @@ impl Bardo {
 
     /// The time zone in words, e.g. `America/Sao_Paulo, UTC−03:00`.
     pub fn time_zone_text(&self) -> String {
-        self.catalog
-            .zone(&local_time(SystemTime::now(), &self.zone))
+        self.zone_at(bardo_domain::now())
+    }
+
+    /// The time zone's name alone, for times of several days: a change of
+    /// the clocks may put them at two distances from UTC.
+    pub fn time_zone_name(&self) -> String {
+        local_time(bardo_domain::now(), &self.zone).zone
+    }
+
+    /// The time zone in words as it is at the typed time, which a change of
+    /// the clocks may put at another distance from UTC than today; today's
+    /// while nothing readable is typed.
+    pub fn typed_zone_text(&self, date: &str, time: &str) -> String {
+        self.zone_at(
+            self.publish_time(date, time)
+                .unwrap_or_else(|_| bardo_domain::now()),
+        )
+    }
+
+    fn zone_at(&self, at: SystemTime) -> String {
+        self.catalog.zone(&local_time(at, &self.zone))
     }
 
     /// Prepares changing the publish time of a scheduled upload, or
@@ -295,7 +314,7 @@ impl Bardo {
             .ok_or(ScheduleError::NotScheduled)?
             .to_owned();
         if let Some(at) = publish_at {
-            check_publish_time(at, SystemTime::now()).map_err(ScheduleError::Problem)?;
+            check_publish_time(at, bardo_domain::now()).map_err(ScheduleError::Problem)?;
         }
         let uploader = self
             .uploaders
@@ -774,6 +793,21 @@ mod tests {
             "en-US types the month first"
         );
         assert_eq!(s.app.time_zone_text(), "America/Sao_Paulo, UTC−03:00");
+        assert_eq!(
+            s.app.typed_zone_text("", ""),
+            "America/Sao_Paulo, UTC−03:00"
+        );
+        let new_york = jiff::tz::TimeZone::get("America/New_York").unwrap();
+        let here = s.app.zone.clone();
+        s.app.set_time_zone(Zone::new(new_york));
+        assert_eq!(
+            [("03/11/2028", "10:00 AM"), ("03/13/2028", "10:00 AM")]
+                .map(|(date, time)| s.app.typed_zone_text(date, time)),
+            ["America/New_York, UTC−05:00", "America/New_York, UTC−04:00"],
+            "the clocks change between them"
+        );
+        assert_eq!(s.app.time_zone_name(), "America/New_York");
+        s.app.set_time_zone(here);
 
         s.app
             .set_ui_language(bardo_domain::UiLanguage::PtBr)

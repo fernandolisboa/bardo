@@ -258,6 +258,10 @@ fn media_failed(error: &MediaError, path: &Path) -> Unfinished {
     }
 }
 
+/// How the details of a link that Google would not watch begin: apart from
+/// an answer that came and could not be used, which is the same kind.
+pub(super) const LINK_REFUSED: &str = "the link was refused: ";
+
 fn file_failure(detail: &str) -> Unfinished {
     JobFailure::new(JobFailureKind::Files, detail).into()
 }
@@ -297,6 +301,10 @@ impl FindingHandler {
                             "the video at the link ends before the part asked"
                         );
                         return Ok(asked(answers));
+                    }
+                    Err(NotWatched::Refused(failure)) => {
+                        let detail = format!("{LINK_REFUSED}{}", failure.detail);
+                        return Err(JobFailure::new(failure.kind, detail).into());
                     }
                     answer => answer?,
                 }
@@ -415,7 +423,7 @@ impl FindingHandler {
                 owner: self.owner,
                 provider: self.analyst.provider(),
                 owner_project: payload.project(),
-                staged_at: SystemTime::now(),
+                staged_at: bardo_domain::now(),
             })
             .map_err(|error| Unfinished::from(unexpected(error)))
             .and_then(|()| {
@@ -435,7 +443,7 @@ impl FindingHandler {
             &*self.analyst,
             &*self.secrets,
             &self.in_use,
-            SystemTime::now(),
+            bardo_domain::now(),
         ) {
             tracing::warn!(detail = %failure.detail, "provider files stay listed for removal");
         }

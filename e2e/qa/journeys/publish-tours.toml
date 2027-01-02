@@ -1,0 +1,207 @@
+about = "The tours of publishing that changed since they were taken, and the text for YouTube's audit"
+seed = "showcase"
+window = { width = 1260, height = 1000 }
+every_look = false
+prepare = [["save-keys"], ["save-app-credentials"], ["render", "youtube"], ["write", "INSERT OR REPLACE INTO tour_progress (profile_id, tour, content_version, state, last_step, updated_at) SELECT id, 'networks', 2, 'completed', 0, 1 FROM user_profile"], ["write", "INSERT OR REPLACE INTO tour_progress (profile_id, tour, content_version, state, last_step, updated_at) SELECT id, 'accounts', 1, 'completed', 0, 1 FROM user_profile"], ["write", "INSERT OR REPLACE INTO tour_progress (profile_id, tour, content_version, state, last_step, updated_at) SELECT id, 'publish', 8, 'completed', 0, 1 FROM user_profile"]]
+cassettes = []
+upkeep = ["find-preview-nasa", "find-preview-commons", "find-preview-commons-clip", "find-preview-pexels", "find-preview-pixabay", "youtube-account-read", "youtube-numbers", "instagram-numbers", "tiktok-numbers", "youtube-video-numbers"]
+
+[[journey]]
+id = "tours-again"
+about = "Each is offered again as new, and says what changed"
+
+[[journey.step]]
+do = "Open Settings"
+click = { name = "Settings", pt = "Configurações", role = "tabitem" }
+until = [{ shows = { name = "Search settings", role = "edit" } }]
+
+[[journey.step]]
+do = "Open Networks"
+click = { name = "Networks", role = "listitem" }
+until = [{ shows = { name = "Audits and reviews", role = "button", nth = 1 } }]
+
+[[journey.step]]
+do = "Open the help of Networks"
+only_the_picture = "its menu opens"
+click = { name = "Tour this screen", role = "button" }
+evidence = [{ check = "S12.55" }]
+
+[[journey.step]]
+do = "Close it"
+press = "escape"
+until = [{ hides = { name = "Keyboard shortcuts", role = "button" } }]
+
+[[journey.step]]
+do = "Tour Networks"
+press = "shift+f1"
+until = [{ shows = { name = "Skip tour", role = "button" } }]
+
+[[journey.step]]
+do = "Go to step 2"
+only_the_picture = "the tour moves on"
+click = { name = "Next", pt = "Próximo", role = "button" }
+
+[[journey.step]]
+do = "Go to step 3"
+only_the_picture = "the tour moves on"
+click = { name = "Next", pt = "Próximo", role = "button" }
+
+[[journey.step]]
+do = "Go to step 4"
+only_the_picture = "the tour moves on"
+click = { name = "Next", pt = "Próximo", role = "button" }
+
+[[journey.step]]
+do = "Go to the step on audits"
+only_the_picture = "the tour moves on"
+click = { name = "Next", pt = "Próximo", role = "button" }
+evidence = [{ check = "S12.55" }]
+
+[[journey.step]]
+do = "Skip the rest"
+click = { name = "Skip tour", role = "button" }
+until = [{ hides = { name = "Skip tour", role = "button" } }]
+
+[[journey.step]]
+do = "Open Channels and accounts"
+click = { name = "Channels and accounts", role = "tabitem" }
+until = [{ shows = { name = "Accounts", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open Accounts"
+only_the_picture = "its page opens"
+click = { name = "Accounts", role = "tabitem" }
+
+[[journey.step]]
+do = "Open the help of Accounts"
+only_the_picture = "its menu opens"
+click = { name = "Tour this screen", role = "button" }
+evidence = [{ check = "S12.55" }]
+
+[[journey.step]]
+do = "Close it again"
+press = "escape"
+until = [{ hides = { name = "Keyboard shortcuts", role = "button" } }]
+
+[[journey.step]]
+do = "Tour Accounts"
+press = "shift+f1"
+until = [{ shows = { name = "Skip tour", role = "button" } }]
+
+[[journey.step]]
+do = "Go to step 2 of Accounts"
+only_the_picture = "the tour moves on"
+click = { name = "Next", pt = "Próximo", role = "button" }
+
+[[journey.step]]
+do = "Go to step 3 of Accounts"
+only_the_picture = "the tour moves on"
+click = { name = "Next", pt = "Próximo", role = "button" }
+
+[[journey.step]]
+do = "Go to step 4 of Accounts"
+only_the_picture = "the tour moves on"
+click = { name = "Next", pt = "Próximo", role = "button" }
+
+[[journey.step]]
+do = "Go to step 5 of Accounts"
+only_the_picture = "the tour moves on"
+click = { name = "Next", pt = "Próximo", role = "button" }
+evidence = [{ check = "S12.55" }]
+
+[[journey.step]]
+do = "Go to step 6 of Accounts"
+only_the_picture = "the tour moves on"
+click = { name = "Next", pt = "Próximo", role = "button" }
+evidence = [{ check = "S12.55" }]
+
+[[journey.step]]
+do = "Finish it"
+click = { name = "Finish", role = "button" }
+until = [{ hides = { name = "Skip tour", role = "button" } }]
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for The probe that never came back"
+type = "the probe that"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "the probe that" },
+    { shows = { name = "The probe that never came back", role = "text" } },
+    { hides = { name = "World", role = "text" } },
+]
+
+[[journey.step]]
+do = "Open The probe that never came back"
+click = { name = "The probe that never came back", role = "text" }
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Open Publish"
+click = { starts = "Publish", pt = "Publicação", role = "tabitem" }
+until = [{ shows = { name = "TikTok", role = "listitem" } }]
+
+[[journey.step]]
+do = "Open the help of Publish"
+only_the_picture = "its menu opens"
+click = { name = "Tour this stage", role = "button" }
+evidence = [{ check = "S12.55" }]
+
+[[journey.step]]
+do = "Close that too"
+press = "escape"
+until = [{ hides = { name = "Keyboard shortcuts", role = "button" } }]
+
+[[journey.step]]
+do = "Tour Publish"
+press = "shift+f1"
+until = [{ shows = { name = "Skip tour", role = "button" } }]
+
+[[journey.step]]
+do = "Go to the upload"
+only_the_picture = "the tour moves on"
+click = { name = "Next", pt = "Próximo", role = "button" }
+evidence = [{ check = "S12.55" }]
+
+[[journey]]
+id = "audit-text"
+about = "The text for the form goes to the clipboard"
+
+[[journey.step]]
+do = "Open Settings"
+click = { name = "Settings", pt = "Configurações", role = "tabitem" }
+until = [{ shows = { name = "Search settings", role = "edit" } }]
+
+[[journey.step]]
+do = "Open Networks"
+click = { name = "Networks", role = "listitem" }
+until = [{ shows = { name = "Audits and reviews", role = "button", nth = 1 } }]
+
+[[journey.step]]
+do = "Open YouTube's"
+click = { name = "Audits and reviews", role = "button", nth = 1 }
+until = [{ shows = { name = "Copy for the form", role = "button" } }]
+
+[[journey.step]]
+do = "Copy it"
+only_the_picture = "its button says it was copied"
+click = { name = "Copy for the form", role = "button" }
+
+[[journey.step]]
+do = "Open Channels and accounts"
+click = { name = "Channels and accounts", role = "tabitem" }
+until = [{ shows = { name = "Aesthetic notes", role = "edit" } }]
+
+[[journey.step]]
+do = "Empty the notes on its look"
+only_the_picture = "the field is empty"
+fill = { field = { name = "Aesthetic notes", role = "edit" }, text = " " }
+
+[[journey.step]]
+do = "Paste it there"
+press = "ctrl+v"
+until = [{ field = { name = "Aesthetic notes", role = "edit" }, holds = "YouTube" }]
+evidence = [{ check = "S5.06" }]

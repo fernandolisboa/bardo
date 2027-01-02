@@ -14,7 +14,6 @@
 
 use std::borrow::Cow;
 use std::sync::{Arc, Mutex, OnceLock, PoisonError};
-use std::time::SystemTime;
 
 use bardo_domain::{
     Budget, BudgetLevel, Budgets, ChannelId, Cost, CostPurpose, CostRecord, CostRecordId,
@@ -650,6 +649,9 @@ fn first_guess(purpose: CostPurpose, provider: Provider, model: &str) -> Metered
         // A call of a custom scene's writing (#741): a page, or a verdict
         // on six frames of it. Each call says its own size.
         CostPurpose::CustomScenes => tokens(13_000, 5_000),
+        // The same of a written 3D scene (#736): a script, or a verdict on
+        // three frames of it.
+        CostPurpose::ThreeDScenes => tokens(9_000, 6_000),
         // The guide's excerpts, its map, the places and the situation in,
         // a short answer with a little thought out (Ask Bardo, #421). Its
         // estimate is computed from the request instead: this is only what
@@ -1004,9 +1006,13 @@ impl CostBook {
     }
 
     /// Has *Scene writing*'s model stand for a call that writes or checks
-    /// the page of a custom scene.
+    /// the page of a custom scene, or the script of a 3D one.
     fn scenes_written(&self, call: &PlannedCall) -> Option<crate::text_choice::Writing> {
-        (call.purpose == CostPurpose::CustomScenes).then(|| self.route.choice.writing_scenes())
+        matches!(
+            call.purpose,
+            CostPurpose::CustomScenes | CostPurpose::ThreeDScenes
+        )
+        .then(|| self.route.choice.writing_scenes())
     }
 
     /// Who writes text now.
@@ -1131,7 +1137,7 @@ impl CostBook {
                 channel,
                 project,
                 job: call.job,
-                at: SystemTime::now(),
+                at: bardo_domain::now(),
                 origin: bardo_domain::WorkOrigin {
                     project: owner_project,
                     ..Default::default()
@@ -1583,7 +1589,7 @@ impl CostBook {
         payer: &dyn Fn(Provider) -> KeyPayer,
     ) -> Result<SpendEstimate, RepositoryError> {
         let rates = self.rates()?;
-        let spend = self.month_spend(Month::of(SystemTime::now()))?;
+        let spend = self.month_spend(Month::of(bardo_domain::now()))?;
         let budgets = self.budgets()?;
         let mut providers: Vec<ProviderEstimate> = Vec::new();
         let mut unpriced: Vec<(Provider, String)> = Vec::new();
@@ -2048,7 +2054,7 @@ impl CostsView {
 impl Bardo {
     /// The month now, in UTC as providers bill.
     pub fn current_month(&self) -> Month {
-        Month::of(SystemTime::now())
+        Month::of(bardo_domain::now())
     }
 
     /// What `calls` would spend for the open project, where work screens
@@ -2531,6 +2537,7 @@ pub(crate) fn cut_short_name(provider: Provider) -> &'static str {
 #[cfg(test)]
 pub(crate) mod tests {
     use super::*;
+    use std::time::SystemTime;
 
     fn price(provider: Provider, model: &str, meter: Meter) -> Option<Money> {
         RateTable::new(default_rates().to_vec())
@@ -3328,7 +3335,7 @@ pub(crate) mod tests {
             let h = Harness::new();
             let app = h.start();
             let project = crate::scenes::tests::project(&app);
-            let month = Month::of(SystemTime::now());
+            let month = Month::of(bardo_domain::now());
             let claude = |spend: &Spend| spend.paid_by(KeyPayer::App, Provider::Claude);
 
             // The queue says it is alive now and then, which is a write too.

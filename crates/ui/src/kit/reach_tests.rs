@@ -357,6 +357,7 @@ impl Render for Bar {
             label: "Save".into(),
             bar: bardo_app::SaveBar::Changed,
             note: "Not saved yet".into(),
+            in_page: false,
         };
         let said = self.said.map(|said| {
             let said = div().debug_selector(|| "said".into()).child(said);

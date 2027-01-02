@@ -1,0 +1,99 @@
+about = "From a refusal to the page that gives what it lacks, in a wide and in a narrow window"
+seed = "showcase"
+window = { width = 1260, height = 900 }
+prepare = [["save-keys", "app"], ["set", "UPDATE user_profile SET privacy_accepted_at = NULL, privacy_version = NULL"]]
+every_look = false
+first_look = true
+
+[[journey]]
+id = "refusal-to-accounts"
+about = "Goes from Performance to the channel's accounts"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “Performance”"
+type = "Performance"
+until = [{ field = { name = "Search or go to…", role = "edit" }, is = "Performance" }, { shows = { name = "Performance", pt = "Desempenho", nth = 1, role = "text" } }]
+not_in = ["pt-BR"]
+
+[[journey.step]]
+do = "Write “Desempenho”"
+type = "Desempenho"
+until = [{ field = { name = "Search or go to…", role = "edit" }, is = "Desempenho" }, { shows = { name = "Performance", pt = "Desempenho", nth = 1, role = "text" } }]
+only_in = ["pt-BR"]
+
+[[journey.step]]
+do = "Go to Performance"
+click = { name = "Performance", pt = "Desempenho", nth = 1, role = "text" }
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "See what the refusal offers"
+hover = { name = "Open Accounts", role = "button" }
+only_the_picture = "it comes into view"
+evidence = [{ check = "Q879.33" }]
+
+[[journey.step]]
+do = "Open Accounts"
+click = { name = "Open Accounts", role = "button" }
+until = [{ hides = { name = "Open Accounts", role = "button" } }]
+evidence = [{ check = "Q879.33" }]
+
+[[journey.step]]
+do = "Press Tab"
+press = "tab"
+only_the_picture = "the keyboard's ring is on a button of the page"
+evidence = [{ check = "Q879.33" }]
+
+[[journey]]
+id = "refusal-to-accounts-narrow"
+about = "The same to the accounts, at 640 wide"
+
+[[journey.step]]
+do = "Make the window narrow"
+resize = [640, 600]
+only_the_picture = "the window is narrow"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “Performance”"
+type = "Performance"
+until = [{ field = { name = "Search or go to…", role = "edit" }, is = "Performance" }, { shows = { name = "Performance", pt = "Desempenho", nth = 1, role = "text" } }]
+not_in = ["pt-BR"]
+
+[[journey.step]]
+do = "Write “Desempenho”"
+type = "Desempenho"
+until = [{ field = { name = "Search or go to…", role = "edit" }, is = "Desempenho" }, { shows = { name = "Performance", pt = "Desempenho", nth = 1, role = "text" } }]
+only_in = ["pt-BR"]
+
+[[journey.step]]
+do = "Go to Performance"
+click = { name = "Performance", pt = "Desempenho", nth = 1, role = "text" }
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "See what the refusal offers"
+hover = { name = "Open Accounts", role = "button" }
+only_the_picture = "it comes into view"
+evidence = [{ check = "Q879.33" }]
+
+[[journey.step]]
+do = "Open Accounts"
+click = { name = "Open Accounts", role = "button" }
+until = [{ hides = { name = "Open Accounts", role = "button" } }]
+evidence = [{ check = "Q879.33" }]
+
+[[journey.step]]
+do = "Press Tab"
+press = "tab"
+only_the_picture = "the keyboard's ring is on a button of the page"
+evidence = [{ check = "Q879.33" }]

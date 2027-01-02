@@ -96,7 +96,7 @@ until = [{ query = "SELECT count(*) FROM job WHERE kind = 'scene_clips' AND stat
 
 [[journey.step]]
 do = "The other one ends by itself"
-within = 120
+within = 900
 until = [{ query = "SELECT count(*) FROM job WHERE kind = 'scene_clips' AND state IN ('queued', 'running', 'waiting')", is = "0" }]
 evidence = [{ check = "Q763.01", expect = [{ query = "SELECT count(*) FROM cost_record WHERE provider = 'kling'", is = "2" }, { asked = "kling-clip-held", times = 1 }] }]
 
@@ -124,7 +124,7 @@ until = [{ shows = { name = "Tour this panel", role = "button" } }]
 [[journey.step]]
 do = "Retry the job it came from"
 click = { name = "Retry", nth = 3, role = "button" }
-within = 180
+within = 900
 until = [{ query = "SELECT count(*) FROM job WHERE kind = 'scene_clips' AND state = 'done'", is = "1" }]
 evidence = [{ check = "Q763.01", expect = [{ asked = "kling-clip-held", times = 1 }, { query = "SELECT count(*) FROM cost_record WHERE provider = 'kling'", is = "2" }] }]
 

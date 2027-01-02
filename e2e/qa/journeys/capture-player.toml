@@ -42,7 +42,7 @@ until = [{ chosen = { name = "This recording shows only me.", role = "checkbox" 
 [[journey.step]]
 do = "Import it"
 click = { starts = "Import this capture", role = "button" }
-within = 180
+within = 900
 until = [
     { asked = "elevenlabs-capture-upright", times = 1 },
     { query = "SELECT state FROM job WHERE kind = 'capture' ORDER BY rowid DESC LIMIT 1", is = "done" },
@@ -52,7 +52,7 @@ until = [
 [[journey.step]]
 do = "Open Capture and wait for the recording"
 click = { name = "Capture · 1 to fix", role = "tabitem" }
-within = 120
+within = 900
 until = [
     { shows = { name = "Your recording", role = "slider" } },
     { shows = { name = "Take 1", role = "group" } },

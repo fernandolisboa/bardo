@@ -47,7 +47,7 @@
 use std::collections::HashMap;
 use std::path::PathBuf;
 use std::sync::Arc;
-use std::time::{Duration, Instant, SystemTime};
+use std::time::{Duration, Instant};
 
 use bardo_domain::{
     AspectRatio, AudioLane, CROP_STEPS, CaptionHighlight, CaptionLanguage, CaptionSources,
@@ -669,6 +669,13 @@ pub enum EditAction {
         to: Duration,
         reach: Duration,
     },
+    /// Brings back `by` of what `item` leaves out before its start: the
+    /// way to lengthen the first clip, which has no time before it to
+    /// move its edge to.
+    Lengthen {
+        item: ItemRef,
+        by: Duration,
+    },
     /// Moves an audio item to start at `to`.
     Move {
         item: ItemRef,
@@ -896,7 +903,8 @@ pub struct ShotInHand {
     /// are.
     pub place: usize,
     pub shots: usize,
-    /// When it starts in the piece: what [`EditAction::SetShotWindow`]
+    /// When it starts in the piece, or where its pick is: what
+    /// [`EditAction::SetShotWindow`]
     /// takes.
     pub starts: Duration,
     /// Where each face of the shot is at the playhead, from left to right.
@@ -1207,6 +1215,22 @@ impl Editor {
         })
     }
 
+    /// How much of `by` there is to bring back before `item`'s start, in
+    /// whole frames.
+    fn room_before(&self, item: ItemRef, by: Duration) -> Option<Duration> {
+        let timeline = self.view.timeline.as_ref()?;
+        let (earliest, _) = timeline.trim_limits(item, Edge::Start).ok()?;
+        let by = Shift::earlier(frame_time(nearest_frame(by)));
+        (-by.clamp(earliest, Shift::ZERO)).move_time(Duration::ZERO)
+    }
+
+    /// Where `item` would sit once `by` is brought back before its start.
+    pub fn lengthen_preview(&self, item: ItemRef, by: Duration) -> Option<(Duration, Duration)> {
+        let (at, duration) = self.view.span(item)?;
+        let by = self.room_before(item, by)?;
+        Some((at.saturating_sub(by), duration + by))
+    }
+
     /// Where an audio item dragged to start at `to` would go: on a
     /// frame, short of the items beside it.
     pub fn move_preview(&self, item: ItemRef, to: Duration) -> Option<Duration> {
@@ -1303,6 +1327,18 @@ impl Editor {
                         index: item.index,
                         edge,
                         by,
+                    },
+                    Some(Some(item)),
+                )
+            }
+            EditAction::Lengthen { item, by } => {
+                let by = self.room_before(item, by).ok_or(EditError::NoSuchItem)?;
+                (
+                    Edit::Trim {
+                        track: item.track,
+                        index: item.index,
+                        edge: Edge::Start,
+                        by: Shift::earlier(by),
                     },
                     Some(Some(item)),
                 )
@@ -1558,13 +1594,20 @@ impl Editor {
         let at = start + (self.playhead - item.at);
         let number = faces.shot_at(at);
         let shot = faces.shots.get(number)?;
-        let pick = timeline.windows().get(&shot.range.start).copied();
+        let (picked, pick) = faces.pick(number, timeline.windows()).unzip();
+        // Where nobody looked, a pick belongs to the first shot the clip
+        // turns out to show, not to one before the clip.
+        let starts = match picked {
+            Some(picked) if faces.looked || picked >= start => picked,
+            _ if faces.looked => shot.range.start,
+            _ => shot.range.start.max(start),
+        };
         let path = faces.window_in(number, pick, AspectRatio::Vertical);
         Some(ShotInHand {
             clip,
             place: number.saturating_sub(shots.start),
             shots: shots.len(),
-            starts: shot.range.start,
+            starts,
             faces: shot
                 .faces
                 .iter()
@@ -1622,17 +1665,31 @@ impl Editor {
         let was_two = turns
             .clone()
             .any(|turn| timeline.two_in(faces, turn).is_some());
-        let layout = two(window) || was_two;
+        // With nothing picked, Bardo's proposal comes back, for each of them.
+        let back = window.is_none()
+            && timeline.touches().two_windows
+            && turns.clone().any(|turn| faces.proposal(turn).is_some());
+        let layout = two(window) || was_two || back;
         if turns.len() < 2 || !layout {
-            return one;
+            // A pick kept elsewhere in the shot makes way for the new one.
+            return match faces.pick(faces.shot_at(shot), timeline.windows()) {
+                Some((picked, _)) if picked != shot => {
+                    let mut windows = timeline.windows().clone();
+                    windows.remove(&picked);
+                    windows.extend(window.map(|window| (shot, window)));
+                    Edit::SetShotWindows(windows)
+                }
+                _ => one,
+            };
         }
         let mut windows = timeline.windows().clone();
         for turn in turns {
-            let starts = faces.shots[turn].range.start;
-            match window {
-                Some(window) => windows.insert(starts, window),
-                None => windows.remove(&starts),
-            };
+            if let Some((picked, _)) = faces.pick(turn, &windows) {
+                windows.remove(&picked);
+            }
+            if let Some(window) = window {
+                windows.insert(faces.shots[turn].range.start, window);
+            }
         }
         Edit::SetShotWindows(windows)
     }
@@ -2276,6 +2333,7 @@ pub(crate) fn timeline_plan(
                 depth,
                 slowed,
                 offset: item.source.from(),
+                last_frame: item.source.last_frame(),
                 finish: timeline.clip_finish(index),
             };
             let faces = view.faces.as_ref().filter(|_| item.shows_piece());
@@ -2311,6 +2369,7 @@ pub(crate) fn timeline_plan(
             depth: None,
             slowed: None,
             offset: Duration::ZERO,
+            last_frame: None,
             finish: Finish::None,
         });
     }
@@ -3327,7 +3386,7 @@ impl Bardo {
         if view.timeline.as_ref().is_some_and(|cut| !cut.is_empty())
             && let Err(error) = self
                 .themes
-                .cut_opened(project, whole_millis(SystemTime::now()))
+                .cut_opened(project, whole_millis(bardo_domain::now()))
         {
             tracing::warn!(%error, "could not note that a cut was opened");
         }
@@ -3460,7 +3519,7 @@ impl Bardo {
             project,
             self.profile.id,
             basis,
-            SystemTime::now(),
+            bardo_domain::now(),
         ))
     }
 
@@ -5126,6 +5185,7 @@ pub(crate) mod testing {
 #[cfg(test)]
 mod tests {
     use std::sync::atomic::Ordering;
+    use std::time::SystemTime;
 
     use bardo_domain::JobState;
     use bardo_media::ffmpeg::ClipSource;

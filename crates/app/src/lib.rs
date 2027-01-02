@@ -126,6 +126,7 @@ mod projects;
 mod provider_keys;
 mod proxies;
 mod publications;
+mod qa;
 mod readings;
 mod recordings;
 mod removal;
@@ -239,6 +240,7 @@ pub use backup::{
     backup_file_name, backup_folder, beside_another_window,
 };
 pub use bardo_domain;
+pub use bardo_domain::now;
 pub use bardo_media::blender::Device as DrawingDevice;
 /// How each caption style looks, for the editor's style swatches.
 pub use bardo_media::ffmpeg::{CaptionLook, VideoFrame, caption_look, highlight_colour};
@@ -297,9 +299,9 @@ pub use custom_banks::{
     CustomBankAdded, CustomBankError, CustomBankMaker, CustomBankSetting, description_problem,
 };
 pub use custom_scenes::{
-    BrowserStanding, BrowserTested, ChangeSent, ChangeWent, CustomHold, CustomHolds, CustomOrder,
-    CustomSceneError, CustomSceneView, CustomScenesView, FilmRoom, PageFilmer, SceneWriterOption,
-    WritingEstimate,
+    BrowserStanding, BrowserTested, ChangeSent, ChangeWent, CodeKind, CustomHold, CustomHolds,
+    CustomOrder, CustomSceneError, CustomSceneView, CustomScenesView, FilmRoom, PageFilmer,
+    SceneWriterOption, SceneWritingView, WritingEstimate, WritingsView,
 };
 pub use cut_suggestions::{
     CHUNK_LIMITS, CutSuggestionError, SuggestionState, SuggestionView, SuggestionsView,
@@ -374,7 +376,7 @@ pub use highlight_videos::{
 pub use highlight_voices::{HighlightVoice, MadeVoice, Speaker, VoicePlan};
 pub use highlights::{
     FindRequest, FindingPlan, FindingState, HighlightDetail, HighlightError, HighlightsView,
-    highlight_length, keeps_answers,
+    finding_failure, highlight_length, keeps_answers,
 };
 pub use i18n::{Catalog, Text, clock, text_provider_name};
 pub use item_file::ItemFileError;
@@ -436,7 +438,8 @@ pub use personas::{
 pub use pictures::{PictureCatalog, PictureModelError, PictureOption};
 pub use place_catalog::{CatalogPlace, PlaceAnchor, PlaceBlock, PlaceNeed, PlaceState};
 pub use placements::{
-    AD_FILE, PlacementClip, PlacementError, PlacementReview, PlacementShape, placement_job_shapes,
+    AD_FILE, PlacementClip, PlacementError, PlacementReview, PlacementShape,
+    placement_job_left_out, placement_job_shapes,
 };
 pub use plans::{
     CHATGPT_PLAN_ROUTE_ON, OpenAiRouteError, OpenAiRouteView, PlanCheck, PlanCheckResult,
@@ -471,6 +474,7 @@ pub use publications::{
     ChannelMetricsView, ChannelPost, MetricsError, MetricsStatus, OwnerAccess, PostOrder,
     PublicationError, PublishedPost,
 };
+pub use qa::{start_qa, takes_consent};
 pub use readings::{
     ReadingError, ReadingPlan, ReadingStatus, SourceReadingState, SourceTranscript, Untold,
     reading_failure, sound_name,
@@ -1603,7 +1607,7 @@ impl Bardo {
         // When this session opened: a due time before it passed while Bardo
         // was closed. The other process (the app or the agent) still up
         // counts as open since it started.
-        let now = SystemTime::now();
+        let now = bardo_domain::now();
         let others = jobs.runners(now.checked_sub(RUNNER_ALIVE).unwrap_or(now))?;
         let opened_at = running_since(now, &others);
         let mut catalog = Catalog::load(profile.ui_language);
@@ -2171,6 +2175,7 @@ impl Bardo {
             costs: cost_book.clone(),
         };
         let placement_handler = crate::placements::PlacementHandler {
+            depths: depth_maker.clone(),
             scenes: scene_handler.clone(),
             ad_exports: Arc::clone(&ad_exports),
             export_files: Arc::clone(&export_files),
@@ -2281,6 +2286,18 @@ impl Bardo {
             saving: Arc::default(),
             blender: Arc::default(),
         };
+        let scene_writings = crate::custom_scenes::WritingHandler {
+            kind: crate::custom_scenes::CodeKind::Page,
+            stage: custom.clone(),
+            three_d: three_d.clone(),
+            text: Arc::clone(&providers.text),
+            secrets: Arc::clone(&secrets),
+            costs: cost_book.clone(),
+        };
+        let three_d_writings = crate::custom_scenes::WritingHandler {
+            kind: crate::custom_scenes::CodeKind::Script,
+            ..scene_writings.clone()
+        };
         let runner = match role {
             RunnerRole::App => crate::jobs::Runner::app(),
             RunnerRole::Agent => crate::agent::runner(Arc::clone(&publications), &others),
@@ -2379,12 +2396,8 @@ impl Bardo {
                             renderers: guide_renderers.clone(),
                         },
                     },
-                    scene_writings: crate::custom_scenes::WritingHandler {
-                        stage: custom.clone(),
-                        text: Arc::clone(&providers.text),
-                        secrets: Arc::clone(&secrets),
-                        costs: cost_book.clone(),
-                    },
+                    scene_writings,
+                    three_d_writings,
                     filmings: crate::custom_scenes::FilmingHandler {
                         stage: custom.clone(),
                     },
@@ -2559,7 +2572,7 @@ impl Bardo {
             bardo.prune_installers();
             bardo.prune_models();
             if bardo.role == RunnerRole::App {
-                crate::style_learning::remove_left_copies(std::time::SystemTime::now());
+                crate::style_learning::remove_left_copies(bardo_domain::now());
                 bardo.queue_staging_cleanup();
                 bardo.world_book.sweep_shown();
             }
@@ -2891,6 +2904,12 @@ impl Bardo {
         self.catalog.money(amount)
     }
 
+    /// A budget or a cap inside a sentence: as [`Self::money`], and in full
+    /// when it is under a cent.
+    pub fn limit(&self, amount: bardo_domain::Money) -> String {
+        self.catalog.limit(amount)
+    }
+
     /// A price with the digits it needs, e.g. `$0.042`.
     pub fn price(&self, amount: bardo_domain::Money) -> String {
         self.catalog.price(amount)
@@ -2924,7 +2943,7 @@ impl Bardo {
     /// How long ago `at` was, e.g. `3 h ago`, or its day when that is over
     /// a week. Where it is drawn, [`Bardo::exact_time`] is its tooltip.
     pub fn time_ago(&self, at: SystemTime) -> String {
-        self.catalog.age(at, SystemTime::now(), &self.zone)
+        self.catalog.age(at, bardo_domain::now(), &self.zone)
     }
 
     /// When `at` was, on this computer's clock: `Sun, October 4, 2026,
@@ -2932,6 +2951,17 @@ impl Bardo {
     pub fn exact_time(&self, at: SystemTime) -> String {
         self.catalog
             .date_time_here(&bardo_domain::local_time(at, &self.zone))
+    }
+}
+
+/// What a job that did `missing` fewer of `total` says first, in English as
+/// every failure's details: "The clip was not made.", "2 of 3 images were
+/// not drawn."
+fn fallen_short(missing: usize, total: u64, one: &str, done: &str) -> String {
+    match (missing, total) {
+        (1, 1) => format!("The {one} was not {done}."),
+        (1, _) => format!("1 of {total} {one}s was not {done}."),
+        _ => format!("{missing} of {total} {one}s were not {done}."),
     }
 }
 

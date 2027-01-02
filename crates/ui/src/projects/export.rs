@@ -29,6 +29,7 @@ use gpui_kit::prelude::*;
 use gpui_kit::{AnyElement, App, ClickEvent, ClipboardItem, SharedString, Window, div, point, px};
 
 use super::post_now::takes_link;
+use super::post_review::NotedField;
 use super::{PostSaid, ProjectsScreen, PromptShown, clock, muted};
 use crate::appearance::look;
 use crate::empties;
@@ -185,27 +186,9 @@ fn row_text(text: &str) -> String {
 }
 
 impl ProjectsScreen {
-    /// Reads the project's Publish stage and fills the inspector's fields
-    /// when the network shown or its stored metadata changed.
-    pub(super) fn load_export(
-        &mut self,
-        id: VideoProjectId,
-        window: &mut Window,
-        cx: &mut Context<Self>,
-    ) {
-        let bardo = self.bardo.read(cx);
-        let key = (
-            id,
-            bardo.latest_sync_job().map(|job| (job.id(), job.state())),
-        );
-        if self
-            .post_retention
-            .as_ref()
-            .is_none_or(|(read, _)| *read != key)
-        {
-            let over = bardo.project_retention(id).ok().flatten();
-            self.post_retention = Some((key, over));
-        }
+    /// Reads the project's Publish stage: its networks, and whether their
+    /// files are still there.
+    fn read_export_view(&mut self, id: VideoProjectId, cx: &Context<Self>) {
         match self.bardo.read(cx).export_view(id) {
             Ok(view) => {
                 self.export_summary = Some(view.summary());
@@ -229,6 +212,37 @@ impl ProjectsScreen {
         }
         // Nothing left to ask: a later change asks anew (#962).
         self.confirm_export &= self.chosen_outdated() > 0;
+    }
+
+    /// Reads it again as it opens: a file may be gone since.
+    pub(super) fn refresh_export(&mut self, cx: &Context<Self>) {
+        if let Some(id) = self.project {
+            self.read_export_view(id, cx);
+        }
+    }
+
+    /// Reads the project's Publish stage and fills the inspector's fields
+    /// when the network shown or its stored metadata changed.
+    pub(super) fn load_export(
+        &mut self,
+        id: VideoProjectId,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        let bardo = self.bardo.read(cx);
+        let key = (
+            id,
+            bardo.latest_sync_job().map(|job| (job.id(), job.state())),
+        );
+        if self
+            .post_retention
+            .as_ref()
+            .is_none_or(|(read, _)| *read != key)
+        {
+            let over = bardo.project_retention(id).ok().flatten();
+            self.post_retention = Some((key, over));
+        }
+        self.read_export_view(id, cx);
         let placeholder = tr(self.bardo.read(cx), Text::MetadataTagsPlaceholder);
         self.metadata_tags.update(cx, |input, cx| {
             input.set_placeholder(placeholder, window, cx)
@@ -715,6 +729,8 @@ impl ProjectsScreen {
     fn ask_export(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         if self.chosen_outdated() > 0 {
             self.confirm_export = true;
+            // *Export* goes away: the keyboard goes to the answer.
+            self.export_answer.set(true);
             cx.notify();
         } else {
             self.start_export(window, cx);
@@ -1057,6 +1073,7 @@ impl ProjectsScreen {
                 )
                 .disabled(ad_left > 0)
                 .debug_selector(|| "export-start".into())
+                .taking_focus(&self.export_back)
                 .on_click(cx.listener(|this, _: &ClickEvent, window, cx| {
                     this.ask_export(window, cx);
                 })),
@@ -1134,9 +1151,11 @@ impl ProjectsScreen {
                                 tr(bardo, Text::RenderConfirmBack),
                                 kit::Rank::Quiet,
                             )
+                            .debug_selector(|| "export-confirm-back".into())
                             .on_click(cx.listener(
                                 |this, _: &ClickEvent, _, cx| {
                                     this.confirm_export = false;
+                                    this.export_back.set(true);
                                     cx.notify();
                                 },
                             )),
@@ -1149,6 +1168,7 @@ impl ProjectsScreen {
                             )
                             .disabled(ad_left)
                             .debug_selector(|| "export-confirm".into())
+                            .taking_focus(&self.export_answer)
                             .on_click(cx.listener(
                                 |this, _: &ClickEvent, window, cx| {
                                     this.start_export(window, cx);
@@ -1860,7 +1880,7 @@ impl ProjectsScreen {
                     kit::input(&self.metadata_title).into_any_element(),
                     cx,
                 );
-                body.push(self.edited_in_view(PostField::Title, field));
+                body.push(self.edited_in_view(NotedField::Post(PostField::Title), field));
                 body.extend(self.other_titles(view, target, title, cx));
             }
             if let (Some(limit), Some(text)) = (rules.text, post.text.as_ref()) {
@@ -1878,7 +1898,7 @@ impl ProjectsScreen {
                     kit::text_area(&self.metadata_description).into_any_element(),
                     cx,
                 );
-                body.push(self.edited_in_view(PostField::Description, field));
+                body.push(self.edited_in_view(NotedField::Post(PostField::Description), field));
             }
             let tags = bardo_app::bardo_domain::normalize_tags(network, &draft.tags);
             let tag_counter = {
@@ -1917,7 +1937,7 @@ impl ProjectsScreen {
                 kit::input(&self.metadata_tags).into_any_element(),
                 cx,
             );
-            body.push(self.edited_in_view(PostField::Tags, field));
+            body.push(self.edited_in_view(NotedField::Post(PostField::Tags), field));
 
             let dirty = self.metadata_dirty(cx);
             let bardo = self.bardo.read(cx);

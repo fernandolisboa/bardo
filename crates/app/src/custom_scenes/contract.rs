@@ -11,10 +11,10 @@ use std::fmt::Write as _;
 use std::time::Duration;
 
 use bardo_domain::{
-    AspectRatio, CodeAnswer, CodeCall, CodeRequest, ContentLanguage, DossierEntry, FrameShape,
-    ImageFormat, MAX_CHANGE_NOTE, MAX_SUBJECT, NumberOrigin, PageNumber, SceneCode, SceneWords,
-    SlotMap, TextEffort, TextFormat, TextImage, TextModel, TextRequest, TypePair, data_line,
-    json_object,
+    AspectRatio, CodeAnswer, CodeCall, CodeFrame, CodeRequest, ContentLanguage, DossierEntry,
+    FrameShape, ImageFormat, MAX_CHANGE_NOTE, MAX_SUBJECT, NumberOrigin, PageNumber, SceneCode,
+    SceneWords, SlotMap, TextEffort, TextFormat, TextImage, TextModel, TextRequest, TypePair,
+    data_line, json_object,
 };
 use bardo_media::composed::composed_room;
 use serde::Deserialize;
@@ -70,6 +70,25 @@ pub(crate) struct PageFacts {
     pub entries: Vec<DossierEntry>,
 }
 
+/// What a writing asks its models, and how it reads what they answer.
+pub(super) trait Asks {
+    /// The one paid request of `asked`.
+    fn request(&self, asked: &CodeRequest<'_>) -> TextRequest;
+
+    /// The answer to `asked`, read.
+    fn read_answer(&self, asked: &CodeRequest<'_>, answer: &str) -> CodeAnswer;
+}
+
+impl Asks for PageFacts {
+    fn request(&self, asked: &CodeRequest<'_>) -> TextRequest {
+        PageFacts::request(self, asked)
+    }
+
+    fn read_answer(&self, asked: &CodeRequest<'_>, answer: &str) -> CodeAnswer {
+        PageFacts::read_answer(self, asked, answer)
+    }
+}
+
 /// The faces of a type pair as the contract names them.
 fn faces(pair: TypePair) -> &'static str {
     match pair {
@@ -83,21 +102,21 @@ fn faces(pair: TypePair) -> &'static str {
 }
 
 /// `text` as data over several lines: nothing in it closes a tag.
-fn block(text: &str, most: usize) -> String {
+pub(super) fn block(text: &str, most: usize) -> String {
     let text: String = text.chars().take(most).collect();
     as_data(text.trim())
 }
 
-/// A page as a request carries it. Its own markup stays as it is, which is
+/// Scene code as a request carries it in `tag`. Its own markup stays as it is, which is
 /// what a model reads best and pays least for; only the tag it stands in
 /// cannot be opened or closed by it.
-fn page_block(page: &str) -> String {
+pub(super) fn code_block(tag: &str, page: &str) -> String {
     let lower = page.to_ascii_lowercase();
     let mut out = String::with_capacity(page.len());
     let mut from = 0;
     for (at, _) in lower.match_indices('<') {
         let rest = lower[at + 1..].trim_start_matches(['/', ' ', '\t', '\n']);
-        if rest.starts_with("page") {
+        if rest.starts_with(tag) {
             out.push_str(&page[from..at]);
             out.push_str("&lt;");
             from = at + 1;
@@ -107,8 +126,50 @@ fn page_block(page: &str) -> String {
     out
 }
 
-fn tagged(prompt: &mut String, tag: &str, what: &str, body: &str) {
+pub(super) fn tagged(prompt: &mut String, tag: &str, what: &str, body: &str) {
     let _ = write!(prompt, "\n\n{what}\n<{tag}>\n{body}\n</{tag}>");
+}
+
+/// The narration as numbered words, each with when it starts: `mark` stands
+/// before each number.
+pub(super) fn word_lines(
+    offered: &SlotMap,
+    words: &SceneWords,
+    said: &[String],
+    mark: &str,
+) -> String {
+    let times = offered.times(words).unwrap_or_default();
+    offered
+        .slots()
+        .iter()
+        .map(|slot| {
+            let word = said.get(slot.at).map_or("", String::as_str);
+            let start = times.get(&slot.slot).copied().unwrap_or_default();
+            format!(
+                "{mark}{} {:.2} s {}",
+                slot.slot,
+                start.as_secs_f64(),
+                as_data(&data_line(word, 80))
+            )
+        })
+        .collect::<Vec<_>>()
+        .join("\n")
+}
+
+/// The frames of a request, each with its place and its time.
+pub(super) fn pictures(frames: &[CodeFrame]) -> Vec<TextImage> {
+    (frames.iter().enumerate())
+        .map(|(index, frame)| TextImage {
+            bytes: frame.jpeg.clone(),
+            format: ImageFormat::Jpeg,
+            label: Some(format!(
+                "Frame {} of {}, at {:.2} s",
+                index + 1,
+                frames.len(),
+                frame.at.as_secs_f64()
+            )),
+        })
+        .collect()
 }
 
 impl PageFacts {
@@ -127,26 +188,6 @@ impl PageFacts {
             .replace("{bottom}", &format!("{:.0}", room.y + room.height))
             .replace("{faces}", faces(self.faces))
             .replace("{language}", language_name(self.language))
-    }
-
-    /// The narration as numbered words, each with when it starts.
-    fn word_lines(&self) -> String {
-        let times = self.offered.times(&self.words).unwrap_or_default();
-        self.offered
-            .slots()
-            .iter()
-            .map(|slot| {
-                let word = self.said.get(slot.at).map_or("", String::as_str);
-                let start = times.get(&slot.slot).copied().unwrap_or_default();
-                format!(
-                    "--w{} {:.2} s {}",
-                    slot.slot,
-                    start.as_secs_f64(),
-                    as_data(&data_line(word, 80))
-                )
-            })
-            .collect::<Vec<_>>()
-            .join("\n")
     }
 
     /// The numbers its writer listed, with the entries by the request's
@@ -177,27 +218,16 @@ impl PageFacts {
         TextRequest {
             instructions: self.instructions(asked),
             prompt: self.prompt(asked),
-            images: asked
-                .frames
-                .iter()
-                .enumerate()
-                .map(|(index, frame)| TextImage {
-                    bytes: frame.jpeg.clone(),
-                    format: ImageFormat::Jpeg,
-                    label: Some(format!(
-                        "Frame {} of {}, at {:.2} s",
-                        index + 1,
-                        asked.frames.len(),
-                        frame.at.as_secs_f64()
-                    )),
-                })
-                .collect(),
+            images: pictures(asked.frames),
             format: TextFormat::Json {
                 schema: schema(asked).to_string(),
             },
             model: TextModel::Main,
             effort: TextEffort::Everyday,
-            answer_tokens: Some(super::cost::output_tokens(brings_a_page(asked))),
+            answer_tokens: Some(super::cost::output_tokens(
+                &super::cost::PAGE_SIZES,
+                brings_code(asked),
+            )),
         }
     }
 
@@ -217,7 +247,7 @@ impl PageFacts {
                  checks found. Answer the whole page again with that put right, and with \
                  everything else as it is.\n\n{CANNOT_RULE}\n\n{NUMBERS_RULES}"
             ),
-            CodeCall::Check if brings_a_page(asked) => format!(
+            CodeCall::Check if brings_code(asked) => format!(
                 "The page in <page> was written under the contract above and filmed: its frames \
                  come with this request, each with its time. Say whether it is right.\n\n\
                  {JUDGE_RULES}\n\nWhen it is right, `right` is true, and `faults`, `page` and \
@@ -247,7 +277,7 @@ impl PageFacts {
             "What the scene must show:",
             &block(asked.subject, MAX_SUBJECT),
         );
-        let words = self.word_lines();
+        let words = word_lines(&self.offered, &self.words, &self.said, "--w");
         tagged(
             &mut prompt,
             "narration",
@@ -260,7 +290,7 @@ impl PageFacts {
         );
         // Only who answers a page needs them: a check that only judges is
         // not sent the dossier.
-        let lists = brings_a_page(asked);
+        let lists = brings_code(asked);
         if lists && !self.entries.is_empty() {
             tagged(
                 &mut prompt,
@@ -270,7 +300,7 @@ impl PageFacts {
             );
         }
         if let Some((page, beside)) = asked.code {
-            tagged(&mut prompt, "page", "The page:", &page_block(page));
+            tagged(&mut prompt, "page", "The page:", &code_block("page", page));
             let numbers = self.number_lines(beside, lists);
             if !numbers.is_empty() {
                 tagged(
@@ -335,7 +365,7 @@ impl PageFacts {
             return CodeAnswer::Wrong {
                 faults,
                 code: page
-                    .filter(|_| brings_a_page(asked))
+                    .filter(|_| brings_code(asked))
                     .map(|page| self.code(page, checked.numbers)),
             };
         }
@@ -381,13 +411,13 @@ impl PageFacts {
     }
 }
 
-/// Whether the answer brings a page: every call of the writer's but the
+/// Whether the answer brings scene code: every call of the writer's but the
 /// last verdict.
-fn brings_a_page(asked: &CodeRequest<'_>) -> bool {
+pub(super) fn brings_code(asked: &CodeRequest<'_>) -> bool {
     asked.call != CodeCall::Check || !(asked.apart || asked.last)
 }
 
-fn lines(texts: impl Iterator<Item = String>) -> String {
+pub(super) fn lines(texts: impl Iterator<Item = String>) -> String {
     texts
         .map(|text| format!("- {}", as_data(&sentence(&text))))
         .collect::<Vec<_>>()
@@ -407,7 +437,7 @@ fn sentence(text: &str) -> String {
 }
 
 /// A model's sentences as they are kept: one line each, cut short.
-fn sentences(texts: impl IntoIterator<Item = String>) -> Vec<String> {
+pub(super) fn sentences(texts: impl IntoIterator<Item = String>) -> Vec<String> {
     texts
         .into_iter()
         .map(|text| sentence(&text))
@@ -416,23 +446,43 @@ fn sentences(texts: impl IntoIterator<Item = String>) -> Vec<String> {
         .collect()
 }
 
+pub(super) fn text(what: &str) -> Value {
+    json!({ "type": "string", "description": what })
+}
+
+/// An object of a schema, every field of which is required.
+pub(super) fn object(fields: Vec<(&str, Value)>) -> Value {
+    let required: Vec<&str> = fields.iter().map(|(name, _)| *name).collect();
+    let properties: serde_json::Map<String, Value> = fields
+        .iter()
+        .map(|(name, field)| ((*name).to_owned(), field.clone()))
+        .collect();
+    json!({
+        "type": "object",
+        "properties": properties,
+        "required": required,
+        "additionalProperties": false
+    })
+}
+
+/// The list of what is wrong with a scene code.
+pub(super) fn faults_schema(what: &str) -> Value {
+    json!({
+        "type": "array",
+        "description": what,
+        "items": object(vec![
+            ("what", text("One short sentence.")),
+            ("frame", json!({
+                "type": "integer",
+                "description": "The number of the frame it is seen in best."
+            })),
+        ])
+    })
+}
+
 /// The schema of the answer to `asked`: every field is required and every
 /// item of a list ends in a short one, as the providers' schemas want.
 fn schema(asked: &CodeRequest<'_>) -> Value {
-    let text = |what: &str| json!({ "type": "string", "description": what });
-    let object = |fields: Vec<(&str, Value)>| {
-        let required: Vec<&str> = fields.iter().map(|(name, _)| *name).collect();
-        let properties: serde_json::Map<String, Value> = fields
-            .iter()
-            .map(|(name, field)| ((*name).to_owned(), field.clone()))
-            .collect();
-        json!({
-            "type": "object",
-            "properties": properties,
-            "required": required,
-            "additionalProperties": false
-        })
-    };
     let numbers = json!({
         "type": "array",
         "description": "Every number on screen and where it comes from.",
@@ -455,21 +505,11 @@ fn schema(asked: &CodeRequest<'_>) -> Value {
     let mut fields = vec![
         (
             "faults",
-            json!({
-                "type": "array",
-                "description": "What is wrong; empty when the page is right.",
-                "items": object(vec![
-                    ("what", text("One short sentence.")),
-                    ("frame", json!({
-                        "type": "integer",
-                        "description": "The number of the frame it is seen in best."
-                    })),
-                ])
-            }),
+            faults_schema("What is wrong; empty when the page is right."),
         ),
         ("right", json!({ "type": "boolean" })),
     ];
-    if brings_a_page(asked) {
+    if brings_code(asked) {
         fields.push((
             "page",
             text("The whole corrected document; empty when right."),
@@ -501,8 +541,8 @@ struct Checked {
 }
 
 #[derive(Deserialize)]
-struct Fault {
-    what: String,
+pub(super) struct Fault {
+    pub what: String,
 }
 
 #[derive(Deserialize)]
@@ -710,7 +750,7 @@ mod tests {
                 let schema = schema(&asked);
                 strict(&schema);
                 let brings = schema["properties"].get("page").is_some();
-                assert_eq!(brings, brings_a_page(&asked));
+                assert_eq!(brings, brings_code(&asked));
             }
         }
     }

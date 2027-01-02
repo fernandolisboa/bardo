@@ -56,7 +56,7 @@ The quick model answers the short questions of Ask Bardo when you picked the qui
 - the [check of a dossier's entries](ai-reviews.md#dossier) against the notes of its research, likewise;
 - the [post texts check](ai-reviews.md#post-texts), which reads titles, descriptions, tags, thumbnail and chapters, the same way;
 - the check of a [motion guide](clips.md#motion-guide) on its contact sheet;
-- the check of the frames of a [custom scene](scenes.md#custom).
+- the check of the frames of a [custom scene](scenes.md#custom) and of a [written 3D scene](scenes.md#3d-written).
 
 No text model reads the narration: the [narration check](ai-reviews.md#narration) is done by who does your **Transcription**.
 
@@ -77,7 +77,7 @@ A check points things out and never rewrites: you decide what stays. Which model
 <a id="scene-writing"></a>
 ## Scene writing
 
-**Scene writing** ([show me](bardo:show/settings/work#scene-writing)) picks who writes and corrects [custom scenes](scenes.md#custom). **Same as text**, the default, is the text model in force for the video. How often a scene comes out right depends on the model that writes it, so this work can have a stronger one of its own; the menu shows about what a scene costs with each. The quick models are not offered: they do not do this work.
+**Scene writing** ([show me](bardo:show/settings/work#scene-writing)) picks who writes and corrects [custom scenes](scenes.md#custom) and [written 3D scenes](scenes.md#3d-written). **Same as text**, the default, is the text model in force for the video. How often a scene comes out right depends on the model that writes it, so this work can have a stronger one of its own; the menu shows about what a scene costs with each. The quick models are not offered: they do not do this work.
 
 Who checks the frames is [AI checks](#checks): **Same as the writer** means this model there. The [Google AI plan](google-plan.md) takes no pictures, so a writing that needs it moves to the Gemini key when you let it, or stops before anything is written.
 
@@ -142,7 +142,7 @@ The voice of a capture, its cleaning and the timing of its words stay with Eleve
 
 Play a narrator's [sample](personas.md#sample) under each one before you change a channel's sound. A narration already in the queue keeps the model it was queued with, and narrations you already have stay as they are.
 
-- **Cloned voices.** An instant clone reads with either model. A professional clone needs training for Eleven v4 first: on ElevenLabs' site, open **My Voices** and use the plus button beside Eleven v4.
+- **Cloned voices.** An instant clone reads with either model. A professional clone needs training for Eleven v4 first: on ElevenLabs' site, open **My Voices** and use the plus button beside Eleven v4. Until then the model refuses it, and the narration fails saying so: pick another voice for the narrator, or Multilingual v2, and generate it again.
 - **Words in square brackets.** Eleven v4 takes them as directions to act out, such as a laugh or a whisper. Bardo doesn't want one performed by surprise, so it sends them in parentheses: they are read like the rest of the script, and the captions show the script as you wrote it.
 
 <a id="video-analysis"></a>

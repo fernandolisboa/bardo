@@ -99,7 +99,7 @@ until = [{ window = "file" }]
 do = "Say where"
 choose_file = "{work}/mine.bardo-settings"
 until = [{ hides = { name = "Password again", role = "edit" } }, { file = "{work}/mine.bardo-settings" }]
-evidence = [{ check = "S12.153" }, { check = "S12.588" }]
+evidence = [{ check = "S12.153", files = ["{work}/mine.bardo-settings"] }, { check = "S12.588", files = ["{work}/mine.bardo-settings"] }]
 
 [[journey.step]]
 do = "Close Bardo"

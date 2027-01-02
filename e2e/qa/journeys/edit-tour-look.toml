@@ -1,0 +1,119 @@
+about = "The editor's tour and the guide's page on bridges, in every look"
+seed = "showcase"
+window = { width = 1260, height = 840 }
+prepare = [["proxies"], ["wait-jobs"]]
+
+[[journey]]
+id = "tour-look"
+about = "Each step of the tour's first part, then the guide's section on AI bridges"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “The probe that never c”"
+type = "The probe that never c"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "The probe that never c" },
+    { shows = { starts = "Ask Bardo: ", pt = "Pergunte ao Bardo: ", role = "text" } },
+    { shows = { name = "The probe that never came back", within = { within = { role = "list" }, role = "listitem", nth = 1 }, role = "text" } },
+]
+
+[[journey.step]]
+do = "Open “The probe that never came back”, the first of the list"
+click = { name = "The probe that never came back", within = { within = { role = "list" }, role = "listitem", nth = 1 }, role = "text" }
+within = 30
+until = [
+    { hides = { name = "Search or go to…", role = "edit" } },
+    { shows = { starts = "Edit · ", pt = "Edição · ", role = "tabitem" } },
+]
+
+[[journey.step]]
+do = "Open the editor"
+click = { starts = "Edit · ", pt = "Edição · ", role = "tabitem" }
+within = 30
+until = [
+    { shows = { name = "Review & render", role = "button" } },
+    { hides = { starts = "Publish · ", pt = "Publicação · ", role = "tabitem" } },
+]
+
+[[journey.step]]
+do = "Wait for its light copies"
+within = 90
+until = [{ hides = { starts = "Light copies ", pt = "Cópias leves ", role = "button" } }]
+
+[[journey.step]]
+do = "Let it play for 1 s"
+harness = ["wait", "1"]
+evidence = [{ check = "S12.54", look = true }]
+
+[[journey.step]]
+do = "Start the tour"
+press = "shift+f1"
+until = [{ shows = { name = "Next", pt = "Próximo", role = "button" } }]
+evidence = [{ check = "S12.54", look = true, expect = [{ shows = { name = "Next", pt = "Próximo", role = "button" } }] }]
+
+[[journey.step]]
+do = "Go to the next step (1)"
+only_the_picture = "the card goes to the next step"
+click = { name = "Next", pt = "Próximo", role = "button" }
+
+[[journey.step]]
+do = "Go to the next step (2)"
+only_the_picture = "the card goes to the next step"
+click = { name = "Next", pt = "Próximo", role = "button" }
+
+[[journey.step]]
+do = "Go to Transitions"
+only_the_picture = "the card goes to Transitions"
+click = { name = "Next", pt = "Próximo", role = "button" }
+evidence = [
+    { check = "S12.307", look = true },
+    { check = "S12.54", look = true },
+]
+
+[[journey.step]]
+do = "Close it midway"
+press = "escape"
+until = [{ hides = { name = "Next", pt = "Próximo", role = "button" } }]
+
+[[journey.step]]
+do = "Press F1"
+press = "f1"
+until = [{ shows = { name = "Back to the editor", role = "button" } }]
+
+[[journey.step]]
+do = "Look for the section"
+not_in = ["narrow", "pt-BR"]
+only_the_picture = "what was found is listed"
+type = "AI bridge over a cut"
+
+[[journey.step]]
+do = "Look for the section in Portuguese"
+only_in = ["pt-BR"]
+only_the_picture = "what was found is listed"
+type = "Ponte de IA sobre um corte"
+
+[[journey.step]]
+do = "Let it play for 1 s"
+not_in = ["narrow"]
+harness = ["wait", "1"]
+
+[[journey.step]]
+do = "Open the first found"
+not_in = ["narrow"]
+only_the_picture = "the page goes to the section"
+press = "enter"
+
+[[journey.step]]
+do = "Let it play for 1 s"
+not_in = ["narrow"]
+harness = ["wait", "1"]
+evidence = [{ check = "S12.307", look = true }]
+
+[[journey.step]]
+do = "Go back"
+click = { name = "Back to the editor", role = "button" }
+until = [{ hides = { name = "Back to the editor", role = "button" } }]

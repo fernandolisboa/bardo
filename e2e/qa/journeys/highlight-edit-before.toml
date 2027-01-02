@@ -1,0 +1,467 @@
+about = "A narrated video, an ad and a performed one that Bardo 0.9.0 made, cut and rendered, in this Bardo: nothing about them changed"
+seed = "showcase"
+window = { width = 1600, height = 960 }
+prepare = [["restore", "{repository}/e2e/qa/profiles/0.9.0/backup.zip", "now"], ["save-keys"], ["proxies"], ["wait-jobs"], ["write", "DELETE FROM media_candidate"], ["write", "UPDATE publication SET checked_at = unixepoch() * 1000"]]
+every_look = false
+
+[[journey]]
+id = "old-pr"
+about = "A narrated video, cut and rendered by Bardo 0.9.0: its file still reads as current; the cut opens, plays and is edited; made again the file is the same"
+
+[[journey.step]]
+do = "Measure the file 0.9.0 left"
+harness = ["measure", "{projects}/Archives-*/Videos/The probe*/render-x.mp4", "{work}/pr-before"]
+evidence = [{ check = "Q708.05", files = ["{work}/pr-before/*.png", "{work}/pr-before/*.txt"] }]
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “The probe that never c”"
+type = "The probe that never c"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "The probe that never c" },
+    { shows = { name = "The probe that never came back", within = { within = { role = "list" }, role = "listitem", nth = 1 }, role = "text" } },
+]
+
+[[journey.step]]
+do = "Open “The probe that never came back”, the first of the list"
+click = { name = "The probe that never came back", within = { within = { role = "list" }, role = "listitem", nth = 1 }, role = "text" }
+until = [
+    { hides = { name = "Search or go to…", role = "edit" } },
+    { shows = { starts = "Edit · ", pt = "Edição · ", role = "tabitem" } },
+]
+
+[[journey.step]]
+do = "Open its Render"
+click = { starts = "Render · ", pt = "Render · ", role = "tabitem" }
+within = 60
+until = [
+    { chosen = { starts = "Render · ", pt = "Render · ", role = "tabitem" } },
+    { shows = { name = "Check again", role = "button" } },
+]
+
+[[journey.step]]
+do = "Show X"
+click = { name = "X", role = "listitem" }
+until = [{ chosen = { name = "X", role = "listitem" } }]
+
+[[journey.step]]
+do = "Let the picture catch up"
+harness = ["wait", "1"]
+evidence = [{ check = "Q708.05" }]
+
+[[journey.step]]
+do = "Open its editor"
+click = { starts = "Edit · ", pt = "Edição · ", role = "tabitem" }
+until = [
+    { shows = { name = "Review & render", role = "button" } },
+    { hides = { starts = "Publish · ", pt = "Publicação · ", role = "tabitem" } },
+]
+
+[[journey.step]]
+do = "Let the preview get ready"
+harness = ["wait", "1"]
+
+[[journey.step]]
+do = "Wait for its light copies"
+within = 90
+until = [
+    { hides = { starts = "Light copies ", pt = "Cópias leves ", role = "button" } },
+    { query = "SELECT count(*) FROM job WHERE state IN ('queued','running')", is = "0" },
+]
+
+[[journey.step]]
+do = "Play the cut, for 3 s"
+press = "space"
+again = 3
+only_the_picture = "it played on, and stands paused"
+evidence = [{ check = "Q708.05" }]
+
+[[journey.step]]
+do = "Put the playhead inside the first scene"
+only_the_picture = "the playhead moves"
+click = { starts = "on a mission", pt = "on a mission", role = "listitem", at = [0.3, 0.5] }
+
+[[journey.step]]
+do = "Split the clip under the playhead"
+press = "s"
+until = [
+    { query = "SELECT (SELECT count(*) FROM timeline_item WHERE project_id=(SELECT id FROM video_project WHERE title='The probe that never came back') AND track='video')>6", is = "1" },
+]
+
+[[journey.step]]
+do = "Let the picture catch up"
+harness = ["wait", "1"]
+evidence = [{ check = "Q708.05" }]
+
+[[journey.step]]
+do = "Undo it"
+press = "ctrl+z"
+until = [
+    { query = "SELECT (SELECT count(*) FROM timeline_item WHERE project_id=(SELECT id FROM video_project WHERE title='The probe that never came back') AND track='video')>6", is = "0" },
+]
+
+[[journey.step]]
+do = "Back to the video"
+click = { name = "Videos", role = "button" }
+until = [{ shows = { starts = "Render · ", pt = "Render · ", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Wait for its check"
+within = 60
+until = [{ shows = { name = "Check again", role = "button" } }]
+
+[[journey.step]]
+do = "Tick X again"
+click = { name = "X · space_archives", role = "checkbox" }
+until = [{ shows = { name = "Render (4)", role = "button" } }]
+
+[[journey.step]]
+do = "Untick YouTube"
+click = { name = "YouTube · spacearchives", role = "checkbox" }
+until = [{ shows = { name = "Render (3)", role = "button" } }]
+
+[[journey.step]]
+do = "Untick TikTok"
+click = { name = "TikTok · spacearchives", role = "checkbox" }
+until = [{ shows = { name = "Render (2)", role = "button" } }]
+
+[[journey.step]]
+do = "Untick Instagram Reels"
+click = { name = "Instagram Reels · spacearchives", role = "checkbox" }
+until = [{ shows = { name = "Render (1)", role = "button" } }]
+
+[[journey.step]]
+do = "Press Render"
+click = { name = "Render (1)", role = "button" }
+until = [{ shows = { name = "Render now", role = "button" } }]
+
+[[journey.step]]
+do = "Render now"
+click = { name = "Render now", role = "button" }
+until = [
+    { shows = { name = "Cancel", role = "button" } },
+    { hides = { name = "Check again", role = "button" } },
+]
+
+[[journey.step]]
+do = "Wait for the files"
+within = 900
+until = [{ shows = { name = "Check again", role = "button" } }]
+evidence = [{ check = "Q708.05" }]
+
+[[journey.step]]
+do = "Measure the new file"
+harness = ["measure", "{projects}/Archives-*/Videos/The probe*/render-x.mp4", "{work}/pr-after"]
+evidence = [{ check = "Q708.05", files = ["{work}/pr-after/*.png", "{work}/pr-after/*.txt"] }]
+
+[[journey]]
+id = "old-ad"
+about = "An ad, cut and rendered by Bardo 0.9.0: its file still reads as current; the cut opens, plays and is edited; made again the file is the same"
+
+[[journey.step]]
+do = "Measure the file 0.9.0 left"
+harness = ["measure", "{projects}/Archives-*/Videos/The lamp*/render-x.mp4", "{work}/ad-before"]
+evidence = [{ check = "Q708.05", files = ["{work}/ad-before/*.png", "{work}/ad-before/*.txt"] }]
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “The lamp that makes yo”"
+type = "The lamp that makes yo"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "The lamp that makes yo" },
+    { shows = { name = "The lamp that makes your desk a set", within = { within = { role = "list" }, role = "listitem", nth = 1 }, role = "text" } },
+]
+
+[[journey.step]]
+do = "Open “The lamp that makes your desk a set”, the first of the list"
+click = { name = "The lamp that makes your desk a set", within = { within = { role = "list" }, role = "listitem", nth = 1 }, role = "text" }
+until = [
+    { hides = { name = "Search or go to…", role = "edit" } },
+    { shows = { starts = "Edit · ", pt = "Edição · ", role = "tabitem" } },
+]
+
+[[journey.step]]
+do = "Open its Render"
+click = { starts = "Render · ", pt = "Render · ", role = "tabitem" }
+within = 60
+until = [
+    { chosen = { starts = "Render · ", pt = "Render · ", role = "tabitem" } },
+    { shows = { name = "Check again", role = "button" } },
+]
+
+[[journey.step]]
+do = "Show X"
+click = { name = "X", role = "listitem" }
+until = [{ chosen = { name = "X", role = "listitem" } }]
+
+[[journey.step]]
+do = "Let the picture catch up"
+harness = ["wait", "1"]
+evidence = [{ check = "Q708.05" }]
+
+[[journey.step]]
+do = "Open its editor"
+click = { starts = "Edit · ", pt = "Edição · ", role = "tabitem" }
+until = [
+    { shows = { name = "Review & render", role = "button" } },
+    { hides = { starts = "Publish · ", pt = "Publicação · ", role = "tabitem" } },
+]
+
+[[journey.step]]
+do = "Let the preview get ready"
+harness = ["wait", "1"]
+
+[[journey.step]]
+do = "Wait for its light copies"
+within = 90
+until = [
+    { hides = { starts = "Light copies ", pt = "Cópias leves ", role = "button" } },
+    { query = "SELECT count(*) FROM job WHERE state IN ('queued','running')", is = "0" },
+]
+
+[[journey.step]]
+do = "Play the cut, for 3 s"
+press = "space"
+again = 3
+only_the_picture = "it played on, and stands paused"
+evidence = [{ check = "Q708.05" }]
+
+[[journey.step]]
+do = "Put the playhead inside the first scene"
+only_the_picture = "the playhead moves"
+click = { starts = "on a mission", pt = "on a mission", role = "listitem", at = [0.3, 0.5] }
+
+[[journey.step]]
+do = "Split the clip under the playhead"
+press = "s"
+until = [
+    { query = "SELECT (SELECT count(*) FROM timeline_item WHERE project_id=(SELECT id FROM video_project WHERE title='The lamp that makes your desk a set') AND track='video')>6", is = "1" },
+]
+
+[[journey.step]]
+do = "Let the picture catch up"
+harness = ["wait", "1"]
+evidence = [{ check = "Q708.05" }]
+
+[[journey.step]]
+do = "Undo it"
+press = "ctrl+z"
+until = [
+    { query = "SELECT (SELECT count(*) FROM timeline_item WHERE project_id=(SELECT id FROM video_project WHERE title='The lamp that makes your desk a set') AND track='video')>6", is = "0" },
+]
+
+[[journey.step]]
+do = "Back to the video"
+click = { name = "Videos", role = "button" }
+until = [{ shows = { starts = "Render · ", pt = "Render · ", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Wait for its check"
+within = 60
+until = [{ shows = { name = "Check again", role = "button" } }]
+
+[[journey.step]]
+do = "Tick X again"
+click = { name = "X · space_archives", role = "checkbox" }
+until = [{ shows = { name = "Render (4)", role = "button" } }]
+
+[[journey.step]]
+do = "Untick YouTube"
+click = { name = "YouTube · spacearchives", role = "checkbox" }
+until = [{ shows = { name = "Render (3)", role = "button" } }]
+
+[[journey.step]]
+do = "Untick TikTok"
+click = { name = "TikTok · spacearchives", role = "checkbox" }
+until = [{ shows = { name = "Render (2)", role = "button" } }]
+
+[[journey.step]]
+do = "Untick Instagram Reels"
+click = { name = "Instagram Reels · spacearchives", role = "checkbox" }
+until = [{ shows = { name = "Render (1)", role = "button" } }]
+
+[[journey.step]]
+do = "Press Render"
+click = { name = "Render (1)", role = "button" }
+until = [{ shows = { name = "Render now", role = "button" } }]
+
+[[journey.step]]
+do = "Render now"
+click = { name = "Render now", role = "button" }
+until = [
+    { shows = { name = "Cancel", role = "button" } },
+    { hides = { name = "Check again", role = "button" } },
+]
+
+[[journey.step]]
+do = "Wait for the files"
+within = 900
+until = [{ shows = { name = "Check again", role = "button" } }]
+evidence = [{ check = "Q708.05" }]
+
+[[journey.step]]
+do = "Measure the new file"
+harness = ["measure", "{projects}/Archives-*/Videos/The lamp*/render-x.mp4", "{work}/ad-after"]
+evidence = [{ check = "Q708.05", files = ["{work}/ad-after/*.png", "{work}/ad-after/*.txt"] }]
+
+[[journey]]
+id = "old-pe"
+about = "A performed video, cut and rendered by Bardo 0.9.0: its file still reads as current; the cut opens, plays and is edited; made again the file is the same"
+
+[[journey.step]]
+do = "Measure the file 0.9.0 left"
+harness = ["measure", "{projects}/Archives-*/Videos/The keeper*/render-x.mp4", "{work}/pe-before"]
+evidence = [{ check = "Q708.05", files = ["{work}/pe-before/*.png", "{work}/pe-before/*.txt"] }]
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “The keeper of the dish”"
+type = "The keeper of the dish"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "The keeper of the dish" },
+    { shows = { name = "The keeper of the dish", within = { within = { role = "list" }, role = "listitem", nth = 1 }, role = "text" } },
+]
+
+[[journey.step]]
+do = "Open “The keeper of the dish”, the first of the list"
+click = { name = "The keeper of the dish", within = { within = { role = "list" }, role = "listitem", nth = 1 }, role = "text" }
+until = [
+    { hides = { name = "Search or go to…", role = "edit" } },
+    { shows = { starts = "Edit · ", pt = "Edição · ", role = "tabitem" } },
+]
+
+[[journey.step]]
+do = "Open its Render"
+click = { starts = "Render · ", pt = "Render · ", role = "tabitem" }
+within = 60
+until = [
+    { chosen = { starts = "Render · ", pt = "Render · ", role = "tabitem" } },
+    { shows = { name = "Check again", role = "button" } },
+]
+
+[[journey.step]]
+do = "Show X"
+click = { name = "X", role = "listitem" }
+until = [{ chosen = { name = "X", role = "listitem" } }]
+
+[[journey.step]]
+do = "Let the picture catch up"
+harness = ["wait", "1"]
+evidence = [{ check = "Q708.05" }]
+
+[[journey.step]]
+do = "Open its editor"
+click = { starts = "Edit · ", pt = "Edição · ", role = "tabitem" }
+until = [
+    { shows = { name = "Review & render", role = "button" } },
+    { hides = { starts = "Publish · ", pt = "Publicação · ", role = "tabitem" } },
+]
+
+[[journey.step]]
+do = "Let the preview get ready"
+harness = ["wait", "1"]
+
+[[journey.step]]
+do = "Wait for its light copies"
+within = 90
+until = [
+    { hides = { starts = "Light copies ", pt = "Cópias leves ", role = "button" } },
+    { query = "SELECT count(*) FROM job WHERE state IN ('queued','running')", is = "0" },
+]
+
+[[journey.step]]
+do = "Play the cut, for 3 s"
+press = "space"
+again = 3
+only_the_picture = "it played on, and stands paused"
+evidence = [{ check = "Q708.05" }]
+
+[[journey.step]]
+do = "Put the playhead inside the first scene"
+only_the_picture = "the playhead moves"
+click = { starts = "on a mission", pt = "on a mission", role = "listitem", at = [0.3, 0.5] }
+
+[[journey.step]]
+do = "Split the clip under the playhead"
+press = "s"
+until = [
+    { query = "SELECT (SELECT count(*) FROM timeline_item WHERE project_id=(SELECT id FROM video_project WHERE title='The keeper of the dish') AND track='video')>1", is = "1" },
+]
+
+[[journey.step]]
+do = "Let the picture catch up"
+harness = ["wait", "1"]
+evidence = [{ check = "Q708.05" }]
+
+[[journey.step]]
+do = "Undo it"
+press = "ctrl+z"
+until = [
+    { query = "SELECT (SELECT count(*) FROM timeline_item WHERE project_id=(SELECT id FROM video_project WHERE title='The keeper of the dish') AND track='video')>1", is = "0" },
+]
+
+[[journey.step]]
+do = "Back to the video"
+click = { name = "Videos", role = "button" }
+until = [{ shows = { starts = "Render · ", pt = "Render · ", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Wait for its check"
+within = 60
+until = [{ shows = { name = "Check again", role = "button" } }]
+
+[[journey.step]]
+do = "Tick X again"
+click = { name = "X · space_archives", role = "checkbox" }
+until = [{ shows = { name = "Render (4)", role = "button" } }]
+
+[[journey.step]]
+do = "Untick YouTube"
+click = { name = "YouTube · spacearchives", role = "checkbox" }
+until = [{ shows = { name = "Render (3)", role = "button" } }]
+
+[[journey.step]]
+do = "Untick TikTok"
+click = { name = "TikTok · spacearchives", role = "checkbox" }
+until = [{ shows = { name = "Render (2)", role = "button" } }]
+
+[[journey.step]]
+do = "Untick Instagram Reels"
+click = { name = "Instagram Reels · spacearchives", role = "checkbox" }
+until = [{ shows = { name = "Render (1)", role = "button" } }]
+
+[[journey.step]]
+do = "Press Render"
+click = { name = "Render (1)", role = "button" }
+until = [{ shows = { name = "Render now", role = "button" } }]
+
+[[journey.step]]
+do = "Render now"
+click = { name = "Render now", role = "button" }
+until = [
+    { shows = { name = "Cancel", role = "button" } },
+    { hides = { name = "Check again", role = "button" } },
+]
+
+[[journey.step]]
+do = "Wait for the files"
+within = 900
+until = [{ shows = { name = "Check again", role = "button" } }]
+evidence = [{ check = "Q708.05" }]
+
+[[journey.step]]
+do = "Measure the new file"
+harness = ["measure", "{projects}/Archives-*/Videos/The keeper*/render-x.mp4", "{work}/pe-after"]
+evidence = [{ check = "Q708.05", files = ["{work}/pe-after/*.png", "{work}/pe-after/*.txt"] }]

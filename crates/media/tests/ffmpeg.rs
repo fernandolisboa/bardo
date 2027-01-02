@@ -70,6 +70,7 @@ fn short_plan() -> RenderPlan {
                 depth: None,
                 slowed: None,
                 offset: std::time::Duration::ZERO,
+                last_frame: None,
                 finish: Finish::None,
             },
             VideoClip {
@@ -82,6 +83,7 @@ fn short_plan() -> RenderPlan {
                 depth: None,
                 slowed: None,
                 offset: std::time::Duration::ZERO,
+                last_frame: None,
                 finish: Finish::None,
             },
         ],
@@ -523,6 +525,7 @@ fn music_plan() -> RenderPlan {
             depth: None,
             slowed: None,
             offset: std::time::Duration::ZERO,
+            last_frame: None,
             finish: Finish::None,
         }],
         audio: vec![AudioTrack {
@@ -875,6 +878,7 @@ fn rough_cut_plan() -> RenderPlan {
                 depth: None,
                 slowed: None,
                 offset: std::time::Duration::ZERO,
+                last_frame: None,
                 finish: Finish::None,
             },
             VideoClip {
@@ -887,6 +891,7 @@ fn rough_cut_plan() -> RenderPlan {
                 depth: None,
                 slowed: None,
                 offset: std::time::Duration::ZERO,
+                last_frame: None,
                 finish: Finish::None,
             },
             VideoClip {
@@ -899,6 +904,7 @@ fn rough_cut_plan() -> RenderPlan {
                 depth: None,
                 slowed: None,
                 offset: std::time::Duration::ZERO,
+                last_frame: None,
                 finish: Finish::None,
             },
         ],
@@ -974,6 +980,7 @@ fn captioned_plan(style: CaptionStyle) -> RenderPlan {
             depth: None,
             slowed: None,
             offset: std::time::Duration::ZERO,
+            last_frame: None,
             finish: Finish::None,
         }],
         audio: Vec::new(),
@@ -1450,6 +1457,7 @@ fn renders_each_clip_through_its_crop_window_at_the_output_size() {
                 depth: None,
                 slowed: None,
                 offset: std::time::Duration::ZERO,
+                last_frame: None,
                 finish: Finish::None,
             }
         })
@@ -1464,6 +1472,7 @@ fn renders_each_clip_through_its_crop_window_at_the_output_size() {
         depth: None,
         slowed: None,
         offset: std::time::Duration::ZERO,
+        last_frame: None,
         finish: Finish::None,
     });
     let plan = RenderPlan {
@@ -1546,6 +1555,7 @@ fn transition_plan(kind: TransitionKind) -> RenderPlan {
                 depth: None,
                 slowed: None,
                 offset: std::time::Duration::ZERO,
+                last_frame: None,
                 finish: Finish::None,
             },
             VideoClip {
@@ -1562,6 +1572,7 @@ fn transition_plan(kind: TransitionKind) -> RenderPlan {
                 depth: None,
                 slowed: None,
                 offset: std::time::Duration::ZERO,
+                last_frame: None,
                 finish: Finish::None,
             },
         ],
@@ -1684,6 +1695,7 @@ fn panning_plan() -> RenderPlan {
             depth: None,
             slowed: None,
             offset: std::time::Duration::ZERO,
+            last_frame: None,
             finish: Finish::None,
         }],
         audio: Vec::new(),
@@ -1894,6 +1906,7 @@ fn a_slowed_clip_plays_over_its_whole_length_and_repeats_no_frame() {
             depth: None,
             slowed,
             offset: std::time::Duration::ZERO,
+            last_frame: None,
             finish: Finish::None,
         }],
         audio: Vec::new(),
@@ -1987,6 +2000,7 @@ fn a_slowed_clip_crossfades_with_stills_and_plain_clips() {
         depth: None,
         slowed: None,
         offset: std::time::Duration::ZERO,
+        last_frame: None,
         finish: Finish::None,
     };
     let plan = RenderPlan {
@@ -2182,9 +2196,14 @@ fn a_fitted_picture_carries_no_exif() {
         .status()
         .unwrap();
     assert!(made.success());
-    // A photo's EXIF segment, with a GPS marker, right after the JPEG's
-    // start.
-    let mut exif = b"Exif\0\0MM\0*\0\0\0\x08GPSLatitude=48.8584".to_vec();
+    // A photo's EXIF segment right after the JPEG's start: turned a quarter
+    // (orientation 6), with a directory of its place.
+    let mut exif = b"Exif\0\0MM\0*\0\0\0\x08\0\x02\
+        \x01\x12\0\x03\0\0\0\x01\0\x06\0\0\
+        \x88\x25\0\x04\0\0\0\x01\0\0\0\x26\0\0\0\0\
+        \0\x01\0\x02\0\x05\0\0\0\x01\0\0\0\x38\0\0\0\0\
+        \0\0\0\x30\0\0\0\x01"
+        .to_vec();
     let length = (exif.len() + 2) as u16;
     let mut photo = vec![0xFF, 0xD8, 0xFF, 0xE1];
     photo.extend(length.to_be_bytes());
@@ -2196,10 +2215,42 @@ fn a_fitted_picture_carries_no_exif() {
     let sent = dir.join("sent.jpg");
     ffmpeg.fit_picture(&tagged, &sent, 10_000_000).unwrap();
     let bytes = std::fs::read(&sent).unwrap();
-    assert_eq!(bardo_domain::image_dimensions(&bytes), Some((400, 600)));
+    assert_eq!(
+        bardo_domain::image_dimensions(&bytes),
+        Some((600, 400)),
+        "turned as the photo is seen"
+    );
     let has = |needle: &[u8]| bytes.windows(needle.len()).any(|w| w == needle);
     assert!(!has(b"Exif"), "no EXIF segment");
-    assert!(!has(b"GPSLatitude"), "no position");
+}
+
+#[test]
+fn a_transparent_picture_is_fitted_over_white() {
+    let ffmpeg = ffmpeg();
+    let dir = scratch("fit-transparent");
+    let cutout = dir.join("cutout.png");
+    // Black hidden under what is transparent, and a red middle.
+    let made = std::process::Command::new(ffmpeg.ffmpeg_path())
+        .args(["-hide_banner", "-loglevel", "error", "-f", "lavfi", "-i"])
+        .arg("color=c=black@0:s=120x120,format=rgba,drawbox=40:40:40:40:red:t=fill:replace=1")
+        .args(["-frames:v", "1"])
+        .arg(&cutout)
+        .status()
+        .unwrap();
+    assert!(made.success());
+    let fitted = dir.join("fitted.jpg");
+    ffmpeg.fit_picture(&cutout, &fitted, 10_000_000).unwrap();
+    let raw = std::process::Command::new(ffmpeg.ffmpeg_path())
+        .args(["-hide_banner", "-loglevel", "error", "-i"])
+        .arg(&fitted)
+        .args(["-f", "rawvideo", "-pix_fmt", "rgb24", "-"])
+        .output()
+        .unwrap()
+        .stdout;
+    let at = |x: usize, y: usize| &raw[(y * 120 + x) * 3..][..3];
+    assert!(at(5, 5).iter().all(|&c| c > 245), "{:?}", at(5, 5));
+    let middle = at(60, 60);
+    assert!(middle[0] > 200 && middle[1] < 60, "{middle:?}");
 }
 
 #[test]
@@ -2658,6 +2709,31 @@ fn a_video_in_one_shot_has_an_analysis_copy_too() {
 }
 
 #[test]
+fn an_analysis_copy_does_not_say_where_the_video_was_filmed() {
+    let ffmpeg = ffmpeg();
+    let dir = scratch("analysis-place");
+    let filmed = dir.join("filmed.mp4");
+    let made = std::process::Command::new(ffmpeg.ffmpeg_path())
+        .args(["-hide_banner", "-loglevel", "error", "-i"])
+        .arg(fixture("clip-a.mp4"))
+        .args(["-c", "copy", "-metadata", "location=+48.8584+002.2945/"])
+        .arg(&filmed)
+        .status()
+        .unwrap();
+    assert!(made.success());
+    let says = |path: &Path| {
+        let bytes = std::fs::read(path).unwrap();
+        bytes.windows(4).any(|at| at == b"loci" || at == b"\xa9xyz")
+    };
+    assert!(says(&filmed), "the phone's video says it");
+    let copy = dir.join("copy.mp4");
+    ffmpeg
+        .analysis_copy(&filmed, Duration::ZERO, secs(1.0), &copy, &())
+        .unwrap();
+    assert!(!says(&copy));
+}
+
+#[test]
 fn a_cancelled_analysis_copy_leaves_no_file() {
     let ffmpeg = ffmpeg();
     let dir = scratch("analysis-cancel");
@@ -2738,6 +2814,7 @@ fn finished_plan(source: ClipSource, seconds: f64, framing: Framing, finish: Fin
             depth: None,
             slowed: None,
             offset: Duration::ZERO,
+            last_frame: None,
             finish,
         }],
         audio: Vec::new(),

@@ -36,7 +36,7 @@ evidence = [{ check = "Q793.09", look = true }]
 [[journey.step]]
 do = "Roll the card to its button"
 only_the_picture = "the card rolls"
-wheel = { over = { name = "About: The scene plan check", role = "button" }, notches = -1 }
+wheel = { over = { name = "About: The scene plan check", pt = "Sobre: A revisão do plano de cenas", role = "button" }, notches = -1 }
 only_in = ["narrow"]
 not_in = ["bancada", "palco"]
 

@@ -1,0 +1,106 @@
+about = "The found media of a run ahead: asked for only with the research, and only with a media bank on"
+seed = "showcase"
+window = { width = 1260, height = 1000 }
+prepare = [["save-keys", "app"], ["set", "DELETE FROM project_key"], ["set", "UPDATE video_project SET spend_cap_kind = 'off'"], ["set", "DELETE FROM budget"], ["set", "DELETE FROM project_budget"], ["set", "DELETE FROM metrics_snapshot WHERE publication_id IN (SELECT id FROM publication WHERE project_id = (SELECT id FROM video_project WHERE title = 'The cosmonaut who was erased'))"], ["set", "DELETE FROM publication WHERE project_id = (SELECT id FROM video_project WHERE title = 'The cosmonaut who was erased')"], ["set", "UPDATE video_project SET video_format = 'long' WHERE id = (SELECT id FROM video_project WHERE title = 'The cosmonaut who was erased')"], ["set", "DELETE FROM network_account"], ["machine", "forget-key", "typesafe"], ["set", "INSERT INTO media_bank_switch (profile_id, bank, enabled) SELECT id, 'wikimedia-commons', 0 FROM user_profile"], ["set", "INSERT INTO media_bank_switch (profile_id, bank, enabled) SELECT id, 'openverse', 0 FROM user_profile"], ["set", "INSERT INTO media_bank_switch (profile_id, bank, enabled) SELECT id, 'nasa', 0 FROM user_profile"], ["set", "DELETE FROM metrics_snapshot WHERE publication_id IN (SELECT id FROM publication WHERE project_id = (SELECT id FROM video_project WHERE title = 'Who really built the first rocket'))"], ["set", "DELETE FROM publication WHERE project_id = (SELECT id FROM video_project WHERE title = 'Who really built the first rocket')"], ["set", "UPDATE video_project SET video_format = 'long' WHERE id = (SELECT id FROM video_project WHERE title = 'Who really built the first rocket')"]]
+cassettes = ["firecrawl-papers-lookup-slow"]
+every_look = false
+minutes = 6
+
+[[journey]]
+id = "ahead-found"
+about = "Reads when found media can be used, switches a bank on, ticks it, starts, and opens the next video's form"
+
+[[journey.step]]
+do = "Open Videos"
+click = { name = "Videos", role = "tabitem" }
+until = [{ shows = { name = "New video", role = "button" } }]
+
+[[journey.step]]
+do = "Open the video"
+click = { name = "The cosmonaut who was erased", role = "button" }
+until = [{ shows = { name = "All videos", role = "button" } }]
+
+[[journey.step]]
+do = "Open the form of a run ahead"
+click = { name = "Run ahead…", role = "button" }
+until = [{ shows = { name = "Start", role = "button" } }, { hides = { name = "Use found media", role = "checkbox" } }]
+evidence = [{ check = "Q512.01" }]
+
+[[journey.step]]
+do = "Research first"
+click = { name = "Research the topic first", role = "checkbox" }
+until = [{ chosen = { name = "Research the topic first", role = "checkbox" } }, { shows = { name = "Open Settings › Media banks", role = "button" } }]
+evidence = [{ check = "Q512.01" }]
+
+[[journey.step]]
+do = "Go to where a bank is switched on"
+click = { name = "Open Settings › Media banks", role = "button" }
+until = [{ shows = { name = "Search this bank", role = "checkbox", within = { name = "NASA Image and Video Library", role = "group" } } }]
+evidence = [{ check = "Q512.01" }]
+
+[[journey.step]]
+do = "Switch NASA's on"
+click = { name = "Search this bank", role = "checkbox", within = { name = "NASA Image and Video Library", role = "group" } }
+until = [{ query = "SELECT enabled FROM media_bank_switch WHERE bank = 'nasa'", is = "1" }]
+evidence = [{ check = "Q512.01" }]
+
+[[journey.step]]
+do = "Go back to the form"
+click = { name = "Videos", role = "tabitem" }
+until = [{ shows = { name = "Start", role = "button" } }, { shows = { name = "Use found media", role = "checkbox" } }]
+evidence = [{ check = "Q512.01" }]
+
+[[journey.step]]
+do = "Roll the form to its end"
+wheel = { over = { name = "Halt when the script has flagged statements", role = "checkbox" }, notches = -30 }
+only_the_picture = "the form is scrolled"
+evidence = [{ check = "Q512.01" }]
+
+[[journey.step]]
+do = "Accept the risks"
+click = { name = "I accept these risks", role = "checkbox" }
+until = [{ chosen = { name = "I accept these risks", role = "checkbox" } }]
+evidence = [{ check = "Q512.01" }]
+
+[[journey.step]]
+do = "Go back up"
+wheel = { over = { name = "I accept these risks", role = "checkbox" }, notches = 40 }
+only_the_picture = "the form is scrolled"
+
+[[journey.step]]
+do = "Use found media"
+click = { name = "Use found media", role = "checkbox" }
+until = [{ chosen = { name = "Use found media", role = "checkbox" } }]
+evidence = [{ check = "Q512.01" }]
+
+[[journey.step]]
+do = "Roll the form to its end again"
+wheel = { over = { name = "Halt when the script has flagged statements", role = "checkbox" }, notches = -30 }
+only_the_picture = "the form is scrolled"
+evidence = [{ check = "Q512.01" }]
+
+[[journey.step]]
+do = "Accept the risks again"
+click = { name = "I accept these risks", role = "checkbox" }
+until = [{ chosen = { name = "I accept these risks", role = "checkbox" } }]
+
+[[journey.step]]
+do = "Start it"
+click = { name = "Start", role = "button" }
+until = [{ hides = { name = "Start", role = "button" } }, { asked = "firecrawl-papers-lookup-slow" }]
+
+[[journey.step]]
+do = "Open Videos"
+click = { name = "Videos", role = "tabitem" }
+until = [{ shows = { name = "New video", role = "button" } }]
+
+[[journey.step]]
+do = "Open another video of the channel"
+click = { name = "Who really built the first rocket", role = "button" }
+until = [{ shows = { name = "All videos", role = "button" } }]
+
+[[journey.step]]
+do = "Open its form"
+click = { name = "Run ahead…", role = "button" }
+until = [{ shows = { name = "Start", role = "button" } }, { chosen = { name = "Use found media", role = "checkbox" } }]
+evidence = [{ check = "Q512.01" }]

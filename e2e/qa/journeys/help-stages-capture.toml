@@ -147,14 +147,14 @@ until = [{ hides = { name = "More in the guide", pt = "Mais no guia", role = "bu
 [[journey.step]]
 do = "Approve it"
 click = { name = "Approve", role = "button" }
-until = [{ shows = { name = "About: The take's prompt", role = "button" } }]
+until = [{ shows = { name = "About: The take's prompt", pt = "Sobre: O prompt da tomada", role = "button" } }]
 evidence = [{ check = "S12.790" }]
 
 [[journey.step]]
 do = "Have the prompt written"
 click = { starts = "Write prompt", pt = "Write prompt", role = "button" }
 until = [
-    { shows = { name = "About: Draft and final", role = "button" } },
+    { shows = { name = "About: Draft and final", pt = "Sobre: Rascunho e versão final", role = "button" } },
     { asked = "take-prompt", times = 1 },
     { query = "SELECT COUNT(*) FROM job WHERE state IN ('queued', 'running')", is = "0" },
 ]
@@ -165,7 +165,7 @@ evidence = [{ check = "S12.790" }]
 [[journey.step]]
 do = "Look at its checks and its prompt"
 only_the_picture = "it comes into view"
-hover = { name = "About: The take's prompt", role = "button" }
+hover = { name = "About: The take's prompt", pt = "Sobre: O prompt da tomada", role = "button" }
 evidence = [{ check = "S12.790" }]
 
 [[journey.step]]
@@ -231,7 +231,7 @@ until = [{ hides = { name = "More in the guide", pt = "Mais no guia", role = "bu
 
 [[journey.step]]
 do = "Ask what the draft and the final are"
-click = { name = "About: Draft and final", role = "button" }
+click = { name = "About: Draft and final", pt = "Sobre: Rascunho e versão final", role = "button" }
 until = [{ shows = { name = "More in the guide", pt = "Mais no guia", role = "hyperlink" } }]
 evidence = [{ check = "S12.790" }]
 

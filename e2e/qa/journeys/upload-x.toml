@@ -1,0 +1,357 @@
+about = "Posts on X that cost: no credits, over the budget, the same text twice, and an answer that never came"
+seed = "showcase"
+window = { width = 1260, height = 1000 }
+every_look = false
+prepare = [["save-keys"], ["save-app-credentials"], ["connect", "all"], ["render", "all"], ["write", "UPDATE video_project SET spend_cap_kind = 'off' WHERE title = 'The probe that never came back'"]]
+cassettes = ["x-retry-posted:1", "x-posts:1", "x-posts-with-video:1", "x-upload-only:5", "x-post-credits:1", "x-post-duplicate:1", "x-post-unanswered:1", "x-post-created:1"]
+upkeep = ["find-preview-nasa", "find-preview-commons", "find-preview-commons-clip", "find-preview-pexels", "find-preview-pixabay", "youtube-account-read", "youtube-numbers", "instagram-numbers", "tiktok-numbers", "youtube-video-numbers"]
+
+[[journey]]
+id = "x-credits"
+about = "Posts with no credits left, then with credits"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for The probe that never came back"
+type = "the probe that"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "the probe that" },
+    { shows = { name = "The probe that never came back", role = "text" } },
+    { hides = { name = "World", role = "text" } },
+]
+
+[[journey.step]]
+do = "Open The probe that never came back"
+click = { name = "The probe that never came back", role = "text" }
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Open Publish"
+click = { starts = "Publish · ", pt = "Publicação · ", role = "tabitem" }
+until = [{ shows = { starts = "Export (", pt = "Exportar (", role = "button" } }]
+
+[[journey.step]]
+do = "Pick X"
+click = { name = "X", role = "listitem" }
+until = [{ chosen = { name = "X", role = "listitem" } }]
+
+[[journey.step]]
+do = "Review the upload to X"
+click = { name = "Review upload", role = "button" }
+until = [{ shows = { starts = "Upload and post", pt = "Enviar e postar", role = "button" } }]
+
+[[journey.step]]
+do = "Send it to X"
+click = { starts = "Upload and post", pt = "Enviar e postar", role = "button" }
+until = [
+    { hides = { starts = "Upload and post", pt = "Enviar e postar", role = "button" } },
+    { asked = "x-post-credits" },
+    { query = "SELECT upload_status FROM publication WHERE network = 'x' AND upload_status IS NOT NULL ORDER BY rowid DESC LIMIT 1", is = "failed" },
+]
+
+[[journey.step]]
+do = "See that X asks for credits"
+only_the_picture = "the picture tells"
+hover = { name = "About: The upload review", pt = "Sobre: A revisão do envio", role = "button" }
+evidence = [
+    { check = "S10.61", expect = [{ query = "SELECT count(*) || ' ' || coalesce(sum(amount_micros), 0) FROM cost_record WHERE provider = 'x'", is = "0 0" }] },
+]
+
+[[journey.step]]
+do = "Retry it once there are credits"
+click = { name = "Retry", role = "button" }
+until = [
+    { asked = "x-retry-posted" },
+    { query = "SELECT upload_status FROM publication WHERE network = 'x' AND upload_status IS NOT NULL ORDER BY rowid DESC LIMIT 1", is = "published" },
+]
+
+[[journey.step]]
+do = "See the post up"
+only_the_picture = "the picture tells"
+hover = { name = "About: The upload review", pt = "Sobre: A revisão do envio", role = "button" }
+evidence = [
+    { check = "Q984.03" },
+    { check = "S10.57", expect = [{ query = "SELECT url FROM publication WHERE network = 'x' AND url IS NOT NULL", holds = "x.com/i/status/" }] },
+    { check = "S10.61", expect = [{ query = "SELECT count(*) || ' ' || coalesce(sum(amount_micros), 0) FROM cost_record WHERE provider = 'x'", is = "1 15000" }] },
+    { check = "S10.81", expect = [{ query = "SELECT count(*) || ' ' || coalesce(sum(amount_micros), 0) FROM cost_record WHERE provider = 'x'", is = "1 15000" }] },
+]
+
+[[journey.step]]
+do = "Open Costs"
+click = { name = "Costs", role = "tabitem" }
+until = [{ shows = { name = "Rates", role = "tabitem" } }]
+
+[[journey.step]]
+do = "See what X took"
+only_the_picture = "the picture tells"
+hover = { name = "Rates", role = "tabitem" }
+evidence = [
+    { check = "S10.57" },
+    { check = "S10.61" },
+]
+
+[[journey]]
+id = "x-duplicate"
+about = "Posts the same text again, and X refuses it"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for The probe that never came back"
+type = "the probe that"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "the probe that" },
+    { shows = { name = "The probe that never came back", role = "text" } },
+    { hides = { name = "World", role = "text" } },
+]
+
+[[journey.step]]
+do = "Open The probe that never came back"
+click = { name = "The probe that never came back", role = "text" }
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Open Publish"
+click = { starts = "Publish · ", pt = "Publicação · ", role = "tabitem" }
+until = [{ shows = { starts = "Export (", pt = "Exportar (", role = "button" } }]
+
+[[journey.step]]
+do = "Pick X"
+click = { name = "X", role = "listitem" }
+until = [{ chosen = { name = "X", role = "listitem" } }]
+
+[[journey.step]]
+do = "Review the upload to X"
+click = { name = "Upload again", role = "button" }
+until = [{ shows = { starts = "Upload and post", pt = "Enviar e postar", role = "button" } }]
+
+[[journey.step]]
+do = "Agree to replace the earlier one"
+click = { starts = "Replace the earlier upload", pt = "Substituir o envio", role = "checkbox" }
+until = [
+    { chosen = { starts = "Replace the earlier upload", pt = "Substituir o envio", role = "checkbox" } },
+]
+
+[[journey.step]]
+do = "Send it to X"
+click = { starts = "Upload and post", pt = "Enviar e postar", role = "button" }
+until = [
+    { hides = { starts = "Upload and post", pt = "Enviar e postar", role = "button" } },
+    { asked = "x-post-duplicate" },
+    { query = "SELECT upload_status FROM publication WHERE network = 'x' AND upload_status IS NOT NULL ORDER BY rowid DESC LIMIT 1", is = "failed" },
+]
+
+[[journey.step]]
+do = "See what X says"
+only_the_picture = "the picture tells"
+hover = { name = "About: The upload review", pt = "Sobre: A revisão do envio", role = "button" }
+evidence = [
+    { check = "S10.81", expect = [{ query = "SELECT count(*) || ' ' || coalesce(sum(amount_micros), 0) FROM cost_record WHERE provider = 'x'", is = "1 15000" }, { query = "SELECT state FROM job WHERE kind = 'upload' ORDER BY rowid DESC LIMIT 1", is = "failed" }] },
+]
+
+[[journey.step]]
+do = "Open Costs"
+click = { name = "Costs", role = "tabitem" }
+until = [{ shows = { name = "Rates", role = "tabitem" } }]
+
+[[journey.step]]
+do = "See what X took"
+only_the_picture = "the picture tells"
+hover = { name = "Rates", role = "tabitem" }
+evidence = [
+    { check = "S10.81" },
+]
+
+[[journey]]
+id = "x-unanswered"
+about = "A post whose answer never came is looked for, and never sent twice"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for The probe that never came back"
+type = "the probe that"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "the probe that" },
+    { shows = { name = "The probe that never came back", role = "text" } },
+    { hides = { name = "World", role = "text" } },
+]
+
+[[journey.step]]
+do = "Open The probe that never came back"
+click = { name = "The probe that never came back", role = "text" }
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Open Publish"
+click = { starts = "Publish · ", pt = "Publicação · ", role = "tabitem" }
+until = [{ shows = { starts = "Export (", pt = "Exportar (", role = "button" } }]
+
+[[journey.step]]
+do = "Pick X"
+click = { name = "X", role = "listitem" }
+until = [{ chosen = { name = "X", role = "listitem" } }]
+
+[[journey.step]]
+do = "Review the upload to X"
+click = { name = "Review upload", role = "button" }
+until = [{ shows = { starts = "Upload and post", pt = "Enviar e postar", role = "button" } }]
+
+[[journey.step]]
+do = "Agree to replace the earlier one"
+click = { starts = "Replace the earlier upload", pt = "Substituir o envio", role = "checkbox" }
+until = [
+    { chosen = { starts = "Replace the earlier upload", pt = "Substituir o envio", role = "checkbox" } },
+]
+
+[[journey.step]]
+do = "Send it to X"
+click = { starts = "Upload and post", pt = "Enviar e postar", role = "button" }
+until = [
+    { hides = { starts = "Upload and post", pt = "Enviar e postar", role = "button" } },
+    { asked = "x-post-unanswered" },
+    { query = "SELECT upload_status FROM publication WHERE network = 'x' AND upload_status IS NOT NULL ORDER BY rowid DESC LIMIT 1", is = "failed" },
+]
+
+[[journey.step]]
+do = "See what Bardo says of it"
+only_the_picture = "the picture tells"
+hover = { name = "About: The upload review", pt = "Sobre: A revisão do envio", role = "button" }
+evidence = [
+    { check = "S10.82", expect = [{ query = "SELECT state FROM job WHERE kind = 'upload' ORDER BY rowid DESC LIMIT 1", is = "failed" }] },
+    { check = "G02.02", expect = [{ query = "SELECT state FROM job WHERE kind = 'upload' ORDER BY rowid DESC LIMIT 1", is = "failed" }] },
+]
+
+[[journey.step]]
+do = "Retry it"
+click = { name = "Retry", role = "button" }
+until = [
+    { query = "SELECT upload_status FROM publication WHERE network = 'x' AND upload_status IS NOT NULL ORDER BY rowid DESC LIMIT 1", is = "published" },
+]
+
+[[journey.step]]
+do = "See it up"
+only_the_picture = "the picture tells"
+hover = { name = "About: The upload review", pt = "Sobre: A revisão do envio", role = "button" }
+evidence = [
+    { check = "S10.82", expect = [{ query = "SELECT count(*) FROM cost_record WHERE provider = 'x'", is = "2" }] },
+]
+
+[[journey.step]]
+do = "Open Costs"
+click = { name = "Costs", role = "tabitem" }
+until = [{ shows = { name = "Rates", role = "tabitem" } }]
+
+[[journey.step]]
+do = "See what X took"
+only_the_picture = "the picture tells"
+hover = { name = "Rates", role = "tabitem" }
+evidence = [
+    { check = "S10.82" },
+]
+
+[[journey]]
+id = "x-budget"
+about = "A budget of X under the price of a post asks first"
+
+[[journey.step]]
+do = "Close Bardo"
+bardo = "close"
+
+[[journey.step]]
+do = "Give X a budget of one cent a month"
+harness = ["write", "INSERT INTO budget (profile_id, provider, monthly_micros) SELECT id, 'x', 10000 FROM user_profile"]
+until = [{ query = "SELECT monthly_micros FROM budget WHERE provider = 'x'", is = "10000" }]
+
+[[journey.step]]
+do = "Open Bardo again"
+bardo = "open"
+until = [{ shows = { name = "Search or go to…", role = "button" } }]
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for The probe that never came back"
+type = "the probe that"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "the probe that" },
+    { shows = { name = "The probe that never came back", role = "text" } },
+    { hides = { name = "World", role = "text" } },
+]
+
+[[journey.step]]
+do = "Open The probe that never came back"
+click = { name = "The probe that never came back", role = "text" }
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Open Publish"
+click = { starts = "Publish · ", pt = "Publicação · ", role = "tabitem" }
+until = [{ shows = { starts = "Export (", pt = "Exportar (", role = "button" } }]
+
+[[journey.step]]
+do = "Pick X"
+click = { name = "X", role = "listitem" }
+until = [{ chosen = { name = "X", role = "listitem" } }]
+
+[[journey.step]]
+do = "Review the upload to X"
+click = { name = "Upload again", role = "button" }
+until = [{ shows = { starts = "Upload and post", pt = "Enviar e postar", role = "button" } }]
+
+[[journey.step]]
+do = "Agree to replace the earlier one"
+click = { starts = "Replace the earlier upload", pt = "Substituir o envio", role = "checkbox" }
+until = [
+    { chosen = { starts = "Replace the earlier upload", pt = "Substituir o envio", role = "checkbox" } },
+]
+
+[[journey.step]]
+do = "Ask to post"
+click = { starts = "Upload and post", pt = "Enviar e postar", role = "button" }
+until = [{ shows = { name = "Continue anyway", role = "button" } }]
+evidence = [{ check = "S10.62" }]
+
+[[journey.step]]
+do = "Post it all the same"
+click = { name = "Continue anyway", role = "button" }
+until = [
+    { hides = { starts = "Upload and post", pt = "Enviar e postar", role = "button" } },
+    { asked = "x-post-created" },
+    { query = "SELECT upload_status FROM publication WHERE network = 'x' AND upload_status IS NOT NULL ORDER BY rowid DESC LIMIT 1", is = "published" },
+]
+
+[[journey.step]]
+do = "See it up too"
+only_the_picture = "the picture tells"
+hover = { name = "About: The upload review", pt = "Sobre: A revisão do envio", role = "button" }
+evidence = [
+    { check = "S10.62", expect = [{ query = "SELECT count(*) FROM cost_record WHERE provider = 'x'", is = "3" }] },
+]
+
+[[journey.step]]
+do = "Open Costs"
+click = { name = "Costs", role = "tabitem" }
+until = [{ shows = { name = "Rates", role = "tabitem" } }]
+
+[[journey.step]]
+do = "See what X took"
+only_the_picture = "the picture tells"
+hover = { name = "Rates", role = "tabitem" }
+evidence = [
+    { check = "S10.62" },
+    { check = "S10.56" },
+]

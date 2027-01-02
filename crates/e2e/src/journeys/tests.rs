@@ -63,8 +63,10 @@ fn the_journeys_in_the_repository_hold_together() {
     let database = folder.join("bardo.db");
     let _open = Database::open(&database).unwrap();
     for file in &files {
-        for cassette in &file.cassettes {
+        let mut packed = std::collections::BTreeSet::new();
+        for cassette in file.cassettes.iter().chain(&file.upkeep) {
             let id = cassette.split(':').next().unwrap();
+            assert!(packed.insert(id), "{}: {id} twice", file.name);
             assert!(library.get(id).is_some(), "{}: no {id}", file.name);
         }
         let harness = file.journey.iter().flat_map(|journey| &journey.step);
@@ -135,10 +137,15 @@ fn a_step_that_would_prove_nothing_is_refused() {
         ),
         (
             "check = \"S12.2\"",
-            "check = \"S12.2\", expect = [{ no_file = \"{projects}/The probe*/guide-*\" }]",
-            "`*` goes in the last piece",
+            "check = \"S12.2\", expect = [{ no_file = \"{projects}/The probe**/guide-*\" }]",
+            "`**` stands for whole folders",
         ),
-        ("seed = ", "minutes = 41\nseed = ", "at most 40"),
+        (
+            "check = \"S12.2\"",
+            "check = \"S12.2\", files = [\"{exports}/The probe/**\"]",
+            "`**` stands for whole folders",
+        ),
+        ("seed = ", "minutes = 61\nseed = ", "at most 60"),
         (
             "seed = \"showcase\"",
             "seed = \"first-start\"\nprepare = [[\"save-keys\"]]",
@@ -153,6 +160,11 @@ fn a_step_that_would_prove_nothing_is_refused() {
             "press = \"escape\"\n",
             "press = \"escape\"\nnothing_happens = \"no\"\n",
             "says the whole of it",
+        ),
+        (
+            "press = \"escape\"\n",
+            "press = \"escape\"\nagain = 2\n",
+            "`again` goes with",
         ),
     ] {
         let found = wrong(from, to);
@@ -188,6 +200,23 @@ fn a_pass_shows_every_kind_of_theme_and_every_style() {
     }
     assert_eq!(themes.len(), 10, "every theme comes round");
     assert!(pairs.len() > 20, "and meets other styles: {}", pairs.len());
+}
+
+#[test]
+fn a_recording_of_each_language_goes_to_the_runs_in_it() {
+    let names = Names::read(root()).unwrap();
+    let mut file = file(PALETTE);
+    file.cassettes = ["both:2", "both-pt:2", "alone-pt", "alone"]
+        .map(str::to_owned)
+        .into();
+    let plan = plan(&[file], 0, &names).unwrap();
+    let runs: Vec<_> = plan.shards.iter().flat_map(|shard| &shard.runs).collect();
+    let holds = |at: usize, one: &str| runs[at].cassettes.iter().any(|id| id == one);
+    for (at, run) in runs.iter().enumerate() {
+        let portuguese = run.look.language == "pt-BR";
+        assert_eq!(holds(at, "both-pt:2"), portuguese);
+        assert_eq!(holds(at, "both:2"), !portuguese);
+    }
 }
 
 #[test]
@@ -231,6 +260,26 @@ fn a_file_of_the_first_look_keeps_it_in_every_pass() {
         assert_eq!(runs.len(), 2);
         assert!(runs.iter().all(|run| run.look.name == "paper-bancada"));
     }
+}
+
+#[test]
+fn the_files_beside_it_do_not_move_a_files_looks() {
+    let names = Names::read(root()).unwrap();
+    let named = |name: &str| {
+        let mut one = file(PALETTE);
+        one.name = name.into();
+        one.every_look = false;
+        one
+    };
+    let looks = |files: &[File]| -> Vec<String> {
+        let plan = plan(files, 0, &names).unwrap();
+        let runs = plan.shards.iter().flat_map(|shard| &shard.runs);
+        let of_it = runs.filter(|run| run.name.starts_with("lamp-"));
+        of_it.map(|run| run.name.clone()).collect()
+    };
+    let alone = looks(&[named("lamp")]);
+    assert_eq!(alone.len(), 5);
+    assert_eq!(looks(&[named("a"), named("b"), named("lamp")]), alone);
 }
 
 #[test]
@@ -281,6 +330,19 @@ fn jobs_are_filled_up_to_their_share() {
     assert_eq!(plan.shard_names(), ["01", "02"]);
 }
 
+/// At twelve minutes a job these would be 267, more than a workflow takes.
+#[test]
+fn too_many_journeys_make_longer_jobs() {
+    let names = Names::read(root()).unwrap();
+    let long = PALETTE.replace("seed = ", "minutes = 16\nseed = ");
+    let files: Vec<_> = (0..200).map(|_| file(&long)).collect();
+    let plan = plan(&files, 0, &names).unwrap();
+    assert_eq!(plan.shards[0].runs.len(), 7);
+    assert_eq!(plan.shards.len(), 229);
+    let runs: usize = plan.shards.iter().map(|shard| shard.runs.len()).sum();
+    assert_eq!(runs, 1600);
+}
+
 #[test]
 fn the_longest_job_starts_first() {
     let names = Names::read(root()).unwrap();
@@ -296,8 +358,9 @@ fn the_longest_job_starts_first() {
     let files = [once(PALETTE), once(&long), once(&long)];
     let plan = plan(&files, 0, &names).unwrap();
     let shares: Vec<_> = plan.shards.iter().map(|shard| shard.runs.len()).collect();
-    assert_eq!(shares, [2, 1]);
-    assert_eq!(plan.shard_names(), ["01", "02"]);
+    // Each of the long ones has a job to itself, before the others.
+    assert_eq!(shares, [1, 1, 1]);
+    assert_eq!(plan.shard_names(), ["02", "03", "01"]);
     let files = [once(&long), once(PALETTE), once(&long), once(&long)];
     let plan = self::plan(&files, 0, &names).unwrap();
     assert_eq!(plan.shard_names()[0], "01");

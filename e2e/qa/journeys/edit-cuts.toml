@@ -1,0 +1,145 @@
+about = "Cuts, trims and moves in the editor, by the pointer and by the keyboard"
+seed = "showcase"
+window = { width = 1600, height = 960 }
+every_look = false
+
+[[journey]]
+id = "edit-trim"
+about = "Trims the end of a clip with the pointer, snapping to a word and not, and the start of the narration"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “The probe that never c”"
+type = "The probe that never c"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "The probe that never c" },
+    { shows = { starts = "Ask Bardo: ", pt = "Pergunte ao Bardo: ", role = "text" } },
+    { shows = { name = "The probe that never came back", within = { within = { role = "list" }, role = "listitem", nth = 1 }, role = "text" } },
+]
+
+[[journey.step]]
+do = "Open “The probe that never came back”, the first of the list"
+click = { name = "The probe that never came back", within = { within = { role = "list" }, role = "listitem", nth = 1 }, role = "text" }
+within = 30
+until = [
+    { hides = { name = "Search or go to…", role = "edit" } },
+    { shows = { starts = "Edit · ", pt = "Edição · ", role = "tabitem" } },
+]
+
+[[journey.step]]
+do = "Open the editor"
+click = { starts = "Edit · ", pt = "Edição · ", role = "tabitem" }
+within = 30
+until = [
+    { shows = { name = "Review & render", role = "button" } },
+    { hides = { starts = "Publish · ", pt = "Publicação · ", role = "tabitem" } },
+]
+
+[[journey.step]]
+do = "Wait for its light copies"
+within = 90
+until = [{ hides = { starts = "Light copies ", pt = "Cópias leves ", role = "button" } }]
+
+[[journey.step]]
+do = "Let it play for 1 s"
+harness = ["wait", "1"]
+
+[[journey.step]]
+do = "Drag the edge a second to the left and hold it there"
+drag = { from = { name = "Scene 1", role = "listitem", at = [0.988, 0.5] }, by = [-54, 0], rest = 1.5 }
+until = [
+    { query = "SELECT CAST(duration_ns/100000000 AS INT)<64 FROM timeline_item WHERE project_id=(SELECT id FROM video_project WHERE title='The probe that never came back') AND track='video' AND position=0", is = "1" },
+]
+evidence = [{ check = "S8.01", video = true }]
+
+[[journey.step]]
+do = "Undo it"
+press = "ctrl+z"
+until = [
+    { query = "SELECT CAST(duration_ns/100000000 AS INT) FROM timeline_item WHERE project_id=(SELECT id FROM video_project WHERE title='The probe that never came back') AND track='video' AND position=0", is = "64" },
+    { off = { name = "Undo", role = "button" } },
+]
+
+[[journey.step]]
+do = "Drag it again with Alt held"
+drag = { from = { name = "Scene 1", role = "listitem", at = [0.988, 0.5] }, by = [-46, 0], rest = 1.5, holding = "alt" }
+until = [
+    { query = "SELECT CAST(duration_ns/100000000 AS INT)<64 FROM timeline_item WHERE project_id=(SELECT id FROM video_project WHERE title='The probe that never came back') AND track='video' AND position=0", is = "1" },
+]
+evidence = [{ check = "S8.01", video = true }]
+
+[[journey.step]]
+do = "Undo it"
+press = "ctrl+z"
+until = [
+    { query = "SELECT CAST(duration_ns/100000000 AS INT) FROM timeline_item WHERE project_id=(SELECT id FROM video_project WHERE title='The probe that never came back') AND track='video' AND position=0", is = "64" },
+    { off = { name = "Undo", role = "button" } },
+]
+
+[[journey.step]]
+do = "Drag it to the right"
+drag = { from = { name = "Narration", role = "listitem", at = [0.004, 0.3] }, by = [75, 0], rest = 1.5 }
+until = [
+    { query = "SELECT start_ns>1000000000 FROM timeline_item WHERE project_id=(SELECT id FROM video_project WHERE title='The probe that never came back') AND track='narration' AND position=0", is = "1" },
+]
+evidence = [{ check = "S8.01", video = true }]
+
+[[journey]]
+id = "edit-drag"
+about = "Drags a clip to another place and a piece of the narration along its track"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “The probe that never c”"
+type = "The probe that never c"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "The probe that never c" },
+    { shows = { starts = "Ask Bardo: ", pt = "Pergunte ao Bardo: ", role = "text" } },
+    { shows = { name = "The probe that never came back", within = { within = { role = "list" }, role = "listitem", nth = 1 }, role = "text" } },
+]
+
+[[journey.step]]
+do = "Open “The probe that never came back”, the first of the list"
+click = { name = "The probe that never came back", within = { within = { role = "list" }, role = "listitem", nth = 1 }, role = "text" }
+within = 30
+until = [
+    { hides = { name = "Search or go to…", role = "edit" } },
+    { shows = { starts = "Edit · ", pt = "Edição · ", role = "tabitem" } },
+]
+
+[[journey.step]]
+do = "Open the editor"
+click = { starts = "Edit · ", pt = "Edição · ", role = "tabitem" }
+within = 30
+until = [
+    { shows = { name = "Review & render", role = "button" } },
+    { hides = { starts = "Publish · ", pt = "Publicação · ", role = "tabitem" } },
+]
+
+[[journey.step]]
+do = "Drag scene 4 before scene 2 and hold it there"
+drag = { from = { name = "Scene 4", role = "listitem", at = [0.5, 0.5] }, to = { name = "Scene 2", role = "listitem", at = [0.05, 0.5] }, rest = 1.5 }
+until = [
+    { query = "SELECT group_concat(coalesce(scene,'f')) FROM timeline_item WHERE project_id=(SELECT id FROM video_project WHERE title='The probe that never came back') AND track='video'", is = "0,3,1,f,2,4" },
+]
+evidence = [{ check = "S8.02", video = true }]
+
+[[journey.step]]
+do = "Undo it"
+press = "ctrl+z"
+until = [
+    { query = "SELECT group_concat(coalesce(scene,'f')) FROM timeline_item WHERE project_id=(SELECT id FROM video_project WHERE title='The probe that never came back') AND track='video'", is = "0,1,f,2,3,4" },
+]
+
+[[journey.step]]
+do = "Put the playhead at the second sentence"
+only_the_picture = "the playhead goes to the caption"
+click = { name = "It crossed the orbit of Mars", role = "listitem", at = [0.02, 0.5] }

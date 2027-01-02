@@ -1,0 +1,403 @@
+about = "The opening line in the files: over the first seconds, and clear of a credit on screen"
+seed = "showcase"
+window = { width = 1600, height = 960 }
+prepare = [["stage", "opening"], ["proxies"], ["wait-jobs"]]
+every_look = false
+minutes = 30
+
+[[journey]]
+id = "opening-file"
+about = "The line of a new Short is in its file for three seconds, and not after"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “The signal from a dead”"
+type = "The signal from a dead"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "The signal from a dead" },
+    { shows = { starts = "Ask Bardo: ", pt = "Pergunte ao Bardo: ", role = "text" } },
+    { shows = { name = "The signal from a dead probe", within = { within = { role = "list" }, role = "listitem", nth = 1 }, role = "text" } },
+]
+
+[[journey.step]]
+do = "Open “The signal from a dead probe”, the first of the list"
+click = { name = "The signal from a dead probe", within = { within = { role = "list" }, role = "listitem", nth = 1 }, role = "text" }
+within = 30
+until = [
+    { hides = { name = "Search or go to…", role = "edit" } },
+    { shows = { starts = "Edit · ", pt = "Edição · ", role = "tabitem" } },
+]
+
+[[journey.step]]
+do = "Open the editor"
+click = { starts = "Edit · ", pt = "Edição · ", role = "tabitem" }
+within = 30
+until = [
+    { shows = { name = "Review & render", role = "button" } },
+    { hides = { starts = "Publish · ", pt = "Publicação · ", role = "tabitem" } },
+]
+
+[[journey.step]]
+do = "Wait for its light copies"
+within = 90
+until = [{ hides = { starts = "Light copies ", pt = "Cópias leves ", role = "button" } }]
+
+[[journey.step]]
+do = "Review it"
+click = { name = "Review & render", role = "button" }
+within = 60
+until = [
+    { shows = { name = "Check again", pt = "Verificar de novo", role = "button" } },
+    { hides = { name = "Review & render", role = "button" } },
+]
+
+[[journey.step]]
+do = "Untick YouTube"
+click = { name = "YouTube · spacearchives", role = "checkbox" }
+until = [{ hides = { name = "Render (4)", role = "button" } }]
+
+[[journey.step]]
+do = "Untick Instagram Reels"
+click = { name = "Instagram Reels · spacearchives", role = "checkbox" }
+until = [{ hides = { name = "Render (3)", role = "button" } }]
+
+[[journey.step]]
+do = "Untick X"
+click = { name = "X · space_archives", role = "checkbox" }
+until = [{ hides = { name = "Render (2)", role = "button" } }]
+
+[[journey.step]]
+do = "Press Render"
+click = { name = "Render (1)", role = "button" }
+until = [{ shows = { name = "Render now", role = "button" } }]
+
+[[journey.step]]
+do = "Render now"
+click = { name = "Render now", role = "button" }
+until = [
+    { shows = { name = "Cancel", role = "button" } },
+    { hides = { name = "Check again", pt = "Verificar de novo", role = "button" } },
+]
+
+[[journey.step]]
+do = "Wait for the files"
+within = 900
+until = [{ shows = { name = "Check again", pt = "Verificar de novo", role = "button" } }]
+
+[[journey.step]]
+do = "Measure the file"
+harness = ["measure", "{projects}/**/The signal from a dead probe*/render-tiktok.mp4", "{work}/line", "0-4"]
+evidence = [{ check = "Q863.01", files = ["{work}/line/*.png", "{work}/line/*.txt"] }]
+
+[[journey]]
+id = "opening-credit"
+about = "A line of ninety capitals, a credit of two rows and the captions of each style, upright and wide"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “The reel in the archiv”"
+type = "The reel in the archiv"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "The reel in the archiv" },
+    { shows = { starts = "Ask Bardo: ", pt = "Pergunte ao Bardo: ", role = "text" } },
+    { shows = { name = "The reel in the archive", within = { within = { role = "list" }, role = "listitem", nth = 1 }, role = "text" } },
+]
+
+[[journey.step]]
+do = "Open “The reel in the archive”, the first of the list"
+click = { name = "The reel in the archive", within = { within = { role = "list" }, role = "listitem", nth = 1 }, role = "text" }
+within = 30
+until = [
+    { hides = { name = "Search or go to…", role = "edit" } },
+    { shows = { starts = "Edit · ", pt = "Edição · ", role = "tabitem" } },
+]
+
+[[journey.step]]
+do = "Open its dossier"
+click = { starts = "Dossier · ", pt = "Dossiê · ", role = "tabitem" }
+until = [
+    { chosen = { starts = "Dossier · ", pt = "Dossiê · ", role = "tabitem" } },
+    { shows = { name = "Start the dossier", role = "button" } },
+]
+
+[[journey.step]]
+do = "Start it"
+click = { name = "Start the dossier", role = "button" }
+until = [{ shows = { name = "Media", role = "button" } }]
+
+[[journey.step]]
+do = "Open its media"
+click = { name = "Media", role = "button" }
+until = [{ shows = { name = "Add a declared import", role = "button" } }]
+
+[[journey.step]]
+do = "Open the credits"
+click = { name = "Credits on screen", role = "button" }
+until = [{ shows = { name = "Credit on screen while it plays", role = "checkbox" } }]
+
+[[journey.step]]
+do = "Show it on screen"
+click = { name = "Credit on screen while it plays", role = "checkbox" }
+until = [{ chosen = { name = "Credit on screen while it plays", role = "checkbox" } }]
+
+[[journey.step]]
+do = "Open the editor"
+click = { starts = "Edit · ", pt = "Edição · ", role = "tabitem" }
+until = [
+    { shows = { name = "Review & render", role = "button" } },
+    { hides = { starts = "Publish · ", pt = "Publicação · ", role = "tabitem" } },
+]
+
+[[journey.step]]
+do = "Open Media"
+click = { name = "Media", role = "radiobutton" }
+until = [{ chosen = { name = "Media", role = "radiobutton" } }]
+
+[[journey.step]]
+do = "Put Forty years in a box.mp4 on the cut"
+click = { name = "+ Video", above = { name = "Split (S)", role = "button" }, role = "button" }
+within = 20
+until = [{ shows = { name = "Forty years in a box.mp4", role = "listitem" } }]
+
+[[journey.step]]
+do = "Review it"
+click = { name = "Review & render", role = "button" }
+within = 60
+until = [
+    { shows = { name = "Check again", pt = "Verificar de novo", role = "button" } },
+    { hides = { name = "Review & render", role = "button" } },
+]
+
+[[journey.step]]
+do = "Tick Kick"
+click = { name = "Kick · File", role = "checkbox" }
+until = [{ chosen = { name = "Kick · File", role = "checkbox" } }]
+
+[[journey.step]]
+do = "Untick YouTube"
+click = { name = "YouTube · spacearchives", role = "checkbox" }
+until = [{ hides = { name = "Render (5)", role = "button" } }]
+
+[[journey.step]]
+do = "Untick Instagram Reels"
+click = { name = "Instagram Reels · spacearchives", role = "checkbox" }
+until = [{ hides = { name = "Render (4)", role = "button" } }]
+
+[[journey.step]]
+do = "Untick X"
+click = { name = "X · space_archives", role = "checkbox" }
+until = [{ hides = { name = "Render (3)", role = "button" } }]
+
+[[journey.step]]
+do = "Press Render"
+click = { name = "Render (2)", role = "button" }
+until = [{ shows = { name = "Render now", role = "button" } }]
+
+[[journey.step]]
+do = "Render now"
+click = { name = "Render now", role = "button" }
+until = [
+    { shows = { name = "Cancel", role = "button" } },
+    { hides = { name = "Check again", pt = "Verificar de novo", role = "button" } },
+]
+
+[[journey.step]]
+do = "Wait for the files"
+within = 900
+until = [{ shows = { name = "Check again", pt = "Verificar de novo", role = "button" } }]
+
+[[journey.step]]
+do = "Measure the file"
+harness = ["measure", "{projects}/**/The reel in the archive*/render-*.mp4", "{work}/clean", "0-3"]
+evidence = [{ check = "Q863.04", files = ["{work}/clean/*frames.png", "{work}/clean/*picture.png", "{work}/clean/*.txt"] }]
+
+[[journey.step]]
+do = "Open the edit"
+click = { name = "Open the edit", role = "button" }
+within = 30
+until = [{ shows = { name = "Review & render", role = "button" } }]
+
+[[journey.step]]
+do = "Pick “Boxed”"
+click = { name = "Boxed", role = "radiobutton" }
+until = [
+    { query = "SELECT caption_style FROM timeline WHERE project_id=(SELECT id FROM video_project WHERE title='The reel in the archive')", is = "boxed" },
+]
+
+[[journey.step]]
+do = "Review it"
+click = { name = "Review & render", role = "button" }
+within = 60
+until = [
+    { shows = { name = "Check again", pt = "Verificar de novo", role = "button" } },
+    { hides = { name = "Review & render", role = "button" } },
+]
+
+[[journey.step]]
+do = "Untick YouTube"
+click = { name = "YouTube · spacearchives", role = "checkbox" }
+until = [{ hides = { name = "Render (5)", role = "button" } }]
+
+[[journey.step]]
+do = "Untick Instagram Reels"
+click = { name = "Instagram Reels · spacearchives", role = "checkbox" }
+until = [{ hides = { name = "Render (4)", role = "button" } }]
+
+[[journey.step]]
+do = "Untick X"
+click = { name = "X · space_archives", role = "checkbox" }
+until = [{ hides = { name = "Render (3)", role = "button" } }]
+
+[[journey.step]]
+do = "Press Render"
+click = { name = "Render (2)", role = "button" }
+until = [{ shows = { name = "Render now", role = "button" } }]
+
+[[journey.step]]
+do = "Render now"
+click = { name = "Render now", role = "button" }
+until = [
+    { shows = { name = "Cancel", role = "button" } },
+    { hides = { name = "Check again", pt = "Verificar de novo", role = "button" } },
+]
+
+[[journey.step]]
+do = "Wait for the files"
+within = 900
+until = [{ shows = { name = "Check again", pt = "Verificar de novo", role = "button" } }]
+
+[[journey.step]]
+do = "Measure the file"
+harness = ["measure", "{projects}/**/The reel in the archive*/render-*.mp4", "{work}/boxed", "0-3"]
+evidence = [{ check = "Q863.04", files = ["{work}/boxed/*frames.png", "{work}/boxed/*picture.png", "{work}/boxed/*.txt"] }]
+
+[[journey.step]]
+do = "Open the edit"
+click = { name = "Open the edit", role = "button" }
+within = 30
+until = [{ shows = { name = "Review & render", role = "button" } }]
+
+[[journey.step]]
+do = "Pick “Punch”"
+click = { name = "Punch", role = "radiobutton" }
+until = [
+    { query = "SELECT caption_style FROM timeline WHERE project_id=(SELECT id FROM video_project WHERE title='The reel in the archive')", is = "punch" },
+]
+
+[[journey.step]]
+do = "Review it"
+click = { name = "Review & render", role = "button" }
+within = 60
+until = [
+    { shows = { name = "Check again", pt = "Verificar de novo", role = "button" } },
+    { hides = { name = "Review & render", role = "button" } },
+]
+
+[[journey.step]]
+do = "Untick YouTube"
+click = { name = "YouTube · spacearchives", role = "checkbox" }
+until = [{ hides = { name = "Render (5)", role = "button" } }]
+
+[[journey.step]]
+do = "Untick Instagram Reels"
+click = { name = "Instagram Reels · spacearchives", role = "checkbox" }
+until = [{ hides = { name = "Render (4)", role = "button" } }]
+
+[[journey.step]]
+do = "Untick X"
+click = { name = "X · space_archives", role = "checkbox" }
+until = [{ hides = { name = "Render (3)", role = "button" } }]
+
+[[journey.step]]
+do = "Press Render"
+click = { name = "Render (2)", role = "button" }
+until = [{ shows = { name = "Render now", role = "button" } }]
+
+[[journey.step]]
+do = "Render now"
+click = { name = "Render now", role = "button" }
+until = [
+    { shows = { name = "Cancel", role = "button" } },
+    { hides = { name = "Check again", pt = "Verificar de novo", role = "button" } },
+]
+
+[[journey.step]]
+do = "Wait for the files"
+within = 900
+until = [{ shows = { name = "Check again", pt = "Verificar de novo", role = "button" } }]
+
+[[journey.step]]
+do = "Measure the file"
+harness = ["measure", "{projects}/**/The reel in the archive*/render-*.mp4", "{work}/punch", "0-3"]
+evidence = [{ check = "Q863.04", files = ["{work}/punch/*frames.png", "{work}/punch/*picture.png", "{work}/punch/*.txt"] }]
+
+[[journey.step]]
+do = "Open the edit"
+click = { name = "Open the edit", role = "button" }
+within = 30
+until = [{ shows = { name = "Review & render", role = "button" } }]
+
+[[journey.step]]
+do = "Pick “Aged”"
+click = { name = "Aged", role = "radiobutton" }
+until = [
+    { query = "SELECT finish FROM timeline WHERE project_id=(SELECT id FROM video_project WHERE title='The reel in the archive')", is = "aged" },
+]
+evidence = [
+    { check = "S12.597", expect = [{ query = "SELECT finish FROM timeline WHERE project_id=(SELECT id FROM video_project WHERE title='The reel in the archive')", is = "aged" }] },
+]
+
+[[journey.step]]
+do = "Review it"
+click = { name = "Review & render", role = "button" }
+within = 60
+until = [
+    { shows = { name = "Check again", pt = "Verificar de novo", role = "button" } },
+    { hides = { name = "Review & render", role = "button" } },
+]
+
+[[journey.step]]
+do = "Untick YouTube"
+click = { name = "YouTube · spacearchives", role = "checkbox" }
+until = [{ hides = { name = "Render (5)", role = "button" } }]
+
+[[journey.step]]
+do = "Untick Instagram Reels"
+click = { name = "Instagram Reels · spacearchives", role = "checkbox" }
+until = [{ hides = { name = "Render (4)", role = "button" } }]
+
+[[journey.step]]
+do = "Untick X"
+click = { name = "X · space_archives", role = "checkbox" }
+until = [{ hides = { name = "Render (3)", role = "button" } }]
+
+[[journey.step]]
+do = "Press Render"
+click = { name = "Render (2)", role = "button" }
+until = [{ shows = { name = "Render now", role = "button" } }]
+
+[[journey.step]]
+do = "Render now"
+click = { name = "Render now", role = "button" }
+until = [
+    { shows = { name = "Cancel", role = "button" } },
+    { hides = { name = "Check again", pt = "Verificar de novo", role = "button" } },
+]
+
+[[journey.step]]
+do = "Wait for the files"
+within = 900
+until = [{ shows = { name = "Check again", pt = "Verificar de novo", role = "button" } }]
+
+[[journey.step]]
+do = "Measure the file"
+harness = ["measure", "{projects}/**/The reel in the archive*/render-*.mp4", "{work}/aged"]
+evidence = [{ check = "S12.597", files = ["{work}/aged/*frames.png", "{work}/aged/*.txt"] }]

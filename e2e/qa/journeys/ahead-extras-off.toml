@@ -1,0 +1,360 @@
+about = "Why a run ahead offers no music or thumbnail, and what it leaves as it is"
+seed = "showcase"
+window = { width = 1260, height = 1000 }
+prepare = [["save-keys", "app"], ["set", "DELETE FROM project_key"], ["set", "UPDATE video_project SET spend_cap_kind = 'off'"], ["set", "DELETE FROM budget"], ["set", "DELETE FROM project_budget"], ["set", "DELETE FROM metrics_snapshot WHERE publication_id IN (SELECT id FROM publication WHERE project_id = (SELECT id FROM video_project WHERE title = 'The cosmonaut who was erased'))"], ["set", "DELETE FROM publication WHERE project_id = (SELECT id FROM video_project WHERE title = 'The cosmonaut who was erased')"], ["set", "UPDATE video_project SET video_format = 'long' WHERE id = (SELECT id FROM video_project WHERE title = 'The cosmonaut who was erased')"], ["set", "DELETE FROM network_account"], ["machine", "forget-key", "typesafe"], ["machine", "forget-key", "elevenlabs"], ["machine", "forget-key", "gemini"]]
+cassettes = ["run-script", "run-voice", "run-plan", "gemini-pictures-nano-banana-3", "kling-clip", "run-posts", "elevenlabs-music-not-allowed:1", "elevenlabs-music", "run-music-prompt"]
+every_look = false
+minutes = 12
+
+[[journey]]
+id = "ahead-extras-no-key"
+about = "Opens the form with no ElevenLabs key and no Gemini key"
+
+[[journey.step]]
+do = "Open Videos"
+click = { name = "Videos", role = "tabitem" }
+until = [{ shows = { name = "New video", role = "button" } }]
+
+[[journey.step]]
+do = "Open the video"
+click = { name = "The cosmonaut who was erased", role = "button" }
+until = [{ shows = { name = "All videos", role = "button" } }]
+
+[[journey.step]]
+do = "Open the form of a run ahead"
+click = { name = "Run ahead…", role = "button" }
+until = [{ shows = { name = "Start", role = "button" } }]
+
+[[journey.step]]
+do = "Go as far as Publish"
+click = { name = "Publish", role = "button" }
+until = [{ chosen = { name = "Publish", role = "button" } }, { shows = { name = "Compose the music", role = "checkbox" } }]
+evidence = [{ check = "Q865.03" }]
+
+[[journey.step]]
+do = "Click the music's choice"
+click = { name = "Compose the music", role = "checkbox" }
+nothing_happens = "it cannot be ticked"
+evidence = [{ check = "Q865.03" }]
+
+[[journey.step]]
+do = "Click the thumbnail's choice"
+click = { name = "Make the thumbnail", role = "checkbox" }
+nothing_happens = "it cannot be ticked"
+evidence = [{ check = "Q865.03" }]
+
+[[journey]]
+id = "ahead-extras-not-allowed"
+about = "Runs ahead with a key that may not compose, then opens the form again"
+
+[[journey.step]]
+do = "Close Bardo"
+bardo = "close"
+
+[[journey.step]]
+do = "Save the keys"
+harness = ["save-keys", "app"]
+
+[[journey.step]]
+do = "Forget one"
+harness = ["machine", "forget-key", "typesafe"]
+
+[[journey.step]]
+do = "Open Bardo"
+bardo = "open"
+
+[[journey.step]]
+do = "Open Videos"
+click = { name = "Videos", role = "tabitem" }
+until = [{ shows = { name = "New video", role = "button" } }]
+
+[[journey.step]]
+do = "Open the video"
+click = { name = "The cosmonaut who was erased", role = "button" }
+until = [{ shows = { name = "All videos", role = "button" } }]
+
+[[journey.step]]
+do = "Open the form of a run ahead"
+click = { name = "Run ahead…", role = "button" }
+until = [{ shows = { name = "Start", role = "button" } }, { chosen = { name = "Render", role = "button" } }, { chosen = { name = "Compose the music", role = "checkbox" } }]
+
+[[journey.step]]
+do = "Roll the form to its end"
+wheel = { over = { name = "Halt when the script has flagged statements", role = "checkbox" }, notches = -30 }
+only_the_picture = "the form is scrolled"
+
+[[journey.step]]
+do = "Accept the risks"
+click = { name = "I accept these risks", role = "checkbox" }
+until = [{ chosen = { name = "I accept these risks", role = "checkbox" } }]
+
+[[journey.step]]
+do = "Start it"
+click = { name = "Start", role = "button" }
+until = [{ hides = { name = "Start", role = "button" } }, { query = "SELECT state FROM run_ahead ORDER BY started_at DESC LIMIT 1", is = "going" }]
+
+[[journey.step]]
+do = "It halts at the track"
+press = "shift"
+until = [{ query = "SELECT state FROM run_ahead ORDER BY started_at DESC LIMIT 1", is = "halted" }, { asked = "elevenlabs-music-not-allowed" }]
+within = 900
+evidence = [{ check = "Q865.03" }]
+
+[[journey.step]]
+do = "Open what it says"
+click = { name = "Details", nth = 1, role = "button" }
+until = [{ shows = { name = "Continue", role = "button" } }]
+evidence = [{ check = "Q865.03" }]
+
+[[journey.step]]
+do = "Put it away"
+click = { name = "Collapse", role = "button" }
+until = [{ hides = { name = "Continue", role = "button" } }]
+
+[[journey.step]]
+do = "Open the form again"
+click = { name = "Run ahead…", role = "button" }
+until = [{ shows = { name = "Start", role = "button" } }]
+
+[[journey.step]]
+do = "Go as far as Publish"
+click = { name = "Publish", role = "button" }
+until = [{ chosen = { name = "Publish", role = "button" } }, { shows = { name = "Compose the music", role = "checkbox" } }]
+evidence = [{ check = "Q865.03" }]
+
+[[journey.step]]
+do = "Tick the music"
+click = { name = "Compose the music", role = "checkbox" }
+until = [{ chosen = { name = "Compose the music", role = "checkbox" } }]
+evidence = [{ check = "Q865.03" }]
+
+[[journey.step]]
+do = "Close the form"
+press = "escape"
+until = [{ hides = { name = "Start", role = "button" } }]
+
+[[journey]]
+id = "ahead-extras-stands"
+about = "Opens the form with a track waiting for a yes, then with an empty and muted music track, then with a track in use and a saved thumbnail"
+
+[[journey.step]]
+do = "Open Videos"
+click = { name = "Videos", role = "tabitem" }
+until = [{ shows = { name = "New video", role = "button" } }]
+
+[[journey.step]]
+do = "Open the video"
+click = { name = "The cosmonaut who was erased", role = "button" }
+until = [{ shows = { name = "All videos", role = "button" } }]
+
+[[journey.step]]
+do = "Open Script"
+click = { starts = "Script", role = "tabitem" }
+until = [{ chosen = { starts = "Script", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open the music"
+click = { starts = "Music", role = "button" }
+only_the_picture = "the music is open"
+
+[[journey.step]]
+do = "Compose a track by hand"
+click = { starts = "Generate music", role = "button" }
+until = [{ shows = { name = "Use this track", role = "button" } }]
+within = 400
+evidence = [{ check = "Q865.03" }]
+
+[[journey.step]]
+do = "Open the form of a run ahead"
+click = { name = "Run ahead…", role = "button" }
+until = [{ shows = { name = "Start", role = "button" } }]
+
+[[journey.step]]
+do = "Go as far as Publish"
+click = { name = "Publish", role = "button" }
+until = [{ chosen = { name = "Publish", role = "button" } }, { hides = { name = "Compose the music", role = "checkbox" } }, { shows = { name = "Make the thumbnail", role = "checkbox" } }]
+evidence = [{ check = "Q865.03" }]
+
+[[journey.step]]
+do = "Close the form"
+press = "escape"
+until = [{ hides = { name = "Start", role = "button" } }]
+
+[[journey.step]]
+do = "Discard the track"
+click = { name = "Discard", role = "button" }
+until = [{ hides = { name = "Use this track", role = "button" } }]
+
+[[journey.step]]
+do = "Open Edit"
+click = { starts = "Edit", role = "tabitem" }
+only_the_picture = "Edit is open"
+evidence = [{ check = "Q865.03" }]
+
+[[journey.step]]
+do = "Mute its music track"
+click = { name = "Mute: Music", role = "button" }
+until = [{ chosen = { name = "Mute: Music", role = "button" } }]
+evidence = [{ check = "Q865.03" }]
+
+[[journey.step]]
+do = "Go back to the video"
+click = { name = "Videos", role = "button" }
+until = [{ shows = { name = "Run ahead…", role = "button" } }]
+
+[[journey.step]]
+do = "Open the form with the music track muted"
+click = { name = "Run ahead…", role = "button" }
+until = [{ shows = { name = "Start", role = "button" } }]
+
+[[journey.step]]
+do = "Go as far as Publish"
+click = { name = "Publish", role = "button" }
+until = [{ chosen = { name = "Publish", role = "button" } }, { hides = { name = "Compose the music", role = "checkbox" } }, { shows = { name = "Make the thumbnail", role = "checkbox" } }]
+evidence = [{ check = "Q865.03" }]
+
+[[journey.step]]
+do = "Go as far as Render"
+click = { name = "Render", role = "button" }
+until = [{ chosen = { name = "Render", role = "button" } }, { hides = { name = "Compose the music", role = "checkbox" } }]
+evidence = [{ check = "Q865.03" }]
+
+[[journey.step]]
+do = "Accept the risks"
+click = { name = "I accept these risks", role = "checkbox" }
+until = [{ chosen = { name = "I accept these risks", role = "checkbox" } }]
+
+[[journey.step]]
+do = "Start it: it reaches Render, with no music"
+click = { name = "Start", role = "button" }
+until = [{ hides = { name = "Start", role = "button" } }, { query = "SELECT state FROM run_ahead ORDER BY started_at DESC LIMIT 1", is = "reached" }]
+within = 900
+
+[[journey.step]]
+do = "Open Publish"
+click = { starts = "Publish", role = "tabitem" }
+until = [{ chosen = { starts = "Publish", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Write the thumbnail's text"
+fill = { field = { name = "Text", role = "edit" }, text = "NEVER PAINTED OUT" }
+until = [{ field = { name = "Text", role = "edit" }, is = "NEVER PAINTED OUT" }]
+
+[[journey.step]]
+do = "Put a scene under it"
+click = { name = "Scene image 1", role = "radiobutton" }
+only_the_picture = "it is picked"
+
+[[journey.step]]
+do = "Apply both"
+click = { name = "Apply", role = "button" }
+until = [{ hides = { name = "Apply", role = "button" } }]
+
+[[journey.step]]
+do = "Save the thumbnail"
+click = { name = "Save thumbnail", role = "button" }
+only_the_picture = "it is saved"
+evidence = [{ check = "Q865.03" }]
+
+[[journey]]
+id = "ahead-extras-kept"
+about = "Runs a video with a track in use and a saved thumbnail ahead: neither is offered, and both stay"
+
+[[journey.step]]
+do = "Open Videos"
+click = { name = "Videos", role = "tabitem" }
+until = [{ shows = { name = "New video", role = "button" } }]
+
+[[journey.step]]
+do = "Open the video"
+click = { name = "The cosmonaut who was erased", role = "button" }
+until = [{ shows = { name = "All videos", role = "button" } }]
+
+[[journey.step]]
+do = "Open Edit"
+click = { starts = "Edit", role = "tabitem" }
+until = [{ shows = { name = "Mute: Music", role = "button" } }]
+
+[[journey.step]]
+do = "Wait for the tracks to take their heights"
+hover = { name = "Review & render", role = "button" }
+only_the_picture = "the button is lit"
+
+[[journey.step]]
+do = "Let its music track be heard"
+click = { name = "Mute: Music", role = "button" }
+until = [{ query = "SELECT count(*) FROM timeline_lane WHERE lane = 'music' AND muted = 1", is = "0" }]
+
+[[journey.step]]
+do = "Go back to the video"
+click = { name = "Videos", role = "button" }
+until = [{ shows = { name = "Run ahead…", role = "button" } }]
+
+[[journey.step]]
+do = "Open Script"
+click = { starts = "Script", role = "tabitem" }
+until = [{ chosen = { starts = "Script", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open the music"
+click = { starts = "Music", role = "button" }
+until = [{ shows = { name = "Music prompt", role = "edit" } }]
+
+[[journey.step]]
+do = "Compose a track by hand"
+click = { starts = "Generate music", role = "button" }
+until = [{ shows = { name = "Use this track", role = "button" } }]
+within = 400
+
+[[journey.step]]
+do = "Use it"
+click = { name = "Use this track", role = "button" }
+until = [{ hides = { name = "Use this track", role = "button" } }]
+evidence = [{ check = "Q865.03" }]
+
+[[journey.step]]
+do = "Open the form with a track in use and a saved thumbnail"
+click = { name = "Run ahead…", role = "button" }
+until = [{ shows = { name = "Start", role = "button" } }]
+
+[[journey.step]]
+do = "Go as far as Publish"
+click = { name = "Publish", role = "button" }
+until = [{ chosen = { name = "Publish", role = "button" } }, { hides = { name = "Compose the music", role = "checkbox" } }, { hides = { name = "Make the thumbnail", role = "checkbox" } }]
+evidence = [{ check = "Q865.03" }]
+
+[[journey.step]]
+do = "Accept the risks"
+click = { name = "I accept these risks", role = "checkbox" }
+until = [{ chosen = { name = "I accept these risks", role = "checkbox" } }]
+
+[[journey.step]]
+do = "Start it: it reaches Publish"
+click = { name = "Start", role = "button" }
+until = [{ hides = { name = "Start", role = "button" } }, { query = "SELECT state FROM run_ahead ORDER BY started_at DESC LIMIT 1", is = "reached" }]
+within = 900
+
+[[journey.step]]
+do = "Look at the music"
+hover = { name = "Play", role = "button" }
+only_the_picture = "the pointer is on it"
+evidence = [{ check = "Q865.03" }]
+
+[[journey.step]]
+do = "Open Publish"
+click = { starts = "Publish", role = "tabitem" }
+until = [{ chosen = { starts = "Publish", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Look at the thumbnail"
+hover = { starts = "Write with Claude", role = "button" }
+only_the_picture = "it comes into view"
+evidence = [{ check = "Q865.03" }]
+
+[[journey.step]]
+do = "Count what was asked"
+harness = ["machine", "asked", "{exports}/asked.txt", "{log}"]
+until = [{ file = "{exports}/asked.txt" }]
+evidence = [
+    { check = "Q865.03", expect = [{ file = "{exports}/asked.txt", holds = "You write the post text" }], files = ["{exports}/asked.txt"] },
+]

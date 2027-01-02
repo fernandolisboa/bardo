@@ -1,0 +1,437 @@
+about = "An edit without the mouse, and what Space, Enter and Esc do with the ring on a button"
+seed = "showcase"
+window = { width = 1600, height = 960 }
+prepare = [["proxies"], ["wait-jobs"]]
+every_look = false
+
+[[journey]]
+id = "keys-edit"
+about = "Goes to a clip, splits it, changes tracks, picks a pace, a motion and a transition, removes, undoes and goes to Render"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “The probe that never c”"
+type = "The probe that never c"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "The probe that never c" },
+    { shows = { starts = "Ask Bardo: ", pt = "Pergunte ao Bardo: ", role = "text" } },
+    { shows = { name = "The probe that never came back", within = { within = { role = "list" }, role = "listitem", nth = 1 }, role = "text" } },
+]
+
+[[journey.step]]
+do = "Open “The probe that never came back”, the first of the list"
+click = { name = "The probe that never came back", within = { within = { role = "list" }, role = "listitem", nth = 1 }, role = "text" }
+within = 30
+until = [
+    { hides = { name = "Search or go to…", role = "edit" } },
+    { shows = { starts = "Edit · ", pt = "Edição · ", role = "tabitem" } },
+]
+
+[[journey.step]]
+do = "Open the editor"
+click = { starts = "Edit · ", pt = "Edição · ", role = "tabitem" }
+within = 30
+until = [
+    { shows = { name = "Review & render", role = "button" } },
+    { hides = { starts = "Publish · ", pt = "Publicação · ", role = "tabitem" } },
+]
+
+[[journey.step]]
+do = "Wait for its light copies"
+within = 90
+until = [{ hides = { starts = "Light copies ", pt = "Cópias leves ", role = "button" } }]
+
+[[journey.step]]
+do = "Select the first clip"
+only_the_picture = "a clip is chosen"
+press = "ctrl+right"
+evidence = [{ check = "Q1016.03" }]
+
+[[journey.step]]
+do = "Select the next"
+only_the_picture = "the next clip is chosen"
+press = "ctrl+right"
+evidence = [{ check = "Q1016.03" }]
+
+[[journey.step]]
+do = "Play it, for 1.2 s"
+press = "space"
+again = 1.2
+only_the_picture = "it played on, and stands paused"
+
+[[journey.step]]
+do = "Split it"
+press = "s"
+until = [
+    { query = "SELECT count(*) FROM timeline_item WHERE project_id=(SELECT id FROM video_project WHERE title='The probe that never came back') AND track='video'", is = "7" },
+]
+evidence = [
+    { check = "Q1016.03", expect = [{ query = "SELECT count(*) FROM timeline_item WHERE project_id=(SELECT id FROM video_project WHERE title='The probe that never came back') AND track='video'", is = "7" }] },
+]
+
+[[journey.step]]
+do = "Go to the narration"
+only_the_picture = "the narration is chosen"
+press = "down"
+evidence = [{ check = "Q1016.03" }]
+
+[[journey.step]]
+do = "Go back to the clips"
+only_the_picture = "a clip is chosen"
+press = "up"
+evidence = [{ check = "Q1016.03" }]
+
+[[journey.step]]
+do = "Press Tab (1 of 7)"
+only_the_picture = "the ring goes to the next stop"
+press = "tab"
+
+[[journey.step]]
+do = "Press Tab (2 of 7)"
+only_the_picture = "the ring goes to the next stop"
+press = "tab"
+
+[[journey.step]]
+do = "Press Tab (3 of 7)"
+only_the_picture = "the ring goes to the next stop"
+press = "tab"
+
+[[journey.step]]
+do = "Press Tab (4 of 7)"
+only_the_picture = "the ring goes to the next stop"
+press = "tab"
+
+[[journey.step]]
+do = "Press Tab (5 of 7)"
+only_the_picture = "the ring goes to the next stop"
+press = "tab"
+
+[[journey.step]]
+do = "Press Tab (6 of 7)"
+only_the_picture = "the ring goes to the next stop"
+press = "tab"
+
+[[journey.step]]
+do = "Press Tab (7 of 7)"
+only_the_picture = "the ring goes to the next stop"
+press = "tab"
+
+[[journey.step]]
+do = "Go to Crossfade"
+only_the_picture = "the ring moves"
+press = "right"
+evidence = [{ check = "Q1016.01" }]
+
+[[journey.step]]
+do = "Press Space"
+press = "space"
+until = [{ chosen = { name = "Crossfade", above = { name = "Split (S)", role = "button" }, role = "radiobutton" } }]
+evidence = [
+    { check = "Q1016.03", expect = [{ chosen = { name = "Crossfade", above = { name = "Split (S)", role = "button" }, role = "radiobutton" } }] },
+]
+
+[[journey.step]]
+do = "Press Tab (1 of 4)"
+only_the_picture = "the ring goes to the next stop"
+press = "tab"
+
+[[journey.step]]
+do = "Press Tab (2 of 4)"
+only_the_picture = "the ring goes to the next stop"
+press = "tab"
+
+[[journey.step]]
+do = "Press Tab (3 of 4)"
+only_the_picture = "the ring goes to the next stop"
+press = "tab"
+
+[[journey.step]]
+do = "Press Tab (4 of 4)"
+only_the_picture = "the ring goes to the next stop"
+press = "tab"
+
+[[journey.step]]
+do = "Go to another motion"
+only_the_picture = "the ring moves"
+press = "right"
+evidence = [{ check = "Q1016.01" }]
+
+[[journey.step]]
+do = "Press Enter"
+only_the_picture = "the motion changes"
+press = "enter"
+evidence = [{ check = "Q1016.03" }]
+
+[[journey.step]]
+do = "Press Tab (1 of 1)"
+only_the_picture = "the ring goes to the next stop"
+press = "tab"
+
+[[journey.step]]
+do = "Go to Strong"
+only_the_picture = "the ring moves"
+press = "end"
+evidence = [{ check = "Q1016.01" }]
+
+[[journey.step]]
+do = "Press Space"
+press = "space"
+until = [{ chosen = { name = "Strong", above = { name = "Split (S)", role = "button" }, role = "radiobutton" } }]
+evidence = [
+    { check = "Q1016.03", expect = [{ chosen = { name = "Strong", above = { name = "Split (S)", role = "button" }, role = "radiobutton" } }] },
+]
+
+[[journey.step]]
+do = "Press Esc"
+only_the_picture = "the ring is on the tracks"
+press = "escape"
+evidence = [{ check = "Q1016.03" }]
+
+[[journey.step]]
+do = "Remove the clip"
+press = "delete"
+until = [
+    { query = "SELECT count(*) FROM timeline_item WHERE project_id=(SELECT id FROM video_project WHERE title='The probe that never came back') AND track='video'", is = "6" },
+]
+evidence = [
+    { check = "Q1016.03", expect = [{ query = "SELECT count(*) FROM timeline_item WHERE project_id=(SELECT id FROM video_project WHERE title='The probe that never came back') AND track='video'", is = "6" }] },
+]
+
+[[journey.step]]
+do = "Press Tab"
+only_the_picture = "the ring is on the timeline's edge"
+press = "tab"
+evidence = [{ check = "Q1016.03" }]
+
+[[journey.step]]
+do = "Press Esc"
+only_the_picture = "the ring is on the tracks"
+press = "escape"
+
+[[journey.step]]
+do = "Take it back"
+press = "ctrl+z"
+until = [
+    { query = "SELECT count(*) FROM timeline_item WHERE project_id=(SELECT id FROM video_project WHERE title='The probe that never came back') AND track='video'", is = "7" },
+]
+evidence = [
+    { check = "Q1016.03", expect = [{ query = "SELECT count(*) FROM timeline_item WHERE project_id=(SELECT id FROM video_project WHERE title='The probe that never came back') AND track='video'", is = "7" }] },
+]
+
+[[journey.step]]
+do = "Tab goes to the edge"
+only_the_picture = "the ring is on the timeline's edge"
+press = "tab"
+
+[[journey.step]]
+do = "Tab through the title bar (the search)"
+only_the_picture = "the ring goes on"
+press = "tab"
+
+[[journey.step]]
+do = "Tab through the title bar (Appearance)"
+only_the_picture = "the ring goes on"
+press = "tab"
+
+[[journey.step]]
+do = "Tab through the title bar (the jobs)"
+only_the_picture = "the ring goes on"
+press = "tab"
+
+[[journey.step]]
+do = "And round to Videos"
+only_the_picture = "the ring is at the start of the editor"
+press = "tab"
+
+[[journey.step]]
+do = "Right goes to the end of the bar"
+only_the_picture = "the ring is on Review & render"
+press = "end"
+evidence = [{ check = "Q1016.03" }]
+
+[[journey.step]]
+do = "Press Enter"
+press = "enter"
+until = [{ chosen = { starts = "Render · ", pt = "Render · ", role = "tabitem" } }]
+evidence = [{ check = "Q1016.03", expect = [{ chosen = { starts = "Render · ", pt = "Render · ", role = "tabitem" } }] }]
+
+[[journey]]
+id = "keys-press"
+about = "Space and Enter press the button with the ring, Esc gives the tracks back, Space plays after a click, a text field takes every key"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “The probe that never c”"
+type = "The probe that never c"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "The probe that never c" },
+    { shows = { starts = "Ask Bardo: ", pt = "Pergunte ao Bardo: ", role = "text" } },
+    { shows = { name = "The probe that never came back", within = { within = { role = "list" }, role = "listitem", nth = 1 }, role = "text" } },
+]
+
+[[journey.step]]
+do = "Open “The probe that never came back”, the first of the list"
+click = { name = "The probe that never came back", within = { within = { role = "list" }, role = "listitem", nth = 1 }, role = "text" }
+within = 30
+until = [
+    { hides = { name = "Search or go to…", role = "edit" } },
+    { shows = { starts = "Edit · ", pt = "Edição · ", role = "tabitem" } },
+]
+
+[[journey.step]]
+do = "Open the editor"
+click = { starts = "Edit · ", pt = "Edição · ", role = "tabitem" }
+within = 30
+until = [
+    { shows = { name = "Review & render", role = "button" } },
+    { hides = { starts = "Publish · ", pt = "Publicação · ", role = "tabitem" } },
+]
+
+[[journey.step]]
+do = "Wait for its light copies"
+within = 90
+until = [{ hides = { starts = "Light copies ", pt = "Cópias leves ", role = "button" } }]
+
+[[journey.step]]
+do = "Press Tab (1 of 10)"
+only_the_picture = "the ring goes to the next stop"
+press = "tab"
+
+[[journey.step]]
+do = "Press Tab (2 of 10)"
+only_the_picture = "the ring goes to the next stop"
+press = "tab"
+
+[[journey.step]]
+do = "Press Tab (3 of 10)"
+only_the_picture = "the ring goes to the next stop"
+press = "tab"
+
+[[journey.step]]
+do = "Press Tab (4 of 10)"
+only_the_picture = "the ring goes to the next stop"
+press = "tab"
+
+[[journey.step]]
+do = "Press Tab (5 of 10)"
+only_the_picture = "the ring goes to the next stop"
+press = "tab"
+
+[[journey.step]]
+do = "Press Tab (6 of 10)"
+only_the_picture = "the ring goes to the next stop"
+press = "tab"
+
+[[journey.step]]
+do = "Press Tab (7 of 10)"
+only_the_picture = "the ring goes to the next stop"
+press = "tab"
+
+[[journey.step]]
+do = "Press Tab (8 of 10)"
+only_the_picture = "the ring goes to the next stop"
+press = "tab"
+
+[[journey.step]]
+do = "Press Tab (9 of 10)"
+only_the_picture = "the ring goes to the next stop"
+press = "tab"
+
+[[journey.step]]
+do = "Press Tab (10 of 10)"
+only_the_picture = "the ring goes to the next stop"
+press = "tab"
+
+[[journey.step]]
+do = "Let it play for 1 s"
+harness = ["wait", "1"]
+evidence = [{ check = "Q1016.02" }]
+
+[[journey.step]]
+do = "Press Space"
+only_the_picture = "the captions go off"
+press = "space"
+evidence = [{ check = "Q1016.02", expect = [{ shows = { name = "Play", role = "button" } }] }]
+
+[[journey.step]]
+do = "Press Enter"
+only_the_picture = "the captions come back"
+press = "enter"
+evidence = [{ check = "Q1016.02", expect = [{ shows = { name = "Play", role = "button" } }] }]
+
+[[journey.step]]
+do = "Press Esc"
+only_the_picture = "the ring is on the tracks"
+press = "escape"
+evidence = [{ check = "Q1016.02" }]
+
+[[journey.step]]
+do = "Press Space, and again 2 s later"
+only_the_picture = "it played on, and stands paused"
+press = "space"
+again = 2
+evidence = [
+    { check = "Q1016.02", expect = [{ shows = { name = "Play", role = "button" } }] },
+    { check = "Q1016.02", video = true },
+]
+
+[[journey.step]]
+do = "One frame ahead"
+only_the_picture = "the playhead is one frame ahead"
+press = "right"
+evidence = [{ check = "Q1016.02" }]
+
+[[journey.step]]
+do = "One frame back"
+only_the_picture = "the playhead is one frame back"
+press = "left"
+evidence = [{ check = "Q1016.02" }]
+
+[[journey.step]]
+do = "Click Snap to words"
+only_the_picture = "it goes off"
+click = { name = "Snap to words", role = "button" }
+
+[[journey.step]]
+do = "Press Space, and again 2 s later"
+only_the_picture = "it played on, and stands paused"
+press = "space"
+again = 2
+evidence = [
+    { check = "Q1016.02", expect = [{ shows = { name = "Play", role = "button" } }] },
+    { check = "Q1016.02", video = true },
+]
+
+[[journey.step]]
+do = "Select the caption “It crossed the orbit of Mars”"
+click = { name = "It crossed the orbit of Mars", role = "listitem", at = [0.1, 0.5] }
+until = [
+    { chosen = { name = "It crossed the orbit of Mars", role = "listitem" } },
+    { shows = { name = "Text", role = "edit" } },
+]
+
+[[journey.step]]
+do = "Press in its text"
+only_the_picture = "the caret is in the field"
+click = { name = "Text", role = "edit" }
+
+[[journey.step]]
+do = "Go to its end"
+only_the_picture = "the caret goes to the end"
+press = "end"
+
+[[journey.step]]
+do = "Write “ s and v”"
+type = " s and v"
+until = [{ field = { name = "Text", role = "edit" }, is = "It crossed the orbit of Mars s and v" }]
+evidence = [
+    { check = "Q1016.02", expect = [{ shows = { name = "Play", role = "button" } }, { query = "SELECT count(*) FROM timeline_item WHERE project_id=(SELECT id FROM video_project WHERE title='The probe that never came back') AND track='video'", is = "7" }] },
+]

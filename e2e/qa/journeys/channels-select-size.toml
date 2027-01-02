@@ -1,0 +1,315 @@
+about = "The letters of an open select beside those of its field, in three sizes of the interface"
+seed = "showcase"
+window = { width = 1260, height = 900 }
+
+[[journey]]
+id = "select-90"
+about = "At 90%"
+
+[[journey.step]]
+do = "Open the Appearance panel"
+click = { name = "Appearance", role = "button" }
+until = [{ shows = { name = "All options in Settings › Appearance", role = "hyperlink" } }]
+
+[[journey.step]]
+do = "Follow it"
+click = { name = "All options in Settings › Appearance", role = "hyperlink" }
+until = [{ shows = { name = "Interface size", role = "group" } }]
+
+[[journey.step]]
+do = "Choose 90%"
+click = { name = "90%", role = "button", within = { name = "Interface size", role = "group" } }
+until = [{ chosen = { name = "90%", role = "button", within = { name = "Interface size", role = "group" } } }]
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for “jobs”"
+type = "jobs"
+not_in = ["pt-BR"]
+until = [{ field = { name = "Search or go to…", role = "edit" }, is = "jobs" }, { shows = { name = "Jobs", role = "text", nth = 1 } }]
+
+[[journey.step]]
+do = "Look for “tarefas”"
+type = "tarefas"
+only_in = ["pt-BR"]
+until = [{ field = { name = "Search or go to…", role = "edit" }, is = "tarefas" }, { shows = { name = "Jobs", role = "text", nth = 1 } }]
+
+[[journey.step]]
+do = "Open Jobs"
+click = { name = "Jobs", role = "text", nth = 1 }
+until = [{ hides = { name = "Search or go to…", role = "edit" } }, { shows = { name = "Project", role = "combobox" } }]
+
+[[journey.step]]
+do = "Open the filter of projects"
+only_the_picture = "the list is open"
+click = { name = "Project", role = "combobox" }
+
+[[journey.step]]
+do = "Type in its search"
+only_the_picture = "the letters show in the search of the list"
+type = "arch"
+evidence = [{ check = "Q868.04" }]
+
+[[journey.step]]
+do = "Close it"
+only_the_picture = "the list closed"
+press = "escape"
+
+[[journey.step]]
+do = "Close Jobs"
+click = { name = "Jobs", role = "tabitem", nth = 1 }
+until = [{ hides = { name = "Project", role = "combobox" } }]
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for “channels and”"
+type = "channels and"
+not_in = ["pt-BR"]
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "channels and" },
+    { shows = { name = "Channels and accounts", role = "text" } },
+]
+
+[[journey.step]]
+do = "Look for “canais e”"
+type = "canais e"
+only_in = ["pt-BR"]
+until = [{ field = { name = "Search or go to…", role = "edit" }, is = "canais e" }, { shows = { name = "Channels and accounts", role = "text" } }]
+
+[[journey.step]]
+do = "Open Channels and accounts"
+click = { name = "Channels and accounts", role = "text" }
+until = [{ hides = { name = "Search or go to…", role = "edit" } }, { shows = { name = "New channel", role = "button" } }]
+
+[[journey.step]]
+do = "Open the visual styles"
+only_the_picture = "the list is open"
+click = { name = "Visual style", pt = "Estilo visual", role = "combobox" }
+evidence = [{ check = "Q868.04" }]
+
+[[journey.step]]
+do = "Type in its search"
+only_the_picture = "the letters show in the search of the list"
+type = "an"
+evidence = [{ check = "Q868.04" }]
+
+[[journey.step]]
+do = "Close it"
+only_the_picture = "the list closed"
+press = "escape"
+
+[[journey]]
+id = "select-100"
+about = "At 100%"
+
+[[journey.step]]
+do = "Open the Appearance panel"
+click = { name = "Appearance", role = "button" }
+until = [{ shows = { name = "All options in Settings › Appearance", role = "hyperlink" } }]
+
+[[journey.step]]
+do = "Follow it"
+click = { name = "All options in Settings › Appearance", role = "hyperlink" }
+until = [{ shows = { name = "Interface size", role = "group" } }]
+
+[[journey.step]]
+do = "Choose 100%"
+click = { name = "100%", role = "button", within = { name = "Interface size", role = "group" } }
+until = [{ chosen = { name = "100%", role = "button", within = { name = "Interface size", role = "group" } } }]
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for “jobs”"
+type = "jobs"
+not_in = ["pt-BR"]
+until = [{ field = { name = "Search or go to…", role = "edit" }, is = "jobs" }, { shows = { name = "Jobs", role = "text", nth = 1 } }]
+
+[[journey.step]]
+do = "Look for “tarefas”"
+type = "tarefas"
+only_in = ["pt-BR"]
+until = [{ field = { name = "Search or go to…", role = "edit" }, is = "tarefas" }, { shows = { name = "Jobs", role = "text", nth = 1 } }]
+
+[[journey.step]]
+do = "Open Jobs"
+click = { name = "Jobs", role = "text", nth = 1 }
+until = [{ hides = { name = "Search or go to…", role = "edit" } }, { shows = { name = "Project", role = "combobox" } }]
+
+[[journey.step]]
+do = "Open the filter of projects"
+only_the_picture = "the list is open"
+click = { name = "Project", role = "combobox" }
+
+[[journey.step]]
+do = "Type in its search"
+only_the_picture = "the letters show in the search of the list"
+type = "arch"
+evidence = [{ check = "Q868.04" }]
+
+[[journey.step]]
+do = "Close it"
+only_the_picture = "the list closed"
+press = "escape"
+
+[[journey.step]]
+do = "Close Jobs"
+click = { name = "Jobs", role = "tabitem", nth = 1 }
+until = [{ hides = { name = "Project", role = "combobox" } }]
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for “channels and”"
+type = "channels and"
+not_in = ["pt-BR"]
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "channels and" },
+    { shows = { name = "Channels and accounts", role = "text" } },
+]
+
+[[journey.step]]
+do = "Look for “canais e”"
+type = "canais e"
+only_in = ["pt-BR"]
+until = [{ field = { name = "Search or go to…", role = "edit" }, is = "canais e" }, { shows = { name = "Channels and accounts", role = "text" } }]
+
+[[journey.step]]
+do = "Open Channels and accounts"
+click = { name = "Channels and accounts", role = "text" }
+until = [{ hides = { name = "Search or go to…", role = "edit" } }, { shows = { name = "New channel", role = "button" } }]
+
+[[journey.step]]
+do = "Open the visual styles"
+only_the_picture = "the list is open"
+click = { name = "Visual style", pt = "Estilo visual", role = "combobox" }
+evidence = [{ check = "Q868.04" }]
+
+[[journey.step]]
+do = "Type in its search"
+only_the_picture = "the letters show in the search of the list"
+type = "an"
+evidence = [{ check = "Q868.04" }]
+
+[[journey.step]]
+do = "Close it"
+only_the_picture = "the list closed"
+press = "escape"
+
+[[journey]]
+id = "select-125"
+about = "At 125%"
+
+[[journey.step]]
+do = "Open the Appearance panel"
+click = { name = "Appearance", role = "button" }
+until = [{ shows = { name = "All options in Settings › Appearance", role = "hyperlink" } }]
+
+[[journey.step]]
+do = "Follow it"
+click = { name = "All options in Settings › Appearance", role = "hyperlink" }
+until = [{ shows = { name = "Interface size", role = "group" } }]
+
+[[journey.step]]
+do = "Choose 125%"
+click = { name = "125%", role = "button", within = { name = "Interface size", role = "group" } }
+until = [{ chosen = { name = "125%", role = "button", within = { name = "Interface size", role = "group" } } }]
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for “jobs”"
+type = "jobs"
+not_in = ["pt-BR"]
+until = [{ field = { name = "Search or go to…", role = "edit" }, is = "jobs" }, { shows = { name = "Jobs", role = "text", nth = 1 } }]
+
+[[journey.step]]
+do = "Look for “tarefas”"
+type = "tarefas"
+only_in = ["pt-BR"]
+until = [{ field = { name = "Search or go to…", role = "edit" }, is = "tarefas" }, { shows = { name = "Jobs", role = "text", nth = 1 } }]
+
+[[journey.step]]
+do = "Open Jobs"
+click = { name = "Jobs", role = "text", nth = 1 }
+until = [{ hides = { name = "Search or go to…", role = "edit" } }, { shows = { name = "Project", role = "combobox" } }]
+
+[[journey.step]]
+do = "Open the filter of projects"
+only_the_picture = "the list is open"
+click = { name = "Project", role = "combobox" }
+
+[[journey.step]]
+do = "Type in its search"
+only_the_picture = "the letters show in the search of the list"
+type = "arch"
+evidence = [{ check = "Q868.04" }]
+
+[[journey.step]]
+do = "Close it"
+only_the_picture = "the list closed"
+press = "escape"
+
+[[journey.step]]
+do = "Close Jobs"
+click = { name = "Jobs", role = "tabitem", nth = 1 }
+until = [{ hides = { name = "Project", role = "combobox" } }]
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for “channels and”"
+type = "channels and"
+not_in = ["pt-BR"]
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "channels and" },
+    { shows = { name = "Channels and accounts", role = "text" } },
+]
+
+[[journey.step]]
+do = "Look for “canais e”"
+type = "canais e"
+only_in = ["pt-BR"]
+until = [{ field = { name = "Search or go to…", role = "edit" }, is = "canais e" }, { shows = { name = "Channels and accounts", role = "text" } }]
+
+[[journey.step]]
+do = "Open Channels and accounts"
+click = { name = "Channels and accounts", role = "text" }
+until = [{ hides = { name = "Search or go to…", role = "edit" } }, { shows = { name = "New channel", role = "button" } }]
+
+[[journey.step]]
+do = "Open the visual styles"
+only_the_picture = "the list is open"
+click = { name = "Visual style", pt = "Estilo visual", role = "combobox" }
+evidence = [{ check = "Q868.04" }]
+
+[[journey.step]]
+do = "Type in its search"
+only_the_picture = "the letters show in the search of the list"
+type = "an"
+evidence = [{ check = "Q868.04" }]
+
+[[journey.step]]
+do = "Close it"
+only_the_picture = "the list closed"
+press = "escape"

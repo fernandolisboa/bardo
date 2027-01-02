@@ -1,0 +1,131 @@
+about = "Who writes changes from Claude to OpenAI while a text job waits, and Bardo is closed with its background agent on. Every answer is a recording."
+seed = "showcase"
+window = { width = 1600, height = 900 }
+every_look = false
+prepare = [
+    ["save-keys"],
+    ["set", "DELETE FROM budget; DELETE FROM project_budget; DELETE FROM project_key"],
+]
+cassettes = ["claude-text-overloaded:12", "openai-ideas:1", "jev-ideas:1"]
+
+[[journey]]
+id = "agent-text"
+about = "The agent leaves the waiting job alone, and the window runs it on OpenAI when it opens again"
+
+[[journey.step]]
+do = "Close Bardo"
+bardo = "close"
+until = [{ closed = true }]
+within = 40
+
+[[journey.step]]
+do = "Turn the agent on"
+harness = ["agent", "on"]
+until = [{ query = "SELECT background_agent FROM user_profile", is = "1" }]
+
+[[journey.step]]
+do = "Start it"
+harness = ["agent", "start"]
+until = [{ query = "SELECT count(*) > 0 FROM job_runner WHERE role = 'agent' AND seen_at > strftime('%s', 'now') * 1000 - 60000", is = "1" }]
+within = 60
+
+[[journey.step]]
+do = "Open Bardo"
+bardo = "open"
+until = [{ shows = { name = "Ideas", nth = 1, role = "tabitem" } }]
+within = 60
+
+[[journey.step]]
+do = "Open Settings"
+click = { name = "Settings", role = "tabitem" }
+until = [{ chosen = { name = "Settings", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open Publishing"
+click = { name = "Publishing", role = "listitem" }
+until = [{ chosen = { name = "Publishing", role = "listitem" } }]
+evidence = [{ check = "S12.892" }]
+
+[[journey.step]]
+do = "Open Who does the work"
+click = { name = "Who does the work", role = "listitem" }
+until = [{ chosen = { name = "Who does the work", role = "listitem" } }]
+
+[[journey.step]]
+do = "Open Ideas"
+click = { name = "Ideas", nth = 1, role = "tabitem" }
+until = [{ chosen = { name = "Ideas", nth = 1, role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open Jobs"
+click = { name = "Jobs", role = "tabitem" }
+until = [{ chosen = { name = "Jobs", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Ask for ideas: Claude is overloaded, and the job waits"
+click = { starts = "Suggest ideas · ", role = "button" }
+until = [{ query = "SELECT state || ' ' || attempts FROM job WHERE kind = 'theme_suggestion' ORDER BY rowid DESC LIMIT 1", is = "queued 3" }]
+within = 900
+evidence = [{ check = "S12.892" }]
+
+[[journey.step]]
+# It waits 20 s: what comes until Bardo is closed has to fit in them.
+do = "Open Settings again"
+click = { name = "Settings", role = "tabitem" }
+until = [{ chosen = { name = "Settings", role = "tabitem" } }, { chosen = { name = "Who does the work", role = "listitem" } }]
+
+[[journey.step]]
+do = "Pick OpenAI for the text"
+click = { name = "OpenAI", nth = 1, role = "button" }
+until = [{ query = "SELECT text_provider FROM user_profile", is = "openai" }]
+evidence = [{ check = "S12.892", expect = [{ query = "SELECT state FROM job WHERE kind = 'theme_suggestion' ORDER BY rowid DESC LIMIT 1", is = "queued" }] }]
+
+[[journey.step]]
+do = "Close Bardo while the job waits"
+bardo = "close"
+until = [{ closed = true }]
+within = 40
+
+[[journey.step]]
+do = "The job's time comes and passes with only the agent there"
+harness = ["query", "SELECT 1"]
+until = [{ query = "SELECT strftime('%s', 'now') * 1000 > retry_at + 15000 FROM job WHERE kind = 'theme_suggestion' ORDER BY rowid DESC LIMIT 1", is = "1" }]
+within = 900
+
+[[journey.step]]
+do = "Read how the job stands"
+harness = ["machine", "rows", "{exports}/job-while-closed.txt", "SELECT kind, state, attempts, datetime(retry_at / 1000, 'unixepoch') AS tries_again_at, datetime('now') AS now, (SELECT datetime(max(seen_at) / 1000, 'unixepoch') FROM job_runner WHERE role = 'agent') AS agent_last_seen_at FROM job WHERE kind = 'theme_suggestion' ORDER BY rowid DESC LIMIT 1"]
+until = [{ file = "{exports}/job-while-closed.txt", holds = "queued" }]
+evidence = [{ check = "S12.892", files = ["{exports}/job-while-closed.txt"], expect = [{ asked = "openai-ideas", times = 0 }, { query = "SELECT count(*) > 0 FROM job_runner WHERE role = 'agent' AND seen_at > strftime('%s', 'now') * 1000 - 60000", is = "1" }] }]
+
+[[journey.step]]
+do = "Open Bardo again: the job runs"
+bardo = "open"
+until = [
+    { asked = "openai-ideas", times = 1 },
+    { query = "SELECT state FROM job WHERE kind = 'theme_suggestion' ORDER BY rowid DESC LIMIT 1", is = "done" },
+]
+within = 90
+
+[[journey.step]]
+do = "Open Jobs to see it done"
+click = { name = "Jobs", role = "tabitem" }
+until = [{ chosen = { name = "Jobs", role = "tabitem" } }]
+evidence = [{ check = "S12.892" }]
+
+[[journey.step]]
+do = "Open Costs"
+click = { name = "Costs", role = "tabitem" }
+until = [{ chosen = { name = "Costs", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Look at OpenAI's row"
+only_the_picture = "the button lights up"
+hover = { name = "Set budget", role = "button", within = { name = "OpenAI", role = "group" } }
+evidence = [{ check = "S12.892", expect = [{ query = "SELECT provider FROM cost_record WHERE job_id = (SELECT id FROM job WHERE kind = 'theme_suggestion' ORDER BY rowid DESC LIMIT 1) AND provider <> 'typesafe'", is = "openai" }] }]
+
+[[journey.step]]
+do = "Read what was asked"
+harness = ["machine", "asked", "{exports}/asked.txt", "{log}"]
+until = [{ file = "{exports}/asked.txt", holds = "api.openai.com" }]
+evidence = [{ check = "S12.892", files = ["{exports}/asked.txt"] }]

@@ -2,7 +2,6 @@
 //! by profile and file fingerprint.
 
 use std::collections::HashMap;
-use std::time::SystemTime;
 
 use bardo_domain::{
     HeardSound, ProfileId, Provider, ReadStretches, ReadWord, Reading, ReadingPart,
@@ -42,7 +41,7 @@ fn reading_id(
             Uuid::new_v4().to_string(),
             owner,
             fingerprint,
-            to_unix_millis(SystemTime::now())
+            to_unix_millis(bardo_domain::now())
         ],
     )?;
     held(conn, owner, fingerprint)

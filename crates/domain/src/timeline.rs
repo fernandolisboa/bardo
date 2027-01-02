@@ -111,6 +111,27 @@ pub enum VideoSource {
 }
 
 impl VideoSource {
+    /// The last moment of a clip there is still a frame to read from, in
+    /// its own time: a clip made at 24 frames a second has its last one
+    /// 42 ms before its end. `None` for what has no end.
+    pub fn last_frame(&self) -> Option<Duration> {
+        const LAST: Duration = Duration::from_millis(45);
+        match self {
+            VideoSource::Clip {
+                length,
+                stretched_from,
+                ..
+            } => {
+                // Slowed, its frames last longer.
+                let slowed = stretched_from
+                    .filter(|from| !from.is_zero() && from < length)
+                    .map_or(1., |from| length.as_secs_f64() / from.as_secs_f64());
+                Some(length.saturating_sub(LAST.mul_f64(slowed)))
+            }
+            VideoSource::Still(_) | VideoSource::Missing => None,
+        }
+    }
+
     /// What `scene` shows: its clip, or its still image when it has no clip
     /// or its clip animates an image the scene no longer shows. A scene
     /// Bardo composes from a product image (#278) shows that picture and
@@ -292,7 +313,9 @@ impl VideoItem {
     /// frame, which a piece cut beyond the clip's end holds.
     pub fn source_start(&self) -> Duration {
         match &self.source {
-            VideoSource::Clip { length, .. } => self.start.min(length.saturating_sub(min_length())),
+            VideoSource::Clip { .. } => {
+                self.start.min(self.source.last_frame().unwrap_or_default())
+            }
             _ => self.start,
         }
     }
@@ -1960,6 +1983,21 @@ pub(crate) mod tests {
     }
 
     #[test]
+    fn the_last_frame_of_a_slowed_clip_is_as_far_from_its_end_as_it_lasts() {
+        let clip = |stretched_from| VideoSource::Clip {
+            file: "clip.mp4".into(),
+            length: ms(7_500),
+            stretched_from,
+            from: Duration::ZERO,
+        };
+        assert_eq!(clip(None).last_frame(), Some(ms(7_455)));
+        // Half again as slow: 45 ms of the film are 67.5 ms of the clip.
+        let slowed = clip(Some(ms(5_000))).last_frame().unwrap();
+        assert_eq!(slowed.as_micros(), 7_432_500);
+        assert_eq!(VideoSource::Missing.last_frame(), None);
+    }
+
+    #[test]
     fn a_stretch_stops_at_the_limit_the_clip_was_made_under() {
         // The scene grew after its clip was made (a version in another
         // language, say): the clip plays as slow as a stretch goes and
@@ -2017,7 +2055,8 @@ pub(crate) mod tests {
         tail.start = ms(5_500);
         assert_eq!(tail.source_start(), ms(5_500));
         tail.start = ms(9_000);
-        assert_eq!(tail.source_start(), ms(7_000) - min_length());
+        // 45 ms of the file, slowed from five seconds to seven.
+        assert_eq!(tail.source_start(), ms(6_937));
     }
 
     #[test]

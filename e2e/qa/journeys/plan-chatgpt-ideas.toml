@@ -1,0 +1,91 @@
+about = "Ideas written on the ChatGPT plan, and research that stays on the OpenAI key"
+seed = "showcase"
+every_look = false
+prepare = [
+    ["save-keys"],
+    ["machine", "sign-in", "chatgpt-plan", "240"],
+    ["set", "UPDATE user_profile SET openai_route = 'chatgpt-plan', text_provider = 'openai', research_provider = 'openai'"],
+]
+cassettes = [
+    "chatgpt-themes:1",
+    "jev-three-ideas:1",
+    "openai-research:1",
+    "openai-lamp-sheet:1",
+    "chatgpt-models:9",
+]
+window = { width = 1260, height = 780 }
+
+[[journey]]
+id = "chatgpt-plan-ideas"
+about = "Asks for ideas on the plan"
+
+[[journey.step]]
+do = "Open Ideas"
+click = { name = "Ideas", role = "tabitem", nth = 1 }
+until = [{ chosen = { name = "Ideas", role = "tabitem", nth = 1 } }]
+
+[[journey.step]]
+do = "Ask for ideas"
+click = { starts = "Suggest ideas", pt = "Sugerir", role = "button" }
+until = [{ query = "SELECT count(*) FROM job WHERE kind = 'theme_suggestion' AND state = 'done'", is = "1" }]
+within = 30
+evidence = [{ check = "S7.314" }]
+
+[[journey.step]]
+do = "Open Jobs"
+click = { name = "Jobs", role = "tabitem", nth = 1 }
+only_the_picture = "the panel opens"
+evidence = [{ check = "S7.314" }]
+
+[[journey.step]]
+do = "Open Costs"
+click = { name = "Costs", role = "tabitem", nth = 1 }
+until = [{ chosen = { name = "Costs", role = "tabitem", nth = 1 } }]
+evidence = [
+    { check = "S7.314", expect = [{ query = "SELECT count(*) FROM cost_record WHERE provider = 'chatgpt-plan' AND amount_micros = 0", is = "1" }] },
+    { check = "S7.355", expect = [{ query = "SELECT count(*) FROM cost_record WHERE provider = 'chatgpt-plan' AND amount_micros = 0", is = "1" }] },
+    { check = "S13.16", expect = [{ query = "SELECT count(*) > 0 FROM cost_record WHERE provider = 'typesafe'", is = "1" }, { query = "SELECT count(*) FROM cost_record WHERE basis = 'unpriced' AND model <> 'clip-fixture'", is = "0" }] },
+]
+
+[[journey]]
+id = "chatgpt-plan-research"
+about = "Researches a product: paid on the key, though the plan comes first"
+
+[[journey.step]]
+do = "Open Settings"
+click = { name = "Settings", nth = 1, role = "tabitem" }
+until = [{ chosen = { name = "Settings", nth = 1, role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open Who does the work"
+click = { name = "Who does the work", role = "listitem" }
+until = [{ chosen = { name = "Who does the work", role = "listitem" } }]
+
+[[journey.step]]
+do = "Show the route"
+hover = { name = "ChatGPT plan", role = "button", within = { name = "OpenAI route", role = "group" } }
+only_the_picture = "it rolls into view"
+evidence = [{ check = "S7.319", expect = [{ chosen = { name = "ChatGPT plan", role = "button", within = { name = "OpenAI route", role = "group" } } }] }]
+
+[[journey.step]]
+do = "Open Products"
+click = { name = "Products", role = "tabitem", nth = 1 }
+until = [{ chosen = { name = "Products", role = "tabitem", nth = 1 } }]
+
+[[journey.step]]
+do = "Open the sheet"
+click = { name = "Sheet", role = "button" }
+until = [{ chosen = { name = "Sheet", role = "button" } }]
+
+[[journey.step]]
+do = "Research on the web"
+click = { starts = "Research on the web", pt = "Pesquisar", role = "button" }
+until = [{ asked = "openai-research", times = 1 }, { query = "SELECT count(*) FROM job WHERE state IN ('queued', 'running')", is = "0" }]
+within = 30
+evidence = [{ check = "S7.319" }]
+
+[[journey.step]]
+do = "Open Costs"
+click = { name = "Costs", role = "tabitem", nth = 1 }
+until = [{ chosen = { name = "Costs", role = "tabitem", nth = 1 } }]
+evidence = [{ check = "S7.319", expect = [{ query = "SELECT count(*) FROM cost_record WHERE provider = 'openai' AND amount_micros > 0", is = "1" }] }]

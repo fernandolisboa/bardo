@@ -1075,6 +1075,10 @@ impl HighlightsScreen {
                         SourceReadingState::Stopping => {
                             (Tone::Neutral, tr(bardo, Text::ReadingStateStopping))
                         }
+                        // Of a silent file only the shots are left.
+                        SourceReadingState::Partly if row.silent => {
+                            (Tone::Neutral, tr(bardo, Text::SourceStateSilent))
+                        }
                         SourceReadingState::Partly => {
                             (Tone::Neutral, tr(bardo, Text::ReadingStatePartly))
                         }

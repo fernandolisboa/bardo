@@ -61,3 +61,9 @@ do = "Open Costs"
 click = { name = "Costs", role = "tabitem" }
 until = [{ chosen = { name = "Costs", role = "tabitem" } }]
 evidence = [{ check = "Q291.03" }]
+
+[[journey.step]]
+do = "See what was sent"
+harness = ["machine", "asked", "{exports}/asked-jobs-clips-kept.txt", "{log}"]
+until = [{ file = "{exports}/asked-jobs-clips-kept.txt" }]
+evidence = [{ check = "Q291.03", files = ["{exports}/asked-jobs-clips-kept.txt"] }]

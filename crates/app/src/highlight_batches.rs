@@ -550,7 +550,7 @@ impl Bardo {
             return Err(HighlightError::OverBudget(plan.estimate));
         }
         let channel = self.batch_channel(&source)?;
-        let asked_at = crate::publications::whole_millis(SystemTime::now());
+        let asked_at = crate::publications::whole_millis(bardo_domain::now());
         let mut started = 0;
         for highlight in self.to_make(source.id)? {
             let new =

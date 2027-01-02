@@ -157,7 +157,7 @@ until = [{ chosen = { name = "Global library", role = "tabitem" } }]
 do = "Start its tour"
 press = "shift+f1"
 until = [{ shows = { name = "Next", pt = "Próximo", role = "button" } }]
-evidence = [{ check = "S12.161" }]
+evidence = [{ check = "S12.581" }, { check = "S12.161" }]
 
 [[journey.step]]
 do = "Go to step 2"

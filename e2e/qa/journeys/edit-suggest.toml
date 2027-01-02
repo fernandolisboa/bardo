@@ -1,0 +1,679 @@
+about = "Cut suggestions of the decision engine: without a key, refused, stopped and resumed, taken and turned down"
+seed = "showcase"
+window = { width = 1600, height = 960 }
+prepare = [["stage", "hours"], ["proxies"], ["wait-jobs"]]
+cassettes = [
+    "jev-answers-wrong-key:1",
+    "jev-rank",
+    "jev-cuts:1",
+    "jev-cuts-slow",
+]
+every_look = false
+minutes = 12
+
+[[journey]]
+id = "suggest-key"
+about = "Without the key the editor and Ideas ask for it; with it back, a refused one says so"
+
+[[journey.step]]
+do = "Open Ideas"
+click = { name = "Ideas", role = "tabitem", nth = 1 }
+until = [{ shows = { name = "Write my own idea", role = "button" } }]
+
+[[journey.step]]
+do = "Rank again without the key"
+only_the_picture = "a line asks for the key"
+click = { starts = "Rank again", pt = "Ranquear de novo", role = "button" }
+evidence = [{ check = "S8.56", expect = [{ query = "SELECT count(*) FROM cost_record WHERE provider='typesafe'", is = "0" }] }]
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “The probe that never c”"
+type = "The probe that never c"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "The probe that never c" },
+    { shows = { starts = "Ask Bardo: ", pt = "Pergunte ao Bardo: ", role = "text" } },
+    { shows = { name = "The probe that never came back", within = { within = { role = "list" }, role = "listitem", nth = 1 }, role = "text" } },
+]
+
+[[journey.step]]
+do = "Open “The probe that never came back”, the first of the list"
+click = { name = "The probe that never came back", within = { within = { role = "list" }, role = "listitem", nth = 1 }, role = "text" }
+within = 30
+until = [
+    { hides = { name = "Search or go to…", role = "edit" } },
+    { shows = { starts = "Edit · ", pt = "Edição · ", role = "tabitem" } },
+]
+
+[[journey.step]]
+do = "Open the editor"
+click = { starts = "Edit · ", pt = "Edição · ", role = "tabitem" }
+within = 30
+until = [
+    { shows = { name = "Review & render", role = "button" } },
+    { hides = { starts = "Publish · ", pt = "Publicação · ", role = "tabitem" } },
+]
+
+[[journey.step]]
+do = "Turn the suggestions on"
+click = { name = "AI cut suggestions", role = "button" }
+until = [{ chosen = { name = "AI cut suggestions", role = "button" } }]
+
+[[journey.step]]
+do = "Suggest cuts without the key"
+click = { starts = "Suggest cuts · ", pt = "Sugerir cortes · ", role = "button" }
+until = [{ shows = { name = "Open Keys and plans", role = "button" } }]
+evidence = [{ check = "S8.56", expect = [{ query = "SELECT count(*) FROM job WHERE kind='cut_suggestions'", is = "0" }] }]
+
+[[journey.step]]
+do = "Close Bardo"
+bardo = "close"
+until = [{ closed = true }]
+
+[[journey.step]]
+do = "Save the keys again"
+harness = ["save-keys"]
+
+[[journey.step]]
+do = "Open Bardo"
+bardo = "open"
+until = [{ shows = { name = "Overview", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Wait for no jobs"
+within = 60
+until = [{ shows = { name = "No jobs in progress", role = "button" } }]
+
+[[journey.step]]
+do = "Let it play for 2 s"
+harness = ["wait", "2"]
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “The probe that never c”"
+type = "The probe that never c"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "The probe that never c" },
+    { shows = { starts = "Ask Bardo: ", pt = "Pergunte ao Bardo: ", role = "text" } },
+    { shows = { name = "The probe that never came back", within = { within = { role = "list" }, role = "listitem", nth = 1 }, role = "text" } },
+]
+
+[[journey.step]]
+do = "Open “The probe that never came back”, the first of the list"
+click = { name = "The probe that never came back", within = { within = { role = "list" }, role = "listitem", nth = 1 }, role = "text" }
+within = 30
+until = [
+    { hides = { name = "Search or go to…", role = "edit" } },
+    { shows = { starts = "Edit · ", pt = "Edição · ", role = "tabitem" } },
+]
+
+[[journey.step]]
+do = "Open the editor"
+click = { starts = "Edit · ", pt = "Edição · ", role = "tabitem" }
+within = 30
+until = [
+    { shows = { name = "Review & render", role = "button" } },
+    { hides = { starts = "Publish · ", pt = "Publicação · ", role = "tabitem" } },
+]
+
+[[journey.step]]
+do = "Turn the suggestions on"
+click = { name = "AI cut suggestions", role = "button" }
+until = [{ chosen = { name = "AI cut suggestions", role = "button" } }]
+
+[[journey.step]]
+do = "Suggest cuts"
+click = { starts = "Suggest cuts · ", pt = "Sugerir cortes · ", role = "button" }
+until = [{ shows = { name = "Continue anyway", role = "button" } }]
+
+[[journey.step]]
+do = "Continue anyway"
+click = { name = "Continue anyway", role = "button" }
+within = 60
+until = [
+    { query = "SELECT state FROM job WHERE kind='cut_suggestions' ORDER BY rowid DESC LIMIT 1", is = "failed" },
+    { hides = { name = "Continue anyway", role = "button" } },
+]
+evidence = [
+    { check = "S8.40", expect = [{ query = "SELECT state FROM job WHERE kind='cut_suggestions' ORDER BY rowid DESC LIMIT 1", is = "failed" }, { query = "SELECT count(*) FROM timeline_item WHERE project_id=(SELECT id FROM video_project WHERE title='The probe that never came back') AND track='video'", is = "6" }, { query = "SELECT count(*) FROM cut_suggestion", is = "0" }] },
+]
+
+[[journey.step]]
+do = "Look at it in Jobs"
+click = { name = "No jobs in progress", role = "button" }
+until = [{ shows = { name = "Tour this panel", role = "button" } }]
+evidence = [{ check = "S8.40" }]
+
+[[journey]]
+id = "suggest-take"
+about = "Ranks ideas and scores a short cut, takes a suggestion and undoes it"
+
+[[journey.step]]
+do = "Open Ideas"
+click = { name = "Ideas", role = "tabitem", nth = 1 }
+until = [{ shows = { name = "Write my own idea", role = "button" } }]
+
+[[journey.step]]
+do = "Rank again"
+click = { starts = "Rank again", pt = "Ranquear de novo", role = "button" }
+within = 30
+until = [{ asked = "jev-rank", times = 1 }]
+
+[[journey.step]]
+do = "Wait for the ranking"
+harness = ["wait", "2"]
+evidence = [
+    { check = "S8.56", expect = [{ query = "SELECT count(*) FROM cost_record WHERE provider='typesafe' AND purpose<>'cut_suggestions'", is = "1" }] },
+]
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “The probe that never c”"
+type = "The probe that never c"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "The probe that never c" },
+    { shows = { starts = "Ask Bardo: ", pt = "Pergunte ao Bardo: ", role = "text" } },
+    { shows = { name = "The probe that never came back", within = { within = { role = "list" }, role = "listitem", nth = 1 }, role = "text" } },
+]
+
+[[journey.step]]
+do = "Open “The probe that never came back”, the first of the list"
+click = { name = "The probe that never came back", within = { within = { role = "list" }, role = "listitem", nth = 1 }, role = "text" }
+within = 30
+until = [
+    { hides = { name = "Search or go to…", role = "edit" } },
+    { shows = { starts = "Edit · ", pt = "Edição · ", role = "tabitem" } },
+]
+
+[[journey.step]]
+do = "Open the editor"
+click = { starts = "Edit · ", pt = "Edição · ", role = "tabitem" }
+within = 30
+until = [
+    { shows = { name = "Review & render", role = "button" } },
+    { hides = { starts = "Publish · ", pt = "Publicação · ", role = "tabitem" } },
+]
+
+[[journey.step]]
+do = "Turn the suggestions on"
+click = { name = "AI cut suggestions", role = "button" }
+until = [{ chosen = { name = "AI cut suggestions", role = "button" } }]
+
+[[journey.step]]
+do = "Suggest cuts"
+click = { starts = "Suggest cuts · ", pt = "Sugerir cortes · ", role = "button" }
+until = [{ shows = { name = "Continue anyway", role = "button" } }]
+
+[[journey.step]]
+do = "Continue anyway"
+click = { name = "Continue anyway", role = "button" }
+within = 60
+until = [
+    { query = "SELECT state FROM job WHERE kind='cut_suggestions' ORDER BY rowid DESC LIMIT 1", is = "done" },
+    { shows = { starts = "Suggest again · ", pt = "Sugerir de novo · ", role = "button" } },
+]
+
+[[journey.step]]
+do = "Go to the first suggestion"
+press = "n"
+until = [{ shows = { name = "Accept (A)", role = "button" } }]
+evidence = [{ check = "S8.41" }]
+
+[[journey.step]]
+do = "Zoom in"
+only_the_picture = "the timeline draws its seconds wider"
+click = { name = "Zoom in", role = "button" }
+evidence = [{ check = "S8.41" }]
+
+[[journey.step]]
+do = "Accept it"
+press = "a"
+until = [
+    { query = "SELECT count(*) FROM timeline_item WHERE project_id=(SELECT id FROM video_project WHERE title='The probe that never came back') AND track='video'", is = "7" },
+]
+evidence = [
+    { check = "S8.41", expect = [{ query = "SELECT count(*) FROM timeline_item WHERE project_id=(SELECT id FROM video_project WHERE title='The probe that never came back') AND track='video'", is = "7" }] },
+]
+
+[[journey.step]]
+do = "Undo it"
+press = "ctrl+z"
+until = [
+    { query = "SELECT count(*) FROM timeline_item WHERE project_id=(SELECT id FROM video_project WHERE title='The probe that never came back') AND track='video'", is = "6" },
+]
+evidence = [
+    { check = "S8.41", expect = [{ query = "SELECT count(*) FROM timeline_item WHERE project_id=(SELECT id FROM video_project WHERE title='The probe that never came back') AND track='video'", is = "6" }, { query = "SELECT status FROM cut_suggestion ORDER BY position LIMIT 1", is = "pending" }] },
+]
+
+[[journey.step]]
+do = "Go to it again"
+press = "n"
+until = [{ shows = { name = "Accept (A)", role = "button" } }]
+
+[[journey.step]]
+do = "Accept it again"
+press = "a"
+until = [
+    { query = "SELECT count(*) FROM timeline_item WHERE project_id=(SELECT id FROM video_project WHERE title='The probe that never came back') AND track='video'", is = "7" },
+]
+
+[[journey.step]]
+do = "Put a transition on the new cut"
+press = "t"
+until = [
+    { query = "SELECT count(transition) FROM timeline_item WHERE project_id=(SELECT id FROM video_project WHERE title='The probe that never came back') AND track='video'", is = "1" },
+]
+
+[[journey.step]]
+do = "Press T again, which picks its clip"
+only_the_picture = "the clip after the cut is chosen"
+press = "t"
+
+[[journey.step]]
+do = "Put the suggestions away"
+click = { name = "AI cut suggestions", role = "button" }
+until = [{ shows = { name = "Through white", role = "radiobutton" } }]
+
+[[journey.step]]
+do = "Pick “Through white”"
+click = { name = "Through white", above = { name = "Split (S)", role = "button" }, role = "radiobutton" }
+until = [
+    { query = "SELECT max(transition) FROM timeline_item WHERE project_id=(SELECT id FROM video_project WHERE title='The probe that never came back') AND track='video'", is = "fade_white" },
+]
+
+[[journey.step]]
+do = "A second back"
+only_the_picture = "the playhead goes back"
+press = "shift+left"
+
+[[journey.step]]
+do = "Play over the cut, for 3 s"
+press = "space"
+again = 3
+only_the_picture = "it played on, and stands paused"
+evidence = [{ check = "S9.01", video = true, expect = [{ query = "SELECT count(*) FROM timeline_item WHERE project_id=(SELECT id FROM video_project WHERE title='The probe that never came back') AND track='video'", is = "7" }] }]
+
+[[journey.step]]
+do = "Review it"
+click = { name = "Review & render", role = "button" }
+within = 60
+until = [
+    { shows = { name = "Check again", pt = "Verificar de novo", role = "button" } },
+    { hides = { name = "Review & render", role = "button" } },
+]
+
+[[journey.step]]
+do = "Untick YouTube"
+click = { name = "YouTube · spacearchives", role = "checkbox" }
+until = [{ shows = { name = "Render (3)", role = "button" } }]
+
+[[journey.step]]
+do = "Untick Instagram Reels"
+click = { name = "Instagram Reels · spacearchives", role = "checkbox" }
+until = [{ shows = { name = "Render (2)", role = "button" } }]
+
+[[journey.step]]
+do = "Untick X"
+click = { name = "X · space_archives", role = "checkbox" }
+until = [{ shows = { name = "Render (1)", role = "button" } }]
+
+[[journey.step]]
+do = "Press Render"
+click = { name = "Render (1)", role = "button" }
+until = [{ shows = { name = "Render now", role = "button" } }]
+
+[[journey.step]]
+do = "Render now"
+click = { name = "Render now", role = "button" }
+until = [
+    { shows = { name = "Cancel", role = "button" } },
+    { hides = { name = "Check again", pt = "Verificar de novo", role = "button" } },
+]
+
+[[journey.step]]
+do = "Wait for the files"
+within = 900
+until = [{ shows = { name = "Check again", pt = "Verificar de novo", role = "button" } }]
+
+[[journey.step]]
+do = "Measure the file"
+harness = ["measure", "{projects}/**/The probe*/render-tiktok.mp4", "{work}/accepted"]
+evidence = [{ check = "S9.01", files = ["{work}/accepted/*.png", "{work}/accepted/*.txt"] }]
+
+[[journey.step]]
+do = "Open the edit"
+click = { name = "Open the edit", role = "button" }
+within = 30
+until = [{ shows = { name = "Review & render", role = "button" } }]
+
+[[journey.step]]
+do = "Back to the video"
+click = { name = "Videos", role = "button" }
+until = [{ shows = { starts = "Edit · ", pt = "Edição · ", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open Costs"
+click = { name = "Costs", role = "tabitem" }
+until = [{ chosen = { name = "Costs", role = "tabitem" } }]
+evidence = [
+    { check = "S8.56", expect = [{ query = "SELECT count(*) FROM cost_record WHERE provider='typesafe' AND purpose='cut_suggestions'", is = "1" }] },
+    { check = "S8.37" },
+]
+
+[[journey]]
+id = "suggest-long"
+about = "Scores a cut of forty minutes, stops it, resumes it, and answers the suggestions by the keyboard"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “Forty minutes with the”"
+type = "Forty minutes with the"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "Forty minutes with the" },
+    { shows = { starts = "Ask Bardo: ", pt = "Pergunte ao Bardo: ", role = "text" } },
+    { shows = { name = "Forty minutes with the antennas", within = { within = { role = "list" }, role = "listitem", nth = 1 }, role = "text" } },
+]
+
+[[journey.step]]
+do = "Open “Forty minutes with the antennas”, the first of the list"
+click = { name = "Forty minutes with the antennas", within = { within = { role = "list" }, role = "listitem", nth = 1 }, role = "text" }
+within = 30
+until = [
+    { hides = { name = "Search or go to…", role = "edit" } },
+    { shows = { starts = "Edit · ", pt = "Edição · ", role = "tabitem" } },
+]
+
+[[journey.step]]
+do = "Open the editor"
+click = { starts = "Edit · ", pt = "Edição · ", role = "tabitem" }
+within = 60
+until = [
+    { shows = { name = "Review & render", role = "button" } },
+    { hides = { starts = "Publish · ", pt = "Publicação · ", role = "tabitem" } },
+]
+
+[[journey.step]]
+do = "Wait for its light copies"
+within = 900
+until = [{ hides = { starts = "Light copies ", pt = "Cópias leves ", role = "button" } }]
+
+[[journey.step]]
+do = "Let the long cut settle"
+harness = ["wait", "4"]
+
+[[journey.step]]
+do = "Wait for the depth of its stills"
+within = 900
+until = [
+    { hides = { starts = "Depth of stills: ", pt = "Profundidade das imagens: ", role = "button" } },
+    { shows = { name = "No jobs in progress", role = "button" } },
+]
+
+[[journey.step]]
+do = "Turn the suggestions on"
+click = { name = "AI cut suggestions", role = "button" }
+within = 30
+until = [{ chosen = { name = "AI cut suggestions", role = "button" } }]
+
+[[journey.step]]
+do = "Suggest cuts"
+click = { starts = "Suggest cuts · ", pt = "Sugerir cortes · ", role = "button" }
+within = 30
+until = [{ shows = { name = "Stop", role = "button" } }]
+
+[[journey.step]]
+do = "Let it score the first stretches"
+harness = ["wait", "11"]
+evidence = [{ check = "S8.37" }]
+
+[[journey.step]]
+do = "Stop"
+click = { name = "Stop", role = "button" }
+within = 20
+until = [{ shows = { name = "Resume", role = "button" } }]
+evidence = [
+    { check = "S8.39", expect = [{ query = "SELECT count(*) FROM cut_suggestion_set WHERE project_id=(SELECT id FROM video_project WHERE title='Forty minutes with the antennas')", is = "0" }] },
+]
+
+[[journey.step]]
+do = "Resume"
+click = { name = "Resume", role = "button" }
+until = [
+    { hides = { name = "Resume", role = "button" } },
+    { shows = { name = "Stop", role = "button" } },
+]
+evidence = [{ check = "S8.39" }]
+
+[[journey.step]]
+do = "Wait for the last stretch"
+within = 90
+until = [
+    { query = "SELECT state FROM job WHERE kind='cut_suggestions' ORDER BY rowid DESC LIMIT 1", is = "done" },
+    { shows = { starts = "Suggest again · ", pt = "Sugerir de novo · ", role = "button" } },
+]
+evidence = [
+    { check = "S8.37", expect = [{ query = "SELECT state FROM job WHERE kind='cut_suggestions' ORDER BY rowid DESC LIMIT 1", is = "done" }] },
+    { check = "S8.39", expect = [{ query = "SELECT count(*)<=9 FROM cost_record WHERE purpose='cut_suggestions'", is = "1" }, { query = "SELECT count(*) FROM cut_suggestion WHERE project_id=(SELECT id FROM video_project WHERE title='Forty minutes with the antennas')", is = "210" }] },
+]
+
+[[journey.step]]
+do = "Next"
+press = "n"
+within = 30
+until = [{ shows = { name = "Accept (A)", role = "button" } }]
+
+[[journey.step]]
+do = "Let it come to the suggestion"
+harness = ["wait", "4"]
+evidence = [
+    { check = "S8.42" },
+    { check = "Q1016.04" },
+]
+
+[[journey.step]]
+do = "Next again"
+press = "n"
+within = 30
+until = [{ chosen = { name = "00:00:28:15", role = "radiobutton" } }]
+evidence = [
+    { check = "S8.42" },
+    { check = "Q1016.04" },
+]
+
+[[journey.step]]
+do = "Accept it"
+press = "a"
+within = 30
+until = [
+    { query = "SELECT count(*) FROM timeline_item WHERE project_id=(SELECT id FROM video_project WHERE title='Forty minutes with the antennas') AND track='video'", is = "181" },
+]
+
+[[journey.step]]
+do = "See it taken"
+harness = ["wait", "3"]
+evidence = [
+    { check = "S8.42", expect = [{ query = "SELECT count(*) FROM timeline_item WHERE project_id=(SELECT id FROM video_project WHERE title='Forty minutes with the antennas') AND track='video'", is = "181" }] },
+    { check = "Q1016.04", expect = [{ query = "SELECT count(*) FROM timeline_item WHERE project_id=(SELECT id FROM video_project WHERE title='Forty minutes with the antennas') AND track='video'", is = "181" }] },
+]
+
+[[journey.step]]
+do = "Reject the next"
+press = "r"
+until = [{ query = "SELECT count(*) FROM cut_suggestion WHERE status='rejected'", is = "1" }]
+
+[[journey.step]]
+do = "See it turned down"
+harness = ["wait", "3"]
+evidence = [
+    { check = "S8.42" },
+    { check = "Q1016.04" },
+]
+
+[[journey.step]]
+do = "Tab"
+only_the_picture = "the ring goes to the next stop, not to a suggestion"
+press = "tab"
+evidence = [
+    { check = "S8.42" },
+    { check = "Q1016.04" },
+]
+
+[[journey.step]]
+do = "Suggest again"
+click = { starts = "Suggest again · ", pt = "Sugerir de novo · ", role = "button" }
+within = 30
+until = [{ shows = { name = "Stop", role = "button" } }]
+
+[[journey.step]]
+do = "Let it score the first stretches again"
+harness = ["wait", "8"]
+
+[[journey.step]]
+do = "Stop it"
+click = { name = "Stop", role = "button" }
+within = 20
+until = [{ shows = { name = "Resume", role = "button" } }]
+evidence = [
+    { check = "S8.39", expect = [{ query = "SELECT count(*)>200 FROM cut_suggestion WHERE project_id=(SELECT id FROM video_project WHERE title='Forty minutes with the antennas')", is = "1" }] },
+]
+
+[[journey.step]]
+do = "Go to a suggestion of the earlier set"
+press = "n"
+until = [{ shows = { name = "Accept (A)", role = "button" } }]
+evidence = [{ check = "S8.39", expect = [{ shows = { name = "Accept (A)", role = "button" } }] }]
+
+[[journey.step]]
+do = "Resume it"
+click = { name = "Resume", role = "button" }
+until = [
+    { hides = { name = "Resume", role = "button" } },
+    { shows = { name = "Stop", role = "button" } },
+]
+
+[[journey.step]]
+do = "Wait for the last stretch again"
+within = 90
+until = [
+    { query = "SELECT state FROM job WHERE kind='cut_suggestions' ORDER BY rowid DESC LIMIT 1", is = "done" },
+    { shows = { starts = "Suggest again · ", pt = "Sugerir de novo · ", role = "button" } },
+]
+evidence = [
+    { check = "S8.39", expect = [{ query = "SELECT state FROM job WHERE kind='cut_suggestions' ORDER BY rowid DESC LIMIT 1", is = "done" }] },
+]
+
+[[journey.step]]
+do = "Turn the suggestions off"
+click = { name = "AI cut suggestions", role = "button" }
+until = [{ hides = { name = "Accept (A)", role = "button" } }]
+
+[[journey.step]]
+do = "Tab"
+only_the_picture = "the ring goes to the next stop"
+press = "tab"
+evidence = [{ check = "S8.42" }]
+
+[[journey.step]]
+do = "Press N"
+nothing_happens = "no suggestion is pointed at"
+press = "n"
+evidence = [{ check = "S8.42" }]
+
+[[journey.step]]
+do = "Look at it in Jobs"
+click = { name = "No jobs in progress", role = "button" }
+until = [{ shows = { name = "Tour this panel", role = "button" } }]
+evidence = [{ check = "S8.37" }]
+
+[[journey.step]]
+do = "Put Jobs away"
+click = { name = "No jobs in progress", role = "button" }
+until = [{ hides = { name = "Tour this panel", role = "button" } }]
+
+[[journey.step]]
+do = "Back to the video"
+click = { name = "Videos", role = "button" }
+until = [{ shows = { starts = "Edit · ", pt = "Edição · ", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open Costs"
+click = { name = "Costs", role = "tabitem" }
+until = [{ chosen = { name = "Costs", role = "tabitem" } }]
+evidence = [{ check = "S8.39" }]
+
+[[journey]]
+id = "suggest-budget"
+about = "Says the budget of the decision engine once under what suggesting costs"
+
+[[journey.step]]
+do = "Close Bardo"
+bardo = "close"
+until = [{ closed = true }]
+
+[[journey.step]]
+do = "Spend most of its budget"
+harness = ["stage", "scored"]
+
+[[journey.step]]
+do = "Open Bardo"
+bardo = "open"
+until = [{ shows = { name = "Overview", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Wait for its jobs"
+within = 900
+until = [{ shows = { name = "No jobs in progress", role = "button" } }]
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “The probe that never c”"
+type = "The probe that never c"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "The probe that never c" },
+    { shows = { starts = "Ask Bardo: ", pt = "Pergunte ao Bardo: ", role = "text" } },
+    { shows = { name = "The probe that never came back", within = { within = { role = "list" }, role = "listitem", nth = 1 }, role = "text" } },
+]
+
+[[journey.step]]
+do = "Open “The probe that never came back”, the first of the list"
+click = { name = "The probe that never came back", within = { within = { role = "list" }, role = "listitem", nth = 1 }, role = "text" }
+within = 30
+until = [
+    { hides = { name = "Search or go to…", role = "edit" } },
+    { shows = { starts = "Edit · ", pt = "Edição · ", role = "tabitem" } },
+]
+
+[[journey.step]]
+do = "Open the editor"
+click = { starts = "Edit · ", pt = "Edição · ", role = "tabitem" }
+within = 30
+until = [
+    { shows = { name = "Review & render", role = "button" } },
+    { hides = { starts = "Publish · ", pt = "Publicação · ", role = "tabitem" } },
+]
+
+[[journey.step]]
+do = "Turn the suggestions on"
+click = { name = "AI cut suggestions", role = "button" }
+until = [{ chosen = { name = "AI cut suggestions", role = "button" } }]
+evidence = [{ check = "S12.563", expect = [{ shows = { starts = "Suggest again · ", pt = "Sugerir de novo · ", role = "button" } }] }]

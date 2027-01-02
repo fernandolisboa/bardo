@@ -232,7 +232,7 @@ sealed class Player(Run run, Stage stage, string evidenceTo, string harnessTo)
     /// Waits until the picture holds still; what moves for good (a job's
     /// circle) is given up on. Whether it changed from `before`, which a busy
     /// machine may take seconds to show: that is waited for `patience` long.
-    bool Still(byte[]? before = null, int atMost = 4000, int patience = 10_000)
+    bool Still(byte[]? before = null, int atMost = 4000, int patience = 10_000, byte[]? blinked = null)
     {
         var clock = Stopwatch.StartNew();
         var changed = before is null;
@@ -247,7 +247,7 @@ sealed class Player(Run run, Stage stage, string evidenceTo, string harnessTo)
             }
             else
             {
-                if (!changed && Differ(before!, now))
+                if (!changed && (Differ(before!, now) || blinked is not null && Differ(blinked, now)))
                 {
                     changed = true;
                     clock.Restart();
@@ -283,6 +283,13 @@ sealed class Player(Run run, Stage stage, string evidenceTo, string harnessTo)
     /// makes each try slow, and there are six of them.
     readonly Dictionary<string, Point> pinned = [];
 
+    /// What a file holds, also one that another program is writing.
+    static string Shared(string file)
+    {
+        using var open = new FileStream(file, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
+        return new StreamReader(open).ReadToEnd();
+    }
+
     /// Where `target` is on the window, rolled into view when it may not be:
     /// the tree says that what is scrolled out of sight is on screen, and
     /// where, under a header or a bar at the foot as much as past the window's
@@ -293,13 +300,27 @@ sealed class Player(Run run, Stage stage, string evidenceTo, string harnessTo)
         var spot = Spot(node, target);
         // The window itself: its borders are outside what Bardo draws.
         if (node.Depth == 0) return spot;
+        // What just opened may still be finding its place.
+        for (var looks = 0; looks < 10; looks++)
+        {
+            Thread.Sleep(60);
+            var was = spot;
+            spot = Spot(One(target), target);
+            if (spot == was) break;
+        }
         var inside = new Rectangle(Point.Empty, Win.Client(window).Size);
         // Bardo's own interface size makes its bars higher too.
         var drawn = scale * Math.Max(100, int.Parse(run.Look.Interface)) / 100;
         var (top, bottom) = ((int)(230 * drawn), inside.Height - (int)(120 * drawn));
+        // A panel that rolls under another control: as far as that one.
+        int? edge = target.Above is { } above ? One(above).Y - (int)(12 * drawn) : null;
+        // No stage's bars stand over it, only the panel's own head.
+        if (edge is { } foot) (top, bottom) = ((int)(120 * drawn), foot);
         bool Clear() => spot.Y >= top && spot.Y < bottom;
+        bool Covered() => edge is { } end && spot.Y >= end + (int)(12 * drawn);
         // The title bar never rolls, and a menu closes when it is left. What
         // rolled out of sight under the bar stands across its edges.
+        // No check box and no field belongs to it, and one scrolled there may fit whole.
         var bar = new Rectangle(0, 0, inside.Width, (int)Math.Ceiling(32 * drawn));
         // A list that hangs from the title bar closes with a wheel beside it, and
         // has its buttons under what rolls in it.
@@ -308,16 +329,18 @@ sealed class Player(Run run, Stage stage, string evidenceTo, string harnessTo)
         var hangs = pane is not null && spot.Y < Math.Min(top, pane.Box.Bottom);
         var under = pane is not null && pane.Box.Width < inside.Width / 2 && node.Type != "Button" && spot.Y >= pane.Box.Bottom - (int)(95 * drawn);
         if (under) (top, bottom) = ((int)(50 * drawn), pane!.Box.Bottom - (int)(95 * drawn));
-        else if (Clear() || hangs || node.Type == "MenuItem" || bar.Contains(node.Box)) return Inside();
+        else if (Clear() || hangs || node.Type == "MenuItem" || (node.Type is not ("CheckBox" or "Edit") && bar.Contains(node.Box))) return Inside();
         // Tried before, and no wheel moved it from there: a player's buttons.
-        if (pinned.TryGetValue($"{target}", out var pin) && pin == spot) return Inside();
+        if (!Covered() && pinned.TryGetValue($"{target}", out var pin) && pin == spot) return Inside();
         var first = spot;
         // Lower down and at the window's right edge next: a box that rolls by
         // itself keeps the wheel over it, and the page around it goes on beyond.
         // Never for a small one in sight: it may be in a list that closes when
         // left.
         var column = Math.Clamp(spot.X, 4, inside.Width - 4);
-        foreach (var at in under ? [new(column, pane!.Box.Top + pane.Box.Height / 2)]
+        // A Bardo busy with something else may take the wheel late: once more then.
+        foreach (var at in edge is not null ? Enumerable.Repeat(new Point(column, bottom - (int)(60 * scale)), 3).ToArray()
+            : under ? new Point[] { new(column, pane!.Box.Top + pane.Box.Height / 2) }
             : new Point[] { new(column, inside.Height / 2), new(column, inside.Height * 4 / 5), new(inside.Width - (int)(10 * scale), inside.Height / 2) })
         {
             var over = OnScreen(at);
@@ -362,10 +385,11 @@ sealed class Player(Run run, Stage stage, string evidenceTo, string harnessTo)
                 }
                 break;
             }
-            if (Clear() || (inside.Contains(spot) && node.Height < 100 * scale)) break;
+            if (Clear() || (inside.Contains(spot) && !Covered() && node.Height < 100 * scale)) break;
         }
         Still(atMost: 1000);
         spot = Spot(One(target), target);
+        if (!under && Covered()) throw new Stop($"{target} is at {spot.X}, {spot.Y}, under {target.Above}, and the wheel does not bring it");
         if (spot == first) pinned[$"{target}"] = spot;
         return Inside();
 
@@ -406,7 +430,7 @@ sealed class Player(Run run, Stage stage, string evidenceTo, string harnessTo)
             {
                 var files = stage.Files(path);
                 if (files.Count == 0) return (false, $"no file {path}");
-                return (condition.Holds is null || files.Any(file => Told(File.ReadAllText(file))), $"{path} does not hold “{condition.Holds}”");
+                return (condition.Holds is null || files.Any(file => Told(Shared(file))), $"{path} does not hold “{condition.Holds}”");
             }
             catch (Exception error) when (error is IOException or UnauthorizedAccessException) { return (false, error.Message); }
         }
@@ -440,7 +464,7 @@ sealed class Player(Run run, Stage stage, string evidenceTo, string harnessTo)
             Win.Beside(theirs, window);
             return (true, "");
         }
-        var target = condition.Shows ?? condition.Hides ?? condition.Chosen ?? condition.Off ?? condition.Field!;
+        var target = condition.Shows ?? condition.Hides ?? condition.Chosen ?? condition.Off ?? condition.On ?? condition.Field!;
         var found = Tree.Find(Seen().All(), target);
         if (condition.Shows is not null) return (found.Count > 0, $"{target} does not show");
         if (condition.Hides is not null) return (found.Count == 0, $"{target} still shows");
@@ -448,8 +472,9 @@ sealed class Player(Run run, Stage stage, string evidenceTo, string harnessTo)
         var node = found[0];
         if (condition.Chosen is not null) return (node.State is "selected" or "On", $"{target} is not the chosen one ({node.State ?? "no state"})");
         // Windows reads it as enabled: it only loses what a press does.
-        if (condition.Off is not null && node.Type != "Button") return (false, $"{target} is no button");
+        if ((condition.Off ?? condition.On) is not null && node.Type != "Button") return (false, $"{target} is no button");
         if (condition.Off is not null) return (!node.Does.Contains("invoke"), $"{target} is not off");
+        if (condition.On is not null) return (node.Does.Contains("invoke"), $"{target} is off");
         return (Told(node.Value), $"{target} has “{node.Value}”, not what {words}");
     }
 
@@ -566,12 +591,20 @@ sealed class Player(Run run, Stage stage, string evidenceTo, string harnessTo)
         var lives = step.Bardo is not null || step.Harness is not null;
         var acts = lives || step.Click is not null || step.DoubleClick is not null || step.RightClick is not null || step.ShiftClick is not null || step.Hover is not null
             || step.Drag is not null || step.Wheel is not null || step.Press is not null || step.Text is not null || step.Fill is not null
-            || step.Places is not null || step.ChooseFile is not null || step.Resize is not null;
+            || step.Beside is not null || step.Places is not null || step.ChooseFile is not null || step.Resize is not null;
         // Before the conditions are read: `moved` counts from here.
         if (!lives) stoodAt = Win.Outer(window).Location;
-        var held = acts && !lives ? step.Until.Count(condition => Read(condition).Holds) : 0;
+        var held = acts && !lives && step.Beside is null ? step.Until.Count(condition => Read(condition).Holds) : 0;
         if (held > 0 && held == step.Until.Count) throw new Stop("what it waits for held before it: it would prove nothing");
         var before = lives ? null : Pixels();
+        // A key may move the caret alone: to tell it from one that blinks, the
+        // picture from before it is known with the caret shown and with it hidden.
+        byte[]? blinked = null;
+        if (step.OnlyThePicture is not null && step.Press is not null)
+        {
+            Thread.Sleep(550);
+            blinked = Pixels();
+        }
         var stood = step.NothingHappens is null ? null : Standing();
         var note = Act(step);
         if (held > 0) note = $"{held} of {step.Until.Count} held before it{(note is null ? "" : $"; {note}")}";
@@ -592,14 +625,16 @@ sealed class Player(Run run, Stage stage, string evidenceTo, string harnessTo)
         {
             // What only passes by (a job at work) is enough to go on.
             if (step.Evidence.Count == 0) return note;
+            // A job at work may end while its picture is waited for.
+            var passing = step.Passes || step.Until.Any(one => one.Is is "running" or "queued");
             // What is saved is known here before the screen hears of it.
-            if (step.Until.Any(one => one.Query is not null || one.Asked is not null || one.File is not null)) Thread.Sleep(1000);
-            Still();
+            if (!passing && step.Until.Any(one => one.Query is not null || one.Asked is not null || one.File is not null)) Thread.Sleep(2000);
+            Still(atMost: passing ? 1000 : 4000);
             Wait();
             return note;
         }
         // What a hover shows may stand in view already: no long wait for it.
-        var changed = Still(step.OnlyThePicture is null ? null : before, patience: step.Hover is null ? 10_000 : 2000);
+        var changed = Still(step.OnlyThePicture is null ? null : before, patience: step.Hover is null ? 10_000 : 2000, blinked: blinked);
         // `hover` brings into view what a picture has to show: what stood there
         // already, in a look that does not light it, changes nothing.
         if (step.OnlyThePicture is not null && !changed)
@@ -660,23 +695,42 @@ sealed class Player(Run run, Stage stage, string evidenceTo, string harnessTo)
             return OnScreen(spot);
         }
         Point Off(Point at) => step.Away is { } away ? new(at.X + (int)(away[0] * scale), at.Y + (int)(away[1] * scale)) : at;
-        if (step.Click is { } click) Hand.Click(Off(At(click)));
+        // While it plays, one look at the tree takes seconds: none in between.
+        void Once(Action act)
+        {
+            act();
+            if (step.Again is not { } again) return;
+            Thread.Sleep(TimeSpan.FromSeconds(again));
+            act();
+        }
+        if (step.Click is { } click)
+        {
+            var at = Off(At(click));
+            Once(() => Hand.Click(at));
+        }
         else if (step.DoubleClick is { } twice) Hand.Click(At(twice), times: 2);
         else if (step.RightClick is { } right) Hand.Click(At(right), right: true);
         else if (step.ShiftClick is { } shifted) Hand.ShiftClick(At(shifted));
         else if (step.Hover is { } hover)
         {
-            Hand.Move(Off(At(hover)));
+            // A hand is never one move: where the page has just rolled, the first
+            // finds what stood there, and the next what it is on.
+            var on = Off(At(hover));
+            Hand.Move(on);
+            Thread.Sleep(50);
+            Hand.Move(new(on.X + 1, on.Y));
+            Thread.Sleep(50);
+            Hand.Move(on);
             // A tooltip comes half a second after the pointer, the highlight at once.
             Thread.Sleep(800);
         }
         else if (step.Drag is { } drag)
         {
             var from = At(drag.From);
-            Hand.Drag(from, drag.To is { } to ? At(to) : new(from.X + (int)(drag.By![0] * scale), from.Y + (int)(drag.By[1] * scale)));
+            Hand.Drag(from, drag.To is { } to ? At(to) : new(from.X + (int)(drag.By![0] * scale), from.Y + (int)(drag.By[1] * scale)), drag.Holding, drag.Rest ?? 0);
         }
         else if (step.Wheel is { } wheel) Hand.Wheel(At(wheel.Over), wheel.Notches);
-        else if (step.Press is { } keys) Keys.Press(keys);
+        else if (step.Press is { } keys) Once(() => Keys.Press(keys));
         else if (step.Text is { } text) Hand.Type(stage.Fill(text));
         else if (step.Places is { } places) places.ForEach(Keys.PressPlace);
         else if (step.Fill is { } fill)
@@ -691,11 +745,13 @@ sealed class Player(Run run, Stage stage, string evidenceTo, string harnessTo)
         else if (step.Resize is [var width, var height]) Resize(width, height);
         else if (step.Harness is { } command)
         {
-            // What is done to the computer around it never opens Bardo's data.
-            // `set` changes a row beside it, as another program would.
-            if (process is not null && command[0] is not ("machine" or "set")) throw new Stop("bardo-e2e needs Bardo closed");
+            // What is done to the files, the computer or a row beside it, as
+            // another program would, never opens Bardo's data.
+            if (process is not null && command[0] is not ("machine" or "set" or "file" or "disk" or "measure" or "wait" or "write" or "sent" or "windows-mode"))
+                throw new Stop($"bardo-e2e {command[0]} needs Bardo closed");
             stage.Harness(command);
         }
+        else if (step.Beside is { } beside) stage.Harness(beside);
         else if (step.Bardo == "open") Open();
         else if (step.Bardo == "again") Again();
         else if (step.Bardo == "kill")
@@ -743,17 +799,30 @@ sealed class Player(Run run, Stage stage, string evidenceTo, string harnessTo)
         }
         var files = Window(open: true);
         Thread.Sleep(700);
+        if (path.Length == 0)
+        {
+            Keys.Press("escape");
+            Window(open: false);
+            return;
+        }
+        var several = path.Split('\n', StringSplitOptions.RemoveEmptyEntries);
+        var typed = several.Length == 1 ? path : string.Join(" ", several.Select(file => $"\"{file}\""));
         // The list of names it offers meanwhile may cost it a letter.
-        for (var tries = 0; tries < 3 && Win.Focused(files) != path; tries++)
+        for (var tries = 0; tries < 3 && Win.Focused(files) != typed; tries++)
         {
             Keys.Press("ctrl+a");
-            Hand.Type(path, apart: 10 + 20 * tries);
+            Hand.Type(typed, apart: 10 + 20 * tries);
             Thread.Sleep(200);
         }
         Keys.Press("enter");
         // A folder typed whole may only be gone into: the next Enter takes
-        // the folder the window is in.
-        if (Directory.Exists(path) && !Gone(within: 2_000)) Keys.Press("enter");
+        // the folder the window is in. Or the list of names closed on one.
+        for (var tries = 0; tries < 3 && Directory.Exists(path) && !Gone(within: 2_000); tries++)
+        {
+            // Its own name, in the field again, would only be gone into.
+            if (tries == 1) { Keys.Press("ctrl+a"); Keys.Press("backspace"); }
+            Keys.Press("enter");
+        }
         Window(open: false);
     }
 

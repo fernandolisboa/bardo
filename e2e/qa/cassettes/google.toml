@@ -173,6 +173,21 @@ answer = "crates/ai/tests/fixtures/gemini/generate-image-nano-banana-3.http"
 media = { file = "e2e/qa/cassettes/media/picture-wide.png", at = "/candidates/0/content/parts/2/inlineData/data" }
 
 [[cassette]]
+id = "gemini-pictures-nano-banana-3-slow"
+call = "Gemini picture on Nano Banana 3, slow enough to look at the screen while it is drawn"
+origin = "written"
+capture = false
+why_not_captured = "the same call as gemini-pictures-nano-banana-3, only later"
+
+[[cassette.step]]
+method = "POST"
+host = "generativelanguage.googleapis.com"
+path = "/v1beta/models/gemini-nano-banana-3:generateContent"
+answer = "crates/ai/tests/fixtures/gemini/generate-image-nano-banana-3.http"
+media = { file = "e2e/qa/cassettes/media/picture-wide.png", at = "/candidates/0/content/parts/2/inlineData/data" }
+wait_ms = 15000
+
+[[cassette]]
 id = "gemini-pictures-pro"
 call = "Gemini picture on Nano Banana Pro"
 origin = "written"
@@ -363,6 +378,21 @@ path = "/v1beta/interactions"
 body = { "/model" = "lyria-{version}" }
 answer = "crates/ai/tests/fixtures/lyria/track.http"
 media = { file = "e2e/qa/cassettes/media/music-30s.mp3", at = "/steps/1/content/1/data" }
+
+[[cassette]]
+id = "lyria-track-sings"
+call = "A Lyria track of 12 seconds whose notes have lyrics"
+origin = "written"
+capture = false
+why_not_captured = "nobody can ask for a track that sings: lyria-track captures the call"
+
+[[cassette.step]]
+method = "POST"
+host = "generativelanguage.googleapis.com"
+path = "/v1beta/interactions"
+body = { "/model" = "lyria-{version}" }
+answer = "crates/ai/tests/fixtures/lyria/track-with-lyrics.http"
+media = { file = "e2e/qa/cassettes/media/music-12s.mp3", at = "/steps/1/content/1/data" }
 
 [[cassette]]
 id = "gemini-speech-part"

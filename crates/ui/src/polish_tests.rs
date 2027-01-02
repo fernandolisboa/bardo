@@ -18,6 +18,25 @@ fn screen(screen: Destination) -> ShowcasePlace {
 }
 
 #[gpui_kit::test]
+fn overview_follows_a_job_that_costs_saw_first(cx: &mut TestAppContext) {
+    let folder = tempfile::tempdir().unwrap();
+    let (shell, cx) = shell_on(folder.path(), cx);
+    shell.update_in(cx, |shell, window, cx| {
+        shell.show_place(screen(Destination::Overview), window, cx)
+    });
+    cx.run_until_parked();
+    shell.update(cx, |shell, cx| {
+        assert!(shell.overview_has_content_for_tests(cx));
+        shell.costs_follows_a_job_for_tests(cx);
+        assert!(!shell.overview_has_content_for_tests(cx));
+    });
+    cx.run_until_parked();
+    shell.update(cx, |shell, cx| {
+        assert!(shell.overview_has_content_for_tests(cx));
+    });
+}
+
+#[gpui_kit::test]
 fn a_figures_card_holds_the_longest_word_of_its_label(cx: &mut TestAppContext) {
     let folder = tempfile::tempdir().unwrap();
     let (shell, cx) = shell_on(folder.path(), cx);

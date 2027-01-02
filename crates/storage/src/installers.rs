@@ -15,6 +15,8 @@ use std::sync::{Arc, Mutex};
 
 use bardo_domain::{InstallerRunner, InstallerStore};
 
+use crate::steady::SteadyFile;
+
 /// What an unfinished download's name ends with.
 pub const PART_SUFFIX: &str = ".part";
 
@@ -76,7 +78,7 @@ impl InstallerStore for LocalInstallers {
     fn begin(&self, name: &str, attempt: &str) -> std::io::Result<Box<dyn Write + Send>> {
         let part = self.part(name, attempt)?;
         fs::create_dir_all(&self.dir)?;
-        let file = fs::File::create(part)?;
+        let file = SteadyFile::create(&part)?;
         Ok(Box::new(std::io::BufWriter::with_capacity(
             256 * 1024,
             file,
@@ -86,6 +88,9 @@ impl InstallerStore for LocalInstallers {
     fn finish(&self, name: &str, attempt: &str) -> std::io::Result<()> {
         let part = self.part(name, attempt)?;
         let to = self.dir.join(checked(name)?);
+        // Whole on the disk before it has its name. Opened to write: Windows
+        // flushes no file opened only to read.
+        fs::OpenOptions::new().write(true).open(&part)?.sync_all()?;
         // Windows does not rename over a file.
         removed(fs::remove_file(&to))?;
         fs::rename(part, to)

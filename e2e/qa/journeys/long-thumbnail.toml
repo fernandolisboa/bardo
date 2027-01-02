@@ -1,0 +1,462 @@
+about = "The thumbnail of a long video: its look from the channel, its text from Claude, a drawn background, and the file that goes with the export"
+seed = "showcase"
+window = { width = 1260, height = 1000 }
+every_look = false
+prepare = [["save-keys"], ["save-app-credentials"], ["connect", "all"], ["render", "all"], ["write", "DELETE FROM project_key"], ["slow-speech", "{projects}/Archives/Videos/**/narration-1.mp3"], ["write", "UPDATE narration SET duration_ms = 2 * duration_ms WHERE id = (SELECT narration_id FROM timeline WHERE project_id = (SELECT id FROM video_project WHERE title = 'The probe that never came back'))"], ["write", "UPDATE narration_word SET start_ms = 2 * start_ms, end_ms = 2 * end_ms WHERE narration_id = (SELECT narration_id FROM timeline WHERE project_id = (SELECT id FROM video_project WHERE title = 'The probe that never came back'))"], ["write", "UPDATE scene SET start_ms = 2 * start_ms, end_ms = 2 * end_ms WHERE plan_id = (SELECT scene_plan_id FROM timeline WHERE project_id = (SELECT id FROM video_project WHERE title = 'The probe that never came back'))"], ["write", "UPDATE timeline_caption SET start_ns = 2 * start_ns, end_ns = 2 * end_ns WHERE project_id = (SELECT id FROM video_project WHERE title = 'The probe that never came back')"], ["write", "UPDATE timeline_item SET duration_ns = 2 * duration_ns WHERE project_id = (SELECT id FROM video_project WHERE title = 'The probe that never came back') AND (track = 'narration' OR track = 'video' AND scene IS NOT NULL)"], ["write", "UPDATE timeline_item SET duration_ns = duration_ns + 4000000000 WHERE project_id = (SELECT id FROM video_project WHERE title = 'The probe that never came back') AND track = 'video' AND position = 3"], ["write", "UPDATE timeline_item SET at_ns = (SELECT coalesce(sum(before.duration_ns), 0) FROM timeline_item before WHERE before.project_id = timeline_item.project_id AND before.track = 'video' AND before.position < timeline_item.position) WHERE project_id = (SELECT id FROM video_project WHERE title = 'The probe that never came back') AND track = 'video'"], ["write", "UPDATE video_project SET video_format = 'long', spend_cap_kind = 'off' WHERE id = (SELECT id FROM video_project WHERE title = 'The probe that never came back')"], ["write", "UPDATE video_project SET visual_style = 'clay' WHERE id = (SELECT id FROM video_project WHERE title = 'The probe that never came back')"]]
+cassettes = ["claude-thumbnail-text:1", "gemini-pictures-nano-banana-3:1", "youtube-upload:2", "youtube-thumbnail:1", "youtube-thumbnail-refused:1"]
+upkeep = ["find-preview-nasa", "find-preview-commons", "find-preview-commons-clip", "find-preview-pexels", "find-preview-pixabay", "youtube-account-read", "youtube-numbers", "instagram-numbers", "tiktok-numbers", "youtube-video-numbers"]
+
+[[journey]]
+id = "thumbnail-look"
+about = "The look a channel gives its thumbnails"
+
+[[journey.step]]
+do = "Open Channels and accounts"
+click = { name = "Channels and accounts", role = "tabitem" }
+until = [{ shows = { name = "Accounts", role = "tabitem" } }]
+
+[[journey.step]]
+do = "See the look the channel has"
+only_the_picture = "hovering changes nothing but the view"
+hover = { name = "Thumbnail look", role = "combobox" }
+evidence = [{ check = "S10.68" }]
+
+[[journey.step]]
+do = "Start a new channel"
+only_the_picture = "the form is empty"
+click = { name = "New channel", role = "button" }
+
+[[journey.step]]
+do = "Open how its videos are edited"
+click = { name = "Editing defaults", role = "button" }
+until = [{ shows = { name = "Thumbnail look", role = "combobox" } }]
+
+[[journey.step]]
+do = "See what it would start with"
+only_the_picture = "hovering changes nothing but the view"
+hover = { name = "Thumbnail look", role = "combobox" }
+evidence = [{ check = "S10.68" }]
+
+[[journey]]
+id = "thumbnail"
+about = "Writes, designs, draws and saves a thumbnail, and exports with it"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for The probe that never came back"
+type = "the probe that"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "the probe that" },
+    { shows = { name = "The probe that never came back", role = "text" } },
+    { hides = { name = "World", role = "text" } },
+]
+
+[[journey.step]]
+do = "Open The probe that never came back"
+click = { name = "The probe that never came back", role = "text" }
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Open Render"
+click = { starts = "Render", pt = "Renderização", role = "tabitem" }
+until = [{ shows = { starts = "Compose now (", pt = "Compor agora (", role = "button" } }]
+
+[[journey.step]]
+do = "Compose the scene the longer narration changed"
+click = { starts = "Compose now (", pt = "Compor agora (", role = "button" }
+within = 60
+until = [{ shows = { starts = "Render (", pt = "Renderizar (", role = "button" } }]
+
+[[journey.step]]
+do = "Leave Instagram Reels out"
+click = { name = "Instagram Reels · spacearchives", role = "checkbox" }
+until = [{ hides = { name = "Render (5)", role = "button" } }]
+
+[[journey.step]]
+do = "Leave X out"
+click = { name = "X · space_archives", role = "checkbox" }
+until = [{ hides = { name = "Render (4)", role = "button" } }]
+
+[[journey.step]]
+do = "Leave Kick out"
+click = { name = "Kick · File", role = "checkbox" }
+until = [{ hides = { name = "Render (3)", role = "button" } }]
+
+[[journey.step]]
+do = "Render what is left"
+click = { starts = "Render (", pt = "Renderizar (", role = "button" }
+until = [{ shows = { name = "Render now", role = "button" } }]
+
+[[journey.step]]
+do = "Go on with what there is to check"
+click = { name = "Render now", role = "button" }
+within = 900
+until = [{ query = "SELECT count(*) FROM job WHERE kind = 'render' AND state = 'done'", is = "2" }]
+
+[[journey.step]]
+do = "Open Publish"
+click = { starts = "Publish", pt = "Publicação", role = "tabitem" }
+until = [
+    { shows = { starts = "Write chapters · about ", pt = "Escrever capítulos · cerca de ", role = "button" } },
+]
+
+[[journey.step]]
+do = "See the thumbnail's card before anything"
+only_the_picture = "hovering changes nothing but the view"
+hover = { name = "Save thumbnail", role = "button" }
+evidence = [{ check = "S10.70", expect = [{ off = { name = "Save thumbnail", role = "button" } }] }]
+
+[[journey.step]]
+do = "Write its text"
+click = { starts = "Write with Claude · about ", pt = "Escrever com o Claude · cerca de ", role = "button" }
+within = 20
+until = [
+    { shows = { starts = "Write the thumbnail again · about ", pt = "Escrever a miniatura de novo · cerca de ", role = "button" } },
+]
+
+[[journey.step]]
+do = "See the hook and the prompt"
+only_the_picture = "hovering changes nothing but the view"
+hover = { name = "Save thumbnail", role = "button" }
+evidence = [{ check = "S10.70" }]
+
+[[journey.step]]
+do = "Pick a scene image"
+click = { name = "Scene image 2", role = "radiobutton" }
+until = [{ chosen = { name = "Scene image 2", role = "radiobutton" } }]
+
+[[journey.step]]
+do = "Put the text at the bottom left"
+click = { name = "Bottom left", role = "button" }
+until = [{ chosen = { name = "Bottom left", role = "button" } }]
+
+[[journey.step]]
+do = "Make it yellow"
+click = { name = "Yellow: yellow, black outline", role = "button" }
+until = [{ chosen = { name = "Yellow: yellow, black outline", role = "button" } }]
+
+[[journey.step]]
+do = "Save it"
+only_the_picture = "its button goes off while the picture is made"
+click = { name = "Save thumbnail", role = "button" }
+
+[[journey.step]]
+do = "Wait for what is under way"
+within = 90
+until = [{ query = "SELECT count(*) FROM job WHERE state IN ('queued', 'running')", is = "0" }]
+
+[[journey.step]]
+do = "See the picture made"
+only_the_picture = "hovering changes nothing but the view"
+hover = { starts = "Write the thumbnail again · about ", pt = "Escrever a miniatura de novo · cerca de ", role = "button" }
+evidence = [{ check = "S10.71", files = ["{projects}/**/thumbnail-*.jpg"] }]
+
+[[journey.step]]
+do = "Change the text"
+fill = { field = { name = "Text", role = "edit" }, text = "THE SIGNAL CAME HOME" }
+until = [{ field = { name = "Text", role = "edit" }, is = "THE SIGNAL CAME HOME" }]
+
+[[journey.step]]
+do = "Apply it"
+click = { name = "Apply", role = "button" }
+until = [{ hides = { name = "Apply", role = "button" } }]
+
+[[journey.step]]
+do = "See that it changed since it was saved"
+only_the_picture = "the picture tells"
+hover = { starts = "Write chapters · about ", pt = "Escrever capítulos · cerca de ", role = "button" }
+evidence = [{ check = "S10.71" }]
+
+[[journey.step]]
+do = "Make it a banner"
+click = { name = "Banner: white on a dark band", role = "button" }
+until = [{ chosen = { name = "Banner: white on a dark band", role = "button" } }]
+
+[[journey.step]]
+do = "Save it again"
+only_the_picture = "its button goes off while the picture is made"
+click = { name = "Save thumbnail", role = "button" }
+
+[[journey.step]]
+do = "Wait for what is under way"
+within = 90
+until = [{ query = "SELECT count(*) FROM job WHERE state IN ('queued', 'running')", is = "0" }]
+
+[[journey.step]]
+do = "See the banner made"
+only_the_picture = "hovering changes nothing but the view"
+hover = { starts = "Write chapters · about ", pt = "Escrever capítulos · cerca de ", role = "button" }
+evidence = [{ check = "S10.71" }]
+
+[[journey.step]]
+do = "See what a background costs"
+only_the_picture = "hovering changes nothing but the view"
+hover = { starts = "Draw a background · about ", pt = "Desenhar um fundo · cerca de ", role = "button" }
+evidence = [{ check = "S10.72" }]
+
+[[journey.step]]
+do = "Draw a background"
+click = { starts = "Draw a background · about ", pt = "Desenhar um fundo · cerca de ", role = "button" }
+within = 20
+until = [{ shows = { name = "Drawn background 1", role = "radiobutton" } }]
+
+[[journey.step]]
+do = "Pick the one drawn"
+click = { name = "Drawn background 1", role = "radiobutton" }
+until = [{ chosen = { name = "Drawn background 1", role = "radiobutton" } }]
+evidence = [{ check = "S10.72" }, { check = "S7.433" }]
+
+[[journey.step]]
+do = "Save it with the one drawn"
+only_the_picture = "its button goes off while the picture is made"
+click = { name = "Save thumbnail", role = "button" }
+
+[[journey.step]]
+do = "Wait for what is under way"
+within = 90
+until = [{ query = "SELECT count(*) FROM job WHERE state IN ('queued', 'running')", is = "0" }]
+
+[[journey.step]]
+do = "See the picture made"
+only_the_picture = "hovering changes nothing but the view"
+hover = { starts = "Write the thumbnail again · about ", pt = "Escrever a miniatura de novo · cerca de ", role = "button" }
+evidence = [{ check = "S10.72" }, { check = "S7.433" }]
+
+[[journey.step]]
+do = "See Costs"
+click = { name = "Costs", role = "tabitem" }
+until = [{ shows = { name = "Rates", role = "tabitem" } }]
+evidence = [{ check = "S10.70" }]
+
+[[journey.step]]
+do = "See what it is in Jobs"
+click = { name = "Jobs", role = "tabitem" }
+until = [{ shows = { name = "Tour this panel", role = "button" } }]
+evidence = [{ check = "S10.70" }]
+
+[[journey.step]]
+do = "Put Jobs away"
+click = { name = "Jobs", role = "tabitem" }
+until = [{ hides = { name = "Tour this panel", role = "button" } }]
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for The probe that never came back"
+type = "the probe that"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "the probe that" },
+    { shows = { name = "The probe that never came back", role = "text" } },
+    { hides = { name = "World", role = "text" } },
+]
+
+[[journey.step]]
+do = "Open The probe that never came back"
+click = { name = "The probe that never came back", role = "text" }
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Export YouTube alone"
+click = { name = "Export", role = "button" }
+within = 30
+until = [{ shows = { name = "Show in folder", role = "button" } }]
+evidence = [
+    { check = "S10.78", files = ["{exports}/**/thumbnail.jpg", "{exports}/**/metadata.txt"] },
+]
+
+[[journey.step]]
+do = "Make it bold"
+click = { name = "Bold: white, black outline", role = "button" }
+until = [{ chosen = { name = "Bold: white, black outline", role = "button" } }]
+
+[[journey.step]]
+do = "Save another"
+only_the_picture = "the picture changes"
+click = { name = "Save thumbnail", role = "button" }
+
+[[journey.step]]
+do = "See the export out of date"
+only_the_picture = "hovering changes nothing but the view"
+hover = { name = "About: The upload review", pt = "Sobre: A revisão do envio", role = "button" }
+evidence = [{ check = "S10.78" }]
+
+[[journey.step]]
+do = "Pick TikTok"
+click = { name = "TikTok", role = "listitem" }
+until = [{ chosen = { name = "TikTok", role = "listitem" } }]
+
+[[journey.step]]
+do = "Export TikTok alone"
+click = { name = "Export", role = "button" }
+within = 30
+until = [{ shows = { name = "Show in folder", role = "button" } }]
+evidence = [
+    { check = "S10.78", expect = [{ query = "SELECT count(*) FROM job WHERE kind = 'export' AND state = 'done'", is = "2" }], files = ["{exports}/**/*.jpg", "{exports}/**/metadata.txt"] },
+]
+
+[[journey]]
+id = "thumbnail-upload"
+about = "Uploads the long video with its thumbnail, after one saved under the review sends it back"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for The probe that never came back"
+type = "the probe that"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "the probe that" },
+    { shows = { name = "The probe that never came back", role = "text" } },
+    { hides = { name = "World", role = "text" } },
+]
+
+[[journey.step]]
+do = "Open The probe that never came back"
+click = { name = "The probe that never came back", role = "text" }
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Open Publish"
+click = { starts = "Publish", pt = "Publicação", role = "tabitem" }
+until = [
+    { shows = { starts = "Write the thumbnail again", pt = "Escrever a miniatura de novo", role = "button" } },
+]
+
+[[journey.step]]
+do = "Review the upload to YouTube"
+click = { name = "Review upload", role = "button" }
+until = [
+    { shows = { name = "Upload", role = "button" } },
+    { chosen = { name = "Send this thumbnail", role = "checkbox" } },
+]
+evidence = [{ check = "S10.76" }]
+
+[[journey.step]]
+do = "Put its text at the bottom right"
+click = { name = "Bottom right", role = "button" }
+until = [{ chosen = { name = "Bottom right", role = "button" } }]
+
+[[journey.step]]
+do = "Save another thumbnail"
+click = { name = "Save thumbnail", role = "button" }
+until = [
+    { query = "SELECT placement FROM thumbnail WHERE project_id = (SELECT id FROM video_project WHERE title = 'The probe that never came back')", holds = "right" },
+    { off = { name = "Save thumbnail", role = "button" } },
+]
+
+[[journey.step]]
+do = "Upload what was reviewed"
+only_the_picture = "Bardo asks for a new review, and nothing is sent"
+click = { name = "Upload", role = "button" }
+
+[[journey.step]]
+do = "See that it asks for a new review"
+only_the_picture = "the picture tells"
+hover = { name = "About: The upload review", pt = "Sobre: A revisão do envio", role = "button" }
+evidence = [
+    { check = "S10.76", expect = [{ query = "SELECT count(*) FROM job WHERE kind = 'upload'", is = "0" }] },
+]
+
+[[journey.step]]
+do = "Review it again"
+click = { name = "Review upload", role = "button" }
+until = [{ shows = { name = "Upload", role = "button" } }]
+
+[[journey.step]]
+do = "Make it private"
+click = { name = "Private", role = "button" }
+until = [{ chosen = { name = "Private", role = "button" } }]
+
+[[journey.step]]
+do = "Send it to YouTube"
+click = { name = "Upload", role = "button" }
+until = [{ hides = { name = "Upload", role = "button" } }, { asked = "youtube-thumbnail" }]
+
+[[journey.step]]
+do = "YouTube gets ready with it"
+beside = ["clock", "+6m"]
+within = 20
+until = [
+    { query = "SELECT upload_status FROM publication WHERE network = 'youtube' AND upload_status IS NOT NULL ORDER BY rowid DESC LIMIT 1", is = "published" },
+]
+
+[[journey.step]]
+do = "See the post"
+only_the_picture = "the picture tells"
+hover = { name = "About: The upload review", pt = "Sobre: A revisão do envio", role = "button" }
+evidence = [{ check = "S10.76", expect = [{ asked = "youtube-thumbnail", times = 1 }] }]
+
+[[journey]]
+id = "thumbnail-refused"
+about = "Uploads it again on a channel YouTube did not verify"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for The probe that never came back"
+type = "the probe that"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "the probe that" },
+    { shows = { name = "The probe that never came back", role = "text" } },
+    { hides = { name = "World", role = "text" } },
+]
+
+[[journey.step]]
+do = "Open The probe that never came back"
+click = { name = "The probe that never came back", role = "text" }
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Open Publish"
+click = { starts = "Publish", pt = "Publicação", role = "tabitem" }
+until = [
+    { shows = { starts = "Write the thumbnail again", pt = "Escrever a miniatura de novo", role = "button" } },
+]
+
+[[journey.step]]
+do = "Review another upload"
+click = { name = "Upload again", role = "button" }
+until = [{ shows = { name = "Upload", role = "button" } }]
+
+[[journey.step]]
+do = "Make it private"
+click = { name = "Private", role = "button" }
+until = [{ chosen = { name = "Private", role = "button" } }]
+
+[[journey.step]]
+do = "Agree to replace the earlier one"
+click = { starts = "Replace the earlier upload", pt = "Substituir o envio", role = "checkbox" }
+until = [
+    { chosen = { starts = "Replace the earlier upload", pt = "Substituir o envio", role = "checkbox" } },
+]
+
+[[journey.step]]
+do = "Send it to YouTube"
+click = { name = "Upload", role = "button" }
+until = [{ hides = { name = "Upload", role = "button" } }, { asked = "youtube-thumbnail-refused" }]
+
+[[journey.step]]
+do = "YouTube gets ready with it"
+beside = ["clock", "+6m"]
+within = 20
+until = [
+    { query = "SELECT upload_status FROM publication WHERE network = 'youtube' AND upload_status IS NOT NULL ORDER BY rowid DESC LIMIT 1", is = "published" },
+]
+
+[[journey.step]]
+do = "See what YouTube did not take"
+only_the_picture = "the picture tells"
+hover = { name = "About: The upload review", pt = "Sobre: A revisão do envio", role = "button" }
+evidence = [{ check = "S10.77", expect = [{ asked = "youtube-thumbnail-refused", times = 1 }] }]

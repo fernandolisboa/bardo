@@ -170,6 +170,7 @@ impl Pace {
         let make = match self.make {
             Make::Map => "map",
             Make::Model => "model",
+            Make::Written => "written",
         };
         let finish = match self.finish {
             DrawFinish::Full => "full",

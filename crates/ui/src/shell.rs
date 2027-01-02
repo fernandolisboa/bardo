@@ -34,7 +34,7 @@ use crate::editor::{EditorEvent, EditorScreen};
 use crate::guide::{Begin, Guide, GuideEvent, GuideHooks};
 use crate::guide_screen::{AskBardo, GuideScreen, GuideScreenEvent, OpenGuide, TourThisScreen};
 use crate::highlights::HighlightsScreen;
-use crate::jobs::JobsPanel;
+use crate::jobs::{CloseJobs, JobsActed, JobsPanel};
 use crate::kit::{self, TextRoles as _, Tone};
 use crate::layout;
 use crate::leaving::{Away, ProjectGuard, RecordForm as _};
@@ -232,6 +232,18 @@ impl Shell {
                     this.go(GuidePlace::Settings(SettingsTab::Appearance), window, cx);
                 },
             ),
+            // The title bar stays in reach during a tour, and what opens
+            // from it would lie under the tour's dimming, out of reach.
+            cx.observe_in(&appearance_button, window, |this, button, window, cx| {
+                if button.read(cx).is_open() {
+                    this.leave_tour(window, cx);
+                }
+            }),
+            cx.observe_in(&switcher, window, |this, switcher, window, cx| {
+                if switcher.read(cx).is_open() {
+                    this.leave_tour(window, cx);
+                }
+            }),
             cx.subscribe_in(
                 &palette,
                 window,
@@ -260,6 +272,14 @@ impl Shell {
                     });
                 },
             ),
+            cx.subscribe(&jobs, |this, _, _: &CloseJobs, cx| {
+                this.jobs_open = false;
+                cx.notify();
+            }),
+            cx.subscribe_in(&jobs, window, |this, _, _: &JobsActed, window, cx| {
+                this.projects
+                    .update(cx, |projects, cx| projects.read_jobs(window, cx));
+            }),
             cx.subscribe_in(
                 &settings,
                 window,
@@ -338,12 +358,7 @@ impl Shell {
             // A job that moved may have spent something.
             cx.observe(&jobs, |this, _, cx| {
                 if this.bardo.read(cx).jobs_revision() != this.spend_revision {
-                    this.refresh_spend(cx);
-                    // Overview on screen follows a job that started or
-                    // ended: its video's next step and the month's spend.
-                    if this.screen == Destination::Overview {
-                        this.overview.update(cx, |overview, cx| overview.reload(cx));
-                    }
+                    this.follow_jobs(cx);
                 }
                 // A job that moved may have missed its post's time.
                 this.missed.update(cx, |missed, cx| missed.jobs_moved(cx));
@@ -443,7 +458,7 @@ impl Shell {
             }),
             // Budgets change on the costs screen.
             cx.observe(&costs, |this, _, cx| {
-                this.refresh_spend(cx);
+                this.follow_jobs(cx);
                 cx.notify();
             }),
             // Themes are suggested, approved and discarded on Themes, and
@@ -465,6 +480,7 @@ impl Shell {
             cx.observe_window_appearance(window, |this, window, cx| {
                 appearance_choices::show(&this.bardo, window, cx);
             }),
+            kit::closes_tips(window, cx),
             // An interface size above 100% gives way in a window too
             // small for it, and comes back as the window grows (#408).
             cx.observe_window_bounds(window, |this, window, cx| {
@@ -777,6 +793,17 @@ impl Shell {
             .update(cx, |jobs, cx| jobs.project_switched(window, cx));
         self.refresh_spend(cx);
         cx.notify();
+    }
+
+    /// Reads the spend again. Overview on screen follows a job that started
+    /// or ended, whoever sees it first (Jobs or Costs): its video's next step
+    /// and the month's spend.
+    fn follow_jobs(&mut self, cx: &mut Context<Self>) {
+        let moved = self.bardo.read(cx).jobs_revision() != self.spend_revision;
+        self.refresh_spend(cx);
+        if moved && self.screen == Destination::Overview {
+            self.overview.update(cx, |overview, cx| overview.reload(cx));
+        }
     }
 
     fn refresh_spend(&mut self, cx: &mut Context<Self>) {
@@ -1439,19 +1466,27 @@ impl Shell {
         }
     }
 
-    /// Ctrl+F1, from any screen but the editor, whose keys are its own.
+    /// Ctrl+F1, from any screen but the editor, whose keys are its own;
+    /// on the Guide over the editor, its field takes the keyboard.
     /// Not while the missed posts list holds the window; a running tour
     /// closes as Esc closes it, so *Resume tour* goes back to it.
     fn on_ask_bardo(&mut self, _: &AskBardo, window: &mut Window, cx: &mut Context<Self>) {
         self.palette.update(cx, |palette, cx| palette.dismiss(cx));
-        if self.editor.is_some() || self.missed.read(cx).is_open() {
+        let missed_open = self.editor.is_none() && self.missed.read(cx).is_open();
+        if missed_open || self.editor.is_some() && !self.guide_over_editor {
             return;
         }
+        self.leave_tour(window, cx);
+        self.guide.update(cx, |guide, cx| guide.close_cards(cx));
+        self.ask_bardo(window, cx);
+    }
+
+    /// Closes the running tour as Esc closes it, for what opens in its
+    /// place: *Resume tour* goes back to it.
+    fn leave_tour(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         if self.bardo.read(cx).tour_step(false).is_some() {
             self.guide_event(GuideEvent::Close, window, cx);
         }
-        self.guide.update(cx, |guide, cx| guide.close_cards(cx));
-        self.ask_bardo(window, cx);
     }
 
     /// Whether *Search or go to…* may open: not while the missed posts
@@ -2313,6 +2348,9 @@ impl Render for Shell {
             .update(cx, |button, cx| button.set_over_editor(over_editor, cx));
         self.palette
             .update(cx, |palette, cx| palette.set_over_editor(over_editor, cx));
+        let covers = self.guide_over_editor;
+        self.guide
+            .update(cx, |guide, cx| guide.set_covers_editor(covers, cx));
         self.settle_offers(cx);
         // What a stage of a video plays is freed off the screen.
         if self.editor.is_some() || self.screen != Destination::Videos {
@@ -2364,6 +2402,7 @@ impl Render for Shell {
                 working: jobs > 0,
                 open: self.jobs_open,
                 on_click: std::rc::Rc::new(cx.listener(|this, _: &ClickEvent, window, cx| {
+                    this.leave_tour(window, cx);
                     this.pick(Destination::Jobs, window, cx);
                 })),
             }
@@ -2415,7 +2454,7 @@ impl Render for Shell {
         let leaving = self.render_leaving(cx);
         // The command palette's list, under the title bar and over the rest.
         let palette_layer = self.palette.update(cx, |palette, cx| palette.layer(cx));
-        // Over the editor, the Guide shows the editor's tours alone.
+        // Over the editor itself, the Guide shows the editor's tours alone.
         let guide = self.guide.clone();
         let video = (self.screen == Destination::Videos)
             .then(|| self.projects.read(cx).open_video())
@@ -2924,6 +2963,18 @@ impl Shell {
             .update(cx, |palette, cx| palette.name_rows(label, cx));
     }
 
+    /// Presses a screen's help button.
+    #[cfg(test)]
+    pub(crate) fn press_help_for_tests(&mut self, cx: &mut Context<Self>) {
+        self.toggle_help(Vec::new(), cx);
+    }
+
+    /// Whether the help menu is drawn.
+    #[cfg(test)]
+    pub(crate) fn help_menu_drawn_for_tests(&self, cx: &App) -> bool {
+        self.guide.read(cx).menu_drawn_for_tests(cx)
+    }
+
     /// Whether the editor is what the window shows, no Guide over it.
     #[cfg(test)]
     pub(crate) fn editor_shown_for_tests(&self) -> bool {
@@ -2962,6 +3013,20 @@ impl Shell {
         self.appearance.read(cx).is_open()
     }
 
+    /// A job moved, and Costs says so before Jobs does.
+    #[cfg(test)]
+    pub(crate) fn costs_follows_a_job_for_tests(&mut self, cx: &mut Context<Self>) {
+        self.spend_revision = self.bardo.read(cx).jobs_revision().wrapping_add(1);
+        self.overview
+            .update(cx, |overview, _| overview.forget_for_tests());
+        self.costs.update(cx, |_, cx| cx.notify());
+    }
+
+    #[cfg(test)]
+    pub(crate) fn overview_has_content_for_tests(&self, cx: &App) -> bool {
+        self.overview.read(cx).has_content()
+    }
+
     #[cfg(test)]
     pub(crate) fn screen_for_tests(&self) -> Destination {
         self.screen
@@ -2970,6 +3035,16 @@ impl Shell {
     #[cfg(test)]
     pub(crate) fn highlights_for_tests(&self) -> Entity<HighlightsScreen> {
         self.highlights.clone()
+    }
+
+    #[cfg(test)]
+    pub(crate) fn bardo_for_tests(&self) -> Entity<Bardo> {
+        self.bardo.clone()
+    }
+
+    #[cfg(test)]
+    pub(crate) fn guide_screen_for_tests(&self) -> Entity<GuideScreen> {
+        self.guide_screen.clone()
     }
 
     #[cfg(test)]
@@ -3107,6 +3182,11 @@ impl Shell {
     #[cfg(test)]
     pub(crate) fn costs_for_tests(&self) -> Entity<CostsScreen> {
         self.costs.clone()
+    }
+
+    #[cfg(test)]
+    pub(crate) fn jobs_for_tests(&self) -> Entity<JobsPanel> {
+        self.jobs.clone()
     }
 
     #[cfg(test)]

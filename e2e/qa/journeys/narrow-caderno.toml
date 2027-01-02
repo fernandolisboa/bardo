@@ -1,0 +1,159 @@
+about = "The next steps as arrows and the variables of a template, in Caderno at 640 x 600"
+seed = "showcase"
+window = { width = 640, height = 600 }
+prepare = [["save-keys", "app"], ["set", "UPDATE template_version SET instructions = 'Language: {{language}}' || char(10) || instructions WHERE kind = 'script'"]]
+every_look = false
+first_look = true
+minutes = 8
+
+[[journey]]
+id = "narrow-caderno"
+about = "Picks Caderno, points at the next steps of Overview and Videos, and deletes a variable of a template"
+
+[[journey.step]]
+do = "Open Appearance"
+click = { name = "Appearance", role = "button" }
+until = [{ shows = { name = "Caderno", role = "radiobutton" } }]
+
+[[journey.step]]
+do = "Pick Caderno"
+click = { name = "Caderno", role = "radiobutton" }
+until = [{ chosen = { name = "Caderno", role = "radiobutton" } }]
+
+[[journey.step]]
+do = "Close it"
+press = "escape"
+until = [{ hides = { name = "Caderno", role = "radiobutton" } }]
+
+[[journey.step]]
+do = "Roll to the rows"
+wheel = { over = { name = "The probe that never came back", role = "button" }, notches = -4 }
+only_the_picture = "the page rolls"
+evidence = [{ check = "Q1021.03" }]
+
+[[journey.step]]
+do = "Point at the arrow that costs money"
+hover = { starts = "Continue · ", role = "button" }
+until = [{ shows = { role = "tooltip" } }]
+evidence = [{ check = "Q1021.03" }]
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “Videos”"
+type = "Videos"
+until = [{ field = { name = "Search or go to…", role = "edit" }, is = "Videos" }, { shows = { name = "Videos", pt = "Vídeos", role = "text" } }]
+not_in = ["pt-BR"]
+
+[[journey.step]]
+do = "Write “Vídeos”"
+type = "Vídeos"
+until = [{ field = { name = "Search or go to…", role = "edit" }, is = "Vídeos" }, { shows = { name = "Videos", pt = "Vídeos", role = "text" } }]
+only_in = ["pt-BR"]
+
+[[journey.step]]
+do = "Go to Videos"
+click = { name = "Videos", pt = "Vídeos", role = "text" }
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+evidence = [{ check = "Q1021.03" }]
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “Templates”"
+type = "Templates"
+until = [{ field = { name = "Search or go to…", role = "edit" }, is = "Templates" }, { shows = { name = "Templates", pt = "Modelos", nth = 1, role = "text" } }]
+not_in = ["pt-BR"]
+
+[[journey.step]]
+do = "Write “Modelos”"
+type = "Modelos"
+until = [{ field = { name = "Search or go to…", role = "edit" }, is = "Modelos" }, { shows = { name = "Templates", pt = "Modelos", nth = 1, role = "text" } }]
+only_in = ["pt-BR"]
+
+[[journey.step]]
+do = "Go to Templates"
+click = { name = "Templates", pt = "Modelos", nth = 1, role = "text" }
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+evidence = [{ check = "Q1021.03" }]
+
+[[journey.step]]
+do = "Make the window 800 wide"
+resize = [800, 600]
+only_the_picture = "the text breaks anew, and no variable is cut in two"
+evidence = [{ check = "Q1021.03" }]
+
+[[journey.step]]
+do = "Make the window 1000 wide"
+resize = [1000, 700]
+only_the_picture = "the text breaks anew, and no variable is cut in two"
+evidence = [{ check = "Q1021.03" }]
+
+[[journey.step]]
+do = "Make the window 640 wide"
+resize = [640, 600]
+only_the_picture = "the text breaks anew, and no variable is cut in two"
+evidence = [{ check = "Q1021.03" }]
+
+[[journey.step]]
+do = "Click in the instructions"
+click = { name = "Instructions", role = "edit" }
+only_the_picture = "the caret is in the text"
+
+[[journey.step]]
+do = "Go to its start"
+press = "ctrl+home"
+only_the_picture = "the caret moves to the start"
+
+[[journey.step]]
+do = "Go to the end of the first line, after the variable"
+press = "end"
+only_the_picture = "the caret moves after the variable"
+evidence = [{ check = "Q1021.03" }]
+
+[[journey.step]]
+do = "Press Backspace"
+press = "backspace"
+only_the_picture = "the whole variable is gone"
+evidence = [{ check = "Q1021.03" }]
+
+[[journey.step]]
+do = "Press Ctrl+Z"
+press = "ctrl+z"
+only_the_picture = "the variable is back"
+evidence = [{ check = "Q1021.03" }]
+
+[[journey.step]]
+do = "Write one more word"
+type = " only"
+only_the_picture = "the word is there"
+
+[[journey.step]]
+do = "Roll to its buttons, beside the fields"
+wheel = { over = { role = "window", at = [0.98, 0.6] }, notches = -30 }
+only_the_picture = "the page rolls"
+
+[[journey.step]]
+do = "Ask to save it"
+click = { name = "Save as new version", role = "button" }
+until = [{ shows = { name = "Save anyway", role = "button" } }]
+
+[[journey.step]]
+do = "Save it"
+click = { name = "Save anyway", role = "button" }
+until = [{ query = "SELECT count(*) FROM template_version WHERE kind = 'script'", is = "2" }]
+evidence = [
+    { check = "Q1021.03", expect = [{ query = "SELECT (SELECT instructions FROM template_version WHERE kind = 'script' AND number = 2) = replace((SELECT instructions FROM template_version WHERE kind = 'script' AND number = 1), 'Language: {{language}}', 'Language: {{language}} only')", is = "1" }] },
+]
+
+[[journey.step]]
+do = "Roll back to the text that was saved"
+wheel = { over = { role = "window", at = [0.98, 0.6] }, notches = 8 }
+only_the_picture = "the page rolls back"
+evidence = [{ check = "Q1021.03" }]

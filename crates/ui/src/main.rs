@@ -46,6 +46,8 @@ mod highlights;
 mod icons;
 mod jobs;
 #[cfg(test)]
+mod journey_defects_tests;
+#[cfg(test)]
 mod keep_editing_tests;
 mod kit;
 #[cfg(test)]
@@ -63,6 +65,8 @@ mod leaving_tests;
 mod library;
 #[cfg(test)]
 mod list_keys_tests;
+#[cfg(test)]
+mod lost_click_tests;
 mod media_banks;
 mod media_pool;
 mod metrics;
@@ -103,6 +107,8 @@ mod project_switcher;
 mod projects;
 #[cfg(test)]
 mod reach_tests;
+#[cfg(test)]
+mod record_defects_tests;
 #[cfg(test)]
 mod record_head_tests;
 #[cfg(test)]
@@ -254,6 +260,7 @@ fn main() -> anyhow::Result<()> {
     // Before anything opens the data: a copy built from source keeps its
     // own folders (ADR-0014), the agent and the uninstaller alike.
     bardo_storage::use_data_home(bardo_app::this_data_home());
+    bardo_app::start_qa();
     if std::env::args().any(|arg| arg == bardo_storage::AGENT_ARGUMENT) {
         return run_agent();
     }

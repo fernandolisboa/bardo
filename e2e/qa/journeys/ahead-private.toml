@@ -1,0 +1,129 @@
+about = "A Short runs ahead from its script to a private upload, for less than its cap"
+seed = "showcase"
+window = { width = 1260, height = 1000 }
+every_look = false
+prepare = [["save-keys"], ["save-app-credentials"], ["connect", "youtube"], ["write", "DELETE FROM project_key"], ["write", "DELETE FROM network_account WHERE network NOT IN ('youtube')"], ["write", "DELETE FROM metrics_snapshot WHERE publication_id IN (SELECT id FROM publication WHERE project_id = (SELECT id FROM video_project WHERE title = 'The cosmonaut who was erased'))"], ["write", "DELETE FROM publication WHERE project_id = (SELECT id FROM video_project WHERE title = 'The cosmonaut who was erased')"], ["write", "UPDATE video_project SET spend_cap_kind = 'off'"], ["write", "DELETE FROM budget"], ["write", "DELETE FROM project_budget"], ["write", "UPDATE video_project SET spend_cap_kind = 'own', spend_cap_micros = 20000000 WHERE id = (SELECT id FROM video_project WHERE title = 'The cosmonaut who was erased')"]]
+cassettes = ["run-script", "run-voice", "run-plan", "gemini-pictures-nano-banana-3", "kling-clip", "run-posts:1", "jev-title", "youtube-upload-slow:1"]
+upkeep = ["find-preview-nasa", "find-preview-commons", "find-preview-commons-clip", "find-preview-pexels", "find-preview-pixabay", "youtube-account-read", "youtube-numbers", "instagram-numbers", "tiktok-numbers", "youtube-video-numbers"]
+
+[[journey]]
+id = "ahead-to-a-private-upload"
+about = "Ticks YouTube as private on a video with no script, and finds it posted there once, with its texts, its label and its link"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for The cosmonaut who was erased"
+type = "the cosmonaut"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "the cosmonaut" },
+    { shows = { name = "The cosmonaut who was erased", role = "text" } },
+    { hides = { name = "World", role = "text" } },
+]
+
+[[journey.step]]
+do = "Open The cosmonaut who was erased"
+click = { name = "The cosmonaut who was erased", role = "text" }
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Open the form of a run ahead"
+click = { name = "Run ahead…", role = "button" }
+until = [{ shows = { name = "Start", pt = "Começar", role = "button" } }]
+
+[[journey.step]]
+do = "Go as far as Publish"
+click = { name = "Publish", role = "button" }
+until = [{ chosen = { name = "Publish", role = "button" } }]
+
+[[journey.step]]
+do = "Leave out the music"
+only_the_picture = "the box is no longer ticked"
+click = { name = "Compose the music", role = "checkbox" }
+evidence = [{ check = "Q510.08" }]
+
+[[journey.step]]
+do = "Tick YouTube"
+click = { name = "YouTube: Arquivos do Espaço", role = "checkbox" }
+until = [{ chosen = { name = "YouTube: Arquivos do Espaço", role = "checkbox" } }]
+
+[[journey.step]]
+do = "Make it private"
+click = { name = "Private", role = "button" }
+until = [{ chosen = { name = "Private", role = "button" } }]
+evidence = [{ check = "Q510.08" }]
+
+[[journey.step]]
+do = "Roll the form to its end"
+only_the_picture = "the form is scrolled"
+wheel = { over = { role = "window", at = [0.58, 0.6] }, notches = -30 }
+
+[[journey.step]]
+do = "Accept the risks"
+click = { name = "I accept these risks", role = "checkbox" }
+until = [{ chosen = { name = "I accept these risks", role = "checkbox" } }]
+
+[[journey.step]]
+do = "Accept the posts"
+click = { name = "I accept that Bardo posts this video without my review", role = "checkbox" }
+until = [
+    { chosen = { name = "I accept that Bardo posts this video without my review", role = "checkbox" } },
+]
+evidence = [{ check = "Q510.08" }]
+
+[[journey.step]]
+do = "Start it"
+click = { name = "Start", pt = "Começar", role = "button" }
+until = [
+    { hides = { name = "Start", pt = "Começar", role = "button" } },
+    { query = "SELECT state FROM run_ahead WHERE project_id = (SELECT id FROM video_project WHERE title = 'The cosmonaut who was erased') ORDER BY started_at DESC LIMIT 1", is = "going" },
+]
+
+[[journey.step]]
+do = "It reached Publish"
+within = 900
+until = [
+    { query = "SELECT state FROM run_ahead WHERE project_id = (SELECT id FROM video_project WHERE title = 'The cosmonaut who was erased') ORDER BY started_at DESC LIMIT 1", is = "reached" },
+]
+
+[[journey.step]]
+do = "See what it spent and where it is"
+click = { name = "Details", role = "button", nth = 1 }
+until = [{ shows = { name = "Collapse", role = "button" } }]
+evidence = [
+    { check = "Q510.08", expect = [{ asked = "youtube-upload-slow", times = 1 }, { query = "SELECT count(*) FROM job j, video_metadata m WHERE j.kind = 'upload' AND m.network = 'youtube' AND m.project_id = (SELECT id FROM video_project WHERE title = 'The cosmonaut who was erased') AND json_extract(j.payload, '$.title') = m.title AND json_extract(j.payload, '$.description') LIKE m.description || '%' AND json_extract(j.payload, '$.synthetic') = 1", is = "1" }, { query = "SELECT upload_visibility || ' ' || upload_status FROM publication WHERE project_id = (SELECT id FROM video_project WHERE title = 'The cosmonaut who was erased')", is = "private published" }] },
+]
+
+[[journey.step]]
+do = "Open the list of what nobody saw"
+click = { starts = "Unseen: ", pt = "Não vistos: ", role = "button" }
+until = [{ shows = { name = "Mark all seen", role = "button" } }]
+evidence = [{ check = "Q510.08", expect = [{ shows = { name = "Open post", role = "button" } }] }]
+
+[[journey.step]]
+do = "See the link of the post"
+only_the_picture = "it comes into view"
+hover = { name = "Open post", role = "button" }
+evidence = [{ check = "Q510.08" }]
+
+[[journey.step]]
+do = "Close the list"
+press = "escape"
+until = [{ hides = { name = "Mark all seen", role = "button" } }]
+
+[[journey.step]]
+do = "Open Publish"
+click = { starts = "Publish · ", role = "tabitem" }
+until = [{ chosen = { starts = "Publish · ", role = "tabitem" } }]
+evidence = [
+    { check = "Q510.08", expect = [{ asked = "youtube-upload-slow", times = 1 }, { query = "SELECT count(*) FROM job j, video_metadata m WHERE j.kind = 'upload' AND m.network = 'youtube' AND m.project_id = (SELECT id FROM video_project WHERE title = 'The cosmonaut who was erased') AND json_extract(j.payload, '$.title') = m.title AND json_extract(j.payload, '$.description') LIKE m.description || '%' AND json_extract(j.payload, '$.synthetic') = 1", is = "1" }, { query = "SELECT upload_visibility || ' ' || upload_status FROM publication WHERE project_id = (SELECT id FROM video_project WHERE title = 'The cosmonaut who was erased')", is = "private published" }] },
+]
+
+[[journey.step]]
+do = "See the texts that went"
+only_the_picture = "it comes into view"
+hover = { name = "About: The upload review", pt = "Sobre: A revisão do envio", role = "button" }
+evidence = [{ check = "Q510.08" }]

@@ -672,6 +672,10 @@ pub enum Text {
     /// Placeholder: `{name}`.
     ProjectNarratorChannel,
     ProjectNarratorChannelNone,
+    /// What a video with no channel uses unless told otherwise.
+    ProjectLooseDefault,
+    ProjectLooseDefaultNone,
+    ProjectLooseDefaultNotes,
     ProjectNarratorHint,
     ProjectFormat,
     /// Placeholder: `{format}`.
@@ -803,6 +807,7 @@ pub enum Text {
     /// Placeholder: `{n}`.
     AnimateHookClips,
     JobsTitle,
+    JobsClose,
     JobsEmpty,
     JobsEmptyWhy,
     JobsRunning,
@@ -1102,6 +1107,7 @@ pub enum Text {
     SourceStateNotRead,
     SourceStateMissing,
     SourceStateAwaiting,
+    SourceStateSilent,
     SourceAddCredit,
     SourceOneAtATime,
     SourceDialog,
@@ -1969,6 +1975,7 @@ pub enum Text {
     HighlightVideoRender,
     HighlightFinding,
     HighlightFindFailed,
+    HighlightLinkUnread,
     HighlightFindKept,
     HighlightFindContinue,
     HighlightNothingFound,
@@ -1998,6 +2005,7 @@ pub enum Text {
     HighlightFiveEarlier,
     HighlightFiveLater,
     HighlightBySeconds,
+    HighlightBySecondsSilent,
     HighlightWords,
     HighlightStrongest,
     HighlightReason,
@@ -3478,6 +3486,7 @@ pub enum Text {
     EditorMoreTools,
     EditorTimelineResize,
     EditorFootagePushed,
+    EditorFootagePushedVoice,
     /// Placeholders: `{provider}`, `{model}`.
     EditorSourceImage,
     /// Placeholders: `{provider}`, `{model}`.
@@ -4528,6 +4537,7 @@ pub enum Text {
     RenderFigureCaptions,
     RenderCaptionsOn,
     RenderCaptionsOff,
+    RenderCaptionsNone,
     RenderMeasuring,
     RenderLufs,
     RenderSilent,
@@ -4940,6 +4950,7 @@ pub enum Text {
     MetricsInstagramLine,
     MetricsTikTokLine,
     MetricsInsightsEmpty,
+    MetricsInsightsNone,
     MetricsInsightsPending,
     PerformanceInfo,
     PerformanceEmpty,
@@ -5023,6 +5034,8 @@ pub enum Text {
     UploadFailureUploadLimit,
     UploadFailureReconnect,
     UploadFailureRejected,
+    /// Placeholders: `{network}`, `{reason}` in the network's words.
+    UploadFailureRefused,
     UploadFailureProcessing,
     UploadFailureRemoved,
     UploadFailureAccountChanged,
@@ -7034,6 +7047,36 @@ pub enum Text {
     ThreeDStateToSetUp,
     ThreeDOpenSettings,
     ThreeDMakeModel,
+    ThreeDMakeWritten,
+    ThreeDWriteLaterDrawing,
+    ThreeDWrittenHint,
+    ThreeDWrittenSubjectHint,
+    ThreeDWriteLaterHint,
+    ThreeDAside,
+    ThreeDReviewAsideHint,
+    ThreeDStepWrite,
+    ThreeDStepCheck,
+    ThreeDStoppedBlender,
+    ThreeDLeftNothing,
+    ThreeDAttemptNoScript,
+    ThreeDScriptText,
+    ThreeDScriptTextHint,
+    ThreeDWriteAll,
+    ThreeDWritingRuns,
+    ThreeDWritingStopped,
+    ThreeDFramesHint,
+    ThreeDFromOutside,
+    ThreeDGoBack,
+    ThreeDGoBackHint,
+    ThreeDWordsWrittenHint,
+    ThreeDAsideReview,
+    ThreeDAsideStopped,
+    ThreeDAsideAttempt,
+    ThreeDFindingOneColour,
+    ThreeDFindingStill,
+    ThreeDFindingHeavy,
+    ThreeDFindingSlow,
+    ThreeDSubjectAside,
     ThreeDMakeMap,
     ThreeDMake,
     ThreeDMadeBy,
@@ -8975,6 +9018,7 @@ impl Text {
                 bardo_domain::SyntheticReason::NarratedPart => "synthetic.reason.narrated_part",
                 bardo_domain::SyntheticReason::Dub => "synthetic.reason.dub",
                 bardo_domain::SyntheticReason::ThreeDModel => "synthetic.reason.three_d_model",
+                bardo_domain::SyntheticReason::WrittenScene => "synthetic.reason.written_scene",
             },
             Text::FollowOnRefused(value) => match value {
                 bardo_domain::FrameRefusal::LicenceForbidsChanges => {
@@ -9319,6 +9363,7 @@ impl Text {
             Text::SourceStateNotRead => "source_video.state.not_read",
             Text::SourceStateMissing => "source_video.state.missing",
             Text::SourceStateAwaiting => "source_video.state.awaiting",
+            Text::SourceStateSilent => "source_video.state.silent",
             Text::SourceAddCredit => "source_video.add_credit",
             Text::SourceOneAtATime => "source_video.one_at_a_time",
             Text::SourceDialog => "source_video.dialog",
@@ -10111,6 +10156,7 @@ impl Text {
             Text::HighlightVideoRender => "highlight_video.render",
             Text::HighlightFinding => "highlight.finding",
             Text::HighlightFindFailed => "highlight.failed",
+            Text::HighlightLinkUnread => "highlight.link_unread",
             Text::HighlightFindKept => "highlight.kept_so_far",
             Text::HighlightFindContinue => "highlight.continue",
             Text::HighlightNothingFound => "highlight.nothing_found",
@@ -10140,6 +10186,7 @@ impl Text {
             Text::HighlightFiveEarlier => "highlight.move.five_earlier",
             Text::HighlightFiveLater => "highlight.move.five_later",
             Text::HighlightBySeconds => "highlight.by_seconds",
+            Text::HighlightBySecondsSilent => "highlight.by_seconds_silent",
             Text::HighlightWords => "highlight.words",
             Text::HighlightStrongest => "highlight.strongest",
             Text::HighlightReason => "highlight.reason",
@@ -11218,6 +11265,9 @@ impl Text {
             Text::ProjectNarrator => "projects.narrator",
             Text::ProjectNarratorChannel => "projects.narrator_channel",
             Text::ProjectNarratorChannelNone => "projects.narrator_channel_none",
+            Text::ProjectLooseDefault => "projects.loose_default",
+            Text::ProjectLooseDefaultNone => "projects.loose_default_none",
+            Text::ProjectLooseDefaultNotes => "projects.loose_default_notes",
             Text::ProjectNarratorHint => "projects.narrator_hint",
             Text::ProjectFormat => "projects.format",
             Text::ProjectFormatChannel => "projects.format_channel",
@@ -11377,6 +11427,7 @@ impl Text {
                 }
             },
             Text::JobsTitle => "jobs.title",
+            Text::JobsClose => "jobs.close",
             Text::JobsEmpty => "jobs.empty",
             Text::JobsEmptyWhy => "jobs.empty_why",
             Text::JobsRunning => "jobs.running",
@@ -12945,6 +12996,7 @@ impl Text {
             Text::EditorMoreTools => "editor.tool.more",
             Text::EditorTimelineResize => "editor.tool.resize",
             Text::EditorFootagePushed => "editor.footage_pushed",
+            Text::EditorFootagePushedVoice => "editor.footage_pushed_voice",
             Text::EditorSourceImage => "editor.inspector.source_image",
             Text::EditorSourceClip => "editor.inspector.source_clip",
             Text::EditorSourceStill => "editor.inspector.source_still",
@@ -13824,6 +13876,7 @@ impl Text {
             Text::RenderFigureCaptions => "render.figure.captions",
             Text::RenderCaptionsOn => "render.captions_on",
             Text::RenderCaptionsOff => "render.captions_off",
+            Text::RenderCaptionsNone => "render.captions_none",
             Text::RenderMeasuring => "render.measuring",
             Text::RenderLufs => "render.lufs",
             Text::RenderSilent => "render.silent",
@@ -14240,6 +14293,7 @@ impl Text {
             Text::MetricsInstagramLine => "metrics.instagram_line",
             Text::MetricsTikTokLine => "metrics.tiktok_line",
             Text::MetricsInsightsEmpty => "metrics.insights_empty",
+            Text::MetricsInsightsNone => "metrics.insights_none",
             Text::MetricsInsightsPending => "metrics.insights_pending",
             Text::PerformanceOwnerNotConnected => "performance.owner_not_connected",
             Text::PerformanceOwnerReconnect => "performance.owner_reconnect",
@@ -14326,6 +14380,7 @@ impl Text {
             Text::UploadFailureUploadLimit => "upload.failure.upload_limit",
             Text::UploadFailureReconnect => "upload.failure.reconnect",
             Text::UploadFailureRejected => "upload.failure.rejected",
+            Text::UploadFailureRefused => "upload.failure.refused",
             Text::UploadFailureProcessing => "upload.failure.processing",
             Text::UploadFailureRemoved => "upload.failure.removed",
             Text::UploadFailureAccountChanged => "upload.failure.account_changed",
@@ -16105,6 +16160,36 @@ impl Text {
             Text::ThreeDStateToSetUp => "scenes.three_d.state.to_set_up",
             Text::ThreeDOpenSettings => "scenes.three_d.open_settings",
             Text::ThreeDMakeModel => "scenes.three_d.make_model",
+            Text::ThreeDMakeWritten => "scenes.three_d.make_written",
+            Text::ThreeDWriteLaterDrawing => "scenes.three_d.write_later_drawing",
+            Text::ThreeDWrittenHint => "scenes.three_d.written.hint",
+            Text::ThreeDWrittenSubjectHint => "scenes.three_d.written.subject_hint",
+            Text::ThreeDWriteLaterHint => "scenes.three_d.written.write_later_hint",
+            Text::ThreeDAside => "scenes.three_d.written.aside",
+            Text::ThreeDReviewAsideHint => "scenes.three_d.written.aside_hint",
+            Text::ThreeDStepWrite => "scenes.three_d.written.step_write",
+            Text::ThreeDStepCheck => "scenes.three_d.written.step_check",
+            Text::ThreeDStoppedBlender => "scenes.three_d.written.stopped_blender",
+            Text::ThreeDLeftNothing => "scenes.three_d.written.left_nothing",
+            Text::ThreeDAttemptNoScript => "scenes.three_d.written.no_script",
+            Text::ThreeDScriptText => "scenes.three_d.written.script",
+            Text::ThreeDScriptTextHint => "scenes.three_d.written.script_hint",
+            Text::ThreeDWriteAll => "scenes.three_d.written.write_all",
+            Text::ThreeDWritingRuns => "scenes.three_d.written.runs",
+            Text::ThreeDWritingStopped => "scenes.three_d.written.runs_stopped",
+            Text::ThreeDFramesHint => "scenes.three_d.written.frames_hint",
+            Text::ThreeDFromOutside => "scenes.three_d.written.from_outside",
+            Text::ThreeDGoBack => "scenes.three_d.written.go_back",
+            Text::ThreeDGoBackHint => "scenes.three_d.written.go_back_hint",
+            Text::ThreeDWordsWrittenHint => "scenes.three_d.written.words_hint",
+            Text::ThreeDAsideReview => "scenes.three_d.state.aside_review",
+            Text::ThreeDAsideStopped => "scenes.three_d.state.aside_stopped",
+            Text::ThreeDAsideAttempt => "scenes.three_d.state.aside_attempt",
+            Text::ThreeDFindingOneColour => "scenes.three_d.finding.one_colour",
+            Text::ThreeDFindingStill => "scenes.three_d.finding.still",
+            Text::ThreeDFindingHeavy => "scenes.three_d.finding.heavy",
+            Text::ThreeDFindingSlow => "scenes.three_d.finding.slow",
+            Text::ThreeDSubjectAside => "scenes.three_d.written.subject_aside",
             Text::ThreeDMakeMap => "scenes.three_d.make_map",
             Text::ThreeDMake => "scenes.three_d.make",
             Text::ThreeDMadeBy => "scenes.three_d.made_by",
@@ -16731,6 +16816,7 @@ impl Catalog {
             });
             match filled {
                 Some((value, close)) => {
+                    self.drop_hedge(&mut out, value);
                     push_name(self.language, &mut out, value);
                     rest = &after[close + 1..];
                 }
@@ -16744,6 +16830,49 @@ impl Catalog {
         #[cfg(feature = "qa-plant")]
         let out = crate::plant::value(out);
         out
+    }
+
+    /// Takes "about", "up to" or "at most" off the end of `out` where the
+    /// amount that comes next says as much by itself: "under $0.01" takes
+    /// none of them before it, and "up to $1.40" no "about".
+    fn drop_hedge(&self, out: &mut String, value: &str) {
+        let sign = self.before_value(Text::MoneyFormat);
+        // An amount and no more, so a name that begins so is left alone.
+        let says = |text: Text| {
+            (value.strip_prefix(self.before_value(text)))
+                .and_then(|amount| amount.strip_prefix(sign))
+                .is_some_and(|n| n.chars().all(|c| c.is_ascii_digit() || ".,".contains(c)))
+        };
+        let hedges: &[Text] = if says(Text::MoneyUnder) {
+            &[
+                Text::EstimateAbout,
+                Text::EstimateAboutBrief,
+                Text::EstimateMost,
+                Text::EstimateCeiling,
+            ]
+        } else if says(Text::EstimateMost) || says(Text::EstimateCeiling) {
+            &[Text::EstimateAbout, Text::EstimateAboutBrief]
+        } else {
+            return;
+        };
+        for hedge in hedges {
+            let hedge = self.before_value(*hedge);
+            let Some(kept) = out.strip_suffix(hedge) else {
+                continue;
+            };
+            // A word of its own, not the end of another.
+            if !kept.ends_with(char::is_alphanumeric) {
+                out.truncate(kept.len());
+                return;
+            }
+        }
+    }
+
+    /// What `text` says before its value: "about " of "about {amount}".
+    fn before_value(&self, text: Text) -> &str {
+        (self.strings.get(text.key().as_ref()))
+            .and_then(|template| template.split('{').next())
+            .unwrap_or_default()
     }
 
     /// A count in a few characters: `950`, `8.7K`, `48K`, `1.8M` in en-US.
@@ -16884,6 +17013,15 @@ impl Catalog {
             return self.format(Text::MoneyUnder, &[("amount", &cent)]);
         }
         self.dollars(amount, 2)
+    }
+
+    /// A budget or a cap inside a sentence: a figure somebody set, so one
+    /// under a cent is told as it is, `$0.004`, and never `under $0.01`.
+    pub fn limit(&self, amount: Money) -> String {
+        if amount < Money::from_cents(1) {
+            return self.price(amount);
+        }
+        self.money(amount)
     }
 
     /// A price, to the millionth when it needs it: `$4.00`, `$0.042`.
@@ -17407,6 +17545,7 @@ pub(crate) mod tests {
             Text::SourceStateNotRead,
             Text::SourceStateMissing,
             Text::SourceStateAwaiting,
+            Text::SourceStateSilent,
             Text::SourceAddCredit,
             Text::SourceOneAtATime,
             Text::SourceDialog,
@@ -18199,6 +18338,7 @@ pub(crate) mod tests {
             Text::HighlightVideoRender,
             Text::HighlightFinding,
             Text::HighlightFindFailed,
+            Text::HighlightLinkUnread,
             Text::HighlightFindKept,
             Text::HighlightFindContinue,
             Text::HighlightNothingFound,
@@ -18228,6 +18368,7 @@ pub(crate) mod tests {
             Text::HighlightFiveEarlier,
             Text::HighlightFiveLater,
             Text::HighlightBySeconds,
+            Text::HighlightBySecondsSilent,
             Text::HighlightWords,
             Text::HighlightStrongest,
             Text::HighlightReason,
@@ -18849,6 +18990,9 @@ pub(crate) mod tests {
             Text::ProjectNarrator,
             Text::ProjectNarratorChannel,
             Text::ProjectNarratorChannelNone,
+            Text::ProjectLooseDefault,
+            Text::ProjectLooseDefaultNone,
+            Text::ProjectLooseDefaultNotes,
             Text::ProjectNarratorHint,
             Text::ProjectFormat,
             Text::ProjectFormatChannel,
@@ -18892,6 +19036,7 @@ pub(crate) mod tests {
             Text::ClipsEconomy,
             Text::AnimateHookClips,
             Text::JobsTitle,
+            Text::JobsClose,
             Text::JobsEmpty,
             Text::JobsEmptyWhy,
             Text::JobsRunning,
@@ -19801,6 +19946,7 @@ pub(crate) mod tests {
             Text::EditorMoreTools,
             Text::EditorTimelineResize,
             Text::EditorFootagePushed,
+            Text::EditorFootagePushedVoice,
             Text::EditorSourceImage,
             Text::EditorSourceClip,
             Text::EditorSourceStill,
@@ -22317,6 +22463,36 @@ pub(crate) mod tests {
             Text::ThreeDStateToSetUp,
             Text::ThreeDOpenSettings,
             Text::ThreeDMakeModel,
+            Text::ThreeDMakeWritten,
+            Text::ThreeDWriteLaterDrawing,
+            Text::ThreeDWrittenHint,
+            Text::ThreeDWrittenSubjectHint,
+            Text::ThreeDWriteLaterHint,
+            Text::ThreeDAside,
+            Text::ThreeDReviewAsideHint,
+            Text::ThreeDStepWrite,
+            Text::ThreeDStepCheck,
+            Text::ThreeDStoppedBlender,
+            Text::ThreeDLeftNothing,
+            Text::ThreeDAttemptNoScript,
+            Text::ThreeDScriptText,
+            Text::ThreeDScriptTextHint,
+            Text::ThreeDWriteAll,
+            Text::ThreeDWritingRuns,
+            Text::ThreeDWritingStopped,
+            Text::ThreeDFramesHint,
+            Text::ThreeDFromOutside,
+            Text::ThreeDGoBack,
+            Text::ThreeDGoBackHint,
+            Text::ThreeDWordsWrittenHint,
+            Text::ThreeDAsideReview,
+            Text::ThreeDAsideStopped,
+            Text::ThreeDAsideAttempt,
+            Text::ThreeDFindingOneColour,
+            Text::ThreeDFindingStill,
+            Text::ThreeDFindingHeavy,
+            Text::ThreeDFindingSlow,
+            Text::ThreeDSubjectAside,
             Text::ThreeDMakeMap,
             Text::ThreeDMake,
             Text::ThreeDMadeBy,
@@ -22722,6 +22898,7 @@ pub(crate) mod tests {
         texts.push(Text::RenderFigureCaptions);
         texts.push(Text::RenderCaptionsOn);
         texts.push(Text::RenderCaptionsOff);
+        texts.push(Text::RenderCaptionsNone);
         texts.push(Text::RenderMeasuring);
         texts.push(Text::RenderLufs);
         texts.push(Text::RenderSilent);
@@ -23159,6 +23336,7 @@ pub(crate) mod tests {
         texts.push(Text::MetricsInstagramLine);
         texts.push(Text::MetricsTikTokLine);
         texts.push(Text::MetricsInsightsEmpty);
+        texts.push(Text::MetricsInsightsNone);
         texts.push(Text::MetricsInsightsPending);
         texts.push(Text::PerformanceOwnerNotConnected);
         texts.push(Text::PerformanceOwnerReconnect);
@@ -23244,6 +23422,7 @@ pub(crate) mod tests {
         texts.push(Text::UploadFailureUploadLimit);
         texts.push(Text::UploadFailureReconnect);
         texts.push(Text::UploadFailureRejected);
+        texts.push(Text::UploadFailureRefused);
         texts.push(Text::UploadFailureProcessing);
         texts.push(Text::UploadFailureRemoved);
         texts.push(Text::UploadFailureAccountChanged);
@@ -24833,6 +25012,7 @@ pub(crate) mod tests {
                 "scenes.composed.problem.too_long",
                 "scenes.composed.problem.items",
                 "scenes.three_d.made_by",
+                "scenes.three_d.finding.heavy",
                 "scenes.three_d.map.height_said",
                 "scenes.three_d.map.height_times",
                 "scenes.three_d.model.triangles",
@@ -25168,6 +25348,10 @@ pub(crate) mod tests {
         assert_eq!(en.money(Money::from_micros(5_000)), "$0.01");
         assert_eq!(en.money(Money::from_micros(4_999)), "under $0.01");
         assert_eq!(pt.money(Money::from_micros(1)), "menos de US$\u{a0}0,01");
+        // A budget somebody set is a figure, however small.
+        assert_eq!(en.limit(Money::from_micros(2_000)), "$0.002");
+        assert_eq!(en.limit(Money::from_micros(7_000)), "$0.007");
+        assert_eq!(en.limit(Money::from_cents(250)), "$2.50");
     }
 
     /// Issue #782: a field speaks the interface's language, and what it
@@ -25767,6 +25951,51 @@ pub(crate) mod tests {
     ];
 
     #[test]
+    fn an_amount_that_says_under_takes_no_other_hedge() {
+        let small = Money::from_micros(1_333);
+        for (language, under, most, whole) in [
+            (UiLanguage::EnUs, "under $0.01", "up to $1.40", "Estimate"),
+            (
+                UiLanguage::PtBr,
+                "menos de US$\u{a0}0,01",
+                "até US$\u{a0}1,40",
+                "Estimativa",
+            ),
+        ] {
+            let catalog = Catalog::load(language);
+            let money = catalog.money(small);
+            for (text, name) in [
+                (Text::EstimateAbout, "amount"),
+                (Text::EstimateAboutBrief, "amount"),
+                (Text::EstimateMost, "most"),
+                (Text::EstimateCeiling, "most"),
+            ] {
+                assert_eq!(catalog.format(text, &[(name, &money)]), under);
+            }
+            // Nor does "up to" take an "about".
+            let up_to = catalog.format(
+                Text::EstimateMost,
+                &[("most", &catalog.money(Money::from_cents(140)))],
+            );
+            assert_eq!(up_to, most);
+            assert_eq!(
+                catalog.format(Text::EstimateAbout, &[("amount", &up_to)]),
+                most
+            );
+            // Inside a sentence, and only where the words are of an amount.
+            let rest = catalog.format(Text::CapReachedRest, &[("rest", &money)]);
+            assert!(rest.ends_with(&format!(" {under}.")), "{rest}");
+            let about = catalog.get(Text::EstimateAbout).replace("{amount}", "");
+            assert!(!rest.contains(about.trim_end()), "{rest}");
+            let named = catalog.format(Text::EstimateAbout, &[("amount", whole)]);
+            assert_eq!(named, format!("{about}{whole}"));
+            let name = format!("{money} club");
+            let named = catalog.format(Text::EstimateAbout, &[("amount", &name)]);
+            assert_eq!(named, format!("{about}{name}"));
+        }
+    }
+
+    #[test]
     fn a_text_names_claude_only_where_claude_is_what_it_is_about() {
         let mut wrong = Vec::new();
         for language in UiLanguage::ALL {
@@ -25841,6 +26070,30 @@ pub(crate) mod tests {
         let research = pt.get(Text::SheetResearchHint);
         assert!(research.starts_with("A OpenAI lê"), "{research}");
         assert!(research.contains("O que ela encontra"), "{research}");
+    }
+
+    /// The user may untick the disclosure: what says why Bardo ticks it
+    /// stays on screen, and is not to say that it is made (issue #1069).
+    #[test]
+    fn what_explains_the_disclosure_does_not_say_it_is_made() {
+        use bardo_domain::SyntheticReason;
+        for (language, made) in [
+            (UiLanguage::EnUs, ["disclosed", "starts on", "On because"]),
+            (UiLanguage::PtBr, ["declarado", "vem marcado", "Marcado"]),
+        ] {
+            let texts = Catalog::load(language);
+            for text in [
+                Text::AttentionSynthetic,
+                Text::UploadSyntheticOn,
+                Text::SyntheticReasonsTitle,
+                Text::SyntheticReasonName(SyntheticReason::ChangedVoice),
+                Text::SyntheticReasonName(SyntheticReason::NarratedPart),
+                Text::SyntheticReasonName(SyntheticReason::Dub),
+            ] {
+                let said = texts.get(text);
+                assert!(!made.iter().any(|made| said.contains(made)), "{said}");
+            }
+        }
     }
 
     /// A name that fills a text takes the article it asks for too.

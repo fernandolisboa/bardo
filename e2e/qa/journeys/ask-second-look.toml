@@ -1,0 +1,190 @@
+about = "What a question costs: with the main model, with a second look, and asked again"
+seed = "showcase"
+prepare = [["save-keys"], ["set", "UPDATE channel SET default_persona_id = (SELECT id FROM persona WHERE name = 'Archivist') WHERE name = 'Vozes do Mar'"]]
+window = { width = 1260, height = 780 }
+every_look = false
+cassettes = [
+    "claude-help-look:1",
+    "claude-help-looked:1",
+    "claude-help-main",
+    "claude-help-failed",
+    "elevenlabs-speech-wrong-key",
+]
+
+[[journey]]
+id = "ask-second-look"
+about = "Asks what takes two calls, then the same again for nothing"
+
+[[journey.step]]
+do = "Open the Ask panel"
+press = "ctrl+f1"
+until = [{ shows = { name = "Search or ask", role = "edit" } }]
+
+[[journey.step]]
+do = "Ask “Can I use a voice recording I already have?”"
+fill = { field = { name = "Search or ask", role = "edit" }, text = "Can I use a voice recording I already have?" }
+until = [{ field = { name = "Search or ask", role = "edit" }, is = "Can I use a voice recording I already have?" }]
+evidence = [{ check = "S7.468" }, { check = "S7.450" }]
+
+[[journey.step]]
+do = "Ask"
+press = "ctrl+enter"
+until = [{ shows = { name = "Copy", role = "button", nth = 1 } }]
+within = 40
+evidence = [{ check = "S7.468" }, { check = "S7.450", expect = [{ query = "SELECT count(*) FROM cost_record WHERE purpose = 'help' AND model LIKE 'claude-%-5-%'", is = "2" }] }]
+
+[[journey.step]]
+do = "Empty the field"
+press = "escape"
+only_the_picture = "the question goes"
+
+[[journey.step]]
+do = "Close the panel"
+press = "escape"
+until = [{ hides = { name = "Search or ask", role = "edit" } }]
+
+[[journey.step]]
+do = "Open Costs before asking again"
+click = { name = "Costs", nth = 1, role = "tabitem" }
+until = [{ chosen = { name = "Costs", nth = 1, role = "tabitem" } }]
+evidence = [{ check = "S7.469" }, { check = "S7.450" }]
+
+[[journey.step]]
+do = "Open the Ask panel again"
+press = "ctrl+f1"
+until = [{ shows = { name = "Search or ask", role = "edit" } }]
+
+[[journey.step]]
+do = "Ask for the same again"
+fill = { field = { name = "Search or ask", role = "edit" }, text = "Can I use a voice recording I already have?" }
+until = [{ shows = { starts = "Your earlier answer", pt = "Sua", role = "listitem" } }]
+within = 30
+evidence = [{ check = "S7.469" }]
+
+[[journey.step]]
+do = "Open the earlier answer"
+click = { starts = "Your earlier answer", pt = "Sua", role = "listitem" }
+until = [{ shows = { name = "Copy", role = "button", nth = 1 } }]
+evidence = [{ check = "S7.469", expect = [{ query = "SELECT count(*) FROM cost_record WHERE purpose = 'help' AND model LIKE 'claude-%-5-%'", is = "2" }] }]
+
+[[journey.step]]
+do = "Close the panel"
+press = "escape"
+until = [{ hides = { name = "Search or ask", role = "edit" } }]
+
+[[journey.step]]
+do = "Leave Costs"
+click = { name = "Videos", nth = 1, role = "tabitem" }
+until = [{ chosen = { name = "Videos", nth = 1, role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open Costs"
+click = { name = "Costs", role = "tabitem", nth = 1 }
+until = [{ chosen = { name = "Costs", role = "tabitem", nth = 1 } }]
+evidence = [{ check = "S7.468" }, 
+    { check = "S7.450" },
+    { check = "S7.469" },
+]
+
+[[journey.step]]
+do = "List what was asked"
+harness = ["machine", "sent", "{exports}/asked.txt", "{cassettes}"]
+until = [{ file = "{exports}/asked.txt" }]
+evidence = [{ check = "S7.469", files = ["{exports}/asked.txt"] }, { check = "S7.450", files = ["{exports}/asked.txt"] }]
+
+[[journey]]
+id = "ask-failed-job"
+about = "Asks why a narration failed"
+
+[[journey.step]]
+do = "Open Videos"
+click = { name = "Videos", nth = 1, role = "tabitem" }
+until = [{ chosen = { name = "Videos", nth = 1, role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open the video"
+click = { name = "O navio que sumiu duas vezes", role = "button" }
+until = [{ shows = { starts = "Narration", pt = "Narra", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open its narration"
+click = { starts = "Narration", pt = "Narra", role = "tabitem" }
+only_the_picture = "the stage opens"
+
+[[journey.step]]
+do = "Ask for the narration"
+click = { starts = "Generate", pt = "Gerar", role = "button" }
+until = [{ shows = { name = "Continue anyway", role = "button" } }]
+
+[[journey.step]]
+do = "Go over the cap"
+click = { name = "Continue anyway", role = "button" }
+until = [{ query = "SELECT state FROM job WHERE kind = 'narration' ORDER BY rowid DESC LIMIT 1", is = "failed" }]
+within = 40
+
+[[journey.step]]
+do = "Open Jobs"
+click = { name = "Jobs", role = "tabitem", nth = 1 }
+only_the_picture = "the panel opens"
+evidence = [{ check = "S7.463" }]
+
+[[journey.step]]
+do = "Open the Ask panel"
+press = "ctrl+f1"
+until = [{ shows = { name = "Search or ask", role = "edit" } }]
+
+[[journey.step]]
+do = "Ask “Why did my narration job fail?”"
+fill = { field = { name = "Search or ask", role = "edit" }, text = "Why did my narration job fail?" }
+until = [{ field = { name = "Search or ask", role = "edit" }, is = "Why did my narration job fail?" }]
+
+[[journey.step]]
+do = "Ask"
+press = "ctrl+enter"
+until = [{ shows = { name = "Show me", role = "button", nth = 2 } }]
+within = 40
+evidence = [{ check = "S7.463" }]
+
+[[journey.step]]
+do = "Follow the first step"
+click = { name = "Show me", role = "button", nth = 1 }
+until = [{ shows = { name = "Show the answer", role = "button" } }]
+evidence = [{ check = "S7.463" }]
+
+[[journey]]
+id = "ask-main-model"
+about = "Asks the same with the main model, chosen in Settings"
+
+[[journey.step]]
+do = "Open Settings"
+click = { name = "Settings", nth = 1, role = "tabitem" }
+until = [{ chosen = { name = "Settings", nth = 1, role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open Language and help"
+click = { name = "Language and help", role = "listitem" }
+until = [{ chosen = { name = "Language and help", role = "listitem" } }]
+
+[[journey.step]]
+do = "Pick the main model"
+click = { name = "Main model", role = "button", within = { name = "Ask Bardo", role = "group" } }
+until = [{ chosen = { name = "Main model", role = "button", within = { name = "Ask Bardo", role = "group" } } }]
+evidence = [{ check = "S7.449" }]
+
+[[journey.step]]
+do = "Open the Ask panel"
+press = "ctrl+f1"
+until = [{ shows = { name = "Search or ask", role = "edit" } }]
+
+[[journey.step]]
+do = "Ask “How do I connect my YouTube channel?”"
+fill = { field = { name = "Search or ask", role = "edit" }, text = "How do I connect my YouTube channel?" }
+until = [{ field = { name = "Search or ask", role = "edit" }, is = "How do I connect my YouTube channel?" }]
+evidence = [{ check = "S7.468" }, { check = "S7.449" }]
+
+[[journey.step]]
+do = "Ask"
+press = "ctrl+enter"
+until = [{ shows = { name = "Show me", role = "button", nth = 1 } }]
+within = 40
+evidence = [{ check = "S7.468" }, { check = "S7.449", expect = [{ query = "SELECT model FROM cost_record WHERE purpose = 'help' ORDER BY rowid DESC LIMIT 1", holds = "opus" }] }]

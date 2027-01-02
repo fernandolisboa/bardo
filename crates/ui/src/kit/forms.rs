@@ -457,7 +457,7 @@ pub fn form_field(
 }
 
 /// The name and the box of a field, over what is wrong with it.
-const FIELD_OVER_ERROR: f32 = 64.;
+pub(super) const FIELD_OVER_ERROR: f32 = 64.;
 
 /// What is wrong with a field, under it: the caption's role in the
 /// danger ink.
@@ -522,9 +522,19 @@ fn field_hint(hint: FieldHint, id: (usize, usize), cx: &App) -> Div {
 /// keyboard's focus: while it does, the field shows its hint. It still does
 /// while a link reached from it has the focus: the hint's own would go
 /// away under it, and the focus with it (#931).
+///
+/// From a press of the pointer to its release it answers as before the
+/// press: a hint that went with the focus would move what is under it from
+/// below the pointer, and the click would be lost (#1085). What is not drawn
+/// by it asks [`has_keyboard`].
 pub fn holds_focus(field: &impl Focusable, window: &Window, cx: &App) -> bool {
-    let field = field.focus_handle(cx);
-    field.contains_focused(window, cx) || super::stops::reached_from(&field, window)
+    super::stops::had_keyboard(&field.focus_handle(cx), window, cx)
+}
+
+/// [`holds_focus`] at this moment, a press or not: for what must not change
+/// while the user types in it.
+pub fn has_keyboard(field: &impl Focusable, window: &Window, cx: &App) -> bool {
+    super::stops::has_keyboard(&field.focus_handle(cx), window, cx)
 }
 
 /// The least width a line beside *Save* is read at; with less it goes under
@@ -567,6 +577,9 @@ pub struct Save {
     pub bar: SaveBar,
     /// What [`SaveBar::note`] says, in the interface's language.
     pub note: SharedString,
+    /// The button stands in the page and not in the bar that keeps its
+    /// height: a note too long to go beside it goes under it (#1078).
+    pub in_page: bool,
 }
 
 /// [`save_bar`] for a form that edits a record (#871): *Save* leads while
@@ -584,6 +597,7 @@ pub fn record_bar(
         label,
         bar,
         note,
+        in_page,
     } = save;
     let (how, said) = said.map_or((BarSaid::Nothing, None), |(how, said)| (how, Some(said)));
     let why = note.clone();
@@ -613,7 +627,18 @@ pub fn record_bar(
             .min_w_0()
             .gap_2()
             .children(asks)
-            .child(h_flex().w_full().child(beside_if_whole(button, note)));
+            .child(if in_page {
+                h_flex()
+                    .w_full()
+                    .flex_wrap()
+                    .gap_x_3()
+                    .gap_y_1()
+                    .items_center()
+                    .child(button)
+                    .children(note.map(|note| note.min_w_0()))
+            } else {
+                h_flex().w_full().child(beside_if_whole(button, note))
+            });
     }
     save_bar(
         asks,

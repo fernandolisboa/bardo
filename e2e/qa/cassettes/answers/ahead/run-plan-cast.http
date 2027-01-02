@@ -1,0 +1,135 @@
+HTTP/2 200
+content-type: text/event-stream; charset=utf-8
+
+event: message_start
+data: {"type":"message_start","message":{"id":"msg_01RunPlanCast","type":"message","role":"assistant","model":"claude-opus-5-6","content":[],"stop_reason":null,"stop_sequence":null,"usage":{"input_tokens":1460,"cache_creation_input_tokens":0,"cache_read_input_tokens":0,"output_tokens":1}}}
+
+event: content_block_start
+data: {"type":"content_block_start","index":0,"content_block":{"type":"text","text":""}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"{\"story\": \"A group portrait loses a man, his story is told, "}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"and the first print gives him back.\", \"cast\": [{\"name\": \"The"}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":" cosmonaut\", \"description\": \"A man of 27 with short dark hai"}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"r, a straight brow and a white short-sleeved shirt\", \"item_e"}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"nd\": true}, {\"name\": \"The patrolman\", \"description\": \"A man "}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"of about 50 in a long grey coat and a peaked cap, with a gre"}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"y moustache\", \"item_end\": true}], \"places\": [], \"props\": [],"}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":" \"scenes\": [{\"first_sentence\": 0, \"place\": -1, \"prompt\": \"A "}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"group of men in light summer clothes on the steps of a seasi"}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"de villa, seen from behind the photographer, 1961\", \"cast\": "}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"[0], \"motion\": \"Slow push in\", \"objects\": [], \"props\": [], \""}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"continues\": false, \"camera\": {\"position\": \"\", \"lens\": \"\", \"m"}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"ove\": \"\", \"learns\": \"\"}}, {\"first_sentence\": 1, \"place\": -1,"}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":" \"prompt\": \"An open book on a table, a group photograph with"}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":" an empty place between two men\", \"cast\": [], \"motion\": \"Slo"}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"w push in\", \"objects\": [], \"props\": [], \"continues\": false, "}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"\"camera\": {\"position\": \"\", \"lens\": \"\", \"move\": \"\", \"learns\":"}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":" \"\"}}, {\"first_sentence\": 3, \"place\": -1, \"prompt\": \"A fligh"}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"t helmet on a bench under a single lamp\", \"cast\": [0], \"moti"}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"on\": \"Slow push in\", \"objects\": [], \"props\": [], \"continues\""}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":": false, \"camera\": {\"position\": \"\", \"lens\": \"\", \"move\": \"\", "}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"\"learns\": \"\"}}, {\"first_sentence\": 4, \"place\": -1, \"prompt\":"}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":" \"A railway station at night, two lamps in the fog, an empty"}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":" platform\", \"cast\": [0, 1], \"motion\": \"Slow push in\", \"objec"}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"ts\": [], \"props\": [], \"continues\": false, \"camera\": {\"positi"}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"on\": \"\", \"lens\": \"\", \"move\": \"\", \"learns\": \"\"}}, {\"first_sen"}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"tence\": 7, \"place\": -1, \"prompt\": \"A lone hut at the edge of"}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":" a snowy airfield in the far east\", \"cast\": [0], \"motion\": \""}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"Slow push in\", \"objects\": [], \"props\": [], \"continues\": fals"}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"e, \"camera\": {\"position\": \"\", \"lens\": \"\", \"move\": \"\", \"learn"}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"s\": \"\"}}, {\"first_sentence\": 9, \"place\": -1, \"prompt\": \"The "}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"tip of a fine brush over a photograph, close\", \"cast\": [], \""}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"motion\": \"Slow push in\", \"objects\": [], \"props\": [], \"contin"}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"ues\": false, \"camera\": {\"position\": \"\", \"lens\": \"\", \"move\": "}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"\"\", \"learns\": \"\"}}, {\"first_sentence\": 10, \"place\": -1, \"pro"}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"mpt\": \"An old photographic print held up to a window, the li"}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"ght coming through it\", \"cast\": [], \"motion\": \"Slow push in\""}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":", \"objects\": [], \"props\": [], \"continues\": false, \"camera\": "}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"{\"position\": \"\", \"lens\": \"\", \"move\": \"\", \"learns\": \"\"}}]}"}}
+
+event: content_block_stop
+data: {"type":"content_block_stop","index":0}
+
+event: message_delta
+data: {"type":"message_delta","delta":{"stop_reason":"end_turn","stop_sequence":null},"usage":{"output_tokens":904}}
+
+event: message_stop
+data: {"type":"message_stop"}
+

@@ -1,0 +1,66 @@
+about = "The wheel, Tab and the bottom edge of Publish"
+seed = "showcase"
+window = { width = 1260, height = 1000 }
+every_look = false
+prepare = [["save-keys"], ["save-app-credentials"], ["connect", "all"], ["render", "all"], ["write", "DELETE FROM project_key"]]
+cassettes = []
+upkeep = ["find-preview-nasa", "find-preview-commons", "find-preview-commons-clip", "find-preview-pexels", "find-preview-pixabay", "youtube-account-read", "youtube-numbers", "instagram-numbers", "tiktok-numbers", "youtube-video-numbers"]
+
+[[journey]]
+id = "wheel-and-tab"
+about = "Rolls the page after Tab, then goes on by Tab"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for The probe that never came back"
+type = "the probe that"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "the probe that" },
+    { shows = { name = "The probe that never came back", role = "text" } },
+    { hides = { name = "World", role = "text" } },
+]
+
+[[journey.step]]
+do = "Open The probe that never came back"
+click = { name = "The probe that never came back", role = "text" }
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Open Publish"
+click = { starts = "Publish", pt = "Publicação", role = "tabitem" }
+until = [
+    { shows = { starts = "Write all again · about ", pt = "Escrever todos de novo · cerca de ", role = "button" } },
+]
+
+[[journey.step]]
+do = "Put the keyboard in the title"
+only_the_picture = "the caret is there"
+click = { name = "Title", role = "edit" }
+
+[[journey.step]]
+do = "Press Tab"
+only_the_picture = "the ring moves on"
+press = "tab"
+evidence = [{ check = "Q886.02" }]
+
+[[journey.step]]
+do = "Roll the page down"
+only_the_picture = "the page moves"
+wheel = { over = { role = "window", at = [0.7, 0.6] }, notches = -8 }
+evidence = [{ check = "Q886.02" }]
+
+[[journey.step]]
+do = "Wait, with the pointer elsewhere"
+only_the_picture = "hovering changes nothing but the view"
+hover = { name = "Search or go to…", role = "button" }
+evidence = [{ check = "Q886.02" }]
+
+[[journey.step]]
+do = "Press Tab again"
+only_the_picture = "the page goes to what it reaches"
+press = "tab"
+evidence = [{ check = "Q886.02" }]

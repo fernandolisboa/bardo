@@ -22,6 +22,7 @@ use rusqlite::Connection;
 use rusqlite::backup::{Backup, StepResult};
 use serde::{Deserialize, Serialize};
 
+use crate::steady::{self, SteadyFile};
 use crate::{
     BUSY_TIMEOUT, Database, SCHEMA_VERSION, StorageError, from_unix_millis, to_unix_millis,
 };
@@ -480,7 +481,7 @@ impl LocalBackups {
         progress: &mut ProgressReport<'_>,
     ) -> Result<BackupInfo, BackupError> {
         // Whole milliseconds, as the manifest keeps it.
-        let created_at = from_unix_millis(to_unix_millis(SystemTime::now()));
+        let created_at = from_unix_millis(to_unix_millis(bardo_domain::now()));
         let folders = if options.media {
             self.folders()?
         } else {
@@ -607,13 +608,13 @@ impl LocalBackups {
                 fs::create_dir_all(parent)?;
             }
             let mut entry = archive.by_index(index).map_err(zip_error)?;
-            let mut out = BufWriter::new(File::create(&target)?);
+            let mut out = BufWriter::new(SteadyFile::create(&target)?);
             copier.copy(&mut entry, &mut out)?;
             out.into_inner()
                 .map_err(|error| error.into_error())?
                 .sync_all()?;
         }
-        prepare_restored(&incoming.join(DATABASE_ENTRY), SystemTime::now())?;
+        prepare_restored(&incoming.join(DATABASE_ENTRY), bardo_domain::now())?;
         // A folder backed up by another copy of Bardo (a source build, the
         // installed one) is this copy's once restored here.
         if let Some(places) = &self.places {
@@ -807,7 +808,7 @@ fn write_archive(
     copier: &mut Copier<'_, '_>,
 ) -> Result<(), BackupError> {
     use zip::write::SimpleFileOptions;
-    let mut zip = zip::ZipWriter::new(BufWriter::new(File::create(part)?));
+    let mut zip = zip::ZipWriter::new(BufWriter::new(SteadyFile::create(part)?));
     let deflated = SimpleFileOptions::default()
         .compression_method(zip::CompressionMethod::Deflated)
         .last_modified_time(zip_time(info.created_at));
@@ -960,22 +961,24 @@ pub(crate) fn clean(conn: &Connection, restored_at: Option<SystemTime>) -> Resul
             ],
         )
         .map_err(database_error)?;
-        // So may the calls a writing of custom scenes had still to make
-        // (#741): the user goes on with it. And drawing 3D scenes takes
+        // So may the calls a writing of custom or 3D scenes had still to make
+        // (#741, #736): the user goes on with it. And drawing 3D scenes takes
         // minutes of a card, and getting one ready may ask the network, on a
         // computer where nobody asked for either (#735).
         conn.execute(
             "UPDATE job SET state = 'failed', failure_kind = ?1,
                             failure_detail = 'under way in a restored backup', retry_at = NULL
-             WHERE kind IN (?2, ?3, ?4) AND state IN ('queued', 'running')",
+             WHERE kind IN (?2, ?3, ?4, ?5) AND state IN ('queued', 'running')",
             [
                 JobFailureKind::CutShort.code(),
                 JobKind::SceneWriting.code(),
                 JobKind::ThreeDDrawing.code(),
                 JobKind::ThreeDSetup.code(),
+                JobKind::ThreeDWriting.code(),
             ],
         )
         .map_err(database_error)?;
+        crate::scene::scripts_from_outside(conn).map_err(database_error)?;
         // An upload Bardo does not schedule itself, waiting or sending in the
         // backup, may have gone after it was made: resumed, it would post
         // the video again. It fails instead, and the user checks the network
@@ -1269,7 +1272,7 @@ pub(crate) fn apply_pending_restore_with(
         _ => None,
     };
     let _ = fs::remove_file(paths.ready_marker());
-    let now = from_unix_millis(to_unix_millis(SystemTime::now()));
+    let now = from_unix_millis(to_unix_millis(bardo_domain::now()));
     let outcome = RestoreOutcome {
         backup_created_at: manifest
             .as_ref()
@@ -1507,7 +1510,7 @@ fn copy_all(from: &Path, to: &Path) -> io::Result<()> {
         }
         Ok(())
     } else {
-        fs::copy(from, to).map(|_| ())
+        steady::copy(from, to)
     }
 }
 
@@ -1569,7 +1572,7 @@ impl BackupStore for MemoryBackups {
             MediaSize::default()
         };
         let info = BackupInfo {
-            created_at: from_unix_millis(to_unix_millis(SystemTime::now())),
+            created_at: from_unix_millis(to_unix_millis(bardo_domain::now())),
             bardo_version: env!("CARGO_PKG_VERSION").to_owned(),
             schema_version: SCHEMA_VERSION as u32,
             media: options.media,

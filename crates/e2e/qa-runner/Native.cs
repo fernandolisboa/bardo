@@ -250,19 +250,22 @@ static class Hand
     }
 
     /// Held from one point to the other, in steps a hand would make.
-    public static void Drag(Point from, Point to)
+    public static void Drag(Point from, Point to, string? holding = null, double rest = 0)
     {
         const int steps = 12;
         Move(from);
         Thread.Sleep(50);
+        ushort? held = holding switch { "alt" => 0x12, "ctrl" => 0x11, "shift" => 0x10, null => null, _ => throw new Stop($"no key {holding} to hold") };
+        if (held is { } down) Send(Stroke(down, (ushort)MapVirtualKeyW(down, 0), 0));
         Send(Pointer(0x0002));
         for (var n = 1; n <= steps; n++)
         {
             Thread.Sleep(25);
             Move(new(from.X + (to.X - from.X) * n / steps, from.Y + (to.Y - from.Y) * n / steps));
         }
-        Thread.Sleep(80);
+        Thread.Sleep(80 + (int)(rest * 1000));
         Send(Pointer(0x0004));
+        if (held is { } up) Send(Stroke(up, (ushort)MapVirtualKeyW(up, 0), KeyUp));
     }
 
     public static void Wheel(Point at, int notches)

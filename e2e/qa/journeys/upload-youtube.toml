@@ -1,0 +1,231 @@
+about = "Uploads to YouTube as private, unlisted and public, and what a sync reads of them"
+seed = "showcase"
+window = { width = 1260, height = 1000 }
+every_look = false
+prepare = [["save-keys"], ["save-app-credentials"], ["connect", "youtube"], ["render", "youtube"]]
+cassettes = ["youtube-upload:1", "youtube-upload-unlisted:1", "youtube-upload-public:1"]
+upkeep = ["youtube-video-retention", "youtube-video-money", "find-preview-nasa", "find-preview-commons", "find-preview-commons-clip", "find-preview-pexels", "find-preview-pixabay", "youtube-account-read", "youtube-numbers-with-upload", "instagram-numbers", "tiktok-numbers", "youtube-video-numbers"]
+
+[[journey]]
+id = "youtube-private"
+about = "Uploads a Short as private, and a sync leaves it out"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for The probe that never came back"
+type = "the probe that"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "the probe that" },
+    { shows = { name = "The probe that never came back", role = "text" } },
+    { hides = { name = "World", role = "text" } },
+]
+
+[[journey.step]]
+do = "Open The probe that never came back"
+click = { name = "The probe that never came back", role = "text" }
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Open Publish"
+click = { starts = "Publish · ", pt = "Publicar · ", role = "tabitem" }
+until = [{ shows = { starts = "Export (", pt = "Exportar (", role = "button" } }]
+
+[[journey.step]]
+do = "Review the upload to YouTube"
+click = { name = "Review upload", role = "button" }
+until = [{ shows = { name = "Upload", role = "button" } }]
+evidence = [{ check = "S10.03" }, { check = "S10.79" }]
+
+[[journey.step]]
+do = "Make it private"
+click = { name = "Private", role = "button" }
+until = [{ chosen = { name = "Private", role = "button" } }]
+evidence = [{ check = "S10.03" }, { check = "S10.79" }]
+
+[[journey.step]]
+do = "Send it to YouTube"
+click = { name = "Upload", role = "button" }
+until = [
+    { hides = { name = "Upload", role = "button" } }, { asked = "youtube-upload" },
+    { query = "SELECT upload_status FROM publication WHERE network = 'youtube' AND upload_status IS NOT NULL ORDER BY rowid DESC LIMIT 1", is = "processing" },
+]
+
+[[journey.step]]
+do = "YouTube gets ready with it"
+beside = ["clock", "+6m"]
+within = 20
+until = [
+    { query = "SELECT upload_status FROM publication WHERE network = 'youtube' AND upload_status IS NOT NULL ORDER BY rowid DESC LIMIT 1", is = "published" },
+]
+
+[[journey.step]]
+do = "See it uploaded"
+only_the_picture = "the picture tells"
+hover = { name = "About: The upload review", pt = "Sobre: A revisão do envio", role = "button" }
+evidence = [
+    { check = "S10.03", expect = [{ query = "SELECT upload_visibility FROM publication WHERE kind = 'uploaded'", is = "private" }] },
+    { check = "S10.79", expect = [{ query = "SELECT upload_visibility FROM publication WHERE kind = 'uploaded'", is = "private" }] },
+]
+
+[[journey.step]]
+do = "Open Performance"
+click = { name = "Performance", role = "tabitem" }
+until = [{ hides = { name = "About: The upload review", pt = "Sobre: A revisão do envio", role = "button" } }]
+
+[[journey.step]]
+do = "Sync"
+click = { name = "Sync now", role = "button" }
+until = [{ query = "SELECT count(*) FROM metrics_snapshot WHERE views = 13420", is = "1" }]
+
+[[journey.step]]
+do = "Look over the numbers"
+only_the_picture = "the picture tells"
+hover = { name = "Sync now", role = "button" }
+evidence = [
+    { check = "S10.10", expect = [{ query = "SELECT count(*) FROM metrics_snapshot WHERE publication_id IN (SELECT id FROM publication WHERE kind = 'uploaded')", is = "0" }] },
+]
+
+[[journey]]
+id = "youtube-unlisted"
+about = "Uploads it again as unlisted"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for The probe that never came back"
+type = "the probe that"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "the probe that" },
+    { shows = { name = "The probe that never came back", role = "text" } },
+    { hides = { name = "World", role = "text" } },
+]
+
+[[journey.step]]
+do = "Open The probe that never came back"
+click = { name = "The probe that never came back", role = "text" }
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Open Publish"
+click = { starts = "Publish · ", pt = "Publicar · ", role = "tabitem" }
+until = [{ shows = { starts = "Export (", pt = "Exportar (", role = "button" } }]
+
+[[journey.step]]
+do = "Review the upload to YouTube"
+click = { name = "Upload again", role = "button" }
+until = [{ shows = { name = "Upload", role = "button" } }]
+
+[[journey.step]]
+do = "Make it unlisted"
+click = { name = "Unlisted", role = "button" }
+until = [{ chosen = { name = "Unlisted", role = "button" } }]
+evidence = [{ check = "S10.03" }]
+
+[[journey.step]]
+do = "Agree to replace the earlier one"
+click = { starts = "Replace the earlier upload", pt = "Substituir o envio", role = "checkbox" }
+until = [
+    { chosen = { starts = "Replace the earlier upload", pt = "Substituir o envio", role = "checkbox" } },
+]
+
+[[journey.step]]
+do = "Send it to YouTube"
+click = { name = "Upload", role = "button" }
+until = [{ hides = { name = "Upload", role = "button" } }, { asked = "youtube-upload-unlisted" }]
+
+[[journey.step]]
+do = "YouTube gets ready with it"
+beside = ["clock", "+6m"]
+within = 20
+until = [
+    { query = "SELECT upload_status FROM publication WHERE network = 'youtube' AND upload_status IS NOT NULL ORDER BY rowid DESC LIMIT 1", is = "published" },
+]
+
+[[journey.step]]
+do = "See it uploaded"
+only_the_picture = "the picture tells"
+hover = { name = "About: The upload review", pt = "Sobre: A revisão do envio", role = "button" }
+evidence = [
+    { check = "S10.03", expect = [{ query = "SELECT upload_visibility FROM publication WHERE kind = 'uploaded' AND upload_status IS NOT NULL", is = "unlisted" }] },
+]
+
+[[journey]]
+id = "youtube-public"
+about = "Uploads it again as public, and a sync reads its views"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for The probe that never came back"
+type = "the probe that"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "the probe that" },
+    { shows = { name = "The probe that never came back", role = "text" } },
+    { hides = { name = "World", role = "text" } },
+]
+
+[[journey.step]]
+do = "Open The probe that never came back"
+click = { name = "The probe that never came back", role = "text" }
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Open Publish"
+click = { starts = "Publish · ", pt = "Publicar · ", role = "tabitem" }
+until = [{ shows = { starts = "Export (", pt = "Exportar (", role = "button" } }]
+
+[[journey.step]]
+do = "Review the upload to YouTube"
+click = { name = "Upload again", role = "button" }
+until = [{ shows = { name = "Upload", role = "button" } }]
+
+[[journey.step]]
+do = "Agree to replace the earlier one"
+click = { starts = "Replace the earlier upload", pt = "Substituir o envio", role = "checkbox" }
+until = [
+    { chosen = { starts = "Replace the earlier upload", pt = "Substituir o envio", role = "checkbox" } },
+]
+
+[[journey.step]]
+do = "Send it to YouTube"
+click = { name = "Upload", role = "button" }
+until = [{ hides = { name = "Upload", role = "button" } }, { asked = "youtube-upload-public" }]
+
+[[journey.step]]
+do = "YouTube gets ready with it"
+beside = ["clock", "+6m"]
+within = 20
+until = [
+    { query = "SELECT upload_status FROM publication WHERE network = 'youtube' AND upload_status IS NOT NULL ORDER BY rowid DESC LIMIT 1", is = "published" },
+]
+
+[[journey.step]]
+do = "See it uploaded"
+only_the_picture = "the picture tells"
+hover = { name = "About: The upload review", pt = "Sobre: A revisão do envio", role = "button" }
+evidence = [
+    { check = "S10.03", expect = [{ query = "SELECT upload_visibility FROM publication WHERE kind = 'uploaded' AND upload_status IS NOT NULL", is = "public" }] },
+]
+
+[[journey.step]]
+do = "Open Performance"
+click = { name = "Performance", role = "tabitem" }
+until = [{ hides = { name = "About: The upload review", pt = "Sobre: A revisão do envio", role = "button" } }]
+
+[[journey.step]]
+do = "Sync"
+only_the_picture = "the picture tells"
+click = { name = "Sync now", role = "button" }
+evidence = [
+    { check = "S10.10", expect = [{ query = "SELECT max(views) FROM metrics_snapshot WHERE publication_id IN (SELECT id FROM publication WHERE kind = 'uploaded')", is = "184" }] },
+]

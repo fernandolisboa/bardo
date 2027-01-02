@@ -1,0 +1,44 @@
+# A loose ad from its script to its narration (#416). Written by answers/loose_ad.py.
+
+[[cassette]]
+id = "loose-ad-script"
+call = "Claude script of a loose ad"
+origin = "written"
+capture = false
+why_not_captured = "the words of a journey: the call itself is captured once for each provider"
+
+[[cassette.step]]
+method = "POST"
+host = "api.anthropic.com"
+path = "/v1/messages"
+body = { "/model" = "claude-opus-{version}", "/system" = { contains = "You write the narration of short video ads" } }
+answer = "e2e/qa/cassettes/answers/loose-ad/loose-ad-script.http"
+
+[[cassette]]
+id = "loose-ad-claims"
+call = "Claude claims check of a loose ad's script, every statement backed"
+origin = "written"
+capture = false
+why_not_captured = "the words of a journey: the call itself is captured once for each provider"
+
+[[cassette.step]]
+method = "POST"
+host = "api.anthropic.com"
+path = "/v1/messages"
+body = { "/model" = "claude-opus-{version}", "/system" = { contains = "You check the narration of a video ad" }, "/output_config/format/schema/properties/statements" = { present = true } }
+answer = "e2e/qa/cassettes/answers/loose-ad/loose-ad-claims.http"
+
+[[cassette]]
+id = "loose-ad-voice"
+call = "ElevenLabs narration of a loose ad, with the time of each letter"
+origin = "written"
+capture = false
+why_not_captured = "the words of a journey: the call itself is captured once for each provider"
+
+[[cassette.step]]
+method = "POST"
+host = "api.elevenlabs.io"
+path = "/v1/text-to-speech/{voice}/with-timestamps"
+body = { "/text" = { contains = "feels like an office" } }
+answer = "e2e/qa/cassettes/answers/loose-ad/loose-ad-voice.http"
+media = { file = "e2e/qa/cassettes/media/voice-loose-ad.mp3", at = "/audio_base64" }

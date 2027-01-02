@@ -1,0 +1,843 @@
+about = "Words typed in two places, and every way of changing the project"
+seed = "showcase"
+window = { width = 1260, height = 780 }
+prepare = [["put", "lamp-loose"]]
+
+[[journey]]
+id = "project-ways"
+about = "Is asked about them by each way"
+
+[[journey.step]]
+do = "Open the project switcher"
+click = { name = "Switch project", role = "button" }
+until = [{ shows = { name = "New project…", role = "button" } }]
+
+[[journey.step]]
+do = "Open another project with nothing typed"
+click = { name = "Kitchen Lab", role = "radiobutton" }
+until = [{ hides = { name = "New project…", role = "button" } }, { hides = { name = "Captain Vega", role = "listitem" } }]
+evidence = [{ check = "Q1004.01", look = true, expect = [{ hides = { name = "New project…", role = "button" } }] }]
+
+[[journey.step]]
+do = "Open the project switcher"
+click = { name = "Switch project", role = "button" }
+until = [{ shows = { name = "New project…", role = "button" } }]
+
+[[journey.step]]
+do = "Go back"
+click = { name = "Archives", role = "radiobutton" }
+until = [{ hides = { name = "New project…", role = "button" } }]
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for “channels and”"
+type = "channels and"
+not_in = ["pt-BR"]
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "channels and" },
+    { shows = { name = "Channels and accounts", role = "text" } },
+]
+
+[[journey.step]]
+do = "Look for “canais e”"
+type = "canais e"
+only_in = ["pt-BR"]
+until = [{ field = { name = "Search or go to…", role = "edit" }, is = "canais e" }, { shows = { name = "Channels and accounts", role = "text" } }]
+
+[[journey.step]]
+do = "Open Channels and accounts"
+click = { name = "Channels and accounts", role = "text" }
+until = [{ hides = { name = "Search or go to…", role = "edit" } }, { shows = { name = "New channel", role = "button" } }]
+
+[[journey.step]]
+do = "Change the niche"
+fill = { field = { name = "Niche", pt = "Nicho", role = "edit" }, text = "lost probes" }
+until = [{ field = { name = "Niche", pt = "Nicho", role = "edit" }, is = "lost probes" }]
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for “world”"
+type = "world"
+not_in = ["pt-BR"]
+until = [{ field = { name = "Search or go to…", role = "edit" }, is = "world" }, { shows = { name = "World", role = "text", nth = 1 } }]
+
+[[journey.step]]
+do = "Look for “mundo”"
+type = "mundo"
+only_in = ["pt-BR"]
+until = [{ field = { name = "Search or go to…", role = "edit" }, is = "mundo" }, { shows = { name = "World", role = "text", nth = 1 } }]
+
+[[journey.step]]
+do = "Open World"
+click = { name = "World", role = "text", nth = 1 }
+until = [{ hides = { name = "Search or go to…", role = "edit" } }, { shows = { name = "Captain Vega", role = "listitem" } }]
+
+[[journey.step]]
+do = "Change what the character always wears"
+fill = { field = { name = "Always", role = "edit" }, text = "Wears a red scarf" }
+until = [{ field = { name = "Always", role = "edit" }, is = "Wears a red scarf" }]
+
+[[journey.step]]
+do = "Open the project switcher"
+click = { name = "Switch project", role = "button" }
+until = [{ shows = { name = "New project…", role = "button" } }]
+
+[[journey.step]]
+do = "Open another project"
+click = { name = "Kitchen Lab", role = "radiobutton" }
+until = [
+    { shows = { name = "Keep editing", pt = "Continuar editando", role = "button" } },
+    { shows = { name = "Save and open", pt = "Salvar e abrir", role = "button" } },
+]
+evidence = [{ check = "Q1004.01", look = true, expect = [{ shows = { name = "Keep editing", pt = "Continuar editando", role = "button" } }] }]
+
+[[journey.step]]
+do = "Keep editing"
+click = { name = "Keep editing", pt = "Continuar editando", role = "button" }
+until = [{ hides = { name = "Keep editing", pt = "Continuar editando", role = "button" } }]
+evidence = [
+    { check = "Q1004.01", look = true, expect = [{ query = "SELECT COUNT(*) FROM channel WHERE niche = 'lost probes'", is = "0" }, { query = "SELECT COUNT(*) FROM character WHERE always_note = 'Wears a red scarf'", is = "0" }] },
+]
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for it"
+type = "kitchen"
+until = [{ field = { name = "Search or go to…", role = "edit" }, is = "kitchen" }, { shows = { name = "Kitchen Lab", role = "text" } }]
+
+[[journey.step]]
+do = "Open it from the search"
+click = { name = "Kitchen Lab", role = "text" }
+until = [{ shows = { name = "Keep editing", pt = "Continuar editando", role = "button" } }]
+evidence = [{ check = "Q1004.01", look = true, expect = [{ shows = { name = "Keep editing", pt = "Continuar editando", role = "button" } }] }]
+
+[[journey.step]]
+do = "Esc leaves all as it was"
+press = "escape"
+until = [{ hides = { name = "Keep editing", pt = "Continuar editando", role = "button" } }]
+evidence = [
+    { check = "Q1004.01", look = true, expect = [{ query = "SELECT COUNT(*) FROM channel WHERE niche = 'lost probes'", is = "0" }, { query = "SELECT COUNT(*) FROM character WHERE always_note = 'Wears a red scarf'", is = "0" }] },
+]
+
+[[journey.step]]
+do = "Open the project switcher"
+click = { name = "Switch project", role = "button" }
+until = [{ shows = { name = "New project…", role = "button" } }]
+
+[[journey.step]]
+do = "Start a new project"
+click = { name = "New project…", role = "button" }
+until = [{ shows = { name = "Create project", role = "button" } }]
+
+[[journey.step]]
+do = "Name it"
+only_the_picture = "two fields have that name"
+type = "Night Trains"
+
+[[journey.step]]
+do = "Create it"
+click = { name = "Create project", role = "button" }
+until = [{ shows = { name = "Keep editing", pt = "Continuar editando", role = "button" } }]
+evidence = [{ check = "Q1004.01", look = true, expect = [{ shows = { name = "Keep editing", pt = "Continuar editando", role = "button" } }] }]
+
+[[journey.step]]
+do = "Keep editing"
+click = { name = "Keep editing", pt = "Continuar editando", role = "button" }
+until = [{ hides = { name = "Keep editing", pt = "Continuar editando", role = "button" } }]
+evidence = [
+    { check = "Q1004.01", look = true, expect = [{ query = "SELECT COUNT(*) FROM channel WHERE niche = 'lost probes'", is = "0" }, { query = "SELECT COUNT(*) FROM character WHERE always_note = 'Wears a red scarf'", is = "0" }] },
+]
+
+[[journey.step]]
+do = "Open the switcher again"
+click = { name = "Switch project", role = "button" }
+until = [{ shows = { name = "Create project", role = "button" } }]
+evidence = [{ check = "Q1004.01", look = true }]
+
+[[journey.step]]
+do = "Give the new one up"
+click = { name = "Cancel", role = "button", nth = 1 }
+until = [{ hides = { name = "Create project", role = "button" } }, { shows = { name = "New project…", role = "button" } }]
+
+[[journey.step]]
+do = "Close the project"
+click = { name = "No project", role = "radiobutton" }
+until = [{ shows = { name = "Keep editing", pt = "Continuar editando", role = "button" } }]
+evidence = [{ check = "Q1004.01", look = true, expect = [{ shows = { name = "Keep editing", pt = "Continuar editando", role = "button" } }] }]
+
+[[journey.step]]
+do = "Esc leaves all as it was"
+press = "escape"
+until = [{ hides = { name = "Keep editing", pt = "Continuar editando", role = "button" } }]
+evidence = [
+    { check = "Q1004.01", look = true, expect = [{ query = "SELECT COUNT(*) FROM channel WHERE niche = 'lost probes'", is = "0" }, { query = "SELECT COUNT(*) FROM character WHERE always_note = 'Wears a red scarf'", is = "0" }] },
+]
+
+[[journey.step]]
+do = "Open the project switcher"
+click = { name = "Switch project", role = "button" }
+until = [{ shows = { name = "New project…", role = "button" } }]
+
+[[journey.step]]
+do = "Open the menu of other ways"
+click = { name = "Open or import…", role = "button" }
+until = [{ shows = { name = "Open a project from a folder…", role = "menuitem" } }]
+
+[[journey.step]]
+do = "Ask for a folder"
+click = { name = "Open a project from a folder…", role = "menuitem" }
+until = [{ hides = { name = "Open a project from a folder…", role = "menuitem" } }]
+
+[[journey.step]]
+do = "Choose the folder of another project"
+choose_file = "{projects}/Kitchen Lab"
+until = [{ shows = { name = "Keep editing", pt = "Continuar editando", role = "button" } }]
+evidence = [{ check = "Q1004.01", look = true, expect = [{ shows = { name = "Keep editing", pt = "Continuar editando", role = "button" } }] }]
+
+[[journey.step]]
+do = "Keep editing"
+click = { name = "Keep editing", pt = "Continuar editando", role = "button" }
+until = [{ hides = { name = "Keep editing", pt = "Continuar editando", role = "button" } }]
+evidence = [
+    { check = "Q1004.01", look = true, expect = [{ query = "SELECT COUNT(*) FROM channel WHERE niche = 'lost probes'", is = "0" }, { query = "SELECT COUNT(*) FROM character WHERE always_note = 'Wears a red scarf'", is = "0" }] },
+]
+
+[[journey.step]]
+do = "Open the project switcher"
+click = { name = "Switch project", role = "button" }
+until = [{ shows = { name = "New project…", role = "button" } }]
+
+[[journey.step]]
+do = "Open the menu of the project"
+click = { name = "More actions", role = "button", nth = 1 }
+until = [{ shows = { name = "Archive project…", role = "menuitem" } }]
+
+[[journey.step]]
+do = "Archive it"
+click = { name = "Archive project…", role = "menuitem" }
+until = [
+    { shows = { name = "Keep editing", pt = "Continuar editando", role = "button" } },
+    { shows = { name = "Save and archive", pt = "Salvar e arquivar", role = "button" } },
+]
+evidence = [{ check = "Q1004.01", look = true, expect = [{ shows = { name = "Keep editing", pt = "Continuar editando", role = "button" } }] }]
+
+[[journey.step]]
+do = "Esc leaves all as it was"
+press = "escape"
+until = [{ hides = { name = "Keep editing", pt = "Continuar editando", role = "button" } }]
+evidence = [
+    { check = "Q1004.01", look = true, expect = [{ query = "SELECT COUNT(*) FROM channel WHERE niche = 'lost probes'", is = "0" }, { query = "SELECT COUNT(*) FROM character WHERE always_note = 'Wears a red scarf'", is = "0" }] },
+]
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for “global lib”"
+type = "global lib"
+not_in = ["pt-BR"]
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "global lib" },
+    { shows = { name = "Global library", role = "text", nth = 1 } },
+]
+
+[[journey.step]]
+do = "Look for “biblioteca”"
+type = "biblioteca"
+only_in = ["pt-BR"]
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "biblioteca" },
+    { shows = { name = "Global library", role = "text", nth = 1 } },
+]
+
+[[journey.step]]
+do = "Open Global library"
+click = { name = "Global library", role = "text", nth = 1 }
+until = [{ hides = { name = "Search or go to…", role = "edit" } }, { shows = { name = "Products", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open the products of every project"
+click = { name = "Products", role = "tabitem", nth = 2 }
+not_in = ["narrow"]
+until = [{ shows = { name = "Orbit Desk Lamp", role = "listitem" } }]
+
+[[journey.step]]
+do = "Open the products of every project"
+click = { name = "Products", role = "tabitem", nth = 2 }
+not_in = ["caderno"]
+only_in = ["narrow"]
+until = [{ shows = { name = "Orbit Desk Lamp", role = "listitem" } }]
+
+[[journey.step]]
+do = "Open the products of every project"
+click = { name = "Products", role = "tabitem" }
+not_in = ["bancada", "palco"]
+only_in = ["narrow"]
+until = [{ shows = { name = "Orbit Desk Lamp", role = "listitem" } }]
+
+[[journey.step]]
+do = "Show its ad angles"
+click = { name = "Ad angles", pt = "Ângulos", role = "button" }
+until = [{ shows = { name = "Desk filmers", role = "radiobutton" } }]
+
+[[journey.step]]
+do = "Pick the audience of a loose ad"
+click = { name = "Desk filmers", role = "radiobutton" }
+until = [{ shows = { name = "Open the video", role = "button" } }]
+
+[[journey.step]]
+do = "Open the video of its ad"
+click = { name = "Open the video", role = "button" }
+until = [{ shows = { name = "Keep editing", pt = "Continuar editando", role = "button" } }]
+evidence = [{ check = "Q1004.01", look = true, expect = [{ shows = { name = "Keep editing", pt = "Continuar editando", role = "button" } }] }]
+
+[[journey.step]]
+do = "Keep editing"
+click = { name = "Keep editing", pt = "Continuar editando", role = "button" }
+until = [{ hides = { name = "Keep editing", pt = "Continuar editando", role = "button" } }]
+evidence = [
+    { check = "Q1004.01", look = true, expect = [{ query = "SELECT COUNT(*) FROM channel WHERE niche = 'lost probes'", is = "0" }, { query = "SELECT COUNT(*) FROM character WHERE always_note = 'Wears a red scarf'", is = "0" }] },
+]
+
+[[journey]]
+id = "project-saves"
+about = "Saves both, and drops both"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for “channels and”"
+type = "channels and"
+not_in = ["pt-BR"]
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "channels and" },
+    { shows = { name = "Channels and accounts", role = "text" } },
+]
+
+[[journey.step]]
+do = "Look for “canais e”"
+type = "canais e"
+only_in = ["pt-BR"]
+until = [{ field = { name = "Search or go to…", role = "edit" }, is = "canais e" }, { shows = { name = "Channels and accounts", role = "text" } }]
+
+[[journey.step]]
+do = "Open Channels and accounts"
+click = { name = "Channels and accounts", role = "text" }
+until = [{ hides = { name = "Search or go to…", role = "edit" } }, { shows = { name = "New channel", role = "button" } }]
+
+[[journey.step]]
+do = "Change the niche"
+fill = { field = { name = "Niche", pt = "Nicho", role = "edit" }, text = "lost probes" }
+until = [{ field = { name = "Niche", pt = "Nicho", role = "edit" }, is = "lost probes" }]
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for “world”"
+type = "world"
+not_in = ["pt-BR"]
+until = [{ field = { name = "Search or go to…", role = "edit" }, is = "world" }, { shows = { name = "World", role = "text", nth = 1 } }]
+
+[[journey.step]]
+do = "Look for “mundo”"
+type = "mundo"
+only_in = ["pt-BR"]
+until = [{ field = { name = "Search or go to…", role = "edit" }, is = "mundo" }, { shows = { name = "World", role = "text", nth = 1 } }]
+
+[[journey.step]]
+do = "Open World"
+click = { name = "World", role = "text", nth = 1 }
+until = [{ hides = { name = "Search or go to…", role = "edit" } }, { shows = { name = "Captain Vega", role = "listitem" } }]
+
+[[journey.step]]
+do = "Change what the character always wears"
+fill = { field = { name = "Always", role = "edit" }, text = "Wears a red scarf" }
+until = [{ field = { name = "Always", role = "edit" }, is = "Wears a red scarf" }]
+
+[[journey.step]]
+do = "Open the project switcher"
+click = { name = "Switch project", role = "button" }
+until = [{ shows = { name = "New project…", role = "button" } }]
+
+[[journey.step]]
+do = "Open another project"
+click = { name = "Kitchen Lab", role = "radiobutton" }
+until = [
+    { shows = { name = "Keep editing", pt = "Continuar editando", role = "button" } },
+    { shows = { name = "Save and open", pt = "Salvar e abrir", role = "button" } },
+]
+evidence = [{ check = "Q1004.02", look = true }]
+
+[[journey.step]]
+do = "Save and open it"
+click = { name = "Save and open", pt = "Salvar e abrir", role = "button" }
+until = [
+    { hides = { name = "Keep editing", pt = "Continuar editando", role = "button" } },
+    { query = "SELECT COUNT(*) FROM channel WHERE niche = 'lost probes'", is = "1" },
+    { query = "SELECT COUNT(*) FROM character WHERE always_note = 'Wears a red scarf'", is = "1" },
+]
+evidence = [
+    { check = "Q1004.02", look = true, expect = [{ query = "SELECT COUNT(*) FROM channel WHERE niche = 'lost probes'", is = "1" }, { query = "SELECT COUNT(*) FROM character WHERE always_note = 'Wears a red scarf'", is = "1" }] },
+]
+
+[[journey.step]]
+do = "Open the project switcher"
+click = { name = "Switch project", role = "button" }
+until = [{ shows = { name = "New project…", role = "button" } }]
+
+[[journey.step]]
+do = "Go back to the first"
+click = { name = "Archives", role = "radiobutton" }
+until = [{ hides = { name = "New project…", role = "button" } }]
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for “channels and”"
+type = "channels and"
+not_in = ["pt-BR"]
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "channels and" },
+    { shows = { name = "Channels and accounts", role = "text" } },
+]
+
+[[journey.step]]
+do = "Look for “canais e”"
+type = "canais e"
+only_in = ["pt-BR"]
+until = [{ field = { name = "Search or go to…", role = "edit" }, is = "canais e" }, { shows = { name = "Channels and accounts", role = "text" } }]
+
+[[journey.step]]
+do = "Open Channels and accounts"
+click = { name = "Channels and accounts", role = "text" }
+until = [{ hides = { name = "Search or go to…", role = "edit" } }, { shows = { name = "New channel", role = "button" } }]
+evidence = [{ check = "Q1004.02", look = true }]
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for “world”"
+type = "world"
+not_in = ["pt-BR"]
+until = [{ field = { name = "Search or go to…", role = "edit" }, is = "world" }, { shows = { name = "World", role = "text", nth = 1 } }]
+
+[[journey.step]]
+do = "Look for “mundo”"
+type = "mundo"
+only_in = ["pt-BR"]
+until = [{ field = { name = "Search or go to…", role = "edit" }, is = "mundo" }, { shows = { name = "World", role = "text", nth = 1 } }]
+
+[[journey.step]]
+do = "Open World"
+click = { name = "World", role = "text", nth = 1 }
+until = [{ hides = { name = "Search or go to…", role = "edit" } }, { shows = { name = "Captain Vega", role = "listitem" } }]
+evidence = [{ check = "Q1004.02", look = true }]
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for “channels and”"
+type = "channels and"
+not_in = ["pt-BR"]
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "channels and" },
+    { shows = { name = "Channels and accounts", role = "text" } },
+]
+
+[[journey.step]]
+do = "Look for “canais e”"
+type = "canais e"
+only_in = ["pt-BR"]
+until = [{ field = { name = "Search or go to…", role = "edit" }, is = "canais e" }, { shows = { name = "Channels and accounts", role = "text" } }]
+
+[[journey.step]]
+do = "Open Channels and accounts"
+click = { name = "Channels and accounts", role = "text" }
+until = [{ hides = { name = "Search or go to…", role = "edit" } }, { shows = { name = "New channel", role = "button" } }]
+
+[[journey.step]]
+do = "Change the niche"
+fill = { field = { name = "Niche", pt = "Nicho", role = "edit" }, text = "lost twice" }
+until = [{ field = { name = "Niche", pt = "Nicho", role = "edit" }, is = "lost twice" }]
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for “world”"
+type = "world"
+not_in = ["pt-BR"]
+until = [{ field = { name = "Search or go to…", role = "edit" }, is = "world" }, { shows = { name = "World", role = "text", nth = 1 } }]
+
+[[journey.step]]
+do = "Look for “mundo”"
+type = "mundo"
+only_in = ["pt-BR"]
+until = [{ field = { name = "Search or go to…", role = "edit" }, is = "mundo" }, { shows = { name = "World", role = "text", nth = 1 } }]
+
+[[journey.step]]
+do = "Open World"
+click = { name = "World", role = "text", nth = 1 }
+until = [{ hides = { name = "Search or go to…", role = "edit" } }, { shows = { name = "Captain Vega", role = "listitem" } }]
+
+[[journey.step]]
+do = "Change what the character always wears"
+fill = { field = { name = "Always", role = "edit" }, text = "Wears a blue scarf" }
+until = [{ field = { name = "Always", role = "edit" }, is = "Wears a blue scarf" }]
+
+[[journey.step]]
+do = "Open the project switcher"
+click = { name = "Switch project", role = "button" }
+until = [{ shows = { name = "New project…", role = "button" } }]
+
+[[journey.step]]
+do = "Open another project"
+click = { name = "Kitchen Lab", role = "radiobutton" }
+until = [{ shows = { name = "Keep editing", pt = "Continuar editando", role = "button" } }]
+
+[[journey.step]]
+do = "Open it without saving"
+click = { name = "Open without saving", pt = "Abrir sem salvar", role = "button" }
+until = [{ hides = { name = "Keep editing", pt = "Continuar editando", role = "button" } }]
+evidence = [
+    { check = "Q1004.02", look = true, expect = [{ query = "SELECT COUNT(*) FROM channel WHERE niche = 'lost twice'", is = "0" }, { query = "SELECT COUNT(*) FROM character WHERE always_note = 'Wears a blue scarf'", is = "0" }] },
+]
+
+[[journey.step]]
+do = "Open the project switcher"
+click = { name = "Switch project", role = "button" }
+until = [{ shows = { name = "New project…", role = "button" } }]
+
+[[journey.step]]
+do = "Go back to the first"
+click = { name = "Archives", role = "radiobutton" }
+until = [{ hides = { name = "New project…", role = "button" } }]
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for “channels and”"
+type = "channels and"
+not_in = ["pt-BR"]
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "channels and" },
+    { shows = { name = "Channels and accounts", role = "text" } },
+]
+
+[[journey.step]]
+do = "Look for “canais e”"
+type = "canais e"
+only_in = ["pt-BR"]
+until = [{ field = { name = "Search or go to…", role = "edit" }, is = "canais e" }, { shows = { name = "Channels and accounts", role = "text" } }]
+
+[[journey.step]]
+do = "Open Channels and accounts"
+click = { name = "Channels and accounts", role = "text" }
+until = [{ hides = { name = "Search or go to…", role = "edit" } }, { shows = { name = "New channel", role = "button" } }]
+evidence = [{ check = "Q1004.02", look = true }]
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for “world”"
+type = "world"
+not_in = ["pt-BR"]
+until = [{ field = { name = "Search or go to…", role = "edit" }, is = "world" }, { shows = { name = "World", role = "text", nth = 1 } }]
+
+[[journey.step]]
+do = "Look for “mundo”"
+type = "mundo"
+only_in = ["pt-BR"]
+until = [{ field = { name = "Search or go to…", role = "edit" }, is = "mundo" }, { shows = { name = "World", role = "text", nth = 1 } }]
+
+[[journey.step]]
+do = "Open World"
+click = { name = "World", role = "text", nth = 1 }
+until = [{ hides = { name = "Search or go to…", role = "edit" } }, { shows = { name = "Captain Vega", role = "listitem" } }]
+evidence = [{ check = "Q1004.02", look = true }]
+
+[[journey]]
+id = "project-held"
+about = "What cannot be saved yet, and what its save asks about"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for “world”"
+type = "world"
+not_in = ["pt-BR"]
+until = [{ field = { name = "Search or go to…", role = "edit" }, is = "world" }, { shows = { name = "World", role = "text", nth = 1 } }]
+
+[[journey.step]]
+do = "Look for “mundo”"
+type = "mundo"
+only_in = ["pt-BR"]
+until = [{ field = { name = "Search or go to…", role = "edit" }, is = "mundo" }, { shows = { name = "World", role = "text", nth = 1 } }]
+
+[[journey.step]]
+do = "Open World"
+click = { name = "World", role = "text", nth = 1 }
+until = [{ hides = { name = "Search or go to…", role = "edit" } }, { shows = { name = "Captain Vega", role = "listitem" } }]
+
+[[journey.step]]
+do = "Start a new character"
+click = { name = "New character", role = "button" }
+until = [{ shows = { name = "Create character", role = "button" } }]
+
+[[journey.step]]
+do = "Name it and say nothing of its look"
+fill = { field = { name = "Name", role = "edit" }, text = "Nobody yet" }
+until = [{ field = { name = "Name", role = "edit" }, is = "Nobody yet" }]
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for “channels and”"
+type = "channels and"
+not_in = ["pt-BR"]
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "channels and" },
+    { shows = { name = "Channels and accounts", role = "text" } },
+]
+
+[[journey.step]]
+do = "Look for “canais e”"
+type = "canais e"
+only_in = ["pt-BR"]
+until = [{ field = { name = "Search or go to…", role = "edit" }, is = "canais e" }, { shows = { name = "Channels and accounts", role = "text" } }]
+
+[[journey.step]]
+do = "Open Channels and accounts"
+click = { name = "Channels and accounts", role = "text" }
+until = [{ hides = { name = "Search or go to…", role = "edit" } }, { shows = { name = "New channel", role = "button" } }]
+
+[[journey.step]]
+do = "Open the project switcher"
+click = { name = "Switch project", role = "button" }
+until = [{ shows = { name = "New project…", role = "button" } }]
+
+[[journey.step]]
+do = "Open another project"
+click = { name = "Kitchen Lab", role = "radiobutton" }
+until = [
+    { shows = { name = "Keep editing", pt = "Continuar editando", role = "button" } },
+    { hides = { name = "Save and open", pt = "Salvar e abrir", role = "button" } },
+]
+evidence = [{ check = "Q1004.02", look = true, expect = [{ shows = { name = "Open without saving", pt = "Abrir sem salvar", role = "button" } }] }]
+
+[[journey.step]]
+do = "Keep editing"
+click = { name = "Keep editing", pt = "Continuar editando", role = "button" }
+until = [
+    { hides = { name = "Keep editing", pt = "Continuar editando", role = "button" } },
+    { shows = { name = "Create character", role = "button" } },
+]
+evidence = [{ check = "Q1004.02", look = true }]
+
+[[journey.step]]
+do = "Put it away"
+click = { name = "Captain Vega", role = "listitem" }
+until = [{ shows = { name = "Keep editing", pt = "Continuar editando", role = "button" } }]
+
+[[journey.step]]
+do = "Drop it"
+click = { name = "Open without saving", pt = "Abrir sem salvar", role = "button" }
+until = [
+    { hides = { name = "Keep editing", pt = "Continuar editando", role = "button" } },
+    { chosen = { name = "Captain Vega", role = "listitem" } },
+]
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for “narrators”"
+type = "narrators"
+not_in = ["pt-BR"]
+until = [{ field = { name = "Search or go to…", role = "edit" }, is = "narrators" }, { shows = { name = "Narrators", role = "text", nth = 1 } }]
+
+[[journey.step]]
+do = "Look for “narradores”"
+type = "narradores"
+only_in = ["pt-BR"]
+until = [{ field = { name = "Search or go to…", role = "edit" }, is = "narradores" }, { shows = { name = "Narrators", role = "text", nth = 1 } }]
+
+[[journey.step]]
+do = "Open Narrators"
+click = { name = "Narrators", role = "text", nth = 1 }
+until = [{ hides = { name = "Search or go to…", role = "edit" } }, { shows = { name = "Archivist", role = "listitem" } }]
+
+[[journey.step]]
+do = "Change a narrator that is in use"
+fill = { field = { name = "Tone", role = "edit" }, text = "Dry and slow" }
+until = [{ field = { name = "Tone", role = "edit" }, is = "Dry and slow" }]
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for “channels and”"
+type = "channels and"
+not_in = ["pt-BR"]
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "channels and" },
+    { shows = { name = "Channels and accounts", role = "text" } },
+]
+
+[[journey.step]]
+do = "Look for “canais e”"
+type = "canais e"
+only_in = ["pt-BR"]
+until = [{ field = { name = "Search or go to…", role = "edit" }, is = "canais e" }, { shows = { name = "Channels and accounts", role = "text" } }]
+
+[[journey.step]]
+do = "Open Channels and accounts"
+click = { name = "Channels and accounts", role = "text" }
+until = [{ hides = { name = "Search or go to…", role = "edit" } }, { shows = { name = "New channel", role = "button" } }]
+
+[[journey.step]]
+do = "Open the project switcher"
+click = { name = "Switch project", role = "button" }
+until = [{ shows = { name = "New project…", role = "button" } }]
+
+[[journey.step]]
+do = "Open another project"
+click = { name = "Kitchen Lab", role = "radiobutton" }
+until = [
+    { shows = { name = "Keep editing", pt = "Continuar editando", role = "button" } },
+    { shows = { name = "Save and open", pt = "Salvar e abrir", role = "button" } },
+]
+evidence = [{ check = "Q1004.02", look = true }]
+
+[[journey.step]]
+do = "Save and open it"
+click = { name = "Save and open", pt = "Salvar e abrir", role = "button" }
+until = [{ hides = { name = "Keep editing", pt = "Continuar editando", role = "button" } }, { shows = { name = "Save anyway", role = "button" } }]
+evidence = [{ check = "Q1004.02", look = true, expect = [{ query = "SELECT COUNT(*) FROM persona WHERE tone = 'Dry and slow'", is = "0" }] }]
+
+[[journey.step]]
+do = "Save it all the same"
+click = { name = "Save anyway", role = "button" }
+until = [{ hides = { name = "Save anyway", role = "button" } }, { query = "SELECT COUNT(*) FROM persona WHERE tone = 'Dry and slow'", is = "1" }]
+evidence = [{ check = "Q1004.02", look = true, expect = [{ query = "SELECT COUNT(*) FROM persona WHERE tone = 'Dry and slow'", is = "1" }] }]
+
+[[journey.step]]
+do = "Open the project switcher"
+click = { name = "Switch project", role = "button" }
+until = [{ shows = { name = "New project…", role = "button" } }]
+
+[[journey.step]]
+do = "Go back to the first"
+click = { name = "Archives", role = "radiobutton" }
+until = [{ hides = { name = "New project…", role = "button" } }]
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for “templates”"
+type = "templates"
+not_in = ["pt-BR"]
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "templates" },
+    { shows = { name = "Templates", pt = "Modelos de prompt", role = "text", nth = 1 } },
+]
+
+[[journey.step]]
+do = "Look for “modelos”"
+type = "modelos"
+only_in = ["pt-BR"]
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "modelos" },
+    { shows = { name = "Templates", pt = "Modelos de prompt", role = "text", nth = 1 } },
+]
+
+[[journey.step]]
+do = "Open Templates|Modelos de prompt"
+click = { name = "Templates", pt = "Modelos de prompt", role = "text", nth = 1 }
+until = [{ hides = { name = "Search or go to…", role = "edit" } }, { shows = { name = "Image prompts", role = "listitem" } }]
+
+[[journey.step]]
+do = "Change a template of every project"
+fill = { field = { name = "Instructions", role = "edit" }, text = "Write it short." }
+until = [{ field = { name = "Instructions", role = "edit" }, is = "Write it short." }]
+
+[[journey.step]]
+do = "Open the project switcher"
+click = { name = "Switch project", role = "button" }
+until = [{ shows = { name = "New project…", role = "button" } }]
+
+[[journey.step]]
+do = "Open another project"
+click = { name = "Kitchen Lab", role = "radiobutton" }
+until = [
+    { shows = { name = "Keep editing", pt = "Continuar editando", role = "button" } },
+    { shows = { name = "Save and open", pt = "Salvar e abrir", role = "button" } },
+]
+evidence = [{ check = "Q1004.02", look = true }]
+
+[[journey.step]]
+do = "Save and open it"
+click = { name = "Save and open", pt = "Salvar e abrir", role = "button" }
+until = [{ hides = { name = "Keep editing", pt = "Continuar editando", role = "button" } }, { shows = { name = "Save anyway", role = "button" } }]
+evidence = [{ check = "Q1004.02", look = true }]
+
+[[journey.step]]
+do = "Save it all the same"
+click = { name = "Save anyway", role = "button" }
+until = [
+    { hides = { name = "Save anyway", role = "button" } },
+    { query = "SELECT COUNT(*) FROM template_version WHERE instructions = 'Write it short.'", is = "1" },
+]
+evidence = [
+    { check = "Q1004.02", look = true, expect = [{ query = "SELECT COUNT(*) FROM template_version WHERE instructions = 'Write it short.'", is = "1" }] },
+]

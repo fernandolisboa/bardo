@@ -1,0 +1,75 @@
+about = "The sign-in of the Higgsfield plan is in no settings file and no backup"
+seed = "showcase"
+every_look = false
+window = { width = 1260, height = 1000 }
+prepare = [["save-keys"], ["machine", "sign-in", "higgsfield-plan", "240"]]
+
+[[journey]]
+id = "plan-higgsfield-files"
+about = "Exports the settings and backs up, then searches both"
+
+[[journey.step]]
+do = "Open Settings"
+click = { name = "Settings", nth = 1, role = "tabitem" }
+until = [{ chosen = { name = "Settings", nth = 1, role = "tabitem" } }]
+
+[[journey.step]]
+do = "See that the plan is signed in"
+hover = { name = "Details: Higgsfield plan", role = "button" }
+only_the_picture = "it rolls into view"
+evidence = [{ check = "S12.897" }]
+
+[[journey.step]]
+do = "Open Backup"
+click = { name = "Backup", role = "listitem" }
+until = [{ chosen = { name = "Backup", role = "listitem" } }]
+
+[[journey.step]]
+do = "Ask for a settings file"
+click = { name = "Export settings…", role = "button" }
+until = [{ shows = { name = "Password again", role = "edit" } }]
+
+[[journey.step]]
+do = "Fill “Password”"
+fill = { field = { name = "Password", role = "edit" }, text = "tide pools at dawn" }
+only_the_picture = "a password is not in the tree"
+
+[[journey.step]]
+do = "Fill “Password again”"
+fill = { field = { name = "Password again", role = "edit" }, text = "tide pools at dawn" }
+only_the_picture = "a password is not in the tree"
+
+[[journey.step]]
+do = "Save it"
+click = { name = "Save file…", role = "button" }
+until = [{ window = "file" }]
+
+[[journey.step]]
+do = "Say where"
+choose_file = "{work}/mine.bardo-settings"
+until = [{ hides = { name = "Password again", role = "edit" } }, { file = "{work}/mine.bardo-settings" }]
+evidence = [{ check = "S12.897" }]
+
+[[journey.step]]
+do = "Ask for a backup"
+click = { name = "Back up…", role = "button" }
+until = [{ window = "file" }]
+
+[[journey.step]]
+do = "Say where the backup goes"
+choose_file = "{work}/whole.zip"
+until = [{ file = "{work}/whole.zip" }, { shows = { name = "Show in folder", role = "button" } }]
+within = 60
+evidence = [{ check = "S12.897" }]
+
+[[journey.step]]
+do = "Search both for the plan's entry"
+harness = ["machine", "search", "{exports}/found-plan.txt", "bardo-plan", "{work}/mine.bardo-settings", "{work}/whole.zip"]
+until = [{ file = "{exports}/found-plan.txt" }]
+evidence = [{ check = "S12.897", files = ["{exports}/found-plan.txt"] }]
+
+[[journey.step]]
+do = "Search both for a token"
+harness = ["machine", "search", "{exports}/found-access.txt", "plan-access", "{work}/mine.bardo-settings", "{work}/whole.zip"]
+until = [{ file = "{exports}/found-access.txt" }]
+evidence = [{ check = "S12.897", files = ["{exports}/found-access.txt"] }]

@@ -1,0 +1,321 @@
+about = "Signing in to YouTube, TikTok and X: refused, cut short, cancelled, allowed"
+seed = "showcase"
+window = { width = 1260, height = 1000 }
+every_look = false
+prepare = [["save-keys"], ["save-app-credentials"]]
+cassettes = ["youtube-connect-scope-left-out:1", "youtube-connect:1", "tiktok-connect-scope-left-out:1", "tiktok-connect:1", "x-connect-scope-left-out:1", "x-connect:2", "bardo-release-none"]
+upkeep = ["youtube-account-read", "youtube-numbers", "tiktok-numbers"]
+
+[[journey]]
+id = "accounts-youtube-refused"
+about = "Cancels on Google's page, then leaves a permission out"
+
+[[journey.step]]
+do = "Open Channels and accounts"
+click = { name = "Channels and accounts", role = "tabitem" }
+until = [{ shows = { name = "Accounts", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open its Accounts"
+click = { name = "Accounts", role = "tabitem" }
+until = [{ shows = { name = "YouTube", role = "group" } }]
+
+[[journey.step]]
+do = "Connect YouTube"
+click = { name = "Connect", role = "button", within = { name = "YouTube", role = "group" } }
+until = [
+    { shows = { name = "Cancel", role = "button", within = { name = "YouTube", role = "group" } } },
+]
+
+[[journey.step]]
+do = "Cancel on Google's page"
+beside = ["consent", "deny"]
+until = [
+    { shows = { name = "Connect", role = "button", within = { name = "YouTube", role = "group" } } },
+    { hides = { name = "Cancel", role = "button", within = { name = "YouTube", role = "group" } } },
+]
+evidence = [
+    { check = "S5.12", expect = [{ query = "SELECT count(*) FROM network_connection", is = "0" }] },
+]
+
+[[journey.step]]
+do = "Connect YouTube"
+click = { name = "Connect", role = "button", within = { name = "YouTube", role = "group" } }
+until = [
+    { shows = { name = "Cancel", role = "button", within = { name = "YouTube", role = "group" } } },
+]
+
+[[journey.step]]
+do = "Leave two permissions out on Google's page"
+beside = ["consent", "allow"]
+until = [
+    { shows = { name = "Connect", role = "button", within = { name = "YouTube", role = "group" } } },
+    { hides = { name = "Cancel", role = "button", within = { name = "YouTube", role = "group" } } },
+    { asked = "youtube-connect-scope-left-out" },
+]
+evidence = [
+    { check = "S5.12", expect = [{ query = "SELECT count(*) FROM network_connection", is = "0" }, { asked = "youtube-connect-scope-left-out", times = 1 }] },
+]
+
+[[journey]]
+id = "accounts-youtube-cancelled"
+about = "Cancels in Bardo, then connects, and may not remove what is connected"
+
+[[journey.step]]
+do = "Open Channels and accounts"
+click = { name = "Channels and accounts", role = "tabitem" }
+until = [{ shows = { name = "Accounts", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open its Accounts"
+click = { name = "Accounts", role = "tabitem" }
+until = [{ shows = { name = "YouTube", role = "group" } }]
+
+[[journey.step]]
+do = "Connect YouTube"
+click = { name = "Connect", role = "button", within = { name = "YouTube", role = "group" } }
+until = [
+    { shows = { name = "Cancel", role = "button", within = { name = "YouTube", role = "group" } } },
+]
+evidence = [{ check = "S5.13" }]
+
+[[journey.step]]
+do = "Cancel in Bardo"
+click = { name = "Cancel", role = "button", within = { name = "YouTube", role = "group" } }
+until = [
+    { shows = { name = "Connect", role = "button", within = { name = "YouTube", role = "group" } } },
+    { hides = { name = "Cancel", role = "button", within = { name = "YouTube", role = "group" } } },
+]
+evidence = [{ check = "S5.13" }]
+
+[[journey.step]]
+do = "Finish on Google's page all the same"
+beside = ["consent", "allow"]
+evidence = [
+    { check = "S5.13", expect = [{ query = "SELECT count(*) FROM network_connection", is = "0" }, { asked = "youtube-connect", times = 0 }, { shows = { name = "Connect", role = "button", within = { name = "YouTube", role = "group" } } }] },
+]
+
+[[journey.step]]
+do = "Connect YouTube"
+click = { name = "Connect", role = "button", within = { name = "YouTube", role = "group" } }
+until = [
+    { shows = { name = "Cancel", role = "button", within = { name = "YouTube", role = "group" } } },
+]
+
+[[journey.step]]
+do = "Allow on the page"
+beside = ["consent", "allow"]
+until = [
+    { shows = { name = "Disconnect", role = "button", within = { name = "YouTube", role = "group" } } },
+]
+evidence = [
+    { check = "S5.14", expect = [{ query = "SELECT count(*) FROM network_connection", is = "1" }] },
+]
+
+[[journey.step]]
+do = "Open the account's menu"
+click = { name = "Item actions", role = "button", within = { name = "YouTube", role = "group" } }
+until = [{ shows = { name = "Remove", role = "text" } }]
+
+[[journey.step]]
+do = "Remove it"
+click = { name = "Remove", role = "text" }
+until = [{ shows = { name = "Remove account", role = "button" } }]
+evidence = [{ check = "S5.14" }]
+
+[[journey.step]]
+do = "Confirm"
+click = { name = "Remove account", role = "button" }
+until = [{ hides = { name = "Remove account", role = "button" } }]
+evidence = [
+    { check = "S5.14", expect = [{ query = "SELECT count(*) FROM network_connection", is = "1" }, { shows = { name = "Disconnect", role = "button", within = { name = "YouTube", role = "group" } } }] },
+]
+
+[[journey]]
+id = "accounts-tiktok"
+about = "TikTok refuses the account, the user denies, leaves a permission out, cancels"
+
+[[journey.step]]
+do = "Open Channels and accounts"
+click = { name = "Channels and accounts", role = "tabitem" }
+until = [{ shows = { name = "Accounts", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open its Accounts"
+click = { name = "Accounts", role = "tabitem" }
+until = [{ shows = { name = "YouTube", role = "group" } }]
+
+[[journey.step]]
+do = "Connect TikTok"
+click = { name = "Connect", role = "button", within = { name = "TikTok", role = "group" } }
+until = [
+    { shows = { name = "Cancel", role = "button", within = { name = "TikTok", role = "group" } } },
+]
+
+[[journey.step]]
+do = "TikTok says this account may not use the app"
+beside = ["consent", "error:unauthorized_client"]
+until = [
+    { shows = { name = "Connect", role = "button", within = { name = "TikTok", role = "group" } } },
+    { hides = { name = "Cancel", role = "button", within = { name = "TikTok", role = "group" } } },
+]
+evidence = [
+    { check = "S5.25", expect = [{ query = "SELECT count(*) FROM network_connection", is = "1" }] },
+]
+
+[[journey.step]]
+do = "Connect TikTok"
+click = { name = "Connect", role = "button", within = { name = "TikTok", role = "group" } }
+until = [
+    { shows = { name = "Cancel", role = "button", within = { name = "TikTok", role = "group" } } },
+]
+
+[[journey.step]]
+do = "Deny on TikTok's page"
+beside = ["consent", "deny"]
+until = [
+    { shows = { name = "Connect", role = "button", within = { name = "TikTok", role = "group" } } },
+    { hides = { name = "Cancel", role = "button", within = { name = "TikTok", role = "group" } } },
+]
+evidence = [
+    { check = "S5.26", expect = [{ query = "SELECT count(*) FROM network_connection", is = "1" }] },
+]
+
+[[journey.step]]
+do = "Connect TikTok"
+click = { name = "Connect", role = "button", within = { name = "TikTok", role = "group" } }
+until = [
+    { shows = { name = "Cancel", role = "button", within = { name = "TikTok", role = "group" } } },
+]
+
+[[journey.step]]
+do = "Leave a permission out"
+beside = ["consent", "allow"]
+until = [
+    { shows = { name = "Connect", role = "button", within = { name = "TikTok", role = "group" } } },
+    { hides = { name = "Cancel", role = "button", within = { name = "TikTok", role = "group" } } },
+    { asked = "tiktok-connect-scope-left-out" },
+]
+evidence = [
+    { check = "S5.26", expect = [{ query = "SELECT count(*) FROM network_connection", is = "1" }] },
+]
+
+[[journey.step]]
+do = "Connect TikTok"
+click = { name = "Connect", role = "button", within = { name = "TikTok", role = "group" } }
+until = [
+    { shows = { name = "Cancel", role = "button", within = { name = "TikTok", role = "group" } } },
+]
+evidence = [{ check = "S5.27" }]
+
+[[journey.step]]
+do = "Cancel in Bardo"
+click = { name = "Cancel", role = "button", within = { name = "TikTok", role = "group" } }
+until = [
+    { shows = { name = "Connect", role = "button", within = { name = "TikTok", role = "group" } } },
+    { hides = { name = "Cancel", role = "button", within = { name = "TikTok", role = "group" } } },
+]
+evidence = [{ check = "S5.27" }]
+
+[[journey.step]]
+do = "Finish on TikTok's page all the same"
+beside = ["consent", "allow"]
+evidence = [
+    { check = "S5.27", expect = [{ query = "SELECT count(*) FROM network_connection", is = "1" }, { asked = "tiktok-connect", times = 0 }, { shows = { name = "Connect", role = "button", within = { name = "TikTok", role = "group" } } }] },
+]
+
+[[journey.step]]
+do = "Connect TikTok"
+click = { name = "Connect", role = "button", within = { name = "TikTok", role = "group" } }
+until = [
+    { shows = { name = "Cancel", role = "button", within = { name = "TikTok", role = "group" } } },
+]
+
+[[journey.step]]
+do = "Allow on the page"
+beside = ["consent", "allow"]
+until = [
+    { shows = { name = "Disconnect", role = "button", within = { name = "TikTok", role = "group" } } },
+]
+
+[[journey]]
+id = "accounts-x"
+about = "Another program holds X's port, then a permission is left out, then it connects, twice"
+
+[[journey.step]]
+do = "Open Channels and accounts"
+click = { name = "Channels and accounts", role = "tabitem" }
+until = [{ shows = { name = "Accounts", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open its Accounts"
+click = { name = "Accounts", role = "tabitem" }
+until = [{ shows = { name = "YouTube", role = "group" } }]
+
+[[journey.step]]
+do = "Another program takes port 47147"
+beside = ["hold-port", "47147"]
+
+[[journey.step]]
+do = "Connect X"
+only_the_picture = "the card says the port is in use"
+click = { name = "Connect", role = "button", within = { name = "X", role = "group" } }
+evidence = [
+    { check = "S5.31", expect = [{ shows = { name = "Connect", role = "button", within = { name = "X", role = "group" } } }, { query = "SELECT count(*) FROM network_connection", is = "2" }] },
+]
+
+[[journey.step]]
+do = "The other program closes"
+beside = ["free-port", "47147"]
+
+[[journey.step]]
+do = "Connect X"
+click = { name = "Connect", role = "button", within = { name = "X", role = "group" } }
+until = [{ shows = { name = "Cancel", role = "button", within = { name = "X", role = "group" } } }]
+
+[[journey.step]]
+do = "Leave the permission to post out"
+beside = ["consent", "allow"]
+until = [
+    { shows = { name = "Connect", role = "button", within = { name = "X", role = "group" } } },
+    { hides = { name = "Cancel", role = "button", within = { name = "X", role = "group" } } },
+    { asked = "x-connect-scope-left-out" },
+]
+evidence = [
+    { check = "S5.32", expect = [{ query = "SELECT count(*) FROM network_connection", is = "2" }, { asked = "x-connect-scope-left-out", times = 1 }] },
+]
+
+[[journey.step]]
+do = "Connect X"
+click = { name = "Connect", role = "button", within = { name = "X", role = "group" } }
+until = [{ shows = { name = "Cancel", role = "button", within = { name = "X", role = "group" } } }]
+
+[[journey.step]]
+do = "Allow on the page"
+beside = ["consent", "allow"]
+until = [
+    { shows = { name = "Disconnect", role = "button", within = { name = "X", role = "group" } } },
+]
+evidence = [
+    { check = "S5.31", expect = [{ query = "SELECT count(*) FROM network_connection", is = "3" }] },
+]
+
+[[journey.step]]
+do = "Disconnect"
+click = { name = "Disconnect", role = "button", within = { name = "X", role = "group" } }
+until = [{ shows = { name = "Connect", role = "button", within = { name = "X", role = "group" } } }]
+
+[[journey.step]]
+do = "Connect X"
+click = { name = "Connect", role = "button", within = { name = "X", role = "group" } }
+until = [{ shows = { name = "Cancel", role = "button", within = { name = "X", role = "group" } } }]
+
+[[journey.step]]
+do = "Allow on the page"
+beside = ["consent", "allow"]
+until = [
+    { shows = { name = "Disconnect", role = "button", within = { name = "X", role = "group" } } },
+]
+evidence = [
+    { check = "S5.31", expect = [{ query = "SELECT count(*) FROM network_connection", is = "3" }] },
+]

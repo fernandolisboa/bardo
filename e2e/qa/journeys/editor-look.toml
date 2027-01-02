@@ -1,6 +1,6 @@
 about = "The look changed over the open editor while it works"
 seed = "showcase"
-window = { width = 1260, height = 780 }
+window = { width = 1260, height = 840 }
 every_look = false
 
 [[journey]]

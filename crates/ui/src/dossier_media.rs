@@ -1135,6 +1135,38 @@ impl DossierMediaPanel {
         self.open_form(Target::New(path), name, None, window, cx);
     }
 
+    /// Opens the first declared import's form.
+    #[cfg(test)]
+    pub(crate) fn edit_first_for_tests(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        let asset = self.media.as_ref().unwrap().declared[0].asset.clone();
+        self.open_form(Target::Existing(asset.id), String::new(), None, window, cx);
+        (self.credit).update(cx, |credit, cx| credit.set_value("Ana, 2026", window, cx));
+    }
+
+    #[cfg(test)]
+    pub(crate) fn said_for_tests(&self) -> String {
+        match &self.said {
+            Some(Said::Done(text)) => format!("{text:?}"),
+            Some(Said::Error(says) | Said::Refused(says)) => says.to_string(),
+            None => String::new(),
+        }
+    }
+
+    /// Presses *Declare* with the form as it is.
+    #[cfg(test)]
+    pub(crate) fn press_for_tests(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        self.save(window, cx);
+    }
+
+    /// Why the open form was not taken.
+    #[cfg(test)]
+    pub(crate) fn refused_for_tests(&self) -> Option<SharedString> {
+        match &self.said {
+            Some(Said::Refused(says)) => Some(says.clone()),
+            _ => None,
+        }
+    }
+
     /// Ticks the confirmation and presses *Import*.
     #[cfg(test)]
     pub(crate) fn save_for_tests(&mut self, window: &mut Window, cx: &mut Context<Self>) {

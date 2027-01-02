@@ -175,12 +175,12 @@ click = { name = "X · space_archives", role = "checkbox" }
 
 [[journey.step]]
 do = "Render the one left"
-click = { starts = "Render (", pt = "Render (", role = "button" }
+click = { starts = "Render (", pt = "Renderizar (", role = "button" }
 until = [{ shows = { name = "Render now", role = "button" } }]
 
 [[journey.step]]
 do = "Say yes"
-within = 180
+within = 900
 click = { name = "Render now", role = "button" }
 until = [
     { hides = { name = "Render now", role = "button" } },

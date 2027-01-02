@@ -64,6 +64,7 @@ mod claims_check;
 mod claude_code;
 mod clip;
 mod clip_reference;
+mod clock;
 mod commentary;
 mod commentary_cut;
 mod commentary_measures;
@@ -339,6 +340,7 @@ pub use clip_reference::{
     ReferenceChoice, ReferenceLeftOut, ReferenceNotes, choose_clip_references,
     clip_prompt_with_references, reference_notes, reference_notes_in,
 };
+pub use clock::{clock_ahead, clock_moves, move_clock_by, now};
 pub use commentary::{
     CommentaryExcerpt, CommentaryExcerptId, CommentaryExcerptRepository, PURPOSE_WORDS_MAX,
     Placing, Purpose, PurposeKind, SpokenSentence, TiedSentence, held, moved_tie, spoken_sentences,
@@ -877,11 +879,12 @@ pub use theme::{
     rank_themes,
 };
 pub use three_d::{
-    DrawFinish, DrawnPlate, HitGrid, ImportedModel, MAX_MAP_SUBJECT, MODEL_LIMITS, MODEL_PITCH,
-    Make, ModelAction, ModelDeclaration, ModelError, ModelFacts, ModelFormat, ModelLabel,
-    ModelLight, ModelLimits, ModelLook, ModelShot, NameTrack, NamesAsk, NotDrawn, NotDrawnWhy,
-    NotModelHits, Plate, PlateAsk, PlateOf, StoredThreeDScene, THREE_D_FORMAT, THREE_D_FPS,
-    ThreeDClip, ThreeDCredit, ThreeDScene, ThreeDState, ThreeDWants, drawn_frames, name_tracks,
+    DrawFinish, DrawnPlate, HitGrid, ImportedModel, MAX_CUES, MAX_MAP_SUBJECT, MODEL_LIMITS,
+    MODEL_PITCH, Make, ModelAction, ModelDeclaration, ModelError, ModelFacts, ModelFormat,
+    ModelLabel, ModelLight, ModelLimits, ModelLook, ModelShot, NameTrack, NamesAsk, NotDrawn,
+    NotDrawnWhy, NotModelHits, Plate, PlateAsk, PlateOf, SCRIPT_CONTRACT, StoredThreeDScene,
+    THREE_D_FORMAT, THREE_D_FPS, ThreeDClip, ThreeDCredit, ThreeDScene, ThreeDState, ThreeDWants,
+    WrittenScene, drawn_frames, name_tracks,
 };
 pub use thumbnail::{
     BackgroundSource, DrawnBackground, MAX_THUMBNAIL_BYTES, MAX_THUMBNAIL_TEXT, THUMBNAIL_HEIGHT,

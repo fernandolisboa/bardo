@@ -39,6 +39,7 @@ use crate::icons;
 use crate::kit::TextRoles as _;
 use crate::kit::{self, Tone};
 use crate::leaving::{self, Leaving, RecordForm};
+use crate::library::Began;
 use crate::parts::{
     Action, Collection, CollectionKind, EmptyState, Form, FormField, FormGroup, FormHeading,
     Header, Inspector, ListRoom, More, MoreItem, ScreenParts, Tile,
@@ -364,6 +365,7 @@ impl WorldScreen {
             cx.subscribe_in(&import, window, |this, _, event, window, cx| {
                 this.shared_changed(*event, window, cx)
             }),
+            cx.subscribe(&poses, |this, _, _: &Began, cx| this.quiet(cx)),
             cx.subscribe(&name, |this, _, event, cx| {
                 this.edited(NAME_ERRORS, event, cx)
             }),
@@ -506,25 +508,46 @@ impl WorldScreen {
         self.no_project = self.scope == WorldScope::Project && self.owner.is_none();
     }
 
+    /// What the last action said goes, wherever it stands: another begins
+    /// (#1078).
+    fn quiet(&mut self, cx: &mut Context<Self>) {
+        self.unsay();
+        sharing::hush(&self.sharing, &self.import, cx);
+    }
+
+    /// What the screen itself last said goes.
+    fn unsay(&mut self) {
+        self.notice = None;
+        self.picture_notice = None;
+    }
+
     /// A sharing change: the list re-reads, and shows an arrived item.
     fn shared_changed(&mut self, event: SharingEvent, window: &mut Window, cx: &mut Context<Self>) {
         match event {
-            SharingEvent::Changed => self.reload(window, cx),
+            SharingEvent::Acted(panel) => {
+                self.unsay();
+                sharing::hush_other(panel, &self.sharing, &self.import, cx);
+                cx.notify();
+            }
+            SharingEvent::Changed => {
+                self.reload(window, cx);
+                sharing::heard(&self.sharing, cx);
+            }
             SharingEvent::Show(LibraryItem::World(id)) => {
                 self.reload_list(cx);
-                self.come_to(id, window, cx);
+                let name = self.named(id);
+                let import = self.import.clone();
+                sharing::open_brought(self, id, name, &import, window, cx);
             }
             SharingEvent::Show(_) => self.reload(window, cx),
         }
     }
 
-    /// Opens `id` from elsewhere than its row, asking first where that
-    /// would drop what was typed in another.
-    fn come_to(&mut self, id: WorldItemId, window: &mut Window, cx: &mut Context<Self>) {
-        let name = (self.card(id))
+    /// The name the list shows `id` under.
+    fn named(&self, id: WorldItemId) -> SharedString {
+        (self.card(id))
             .map(|it| SharedString::from(it.character.name().to_owned()))
-            .unwrap_or_default();
-        leaving::open(self, id, name, window, cx);
+            .unwrap_or_default()
     }
 
     /// The import offers the open tab's kind, into the shown owner.
@@ -618,6 +641,7 @@ impl WorldScreen {
         if !matches!(self.notice, Some(Notice::Error(_)) | None) {
             self.notice = None;
         }
+        sharing::hush_done(&self.sharing, &self.import, cx);
         self.confirm_delete = false;
         self.confirm_drops = None;
         cx.notify();
@@ -784,6 +808,7 @@ impl WorldScreen {
 
     /// Makes the edited object belong to `owner`, at once.
     fn set_belongs_to(&mut self, owner: Option<WorldItemId>, cx: &mut Context<Self>) {
+        self.quiet(cx);
         let Some(card) = self.editing_card() else {
             return;
         };
@@ -910,6 +935,7 @@ impl WorldScreen {
         self.filled = None;
         self.belongings.clear();
         self.reset_feedback();
+        self.import.update(cx, |import, cx| import.hush(cx));
         self.fill(&WorldItemDraft::default(), window, cx);
         self.refresh_owners(window, cx);
         self.sharing
@@ -935,6 +961,7 @@ impl WorldScreen {
             self.form_scroll.set_offset(Default::default());
         }
         self.reset_feedback();
+        self.import.update(cx, |import, cx| import.hush(cx));
         self.fill(&WorldItemDraft::from(&character.details), window, cx);
         self.read_belongings(cx);
         self.refresh_owners(window, cx);
@@ -1031,6 +1058,7 @@ impl WorldScreen {
     /// Saves the form; with `confirmed`, a new appearance drops the
     /// pictures. `false` when it could not be saved.
     fn save(&mut self, confirmed: bool, window: &mut Window, cx: &mut Context<Self>) -> bool {
+        self.quiet(cx);
         if !confirmed {
             self.leaving.forget();
         }
@@ -1073,6 +1101,7 @@ impl WorldScreen {
     }
 
     fn duplicate(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        self.quiet(cx);
         let Some(id) = self.editing else {
             return;
         };
@@ -1091,6 +1120,7 @@ impl WorldScreen {
     }
 
     fn set_archived(&mut self, archived: bool, cx: &mut Context<Self>) {
+        self.quiet(cx);
         let Some(id) = self.editing else {
             return;
         };
@@ -1136,6 +1166,7 @@ impl WorldScreen {
     }
 
     fn draw(&mut self, consent: BudgetConsent, cx: &mut Context<Self>) {
+        self.quiet(cx);
         let Some(id) = self.editing else {
             return;
         };
@@ -1156,6 +1187,7 @@ impl WorldScreen {
     }
 
     fn keep(&mut self, picture: ReferencePictureId, cx: &mut Context<Self>) {
+        self.quiet(cx);
         let Some(id) = self.editing else {
             return;
         };
@@ -1172,6 +1204,7 @@ impl WorldScreen {
     }
 
     fn discard(&mut self, picture: ReferencePictureId, kept: bool, cx: &mut Context<Self>) {
+        self.quiet(cx);
         let Some(id) = self.editing else {
             return;
         };
@@ -1193,6 +1226,7 @@ impl WorldScreen {
     /// Asks for the picture the import card is about, then imports it as
     /// the kept picture for the chosen look.
     fn choose_picture(&mut self, cx: &mut Context<Self>) {
+        self.quiet(cx);
         let (Some(id), Some(true)) = (self.editing, self.importing) else {
             return;
         };
@@ -1983,7 +2017,7 @@ impl WorldScreen {
                 None,
                 run(|this, _, cx| {
                     this.confirm_delete = true;
-                    this.notice = None;
+                    this.quiet(cx);
                     cx.notify();
                 }),
             ));
@@ -2030,6 +2064,8 @@ impl WorldScreen {
             .map(|(looks, videos, poses)| self.render_drops(&looks, videos, poses, cx));
         let more = self.more(cx);
         let waiting_poses = self.render_waiting_poses(cx);
+        // A linked copy is its original's: nothing typed here is saved.
+        let linked = self.sharing.read(cx).is_linked();
         let [on_appearance, on_notes, on_owner] = [
             kit::holds_focus(&self.appearance, window, cx),
             kit::holds_focus(&self.always, window, cx) || kit::holds_focus(&self.never, window, cx),
@@ -2102,9 +2138,12 @@ impl WorldScreen {
         let mut groups = vec![
             FormGroup::unnamed()
                 .field(
-                    FormField::new(tr(bardo, Text::CharacterName), kit::input(&self.name))
-                        .error(error_for(NAME_ERRORS))
-                        .wide(),
+                    FormField::new(
+                        tr(bardo, Text::CharacterName),
+                        kit::input(&self.name).read_only(linked),
+                    )
+                    .error(error_for(NAME_ERRORS))
+                    .wide(),
                 )
                 .field(
                     FormField::new(
@@ -2112,7 +2151,7 @@ impl WorldScreen {
                         div()
                             .w_full()
                             .debug_selector(|| "world-appearance".into())
-                            .child(kit::text_area(&self.appearance)),
+                            .child(kit::text_area(&self.appearance).read_only(linked)),
                     )
                     .error(error_for(APPEARANCE_ERRORS))
                     .hint(guide::hint(
@@ -2128,13 +2167,16 @@ impl WorldScreen {
                 .field(
                     FormField::new(
                         tr(bardo, Text::CharacterAlways),
-                        kit::text_area(&self.always),
+                        kit::text_area(&self.always).read_only(linked),
                     )
                     .hint(notes_hint()),
                 )
                 .field(
-                    FormField::new(tr(bardo, Text::CharacterNever), kit::text_area(&self.never))
-                        .error(error_for(NOTES_ERRORS)),
+                    FormField::new(
+                        tr(bardo, Text::CharacterNever),
+                        kit::text_area(&self.never).read_only(linked),
+                    )
+                    .error(error_for(NOTES_ERRORS)),
                 ),
         ];
         // What ties the item to the rest: its owner or its belongings,
@@ -2146,7 +2188,7 @@ impl WorldScreen {
                     tr(bardo, Text::ObjectBelongsTo),
                     kit::select(&self.belongs)
                         .search_placeholder(tr(bardo, Text::SelectSearch))
-                        .disabled(self.editing.is_none()),
+                        .disabled(self.editing.is_none() || linked),
                 )
                 .hint(guide::hint(
                     bardo,
@@ -2194,6 +2236,7 @@ impl WorldScreen {
             label: tr(bardo, action),
             bar,
             note: tr(bardo, bar.note(self.editing.is_none())),
+            in_page: false,
         };
         let bar = kit::record_bar(
             drops.into_iter().chain(delete).collect(),

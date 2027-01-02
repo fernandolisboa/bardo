@@ -1,0 +1,365 @@
+about = "Saving by keyboard, a colour that is not one, and a long template left half-way"
+seed = "showcase"
+window = { width = 1260, height = 780 }
+prepare = [["save-keys", "app"]]
+every_look = false
+minutes = 8
+
+[[journey]]
+id = "unsaved-channel-colour"
+about = "Types a channel's colour that is not one, goes to another field and saves"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “Channels and accounts”"
+type = "Channels and accounts"
+until = [{ field = { name = "Search or go to…", role = "edit" }, is = "Channels and accounts" }, { shows = { name = "Channels and accounts", pt = "Canais e contas", role = "text" } }]
+not_in = ["pt-BR"]
+
+[[journey.step]]
+do = "Write “Canais e contas”"
+type = "Canais e contas"
+until = [{ field = { name = "Search or go to…", role = "edit" }, is = "Canais e contas" }, { shows = { name = "Channels and accounts", pt = "Canais e contas", role = "text" } }]
+only_in = ["pt-BR"]
+
+[[journey.step]]
+do = "Go to Channels and accounts"
+click = { name = "Channels and accounts", pt = "Canais e contas", role = "text" }
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write a colour that is not one"
+fill = { field = { name = "Accent", role = "edit" }, text = "amber" }
+until = [{ field = { name = "Accent", role = "edit" }, is = "amber" }]
+evidence = [{ check = "Q1012.02" }]
+
+[[journey.step]]
+do = "Go to another field"
+click = { name = "Niche", role = "edit" }
+only_the_picture = "the caret is in the niche"
+evidence = [{ check = "Q1012.02" }]
+
+[[journey.step]]
+do = "Save"
+click = { name = "Save changes", role = "button" }
+only_the_picture = "the colour has the keyboard, and what is wrong with it under it"
+evidence = [{ check = "Q1012.02" }]
+
+[[journey.step]]
+do = "Type on"
+type = "!"
+until = [{ field = { name = "Accent", role = "edit" }, is = "amber!" }]
+evidence = [{ check = "Q1012.02" }]
+
+[[journey]]
+id = "unsaved-saved-by-enter"
+about = "Saves a character and a narrator with Enter, and goes on with Tab"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “World”"
+type = "World"
+until = [{ field = { name = "Search or go to…", role = "edit" }, is = "World" }, { shows = { name = "World", pt = "Mundo", role = "text" } }]
+not_in = ["pt-BR"]
+
+[[journey.step]]
+do = "Write “Mundo”"
+type = "Mundo"
+until = [{ field = { name = "Search or go to…", role = "edit" }, is = "Mundo" }, { shows = { name = "World", pt = "Mundo", role = "text" } }]
+only_in = ["pt-BR"]
+
+[[journey.step]]
+do = "Go to World"
+click = { name = "World", pt = "Mundo", role = "text" }
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Open the objects"
+click = { name = "Objects", role = "button" }
+until = [{ shows = { starts = "Brass compass", role = "listitem" } }]
+
+[[journey.step]]
+do = "Write what never happens to it"
+fill = { field = { name = "Never", role = "edit" }, text = "Never opens" }
+until = [{ field = { name = "Never", role = "edit" }, is = "Never opens" }]
+
+[[journey.step]]
+do = "Press Tab, 1"
+press = "tab"
+only_the_picture = "the keyboard goes on"
+
+[[journey.step]]
+do = "Press Tab, 2"
+press = "tab"
+only_the_picture = "the keyboard goes on"
+
+[[journey.step]]
+do = "Press Tab, 3"
+press = "tab"
+only_the_picture = "the keyboard goes on"
+
+[[journey.step]]
+do = "Press Tab, 4"
+press = "tab"
+only_the_picture = "the keyboard goes on"
+evidence = [{ check = "Q1012.02" }]
+
+[[journey.step]]
+do = "Press Enter"
+press = "enter"
+until = [{ off = { name = "Save changes", role = "button" } }]
+evidence = [{ check = "Q1012.02" }]
+
+[[journey.step]]
+do = "Press Tab again"
+press = "tab"
+only_the_picture = "the keyboard goes on from there"
+evidence = [{ check = "Q1012.02" }]
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “Narrators”"
+type = "Narrators"
+until = [{ field = { name = "Search or go to…", role = "edit" }, is = "Narrators" }, { shows = { name = "Narrators", pt = "Narradores", nth = 1, role = "text" } }]
+not_in = ["pt-BR"]
+
+[[journey.step]]
+do = "Write “Narradores”"
+type = "Narradores"
+until = [{ field = { name = "Search or go to…", role = "edit" }, is = "Narradores" }, { shows = { name = "Narrators", pt = "Narradores", nth = 1, role = "text" } }]
+only_in = ["pt-BR"]
+
+[[journey.step]]
+do = "Go to Narrators"
+click = { name = "Narrators", pt = "Narradores", nth = 1, role = "text" }
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write in its name"
+fill = { field = { name = "Name", role = "edit" }, text = "Archivist the second" }
+until = [{ field = { name = "Name", role = "edit" }, is = "Archivist the second" }]
+
+[[journey.step]]
+do = "Go to the last field"
+click = { name = "Describe the character", role = "edit" }
+only_the_picture = "the caret is in it"
+
+[[journey.step]]
+do = "Press Tab, 1"
+press = "tab"
+only_the_picture = "the keyboard goes on"
+
+[[journey.step]]
+do = "Press Tab, 2"
+press = "tab"
+only_the_picture = "the keyboard goes on"
+
+[[journey.step]]
+do = "Press Tab, 3"
+press = "tab"
+only_the_picture = "the keyboard goes on"
+evidence = [{ check = "Q1012.02" }]
+
+[[journey.step]]
+do = "Press Enter"
+press = "enter"
+until = [{ shows = { name = "Save anyway", role = "button" } }]
+evidence = [{ check = "Q1012.02" }]
+
+[[journey.step]]
+do = "Press Enter on Save anyway"
+press = "enter"
+until = [{ hides = { name = "Save anyway", role = "button" } }]
+evidence = [{ check = "Q1012.02" }]
+
+[[journey.step]]
+do = "Press Tab again"
+press = "tab"
+only_the_picture = "the keyboard goes on from there"
+evidence = [{ check = "Q1012.02" }]
+
+[[journey]]
+id = "unsaved-long-template"
+about = "Writes in the middle of a long template, goes elsewhere and back, and opens another project with it unsaved"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “Templates”"
+type = "Templates"
+until = [{ field = { name = "Search or go to…", role = "edit" }, is = "Templates" }, { shows = { name = "Templates", pt = "Modelos de prompt", nth = 1, role = "text" } }]
+not_in = ["pt-BR"]
+
+[[journey.step]]
+do = "Write “Modelos”"
+type = "Modelos"
+until = [{ field = { name = "Search or go to…", role = "edit" }, is = "Modelos" }, { shows = { name = "Templates", pt = "Modelos de prompt", nth = 1, role = "text" } }]
+only_in = ["pt-BR"]
+
+[[journey.step]]
+do = "Go to Templates"
+click = { name = "Templates", pt = "Modelos de prompt", nth = 1, role = "text" }
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Click in the instructions"
+click = { name = "Instructions", role = "edit" }
+only_the_picture = "the caret is in the text"
+
+[[journey.step]]
+do = "Go to its end"
+press = "ctrl+end"
+only_the_picture = "the text rolls to its end"
+
+[[journey.step]]
+do = "Go to its start"
+press = "ctrl+home"
+only_the_picture = "the text rolls back to its start"
+
+[[journey.step]]
+do = "Go down a page"
+press = "pagedown"
+only_the_picture = "the text rolls"
+
+[[journey.step]]
+do = "Write there"
+type = "HERE "
+only_the_picture = "the words are in the middle"
+evidence = [{ check = "Q1012.02" }]
+
+[[journey.step]]
+do = "Open Narrators"
+click = { name = "Narrators", nth = 1, role = "tabitem" }
+until = [{ chosen = { name = "Narrators", nth = 1, role = "tabitem" } }]
+evidence = [{ check = "Q1012.02" }]
+
+[[journey.step]]
+do = "Go back to Templates"
+click = { name = "Templates", nth = 1, role = "tabitem" }
+until = [{ chosen = { name = "Templates", nth = 1, role = "tabitem" } }]
+evidence = [{ check = "Q1012.02" }]
+
+[[journey.step]]
+do = "Press Tab, 1"
+press = "tab"
+only_the_picture = "the keyboard goes on"
+
+[[journey.step]]
+do = "Press Tab, 2"
+press = "tab"
+only_the_picture = "the keyboard goes on"
+
+[[journey.step]]
+do = "Press Tab, 3"
+press = "tab"
+only_the_picture = "the keyboard goes on"
+
+[[journey.step]]
+do = "Press Tab, 4"
+press = "tab"
+only_the_picture = "the keyboard goes on"
+
+[[journey.step]]
+do = "Press Tab, 5"
+press = "tab"
+only_the_picture = "the keyboard goes on"
+
+[[journey.step]]
+do = "Press Tab, 6"
+press = "tab"
+only_the_picture = "the keyboard goes on"
+
+[[journey.step]]
+do = "Press Tab, 7"
+press = "tab"
+only_the_picture = "the keyboard goes on"
+
+[[journey.step]]
+do = "Press Tab, 8"
+press = "tab"
+only_the_picture = "the keyboard goes on"
+
+[[journey.step]]
+do = "Press Tab, 9"
+press = "tab"
+only_the_picture = "the keyboard goes on"
+
+[[journey.step]]
+do = "Press Tab, 10"
+press = "tab"
+only_the_picture = "the keyboard goes on"
+
+[[journey.step]]
+do = "Write on, with no click"
+type = "AND HERE "
+until = [{ field = { name = "Instructions", role = "edit" }, holds = "HERE AND HERE" }]
+evidence = [{ check = "Q1012.02" }]
+
+[[journey.step]]
+do = "Open Costs"
+click = { name = "Costs", nth = 1, role = "tabitem" }
+until = [{ chosen = { name = "Costs", nth = 1, role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open the projects"
+click = { name = "Switch project", role = "button" }
+until = [{ shows = { name = "New project…", role = "button" } }]
+
+[[journey.step]]
+do = "Ask for a new project"
+click = { name = "New project…", role = "button" }
+until = [{ shows = { name = "Name", role = "edit" } }]
+
+[[journey.step]]
+do = "Write its name"
+fill = { field = { name = "Name", role = "edit" }, text = "Deep Sea" }
+until = [{ field = { name = "Name", role = "edit" }, is = "Deep Sea" }]
+
+[[journey.step]]
+do = "Create it"
+click = { name = "Create project", role = "button" }
+until = [{ shows = { name = "Save and open", role = "button" } }]
+evidence = [{ check = "Q1012.02" }]
+
+[[journey.step]]
+do = "Keep editing"
+click = { name = "Keep editing", role = "button" }
+until = [{ hides = { name = "Save and open", role = "button" } }]
+evidence = [{ check = "Q1012.02" }]
+
+[[journey.step]]
+do = "Open the projects again"
+click = { name = "Switch project", role = "button" }
+until = [{ shows = { name = "Create project", role = "button" } }]
+
+[[journey.step]]
+do = "Give up the new one"
+click = { name = "Cancel", role = "button" }
+until = [{ shows = { name = "Kitchen Lab", role = "radiobutton" } }]
+
+[[journey.step]]
+do = "Open Kitchen Lab"
+click = { name = "Kitchen Lab", role = "radiobutton" }
+until = [{ shows = { name = "Save and open", role = "button" } }]
+evidence = [{ check = "Q1012.02" }]
+
+[[journey.step]]
+do = "Save and open"
+click = { name = "Save and open", role = "button" }
+until = [{ shows = { name = "Save anyway", role = "button" } }]
+evidence = [{ check = "Q1012.02" }]

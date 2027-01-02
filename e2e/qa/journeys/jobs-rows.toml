@@ -1,0 +1,46 @@
+about = "What a row of Jobs says: where a failed one stopped, and whose it is"
+seed = "showcase"
+window = { width = 1260, height = 900 }
+prepare = [["save-keys", "app"], ["set", "INSERT INTO job (id, profile_id, kind, payload, state, progress, attempts, created_at, updated_at, owner_project_id, project_name, channel_name, video_title, failure_kind, failure_detail) SELECT substr(id, 1, 34) || 'a1', profile_id, 'scene_images', payload, 'failed', 1000, 1, created_at, updated_at, owner_project_id, project_name, channel_name, video_title, 'provider_unavailable', 'the provider answered 500' FROM job WHERE kind = 'dossier_research'"], ["set", "INSERT INTO job (id, profile_id, kind, payload, state, progress, attempts, created_at, updated_at, owner_project_id, project_name, channel_name, video_title, failure_kind, failure_detail) SELECT substr(id, 1, 34) || 'a2', profile_id, 'narration', payload, 'failed', 400, 1, created_at, updated_at, owner_project_id, project_name, channel_name, video_title, 'provider_unavailable', 'the provider answered 500' FROM job WHERE kind = 'dossier_research'"], ["set", "INSERT INTO job (id, profile_id, kind, payload, state, progress, attempts, created_at, updated_at, owner_project_id, project_name, channel_name, video_title) SELECT substr(id, 1, 34) || 'a4', profile_id, 'script_generation', payload, 'done', 1000, 1, created_at, updated_at, owner_project_id, project_name, channel_name, 'The probe that left in 1977, went silent for decades and answered one quiet morning' FROM job WHERE kind = 'dossier_research'"], ["set", "INSERT INTO job (id, profile_id, kind, payload, state, progress, attempts, created_at, updated_at, owner_project_id, project_name, channel_name, video_title) SELECT substr(id, 1, 34) || 'a5', profile_id, 'script_generation', payload, 'done', 1000, 1, created_at, updated_at, (SELECT id FROM project WHERE name = 'Kitchen Lab'), 'Kitchen Lab', 'Night Kitchen', 'A cake in eleven minutes' FROM job WHERE kind = 'dossier_research'"], ["set", "INSERT INTO job (id, profile_id, kind, payload, state, progress, attempts, created_at, updated_at, owner_project_id, project_name, channel_name, video_title) SELECT substr(id, 1, 34) || 'a3', profile_id, 'dossier_research', replace(payload, '}', ',\"bible\":true}'), 'done', 1000, 1, created_at, updated_at, owner_project_id, project_name, channel_name, video_title FROM job WHERE kind = 'dossier_research'"]]
+every_look = false
+first_look = true
+
+[[journey]]
+id = "jobs-rows"
+about = "Reads the rows of one project, then of all of them"
+
+[[journey.step]]
+do = "Open Jobs"
+click = { name = "Jobs", role = "tabitem" }
+until = [{ chosen = { name = "Jobs", role = "tabitem" } }]
+evidence = [{ check = "Q975.03" }]
+
+[[journey.step]]
+do = "Point at the line that is cut"
+hover = { name = "Project", role = "combobox" }
+away = [-10, 624]
+until = [{ shows = { role = "tooltip" } }]
+evidence = [{ check = "Q975.03" }]
+
+[[journey.step]]
+do = "Roll to the end"
+wheel = { over = { name = "Narration", role = "progressbar" }, notches = -30 }
+only_the_picture = "the list rolls"
+evidence = [{ check = "Q975.03" }]
+
+[[journey.step]]
+do = "Open the list of projects"
+click = { name = "Project", role = "combobox" }
+until = [{ shows = { name = "All projects", role = "text" } }]
+
+[[journey.step]]
+do = "Pick All projects"
+click = { name = "All projects", role = "text" }
+only_the_picture = "the rows of every project"
+evidence = [{ check = "Q975.03" }]
+
+[[journey.step]]
+do = "Roll to the end again"
+wheel = { over = { name = "Narration", role = "progressbar" }, notches = -30 }
+only_the_picture = "the list rolls"
+evidence = [{ check = "Q975.03" }]

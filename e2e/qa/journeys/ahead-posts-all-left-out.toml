@@ -1,0 +1,222 @@
+about = "Every account of a run ahead is left out, and one comes back"
+seed = "showcase"
+window = { width = 1260, height = 1000 }
+every_look = false
+prepare = [["save-keys"], ["save-app-credentials"], ["connect", "all"], ["write", "DELETE FROM project_key"], ["write", "INSERT INTO network_account (id, profile_id, channel_id, network, handle, description_footer, visibility, created_at, updated_at) SELECT 'b3a5d3a0-6d2c-4c55-9d53-0c6f9b6f2c11', profile_id, channel_id, 'kick', handle, '', 'public', created_at, updated_at FROM network_account WHERE network = 'x' AND handle = 'space_archives'"], ["write", "UPDATE dossier_entry SET state = 'confirmed' WHERE video_project_id = (SELECT id FROM video_project WHERE title = 'The probe that never came back')"], ["write", "UPDATE scene SET pending_file = NULL, pending_generation_id = NULL WHERE plan_id = (SELECT id FROM scene_plan WHERE project_id = (SELECT id FROM video_project WHERE title = 'The probe that never came back'))"], ["write", "UPDATE scene_clip SET slot = 'current' WHERE plan_id = (SELECT id FROM scene_plan WHERE project_id = (SELECT id FROM video_project WHERE title = 'The probe that never came back'))"], ["write", "DELETE FROM capture WHERE project_id = (SELECT id FROM video_project WHERE title = 'The probe that never came back')"], ["write", "UPDATE narration SET source = 'generated', recording_name = NULL, aligner = NULL, model = 'eleven_multilingual_v2', billed_characters = 260 WHERE project_id = (SELECT id FROM video_project WHERE title = 'The probe that never came back')"], ["write", "UPDATE video_project SET spend_cap_kind = 'off'"], ["write", "DELETE FROM budget"], ["write", "DELETE FROM project_budget"], ["write", "UPDATE network_connection SET connected_at = 1836288000000"], ["render", "all"], ["export", "all"], ["write", "DELETE FROM video_metadata WHERE project_id = (SELECT id FROM video_project WHERE title = 'The probe that never came back')"]]
+cassettes = ["run-posts-waiting:1", "instagram-limit-room", "jev-title", "youtube-upload:1", "youtube-disconnect:1", "tiktok-disconnect:1", "youtube-connect:1"]
+upkeep = ["find-preview-nasa", "find-preview-commons", "find-preview-commons-clip", "find-preview-pexels", "find-preview-pixabay", "youtube-account-read", "youtube-numbers", "instagram-numbers", "tiktok-numbers", "youtube-video-numbers"]
+
+[[journey]]
+id = "ahead-nobody-left"
+about = "All three are left out and it stops; YouTube is connected again, and only it gets the post"
+
+[[journey.step]]
+do = "It is 9:10 of March 10, 2028"
+beside = ["clock", "2028-03-10T09:10"]
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for The probe that never came back"
+type = "the probe that"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "the probe that" },
+    { shows = { name = "The probe that never came back", role = "text" } },
+    { hides = { name = "World", role = "text" } },
+]
+
+[[journey.step]]
+do = "Open The probe that never came back"
+click = { name = "The probe that never came back", role = "text" }
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Open the form of a run ahead"
+click = { name = "Run ahead…", role = "button" }
+until = [
+    { shows = { name = "Start", pt = "Começar", role = "button" } },
+    { chosen = { name = "Publish", role = "button" } },
+]
+
+[[journey.step]]
+do = "Tick YouTube"
+click = { name = "YouTube: Arquivos do Espaço", role = "checkbox" }
+until = [{ chosen = { name = "YouTube: Arquivos do Espaço", role = "checkbox" } }]
+
+[[journey.step]]
+do = "Make it private"
+click = { name = "Private", role = "button" }
+until = [{ chosen = { name = "Private", role = "button" } }]
+
+[[journey.step]]
+do = "Tick Instagram Reels"
+click = { name = "Instagram Reels: @spacearchives", role = "checkbox" }
+until = [{ chosen = { name = "Instagram Reels: @spacearchives", role = "checkbox" } }]
+
+[[journey.step]]
+do = "Give the Reel a time"
+click = { name = "Schedule", role = "button", nth = 2 }
+until = [{ shows = { name = "Date", role = "edit" } }]
+
+[[journey.step]]
+do = "The Reel goes today"
+only_the_picture = "the field is a picture"
+fill = { field = { name = "Date", role = "edit" }, text = "03/10/2028" }
+
+[[journey.step]]
+do = "At a quarter to ten"
+only_the_picture = "the field is a picture"
+fill = { field = { name = "Time", role = "edit" }, text = "9:45 AM" }
+
+[[journey.step]]
+do = "Tick TikTok"
+click = { name = "TikTok: Arquivos do Espaço", role = "checkbox" }
+until = [{ chosen = { name = "TikTok: Arquivos do Espaço", role = "checkbox" } }]
+
+[[journey.step]]
+do = "Roll the form to its end"
+only_the_picture = "the form is scrolled"
+wheel = { over = { role = "window", at = [0.58, 0.6] }, notches = -30 }
+
+[[journey.step]]
+do = "Accept the risks"
+click = { name = "I accept these risks", role = "checkbox" }
+until = [{ chosen = { name = "I accept these risks", role = "checkbox" } }]
+
+[[journey.step]]
+do = "Accept the posts"
+click = { name = "I accept that Bardo posts this video without my review", role = "checkbox" }
+until = [
+    { chosen = { name = "I accept that Bardo posts this video without my review", role = "checkbox" } },
+]
+
+[[journey.step]]
+do = "Start it"
+click = { name = "Start", pt = "Começar", role = "button" }
+within = 20
+until = [
+    { hides = { name = "Start", pt = "Começar", role = "button" } },
+    { query = "SELECT count(*) FROM job WHERE kind = 'metadata' AND state = 'running'", is = "1" },
+]
+
+[[journey.step]]
+do = "Open Channels and accounts"
+click = { name = "Channels and accounts", role = "tabitem" }
+until = [{ chosen = { name = "Channels and accounts", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open its Accounts"
+click = { name = "Accounts", role = "tabitem" }
+until = [{ chosen = { name = "Accounts", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Disconnect TikTok"
+click = { name = "Disconnect", role = "button", within = { name = "TikTok", role = "group" } }
+within = 20
+until = [
+    { hides = { name = "Disconnect", role = "button", within = { name = "TikTok", role = "group" } } },
+]
+
+[[journey.step]]
+do = "Disconnect YouTube"
+click = { name = "Disconnect", role = "button", within = { name = "YouTube", role = "group" } }
+within = 20
+until = [
+    { hides = { name = "Disconnect", role = "button", within = { name = "YouTube", role = "group" } } },
+]
+
+[[journey.step]]
+do = "The time of the Reel goes by"
+beside = ["clock", "2028-03-10T09:50"]
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for The probe that never came back"
+type = "the probe that"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "the probe that" },
+    { shows = { name = "The probe that never came back", role = "text" } },
+    { hides = { name = "World", role = "text" } },
+]
+
+[[journey.step]]
+do = "Open The probe that never came back"
+click = { name = "The probe that never came back", role = "text" }
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Nothing is posted"
+within = 900
+until = [
+    { query = "SELECT state FROM run_ahead WHERE project_id = (SELECT id FROM video_project WHERE title = 'The probe that never came back') ORDER BY started_at DESC LIMIT 1", is = "halted" },
+]
+
+[[journey.step]]
+do = "See why it stopped"
+click = { name = "Details", role = "button", nth = 1 }
+until = [{ shows = { name = "Collapse", role = "button" } }]
+evidence = [
+    { check = "Q510.03", expect = [{ query = "SELECT count(*) FROM publication WHERE kind = 'uploaded' AND upload_status IS NOT NULL", is = "0" }] },
+]
+
+[[journey.step]]
+do = "Open Channels and accounts"
+click = { name = "Channels and accounts", role = "tabitem" }
+until = [{ chosen = { name = "Channels and accounts", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Connect YouTube"
+click = { name = "Connect", role = "button", within = { name = "YouTube", role = "group" } }
+until = [
+    { hides = { name = "Connect", role = "button", within = { name = "YouTube", role = "group" } } },
+]
+
+[[journey.step]]
+do = "Allow on the page"
+beside = ["consent", "allow"]
+within = 20
+until = [
+    { shows = { name = "Disconnect", role = "button", within = { name = "YouTube", role = "group" } } },
+    { asked = "youtube-connect" },
+]
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for The probe that never came back"
+type = "the probe that"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "the probe that" },
+    { shows = { name = "The probe that never came back", role = "text" } },
+    { hides = { name = "World", role = "text" } },
+]
+
+[[journey.step]]
+do = "Open The probe that never came back"
+click = { name = "The probe that never came back", role = "text" }
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Continue it"
+click = { name = "Continue", role = "button" }
+within = 900
+until = [
+    { query = "SELECT group_concat(network || ' ' || upload_status, ', ') FROM (SELECT network, upload_status FROM publication WHERE kind = 'uploaded' ORDER BY network)", is = "youtube published" },
+    { query = "SELECT state FROM run_ahead WHERE project_id = (SELECT id FROM video_project WHERE title = 'The probe that never came back') ORDER BY started_at DESC LIMIT 1", is = "reached" },
+]
+
+[[journey.step]]
+do = "See where it ended"
+only_the_picture = "it comes into view"
+hover = { name = "Collapse", role = "button" }
+evidence = [{ check = "Q510.03", expect = [{ asked = "youtube-upload", times = 1 }] }]

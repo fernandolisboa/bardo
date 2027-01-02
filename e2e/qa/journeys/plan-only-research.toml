@@ -1,0 +1,30 @@
+about = "Research on the web with the Claude plan first and no key"
+seed = "showcase"
+every_look = false
+window = { width = 1260, height = 1000 }
+prepare = [
+    ["machine", "stand-in", "claude", "claude-plan/signed-in", "e2e/qa/plans/claude-script"],
+    ["set", "UPDATE user_profile SET claude_route = 'claude-plan'"],
+    ["set", "DELETE FROM project_key"],
+]
+
+[[journey]]
+id = "plan-only-research"
+about = "Asks for a product's research, which only a key pays for"
+
+[[journey.step]]
+do = "Open Products"
+click = { name = "Products", nth = 1, role = "tabitem" }
+until = [{ chosen = { name = "Products", nth = 1, role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open its sheet"
+click = { name = "Sheet", role = "button" }
+until = [{ chosen = { name = "Sheet", role = "button" } }]
+evidence = [{ check = "S7.289" }]
+
+[[journey.step]]
+do = "Ask for research on the web"
+click = { starts = "Research on the web", pt = "Pesquisar", role = "button" }
+only_the_picture = "it says what it needs"
+evidence = [{ check = "S7.289", expect = [{ query = "SELECT count(*) FROM job WHERE kind LIKE 'product%'", is = "0" }] }]

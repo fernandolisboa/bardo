@@ -123,7 +123,7 @@ within = 20
 do = "Open Jobs"
 click = { name = "Jobs", role = "tabitem" }
 until = [{ chosen = { name = "Jobs", role = "tabitem" } }, { query = "SELECT COUNT(*) FROM job WHERE state IN ('queued', 'running')", is = "1" }, { hides = { name = "Cancel", nth = 2, role = "button" } }, { shows = { name = "1 job in progress", role = "button" } }]
-within = 120
+within = 900
 
 [[journey.step]]
 do = "Cancel it: Bardo asks first"

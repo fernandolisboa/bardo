@@ -1,0 +1,136 @@
+about = "Where Run ahead… is off and why, and the videos that do not offer it"
+seed = "showcase"
+window = { width = 1260, height = 780 }
+prepare = [["save-keys", "app"], ["set", "DELETE FROM project_key"], ["set", "UPDATE video_project SET spend_cap_kind = 'off'"], ["set", "DELETE FROM budget"], ["set", "DELETE FROM project_budget"], ["set", "UPDATE video_project SET archived_at = '2026-12-20T10:00:00Z' WHERE title = 'The satellite'"]]
+every_look = false
+
+[[journey]]
+id = "ahead-off"
+about = "Opens a video narrated by a performance, a posted one, a highlight and one that only waits for its narration"
+
+[[journey.step]]
+do = "Open Videos"
+click = { name = "Videos", role = "tabitem" }
+until = [{ shows = { name = "New video", role = "button" } }]
+
+[[journey.step]]
+do = "Open The probe that never came back"
+click = { name = "The probe that never came back", role = "button" }
+until = [{ shows = { name = "All videos", role = "button" } }]
+evidence = [{ check = "Q506.04" }]
+
+[[journey.step]]
+do = "Read why it is off"
+hover = { name = "Run ahead…", role = "button" }
+until = [{ shows = { role = "tooltip" } }]
+evidence = [{ check = "Q506.04", expect = [{ off = { name = "Run ahead…", role = "button" } }] }]
+
+[[journey.step]]
+do = "Open Videos"
+click = { name = "Videos", role = "tabitem" }
+until = [{ shows = { name = "New video", role = "button" } }]
+
+[[journey.step]]
+do = "Open And everybody in the room stood up"
+click = { name = "And everybody in the room stood up", role = "button" }
+until = [{ shows = { name = "All videos", role = "button" } }]
+evidence = [{ check = "Q506.04" }]
+
+[[journey.step]]
+do = "Open Videos"
+click = { name = "Videos", role = "tabitem" }
+until = [{ shows = { name = "New video", role = "button" } }]
+
+[[journey.step]]
+do = "Open Voices from Apollo 13"
+click = { name = "Voices from Apollo 13", role = "button" }
+until = [{ shows = { name = "All videos", role = "button" } }]
+evidence = [{ check = "Q506.04" }]
+
+[[journey]]
+id = "ahead-off-archived"
+about = "Archives a video: Run ahead… goes off"
+
+[[journey.step]]
+do = "Open Videos"
+click = { name = "Videos", role = "tabitem" }
+until = [{ shows = { name = "New video", role = "button" } }]
+
+[[journey.step]]
+do = "Open The lamp that makes your desk a set"
+click = { name = "The lamp that makes your desk a set", role = "button" }
+until = [{ shows = { name = "All videos", role = "button" } }]
+
+[[journey.step]]
+do = "Open its menu"
+click = { name = "More actions", nth = 1, role = "button" }
+until = [{ shows = { name = "Archive…", role = "text" } }]
+
+[[journey.step]]
+do = "Ask to archive it"
+click = { name = "Archive…", role = "text" }
+until = [{ shows = { name = "Archive", role = "button" } }]
+
+[[journey.step]]
+do = "Archive it"
+click = { name = "Archive", role = "button" }
+until = [{ query = "SELECT COUNT(*) FROM video_project WHERE archived_at IS NOT NULL", is = "1" }, { hides = { name = "Archive", role = "button" } }]
+
+[[journey.step]]
+do = "Open Videos again"
+click = { name = "Videos", role = "tabitem" }
+until = [{ shows = { name = "New video", role = "button" } }]
+
+[[journey.step]]
+do = "Open the page's menu"
+click = { name = "More actions", nth = 1, role = "button" }
+until = [{ shows = { name = "Show archived", role = "text" } }]
+
+[[journey.step]]
+do = "Show the archived ones"
+click = { name = "Show archived", role = "text" }
+until = [{ shows = { name = "The lamp that makes your desk a set", role = "button" } }]
+
+[[journey.step]]
+do = "Open it"
+click = { name = "The lamp that makes your desk a set", role = "button" }
+until = [{ shows = { name = "All videos", role = "button" } }]
+evidence = [{ check = "Q506.04" }]
+
+[[journey.step]]
+do = "Read why it is off"
+hover = { name = "Run ahead…", role = "button" }
+until = [{ shows = { role = "tooltip" } }]
+evidence = [{ check = "Q506.04", expect = [{ off = { name = "Run ahead…", role = "button" } }] }]
+
+[[journey]]
+id = "ahead-off-folder"
+about = "Moves the project's folder by hand: Run ahead… goes off"
+
+[[journey.step]]
+do = "Close Bardo, which holds what it shows"
+bardo = "close"
+
+[[journey.step]]
+do = "Move the project's folder"
+harness = ["machine", "move", "{projects}/Archives", "{work}/Elsewhere"]
+
+[[journey.step]]
+do = "Open Bardo"
+bardo = "open"
+
+[[journey.step]]
+do = "Open Videos"
+click = { name = "Videos", role = "tabitem" }
+until = [{ shows = { name = "New video", role = "button" } }]
+
+[[journey.step]]
+do = "Open O navio que sumiu duas vezes"
+click = { name = "O navio que sumiu duas vezes", role = "button" }
+until = [{ shows = { name = "All videos", role = "button" } }]
+
+[[journey.step]]
+do = "Read why it is off"
+hover = { name = "Run ahead…", role = "button" }
+until = [{ shows = { role = "tooltip" } }]
+evidence = [{ check = "Q506.04", expect = [{ off = { name = "Run ahead…", role = "button" } }] }]

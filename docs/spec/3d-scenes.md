@@ -345,6 +345,25 @@ What the second slice settled, or does otherwise than the sections above:
 - **A place out of the picture when it is due is said in the form**, under its name or its point of the route, since the preview shows the whole square and the clip does not. A name is due when it enters, a point when the line gets to it, and each counts as seen with half a second in the frame.
 - **The test's fingerprint changed once**: what the report says of the computer no longer carries a letter of its language, which Windows gave broken. Every user tests again.
 
+## As built (#736)
+
+What the slice settled, beyond what is written above.
+
+- **The port took the second maker with no word about Blender.** A kind of written code is a *page* or a *script* (`CodeKind`); what differs is its words on screen and its maker. The writing, its record, the calls and the limits are the same code for both.
+- **The model's script runs inside Bardo's own** (`written.py`), which parses it first, gives it `CUES`, `FRAMES`, `FPS` and the channel's colours by name, and then looks at what it built: text objects, handlers, drivers, simulations, linked files, pictures, OSL and keys on the scene's own settings are each refused with a reason the model can mend. None of this is the wall, which did not change, nor did the test's fingerprint.
+- **An error that is not the script's is never charged to it.** Only what the build or the frames say of the scene costs a correction. A Blender that cannot start, was not tested or ran out of the computer's room stops the writing, with what was paid for kept and *Go on* for what is left; that may be nothing.
+- **No writing while a clip is drawn, and no clip while a scene is written.** Both need the computer, and a writing would time out behind a clip of hours. *Write it* says so, and a run ahead waits for the drawing.
+- **Three frames stand for the script until it has a clip**, in the panel, in the list and beside a version in *Review*. They are Bardo's own JPEGs, encoded again from what came out of the wall.
+- ***Go back*.** A new version that is used has no clip yet. The one before stays with its clip until the new clip is drawn; *Go back* puts it in again, and the new one returns to *Review*. It is not offered while a third version waits there, which would have to go. Nothing is paid either way.
+- **Marked when it arrives, not when it is read.** Bardo marks every script of a package or a backup as from outside as it is stored, whatever the file says of itself, and also in a record that only a newer Bardo can read. A run that was paid for and not ended elsewhere is dropped: it would run the script. Drawing that scene by its own button is what clears the mark. Until then no change can be asked of it, since a change draws what it starts from.
+- **After *Use new* the scene shows the new version's three frames**, in its panel and wherever it is listed, and no longer plays the former clip, which is only kept for *Go back*.
+- **A scene that shows something else keeps its writing**, with *Use new*, *Go on* and *Discard* in a section of its own, as a custom scene does.
+- **Changed words keep the script.** *Use these words* binds each cue to the word now in its place, for free, and the scene is *To draw*.
+- **The hints**: fewer than one place in two hundred is another than the picture's middle colour; three frames that differ by no more than the drawing's grain; over 2 million triangles; over 60 s of build.
+- **Synthetic content.** In a video with *Real facts* a written scene turns the disclosure on, as a 3D model does: both can pass for a photograph.
+- **Counted with custom scenes where the work is one.** The stage's note and the next step say how many scenes are to write, of both kinds; the bar has one button for each.
+- **Nothing was measured with a real key.** Q736.10 (twelve subjects, three providers) is off until approved by name, and the figures under *What it costs* stay first guesses until then.
+
 ## Slices
 
 In order, one fresh thread each, each a sub-issue of #468.

@@ -1,0 +1,71 @@
+about = "Writes the post texts of an ad and of a highlight, which have one title each and ask the engine for no order"
+seed = "showcase"
+window = { width = 1260, height = 1000 }
+prepare = [["save-keys", "app"], ["set", "UPDATE video_project SET spend_cap_kind = 'off'"], ["set", "DELETE FROM budget"], ["set", "DELETE FROM project_key"], ["set", "DELETE FROM project_budget"], ["set", "INSERT INTO render (id, project_id, profile_id, account_id, network, aspect, resolution, codec, bitrate_kbps, max_duration_secs, loudness_tenths, file, encoder, duration_ns, size_bytes, cut, rendered_at) SELECT '1d6d7b1e-52a5-4a0f-9a5a-1f1f6f0b7c12', v.id, v.profile_id, a.id, 'youtube', '9:16', 1080, 'h264', 12000, 43200, -140, 'render-youtube.mp4', 'libopenh264', 24000000000, 1000, '[]', 1798773147800 FROM video_project v JOIN network_account a ON a.channel_id = v.channel_id AND a.network = 'youtube' WHERE v.id = (SELECT id FROM video_project WHERE title = 'The lamp that makes your desk a set')"], ["set", "INSERT INTO render (id, project_id, profile_id, account_id, network, aspect, resolution, codec, bitrate_kbps, max_duration_secs, loudness_tenths, file, encoder, duration_ns, size_bytes, cut, rendered_at) SELECT '2d6d7b1e-52a5-4a0f-9a5a-1f1f6f0b7c13', v.id, v.profile_id, a.id, 'youtube', '9:16', 1080, 'h264', 12000, 43200, -140, 'render-youtube.mp4', 'libopenh264', 24000000000, 1000, '[]', 1798773147800 FROM video_project v JOIN network_account a ON a.channel_id = v.channel_id AND a.network = 'youtube' WHERE v.id = (SELECT id FROM video_project WHERE title = 'And everybody in the room stood up')"], ["set", "INSERT INTO script (project_id, profile_id, text, updated_at) SELECT id, profile_id, 'Your desk can look like a film set. Three light colors. One USB-C cable. Get yours at the link.', 1798773147800 FROM video_project WHERE title = 'The lamp that makes your desk a set'"]]
+cassettes = ["posts-ad", "posts-highlight", "posts-ad-check"]
+
+[[journey]]
+id = "posts-one-title-written"
+about = "Writes the post texts of an ad, then of a highlight"
+
+[[journey.step]]
+do = "Open Videos"
+click = { name = "Videos", role = "tabitem" }
+until = [{ shows = { name = "New video", role = "button" } }]
+
+[[journey.step]]
+do = "Open an ad"
+click = { name = "The lamp that makes your desk a set", role = "button" }
+until = [{ shows = { name = "All videos", role = "button" } }]
+
+[[journey.step]]
+do = "Open Publish"
+click = { starts = "Publish", role = "tabitem" }
+until = [{ chosen = { starts = "Publish", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Write its post texts"
+click = { starts = "Write", role = "button" }
+until = [{ query = "SELECT COUNT(*) FROM video_metadata WHERE title LIKE 'The lamp that makes%'", is = "1" }, { shows = { starts = "Write this one again", role = "button" } }]
+within = 15
+
+[[journey.step]]
+do = "Look at its title"
+hover = { starts = "Write this one again", role = "button" }
+only_the_picture = "the button is lit"
+evidence = [{ check = "Q861.05" }]
+
+[[journey.step]]
+do = "Open Videos"
+click = { name = "Videos", role = "tabitem" }
+until = [{ shows = { name = "New video", role = "button" } }]
+
+[[journey.step]]
+do = "Open a highlight"
+click = { name = "And everybody in the room stood up", role = "button" }
+until = [{ shows = { name = "All videos", role = "button" } }]
+
+[[journey.step]]
+do = "Open Publish"
+click = { starts = "Publish", role = "tabitem" }
+until = [{ chosen = { starts = "Publish", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Write its post texts"
+click = { starts = "Write", role = "button" }
+until = [{ query = "SELECT COUNT(*) FROM video_metadata WHERE title LIKE 'The second the whole%'", is = "1" }, { shows = { starts = "Write this one again", role = "button" } }]
+within = 15
+
+[[journey.step]]
+do = "Look at its title"
+hover = { starts = "Write this one again", role = "button" }
+only_the_picture = "the button is lit"
+evidence = [{ check = "Q861.05" }]
+
+[[journey.step]]
+do = "Count what was asked"
+harness = ["machine", "asked", "{exports}/asked.txt", "{log}"]
+until = [{ file = "{exports}/asked.txt" }]
+evidence = [
+    { check = "Q861.05", expect = [{ file = "{exports}/asked.txt", holds = "You write the post text" }], files = ["{exports}/asked.txt"] },
+]

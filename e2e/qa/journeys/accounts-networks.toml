@@ -1,0 +1,346 @@
+about = "From no credentials to a connected account on each network"
+seed = "showcase"
+window = { width = 1260, height = 1000 }
+every_look = false
+prepare = [["save-keys"]]
+cassettes = ["youtube-connect:1", "tiktok-connect:1", "x-connect:1", "instagram-connect:1", "instagram-account-read:1", "bardo-release-none"]
+upkeep = ["youtube-account-read"]
+
+[[journey]]
+id = "networks-youtube"
+about = "Reads YouTube's steps, saves the client on its card and connects"
+
+[[journey.step]]
+do = "Open Settings"
+click = { name = "Settings", role = "tabitem" }
+until = [{ shows = { name = "Networks", role = "listitem" } }]
+
+[[journey.step]]
+do = "Open Networks"
+click = { name = "Networks", role = "listitem" }
+until = [{ shows = { name = "App credentials", role = "group" } }]
+
+[[journey.step]]
+do = "Open its Step by step"
+click = { name = "Step by step", role = "button", within = { name = "YouTube · Google OAuth client", role = "group" } }
+until = [{ shows = { name = "Back to Networks", role = "button" } }]
+evidence = [{ check = "S5.01" }]
+
+[[journey.step]]
+do = "Go down to the fields at its end"
+only_the_picture = "the fields come into view"
+hover = { name = "Client ID", role = "edit", within = { name = "YouTube · Google OAuth client", role = "group" } }
+evidence = [{ check = "S5.01" }]
+
+[[journey.step]]
+do = "Go back to Networks"
+click = { name = "Back to Networks", role = "button" }
+until = [{ shows = { name = "App credentials", role = "group" } }]
+
+[[journey.step]]
+do = "Fill in its Client ID"
+only_the_picture = "the picture tells"
+fill = { field = { name = "Client ID", role = "edit", within = { name = "YouTube · Google OAuth client", role = "group" } }, text = "e2e0123456789ab.apps.googleusercontent.com" }
+
+[[journey.step]]
+do = "Fill in its Client secret"
+only_the_picture = "the picture tells"
+fill = { field = { name = "Client secret", role = "edit", within = { name = "YouTube · Google OAuth client", role = "group" } }, text = "e2e-secret-youtube" }
+
+[[journey.step]]
+do = "Save it on the card"
+click = { name = "Save", role = "button", within = { name = "YouTube · Google OAuth client", role = "group" } }
+until = [
+    { shows = { name = "Replace", role = "button", within = { name = "YouTube · Google OAuth client", role = "group" } } },
+]
+evidence = [{ check = "S5.10" }]
+
+[[journey.step]]
+do = "Open Channels and accounts"
+click = { name = "Channels and accounts", role = "tabitem" }
+until = [{ shows = { name = "Accounts", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open its Accounts"
+click = { name = "Accounts", role = "tabitem" }
+until = [{ shows = { name = "YouTube", role = "group" } }]
+
+[[journey.step]]
+do = "Connect YouTube"
+click = { name = "Connect", role = "button", within = { name = "YouTube", role = "group" } }
+until = [
+    { shows = { name = "Cancel", role = "button", within = { name = "YouTube", role = "group" } } },
+]
+
+[[journey.step]]
+do = "Allow on the page"
+beside = ["consent", "allow"]
+until = [
+    { shows = { name = "Disconnect", role = "button", within = { name = "YouTube", role = "group" } } },
+    { asked = "youtube-connect" },
+]
+evidence = [
+    { check = "S5.10", expect = [{ file = "{logs}/sign-in-page.html", holds = "Bardo is connected" }, { query = "SELECT status FROM network_connection JOIN network_account ON network_account.id = network_connection.account_id WHERE network_account.network = 'youtube'", is = "connected" }], files = ["{logs}/sign-in-page.html"] },
+]
+
+[[journey]]
+id = "networks-tiktok"
+about = "Saves TikTok's app at the end of its steps and connects"
+
+[[journey.step]]
+do = "Open Settings"
+click = { name = "Settings", role = "tabitem" }
+until = [{ shows = { name = "Networks", role = "listitem" } }]
+
+[[journey.step]]
+do = "Open Networks"
+click = { name = "Networks", role = "listitem" }
+until = [{ shows = { name = "App credentials", role = "group" } }]
+
+[[journey.step]]
+do = "Open its Step by step"
+click = { name = "Step by step", role = "button", within = { name = "TikTok · TikTok for Developers app", role = "group" } }
+until = [{ shows = { name = "Back to Networks", role = "button" } }]
+evidence = [{ check = "S5.01" }]
+
+[[journey.step]]
+do = "Go down to the fields at its end"
+only_the_picture = "the fields come into view"
+hover = { name = "Client key", role = "edit", within = { name = "TikTok · TikTok for Developers app", role = "group" } }
+evidence = [{ check = "S5.01" }]
+
+[[journey.step]]
+do = "Fill in its Client key"
+only_the_picture = "the picture tells"
+fill = { field = { name = "Client key", role = "edit", within = { name = "TikTok · TikTok for Developers app", role = "group" } }, text = "sbawe2e0123456789ab" }
+
+[[journey.step]]
+do = "Fill in its Client secret"
+only_the_picture = "the picture tells"
+fill = { field = { name = "Client secret", role = "edit", within = { name = "TikTok · TikTok for Developers app", role = "group" } }, text = "e2e-secret-tiktok" }
+
+[[journey.step]]
+do = "Save it on the setup screen"
+click = { name = "Save", role = "button", within = { name = "TikTok · TikTok for Developers app", role = "group" } }
+until = [
+    { shows = { name = "Replace", role = "button", within = { name = "TikTok · TikTok for Developers app", role = "group" } } },
+]
+evidence = [{ check = "S5.01" }]
+
+[[journey.step]]
+do = "Go back to Networks"
+click = { name = "Back to Networks", role = "button" }
+until = [{ shows = { name = "App credentials", role = "group" } }]
+evidence = [
+    { check = "S5.01", expect = [{ shows = { name = "Replace", role = "button", within = { name = "TikTok · TikTok for Developers app", role = "group" } } }] },
+    { check = "S5.23", expect = [{ shows = { name = "Replace", role = "button", within = { name = "TikTok · TikTok for Developers app", role = "group" } } }] },
+]
+
+[[journey.step]]
+do = "Open Channels and accounts"
+click = { name = "Channels and accounts", role = "tabitem" }
+until = [{ shows = { name = "Accounts", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open its Accounts"
+click = { name = "Accounts", role = "tabitem" }
+until = [{ shows = { name = "YouTube", role = "group" } }]
+
+[[journey.step]]
+do = "Connect TikTok"
+click = { name = "Connect", role = "button", within = { name = "TikTok", role = "group" } }
+until = [
+    { shows = { name = "Cancel", role = "button", within = { name = "TikTok", role = "group" } } },
+]
+
+[[journey.step]]
+do = "Allow on the page"
+beside = ["consent", "allow"]
+until = [
+    { shows = { name = "Disconnect", role = "button", within = { name = "TikTok", role = "group" } } },
+    { asked = "tiktok-connect" },
+]
+evidence = [
+    { check = "S5.23", expect = [{ file = "{logs}/sign-in-page.html", holds = "Bardo is connected" }, { query = "SELECT status FROM network_connection JOIN network_account ON network_account.id = network_connection.account_id WHERE network_account.network = 'tiktok'", is = "connected" }], files = ["{logs}/sign-in-page.html"] },
+]
+
+[[journey]]
+id = "networks-x"
+about = "Reads X's steps, saves the app on its card and connects"
+
+[[journey.step]]
+do = "Open Settings"
+click = { name = "Settings", role = "tabitem" }
+until = [{ shows = { name = "Networks", role = "listitem" } }]
+
+[[journey.step]]
+do = "Open Networks"
+click = { name = "Networks", role = "listitem" }
+until = [{ shows = { name = "App credentials", role = "group" } }]
+
+[[journey.step]]
+do = "Open its Step by step"
+click = { name = "Step by step", role = "button", within = { name = "X · X Developer Console app", role = "group" } }
+until = [{ shows = { name = "Back to Networks", role = "button" } }]
+evidence = [{ check = "S5.01" }]
+
+[[journey.step]]
+do = "Go down to the fields at its end"
+only_the_picture = "the fields come into view"
+hover = { name = "OAuth 2.0 Client ID", role = "edit", within = { name = "X · X Developer Console app", role = "group" } }
+evidence = [{ check = "S5.01" }]
+
+[[journey.step]]
+do = "Go back to Networks"
+click = { name = "Back to Networks", role = "button" }
+until = [{ shows = { name = "App credentials", role = "group" } }]
+
+[[journey.step]]
+do = "Fill in its OAuth 2.0 Client ID"
+only_the_picture = "the picture tells"
+fill = { field = { name = "OAuth 2.0 Client ID", role = "edit", within = { name = "X · X Developer Console app", role = "group" } }, text = "e2e-client-0123456789ab" }
+
+[[journey.step]]
+do = "Fill in its Client Secret"
+only_the_picture = "the picture tells"
+fill = { field = { name = "Client Secret", role = "edit", within = { name = "X · X Developer Console app", role = "group" } }, text = "e2e-secret-x" }
+
+[[journey.step]]
+do = "Save it on the card"
+click = { name = "Save", role = "button", within = { name = "X · X Developer Console app", role = "group" } }
+until = [
+    { shows = { name = "Replace", role = "button", within = { name = "X · X Developer Console app", role = "group" } } },
+]
+evidence = [{ check = "S5.30" }]
+
+[[journey.step]]
+do = "Open Channels and accounts"
+click = { name = "Channels and accounts", role = "tabitem" }
+until = [{ shows = { name = "Accounts", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open its Accounts"
+click = { name = "Accounts", role = "tabitem" }
+until = [{ shows = { name = "YouTube", role = "group" } }]
+
+[[journey.step]]
+do = "Connect X"
+click = { name = "Connect", role = "button", within = { name = "X", role = "group" } }
+until = [{ shows = { name = "Cancel", role = "button", within = { name = "X", role = "group" } } }]
+
+[[journey.step]]
+do = "Allow on the page"
+beside = ["consent", "allow"]
+until = [
+    { shows = { name = "Disconnect", role = "button", within = { name = "X", role = "group" } } },
+    { asked = "x-connect" },
+]
+evidence = [
+    { check = "S5.30", expect = [{ file = "{logs}/sign-in-page.html", holds = "Bardo is connected" }, { query = "SELECT status FROM network_connection JOIN network_account ON network_account.id = network_connection.account_id WHERE network_account.network = 'x'", is = "connected" }], files = ["{logs}/sign-in-page.html"] },
+]
+
+[[journey]]
+id = "networks-instagram"
+about = "Reads Instagram's steps, saves the app on its card, and connects with a pasted token"
+
+[[journey.step]]
+do = "Open Settings"
+click = { name = "Settings", role = "tabitem" }
+until = [{ shows = { name = "Networks", role = "listitem" } }]
+
+[[journey.step]]
+do = "Open Networks"
+click = { name = "Networks", role = "listitem" }
+until = [{ shows = { name = "App credentials", role = "group" } }]
+
+[[journey.step]]
+do = "Open its Step by step"
+click = { name = "Step by step", role = "button", within = { name = "Instagram · Meta app", role = "group" } }
+until = [{ shows = { name = "Back to Networks", role = "button" } }]
+evidence = [{ check = "S5.01" }]
+
+[[journey.step]]
+do = "Go down to the fields at its end"
+only_the_picture = "the fields come into view"
+hover = { name = "App ID", role = "edit", within = { name = "Instagram · Meta app", role = "group" } }
+evidence = [{ check = "S5.01" }]
+
+[[journey.step]]
+do = "Go back to Networks"
+click = { name = "Back to Networks", role = "button" }
+until = [{ shows = { name = "App credentials", role = "group" } }]
+
+[[journey.step]]
+do = "Fill in its App ID"
+only_the_picture = "the picture tells"
+fill = { field = { name = "App ID", role = "edit", within = { name = "Instagram · Meta app", role = "group" } }, text = "1012345678901" }
+
+[[journey.step]]
+do = "Fill in its App secret"
+only_the_picture = "the picture tells"
+fill = { field = { name = "App secret", role = "edit", within = { name = "Instagram · Meta app", role = "group" } }, text = "e2e-secret-instagram" }
+
+[[journey.step]]
+do = "Save it on the card"
+click = { name = "Save", role = "button", within = { name = "Instagram · Meta app", role = "group" } }
+until = [
+    { shows = { name = "Replace", role = "button", within = { name = "Instagram · Meta app", role = "group" } } },
+]
+evidence = [{ check = "S5.16" }]
+
+[[journey.step]]
+do = "Open Channels and accounts"
+click = { name = "Channels and accounts", role = "tabitem" }
+until = [{ shows = { name = "Accounts", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open its Accounts"
+click = { name = "Accounts", role = "tabitem" }
+until = [{ shows = { name = "YouTube", role = "group" } }]
+
+[[journey.step]]
+do = "Connect Instagram"
+click = { name = "Connect", role = "button", within = { name = "Instagram Reels", role = "group" } }
+until = [{ shows = { name = "User access token", role = "edit" } }]
+evidence = [
+    { check = "S5.16", expect = [{ shows = { name = "Open the Graph API Explorer", role = "button" } }] },
+]
+
+[[journey.step]]
+do = "Open the form's Step by step"
+click = { name = "Step by step", role = "button", within = { name = "Instagram Reels", role = "group" } }
+until = [{ shows = { name = "3. Generate a token", pt = "3. Gere um token", role = "button" } }]
+evidence = [{ check = "S5.16" }]
+
+[[journey.step]]
+do = "Go back to the accounts"
+click = { name = "Channels and accounts", role = "tabitem" }
+until = [{ shows = { name = "User access token", role = "edit" } }]
+
+[[journey.step]]
+do = "Paste a token"
+only_the_picture = "the picture tells"
+fill = { field = { name = "User access token", role = "edit" }, text = "EAABqa1token" }
+
+[[journey.step]]
+do = "Connect with it"
+click = { name = "Connect", role = "button", within = { name = "Instagram Reels", role = "group" } }
+until = [
+    { shows = { name = "Connect this one", role = "button", within = { name = "Instagram Reels", role = "group" }, nth = 2 } },
+]
+
+[[journey.step]]
+do = "Take the second account"
+click = { name = "Connect this one", role = "button", within = { name = "Instagram Reels", role = "group" }, nth = 2 }
+until = [
+    { shows = { name = "Disconnect", role = "button", within = { name = "Instagram Reels", role = "group" } } },
+]
+evidence = [
+    { check = "S5.16", expect = [{ query = "SELECT status FROM network_connection JOIN network_account ON network_account.id = network_connection.account_id WHERE network_account.network = 'instagram_reels'", is = "connected" }] },
+]
+
+[[journey.step]]
+do = "Check it"
+click = { name = "Check", role = "button", within = { name = "Instagram Reels", role = "group" } }
+until = [{ asked = "instagram-account-read" }]
+evidence = [{ check = "S5.21", expect = [{ asked = "instagram-account-read", times = 1 }] }]

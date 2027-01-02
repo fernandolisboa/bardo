@@ -1,0 +1,350 @@
+about = "Who checks a video: Settings', its channel's or its own"
+seed = "showcase"
+window = { width = 1260, height = 1000 }
+prepare = [["save-keys", "app"], ["set", "DELETE FROM project_key"], ["set", "UPDATE video_project SET spend_cap_kind = 'off'"], ["set", "DELETE FROM budget"], ["set", "DELETE FROM project_budget"], ["set", "DELETE FROM metrics_snapshot WHERE publication_id IN (SELECT id FROM publication WHERE project_id = (SELECT id FROM video_project WHERE title = 'The cosmonaut who was erased'))"], ["set", "DELETE FROM publication WHERE project_id = (SELECT id FROM video_project WHERE title = 'The cosmonaut who was erased')"], ["set", "INSERT INTO script (project_id, profile_id, text, updated_at) SELECT id, profile_id, 'Skylab was the first American space station. It went up in May 1973. Three crews lived on it, one after another. The last one stayed for eighty-four days. Then the lights were turned off. The Sun grew restless, and the air above us swelled. Skylab began to sink. Nobody could push it back up. In July 1979 it came down over Western Australia. A town there sent a fine for littering.', 1798773147800 FROM video_project WHERE title = 'The station that fell on Australia'"], ["set", "INSERT INTO dossier (video_project_id, marks, created_at) SELECT id, 'fact', 1798773147800 FROM video_project WHERE title = 'The station that fell on Australia'"], ["set", "INSERT INTO dossier_entry (id, video_project_id, position, mark, kind, name, when_text, text, arrived, origin, state, added_at, changed_at) SELECT '7c1d2e3f-0a1b-4c2d-8e3f-000000000011', video_project_id, 0, 'fact', 'thing', 'Skylab', 'May 1973', 'Skylab, the first American space station, was launched in May 1973.', 'Skylab, the first American space station, was launched in May 1973.', 'typed', 'confirmed', 1798773147800, 1798773147800 FROM dossier WHERE video_project_id = (SELECT id FROM video_project WHERE title = 'The station that fell on Australia')"], ["set", "INSERT INTO dossier_entry (id, video_project_id, position, mark, kind, name, when_text, text, arrived, origin, state, added_at, changed_at) SELECT '7c1d2e3f-0a1b-4c2d-8e3f-000000000012', video_project_id, 1, 'fact', 'event', 'The fall', 'July 1979', 'Skylab came down over Western Australia in July 1979.', 'Skylab came down over Western Australia in July 1979.', 'typed', 'confirmed', 1798773147800, 1798773147800 FROM dossier WHERE video_project_id = (SELECT id FROM video_project WHERE title = 'The station that fell on Australia')"], ["set", "INSERT INTO script (project_id, profile_id, text, updated_at) SELECT id, profile_id, 'In April 1970 three men were on their way to the Moon. An oxygen tank blew up behind them. They said it calmly, and the room in Houston went quiet. The Moon was off. They moved into the lander, which was made for two. It was cold, and the water was short. They went around the Moon and turned for home. Nobody slept much. Six days after the launch they fell into the Pacific. All three were alive.', 1798773147800 FROM video_project WHERE title = 'Voices from Apollo 13'"], ["set", "INSERT INTO dossier (video_project_id, marks, created_at) SELECT id, 'fact', 1798773147800 FROM video_project WHERE title = 'Voices from Apollo 13'"], ["set", "INSERT INTO dossier_entry (id, video_project_id, position, mark, kind, name, when_text, text, arrived, origin, state, added_at, changed_at) SELECT '7c1d2e3f-0a1b-4c2d-8e3f-000000000021', video_project_id, 0, 'fact', 'event', 'Apollo 13', 'April 1970', 'An oxygen tank of Apollo 13 blew up on the way to the Moon in April 1970.', 'An oxygen tank of Apollo 13 blew up on the way to the Moon in April 1970.', 'typed', 'confirmed', 1798773147800, 1798773147800 FROM dossier WHERE video_project_id = (SELECT id FROM video_project WHERE title = 'Voices from Apollo 13')"], ["set", "INSERT INTO dossier_entry (id, video_project_id, position, mark, kind, name, when_text, text, arrived, origin, state, added_at, changed_at) SELECT '7c1d2e3f-0a1b-4c2d-8e3f-000000000022', video_project_id, 1, 'fact', 'event', 'The splashdown', '1970', 'The crew of Apollo 13 came down in the Pacific, alive.', 'The crew of Apollo 13 came down in the Pacific, alive.', 'typed', 'confirmed', 1798773147800, 1798773147800 FROM dossier WHERE video_project_id = (SELECT id FROM video_project WHERE title = 'Voices from Apollo 13')"], ["set", "INSERT INTO script (project_id, profile_id, text, updated_at) SELECT id, profile_id, 'In 1961 the first Soviet cosmonauts posed for a photograph by the Black Sea. Years later the same picture was printed in a book, and one man was gone. His name was Grigori Nelyubov. He was one of the best of them, and he was sure he would fly. One night, at a railway station, he argued with a patrol. He was told to apologize, and he refused. He never flew. They sent him to a base in the far east, where few believed he had ever been a cosmonaut. He died in 1966. Somebody painted over the place where he had stood. But the first print survived, and he is still in it.', 1798773147800 FROM video_project WHERE title = 'The cosmonaut who was erased'"], ["set", "INSERT INTO dossier (video_project_id, marks, created_at) SELECT id, 'fact', 1798773147800 FROM video_project WHERE title = 'The cosmonaut who was erased'"], ["set", "INSERT INTO dossier_entry (id, video_project_id, position, mark, kind, name, when_text, text, arrived, origin, state, added_at, changed_at) SELECT '7c1d2e3f-0a1b-4c2d-8e3f-000000000031', video_project_id, 0, 'fact', 'event', 'The photograph', '1961', 'The first Soviet cosmonauts were photographed together by the Black Sea.', 'The first Soviet cosmonauts were photographed together by the Black Sea.', 'typed', 'confirmed', 1798773147800, 1798773147800 FROM dossier WHERE video_project_id = (SELECT id FROM video_project WHERE title = 'The cosmonaut who was erased')"], ["set", "INSERT INTO dossier_entry (id, video_project_id, position, mark, kind, name, when_text, text, arrived, origin, state, added_at, changed_at) SELECT '7c1d2e3f-0a1b-4c2d-8e3f-000000000032', video_project_id, 1, 'fact', 'person', 'Grigori Nelyubov', '1966', 'Nelyubov died in 1966, hit by a train.', 'Nelyubov died in 1966, hit by a train.', 'typed', 'confirmed', 1798773147800, 1798773147800 FROM dossier WHERE video_project_id = (SELECT id FROM video_project WHERE title = 'The cosmonaut who was erased')"], ["set", "DELETE FROM cost_record"]]
+cassettes = ["cosmonaut-dossier-check-claude", "cosmonaut-dossier-check-openai", "cosmonaut-dossier-check-gemini"]
+every_look = false
+minutes = 10
+
+[[journey]]
+id = "who-checks-video"
+about = "Checks three videos of a channel, each with its own answer to who checks"
+
+[[journey.step]]
+do = "Open Settings"
+click = { name = "Settings", nth = 1, role = "tabitem" }
+until = [{ chosen = { name = "Settings", nth = 1, role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open Who does the work"
+click = { name = "Who does the work", role = "listitem" }
+until = [{ chosen = { name = "Who does the work", role = "listitem" } }]
+
+[[journey.step]]
+do = "Open who does the AI checks"
+click = { starts = "AI checks: ", role = "button" }
+until = [{ shows = { starts = "Gemini 4 Neon", role = "menuitem" } }]
+evidence = [{ check = "Q787.03" }]
+
+[[journey.step]]
+do = "Pick Gemini 4 Neon"
+click = { starts = "Gemini 4 Neon", role = "menuitem" }
+until = [{ hides = { starts = "Gemini 4 Neon", role = "menuitem" } }]
+evidence = [{ check = "Q787.03" }]
+
+[[journey.step]]
+do = "Open Channels and accounts"
+click = { name = "Channels and accounts", role = "tabitem" }
+until = [{ chosen = { name = "Channels and accounts", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open who does the AI checks"
+click = { starts = "AI checks: ", role = "button" }
+until = [{ shows = { starts = "GPT-6.2 Sol", role = "menuitem" } }]
+evidence = [{ check = "Q787.03" }]
+
+[[journey.step]]
+do = "Pick GPT-6.2 Sol"
+click = { starts = "GPT-6.2 Sol", role = "menuitem" }
+until = [{ hides = { starts = "GPT-6.2 Sol", role = "menuitem" } }]
+evidence = [{ check = "Q787.03" }]
+
+[[journey.step]]
+do = "Save the channel"
+click = { name = "Save changes", role = "button" }
+until = [{ off = { name = "Save changes", role = "button" } }]
+evidence = [{ check = "Q787.03" }]
+
+[[journey.step]]
+do = "Open Videos"
+click = { name = "Videos", role = "tabitem" }
+until = [{ shows = { name = "New video", role = "button" } }]
+
+[[journey.step]]
+do = "Open The cosmonaut who was erased"
+click = { name = "The cosmonaut who was erased", role = "button" }
+until = [{ shows = { name = "All videos", role = "button" } }]
+
+[[journey.step]]
+do = "Open the settings of the video"
+click = { name = "Edit", nth = 1, role = "button" }
+until = [{ shows = { name = "Close", role = "button" } }]
+
+[[journey.step]]
+do = "Look at who checks it"
+hover = { starts = "AI checks: ", role = "button" }
+only_the_picture = "the pointer is on it"
+evidence = [{ check = "Q787.03" }]
+
+[[journey.step]]
+do = "Close the settings"
+press = "escape"
+until = [{ hides = { name = "Close", role = "button" } }]
+
+[[journey.step]]
+do = "Open Script"
+click = { starts = "Script", role = "tabitem" }
+until = [{ chosen = { starts = "Script", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Check it against its dossier"
+click = { starts = "Check", role = "button", nth = 1 }
+until = [{ query = "SELECT group_concat(provider, ' ') FROM (SELECT provider FROM cost_record WHERE purpose = 'dossier_check' ORDER BY rowid)", is = "openai" }, { shows = { starts = "Check again", role = "button" } }]
+within = 30
+evidence = [{ check = "Q787.03" }]
+
+[[journey.step]]
+do = "Read what stands beside its name"
+hover = { contains = " more: ", role = "button" }
+until = [{ shows = { role = "tooltip" } }]
+evidence = [{ check = "Q787.03" }]
+
+[[journey.step]]
+do = "Open Videos"
+click = { name = "Videos", role = "tabitem" }
+until = [{ shows = { name = "New video", role = "button" } }]
+
+[[journey.step]]
+do = "Open The station that fell on Australia"
+click = { name = "The station that fell on Australia", role = "button" }
+until = [{ shows = { name = "All videos", role = "button" } }]
+
+[[journey.step]]
+do = "Open the settings of the video"
+click = { name = "Edit", nth = 1, role = "button" }
+until = [{ shows = { name = "Close", role = "button" } }]
+
+[[journey.step]]
+do = "Open who does the AI checks"
+click = { starts = "AI checks: ", role = "button" }
+until = [{ shows = { starts = "Same as the writer", role = "menuitem" } }]
+evidence = [{ check = "Q787.03" }]
+
+[[journey.step]]
+do = "Pick Same as the writer"
+click = { starts = "Same as the writer", role = "menuitem" }
+until = [{ hides = { starts = "Same as the writer", role = "menuitem" } }]
+evidence = [{ check = "Q787.03" }]
+
+[[journey.step]]
+do = "Close the settings"
+press = "escape"
+until = [{ hides = { name = "Close", role = "button" } }]
+
+[[journey.step]]
+do = "Open Script"
+click = { starts = "Script", role = "tabitem" }
+until = [{ chosen = { starts = "Script", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Check it against its dossier"
+click = { starts = "Check", role = "button", nth = 1 }
+until = [{ query = "SELECT group_concat(provider, ' ') FROM (SELECT provider FROM cost_record WHERE purpose = 'dossier_check' ORDER BY rowid)", is = "openai claude" }, { shows = { starts = "Check again", role = "button" } }]
+within = 30
+evidence = [{ check = "Q787.03" }]
+
+[[journey.step]]
+do = "Read what stands beside its name"
+hover = { contains = " more: ", role = "button" }
+until = [{ shows = { role = "tooltip" } }]
+evidence = [{ check = "Q787.03" }]
+
+[[journey.step]]
+do = "Open Videos"
+click = { name = "Videos", role = "tabitem" }
+until = [{ shows = { name = "New video", role = "button" } }]
+
+[[journey.step]]
+do = "Open Voices from Apollo 13"
+click = { name = "Voices from Apollo 13", role = "button" }
+until = [{ shows = { name = "All videos", role = "button" } }]
+
+[[journey.step]]
+do = "Open the settings of the video"
+click = { name = "Edit", nth = 1, role = "button" }
+until = [{ shows = { name = "Close", role = "button" } }]
+
+[[journey.step]]
+do = "Open who does the AI checks"
+click = { starts = "AI checks: ", role = "button" }
+until = [{ shows = { starts = "Gemini 4 Carbon", role = "menuitem" } }]
+evidence = [{ check = "Q787.03" }]
+
+[[journey.step]]
+do = "Pick Gemini 4 Carbon"
+click = { starts = "Gemini 4 Carbon", role = "menuitem" }
+until = [{ hides = { starts = "Gemini 4 Carbon", role = "menuitem" } }]
+evidence = [{ check = "Q787.03" }]
+
+[[journey.step]]
+do = "Close the settings"
+press = "escape"
+until = [{ hides = { name = "Close", role = "button" } }]
+
+[[journey.step]]
+do = "Open Script"
+click = { starts = "Script", role = "tabitem" }
+until = [{ chosen = { starts = "Script", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Check it against its dossier"
+click = { starts = "Check", role = "button", nth = 1 }
+until = [{ query = "SELECT group_concat(provider, ' ') FROM (SELECT provider FROM cost_record WHERE purpose = 'dossier_check' ORDER BY rowid)", is = "openai claude gemini" }, { shows = { starts = "Check again", role = "button" } }]
+within = 30
+evidence = [{ check = "Q787.03" }]
+
+[[journey.step]]
+do = "Read what stands beside its name"
+hover = { contains = " more: ", role = "button" }
+until = [{ shows = { role = "tooltip" } }]
+evidence = [{ check = "Q787.03" }]
+
+[[journey]]
+id = "who-checks-video-channel"
+about = "Checks the same videos with the models of each video off"
+
+[[journey.step]]
+do = "Close Bardo"
+bardo = "close"
+
+[[journey.step]]
+do = "Take the checks away"
+harness = ["set", "DELETE FROM dossier_check"]
+
+[[journey.step]]
+do = "Take the costs away"
+harness = ["set", "DELETE FROM cost_record"]
+
+[[journey.step]]
+do = "Open Bardo"
+bardo = "open"
+
+[[journey.step]]
+do = "Open Settings"
+click = { name = "Settings", nth = 1, role = "tabitem" }
+until = [{ chosen = { name = "Settings", nth = 1, role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open Who does the work"
+click = { name = "Who does the work", role = "listitem" }
+until = [{ chosen = { name = "Who does the work", role = "listitem" } }]
+
+[[journey.step]]
+do = "Have every video follow its channel"
+click = { name = "Always the channel's", role = "button" }
+until = [{ chosen = { name = "Always the channel's", role = "button" } }]
+evidence = [{ check = "Q787.03" }]
+
+[[journey.step]]
+do = "Open Videos"
+click = { name = "Videos", role = "tabitem" }
+until = [{ shows = { name = "New video", role = "button" } }]
+
+[[journey.step]]
+do = "Open The cosmonaut who was erased"
+click = { name = "The cosmonaut who was erased", role = "button" }
+until = [{ shows = { name = "All videos", role = "button" } }]
+
+[[journey.step]]
+do = "Open the settings of the video"
+click = { name = "Edit", nth = 1, role = "button" }
+until = [{ shows = { name = "Close", role = "button" } }]
+
+[[journey.step]]
+do = "Look at who checks it"
+hover = { name = "Close", role = "button" }
+only_the_picture = "the pointer is on it"
+evidence = [{ check = "Q787.03" }]
+
+[[journey.step]]
+do = "Close the settings"
+press = "escape"
+until = [{ hides = { name = "Close", role = "button" } }]
+
+[[journey.step]]
+do = "Open Script"
+click = { starts = "Script", role = "tabitem" }
+until = [{ chosen = { starts = "Script", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Check it against its dossier"
+click = { starts = "Check", role = "button", nth = 1 }
+until = [{ query = "SELECT group_concat(provider, ' ') FROM (SELECT provider FROM cost_record WHERE purpose = 'dossier_check' ORDER BY rowid)", is = "openai" }, { shows = { starts = "Check again", role = "button" } }]
+within = 30
+evidence = [{ check = "Q787.03" }]
+
+[[journey.step]]
+do = "Open Videos"
+click = { name = "Videos", role = "tabitem" }
+until = [{ shows = { name = "New video", role = "button" } }]
+
+[[journey.step]]
+do = "Open The station that fell on Australia"
+click = { name = "The station that fell on Australia", role = "button" }
+until = [{ shows = { name = "All videos", role = "button" } }]
+
+[[journey.step]]
+do = "Open the settings of the video"
+click = { name = "Edit", nth = 1, role = "button" }
+until = [{ shows = { name = "Close", role = "button" } }]
+
+[[journey.step]]
+do = "Look at who checks it"
+hover = { name = "Close", role = "button" }
+only_the_picture = "the pointer is on it"
+evidence = [{ check = "Q787.03" }]
+
+[[journey.step]]
+do = "Close the settings"
+press = "escape"
+until = [{ hides = { name = "Close", role = "button" } }]
+
+[[journey.step]]
+do = "Open Script"
+click = { starts = "Script", role = "tabitem" }
+until = [{ chosen = { starts = "Script", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Check it against its dossier"
+click = { starts = "Check", role = "button", nth = 1 }
+until = [{ query = "SELECT group_concat(provider, ' ') FROM (SELECT provider FROM cost_record WHERE purpose = 'dossier_check' ORDER BY rowid)", is = "openai openai" }, { shows = { starts = "Check again", role = "button" } }]
+within = 30
+evidence = [{ check = "Q787.03" }]
+
+[[journey.step]]
+do = "Open Videos"
+click = { name = "Videos", role = "tabitem" }
+until = [{ shows = { name = "New video", role = "button" } }]
+
+[[journey.step]]
+do = "Open Voices from Apollo 13"
+click = { name = "Voices from Apollo 13", role = "button" }
+until = [{ shows = { name = "All videos", role = "button" } }]
+
+[[journey.step]]
+do = "Open the settings of the video"
+click = { name = "Edit", nth = 1, role = "button" }
+until = [{ shows = { name = "Close", role = "button" } }]
+
+[[journey.step]]
+do = "Look at who checks it"
+hover = { name = "Close", role = "button" }
+only_the_picture = "the pointer is on it"
+evidence = [{ check = "Q787.03" }]
+
+[[journey.step]]
+do = "Close the settings"
+press = "escape"
+until = [{ hides = { name = "Close", role = "button" } }]
+
+[[journey.step]]
+do = "Open Script"
+click = { starts = "Script", role = "tabitem" }
+until = [{ chosen = { starts = "Script", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Check it against its dossier"
+click = { starts = "Check", role = "button", nth = 1 }
+until = [{ query = "SELECT group_concat(provider, ' ') FROM (SELECT provider FROM cost_record WHERE purpose = 'dossier_check' ORDER BY rowid)", is = "openai openai openai" }, { shows = { starts = "Check again", role = "button" } }]
+within = 30
+evidence = [{ check = "Q787.03" }]

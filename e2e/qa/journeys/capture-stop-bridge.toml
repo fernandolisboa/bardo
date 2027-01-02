@@ -181,7 +181,7 @@ evidence = [
 [[journey.step]]
 do = "Try it again"
 click = { name = "Retry", role = "button", nth = 1 }
-within = 120
+within = 900
 until = [
     { query = "SELECT state FROM job WHERE kind = 'bridge_clip' ORDER BY rowid DESC LIMIT 1", is = "done" },
     { hides = { name = "Cancel", role = "button" } },

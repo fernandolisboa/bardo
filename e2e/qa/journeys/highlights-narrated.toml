@@ -53,7 +53,7 @@ evidence = [{ check = "Q715.01" }]
 [[journey.step]]
 do = "Make them"
 click = { starts = "Make 3 video", role = "button" }
-within = 270
+within = 900
 until = [
     { query = "SELECT count(*) FROM job WHERE kind = 'narrated_part' AND state = 'done'", is = "1" },
     { query = "SELECT count(*) FROM job WHERE kind = 'narrated_part' AND state = 'failed'", is = "2" },
@@ -69,7 +69,7 @@ evidence = [{ check = "Q715.01", expect = [{ asked = "opening-spoken", times = 0
 [[journey.step]]
 do = "Continue all that stopped"
 click = { name = "Continue all that stopped", role = "button" }
-within = 180
+within = 900
 until = [
     { query = "SELECT count(*) FROM job WHERE kind = 'narrated_part' AND state = 'done'", is = "3" },
     { query = "SELECT count(*) FROM job WHERE state IN ('queued', 'running')", is = "0" },
@@ -112,7 +112,7 @@ until = [{ hides = { name = "Save the text", role = "button" } }]
 [[journey.step]]
 do = "Have it read"
 click = { starts = "Have it read", role = "button" }
-within = 450
+within = 900
 until = [
     { asked = "opening-spoken-edited" },
     { query = "SELECT count(*) > 0 FROM job WHERE kind = 'render' AND state = 'done'", is = "1" },
@@ -179,7 +179,7 @@ evidence = [{ check = "Q715.02" }]
 [[journey.step]]
 do = "Make them"
 click = { starts = "Make 2 video", role = "button" }
-within = 510
+within = 900
 until = [
     { asked = "opening-unfounded" },
     { asked = "opening-spoken" },

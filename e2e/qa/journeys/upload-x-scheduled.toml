@@ -1,0 +1,429 @@
+about = "A post on X scheduled for half an hour ahead: another time, closed in between, sent once; one missed; one too long for the account"
+seed = "showcase"
+window = { width = 1260, height = 1000 }
+every_look = false
+prepare = [["save-keys"], ["save-app-credentials"], ["connect", "x"], ["render", "x"]]
+cassettes = ["x-upload-waits:3", "x-post-created:1", "x-post-video-too-long:1"]
+upkeep = ["find-preview-nasa", "find-preview-commons", "find-preview-commons-clip", "find-preview-pexels", "find-preview-pixabay", "youtube-account-read", "youtube-numbers", "instagram-numbers", "tiktok-numbers", "youtube-video-numbers"]
+
+[[journey]]
+id = "x-rescheduled"
+about = "Schedules a post, gives it a later time by a double click, closes Bardo in between, and it goes out once"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for The probe that never came back"
+type = "the probe that"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "the probe that" },
+    { shows = { name = "The probe that never came back", role = "text" } },
+    { hides = { name = "World", role = "text" } },
+]
+
+[[journey.step]]
+do = "Open The probe that never came back"
+click = { name = "The probe that never came back", role = "text" }
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Open Publish"
+click = { starts = "Publish · ", pt = "Publicar · ", role = "tabitem" }
+until = [{ shows = { starts = "Export (", pt = "Exportar (", role = "button" } }]
+
+[[journey.step]]
+do = "It is 9:10 of March 10, 2028"
+beside = ["clock", "2028-03-10T09:10"]
+
+[[journey.step]]
+do = "Pick X"
+click = { name = "X", role = "listitem" }
+until = [{ chosen = { name = "X", role = "listitem" } }]
+
+[[journey.step]]
+do = "Review the upload to X"
+click = { name = "Review upload", role = "button" }
+until = [{ shows = { starts = "Upload and post", pt = "Enviar e postar", role = "button" } }]
+
+[[journey.step]]
+do = "Pick a time for it"
+click = { name = "Schedule", role = "button" }
+until = [{ shows = { name = "Date", role = "edit" } }]
+
+[[journey.step]]
+do = "Give it the day"
+only_the_picture = "the picture tells"
+fill = { field = { name = "Date", role = "edit" }, text = "03/10/2028" }
+
+[[journey.step]]
+do = "Give it the time"
+only_the_picture = "the picture tells"
+fill = { field = { name = "Time", role = "edit" }, text = "9:40 AM" }
+
+[[journey.step]]
+do = "Schedule it"
+click = { starts = "Schedule in Bardo", pt = "Agendar no Bardo", role = "button" }
+until = [{ shows = { name = "Continue anyway", role = "button" } }]
+
+[[journey.step]]
+do = "Go on over the cap"
+click = { name = "Continue anyway", role = "button" }
+until = [
+    { hides = { name = "Continue anyway", role = "button" } },
+    { shows = { name = "Change time", role = "button" } },
+    { asked = "x-upload-waits" },
+]
+
+[[journey.step]]
+do = "See when it goes"
+only_the_picture = "the picture tells"
+hover = { name = "About: The upload review", pt = "Sobre: A revisão do envio", role = "button" }
+evidence = [
+    { check = "S10.63", expect = [{ asked = "x-upload-waits", times = 1 }, { asked = "x-post-created", times = 0 }] },
+    { check = "Q879.35", expect = [{ asked = "x-upload-waits", times = 1 }, { asked = "x-post-created", times = 0 }] },
+    { check = "Q984.03", expect = [{ asked = "x-upload-waits", times = 1 }, { asked = "x-post-created", times = 0 }] },
+]
+
+[[journey.step]]
+do = "Press Change time twice in a row"
+double_click = { name = "Change time", role = "button" }
+until = [{ shows = { name = "Save time", role = "button" } }]
+evidence = [
+    { check = "Q879.35", expect = [{ query = "SELECT state FROM job WHERE kind = 'upload'", is = "queued" }] },
+]
+
+[[journey.step]]
+do = "Type over the date, from where the keyboard is"
+only_the_picture = "the picture tells"
+press = "ctrl+a"
+
+[[journey.step]]
+do = "Type another day"
+only_the_picture = "the date changes with no click on it"
+type = "03/11/2028"
+evidence = [
+    { check = "Q879.35", expect = [{ field = { name = "Date", role = "edit" }, is = "03/11/2028" }] },
+]
+
+[[journey.step]]
+do = "Back to the same day"
+only_the_picture = "the picture tells"
+fill = { field = { name = "Date", role = "edit" }, text = "03/10/2028" }
+
+[[journey.step]]
+do = "Give it a time already past"
+only_the_picture = "the picture tells"
+fill = { field = { name = "Time", role = "edit" }, text = "9:00 AM" }
+
+[[journey.step]]
+do = "Save it"
+only_the_picture = "Bardo refuses it"
+click = { name = "Save time", role = "button" }
+evidence = [
+    { check = "Q879.35", expect = [{ query = "SELECT strftime('%H:%M', upload_publish_at / 1000, 'unixepoch') FROM publication WHERE network = 'x'", is = "09:40" }] },
+]
+
+[[journey.step]]
+do = "Give it a later time"
+only_the_picture = "the picture tells"
+fill = { field = { name = "Time", role = "edit" }, text = "10:10 AM" }
+
+[[journey.step]]
+do = "Save the time"
+click = { name = "Save time", role = "button" }
+until = [
+    { hides = { name = "Save time", role = "button" } },
+    { query = "SELECT strftime('%H:%M', upload_publish_at / 1000, 'unixepoch') FROM publication WHERE network = 'x'", is = "10:10" },
+]
+
+[[journey.step]]
+do = "See the new time"
+only_the_picture = "the picture tells"
+hover = { name = "About: The upload review", pt = "Sobre: A revisão do envio", role = "button" }
+evidence = [{ check = "Q879.35" }]
+
+[[journey.step]]
+do = "The old time goes by"
+beside = ["clock", "2028-03-10T09:45"]
+
+[[journey.step]]
+do = "See that nothing went out"
+only_the_picture = "the picture tells"
+hover = { name = "Change time", role = "button" }
+evidence = [
+    { check = "Q879.35", expect = [{ asked = "x-post-created", times = 0 }, { shows = { name = "Change time", role = "button" } }] },
+]
+
+[[journey.step]]
+do = "Close Bardo"
+bardo = "close"
+until = [{ closed = true }]
+
+[[journey.step]]
+do = "Open Bardo again"
+bardo = "open"
+until = [{ shows = { name = "Search or go to…", role = "button" } }]
+
+[[journey.step]]
+do = "The new time comes"
+beside = ["clock", "2028-03-10T10:11"]
+within = 60
+until = [
+    { asked = "x-post-created" },
+    { query = "SELECT upload_status FROM publication WHERE network = 'x' AND upload_status IS NOT NULL ORDER BY rowid DESC LIMIT 1", is = "published" },
+]
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for The probe that never came back"
+type = "the probe that"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "the probe that" },
+    { shows = { name = "The probe that never came back", role = "text" } },
+    { hides = { name = "World", role = "text" } },
+]
+
+[[journey.step]]
+do = "Open The probe that never came back"
+click = { name = "The probe that never came back", role = "text" }
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Open Publish"
+click = { starts = "Publish · ", pt = "Publicar · ", role = "tabitem" }
+until = [{ shows = { starts = "Export (", pt = "Exportar (", role = "button" } }]
+
+[[journey.step]]
+do = "Pick X"
+click = { name = "X", role = "listitem" }
+until = [{ chosen = { name = "X", role = "listitem" } }]
+
+[[journey.step]]
+do = "See it posted"
+only_the_picture = "the picture tells"
+hover = { name = "About: The upload review", pt = "Sobre: A revisão do envio", role = "button" }
+evidence = [
+    { check = "S10.63", expect = [{ asked = "x-post-created", times = 1 }, { query = "SELECT count(*) FROM publication WHERE network = 'x' AND upload_status = 'published'", is = "1" }] },
+    { check = "Q879.35", expect = [{ asked = "x-post-created", times = 1 }, { query = "SELECT count(*) FROM publication WHERE network = 'x' AND upload_status = 'published'", is = "1" }] },
+]
+
+[[journey]]
+id = "x-missed"
+about = "Schedules another, and Bardo is closed at its time"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for The probe that never came back"
+type = "the probe that"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "the probe that" },
+    { shows = { name = "The probe that never came back", role = "text" } },
+    { hides = { name = "World", role = "text" } },
+]
+
+[[journey.step]]
+do = "Open The probe that never came back"
+click = { name = "The probe that never came back", role = "text" }
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Open Publish"
+click = { starts = "Publish · ", pt = "Publicar · ", role = "tabitem" }
+until = [{ shows = { starts = "Export (", pt = "Exportar (", role = "button" } }]
+
+[[journey.step]]
+do = "Pick X"
+click = { name = "X", role = "listitem" }
+until = [{ chosen = { name = "X", role = "listitem" } }]
+
+[[journey.step]]
+do = "Review the upload to X"
+click = { name = "Upload again", role = "button" }
+until = [{ shows = { starts = "Upload and post", pt = "Enviar e postar", role = "button" } }]
+
+[[journey.step]]
+do = "Pick a time for it"
+click = { name = "Schedule", role = "button" }
+until = [{ shows = { name = "Date", role = "edit" } }]
+
+[[journey.step]]
+do = "Agree to replace the earlier one"
+click = { starts = "Replace the earlier upload", pt = "Substituir o envio", role = "checkbox" }
+until = [
+    { chosen = { starts = "Replace the earlier upload", pt = "Substituir o envio", role = "checkbox" } },
+]
+
+[[journey.step]]
+do = "Give it the day"
+only_the_picture = "the picture tells"
+fill = { field = { name = "Date", role = "edit" }, text = "03/10/2028" }
+
+[[journey.step]]
+do = "Give it the time"
+only_the_picture = "the picture tells"
+fill = { field = { name = "Time", role = "edit" }, text = "10:40 AM" }
+
+[[journey.step]]
+do = "Schedule it"
+click = { starts = "Schedule in Bardo", pt = "Agendar no Bardo", role = "button" }
+until = [{ shows = { name = "Continue anyway", role = "button" } }]
+
+[[journey.step]]
+do = "Go on over the cap"
+click = { name = "Continue anyway", role = "button" }
+until = [
+    { hides = { name = "Continue anyway", role = "button" } },
+    { shows = { name = "Change time", role = "button" } },
+    { asked = "x-upload-waits" },
+]
+
+[[journey.step]]
+do = "Close Bardo"
+bardo = "close"
+until = [{ closed = true }]
+
+[[journey.step]]
+do = "Its time goes by"
+beside = ["clock", "2028-03-10T12:10"]
+
+[[journey.step]]
+do = "Open Bardo again"
+bardo = "open"
+until = [{ shows = { name = "Decide later", role = "button" } }]
+evidence = [
+    { check = "S10.63", expect = [{ query = "SELECT upload_failure FROM publication WHERE network = 'x' AND upload_status IS NOT NULL", is = "schedule_missed" }] },
+]
+
+[[journey.step]]
+do = "Decide later"
+click = { name = "Decide later", role = "button" }
+until = [{ hides = { name = "Decide later", role = "button" } }]
+
+[[journey.step]]
+do = "Open Videos"
+click = { name = "Videos", role = "tabitem" }
+until = [{ shows = { name = "New video", role = "button" } }]
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for The probe that never came back"
+type = "the probe that"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "the probe that" },
+    { shows = { name = "The probe that never came back", role = "text" } },
+    { hides = { name = "World", role = "text" } },
+]
+
+[[journey.step]]
+do = "Open The probe that never came back"
+click = { name = "The probe that never came back", role = "text" }
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Open Publish"
+click = { starts = "Publish · ", pt = "Publicar · ", role = "tabitem" }
+until = [{ shows = { starts = "Export (", pt = "Exportar (", role = "button" } }]
+
+[[journey.step]]
+do = "Pick X"
+click = { name = "X", role = "listitem" }
+until = [{ chosen = { name = "X", role = "listitem" } }]
+
+[[journey.step]]
+do = "See the one that missed its time"
+only_the_picture = "the picture tells"
+hover = { name = "About: The upload review", pt = "Sobre: A revisão do envio", role = "button" }
+evidence = [{ check = "S10.63" }, { check = "Q984.03" }]
+
+[[journey]]
+id = "x-too-long"
+about = "X does not take a video as long as this from the account"
+
+[[journey.step]]
+do = "Leave the one that missed its time for later"
+click = { name = "Decide later", role = "button" }
+until = [{ hides = { name = "Decide later", role = "button" } }]
+
+[[journey.step]]
+do = "Open Videos"
+click = { name = "Videos", role = "tabitem" }
+until = [{ shows = { name = "New video", role = "button" } }]
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for The probe that never came back"
+type = "the probe that"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "the probe that" },
+    { shows = { name = "The probe that never came back", role = "text" } },
+    { hides = { name = "World", role = "text" } },
+]
+
+[[journey.step]]
+do = "Open The probe that never came back"
+click = { name = "The probe that never came back", role = "text" }
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Open Publish"
+click = { starts = "Publish · ", pt = "Publicar · ", role = "tabitem" }
+until = [{ shows = { starts = "Export (", pt = "Exportar (", role = "button" } }]
+
+[[journey.step]]
+do = "Pick X"
+click = { name = "X", role = "listitem" }
+until = [{ chosen = { name = "X", role = "listitem" } }]
+
+[[journey.step]]
+do = "Review another"
+click = { name = "Review upload", role = "button" }
+until = [{ shows = { starts = "Upload and post", pt = "Enviar e postar", role = "button" } }]
+
+[[journey.step]]
+do = "Agree to replace the earlier one"
+click = { starts = "Replace the earlier upload", pt = "Substituir o envio", role = "checkbox" }
+until = [
+    { chosen = { starts = "Replace the earlier upload", pt = "Substituir o envio", role = "checkbox" } },
+]
+
+[[journey.step]]
+do = "Ask to post"
+click = { starts = "Upload and post", pt = "Enviar e postar", role = "button" }
+until = [{ shows = { name = "Continue anyway", role = "button" } }]
+
+[[journey.step]]
+do = "Go on over the cap"
+click = { name = "Continue anyway", role = "button" }
+until = [
+    { hides = { starts = "Upload and post", pt = "Enviar e postar", role = "button" } },
+    { asked = "x-post-video-too-long" },
+    { query = "SELECT upload_status FROM publication WHERE network = 'x' AND upload_status IS NOT NULL ORDER BY rowid DESC LIMIT 1", is = "failed" },
+]
+
+[[journey.step]]
+do = "See what X says"
+only_the_picture = "the picture tells"
+hover = { name = "About: The upload review", pt = "Sobre: A revisão do envio", role = "button" }
+evidence = [
+    { check = "S10.60", expect = [{ query = "SELECT state FROM job WHERE kind = 'upload' ORDER BY rowid DESC LIMIT 1", is = "failed" }] },
+    { check = "Q984.03", expect = [{ query = "SELECT state FROM job WHERE kind = 'upload' ORDER BY rowid DESC LIMIT 1", is = "failed" }] },
+]

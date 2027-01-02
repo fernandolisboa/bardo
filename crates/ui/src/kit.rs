@@ -45,6 +45,7 @@ pub mod group;
 #[cfg(test)]
 mod group_tests;
 mod held;
+mod in_sight;
 pub mod lead;
 mod line;
 mod miniature;
@@ -97,15 +98,16 @@ pub use families::{
     action_icon_priced, action_kept, chip, chip_with, choice, choice_row, choice_select, choices,
     choices_in_columns, chosen_mark, count, fact, facts, facts_line, focus_ring, focus_ring_in,
     focus_ring_under, focus_ring_while, in_group, labelled, name_by_key, one_of, open_in_view,
-    paid, paid_action, price_lines, segmented, segmented_menu, target_choice, toggle_chip,
+    paid, paid_action, price_lines, segmented, segmented_menu, segmented_or_listed, target_choice,
+    toggle_chip,
 };
 pub use fitting::{first_fitting, whole_or_none};
-pub use flow::{Flow, SEPARATOR, dotted, flow};
+pub use flow::{Flow, SEPARATOR, dotted, flow, prose};
 #[cfg(test)]
 pub use forms::HEAD_PICTURE;
 pub use forms::{
     Save, field_error, field_note, form, form_field, form_group, form_groups, form_heading,
-    guide_note, head_picture, holds_focus, record_bar, save_bar,
+    guide_note, has_keyboard, head_picture, holds_focus, record_bar, save_bar,
 };
 use gpui_kit::component::IndexPath;
 use gpui_kit::component::StyledExt as _;
@@ -124,6 +126,7 @@ use gpui_kit::{
     ScrollHandle, SharedString, Stateful, Window, div, rems,
 };
 pub use held::{buttons, text_width, with_mark};
+use in_sight::in_sight;
 pub use lead::{Asked, Leading, Reveal, lead_if, reveal_from, reveal_settled, show_leader};
 pub use line::{Piece, line, needs, whole_when_cut};
 pub use miniature::{
@@ -134,13 +137,15 @@ pub use miniature::{
 pub(crate) use player::tests::bars;
 pub use player::{Heard, Mark, Player, PlayerAct, player, player_height};
 pub use press::{Press, Ways, grouped, picture_choice, press, press_on, press_over};
+#[cfg(test)]
+pub(crate) use reach::tip_open;
 pub use reach::{
-    Button, Checkbox, LeadTo, Reached, Scrolls, answer_mark, follows, lead_to, presses_in, reached,
-    ring_shows, show_answer, show_question, stepped,
+    Button, Checkbox, LeadTo, Reached, Scrolls, answer_mark, closes_tips, follows, lead_to,
+    presses_in, reached, ring_shows, show_answer, show_question, stepped,
 };
 pub use refusal::{
-    action_to, field_refusal, note_said, said, said_as, said_key, said_to, tip_words, way_action,
-    way_out, ways_out, ways_to, words,
+    action_to, field_answer, field_refusal, note_said, said, said_as, said_key, said_to, tip_words,
+    way_action, way_out, ways_out, ways_to, words,
 };
 pub use sections::{
     inspector_heading, inspector_section, notice_line, state, state_in_column, unseen_eye,
@@ -1232,6 +1237,7 @@ fn info_popover(
     on_more: impl Fn(&mut Window, &mut App) + 'static,
 ) -> Popover {
     let on_more = Rc::new(on_more);
+    let (trigger, keeper) = in_sight(trigger);
     Popover::new(id).trigger(trigger).content(move |_, _, cx| {
         let popover = cx.entity();
         let on_more = Rc::clone(&on_more);
@@ -1241,6 +1247,7 @@ fn info_popover(
             .gap_2()
             .text_body()
             .text_color(look(cx).tokens.text)
+            .child(keeper.keeps(&popover))
             .child(text.clone())
             .child(
                 h_flex().child(
@@ -1305,24 +1312,25 @@ fn details_behind(
     lines: Vec<SharedString>,
     drawn: impl FnOnce(Button) -> Button,
 ) -> Popover {
-    Popover::new(id.clone())
-        .trigger(drawn(
-            Button::new(id)
-                .ghost()
-                .xsmall()
-                .dropdown_caret(true)
-                .accessibility_label(label.clone())
-                .child(div().text_caption().child(label)),
-        ))
-        .content(move |_, _, cx| {
-            let t = &look(cx).tokens;
-            v_flex()
-                .gap_1()
-                .max_w(scaled(420.))
-                .text_caption()
-                .text_color(t.text2)
-                .children(lines.iter().cloned().map(|line| div().child(line)))
-        })
+    let (trigger, keeper) = in_sight(drawn(
+        Button::new(id.clone())
+            .ghost()
+            .xsmall()
+            .dropdown_caret(true)
+            .accessibility_label(label.clone())
+            .child(div().text_caption().child(label)),
+    ));
+    Popover::new(id).trigger(trigger).content(move |_, _, cx| {
+        let t = &look(cx).tokens;
+        v_flex()
+            .gap_1()
+            .max_w(scaled(420.))
+            .text_caption()
+            .text_color(t.text2)
+            .debug_selector(|| "details-card".into())
+            .child(keeper.keeps(&cx.entity()))
+            .children(lines.iter().cloned().map(|line| div().child(line)))
+    })
 }
 
 /// Why a job failed, under the notice that says what stopped: the reason,

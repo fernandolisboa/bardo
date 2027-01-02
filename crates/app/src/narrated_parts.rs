@@ -17,7 +17,7 @@
 //! highlights: nothing in it is obeyed.
 
 use std::sync::Arc;
-use std::time::{Duration, SystemTime};
+use std::time::Duration;
 
 use bardo_domain::{
     ApiKey, ContentLanguage, CostPurpose, GenerationPresets, Highlight, HighlightPiece, Job,
@@ -534,7 +534,7 @@ impl PartHandler {
             realistic: order.realistic,
             length: read.duration,
             words,
-            read_at: SystemTime::now(),
+            read_at: bardo_domain::now(),
         };
         let kept = match self.part(project, part.place)? {
             Some(now) => {

@@ -1,0 +1,133 @@
+about = "The tour of the dossier's media, and Ask Bardo's pointer to where a picture is declared"
+seed = "showcase"
+window = { width = 1260, height = 1000 }
+prepare = [["save-keys", "app"]]
+cassettes = ["ask-declared-import"]
+every_look = false
+
+[[journey]]
+id = "dossier-media-ask"
+about = "Asks how to declare a picture, and follows the pointer to its button"
+
+[[journey.step]]
+do = "Open Videos"
+click = { name = "Videos", role = "tabitem" }
+until = [{ shows = { name = "New video", role = "button" } }]
+
+[[journey.step]]
+do = "Open the video"
+click = { name = "The probe that never came back", role = "button" }
+until = [{ shows = { name = "All videos", role = "button" } }]
+
+[[journey.step]]
+do = "Open Script"
+click = { starts = "Script", role = "tabitem" }
+until = [{ chosen = { starts = "Script", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open the Ask panel"
+press = "ctrl+f1"
+until = [{ shows = { name = "Search or ask", role = "edit" } }]
+
+[[journey.step]]
+do = "Ask how to declare a picture"
+fill = { field = { name = "Search or ask", role = "edit" }, text = "how do I declare a picture I may use" }
+until = [
+    { field = { name = "Search or ask", role = "edit" }, is = "how do I declare a picture I may use" },
+    { shows = { name = "Ask Bardo", role = "listitem" } },
+]
+
+[[journey.step]]
+do = "Ask"
+press = "ctrl+enter"
+within = 40
+until = [{ shows = { name = "Show me", role = "button" } }]
+evidence = [{ check = "S12.512" }]
+
+[[journey.step]]
+do = "Follow the pointer"
+click = { name = "Show me", role = "button" }
+until = [{ shows = { name = "Show the answer", role = "button" } }, { shows = { name = "Add a declared import", role = "button" } }]
+evidence = [{ check = "S12.512" }]
+
+[[journey]]
+id = "dossier-media-tour"
+about = "Takes the seven steps of the tour of the Media tab"
+
+[[journey.step]]
+do = "Open Videos"
+click = { name = "Videos", role = "tabitem" }
+until = [{ shows = { name = "New video", role = "button" } }]
+
+[[journey.step]]
+do = "Open the video"
+click = { name = "The probe that never came back", role = "button" }
+until = [{ shows = { name = "All videos", role = "button" } }]
+
+[[journey.step]]
+do = "Open the Media tab"
+click = { name = "Media", role = "button" }
+until = [{ shows = { name = "Add a declared import", role = "button" } }]
+within = 20
+
+[[journey.step]]
+do = "Start part 1 of the stage's tour"
+press = "shift+f1"
+until = [{ shows = { name = "Skip tour", role = "button" } }]
+
+[[journey.step]]
+do = "Skip it"
+click = { name = "Skip tour", role = "button" }
+until = [{ hides = { name = "Skip tour", role = "button" } }]
+
+[[journey.step]]
+do = "Start part 2 of the stage's tour"
+press = "shift+f1"
+until = [{ shows = { name = "Skip tour", role = "button" } }]
+
+[[journey.step]]
+do = "Skip it"
+click = { name = "Skip tour", role = "button" }
+until = [{ hides = { name = "Skip tour", role = "button" } }]
+
+[[journey.step]]
+do = "Start part 3, of the media"
+press = "shift+f1"
+until = [{ shows = { name = "Next", role = "button" } }]
+evidence = [{ check = "S12.512" }]
+
+[[journey.step]]
+do = "Go to step 2"
+press = "right"
+only_the_picture = "where the card stands is a picture"
+evidence = [{ check = "S12.512" }]
+
+[[journey.step]]
+do = "Go to step 3"
+press = "right"
+only_the_picture = "where the card stands is a picture"
+evidence = [{ check = "S12.512" }]
+
+[[journey.step]]
+do = "Go to step 4"
+press = "right"
+only_the_picture = "where the card stands is a picture"
+evidence = [{ check = "S12.512" }]
+
+[[journey.step]]
+do = "Go to step 5"
+press = "right"
+only_the_picture = "where the card stands is a picture"
+evidence = [{ check = "S12.512" }]
+
+[[journey.step]]
+do = "Go to step 6"
+press = "right"
+only_the_picture = "where the card stands is a picture"
+evidence = [{ check = "S12.512" }]
+
+[[journey.step]]
+do = "Go to step 7"
+press = "right"
+only_the_picture = "where the card stands is a picture"
+evidence = [{ check = "S12.512" }]

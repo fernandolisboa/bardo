@@ -395,19 +395,19 @@ evidence = [{ check = "Q906.05" }]
 do = "Go to step 2"
 press = "right"
 only_the_picture = "where the card stands is a picture"
-evidence = [{ check = "Q906.05" }]
+evidence = [{ check = "S12.587" }, { check = "Q906.05" }]
 
 [[journey.step]]
 do = "Go to step 3"
 press = "right"
 only_the_picture = "where the card stands is a picture"
-evidence = [{ check = "Q906.05" }]
+evidence = [{ check = "S12.587" }, { check = "Q906.05" }]
 
 [[journey.step]]
 do = "Go to step 4"
 press = "right"
 only_the_picture = "where the card stands is a picture"
-evidence = [{ check = "Q906.05" }]
+evidence = [{ check = "S12.587" }, { check = "Q906.05" }]
 
 [[journey.step]]
 do = "Leave it"

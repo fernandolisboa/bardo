@@ -182,6 +182,11 @@ pub(crate) fn parse_date(text: &str, order: DateOrder) -> Result<Date, ScheduleP
     };
     // A two-digit year is this century's.
     let year = if year < 100 { 2000 + year } else { year };
+    // A year still being typed (`202`) is no date yet, and Windows has no
+    // moment before 1601.
+    if year < 1900 {
+        return Err(ScheduleProblem::Date);
+    }
     Date::new(
         i16::try_from(year).map_err(|_| ScheduleProblem::Date)?,
         i8::try_from(month).map_err(|_| ScheduleProblem::Date)?,
@@ -287,8 +292,15 @@ impl fmt::Display for Rfc3339 {
 
 /// Reads an ISO 8601 instant the network sent (`2026-10-04T21:00:00Z`,
 /// `2026-10-04T21:00:00.000Z`, or with an offset).
+/// `None` too for a moment this system has no clock for: a date a network
+/// left empty (`0001-01-01T00:00:00Z`), on Windows.
 pub fn parse_rfc3339(text: &str) -> Option<SystemTime> {
-    text.trim().parse::<Timestamp>().ok().map(SystemTime::from)
+    let since = text.trim().parse::<Timestamp>().ok()?.as_duration();
+    if since.is_negative() {
+        SystemTime::UNIX_EPOCH.checked_sub(since.unsigned_abs())
+    } else {
+        SystemTime::UNIX_EPOCH.checked_add(since.unsigned_abs())
+    }
 }
 
 #[cfg(test)]
@@ -325,7 +337,18 @@ mod tests {
     #[test]
     fn days_that_do_not_exist_and_junk_are_refused() {
         let z = Zone::utc();
-        for date in ["31/02/2027", "13/13/2026", "", "1/2", "a/b/c", "1/2/3/4"] {
+        for date in [
+            "31/02/2027",
+            "13/13/2026",
+            "",
+            "1/2",
+            "a/b/c",
+            "1/2/3/4",
+            // Typed a digit at a time, and older than a clock of Windows.
+            "13/10/202",
+            "13/10/1600",
+            "13/10/-2026",
+        ] {
             assert_eq!(
                 publish_time(date, "10:00", DateOrder::DayFirst, &z),
                 Err(ScheduleProblem::Date),
@@ -469,5 +492,12 @@ mod tests {
             Some(utc("2026-10-04T21:30:00Z"))
         );
         assert_eq!(parse_rfc3339("tomorrow"), None);
+        assert_eq!(
+            parse_rfc3339("1969-12-31T23:59:59Z"),
+            Some(SystemTime::UNIX_EPOCH - Duration::from_secs(1))
+        );
+        // Read where the system's clock goes back that far; no crash where
+        // it does not.
+        let _ = parse_rfc3339("0001-01-01T00:00:00Z");
     }
 }

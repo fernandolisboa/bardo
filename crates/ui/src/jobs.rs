@@ -19,8 +19,8 @@ use gpui_kit::component::select::SelectEvent;
 use gpui_kit::component::{ActiveTheme as _, IconName, StyledExt as _, h_flex, v_flex};
 use gpui_kit::prelude::*;
 use gpui_kit::{
-    AnyElement, App, ClickEvent, Entity, ScrollHandle, SharedString, Subscription, Task, Window,
-    div,
+    AnyElement, App, ClickEvent, Entity, EventEmitter, ScrollHandle, SharedString, Subscription,
+    Task, Window, div,
 };
 
 use crate::appearance::look;
@@ -96,6 +96,11 @@ pub struct JobsPanel {
     _poll: Task<()>,
     _subscriptions: Vec<Subscription>,
 }
+
+/// Something was asked of a job in the list: cancelled, or run again.
+pub struct JobsActed;
+
+impl EventEmitter<JobsActed> for JobsPanel {}
 
 impl JobsPanel {
     pub fn new(bardo: Entity<Bardo>, window: &mut Window, cx: &mut Context<Self>) -> Self {
@@ -267,12 +272,16 @@ impl JobsPanel {
         }
     }
 
+    #[cfg(test)]
+    pub(crate) fn cancel_for_tests(&mut self, id: JobId, cx: &mut Context<Self>) {
+        self.cancel(id, cx);
+    }
+
     fn cancel(&mut self, id: JobId, cx: &mut Context<Self>) {
         self.cancelling = None;
         let result = self.bardo.read(cx).cancel_job(id);
         self.error = result.err().map(|error| error.message());
-        self.refresh(cx);
-        cx.notify();
+        self.acted(cx);
     }
 
     /// Runs the job again. One whose images or clips still to pay for
@@ -289,8 +298,7 @@ impl JobsPanel {
             }
             Err(error) => Some(error.message()),
         };
-        self.refresh(cx);
-        cx.notify();
+        self.acted(cx);
     }
 
     /// Runs a job a Claude limit stopped on the other Claude route, for
@@ -308,8 +316,7 @@ impl JobsPanel {
             }
             Err(error) => Some(error.message()),
         };
-        self.refresh(cx);
-        cx.notify();
+        self.acted(cx);
     }
 
     /// Lets Bardo use the ChatGPT plan while it works on its own, and runs
@@ -322,8 +329,7 @@ impl JobsPanel {
             .update(cx, |bardo, _| bardo.allow_plan_on_its_own_and_retry(id))
             .err()
             .map(|error| error.message());
-        self.refresh(cx);
-        cx.notify();
+        self.acted(cx);
     }
 
     /// Queues a job the plan's limit stopped for after the limit resets.
@@ -336,7 +342,15 @@ impl JobsPanel {
             .retry_job_after_reset(id)
             .err()
             .map(|error| error.message());
+        self.acted(cx);
+    }
+
+    /// The list as what was just asked of a job leaves it, and word of it
+    /// to the screen beside, which would say for a moment more that a
+    /// cancelled job is at work.
+    fn acted(&mut self, cx: &mut Context<Self>) {
         self.refresh(cx);
+        cx.emit(JobsActed);
         cx.notify();
     }
 
@@ -439,6 +453,23 @@ impl JobsPanel {
 
         let max_attempts = bardo.job_settings().retry.max_attempts;
         let status: Option<AnyElement> = match (state, job.failure()) {
+            // A job held back until its project's folder is found (#335), also when
+            // it failed before: nothing is tried until then.
+            (JobState::Queued, _) if bardo.waits_for_folder(job) => Some(
+                div()
+                    .text_caption()
+                    .text_color(theme.muted_foreground)
+                    .child(tr(bardo, Text::JobWaitsForFolder))
+                    .into_any_element(),
+            ),
+            // A job held back while its project or video is archived (#336).
+            (JobState::Queued, _) if bardo.waits_archived(job) => Some(
+                div()
+                    .text_caption()
+                    .text_color(theme.muted_foreground)
+                    .child(tr(bardo, Text::JobWaitsArchived))
+                    .into_any_element(),
+            ),
             (JobState::Queued, Some(failure)) => Some(
                 v_flex()
                     .gap(kit::scaled(2.))
@@ -468,12 +499,8 @@ impl JobsPanel {
                 h_flex()
                     .gap_1()
                     .child(
-                        kit::notice(
-                            Tone::Danger,
-                            tr(bardo, Text::JobFailureKindName(failure.kind)),
-                            cx,
-                        )
-                        .text_caption(),
+                        kit::notice(Tone::Danger, bardo.job_failure_text(job, failure.kind), cx)
+                            .text_caption(),
                     )
                     .child(kit::details(
                         SharedString::from(format!("job-details-{id}")),
@@ -492,31 +519,12 @@ impl JobsPanel {
                     ))
                     .into_any_element(),
             ),
-            // A job held back until its project's folder is found (#335).
-            (JobState::Queued, None) if bardo.waits_for_folder(job) => Some(
-                div()
-                    .text_caption()
-                    .text_color(theme.muted_foreground)
-                    .child(tr(bardo, Text::JobWaitsForFolder))
-                    .into_any_element(),
-            ),
-            // A job held back while its project or video is archived (#336).
-            (JobState::Queued, None) if bardo.waits_archived(job) => Some(
-                div()
-                    .text_caption()
-                    .text_color(theme.muted_foreground)
-                    .child(tr(bardo, Text::JobWaitsArchived))
-                    .into_any_element(),
-            ),
             // A job that waits for its time (a scheduled post) says when.
-            (JobState::Queued, None) => job.run_at().map(|at| {
+            (JobState::Queued, None) => bardo.job_wait_text(job).map(|says| {
                 div()
                     .text_caption()
                     .text_color(theme.muted_foreground)
-                    .child(SharedString::from(bardo.text_with(
-                        Text::JobWaitsUntil,
-                        &[("when", &bardo.publish_time_text(at))],
-                    )))
+                    .child(SharedString::from(says))
                     .into_any_element()
             }),
             _ => None,
@@ -662,7 +670,7 @@ impl JobsPanel {
                         None => tr(bardo, Text::JobRetryAfterReset).to_string(),
                     };
                     buttons.push(
-                        kit::button(
+                        kit::long_button(
                             SharedString::from(format!("job-after-reset-{id}")),
                             SharedString::from(label),
                             kit::Rank::Secondary,
@@ -697,7 +705,7 @@ impl JobsPanel {
                         (ClaudeRoute::Plan, _) => tr(bardo, Text::JobUsePlan).to_string(),
                     };
                     buttons.push(
-                        kit::button(
+                        kit::long_button(
                             SharedString::from(format!("job-other-route-{id}")),
                             SharedString::from(label),
                             kit::Rank::Secondary,
@@ -848,6 +856,11 @@ impl JobsPanel {
     }
 }
 
+/// The panel's own close button was pressed.
+pub struct CloseJobs;
+
+impl EventEmitter<CloseJobs> for JobsPanel {}
+
 impl Render for JobsPanel {
     fn render(&mut self, _window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let groups = std::mem::take(&mut self.groups);
@@ -909,20 +922,39 @@ impl Render for JobsPanel {
             .border_color(theme.border)
             // Where the title and the tour do not fit on one line, the
             // tour goes under the title, inside the panel's padding (#636).
+            // In a narrow window the panel lies over what opened it, so it
+            // closes from here too.
             .child(
                 h_flex()
                     .p_3()
                     .gap_2()
-                    .flex_wrap()
-                    .justify_between()
+                    .items_start()
                     .child(
-                        div()
+                        h_flex()
+                            .flex_1()
                             .min_w_0()
-                            .text_heading()
-                            .font_semibold()
-                            .child(tr(bardo, Text::JobsTitle)),
+                            .gap_2()
+                            .flex_wrap()
+                            .justify_between()
+                            .child(
+                                div()
+                                    .min_w_0()
+                                    .text_heading()
+                                    .font_semibold()
+                                    .child(tr(bardo, Text::JobsTitle)),
+                            )
+                            .children(guide::panel_tour(bardo, has_jobs, cx)),
                     )
-                    .children(guide::panel_tour(bardo, has_jobs, cx)),
+                    .child(
+                        kit::icon_button(
+                            "jobs-close",
+                            IconName::Close,
+                            tr(bardo, Text::JobsClose),
+                            kit::Rank::Quiet,
+                        )
+                        .with_button(|button| button.debug_selector(|| "jobs-close".into()))
+                        .on_click(cx.listener(|_, _, _, cx| cx.emit(CloseJobs))),
+                    ),
             )
             .child(
                 v_flex()

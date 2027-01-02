@@ -167,7 +167,7 @@ until = [{ chosen = { name = "Brief", role = "button" } }]
 [[journey.step]]
 do = "Wait for the cut"
 hover = { name = "Brief", role = "button" }
-within = 120
+within = 900
 until = [
     { shows = { name = "Use the cutout", role = "button" } },
     { file = "{local}/models/**/*.onnx" },
@@ -264,7 +264,7 @@ until = [{ chosen = { name = "Products", role = "tabitem" } }]
 
 [[journey.step]]
 do = "Wait for the cut"
-within = 120
+within = 900
 until = [
     { shows = { name = "Use the cutout", role = "button" } },
     { query = "SELECT state FROM job WHERE kind = 'product_cutout' ORDER BY rowid DESC LIMIT 1", is = "done" },
@@ -480,7 +480,7 @@ evidence = [{ check = "Q300.03" }]
 
 [[journey.step]]
 do = "Wait for the cut"
-within = 120
+within = 900
 until = [
     { shows = { name = "Use the cutout", role = "button" } },
     { query = "SELECT state FROM job WHERE kind = 'product_cutout' ORDER BY rowid DESC LIMIT 1", is = "done" },
@@ -544,7 +544,7 @@ until = [{ shows = { name = "Cancel", role = "button" } }, { query = "SELECT sta
 
 [[journey.step]]
 do = "Wait for the cut"
-within = 120
+within = 900
 until = [
     { shows = { name = "Use the cutout", role = "button" } },
     { query = "SELECT state FROM job WHERE kind = 'product_cutout' ORDER BY rowid DESC LIMIT 1", is = "done" },

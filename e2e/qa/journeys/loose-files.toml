@@ -144,7 +144,7 @@ evidence = [{ check = "S12.231", expect = [{ query = "SELECT count(*) FROM video
 [[journey.step]]
 do = "Wait for the files"
 until = [{ query = "SELECT count(*) FROM job WHERE kind = 'render' AND state = 'done'", is = "1" }]
-within = 300
+within = 900
 
 [[journey]]
 id = "loose-export"

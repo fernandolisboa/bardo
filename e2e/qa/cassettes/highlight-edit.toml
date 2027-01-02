@@ -1,0 +1,628 @@
+# What the providers answer about the film of the journeys `highlight-edit*` and
+# `highlight-render*`. Written by answers/night_shift.py: change it there.
+
+[[cassette]]
+id = "night-changed-one"
+call = "ElevenLabs changes the voice of the one who asks"
+origin = "written"
+capture = false
+why_not_captured = "its words are those of a journey's own film; elevenlabs-voice-change captures the call"
+
+[[cassette.step]]
+method = "POST"
+host = "api.elevenlabs.io"
+path = "/v1/voice-changer/{voice}"
+answer = "crates/ai/tests/fixtures/elevenlabs/voice-changer-audio.http"
+media = { file = "e2e/qa/cassettes/media/night-changed-one.mp3" }
+
+[[cassette]]
+id = "night-changed"
+call = "ElevenLabs changes every voice of the night shift"
+origin = "written"
+capture = false
+why_not_captured = "its words are those of a journey's own film; elevenlabs-voice-change captures the call"
+
+[[cassette.step]]
+method = "POST"
+host = "api.elevenlabs.io"
+path = "/v1/voice-changer/{voice}"
+answer = "crates/ai/tests/fixtures/elevenlabs/voice-changer-audio.http"
+media = { file = "e2e/qa/cassettes/media/night-changed.mp3" }
+
+[[cassette]]
+id = "night-cleaned"
+call = "ElevenLabs cleans the voices of the night shift"
+origin = "written"
+capture = false
+why_not_captured = "its words are those of a journey's own film; elevenlabs-isolation captures the call"
+
+[[cassette.step]]
+method = "POST"
+host = "api.elevenlabs.io"
+path = "/v1/audio-isolation"
+answer = "crates/ai/tests/fixtures/elevenlabs/isolation-audio.http"
+media = { file = "e2e/qa/cassettes/media/night-cleaned.mp3" }
+
+[[cassette]]
+id = "night-changed-rest"
+call = "ElevenLabs changes the voice of what a longer cut adds"
+origin = "written"
+capture = false
+why_not_captured = "its words are those of a journey's own film; elevenlabs-voice-change captures the call"
+
+[[cassette.step]]
+method = "POST"
+host = "api.elevenlabs.io"
+path = "/v1/voice-changer/{voice}"
+answer = "crates/ai/tests/fixtures/elevenlabs/voice-changer-audio.http"
+media = { file = "e2e/qa/cassettes/media/night-changed-rest.mp3" }
+
+[[cassette]]
+id = "night-long-changed"
+call = "ElevenLabs changes a long voice in two parts, and Bardo is closed during the second"
+origin = "written"
+capture = false
+why_not_captured = "its words are those of a journey's own film; elevenlabs-voice-change captures the call"
+
+[[cassette.step]]
+method = "POST"
+host = "api.elevenlabs.io"
+path = "/v1/voice-changer/{voice}"
+answer = "crates/ai/tests/fixtures/elevenlabs/voice-changer-audio.http"
+media = { file = "e2e/qa/cassettes/media/night-long-1.mp3" }
+
+[[cassette.step]]
+method = "POST"
+host = "api.elevenlabs.io"
+path = "/v1/voice-changer/{voice}"
+answer = "crates/ai/tests/fixtures/elevenlabs/voice-changer-audio.http"
+media = { file = "e2e/qa/cassettes/media/night-long-2.mp3" }
+wait_ms = 45000
+
+[[cassette.step]]
+method = "POST"
+host = "api.elevenlabs.io"
+path = "/v1/voice-changer/{voice}"
+answer = "crates/ai/tests/fixtures/elevenlabs/voice-changer-audio.http"
+media = { file = "e2e/qa/cassettes/media/night-long-2.mp3" }
+
+[[cassette]]
+id = "night-dub"
+call = "ElevenLabs dubs the night shift into Portuguese"
+origin = "written"
+capture = false
+why_not_captured = "its words are those of a journey's own film; elevenlabs-dub captures the call"
+
+[[cassette.step]]
+method = "POST"
+host = "api.elevenlabs.io"
+path = "/v1/dubbing/project"
+answer = "crates/ai/tests/fixtures/elevenlabs/dub-ordered.http"
+
+[[cassette.step]]
+method = "GET"
+host = "api.elevenlabs.io"
+path = "/v1/dubbing/project/dubprj_4k2n8v"
+answer = "crates/ai/tests/fixtures/elevenlabs/dub-project-ready.http"
+
+[[cassette.step]]
+method = "GET"
+host = "api.elevenlabs.io"
+path = "/v1/dubbing/project/dubprj_4k2n8v/language/dublng_9x1c7m"
+answer = "crates/ai/tests/fixtures/elevenlabs/dub-language-processing.http"
+
+[[cassette.step]]
+method = "GET"
+host = "api.elevenlabs.io"
+path = "/v1/dubbing/project/dubprj_4k2n8v"
+answer = "crates/ai/tests/fixtures/elevenlabs/dub-project-ready.http"
+
+[[cassette.step]]
+method = "GET"
+host = "api.elevenlabs.io"
+path = "/v1/dubbing/project/dubprj_4k2n8v/language/dublng_9x1c7m"
+answer = "crates/ai/tests/fixtures/elevenlabs/dub-language-completed.http"
+
+[[cassette.step]]
+method = "GET"
+host = "api.elevenlabs.io"
+path = "/v1/dubbing/project/dubprj_4k2n8v/language/dublng_9x1c7m"
+answer = "crates/ai/tests/fixtures/elevenlabs/dub-language-completed.http"
+
+[[cassette.step]]
+method = "GET"
+host = "api.elevenlabs.io"
+path = "/v1/dubbing/project/dubprj_4k2n8v/language/dublng_9x1c7m/transcript"
+answer = "e2e/qa/cassettes/answers/night-dub-transcript.json"
+
+[[cassette.step]]
+method = "GET"
+host = "storage.example.com"
+path = "/dub.flac"
+answer = "crates/ai/tests/fixtures/elevenlabs/dub-sound.http"
+media = { file = "e2e/qa/cassettes/media/night-dub.flac" }
+
+[[cassette.step]]
+method = "DELETE"
+host = "api.elevenlabs.io"
+path = "/v1/dubbing/project/dubprj_4k2n8v"
+answer = "crates/ai/tests/fixtures/elevenlabs/dub-deleted.http"
+
+[[cassette]]
+id = "night-dub-slow"
+call = "ElevenLabs takes a while to dub the night shift"
+origin = "written"
+capture = false
+why_not_captured = "its words are those of a journey's own film; elevenlabs-dub captures the call"
+
+[[cassette.step]]
+method = "POST"
+host = "api.elevenlabs.io"
+path = "/v1/dubbing/project"
+answer = "crates/ai/tests/fixtures/elevenlabs/dub-ordered.http"
+
+[[cassette.step]]
+method = "GET"
+host = "api.elevenlabs.io"
+path = "/v1/dubbing/project/dubprj_4k2n8v"
+answer = "crates/ai/tests/fixtures/elevenlabs/dub-project-ready.http"
+
+[[cassette.step]]
+method = "GET"
+host = "api.elevenlabs.io"
+path = "/v1/dubbing/project/dubprj_4k2n8v/language/dublng_9x1c7m"
+answer = "crates/ai/tests/fixtures/elevenlabs/dub-language-processing.http"
+
+[[cassette.step]]
+method = "GET"
+host = "api.elevenlabs.io"
+path = "/v1/dubbing/project/dubprj_4k2n8v"
+answer = "crates/ai/tests/fixtures/elevenlabs/dub-project-ready.http"
+
+[[cassette.step]]
+method = "GET"
+host = "api.elevenlabs.io"
+path = "/v1/dubbing/project/dubprj_4k2n8v/language/dublng_9x1c7m"
+answer = "crates/ai/tests/fixtures/elevenlabs/dub-language-processing.http"
+
+[[cassette.step]]
+method = "GET"
+host = "api.elevenlabs.io"
+path = "/v1/dubbing/project/dubprj_4k2n8v"
+answer = "crates/ai/tests/fixtures/elevenlabs/dub-project-ready.http"
+
+[[cassette.step]]
+method = "GET"
+host = "api.elevenlabs.io"
+path = "/v1/dubbing/project/dubprj_4k2n8v/language/dublng_9x1c7m"
+answer = "crates/ai/tests/fixtures/elevenlabs/dub-language-processing.http"
+
+[[cassette.step]]
+method = "GET"
+host = "api.elevenlabs.io"
+path = "/v1/dubbing/project/dubprj_4k2n8v"
+answer = "crates/ai/tests/fixtures/elevenlabs/dub-project-ready.http"
+
+[[cassette.step]]
+method = "GET"
+host = "api.elevenlabs.io"
+path = "/v1/dubbing/project/dubprj_4k2n8v/language/dublng_9x1c7m"
+answer = "crates/ai/tests/fixtures/elevenlabs/dub-language-processing.http"
+
+[[cassette.step]]
+method = "GET"
+host = "api.elevenlabs.io"
+path = "/v1/dubbing/project/dubprj_4k2n8v"
+answer = "crates/ai/tests/fixtures/elevenlabs/dub-project-ready.http"
+
+[[cassette.step]]
+method = "GET"
+host = "api.elevenlabs.io"
+path = "/v1/dubbing/project/dubprj_4k2n8v/language/dublng_9x1c7m"
+answer = "crates/ai/tests/fixtures/elevenlabs/dub-language-processing.http"
+
+[[cassette.step]]
+method = "GET"
+host = "api.elevenlabs.io"
+path = "/v1/dubbing/project/dubprj_4k2n8v"
+answer = "crates/ai/tests/fixtures/elevenlabs/dub-project-ready.http"
+
+[[cassette.step]]
+method = "GET"
+host = "api.elevenlabs.io"
+path = "/v1/dubbing/project/dubprj_4k2n8v/language/dublng_9x1c7m"
+answer = "crates/ai/tests/fixtures/elevenlabs/dub-language-completed.http"
+
+[[cassette.step]]
+method = "GET"
+host = "api.elevenlabs.io"
+path = "/v1/dubbing/project/dubprj_4k2n8v/language/dublng_9x1c7m"
+answer = "crates/ai/tests/fixtures/elevenlabs/dub-language-completed.http"
+
+[[cassette.step]]
+method = "GET"
+host = "api.elevenlabs.io"
+path = "/v1/dubbing/project/dubprj_4k2n8v/language/dublng_9x1c7m/transcript"
+answer = "e2e/qa/cassettes/answers/night-dub-transcript.json"
+
+[[cassette.step]]
+method = "GET"
+host = "storage.example.com"
+path = "/dub.flac"
+answer = "crates/ai/tests/fixtures/elevenlabs/dub-sound.http"
+media = { file = "e2e/qa/cassettes/media/night-dub.flac" }
+
+[[cassette.step]]
+method = "DELETE"
+host = "api.elevenlabs.io"
+path = "/v1/dubbing/project/dubprj_4k2n8v"
+answer = "crates/ai/tests/fixtures/elevenlabs/dub-deleted.http"
+
+[[cassette]]
+id = "night-dub-lost"
+call = "ElevenLabs takes a dub whose answer never arrives, and lists it afterwards"
+origin = "written"
+capture = false
+why_not_captured = "its words are those of a journey's own film; elevenlabs-dub captures the call"
+
+[[cassette.step]]
+method = "POST"
+host = "api.elevenlabs.io"
+path = "/v1/dubbing/project"
+body = { "/reference" = { present = true } }
+answer = "crates/ai/tests/fixtures/elevenlabs/dub-ordered.http"
+wait_ms = 60000
+
+[[cassette.step]]
+method = "GET"
+host = "api.elevenlabs.io"
+path = "/v1/dubbing/project"
+answer = "e2e/qa/cassettes/answers/night-dub-listed.json"
+echo = { step = 1, field = "/reference", at = "/projects/0/reference" }
+
+[[cassette.step]]
+method = "GET"
+host = "api.elevenlabs.io"
+path = "/v1/dubbing/project/dubprj_4k2n8v"
+answer = "crates/ai/tests/fixtures/elevenlabs/dub-project-ready.http"
+
+[[cassette.step]]
+method = "GET"
+host = "api.elevenlabs.io"
+path = "/v1/dubbing/project/dubprj_4k2n8v/language/dublng_9x1c7m"
+answer = "crates/ai/tests/fixtures/elevenlabs/dub-language-processing.http"
+
+[[cassette.step]]
+method = "GET"
+host = "api.elevenlabs.io"
+path = "/v1/dubbing/project/dubprj_4k2n8v"
+answer = "crates/ai/tests/fixtures/elevenlabs/dub-project-ready.http"
+
+[[cassette.step]]
+method = "GET"
+host = "api.elevenlabs.io"
+path = "/v1/dubbing/project/dubprj_4k2n8v/language/dublng_9x1c7m"
+answer = "crates/ai/tests/fixtures/elevenlabs/dub-language-completed.http"
+
+[[cassette.step]]
+method = "GET"
+host = "api.elevenlabs.io"
+path = "/v1/dubbing/project/dubprj_4k2n8v/language/dublng_9x1c7m"
+answer = "crates/ai/tests/fixtures/elevenlabs/dub-language-completed.http"
+
+[[cassette.step]]
+method = "GET"
+host = "api.elevenlabs.io"
+path = "/v1/dubbing/project/dubprj_4k2n8v/language/dublng_9x1c7m/transcript"
+answer = "e2e/qa/cassettes/answers/night-dub-transcript.json"
+
+[[cassette.step]]
+method = "GET"
+host = "storage.example.com"
+path = "/dub.flac"
+answer = "crates/ai/tests/fixtures/elevenlabs/dub-sound.http"
+media = { file = "e2e/qa/cassettes/media/night-dub.flac" }
+
+[[cassette.step]]
+method = "DELETE"
+host = "api.elevenlabs.io"
+path = "/v1/dubbing/project/dubprj_4k2n8v"
+answer = "crates/ai/tests/fixtures/elevenlabs/dub-deleted.http"
+
+[[cassette]]
+id = "night-dub-refused"
+call = "ElevenLabs takes a dub and finds no speech in it"
+origin = "written"
+capture = false
+why_not_captured = "its words are those of a journey's own film; elevenlabs-dub captures the call"
+
+[[cassette.step]]
+method = "POST"
+host = "api.elevenlabs.io"
+path = "/v1/dubbing/project"
+answer = "crates/ai/tests/fixtures/elevenlabs/dub-ordered.http"
+
+[[cassette.step]]
+method = "GET"
+host = "api.elevenlabs.io"
+path = "/v1/dubbing/project/dubprj_4k2n8v"
+answer = "crates/ai/tests/fixtures/elevenlabs/dub-project-failed.http"
+
+[[cassette.step]]
+method = "DELETE"
+host = "api.elevenlabs.io"
+path = "/v1/dubbing/project/dubprj_4k2n8v"
+answer = "crates/ai/tests/fixtures/elevenlabs/dub-deleted.http"
+
+[[cassette]]
+id = "night-captions"
+call = "Claude translates the twelve sentences of the night shift, and its opening line when it is on"
+origin = "written"
+capture = false
+why_not_captured = "its words are those of a journey's own film; claude-text-json captures the call"
+
+[[cassette.step]]
+method = "POST"
+host = "api.anthropic.com"
+path = "/v1/messages"
+body = { "/output_config/format/schema/properties/captions" = { present = true }, "/messages/0/content" = { contains = "1 Um, so who was" } }
+answer = "e2e/qa/cassettes/answers/claude-said.json"
+media = { file = "e2e/qa/cassettes/texts/night-captions.json", at = "/content/0/text" }
+
+[[cassette]]
+id = "night-captions-more"
+call = "Claude translates the sentences a longer cut adds"
+origin = "written"
+capture = false
+why_not_captured = "its words are those of a journey's own film; claude-text-json captures the call"
+
+[[cassette.step]]
+method = "POST"
+host = "api.anthropic.com"
+path = "/v1/messages"
+body = { "/output_config/format/schema/properties/captions" = { present = true }, "/messages/0/content" = { contains = "1 Can we see the wall" } }
+answer = "e2e/qa/cassettes/answers/claude-said.json"
+media = { file = "e2e/qa/cassettes/texts/night-captions-more.json", at = "/content/0/text" }
+
+[[cassette]]
+id = "night-captions-mended"
+call = "Claude translates a sentence the user mended"
+origin = "written"
+capture = false
+why_not_captured = "its words are those of a journey's own film; claude-text-json captures the call"
+
+[[cassette.step]]
+method = "POST"
+host = "api.anthropic.com"
+path = "/v1/messages"
+body = { "/output_config/format/schema/properties/captions" = { present = true }, "/messages/0/content" = { contains = "1 And what did you hear that night" } }
+answer = "e2e/qa/cassettes/answers/claude-said.json"
+media = { file = "e2e/qa/cassettes/texts/night-captions-mended.json", at = "/content/0/text" }
+
+[[cassette]]
+id = "night-captions-opening"
+call = "Claude translates the opening line alone"
+origin = "written"
+capture = false
+why_not_captured = "its words are those of a journey's own film; claude-text-json captures the call"
+
+[[cassette.step]]
+method = "POST"
+host = "api.anthropic.com"
+path = "/v1/messages"
+body = { "/output_config/format/schema/properties/captions" = { present = true }, "/messages/0/content" = { contains = "1 Who was in the" } }
+answer = "e2e/qa/cassettes/answers/claude-said.json"
+media = { file = "e2e/qa/cassettes/texts/night-captions-opening.json", at = "/content/0/text" }
+
+[[cassette]]
+id = "night-opening-in-portuguese"
+call = "Claude writes in Portuguese what is said before the night shift"
+origin = "written"
+capture = false
+why_not_captured = "its words are those of a journey's own film; claude-text-json captures the call"
+
+[[cassette.step]]
+method = "POST"
+host = "api.anthropic.com"
+path = "/v1/messages"
+body = { "/output_config/format/schema/properties/sentences" = { present = true }, "/messages/0/content" = { contains = "Language: Brazilian Portuguese" } }
+answer = "e2e/qa/cassettes/answers/claude-said.json"
+media = { file = "e2e/qa/cassettes/texts/night-opening-pt.json", at = "/content/0/text" }
+
+[[cassette]]
+id = "night-opening"
+call = "Claude writes what is said before the night shift"
+origin = "written"
+capture = false
+why_not_captured = "its words are those of a journey's own film; claude-text-json captures the call"
+
+[[cassette.step]]
+method = "POST"
+host = "api.anthropic.com"
+path = "/v1/messages"
+body = { "/output_config/format/schema/properties/sentences" = { present = true }, "/messages/0/content" = { contains = "before the clip starts" } }
+answer = "e2e/qa/cassettes/answers/claude-said.json"
+media = { file = "e2e/qa/cassettes/texts/night-opening.json", at = "/content/0/text" }
+
+[[cassette]]
+id = "night-opening-slow"
+call = "Claude writes what is said before the night shift, and Bardo is closed meanwhile"
+origin = "written"
+capture = false
+why_not_captured = "its words are those of a journey's own film; claude-text-json captures the call"
+plays = 1
+
+[[cassette.step]]
+method = "POST"
+host = "api.anthropic.com"
+path = "/v1/messages"
+body = { "/output_config/format/schema/properties/sentences" = { present = true }, "/messages/0/content" = { contains = "before the clip starts" } }
+answer = "e2e/qa/cassettes/answers/claude-said.json"
+media = { file = "e2e/qa/cassettes/texts/night-opening.json", at = "/content/0/text" }
+wait_ms = 45000
+
+[[cassette]]
+id = "night-closing"
+call = "Claude writes what is said after the night shift"
+origin = "written"
+capture = false
+why_not_captured = "its words are those of a journey's own film; claude-text-json captures the call"
+
+[[cassette.step]]
+method = "POST"
+host = "api.anthropic.com"
+path = "/v1/messages"
+body = { "/output_config/format/schema/properties/sentences" = { present = true }, "/messages/0/content" = { contains = "once the clip is over" } }
+answer = "e2e/qa/cassettes/answers/claude-said.json"
+media = { file = "e2e/qa/cassettes/texts/night-closing.json", at = "/content/0/text" }
+
+[[cassette]]
+id = "night-opening-read"
+call = "ElevenLabs reads what is said before the night shift"
+origin = "written"
+capture = false
+why_not_captured = "its words are those of a journey's own film; elevenlabs-speech captures the call"
+
+[[cassette.step]]
+method = "POST"
+host = "api.elevenlabs.io"
+path = "/v1/text-to-speech/{voice}/with-timestamps"
+body = { "/text" = { contains = "expected an answer" } }
+answer = "e2e/qa/cassettes/answers/night-opening-read.json"
+media = { file = "e2e/qa/cassettes/media/night-opening-read.mp3", at = "/audio_base64" }
+
+[[cassette]]
+id = "night-opening-read-slow"
+call = "ElevenLabs reads what is said before the night shift, and Bardo is closed meanwhile"
+origin = "written"
+capture = false
+why_not_captured = "its words are those of a journey's own film; elevenlabs-speech captures the call"
+plays = 1
+
+[[cassette.step]]
+method = "POST"
+host = "api.elevenlabs.io"
+path = "/v1/text-to-speech/{voice}/with-timestamps"
+body = { "/text" = { contains = "expected an answer" } }
+answer = "e2e/qa/cassettes/answers/night-opening-read.json"
+media = { file = "e2e/qa/cassettes/media/night-opening-read.mp3", at = "/audio_base64" }
+wait_ms = 45000
+
+[[cassette]]
+id = "night-opening-typed"
+call = "ElevenLabs reads the opening as the user wrote it again"
+origin = "written"
+capture = false
+why_not_captured = "its words are those of a journey's own film; elevenlabs-speech captures the call"
+
+[[cassette.step]]
+method = "POST"
+host = "api.elevenlabs.io"
+path = "/v1/text-to-speech/{voice}/with-timestamps"
+body = { "/text" = { contains = "was ready for an answer" } }
+answer = "e2e/qa/cassettes/answers/night-opening-typed.json"
+media = { file = "e2e/qa/cassettes/media/night-opening-typed.mp3", at = "/audio_base64" }
+
+[[cassette]]
+id = "night-closing-read"
+call = "ElevenLabs reads what is said after the night shift"
+origin = "written"
+capture = false
+why_not_captured = "its words are those of a journey's own film; elevenlabs-speech captures the call"
+
+[[cassette.step]]
+method = "POST"
+host = "api.elevenlabs.io"
+path = "/v1/text-to-speech/{voice}/with-timestamps"
+body = { "/text" = { contains = "What else are we not hearing" } }
+answer = "e2e/qa/cassettes/answers/night-closing-read.json"
+media = { file = "e2e/qa/cassettes/media/night-closing-read.mp3", at = "/audio_base64" }
+
+[[cassette]]
+id = "night-opening-pt-read"
+call = "ElevenLabs reads what is said in Portuguese before the night shift"
+origin = "written"
+capture = false
+why_not_captured = "its words are those of a journey's own film; elevenlabs-speech captures the call"
+
+[[cassette.step]]
+method = "POST"
+host = "api.elevenlabs.io"
+path = "/v1/text-to-speech/{voice}/with-timestamps"
+body = { "/text" = { contains = "esperava uma resposta" } }
+answer = "e2e/qa/cassettes/answers/night-opening-pt-read.json"
+media = { file = "e2e/qa/cassettes/media/night-opening-pt-read.mp3", at = "/audio_base64" }
+
+[[cassette]]
+id = "night-posts-in-portuguese"
+call = "Claude writes the posts of the night shift in Portuguese"
+origin = "written"
+capture = false
+why_not_captured = "its words are those of a journey's own film; claude-text-json captures the call"
+
+[[cassette.step]]
+method = "POST"
+host = "api.anthropic.com"
+path = "/v1/messages"
+body = { "/output_config/format/schema/properties/posts" = { present = true }, "/messages/0/content" = { contains = "written in Portuguese" } }
+answer = "e2e/qa/cassettes/answers/claude-said.json"
+media = { file = "e2e/qa/cassettes/texts/night-posts-pt.json", at = "/content/0/text" }
+
+[[cassette]]
+id = "night-posts"
+call = "Claude writes the posts of the night shift, with a word the user may cover and an address that holds it"
+origin = "written"
+capture = false
+why_not_captured = "its words are those of a journey's own film; claude-text-json captures the call"
+
+[[cassette.step]]
+method = "POST"
+host = "api.anthropic.com"
+path = "/v1/messages"
+body = { "/output_config/format/schema/properties/posts" = { present = true } }
+answer = "e2e/qa/cassettes/answers/claude-said.json"
+media = { file = "e2e/qa/cassettes/texts/night-posts.json", at = "/content/0/text" }
+
+[[cassette]]
+id = "night-channel-read"
+call = "YouTube reads the channel of an account already connected"
+origin = "written"
+capture = false
+why_not_captured = "a network: the capture run signs in to nobody's account"
+
+[[cassette.step]]
+method = "GET"
+host = "www.googleapis.com"
+path = "/youtube/v3/channels"
+answer = "crates/publish/tests/fixtures/google-oauth/channels-mine.http"
+
+[[cassette]]
+id = "night-track-slow"
+call = "ElevenLabs composes a soundtrack, slowly enough to look at the form meanwhile"
+origin = "written"
+capture = false
+why_not_captured = "its words are those of a journey's own film; elevenlabs-music captures the call"
+
+[[cassette.step]]
+method = "POST"
+host = "api.elevenlabs.io"
+path = "/v1/music"
+body = { "/prompt" = { present = true } }
+answer = "crates/ai/tests/fixtures/elevenlabs/music-track.http"
+media = { file = "e2e/qa/cassettes/media/music-30s.mp3" }
+wait_ms = 12000
+
+[[cassette]]
+id = "night-track-sings"
+call = "Lyria composes a soundtrack that may sing"
+origin = "written"
+capture = false
+why_not_captured = "its words are those of a journey's own film; lyria-track captures the call"
+
+[[cassette.step]]
+method = "POST"
+host = "generativelanguage.googleapis.com"
+path = "/v1beta/interactions"
+body = { "/model" = "lyria-{version}" }
+answer = "e2e/qa/cassettes/answers/lyria-sings.json"
+media = { file = "e2e/qa/cassettes/media/music-30s.mp3", at = "/steps/1/content/1/data" }

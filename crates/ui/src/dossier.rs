@@ -829,6 +829,12 @@ impl DossierPanel {
         cx.notify();
     }
 
+    #[cfg(test)]
+    pub(crate) fn show_media_for_tests(&mut self, cx: &mut Context<Self>) {
+        self.tab = DossierTab::Media;
+        cx.notify();
+    }
+
     /// The same on found media: its card on the Media tab.
     pub fn show_found(&mut self, found: CandidateId, scroll: ScrollHandle, cx: &mut Context<Self>) {
         self.leave_picked(cx);

@@ -1,4 +1,4 @@
-about = "The learned style of a video: its channel's, its own or none, and what a loose video and an ad offer"
+about = "The learned style of a video: its channel's, its own or none"
 seed = "showcase"
 window = { width = 1260, height = 780 }
 every_look = false
@@ -363,7 +363,7 @@ until = [{ chosen = { starts = "Narration · ", role = "tabitem" } }]
 [[journey.step]]
 do = "Roll to the notes"
 only_the_picture = "the page rolls"
-hover = { name = "About: Importing it", role = "button" }
+hover = { name = "About: Importing it", pt = "Sobre: Importar", role = "button" }
 evidence = [{ check = "S12.390" }]
 
 [[journey.step]]

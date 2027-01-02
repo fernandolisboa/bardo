@@ -1,0 +1,23 @@
+HTTP/2 200
+content-type: text/event-stream; charset=utf-8
+
+data: {"candidates":[{"content":{"parts":[{"text":"In 1961 the first Soviet cosmonauts posed for a photograph b"}],"role":"model"},"index":0}],"usageMetadata":{"promptTokenCount":1510,"totalTokenCount":1510},"modelVersion":"gemini-helium","responseId":"cosmonaut-script-helium"}
+
+data: {"candidates":[{"content":{"parts":[{"text":"y the Black Sea. Years later the same picture was printed in"}],"role":"model"},"index":0}],"usageMetadata":{"promptTokenCount":1510,"totalTokenCount":1510},"modelVersion":"gemini-helium","responseId":"cosmonaut-script-helium"}
+
+data: {"candidates":[{"content":{"parts":[{"text":" a book, and one man was gone. His name was Grigori Nelyubov"}],"role":"model"},"index":0}],"usageMetadata":{"promptTokenCount":1510,"totalTokenCount":1510},"modelVersion":"gemini-helium","responseId":"cosmonaut-script-helium"}
+
+data: {"candidates":[{"content":{"parts":[{"text":". He was one of the best of them, and he was sure he would f"}],"role":"model"},"index":0}],"usageMetadata":{"promptTokenCount":1510,"totalTokenCount":1510},"modelVersion":"gemini-helium","responseId":"cosmonaut-script-helium"}
+
+data: {"candidates":[{"content":{"parts":[{"text":"ly. One night, at a railway station, he argued with a patrol"}],"role":"model"},"index":0}],"usageMetadata":{"promptTokenCount":1510,"totalTokenCount":1510},"modelVersion":"gemini-helium","responseId":"cosmonaut-script-helium"}
+
+data: {"candidates":[{"content":{"parts":[{"text":". He was told to apologize, and he refused. He never flew. T"}],"role":"model"},"index":0}],"usageMetadata":{"promptTokenCount":1510,"totalTokenCount":1510},"modelVersion":"gemini-helium","responseId":"cosmonaut-script-helium"}
+
+data: {"candidates":[{"content":{"parts":[{"text":"hey sent him to a base in the far east, where few believed h"}],"role":"model"},"index":0}],"usageMetadata":{"promptTokenCount":1510,"totalTokenCount":1510},"modelVersion":"gemini-helium","responseId":"cosmonaut-script-helium"}
+
+data: {"candidates":[{"content":{"parts":[{"text":"e had ever been a cosmonaut. He died in 1966. Somebody paint"}],"role":"model"},"index":0}],"usageMetadata":{"promptTokenCount":1510,"totalTokenCount":1510},"modelVersion":"gemini-helium","responseId":"cosmonaut-script-helium"}
+
+data: {"candidates":[{"content":{"parts":[{"text":"ed over the place where he had stood. But the first print su"}],"role":"model"},"index":0}],"usageMetadata":{"promptTokenCount":1510,"totalTokenCount":1510},"modelVersion":"gemini-helium","responseId":"cosmonaut-script-helium"}
+
+data: {"candidates":[{"content":{"parts":[{"text":"rvived, and he is still in it."}],"role":"model"},"index":0,"finishReason":"STOP"}],"usageMetadata":{"promptTokenCount":1510,"candidatesTokenCount":142,"thoughtsTokenCount":300,"totalTokenCount":1952},"modelVersion":"gemini-helium","responseId":"cosmonaut-script-helium"}
+

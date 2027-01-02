@@ -13,6 +13,12 @@ press = "f1"
 until = [{ shows = { name = "Search or ask", role = "edit" } }]
 
 [[journey.step]]
+do = "Open “3D scenes”"
+only_the_picture = "the page is a text"
+click = { name = "3D scenes", role = "listitem" }
+evidence = [{ check = "G09.02" }]
+
+[[journey.step]]
 do = "Open “About Bardo”"
 only_the_picture = "the page is a text"
 click = { name = "About Bardo", role = "listitem" }

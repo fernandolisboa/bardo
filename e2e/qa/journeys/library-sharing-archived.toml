@@ -1,0 +1,141 @@
+about = "A narrator of a project that is archived and then deleted, followed from another project"
+seed = "showcase"
+window = { width = 1260, height = 780 }
+prepare = [["save-keys", "app"]]
+every_look = false
+
+[[journey]]
+id = "library-sharing-archived"
+about = "Archives the project that shares a narrator, follows it from another, then deletes the project: the copy keeps what it held"
+
+[[journey.step]]
+do = "Open Narrators"
+click = { name = "Narrators", role = "tabitem" }
+until = [{ chosen = { name = "Narrators", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open the item's menu"
+click = { name = "Item actions", nth = 1, role = "button" }
+until = [{ shows = { name = "Bring into the project", role = "menuitem" } }]
+
+[[journey.step]]
+do = "Pick Bring into the project"
+click = { name = "Bring into the project", role = "menuitem" }
+until = [{ shows = { name = "Name in this project", role = "edit" } }]
+
+[[journey.step]]
+do = "Name the copy"
+fill = { field = { name = "Name in this project", role = "edit" }, text = "Night archivist" }
+until = [{ field = { name = "Name in this project", role = "edit" }, is = "Night archivist" }]
+
+[[journey.step]]
+do = "Bring it"
+click = { name = "Bring it", role = "button" }
+until = [{ chosen = { name = "Night archivist", role = "listitem" } }, { shows = { name = "Shareable", role = "checkbox" } }]
+evidence = [{ check = "S12.214" }]
+
+[[journey.step]]
+do = "Share it"
+click = { name = "Shareable", role = "checkbox" }
+until = [{ chosen = { name = "Shareable", role = "checkbox" } }]
+evidence = [{ check = "S12.214" }]
+
+[[journey.step]]
+do = "Open the project switcher"
+click = { name = "Switch project", role = "button" }
+until = [{ shows = { name = "Kitchen Lab", role = "radiobutton" } }]
+
+[[journey.step]]
+do = "Open Kitchen Lab"
+click = { name = "Kitchen Lab", role = "radiobutton" }
+until = [{ hides = { name = "Kitchen Lab", role = "radiobutton" } }, { hides = { name = "Archivist", role = "listitem" } }]
+
+[[journey.step]]
+do = "Open the project switcher"
+click = { name = "Switch project", role = "button" }
+until = [{ shows = { name = "New project…", role = "button" } }]
+
+[[journey.step]]
+do = "Open Archives"
+click = { name = "Archives", role = "radiobutton" }
+until = [{ hides = { name = "Archives", role = "radiobutton" } }]
+
+[[journey.step]]
+do = "Open the project switcher"
+click = { name = "Switch project", role = "button" }
+until = [{ shows = { name = "More actions", role = "button" } }]
+
+[[journey.step]]
+do = "Open the menu of the open project"
+click = { name = "More actions", nth = 1, role = "button" }
+until = [{ shows = { name = "Archive project…", role = "text" } }]
+
+[[journey.step]]
+do = "Pick Archive project…"
+click = { name = "Archive project…", role = "text" }
+until = [{ shows = { name = "Compress media", role = "checkbox" } }]
+
+[[journey.step]]
+do = "Archive it"
+click = { name = "Archive", role = "button" }
+until = [{ query = "SELECT state FROM project WHERE name = 'Archives'", is = "archived" }]
+within = 30
+
+[[journey.step]]
+do = "Open the item's menu"
+click = { name = "Item actions", nth = 1, role = "button" }
+until = [{ shows = { name = "Import from another project", role = "menuitem" } }]
+
+[[journey.step]]
+do = "Pick Import from another project"
+click = { name = "Import from another project", role = "menuitem" }
+until = [{ shows = { name = "Linked copy", role = "button" } }]
+evidence = [{ check = "S12.215" }]
+
+[[journey.step]]
+do = "Bring a linked copy"
+click = { name = "Linked copy", role = "button" }
+until = [{ shows = { name = "Night archivist", role = "listitem" } }]
+evidence = [{ check = "S12.215" }]
+
+[[journey.step]]
+do = "Open the project switcher"
+click = { name = "Switch project", role = "button" }
+until = [{ shows = { name = "New project…", role = "button" } }]
+
+[[journey.step]]
+do = "Open the archived"
+click = { name = "Archived projects (1)", role = "button" }
+until = [{ shows = { name = "Unarchive", role = "button" } }]
+
+[[journey.step]]
+do = "Ask to delete it"
+click = { name = "Delete…", role = "button" }
+until = [{ shows = { name = "Type Archives to confirm", role = "edit" } }]
+
+[[journey.step]]
+do = "Write its name"
+fill = { field = { name = "Type Archives to confirm", role = "edit" }, text = "Archives" }
+until = [{ field = { name = "Type Archives to confirm", role = "edit" }, is = "Archives" }]
+
+[[journey.step]]
+do = "Delete it"
+click = { name = "Delete", role = "button" }
+until = [{ query = "SELECT COUNT(*) FROM project WHERE name = 'Archives' AND state IN ('active', 'archived')", is = "0" }]
+within = 30
+
+[[journey.step]]
+do = "Close the list"
+press = "escape"
+only_the_picture = "the list closes"
+
+[[journey.step]]
+do = "Open Products"
+click = { name = "Products", role = "tabitem" }
+until = [{ chosen = { name = "Products", role = "tabitem" } }]
+
+[[journey.step]]
+do = "See what the copy kept"
+click = { name = "Narrators", role = "tabitem" }
+until = [{ shows = { name = "Night archivist", role = "listitem" } }]
+evidence = [{ check = "S12.218", expect = [{ field = { name = "Tone", role = "edit" }, is = "Calm, curious, a little wry." }] }]

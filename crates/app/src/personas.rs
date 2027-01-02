@@ -165,7 +165,7 @@ impl VoiceListing {
             .collect();
         VoiceList {
             groups,
-            listed_at: SystemTime::now(),
+            listed_at: bardo_domain::now(),
         }
     }
 }
@@ -540,12 +540,11 @@ impl Bardo {
             return Err(PersonaError::ProjectNotFound);
         }
         let Package { details, look } = persona_package::decode(package)?;
-        let taken: Vec<Persona> = self
-            .personas
-            .list(self.profile.id)?
-            .into_iter()
-            .filter(|other| other.owner_project == project)
-            .collect();
+        // The names of the list it comes into, where a project shows the
+        // global ones it uses beside its own.
+        let taken = self
+            .narrators(project)
+            .map_err(|AppError::Repository(error)| error)?;
         let details = if taken
             .iter()
             .any(|other| other.details.same_name(details.name()))
@@ -579,7 +578,7 @@ impl Bardo {
                 look.image,
                 drawing,
                 look.realistic,
-                crate::publications::whole_millis(SystemTime::now()),
+                crate::publications::whole_millis(bardo_domain::now()),
             );
             if let Err(error) = self.personas.save_pending_look(&look) {
                 // The persona is in; importing again would make a second one.

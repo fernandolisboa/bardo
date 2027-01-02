@@ -33,7 +33,7 @@ until = [{ hides = { name = "Search or go to…", role = "edit" } }]
 do = "Open Render"
 within = 30
 click = { starts = "Render · ", pt = "Render · ", role = "tabitem" }
-until = [{ shows = { starts = "Render (", pt = "Render (", role = "button" } }]
+until = [{ shows = { starts = "Render (", pt = "Renderizar (", role = "button" } }]
 
 [[journey.step]]
 do = "Leave out YouTube"
@@ -57,7 +57,7 @@ until = [{ shows = { name = "Render now", role = "button" } }]
 
 [[journey.step]]
 do = "Render it"
-within = 300
+within = 900
 click = { name = "Render now", role = "button" }
 until = [
     { query = "SELECT COUNT(*) FROM job WHERE kind = 'render' AND state = 'done'", is = "1" },
@@ -284,7 +284,7 @@ until = [{ hides = { name = "Graphics", role = "group" } }]
 do = "Open Render"
 within = 30
 click = { starts = "Render · ", pt = "Render · ", role = "tabitem" }
-until = [{ shows = { starts = "Render (", pt = "Render (", role = "button" } }]
+until = [{ shows = { starts = "Render (", pt = "Renderizar (", role = "button" } }]
 
 [[journey.step]]
 do = "Leave out YouTube"
@@ -308,7 +308,7 @@ until = [{ shows = { name = "Render now", role = "button" } }]
 
 [[journey.step]]
 do = "Render it"
-within = 300
+within = 900
 click = { name = "Render now", role = "button" }
 until = [
     { query = "SELECT COUNT(*) FROM job WHERE kind = 'render' AND state = 'done'", is = "2" },

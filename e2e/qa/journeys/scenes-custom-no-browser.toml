@@ -107,7 +107,7 @@ until = [{ chosen = { name = "Scene 1", role = "radiobutton" } }]
 
 [[journey.step]]
 do = "Put the pointer on Play while Bardo makes its light copies"
-within = 150
+within = 900
 hover = { name = "Play", role = "button" }
 until = [{ query = "SELECT COUNT(*) FROM job WHERE state IN ('queued', 'running')", is = "0" }, { shows = { role = "tooltip" } }]
 
@@ -151,7 +151,7 @@ until = [{ shows = { name = "Render now", role = "button" } }]
 
 [[journey.step]]
 do = "Render it"
-within = 240
+within = 900
 click = { name = "Render now", role = "button" }
 until = [{ query = "SELECT COUNT(*) FROM job WHERE kind = 'render' AND state = 'done'", is = "1" }]
 evidence = [

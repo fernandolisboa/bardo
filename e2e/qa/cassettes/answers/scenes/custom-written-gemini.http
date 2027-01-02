@@ -1,0 +1,55 @@
+HTTP/2 200
+content-type: text/event-stream; charset=utf-8
+
+data: {"candidates":[{"content":{"parts":[{"text":"{\"cannot\": \"\", \"page\": \"<!DOCTYPE html>\\n<html lang=\\\"en\\\"><"}],"role":"model"},"index":0}],"usageMetadata":{"promptTokenCount":1510,"totalTokenCount":1510},"modelVersion":"gemini-4-neon","responseId":"custom-written-gemini"}
+
+data: {"candidates":[{"content":{"parts":[{"text":"head><meta charset=\\\"utf-8\\\"><style>\\nbody{margin:0;width:10"}],"role":"model"},"index":0}],"usageMetadata":{"promptTokenCount":1510,"totalTokenCount":1510},"modelVersion":"gemini-4-neon","responseId":"custom-written-gemini"}
+
+data: {"candidates":[{"content":{"parts":[{"text":"80px;height:1920px;background:linear-gradient(var(--ground),"}],"role":"model"},"index":0}],"usageMetadata":{"promptTokenCount":1510,"totalTokenCount":1510},"modelVersion":"gemini-4-neon","responseId":"custom-written-gemini"}
+
+data: {"candidates":[{"content":{"parts":[{"text":"var(--ground2))}\\nsvg{position:absolute;inset:0}\\n.t{font-fa"}],"role":"model"},"index":0}],"usageMetadata":{"promptTokenCount":1510,"totalTokenCount":1510},"modelVersion":"gemini-4-neon","responseId":"custom-written-gemini"}
+
+data: {"candidates":[{"content":{"parts":[{"text":"mily:JetBrains Mono;font-weight:700;fill:var(--ink)}\\n.l{fon"}],"role":"model"},"index":0}],"usageMetadata":{"promptTokenCount":1510,"totalTokenCount":1510},"modelVersion":"gemini-4-neon","responseId":"custom-written-gemini"}
+
+data: {"candidates":[{"content":{"parts":[{"text":"t-family:Barlow;font-weight:600;font-size:52px;fill:var(--in"}],"role":"model"},"index":0}],"usageMetadata":{"promptTokenCount":1510,"totalTokenCount":1510},"modelVersion":"gemini-4-neon","responseId":"custom-written-gemini"}
+
+data: {"candidates":[{"content":{"parts":[{"text":"k)}\\n.in{animation:in .4s both}\\n@keyframes in{from{opacity:"}],"role":"model"},"index":0}],"usageMetadata":{"promptTokenCount":1510,"totalTokenCount":1510},"modelVersion":"gemini-4-neon","responseId":"custom-written-gemini"}
+
+data: {"candidates":[{"content":{"parts":[{"text":"0}}\\n.way{stroke-dasharray:900;animation:way 1.2s both;anima"}],"role":"model"},"index":0}],"usageMetadata":{"promptTokenCount":1510,"totalTokenCount":1510},"modelVersion":"gemini-4-neon","responseId":"custom-written-gemini"}
+
+data: {"candidates":[{"content":{"parts":[{"text":"tion-delay:var(--w5)}\\n@keyframes way{from{stroke-dashoffset"}],"role":"model"},"index":0}],"usageMetadata":{"promptTokenCount":1510,"totalTokenCount":1510},"modelVersion":"gemini-4-neon","responseId":"custom-written-gemini"}
+
+data: {"candidates":[{"content":{"parts":[{"text":":900}to{stroke-dashoffset:0}}\\n</style></head><body><svg vie"}],"role":"model"},"index":0}],"usageMetadata":{"promptTokenCount":1510,"totalTokenCount":1510},"modelVersion":"gemini-4-neon","responseId":"custom-written-gemini"}
+
+data: {"candidates":[{"content":{"parts":[{"text":"wBox=\\\"0 0 1080 1920\\\" width=\\\"1080\\\" height=\\\"1920\\\">\\n<cir"}],"role":"model"},"index":0}],"usageMetadata":{"promptTokenCount":1510,"totalTokenCount":1510},"modelVersion":"gemini-4-neon","responseId":"custom-written-gemini"}
+
+data: {"candidates":[{"content":{"parts":[{"text":"cle cx=\\\"230\\\" cy=\\\"1120\\\" r=\\\"170\\\" fill=\\\"var(--accent)\\\" "}],"role":"model"},"index":0}],"usageMetadata":{"promptTokenCount":1510,"totalTokenCount":1510},"modelVersion":"gemini-4-neon","responseId":"custom-written-gemini"}
+
+data: {"candidates":[{"content":{"parts":[{"text":"class=\\\"in\\\" style=\\\"animation-delay:0s\\\"/>\\n<text class=\\\"t"}],"role":"model"},"index":0}],"usageMetadata":{"promptTokenCount":1510,"totalTokenCount":1510},"modelVersion":"gemini-4-neon","responseId":"custom-written-gemini"}
+
+data: {"candidates":[{"content":{"parts":[{"text":" in\\\" x=\\\"90\\\" y=\\\"420\\\" style=\\\"font-size:170px;animation-d"}],"role":"model"},"index":0}],"usageMetadata":{"promptTokenCount":1510,"totalTokenCount":1510},"modelVersion":"gemini-4-neon","responseId":"custom-written-gemini"}
+
+data: {"candidates":[{"content":{"parts":[{"text":"elay:var(--w1)\\\">1977</text>\\n<path class=\\\"way\\\" d=\\\"M230 1"}],"role":"model"},"index":0}],"usageMetadata":{"promptTokenCount":1510,"totalTokenCount":1510},"modelVersion":"gemini-4-neon","responseId":"custom-written-gemini"}
+
+data: {"candidates":[{"content":{"parts":[{"text":"120C420 900 560 760 880 720\\\" stroke=\\\"var(--muted)\\\" stroke"}],"role":"model"},"index":0}],"usageMetadata":{"promptTokenCount":1510,"totalTokenCount":1510},"modelVersion":"gemini-4-neon","responseId":"custom-written-gemini"}
+
+data: {"candidates":[{"content":{"parts":[{"text":"-width=\\\"8\\\" fill=\\\"none\\\"/>\\n<g class=\\\"in\\\" style=\\\"animat"}],"role":"model"},"index":0}],"usageMetadata":{"promptTokenCount":1510,"totalTokenCount":1510},"modelVersion":"gemini-4-neon","responseId":"custom-written-gemini"}
+
+data: {"candidates":[{"content":{"parts":[{"text":"ion-delay:var(--w4)\\\"><rect x=\\\"846\\\" y=\\\"696\\\" width=\\\"68\\\""}],"role":"model"},"index":0}],"usageMetadata":{"promptTokenCount":1510,"totalTokenCount":1510},"modelVersion":"gemini-4-neon","responseId":"custom-written-gemini"}
+
+data: {"candidates":[{"content":{"parts":[{"text":" height=\\\"48\\\" rx=\\\"8\\\" fill=\\\"var(--ink)\\\"/>\\n<path d=\\\"M88"}],"role":"model"},"index":0}],"usageMetadata":{"promptTokenCount":1510,"totalTokenCount":1510},"modelVersion":"gemini-4-neon","responseId":"custom-written-gemini"}
+
+data: {"candidates":[{"content":{"parts":[{"text":"0 696V630\\\" stroke=\\\"var(--ink)\\\" stroke-width=\\\"8\\\"/><circl"}],"role":"model"},"index":0}],"usageMetadata":{"promptTokenCount":1510,"totalTokenCount":1510},"modelVersion":"gemini-4-neon","responseId":"custom-written-gemini"}
+
+data: {"candidates":[{"content":{"parts":[{"text":"e cx=\\\"880\\\" cy=\\\"624\\\" r=\\\"14\\\" fill=\\\"var(--ink)\\\"/></g>\\n"}],"role":"model"},"index":0}],"usageMetadata":{"promptTokenCount":1510,"totalTokenCount":1510},"modelVersion":"gemini-4-neon","responseId":"custom-written-gemini"}
+
+data: {"candidates":[{"content":{"parts":[{"text":"<text class=\\\"l in\\\" x=\\\"90\\\" y=\\\"1400\\\" style=\\\"animation-d"}],"role":"model"},"index":0}],"usageMetadata":{"promptTokenCount":1510,"totalTokenCount":1510},"modelVersion":"gemini-4-neon","responseId":"custom-written-gemini"}
+
+data: {"candidates":[{"content":{"parts":[{"text":"elay:var(--w6)\\\">Earth</text>\\n<text class=\\\"l in\\\" x=\\\"90\\\""}],"role":"model"},"index":0}],"usageMetadata":{"promptTokenCount":1510,"totalTokenCount":1510},"modelVersion":"gemini-4-neon","responseId":"custom-written-gemini"}
+
+data: {"candidates":[{"content":{"parts":[{"text":" y=\\\"520\\\" style=\\\"animation-delay:var(--w10)\\\">Nobody expec"}],"role":"model"},"index":0}],"usageMetadata":{"promptTokenCount":1510,"totalTokenCount":1510},"modelVersion":"gemini-4-neon","responseId":"custom-written-gemini"}
+
+data: {"candidates":[{"content":{"parts":[{"text":"ted it to last</text>\\n</svg></body></html>\", \"numbers\": [{\""}],"role":"model"},"index":0}],"usageMetadata":{"promptTokenCount":1510,"totalTokenCount":1510},"modelVersion":"gemini-4-neon","responseId":"custom-written-gemini"}
+
+data: {"candidates":[{"content":{"parts":[{"text":"number\": \"1977\", \"from\": \"narration\", \"entry\": 0}]}"}],"role":"model"},"index":0,"finishReason":"STOP"}],"usageMetadata":{"promptTokenCount":1510,"candidatesTokenCount":387,"thoughtsTokenCount":300,"totalTokenCount":2197},"modelVersion":"gemini-4-neon","responseId":"custom-written-gemini"}
+

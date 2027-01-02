@@ -213,7 +213,7 @@ The first ticket was a **spike** that settled this on `windows-latest`. Real inp
 
 **As built (#532).**
 
-- `e2e/qa/journeys/README.md` is the format. `crates/e2e/src/journeys` reads it, translates names to pt-BR, turns the looks over with the pass and shares the runs among jobs of about 12 minutes, the longest started first (`bardo-e2e journeys plan`); `crates/e2e/qa-runner` plays one job's share; `bardo-e2e journeys report` makes the run's summary and `verdicts.json`.
+- `e2e/qa/journeys/README.md` is the format. `crates/e2e/src/journeys` reads it, translates names to pt-BR, turns the looks over with the pass and shares the runs among jobs of about 12 minutes (longer ones when a pass would need over 256), the longest started first (`bardo-e2e journeys plan`); `crates/e2e/qa-runner` plays one job's share; `bardo-e2e journeys report` makes the run's summary and `verdicts.json`.
 - A step names the result it waits for. The runner stops when all of it already held before the step, when a name fits two elements, and when nothing changed on screen where only the picture can tell. `e2e/qa/runner/` proves it on every pull request that touches the runner: journeys in every look, the whole app on recordings alone (keys, an image, a clip, a question, a render), and journeys that must stop, break a check or ask for what nobody recorded.
 - `qa.yml` runs on pushes to `qa/**` (`qa/pass-N` is pass N), by hand, and on pull requests that change the runner, the recordings or the journeys, where it plays the runner's proof and the changed journeys only, and in later pushes, of those, what was not green yet on the same inputs. The QA build is cached by its sources and its recipe (`e2e/windows/qa-build.ps1`), so a change to a journey or to the workflow alone builds no Bardo.
 - A run that stopped is played once more in its job; when it then holds it is green and reported as unstable. A broken check, a Bardo that failed or a request with no recording is never played again. *Rounds of a pull request* and *Played twice* in the README have the rules.
@@ -237,6 +237,16 @@ The first ticket was a **spike** that settled this on `windows-latest`. Real inp
 - A journey may change the database between two openings of Bardo (`harness = ["change", …]`), for what only time or an older version leaves behind: a result of any length, a month gone by.
 - What a `real-account` check asks of Bardo itself is a journey as well: a post linked by hand, a channel outside the Partner Program, the curve over the cut. What only the network's own page can say stays with a person.
 - `harness = ["start-over"]` takes Bardo's data away, as on a computer it was never on, so that a package or a settings file is brought into an empty Bardo.
+
+**As built (#537).**
+
+- The QA build has a clock of its own, which a journey moves ahead (`["clock", "+3d2h"]`): every place that asks for the time asks `bardo_domain::now`, and the background agent reads the same one. Only a time that SQLite itself writes (`created_at`, `updated_at`) is the computer's, so after the clock moves ahead its age on screen is larger than the journey took. Scheduled and missed posts, a renewal of a token and a month that turns take seconds.
+- A sign-in to a network opens no browser there. A journey answers the page (`["consent", "allow"]`), by the address Bardo would have opened.
+- An export can be made to wait part-way (`["hold-export", "2"]`, after two networks), so a journey cancels it half-way on any disk. Cancelling ends the wait.
+- `bardo-e2e connect` leaves the accounts connected, and `render` leaves files for each network, so that a journey starts where a post is ready.
+- What only the request tells (the post checks read no credits, the thumbnail got the script) is proved by what the recording asks for: a recording that holds the text must be used, and one that holds what should not be sent must not. Where the reviewer has to read the request itself, `bardo-e2e list-requests` lists what was asked and answered, in order.
+- The agent writes in its log when a post is up and when the connections are renewed, which is how a journey tells that it was the agent, and not the window, that did it.
+- What the networks themselves do with a post stays with `real-account` checks.
 
 **As built (#539), the capture journeys.**
 
@@ -270,6 +280,16 @@ The first ticket was a **spike** that settled this on `windows-latest`. Real inp
 - `bardo-e2e recording-away` renames the recording of a capture where Bardo keeps it, and puts its name back; `long-recording` plays one over and over into a file of some minutes, whose light copy takes long enough to be caught being made.
 - The runner has no sound device. What is heard is not proved here: only which video plays and which one stops.
 - A cancel that reaches the provider too late is an answer that waits: the recording of it holds the question before the cancel for 40 s.
+
+**As built (#1054).** Running ahead to the post, a batch of highlights and the loose ad are in `ahead*.toml`, `batch-*.toml` and `loose-ad*.toml`. Each post of a batch has recordings of its own, with its own ids and its own moment, so a journey tells a post made twice from two posts; `cassettes/answers/runs.py`, `batch.py` and `loose_ad.py` write them. The three days with Bardo closed (Q712.05) move the clock and put the computer in the zone of New York, so on one machine nothing else plays beside that file. What was posted to each account is read from the database and from the count of requests, and a picture shows what the screen says of it.
+
+**As built (#536).**
+
+- The journeys of the editor and of Render start from stages (`bardo-e2e stage <name>`), which make in Rust what takes days of use: forty minutes in 180 scenes, an ad with its cut, videos ready to be run ahead, films to import.
+- What is proved in a file Bardo made is measured: `bardo-e2e measure` writes frames, a picture, the loudness and the silences of each file, which go to the reviewers in place of a film they would have to hear.
+- A full disk, a file out of reach, a model that is missing and Windows' own light and dark mode are commands a journey runs beside an open Bardo.
+- A check about a file of the version before starts from data that version made (`e2e/qa/profiles/0.9.0`), never from a copy written by hand.
+- Ten checks no journey can answer moved: five are proved by CI's tests, four need a person's hardware and one a paid account.
 
 ### Computer use beside the driver
 
@@ -381,6 +401,7 @@ What came later adds to it:
 | A pose sheet of ten pictures and one more first pose (#823), four scene plans that may stand a character (#827), five characters on each of OpenAI's two models (#828) | `posed-characters` | US$ 3.50–6.00 |
 | AI checks by another model (#787, #788), the script check (#790), the picture check (#791), the clip check (#792), the scene plan check (#793), the check of a dossier's entries (#794), the narration check (#795) and the post texts check (#796), rows off unless approved by name and not in the total below | `ai-checks` | US$ 4.25–9.45 |
 | Twenty custom scenes on each of three models (#741), a row off unless approved by name and not in the total below | `custom-scenes` | US$ 9.00–24.00 |
+| Twelve written 3D scenes on each of three models (#736), a row off unless approved by name and not in the total below | `3d-scenes` | US$ 9.00–24.00 |
 | The music prompt and the thumbnail of a long video, written from its script (#855) | `script` | US$ 0.04–0.10 |
 | The post texts of a Short and of a long video, with three titles each, and the title picked (#861) | `titles` | US$ 0.04–0.10 |
 | The golden video's hook made once more with Kling 2.6, to judge it beside Kling 3.0 (#862) | `short-opening` | US$ 0.60–0.85 |
@@ -555,7 +576,7 @@ In order; each is one pull request unless it says otherwise.
 6. **Journeys: shell, look, tours, guide and Ask Bardo** (session 12, the biggest).
 7. **Journeys: ideas, research, themes, performance and metrics** (sessions 3 and 11, app side).
 8. **Journeys: creation** (sessions 3 and 7: narrators, world, styles, dossier, script, narration, scenes, clips, music, ads; Highlights from the source to the batch; every provider failing, every job interrupted).
-9. **Journeys: editing, render and export** (sessions 4, 8 and 9; the cut of a highlight; sound measured in files; long videos and a full disk).
+9. **Journeys: editing, render and export** (sessions 4, 8 and 9; sound measured in files; long videos and a full disk). The cut of a highlight went to item 29.
 10. **Journeys: publishing, app side** (sessions 5, 6 and 10 on recorded network answers; a batch of highlights; a clock the QA build can move).
 11. **Journeys: setup, update, backup and close-out** (sessions 1 and 13, joining the installer and app jobs; profiles of each release since 0.6.0; the first day; addresses against the privacy policy; an account with accents).
 12. **Journeys: performance capture without a graphics card** (session 14's processor parts).
@@ -564,6 +585,6 @@ In order; each is one pull request unless it says otherwise.
 15. **The pass:** run, review, file bugs, write the verdict table, close the regression issues.
 16. **The manual regression's kit:** `bardo-hardware-kit.zip` and its workflow (`e2e/kit/`), and #226 printed again from `manual.toml` just before the pass.
 17. *(Optional, after the pass)* **Exploratory agent** on the runner.
-18. **Journeys: clips and Highlights** (#1036), **19. styles, products and the brief** (#1037), **20. world, narrators, script and narration** (#1038), **21. settings, Jobs, Costs and the shared places** (#1039), **22. characters, objects, sheets and motion guides in Scenes** (#1048), **23. styles, models and help across a video's stages** (#1049), **24. what is left of Capture** (#1073), **25. 3D scenes** (#1072), **26. what the last fixes added** (#1079).
+18. **Journeys: clips and Highlights** (#1036), **19. styles, products and the brief** (#1037), **20. world, narrators, script and narration** (#1038), **21. settings, Jobs, Costs and the shared places** (#1039), **22. characters, objects, sheets and motion guides in Scenes** (#1048), **23. styles, models and help across a video's stages** (#1049), **24. what is left of Capture** (#1073), **25. 3D scenes** (#1072), **26. what the last fixes added** (#1079), **27. channels** (#1053), **28. run ahead to the post, a batch of highlights and the loose ad** (#1054), **29. a highlight's cut, framing, text, voice and languages** (#1056).
 
-Items 6 and 8 had two thirds of the checks between them, over every screen. Item 6 keeps what its line names; the rest went by place to the journey items above and to items 18 to 24, so that two groups never write journeys for the same screen. The dossier went to item 7, item 8 keeps the scenes. The `ticket` of each check in the catalog is what counts.
+Items 6 and 8 had two thirds of the checks between them, over every screen. Item 6 keeps what its line names; the rest went by place to the journey items above and to items 18 to 24, so that two groups never write journeys for the same screen. The dossier went to item 7, item 8 keeps the scenes. Items 27 and 28 came out of item 10 the same way. Item 9 gave its checks of highlights to item 29. The `ticket` of each check in the catalog is what counts.

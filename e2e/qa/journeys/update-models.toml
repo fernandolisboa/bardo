@@ -1,0 +1,221 @@
+about = "The models a profile of 0.9.0 had chosen, after the update"
+seed = "showcase"
+window = { width = 1260, height = 1000 }
+cassettes = ["commons-thumbnail", "commons-picture-file", "nasa-picture-file", "pixabay-thumbnail", "seeded-footage-thumbnail", "youtube-posts", "gemini-pictures-nano-banana-3", "claude-script-check"]
+every_look = false
+minutes = 8
+
+[[journey]]
+id = "update-models-checks"
+about = "Checks a script of an updated profile, which the model that writes it reads, as before"
+
+[[journey.step]]
+do = "Close Bardo"
+bardo = "close"
+
+[[journey.step]]
+do = "Put back a profile of 0.9.0"
+harness = ["seed-release", "v0.9.0", "DELETE FROM project_key", "DELETE FROM project_budget", "UPDATE video_project SET spend_cap_kind = 'off'", "DELETE FROM budget"]
+
+[[journey.step]]
+do = "Save the keys"
+harness = ["save-keys", "app"]
+
+[[journey.step]]
+do = "Open Bardo, which updates it"
+bardo = "open"
+
+[[journey.step]]
+do = "Open Settings"
+click = { name = "Settings", nth = 1, role = "tabitem" }
+until = [{ chosen = { name = "Settings", nth = 1, role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open Who does the work"
+click = { name = "Who does the work", role = "listitem" }
+until = [{ chosen = { name = "Who does the work", role = "listitem" } }]
+evidence = [{ check = "Q787.02" }]
+
+[[journey.step]]
+do = "Open Videos"
+click = { name = "Videos", role = "tabitem" }
+until = [{ shows = { name = "New video", role = "button" } }]
+
+[[journey.step]]
+do = "Open a video with a script"
+click = { name = "The probe that never came back", role = "button" }
+until = [{ shows = { name = "All videos", role = "button" } }]
+
+[[journey.step]]
+do = "Open Script"
+click = { starts = "Script", role = "tabitem" }
+until = [{ chosen = { starts = "Script", role = "tabitem" } }]
+evidence = [{ check = "Q787.02" }]
+
+[[journey.step]]
+do = "Check the script"
+click = { starts = "Check the script", role = "button" }
+until = [{ query = "SELECT COUNT(*) FROM cost_record WHERE purpose = 'script_review'", is = "1" }]
+within = 30
+
+[[journey.step]]
+do = "Look at who read it"
+hover = { starts = "Check again", role = "button", nth = 2 }
+only_the_picture = "it comes into view"
+evidence = [{ check = "Q787.02" }]
+
+[[journey.step]]
+do = "Count what was asked"
+harness = ["machine", "asked", "{exports}/asked.txt", "{log}"]
+until = [{ file = "{exports}/asked.txt" }]
+evidence = [
+    { check = "Q787.02", expect = [{ file = "{exports}/asked.txt", holds = "Sent: 1" }], files = ["{exports}/asked.txt"] },
+]
+
+[[journey.step]]
+do = "Open Costs"
+click = { name = "Costs", role = "tabitem" }
+until = [{ chosen = { name = "Costs", role = "tabitem" } }]
+evidence = [{ check = "Q787.02" }]
+
+[[journey]]
+id = "update-models-pictures"
+about = "Opens a profile whose pictures were drawn by Nano Banana 2, which opens on Nano Banana 3, and draws one"
+
+[[journey.step]]
+do = "Close Bardo"
+bardo = "close"
+
+[[journey.step]]
+do = "Put back a profile of 0.9.0"
+harness = ["seed-release", "v0.9.0", "UPDATE user_profile SET picture_provider = 'gemini', picture_model = 'gemini-3.1-flash-image'", "UPDATE channel SET picture_provider = 'gemini', picture_model = 'gemini-3.1-flash-image' WHERE name = 'Space Archives'", "UPDATE generation SET model = 'gemini-3.1-flash-image' WHERE model = 'image-fixture'", "UPDATE cost_record SET model = 'gemini-3.1-flash-image' WHERE model = 'image-fixture'", "DELETE FROM project_key", "DELETE FROM project_budget", "UPDATE video_project SET spend_cap_kind = 'off'", "DELETE FROM budget"]
+
+[[journey.step]]
+do = "Save the keys"
+harness = ["save-keys", "app"]
+
+[[journey.step]]
+do = "Open Bardo, which updates it"
+bardo = "open"
+
+[[journey.step]]
+do = "Open Settings"
+click = { name = "Settings", nth = 1, role = "tabitem" }
+until = [{ chosen = { name = "Settings", nth = 1, role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open Who does the work"
+click = { name = "Who does the work", role = "listitem" }
+until = [{ chosen = { name = "Who does the work", role = "listitem" } }]
+evidence = [{ check = "Q729.01" }]
+
+[[journey.step]]
+do = "Open Channels and accounts"
+click = { name = "Channels and accounts", role = "tabitem" }
+until = [{ chosen = { name = "Channels and accounts", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open the channel"
+click = { name = "Space Archives", role = "listitem" }
+until = [{ chosen = { name = "Space Archives", role = "listitem" } }]
+
+[[journey.step]]
+do = "Look at its picture model"
+hover = { name = "Picture model: Nano Banana 3 · Gemini", role = "button" }
+only_the_picture = "it comes into view"
+evidence = [{ check = "Q729.01" }]
+
+[[journey.step]]
+do = "Open Costs"
+click = { name = "Costs", role = "tabitem" }
+until = [{ chosen = { name = "Costs", role = "tabitem" } }]
+evidence = [{ check = "Q729.01" }]
+
+[[journey.step]]
+do = "Open Videos"
+click = { name = "Videos", role = "tabitem" }
+until = [{ shows = { name = "New video", role = "button" } }]
+
+[[journey.step]]
+do = "Open the video"
+click = { name = "The probe that never came back", role = "button" }
+until = [{ shows = { name = "All videos", role = "button" } }]
+
+[[journey.step]]
+do = "Open Scenes"
+click = { starts = "Scenes", role = "tabitem" }
+until = [{ chosen = { starts = "Scenes", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open what drew a picture"
+click = { name = "Generation details", role = "button" }
+only_the_picture = "it opens"
+evidence = [{ check = "Q729.01" }]
+
+[[journey.step]]
+do = "Close it"
+press = "escape"
+only_the_picture = "it closes"
+
+[[journey.step]]
+do = "Keep the picture there is"
+click = { name = "Keep current", role = "button" }
+until = [{ shows = { starts = "Draw again", role = "button" } }]
+
+[[journey.step]]
+do = "Draw it again"
+click = { starts = "Draw again", role = "button" }
+until = [{ shows = { name = "Use new image", role = "button" } }]
+within = 30
+
+[[journey.step]]
+do = "Use the new one"
+click = { name = "Use new image", role = "button" }
+until = [{ hides = { name = "Use new image", role = "button" } }]
+
+[[journey.step]]
+do = "Open what drew it"
+click = { name = "Generation details", role = "button" }
+only_the_picture = "it opens"
+evidence = [{ check = "Q729.01" }]
+
+[[journey.step]]
+do = "Count what was asked"
+harness = ["machine", "asked", "{exports}/asked.txt", "{log}"]
+until = [{ file = "{exports}/asked.txt" }]
+evidence = [
+    { check = "Q729.01", expect = [{ file = "{exports}/asked.txt", holds = "gemini-nano-banana-3" }], files = ["{exports}/asked.txt"] },
+]
+
+[[journey.step]]
+do = "Open Costs again"
+click = { name = "Costs", role = "tabitem" }
+until = [{ chosen = { name = "Costs", role = "tabitem" } }]
+evidence = [{ check = "Q729.01" }]
+
+[[journey]]
+id = "update-models-new"
+about = "Opens Settings of a profile that is new"
+
+[[journey.step]]
+do = "Close Bardo"
+bardo = "close"
+
+[[journey.step]]
+do = "Start over"
+harness = ["start-over"]
+
+[[journey.step]]
+do = "Open Bardo"
+bardo = "open"
+
+[[journey.step]]
+do = "Open Settings"
+click = { name = "Settings", nth = 1, role = "tabitem" }
+until = [{ chosen = { name = "Settings", nth = 1, role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open Who does the work"
+click = { name = "Who does the work", role = "listitem" }
+until = [{ chosen = { name = "Who does the work", role = "listitem" } }]
+evidence = [{ check = "Q787.02" }]

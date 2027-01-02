@@ -23,6 +23,7 @@ use gpui_kit::{
 use crate::guide;
 use crate::kit::TextRoles as _;
 use crate::kit::{self, Tone};
+use crate::library::Began;
 use crate::shell::tr;
 
 /// How often a cut in progress is checked.
@@ -108,6 +109,8 @@ pub struct CutoutPanel {
 fn seen(job: &Job) -> (JobId, JobState, Option<String>) {
     (job.id(), job.state(), job.checkpoint().map(str::to_owned))
 }
+
+impl EventEmitter<Began> for CutoutPanel {}
 
 impl CutoutPanel {
     pub fn new(
@@ -520,6 +523,7 @@ impl CutoutPanel {
         done: Option<(Tone, Text)>,
         cx: &mut Context<Self>,
     ) {
+        cx.emit(Began);
         let bardo = self.bardo.read(cx);
         self.notice = match &result {
             Ok(()) => done.map(|(tone, text)| (tone, tr(bardo, text))),

@@ -12,7 +12,7 @@
 
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
-use std::time::{Duration, SystemTime};
+use std::time::Duration;
 
 use bardo_domain::{
     ChannelId, CreditField, CreditFound, CreditLookup, CreditOrigin, FINDING_WINDOW,
@@ -262,6 +262,8 @@ pub struct SourceVideoRow {
     /// It only has a link so far: its length is not known, and making a
     /// highlight asks for the file.
     pub awaits_file: bool,
+    /// Its file has no sound: there are no words in it to read.
+    pub silent: bool,
     /// Where the file was last known to be.
     pub path: Option<PathBuf>,
     /// How far its range is read (#706).
@@ -540,6 +542,7 @@ impl Bardo {
                 credited: !source.credit.is_empty(),
                 length: source.file.facts.length,
                 awaits_file: source.file.is_awaited(),
+                silent: source.file.is_silent(),
                 path: source.file.path,
                 reading,
                 finding: searched.contains(&source.id.to_string()),
@@ -607,7 +610,7 @@ impl Bardo {
             .or_else(|| Some(SourceFile::awaited(&form.awaited_video()?)))
             .ok_or(SourceVideoError::NoFile)?;
         let range = form.range(&file)?;
-        let now = SystemTime::now();
+        let now = bardo_domain::now();
         let mut source = match form.id {
             Some(id) => self.own_source(id)?,
             None => SourceVideo {
@@ -689,7 +692,7 @@ impl Bardo {
         if source.credit == before {
             return Ok(false);
         }
-        source.updated_at = SystemTime::now();
+        source.updated_at = bardo_domain::now();
         self.source_videos.save_source_video(&source)?;
         Ok(true)
     }
@@ -720,7 +723,7 @@ impl Bardo {
         } else {
             return Err(SourceVideoError::AnotherFile);
         };
-        source.updated_at = SystemTime::now();
+        source.updated_at = bardo_domain::now();
         self.source_videos.save_source_video(&source)?;
         if source.file.fingerprint != before {
             self.stop_reading(id, &before);

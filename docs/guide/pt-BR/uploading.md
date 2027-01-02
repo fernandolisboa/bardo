@@ -120,7 +120,7 @@ Quando a voz do narrador está marcada como clone ou voz sintética realista, ou
 
 O arquivo de metadados de uma exportação diz onde ativar o rótulo em cada rede.
 
-Num vídeo cujo [dossiê](dossier.md#marks) usa *Fatos reais*, o aviso também vem ligado, com o motivo listado ao lado, quando o corte mostra uma [reconstituição](scenes.md#found) (uma cena desenhada de um acontecimento ou pessoa real), cenas desenhadas num visual que parece fotografia (um estilo do catálogo fotográfico, um visual aprendido ou um visual das notas do canal), um clipe que um modelo de vídeo fez a partir de mídia encontrada ou um [modelo 3D](scenes.md#3d-model). Você pode desligá-lo; a revisão continua dizendo por que ele estava ligado. As revisões do envio e da exportação também mostram o [material de terceiros](editor.md#reuse) no corte.
+Num vídeo cujo [dossiê](dossier.md#marks) usa *Fatos reais*, o aviso também vem ligado, com o motivo listado ao lado, quando o corte mostra uma [reconstituição](scenes.md#found) (uma cena desenhada de um acontecimento ou pessoa real), cenas desenhadas num visual que parece fotografia (um estilo do catálogo fotográfico, um visual aprendido ou um visual das notas do canal), um clipe que um modelo de vídeo fez a partir de mídia encontrada, um [modelo 3D](scenes.md#3d-model) ou uma [cena 3D escrita](scenes.md#3d-written). Você pode desligá-lo; a revisão continua dizendo por que ele estava ligado. As revisões do envio e da exportação também mostram o [material de terceiros](editor.md#reuse) no corte.
 
 <a id="variety"></a>
 ## Aviso de variedade

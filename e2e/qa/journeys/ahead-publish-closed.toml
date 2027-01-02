@@ -1,0 +1,126 @@
+about = "Bardo ended by force while a run ahead writes the post texts"
+seed = "showcase"
+window = { width = 1260, height = 1000 }
+prepare = [["save-keys", "app"], ["set", "DELETE FROM project_key"], ["set", "UPDATE video_project SET spend_cap_kind = 'off'"], ["set", "DELETE FROM budget"], ["set", "DELETE FROM project_budget"], ["set", "DELETE FROM metrics_snapshot WHERE publication_id IN (SELECT id FROM publication WHERE project_id = (SELECT id FROM video_project WHERE title = 'The cosmonaut who was erased'))"], ["set", "DELETE FROM publication WHERE project_id = (SELECT id FROM video_project WHERE title = 'The cosmonaut who was erased')"], ["set", "UPDATE video_project SET video_format = 'long' WHERE id = (SELECT id FROM video_project WHERE title = 'The cosmonaut who was erased')"], ["set", "DELETE FROM network_account"], ["machine", "forget-key", "typesafe"]]
+cassettes = ["run-script", "run-voice", "run-plan", "gemini-pictures-nano-banana-3", "kling-clip", "run-posts-slow:1", "run-posts"]
+every_look = false
+minutes = 8
+
+[[journey]]
+id = "ahead-publish-closed"
+about = "Runs a video ahead through Publish, ends Bardo while the post texts are asked for, and goes on"
+
+[[journey.step]]
+do = "Open Videos"
+click = { name = "Videos", role = "tabitem" }
+until = [{ shows = { name = "New video", role = "button" } }]
+
+[[journey.step]]
+do = "Open the video"
+click = { name = "The cosmonaut who was erased", role = "button" }
+until = [{ shows = { name = "All videos", role = "button" } }]
+
+[[journey.step]]
+do = "Open the form of a run ahead"
+click = { name = "Run ahead…", role = "button" }
+until = [{ shows = { name = "Start", role = "button" } }]
+
+[[journey.step]]
+do = "Go as far as Publish"
+click = { name = "Publish", role = "button" }
+until = [{ chosen = { name = "Publish", role = "button" } }]
+
+[[journey.step]]
+do = "Leave out: Compose the music"
+click = { name = "Compose the music", role = "checkbox" }
+only_the_picture = "the box is no longer ticked"
+
+[[journey.step]]
+do = "Leave out: Make the thumbnail"
+click = { name = "Make the thumbnail", role = "checkbox" }
+only_the_picture = "the box is no longer ticked"
+
+[[journey.step]]
+do = "Roll the form to its end"
+wheel = { over = { name = "Halt when the script has flagged statements", role = "checkbox" }, notches = -30 }
+only_the_picture = "the form is scrolled"
+
+[[journey.step]]
+do = "Accept the risks"
+click = { name = "I accept these risks", role = "checkbox" }
+until = [{ chosen = { name = "I accept these risks", role = "checkbox" } }]
+
+[[journey.step]]
+do = "Start it"
+click = { name = "Start", role = "button" }
+until = [{ hides = { name = "Start", role = "button" } }, { query = "SELECT state FROM run_ahead ORDER BY started_at DESC LIMIT 1", is = "going" }]
+
+[[journey.step]]
+do = "Open Jobs"
+click = { name = "Jobs", role = "tabitem" }
+until = [{ chosen = { name = "Jobs", role = "tabitem" } }]
+
+[[journey.step]]
+do = "The post texts are asked for"
+press = "shift"
+until = [{ asked = "run-posts-slow" }, { query = "SELECT state FROM job WHERE kind = 'render' AND run_ahead_id IS NOT NULL ORDER BY rowid DESC LIMIT 1", is = "done" }]
+within = 900
+evidence = [{ check = "Q509.06" }]
+
+[[journey.step]]
+do = "End Bardo by force"
+bardo = "kill"
+
+[[journey.step]]
+do = "Open Bardo"
+bardo = "open"
+
+[[journey.step]]
+do = "Open Jobs again"
+click = { name = "Jobs", role = "tabitem" }
+until = [{ chosen = { name = "Jobs", role = "tabitem" } }]
+evidence = [{ check = "Q509.06" }]
+
+[[journey.step]]
+do = "The texts it was writing are lost, and the run halts"
+press = "shift"
+until = [{ query = "SELECT state FROM run_ahead ORDER BY started_at DESC LIMIT 1", is = "halted" }, { shows = { name = "Retry", role = "button" } }]
+within = 900
+evidence = [{ check = "Q509.06" }]
+
+[[journey.step]]
+do = "Open Costs"
+click = { name = "Costs", role = "tabitem" }
+until = [{ chosen = { name = "Costs", role = "tabitem" } }]
+evidence = [{ check = "Q509.06" }]
+
+[[journey.step]]
+do = "Roll it to the latest calls"
+wheel = { over = { name = "Set budget", nth = 1, role = "button" }, notches = -40 }
+only_the_picture = "the page is scrolled"
+evidence = [{ check = "Q509.06" }]
+
+[[journey.step]]
+do = "Open Overview"
+click = { name = "Overview", role = "tabitem" }
+until = [{ chosen = { name = "Overview", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Go on"
+click = { name = "Continue", nth = 1, role = "button" }
+until = [{ query = "SELECT state FROM run_ahead ORDER BY started_at DESC LIMIT 1", is = "reached" }, { query = "SELECT state FROM job WHERE kind = 'export' AND run_ahead_id IS NOT NULL ORDER BY rowid DESC LIMIT 1", is = "done" }]
+within = 900
+
+[[journey.step]]
+do = "Open the video"
+click = { name = "Open video", role = "button" }
+until = [{ shows = { name = "All videos", role = "button" } }]
+evidence = [{ check = "Q509.06" }]
+
+[[journey.step]]
+do = "Count what was asked"
+harness = ["machine", "asked", "{exports}/asked.txt", "{log}"]
+until = [{ file = "{exports}/asked.txt" }]
+evidence = [
+    { check = "Q509.06", expect = [{ file = "{exports}/asked.txt", holds = "You write the post text" }], files = ["{exports}/asked.txt"] },
+]

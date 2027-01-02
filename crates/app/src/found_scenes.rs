@@ -16,7 +16,7 @@
 //!   point; a drawn scene next to found footage is drawn with that
 //!   footage's look line unless the user turns it off.
 
-use std::time::{Duration, SystemTime};
+use std::time::Duration;
 
 use bardo_domain::{
     AssetSource, CandidateState, FoundShot, Mark, MediaAsset, MediaAssetId, MediaKind, PictureSize,
@@ -383,7 +383,7 @@ impl Bardo {
             .find(|media| media.asset == asset)
             .ok_or(SceneError::NotInPool)?;
         let stretch = self.channel_clip_stretch(&video)?;
-        if plan.set_scene_found(index, media.shot(stretch), SystemTime::now())? {
+        if plan.set_scene_found(index, media.shot(stretch), bardo_domain::now())? {
             self.scene_plans.save_scene(&plan, index)?;
             self.saw_scene(&plan, index)?;
         }
@@ -400,7 +400,7 @@ impl Bardo {
     ) -> Result<ScenePlan, SceneError> {
         self.found_scenes_idle(project)?;
         let mut plan = self.own_plan(project)?;
-        if plan.set_scene_drawn(index, SystemTime::now())? {
+        if plan.set_scene_drawn(index, bardo_domain::now())? {
             self.scene_plans.save_scene(&plan, index)?;
             self.saw_scene(&plan, index)?;
         }
@@ -416,7 +416,7 @@ impl Bardo {
     ) -> Result<ScenePlan, SceneError> {
         self.found_scenes_idle(project)?;
         let mut plan = self.own_plan(project)?;
-        if plan.set_found_in_point(index, at, SystemTime::now())? {
+        if plan.set_found_in_point(index, at, bardo_domain::now())? {
             self.scene_plans.save_scene(&plan, index)?;
             self.saw_plan(&plan)?;
         }
@@ -433,7 +433,7 @@ impl Bardo {
     ) -> Result<ScenePlan, SceneError> {
         self.found_scenes_idle(project)?;
         let mut plan = self.own_plan(project)?;
-        if plan.set_matches_neighbour(index, on, SystemTime::now())? {
+        if plan.set_matches_neighbour(index, on, bardo_domain::now())? {
             self.scene_plans.save_scene(&plan, index)?;
             self.saw_plan(&plan)?;
         }
@@ -449,7 +449,7 @@ impl Bardo {
     ) -> Result<ScenePlan, SceneError> {
         self.found_scenes_idle(project)?;
         let mut plan = self.own_plan(project)?;
-        if plan.set_reconstruction(index, on, SystemTime::now())? {
+        if plan.set_reconstruction(index, on, bardo_domain::now())? {
             self.scene_plans.save_scene(&plan, index)?;
             self.saw_plan(&plan)?;
         }

@@ -6,17 +6,15 @@
 
 use std::io::Read as _;
 use std::path::{Path, PathBuf};
-use std::time::{Duration, SystemTime};
+use std::process::{Command, Stdio};
 
 use anyhow::{Context as _, anyhow, bail, ensure};
-use bardo_domain::{
-    PlanIdentity, PlanSession, ProfileId, ProjectId, Provider, SecretText, TokenGrant, TokenSet,
-};
+use bardo_domain::{PROJECT_MANIFEST, ProfileId, ProjectId, Provider};
 use bardo_storage::DataPaths;
 use rusqlite::Connection;
 use serde_json::{Value, json};
 
-use crate::look_at;
+use crate::{accounts, look_at};
 
 /// Where the data of older releases is: backups each made of its own
 /// showcase (`e2e/qa/profiles/README.md`).
@@ -24,9 +22,6 @@ const PROFILES: &str = "e2e/qa/profiles";
 
 /// What the stand-in of Claude Code answers from, behind a `claude.cmd`.
 const WRITES_PROSE: &str = "crates/ai/tests/fixtures/claude-plan/write-prose";
-
-/// What a ChatGPT plan's sign-in has to have granted to be used.
-const CHATGPT_SCOPES: [&str; 2] = ["resource.invoke", "chatgpt.tokens.use.direct"];
 
 pub fn in_a_run() -> anyhow::Result<()> {
     ensure!(
@@ -93,6 +88,14 @@ pub fn seed_release(release: &str, changes: &[String]) -> anyhow::Result<Value> 
             continue;
         }
         std::fs::create_dir_all(to.parent().context("no folder")?)?;
+        // The profiles come from a build of its own, whose folders an installed
+        // Bardo takes for another's.
+        if to.file_name().is_some_and(|name| name == PROJECT_MANIFEST) {
+            let mut manifest: Value = serde_json::from_reader(&mut entry)?;
+            manifest["data_home"] = json!(bardo_storage::data_home().folder());
+            std::fs::write(&to, serde_json::to_vec_pretty(&manifest)?)?;
+            continue;
+        }
         std::io::copy(&mut entry, &mut std::fs::File::create(&to)?)?;
     }
     for change in changes {
@@ -140,6 +143,25 @@ pub fn set(sql: &str) -> anyhow::Result<Value> {
     Ok(json!({ "changed": db.changes() }))
 }
 
+/// Another Bardo on the same data for `seconds`, as a second window is to
+/// the first, with no window of its own to cover it.
+fn second_bardo(seconds: u64) -> anyhow::Result<()> {
+    let mut other = Command::new(std::env::current_exe()?);
+    other
+        .args(["stay-open", &seconds.min(90).to_string()])
+        .stdin(Stdio::null())
+        .stdout(Stdio::null())
+        .stderr(Stdio::null());
+    #[cfg(windows)]
+    {
+        use std::os::windows::process::CommandExt;
+        const CREATE_NO_WINDOW: u32 = 0x0800_0000;
+        other.creation_flags(CREATE_NO_WINDOW);
+    }
+    other.spawn()?;
+    Ok(())
+}
+
 /// What may be done while Bardo is open, for it never opens its data.
 pub fn machine(what: &[String]) -> anyhow::Result<Value> {
     in_a_run()?;
@@ -147,10 +169,10 @@ pub fn machine(what: &[String]) -> anyhow::Result<Value> {
     match words[..] {
         ["forget-key", provider] => forget_key(provider, None)?,
         ["forget-key", provider, project] => forget_key(provider, Some(project))?,
+        ["forget-keys"] => forget_keys()?,
         ["edge-debugging", on @ ("on" | "off")] => edge_debugging(on == "on")?,
         ["recycle-bin", size] => recycle_bin(size)?,
         ["recycled", to, path] => write(to, &contents(&kept_in_the_bin(&recycled(path)?))?)?,
-        ["sign-in", plan, minutes] => sign_in(plan, minutes.parse()?)?,
         ["claude-launcher", folder] => claude_launcher(Path::new(folder))?,
         ["drive", "add", letter, megabytes] => add_drive(letter, megabytes.parse()?)?,
         ["drive", "fill", folder] => fill(Path::new(folder))?,
@@ -160,35 +182,158 @@ pub fn machine(what: &[String]) -> anyhow::Result<Value> {
             let database = bardo_storage::default_database_path()?;
             write(to, &look_at::rows(&database, sql)?)?;
         }
+        ["job-times", to] => write(to, &job_times(&bardo_storage::default_database_path()?)?)?,
         ["look-in", to, path] => write(to, &contents(Path::new(path))?)?,
+        ["read-in", to, path, part] => {
+            let (_, bytes) = parts(Path::new(path))?
+                .into_iter()
+                .find(|(name, _)| name == part)
+                .with_context(|| format!("no {part} in {path}"))?;
+            write(to, &String::from_utf8_lossy(&bytes))?;
+        }
         ["list", to, path] => write(to, &listed(Path::new(path))?)?,
         ["search", to, text, ref places @ ..] if !places.is_empty() => {
             write(to, &searched(text, places)?)?;
         }
-        ["move", from, to] => {
-            std::fs::rename(from, to).with_context(|| format!("moving {from} to {to}"))?
-        }
+        ["move", from, to] => move_to(&the_one(from)?, Path::new(to))
+            .with_context(|| format!("moving {from} to {to}"))?,
         ["remove", path] => remove(Path::new(path))?,
         ["copy", from, to] => {
             std::fs::create_dir_all(Path::new(to).parent().context("no folder")?)?;
             std::fs::copy(from, to).with_context(|| format!("copying {from} to {to}"))?;
         }
+        ["sent", to, cassettes] => write(to, &crate::sent::sent(Path::new(cassettes))?)?,
+        ["addresses", to] => write(to, &crate::sent::named(Path::new("."))?)?,
+        ["never-send", cassettes, ref texts @ ..] => {
+            crate::sent::never_send(Path::new(cassettes), texts)?;
+        }
+        ["big-file", to, megabytes] => big_file(Path::new(to), megabytes.parse()?)?,
+        ["asked", to, log] => write(to, &asked(&whole_log(Path::new(log))?)?)?,
+        ["last-asked", to, log] => write(to, &last_asked(&whole_log(Path::new(log))?)?)?,
         ["write", to, text] => write(to, text)?,
+        ["stand-in", "at", to, ref scenarios @ ..] => {
+            accounts::stand_in_at(Path::new(to), scenarios)?;
+        }
+        ["stand-in", program, ref scenarios @ ..] => accounts::stand_in(program, scenarios)?,
+        ["uninstall", program] => accounts::uninstall(program)?,
+        ["wait", seconds] => {
+            let seconds = seconds.parse::<u64>()?.min(90);
+            std::thread::sleep(std::time::Duration::from_secs(seconds));
+        }
+        ["second-bardo", seconds] => second_bardo(seconds.parse()?)?,
+        ["programs", to] => write(to, &accounts::programs()?)?,
+        ["sign-in", plan, minutes] => accounts::sign_in(plan, minutes.parse()?)?,
+        ["browser-answers", "denied"] => accounts::browser_answers(None)?,
+        ["browser-answers", "allowed", account] => accounts::browser_answers(Some(account))?,
+        ["close-browser"] => accounts::close_browser()?,
+        ["setup-choices", file] => setup_choices(file)?,
+        ["opened", to] => write(to, &(accounts::opened()?.join("\n") + "\n"))?,
+        ["running", to, ref names @ ..] => write(to, &accounts::running(names)?)?,
         ["bin-list", to] => write(to, &binned()?)?,
         ["bin-restore", name] => restore_from_bin(name)?,
-        ["big-file", to, megabytes] => {
-            let to = named(Path::new(to))?;
-            std::fs::create_dir_all(to.parent().context("no folder")?)?;
-            std::fs::File::create(to)?.set_len(megabytes.parse::<u64>()? << 20)?;
-        }
+        ["bin-empty"] => trash::os_limited::purge_all(trash::os_limited::list()?)?,
         _ => bail!("no such change: machine {}", words.join(" ")),
     }
     Ok(json!({ "done": words.join(" ") }))
 }
 
+/// What the installer leaves for Bardo's first start after a settings file
+/// was picked on its page.
+fn setup_choices(file: &str) -> anyhow::Result<()> {
+    let to = bardo_storage::default_setup_choices_path()?;
+    std::fs::create_dir_all(to.parent().context("no folder")?)?;
+    let text = format!("background_agent = false\nsettings_file = '''{file}'''\n");
+    Ok(std::fs::write(to, text)?)
+}
+
 fn write(to: &str, text: &str) -> anyhow::Result<()> {
     std::fs::create_dir_all(Path::new(to).parent().context("no folder")?)?;
     Ok(std::fs::write(to, text)?)
+}
+
+/// The log of the run up to its last whole line. Bardo may be writing it:
+/// on Windows it cannot be read in that moment.
+fn whole_log(log: &Path) -> anyhow::Result<String> {
+    let mut tries = 0;
+    let mut text = loop {
+        match std::fs::read_to_string(log) {
+            Ok(text) => break text,
+            Err(_) if tries < 20 => tries += 1,
+            Err(error) => return Err(error).with_context(|| format!("reading {}", log.display())),
+        }
+        std::thread::sleep(std::time::Duration::from_millis(50));
+    };
+    text.truncate(text.rfind('\n').map_or(0, |end| end + 1));
+    Ok(text)
+}
+
+/// Where a request to write has its words: the instructions first.
+const SAID: [&str; 5] = ["/system", "/instructions", "/prompt", "/text", "/input"];
+
+/// The sentences of a request, in its order, without the form its answer takes.
+fn words_of(body: &Value) -> Vec<&str> {
+    match body {
+        Value::String(text) if text.trim().contains(' ') => vec![text],
+        Value::Array(items) => items.iter().flat_map(words_of).collect(),
+        Value::Object(fields) => (fields.iter())
+            .filter(|(name, _)| *name != "output_config")
+            .flat_map(|(_, field)| words_of(field))
+            .collect(),
+        _ => Vec::new(),
+    }
+}
+
+/// The last request that was not a read, whole: what a screen does not show
+/// of it.
+fn last_asked(log: &str) -> anyhow::Result<String> {
+    let mut last = None;
+    for line in log.lines().filter(|line| !line.trim().is_empty()) {
+        let entry: bardo_replay::Entry = serde_json::from_str(line)?;
+        if entry.method != "GET" {
+            last = Some(entry);
+        }
+    }
+    let last = last.context("nothing was asked")?;
+    let mut said = format!("{} {}{}\n", last.method, last.host, last.path);
+    for text in words_of(&last.body) {
+        said.push_str(&format!("\n{text}\n"));
+    }
+    Ok(said)
+}
+
+/// What was asked of each provider, one line a request, from the log of the
+/// run: how many there were is for who reads it to say. Reads alone (a job
+/// looked at while it goes) are counted, for there may be any number.
+fn asked(log: &str) -> anyhow::Result<String> {
+    let (mut sent, mut read) = (Vec::new(), std::collections::BTreeMap::new());
+    for line in log.lines().filter(|line| !line.trim().is_empty()) {
+        let entry: bardo_replay::Entry = serde_json::from_str(line)?;
+        let place = format!("{}{}", entry.host, entry.path);
+        if entry.method == "GET" {
+            *read.entry(place).or_insert(0) += 1;
+            continue;
+        }
+        let about = SAID
+            .iter()
+            .filter_map(|field| entry.body.pointer(field)?.as_str())
+            .find_map(|text| text.lines().find(|line| !line.trim().is_empty()))
+            .unwrap_or_default();
+        let about: String = about.chars().take(90).collect();
+        sent.push(format!(
+            "{}. {} {place} {about}",
+            sent.len() + 1,
+            entry.method
+        ));
+    }
+    let read: Vec<String> = (read.iter())
+        .map(|(place, times)| format!("GET {place}, {times} times"))
+        .collect();
+    Ok(format!(
+        "Sent: {}\n{}\n\nOnly read:\n{}\n",
+        sent.len(),
+        sent.join("\n"),
+        read.join("\n")
+    ))
 }
 
 /// The names of what Bardo keeps in the keychain, never a value.
@@ -363,11 +508,104 @@ fn searched(text: &str, places: &[&str]) -> anyhow::Result<String> {
     Ok(said)
 }
 
+/// What each finished job was, and the seconds from its start in the queue to
+/// its end: no screen says how long a piece of work took.
+fn job_times(database: &Path) -> anyhow::Result<String> {
+    let said = look_at::query(
+        database,
+        "SELECT group_concat(kind || ' of \"' || coalesce(video_title, '') || '\": ' \
+         || round((julianday(updated_at) - julianday(created_at)) * 86400, 1) || ' s', char(10)) \
+         FROM (SELECT * FROM job WHERE state = 'done' ORDER BY updated_at)",
+    )?;
+    Ok(said.as_str().unwrap_or("no job ended").to_owned() + "\n")
+}
+
+/// Moves a file or a folder, to another drive too, where it is copied first.
+fn move_to(from: &Path, to: &Path) -> anyhow::Result<()> {
+    let drive = |path: &Path| match path.components().next() {
+        Some(std::path::Component::Prefix(drive)) => Some(drive.as_os_str().to_owned()),
+        _ => None,
+    };
+    match std::fs::rename(from, to) {
+        Err(error)
+            if error.kind() == std::io::ErrorKind::CrossesDevices || drive(from) != drive(to) =>
+        {
+            copy_all(from, to)?;
+            remove(from)
+        }
+        moved => Ok(moved?),
+    }
+}
+
+fn copy_all(from: &Path, to: &Path) -> anyhow::Result<()> {
+    if !from.is_dir() {
+        std::fs::copy(from, to)?;
+        return Ok(());
+    }
+    std::fs::create_dir_all(to)?;
+    for entry in std::fs::read_dir(from)? {
+        let entry = entry?;
+        copy_all(&entry.path(), &to.join(entry.file_name()))?;
+    }
+    Ok(())
+}
+
 fn remove(path: &Path) -> anyhow::Result<()> {
     if path.is_dir() {
         std::fs::remove_dir_all(path)?;
     } else {
         std::fs::remove_file(path)?;
+    }
+    Ok(())
+}
+
+/// The one file `path` names, with a `*` in its last piece at most: what
+/// Bardo named after the time.
+fn the_one(path: &str) -> anyhow::Result<PathBuf> {
+    let path = Path::new(path);
+    let name = path.file_name().and_then(|name| name.to_str());
+    let Some((start, end)) = name.and_then(|name| name.split_once('*')) else {
+        return Ok(path.to_owned());
+    };
+    let mut found = Vec::new();
+    for entry in std::fs::read_dir(path.parent().context("no folder")?)? {
+        let entry = entry?;
+        let name = entry.file_name().to_string_lossy().into_owned();
+        if name.len() >= start.len() + end.len() && name.starts_with(start) && name.ends_with(end) {
+            found.push(entry.path());
+        }
+    }
+    ensure!(
+        found.len() == 1,
+        "{} files are {}",
+        found.len(),
+        path.display()
+    );
+    Ok(found.remove(0))
+}
+
+/// Takes everything of Bardo's out of the keychain: that of a user of
+/// Windows, or of a computer, Bardo was never on.
+fn forget_keys() -> anyhow::Result<()> {
+    if cfg!(windows) {
+        let list = Command::new("cmdkey").arg("/list").output()?;
+        for line in String::from_utf8_lossy(&list.stdout).lines() {
+            let Some(at) = line.find("Bardo/") else {
+                continue;
+            };
+            let done = Command::new("cmdkey")
+                .arg(format!("/delete:{}", line[at..].trim()))
+                .output()?;
+            ensure!(done.status.success(), "{}", line[at..].trim());
+        }
+        return Ok(());
+    }
+    let file = PathBuf::from(std::env::var_os("BARDO_QA_SECRETS").context("no keys' file")?);
+    for entry in std::fs::read_dir(file.parent().context("no folder")?)? {
+        let entry = entry?.path();
+        if entry.is_file() && entry.file_stem() == file.file_stem() {
+            std::fs::remove_file(entry)?;
+        }
     }
     Ok(())
 }
@@ -398,6 +636,23 @@ fn forget_key(provider: &str, project: Option<&str>) -> anyhow::Result<()> {
 
 /// What fills a drive.
 const FILLER: &str = "filler.bin";
+
+/// A file of so many megabytes, no two blocks alike: a long recording, to
+/// whoever copies it.
+fn big_file(to: &Path, megabytes: u32) -> anyhow::Result<()> {
+    use std::io::Write as _;
+    let to = named(to)?;
+    std::fs::create_dir_all(to.parent().context("no folder")?)?;
+    let mut file = std::fs::File::create(to)?;
+    let mut block: Vec<u8> = (0..1024 * 1024_u32)
+        .map(|at| (at.wrapping_mul(2_654_435_761) >> 13) as u8)
+        .collect();
+    for at in 0..megabytes {
+        block[..4].copy_from_slice(&at.to_le_bytes());
+        file.write_all(&block)?;
+    }
+    Ok(())
+}
 
 /// Takes up all the room a drive has left but a few hundred kilobytes.
 fn fill(folder: &Path) -> anyhow::Result<()> {
@@ -498,46 +753,6 @@ fn recycle_bin(size: &str) -> anyhow::Result<()> {
     Ok(())
 }
 
-/// Signs in to a plan whose sign-in no recording can play, its access good
-/// for `minutes`.
-fn sign_in(plan: &str, minutes: u64) -> anyhow::Result<()> {
-    let provider = plan.parse::<Provider>()?;
-    let database = bardo_storage::default_database_path()?;
-    let owner = look_at::query(&database, "SELECT id FROM user_profile")?;
-    let owner = owner
-        .as_str()
-        .context("no profile")?
-        .parse::<uuid::Uuid>()?;
-    let owner = ProfileId::from(owner);
-    let tokens = TokenSet::granted(
-        &TokenGrant {
-            access_token: SecretText::new("qa-plan-access-0001"),
-            refresh_token: Some(SecretText::new("qa-plan-refresh-0001")),
-            expires_in: Duration::from_secs(minutes * 60),
-            scopes: Vec::new(),
-        },
-        SystemTime::now(),
-    );
-    let mut session = PlanSession::new("qa-plan-client", tokens).context("no session")?;
-    let secrets = bardo_storage::platform_connection_secrets()?;
-    if provider == Provider::ChatGptPlan {
-        let who = PlanIdentity {
-            subject: "user-qa-0001".into(),
-            name: "user@example.com".into(),
-        };
-        let scopes = CHATGPT_SCOPES.map(str::to_owned).to_vec();
-        session = session
-            .with_sign_in(who, scopes, None)
-            .context("no identity")?;
-        secrets
-            .set_plan_host_id(provider, "bardo-0a1b2c3d-0000-4000-8000-000000000538")
-            .map_err(|error| anyhow!("{error:?}"))?;
-    }
-    secrets
-        .set_plan_session(owner, provider, &session)
-        .map_err(|error| anyhow!("{error:?}"))
-}
-
 /// A Claude Code as npm installs it: a `claude.cmd` in `folder`, in front of
 /// the stand-in that writes prose.
 fn claude_launcher(folder: &Path) -> anyhow::Result<()> {
@@ -595,17 +810,14 @@ fn binned() -> anyhow::Result<String> {
     ))
 }
 
-/// *Restore* in the Recycle Bin, of what has this name there.
+/// *Restore* in the Recycle Bin, of what went there last with this name: the
+/// journeys before this one leave theirs.
 fn restore_from_bin(name: &str) -> anyhow::Result<()> {
-    let items: Vec<_> = (trash::os_limited::list()?.into_iter())
+    let last = (trash::os_limited::list()?.into_iter())
         .filter(|item| item.name.to_string_lossy() == name)
-        .collect();
-    ensure!(
-        items.len() == 1,
-        "{} of {name} in the Recycle Bin",
-        items.len()
-    );
-    Ok(trash::os_limited::restore_all(items)?)
+        .max_by_key(|item| item.time_deleted)
+        .with_context(|| format!("no {name} in the Recycle Bin"))?;
+    Ok(trash::os_limited::restore_all([last])?)
 }
 
 /// A second drive, in a file of its own: a disk of Windows', not a folder
@@ -620,7 +832,20 @@ fn add_drive(letter: &str, megabytes: u32) -> anyhow::Result<()> {
         folder.join(format!("qa-drive-{letter}.vhdx")),
         folder.join(format!("qa-drive-{letter}.txt")),
     );
-    ensure!(!disk.exists(), "{letter}: is there already");
+    // One of a run before it, which stopped: this one begins with an empty one.
+    if disk.exists() {
+        let undo = folder.join(format!("qa-drive-{letter}-off.txt"));
+        std::fs::write(
+            &undo,
+            format!(
+                "select vdisk file=\"{}\"\r\ndetach vdisk\r\n",
+                disk.display()
+            ),
+        )?;
+        // It may stand detached already.
+        command("diskpart", &["/s", &undo.to_string_lossy()]).ok();
+        std::fs::remove_file(&disk)?;
+    }
     std::fs::write(
         &script,
         format!(
@@ -638,6 +863,19 @@ mod tests {
     use super::*;
 
     #[test]
+    fn a_folder_is_copied_whole() {
+        let folder = tempfile::tempdir().unwrap();
+        let (from, to) = (folder.path().join("from"), folder.path().join("to"));
+        std::fs::create_dir_all(from.join("deep/er")).unwrap();
+        std::fs::write(from.join("deep/er/film.txt"), "said").unwrap();
+        copy_all(&from, &to).unwrap();
+        assert_eq!(
+            std::fs::read_to_string(to.join("deep/er/film.txt")).unwrap(),
+            "said"
+        );
+    }
+
+    #[test]
     fn nothing_changes_outside_a_run() {
         // The tests are no run.
         assert!(std::env::var_os("BARDO_QA_RUN").is_none());
@@ -645,6 +883,52 @@ mod tests {
         assert!(seed_release("v0.5.1", &[]).is_err());
         assert!(set("DELETE FROM job").is_err());
         assert!(machine(&["remove".into(), "x".into()]).is_err());
+    }
+
+    #[test]
+    fn a_job_that_ended_says_how_long_it_took() {
+        let base = tempfile::tempdir().unwrap();
+        let file = base.path().join("bardo.db");
+        let db = Connection::open(&file).unwrap();
+        db.execute_batch("CREATE TABLE job (kind, video_title, state, created_at, updated_at)")
+            .unwrap();
+        assert_eq!(job_times(&file).unwrap(), "no job ended\n");
+        db.execute_batch(
+            "INSERT INTO job VALUES
+             ('render', 'A ship', 'done', '2027-01-01T09:00:00.000Z', '2027-01-01T09:01:02.500Z'),
+             ('proxies', NULL, 'done', '2027-01-01T08:00:00.000Z', '2027-01-01T08:00:01.000Z'),
+             ('media', 'A ship', 'failed', '2027-01-01T08:00:00.000Z', '2027-01-01T08:00:01.000Z')",
+        )
+        .unwrap();
+        assert_eq!(
+            job_times(&file).unwrap(),
+            "proxies of \"\": 1.0 s\nrender of \"A ship\": 62.5 s\n"
+        );
+    }
+
+    #[test]
+    fn what_was_asked_is_counted_by_request_sent() {
+        let line = |method: &str, path: &str, body: Value| {
+            json!({ "at_ms": 1, "outcome": "answered", "method": method, "host": "api.example",
+                    "path": path, "query": {}, "headers": {}, "body": body, "body_bytes": 0 })
+            .to_string()
+        };
+        let log = [
+            line(
+                "POST",
+                "/v1/messages",
+                json!({ "system": "You write.\nMore" }),
+            ),
+            line("GET", "/jobs/1", Value::Null),
+            line("GET", "/jobs/1", Value::Null),
+        ]
+        .join("\n");
+        let said = asked(&log).unwrap();
+        assert_eq!(
+            said,
+            "Sent: 1\n1. POST api.example/v1/messages You write.\n\n\
+             Only read:\nGET api.example/jobs/1, 2 times\n"
+        );
     }
 
     #[test]
@@ -666,7 +950,7 @@ mod tests {
         let folder = Path::new(env!("CARGO_MANIFEST_DIR"))
             .join("../../")
             .join(PROFILES);
-        for release in ["v0.4.0", "v0.5.1", "v0.9.0"] {
+        for release in ["v0.4.0", "v0.5.1", "v0.6.0", "v0.7.0", "v0.8.0", "v0.9.0"] {
             let file = std::fs::File::open(folder.join(format!("{release}.zip"))).unwrap();
             let mut archive = zip::ZipArchive::new(file).unwrap();
             assert!(archive.by_name("bardo.db").is_ok(), "{release}");

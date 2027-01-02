@@ -60,7 +60,7 @@ evidence = [{ check = "S12.794" }]
 [[journey.step]]
 do = "Look at what it declares"
 only_the_picture = "it comes into view"
-hover = { name = "About: Synthetic content", role = "button" }
+hover = { name = "About: Synthetic content", pt = "Sobre: Conteúdo sintético", role = "button" }
 evidence = [{ check = "S12.794" }]
 
 [[journey.step]]
@@ -125,5 +125,5 @@ evidence = [{ check = "S12.794" }]
 [[journey.step]]
 do = "Look at the cost of the post"
 only_the_picture = "it comes into view"
-hover = { name = "About: The post on the Costs screen", role = "button" }
+hover = { name = "About: The post on the Costs screen", pt = "Sobre: O post na tela Custos", role = "button" }
 evidence = [{ check = "S12.794" }]

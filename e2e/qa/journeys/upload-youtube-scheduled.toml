@@ -1,0 +1,199 @@
+about = "Schedules on YouTube in São Paulo's time, moves the time, and the video goes public with Bardo closed"
+seed = "showcase"
+window = { width = 1260, height = 1000 }
+every_look = false
+prepare = [["save-keys"], ["save-app-credentials"], ["render", "youtube"]]
+cassettes = ["youtube-connect:1", "youtube-refresh:9", "youtube-upload-scheduled:1", "youtube-schedule-moved:1", "youtube-went-public:1"]
+upkeep = ["youtube-video-retention", "youtube-video-money", "find-preview-nasa", "find-preview-commons", "find-preview-commons-clip", "find-preview-pexels", "find-preview-pixabay", "youtube-account-read", "youtube-numbers-went-public", "instagram-numbers", "tiktok-numbers", "youtube-video-numbers"]
+
+[[journey]]
+id = "youtube-scheduled"
+about = "Schedules for noon, moves it to three, closes Bardo, and opens it once the video is public"
+
+[[journey.step]]
+do = "The computer moves to São Paulo"
+beside = ["timezone", "America/Sao_Paulo"]
+
+[[journey.step]]
+do = "Close Bardo"
+bardo = "close"
+until = [{ closed = true }]
+
+[[journey.step]]
+do = "It is 8:10 there on March 10, 2028"
+beside = ["clock", "2028-03-10T08:10"]
+
+[[journey.step]]
+do = "Open Bardo again"
+bardo = "open"
+until = [{ shows = { name = "Search or go to…", role = "button" } }]
+
+[[journey.step]]
+do = "Open Channels and accounts"
+click = { name = "Channels and accounts", role = "tabitem" }
+until = [{ shows = { name = "Accounts", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open its Accounts"
+click = { name = "Accounts", role = "tabitem" }
+until = [{ shows = { name = "YouTube", role = "group" } }]
+
+[[journey.step]]
+do = "Connect YouTube"
+click = { name = "Connect", role = "button", within = { name = "YouTube", role = "group" } }
+until = [
+    { shows = { name = "Cancel", role = "button", within = { name = "YouTube", role = "group" } } },
+]
+
+[[journey.step]]
+do = "Allow on the page"
+beside = ["consent", "allow"]
+until = [
+    { shows = { name = "Disconnect", role = "button", within = { name = "YouTube", role = "group" } } },
+]
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for The probe that never came back"
+type = "the probe that"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "the probe that" },
+    { shows = { name = "The probe that never came back", role = "text" } },
+    { hides = { name = "World", role = "text" } },
+]
+
+[[journey.step]]
+do = "Open The probe that never came back"
+click = { name = "The probe that never came back", role = "text" }
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Open Publish"
+click = { starts = "Publish · ", pt = "Publicar · ", role = "tabitem" }
+until = [{ shows = { starts = "Export (", pt = "Exportar (", role = "button" } }]
+
+[[journey.step]]
+do = "Review the upload to YouTube"
+click = { name = "Review upload", role = "button" }
+until = [{ shows = { name = "Upload", role = "button" } }]
+
+[[journey.step]]
+do = "Pick a time for it"
+click = { name = "Schedule", role = "button" }
+until = [{ shows = { name = "Date", role = "edit" } }]
+
+[[journey.step]]
+do = "Give it the day"
+only_the_picture = "the picture tells"
+fill = { field = { name = "Date", role = "edit" }, text = "03/10/2028" }
+
+[[journey.step]]
+do = "Give it the time"
+only_the_picture = "the picture tells"
+fill = { field = { name = "Time", role = "edit" }, text = "12:00 PM" }
+evidence = [{ check = "S10.13" }]
+
+[[journey.step]]
+do = "Upload and schedule it"
+click = { name = "Upload and schedule", role = "button" }
+until = [
+    { hides = { name = "Upload and schedule", role = "button" } },
+    { asked = "youtube-upload-scheduled" },
+]
+
+[[journey.step]]
+do = "YouTube gets ready with it"
+beside = ["clock", "+6m"]
+within = 20
+until = [
+    { query = "SELECT upload_status FROM publication WHERE network = 'youtube' AND upload_status IS NOT NULL ORDER BY rowid DESC LIMIT 1", is = "scheduled" },
+    { query = "SELECT coalesce(datetime(upload_publish_at / 1000, 'unixepoch'), 'none') FROM publication WHERE kind = 'uploaded' AND upload_status IS NOT NULL ORDER BY rowid DESC LIMIT 1", is = "2028-03-10 15:00:00" },
+]
+
+[[journey.step]]
+do = "See when it goes public"
+only_the_picture = "the picture tells"
+hover = { name = "About: The upload review", pt = "Sobre: A revisão do envio", role = "button" }
+evidence = [{ check = "S10.11" }, { check = "S10.13" }, { check = "S10.12" }, { check = "Q984.03" }]
+
+[[journey.step]]
+do = "Change its time"
+click = { name = "Change time", role = "button" }
+until = [{ shows = { name = "Save time", role = "button" } }]
+
+[[journey.step]]
+do = "Give it a later time"
+only_the_picture = "the picture tells"
+fill = { field = { name = "Time", role = "edit" }, text = "3:00 PM" }
+evidence = [{ check = "S10.12" }]
+
+[[journey.step]]
+do = "Save the time"
+click = { name = "Save time", role = "button" }
+until = [
+    { hides = { name = "Save time", role = "button" } },
+    { query = "SELECT coalesce(datetime(upload_publish_at / 1000, 'unixepoch'), 'none') FROM publication WHERE kind = 'uploaded' AND upload_status IS NOT NULL ORDER BY rowid DESC LIMIT 1", is = "2028-03-10 18:00:00" },
+    { asked = "youtube-schedule-moved" },
+]
+
+[[journey.step]]
+do = "See the new time"
+only_the_picture = "the picture tells"
+hover = { name = "About: The upload review", pt = "Sobre: A revisão do envio", role = "button" }
+evidence = [{ check = "S10.12" }]
+
+[[journey.step]]
+do = "Close Bardo"
+bardo = "close"
+until = [{ closed = true }]
+
+[[journey.step]]
+do = "Its time goes by"
+beside = ["clock", "2028-03-10T15:20"]
+
+[[journey.step]]
+do = "Open Bardo again"
+bardo = "open"
+until = [{ shows = { name = "Search or go to…", role = "button" } }]
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for The probe that never came back"
+type = "the probe that"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "the probe that" },
+    { shows = { name = "The probe that never came back", role = "text" } },
+    { hides = { name = "World", role = "text" } },
+]
+
+[[journey.step]]
+do = "Open The probe that never came back"
+click = { name = "The probe that never came back", role = "text" }
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Open Publish"
+click = { starts = "Publish · ", pt = "Publicar · ", role = "tabitem" }
+until = [{ shows = { starts = "Export (", pt = "Exportar (", role = "button" } }]
+
+[[journey.step]]
+do = "See it published"
+only_the_picture = "the picture tells"
+hover = { name = "About: The upload review", pt = "Sobre: A revisão do envio", role = "button" }
+evidence = [
+    { check = "S10.11", expect = [{ query = "SELECT upload_status FROM publication WHERE network = 'youtube' AND upload_status IS NOT NULL ORDER BY rowid DESC LIMIT 1", is = "published" }, { asked = "youtube-went-public", times = 1 }] },
+    { check = "S10.13", expect = [{ query = "SELECT upload_status FROM publication WHERE network = 'youtube' AND upload_status IS NOT NULL ORDER BY rowid DESC LIMIT 1", is = "published" }, { asked = "youtube-went-public", times = 1 }] },
+    { check = "Q984.03" },
+]
+
+[[journey.step]]
+do = "The computer goes back"
+beside = ["timezone", "UTC"]

@@ -1,0 +1,42 @@
+{
+ "id": "v1_SingsForAJourney",
+ "status": "completed",
+ "model": "lyria-4",
+ "object": "interaction",
+ "steps": [
+  {
+   "type": "user_input",
+   "content": [
+    {
+     "type": "text",
+     "text": "Slow radio hum"
+    }
+   ]
+  },
+  {
+   "type": "model_output",
+   "content": [
+    {
+     "type": "text",
+     "text": "{\"title\": \"Night hum\", \"vocals\": true}"
+    },
+    {
+     "type": "audio",
+     "mime_type": "audio/mpeg",
+     "data": ""
+    }
+   ]
+  }
+ ],
+ "usage": {
+  "total_input_tokens": 20,
+  "input_tokens_by_modality": [
+   {
+    "modality": "text",
+    "tokens": 20
+   }
+  ],
+  "total_output_tokens": 0,
+  "total_tokens": 20
+ }
+}

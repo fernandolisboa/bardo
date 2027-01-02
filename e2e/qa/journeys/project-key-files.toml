@@ -1,0 +1,354 @@
+about = "A project's own key: in no file Bardo writes, and asked for after a restore; and the miniatures of a project"
+seed = "showcase"
+window = { width = 1260, height = 780 }
+prepare = [["save-keys", "app"]]
+cassettes = ["commons-thumbnail", "commons-picture-file", "nasa-picture-file", "pixabay-thumbnail", "seeded-footage-thumbnail"]
+every_look = false
+
+[[journey]]
+id = "project-key-nowhere"
+about = "Saves a key for the project, then looks for it in a package, an item file, a settings file and a backup"
+
+[[journey.step]]
+do = "Open Settings"
+click = { name = "Settings", nth = 1, role = "tabitem" }
+until = [{ chosen = { name = "Settings", nth = 1, role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open This project"
+click = { name = "This project", role = "listitem" }
+until = [{ chosen = { name = "This project", role = "listitem" } }]
+
+[[journey.step]]
+do = "Open Claude's key"
+click = { name = "Change: Claude", role = "button" }
+until = [{ shows = { name = "Close: Claude", role = "button" } }]
+
+[[journey.step]]
+do = "Write a key for this project"
+fill = { field = { name = "sk-ant-…", role = "edit" }, text = "sk-ant-api03-abcdefghijklmnopqrstuvwxyz0123456789" }
+only_the_picture = "a secret is not in the tree"
+
+[[journey.step]]
+do = "Save the key"
+click = { name = "Save key", role = "button" }
+until = [{ shows = { name = "Replace key", role = "button" } }]
+
+[[journey.step]]
+do = "Open Narrators"
+click = { name = "Narrators", role = "tabitem" }
+until = [{ chosen = { name = "Narrators", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open the item's menu"
+click = { name = "Item actions", nth = 1, role = "button" }
+until = [{ shows = { name = "Bring into the project", role = "menuitem" } }]
+
+[[journey.step]]
+do = "Pick Bring into the project"
+click = { name = "Bring into the project", role = "menuitem" }
+until = [{ shows = { name = "Name in this project", role = "edit" } }]
+
+[[journey.step]]
+do = "Name the copy"
+fill = { field = { name = "Name in this project", role = "edit" }, text = "Night archivist" }
+until = [{ field = { name = "Name in this project", role = "edit" }, is = "Night archivist" }]
+
+[[journey.step]]
+do = "Bring it"
+click = { name = "Bring it", role = "button" }
+until = [{ shows = { name = "Shareable", role = "checkbox" } }]
+
+[[journey.step]]
+do = "Open its menu"
+click = { name = "Item actions", nth = 1, role = "button" }
+until = [{ shows = { name = "Save to file…", role = "menuitem" } }]
+
+[[journey.step]]
+do = "Pick Save to file…"
+click = { name = "Save to file…", role = "menuitem" }
+until = [{ window = "file" }]
+
+[[journey.step]]
+do = "Say where"
+choose_file = "{work}/Night archivist.bardo-item"
+until = [{ file = "{work}/Night archivist.bardo-item" }]
+within = 30
+
+[[journey.step]]
+do = "Open the project switcher"
+click = { name = "Switch project", role = "button" }
+until = [{ shows = { name = "New project…", role = "button" } }]
+
+[[journey.step]]
+do = "Open the menu of the open project"
+click = { name = "More actions", nth = 1, role = "button" }
+until = [{ shows = { name = "Export project…", role = "text" } }]
+
+[[journey.step]]
+do = "Pick Export project…"
+click = { name = "Export project…", role = "text" }
+until = [{ window = "file" }]
+within = 20
+
+[[journey.step]]
+do = "Say where"
+choose_file = "{work}/Archives.bardo-project"
+until = [{ file = "{work}/Archives.bardo-project" }, { query = "SELECT state FROM job WHERE kind = 'project_export' ORDER BY created_at DESC LIMIT 1", is = "done" }]
+within = 900
+
+[[journey.step]]
+do = "Open Settings"
+click = { name = "Settings", role = "tabitem", nth = 1 }
+until = [{ chosen = { name = "Settings", role = "tabitem", nth = 1 } }]
+
+[[journey.step]]
+do = "Open Backup"
+click = { name = "Backup", role = "listitem" }
+until = [{ chosen = { name = "Backup", role = "listitem" } }]
+
+[[journey.step]]
+do = "Ask for a backup"
+click = { name = "Back up…" }
+until = [{ window = "file" }]
+
+[[journey.step]]
+do = "Say where"
+choose_file = "{work}/whole.zip"
+until = [{ shows = { name = "Show in folder" } }, { file = "{work}/whole.zip" }]
+within = 60
+
+[[journey.step]]
+do = "Ask for a settings file"
+click = { name = "Export settings…" }
+until = [{ shows = { name = "Password again", role = "edit" } }]
+
+[[journey.step]]
+do = "Write a password"
+fill = { field = { name = "Password", role = "edit" }, text = "tide pools at dawn" }
+only_the_picture = "it is hidden by dots"
+
+[[journey.step]]
+do = "Write it again"
+fill = { field = { name = "Password again", role = "edit" }, text = "tide pools at dawn" }
+only_the_picture = "it is hidden by dots"
+
+[[journey.step]]
+do = "Save it"
+click = { name = "Save file…" }
+until = [{ window = "file" }]
+
+[[journey.step]]
+do = "Say where"
+choose_file = "{work}/mine.bardo-settings"
+until = [{ hides = { name = "Password again", role = "edit" } }, { file = "{work}/mine.bardo-settings" }]
+
+[[journey.step]]
+do = "Ask for a settings file to bring in"
+click = { name = "Import settings…" }
+until = [{ window = "file" }]
+
+[[journey.step]]
+do = "Pick it"
+choose_file = "{work}/mine.bardo-settings"
+until = [{ shows = { name = "Password", role = "edit" } }]
+
+[[journey.step]]
+do = "Write its password"
+fill = { field = { name = "Password", role = "edit" }, text = "tide pools at dawn" }
+only_the_picture = "it is hidden by dots"
+
+[[journey.step]]
+do = "Open it"
+click = { name = "Open", role = "button" }
+until = [{ shows = { name = "Import", role = "button" } }]
+within = 30
+evidence = [{ check = "S12.255" }]
+
+[[journey.step]]
+do = "Look for the key in the four"
+harness = ["machine", "search", "{exports}/key-in-files.txt", "abcdefghijklmnopqrstuvwxyz0123456789", "{work}/Archives.bardo-project", "{work}/Night archivist.bardo-item", "{work}/mine.bardo-settings", "{work}/whole.zip"]
+until = [{ file = "{exports}/key-in-files.txt", holds = "not found" }]
+evidence = [{ check = "S12.255", files = ["{exports}/key-in-files.txt"] }]
+
+[[journey]]
+id = "project-key-restored"
+about = "Restores the backup as another user of Windows: the project's key is asked for, and the app's does not take its place"
+
+[[journey.step]]
+do = "Close Bardo"
+bardo = "close"
+
+[[journey.step]]
+do = "Take the project's key out of Windows, as on another user's"
+harness = ["machine", "forget-key", "claude", "Archives"]
+
+[[journey.step]]
+do = "Start over, as another user of Windows"
+harness = ["start-over"]
+
+[[journey.step]]
+do = "Save the keys of the app"
+harness = ["save-keys", "app"]
+
+[[journey.step]]
+do = "Restore the backup"
+harness = ["restore", "{work}/whole.zip"]
+
+[[journey.step]]
+do = "Open Bardo"
+bardo = "open"
+
+[[journey.step]]
+do = "Open Overview"
+click = { name = "Overview", role = "tabitem" }
+until = [{ chosen = { name = "Overview", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open Settings"
+click = { name = "Settings", role = "tabitem", nth = 1 }
+until = [{ chosen = { name = "Settings", role = "tabitem", nth = 1 } }]
+
+[[journey.step]]
+do = "Open Appearance"
+click = { name = "Appearance", role = "listitem" }
+until = [{ chosen = { name = "Appearance", role = "listitem" } }]
+
+[[journey.step]]
+do = "Open Backup"
+click = { name = "Backup", role = "listitem" }
+until = [{ chosen = { name = "Backup", role = "listitem" } }, { shows = { name = "Done", role = "button" } }]
+evidence = [{ check = "S12.256" }]
+
+[[journey.step]]
+do = "Show what to set up again"
+hover = { name = "Open", nth = 1, role = "button" }
+only_the_picture = "it rolls into view"
+evidence = [{ check = "S12.256" }]
+
+[[journey.step]]
+do = "Open the key's place"
+click = { name = "Open", nth = 1, role = "button" }
+until = [{ chosen = { name = "This project", role = "listitem" } }]
+evidence = [{ check = "S12.256" }]
+
+[[journey.step]]
+do = "Open Ideas"
+click = { name = "Ideas", role = "tabitem", nth = 1 }
+until = [{ chosen = { name = "Ideas", role = "tabitem", nth = 1 } }]
+
+[[journey.step]]
+do = "Ask for ideas"
+click = { starts = "Suggest ideas", role = "button" }
+until = [{ query = "SELECT state FROM job WHERE kind = 'theme_suggestion' ORDER BY rowid DESC LIMIT 1", is = "failed" }]
+within = 20
+evidence = [{ check = "S12.256" }]
+
+[[journey.step]]
+do = "Open Jobs"
+click = { name = "Jobs", role = "tabitem" }
+until = [{ chosen = { name = "Jobs", role = "tabitem" } }]
+evidence = [{ check = "S12.256", expect = [{ query = "SELECT COUNT(*) FROM cost_record WHERE purpose = 'theme_ideas' AND at > strftime('%s', 'now', '-5 minutes') * 1000", is = "0" }] }]
+
+[[journey.step]]
+do = "Open Videos"
+click = { name = "Videos", role = "tabitem" }
+until = [{ shows = { name = "New video", role = "button" } }]
+
+[[journey.step]]
+do = "Open a video"
+click = { name = "The probe that never came back", role = "button" }
+until = [{ shows = { name = "All videos", role = "button" } }]
+
+[[journey.step]]
+do = "Open the media of its dossier"
+click = { name = "Media", role = "button" }
+until = [{ shows = { starts = "Review 2 candidates", role = "button" } }]
+within = 20
+evidence = [{ check = "S12.533", expect = [{ asked = "commons-thumbnail" }] }, { check = "S12.523", expect = [{ asked = "commons-thumbnail" }] }]
+
+[[journey.step]]
+do = "Show what the review said"
+hover = { starts = "Review 2 candidates", role = "button" }
+only_the_picture = "the thumbnails are there"
+evidence = [{ check = "S12.523" }]
+
+[[journey.step]]
+do = "Roll to what it said"
+wheel = { over = { role = "window", at = [0.6, 0.7] }, notches = -4 }
+only_the_picture = "it rolls"
+evidence = [{ check = "S12.533" }, { check = "S12.523" }]
+
+[[journey.step]]
+do = "Go back to the list"
+click = { name = "All videos", role = "button" }
+until = [{ shows = { name = "New video", role = "button" } }]
+
+[[journey.step]]
+do = "Open Overview"
+click = { name = "Overview", role = "tabitem" }
+until = [{ chosen = { name = "Overview", role = "tabitem" } }]
+
+[[journey]]
+id = "project-miniatures"
+about = "Deletes the project: the small pictures kept of it go too"
+
+[[journey.step]]
+do = "Open Videos"
+click = { name = "Videos", role = "tabitem" }
+until = [{ chosen = { name = "Videos", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open Styles"
+click = { name = "Styles", role = "tabitem" }
+until = [{ chosen = { name = "Styles", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open World"
+click = { name = "World", role = "tabitem" }
+until = [{ chosen = { name = "World", role = "tabitem" } }]
+
+[[journey.step]]
+do = "See the miniatures kept"
+harness = ["machine", "look-in", "{exports}/miniatures-before.txt", "{local}/cache/miniatures"]
+until = [{ file = "{exports}/miniatures-before.txt", holds = ".jpg" }]
+evidence = [{ check = "S12.708", files = ["{exports}/miniatures-before.txt"] }]
+
+[[journey.step]]
+do = "See what the backup holds"
+harness = ["machine", "look-in", "{exports}/miniatures-backup.txt", "{work}/whole.zip"]
+until = [{ file = "{exports}/miniatures-backup.txt", holds = "files" }]
+evidence = [{ check = "S12.523", files = ["{exports}/miniatures-backup.txt"] }, { check = "S12.708", files = ["{exports}/miniatures-backup.txt"] }]
+
+[[journey.step]]
+do = "Open the project switcher"
+click = { name = "Switch project", role = "button" }
+until = [{ shows = { name = "New project…", role = "button" } }]
+
+[[journey.step]]
+do = "Open the menu of the open project"
+click = { name = "More actions", nth = 1, role = "button" }
+until = [{ shows = { name = "Delete project…", role = "menuitem" } }]
+
+[[journey.step]]
+do = "Go to delete it"
+click = { name = "Delete project…", role = "menuitem" }
+until = [{ off = { name = "Delete", role = "button" } }]
+evidence = [{ check = "S12.257" }]
+
+[[journey.step]]
+do = "Write its name"
+fill = { field = { name = "Type Archives to confirm", role = "edit" }, text = "Archives" }
+until = [{ field = { name = "Type Archives to confirm", role = "edit" }, is = "Archives" }]
+
+[[journey.step]]
+do = "Delete it"
+click = { name = "Delete", role = "button" }
+until = [{ query = "SELECT COUNT(*) FROM project WHERE name = 'Archives' AND state = 'active'", is = "0" }]
+within = 30
+
+[[journey.step]]
+do = "See the miniatures left"
+harness = ["machine", "look-in", "{exports}/miniatures-after.txt", "{local}/cache/miniatures"]
+until = [{ file = "{exports}/miniatures-after.txt", holds = "files" }]
+evidence = [{ check = "S12.708", files = ["{exports}/miniatures-after.txt"] }]

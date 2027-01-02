@@ -1,0 +1,350 @@
+about = "The models and who checks, kept by a backup, a project's package and the settings file"
+seed = "showcase"
+window = { width = 1260, height = 1000 }
+prepare = [["save-keys", "app"], ["set", "DELETE FROM project_key"], ["set", "UPDATE video_project SET spend_cap_kind = 'off'"], ["set", "DELETE FROM budget"], ["set", "DELETE FROM project_budget"], ["set", "UPDATE video_project SET own_text_provider = 'openai', own_text_model = 'gpt-6.3-astra', own_picture_provider = 'gemini', own_picture_model = 'gemini-3-pro-image', own_clip_provider = 'kling', own_clip_model = 'kling-2.5-turbo/1080p', own_checker = 'google:gemini-4-carbon' WHERE title = 'The probe that never came back'"], ["set", "UPDATE channel SET text_provider = 'google', text_model = 'gemini-4-neon', checker = 'claude:claude-opus-5-6' WHERE name = 'Space Archives'"], ["set", "UPDATE channel SET checker = 'openai:gpt-5-terra' WHERE name = 'Vozes do Mar'"], ["set", "UPDATE user_profile SET checker = 'openai:gpt-6.2-sol', models_per_video = 0"]]
+cassettes = ["commons-thumbnail", "commons-picture-file", "nasa-picture-file", "pixabay-thumbnail", "seeded-footage-thumbnail"]
+every_look = false
+minutes = 10
+
+[[journey]]
+id = "who-kept-settings"
+about = "Brings a settings file to a Bardo with nothing"
+
+[[journey.step]]
+do = "Open Settings"
+click = { name = "Settings", nth = 1, role = "tabitem" }
+until = [{ chosen = { name = "Settings", nth = 1, role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open Who does the work"
+click = { name = "Who does the work", role = "listitem" }
+until = [{ chosen = { name = "Who does the work", role = "listitem" } }]
+evidence = [{ check = "Q607.09" }, { check = "Q787.08" }]
+
+[[journey.step]]
+do = "Open Channels and accounts"
+click = { name = "Channels and accounts", role = "tabitem" }
+until = [{ chosen = { name = "Channels and accounts", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Look at the models of the channel"
+hover = { starts = "AI checks: ", role = "button" }
+only_the_picture = "it comes into view"
+evidence = [{ check = "Q607.09" }, { check = "Q787.08", expect = [{ query = "SELECT checker FROM channel WHERE name = 'Vozes do Mar'", is = "openai:gpt-5-terra" }] }]
+
+[[journey.step]]
+do = "Open Settings"
+click = { name = "Settings", nth = 1, role = "tabitem" }
+until = [{ chosen = { name = "Settings", nth = 1, role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open Backup"
+click = { name = "Backup", role = "listitem" }
+until = [{ chosen = { name = "Backup", role = "listitem" } }]
+
+[[journey.step]]
+do = "Ask for a settings file"
+click = { name = "Export settings…", role = "button" }
+until = [{ shows = { name = "Password again", role = "edit" } }]
+
+[[journey.step]]
+do = "Write a password"
+fill = { field = { name = "Password", role = "edit" }, text = "tide pools at dawn" }
+only_the_picture = "it is hidden by dots"
+
+[[journey.step]]
+do = "Write it again"
+fill = { field = { name = "Password again", role = "edit" }, text = "tide pools at dawn" }
+only_the_picture = "it is hidden by dots"
+
+[[journey.step]]
+do = "Save it"
+click = { name = "Save file…", role = "button" }
+until = [{ window = "file" }]
+
+[[journey.step]]
+do = "Say where"
+choose_file = "{work}/mine.bardo-settings"
+until = [{ hides = { name = "Password again", role = "edit" } }, { file = "{work}/mine.bardo-settings" }]
+within = 30
+
+[[journey.step]]
+do = "Ask for a backup"
+click = { name = "Back up…", role = "button" }
+until = [{ window = "file" }]
+
+[[journey.step]]
+do = "Say where"
+choose_file = "{work}/whole.zip"
+until = [{ shows = { name = "Show in folder", role = "button" } }, { file = "{work}/whole.zip" }]
+within = 40
+
+[[journey.step]]
+do = "Open the project switcher"
+click = { name = "Switch project", role = "button" }
+until = [{ shows = { name = "New project…", role = "button" } }]
+
+[[journey.step]]
+do = "Open the menu of the open project"
+click = { name = "More actions", nth = 1, role = "button" }
+until = [{ shows = { name = "Export project…", role = "text" } }]
+
+[[journey.step]]
+do = "Pick Export project…"
+click = { name = "Export project…", role = "text" }
+until = [{ window = "file" }]
+within = 20
+
+[[journey.step]]
+do = "Say where"
+choose_file = "{work}/Archives.bardo-project"
+until = [{ file = "{work}/Archives.bardo-project" }, { query = "SELECT state FROM job WHERE kind = 'project_export' ORDER BY created_at DESC LIMIT 1", is = "done" }]
+within = 60
+
+[[journey.step]]
+do = "Close Bardo"
+bardo = "close"
+
+[[journey.step]]
+do = "Start over, on a computer with nothing"
+harness = ["start-over"]
+
+[[journey.step]]
+do = "Open Bardo"
+bardo = "open"
+
+[[journey.step]]
+do = "Open Settings"
+click = { name = "Settings", nth = 1, role = "tabitem" }
+until = [{ chosen = { name = "Settings", nth = 1, role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open Backup"
+click = { name = "Backup", role = "listitem" }
+until = [{ chosen = { name = "Backup", role = "listitem" } }]
+
+[[journey.step]]
+do = "Ask for a settings file to bring in"
+click = { name = "Import settings…", role = "button" }
+until = [{ window = "file" }]
+
+[[journey.step]]
+do = "Pick it"
+choose_file = "{work}/mine.bardo-settings"
+until = [{ shows = { name = "Password", role = "edit" } }]
+within = 30
+
+[[journey.step]]
+do = "Write its password"
+fill = { field = { name = "Password", role = "edit" }, text = "tide pools at dawn" }
+only_the_picture = "it is hidden by dots"
+
+[[journey.step]]
+do = "Open it"
+click = { name = "Open", role = "button" }
+until = [{ shows = { name = "Import", role = "button" } }]
+evidence = [{ check = "Q607.09" }, { check = "Q787.08" }]
+
+[[journey.step]]
+do = "Bring it in"
+click = { name = "Import", role = "button" }
+until = [{ hides = { name = "Import", role = "button" } }, { query = "SELECT checker || ' ' || models_per_video FROM user_profile", is = "openai:gpt-6.2-sol 0" }]
+within = 30
+evidence = [{ check = "Q607.09" }, { check = "Q787.08" }]
+
+[[journey.step]]
+do = "Open Who does the work"
+click = { name = "Who does the work", role = "listitem" }
+until = [{ chosen = { name = "Who does the work", role = "listitem" } }]
+evidence = [{ check = "Q607.09" }, { check = "Q787.08" }]
+
+[[journey.step]]
+do = "Open Channels and accounts"
+click = { name = "Channels and accounts", role = "tabitem" }
+until = [{ chosen = { name = "Channels and accounts", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Look at the models of its channel"
+hover = { starts = "AI checks: ", role = "button" }
+only_the_picture = "it comes into view"
+evidence = [{ check = "Q607.09" }, { check = "Q787.08" }]
+
+[[journey.step]]
+do = "Open the other channel"
+click = { name = "Vozes do Mar", role = "listitem" }
+until = [{ chosen = { name = "Vozes do Mar", role = "listitem" } }]
+
+[[journey.step]]
+do = "See that it follows Settings"
+hover = { starts = "AI checks: ", role = "button" }
+only_the_picture = "it comes into view"
+evidence = [{ check = "Q787.08", expect = [{ query = "SELECT COUNT(*) FROM channel WHERE name = 'Vozes do Mar' AND checker IS NULL", is = "1" }] }]
+
+[[journey]]
+id = "who-kept-backup"
+about = "Restores a backup on a computer with nothing"
+
+[[journey.step]]
+do = "Close Bardo"
+bardo = "close"
+
+[[journey.step]]
+do = "Start over, on a computer with nothing"
+harness = ["start-over"]
+
+[[journey.step]]
+do = "Open Bardo"
+bardo = "open"
+
+[[journey.step]]
+do = "Open Settings"
+click = { name = "Settings", nth = 1, role = "tabitem" }
+until = [{ chosen = { name = "Settings", nth = 1, role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open Backup"
+click = { name = "Backup", role = "listitem" }
+until = [{ chosen = { name = "Backup", role = "listitem" } }]
+
+[[journey.step]]
+do = "Ask for a backup to restore"
+click = { name = "Restore from a file…", role = "button" }
+until = [{ window = "file" }]
+
+[[journey.step]]
+do = "Pick it"
+choose_file = "{work}/whole.zip"
+until = [{ shows = { name = "Restore and restart", role = "button" } }]
+within = 30
+
+[[journey.step]]
+do = "Restore it"
+click = { name = "Restore and restart", role = "button" }
+until = [{ closed = true }]
+within = 60
+
+[[journey.step]]
+do = "Wait for Bardo to start again"
+bardo = "again"
+
+[[journey.step]]
+do = "See what it says"
+evidence = [{ check = "Q607.09" }, { check = "Q787.08" }]
+
+[[journey.step]]
+do = "Open Who does the work"
+click = { name = "Who does the work", role = "listitem" }
+until = [{ chosen = { name = "Who does the work", role = "listitem" } }]
+evidence = [{ check = "Q607.09" }, { check = "Q787.08" }]
+
+[[journey.step]]
+do = "Let each video pick"
+click = { name = "Each video can pick", role = "button" }
+until = [{ chosen = { name = "Each video can pick", role = "button" } }]
+
+[[journey.step]]
+do = "Open Videos"
+click = { name = "Videos", role = "tabitem" }
+until = [{ shows = { name = "New video", role = "button" } }]
+
+[[journey.step]]
+do = "Open the video"
+click = { name = "The probe that never came back", role = "button" }
+until = [{ shows = { name = "All videos", role = "button" } }]
+
+[[journey.step]]
+do = "Open its settings"
+click = { name = "Edit", nth = 1, role = "button" }
+until = [{ shows = { name = "Close", role = "button" } }]
+
+[[journey.step]]
+do = "Look at its models"
+hover = { starts = "Motion guides", role = "button" }
+only_the_picture = "they come into view"
+evidence = [{ check = "Q607.09" }, { check = "Q787.08" }]
+
+[[journey.step]]
+do = "Close the settings"
+press = "escape"
+until = [{ hides = { name = "Close", role = "button" } }]
+
+[[journey]]
+id = "who-kept-package"
+about = "Brings a project's package to a computer with nothing"
+
+[[journey.step]]
+do = "Close Bardo"
+bardo = "close"
+
+[[journey.step]]
+do = "Start over, on a computer with nothing"
+harness = ["start-over"]
+
+[[journey.step]]
+do = "Open Bardo"
+bardo = "open"
+
+[[journey.step]]
+do = "Open the project switcher"
+click = { name = "Switch project", role = "button" }
+until = [{ shows = { name = "New project…", role = "button" } }]
+
+[[journey.step]]
+do = "Open the ways to bring one in"
+click = { name = "Open or import…", role = "button" }
+until = [{ shows = { name = "Import a project package…", role = "text" } }]
+
+[[journey.step]]
+do = "Pick Import a project package…"
+click = { name = "Import a project package…", role = "text" }
+until = [{ window = "file" }]
+within = 20
+
+[[journey.step]]
+do = "Pick the package"
+choose_file = "{work}/Archives.bardo-project"
+until = [{ shows = { name = "Script", role = "checkbox" } }]
+within = 30
+
+[[journey.step]]
+do = "Roll to the end of the form"
+wheel = { over = { name = "Script", role = "checkbox" }, notches = -20 }
+only_the_picture = "the end comes into view"
+
+[[journey.step]]
+do = "Import it"
+click = { name = "Import", role = "button" }
+until = [{ query = "SELECT state FROM job WHERE kind = 'project_import' ORDER BY created_at DESC LIMIT 1", is = "done" }]
+within = 60
+evidence = [{ check = "Q607.09" }, { check = "Q787.08" }]
+
+[[journey.step]]
+do = "Close the switcher"
+press = "escape"
+until = [{ hides = { name = "New project…", role = "button" } }]
+
+[[journey.step]]
+do = "Open Videos"
+click = { name = "Videos", role = "tabitem" }
+until = [{ shows = { name = "New video", role = "button" } }]
+
+[[journey.step]]
+do = "Open the video"
+click = { name = "The probe that never came back", role = "button" }
+until = [{ shows = { name = "All videos", role = "button" } }]
+
+[[journey.step]]
+do = "Open its settings"
+click = { name = "Edit", nth = 1, role = "button" }
+until = [{ shows = { name = "Close", role = "button" } }]
+
+[[journey.step]]
+do = "Look at its models"
+hover = { starts = "Motion guides", role = "button" }
+only_the_picture = "they come into view"
+evidence = [{ check = "Q607.09" }, { check = "Q787.08" }]
+
+[[journey.step]]
+do = "Close the settings"
+press = "escape"
+until = [{ hides = { name = "Close", role = "button" } }]

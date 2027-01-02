@@ -27,6 +27,11 @@ pub struct File {
     /// (`bardo-e2e cassettes pack`).
     #[serde(default)]
     pub cassettes: Vec<String>,
+    /// What Bardo asks in its own time (a post's numbers, an account read
+    /// again): answered after `cassettes`, and not missed when it is not
+    /// asked.
+    #[serde(default)]
+    pub upkeep: Vec<String>,
     /// Off for journeys whose result no look changes: they run once.
     #[serde(default = "yes")]
     pub every_look: bool,
@@ -150,6 +155,13 @@ pub struct Step {
     /// How far from the middle of what is clicked or pointed at, right and down: for what
     /// has no place in the tree, as a link inside a text of the Guide.
     pub away: Option<[i32; 2]>,
+    /// The same click or key once more after so many seconds, with no look at
+    /// the screen between: what plays is paused where the journey says.
+    pub again: Option<f64>,
+    /// What it waits for passes by (a job at work): its picture is taken at
+    /// once, not when the screen stands still.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub passes: bool,
     pub drag: Option<Drag>,
     pub wheel: Option<Wheel>,
     /// `ctrl+k`, `enter`, `shift+tab`.
@@ -166,6 +178,9 @@ pub struct Step {
     pub bardo: Option<Life>,
     /// A `bardo-e2e` command. Bardo must be closed.
     pub harness: Option<Vec<String>>,
+    /// A `bardo-e2e` command run beside Bardo, open or not: what happens
+    /// around it (the clock, the network's page, a file that goes).
+    pub beside: Option<Vec<String>>,
     pub resize: Option<[u32; 2]>,
 
     /// What the step brings about, all of it. Waited for.
@@ -226,6 +241,9 @@ pub struct Element {
     pub role: Option<String>,
     /// The element it is in, by name: a card's group, a dialog.
     pub within: Option<Box<Target>>,
+    /// What stands right under the panel it scrolls in: it is rolled clear
+    /// of it before the action, for the tree also places what is hidden.
+    pub above: Option<Box<Target>>,
     /// Which one, from 1 and in the tree's order, where no name tells.
     pub nth: Option<usize>,
     /// Where on it, from 0 to 1 across and down; its middle otherwise.
@@ -251,6 +269,11 @@ pub struct Drag {
     pub to: Option<Target>,
     /// Pixels at 100%, in place of `to`.
     pub by: Option<[i32; 2]>,
+    /// A key held all along: `alt`, `ctrl` or `shift`.
+    pub holding: Option<String>,
+    /// Seconds the pointer rests where it got to before it lets go: what a
+    /// video has to show of a drag.
+    pub rest: Option<f32>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -268,7 +291,7 @@ pub struct Fill {
     pub text: String,
 }
 
-/// Something a machine can read. Exactly one of the first twelve.
+/// Something a machine can read. Exactly one of the first thirteen.
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Condition {
@@ -278,6 +301,8 @@ pub struct Condition {
     pub chosen: Option<Target>,
     /// A button that does nothing now. Windows reads it as enabled.
     pub off: Option<Target>,
+    /// A button that works, after it was off while Bardo did something.
+    pub on: Option<Target>,
     /// A field, with `is` or `holds`.
     pub field: Option<Target>,
     /// One value of Bardo's database, with `is` or `holds`.
@@ -371,9 +396,9 @@ fn read_file(path: &Path) -> anyhow::Result<File> {
 }
 
 /// What a step may be kept to or left out of.
-pub const LOOKS: [&str; 10] = [
-    "bancada", "palco", "caderno", "light", "dark", "terminal", "contrast", "narrow", "en-US",
-    "pt-BR",
+pub const LOOKS: [&str; 12] = [
+    "bancada", "palco", "caderno", "light", "dark", "terminal", "contrast", "narrow", "90", "125",
+    "en-US", "pt-BR",
 ];
 
 const ROLES: [&str; 28] = [
@@ -473,6 +498,10 @@ pub fn problems(files: &[File]) -> Vec<String> {
                         .into_iter()
                         .map(|one| format!("{at}: {one}")),
                 );
+                let kept = step.evidence.iter().flat_map(|one| &one.files);
+                for path in kept.filter(|path| misplaced_stars(path)) {
+                    found.push(format!("{at}: {path}: `**` stands for whole folders"));
+                }
                 for asked in step.conditions().filter_map(|one| one.asked.as_ref()) {
                     if !recorded(asked) {
                         found.push(format!("{at}: {asked} is not among the file's recordings"));
@@ -482,6 +511,16 @@ pub fn problems(files: &[File]) -> Vec<String> {
         }
     }
     found
+}
+
+/// Whether `path` has a `**` that is not a whole piece of it, or is its last:
+/// the runner takes `*` for part of a name and `**` for every folder under one.
+fn misplaced_stars(path: &str) -> bool {
+    let (folders, file) = path.rsplit_once('/').unwrap_or(("", path));
+    file.contains("**")
+        || folders
+            .split('/')
+            .any(|piece| piece != "**" && piece.contains("**"))
 }
 
 /// A calibration run is one look, twice: right, and planted.
@@ -544,6 +583,7 @@ impl Step {
             self.choose_file.is_some(),
             self.bardo.is_some(),
             self.harness.is_some(),
+            self.beside.is_some(),
             self.resize.is_some(),
         ]
         .iter()
@@ -573,11 +613,18 @@ impl Step {
             (true, None) if actions == 0 && self.evidence.is_empty() => {
                 found.push("it does nothing".to_owned());
             }
-            (true, None) if actions == 1 && !waits && self.nothing_happens.is_none() => found.push(
-                "say what it brings about (`until`), or why only the picture tells \
+            (true, None)
+                if actions == 1
+                    && !waits
+                    && self.beside.is_none()
+                    && self.nothing_happens.is_none() =>
+            {
+                found.push(
+                    "say what it brings about (`until`), or why only the picture tells \
                  (`only_the_picture`)"
-                    .to_owned(),
-            ),
+                        .to_owned(),
+                )
+            }
             (_, Some(_)) if waits => {
                 found.push("nothing was on screen to compare a picture with".to_owned());
             }
@@ -589,10 +636,27 @@ impl Step {
         if self.away.is_some() && self.click.is_none() && self.hover.is_none() {
             found.push("`away` goes with a `click` or a `hover`".to_owned());
         }
+        if self.passes && (self.until.is_empty() || self.evidence.is_empty()) {
+            found.push("`passes` goes with `until` and `evidence`".to_owned());
+        }
+        if self.again.is_some()
+            && ((self.click.is_none() && self.press.is_none()) || self.only_the_picture.is_none())
+        {
+            found.push(
+                "`again` goes with a `click` or a `press`, and with `only_the_picture`".to_owned(),
+            );
+        }
         if let Some(drag) = &self.drag
             && drag.to.is_some() == drag.by.is_some()
         {
             found.push("a drag goes `to` something or `by` pixels".to_owned());
+        }
+        if let Some(Drag {
+            holding: Some(key), ..
+        }) = &self.drag
+            && !["alt", "ctrl", "shift"].contains(&key.as_str())
+        {
+            found.push(format!("a drag holds alt, ctrl or shift, not {key}"));
         }
         for condition in self.conditions() {
             found.extend(condition.problem());
@@ -687,6 +751,7 @@ impl Condition {
             .or(self.hides.as_ref())
             .or(self.chosen.as_ref())
             .or(self.off.as_ref())
+            .or(self.on.as_ref())
             .or(self.field.as_ref())
     }
 
@@ -696,6 +761,7 @@ impl Condition {
             .or(self.hides.as_mut())
             .or(self.chosen.as_mut())
             .or(self.off.as_mut())
+            .or(self.on.as_mut())
             .or(self.field.as_mut())
     }
 
@@ -705,6 +771,7 @@ impl Condition {
             self.hides.is_some(),
             self.chosen.is_some(),
             self.off.is_some(),
+            self.on.is_some(),
             self.field.is_some(),
             self.query.is_some(),
             self.file.is_some(),
@@ -726,11 +793,9 @@ impl Condition {
         } else if self.times.is_some() && self.asked.is_none() {
             Some("`times` is about a recording".to_owned())
         } else if let Some(path) = self.file.as_ref().or(self.no_file.as_ref())
-            && path.rsplit_once('/').is_some_and(|(folder, _)| {
-                folder.strip_suffix("**").unwrap_or(folder).contains('*')
-            })
+            && misplaced_stars(path)
         {
-            Some(format!("{path}: `*` goes in the last piece, after `**/`"))
+            Some(format!("{path}: `**` stands for whole folders"))
         } else if let Some(window) = &self.window
             && !["maximized", "minimized", "half", "moved", "file"].contains(&window.as_str())
             && !window.split_once('x').is_some_and(|(width, height)| {
@@ -762,6 +827,9 @@ impl Element {
         {
             return Some(format!("{role} is no role"));
         }
-        self.within.as_ref()?.element().problem()
+        [&self.within, &self.above]
+            .into_iter()
+            .flatten()
+            .find_map(|other| other.element().problem())
     }
 }

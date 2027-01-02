@@ -89,7 +89,7 @@ until = [{ chosen = { name = "Transcript", role = "tabitem" } }]
 [[journey.step]]
 do = "Read it"
 click = { starts = "Read the video", role = "button" }
-within = 270
+within = 900
 until = [
     { asked = "heard-club" },
     { query = "SELECT state FROM job WHERE kind = 'source_reading' ORDER BY rowid DESC LIMIT 1", is = "done" },

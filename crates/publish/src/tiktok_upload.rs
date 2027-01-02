@@ -217,7 +217,7 @@ impl<T: Transport> TikTokUploader<T> {
         Ok(Session {
             publish_id: publish_id.to_owned(),
             upload_url: upload_url.to_owned(),
-            issued_at: millis(SystemTime::now()),
+            issued_at: millis(bardo_domain::now()),
         })
     }
 
@@ -307,12 +307,12 @@ impl<T: Transport> VideoUploader for TikTokUploader<T> {
         }
         if size > TIKTOK_MAX_BYTES {
             return Err(UploadError::new(
-                UploadErrorKind::Invalid,
+                UploadErrorKind::Local,
                 "the file is over TikTok's limit",
             ));
         }
         let plan = ChunkPlan::new(size, self.chunk)
-            .map_err(|error| UploadError::new(UploadErrorKind::Invalid, error.to_string()))?;
+            .map_err(|error| UploadError::new(UploadErrorKind::Local, error.to_string()))?;
         // A saved session is the one started here; check it anyway, since
         // the file goes to its address.
         let mut session = run
@@ -332,7 +332,7 @@ impl<T: Transport> VideoUploader for TikTokUploader<T> {
                     // Every chunk was taken; the status says the rest.
                     return Ok(uploaded(current));
                 }
-                if !current.is_fresh(SystemTime::now()) {
+                if !current.is_fresh(bardo_domain::now()) {
                     session = None;
                 }
             }

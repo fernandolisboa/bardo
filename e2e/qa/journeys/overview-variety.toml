@@ -1,0 +1,174 @@
+about = "The Overview says that a video is much like its channel's last ones"
+seed = "showcase"
+window = { width = 1260, height = 1000 }
+prepare = [["save-keys", "app"], ["set", "UPDATE video_project SET title = 'The probe that fell on Australia' WHERE title = 'Who really built the first rocket'"], ["set", "UPDATE video_project SET title = 'The probe that nobody heard' WHERE title = 'The cosmonaut who was erased'"], ["set", "UPDATE video_project SET title = 'The probe that found a moon' WHERE title = 'The station that fell on Australia'"], ["set", "UPDATE video_project SET title = 'The probe that flew on batteries' WHERE title = 'Voices from Apollo 13'"], ["set", "INSERT INTO video_project (id, profile_id, channel_id, niche, title, created_at, video_format, spend_cap_kind, folder_name, folder_project_id, own_reviews, own_motion_depth, hook_model, opening_text) SELECT substr(id, 1, 30) || '0000e1', profile_id, channel_id, niche, 'The probe that came home', created_at + 60000, video_format, spend_cap_kind, folder_name || '-2', folder_project_id, own_reviews, own_motion_depth, hook_model, opening_text FROM video_project WHERE title = 'The probe that flew on batteries'"], ["set", "INSERT INTO script (project_id, profile_id, text, source_generation_id, updated_at) SELECT v.id, s.profile_id, s.text, s.source_generation_id, v.created_at FROM video_project v, script s WHERE s.project_id = (SELECT id FROM video_project WHERE title = 'The probe that never came back') AND v.title LIKE 'The probe that %' AND title <> 'The probe that never came back'"], ["set", "INSERT INTO scene_plan (project_id, id, profile_id, narration_id, generation_id, updated_at) SELECT v.id, substr(v.id, 1, 34) || 'e2', s.profile_id, s.narration_id, s.generation_id, v.created_at FROM video_project v, scene_plan s WHERE s.project_id = (SELECT id FROM video_project WHERE title = 'The probe that never came back') AND v.title LIKE 'The probe that %' AND title <> 'The probe that never came back'"], ["set", "INSERT INTO scene (plan_id, position, start_ms, end_ms, text, generated_prompt, prompt, motion_prompt, kind, cast_members, look, found_asset_id, composition, image_generation_id, image_file) SELECT p.id, s.position, s.start_ms, s.end_ms, s.text, s.generated_prompt, s.prompt, s.motion_prompt, s.kind, s.cast_members, s.look, s.found_asset_id, s.composition, s.image_generation_id, s.image_file FROM scene s JOIN scene_plan mine ON mine.id = s.plan_id AND mine.project_id = (SELECT id FROM video_project WHERE title = 'The probe that never came back'), scene_plan p JOIN video_project v ON v.id = p.project_id AND v.title LIKE 'The probe that %' AND title <> 'The probe that never came back'"], ["set", "INSERT INTO music_prompt (project_id, profile_id, text, generation_id, updated_at) SELECT v.id, m.profile_id, m.text, m.generation_id, v.created_at FROM video_project v, music_prompt m WHERE m.project_id = (SELECT id FROM video_project WHERE title = 'The probe that never came back') AND v.title LIKE 'The probe that %' AND title <> 'The probe that never came back'"], ["set", "INSERT INTO render (id, project_id, profile_id, account_id, network, aspect, resolution, codec, bitrate_kbps, max_duration_secs, loudness_tenths, file, encoder, duration_ns, size_bytes, cut, rendered_at, credited_files, card_length_ns, warnings) SELECT substr(v.id, 1, 34) || 'e3', v.id, v.profile_id, a.id, 'youtube', '16:9', 1080, 'h264', 8000, 43200, -140, 'render-youtube.mp4', 'libopenh264', 30000000000, 1000000, 'a cut', v.created_at, '', 0, '' FROM video_project v JOIN network_account a ON a.channel_id = v.channel_id AND a.network = 'youtube' WHERE v.title LIKE 'The probe that %' AND title <> 'The probe that never came back'"]]
+every_look = false
+
+[[journey]]
+id = "overview-variety"
+about = "Reads the notice and opens each thing it names"
+
+[[journey.step]]
+do = "Open Videos"
+click = { name = "Videos", role = "tabitem" }
+until = [{ shows = { name = "New video", role = "button" } }]
+
+[[journey.step]]
+do = "Open Overview"
+click = { name = "Overview", role = "tabitem" }
+until = [{ chosen = { name = "Overview", role = "tabitem" } }, { shows = { starts = "Script template", role = "hyperlink" } }]
+evidence = [
+    { check = "Q476.01", expect = [{ query = "SELECT count(*) FROM job WHERE state IN ('queued', 'running')", is = "0" }, { query = "SELECT count(*) FROM cost_record", is = "8" }] },
+    { check = "Q476.02" },
+]
+
+[[journey.step]]
+do = "Open the script template"
+click = { starts = "Script template", role = "hyperlink" }
+until = [{ chosen = { name = "Templates", role = "tabitem" } }]
+evidence = [{ check = "Q476.02" }]
+
+[[journey.step]]
+do = "Go back to the Overview"
+click = { name = "Overview", role = "tabitem" }
+until = [{ chosen = { name = "Overview", role = "tabitem" } }, { shows = { starts = "Script template", role = "hyperlink" } }]
+
+[[journey.step]]
+do = "Open the script's length"
+click = { starts = "Script length", role = "hyperlink" }
+until = [{ chosen = { starts = "Script", role = "tabitem" } }, { shows = { name = "All videos", role = "button" } }, { hides = { starts = "Script template", role = "hyperlink" } }]
+evidence = [{ check = "Q476.02" }]
+
+[[journey.step]]
+do = "Go back to the Overview"
+click = { name = "Overview", role = "tabitem" }
+until = [{ chosen = { name = "Overview", role = "tabitem" } }, { shows = { starts = "Script template", role = "hyperlink" } }]
+
+[[journey.step]]
+do = "Open the number of scenes"
+click = { starts = "Number of scenes", role = "hyperlink" }
+until = [{ chosen = { starts = "Scenes", role = "tabitem" } }, { shows = { name = "All videos", role = "button" } }, { hides = { starts = "Script template", role = "hyperlink" } }]
+evidence = [{ check = "Q476.02" }]
+
+[[journey.step]]
+do = "Go back to the Overview"
+click = { name = "Overview", role = "tabitem" }
+until = [{ chosen = { name = "Overview", role = "tabitem" } }, { shows = { starts = "Script template", role = "hyperlink" } }]
+
+[[journey.step]]
+do = "Open the script's first words"
+click = { starts = "First words of the script", role = "hyperlink" }
+until = [{ chosen = { starts = "Script", role = "tabitem" } }, { shows = { name = "All videos", role = "button" } }, { hides = { starts = "Script template", role = "hyperlink" } }]
+evidence = [{ check = "Q476.02" }]
+
+[[journey.step]]
+do = "Go back to the Overview"
+click = { name = "Overview", role = "tabitem" }
+until = [{ chosen = { name = "Overview", role = "tabitem" } }, { shows = { starts = "Script template", role = "hyperlink" } }]
+
+[[journey.step]]
+do = "Open the mix of scenes"
+click = { starts = "Mix of scene kinds", role = "hyperlink" }
+until = [{ chosen = { starts = "Scenes", role = "tabitem" } }, { shows = { name = "All videos", role = "button" } }, { hides = { starts = "Script template", role = "hyperlink" } }]
+evidence = [{ check = "Q476.02" }]
+
+[[journey.step]]
+do = "Go back to the Overview"
+click = { name = "Overview", role = "tabitem" }
+until = [{ chosen = { name = "Overview", role = "tabitem" } }, { shows = { starts = "Script template", role = "hyperlink" } }]
+
+[[journey.step]]
+do = "Open the visual style"
+click = { starts = "Visual style", role = "hyperlink" }
+until = [{ shows = { name = "Close", role = "button" } }]
+evidence = [{ check = "Q476.02" }]
+
+[[journey.step]]
+do = "Go back to the Overview"
+click = { name = "Overview", role = "tabitem" }
+until = [{ chosen = { name = "Overview", role = "tabitem" } }, { shows = { starts = "Script template", role = "hyperlink" } }]
+
+[[journey.step]]
+do = "See that Costs did not move"
+click = { name = "Costs", role = "tabitem" }
+until = [{ chosen = { name = "Costs", role = "tabitem" } }]
+evidence = [
+    { check = "Q476.01", expect = [{ query = "SELECT count(*) FROM job WHERE state IN ('queued', 'running')", is = "0" }, { query = "SELECT count(*) FROM cost_record", is = "8" }] },
+]
+
+[[journey]]
+id = "overview-variety-numbers"
+about = "Changes how many videos the notice compares: it goes, and comes back"
+
+[[journey.step]]
+do = "Open Settings"
+click = { name = "Settings", role = "tabitem", nth = 1 }
+until = [{ chosen = { name = "Settings", role = "tabitem", nth = 1 } }]
+
+[[journey.step]]
+do = "Open Checks"
+click = { name = "Checks", pt = "Checagens", role = "listitem" }
+until = [{ chosen = { name = "Checks", pt = "Checagens", role = "listitem" } }]
+
+[[journey.step]]
+do = "Write 10 in how many videos it compares"
+fill = { field = { name = "Compared with", role = "edit" }, text = "10" }
+only_the_picture = "the number typed is in the field"
+
+[[journey.step]]
+do = "Save it with Enter"
+press = "enter"
+until = [{ query = "SELECT variety_look_back FROM user_profile", is = "10" }]
+evidence = [{ check = "Q476.06" }, { check = "Q878.01" }]
+
+[[journey.step]]
+do = "Open Overview"
+click = { name = "Overview", role = "tabitem" }
+until = [{ chosen = { name = "Overview", role = "tabitem" } }, { hides = { starts = "Script template", role = "hyperlink" } }]
+evidence = [{ check = "Q476.06" }, { check = "Q878.01" }]
+
+[[journey.step]]
+do = "Open Settings"
+click = { name = "Settings", role = "tabitem", nth = 1 }
+until = [{ chosen = { name = "Settings", role = "tabitem", nth = 1 } }]
+
+[[journey.step]]
+do = "Write 3 in how many videos it compares"
+fill = { field = { name = "Compared with", role = "edit" }, text = "3" }
+only_the_picture = "the number typed is in the field"
+
+[[journey.step]]
+do = "Save it with Enter"
+press = "enter"
+until = [{ query = "SELECT variety_look_back FROM user_profile", is = "3" }]
+evidence = [{ check = "Q476.06" }, { check = "Q878.01" }]
+
+[[journey.step]]
+do = "Open Overview"
+click = { name = "Overview", role = "tabitem" }
+until = [{ chosen = { name = "Overview", role = "tabitem" } }, { shows = { starts = "Script template", role = "hyperlink" } }]
+evidence = [{ check = "Q476.06" }, { check = "Q878.01" }]
+
+[[journey]]
+id = "overview-variety-rendered"
+about = "After the render, the title's first words open Publish"
+
+[[journey.step]]
+do = "Close Bardo"
+bardo = "close"
+
+[[journey.step]]
+do = "The video is rendered"
+harness = ["set", "INSERT INTO render (id, project_id, profile_id, account_id, network, aspect, resolution, codec, bitrate_kbps, max_duration_secs, loudness_tenths, file, encoder, duration_ns, size_bytes, cut, rendered_at, credited_files, card_length_ns, warnings) SELECT substr(v.id, 1, 34) || 'e3', v.id, v.profile_id, a.id, 'youtube', '16:9', 1080, 'h264', 8000, 43200, -140, 'render-youtube.mp4', 'libopenh264', 30000000000, 1000000, 'a cut', v.created_at, '', 0, '' FROM video_project v JOIN network_account a ON a.channel_id = v.channel_id AND a.network = 'youtube' WHERE v.title = 'The probe that never came back'"]
+
+[[journey.step]]
+do = "Open Bardo"
+bardo = "open"
+until = [{ chosen = { name = "Overview", role = "tabitem" } }, { shows = { starts = "First words of the title", role = "hyperlink" } }]
+evidence = [{ check = "Q476.01" }, { check = "Q476.02" }]
+
+[[journey.step]]
+do = "Open the title"
+click = { starts = "First words of the title", role = "hyperlink" }
+until = [{ chosen = { starts = "Publish", role = "tabitem" } }]
+evidence = [{ check = "Q476.02" }]

@@ -68,9 +68,36 @@ const NARROW_BAR: f32 = 440.;
 /// What the player's buttons and its time take beside the picture, the
 /// space between them included.
 const CONTROLS: f32 = 300.;
+/// The same in a narrow window, where they take two lines and the time is
+/// short.
+const NARROW_CONTROLS: f32 = 200.;
 /// The most of the window's height the picture takes: the words stay in
 /// sight in a small one.
 const PICTURE_SHARE: f32 = 0.25;
+/// The same for a picture with its buttons under it, them included, and
+/// how high they are with the space over them.
+const STACKED_SHARE: f32 = 0.3;
+const STACKED_CONTROLS: f32 = 76.;
+
+/// How large the player's picture is drawn, `height` high when there is
+/// room for it, and whether its buttons go under it: beside it they leave
+/// more of the words in sight.
+fn picture_size(
+    (height, most): (f32, f32),
+    shape: f32,
+    bar: f32,
+    room: f32,
+    controls: f32,
+) -> (f32, f32, bool) {
+    let held = |height: f32| ((height * shape).min(most), height);
+    let (width, beside) = held(height.min(room * PICTURE_SHARE));
+    if bar >= width + controls {
+        return (width, beside, false);
+    }
+    let stacked = (room * STACKED_SHARE - STACKED_CONTROLS).max(SMALL.0);
+    let (width, height) = held(beside.min(stacked));
+    (width, height, true)
+}
 
 pub(super) fn is_narrow(window: &Window) -> bool {
     crate::appearance::measure(window.viewport_size().width) < NARROW_WINDOW
@@ -493,7 +520,7 @@ impl HighlightsScreen {
         self.load_transcript(false, cx);
         if self.finding_moved(cx) {
             self.load_finding(cx);
-        } else if self.batch_moves() || self.batch_asks() {
+        } else if self.batch_moves() || self.batch_asks() || self.posts_move() {
             self.load_batch(cx);
         }
         self.read_texts(true, cx);
@@ -1904,8 +1931,16 @@ impl HighlightsScreen {
             (false, true) => NARROW,
         };
         let room = crate::appearance::measure(window.viewport_size().height);
-        let height = height.min(room * PICTURE_SHARE);
-        let width = (height * facts.width as f32 / facts.height.max(1) as f32).min(most);
+        let controls = if narrow { NARROW_CONTROLS } else { CONTROLS };
+        let (width, height, under) = picture_size(
+            (height, most),
+            facts.width as f32 / facts.height.max(1) as f32,
+            layout::filled_record(cx),
+            room,
+            controls,
+        );
+        // The small one always has its buttons beside it.
+        let under = tab.large && under;
         // Before it plays, its row's picture stands in.
         let picture = match player.and_then(|player| player.frame.clone()) {
             Some(frame) => Some(ImageSource::Render(frame)),
@@ -2068,10 +2103,9 @@ impl HighlightsScreen {
             .child(above)
             .child(below)
             .children(failed);
-        // A large picture leaves no room beside it in a narrow window, nor
+        // A large picture may leave no room beside it, in a small window or
         // in one that a larger interface fills.
-        let under = narrow || layout::filled_record(cx) < width + CONTROLS;
-        let bar = if tab.large && under {
+        let bar = if under {
             v_flex()
                 .items_start()
                 .child(screen)
@@ -2098,6 +2132,23 @@ mod tests {
     use bardo_app::bardo_domain::{HeardSound, Passage, ReadText, ReadWord};
 
     use super::*;
+
+    #[test]
+    fn a_large_picture_leaves_the_words_in_sight() {
+        let wide = 16. / 9.;
+        // A low window whose record has room for the buttons beside it.
+        let (width, height, under) = picture_size(LARGE, wide, 560., 600., NARROW_CONTROLS);
+        assert!(!under && height == 150. && width < 560. - NARROW_CONTROLS);
+        // With no room beside it, it gives some of its height to them.
+        let (_, height, under) = picture_size(LARGE, wide, 400., 600., NARROW_CONTROLS);
+        assert!(under && height + STACKED_CONTROLS <= 0.3 * 600. + 1.);
+        // Never smaller than the small one of a wide window.
+        let (_, height, under) = picture_size(LARGE, wide, 300., 400., NARROW_CONTROLS);
+        assert!(under && height == SMALL.0);
+        // A tall window shows all of it.
+        let (_, height, _) = picture_size(LARGE, wide, 400., 1_400., NARROW_CONTROLS);
+        assert_eq!(height, LARGE.0);
+    }
 
     #[test]
     fn a_passage_reads_with_what_is_heard_and_seen_in_its_place() {

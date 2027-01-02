@@ -15,6 +15,9 @@ bardo-media.workspace = true
 # Packs and checks the recorded answers of a QA run (`cassettes`).
 bardo-replay.workspace = true
 bardo-storage.workspace = true
+# The clock and the sign-in pages of a journey (`beside`).
+form_urlencoded.workspace = true
+jiff.workspace = true
 # Reads Bardo's database beside an open Bardo (`query`).
 # `functions`: what the SQL of a state has beside SQLite's own (`put`).
 rusqlite = { workspace = true, features = ["functions"] }
@@ -29,18 +32,21 @@ toml.workspace = true
 tempfile = "3"
 # What the Recycle Bin holds, and its *Restore* (`machine`).
 trash = "5"
+# The ids of the accounts whose tokens are listed (`beside`).
 uuid.workspace = true
 zip.workspace = true
 # Reads the look job's screenshots (`check-shots`) and writes the design
 # sheets (`sheets`).
 image = { version = "0.25", default-features = false, features = ["png", "jpeg"] }
 
+# Signs the ID token of a played ChatGPT sign-in (`machine browser-answers`).
+base64.workspace = true
+ring = "0.17"
+
 # The capture run (#540), under `qa-capture` alone: its calls through the
 # adapters, its secret gate and the interview's fingerprint.
 bardo-ai = { workspace = true, optional = true }
 bardo-banks = { workspace = true, optional = true }
-base64 = { workspace = true, optional = true }
-jiff = { workspace = true, optional = true }
 regex = { workspace = true, optional = true }
 
 [features]
@@ -51,8 +57,6 @@ qa-capture = [
     "bardo-app/qa-replay",
     "dep:bardo-ai",
     "dep:bardo-banks",
-    "dep:base64",
-    "dep:jiff",
     "dep:regex",
 ]
 

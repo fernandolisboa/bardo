@@ -118,7 +118,9 @@ As palavras que o Bardo usa, em termos simples.
 
 **Cena livre**: uma cena desenhada por uma página que se move, escrita só para ela por um modelo de texto, filmada por um navegador do seu computador e conferida nos quadros ([Cenas livres](scenes.md#custom)).
 
-**Cena 3D**: uma cena que o Blender desenha no seu computador, de um mapa em relevo ou de um modelo 3D ([Cenas 3D](scenes.md#3d)).
+**Cena 3D**: uma cena que o Blender desenha no seu computador, de um mapa em relevo, de um modelo 3D ou de um programa que um modelo de texto escreve ([Cenas 3D](scenes.md#3d)).
+
+**Cena escrita**: uma cena 3D montada por um pequeno programa que um modelo de texto escreve só para ela, conferida em três quadros ([Cenas 3D escritas](scenes.md#3d-written)).
 
 **Mapa em relevo**: um mapa de um lugar real desenhado com a altura dele, a partir de alturas do terreno buscadas uma vez ([Mapas em relevo](scenes.md#3d-map)).
 

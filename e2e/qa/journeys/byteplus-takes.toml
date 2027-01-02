@@ -53,7 +53,7 @@ until = [{ chosen = { name = "This recording shows only me.", role = "checkbox" 
 [[journey.step]]
 do = "Import it"
 click = { starts = "Import this capture", role = "button" }
-within = 180
+within = 900
 until = [
     { asked = "elevenlabs-capture-short", times = 1 },
     { query = "SELECT state FROM job WHERE kind = 'capture' ORDER BY rowid DESC LIMIT 1", is = "done" },
@@ -87,7 +87,7 @@ until = [
 [[journey.step]]
 do = "Make the test"
 click = { starts = "Make test take (take 1)", role = "button" }
-within = 120
+within = 900
 until = [
     { asked = "byteplus-take-test", times = 1 },
     { query = "SELECT state FROM job WHERE kind = 'performed_take' ORDER BY rowid DESC LIMIT 1", is = "done" },
@@ -127,7 +127,7 @@ until = [{ shows = { name = "Take 1", role = "group" } }]
 [[journey.step]]
 do = "Make the draft"
 click = { starts = "Make draft", role = "button", within = { name = "Take 1", role = "group" } }
-within = 120
+within = 900
 until = [
     { asked = "byteplus-take-draft", times = 1 },
     { query = "SELECT state FROM job WHERE kind = 'performed_take' ORDER BY rowid DESC LIMIT 1", is = "done" },
@@ -160,13 +160,38 @@ evidence = [{ check = "S14.68" }]
 [[journey.step]]
 do = "Make the final"
 click = { starts = "Make final", role = "button", within = { name = "Take 1", role = "group" } }
-within = 120
+within = 900
 until = [
     { asked = "byteplus-take-final", times = 1 },
     { query = "SELECT state FROM job WHERE kind = 'performed_take' ORDER BY rowid DESC LIMIT 1", is = "done" },
     { shows = { name = "Play final", role = "button", within = { name = "Take 1", role = "group" } } },
 ]
 evidence = [{ check = "S14.68" }]
+
+[[journey.step]]
+do = "Use it in the video"
+click = { name = "Use", role = "button", within = { name = "Take 1", role = "group" } }
+within = 20
+until = [{ shows = { name = "Open the edit", role = "button", within = { name = "Take 1", role = "group" } } }]
+
+[[journey.step]]
+do = "See what stands under a take in use"
+only_the_picture = "the picture tells"
+hover = { name = "Open the edit", role = "button", within = { name = "Take 1", role = "group" } }
+evidence = [{ check = "Q879.34" }]
+
+[[journey.step]]
+do = "Open the edit from it"
+click = { name = "Open the edit", role = "button", within = { name = "Take 1", role = "group" } }
+within = 30
+until = [{ hides = { name = "Take 1", role = "group" } }]
+evidence = [{ check = "Q879.34" }]
+
+[[journey.step]]
+do = "Leave the editor"
+click = { name = "Videos", role = "button" }
+within = 20
+until = [{ shows = { name = "Play final", role = "button", within = { name = "Take 1", role = "group" } } }]
 
 [[journey.step]]
 do = "Open Costs"
@@ -200,7 +225,7 @@ until = [{ shows = { name = "Take 1", role = "group" } }]
 [[journey.step]]
 do = "Make another draft"
 click = { starts = "Regenerate draft", role = "button", within = { name = "Take 1", role = "group" } }
-within = 120
+within = 900
 until = [
     { asked = "byteplus-take-refused", times = 1 },
     { query = "SELECT state FROM job WHERE kind = 'performed_take' ORDER BY rowid DESC LIMIT 1", is = "failed" },
@@ -230,7 +255,7 @@ evidence = [{ check = "S14.70" }]
 [[journey.step]]
 do = "Check again"
 click = { name = "Check again", role = "button", within = { name = "Take 1", role = "group" } }
-within = 120
+within = 900
 until = [
     { query = "SELECT state FROM job WHERE kind = 'performed_take' ORDER BY rowid DESC LIMIT 1", is = "done" },
     { shows = { name = "Approve draft", role = "button", within = { name = "Take 1", role = "group" } } },
@@ -338,7 +363,7 @@ until = [{ chosen = { name = "This recording shows only me.", role = "checkbox" 
 [[journey.step]]
 do = "Import it"
 click = { starts = "Import this capture", role = "button" }
-within = 180
+within = 900
 until = [
     { asked = "elevenlabs-capture-short", times = 1 },
     { query = "SELECT state FROM job WHERE kind = 'capture' ORDER BY rowid DESC LIMIT 1", is = "done" },

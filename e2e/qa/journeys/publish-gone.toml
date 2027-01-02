@@ -1,0 +1,149 @@
+about = "Files that are gone, or on their way, as Publish shows them"
+seed = "showcase"
+prepare = [["save-keys"], ["save-app-credentials"], ["connect", "all"], ["render", "all"]]
+every_look = false
+window = { width = 1260, height = 780 }
+upkeep = ["find-preview-nasa", "find-preview-commons", "find-preview-commons-clip", "find-preview-pexels", "find-preview-pixabay", "youtube-account-read", "youtube-numbers", "instagram-numbers", "tiktok-numbers", "youtube-video-numbers"]
+
+[[journey]]
+id = "gone-files"
+about = "Files deleted under Publish, and one moved"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for The probe that never came back"
+type = "the probe that"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "the probe that" },
+    { shows = { name = "The probe that never came back", role = "text" } },
+    { hides = { name = "World", role = "text" } },
+]
+
+[[journey.step]]
+do = "Open The probe that never came back"
+click = { name = "The probe that never came back", role = "text" }
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Open Publish"
+click = { starts = "Publish", pt = "Publicação", role = "tabitem" }
+until = [{ shows = { starts = "Export (", pt = "Exportar (", role = "button" } }]
+
+[[journey.step]]
+do = "Pick Instagram Reels"
+click = { name = "Instagram Reels", role = "listitem" }
+until = [{ chosen = { name = "Instagram Reels", role = "listitem" } }]
+
+[[journey.step]]
+do = "The file of YouTube is deleted"
+beside = ["delete-files", "{projects}/**/render-youtube.mp4"]
+
+[[journey.step]]
+do = "Export all of them at once"
+only_the_picture = "Bardo says that a file is gone, and queues nothing"
+click = { starts = "Export (", pt = "Exportar (", role = "button" }
+
+[[journey.step]]
+do = "See that a file is gone"
+only_the_picture = "the picture tells"
+hover = { name = "About: The upload review", pt = "Sobre: A revisão do envio", role = "button" }
+evidence = [
+    { check = "Q962.02", expect = [{ query = "SELECT count(*) FROM job WHERE kind IN ('export', 'upload')", is = "0" }] },
+]
+
+[[journey.step]]
+do = "Pick TikTok"
+click = { name = "TikTok", role = "listitem" }
+until = [{ chosen = { name = "TikTok", role = "listitem" } }]
+
+[[journey.step]]
+do = "Review the upload to TikTok"
+click = { name = "Review upload", role = "button" }
+until = [{ shows = { name = "Send to TikTok inbox", role = "button" } }]
+
+[[journey.step]]
+do = "The file of TikTok is deleted"
+beside = ["delete-files", "{projects}/**/render-tiktok.mp4"]
+
+[[journey.step]]
+do = "Send it"
+click = { name = "Send to TikTok inbox", role = "button" }
+until = [{ hides = { name = "Send to TikTok inbox", role = "button" } }]
+evidence = [
+    { check = "Q962.02", expect = [{ query = "SELECT count(*) FROM job WHERE kind IN ('export', 'upload')", is = "0" }] },
+]
+
+[[journey.step]]
+do = "Look at the script meanwhile"
+click = { starts = "Script", role = "tabitem" }
+until = [{ hides = { name = "X", role = "listitem" } }]
+
+[[journey.step]]
+do = "The file of X is moved in its folder"
+beside = ["rename-files", "{projects}/**/render-x.mp4", ".moved"]
+
+[[journey.step]]
+do = "Open Publish again"
+click = { starts = "Publish", pt = "Publicação", role = "tabitem" }
+until = [{ shows = { name = "X", role = "listitem" } }]
+
+[[journey.step]]
+do = "Pick X"
+click = { name = "X", role = "listitem" }
+until = [{ chosen = { name = "X", role = "listitem" } }]
+
+[[journey.step]]
+do = "See the player's place"
+only_the_picture = "only the picture tells"
+wheel = { over = { role = "window", at = [0.7, 0.6] }, notches = -30 }
+evidence = [{ check = "Q905.02" }]
+
+[[journey]]
+id = "gone-again"
+about = "A file is rendered again while Publish is open"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for The probe that never came back"
+type = "the probe that"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "the probe that" },
+    { shows = { name = "The probe that never came back", role = "text" } },
+    { hides = { name = "World", role = "text" } },
+]
+
+[[journey.step]]
+do = "Open The probe that never came back"
+click = { name = "The probe that never came back", role = "text" }
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Open Render"
+click = { starts = "Render", pt = "Renderização", role = "tabitem" }
+until = [{ shows = { starts = "Render (", pt = "Renderizar (", role = "button" } }]
+
+[[journey.step]]
+do = "Press Render"
+click = { starts = "Render (", pt = "Renderizar (", role = "button" }
+until = [{ shows = { name = "Render now", role = "button" } }]
+
+[[journey.step]]
+do = "Go on"
+only_the_picture = "the job starts"
+click = { name = "Render now", role = "button" }
+
+[[journey.step]]
+do = "Open Publish"
+click = { starts = "Publish", pt = "Publicação", role = "tabitem" }
+until = [{ chosen = { starts = "Publish", pt = "Publicação", role = "tabitem" } }]
+evidence = [
+    { check = "Q962.03", expect = [{ query = "SELECT state FROM job WHERE kind = 'render' ORDER BY rowid DESC LIMIT 1", is = "running" }] },
+]

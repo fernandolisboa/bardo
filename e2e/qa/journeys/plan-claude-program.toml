@@ -1,0 +1,274 @@
+about = "Which Claude Code the plan runs: npm's, a file chosen, one that is gone, one that is not Claude Code"
+seed = "showcase"
+prepare = [["save-keys"], ["machine", "stand-in", "claude", "claude-plan/signed-in", "e2e/qa/plans/claude-script"]]
+every_look = false
+window = { width = 1260, height = 780 }
+
+[[journey]]
+id = "claude-file-chosen"
+about = "Chooses npm's claude.cmd, checks it, and it stays after a restart"
+
+[[journey.step]]
+do = "Put npm's Claude Code on the computer"
+harness = ["machine", "stand-in", "at", "{work}/npm/claude.cmd", "claude-plan/signed-in"]
+
+[[journey.step]]
+do = "Open Settings"
+click = { name = "Settings", nth = 1, role = "tabitem" }
+until = [{ chosen = { name = "Settings", nth = 1, role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open Claude plan's row"
+click = { name = "Set up: Claude plan", role = "button" }
+until = [{ shows = { name = "Close: Claude plan", role = "button" } }]
+
+[[journey.step]]
+do = "Ask for a file"
+click = { name = "Choose file…", role = "button" }
+until = [{ window = "file" }]
+evidence = [{ check = "S12.837", screen = true }]
+
+[[journey.step]]
+do = "Choose npm's script"
+choose_file = "{work}/npm/claude.cmd"
+until = [{ query = "SELECT coalesce(claude_code_path, 'none') FROM user_profile", holds = "claude.cmd" }, { shows = { name = "Use the one found automatically", role = "button" } }]
+evidence = [{ check = "S12.837" }]
+
+[[journey.step]]
+do = "Check the plan"
+click = { name = "Check", pt = "Conferir", role = "button", within = { name = "Plans you sign in to" } }
+only_the_picture = "it says it is checked"
+evidence = [{ check = "S12.836", video = true, screen = true }]
+
+[[journey.step]]
+do = "Show what it found"
+hover = { name = "Pick key or plan", role = "hyperlink" }
+only_the_picture = "it rolls into view"
+evidence = [{ check = "S12.836", video = true, screen = true }]
+
+[[journey.step]]
+do = "Close Bardo"
+bardo = "close"
+
+[[journey.step]]
+do = "Open Bardo"
+bardo = "open"
+until = [{ query = "SELECT coalesce(claude_code_path, 'none') FROM user_profile", holds = "claude.cmd" }]
+
+[[journey.step]]
+do = "Open Settings"
+click = { name = "Settings", nth = 1, role = "tabitem" }
+until = [{ chosen = { name = "Settings", nth = 1, role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open Claude plan's row"
+click = { name = "Set up: Claude plan", role = "button" }
+until = [{ shows = { name = "Close: Claude plan", role = "button" } }]
+
+[[journey.step]]
+do = "Show the file after the restart"
+hover = { name = "Use the one found automatically", role = "button" }
+only_the_picture = "it rolls into view"
+evidence = [{ check = "S12.837", expect = [{ query = "SELECT coalesce(claude_code_path, 'none') FROM user_profile", holds = "claude.cmd" }] }]
+
+[[journey.step]]
+do = "Go back to the one found"
+click = { name = "Use the one found automatically", role = "button" }
+until = [{ hides = { name = "Use the one found automatically", role = "button" } }, { query = "SELECT coalesce(claude_code_path, 'none') FROM user_profile", holds = "none" }]
+evidence = [{ check = "S12.837" }]
+
+[[journey]]
+id = "claude-file-gone"
+about = "The file chosen is deleted"
+
+[[journey.step]]
+do = "Open Settings"
+click = { name = "Settings", nth = 1, role = "tabitem" }
+until = [{ chosen = { name = "Settings", nth = 1, role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open Claude plan's row"
+click = { name = "Set up: Claude plan", role = "button" }
+until = [{ shows = { name = "Close: Claude plan", role = "button" } }]
+
+[[journey.step]]
+do = "Ask for a file"
+click = { name = "Choose file…", role = "button" }
+until = [{ window = "file" }]
+
+[[journey.step]]
+do = "Choose it"
+choose_file = "{work}/npm/claude.cmd"
+until = [{ query = "SELECT coalesce(claude_code_path, 'none') FROM user_profile", holds = "claude.cmd" }, { shows = { name = "Use the one found automatically", role = "button" } }]
+
+[[journey.step]]
+do = "Close Bardo"
+bardo = "close"
+
+[[journey.step]]
+do = "Delete it"
+harness = ["machine", "remove", "{work}/npm"]
+
+[[journey.step]]
+do = "Open Bardo"
+bardo = "open"
+
+[[journey.step]]
+do = "Open Settings"
+click = { name = "Settings", nth = 1, role = "tabitem" }
+until = [{ chosen = { name = "Settings", nth = 1, role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open Claude plan's row"
+click = { name = "Set up: Claude plan", role = "button" }
+until = [{ shows = { name = "Close: Claude plan", role = "button" } }]
+
+[[journey.step]]
+do = "Show what the row says"
+hover = { name = "Use the one found automatically", role = "button" }
+only_the_picture = "it rolls into view"
+evidence = [{ check = "S12.838", expect = [{ off = { name = "Check", pt = "Conferir", role = "button", within = { name = "Plans you sign in to" } } }] }]
+
+[[journey]]
+id = "claude-not-claude"
+about = "Chooses a program that is not Claude Code, then npm's shim with no extension"
+
+[[journey.step]]
+do = "Put another program on the computer"
+harness = ["machine", "stand-in", "at", "{work}/other/editor.exe", "claude-plan/not-claude-code"]
+
+[[journey.step]]
+do = "Open Settings"
+click = { name = "Settings", nth = 1, role = "tabitem" }
+until = [{ chosen = { name = "Settings", nth = 1, role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open Claude plan's row"
+click = { name = "Set up: Claude plan", role = "button" }
+until = [{ shows = { name = "Close: Claude plan", role = "button" } }]
+
+[[journey.step]]
+do = "Ask for a file"
+click = { name = "Choose file…", role = "button" }
+until = [{ window = "file" }]
+
+[[journey.step]]
+do = "Choose it"
+choose_file = "{work}/other/editor.exe"
+until = [{ query = "SELECT coalesce(claude_code_path, 'none') FROM user_profile", holds = "editor.exe" }]
+
+[[journey.step]]
+do = "Check the plan"
+click = { name = "Check", pt = "Conferir", role = "button", within = { name = "Plans you sign in to" } }
+only_the_picture = "it says it is not Claude Code"
+
+[[journey.step]]
+do = "Show what it found"
+hover = { name = "Pick key or plan", role = "hyperlink" }
+only_the_picture = "it rolls into view"
+evidence = [{ check = "S12.839" }]
+
+[[journey.step]]
+do = "List the folder it was chosen from"
+harness = ["machine", "look-in", "{exports}/chosen.txt", "{work}/other"]
+until = [{ file = "{exports}/chosen.txt", holds = "editor.exe" }]
+evidence = [{ check = "S12.839", files = ["{exports}/chosen.txt"] }]
+
+[[journey.step]]
+do = "Put npm's shim with no extension there"
+harness = ["machine", "write", "{work}/shim/claude", "#!/bin/sh"]
+
+[[journey.step]]
+do = "Ask for a file"
+click = { name = "Choose file…", role = "button" }
+until = [{ window = "file" }]
+
+[[journey.step]]
+do = "Choose it"
+choose_file = "{work}/shim/claude"
+until = [{ query = "SELECT coalesce(claude_code_path, 'none') FROM user_profile", holds = "shim" }]
+
+[[journey.step]]
+do = "Check the plan"
+click = { name = "Check", pt = "Conferir", role = "button", within = { name = "Plans you sign in to" } }
+only_the_picture = "it says it is not Claude Code"
+
+[[journey.step]]
+do = "Show what it found"
+hover = { name = "Pick key or plan", role = "hyperlink" }
+only_the_picture = "it rolls into view"
+evidence = [{ check = "S12.839" }]
+
+[[journey.step]]
+do = "Go back to the one found"
+click = { name = "Use the one found automatically", role = "button" }
+until = [{ hides = { name = "Use the one found automatically", role = "button" } }]
+
+[[journey]]
+id = "claude-check-closed"
+about = "Closes Bardo while a check runs"
+
+[[journey.step]]
+do = "Put a Claude Code there that never ends"
+harness = ["machine", "stand-in", "claude", "claude-plan/signed-in", "claude-plan/tree"]
+
+[[journey.step]]
+do = "Open Settings"
+click = { name = "Settings", nth = 1, role = "tabitem" }
+until = [{ chosen = { name = "Settings", nth = 1, role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open Claude plan's row"
+click = { name = "Set up: Claude plan", role = "button" }
+until = [{ shows = { name = "Close: Claude plan", role = "button" } }]
+
+[[journey.step]]
+do = "Check the plan"
+click = { name = "Check", pt = "Conferir", role = "button", within = { name = "Plans you sign in to" } }
+only_the_picture = "it is checking"
+evidence = [{ check = "S12.840" }]
+
+[[journey.step]]
+do = "List what runs"
+harness = ["machine", "running", "{exports}/checking.txt", "claude", "node", "cmd"]
+until = [{ file = "{exports}/checking.txt", holds = "claude: 2 running" }]
+evidence = [{ check = "S12.840", files = ["{exports}/checking.txt"] }]
+
+[[journey.step]]
+do = "Close Bardo"
+bardo = "close"
+
+[[journey.step]]
+do = "List what is left"
+harness = ["machine", "running", "{exports}/closed.txt", "claude", "node", "cmd"]
+until = [{ file = "{exports}/closed.txt", holds = "claude: 0 running" }]
+
+[[journey.step]]
+do = "Put the plan's own back"
+harness = ["machine", "stand-in", "claude", "claude-plan/signed-in", "e2e/qa/plans/claude-script"]
+
+[[journey.step]]
+do = "Open Bardo"
+bardo = "open"
+
+[[journey.step]]
+do = "Open Settings"
+click = { name = "Settings", nth = 1, role = "tabitem" }
+until = [{ chosen = { name = "Settings", nth = 1, role = "tabitem" } }]
+evidence = [{ check = "S12.840", files = ["{exports}/closed.txt"] }]
+
+[[journey.step]]
+do = "Open Claude plan's row"
+click = { name = "Set up: Claude plan", role = "button" }
+until = [{ shows = { name = "Close: Claude plan", role = "button" } }]
+
+[[journey.step]]
+do = "Check the plan"
+click = { name = "Check", pt = "Conferir", role = "button", within = { name = "Plans you sign in to" } }
+only_the_picture = "it says it is checked"
+
+[[journey.step]]
+do = "List the folder the checks run in"
+harness = ["machine", "look-in", "{exports}/claude-plan.txt", "{local}/claude-plan"]
+until = [{ file = "{exports}/claude-plan.txt" }]
+evidence = [{ check = "S12.841", files = ["{exports}/claude-plan.txt"] }]

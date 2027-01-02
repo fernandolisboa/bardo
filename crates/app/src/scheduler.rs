@@ -83,7 +83,7 @@ pub(crate) fn mark_missed(
     let mut stored = jobs.list(owner)?;
     // A job the other process (the background agent) runs is its own: it
     // publishes the post or marks it missed itself.
-    let held = jobs.held_elsewhere(owner, SystemTime::now())?;
+    let held = jobs.held_elsewhere(owner, bardo_domain::now())?;
     let mut marked = 0;
     for mut publication in publications.all_publications(owner)? {
         let Some(due) = publication.due() else {
@@ -194,7 +194,7 @@ impl Bardo {
         id: PublicationId,
         due: SystemTime,
     ) -> Result<(), MissedPostError> {
-        check_publish_time(due, SystemTime::now()).map_err(MissedPostError::Schedule)?;
+        check_publish_time(due, bardo_domain::now()).map_err(MissedPostError::Schedule)?;
         let due = crate::publications::whole_millis(due);
         let missed = self.missed(id)?;
         let mut publication = missed.clone();
@@ -202,14 +202,14 @@ impl Bardo {
         upload
             .due_again(due)
             .map_err(|_| MissedPostError::NotMissed)?;
-        let starts_at = Some(prepare_at(due)).filter(|at| *at > SystemTime::now());
+        let starts_at = Some(prepare_at(due)).filter(|at| *at > bardo_domain::now());
         self.requeue_missed(&missed, publication, starts_at)
     }
 
     /// Gives a post that waits for its due time another one, which must be
     /// ahead. One Bardo is already sending or posting keeps its time.
     pub fn change_due(&self, id: PublicationId, due: SystemTime) -> Result<(), MissedPostError> {
-        check_publish_time(due, SystemTime::now()).map_err(MissedPostError::Schedule)?;
+        check_publish_time(due, bardo_domain::now()).map_err(MissedPostError::Schedule)?;
         let due = crate::publications::whole_millis(due);
         let waiting = || -> Result<Publication, MissedPostError> {
             self.publications
@@ -245,7 +245,7 @@ impl Bardo {
             Ok(()) => Some(due),
             Err(_) => publication.due(),
         };
-        let starts_at = next.map(prepare_at).filter(|at| *at > SystemTime::now());
+        let starts_at = next.map(prepare_at).filter(|at| *at > bardo_domain::now());
         self.jobs.retry_at(job, starts_at)?;
         moved
     }
@@ -434,6 +434,32 @@ mod tests {
         assert!(claimed >= due, "claimed from its due time");
         // Instagram takes no publish time: Bardo keeps it.
         assert_eq!(s.h.reels.videos.lock().unwrap()[0].publish_at, None);
+    }
+
+    #[test]
+    fn a_reel_whose_time_passed_while_the_computer_slept_waits_for_the_user() {
+        let s = ready();
+        s.h.reels.stall_state.store(true, Ordering::SeqCst);
+        s.h.reels
+            .states
+            .lock()
+            .unwrap()
+            .push_back(Ok(VideoState::Processing));
+        let id = schedule(&s, SystemTime::now() + 2 * 60 * MINUTE);
+        wait_until("checking", || {
+            s.h.reels.state_stalled.load(Ordering::SeqCst)
+        });
+        // Its time was hours ago when the run goes on.
+        let mut publication = upload(&s);
+        publication.upload_mut().unwrap().publish_at =
+            Some(whole_millis(SystemTime::now() - 4 * 60 * MINUTE));
+        assert!(s.app.publications.save_upload(&publication).unwrap());
+        s.h.reels.stall_state.store(false, Ordering::SeqCst);
+        wait_until("missed", || matches!(state(&s), UploadState::Missed(_)));
+        assert!(s.h.reels.published.lock().unwrap().is_empty());
+        assert_eq!(s.app.missed_posts().unwrap().len(), 1);
+        assert_eq!(upload(&s).upload().unwrap().claimed_at, None);
+        assert_eq!(upload(&s).upload().unwrap().job, id);
     }
 
     #[test]

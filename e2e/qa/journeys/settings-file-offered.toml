@@ -1,0 +1,75 @@
+about = "What the bar says of a settings file given to the installer, in a small window"
+seed = "showcase"
+window = { width = 640, height = 600 }
+prepare = [["save-keys", "app"]]
+every_look = false
+first_look = true
+leave_offers = true
+
+[[journey]]
+id = "settings-file-offered"
+about = "Opens Bardo after the installer left a file in a long folder"
+
+[[journey.step]]
+do = "Close Bardo"
+bardo = "close"
+
+[[journey.step]]
+do = "The installer leaves its answers"
+harness = ["machine", "write", "{data}/setup-choices.toml", "settings_file = '''{work}/A folder of settings files kept from the other computer/January of 2027, after the move to the new flat/bardo.bardo-settings'''"]
+
+[[journey.step]]
+do = "Open Bardo"
+bardo = "open"
+until = [{ shows = { name = "Choose what to import", role = "button" } }]
+evidence = [{ check = "Q940.06" }]
+
+[[journey.step]]
+do = "Point at the bar's text"
+hover = { name = "Choose what to import", role = "button" }
+away = [-330, 0]
+until = [{ shows = { role = "tooltip" } }]
+evidence = [{ check = "Q940.06" }]
+
+[[journey.step]]
+do = "Put it off"
+click = { name = "Not now", role = "button" }
+until = [{ hides = { name = "Choose what to import", role = "button" } }, { shows = { name = "Start the tour", role = "button" } }]
+
+[[journey.step]]
+do = "Put the tour off"
+click = { name = "Not now", role = "button" }
+until = [{ hides = { name = "Start the tour", role = "button" } }]
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “Settings”"
+type = "Settings"
+until = [{ field = { name = "Search or go to…", role = "edit" }, is = "Settings" }, { shows = { name = "Settings", pt = "Configurações", role = "text" } }]
+not_in = ["pt-BR"]
+
+[[journey.step]]
+do = "Write “Configurações”"
+type = "Configurações"
+until = [{ field = { name = "Search or go to…", role = "edit" }, is = "Configurações" }, { shows = { name = "Settings", pt = "Configurações", role = "text" } }]
+only_in = ["pt-BR"]
+
+[[journey.step]]
+do = "Go to Settings"
+click = { name = "Settings", pt = "Configurações", role = "text" }
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Open Keys and plans"
+click = { name = "Keys and plans", role = "listitem" }
+until = [{ hides = { name = "Keys and plans", role = "listitem" } }]
+
+[[journey.step]]
+do = "Read Gemini's line"
+hover = { name = "Change: Gemini", role = "button" }
+only_the_picture = "it comes into view"
+evidence = [{ check = "Q940.06" }]

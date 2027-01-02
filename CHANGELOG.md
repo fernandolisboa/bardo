@@ -125,6 +125,9 @@ with the same issue numbers; `cargo test -p xtask` checks that the two match.
   source's credit reaches its videos and marks what carried the old one.
   The posts are written from what is said in it. Templates has a new kind
   for them, and the privacy policy says what is sent.
+- **A frame placed by hand stays once Bardo finds who speaks** (#1039):
+  placed in the editor before Bardo had looked at the video, it was lost
+  when the look ended. It now stays in the first shot of the highlight.
 - **The frame follows who speaks** (#710): in a vertical video made of a
   highlight, each shot is framed on the person who is speaking, and the
   frame glides after someone who moves. It is worked out on your computer,
@@ -241,6 +244,38 @@ with the same issue numbers; `cargo test -p xtask` checks that the two match.
   camera, and so did learning a style from such a video.
 - **A source video stops when you leave it** (#1036): it kept playing, with
   its sound, after you opened another place.
+- **Where a batch's posts are follows them** (#1054): with the videos
+  made on screen, a post cancelled in Jobs stayed there as scheduled, and
+  one on its way never said that it arrived, until you left the place and
+  came back. Each now changes as it happens, and so does the line that
+  counts them.
+- **When a waiting draft goes is the same everywhere** (#1054): a TikTok
+  draft past the five of a day said in Jobs that it waited for an hour
+  from now, which is only when Bardo looks for a place again. Jobs now
+  says which limit it waits for and when a place frees, as Publish does.
+- **Times across a change of the clocks** (#1054): the review of several
+  posts put today's distance from UTC on days after the clocks change. It
+  now names the time zone alone.
+- **A wrong time is not promised** (#1054): with a date that cannot be
+  read, the form of a run ahead still said that the post would go at the
+  last right one. That account now leaves **What gets posted** until its
+  date is right.
+- **A Reel or post on its way survives the computer's sleep** (#1054):
+  when the computer slept while Instagram or X was still processing the
+  video, Bardo woke up, gave the post up and left it unpublished. It now
+  goes on and publishes it, still only once. Awake more than 15 minutes
+  after a scheduled time, it leaves the post to you, as it says it does.
+- **The first clip of a cut can be pulled out at its start** (#1056):
+  dragging it to before 0:00 did nothing, so the spare seconds a highlight
+  keeps before its start were out of reach. What you drag now comes back,
+  with its picture, its voice and its captions, as far as the file goes.
+- **Going back to two windows brings back the whole shot** (#1056): with
+  *Two windows where they fit* on, *One window* changed a shot where two
+  people take turns as a whole, but *Two people* then changed only the turn
+  under the playhead. Each now changes the whole shot.
+- **The note about footage put in a highlight says what happened** (#1056):
+  it said that the narration and the captions had stayed where they were,
+  while a highlight's clips take theirs with them and only the music stays.
 
 ### Captions
 
@@ -362,6 +397,9 @@ with the same issue numbers; `cargo test -p xtask` checks that the two match.
   the wave: picking one plays from its moment and shows its note.
 - **Only one thing plays at a time** (#904): starting a voice sample, a
   track, a preview or the narration pauses what was playing before it.
+- **A voice that Eleven v4 refuses says so** (#1078): the narration failed
+  with "an answer Bardo does not understand". It now says that the model
+  does not take this voice, and to pick another voice or another model.
 
 ### Scenes
 
@@ -439,6 +477,9 @@ with the same issue numbers; `cargo test -p xtask` checks that the two match.
 
 ### Editor
 
+- **The crop window follows a quick hand to the picture's edge** (#1095):
+  dragged out of a 9:16 preview in one fast move, it stopped short of the
+  edge. So did the two windows of a highlight.
 - **The note for an AI bridge is kept** (#1013): what you typed for the
   model was lost when you opened the bridge of another cut or closed the
   editor. It now waits on its cut, also after another video, another project
@@ -500,6 +541,27 @@ with the same issue numbers; `cargo test -p xtask` checks that the two match.
   and the guide's **On this page** are reached the same way.
 - **The editor says when a clip is found media** (#535): its card
   showed a prompt that is not used, and its details said it had no image.
+- **The preview of a clip longer than its film starts where it should**
+  (#536): a clip stretched past the end of its film could start past that
+  end too, and showed nothing.
+- **The ring is never lost in the editor** (#536): when the button you
+  pressed goes away, as on a clip removed, the keyboard goes back to the
+  tracks.
+- **Long videos open and change stage in a moment** (#536): the captions of
+  a 40-minute video were read against the whole narration, one by one:
+  Scenes, Edit and Render took up to ten times as long.
+- **Cut suggestions ask about the budget in words you can read** (#536): on
+  the light themes the question came out pale on the editor's dark panel,
+  and its month's line ran out of it.
+- **The pacing check lights the stretch you picked** (#536): its row in the
+  list stayed as it was.
+- **A file refused on import says why where you look** (#536): the reason
+  came under the fold of the media panel.
+- **The same model on two routes can be told apart in a bridge** (#536):
+  when a video model is offered by its maker and on the Higgsfield plan, each
+  one says whose it is.
+- **Help works over the editor** (#536): with the Guide open there, its menu
+  and the card of shortcuts open, and Ctrl+F1 too.
 
 ### Ads
 
@@ -521,6 +583,15 @@ with the same issue numbers; `cargo test -p xtask` checks that the two match.
 - **A refused deletion stops saying so once the drawing ends** (#1037):
   *A concept image is already being drawn for this product* stayed there
   with nothing being drawn any more.
+- **A photo goes to a provider without what the camera wrote in it**
+  (#538): a product's photo up to 3.5 MB, and a small photo used as a
+  reference, went as they came, with the place they were taken when the
+  phone had noted it. They are now rewritten first, and one that cannot be
+  rewritten is not sent; your file stays as it is. The copy of a reference
+  video sent for its analysis loses its place too.
+- **What research needs is said whole** (#538): with a plan first and no
+  key, the product sheet says that research on the web needs its
+  provider's key, and that the rest can be written on the plan.
 
 ### Learned styles
 
@@ -750,6 +821,19 @@ with the same issue numbers; `cargo test -p xtask` checks that the two match.
   a 640-pixel window the lines over the preview were cut above and below.
 - **Small amounts read "under $0.01"** (#1038), no longer "up to under
   $0.01".
+- **A video outside a channel follows *Default*, not a channel** (#1053): its
+  settings said *Channel default* and *Channel's* beside the narrator, the
+  format, the style and the mode it would use. They now say *Default*.
+- **Composing many scenes shows how far it is** (#1053): the job counted each
+  clip only as it came to it, so ninety scenes read 92% with eight made.
+- **The word *Version* over a model stays whole** (#1053): in a theme with a
+  monospaced font it broke in two over a short version.
+- **Keep editing goes to what a refused save left wrong** (#1053): in a
+  template or an account whose *Save* was refused, *Keep editing* gave the
+  keyboard back with the field out of sight. The field comes into view.
+- **Unseen counts the open notes of a research** (#1053): after a run ahead
+  the list counted what the checks of the script, the scenes and the rest left
+  open, and nothing of the check of the dossier's entries.
 - **Costs says when money was spent for no channel** (#1059): a learned
   style, a product or a narrator's look read as an unknown channel. The
   count of notes under a scene is also whole in a narrow window.
@@ -769,9 +853,46 @@ with the same issue numbers; `cargo test -p xtask` checks that the two match.
   new one in the old place and save there. It now waits for the folder; a
   picture or a voice already paid for is kept, and put in the folder when
   it is back.
+- **Import and Cancel stay in view for a package with much in it**
+  (#538): a long list pushed both out of the window. The list now rolls
+  above them, and the keyboard goes back to the projects when it closes.
+- **The form of a linked copy takes no text** (#1078): the fields of a
+  narrator, a product, a place, a character, an object, a style or a
+  template that follows another project's took words that could never be
+  saved. They are read-only now, and their text can still be selected and
+  copied. **Unlink** makes the copy yours to change.
+- **An item from a file gets a name of its own** (#1078): a narrator, a
+  product or a style opened from a file took the name of a global one that
+  the project already listed, and the two read the same. It now gets
+  **(imported)** after its name.
+- **What an action said goes with the next one** (#1078): "Saved" or
+  "imported" stayed on the screen after something else was done there, and
+  read as if it were about that. So it is in Narrators, Products, World,
+  Styles and Templates.
+- **Tab stays in the project switcher** (#1078): with the switcher open,
+  Shift+Tab in its search took the keyboard to the page behind it. Tab and
+  Shift+Tab now go round inside it until it closes.
 
 ### Jobs
 
+- **The run ahead form knows what you changed while it was open** (#1039):
+  it sends you to Settings to switch a media bank on, save a key or
+  connect an account, and on your return it still said that it was
+  missing. Now the choice can be ticked at once, and what you had already
+  chosen stays. If the last stage you chose was done meanwhile, or the
+  channel or the visibility of a post changed, it asks you to accept
+  again.
+- **A job that waits for its project's folder says so even after a failed
+  attempt** (#1039): it said that it was trying again by itself, which it
+  does only once the folder is back or the project leaves the archive.
+- **OpenAI's model shows by its name** (#1039): when OpenAI answered with
+  the day of its version, the code of the model was shown in its place.
+- **The window no longer freezes while a large file is written** (#1082):
+  during the export of a project with gigabytes of media, anything Bardo
+  saved, a click on **Cancel** included, could wait for half a minute with
+  the window stopped. Packages, backups, moved folders, exports and copied
+  videos now go to the disk a little at a time, and a save waits only
+  moments.
 - **A job's progress bar says which job it is** (#1039): a screen reader
   read a percentage with no name.
 - **A job that failed for good no longer says it is retrying** (#798): when
@@ -804,6 +925,16 @@ with the same issue numbers; `cargo test -p xtask` checks that the two match.
 - **A cancelled job no longer shows a cost that was given back** (#1039,
   #1073): when the provider cancelled a clip or a bridge before starting it,
   Costs took it out but the row in Jobs kept the amount.
+- **A refusal for lack of permission says so** (#538): when a key or a
+  plan is valid but may not do what was asked, the job says so for a plan
+  too, and where in Settings to check it.
+- **Jobs closes from its own panel** (#536): in a narrow window the panel
+  lies over the button that opened it, so it has an **×** of its own.
+- **A model put back in place is found by Retry** (#536): the depth of stills
+  failed again until Bardo was opened again.
+- **A cancelled script check stops saying that it is reading** (#1078): its
+  card said **Reading the script…** for a moment after the job was
+  cancelled in Jobs. A video's page now follows at once.
 
 ### Settings
 
@@ -849,6 +980,19 @@ with the same issue numbers; `cargo test -p xtask` checks that the two match.
   under 960 px the list of places ran past the bottom of the window by
   the height of the header, so **This project** was cut or out of reach.
   The list now ends with the window, in every interface style.
+- **Check waits for a program that is there** (#538): with a program file
+  you chose and later moved, a plan's **Check** ran and failed. It is now
+  off until the file is found or another is chosen.
+- **Who does the work says which key is missing** (#538): a provider that
+  cannot be picked yet names, on hover, the key it needs.
+- **A failed job's long buttons wrap** (#538): **Try again after the
+  reset**, with its date, ran past the edge of the Jobs panel. It now takes
+  the lines it needs.
+- **BytePlus ModelArk's steps are numbered right** (#538): a line that went
+  on with step 5 showed as another step 5.
+- **The privacy policy names X and GitHub** (#538): X was missing among
+  the networks that get what you post, and GitHub as where Bardo looks
+  for its new versions. What is sent did not change.
 
 ### Models
 
@@ -898,6 +1042,9 @@ with the same issue numbers; `cargo test -p xtask` checks that the two match.
 
 ### Appearance
 
+- **Every theme in the Appearance panel can be clicked** (#1096): under
+  Brass and the Phosphor themes the list ends below the panel, and a click
+  on its last theme closed both without choosing it.
 - **A notice that lacks something has the button that goes there** (#965):
   where a screen used to say "save a key under Settings", it now says what
   is missing and has **Open Keys and plans**, which opens that provider's
@@ -1370,6 +1517,22 @@ with the same issue numbers; `cargo test -p xtask` checks that the two match.
   **Highlights** moved in the same way as its first picture arrived or a
   file turned out to be gone, and no longer does: a video's state has a
   line of its own there.
+- **What opens from the title bar closes a tour** (#536): the menus of the
+  title bar opened under the tour's card.
+- **One click is enough below a field that explains itself** (#1085): some
+  fields show a note only while they have the keyboard, such as **Format**
+  in a video's settings, a source's link, **Always** in World and most
+  choices of a channel. Clicking a control below one took the note away at
+  once, the form moved up under the pointer and the click did nothing. The
+  note now stays until the button is released.
+- **A click at the edge of a field puts the caret there** (#1078): a click
+  within a few pixels of a one-line field's left edge put it after the last
+  letter. It now goes before the first, and at the right edge after the
+  last.
+- **Nothing is cut in a 640 px window in three more places** (#1078): the
+  name of a scene's place, the age of a template's version and the reason
+  beside its **Save**, and the last choice of a product's **Kind**, which
+  was left alone on a second line.
 
 ### Composed scenes
 
@@ -1399,6 +1562,11 @@ with the same issue numbers; `cargo test -p xtask` checks that the two match.
 - **The progress of several composed scenes no longer goes back after each
   one** (#1048): Jobs showed 100% at the end of each scene and then less. It now counts from
   the start all the scenes still to compose.
+- **A product shot can become a composed scene again** (#536): **Composed**
+  opened nothing on a scene with a product in it.
+- **Changing a composed design keeps no blank lines** (#536): going to a
+  design with fewer lines said that it had too many, when the extra ones
+  were empty.
 
 ### Custom scenes
 
@@ -1438,12 +1606,25 @@ with the same issue numbers; `cargo test -p xtask` checks that the two match.
   at half the size to judge the movement, **Draw 3D scenes** draws all
   that wait, and a drawing cut short goes on from its last good frame.
   Changing a name takes seconds and draws nothing again.
+- **3D scenes a text model writes** (#736): pick **Written scene** and say
+  what it must show, for objects and movements you have no file of.
+  Blender draws three frames, which are checked and corrected at most
+  twice; the clip is drawn for free when you ask. Ask for a change in your
+  own words, use the new version or go back to the one before with its
+  clip. The program runs isolated from your files and the network, and one
+  that came in a package or a backup runs only when you draw that scene.
+- **Write 3D scenes** (#736) writes all that wait, after both cost
+  figures. A run ahead writes them too, and **Scene writing** picks the
+  model.
 - **Propose relief maps** (#735), in a channel's graphics or a loose
   video's settings, lets the scene planner propose some. It is off until
   you turn it on.
 - **The privacy policy says what fetching the ground shows** (#735): Amazon
   sees your address and about where the map is. Bardo asks you to accept
   the new version.
+- **The privacy policy says what having a 3D scene written sends** (#736):
+  its text, its narration, the program and three frames go to the provider
+  that writes. Bardo asks you to accept the new version.
 - **Test Blender in Settings › 3D scenes** (#734), the first part of
   scenes drawn in 3D by the Blender on your computer. The tab finds it,
   runs it isolated from your files, your passwords, your screen and the
@@ -1855,6 +2036,8 @@ with the same issue numbers; `cargo test -p xtask` checks that the two match.
 
 ### Render and Publish
 
+- **Typing a publish date no longer closes Bardo** (#1091): on Windows, a
+  year typed a digit at a time closed it at the third one.
 - **Watch the video on Render, Publish and a highlight's page** (#905):
   Render plays the video as it is now for the network picked, in its shape
   and with its captions and credits, without rendering anything; once that
@@ -1976,6 +2159,89 @@ with the same issue numbers; `cargo test -p xtask` checks that the two match.
   Scenes asked for the key that plans them, the other stages of the video
   went on asking for it. And with OpenAI writing, Bardo now says "Save your
   OpenAI key", not "a OpenAI key".
+- **Publish says why, and where** (#537): playing every check of the stage
+  found small faults, now fixed.
+  - An upload a network refused as it was sent, as a duplicate for one, shows
+    the network's own reason, and one refused for a missing permission says
+    what to check on that network, in Jobs too, where it spoke of a key.
+  - An account that cannot be removed while it is connected says so in its
+    own card, not at the end of the page.
+  - After you confirm an upload in a long review, how the post goes comes
+    into view. So does the field that keeps it from starting: a
+    cover, a time or a brand account typed wrong.
+  - An upload that just ended no longer reads for a moment as failed
+    inside Bardo.
+  - TikTok's limit of drafts says when the next one can go also under a
+    draft already sent.
+  - The time zone under a post's date is the one of that date, on either
+    side of a clock change.
+  - **Edit** on a note about the thumbnail or a chapter brings its field into
+    view, and **Enter** saves a chapter's name.
+  - The stage looks for the rendered files again each time it opens, and no
+    longer says twice that a thumbnail is saved.
+- **Export for ads makes the depth it draws with** (#537): an ad whose
+  camera move uses depth failed in the shapes for ads when its depth maps
+  were not made yet. A still whose depth cannot be read goes without it, and
+  the export says how many.
+- **Costs follows the month** (#537): left open over the turn of a month, it
+  opens on the new one. A month you picked stays.
+- **Overview follows a job that ended** (#537): now and then it went on
+  saying that Bardo was working on a video whose post was already up, until
+  you opened another place.
+- **Why a recording was not imported is in view** (#537): on Narration, a
+  recording or a capture that could not be imported, for want of a key for
+  one, said so at the top of the page, out of sight of the button.
+- **The Guide's tables keep words whole** (#537): a short column beside a long
+  one broke "Instagram" in two.
+- **An account whose access was taken back says so once** (#537): after
+  **Check**, its card gave the same reason twice. And the steps to generate
+  Instagram's token, in the Guide, no longer count step 3 twice.
+- **A double click on Change time leaves the keyboard on the date** (#537):
+  its second press took it away, and what was typed went nowhere.
+- **A scheduled Reel says its time while Instagram processes it** (#537): it
+  said that Bardo would publish it as soon as it was ready. X the same.
+- **The question before a render or an export takes the keyboard** (#536):
+  Enter answers it, and **Go back** gives the keyboard back to the button
+  that asked. Before, Tab went round the whole window to get there.
+- **The sound stops when you leave Render or Publish** (#536): going from
+  one to the other left the video playing.
+- **A full disk says so** (#536): a render, a backup or a file for an ad
+  manager that runs out of room says that the disk is full, and no longer
+  that something went wrong inside Bardo.
+- **Small defects found by the QA of ideas, dossier and posts** (#1069):
+  what an open *n left out* or **Details** says goes with its button as
+  the page rolls it away, and a tooltip goes as the window changes size.
+  **Edit motion** in Clips and **Write my own idea** roll to the field
+  they open. In the Render tour, *This video's settings* and *The last
+  file* roll into view and light up. At 60 media terms, **Add term** says
+  why it is gray. In the Guide, *On this page* marks the section on
+  screen. The upload no longer says the synthetic content is disclosed
+  while its box is off. A Reel with no numbers two days after posting
+  says Instagram still gives none, and one no longer found says only
+  that.
+
+### Clips and highlights that say one thing
+
+- **A source with no sound no longer contradicts itself** (#1075): the
+  list says **No sound** where it said *Partly read*, its open highlight
+  says that there are no words in it, and the render review says
+  **Captions: None** where it said *On*.
+- **A YouTube video that Google cannot open is told as one** (#1075): a
+  search by link that Google refuses says that the video may be private,
+  unlisted or gone, in place of "an answer Bardo does not understand".
+  Google's own words stay under **Details**.
+- **Amounts under a cent read well inside a sentence** (#1075): no more
+  *about under $0.01*, and a budget or a cap that small is told as it was
+  set, as in *$4.20 of the $0.002 budget*.
+- **Smaller words** (#1075): a job for one clip or one image says *The clip
+  was not made*; a 480p draft is named at 480p, not at its model's full
+  size; a clip that failed says **No new clip**, since the scene may still
+  have one; and in Portuguese the camera's move is **Movimento da câmera**,
+  apart from the **Movimento** of the picture.
+- **What is said never leaves a question mark alone on a line** (#1075):
+  the last word goes with it.
+- **The large picture leaves room for the transcript in a small window**
+  (#1075): it covered the transcript and part of the tabs.
 
 ## 0.9.0
 

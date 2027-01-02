@@ -46,8 +46,11 @@ impl Names {
     }
 
     fn translate(&self, element: &mut Element) -> anyhow::Result<()> {
-        if let Some(within) = &mut element.within {
-            self.in_portuguese(within)?;
+        for other in [&mut element.within, &mut element.above]
+            .into_iter()
+            .flatten()
+        {
+            self.in_portuguese(other)?;
         }
         let given = element.pt.take();
         let is_part = element.starts.is_some() || element.contains.is_some();

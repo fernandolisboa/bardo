@@ -1,0 +1,510 @@
+about = "A list of channels longer than the window, and tabs by the keyboard"
+seed = "showcase"
+window = { width = 1260, height = 780 }
+prepare = [["save-app-credentials"], ["connect", "all"], ["put", "channels-many"]]
+upkeep = ["youtube-account-read", "youtube-numbers", "instagram-numbers", "tiktok-numbers", "youtube-video-numbers"]
+
+[[journey]]
+id = "many-keys"
+about = "The list of channels by the keyboard alone"
+
+[[journey.step]]
+do = "Make the window wider"
+resize = [1600, 780]
+not_in = ["narrow"]
+until = [{ window = "1600x780" }]
+
+[[journey.step]]
+do = "Open Channels with the mouse"
+click = { name = "Channels and accounts", role = "tabitem" }
+not_in = ["narrow"]
+until = [{ shows = { name = "New channel", role = "button" } }]
+evidence = [{ check = "Q988.10", look = true, expect = [{ chosen = { name = "Space Archives", role = "listitem" } }] }]
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+only_in = ["narrow"]
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for “channels and”"
+type = "channels and"
+only_in = ["narrow"]
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "channels and" },
+    { shows = { name = "Channels and accounts", role = "text" } },
+]
+
+[[journey.step]]
+do = "Open Channels"
+click = { name = "Channels and accounts", role = "text" }
+only_in = ["narrow"]
+until = [{ hides = { name = "Search or go to…", role = "edit" } }, { shows = { name = "New channel", role = "button" } }]
+evidence = [{ check = "Q988.10", look = true, expect = [{ chosen = { name = "Space Archives", role = "listitem" } }] }]
+
+[[journey.step]]
+do = "Roll the list by hand"
+only_the_picture = "where the list stands is a picture"
+wheel = { over = { name = "Space Archives", role = "listitem" }, notches = 40 }
+evidence = [{ check = "Q988.10", look = true }]
+
+[[journey.step]]
+do = "Move the pointer away"
+only_the_picture = "nothing else moves"
+hover = { name = "Accounts", role = "tabitem" }
+evidence = [{ check = "Q988.10", look = true }]
+
+[[journey.step]]
+do = "Click the second item"
+click = { name = "Signal room 02", role = "listitem" }
+until = [{ chosen = { name = "Signal room 02", role = "listitem" } }]
+
+[[journey.step]]
+do = "Shift+Tab leaves the list"
+only_the_picture = "the ring moves and nothing else"
+press = "shift+tab"
+evidence = [{ check = "Q988.01", look = true }]
+
+[[journey.step]]
+do = "Tab comes back to the open item"
+only_the_picture = "the ring moves and nothing else"
+press = "tab"
+evidence = [{ check = "Q988.01", look = true }]
+
+[[journey.step]]
+do = "Home opens the first"
+press = "home"
+until = [{ chosen = { name = "Signal room 01", role = "listitem" } }]
+evidence = [{ check = "Q988.01", look = true }]
+
+[[journey.step]]
+do = "Arrow down opens the next"
+press = "down"
+until = [{ chosen = { name = "Signal room 02", role = "listitem" } }]
+evidence = [{ check = "Q988.01", look = true }]
+
+[[journey.step]]
+do = "End opens the last"
+press = "end"
+until = [{ chosen = { name = "Vozes do Mar", role = "listitem" } }]
+evidence = [{ check = "Q988.01", look = true }]
+
+[[journey.step]]
+do = "Arrow up opens the one before"
+press = "up"
+until = [{ chosen = { name = "Space Archives", role = "listitem" } }]
+evidence = [{ check = "Q988.01", look = true }]
+
+[[journey.step]]
+do = "Tab leaves the list after one stop"
+only_the_picture = "the ring moves and nothing else"
+press = "tab"
+evidence = [{ check = "Q988.01", look = true }]
+
+[[journey.step]]
+do = "Open the help menu"
+click = { name = "Tour this screen", role = "button" }
+not_in = ["narrow"]
+until = [{ shows = { name = "User guide", role = "button" } }]
+evidence = [{ check = "Q988.01", look = true }]
+
+[[journey.step]]
+do = "Open the help"
+click = { name = "Help", role = "button" }
+only_in = ["narrow"]
+until = [{ shows = { name = "User guide", role = "button" } }]
+evidence = [{ check = "Q988.01", look = true }]
+
+[[journey.step]]
+do = "Close it"
+press = "escape"
+until = [{ hides = { name = "User guide", role = "button" } }]
+
+[[journey.step]]
+do = "Show the accounts"
+click = { name = "Accounts", role = "tabitem" }
+until = [{ hides = { name = "New channel", role = "button" } }]
+
+[[journey.step]]
+do = "Click the second item"
+click = { name = "Signal room 02", role = "listitem" }
+until = [{ chosen = { name = "Signal room 02", role = "listitem" } }]
+
+[[journey.step]]
+do = "Shift+Tab leaves the list"
+only_the_picture = "the ring moves and nothing else"
+press = "shift+tab"
+evidence = [{ check = "Q988.01", look = true }, { check = "Q988.10", look = true }]
+
+[[journey.step]]
+do = "Tab comes back to the open item"
+only_the_picture = "the ring moves and nothing else"
+press = "tab"
+evidence = [{ check = "Q988.01", look = true }, { check = "Q988.10", look = true }]
+
+[[journey.step]]
+do = "Home opens the first"
+press = "home"
+until = [{ chosen = { name = "Signal room 01", role = "listitem" } }]
+evidence = [{ check = "Q988.01", look = true }, { check = "Q988.10", look = true }]
+
+[[journey.step]]
+do = "Arrow down opens the next"
+press = "down"
+until = [{ chosen = { name = "Signal room 02", role = "listitem" } }]
+evidence = [{ check = "Q988.01", look = true }, { check = "Q988.10", look = true }]
+
+[[journey.step]]
+do = "End opens the last"
+press = "end"
+until = [{ chosen = { name = "Vozes do Mar", role = "listitem" } }]
+evidence = [{ check = "Q988.01", look = true }, { check = "Q988.10", look = true }]
+
+[[journey.step]]
+do = "Arrow up opens the one before"
+press = "up"
+until = [{ chosen = { name = "Space Archives", role = "listitem" } }]
+evidence = [{ check = "Q988.01", look = true }, { check = "Q988.10", look = true }]
+
+[[journey.step]]
+do = "Tab leaves the list after one stop"
+only_the_picture = "the ring moves and nothing else"
+press = "tab"
+evidence = [{ check = "Q988.01", look = true }, { check = "Q988.10", look = true }]
+
+[[journey.step]]
+do = "Open the help menu"
+click = { name = "Tour this screen", role = "button" }
+not_in = ["narrow"]
+until = [{ shows = { name = "User guide", role = "button" } }]
+evidence = [{ check = "Q988.01", look = true }, { check = "Q988.10", look = true }]
+
+[[journey.step]]
+do = "Open the help"
+click = { name = "Help", role = "button" }
+only_in = ["narrow"]
+until = [{ shows = { name = "User guide", role = "button" } }]
+evidence = [{ check = "Q988.01", look = true }, { check = "Q988.10", look = true }]
+
+[[journey.step]]
+do = "Close it"
+press = "escape"
+until = [{ hides = { name = "User guide", role = "button" } }]
+
+[[journey]]
+id = "many-settings"
+about = "Goes to a page near the end of Settings"
+
+[[journey.step]]
+do = "Make the window wider"
+resize = [1600, 780]
+not_in = ["narrow"]
+until = [{ window = "1600x780" }]
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for “metrics”"
+type = "metrics"
+not_in = ["pt-BR"]
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "metrics" },
+    { shows = { name = "Settings › Metrics", pt = "Configurações › Métricas", role = "text" } },
+]
+
+[[journey.step]]
+do = "Look for “métricas”"
+type = "métricas"
+only_in = ["pt-BR"]
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "métricas" },
+    { shows = { name = "Settings › Metrics", pt = "Configurações › Métricas", role = "text" } },
+]
+
+[[journey.step]]
+do = "Open Settings › Metrics"
+click = { name = "Settings › Metrics", pt = "Configurações › Métricas", role = "text" }
+not_in = ["narrow"]
+until = [{ hides = { name = "Search or go to…", role = "edit" } }, { chosen = { name = "Metrics", role = "listitem" } }]
+evidence = [{ check = "Q988.10", look = true }]
+
+[[journey.step]]
+do = "Open Settings › Metrics, narrow"
+click = { name = "Settings › Metrics", pt = "Configurações › Métricas", role = "text" }
+only_in = ["narrow"]
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+evidence = [{ check = "Q988.10", look = true }]
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for “this project”"
+type = "this project"
+not_in = ["pt-BR"]
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "this project" },
+    { shows = { name = "Settings › This project", pt = "Configurações › Este projeto", role = "text" } },
+]
+
+[[journey.step]]
+do = "Look for “este projeto”"
+type = "este projeto"
+only_in = ["pt-BR"]
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "este projeto" },
+    { shows = { name = "Settings › This project", pt = "Configurações › Este projeto", role = "text" } },
+]
+
+[[journey.step]]
+do = "Open Settings › This project"
+click = { name = "Settings › This project", pt = "Configurações › Este projeto", role = "text" }
+not_in = ["narrow"]
+until = [{ hides = { name = "Search or go to…", role = "edit" } }, { chosen = { name = "This project", role = "listitem" } }]
+evidence = [{ check = "Q988.10", look = true }]
+
+[[journey.step]]
+do = "Open Settings › This project, narrow"
+click = { name = "Settings › This project", pt = "Configurações › Este projeto", role = "text" }
+only_in = ["narrow"]
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+evidence = [{ check = "Q988.10", look = true }]
+
+[[journey]]
+id = "many-tabs"
+about = "The tabs under two headers by the keyboard alone"
+
+[[journey.step]]
+do = "Make the window wider"
+resize = [1600, 780]
+not_in = ["narrow"]
+until = [{ window = "1600x780" }]
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for “channels and”"
+type = "channels and"
+not_in = ["pt-BR"]
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "channels and" },
+    { shows = { name = "Channels and accounts", role = "text" } },
+]
+
+[[journey.step]]
+do = "Look for “canais e”"
+type = "canais e"
+only_in = ["pt-BR"]
+until = [{ field = { name = "Search or go to…", role = "edit" }, is = "canais e" }, { shows = { name = "Channels and accounts", role = "text" } }]
+
+[[journey.step]]
+do = "Open Channels and accounts"
+click = { name = "Channels and accounts", role = "text" }
+until = [{ hides = { name = "Search or go to…", role = "edit" } }, { shows = { name = "New channel", role = "button" } }]
+
+[[journey.step]]
+do = "Click an item of the list"
+click = { name = "Signal room 01", role = "listitem" }
+until = [{ chosen = { name = "Signal room 01", role = "listitem" } }]
+
+[[journey.step]]
+do = "Shift+Tab goes to the tabs"
+only_the_picture = "the ring moves and nothing opens"
+press = "shift+tab"
+evidence = [{ check = "Q988.09", look = true, expect = [{ chosen = { name = "Channels", role = "tabitem" } }] }]
+
+[[journey.step]]
+do = "Arrow right"
+only_the_picture = "the ring moves and nothing opens"
+press = "right"
+evidence = [{ check = "Q988.09", look = true, expect = [{ chosen = { name = "Channels", role = "tabitem" } }] }]
+
+[[journey.step]]
+do = "Arrow left"
+only_the_picture = "the ring moves and nothing opens"
+press = "left"
+evidence = [{ check = "Q988.09", look = true, expect = [{ chosen = { name = "Channels", role = "tabitem" } }] }]
+
+[[journey.step]]
+do = "End"
+only_the_picture = "the ring moves and nothing opens"
+press = "end"
+evidence = [{ check = "Q988.09", look = true, expect = [{ chosen = { name = "Channels", role = "tabitem" } }] }]
+
+[[journey.step]]
+do = "Home"
+only_the_picture = "the ring moves and nothing opens"
+press = "home"
+evidence = [{ check = "Q988.09", look = true, expect = [{ chosen = { name = "Channels", role = "tabitem" } }] }]
+
+[[journey.step]]
+do = "Arrow right again"
+only_the_picture = "the ring moves and nothing opens"
+press = "right"
+
+[[journey.step]]
+do = "Enter opens it"
+press = "enter"
+until = [{ chosen = { name = "Accounts", role = "tabitem" } }]
+evidence = [{ check = "Q988.09", look = true }]
+
+[[journey.step]]
+do = "Arrow left again"
+only_the_picture = "the ring moves and nothing opens"
+press = "left"
+evidence = [{ check = "Q988.09", look = true, expect = [{ chosen = { name = "Accounts", role = "tabitem" } }] }]
+
+[[journey.step]]
+do = "Space opens it"
+press = "space"
+until = [{ chosen = { name = "Channels", role = "tabitem" } }]
+evidence = [{ check = "Q988.09", look = true }]
+
+[[journey.step]]
+do = "Tab leaves the tabs after one stop"
+only_the_picture = "the ring moves and nothing opens"
+press = "tab"
+evidence = [{ check = "Q988.09", look = true }]
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for “global lib”"
+type = "global lib"
+not_in = ["pt-BR"]
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "global lib" },
+    { shows = { name = "Global library", role = "text", nth = 1 } },
+]
+
+[[journey.step]]
+do = "Look for “biblioteca”"
+type = "biblioteca"
+only_in = ["pt-BR"]
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "biblioteca" },
+    { shows = { name = "Global library", role = "text", nth = 1 } },
+]
+
+[[journey.step]]
+do = "Open Global library"
+click = { name = "Global library", role = "text", nth = 1 }
+until = [{ hides = { name = "Search or go to…", role = "edit" } }, { shows = { name = "Styles", role = "tabitem", nth = 2 } }]
+
+[[journey.step]]
+do = "Click an item of the list"
+click = { name = "Documentary Narrator (en-US)", role = "listitem" }
+until = [{ chosen = { name = "Documentary Narrator (en-US)", role = "listitem" } }]
+
+[[journey.step]]
+do = "Shift+Tab goes to the tabs"
+only_the_picture = "the ring moves and nothing opens"
+press = "shift+tab"
+evidence = [{ check = "Q988.09", look = true, expect = [{ chosen = { name = "Narrators", role = "tabitem", nth = 2 } }] }]
+
+[[journey.step]]
+do = "Arrow right"
+only_the_picture = "the ring moves and nothing opens"
+press = "right"
+evidence = [{ check = "Q988.09", look = true, expect = [{ chosen = { name = "Narrators", role = "tabitem", nth = 2 } }] }]
+
+[[journey.step]]
+do = "Arrow left"
+only_the_picture = "the ring moves and nothing opens"
+press = "left"
+evidence = [{ check = "Q988.09", look = true, expect = [{ chosen = { name = "Narrators", role = "tabitem", nth = 2 } }] }]
+
+[[journey.step]]
+do = "End"
+only_the_picture = "the ring moves and nothing opens"
+press = "end"
+evidence = [{ check = "Q988.09", look = true, expect = [{ chosen = { name = "Narrators", role = "tabitem", nth = 2 } }] }]
+
+[[journey.step]]
+do = "Home"
+only_the_picture = "the ring moves and nothing opens"
+press = "home"
+evidence = [{ check = "Q988.09", look = true, expect = [{ chosen = { name = "Narrators", role = "tabitem", nth = 2 } }] }]
+
+[[journey.step]]
+do = "Arrow right again"
+only_the_picture = "the ring moves and nothing opens"
+press = "right"
+
+[[journey.step]]
+do = "Enter opens it"
+press = "enter"
+until = [{ chosen = { name = "Styles", role = "tabitem", nth = 2 } }]
+evidence = [{ check = "Q988.09", look = true }]
+
+[[journey.step]]
+do = "Arrow left again"
+only_the_picture = "the ring moves and nothing opens"
+press = "left"
+evidence = [{ check = "Q988.09", look = true, expect = [{ chosen = { name = "Styles", role = "tabitem", nth = 2 } }] }]
+
+[[journey.step]]
+do = "Space opens it"
+press = "space"
+until = [{ chosen = { name = "World", role = "tabitem", nth = 2 } }]
+evidence = [{ check = "Q988.09", look = true }]
+
+[[journey.step]]
+do = "Tab leaves the tabs after one stop"
+only_the_picture = "the ring moves and nothing opens"
+press = "tab"
+evidence = [{ check = "Q988.09", look = true }]
+
+[[journey]]
+id = "many-window"
+about = "The open channel stays in sight as the window changes"
+not_in = ["narrow"]
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for “channels and”"
+type = "channels and"
+not_in = ["pt-BR"]
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "channels and" },
+    { shows = { name = "Channels and accounts", role = "text" } },
+]
+
+[[journey.step]]
+do = "Look for “canais e”"
+type = "canais e"
+only_in = ["pt-BR"]
+until = [{ field = { name = "Search or go to…", role = "edit" }, is = "canais e" }, { shows = { name = "Channels and accounts", role = "text" } }]
+
+[[journey.step]]
+do = "Open Channels and accounts"
+click = { name = "Channels and accounts", role = "text" }
+until = [{ hides = { name = "Search or go to…", role = "edit" } }, { shows = { name = "New channel", role = "button" } }]
+
+[[journey.step]]
+do = "Make the window shorter and narrower"
+resize = [900, 600]
+until = [{ window = "900x600" }]
+evidence = [{ check = "Q988.10", look = true, expect = [{ chosen = { name = "Space Archives", role = "listitem" } }] }]
+
+[[journey.step]]
+do = "Make it larger again"
+resize = [1600, 780]
+until = [{ window = "1600x780" }]
+evidence = [{ check = "Q988.10", look = true, expect = [{ chosen = { name = "Space Archives", role = "listitem" } }] }]

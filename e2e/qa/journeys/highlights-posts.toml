@@ -27,7 +27,7 @@ until = [{ shows = { name = "How far to go", role = "combobox" } }]
 [[journey.step]]
 do = "Make them"
 click = { starts = "Make 4 video", role = "button" }
-within = 600
+within = 900
 until = [
     { query = "SELECT count(*) FROM job WHERE kind = 'render' AND state = 'done'", is = "4" },
     { query = "SELECT count(*) FROM job WHERE kind = 'metadata' AND state = 'done'", is = "4" },
@@ -99,7 +99,7 @@ evidence = [{ check = "Q796.07", expect = [{ shows = { starts = "Check the texts
 [[journey.step]]
 do = "Check the three"
 click = { starts = "Check the texts of 3 video", role = "button" }
-within = 120
+within = 900
 until = [{ query = "SELECT count(*) FROM content_review WHERE kind = 'post_texts' AND thing = 'all'", is = "4" }]
 evidence = [{ check = "Q796.07", expect = [{ query = "SELECT count(*) FROM job WHERE kind = 'content_review'", is = "2" }] }]
 

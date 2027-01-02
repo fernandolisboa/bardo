@@ -663,10 +663,9 @@ impl Timeline {
 
     /// The windows shot number `shot` of `faces` is shown in, if two.
     pub fn two_in(&self, faces: &PieceFaces, shot: usize) -> Option<TwoWindows> {
-        let starts = faces.shots.get(shot)?.range.start;
         faces.two_in(
             shot,
-            self.windows().get(&starts).copied(),
+            faces.pick(shot, self.windows()).map(|(_, pick)| pick),
             self.proposes_two(),
         )
     }
@@ -818,7 +817,7 @@ impl Timeline {
             (framing, false) => Shown::Set(framing),
             (Framing::Follow | Framing::Crop(_), true) => Shown::Close(framing),
             (Framing::Fit | Framing::Blur, true) => {
-                let pick = self.windows().get(&faces.shots[shot].range.start).copied();
+                let pick = faces.pick(shot, self.windows()).map(|(_, pick)| pick);
                 let face = faces.led_to(shot, pick);
                 let position = face.map_or(CropPosition::CENTER, |face| {
                     let step =
@@ -854,7 +853,7 @@ impl Timeline {
                 let share = window_share(faces.picture, (9, 16), WINDOW_STEPS);
                 let path = spliced(faces.shots_in(start, end).map(|shot| {
                     let range = faces.shots[shot].range;
-                    let pick = self.windows().get(&range.start).copied();
+                    let pick = faces.pick(shot, self.windows()).map(|(_, pick)| pick);
                     let path = match framing {
                         Framing::Crop(position) => vec![WindowPoint {
                             at: range.start,

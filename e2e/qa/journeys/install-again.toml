@@ -1,0 +1,56 @@
+about = "The installer run again puts back a file that went, and the program is whole"
+seed = "first-start"
+window = { width = 1260, height = 1000 }
+every_look = false
+leave_offers = true
+
+[[journey]]
+id = "install-again"
+about = "Takes a model away, installs over it, and opens Bardo"
+
+[[journey.step]]
+do = "List the program's folder"
+harness = ["machine", "look-in", "{exports}/installed.txt", "{program}"]
+until = [{ file = "{exports}/installed.txt", holds = "DirectML.dll" }]
+evidence = [
+    { check = "S1.15", files = ["{exports}/installed.txt"] },
+    { check = "S13.23", files = ["{exports}/installed.txt"] },
+]
+
+[[journey.step]]
+do = "Close Bardo"
+bardo = "close"
+
+[[journey.step]]
+do = "Delete one of its models"
+harness = ["machine", "remove", "{program}/models/face_detector.onnx"]
+
+[[journey.step]]
+do = "List the folder without it"
+harness = ["machine", "look-in", "{exports}/without-it.txt", "{program}"]
+until = [{ file = "{exports}/without-it.txt", holds = "NOTICES.txt" }]
+evidence = [{ check = "S13.23", files = ["{exports}/without-it.txt"] }]
+
+[[journey.step]]
+do = "Run the installer again"
+harness = ["machine", "set-up"]
+within = 900
+
+[[journey.step]]
+do = "List the folder again"
+harness = ["machine", "look-in", "{exports}/installed-again.txt", "{program}"]
+until = [{ file = "{exports}/installed-again.txt", holds = "face_detector.onnx" }]
+evidence = [
+    { check = "S1.15", files = ["{exports}/installed-again.txt"] },
+    { check = "S13.23", files = ["{exports}/installed-again.txt"] },
+]
+
+[[journey.step]]
+do = "Open Bardo"
+bardo = "open"
+until = [{ shows = { name = "Create a channel", role = "button" } }]
+within = 40
+evidence = [
+    { check = "S1.15" },
+    { check = "S13.23" },
+]

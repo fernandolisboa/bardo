@@ -1,0 +1,110 @@
+about = "Where the analysis of a link starts, and how long it is"
+seed = "showcase"
+every_look = false
+window = { width = 1260, height = 1000 }
+prepare = [["save-keys"]]
+
+[[journey]]
+id = "style-link-start"
+about = "Starts at 1:30, then with an analysis limit of one minute"
+
+[[journey.step]]
+do = "Open Styles (1)"
+click = { name = "Styles", role = "tabitem" }
+until = [{ chosen = { name = "Styles", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Start a style (1)"
+click = { name = "New learned style", role = "button" }
+until = [{ shows = { name = "Create and learn", role = "button" } }]
+
+[[journey.step]]
+do = "Paste its address (1)"
+fill = { field = { name = "YouTube link", role = "edit" }, text = "https://youtu.be/Pz7Qm2Lc5Ua" }
+until = [{ field = { name = "YouTube link", role = "edit" }, is = "https://youtu.be/Pz7Qm2Lc5Ua" }]
+
+[[journey.step]]
+do = "Add it (1)"
+click = { name = "Add link", role = "button" }
+until = [{ field = { name = "YouTube link", role = "edit" }, is = "" }]
+
+[[journey.step]]
+do = "Start at 1:30 (1)"
+fill = { field = { name = "Excerpt starts at", role = "edit" }, text = "1:30" }
+until = [{ field = { name = "Excerpt starts at", role = "edit" }, is = "1:30" }]
+evidence = [{ check = "S12.472" }]
+
+[[journey.step]]
+do = "See what it costs (1)"
+hover = { starts = "Create and learn · up to", pt = "Criar e aprender", role = "button" }
+only_the_picture = "it rolls into view"
+evidence = [{ check = "S12.472" }]
+
+[[journey.step]]
+do = "Open Settings"
+click = { name = "Settings", nth = 1, role = "tabitem" }
+until = [{ chosen = { name = "Settings", nth = 1, role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open Who does the work"
+click = { name = "Who does the work", role = "listitem" }
+until = [{ chosen = { name = "Who does the work", role = "listitem" } }]
+
+[[journey.step]]
+do = "Set the limit to a minute"
+fill = { field = { name = "Analysis limit", role = "edit" }, text = "1" }
+only_the_picture = "the field"
+
+[[journey.step]]
+do = "Save 1"
+press = "tab"
+until = [{ query = "SELECT analysis_limit FROM user_profile", is = "1" }]
+evidence = [{ check = "S12.472" }]
+
+[[journey.step]]
+do = "Open Styles (2)"
+click = { name = "Styles", role = "tabitem" }
+until = [{ chosen = { name = "Styles", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Start a style (2)"
+click = { name = "New learned style", role = "button" }
+until = [{ shows = { name = "Create and learn", role = "button" } }]
+
+[[journey.step]]
+do = "Paste its address (2)"
+fill = { field = { name = "YouTube link", role = "edit" }, text = "https://youtu.be/Pz7Qm2Lc5Ua" }
+until = [{ field = { name = "YouTube link", role = "edit" }, is = "https://youtu.be/Pz7Qm2Lc5Ua" }]
+
+[[journey.step]]
+do = "Add it (2)"
+click = { name = "Add link", role = "button" }
+until = [{ field = { name = "YouTube link", role = "edit" }, is = "" }]
+
+[[journey.step]]
+do = "Start at 1:30 (2)"
+fill = { field = { name = "Excerpt starts at", role = "edit" }, text = "1:30" }
+until = [{ field = { name = "Excerpt starts at", role = "edit" }, is = "1:30" }]
+evidence = [{ check = "S12.472" }]
+
+[[journey.step]]
+do = "See what it costs (2)"
+hover = { starts = "Create and learn · up to", pt = "Criar e aprender", role = "button" }
+only_the_picture = "it rolls into view"
+evidence = [{ check = "S12.472" }]
+
+[[journey.step]]
+do = "Open Settings"
+click = { name = "Settings", nth = 1, role = "tabitem" }
+until = [{ chosen = { name = "Settings", nth = 1, role = "tabitem" } }]
+
+[[journey.step]]
+do = "Put the limit back"
+fill = { field = { name = "Analysis limit", role = "edit" }, text = "10" }
+only_the_picture = "the field"
+
+[[journey.step]]
+do = "Save 10"
+press = "tab"
+until = [{ query = "SELECT analysis_limit FROM user_profile", is = "10" }]
+evidence = [{ check = "S12.472" }]

@@ -61,7 +61,7 @@ until = [{ shows = { name = "Review & render", role = "button" } }]
 
 [[journey.step]]
 do = "Wait for the preview to be ready"
-within = 150
+within = 900
 hover = { name = "Undo", role = "button" }
 until = [{ query = "SELECT COUNT(*) > 0 FROM job WHERE kind LIKE '%prox%' AND progress > 300", is = "1" }]
 

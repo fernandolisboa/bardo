@@ -1,0 +1,127 @@
+about = "A narrator, a product and a character with long names, 640 wide, in Palco and in Portuguese"
+seed = "showcase"
+window = { width = 640, height = 600 }
+prepare = [["save-keys", "app"], ["set", "UPDATE persona SET name = 'Narradora dos arquivos do espaço' WHERE name = 'Archivist'"], ["set", "UPDATE product SET name = 'Luminária de mesa Orbit com braço articulado' WHERE name = 'Orbit Desk Lamp'"], ["set", "UPDATE character SET name = 'Capitã Vega, comandante da missão' WHERE name = 'Captain Vega'"]]
+every_look = false
+first_look = true
+minutes = 8
+
+[[journey]]
+id = "narrow-palco-forms"
+about = "Opens a narrator, a product and a character with long names"
+
+[[journey.step]]
+do = "Open Appearance"
+click = { name = "Appearance", role = "button" }
+until = [{ shows = { name = "Palco", role = "radiobutton" } }]
+
+[[journey.step]]
+do = "Pick Palco"
+click = { name = "Palco", role = "radiobutton" }
+until = [{ chosen = { name = "Palco", role = "radiobutton" } }]
+
+[[journey.step]]
+do = "Close it"
+press = "escape"
+until = [{ hides = { name = "Palco", role = "radiobutton" } }]
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “Settings”"
+type = "Settings"
+until = [{ field = { name = "Search or go to…", role = "edit" }, is = "Settings" }, { shows = { name = "Settings", role = "text" } }]
+
+[[journey.step]]
+do = "Go to Settings"
+click = { name = "Settings", role = "text" }
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Open Language and help"
+click = { name = "Language and help", role = "listitem" }
+until = [{ hides = { name = "Language and help", role = "listitem" } }]
+
+[[journey.step]]
+do = "Pick Português (Brasil)"
+click = { name = "Português (Brasil)", pt = "Português (Brasil)", role = "button" }
+until = [{ chosen = { name = "Português (Brasil)", pt = "Português (Brasil)", role = "button" } }, { shows = { name = "Configurações", pt = "Configurações", role = "button" } }]
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Buscar ou ir para…", pt = "Buscar ou ir para…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “Narradores”"
+type = "Narradores"
+until = [{ field = { name = "Buscar ou ir para…", pt = "Buscar ou ir para…", role = "edit" }, is = "Narradores" }]
+
+[[journey.step]]
+do = "Go to Narradores"
+press = "enter"
+until = [{ hides = { name = "Buscar ou ir para…", pt = "Buscar ou ir para…", role = "edit" } }]
+evidence = [{ check = "Q970.02" }]
+
+[[journey.step]]
+do = "Point at Save"
+hover = { name = "Salvar alterações", pt = "Salvar alterações", role = "button" }
+until = [{ shows = { role = "tooltip" } }]
+evidence = [{ check = "Q970.02" }]
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Buscar ou ir para…", pt = "Buscar ou ir para…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “Produtos”"
+type = "Produtos"
+until = [{ field = { name = "Buscar ou ir para…", pt = "Buscar ou ir para…", role = "edit" }, is = "Produtos" }]
+
+[[journey.step]]
+do = "Go to Produtos"
+press = "enter"
+until = [{ hides = { name = "Buscar ou ir para…", pt = "Buscar ou ir para…", role = "edit" } }]
+evidence = [{ check = "Q970.02" }]
+
+[[journey.step]]
+do = "Take the pointer off the button"
+hover = { role = "window", at = [0.3, 0.1] }
+only_the_picture = "no tooltip is left"
+
+[[journey.step]]
+do = "Point at Save"
+hover = { name = "Salvar alterações", pt = "Salvar alterações", role = "button" }
+until = [{ shows = { role = "tooltip" } }]
+evidence = [{ check = "Q970.02" }]
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Buscar ou ir para…", pt = "Buscar ou ir para…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “Mundo”"
+type = "Mundo"
+until = [{ field = { name = "Buscar ou ir para…", pt = "Buscar ou ir para…", role = "edit" }, is = "Mundo" }]
+
+[[journey.step]]
+do = "Go to Mundo"
+press = "enter"
+until = [{ hides = { name = "Buscar ou ir para…", pt = "Buscar ou ir para…", role = "edit" } }]
+evidence = [{ check = "Q970.02" }]
+
+[[journey.step]]
+do = "Take the pointer off the button"
+hover = { role = "window", at = [0.3, 0.1] }
+only_the_picture = "no tooltip is left"
+
+[[journey.step]]
+do = "Point at Save"
+hover = { name = "Salvar alterações", pt = "Salvar alterações", role = "button" }
+until = [{ shows = { role = "tooltip" } }]
+evidence = [{ check = "Q970.02" }]

@@ -1,0 +1,153 @@
+about = "Bardo closed while a long voice is changed: what was lost is said, and only that is asked for again"
+seed = "showcase"
+window = { width = 1600, height = 960 }
+prepare = [["save-keys"], ["stage", "long"], ["proxies"], ["wait-jobs"]]
+cassettes = ["night-long-changed"]
+every_look = false
+
+[[journey]]
+id = "voice-closed"
+about = "Six and a half minutes in two parts, and a power cut during the second"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “The long shift”"
+type = "The long shift"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "The long shift" },
+    { shows = { name = "The long shift", within = { within = { role = "list" }, role = "listitem", nth = 1 }, role = "text" } },
+]
+
+[[journey.step]]
+do = "Open “The long shift”, the first of the list"
+click = { name = "The long shift", within = { within = { role = "list" }, role = "listitem", nth = 1 }, role = "text" }
+until = [
+    { hides = { name = "Search or go to…", role = "edit" } },
+    { shows = { starts = "Edit · ", pt = "Edição · ", role = "tabitem" } },
+]
+
+[[journey.step]]
+do = "Open its Highlight"
+click = { starts = "Highlight · ", pt = "Corte · ", role = "tabitem" }
+until = [{ chosen = { starts = "Highlight · ", pt = "Corte · ", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Choose “Change it”"
+click = { name = "Change it", role = "button" }
+until = [{ chosen = { name = "Change it", role = "button" } }]
+
+[[journey.step]]
+do = "Open the narrators"
+click = { name = "Into the voice of", role = "combobox" }
+until = [{ shows = { name = "Archivist", role = "text" } }]
+
+[[journey.step]]
+do = "Pick the Archivist"
+click = { name = "Archivist", role = "text" }
+until = [
+    { hides = { name = "Archivist", role = "text" } },
+    { shows = { starts = "Change the voice · ", pt = "Trocar a voz · ", role = "button" } },
+]
+
+[[journey.step]]
+do = "Change the voice"
+click = { starts = "Change the voice · ", pt = "Trocar a voz · ", role = "button" }
+within = 900
+until = [{ query = "SELECT checkpoint FROM job WHERE kind='highlight_voice'", is = "1 of 2 parts" }]
+
+[[journey.step]]
+do = "Let the picture catch up"
+harness = ["wait", "1"]
+evidence = [{ check = "Q714.05" }]
+
+[[journey.step]]
+do = "Cut the power"
+bardo = "kill"
+
+[[journey.step]]
+do = "Open Bardo again"
+bardo = "open"
+within = 60
+until = [{ query = "SELECT failure_kind FROM job WHERE kind='highlight_voice'", is = "answer_lost" }]
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “The long shift”"
+type = "The long shift"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "The long shift" },
+    { shows = { name = "The long shift", within = { within = { role = "list" }, role = "listitem", nth = 1 }, role = "text" } },
+]
+
+[[journey.step]]
+do = "Open “The long shift”, the first of the list"
+click = { name = "The long shift", within = { within = { role = "list" }, role = "listitem", nth = 1 }, role = "text" }
+until = [
+    { hides = { name = "Search or go to…", role = "edit" } },
+    { shows = { starts = "Edit · ", pt = "Edição · ", role = "tabitem" } },
+]
+
+[[journey.step]]
+do = "Open its Highlight"
+click = { starts = "Highlight · ", pt = "Corte · ", role = "tabitem" }
+until = [{ chosen = { starts = "Highlight · ", pt = "Corte · ", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Choose “Change it”"
+click = { name = "Change it", role = "button" }
+until = [{ chosen = { name = "Change it", role = "button" } }]
+
+[[journey.step]]
+do = "Open the narrators"
+click = { name = "Into the voice of", role = "combobox" }
+until = [{ shows = { name = "Archivist", role = "text" } }]
+
+[[journey.step]]
+do = "Pick the Archivist"
+click = { name = "Archivist", role = "text" }
+until = [
+    { hides = { name = "Archivist", role = "text" } },
+    { shows = { starts = "Change the voice · ", pt = "Trocar a voz · ", role = "button" } },
+]
+
+[[journey.step]]
+do = "Look at what it says and what is left to pay"
+only_the_picture = "the card of the sound is in sight"
+hover = { starts = "Change the voice · ", pt = "Trocar a voz · ", role = "button" }
+evidence = [
+    { check = "Q714.05", expect = [{ query = "SELECT count(*) FROM cost_record WHERE project_id=(SELECT id FROM video_project WHERE title='The long shift') AND purpose='voice_change'", is = "2" }] },
+]
+
+[[journey.step]]
+do = "Ask for the rest"
+click = { starts = "Change the voice · ", pt = "Trocar a voz · ", role = "button" }
+within = 90
+until = [
+    { query = "SELECT count(*) FROM piece_voice v JOIN highlight_piece p ON p.id=v.piece_id WHERE p.project_id=(SELECT id FROM video_project WHERE title='The long shift')", is = "1" },
+    { query = "SELECT count(*) FROM job WHERE state IN ('queued','running')", is = "0" },
+]
+
+[[journey.step]]
+do = "Let the picture catch up"
+harness = ["wait", "1"]
+evidence = [
+    { check = "Q714.05", expect = [{ query = "SELECT count(*) FROM cost_record WHERE project_id=(SELECT id FROM video_project WHERE title='The long shift') AND purpose='voice_change'", is = "3" }] },
+]
+
+[[journey.step]]
+do = "Open Costs"
+click = { name = "Costs", role = "tabitem" }
+until = [{ chosen = { name = "Costs", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Let the picture catch up"
+harness = ["wait", "1"]
+evidence = [{ check = "Q714.05" }]

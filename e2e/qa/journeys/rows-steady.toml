@@ -1,0 +1,113 @@
+about = "A project of hundreds of videos, whose rows keep their place while the stages are read"
+seed = "showcase"
+window = { width = 1260, height = 780 }
+prepare = [["change", "UPDATE user_profile SET offer_screen_tours = 0"], ["seed-library"]]
+minutes = 5
+
+[[journey]]
+id = "rows-steady-wide"
+about = "Opens Videos and clicks a row while the rest is still read"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+within = 60
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “Videos”"
+type = "Videos"
+within = 60
+until = [{ field = { name = "Search or go to…", role = "edit" }, is = "Videos" }]
+
+[[journey.step]]
+do = "Open Videos"
+click = { name = "Videos", within = { within = { role = "list" }, role = "listitem", nth = 1 }, role = "text" }
+within = 60
+until = [
+    { hides = { name = "Search or go to…", role = "edit" } },
+    { shows = { name = "New video", role = "button" } },
+]
+
+[[journey.step]]
+do = "Click a row at once"
+click = { name = "Who remembers the salt road, part 1", role = "button" }
+within = 60
+until = [
+    { shows = { name = "All videos", role = "button" } },
+    { query = "SELECT title FROM video_project ORDER BY opened_at DESC LIMIT 1", is = "Who remembers the salt road, part 1" },
+]
+evidence = [{ check = "Q1058.01", video = true, since = 1 }]
+
+[[journey.step]]
+do = "Go back to the list"
+click = { name = "All videos", role = "button" }
+within = 60
+until = [{ shows = { name = "New video", role = "button" } }]
+
+[[journey.step]]
+do = "Watch the rest arrive"
+only_the_picture = "the list rolls to rows not read yet"
+wheel = { over = { role = "window", at = [0.6, 0.7] }, notches = -15 }
+evidence = [{ check = "Q1058.01", video = true }]
+
+[[journey]]
+id = "rows-steady-small"
+about = "The same in a small window, in a Bardo just opened"
+
+[[journey.step]]
+do = "Close Bardo"
+bardo = "close"
+until = [{ closed = true }]
+
+[[journey.step]]
+do = "Open it again"
+bardo = "open"
+
+[[journey.step]]
+do = "Make the window small"
+only_the_picture = "the window is small"
+resize = [640, 600]
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+within = 60
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “Videos”"
+type = "Videos"
+within = 60
+until = [{ field = { name = "Search or go to…", role = "edit" }, is = "Videos" }]
+
+[[journey.step]]
+do = "Open Videos"
+click = { name = "Videos", within = { within = { role = "list" }, role = "listitem", nth = 1 }, role = "text" }
+within = 60
+until = [
+    { hides = { name = "Search or go to…", role = "edit" } },
+    { shows = { name = "New video", role = "button" } },
+]
+
+[[journey.step]]
+do = "Click a row at once"
+click = { name = "And everybody in the room stood up", role = "button", at = [0.5, 0.2] }
+within = 60
+until = [
+    { shows = { name = "All videos", role = "button" } },
+    { query = "SELECT title FROM video_project ORDER BY opened_at DESC LIMIT 1", is = "And everybody in the room stood up" },
+]
+evidence = [{ check = "Q1058.01", video = true, since = 1 }]
+
+[[journey.step]]
+do = "Go back to the list"
+click = { name = "All videos", role = "button" }
+within = 60
+until = [{ shows = { name = "New video", role = "button" } }]
+
+[[journey.step]]
+do = "Watch the rest arrive"
+only_the_picture = "the list rolls to rows not read yet"
+wheel = { over = { role = "window", at = [0.6, 0.7] }, notches = -15 }
+evidence = [{ check = "Q1058.01", video = true }]

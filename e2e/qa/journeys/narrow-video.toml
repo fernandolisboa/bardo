@@ -1,0 +1,43 @@
+about = "A video's header and the media of its dossier in a window of 640 x 600, in every look"
+seed = "showcase"
+window = { width = 640, height = 600 }
+prepare = [["save-keys", "app"]]
+
+[[journey]]
+id = "narrow-video"
+about = "Opens the video and the candidates of its dossier"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write the video's name"
+type = "The probe that never"
+until = [{ field = { name = "Search or go to…", role = "edit" }, is = "The probe that never" }, { shows = { name = "The probe that never came back", role = "text" } }]
+
+[[journey.step]]
+do = "Open it"
+click = { name = "The probe that never came back", role = "text" }
+until = [{ hides = { name = "Search or go to…", role = "edit" } }, { shows = { name = "All videos", pt = "Todos os vídeos", role = "button" } }]
+evidence = [{ check = "S12.680", look = true }]
+
+[[journey.step]]
+do = "Open the media of its dossier"
+click = { name = "Media", pt = "Mídia", role = "button" }
+until = [{ shows = { starts = "Review 2 candidates", pt = "Revisar 2 candidatos", role = "button" } }]
+within = 20
+evidence = [{ check = "S12.526", look = true }]
+
+[[journey.step]]
+do = "Roll down"
+wheel = { over = { role = "window", at = [0.6, 0.7] }, notches = -4 }
+only_the_picture = "the page rolls"
+evidence = [{ check = "S12.526", look = true }]
+
+[[journey.step]]
+do = "Roll down"
+wheel = { over = { role = "window", at = [0.6, 0.7] }, notches = -4 }
+only_the_picture = "the page rolls"
+evidence = [{ check = "S12.526", look = true }]

@@ -32,10 +32,10 @@ use gpui_kit::component::select::Select;
 use gpui_kit::component::{ActiveTheme as _, Disableable, Icon, Selectable, Sizable, Size};
 use gpui_kit::prelude::*;
 use gpui_kit::{
-    AnyElement, App, Bounds, ClickEvent, Corners, Div, Element, ElementId, FocusHandle,
+    AnyElement, App, Bounds, ClickEvent, Context, Corners, Div, Element, ElementId, FocusHandle,
     GlobalElementId, Hsla, InspectorElementId, Interactivity, LayoutId, Length, List, ListState,
-    Pixels, Point, ScrollHandle, SharedString, Stateful, StyleRefinement, WeakFocusHandle, Window,
-    div, point,
+    Pixels, Point, ScrollHandle, SharedString, Stateful, StyleRefinement, Subscription,
+    WeakFocusHandle, Window, div, point,
 };
 
 use super::press::Ways;
@@ -97,6 +97,9 @@ struct Following {
     /// the question closes: that does not scroll away from the answer, which
     /// comes into view again, moved by the hint the field shows.
     answered: bool,
+    /// What closed by itself gives the focus back to its button, out of
+    /// sight ([`focus_returns`]): nothing scrolls to that.
+    returns: bool,
     /// The app gave the keyboard to this control ([`lead_to`]), which comes
     /// into view for this many frames more, whatever was pressed.
     led: Option<(WeakFocusHandle, u8)>,
@@ -196,11 +199,12 @@ pub fn begin_frame(home: &FocusHandle, window: &Window, cx: &mut App) {
             Answer::None | Answer::Drawn => Answer::None,
         };
         following.by_key |= by_key;
+        let returns = std::mem::take(&mut following.returns);
         if following.last == focused {
             following.moved &= by_key;
         } else {
             let by_itself = focused.is_some() && std::mem::take(&mut following.answered);
-            following.moved = by_key && focused.is_some() && !by_itself;
+            following.moved = by_key && focused.is_some() && !by_itself && !returns;
             following.last = focused;
             if by_itself {
                 following.answer = Answer::Drawn;
@@ -210,6 +214,12 @@ pub fn begin_frame(home: &FocusHandle, window: &Window, cx: &mut App) {
     window.defer(cx, |window, _| settle_tip(window));
     #[cfg(test)]
     super::tests::forget_named();
+}
+
+/// The focus goes back by itself to what the user rolled away from: the
+/// page stays where they left it.
+pub(super) fn focus_returns() {
+    FOLLOWING.with_borrow_mut(|following| following.returns = true);
 }
 
 /// A key moved the focus: what it reached says its name, and a tooltip open
@@ -252,6 +262,29 @@ fn settle_tip(window: &mut Window) {
     }
 }
 
+/// Whether a tooltip is on screen.
+#[cfg(test)]
+pub(crate) fn tip_open() -> bool {
+    FOLLOWING.with_borrow(|following| following.tip.is_some())
+}
+
+/// Closes the tooltip open where the pointer rests: the window changed size
+/// under it, and what it tells about may be elsewhere. GPUI looks for that
+/// where it was until the pointer moves, but lets go of it at a turn of the
+/// wheel, here one of nothing.
+fn close_tip(window: &mut Window, cx: &mut App) {
+    let wheel = gpui_kit::ScrollWheelEvent {
+        position: window.mouse_position(),
+        ..Default::default()
+    };
+    window.dispatch_event(gpui_kit::PlatformInput::ScrollWheel(wheel), cx);
+}
+
+/// Has the window of `T`, its root, close its tooltip as it changes size.
+pub fn closes_tips<T: 'static>(window: &mut Window, cx: &mut Context<T>) -> Subscription {
+    cx.observe_window_bounds(window, |_, window, cx| window.defer(cx, close_tip))
+}
+
 /// Whether the tooltip `tip` shows still.
 pub(super) fn tip_shows(tip: gpui_kit::EntityId) -> bool {
     FOLLOWING.with_borrow(|following| following.tip == Some(tip))
@@ -269,19 +302,38 @@ pub fn ring_shows() -> bool {
 }
 
 /// Sees, for the window's root, to the pointer's presses: the ring of what
-/// was clicked goes. It draws nothing.
+/// was clicked goes, and what shows with the focus of a field stays as it is
+/// until the release ([`super::holds_focus`]). It draws nothing.
 pub fn presses() -> impl IntoElement {
     gpui_kit::canvas(
         |_, _, _| (),
         |_, (), window, _| {
-            window.on_mouse_event(|_: &gpui_kit::MouseDownEvent, phase, window, _| {
+            window.on_mouse_event(|press: &gpui_kit::MouseDownEvent, phase, window, cx| {
                 if phase == gpui_kit::DispatchPhase::Capture
                     && FOLLOWING.with_borrow_mut(|it| {
                         it.answered = false;
                         it.led = None;
-                        super::stops::pressed();
+                        super::stops::pressed(press.button, window, cx);
                         std::mem::take(&mut it.by_key)
                     })
+                {
+                    window.refresh();
+                }
+            });
+            // The click goes by what is drawn now: what follows from the
+            // focus moves in the next frame.
+            window.on_mouse_event(|release: &gpui_kit::MouseUpEvent, phase, window, _| {
+                if phase == gpui_kit::DispatchPhase::Capture
+                    && super::stops::released(release.button)
+                {
+                    window.refresh();
+                }
+            });
+            // A release Bardo is not told of (Windows moves the window by
+            // its title bar) is known by the next move.
+            window.on_mouse_event(|at: &gpui_kit::MouseMoveEvent, phase, window, _| {
+                if phase == gpui_kit::DispatchPhase::Capture
+                    && super::stops::pointer_holds(at.pressed_button)
                 {
                     window.refresh();
                 }

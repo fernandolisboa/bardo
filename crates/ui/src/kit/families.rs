@@ -248,6 +248,8 @@ pub struct Segment {
     pub icon: Option<crate::icons::Lucide>,
     /// What a tour or a pointer lights when it is about this choice.
     pub anchor: Option<TourAnchor>,
+    /// Why it cannot be picked now, as its tooltip.
+    pub held_because: Option<SharedString>,
 }
 
 impl<T: Into<SharedString>> From<T> for Segment {
@@ -257,6 +259,7 @@ impl<T: Into<SharedString>> From<T> for Segment {
             disabled: false,
             icon: None,
             anchor: None,
+            held_because: None,
         }
     }
 }
@@ -271,6 +274,13 @@ impl Segment {
     /// ink all the same, since it still says what is in force.
     pub fn disabled(mut self, disabled: bool) -> Self {
         self.disabled = disabled;
+        self
+    }
+
+    /// [`Self::disabled`] while there is a reason, which the pointer shows.
+    pub fn held_because(mut self, why: Option<String>) -> Self {
+        self.disabled |= why.is_some();
+        self.held_because = why.map(SharedString::from);
         self
     }
 
@@ -340,6 +350,29 @@ pub fn choices_in_columns<S: Into<Segment>>(
     let on_pick = but_the_chosen(selected, on_pick);
     let lie = Lie::Grid(columns.max(1));
     in_a_well(id.into(), segments, selected, on_pick, lie, cx)
+}
+
+/// [`segmented`] where the line holds every choice; where it does not, a
+/// list of them, rather than the last one alone under the others (#1078).
+pub fn segmented_or_listed(
+    id: impl Into<SharedString>,
+    segments: Vec<Segment>,
+    selected: Option<usize>,
+    on_pick: impl Fn(&usize, &mut Window, &mut App) + 'static,
+    cx: &App,
+) -> Div {
+    let id = id.into();
+    let on_pick = Rc::new(on_pick);
+    let pick = || {
+        let on_pick = Rc::clone(&on_pick);
+        move |picked: &usize, window: &mut Window, cx: &mut App| on_pick(picked, window, cx)
+    };
+    let row = segmented(id.clone(), segments.clone(), selected, pick(), cx);
+    let list = choices_in_columns(id, segments, selected, 1, pick(), cx);
+    let forms = vec![row.into_any_element(), list.into_any_element()];
+    div()
+        .w_full()
+        .child(super::first_fitting(forms).last_wraps())
 }
 
 /// The most choices [`one_of`] shows at once.
@@ -497,7 +530,10 @@ fn in_a_well(
                         .when(chosen, |label| label.font_semibold())
                         .child(segment.label),
                 )
-                .into_any_element(),
+                .map(|button| match segment.held_because {
+                    Some(why) if !chosen => button.tip(why).into_any_element(),
+                    _ => button.into_any_element(),
+                }),
         };
         let choice =
             in_group(button, ix, count).when(lie != Lie::Row, |choice| choice.max_w_full());

@@ -1,0 +1,284 @@
+about = "The switch of depth in every look: on, read, failed, being read, cancelled, and in a channel"
+seed = "showcase"
+window = { width = 1260, height = 840 }
+prepare = [["stage", "depth"], ["stage", "pacing"], ["proxies"], ["wait-jobs"]]
+
+[[journey]]
+id = "look-depth"
+about = "Three photographs, one of them no picture, then 150 stills stopped half-way"
+
+[[journey.step]]
+do = "Spoil a picture"
+harness = ["file", "spoil", "{projects}/Archives/Videos/Three photographs with depth*/scene-3.png"]
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “Three photographs with”"
+type = "Three photographs with"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "Three photographs with" },
+    { shows = { starts = "Ask Bardo: ", pt = "Pergunte ao Bardo: ", role = "text" } },
+    { shows = { name = "Three photographs with depth", within = { within = { role = "list" }, role = "listitem", nth = 1 }, role = "text" } },
+]
+
+[[journey.step]]
+do = "Open “Three photographs with depth”, the first of the list"
+click = { name = "Three photographs with depth", within = { within = { role = "list" }, role = "listitem", nth = 1 }, role = "text" }
+within = 30
+until = [
+    { hides = { name = "Search or go to…", role = "edit" } },
+    { shows = { starts = "Edit · ", pt = "Edição · ", role = "tabitem" } },
+]
+
+[[journey.step]]
+do = "Open the editor"
+click = { starts = "Edit · ", pt = "Edição · ", role = "tabitem" }
+within = 30
+until = [
+    { shows = { name = "Review & render", role = "button" } },
+    { hides = { starts = "Publish · ", pt = "Publicação · ", role = "tabitem" } },
+]
+
+[[journey.step]]
+do = "Pick scene 1"
+click = { name = "Scene 1", above = { name = "Split (S)", role = "button" }, role = "radiobutton" }
+until = [{ chosen = { name = "Scene 1", role = "radiobutton" } }]
+
+[[journey.step]]
+do = "Roll to the switch"
+only_the_picture = "what the switch says shows"
+wheel = { over = { role = "window", at = [0.87, 0.45] }, notches = -5 }
+evidence = [{ check = "Q480.09", look = true }]
+
+[[journey.step]]
+do = "Pick scene 3"
+click = { name = "Scene 3", above = { name = "Make the copy again", role = "button" }, role = "radiobutton" }
+until = [{ chosen = { name = "Scene 3", role = "radiobutton" } }]
+
+[[journey.step]]
+do = "Bring its line in sight"
+only_the_picture = "what the switch says shows"
+hover = { name = "Try again", above = { name = "Make the copy again", role = "button" }, role = "button" }
+evidence = [{ check = "Q480.09", look = true }]
+
+[[journey.step]]
+do = "Go back to the video"
+click = { name = "Videos", role = "button" }
+until = [
+    { hides = { name = "Review & render", role = "button" } },
+    { shows = { starts = "Edit · ", pt = "Edição · ", role = "tabitem" } },
+]
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “Three pages of ink”"
+type = "Three pages of ink"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "Three pages of ink" },
+    { shows = { starts = "Ask Bardo: ", pt = "Pergunte ao Bardo: ", role = "text" } },
+    { shows = { name = "Three pages of ink", within = { within = { role = "list" }, role = "listitem", nth = 1 }, role = "text" } },
+]
+
+[[journey.step]]
+do = "Open “Three pages of ink”, the first of the list"
+click = { name = "Three pages of ink", within = { within = { role = "list" }, role = "listitem", nth = 1 }, role = "text" }
+within = 30
+until = [
+    { hides = { name = "Search or go to…", role = "edit" } },
+    { shows = { starts = "Edit · ", pt = "Edição · ", role = "tabitem" } },
+]
+
+[[journey.step]]
+do = "Open the editor"
+click = { starts = "Edit · ", pt = "Edição · ", role = "tabitem" }
+until = [
+    { shows = { name = "Review & render", role = "button" } },
+    { hides = { starts = "Publish · ", pt = "Publicação · ", role = "tabitem" } },
+]
+
+[[journey.step]]
+do = "Pick scene 1"
+click = { name = "Scene 1", above = { name = "Split (S)", role = "button" }, role = "radiobutton" }
+until = [{ chosen = { name = "Scene 1", role = "radiobutton" } }]
+
+[[journey.step]]
+do = "Roll to the switch"
+only_the_picture = "what the switch says shows"
+wheel = { over = { role = "window", at = [0.87, 0.45] }, notches = -5 }
+evidence = [{ check = "Q480.09", look = true }]
+
+[[journey.step]]
+do = "Go back to that video"
+click = { name = "Videos", role = "button" }
+until = [
+    { hides = { name = "Review & render", role = "button" } },
+    { shows = { starts = "Edit · ", pt = "Edição · ", role = "tabitem" } },
+]
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “Twelve stills that sta”"
+type = "Twelve stills that sta"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "Twelve stills that sta" },
+    { shows = { starts = "Ask Bardo: ", pt = "Pergunte ao Bardo: ", role = "text" } },
+    { shows = { name = "Twelve stills that stand too long", within = { within = { role = "list" }, role = "listitem", nth = 1 }, role = "text" } },
+]
+
+[[journey.step]]
+do = "Open “Twelve stills that stand too long”, the first of the list"
+click = { name = "Twelve stills that stand too long", within = { within = { role = "list" }, role = "listitem", nth = 1 }, role = "text" }
+within = 30
+until = [
+    { hides = { name = "Search or go to…", role = "edit" } },
+    { shows = { starts = "Edit · ", pt = "Edição · ", role = "tabitem" } },
+]
+
+[[journey.step]]
+do = "Open the editor"
+click = { starts = "Edit · ", pt = "Edição · ", role = "tabitem" }
+until = [
+    { shows = { name = "Review & render", role = "button" } },
+    { hides = { starts = "Publish · ", pt = "Publicação · ", role = "tabitem" } },
+]
+
+[[journey.step]]
+do = "Pick scene 2"
+click = { name = "Scene 2", above = { name = "Split (S)", role = "button" }, role = "radiobutton" }
+until = [{ chosen = { name = "Scene 2", role = "radiobutton" } }]
+
+[[journey.step]]
+do = "Vary every still"
+click = { name = "Vary every still", above = { name = "Show them", pt = "Ver quais", role = "button" }, role = "button" }
+within = 30
+until = [
+    { shows = { starts = "Depth of stills: ", pt = "Profundidade das imagens: ", role = "button" } },
+    { query = "SELECT state FROM job WHERE kind='still_depth' AND video_title='Twelve stills that stand too long' ORDER BY rowid DESC LIMIT 1", is = "running" },
+]
+evidence = [{ check = "Q480.09", look = true }]
+
+[[journey.step]]
+do = "Wait for the reading"
+within = 90
+until = [
+    { hides = { starts = "Depth of stills: ", pt = "Profundidade das imagens: ", role = "button" } },
+    { query = "SELECT state FROM job WHERE kind='still_depth' AND video_title='Twelve stills that stand too long' ORDER BY rowid DESC LIMIT 1", is = "done" },
+]
+
+[[journey.step]]
+do = "Go back to the video"
+click = { name = "Videos", role = "button" }
+until = [
+    { hides = { name = "Review & render", role = "button" } },
+    { shows = { starts = "Edit · ", pt = "Edição · ", role = "tabitem" } },
+]
+
+[[journey.step]]
+do = "Close Bardo"
+bardo = "close"
+until = [{ closed = true }]
+
+[[journey.step]]
+do = "Leave its reading as one cancelled before it"
+harness = ["write", "UPDATE job SET state='cancelled' WHERE id=(SELECT id FROM job WHERE kind='still_depth' AND video_title='Twelve stills that stand too long' ORDER BY rowid DESC LIMIT 1)"]
+
+[[journey.step]]
+do = "Take the depth of the last still away"
+harness = ["file", "remove", "{projects}/**/Twelve stills*/depth-scene-12.*"]
+
+[[journey.step]]
+do = "Open Bardo"
+bardo = "open"
+until = [{ shows = { name = "Overview", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Let its first screen load"
+harness = ["wait", "5"]
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “Twelve stills that sta”"
+type = "Twelve stills that sta"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "Twelve stills that sta" },
+    { shows = { starts = "Ask Bardo: ", pt = "Pergunte ao Bardo: ", role = "text" } },
+    { shows = { name = "Twelve stills that stand too long", within = { within = { role = "list" }, role = "listitem", nth = 1 }, role = "text" } },
+]
+
+[[journey.step]]
+do = "Open “Twelve stills that stand too long”, the first of the list"
+click = { name = "Twelve stills that stand too long", within = { within = { role = "list" }, role = "listitem", nth = 1 }, role = "text" }
+within = 30
+until = [
+    { hides = { name = "Search or go to…", role = "edit" } },
+    { shows = { starts = "Edit · ", pt = "Edição · ", role = "tabitem" } },
+]
+
+[[journey.step]]
+do = "Open the editor"
+click = { starts = "Edit · ", pt = "Edição · ", role = "tabitem" }
+until = [
+    { shows = { name = "Review & render", role = "button" } },
+    { hides = { starts = "Publish · ", pt = "Publicação · ", role = "tabitem" } },
+]
+
+[[journey.step]]
+do = "Pick scene 12"
+click = { name = "Scene 12", above = { name = "Split (S)", role = "button" }, role = "radiobutton" }
+until = [{ chosen = { name = "Scene 12", role = "radiobutton" } }]
+
+[[journey.step]]
+do = "Bring its line in sight"
+only_the_picture = "what the switch says shows"
+hover = { name = "Try again", above = { name = "Split (S)", role = "button" }, role = "button" }
+evidence = [{ check = "Q480.09", look = true }]
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “Channels and accounts Channels”"
+not_in = ["pt-BR"]
+type = "Channels and accounts Channels"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "Channels and accounts Channels" },
+    { shows = { name = "Channels and accounts › Channels", pt = "Canais e contas › Canais", role = "text" } },
+]
+
+[[journey.step]]
+do = "Write “Canais e contas Canais”"
+only_in = ["pt-BR"]
+type = "Canais e contas Canais"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "Canais e contas Canais" },
+    { shows = { name = "Channels and accounts › Channels", pt = "Canais e contas › Canais", role = "text" } },
+]
+
+[[journey.step]]
+do = "Open Channels and accounts › Channels"
+press = "enter"
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Bring Depth in sight"
+only_the_picture = "the form rolls to it"
+hover = { name = "Depth", role = "combobox" }
+evidence = [{ check = "Q480.09", look = true }]

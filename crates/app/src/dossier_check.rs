@@ -379,7 +379,7 @@ impl ScriptHandler {
                 text: text.as_str().to_owned(),
                 entries: brief.text(),
                 statements,
-                checked_at: crate::publications::whole_millis(SystemTime::now()),
+                checked_at: crate::publications::whole_millis(bardo_domain::now()),
                 model: generated.model,
                 job: Some(job),
             })

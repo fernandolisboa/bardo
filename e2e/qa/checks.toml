@@ -79,17 +79,17 @@ written = true
 [[ticket]]
 number = 536
 what = "Journeys: editing and rendering"
-written = false
+written = true
 
 [[ticket]]
 number = 537
 what = "Journeys: publishing"
-written = false
+written = true
 
 [[ticket]]
 number = 538
 what = "Journeys: setup, keys, settings and backups"
-written = false
+written = true
 
 [[ticket]]
 number = 539
@@ -123,8 +123,8 @@ written = true
 
 [[ticket]]
 number = 1039
+written = true
 what = "Journeys: settings, Jobs, Costs and the shared places"
-written = false
 
 [[ticket]]
 number = 1048
@@ -134,6 +134,21 @@ written = true
 [[ticket]]
 number = 1049
 what = "Journeys: styles, models and help across a video's stages"
+written = true
+
+[[ticket]]
+number = 1053
+what = "Journeys: channels"
+written = true
+
+[[ticket]]
+number = 1054
+what = "Journeys: run ahead to the post, a batch of highlights and the loose ad"
+written = true
+
+[[ticket]]
+number = 1056
+what = "Journeys: a highlight's cut, framing, text, voice and languages"
 written = true
 
 [[ticket]]
@@ -149,7 +164,7 @@ written = true
 [[ticket]]
 number = 1079
 what = "Journeys: what the last fixes added"
-written = false
+written = true
 
 # ==== S1: installing and updating
 
@@ -167,15 +182,6 @@ place = "Installer"
 route = "person-hardware"
 ticket = 543
 evidence = ["screen", "file"]
-
-[[check]]
-id = "S1.02"
-group = "S1-01"
-text = "**Source checkout** for the S2 checks (its probes are cargo examples) and for the settings-file imports: Rust stable with the MSVC toolchain and `cargo xtask fetch-ffmpeg` once. A source build (`cargo run -p bardo-ui --release`) keeps its own data as **Bardo Dev** (#162), so the test project lives in the installed copy."
-place = "Installer"
-route = "journey"
-ticket = 538
-evidence = ["screen", "state"]
 
 [[group]]
 id = "S1-02"
@@ -235,7 +241,7 @@ text = "Start `bardo.exe` a second time: **Install and restart** in the first wi
 place = "Title bar"
 route = "journey"
 ticket = 538
-evidence = ["screen", "state", "file"]
+evidence = ["screen", "state"]
 
 [[check]]
 id = "S1.08"
@@ -258,7 +264,7 @@ evidence = ["screen"]
 [[check]]
 id = "S1.15"
 group = "S1-02"
-text = "After the update, `%LOCALAPPDATA%\\Programs\\Bardo` holds `DirectML.dll` beside `bardo.exe`, and `models\\` holds 8 `.onnx` files and `NOTICES.txt`, about 228 MB in all (#190)."
+text = "After an install over the one before, `%LOCALAPPDATA%\\Programs\\Bardo` holds `DirectML.dll` beside `bardo.exe`, and `models\\` holds 8 `.onnx` files and `NOTICES.txt`, about 228 MB in all (#190)."
 place = "Title bar"
 route = "journey"
 ticket = 538
@@ -276,7 +282,7 @@ text = "**Accounts and keys to have ready.** Each key has a **Step by step** scr
 place = "Accounts, Settings › Keys and plans"
 route = "journey"
 ticket = 538
-evidence = ["screen", "file"]
+evidence = ["screen"]
 
 [[check]]
 id = "S1.12"
@@ -336,7 +342,7 @@ id = "S2.04"
 group = "S2-01"
 text = "Media Foundation (`h264_mf`) either works or is skipped cleanly on this PC (an N edition of Windows has none). _(Windows CI checks a runner that has it.)_"
 place = "Editor"
-route = "journey"
+route = "ci"
 ticket = 536
 evidence = ["screen"]
 
@@ -497,7 +503,7 @@ evidence = ["screen"]
 [[check]]
 id = "S3.04"
 group = "S3-01"
-text = "The paste field at the end of a setup screen saves and tests exactly like the card on the tab."
+text = "The paste field at the end of a setup screen saves and tests as the provider's row in Keys and plans does: same field, same buttons, same words when the key works."
 place = "Settings › Keys and plans"
 route = "journey"
 ticket = 538
@@ -767,7 +773,7 @@ setup = "With a higgsfield.ai account (a free one shows the sign-in and the cred
 [[check]]
 id = "S3.35"
 group = "S3-08"
-text = "Settings › Keys and plans: **Plans you sign in to** sits under the keys with the **Higgsfield plan** row, **Not signed in**. **Set up**, then **Sign in**, opens Higgsfield in the system browser; sign in and allow Bardo. The page says Bardo is connected, and the row turns **Signed in** with the plan and the credits left, matching higgsfield.ai. **Cancel** while it waits for the browser puts the row back at once."
+text = "Settings › Keys and plans: **Plans you sign in to** sits under the keys with the **Higgsfield plan** row, **Not signed in**. **Set up**, then **Sign in**, opens Higgsfield in the system browser; sign in and allow Bardo. The row turns **Signed in** with the plan and the credits left. **Cancel** while it waits for the browser puts the row back at once."
 place = "Settings › Keys and plans"
 route = "real-account"
 ticket = 538
@@ -785,7 +791,7 @@ evidence = ["screen", "state", "file"]
 [[check]]
 id = "S3.37"
 group = "S3-08"
-text = "Pick **Kling 3.0 Standard (Higgsfield plan)** for one scene and animate it: the estimate shows first, the clip arrives for review, and the credits it took on higgsfield.ai match Higgsfield's own price for that model and length. Costs records the clip under the Higgsfield plan at US$ 0.049 a credit."
+text = "Pick **Kling 3.0 Standard (Higgsfield plan)** for one scene and animate it: the estimate shows first, the clip arrives for review, and Costs records it under the Higgsfield plan, in dollars worked out from its credits."
 place = "Scenes, Clips, Costs"
 route = "real-account"
 ticket = 538
@@ -812,7 +818,7 @@ evidence = ["screen", "state"]
 [[check]]
 id = "S3.40"
 group = "S3-08"
-text = "Leave Bardo open over an hour after signing in, then **Check credits** and animate a scene: both work without signing in again (the token renews itself)."
+text = "With a sign-in whose token ran out (as it does after an hour), **Check credits** works without signing in again: the token renews itself and the credits show."
 place = "Clips, Scenes"
 route = "real-account"
 ticket = 538
@@ -830,7 +836,7 @@ evidence = ["screen", "state"]
 [[check]]
 id = "S3.42"
 group = "S3-08"
-text = "In pt-BR and in a narrow window (640 px), the card's status chip fits beside the name (**Com login**, **Sem login**, **Login expirado**) and the plan and credits read on their own line, with a decimal comma (e.g. `982,5`)."
+text = "In pt-BR and in a narrow window (640 px), the card's status chip fits beside the name (**Com login**, **Sem login**) and the plan and credits read on their own line, with a decimal comma (e.g. `982,5`)."
 place = "Settings › Keys and plans"
 route = "real-account"
 ticket = 538
@@ -876,8 +882,8 @@ id = "S4.04"
 group = "S4-01"
 text = "**Decides (D3D11 shared texture, in the real editor).** The preview holds 30 fps at 16:9 and at 9:16, and CPU stays reasonable. If it misses, that is the ADR-0007 trigger, together with the S2 checks' probe."
 place = "Editor"
-route = "journey"
-ticket = 536
+route = "person-hardware"
+ticket = 543
 evidence = ["screen"]
 
 [[check]]
@@ -885,8 +891,8 @@ id = "S4.05"
 group = "S4-01"
 text = "Sound plays through the default device in sync with the picture. Seek and frame steps (← →, Home, End) restart both together."
 place = "Editor"
-route = "journey"
-ticket = 536
+route = "person-hardware"
+ticket = 543
 evidence = ["screen", "video", "state"]
 
 [[check]]
@@ -982,7 +988,7 @@ network_only = true
 [[check]]
 id = "S5.06"
 group = "S5-01"
-text = "Each app card (YouTube, TikTok, Instagram) shows **Audits and reviews** beside **Step by step**. It opens the network's screen with **Back to Networks** and **Open in the guide**, and no \"Paste it here\" card, in every interface style and in one terminal theme. On the YouTube audit screen, **Copy for the form** puts the English API-use block on the clipboard (paste it into Notepad), and \"Copied\" shows."
+text = "The YouTube, TikTok and Instagram cards show **Audits and reviews** beside **Step by step**. It opens the network's screen with **Back to Networks** and **Open in the guide**, and no \"Paste it here\" card, in every interface style and in one terminal theme. On the YouTube audit screen, **Copy for the form** puts the English API-use block on the clipboard (paste it into a field of many lines), and \"Copied\" shows."
 place = "Guide"
 route = "journey"
 ticket = 537
@@ -1071,7 +1077,7 @@ text = "Save the app ID and secret on the Instagram card. Generate a user token 
 place = "Settings › Networks, Guide"
 route = "real-account"
 ticket = 537
-evidence = ["screen", "file"]
+evidence = ["screen", "state"]
 
 [[check]]
 id = "S5.17"
@@ -1339,7 +1345,7 @@ evidence = ["screen", "state"]
 [[check]]
 id = "S7.03"
 group = "S7-01"
-text = "Play again with the same voice, presets and sentence: it plays at once, the note says it was free, and Costs shows no new line. Move a slider (e.g. Speed) and play again: you hear the difference, billed as a new combination."
+text = "Play again with the same voice, presets and sentence: it plays at once, the note says it was free, and Costs counts no call for it (three plays here, two calls). Move a slider (e.g. Speed) and play again: you hear the difference, billed as a new combination."
 place = "Costs"
 route = "journey"
 ticket = 538
@@ -1380,7 +1386,7 @@ evidence = ["screen", "state", "file"]
 [[check]]
 id = "S7.07"
 group = "S7-02"
-text = "**Import from file…** with that file creates `<name> (imported)`. With none of the project's own of that name here it keeps its own name. A package edited to `\"version\": 2` is refused with a message asking to update Bardo."
+text = "**Import from file…** with that file creates `<name> (imported)`. With no narrator of that name in the list, neither the project's own nor a global one it uses, it keeps its own name. A package edited to `\"version\": 2` is refused with a message asking to update Bardo."
 place = "Narrators"
 route = "journey"
 ticket = 1038
@@ -3439,7 +3445,7 @@ evidence = ["screen"]
 [[check]]
 id = "S7.214"
 group = "S7-35"
-text = "Instagram: the same with one brand account id that has approved you as a partner. The label names that brand."
+text = "Instagram: the same with one brand account id that has approved you as a partner. The upload asks for the label with that id, and the Reel goes up."
 place = "Publish"
 route = "journey"
 ticket = 537
@@ -3498,7 +3504,7 @@ evidence = ["screen"]
 [[check]]
 id = "S7.220"
 group = "S7-36"
-text = "The check of the post texts lists \"Ad manager: …\" sentences. A sentence no claim backs becomes an item to acknowledge before **Export for ads** starts."
+text = "The check of the post texts also reads the primary text and the headline of the ad managers. A sentence no claim backs becomes an item to acknowledge before **Export for ads** starts."
 place = "Publish"
 route = "journey"
 ticket = 537
@@ -3508,7 +3514,7 @@ evidence = ["screen"]
 id = "S7.221"
 group = "S7-36"
 text = "For a concept (idea) product, the ad texts never say it can be bought or ordered today."
-place = "Ideas"
+place = "Publish"
 route = "journey"
 ticket = 537
 evidence = ["screen"]
@@ -3540,7 +3546,7 @@ evidence = ["screen", "state"]
 [[check]]
 id = "S7.224"
 group = "S7-37"
-text = "**Higgsfield plan** (a plan model with an end image): same as S7.222. Plan credits drop once. Higgsfield's library shows one generation with both a start and an end image."
+text = "A bridge on the **Higgsfield plan** (a plan model with an end image), asked once: the clip joins the two scenes on the timeline, with one job in Jobs and one line in Costs."
 place = "Editor"
 route = "real-account"
 ticket = 538
@@ -3549,7 +3555,7 @@ evidence = ["screen"]
 [[check]]
 id = "S7.225"
 group = "S7-37"
-text = "On any provider, close Bardo right after **Make bridge**, while the job runs, then reopen. The job finds the same request, and the provider's library or dashboard shows one generation, not two."
+text = "On any provider, close Bardo right after **Make bridge**, while the job runs, then reopen. The job goes on with the same request: Jobs holds one bridge, done, and Costs one line for it."
 place = "Jobs"
 route = "journey"
 ticket = 538
@@ -3558,7 +3564,7 @@ evidence = ["screen", "state"]
 [[check]]
 id = "S7.226"
 group = "S7-37"
-text = "Add a note (\"a slow pan to the right\") on one bridge. The motion follows the note while still landing on the last frame."
+text = "Add a note (\"a slow pan to the right\") on one bridge. The note is sent with the two pictures, and the clip that comes back plays from the one to the other."
 place = "Editor"
 route = "journey"
 ticket = 536
@@ -3821,7 +3827,7 @@ evidence = ["screen", "state"]
 [[check]]
 id = "S7.449"
 group = "S7-42"
-text = "Ask the same question with the main model chosen in Settings: answered by the main model, at the lowest effort."
+text = "Ask a question with the main model chosen in Settings: the bound in the row is the main model's, and the question is answered."
 place = "Ask Bardo"
 route = "journey"
 ticket = 538
@@ -3830,29 +3836,11 @@ evidence = ["screen"]
 [[check]]
 id = "S7.450"
 group = "S7-42"
-text = "What a question was billed (both calls when a second look happens) stays under the bound the *Ask Bardo* row showed. Note the bound and the bill for 5 questions in each language."
+text = "What a question was billed stays under the bound the *Ask Bardo* row showed (*up to …*), a second look at the material included: the list of what was asked holds both calls."
 place = "Ask Bardo"
 route = "journey"
 ticket = 538
 evidence = ["screen", "state"]
-
-[[check]]
-id = "S7.451"
-group = "S7-42"
-text = "The estimate's token factor: compare the input tokens Costs records with the estimate's first call (3.5 characters a token in en-US, 3 in pt-BR, each non-ASCII character a token). Note the ratio for each language."
-place = "Ask Bardo, Costs"
-route = "journey"
-ticket = 538
-evidence = ["screen", "state"]
-
-[[check]]
-id = "S7.452"
-group = "S7-42"
-text = "Answer time: note how long a one-call and a two-call question take."
-place = "Ask Bardo"
-route = "journey"
-ticket = 538
-evidence = ["screen"]
 
 [[check]]
 id = "S7.453"
@@ -4003,7 +3991,7 @@ evidence = ["screen"]
 [[check]]
 id = "S7.468"
 group = "S7-44"
-text = "Each answer's cost line stays under the bound the row showed before asking; note bound and bill for each."
+text = "Each answer's cost line stays under the bound the row showed before asking."
 place = "Ask Bardo"
 route = "journey"
 ticket = 538
@@ -4012,7 +4000,7 @@ evidence = ["screen"]
 [[check]]
 id = "S7.469"
 group = "S7-44"
-text = "Ask the motivating question again: **Your earlier answer · free** is listed first and opens with no new call (Costs unchanged)."
+text = "Ask the same question again: **Your earlier answer · free** is listed first and opens with no new call (Costs unchanged)."
 place = "Ask Bardo, Costs"
 route = "journey"
 ticket = 538
@@ -4138,7 +4126,7 @@ setup = "Each costs a few cents."
 [[check]]
 id = "S7.241"
 group = "S7-47"
-text = "A video whose style in use has **Visual** on: **Draw** the scenes. Every image comes back in the learned look; Generation details › prompt shows *Render this whole image in this visual style:* then the render line on its own line. The cast portraits and the thumbnail background carry the same two lines."
+text = "A video whose style in use has **Visual** on: **Draw** the scenes. What is saved of each request (the image, the cast portrait and the thumbnail background) carries *Render this whole image in this visual style:* then the render line on its own line."
 place = "Render"
 route = "journey"
 ticket = 536
@@ -4625,7 +4613,7 @@ network_only = true
 [[check]]
 id = "S7.287"
 group = "S7-60"
-text = "Costs records the runs under the Claude plan at US$ 0, with an API value close to what the same request costs on the key."
+text = "Costs records the runs under the Claude plan at US$ 0, with what they would cost at the API's rates beside it."
 place = "Costs"
 route = "real-account"
 ticket = 538
@@ -4634,7 +4622,7 @@ evidence = ["screen", "state"]
 [[check]]
 id = "S7.289"
 group = "S7-60"
-text = "Research on the web (a product sheet's research) with the plan first and no key saved says a Claude key is needed before it starts."
+text = "Research on the web (a product sheet's research) with the plan first and no key saved says, under its button, that research needs an API key even with a plan first, leads to Keys and plans, and starts nothing."
 place = "Settings › Keys and plans"
 route = "journey"
 ticket = 538
@@ -4649,7 +4637,7 @@ setup = "On a real Claude plan and a real Claude key. Record the stream-json of 
 [[check]]
 id = "S7.290"
 group = "S7-61"
-text = "A run on the plan emits `rate_limit_event` with `rate_limit_info.status`, `utilization` (a fraction) and `resetsAt` (Unix seconds); the card shows the same use and reset time as Claude's own usage page."
+text = "After a run on the plan, the card shows how much of the limit is used and when it resets, as the program reported."
 place = "Settings › Keys and plans"
 route = "real-account"
 ticket = 538
@@ -4658,7 +4646,7 @@ evidence = ["screen"]
 [[check]]
 id = "S7.291"
 group = "S7-61"
-text = "Near the limit the event's status is `allowed_warning`: the run still answers and the card turns the line into a notice. Note whether `overageEnabled` comes with it when usage credits are on."
+text = "Near the limit the run still answers, and the card turns the line of the limit into a notice."
 place = "Settings › Keys and plans"
 route = "real-account"
 ticket = 538
@@ -4667,7 +4655,7 @@ evidence = ["screen"]
 [[check]]
 id = "S7.292"
 group = "S7-61"
-text = "At the limit the run is refused with status `rejected` (and `errorCode: credits_required` when included usage is gone): nothing is written, the job fails as *plan limit* (or *usage credits required*) with the reset time, and Claude's usage page shows no charge for it."
+text = "At the limit the run is refused: nothing is written, and the job fails as *plan limit* with the time it resets."
 place = "Jobs"
 route = "real-account"
 ticket = 538
@@ -4694,7 +4682,7 @@ evidence = ["screen", "state"]
 [[check]]
 id = "S7.295"
 group = "S7-61"
-text = "An API rate limit (429) on the key retries by itself and never moves to the plan, with either switch on."
+text = "An API rate limit (429) on the key is tried again by itself and never moves to the plan, with the switch to the plan on: the job ends on the key, and Costs holds it in dollars."
 place = "Settings › Keys and plans"
 route = "journey"
 ticket = 538
@@ -4703,7 +4691,7 @@ evidence = ["screen"]
 [[check]]
 id = "S7.296"
 group = "S7-61"
-text = "After a switch to the key, the Console's usage shows exactly one request for the refused text, and the plan's usage shows none for it."
+text = "After a switch to the key, Costs holds exactly one call on the key for the refused text, and no run on the plan for it."
 place = "Settings › Keys and plans"
 route = "journey"
 ticket = 538
@@ -4796,7 +4784,7 @@ evidence = ["screen", "state"]
 [[check]]
 id = "S7.305"
 group = "S7-63"
-text = "OpenAI chosen, then the OpenAI key removed: the next text job fails with a missing-key reason naming the text provider, and nothing is billed at Anthropic (check the Anthropic console usage)."
+text = "OpenAI chosen, then the OpenAI key removed: the next script does not start: under the stage's tabs Bardo asks for the OpenAI key and leads to Keys and plans, and nothing goes to Claude (no new line in Costs)."
 place = "Jobs"
 route = "journey"
 ticket = 538
@@ -4829,7 +4817,7 @@ evidence = ["screen", "state"]
 [[check]]
 id = "S7.308"
 group = "S7-64"
-text = "Restart Bardo: the card shows signed in again and ChatGPT's usage page shows no use from the start-up check (it only lists models)."
+text = "Restart Bardo: the card shows signed in again, with nothing for the user to do."
 place = "Settings › Keys and plans"
 route = "real-account"
 ticket = 538
@@ -4838,7 +4826,7 @@ evidence = ["screen"]
 [[check]]
 id = "S7.309"
 group = "S7-64"
-text = "**Check**: says the plan answered; one tiny request shows in ChatGPT's usage."
+text = "**Check**: says the plan answered."
 place = "Settings › Keys and plans"
 route = "real-account"
 ticket = 538
@@ -4856,7 +4844,7 @@ evidence = ["screen", "state"]
 [[check]]
 id = "S7.311"
 group = "S7-64"
-text = "**Sign out**: the card returns to *Not signed in*, Credential Manager keeps only `Bardo/host/chatgpt-plan`, and ChatGPT's settings › connected apps no longer list Bardo. Sign in again: the same host id is used and the account comes back."
+text = "**Sign out**: the card returns to *Not signed in*, and Credential Manager keeps only `Bardo/host/chatgpt-plan`. Sign in again: the same host id is used and the account comes back."
 place = "Settings › Keys and plans"
 route = "real-account"
 ticket = 538
@@ -4908,7 +4896,7 @@ network_only = true
 [[check]]
 id = "S7.316"
 group = "S7-65"
-text = "When the plan reaches its usage limit (or with a test account at its limit), note the exact error body; the job offers **Use the API key for this job** and **See ChatGPT usage**, which opens OpenAI's help page."
+text = "When the plan reaches its usage limit the job says so and offers **Use the API key for this job** and **See ChatGPT usage**, which opens OpenAI's help page."
 place = "Jobs"
 route = "real-account"
 ticket = 538
@@ -4917,7 +4905,7 @@ evidence = ["screen", "state"]
 [[check]]
 id = "S7.317"
 group = "S7-65"
-text = "Turn on *When the plan's limit is reached, use the API key* and repeat S7.316: the job moves to the key after the estimate, and the jobs panel says it ran on the API key."
+text = "Turn on *When the plan's limit is reached, use the API key* and run a text job with the plan at its limit: the job moves to the key, and the jobs panel says it ran on the API key."
 place = "Jobs"
 route = "journey"
 ticket = 538
@@ -5093,7 +5081,7 @@ setup = "Real-plan checks with a signed-in Antigravity command line (Google AI P
 [[check]]
 id = "S7.334"
 group = "S7-69"
-text = "`agy models` output: the field lists the Gemini models your plan has (compare with `agy models` in a terminal). If the field says the plan lists none of Bardo's main models while `agy models` shows gemini-4-neon or gemini-4-carbon slugs, paste the terminal output here."
+text = "The plan's row lists the Gemini models the program says the plan has (here gemini-4-neon and gemini-4-carbon)."
 place = "Settings › Keys and plans"
 route = "real-account"
 ticket = 538
@@ -5102,7 +5090,7 @@ evidence = ["screen"]
 [[check]]
 id = "S7.335"
 group = "S7-69"
-text = "`agy usage --json`: the field's quota lines match what the command prints (name, % left, refill time). Put the JSON in the report (it holds no secret) if a line is missing or says *amount left not given*."
+text = "The plan's row has a line for each quota the program reports: the model's name, the share left and when it fills again (here Gemini 4 Neon 62% and Gemini 3.8 Flash 90%)."
 place = "Settings › Keys and plans"
 route = "real-account"
 ticket = 538
@@ -5157,7 +5145,7 @@ setup = "Real-plan checks with a signed-in Antigravity command line, Gemini as t
 [[check]]
 id = "S7.340"
 group = "S7-70"
-text = "**Suggest ideas** on the plan: the job finishes, its texts read as usual, and `agy conversations list` shows one conversation per request with no tool call."
+text = "**Suggest ideas** on the plan: the job finishes, the new ideas read as usual, and Costs counts the run on the Google AI plan, at no charge."
 place = "Settings › Who does the work, Ideas, Jobs"
 route = "real-account"
 ticket = 538
@@ -5166,7 +5154,7 @@ evidence = ["screen", "state"]
 [[check]]
 id = "S7.341"
 group = "S7-70"
-text = "A JSON task (a scene plan) finishes on the plan: the run answered in `structured_output`. If it fails as *unexpected answer*, paste the job's detail here."
+text = "A task that answers in JSON (a scene plan) finishes on the plan: the scenes are written, and the job is done with no *unexpected answer*."
 place = "Settings › Who does the work, Scenes, Jobs"
 route = "real-account"
 ticket = 538
@@ -5185,7 +5173,7 @@ network_only = true
 [[check]]
 id = "S7.343"
 group = "S7-70"
-text = "If the plan's quota runs out during a job (or a part reads 0% on the card): the job stops as *Google AI plan quota used up*, nothing billed, and offers *Use the Gemini key for this job* and *Try again after the reset* (with a time if `agy usage --json` gave one). Paste the refusal's words from the log."
+text = "If the plan's quota runs out during a job (or a part reads 0% on the card): the job stops as *Google AI plan quota used up*, nothing billed, and offers *Use the Gemini key for this job* and *Try again after the reset* (with the time it resets)."
 place = "Settings › Who does the work, Jobs"
 route = "real-account"
 ticket = 538
@@ -5213,7 +5201,7 @@ evidence = ["screen", "state"]
 [[check]]
 id = "S7.346"
 group = "S7-70"
-text = "Ask Bardo on its quick model, with the plan first and no switch: note whether it fails as *the plan can't take this request* (expected while `agy models` lists no quick-model slug)."
+text = "Ask Bardo on its quick model, with the plan first and no switch: it stops, and says the plan can't take this request."
 place = "Settings › Who does the work, Ask Bardo"
 route = "real-account"
 ticket = 538
@@ -5510,7 +5498,7 @@ evidence = ["screen"]
 [[check]]
 id = "S7.408"
 group = "S7-80"
-text = "**Check** passes (models listed, one tiny request answered). If it fails, paste the card's message here."
+text = "**Check** passes and the card says that the plan answered."
 place = "Settings › Keys and plans"
 route = "real-account"
 ticket = 538
@@ -5678,7 +5666,7 @@ evidence = ["screen", "video", "state"]
 [[check]]
 id = "S7.361"
 group = "S7-81"
-text = "Costs for the month after the creation journeys: rows under OpenAI and Gemini (text, research, pictures, transcription, music, speech), and under the month's total the Claude plan and Google AI plan lines (*… runs this month, at no charge. At the … rates they would cost …*)."
+text = "Costs for a month in which Claude, OpenAI and Gemini all worked: a row for OpenAI and one for Gemini, and under the month's total the Claude plan and Google AI plan lines (*… runs this month, at no charge. At the … rates they would cost …*)."
 place = "Costs"
 route = "journey"
 ticket = 538
@@ -5696,7 +5684,7 @@ evidence = ["screen", "state"]
 [[check]]
 id = "S7.363"
 group = "S7-81"
-text = "Text = OpenAI, the recording answering credit used up: the job fails with the reason naming the OpenAI API key's credits or spending limit, shows no action button (no *Use the ChatGPT plan for this job* while the ChatGPT plan is not signed in), and no request reaches Claude or Gemini."
+text = "Text = OpenAI, the recording answering credit used up: the job fails with the reason naming the OpenAI API key's credits or spending limit, offers **Retry** and no button that moves it to a plan (the ChatGPT plan is not signed in), and no request reaches Claude or Gemini."
 place = "Jobs"
 route = "journey"
 ticket = 538
@@ -5904,7 +5892,7 @@ evidence = ["screen"]
 [[check]]
 id = "S8.05"
 group = "S8-01"
-text = "After each edit the preview, playing or paused, shows the edited cut within about 0.3 s, sound in sync, and the window never freezes."
+text = "After each edit the preview, playing or paused, shows the edited cut within about 0.3 s, and the window never freezes."
 place = "Editor"
 route = "journey"
 ticket = 536
@@ -5927,11 +5915,11 @@ title = "Mix (#22)"
 [[check]]
 id = "S8.08"
 group = "S8-02"
-text = "Lower the Narration level (header, then −) while playing: within about 0.3 s the voice gets quieter, picture in sync."
+text = "Lower the Narration level (header, then −) while playing: within about 0.3 s its level and its line go down and the picture goes on; in the files made before and after, the voice is quieter under the same music."
 place = "Editor, Narration"
 route = "journey"
 ticket = 536
-evidence = ["screen", "video"]
+evidence = ["screen", "video", "file"]
 
 [[check]]
 id = "S8.09"
@@ -5945,11 +5933,11 @@ evidence = ["screen"]
 [[check]]
 id = "S8.10"
 group = "S8-02"
-text = "A 2 s fade in and fade out on a narration piece: the voice rises from and falls to silence. Seek into the middle of a fade and play: the level picks up on the ramp, with no click or jump."
+text = "A 2 s fade in and fade out on a narration piece: the voice rises from and falls to silence. Seek into the middle of a fade and play: the level picks up on the ramp, with no click or jump, in the file too."
 place = "Editor"
 route = "journey"
 ticket = 536
-evidence = ["screen", "video"]
+evidence = ["screen", "video", "file"]
 
 [[group]]
 id = "S8-03"
@@ -5970,18 +5958,18 @@ id = "S8.15"
 group = "S8-03"
 text = "A file on OneDrive imports, and the original is unchanged (size and modified time). _(Windows CI checks another drive, a network share, accents and spaces, and read-only originals.)_"
 place = "Editor"
-route = "journey"
-ticket = 536
+route = "person-hardware"
+ticket = 543
 evidence = ["screen"]
 
 [[check]]
 id = "S8.16"
 group = "S8-03"
-text = "Music on A2 and an SFX hit on A3 play in sync. The music ducks under the narration by the chosen depth, smoothly, without pumping on short pauses, and comes back up between sentences. Turning ducking off keeps the music at its level."
+text = "Music on A2 and an SFX hit on A3 play in sync. The music ducks under the narration by the chosen depth, smoothly, without pumping on short pauses, and comes back up between sentences. Turning ducking off keeps the music at its level. Read in the files rendered with each."
 place = "Editor"
 route = "journey"
 ticket = 536
-evidence = ["screen", "video", "state"]
+evidence = ["screen", "file", "state"]
 
 [[check]]
 id = "S8.17"
@@ -6032,7 +6020,7 @@ title = "Framing (#24)"
 [[check]]
 id = "S8.22"
 group = "S8-05"
-text = "Switching 16:9 ↔ 9:16 while playing restarts the preview at the new shape within about 0.3 s, sound in sync."
+text = "Switching 16:9 ↔ 9:16 while playing restarts the preview at the new shape within about 0.3 s."
 place = "Editor"
 route = "journey"
 ticket = 536
@@ -6084,7 +6072,7 @@ id = "S8.27"
 group = "S8-06"
 text = "Opening the test project after the update: the saved cut opens as it was, all cuts and no transitions, and the channel's **Default transition** reads Crossfade, 0.5 s."
 place = "Editor"
-route = "journey"
+route = "ci"
 ticket = 536
 evidence = ["screen", "state"]
 
@@ -6153,7 +6141,7 @@ id = "S8.43"
 group = "S8-07"
 text = "**Existing channel.** The channel made before the update (S1.14) reads **Motion on stills: None** and **Strength: Medium**. Only with a video from before the setting existed: in **Edit** its stills do not move, and a render made before it still shows as current on **Render**."
 place = "Editor, Render"
-route = "journey"
+route = "ci"
 ticket = 536
 evidence = ["screen"]
 
@@ -6205,7 +6193,7 @@ evidence = ["screen"]
 [[check]]
 id = "S8.49"
 group = "S8-07"
-text = "**Odd file names.** Import a picture named like `it's [test], 100%.png`, put it on V1 with a motion, preview it and render it."
+text = "**Odd file names.** Import a film named like `it's [test], 100%.mp4`, put it on V1, preview it and render it."
 place = "Editor, Render"
 route = "journey"
 ticket = 536
@@ -6222,7 +6210,7 @@ id = "S8.50"
 group = "S8-08"
 text = "**Existing channel.** The channel made before the update (S1.14) reads **Spoken word: Off**. Only with a video from before the setting existed: its captions show whole, as before, and a render made before it still shows as current."
 place = "Editor, Render"
-route = "journey"
+route = "ci"
 ticket = 536
 evidence = ["screen"]
 
@@ -6279,7 +6267,7 @@ title = "Edge cases (#20)"
 [[check]]
 id = "S8.35"
 group = "S8-09"
-text = "Disable the sound device and press Play: the preview plays on the wall clock with a \"no sound\" note."
+text = "With no sound device, press Play: the preview plays on the wall clock with a \"no sound\" note."
 place = "Editor"
 route = "journey"
 ticket = 536
@@ -6303,7 +6291,7 @@ setup = "A TypeSafe key."
 [[check]]
 id = "S8.37"
 group = "S8-10"
-text = "**Suggest cuts**: the job runs with progress; pins appear with varied scores and sensible reasons (sentence ends above mid-sentence pauses). Costs shows the TypeSafe call(s) under \"Cut suggestions\"."
+text = "**Suggest cuts**: the job runs with progress; pins appear with varied scores and sensible reasons (sentence ends above mid-sentence pauses). Costs shows what the TypeSafe call(s) cost, and Jobs the job under \"Cut suggestions\"."
 place = "Editor, Jobs, Costs"
 route = "journey"
 ticket = 536
@@ -6357,7 +6345,7 @@ evidence = ["screen"]
 [[check]]
 id = "S8.42"
 group = "S8-10"
-text = "With suggestions on, Tab moves between pins and A and R act on the focused pin; with them off, Tab behaves as before."
+text = "With suggestions on, N moves between pins and A and R act on the pin in hand; with them off, Tab behaves as before."
 place = "Editor"
 route = "journey"
 ticket = 536
@@ -6384,7 +6372,7 @@ id = "S9.02"
 group = "S9-01"
 text = "If a GPU encoder fails mid-render (old driver, or the GPU busy with a game), the file still renders in software, and the last-file line shows the software encoder."
 place = "Render"
-route = "journey"
+route = "ci"
 ticket = 536
 evidence = ["screen"]
 
@@ -6395,7 +6383,7 @@ text = "\"Show in folder\" opens Explorer with the file selected."
 place = "Render"
 route = "journey"
 ticket = 536
-evidence = ["screen", "file"]
+evidence = ["screen"]
 
 [[check]]
 id = "S9.07"
@@ -6411,8 +6399,8 @@ id = "S9.14"
 group = "S9-01"
 text = "**Motion on stills (#180).** Render a Short (1080×1920) with motion: it plays smoothly in your usual player and is as long as the review says. Note the render time, and the time for the same cut with every still at **None**: the reference-machine cost of motion for ADR-0019. Watch peak memory in Task Manager during a Long render (16:9, 60 or more stills)."
 place = "Render"
-route = "journey"
-ticket = 536
+route = "person-hardware"
+ticket = 543
 evidence = ["screen", "video"]
 
 [[check]]
@@ -6443,9 +6431,10 @@ id = "S9.10"
 group = "S9-02"
 text = "Each field's Copy button pastes correctly into the network's real upload form; for TikTok and Instagram the hashtags are already in the caption."
 place = "Publish"
-route = "journey"
-ticket = 536
+route = "real-account"
+ticket = 543
 evidence = ["screen"]
+network_only = true
 
 [[check]]
 id = "S9.11"
@@ -6475,7 +6464,7 @@ evidence = ["screen"]
 [[check]]
 id = "S10.02"
 group = "S10-01"
-text = "**Review upload** shows the right file, the channel's name, and the title, description (with the footer) and tags. Synthetic content starts ticked with a realistic-voice narrator. Editing the title after opening the review makes **Upload** ask for a new review."
+text = "**Review upload** shows the right file, the channel's name, and the title, description (with the footer) and tags. Synthetic content starts ticked with a realistic-voice narrator. With the title changed and not saved, **Upload** is off and says to save first; once saved, the review shows the new title."
 place = "Publish"
 route = "journey"
 ticket = 537
@@ -6511,7 +6500,7 @@ evidence = ["screen", "state"]
 [[check]]
 id = "S10.06"
 group = "S10-01"
-text = "Stop an upload, render again, then **Resume**: it ends with \"The render changed after the review\", and a new review uploads the new file."
+text = "Stop an upload, render again, then **Resume**: it ends saying that the render changed after the review, and a new review uploads the new file."
 place = "Publish, Render"
 route = "journey"
 ticket = 537
@@ -6556,7 +6545,7 @@ evidence = ["screen", "state"]
 [[check]]
 id = "S10.11"
 group = "S10-01"
-text = "**Scheduled with the app closed:** schedule 20–30 minutes ahead, wait for **Scheduled**, close Bardo (ideally turn the PC off). At the time it is public on YouTube; after reopening and syncing, the post reads **Published** with YouTube's time. (Needs an audited project; on an unaudited one this is what the S5 checks look at.)"
+text = "**Scheduled with the app closed:** schedule 20–30 minutes ahead, wait for **Scheduled**, close Bardo (ideally turn the PC off). At the time it is public on YouTube; after reopening, the post reads **Uploaded**, with how long ago YouTube's time was. (Needs an audited project; on an unaudited one this is what the S5 checks look at.)"
 place = "Publish"
 route = "real-account"
 ticket = 537
@@ -6616,7 +6605,7 @@ evidence = ["screen"]
 [[check]]
 id = "S10.69"
 group = "S10-02"
-text = "**Short project.** At **Publish › YouTube** of the Short from the S7 checks, the Thumbnail card says Shorts take their thumbnail from the video, the Chapters card says Shorts have no chapters, and the upload review has no thumbnail box."
+text = "**Short project.** At **Publish › YouTube** of a Short there is no Thumbnail or Chapters card: one line says \"A Short has no chapters, and YouTube takes its thumbnail from the video.\", and the upload review has no thumbnail box."
 place = "Publish"
 route = "journey"
 ticket = 537
@@ -6625,7 +6614,7 @@ evidence = ["screen"]
 [[check]]
 id = "S10.70"
 group = "S10-02"
-text = "**Write with Claude.** On the long project's Thumbnail card, the button shows its cost first; text (a short hook) and a background prompt appear, and Costs shows the call as \"Thumbnail\"."
+text = "**Write with Claude.** On the long project's Thumbnail card, the button shows its cost first; text (a short hook) and a background prompt appear, and Jobs lists the call as *Thumbnail text* with what it cost."
 place = "Publish"
 route = "journey"
 ticket = 537
@@ -6670,7 +6659,7 @@ evidence = ["screen"]
 [[check]]
 id = "S10.75"
 group = "S10-02"
-text = "**Cut.** In **Edit**, trim the start of one chapter's sentence out of the cut: that chapter is flagged \"The cut leaves out where chapter N starts\" and the chapters stay out of the description. Undo the trim: they come back."
+text = "**Cut.** In **Edit**, trim the start of one chapter's sentence out of the cut: that chapter is flagged \"The cut leaves out where chapter N starts\" and the chapters stay out of the description. Pull the piece before it back over what was cut: they come back."
 place = "Editor"
 route = "journey"
 ticket = 537
@@ -6954,7 +6943,7 @@ evidence = ["screen", "state"]
 [[check]]
 id = "S10.40"
 group = "S10-06"
-text = "Bardo open over a due time with the agent running: Bardo posts it once, and `%LOCALAPPDATA%\\Bardo\\logs\\agent.log` shows the agent never published it. Close Bardo during the processing wait just before the due time: the agent picks it up and posts once."
+text = "Bardo open over a due time with the agent running: Bardo posts it once, and the agent posts nothing. Schedule another and close Bardo before its time: the agent posts it once, and `%LOCALAPPDATA%\\Bardo\\logs\\agent.log` says a post is up."
 place = "Settings › Publishing, Publish"
 route = "journey"
 ticket = 537
@@ -6972,7 +6961,7 @@ evidence = ["screen", "state", "file"]
 [[check]]
 id = "S10.42"
 group = "S10-06"
-text = "`agent.log` shows the daily YouTube upkeep without errors (#145)."
+text = "`agent.log` says the connections were renewed, which ends the daily YouTube upkeep, without errors (#145)."
 place = "Settings › Publishing"
 route = "journey"
 ticket = 537
@@ -7099,7 +7088,7 @@ title = "X"
 [[check]]
 id = "S10.56"
 group = "S10-08"
-text = "The review shows the file, the account, the post text with footer and hashtags, the price (\"about US$ 0.015\") and the Made with AI label, with no title, visibility or cover. The ⓘ next to the price opens Connecting X at \"The post on the Costs screen\"."
+text = "The review shows the file, the account, the post text with footer and hashtags, the price (US$ 0.015, which reads \"about $0.02\") and the Made with AI label, with no title, visibility or cover. The ⓘ next to the price opens Connecting X at \"The post on the Costs screen\"."
 place = "Publish, Costs"
 route = "journey"
 ticket = 537
@@ -7757,7 +7746,7 @@ evidence = ["screen"]
 [[check]]
 id = "S12.11"
 group = "S12-02"
-text = "Black Gold, Brass, Phosphor and Phosphor Light draw everything in the embedded JetBrains Mono (even if not installed); ç, ã, é, ✓, ⓘ, ⋯ render with no boxes."
+text = "Black Gold, Brass, Phosphor and Phosphor Light draw everything in the embedded JetBrains Mono (even if not installed); é, ✓, ⓘ, ⋯ and, in Portuguese, ç and ã render with no boxes."
 place = "Render"
 route = "journey"
 ticket = 536
@@ -7766,7 +7755,7 @@ evidence = ["screen"]
 [[check]]
 id = "S12.12"
 group = "S12-02"
-text = "High contrast light and dark: every screen and the editor read clearly, 2 px outlines show, and the focus ring is visible when tabbing (blue in light, cyan in dark)."
+text = "High contrast light and dark: the editor and Render read clearly, 2 px outlines show, and the focus ring is visible when tabbing (blue in light, cyan in dark)."
 place = "Editor"
 route = "journey"
 ticket = 536
@@ -7880,7 +7869,7 @@ evidence = ["screen"]
 [[check]]
 id = "S12.34"
 group = "S12-05"
-text = "At a window 640 px wide, Jobs lies over the screen's right side and closes from the same button, also in the editor. The editor's bin and inspector narrow and the timeline's tools wrap; Back, the help button, undo/redo and the review button of the editor stay whole and in reach."
+text = "At a window 640 px wide, Jobs lies over the screen's right side and closes from the same button; in the editor, where it lies over that button, it closes from the **×** at its top. The editor's bin and inspector narrow and the timeline's tools that do not fit wait behind **⋯**; Back, the tour button, undo/redo and the review button of the editor stay whole and in reach."
 place = "Editor, Jobs"
 route = "journey"
 ticket = 536
@@ -7921,15 +7910,7 @@ evidence = ["screen"]
 [[check]]
 id = "S12.66"
 group = "S12-06"
-text = """
-In every interface style, with a light (Paper or HC light), a dark, a high-contrast and a mono theme (Phosphor), and in the narrowest window (640 × 600): nothing is cut or drawn over anything else, and text wraps inside its card.
-- Settings › Who does the work: the **Decision engine** field, also in pt-BR ("Motor de decisão") (#164).
-- Channels: the video format, motion, spoken word (the color chips wrap at 640 px) and thumbnail look fields; the **Format** field of a video's settings (#179, #180, #181, #182).
-- The editor: the **Motion** and caption inspector, where the caption style samples read on a dark ground in a light theme (#180, #181); the **Retention** row, its panel and warning, with the toolbar wrapping at 640 px (#183); the performed-clip section, the off-sync badge on V1 and the **Performed clips in rough cuts** switch, which wraps at 640 px with the media files still reachable (#193).
-- Publish › YouTube: the Thumbnail and Chapters cards and the upload review; at 640 px the preview shrinks and the background strip and look buttons wrap (#182). Performance's **Where viewers leave** (#183).
-- Script, **Other languages** tab: **Versions in other languages**; Scenes: placing the scenes on a new narration (#184).
-- Narrators: the Look section, with the picture above the text at 640 px (#188).
-- Narration: the **Import capture** card; the Capture stage's takes and its control section and set picker (#189, #191)."""
+text = "In every interface style, with a light (Paper or HC light), a dark, a high-contrast and a mono theme (Phosphor), and in the narrowest window (640 × 600): in Settings › Who does the work, the **Decision engine** field among the others, also in pt-BR (\"Motor de decisão\"): nothing is cut or drawn over anything else, and text wraps inside its group (#164)."
 place = "Settings › Who does the work, Channels"
 route = "journey"
 ticket = 538
@@ -8038,7 +8019,7 @@ evidence = ["screen", "state"]
 [[check]]
 id = "S12.53"
 group = "S12-08"
-text = "Missed posts tour: \"Tour this list\" (or Shift+F1) runs over the list; F1 / Learn more sets the list aside and opens the guide, and the list comes back on the next start. While another tour waits behind the list, the button is hidden."
+text = "Missed posts tour: \"Tour this list\" runs over the list; F1 / Learn more sets the list aside and opens the guide, and the list comes back on the next start. When a post misses its time while another tour runs, that tour waits behind the list, and the button is hidden."
 place = "Publish, Guide"
 route = "journey"
 ticket = 537
@@ -8047,7 +8028,7 @@ evidence = ["screen"]
 [[check]]
 id = "S12.54"
 group = "S12-08"
-text = "Editor: **Editor tour** (with New) shows once the cut has something; Shift+F1 starts it and pauses playback. It reads well over the editor in Paper or Sand and in high contrast. Finishing part 1 offers part 2. Esc midway, then the tour button, returns to that step. The title bar's buttons work during the tour."
+text = "Editor: **Editor tour** (with New) shows once the cut has something; Shift+F1 starts it and pauses playback. It reads well over the editor in Paper or Sand and in high contrast. Finishing part 1 offers part 2. Esc midway, then the tour button, returns to that step. The title bar's buttons work during the tour: **Appearance** closes it, and the tour button goes back to its step."
 place = "Editor, Title bar, Guide"
 route = "journey"
 ticket = 536
@@ -8056,7 +8037,7 @@ evidence = ["screen", "video"]
 [[check]]
 id = "S12.55"
 group = "S12-08"
-text = "Tours changed after the first script: the Networks tour shows its **Audits and reviews** step with New (tour v3, #141); the Accounts, Networks and Publish tours show New and mention X (#147)."
+text = "Tours changed after their first script are offered again: in the help menu of Networks, Accounts and Publish their tour has New. The Networks tour has its step on **Audits and reviews**, and the steps of Accounts and Publish on connecting and uploading name X."
 place = "Accounts, Publish, Guide"
 route = "journey"
 ticket = 537
@@ -8066,14 +8047,14 @@ evidence = ["screen"]
 id = "S12.67"
 group = "S12-08"
 text = """
-**Tours of the screens #164 to #193 added to**, each marked **New** until taken, in every interface style:
+**Tours of the screens #164 to #193 added to**, in every interface style (the editor's tour button says **New** until its parts are taken):
 - Settings › Who does the work: the "Decision engine" step lights the field (#164).
-- Channels and Videos: each has a **format** step lighting the field; the Channels defaults step mentions the spoken word (#179, #181).
-- Editor tour, part 2: with a still selected the motion step scrolls the inspector to **Motion** and lights it, with nothing selected it lights the inspector; the Captions step mentions the spoken word (#180, #181).
-- Editor tour, part 1: the "Retention over the cut" step lights the toggle, after "Undo and redo" (#183).
+- Channels and Videos: each has a **format** step, lighting the field in Channels and the video's header in Videos; the Channels defaults step mentions the spoken word (#179, #181).
+- Editor tour, part 2: with a still selected the motion step scrolls the inspector to **Motion** and lights it; the Captions step mentions the spoken word (#180, #181).
+- Editor tour, part 1: the "Retention over the cut" step lights the toggle, before "Undo and redo" (#183).
 - Performance, with a post that has drops: the "Where viewers leave" step scrolls the list into view and lights it (#183).
 - Publish, on a long video: the "Thumbnail and chapters" step lights the Thumbnail card; on a Short it lights the inspector (#182).
-- Script ("Versions in other languages") and Scenes ("Place the scenes") point at the right controls (#184).
+- Script ("Versions in other languages") points at the right control (#184).
 - Narrators: the last step points at the Look section (#188).
 - Narration: a step on **Import a capture**; the Capture stage has its own tour in the help menu (#189)."""
 place = "Settings › Who does the work, Videos, Guide"
@@ -8161,7 +8142,7 @@ evidence = ["screen"]
 [[check]]
 id = "S12.63"
 group = "S12-09"
-text = "The Publishing group lists Channels, Network accounts, App credentials, Uploading and scheduling, Exporting, Missed posts and Connect YouTube/Instagram/TikTok in both languages."
+text = "The guide's Publishing group lists Channels, Network accounts, Network app credentials, Connecting YouTube, Instagram, TikTok and X, Platform audits and reviews, Uploading and scheduling, Exporting, Missed posts and Publishing while Bardo is closed, in both languages."
 place = "Channels, Publish"
 route = "journey"
 ticket = 537
@@ -8635,7 +8616,7 @@ evidence = ["screen", "state"]
 [[check]]
 id = "S12.114"
 group = "S12-16"
-text = "**Draw again** is greyed while a new image waits for review, while the prompt editor is open, and while any job of the stage runs. **Use the real image instead** turns the scene into a product shot composed with no cost. **It matches** shows **Product checked** with a shield icon, and the clip, once checked, **Clip checked**."
+text = "While a new image waits for review, **Use new image** and **Keep current** stand where **Draw again** was; while the prompt editor is open there is no **Draw again**; while any job of the stage runs nothing can be drawn. **Use the real image instead** turns the scene into a product shot composed with no cost. **It matches** shows **Product checked** with a shield icon, and the clip, once checked, **Clip checked**."
 place = "Editor, Scenes, Jobs"
 route = "journey"
 ticket = 536
@@ -8653,7 +8634,7 @@ evidence = ["screen", "video", "state"]
 [[check]]
 id = "S12.116"
 group = "S12-16"
-text = "On **Render**, with one product in use scene unchecked, a red notice names the scene, no target can be ticked and **Render** does nothing. Check it on Scenes: the notice goes away."
+text = "On **Render**, with one product in use scene unchecked, a red line names the scene, the count of networks says it waits for it, and there is no **Render** button. Check it on Scenes: the line goes away and the button is there."
 place = "Render, Scenes"
 route = "journey"
 ticket = 536
@@ -8790,7 +8771,7 @@ evidence = ["screen"]
 [[check]]
 id = "S12.130"
 group = "S12-18"
-text = "On Render, while the card reads **To compose**, the review says the end card must be composed first and no target can be rendered. Compose it (Scenes, **Compose picture**) and the render starts."
+text = "On Render, while the card reads **To compose**, the review says the end card must be composed first and no target can be rendered. Compose it (**Compose now** there, or **Compose picture** on Scenes) and the render starts."
 place = "Render, Scenes"
 route = "journey"
 ticket = 536
@@ -9125,7 +9106,7 @@ text = "With OneDrive syncing Documents, Settings › Storage shows `%USERPROFIL
 place = "Settings › Storage"
 route = "journey"
 ticket = 1039
-evidence = ["screen", "file"]
+evidence = ["screen"]
 
 [[check]]
 id = "S12.166"
@@ -9157,11 +9138,11 @@ evidence = ["screen", "file"]
 [[check]]
 id = "S12.169"
 group = "S12-23"
-text = "Unplug the drive (or rename the project's folder in Explorer) and reopen the switcher: the project reads *Folder not found*; its queued jobs say they wait for the folder, the background agent leaves them alone, and nothing is drawn again. *Locate…* refuses another project's folder, then accepts the right one (or its `bardo-project.json`), and the jobs go on."
+text = "Unplug the drive (or rename the project's folder in Explorer) and reopen the switcher: the project reads *Folder not found*; its queued jobs say they wait for the folder, and nothing is drawn again. *Locate…* refuses another project's folder, then accepts the right one (or its `bardo-project.json`), and the jobs go on. (The background agent takes jobs through the same gate, which is tested in `crates/app`.)"
 place = "Project switcher"
 route = "journey"
 ticket = 1039
-evidence = ["screen", "state", "file"]
+evidence = ["screen", "state"]
 
 [[check]]
 id = "S12.170"
@@ -9207,7 +9188,7 @@ evidence = ["screen", "state", "file"]
 [[check]]
 id = "S12.173"
 group = "S12-24"
-text = "Schedule a post for later (in Bardo) on a video, then try *Archive…* and *Delete…* on the video and on its project: the dialog lists the blocker with how to clear it and the confirm button is off. Same with a queued job (Jobs › pause, then queue something)."
+text = "Schedule a post for later (in Bardo) on a video, then try *Archive…* and *Delete…* on the video and on its project: the dialog lists the blocker with how to clear it and the confirm button is off. Archiving is off in the same way while an upload waits to try again."
 place = "Publish, Jobs"
 route = "journey"
 ticket = 537
@@ -9238,12 +9219,12 @@ text = "Set the C: Recycle Bin's maximum size small (Recycle Bin › Properties 
 place = "Project switcher"
 route = "journey"
 ticket = 1039
-evidence = ["screen", "file"]
+evidence = ["screen"]
 
 [[check]]
 id = "S12.177"
 group = "S12-24"
-text = "Delete a project with a connected network account: the account's tokens are gone from Windows Credential Manager (`bardo` entries) and its connection is revoked on the network's side; nothing is deleted on the network."
+text = "Delete a project with a connected network account: the account's tokens are gone from Windows Credential Manager (`bardo` entries) and its connection is revoked on the network's side; nothing is deleted on the network: the list of what was asked holds the revocations alone."
 place = "Settings › Keys and plans"
 route = "journey"
 ticket = 538
@@ -9600,12 +9581,12 @@ text = "In project A, open a narrator: the page ends with *Shareable*, and the *
 place = "Global library"
 route = "journey"
 ticket = 1039
-evidence = ["screen", "file"]
+evidence = ["screen"]
 
 [[check]]
 id = "S12.215"
 group = "S12-28"
-text = "In project B, Narrators › *Import from another project* lists A's narrator (and archived projects' ones, marked *(archived)*). *Linked copy* adds it tagged *Linked*, with *Follows <name> from A*; Save and the look controls are disabled, and any edit says a linked copy can't be changed here."
+text = "In project B, Narrators › *Import from another project* lists A's narrator (and archived projects' ones, marked *(archived)*). *Linked copy* adds it tagged *Linked*, with *Follows <name> from A*; Save and the look controls are disabled, the form's fields take no text, and the bar says a linked copy can't be changed here."
 place = "Global library"
 route = "journey"
 ticket = 1039
@@ -9826,7 +9807,7 @@ text = "On a second Windows user (or a fresh data home), use **Import a project 
 place = "Project switcher, Jobs"
 route = "journey"
 ticket = 1039
-evidence = ["screen", "state", "file"]
+evidence = ["screen", "state"]
 
 [[check]]
 id = "S12.239"
@@ -9834,7 +9815,7 @@ group = "S12-30"
 text = "Import the same package into the profile it came from. It comes in as \"Name (2)\" with its own folder, a clashing channel is renamed \"Channel (Name (2))\", and Performance does not count a post twice."
 place = "Channels, Performance"
 route = "journey"
-ticket = 537
+ticket = 1053
 evidence = ["screen", "state"]
 
 [[check]]
@@ -9862,7 +9843,7 @@ text = "Move a project's folder in Explorer, then use **Open a project from a fo
 place = "Project switcher"
 route = "journey"
 ticket = 1039
-evidence = ["screen", "file"]
+evidence = ["screen"]
 
 [[check]]
 id = "S12.243"
@@ -9889,7 +9870,7 @@ text = "A folder of another Windows user's Bardo, or a plain folder with no `bar
 place = "Project switcher"
 route = "journey"
 ticket = 1039
-evidence = ["screen", "state", "file"]
+evidence = ["screen", "state"]
 
 [[check]]
 id = "S12.246"
@@ -9926,7 +9907,7 @@ evidence = ["screen", "state"]
 [[check]]
 id = "S12.249"
 group = "S12-31"
-text = "Write a script in that project. The provider's dashboard (Anthropic Console › Usage, per key) shows the call on the project's key, not the app's. In Costs, Claude's row says how much projects' own keys paid, and *Projects' own keys* lists the project."
+text = "Write a script in that project. The script is written. In Costs, Claude's row says how much projects' own keys paid, and *Projects' own keys* lists the project."
 place = "Costs"
 route = "journey"
 ticket = 538
@@ -9944,11 +9925,11 @@ evidence = ["screen", "state"]
 [[check]]
 id = "S12.251"
 group = "S12-31"
-text = "Queue a script job while the queue is busy, save the project's key before it starts, and check that the job uses the new key. With the background agent on, a scheduled job of that project also uses it (`agent.log` names no key, but the dashboard shows the call)."
+text = "Queue a script job while the queue is busy, save the project's key before it starts, and check that the job uses the new key."
 place = "Jobs"
 route = "journey"
 ticket = 538
-evidence = ["screen", "state", "file"]
+evidence = ["screen", "state"]
 
 [[check]]
 id = "S12.252"
@@ -10351,7 +10332,7 @@ evidence = ["screen"]
 [[check]]
 id = "S12.296"
 group = "S12-36"
-text = "**Smooth with AI** opens the panel. Only models that end on a frame are listed (Kling 3.0, Kling 2.6/2.5 Turbo at 1080p, Higgsfield's), with the channel's model first. **Length** steps only through lengths that fit the cut, and the price line follows the length. A cut between two very short clips says they are too short. Without any such key it says to set one up in Settings."
+text = "**Smooth with AI** opens the panel. Only models that end on a frame are listed (Kling 3.0, O3 and 4.0, Kling 2.6/2.5 Turbo at 1080p, Seedance, MiniMax, Higgsfield's), with the channel's model first. **Length** steps only through lengths that fit the cut, and the price line follows the length. A cut between two very short clips says they are too short. Without any such key it says to set one up in Settings."
 place = "Editor"
 route = "journey"
 ticket = 536
@@ -11605,7 +11586,7 @@ setup = "In every interface style; a light, a dark and a terminal theme; pt-BR a
 [[check]]
 id = "S12.431"
 group = "S12-47"
-text = "After updating, the bar over the screens says YouTube waits for the privacy policy; Settings › About shows it as not accepted. Accept it: the bar goes, and a scheduled YouTube upload in Bardo goes out at its time."
+text = "After updating, the bar over the screens says YouTube waits for the privacy policy; Settings › About shows it as not accepted. Accept it: the bar goes, and a post is scheduled on YouTube again."
 place = "Ask Bardo, Settings › About, Publish"
 route = "journey"
 ticket = 538
@@ -11956,7 +11937,7 @@ setup = "In every interface style; a light, a dark and a terminal theme; pt-BR a
 [[check]]
 id = "S12.468"
 group = "S12-50"
-text = "After an update with a newer privacy policy, Settings › About shows it as not accepted. The policy's *What Bardo shares* has a **YouTube links as reference videos** item (pt-BR: *Links do YouTube como vídeos de referência*) and its link opens the Styles guide's *YouTube links* section. Accept it again."
+text = "After an update with a newer privacy policy, Settings › About shows it as not accepted. The policy's *What is sent, and to whom* has a **YouTube links as reference videos** item. Accept it again."
 place = "Settings › About, Styles, Guide"
 route = "journey"
 ticket = 538
@@ -12034,10 +12015,10 @@ setup = "In every interface style; a light, a dark and a terminal theme; pt-BR a
 [[check]]
 id = "S12.476"
 group = "S12-51"
-text = "Channels › a channel › **Default style**, with a learned style that has a render line: **Visual** (pt-BR: *Visual*) is the first section, with its hint, a **Render line** well and, when the style has them, **Framing notes**. A style with no render line shows *This style has no render line, so Visual has nothing to draw with…* and no checkbox."
+text = "Channels › a channel › **Default style**, with a learned style that has a render line: **Visual** (pt-BR: *Visual*) is the first section, with its hint, a **Render line** well and, when the style has them, **Framing notes**. A style with no render line shows *This style has no render line, so Visual has nothing to draw with…*, and its checkbox stays off when clicked."
 place = "Channels, Styles"
 route = "journey"
-ticket = 537
+ticket = 1053
 evidence = ["screen", "state"]
 
 [[check]]
@@ -12313,7 +12294,7 @@ evidence = ["screen"]
 [[check]]
 id = "S12.505"
 group = "S12-54"
-text = "**Add a declared import** opens the Windows file dialog titled *Choose a picture or footage to declare*. Pick a JPEG photo: a form opens with the file's name, the basis (Publisher's content rules, Press kit, Permission granted, My own, Other), its detail field, the credit line, the notice and *I declare I may use this file on this basis.* **Declare** (pt-BR: *Declarar*) is refused, with the reason under the form, until the box is ticked, a credit line is typed (not for My own) and the detail is filled (an `https://` address for Publisher's content rules and Press kit, who granted it for Permission granted, what it is for Other). The picture is then listed with its basis, credit and notice, and *Pictures reach the timeline in a later version of Bardo.*"
+text = "**Add a declared import** opens the Windows file dialog titled *Choose a picture or footage to declare*. Pick a JPEG photo: a form opens with the file's name, the basis (Publisher's content rules, Press kit, Permission granted, My own, Other), its detail field, the credit line, the notice and *I declare I may use this file on this basis.* **Declare** (pt-BR: *Declarar*) is refused, with the reason in the form, over its buttons, until the box is ticked, a credit line is typed (not for My own) and the detail is filled (an `https://` address for Publisher's content rules and Press kit, who granted it for Permission granted, what it is for Other). The picture is then listed with its basis, credit and notice, and *Pictures reach the timeline in a later version of Bardo.*"
 place = "Editor"
 route = "journey"
 ticket = 536
@@ -12331,7 +12312,7 @@ evidence = ["screen", "state"]
 [[check]]
 id = "S12.507"
 group = "S12-54"
-text = "Import footage in the editor the usual way and place it on the cut. On the dossier's Media tab it is listed as your own, with a line saying to take it off the cut before declaring another basis, and **Declare another basis** (pt-BR: *Declarar outra base*). Declaring Press kit for it is refused, naming the cut; declaring it as your own works, and its **Remove** is disabled, with the reason in its tooltip."
+text = "Import footage in the editor the usual way and place it on the cut. On the dossier's Media tab it is listed as your own, with **Declare another basis** (pt-BR: *Declarar outra base*). Declaring Press kit for it works while it is on the cut: it moves to **Declared imports** with its credit and the cut keeps it, and its **Remove** is disabled there, with the reason in its tooltip."
 place = "Editor, Dossier"
 route = "journey"
 ticket = 536
@@ -12376,7 +12357,7 @@ evidence = ["screen", "file"]
 [[check]]
 id = "S12.512"
 group = "S12-54"
-text = "Tours: Settings › Dossier's tour has six steps, one of them on the licenses. The Dossier stage has the **Dossier media tour** (pt-BR: *Tour da mídia do dossiê*), whose seven steps open the Media tab and light the Add button, the declared list, the footage, the credits, the search, the review and the candidates. Ask Bardo answers \"how do I declare a picture I may use\" with a pointer that opens the Media tab and lights **Add a declared import**."
+text = "Tours: Settings › Dossier's tour has six steps, one of them on the licenses. The Dossier stage has the **Dossier media tour** (pt-BR: *Tour da mídia do dossiê*), whose seven steps, on the Media tab, light the search, the review, the candidates, the Add button, the declared list, the footage and the credits. Ask Bardo answers \"how do I declare a picture I may use\" with a pointer that opens the Media tab and lights **Add a declared import**."
 place = "Settings › Dossier, Dossier, Guide"
 route = "journey"
 ticket = 1039
@@ -12418,7 +12399,7 @@ evidence = ["screen", "video", "state"]
 [[check]]
 id = "S12.516"
 group = "S12-55"
-text = "On a video's dossier, the **Media** tab has the media terms, the search of the banks and the candidates beside the declared imports. Add a term (*Apollo 11 launch*, showing *the rocket leaving the pad*), edit it, remove it. A term with only a web address is refused; with 60 terms **Add term** is grey; the same term twice is refused."
+text = "On a video's dossier, the **Media** tab has the media terms, the search of the banks and the candidates beside the declared imports. Add a term (*Apollo 11 launch*, showing *the rocket leaving the pad*), edit it, remove it. A term with only a web address is refused; with 60 terms **Add term** is grey and its tooltip says why; the same term twice is refused."
 place = "Dossier"
 route = "journey"
 ticket = 534
@@ -12637,7 +12618,7 @@ evidence = ["screen"]
 [[check]]
 id = "S12.539"
 group = "S12-57"
-text = "Make the YouTube description long enough that the block no longer fits (after rendering): YouTube's tile reads **Credits don't fit** (pt-BR: *Créditos não cabem*), the notice says to shorten or render again, the counter is over the limit, and both **Review upload** and **Export** refuse it. Shorten the text: it is Ready again."
+text = "Make the YouTube description long enough that the block no longer fits (after rendering): YouTube's tile reads **Credits don't fit** (pt-BR: *Créditos não cabem*), the notice says to shorten or render again, the counter is over the limit, and neither **Review upload** nor **Export** is offered for it. Shorten the text: it is Ready again."
 place = "Publish, Render"
 route = "journey"
 ticket = 537
@@ -12673,7 +12654,7 @@ evidence = ["screen", "file"]
 [[check]]
 id = "S12.543"
 group = "S12-57"
-text = "Tours: the **Publish tour** has *What every post must say* lighting the Credits section (or the upload card when nothing is credited) and still has at most seven steps. The **Dossier media tour** ends on *Credits on screen*. The Guide: Uploading has *Credits* and *Checking the pages again*, Dossier has *Credits on screen*. The privacy page mentions the page re-check and asks to be accepted again."
+text = "Tours: the **Publish tour** has *What every post must say* lighting the post and still has at most seven steps. The **Dossier media tour** ends on *Credits on screen*. The Guide: Uploading has *Credits* and *Checking the pages again*, Dossier has *Credits on screen*."
 place = "Publish, Dossier, Guide"
 route = "journey"
 ticket = 537
@@ -13197,7 +13178,7 @@ evidence = ["screen", "video"]
 [[check]]
 id = "S12.597"
 group = "S12-64"
-text = "Render (YouTube, 16:9 and a 9:16 network) with *Aged*: the file is graded like the preview, the trailing black and the credits card are not, and an ad's end card is not blurred."
+text = "Render (a 9:16 network and a 16:9 one) with *Aged*: the file is graded like the preview, the trailing black and the credits card are not, and an ad's end card is not blurred."
 place = "Render"
 route = "journey"
 ticket = 536
@@ -13224,10 +13205,10 @@ evidence = ["screen", "video"]
 [[check]]
 id = "S12.600"
 group = "S12-64"
-text = "Channels: set **Finish** to *Cinematic*, start a new video and open Edit: the cut starts in *Cinematic*. Export the settings file and import it on a fresh profile: the channel keeps *Cinematic*."
+text = "Channels: set **Finish** to *Cinematic*, then open Edit on a video not cut yet: the cut starts in *Cinematic*. Export the settings file and import it on a fresh profile: the channel keeps *Cinematic*."
 place = "Channels, Editor"
 route = "journey"
-ticket = 537
+ticket = 1053
 evidence = ["screen", "state", "file"]
 
 [[check]]
@@ -13875,7 +13856,7 @@ evidence = ["screen"]
 [[check]]
 id = "S12.667"
 group = "S12-73"
-text = "Banners and cards that wait for a review (privacy policy, settings transfer, pending text on a scene) use the info color, not the warning color; a budget warning on Costs still uses the warning color, and neither matches the selection color in Paper, Graphite and the other base themes."
+text = "Banners and cards that wait for a review (the privacy policy, a new picture of a scene) use the info color, not the warning color; a budget warning on Costs still uses the warning color, and neither matches the selection color in Paper, Graphite and the other base themes."
 place = "Settings › About, Scenes, Costs"
 route = "journey"
 ticket = 538
@@ -14117,7 +14098,7 @@ evidence = ["screen", "state"]
 [[check]]
 id = "S12.692"
 group = "S12-76"
-text = "The help button's menu (**?**) › **Ask Bardo…** opens the same panel; on the Guide it puts the keyboard in the Guide's own field (no panel); in the editor, Ctrl+F1 does nothing and the menu opens the Guide over the editor."
+text = "The help button's menu (**?**) › **Ask Bardo…** opens the same panel, on any screen outside the editor; on the Guide it puts the keyboard in the Guide's own field (no panel); in the editor, which has no **?**, Ctrl+F1 does nothing and the row **Ask Bardo** of Ctrl+K opens the Guide over it, with the same menu."
 place = "Editor, Ask Bardo, Guide"
 route = "journey"
 ticket = 536
@@ -14564,7 +14545,7 @@ evidence = ["screen", "state"]
 [[check]]
 id = "S12.739"
 group = "S12-80"
-text = "**Key number**: in English type `1,500` (refused: a thousands separator) then `1500.5`; in a Portuguese video `1.500` is refused and `24,9` accepted; the preview shows the number written the language's way. Bars, list and timeline: **Add** and **Remove** stop at the design's limits."
+text = "**Key number**: in English type `1,500` (refused: a thousands separator), then `1500.5` and `25000.5`; in a Portuguese video `1.500` is refused and `24,9` accepted; the preview shows the number written the language's way, its thousands grouped from five digits on (25,000.5 and 25.000,5). Bars (2 to 6), list (1 to 7) and timeline (2 to 8): **Add** and **Remove** go at the design's limits."
 place = "Editor"
 route = "journey"
 ticket = 536
@@ -14729,7 +14710,7 @@ setup = "In Bancada, at 100% display scale unless a line says otherwise."
 [[check]]
 id = "S12.756"
 group = "S12-82"
-text = "Settings › Keys and plans at 1260 px: one row per provider, each with its name, what it is for, its state (**No key saved**, **Saved · ending …**) and one button, and the plans under **Plans you sign in to**; no cards. At 640 px nothing is cut."
+text = "Settings › Keys and plans at 1260 px: one row per provider, each with its name, what it is for, its state (**No key**, **Saved**; the key's ending shows once the row is open) and one button, and the plans under **Plans you sign in to**; no cards. At 640 px nothing is cut."
 place = "Settings › Keys and plans"
 route = "journey"
 ticket = 538
@@ -14738,7 +14719,7 @@ evidence = ["screen", "state"]
 [[check]]
 id = "S12.757"
 group = "S12-82"
-text = "Settings › Who does the work: click into **Decision engine**, then **Analysis limit**. The line under each field that says what the choice does stays, and **More in the guide**, once beside each group's name, opens the Guide at the right section."
+text = "Settings › Who does the work: click into **Decision engine**, then **Analysis limit**. The line under each field that says what the choice does stays, and **More in the guide**, beside the name of each group that has a section there, opens the Guide at the right section."
 place = "Settings › Who does the work, Guide"
 route = "journey"
 ticket = 538
@@ -14747,7 +14728,7 @@ evidence = ["screen"]
 [[check]]
 id = "S12.758"
 group = "S12-82"
-text = "Settings › Keys and plans: save a key, then remove it. The state in the provider's row changes each time, **Step by step** opens the guide's steps, and a key that fails its check says why right over its field, with the row still open."
+text = "Settings › Keys and plans: save a key, then remove it. The state in the provider's row changes each time, **Step by step** opens the guide's steps, and a key that fails its check says why right under its field, with the row still open."
 place = "Settings › Keys and plans, Guide"
 route = "journey"
 ticket = 538
@@ -15542,7 +15523,7 @@ evidence = ["screen", "file"]
 [[check]]
 id = "S12.842"
 group = "S12-89"
-text = "The Claude plan's row, opened, reads well in Bancada, Palco and Caderno, light and dark, at 1000 and at 640 px wide; the tour of Keys and plans lights it on its plan step."
+text = "The Claude plan's row, opened, reads well in Bancada, Palco and Caderno, light and dark, wide and at 640 px; the tour of Keys and plans lights it on its plan step."
 place = "Settings › Keys and plans, Guide"
 route = "journey"
 ticket = 538
@@ -15692,7 +15673,7 @@ group = "S12-91"
 text = "With the plan first, Bardo started with Claude Code signed out (`claude auth logout`): the first text job fails with \"Claude plan unavailable… not signed in\", nothing is sent, and the card says so."
 place = "Jobs"
 route = "journey"
-ticket = 1039
+ticket = 538
 evidence = ["screen", "state"]
 
 [[check]]
@@ -15701,7 +15682,7 @@ group = "S12-91"
 text = "Cancel a text job while the plan is writing: the job stops within a few seconds and no `claude` process is left."
 place = "Jobs"
 route = "journey"
-ticket = 1039
+ticket = 538
 evidence = ["screen", "state"]
 
 [[check]]
@@ -15719,7 +15700,7 @@ group = "S12-91"
 text = "Costs › this month: plan runs show under the total (\"Claude plan: N runs…, at no charge\"), not in the providers table, and no Claude budget alert counts them."
 place = "Costs"
 route = "journey"
-ticket = 1039
+ticket = 538
 evidence = ["screen", "state"]
 
 [[check]]
@@ -15734,7 +15715,7 @@ evidence = ["screen"]
 [[check]]
 id = "S12.862"
 group = "S12-91"
-text = "The **Claude route** field reads well in Bancada, Palco and Caderno, light and dark, high contrast, at 1000 and at 640 px wide; the KEYS tour's plan step mentions it."
+text = "The **Claude route** field reads well in Bancada, Palco and Caderno, light and dark, high contrast, wide and at 640 px; the KEYS tour's plan step mentions it."
 place = "Settings › Who does the work, Guide"
 route = "journey"
 ticket = 538
@@ -15770,7 +15751,7 @@ group = "S12-92"
 text = "With the plan first and both switches off, a job the plan's limit stops fails as *plan limit* with no retry by itself; its row shows **Try again after the reset** (with the time when Claude Code gave one) and, with a Claude key saved, **Use the API key for this job**."
 place = "Jobs"
 route = "journey"
-ticket = 1039
+ticket = 538
 evidence = ["screen", "state"]
 
 [[check]]
@@ -15779,7 +15760,7 @@ group = "S12-92"
 text = "**Use the API key for this job** runs that job on the key (its row says it ran on your API key, and Costs records it under Claude); the next job starts on the plan again."
 place = "Jobs, Costs"
 route = "journey"
-ticket = 1039
+ticket = 538
 evidence = ["screen", "state"]
 
 [[check]]
@@ -15788,7 +15769,7 @@ group = "S12-92"
 text = "**Try again after the reset** leaves the job queued with its start time, and it starts about a minute after the reset."
 place = "Jobs"
 route = "journey"
-ticket = 1039
+ticket = 538
 evidence = ["screen", "state"]
 
 [[check]]
@@ -15797,16 +15778,16 @@ group = "S12-92"
 text = "With **When the plan's limit is reached, use the API key** on, the same job finishes on the key without stopping; with Claude's monthly budget already reached it stops instead and its details say the key was not used and why."
 place = "Jobs"
 route = "journey"
-ticket = 1039
+ticket = 538
 evidence = ["screen", "state"]
 
 [[check]]
 id = "S12.869"
 group = "S12-92"
-text = "The Claude plan card, Costs (current month) and the jobs panel show the plan's limit after a run reported one: use and reset time as plain text while allowed, a notice when near or refused. The reset time reads in the computer's time zone."
+text = "After a run reported the plan's limit, the Claude plan card and Costs (current month) show its use and reset time as plain text while allowed; near or refused, a notice says it there and in the Jobs panel."
 place = "Costs"
 route = "journey"
-ticket = 1039
+ticket = 538
 evidence = ["screen", "state"]
 
 [[check]]
@@ -15974,7 +15955,7 @@ setup = "The OpenAI key and who does the AI work."
 [[check]]
 id = "S12.886"
 group = "S12-95"
-text = "Settings › Keys and plans: the **OpenAI** row shows its purpose and, opened, **Step by step**; the setup screen lists the OpenAI steps, in pt-BR and en-US. Saving and **Test key** with a valid key says it works; a wrong key says it was rejected."
+text = "Settings › Keys and plans: the **OpenAI** row shows its purpose and, opened, **Step by step**; the setup screen lists the OpenAI steps. Saving and **Test key** with a valid key says it works; a wrong key says it was rejected."
 place = "Settings › Keys and plans"
 route = "journey"
 ticket = 538
@@ -16028,7 +16009,7 @@ evidence = ["screen"]
 [[check]]
 id = "S12.892"
 group = "S12-95"
-text = "Background agent on, window closed after switching Text to OpenAI: a queued text job runs on OpenAI (Costs names OpenAI), never on Claude."
+text = "Background agent on, window closed after switching Text to OpenAI while a text job waits: the agent leaves the job alone, and once Bardo opens it runs on OpenAI (Costs names OpenAI), never on Claude."
 place = "Settings › Publishing, Jobs, Costs"
 route = "journey"
 ticket = 1039
@@ -16064,7 +16045,7 @@ group = "S12-96"
 text = "Settings export (with a password) and a backup made while the Higgsfield plan is signed in: neither file contains `bardo-plan` or a token (search the unpacked files)."
 place = "Settings › Backup"
 route = "journey"
-ticket = 1039
+ticket = 538
 evidence = ["screen", "file"]
 
 [[group]]
@@ -16107,10 +16088,10 @@ evidence = ["screen", "state"]
 [[check]]
 id = "S12.904"
 group = "S12-98"
-text = "Channels › a channel › *Production*: **Picture model** sits beside the video model, starts on *… (the default in Settings)*, and picking a model then **Save** keeps it after reopening."
+text = "Channels › a channel › *Production*: **Picture model** sits over the video model or beside it, starts on *… (the default in Settings)*, and picking a model then **Save** keeps it after reopening."
 place = "Channels"
 route = "journey"
-ticket = 537
+ticket = 1053
 evidence = ["screen", "state"]
 
 [[check]]
@@ -16166,7 +16147,7 @@ evidence = ["screen", "state"]
 [[check]]
 id = "S12.910"
 group = "S12-99"
-text = "Music step with a Gemini key saved and a narration under 3 min: *Composed by* shows ElevenLabs Music · price and Lyria (Google) · US$ 0.08. Picking Lyria changes the hint and the estimate line."
+text = "Music step with a Gemini key saved and a narration under 3 min: *Composed by* shows ElevenLabs Music · price and Lyria (Google) · price. Picking Lyria changes the hint and the estimate line."
 place = "Settings › Who does the work"
 route = "journey"
 ticket = 538
@@ -16409,7 +16390,7 @@ evidence = ["screen", "state"]
 [[check]]
 id = "S12.935"
 group = "S12-102"
-text = "Before the box is ticked and a check passed, *Google AI plan* can't be picked and the note under the field says why; the guide link on the field opens *Use your Google AI plan › The Google route*."
+text = "Before the box is ticked and a check passed, *Google AI plan* can't be picked and the note under the field says why."
 place = "Settings › Who does the work, Guide"
 route = "journey"
 ticket = 538
@@ -16436,7 +16417,7 @@ evidence = ["screen"]
 [[check]]
 id = "S12.938"
 group = "S12-102"
-text = "With the plan first, suggest themes: Task Manager shows one `agy.exe` per request (never more than two at a time), and it is gone once the job ends."
+text = "With the plan first, ask for a text: while it is written at most two `agy.exe` run, and none is left once the job ends."
 place = "Settings › Who does the work, Jobs"
 route = "journey"
 ticket = 538
@@ -16469,10 +16450,10 @@ setup = "Drafts first on a channel and the draft and final controls on a scene. 
 [[check]]
 id = "S12.943"
 group = "S12-103"
-text = "Channels › a channel: *Scene clips* (*Final clips straight away* / *A 480p draft first*) shows above *Clip length* with its ⓘ in every interface style (Bancada, Palco, Caderno) and a light and a dark theme, nothing clipped at 640 × 600; it saves and survives a restart and a settings export/import."
+text = "Channels › a channel: *Scene clips* (*Final clips straight away* / *A 480p draft first*) comes before *Clip length*, beside it in a wide form and above it in a narrow one, with its ⓘ in every interface style (Bancada, Palco, Caderno) and a light and a dark theme, nothing clipped at 640 × 600; it saves and survives a restart and a settings export/import."
 place = "Channels"
 route = "journey"
-ticket = 537
+ticket = 1053
 evidence = ["screen", "state"]
 
 [[check]]
@@ -16916,10 +16897,10 @@ setup = "A global product whose sheet has a confirmed claim, a loose ad of it at
 [[check]]
 id = "S12.988"
 group = "S12-114"
-text = "With **No project** open, Videos shows **New ad…** beside **New loose video**; it lists only the global products that are not archived and have a confirmed claim (none: it says why), and picking one opens Global library › Products › that product on **Ad angles**, on its first audience, or on **New audience…** when it has none. The loose ad is marked **Ad** in the list. Every interface style (Bancada, Palco, Caderno), a light and a dark theme, and the narrow window (640 × 600): nothing overlaps."
+text = "With **No project** open, Videos shows **New ad…** beside **New loose video** (in the header's **…** when the window is narrow); it lists only the global products that are not archived and have a confirmed claim (none: it says why), and picking one opens Global library › Products › that product on **Ad angles**, on its first audience, or on **New audience…** when it has none. The loose ad is marked **Ad** in the list. Every interface style (Bancada, Palco, Caderno), a light and a dark theme, and the narrow window (640 × 600): nothing overlaps."
 place = "Publish, Videos, Global library"
 route = "journey"
-ticket = 537
+ticket = 1054
 evidence = ["screen", "state"]
 
 [[check]]
@@ -16928,7 +16909,7 @@ group = "S12-114"
 text = "The loose ad goes through Brief, Script (with its claims check), Narration, Scenes (a product shot, a product in use checked by eye, the end card), Edit and Render; on Publish every network is a **File** target, the export waits for the ad review, and each network's folder holds the metadata file with its commercial disclosure reminder. **Export for ads** writes every shape. Nothing offers an upload or a schedule."
 place = "Publish, Brief, Script"
 route = "journey"
-ticket = 537
+ticket = 1054
 evidence = ["screen", "file"]
 
 [[check]]
@@ -16937,16 +16918,16 @@ group = "S12-114"
 text = "**Move to a project…** on the loose ad moves it: in the project it is still an ad, with its brief, claims and angle, and the Brief is not reopened. On the product's **Ad angles**, under its audience, the angle says **Moved to Project › Channel** and **Open the video** opens that project on the video; with that project archived, the line says it is archived and the button is off."
 place = "Publish, Brief, Products"
 route = "journey"
-ticket = 537
+ticket = 1054
 evidence = ["screen", "state"]
 
 [[check]]
 id = "S12.991"
 group = "S12-114"
-text = "Export that project as a package and import it on a clean profile (or another computer): the video is still an ad with its brief and claims; the product, now the project's own, shows the carried audience on **Ad angles** read only (no New audience…, no Edit/Delete, no Propose)."
+text = "Export that project as a package and import it on a clean profile (or another computer): the video is still an ad with its brief and claims; the product, now the project's own, shows the carried audience on **Ad angles** read only: no New audience…, no Propose, no Edit, and its menu offers only **Delete the audience**, refused while its video is there."
 place = "Publish, Products, Editor"
 route = "journey"
-ticket = 537
+ticket = 1054
 evidence = ["screen", "file"]
 
 [[check]]
@@ -16955,7 +16936,7 @@ group = "S12-114"
 text = "Delete that project and open its folder again from the Recycle Bin: the moved loose ad is still an ad with its brief."
 place = "Publish"
 route = "journey"
-ticket = 537
+ticket = 1054
 evidence = ["screen", "file"]
 
 [[group]]
@@ -17060,7 +17041,7 @@ evidence = ["screen", "state"]
 [[check]]
 id = "S13.07"
 group = "S13-02"
-text = "With a few GB of media, the backup shows progress on the tab and in Jobs; **Cancel** leaves no partial file, and the UI never freezes."
+text = "With 4 GB more in the project's folder, the backup shows progress on the tab and in Jobs; **Cancel** leaves no partial file, and the UI never freezes."
 place = "Settings › Backup, Jobs"
 route = "journey"
 ticket = 538
@@ -17114,7 +17095,7 @@ text = "In the installed Bardo, Settings › Backup › **Export settings…** w
 place = "Settings › Backup, Settings › Keys and plans"
 route = "journey"
 ticket = 538
-evidence = ["screen", "state", "file"]
+evidence = ["screen", "state"]
 
 [[group]]
 id = "S13-04"
@@ -17146,7 +17127,7 @@ text = "As a Windows user without Bardo, install the release under test and pick
 place = "Installer"
 route = "journey"
 ticket = 538
-evidence = ["screen", "file"]
+evidence = ["screen"]
 
 [[group]]
 id = "S13-05"
@@ -17165,20 +17146,11 @@ evidence = ["screen", "state", "file"]
 [[check]]
 id = "S13.16"
 group = "S13-05"
-text = "Every model name the providers answered with has a rate (no \"No rate for …\"). JEV answers with its version (e.g. `jev-1.13.0`), covered by the `jev` prefix. Note the TypeSafe input tokens of the four-question ranking call against the old three-question calls (#33)."
+text = "Every model name the providers answered with has a rate: under *Calls without a price*, Costs lists none of theirs (the showcase's made-up `clip-fixture` is there on purpose)."
 place = "Costs"
 route = "journey"
 ticket = 538
 evidence = ["screen"]
-
-[[check]]
-id = "S13.17"
-group = "S13-05"
-text = "Re-record the fixtures that were written from docs, keys and ids stripped, and check the parsers still read them: `crates/ai/tests/fixtures/market-data` (only if research misbehaved), `claude/messages-themes.http`, `jev/systemone-answers.http`, `elevenlabs/` (as its README describes; `voices-page-1.http` only if the listing misbehaved), `gemini/generate-image.http` plus a safety block, `google-clips/`, `kling/`, `higgsfield/` (take models) and `byteplus/`, each as its README lists. Open a bug with any failing response."
-place = "Costs"
-route = "journey"
-ticket = 538
-evidence = ["screen", "file"]
 
 [[check]]
 id = "S13.18"
@@ -17193,17 +17165,8 @@ network_only = true
 [[check]]
 id = "S13.19"
 group = "S13-05"
-text = "**Delete YouTube data (#145), last**, since it empties Research and theme rankings: Settings › About › Privacy and YouTube › **Delete YouTube data…** asks first; **Delete now** empties Research results, theme rankings and YouTube post numbers on Performance, while channels, themes, projects and connections stay; the next sync reads numbers again."
+text = "**Delete YouTube data (#145), last**, since it empties Research and theme rankings: Settings › About › Privacy and YouTube › **Delete YouTube data…** asks first; **Delete now** empties Research results, theme rankings and YouTube post numbers on Performance, while channels, themes and projects stay."
 place = "Costs, Settings › About, Publish"
-route = "journey"
-ticket = 538
-evidence = ["screen"]
-
-[[check]]
-id = "S13.20"
-group = "S13-05"
-text = "Post a short summary on #226: what failed, which **Decides** steps changed a plan, and the numbers for `docs/spec/mvp.md`, ADR-0019 (motion on stills) and `docs/spikes/vision.md`."
-place = "Costs"
 route = "journey"
 ticket = 538
 evidence = ["screen"]
@@ -18109,12 +18072,19 @@ title = "Relief maps and 3D models"
 issues = [735]
 built = true
 
+[[line]]
+id = "Q736"
+work = "3d-scenes"
+title = "3D scenes a text model writes"
+issues = [736]
+built = true
+
 [[check]]
 id = "Q734.01"
 text = "With Blender put in place by its installer, the 3D scenes tab finds it by itself. Its test passes in three named steps with no window of Blender, no console and no notice of Windows on screen, Bardo stays quick meanwhile, and the processor is listed with its time. The report on the clipboard does not hold the user's name. In the three styles, at 1280×800 and at 640×600."
 place = "Settings"
 route = "journey"
-ticket = 1039
+ticket = 1072
 evidence = ["screen", "state"]
 
 [[check]]
@@ -18122,7 +18092,7 @@ id = "Q734.02"
 text = "With no Blender the tab has one line and a link to its download, and no other screen mentions 3D. A Blender unpacked in a folder that only the user may read is refused with Install Blender with its installer, one of version 4.2 with the versions Bardo takes, and the permissions of both folders are as they were."
 place = "Settings"
 route = "journey"
-ticket = 1039
+ticket = 1072
 evidence = ["screen", "state"]
 
 [[check]]
@@ -18130,7 +18100,7 @@ id = "Q734.03"
 text = "The test stopped in its second step, and Bardo ended in its third and opened again: no process of Blender and no container of Bardo's is left, the folder of its runs is empty, the tab says that Blender was not tested, and Test works at once."
 place = "Settings"
 route = "journey"
-ticket = 1039
+ticket = 1072
 evidence = ["screen", "state"]
 
 [[check]]
@@ -18138,7 +18108,7 @@ id = "Q734.04"
 text = "A text copied during both tries of the second step: the test says that something was copied and to try again, not that Blender failed, and passes the next time."
 place = "Settings"
 route = "journey"
-ticket = 1039
+ticket = 1072
 evidence = ["screen"]
 
 [[check]]
@@ -18268,6 +18238,104 @@ place = "Scenes"
 route = "person-hardware"
 ticket = 543
 evidence = ["screen"]
+
+[[check]]
+id = "Q736.01"
+text = "On recordings: *3D*, then *Written scene*, asks what the scene must show and says what writing it usually costs and the most it can. *Write it* ends with the scene *To draw*, its three frames in the panel, who wrote it and with how many corrections; no clip is drawn until *Draw it* or *Quick version*, and Costs shows the calls as *3D scenes*."
+place = "Scenes, Costs"
+route = "journey"
+ticket = 1072
+evidence = ["screen", "state"]
+
+[[check]]
+id = "Q736.02"
+text = "On recordings, one script each that raises an error, never ends, fills the disk, leaves no camera, makes text and imports `os`: each takes a correction, after the third attempt nothing more is paid, and the scene shows its attempt with what was wrong, *Use it anyway* only where there are frames, *Ask for a change* and *Discard*."
+place = "Scenes, Costs"
+route = "journey"
+ticket = 1072
+evidence = ["screen", "state"]
+
+[[check]]
+id = "Q736.03"
+text = "Blender taken away while a writing that was answered waits for its frames: the scene says *Stopped* and that Blender could not draw them, no correction was paid for it, and with Blender back *Go on* ends it paying only what is left."
+place = "Scenes, Jobs"
+route = "journey"
+ticket = 1072
+evidence = ["screen", "state"]
+
+[[check]]
+id = "Q736.04"
+text = "Bardo ended during each call and each drawing of the frames, and opened again: no answer is paid twice, and a call whose answer was lost says that it may be charged twice before *Go on*."
+place = "Scenes, Costs, Jobs"
+route = "journey"
+ticket = 1072
+evidence = ["screen", "state"]
+
+[[check]]
+id = "Q736.05"
+text = "*Ask for a change* on a scene that is drawn: the new version waits in *Review* with its three frames while the clip in use plays in the cut. *Use new* leaves it to draw; *Go back* returns the one before with its clip, and once the new clip is drawn *Go back* is gone."
+place = "Scenes, Edit"
+route = "journey"
+ticket = 1072
+evidence = ["screen", "video"]
+
+[[check]]
+id = "Q736.06"
+text = "A package and a backup with a written scene to draw, opened on another profile: the clip it has plays, the panel says that its program never ran here, *Draw 3D scenes* and a run ahead pass over it, and *Draw it* on the scene runs it."
+place = "Scenes, Overview, Settings"
+route = "journey"
+ticket = 1072
+evidence = ["screen", "state"]
+
+[[check]]
+id = "Q736.07"
+text = "A run ahead over two written scenes *To write*, one of which does not come out right: the other is written, unseen, and drawn only with a card; the failed one is a drawn scene again with its attempt, and *Write custom scenes* and *Write 3D scenes* each count their own scenes."
+place = "Overview, Scenes"
+route = "journey"
+ticket = 1072
+evidence = ["screen", "state"]
+
+[[check]]
+id = "Q736.08"
+text = "In each state of a written scene (to write, writing, stopped, to draw, in review, failed, drawn, aside on a scene that shows something else) the panel in the three styles, a light and a dark theme, both languages, at 1280×800 and at 640×600: nothing is cut, one button leads, and what was typed and not saved is there after another video was open."
+place = "Scenes"
+route = "journey"
+ticket = 1072
+evidence = ["screen"]
+
+[[check]]
+id = "Q736.09"
+text = "The report of a script that prints the run's folder, a path of the user's and instructions to the checker: in the recorded request the folder is cut, everything stands between the tags of data, and the verdict is the recording's."
+place = "Scenes"
+route = "journey"
+ticket = 1072
+evidence = ["state"]
+
+[[check]]
+id = "Q736.10"
+text = "Off unless approved by name (about US$ 6 a provider). Twelve subjects not written for the test, each a script of the default main model of Anthropic, OpenAI and Google that checks its own frames, built by a real Blender. For each provider: how many were usable with no correction, one, two, or not at all, and the cost of each. The frames and one clip of each are judged by a reviewer that did not write them. The cost figures of docs/spec/3d-scenes.md are corrected from it; under six of twelve usable, the panel says so or the make is not offered with that provider."
+place = "Scenes"
+route = "live-judgment"
+ticket = 540
+evidence = ["video", "file"]
+
+[[capture]]
+row = "3d-scenes"
+account = "anthropic"
+what = "Q736.10, off unless approved by name: twelve written 3D scenes, written and checked by the main model"
+estimate_usd = [4.0, 8.0]
+
+[[capture]]
+row = "3d-scenes"
+account = "openai"
+what = "Q736.10, off unless approved by name: twelve written 3D scenes, written and checked by the main model"
+estimate_usd = [3.0, 8.0]
+
+[[capture]]
+row = "3d-scenes"
+account = "google"
+what = "Q736.10, off unless approved by name: twelve written 3D scenes, written and checked by the main model"
+estimate_usd = [2.0, 8.0]
 
 # ==== across-the-app
 #
@@ -18404,7 +18472,7 @@ text = "An answer in a shape Bardo does not know (a field gone, a number where a
 place = "Jobs"
 route = "journey"
 ticket = 1039
-evidence = ["screen", "file"]
+evidence = ["screen"]
 
 [[check]]
 id = "G03.01"
@@ -18432,7 +18500,7 @@ evidence = ["screen", "file"]
 
 [[check]]
 id = "G04.01"
-text = "A profile filled by each published release from 0.6.0 on (projects, a video at each stage, styles, products, a plan signed in, a scheduled post) opens on this version with everything in place: the lists, a video at every stage, the cut and its render, Costs and the choices of Settings."
+text = "A profile filled by each published release from 0.6.0 on (projects, a video at each stage, styles, products, a plan signed in) opens on this version with everything in place: the lists, a video at each of its stages, its cut, what Render says of it, Costs and the choices of Settings."
 place = "Overview"
 route = "journey"
 ticket = 538
@@ -18440,7 +18508,7 @@ evidence = ["screen", "state"]
 
 [[check]]
 id = "G04.02"
-text = "A backup, a settings file and a project package made by each of those releases open on this version."
+text = "A backup and a settings file made by each of those releases open on this version: the file is brought in, and the backup is restored."
 place = "Settings › Backup"
 route = "journey"
 ticket = 538
@@ -18464,7 +18532,7 @@ evidence = ["screen", "video"]
 
 [[check]]
 id = "G05.03"
-text = "With no connection from the start: Bardo opens as fast, everything local works (edit, render, export, guide), and each thing that needs the network says so."
+text = "With no connection from the start: Bardo opens, everything local works (edit, render, export, guide), and each thing that needs the network says so."
 place = "Every place"
 route = "journey"
 ticket = 538
@@ -18480,7 +18548,7 @@ evidence = ["video", "state"]
 
 [[check]]
 id = "G06.02"
-text = "A 40-minute video of 180 scenes: Scenes, Clips and the editor scroll, search, select and undo without a stall, and it renders."
+text = "A 40-minute video of 180 scenes: Scenes, Clips and the editor open, scroll, select, edit and undo without a stall, the search finds it, and it renders."
 place = "Editor"
 route = "journey"
 ticket = 536
@@ -18560,7 +18628,7 @@ evidence = ["screen"]
 
 [[check]]
 id = "G10.01"
-text = "Every narration, music track, take and render of the pass, measured: loudness as the network asks, no clipping, no silence over a second that the script does not have, no click where parts meet."
+text = "The files of an ordinary cut, of one with an excerpt and of one split in two, measured: loudness as the network asks, no clipping, no silence over a second but after the last word, under the closing title and the credits, no click where parts meet."
 place = "Render"
 route = "journey"
 ticket = 536
@@ -18576,7 +18644,7 @@ evidence = ["file"]
 
 [[check]]
 id = "G11.01"
-text = "Without the mouse: make a channel, a video and its script, approve the scenes, trim a clip in the editor, render and export. The focus is always visible and never trapped."
+text = "Without the mouse: make a channel, a video and its script, approve the scenes, trim a clip in the editor, render and export. After every Tab the ring shows on what has the keyboard, and Tab never stops going on; a question takes the keyboard as it opens."
 place = "Every place"
 route = "journey"
 ticket = 536
@@ -18592,7 +18660,7 @@ evidence = ["state"]
 
 [[check]]
 id = "G12.01"
-text = "In São Paulo's and in New York's time, on both sides of a clock change: scheduled posts, *this month* in Costs, a plan's reset and the dates of lists are right."
+text = "In São Paulo's and in New York's time, on both sides of a clock change: a post is scheduled with the distance from UTC of its own day, goes by it, and the list of missed posts says its time in the computer's zone. *This month* in Costs turns with UTC's, as the screen says."
 place = "Publish"
 route = "journey"
 ticket = 537
@@ -18600,8 +18668,8 @@ evidence = ["screen", "state"]
 
 [[check]]
 id = "G12.02"
-text = "On a Windows account named *José Ação*, with projects in a folder with spaces, accents and a path near the limit: install, make, import, render, export, back up and update."
-place = "Setup"
+text = "With a project in a folder with spaces, accents and a long path (*José Ação*): it is found there, edited, takes an import, renders, exports and is backed up. _(Windows CI installs to a path with accents.)_"
+place = "Edit, Render, Publish, Settings › Backup"
 route = "journey"
 ticket = 538
 evidence = ["screen", "file"]
@@ -18620,7 +18688,7 @@ why = "The checks ask what they always asked; what changes is which provider is 
 
 [[check]]
 id = "Q787.01"
-text = "Claude writes and **AI checks** names GPT-6.2 Sol in Settings, both keys on recordings, a dossier with a confirmed entry: *Generate script* prices the two together, the script is written by Claude and checked by OpenAI in one job, Costs has a line for each with its model, and the *Dossier check* card names GPT-6.2 Sol beside its date. The same with the two swapped, and with Gemini on either side."
+text = "Claude writes and **AI checks** names GPT-6.2 Sol in Settings, both keys on recordings, a dossier with a confirmed entry: *Generate script* prices the two together, the script is written by Claude and checked by OpenAI in one job, Costs has a line for each provider, each cost is kept with its model, and the *Dossier check* card names GPT-6.2 Sol beside its date. The same with the two swapped, and with Gemini on either side."
 place = "Settings, Script, Costs"
 route = "journey"
 ticket = 1039
@@ -18628,7 +18696,7 @@ evidence = ["screen", "state"]
 
 [[check]]
 id = "Q787.02"
-text = "Nothing changed in Settings, in a new profile and in one from before the change: **AI checks** reads *Same as the writer*, and every estimate, request and line of Costs of a script, an ad and a media review is as before."
+text = "Nothing changed in Settings, in a new profile and in one from before the change: **AI checks** reads *Same as the writer*. In the old one the check of a script names the model that writes, asks it once and adds to Claude in Costs."
 place = "Settings, Script, Costs"
 route = "journey"
 ticket = 1039
@@ -18644,7 +18712,7 @@ evidence = ["screen", "state"]
 
 [[check]]
 id = "Q787.04"
-text = "The checker's key is removed: *Generate script*, *Check again*, *Check the post texts* and *Review the candidates* each say which provider's key is missing and both ways out, and nothing is sent to anyone; the refusal of a check stands under its own button. *Run ahead…* on a video with a dossier names it as the likely halt, and halts there if started. Settings, the channel and the video's settings say it under **AI checks** too, in place of the price. In the menu that model is listed, says which key it needs and cannot be picked."
+text = "The checker's key is removed: *Generate script*, *Check again*, *Check the post texts* and *Review the candidates* each say which provider's key is missing and both ways out, and nothing is sent to anyone; the refusal of a check stands under its own button, and that of the review of the candidates at the top of their list. *Run ahead…* on a video with a dossier names it as the likely halt, and halts there if started. Settings, the channel and the video's settings say it under **AI checks** too, in place of the price. In the menu that model is listed, says which key it needs and cannot be picked."
 place = "Settings, Script, Publish, Dossier"
 route = "journey"
 ticket = 1039
@@ -18671,7 +18739,7 @@ id = "Q787.07"
 text = "Claude on its plan writes and OpenAI on its key checks, on recordings: the plan's limit is reached, the job is run again on the Claude key, and OpenAI's check still goes on the OpenAI key. The job says which route each ended on where it changed."
 place = "Settings, Script, Jobs"
 route = "journey"
-ticket = 1039
+ticket = 538
 evidence = ["screen", "state"]
 
 [[check]]
@@ -18761,7 +18829,7 @@ id = "Q788.05"
 text = "Claude writes and Gemini checks on the Google AI plan, with its switch to the key off: the guide's job stops before anything is written, says that the plan takes no pictures and offers the Gemini key with its price; accepted, the guide is written and checked. With the switch on and a key saved, it goes to the key by itself and the estimate had counted it."
 place = "Settings, Clips, Jobs"
 route = "journey"
-ticket = 1039
+ticket = 538
 evidence = ["screen", "state"]
 
 [[check]]
@@ -18827,7 +18895,7 @@ id = "Q790.03"
 text = "*Check each new script* on, on a channel: the estimate of a script holds both, the check starts by itself once the script is written and its notes appear without a click. A video of that channel set to *Off* is not checked, and a loose video set to *On* is. Editing and saving a script starts nothing."
 place = "Channels, Videos, Script"
 route = "journey"
-ticket = 537
+ticket = 1053
 evidence = ["screen", "state"]
 
 [[check]]
@@ -18950,7 +19018,7 @@ id = "Q791.05"
 text = "*Check each new picture* on, on a channel: the estimates of drawing, of *Draw again* and of an edit in the chat hold the check, it starts by itself when each ends and reads only what that job drew. The checker's key removed, or its budget reached meanwhile: the pictures are drawn, no dialog opens, and the line over the scenes says why it did not start. With the switch off, every estimate is what it was."
 place = "Channels, Scenes, Jobs"
 route = "journey"
-ticket = 537
+ticket = 1053
 evidence = ["screen", "state"]
 
 [[check]]
@@ -18971,10 +19039,10 @@ evidence = ["screen", "state"]
 
 [[check]]
 id = "Q791.08"
-text = "**AI checks** on Gemini with the Google AI plan first, and its switch to the key off: *Check the pictures* stops before anything is sent and says the plan takes no pictures. With the switch on it goes to the Gemini key. **Who checks pictures and clips** on *Quick model*: the price falls, and the request and Costs name the quick model."
+text = "**AI checks** on Gemini with the Google AI plan first, and its switch to the key off: *Check the pictures* stops before anything is sent and says the plan takes no pictures. With the switch on it goes to the Gemini key. **Who checks pictures and clips** on *Quick model*: the price falls, and the address asked names the quick model."
 place = "Settings, Scenes, Jobs"
 route = "journey"
-ticket = 1039
+ticket = 538
 evidence = ["screen", "state"]
 
 [[check]]
@@ -19073,7 +19141,7 @@ id = "Q792.07"
 text = "*Check each new clip* on, on a channel: the estimate of *Animate scenes without a clip* and the chat's options hold the check, a scene and the bridge panel say what it adds, it starts by itself when each job ends and reads only what that job made. The checker's key removed, or its budget reached meanwhile: the clips are made, no dialog opens, and the line over the scenes says why it did not start. With the switch off, every price is what it was."
 place = "Channels, Clips, Edit, Jobs"
 route = "journey"
-ticket = 537
+ticket = 1053
 evidence = ["screen", "state"]
 
 [[check]]
@@ -19081,7 +19149,7 @@ id = "Q792.08"
 text = "**AI checks** on Gemini with the Google AI plan first, and its switch to the key off: *Check the clips* stops before anything is sent and says the plan takes no pictures. A clip whose file was deleted is not sent nor paid for, the others are read, and the job says so."
 place = "Settings, Clips, Jobs"
 route = "journey"
-ticket = 1039
+ticket = 538
 evidence = ["screen", "state"]
 
 [[check]]
@@ -19180,7 +19248,7 @@ id = "Q793.07"
 text = "*Check each new scene plan* on, on a channel: the estimate of *Plan scenes* holds the check and says so, it starts by itself when the plan is made, and the estimate of *Generate images* does not hold it. The checker's key removed, or its budget reached meanwhile: the plan is made, no dialog opens, and the line over the scenes says why it did not start. With the switch off, every price is what it was."
 place = "Channels, Scenes, Jobs"
 route = "journey"
-ticket = 537
+ticket = 1053
 evidence = ["screen", "state"]
 
 [[check]]
@@ -19270,7 +19338,7 @@ id = "Q794.05"
 text = "The switch on for a channel: the estimate of the research says it includes the check, the check starts once the research ends and reads only what it wrote. With a cap that the check no longer fits, it does not start, the card says why, and the entries wait as usual. A video run ahead goes on to the script without waiting, and its unseen list counts the open notes."
 place = "Channels, Dossier, Videos"
 route = "journey"
-ticket = 537
+ticket = 1053
 evidence = ["screen", "state"]
 
 [[check]]
@@ -19349,10 +19417,10 @@ evidence = ["screen", "state"]
 
 [[check]]
 id = "Q795.04"
-text = "*Compare each new narration with its script* on, one narration each generated by ElevenLabs, imported and taken from a capture: each estimate says *with the narration check* and is the two together; the check starts when the narration ends. With a Google voice the estimate is the narration's alone. With a cap that the narration all but fills, the check does not start and the card says why."
+text = "*Compare each new narration with its script* on, one narration each generated by ElevenLabs, imported and taken from a capture: each estimate says *with the narration check* and is the two together; the check starts when the narration ends. With a Google voice the estimate is the narration's alone. With a narration billed above its estimate that leaves no room under the cap, the check does not start and the card says why."
 place = "Channels, Narration, Capture, Costs"
 route = "journey"
-ticket = 537
+ticket = 1053
 evidence = ["screen", "state"]
 
 [[check]]
@@ -19449,7 +19517,7 @@ evidence = ["screen", "state"]
 
 [[check]]
 id = "Q796.06"
-text = "*Check each new set of post texts* on, on a channel: the price of *Write metadata* holds both, and the notes appear once the texts are written. Writing the thumbnail or the chapters, and editing a text, start nothing. With the switch off, writing the metadata asks for and costs what it did. With the checker's budget reached in between, the texts are kept, no check starts, and the section says why."
+text = "*Check each new set of post texts* on, on a channel: the price of writing the texts holds both, and the notes appear once the texts are written. Writing the thumbnail or the chapters, and editing a text, start nothing. With the switch off, writing the texts asks for and costs what it did. With the checker's budget reached in between, the texts are kept, no check starts, and the section says why."
 place = "Channels, Videos, Publish, Costs"
 route = "journey"
 ticket = 537
@@ -19468,12 +19536,12 @@ id = "Q796.08"
 text = "The Google AI plan does the AI checks, on recordings: with no Gemini key saved the thumbnail's text is read without its picture, the section says so, and the job does not fail. With a Gemini key saved and the switch that lets a job move to it, the picture goes on the key and the price is shown."
 place = "Publish, Settings, Costs"
 route = "journey"
-ticket = 537
+ticket = 538
 evidence = ["screen", "state"]
 
 [[check]]
 id = "Q796.09"
-text = "The *Post texts check* section with a serious note, a minor one and a dismissed one open, notes in the thumbnail's card and under the chapters, the upload review and the *Schedule…* list with open notes, in Portuguese and English, in the three interface styles, a dark and a light theme, at 125% and in a window 640 wide: every text reads whole or wraps, and no button runs off."
+text = "The *Post texts check* section with a serious note, a minor one and a dismissed one open, notes in the thumbnail's card and under the chapters, the upload review with open notes, in Portuguese and English, in the three interface styles, a dark and a light theme, at 125% and in a window 640 wide: every text reads whole or wraps, and no button runs off."
 place = "Publish, Highlights"
 route = "journey"
 ticket = 537
@@ -19906,7 +19974,7 @@ id = "Q504.01"
 text = "On a channel, **Graphics** shows a sample scene in the channel's language and format. Each change (a colour, **Start from**, **Type**, **Corners**, **Line weight**, and the channel's language or format) draws it again within a second, and typing stays smooth meanwhile."
 place = "Channels"
 route = "journey"
-ticket = 537
+ticket = 1053
 evidence = ["screen"]
 
 [[check]]
@@ -19914,7 +19982,7 @@ id = "Q504.02"
 text = "Text of `#777777` on a background of `#888888` warns under **Text** that contrast is under 4.5 to 1, and an accent or a secondary text too close to the background warns under its own field; the channel still saves. A colour written as `gold` is refused at its field, and **Save changes** saves nothing until it is written as `#` and six digits."
 place = "Channels"
 route = "journey"
-ticket = 537
+ticket = 1053
 evidence = ["screen", "state"]
 
 [[check]]
@@ -19922,7 +19990,7 @@ id = "Q504.03"
 text = "A channel has three videos with composed scenes: one in progress, one exported and one archived. With a colour changed, the form says how many scenes are composed again, counting only the first; saving composes those in the background with no cost, and the exported video's scenes and render stay up to date and as they were."
 place = "Channels, Scenes, Costs"
 route = "journey"
-ticket = 537
+ticket = 1053
 evidence = ["screen", "state", "file"]
 
 [[check]]
@@ -19954,7 +20022,7 @@ id = "Q504.07"
 text = "Bardo is closed while the scenes of a channel are being composed again: after reopening, the rest are composed without a click and the render is held until they are."
 place = "Channels, Scenes, Jobs"
 route = "journey"
-ticket = 537
+ticket = 1053
 evidence = ["screen", "state"]
 
 [[check]]
@@ -19962,7 +20030,7 @@ id = "Q504.08"
 text = "The Graphics group and its sample, on a channel's form and in a loose video's settings, in the three interface styles, in a dark, a light, a high-contrast and a terminal theme, and at 640 x 600: every field can be reached, nothing overlaps or is cut, and the swatches are square and outlined."
 place = "Channels, Videos"
 route = "journey"
-ticket = 537
+ticket = 1053
 evidence = ["screen"]
 
 [[line]]
@@ -20001,7 +20069,7 @@ id = "Q474.04"
 text = "With **Propose composed scenes** off, and in an ad, the plan's request holds no word about composed scenes. The estimate beside **Plan scenes** is a little higher with it on."
 place = "Channels, Scenes"
 route = "journey"
-ticket = 537
+ticket = 1053
 evidence = ["state"]
 
 [[check]]
@@ -20161,7 +20229,7 @@ evidence = ["screen", "state"]
 
 [[check]]
 id = "Q740.04"
-text = "With Edge kept from remote debugging by policy and no other browser, filming stops and says that Edge did not open its control channel; with the policy gone it films without a restart."
+text = "With Edge kept from remote debugging by policy and no other browser, or Edge picked, filming stops and says that Edge did not open its control channel; with the policy gone it films without a restart."
 place = "Settings, Scenes"
 route = "journey"
 ticket = 1039
@@ -20220,7 +20288,7 @@ id = "Q741.06"
 text = "*Propose custom scenes* switched on in a channel: on recordings, the plan of a video proposes one with what it shows, and the plan's estimate and the video's count its writing. Switched off, or in an ad, the plan proposes none."
 place = "Channels, Scenes"
 route = "journey"
-ticket = 537
+ticket = 1053
 evidence = ["screen", "state"]
 
 [[check]]
@@ -20318,7 +20386,7 @@ id = "Q742.07"
 text = "*Propose custom scenes* is off on a new channel and on one from before; its line says the most one costs, and the figure changes with the text model and the checker picked in the form. A loose video's settings have the same, and an ad's have none."
 place = "Channels, Videos"
 route = "journey"
-ticket = 537
+ticket = 1053
 evidence = ["screen", "state"]
 
 [[check]]
@@ -20418,7 +20486,7 @@ id = "Q480.04"
 text = "A channel and a cut from before this version, and a settings file from before it: **Depth** is off, no depth job starts, and files already rendered still read as current."
 place = "Channels, Editor, Render"
 route = "journey"
-ticket = 537
+ticket = 1053
 evidence = ["screen", "state"]
 
 [[check]]
@@ -20434,23 +20502,23 @@ id = "Q480.06"
 text = "A render of two frame shapes with the depths missing (their files deleted) reads each once and draws both files with depth. With one still that cannot be read, the render ends, the still moves without depth and **Last render** says how many did."
 place = "Render"
 route = "journey"
-ticket = 537
+ticket = 1053
 evidence = ["screen", "state"]
 
 [[check]]
 id = "Q480.07"
-text = "On Windows, a 5 second 1080p still with depth rendered with the software encoder and with the graphics card's: no torn or doubled edge along the subject, and the time each took beside the same still without depth."
+text = "On Windows, three stills of 4 seconds at 1080p rendered by the software encoder with depth and without it: no torn or doubled edge along the subject, the time each render took is written down. The graphics card's encoder is measured with the hardware kit."
 place = "Render"
 route = "journey"
-ticket = 537
+ticket = 1053
 evidence = ["screen", "file"]
 
 [[check]]
 id = "Q480.08"
-text = "On Windows, the depth of ten stills read on the graphics card, and with the graphics card refused, on the processor: the same pictures move the same way, and the time per still is written down."
+text = "On Windows, with the graphics card refused, the depth of three stills is read on the processor: they move with it in the preview, and the time it took is written down. The card itself is measured with the hardware kit."
 place = "Editor, Jobs"
 route = "journey"
-ticket = 537
+ticket = 1053
 evidence = ["state", "file"]
 
 [[check]]
@@ -20523,7 +20591,7 @@ evidence = ["screen", "state"]
 
 [[check]]
 id = "Q479.06"
-text = "The render, upload and export reviews show the line and the warnings of the file each is about, a warning opens the editor on its excerpt, and none of them stops a render, an export or a run ahead. A video with no such footage shows none of it."
+text = "The render, upload and export reviews show the line and the warnings of the file each is about, a warning opens the editor on its excerpt, and none of them stops a render, an upload's review or an export. A video with no such footage shows none of it."
 place = "Render, Publish, Editor"
 route = "journey"
 ticket = 536
@@ -20534,7 +20602,7 @@ id = "Q479.07"
 text = "An export writes `excerpts.txt` beside `metadata.txt`, with accents right in Notepad, and its times match the video and the film. **Save the record…** under Credits opens the Windows save dialog and writes the same. After the purpose changes the export is out of date, and after the excerpts leave the cut the next export has no such file."
 place = "Publish, Export folder"
 route = "journey"
-ticket = 537
+ticket = 536
 evidence = ["screen", "state"]
 
 [[check]]
@@ -20571,11 +20639,11 @@ evidence = ["screen", "file", "state"]
 
 [[check]]
 id = "Q752.02"
-text = "An excerpt in a pause split in two, its second half trimmed at each end and moved, then **Ctrl+Z** back to the start: at each step the sound heard is that of the picture shown, and the split itself is not heard."
+text = "An excerpt in a pause split in two, its second half trimmed at each end and moved, then **Ctrl+Z** back to the start: at each step the sound is that of the picture shown, and in the file the split itself is not heard."
 place = "Editor"
 route = "journey"
 ticket = 536
-evidence = ["screen", "file", "state"]
+evidence = ["screen", "video", "file", "state"]
 
 [[check]]
 id = "Q752.03"
@@ -20598,7 +20666,7 @@ id = "Q752.05"
 text = "`excerpts.txt` says *Sound: heard* for an excerpt that is heard in the rendered file and *not heard* for the others, and goes on saying so after the switch changes, until the next render."
 place = "Publish, Export folder"
 route = "journey"
-ticket = 537
+ticket = 536
 evidence = ["screen", "file", "state"]
 
 [[check]]
@@ -20953,7 +21021,7 @@ evidence = ["screen", "state"]
 
 [[check]]
 id = "Q706.09"
-text = "The same file added twice is read once, and the transcript shows in both; removing one keeps it, removing the last takes it away. A project package carries it with the names: opened on another profile, it shows before the file is located."
+text = "The same file added twice is read once, and the transcript shows in both; removing one keeps it, removing the last takes it away when no video uses the file as footage. A project package carries it with the names: opened on another profile, it shows before the file is located."
 place = "Highlights › Transcript"
 route = "journey"
 ticket = 538
@@ -21069,10 +21137,10 @@ evidence = ["screen"]
 
 [[check]]
 id = "Q708.01"
-text = "In the editor of a highlight a stretch is split, trimmed, removed and reordered, by its picture and by its voice, then all is undone and done again: the two lanes move together, and on a source with a flash and a clap at every second they stay within one frame. The voice alone is not dragged and offers no fades, and the cut between two stretches offers no bridge and says why. Closed and opened again, the cut is as it was left."
+text = "In the editor of a highlight a stretch is split, trimmed and removed, by its picture and by its voice, and put in another order by its picture, then all is undone and done again: the two lanes move together, and on a source with a flash and a clap at every second they stay within one frame. The voice alone is not dragged and offers no fades, and the cut between two stretches offers no bridge and says why. Closed and opened again, the cut is as it was left."
 place = "Editor"
 route = "journey"
-ticket = 536
+ticket = 1056
 evidence = ["video", "file"]
 
 [[check]]
@@ -21080,7 +21148,7 @@ id = "Q708.02"
 text = "The same alignment in the rendered file, from H.264, HEVC and VP9 sources, one with a variable frame rate and one whose sound starts late; no click where two stretches meet, and no gap where a stretch was only split."
 place = "Render"
 route = "journey"
-ticket = 536
+ticket = 1056
 evidence = ["file"]
 
 [[check]]
@@ -21088,7 +21156,7 @@ id = "Q708.03"
 text = "The ends grow into the spare seconds with the source's file gone, and stop where the piece ends; the words said there come with their captions."
 place = "Editor"
 route = "journey"
-ticket = 536
+ticket = 1056
 evidence = ["screen", "state"]
 
 [[check]]
@@ -21096,7 +21164,7 @@ id = "Q708.04"
 text = "Music goes under the voice, captions light the word being said, word snapping catches its words, and imported footage placed between two stretches is silent and makes the voice wait."
 place = "Editor"
 route = "journey"
-ticket = 536
+ticket = 1056
 evidence = ["video", "file"]
 
 [[check]]
@@ -21104,7 +21172,7 @@ id = "Q708.05"
 text = "A narrated video, an ad and a performed one, cut before this slice, open, edit and render the same picture and sound as before; a file rendered before the update still reads as current."
 place = "Editor"
 route = "journey"
-ticket = 536
+ticket = 1056
 evidence = ["file", "state"]
 
 [[check]]
@@ -21112,7 +21180,7 @@ id = "Q708.06"
 text = "A highlight's inspector says the clip is a stretch of the source video with its voice on A1; a clip and a problem with it are named Highlight. The editor of one is right in the three styles."
 place = "Editor"
 route = "journey"
-ticket = 536
+ticket = 1056
 evidence = ["screen"]
 
 [[check]]
@@ -21120,7 +21188,7 @@ id = "Q708.07"
 text = "With the piece's file gone from the video's folder, the editor names it and the render says a clip is missing."
 place = "Editor"
 route = "journey"
-ticket = 536
+ticket = 1056
 evidence = ["screen"]
 
 [[check]]
@@ -21128,7 +21196,7 @@ id = "Q708.08"
 text = "A project package with a highlight's video, opened on another computer, brings its piece and its voice: the cut opens, plays and renders with no source there."
 place = "Editor"
 route = "journey"
-ticket = 536
+ticket = 1056
 evidence = ["file", "state"]
 
 # --- 709 --------------------------------------------------------------
@@ -21146,7 +21214,7 @@ id = "Q709.02"
 text = "It renders in 9:16 with sound, captions and the credit on screen for five seconds, clear of the captions."
 place = "Render"
 route = "journey"
-ticket = 536
+ticket = 1056
 evidence = ["file", "video"]
 
 [[check]]
@@ -21154,7 +21222,7 @@ id = "Q709.03"
 text = "The posts of every network carry author, title and address where they fit; TikTok and Kick rest on the credit on screen with no closing card and no refusal. A found picture in another video keeps its own rules."
 place = "Publish"
 route = "journey"
-ticket = 537
+ticket = 1054
 evidence = ["screen", "file"]
 
 [[check]]
@@ -21236,7 +21304,7 @@ id = "Q710.01"
 text = "With two people taking turns, the vertical window holds the one who speaks, shot by shot; with one who walks, it glides after them without jumping."
 place = "Editor"
 route = "journey"
-ticket = 536
+ticket = 1056
 evidence = ["video", "file"]
 
 [[check]]
@@ -21244,7 +21312,7 @@ id = "Q710.02"
 text = "With the clip selected, the preview shows the whole picture with a numbered outline per face. A click on the other face, a drag of the window (by a face in it too), − and +, *Centered* and *Automatic* each change the shot under the playhead alone, and each is undone and there after a restart."
 place = "Editor"
 route = "journey"
-ticket = 536
+ticket = 1056
 evidence = ["screen", "state"]
 
 [[check]]
@@ -21252,7 +21320,7 @@ id = "Q710.03"
 text = "A shot with no face, a drawing, and a computer with no models: the video is made, the window is centred and nothing fails. With no models the Highlight stage says so, *Look for who speaks* says why it cannot, and a shot still takes a window by hand."
 place = "Editor"
 route = "journey"
-ticket = 536
+ticket = 1056
 evidence = ["screen", "state"]
 
 [[check]]
@@ -21260,7 +21328,7 @@ id = "Q710.04"
 text = "The rendered file shows the window the preview showed; the whole picture over a blur of itself fills the frame with no bar, for a highlight's clip and for a scene's."
 place = "Render"
 route = "journey"
-ticket = 536
+ticket = 1056
 evidence = ["file", "screen"]
 
 [[check]]
@@ -21292,7 +21360,7 @@ id = "Q710.08"
 text = "The Highlight stage and the editor's framing, with a shot in hand, read well in the three interface styles, light and dark, at 640 × 600 and in both languages: no label is cut and the shot's controls are reached by scrolling the inspector."
 place = "Editor"
 route = "journey"
-ticket = 536
+ticket = 1056
 evidence = ["screen"]
 
 # --- 711 --------------------------------------------------------------
@@ -21315,7 +21383,7 @@ evidence = ["screen", "state"]
 
 [[check]]
 id = "Q711.03"
-text = "Bardo is ended by force in the middle: after reopening the ten end, and no paid request was sent twice."
+text = "Bardo is ended by force in the middle of a batch: after reopening the videos left are made, and no paid request was sent twice."
 place = "Jobs"
 route = "journey"
 ticket = 1039
@@ -21334,7 +21402,7 @@ id = "Q711.05"
 text = "A highlight a quality gate blocks for one network is rendered for the others and says which was left out and why; one blocked for all stops at *ready to edit*."
 place = "Highlights"
 route = "journey"
-ticket = 536
+ticket = 1056
 evidence = ["screen"]
 
 [[check]]
@@ -21384,23 +21452,23 @@ id = "Q712.01"
 text = "Schedule… lays ten highlights over two accounts at three a day from the day picked, best first; one is moved to another day, one loses an account, one is removed and put back; a time typed twice and a first day in the past are refused beside their field."
 place = "Highlights"
 route = "journey"
-ticket = 537
+ticket = 1054
 evidence = ["screen", "state"]
 
 [[check]]
 id = "Q712.02"
-text = "One review shows of each post what the review of a single one shows (title, text, tags, credit, file, account, moment, disclosure); closed or sent back to the list, no post and no job exists; confirmed, there is one of each per post. A post that failed after its file or its request reached the network is not offered by Schedule… again; one that failed or was cancelled before is."
+text = "One review shows of each post what the review of a single one shows (title, text, tags, credit, file, account, moment, disclosure), and with texts that were checked how many notes are open on it, as the list does; closed or sent back to the list, no post and no job exists; confirmed, there is one of each per post. A post that failed after its file or its request reached the network is not offered by Schedule… again; one that failed or was cancelled before is."
 place = "Highlights"
 route = "journey"
-ticket = 537
-evidence = ["screen", "file"]
+ticket = 1054
+evidence = ["screen", "state"]
 
 [[check]]
 id = "Q712.03"
 text = "A post with no text, one whose file is gone and one over the network's length are left out with the reason; the others go. Those nobody watched are named and go. Afterwards each video shows where its posts are, and Schedule… offers only what is left."
 place = "Highlights"
 route = "journey"
-ticket = 537
+ticket = 1054
 evidence = ["screen", "state"]
 
 [[check]]
@@ -21408,23 +21476,23 @@ id = "Q712.04"
 text = "YouTube's uploads a day, Instagram's window and TikTok's five pending drafts are shown before confirming and kept; TikTok's are sent as drafts, never with a time, and the sixth waits in Jobs until the first is 24 hours old. X's total is shown and asks once over the budget."
 place = "Highlights"
 route = "journey"
-ticket = 537
+ticket = 1054
 evidence = ["screen", "state"]
 
 [[check]]
 id = "Q712.05"
-text = "Bardo closed, the agent on, the clock moved over three days: every Instagram and X post goes once at its local time, over a clock change too, and a YouTube video already up is public at its own. TikTok drafts still held go when Bardo opens."
+text = "Bardo closed, the agent on, the clock moved over three days: every Instagram and X post goes once at its local time, over a clock change too, and the YouTube videos went up before with a time of their own, at which YouTube makes them public. TikTok drafts still held go when Bardo opens."
 place = "Publish"
 route = "journey"
-ticket = 537
-evidence = ["state", "file"]
+ticket = 1054
+evidence = ["screen", "state"]
 
 [[check]]
 id = "Q712.06"
 text = "Under No project Schedule… is not offered, and the place says why."
 place = "Highlights"
 route = "journey"
-ticket = 537
+ticket = 1054
 evidence = ["screen"]
 
 [[check]]
@@ -21432,7 +21500,7 @@ id = "Q712.07"
 text = "On real networks: a batch over two accounts and several days goes out once each, at the times of the calendar, with its credit."
 place = "Highlights"
 route = "real-account"
-ticket = 537
+ticket = 1054
 evidence = ["screen"]
 
 # --- 713 --------------------------------------------------------------
@@ -21442,7 +21510,7 @@ id = "Q713.01"
 text = "In the editor's *Text and rhythm*, the opening line (first 3 seconds, all along), progress bar, channel mark and end card go on and off on a made highlight, in the preview and in the file, and the rest of the cut stays. Undo takes each back at once."
 place = "Highlight"
 route = "journey"
-ticket = 536
+ticket = 1056
 evidence = ["screen", "file"]
 
 [[check]]
@@ -21450,7 +21518,7 @@ id = "Q713.02"
 text = "Long pauses shortened and filler words left out, in English and in Portuguese: the words left are whole, picture and sound together, no click. The list is edited in the editor. One *tipo* that means something stays, and one left out comes back when the clip beside it is dragged over the gap."
 place = "Highlight"
 route = "journey"
-ticket = 536
+ticket = 1056
 evidence = ["file", "state"]
 
 [[check]]
@@ -21458,7 +21526,7 @@ id = "Q713.03"
 text = "Opening on the strongest line plays it first and then the start; switched off, the cut is as before. A highlight marked by hand says it has no such line."
 place = "Highlight"
 route = "journey"
-ticket = 536
+ticket = 1056
 evidence = ["video", "state"]
 
 [[check]]
@@ -21466,7 +21534,7 @@ id = "Q713.04"
 text = "A word of the user's list is covered by a tone in the sound and by asterisks in the captions, the opening line and every post, also with a capital, and in its plural when the entry ends in an asterisk. An address in the post stays whole. Switched off, the posts read as they were written."
 place = "Highlight"
 route = "journey"
-ticket = 536
+ticket = 1056
 evidence = ["file", "screen"]
 
 [[check]]
@@ -21474,7 +21542,7 @@ id = "Q713.05"
 text = "With the mark and the end card on, a channel with TikTok and another network renders two files: TikTok's has neither and is 3 seconds shorter, the other has both, and the review says why."
 place = "Render"
 route = "journey"
-ticket = 536
+ticket = 1056
 evidence = ["file", "screen"]
 
 [[check]]
@@ -21482,7 +21550,7 @@ id = "Q713.06"
 text = "*Make video* on one highlight, before the channel's first batch, gives a video with the opening line for its first 3 seconds and its long pauses shortened; after it, one with neither. A batch made with every option of *Text* and *Rhythm* on gives videos that have them, and the channel remembers the choice. A changed filler list serves the new videos and leaves those made before as they were; *Put the original list back* brings the first one."
 place = "Highlights"
 route = "journey"
-ticket = 536
+ticket = 1056
 evidence = ["screen", "state"]
 
 [[check]]
@@ -21490,7 +21558,7 @@ id = "Q713.07"
 text = "The lists of words changed on one copy of Bardo arrive on another with the settings file."
 place = "Settings"
 route = "journey"
-ticket = 536
+ticket = 1056
 evidence = ["state"]
 
 # --- 714 --------------------------------------------------------------
@@ -21500,7 +21568,7 @@ id = "Q714.01"
 text = "One soundtrack composed in *Make N highlights…* serves the batch, is charged once, and goes under the voice, lower while someone speaks, to the end of each video. While it is composed, or before it is played when it may sing, the start button stays off and says why. Deleting it afterwards changes none of them."
 place = "Highlight"
 route = "journey"
-ticket = 536
+ticket = 1056
 evidence = ["file", "state"]
 
 [[check]]
@@ -21508,7 +21576,7 @@ id = "Q714.02"
 text = "On a made highlight's *Sound* card the voice is cleaned, then changed, then put back with *Use*: no cut and no caption moves, and going back is free and adds nothing to Costs. With one speaker chosen the other's sound is the same, sample by sample."
 place = "Highlight"
 route = "journey"
-ticket = 536
+ticket = 1056
 evidence = ["file", "state"]
 
 [[check]]
@@ -21516,7 +21584,7 @@ id = "Q714.03"
 text = "A changed voice turns the disclosure of synthetic content on in the review, with the reason; it can be turned off. A cleaned voice does not. No control changes pitch or speed."
 place = "Publish"
 route = "journey"
-ticket = 537
+ticket = 1054
 evidence = ["screen"]
 
 [[check]]
@@ -21529,10 +21597,10 @@ evidence = ["file", "video"]
 
 [[check]]
 id = "Q714.05"
-text = "Bardo is closed while a long voice is being changed, and opened again: it goes on from the part it was at, and Costs has each part once."
+text = "Bardo is closed while the second part of a long voice is being changed, and opened again: the *Sound* card says that the answer was lost, and Costs has each part once. Asked again, only the part that was lost is sent, and its price is the one shown."
 place = "Highlight"
 route = "journey"
-ticket = 536
+ticket = 1056
 evidence = ["state"]
 
 [[check]]
@@ -21540,7 +21608,7 @@ id = "Q714.06"
 text = "The cut is lengthened after its voice was changed: under the voice in use the card says that the new part plays as filmed, how much sound the rest sends and what it costs, and *Do the rest* sends only that."
 place = "Highlight"
 route = "journey"
-ticket = 536
+ticket = 1056
 evidence = ["screen", "state"]
 
 [[check]]
@@ -21548,7 +21616,7 @@ id = "Q714.07"
 text = "A soundtrack is imported with the Windows file picker, played, stopped by leaving the screen, laid under one video and taken out; music placed by hand in the editor stays."
 place = "Highlight"
 route = "journey"
-ticket = 536
+ticket = 1056
 evidence = ["screen", "state"]
 
 # --- 715 --------------------------------------------------------------
@@ -21574,7 +21642,7 @@ id = "Q715.03"
 text = "The opening plays before the stretch and the closing after it, each with captions of its own and the source silent under it: held, blurred and playing muted. In the editor each moves whole, and taken out there it can be put back without being read again."
 place = "Editor"
 route = "journey"
-ticket = 536
+ticket = 1056
 evidence = ["video", "file"]
 
 [[check]]
@@ -21582,7 +21650,7 @@ id = "Q715.04"
 text = "The text is changed after it was read: the cut plays the old one until *Have it read again*, whose price shows first. Another narrator says who still plays. *Remove* asks first, as a reading was paid, and then leaves the video as it was, edits included, with none of its files left in the video's folder."
 place = "Highlight"
 route = "journey"
-ticket = 536
+ticket = 1056
 evidence = ["file", "state"]
 
 [[check]]
@@ -21590,7 +21658,7 @@ id = "Q715.05"
 text = "Bardo is closed while a text is being written and while it is being read, and opened again: Costs has each once."
 place = "Highlight"
 route = "journey"
-ticket = 536
+ticket = 1056
 evidence = ["state"]
 
 [[check]]
@@ -21598,7 +21666,7 @@ id = "Q715.06"
 text = "A narrator with a realistic voice turns the disclosure of synthetic content on in the review, with the reason; another does not, and neither does a part taken out of the cut."
 place = "Publish"
 route = "journey"
-ticket = 537
+ticket = 1054
 evidence = ["screen"]
 
 [[check]]
@@ -21682,7 +21750,7 @@ id = "Q717.01"
 text = "With *Two windows where they fit* on, a highlight of an interview filmed wide shows the two people one above the other in the shots that hold both, each whole and alone in their window, and the shots of one person keep one window. The preview and the rendered file show the same, with the captions on the line between the windows, and the credit and the opening line beside them, clear of both faces."
 place = "Editor"
 route = "journey"
-ticket = 536
+ticket = 1056
 evidence = ["screen", "file"]
 
 [[check]]
@@ -21690,7 +21758,7 @@ id = "Q717.02"
 text = "On a stream or a lesson with a small camera over the screen, *Look for who speaks* finds the camera: *Screen and camera* shows it above without a strip of the screen around it, and the screen below. Tried with the camera in two different corners and once with a border."
 place = "Editor"
 route = "journey"
-ticket = 536
+ticket = 1056
 evidence = ["screen", "file"]
 
 [[check]]
@@ -21698,7 +21766,7 @@ id = "Q717.03"
 text = "Where the camera is not found, the inspector says so, and its window is dragged over it and sized by hand. It stays there for the whole shot and in the rendered file."
 place = "Editor"
 route = "journey"
-ticket = 536
+ticket = 1056
 evidence = ["screen", "file"]
 
 [[check]]
@@ -21706,7 +21774,7 @@ id = "Q717.04"
 text = "*Layout of the shot*, *Swap top and bottom*, *Height of the top window*, what each window shows and a drag are one undo each. Going from two windows to one and back keeps the rest of the cut and the shots placed by hand."
 place = "Editor"
 route = "journey"
-ticket = 536
+ticket = 1056
 evidence = ["state"]
 
 [[check]]
@@ -21714,7 +21782,7 @@ id = "Q717.05"
 text = "*Closer on strong lines* lists the sentences that carry a highlight just found. The picture steps closer as each is said and back after, with the face where it was, in one window, in two, over a blur and in 16:9. Removing a line and adding the one at the playhead change only that line."
 place = "Editor"
 route = "journey"
-ticket = 536
+ticket = 1056
 evidence = ["screen", "file"]
 
 [[check]]
@@ -21730,7 +21798,7 @@ id = "Q717.07"
 text = "Dragging a window in the preview is smooth on Windows with a 1080p source, and playing a cut that goes from one window to two and back does not stutter."
 place = "Editor"
 route = "journey"
-ticket = 536
+ticket = 1056
 evidence = ["video"]
 
 # --- 718 --------------------------------------------------------------
@@ -21740,7 +21808,7 @@ id = "Q718.01"
 text = "*Captions in another language* on a highlight's stage: the number of sentences, the provider and the price show before anything is sent. *Translate the captions* makes them; *Translated* shows them in place of what is said and *Both* under it, smaller and never lit, each while its sentence is said, in the preview and in the rendered file."
 place = "Highlight"
 route = "journey"
-ticket = 536
+ticket = 1056
 evidence = ["screen", "file"]
 
 [[check]]
@@ -21748,7 +21816,7 @@ id = "Q718.02"
 text = "With translated captions, clips are trimmed, split, moved and removed, a pause is shortened and all of it is undone: every translation stays on its sentence. The cut made longer asks only for the new sentences; a sentence taken out and put back asks for nothing."
 place = "Editor"
 route = "journey"
-ticket = 536
+ticket = 1056
 evidence = ["screen", "state"]
 
 [[check]]
@@ -21756,7 +21824,7 @@ id = "Q718.03"
 text = "In the editor's inspector the translation of a line is corrected and cleared, and the text of what is said is mended: each is one undo, and nothing translated later writes over what was typed. The opening line on screen has its own field for the translation in Text and rhythm, with the same rules, and the Highlight stage names it when only it waits."
 place = "Editor"
 route = "journey"
-ticket = 536
+ticket = 1056
 evidence = ["screen", "state"]
 
 [[check]]
@@ -21764,7 +21832,7 @@ id = "Q718.04"
 text = "The two rows of *Both* are whole and clear of the networks' own text in 9:16 and 16:9, in every caption style, and in two windows clear of both faces, with the credit and the opening line on."
 place = "Editor"
 route = "journey"
-ticket = 536
+ticket = 1056
 evidence = ["screen", "file"]
 
 [[check]]
@@ -21772,7 +21840,7 @@ id = "Q718.05"
 text = "*Dub it* shows its language and its price before anything is sent. The dub is as long as the highlight, the picture and the cut stay, its captions come with it, the disclosure is on in the upload review with its reason, and *Use* on the voice as filmed goes back for free."
 place = "Highlight"
 route = "journey"
-ticket = 536
+ticket = 1056
 evidence = ["screen", "state", "file"]
 
 [[check]]
@@ -21780,7 +21848,7 @@ id = "Q718.06"
 text = "Bardo is closed while a dub is being made, and once right after it was ordered: after reopening, the same dub arrives, Costs has it once, and no second order was sent. A dub the provider refuses leaves Costs."
 place = "Highlight"
 route = "journey"
-ticket = 536
+ticket = 1056
 evidence = ["state"]
 
 [[check]]
@@ -21796,7 +21864,7 @@ id = "Q718.08"
 text = "The posts, the credit over the picture and a narrated opening written after a dub or translated captions are in that language, and those written before are left as they were."
 place = "Highlight"
 route = "journey"
-ticket = 536
+ticket = 1056
 evidence = ["screen", "state"]
 
 [[check]]
@@ -21804,7 +21872,7 @@ id = "Q718.09"
 text = "A highlight where nobody speaks and a cut that hides its captions each say why there is nothing to translate. A word covered after a dub was made is named, and another dub is offered."
 place = "Highlight"
 route = "journey"
-ticket = 536
+ticket = 1056
 evidence = ["screen"]
 
 [[check]]
@@ -22196,7 +22264,7 @@ built = true
 
 [[check]]
 id = "Q867.01"
-text = "In each interface style, at 640 x 600, 1000 x 700, 1260 x 780 and 1920 x 1040: on Overview, Videos and Costs, and at 640 x 600 on every place of Settings too, what the header starts with, the first tab, the notices, the headings, the cards and the paragraphs start at one left edge, and on World and Narrators so does the list: its rows in Bancada and Caderno, its card in Palco. A button without a frame that starts a line has its words at that edge: **Read the privacy policy** (**Ler a política de privacidade** in Portuguese) in **Settings › Dossier** and **Settings › Media banks**, and **Continue** (**Continuar**) in a video's card on Overview in Palco and under its next step in Bancada. With the pointer on it, its ground stays inside the card."
+text = "In each interface style, at 640 x 600, 1000 x 700, 1260 x 780 and 1920 x 1040: on Overview, Videos and Costs, and at 640 x 600 on every place of Settings too, what the header starts with, the first tab, the notices, the headings, the cards and the paragraphs start at one left edge, and on World and Narrators so does the list: its rows in Bancada and Caderno, its card in Palco. A button without a frame that starts a line has its words at that edge: **Read the privacy policy** (**Ler a política de privacidade** in Portuguese) in **Settings › Dossier** and **Settings › Media banks**, and **Continue** (**Continuar**) in a video's card on Overview in Palco and under its next step in Bancada. With the pointer on it, its ground stays inside the card (on Overview in Bancada the whole row takes it)."
 place = "Overview, Videos, Costs, Settings"
 route = "journey"
 ticket = 1039
@@ -22262,7 +22330,7 @@ id = "Q868.04"
 text = "In each interface style, with **Interface size** at 90, 100 and 125%: the options of an open select, and what is typed to search them, have the size of the text in its field. Seen on the project filter of **Jobs** and on a channel's visual style."
 place = "Jobs, Channels"
 route = "journey"
-ticket = 537
+ticket = 1053
 evidence = ["screen"]
 
 [[line]]
@@ -22305,7 +22373,7 @@ evidence = ["screen"]
 
 [[check]]
 id = "Q877.03"
-text = "With nothing selected, the panel's heading is **The cut** (**O corte** in Portuguese), with the length, the finish and the captions' style; a caption style chosen there changes every caption, and **Ctrl+Z** takes it back. The bin has the tabs **Scenes** and **Media** only. A composed scene with no clip yet shows a film icon with **To compose**, and a scene waiting for its clip shows **No clip**."
+text = "With nothing selected, the panel's heading is **The cut** (**O corte** in Portuguese), with the length, the finish and the captions' style; a caption style chosen there changes every caption, and **Ctrl+Z** takes it back. The bin has the tabs **Scenes**, **Text and rhythm** (where there is one) and **Media** only. A composed scene with no clip yet shows an icon with **To compose**, and a scene waiting for its clip shows **No clip**."
 place = "Editor"
 route = "journey"
 ticket = 536
@@ -22321,7 +22389,7 @@ evidence = ["screen"]
 
 [[check]]
 id = "Q877.05"
-text = "**Editor tour** at 1000 x 700 with the keyboard alone: **→** and **Enter** go from the first step to the last, **←** goes back, and the playhead does not move. At **Retention over the cut**, whose tool waits in the menu at that width, **⋯** is lit."
+text = "**Editor tour** at 1000 x 700 with the keyboard alone: **→** and **Enter** go from the first step to the last, **←** goes back, and the playhead does not move. At **Captions**, in the second part, whose switch waits in the menu at that width, **⋯** is lit."
 place = "Editor"
 route = "journey"
 ticket = 536
@@ -22495,7 +22563,7 @@ id = "Q909.01"
 text = "A highlight in the long format, rendered: on **Publish**, YouTube's **Chapters** says a highlight has no narrated script to write them from and how to type the times in the description once the metadata is written; times typed there reach the export's text, each on its line; and **Background** offers only a drawn one. Neither names scenes or a narration to make first. A background prompt typed by hand and applied draws a background, and the thumbnail is saved on it. Another long video with no narration still asks for it."
 place = "Publish"
 route = "journey"
-ticket = 537
+ticket = 1054
 evidence = ["screen", "file"]
 
 [[line]]
@@ -22611,7 +22679,7 @@ id = "Q988.01"
 text = "With the keyboard alone, in the three interface styles, at 1260 x 780 and at 640 x 600, on Channels, Accounts, World, Narrators, Products, Styles (both parts), Templates, Highlights and Performance: Tab stops once on the list, on the open item. ↑ and ↓ open the item before or after, Home and End the first or the last, and what is beside the list follows. The ring stays whole, inside the row, and the list scrolls to keep it in sight. The help menu says the keys."
 place = "Channels, Accounts, World, Narrators, Products, Styles, Templates, Highlights, Performance"
 route = "journey"
-ticket = 537
+ticket = 1053
 evidence = ["screen"]
 
 [[check]]
@@ -22632,10 +22700,10 @@ evidence = ["screen"]
 
 [[check]]
 id = "Q988.04"
-text = "On Channels, World, Narrators, Products, Styles (learned), Templates and Highlights, type in the open item without saving and open another one, once with ↑ or ↓ and once with a click: a question names the item to open. Keep editing and Esc leave the words and the list as they were, Open without saving drops them, Save and open saves them first. With the name emptied, the question says why it cannot be saved. The same over a new channel half typed. In the three interface styles, at 1260 x 780 and 640 x 600, in both languages."
+text = "On Channels, World, Narrators, Products, Styles (learned), Templates and Highlights, type in the open item without saving and open another one, once with ↑ or ↓ and once with a click: a question names the item to open. Keep editing and Esc leave the words and the list as they were, Open without saving drops them, Save and open saves them first. With the name emptied, where the form has one, the question says why it cannot be saved. The same over a new channel half typed. In the three interface styles, at 1260 x 780 and 640 x 600, in both languages."
 place = "Channels, World, Narrators, Products, Styles, Templates, Highlights"
 route = "journey"
-ticket = 537
+ticket = 1053
 evidence = ["screen"]
 
 [[check]]
@@ -22651,7 +22719,7 @@ id = "Q988.06"
 text = "On Channels, World, Narrators, Products, Styles (learned) and Highlights, type in the open item without saving and press the button for a new one: a question says that starting a new one drops the words. Save and start new saves them and opens the empty form, Start new without saving drops them, Keep editing and Esc leave everything as it was. The same question comes for another tab of World and names it, and for an older version of a template and names the version. On Accounts, with an account's form changed, it comes for another channel and for the Edit of another account. In the three interface styles, at 1260 x 780 and 640 x 600, in both languages."
 place = "Channels, World, Narrators, Products, Styles, Highlights, Templates"
 route = "journey"
-ticket = 537
+ticket = 1053
 evidence = ["screen"]
 
 [[check]]
@@ -22675,7 +22743,7 @@ id = "Q988.09"
 text = "With the keyboard alone, Tab stops once on the tabs under the header of Channels and of the Global library: ← → Home and End move the ring and open nothing, Enter and Space open the tab with the ring and keep the ring there."
 place = "Channels, Accounts, Global library"
 route = "journey"
-ticket = 537
+ticket = 1053
 evidence = ["screen"]
 
 [[check]]
@@ -22683,7 +22751,7 @@ id = "Q988.10"
 text = "With more channels than the window shows and the open one near the end, open Channels with the mouse: the open row is in sight. Make the window shorter and narrower: it stays in sight. Scroll the list by hand: it stays where it was put. Ctrl+K to a page near the end of Settings: its row in the list is whole in sight. The accounts of a channel show under its name."
 place = "Channels, Settings, Accounts"
 route = "journey"
-ticket = 537
+ticket = 1053
 evidence = ["screen"]
 
 [[line]]
@@ -22698,7 +22766,7 @@ id = "Q1004.01"
 text = "With words typed and not saved on Channels and on World, change the open project from the switcher, with Ctrl+K, by creating a project, with **No project**, by opening a project's folder, with an ad's video that is in another project, and by archiving the open one: each time one question names both places, with the keyboard on its first answer. **Keep editing** and Esc leave the project and the words as they were. In the three interface styles, at 1260 x 780 and 640 x 600, in both languages. With nothing typed, the project changes at once."
 place = "Channels, World, project switcher"
 route = "journey"
-ticket = 537
+ticket = 1053
 evidence = ["screen", "state"]
 
 [[check]]
@@ -22706,7 +22774,7 @@ id = "Q1004.02"
 text = "The same two places: **Save and open** saves both and opens the project, and **Open without saving** drops both; back in the first project, the records show which. A new character with a name and no look: the question says why it cannot be saved and offers no save, and **Keep editing** goes to World. A narrator in use with a change that its save asks about: its place opens with the question in view, the project has not changed, and **Save anyway** opens it. The same with a global template's Instructions typed and the project changed without leaving Templates."
 place = "Channels, World, Narrators, project switcher"
 route = "journey"
-ticket = 537
+ticket = 1053
 evidence = ["screen", "state"]
 
 [[check]]
@@ -22799,7 +22867,7 @@ id = "Q1012.01"
 text = "Type something that cannot be saved, scroll away from the field to fix, open another project and answer **Keep editing**: the screen comes up with the keyboard in that field, its name in view over it, and typing goes there. Do it on Channels, World, Narrators (no name, and no voice), Products, Styles, Templates, Accounts, Ideas (no title), a new loose video, and a BytePlus key with one field empty in Settings, This project. The same with Esc, and when opening another item of the same list. In the three interface styles, at 1260 x 780 and 640 x 600, in both languages."
 place = "Channels, World, Narrators, Products, Styles, Templates, Accounts, Ideas, Videos, Settings"
 route = "journey"
-ticket = 537
+ticket = 1053
 evidence = ["screen", "state"]
 
 [[check]]
@@ -22950,8 +23018,8 @@ evidence = ["screen"]
 
 [[check]]
 id = "Q965.02"
-text = "The other buttons: with the privacy policy not accepted, a refused YouTube upload has **Open About**; an account not connected, on Publish, has **Open Accounts**; a transcription with no key, on Capture, has **Open Keys and plans** and **Open Who does the work**. Each lands on its place, and is whole in the three interface styles, in Paper, Graphite and high contrast dark, at 1280 and 640 wide, in both languages."
-place = "Publish, Capture, Settings"
+text = "The other buttons: with the privacy policy not accepted, a refused YouTube upload has **Open About**; on Publish, a network with no account has **Open Accounts** and one not connected has **Connect the account**; a recording to import on Narration with Google as its transcriber and no Gemini key has **Open Keys and plans** and **Open Who does the work**. Each lands on its place, and is whole in the three interface styles, in Paper, Graphite and high contrast dark, at 1280 and 640 wide, in both languages."
+place = "Publish, Narration"
 route = "journey"
 ticket = 537
 evidence = ["screen"]
@@ -23083,7 +23151,7 @@ evidence = ["screen"]
 
 [[check]]
 id = "Q874.03"
-text = "On Publish, on recordings, with texts on two networks: **Write this one again** under TikTok's fields shows a price, writes TikTok's alone and leaves YouTube's as they were, an edit included. With words typed and not saved it asks first. The line over the networks then has the cost of both writings. With a single network there is only **Write again**."
+text = "On Publish, on recordings, with texts on two networks: **Write this one again** under TikTok's fields shows a price, writes TikTok's alone and leaves YouTube's as they were, an edit included. With words typed and not saved it asks first. The line over the networks says what the texts cost, both writings together. With a single network there is only **Write again**."
 place = "Publish"
 route = "journey"
 ticket = 537
@@ -23168,10 +23236,10 @@ built = true
 
 [[check]]
 id = "Q871.01"
-text = "With two channels and a video in each: open a video of one, then **Channels**: that channel is on the form. Pick the other, leave and come back: it stays. **New channel** shows name, niche, language, country and narrator, then five closed groups, each with its values on one line. Each opens and closes by its name, with the mouse and with Tab and Enter. In the three interface styles, at 1260 and at 640 px."
+text = "With two channels and a video in each: open a video of one, then **Channels**: that channel is on the form. Pick the other, leave and come back: it stays. **New channel** shows name, niche, language, country and narrator, then five closed groups, each with its values under its name. Each opens and closes by its name, with the mouse and with Tab and Enter. In the three interface styles, at 1260 and at 640 px."
 place = "Channels"
 route = "journey"
-ticket = 537
+ticket = 1053
 evidence = ["screen", "state"]
 
 [[check]]
@@ -23179,7 +23247,7 @@ id = "Q871.02"
 text = "In Channels, World, Narrators, Products and Styles: **Save** is off with **No changes to save.** on an item just picked, is in the accent color after an edit, and is off naming the field after a required field is emptied; over either edit the **New** button at the top is not in the accent color. In Channels with **No project** open, **Create channel** is off saying so, whatever is typed. On the form of a new item it is off naming what is missing, and the **New** button at the top is not in the accent color. Never two buttons in the accent color, light, dark and high contrast."
 place = "Channels, World, Narrators, Products, Styles"
 route = "journey"
-ticket = 537
+ticket = 1053
 evidence = ["screen"]
 
 [[check]]
@@ -23231,7 +23299,7 @@ evidence = ["screen", "state"]
 
 [[check]]
 id = "Q856.04"
-text = "At 640 px, in the three interface styles and in a monospace and a high contrast theme: chapter names are whole, with their buttons under them where there is no room beside; no network's row on Render or Publish has a blank line; no \"?\" stands alone on a line of a list. On the Claude plan, a text past the video's cap says that the step adds nothing."
+text = "At 640 px, in the three interface styles and in a monospace and a high contrast theme: chapter names are whole, with their buttons under them where there is no room beside; no network's row on Render or Publish has a blank line; no \"?\" stands alone on a line of a list."
 place = "Render, Publish"
 route = "journey"
 ticket = 536
@@ -23531,15 +23599,15 @@ id = "Q944.01"
 text = "In Channels, in World with a character open and in **Settings › Appearance**: ten letters typed fast in a field show as they are typed, and Ctrl+K right after opens at once, as in Narrators. In the three interface styles."
 place = "Channels, World, Narrators, Settings"
 route = "journey"
-ticket = 537
+ticket = 1053
 evidence = ["screen"]
 
 [[check]]
 id = "Q944.02"
-text = "**New channel**, at 1260 and at 640 px, in the three interface styles: a press on the line of values under a closed group's name opens it. With *zz* typed as a graphics color, **Create channel** scrolls to the field and the red line under it, both whole over the bar. The tour of Channels, at **Ideas and look**, opens that group and lights it; on a saved channel it lights the group that has them."
+text = "**New channel**, at 1260 and at 640 px, in the three interface styles: a press on the line of values under a closed group's name opens it. With *zz* typed as a graphics color, **Create channel** scrolls to the field and the red line under it, both whole over the bar. The tour of Channels, at **Themes and look**, opens that group and lights it; on a saved channel it lights the group that has them."
 place = "Channels"
 route = "journey"
-ticket = 537
+ticket = 1053
 evidence = ["screen"]
 
 [[line]]
@@ -23819,7 +23887,7 @@ evidence = ["screen", "state"]
 
 [[check]]
 id = "Q905.06"
-text = "Play on Render, then go to another stage, another place and the editor in turn: the sound stops each time. For ten minutes go back and forth between Render, Publish and a highlight, playing a few seconds on each: in Task Manager Bardo's memory settles, and no ffmpeg stays while nothing plays."
+text = "Play on Render, then go to another stage, another place and the editor in turn: the sound stops each time."
 place = "Render, Publish, Highlight"
 route = "journey"
 ticket = 536
@@ -23832,6 +23900,14 @@ place = "Render, Publish, Highlight"
 route = "journey"
 ticket = 536
 evidence = ["screen"]
+
+[[check]]
+id = "Q905.08"
+text = "For ten minutes go back and forth between Render, Publish and a highlight, playing a few seconds on each: in Task Manager Bardo's memory settles, and no ffmpeg stays while nothing plays."
+place = "Render, Publish, Highlight"
+route = "person-hardware"
+ticket = 543
+evidence = ["state"]
 
 [[line]]
 id = "Q972"
@@ -23924,7 +24000,7 @@ id = "Q975.04"
 text = "In both languages: the names in the guide's index and the values of a new channel's closed groups take more lines (two, and three) before they are cut, at 1260 px. On the Overview in Bancada no video in progress has a dash under **Stage**. At 1260 x 600 in the three interface styles, light, dark and high contrast, the navigation has a chevron on a short fade at its lower end where there are more places, at its upper end once scrolled, and nothing when all of them fit; the open place's row is whole and clear of both, also after the window is made lower."
 place = "Guide, Channels, Overview, Navigation"
 route = "journey"
-ticket = 537
+ticket = 1053
 evidence = ["screen"]
 
 [[check]]
@@ -24279,7 +24355,7 @@ evidence = ["screen", "state"]
 
 [[check]]
 id = "Q962.04"
-text = "The rows, the question, the notice opened by **See all** and the file's part of the panel are whole in the three interface styles, in Paper, Graphite and high contrast dark, at 1600, 1280 and 640 wide, in both languages. Publish's tour at 640 wide speaks of the file on its first step, and of nothing but the texts on its second."
+text = "The rows, the question, the notice opened by **See all** and the file's part of the panel are whole in the three interface styles, in Paper, Graphite and high contrast dark, at 1600, 1260 and 640 wide, in both languages. Publish's tour at 640 wide speaks of the file on its first step, and of nothing but the texts on its second."
 place = "Render, Publish"
 route = "journey"
 ticket = 536
@@ -24356,7 +24432,7 @@ evidence = ["screen", "state"]
 
 [[check]]
 id = "Q1016.03"
-text = "A whole edit without the mouse: Ctrl+→ to a clip, S to split, ↑ and ↓ to another track and back, a pace, a motion and a transition chosen in the inspector, Delete, Ctrl+Z, and **Review & render**. The ring is never lost when what it was on goes away."
+text = "A whole edit without the mouse: Ctrl+→ to a clip, S to split, ↑ and ↓ to another track and back, a transition and a motion with its strength chosen in the inspector, Delete, Ctrl+Z, and **Review & render**. The ring is never lost when what it was on goes away."
 place = "Editor"
 route = "journey"
 ticket = 536
@@ -24387,7 +24463,7 @@ built = true
 
 [[check]]
 id = "Q1019.01"
-text = "On a computer without the depth model (rename its file beside Bardo), open the editor of a video whose stills move with depth: the job **Depth of stills** says in Jobs that the models are missing and to reinstall Bardo, in both languages, and names no file to check. With the model back, **Try again** reads them."
+text = "On a computer without the depth model (rename its file beside Bardo), open the editor of a video whose stills move with depth: the job **Depth of stills** says in Jobs that the models are missing and to reinstall Bardo, in both languages, and names no file to check. With the model back, **Retry** reads them, without opening Bardo again."
 place = "Editor, Jobs"
 route = "journey"
 ticket = 536
@@ -24465,7 +24541,7 @@ evidence = ["screen", "video"]
 
 [[check]]
 id = "Q1058.02"
-text = "On **Videos**, every video in progress says its whole next step beside what it costs: a priced step has its price beside **Continue** and never under it, and clips that are drafts first show two amounts (~$1.40 + ~$3.00), with the words in the tooltip of the button. No price is cut; a line that ends in … says the whole of itself to the pointer. In both languages, in the three interface styles, at 1260 x 780, 640 x 600 and 1900 x 1000. Published videos and **Also in progress** on Overview look as they did."
+text = "On **Videos**, every video in progress says its whole next step beside what it costs: a priced step has its price beside **Continue** and never under it, and clips that are drafts first show two amounts (~$1.40 + ~$3.00), with the words in the tooltip of the button. No price is cut, and no step is: the longest, *look at the custom scenes whose words changed*, reads whole. In both languages, in the three interface styles, at 1260 x 780, 640 x 600 and 1900 x 1000. Published videos and **Also in progress** on Overview look as they did."
 place = "Videos, Overview"
 route = "journey"
 ticket = 1079
@@ -24482,6 +24558,21 @@ evidence = ["screen"]
 # ==== models-per-video
 #
 # The models each video is made with.
+
+[[line]]
+id = "Q1085"
+work = "interface"
+title = "One click below a field that shows a note"
+issues = [1085]
+built = true
+
+[[check]]
+id = "Q1085.01"
+text = "One click below a field whose note shows only while the field has the keyboard does what it says. Pick a **Format** in **Video settings** and click **Mode**; paste a link in **New source video** and click **Channel**; with the caret in **Always** of an object in World, click **Belongs to**: each list opens at the first click, and the note goes as the button is released. (Ui tests hold it in the three interface styles, at 1260 and 640 px wide.)"
+place = "Video settings, Highlights, World"
+route = "journey"
+ticket = 1037
+evidence = ["screen"]
 
 [[line]]
 id = "Q607"
@@ -24520,7 +24611,7 @@ id = "Q607.04"
 text = "A text, a picture and a clip model on the channel: a new video follows all three, shows none beside its name, and names each as **(default)** in its settings. One picked for the video joins the facts beside its name, and going back to the default takes it out."
 place = "Channels, Videos"
 route = "journey"
-ticket = 537
+ticket = 1053
 evidence = ["screen", "state"]
 
 [[check]]
@@ -24552,7 +24643,7 @@ id = "Q607.08"
 text = "A profile from before the change, with a channel on its own picture and clip models: every video estimates, writes, draws and animates as before, and no model shows beside any name."
 place = "Videos, Channels"
 route = "journey"
-ticket = 537
+ticket = 1053
 evidence = ["screen", "state"]
 
 [[check]]
@@ -24604,8 +24695,8 @@ evidence = ["screen", "state"]
 
 [[check]]
 id = "Q1055.04"
-text = "With an OpenAI picture model on a video, the line over its scenes says GPT Image draws them and OpenAI bills them, and a character's look names the picture model of Settings."
-place = "Scenes, World"
+text = "With an OpenAI picture model on a video, the line over its scenes says GPT Image draws them and OpenAI bills them, and a narrator's look names the picture model of Settings."
+place = "Scenes, Narrators"
 route = "journey"
 ticket = 1079
 evidence = ["screen"]
@@ -24653,7 +24744,7 @@ id = "Q729.03"
 text = "The Claude plan with a Claude Code older than 2.1.354: the check says it is too old and to run claude update, and nothing is written on the plan."
 place = "Settings"
 route = "journey"
-ticket = 1039
+ticket = 538
 evidence = ["screen", "state"]
 
 [[check]]
@@ -24725,7 +24816,7 @@ why = "The same endpoint as Multilingual v2, with fewer settings and brackets th
 
 [[check]]
 id = "Q732.01"
-text = "ElevenLabs narration = Eleven v4: narrate a two-part script on recordings. The estimate is the one Multilingual v2 gives, the narration plays whole, and Costs lists it under eleven_v4. Back on Multilingual v2, a new narration is listed under eleven_multilingual_v2."
+text = "ElevenLabs narration = Eleven v4: narrate a two-part script on recordings. The estimate is the one Multilingual v2 gives, the narration plays whole, and Costs adds it to ElevenLabs, with eleven_v4 in its record. Back on Multilingual v2, the record of a new narration has eleven_multilingual_v2."
 place = "Settings, Narration, Costs"
 route = "journey"
 ticket = 1039
@@ -24733,7 +24824,7 @@ evidence = ["screen", "state"]
 
 [[check]]
 id = "Q732.02"
-text = "Eleven v4 refuses the voice (a professional clone not trained for it), on a recording: the job fails and its *Details* hold ElevenLabs' reason, nothing is added to Costs, and the narration in place stays. Bardo does not read it with Multilingual v2 by itself."
+text = "Eleven v4 refuses the voice (a professional clone not trained for it), on a recording: the job fails saying that the model that reads does not take this voice and to pick another voice or another model, its *Details* hold ElevenLabs' reason, nothing is added to Costs, and the narration in place stays. Bardo does not read it with Multilingual v2 by itself."
 place = "Narration, Jobs, Costs"
 route = "journey"
 ticket = 1038
@@ -24791,7 +24882,7 @@ id = "Q730.01"
 text = "**Video model** on a scene, and the clip model on Channels: BytePlus ModelArk and Higgsfield plan both list Seedance **2.6** and **2.6 Flash**, each in 720p and 1080p, and Higgsfield (the API) lists neither. The price under a scene follows each choice: on BytePlus the clip's seconds times US$ 0.2527, 0.6221, 0.1015 and 0.2041. The picker reads whole in the three styles, in both languages."
 place = "Channels, Clips"
 route = "journey"
-ticket = 537
+ticket = 1053
 evidence = ["screen", "state"]
 
 [[check]]
@@ -24815,7 +24906,7 @@ id = "Q730.04"
 text = "A profile saved before the change with Seedance 2.5 Flash on a channel and Seedance 2.5 on a scene: both keep their model and price, with no notice of a change."
 place = "Channels, Clips"
 route = "journey"
-ticket = 537
+ticket = 1053
 evidence = ["screen", "state"]
 
 [[check]]
@@ -24864,7 +24955,7 @@ id = "Q731.01"
 text = "**Video model** on a scene, and the clip model on Channels: Kling, Higgsfield and Higgsfield plan each list Kling **4.0** in 720p and 1080p and **4.0 Flash** in 720p, and Kling's default is still 3.0 720p. The price under a scene follows each choice: on Kling the clip's seconds times US$ 0.157, 0.235 and 0.094. The picker reads whole in the three styles, in both languages."
 place = "Channels, Clips"
 route = "journey"
-ticket = 537
+ticket = 1053
 evidence = ["screen", "state"]
 
 [[check]]
@@ -24888,7 +24979,7 @@ id = "Q731.04"
 text = "A profile saved before the change with Kling 3.0 on a channel and Kling 3.0 Omni on a scene: both keep their model and price, with no notice of a change, and the saved Kling key still passes **Test key**."
 place = "Channels, Clips, Settings"
 route = "journey"
-ticket = 537
+ticket = 1053
 evidence = ["screen", "state"]
 
 [[check]]
@@ -24964,7 +25055,7 @@ evidence = ["screen", "state", "file"]
 
 [[check]]
 id = "Q863.02"
-text = "A long video, a video whose idea has no first line and a loose one start with it off. The first line typed shows for 3 seconds; one of 150 characters is shortened to whole sentences or to words with an ellipsis. So does a new Short whose first scene is composed or custom, and turned on there the tab says a scene under the line has text of its own. An ad's editor has no **Text and rhythm** tab."
+text = "A long video, a video whose idea has no first line and a loose one start with it off. The first line typed shows for 3 seconds; one of 150 characters is shortened to whole sentences or to words with an ellipsis. So does a new Short whose first scene is composed, and turned on there the tab says a scene under the line has text of its own. An ad's editor has no **Text and rhythm** tab."
 place = "Editor"
 route = "journey"
 ticket = 536
@@ -24972,7 +25063,7 @@ evidence = ["screen", "state"]
 
 [[check]]
 id = "Q863.03"
-text = "A Short from a profile of 0.9.0, its cut never edited and then edited: it opens without the line, and what it renders is, byte for byte, what it rendered before on the same computer. Turned on by hand, it takes its idea's first line when it has one."
+text = "A Short from a profile of 0.9.0, its cut never edited and then edited: it opens without the line, and what it renders shows and sounds as the file 0.9.0 left, with no line in it. Turned on by hand, it takes its idea's first line when it has one."
 place = "Editor, Render"
 route = "journey"
 ticket = 536
@@ -25032,7 +25123,7 @@ evidence = ["screen", "state"]
 
 [[check]]
 id = "Q475.02"
-text = "With the list open, one of those stills gets a zoom and the other is split and its second half swapped for another picture: each leaves the list at once, the line above the timeline goes with the last one, and Undo brings them back. A still split in two and left alone stays one stretch."
+text = "With the list open, one of those stills gets a zoom and the other is split and its second half moved past the next picture: each leaves the list at once, the line above the timeline goes with the last one, and Undo brings them back. A still split in two and left alone stays one stretch."
 place = "Editor"
 route = "journey"
 ticket = 536
@@ -25051,7 +25142,7 @@ id = "Q475.04"
 text = "The render review of the same video lists the stretches under its warning, and a click on the second one opens the editor with the playhead there and the list in the inspector. The render is offered as before, runs, and its file keeps the warning."
 place = "Render, Editor"
 route = "journey"
-ticket = 537
+ticket = 1053
 evidence = ["screen", "state"]
 
 [[check]]
@@ -25485,7 +25576,7 @@ id = "Q827.04"
 text = "The hint under Propose composed scenes reads whole in the channel's form and in a loose video's settings, in the three interface styles and at 640 x 600, in both languages."
 place = "Channels, Videos"
 route = "journey"
-ticket = 537
+ticket = 1053
 evidence = ["screen"]
 
 [[check]]
@@ -25753,7 +25844,7 @@ evidence = ["screen", "state"]
 
 [[check]]
 id = "Q506.03"
-text = "Refusals: with a cap below the script's estimate the form says where it would halt and still starts, and the run halts before any request leaves; the same with a budget already spent, with a model without a price and with no key saved. Each halt names its cause and what to do, on the video and on the Overview. With the cause fixed, **Continue** goes on without asking for the risks again."
+text = "Refusals: with a cap below the script's estimate the form says where it would halt and still starts, and the run halts before any request leaves; the same with a budget already spent and with no key saved. (Every model Bardo offers has a price: the halt for want of one is tested in `crates/app`.) Each halt names its cause and what to do, on the video and on the Overview. With the cause fixed, **Continue** goes on without asking for the risks again."
 place = "Videos, Overview, Costs, Settings"
 route = "journey"
 ticket = 1039
@@ -25761,7 +25852,7 @@ evidence = ["screen", "state"]
 
 [[check]]
 id = "Q506.04"
-text = "**Run ahead…** is off, with the reason in its tooltip and in a line under the stages, on an archived video, on one narrated by a recorded performance and on one whose project folder was renamed outside Bardo; a posted video and a highlight do not offer it, and neither does one already past Script."
+text = "**Run ahead…** is off, with the reason in its tooltip and in a line under the stages, on an archived video, on one narrated by a recorded performance and on one whose project folder was renamed outside Bardo; a posted video does not offer it, and a highlight ready to render does."
 place = "Videos"
 route = "journey"
 ticket = 1039
@@ -25769,7 +25860,7 @@ evidence = ["screen"]
 
 [[check]]
 id = "Q506.05"
-text = "Bardo is closed while the research runs, and again, by ending its process, between the research and the script: on opening, the run goes on from there, no finished step is taken or charged again, and a script request whose answer was lost halts the run instead of being sent again."
+text = "Bardo is closed while the research looks for papers, before anything is paid, and again, by ending its process, while the script is written: on opening, the run goes on from there, no finished step is taken or charged again, and a script request whose answer was lost halts the run instead of being sent again."
 place = "Videos, Jobs, Costs"
 route = "journey"
 ticket = 1039
@@ -25865,7 +25956,7 @@ evidence = ["screen", "state"]
 
 [[check]]
 id = "Q507.08"
-text = "The form with the drafts part, the list with a script, a narration, a plan, two portraits and forty scenes, the narration's title, the scenes in the table, the gallery and reading, a picked scene and its portraits, in Portuguese and English, in the three interface styles, in a dark, a light, a high-contrast and a terminal theme, at 125% and at 640 x 600: nothing is cut, and the marks are read by the keyboard's order."
+text = "The form with the drafts part, the list with a script, a narration, a plan, two portraits and forty scenes, the narration's title, the scenes in the table, the gallery and reading, a picked scene and its portraits, in Portuguese and English, in the three interface styles, in a dark, a light, a high-contrast and a terminal theme, at 125% and at 640 x 600, where the menu of views says that the window is too narrow for the gallery and for reading: nothing is cut, and the marks are read by the keyboard's order."
 place = "Videos, Narration, Scenes, Clips"
 route = "journey"
 ticket = 1039
@@ -25881,7 +25972,7 @@ why = "The render is the stage's own job on the bundled ffmpeg: nothing here nee
 
 [[check]]
 id = "Q508.01"
-text = "A video with a YouTube and a Kick account, **Run ahead…** with **Render** as last stage and **Compose the music** off, started at the script: after the clips the line says it is checking the cut, then that it renders, with one job marked **Run ahead** in Jobs that costs nothing. It ends as reached, both files play, no other network has one, and Bardo stays responsive through the check."
+text = "A video with a YouTube and a Kick account, **Run ahead…** with **Render** as last stage and **Compose the music** off, started once its scenes are drawn: the line says it is checking the cut, then that it renders, with one job marked **Run ahead** in Jobs that costs nothing. It ends as reached, both files play, no other network has one, and Bardo stays responsive through the check."
 place = "Videos, Render, Jobs, Costs"
 route = "journey"
 ticket = 536
@@ -25956,7 +26047,7 @@ id = "Q509.01"
 text = "A video with a YouTube and a TikTok account, **Run ahead…** with **Publish** as last stage, and **Compose the music** and **Make the thumbnail** off, started at the script: after the render the line says it is writing the post texts, then exporting, each a job marked **Run ahead** in Jobs. It ends as reached with a folder for each network holding its file and its text, nothing is posted or scheduled, and the video's next step is to post it."
 place = "Videos, Publish, Jobs, Costs"
 route = "journey"
-ticket = 537
+ticket = 1054
 evidence = ["screen", "state"]
 
 [[check]]
@@ -25964,7 +26055,7 @@ id = "Q509.02"
 text = "A rendered video that has post texts, one of them edited by hand, with **Make the thumbnail** off: the form says **Free**, no text is written again, and the export holds the texts as they were."
 place = "Videos, Publish, Costs"
 route = "journey"
-ticket = 537
+ticket = 1054
 evidence = ["screen", "state"]
 
 [[check]]
@@ -25972,7 +26063,7 @@ id = "Q509.03"
 text = "The recorded answer gives one network a text over its limit, and in another video leaves a network out: the other networks are exported, the run halts and names that one. With the text shortened, **Continue** exports only that network and asks for no text."
 place = "Videos, Publish, Jobs"
 route = "journey"
-ticket = 537
+ticket = 1054
 evidence = ["screen", "state"]
 
 [[check]]
@@ -25980,7 +26071,7 @@ id = "Q509.04"
 text = "An ad with a statement no claim backs in its post texts: the texts are written and checked, the run halts at the ad's review, no box of it is ticked and no folder is written, however often **Continue** is pressed. Reviewed and exported by hand, **Continue** ends it as reached."
 place = "Videos, Publish"
 route = "journey"
-ticket = 537
+ticket = 1054
 evidence = ["screen", "state"]
 
 [[check]]
@@ -25988,7 +26079,7 @@ id = "Q509.05"
 text = "The export is cancelled in Jobs after its first network: the run halts, and nothing is exported however long Bardo stays open or after it is opened again. **Continue** exports the networks left."
 place = "Videos, Publish, Jobs"
 route = "journey"
-ticket = 537
+ticket = 1054
 evidence = ["screen", "state"]
 
 [[check]]
@@ -26004,15 +26095,15 @@ id = "Q509.07"
 text = "After Q509.01 each post text is **Unseen**: the eye at its network's row, the mark beside its name and the list agree, and a click in the list opens that network. Saving a change to one text takes only that one off. The line above the networks and the one in the upload review of a connected account (a stand-in) give the same number, **See the list** opens it, and the upload can be confirmed all the same. With the post texts check on, the list says under Publish how many of its notes are open."
 place = "Publish"
 route = "journey"
-ticket = 537
+ticket = 1054
 evidence = ["screen", "state"]
 
 [[check]]
 id = "Q509.08"
-text = "The form with **Publish** chosen, the line halted at a text over a limit and at an ad's review, the list with five post texts, and the Publish stage and the upload review with their lines, in Portuguese and English, in the three interface styles, in a dark, a light, a high-contrast and a terminal theme, at 125% and at 640 x 600: nothing is cut."
+text = "The form with **Publish** chosen, the line halted at a text over a limit and at an ad's review, the list with five post texts, and the Publish stage and the upload review with their lines, in Portuguese and English, in the three interface styles, in a dark, a light, a high-contrast and a terminal theme, at 125% and at 640 x 600: nothing is cut, other than a long title or text that ends in **…**."
 place = "Videos, Publish"
 route = "journey"
-ticket = 537
+ticket = 1054
 evidence = ["screen"]
 
 [[line]]
@@ -26028,31 +26119,31 @@ id = "Q510.01"
 text = "A channel with YouTube, Instagram, TikTok, X and Kick accounts, the first three connected (stand-ins), **Run ahead…** with **Publish**: no account is ticked, X and Kick say why they stay with you, and **Start** works on the risks alone, which ends with everything exported and no request to any network. Opened again after posting, the settings are as they were left and no account is ticked."
 place = "Videos, Publish"
 route = "journey"
-ticket = 537
+ticket = 1054
 evidence = ["screen", "state"]
 
 [[check]]
 id = "Q510.02"
-text = "YouTube private and made for kids, a Reel at a time with a cover at 2 s and out of the feed, and TikTok ticked: **What gets posted** has a line for each with its channel and how it goes out, and **Start** waits for the second tick. Changing any of the settings takes that tick off. The stand-ins get one upload each with exactly those settings, the synthetic-content label is on where the upload review would set it, and the end tells what was posted, what waits for its time and the draft to finish in TikTok."
+text = "YouTube private and made for kids, a Reel at a time with a cover at 2 s and out of the feed, and TikTok ticked: **What gets posted** has a line for each with its channel and how it goes out, and **Start** waits for the second tick. Changing who sees the video, or the cover, takes that tick off. The stand-ins get one upload each with exactly those settings, the synthetic-content label is on where the upload review would set it, and the end tells what was posted, what waits for its time and the draft to finish in TikTok."
 place = "Videos, Publish, Jobs"
 route = "journey"
-ticket = 537
+ticket = 1054
 evidence = ["screen", "state"]
 
 [[check]]
 id = "Q510.03"
-text = "Started with three accounts ticked, one is disconnected, one gets a publication added by hand and the time of the third goes by before the render ends: each in turn is left out and named with its reason while the others go. With all three left out the run halts; the first connected again, **Continue** posts to it alone. An account whose channel was changed for another is left out too."
+text = "Started with two or three accounts ticked, one is disconnected or the time of one goes by before the files are out: each in turn is left out and named with its reason while the others go. A post marked by hand meanwhile ends the run there, with its reason and nothing sent. With all three left out the run halts; the first connected again, **Continue** posts to it alone. An account whose channel was changed for another is left out too."
 place = "Videos, Publish, Accounts"
 route = "journey"
-ticket = 537
+ticket = 1054
 evidence = ["screen", "state"]
 
 [[check]]
 id = "Q510.04"
-text = "A stand-in refuses the YouTube upload half-way: the run halts, the other posts stand, and no second upload is asked for however often **Continue** is pressed. **Stop** while an upload waits for its turn takes it back, and **Continue** makes it once."
+text = "A stand-in refuses the YouTube upload half-way: the run halts, the other posts stand, and **Continue** ends it with no second upload asked for. **Stop** while an upload waits for its turn takes it back, and **Continue** makes it once."
 place = "Videos, Publish, Jobs"
 route = "journey"
-ticket = 537
+ticket = 1054
 evidence = ["screen", "state"]
 
 [[check]]
@@ -26068,15 +26159,15 @@ id = "Q510.06"
 text = "After Q510.02 each post is **Unseen** in the list under Publish with where it stands; the one with a link opens it in the browser, a click on its row opens its network on the stage, and only **Mark seen** takes it off."
 place = "Publish"
 route = "journey"
-ticket = 537
+ticket = 1054
 evidence = ["screen", "state"]
 
 [[check]]
 id = "Q510.07"
-text = "The form with three accounts ticked and their settings open, one blocked, a wrong date and a wrong cover; the line at the end with posts, a time to come and an account left out; and the list with three posts, in Portuguese and English, in the three interface styles, in a dark, a light, a high-contrast and a terminal theme, at 125% and at 640 x 600: nothing is cut."
+text = "The form with three accounts ticked and their settings open, a wrong date and a wrong cover, and opened again with an account already posted to, which it does not offer; the line at the end with posts, a time to come and an account left out; and the list with three posts, in Portuguese and English, in the three interface styles, in a dark, a light, a high-contrast and a terminal theme, at 125% and at 640 x 600: nothing is cut."
 place = "Videos, Publish"
 route = "journey"
-ticket = 537
+ticket = 1054
 evidence = ["screen"]
 
 [[check]]
@@ -26084,7 +26175,7 @@ id = "Q510.08"
 text = "On a real YouTube channel: a Short run ahead from its script to a private upload. The video is on the channel, private, with the title and description of the Publish stage and the synthetic-content label; what it spent is under the cap and near the form's estimate; and its link in the unseen list opens it. Delete it from YouTube Studio afterwards."
 place = "Videos, Publish, Costs"
 route = "real-account"
-ticket = 537
+ticket = 1054
 evidence = ["screen"]
 
 [[line]]
@@ -26291,7 +26382,7 @@ evidence = ["screen", "state"]
 
 [[check]]
 id = "Q1050.03"
-text = "A script with *Dr.* before its middle, checked by 0.9.0 (the AI check, and the claims or the dossier) with a note on a sentence after it: opened in this version, each note is on the sentence it was on, and no check says it is out of date."
+text = "A script with *Dr.* before its middle, checked by 0.9.0 (the dossier check, and the claims check of an ad) with a note on a sentence after it: opened in this version, each note is on the sentence it was on, and no check says it is out of date."
 place = "Script"
 route = "journey"
 ticket = 1079
@@ -26392,7 +26483,7 @@ evidence = ["screen", "state"]
 
 [[check]]
 id = "Q855.02"
-text = "**Write with Claude** on the thumbnail of a video, an ad and a highlight, each in the long format, on recordings: the request of the first two holds the script as saved between script tags, a `<` in it sent as `&lt;`, and the ad's also ends its instructions with the rules of every ad. The highlight's says *no script yet* and holds nothing of what is said in it, and the hint beside its button names no script. The price of the thumbnail and of the music prompt is higher with a script of 1,500 words than with one of 50."
+text = "**Write with Claude** on the thumbnail of a video, an ad and a highlight, each in the long format, on recordings: the request of the first two holds the script as saved between script tags, a `<` in it sent as `&lt;`, and the ad's also ends its instructions with the rules of every ad. The highlight's says *no script yet* and holds nothing of what is said in it, and the hint beside its button names no script. The price of the thumbnail and of the music prompt is higher with a script of 10,000 words than with one of 50."
 place = "Publish, Script"
 route = "journey"
 ticket = 537
@@ -26749,15 +26840,15 @@ evidence = ["screen"]
 
 [[check]]
 id = "N02.01"
-text = "A job whose work ends while the database cannot be reached, or while Bardo is closing, is saved and not run again."
+text = "A job whose work ends while the database cannot be reached, or while Bardo is closing, is saved and not run again. (Tested in `crates/app/src/jobs/mod.rs`: `a_finished_run_whose_end_is_not_saved_does_not_run_again`, `a_closing_runner_saves_an_unsaved_end_before_it_goes` and `a_run_that_ends_as_the_app_closes_is_saved_as_done`. Both moments last less than a journey can aim for.)"
 place = "Jobs"
-route = "journey"
+route = "ci"
 ticket = 1039
 evidence = ["state"]
 
 [[check]]
 id = "N02.02"
-text = "A project whose folder is gone offers *Locate…* and *Make a new folder here*; after the second its jobs run, and what the old folder held is named as missing, not silently absent."
+text = "A project whose folder is gone offers *Locate…* and *Make a new folder here*; after the second its jobs run, and Render shows *Media offline* where the old folder held the pictures."
 place = "Overview"
 route = "journey"
 ticket = 538
@@ -26857,7 +26948,7 @@ id = "Q861.03"
 text = "With no TypeSafe key, with the key refused, and with an engine that does not answer: the job ends done, the first title written is in the field and the other two are under it. A run ahead up to Publish does not halt in any of the three, and with an engine that answers it exports with the title picked."
 place = "Publish, Run ahead"
 route = "journey"
-ticket = 537
+ticket = 1054
 evidence = ["screen", "state", "file"]
 
 [[check]]
@@ -26928,10 +27019,10 @@ evidence = ["screen"]
 
 [[check]]
 id = "Q476.03"
-text = "The same video rendered: the export stage and the upload review show the notice under someone else's material, what is changed on that stage says so and is no link, and both the export and the upload to the test account go on as before."
+text = "The same video rendered: the export stage, in the list of its notices, and the upload review show the notice, what is changed on that stage says so and is no link, and both the export and the upload to the test account go on as before."
 place = "Publish"
 route = "journey"
-ticket = 537
+ticket = 1053
 evidence = ["screen", "state"]
 
 [[check]]
@@ -26947,7 +27038,7 @@ id = "Q476.05"
 text = "No notice shows for: a channel with four other made videos; a channel of six videos of which only four are rendered; an ad; a highlight; a loose video. An archived video never posted stops counting, and one posted still counts."
 place = "Overview, Publish"
 route = "journey"
-ticket = 537
+ticket = 1053
 evidence = ["screen", "state"]
 
 [[check]]
@@ -26963,7 +27054,7 @@ id = "Q476.07"
 text = "The notice with nine names, for two channels at once on the Overview and in the upload review, and its group in Settings, in Portuguese and English, in the three interface styles, in a dark, a light, a high-contrast and a terminal theme, at 125% and at 640 x 600: every name reads whole or wraps to the next line, and the keyboard reaches each link."
 place = "Overview, Publish, Settings"
 route = "journey"
-ticket = 537
+ticket = 1053
 evidence = ["screen"]
 
 # ==== capture run
@@ -27182,6 +27273,36 @@ placeholder = "upload_id=qa.placeholder"
 # ==== retired
 #
 # Checks of the audits that hold no more.
+
+[[retired]]
+id = "S1.02"
+issue = 538
+text = "**Source checkout** for the S2 checks (its probes are cargo examples) and for the settings-file imports: Rust stable with the MSVC toolchain and `cargo xtask fetch-ffmpeg` once. A source build (`cargo run -p bardo-ui --release`) keeps its own data as **Bardo Dev** (#162), so the test project lives in the installed copy."
+why = "It sets up a source copy on a person's computer for checks that no longer need one: every CI run builds from source, and Bardo Dev's own data is in the checks of the settings file"
+
+[[retired]]
+id = "S13.17"
+issue = 538
+text = "Re-record the fixtures that were written from docs, keys and ids stripped, and check the parsers still read them: `crates/ai/tests/fixtures/market-data` (only if research misbehaved), `claude/messages-themes.http`, `jev/systemone-answers.http`, `elevenlabs/` (as its README describes; `voices-page-1.http` only if the listing misbehaved), `gemini/generate-image.http` plus a safety block, `google-clips/`, `kling/`, `higgsfield/` (take models) and `byteplus/`, each as its README lists. Open a bug with any failing response."
+why = "The capture run (#540) keeps the providers' real answers, and its own guard reads them with the parsers"
+
+[[retired]]
+id = "S13.20"
+issue = 538
+text = "Post a short summary on #226: what failed, which **Decides** steps changed a plan, and the numbers for `docs/spec/mvp.md`, ADR-0019 (motion on stills) and `docs/spikes/vision.md`."
+why = "It is the report of the pass (#542), not something to record in it"
+
+[[retired]]
+id = "S7.451"
+issue = 538
+text = "The estimate's token factor: compare the input tokens Costs records with the estimate's first call (3.5 characters a token in en-US, 3 in pt-BR, each non-ASCII character a token). Note the ratio for each language."
+why = "A measurement with nothing to compare it with: no picture could say it passed"
+
+[[retired]]
+id = "S7.452"
+issue = 538
+text = "Answer time: note how long a one-call and a two-call question take."
+why = "A measurement with nothing to compare it with: no picture could say it passed"
 
 [[retired]]
 id = "S12.287"

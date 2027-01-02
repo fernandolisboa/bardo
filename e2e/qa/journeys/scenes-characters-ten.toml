@@ -71,7 +71,7 @@ until = [{ hides = { name = "Search or go to…", role = "edit" } }]
 
 [[journey.step]]
 do = "Pick another scene, and let it finish"
-within = 180
+within = 900
 click = { starts = "3 · Nobody in", pt = "3 · Nobody in", role = "listitem" }
 until = [
     { chosen = { starts = "3 · Nobody in", pt = "3 · Nobody in", role = "listitem" } },

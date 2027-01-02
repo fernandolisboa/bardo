@@ -6,7 +6,7 @@
 
 use std::collections::HashSet;
 use std::path::Path;
-use std::time::{Duration, SystemTime};
+use std::time::Duration;
 
 use bardo_domain::{
     AspectRatio, ChannelRepository, ComposedClip, Composition, ContentLanguage, Cue,
@@ -400,16 +400,17 @@ impl SceneHandler {
                     ComposeError::Media(_) => JobFailureKind::Media,
                     _ => JobFailureKind::Files,
                 };
-                if let Some(mut plan) = self.saved_plan(project, plan_id)? {
-                    plan.scene_mut(index, SystemTime::now())
-                        .map_err(|error| JobFailure::unexpected(error.to_string()))?
-                        .fail(kind);
-                    self.plans.save_scene(&plan, index).map_err(unexpected)?;
-                }
-                return Err(JobFailure::new(
+                let failure = JobFailure::new(
                     kind,
                     format!("scene {} could not be composed: {error}", index + 1),
-                ));
+                );
+                if let Some(mut plan) = self.saved_plan(project, plan_id)? {
+                    plan.scene_mut(index, bardo_domain::now())
+                        .map_err(|error| JobFailure::unexpected(error.to_string()))?
+                        .fail(failure.kind);
+                    self.plans.save_scene(&plan, index).map_err(unexpected)?;
+                }
+                return Err(failure);
             }
         }
         // Read again: the user may have changed the scene meanwhile. The
@@ -426,7 +427,7 @@ impl SceneHandler {
             length: order.length,
         };
         let unused = plan
-            .add_composed_clip(index, clip, SystemTime::now())
+            .add_composed_clip(index, clip, bardo_domain::now())
             .map_err(|error| JobFailure::unexpected(error.to_string()))?;
         if let Err(error) = self.plans.save_scene(&plan, index) {
             crate::proxies::remove_media(self.files.as_ref(), project, &file);
@@ -776,7 +777,7 @@ impl Bardo {
         }
         let mut plan = self.own_plan(project)?;
         let changed = plan
-            .set_scene_composed(index, composition, SystemTime::now())
+            .set_scene_composed(index, composition, bardo_domain::now())
             .map_err(|error| match error {
                 bardo_domain::ComposeError::NoSuchScene(index) => {
                     SceneError::SceneNotFound(bardo_domain::NoSuchScene(index))

@@ -54,6 +54,22 @@ impl ModelName {
     }
 }
 
+impl ModelName {
+    /// The same model at `resolution` ("480p"), which takes the place of
+    /// the one its variant names.
+    pub fn at_resolution(&self, resolution: &str) -> Self {
+        let is_resolution = |word: &str| {
+            word.strip_suffix('p')
+                .is_some_and(|lines| lines.parse::<u32>().is_ok())
+        };
+        let kept = (self.variant.split_whitespace())
+            .filter(|word| !is_resolution(word))
+            .chain([resolution])
+            .collect::<Vec<_>>();
+        Self::new(&self.family, &self.version, &kept.join(" "))
+    }
+}
+
 impl fmt::Display for ModelName {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         let parts = [&self.family, &self.version, &self.variant];
@@ -297,6 +313,24 @@ pub fn pick_model<'a>(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_draft_is_named_at_its_own_resolution() {
+        let at = |version, variant| {
+            ModelName::new("Seedance", version, variant)
+                .at_resolution("480p")
+                .to_string()
+        };
+        assert_eq!(
+            at("2.5", "1080p"),
+            ModelName::new("Seedance", "2.5", "480p").to_string()
+        );
+        assert_eq!(at("2.5", ""), at("2.5", "1080p"));
+        assert_eq!(
+            at("2.0", "Mini 720p"),
+            ModelName::new("Seedance", "2.0", "Mini 480p").to_string()
+        );
+    }
 
     fn catalog() -> Vec<(ClipModelRef, ModelName)> {
         let model = |provider, id: &str, family, version, variant| {

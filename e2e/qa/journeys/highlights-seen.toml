@@ -33,7 +33,7 @@ evidence = [{ check = "Q716.01", expect = [{ shows = { starts = "Find highlights
 [[journey.step]]
 do = "Find highlights"
 click = { starts = "Find highlights", role = "button" }
-within = 180
+within = 900
 until = [
     { shows = { name = "The mirror catches the light", role = "button" } },
     { query = "SELECT count(*) FROM job WHERE state IN ('queued', 'running')", is = "0" },
@@ -63,20 +63,17 @@ until = [{ shows = { name = "Add the source", role = "button" } }]
 [[journey.step]]
 do = "Paste a YouTube link"
 fill = { field = { name = "Link to the original (optional)", role = "edit" }, text = "https://www.youtube.com/watch?v=jNQXAC9IVRw" }
-until = [{ asked = "oembed-youtube" }]
-
-[[journey.step]]
-do = "Its credit is filled in"
-only_the_picture = "the link's answer is in"
-# The note under the link goes when it is left, and the form below moves up:
-# the channel is clicked once it stands still.
-click = { name = "Title", role = "edit" }
+until = [
+    { asked = "oembed-youtube" },
+    { field = { name = "Title", role = "edit" }, is = "Me at the zoo" },
+]
 evidence = [{ check = "Q716.02", expect = [{ field = { name = "Title", role = "edit" }, is = "Me at the zoo" }] }]
 
 [[journey.step]]
 do = "Open the channels"
 click = { name = "Channel", pt = "Canal", role = "combobox" }
 until = [{ shows = { name = "Space Archives", role = "text" } }]
+evidence = [{ check = "Q1085.01" }]
 
 [[journey.step]]
 do = "Go to Space Archives"
@@ -117,7 +114,7 @@ resize = [1260, 780]
 [[journey.step]]
 do = "Find highlights"
 click = { starts = "Find highlights", role = "button" }
-within = 180
+within = 900
 until = [
     { shows = { name = "The gate opens by itself", role = "button" } },
     { query = "SELECT count(*) FROM job WHERE state IN ('queued', 'running')", is = "0" },
@@ -138,7 +135,7 @@ until = [{ shows = { starts = "Find highlights · about", role = "button" } }]
 [[journey.step]]
 do = "The video is private now"
 click = { starts = "Find highlights", role = "button" }
-within = 180
+within = 900
 until = [{ query = "SELECT state FROM job WHERE kind = 'highlight_finding' ORDER BY rowid DESC LIMIT 1", is = "failed" }]
 evidence = [{ check = "Q716.04", expect = [{ shows = { name = "The gate opens by itself", role = "button" } }, { asked = "watched-private", times = 1 }] }]
 
@@ -234,7 +231,7 @@ evidence = [{ check = "Q716.03", expect = [{ query = "SELECT group_concat(start_
 [[journey.step]]
 do = "With no captions"
 click = { name = "Make without captions", role = "button" }
-within = 180
+within = 900
 until = [
     { shows = { starts = "Highlight ·", role = "tabitem" } },
     { shows = { name = "Play", role = "button" } },

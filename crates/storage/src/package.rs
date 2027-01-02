@@ -24,7 +24,6 @@ use std::fs::{self, File};
 use std::io::{self, BufReader, BufWriter, Read, Write};
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
-use std::time::SystemTime;
 
 use bardo_domain::{
     FolderImport, Network, NetworkAccount, PACKAGE_FORMAT, PACKED_VIDEOS, PROJECT_MANIFEST,
@@ -37,6 +36,7 @@ use rusqlite::{Connection, OptionalExtension, params, params_from_iter};
 use uuid::Uuid;
 
 use crate::backup::{MediaFile, copy_whole, walk};
+use crate::steady::SteadyFile;
 use crate::{Database, SCHEMA_VERSION, migrations, sharing, to_unix_millis};
 
 /// The manifest's name in a package. It goes first.
@@ -647,6 +647,9 @@ fn tidy(conn: &Connection, tables: &[Table]) -> rusqlite::Result<()> {
                         external_handle = NULL;
          UPDATE scene SET custom = json_remove(custom, '$.writing', '$.first')
          WHERE json_valid(custom);
+         UPDATE scene SET three_d = json_remove(three_d, '$.written.record.writing',
+                                                '$.written.record.first')
+         WHERE json_valid(three_d);
          UPDATE user_profile SET base_folder = NULL;
          UPDATE take_result SET cost_micros = NULL;",
     )?;
@@ -708,7 +711,7 @@ fn records_manifest(path: &Path) -> Result<PackageManifest, PackageError> {
         format: PACKAGE_FORMAT,
         app_version: String::new(),
         schema: u32::try_from(schema).unwrap_or(0),
-        exported_at: SystemTime::now(),
+        exported_at: bardo_domain::now(),
         project: ProjectId::from(Uuid::parse_str(&id).map_err(|_| PackageError::NotAPackage)?),
         name,
         color: ProjectColor::from_code(&color),
@@ -874,6 +877,7 @@ fn untrusted(conn: &Connection, tables: &[Table]) -> Result<(), PackageError> {
         }
     }
     tidy(conn, tables).map_err(database_error)?;
+    crate::scene::scripts_from_outside(conn).map_err(database_error)?;
     for table in tables {
         for column in table
             .columns
@@ -963,7 +967,7 @@ fn prepare(live: &Database, path: &Path, bringing: &Bringing<'_>) -> Result<Plan
     let name = free_name(bringing.name.trim(), |candidate| {
         projects.contains(&candidate.to_lowercase())
     });
-    let now = to_unix_millis(SystemTime::now());
+    let now = to_unix_millis(bardo_domain::now());
     conn.execute(
         "UPDATE project SET name = ?1, folder = ?2, state = ?4, opened_at = NULL,
                             favorite_position = NULL, created_at = ?3",
@@ -1497,7 +1501,7 @@ impl LocalPackages {
         media.dedup_by(|a, b| a.entry == b.entry);
 
         manifest.app_version = request.app_version.clone();
-        manifest.exported_at = SystemTime::now();
+        manifest.exported_at = bardo_domain::now();
         manifest.schema = u32::try_from(SCHEMA_VERSION).unwrap_or(u32::MAX);
         manifest.contents.media_files = media.len() as u64;
         manifest.contents.media_bytes = media.iter().map(|file| file.bytes).sum();
@@ -1509,7 +1513,7 @@ impl LocalPackages {
         };
 
         use zip::write::SimpleFileOptions;
-        let mut zip = zip::ZipWriter::new(BufWriter::new(File::create(part)?));
+        let mut zip = zip::ZipWriter::new(BufWriter::new(SteadyFile::create(part)?));
         let deflated =
             SimpleFileOptions::default().compression_method(zip::CompressionMethod::Deflated);
         // Media is compressed already: stored, it costs no time.
@@ -1596,9 +1600,12 @@ impl LocalPackages {
             if let Some(parent) = target.parent() {
                 fs::create_dir_all(parent)?;
             }
-            let mut out = BufWriter::new(File::create(&target)?);
+            let mut out = BufWriter::new(SteadyFile::create(&target)?);
             copier.copy(&mut entry, &mut out)?;
-            out.flush()?;
+            // On the disk before the records name it.
+            out.into_inner()
+                .map_err(|error| error.into_error())?
+                .sync_all()?;
         }
         Ok(())
     }
@@ -1688,9 +1695,11 @@ impl ProjectPackages for LocalPackages {
                     zip::result::ZipError::FileNotFound => PackageError::NotAPackage,
                     other => zip_error(other),
                 })?;
-            let mut out = BufWriter::new(File::create(&scratch.0)?);
+            let mut out = BufWriter::new(SteadyFile::create(&scratch.0)?);
             io::copy(&mut entry, &mut out)?;
-            out.flush()?;
+            out.into_inner()
+                .map_err(|error| error.into_error())?
+                .sync_all()?;
         }
         let plan = prepare(
             &self.db,
@@ -1863,7 +1872,7 @@ impl ProjectPackages for LocalPackages {
 /// name carries an id that changed; the bytes are copied as they are.
 fn rename_ids_in_zip(from: &Path, to: &Path, plan: &Plan) -> Result<(), PackageError> {
     let mut archive = zip::ZipArchive::new(BufReader::new(File::open(from)?)).map_err(zip_error)?;
-    let mut out = zip::ZipWriter::new(BufWriter::new(File::create(to)?));
+    let mut out = zip::ZipWriter::new(BufWriter::new(SteadyFile::create(to)?));
     for index in 0..archive.len() {
         let entry = archive.by_index_raw(index).map_err(zip_error)?;
         let name = entry.name().map_err(zip_error)?.into_owned();

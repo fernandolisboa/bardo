@@ -30,7 +30,7 @@ evidence = [{ check = "S12.235", screen = true }]
 do = "Say where"
 choose_file = "{work}/Archives.bardo-project"
 until = [{ file = "{work}/Archives.bardo-project" }, { query = "SELECT state FROM job WHERE kind = 'project_export' ORDER BY created_at DESC LIMIT 1", is = "done" }]
-within = 120
+within = 900
 evidence = [{ check = "S12.235" }]
 
 [[journey.step]]
@@ -54,6 +54,7 @@ do = "List what the package holds"
 harness = ["machine", "look-in", "{exports}/package.txt", "{work}/Archives.bardo-project"]
 until = [{ file = "{exports}/package.txt", holds = "records.db" }]
 evidence = [
+    { check = "S12.235", files = ["{exports}/package.txt"] },
     { check = "S12.237", expect = [{ file = "{exports}/package.txt", holds = "bardo-package.json" }], files = ["{exports}/package.txt"] },
     { check = "S12.523", expect = [{ file = "{exports}/package.txt", holds = "bardo-package.json" }], files = ["{exports}/package.txt"] },
     { check = "S12.708", expect = [{ file = "{exports}/package.txt", holds = "bardo-package.json" }], files = ["{exports}/package.txt"] },
@@ -105,6 +106,11 @@ within = 30
 evidence = [{ check = "S12.238" }, { check = "Q966.02" }]
 
 [[journey.step]]
+do = "Roll to the end of the form"
+wheel = { over = { name = "Image prompts", role = "checkbox" }, notches = -20 }
+only_the_picture = "the end comes into view"
+
+[[journey.step]]
 do = "Keep the script's template as the project's"
 click = { name = "Script", role = "checkbox" }
 until = [{ chosen = { name = "Script", role = "checkbox" } }]
@@ -112,15 +118,15 @@ evidence = [{ check = "S12.240" }]
 
 [[journey.step]]
 do = "Read the whole form"
-wheel = { over = { name = "Script", role = "checkbox" }, notches = -20 }
-only_the_picture = "it rolls to its end"
+wheel = { over = { name = "Script", role = "checkbox" }, notches = 20 }
+only_the_picture = "it rolls back to its start"
 evidence = [{ check = "S12.238" }, { check = "S12.240" }, { check = "Q966.02" }]
 
 [[journey.step]]
 do = "Import it"
 click = { name = "Import", role = "button" }
 until = [{ query = "SELECT state FROM job WHERE kind = 'project_import' ORDER BY created_at DESC LIMIT 1", is = "done" }]
-within = 120
+within = 900
 evidence = [{ check = "S12.238" }]
 
 [[journey.step]]

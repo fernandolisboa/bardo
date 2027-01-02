@@ -1,0 +1,124 @@
+about = "The finish of the cut, in the preview"
+seed = "showcase"
+window = { width = 1600, height = 960 }
+prepare = [["proxies"], ["wait-jobs"]]
+every_look = false
+
+[[journey]]
+id = "finish-each"
+about = "Opens the finishes from the preview and plays each"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “The probe that never c”"
+type = "The probe that never c"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "The probe that never c" },
+    { shows = { starts = "Ask Bardo: ", pt = "Pergunte ao Bardo: ", role = "text" } },
+    { shows = { name = "The probe that never came back", within = { within = { role = "list" }, role = "listitem", nth = 1 }, role = "text" } },
+]
+
+[[journey.step]]
+do = "Open “The probe that never came back”, the first of the list"
+click = { name = "The probe that never came back", within = { within = { role = "list" }, role = "listitem", nth = 1 }, role = "text" }
+within = 30
+until = [
+    { hides = { name = "Search or go to…", role = "edit" } },
+    { shows = { starts = "Edit · ", pt = "Edição · ", role = "tabitem" } },
+]
+
+[[journey.step]]
+do = "Open the editor"
+click = { starts = "Edit · ", pt = "Edição · ", role = "tabitem" }
+within = 30
+until = [
+    { shows = { name = "Review & render", role = "button" } },
+    { hides = { starts = "Publish · ", pt = "Publicação · ", role = "tabitem" } },
+]
+
+[[journey.step]]
+do = "Put the playhead in the footage"
+click = { name = "drone over antennas.mp4", role = "listitem", at = [0.3, 0.5] }
+until = [{ chosen = { name = "drone over antennas.mp4", role = "listitem" } }]
+
+[[journey.step]]
+do = "Press the finish's button over the preview"
+click = { name = "Finish: None", role = "button" }
+until = [{ shows = { name = "Documentary", role = "radiobutton" } }]
+
+[[journey.step]]
+do = "Pick “Neutral”"
+click = { name = "Neutral", role = "radiobutton" }
+until = [
+    { query = "SELECT finish FROM timeline WHERE project_id=(SELECT id FROM video_project WHERE title='The probe that never came back')", is = "neutral" },
+]
+evidence = [
+    { check = "S12.596", expect = [{ query = "SELECT finish FROM timeline WHERE project_id=(SELECT id FROM video_project WHERE title='The probe that never came back')", is = "neutral" }] },
+]
+
+[[journey.step]]
+do = "Pick “Documentary”"
+click = { name = "Documentary", role = "radiobutton" }
+until = [
+    { query = "SELECT finish FROM timeline WHERE project_id=(SELECT id FROM video_project WHERE title='The probe that never came back')", is = "documentary" },
+]
+evidence = [
+    { check = "S12.596", expect = [{ query = "SELECT finish FROM timeline WHERE project_id=(SELECT id FROM video_project WHERE title='The probe that never came back')", is = "documentary" }] },
+]
+
+[[journey.step]]
+do = "Pick “Aged”"
+click = { name = "Aged", role = "radiobutton" }
+until = [
+    { query = "SELECT finish FROM timeline WHERE project_id=(SELECT id FROM video_project WHERE title='The probe that never came back')", is = "aged" },
+]
+evidence = [
+    { check = "S12.596", expect = [{ query = "SELECT finish FROM timeline WHERE project_id=(SELECT id FROM video_project WHERE title='The probe that never came back')", is = "aged" }] },
+]
+
+[[journey.step]]
+do = "Pick “Cinematic”"
+click = { name = "Cinematic", role = "radiobutton" }
+until = [
+    { query = "SELECT finish FROM timeline WHERE project_id=(SELECT id FROM video_project WHERE title='The probe that never came back')", is = "cinematic" },
+]
+evidence = [
+    { check = "S12.596", expect = [{ query = "SELECT finish FROM timeline WHERE project_id=(SELECT id FROM video_project WHERE title='The probe that never came back')", is = "cinematic" }] },
+]
+
+[[journey.step]]
+do = "Pick “Vivid”"
+click = { name = "Vivid", role = "radiobutton" }
+until = [
+    { query = "SELECT finish FROM timeline WHERE project_id=(SELECT id FROM video_project WHERE title='The probe that never came back')", is = "vivid" },
+]
+evidence = [
+    { check = "S12.596", expect = [{ query = "SELECT finish FROM timeline WHERE project_id=(SELECT id FROM video_project WHERE title='The probe that never came back')", is = "vivid" }] },
+]
+
+[[journey.step]]
+do = "Play it, for 2.5 s"
+press = "space"
+again = 2.5
+only_the_picture = "it played on, and stands paused"
+evidence = [{ check = "S12.596", video = true }]
+
+[[journey.step]]
+do = "Undo it"
+press = "ctrl+z"
+until = [
+    { query = "SELECT finish FROM timeline WHERE project_id=(SELECT id FROM video_project WHERE title='The probe that never came back')", is = "cinematic" },
+]
+evidence = [
+    { check = "S12.596", expect = [{ query = "SELECT finish FROM timeline WHERE project_id=(SELECT id FROM video_project WHERE title='The probe that never came back')", is = "cinematic" }] },
+]
+
+[[journey.step]]
+do = "Go to a drawn scene"
+click = { name = "Scene 4", role = "listitem", at = [0.5, 0.5] }
+until = [{ chosen = { name = "Scene 4", role = "listitem" } }]
+evidence = [{ check = "S12.596" }]

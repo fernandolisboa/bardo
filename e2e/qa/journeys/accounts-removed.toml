@@ -1,0 +1,371 @@
+about = "Access taken back at each network: Bardo says to reconnect, and reconnecting restores it"
+seed = "showcase"
+window = { width = 1260, height = 1000 }
+every_look = false
+prepare = [["save-keys"], ["save-app-credentials"], ["render", "youtube"]]
+cassettes = ["youtube-connect:4", "youtube-refresh-refused:3", "tiktok-connect:2", "tiktok-refresh-refused:1", "x-connect:2", "x-refresh-refused:1", "instagram-connect:2", "instagram-account-refused:1", "bardo-release-none"]
+upkeep = ["x-refresh", "tiktok-refresh", "youtube-numbers", "instagram-numbers", "tiktok-numbers", "youtube-account-read"]
+
+[[journey]]
+id = "removed-instagram"
+about = "The user removes the app at Facebook"
+
+[[journey.step]]
+do = "Open Channels and accounts"
+click = { name = "Channels and accounts", role = "tabitem" }
+until = [{ shows = { name = "Accounts", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open its Accounts"
+click = { name = "Accounts", role = "tabitem" }
+until = [{ shows = { name = "YouTube", role = "group" } }]
+
+[[journey.step]]
+do = "Connect Instagram"
+click = { name = "Connect", role = "button", within = { name = "Instagram Reels", role = "group" } }
+until = [{ shows = { name = "User access token", role = "edit" } }]
+
+[[journey.step]]
+do = "Paste a token"
+only_the_picture = "the picture tells"
+fill = { field = { name = "User access token", role = "edit" }, text = "EAABqa1token" }
+
+[[journey.step]]
+do = "Connect with it"
+click = { name = "Connect", role = "button", within = { name = "Instagram Reels", role = "group" } }
+until = [
+    { shows = { name = "Connect this one", role = "button", within = { name = "Instagram Reels", role = "group" }, nth = 2 } },
+]
+
+[[journey.step]]
+do = "Take the second account"
+click = { name = "Connect this one", role = "button", within = { name = "Instagram Reels", role = "group" }, nth = 2 }
+until = [
+    { shows = { name = "Disconnect", role = "button", within = { name = "Instagram Reels", role = "group" } } },
+]
+
+[[journey.step]]
+do = "The user removes the app at Facebook"
+beside = ["clock", "+1h"]
+
+[[journey.step]]
+do = "Check Instagram Reels"
+click = { name = "Check", role = "button", within = { name = "Instagram Reels", role = "group" } }
+until = [
+    { shows = { name = "Reconnect", role = "button", within = { name = "Instagram Reels", role = "group" } } },
+]
+evidence = [
+    { check = "S10.34", expect = [{ query = "SELECT status FROM network_connection JOIN network_account ON network_account.id = network_connection.account_id WHERE network_account.network = 'instagram_reels'", is = "reconnect_needed" }, { asked = "instagram-account-refused", times = 1 }] },
+]
+
+[[journey.step]]
+do = "Reconnect Instagram"
+click = { name = "Reconnect", role = "button", within = { name = "Instagram Reels", role = "group" } }
+until = [{ shows = { name = "User access token", role = "edit" } }]
+
+[[journey.step]]
+do = "Paste a new token"
+only_the_picture = "the picture tells"
+fill = { field = { name = "User access token", role = "edit" }, text = "EAABqa2token" }
+
+[[journey.step]]
+do = "Connect with it"
+click = { name = "Connect", role = "button", within = { name = "Instagram Reels", role = "group" } }
+until = [
+    { shows = { name = "Connect this one", role = "button", within = { name = "Instagram Reels", role = "group" }, nth = 2 } },
+]
+
+[[journey.step]]
+do = "Take the second account"
+click = { name = "Connect this one", role = "button", within = { name = "Instagram Reels", role = "group" }, nth = 2 }
+until = [
+    { shows = { name = "Disconnect", role = "button", within = { name = "Instagram Reels", role = "group" } } },
+]
+evidence = [
+    { check = "S10.34", expect = [{ query = "SELECT status FROM network_connection JOIN network_account ON network_account.id = network_connection.account_id WHERE network_account.network = 'instagram_reels'", is = "connected" }] },
+]
+
+[[journey]]
+id = "removed-x"
+about = "The user revokes Bardo at X"
+
+[[journey.step]]
+do = "Open Channels and accounts"
+click = { name = "Channels and accounts", role = "tabitem" }
+until = [{ shows = { name = "Accounts", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open its Accounts"
+click = { name = "Accounts", role = "tabitem" }
+until = [{ shows = { name = "YouTube", role = "group" } }]
+
+[[journey.step]]
+do = "Connect X"
+click = { name = "Connect", role = "button", within = { name = "X", role = "group" } }
+until = [{ shows = { name = "Cancel", role = "button", within = { name = "X", role = "group" } } }]
+
+[[journey.step]]
+do = "Allow on the page"
+beside = ["consent", "allow"]
+until = [
+    { shows = { name = "Disconnect", role = "button", within = { name = "X", role = "group" } } },
+]
+
+[[journey.step]]
+do = "The user revokes Bardo at X"
+beside = ["clock", "+3h"]
+
+[[journey.step]]
+do = "Check X"
+click = { name = "Check", role = "button", within = { name = "X", role = "group" } }
+until = [
+    { shows = { name = "Reconnect", role = "button", within = { name = "X", role = "group" } } },
+]
+evidence = [
+    { check = "S10.65", expect = [{ query = "SELECT status FROM network_connection JOIN network_account ON network_account.id = network_connection.account_id WHERE network_account.network = 'x'", is = "reconnect_needed" }, { asked = "x-refresh-refused", times = 1 }] },
+]
+
+[[journey.step]]
+do = "Reconnect X"
+click = { name = "Reconnect", role = "button", within = { name = "X", role = "group" } }
+until = [{ shows = { name = "Cancel", role = "button", within = { name = "X", role = "group" } } }]
+
+[[journey.step]]
+do = "Allow on the page"
+beside = ["consent", "allow"]
+until = [
+    { shows = { name = "Disconnect", role = "button", within = { name = "X", role = "group" } } },
+]
+evidence = [
+    { check = "S10.65", expect = [{ query = "SELECT status FROM network_connection JOIN network_account ON network_account.id = network_connection.account_id WHERE network_account.network = 'x'", is = "connected" }] },
+]
+
+[[journey]]
+id = "removed-tiktok"
+about = "The user removes Bardo at TikTok"
+
+[[journey.step]]
+do = "Open Channels and accounts"
+click = { name = "Channels and accounts", role = "tabitem" }
+until = [{ shows = { name = "Accounts", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open its Accounts"
+click = { name = "Accounts", role = "tabitem" }
+until = [{ shows = { name = "YouTube", role = "group" } }]
+
+[[journey.step]]
+do = "Connect TikTok"
+click = { name = "Connect", role = "button", within = { name = "TikTok", role = "group" } }
+until = [
+    { shows = { name = "Cancel", role = "button", within = { name = "TikTok", role = "group" } } },
+]
+
+[[journey.step]]
+do = "Allow on the page"
+beside = ["consent", "allow"]
+until = [
+    { shows = { name = "Disconnect", role = "button", within = { name = "TikTok", role = "group" } } },
+]
+
+[[journey.step]]
+do = "The user removes Bardo at TikTok"
+beside = ["clock", "+25h"]
+
+[[journey.step]]
+do = "Check TikTok"
+click = { name = "Check", role = "button", within = { name = "TikTok", role = "group" } }
+until = [
+    { shows = { name = "Reconnect", role = "button", within = { name = "TikTok", role = "group" } } },
+]
+evidence = [
+    { check = "S10.53", expect = [{ query = "SELECT status FROM network_connection JOIN network_account ON network_account.id = network_connection.account_id WHERE network_account.network = 'tiktok'", is = "reconnect_needed" }, { asked = "tiktok-refresh-refused", times = 1 }] },
+]
+
+[[journey.step]]
+do = "Reconnect TikTok"
+click = { name = "Reconnect", role = "button", within = { name = "TikTok", role = "group" } }
+until = [
+    { shows = { name = "Cancel", role = "button", within = { name = "TikTok", role = "group" } } },
+]
+
+[[journey.step]]
+do = "Allow on the page"
+beside = ["consent", "allow"]
+until = [
+    { shows = { name = "Disconnect", role = "button", within = { name = "TikTok", role = "group" } } },
+]
+evidence = [
+    { check = "S10.53", expect = [{ query = "SELECT status FROM network_connection JOIN network_account ON network_account.id = network_connection.account_id WHERE network_account.network = 'tiktok'", is = "connected" }] },
+]
+
+[[journey]]
+id = "removed-youtube"
+about = "Google's access is taken back, and the next time a week in Testing ends it"
+
+[[journey.step]]
+do = "Open Channels and accounts"
+click = { name = "Channels and accounts", role = "tabitem" }
+until = [{ shows = { name = "Accounts", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open its Accounts"
+click = { name = "Accounts", role = "tabitem" }
+until = [{ shows = { name = "YouTube", role = "group" } }]
+
+[[journey.step]]
+do = "Connect YouTube"
+click = { name = "Connect", role = "button", within = { name = "YouTube", role = "group" } }
+until = [
+    { shows = { name = "Cancel", role = "button", within = { name = "YouTube", role = "group" } } },
+]
+
+[[journey.step]]
+do = "Allow on the page"
+beside = ["consent", "allow"]
+until = [
+    { shows = { name = "Disconnect", role = "button", within = { name = "YouTube", role = "group" } } },
+]
+
+[[journey.step]]
+do = "The user removes Bardo at Google"
+beside = ["clock", "+2h"]
+
+[[journey.step]]
+do = "Check YouTube"
+click = { name = "Check", role = "button", within = { name = "YouTube", role = "group" } }
+until = [
+    { shows = { name = "Reconnect", role = "button", within = { name = "YouTube", role = "group" } } },
+]
+evidence = [
+    { check = "S10.14", expect = [{ query = "SELECT status FROM network_connection JOIN network_account ON network_account.id = network_connection.account_id WHERE network_account.network = 'youtube'", is = "reconnect_needed" }, { asked = "youtube-refresh-refused", times = 1 }] },
+]
+
+[[journey.step]]
+do = "Reconnect YouTube"
+click = { name = "Reconnect", role = "button", within = { name = "YouTube", role = "group" } }
+until = [
+    { shows = { name = "Cancel", role = "button", within = { name = "YouTube", role = "group" } } },
+]
+
+[[journey.step]]
+do = "Allow on the page"
+beside = ["consent", "allow"]
+until = [
+    { shows = { name = "Disconnect", role = "button", within = { name = "YouTube", role = "group" } } },
+]
+evidence = [
+    { check = "S10.14", expect = [{ query = "SELECT status FROM network_connection JOIN network_account ON network_account.id = network_connection.account_id WHERE network_account.network = 'youtube'", is = "connected" }] },
+]
+
+[[journey]]
+id = "removed-upload"
+about = "YouTube's access is taken back before an upload"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for The probe that never came back"
+type = "the probe that"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "the probe that" },
+    { shows = { name = "The probe that never came back", role = "text" } },
+    { hides = { name = "World", role = "text" } },
+]
+
+[[journey.step]]
+do = "Open The probe that never came back"
+click = { name = "The probe that never came back", role = "text" }
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Open Publish"
+click = { starts = "Publish · ", pt = "Publicação · ", role = "tabitem" }
+until = [{ shows = { name = "Review upload", role = "button" } }]
+
+[[journey.step]]
+do = "Review the upload to YouTube"
+click = { name = "Review upload", role = "button" }
+until = [{ shows = { name = "Upload", role = "button" } }]
+
+[[journey.step]]
+do = "The access is taken back"
+beside = ["clock", "+2h"]
+
+[[journey.step]]
+do = "Send it to YouTube"
+click = { name = "Upload", role = "button" }
+until = [
+    { hides = { name = "Upload", role = "button" } },
+    { query = "SELECT state FROM job WHERE kind = 'upload' ORDER BY rowid DESC LIMIT 1", is = "failed" },
+]
+
+[[journey.step]]
+do = "See why it failed"
+only_the_picture = "the reason is on screen"
+hover = { name = "About: The upload review", pt = "Sobre: A revisão do envio", role = "button" }
+evidence = [
+    { check = "S10.14", expect = [{ query = "SELECT state FROM job WHERE kind = 'upload' ORDER BY rowid DESC LIMIT 1", is = "failed" }, { query = "SELECT status FROM network_connection JOIN network_account ON network_account.id = network_connection.account_id WHERE network_account.network = 'youtube'", is = "reconnect_needed" }] },
+]
+
+[[journey]]
+id = "removed-youtube-week"
+about = "A week in Testing ends the connection"
+
+[[journey.step]]
+do = "Open Channels and accounts"
+click = { name = "Channels and accounts", role = "tabitem" }
+until = [{ shows = { name = "Accounts", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open its Accounts"
+click = { name = "Accounts", role = "tabitem" }
+until = [{ shows = { name = "YouTube", role = "group" } }]
+
+[[journey.step]]
+do = "Reconnect YouTube"
+click = { name = "Reconnect", role = "button", within = { name = "YouTube", role = "group" } }
+until = [
+    { shows = { name = "Cancel", role = "button", within = { name = "YouTube", role = "group" } } },
+]
+
+[[journey.step]]
+do = "Allow on the page"
+beside = ["consent", "allow"]
+until = [
+    { shows = { name = "Disconnect", role = "button", within = { name = "YouTube", role = "group" } } },
+]
+
+[[journey.step]]
+do = "Seven days go by"
+beside = ["clock", "+7d"]
+
+[[journey.step]]
+do = "Check YouTube"
+click = { name = "Check", role = "button", within = { name = "YouTube", role = "group" } }
+until = [
+    { shows = { name = "Reconnect", role = "button", within = { name = "YouTube", role = "group" } } },
+]
+evidence = [
+    { check = "S10.15", expect = [{ query = "SELECT status FROM network_connection JOIN network_account ON network_account.id = network_connection.account_id WHERE network_account.network = 'youtube'", is = "reconnect_needed" }, { asked = "youtube-refresh-refused", times = 1 }] },
+]
+
+[[journey.step]]
+do = "Reconnect YouTube"
+click = { name = "Reconnect", role = "button", within = { name = "YouTube", role = "group" } }
+until = [
+    { shows = { name = "Cancel", role = "button", within = { name = "YouTube", role = "group" } } },
+]
+
+[[journey.step]]
+do = "Allow on the page"
+beside = ["consent", "allow"]
+until = [
+    { shows = { name = "Disconnect", role = "button", within = { name = "YouTube", role = "group" } } },
+]
+evidence = [
+    { check = "S10.15", expect = [{ query = "SELECT status FROM network_connection JOIN network_account ON network_account.id = network_connection.account_id WHERE network_account.network = 'youtube'", is = "connected" }] },
+]

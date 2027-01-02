@@ -92,7 +92,7 @@ until = [{ window = "file" }]
 do = "Say where"
 choose_file = "{work}/mine.bardo-settings"
 until = [{ hides = { name = "Password again", role = "edit" } }, { file = "{work}/mine.bardo-settings" }]
-evidence = [{ check = "S12.764" }]
+evidence = [{ check = "S12.764" }, { check = "S12.962", files = ["{work}/mine.bardo-settings"] }]
 
 [[journey.step]]
 do = "Open Motion guides"

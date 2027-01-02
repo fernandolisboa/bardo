@@ -1,0 +1,64 @@
+about = "The price of the media review follows its model, and the diagnostics say which one it is"
+seed = "showcase"
+window = { width = 1260, height = 900 }
+prepare = [["save-keys", "app"]]
+every_look = false
+
+[[journey]]
+id = "media-review-price"
+about = "Reads the price with the quick model and with the main one"
+
+[[journey.step]]
+do = "Open Videos"
+click = { name = "Videos", role = "tabitem" }
+until = [{ shows = { name = "New video", role = "button" } }]
+
+[[journey.step]]
+do = "Open the video"
+click = { name = "The probe that never came back", role = "button" }
+until = [{ shows = { name = "All videos", role = "button" } }]
+
+[[journey.step]]
+do = "Open the media of its dossier"
+click = { name = "Media", role = "button" }
+until = [{ shows = { starts = "Review 2 candidates", role = "button" } }]
+within = 20
+evidence = [{ check = "S12.532" }]
+
+[[journey.step]]
+do = "Open Settings"
+click = { name = "Settings", nth = 1, role = "tabitem" }
+until = [{ chosen = { name = "Settings", nth = 1, role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open Dossier"
+click = { name = "Dossier", role = "listitem" }
+until = [{ chosen = { name = "Dossier", role = "listitem" } }]
+
+[[journey.step]]
+do = "Choose the main model"
+click = { name = "Main model" }
+until = [{ query = "SELECT media_review_model FROM user_profile", is = "main" }]
+evidence = [{ check = "S12.532" }]
+
+[[journey.step]]
+do = "Go back to the video"
+click = { name = "Videos", role = "tabitem" }
+until = [{ shows = { starts = "Review 2 candidates", role = "button" } }]
+within = 20
+evidence = [{ check = "S12.532" }]
+
+[[journey.step]]
+do = "Close Bardo"
+bardo = "close"
+
+[[journey.step]]
+do = "Export the diagnostics"
+harness = ["diagnostics", "{work}/diagnostics.zip"]
+until = [{ file = "{work}/diagnostics.zip" }]
+
+[[journey.step]]
+do = "Look for the model in them"
+harness = ["machine", "search", "{exports}/review-model.txt", "Media review model: main", "{work}/diagnostics.zip"]
+until = [{ file = "{exports}/review-model.txt", holds = "FOUND" }]
+evidence = [{ check = "S12.532", files = ["{exports}/review-model.txt"] }]

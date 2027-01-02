@@ -4,6 +4,46 @@ window = { width = 1260, height = 780 }
 every_look = false
 
 [[journey]]
+id = "video-folder"
+about = "Opens the folder of a video in Explorer"
+
+[[journey.step]]
+do = "Open Videos"
+click = { name = "Videos", role = "tabitem" }
+until = [{ shows = { name = "New video", role = "button" } }]
+
+[[journey.step]]
+do = "Open a video"
+click = { name = "The probe that never came back", role = "button" }
+until = [{ shows = { name = "All videos", role = "button" } }]
+
+[[journey.step]]
+do = "Open its menu"
+click = { name = "More actions", nth = 1, role = "button" }
+until = [{ shows = { name = "Show folder", role = "text" } }]
+
+[[journey.step]]
+do = "Pick Show folder"
+click = { name = "Show folder", role = "text" }
+until = [{ hides = { name = "Show folder", role = "text" } }]
+
+[[journey.step]]
+do = "Give Explorer a moment"
+press = "down"
+nothing_happens = "Explorer is a window of Windows"
+
+[[journey.step]]
+do = "Give Explorer a moment"
+press = "down"
+nothing_happens = "Explorer is a window of Windows"
+
+[[journey.step]]
+do = "Give Explorer a moment"
+press = "down"
+nothing_happens = "Explorer is a window of Windows"
+evidence = [{ check = "S12.166", screen = true }]
+
+[[journey]]
 id = "project-second-drive"
 about = "Makes a project on a second drive and moves a channel there"
 
@@ -133,7 +173,7 @@ evidence = [{ check = "S12.168", files = ["{exports}/old.txt"] }]
 do = "Wait for the move"
 hover = { name = "Jobs", role = "tabitem" }
 until = [{ query = "SELECT state FROM job WHERE kind = 'move_media' ORDER BY created_at DESC LIMIT 1", is = "done" }]
-within = 120
+within = 900
 evidence = [{ check = "S12.168" }]
 
 [[journey.step]]

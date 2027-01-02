@@ -1,0 +1,952 @@
+# What the networks answer a batch of highlights (#712), each post with ids of its own. Written by answers/batch.py.
+
+[[cassette]]
+id = "batch-youtube-03-11-09"
+call = "YouTube upload of a batch, made public at 2028-03-11T09:00:00Z"
+origin = "written"
+capture = false
+why_not_captured = "a network: the capture run signs in to nobody's account and posts nothing"
+
+[[cassette.step]]
+method = "POST"
+host = "www.googleapis.com"
+path = "/upload/youtube/v3/videos"
+query = { "uploadType" = "resumable" }
+body = { "/status/privacyStatus" = "private", "/status/publishAt" = "2028-03-11T09:00:00Z" }
+answer = "e2e/qa/cassettes/answers/batch/batch-youtube-03-11-09-session-started.http"
+
+[[cassette.step]]
+method = "PUT"
+host = "www.googleapis.com"
+path = "/upload/youtube/v3/videos"
+query = { "upload_id" = "FIXTURE-batch-1" }
+answer = "e2e/qa/cassettes/answers/batch/batch-youtube-03-11-09-upload-complete.http"
+
+[[cassette.step]]
+method = "GET"
+host = "www.googleapis.com"
+path = "/youtube/v3/videos"
+query = { "part" = "snippet,status", "id" = "Batch000001" }
+answer = "e2e/qa/cassettes/answers/batch/batch-youtube-03-11-09-videos-scheduled.http"
+
+[[cassette]]
+id = "batch-youtube-03-11-09-live"
+call = "The YouTube video of 2028-03-11T09:00:00Z read again, public"
+origin = "written"
+capture = false
+why_not_captured = "a network: the capture run signs in to nobody's account and posts nothing"
+
+[[cassette.step]]
+method = "GET"
+host = "www.googleapis.com"
+path = "/youtube/v3/videos"
+query = { "part" = "snippet,status", "id" = "Batch000001" }
+answer = "e2e/qa/cassettes/answers/batch/batch-youtube-03-11-09-live-videos-processed-public.http"
+
+[[cassette]]
+id = "batch-youtube-03-11-13"
+call = "YouTube upload of a batch, made public at 2028-03-11T13:00:00Z"
+origin = "written"
+capture = false
+why_not_captured = "a network: the capture run signs in to nobody's account and posts nothing"
+
+[[cassette.step]]
+method = "POST"
+host = "www.googleapis.com"
+path = "/upload/youtube/v3/videos"
+query = { "uploadType" = "resumable" }
+body = { "/status/privacyStatus" = "private", "/status/publishAt" = "2028-03-11T13:00:00Z" }
+answer = "e2e/qa/cassettes/answers/batch/batch-youtube-03-11-13-session-started.http"
+
+[[cassette.step]]
+method = "PUT"
+host = "www.googleapis.com"
+path = "/upload/youtube/v3/videos"
+query = { "upload_id" = "FIXTURE-batch-2" }
+answer = "e2e/qa/cassettes/answers/batch/batch-youtube-03-11-13-upload-complete.http"
+
+[[cassette.step]]
+method = "GET"
+host = "www.googleapis.com"
+path = "/youtube/v3/videos"
+query = { "part" = "snippet,status", "id" = "Batch000002" }
+answer = "e2e/qa/cassettes/answers/batch/batch-youtube-03-11-13-videos-scheduled.http"
+
+[[cassette]]
+id = "batch-youtube-03-11-13-live"
+call = "The YouTube video of 2028-03-11T13:00:00Z read again, public"
+origin = "written"
+capture = false
+why_not_captured = "a network: the capture run signs in to nobody's account and posts nothing"
+
+[[cassette.step]]
+method = "GET"
+host = "www.googleapis.com"
+path = "/youtube/v3/videos"
+query = { "part" = "snippet,status", "id" = "Batch000002" }
+answer = "e2e/qa/cassettes/answers/batch/batch-youtube-03-11-13-live-videos-processed-public.http"
+
+[[cassette]]
+id = "batch-youtube-03-11-18"
+call = "YouTube upload of a batch, made public at 2028-03-11T18:00:00Z"
+origin = "written"
+capture = false
+why_not_captured = "a network: the capture run signs in to nobody's account and posts nothing"
+
+[[cassette.step]]
+method = "POST"
+host = "www.googleapis.com"
+path = "/upload/youtube/v3/videos"
+query = { "uploadType" = "resumable" }
+body = { "/status/privacyStatus" = "private", "/status/publishAt" = "2028-03-11T18:00:00Z" }
+answer = "e2e/qa/cassettes/answers/batch/batch-youtube-03-11-18-session-started.http"
+
+[[cassette.step]]
+method = "PUT"
+host = "www.googleapis.com"
+path = "/upload/youtube/v3/videos"
+query = { "upload_id" = "FIXTURE-batch-3" }
+answer = "e2e/qa/cassettes/answers/batch/batch-youtube-03-11-18-upload-complete.http"
+
+[[cassette.step]]
+method = "GET"
+host = "www.googleapis.com"
+path = "/youtube/v3/videos"
+query = { "part" = "snippet,status", "id" = "Batch000003" }
+answer = "e2e/qa/cassettes/answers/batch/batch-youtube-03-11-18-videos-scheduled.http"
+
+[[cassette]]
+id = "batch-youtube-03-11-18-live"
+call = "The YouTube video of 2028-03-11T18:00:00Z read again, public"
+origin = "written"
+capture = false
+why_not_captured = "a network: the capture run signs in to nobody's account and posts nothing"
+
+[[cassette.step]]
+method = "GET"
+host = "www.googleapis.com"
+path = "/youtube/v3/videos"
+query = { "part" = "snippet,status", "id" = "Batch000003" }
+answer = "e2e/qa/cassettes/answers/batch/batch-youtube-03-11-18-live-videos-processed-public.http"
+
+[[cassette]]
+id = "batch-youtube-03-12-09"
+call = "YouTube upload of a batch, made public at 2028-03-12T09:00:00Z"
+origin = "written"
+capture = false
+why_not_captured = "a network: the capture run signs in to nobody's account and posts nothing"
+
+[[cassette.step]]
+method = "POST"
+host = "www.googleapis.com"
+path = "/upload/youtube/v3/videos"
+query = { "uploadType" = "resumable" }
+body = { "/status/privacyStatus" = "private", "/status/publishAt" = "2028-03-12T09:00:00Z" }
+answer = "e2e/qa/cassettes/answers/batch/batch-youtube-03-12-09-session-started.http"
+
+[[cassette.step]]
+method = "PUT"
+host = "www.googleapis.com"
+path = "/upload/youtube/v3/videos"
+query = { "upload_id" = "FIXTURE-batch-4" }
+answer = "e2e/qa/cassettes/answers/batch/batch-youtube-03-12-09-upload-complete.http"
+
+[[cassette.step]]
+method = "GET"
+host = "www.googleapis.com"
+path = "/youtube/v3/videos"
+query = { "part" = "snippet,status", "id" = "Batch000004" }
+answer = "e2e/qa/cassettes/answers/batch/batch-youtube-03-12-09-videos-scheduled.http"
+
+[[cassette]]
+id = "batch-youtube-03-12-09-live"
+call = "The YouTube video of 2028-03-12T09:00:00Z read again, public"
+origin = "written"
+capture = false
+why_not_captured = "a network: the capture run signs in to nobody's account and posts nothing"
+
+[[cassette.step]]
+method = "GET"
+host = "www.googleapis.com"
+path = "/youtube/v3/videos"
+query = { "part" = "snippet,status", "id" = "Batch000004" }
+answer = "e2e/qa/cassettes/answers/batch/batch-youtube-03-12-09-live-videos-processed-public.http"
+
+[[cassette]]
+id = "batch-youtube-03-12-13"
+call = "YouTube upload of a batch, made public at 2028-03-12T13:00:00Z"
+origin = "written"
+capture = false
+why_not_captured = "a network: the capture run signs in to nobody's account and posts nothing"
+
+[[cassette.step]]
+method = "POST"
+host = "www.googleapis.com"
+path = "/upload/youtube/v3/videos"
+query = { "uploadType" = "resumable" }
+body = { "/status/privacyStatus" = "private", "/status/publishAt" = "2028-03-12T13:00:00Z" }
+answer = "e2e/qa/cassettes/answers/batch/batch-youtube-03-12-13-session-started.http"
+
+[[cassette.step]]
+method = "PUT"
+host = "www.googleapis.com"
+path = "/upload/youtube/v3/videos"
+query = { "upload_id" = "FIXTURE-batch-5" }
+answer = "e2e/qa/cassettes/answers/batch/batch-youtube-03-12-13-upload-complete.http"
+
+[[cassette.step]]
+method = "GET"
+host = "www.googleapis.com"
+path = "/youtube/v3/videos"
+query = { "part" = "snippet,status", "id" = "Batch000005" }
+answer = "e2e/qa/cassettes/answers/batch/batch-youtube-03-12-13-videos-scheduled.http"
+
+[[cassette]]
+id = "batch-youtube-03-12-13-live"
+call = "The YouTube video of 2028-03-12T13:00:00Z read again, public"
+origin = "written"
+capture = false
+why_not_captured = "a network: the capture run signs in to nobody's account and posts nothing"
+
+[[cassette.step]]
+method = "GET"
+host = "www.googleapis.com"
+path = "/youtube/v3/videos"
+query = { "part" = "snippet,status", "id" = "Batch000005" }
+answer = "e2e/qa/cassettes/answers/batch/batch-youtube-03-12-13-live-videos-processed-public.http"
+
+[[cassette]]
+id = "batch-youtube-03-12-18"
+call = "YouTube upload of a batch, made public at 2028-03-12T18:00:00Z"
+origin = "written"
+capture = false
+why_not_captured = "a network: the capture run signs in to nobody's account and posts nothing"
+
+[[cassette.step]]
+method = "POST"
+host = "www.googleapis.com"
+path = "/upload/youtube/v3/videos"
+query = { "uploadType" = "resumable" }
+body = { "/status/privacyStatus" = "private", "/status/publishAt" = "2028-03-12T18:00:00Z" }
+answer = "e2e/qa/cassettes/answers/batch/batch-youtube-03-12-18-session-started.http"
+
+[[cassette.step]]
+method = "PUT"
+host = "www.googleapis.com"
+path = "/upload/youtube/v3/videos"
+query = { "upload_id" = "FIXTURE-batch-6" }
+answer = "e2e/qa/cassettes/answers/batch/batch-youtube-03-12-18-upload-complete.http"
+
+[[cassette.step]]
+method = "GET"
+host = "www.googleapis.com"
+path = "/youtube/v3/videos"
+query = { "part" = "snippet,status", "id" = "Batch000006" }
+answer = "e2e/qa/cassettes/answers/batch/batch-youtube-03-12-18-videos-scheduled.http"
+
+[[cassette]]
+id = "batch-youtube-03-12-18-live"
+call = "The YouTube video of 2028-03-12T18:00:00Z read again, public"
+origin = "written"
+capture = false
+why_not_captured = "a network: the capture run signs in to nobody's account and posts nothing"
+
+[[cassette.step]]
+method = "GET"
+host = "www.googleapis.com"
+path = "/youtube/v3/videos"
+query = { "part" = "snippet,status", "id" = "Batch000006" }
+answer = "e2e/qa/cassettes/answers/batch/batch-youtube-03-12-18-live-videos-processed-public.http"
+
+[[cassette]]
+id = "batch-youtube-03-11-23"
+call = "YouTube upload of a batch, made public at 2028-03-11T23:00:00Z"
+origin = "written"
+capture = false
+why_not_captured = "a network: the capture run signs in to nobody's account and posts nothing"
+
+[[cassette.step]]
+method = "POST"
+host = "www.googleapis.com"
+path = "/upload/youtube/v3/videos"
+query = { "uploadType" = "resumable" }
+body = { "/status/privacyStatus" = "private", "/status/publishAt" = "2028-03-11T23:00:00Z" }
+answer = "e2e/qa/cassettes/answers/batch/batch-youtube-03-11-23-session-started.http"
+
+[[cassette.step]]
+method = "PUT"
+host = "www.googleapis.com"
+path = "/upload/youtube/v3/videos"
+query = { "upload_id" = "FIXTURE-batch-7" }
+answer = "e2e/qa/cassettes/answers/batch/batch-youtube-03-11-23-upload-complete.http"
+
+[[cassette.step]]
+method = "GET"
+host = "www.googleapis.com"
+path = "/youtube/v3/videos"
+query = { "part" = "snippet,status", "id" = "Batch000007" }
+answer = "e2e/qa/cassettes/answers/batch/batch-youtube-03-11-23-videos-scheduled.http"
+
+[[cassette]]
+id = "batch-youtube-03-11-23-live"
+call = "The YouTube video of 2028-03-11T23:00:00Z read again, public"
+origin = "written"
+capture = false
+why_not_captured = "a network: the capture run signs in to nobody's account and posts nothing"
+
+[[cassette.step]]
+method = "GET"
+host = "www.googleapis.com"
+path = "/youtube/v3/videos"
+query = { "part" = "snippet,status", "id" = "Batch000007" }
+answer = "e2e/qa/cassettes/answers/batch/batch-youtube-03-11-23-live-videos-processed-public.http"
+
+[[cassette]]
+id = "batch-youtube-03-12-22"
+call = "YouTube upload of a batch, made public at 2028-03-12T22:00:00Z"
+origin = "written"
+capture = false
+why_not_captured = "a network: the capture run signs in to nobody's account and posts nothing"
+
+[[cassette.step]]
+method = "POST"
+host = "www.googleapis.com"
+path = "/upload/youtube/v3/videos"
+query = { "uploadType" = "resumable" }
+body = { "/status/privacyStatus" = "private", "/status/publishAt" = "2028-03-12T22:00:00Z" }
+answer = "e2e/qa/cassettes/answers/batch/batch-youtube-03-12-22-session-started.http"
+
+[[cassette.step]]
+method = "PUT"
+host = "www.googleapis.com"
+path = "/upload/youtube/v3/videos"
+query = { "upload_id" = "FIXTURE-batch-8" }
+answer = "e2e/qa/cassettes/answers/batch/batch-youtube-03-12-22-upload-complete.http"
+
+[[cassette.step]]
+method = "GET"
+host = "www.googleapis.com"
+path = "/youtube/v3/videos"
+query = { "part" = "snippet,status", "id" = "Batch000008" }
+answer = "e2e/qa/cassettes/answers/batch/batch-youtube-03-12-22-videos-scheduled.http"
+
+[[cassette]]
+id = "batch-youtube-03-12-22-live"
+call = "The YouTube video of 2028-03-12T22:00:00Z read again, public"
+origin = "written"
+capture = false
+why_not_captured = "a network: the capture run signs in to nobody's account and posts nothing"
+
+[[cassette.step]]
+method = "GET"
+host = "www.googleapis.com"
+path = "/youtube/v3/videos"
+query = { "part" = "snippet,status", "id" = "Batch000008" }
+answer = "e2e/qa/cassettes/answers/batch/batch-youtube-03-12-22-live-videos-processed-public.http"
+
+[[cassette]]
+id = "batch-youtube-03-13-22"
+call = "YouTube upload of a batch, made public at 2028-03-13T22:00:00Z"
+origin = "written"
+capture = false
+why_not_captured = "a network: the capture run signs in to nobody's account and posts nothing"
+
+[[cassette.step]]
+method = "POST"
+host = "www.googleapis.com"
+path = "/upload/youtube/v3/videos"
+query = { "uploadType" = "resumable" }
+body = { "/status/privacyStatus" = "private", "/status/publishAt" = "2028-03-13T22:00:00Z" }
+answer = "e2e/qa/cassettes/answers/batch/batch-youtube-03-13-22-session-started.http"
+
+[[cassette.step]]
+method = "PUT"
+host = "www.googleapis.com"
+path = "/upload/youtube/v3/videos"
+query = { "upload_id" = "FIXTURE-batch-9" }
+answer = "e2e/qa/cassettes/answers/batch/batch-youtube-03-13-22-upload-complete.http"
+
+[[cassette.step]]
+method = "GET"
+host = "www.googleapis.com"
+path = "/youtube/v3/videos"
+query = { "part" = "snippet,status", "id" = "Batch000009" }
+answer = "e2e/qa/cassettes/answers/batch/batch-youtube-03-13-22-videos-scheduled.http"
+
+[[cassette]]
+id = "batch-youtube-03-13-22-live"
+call = "The YouTube video of 2028-03-13T22:00:00Z read again, public"
+origin = "written"
+capture = false
+why_not_captured = "a network: the capture run signs in to nobody's account and posts nothing"
+
+[[cassette.step]]
+method = "GET"
+host = "www.googleapis.com"
+path = "/youtube/v3/videos"
+query = { "part" = "snippet,status", "id" = "Batch000009" }
+answer = "e2e/qa/cassettes/answers/batch/batch-youtube-03-13-22-live-videos-processed-public.http"
+
+[[cassette]]
+id = "batch-youtube-04-04-09"
+call = "YouTube upload of a batch, made public at 2028-04-04T09:00:00Z"
+origin = "written"
+capture = false
+why_not_captured = "a network: the capture run signs in to nobody's account and posts nothing"
+
+[[cassette.step]]
+method = "POST"
+host = "www.googleapis.com"
+path = "/upload/youtube/v3/videos"
+query = { "uploadType" = "resumable" }
+body = { "/status/privacyStatus" = "private", "/status/publishAt" = "2028-04-04T09:00:00Z" }
+answer = "e2e/qa/cassettes/answers/batch/batch-youtube-04-04-09-session-started.http"
+
+[[cassette.step]]
+method = "PUT"
+host = "www.googleapis.com"
+path = "/upload/youtube/v3/videos"
+query = { "upload_id" = "FIXTURE-batch-10" }
+answer = "e2e/qa/cassettes/answers/batch/batch-youtube-04-04-09-upload-complete.http"
+
+[[cassette.step]]
+method = "GET"
+host = "www.googleapis.com"
+path = "/youtube/v3/videos"
+query = { "part" = "snippet,status", "id" = "Batch000010" }
+answer = "e2e/qa/cassettes/answers/batch/batch-youtube-04-04-09-videos-scheduled.http"
+
+[[cassette]]
+id = "batch-youtube-04-04-09-live"
+call = "The YouTube video of 2028-04-04T09:00:00Z read again, public"
+origin = "written"
+capture = false
+why_not_captured = "a network: the capture run signs in to nobody's account and posts nothing"
+
+[[cassette.step]]
+method = "GET"
+host = "www.googleapis.com"
+path = "/youtube/v3/videos"
+query = { "part" = "snippet,status", "id" = "Batch000010" }
+answer = "e2e/qa/cassettes/answers/batch/batch-youtube-04-04-09-live-videos-processed-public.http"
+
+[[cassette]]
+id = "batch-reel-1"
+call = "Instagram Reel 1 of a batch, published at its time"
+origin = "written"
+capture = false
+why_not_captured = "a network: the capture run signs in to nobody's account and posts nothing"
+
+[[cassette.step]]
+method = "POST"
+host = "graph.facebook.com"
+path = "/v25.0/{user}/media"
+answer = "e2e/qa/cassettes/answers/batch/batch-reel-1-container-created.http"
+
+[[cassette.step]]
+method = "POST"
+host = "rupload.facebook.com"
+path = "/ig-api-upload/v25.0/17895695668000001"
+answer = "crates/publish/tests/fixtures/instagram-upload/rupload-ok.http"
+
+[[cassette.step]]
+method = "GET"
+host = "graph.facebook.com"
+path = "/v25.0/17895695668000001"
+answer = "e2e/qa/cassettes/answers/batch/batch-reel-1-status-processing.http"
+
+[[cassette.step]]
+method = "GET"
+host = "graph.facebook.com"
+path = "/v25.0/17895695668000001"
+answer = "e2e/qa/cassettes/answers/batch/batch-reel-1-status-finished.http"
+
+[[cassette.step]]
+method = "GET"
+host = "graph.facebook.com"
+path = "/v25.0/{user}/content_publishing_limit"
+answer = "crates/publish/tests/fixtures/instagram-upload/limit-room.http"
+
+[[cassette.step]]
+method = "POST"
+host = "graph.facebook.com"
+path = "/v25.0/{user}/media_publish"
+answer = "e2e/qa/cassettes/answers/batch/batch-reel-1-publish-ok.http"
+
+[[cassette.step]]
+method = "GET"
+host = "graph.facebook.com"
+path = "/v25.0/17920238422000001"
+answer = "e2e/qa/cassettes/answers/batch/batch-reel-1-permalink.http"
+
+[[cassette]]
+id = "batch-reel-2"
+call = "Instagram Reel 2 of a batch, published at its time"
+origin = "written"
+capture = false
+why_not_captured = "a network: the capture run signs in to nobody's account and posts nothing"
+
+[[cassette.step]]
+method = "POST"
+host = "graph.facebook.com"
+path = "/v25.0/{user}/media"
+answer = "e2e/qa/cassettes/answers/batch/batch-reel-2-container-created.http"
+
+[[cassette.step]]
+method = "POST"
+host = "rupload.facebook.com"
+path = "/ig-api-upload/v25.0/17895695668000002"
+answer = "crates/publish/tests/fixtures/instagram-upload/rupload-ok.http"
+
+[[cassette.step]]
+method = "GET"
+host = "graph.facebook.com"
+path = "/v25.0/17895695668000002"
+answer = "e2e/qa/cassettes/answers/batch/batch-reel-2-status-processing.http"
+
+[[cassette.step]]
+method = "GET"
+host = "graph.facebook.com"
+path = "/v25.0/17895695668000002"
+answer = "e2e/qa/cassettes/answers/batch/batch-reel-2-status-finished.http"
+
+[[cassette.step]]
+method = "GET"
+host = "graph.facebook.com"
+path = "/v25.0/{user}/content_publishing_limit"
+answer = "crates/publish/tests/fixtures/instagram-upload/limit-room.http"
+
+[[cassette.step]]
+method = "POST"
+host = "graph.facebook.com"
+path = "/v25.0/{user}/media_publish"
+answer = "e2e/qa/cassettes/answers/batch/batch-reel-2-publish-ok.http"
+
+[[cassette.step]]
+method = "GET"
+host = "graph.facebook.com"
+path = "/v25.0/17920238422000002"
+answer = "e2e/qa/cassettes/answers/batch/batch-reel-2-permalink.http"
+
+[[cassette]]
+id = "batch-reel-3"
+call = "Instagram Reel 3 of a batch, published at its time"
+origin = "written"
+capture = false
+why_not_captured = "a network: the capture run signs in to nobody's account and posts nothing"
+
+[[cassette.step]]
+method = "POST"
+host = "graph.facebook.com"
+path = "/v25.0/{user}/media"
+answer = "e2e/qa/cassettes/answers/batch/batch-reel-3-container-created.http"
+
+[[cassette.step]]
+method = "POST"
+host = "rupload.facebook.com"
+path = "/ig-api-upload/v25.0/17895695668000003"
+answer = "crates/publish/tests/fixtures/instagram-upload/rupload-ok.http"
+
+[[cassette.step]]
+method = "GET"
+host = "graph.facebook.com"
+path = "/v25.0/17895695668000003"
+answer = "e2e/qa/cassettes/answers/batch/batch-reel-3-status-processing.http"
+
+[[cassette.step]]
+method = "GET"
+host = "graph.facebook.com"
+path = "/v25.0/17895695668000003"
+answer = "e2e/qa/cassettes/answers/batch/batch-reel-3-status-finished.http"
+
+[[cassette.step]]
+method = "GET"
+host = "graph.facebook.com"
+path = "/v25.0/{user}/content_publishing_limit"
+answer = "crates/publish/tests/fixtures/instagram-upload/limit-room.http"
+
+[[cassette.step]]
+method = "POST"
+host = "graph.facebook.com"
+path = "/v25.0/{user}/media_publish"
+answer = "e2e/qa/cassettes/answers/batch/batch-reel-3-publish-ok.http"
+
+[[cassette.step]]
+method = "GET"
+host = "graph.facebook.com"
+path = "/v25.0/17920238422000003"
+answer = "e2e/qa/cassettes/answers/batch/batch-reel-3-permalink.http"
+
+[[cassette]]
+id = "batch-reel-4"
+call = "Instagram Reel 4 of a batch, published at its time"
+origin = "written"
+capture = false
+why_not_captured = "a network: the capture run signs in to nobody's account and posts nothing"
+
+[[cassette.step]]
+method = "POST"
+host = "graph.facebook.com"
+path = "/v25.0/{user}/media"
+answer = "e2e/qa/cassettes/answers/batch/batch-reel-4-container-created.http"
+
+[[cassette.step]]
+method = "POST"
+host = "rupload.facebook.com"
+path = "/ig-api-upload/v25.0/17895695668000004"
+answer = "crates/publish/tests/fixtures/instagram-upload/rupload-ok.http"
+
+[[cassette.step]]
+method = "GET"
+host = "graph.facebook.com"
+path = "/v25.0/17895695668000004"
+answer = "e2e/qa/cassettes/answers/batch/batch-reel-4-status-processing.http"
+
+[[cassette.step]]
+method = "GET"
+host = "graph.facebook.com"
+path = "/v25.0/17895695668000004"
+answer = "e2e/qa/cassettes/answers/batch/batch-reel-4-status-finished.http"
+
+[[cassette.step]]
+method = "GET"
+host = "graph.facebook.com"
+path = "/v25.0/{user}/content_publishing_limit"
+answer = "crates/publish/tests/fixtures/instagram-upload/limit-room.http"
+
+[[cassette.step]]
+method = "POST"
+host = "graph.facebook.com"
+path = "/v25.0/{user}/media_publish"
+answer = "e2e/qa/cassettes/answers/batch/batch-reel-4-publish-ok.http"
+
+[[cassette.step]]
+method = "GET"
+host = "graph.facebook.com"
+path = "/v25.0/17920238422000004"
+answer = "e2e/qa/cassettes/answers/batch/batch-reel-4-permalink.http"
+
+[[cassette]]
+id = "batch-reel-5"
+call = "Instagram Reel 5 of a batch, published at its time"
+origin = "written"
+capture = false
+why_not_captured = "a network: the capture run signs in to nobody's account and posts nothing"
+
+[[cassette.step]]
+method = "POST"
+host = "graph.facebook.com"
+path = "/v25.0/{user}/media"
+answer = "e2e/qa/cassettes/answers/batch/batch-reel-5-container-created.http"
+
+[[cassette.step]]
+method = "POST"
+host = "rupload.facebook.com"
+path = "/ig-api-upload/v25.0/17895695668000005"
+answer = "crates/publish/tests/fixtures/instagram-upload/rupload-ok.http"
+
+[[cassette.step]]
+method = "GET"
+host = "graph.facebook.com"
+path = "/v25.0/17895695668000005"
+answer = "e2e/qa/cassettes/answers/batch/batch-reel-5-status-processing.http"
+
+[[cassette.step]]
+method = "GET"
+host = "graph.facebook.com"
+path = "/v25.0/17895695668000005"
+answer = "e2e/qa/cassettes/answers/batch/batch-reel-5-status-finished.http"
+
+[[cassette.step]]
+method = "GET"
+host = "graph.facebook.com"
+path = "/v25.0/{user}/content_publishing_limit"
+answer = "crates/publish/tests/fixtures/instagram-upload/limit-room.http"
+
+[[cassette.step]]
+method = "POST"
+host = "graph.facebook.com"
+path = "/v25.0/{user}/media_publish"
+answer = "e2e/qa/cassettes/answers/batch/batch-reel-5-publish-ok.http"
+
+[[cassette.step]]
+method = "GET"
+host = "graph.facebook.com"
+path = "/v25.0/17920238422000005"
+answer = "e2e/qa/cassettes/answers/batch/batch-reel-5-permalink.http"
+
+[[cassette]]
+id = "batch-tweet-1"
+call = "X post 1 of a batch"
+origin = "written"
+capture = false
+why_not_captured = "a network: the capture run signs in to nobody's account and posts nothing"
+
+[[cassette.step]]
+method = "POST"
+host = "api.x.com"
+path = "/2/media/upload/initialize"
+answer = "e2e/qa/cassettes/answers/batch/batch-tweet-1-initialize-ok.http"
+
+[[cassette.step]]
+method = "POST"
+host = "api.x.com"
+path = "/2/media/upload/1880028106020500001/append"
+answer = "crates/publish/tests/fixtures/x-upload/append-ok.http"
+
+[[cassette.step]]
+method = "POST"
+host = "api.x.com"
+path = "/2/media/upload/1880028106020500001/finalize"
+answer = "e2e/qa/cassettes/answers/batch/batch-tweet-1-finalize-processing.http"
+
+[[cassette.step]]
+method = "GET"
+host = "api.x.com"
+path = "/2/media/upload"
+query = { "command" = "STATUS", "media_id" = "1880028106020500001" }
+answer = "e2e/qa/cassettes/answers/batch/batch-tweet-1-status-in-progress.http"
+
+[[cassette.step]]
+method = "GET"
+host = "api.x.com"
+path = "/2/media/upload"
+query = { "command" = "STATUS", "media_id" = "1880028106020500001" }
+answer = "e2e/qa/cassettes/answers/batch/batch-tweet-1-status-succeeded.http"
+
+[[cassette.step]]
+method = "POST"
+host = "api.x.com"
+path = "/2/tweets"
+body = { "/media/media_ids/0" = "1880028106020500001" }
+answer = "e2e/qa/cassettes/answers/batch/batch-tweet-1-post-created.http"
+
+[[cassette]]
+id = "batch-tweet-2"
+call = "X post 2 of a batch"
+origin = "written"
+capture = false
+why_not_captured = "a network: the capture run signs in to nobody's account and posts nothing"
+
+[[cassette.step]]
+method = "POST"
+host = "api.x.com"
+path = "/2/media/upload/initialize"
+answer = "e2e/qa/cassettes/answers/batch/batch-tweet-2-initialize-ok.http"
+
+[[cassette.step]]
+method = "POST"
+host = "api.x.com"
+path = "/2/media/upload/1880028106020500002/append"
+answer = "crates/publish/tests/fixtures/x-upload/append-ok.http"
+
+[[cassette.step]]
+method = "POST"
+host = "api.x.com"
+path = "/2/media/upload/1880028106020500002/finalize"
+answer = "e2e/qa/cassettes/answers/batch/batch-tweet-2-finalize-processing.http"
+
+[[cassette.step]]
+method = "GET"
+host = "api.x.com"
+path = "/2/media/upload"
+query = { "command" = "STATUS", "media_id" = "1880028106020500002" }
+answer = "e2e/qa/cassettes/answers/batch/batch-tweet-2-status-in-progress.http"
+
+[[cassette.step]]
+method = "GET"
+host = "api.x.com"
+path = "/2/media/upload"
+query = { "command" = "STATUS", "media_id" = "1880028106020500002" }
+answer = "e2e/qa/cassettes/answers/batch/batch-tweet-2-status-succeeded.http"
+
+[[cassette.step]]
+method = "POST"
+host = "api.x.com"
+path = "/2/tweets"
+body = { "/media/media_ids/0" = "1880028106020500002" }
+answer = "e2e/qa/cassettes/answers/batch/batch-tweet-2-post-created.http"
+
+[[cassette]]
+id = "batch-tweet-3"
+call = "X post 3 of a batch"
+origin = "written"
+capture = false
+why_not_captured = "a network: the capture run signs in to nobody's account and posts nothing"
+
+[[cassette.step]]
+method = "POST"
+host = "api.x.com"
+path = "/2/media/upload/initialize"
+answer = "e2e/qa/cassettes/answers/batch/batch-tweet-3-initialize-ok.http"
+
+[[cassette.step]]
+method = "POST"
+host = "api.x.com"
+path = "/2/media/upload/1880028106020500003/append"
+answer = "crates/publish/tests/fixtures/x-upload/append-ok.http"
+
+[[cassette.step]]
+method = "POST"
+host = "api.x.com"
+path = "/2/media/upload/1880028106020500003/finalize"
+answer = "e2e/qa/cassettes/answers/batch/batch-tweet-3-finalize-processing.http"
+
+[[cassette.step]]
+method = "GET"
+host = "api.x.com"
+path = "/2/media/upload"
+query = { "command" = "STATUS", "media_id" = "1880028106020500003" }
+answer = "e2e/qa/cassettes/answers/batch/batch-tweet-3-status-in-progress.http"
+
+[[cassette.step]]
+method = "GET"
+host = "api.x.com"
+path = "/2/media/upload"
+query = { "command" = "STATUS", "media_id" = "1880028106020500003" }
+answer = "e2e/qa/cassettes/answers/batch/batch-tweet-3-status-succeeded.http"
+
+[[cassette.step]]
+method = "POST"
+host = "api.x.com"
+path = "/2/tweets"
+body = { "/media/media_ids/0" = "1880028106020500003" }
+answer = "e2e/qa/cassettes/answers/batch/batch-tweet-3-post-created.http"
+
+[[cassette]]
+id = "batch-tweet-4"
+call = "X post 4 of a batch"
+origin = "written"
+capture = false
+why_not_captured = "a network: the capture run signs in to nobody's account and posts nothing"
+
+[[cassette.step]]
+method = "POST"
+host = "api.x.com"
+path = "/2/media/upload/initialize"
+answer = "e2e/qa/cassettes/answers/batch/batch-tweet-4-initialize-ok.http"
+
+[[cassette.step]]
+method = "POST"
+host = "api.x.com"
+path = "/2/media/upload/1880028106020500004/append"
+answer = "crates/publish/tests/fixtures/x-upload/append-ok.http"
+
+[[cassette.step]]
+method = "POST"
+host = "api.x.com"
+path = "/2/media/upload/1880028106020500004/finalize"
+answer = "e2e/qa/cassettes/answers/batch/batch-tweet-4-finalize-processing.http"
+
+[[cassette.step]]
+method = "GET"
+host = "api.x.com"
+path = "/2/media/upload"
+query = { "command" = "STATUS", "media_id" = "1880028106020500004" }
+answer = "e2e/qa/cassettes/answers/batch/batch-tweet-4-status-in-progress.http"
+
+[[cassette.step]]
+method = "GET"
+host = "api.x.com"
+path = "/2/media/upload"
+query = { "command" = "STATUS", "media_id" = "1880028106020500004" }
+answer = "e2e/qa/cassettes/answers/batch/batch-tweet-4-status-succeeded.http"
+
+[[cassette.step]]
+method = "POST"
+host = "api.x.com"
+path = "/2/tweets"
+body = { "/media/media_ids/0" = "1880028106020500004" }
+answer = "e2e/qa/cassettes/answers/batch/batch-tweet-4-post-created.http"
+
+[[cassette]]
+id = "batch-tweet-5"
+call = "X post 5 of a batch"
+origin = "written"
+capture = false
+why_not_captured = "a network: the capture run signs in to nobody's account and posts nothing"
+
+[[cassette.step]]
+method = "POST"
+host = "api.x.com"
+path = "/2/media/upload/initialize"
+answer = "e2e/qa/cassettes/answers/batch/batch-tweet-5-initialize-ok.http"
+
+[[cassette.step]]
+method = "POST"
+host = "api.x.com"
+path = "/2/media/upload/1880028106020500005/append"
+answer = "crates/publish/tests/fixtures/x-upload/append-ok.http"
+
+[[cassette.step]]
+method = "POST"
+host = "api.x.com"
+path = "/2/media/upload/1880028106020500005/finalize"
+answer = "e2e/qa/cassettes/answers/batch/batch-tweet-5-finalize-processing.http"
+
+[[cassette.step]]
+method = "GET"
+host = "api.x.com"
+path = "/2/media/upload"
+query = { "command" = "STATUS", "media_id" = "1880028106020500005" }
+answer = "e2e/qa/cassettes/answers/batch/batch-tweet-5-status-in-progress.http"
+
+[[cassette.step]]
+method = "GET"
+host = "api.x.com"
+path = "/2/media/upload"
+query = { "command" = "STATUS", "media_id" = "1880028106020500005" }
+answer = "e2e/qa/cassettes/answers/batch/batch-tweet-5-status-succeeded.http"
+
+[[cassette.step]]
+method = "POST"
+host = "api.x.com"
+path = "/2/tweets"
+body = { "/media/media_ids/0" = "1880028106020500005" }
+answer = "e2e/qa/cassettes/answers/batch/batch-tweet-5-post-created.http"
+
+[[cassette]]
+id = "batch-tweet-6"
+call = "X post 6 of a batch"
+origin = "written"
+capture = false
+why_not_captured = "a network: the capture run signs in to nobody's account and posts nothing"
+
+[[cassette.step]]
+method = "POST"
+host = "api.x.com"
+path = "/2/media/upload/initialize"
+answer = "e2e/qa/cassettes/answers/batch/batch-tweet-6-initialize-ok.http"
+
+[[cassette.step]]
+method = "POST"
+host = "api.x.com"
+path = "/2/media/upload/1880028106020500006/append"
+answer = "crates/publish/tests/fixtures/x-upload/append-ok.http"
+
+[[cassette.step]]
+method = "POST"
+host = "api.x.com"
+path = "/2/media/upload/1880028106020500006/finalize"
+answer = "e2e/qa/cassettes/answers/batch/batch-tweet-6-finalize-processing.http"
+
+[[cassette.step]]
+method = "GET"
+host = "api.x.com"
+path = "/2/media/upload"
+query = { "command" = "STATUS", "media_id" = "1880028106020500006" }
+answer = "e2e/qa/cassettes/answers/batch/batch-tweet-6-status-in-progress.http"
+
+[[cassette.step]]
+method = "GET"
+host = "api.x.com"
+path = "/2/media/upload"
+query = { "command" = "STATUS", "media_id" = "1880028106020500006" }
+answer = "e2e/qa/cassettes/answers/batch/batch-tweet-6-status-succeeded.http"
+
+[[cassette.step]]
+method = "POST"
+host = "api.x.com"
+path = "/2/tweets"
+body = { "/media/media_ids/0" = "1880028106020500006" }
+answer = "e2e/qa/cassettes/answers/batch/batch-tweet-6-post-created.http"

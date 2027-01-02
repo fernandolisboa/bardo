@@ -50,6 +50,11 @@ impl LibraryScope {
 /// created there from a project entry with no project open (#411).
 pub struct ShowGlobal(pub LibraryItem);
 
+/// A section of an item's screen (its look, poses, sheet, pictures) began
+/// an action: what the screen last said goes, as with one of its own
+/// (#1078).
+pub struct Began;
+
 /// What the last action said, for the bar of a form ([`kit::record_bar`]).
 pub fn bar_said(tone: Tone, text: impl Into<SharedString>, cx: &App) -> (BarSaid, AnyElement) {
     let how = match tone {

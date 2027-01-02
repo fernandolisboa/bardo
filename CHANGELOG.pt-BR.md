@@ -131,6 +131,10 @@ as versões anteriores estão só no `CHANGELOG.md`.
   que levava o antigo. Os posts são escritos a partir do que é dito nele.
   Modelos de prompt tem um tipo novo para eles, e a política de privacidade diz o
   que é enviado.
+- **Um quadro colocado à mão fica depois que o Bardo acha quem fala**
+  (#1039): colocado no editor antes de o Bardo olhar o vídeo, ele se
+  perdia quando a busca terminava. Agora ele fica no primeiro plano do
+  corte.
 - **O quadro segue quem fala** (#710): em um vídeo vertical feito de um
   corte, cada plano é enquadrado na pessoa que está falando, e o quadro
   desliza atrás de quem se mexe. Tudo é feito no seu computador, sem
@@ -250,6 +254,41 @@ as versões anteriores estão só no `CHANGELOG.md`.
   câmera parada, e aprender um estilo de um vídeo assim também falhava.
 - **O vídeo de origem para quando você sai dele** (#1036): ele seguia
   tocando, com som, depois que você abria outro lugar.
+- **Onde estão os posts de um lote acompanha o que acontece** (#1054): com
+  os vídeos feitos na tela, um post cancelado em Tarefas continuava ali
+  como agendado, e um a caminho nunca dizia que chegou, até você sair do
+  lugar e voltar. Agora cada um muda na hora, e a linha que conta todos
+  também.
+- **Quando um rascunho na fila sai é igual em todo lugar** (#1054): um
+  rascunho do TikTok além dos cinco do dia dizia em Tarefas que esperava
+  por uma hora a partir de agora, que é só quando o Bardo procura vaga de
+  novo. Agora diz qual limite ele espera e quando abre uma vaga, como em
+  Publicar.
+- **Horários que passam pela mudança do relógio** (#1054): a revisão de
+  vários posts mostrava a distância de hoje até o UTC em dias depois da
+  mudança do relógio. Agora ela diz só o fuso.
+- **Um horário errado não é prometido** (#1054): com uma data que não dá
+  para ler, o formulário de adiantar ainda dizia que o post sairia na
+  última data certa. Essa conta agora sai de **O que vai ser postado**
+  até a data ficar certa.
+- **Um Reel ou post a caminho sobrevive à suspensão do computador**
+  (#1054): quando o computador suspendia enquanto o Instagram ou o X ainda
+  processava o vídeo, o Bardo voltava, desistia do post e o deixava sem
+  publicar. Agora ele continua e publica, ainda uma vez só. Se volta mais
+  de 15 minutos depois do horário agendado, deixa o post para você decidir,
+  como já diz que faz.
+- **O primeiro trecho de um corte pode ser puxado pelo começo** (#1056):
+  arrastá-lo para antes de 0:00 não fazia nada, e os segundos de sobra que
+  um corte guarda antes do seu começo ficavam fora de alcance. O que você
+  arrasta agora volta, com a imagem, a voz e as legendas, até onde o
+  arquivo vai.
+- **Voltar para duas janelas traz de volta o plano inteiro** (#1056): com
+  *Duas janelas onde couber* ligado, *Uma janela* mudava por inteiro um
+  plano em que duas pessoas se revezam, mas *Duas pessoas* depois mudava
+  só a fala sob o cursor. Agora cada uma muda o plano inteiro.
+- **O aviso sobre uma gravação posta num corte diz o que aconteceu**
+  (#1056): dizia que a narração e as legendas tinham ficado onde estavam,
+  quando os clipes de um corte levam as deles e só a música fica.
 
 ### Legendas
 
@@ -376,6 +415,9 @@ as versões anteriores estão só no `CHANGELOG.md`.
   onda: escolher uma toca a partir dela e mostra a nota.
 - **Só uma coisa toca por vez** (#904): começar uma amostra de voz, uma
   faixa, uma prévia ou a narração pausa o que tocava antes.
+- **Uma voz que o Eleven v4 recusa é dita** (#1078): a narração falhava com
+  "uma resposta que o Bardo não entende". Agora diz que o modelo não aceita
+  esta voz, e para escolher outra voz ou outro modelo.
 
 ### Cenas
 
@@ -456,6 +498,9 @@ as versões anteriores estão só no `CHANGELOG.md`.
 
 ### Editor
 
+- **A janela de corte acompanha a mão até a borda da imagem** (#1095):
+  arrastada para fora da prévia em 9:16 num gesto rápido, ela parava antes
+  da borda. O mesmo valia para as duas janelas de um corte.
 - **O recado para uma ponte de IA fica guardado** (#1013): o que você
   digitava para o modelo se perdia ao abrir a ponte de outro corte ou fechar
   o editor. Agora ele espera no corte dele, também depois de outro vídeo,
@@ -521,6 +566,26 @@ as versões anteriores estão só no `CHANGELOG.md`.
 - **O editor diz quando um clipe é mídia encontrada** (#535): o cartão
   mostrava um prompt que não é usado, e os detalhes diziam que a cena não
   tinha imagem.
+- **A prévia de um clipe mais longo que o filme dele começa onde deve**
+  (#536): um clipe esticado além do fim do filme podia também começar depois
+  desse fim, e não mostrava nada.
+- **O anel do teclado nunca se perde no editor** (#536): quando o botão
+  apertado some, como ao remover um clipe, o teclado volta para as trilhas.
+- **Vídeos longos abrem e trocam de etapa em um instante** (#536): as
+  legendas de um vídeo de 40 minutos eram comparadas, uma a uma, com a
+  narração inteira: Cenas, Edição e Render levavam até dez vezes mais.
+- **As sugestões de corte perguntam do orçamento em palavras que dá para
+  ler** (#536): nos temas claros a pergunta saía clara sobre o painel escuro
+  do editor, e a linha do mês passava da borda.
+- **A checagem de ritmo acende o trecho escolhido** (#536): a linha dele na
+  lista ficava como estava.
+- **Um arquivo recusado na importação diz por quê onde você olha** (#536): o
+  motivo ficava abaixo do que aparece do painel de mídia.
+- **O mesmo modelo por dois caminhos se distingue na ponte** (#536): quando
+  um modelo de vídeo é oferecido pelo fabricante e pelo plano da Higgsfield,
+  cada um diz de quem é.
+- **A ajuda funciona sobre o editor** (#536): com o Guia aberto ali, o menu
+  dele e o cartão de atalhos abrem, e o Ctrl+F1 também.
 
 ### Anúncios
 
@@ -542,6 +607,16 @@ as versões anteriores estão só no `CHANGELOG.md`.
 - **Uma exclusão recusada para de avisar quando o desenho acaba** (#1037):
   *Uma imagem de conceito já está sendo desenhada para este produto* ficava
   ali com nada mais sendo desenhado.
+- **Uma foto vai para o provedor sem o que a câmera anotou nela**
+  (#538): a foto de um produto de até 3,5 MB, e uma foto pequena usada
+  como referência, iam como chegaram, com o local em que foram tiradas
+  quando o celular o anotou. Agora são regravadas antes, e a que não pode
+  ser regravada não é enviada; o seu arquivo fica como está. A cópia de um
+  vídeo de referência enviada para análise também perde o local.
+- **O que a pesquisa precisa é dito por inteiro** (#538): com um plano em
+  primeiro lugar e sem chave, a ficha do produto diz que a pesquisa na
+  web precisa da chave do provedor dela, e que o resto pode ser escrito
+  no plano.
 
 ### Estilos aprendidos
 
@@ -784,6 +859,22 @@ as versões anteriores estão só no `CHANGELOG.md`.
   cortadas em cima e embaixo.
 - **Valores pequenos aparecem como "menos de US$ 0,01"** (#1038), e não mais
   como "até menos de US$ 0,01".
+- **Um vídeo fora de um canal segue o *Padrão*, não um canal** (#1053): as
+  configurações dele diziam *Padrão do canal* e *Do canal* ao lado do
+  narrador, do formato, do estilo e do modo que ele usaria. Agora dizem
+  *Padrão*.
+- **Compor muitas cenas mostra quanto já foi** (#1053): a tarefa contava cada
+  clipe só quando chegava nele, e noventa cenas diziam 92% com oito prontas.
+- **A palavra *Versão* sobre um modelo fica inteira** (#1053): em um tema de
+  fonte monoespaçada ela se partia em duas sobre uma versão curta.
+- **Continuar editando vai até o que o salvamento recusou** (#1053): em um
+  modelo de prompt ou em uma conta com o *Salvar* recusado, *Continuar
+  editando* devolvia o teclado com o campo fora da vista. Agora o campo
+  aparece na tela.
+- **Não vistos conta as notas abertas de uma pesquisa** (#1053): depois de
+  adiantar um vídeo, a lista contava o que as verificações do roteiro, das
+  cenas e do resto deixaram aberto, e nada da verificação das entradas do
+  dossiê.
 - **Custos diz quando um gasto não foi de um canal** (#1059): um estilo
   aprendido, um produto ou a aparência de um narrador apareciam como canal
   desconhecido. A contagem de notas embaixo de uma cena também aparece
@@ -805,9 +896,47 @@ as versões anteriores estão só no `CHANGELOG.md`.
   criar outra no lugar antigo e salvar ali. Agora ela espera a pasta; uma
   imagem ou uma voz já paga fica guardada e vai para a pasta quando ela
   volta.
+- **Importar e Cancelar ficam à vista num pacote com muita coisa**
+  (#538): uma lista longa empurrava os dois para fora da janela. Agora a
+  lista rola acima deles, e o teclado volta aos projetos quando ela
+  fecha.
+- **O formulário de uma cópia vinculada não recebe texto** (#1078): os
+  campos de um narrador, produto, lugar, personagem, objeto, estilo ou
+  modelo que segue o de outro projeto recebiam palavras que nunca poderiam
+  ser salvas. Agora são só de leitura, e ainda dá para selecionar e copiar
+  o texto. **Desvincular** torna a cópia sua, para mudar.
+- **Um item vindo de um arquivo ganha um nome só dele** (#1078): um
+  narrador, produto ou estilo aberto de um arquivo ficava com o nome de um
+  global que o projeto já listava, e os dois pareciam o mesmo. Agora ganha
+  **(importada)** depois do nome.
+- **O que uma ação disse some com a próxima** (#1078): "Salvo" ou
+  "importado" continuava na tela depois que outra coisa era feita ali, e
+  parecia ser sobre ela. Vale para Narradores, Produtos, Mundo, Estilos e
+  Modelos de prompt.
+- **O Tab fica no seletor de projetos** (#1078): com o seletor aberto,
+  Shift+Tab na busca levava o teclado para a página atrás dele. Tab e
+  Shift+Tab agora dão a volta dentro dele até ele fechar.
 
 ### Tarefas
 
+- **O formulário do Adiantar percebe o que você mudou com ele aberto**
+  (#1039): ele leva você às Configurações para ligar um banco de mídia,
+  salvar uma chave ou conectar uma conta, e na volta ainda dizia que
+  faltava. Agora a opção já pode ser marcada, e o que você tinha escolhido
+  continua lá. Se a última etapa que você escolheu ficou pronta nesse
+  meio-tempo, ou se o canal ou a visibilidade de uma postagem mudou, ele
+  pede que você aceite de novo.
+- **Uma tarefa que aguarda a pasta do projeto diz isso mesmo depois de uma
+  tentativa que falhou** (#1039): ela dizia que tentaria de novo sozinha, o
+  que só acontece quando a pasta volta ou o projeto sai do arquivo.
+- **O modelo da OpenAI aparece pelo nome** (#1039): quando a OpenAI
+  respondia com o dia da versão, o código do modelo aparecia no lugar.
+- **A janela não congela mais enquanto um arquivo grande é gravado**
+  (#1082): durante a exportação de um projeto com gigabytes de mídia,
+  tudo o que o Bardo salvava, até um clique em **Cancelar**, podia esperar
+  meio minuto com a janela parada. Pacotes, backups, pastas movidas,
+  exportações e vídeos copiados agora vão para o disco aos poucos, e salvar
+  espera só alguns instantes.
 - **A barra de progresso de uma tarefa diz de qual tarefa é** (#1039): o
   leitor de tela lia uma porcentagem sem nome.
 - **Uma tarefa que falhou de vez não diz mais que está tentando de novo**
@@ -842,6 +971,17 @@ as versões anteriores estão só no `CHANGELOG.md`.
 - **Uma tarefa cancelada não mostra mais um custo que foi devolvido**
   (#1039, #1073): quando o provedor cancelava um clipe ou uma ponte antes de
   começar, o custo saía de Custos, mas a linha em Tarefas mantinha o valor.
+- **Uma recusa por falta de permissão diz isso** (#538): quando a chave
+  ou o plano vale mas não pode fazer o que foi pedido, a tarefa diz isso
+  também do plano, e onde conferir em Configurações.
+- **Tarefas fecha pelo próprio painel** (#536): em uma janela estreita o
+  painel cobre o botão que o abriu, por isso agora tem um **×**.
+- **Um modelo posto de volta é encontrado por Tentar de novo** (#536): a
+  profundidade das imagens falhava outra vez até o Bardo ser reaberto.
+- **Uma checagem de roteiro cancelada para de dizer que está lendo**
+  (#1078): o cartão dizia **Lendo o roteiro…** por um instante depois que a
+  tarefa era cancelada em Tarefas. Agora a página do vídeo acompanha na
+  hora.
 
 ### Configurações
 
@@ -891,6 +1031,21 @@ as versões anteriores estão só no `CHANGELOG.md`.
   na altura do cabeçalho, e **Este projeto** ficava cortado ou fora de
   alcance. Agora a lista termina junto com a janela, em todos os estilos
   da interface.
+- **Verificar espera um programa que exista** (#538): com um arquivo de
+  programa escolhido e depois movido, o **Verificar** de um plano rodava
+  e falhava. Agora fica desligado até o arquivo ser achado ou outro ser
+  escolhido.
+- **Quem faz o trabalho diz qual chave falta** (#538): um provedor que
+  ainda não pode ser escolhido diz, ao passar o mouse, a chave de que
+  precisa.
+- **Os botões longos de uma tarefa que falhou quebram a linha** (#538):
+  o de tentar de novo depois que o limite volta, com a data, passava da
+  borda do painel de Tarefas. Agora ocupa as linhas de que precisa.
+- **Os passos da BytePlus ModelArk têm a numeração certa** (#538): uma
+  linha que continuava o passo 5 aparecia como outro passo 5.
+- **A política de privacidade cita o X e o GitHub** (#538): faltava o X
+  entre as redes que recebem o que você posta, e o GitHub como o lugar em
+  que o Bardo procura as versões novas. O que é enviado não mudou.
 
 ### Modelos
 
@@ -943,6 +1098,9 @@ as versões anteriores estão só no `CHANGELOG.md`.
 
 ### Aparência
 
+- **Todo tema do painel Aparência aceita o clique** (#1096): com Latão e os
+  temas Fósforo, a lista termina abaixo do painel, e um clique no último
+  tema fechava os dois sem escolher nada.
 - **Um aviso em que falta algo tem o botão que leva até lá** (#965): onde
   uma tela dizia "salve uma chave nas Configurações", agora ela diz o que
   falta e tem **Abrir Chaves e planos**, que abre a linha daquele provedor,
@@ -1443,6 +1601,22 @@ as versões anteriores estão só no `CHANGELOG.md`.
   botão. A lista de **Cortes** andava do mesmo jeito quando a primeira
   imagem chegava ou um arquivo não era encontrado, e não anda mais: o
   estado de cada vídeo tem ali uma linha própria.
+- **O que abre pela barra de título fecha um tour** (#536): os menus da
+  barra de título abriam embaixo do cartão do tour.
+- **Um clique basta abaixo de um campo que se explica** (#1085): alguns
+  campos mostram uma nota só enquanto estão com o teclado, como **Formato**
+  nas configurações de um vídeo, o link de uma fonte, **Sempre** em Mundo e
+  a maioria das escolhas de um canal. Clicar num controle abaixo deles
+  tirava a nota na hora, o formulário subia sob o ponteiro e o clique não
+  fazia nada. Agora a nota fica até o botão do mouse ser solto.
+- **Um clique na borda de um campo põe o cursor ali** (#1078): um clique a
+  poucos pixels da borda esquerda de um campo de uma linha o colocava
+  depois da última letra. Agora ele vai para antes da primeira, e na borda
+  direita, para depois da última.
+- **Nada é cortado numa janela de 640 px em mais três lugares** (#1078): o
+  nome do lugar de uma cena, a idade da versão de um modelo de prompt e o
+  motivo ao lado do **Salvar** dele, e a última opção do **Tipo** de um
+  produto, que ficava sozinha numa segunda linha.
 
 ### Cenas compostas
 
@@ -1472,6 +1646,11 @@ as versões anteriores estão só no `CHANGELOG.md`.
 - **O progresso de várias cenas compostas não volta mais a cada cena**
   (#1048): Tarefas mostrava 100% no fim de cada cena e depois menos. Agora conta desde o
   começo todas as cenas que faltam compor.
+- **Uma cena de produto pode voltar a ser composta** (#536): **Composta**
+  não abria nada em uma cena com produto.
+- **Trocar o modelo de uma cena composta não guarda linhas vazias** (#536):
+  ir para um com menos linhas dizia que havia linhas demais, mesmo com as
+  que sobravam vazias.
 
 ### Cenas livres
 
@@ -1514,12 +1693,26 @@ as versões anteriores estão só no `CHANGELOG.md`.
   **Desenhar cenas 3D** desenha todas as que esperam, e um desenho
   interrompido continua do último quadro bom. Mudar um nome leva segundos
   e não desenha nada de novo.
+- **Cenas 3D que um modelo de texto escreve** (#736): escolha **Cena
+  escrita** e diga o que ela deve mostrar, para objetos e movimentos de que
+  você não tem um arquivo. O Blender desenha três quadros, que são
+  conferidos e corrigidos no máximo duas vezes; o clipe é desenhado de graça
+  quando você pede. Peça uma mudança com as suas palavras, use a nova versão
+  ou volte à anterior com o clipe dela. O programa roda isolado dos seus
+  arquivos e da rede, e um que veio em um pacote ou em um backup só roda
+  quando você desenha aquela cena.
+- **Escrever cenas 3D** (#736) escreve todas as que esperam, depois dos dois
+  valores de custo. Um adiantamento também as escreve, e **Escrita de
+  cenas** escolhe o modelo.
 - **Propor mapas em relevo** (#735), no grafismo de um canal ou nas
   configurações de um vídeo avulso, deixa o planejador de cenas propor
   alguns. Vem desligado até você ligar.
 - **A política de privacidade diz o que buscar o terreno mostra** (#735): a
   Amazon vê o seu endereço e mais ou menos onde fica o mapa. O Bardo pede
   que você aceite a nova versão.
+- **A política de privacidade diz o que mandar escrever uma cena 3D envia**
+  (#736): o texto dela, a narração, o programa e três quadros vão para o
+  provedor que escreve. O Bardo pede que você aceite a nova versão.
 - **Teste do Blender em Configurações › Cenas 3D** (#734), a primeira
   parte das cenas desenhadas em 3D pelo Blender do seu computador. A aba
   o encontra, roda ele isolado dos seus arquivos, das suas senhas, da sua
@@ -1954,6 +2147,8 @@ as versões anteriores estão só no `CHANGELOG.md`.
 
 ### Render e Publicação
 
+- **Digitar a data de um post não fecha mais o Bardo** (#1091): no Windows,
+  digitar o ano algarismo por algarismo fechava o app no terceiro.
 - **Assista ao vídeo no Render, na Publicação e na página de um corte**
   (#905): o Render toca o vídeo como está agora para a rede escolhida, no
   formato dela e com as legendas e os créditos, sem renderizar nada; quando
@@ -2080,6 +2275,95 @@ as versões anteriores estão só no `CHANGELOG.md`.
   pedia a chave de quem planeja as cenas, as outras etapas do vídeo
   continuavam pedindo. Em inglês, com a OpenAI escrevendo, o texto do
   aviso também estava errado ("a OpenAI key").
+- **Publicar diz o motivo, e no lugar certo** (#537): ao repetir cada
+  verificação da etapa apareceram pequenas falhas, agora corrigidas.
+  - Um envio que a rede recusou do jeito que foi, por ser repetido, por
+    exemplo, mostra o motivo dado pela própria rede, e um recusado por falta
+    de permissão diz o que conferir naquela rede, também em Tarefas, onde
+    falava de uma chave.
+  - Uma conta que não pode ser removida enquanto está conectada avisa no
+    cartão dela, não no fim da página.
+  - Depois de confirmar um envio numa revisão longa, o andamento do post
+    aparece na tela. O campo que o impede de começar também: uma capa,
+    um horário ou uma conta de marca digitados errado.
+  - Um envio que acabou de terminar não aparece mais, por um instante, como
+    falha dentro do Bardo.
+  - O limite de rascunhos do TikTok diz quando o próximo pode sair também
+    sob um rascunho já enviado.
+  - O fuso sob a data de um post é o daquela data, antes ou depois de uma
+    mudança de relógio.
+  - **Editar** numa observação sobre a miniatura ou um capítulo traz o campo
+    para a tela, e **Enter** salva o nome de um capítulo.
+  - A etapa procura de novo os arquivos renderizados cada vez que abre, e
+    não diz mais duas vezes que a miniatura está salva.
+- **Exportar para anúncios faz a profundidade que usa** (#537): um anúncio
+  com movimento de câmera por profundidade falhava nos formatos para
+  anúncios quando os mapas de profundidade ainda não existiam. Uma imagem
+  cuja profundidade não pode ser lida vai sem ela, e a exportação diz
+  quantas são.
+- **Custos acompanha o mês** (#537): deixada aberta na virada do mês, a tela
+  abre no mês novo. Um mês que você escolheu continua.
+- **A Visão geral acompanha uma tarefa que terminou** (#537): de vez em
+  quando ela continuava dizendo que o Bardo trabalhava num vídeo cujo post já
+  estava no ar, até você abrir outra tela.
+- **O motivo de uma gravação não ser importada fica à vista** (#537): em
+  Narração, uma gravação ou uma captura que não podia ser importada, por
+  falta de uma chave, por exemplo, avisava no topo da página, longe do
+  botão.
+- **As tabelas do Guia não cortam palavras** (#537): uma coluna curta ao lado
+  de uma longa partia "Instagram" em dois.
+- **Uma conta com o acesso retirado avisa uma vez só** (#537): depois de
+  **Verificar**, o cartão dela dava o mesmo motivo duas vezes. E os passos
+  para gerar o token do Instagram, no Guia, não contam mais o passo 3 duas
+  vezes.
+- **Um duplo clique em Mudar horário deixa o teclado na data** (#537): o
+  segundo clique o tirava de lá, e o que se digitava se perdia.
+- **Um Reel agendado diz o horário enquanto o Instagram o processa** (#537):
+  ele dizia que o Bardo publicaria assim que ficasse pronto. No X também.
+- **A pergunta antes de um render ou de uma exportação recebe o teclado**
+  (#536): Enter responde, e **Voltar** devolve o teclado ao botão que
+  perguntou. Antes, o Tab dava a volta na janela inteira para chegar lá.
+- **O som para ao sair de Render ou de Publicação** (#536): ir de uma para a
+  outra deixava o vídeo tocando.
+- **Disco cheio agora é dito** (#536): um render, um backup ou um arquivo
+  para um gerenciador de anúncios que fica sem espaço diz que o disco está
+  cheio, e não mais que algo deu errado dentro do Bardo.
+- **Pequenos defeitos achados pelo QA de ideias, dossiê e publicações**
+  (#1069): o que um *n deixados de fora* ou **Detalhes** aberto diz some
+  com o botão dele quando a página rola, e uma dica some quando a janela
+  muda de tamanho. **Editar movimento** em Clipes e **Escrever minha
+  ideia** rolam até o campo que abrem. No tour de Render, *Ajustes deste
+  vídeo* e *O último arquivo* entram na tela e acendem. Com 60 termos de
+  mídia, **Adicionar termo** diz por que está cinza. No Guia, *Nesta
+  página* marca a seção que está na tela. O envio não diz mais que o
+  conteúdo sintético foi declarado com a caixa desmarcada. Um Reel sem
+  números dois dias depois da publicação diz que o Instagram ainda não deu
+  nenhum, e um que não é mais encontrado diz só isso.
+
+### Clipes e cortes que dizem uma coisa só
+
+- **Um vídeo de origem sem som não se contradiz mais** (#1075): a lista
+  diz **Sem som** onde dizia *Lido em parte*, o corte aberto diz que
+  ninguém fala nele, e a revisão do render diz **Legendas: Nenhuma** onde
+  dizia *Ligadas*.
+- **Um vídeo do YouTube que o Google não consegue abrir é tratado como
+  tal** (#1075): uma busca por link que o Google recusa diz que o vídeo
+  pode ser privado, não listado ou ter saído do ar, em vez de "uma
+  resposta que o Bardo não entende". As palavras do Google continuam em
+  **Detalhes**.
+- **Valores abaixo de um centavo se leem bem dentro de uma frase**
+  (#1075): acabou o *cerca de menos de US$ 0,01*, e um orçamento ou limite
+  tão pequeno aparece como foi definido, como em *US$ 4,20 do orçamento de
+  US$ 0,002*.
+- **Palavras menores** (#1075): uma tarefa de um só clipe ou de uma só
+  imagem não fala mais em *1 of 1 clips*; um rascunho em 480p leva 480p no
+  nome, não o tamanho cheio do modelo; um clipe que falhou diz **Nenhum
+  clipe novo**, porque a cena ainda pode ter um; e o movimento da câmera
+  agora é **Movimento da câmera**, separado do **Movimento** da imagem.
+- **O que é dito nunca deixa um ponto de interrogação sozinho na linha**
+  (#1075): a última palavra vai com ele.
+- **A imagem grande deixa espaço para a transcrição numa janela pequena**
+  (#1075): ela cobria a transcrição e parte das abas.
 
 ## 0.9.0
 

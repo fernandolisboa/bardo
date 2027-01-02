@@ -1,0 +1,102 @@
+about = "A project package brought into the profile it came from"
+seed = "showcase"
+window = { width = 1260, height = 900 }
+every_look = false
+
+[[journey]]
+id = "package-twice"
+about = "Exports Archives and imports it beside itself: another name, folder and channels, and the same numbers"
+
+[[journey.step]]
+do = "Open Performance"
+click = { name = "Performance", role = "tabitem" }
+until = [{ chosen = { name = "Performance", role = "tabitem" } }, { shows = { name = "Open post", role = "button" } }]
+evidence = [{ check = "S12.239" }]
+
+[[journey.step]]
+do = "Open the project switcher"
+click = { name = "Switch project", role = "button" }
+until = [{ shows = { name = "New project…", role = "button" } }]
+
+[[journey.step]]
+do = "Open the menu of the open project"
+click = { name = "More actions", role = "button", nth = 1 }
+until = [{ shows = { name = "Export project…", role = "menuitem" } }]
+
+[[journey.step]]
+do = "Export it"
+within = 20
+click = { name = "Export project…", role = "menuitem" }
+until = [{ window = "file" }]
+
+[[journey.step]]
+do = "Say where"
+within = 900
+choose_file = "{work}/Archives.bardo-project"
+until = [
+    { file = "{work}/Archives.bardo-project" },
+    { query = "SELECT state FROM job WHERE kind = 'project_export' ORDER BY created_at DESC LIMIT 1", is = "done" },
+]
+
+[[journey.step]]
+do = "Open the ways to bring one in"
+click = { name = "Open or import…", role = "button" }
+until = [{ shows = { name = "Import a project package…", role = "menuitem" } }]
+
+[[journey.step]]
+do = "Pick a package"
+within = 20
+click = { name = "Import a project package…", role = "menuitem" }
+until = [{ window = "file" }]
+
+[[journey.step]]
+do = "Pick the same one"
+within = 30
+choose_file = "{work}/Archives.bardo-project"
+until = [{ shows = { name = "Teal", role = "radiobutton" } }]
+evidence = [{ check = "S12.239" }]
+
+[[journey.step]]
+do = "Roll to the end of the form"
+only_the_picture = "it rolls"
+wheel = { over = { name = "Choose…", role = "button" }, notches = -20 }
+
+[[journey.step]]
+do = "Import it"
+within = 900
+click = { name = "Import", role = "button" }
+until = [
+    { query = "SELECT state FROM job WHERE kind = 'project_import' ORDER BY created_at DESC LIMIT 1", is = "done" },
+    { query = "SELECT COUNT(*) FROM project WHERE name = 'Archives (2)'", is = "1" },
+    { query = "SELECT COUNT(*) FROM channel WHERE name = 'Space Archives (Archives (2))'", is = "1" },
+    { query = "SELECT COUNT(DISTINCT folder) FROM project WHERE name IN ('Archives', 'Archives (2)') AND folder <> ''", is = "2" },
+    { shows = { name = "Archives (2)", role = "radiobutton" } },
+]
+evidence = [
+    { check = "S12.239", expect = [{ query = "SELECT COUNT(*) FROM project WHERE name = 'Archives (2)'", is = "1" }, { query = "SELECT COUNT(*) FROM channel WHERE name = 'Space Archives (Archives (2))'", is = "1" }, { query = "SELECT COUNT(DISTINCT folder) FROM project WHERE name IN ('Archives', 'Archives (2)') AND folder <> ''", is = "2" }] },
+]
+
+[[journey.step]]
+do = "Look at both"
+only_the_picture = "both are listed"
+hover = { name = "Archives (2)", role = "radiobutton" }
+evidence = [{ check = "S12.239" }]
+
+[[journey.step]]
+do = "Open the one that came in"
+click = { name = "Archives (2)", role = "radiobutton" }
+until = [{ hides = { name = "New project…", role = "button" } }]
+
+[[journey.step]]
+do = "Open Channels, on the one that came"
+click = { name = "Channels and accounts", role = "tabitem" }
+until = [{ chosen = { name = "Space Archives (Archives (2))", role = "listitem" } }]
+evidence = [
+    { check = "S12.239", expect = [{ query = "SELECT COUNT(*) FROM project WHERE name = 'Archives (2)'", is = "1" }, { query = "SELECT COUNT(*) FROM channel WHERE name = 'Space Archives (Archives (2))'", is = "1" }, { query = "SELECT COUNT(DISTINCT folder) FROM project WHERE name IN ('Archives', 'Archives (2)') AND folder <> ''", is = "2" }] },
+]
+
+[[journey.step]]
+do = "Open its Performance"
+click = { name = "Performance", role = "tabitem" }
+until = [{ chosen = { name = "Performance", role = "tabitem" } }]
+evidence = [{ check = "S12.239" }]

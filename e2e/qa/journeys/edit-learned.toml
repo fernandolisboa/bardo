@@ -1,0 +1,379 @@
+about = "The look of a learned style: what is drawn in it, and what happens when its render line changes"
+seed = "showcase"
+window = { width = 1600, height = 960 }
+prepare = [["save-keys"], ["stage", "opening"], ["proxies"], ["wait-jobs"]]
+cassettes = ["gemini-pictures-nano-banana-3:20"]
+every_look = false
+minutes = 25
+
+[[journey]]
+id = "learned-draw"
+about = "With Visual on, the scenes, a character's picture and the thumbnail's background are drawn in the learned look, at the price shown"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “How long a signal last”"
+type = "How long a signal last"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "How long a signal last" },
+    { shows = { starts = "Ask Bardo: ", pt = "Pergunte ao Bardo: ", role = "text" } },
+    { shows = { name = "How long a signal lasts", within = { within = { role = "list" }, role = "listitem", nth = 1 }, role = "text" } },
+]
+
+[[journey.step]]
+do = "Open “How long a signal lasts”, the first of the list"
+click = { name = "How long a signal lasts", within = { within = { role = "list" }, role = "listitem", nth = 1 }, role = "text" }
+within = 30
+until = [
+    { hides = { name = "Search or go to…", role = "edit" } },
+    { shows = { starts = "Edit · ", pt = "Edição · ", role = "tabitem" } },
+]
+
+[[journey.step]]
+do = "Open the video's settings"
+click = { name = "Edit", pt = "Editar", role = "button", nth = 1 }
+until = [{ shows = { name = "Change", pt = "Alterar", role = "button" } }]
+
+[[journey.step]]
+do = "Change its style"
+click = { name = "Change", pt = "Alterar", role = "button" }
+until = [{ shows = { name = "Visual", role = "checkbox" } }]
+
+[[journey.step]]
+do = "Switch Visual on"
+click = { name = "Visual", role = "checkbox" }
+until = [{ chosen = { name = "Visual", role = "checkbox" } }]
+
+[[journey.step]]
+do = "Save it"
+click = { name = "Save", pt = "Salvar", role = "button", nth = 1 }
+until = [{ off = { name = "Save", pt = "Salvar", role = "button", nth = 1 } }]
+
+[[journey.step]]
+do = "Close the settings"
+click = { name = "Close", pt = "Fechar", role = "button" }
+until = [{ hides = { name = "Visual", role = "checkbox" } }]
+
+[[journey.step]]
+do = "Open its Scenes"
+click = { starts = "Scenes · ", pt = "Cenas · ", role = "tabitem" }
+until = [{ chosen = { starts = "Scenes · ", pt = "Cenas · ", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Show its notices"
+click = { name = "See all", role = "button" }
+until = [{ shows = { starts = "Draw them again", pt = "Desenhar todas de novo", role = "button" } }]
+evidence = [{ check = "S7.241", expect = [{ shows = { starts = "Draw them again", pt = "Desenhar todas de novo", role = "button" } }] }]
+
+[[journey.step]]
+do = "Draw them again"
+click = { starts = "Draw them again", pt = "Desenhar todas de novo", role = "button" }
+within = 60
+until = [
+    { query = "SELECT count(*) FROM scene s JOIN scene_plan p ON p.id=s.plan_id WHERE p.project_id=(SELECT id FROM video_project WHERE title='How long a signal lasts') AND s.pending_file IS NOT NULL", is = "3" },
+    { shows = { name = "Use new image", role = "button" } },
+]
+evidence = [
+    { check = "S7.241", expect = [{ query = "SELECT count(*) FROM generation WHERE prompt LIKE '%Render this whole image in this visual style:' || char(10) || 'Painterly digital illustration with soft volumetric light, fine film grain, deep navy and amber palette, crisp silhouettes against wide star fields' || char(10) || '%'", is = "3" }] },
+]
+
+[[journey.step]]
+do = "Use the new image of scene 1"
+click = { name = "Use new image", role = "button" }
+until = [
+    { query = "SELECT count(*) FROM scene s JOIN scene_plan p ON p.id=s.plan_id WHERE p.project_id=(SELECT id FROM video_project WHERE title='How long a signal lasts') AND s.pending_file IS NOT NULL", is = "2" },
+]
+evidence = [{ check = "S7.241" }]
+
+[[journey.step]]
+do = "Use the new image of scene 2"
+click = { name = "Use new image", role = "button" }
+until = [
+    { query = "SELECT count(*) FROM scene s JOIN scene_plan p ON p.id=s.plan_id WHERE p.project_id=(SELECT id FROM video_project WHERE title='How long a signal lasts') AND s.pending_file IS NOT NULL", is = "1" },
+]
+evidence = [{ check = "S7.241" }]
+
+[[journey.step]]
+do = "Use the new image of scene 3"
+click = { name = "Use new image", role = "button" }
+until = [
+    { query = "SELECT count(*) FROM scene s JOIN scene_plan p ON p.id=s.plan_id WHERE p.project_id=(SELECT id FROM video_project WHERE title='How long a signal lasts') AND s.pending_file IS NOT NULL", is = "0" },
+]
+evidence = [{ check = "S7.241" }]
+
+[[journey.step]]
+do = "Open World"
+click = { name = "World", role = "tabitem" }
+until = [{ shows = { name = "Captain Vega", role = "listitem" } }]
+
+[[journey.step]]
+do = "Open the looks"
+click = { name = "Look", role = "combobox", nth = 1 }
+until = [{ shows = { name = "Search the list", role = "edit" } }]
+
+[[journey.step]]
+do = "Pick the learned look"
+click = { name = "Learned look of Deep-space documentary", role = "text" }
+until = [{ hides = { name = "Search the list", role = "edit" } }]
+
+[[journey.step]]
+do = "Draw the picture"
+click = { starts = "Draw picture", role = "button" }
+within = 60
+until = [{ shows = { name = "Keep", role = "button" } }]
+evidence = [
+    { check = "S7.241", expect = [{ query = "SELECT count(*) FROM reference_picture WHERE prompt LIKE '%Render this whole image in this visual style:' || char(10) || 'Painterly digital illustration with soft volumetric light, fine film grain, deep navy and amber palette, crisp silhouettes against wide star fields' || char(10) || '%'", is = "1" }] },
+]
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “How long a signal last”"
+type = "How long a signal last"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "How long a signal last" },
+    { shows = { starts = "Ask Bardo: ", pt = "Pergunte ao Bardo: ", role = "text" } },
+    { shows = { name = "How long a signal lasts", within = { within = { role = "list" }, role = "listitem", nth = 1 }, role = "text" } },
+]
+
+[[journey.step]]
+do = "Open “How long a signal lasts”, the first of the list"
+click = { name = "How long a signal lasts", within = { within = { role = "list" }, role = "listitem", nth = 1 }, role = "text" }
+within = 30
+until = [
+    { hides = { name = "Search or go to…", role = "edit" } },
+    { shows = { starts = "Edit · ", pt = "Edição · ", role = "tabitem" } },
+]
+
+[[journey.step]]
+do = "Open its Render"
+click = { starts = "Render · ", pt = "Render · ", role = "tabitem" }
+until = [{ chosen = { starts = "Render · ", pt = "Render · ", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Wait for its check"
+within = 60
+until = [{ shows = { name = "Check again", pt = "Verificar de novo", role = "button" } }]
+
+[[journey.step]]
+do = "Leave TikTok · spacearchives out"
+only_the_picture = "its box is empty"
+click = { name = "TikTok · spacearchives", role = "checkbox" }
+
+[[journey.step]]
+do = "Leave Instagram Reels · spacearchives out"
+only_the_picture = "its box is empty"
+click = { name = "Instagram Reels · spacearchives", role = "checkbox" }
+
+[[journey.step]]
+do = "Leave X · space_archives out"
+only_the_picture = "its box is empty"
+click = { name = "X · space_archives", role = "checkbox" }
+
+[[journey.step]]
+do = "Press Render (1)"
+click = { name = "Render (1)", role = "button" }
+within = 30
+until = [{ shows = { name = "Render now", role = "button" } }]
+
+[[journey.step]]
+do = "Render now"
+click = { name = "Render now", role = "button" }
+until = [{ hides = { name = "Render now", role = "button" } }]
+
+[[journey.step]]
+do = "Wait for the file"
+within = 900
+until = [{ query = "SELECT count(*) FROM render WHERE project_id=(SELECT id FROM video_project WHERE title='How long a signal lasts')", is = "1" }]
+
+[[journey.step]]
+do = "Open its Publish"
+click = { starts = "Publish · ", pt = "Publicação · ", role = "tabitem" }
+until = [{ chosen = { starts = "Publish · ", pt = "Publicação · ", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Go to the thumbnail"
+only_the_picture = "the page goes to it"
+click = { name = "Go to the thumbnail", role = "button" }
+
+[[journey.step]]
+do = "Write what the background shows"
+fill = { field = { name = "Background prompt", role = "edit" }, text = "An antenna under a field of stars" }
+until = [{ field = { name = "Background prompt", role = "edit" }, is = "An antenna under a field of stars" }]
+
+[[journey.step]]
+do = "Draw a background"
+click = { starts = "Draw a background", role = "button" }
+within = 60
+until = [{ shows = { name = "Drawn background 1", role = "radiobutton" } }]
+evidence = [
+    { check = "S7.241", expect = [{ query = "SELECT count(*) FROM job WHERE payload LIKE '%An antenna under a field of stars%Render this whole image in this visual style:%Painterly digital illustration with soft volumetric light, fine film grain, deep navy and amber palette, crisp silhouettes against wide star fields%'", is = "1" }] },
+]
+
+[[journey.step]]
+do = "Write down what was sent"
+harness = ["sent", "gemini-pictures-nano-banana-3", "{work}/pictures.txt"]
+evidence = [{ check = "S7.241", files = ["{work}/pictures.txt"] }]
+
+[[journey]]
+id = "learned-change"
+about = "The delete card counts what the look was used in; another render line asks first, and the scenes are drawn again in it"
+
+[[journey.step]]
+do = "Open Styles"
+click = { name = "Styles", role = "tabitem" }
+until = [{ shows = { name = "Item actions", role = "button" } }]
+
+[[journey.step]]
+do = "Open the style's menu"
+click = { name = "Item actions", role = "button" }
+until = [{ shows = { name = "Delete", role = "menuitem" } }]
+
+[[journey.step]]
+do = "Press Delete"
+click = { name = "Delete", role = "menuitem" }
+until = [{ shows = { name = "Delete style", role = "button" } }]
+evidence = [{ check = "S12.482", expect = [{ shows = { name = "Delete style", role = "button" } }] }]
+
+[[journey.step]]
+do = "Cancel"
+click = { name = "Cancel", role = "button" }
+until = [{ hides = { name = "Delete style", role = "button" } }]
+
+[[journey.step]]
+do = "Accept the line Bardo wrote"
+click = { name = "Accept", role = "button", nth = 1 }
+until = [{ shows = { name = "Save the new line", role = "button" } }]
+evidence = [
+    { check = "S12.481", expect = [{ shows = { name = "Save the new line", role = "button" } }, { query = "SELECT count(*) FROM learned_style WHERE render_line LIKE '%small bright subjects%'", is = "0" }] },
+]
+
+[[journey.step]]
+do = "Save the new line"
+click = { name = "Save the new line", role = "button" }
+until = [{ hides = { name = "Save the new line", role = "button" } }]
+evidence = [
+    { check = "S12.481", expect = [{ hides = { name = "Save the new line", role = "button" } }, { query = "SELECT count(*) FROM learned_style WHERE render_line LIKE '%small bright subjects%'", is = "1" }] },
+]
+
+[[journey.step]]
+do = "Write the line with two spaces"
+fill = { field = { name = "Render line", role = "edit" }, text = "Painterly digital illustration, soft volumetric light,  deep navy and amber, fine grain, small bright subjects against wide dark fields" }
+until = [{ field = { name = "Render line", role = "edit" }, holds = "light,  deep" }]
+evidence = [{ check = "S12.481" }]
+
+[[journey.step]]
+do = "Press Save style"
+only_the_picture = "it saves and asks nothing"
+click = { name = "Save style", role = "button" }
+evidence = [{ check = "S12.481" }]
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “How long a signal last”"
+type = "How long a signal last"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "How long a signal last" },
+    { shows = { starts = "Ask Bardo: ", pt = "Pergunte ao Bardo: ", role = "text" } },
+    { shows = { name = "How long a signal lasts", within = { within = { role = "list" }, role = "listitem", nth = 1 }, role = "text" } },
+]
+
+[[journey.step]]
+do = "Open “How long a signal lasts”, the first of the list"
+click = { name = "How long a signal lasts", within = { within = { role = "list" }, role = "listitem", nth = 1 }, role = "text" }
+within = 30
+until = [
+    { hides = { name = "Search or go to…", role = "edit" } },
+    { shows = { starts = "Edit · ", pt = "Edição · ", role = "tabitem" } },
+]
+
+[[journey.step]]
+do = "Open its Scenes"
+click = { starts = "Scenes · ", pt = "Cenas · ", role = "tabitem" }
+until = [{ chosen = { starts = "Scenes · ", pt = "Cenas · ", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Show its notices"
+click = { name = "See all", role = "button" }
+until = [{ shows = { starts = "Draw them again", pt = "Desenhar todas de novo", role = "button" } }]
+evidence = [{ check = "S7.244", expect = [{ shows = { starts = "Draw them again", pt = "Desenhar todas de novo", role = "button" } }] }]
+
+[[journey.step]]
+do = "Draw them again"
+click = { starts = "Draw them again", pt = "Desenhar todas de novo", role = "button" }
+within = 60
+until = [
+    { query = "SELECT count(*) FROM scene s JOIN scene_plan p ON p.id=s.plan_id WHERE p.project_id=(SELECT id FROM video_project WHERE title='How long a signal lasts') AND s.pending_file IS NOT NULL", is = "3" },
+    { shows = { name = "Use new image", role = "button" } },
+]
+evidence = [
+    { check = "S7.244", expect = [{ query = "SELECT count(*) FROM generation WHERE prompt LIKE '%Render this whole image in this visual style:' || char(10) || 'Painterly digital illustration, soft volumetric light, deep navy and amber, fine grain, small bright subjects against wide dark fields' || char(10) || '%'", is = "3" }] },
+]
+
+[[journey.step]]
+do = "Use the new image"
+click = { name = "Use new image", role = "button" }
+until = [
+    { query = "SELECT count(*) FROM scene s JOIN scene_plan p ON p.id=s.plan_id WHERE p.project_id=(SELECT id FROM video_project WHERE title='How long a signal lasts') AND s.pending_file IS NOT NULL", is = "2" },
+]
+evidence = [{ check = "S7.244" }]
+
+[[journey.step]]
+do = "Open Styles"
+click = { name = "Styles", role = "tabitem" }
+until = [{ shows = { name = "Item actions", role = "button" } }]
+
+[[journey.step]]
+do = "Start another style"
+click = { name = "New learned style", role = "button" }
+until = [{ shows = { name = "Write by hand", role = "button" } }]
+
+[[journey.step]]
+do = "Name it"
+fill = { field = { name = "Name", role = "edit" }, text = "Second deep-space" }
+until = [{ field = { name = "Name", role = "edit" }, is = "Second deep-space" }]
+
+[[journey.step]]
+do = "Write it by hand"
+click = { name = "Write by hand", role = "button" }
+until = [{ shows = { name = "Render line", role = "edit" } }]
+
+[[journey.step]]
+do = "Write the same line"
+fill = { field = { name = "Render line", role = "edit" }, text = "Painterly digital illustration, soft volumetric light, deep navy and amber, fine grain, small bright subjects against wide dark fields" }
+until = [
+    { field = { name = "Render line", role = "edit" }, is = "Painterly digital illustration, soft volumetric light, deep navy and amber, fine grain, small bright subjects against wide dark fields" },
+]
+
+[[journey.step]]
+do = "Create it"
+click = { name = "Create style", role = "button" }
+until = [
+    { hides = { name = "Create style", role = "button" } },
+    { shows = { name = "Second deep-space", role = "listitem" } },
+]
+evidence = [{ check = "S12.482", expect = [{ shows = { name = "Second deep-space", role = "listitem" } }] }]
+
+[[journey.step]]
+do = "Write another line over it"
+fill = { field = { name = "Render line", role = "edit" }, text = "Flat paper cut-outs with soft shadows" }
+until = [{ field = { name = "Render line", role = "edit" }, is = "Flat paper cut-outs with soft shadows" }]
+
+[[journey.step]]
+do = "Save it"
+click = { name = "Save style", role = "button" }
+until = [{ query = "SELECT count(*) FROM learned_style WHERE render_line='Flat paper cut-outs with soft shadows'", is = "1" }]
+evidence = [
+    { check = "S12.482", expect = [{ query = "SELECT count(*) FROM learned_style WHERE render_line='Flat paper cut-outs with soft shadows'", is = "1" }] },
+]

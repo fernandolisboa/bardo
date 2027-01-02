@@ -4,8 +4,6 @@
 //! against the real one before it is animated, played or rendered.
 //! Bardo does not score likeness: the check is the user's, by eye.
 
-use std::time::SystemTime;
-
 use bardo_domain::VideoProjectId;
 
 use crate::Bardo;
@@ -27,7 +25,10 @@ impl Bardo {
             return Err(SceneError::Busy);
         }
         let mut plan = self.own_plan(project)?;
-        if plan.scene_mut(index, SystemTime::now())?.check_product()? {
+        if plan
+            .scene_mut(index, bardo_domain::now())?
+            .check_product()?
+        {
             self.scene_plans.save_scene(&plan, index)?;
         }
         Ok(())
@@ -47,7 +48,7 @@ impl Bardo {
         }
         let mut plan = self.own_plan(project)?;
         if plan
-            .scene_mut(index, SystemTime::now())?
+            .scene_mut(index, bardo_domain::now())?
             .check_product_clip()?
         {
             self.scene_plans.save_scene(&plan, index)?;

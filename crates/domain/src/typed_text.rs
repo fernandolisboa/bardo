@@ -141,10 +141,12 @@ pub enum SceneText {
     /// The same, typed for a scene that is not custom and shows another kind
     /// since: it waits for *Custom* to be picked again.
     SubjectAside,
+    /// What a written 3D scene must show (#736).
+    ScriptSubject,
     /// What is typed in the chat about the scene, not sent (#1011).
     Chat(ChatTarget),
-    /// The change asked for of a version of a custom scene, told by the
-    /// version's page.
+    /// The change asked for of a version of a custom scene or of a written
+    /// 3D scene, told by the version's code.
     Change(Said),
     /// The same once sent, until the scene has it: its job may stop before
     /// that, and the words are the user's again.
@@ -160,6 +162,7 @@ impl SceneText {
                 | Self::ThreeD
                 | Self::Subject
                 | Self::SubjectAside
+                | Self::ScriptSubject
                 | Self::Chat(_)
                 | Self::Change(_)
                 | Self::ChangeSent(_)
@@ -249,6 +252,7 @@ impl TypedText {
                     SceneText::ThreeD => "three_d".to_owned(),
                     SceneText::Subject => "subject".to_owned(),
                     SceneText::SubjectAside => "subject_aside".to_owned(),
+                    SceneText::ScriptSubject => "script_subject".to_owned(),
                     SceneText::Chat(target) => format!("chat:{}", target.code()),
                     SceneText::Change(page) => format!("change:{:016x}", page.0),
                     SceneText::ChangeSent(page) => format!("change_sent:{:016x}", page.0),
@@ -306,6 +310,7 @@ impl TypedText {
                     ["three_d"] => SceneText::ThreeD,
                     ["subject"] => SceneText::Subject,
                     ["subject_aside"] => SceneText::SubjectAside,
+                    ["script_subject"] => SceneText::ScriptSubject,
                     ["chat", target] => SceneText::Chat(ChatTarget::from_code(target)?),
                     ["change", page] => SceneText::Change(said(page)?),
                     ["change_sent", page] => SceneText::ChangeSent(said(page)?),
@@ -358,6 +363,7 @@ mod tests {
                 SceneText::ThreeD,
                 SceneText::Subject,
                 SceneText::SubjectAside,
+                SceneText::ScriptSubject,
                 SceneText::Chat(ChatTarget::Image),
                 SceneText::Chat(ChatTarget::Clip),
                 SceneText::Change(Said::of("<html>")),

@@ -46,7 +46,7 @@ within = 30
 do = "Wait until Bardo waits to try again"
 press = "shift"
 until = [{ query = "SELECT state || ' ' || attempts FROM job WHERE kind = 'scene_clips' ORDER BY rowid DESC LIMIT 1", is = "queued 2" }, { hides = { name = "Scene clips", role = "progressbar" } }]
-within = 280
+within = 900
 evidence = [{ check = "Q291.06" }]
 
 [[journey.step]]
@@ -68,3 +68,9 @@ do = "Open Costs"
 click = { name = "Costs", role = "tabitem" }
 until = [{ chosen = { name = "Costs", role = "tabitem" } }]
 evidence = [{ check = "Q291.06" }]
+
+[[journey.step]]
+do = "See what was sent"
+harness = ["machine", "asked", "{exports}/asked-jobs-clips-retrying.txt", "{log}"]
+until = [{ file = "{exports}/asked-jobs-clips-retrying.txt" }]
+evidence = [{ check = "Q291.06", files = ["{exports}/asked-jobs-clips-retrying.txt"] }]

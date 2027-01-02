@@ -1,5 +1,6 @@
 about = "The runner's own proof: a journey in every look"
 seed = "showcase"
+window = { width = 1260, height = 780 }
 
 [[journey]]
 id = "runner-search"

@@ -20,7 +20,7 @@
 
 use std::collections::{HashMap, HashSet};
 use std::path::Path;
-use std::time::{Duration, SystemTime};
+use std::time::Duration;
 
 use bardo_domain::{
     Bridge, BridgeId, ContentReview, ContentReviewRepository, CostPurpose, FOLLOW_ON_END,
@@ -759,7 +759,7 @@ impl ReviewHandler {
             finding.place = None;
             found.entry(place).or_default().push(finding);
         }
-        let reviewed_at = crate::publications::whole_millis(SystemTime::now());
+        let reviewed_at = crate::publications::whole_millis(bardo_domain::now());
         // One replaced while it was read is saved too, and let go at the
         // end of the run with the others that are gone.
         for (index, target) in targets.into_iter().enumerate() {

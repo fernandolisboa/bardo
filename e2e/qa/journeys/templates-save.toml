@@ -1,6 +1,6 @@
 about = "Templates: its list, the hints of its fields, and when a version can be saved, by the mouse and by the keyboard alone"
 seed = "showcase"
-window = { width = 1260, height = 780 }
+window = { width = 1260, height = 1000 }
 prepare = [["save-keys", "app"]]
 
 [[journey]]
@@ -70,6 +70,11 @@ evidence = [
 ]
 
 [[journey.step]]
+do = "Go on to the discard, which brings it into view"
+press = "tab"
+only_the_picture = "the ring is a picture"
+
+[[journey.step]]
 do = "Discard it"
 click = { name = "Discard changes", role = "button" }
 until = [{ hides = { name = "Discard changes", role = "button" } }, { off = { name = "Save as new version", role = "button" } }]
@@ -110,7 +115,7 @@ evidence = [{ check = "Q975.01" }, { check = "Q1012.02" }]
 do = "Press Enter on it"
 press = "enter"
 until = [{ shows = { name = "Save anyway", role = "button" } }]
-evidence = [{ check = "Q1012.02" }]
+evidence = [{ check = "Q1008.02" }, { check = "Q1012.02" }]
 
 [[journey.step]]
 do = "Go to Cancel"
@@ -121,7 +126,7 @@ only_the_picture = "the ring is a picture"
 do = "Cancel"
 press = "enter"
 until = [{ hides = { name = "Save anyway", role = "button" } }]
-evidence = [{ check = "Q1012.02" }]
+evidence = [{ check = "Q1008.02" }, { check = "Q1012.02" }]
 
 [[journey.step]]
 do = "Press Enter on Save again"
@@ -164,4 +169,62 @@ only_the_picture = "the ring is a picture"
 do = "Go to Save, which now can be pressed"
 press = "tab"
 only_the_picture = "the ring is a picture"
+evidence = [{ check = "Q975.01" }]
+
+[[journey]]
+id = "templates-save-global"
+about = "Types in a global template and takes it back, by the keyboard"
+
+[[journey.step]]
+do = "Open Global library"
+click = { name = "Global library", role = "tabitem" }
+until = [{ chosen = { name = "Global library", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open its Templates"
+click = { name = "Templates", pt = "Templates", nth = 2, role = "tabitem" }
+until = [{ off = { name = "Save as new version", role = "button" } }]
+evidence = [{ check = "Q975.01" }]
+
+[[journey.step]]
+do = "Go to the instructions"
+click = { name = "Instructions", role = "edit" }
+only_the_picture = "the field has the keyboard"
+
+[[journey.step]]
+do = "Type a letter"
+type = "z"
+until = [{ shows = { name = "Discard changes", role = "button" } }]
+
+[[journey.step]]
+do = "Go past the hint's link"
+press = "tab"
+only_the_picture = "the ring is a picture"
+
+[[journey.step]]
+do = "Go to the prompt"
+press = "tab"
+only_the_picture = "the hint moves under it"
+
+[[journey.step]]
+do = "Go past the hint's link"
+press = "tab"
+only_the_picture = "the ring is a picture"
+
+[[journey.step]]
+do = "Go to Save"
+press = "tab"
+only_the_picture = "the ring is a picture"
+evidence = [{ check = "Q975.01" }]
+
+[[journey.step]]
+do = "Go to Discard changes"
+press = "tab"
+only_the_picture = "the ring is a picture"
+evidence = [{ check = "Q975.01" }]
+
+[[journey.step]]
+do = "Discard it"
+press = "enter"
+until = [{ hides = { name = "Discard changes", role = "button" } }, { off = { name = "Save as new version", role = "button" } }]
 evidence = [{ check = "Q975.01" }]

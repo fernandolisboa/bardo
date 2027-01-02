@@ -1,0 +1,329 @@
+about = "The form of a channel: which one opens, a new one, its groups"
+seed = "showcase"
+window = { width = 1260, height = 780 }
+
+[[journey]]
+id = "channel-opens"
+about = "Comes to Channels from a video of each, and back to the one picked"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for the video"
+type = "o navio que"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "o navio que" },
+    { shows = { name = "O navio que sumiu duas vezes", role = "text" } },
+    { hides = { name = "World", role = "text" } },
+]
+
+[[journey.step]]
+do = "Open it"
+press = "enter"
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for “channels and”"
+type = "channels and"
+not_in = ["pt-BR"]
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "channels and" },
+    { shows = { name = "Channels and accounts", role = "text" } },
+]
+
+[[journey.step]]
+do = "Look for “canais e”"
+type = "canais e"
+only_in = ["pt-BR"]
+until = [{ field = { name = "Search or go to…", role = "edit" }, is = "canais e" }, { shows = { name = "Channels and accounts", role = "text" } }]
+
+[[journey.step]]
+do = "Open Channels and accounts"
+click = { name = "Channels and accounts", role = "text" }
+until = [{ hides = { name = "Search or go to…", role = "edit" } }, { shows = { name = "New channel", role = "button" } }]
+evidence = [{ check = "Q871.01", look = true, expect = [{ chosen = { name = "Vozes do Mar", role = "listitem" } }] }]
+
+[[journey.step]]
+do = "Pick Space Archives"
+click = { name = "Space Archives", role = "listitem" }
+until = [{ chosen = { name = "Space Archives", role = "listitem" } }]
+evidence = [{ check = "Q871.02", look = true }]
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for “overv”"
+type = "overv"
+not_in = ["pt-BR"]
+until = [{ field = { name = "Search or go to…", role = "edit" }, is = "overv" }, { shows = { name = "Overview", role = "text", nth = 1 } }]
+
+[[journey.step]]
+do = "Look for “visão”"
+type = "visão"
+only_in = ["pt-BR"]
+until = [{ field = { name = "Search or go to…", role = "edit" }, is = "visão" }, { shows = { name = "Overview", role = "text", nth = 1 } }]
+
+[[journey.step]]
+do = "Open Overview"
+click = { name = "Overview", role = "text", nth = 1 }
+until = [{ hides = { name = "Search or go to…", role = "edit" } }, { hides = { name = "New channel", role = "button" } }]
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for “channels and”"
+type = "channels and"
+not_in = ["pt-BR"]
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "channels and" },
+    { shows = { name = "Channels and accounts", role = "text" } },
+]
+
+[[journey.step]]
+do = "Look for “canais e”"
+type = "canais e"
+only_in = ["pt-BR"]
+until = [{ field = { name = "Search or go to…", role = "edit" }, is = "canais e" }, { shows = { name = "Channels and accounts", role = "text" } }]
+
+[[journey.step]]
+do = "Open Channels and accounts"
+click = { name = "Channels and accounts", role = "text" }
+until = [{ hides = { name = "Search or go to…", role = "edit" } }, { shows = { name = "New channel", role = "button" } }]
+evidence = [{ check = "Q871.01", look = true, expect = [{ chosen = { name = "Space Archives", role = "listitem" } }] }]
+
+[[journey]]
+id = "channel-new"
+about = "Opens and closes the groups of a new channel"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for “channels and”"
+type = "channels and"
+not_in = ["pt-BR"]
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "channels and" },
+    { shows = { name = "Channels and accounts", role = "text" } },
+]
+
+[[journey.step]]
+do = "Look for “canais e”"
+type = "canais e"
+only_in = ["pt-BR"]
+until = [{ field = { name = "Search or go to…", role = "edit" }, is = "canais e" }, { shows = { name = "Channels and accounts", role = "text" } }]
+
+[[journey.step]]
+do = "Open Channels and accounts"
+click = { name = "Channels and accounts", role = "text" }
+until = [{ hides = { name = "Search or go to…", role = "edit" } }, { shows = { name = "New channel", role = "button" } }]
+
+[[journey.step]]
+do = "Start a new channel"
+click = { name = "New channel", role = "button" }
+until = [{ shows = { name = "Create channel", role = "button" } }]
+evidence = [
+    { check = "Q871.01", look = true },
+    { check = "Q975.04", look = true },
+    { check = "Q871.02", look = true, expect = [{ off = { name = "Create channel", role = "button" } }] },
+]
+
+[[journey.step]]
+do = "Look at the groups below"
+only_the_picture = "it comes into view"
+hover = { name = "Production defaults", pt = "Padrões de produção", role = "button" }
+only_in = ["narrow"]
+evidence = [{ check = "Q871.01", look = true }, { check = "Q975.04", look = true }]
+
+[[journey.step]]
+do = "Roll on to the end of the form"
+only_the_picture = "the last groups are whole"
+wheel = { over = { name = "Graphics", pt = "Grafismo", role = "button" }, notches = -10 }
+evidence = [{ check = "Q871.01", look = true }, { check = "Q975.04", look = true }]
+
+[[journey.step]]
+do = "Open Look and themes"
+click = { name = "Look and themes", pt = "Visual e temas", role = "button" }
+until = [{ shows = { name = "Visual style", pt = "Estilo visual", role = "combobox" } }]
+evidence = [{ check = "Q871.01", look = true }]
+
+[[journey.step]]
+do = "Close it"
+click = { name = "Look and themes", pt = "Visual e temas", role = "button" }
+until = [{ hides = { name = "Visual style", pt = "Estilo visual", role = "combobox" } }]
+evidence = [{ check = "Q871.01", look = true }]
+
+[[journey.step]]
+do = "Tab to the niche"
+only_the_picture = "the ring moves"
+press = "tab"
+
+[[journey.step]]
+do = "Tab to the language"
+only_the_picture = "the ring moves"
+press = "tab"
+
+[[journey.step]]
+do = "Tab to the country"
+only_the_picture = "the ring moves"
+press = "tab"
+
+[[journey.step]]
+do = "Tab to the narrator"
+only_the_picture = "the ring moves"
+press = "tab"
+
+[[journey.step]]
+do = "Tab to what says more of it"
+only_the_picture = "the ring moves"
+press = "tab"
+
+[[journey.step]]
+do = "Tab to Look and themes"
+only_the_picture = "the ring moves"
+press = "tab"
+
+[[journey.step]]
+do = "Open it with Enter"
+press = "enter"
+until = [{ shows = { name = "Visual style", pt = "Estilo visual", role = "combobox" } }]
+evidence = [{ check = "Q871.01", look = true }]
+
+[[journey.step]]
+do = "Close it with Enter"
+press = "enter"
+until = [{ hides = { name = "Visual style", pt = "Estilo visual", role = "combobox" } }]
+evidence = [{ check = "Q871.01", look = true }]
+
+[[journey.step]]
+do = "Open Videos"
+click = { name = "Videos", pt = "Vídeos", role = "button" }
+until = [{ shows = { name = "Video format", pt = "Formato do vídeo", role = "combobox" } }]
+evidence = [{ check = "Q871.01", look = true }]
+
+[[journey.step]]
+do = "Open Production defaults"
+click = { name = "Production defaults", pt = "Padrões de produção", role = "button" }
+until = [{ shows = { name = "Scene clips", pt = "Clipes das cenas", role = "combobox" } }]
+evidence = [{ check = "Q871.01", look = true }]
+
+[[journey.step]]
+do = "Open Editing defaults"
+click = { starts = "Caption style: ", pt = "Estilo de legenda: ", role = "button" }
+until = [{ shows = { name = "Motion on stills", pt = "Movimento nas imagens", role = "combobox" } }]
+evidence = [{ check = "Q871.01", look = true }]
+
+[[journey.step]]
+do = "Open Graphics"
+click = { starts = "Start from: ", pt = "Começar de: ", role = "button" }
+until = [{ shows = { name = "Start from", pt = "Começar de", role = "combobox" } }]
+evidence = [{ check = "Q871.01", look = true }, { check = "Q944.02", look = true }]
+
+[[journey.step]]
+do = "Type a colour that is none"
+fill = { field = { name = "Background", pt = "Fundo", role = "edit" }, text = "zz" }
+until = [{ field = { name = "Background", pt = "Fundo", role = "edit" }, is = "zz" }]
+
+[[journey.step]]
+do = "Name the channel"
+fill = { field = { name = "Name", pt = "Nome", role = "edit" }, text = "Deep Time" }
+until = [{ field = { name = "Name", pt = "Nome", role = "edit" }, is = "Deep Time" }, { shows = { name = "Create channel", role = "button" } }]
+evidence = [{ check = "Q871.02", look = true }]
+
+[[journey.step]]
+do = "Create it"
+only_the_picture = "the field to fix and its line come into view"
+click = { name = "Create channel", role = "button" }
+evidence = [{ check = "Q944.02", look = true, expect = [{ query = "SELECT COUNT(*) FROM channel WHERE name = 'Deep Time'", is = "0" }] }]
+
+[[journey]]
+id = "channel-tour"
+about = "Takes the tour of Channels over a new channel and over a saved one"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for “channels and”"
+type = "channels and"
+not_in = ["pt-BR"]
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "channels and" },
+    { shows = { name = "Channels and accounts", role = "text" } },
+]
+
+[[journey.step]]
+do = "Look for “canais e”"
+type = "canais e"
+only_in = ["pt-BR"]
+until = [{ field = { name = "Search or go to…", role = "edit" }, is = "canais e" }, { shows = { name = "Channels and accounts", role = "text" } }]
+
+[[journey.step]]
+do = "Open Channels and accounts"
+click = { name = "Channels and accounts", role = "text" }
+until = [{ hides = { name = "Search or go to…", role = "edit" } }, { shows = { name = "New channel", role = "button" } }]
+
+[[journey.step]]
+do = "Start a new channel"
+click = { name = "New channel", role = "button" }
+until = [{ shows = { name = "Create channel", role = "button" } }]
+
+[[journey.step]]
+do = "Start the tour"
+press = "shift+f1"
+until = [{ shows = { name = "Next", pt = "Próximo", role = "button" } }]
+
+[[journey.step]]
+do = "Go on to “Language, country and narrator”"
+only_the_picture = "where the card stands is a picture"
+press = "right"
+
+[[journey.step]]
+do = "Go on to “Themes and look”"
+only_the_picture = "where the card stands is a picture"
+press = "right"
+evidence = [{ check = "Q944.02", look = true, expect = [{ shows = { name = "Visual style", pt = "Estilo visual", role = "combobox" } }] }]
+
+[[journey.step]]
+do = "Leave it"
+press = "escape"
+until = [{ hides = { name = "Next", pt = "Próximo", role = "button" } }]
+
+[[journey.step]]
+do = "Pick Space Archives"
+click = { name = "Space Archives", role = "listitem" }
+until = [{ chosen = { name = "Space Archives", role = "listitem" } }]
+
+[[journey.step]]
+do = "Start the tour"
+press = "shift+f1"
+until = [{ shows = { name = "Next", pt = "Próximo", role = "button" } }]
+
+[[journey.step]]
+do = "Go on to “Language, country and narrator”"
+only_the_picture = "where the card stands is a picture"
+press = "right"
+
+[[journey.step]]
+do = "Go on to “Themes and look”"
+only_the_picture = "where the card stands is a picture"
+press = "right"
+evidence = [{ check = "Q944.02", look = true }]

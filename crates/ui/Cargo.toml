@@ -21,6 +21,8 @@ tracing.workspace = true
 # Preview frames become RenderImages (ADR-0007); the X11 window icon is a PNG.
 image = { version = "0.25", default-features = false, features = ["png"] }
 sys-locale = "0.3"
+# A caret goes between letters as they are seen, as the library's fields do.
+unicode-segmentation = "1"
 serde = { workspace = true, optional = true }
 serde_json = { workspace = true, optional = true }
 

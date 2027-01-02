@@ -1,0 +1,157 @@
+about = "What Eleven v4 mutes on a narrator, in every look"
+seed = "showcase"
+window = { width = 1260, height = 1000 }
+prepare = [["save-keys", "app"], ["set", "DELETE FROM project_key"], ["set", "UPDATE video_project SET spend_cap_kind = 'off'"], ["set", "DELETE FROM budget"], ["set", "DELETE FROM project_budget"], ["set", "INSERT INTO persona (id, profile_id, name, voice_provider, voice_id, voice_name, tone, script_style, stability, similarity, style, speed, created_at, updated_at, realistic_voice, owner_project_id, shareable) SELECT '3c9a1f52-6f2d-4c1e-9a35-00000000c001', profile_id, 'Sea captain', 'gemini', 'Charon', 'Charon', 'Slow and warm.', 'Short sentences.', 50, 75, 35, 110, created_at, updated_at, realistic_voice, (SELECT id FROM project WHERE name = 'Archives'), shareable FROM persona WHERE name = 'Archivist'"], ["set", "UPDATE persona SET style = 35, speed = 110 WHERE name = 'Archivist'"], ["set", "UPDATE user_profile SET narration_model = 'eleven_v4'"]]
+cassettes = []
+minutes = 10
+
+[[journey]]
+id = "who-eleven-v4-setting"
+about = "Shows the model in Settings, then the narrators under Eleven v4"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “Settings”"
+type = "Settings"
+until = [{ field = { name = "Search or go to…", role = "edit" }, is = "Settings" }, { shows = { name = "Settings", pt = "Configurações", role = "text" } }]
+not_in = ["pt-BR"]
+
+[[journey.step]]
+do = "Write “Configurações”"
+type = "Configurações"
+until = [{ field = { name = "Search or go to…", role = "edit" }, is = "Configurações" }, { shows = { name = "Settings", pt = "Configurações", role = "text" } }]
+only_in = ["pt-BR"]
+
+[[journey.step]]
+do = "Go to Settings"
+click = { name = "Settings", pt = "Configurações", role = "text" }
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Open Who does the work"
+click = { name = "Who does the work", role = "listitem" }
+until = [{ chosen = { name = "Who does the work", role = "listitem" } }]
+not_in = ["narrow"]
+
+[[journey.step]]
+do = "Open Who does the work"
+click = { name = "Who does the work", role = "listitem" }
+until = [{ hides = { name = "Who does the work", role = "listitem" } }]
+only_in = ["narrow"]
+
+[[journey.step]]
+do = "Bring the narration's model into view"
+hover = { name = "Multilingual v2", role = "button" }
+only_the_picture = "it comes into view"
+evidence = [{ check = "Q732.04", look = true }]
+
+[[journey]]
+id = "who-eleven-v4-muted"
+about = "Opens a narrator of ElevenLabs and one of Google while Eleven v4 is picked"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “Narrators”"
+type = "Narrators"
+until = [{ field = { name = "Search or go to…", role = "edit" }, is = "Narrators" }, { shows = { name = "Narrators", pt = "Narradores", nth = 1, role = "text" } }]
+not_in = ["pt-BR"]
+
+[[journey.step]]
+do = "Write “Narradores”"
+type = "Narradores"
+until = [{ field = { name = "Search or go to…", role = "edit" }, is = "Narradores" }, { shows = { name = "Narrators", pt = "Narradores", nth = 1, role = "text" } }]
+only_in = ["pt-BR"]
+
+[[journey.step]]
+do = "Go to Narrators"
+click = { name = "Narrators", pt = "Narradores", nth = 1, role = "text" }
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Bring the note over them into view"
+hover = { name = "Open Who does the work", role = "button" }
+only_the_picture = "it comes into view"
+evidence = [{ check = "Q732.04", look = true }]
+
+[[journey.step]]
+do = "Read the note"
+wheel = { over = { name = "Open Who does the work", role = "button" }, notches = -3 }
+only_the_picture = "it rolls into view"
+only_in = ["narrow"]
+evidence = [{ check = "Q732.04", look = true }]
+
+[[journey.step]]
+do = "Bring the presets into view"
+hover = { name = "Play sample", role = "button" }
+only_the_picture = "they come into view"
+evidence = [{ check = "Q732.04", look = true }]
+
+[[journey.step]]
+do = "Open a narrator of Google"
+click = { name = "Sea captain", role = "listitem" }
+until = [{ chosen = { name = "Sea captain", role = "listitem" } }]
+
+[[journey.step]]
+do = "Bring the presets into view"
+hover = { name = "Play sample", role = "button" }
+only_the_picture = "they come into view"
+evidence = [{ check = "Q732.04", look = true }]
+
+[[journey]]
+id = "who-eleven-v4-back"
+about = "Cannot move the muted presets, then picks Multilingual v2 and moves one"
+
+[[journey.step]]
+do = "Open Narrators"
+click = { name = "Narrators", role = "tabitem" }
+until = [{ chosen = { name = "Narrators", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Pull Style exaggeration to the right"
+drag = { from = { role = "slider", nth = 3 }, by = [100, 0] }
+nothing_happens = "a muted preset cannot be moved"
+evidence = [
+    { check = "Q732.04", expect = [{ off = { name = "Save changes", role = "button" } }, { query = "SELECT style || ' ' || speed FROM persona WHERE name = 'Archivist'", is = "35 110" }] },
+]
+
+[[journey.step]]
+do = "Pull Speed to the left"
+drag = { from = { role = "slider", nth = 4 }, by = [-60, 0] }
+nothing_happens = "a muted preset cannot be moved"
+evidence = [
+    { check = "Q732.04", expect = [{ off = { name = "Save changes", role = "button" } }, { query = "SELECT style || ' ' || speed FROM persona WHERE name = 'Archivist'", is = "35 110" }] },
+]
+
+[[journey.step]]
+do = "Follow the note"
+click = { name = "Open Who does the work", role = "button" }
+until = [{ chosen = { name = "Who does the work", role = "listitem" } }]
+evidence = [{ check = "Q732.04" }]
+
+[[journey.step]]
+do = "Pick Multilingual v2"
+click = { name = "Multilingual v2", role = "button" }
+until = [{ chosen = { name = "Multilingual v2", role = "button" } }]
+evidence = [{ check = "Q732.04" }]
+
+[[journey.step]]
+do = "Open Narrators again"
+click = { name = "Narrators", role = "tabitem" }
+until = [{ chosen = { name = "Narrators", role = "tabitem" } }]
+evidence = [
+    { check = "Q732.04", expect = [{ query = "SELECT style || ' ' || speed FROM persona WHERE name = 'Archivist'", is = "35 110" }] },
+]
+
+[[journey.step]]
+do = "Pull Style exaggeration to the right"
+drag = { from = { role = "slider", nth = 3 }, by = [100, 0] }
+only_the_picture = "it moves, and there is something to save"
+evidence = [{ check = "Q732.04" }]

@@ -1,0 +1,483 @@
+about = "Everything starts at one left edge, at four sizes, in every look"
+seed = "showcase"
+window = { width = 1260, height = 780 }
+prepare = [["save-keys", "app"]]
+minutes = 14
+
+[[journey]]
+id = "one-left-edge-pages"
+about = "Opens five places at four sizes, and points at the button that goes on with a video"
+
+[[journey.step]]
+do = "Put away what the pointer brought up"
+press = "escape"
+nothing_happens = "only what stood under the pointer goes"
+
+[[journey.step]]
+do = "Look at Overview 1920 wide"
+resize = [1920, 1040]
+only_the_picture = "the window has another size"
+evidence = [{ check = "Q867.01" }]
+
+[[journey.step]]
+do = "Look at Overview 1260 wide"
+resize = [1260, 780]
+only_the_picture = "the window has another size"
+evidence = [{ check = "Q867.01" }]
+
+[[journey.step]]
+do = "Look at Overview 1000 wide"
+resize = [1000, 700]
+only_the_picture = "the window has another size"
+evidence = [{ check = "Q867.01" }]
+
+[[journey.step]]
+do = "Look at Overview 640 wide"
+resize = [640, 600]
+only_the_picture = "the window has another size"
+evidence = [{ check = "Q867.01" }]
+
+[[journey.step]]
+do = "Make the window 1260 wide"
+resize = [1260, 780]
+only_the_picture = "the window has another size"
+
+[[journey.step]]
+do = "Point at Continue"
+hover = { name = "Continue", nth = 2, role = "button" }
+only_the_picture = "the button has its ground"
+evidence = [{ check = "Q867.01" }]
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “Videos”"
+type = "Videos"
+until = [{ field = { name = "Search or go to…", role = "edit" }, is = "Videos" }, { shows = { name = "Videos", pt = "Vídeos", role = "text" } }]
+not_in = ["pt-BR"]
+
+[[journey.step]]
+do = "Write “Vídeos”"
+type = "Vídeos"
+until = [{ field = { name = "Search or go to…", role = "edit" }, is = "Vídeos" }, { shows = { name = "Videos", pt = "Vídeos", role = "text" } }]
+only_in = ["pt-BR"]
+
+[[journey.step]]
+do = "Go to Videos"
+click = { name = "Videos", pt = "Vídeos", role = "text" }
+until = [{ hides = { name = "Search or go to…", role = "edit" } }, { shows = { name = "Continue", nth = 4, role = "button" } }]
+
+[[journey.step]]
+do = "Put away what the pointer brought up"
+press = "escape"
+nothing_happens = "only what stood under the pointer goes"
+
+[[journey.step]]
+do = "Look at Videos 1920 wide"
+resize = [1920, 1040]
+only_the_picture = "the window has another size"
+evidence = [{ check = "Q867.01" }]
+
+[[journey.step]]
+do = "Look at Videos 1260 wide"
+resize = [1260, 780]
+only_the_picture = "the window has another size"
+evidence = [{ check = "Q867.01" }]
+
+[[journey.step]]
+do = "Look at Videos 1000 wide"
+resize = [1000, 700]
+only_the_picture = "the window has another size"
+evidence = [{ check = "Q867.01" }]
+
+[[journey.step]]
+do = "Look at Videos 640 wide"
+resize = [640, 600]
+only_the_picture = "the window has another size"
+evidence = [{ check = "Q867.01" }]
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “Costs”"
+type = "Costs"
+until = [{ field = { name = "Search or go to…", role = "edit" }, is = "Costs" }, { shows = { name = "Costs", pt = "Custos", role = "text" } }]
+not_in = ["pt-BR"]
+
+[[journey.step]]
+do = "Write “Custos”"
+type = "Custos"
+until = [{ field = { name = "Search or go to…", role = "edit" }, is = "Custos" }, { shows = { name = "Costs", pt = "Custos", role = "text" } }]
+only_in = ["pt-BR"]
+
+[[journey.step]]
+do = "Go to Costs"
+click = { name = "Costs", pt = "Custos", role = "text" }
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Put away what the pointer brought up"
+press = "escape"
+nothing_happens = "only what stood under the pointer goes"
+
+[[journey.step]]
+do = "Look at Costs 1920 wide"
+resize = [1920, 1040]
+only_the_picture = "the window has another size"
+evidence = [{ check = "Q867.01" }]
+
+[[journey.step]]
+do = "Look at Costs 1260 wide"
+resize = [1260, 780]
+only_the_picture = "the window has another size"
+evidence = [{ check = "Q867.01" }]
+
+[[journey.step]]
+do = "Look at Costs 1000 wide"
+resize = [1000, 700]
+only_the_picture = "the window has another size"
+evidence = [{ check = "Q867.01" }]
+
+[[journey.step]]
+do = "Look at Costs 640 wide"
+resize = [640, 600]
+only_the_picture = "the window has another size"
+evidence = [{ check = "Q867.01" }]
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “World”"
+type = "World"
+until = [{ field = { name = "Search or go to…", role = "edit" }, is = "World" }, { shows = { name = "World", pt = "Mundo", role = "text" } }]
+not_in = ["pt-BR"]
+
+[[journey.step]]
+do = "Write “Mundo”"
+type = "Mundo"
+until = [{ field = { name = "Search or go to…", role = "edit" }, is = "Mundo" }, { shows = { name = "World", pt = "Mundo", role = "text" } }]
+only_in = ["pt-BR"]
+
+[[journey.step]]
+do = "Go to World"
+click = { name = "World", pt = "Mundo", role = "text" }
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Put away what the pointer brought up"
+press = "escape"
+nothing_happens = "only what stood under the pointer goes"
+
+[[journey.step]]
+do = "Look at World 1920 wide"
+resize = [1920, 1040]
+only_the_picture = "the window has another size"
+evidence = [{ check = "Q867.01" }]
+
+[[journey.step]]
+do = "Look at World 1260 wide"
+resize = [1260, 780]
+only_the_picture = "the window has another size"
+evidence = [{ check = "Q867.01" }]
+
+[[journey.step]]
+do = "Look at World 1000 wide"
+resize = [1000, 700]
+only_the_picture = "the window has another size"
+evidence = [{ check = "Q867.01" }]
+
+[[journey.step]]
+do = "Look at World 640 wide"
+resize = [640, 600]
+only_the_picture = "the window has another size"
+evidence = [{ check = "Q867.01" }]
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “Narrators”"
+type = "Narrators"
+until = [{ field = { name = "Search or go to…", role = "edit" }, is = "Narrators" }, { shows = { name = "Narrators", pt = "Narradores", nth = 1, role = "text" } }]
+not_in = ["pt-BR"]
+
+[[journey.step]]
+do = "Write “Narradores”"
+type = "Narradores"
+until = [{ field = { name = "Search or go to…", role = "edit" }, is = "Narradores" }, { shows = { name = "Narrators", pt = "Narradores", nth = 1, role = "text" } }]
+only_in = ["pt-BR"]
+
+[[journey.step]]
+do = "Go to Narrators"
+click = { name = "Narrators", pt = "Narradores", nth = 1, role = "text" }
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Put away what the pointer brought up"
+press = "escape"
+nothing_happens = "only what stood under the pointer goes"
+
+[[journey.step]]
+do = "Look at Narrators 1920 wide"
+resize = [1920, 1040]
+only_the_picture = "the window has another size"
+evidence = [{ check = "Q867.01" }]
+
+[[journey.step]]
+do = "Look at Narrators 1260 wide"
+resize = [1260, 780]
+only_the_picture = "the window has another size"
+evidence = [{ check = "Q867.01" }]
+
+[[journey.step]]
+do = "Look at Narrators 1000 wide"
+resize = [1000, 700]
+only_the_picture = "the window has another size"
+evidence = [{ check = "Q867.01" }]
+
+[[journey.step]]
+do = "Look at Narrators 640 wide"
+resize = [640, 600]
+only_the_picture = "the window has another size"
+evidence = [{ check = "Q867.01" }]
+
+[[journey]]
+id = "one-left-edge-settings"
+about = "Opens every place of Settings 640 wide, and points at the links to the privacy policy"
+
+[[journey.step]]
+do = "Make the window 640 wide"
+resize = [640, 600]
+only_the_picture = "the window has another size"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “Settings”"
+type = "Settings"
+until = [{ field = { name = "Search or go to…", role = "edit" }, is = "Settings" }, { shows = { name = "Settings", pt = "Configurações", role = "text" } }]
+not_in = ["pt-BR"]
+
+[[journey.step]]
+do = "Write “Configurações”"
+type = "Configurações"
+until = [{ field = { name = "Search or go to…", role = "edit" }, is = "Configurações" }, { shows = { name = "Settings", pt = "Configurações", role = "text" } }]
+only_in = ["pt-BR"]
+
+[[journey.step]]
+do = "Go to Settings"
+click = { name = "Settings", pt = "Configurações", role = "text" }
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Open Appearance"
+click = { name = "Appearance", role = "listitem" }
+until = [{ hides = { name = "Appearance", role = "listitem" } }]
+evidence = [{ check = "Q867.01" }]
+
+[[journey.step]]
+do = "Go back to the list"
+click = { name = "Settings", role = "button" }
+until = [{ shows = { name = "Appearance", role = "listitem" } }]
+
+[[journey.step]]
+do = "Open Language and help"
+click = { name = "Language and help", role = "listitem" }
+until = [{ hides = { name = "Language and help", role = "listitem" } }]
+evidence = [{ check = "Q867.01" }]
+
+[[journey.step]]
+do = "Go back to the list"
+click = { name = "Settings", role = "button" }
+until = [{ shows = { name = "Language and help", role = "listitem" } }]
+
+[[journey.step]]
+do = "Open Storage"
+click = { name = "Storage", role = "listitem" }
+until = [{ hides = { name = "Storage", role = "listitem" } }]
+evidence = [{ check = "Q867.01" }]
+
+[[journey.step]]
+do = "Go back to the list"
+click = { name = "Settings", role = "button" }
+until = [{ shows = { name = "Storage", role = "listitem" } }]
+
+[[journey.step]]
+do = "Open Backup"
+click = { name = "Backup", role = "listitem" }
+until = [{ hides = { name = "Backup", role = "listitem" } }]
+evidence = [{ check = "Q867.01" }]
+
+[[journey.step]]
+do = "Go back to the list"
+click = { name = "Settings", role = "button" }
+until = [{ shows = { name = "Backup", role = "listitem" } }]
+
+[[journey.step]]
+do = "Open About"
+click = { name = "About", role = "listitem" }
+until = [{ hides = { name = "About", role = "listitem" } }]
+evidence = [{ check = "Q867.01" }]
+
+[[journey.step]]
+do = "Go back to the list"
+click = { name = "Settings", role = "button" }
+until = [{ shows = { name = "About", role = "listitem" } }]
+
+[[journey.step]]
+do = "Open Keys and plans"
+click = { name = "Keys and plans", role = "listitem" }
+until = [{ hides = { name = "Keys and plans", role = "listitem" } }]
+evidence = [{ check = "Q867.01" }]
+
+[[journey.step]]
+do = "Go back to the list"
+click = { name = "Settings", role = "button" }
+until = [{ shows = { name = "Keys and plans", role = "listitem" } }]
+
+[[journey.step]]
+do = "Open Who does the work"
+click = { name = "Who does the work", role = "listitem" }
+until = [{ hides = { name = "Who does the work", role = "listitem" } }]
+evidence = [{ check = "Q867.01" }]
+
+[[journey.step]]
+do = "Go back to the list"
+click = { name = "Settings", role = "button" }
+until = [{ shows = { name = "Who does the work", role = "listitem" } }]
+
+[[journey.step]]
+do = "Open Checks"
+click = { name = "Checks", pt = "Checagens", role = "listitem" }
+until = [{ hides = { name = "Checks", pt = "Checagens", role = "listitem" } }]
+evidence = [{ check = "Q867.01" }]
+
+[[journey.step]]
+do = "Go back to the list"
+click = { name = "Settings", role = "button" }
+until = [{ shows = { name = "Checks", pt = "Checagens", role = "listitem" } }]
+
+[[journey.step]]
+do = "Open Dossier"
+click = { name = "Dossier", role = "listitem" }
+until = [{ hides = { name = "Dossier", role = "listitem" } }]
+evidence = [{ check = "Q867.01" }]
+
+[[journey.step]]
+do = "Point at Read the privacy policy"
+hover = { name = "Read the privacy policy", role = "button" }
+only_the_picture = "the button has its ground"
+evidence = [{ check = "Q867.01" }]
+
+[[journey.step]]
+do = "Go back to the list"
+click = { name = "Settings", role = "button" }
+until = [{ shows = { name = "Dossier", role = "listitem" } }]
+
+[[journey.step]]
+do = "Open Media banks"
+click = { name = "Media banks", role = "listitem" }
+until = [{ hides = { name = "Media banks", role = "listitem" } }]
+evidence = [{ check = "Q867.01" }]
+
+[[journey.step]]
+do = "Point at Read the privacy policy"
+hover = { name = "Read the privacy policy", role = "button" }
+only_the_picture = "the button has its ground"
+evidence = [{ check = "Q867.01" }]
+
+[[journey.step]]
+do = "Go back to the list"
+click = { name = "Settings", role = "button" }
+until = [{ shows = { name = "Media banks", role = "listitem" } }]
+
+[[journey.step]]
+do = "Open Motion guides"
+click = { name = "Motion guides", role = "listitem" }
+until = [{ hides = { name = "Motion guides", role = "listitem" } }]
+evidence = [{ check = "Q867.01" }]
+
+[[journey.step]]
+do = "Go back to the list"
+click = { name = "Settings", role = "button" }
+until = [{ shows = { name = "Motion guides", role = "listitem" } }]
+
+[[journey.step]]
+do = "Open Custom scenes"
+click = { name = "Custom scenes", role = "listitem" }
+until = [{ hides = { name = "Custom scenes", role = "listitem" } }]
+evidence = [{ check = "Q867.01" }]
+
+[[journey.step]]
+do = "Go back to the list"
+click = { name = "Settings", role = "button" }
+until = [{ shows = { name = "Custom scenes", role = "listitem" } }]
+
+[[journey.step]]
+do = "Open 3D scenes"
+click = { name = "3D scenes", role = "listitem" }
+until = [{ hides = { name = "3D scenes", role = "listitem" } }]
+evidence = [{ check = "Q867.01" }]
+
+[[journey.step]]
+do = "Go back to the list"
+click = { name = "Settings", role = "button" }
+until = [{ shows = { name = "3D scenes", role = "listitem" } }]
+
+[[journey.step]]
+do = "Open Networks"
+click = { name = "Networks", role = "listitem" }
+until = [{ hides = { name = "Networks", role = "listitem" } }]
+evidence = [{ check = "Q867.01" }]
+
+[[journey.step]]
+do = "Go back to the list"
+click = { name = "Settings", role = "button" }
+until = [{ shows = { name = "Networks", role = "listitem" } }]
+
+[[journey.step]]
+do = "Open Publishing"
+click = { name = "Publishing", role = "listitem" }
+until = [{ hides = { name = "Publishing", role = "listitem" } }]
+evidence = [{ check = "Q867.01" }]
+
+[[journey.step]]
+do = "Go back to the list"
+click = { name = "Settings", role = "button" }
+until = [{ shows = { name = "Publishing", role = "listitem" } }]
+
+[[journey.step]]
+do = "Open Metrics"
+click = { name = "Metrics", role = "listitem" }
+until = [{ hides = { name = "Metrics", role = "listitem" } }]
+evidence = [{ check = "Q867.01" }]
+
+[[journey.step]]
+do = "Go back to the list"
+click = { name = "Settings", role = "button" }
+until = [{ shows = { name = "Metrics", role = "listitem" } }]
+
+[[journey.step]]
+do = "Open This project"
+click = { name = "This project", role = "listitem" }
+until = [{ hides = { name = "This project", role = "listitem" } }]
+evidence = [{ check = "Q867.01" }]
+
+[[journey.step]]
+do = "Go back to the list"
+click = { name = "Settings", role = "button" }
+until = [{ shows = { name = "This project", role = "listitem" } }]

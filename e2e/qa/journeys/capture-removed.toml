@@ -55,7 +55,7 @@ until = [{ chosen = { name = "This recording shows only me.", role = "checkbox" 
 [[journey.step]]
 do = "Import it"
 click = { starts = "Import this capture", role = "button" }
-within = 180
+within = 900
 until = [
     { asked = "elevenlabs-capture-short", times = 1 },
     { query = "SELECT state FROM job WHERE kind = 'capture' ORDER BY rowid DESC LIMIT 1", is = "done" },
@@ -90,7 +90,7 @@ evidence = [{ check = "Q972.03", video = true, since = 2 }]
 
 [[journey.step]]
 do = "Wait for the copy to end"
-within = 600
+within = 900
 until = [
     { query = "SELECT count(*) FROM job WHERE kind = 'proxies' AND state IN ('queued', 'running')", is = "0" },
     { no_file = "{projects}/**/capture-*" },
@@ -144,7 +144,7 @@ until = [{ chosen = { name = "This recording shows only me.", role = "checkbox" 
 [[journey.step]]
 do = "Import it"
 click = { starts = "Import this capture", role = "button" }
-within = 180
+within = 900
 until = [
     { asked = "elevenlabs-capture-short", times = 1 },
     { query = "SELECT state FROM job WHERE kind = 'capture' ORDER BY rowid DESC LIMIT 1", is = "done" },

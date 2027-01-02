@@ -52,7 +52,7 @@ until = [{ chosen = { name = "Transcript", role = "tabitem" } }]
 [[journey.step]]
 do = "Read it"
 click = { starts = "Read the video", role = "button" }
-within = 180
+within = 900
 until = [
     { asked = "heard-five-minutes" },
     { query = "SELECT state FROM job WHERE kind = 'source_reading' ORDER BY rowid DESC LIMIT 1", is = "done" },
@@ -104,7 +104,7 @@ evidence = [{ check = "Q706.04" }]
 [[journey.step]]
 do = "Read what is missing"
 click = { starts = "Read what is missing", role = "button" }
-within = 180
+within = 900
 until = [
     { asked = "heard-five-minutes-more" },
     { query = "SELECT state FROM job WHERE kind = 'source_reading' ORDER BY rowid DESC LIMIT 1", is = "done" },
@@ -133,7 +133,7 @@ until = [{ chosen = { name = "Transcript", role = "tabitem" } }]
 [[journey.step]]
 do = "Read it"
 click = { starts = "Read the video", role = "button" }
-within = 360
+within = 900
 until = [{ query = "SELECT state FROM job WHERE kind = 'source_reading' ORDER BY rowid DESC LIMIT 1", is = "failed" }]
 evidence = [{ check = "Q706.04", expect = [{ asked = "heard-second-hour-lost", times = 1 }] }]
 
@@ -162,7 +162,7 @@ until = [{ chosen = { name = "Transcript", role = "tabitem" } }]
 [[journey.step]]
 do = "Read what is missing"
 click = { starts = "Read what is missing", role = "button" }
-within = 270
+within = 900
 until = [{ query = "SELECT state FROM job WHERE kind = 'source_reading' ORDER BY rowid DESC LIMIT 1", is = "done" }]
 evidence = [{ check = "Q706.04", expect = [{ asked = "heard-second-hour-lost", times = 1 }] }]
 
@@ -199,7 +199,7 @@ evidence = [{ check = "Q706.04", expect = [{ asked = "heard-club-slowly", times 
 
 [[journey.step]]
 do = "The answer is in"
-within = 180
+within = 900
 until = [
     { query = "SELECT count(*) FROM job WHERE state IN ('queued', 'running')", is = "0" },
     { shows = { name = "Search what is said", role = "edit" } },

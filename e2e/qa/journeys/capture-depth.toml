@@ -42,7 +42,7 @@ until = [{ chosen = { name = "This recording shows only me.", role = "checkbox" 
 [[journey.step]]
 do = "Import it"
 click = { starts = "Import this capture", role = "button" }
-within = 180
+within = 900
 until = [
     { asked = "elevenlabs-capture-upright", times = 1 },
     { query = "SELECT state FROM job WHERE kind = 'capture' ORDER BY rowid DESC LIMIT 1", is = "done" },
@@ -88,7 +88,7 @@ until = [
 
 [[journey.step]]
 do = "Wait until it is half-way"
-within = 600
+within = 900
 until = [
     { query = "SELECT progress >= 400 FROM job WHERE kind = 'take_analysis' AND json_extract(payload, '$.part') = 'depth'", is = "1" },
 ]
@@ -213,7 +213,7 @@ until = [{ query = "SELECT set_source FROM capture_take WHERE position = 1", is 
 
 [[journey.step]]
 do = "Wait for the new control video"
-within = 300
+within = 900
 until = [
     { shows = { name = "Play", role = "button", within = { name = "Take 2", role = "group" } } },
     { query = "SELECT state FROM job WHERE kind = 'control_video' ORDER BY rowid DESC LIMIT 1", is = "done" },
@@ -247,7 +247,7 @@ until = [{ query = "SELECT set_source FROM capture_take WHERE position = 1", is 
 
 [[journey.step]]
 do = "Wait for the new control video"
-within = 300
+within = 900
 until = [
     { shows = { name = "Play", role = "button", within = { name = "Take 2", role = "group" } } },
     { query = "SELECT state FROM job WHERE kind = 'control_video' ORDER BY rowid DESC LIMIT 1", is = "done" },

@@ -38,9 +38,11 @@ function Block-Network {
     if (& $reach $blocked) { throw 'the firewall let a blocked program through' }
 }
 
-$code = Install-Bardo (Get-ChildItem "$Build/Bardo-Setup-*.exe" | Select-Object -First 1).FullName '' "$Out/install.log"
+# A journey may run it again (`machine set-up`).
+$env:BARDO_QA_SETUP = (Get-ChildItem "$Build/Bardo-Setup-*.exe" | Select-Object -First 1).FullName
+$code = Install-Bardo $env:BARDO_QA_SETUP '' "$Out/install.log"
 if ($code -ne 0) { throw "the install failed with $code" }
-Copy-Item "$Build/bardo.exe", "$Build/bardo-e2e.exe" $paths.Program -Force
+Copy-Item "$Build/bardo.exe", "$Build/bardo-e2e.exe", "$Build/claude-standin.exe" $paths.Program -Force
 # The browser that Bardo's links open shows their address at once.
 New-Item -Force HKLM:\SOFTWARE\Policies\Microsoft\Edge | Out-Null
 Set-ItemProperty HKLM:\SOFTWARE\Policies\Microsoft\Edge HideFirstRunExperience 1 -Type DWord

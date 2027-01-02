@@ -1,0 +1,107 @@
+about = "The still stretches of a cut on its Render, and the file made with them"
+seed = "showcase"
+window = { width = 1600, height = 960 }
+prepare = [["save-keys"], ["stage", "pacing"], ["proxies"], ["wait-jobs"]]
+every_look = false
+minutes = 15
+
+[[journey]]
+id = "pacing-render"
+about = "Reads the stretches under the warning, opens the second in the editor, and renders anyway"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for the video"
+type = "two stills that stand "
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "two stills that stand " },
+    { shows = { name = "Two stills that stand too long", role = "text" } },
+    { hides = { name = "World", role = "text" } },
+]
+
+[[journey.step]]
+do = "Open it"
+press = "enter"
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Open the editor"
+within = 30
+click = { starts = "Edit · ", pt = "Edição · ", role = "tabitem" }
+until = [{ shows = { name = "Review & render", role = "button" } }, { hides = { starts = "Publish · ", pt = "Publicação · ", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Go back to the video"
+click = { name = "Videos", role = "button" }
+until = [{ hides = { name = "Review & render", role = "button" } }, { shows = { starts = "Render · ", pt = "Render · ", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open its Render"
+within = 60
+click = { starts = "Render · ", pt = "Render · ", role = "tabitem" }
+until = [{ chosen = { starts = "Render · ", pt = "Render · ", role = "tabitem" } }, { shows = { name = "Check again", role = "button" } }]
+
+[[journey.step]]
+do = "Open its notices"
+click = { name = "See all", role = "button" }
+until = [{ shows = { name = "At 0:20, for 7.0 s", role = "hyperlink" } }]
+evidence = [{ check = "Q475.04", expect = [{ shows = { name = "At 0:06, for 14.0 s", role = "hyperlink" } }] }]
+
+[[journey.step]]
+do = "Open the second stretch"
+within = 30
+click = { name = "At 0:20, for 7.0 s", role = "hyperlink" }
+until = [{ shows = { name = "Review & render", role = "button" } }, { chosen = { name = "At 0:20, for 7.0 s", role = "radiobutton" } }]
+evidence = [{ check = "Q475.04" }]
+
+[[journey.step]]
+do = "Go on to the render"
+within = 60
+click = { name = "Review & render", role = "button" }
+until = [{ hides = { name = "Review & render", role = "button" } }, { shows = { name = "Check again", role = "button" } }]
+evidence = [{ check = "Q475.04", expect = [{ shows = { name = "Render (4)", role = "button" } }] }]
+
+[[journey.step]]
+do = "Untick TikTok"
+click = { name = "TikTok · spacearchives", role = "checkbox" }
+until = [{ shows = { name = "Render (3)", role = "button" } }]
+
+[[journey.step]]
+do = "Untick Instagram Reels"
+click = { name = "Instagram Reels · spacearchives", role = "checkbox" }
+until = [{ shows = { name = "Render (2)", role = "button" } }]
+
+[[journey.step]]
+do = "Untick YouTube"
+click = { name = "YouTube · spacearchives", role = "checkbox" }
+until = [{ shows = { name = "Render (1)", role = "button" } }]
+
+[[journey.step]]
+do = "Press Render"
+click = { name = "Render (1)", role = "button" }
+until = [{ shows = { name = "Render now", role = "button" } }]
+
+[[journey.step]]
+do = "Render now"
+click = { name = "Render now", role = "button" }
+until = [{ shows = { name = "Cancel", role = "button" } }, { hides = { name = "Check again", role = "button" } }]
+
+[[journey.step]]
+do = "Wait for the files"
+within = 900
+until = [
+    { shows = { name = "Check again", role = "button" } },
+    { query = "SELECT count(*) FROM render WHERE project_id=(SELECT id FROM video_project WHERE title='Two stills that stand too long')", is = "1" },
+]
+
+[[journey.step]]
+do = "Pick X, which has its file"
+click = { name = "X", role = "listitem" }
+until = [{ chosen = { name = "X", role = "listitem" } }]
+evidence = [
+    { check = "Q475.04", expect = [{ query = "SELECT count(*) FROM render WHERE project_id=(SELECT id FROM video_project WHERE title='Two stills that stand too long')", is = "1" }, { shows = { name = "The rendered file", role = "slider" } }] },
+]

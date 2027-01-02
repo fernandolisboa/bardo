@@ -54,18 +54,18 @@ until = [{ chosen = { starts = "3 · Then the", pt = "3 · Then the", role = "li
 [[journey.step]]
 do = "Look at the camera"
 only_the_picture = "it comes into view"
-hover = { name = "Edit", pt = "Editar", role = "button", within = { name = "Move", pt = "Movimento", role = "group" } }
+hover = { name = "Edit", pt = "Editar", role = "button", within = { name = "Move", pt = "Movimento da câmera", role = "group" } }
 evidence = [{ check = "S12.953", look = true }]
 
 [[journey.step]]
 do = "Change the move"
-click = { name = "Edit", pt = "Editar", role = "button", within = { name = "Move", pt = "Movimento", role = "group" } }
+click = { name = "Edit", pt = "Editar", role = "button", within = { name = "Move", pt = "Movimento da câmera", role = "group" } }
 until = [{ shows = { name = "Save prompt", pt = "Salvar prompt", role = "button" } }]
 
 [[journey.step]]
 do = "Write it"
-fill = { field = { name = "Move", pt = "Movimento", role = "edit" }, text = "slow push in" }
-until = [{ field = { name = "Move", pt = "Movimento", role = "edit" }, is = "slow push in" }]
+fill = { field = { name = "Move", pt = "Movimento da câmera", role = "edit" }, text = "slow push in" }
+until = [{ field = { name = "Move", pt = "Movimento da câmera", role = "edit" }, is = "slow push in" }]
 evidence = [{ check = "S12.953", look = true }]
 
 [[journey.step]]
@@ -129,5 +129,5 @@ until = [{ chosen = { starts = "3 · Then the", pt = "3 · Then the", role = "li
 [[journey.step]]
 do = "Look at the camera again"
 only_the_picture = "it comes into view"
-hover = { name = "Edit", pt = "Editar", role = "button", within = { name = "Move", pt = "Movimento", role = "group" } }
+hover = { name = "Edit", pt = "Editar", role = "button", within = { name = "Move", pt = "Movimento da câmera", role = "group" } }
 evidence = [{ check = "S12.953", look = true, expect = [{ query = "SELECT COUNT(*) FROM scene WHERE camera_move = 'slow push in'", is = "1" }] }]

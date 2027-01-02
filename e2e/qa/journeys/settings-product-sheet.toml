@@ -1,0 +1,123 @@
+about = "A settings file with products, brought into a copy that has them"
+seed = "showcase"
+window = { width = 1260, height = 780 }
+every_look = false
+prepare = [["save-keys"], ["set", "UPDATE product_claim SET state = 'found', confirmed_at = NULL WHERE text = 'Three light colors'"]]
+
+[[journey]]
+id = "settings-product-sheet"
+about = "Keeps what was confirmed, and adds the rest"
+
+[[journey.step]]
+do = "Open Products"
+click = { name = "Products", nth = 1, role = "tabitem" }
+until = [{ chosen = { name = "Products", nth = 1, role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open its sheet"
+click = { name = "Sheet", role = "button" }
+until = [{ chosen = { name = "Sheet", role = "button" } }]
+evidence = [{ check = "N03.01" }]
+
+[[journey.step]]
+do = "Open Settings"
+click = { name = "Settings", nth = 1, role = "tabitem" }
+until = [{ chosen = { name = "Settings", nth = 1, role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open Backup"
+click = { name = "Backup", role = "listitem" }
+until = [{ chosen = { name = "Backup", role = "listitem" } }]
+
+[[journey.step]]
+do = "Ask for a settings file"
+click = { name = "Export settings…", role = "button" }
+until = [{ shows = { name = "Password again", role = "edit" } }]
+
+[[journey.step]]
+do = "Write a password"
+fill = { field = { name = "Password", role = "edit" }, text = "tide pools at dawn" }
+only_the_picture = "the text in the field"
+
+[[journey.step]]
+do = "Write it again"
+fill = { field = { name = "Password again", role = "edit" }, text = "tide pools at dawn" }
+only_the_picture = "the text in the field"
+
+[[journey.step]]
+do = "Save it"
+click = { name = "Save file…", role = "button" }
+until = [{ window = "file" }]
+
+[[journey.step]]
+do = "Say where"
+choose_file = "{work}/mine.bardo-settings"
+until = [{ hides = { name = "Password again", role = "edit" } }, { file = "{work}/mine.bardo-settings" }]
+
+[[journey.step]]
+do = "Close Bardo"
+bardo = "close"
+
+[[journey.step]]
+do = "Confirm one claim here, and lose another"
+harness = ["set", "UPDATE product_claim SET state = 'confirmed', confirmed_at = 1798695318041 WHERE text = 'Three light colors'; DELETE FROM product_claim WHERE text = 'USB-C powered'"]
+
+[[journey.step]]
+do = "Open Bardo"
+bardo = "open"
+
+[[journey.step]]
+do = "Open Products"
+click = { name = "Products", nth = 1, role = "tabitem" }
+until = [{ chosen = { name = "Products", nth = 1, role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open its sheet"
+click = { name = "Sheet", role = "button" }
+until = [{ chosen = { name = "Sheet", role = "button" } }]
+evidence = [{ check = "N03.01" }]
+
+[[journey.step]]
+do = "Open Settings"
+click = { name = "Settings", nth = 1, role = "tabitem" }
+until = [{ chosen = { name = "Settings", nth = 1, role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open Backup"
+click = { name = "Backup", role = "listitem" }
+until = [{ chosen = { name = "Backup", role = "listitem" } }]
+
+[[journey.step]]
+do = "Ask for a settings file to bring in"
+click = { name = "Import settings…", role = "button" }
+until = [{ window = "file" }]
+
+[[journey.step]]
+do = "Pick it"
+choose_file = "{work}/mine.bardo-settings"
+until = [{ shows = { name = "Password", role = "edit" } }]
+
+[[journey.step]]
+do = "Write its password"
+fill = { field = { name = "Password", role = "edit" }, text = "tide pools at dawn" }
+only_the_picture = "the text in the field"
+
+[[journey.step]]
+do = "Open it"
+click = { name = "Open", role = "button" }
+until = [{ shows = { name = "Import", role = "button" } }]
+within = 30
+evidence = [{ check = "N03.01" }]
+
+[[journey.step]]
+do = "Bring it in"
+click = { name = "Import", role = "button" }
+until = [{ hides = { name = "Import", role = "button" } }]
+within = 40
+evidence = [{ check = "N03.01" }]
+
+[[journey.step]]
+do = "Open Products"
+click = { name = "Products", nth = 1, role = "tabitem" }
+until = [{ chosen = { name = "Products", nth = 1, role = "tabitem" } }]
+evidence = [{ check = "N03.01", expect = [{ query = "SELECT group_concat(text || ' ' || state, ', ') FROM (SELECT text, state FROM product_claim ORDER BY text)", holds = "Three light colors confirmed" }, { query = "SELECT count(*) FROM product_claim WHERE text = 'USB-C powered'", is = "1" }] }]

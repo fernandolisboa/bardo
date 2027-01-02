@@ -264,6 +264,7 @@ fn errors_are_classified() {
         ("tts-rejected", ProviderFailureKind::Rejected),
         ("tts-quota-exceeded", ProviderFailureKind::LimitReached),
         ("tts-voice-not-found", ProviderFailureKind::Unexpected),
+        ("tts-voice-not-trained", ProviderFailureKind::VoiceNotTaken),
         ("tts-no-audio", ProviderFailureKind::Unexpected),
         ("tts-misaligned", ProviderFailureKind::Unexpected),
     ] {

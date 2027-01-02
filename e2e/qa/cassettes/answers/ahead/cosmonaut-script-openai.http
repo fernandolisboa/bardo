@@ -1,0 +1,45 @@
+HTTP/2 200
+content-type: text/event-stream; charset=utf-8
+
+event: response.created
+data: {"type":"response.created","response":{"id":"resp_cosmonautscriptopenai","object":"response","created_at":1765600000,"status":"in_progress","error":null,"incomplete_details":null,"model":"gpt-6.2-sol-2026-11-20","output":[],"store":false,"usage":null},"sequence_number":0}
+
+event: response.output_item.added
+data: {"type":"response.output_item.added","output_index":0,"item":{"id":"msg_cosmonautscriptopenai","type":"message","status":"in_progress","role":"assistant","content":[]},"sequence_number":1}
+
+event: response.output_text.delta
+data: {"type":"response.output_text.delta","item_id":"msg_cosmonautscriptopenai","output_index":0,"content_index":0,"delta":"In 1961 the first Soviet cosmonauts posed for a photograph b","logprobs":[],"sequence_number":2}
+
+event: response.output_text.delta
+data: {"type":"response.output_text.delta","item_id":"msg_cosmonautscriptopenai","output_index":0,"content_index":0,"delta":"y the Black Sea. Years later the same picture was printed in","logprobs":[],"sequence_number":3}
+
+event: response.output_text.delta
+data: {"type":"response.output_text.delta","item_id":"msg_cosmonautscriptopenai","output_index":0,"content_index":0,"delta":" a book, and one man was gone. His name was Grigori Nelyubov","logprobs":[],"sequence_number":4}
+
+event: response.output_text.delta
+data: {"type":"response.output_text.delta","item_id":"msg_cosmonautscriptopenai","output_index":0,"content_index":0,"delta":". He was one of the best of them, and he was sure he would f","logprobs":[],"sequence_number":5}
+
+event: response.output_text.delta
+data: {"type":"response.output_text.delta","item_id":"msg_cosmonautscriptopenai","output_index":0,"content_index":0,"delta":"ly. One night, at a railway station, he argued with a patrol","logprobs":[],"sequence_number":6}
+
+event: response.output_text.delta
+data: {"type":"response.output_text.delta","item_id":"msg_cosmonautscriptopenai","output_index":0,"content_index":0,"delta":". He was told to apologize, and he refused. He never flew. T","logprobs":[],"sequence_number":7}
+
+event: response.output_text.delta
+data: {"type":"response.output_text.delta","item_id":"msg_cosmonautscriptopenai","output_index":0,"content_index":0,"delta":"hey sent him to a base in the far east, where few believed h","logprobs":[],"sequence_number":8}
+
+event: response.output_text.delta
+data: {"type":"response.output_text.delta","item_id":"msg_cosmonautscriptopenai","output_index":0,"content_index":0,"delta":"e had ever been a cosmonaut. He died in 1966. Somebody paint","logprobs":[],"sequence_number":9}
+
+event: response.output_text.delta
+data: {"type":"response.output_text.delta","item_id":"msg_cosmonautscriptopenai","output_index":0,"content_index":0,"delta":"ed over the place where he had stood. But the first print su","logprobs":[],"sequence_number":10}
+
+event: response.output_text.delta
+data: {"type":"response.output_text.delta","item_id":"msg_cosmonautscriptopenai","output_index":0,"content_index":0,"delta":"rvived, and he is still in it.","logprobs":[],"sequence_number":11}
+
+event: response.output_text.done
+data: {"type":"response.output_text.done","item_id":"msg_cosmonautscriptopenai","output_index":0,"content_index":0,"text":"In 1961 the first Soviet cosmonauts posed for a photograph by the Black Sea. Years later the same picture was printed in a book, and one man was gone. His name was Grigori Nelyubov. He was one of the best of them, and he was sure he would fly. One night, at a railway station, he argued with a patrol. He was told to apologize, and he refused. He never flew. They sent him to a base in the far east, where few believed he had ever been a cosmonaut. He died in 1966. Somebody painted over the place where he had stood. But the first print survived, and he is still in it.","logprobs":[],"sequence_number":12}
+
+event: response.completed
+data: {"type":"response.completed","response":{"id":"resp_cosmonautscriptopenai","object":"response","created_at":1765600000,"status":"completed","error":null,"incomplete_details":null,"model":"gpt-6.2-sol-2026-11-20","output":[{"id":"msg_cosmonautscriptopenai","type":"message","status":"completed","role":"assistant","content":[{"type":"output_text","text":"In 1961 the first Soviet cosmonauts posed for a photograph by the Black Sea. Years later the same picture was printed in a book, and one man was gone. His name was Grigori Nelyubov. He was one of the best of them, and he was sure he would fly. One night, at a railway station, he argued with a patrol. He was told to apologize, and he refused. He never flew. They sent him to a base in the far east, where few believed he had ever been a cosmonaut. He died in 1966. Somebody painted over the place where he had stood. But the first print survived, and he is still in it.","annotations":[],"logprobs":[]}]}],"store":false,"usage":{"input_tokens":1380,"input_tokens_details":{"cached_tokens":0,"cache_write_tokens":0},"output_tokens":422,"output_tokens_details":{"reasoning_tokens":280},"total_tokens":1802}},"sequence_number":13}
+

@@ -845,7 +845,7 @@ impl ProjectsScreen {
         self.waits_for(cx, |of, text| {
             of == index
                 && match text {
-                    SceneText::Composed | SceneText::Subject => true,
+                    SceneText::Composed | SceneText::Subject | SceneText::ScriptSubject => true,
                     SceneText::ThreeD => false,
                     // It changes a page, which the chat never touches.
                     SceneText::Change(_) | SceneText::ChangeSent(_) | SceneText::Chat(_) => false,

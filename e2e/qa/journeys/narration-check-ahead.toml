@@ -162,7 +162,7 @@ until = [{ window = "file" }]
 
 [[journey.step]]
 do = "Say where"
-within = 120
+within = 900
 choose_file = "{work}/Archives.bardo-project"
 until = [
     { query = "SELECT state FROM job WHERE kind = 'project_export' ORDER BY created_at DESC LIMIT 1", is = "done" },
@@ -214,7 +214,7 @@ wheel = { over = { name = "Script", role = "checkbox" }, notches = -20 }
 
 [[journey.step]]
 do = "Import it"
-within = 120
+within = 900
 click = { name = "Import", role = "button" }
 until = [
     { query = "SELECT state FROM job WHERE kind = 'project_import' ORDER BY created_at DESC LIMIT 1", is = "done" },

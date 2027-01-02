@@ -64,6 +64,31 @@ pub(super) struct Room {
     room: Option<Dir>,
 }
 
+/// Where the path that ends `line` begins: at its drive or its first slash,
+/// whatever is between them, since a folder's name may have spaces.
+fn path_start(line: &str) -> usize {
+    let line_start = line.rfind('\n').map_or(0, |at| at + 1);
+    let here = &line[line_start..];
+    let bytes = here.as_bytes();
+    let drive = (0..bytes.len().saturating_sub(2)).rev().find(|&at| {
+        bytes[at].is_ascii_alphabetic()
+            && bytes[at + 1] == b':'
+            && matches!(bytes[at + 2], b'\\' | b'/')
+    });
+    let slash = || {
+        let mut start = None;
+        for (at, _) in here.match_indices('/') {
+            let opens = at == 0
+                || !matches!(bytes[at - 1], b'a'..=b'z' | b'A'..=b'Z' | b'0'..=b'9' | b'.' | b'_' | b'-');
+            if opens {
+                start = Some(at);
+            }
+        }
+        start
+    };
+    line_start + drive.or_else(slash).unwrap_or(here.len())
+}
+
 impl Room {
     /// A room under `rooms` with `files` to read.
     pub fn new(rooms: &Path, files: &[(&str, &[u8])]) -> std::io::Result<Room> {
@@ -118,6 +143,30 @@ impl Room {
         let mut path = self.path();
         path.extend(place.split('/'));
         path.to_string_lossy().into_owned()
+    }
+
+    /// `text` without the places of this run: its folder, and the one
+    /// Windows gives its container, which the user's name is in.
+    pub fn without_places(&self, text: &str) -> String {
+        let folder = self.folder.to_string_lossy();
+        let name = self.folder.file_name().unwrap_or_default();
+        let mut text = text.to_owned();
+        for shown in [
+            folder.to_string(),
+            folder.replace('\\', "/"),
+            folder.replace('\\', "\\\\"),
+        ] {
+            text = text.replace(&shown, "");
+        }
+        // Written another way: cut from where such a path begins.
+        for name in [&*name.to_string_lossy(), &self.container] {
+            while let Some(at) = text.to_ascii_lowercase().find(&name.to_ascii_lowercase()) {
+                let Some(line) = text.get(..at) else { break };
+                let begins = path_start(line);
+                text.replace_range(begins..at + name.len(), "");
+            }
+        }
+        text
     }
 
     /// Where Bardo keeps its own copy of a result.
@@ -526,6 +575,23 @@ mod tests {
             panic!("nobody knows what it holds");
         };
         assert!(why.starts_with("out: "), "{why}");
+    }
+
+    #[test]
+    fn the_places_of_a_run_are_cut_from_what_is_said() {
+        let rooms = tempfile::tempdir().unwrap();
+        let room = Room::new(rooms.path(), &[]).unwrap();
+        let said = format!("File \"{}\", line 3\nnothing else", room.at("in/a.py"));
+        let cut = room.without_places(&said);
+        assert!(!cut.contains(&*rooms.path().to_string_lossy()), "{cut}");
+        assert!(cut.ends_with("\", line 3\nnothing else"), "{cut}");
+        // The container's folder is under the user's own.
+        let name = room.container.clone();
+        let said = format!("no C:\\Users\\Ana Lima\\Packages\\{name}\\AC\\Temp here");
+        assert_eq!(room.without_places(&said), "no \\AC\\Temp here");
+        let said = format!("in C:/Users/Ana Lima/Packages/{}/AC", name.to_lowercase());
+        assert_eq!(room.without_places(&said), "in /AC");
+        assert_eq!(room.without_places("a/b and /c"), "a/b and /c");
     }
 
     #[cfg(windows)]

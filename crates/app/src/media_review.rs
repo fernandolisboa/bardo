@@ -25,7 +25,6 @@
 //! still in its paid call included, so no thumbnail is paid for twice.
 
 use std::sync::Arc;
-use std::time::SystemTime;
 
 use bardo_domain::{
     CandidateId, CostPurpose, Dossier, DossierEntryId, ENTRY_NAME_MAX, EntryState, ImageFormat,
@@ -411,7 +410,7 @@ impl MediaReviewHandler {
             read.len(),
             &brief.entries(),
             &generated.model,
-            crate::publications::whole_millis(SystemTime::now()),
+            crate::publications::whole_millis(bardo_domain::now()),
         )
         .map_err(|error| {
             JobFailure::new(

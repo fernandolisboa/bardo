@@ -1,0 +1,83 @@
+about = "The note of a bridge left without its clip, in the smallest window, in every look"
+seed = "showcase"
+window = { width = 640, height = 600 }
+prepare = [["save-keys"], ["proxies"], ["wait-jobs"]]
+minutes = 6
+
+[[journey]]
+id = "note-narrow"
+about = "The note of a cut whose clip was deleted stands on one line over the timeline, whole in its tooltip"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “The probe that never c”"
+type = "The probe that never c"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "The probe that never c" },
+    { shows = { starts = "Ask Bardo: ", pt = "Pergunte ao Bardo: ", role = "text" } },
+    { shows = { name = "The probe that never came back", within = { within = { role = "list" }, role = "listitem", nth = 1 }, role = "text" } },
+]
+
+[[journey.step]]
+do = "Open “The probe that never came back”, the first of the list"
+click = { name = "The probe that never came back", within = { within = { role = "list" }, role = "listitem", nth = 1 }, role = "text" }
+within = 30
+until = [
+    { hides = { name = "Search or go to…", role = "edit" } },
+    { shows = { starts = "Edit · ", pt = "Edição · ", role = "tabitem" } },
+]
+
+[[journey.step]]
+do = "Open the editor"
+click = { starts = "Edit · ", pt = "Edição · ", role = "tabitem" }
+within = 30
+until = [
+    { shows = { name = "Review & render", role = "button" } },
+    { hides = { starts = "Publish · ", pt = "Publicação · ", role = "tabitem" } },
+]
+
+[[journey.step]]
+do = "Wait for its light copies"
+within = 90
+until = [{ hides = { starts = "Light copies ", pt = "Cópias leves ", role = "button" } }]
+
+[[journey.step]]
+do = "Select “Scene 2”"
+click = { name = "Scene 2", role = "listitem", at = [0.5, 0.5] }
+until = [{ chosen = { name = "Scene 2", role = "listitem" } }]
+
+[[journey.step]]
+do = "Press “Smooth with AI”"
+click = { name = "Smooth with AI", above = { name = "Split (S)", role = "button" }, role = "button" }
+until = [{ shows = { starts = "Make bridge", pt = "Fazer ponte", above = { name = "Split (S)", role = "button" }, role = "button" } }]
+
+[[journey.step]]
+do = "Write “Start on the antenna and let the camera ”"
+fill = { field = { name = "Note for the model (optional)", above = { name = "Split (S)", role = "button" }, role = "edit" }, text = "Start on the antenna and let the camera drift to the right, slowly, as if it floated with the probe. Keep the sky dark and the stars small and still. The planet comes in from the left edge, soft at first, and its ring catches the light only at the very end. Nothing else moves: no lens flare, no dust, no text. End exactly on the next picture, with the horizon level and the probe in the middle. Hold it there." }
+until = [
+    { field = { name = "Note for the model (optional)", above = { name = "Split (S)", role = "button" }, role = "edit" }, is = "Start on the antenna and let the camera drift to the right, slowly, as if it floated with the probe. Keep the sky dark and the stars small and still. The planet comes in from the left edge, soft at first, and its ring catches the light only at the very end. Nothing else moves: no lens flare, no dust, no text. End exactly on the next picture, with the horizon level and the probe in the middle. Hold it there." },
+]
+
+[[journey.step]]
+do = "Put the keyboard on the clip"
+only_the_picture = "the clip has the keyboard"
+click = { name = "Scene 2", role = "listitem", at = [0.7, 0.5] }
+
+[[journey.step]]
+do = "Delete the clip"
+press = "delete"
+until = [
+    { hides = { starts = "Make bridge", pt = "Fazer ponte", above = { name = "Split (S)", role = "button" }, role = "button" } },
+    { shows = { name = "Copy", role = "button" } },
+]
+evidence = [{ check = "Q1013.02", look = true }]
+
+[[journey.step]]
+do = "Point at the note"
+hover = { name = "Copy", role = "button", at = [-1.5, 0.5] }
+until = [{ shows = { role = "tooltip" } }]
+evidence = [{ check = "Q1013.02", look = true }]

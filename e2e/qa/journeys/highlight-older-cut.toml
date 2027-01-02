@@ -1,0 +1,74 @@
+about = "A highlight's cut as a version before the face tracking left it"
+seed = "showcase"
+window = { width = 1260, height = 780 }
+every_look = false
+prepare = [["save-keys"]]
+
+[[journey]]
+id = "highlight-older-cut"
+about = "Opens it, its clip centred until it is looked over"
+
+[[journey.step]]
+do = "Open Videos"
+click = { name = "Videos", nth = 1, role = "tabitem" }
+until = [{ chosen = { name = "Videos", nth = 1, role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open the video"
+click = { name = "And everybody in the room stood up", role = "button" }
+until = [{ shows = { starts = "Edit", pt = "Ed", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open its cut"
+click = { starts = "Edit", pt = "Ed", role = "tabitem" }
+only_the_picture = "the editor opens"
+
+[[journey.step]]
+do = "Pick its last clip"
+click = { name = "Highlight", nth = 3, role = "listitem" }
+until = [{ chosen = { name = "Highlight", nth = 3, role = "listitem" } }]
+
+[[journey.step]]
+do = "Show it whole, so that the cut is kept"
+click = { name = "Fit", role = "radiobutton" }
+until = [{ query = "SELECT count(*) FROM timeline_item WHERE piece = 1", is = "3" }]
+
+[[journey.step]]
+do = "Close Bardo"
+bardo = "close"
+
+[[journey.step]]
+do = "Leave the cut as the older version did"
+harness = ["set", "DELETE FROM piece_faces; UPDATE timeline_item SET framing = 'follow', crop_x = 500, crop_y = 500 WHERE piece = 1; UPDATE timeline_item SET framing = 'crop', crop_x = 250 WHERE piece = 1 AND position = 2"]
+
+[[journey.step]]
+do = "Open Bardo"
+bardo = "open"
+
+[[journey.step]]
+do = "Open Videos"
+click = { name = "Videos", nth = 1, role = "tabitem" }
+until = [{ chosen = { name = "Videos", nth = 1, role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open the video"
+click = { name = "And everybody in the room stood up", role = "button" }
+until = [{ shows = { starts = "Edit", pt = "Ed", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open its cut"
+click = { starts = "Edit", pt = "Ed", role = "tabitem" }
+only_the_picture = "the editor opens"
+evidence = [{ check = "Q710.07" }]
+
+[[journey.step]]
+do = "Pick its first clip"
+click = { name = "Highlight", nth = 1, role = "listitem" }
+until = [{ chosen = { name = "Highlight", nth = 1, role = "listitem" } }]
+evidence = [{ check = "Q710.07" }]
+
+[[journey.step]]
+do = "Pick the one placed by hand"
+click = { name = "Highlight", nth = 3, role = "listitem" }
+until = [{ chosen = { name = "Highlight", nth = 3, role = "listitem" } }]
+evidence = [{ check = "Q710.07" }]

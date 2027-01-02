@@ -26,7 +26,6 @@
 
 use std::io::Read as _;
 use std::path::Path;
-use std::time::SystemTime;
 
 use bardo_domain::{
     LearnedStyleDraft, LearnedStyleText, LibraryItem, LibraryKind, Look, PendingText,
@@ -396,7 +395,9 @@ pub(crate) fn read_file(path: &Path) -> Result<String, SharingError> {
     String::from_utf8(bytes).map_err(|_| ItemFileError::NotAnItemFile.into())
 }
 
-/// A name free in the owner: `name`, else `name (imported)`, numbered.
+/// A name free in the list the item comes into, where a project shows the
+/// global ones it uses beside its own: `name`, else `name (imported)`,
+/// numbered.
 fn free_name(app: &Bardo, name: &str, max: usize, taken: impl Fn(&str) -> bool) -> String {
     if !taken(name) {
         return name.to_owned();
@@ -500,11 +501,7 @@ fn open_style(
         app,
         text.name(),
         LearnedStyleText::MAX_NAME_CHARS,
-        |candidate| {
-            taken
-                .iter()
-                .any(|other| other.owner_project == into && other.text.same_name(candidate))
-        },
+        |candidate| taken.iter().any(|other| other.text.same_name(candidate)),
     );
     let created = app
         .create_learned_style(
@@ -530,7 +527,7 @@ fn open_style(
         if !suggested.is_empty() {
             app.styles.save_suggested(created.id, &suggested)?;
         }
-        let now = SystemTime::now();
+        let now = bardo_domain::now();
         for field in PendingText::fields() {
             let held = match field {
                 StyleField::RenderLine => text.render_line(),
@@ -613,10 +610,9 @@ fn open_product(
         return Err(SharingError::NotConfirmed);
     }
     let taken: Vec<String> = app
-        .products
-        .list(app.profile.id)?
+        .library_products(into)
+        .map_err(|crate::AppError::Repository(error)| error)?
         .into_iter()
-        .filter(|other| other.owner_project == into)
         .map(|other| other.brief.name().to_lowercase())
         .collect();
     let name = free_name(
@@ -645,7 +641,7 @@ fn open_product(
             crate::ProductError::ProjectNotFound => SharingError::ProjectNotFound,
             _ => ItemFileError::Invalid.into(),
         })?;
-    let now = crate::publications::whole_millis(SystemTime::now());
+    let now = crate::publications::whole_millis(bardo_domain::now());
     for (kind, picture) in images {
         app.products
             .add_image(&ProductImage::new(created.id, picture, kind, now))?;
@@ -712,7 +708,7 @@ fn open_world(
             crate::WorldError::Repository(error) => SharingError::Repository(error),
             _ => ItemFileError::Invalid.into(),
         })?;
-    let now = crate::publications::whole_millis(SystemTime::now());
+    let now = crate::publications::whole_millis(bardo_domain::now());
     for (look, provider, model, prompt, image) in pictures {
         let id = ReferencePictureId::new();
         let file = format!("world-{id}.{}", image.format().extension());

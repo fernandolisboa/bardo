@@ -1443,6 +1443,27 @@ impl ScenePlanRepository for Database {
     }
 }
 
+/// Marks the script of every 3D scene in `conn` as one from elsewhere
+/// (#736): it came in a backup or a package, which anyone may have written,
+/// and runs only once the user draws its scene.
+pub(crate) fn scripts_from_outside(conn: &rusqlite::Connection) -> rusqlite::Result<()> {
+    let scenes: Vec<(String, i64, String)> = conn
+        .prepare("SELECT plan_id, position, three_d FROM scene WHERE three_d IS NOT NULL")?
+        .query_map([], |row| Ok((row.get(0)?, row.get(1)?, row.get(2)?)))?
+        .collect::<rusqlite::Result<_>>()?;
+    let mut save =
+        conn.prepare("UPDATE scene SET three_d = ?3 WHERE plan_id = ?1 AND position = ?2")?;
+    for (plan, position, text) in scenes {
+        let marked = (StoredThreeDScene::read(text.clone()))
+            .from_outside()
+            .text();
+        if marked != text {
+            save.execute(rusqlite::params![plan, position, marked])?;
+        }
+    }
+    Ok(())
+}
+
 #[cfg(test)]
 pub(crate) mod tests {
     use std::time::SystemTime;

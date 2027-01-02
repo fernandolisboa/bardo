@@ -1,0 +1,274 @@
+about = "Publishing while Bardo is closed: the agent stands by while Bardo is open, and posts what comes due once it closes"
+seed = "showcase"
+window = { width = 1260, height = 1000 }
+every_look = false
+prepare = [["save-keys"], ["save-app-credentials"], ["connect", "all"], ["render", "all"], ["write", "UPDATE network_connection SET connected_at = 1836291600000, refreshed_at = 1836291600000"]]
+cassettes = ["instagram-upload-scheduled:2"]
+upkeep = ["find-preview-nasa", "find-preview-commons", "find-preview-commons-clip", "find-preview-pexels", "find-preview-pixabay", "youtube-account-read", "youtube-numbers", "instagram-numbers", "tiktok-numbers", "youtube-video-numbers"]
+
+[[journey]]
+id = "agent-stands-by"
+about = "Turned on, it posts nothing while Bardo is open: Bardo does, once"
+
+[[journey.step]]
+do = "Open Settings"
+click = { name = "Settings", pt = "Configurações", role = "tabitem" }
+until = [{ shows = { name = "Search settings", role = "edit" } }]
+
+[[journey.step]]
+do = "Open Publishing"
+click = { name = "Publishing", role = "listitem" }
+until = [{ shows = { name = "Publish while Bardo is closed", role = "checkbox" } }]
+
+[[journey.step]]
+do = "Turn the agent on"
+click = { name = "Publish while Bardo is closed", role = "checkbox" }
+within = 40
+until = [
+    { chosen = { name = "Publish while Bardo is closed", role = "checkbox" } },
+    { query = "SELECT count(*) FROM job_runner WHERE role = 'agent'", is = "1" },
+]
+
+[[journey.step]]
+do = "See that it runs"
+only_the_picture = "hovering changes nothing but the view"
+hover = { name = "Publish while Bardo is closed", role = "checkbox" }
+evidence = [
+    { check = "S10.40", expect = [{ chosen = { name = "Publish while Bardo is closed", role = "checkbox" } }] },
+]
+
+[[journey.step]]
+do = "It is 9:10 of March 10, 2028"
+beside = ["clock", "2028-03-10T09:10"]
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for The probe that never came back"
+type = "the probe that"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "the probe that" },
+    { shows = { name = "The probe that never came back", role = "text" } },
+    { hides = { name = "World", role = "text" } },
+]
+
+[[journey.step]]
+do = "Open The probe that never came back"
+click = { name = "The probe that never came back", role = "text" }
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Open Publish"
+click = { starts = "Publish", pt = "Publicação", role = "tabitem" }
+until = [{ shows = { name = "Instagram Reels", role = "listitem" } }]
+
+[[journey.step]]
+do = "Pick Instagram Reels"
+click = { name = "Instagram Reels", role = "listitem" }
+until = [{ chosen = { name = "Instagram Reels", role = "listitem" } }]
+
+[[journey.step]]
+do = "Review the upload to Instagram Reels"
+click = { name = "Review upload", role = "button" }
+until = [{ shows = { name = "Upload and publish", role = "button" } }]
+
+[[journey.step]]
+do = "Pick a time for it"
+click = { name = "Schedule", role = "button" }
+until = [{ shows = { name = "Date", role = "edit" } }]
+
+[[journey.step]]
+do = "Give it a day"
+only_the_picture = "the picture tells"
+fill = { field = { name = "Date", role = "edit" }, text = "03/14/2028" }
+
+[[journey.step]]
+do = "Schedule it"
+click = { name = "Schedule in Bardo", role = "button" }
+until = [
+    { query = "SELECT strftime('%Y-%m-%d', upload_publish_at / 1000, 'unixepoch') FROM publication WHERE upload_status = 'queued'", is = "2028-03-14" },
+]
+
+[[journey.step]]
+do = "The morning of its day comes"
+beside = ["clock", "2028-03-14T09:30"]
+within = 20
+until = [
+    { asked = "instagram-upload-scheduled", times = 1 },
+    { query = "SELECT state FROM job WHERE kind = 'upload' ORDER BY rowid DESC LIMIT 1", is = "running" },
+]
+
+[[journey.step]]
+do = "Instagram gets ready with the file"
+beside = ["clock", "2028-03-14T09:40"]
+
+[[journey.step]]
+do = "Its time comes"
+beside = ["clock", "2028-03-14T10:05"]
+
+[[journey.step]]
+do = "A few minutes more"
+beside = ["clock", "+5m"]
+within = 30
+until = [
+    { query = "SELECT upload_status FROM publication WHERE network = 'instagram_reels' AND upload_status IS NOT NULL ORDER BY rowid DESC LIMIT 1", is = "published" },
+]
+
+[[journey.step]]
+do = "See it published"
+only_the_picture = "hovering changes nothing but the view"
+hover = { name = "About: The upload review", pt = "Sobre: A revisão do envio", role = "button" }
+evidence = [
+    { check = "S10.40", expect = [{ query = "SELECT count(*) FROM publication WHERE upload_status = 'published'", is = "1" }, { asked = "instagram-upload-scheduled", times = 1 }], files = ["{logs}/agent.log", "{logs}/bardo.log"] },
+]
+
+[[journey]]
+id = "agent-posts"
+about = "Bardo closes while the next post is getting ready, and the agent sends it"
+
+[[journey.step]]
+do = "It is March 20"
+beside = ["clock", "2028-03-20T09:00"]
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for The probe that never came back"
+type = "the probe that"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "the probe that" },
+    { shows = { name = "The probe that never came back", role = "text" } },
+    { hides = { name = "World", role = "text" } },
+]
+
+[[journey.step]]
+do = "Open The probe that never came back"
+click = { name = "The probe that never came back", role = "text" }
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Open Publish"
+click = { starts = "Publish", pt = "Publicação", role = "tabitem" }
+until = [{ shows = { name = "Instagram Reels", role = "listitem" } }]
+
+[[journey.step]]
+do = "Pick Instagram Reels"
+click = { name = "Instagram Reels", role = "listitem" }
+until = [{ chosen = { name = "Instagram Reels", role = "listitem" } }]
+
+[[journey.step]]
+do = "Review the upload to Instagram Reels"
+click = { name = "Upload again", role = "button" }
+until = [{ shows = { name = "Upload and publish", role = "button" } }]
+
+[[journey.step]]
+do = "Agree to replace the earlier one"
+click = { starts = "Replace the earlier upload", pt = "Substituir o envio", role = "checkbox" }
+until = [
+    { chosen = { starts = "Replace the earlier upload", pt = "Substituir o envio", role = "checkbox" } },
+]
+
+[[journey.step]]
+do = "Pick a time for it"
+click = { name = "Schedule", role = "button" }
+until = [{ shows = { name = "Date", role = "edit" } }]
+
+[[journey.step]]
+do = "Give it a day"
+only_the_picture = "the picture tells"
+fill = { field = { name = "Date", role = "edit" }, text = "03/22/2028" }
+evidence = [{ check = "S10.39" }]
+
+[[journey.step]]
+do = "Schedule it"
+click = { name = "Schedule in Bardo", role = "button" }
+until = [
+    { query = "SELECT strftime('%Y-%m-%d', upload_publish_at / 1000, 'unixepoch') FROM publication WHERE upload_status = 'queued'", is = "2028-03-22" },
+]
+
+[[journey.step]]
+do = "The morning of its day comes"
+beside = ["clock", "2028-03-22T09:30"]
+within = 20
+until = [
+    { asked = "instagram-upload-scheduled", times = 1 },
+    { query = "SELECT state FROM job WHERE kind = 'upload' ORDER BY rowid DESC LIMIT 1", is = "running" },
+]
+
+[[journey.step]]
+do = "Close Bardo"
+bardo = "close"
+until = [{ closed = true }]
+
+[[journey.step]]
+do = "The file gets ready"
+beside = ["clock", "2028-03-22T09:40"]
+
+[[journey.step]]
+do = "Its time comes"
+beside = ["clock", "2028-03-22T10:05"]
+
+[[journey.step]]
+do = "The agent posts it"
+beside = ["clock", "+5m"]
+within = 90
+until = [
+    { query = "SELECT upload_status FROM publication WHERE network = 'instagram_reels' AND upload_status IS NOT NULL ORDER BY rowid DESC LIMIT 1", is = "published" },
+]
+
+[[journey.step]]
+do = "Open Bardo"
+bardo = "open"
+until = [{ shows = { name = "Videos", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for The probe that never came back"
+type = "the probe that"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "the probe that" },
+    { shows = { name = "The probe that never came back", role = "text" } },
+    { hides = { name = "World", role = "text" } },
+]
+
+[[journey.step]]
+do = "Open The probe that never came back"
+click = { name = "The probe that never came back", role = "text" }
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Open Publish again"
+click = { starts = "Publish", pt = "Publicação", role = "tabitem" }
+until = [{ shows = { name = "Instagram Reels", role = "listitem" } }]
+
+[[journey.step]]
+do = "Pick Instagram Reels"
+click = { name = "Instagram Reels", role = "listitem" }
+until = [{ chosen = { name = "Instagram Reels", role = "listitem" } }]
+
+[[journey.step]]
+do = "See what the agent posted"
+only_the_picture = "hovering changes nothing but the view"
+hover = { name = "About: The upload review", pt = "Sobre: A revisão do envio", role = "button" }
+evidence = [
+    { check = "S10.39", expect = [{ query = "SELECT count(*) FROM job WHERE kind = 'upload' AND state = 'done'", is = "2" }] },
+    { check = "S10.40", expect = [{ query = "SELECT strftime('%Y-%m-%d', upload_publish_at / 1000, 'unixepoch') FROM publication WHERE upload_status = 'published' AND network = 'instagram_reels'", is = "2028-03-22" }, { asked = "instagram-upload-scheduled", times = 1 }], files = ["{logs}/agent.log", "{logs}/bardo.log"] },
+    { check = "S10.41", expect = [{ query = "SELECT state FROM job WHERE kind = 'upload' ORDER BY rowid DESC LIMIT 1", is = "done" }], files = ["{logs}/agent.log", "{logs}/bardo.log"] },
+    { check = "S10.42", expect = [{ file = "{logs}/agent.log", holds = "the connections are renewed" }], files = ["{logs}/agent.log", "{logs}/bardo.log"] },
+]
+
+[[journey.step]]
+do = "See its upload in Jobs"
+click = { name = "Jobs", role = "tabitem" }
+until = [{ shows = { name = "Tour this panel", role = "button" } }]
+evidence = [{ check = "S10.39" }]

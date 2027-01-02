@@ -77,7 +77,7 @@ until = [{ shows = { name = "Refresh all (5 searches)", pt = "Atualizar tudo (5 
 
 [[journey.step]]
 do = "Open what the run uses"
-click = { name = "About: Run, refresh and daily searches", role = "button" }
+click = { name = "About: Run, refresh and daily searches", pt = "Sobre: Pesquisar, atualizar e buscas do dia", role = "button" }
 only_the_picture = "The note opens"
 evidence = [{ check = "Q892.01" }]
 
@@ -140,7 +140,7 @@ evidence = [
 
 [[journey.step]]
 do = "Open what the run uses"
-click = { name = "About: Run, refresh and daily searches", role = "button" }
+click = { name = "About: Run, refresh and daily searches", pt = "Sobre: Pesquisar, atualizar e buscas do dia", role = "button" }
 only_the_picture = "The note opens"
 evidence = [{ check = "Q892.01" }]
 

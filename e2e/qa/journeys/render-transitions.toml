@@ -1,0 +1,348 @@
+about = "Every transition on one cut, in the preview and in the files"
+seed = "showcase"
+window = { width = 1600, height = 960 }
+prepare = [["stage", "pacing"], ["proxies"], ["wait-jobs"]]
+every_look = false
+minutes = 35
+
+[[journey]]
+id = "transitions-all"
+about = "Renders the cut plain, puts each kind on a cut of its own, and renders it upright and wide"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “Twelve stills that sta”"
+type = "Twelve stills that sta"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "Twelve stills that sta" },
+    { shows = { starts = "Ask Bardo: ", pt = "Pergunte ao Bardo: ", role = "text" } },
+    { shows = { name = "Twelve stills that stand too long", within = { within = { role = "list" }, role = "listitem", nth = 1 }, role = "text" } },
+]
+
+[[journey.step]]
+do = "Open “Twelve stills that stand too long”, the first of the list"
+click = { name = "Twelve stills that stand too long", within = { within = { role = "list" }, role = "listitem", nth = 1 }, role = "text" }
+within = 30
+until = [
+    { hides = { name = "Search or go to…", role = "edit" } },
+    { shows = { starts = "Edit · ", pt = "Edição · ", role = "tabitem" } },
+]
+
+[[journey.step]]
+do = "Open the editor"
+click = { starts = "Edit · ", pt = "Edição · ", role = "tabitem" }
+within = 30
+until = [
+    { shows = { name = "Review & render", role = "button" } },
+    { hides = { starts = "Publish · ", pt = "Publicação · ", role = "tabitem" } },
+]
+
+[[journey.step]]
+do = "Wait for its light copies"
+within = 90
+until = [{ hides = { starts = "Light copies ", pt = "Cópias leves ", role = "button" } }]
+
+[[journey.step]]
+do = "Review it"
+click = { name = "Review & render", role = "button" }
+within = 60
+until = [
+    { shows = { name = "Check again", pt = "Verificar de novo", role = "button" } },
+    { hides = { name = "Review & render", role = "button" } },
+]
+
+[[journey.step]]
+do = "Untick TikTok"
+click = { name = "TikTok · spacearchives", role = "checkbox" }
+until = [{ shows = { name = "Render (2)", role = "button" } }]
+
+[[journey.step]]
+do = "Untick Instagram Reels"
+click = { name = "Instagram Reels · spacearchives", role = "checkbox" }
+until = [{ shows = { name = "Render (1)", role = "button" } }]
+
+[[journey.step]]
+do = "Press Render"
+click = { name = "Render (1)", role = "button" }
+until = [{ shows = { name = "Render now", role = "button" } }]
+
+[[journey.step]]
+do = "Render now"
+click = { name = "Render now", role = "button" }
+until = [
+    { shows = { name = "Cancel", role = "button" } },
+    { hides = { name = "Check again", pt = "Verificar de novo", role = "button" } },
+]
+
+[[journey.step]]
+do = "Wait for the files"
+within = 900
+until = [{ shows = { name = "Check again", pt = "Verificar de novo", role = "button" } }]
+
+[[journey.step]]
+do = "Measure the file"
+harness = ["measure", "{projects}/**/Twelve stills*/render-youtube.mp4", "{work}/plain"]
+evidence = [{ check = "S8.32", files = ["{work}/plain/*wave.png", "{work}/plain/*.txt"] }]
+
+[[journey.step]]
+do = "Open the edit"
+click = { name = "Open the edit", role = "button" }
+within = 30
+until = [{ shows = { name = "Review & render", role = "button" } }]
+
+[[journey.step]]
+do = "Select “Scene 2”"
+click = { name = "Scene 2", role = "listitem", nth = 1 }
+until = [{ chosen = { name = "Scene 2", role = "listitem", nth = 1 } }]
+
+[[journey.step]]
+do = "Pick “Crossfade”"
+click = { name = "Crossfade", above = { name = "Split (S)", role = "button" }, role = "radiobutton" }
+until = [{ chosen = { name = "Crossfade", above = { name = "Split (S)", role = "button" }, role = "radiobutton" } }]
+evidence = [
+    { check = "S8.32", expect = [{ chosen = { name = "Crossfade", above = { name = "Split (S)", role = "button" }, role = "radiobutton" } }] },
+]
+
+[[journey.step]]
+do = "Select “Scene 3”"
+click = { name = "Scene 3", role = "listitem", nth = 1 }
+until = [{ chosen = { name = "Scene 3", role = "listitem", nth = 1 } }]
+
+[[journey.step]]
+do = "Pick “Through black”"
+click = { name = "Through black", above = { name = "Split (S)", role = "button" }, role = "radiobutton" }
+until = [{ chosen = { name = "Through black", above = { name = "Split (S)", role = "button" }, role = "radiobutton" } }]
+evidence = [
+    { check = "S8.32", expect = [{ chosen = { name = "Through black", above = { name = "Split (S)", role = "button" }, role = "radiobutton" } }] },
+]
+
+[[journey.step]]
+do = "Select “Scene 4”"
+click = { name = "Scene 4", role = "listitem", nth = 1 }
+until = [{ chosen = { name = "Scene 4", role = "listitem", nth = 1 } }]
+
+[[journey.step]]
+do = "Pick “Through white”"
+click = { name = "Through white", above = { name = "Split (S)", role = "button" }, role = "radiobutton" }
+until = [{ chosen = { name = "Through white", above = { name = "Split (S)", role = "button" }, role = "radiobutton" } }]
+evidence = [
+    { check = "S8.32", expect = [{ chosen = { name = "Through white", above = { name = "Split (S)", role = "button" }, role = "radiobutton" } }] },
+]
+
+[[journey.step]]
+do = "Select “Scene 5”"
+click = { name = "Scene 5", role = "listitem", nth = 1 }
+until = [{ chosen = { name = "Scene 5", role = "listitem", nth = 1 } }]
+
+[[journey.step]]
+do = "Pick “Wipe ←”"
+click = { name = "Wipe ←", above = { name = "Split (S)", role = "button" }, role = "radiobutton" }
+until = [{ chosen = { name = "Wipe ←", above = { name = "Split (S)", role = "button" }, role = "radiobutton" } }]
+evidence = [{ check = "S8.32", expect = [{ chosen = { name = "Wipe ←", above = { name = "Split (S)", role = "button" }, role = "radiobutton" } }] }]
+
+[[journey.step]]
+do = "Select “Scene 6”"
+click = { name = "Scene 6", role = "listitem", nth = 1 }
+until = [{ chosen = { name = "Scene 6", role = "listitem", nth = 1 } }]
+
+[[journey.step]]
+do = "Pick “Wipe →”"
+click = { name = "Wipe →", above = { name = "Split (S)", role = "button" }, role = "radiobutton" }
+until = [{ chosen = { name = "Wipe →", above = { name = "Split (S)", role = "button" }, role = "radiobutton" } }]
+evidence = [{ check = "S8.32", expect = [{ chosen = { name = "Wipe →", above = { name = "Split (S)", role = "button" }, role = "radiobutton" } }] }]
+
+[[journey.step]]
+do = "Select “Scene 7”"
+click = { name = "Scene 7", role = "listitem", nth = 1 }
+until = [{ chosen = { name = "Scene 7", role = "listitem", nth = 1 } }]
+
+[[journey.step]]
+do = "Pick “Slide ←”"
+click = { name = "Slide ←", above = { name = "Split (S)", role = "button" }, role = "radiobutton" }
+until = [{ chosen = { name = "Slide ←", above = { name = "Split (S)", role = "button" }, role = "radiobutton" } }]
+evidence = [{ check = "S8.32", expect = [{ chosen = { name = "Slide ←", above = { name = "Split (S)", role = "button" }, role = "radiobutton" } }] }]
+
+[[journey.step]]
+do = "Select “Scene 8”"
+click = { name = "Scene 8", role = "listitem", nth = 1 }
+until = [{ chosen = { name = "Scene 8", role = "listitem", nth = 1 } }]
+
+[[journey.step]]
+do = "Pick “Slide →”"
+click = { name = "Slide →", above = { name = "Split (S)", role = "button" }, role = "radiobutton" }
+until = [{ chosen = { name = "Slide →", above = { name = "Split (S)", role = "button" }, role = "radiobutton" } }]
+evidence = [{ check = "S8.32", expect = [{ chosen = { name = "Slide →", above = { name = "Split (S)", role = "button" }, role = "radiobutton" } }] }]
+
+[[journey.step]]
+do = "Select “Scene 9”"
+click = { name = "Scene 9", role = "listitem", nth = 1 }
+until = [{ chosen = { name = "Scene 9", role = "listitem", nth = 1 } }]
+
+[[journey.step]]
+do = "Pick “Slide ↑”"
+click = { name = "Slide ↑", above = { name = "Split (S)", role = "button" }, role = "radiobutton" }
+until = [{ chosen = { name = "Slide ↑", above = { name = "Split (S)", role = "button" }, role = "radiobutton" } }]
+evidence = [{ check = "S8.32", expect = [{ chosen = { name = "Slide ↑", above = { name = "Split (S)", role = "button" }, role = "radiobutton" } }] }]
+
+[[journey.step]]
+do = "Select “Scene 10”"
+click = { name = "Scene 10", role = "listitem", nth = 1 }
+until = [{ chosen = { name = "Scene 10", role = "listitem", nth = 1 } }]
+
+[[journey.step]]
+do = "Pick “Slide ↓”"
+click = { name = "Slide ↓", above = { name = "Split (S)", role = "button" }, role = "radiobutton" }
+until = [{ chosen = { name = "Slide ↓", above = { name = "Split (S)", role = "button" }, role = "radiobutton" } }]
+evidence = [{ check = "S8.32", expect = [{ chosen = { name = "Slide ↓", above = { name = "Split (S)", role = "button" }, role = "radiobutton" } }] }]
+
+[[journey.step]]
+do = "Select “Scene 11”"
+click = { name = "Scene 11", role = "listitem", nth = 1 }
+until = [{ chosen = { name = "Scene 11", role = "listitem", nth = 1 } }]
+
+[[journey.step]]
+do = "Pick “Zoom”"
+click = { name = "Zoom", above = { name = "Split (S)", role = "button" }, role = "radiobutton" }
+until = [{ chosen = { name = "Zoom", above = { name = "Split (S)", role = "button" }, role = "radiobutton" } }]
+evidence = [{ check = "S8.32", expect = [{ chosen = { name = "Zoom", above = { name = "Split (S)", role = "button" }, role = "radiobutton" } }] }]
+
+[[journey.step]]
+do = "Review it"
+click = { name = "Review & render", role = "button" }
+within = 60
+until = [
+    { shows = { name = "Check again", pt = "Verificar de novo", role = "button" } },
+    { hides = { name = "Review & render", role = "button" } },
+]
+
+[[journey.step]]
+do = "Untick Instagram Reels"
+click = { name = "Instagram Reels · spacearchives", role = "checkbox" }
+until = [{ shows = { name = "Render (2)", role = "button" } }]
+
+[[journey.step]]
+do = "Press Render"
+click = { name = "Render (2)", role = "button" }
+until = [{ shows = { name = "Render now", role = "button" } }]
+
+[[journey.step]]
+do = "Render now"
+click = { name = "Render now", role = "button" }
+until = [
+    { shows = { name = "Cancel", role = "button" } },
+    { hides = { name = "Check again", pt = "Verificar de novo", role = "button" } },
+]
+
+[[journey.step]]
+do = "Wait for the files"
+within = 900
+until = [{ shows = { name = "Check again", pt = "Verificar de novo", role = "button" } }]
+
+[[journey.step]]
+do = "Measure the file"
+harness = ["measure", "{projects}/**/Twelve stills*/render-youtube.mp4", "{work}/mixed"]
+evidence = [{ check = "S8.32", files = ["{work}/mixed/*wave.png", "{work}/mixed/*.txt"] }]
+
+[[journey.step]]
+do = "Measure the file"
+harness = ["measure", "{projects}/**/Twelve stills*/render-youtube.mp4", "{work}/wide1", "10.5-11.5"]
+evidence = [{ check = "S8.32", files = ["{work}/wide1/*frames.png"] }]
+
+[[journey.step]]
+do = "Measure the file"
+harness = ["measure", "{projects}/**/Twelve stills*/render-youtube.mp4", "{work}/wide2", "22.5-23.5"]
+evidence = [{ check = "S8.32", files = ["{work}/wide2/*frames.png"] }]
+
+[[journey.step]]
+do = "Measure the file"
+harness = ["measure", "{projects}/**/Twelve stills*/render-youtube.mp4", "{work}/wide3", "35.5-36.5"]
+evidence = [{ check = "S8.32", files = ["{work}/wide3/*frames.png"] }]
+
+[[journey.step]]
+do = "Measure the file"
+harness = ["measure", "{projects}/**/Twelve stills*/render-youtube.mp4", "{work}/wide4", "47-48"]
+evidence = [{ check = "S8.32", files = ["{work}/wide4/*frames.png"] }]
+
+[[journey.step]]
+do = "Measure the file"
+harness = ["measure", "{projects}/**/Twelve stills*/render-youtube.mp4", "{work}/wide5", "59.5-60.5"]
+evidence = [{ check = "S8.32", files = ["{work}/wide5/*frames.png"] }]
+
+[[journey.step]]
+do = "Measure the file"
+harness = ["measure", "{projects}/**/Twelve stills*/render-youtube.mp4", "{work}/wide6", "73.5-74.5"]
+evidence = [{ check = "S8.32", files = ["{work}/wide6/*frames.png"] }]
+
+[[journey.step]]
+do = "Measure the file"
+harness = ["measure", "{projects}/**/Twelve stills*/render-youtube.mp4", "{work}/wide7", "84.5-85.5"]
+evidence = [{ check = "S8.32", files = ["{work}/wide7/*frames.png"] }]
+
+[[journey.step]]
+do = "Measure the file"
+harness = ["measure", "{projects}/**/Twelve stills*/render-youtube.mp4", "{work}/wide8", "96.5-97.5"]
+evidence = [{ check = "S8.32", files = ["{work}/wide8/*frames.png"] }]
+
+[[journey.step]]
+do = "Measure the file"
+harness = ["measure", "{projects}/**/Twelve stills*/render-youtube.mp4", "{work}/wide9", "109.5-110.5"]
+evidence = [{ check = "S8.32", files = ["{work}/wide9/*frames.png"] }]
+
+[[journey.step]]
+do = "Measure the file"
+harness = ["measure", "{projects}/**/Twelve stills*/render-youtube.mp4", "{work}/wide10", "121-122"]
+evidence = [{ check = "S8.32", files = ["{work}/wide10/*frames.png"] }]
+
+[[journey.step]]
+do = "Measure the file"
+harness = ["measure", "{projects}/**/Twelve stills*/render-tiktok.mp4", "{work}/tall1", "10.5-11.5"]
+evidence = [{ check = "S8.32", files = ["{work}/tall1/*frames.png"] }]
+
+[[journey.step]]
+do = "Measure the file"
+harness = ["measure", "{projects}/**/Twelve stills*/render-tiktok.mp4", "{work}/tall2", "22.5-23.5"]
+evidence = [{ check = "S8.32", files = ["{work}/tall2/*frames.png"] }]
+
+[[journey.step]]
+do = "Measure the file"
+harness = ["measure", "{projects}/**/Twelve stills*/render-tiktok.mp4", "{work}/tall3", "35.5-36.5"]
+evidence = [{ check = "S8.32", files = ["{work}/tall3/*frames.png"] }]
+
+[[journey.step]]
+do = "Measure the file"
+harness = ["measure", "{projects}/**/Twelve stills*/render-tiktok.mp4", "{work}/tall4", "47-48"]
+evidence = [{ check = "S8.32", files = ["{work}/tall4/*frames.png"] }]
+
+[[journey.step]]
+do = "Measure the file"
+harness = ["measure", "{projects}/**/Twelve stills*/render-tiktok.mp4", "{work}/tall5", "59.5-60.5"]
+evidence = [{ check = "S8.32", files = ["{work}/tall5/*frames.png"] }]
+
+[[journey.step]]
+do = "Measure the file"
+harness = ["measure", "{projects}/**/Twelve stills*/render-tiktok.mp4", "{work}/tall6", "73.5-74.5"]
+evidence = [{ check = "S8.32", files = ["{work}/tall6/*frames.png"] }]
+
+[[journey.step]]
+do = "Measure the file"
+harness = ["measure", "{projects}/**/Twelve stills*/render-tiktok.mp4", "{work}/tall7", "84.5-85.5"]
+evidence = [{ check = "S8.32", files = ["{work}/tall7/*frames.png"] }]
+
+[[journey.step]]
+do = "Measure the file"
+harness = ["measure", "{projects}/**/Twelve stills*/render-tiktok.mp4", "{work}/tall8", "96.5-97.5"]
+evidence = [{ check = "S8.32", files = ["{work}/tall8/*frames.png"] }]
+
+[[journey.step]]
+do = "Measure the file"
+harness = ["measure", "{projects}/**/Twelve stills*/render-tiktok.mp4", "{work}/tall9", "109.5-110.5"]
+evidence = [{ check = "S8.32", files = ["{work}/tall9/*frames.png"] }]
+
+[[journey.step]]
+do = "Measure the file"
+harness = ["measure", "{projects}/**/Twelve stills*/render-tiktok.mp4", "{work}/tall10", "121-122"]
+evidence = [{ check = "S8.32", files = ["{work}/tall10/*frames.png"] }]

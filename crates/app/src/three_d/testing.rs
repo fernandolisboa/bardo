@@ -25,6 +25,9 @@ pub(crate) struct Asked {
     pub samples: u32,
     /// The whole clip, not a picture of it.
     pub clip: bool,
+    /// The model's script, for a written scene, and what it was told.
+    pub script: Option<String>,
+    pub told: String,
 }
 
 /// A Blender in its place, which draws nothing but black.
@@ -40,6 +43,28 @@ pub(crate) struct FakeBlender {
     pub fails: Mutex<Option<Failure>>,
     /// They end because of what is in the scene.
     pub cannot: AtomicBool,
+    /// A written scene's frames are all black, as any other's.
+    pub black: AtomicBool,
+}
+
+/// A picture of two colours, another at each `frame`.
+fn moving(size: (u32, u32), frame: u32) -> RgbFrame {
+    let edge = frame % size.0;
+    let rgb = (0..size.1)
+        .flat_map(|_| 0..size.0)
+        .flat_map(|x| {
+            if x < edge {
+                [230, 200, 40]
+            } else {
+                [20, 30, 60]
+            }
+        })
+        .collect();
+    RgbFrame {
+        width: size.0,
+        height: size.1,
+        rgb,
+    }
 }
 
 impl FakeBlender {
@@ -49,7 +74,13 @@ impl FakeBlender {
     }
 
     fn take(&self, scene: &Scene<'_>, clip: bool, monitor: &dyn Monitor) -> Result<(), DrawError> {
+        let text = |name: &str| {
+            let file = scene.files.iter().find(|(of, _)| *of == name);
+            file.map(|(_, bytes)| String::from_utf8_lossy(bytes).into_owned())
+        };
         self.asked.lock().unwrap().push(Asked {
+            script: text("script.py"),
+            told: text("told.json").unwrap_or_default(),
             files: (scene.files.iter())
                 .map(|(name, _)| (*name).to_owned())
                 .collect(),
@@ -134,11 +165,16 @@ impl BlenderRunner for FakeBlender {
         monitor: &dyn Monitor,
     ) -> Result<Stills, DrawError> {
         self.take(scene, false, monitor)?;
+        let written = (scene.files.iter()).any(|(name, _)| *name == "script.py");
+        let moves = written && !self.black.load(Ordering::SeqCst);
         Ok(Stills {
             frames: (frames.iter())
                 .map(|frame| Still {
                     frame: *frame,
-                    picture: RgbFrame::black(scene.size.0, scene.size.1),
+                    picture: match moves {
+                        true => moving(scene.size, *frame),
+                        false => RgbFrame::black(scene.size.0, scene.size.1),
+                    },
                     took: Duration::from_millis(900),
                 })
                 .collect(),

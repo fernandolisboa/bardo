@@ -1,0 +1,54 @@
+about = "The form that brings a project package in, in every look"
+seed = "showcase"
+window = { width = 1260, height = 780 }
+prepare = [["save-keys", "app"]]
+
+[[journey]]
+id = "project-import-looks"
+about = "Exports the project and reads what its package offers to bring"
+
+[[journey.step]]
+do = "Open the project switcher"
+click = { name = "Switch project", role = "button" }
+until = [{ shows = { name = "New project…", role = "button" } }]
+
+[[journey.step]]
+do = "Open the menu of the open project"
+click = { name = "More actions", nth = 1, role = "button" }
+until = [{ shows = { name = "Export project…", role = "text" } }]
+
+[[journey.step]]
+do = "Pick Export project…"
+click = { name = "Export project…", role = "text" }
+until = [{ window = "file" }]
+within = 20
+
+[[journey.step]]
+do = "Say where"
+choose_file = "{work}/Archives.bardo-project"
+until = [{ file = "{work}/Archives.bardo-project" }, { query = "SELECT state FROM job WHERE kind = 'project_export' ORDER BY created_at DESC LIMIT 1", is = "done" }]
+within = 900
+
+[[journey.step]]
+do = "Open the ways to bring one in"
+click = { name = "Open or import…", role = "button" }
+until = [{ shows = { name = "Import a project package…", role = "text" } }]
+
+[[journey.step]]
+do = "Pick Import a project package…"
+click = { name = "Import a project package…", role = "text" }
+until = [{ window = "file" }]
+within = 20
+
+[[journey.step]]
+do = "Pick the package"
+choose_file = "{work}/Archives.bardo-project"
+until = [{ shows = { name = "Teal", pt = "Verde-azulado", role = "radiobutton" } }]
+within = 30
+evidence = [{ check = "S12.240", look = true }]
+
+[[journey.step]]
+do = "Read the whole form"
+wheel = { over = { name = "Name", role = "edit" }, notches = -20 }
+only_the_picture = "it rolls to its end"
+evidence = [{ check = "S12.240", look = true }]

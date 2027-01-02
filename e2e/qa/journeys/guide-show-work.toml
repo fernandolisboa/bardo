@@ -1,0 +1,166 @@
+about = "From the guide to the fields of Who does the work, and its links"
+seed = "showcase"
+every_look = false
+first_look = true
+window = { width = 1260, height = 780 }
+prepare = [["save-keys"]]
+cassettes = ["claude-help-fields:2"]
+
+[[journey]]
+id = "guide-show-work"
+about = "Follows “show me” of the picture model, the Google route and the analysis of videos"
+
+[[journey.step]]
+do = "Open Guide"
+click = { name = "Guide", nth = 1, role = "tabitem" }
+until = [{ chosen = { name = "Guide", nth = 1, role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open the page"
+click = { name = "Choose who does the AI work", role = "listitem" }
+until = [{ chosen = { name = "Choose who does the AI work", role = "listitem" } }]
+
+[[journey.step]]
+do = "Go to Picture model"
+click = { name = "Picture model", role = "button" }
+only_the_picture = "the page rolls to it"
+
+[[journey.step]]
+do = "Follow its “show me”"
+click = { name = "Search or ask", role = "edit" }
+away = [292, 24]
+until = [{ chosen = { name = "Settings", nth = 1, role = "tabitem" } }, { chosen = { name = "Who does the work", role = "listitem" } }]
+evidence = [{ check = "S12.906" }]
+
+[[journey.step]]
+do = "Go back to the guide"
+click = { name = "Guide", nth = 1, role = "tabitem" }
+until = [{ chosen = { name = "Guide", nth = 1, role = "tabitem" } }]
+
+[[journey.step]]
+do = "Go to Video analysis"
+click = { name = "Video analysis", role = "button" }
+only_the_picture = "the page rolls to it"
+evidence = [{ check = "S12.950" }]
+
+[[journey.step]]
+do = "Follow its “show me”"
+click = { name = "Search or ask", role = "edit" }
+away = [297, 24]
+until = [{ chosen = { name = "Settings", nth = 1, role = "tabitem" } }, { chosen = { name = "Who does the work", role = "listitem" } }]
+evidence = [{ check = "S12.950" }]
+
+[[journey]]
+id = "ask-show-work"
+about = "Asks Bardo for the same three fields and follows each step"
+
+[[journey.step]]
+do = "Open the Ask panel"
+press = "ctrl+f1"
+until = [{ shows = { name = "Search or ask", role = "edit" } }]
+
+[[journey.step]]
+do = "Write the question"
+fill = { field = { name = "Search or ask", role = "edit" }, text = "How do I use my Google plan, and who draws the pictures and watches the videos?" }
+until = [{ field = { name = "Search or ask", role = "edit" }, is = "How do I use my Google plan, and who draws the pictures and watches the videos?" }]
+
+[[journey.step]]
+do = "Ask"
+press = "ctrl+enter"
+until = [{ shows = { name = "Show me", role = "button", nth = 3 } }]
+within = 40
+evidence = [
+    { check = "S12.906" },
+    { check = "S12.936" },
+    { check = "S12.950" },
+]
+
+[[journey.step]]
+do = "Follow the step of the Google route"
+click = { name = "Show me", role = "button", nth = 1 }
+until = [{ shows = { name = "Show the answer", role = "button" } }]
+evidence = [{ check = "S12.936" }]
+
+[[journey.step]]
+do = "Go back to the answer (1)"
+click = { name = "Show the answer", role = "button" }
+until = [{ hides = { name = "Show the answer", role = "button" } }]
+
+[[journey.step]]
+do = "Follow the step of the picture model"
+click = { name = "Show me", role = "button", nth = 2 }
+until = [{ shows = { name = "Show the answer", role = "button" } }]
+evidence = [{ check = "S12.906" }]
+
+[[journey.step]]
+do = "Go back to the answer (2)"
+click = { name = "Show the answer", role = "button" }
+until = [{ hides = { name = "Show the answer", role = "button" } }]
+
+[[journey.step]]
+do = "Follow the step of the analysis of videos"
+click = { name = "Show me", role = "button", nth = 3 }
+until = [{ shows = { name = "Show the answer", role = "button" } }]
+evidence = [{ check = "S12.950" }]
+
+[[journey.step]]
+do = "Go back to the answer (3)"
+click = { name = "Show the answer", role = "button" }
+until = [{ hides = { name = "Show the answer", role = "button" } }]
+
+[[journey]]
+id = "guide-links"
+about = "A link to a page on the web opens the browser, one to a place opens it in Bardo"
+
+[[journey.step]]
+do = "Open Guide"
+click = { name = "Guide", nth = 1, role = "tabitem" }
+until = [{ chosen = { name = "Guide", nth = 1, role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open the page"
+click = { name = "Network app credentials", role = "listitem" }
+until = [{ chosen = { name = "Network app credentials", role = "listitem" } }]
+
+[[journey.step]]
+do = "Follow the link to Settings › Networks"
+click = { name = "Search or ask", role = "edit" }
+away = [448, 29]
+until = [{ chosen = { name = "Settings", nth = 1, role = "tabitem" } }, { chosen = { name = "Networks", role = "listitem" } }]
+evidence = [{ check = "S12.62" }]
+
+[[journey.step]]
+do = "Go back to the guide"
+click = { name = "Guide", nth = 1, role = "tabitem" }
+until = [{ chosen = { name = "Guide", nth = 1, role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open the other page"
+click = { name = "Getting each API key", role = "listitem" }
+until = [{ chosen = { name = "Getting each API key", role = "listitem" } }]
+evidence = [{ check = "S12.62" }]
+
+[[journey.step]]
+do = "Look again"
+harness = ["machine", "wait", "3"]
+
+[[journey.step]]
+do = "Point at another page first"
+hover = { name = "Your API keys", role = "listitem" }
+only_the_picture = "the page answers the pointer"
+
+[[journey.step]]
+do = "Follow the link to the BytePlus console"
+click = { name = "Search or ask", role = "edit" }
+away = [294, 563]
+only_the_picture = "the browser opens"
+
+[[journey.step]]
+do = "Say what opened"
+harness = ["machine", "opened", "{exports}/opened.txt"]
+until = [{ file = "{exports}/opened.txt", holds = "console.byteplus.com" }]
+evidence = [{ check = "S12.62", files = ["{exports}/opened.txt"] }]
+
+[[journey.step]]
+do = "Close the browser"
+harness = ["machine", "close-browser"]

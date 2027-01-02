@@ -1,8 +1,10 @@
 use std::sync::Mutex;
 use std::time::Duration;
+use std::time::SystemTime;
 
 use bardo_domain::{
-    AspectRatio, CostRepository, JobState, MediaAssetRepository, Meter, VideoProject, bridge_prompt,
+    AspectRatio, CostRepository, JobState, MediaAssetRepository, Meter, ModelName, VideoProject,
+    bridge_prompt,
 };
 
 use super::*;
@@ -102,6 +104,28 @@ fn the_panel_offers_the_models_that_end_on_a_frame_with_the_lengths_that_fit() {
     let first = app.bridge_options(&editor, 0).unwrap();
     assert_eq!(first.refusal, Some(BridgeRefusal::NoCut));
     assert!(first.models.is_empty());
+}
+
+#[test]
+fn a_model_offered_on_two_routes_says_whose_each_is() {
+    let h = Harness::new();
+    let app = h.start();
+    let (_, editor) = opened(&h, &app);
+    let offered = app.bridge_options(&editor, 1).unwrap().models.remove(0);
+    let on = |provider, version| {
+        let mut model = offered.clone();
+        model.model.id = bardo_domain::ClipModelRef::new(provider, "kling").unwrap();
+        model.model.name = ModelName::new("Kling", version, "720p");
+        model
+    };
+    let names = app.bridge_model_names(&[
+        on(Provider::Kling, "4.0"),
+        on(Provider::Kling, "3.0"),
+        on(Provider::Higgsfield, "4.0"),
+    ]);
+    assert_eq!(names[1], "Kling 3.0 720p");
+    assert!(names[0].starts_with("Kling 4.0 720p · "));
+    assert!(names[2].starts_with("Kling 4.0 720p · ") && names[2] != names[0]);
 }
 
 #[test]

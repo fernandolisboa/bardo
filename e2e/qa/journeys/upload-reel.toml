@@ -1,0 +1,375 @@
+about = "Reels: one now, with its cover and out of the feed, one scheduled half an hour ahead, one Instagram takes long with"
+seed = "showcase"
+window = { width = 1260, height = 1000 }
+every_look = false
+prepare = [["save-keys"], ["save-app-credentials"], ["connect", "instagram_reels"], ["render", "instagram_reels"]]
+cassettes = ["instagram-upload:1", "instagram-upload-scheduled:1", "instagram-upload-long-processing:1"]
+upkeep = ["find-preview-nasa", "find-preview-commons", "find-preview-commons-clip", "find-preview-pexels", "find-preview-pixabay", "youtube-account-read", "youtube-numbers", "instagram-numbers", "tiktok-numbers", "youtube-video-numbers"]
+
+[[journey]]
+id = "reel-now"
+about = "Uploads a Reel with its cover at the third second, out of the feed"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for The probe that never came back"
+type = "the probe that"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "the probe that" },
+    { shows = { name = "The probe that never came back", role = "text" } },
+    { hides = { name = "World", role = "text" } },
+]
+
+[[journey.step]]
+do = "Open The probe that never came back"
+click = { name = "The probe that never came back", role = "text" }
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Open Publish"
+click = { starts = "Publish · ", pt = "Publicar · ", role = "tabitem" }
+until = [{ shows = { starts = "Export (", pt = "Exportar (", role = "button" } }]
+
+[[journey.step]]
+do = "Pick Instagram Reels"
+click = { name = "Instagram Reels", role = "listitem" }
+until = [{ chosen = { name = "Instagram Reels", role = "listitem" } }]
+
+[[journey.step]]
+do = "See what comes next"
+only_the_picture = "the picture tells"
+hover = { name = "About: The upload review", pt = "Sobre: A revisão do envio", role = "button" }
+evidence = [{ check = "Q984.03" }]
+
+[[journey.step]]
+do = "Review the upload to Instagram Reels"
+click = { name = "Review upload", role = "button" }
+until = [
+    { shows = { name = "Upload and publish", role = "button" } },
+    { shows = { name = "Cover", role = "edit" } },
+]
+evidence = [
+    { check = "S10.19", expect = [{ query = "SELECT count(*) FROM job WHERE kind = 'upload'", is = "0" }] },
+    { check = "Q984.03", expect = [{ query = "SELECT count(*) FROM job WHERE kind = 'upload'", is = "0" }] },
+]
+
+[[journey.step]]
+do = "Take the cover from the third second"
+only_the_picture = "the picture tells"
+fill = { field = { name = "Cover", role = "edit" }, text = "0:03" }
+
+[[journey.step]]
+do = "Leave it out of the feed"
+only_the_picture = "the box is cleared"
+click = { name = "Also show in Feed", role = "checkbox" }
+evidence = [{ check = "S10.19" }]
+
+[[journey.step]]
+do = "Send it to Instagram Reels"
+click = { name = "Upload and publish", role = "button" }
+until = [
+    { hides = { name = "Upload and publish", role = "button" } },
+    { asked = "instagram-upload" },
+    { query = "SELECT upload_status FROM publication WHERE network = 'instagram_reels' AND upload_status IS NOT NULL ORDER BY rowid DESC LIMIT 1", is = "processing" },
+]
+
+[[journey.step]]
+do = "Some minutes go by"
+beside = ["clock", "+6m"]
+
+[[journey.step]]
+do = "Some minutes go by"
+beside = ["clock", "+6m"]
+
+[[journey.step]]
+do = "Some more go by"
+beside = ["clock", "+6m"]
+until = [
+    { query = "SELECT upload_status FROM publication WHERE network = 'instagram_reels' AND upload_status IS NOT NULL ORDER BY rowid DESC LIMIT 1", is = "published" },
+]
+
+[[journey.step]]
+do = "See the Reel up"
+only_the_picture = "the picture tells"
+hover = { name = "About: The upload review", pt = "Sobre: A revisão do envio", role = "button" }
+evidence = [{ check = "S10.19" }, { check = "Q984.03" }]
+
+[[journey]]
+id = "reel-scheduled"
+about = "Schedules another for half an hour ahead, and it goes live at its time, once"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for The probe that never came back"
+type = "the probe that"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "the probe that" },
+    { shows = { name = "The probe that never came back", role = "text" } },
+    { hides = { name = "World", role = "text" } },
+]
+
+[[journey.step]]
+do = "Open The probe that never came back"
+click = { name = "The probe that never came back", role = "text" }
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Open Publish"
+click = { starts = "Publish · ", pt = "Publicar · ", role = "tabitem" }
+until = [{ shows = { starts = "Export (", pt = "Exportar (", role = "button" } }]
+
+[[journey.step]]
+do = "It is 9:10 of March 10, 2028"
+beside = ["clock", "2028-03-10T09:10"]
+
+[[journey.step]]
+do = "Pick Instagram Reels"
+click = { name = "Instagram Reels", role = "listitem" }
+until = [{ chosen = { name = "Instagram Reels", role = "listitem" } }]
+
+[[journey.step]]
+do = "Review another"
+click = { name = "Upload again", role = "button" }
+until = [{ shows = { name = "Upload and publish", role = "button" } }]
+
+[[journey.step]]
+do = "Pick a time for it"
+click = { name = "Schedule", role = "button" }
+until = [{ shows = { name = "Date", role = "edit" } }]
+
+[[journey.step]]
+do = "Agree to replace the earlier one"
+click = { starts = "Replace the earlier upload", pt = "Substituir o envio", role = "checkbox" }
+until = [
+    { chosen = { starts = "Replace the earlier upload", pt = "Substituir o envio", role = "checkbox" } },
+]
+
+[[journey.step]]
+do = "Give it the day"
+only_the_picture = "the picture tells"
+fill = { field = { name = "Date", role = "edit" }, text = "03/10/2028" }
+
+[[journey.step]]
+do = "Give it the time"
+only_the_picture = "the picture tells"
+fill = { field = { name = "Time", role = "edit" }, text = "9:40 AM" }
+
+[[journey.step]]
+do = "Schedule it"
+click = { name = "Schedule in Bardo", role = "button" }
+until = [
+    { hides = { name = "Schedule in Bardo", role = "button" } },
+    { asked = "instagram-upload-scheduled" },
+]
+
+[[journey.step]]
+do = "See when it goes"
+only_the_picture = "the picture tells"
+hover = { name = "About: The upload review", pt = "Sobre: A revisão do envio", role = "button" }
+evidence = [{ check = "S10.27", expect = [{ asked = "instagram-upload-scheduled", times = 1 }] }]
+
+[[journey.step]]
+do = "Instagram gets ready with the file"
+beside = ["clock", "2028-03-10T09:30"]
+within = 40
+until = [{ shows = { name = "Change time", role = "button" } }]
+
+[[journey.step]]
+do = "See it wait for its time"
+only_the_picture = "the picture tells"
+hover = { name = "About: The upload review", pt = "Sobre: A revisão do envio", role = "button" }
+evidence = [{ check = "S10.27" }, { check = "Q984.03" }]
+
+[[journey.step]]
+do = "Its time comes"
+beside = ["clock", "2028-03-10T09:41"]
+within = 60
+until = [
+    { query = "SELECT upload_status FROM publication WHERE network = 'instagram_reels' AND upload_status IS NOT NULL ORDER BY rowid DESC LIMIT 1", is = "published" },
+]
+
+[[journey.step]]
+do = "See the Reel up"
+only_the_picture = "the picture tells"
+hover = { name = "About: The upload review", pt = "Sobre: A revisão do envio", role = "button" }
+evidence = [
+    { check = "S10.27", expect = [{ query = "SELECT count(*) FROM job WHERE kind = 'upload' AND state = 'done'", is = "2" }] },
+]
+
+[[journey]]
+id = "reel-long"
+about = "Instagram takes over a quarter of an hour with one more"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for The probe that never came back"
+type = "the probe that"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "the probe that" },
+    { shows = { name = "The probe that never came back", role = "text" } },
+    { hides = { name = "World", role = "text" } },
+]
+
+[[journey.step]]
+do = "Open The probe that never came back"
+click = { name = "The probe that never came back", role = "text" }
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Open Publish"
+click = { starts = "Publish · ", pt = "Publicar · ", role = "tabitem" }
+until = [{ shows = { starts = "Export (", pt = "Exportar (", role = "button" } }]
+
+[[journey.step]]
+do = "Pick Instagram Reels"
+click = { name = "Instagram Reels", role = "listitem" }
+until = [{ chosen = { name = "Instagram Reels", role = "listitem" } }]
+
+[[journey.step]]
+do = "Review another"
+click = { name = "Upload again", role = "button" }
+until = [{ shows = { name = "Upload and publish", role = "button" } }]
+
+[[journey.step]]
+do = "Agree to replace the earlier one"
+click = { starts = "Replace the earlier upload", pt = "Substituir o envio", role = "checkbox" }
+until = [
+    { chosen = { starts = "Replace the earlier upload", pt = "Substituir o envio", role = "checkbox" } },
+]
+
+[[journey.step]]
+do = "Send it to Instagram Reels"
+click = { name = "Upload and publish", role = "button" }
+until = [
+    { hides = { name = "Upload and publish", role = "button" } },
+    { asked = "instagram-upload-long-processing" },
+    { query = "SELECT upload_status FROM publication WHERE network = 'instagram_reels' AND upload_status IS NOT NULL ORDER BY rowid DESC LIMIT 1", is = "processing" },
+]
+
+[[journey.step]]
+do = "Some minutes go by"
+beside = ["clock", "+6m"]
+
+[[journey.step]]
+do = "Some minutes go by"
+beside = ["clock", "+6m"]
+
+[[journey.step]]
+do = "Some minutes go by"
+beside = ["clock", "+6m"]
+
+[[journey.step]]
+do = "Some minutes go by"
+beside = ["clock", "+6m"]
+
+[[journey.step]]
+do = "Some minutes go by"
+beside = ["clock", "+6m"]
+
+[[journey.step]]
+do = "Some minutes go by"
+beside = ["clock", "+6m"]
+
+[[journey.step]]
+do = "Some minutes go by"
+beside = ["clock", "+6m"]
+
+[[journey.step]]
+do = "Some minutes go by"
+beside = ["clock", "+6m"]
+
+[[journey.step]]
+do = "Some minutes go by"
+beside = ["clock", "+6m"]
+
+[[journey.step]]
+do = "Some minutes go by"
+beside = ["clock", "+6m"]
+
+[[journey.step]]
+do = "Some minutes go by"
+beside = ["clock", "+6m"]
+
+[[journey.step]]
+do = "Some minutes go by"
+beside = ["clock", "+6m"]
+
+[[journey.step]]
+do = "Some minutes go by"
+beside = ["clock", "+6m"]
+
+[[journey.step]]
+do = "Some minutes go by"
+beside = ["clock", "+6m"]
+
+[[journey.step]]
+do = "Some minutes go by"
+beside = ["clock", "+6m"]
+
+[[journey.step]]
+do = "Some minutes go by"
+beside = ["clock", "+6m"]
+
+[[journey.step]]
+do = "Some minutes go by"
+beside = ["clock", "+6m"]
+
+[[journey.step]]
+do = "Some minutes go by"
+beside = ["clock", "+6m"]
+
+[[journey.step]]
+do = "Some minutes go by"
+beside = ["clock", "+6m"]
+
+[[journey.step]]
+do = "Some minutes go by"
+beside = ["clock", "+6m"]
+
+[[journey.step]]
+do = "Some minutes go by"
+beside = ["clock", "+6m"]
+
+[[journey.step]]
+do = "Some minutes go by"
+beside = ["clock", "+6m"]
+
+[[journey.step]]
+do = "It took longer than Bardo waits"
+beside = ["clock", "+6m"]
+within = 40
+until = [{ shows = { name = "Check again", role = "button" } }]
+
+[[journey.step]]
+do = "See that it still processes"
+only_the_picture = "the picture tells"
+hover = { name = "About: The upload review", pt = "Sobre: A revisão do envio", role = "button" }
+evidence = [{ check = "S10.22" }]
+
+[[journey.step]]
+do = "Check again"
+click = { name = "Check again", role = "button" }
+within = 40
+until = [
+    { query = "SELECT upload_status FROM publication WHERE network = 'instagram_reels' AND upload_status IS NOT NULL ORDER BY rowid DESC LIMIT 1", is = "published" },
+]
+
+[[journey.step]]
+do = "See the Reel up"
+only_the_picture = "the picture tells"
+hover = { name = "About: The upload review", pt = "Sobre: A revisão do envio", role = "button" }
+evidence = [
+    { check = "S10.22", expect = [{ asked = "instagram-upload-long-processing", times = 1 }] },
+]

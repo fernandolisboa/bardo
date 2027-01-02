@@ -330,6 +330,11 @@ pub enum JobKind {
     /// other. What was paid for is kept on each scene, so a resumed job
     /// goes on from the last answer.
     SceneWriting,
+    /// Writes the scripts of 3D scenes with the *Scene writing* model and
+    /// has the user's Blender draw the three frames each is checked on
+    /// (#736). Kept and taken up again as [`JobKind::SceneWriting`] is;
+    /// drawing the whole scene is another job.
+    ThreeDWriting,
     /// Films the pages of a video's custom scenes that wait for their clip
     /// (#741) with a browser on the computer: free; a stopped clip starts
     /// over.
@@ -347,7 +352,7 @@ pub enum JobKind {
 }
 
 impl JobKind {
-    pub const ALL: [JobKind; 74] = [
+    pub const ALL: [JobKind; 75] = [
         JobKind::Countdown,
         JobKind::NicheResearch,
         JobKind::ThemeSuggestion,
@@ -411,6 +416,7 @@ impl JobKind {
         JobKind::MotionGuide,
         JobKind::SceneGuide,
         JobKind::SceneWriting,
+        JobKind::ThreeDWriting,
         JobKind::Filming,
         JobKind::ThreeDDrawing,
         JobKind::ThreeDSetup,
@@ -497,6 +503,7 @@ impl JobKind {
             JobKind::MotionGuide => "motion_guide",
             JobKind::SceneGuide => "scene_guide",
             JobKind::SceneWriting => "scene_writing",
+            JobKind::ThreeDWriting => "three_d_writing",
             JobKind::Filming => "filming",
             JobKind::ThreeDDrawing => "three_d_drawing",
             JobKind::ThreeDSetup => "three_d_setup",
@@ -664,9 +671,12 @@ pub enum JobFailureKind {
     /// A scheduled job's time passed without it (Bardo was closed, or busy):
     /// it waits for the user to send it now or give it a new time.
     Missed,
-    /// Reading or writing files failed: a full disk, a folder gone, a
-    /// backup file that is not whole. Retrying fails until that changes.
+    /// Reading or writing files failed: a folder gone, a backup file that
+    /// is not whole. Retrying fails until that changes.
     Files,
+    /// The disk has no room left for what the job writes. Nothing already
+    /// made is lost, and a retry goes on once there is room.
+    DiskFull,
     /// The project's folder went away while the job ran (a drive
     /// unplugged, a share gone, #348): nothing was let go or drawn again.
     /// The job waits for the folder and goes on once it is back.
@@ -769,10 +779,13 @@ pub enum JobFailureKind {
     Blender,
     /// Blender works and could not draw this scene (#735).
     NotDrawn,
+    /// The model that reads does not take the narrator's voice (#1078):
+    /// nothing was read. The user picks another voice or another model.
+    VoiceNotTaken,
 }
 
 impl JobFailureKind {
-    pub const ALL: [JobFailureKind; 42] = [
+    pub const ALL: [JobFailureKind; 44] = [
         JobFailureKind::Simulated,
         JobFailureKind::Unexpected,
         JobFailureKind::MissingKey,
@@ -790,6 +803,7 @@ impl JobFailureKind {
         JobFailureKind::Files,
         JobFailureKind::CutShort,
         JobFailureKind::Restored,
+        JobFailureKind::DiskFull,
         JobFailureKind::Checksum,
         JobFailureKind::OffScript,
         JobFailureKind::VisionModels,
@@ -815,6 +829,7 @@ impl JobFailureKind {
         JobFailureKind::Browser,
         JobFailureKind::Blender,
         JobFailureKind::NotDrawn,
+        JobFailureKind::VoiceNotTaken,
     ];
 
     /// Stable name stored in the database.
@@ -838,6 +853,7 @@ impl JobFailureKind {
             JobFailureKind::FolderAway => "folder_away",
             JobFailureKind::CutShort => "cut_short",
             JobFailureKind::Restored => "restored",
+            JobFailureKind::DiskFull => "disk_full",
             JobFailureKind::Checksum => "checksum",
             JobFailureKind::OffScript => "off_script",
             JobFailureKind::VisionModels => "vision_models",
@@ -847,6 +863,7 @@ impl JobFailureKind {
             JobFailureKind::Browser => "browser",
             JobFailureKind::Blender => "blender",
             JobFailureKind::NotDrawn => "not_drawn",
+            JobFailureKind::VoiceNotTaken => "voice_not_taken",
             JobFailureKind::OutOfDate => "out_of_date",
             JobFailureKind::PortraitMissing => "portrait_missing",
             JobFailureKind::RealPerson => "real_person",
@@ -888,6 +905,7 @@ impl JobFailureKind {
             | JobFailureKind::Files
             | JobFailureKind::CutShort
             | JobFailureKind::Restored
+            | JobFailureKind::DiskFull
             | JobFailureKind::Checksum
             | JobFailureKind::OffScript
             | JobFailureKind::VisionModels
@@ -897,6 +915,7 @@ impl JobFailureKind {
             | JobFailureKind::Browser
             | JobFailureKind::Blender
             | JobFailureKind::NotDrawn
+            | JobFailureKind::VoiceNotTaken
             | JobFailureKind::OutOfDate => false,
             JobFailureKind::PortraitMissing
             | JobFailureKind::RealPerson
@@ -1012,6 +1031,7 @@ impl From<ProviderFailureKind> for JobFailureKind {
             ProviderFailureKind::AnswerLost => JobFailureKind::AnswerLost,
             ProviderFailureKind::Unexpected => JobFailureKind::UnexpectedAnswer,
             ProviderFailureKind::Declined => JobFailureKind::Declined,
+            ProviderFailureKind::VoiceNotTaken => JobFailureKind::VoiceNotTaken,
         }
     }
 }
@@ -1031,6 +1051,21 @@ impl FromStr for JobFailureKind {
     }
 }
 
+/// Whether `detail` is that of a write the disk had no room for: the
+/// system's error number (its words follow the system's language), or what
+/// SQLite and ffmpeg say.
+fn says_disk_full(detail: &str) -> bool {
+    let of_the_system: &[&str] = if cfg!(windows) {
+        &["(os error 112)", "(os error 39)"]
+    } else {
+        &["(os error 28)"]
+    };
+    of_the_system
+        .iter()
+        .chain(&["database or disk is full", "No space left on device"])
+        .any(|said| detail.contains(said))
+}
+
 /// A failed attempt.
 #[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]
 #[error("{}: {detail}", kind.code())]
@@ -1041,11 +1076,21 @@ pub struct JobFailure {
 }
 
 impl JobFailure {
+    /// A failure of `kind`. One that would only say that something inside
+    /// Bardo, a file or ffmpeg failed says that the disk is full instead,
+    /// when the detail does.
     pub fn new(kind: JobFailureKind, detail: impl Into<String>) -> Self {
-        Self {
+        let detail = detail.into();
+        let vague = matches!(
             kind,
-            detail: detail.into(),
-        }
+            JobFailureKind::Unexpected | JobFailureKind::Files | JobFailureKind::Media
+        );
+        let kind = if vague && says_disk_full(&detail) {
+            JobFailureKind::DiskFull
+        } else {
+            kind
+        };
+        Self { kind, detail }
     }
 
     pub fn unexpected(detail: impl Into<String>) -> Self {
@@ -1754,6 +1799,32 @@ pub trait JobRepository: Send + Sync {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_failure_for_want_of_room_says_the_disk_is_full() {
+        let number = if cfg!(windows) { 112 } else { 28 };
+        let system = std::io::Error::from_raw_os_error(number).to_string();
+        for detail in [
+            format!("project file scene.png: {system}"),
+            "storage failed: database or disk is full".to_owned(),
+            "ffmpeg: Error writing trailer: No space left on device".to_owned(),
+        ] {
+            for kind in [
+                JobFailureKind::Unexpected,
+                JobFailureKind::Files,
+                JobFailureKind::Media,
+            ] {
+                let failure = JobFailure::new(kind, detail.clone());
+                assert_eq!(failure.kind, JobFailureKind::DiskFull, "{detail}");
+                assert_eq!(failure.detail, detail);
+            }
+        }
+        // What a provider says of itself stays the provider's.
+        let declined = JobFailure::new(JobFailureKind::RequestFailed, "No space left on device");
+        assert_eq!(declined.kind, JobFailureKind::RequestFailed);
+        let gone = JobFailure::new(JobFailureKind::Files, "scene.png is not there");
+        assert_eq!(gone.kind, JobFailureKind::Files);
+    }
 
     #[test]
     fn a_limit_with_its_reason_fails_the_job_by_that_reason() {

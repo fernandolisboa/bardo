@@ -1,0 +1,370 @@
+about = "What holds an upload back: a file Instagram does not take, a post already linked, five drafts in TikTok, and an account whose app is gone"
+seed = "showcase"
+window = { width = 1260, height = 1000 }
+every_look = false
+prepare = [["save-keys"], ["save-app-credentials"], ["connect", "all"], ["render", "all"]]
+cassettes = ["tiktok-upload:5", "youtube-upload:1"]
+upkeep = ["find-preview-nasa", "find-preview-commons", "find-preview-commons-clip", "find-preview-pexels", "find-preview-pixabay", "youtube-account-read", "youtube-numbers", "instagram-numbers", "tiktok-numbers", "youtube-video-numbers"]
+
+[[journey]]
+id = "slow-start"
+about = "A file another program saved without a fast start does not go to Instagram"
+
+[[journey.step]]
+do = "The Reel is saved again, its index at the end"
+beside = ["slow-start", "{projects}/**/render-instagram_reels.mp4"]
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for The probe that never came back"
+type = "the probe that"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "the probe that" },
+    { shows = { name = "The probe that never came back", role = "text" } },
+    { hides = { name = "World", role = "text" } },
+]
+
+[[journey.step]]
+do = "Open The probe that never came back"
+click = { name = "The probe that never came back", role = "text" }
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Open Publish"
+click = { starts = "Publish · ", pt = "Publicação · ", role = "tabitem" }
+until = [{ shows = { starts = "Export (", pt = "Exportar (", role = "button" } }]
+
+[[journey.step]]
+do = "Pick Instagram Reels"
+click = { name = "Instagram Reels", role = "listitem" }
+until = [{ chosen = { name = "Instagram Reels", role = "listitem" } }]
+
+[[journey.step]]
+do = "See that the review stays closed"
+only_the_picture = "the picture tells"
+hover = { name = "About: The upload review", pt = "Sobre: A revisão do envio", role = "button" }
+evidence = [{ check = "S10.18" }]
+
+[[journey]]
+id = "linked"
+about = "Uploads over a post linked by hand, then links another over the upload"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for The probe that never came back"
+type = "the probe that"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "the probe that" },
+    { shows = { name = "The probe that never came back", role = "text" } },
+    { hides = { name = "World", role = "text" } },
+]
+
+[[journey.step]]
+do = "Open The probe that never came back"
+click = { name = "The probe that never came back", role = "text" }
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Open Publish"
+click = { starts = "Publish · ", pt = "Publicação · ", role = "tabitem" }
+until = [{ shows = { starts = "Export (", pt = "Exportar (", role = "button" } }]
+
+[[journey.step]]
+do = "Export YouTube"
+click = { name = "Export", role = "button" }
+until = [{ shows = { name = "Paste the post's link", role = "edit" } }]
+
+[[journey.step]]
+do = "Paste the link of its post"
+fill = { field = { name = "Paste the post's link", role = "edit" }, text = "https://www.youtube.com/watch?v=dQw4w9WgXcQ" }
+until = [{ field = { name = "Paste the post's link", role = "edit" }, is = "https://www.youtube.com/watch?v=dQw4w9WgXcQ" }]
+
+[[journey.step]]
+do = "Mark it as posted"
+click = { name = "Mark as posted", role = "button" }
+until = [{ shows = { name = "Open post", role = "button" } }]
+
+[[journey.step]]
+do = "Review an upload"
+click = { name = "Upload again", role = "button" }
+until = [
+    { shows = { starts = "Replace the linked post", pt = "Substituir o post", role = "checkbox" } },
+]
+evidence = [{ check = "S10.09" }]
+
+[[journey.step]]
+do = "Agree to replace the linked one"
+click = { starts = "Replace the linked post", pt = "Substituir o post", role = "checkbox" }
+until = [
+    { chosen = { starts = "Replace the linked post", pt = "Substituir o post", role = "checkbox" } },
+]
+
+[[journey.step]]
+do = "Send it to YouTube"
+click = { name = "Upload", role = "button" }
+until = [
+    { hides = { name = "Upload", role = "button" } },
+    { query = "SELECT upload_status FROM publication WHERE network = 'youtube' AND upload_status IS NOT NULL ORDER BY rowid DESC LIMIT 1", is = "processing" },
+]
+
+[[journey.step]]
+do = "Some minutes go by"
+beside = ["clock", "+6m"]
+
+[[journey.step]]
+do = "Some more go by"
+beside = ["clock", "+6m"]
+until = [
+    { query = "SELECT upload_status FROM publication WHERE network = 'youtube' AND upload_status IS NOT NULL ORDER BY rowid DESC LIMIT 1", is = "restricted" },
+]
+
+[[journey.step]]
+do = "Change its link"
+click = { name = "Change link", role = "button" }
+until = [{ shows = { name = "Paste the post's link", role = "edit" } }]
+
+[[journey.step]]
+do = "Paste another link"
+fill = { field = { name = "Paste the post's link", role = "edit" }, text = "https://www.youtube.com/watch?v=aqz-KE-bpKQ" }
+until = [{ field = { name = "Paste the post's link", role = "edit" }, is = "https://www.youtube.com/watch?v=aqz-KE-bpKQ" }]
+
+[[journey.step]]
+do = "Save it"
+click = { name = "Save link", role = "button" }
+until = [{ shows = { name = "Link instead", role = "button" } }]
+evidence = [{ check = "S10.09" }]
+
+[[journey]]
+id = "drafts"
+about = "Sends five drafts to TikTok in a day; the sixth is refused"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for The probe that never came back"
+type = "the probe that"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "the probe that" },
+    { shows = { name = "The probe that never came back", role = "text" } },
+    { hides = { name = "World", role = "text" } },
+]
+
+[[journey.step]]
+do = "Open The probe that never came back"
+click = { name = "The probe that never came back", role = "text" }
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Open Publish"
+click = { starts = "Publish · ", pt = "Publicação · ", role = "tabitem" }
+until = [{ shows = { starts = "Export (", pt = "Exportar (", role = "button" } }]
+
+[[journey.step]]
+do = "Pick TikTok"
+click = { name = "TikTok", role = "listitem" }
+until = [{ chosen = { name = "TikTok", role = "listitem" } }]
+
+[[journey.step]]
+do = "Review the upload to TikTok"
+click = { name = "Review upload", role = "button" }
+until = [{ shows = { name = "Send to TikTok inbox", role = "button" } }]
+
+[[journey.step]]
+do = "Send it to TikTok inbox"
+click = { name = "Send to TikTok inbox", role = "button" }
+until = [
+    { hides = { name = "Send to TikTok inbox", role = "button" } },
+    { asked = "tiktok-upload", times = 1 },
+    { query = "SELECT upload_status FROM publication WHERE network = 'tiktok' AND upload_status IS NOT NULL ORDER BY rowid DESC LIMIT 1", is = "processing" },
+]
+
+[[journey.step]]
+do = "TikTok has the draft"
+beside = ["clock", "+6m"]
+until = [
+    { query = "SELECT upload_status FROM publication WHERE network = 'tiktok' AND upload_status IS NOT NULL ORDER BY rowid DESC LIMIT 1", is = "draft_sent" },
+]
+
+[[journey.step]]
+do = "Review the upload to TikTok"
+click = { name = "Upload again", role = "button" }
+until = [{ shows = { name = "Send to TikTok inbox", role = "button" } }]
+
+[[journey.step]]
+do = "Agree to replace the earlier one"
+click = { starts = "Replace the earlier upload", pt = "Substituir o envio", role = "checkbox" }
+until = [
+    { chosen = { starts = "Replace the earlier upload", pt = "Substituir o envio", role = "checkbox" } },
+]
+
+[[journey.step]]
+do = "Send it to TikTok inbox"
+click = { name = "Send to TikTok inbox", role = "button" }
+until = [
+    { hides = { name = "Send to TikTok inbox", role = "button" } },
+    { asked = "tiktok-upload", times = 2 },
+    { query = "SELECT upload_status FROM publication WHERE network = 'tiktok' AND upload_status IS NOT NULL ORDER BY rowid DESC LIMIT 1", is = "processing" },
+]
+
+[[journey.step]]
+do = "TikTok has the draft"
+beside = ["clock", "+6m"]
+until = [
+    { query = "SELECT upload_status FROM publication WHERE network = 'tiktok' AND upload_status IS NOT NULL ORDER BY rowid DESC LIMIT 1", is = "draft_sent" },
+]
+
+[[journey.step]]
+do = "Review the upload to TikTok"
+click = { name = "Upload again", role = "button" }
+until = [{ shows = { name = "Send to TikTok inbox", role = "button" } }]
+
+[[journey.step]]
+do = "Agree to replace the earlier one"
+click = { starts = "Replace the earlier upload", pt = "Substituir o envio", role = "checkbox" }
+until = [
+    { chosen = { starts = "Replace the earlier upload", pt = "Substituir o envio", role = "checkbox" } },
+]
+
+[[journey.step]]
+do = "Send it to TikTok inbox"
+click = { name = "Send to TikTok inbox", role = "button" }
+until = [
+    { hides = { name = "Send to TikTok inbox", role = "button" } },
+    { asked = "tiktok-upload", times = 3 },
+    { query = "SELECT upload_status FROM publication WHERE network = 'tiktok' AND upload_status IS NOT NULL ORDER BY rowid DESC LIMIT 1", is = "processing" },
+]
+
+[[journey.step]]
+do = "TikTok has the draft"
+beside = ["clock", "+6m"]
+until = [
+    { query = "SELECT upload_status FROM publication WHERE network = 'tiktok' AND upload_status IS NOT NULL ORDER BY rowid DESC LIMIT 1", is = "draft_sent" },
+]
+
+[[journey.step]]
+do = "Review the upload to TikTok"
+click = { name = "Upload again", role = "button" }
+until = [{ shows = { name = "Send to TikTok inbox", role = "button" } }]
+
+[[journey.step]]
+do = "Agree to replace the earlier one"
+click = { starts = "Replace the earlier upload", pt = "Substituir o envio", role = "checkbox" }
+until = [
+    { chosen = { starts = "Replace the earlier upload", pt = "Substituir o envio", role = "checkbox" } },
+]
+
+[[journey.step]]
+do = "Send it to TikTok inbox"
+click = { name = "Send to TikTok inbox", role = "button" }
+until = [
+    { hides = { name = "Send to TikTok inbox", role = "button" } },
+    { asked = "tiktok-upload", times = 4 },
+    { query = "SELECT upload_status FROM publication WHERE network = 'tiktok' AND upload_status IS NOT NULL ORDER BY rowid DESC LIMIT 1", is = "processing" },
+]
+
+[[journey.step]]
+do = "TikTok has the draft"
+beside = ["clock", "+6m"]
+until = [
+    { query = "SELECT upload_status FROM publication WHERE network = 'tiktok' AND upload_status IS NOT NULL ORDER BY rowid DESC LIMIT 1", is = "draft_sent" },
+]
+
+[[journey.step]]
+do = "Review the upload to TikTok"
+click = { name = "Upload again", role = "button" }
+until = [{ shows = { name = "Send to TikTok inbox", role = "button" } }]
+
+[[journey.step]]
+do = "Agree to replace the earlier one"
+click = { starts = "Replace the earlier upload", pt = "Substituir o envio", role = "checkbox" }
+until = [
+    { chosen = { starts = "Replace the earlier upload", pt = "Substituir o envio", role = "checkbox" } },
+]
+
+[[journey.step]]
+do = "Send it to TikTok inbox"
+click = { name = "Send to TikTok inbox", role = "button" }
+until = [
+    { hides = { name = "Send to TikTok inbox", role = "button" } },
+    { asked = "tiktok-upload", times = 5 },
+    { query = "SELECT upload_status FROM publication WHERE network = 'tiktok' AND upload_status IS NOT NULL ORDER BY rowid DESC LIMIT 1", is = "processing" },
+]
+
+[[journey.step]]
+do = "TikTok has the draft"
+beside = ["clock", "+6m"]
+until = [
+    { query = "SELECT upload_status FROM publication WHERE network = 'tiktok' AND upload_status IS NOT NULL ORDER BY rowid DESC LIMIT 1", is = "draft_sent" },
+]
+
+[[journey.step]]
+do = "See that a sixth may not go yet"
+only_the_picture = "the picture tells"
+hover = { name = "About: The upload review", pt = "Sobre: A revisão do envio", role = "button" }
+evidence = [{ check = "S10.48" }]
+
+[[journey]]
+id = "no-app"
+about = "Removes TikTok's app credentials, then disconnects its account"
+
+[[journey.step]]
+do = "Open Settings"
+click = { name = "Settings", role = "tabitem" }
+until = [{ shows = { name = "Networks", role = "listitem" } }]
+
+[[journey.step]]
+do = "Open Networks"
+click = { name = "Networks", role = "listitem" }
+until = [{ shows = { name = "TikTok · TikTok for Developers app", role = "group" } }]
+
+[[journey.step]]
+do = "Remove TikTok's app"
+click = { name = "Remove", role = "button", within = { name = "TikTok · TikTok for Developers app", role = "group" } }
+until = [
+    { hides = { name = "Remove", role = "button", within = { name = "TikTok · TikTok for Developers app", role = "group" } } },
+]
+
+[[journey.step]]
+do = "Open Channels and accounts"
+click = { name = "Channels and accounts", role = "tabitem" }
+until = [{ shows = { name = "Accounts", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open its Accounts"
+click = { name = "Accounts", role = "tabitem" }
+until = [{ shows = { name = "YouTube", role = "group" } }]
+
+[[journey.step]]
+do = "List what the vault holds"
+beside = ["list-tokens"]
+evidence = [
+    { check = "S10.55", expect = [{ file = "{logs}/tokens.txt", holds = "tiktok spacearchives: access token" }], files = ["{logs}/tokens.txt"] },
+]
+
+[[journey.step]]
+do = "Disconnect TikTok"
+click = { name = "Disconnect", role = "button", within = { name = "TikTok", role = "group" } }
+until = [
+    { hides = { name = "Disconnect", role = "button", within = { name = "TikTok", role = "group" } } },
+]
+evidence = [
+    { check = "S10.55", expect = [{ query = "SELECT count(*) FROM network_connection WHERE scopes LIKE 'user.info.basic%'", is = "0" }] },
+]
+
+[[journey.step]]
+do = "List what the vault holds now"
+beside = ["list-tokens"]
+evidence = [
+    { check = "S10.55", expect = [{ file = "{logs}/tokens.txt", holds = "tiktok spacearchives: no tokens" }], files = ["{logs}/tokens.txt"] },
+]

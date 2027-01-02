@@ -10,10 +10,11 @@
 //! comes from `bardo_app`.
 
 use std::rc::Rc;
-use std::time::Duration;
+use std::time::{Duration, SystemTime};
 
 use bardo_app::bardo_domain::{
-    Insights, JobState, Network, OwnerMetrics, PostRetention, RetentionDrop, UploadFailure,
+    Insights, JobState, Network, OwnerMetrics, PostRetention, Publication, RetentionDrop,
+    UploadFailure,
 };
 use bardo_app::{
     Bardo, Control, CutRetention, GuideRef, MetricsHelp, MetricsStatus, OwnerAccess, PublishedPost,
@@ -273,7 +274,7 @@ fn insights_numbers(
     bardo: &Bardo,
     network: Network,
     insights: &Insights,
-    read_at: std::time::SystemTime,
+    read_at: SystemTime,
     cx: &App,
 ) -> Div {
     let t = look(cx).tokens;
@@ -334,12 +335,7 @@ fn insights_numbers(
 /// The owner's numbers read at `read_at`: watch time, the average view, money
 /// or "not monetized", and when YouTube Analytics was read and how late
 /// it runs.
-fn owner_numbers(
-    bardo: &Bardo,
-    owner: &OwnerMetrics,
-    read_at: std::time::SystemTime,
-    cx: &App,
-) -> Div {
+fn owner_numbers(bardo: &Bardo, owner: &OwnerMetrics, read_at: SystemTime, cx: &App) -> Div {
     let t = look(cx).tokens;
     let watch = stat_row(vec![
         stat(
@@ -625,12 +621,7 @@ fn missing_hint(bardo: &Bardo, network: Network) -> SharedString {
         .into()
 }
 
-fn when_line(
-    bardo: &Bardo,
-    text: Text,
-    at: std::time::SystemTime,
-    cx: &App,
-) -> gpui_kit::Stateful<Div> {
+fn when_line(bardo: &Bardo, text: Text, at: SystemTime, cx: &App) -> gpui_kit::Stateful<Div> {
     let line = div()
         .text_body()
         .text_color(look(cx).tokens.text2)
@@ -684,6 +675,26 @@ pub fn upload_tone(state: &UploadState) -> Tone {
     }
 }
 
+/// When Bardo posts an upload that is still on its way to the network.
+pub(crate) fn goes_at(publication: &Publication, state: &UploadState) -> Option<SystemTime> {
+    match state {
+        UploadState::Waiting
+        | UploadState::Uploading(_)
+        | UploadState::Retrying
+        | UploadState::Processing => publication.due(),
+        _ => None,
+    }
+}
+
+/// What a post that Bardo makes at its time depends on.
+fn due_hint(agent_on: bool) -> Text {
+    if agent_on {
+        Text::UploadDueHintAgent
+    } else {
+        Text::UploadDueHint
+    }
+}
+
 /// Where an uploaded post stands: its chip, a hint where it waits on the
 /// network, and why it failed.
 fn upload_state(
@@ -704,6 +715,10 @@ fn upload_state(
     let hint: Option<SharedString> = match state {
         UploadState::Waiting | UploadState::Uploading(_) => None,
         UploadState::Retrying => Some(with_network(Text::UploadRetryingHint).into()),
+        // Once processed it still waits for its time.
+        UploadState::Processing if goes_at(publication, state).is_some() => {
+            Some(tr(bardo, due_hint(agent_on)))
+        }
         UploadState::Processing => Some(
             with_network(if publication.network().uploads_reels() {
                 Text::UploadReelProcessingHint
@@ -728,14 +743,7 @@ fn upload_state(
         ),
         UploadState::StillProcessing => Some(with_network(Text::UploadStillProcessingHint).into()),
         UploadState::Scheduled(_) => Some(with_network(Text::UploadScheduledHint).into()),
-        UploadState::Due(_) => Some(tr(
-            bardo,
-            if agent_on {
-                Text::UploadDueHintAgent
-            } else {
-                Text::UploadDueHint
-            },
-        )),
+        UploadState::Due(_) => Some(tr(bardo, due_hint(agent_on))),
         UploadState::Missed(_) => Some(tr(
             bardo,
             if agent_on {
@@ -791,7 +799,7 @@ fn upload_state(
             },
             *until,
         )),
-        _ => None,
+        _ => goes_at(publication, state).map(|at| (Text::UploadDueAt, at)),
     };
     let row = row.children(when.map(|(text, at)| {
         div()
@@ -830,7 +838,7 @@ fn upload_state(
     if matches!(state, UploadState::Restricted) {
         // A scheduled one was kept private at its publish time; before it,
         // YouTube kept it private while processing it.
-        let now = std::time::SystemTime::now();
+        let now = bardo_app::now();
         let scheduled = publication
             .upload()
             .and_then(|upload| upload.publish_at)
@@ -936,18 +944,41 @@ fn insights_metrics(bardo: &Bardo, post: &PublishedPost, id: &str, cx: &App) -> 
     }
     match post_numbers(bardo, post, id, cx) {
         Some(numbers) => shown.push(numbers.into_any_element()),
-        None if post.access == Some(OwnerAccess::Connected) => {
-            // Checked, with no numbers: Instagram's have not arrived.
-            let text = if publication.checked_at.is_some() && network == Network::InstagramReels {
-                Text::MetricsInsightsEmpty
-            } else {
-                Text::MetricsInsightsPending
-            };
-            shown.push(network_line(bardo, text, network, cx));
-        }
+        None if post.access == Some(OwnerAccess::Connected) => shown.extend(
+            no_insights(publication, SystemTime::now())
+                .map(|text| network_line(bardo, text, network, cx)),
+        ),
         None => {}
     }
     shown
+}
+
+/// How long after posting Instagram's numbers may take to arrive.
+const INSIGHTS_ARRIVE: Duration = Duration::from_secs(2 * 24 * 60 * 60);
+
+/// Why a post of a connected account has no numbers: nothing of one that
+/// the network no longer finds, whose state says so.
+fn no_insights(publication: &Publication, now: SystemTime) -> Option<Text> {
+    if publication.missing_since.is_some() {
+        return None;
+    }
+    Some(match publication.checked_at {
+        Some(checked) if publication.network() == Network::InstagramReels => {
+            let late = |at: SystemTime| {
+                let waited = at.duration_since(publication.posted_at);
+                waited.is_ok_and(|waited| waited > INSIGHTS_ARRIVE)
+            };
+            if late(checked) {
+                Text::MetricsInsightsNone
+            } else if late(now) {
+                // Not looked for since they were to arrive.
+                Text::MetricsInsightsPending
+            } else {
+                Text::MetricsInsightsEmpty
+            }
+        }
+        _ => Text::MetricsInsightsPending,
+    })
 }
 
 /// The post's numbers on YouTube, and on Instagram and TikTok through
@@ -1111,5 +1142,62 @@ pub fn drops(
         )
     } else {
         list
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use bardo_app::bardo_domain::{
+        NetworkAccountId, ProfileId, PublicationId, PublicationKind, RenderId, VideoProjectId,
+    };
+
+    use super::*;
+
+    const DAY: Duration = Duration::from_secs(24 * 60 * 60);
+
+    /// A post `days` old, looked for on its network just now.
+    fn post(network: Network, days: u32) -> Publication {
+        let now = SystemTime::now();
+        Publication {
+            id: PublicationId::new(),
+            owner: ProfileId::new(),
+            project: VideoProjectId::new(),
+            account: NetworkAccountId::new(),
+            network,
+            render: RenderId::new(),
+            link: None,
+            kind: PublicationKind::Manual,
+            insights_id: None,
+            posted_at: now - DAY * days,
+            linked_at: now - DAY * days,
+            checked_at: Some(now),
+            missing_since: None,
+        }
+    }
+
+    #[test]
+    fn numbers_are_awaited_only_while_they_may_come() {
+        let said = |post: &Publication| no_insights(post, SystemTime::now());
+        let reel = |days| said(&post(Network::InstagramReels, days));
+        assert_eq!(reel(1), Some(Text::MetricsInsightsEmpty));
+        assert_eq!(reel(12), Some(Text::MetricsInsightsNone));
+        let unchecked = Publication {
+            checked_at: None,
+            ..post(Network::InstagramReels, 12)
+        };
+        assert_eq!(said(&unchecked), Some(Text::MetricsInsightsPending));
+        let checked_early = Publication {
+            checked_at: Some(SystemTime::now() - DAY * 11),
+            ..post(Network::InstagramReels, 12)
+        };
+        assert_eq!(said(&checked_early), Some(Text::MetricsInsightsPending));
+        // The state of one no longer found says why there is none.
+        for days in [1, 12] {
+            let gone = Publication {
+                missing_since: Some(SystemTime::now()),
+                ..post(Network::InstagramReels, days)
+            };
+            assert_eq!(said(&gone), None);
+        }
     }
 }

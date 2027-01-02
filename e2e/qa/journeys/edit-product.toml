@@ -1,0 +1,204 @@
+about = "An ad's scene with the product in use: checked against the photo, blocked on Render until it is, and swapped for the photo"
+seed = "showcase"
+window = { width = 1600, height = 960 }
+prepare = [["save-keys"], ["stage", "ad"], ["proxies"], ["wait-jobs"]]
+cassettes = [
+    "gemini-pictures-nano-banana-3-slow",
+    "kling-clip:2",
+]
+every_look = false
+minutes = 12
+
+[[journey]]
+id = "product-check"
+about = "Render names the scene and has no button; the picture is drawn again, compared and checked, its clip too, and the real image takes its place for nothing"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “The lamp that makes yo”"
+type = "The lamp that makes yo"
+until = [
+    { field = { name = "Search or go to…", role = "edit" }, is = "The lamp that makes yo" },
+    { shows = { starts = "Ask Bardo: ", pt = "Pergunte ao Bardo: ", role = "text" } },
+    { shows = { name = "The lamp that makes your desk a set", within = { within = { role = "list" }, role = "listitem", nth = 1 }, role = "text" } },
+]
+
+[[journey.step]]
+do = "Open “The lamp that makes your desk a set”, the first of the list"
+click = { name = "The lamp that makes your desk a set", within = { within = { role = "list" }, role = "listitem", nth = 1 }, role = "text" }
+within = 30
+until = [
+    { hides = { name = "Search or go to…", role = "edit" } },
+    { shows = { starts = "Edit · ", pt = "Edição · ", role = "tabitem" } },
+]
+
+[[journey.step]]
+do = "Open its Render"
+click = { starts = "Render · ", pt = "Render · ", role = "tabitem" }
+until = [{ chosen = { starts = "Render · ", pt = "Render · ", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Let it play for 2 s"
+harness = ["wait", "2"]
+
+[[journey.step]]
+do = "Leave YouTube out"
+only_the_picture = "its box is empty"
+click = { name = "YouTube · spacearchives", role = "checkbox" }
+evidence = [
+    { check = "S12.116", expect = [{ shows = { name = "See scene 3", role = "button" } }] },
+    { check = "Q874.02", expect = [{ shows = { name = "See scene 3", role = "button" } }] },
+]
+
+[[journey.step]]
+do = "Put it back"
+click = { name = "YouTube · spacearchives", role = "checkbox" }
+until = [{ chosen = { name = "YouTube · spacearchives", role = "checkbox" } }]
+evidence = [
+    { check = "S12.116", expect = [{ shows = { name = "See scene 3", role = "button" } }] },
+    { check = "Q874.02", expect = [{ shows = { name = "See scene 3", role = "button" } }] },
+]
+
+[[journey.step]]
+do = "See the scene"
+not_in = ["caderno"]
+click = { name = "See scene 3", role = "button" }
+until = [
+    { chosen = { starts = "Scenes · ", pt = "Cenas · ", role = "tabitem" } },
+    { chosen = { starts = "3 · ", role = "listitem" } },
+]
+evidence = [
+    { check = "S12.116", expect = [{ chosen = { starts = "3 · ", role = "listitem" } }] },
+    { check = "Q874.02", expect = [{ chosen = { starts = "3 · ", role = "listitem" } }] },
+]
+
+[[journey.step]]
+do = "See the scene, open in the list"
+only_in = ["caderno"]
+click = { name = "See scene 3", role = "button" }
+until = [
+    { chosen = { starts = "Scenes · ", pt = "Cenas · ", role = "tabitem" } },
+    { hides = { starts = "3 · ", role = "listitem" } },
+]
+evidence = [
+    { check = "S12.116", expect = [{ hides = { starts = "3 · ", role = "listitem" } }] },
+    { check = "Q874.02", expect = [{ hides = { starts = "3 · ", role = "listitem" } }] },
+]
+
+[[journey.step]]
+do = "Draw it again"
+only_the_picture = "it is being drawn"
+click = { starts = "Draw again", role = "button" }
+
+[[journey.step]]
+do = "Let it play for 3 s"
+harness = ["wait", "3"]
+evidence = [{ check = "S12.114", expect = [{ hides = { name = "Use new image", role = "button" } }] }]
+
+[[journey.step]]
+do = "Wait for the picture"
+within = 60
+until = [{ shows = { name = "Use new image", role = "button" } }]
+evidence = [{ check = "S12.114", expect = [{ shows = { name = "Keep current", role = "button" } }] }]
+
+[[journey.step]]
+do = "Use the new image"
+click = { name = "Use new image", role = "button" }
+until = [{ shows = { name = "It matches", role = "button" } }]
+evidence = [
+    { check = "S12.114", expect = [{ shows = { name = "It matches", role = "button" } }] },
+    { check = "S12.116", expect = [{ shows = { name = "It matches", role = "button" } }] },
+]
+
+[[journey.step]]
+do = "Open its prompt"
+click = { name = "Edit prompt", role = "button" }
+until = [
+    { off = { starts = "Draw again", role = "button" } },
+    { shows = { name = "Save prompt", role = "button" } },
+]
+evidence = [{ check = "S12.114", expect = [{ off = { starts = "Draw again", role = "button" } }] }]
+
+[[journey.step]]
+do = "Close it"
+click = { name = "Cancel", role = "button" }
+until = [{ hides = { name = "Cancel", role = "button" } }]
+
+[[journey.step]]
+do = "Say that it matches"
+click = { name = "It matches", role = "button" }
+until = [{ hides = { name = "It matches", role = "button" } }]
+evidence = [
+    { check = "S12.114", expect = [{ hides = { name = "It matches", role = "button" } }] },
+    { check = "S12.116", expect = [{ hides = { name = "It matches", role = "button" } }] },
+]
+
+[[journey.step]]
+do = "Open its Render"
+click = { starts = "Render · ", pt = "Render · ", role = "tabitem" }
+until = [{ chosen = { starts = "Render · ", pt = "Render · ", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Wait for the checks"
+within = 60
+until = [{ shows = { starts = "Render (", role = "button" } }]
+evidence = [{ check = "S12.116", expect = [{ shows = { starts = "Render (", role = "button" } }] }]
+
+[[journey.step]]
+do = "Open its Clips"
+click = { starts = "Clips · ", pt = "Clipes · ", role = "tabitem" }
+until = [{ chosen = { starts = "Clips · ", pt = "Clipes · ", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Animate it"
+only_the_picture = "the clip is being made"
+click = { starts = "Animate · ", role = "button" }
+
+[[journey.step]]
+do = "Wait for the clip"
+within = 120
+until = [{ shows = { name = "Use new clip", role = "button" } }]
+
+[[journey.step]]
+do = "Use the new clip"
+click = { name = "Use new clip", role = "button" }
+until = [{ shows = { name = "It stays the same", role = "button" } }]
+
+[[journey.step]]
+do = "Say that the product stays the same"
+click = { name = "It stays the same", role = "button" }
+until = [{ hides = { name = "It stays the same", role = "button" } }]
+evidence = [{ check = "S12.114", expect = [{ hides = { name = "It stays the same", role = "button" } }] }]
+
+[[journey.step]]
+do = "Open its Scenes"
+click = { starts = "Scenes · ", pt = "Cenas · ", role = "tabitem" }
+until = [{ chosen = { starts = "Scenes · ", pt = "Cenas · ", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Draw it once more"
+click = { starts = "Draw again", role = "button" }
+within = 60
+until = [{ shows = { name = "Use new image", role = "button" } }]
+
+[[journey.step]]
+do = "Use the new image again"
+click = { name = "Use new image", role = "button" }
+until = [{ shows = { name = "Use the real image instead", role = "button" } }]
+evidence = [{ check = "S12.114", expect = [{ shows = { name = "Use the real image instead", role = "button" } }] }]
+
+[[journey.step]]
+do = "Use the real image"
+click = { name = "Use the real image instead", role = "button" }
+within = 60
+until = [
+    { chosen = { name = "Product shot", role = "button" } },
+    { hides = { name = "Use the real image instead", role = "button" } },
+]
+evidence = [
+    { check = "S12.114", expect = [{ chosen = { name = "Product shot", role = "button" } }, { query = "SELECT count(*) FROM cost_record WHERE purpose='scene_image' AND at > (SELECT max(at) FROM cost_record WHERE purpose='scene_clip')", is = "1" }] },
+]

@@ -15,7 +15,7 @@
 //! mapped onto the script's words.
 
 use std::sync::Arc;
-use std::time::{Duration, SystemTime};
+use std::time::Duration;
 
 use bardo_domain::{
     Alignment, ApiKey, BilledUse, Capture, CaptureRepository, CharTiming, CostPurpose,
@@ -564,7 +564,7 @@ impl NarrationHandler {
             audio_file: file,
             duration: read.duration,
             words: read.words,
-            generated_at: SystemTime::now(),
+            generated_at: bardo_domain::now(),
             job: Some(job),
         };
         // Its review compares these with the script, and pays for nothing.
@@ -1373,6 +1373,7 @@ pub(crate) mod testing {
 #[cfg(test)]
 pub(crate) mod tests {
     use std::time::Instant;
+    use std::time::SystemTime;
 
     use bardo_domain::{
         ChannelDraft, ContentLanguage, Country, JobState, ProviderFailure, ProviderFailureKind,

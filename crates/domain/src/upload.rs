@@ -36,6 +36,10 @@ pub enum UploadFailure {
     /// The network took the file and then rejected the video, with its
     /// reason (YouTube's `rejectionReason`: `copyright`, `duplicate`, …).
     Rejected(String),
+    /// The network refused a request of the upload as it was sent, with its
+    /// own words: the text, a label, the length. Whether it has the file is
+    /// in the job.
+    Refused(String),
     /// The network could not process the file, with its reason (YouTube's
     /// `failureReason`: `codec`, `invalidFile`, …).
     ProcessingFailed(String),
@@ -62,6 +66,7 @@ impl UploadFailure {
             UploadFailure::UploadLimit => "upload_limit".to_owned(),
             UploadFailure::ReconnectNeeded => "reconnect".to_owned(),
             UploadFailure::Rejected(reason) => format!("rejected:{reason}"),
+            UploadFailure::Refused(reason) => format!("refused:{reason}"),
             UploadFailure::ProcessingFailed(reason) => format!("processing:{reason}"),
             UploadFailure::Removed => "removed".to_owned(),
             UploadFailure::RenderChanged => "render_changed".to_owned(),
@@ -76,6 +81,7 @@ impl UploadFailure {
     pub fn from_code(code: &str) -> Self {
         match code.split_once(':') {
             Some(("rejected", reason)) => UploadFailure::Rejected(reason.to_owned()),
+            Some(("refused", reason)) => UploadFailure::Refused(reason.to_owned()),
             Some(("processing", reason)) => UploadFailure::ProcessingFailed(reason.to_owned()),
             Some(("job", kind)) => {
                 UploadFailure::Job(kind.parse().unwrap_or(JobFailureKind::Unexpected))
@@ -1245,6 +1251,7 @@ mod tests {
             UploadStatus::Failed(UploadFailure::UploadLimit),
             UploadStatus::Failed(UploadFailure::ReconnectNeeded),
             UploadStatus::Failed(UploadFailure::Rejected("copyright".into())),
+            UploadStatus::Failed(UploadFailure::Refused("Forbidden: too long".into())),
             UploadStatus::Failed(UploadFailure::ProcessingFailed("codec".into())),
             UploadStatus::Failed(UploadFailure::Removed),
             UploadStatus::Failed(UploadFailure::RenderChanged),

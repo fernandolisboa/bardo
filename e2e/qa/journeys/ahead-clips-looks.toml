@@ -1,0 +1,199 @@
+about = "What a run ahead to the scenes of a long video leaves, in every look"
+seed = "showcase"
+window = { width = 1480, height = 840 }
+prepare = [["save-keys", "app"], ["set", "DELETE FROM project_key"], ["set", "UPDATE video_project SET spend_cap_kind = 'off'"], ["set", "DELETE FROM budget"], ["set", "DELETE FROM project_budget"], ["set", "DELETE FROM metrics_snapshot WHERE publication_id IN (SELECT id FROM publication WHERE project_id = (SELECT id FROM video_project WHERE title = 'The cosmonaut who was erased'))"], ["set", "DELETE FROM publication WHERE project_id = (SELECT id FROM video_project WHERE title = 'The cosmonaut who was erased')"], ["set", "UPDATE video_project SET video_format = 'long' WHERE id = (SELECT id FROM video_project WHERE title = 'The cosmonaut who was erased')"], ["set", "UPDATE channel SET clip_drafts = 1, clip_provider = 'byteplus', clip_model = 'dreamina-seedance-2-0-260128'"], ["set", "UPDATE user_profile SET offer_screen_tours = 0"]]
+cassettes = ["run-script-long", "run-voice-long", "run-plan-forty", "gemini-pictures-nano-banana-3"]
+minutes = 10
+
+[[journey]]
+id = "ahead-clips-looks"
+about = "Runs a video of forty scenes ahead, and looks at the list and at each place it marks"
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “Videos”"
+type = "Videos"
+until = [{ field = { name = "Search or go to…", role = "edit" }, is = "Videos" }, { shows = { name = "Videos", pt = "Vídeos", role = "text" } }]
+not_in = ["pt-BR"]
+
+[[journey.step]]
+do = "Write “Vídeos”"
+type = "Vídeos"
+until = [{ field = { name = "Search or go to…", role = "edit" }, is = "Vídeos" }, { shows = { name = "Videos", pt = "Vídeos", role = "text" } }]
+only_in = ["pt-BR"]
+
+[[journey.step]]
+do = "Go to Videos"
+click = { name = "Videos", pt = "Vídeos", role = "text" }
+until = [{ hides = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Open the video"
+click = { name = "The cosmonaut who was erased", role = "button" }
+until = [{ shows = { name = "All videos", pt = "Todos os vídeos", role = "button" } }]
+
+[[journey.step]]
+do = "Open the form of a run ahead"
+click = { name = "Run ahead…", role = "button" }
+until = [{ shows = { name = "Start", pt = "Começar", role = "button" } }]
+
+[[journey.step]]
+do = "Go as far as Clips"
+click = { name = "Clips", role = "button" }
+until = [{ chosen = { name = "Clips", role = "button" } }]
+
+[[journey.step]]
+do = "See the drafts"
+wheel = { over = { name = "Halt when the script has flagged statements", role = "checkbox" }, notches = -5 }
+only_the_picture = "the form is scrolled"
+evidence = [{ check = "Q507.08", look = true }]
+
+[[journey.step]]
+do = "Carry on to finals"
+click = { name = "Carry on to finals", pt = "Seguir até as versões finais", role = "button" }
+until = [{ chosen = { name = "Carry on to finals", pt = "Seguir até as versões finais", role = "button" } }]
+evidence = [{ check = "Q507.08", look = true }]
+
+[[journey.step]]
+do = "Go back up"
+wheel = { over = { name = "Halt when the script has flagged statements", role = "checkbox" }, notches = 40 }
+only_the_picture = "the form is scrolled"
+
+[[journey.step]]
+do = "Go as far as Scenes"
+click = { name = "Scenes", pt = "Cenas", role = "button" }
+until = [{ chosen = { name = "Scenes", pt = "Cenas", role = "button" } }]
+
+[[journey.step]]
+do = "Roll the form to its end"
+wheel = { over = { name = "Halt when the script has flagged statements", role = "checkbox" }, notches = -40 }
+only_the_picture = "the form is scrolled"
+
+[[journey.step]]
+do = "Accept the risks"
+click = { name = "I accept these risks", role = "checkbox" }
+until = [{ chosen = { name = "I accept these risks", role = "checkbox" } }]
+
+[[journey.step]]
+do = "Start it, and it reaches Scenes"
+click = { name = "Start", pt = "Começar", role = "button" }
+until = [{ hides = { name = "Start", pt = "Começar", role = "button" } }, { query = "SELECT state FROM run_ahead ORDER BY started_at DESC LIMIT 1", is = "reached" }, { shows = { starts = "Unseen: ", pt = "Não vistos: ", role = "button" } }]
+within = 900
+
+[[journey.step]]
+do = "Open what was not seen"
+click = { starts = "Unseen: ", pt = "Não vistos: ", role = "button" }
+until = [{ shows = { name = "Mark all seen", role = "button" } }]
+evidence = [{ check = "Q507.08", look = true }]
+
+[[journey.step]]
+do = "Go on with Tab, 1 of 4"
+press = "tab"
+only_the_picture = "the ring moved on"
+
+[[journey.step]]
+do = "Go on with Tab, 2 of 4"
+press = "tab"
+only_the_picture = "the ring moved on"
+evidence = [{ check = "Q507.08", look = true }]
+
+[[journey.step]]
+do = "Go on with Tab, 3 of 4"
+press = "tab"
+only_the_picture = "the ring moved on"
+evidence = [{ check = "Q507.08", look = true }]
+
+[[journey.step]]
+do = "Go on with Tab, 4 of 4"
+press = "tab"
+only_the_picture = "the ring moved on"
+evidence = [{ check = "Q507.08", look = true }]
+
+[[journey.step]]
+do = "Roll the list to its end"
+wheel = { over = { name = "Mark seen", nth = 2, role = "button" }, notches = -80 }
+only_the_picture = "the list is scrolled"
+
+[[journey.step]]
+do = "Roll it back up a little"
+wheel = { over = { name = "Mark seen", nth = 45, role = "button" }, notches = 6 }
+only_the_picture = "the list is scrolled back"
+
+[[journey.step]]
+do = "And down to its end again"
+wheel = { over = { name = "Mark seen", nth = 44, role = "button" }, notches = -80 }
+only_the_picture = "the list is at its end, with its pictures"
+evidence = [{ check = "Q507.08", look = true }]
+
+[[journey.step]]
+do = "Close it with Esc"
+press = "escape"
+until = [{ hides = { name = "Mark all seen", role = "button" } }]
+
+[[journey.step]]
+do = "Open Narration"
+click = { starts = "Narration ", pt = "Narração ", role = "tabitem" }
+until = [{ chosen = { starts = "Narration ", pt = "Narração ", role = "tabitem" } }]
+evidence = [{ check = "Q507.08", look = true }]
+
+[[journey.step]]
+do = "Open Scenes"
+click = { starts = "Scenes ", pt = "Cenas ", role = "tabitem" }
+until = [{ chosen = { starts = "Scenes ", pt = "Cenas ", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Move on to the toolbar"
+hover = { starts = "Plan again", pt = "Planejar de novo", role = "button" }
+only_the_picture = "the button is lit, and the scenes have their pictures"
+evidence = [{ check = "Q507.08", look = true }]
+
+[[journey.step]]
+do = "See them as Gallery"
+click = { name = "Scenes view: Gallery", pt = "Visualização das cenas: Galeria", role = "button" }
+until = [{ chosen = { name = "Scenes view: Gallery", pt = "Visualização das cenas: Galeria", role = "button" } }]
+not_in = ["palco", "narrow", "125"]
+evidence = [{ check = "Q507.08", look = true }]
+
+[[journey.step]]
+do = "See them as Table"
+click = { name = "Scenes view: Table", pt = "Visualização das cenas: Tabela", role = "button" }
+until = [{ chosen = { name = "Scenes view: Table", pt = "Visualização das cenas: Tabela", role = "button" } }]
+not_in = ["bancada", "narrow", "125"]
+evidence = [{ check = "Q507.08", look = true }]
+
+[[journey.step]]
+do = "See them as Reading"
+click = { name = "Scenes view: Reading", pt = "Visualização das cenas: Leitura", role = "button" }
+until = [{ chosen = { name = "Scenes view: Reading", pt = "Visualização das cenas: Leitura", role = "button" } }]
+not_in = ["caderno", "narrow", "125"]
+evidence = [{ check = "Q507.08", look = true }]
+
+[[journey.step]]
+do = "Open the menu of views, which has only the table at this width"
+click = { starts = "Scenes view: ", role = "button" }
+until = [{ shows = { starts = "Gallery: the window is too narrow", role = "menuitem" } }, { shows = { starts = "Reading: the window is too narrow", role = "menuitem" } }]
+only_in = ["narrow"]
+evidence = [{ check = "Q507.08", look = true }]
+
+[[journey.step]]
+do = "Close the menu"
+press = "escape"
+until = [{ hides = { starts = "Gallery: the window is too narrow", role = "menuitem" } }]
+only_in = ["narrow"]
+
+[[journey.step]]
+do = "Pick the first scene"
+click = { name = "1 · He wanted to be the first man in space.", role = "listitem" }
+until = [{ shows = { name = "Edit prompt", pt = "Editar prompt", role = "button" } }]
+only_in = ["narrow"]
+evidence = [{ check = "Q507.08", look = true }]
+
+[[journey.step]]
+do = "Roll to its portrait"
+wheel = { over = { name = "Edit prompt", pt = "Editar prompt", role = "button" }, notches = -4 }
+only_the_picture = "the scene is scrolled"
+evidence = [{ check = "Q507.08", look = true }]
