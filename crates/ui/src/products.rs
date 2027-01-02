@@ -35,7 +35,7 @@ use gpui_kit::{
 
 use crate::ad_angles::{AnglesSection, OpenProject};
 use crate::kit::{self, Tone};
-use crate::library::{self, BringForm, LibraryScope, ShowGlobal};
+use crate::library::{self, Began, BringForm, LibraryScope, ShowGlobal};
 use crate::parts::{
     Action, Collection, CollectionKind, EmptyState, Form, FormField, FormGroup, FormHeading,
     Header, Inspector, More, MoreItem, ScreenParts, Tile,
@@ -145,7 +145,7 @@ struct ShownImage {
     picture: Arc<Image>,
     /// Its cutout (#300), under it.
     cutout: Entity<CutoutPanel>,
-    _cutout: [Subscription; 2],
+    _cutout: [Subscription; 3],
 }
 
 struct ShownLogo {
@@ -320,6 +320,8 @@ impl ProductsScreen {
                 this.shared_changed(*event, window, cx)
             }),
         );
+        subscriptions.push(cx.subscribe(&sheet, |this, _, _: &Began, cx| this.quiet(cx)));
+        subscriptions.push(cx.subscribe(&concept, |this, _, _: &Began, cx| this.quiet(cx)));
         subscriptions.push(
             cx.subscribe_in(&import, window, |this, _, event, window, cx| {
                 this.shared_changed(*event, window, cx)
@@ -463,24 +465,35 @@ impl ProductsScreen {
     /// What the last action said goes, wherever it stands: another begins
     /// (#1078).
     fn quiet(&mut self, cx: &mut Context<Self>) {
+        self.unsay();
+        sharing::hush(&self.sharing, &self.import, cx);
+    }
+
+    /// What the screen itself last said goes.
+    fn unsay(&mut self) {
         self.notice = None;
         self.picture_notice = None;
-        sharing::hush(&self.sharing, &self.import, cx);
     }
 
     /// A sharing change: the list re-reads, and shows an arrived item.
     fn shared_changed(&mut self, event: SharingEvent, window: &mut Window, cx: &mut Context<Self>) {
         match event {
-            SharingEvent::Acted => self.quiet(cx),
-            SharingEvent::Changed => self.reload(window, cx),
+            SharingEvent::Acted(panel) => {
+                self.unsay();
+                sharing::hush_other(panel, &self.sharing, &self.import, cx);
+                cx.notify();
+            }
+            SharingEvent::Changed => {
+                self.reload(window, cx);
+                sharing::heard(&self.sharing, cx);
+            }
             SharingEvent::Show(LibraryItem::Product(id)) => {
                 self.reload_list(cx);
-                self.come_to(id, window, cx);
+                let name = self.named(id);
+                let import = self.import.clone();
+                sharing::open_brought(self, id, name, &import, window, cx);
             }
             SharingEvent::Show(_) => self.reload(window, cx),
-        }
-        if event != SharingEvent::Acted && !self.leaving.asks() {
-            sharing::heard(&self.sharing, &self.import, cx);
         }
     }
 
@@ -559,6 +572,9 @@ impl ProductsScreen {
                                 ShownImage {
                                     picture: decoded(&image.picture),
                                     _cutout: [
+                                        cx.subscribe(&cutout, |this, _, _: &Began, cx| {
+                                            this.quiet(cx)
+                                        }),
                                         // The choice is wider than the photo.
                                         cx.observe(&cutout, |_, _, cx| cx.notify()),
                                         cx.subscribe(&cutout, |this, _, _: &CutoutChanged, cx| {
@@ -834,10 +850,15 @@ impl ProductsScreen {
     /// Opens `id` from elsewhere than its row, asking first where that
     /// would drop what was typed in another.
     fn come_to(&mut self, id: ProductId, window: &mut Window, cx: &mut Context<Self>) {
-        let name = (self.products.iter().find(|it| it.id == id))
-            .map(|it| SharedString::from(it.brief.name().to_owned()))
-            .unwrap_or_default();
+        let name = self.named(id);
         leaving::open(self, id, name, window, cx);
+    }
+
+    /// The name the list shows `id` under.
+    fn named(&self, id: ProductId) -> SharedString {
+        (self.products.iter().find(|it| it.id == id))
+            .map(|it| SharedString::from(it.brief.name().to_owned()))
+            .unwrap_or_default()
     }
 
     /// Shows a product, as the Global library's tab does for one just
@@ -2001,13 +2022,7 @@ impl ProductsScreen {
                 this.touched(cx);
             }
         });
-        // One line does not hold the four in a narrow window: a list,
-        // instead of the last one alone under the others.
-        let kind = if crate::layout::window_class(cx) == bardo_app::WindowClass::Narrow {
-            kit::choices_in_columns("product-kind", kinds, picked, 1, pick, cx)
-        } else {
-            kit::segmented("product-kind", kinds, picked, pick, cx)
-        };
+        let kind = kit::segmented_or_listed("product-kind", kinds.into(), picked, pick, cx);
         let ownership = kit::segmented(
             "product-ownership",
             ProductOwnership::ALL.map(|owner| {

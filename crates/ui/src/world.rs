@@ -39,6 +39,7 @@ use crate::icons;
 use crate::kit::TextRoles as _;
 use crate::kit::{self, Tone};
 use crate::leaving::{self, Leaving, RecordForm};
+use crate::library::Began;
 use crate::parts::{
     Action, Collection, CollectionKind, EmptyState, Form, FormField, FormGroup, FormHeading,
     Header, Inspector, ListRoom, More, MoreItem, ScreenParts, Tile,
@@ -364,6 +365,7 @@ impl WorldScreen {
             cx.subscribe_in(&import, window, |this, _, event, window, cx| {
                 this.shared_changed(*event, window, cx)
             }),
+            cx.subscribe(&poses, |this, _, _: &Began, cx| this.quiet(cx)),
             cx.subscribe(&name, |this, _, event, cx| {
                 this.edited(NAME_ERRORS, event, cx)
             }),
@@ -509,34 +511,43 @@ impl WorldScreen {
     /// What the last action said goes, wherever it stands: another begins
     /// (#1078).
     fn quiet(&mut self, cx: &mut Context<Self>) {
+        self.unsay();
+        sharing::hush(&self.sharing, &self.import, cx);
+    }
+
+    /// What the screen itself last said goes.
+    fn unsay(&mut self) {
         self.notice = None;
         self.picture_notice = None;
-        sharing::hush(&self.sharing, &self.import, cx);
     }
 
     /// A sharing change: the list re-reads, and shows an arrived item.
     fn shared_changed(&mut self, event: SharingEvent, window: &mut Window, cx: &mut Context<Self>) {
         match event {
-            SharingEvent::Acted => self.quiet(cx),
-            SharingEvent::Changed => self.reload(window, cx),
+            SharingEvent::Acted(panel) => {
+                self.unsay();
+                sharing::hush_other(panel, &self.sharing, &self.import, cx);
+                cx.notify();
+            }
+            SharingEvent::Changed => {
+                self.reload(window, cx);
+                sharing::heard(&self.sharing, cx);
+            }
             SharingEvent::Show(LibraryItem::World(id)) => {
                 self.reload_list(cx);
-                self.come_to(id, window, cx);
+                let name = self.named(id);
+                let import = self.import.clone();
+                sharing::open_brought(self, id, name, &import, window, cx);
             }
             SharingEvent::Show(_) => self.reload(window, cx),
         }
-        if event != SharingEvent::Acted && !self.leaving.asks() {
-            sharing::heard(&self.sharing, &self.import, cx);
-        }
     }
 
-    /// Opens `id` from elsewhere than its row, asking first where that
-    /// would drop what was typed in another.
-    fn come_to(&mut self, id: WorldItemId, window: &mut Window, cx: &mut Context<Self>) {
-        let name = (self.card(id))
+    /// The name the list shows `id` under.
+    fn named(&self, id: WorldItemId) -> SharedString {
+        (self.card(id))
             .map(|it| SharedString::from(it.character.name().to_owned()))
-            .unwrap_or_default();
-        leaving::open(self, id, name, window, cx);
+            .unwrap_or_default()
     }
 
     /// The import offers the open tab's kind, into the shown owner.

@@ -44,6 +44,13 @@ impl<S: 'static> Leaving<S> {
         }
     }
 
+    /// Puts the question away, and gives what *Save and open* does after the
+    /// save.
+    #[cfg(test)]
+    pub(crate) fn answer_for_tests(&mut self) -> Rc<dyn Fn(&mut S, &mut Window, &mut Context<S>)> {
+        self.to.take().expect("the question is up").go
+    }
+
     /// Whether the question is up: the form's own *Save* does not lead then.
     pub fn asks(&self) -> bool {
         self.to.is_some()

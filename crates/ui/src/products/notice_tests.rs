@@ -24,10 +24,10 @@ fn draft(name: &str) -> ProductDraft {
 }
 
 /// Products open on *Lamp*, with a *Tent* that another project shares.
-fn products<'a>(
+fn products(
     bardo: Bardo,
-    cx: &'a mut TestAppContext,
-) -> (Entity<ProductsScreen>, &'a mut VisualTestContext) {
+    cx: &mut TestAppContext,
+) -> (Entity<ProductsScreen>, &mut VisualTestContext) {
     let here = bardo.open_project().unwrap().unwrap().id;
     let there = bardo
         .create_project(ProjectDraft {
@@ -102,6 +102,49 @@ fn what_an_action_said_goes_with_the_next_one(cx: &mut TestAppContext) {
         let first = screen.first_listed().unwrap();
         screen.edit(first, window, cx);
     });
+}
+
+/// Brings *Tent* in while *Lamp* holds a word not saved: what opens it once
+/// the question is answered.
+fn tent_over_words(
+    screen: &Entity<ProductsScreen>,
+    cx: &mut VisualTestContext,
+) -> Rc<dyn Fn(&mut ProductsScreen, &mut Window, &mut Context<ProductsScreen>)> {
+    screen.update_in(cx, |screen, window, cx| {
+        (screen.audience).update(cx, |audience, cx| audience.focus(window, cx));
+    });
+    cx.run_until_parked();
+    cx.simulate_input("s");
+    let import = screen.read_with(cx, |screen, _| screen.import.clone());
+    import.update_in(cx, |import, window, cx| {
+        import.import_for_tests(CopyKind::Independent, window, cx);
+    });
+    cx.run_until_parked();
+    screen.update(cx, |screen, _| screen.leaving.answer_for_tests())
+}
+
+#[gpui_kit::test]
+fn what_an_import_said_goes_with_a_save_after_keep_editing(cx: &mut TestAppContext) {
+    let folder = tempfile::tempdir().unwrap();
+    let (screen, cx) = products(crate::headless::showcase(folder.path()), cx);
+    tent_over_words(&screen, cx);
+    assert_eq!(said(&screen, cx), [false, false, true]);
+    screen.update_in(cx, |screen, window, cx| screen.save_form(window, cx));
+    assert_eq!(said(&screen, cx), [true, false, false]);
+}
+
+#[gpui_kit::test]
+fn what_an_import_said_is_there_after_save_and_open(cx: &mut TestAppContext) {
+    let folder = tempfile::tempdir().unwrap();
+    let (screen, cx) = products(crate::headless::showcase(folder.path()), cx);
+    let open = tent_over_words(&screen, cx);
+    screen.update_in(cx, |screen, window, cx| {
+        screen.save_form(window, cx);
+        open(screen, window, cx);
+    });
+    assert_eq!(said(&screen, cx), [false, false, true]);
+    let name = screen.read_with(cx, |screen, cx| screen.name.read(cx).value().to_string());
+    assert_eq!(name, "Tent");
 }
 
 #[gpui_kit::test]

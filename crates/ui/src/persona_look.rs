@@ -11,8 +11,8 @@ use std::sync::Arc;
 use std::time::Duration;
 
 use bardo_app::bardo_domain::{
-    ImageFormat, JobFailureKind, JobId, JobState, LookAssetKind, LookImageError, LookSource,
-    PersonaId, PersonaLook, Provider,
+    ImageFormat, JobFailureKind, JobId, JobState, LibraryItem, LookAssetKind, LookImageError,
+    LookSource, PersonaId, PersonaLook, Provider,
 };
 use bardo_app::{Bardo, BudgetConsent, LookError, LookView, SpendEstimate, Text};
 use gpui_kit::component::input::{InputEvent, InputState, TextareaState};
@@ -22,13 +22,14 @@ use gpui_kit::component::{
 };
 use gpui_kit::prelude::*;
 use gpui_kit::{
-    AnyElement, App, ClickEvent, Entity, Image, ObjectFit, PathPromptOptions, SharedString,
-    Subscription, Task, Window, div, img,
+    AnyElement, App, ClickEvent, Entity, EventEmitter, Image, ObjectFit, PathPromptOptions,
+    SharedString, Subscription, Task, Window, div, img,
 };
 
 use crate::guide;
 use crate::kit::TextRoles as _;
 use crate::kit::{self, Tone};
+use crate::library::Began;
 use crate::shell::tr;
 use crate::spend::{budget_question, usual_price};
 
@@ -76,6 +77,8 @@ pub struct LookSection {
     view: Option<LookView>,
     /// The section could not be read.
     load_failed: bool,
+    /// Its narrator is a linked copy: the look is the original's.
+    linked: bool,
     /// The drawing job last seen, by id and state: the section reloads
     /// when it moves, not on every other job's progress.
     seen_job: Option<(JobId, JobState)>,
@@ -105,6 +108,8 @@ pub struct LookSection {
     _poll: Task<()>,
     _subscriptions: Vec<Subscription>,
 }
+
+impl EventEmitter<Began> for LookSection {}
 
 impl LookSection {
     pub fn new(bardo: Entity<Bardo>, window: &mut Window, cx: &mut Context<Self>) -> Self {
@@ -144,6 +149,7 @@ impl LookSection {
             persona: None,
             view: None,
             load_failed: false,
+            linked: false,
             seen_job: None,
             dismissed: None,
             look: None,
@@ -259,6 +265,9 @@ impl LookSection {
             self.pending = None;
             return;
         };
+        let item = LibraryItem::Narrator(persona);
+        let sharing = self.bardo.read(cx).item_sharing(item);
+        self.linked = sharing.is_ok_and(|state| state.sharing.is_linked());
         match self.bardo.read(cx).persona_look(persona) {
             Ok(mut view) => {
                 // Decode a picture only when it changed.
@@ -332,6 +341,7 @@ impl LookSection {
     /// Draws a look from the description; past the budget, asks first
     /// unless `consent` says the user already agreed.
     fn draw(&mut self, consent: BudgetConsent, cx: &mut Context<Self>) {
+        cx.emit(Began);
         let Some(persona) = self.persona else {
             return;
         };
@@ -355,6 +365,7 @@ impl LookSection {
     }
 
     fn keep(&mut self, cx: &mut Context<Self>) {
+        cx.emit(Began);
         let Some(persona) = self.persona else {
             return;
         };
@@ -370,6 +381,7 @@ impl LookSection {
     }
 
     fn discard(&mut self, cx: &mut Context<Self>) {
+        cx.emit(Began);
         let Some(persona) = self.persona else {
             return;
         };
@@ -383,6 +395,7 @@ impl LookSection {
     }
 
     fn remove(&mut self, cx: &mut Context<Self>) {
+        cx.emit(Began);
         let Some(persona) = self.persona else {
             return;
         };
@@ -399,6 +412,7 @@ impl LookSection {
     }
 
     fn set_realistic(&mut self, realistic: bool, cx: &mut Context<Self>) {
+        cx.emit(Began);
         let Some(persona) = self.persona else {
             return;
         };
@@ -412,6 +426,7 @@ impl LookSection {
 
     /// Asks for the photo, then makes it the look.
     fn choose_photo(&mut self, cx: &mut Context<Self>) {
+        cx.emit(Began);
         let (Some(persona), Some(shows_me)) = (self.persona, self.importing) else {
             return;
         };
@@ -521,7 +536,7 @@ impl LookSection {
                 )
                 .min_w_0()
                 // A photo of you is a real person.
-                .disabled(look.source == LookSource::Imported)
+                .disabled(self.linked || look.source == LookSource::Imported)
                 .on_click(
                     cx.listener(|this, checked: &bool, _, cx| this.set_realistic(*checked, cx)),
                 ),
@@ -573,6 +588,7 @@ impl LookSection {
             h_flex()
                 .child(kit::line_start(
                     kit::button("remove-look", tr(bardo, Text::LookRemove), kit::Rank::Quiet)
+                        .disabled(self.linked)
                         .on_click(cx.listener(|this, _: &ClickEvent, _, cx| {
                             this.removing = true;
                             this.notice = None;
@@ -727,7 +743,9 @@ impl LookSection {
             .child(kit::field(
                 tr(bardo, Text::LookDescription),
                 None,
-                kit::text_area(&self.description).into_any_element(),
+                kit::text_area(&self.description)
+                    .read_only(self.linked)
+                    .into_any_element(),
                 error.map(IntoElement::into_any_element),
             ))
             .child(
@@ -761,7 +779,7 @@ impl LookSection {
                             usual_price(bardo, &view.estimate),
                         )
                         .loading(drawing)
-                        .disabled(drawing || self.ask.is_some())
+                        .disabled(drawing || self.ask.is_some() || self.linked)
                         .on_click(cx.listener(
                             |this, _: &ClickEvent, _, cx| this.draw(BudgetConsent::Ask, cx),
                         )),
@@ -773,6 +791,7 @@ impl LookSection {
                                 tr(bardo, Text::LookImport),
                                 kit::Rank::Quiet,
                             )
+                            .disabled(self.linked)
                             .on_click(cx.listener(
                                 |this, _: &ClickEvent, _, cx| {
                                     this.importing = Some(false);
@@ -858,6 +877,7 @@ impl LookSection {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {
+        cx.emit(Began);
         let Some(persona) = self.persona else {
             return;
         };
@@ -880,6 +900,7 @@ impl LookSection {
     }
 
     fn remove_asset(&mut self, provider: Provider, cx: &mut Context<Self>) {
+        cx.emit(Began);
         let Some(persona) = self.persona else {
             return;
         };
@@ -948,6 +969,7 @@ impl LookSection {
                                 tr(bardo, Text::LookAssetRemove),
                                 kit::Rank::Quiet,
                             )
+                            .disabled(self.linked)
                             .on_click(cx.listener(
                                 move |this, _: &ClickEvent, _, cx| this.remove_asset(provider, cx),
                             )),
@@ -970,7 +992,8 @@ impl LookSection {
                             "look-asset-kind",
                             kinds
                                 .iter()
-                                .map(|kind| tr(bardo, Text::LookAssetKindName(*kind))),
+                                .map(|kind| tr(bardo, Text::LookAssetKindName(*kind)))
+                                .map(|name| kit::Segment::from(name).disabled(self.linked)),
                             kinds.iter().position(|kind| *kind == picked),
                             cx.listener(move |this, picked: &usize, _, cx| {
                                 this.asset_kind = kinds.get(*picked).copied();
@@ -999,6 +1022,7 @@ impl LookSection {
                                         .child(
                                             kit::input(&self.asset_id)
                                                 .called(tr(bardo, Text::LookAssetIdLabel))
+                                                .read_only(self.linked)
                                                 .small(),
                                         ),
                                 )
@@ -1009,6 +1033,7 @@ impl LookSection {
                                             tr(bardo, Text::LookAssetSave),
                                             kit::Rank::Secondary,
                                         )
+                                        .disabled(self.linked)
                                         .on_click(
                                             cx.listener(move |this, _: &ClickEvent, window, cx| {
                                                 this.save_asset(provider, picked, window, cx)
@@ -1134,6 +1159,7 @@ impl Render for LookSection {
 
 #[cfg(test)]
 mod tests {
+    use bardo_app::bardo_domain::{CopyKind, ProjectDraft};
     use gpui_kit::TestAppContext;
 
     use super::*;
@@ -1160,5 +1186,42 @@ mod tests {
                 .update(cx, |input, cx| input.set_value("red coat", window, cx));
             assert!(unsaved(look, cx), "typed after it");
         });
+    }
+    /// The look of a linked copy is its original's: its description took
+    /// text that nothing could use (issue #1078).
+    #[gpui_kit::test]
+    fn a_linked_copys_look_takes_no_text(cx: &mut TestAppContext) {
+        let folder = tempfile::tempdir().unwrap();
+        let bardo = headless::showcase(folder.path());
+        let here = bardo.open_project().unwrap().unwrap().id;
+        let there = bardo
+            .create_project(ProjectDraft {
+                name: "Camping".into(),
+                ..ProjectDraft::default()
+            })
+            .unwrap();
+        let global = bardo.personas().unwrap()[0].id;
+        let own = bardo
+            .duplicate_persona_into(global, Some(there.id))
+            .unwrap();
+        let own = LibraryItem::Narrator(own.id);
+        bardo.set_item_shareable(own, true).unwrap();
+        let name = Some("Camper");
+        let copied = bardo.import_item_into(own, here, CopyKind::Linked, name);
+        let LibraryItem::Narrator(copy) = copied.unwrap() else {
+            panic!("a narrator");
+        };
+        let (look, cx) = screen(bardo, LookSection::new, cx);
+        for (persona, takes) in [(copy, false), (global, true)] {
+            let before = look.update_in(cx, |look, window, cx| {
+                look.show(Some(persona), window, cx);
+                (look.description).update(cx, |words, cx| words.focus(window, cx));
+                look.description.read(cx).value().to_string()
+            });
+            cx.run_until_parked();
+            cx.simulate_input("x");
+            let after = look.read_with(cx, |look, cx| look.description.read(cx).value());
+            assert_eq!(before != after.as_str(), takes, "{before} then {after}");
+        }
     }
 }

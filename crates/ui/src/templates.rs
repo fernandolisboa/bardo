@@ -17,7 +17,9 @@ use bardo_app::{
     TourAnchor, default_template,
 };
 use gpui_kit::component::input::TextareaState;
-use gpui_kit::component::{ActiveTheme as _, IconName, StyledExt as _, h_flex, v_flex};
+use gpui_kit::component::{
+    ActiveTheme as _, Disableable as _, IconName, StyledExt as _, h_flex, v_flex,
+};
 use gpui_kit::prelude::*;
 use gpui_kit::{
     AnyElement, App, ClickEvent, Entity, FocusHandle, ScrollHandle, SharedString, Subscription,
@@ -249,23 +251,26 @@ impl TemplatesScreen {
     /// A sharing change: the template re-reads; an arrived one shows its
     /// kind.
     fn shared_changed(&mut self, event: SharingEvent, window: &mut Window, cx: &mut Context<Self>) {
-        if event == SharingEvent::Acted {
-            self.quiet(cx);
+        if let SharingEvent::Acted(panel) = event {
+            self.notice = None;
+            sharing::hush_other(panel, &self.sharing, &self.import, cx);
+            cx.notify();
             return;
         }
         if let SharingEvent::Show(LibraryItem::Template { kind, .. }) = event {
             let name = tr(self.bardo.read(cx), Text::TemplateKindName(kind));
+            let say = sharing::say_again(&self.import, cx);
             let go = move |this: &mut Self, window: &mut Window, cx: &mut Context<Self>| {
                 this.kind = kind;
                 this.reload(window, cx);
+                say(cx);
             };
             leaving::ask(self, Some(name), go, window, cx);
-            sharing::heard(&self.sharing, &self.import, cx);
             return;
         }
         // Marking, unlinking or making it global keeps unsaved text.
         self.reload_as_typed(window, cx);
-        sharing::heard(&self.sharing, &self.import, cx);
+        sharing::heard(&self.sharing, cx);
     }
 
     /// The place comes back on screen: [`Self::reload`], with what is typed
@@ -899,6 +904,9 @@ impl TemplatesScreen {
                                 tr(bardo, Text::DefaultTemplate),
                                 kit::Rank::Secondary,
                             )
+                            // It fills the fields, which a linked copy's are
+                            // not for.
+                            .disabled(linked)
                             .on_click(cx.listener(
                                 |this, _: &ClickEvent, window, cx| {
                                     let body = default_template(this.kind);

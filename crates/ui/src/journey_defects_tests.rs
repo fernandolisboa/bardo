@@ -96,16 +96,26 @@ fn a_narrow_window_cuts_no_word_of_these_forms(cx: &mut TestAppContext) {
                 assert!(narrow.right() <= kit::fixed(640.), "{name}, {at}");
             }
             open(&shell, GuidePlace::Screen(Destination::Products), cx);
-            cx.simulate_resize(size(kit::fixed(640.), kit::fixed(600.)));
-            cx.run_until_parked();
-            let kinds = [0, 1, 2, 3].map(|ix| {
-                cx.debug_bounds(format!("product-kind-label-{ix}").leak())
-                    .unwrap_or_else(|| panic!("no kind {ix}, {at}"))
-            });
-            for pair in kinds.windows(2) {
-                assert_eq!(pair[0].left(), pair[1].left(), "{at}");
-                assert!(pair[0].bottom() <= pair[1].top(), "{at}");
-                assert_eq!(pair[0].size.height, pair[1].size.height, "{at}");
+            for width in [1260., 640.] {
+                cx.simulate_resize(size(kit::fixed(width), kit::fixed(600.)));
+                cx.run_until_parked();
+                let at = format!("{at}, {width}");
+                let kinds = [0, 1, 2, 3].map(|ix| {
+                    cx.debug_bounds(format!("product-kind-label-{ix}").leak())
+                        .unwrap_or_else(|| panic!("no kind {ix}, {at}"))
+                });
+                // On one line all four, or one under the other.
+                let listed = kinds[0].top() != kinds[1].top();
+                assert!(listed || width > 640., "{at}");
+                for pair in kinds.windows(2) {
+                    assert_eq!(pair[0].size.height, pair[1].size.height, "{at}");
+                    if listed {
+                        assert_eq!(pair[0].left(), pair[1].left(), "{at}");
+                        assert!(pair[0].bottom() <= pair[1].top(), "{at}");
+                    } else {
+                        assert_eq!(pair[0].top(), pair[1].top(), "{at}");
+                    }
+                }
             }
         }
     }

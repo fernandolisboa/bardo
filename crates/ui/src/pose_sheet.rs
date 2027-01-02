@@ -29,13 +29,14 @@ use gpui_kit::component::{
 };
 use gpui_kit::prelude::*;
 use gpui_kit::{
-    AnyElement, App, ClickEvent, Div, Entity, FocusHandle, ObjectFit, RenderImage, ScrollHandle,
-    SharedString, Subscription, Task, Window, div, img,
+    AnyElement, App, ClickEvent, Div, Entity, EventEmitter, FocusHandle, ObjectFit, RenderImage,
+    ScrollHandle, SharedString, Subscription, Task, Window, div, img,
 };
 
 use crate::guide;
 use crate::kit::TextRoles as _;
 use crate::kit::{self, Tone};
+use crate::library::Began;
 use crate::shell::tr;
 use crate::spend::{budget_question, review_cost, usual_price};
 
@@ -259,6 +260,8 @@ pub struct PoseSheetPanel {
     _poll: Task<()>,
     _subscription: Subscription,
 }
+
+impl EventEmitter<Began> for PoseSheetPanel {}
 
 impl PoseSheetPanel {
     pub fn new(
@@ -929,6 +932,7 @@ impl PoseSheetPanel {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) -> bool {
+        cx.emit(Began);
         let bardo = self.bardo.read(cx);
         self.ask = None;
         self.over = None;
@@ -1170,6 +1174,7 @@ impl PoseSheetPanel {
     }
 
     fn open_ask(&mut self, ask: Ask, cx: &mut Context<Self>) {
+        cx.emit(Began);
         self.ask = Some(ask);
         self.ask_focus.set(true);
         self.notice = None;

@@ -386,24 +386,35 @@ impl StylesScreen {
     /// What the last action said goes, wherever it stands: another begins
     /// (#1078).
     fn quiet(&mut self, cx: &mut Context<Self>) {
-        self.notice = None;
+        self.unsay();
         sharing::hush(&self.sharing, &self.import, cx);
+    }
+
+    /// What the screen itself last said goes.
+    fn unsay(&mut self) {
+        self.notice = None;
     }
 
     /// A sharing change: the list re-reads, and shows an arrived style.
     fn shared_changed(&mut self, event: SharingEvent, window: &mut Window, cx: &mut Context<Self>) {
         match event {
-            SharingEvent::Acted => self.quiet(cx),
-            SharingEvent::Changed => self.reload(window, cx),
+            SharingEvent::Acted(panel) => {
+                self.unsay();
+                sharing::hush_other(panel, &self.sharing, &self.import, cx);
+                cx.notify();
+            }
+            SharingEvent::Changed => {
+                self.reload(window, cx);
+                sharing::heard(&self.sharing, cx);
+            }
             SharingEvent::Show(LibraryItem::Style(id)) => {
                 self.reload_list(cx);
                 self.part = Part::Learned;
-                self.come_to(id, window, cx);
+                let name = self.named(id);
+                let import = self.import.clone();
+                sharing::open_brought(self, id, name, &import, window, cx);
             }
             SharingEvent::Show(_) => self.reload(window, cx),
-        }
-        if event != SharingEvent::Acted && !self.leaving.asks() {
-            sharing::heard(&self.sharing, &self.import, cx);
         }
     }
 
@@ -1028,10 +1039,15 @@ impl StylesScreen {
     /// Opens `id` from elsewhere than its row, asking first where that
     /// would drop what was typed in another.
     fn come_to(&mut self, id: LearnedStyleId, window: &mut Window, cx: &mut Context<Self>) {
-        let name = (self.style(id))
-            .map(|it| SharedString::from(it.name().to_owned()))
-            .unwrap_or_default();
+        let name = self.named(id);
         leaving::open(self, id, name, window, cx);
+    }
+
+    /// The name the list shows `id` under.
+    fn named(&self, id: LearnedStyleId) -> SharedString {
+        (self.style(id))
+            .map(|it| SharedString::from(it.name().to_owned()))
+            .unwrap_or_default()
     }
 
     /// The style of `id` on the form, read again first: one just created

@@ -342,6 +342,29 @@ pub fn choices_in_columns<S: Into<Segment>>(
     in_a_well(id.into(), segments, selected, on_pick, lie, cx)
 }
 
+/// [`segmented`] where the line holds every choice; where it does not, a
+/// list of them, rather than the last one alone under the others (#1078).
+pub fn segmented_or_listed(
+    id: impl Into<SharedString>,
+    segments: Vec<Segment>,
+    selected: Option<usize>,
+    on_pick: impl Fn(&usize, &mut Window, &mut App) + 'static,
+    cx: &App,
+) -> Div {
+    let id = id.into();
+    let on_pick = Rc::new(on_pick);
+    let pick = || {
+        let on_pick = Rc::clone(&on_pick);
+        move |picked: &usize, window: &mut Window, cx: &mut App| on_pick(picked, window, cx)
+    };
+    let row = segmented(id.clone(), segments.clone(), selected, pick(), cx);
+    let list = choices_in_columns(id, segments, selected, 1, pick(), cx);
+    let forms = vec![row.into_any_element(), list.into_any_element()];
+    div()
+        .w_full()
+        .child(super::first_fitting(forms).last_wraps())
+}
+
 /// The most choices [`one_of`] shows at once.
 const SHOWN_AT_ONCE: usize = 5;
 

@@ -42,7 +42,7 @@ use std::collections::HashMap;
 
 use crate::appearance::look;
 use crate::kit::{self, Tone};
-use crate::library::{self, BringForm, LibraryScope, ShowGlobal};
+use crate::library::{self, Began, BringForm, LibraryScope, ShowGlobal};
 use crate::parts::{
     Action, Collection, CollectionKind, EmptyState, FieldHint, Form, FormField, FormGroup,
     FormHeading, Header, Inspector, More, MoreItem, ScreenParts, Tile,
@@ -308,6 +308,7 @@ impl PersonasScreen {
             cx.subscribe_in(&import, window, |this, _, event, window, cx| {
                 this.shared_changed(*event, window, cx)
             }),
+            cx.subscribe(&look, |this, _, _: &Began, cx| this.quiet(cx)),
             cx.subscribe(&name, |this, _, event, cx| {
                 this.edited(NAME_ERRORS, event, cx)
             }),
@@ -457,23 +458,34 @@ impl PersonasScreen {
     /// What the last action said goes, wherever it stands: another begins
     /// (#1078).
     fn quiet(&mut self, cx: &mut Context<Self>) {
-        self.notice = None;
+        self.unsay();
         sharing::hush(&self.sharing, &self.import, cx);
+    }
+
+    /// What the screen itself last said goes.
+    fn unsay(&mut self) {
+        self.notice = None;
     }
 
     /// A sharing change: the list re-reads, and shows an arrived item.
     fn shared_changed(&mut self, event: SharingEvent, window: &mut Window, cx: &mut Context<Self>) {
         match event {
-            SharingEvent::Acted => self.quiet(cx),
-            SharingEvent::Changed => self.reload(window, cx),
+            SharingEvent::Acted(panel) => {
+                self.unsay();
+                sharing::hush_other(panel, &self.sharing, &self.import, cx);
+                cx.notify();
+            }
+            SharingEvent::Changed => {
+                self.reload(window, cx);
+                sharing::heard(&self.sharing, cx);
+            }
             SharingEvent::Show(LibraryItem::Narrator(id)) => {
                 self.reload_list(cx);
-                self.come_to(id, window, cx);
+                let name = self.named(id);
+                let import = self.import.clone();
+                sharing::open_brought(self, id, name, &import, window, cx);
             }
             SharingEvent::Show(_) => self.reload(window, cx),
-        }
-        if event != SharingEvent::Acted && !self.leaving.asks() {
-            sharing::heard(&self.sharing, &self.import, cx);
         }
     }
 
@@ -800,10 +812,15 @@ impl PersonasScreen {
     /// Opens `id` from elsewhere than its row, asking first where that
     /// would drop what was typed in another.
     fn come_to(&mut self, id: PersonaId, window: &mut Window, cx: &mut Context<Self>) {
-        let name = (self.personas.iter().find(|it| it.id == id))
-            .map(|it| SharedString::from(it.details.name().to_owned()))
-            .unwrap_or_default();
+        let name = self.named(id);
         leaving::open(self, id, name, window, cx);
+    }
+
+    /// The name the list shows `id` under.
+    fn named(&self, id: PersonaId) -> SharedString {
+        (self.personas.iter().find(|it| it.id == id))
+            .map(|it| SharedString::from(it.details.name().to_owned()))
+            .unwrap_or_default()
     }
 
     /// Shows a narrator, as the Global library's tab does for one just

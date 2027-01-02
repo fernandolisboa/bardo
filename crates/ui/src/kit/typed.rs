@@ -22,6 +22,7 @@ use gpui_kit::{
     App, Div, Entity, Font, Hsla, LineFragment, MouseButton, MouseDownEvent, Pixels, Rems,
     SharedString, Window, canvas, div,
 };
+use unicode_segmentation::UnicodeSegmentation as _;
 
 use super::spoken::label;
 use super::{control_class, fixed, reached};
@@ -69,17 +70,25 @@ fn off_ground(disabled: bool, read_only: bool, cx: &App) -> Option<Hsla> {
     (read_only || disabled && high).then(|| tokens().sunken)
 }
 
+/// Every place a caret can be in `text`: between two letters as they are
+/// seen, never inside one written with several characters (an accent typed
+/// apart, an emoji with its tone).
+fn letter_ends(text: &str) -> impl Iterator<Item = usize> {
+    let starts = text.grapheme_indices(true).map(|(at, _)| at);
+    starts.chain([text.len()])
+}
+
 /// Where a press at `x`, on a one-line field but beside its words, puts the
 /// caret: the place between two letters nearest to it.
 fn nearest_place(state: &InputState, x: Pixels) -> Option<usize> {
     let text = state.value();
-    let ends = text.char_indices().map(|(at, _)| at).chain([text.len()]);
-    ends.filter_map(|at| {
-        let place = state.range_to_bounds(&(at..at))?.left();
-        Some((at, f32::from(place - x).abs()))
-    })
-    .min_by(|(_, a), (_, b)| a.total_cmp(b))
-    .map(|(at, _)| at)
+    letter_ends(&text)
+        .filter_map(|at| {
+            let place = state.range_to_bounds(&(at..at))?.left();
+            Some((at, f32::from(place - x).abs()))
+        })
+        .min_by(|(_, a), (_, b)| a.total_cmp(b))
+        .map(|(at, _)| at)
 }
 
 impl LineInput {
@@ -533,6 +542,18 @@ mod tests {
         // Over the words' line, still on the field.
         assert_eq!(press(words.1, top + fixed(2.)), 1, "above the words");
         assert_eq!(press(words.0, top + fixed(2.)), 0, "above the first");
+    }
+
+    /// A letter of two characters has its second at the place the letter
+    /// ends: the caret went between them, and what was typed broke it.
+    #[test]
+    fn a_caret_never_goes_inside_a_letter() {
+        let ends = |text| letter_ends(text).collect::<Vec<_>>();
+        assert_eq!(ends(""), [0]);
+        assert_eq!(ends("Cafe"), [0, 1, 2, 3, 4]);
+        assert_eq!(ends("Cafe\u{301}"), [0, 1, 2, 3, 6]);
+        assert_eq!(ends("a\u{2764}\u{fe0f}b"), [0, 1, 7, 8]);
+        assert_eq!(ends("\u{1f44d}\u{1f3fd}"), [0, 8]);
     }
 
     /// Issue #1078: what is read only takes no typing, and the app can
