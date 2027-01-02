@@ -41,6 +41,7 @@ pub fn run(args: &[String]) -> anyhow::Result<()> {
                 rounds::mark(&mut plan, Path::new("."), mark)?;
             }
             if let Some(after) = after {
+                rounds::times(&mut plan, Path::new(after))?;
                 rounds::leave_out(&mut plan, &rounds::earlier(Path::new(after))?)?;
             }
             std::fs::write(out, serde_json::to_vec_pretty(&plan)?)?;
