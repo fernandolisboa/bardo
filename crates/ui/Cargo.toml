@@ -37,6 +37,12 @@ qa-replay = ["bardo-app/qa-replay"]
 # either.
 qa-plant = ["bardo-app/qa-plant"]
 
+# The window's own menu, which Windows does not open over a title bar Bardo
+# draws (issue #1083): one shows it, the other passes on what was chosen.
+[target.'cfg(windows)'.dependencies]
+windows-win = "3"
+winsafe = { version = "0.1", features = ["user"] }
+
 # Embeds the window and taskbar icon in bardo.exe on Windows (issue #131).
 [build-dependencies]
 embed-resource = "3"

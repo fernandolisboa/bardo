@@ -1443,6 +1443,10 @@ as versões anteriores estão só no `CHANGELOG.md`.
   botão. A lista de **Cortes** andava do mesmo jeito quando a primeira
   imagem chegava ou um arquivo não era encontrado, e não anda mais: o
   estado de cada vídeo tem ali uma linha própria.
+- **O botão direito na barra de título abre o menu da janela** (#1083):
+  Restaurar, Mover, Tamanho, Minimizar, Maximizar e Fechar, junto do
+  ponteiro, como nos outros aplicativos do Windows. Antes só Alt+Espaço o
+  abria.
 
 ### Cenas compostas
 
