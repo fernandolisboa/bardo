@@ -1,0 +1,371 @@
+about = "The button that confirms the brief, at the foot of the smallest window, in each interface style and both languages"
+seed = "showcase"
+window = { width = 640, height = 600 }
+every_look = false
+
+[[journey]]
+id = "brief-foot-bancada-pt"
+about = "Rolls the brief and erases the call to action in Bancada, in Portuguese"
+
+[[journey.step]]
+do = "Close Bardo"
+bardo = "close"
+
+[[journey.step]]
+do = "Put it in paper, bancada, pt-BR"
+harness = ["look", "paper", "bancada", "pt-BR", "100"]
+
+[[journey.step]]
+do = "Open it again"
+bardo = "open"
+until = [{ shows = { name = "Buscar ou ir para…", role = "button" } }]
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Buscar ou ir para…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for the ad"
+type = "the lamp that"
+until = [{ shows = { name = "The lamp that makes your desk a set", role = "text" } }]
+
+[[journey.step]]
+do = "Open it"
+press = "enter"
+until = [{ hides = { name = "Buscar ou ir para…", role = "edit" } }, { chosen = { starts = "Briefing", role = "tabitem" } }]
+evidence = [{ check = "Q968.01", expect = [{ shows = { name = "Confirmar o briefing", role = "button" } }] }]
+
+[[journey.step]]
+do = "Roll to its end"
+only_the_picture = "the page rolls and the button stays"
+wheel = { over = { role = "window", at = [0.6, 0.6] }, notches = -40 }
+evidence = [{ check = "Q968.01", expect = [{ shows = { name = "Confirmar o briefing", role = "button" } }] }]
+
+[[journey.step]]
+do = "Erase the call to action"
+fill = { field = { name = "Chamada para ação", role = "edit" }, text = "" }
+until = [{ shows = { name = "Descartar alterações", role = "button" } }]
+
+[[journey.step]]
+do = "Save it"
+click = { name = "Salvar as palavras", role = "button" }
+until = [{ hides = { name = "Descartar alterações", role = "button" } }, { off = { name = "Confirmar o briefing", role = "button" } }]
+evidence = [{ check = "Q968.01", expect = [{ off = { name = "Confirmar o briefing", role = "button" } }] }]
+
+[[journey.step]]
+do = "Write one"
+fill = { field = { name = "Chamada para ação", role = "edit" }, text = "Order yours" }
+until = [{ shows = { name = "Descartar alterações", role = "button" } }]
+
+[[journey.step]]
+do = "Save it"
+click = { name = "Salvar as palavras", role = "button" }
+until = [{ hides = { name = "Descartar alterações", role = "button" } }]
+
+[[journey]]
+id = "brief-foot-palco-pt"
+about = "Rolls the brief and erases the call to action in Palco, in Portuguese"
+
+[[journey.step]]
+do = "Close Bardo"
+bardo = "close"
+
+[[journey.step]]
+do = "Put it in graphite, palco, pt-BR"
+harness = ["look", "graphite", "palco", "pt-BR", "100"]
+
+[[journey.step]]
+do = "Open it again"
+bardo = "open"
+until = [{ shows = { name = "Buscar ou ir para…", role = "button" } }]
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Buscar ou ir para…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for the ad"
+type = "the lamp that"
+until = [{ shows = { name = "The lamp that makes your desk a set", role = "text" } }]
+
+[[journey.step]]
+do = "Open it"
+press = "enter"
+until = [{ hides = { name = "Buscar ou ir para…", role = "edit" } }, { chosen = { starts = "Briefing", role = "tabitem" } }]
+evidence = [{ check = "Q968.01", expect = [{ shows = { name = "Confirmar o briefing", role = "button" } }] }]
+
+[[journey.step]]
+do = "Roll to its end"
+only_the_picture = "the page rolls and the button stays"
+wheel = { over = { role = "window", at = [0.6, 0.6] }, notches = -40 }
+evidence = [{ check = "Q968.01", expect = [{ shows = { name = "Confirmar o briefing", role = "button" } }] }]
+
+[[journey.step]]
+do = "Erase the call to action"
+fill = { field = { name = "Chamada para ação", role = "edit" }, text = "" }
+until = [{ shows = { name = "Descartar alterações", role = "button" } }]
+
+[[journey.step]]
+do = "Save it"
+click = { name = "Salvar as palavras", role = "button" }
+until = [{ hides = { name = "Descartar alterações", role = "button" } }, { off = { name = "Confirmar o briefing", role = "button" } }]
+evidence = [{ check = "Q968.01", expect = [{ off = { name = "Confirmar o briefing", role = "button" } }] }]
+
+[[journey.step]]
+do = "Write one"
+fill = { field = { name = "Chamada para ação", role = "edit" }, text = "Order yours" }
+until = [{ shows = { name = "Descartar alterações", role = "button" } }]
+
+[[journey.step]]
+do = "Save it"
+click = { name = "Salvar as palavras", role = "button" }
+until = [{ hides = { name = "Descartar alterações", role = "button" } }]
+
+[[journey]]
+id = "brief-foot-caderno-pt"
+about = "Rolls the brief and erases the call to action in Caderno, in Portuguese"
+
+[[journey.step]]
+do = "Close Bardo"
+bardo = "close"
+
+[[journey.step]]
+do = "Put it in sand, caderno, pt-BR"
+harness = ["look", "sand", "caderno", "pt-BR", "100"]
+
+[[journey.step]]
+do = "Open it again"
+bardo = "open"
+until = [{ shows = { name = "Buscar ou ir para…", role = "button" } }]
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Buscar ou ir para…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for the ad"
+type = "the lamp that"
+until = [{ shows = { name = "The lamp that makes your desk a set", role = "text" } }]
+
+[[journey.step]]
+do = "Open it"
+press = "enter"
+until = [{ hides = { name = "Buscar ou ir para…", role = "edit" } }, { chosen = { starts = "Briefing", role = "tabitem" } }]
+evidence = [{ check = "Q968.01", expect = [{ shows = { name = "Confirmar o briefing", role = "button" } }] }]
+
+[[journey.step]]
+do = "Roll to its end"
+only_the_picture = "the page rolls and the button stays"
+wheel = { over = { role = "window", at = [0.6, 0.6] }, notches = -40 }
+evidence = [{ check = "Q968.01", expect = [{ shows = { name = "Confirmar o briefing", role = "button" } }] }]
+
+[[journey.step]]
+do = "Erase the call to action"
+fill = { field = { name = "Chamada para ação", role = "edit" }, text = "" }
+until = [{ shows = { name = "Descartar alterações", role = "button" } }]
+
+[[journey.step]]
+do = "Save it"
+click = { name = "Salvar as palavras", role = "button" }
+until = [{ hides = { name = "Descartar alterações", role = "button" } }, { off = { name = "Confirmar o briefing", role = "button" } }]
+evidence = [{ check = "Q968.01", expect = [{ off = { name = "Confirmar o briefing", role = "button" } }] }]
+
+[[journey.step]]
+do = "Write one"
+fill = { field = { name = "Chamada para ação", role = "edit" }, text = "Order yours" }
+until = [{ shows = { name = "Descartar alterações", role = "button" } }]
+
+[[journey.step]]
+do = "Save it"
+click = { name = "Salvar as palavras", role = "button" }
+until = [{ hides = { name = "Descartar alterações", role = "button" } }]
+
+[[journey]]
+id = "brief-foot-bancada-en"
+about = "Rolls the brief and erases the call to action in Bancada, in English"
+
+[[journey.step]]
+do = "Close Bardo"
+bardo = "close"
+
+[[journey.step]]
+do = "Put it in paper, bancada, en-US"
+harness = ["look", "paper", "bancada", "en-US", "100"]
+
+[[journey.step]]
+do = "Open it again"
+bardo = "open"
+until = [{ shows = { name = "Search or go to…", role = "button" } }]
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for the ad"
+type = "the lamp that"
+until = [{ shows = { name = "The lamp that makes your desk a set", role = "text" } }]
+
+[[journey.step]]
+do = "Open it"
+press = "enter"
+until = [{ hides = { name = "Search or go to…", role = "edit" } }, { chosen = { starts = "Brief", role = "tabitem" } }]
+evidence = [{ check = "Q968.01", expect = [{ shows = { name = "Confirm the brief", role = "button" } }] }]
+
+[[journey.step]]
+do = "Roll to its end"
+only_the_picture = "the page rolls and the button stays"
+wheel = { over = { role = "window", at = [0.6, 0.6] }, notches = -40 }
+evidence = [{ check = "Q968.01", expect = [{ shows = { name = "Confirm the brief", role = "button" } }] }]
+
+[[journey.step]]
+do = "Erase the call to action"
+fill = { field = { name = "Call to action", role = "edit" }, text = "" }
+until = [{ shows = { name = "Discard changes", role = "button" } }]
+
+[[journey.step]]
+do = "Save it"
+click = { name = "Save the words", role = "button" }
+until = [{ hides = { name = "Discard changes", role = "button" } }, { off = { name = "Confirm the brief", role = "button" } }]
+evidence = [{ check = "Q968.01", expect = [{ off = { name = "Confirm the brief", role = "button" } }] }]
+
+[[journey.step]]
+do = "Write one"
+fill = { field = { name = "Call to action", role = "edit" }, text = "Order yours" }
+until = [{ shows = { name = "Discard changes", role = "button" } }]
+
+[[journey.step]]
+do = "Save it"
+click = { name = "Save the words", role = "button" }
+until = [{ hides = { name = "Discard changes", role = "button" } }]
+
+[[journey]]
+id = "brief-foot-palco-en"
+about = "Rolls the brief and erases the call to action in Palco, in English"
+
+[[journey.step]]
+do = "Close Bardo"
+bardo = "close"
+
+[[journey.step]]
+do = "Put it in slate, palco, en-US"
+harness = ["look", "slate", "palco", "en-US", "100"]
+
+[[journey.step]]
+do = "Open it again"
+bardo = "open"
+until = [{ shows = { name = "Search or go to…", role = "button" } }]
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for the ad"
+type = "the lamp that"
+until = [{ shows = { name = "The lamp that makes your desk a set", role = "text" } }]
+
+[[journey.step]]
+do = "Open it"
+press = "enter"
+until = [{ hides = { name = "Search or go to…", role = "edit" } }, { chosen = { starts = "Brief", role = "tabitem" } }]
+evidence = [{ check = "Q968.01", expect = [{ shows = { name = "Confirm the brief", role = "button" } }] }]
+
+[[journey.step]]
+do = "Roll to its end"
+only_the_picture = "the page rolls and the button stays"
+wheel = { over = { role = "window", at = [0.6, 0.6] }, notches = -40 }
+evidence = [{ check = "Q968.01", expect = [{ shows = { name = "Confirm the brief", role = "button" } }] }]
+
+[[journey.step]]
+do = "Erase the call to action"
+fill = { field = { name = "Call to action", role = "edit" }, text = "" }
+until = [{ shows = { name = "Discard changes", role = "button" } }]
+
+[[journey.step]]
+do = "Save it"
+click = { name = "Save the words", role = "button" }
+until = [{ hides = { name = "Discard changes", role = "button" } }, { off = { name = "Confirm the brief", role = "button" } }]
+evidence = [{ check = "Q968.01", expect = [{ off = { name = "Confirm the brief", role = "button" } }] }]
+
+[[journey.step]]
+do = "Write one"
+fill = { field = { name = "Call to action", role = "edit" }, text = "Order yours" }
+until = [{ shows = { name = "Discard changes", role = "button" } }]
+
+[[journey.step]]
+do = "Save it"
+click = { name = "Save the words", role = "button" }
+until = [{ hides = { name = "Discard changes", role = "button" } }]
+
+[[journey]]
+id = "brief-foot-caderno-en"
+about = "Rolls the brief and erases the call to action in Caderno, in English"
+
+[[journey.step]]
+do = "Close Bardo"
+bardo = "close"
+
+[[journey.step]]
+do = "Put it in sand, caderno, en-US"
+harness = ["look", "sand", "caderno", "en-US", "100"]
+
+[[journey.step]]
+do = "Open it again"
+bardo = "open"
+until = [{ shows = { name = "Search or go to…", role = "button" } }]
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Search or go to…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look for the ad"
+type = "the lamp that"
+until = [{ shows = { name = "The lamp that makes your desk a set", role = "text" } }]
+
+[[journey.step]]
+do = "Open it"
+press = "enter"
+until = [{ hides = { name = "Search or go to…", role = "edit" } }, { chosen = { starts = "Brief", role = "tabitem" } }]
+evidence = [{ check = "Q968.01", expect = [{ shows = { name = "Confirm the brief", role = "button" } }] }]
+
+[[journey.step]]
+do = "Roll to its end"
+only_the_picture = "the page rolls and the button stays"
+wheel = { over = { role = "window", at = [0.6, 0.6] }, notches = -40 }
+evidence = [{ check = "Q968.01", expect = [{ shows = { name = "Confirm the brief", role = "button" } }] }]
+
+[[journey.step]]
+do = "Erase the call to action"
+fill = { field = { name = "Call to action", role = "edit" }, text = "" }
+until = [{ shows = { name = "Discard changes", role = "button" } }]
+
+[[journey.step]]
+do = "Save it"
+click = { name = "Save the words", role = "button" }
+until = [{ hides = { name = "Discard changes", role = "button" } }, { off = { name = "Confirm the brief", role = "button" } }]
+evidence = [{ check = "Q968.01", expect = [{ off = { name = "Confirm the brief", role = "button" } }] }]
+
+[[journey.step]]
+do = "Write one"
+fill = { field = { name = "Call to action", role = "edit" }, text = "Order yours" }
+until = [{ shows = { name = "Discard changes", role = "button" } }]
+
+[[journey.step]]
+do = "Confirm the brief"
+click = { name = "Confirm the brief", role = "button" }
+until = [{ shows = { name = "Go to the script", role = "button" } }]
+evidence = [{ check = "Q968.01", expect = [{ shows = { name = "Go to the script", role = "button" } }] }]
+
+[[journey.step]]
+do = "Go to the script"
+click = { name = "Go to the script", role = "button" }
+until = [{ chosen = { starts = "Script", role = "tabitem" } }]
+evidence = [{ check = "Q968.01", expect = [{ chosen = { starts = "Script", role = "tabitem" } }] }]

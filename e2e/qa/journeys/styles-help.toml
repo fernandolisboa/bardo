@@ -1,0 +1,754 @@
+about = "What explains the learned styles: the tour, the page of the Guide in both languages, the help menu, and the policy"
+seed = "showcase"
+window = { width = 1260, height = 780 }
+every_look = false
+
+[[journey]]
+id = "styles-tour"
+about = "Takes the tour of Styles"
+
+[[journey.step]]
+do = "Open Styles"
+click = { name = "Styles", role = "tabitem" }
+until = [{ chosen = { name = "Styles", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open the help menu"
+click = { name = "Tour this screen", role = "button" }
+until = [{ shows = { name = "Reset tours", role = "button" } }]
+evidence = [{ check = "S12.474" }, { check = "S12.774" }]
+
+[[journey.step]]
+do = "Close it"
+press = "escape"
+until = [{ hides = { name = "Reset tours", role = "button" } }]
+
+[[journey.step]]
+do = "Start the tour"
+press = "shift+f1"
+until = [{ shows = { name = "Skip tour", role = "button" } }]
+evidence = [{ check = "S12.378" }, { check = "S12.396" }]
+
+[[journey.step]]
+do = "Go to step 2"
+only_the_picture = "where the card stands is a picture"
+press = "right"
+evidence = [{ check = "S12.378" }]
+
+[[journey.step]]
+do = "Go to step 3"
+only_the_picture = "where the card stands is a picture"
+press = "right"
+evidence = [{ check = "S12.378" }, { check = "S12.412" }, { check = "S12.614" }, { check = "S12.774" }]
+
+[[journey.step]]
+do = "Go to step 4"
+only_the_picture = "where the card stands is a picture"
+press = "right"
+evidence = [{ check = "S12.378" }, { check = "S12.614" }, { check = "S12.774" }]
+
+[[journey.step]]
+do = "Go to step 5"
+only_the_picture = "where the card stands is a picture"
+press = "right"
+evidence = [{ check = "S12.378" }, { check = "S12.412" }, { check = "S12.474" }, { check = "S12.614" }, { check = "S12.774" }]
+
+[[journey.step]]
+do = "Go to step 6"
+only_the_picture = "where the card stands is a picture"
+press = "right"
+evidence = [{ check = "S12.378" }, { check = "S12.614" }, { check = "S12.774" }]
+
+[[journey.step]]
+do = "Go to step 7"
+only_the_picture = "where the card stands is a picture"
+press = "right"
+evidence = [{ check = "S12.378" }, { check = "S12.396" }, { check = "S12.774" }]
+
+[[journey.step]]
+do = "Leave it"
+press = "right"
+until = [{ hides = { name = "Back", role = "button" } }]
+
+[[journey.step]]
+do = "Start it again"
+press = "shift+f1"
+until = [{ shows = { name = "Learn more", role = "button" } }]
+
+[[journey.step]]
+do = "Go to step 2"
+only_the_picture = "where the card stands is a picture"
+press = "right"
+
+[[journey.step]]
+do = "Open what the Guide says of it"
+click = { name = "Learn more", role = "button" }
+until = [{ chosen = { name = "Styles", role = "listitem" } }]
+evidence = [{ check = "S12.378" }]
+
+[[journey]]
+id = "styles-tour-channels"
+about = "Takes the tours that mention a style: Channels, Videos and Ideas"
+
+[[journey.step]]
+do = "Open Channels and accounts"
+click = { name = "Channels and accounts", role = "tabitem" }
+until = [{ chosen = { name = "Channels and accounts", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Start the tour"
+press = "shift+f1"
+until = [{ shows = { name = "Skip tour", role = "button" } }]
+
+[[journey.step]]
+do = "Go to step 2"
+only_the_picture = "where the card stands is a picture"
+press = "right"
+
+[[journey.step]]
+do = "Go to step 3"
+only_the_picture = "where the card stands is a picture"
+press = "right"
+
+[[journey.step]]
+do = "Go to step 4"
+only_the_picture = "where the card stands is a picture"
+press = "right"
+
+[[journey.step]]
+do = "Go to step 5"
+only_the_picture = "where the card stands is a picture"
+press = "right"
+evidence = [{ check = "S12.396" }]
+
+[[journey.step]]
+do = "Leave it"
+press = "escape"
+until = [{ hides = { name = "Back", role = "button" } }]
+
+[[journey.step]]
+do = "Open Ideas#1"
+click = { name = "Ideas", nth = 1, role = "tabitem" }
+until = [{ chosen = { name = "Ideas", nth = 1, role = "tabitem" } }]
+
+[[journey.step]]
+do = "Start the tour"
+press = "shift+f1"
+until = [{ shows = { name = "Skip tour", role = "button" } }]
+
+[[journey.step]]
+do = "Go to step 2"
+only_the_picture = "where the card stands is a picture"
+press = "right"
+evidence = [{ check = "S12.639" }]
+
+[[journey.step]]
+do = "Leave it"
+press = "escape"
+until = [{ hides = { name = "Back", role = "button" } }]
+
+[[journey.step]]
+do = "Open Videos"
+click = { name = "Videos", role = "tabitem" }
+until = [{ shows = { name = "New video", role = "button" } }]
+
+[[journey.step]]
+do = "Start the tour"
+press = "shift+f1"
+until = [{ shows = { name = "Skip tour", role = "button" } }]
+
+[[journey.step]]
+do = "Go to step 2"
+only_the_picture = "where the card stands is a picture"
+press = "right"
+
+[[journey.step]]
+do = "Go to step 3"
+only_the_picture = "where the card stands is a picture"
+press = "right"
+
+[[journey.step]]
+do = "Go to step 4"
+only_the_picture = "where the card stands is a picture"
+press = "right"
+
+[[journey.step]]
+do = "Go to step 5"
+only_the_picture = "where the card stands is a picture"
+press = "right"
+
+[[journey.step]]
+do = "Go to step 6"
+only_the_picture = "where the card stands is a picture"
+press = "right"
+evidence = [{ check = "S12.396" }]
+
+[[journey.step]]
+do = "Leave it"
+press = "escape"
+until = [{ hides = { name = "Back", role = "button" } }]
+
+[[journey]]
+id = "styles-tour-empty"
+about = "Looks for it where there is no style yet: none is offered"
+
+[[journey.step]]
+do = "Open the Global library"
+click = { name = "Global library", role = "tabitem" }
+until = [{ shows = { name = "Templates", nth = 2, role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open its styles"
+click = { name = "Styles", nth = 2, role = "tabitem" }
+until = [{ shows = { name = "Fast explainer", role = "listitem" } }]
+
+[[journey.step]]
+do = "Open the style's menu"
+click = { name = "Item actions", role = "button" }
+until = [{ shows = { name = "Delete", role = "menuitem" } }]
+
+[[journey.step]]
+do = "Delete"
+click = { name = "Delete", role = "menuitem" }
+until = [{ shows = { name = "Delete style", role = "button" } }]
+
+[[journey.step]]
+do = "Delete it"
+click = { name = "Delete style", role = "button" }
+until = [{ hides = { name = "Fast explainer", role = "listitem" } }]
+
+[[journey.step]]
+do = "Open the project switcher"
+click = { name = "Switch project", role = "button" }
+until = [{ shows = { name = "New project…", role = "button" } }]
+
+[[journey.step]]
+do = "Open Kitchen Lab"
+click = { name = "Kitchen Lab", role = "radiobutton" }
+until = [{ hides = { name = "New project…", role = "button" } }]
+
+[[journey.step]]
+do = "Open Styles"
+click = { name = "Styles", nth = 1, role = "tabitem" }
+until = [{ chosen = { name = "Styles", nth = 1, role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open the help menu"
+click = { name = "Help", role = "button" }
+until = [{ shows = { name = "Reset tours", role = "button" } }]
+evidence = [{ check = "S12.378" }]
+
+[[journey]]
+id = "styles-guide"
+about = "Reads what the Guide says of styles"
+
+[[journey.step]]
+do = "Close Bardo"
+bardo = "close"
+
+[[journey.step]]
+do = "Put it in Bancada, in English"
+harness = ["look", "paper", "bancada", "en-US", "100"]
+
+[[journey.step]]
+do = "Open it again"
+bardo = "open"
+until = [{ shows = { name = "Settings", nth = 1, role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open Styles"
+click = { name = "Styles", role = "tabitem" }
+until = [{ chosen = { name = "Styles", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Ask for the Guide"
+press = "f1"
+until = [{ chosen = { name = "Styles", role = "listitem" } }]
+evidence = [{ check = "S12.378" }, { check = "S12.412" }, { check = "S12.429" }]
+
+[[journey.step]]
+do = "Go to “Reference videos”"
+only_the_picture = "the page moves to the section"
+click = { name = "Reference videos", role = "button" }
+evidence = [{ check = "S12.412" }]
+
+[[journey.step]]
+do = "Go to “YouTube links”"
+only_the_picture = "the page moves to the section"
+click = { name = "YouTube links", role = "button" }
+evidence = [{ check = "S12.474" }]
+
+[[journey.step]]
+do = "Go to “What an analysis holds”"
+only_the_picture = "the page moves to the section"
+click = { name = "What an analysis holds", role = "button" }
+evidence = [{ check = "S12.412" }, { check = "S12.474" }]
+
+[[journey.step]]
+do = "Go to “A new style: two ways in”"
+only_the_picture = "the page moves to the section"
+click = { name = "A new style: two ways in", role = "button" }
+evidence = [{ check = "S12.614" }]
+
+[[journey.step]]
+do = "Go to “A style's three tabs”"
+only_the_picture = "the page moves to the section"
+click = { name = "A style's three tabs", role = "button" }
+evidence = [{ check = "S12.614" }]
+
+[[journey.step]]
+do = "Go to “Write again”"
+only_the_picture = "the page moves to the section"
+click = { name = "Write again", role = "button" }
+evidence = [{ check = "S12.621" }]
+
+[[journey.step]]
+do = "Go to “Text Bardo wrote: pending text”"
+only_the_picture = "the page moves to the section"
+click = { name = "Text Bardo wrote: pending text", role = "button" }
+evidence = [{ check = "S12.429" }]
+
+[[journey.step]]
+do = "Go to “Suggested settings”"
+only_the_picture = "the page moves to the section"
+click = { name = "Suggested settings", role = "button" }
+evidence = [{ check = "S12.429" }]
+
+[[journey.step]]
+do = "Go to “Putting a style to use”"
+only_the_picture = "the page moves to the section"
+click = { name = "Putting a style to use", role = "button" }
+evidence = [{ check = "S12.396" }]
+
+[[journey.step]]
+do = "Open “Channels”"
+click = { name = "Channels", role = "listitem" }
+until = [{ chosen = { name = "Channels", role = "listitem" } }]
+
+[[journey.step]]
+do = "Go to “Default style”"
+only_the_picture = "the page moves to the section"
+click = { name = "Default style", role = "button" }
+evidence = [{ check = "S12.396" }]
+
+[[journey.step]]
+do = "Open “Videos and stages”"
+click = { name = "Videos and stages", role = "listitem" }
+until = [{ chosen = { name = "Videos and stages", role = "listitem" } }]
+
+[[journey.step]]
+do = "Go to “Style for this video”"
+only_the_picture = "the page moves to the section"
+click = { name = "Style for this video", role = "button" }
+evidence = [{ check = "S12.396" }]
+
+[[journey.step]]
+do = "Open “Narration”"
+click = { name = "Narration", role = "listitem" }
+until = [{ chosen = { name = "Narration", role = "listitem" } }]
+
+[[journey.step]]
+do = "Go to “Delivery notes from the style”"
+only_the_picture = "the page moves to the section"
+click = { name = "Delivery notes from the style", role = "button" }
+evidence = [{ check = "S12.396" }]
+
+[[journey.step]]
+do = "Open “Privacy policy”"
+click = { name = "Privacy policy", role = "listitem" }
+until = [{ chosen = { name = "Privacy policy", role = "listitem" } }]
+
+[[journey.step]]
+do = "Go to “What is sent, and to whom”"
+only_the_picture = "the page moves to the section"
+click = { name = "What is sent, and to whom", role = "button" }
+
+[[journey.step]]
+do = "Roll to the reference videos"
+only_the_picture = "the page rolls"
+wheel = { over = { name = "Deleting your YouTube data", role = "button", at = [-1.0, 0.5] }, notches = -40 }
+evidence = [{ check = "S12.413" }]
+
+[[journey.step]]
+do = "Roll to the ideas in the line of a style"
+only_the_picture = "the page rolls"
+wheel = { over = { name = "Deleting your YouTube data", role = "button", at = [-1.0, 0.5] }, notches = -50 }
+evidence = [{ check = "S12.640" }]
+
+[[journey]]
+id = "styles-guide-pt"
+about = "Reads what the Guide says of styles in Portuguese"
+
+[[journey.step]]
+do = "Close Bardo"
+bardo = "close"
+
+[[journey.step]]
+do = "Put it in Bancada, in English"
+harness = ["look", "paper", "bancada", "en-US", "100"]
+
+[[journey.step]]
+do = "Open it again"
+bardo = "open"
+until = [{ shows = { name = "Settings", nth = 1, role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open Settings"
+click = { name = "Settings", nth = 1, role = "tabitem" }
+until = [{ chosen = { name = "Settings", nth = 1, role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open Language and help"
+click = { name = "Language and help", role = "listitem" }
+until = [{ chosen = { name = "Language and help", role = "listitem" } }]
+
+[[journey.step]]
+do = "Pick Português (Brasil)"
+click = { name = "Português (Brasil)", pt = "Português (Brasil)", role = "button" }
+until = [{ chosen = { name = "Português (Brasil)", pt = "Português (Brasil)", role = "button" } }, { hides = { name = "Overview", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open Styles"
+click = { name = "Estilos", pt = "Estilos", role = "tabitem" }
+until = [{ chosen = { name = "Estilos", pt = "Estilos", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Ask for the Guide"
+press = "f1"
+until = [{ chosen = { name = "Estilos", pt = "Estilos", role = "listitem" } }]
+evidence = [{ check = "S12.378" }, { check = "S12.412" }, { check = "S12.429" }]
+
+[[journey.step]]
+do = "Go to “Reference videos”"
+only_the_picture = "the page moves to the section"
+click = { name = "Vídeos de referência", pt = "Vídeos de referência", role = "button" }
+evidence = [{ check = "S12.412" }]
+
+[[journey.step]]
+do = "Go to “YouTube links”"
+only_the_picture = "the page moves to the section"
+click = { name = "Links do YouTube", pt = "Links do YouTube", role = "button" }
+evidence = [{ check = "S12.474" }]
+
+[[journey.step]]
+do = "Go to “What an analysis holds”"
+only_the_picture = "the page moves to the section"
+click = { name = "O que uma análise guarda", pt = "O que uma análise guarda", role = "button" }
+evidence = [{ check = "S12.412" }, { check = "S12.474" }]
+
+[[journey.step]]
+do = "Go to “A new style: two ways in”"
+only_the_picture = "the page moves to the section"
+click = { name = "Um estilo novo: duas formas de começar", pt = "Um estilo novo: duas formas de começar", role = "button" }
+evidence = [{ check = "S12.614" }]
+
+[[journey.step]]
+do = "Go to “A style's three tabs”"
+only_the_picture = "the page moves to the section"
+click = { name = "As três abas de um estilo", pt = "As três abas de um estilo", role = "button" }
+evidence = [{ check = "S12.614" }]
+
+[[journey.step]]
+do = "Go to “Write again”"
+only_the_picture = "the page moves to the section"
+click = { name = "Escrever de novo", pt = "Escrever de novo", role = "button" }
+evidence = [{ check = "S12.621" }]
+
+[[journey.step]]
+do = "Go to “Text Bardo wrote: pending text”"
+only_the_picture = "the page moves to the section"
+click = { name = "Texto que o Bardo escreveu: texto pendente", pt = "Texto que o Bardo escreveu: texto pendente", role = "button" }
+evidence = [{ check = "S12.429" }]
+
+[[journey.step]]
+do = "Go to “Suggested settings”"
+only_the_picture = "the page moves to the section"
+click = { name = "Ajustes sugeridos", pt = "Ajustes sugeridos", role = "button" }
+evidence = [{ check = "S12.429" }]
+
+[[journey.step]]
+do = "Go to “Putting a style to use”"
+only_the_picture = "the page moves to the section"
+click = { name = "Pôr um estilo em uso", pt = "Pôr um estilo em uso", role = "button" }
+evidence = [{ check = "S12.396" }]
+
+[[journey.step]]
+do = "Open “Channels”"
+click = { name = "Canais", pt = "Canais", role = "listitem" }
+until = [{ chosen = { name = "Canais", pt = "Canais", role = "listitem" } }]
+
+[[journey.step]]
+do = "Go to “Default style”"
+only_the_picture = "the page moves to the section"
+click = { name = "Estilo padrão", pt = "Estilo padrão", role = "button" }
+evidence = [{ check = "S12.396" }]
+
+[[journey.step]]
+do = "Open “Videos and stages”"
+click = { name = "Vídeos e etapas", pt = "Vídeos e etapas", role = "listitem" }
+until = [{ chosen = { name = "Vídeos e etapas", pt = "Vídeos e etapas", role = "listitem" } }]
+
+[[journey.step]]
+do = "Go to “Style for this video”"
+only_the_picture = "the page moves to the section"
+click = { name = "Estilo deste vídeo", pt = "Estilo deste vídeo", role = "button" }
+evidence = [{ check = "S12.396" }]
+
+[[journey.step]]
+do = "Open “Narration”"
+click = { name = "Narração", pt = "Narração", role = "listitem" }
+until = [{ chosen = { name = "Narração", pt = "Narração", role = "listitem" } }]
+
+[[journey.step]]
+do = "Go to “Delivery notes from the style”"
+only_the_picture = "the page moves to the section"
+click = { name = "Notas de entrega do estilo", pt = "Notas de entrega do estilo", role = "button" }
+evidence = [{ check = "S12.396" }]
+
+[[journey.step]]
+do = "Open “Privacy policy”"
+click = { name = "Política de privacidade", pt = "Política de privacidade", role = "listitem" }
+until = [{ chosen = { name = "Política de privacidade", pt = "Política de privacidade", role = "listitem" } }]
+
+[[journey.step]]
+do = "Go to “What is sent, and to whom”"
+only_the_picture = "the page moves to the section"
+click = { name = "O que é enviado, e para quem", pt = "O que é enviado, e para quem", role = "button" }
+
+[[journey.step]]
+do = "Roll to the reference videos"
+only_the_picture = "the page rolls"
+wheel = { over = { name = "Apagar seus dados do YouTube", pt = "Apagar seus dados do YouTube", role = "button", at = [-1.0, 0.5] }, notches = -44 }
+evidence = [{ check = "S12.413" }]
+
+[[journey.step]]
+do = "Roll to the ideas in the line of a style"
+only_the_picture = "the page rolls"
+wheel = { over = { name = "Apagar seus dados do YouTube", pt = "Apagar seus dados do YouTube", role = "button", at = [-1.0, 0.5] }, notches = -56 }
+evidence = [{ check = "S12.640" }]
+
+[[journey]]
+id = "styles-help-menu"
+about = "Reads the sentences behind the help button on each tab"
+
+[[journey.step]]
+do = "Close Bardo"
+bardo = "close"
+
+[[journey.step]]
+do = "Put it in Bancada, in English"
+harness = ["look", "paper", "bancada", "en-US", "100"]
+
+[[journey.step]]
+do = "Open it again"
+bardo = "open"
+until = [{ shows = { name = "Settings", nth = 1, role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open the project switcher"
+click = { name = "Switch project", role = "button" }
+until = [{ shows = { name = "New project…", role = "button" } }]
+
+[[journey.step]]
+do = "Open Archives"
+click = { name = "Archives", role = "radiobutton" }
+until = [{ hides = { name = "New project…", role = "button" } }]
+
+[[journey.step]]
+do = "Open Styles"
+click = { name = "Styles", role = "tabitem" }
+until = [{ chosen = { name = "Styles", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open the help menu"
+click = { name = "Tour this screen", role = "button" }
+until = [{ shows = { name = "Reset tours", role = "button" } }]
+evidence = [{ check = "S12.769" }]
+
+[[journey.step]]
+do = "Roll on through it"
+only_the_picture = "the menu rolls"
+wheel = { over = { role = "window", at = [0.87, 0.3] }, notches = -3 }
+evidence = [{ check = "S12.769" }]
+
+[[journey.step]]
+do = "Roll on through it"
+only_the_picture = "the menu rolls"
+wheel = { over = { role = "window", at = [0.87, 0.3] }, notches = -3 }
+evidence = [{ check = "S12.769" }]
+
+[[journey.step]]
+do = "Roll to what it says of names and settings"
+only_the_picture = "the menu rolls"
+wheel = { over = { role = "window", at = [0.87, 0.3] }, notches = -40 }
+evidence = [{ check = "S12.769" }]
+
+[[journey.step]]
+do = "Open what it says of settings in the Guide"
+click = { name = "More in the guide", nth = 6, role = "button" }
+until = [{ chosen = { name = "Styles", role = "listitem" } }]
+evidence = [{ check = "S12.769" }]
+
+[[journey.step]]
+do = "Open Styles"
+click = { name = "Styles", role = "tabitem" }
+until = [{ chosen = { name = "Styles", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open Reference videos"
+click = { name = "Reference videos", role = "tabitem" }
+until = [{ chosen = { name = "Reference videos", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open a video"
+click = { name = "Details", nth = 1, role = "button" }
+until = [{ shows = { name = "Hide details", role = "button" } }]
+
+[[journey.step]]
+do = "Open the help menu"
+click = { name = "Tour this screen", role = "button" }
+until = [{ shows = { name = "Reset tours", role = "button" } }]
+evidence = [{ check = "S12.769" }]
+
+[[journey.step]]
+do = "Roll back to its top"
+only_the_picture = "the menu rolls"
+wheel = { over = { role = "window", at = [0.87, 0.3] }, notches = 40 }
+evidence = [{ check = "S12.769" }]
+
+[[journey.step]]
+do = "Roll to the middle of it"
+only_the_picture = "the menu rolls"
+wheel = { over = { role = "window", at = [0.87, 0.3] }, notches = -3 }
+evidence = [{ check = "S12.769" }]
+
+[[journey.step]]
+do = "Roll to what it says of boards"
+only_the_picture = "the menu rolls"
+wheel = { over = { role = "window", at = [0.87, 0.3] }, notches = -40 }
+evidence = [{ check = "S12.769" }]
+
+[[journey.step]]
+do = "Open it in the Guide"
+click = { name = "More in the guide", nth = 4, role = "button" }
+until = [{ chosen = { name = "Styles", role = "listitem" } }]
+evidence = [{ check = "S12.769" }]
+
+[[journey]]
+id = "styles-about"
+about = "Opens what the signs on the page explain"
+
+[[journey.step]]
+do = "Open Styles"
+click = { name = "Styles", role = "tabitem" }
+until = [{ chosen = { name = "Styles", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open Reference videos"
+click = { name = "Reference videos", role = "tabitem" }
+until = [{ chosen = { name = "Reference videos", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open what Write again costs"
+click = { name = "About: Write again", role = "button" }
+until = [{ shows = { name = "More in the guide", role = "hyperlink" } }]
+evidence = [{ check = "S12.770" }]
+
+[[journey.step]]
+do = "Follow it"
+click = { name = "More in the guide", role = "hyperlink" }
+until = [{ chosen = { name = "Styles", role = "listitem" } }]
+evidence = [{ check = "S12.770" }, { check = "S12.378" }]
+
+[[journey.step]]
+do = "Open Channels and accounts"
+click = { name = "Channels and accounts", role = "tabitem" }
+until = [{ chosen = { name = "Channels and accounts", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open what Default style is"
+click = { name = "About: Default style", role = "button" }
+until = [{ shows = { name = "More in the guide", nth = 2, role = "hyperlink" } }]
+evidence = [{ check = "S12.396" }]
+
+[[journey.step]]
+do = "Follow it"
+click = { name = "More in the guide", nth = 2, role = "hyperlink" }
+until = [{ chosen = { name = "Channels", role = "listitem" } }]
+evidence = [{ check = "S12.396" }]
+
+[[journey.step]]
+do = "Open Videos"
+click = { name = "Videos", role = "tabitem" }
+until = [{ chosen = { name = "Videos", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open a video"
+click = { name = "The probe that never came back", role = "button" }
+until = [{ shows = { name = "All videos", role = "button" } }]
+
+[[journey.step]]
+do = "Open its settings"
+click = { name = "Edit", role = "button" }
+until = [{ shows = { name = "Mode", role = "combobox" } }]
+
+[[journey.step]]
+do = "Open what Style for this video is"
+click = { name = "About: Style for this video", role = "button" }
+until = [{ shows = { name = "More in the guide", role = "hyperlink" } }]
+evidence = [{ check = "S12.396" }]
+
+[[journey.step]]
+do = "Follow it"
+click = { name = "More in the guide", role = "hyperlink" }
+until = [{ chosen = { name = "Videos and stages", role = "listitem" } }]
+evidence = [{ check = "S12.396" }]
+
+[[journey.step]]
+do = "Open Styles"
+click = { name = "Styles", role = "tabitem" }
+until = [{ chosen = { name = "Styles", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Add reference videos"
+click = { name = "Add reference videos", role = "button" }
+until = [{ shows = { name = "YouTube link", role = "edit" } }]
+
+[[journey.step]]
+do = "Write in the field"
+click = { name = "YouTube link", role = "edit" }
+until = [{ shows = { name = "More in the guide", role = "hyperlink" } }]
+evidence = [{ check = "S12.474" }, { check = "S12.768" }]
+
+[[journey.step]]
+do = "Follow the link under YouTube link"
+click = { name = "More in the guide", role = "hyperlink" }
+until = [{ chosen = { name = "Styles", role = "listitem" } }]
+evidence = [{ check = "S12.474" }, { check = "S12.768" }]
+
+[[journey.step]]
+do = "Open Styles"
+click = { name = "Styles", role = "tabitem" }
+until = [{ chosen = { name = "Styles", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Paste an address"
+fill = { field = { name = "YouTube link", role = "edit" }, text = "https://youtu.be/dQw4w9WgXcQ" }
+until = [{ field = { name = "YouTube link", role = "edit" }, is = "https://youtu.be/dQw4w9WgXcQ" }]
+
+[[journey.step]]
+do = "Add it"
+click = { name = "Add link", role = "button" }
+until = [{ shows = { name = "Make a board", role = "checkbox" } }]
+
+[[journey.step]]
+do = "Roll to the board's line"
+only_the_picture = "the page rolls"
+hover = { name = "More in the guide", nth = 2, role = "hyperlink" }
+evidence = [{ check = "S12.770" }]
+
+[[journey.step]]
+do = "Follow it"
+click = { name = "More in the guide", nth = 2, role = "hyperlink" }
+until = [{ chosen = { name = "Styles", role = "listitem" } }]
+evidence = [{ check = "S12.770" }]

@@ -1,0 +1,55 @@
+about = "A moment of a reference video, opened at its second in the browser"
+seed = "showcase"
+window = { width = 1260, height = 780 }
+every_look = false
+
+[[journey]]
+id = "watch-moment"
+about = "Opens a moment of the board on YouTube"
+
+[[journey.step]]
+do = "Open Styles"
+click = { name = "Styles", role = "tabitem" }
+until = [{ chosen = { name = "Styles", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open Reference videos"
+click = { name = "Reference videos", role = "tabitem" }
+until = [{ chosen = { name = "Reference videos", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open the video of an address"
+click = { name = "Details", nth = 3, role = "button" }
+until = [{ shows = { name = "Hide details", role = "button" } }]
+
+[[journey.step]]
+do = "Roll to its board"
+only_the_picture = "the page rolls"
+hover = { name = "Watch on YouTube", nth = 1, role = "button" }
+evidence = [{ check = "S12.624" }, { check = "S12.627" }]
+
+[[journey.step]]
+do = "Watch it"
+nothing_happens = "the browser opens, and Bardo stays as it is"
+click = { name = "Watch on YouTube", nth = 1, role = "button" }
+
+[[journey.step]]
+do = "Wait for the browser"
+nothing_happens = "the browser opens in its own time"
+press = "down"
+
+[[journey.step]]
+do = "Wait for the browser"
+nothing_happens = "the browser opens in its own time"
+press = "down"
+
+[[journey.step]]
+do = "Wait for the browser"
+nothing_happens = "the browser opens in its own time"
+press = "down"
+
+[[journey.step]]
+do = "Look at the browser"
+nothing_happens = "the browser opens in its own time"
+press = "down"
+evidence = [{ check = "S12.624", screen = true }]

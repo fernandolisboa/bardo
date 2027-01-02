@@ -1,0 +1,395 @@
+about = "A product's pictures and logo: what is taken, what is refused, and how one is taken away"
+seed = "showcase"
+window = { width = 1260, height = 1040 }
+every_look = false
+
+[[journey]]
+id = "product-new"
+about = "Writes a product and gives it pictures"
+
+[[journey.step]]
+do = "Open the project switcher"
+click = { name = "Switch project", role = "button" }
+until = [{ shows = { name = "New project…", role = "button" } }]
+
+[[journey.step]]
+do = "Open Product Ads"
+click = { name = "Product Ads", role = "radiobutton" }
+until = [{ hides = { name = "New project…", role = "button" } }]
+
+[[journey.step]]
+do = "Open Products"
+click = { name = "Products", role = "tabitem" }
+until = [{ chosen = { name = "Products", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Pick Physical product"
+click = { name = "Physical product", role = "button" }
+until = [{ chosen = { name = "Physical product", role = "button" } }]
+evidence = [{ check = "Q871.03" }]
+
+[[journey.step]]
+do = "Pick Service"
+click = { name = "Service", role = "button" }
+until = [{ chosen = { name = "Service", role = "button" } }]
+evidence = [{ check = "Q871.03" }]
+
+[[journey.step]]
+do = "Pick Idea"
+click = { name = "Idea", role = "button" }
+until = [{ chosen = { name = "Idea", role = "button" } }]
+evidence = [{ check = "Q871.03" }]
+
+[[journey.step]]
+do = "Pick Digital product"
+click = { name = "Digital product", role = "button" }
+until = [{ chosen = { name = "Digital product", role = "button" } }]
+evidence = [{ check = "Q871.03" }]
+
+[[journey.step]]
+do = "Name it"
+fill = { field = { name = "Name", role = "edit" }, text = "Tide Bottle" }
+until = [{ field = { name = "Name", role = "edit" }, is = "Tide Bottle" }]
+
+[[journey.step]]
+do = "Say what it is"
+fill = { field = { name = "What it is", role = "edit" }, text = "A steel bottle that keeps water cold for a day." }
+until = [{ field = { name = "What it is", role = "edit" }, is = "A steel bottle that keeps water cold for a day." }]
+
+[[journey.step]]
+do = "Say who it is for"
+fill = { field = { name = "Who it is for", role = "edit" }, text = "People who train outside." }
+until = [{ field = { name = "Who it is for", role = "edit" }, is = "People who train outside." }]
+
+[[journey.step]]
+do = "Create it"
+click = { name = "Create product", role = "button" }
+until = [{ shows = { name = "Tide Bottle", role = "listitem" } }]
+evidence = [{ check = "S12.70", expect = [{ query = "SELECT COUNT(*) FROM product WHERE name = 'Tide Bottle'", is = "1" }] }]
+
+[[journey.step]]
+do = "Ask to add a photo"
+click = { name = "Add image…", role = "button" }
+until = [{ shows = { name = "I may use this picture and the brand it shows in ads.", role = "checkbox" } }]
+evidence = [{ check = "S12.70" }]
+
+[[journey.step]]
+do = "Say it may be used"
+click = { name = "I may use this picture and the brand it shows in ads.", role = "checkbox" }
+until = [{ chosen = { name = "I may use this picture and the brand it shows in ads.", role = "checkbox" } }]
+evidence = [{ check = "S12.70" }]
+
+[[journey.step]]
+do = "Ask for the file"
+only_the_picture = "Windows' own window opens"
+click = { name = "Choose image…", role = "button" }
+evidence = [{ check = "S12.70", screen = true }]
+
+[[journey.step]]
+do = "Choose a photo"
+choose_file = "{repository}/e2e/qa/files/product-transparent.png"
+until = [
+    { shows = { name = "Remove image", role = "button" } },
+    { query = "SELECT COUNT(*) FROM product_image WHERE product_id = (SELECT id FROM product WHERE name = 'Tide Bottle')", is = "1" },
+]
+
+[[journey.step]]
+do = "Roll to the end of the form"
+only_the_picture = "the page rolls"
+hover = { name = "Add logo…", role = "button" }
+evidence = [
+    { check = "S12.70", expect = [{ query = "SELECT COUNT(*) FROM product_image WHERE product_id = (SELECT id FROM product WHERE name = 'Tide Bottle')", is = "1" }] },
+]
+
+[[journey.step]]
+do = "Mark it as a screen"
+click = { name = "Screen", role = "button" }
+until = [{ chosen = { name = "Screen", role = "button" } }]
+evidence = [{ check = "S12.70" }]
+
+[[journey.step]]
+do = "Mark it as a photo"
+click = { name = "Photo", role = "button" }
+until = [{ chosen = { name = "Photo", role = "button" } }]
+evidence = [{ check = "S12.70" }]
+
+[[journey.step]]
+do = "Ask to add a file that is not a picture"
+click = { name = "Add image…", role = "button" }
+until = [{ shows = { name = "I may use this picture and the brand it shows in ads.", role = "checkbox" } }]
+
+[[journey.step]]
+do = "Say it may be used"
+click = { name = "I may use this picture and the brand it shows in ads.", role = "checkbox" }
+until = [{ chosen = { name = "I may use this picture and the brand it shows in ads.", role = "checkbox" } }]
+
+[[journey.step]]
+do = "Ask for the file"
+only_the_picture = "Windows' own window opens"
+click = { name = "Choose image…", role = "button" }
+
+[[journey.step]]
+do = "Choose a file that is not a picture"
+only_the_picture = "Bardo answers under the logo"
+choose_file = "{repository}/e2e/qa/files/not-a-picture.png"
+
+[[journey.step]]
+do = "Roll to the end of the form"
+only_the_picture = "the page rolls"
+hover = { name = "Add logo…", role = "button" }
+evidence = [
+    { check = "S12.70", expect = [{ query = "SELECT COUNT(*) FROM product_image WHERE product_id = (SELECT id FROM product WHERE name = 'Tide Bottle')", is = "1" }] },
+]
+
+[[journey.step]]
+do = "Put the question away"
+click = { name = "Cancel", role = "button" }
+until = [{ hides = { name = "I may use this picture and the brand it shows in ads.", role = "checkbox" } }]
+
+[[journey.step]]
+do = "Ask to add a picture too small"
+click = { name = "Add image…", role = "button" }
+until = [{ shows = { name = "I may use this picture and the brand it shows in ads.", role = "checkbox" } }]
+
+[[journey.step]]
+do = "Say it may be used"
+click = { name = "I may use this picture and the brand it shows in ads.", role = "checkbox" }
+until = [{ chosen = { name = "I may use this picture and the brand it shows in ads.", role = "checkbox" } }]
+
+[[journey.step]]
+do = "Ask for the file"
+only_the_picture = "Windows' own window opens"
+click = { name = "Choose image…", role = "button" }
+
+[[journey.step]]
+do = "Choose a picture too small"
+only_the_picture = "Bardo answers under the logo"
+choose_file = "{repository}/e2e/qa/files/picture-too-small.png"
+
+[[journey.step]]
+do = "Roll to the end of the form"
+only_the_picture = "the page rolls"
+hover = { name = "Add logo…", role = "button" }
+evidence = [
+    { check = "S12.70", expect = [{ query = "SELECT COUNT(*) FROM product_image WHERE product_id = (SELECT id FROM product WHERE name = 'Tide Bottle')", is = "1" }] },
+]
+
+[[journey.step]]
+do = "Ask for the file"
+only_the_picture = "Windows' own window opens"
+click = { name = "Choose image…", role = "button" }
+
+[[journey.step]]
+do = "Cancel it"
+only_the_picture = "the window closes"
+press = "escape"
+
+[[journey.step]]
+do = "Roll to the end of the form"
+only_the_picture = "the page rolls"
+hover = { name = "Add logo…", role = "button" }
+evidence = [
+    { check = "S12.70", expect = [{ shows = { name = "Remove image", role = "button" } }, { query = "SELECT COUNT(*) FROM product_image WHERE product_id = (SELECT id FROM product WHERE name = 'Tide Bottle')", is = "1" }] },
+]
+
+[[journey.step]]
+do = "Put the question away"
+click = { name = "Cancel", role = "button" }
+until = [{ hides = { name = "I may use this picture and the brand it shows in ads.", role = "checkbox" } }]
+
+[[journey.step]]
+do = "Ask to add a second"
+click = { name = "Add image…", role = "button" }
+until = [{ shows = { name = "I may use this picture and the brand it shows in ads.", role = "checkbox" } }]
+
+[[journey.step]]
+do = "Say it may be used"
+click = { name = "I may use this picture and the brand it shows in ads.", role = "checkbox" }
+until = [{ chosen = { name = "I may use this picture and the brand it shows in ads.", role = "checkbox" } }]
+
+[[journey.step]]
+do = "Ask for the file"
+only_the_picture = "Windows' own window opens"
+click = { name = "Choose image…", role = "button" }
+
+[[journey.step]]
+do = "Choose a second"
+choose_file = "{repository}/e2e/qa/files/product-on-plain-ground.png"
+until = [
+    { shows = { name = "Remove image", nth = 2, role = "button" } },
+    { query = "SELECT COUNT(*) FROM product_image WHERE product_id = (SELECT id FROM product WHERE name = 'Tide Bottle')", is = "2" },
+]
+
+[[journey.step]]
+do = "Ask to add a third"
+click = { name = "Add image…", role = "button" }
+until = [{ shows = { name = "I may use this picture and the brand it shows in ads.", role = "checkbox" } }]
+
+[[journey.step]]
+do = "Say it may be used"
+click = { name = "I may use this picture and the brand it shows in ads.", role = "checkbox" }
+until = [{ chosen = { name = "I may use this picture and the brand it shows in ads.", role = "checkbox" } }]
+
+[[journey.step]]
+do = "Ask for the file"
+only_the_picture = "Windows' own window opens"
+click = { name = "Choose image…", role = "button" }
+
+[[journey.step]]
+do = "Choose a third"
+choose_file = "{repository}/e2e/qa/cassettes/media/picture-wide.jpg"
+until = [
+    { shows = { name = "Remove image", nth = 3, role = "button" } },
+    { query = "SELECT COUNT(*) FROM product_image WHERE product_id = (SELECT id FROM product WHERE name = 'Tide Bottle')", is = "3" },
+]
+
+[[journey.step]]
+do = "Roll to the end of the form"
+only_the_picture = "the page rolls"
+hover = { name = "Add logo…", role = "button" }
+evidence = [
+    { check = "S12.71", expect = [{ shows = { name = "Remove image", nth = 3, role = "button" } }, { off = { name = "Add image…", role = "button" } }] },
+]
+
+[[journey.step]]
+do = "Ask to add a logo that is no PNG"
+click = { name = "Add logo…", role = "button" }
+until = [{ shows = { name = "I may use this picture and the brand it shows in ads.", role = "checkbox" } }]
+
+[[journey.step]]
+do = "Say it may be used"
+click = { name = "I may use this picture and the brand it shows in ads.", role = "checkbox" }
+until = [{ chosen = { name = "I may use this picture and the brand it shows in ads.", role = "checkbox" } }]
+
+[[journey.step]]
+do = "Ask for the file"
+only_the_picture = "Windows' own window opens"
+click = { name = "Choose logo…", role = "button" }
+
+[[journey.step]]
+do = "Choose a logo that is no PNG"
+only_the_picture = "Bardo answers under the logo"
+choose_file = "{repository}/e2e/qa/cassettes/media/picture-wide.jpg"
+
+[[journey.step]]
+do = "Roll to the end of the form"
+only_the_picture = "the page rolls"
+hover = { name = "Cancel", role = "button" }
+evidence = [
+    { check = "S12.71", expect = [{ query = "SELECT COUNT(*) FROM product_logo WHERE product_id = (SELECT id FROM product WHERE name = 'Tide Bottle')", is = "0" }] },
+]
+
+[[journey.step]]
+do = "Put the question away"
+click = { name = "Cancel", role = "button" }
+until = [{ hides = { name = "I may use this picture and the brand it shows in ads.", role = "checkbox" } }]
+
+[[journey.step]]
+do = "Ask to add a logo"
+click = { name = "Add logo…", role = "button" }
+until = [{ shows = { name = "I may use this picture and the brand it shows in ads.", role = "checkbox" } }]
+
+[[journey.step]]
+do = "Say it may be used"
+click = { name = "I may use this picture and the brand it shows in ads.", role = "checkbox" }
+until = [{ chosen = { name = "I may use this picture and the brand it shows in ads.", role = "checkbox" } }]
+
+[[journey.step]]
+do = "Ask for the file"
+only_the_picture = "Windows' own window opens"
+click = { name = "Choose logo…", role = "button" }
+
+[[journey.step]]
+do = "Choose a logo"
+choose_file = "{repository}/e2e/qa/files/logo.png"
+until = [{ shows = { name = "Remove logo", role = "button" } }]
+
+[[journey.step]]
+do = "Roll to the end of the form"
+only_the_picture = "the page rolls"
+hover = { name = "Remove logo", role = "button" }
+evidence = [{ check = "S12.71" }]
+
+[[journey.step]]
+do = "Close Bardo"
+bardo = "close"
+
+[[journey.step]]
+do = "Open it again"
+bardo = "open"
+until = [{ shows = { name = "Settings", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open Products"
+click = { name = "Products", role = "tabitem" }
+until = [{ chosen = { name = "Products", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Roll to the end of the form"
+only_the_picture = "the page rolls"
+hover = { name = "Remove logo", role = "button" }
+evidence = [
+    { check = "S12.71", expect = [{ query = "SELECT COUNT(*) FROM product_image WHERE product_id = (SELECT id FROM product WHERE name = 'Tide Bottle')", is = "3" }] },
+]
+
+[[journey]]
+id = "product-take-away"
+about = "Takes a picture and the logo away"
+
+[[journey.step]]
+do = "Open Products"
+click = { name = "Products", role = "tabitem" }
+until = [{ chosen = { name = "Products", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Ask to remove the third image"
+click = { name = "Remove image", nth = 3, role = "button" }
+until = [{ shows = { name = "Cancel", role = "button" } }]
+evidence = [{ check = "S12.71" }]
+
+[[journey.step]]
+do = "Keep it"
+click = { name = "Cancel", role = "button" }
+until = [{ hides = { name = "Cancel", role = "button" } }]
+evidence = [
+    { check = "S12.71", expect = [{ hides = { name = "Cancel", role = "button" } }, { query = "SELECT COUNT(*) FROM product_image WHERE product_id = (SELECT id FROM product WHERE name = 'Tide Bottle')", is = "3" }] },
+]
+
+[[journey.step]]
+do = "Ask again"
+click = { name = "Remove image", nth = 3, role = "button" }
+until = [{ shows = { name = "Cancel", role = "button" } }]
+
+[[journey.step]]
+do = "Remove it"
+click = { name = "Remove image", nth = 3, role = "button" }
+until = [
+    { hides = { name = "Cancel", role = "button" } },
+    { query = "SELECT COUNT(*) FROM product_image WHERE product_id = (SELECT id FROM product WHERE name = 'Tide Bottle')", is = "2" },
+]
+evidence = [
+    { check = "S12.71", expect = [{ query = "SELECT COUNT(*) FROM product_image WHERE product_id = (SELECT id FROM product WHERE name = 'Tide Bottle')", is = "2" }] },
+]
+
+[[journey.step]]
+do = "Ask to remove the logo"
+click = { name = "Remove logo", role = "button" }
+until = [{ shows = { name = "Cancel", role = "button" } }]
+evidence = [{ check = "S12.71" }]
+
+[[journey.step]]
+do = "Keep it"
+click = { name = "Cancel", role = "button" }
+until = [{ hides = { name = "Cancel", role = "button" } }, { shows = { name = "Remove logo", role = "button" } }]
+evidence = [{ check = "S12.71" }]
+
+[[journey.step]]
+do = "Ask again"
+click = { name = "Remove logo", role = "button" }
+until = [{ shows = { name = "Cancel", role = "button" } }]
+
+[[journey.step]]
+do = "Remove it"
+click = { name = "Remove logo", nth = 1, role = "button" }
+until = [{ shows = { name = "Add logo…", role = "button" } }]
+evidence = [{ check = "S12.71" }]

@@ -74,3 +74,26 @@ fn new_puts_the_keyboard_in_the_name(cx: &mut TestAppContext) {
         assert_eq!(screen.form_scroll.offset().y, kit::fixed(0.));
     });
 }
+
+/// *A concept image is already being drawn* stayed after the drawing
+/// ended (issue #1037).
+#[gpui_kit::test]
+fn a_refused_deletion_goes_with_the_drawing(cx: &mut TestAppContext) {
+    let make = |bardo, window: &mut Window, cx: &mut Context<ProductsScreen>| {
+        ProductsScreen::new(bardo, LibraryScope::Global, window, cx)
+    };
+    let (screen, cx) = screen(headless::bardo(), make, cx);
+    let said = |notice, cx: &mut VisualTestContext| {
+        screen.update(cx, |screen, cx| {
+            screen.notice = Some(Notice::Error(notice));
+            screen.concept.update(cx, |_, cx| cx.notify());
+        });
+        cx.run_until_parked();
+        screen.read_with(cx, |screen, _| screen.notice.is_some())
+    };
+    assert!(!said(Text::ConceptBusy, cx), "nothing is being drawn");
+    assert!(
+        said(Text::ProductNameTaken, cx),
+        "the drawing says nothing of it"
+    );
+}

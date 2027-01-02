@@ -35,5 +35,5 @@ cat > "/tmp/bardo-qa-openbox-$screen.xml" <<'END'
 <position force="yes"><x>0</x><y>0</y></position></application></applications></openbox_config>
 END
 exec dbus-run-session -- sh -c '
-    openbox --replace --config-file "$1" >/dev/null 2>&1 & shift; sleep 0.3
+    openbox --replace --config-file "$1" >/dev/null 2>&1 3>&- & shift; sleep 0.3
     /usr/bin/python3.12 "$@" 2>&3 3>&-' sh "/tmp/bardo-qa-openbox-$screen.xml" "$here/play.py" "$@" 3>&2 2>/dev/null

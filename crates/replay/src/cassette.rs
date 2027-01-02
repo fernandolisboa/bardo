@@ -239,6 +239,16 @@ impl Step {
         problems
     }
 
+    /// A media file under `.models/` is too large for the repository and is
+    /// fetched where the journeys play. Until then, only playing it fails.
+    pub(crate) fn waits_for_a_fetch(&self, root: &Path) -> bool {
+        self.media.as_ref().is_some_and(|media| {
+            media.file.starts_with(".models/")
+                && inside(&media.file)
+                && !root.join(&media.file).exists()
+        })
+    }
+
     fn replayed_problems(&self, root: &Path) -> Vec<String> {
         let mut problems = Vec::new();
         if !self
@@ -275,6 +285,7 @@ impl Step {
             problems.push("media needs an answer to go in".into());
         }
         if self.answer.is_some()
+            && !self.waits_for_a_fetch(root)
             && let Err(error) = Recording::load(root, self)
         {
             problems.push(format!("{error:#}"));

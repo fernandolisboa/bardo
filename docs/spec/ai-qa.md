@@ -253,6 +253,8 @@ The first ticket was a **spike** that settled this on `windows-latest`. Real inp
 - **An answer lost to a close is not sent again by itself.** Journeys that close Bardo in the middle of a paid call expect the job to fail, its estimate in Costs, and *Retry* to send that call alone.
 - **An account is connected without its network.** `bardo-e2e connect <network>` leaves what a sign-in leaves.
 
+**As built (#1037).** Styles, Products and the Brief are in `styles*.toml`, `products*.toml`, `brief*.toml` and `rows-*.toml`. What they added to the harness: the condition `no_file`; the harness commands that write the showcase's keys and take a backup and restore it, so that one journey can play two copies of Bardo; the cutout model, which the workflow fetches, checks by its hash and keeps in a cache, and which recordings serve from `.models/` (a checkout without it still loads the recordings, and only the journeys that cut a picture stop). Four checks on what a learned style's text says (S7.455, S7.457, S7.458, S7.476) need a real answer and went to the capture run (#540).
+
 ### Computer use beside the driver
 
 A computer-use agent (a model that looks at screenshots and answers with mouse and keyboard actions) needs no accessibility tree, which is the driver's main risk. It does not replace the scripted driver for the whole pass:

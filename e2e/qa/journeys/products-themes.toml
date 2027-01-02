@@ -1,0 +1,191 @@
+about = "The sheet, the angles and the brief of a product in a dark theme and in high contrast"
+seed = "showcase"
+window = { width = 1260, height = 1040 }
+every_look = false
+
+[[journey]]
+id = "products-graphite"
+about = "Reads the sheet, the angles and the brief in graphite"
+
+[[journey.step]]
+do = "Close Bardo"
+bardo = "close"
+
+[[journey.step]]
+do = "Put it in graphite"
+harness = ["look", "graphite", "bancada", "en-US", "100"]
+
+[[journey.step]]
+do = "Open it again"
+bardo = "open"
+until = [{ shows = { name = "Settings", nth = 1, role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open the project switcher"
+click = { name = "Switch project", role = "button" }
+until = [{ shows = { name = "New project…", role = "button" } }]
+
+[[journey.step]]
+do = "Open Archives"
+click = { name = "Archives", role = "radiobutton" }
+until = [{ hides = { name = "New project…", role = "button" } }]
+
+[[journey.step]]
+do = "Open Products"
+click = { name = "Products", role = "tabitem" }
+until = [{ chosen = { name = "Products", role = "tabitem" } }]
+evidence = [{ check = "S12.72" }]
+
+[[journey.step]]
+do = "Roll to its pictures"
+only_the_picture = "the page rolls"
+hover = { name = "Remove logo", role = "button" }
+evidence = [{ check = "S12.72" }]
+
+[[journey.step]]
+do = "Open its sheet"
+click = { name = "Sheet", role = "button" }
+until = [{ chosen = { name = "Sheet", role = "button" } }]
+evidence = [{ check = "S12.80" }, { check = "S12.72" }]
+
+[[journey.step]]
+do = "Roll to the last claim"
+only_the_picture = "the page rolls"
+hover = { name = "Reject", nth = 3, role = "button" }
+evidence = [{ check = "S12.80" }]
+
+[[journey.step]]
+do = "Open its angles"
+click = { name = "Ad angles", role = "button" }
+until = [{ chosen = { name = "Ad angles", role = "button" } }]
+evidence = [{ check = "S12.89" }, { check = "S12.982" }]
+
+[[journey.step]]
+do = "Open the ad it made"
+click = { name = "Open the project", role = "button" }
+until = [{ shows = { starts = "Brief", role = "tabitem" } }]
+evidence = [{ check = "S12.89" }]
+
+[[journey.step]]
+do = "Roll to its words"
+only_the_picture = "the page rolls"
+hover = { name = "Save the words", role = "button" }
+evidence = [{ check = "S12.89" }]
+
+[[journey]]
+id = "products-hc-dark"
+about = "Reads the sheet, the angles and the brief in hc-dark"
+
+[[journey.step]]
+do = "Close Bardo"
+bardo = "close"
+
+[[journey.step]]
+do = "Put it in hc-dark"
+harness = ["look", "hc-dark", "palco", "en-US", "100"]
+
+[[journey.step]]
+do = "Open it again"
+bardo = "open"
+until = [{ shows = { name = "Settings", nth = 1, role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open Products"
+click = { name = "Products", role = "tabitem" }
+until = [{ chosen = { name = "Products", role = "tabitem" } }]
+evidence = [{ check = "S12.72" }]
+
+[[journey.step]]
+do = "Roll to its pictures"
+only_the_picture = "the page rolls"
+hover = { name = "Remove logo", role = "button" }
+evidence = [{ check = "S12.72" }]
+
+[[journey.step]]
+do = "Open its sheet"
+click = { name = "Sheet", role = "button" }
+until = [{ chosen = { name = "Sheet", role = "button" } }]
+evidence = [{ check = "S12.80" }, { check = "S12.72" }]
+
+[[journey.step]]
+do = "Roll to the last claim"
+only_the_picture = "the page rolls"
+hover = { name = "Reject", nth = 3, role = "button" }
+evidence = [{ check = "S12.80" }]
+
+[[journey.step]]
+do = "Open its angles"
+click = { name = "Ad angles", role = "button" }
+until = [{ chosen = { name = "Ad angles", role = "button" } }]
+evidence = [{ check = "S12.89" }, { check = "S12.982" }]
+
+[[journey.step]]
+do = "Open the ad it made"
+click = { name = "Open the project", role = "button" }
+until = [{ shows = { starts = "Brief", role = "tabitem" } }]
+evidence = [{ check = "S12.89" }]
+
+[[journey.step]]
+do = "Roll to its words"
+only_the_picture = "the page rolls"
+hover = { name = "Save the words", role = "button" }
+evidence = [{ check = "S12.89" }]
+
+[[journey]]
+id = "products-hc-light"
+about = "Reads the sheet, the angles and the brief in hc-light"
+
+[[journey.step]]
+do = "Close Bardo"
+bardo = "close"
+
+[[journey.step]]
+do = "Put it in hc-light"
+harness = ["look", "hc-light", "caderno", "en-US", "100"]
+
+[[journey.step]]
+do = "Open it again"
+bardo = "open"
+until = [{ shows = { name = "Settings", nth = 1, role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open Products"
+click = { name = "Products", role = "tabitem" }
+until = [{ chosen = { name = "Products", role = "tabitem" } }]
+evidence = [{ check = "S12.72" }]
+
+[[journey.step]]
+do = "Roll to its pictures"
+only_the_picture = "the page rolls"
+hover = { name = "Remove logo", role = "button" }
+evidence = [{ check = "S12.72" }]
+
+[[journey.step]]
+do = "Open its sheet"
+click = { name = "Sheet", role = "button" }
+until = [{ chosen = { name = "Sheet", role = "button" } }]
+evidence = [{ check = "S12.80" }, { check = "S12.72" }]
+
+[[journey.step]]
+do = "Roll to the last claim"
+only_the_picture = "the page rolls"
+hover = { name = "Reject", nth = 3, role = "button" }
+evidence = [{ check = "S12.80" }]
+
+[[journey.step]]
+do = "Open its angles"
+click = { name = "Ad angles", role = "button" }
+until = [{ chosen = { name = "Ad angles", role = "button" } }]
+evidence = [{ check = "S12.89" }, { check = "S12.982" }]
+
+[[journey.step]]
+do = "Open the ad it made"
+click = { name = "Open the project", role = "button" }
+until = [{ shows = { starts = "Brief", role = "tabitem" } }]
+evidence = [{ check = "S12.89" }]
+
+[[journey.step]]
+do = "Roll to its words"
+only_the_picture = "the page rolls"
+hover = { name = "Save the words", role = "button" }
+evidence = [{ check = "S12.89" }]

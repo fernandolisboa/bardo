@@ -1,0 +1,275 @@
+about = "The learned style of a video: its channel's, its own or none, and what a loose video and an ad offer"
+seed = "showcase"
+window = { width = 1260, height = 780 }
+every_look = false
+
+[[journey]]
+id = "loose-style-moves"
+about = "A loose video with a global style goes to a project, and a loose video where no global style is left"
+
+[[journey.step]]
+do = "Open the project switcher"
+click = { name = "Switch project", role = "button" }
+until = [{ shows = { name = "New project…", role = "button" } }]
+
+[[journey.step]]
+do = "Close the project"
+click = { name = "No project", role = "radiobutton" }
+until = [{ hides = { name = "New project…", role = "button" } }]
+
+[[journey.step]]
+do = "Open Videos"
+click = { name = "Videos", role = "tabitem" }
+until = [{ shows = { name = "Why the Moon drifts away", role = "button" } }]
+
+[[journey.step]]
+do = "Open the loose video"
+click = { name = "Why the Moon drifts away", role = "button" }
+until = [{ shows = { name = "All videos", role = "button" } }]
+
+[[journey.step]]
+do = "Open its settings"
+click = { name = "Edit", role = "button" }
+until = [{ shows = { name = "Mode", role = "combobox" } }]
+
+[[journey.step]]
+do = "Change its style"
+click = { name = "Change", role = "button" }
+until = [{ shows = { name = "Learned style", role = "combobox" } }]
+
+[[journey.step]]
+do = "Open the list of styles"
+click = { name = "Learned style", role = "combobox" }
+until = [{ shows = { name = "Pick a learned style", role = "edit" } }]
+
+[[journey.step]]
+do = "Pick Fast explainer"
+click = { name = "Fast explainer · Global library", role = "text" }
+until = [{ hides = { name = "Pick a learned style", role = "edit" } }]
+
+[[journey.step]]
+do = "Save it"
+click = { name = "Save", nth = 1, role = "button" }
+until = [
+    { query = "SELECT COALESCE(s.choice, '') || ' ' || COALESCE(l.name, '') FROM video_project v LEFT JOIN video_style s ON s.video_project_id = v.id LEFT JOIN learned_style l ON l.id = s.style_id WHERE v.title = 'Why the Moon drifts away'", is = "own Fast explainer" },
+]
+evidence = [{ check = "S12.386" }]
+
+[[journey.step]]
+do = "Close the settings"
+press = "escape"
+until = [{ hides = { name = "Mode", role = "combobox" } }]
+
+[[journey.step]]
+do = "Open the video's menu"
+click = { name = "More actions", nth = 1, role = "button" }
+until = [{ shows = { name = "Move to a project…", role = "menuitem" } }]
+
+[[journey.step]]
+do = "Move it to a project"
+click = { name = "Move to a project…", role = "menuitem" }
+until = [{ shows = { name = "Project and channel", role = "combobox" } }]
+
+[[journey.step]]
+do = "Open the channels"
+click = { name = "Project and channel", role = "combobox" }
+until = [{ shows = { name = "Archives › Space Archives", role = "text" } }]
+
+[[journey.step]]
+do = "Pick one"
+click = { name = "Archives › Space Archives", role = "text" }
+until = [{ hides = { name = "Archives › Vozes do Mar", role = "text" } }]
+evidence = [{ check = "S12.386" }]
+
+[[journey.step]]
+do = "Move it"
+click = { name = "Move the video", role = "button" }
+until = [{ shows = { name = "New loose video", role = "button" } }]
+evidence = [
+    { check = "S12.386", expect = [{ query = "SELECT COALESCE(s.choice, '') || ' ' || COALESCE(l.name, '') FROM video_project v LEFT JOIN video_style s ON s.video_project_id = v.id LEFT JOIN learned_style l ON l.id = s.style_id WHERE v.title = 'Why the Moon drifts away'", is = "own Fast explainer" }] },
+]
+
+[[journey.step]]
+do = "Open the project switcher"
+click = { name = "Switch project", role = "button" }
+until = [{ shows = { name = "New project…", role = "button" } }]
+
+[[journey.step]]
+do = "Open Archives"
+click = { name = "Archives", role = "radiobutton" }
+until = [{ hides = { name = "New project…", role = "button" } }]
+
+[[journey.step]]
+do = "Open it in its project"
+click = { name = "Why the Moon drifts away", role = "button" }
+until = [{ shows = { name = "All videos", role = "button" } }]
+
+[[journey.step]]
+do = "Open its settings"
+click = { name = "Edit", role = "button" }
+until = [{ shows = { name = "Mode", role = "combobox" } }]
+
+[[journey.step]]
+do = "Look at its style"
+only_the_picture = "the page rolls"
+hover = { name = "Change", role = "button" }
+evidence = [
+    { check = "S12.386", expect = [{ query = "SELECT COALESCE(s.choice, '') || ' ' || COALESCE(l.name, '') FROM video_project v LEFT JOIN video_style s ON s.video_project_id = v.id LEFT JOIN learned_style l ON l.id = s.style_id WHERE v.title = 'Why the Moon drifts away'", is = "own Fast explainer" }] },
+]
+
+[[journey.step]]
+do = "Close the settings"
+press = "escape"
+until = [{ hides = { name = "Mode", role = "combobox" } }]
+
+[[journey.step]]
+do = "Open Styles"
+click = { name = "Styles", role = "tabitem" }
+until = [{ chosen = { name = "Styles", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Pick the global style"
+click = { name = "Fast explainer", role = "listitem" }
+until = [{ chosen = { name = "Fast explainer", role = "listitem" } }]
+
+[[journey.step]]
+do = "Open its menu"
+click = { name = "Item actions", role = "button" }
+until = [{ shows = { name = "Delete", role = "menuitem" } }]
+
+[[journey.step]]
+do = "Delete it"
+click = { name = "Delete", role = "menuitem" }
+until = [{ shows = { name = "Delete style", role = "button" } }]
+
+[[journey.step]]
+do = "Confirm"
+click = { name = "Delete style", role = "button" }
+until = [{ hides = { name = "Delete style", role = "button" } }]
+
+[[journey.step]]
+do = "Open the project switcher"
+click = { name = "Switch project", role = "button" }
+until = [{ shows = { name = "New project…", role = "button" } }]
+
+[[journey.step]]
+do = "Close the project"
+click = { name = "No project", role = "radiobutton" }
+until = [{ hides = { name = "New project…", role = "button" } }]
+
+[[journey.step]]
+do = "Open Videos"
+click = { name = "Videos", role = "tabitem" }
+until = [{ shows = { name = "New loose video", role = "button" } }]
+
+[[journey.step]]
+do = "Start a loose video"
+click = { name = "New loose video", nth = 1, role = "button" }
+until = [{ shows = { name = "Start the video", role = "button" } }]
+
+[[journey.step]]
+do = "Write its idea"
+fill = { field = { name = "Title", role = "edit" }, text = "Why tides come twice" }
+until = [{ field = { name = "Title", role = "edit" }, is = "Why tides come twice" }]
+
+[[journey.step]]
+do = "Start it"
+click = { name = "Start the video", role = "button" }
+until = [{ shows = { name = "All videos", role = "button" } }]
+
+[[journey.step]]
+do = "Open its settings"
+click = { name = "Edit", role = "button" }
+until = [{ shows = { name = "Mode", role = "combobox" } }]
+
+[[journey.step]]
+do = "Change its style"
+click = { name = "Change", role = "button" }
+until = [{ shows = { name = "Learned style", role = "combobox" } }]
+evidence = [{ check = "S12.386" }]
+
+[[journey.step]]
+do = "Open the list"
+click = { name = "Learned style", role = "combobox" }
+until = [{ shows = { name = "Pick a learned style", role = "edit" } }]
+evidence = [{ check = "S12.386" }]
+
+[[journey]]
+id = "loose-style-graphics"
+about = "The graphics a style suggests, in a loose video's settings"
+
+[[journey.step]]
+do = "Open the project switcher"
+click = { name = "Switch project", role = "button" }
+until = [{ shows = { name = "New project…", role = "button" } }]
+
+[[journey.step]]
+do = "Open Archives"
+click = { name = "Archives", role = "radiobutton" }
+until = [{ hides = { name = "New project…", role = "button" } }]
+
+[[journey.step]]
+do = "Open Styles"
+click = { name = "Styles", role = "tabitem" }
+until = [{ chosen = { name = "Styles", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open the style's menu"
+click = { name = "Item actions", role = "button" }
+until = [{ shows = { name = "Make global", role = "menuitem" } }]
+
+[[journey.step]]
+do = "Make it global"
+click = { name = "Make global", role = "menuitem" }
+until = [{ shows = { name = "Name in the global library", role = "edit" } }]
+
+[[journey.step]]
+do = "Confirm"
+click = { name = "Make global", role = "button" }
+until = [{ hides = { name = "Name in the global library", role = "edit" } }]
+
+[[journey.step]]
+do = "Open the project switcher"
+click = { name = "Switch project", role = "button" }
+until = [{ shows = { name = "New project…", role = "button" } }]
+
+[[journey.step]]
+do = "Close the project"
+click = { name = "No project", role = "radiobutton" }
+until = [{ hides = { name = "New project…", role = "button" } }]
+
+[[journey.step]]
+do = "Open Videos"
+click = { name = "Videos", role = "tabitem" }
+until = [{ shows = { name = "Why tides come twice", role = "button" } }]
+
+[[journey.step]]
+do = "Open the loose video"
+click = { name = "Why tides come twice", role = "button" }
+until = [{ shows = { name = "All videos", role = "button" } }]
+
+[[journey.step]]
+do = "Open its settings"
+click = { name = "Edit", role = "button" }
+until = [{ shows = { name = "Mode", role = "combobox" } }]
+
+[[journey.step]]
+do = "Change its style"
+click = { name = "Change", role = "button" }
+until = [{ shows = { name = "Learned style", role = "combobox" } }]
+
+[[journey.step]]
+do = "Open the list of styles"
+click = { name = "Learned style", role = "combobox" }
+until = [{ shows = { name = "Pick a learned style", role = "edit" } }]
+
+[[journey.step]]
+do = "Pick Deep-space documentary"
+click = { name = "Deep-space documentary · Global library", role = "text" }
+until = [{ hides = { name = "Pick a learned style", role = "edit" } }]
+
+[[journey.step]]
+do = "Look at what it suggests"
+only_the_picture = "the page rolls"
+hover = { name = "Apply to this video", role = "button" }
+evidence = [{ check = "Q504.06" }]

@@ -653,6 +653,44 @@ fn a_pose_that_waits_leads_its_character(cx: &mut TestAppContext) {
     });
 }
 
+/// The second of a double click on the question's Keep asked again for a
+/// picture already kept, and said that it was gone (#1037).
+#[gpui_kit::test]
+fn a_double_click_keeps_a_pose_once(cx: &mut TestAppContext) {
+    let folder = tempfile::tempdir().unwrap();
+    let bardo = crate::headless::showcase(folder.path());
+    // The resting pose has mouths, so keeping it drawn again asks.
+    rusqlite::Connection::open(folder.path().join("bardo.db"))
+        .unwrap()
+        .execute_batch(
+            "CREATE TEMP TABLE again AS SELECT * FROM pose_sheet_picture
+                 WHERE pose = 'rest' AND mouth IS NULL AND state = 'kept';
+             UPDATE again SET id = '0198c0de-0000-7000-8000-000000001037', state = 'waiting',
+                 drawn_from = number,
+                 number = (SELECT MAX(number) + 1 FROM pose_sheet_picture);
+             INSERT INTO pose_sheet_picture SELECT * FROM again;",
+        )
+        .unwrap();
+    let (shell, cx) = crate::attention_tests::shell_over(bardo, cx);
+    open(&shell, GuidePlace::Screen(Destination::World), cx);
+    let world = shell.read_with(cx, |shell, _| shell.world_for_tests());
+    let poses = world.read_with(cx, |world, _| world.poses_for_tests());
+    let go = cx.debug_bounds("pose-go-0").unwrap();
+    cx.simulate_click(go.center(), Modifiers::none());
+    press_enter(cx);
+    cx.run_until_parked();
+    let keep = cx.debug_bounds("pose-keep-confirm").unwrap().center();
+    for click_count in [1, 2] {
+        kit::player::tests::tap(keep, click_count, cx);
+    }
+    cx.run_until_parked();
+    assert!(cx.debug_bounds("pose-keep-confirm").is_none());
+    assert!(
+        poses.read_with(cx, |poses, _| poses.said_kept_for_tests()),
+        "it was kept, and that is what is said"
+    );
+}
+
 #[gpui_kit::test]
 fn ideas_opens_on_the_ideas_that_wait(cx: &mut TestAppContext) {
     let folder = tempfile::tempdir().unwrap();

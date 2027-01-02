@@ -1,0 +1,502 @@
+about = "The places with rows at 1000 by 700, in Portuguese and the widest letters"
+seed = "showcase"
+window = { width = 1000, height = 700 }
+every_look = false
+
+[[journey]]
+id = "rows-medium-bancada"
+about = "Goes through the places with rows in Bancada, in Portuguese"
+
+[[journey.step]]
+do = "Close Bardo"
+bardo = "close"
+
+[[journey.step]]
+do = "Put it in phosphor, bancada, pt-BR"
+harness = ["look", "phosphor", "bancada", "pt-BR", "100"]
+
+[[journey.step]]
+do = "Open it again"
+bardo = "open"
+until = [{ shows = { name = "Buscar ou ir para…", role = "button" } }]
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Buscar ou ir para…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “Custos”"
+type = "Custos"
+until = [{ shows = { name = "Custos", nth = 1, role = "text" } }, { hides = { name = "Mundo", role = "text" } }]
+
+[[journey.step]]
+do = "Open Custos"
+press = "enter"
+until = [{ hides = { name = "Buscar ou ir para…", role = "edit" } }]
+evidence = [{ check = "N01.01" }]
+
+[[journey.step]]
+do = "Roll to the projects' own keys"
+only_the_picture = "the page rolls"
+hover = { name = "Projeto", role = "combobox" }
+evidence = [{ check = "N01.01" }]
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Buscar ou ir para…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “Canais e contas”"
+type = "Canais e contas"
+until = [{ shows = { name = "Canais e contas", nth = 1, role = "text" } }, { hides = { name = "Mundo", role = "text" } }]
+
+[[journey.step]]
+do = "Open Canais e contas"
+press = "enter"
+until = [{ hides = { name = "Buscar ou ir para…", role = "edit" } }]
+
+[[journey.step]]
+do = "Open its accounts"
+click = { name = "Contas", role = "tabitem" }
+until = [{ chosen = { name = "Contas", role = "tabitem" } }]
+evidence = [{ check = "N01.01" }]
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Buscar ou ir para…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “Produtos”"
+type = "Produtos"
+until = [{ shows = { name = "Produtos", nth = 1, role = "text" } }, { hides = { name = "Mundo", role = "text" } }]
+
+[[journey.step]]
+do = "Open Produtos"
+press = "enter"
+until = [{ hides = { name = "Buscar ou ir para…", role = "edit" } }]
+evidence = [{ check = "N01.01" }, { check = "S12.72" }]
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Buscar ou ir para…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “Ideias”"
+type = "Ideias"
+until = [{ shows = { name = "Ideias", nth = 1, role = "text" } }, { hides = { name = "Mundo", role = "text" } }]
+
+[[journey.step]]
+do = "Open Ideias"
+press = "enter"
+until = [{ hides = { name = "Buscar ou ir para…", role = "edit" } }]
+
+[[journey.step]]
+do = "Open Pesquisa"
+click = { name = "Pesquisa", role = "tabitem" }
+until = [{ chosen = { name = "Pesquisa", role = "tabitem" } }]
+evidence = [{ check = "N01.01" }]
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Buscar ou ir para…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “Vídeos”"
+type = "Videos"
+until = [{ shows = { name = "Vídeos", nth = 1, role = "text" } }, { hides = { name = "Mundo", role = "text" } }]
+
+[[journey.step]]
+do = "Open Vídeos"
+press = "enter"
+until = [{ hides = { name = "Buscar ou ir para…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look at the list"
+only_the_picture = "the light moves"
+hover = { name = "Novo vídeo", role = "button" }
+evidence = [{ check = "N01.01" }]
+
+[[journey.step]]
+do = "Open a video"
+click = { name = "The probe that never came back", role = "button" }
+until = [{ hides = { name = "Novo vídeo", role = "button" } }]
+
+[[journey.step]]
+do = "Open Cenas"
+click = { starts = "Cenas ·", role = "tabitem" }
+until = [{ chosen = { starts = "Cenas ·", role = "tabitem" } }]
+evidence = [{ check = "N01.01" }]
+
+[[journey.step]]
+do = "Open Clipes"
+click = { starts = "Clipes ·", role = "tabitem" }
+until = [{ chosen = { starts = "Clipes ·", role = "tabitem" } }]
+evidence = [{ check = "N01.01" }]
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Buscar ou ir para…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “Tarefas”"
+type = "Tarefas"
+until = [{ shows = { name = "Tarefas", nth = 1, role = "text" } }, { hides = { name = "Mundo", role = "text" } }]
+
+[[journey.step]]
+do = "Open Tarefas"
+press = "enter"
+until = [{ hides = { name = "Buscar ou ir para…", role = "edit" } }]
+evidence = [{ check = "N01.01" }]
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Buscar ou ir para…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “Tarefas”"
+type = "Tarefas"
+until = [{ shows = { name = "Tarefas", nth = 1, role = "text" } }, { hides = { name = "Mundo", role = "text" } }]
+
+[[journey.step]]
+do = "Open Tarefas"
+press = "enter"
+until = [{ hides = { name = "Buscar ou ir para…", role = "edit" } }]
+
+[[journey]]
+id = "rows-medium-palco"
+about = "Goes through the places with rows in Palco, in Portuguese"
+
+[[journey.step]]
+do = "Close Bardo"
+bardo = "close"
+
+[[journey.step]]
+do = "Put it in phosphor-light, palco, pt-BR"
+harness = ["look", "phosphor-light", "palco", "pt-BR", "100"]
+
+[[journey.step]]
+do = "Open it again"
+bardo = "open"
+until = [{ shows = { name = "Buscar ou ir para…", role = "button" } }]
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Buscar ou ir para…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “Custos”"
+type = "Custos"
+until = [{ shows = { name = "Custos", nth = 1, role = "text" } }, { hides = { name = "Mundo", role = "text" } }]
+
+[[journey.step]]
+do = "Open Custos"
+press = "enter"
+until = [{ hides = { name = "Buscar ou ir para…", role = "edit" } }]
+evidence = [{ check = "N01.01" }]
+
+[[journey.step]]
+do = "Roll to the projects' own keys"
+only_the_picture = "the page rolls"
+hover = { name = "Projeto", role = "combobox" }
+evidence = [{ check = "N01.01" }]
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Buscar ou ir para…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “Canais e contas”"
+type = "Canais e contas"
+until = [{ shows = { name = "Canais e contas", nth = 1, role = "text" } }, { hides = { name = "Mundo", role = "text" } }]
+
+[[journey.step]]
+do = "Open Canais e contas"
+press = "enter"
+until = [{ hides = { name = "Buscar ou ir para…", role = "edit" } }]
+
+[[journey.step]]
+do = "Open its accounts"
+click = { name = "Contas", role = "tabitem" }
+until = [{ chosen = { name = "Contas", role = "tabitem" } }]
+evidence = [{ check = "N01.01" }]
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Buscar ou ir para…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “Produtos”"
+type = "Produtos"
+until = [{ shows = { name = "Produtos", nth = 1, role = "text" } }, { hides = { name = "Mundo", role = "text" } }]
+
+[[journey.step]]
+do = "Open Produtos"
+press = "enter"
+until = [{ hides = { name = "Buscar ou ir para…", role = "edit" } }]
+evidence = [{ check = "N01.01" }, { check = "S12.72" }]
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Buscar ou ir para…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “Ideias”"
+type = "Ideias"
+until = [{ shows = { name = "Ideias", nth = 1, role = "text" } }, { hides = { name = "Mundo", role = "text" } }]
+
+[[journey.step]]
+do = "Open Ideias"
+press = "enter"
+until = [{ hides = { name = "Buscar ou ir para…", role = "edit" } }]
+
+[[journey.step]]
+do = "Open Pesquisa"
+click = { name = "Pesquisa", role = "tabitem" }
+until = [{ chosen = { name = "Pesquisa", role = "tabitem" } }]
+evidence = [{ check = "N01.01" }]
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Buscar ou ir para…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “Vídeos”"
+type = "Videos"
+until = [{ shows = { name = "Vídeos", nth = 1, role = "text" } }, { hides = { name = "Mundo", role = "text" } }]
+
+[[journey.step]]
+do = "Open Vídeos"
+press = "enter"
+until = [{ hides = { name = "Buscar ou ir para…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look at the list"
+only_the_picture = "the light moves"
+hover = { name = "Novo vídeo", role = "button" }
+evidence = [{ check = "N01.01" }]
+
+[[journey.step]]
+do = "Open a video"
+click = { name = "The probe that never came back", role = "button" }
+until = [{ hides = { name = "Novo vídeo", role = "button" } }]
+
+[[journey.step]]
+do = "Open Cenas"
+click = { starts = "Cenas ·", role = "tabitem" }
+until = [{ chosen = { starts = "Cenas ·", role = "tabitem" } }]
+evidence = [{ check = "N01.01" }]
+
+[[journey.step]]
+do = "Open Clipes"
+click = { starts = "Clipes ·", role = "tabitem" }
+until = [{ chosen = { starts = "Clipes ·", role = "tabitem" } }]
+evidence = [{ check = "N01.01" }]
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Buscar ou ir para…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “Tarefas”"
+type = "Tarefas"
+until = [{ shows = { name = "Tarefas", nth = 1, role = "text" } }, { hides = { name = "Mundo", role = "text" } }]
+
+[[journey.step]]
+do = "Open Tarefas"
+press = "enter"
+until = [{ hides = { name = "Buscar ou ir para…", role = "edit" } }]
+evidence = [{ check = "N01.01" }]
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Buscar ou ir para…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “Tarefas”"
+type = "Tarefas"
+until = [{ shows = { name = "Tarefas", nth = 1, role = "text" } }, { hides = { name = "Mundo", role = "text" } }]
+
+[[journey.step]]
+do = "Open Tarefas"
+press = "enter"
+until = [{ hides = { name = "Buscar ou ir para…", role = "edit" } }]
+
+[[journey]]
+id = "rows-medium-caderno"
+about = "Goes through the places with rows in Caderno, in Portuguese"
+
+[[journey.step]]
+do = "Close Bardo"
+bardo = "close"
+
+[[journey.step]]
+do = "Put it in phosphor, caderno, pt-BR"
+harness = ["look", "phosphor", "caderno", "pt-BR", "100"]
+
+[[journey.step]]
+do = "Open it again"
+bardo = "open"
+until = [{ shows = { name = "Buscar ou ir para…", role = "button" } }]
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Buscar ou ir para…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “Custos”"
+type = "Custos"
+until = [{ shows = { name = "Custos", nth = 1, role = "text" } }, { hides = { name = "Mundo", role = "text" } }]
+
+[[journey.step]]
+do = "Open Custos"
+press = "enter"
+until = [{ hides = { name = "Buscar ou ir para…", role = "edit" } }]
+evidence = [{ check = "N01.01" }]
+
+[[journey.step]]
+do = "Roll to the projects' own keys"
+only_the_picture = "the page rolls"
+hover = { name = "Projeto", role = "combobox" }
+evidence = [{ check = "N01.01" }]
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Buscar ou ir para…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “Canais e contas”"
+type = "Canais e contas"
+until = [{ shows = { name = "Canais e contas", nth = 1, role = "text" } }, { hides = { name = "Mundo", role = "text" } }]
+
+[[journey.step]]
+do = "Open Canais e contas"
+press = "enter"
+until = [{ hides = { name = "Buscar ou ir para…", role = "edit" } }]
+
+[[journey.step]]
+do = "Open its accounts"
+click = { name = "Contas", role = "tabitem" }
+until = [{ chosen = { name = "Contas", role = "tabitem" } }]
+evidence = [{ check = "N01.01" }]
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Buscar ou ir para…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “Produtos”"
+type = "Produtos"
+until = [{ shows = { name = "Produtos", nth = 1, role = "text" } }, { hides = { name = "Mundo", role = "text" } }]
+
+[[journey.step]]
+do = "Open Produtos"
+press = "enter"
+until = [{ hides = { name = "Buscar ou ir para…", role = "edit" } }]
+evidence = [{ check = "N01.01" }, { check = "S12.72" }]
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Buscar ou ir para…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “Ideias”"
+type = "Ideias"
+until = [{ shows = { name = "Ideias", nth = 1, role = "text" } }, { hides = { name = "Mundo", role = "text" } }]
+
+[[journey.step]]
+do = "Open Ideias"
+press = "enter"
+until = [{ hides = { name = "Buscar ou ir para…", role = "edit" } }]
+
+[[journey.step]]
+do = "Open Pesquisa"
+click = { name = "Pesquisa", role = "tabitem" }
+until = [{ chosen = { name = "Pesquisa", role = "tabitem" } }]
+evidence = [{ check = "N01.01" }]
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Buscar ou ir para…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “Vídeos”"
+type = "Videos"
+until = [{ shows = { name = "Vídeos", nth = 1, role = "text" } }, { hides = { name = "Mundo", role = "text" } }]
+
+[[journey.step]]
+do = "Open Vídeos"
+press = "enter"
+until = [{ hides = { name = "Buscar ou ir para…", role = "edit" } }]
+
+[[journey.step]]
+do = "Look at the list"
+only_the_picture = "the light moves"
+hover = { name = "Novo vídeo", role = "button" }
+evidence = [{ check = "N01.01" }]
+
+[[journey.step]]
+do = "Open a video"
+click = { name = "The probe that never came back", role = "button" }
+until = [{ hides = { name = "Novo vídeo", role = "button" } }]
+
+[[journey.step]]
+do = "Open Cenas"
+click = { starts = "Cenas ·", role = "tabitem" }
+until = [{ chosen = { starts = "Cenas ·", role = "tabitem" } }]
+evidence = [{ check = "N01.01" }]
+
+[[journey.step]]
+do = "Open Clipes"
+click = { starts = "Clipes ·", role = "tabitem" }
+until = [{ chosen = { starts = "Clipes ·", role = "tabitem" } }]
+evidence = [{ check = "N01.01" }]
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Buscar ou ir para…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “Tarefas”"
+type = "Tarefas"
+until = [{ shows = { name = "Tarefas", nth = 1, role = "text" } }, { hides = { name = "Mundo", role = "text" } }]
+
+[[journey.step]]
+do = "Open Tarefas"
+press = "enter"
+until = [{ hides = { name = "Buscar ou ir para…", role = "edit" } }]
+evidence = [{ check = "N01.01" }]
+
+[[journey.step]]
+do = "Open the search"
+press = "ctrl+k"
+until = [{ shows = { name = "Buscar ou ir para…", role = "edit" } }]
+
+[[journey.step]]
+do = "Write “Tarefas”"
+type = "Tarefas"
+until = [{ shows = { name = "Tarefas", nth = 1, role = "text" } }, { hides = { name = "Mundo", role = "text" } }]
+
+[[journey.step]]
+do = "Open Tarefas"
+press = "enter"
+until = [{ hides = { name = "Buscar ou ir para…", role = "edit" } }]

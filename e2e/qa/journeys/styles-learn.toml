@@ -1,0 +1,422 @@
+about = "A style learned from two files: created and written in one run, its texts accepted, a name refused, written again, and a video taken away"
+seed = "showcase"
+window = { width = 1260, height = 780 }
+prepare = [["save-keys"]]
+cassettes = ["gemini-style-file:1", "gemini-style-second-file:1", "claude-style-writing:1", "claude-style-writing-again:1"]
+every_look = false
+
+[[journey]]
+id = "learn-new"
+about = "Creates a style from two files in one step"
+
+[[journey.step]]
+do = "Open Styles"
+click = { name = "Styles", role = "tabitem" }
+until = [{ chosen = { name = "Styles", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open the project switcher"
+click = { name = "Switch project", role = "button" }
+until = [{ shows = { name = "New project…", role = "button" } }]
+
+[[journey.step]]
+do = "Open Product Ads"
+click = { name = "Product Ads", role = "radiobutton" }
+until = [{ hides = { name = "New project…", role = "button" } }]
+
+[[journey.step]]
+do = "Start a style"
+click = { name = "New learned style", role = "button" }
+until = [{ shows = { name = "Create and learn", role = "button" } }]
+
+[[journey.step]]
+do = "Choose video files"
+only_the_picture = "Windows' own file window opens over Bardo"
+click = { name = "Choose video files", role = "button" }
+
+[[journey.step]]
+do = "Pick clip-8s-wide.mp4 and clip-8s-tall.mp4"
+choose_file = "\"{repository}/e2e/qa/cassettes/media/clip-8s-wide.mp4\" \"{repository}/e2e/qa/cassettes/media/clip-8s-tall.mp4\""
+until = [{ shows = { name = "Leave out", nth = 2, role = "button" } }]
+
+[[journey.step]]
+do = "Name it"
+fill = { field = { name = "Name", role = "edit" }, text = "Harbor nights" }
+until = [{ field = { name = "Name", role = "edit" }, is = "Harbor nights" }]
+
+[[journey.step]]
+do = "Look at the first file's board, not asked for"
+only_the_picture = "the page rolls"
+hover = { name = "Make a board", nth = 1, role = "checkbox" }
+evidence = [{ check = "S12.622" }]
+
+[[journey.step]]
+do = "Ask for it"
+click = { name = "Make a board", nth = 1, role = "checkbox" }
+until = [{ chosen = { name = "Make a board", nth = 1, role = "checkbox" } }]
+evidence = [{ check = "S12.622" }]
+
+[[journey.step]]
+do = "Confirm the files"
+click = { name = "These videos are mine, or I may use them this way.", role = "checkbox" }
+until = [{ chosen = { name = "These videos are mine, or I may use them this way.", role = "checkbox" } }]
+evidence = [{ check = "S7.454" }]
+
+[[journey.step]]
+do = "Create and learn"
+click = { starts = "Create and learn · up to ", role = "button" }
+within = 20
+until = [{ chosen = { name = "Harbor nights", role = "listitem" } }, { shows = { name = "Details", nth = 2, role = "button" } }]
+evidence = [
+    { check = "S12.425", expect = [{ query = "SELECT COUNT(*) FROM reference_video WHERE style_id = (SELECT id FROM learned_style WHERE name = 'Harbor nights')", is = "2" }] },
+]
+
+[[journey.step]]
+do = "Let it end"
+within = 60
+until = [
+    { query = "SELECT state FROM job WHERE kind = 'style_learning' ORDER BY rowid DESC LIMIT 1", is = "done" },
+    { shows = { name = "Text · 7 waiting", role = "tabitem" } },
+]
+evidence = [
+    { check = "S7.454", expect = [{ query = "SELECT COUNT(*) FROM cost_record WHERE purpose = 'style_analysis'", is = "2" }, { query = "SELECT COUNT(*) FROM cost_record WHERE purpose = 'style_writing'", is = "1" }, { query = "SELECT COUNT(*) FROM cost_record WHERE purpose LIKE 'style%' AND project_id IS NOT NULL", is = "0" }] },
+]
+
+[[journey.step]]
+do = "Open the first video"
+click = { name = "Details", nth = 1, role = "button" }
+until = [{ shows = { name = "Hide details", role = "button" } }]
+
+[[journey.step]]
+do = "Roll to its board"
+only_the_picture = "the page rolls"
+hover = { name = "Details", nth = 1, role = "button" }
+evidence = [{ check = "S12.622", expect = [{ query = "SELECT COUNT(*) > 0 FROM board_still", is = "1" }] }]
+
+[[journey.step]]
+do = "Open Costs"
+click = { name = "Costs", role = "tabitem" }
+until = [{ chosen = { name = "Costs", role = "tabitem" } }]
+evidence = [{ check = "S7.454" }]
+
+[[journey]]
+id = "learn-pending"
+about = "Reads what was written, and decides on it text by text"
+
+[[journey.step]]
+do = "Open Styles"
+click = { name = "Styles", role = "tabitem" }
+until = [{ chosen = { name = "Styles", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open the style"
+click = { name = "Harbor nights", role = "listitem" }
+until = [
+    { chosen = { name = "Harbor nights", role = "listitem" } },
+    { chosen = { name = "Text · 7 waiting", role = "tabitem" } },
+    { shows = { name = "Script", role = "button" } },
+]
+evidence = [{ check = "S12.767" }, { check = "S12.618" }]
+
+[[journey.step]]
+do = "Jump to Script"
+only_the_picture = "the page rolls to the text"
+click = { name = "Script", role = "button" }
+evidence = [
+    { check = "S12.429", expect = [{ shows = { starts = "Allow “Harbor Lights”", role = "button" } }, { off = { name = "Accept", nth = 4, role = "button" } }], video = true },
+    { check = "S12.767", expect = [{ shows = { starts = "Allow “Harbor Lights”", role = "button" } }, { off = { name = "Accept", nth = 4, role = "button" } }], video = true },
+]
+
+[[journey.step]]
+do = "Allow the name there"
+click = { name = "Allow “Harbor Lights” in this section", role = "button" }
+until = [{ shows = { name = "Refuse again", role = "button" } }]
+evidence = [{ check = "S12.429" }]
+
+[[journey.step]]
+do = "Accept it"
+click = { name = "Accept", nth = 4, role = "button" }
+until = [{ shows = { name = "Text · 6 waiting", role = "tabitem" } }]
+evidence = [
+    { check = "S12.429", expect = [{ query = "SELECT COUNT(*) FROM style_pending WHERE style_id = (SELECT id FROM learned_style WHERE name = 'Harbor nights')", is = "6" }] },
+    { check = "S12.767", expect = [{ query = "SELECT COUNT(*) FROM style_pending WHERE style_id = (SELECT id FROM learned_style WHERE name = 'Harbor nights')", is = "6" }] },
+]
+
+[[journey.step]]
+do = "Roll to the names"
+only_the_picture = "the page rolls"
+hover = { name = "Refuse again", role = "button" }
+evidence = [{ check = "S12.429" }]
+
+[[journey.step]]
+do = "Roll to the suggested settings"
+only_the_picture = "the page rolls"
+wheel = { over = { name = "Refuse again", role = "button" }, notches = -30 }
+evidence = [{ check = "S12.429" }]
+
+[[journey.step]]
+do = "Jump to Visual"
+only_the_picture = "the page rolls to the text"
+click = { name = "Visual", role = "button" }
+
+[[journey.step]]
+do = "Write in its field"
+fill = { field = { name = "Visual", role = "edit" }, text = "Wide frames, in the manner of Harbor Lights." }
+until = [{ field = { name = "Visual", role = "edit" }, is = "Wide frames, in the manner of Harbor Lights." }]
+evidence = [{ check = "S12.428", expect = [{ off = { name = "Accept", nth = 2, role = "button" } }] }]
+
+[[journey.step]]
+do = "Jump to Pacing"
+only_the_picture = "the page rolls to the text"
+click = { name = "Pacing", role = "button" }
+
+[[journey.step]]
+do = "Accept the one of Pacing"
+click = { name = "Accept", nth = 3, role = "button" }
+until = [{ shows = { name = "Text · 5 waiting", role = "tabitem" } }]
+evidence = [
+    { check = "S12.428", expect = [{ field = { name = "Visual", role = "edit" }, is = "Wide frames, in the manner of Harbor Lights." }, { query = "SELECT COUNT(*) FROM style_pending WHERE style_id = (SELECT id FROM learned_style WHERE name = 'Harbor nights')", is = "5" }] },
+]
+
+[[journey.step]]
+do = "Look at what was typed, still there"
+only_the_picture = "the page rolls"
+hover = { name = "Visual", role = "edit" }
+evidence = [{ check = "S12.428" }]
+
+[[journey.step]]
+do = "Save"
+click = { name = "Save style", role = "button" }
+until = [{ shows = { name = "Allow “Harbor Lights” in this section", role = "button" } }]
+evidence = [{ check = "S12.429", expect = [{ shows = { name = "Allow “Harbor Lights” in this section", role = "button" } }] }]
+
+[[journey.step]]
+do = "Write something else"
+fill = { field = { name = "Visual", role = "edit" }, text = "Wide frames." }
+until = [{ field = { name = "Visual", role = "edit" }, is = "Wide frames." }]
+
+[[journey.step]]
+do = "Jump to the render line"
+only_the_picture = "the page rolls to the text"
+click = { name = "Render line", role = "button" }
+
+[[journey.step]]
+do = "Write the name in it"
+fill = { field = { name = "Render line", role = "edit" }, text = "Flat shapes in the manner of Harbor Lights" }
+until = [{ field = { name = "Render line", role = "edit" }, is = "Flat shapes in the manner of Harbor Lights" }]
+
+[[journey.step]]
+do = "Save"
+only_the_picture = "the render line is marked"
+click = { name = "Save style", role = "button" }
+evidence = [{ check = "S12.429", expect = [{ hides = { starts = "Allow “Harbor Lights”", role = "button" } }] }]
+
+[[journey.step]]
+do = "Empty it"
+fill = { field = { name = "Render line", role = "edit" }, text = "" }
+until = [{ field = { name = "Render line", role = "edit" }, is = "" }]
+
+[[journey.step]]
+do = "Save"
+click = { name = "Save style", role = "button" }
+until = [{ off = { name = "Save style", role = "button" } }]
+
+[[journey.step]]
+do = "Discard the one of Themes"
+click = { name = "Discard", nth = 5, role = "button" }
+until = [{ shows = { name = "Text · 4 waiting", role = "tabitem" } }]
+evidence = [
+    { check = "S12.767", expect = [{ query = "SELECT COUNT(*) FROM style_pending WHERE style_id = (SELECT id FROM learned_style WHERE name = 'Harbor nights')", is = "4" }], video = true },
+]
+
+[[journey]]
+id = "learn-again"
+about = "Has it written again over a budget: the question, the run, and what was written by hand kept"
+
+[[journey.step]]
+do = "Open Costs"
+click = { name = "Costs", role = "tabitem" }
+until = [{ chosen = { name = "Costs", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open Claude's budget"
+click = { name = "Change", within = { name = "Claude", role = "group" }, role = "button" }
+until = [{ shows = { within = { name = "Claude", role = "group" }, role = "edit" } }]
+
+[[journey.step]]
+do = "Write 8"
+fill = { field = { within = { name = "Claude", role = "group" }, role = "edit" }, text = "8" }
+until = [{ field = { within = { name = "Claude", role = "group" }, role = "edit" }, is = "8" }]
+
+[[journey.step]]
+do = "Save it"
+press = "enter"
+until = [{ hides = { within = { name = "Claude", role = "group" }, role = "edit" } }]
+
+[[journey.step]]
+do = "Open Styles"
+click = { name = "Styles", role = "tabitem" }
+until = [{ chosen = { name = "Styles", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open the style"
+click = { name = "Harbor nights", role = "listitem" }
+until = [{ chosen = { name = "Harbor nights", role = "listitem" } }]
+
+[[journey.step]]
+do = "Open Reference videos"
+click = { name = "Reference videos", role = "tabitem" }
+until = [{ chosen = { name = "Reference videos", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Roll to the way to write it again"
+only_the_picture = "the page rolls"
+hover = { starts = "Write again · up to ", role = "button" }
+evidence = [{ check = "S12.616" }]
+
+[[journey.step]]
+do = "Open the second video"
+click = { name = "Details", nth = 2, role = "button" }
+until = [{ shows = { name = "Hide details", role = "button" } }]
+evidence = [{ check = "S12.617", expect = [{ shows = { name = "Remove", role = "button" } }] }]
+
+[[journey.step]]
+do = "Roll to the button again"
+only_the_picture = "the page rolls"
+hover = { starts = "Write again · up to ", role = "button" }
+
+[[journey.step]]
+do = "Write again"
+click = { starts = "Write again · up to ", role = "button" }
+until = [{ shows = { name = "Continue anyway", role = "button" } }]
+evidence = [{ check = "S12.617", expect = [{ query = "SELECT COUNT(*) FROM cost_record WHERE purpose = 'style_writing'", is = "1" }] }]
+
+[[journey.step]]
+do = "Leave it"
+click = { name = "Cancel", role = "button" }
+until = [{ hides = { name = "Continue anyway", role = "button" } }]
+evidence = [
+    { check = "S12.617", expect = [{ query = "SELECT COUNT(*) FROM cost_record WHERE purpose = 'style_writing'", is = "1" }, { query = "SELECT COUNT(*) FROM job WHERE kind = 'style_learning'", is = "1" }] },
+]
+
+[[journey.step]]
+do = "Write again"
+click = { starts = "Write again · up to ", role = "button" }
+until = [{ shows = { name = "Continue anyway", role = "button" } }]
+
+[[journey.step]]
+do = "Go on"
+click = { name = "Continue anyway", role = "button" }
+until = [
+    { hides = { name = "Continue anyway", role = "button" } },
+    { hides = { starts = "Write again · up to ", role = "button" } },
+    { off = { name = "Add reference videos", role = "button" } },
+]
+evidence = [
+    { check = "S12.617", expect = [{ query = "SELECT state FROM job WHERE kind = 'style_learning' ORDER BY rowid DESC LIMIT 1", is = "running" }, { hides = { starts = "Write again · up to ", role = "button" } }, { off = { name = "Add reference videos", role = "button" } }, { off = { name = "Remove", role = "button" } }] },
+]
+
+[[journey.step]]
+do = "Look at the second video, which can't be removed now"
+only_the_picture = "the page rolls"
+hover = { name = "Remove", role = "button" }
+evidence = [{ check = "S12.617", expect = [{ off = { name = "Remove", role = "button" } }] }]
+
+[[journey.step]]
+do = "Open Jobs"
+click = { name = "Jobs", role = "tabitem" }
+until = [{ shows = { name = "Cancel", role = "button" } }]
+evidence = [{ check = "S12.617" }]
+
+[[journey.step]]
+do = "Let it end"
+within = 40
+until = [
+    { query = "SELECT state FROM job WHERE kind = 'style_learning' ORDER BY rowid DESC LIMIT 1", is = "done" },
+    { shows = { name = "Text · 7 waiting", role = "tabitem" } },
+]
+
+[[journey.step]]
+do = "Close Jobs"
+click = { name = "Jobs", role = "tabitem" }
+until = [{ hides = { name = "Project", role = "combobox" } }]
+
+[[journey.step]]
+do = "Open its text"
+click = { name = "Text · 7 waiting", role = "tabitem" }
+until = [{ chosen = { name = "Text · 7 waiting", role = "tabitem" } }, { shows = { name = "Visual", role = "button" } }]
+
+[[journey.step]]
+do = "Jump to Visual"
+only_the_picture = "the page rolls to the text"
+click = { name = "Visual", role = "button" }
+evidence = [
+    { check = "S12.619", expect = [{ query = "SELECT visual FROM learned_style WHERE name = 'Harbor nights'", is = "Wide frames." }, { query = "SELECT COUNT(*) FROM style_pending WHERE style_id = (SELECT id FROM learned_style WHERE name = 'Harbor nights')", is = "7" }] },
+]
+
+[[journey.step]]
+do = "Accept it"
+click = { name = "Accept", nth = 2, role = "button" }
+until = [{ shows = { name = "Text · 6 waiting", role = "tabitem" } }, { shows = { name = "Visual", role = "edit" } }]
+evidence = [{ check = "S12.619", expect = [{ field = { name = "Visual", role = "edit" }, holds = "One field of color" }] }]
+
+[[journey]]
+id = "learn-remove"
+about = "Takes a video away: its names stay on the list"
+
+[[journey.step]]
+do = "Open Styles"
+click = { name = "Styles", role = "tabitem" }
+until = [{ chosen = { name = "Styles", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open the style"
+click = { name = "Harbor nights", role = "listitem" }
+until = [{ chosen = { name = "Harbor nights", role = "listitem" } }]
+
+[[journey.step]]
+do = "Open Reference videos"
+click = { name = "Reference videos", role = "tabitem" }
+until = [{ chosen = { name = "Reference videos", role = "tabitem" } }]
+
+[[journey.step]]
+do = "Open the second video"
+click = { name = "Details", nth = 2, role = "button" }
+until = [{ shows = { name = "Hide details", role = "button" } }]
+evidence = [{ check = "S12.620" }]
+
+[[journey.step]]
+do = "Roll to the names it met"
+only_the_picture = "the page rolls"
+wheel = { over = { name = "Label", role = "edit" }, notches = -40 }
+evidence = [{ check = "S12.620" }]
+
+[[journey.step]]
+do = "Remove it"
+click = { name = "Remove", role = "button" }
+until = [{ hides = { name = "Details", nth = 2, role = "button" } }, { hides = { name = "Hide details", role = "button" } }]
+evidence = [
+    { check = "S12.620", expect = [{ query = "SELECT COUNT(*) FROM reference_video WHERE style_id = (SELECT id FROM learned_style WHERE name = 'Harbor nights')", is = "1" }] },
+]
+
+[[journey.step]]
+do = "Open its text"
+click = { name = "Text · 6 waiting", role = "tabitem" }
+until = [{ chosen = { name = "Text · 6 waiting", role = "tabitem" } }, { shows = { name = "Music", role = "button" } }]
+
+[[journey.step]]
+do = "Roll to the names"
+only_the_picture = "the page rolls"
+hover = { name = "Refuse again", role = "button" }
+evidence = [{ check = "S12.620", expect = [{ query = "SELECT names FROM learned_style WHERE name = 'Harbor nights'", holds = "Night Ferry" }] }]
+
+[[journey.step]]
+do = "Write one of them in Visual"
+fill = { field = { name = "Visual", role = "edit" }, text = "The color of the Night Ferry." }
+until = [{ field = { name = "Visual", role = "edit" }, is = "The color of the Night Ferry." }]
+
+[[journey.step]]
+do = "Save"
+click = { name = "Save style", role = "button" }
+until = [{ shows = { name = "Allow “Night Ferry” in this section", role = "button" } }]
+evidence = [{ check = "S12.620", expect = [{ shows = { name = "Allow “Night Ferry” in this section", role = "button" } }] }]
