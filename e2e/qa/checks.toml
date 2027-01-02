@@ -18109,6 +18109,13 @@ title = "Relief maps and 3D models"
 issues = [735]
 built = true
 
+[[line]]
+id = "Q736"
+work = "3d-scenes"
+title = "3D scenes a text model writes"
+issues = [736]
+built = true
+
 [[check]]
 id = "Q734.01"
 text = "With Blender put in place by its installer, the 3D scenes tab finds it by itself. Its test passes in three named steps with no window of Blender, no console and no notice of Windows on screen, Bardo stays quick meanwhile, and the processor is listed with its time. The report on the clipboard does not hold the user's name. In the three styles, at 1280×800 and at 640×600."
@@ -18268,6 +18275,104 @@ place = "Scenes"
 route = "person-hardware"
 ticket = 543
 evidence = ["screen"]
+
+[[check]]
+id = "Q736.01"
+text = "On recordings: *3D*, then *Written scene*, asks what the scene must show and says what writing it usually costs and the most it can. *Write it* ends with the scene *To draw*, its three frames in the panel, who wrote it and with how many corrections; no clip is drawn until *Draw it* or *Quick version*, and Costs shows the calls as *3D scenes*."
+place = "Scenes, Costs"
+route = "journey"
+ticket = 1072
+evidence = ["screen", "state"]
+
+[[check]]
+id = "Q736.02"
+text = "On recordings, one script each that raises an error, never ends, fills the disk, leaves no camera, makes text and imports `os`: each takes a correction, after the third attempt nothing more is paid, and the scene shows its attempt with what was wrong, *Use it anyway* only where there are frames, *Ask for a change* and *Discard*."
+place = "Scenes, Costs"
+route = "journey"
+ticket = 1072
+evidence = ["screen", "state"]
+
+[[check]]
+id = "Q736.03"
+text = "Blender taken away while a writing that was answered waits for its frames: the scene says *Stopped* and that Blender could not draw them, no correction was paid for it, and with Blender back *Go on* ends it paying only what is left."
+place = "Scenes, Jobs"
+route = "journey"
+ticket = 1072
+evidence = ["screen", "state"]
+
+[[check]]
+id = "Q736.04"
+text = "Bardo ended during each call and each drawing of the frames, and opened again: no answer is paid twice, and a call whose answer was lost says that it may be charged twice before *Go on*."
+place = "Scenes, Costs, Jobs"
+route = "journey"
+ticket = 1072
+evidence = ["screen", "state"]
+
+[[check]]
+id = "Q736.05"
+text = "*Ask for a change* on a scene that is drawn: the new version waits in *Review* with its three frames while the clip in use plays in the cut. *Use new* leaves it to draw; *Go back* returns the one before with its clip, and once the new clip is drawn *Go back* is gone."
+place = "Scenes, Edit"
+route = "journey"
+ticket = 1072
+evidence = ["screen", "video"]
+
+[[check]]
+id = "Q736.06"
+text = "A package and a backup with a written scene to draw, opened on another profile: the clip it has plays, the panel says that its program never ran here, *Draw 3D scenes* and a run ahead pass over it, and *Draw it* on the scene runs it."
+place = "Scenes, Overview, Settings"
+route = "journey"
+ticket = 1072
+evidence = ["screen", "state"]
+
+[[check]]
+id = "Q736.07"
+text = "A run ahead over two written scenes *To write*, one of which does not come out right: the other is written, unseen, and drawn only with a card; the failed one is a drawn scene again with its attempt, and *Write custom scenes* and *Write 3D scenes* each count their own scenes."
+place = "Overview, Scenes"
+route = "journey"
+ticket = 1072
+evidence = ["screen", "state"]
+
+[[check]]
+id = "Q736.08"
+text = "In each state of a written scene (to write, writing, stopped, to draw, in review, failed, drawn, aside on a scene that shows something else) the panel in the three styles, a light and a dark theme, both languages, at 1280×800 and at 640×600: nothing is cut, one button leads, and what was typed and not saved is there after another video was open."
+place = "Scenes"
+route = "journey"
+ticket = 1072
+evidence = ["screen"]
+
+[[check]]
+id = "Q736.09"
+text = "The report of a script that prints the run's folder, a path of the user's and instructions to the checker: in the recorded request the folder is cut, everything stands between the tags of data, and the verdict is the recording's."
+place = "Scenes"
+route = "journey"
+ticket = 1072
+evidence = ["state"]
+
+[[check]]
+id = "Q736.10"
+text = "Off unless approved by name (about US$ 6 a provider). Twelve subjects not written for the test, each a script of the default main model of Anthropic, OpenAI and Google that checks its own frames, built by a real Blender. For each provider: how many were usable with no correction, one, two, or not at all, and the cost of each. The frames and one clip of each are judged by a reviewer that did not write them. The cost figures of docs/spec/3d-scenes.md are corrected from it; under six of twelve usable, the panel says so or the make is not offered with that provider."
+place = "Scenes"
+route = "live-judgment"
+ticket = 540
+evidence = ["video", "file"]
+
+[[capture]]
+row = "3d-scenes"
+account = "anthropic"
+what = "Q736.10, off unless approved by name: twelve written 3D scenes, written and checked by the main model"
+estimate_usd = [4.0, 8.0]
+
+[[capture]]
+row = "3d-scenes"
+account = "openai"
+what = "Q736.10, off unless approved by name: twelve written 3D scenes, written and checked by the main model"
+estimate_usd = [3.0, 8.0]
+
+[[capture]]
+row = "3d-scenes"
+account = "google"
+what = "Q736.10, off unless approved by name: twelve written 3D scenes, written and checked by the main model"
+estimate_usd = [2.0, 8.0]
 
 # ==== across-the-app
 #

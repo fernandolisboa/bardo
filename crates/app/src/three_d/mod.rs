@@ -12,6 +12,9 @@
 //!   started.
 //! - Names are written over the drawn frames by Bardo, by itself, in seconds
 //!   and with no Blender ([`names`]).
+//! - A written scene is a script a text model wrote: it is written as a
+//!   custom scene is ([`crate::custom_scenes`]), and what the user does with
+//!   it for free is in [`written`].
 //! - What the user does with a scene is in [`actions`], and what the scene
 //!   planner proposes in [`plan`].
 
@@ -29,6 +32,7 @@ mod setup;
 pub(crate) mod testing;
 #[cfg(test)]
 pub(crate) mod tests;
+mod written;
 
 use std::collections::HashSet;
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
@@ -80,10 +84,15 @@ pub(crate) struct VideoLook {
 impl VideoLook {
     /// The size of the video's render.
     pub(crate) fn size(&self) -> (u32, u32) {
-        match self.aspect {
-            AspectRatio::Landscape => (1920, 1080),
-            AspectRatio::Vertical => (1080, 1920),
-        }
+        size_of(self.aspect)
+    }
+}
+
+/// The size a video of `aspect` is rendered at.
+pub(crate) fn size_of(aspect: AspectRatio) -> (u32, u32) {
+    match aspect {
+        AspectRatio::Landscape => (1920, 1080),
+        AspectRatio::Vertical => (1080, 1920),
     }
 }
 
@@ -125,7 +134,7 @@ pub(crate) struct ThreeDStage {
     pub blender: Arc<Mutex<()>>,
 }
 
-fn locked(mutex: &Mutex<()>) -> MutexGuard<'_, ()> {
+pub(crate) fn locked(mutex: &Mutex<()>) -> MutexGuard<'_, ()> {
     mutex.lock().unwrap_or_else(PoisonError::into_inner)
 }
 
@@ -134,7 +143,7 @@ fn unexpected(error: impl std::fmt::Display) -> JobFailure {
 }
 
 /// How long a job that needs Blender waits for the one Blender works for.
-const TURN: Duration = Duration::from_secs(5);
+pub(crate) const TURN: Duration = Duration::from_secs(5);
 
 impl ThreeDStage {
     /// The plan `id` of `project`, while it is still its plan.
@@ -232,7 +241,7 @@ impl ThreeDStage {
     }
 
     /// The Blender that draws now, or the failure that says what it needs.
-    fn ready(&self) -> Result<Ready, JobFailure> {
+    pub(crate) fn ready(&self) -> Result<Ready, JobFailure> {
         self.room.ready().map_err(|not| {
             let detail = match not {
                 NotReady::Test => "Blender has to be tested in Settings first".to_owned(),
@@ -253,7 +262,7 @@ fn files_failed(error: impl std::fmt::Display) -> JobFailure {
 
 /// Why a run of Blender gave nothing, as a job says it. `None` when it was
 /// stopped.
-fn failure_of(error: &DrawError) -> Option<JobFailure> {
+pub(crate) fn failure_of(error: &DrawError) -> Option<JobFailure> {
     let kind = match error {
         DrawError::Cancelled => return None,
         DrawError::CannotBeDrawn(_) => JobFailureKind::NotDrawn,

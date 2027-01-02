@@ -342,9 +342,23 @@ pub struct PageVersion {
     pub not_filmed: Option<NotFilmed>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub made: Option<WritingMade>,
+    /// The frames it was accepted on, for a scene code whose clip waits for
+    /// the user: its preview until then.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub frames: Vec<AttemptFrame>,
+    /// It came in a package or a backup and the user has yet to have it run
+    /// on this computer.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub from_outside: bool,
 }
 
 impl PageVersion {
+    /// Every file of the project folder it holds.
+    pub fn files(&self) -> impl Iterator<Item = &str> {
+        let clip = self.clip.iter().map(|clip| clip.file.as_str());
+        clip.chain(self.frames.iter().map(|frame| frame.file.as_str()))
+    }
+
     /// The page and its numbers, as a change starts from them.
     pub fn code(&self) -> SceneCode {
         SceneCode {
@@ -668,10 +682,21 @@ impl CustomScene {
     }
 
     /// Starts a writing that changes `of` as `note` asks. Its result waits
-    /// for review. `None` when there is no such page.
+    /// for review. `None` when there is no such page, or when it came from
+    /// outside and may not run yet.
     pub fn change(&mut self, of: ChangeOf, note: &ChangeNote) -> Option<()> {
-        let version = self.version(of)?;
-        let base = version.code();
+        self.change_from(of, note, PageVersion::code)
+    }
+
+    /// [`Self::change`], of a version whose code `code` gives.
+    pub(crate) fn change_from(
+        &mut self,
+        of: ChangeOf,
+        note: &ChangeNote,
+        code: impl FnOnce(&PageVersion) -> SceneCode,
+    ) -> Option<()> {
+        let version = self.version(of).filter(|version| !version.from_outside)?;
+        let base = code(version);
         let laid_out = ChangeBase {
             shape: version.shape.clone(),
             slots: version.slots.clone(),
@@ -787,6 +812,39 @@ impl CustomScene {
         self.attempt.take().map_or_else(Vec::new, |attempt| {
             attempt.frames.into_iter().map(|frame| frame.file).collect()
         })
+    }
+
+    /// Puts `version` in use, whatever it replaces, which comes back.
+    pub(crate) fn put_in_use(&mut self, version: PageVersion) -> Option<PageVersion> {
+        self.in_use.replace(version)
+    }
+
+    pub(crate) fn take_waiting(&mut self) -> Option<PageVersion> {
+        self.waiting.take()
+    }
+
+    /// Has `version` wait for review, unless one waits already.
+    pub(crate) fn wait_behind(&mut self, version: PageVersion) {
+        self.waiting.get_or_insert(version);
+    }
+
+    pub(crate) fn take_attempt(&mut self) -> Option<Attempt> {
+        self.attempt.take()
+    }
+
+    /// As it comes out of a package or a backup: no page of it ran on this
+    /// computer, and a writing that would run one before the user said so is
+    /// let go.
+    pub(crate) fn brought_from_outside(mut self) -> Self {
+        for version in self.versions_mut() {
+            version.from_outside = true;
+        }
+        let holds_code =
+            |writing: &CodeWriting| writing.code().is_some() || writing.change().is_some();
+        if self.writing.as_ref().is_some_and(holds_code) {
+            self.drop_writing();
+        }
+        self
     }
 
     /// The version in use, for a clip filmed again.
@@ -921,8 +979,7 @@ impl CustomScene {
         self.in_use
             .iter()
             .chain(&self.waiting)
-            .filter_map(|version| version.clip.as_ref())
-            .map(|clip| clip.file.as_str())
+            .flat_map(PageVersion::files)
             .chain(
                 self.attempt
                     .iter()

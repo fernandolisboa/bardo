@@ -8,9 +8,10 @@ use std::path::Path;
 use std::time::Duration;
 
 use bardo_domain::{
-    CodeFinding, CodeFrame, DrawnCode, FilmedClip, FrameShape, GraphicsColours, JobFailure,
-    JobFailureKind, MakerFailure, PageNumber, ProjectFiles, SceneCode, SceneMaker, SlotMap,
-    VideoProjectId, no_origin, page_fingerprint,
+    AttemptFrame, CodeFinding, CodeFrame, CodeWriting, DrawnCode, FilmedClip, FrameShape,
+    GraphicsColours, JobFailure, JobFailureKind, MakerFailure, PAGE_CONTRACT, PageNumber,
+    PageVersion, ProjectFiles, SceneCode, SceneMaker, SlotMap, VideoProjectId, no_origin,
+    page_fingerprint,
 };
 use bardo_media::MediaEngine;
 use bardo_media::ffmpeg::Monitor;
@@ -130,6 +131,45 @@ pub(super) fn numbers_found(
     .collect()
 }
 
+/// A maker of scene code, and what it makes of an accepted one.
+pub(super) trait CodeMaker: SceneMaker {
+    /// The version `code` makes, with no clip and no frames yet.
+    fn version(&self, writing: &CodeWriting, code: &SceneCode) -> PageVersion;
+
+    /// `version` with what its clip gave. Its files are in the project.
+    fn accepted(&self, version: PageVersion, clip: Self::Clip) -> Result<PageVersion, JobFailure>;
+
+    /// Why it could not run, for the job.
+    fn failure(&mut self) -> Option<JobFailure>;
+
+    /// What a job says of a maker that cannot run.
+    fn cannot_run_kind(&self) -> JobFailureKind;
+}
+
+/// Writes `frames` into new files of `project`. One that fails leaves none.
+pub(super) fn keep_frames(
+    files: &dyn ProjectFiles,
+    project: VideoProjectId,
+    what: &str,
+    frames: &[CodeFrame],
+) -> Result<Vec<AttemptFrame>, JobFailure> {
+    let mut kept: Vec<AttemptFrame> = Vec::new();
+    for frame in frames {
+        let file = format!("{what}-{}.jpg", uuid::Uuid::new_v4());
+        if let Err(error) = files.write(project, &file, &frame.jpeg) {
+            for frame in kept {
+                crate::proxies::remove_media(files, project, &frame.file);
+            }
+            return Err(JobFailure::new(JobFailureKind::Files, error.to_string()));
+        }
+        kept.push(AttemptFrame {
+            file,
+            at_ms: u64::try_from(frame.at.as_millis()).unwrap_or(u64::MAX),
+        });
+    }
+    Ok(kept)
+}
+
 /// Makes the pages of one writing into frames and a clip.
 pub(super) struct PageMaker<'a> {
     pub camera: Camera<'a>,
@@ -194,7 +234,7 @@ impl PageMaker<'_> {
     }
 
     /// The map of the page `code` holds, for the version made of it.
-    pub(super) fn slots_of(&self, code: &SceneCode) -> SlotMap {
+    fn slots_of(&self, code: &SceneCode) -> SlotMap {
         self.read(code, false)
             .map(|read| read.slots)
             .unwrap_or_default()
@@ -272,5 +312,49 @@ impl SceneMaker for PageMaker<'_> {
             },
             findings,
         ))
+    }
+}
+
+impl CodeMaker for PageMaker<'_> {
+    fn version(&self, writing: &CodeWriting, code: &SceneCode) -> PageVersion {
+        PageVersion {
+            page: code.text.clone(),
+            contract: PAGE_CONTRACT,
+            shape: self.facts.aspect.code().to_owned(),
+            faces: self.facts.faces.code().to_owned(),
+            language: self.facts.language.code().to_owned(),
+            slots: self.slots_of(code),
+            numbers: PageNumber::read(&code.beside),
+            writer: writing.writer().cloned(),
+            checker: writing.checker().cloned(),
+            corrections: writing.corrections(),
+            findings: writing.findings().to_vec(),
+            note: writing.change().map(|change| change.note.clone()),
+            clip: None,
+            not_filmed: None,
+            made: None,
+            frames: Vec::new(),
+            from_outside: false,
+        }
+    }
+
+    fn accepted(
+        &self,
+        version: PageVersion,
+        (clip, findings): Self::Clip,
+    ) -> Result<PageVersion, JobFailure> {
+        Ok(PageVersion {
+            clip: Some(clip),
+            findings,
+            ..version
+        })
+    }
+
+    fn failure(&mut self) -> Option<JobFailure> {
+        self.failure.take()
+    }
+
+    fn cannot_run_kind(&self) -> JobFailureKind {
+        JobFailureKind::Browser
     }
 }

@@ -19,6 +19,7 @@ mod actions;
 mod contract;
 mod cost;
 mod filming;
+pub(crate) mod kind;
 mod maker;
 pub(crate) mod plan;
 #[cfg(test)]
@@ -27,6 +28,10 @@ mod room;
 mod screen;
 #[cfg(test)]
 mod screen_tests;
+mod script;
+mod script_maker;
+#[cfg(test)]
+pub(crate) mod script_tests;
 #[cfg(test)]
 pub(crate) mod testing;
 #[cfg(test)]
@@ -46,10 +51,11 @@ use bardo_media::MediaEngine;
 
 pub use actions::{
     ChangeSent, ChangeWent, CustomHold, CustomHolds, CustomOrder, CustomSceneError,
-    CustomSceneView, CustomScenesView, WritingEstimate,
+    CustomSceneView, CustomScenesView, SceneWritingView, WritingEstimate, WritingsView,
 };
 pub(crate) use cost::writing_calls;
 pub(crate) use filming::{FilmingHandler, FilmingWatch};
+pub use kind::CodeKind;
 pub use room::{BrowserStanding, BrowserTested, FilmRoom, PageFilmer};
 pub use screen::SceneWriterOption;
 pub(crate) use writing::WritingHandler;
@@ -182,14 +188,16 @@ impl CustomStage {
 /// what is left of a writing that stopped, a whole one for a scene *To
 /// write*, and nothing for any other.
 pub(crate) fn scene_calls(scene: &Scene, apart: bool) -> Option<cost::WritingCalls> {
-    let custom = scene.custom_scene().filter(|_| scene.is_custom_scene())?;
-    match custom.writing() {
+    let kind = CodeKind::of(scene)?;
+    let record = kind.record(scene)?;
+    match record.writing() {
         Some(writing) => Some(writing_calls(
+            kind,
             Some(writing),
             writing.change().is_some(),
             apart,
         )),
-        None if !custom.has_page() => Some(writing_calls(None, false, apart)),
+        None if !record.has_page() => Some(writing_calls(kind, None, false, apart)),
         None => None,
     }
 }
@@ -198,11 +206,10 @@ pub(crate) fn scene_calls(scene: &Scene, apart: bool) -> Option<cost::WritingCal
 /// of [`scene_calls`], or a whole writing where the one that stopped goes
 /// by words the scene no longer has.
 pub(crate) fn next_calls(scene: &Scene, apart: bool) -> Option<cost::WritingCalls> {
-    match scene.custom_scene() {
-        Some(custom) if scene.is_custom_scene() && custom.starts_over() => {
-            Some(writing_calls(None, false, apart))
-        }
-        _ => scene_calls(scene, apart),
+    let kind = CodeKind::of(scene)?;
+    match kind.record(scene)?.starts_over() {
+        true => Some(writing_calls(kind, None, false, apart)),
+        false => scene_calls(scene, apart),
     }
 }
 

@@ -17,12 +17,12 @@ use bardo_domain::{
     AcceptedRisks, AspectRatio, CandidateState, CastMember, CostPurpose, CustomScene, Dossier,
     DossierEntryId, EntryState, Gate, Generation, GenerationId, HaltReason, Job, JobFailureKind,
     JobId, JobKind, JobState, KeyOf, LAST_STAGES, LengthFit, Mark, Marks, MediaAssetId, Money,
-    MoneyError, Network, PostSettings, Provider, RISK_STATEMENT, RepositoryError, RunAhead,
-    RunAheadChoices, RunAheadId, RunAheadRepository, RunAheadStep, RunFacts, RunHalt, RunMove,
-    RunNext, RunState, RunStep, RunStepKind, Scene, SceneClip, ScenePlan, SceneToMake,
+    MoneyError, Network, PlateOf, PostSettings, Provider, RISK_STATEMENT, RepositoryError,
+    RunAhead, RunAheadChoices, RunAheadId, RunAheadRepository, RunAheadStep, RunFacts, RunHalt,
+    RunMove, RunNext, RunState, RunStep, RunStepKind, Scene, SceneClip, ScenePlan, SceneToMake,
     ScheduleProblem, Script, SeenHow, Stage, StepKind, StepOutcome, ThreeDScene, ThumbnailDesign,
     ThumbnailFacts, Unseen, UnseenKind, UnseenThing, VideoFormat, VideoProject, VideoProjectId,
-    WritingMade, YouTubePost, last_stages_from,
+    WritingMade, WrittenScene, YouTubePost, last_stages_from,
 };
 
 use crate::checker::CheckHeld;
@@ -419,7 +419,7 @@ fn step_of(job: &Job) -> Option<RunStepKind> {
         JobKind::ScriptGeneration | JobKind::Localization => Some(RunStepKind::WriteScript),
         JobKind::Narration => Some(RunStepKind::RecordNarration),
         JobKind::ScenePlan => Some(RunStepKind::PlanScenes),
-        JobKind::SceneWriting => Some(RunStepKind::WriteCustomScenes),
+        JobKind::SceneWriting | JobKind::ThreeDWriting => Some(RunStepKind::WriteCustomScenes),
         JobKind::Filming => Some(RunStepKind::FilmScenes),
         JobKind::ThreeDDrawing => Some(RunStepKind::DrawThreeD),
         JobKind::SceneImages => Some(RunStepKind::DrawImages),
@@ -475,7 +475,7 @@ fn step_paying(call: &PlannedCall) -> RunStepKind {
         | CostPurpose::ClaimsCheck
         | CostPurpose::DossierCheck => RunStepKind::WriteScript,
         CostPurpose::ScenePlan | CostPurpose::ScenePlanReview => RunStepKind::PlanScenes,
-        CostPurpose::CustomScenes => RunStepKind::WriteCustomScenes,
+        CostPurpose::CustomScenes | CostPurpose::ThreeDScenes => RunStepKind::WriteCustomScenes,
         CostPurpose::SceneImage | CostPurpose::PictureReview => RunStepKind::DrawImages,
         CostPurpose::ClipFinal => RunStepKind::MakeFinals,
         CostPurpose::SceneClip | CostPurpose::ClipDraft | CostPurpose::ClipReview => {
@@ -621,11 +621,26 @@ fn written_of(plan: &ScenePlan) -> impl Iterator<Item = (usize, &WritingMade)> {
     })
 }
 
-/// What Blender drew of a plan's 3D scenes, each with its scene.
+/// What Blender drew of a plan's 3D scenes, and what writing their scripts
+/// made, each with its scene.
 fn drawn_of(plan: &ScenePlan) -> impl Iterator<Item = (usize, &WritingMade)> {
-    (plan.scenes().iter().enumerate()).filter_map(|(index, scene)| {
-        let made = scene.three_d_scene()?.plate()?.made.as_ref()?;
-        Some((index, made))
+    (plan.scenes().iter().enumerate()).flat_map(|(index, scene)| {
+        let three_d = scene.three_d_scene().into_iter();
+        three_d
+            .flat_map(|scene| {
+                let drawn = scene.plate().and_then(|plate| plate.made.as_ref());
+                // Its clip, once a run ahead drew it, shows all there is to
+                // see of the script: one thing to look at, not two.
+                let shown = scene.script().filter(|script| {
+                    let of = scene.plate().map(|plate| &plate.of);
+                    drawn.is_some()
+                        && matches!(of, Some(PlateOf::Written { script: of }) if *of == script.page)
+                });
+                let shown = shown.and_then(|script| script.made.as_ref());
+                let written = scene.written().into_iter().flat_map(WrittenScene::made);
+                (drawn.into_iter()).chain(written.filter(move |made| Some(*made) != shown))
+            })
+            .map(move |made| (index, made))
     })
 }
 
@@ -1609,8 +1624,8 @@ impl Bardo {
             }
             StepKind::WriteCustomScenes(_) => {
                 if let Some(plan) = self.scene_plans.scene_plan(video.id)? {
-                    let scenes = self.scenes_to_write(&plan, false);
-                    facts.to_write = scenes_of(&plan, scenes);
+                    let scenes = self.written_ahead(&plan).map(|(_, scenes)| scenes);
+                    facts.to_write = scenes_of(&plan, scenes.unwrap_or_default());
                 }
             }
             StepKind::FilmScenes(_) => {
@@ -2026,7 +2041,7 @@ impl Bardo {
             }
             RunStep::WriteCustomScenes(_) => {
                 match self.scene_step(run, next, || {
-                    self.write_new_custom_scenes(video.id, BudgetConsent::Ask)
+                    self.write_scenes_ahead(video.id, BudgetConsent::Ask)
                 })? {
                     Some(queued) => queued,
                     None => return Ok(Taken::Later),
@@ -2121,10 +2136,15 @@ impl Bardo {
                     provider: KeyOf(writer.provider()),
                 });
             }
-            // Another model for *Scene writing* is theirs to choose.
+            Err(CustomSceneError::Drawing) => return Ok(None),
+            // Another model for *Scene writing* is theirs to choose, and so
+            // is a Blender that draws.
             Err(error) => {
                 tracing::warn!(%error, "a run ahead's custom scenes did not start");
-                let gone = matches!(error, CustomSceneError::WriterGone(_));
+                let gone = matches!(
+                    error,
+                    CustomSceneError::WriterGone(_) | CustomSceneError::NotReady(_)
+                );
                 return halted(match next.filter(|_| gone) {
                     Some(step) => HaltReason::Yours { step },
                     None => HaltReason::NotStarted,
@@ -2512,22 +2532,39 @@ impl Bardo {
         }
         for (index, of) in drawn_of(&plan) {
             let scene = &plan.scenes()[index];
-            let clip = scene.three_d_scene().and_then(ThreeDScene::clip);
+            let text = scene.text.clone();
+            let three_d = scene.three_d_scene();
+            let record = three_d.and_then(|scene| Some(scene.written()?.record()));
+            let attempt = (record.and_then(|record| record.attempt()))
+                .filter(|attempt| attempt.made.as_ref() == Some(of));
+            let script = record.and_then(|record| {
+                ([record.in_use(), record.waiting()].into_iter().flatten())
+                    .find(|script| script.made.as_ref() == Some(of))
+            });
+            // Halfway in, where its camera has shown what it is of.
+            let picture = match (attempt, script) {
+                (Some(attempt), _) => attempt.frames.last().map(|frame| (&frame.file, None)),
+                (None, Some(script)) => {
+                    (script.frames.get(script.frames.len() / 2)).map(|frame| (&frame.file, None))
+                }
+                (None, None) => (three_d.and_then(ThreeDScene::clip))
+                    .map(|clip| (&clip.file, Some(clip.length() / 2))),
+            };
+            let label = match attempt {
+                Some(_) => MadeLabel::Attempt { index, text },
+                None => MadeLabel::Scene {
+                    index,
+                    text,
+                    draft: false,
+                },
+            };
             made.push(Made {
                 thing: UnseenThing::three_d_scene(of),
                 job: Some(of.job()),
                 at: of.at(),
                 item: MadeItem {
-                    label: MadeLabel::Scene {
-                        index,
-                        text: scene.text.clone(),
-                        draft: false,
-                    },
-                    // Halfway in, where its camera has shown what it is of.
-                    picture: clip.map(|clip| {
-                        let halfway = Some(clip.length() / 2);
-                        (self.files.path(video, &clip.file), halfway)
-                    }),
+                    label,
+                    picture: picture.map(|(file, at)| (self.files.path(video, file), at)),
                     scene: Some(index),
                 },
             });

@@ -43,7 +43,7 @@ A budget is not repeated under every button. The month's budgets from 80% on are
 
 Writing a [custom scene](scenes.md#custom) counts what it usually takes, then the most: three checks of its frames and two corrections. It shows here as **Custom scenes**, with a line for each provider when another model checks. A correction that is not needed is not paid, and filming is free.
 
-A [3D scene](scenes.md#3d) costs nothing: it takes time on your computer, which it says before it draws. Fetching the ground of a relief map is free too.
+Drawing a [3D scene](scenes.md#3d) costs nothing: it takes time on your computer, which it says before it draws. Only having one [written](scenes.md#3d-written) is paid, counted as a custom scene is, and shown here as **3D scenes**. Fetching the ground of a relief map is free too.
 
 <a id="budgets"></a>
 ## Budgets

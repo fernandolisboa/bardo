@@ -2,7 +2,7 @@
 //! change being asked for, each back in its field and in no other.
 
 use bardo_app::bardo_domain::{ChangeOf, JobId, ScenesForm, UiStyle};
-use bardo_app::{ChangeSent, ChangeWent, ClipsAsked, DraftField, SpendEstimate, Text};
+use bardo_app::{ChangeSent, ChangeWent, ClipsAsked, CodeKind, DraftField, SpendEstimate, Text};
 
 use super::composed_form::AGAIN;
 use super::*;
@@ -52,27 +52,27 @@ impl Open<'_> {
         self.cx.run_until_parked();
     }
 
-    fn ask(&mut self, of: ChangeOf) {
+    pub(super) fn ask(&mut self, of: ChangeOf) {
         self.screen.update_in(self.cx, |screen, window, cx| {
             screen.ask_change(of, window, cx)
         });
         self.cx.run_until_parked();
     }
 
-    fn scratch(&mut self) {
+    pub(super) fn scratch(&mut self) {
         self.screen
             .update_in(self.cx, |screen, window, cx| screen.rewrite(window, cx));
         self.cx.run_until_parked();
     }
 
     /// Types with the keyboard, in the field just opened.
-    fn say(&mut self, text: &str) {
+    pub(super) fn say(&mut self, text: &str) {
         self.cx.simulate_input(text);
         self.cx.run_until_parked();
     }
 
     /// What the form on screen holds for `field`.
-    fn said(&mut self, field: TypedText) -> Option<String> {
+    pub(super) fn said(&mut self, field: TypedText) -> Option<String> {
         self.screen.read_with(self.cx, |screen, cx| {
             let fields = screen.custom_fields(cx);
             let field = fields.into_iter().find(|(of, ..)| *of == field);
@@ -80,7 +80,7 @@ impl Open<'_> {
         })
     }
 
-    fn change_named(&mut self, index: usize, page: &str) -> TypedText {
+    pub(super) fn change_named(&mut self, index: usize, page: &str) -> TypedText {
         self.scene(index, SceneText::Change(Said::of(page)))
     }
 
@@ -100,7 +100,7 @@ impl Open<'_> {
 
     /// Every way out of the form of scene `index` and back leaves `field` as
     /// typed, marked by `chip`.
-    fn stays(&mut self, index: usize, field: TypedText, chip: &str) {
+    pub(super) fn stays(&mut self, index: usize, field: TypedText, chip: &str) {
         let typed = self.said(field).expect("its field");
         let held = |e: &mut Self, after: &str| {
             assert_eq!(e.said(field).as_ref(), Some(&typed), "{field:?} {after}");
@@ -137,7 +137,7 @@ impl Open<'_> {
         self.screen = first;
     }
 
-    fn nothing_left(&mut self, field: TypedText) {
+    pub(super) fn nothing_left(&mut self, field: TypedText) {
         assert_eq!(self.kept(field), None, "{field:?}");
         assert!(!self.unsaved_at(Stage::Scenes), "{field:?}");
         assert_eq!(self.notices(Stage::Scenes), Vec::<String>::new());
@@ -194,13 +194,20 @@ fn what_a_custom_scene_must_show_stays_with_it(cx: &mut TestAppContext) {
         assert!(e.said(field).unwrap().contains("Agua fria. "));
         assert!(e.said(field).unwrap().contains(SUBJECT));
         e.stays(0, field, "custom-unsaved");
-        assert_eq!(e.waits(SceneAction::WriteCustom), in_use.is_none());
-        assert!(e.waits(SceneAction::CustomChange(0, ChangeOf::InUse)));
-        assert!(e.waits(SceneAction::CustomGoOn(0)));
+        assert_eq!(
+            e.waits(SceneAction::WriteCustom(CodeKind::Page)),
+            in_use.is_none()
+        );
+        assert!(e.waits(SceneAction::CustomChange(
+            CodeKind::Page,
+            0,
+            ChangeOf::InUse
+        )));
+        assert!(e.waits(SceneAction::CustomGoOn(CodeKind::Page, 0)));
         e.click("custom-cancel-0");
         e.nothing_left(field);
         assert_eq!(e.said(field).as_deref(), Some(SUBJECT));
-        assert!(!e.waits(SceneAction::WriteCustom));
+        assert!(!e.waits(SceneAction::WriteCustom(CodeKind::Page)));
         assert_eq!(e.subject_saved(0).as_deref(), Some(SUBJECT));
     }
 }
@@ -238,7 +245,11 @@ fn a_change_stays_with_its_version(cx: &mut TestAppContext) {
     assert_eq!(away, both);
     e.press_notice("show", used);
     assert_eq!(e.said(used).as_deref(), Some("Maior"));
-    assert!(e.waits(SceneAction::CustomChange(0, ChangeOf::InUse)));
+    assert!(e.waits(SceneAction::CustomChange(
+        CodeKind::Page,
+        0,
+        ChangeOf::InUse
+    )));
     e.click("custom-cancel-change-0");
     assert_eq!(e.kept(used), None);
     assert!(e.kept(new).is_some() && e.kept(subject).is_some());
@@ -253,7 +264,7 @@ fn a_change_stays_with_its_version(cx: &mut TestAppContext) {
     assert_eq!(e.said(new).as_deref(), Some("Mais devagar"));
     assert_eq!(e.notices(Stage::Scenes), Vec::<String>::new());
     e.screen.read_with(e.cx, |screen, cx| {
-        let asked = |of| screen.change_asked(0, of, cx);
+        let asked = |of| screen.change_asked((CodeKind::Page, 0), of, cx);
         assert_eq!(asked(ChangeOf::InUse).as_deref(), Some("Mais devagar"));
         assert_eq!(asked(ChangeOf::Waiting), None);
     });
@@ -296,8 +307,9 @@ impl Open<'_> {
     }
 
     fn sent(&mut self, of: ChangeOf) {
-        self.screen
-            .update(self.cx, |screen, cx| screen.custom_change_sent(0, of, cx));
+        self.screen.update(self.cx, |screen, cx| {
+            screen.custom_change_sent((CodeKind::Page, 0), of, cx)
+        });
     }
 }
 
@@ -403,7 +415,7 @@ fn writing_all_waits_for_a_change_of_an_attempt(cx: &mut TestAppContext) {
         e.screen.update(e.cx, |screen, _| {
             screen.scenes.as_mut().unwrap().custom.to_write = to_write;
         });
-        e.waits(SceneAction::WriteCustom)
+        e.waits(SceneAction::WriteCustom(CodeKind::Page))
     };
     assert!(waits(&mut e, vec![0]) && !waits(&mut e, vec![1]));
 }
@@ -422,7 +434,10 @@ fn a_question_and_a_job_are_of_their_own_change_and_scene(cx: &mut TestAppContex
             providers: Vec::new(),
             ..Default::default()
         };
-        screen.scenes_ask = Some((SceneAction::CustomChange(0, ChangeOf::InUse), estimate));
+        screen.scenes_ask = Some((
+            SceneAction::CustomChange(CodeKind::Page, 0, ChangeOf::InUse),
+            estimate,
+        ));
         screen.custom_action(window, cx, |bardo, id| bardo.use_new_page(id, 0));
         assert!(screen.scenes_ask.is_none());
     });
@@ -464,7 +479,10 @@ fn a_custom_scenes_texts_go_to_no_scene_planned_again(cx: &mut TestAppContext) {
         assert_eq!(said, left, "{after}");
         let now = e.scene(0, SceneText::Subject);
         assert_eq!(e.said(now).as_deref(), Some(SUBJECT), "{after}");
-        assert!(!e.waits(SceneAction::CustomGoOn(0)), "{after}");
+        assert!(
+            !e.waits(SceneAction::CustomGoOn(CodeKind::Page, 0)),
+            "{after}"
+        );
         let other = e.other();
         e.video(other, Stage::Scenes);
         e.video(e.video, Stage::Scenes);
@@ -577,7 +595,7 @@ fn a_form_over_another_says_the_one_under_it(cx: &mut TestAppContext) {
         e.notices(Stage::Scenes),
         [format!("unsaved-{}", subject.code())]
     );
-    assert!(e.waits(SceneAction::WriteCustom));
+    assert!(e.waits(SceneAction::WriteCustom(CodeKind::Page)));
     e.press_notice("show", subject);
     assert!(e.shows("custom-unsaved"));
     assert_eq!(e.said(subject), typed);
@@ -634,14 +652,14 @@ fn the_question_names_its_scene_with_another_on_screen(cx: &mut TestAppContext) 
         assert!(e.shows("scenes-budget-step"), "{action:?}");
         (e.screen).read_with(e.cx, |screen, cx| screen.step_name(action, cx).unwrap())
     };
-    let change = SceneAction::CustomChange(0, ChangeOf::InUse);
+    let change = SceneAction::CustomChange(CodeKind::Page, 0, ChangeOf::InUse);
     assert_eq!(names(change), "Scene 1 · Write the change");
     assert_eq!(
-        names(SceneAction::CustomWrite(0)),
+        names(SceneAction::CustomWrite(CodeKind::Page, 0)),
         "Scene 1 · Write from scratch"
     );
     assert_eq!(
-        names(SceneAction::CustomGoOn(0)),
+        names(SceneAction::CustomGoOn(CodeKind::Page, 0)),
         "Scene 1 · Go on with the writing"
     );
     assert_eq!(names(SceneAction::Redraw(1)), "Scene 2 · Draw again");
@@ -653,7 +671,7 @@ fn the_question_names_its_scene_with_another_on_screen(cx: &mut TestAppContext) 
         screen.scenes.as_mut().unwrap().custom.to_write = vec![0, 1];
     });
     let all = (e.screen).read_with(e.cx, |screen, cx| {
-        screen.step_name(SceneAction::WriteCustom, cx)
+        screen.step_name(SceneAction::WriteCustom(CodeKind::Page), cx)
     });
     assert_eq!(all.as_deref(), Some("Write custom scenes (2)"));
 }

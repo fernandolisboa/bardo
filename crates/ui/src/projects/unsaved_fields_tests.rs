@@ -27,6 +27,7 @@ mod chat;
 mod composed_form;
 mod custom_form;
 mod dossier;
+mod script_form;
 mod three_d_form;
 mod who_appears;
 

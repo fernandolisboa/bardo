@@ -960,22 +960,24 @@ pub(crate) fn clean(conn: &Connection, restored_at: Option<SystemTime>) -> Resul
             ],
         )
         .map_err(database_error)?;
-        // So may the calls a writing of custom scenes had still to make
-        // (#741): the user goes on with it. And drawing 3D scenes takes
+        // So may the calls a writing of custom or 3D scenes had still to make
+        // (#741, #736): the user goes on with it. And drawing 3D scenes takes
         // minutes of a card, and getting one ready may ask the network, on a
         // computer where nobody asked for either (#735).
         conn.execute(
             "UPDATE job SET state = 'failed', failure_kind = ?1,
                             failure_detail = 'under way in a restored backup', retry_at = NULL
-             WHERE kind IN (?2, ?3, ?4) AND state IN ('queued', 'running')",
+             WHERE kind IN (?2, ?3, ?4, ?5) AND state IN ('queued', 'running')",
             [
                 JobFailureKind::CutShort.code(),
                 JobKind::SceneWriting.code(),
                 JobKind::ThreeDDrawing.code(),
                 JobKind::ThreeDSetup.code(),
+                JobKind::ThreeDWriting.code(),
             ],
         )
         .map_err(database_error)?;
+        crate::scene::scripts_from_outside(conn).map_err(database_error)?;
         // An upload Bardo does not schedule itself, waiting or sending in the
         // backup, may have gone after it was made: resumed, it would post
         // the video again. It fails instead, and the user checks the network

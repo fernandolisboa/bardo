@@ -342,16 +342,20 @@ pub fn project_stages(
             })
             .count();
         let custom = scenes.custom.holds();
-        let to_write = custom.to_write + custom.stopped;
-        let to_film = custom.to_film + custom.not_filmed;
         let three_d = scenes.three_d.holds();
+        let scripts = three_d.to_write + three_d.stopped;
+        let to_write = custom.to_write + custom.stopped + scripts;
+        let to_film = custom.to_film + custom.not_filmed;
         // Names are written by themselves: with no job at it, that failed.
         let naming = (scenes.three_d.naming.as_ref()).is_some_and(|job| job.state().is_active());
         let to_set_up =
             three_d.to_set_up + three_d.words_changed + if naming { 0 } else { three_d.to_name };
         let in_3d = three_d.to_draw + three_d.not_drawn;
-        // Every scene that waits is the jobs'.
-        let drawing = three_d.all() > to_set_up && scenes.three_d.to_draw.is_empty();
+        // Every scene that waits is the jobs'; one whose script came from
+        // elsewhere is the user's.
+        let drawing = three_d.all() > to_set_up + scripts
+            && scenes.three_d.to_draw.is_empty()
+            && scenes.three_d.to_ask() == 0;
         let waits = |note| StageStatus::new(Stage::Scenes, StageState::Attention, note);
         // Written before the rest is drawn: a page that does not come out
         // right leaves a scene to draw.
@@ -789,6 +793,11 @@ pub fn scene_states(scenes: &ScenesView, stage: Stage) -> Vec<SceneState> {
                         SceneState::Failed
                     }
                     Some(_) => SceneState::ToDraw,
+                    None if three_d.state == bardo_domain::ThreeDState::Review
+                        && stage != Stage::Clips =>
+                    {
+                        SceneState::Review
+                    }
                     None => SceneState::Done,
                 };
             }

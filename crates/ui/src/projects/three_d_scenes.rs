@@ -9,15 +9,15 @@ use std::rc::Rc;
 use std::sync::Arc;
 
 use bardo_app::bardo_domain::{
-    BasisDetail, DrawFinish, HitGrid, Job, JobState, MAP_LIMITS, Make, MapCamera, MapColours,
-    ModelAction, ModelFacts, ModelLight, NotDrawnWhy, ReliefMap, Scene, SceneKind, ScenePlanId,
-    SceneText, StoredThreeDScene, ThreeDScene, ThreeDState, TypedText, UiLanguage, UnsavedText,
-    UnseenPlaces, VideoProjectId,
+    BasisDetail, ChangeOf, DrawFinish, HitGrid, Job, JobState, MAP_LIMITS, Make, MapCamera,
+    MapColours, ModelAction, ModelFacts, ModelLight, NotDrawnWhy, ReliefMap, Scene, SceneKind,
+    ScenePlanId, SceneText, StoredThreeDScene, ThreeDScene, ThreeDState, TypedText, UiLanguage,
+    UnsavedText, UnseenPlaces, VideoProjectId,
 };
 use bardo_app::{
-    Bardo, Control, MapPreview, ModelFileDraft, NotReady, Place, Text, ThreeDCue, ThreeDDraft,
-    ThreeDField, ThreeDHold, ThreeDProblems, ThreeDSceneError, ThreeDSceneView, ThreeDValue,
-    ThreeDWork, TourAnchor, place_on_map, point_on_map, scene_states,
+    Bardo, CodeKind, Control, MapPreview, ModelFileDraft, NotReady, Place, Text, ThreeDCue,
+    ThreeDDraft, ThreeDField, ThreeDHold, ThreeDProblems, ThreeDSceneError, ThreeDSceneView,
+    ThreeDValue, ThreeDWork, TourAnchor, place_on_map, point_on_map, scene_states,
 };
 use gpui_kit::component::input::{InputEvent, InputState};
 use gpui_kit::component::spinner::Spinner;
@@ -29,6 +29,7 @@ use gpui_kit::{
 };
 
 use super::composed_scenes::{entry_name, render_image};
+use super::custom_scenes::{findings_list, made_by};
 use super::scenes::{framed, framed_picture};
 use super::{ProjectsScreen, scene_chat};
 use crate::appearance::look;
@@ -146,6 +147,7 @@ fn make_name(make: Make) -> Text {
     match make {
         Make::Map => Text::ThreeDMakeMap,
         Make::Model => Text::ThreeDMakeModel,
+        Make::Written => Text::ThreeDMakeWritten,
     }
 }
 
@@ -468,7 +470,8 @@ impl ProjectsScreen {
                     bardo.set_scene_model(id, index, shot)
                 })
             }),
-            (Make::Model, None) => Ok(false),
+            // What a written scene must show has a form of its own.
+            (Make::Model, None) | (Make::Written, _) => Ok(false),
         };
         let now = self.scene_of(plan, index).and_then(Scene::three_d_scene);
         let now = now.map(ThreeDDraft::of);
@@ -648,18 +651,54 @@ impl ProjectsScreen {
     /// Where scene `index` stands as a 3D scene, in a word; `None` when
     /// nothing of it waits, or it is another kind.
     pub(super) fn three_d_state_said(&self, index: usize, cx: &App) -> Option<State> {
-        let state = self.scenes.as_ref()?.three_d.scene(index)?;
+        (self.script_aside_state(index, cx)).or_else(|| self.three_d_own_state(index, cx))
+    }
+
+    /// What a script left on a scene that shows something else now.
+    fn script_aside_state(&self, index: usize, cx: &App) -> Option<State> {
+        let view = self.scenes.as_ref()?;
+        let scene = view.plan.as_ref()?.scenes().get(index)?;
+        let code =
+            (CodeKind::Script.record(scene)).filter(|_| !CodeKind::Script.is_shown(scene))?;
+        let writing = (view.three_d.written.scene(index)).is_some_and(|s| s.being_written);
+        let (tone, text) = match () {
+            () if writing => (Tone::Info, Text::CustomStateWriting),
+            () if code.writing().is_some() => (Tone::Warning, Text::ThreeDAsideStopped),
+            () if code.waiting().is_some() => (Tone::Info, Text::ThreeDAsideReview),
+            () if code.attempt().is_some() => (Tone::Warning, Text::ThreeDAsideAttempt),
+            () => return None,
+        };
+        Some(State::toned(tone, tr(self.bardo.read(cx), text)))
+    }
+
+    /// Where scene `index` stands as what it shows now.
+    fn three_d_own_state(&self, index: usize, cx: &App) -> Option<State> {
+        let view = self.scenes.as_ref()?;
+        let scene = view.plan.as_ref()?.scenes().get(index)?;
+        let code = (CodeKind::Script.record(scene)).filter(|_| CodeKind::Script.is_shown(scene));
+        let attempt = code.is_some_and(|code| code.attempt().is_some());
+        let writing = code.is_some()
+            && (view.three_d.written.scene(index)).is_some_and(|scene| scene.being_written);
+        let state = view.three_d.scene(index)?;
+        let failed = (Some(Tone::Warning), Text::CustomAttemptTitle);
         let (tone, text) = match (state.work, state.hold) {
+            _ if writing => (Some(Tone::Info), Text::CustomStateWriting),
             (Some(ThreeDWork::Waits), _) => (Some(Tone::Info), Text::ThreeDStateWaits),
             (Some(ThreeDWork::Draws { .. }), _) => (Some(Tone::Info), Text::ThreeDStateDrawing),
             (Some(ThreeDWork::Fetches), _) => (Some(Tone::Info), Text::ThreeDStateFetching),
             (Some(ThreeDWork::Looks), _) => (Some(Tone::Info), Text::ThreeDStateLooking),
             (None, Some(ThreeDHold::ToSetUp)) => (None, Text::ThreeDStateToSetUp),
+            (None, Some(ThreeDHold::ToWrite)) if attempt => failed,
+            (None, Some(ThreeDHold::ToWrite)) => (None, Text::CustomStateToWrite),
+            (None, Some(ThreeDHold::Stopped)) => (Some(Tone::Warning), Text::CustomStateStopped),
             (None, Some(ThreeDHold::WordsChanged)) => (Some(Tone::Warning), Text::ThreeDStateWords),
             (None, Some(ThreeDHold::ToDraw)) => (None, Text::ThreeDStateToDraw),
             (None, Some(ThreeDHold::NotDrawn)) => (Some(Tone::Danger), Text::ThreeDStateNotDrawn),
             (None, Some(ThreeDHold::ToName)) => (Some(Tone::Info), Text::ThreeDStateToName),
             (None, None) => match state.state {
+                ThreeDState::Review => (Some(Tone::Info), Text::SceneCardReview),
+                ThreeDState::Stopped { .. } => (Some(Tone::Warning), Text::CustomStateStopped),
+                _ if attempt => failed,
                 ThreeDState::Ready { quick: true } => (Some(Tone::Info), Text::ThreeDStateQuick),
                 _ => return None,
             },
@@ -798,7 +837,20 @@ impl ProjectsScreen {
         cx: &Context<Self>,
     ) -> (Vec<InspectorSection>, Vec<InspectorSection>) {
         let bardo = self.bardo.read(cx);
-        let mut lead = vec![self.three_d_media(index, scene, cx)];
+        let code = (CodeKind::Script.record(scene)).filter(|_| CodeKind::Script.is_shown(scene));
+        let writing = (self.scenes.as_ref())
+            .and_then(|view| view.three_d.written.scene(index))
+            .is_some_and(|scene| scene.being_written);
+        // With a version to review the two stand side by side in its place,
+        // and one that stopped with no script yet says all there is.
+        let replaced = !writing
+            && code.is_some_and(|code| {
+                code.waiting().is_some() || (code.writing().is_some() && !code.has_page())
+            });
+        let mut lead = Vec::new();
+        if !replaced {
+            lead.push(self.three_d_media(index, scene, locked, cx));
+        }
         let mut rest: Vec<InspectorSection> = (shows.into_iter())
             .map(|shows| InspectorSection::of([shows]).ruled())
             .collect();
@@ -812,11 +864,20 @@ impl ProjectsScreen {
             }
             return (lead, rest);
         };
-        lead.extend(self.three_d_decision(index, kept, state, locked, cx));
+        if let Some(code) = code {
+            let script = (CodeKind::Script, index);
+            lead.extend(self.code_decisions(script, scene, code, locked, cx));
+        }
+        // One version is chosen before anything is drawn again: what the
+        // one in use waits for is said, and does not lead.
+        if !writing && (!replaced || state.hold.is_some()) {
+            lead.extend(self.three_d_decision(index, kept, (state, !replaced), locked, cx));
+        }
         let notes = self.three_d_notes(kept, state, cx);
         if !notes.is_empty() {
             rest.push(InspectorSection::of(notes).ruled());
         }
+        rest.extend(self.script_notes(kept, state, cx));
         let form = (self.three_d_form.as_ref()).filter(|form| form.index == index);
         if let Some(form) = form {
             rest.push(self.make_section(index, kept.make(), form, locked, cx));
@@ -825,25 +886,86 @@ impl ProjectsScreen {
                 Make::Model => {
                     rest.extend(self.model_sections(form, scene, kept, state, locked, cx))
                 }
+                Make::Written => {
+                    let script = (CodeKind::Script, index);
+                    let subject = self.subject_section(script, code, locked, cx);
+                    if state.hold == Some(ThreeDHold::ToWrite) && !writing {
+                        // What there is to do on it: before the narration.
+                        lead.extend(subject.map(|section| InspectorSection {
+                            ruled: false,
+                            ..section
+                        }));
+                    } else {
+                        rest.extend(subject);
+                    }
+                    let used = code.and_then(|code| code.in_use());
+                    rest.extend(used.map(|used| self.page_section(script, used, cx)));
+                }
             }
         }
         (lead, rest)
     }
 
     /// The clip by one of its frames, who drew it, and playing it.
-    fn three_d_media(&self, index: usize, scene: &Scene, cx: &Context<Self>) -> InspectorSection {
+    fn three_d_media(
+        &self,
+        index: usize,
+        scene: &Scene,
+        locked: bool,
+        cx: &Context<Self>,
+    ) -> InspectorSection {
         let bardo = self.bardo.read(cx);
         let mut media = InspectorSection::new(tr(bardo, Text::ThreeDTitle));
-        if let Some(said) = self.three_d_state_said(index, cx) {
+        // What a script left under a map or a model is said where that is.
+        if let Some(said) = self.three_d_own_state(index, cx) {
             media = media.beside(kit::state(&said, cx));
         }
         let clip = self
             .project
             .and_then(|id| bardo.three_d_clip_path(id, scene));
+        let anchor = TourAnchor::Control(Control::SceneThreeDClip);
+        let script = (CodeKind::Script, index);
+        let used = (CodeKind::Script.record(scene))
+            .filter(|_| CodeKind::Script.is_shown(scene))
+            .and_then(|code| code.in_use());
+        let writing = (self.scenes.as_ref())
+            .and_then(|view| view.three_d.written.scene(index))
+            .is_some_and(|scene| scene.being_written);
+        // Who wrote it, and having it written otherwise.
+        let written = |media: InspectorSection| {
+            let Some(used) = used else {
+                return media;
+            };
+            let media = media.body(kit::field_note(made_by(bardo, used), cx));
+            if writing {
+                return media;
+            }
+            let change = self.change_button(script, ChangeOf::InUse, locked, cx);
+            let first = change.is_some();
+            media.body(
+                kit::buttons()
+                    .children(change.map(|change| kit::line_start_if(first, change)))
+                    .child(kit::line_start_if(
+                        !first,
+                        self.rewrite_button(index, locked, cx),
+                    )),
+            )
+        };
         let Some(clip) = clip else {
-            return media
-                .body(kit::field_note(tr(bardo, Text::ThreeDHint), cx))
-                .anchor(TourAnchor::Control(Control::SceneThreeDClip));
+            if writing {
+                media = media.body(self.writing_step(script, scene, cx));
+            }
+            let frames = (used.is_some())
+                .then(|| self.script_frames(scene, ChangeOf::InUse, cx))
+                .flatten();
+            let media = match frames {
+                Some(frames) => media
+                    .body(frames)
+                    .body(kit::field_note(tr(bardo, Text::ThreeDFramesHint), cx)),
+                None if CodeKind::Script.is_shown(scene) => media,
+                None => media.body(kit::field_note(tr(bardo, Text::ThreeDHint), cx)),
+            };
+            return written(media).anchor(anchor);
         };
         let frame = self.frame(false, cx);
         let picture = (self.standing_picture(scene, cx))
@@ -854,6 +976,9 @@ impl ProjectsScreen {
             frame,
             cx,
         ));
+        if writing {
+            media = media.body(self.writing_step(script, scene, cx));
+        }
         let plate = scene.three_d_scene().and_then(ThreeDScene::plate);
         if let Some(plate) = plate {
             let device = match plate.device.as_str() {
@@ -870,7 +995,7 @@ impl ProjectsScreen {
             );
             media = media.body(kit::field_note(said, cx));
         }
-        media
+        written(media)
             .action(
                 kit::button(
                     ("three-d-play", index),
@@ -879,7 +1004,7 @@ impl ProjectsScreen {
                 )
                 .on_click(move |_, _, cx| cx.open_with_system(&clip)),
             )
-            .anchor(TourAnchor::Control(Control::SceneThreeDClip))
+            .anchor(anchor)
     }
 
     /// What the scene waits for and the way out of it; for one that waits
@@ -888,7 +1013,7 @@ impl ProjectsScreen {
         &self,
         index: usize,
         kept: &ThreeDScene,
-        state: &ThreeDSceneView,
+        (state, leads): (&ThreeDSceneView, bool),
         locked: bool,
         cx: &Context<Self>,
     ) -> Option<InspectorSection> {
@@ -903,7 +1028,7 @@ impl ProjectsScreen {
                 .into_any_element()]));
         }
         let keep = || {
-            (kept.plate().is_some()).then(|| {
+            (kept.plate().is_some() && !kept.plays_another_script()).then(|| {
                 kit::button(
                     ("three-d-keep", index),
                     tr(bardo, Text::CustomKeepClip),
@@ -919,14 +1044,25 @@ impl ProjectsScreen {
         Some(match state.hold {
             Some(ThreeDHold::WordsChanged) => section
                 .body(
-                    kit::notice(Tone::Warning, tr(bardo, Text::ThreeDWordsHint), cx).text_caption(),
+                    kit::notice(
+                        Tone::Warning,
+                        tr(
+                            bardo,
+                            match kept.make() {
+                                Make::Written => Text::ThreeDWordsWrittenHint,
+                                Make::Map | Make::Model => Text::ThreeDWordsHint,
+                            },
+                        ),
+                        cx,
+                    )
+                    .text_caption(),
                 )
                 .body(
                     kit::buttons().child(
                         kit::button(
                             ("three-d-words", index),
                             tr(bardo, Text::ThreeDUseWords),
-                            kit::Lead::Decision,
+                            kit::lead_if(leads, kit::Lead::Decision),
                         )
                         .disabled(locked)
                         .on_click(cx.listener(
@@ -957,9 +1093,13 @@ impl ProjectsScreen {
                     ),
                 ),
             // What there is to fill in says what it lacks.
-            Some(ThreeDHold::ToSetUp) => return None,
+            Some(ThreeDHold::ToSetUp | ThreeDHold::ToWrite | ThreeDHold::Stopped) => return None,
             hold => {
                 let mut section = section;
+                if state.from_outside {
+                    let note = tr(bardo, Text::ThreeDFromOutside);
+                    section = section.body(kit::notice(Tone::Info, note, cx).text_caption());
+                }
                 match (hold, &state.not_drawn) {
                     (_, Some(failed)) => {
                         let why = match failed.why {
@@ -985,8 +1125,33 @@ impl ProjectsScreen {
                     }
                     _ => {}
                 }
-                section =
-                    section.body(self.draw_controls(index, state, hold.is_some(), locked, cx));
+                section = section.body(self.draw_controls(
+                    index,
+                    state,
+                    (hold.is_some(), leads),
+                    locked,
+                    cx,
+                ));
+                if kept.is_written() && kept.goes_back() {
+                    let back = kit::button(
+                        ("three-d-go-back", index),
+                        tr(bardo, Text::ThreeDGoBack),
+                        kit::Rank::Secondary,
+                    )
+                    .disabled(locked)
+                    .on_click(cx.listener(
+                        move |this, _: &ClickEvent, window, cx| {
+                            this.three_d_action(window, cx, |bardo, id| {
+                                bardo.go_back_to_script(id, index)
+                            });
+                        },
+                    ));
+                    return Some(
+                        section
+                            .body(kit::buttons().child(back))
+                            .body(kit::field_note(tr(bardo, Text::ThreeDGoBackHint), cx)),
+                    );
+                }
                 let keep = hold.is_some().then(keep).flatten();
                 if let Some(keep) = keep {
                     section = section
@@ -1004,7 +1169,7 @@ impl ProjectsScreen {
         &self,
         index: usize,
         state: &ThreeDSceneView,
-        leads: bool,
+        (waits, leads): (bool, bool),
         locked: bool,
         cx: &Context<Self>,
     ) -> AnyElement {
@@ -1017,7 +1182,7 @@ impl ProjectsScreen {
         }
         let stale = view.is_some_and(|view| view.stale);
         let off = locked || stale || !state.can_draw;
-        let leads = leads && !off;
+        let leads = waits && leads && !off;
         let button = |id: &'static str, text: Text, rank: kit::Asked, finish: DrawFinish| {
             kit::button((id, index), tr(bardo, text), rank)
                 .disabled(off)
@@ -1027,7 +1192,7 @@ impl ProjectsScreen {
                     });
                 }))
         };
-        let full = match leads {
+        let full = match waits && !off {
             true => Text::ThreeDDraw,
             false if state.state == (ThreeDState::Ready { quick: true }) => Text::ThreeDDrawFull,
             false => Text::ThreeDDrawAgain,
@@ -1105,6 +1270,15 @@ impl ProjectsScreen {
                 );
             }
         }
+        // Said where the scene stands, but for one that something waits
+        // beside.
+        let beside = matches!(
+            state.state,
+            ThreeDState::Review | ThreeDState::Stopped { has_script: true }
+        );
+        if beside && kept.plate().is_some_and(|plate| plate.quick) && state.hold.is_none() {
+            notes.push(kit::field_note(tr(bardo, Text::ThreeDQuickHint), cx).into_any_element());
+        }
         // Each is said on its name once the form shows what is saved.
         let edited = (self.three_d_form.as_ref()).is_some_and(|form| form.changed(kept.make()));
         if edited && !state.flags.is_empty() {
@@ -1113,6 +1287,31 @@ impl ProjectsScreen {
             notes.push(v_flex().children(flags).into_any_element());
         }
         notes
+    }
+
+    /// *Check this scene*: what the free checks saw in the script in use.
+    fn script_notes(
+        &self,
+        kept: &ThreeDScene,
+        state: &ThreeDSceneView,
+        cx: &App,
+    ) -> Option<InspectorSection> {
+        let bardo = self.bardo.read(cx);
+        let used = kept.script().filter(|_| kept.is_written())?;
+        let other_frame = state.other_frame.then(|| {
+            kit::said(Tone::Info, Text::CustomOtherFrame, bardo, cx)
+                .text_caption()
+                .into_any_element()
+        });
+        let notes: Vec<_> = (findings_list(bardo, &used.findings, cx).into_iter())
+            .chain(other_frame)
+            .collect();
+        if notes.is_empty() {
+            return None;
+        }
+        let mut section = InspectorSection::new(tr(bardo, Text::CustomFindingsTitle));
+        section.body = notes;
+        Some(section.ruled())
     }
 
     fn make_section(
@@ -1132,6 +1331,7 @@ impl ProjectsScreen {
                     .anchor(match make {
                         Make::Map => TourAnchor::Control(Control::SceneThreeDMap),
                         Make::Model => TourAnchor::Control(Control::SceneThreeDModel),
+                        Make::Written => TourAnchor::Control(Control::SceneThreeDWritten),
                     })
             }),
             Make::ALL.iter().position(|one| *one == make),
@@ -1768,7 +1968,8 @@ impl ProjectsScreen {
         let bardo = self.bardo.read(cx);
         let (cue, value) = match make {
             Make::Map => (ThreeDCue::Name(at), ThreeDValue::Name(at)),
-            Make::Model => (ThreeDCue::Label(at), ThreeDValue::Label(at)),
+            // A written scene has no names of its own to list.
+            Make::Model | Make::Written => (ThreeDCue::Label(at), ThreeDValue::Label(at)),
         };
         let name = bardo.text_with(Text::ThreeDNameN, &[("n", &(at + 1).to_string())]);
         let remove = kit::button(

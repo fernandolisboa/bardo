@@ -2719,3 +2719,85 @@ fn a_custom_scene_travels_with_its_entries_and_without_a_writing_under_way() {
         format!(r#"{{"format":1,"subject":"A door","seen":"{new}"}}"#)
     );
 }
+
+/// Gives the one scene of `source` a written 3D scene whose script was
+/// drawn here (#736), with a writing of it under way.
+fn written_scene(source: &Source) {
+    let version = |page: &str| {
+        serde_json::json!({"contract": 1, "page": page, "slots": {"slots": []}, "shape": "16:9",
+            "faces": "", "language": "en-US", "corrections": 0})
+    };
+    custom_scene(source, "{}");
+    let record = serde_json::json!({
+        "format": 1,
+        "make": "written",
+        "former": "drawn",
+        "written": {
+            "record": {"format": 1, "subject": "A door", "former": "three_d",
+                "in_use": version("import bpy"),
+                "writing": {"paid": 1}, "first": true},
+            "replaced": version("import bpy  # one"),
+        },
+    });
+    sql(
+        &source.db,
+        "UPDATE scene SET three_d = ?1, custom = NULL",
+        &[&record.to_string()],
+    );
+}
+
+#[test]
+fn a_script_that_came_in_a_package_is_marked_and_its_writing_stays() {
+    let source = source();
+    written_scene(&source);
+    let (package, _) = source.export();
+    // What it says of itself is not believed.
+    let lying = tampered(
+        &source,
+        &package,
+        "UPDATE scene SET three_d = json_set(three_d, '$.written.record.in_use.from_outside', \
+         json('false'), '$.written.record.writing', json('{\"paid\":2}'));",
+    );
+    for package in [package, lying] {
+        let (db, imported) = import_into_clean(&source, package);
+        imported.unwrap();
+        let kept: String = db
+            .conn()
+            .query_row("SELECT three_d FROM scene", [], |row| row.get(0))
+            .unwrap();
+        let scene = bardo_domain::StoredThreeDScene::read(kept.clone());
+        let scene = scene.scene().unwrap_or_else(|| panic!("{kept}"));
+        assert!(scene.script().unwrap().from_outside);
+        assert!(scene.waits_for_the_users_draw());
+        let written = scene.written().unwrap();
+        assert!(written.replaced().unwrap().from_outside);
+        assert!(written.record().writing().is_none(), "{kept}");
+    }
+    // Nor is one that a backup brings back, even one only a later Bardo
+    // can read.
+    let kept = |db: &Database| -> String {
+        (db.conn())
+            .query_row("SELECT three_d FROM scene", [], |row| row.get(0))
+            .unwrap()
+    };
+    sql(
+        &source.db,
+        "UPDATE scene SET three_d = json_remove(three_d, '$.written.record.writing')",
+        &[],
+    );
+    crate::backup::clean(&source.db.conn(), Some(time(50))).unwrap();
+    let scene = bardo_domain::StoredThreeDScene::read(kept(&source.db));
+    assert!(scene.scene().unwrap().waits_for_the_users_draw());
+    sql(
+        &source.db,
+        "UPDATE scene SET three_d = json_set(three_d, '$.format', 99,
+         '$.written.record.in_use.from_outside', json('false'),
+         '$.written.record.writing', json('{\"paid\":2}'))",
+        &[],
+    );
+    crate::backup::clean(&source.db.conn(), Some(time(50))).unwrap();
+    let later = kept(&source.db);
+    assert!(!later.contains("\"from_outside\":false"), "{later}");
+    assert!(!later.contains("\"writing\""), "{later}");
+    assert!(later.contains("\"format\":99"));
+}

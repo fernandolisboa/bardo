@@ -531,13 +531,13 @@ evidence = [{ check = "S12.525" }]
 
 [[journey.step]]
 do = "Show Media review"
-wheel = { over = { role = "window", at = [0.5, 0.6] }, notches = -48 }
+wheel = { over = { role = "window", at = [0.5, 0.6] }, notches = -53 }
 only_the_picture = "The page rolls"
 evidence = [{ check = "S12.534" }]
 
 [[journey.step]]
 do = "Go back to Dossier check"
-wheel = { over = { role = "window", at = [0.5, 0.6] }, notches = 57 }
+wheel = { over = { role = "window", at = [0.5, 0.6] }, notches = 62 }
 only_the_picture = "The page rolls back"
 
 [[journey.step]]

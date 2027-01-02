@@ -334,6 +334,7 @@ impl FilmingWatch {
                         | JobKind::SceneClips
                         | JobKind::SceneWriting
                         | JobKind::Filming
+                        | JobKind::ThreeDWriting
                         | JobKind::ThreeDDrawing
                         | JobKind::Narration
                         | JobKind::NarrationImport

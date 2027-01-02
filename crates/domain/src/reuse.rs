@@ -15,7 +15,8 @@ use std::collections::HashSet;
 use std::time::Duration;
 
 use crate::{
-    AssetSource, MediaAsset, MediaRights, Picture, ScenePlan, ThreeDShown, Timeline, VideoSource,
+    AssetSource, Make, MediaAsset, MediaRights, Picture, ScenePlan, ThreeDShown, Timeline,
+    VideoSource,
 };
 
 /// The reuse share above which Bardo shows its notice, in percent: within
@@ -149,10 +150,12 @@ pub enum SyntheticReason {
     /// photograph. A relief map never counts: it is a graphic of measured
     /// ground.
     ThreeDModel,
+    /// It shows a 3D scene a text model wrote (#736), which can too.
+    WrittenScene,
 }
 
 impl SyntheticReason {
-    pub const ALL: [SyntheticReason; 7] = [
+    pub const ALL: [SyntheticReason; 8] = [
         SyntheticReason::Reconstruction,
         SyntheticReason::PhotographicLook,
         SyntheticReason::DerivedClip,
@@ -160,6 +163,7 @@ impl SyntheticReason {
         SyntheticReason::Dub,
         SyntheticReason::NarratedPart,
         SyntheticReason::ThreeDModel,
+        SyntheticReason::WrittenScene,
     ];
 }
 
@@ -194,12 +198,17 @@ pub fn synthetic_reasons(
             continue;
         };
         let scene = plan.and_then(|plan| plan.scenes().get(index));
-        if scene.is_some_and(|scene| {
-            scene.is_three_d_scene()
-                && (scene.three_d_scene())
-                    .is_none_or(|three_d| three_d.shown_make() == Some(crate::Make::Model))
-        }) {
-            reasons.push(SyntheticReason::ThreeDModel);
+        if let Some(scene) = scene.filter(|scene| scene.is_three_d_scene()) {
+            // What a newer Bardo made may be anything.
+            let shown = match scene.three_d_scene() {
+                Some(three_d) => three_d.shown_make(),
+                None => Some(Make::Model),
+            };
+            match shown {
+                Some(Make::Model) => reasons.push(SyntheticReason::ThreeDModel),
+                Some(Make::Written) => reasons.push(SyntheticReason::WrittenScene),
+                Some(Make::Map) | None => {}
+            }
         }
         // A composed or found picture is no drawing.
         let Some(scene) = scene.filter(|scene| !scene.is_undrawn()) else {

@@ -7,6 +7,7 @@ use bardo_domain::{GeoPoint, MapCentre, ReliefMap};
 
 use super::tests::{of_run, order, priced, to_the_end};
 use super::*;
+use crate::custom_scenes::script_tests::{SUBJECT, Set, right, written};
 use crate::scenes::tests::{Harness, done};
 use crate::three_d::tests::pass;
 
@@ -110,4 +111,77 @@ fn one_that_is_not_drawn_halts_it() {
         panic!("it halts: {state:?}");
     };
     assert!(matches!(halt.reason, HaltReason::JobFailed), "{halt:?}");
+}
+
+/// A planned video whose first scene is a written one.
+fn to_write(no_card: bool) -> (Harness, Bardo, VideoProjectId) {
+    let h = Harness::new();
+    let app = h.start();
+    priced(&app);
+    let (video, _) = h.planned_project(&app);
+    h.blender.no_card.store(no_card, Ordering::SeqCst);
+    pass(&h, &app);
+    app.set_scene_written(video.id, 0, SUBJECT).unwrap();
+    (h, app, video.id)
+}
+
+#[test]
+fn a_written_scene_is_written_then_drawn_and_listed() {
+    let (h, app, video) = to_write(false);
+    h.answer(written("one"));
+    h.answer(right());
+    app.start_run_ahead(video, &through_scenes()).unwrap();
+    assert_eq!(to_the_end(&app, video), RunState::Reached);
+    let kinds = kinds(&app);
+    let at = |kind| kinds.iter().position(|of| *of == kind);
+    let (written, drawn) = (at(JobKind::ThreeDWriting), at(JobKind::ThreeDDrawing));
+    assert!(written.is_some() && drawn.is_some(), "{kinds:?}");
+    assert_eq!(h.blender.clips().len(), 1);
+    assert_eq!(h.images.prompts().len(), 2);
+    assert_eq!(unseen(&app, video).len(), 1);
+    app.leave_three_d(video, 0).unwrap();
+    assert_eq!(unseen(&app, video), []);
+}
+
+/// With no Blender that passed, it pays for no script it could not see.
+#[test]
+fn it_pays_for_no_script_that_no_blender_can_show() {
+    let h = Harness::new();
+    let app = h.start();
+    priced(&app);
+    let (video, _) = h.planned_project(&app);
+    app.set_scene_written(video.id, 0, SUBJECT).unwrap();
+    let sent = h.text.requests().len();
+    app.start_run_ahead(video.id, &through_scenes()).unwrap();
+    let state = to_the_end(&app, video.id);
+    let RunState::Halted(halt) = &state else {
+        panic!("it halts: {state:?}");
+    };
+    assert!(
+        matches!(halt.reason, HaltReason::Yours { .. }),
+        "{:?}",
+        halt.reason
+    );
+    assert_eq!(h.text.requests().len(), sent);
+}
+
+/// A script from elsewhere runs for the user alone.
+#[test]
+fn a_script_from_elsewhere_halts_it() {
+    let s = Set::with_script("one");
+    priced(&s.app);
+    s.came_from_outside();
+    let ran = s.ran().len();
+    s.app.start_run_ahead(s.video, &through_scenes()).unwrap();
+    let state = to_the_end(&s.app, s.video);
+    let RunState::Halted(halt) = &state else {
+        panic!("it halts: {state:?}");
+    };
+    assert_eq!(
+        halt.reason,
+        HaltReason::Yours {
+            step: StepKind::DrawThreeD(1)
+        }
+    );
+    assert_eq!(s.ran().len(), ran);
 }

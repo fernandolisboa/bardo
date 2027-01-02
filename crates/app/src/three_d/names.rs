@@ -96,7 +96,7 @@ impl ThreeDStage {
         };
         let grid = match &plate.of {
             PlateOf::Map { ground, .. } => Some(self.grid(project, &ground.file)?),
-            PlateOf::Model { .. } => None,
+            PlateOf::Model { .. } | PlateOf::Written { .. } => None,
         };
         let Some(tracks) = name_tracks(&scene, grid.as_ref(), &wants) else {
             return Ok(false);

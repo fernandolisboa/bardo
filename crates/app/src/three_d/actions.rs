@@ -5,8 +5,8 @@ use std::time::SystemTime;
 
 use bardo_domain::{
     DrawFinish, ImportedModel, Job, JobId, JobKind, Make, MapError, ModelError, ModelShot,
-    NoSuchScene, ReliefMap, RepositoryError, ScenePlan, SeenHow, StoredThreeDScene, ThreeDError,
-    ThreeDScene, ThreeDState, VideoProjectId,
+    NoSuchScene, ReliefMap, RepositoryError, ScenePlan, SeenHow, StoredThreeDScene, SubjectError,
+    ThreeDError, ThreeDScene, ThreeDState, VideoProjectId, WrittenScene,
 };
 
 use super::drawing::DrawingPayload;
@@ -28,6 +28,8 @@ pub enum ThreeDSceneError {
     Map(#[from] MapError),
     #[error(transparent)]
     Model(#[from] ModelError),
+    #[error(transparent)]
+    Subject(#[from] SubjectError),
     /// There is nothing of that kind to do it with: no map, no ground, no
     /// clip.
     #[error("the scene has nothing to do it with")]
@@ -67,7 +69,7 @@ impl Bardo {
     /// its form does: what it had stays on it, and the files it no longer
     /// holds go. A drawing of it that runs stops by itself when what it
     /// draws is no longer what the scene wants.
-    fn change_three_d(
+    pub(super) fn change_three_d(
         &self,
         project: VideoProjectId,
         index: usize,
@@ -395,22 +397,29 @@ impl Bardo {
         finish: DrawFinish,
     ) -> Result<JobId, ThreeDSceneError> {
         self.kept_three_d(project, index)?;
-        self.queue_drawing(project, vec![index], finish)
+        let drawing = self.check_drawing(project, vec![index], finish)?;
+        // Only once nothing else holds it: what was not drawn stays unasked.
+        self.let_script_run(project, index)?;
+        self.queue_drawing(&drawing)
     }
 
-    /// *Draw 3D scenes (n)*: every scene *To draw*, one after the other.
+    /// *Draw 3D scenes (n)*: every scene *To draw*, one after the other. A
+    /// script that came from elsewhere is not among them until the user drew
+    /// its scene.
     pub fn draw_three_d_scenes(&self, project: VideoProjectId) -> Result<JobId, ThreeDSceneError> {
         let plan = self.own_plan(project)?;
         let scenes = self.three_d_to_draw(&plan)?;
-        self.queue_drawing(project, scenes, DrawFinish::Full)
+        let drawing = self.check_drawing(project, scenes, DrawFinish::Full)?;
+        self.queue_drawing(&drawing)
     }
 
-    fn queue_drawing(
+    /// The drawing of `scenes`, when they can all be drawn now.
+    fn check_drawing(
         &self,
         project: VideoProjectId,
         scenes: Vec<usize>,
         finish: DrawFinish,
-    ) -> Result<JobId, ThreeDSceneError> {
+    ) -> Result<DrawingPayload, ThreeDSceneError> {
         let video = self.scenes_project(project)?;
         if video.is_ad() {
             return Err(ThreeDSceneError::InAnAd);
@@ -439,17 +448,21 @@ impl Bardo {
         if scenes.is_empty() {
             return Err(ThreeDSceneError::Nothing);
         }
-        let payload = DrawingPayload {
+        Ok(DrawingPayload {
             project: project.to_string(),
             plan: plan.id.to_string(),
             scenes,
             quick: finish == DrawFinish::Quick,
-        };
-        let job = Job::new(self.profile.id, JobKind::ThreeDDrawing, to_json(&payload));
+        })
+    }
+
+    fn queue_drawing(&self, drawing: &DrawingPayload) -> Result<JobId, ThreeDSceneError> {
+        let job = Job::new(self.profile.id, JobKind::ThreeDDrawing, to_json(drawing));
         Ok(self.jobs.enqueue(job)?)
     }
 
-    /// The scenes of `plan` that wait to be drawn and that no job is at.
+    /// The scenes of `plan` that wait to be drawn and that no job is at. One
+    /// whose script came from elsewhere waits for the user's own *Draw it*.
     pub(crate) fn three_d_to_draw(&self, plan: &ScenePlan) -> Result<Vec<usize>, RepositoryError> {
         let at_work: Vec<usize> = (self.drawings_of(plan).iter())
             .flat_map(|(job, payload)| payload.left(job).to_vec())
@@ -457,7 +470,9 @@ impl Bardo {
         let states = self.three_d_states(plan)?;
         Ok((states.into_iter().enumerate())
             .filter(|(index, state)| {
-                *state == Some(ThreeDState::ToDraw) && !at_work.contains(index)
+                let asks = (plan.scenes()[*index].three_d_scene())
+                    .is_some_and(ThreeDScene::waits_for_the_users_draw);
+                *state == Some(ThreeDState::ToDraw) && !at_work.contains(index) && !asks
             })
             .map(|(index, _)| index)
             .collect())
@@ -470,12 +485,16 @@ impl Bardo {
     }
 
     /// The user did something themselves with the clip a drawing left on
-    /// scene `index` of `plan`.
+    /// scene `index` of `plan`, or with the script a writing did.
     pub(crate) fn saw_drawn(&self, plan: &ScenePlan, index: usize) -> Result<(), RepositoryError> {
-        let made = (plan.scenes().get(index))
-            .and_then(|scene| scene.three_d_scene()?.plate()?.made.as_ref());
-        made.map_or(Ok(()), |made| {
-            self.saw_three_d(plan.project, made, SeenHow::Edited)
-        })
+        let Some(scene) = (plan.scenes().get(index)).and_then(|scene| scene.three_d_scene()) else {
+            return Ok(());
+        };
+        let drawn = scene.plate().and_then(|plate| plate.made.as_ref());
+        let written = scene.written().into_iter().flat_map(WrittenScene::made);
+        for made in drawn.into_iter().chain(written) {
+            self.saw_three_d(plan.project, made, SeenHow::Edited)?;
+        }
+        Ok(())
     }
 }

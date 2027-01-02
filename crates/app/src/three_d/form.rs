@@ -362,6 +362,7 @@ impl ThreeDDraft {
         match make {
             Make::Map => self.map = other.map.clone(),
             Make::Model => self.model = other.model.clone(),
+            Make::Written => {}
         }
     }
 
@@ -371,6 +372,8 @@ impl ThreeDDraft {
         match make {
             Make::Map => self.map == other.map,
             Make::Model => self.model == other.model,
+            // What it shows is typed in a form of its own.
+            Make::Written => true,
         }
     }
 
@@ -403,6 +406,7 @@ impl ThreeDDraft {
                         .chain((0..model.names.len()).map(ThreeDField::Label))
                 }))
                 .collect(),
+            Make::Written => Vec::new(),
         }
     }
 
@@ -588,6 +592,7 @@ impl ThreeDDraft {
             Make::Model => {
                 (self.model.as_ref()).is_some_and(|model| model.names.len() < MODEL_LIMITS.names)
             }
+            Make::Written => false,
         }
     }
 
@@ -600,6 +605,7 @@ impl ThreeDDraft {
             Make::Model => {
                 (self.model.iter_mut()).for_each(|model| model.names.push(LabelDraft::default()))
             }
+            Make::Written => {}
         }
     }
 

@@ -127,6 +127,7 @@ pub(super) fn scene_stage(text: SceneText) -> Stage {
         | SceneText::ThreeD
         | SceneText::Subject
         | SceneText::SubjectAside
+        | SceneText::ScriptSubject
         | SceneText::Change(_)
         | SceneText::ChangeSent(_) => Stage::Scenes,
     }
@@ -817,7 +818,9 @@ impl ProjectsScreen {
         let bardo = self.bardo.read(cx);
         let says = match field {
             // Once written it is only written again, never just saved.
-            TypedText::Scene(_, index, SceneText::Subject) if self.custom_started_on(index) => {
+            TypedText::Scene(_, index, SceneText::Subject | SceneText::ScriptSubject)
+                if (self.code_of(field)).is_some_and(|kind| self.code_started_on(kind, index)) =>
+            {
                 Text::UnsavedRewriteWaits
             }
             TypedText::Scene(_, _, SceneText::Change(_)) => Text::UnsavedChangeWaits,
@@ -1082,7 +1085,9 @@ impl ProjectsScreen {
                     SceneText::Camera(CameraField::Learns) => Text::CameraLearns,
                     SceneText::Composed => Text::ComposedTitle,
                     SceneText::ThreeD => Text::ThreeDTitle,
-                    SceneText::Subject | SceneText::SubjectAside => Text::CustomSubject,
+                    SceneText::Subject | SceneText::SubjectAside | SceneText::ScriptSubject => {
+                        Text::CustomSubject
+                    }
                     SceneText::Change(_) | SceneText::ChangeSent(_) => Text::CustomChangeLabel,
                     SceneText::Chat(ChatTarget::Image) => Text::SceneChatTitle,
                     SceneText::Chat(ChatTarget::Clip) => Text::SceneChatTitleClip,
@@ -1231,8 +1236,8 @@ impl ProjectsScreen {
 
     fn out_of_sight(&self, field: TypedText, name: String, cx: &Context<Self>) -> Notice {
         // Its fields are back when the writing ends: there is none to show.
-        if let TypedText::Scene(_, index, SceneText::Subject | SceneText::Change(_)) = field
-            && self.is_being_written(index)
+        if let TypedText::Scene(_, index, _) = field
+            && (self.code_of(field)).is_some_and(|kind| self.is_being_written(kind, index))
         {
             let says = (Text::UnsavedAwayShort, Text::UnsavedWhileWritten);
             return self.unsaved_notice(field, &name, says, cx);
@@ -1264,7 +1269,7 @@ impl ProjectsScreen {
                             this.put_new_custom_aside(index, cx);
                             this.put_new_form_aside(plan, index, cx);
                         }
-                        SceneText::Subject | SceneText::Change(_) => {
+                        SceneText::Subject | SceneText::ScriptSubject | SceneText::Change(_) => {
                             this.show_custom_text((plan, index, text), window, cx);
                         }
                         // It waits for *Custom*, on its scene.
@@ -1338,7 +1343,11 @@ impl ProjectsScreen {
     /// What a custom scene must show, typed for a scene that shows another
     /// kind now.
     fn subject_aside(&self, field: TypedText, unsaved: &UnsavedText, cx: &Context<Self>) -> Notice {
-        let says = (Text::UnsavedAwayShort, Text::UnsavedCustomAside);
+        let aside = match field {
+            TypedText::Scene(_, _, SceneText::ScriptSubject) => Text::ThreeDSubjectAside,
+            _ => Text::UnsavedCustomAside,
+        };
+        let says = (Text::UnsavedAwayShort, aside);
         let notice = self
             .unsaved_notice(field, &self.name_of(field, unsaved, cx), says, cx)
             .body(quoted(field, "left", &unsaved.text, cx));

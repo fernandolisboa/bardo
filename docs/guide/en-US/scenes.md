@@ -178,7 +178,7 @@ With **Propose custom scenes** on in the [channel's graphics](channels.md#graphi
 <a id="3d"></a>
 ## 3D scenes
 
-A **3D scene** is drawn by [Blender](3d-scene-settings.md) on this computer, for free: a **relief map** of a real place, or a **3D model** you bring in. Its clip plays in the cut. It is never drawn by the image model, never [animated](clips.md#animate) ("Drawn on this computer, never animated"), and has no [chat](#chat). No picture of it goes to an AI model.
+A **3D scene** is drawn by [Blender](3d-scene-settings.md) on this computer, for free: a **relief map** of a real place, a **3D model** you bring in, or a [written scene](#3d-written), whose writing is paid. Its clip plays in the cut. It is never drawn by the image model, never [animated](clips.md#animate) ("Drawn on this computer, never animated"), and has no [chat](#chat). No picture of a map or of your 3D model goes to an AI model; three frames of a written scene do, to be checked.
 
 **3D** ([show me](bardo:show/videos/scenes#scene-three-d)) stands beside **Custom** in **What it shows**, in every video but an ad, once a Blender [passed its test](3d-scene-settings.md#test). Turning a scene to 3D and back keeps everything it had. Fill in the form, **Save**, and draw:
 
@@ -195,6 +195,7 @@ Nothing that takes minutes starts until you ask, or until a [run ahead](run-ahea
 | **Not drawn** | Blender stopped: the scene says whether the scene or Blender is at fault |
 | **Writing names** | Nothing: Bardo writes them in seconds, without Blender |
 | **Words changed** | The narration changed, and a word the scene waits for is another one. **Use these words**, or pick them again |
+| **To write**, **Writing**, **Stopped**, **Review** | Only in a [written scene](#3d-written) |
 | **Quick** | It plays. Draw it in full before you publish |
 
 A clip is out of date when something it draws changes. **Keep this clip** keeps the one it has all the same. Words that move by up to 0.2 seconds in a new narration change nothing. Names, their words and their typeface are written over the drawing, so changing them never draws it again.
@@ -232,6 +233,27 @@ With **Propose relief maps** on in the [channel's graphics](channels.md#graphics
 4. Add up to 4 **names**: **Mark on the picture**, then click what each points at. It follows that place as the camera moves.
 
 The model stands still: its own animation, lights and cameras are left out. In a video whose dossier uses *Real facts*, it turns the [synthetic-content disclosure](uploading.md#disclosure) on; a relief map does not.
+
+<a id="3d-written"></a>
+## Written 3D scenes
+
+**Written scene** ([show me](bardo:show/videos/scenes#scene-three-d-written)) is for what you have no file of: two gears that hold each other, a lock that opens, a planet and its moons. A text model writes a small program for this scene alone, and Blender draws it. Writing is paid; drawing is free. It is the 3D sister of a [custom scene](#custom), and is written, checked and changed in the same way.
+
+1. Write **What it must show**: one to three sentences on the objects that are seen, and what each part does while the scene is narrated. Simple shapes come out best. It shows no written words, maps, people, animals or logos: a [composed](#composed) or a custom scene shows text.
+2. Read what it costs: what it usually comes to and the most it can. The most counts two corrections.
+3. **Write it** starts. **Save for later** keeps it as **To write**, and **Write 3D scenes (n)**, at the top, writes every one that waits.
+
+Blender draws **three frames**, which are sent to be checked: is it what you asked for, whole in the picture, and lit? What is wrong is corrected, at most twice. Then the scene is **To draw**, with the three frames in the panel: look at them, and **Draw it** or make a **Quick version** when you agree. The clip is never drawn without you, or a [run ahead](run-ahead.md) you started. While Blender draws one scene, no other is written: both need the computer.
+
+**Nothing but that check and your own eyes says whether what is drawn is true.** A gear may turn the wrong way and look right. Play the clip before you publish it. In a video whose dossier uses *Real facts*, a written scene turns the [synthetic-content disclosure](uploading.md#disclosure) on.
+
+- **Ask for a change** and **Write from scratch** make a new version, which waits in **Review** with its three frames while the one in use plays. **Use new** puts it in, still to be drawn. Until its clip is drawn, **Go back** returns to the version before, with the clip it had.
+- **Stopped**: the writing ended before its verdict. **Go on** pays only what is left. When it was Blender that could not run, nothing was charged for that, and what was paid for is kept.
+- **When it does not come out right** after the second correction, nothing more is paid, and the attempt stays with its frames and what was wrong: **Use it anyway**, **Ask for a change** or **Discard**.
+- **Check this scene** lists what Bardo's free checks found: a picture almost of one color, nothing that moves, so many triangles that the clip takes long, a scene slow to build. Nothing is blocked.
+- **The program's text** is what the model wrote, to read and copy. It cannot be edited here.
+
+The program runs [cut off from your files and the internet](3d-scene-settings.md#isolation), and never where the clip is drawn. One that came in a project package or a backup runs for the first time only when you draw that scene yourself: **Draw 3D scenes** and a run ahead pass over it until then. When the video changes shape, the clip plays with bars; **Write from scratch** makes one in the new shape.
 
 <a id="ad"></a>
 ## The scenes of an ad

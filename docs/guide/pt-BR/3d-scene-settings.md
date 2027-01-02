@@ -8,7 +8,7 @@ tour: 3d-scene-settings
 
 # Cenas 3D
 
-As cenas 3D são desenhadas pelo [Blender](https://www.blender.org/), um programa gratuito que você mesmo instala. [Configurações › Cenas 3D](bardo:go/settings/3d-scenes) o encontra, testa e escolhe a placa que desenha. Testar e desenhar é grátis: tudo roda aqui, e nada é enviado a lugar nenhum. [Mostre para mim](bardo:tour/3d-scene-settings).
+As cenas 3D são desenhadas pelo [Blender](https://www.blender.org/), um programa gratuito que você mesmo instala. [Configurações › Cenas 3D](bardo:go/settings/3d-scenes) o encontra, testa e escolhe a placa que desenha. Testar e desenhar é grátis: tudo roda aqui, e nada é enviado a lugar nenhum. Só mandar [escrever](scenes.md#3d-written) uma cena usa um provedor de IA, e é pago. [Mostre para mim](bardo:tour/3d-scene-settings).
 
 <a id="blender"></a>
 ## O seu Blender
@@ -23,7 +23,7 @@ O Bardo desenha com o Blender **4.5 LTS** e com o **5.2 LTS ou mais novo**. Ele 
 <a id="isolation"></a>
 ## Como ele roda
 
-O que monta uma cena 3D é um pequeno programa, então o Bardo não confia nele, nem quando foi o próprio Bardo que o escreveu. A cada vez, o Blender roda sem aparecer e isolado pelo Windows: sem rede, sem poder abrir os seus arquivos, as suas senhas salvas, a sua área de transferência ou a sua tela, e sem poder iniciar outro programa. Ele só escreve em uma pasta feita para aquela vez, removida depois. Uma execução que demora demais, ou que enche a memória ou o disco, é encerrada.
+O que monta uma cena 3D é um pequeno programa, então o Bardo não confia nele, nem quando foi o próprio Bardo que o escreveu, e menos ainda quando [foi um modelo de texto](scenes.md#3d-written). A cada vez, o Blender roda sem aparecer e isolado pelo Windows: sem rede, sem poder abrir os seus arquivos, as suas senhas salvas, a sua área de transferência ou a sua tela, e sem poder iniciar outro programa. Ele só escreve em uma pasta feita para aquela vez, removida depois. Uma execução que demora demais, ou que enche a memória ou o disco, é encerrada.
 
 Ele ainda consegue ler o que qualquer programa no Windows consegue: os nomes dos programas instalados e a sua parte do registro do Windows, com os arquivos recentes e o que outros programas escreveram ali.
 

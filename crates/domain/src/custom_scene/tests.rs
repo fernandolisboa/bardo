@@ -36,6 +36,8 @@ fn version(page: &str, words: &SceneWords, used: &[u32]) -> PageVersion {
         clip: None,
         not_filmed: None,
         made: None,
+        frames: Vec::new(),
+        from_outside: false,
     }
 }
 

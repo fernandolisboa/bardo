@@ -1438,12 +1438,25 @@ with the same issue numbers; `cargo test -p xtask` checks that the two match.
   at half the size to judge the movement, **Draw 3D scenes** draws all
   that wait, and a drawing cut short goes on from its last good frame.
   Changing a name takes seconds and draws nothing again.
+- **3D scenes a text model writes** (#736): pick **Written scene** and say
+  what it must show, for objects and movements you have no file of.
+  Blender draws three frames, which are checked and corrected at most
+  twice; the clip is drawn for free when you ask. Ask for a change in your
+  own words, use the new version or go back to the one before with its
+  clip. The program runs isolated from your files and the network, and one
+  that came in a package or a backup runs only when you draw that scene.
+- **Write 3D scenes** (#736) writes all that wait, after both cost
+  figures. A run ahead writes them too, and **Scene writing** picks the
+  model.
 - **Propose relief maps** (#735), in a channel's graphics or a loose
   video's settings, lets the scene planner propose some. It is off until
   you turn it on.
 - **The privacy policy says what fetching the ground shows** (#735): Amazon
   sees your address and about where the map is. Bardo asks you to accept
   the new version.
+- **The privacy policy says what having a 3D scene written sends** (#736):
+  its text, its narration, the program and three frames go to the provider
+  that writes. Bardo asks you to accept the new version.
 - **Test Blender in Settings › 3D scenes** (#734), the first part of
   scenes drawn in 3D by the Blender on your computer. The tab finds it,
   runs it isolated from your files, your passwords, your screen and the

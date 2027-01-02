@@ -120,7 +120,7 @@ When the narrator's voice is flagged as a clone or a realistic synthetic voice, 
 
 An export's metadata file says where to set the label on each network.
 
-In a video whose [dossier](dossier.md#marks) uses *Real facts*, the disclosure is also on, with the reason listed beside it, when the cut shows a [reconstruction](scenes.md#found) (a drawn scene of a real event or person), drawn scenes in a look that reads as a photograph (a photographic catalog style, a learned look, or a look from the channel's notes), a clip a video model made from found media, or a [3D model](scenes.md#3d-model). You may turn it off; the review still says why it was on. The upload and export reviews also show [someone else's material](editor.md#reuse) in the cut.
+In a video whose [dossier](dossier.md#marks) uses *Real facts*, the disclosure is also on, with the reason listed beside it, when the cut shows a [reconstruction](scenes.md#found) (a drawn scene of a real event or person), drawn scenes in a look that reads as a photograph (a photographic catalog style, a learned look, or a look from the channel's notes), a clip a video model made from found media, a [3D model](scenes.md#3d-model), or a [written 3D scene](scenes.md#3d-written). You may turn it off; the review still says why it was on. The upload and export reviews also show [someone else's material](editor.md#reuse) in the cut.
 
 <a id="variety"></a>
 ## Variety notice

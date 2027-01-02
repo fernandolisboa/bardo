@@ -80,6 +80,14 @@ pub enum CodeFinding {
     Typeface { family: String },
     /// A number on screen with no origin.
     NoOrigin { number: String },
+    /// A frame that is nearly one colour: when it is.
+    OneColour { milliseconds: u64 },
+    /// The frames show the same picture: nothing moves.
+    Still,
+    /// More triangles than a scene should need.
+    Heavy { triangles: u64 },
+    /// It took this long to get ready to be drawn.
+    Slow { seconds: u64 },
 }
 
 impl fmt::Display for CodeFinding {
@@ -116,6 +124,21 @@ impl fmt::Display for CodeFinding {
                 "the number {number} on screen has no origin: it is not listed, or what it is \
                  said to come from does not hold it"
             ),
+            Self::OneColour { milliseconds } => write!(
+                f,
+                "the frame at {:.2} s is nearly one colour: nothing is in view, or nothing is lit",
+                *milliseconds as f64 / 1000.0
+            ),
+            Self::Still => f.write_str("the frames are the same picture: nothing moves"),
+            Self::Heavy { triangles } => {
+                write!(
+                    f,
+                    "it holds {triangles} triangles, over the limit it was given"
+                )
+            }
+            Self::Slow { seconds } => {
+                write!(f, "it took {seconds} s to build, which is far too long")
+            }
         }
     }
 }

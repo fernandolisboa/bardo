@@ -22,12 +22,17 @@ mod labels;
 mod model;
 #[cfg(test)]
 mod tests;
+mod written;
+#[cfg(test)]
+mod written_tests;
 
 pub use labels::{MODEL_PITCH, NameTrack, name_tracks};
 pub use model::{
     HitGrid, ImportedModel, MODEL_LIMITS, ModelAction, ModelDeclaration, ModelError, ModelFacts,
     ModelFormat, ModelLabel, ModelLight, ModelLimits, ModelLook, ModelShot, NotModelHits,
 };
+
+pub use written::{MAX_CUES, SCRIPT_CONTRACT, WrittenScene};
 
 /// The format 3D scenes are stored in.
 pub const THREE_D_FORMAT: u64 = 1;
@@ -51,10 +56,12 @@ pub enum Make {
     #[default]
     Map,
     Model,
+    /// A script a text model writes (#736).
+    Written,
 }
 
 impl Make {
-    pub const ALL: [Make; 2] = [Make::Map, Make::Model];
+    pub const ALL: [Make; 3] = [Make::Map, Make::Model, Make::Written];
 }
 
 /// How a clip is drawn.
@@ -110,6 +117,9 @@ pub enum PlateOf {
     Model {
         shot: Box<ModelShot>,
         facts: ModelFacts,
+    },
+    Written {
+        script: String,
     },
 }
 
@@ -173,7 +183,8 @@ pub struct PlateAsk {
 
 impl PlateAsk {
     /// When each word what it draws waits for is said, in seconds: the four
-    /// of [`ReliefMap::drawn_cues`], none for a 3D model.
+    /// of [`ReliefMap::drawn_cues`], none for a 3D model. A written scene's
+    /// are [`WrittenScene::cues`].
     pub fn seconds(&self) -> [Option<f64>; 4] {
         std::array::from_fn(|at| {
             let time = self.times.get(at).copied().flatten()?;
@@ -243,8 +254,16 @@ pub enum NotDrawnWhy {
 /// Where a 3D scene stands. A drawing whose job runs reads as the job.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum ThreeDState {
-    /// A map with no ground, a 3D model with no file or not looked at yet.
+    /// A map with no ground, a 3D model with no file or not looked at yet,
+    /// a written scene that says nothing of what it shows.
     ToSetUp,
+    /// It says what it shows, and has no script.
+    ToWrite,
+    /// A writing ended before its verdict and no job runs it.
+    Stopped {
+        /// It has a script to stay with.
+        has_script: bool,
+    },
     /// A word it waits for is no longer the one it was set on.
     WordsChanged,
     /// It has all it needs, and no clip or one made from something else.
@@ -252,6 +271,9 @@ pub enum ThreeDState {
     /// Its frames are up to date and what is written over them is not:
     /// Bardo writes it by itself, in seconds and with no Blender.
     ToName,
+    /// Its clip is up to date, and a newer script waits beside the one in
+    /// use.
+    Review,
     Ready {
         quick: bool,
     },
@@ -263,13 +285,16 @@ impl ThreeDState {
     /// Whether the Scenes stage and the render wait for it.
     pub fn holds(self) -> bool {
         match self {
-            Self::ToSetUp | Self::WordsChanged | Self::ToDraw | Self::ToName => true,
-            Self::Ready { .. } | Self::Newer => false,
+            Self::ToSetUp | Self::ToWrite | Self::WordsChanged | Self::ToDraw | Self::ToName => {
+                true
+            }
+            Self::Stopped { has_script } => !has_script,
+            Self::Review | Self::Ready { .. } | Self::Newer => false,
         }
     }
 }
 
-/// Everything a scene keeps of its 3D scene, both makes' data included. Kept
+/// Everything a scene keeps of its 3D scene, every make's data included. Kept
 /// while the scene is another kind.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -290,6 +315,12 @@ pub struct ThreeDScene {
     ground: Option<Ground>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     model: Option<ModelShot>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    written: Option<WrittenScene>,
+    /// The make it showed before *Written scene*, when it had something:
+    /// what it goes back to when its first script does not come out right.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    before_written: Option<Make>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     plate: Option<Plate>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -315,6 +346,8 @@ impl ThreeDScene {
             map: None,
             ground: None,
             model: None,
+            written: None,
+            before_written: None,
             plate: None,
             clip: None,
             not_drawn: None,
@@ -338,8 +371,11 @@ impl ThreeDScene {
         self.make
     }
 
-    /// Shows its other make; what each holds stays.
+    /// Shows another make; what each holds stays.
     pub fn set_make(&mut self, make: Make) {
+        if make == Make::Written && self.make != make {
+            self.leaves_for_written();
+        }
         self.proposed &= self.make == make;
         self.make = make;
     }
@@ -472,6 +508,7 @@ impl ThreeDScene {
                 let model = self.model.as_ref()?;
                 (model.drawn(), model.ground)
             }
+            Make::Written => return self.written_look(wants),
         };
         Some(fingerprint_of(&[
             format!("{:?}", self.make),
@@ -493,9 +530,18 @@ impl ThreeDScene {
         }
     }
 
+    /// When each word what is drawn waits for is said.
+    fn drawn_times(&self, words: &SceneWords) -> Vec<Option<u64>> {
+        match self.make {
+            Make::Written => self.script_times(words),
+            Make::Map | Make::Model => times(&self.drawn_cues(), words),
+        }
+    }
+
     /// The words what is written waits for.
     fn name_cues(&self) -> Vec<Option<&Cue>> {
         match self.make {
+            Make::Written => Vec::new(),
             Make::Map => self.map.iter().flat_map(ReliefMap::written_cues).collect(),
             Make::Model => self
                 .model
@@ -507,6 +553,9 @@ impl ThreeDScene {
 
     /// Whether every word it waits for is the one it was set on.
     fn holds_words(&self, words: &SceneWords) -> bool {
+        if self.make == Make::Written {
+            return self.script_holds(words);
+        }
         !self.unsettled
             && self
                 .drawn_cues()
@@ -522,6 +571,7 @@ impl ThreeDScene {
         let names = match self.make {
             Make::Map => self.map.as_ref().map(ReliefMap::written),
             Make::Model => self.model.as_ref().map(ModelShot::written),
+            Make::Written => None,
         }
         .unwrap_or_default();
         if names.is_empty() {
@@ -542,7 +592,7 @@ impl ThreeDScene {
     fn ask(&self, wants: &ThreeDWants<'_>) -> Option<PlateAsk> {
         Some(PlateAsk {
             look: self.look(wants)?,
-            times: times(&self.drawn_cues(), wants.words),
+            times: self.drawn_times(wants.words),
             scene_ms: millis(wants.length),
         })
     }
@@ -575,6 +625,7 @@ impl ThreeDScene {
                 .model
                 .as_ref()
                 .is_some_and(|model| !model.names.is_empty()),
+            Make::Written => false,
         }
     }
 
@@ -586,6 +637,7 @@ impl ThreeDScene {
                 .model
                 .as_ref()
                 .is_some_and(|model| model.look.is_some()),
+            Make::Written => self.script().is_some(),
         }
     }
 
@@ -610,7 +662,7 @@ impl ThreeDScene {
     pub fn state(&self, wants: &ThreeDWants<'_>) -> ThreeDState {
         let fresh = self.plate_is_fresh(wants);
         if !fresh && !self.is_set_up() {
-            return ThreeDState::ToSetUp;
+            return self.without_a_script().unwrap_or(ThreeDState::ToSetUp);
         }
         if !self.holds_words(wants.words) {
             return ThreeDState::WordsChanged;
@@ -621,9 +673,23 @@ impl ThreeDScene {
         if !self.names_are_fresh(wants) {
             return ThreeDState::ToName;
         }
+        if let Some(beside) = self.beside_the_script() {
+            return beside;
+        }
         ThreeDState::Ready {
             quick: self.plate.as_ref().is_some_and(|plate| plate.quick),
         }
+    }
+
+    /// Whether what plays is a *Quick version*, whatever waits beside it.
+    pub fn plays_quick(&self, wants: &ThreeDWants<'_>) -> bool {
+        let plays = matches!(
+            self.state(wants),
+            ThreeDState::Ready { .. }
+                | ThreeDState::Review
+                | ThreeDState::Stopped { has_script: true }
+        );
+        plays && self.plate.as_ref().is_some_and(|plate| plate.quick)
     }
 
     /// Takes in a drawing that was asked as `ask`: the scene may have
@@ -657,6 +723,7 @@ impl ThreeDScene {
         self.plate = Some(plate);
         self.not_drawn = None;
         self.proposed = false;
+        self.drew_the_script();
     }
 
     /// Takes in the clip `file` whose names were asked as `ask`. `false`
@@ -730,6 +797,9 @@ impl ThreeDScene {
     /// place past the end; with no words it waits for none.
     pub fn use_words_now(&mut self, words: &SceneWords) {
         self.change_cues(|cue| Cue::on(words, cue.at.min(words.len().saturating_sub(1))));
+        if let Some(written) = &mut self.written {
+            written.use_words_now(words);
+        }
         self.unsettled = false;
     }
 
@@ -753,6 +823,7 @@ impl ThreeDScene {
             moved
         });
         self.unsettled |= other;
+        self.written = self.written.map(|written| written.moved(from, to));
         self
     }
 
@@ -766,6 +837,7 @@ impl ThreeDScene {
     ) -> Self {
         self.not_drawn = None;
         self.source_language |= other_language && self.has_names();
+        self.written = self.written.map(WrittenScene::for_a_version);
         self.with_entries(entries)
     }
 
@@ -830,6 +902,8 @@ impl ThreeDScene {
                     .unzip();
                 (places, check_shown_values(values, dossier, language))
             }
+            // It writes none: a text in it refuses the script.
+            Make::Written => return Vec::new(),
         };
         flagged
             .into_iter()
@@ -842,6 +916,7 @@ impl ThreeDScene {
         let mut files: BTreeSet<&str> = BTreeSet::new();
         files.extend(self.ground.iter().map(|ground| ground.file.as_str()));
         files.extend(self.model.iter().flat_map(ModelShot::files));
+        files.extend(self.written.iter().flat_map(WrittenScene::files));
         files.extend(self.clip.iter().map(|clip| clip.file.as_str()));
         if let Some(plate) = &self.plate {
             files.insert(&plate.file);
@@ -849,6 +924,7 @@ impl ThreeDScene {
                 PlateOf::Map { ground, .. } => files.insert(&ground.file),
                 // Its file is only needed to draw.
                 PlateOf::Model { .. } => false,
+                PlateOf::Written { .. } => false,
             };
         }
         files.into_iter()
@@ -859,6 +935,7 @@ impl ThreeDScene {
         self.plate.as_ref().map(|plate| match plate.of {
             PlateOf::Map { .. } => Make::Map,
             PlateOf::Model { .. } => Make::Model,
+            PlateOf::Written { .. } => Make::Written,
         })
     }
 
@@ -873,6 +950,7 @@ impl ThreeDScene {
         match &self.plate.as_ref()?.of {
             PlateOf::Map { ground, .. } => Some(ThreeDCredit::Surveys(ground.surveys())),
             PlateOf::Model { shot, .. } => Some(ThreeDCredit::Model(&shot.file.declaration)),
+            PlateOf::Written { .. } => None,
         }
     }
 
@@ -887,6 +965,8 @@ impl ThreeDScene {
             && self.files().all(names_a_file)
             && self.map.iter().all(|map| map.check().is_ok())
             && self.model.iter().all(|model| model.check().is_ok())
+            && self.written.iter().all(WrittenScene::is_sound)
+            && self.before_written != Some(Make::Written)
             && self.plate.iter().all(|plate| {
                 (2..=60 * 60 * THREE_D_FPS).contains(&plate.frames)
                     && plate.size.0.min(plate.size.1) >= 16
@@ -894,6 +974,7 @@ impl ThreeDScene {
                     && match &plate.of {
                         PlateOf::Map { map, .. } => map.check().is_ok(),
                         PlateOf::Model { shot, facts } => shot.check().is_ok() && facts.is_sound(),
+                        PlateOf::Written { .. } => true,
                     }
             })
     }
@@ -995,6 +1076,51 @@ impl StoredThreeDScene {
         match self {
             Self::Readable(scene) => Box::new(scene.files()),
             Self::Newer { files, .. } => Box::new(files.iter().map(String::as_str)),
+        }
+    }
+
+    /// As it comes out of a package or a backup
+    /// ([`ThreeDScene::from_outside`]). In one this Bardo cannot read, which
+    /// a later one may, whatever looks like a script is marked as well, and no
+    /// writing goes on.
+    pub fn from_outside(self) -> Self {
+        fn mark(value: &mut Value) -> bool {
+            let mut marked = false;
+            match value {
+                Value::Object(fields) => {
+                    if fields.contains_key("page") && fields.contains_key("contract") {
+                        fields.insert("from_outside".to_owned(), Value::Bool(true));
+                        marked = true;
+                    }
+                    // Going on with it would run what it holds.
+                    if fields.get("writing").is_some_and(Value::is_object) {
+                        fields.remove("writing");
+                        marked = true;
+                    }
+                    for field in fields.values_mut() {
+                        marked |= mark(field);
+                    }
+                }
+                Value::Array(items) => {
+                    for item in items {
+                        marked |= mark(item);
+                    }
+                }
+                _ => {}
+            }
+            marked
+        }
+        match self {
+            Self::Readable(scene) => Self::of(scene.from_outside()),
+            Self::Newer { text, clip, files } => {
+                let marked = (serde_json::from_str::<Value>(&text).ok())
+                    .and_then(|mut value| mark(&mut value).then(|| value.to_string()));
+                Self::Newer {
+                    text: marked.unwrap_or(text),
+                    clip,
+                    files,
+                }
+            }
         }
     }
 
