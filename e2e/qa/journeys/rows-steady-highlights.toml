@@ -31,7 +31,7 @@ click = { name = "Videos", within = { within = { role = "list" }, role = "listit
 until = [
     { hides = { name = "Search or go to…", role = "edit" } },
     { shows = { name = "New video", role = "button" } },
-    { file = "{local}/cache/miniatures/*" },
+    { file = "{local}/cache/miniatures/**/*" },
 ]
 
 [[journey.step]]
