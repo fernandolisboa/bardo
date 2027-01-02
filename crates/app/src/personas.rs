@@ -540,12 +540,11 @@ impl Bardo {
             return Err(PersonaError::ProjectNotFound);
         }
         let Package { details, look } = persona_package::decode(package)?;
-        let taken: Vec<Persona> = self
-            .personas
-            .list(self.profile.id)?
-            .into_iter()
-            .filter(|other| other.owner_project == project)
-            .collect();
+        // The names of the list it comes into, where a project shows the
+        // global ones it uses beside its own.
+        let taken = self
+            .narrators(project)
+            .map_err(|AppError::Repository(error)| error)?;
         let details = if taken
             .iter()
             .any(|other| other.details.same_name(details.name()))

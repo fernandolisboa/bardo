@@ -779,6 +779,47 @@ mod tests {
         assert!(app.personas.get(global.id).unwrap().is_some());
     }
 
+    /// Issue #1078: a file's item came in under the name of a global one
+    /// that the project listed already, two rows that read the same.
+    #[test]
+    fn an_item_from_a_file_takes_no_name_the_project_lists() {
+        let app = start();
+        let space = project(&app, "Space");
+        // A narrator of the global library, in use in one project alone.
+        let narrator = app.narrators(None).unwrap().remove(1);
+        channel(&app, "Space Archives", Some(&narrator));
+        let sea = project(&app, "Sea");
+        let file = app.export_persona(narrator.id).unwrap();
+        let name = narrator.details.name();
+        let first = app.import_persona_in(Some(space), &file).unwrap();
+        assert_eq!(first.details.name(), format!("{name} (imported)"));
+        let second = app.import_persona_in(Some(space), &file).unwrap();
+        assert_eq!(second.details.name(), format!("{name} (imported 2)"));
+        let elsewhere = app.import_persona_in(Some(sea), &file).unwrap();
+        assert_eq!(elsewhere.details.name(), name, "not listed there");
+
+        // A style of the global library is listed in every project.
+        let style = app
+            .create_learned_style(
+                None,
+                bardo_domain::LearnedStyleDraft {
+                    name: "Atlas".into(),
+                    ..Default::default()
+                },
+            )
+            .unwrap();
+        let file = app
+            .item_file(bardo_domain::LibraryItem::Style(style.id))
+            .unwrap();
+        let bardo_domain::LibraryItem::Style(opened) =
+            app.open_item_text(&file, Some(space), false).unwrap()
+        else {
+            panic!("a style");
+        };
+        let opened = app.own_learned_style(opened).unwrap();
+        assert_eq!(opened.name(), "Atlas (imported)");
+    }
+
     #[test]
     fn a_global_item_duplicated_on_a_projects_screen_goes_to_that_project() {
         let app = start();

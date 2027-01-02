@@ -168,22 +168,21 @@ pub fn inspector_section(
         anchor,
     } = section;
     let lined = label.is_some() || value.is_some() || !beside.is_empty() || !actions.is_empty();
-    // A value gives way with an ellipsis; without one the actions go under a
-    // name too long for a narrow inspector.
-    let wraps = value.is_none();
     let of = label.clone();
     let line = lined.then(|| {
         h_flex()
             .w_full()
             .min_w_0()
-            .when(wraps, |line| line.flex_wrap())
+            // In a narrow inspector what is beside the name goes under it: a
+            // name or a value is never cut for it (#1078).
+            .flex_wrap()
             .gap_2()
             .items_center()
             .children(label.map(|label| {
                 div()
                     .flex_none()
                     // One longer than the panel goes on under itself.
-                    .when(wraps, |label| label.max_w_full())
+                    .max_w_full()
                     .text_body()
                     .font_semibold()
                     .text_color(t.text)
@@ -191,10 +190,9 @@ pub fn inspector_section(
             }))
             .children(value.map(|value| {
                 div()
+                    .debug_selector(|| "section-value".into())
                     .min_w_0()
-                    .overflow_hidden()
-                    .whitespace_nowrap()
-                    .text_ellipsis()
+                    .max_w_full()
                     .text_body()
                     .text_color(t.text)
                     .child(value)

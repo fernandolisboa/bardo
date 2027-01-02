@@ -9,6 +9,7 @@
 
 use crate::kit::TextRoles as _;
 use crate::kit::Tipped as _;
+use crate::library::Began;
 use std::time::Duration;
 
 use bardo_app::bardo_domain::{
@@ -26,8 +27,8 @@ use gpui_kit::component::{
 };
 use gpui_kit::prelude::*;
 use gpui_kit::{
-    AnyElement, App, ClickEvent, Entity, ScrollHandle, SharedString, Subscription, Task, Window,
-    div,
+    AnyElement, App, ClickEvent, Entity, EventEmitter, ScrollHandle, SharedString, Subscription,
+    Task, Window, div,
 };
 
 use crate::guide;
@@ -170,6 +171,8 @@ pub struct SheetSection {
 fn seen(job: &bardo_app::bardo_domain::Job, stopping: bool) -> (JobId, JobState, u16, bool) {
     (job.id(), job.state(), job.progress().permille(), stopping)
 }
+
+impl EventEmitter<Began> for SheetSection {}
 
 impl SheetSection {
     pub fn new(
@@ -537,6 +540,7 @@ impl SheetSection {
 
     /// Saves the text of the form. Returns whether it is saved.
     fn save(&mut self, window: &mut Window, cx: &mut Context<Self>) -> bool {
+        cx.emit(Began);
         let Some(product) = self.product else {
             return false;
         };
@@ -566,6 +570,7 @@ impl SheetSection {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {
+        cx.emit(Began);
         let Some(product) = self.product else {
             return;
         };
@@ -597,6 +602,7 @@ impl SheetSection {
     }
 
     fn by_hand(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        cx.emit(Began);
         let Some(product) = self.product else {
             return;
         };

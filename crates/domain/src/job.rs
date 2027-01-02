@@ -769,10 +769,13 @@ pub enum JobFailureKind {
     Blender,
     /// Blender works and could not draw this scene (#735).
     NotDrawn,
+    /// The model that reads does not take the narrator's voice (#1078):
+    /// nothing was read. The user picks another voice or another model.
+    VoiceNotTaken,
 }
 
 impl JobFailureKind {
-    pub const ALL: [JobFailureKind; 42] = [
+    pub const ALL: [JobFailureKind; 43] = [
         JobFailureKind::Simulated,
         JobFailureKind::Unexpected,
         JobFailureKind::MissingKey,
@@ -815,6 +818,7 @@ impl JobFailureKind {
         JobFailureKind::Browser,
         JobFailureKind::Blender,
         JobFailureKind::NotDrawn,
+        JobFailureKind::VoiceNotTaken,
     ];
 
     /// Stable name stored in the database.
@@ -847,6 +851,7 @@ impl JobFailureKind {
             JobFailureKind::Browser => "browser",
             JobFailureKind::Blender => "blender",
             JobFailureKind::NotDrawn => "not_drawn",
+            JobFailureKind::VoiceNotTaken => "voice_not_taken",
             JobFailureKind::OutOfDate => "out_of_date",
             JobFailureKind::PortraitMissing => "portrait_missing",
             JobFailureKind::RealPerson => "real_person",
@@ -897,6 +902,7 @@ impl JobFailureKind {
             | JobFailureKind::Browser
             | JobFailureKind::Blender
             | JobFailureKind::NotDrawn
+            | JobFailureKind::VoiceNotTaken
             | JobFailureKind::OutOfDate => false,
             JobFailureKind::PortraitMissing
             | JobFailureKind::RealPerson
@@ -1012,6 +1018,7 @@ impl From<ProviderFailureKind> for JobFailureKind {
             ProviderFailureKind::AnswerLost => JobFailureKind::AnswerLost,
             ProviderFailureKind::Unexpected => JobFailureKind::UnexpectedAnswer,
             ProviderFailureKind::Declined => JobFailureKind::Declined,
+            ProviderFailureKind::VoiceNotTaken => JobFailureKind::VoiceNotTaken,
         }
     }
 }

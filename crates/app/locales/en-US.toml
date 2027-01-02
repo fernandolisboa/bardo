@@ -646,6 +646,7 @@ google_plan_cannot_take = "Your Google AI plan can't take this request (it carri
 gemini_credits_used_up = "The Gemini key's prepaid credit is used up, so nothing was written. Add credit in Google AI Studio and retry, or run this job on your Google AI plan."
 blender = "Blender cannot draw here as it stands. Open Settings › 3D scenes, run the test or pick another device, then retry."
 not_drawn = "Blender could not draw this scene. Look at it on Scenes: a smaller area or a simpler 3D model may work."
+voice_not_taken = "The model that reads does not take this voice, so nothing was read. Pick another voice for the narrator, or another model in Settings › Who does the work, then generate it again."
 
 [job.cancel_sent]
 queued = "Clips already sent to the provider: {sent}. Those it has not started are cancelled and cost nothing; any already started are still made and billed. Retry picks those up without paying again."

@@ -519,6 +519,9 @@ pub enum ProviderFailureKind {
     /// The provider's safety rules declined the request. Not a key
     /// problem; key checks never see it.
     Declined,
+    /// The model asked for does not read with this voice: another voice or
+    /// another model would.
+    VoiceNotTaken,
 }
 
 /// A failed provider call.

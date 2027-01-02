@@ -97,7 +97,8 @@ pub use families::{
     action_icon_priced, action_kept, chip, chip_with, choice, choice_row, choice_select, choices,
     choices_in_columns, chosen_mark, count, fact, facts, facts_line, focus_ring, focus_ring_in,
     focus_ring_under, focus_ring_while, in_group, labelled, name_by_key, one_of, open_in_view,
-    paid, paid_action, price_lines, segmented, segmented_menu, target_choice, toggle_chip,
+    paid, paid_action, price_lines, segmented, segmented_menu, segmented_or_listed, target_choice,
+    toggle_chip,
 };
 pub use fitting::{first_fitting, whole_or_none};
 pub use flow::{Flow, SEPARATOR, dotted, flow};

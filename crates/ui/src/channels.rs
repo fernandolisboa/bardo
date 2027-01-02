@@ -2445,6 +2445,7 @@ impl ChannelsScreen {
             label: tr(bardo, action),
             bar,
             note: tr(bardo, bar.note(new)),
+            in_page: false,
         };
         let bar = kit::record_bar(
             Vec::new(),

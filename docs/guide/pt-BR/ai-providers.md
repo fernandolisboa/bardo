@@ -142,7 +142,7 @@ A voz de uma captura, a limpeza dela e o tempo das palavras ficam com a ElevenLa
 
 Toque a [amostra](personas.md#sample) de um narrador com cada um antes de mudar o som de um canal. Uma narração que já está na fila fica com o modelo com que entrou, e as narrações que você já tem ficam como estão.
 
-- **Vozes clonadas.** Um clone instantâneo lê com os dois modelos. Um clone profissional precisa antes ser treinado para o Eleven v4: no site da ElevenLabs, abra **My Voices** e use o botão de mais ao lado do Eleven v4.
+- **Vozes clonadas.** Um clone instantâneo lê com os dois modelos. Um clone profissional precisa antes ser treinado para o Eleven v4: no site da ElevenLabs, abra **My Voices** e use o botão de mais ao lado do Eleven v4. Até lá o modelo o recusa, e a narração falha dizendo isso: escolha outra voz para o narrador, ou o Multilingual v2, e gere de novo.
 - **Palavras entre colchetes.** O Eleven v4 as entende como instruções para interpretar, como uma risada ou um sussurro. Para nenhuma ser interpretada de surpresa, o Bardo as envia entre parênteses: elas são lidas como o resto do roteiro, e as legendas mostram o roteiro como você escreveu.
 
 <a id="video-analysis"></a>

@@ -50,7 +50,7 @@ within = 20
 choose_file = "{work}/plain.bardo-persona"
 until = [
     { shows = { name = "Check my voices", role = "button" } },
-    { query = "SELECT COUNT(*) FROM persona WHERE name = 'Archivist'", is = "2" },
+    { shows = { name = "Archivist (imported)", pt = "Archivist (importada)", role = "listitem" } },
 ]
 evidence = [{ check = "S7.07" }, { check = "S12.725" }]
 
@@ -68,7 +68,7 @@ until = [{ hides = { name = "Export to file…", role = "menuitem" } }]
 do = "Choose the file"
 within = 20
 choose_file = "{work}/plain.bardo-persona"
-until = [{ shows = { name = "Archivist (imported)", pt = "Archivist (importado)", role = "listitem" } }]
+until = [{ shows = { name = "Archivist (imported 2)", pt = "Archivist (importada 2)", role = "listitem" } }]
 evidence = [{ check = "S7.07" }]
 
 [[journey.step]]

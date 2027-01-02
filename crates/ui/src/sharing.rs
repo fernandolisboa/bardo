@@ -30,6 +30,7 @@ use gpui_kit::{
 use crate::appearance::look;
 use crate::icons::Lucide;
 use crate::kit::{self, Tone};
+use crate::leaving::{self, RecordForm};
 use crate::parts::MoreItem;
 use crate::shell::tr;
 
@@ -46,6 +47,88 @@ pub enum SharingEvent {
     /// A new item arrived (imported or opened from a file): the list
     /// re-reads and shows it.
     Show(LibraryItem),
+    /// An action of this panel began: what the screen and its other panel
+    /// last said is about another one, and goes (#1078).
+    Acted(Panel),
+}
+
+/// Which of a screen's two panels.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Panel {
+    Sharing,
+    Import,
+}
+
+/// What both panels of a screen last said goes: another action began, and
+/// it would read as if it were about that one (#1078).
+pub fn hush(sharing: &Entity<SharingPanel>, import: &Entity<ImportPanel>, cx: &mut App) {
+    sharing.update(cx, |sharing, cx| sharing.hush(cx));
+    import.update(cx, |import, cx| import.hush(cx));
+}
+
+/// As [`hush`], for an action of `panel`, which put its own words right as
+/// it began.
+pub fn hush_other(
+    panel: Panel,
+    sharing: &Entity<SharingPanel>,
+    import: &Entity<ImportPanel>,
+    cx: &mut App,
+) {
+    match panel {
+        Panel::Sharing => import.update(cx, |import, cx| import.hush(cx)),
+        Panel::Import => sharing.update(cx, |sharing, cx| sharing.hush(cx)),
+    }
+}
+
+/// Opens `record`, called `name`, which the import panel brought: what it
+/// says of it stays under the item that opens, also when words not saved
+/// were asked about, and saved, in between.
+pub fn open_brought<S: RecordForm>(
+    screen: &mut S,
+    record: S::Record,
+    name: SharedString,
+    import: &Entity<ImportPanel>,
+    window: &mut Window,
+    cx: &mut Context<S>,
+) {
+    let say = say_again(import, cx);
+    let go = move |screen: &mut S, window: &mut Window, cx: &mut Context<S>| {
+        screen.open_record(record, window, cx);
+        say(cx);
+    };
+    leaving::ask(screen, Some(name), go, window, cx);
+}
+
+/// Puts back what the import panel says now.
+pub fn say_again(import: &Entity<ImportPanel>, cx: &App) -> impl Fn(&mut App) + use<> {
+    let said = import.read(cx).notice.clone();
+    let import = import.clone();
+    move |cx| {
+        import.update(cx, |import, cx| {
+            import.notice.clone_from(&said);
+            cx.notify();
+        });
+    }
+}
+
+/// As [`hush`] as the user types, which leaves an error where it is.
+pub fn hush_done(sharing: &Entity<SharingPanel>, import: &Entity<ImportPanel>, cx: &mut App) {
+    sharing.update(cx, |sharing, cx| {
+        if matches!(sharing.notice, Some((Tone::Success, _))) {
+            sharing.hush(cx);
+        }
+    });
+    import.update(cx, |import, cx| {
+        if import.notice.take().is_some() {
+            cx.notify();
+        }
+    });
+}
+
+/// The screen read again what the sharing panel changed: what the panel says
+/// of it goes with the next action.
+pub fn heard(sharing: &Entity<SharingPanel>, cx: &mut App) {
+    sharing.update(cx, |sharing, _| sharing.keep_notice = false);
 }
 
 /// A form open under the item.
@@ -73,8 +156,9 @@ pub struct SharingPanel {
     notice: Option<(Tone, SharedString)>,
     dialog: Option<Task<()>>,
     follow: Option<Task<()>>,
-    /// The notice outlives the next change of item: the panel's own
-    /// action (Make global) moved the item out of the list.
+    /// The notice outlives what the screen does as it hears of the change
+    /// it is about: reading the list again, or opening another item where
+    /// *Make global* moved this one out of it. [`heard`] ends it.
     keep_notice: bool,
     /// The screen offers the panel's actions in the item's *more* menu
     /// ([`SharingPanel::menu`], #402): the panel draws no button for them.
@@ -200,7 +284,6 @@ impl SharingPanel {
             if !self.keep_notice {
                 self.notice = None;
             }
-            self.keep_notice = false;
         }
         self.item = item;
         self.refresh(cx);
@@ -210,6 +293,16 @@ impl SharingPanel {
     /// of the one that left.
     pub fn has_content(&self) -> bool {
         self.state.is_some() || self.notice.is_some()
+    }
+
+    #[cfg(test)]
+    pub(crate) fn share_for_tests(&mut self, shareable: bool, cx: &mut Context<Self>) {
+        self.set_shareable(shareable, cx);
+    }
+
+    #[cfg(test)]
+    pub(crate) fn unlink_for_tests(&mut self, cx: &mut Context<Self>) {
+        self.unlink(cx);
     }
 
     /// Whether the shown item is a linked copy: its screen keeps it
@@ -236,7 +329,7 @@ impl SharingPanel {
             .is_some_and(|state| state.pictures != PictureFollowing::Current);
         if was_waiting && !waiting {
             // The pictures arrived: the screen shows them.
-            cx.emit(SharingEvent::Changed);
+            self.changed(cx);
         }
         if waiting && self.follow.is_none() {
             self.follow = Some(cx.spawn(async move |this, cx| {
@@ -249,6 +342,25 @@ impl SharingPanel {
             }));
         }
         cx.notify();
+    }
+
+    /// An action of the panel begins.
+    fn begin(&mut self, cx: &mut Context<Self>) {
+        self.notice = None;
+        cx.emit(SharingEvent::Acted(Panel::Sharing));
+    }
+
+    /// The screen is to read the item again, and what the panel says now is
+    /// about that.
+    fn changed(&mut self, cx: &mut Context<Self>) {
+        self.keep_notice = true;
+        cx.emit(SharingEvent::Changed);
+    }
+
+    pub(crate) fn hush(&mut self, cx: &mut Context<Self>) {
+        if !self.keep_notice && self.notice.take().is_some() {
+            cx.notify();
+        }
     }
 
     fn item(&self) -> Option<LibraryItem> {
@@ -265,31 +377,32 @@ impl SharingPanel {
 
     fn set_shareable(&mut self, shareable: bool, cx: &mut Context<Self>) {
         let Some(item) = self.item() else { return };
-        self.notice = None;
+        self.begin(cx);
         if let Err(error) = self.bardo.read(cx).set_item_shareable(item, shareable) {
             self.failed(&error, cx);
         }
         self.refresh(cx);
-        cx.emit(SharingEvent::Changed);
+        self.changed(cx);
     }
 
     fn unlink(&mut self, cx: &mut Context<Self>) {
         let Some(item) = self.item() else { return };
-        self.notice = None;
+        self.begin(cx);
         if let Err(error) = self.bardo.read(cx).unlink_item(item) {
             self.failed(&error, cx);
         }
         self.refresh(cx);
-        cx.emit(SharingEvent::Changed);
+        self.changed(cx);
     }
 
     fn dismiss_lost(&mut self, cx: &mut Context<Self>) {
         let Some(item) = self.item() else { return };
+        self.begin(cx);
         if let Err(error) = self.bardo.read(cx).dismiss_unlinked(item) {
             self.failed(&error, cx);
         }
         self.refresh(cx);
-        cx.emit(SharingEvent::Changed);
+        self.changed(cx);
     }
 
     fn named(&self) -> bool {
@@ -303,7 +416,7 @@ impl SharingPanel {
             .map(|(_, name)| name.clone())
             .unwrap_or_default();
         let name = cx.new(|cx| InputState::new(window, cx).default_value(value));
-        self.notice = None;
+        self.begin(cx);
         self.form = Some(Form::Export {
             to: None,
             name,
@@ -319,7 +432,7 @@ impl SharingPanel {
             .map(|(_, name)| name.clone())
             .unwrap_or_default();
         let name = cx.new(|cx| InputState::new(window, cx).default_value(value));
-        self.notice = None;
+        self.begin(cx);
         self.form = Some(Form::Global {
             name,
             users: Vec::new(),
@@ -334,6 +447,7 @@ impl SharingPanel {
     }
 
     fn export(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        self.begin(cx);
         let (Some(item), Some(Form::Export { to, name, .. })) = (self.item(), &self.form) else {
             return;
         };
@@ -359,6 +473,7 @@ impl SharingPanel {
     }
 
     fn make_global(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        self.begin(cx);
         let (Some(item), Some(Form::Global { name, users, .. })) = (self.item(), &self.form) else {
             return;
         };
@@ -375,9 +490,8 @@ impl SharingPanel {
                     Tone::Success,
                     tr(self.bardo.read(cx), Text::SharingMadeGlobal),
                 ));
-                self.keep_notice = true;
                 self.refresh(cx);
-                cx.emit(SharingEvent::Changed);
+                self.changed(cx);
             }
             Err(SharingError::UsedByProjects(projects)) => {
                 if let Some(Form::Global { users, error, .. }) = &mut self.form {
@@ -399,6 +513,7 @@ impl SharingPanel {
     /// Asks where to save the item's file, then writes it.
     fn save_file(&mut self, cx: &mut Context<Self>) {
         let Some(item) = self.item() else { return };
+        self.begin(cx);
         let name = match self.bardo.read(cx).item_file_name(item) {
             Ok(name) => name,
             Err(error) => {
@@ -407,7 +522,6 @@ impl SharingPanel {
                 return;
             }
         };
-        self.notice = None;
         let chosen = cx.prompt_for_new_path(&persona_package_folder(), Some(&name));
         self.dialog = Some(cx.spawn(async move |this, cx| {
             let chosen = chosen.await;
@@ -947,6 +1061,19 @@ impl ImportPanel {
         items
     }
 
+    /// Presses *Linked copy*, or *Independent copy*, of the first item
+    /// another project shares.
+    #[cfg(test)]
+    pub(crate) fn import_for_tests(
+        &mut self,
+        copy: CopyKind,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        self.toggle(cx);
+        self.import(0, copy, window, cx);
+    }
+
     /// Whether the panel, with its actions in the menu, draws something:
     /// the open list, a file that waits for a confirmation, an error or
     /// what an import did.
@@ -1000,11 +1127,26 @@ impl ImportPanel {
         !self.project_scope || self.into.is_some()
     }
 
+    /// An action of the panel begins.
+    fn begin(&mut self, cx: &mut Context<Self>) {
+        self.notice = None;
+        self.error = None;
+        cx.emit(SharingEvent::Acted(Panel::Import));
+    }
+
+    pub(crate) fn hush(&mut self, cx: &mut Context<Self>) {
+        // What waits for an answer, or stands in the open list, stays.
+        if !self.open {
+            self.error = None;
+        }
+        self.notice = None;
+        cx.notify();
+    }
+
     fn toggle(&mut self, cx: &mut Context<Self>) {
         self.open = !self.open;
         self.clash = None;
-        self.error = None;
-        self.notice = None;
+        self.begin(cx);
         if let (true, Some(into)) = (self.open, self.into) {
             match self.bardo.read(cx).importable_items_for(self.kind, into) {
                 Ok(rows) => self.rows = rows,
@@ -1018,13 +1160,14 @@ impl ImportPanel {
     }
 
     fn import(&mut self, row: usize, copy: CopyKind, window: &mut Window, cx: &mut Context<Self>) {
+        let Some(into) = self.into else {
+            return;
+        };
+        self.begin(cx);
         let Some(shared) = self.rows.get(row) else {
             return;
         };
         let item = shared.item;
-        let Some(into) = self.into else {
-            return;
-        };
         let name = self
             .clash
             .as_ref()
@@ -1069,8 +1212,7 @@ impl ImportPanel {
             multiple: false,
             prompt: Some(tr(self.bardo.read(cx), Text::SharingOpenFile)),
         });
-        self.notice = None;
-        self.error = None;
+        self.begin(cx);
         self.dialog = Some(cx.spawn(async move |this, cx| {
             let chosen = chosen.await;
             let _ = this.update(cx, |this, cx| {
