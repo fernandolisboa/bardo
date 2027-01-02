@@ -24492,7 +24492,7 @@ built = true
 
 [[check]]
 id = "Q1085.01"
-text = "One click below a field whose note shows only while the field has the keyboard does what it says. Pick a **Format** in **Video settings** and click **Mode**; paste a link in **New source video** and click **Channel**; with the caret in **Always** of an object in World, click **Belongs to**: each list opens at the first click, and the note goes as the button is released. In the three interface styles, at 1260 x 780 and 640 x 600."
+text = "One click below a field whose note shows only while the field has the keyboard does what it says. Pick a **Format** in **Video settings** and click **Mode**; paste a link in **New source video** and click **Channel**; with the caret in **Always** of an object in World, click **Belongs to**: each list opens at the first click, and the note goes as the button is released. (Ui tests hold it in the three interface styles, at 1260 and 640 px wide.)"
 place = "Video settings, Highlights, World"
 route = "journey"
 ticket = 1037
