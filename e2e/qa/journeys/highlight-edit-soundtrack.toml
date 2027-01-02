@@ -126,6 +126,10 @@ click = { name = "Costs", role = "tabitem" }
 until = [{ chosen = { name = "Costs", role = "tabitem" } }]
 
 [[journey.step]]
+do = "Stay there a while"
+harness = ["wait", "4"]
+
+[[journey.step]]
 do = "Open the search"
 press = "ctrl+k"
 until = [{ shows = { name = "Search or go to…", role = "edit" } }]

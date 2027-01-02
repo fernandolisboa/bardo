@@ -149,7 +149,7 @@ until = [
 
 [[journey.step]]
 do = "Wait for the files"
-within = 240
+within = 900
 until = [{ shows = { name = "Check again", role = "button" } }]
 evidence = [{ check = "Q708.05" }]
 
@@ -303,7 +303,7 @@ until = [
 
 [[journey.step]]
 do = "Wait for the files"
-within = 240
+within = 900
 until = [{ shows = { name = "Check again", role = "button" } }]
 evidence = [{ check = "Q708.05" }]
 
@@ -457,7 +457,7 @@ until = [
 
 [[journey.step]]
 do = "Wait for the files"
-within = 240
+within = 900
 until = [{ shows = { name = "Check again", role = "button" } }]
 evidence = [{ check = "Q708.05" }]
 

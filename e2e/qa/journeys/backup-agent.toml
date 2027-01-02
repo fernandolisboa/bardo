@@ -139,6 +139,7 @@ evidence = [{ check = "S13.11" }]
 do = "Restore it"
 click = { name = "Restore and restart", role = "button" }
 until = [{ shows = { starts = "Waiting for the background agent", pt = "Esperando o agente", role = "text" } }]
+passes = true
 evidence = [{ check = "S13.11" }]
 
 [[journey.step]]

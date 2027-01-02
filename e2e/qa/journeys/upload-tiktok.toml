@@ -60,7 +60,7 @@ until = [
 [[journey.step]]
 do = "See how far it is"
 only_the_picture = "the picture tells"
-hover = { name = "About: The upload review", role = "button" }
+hover = { name = "About: The upload review", pt = "Sobre: A revisão do envio", role = "button" }
 evidence = [{ check = "S10.46" }]
 
 [[journey.step]]
@@ -83,7 +83,7 @@ until = [
 [[journey.step]]
 do = "See the draft"
 only_the_picture = "the picture tells"
-hover = { name = "About: The upload review", role = "button" }
+hover = { name = "About: The upload review", pt = "Sobre: A revisão do envio", role = "button" }
 evidence = [
     { check = "S10.46", expect = [{ asked = "tiktok-upload-in-pieces", times = 1 }, { asked = "tiktok-upload-too-late", times = 0 }] },
 ]
@@ -152,7 +152,7 @@ until = [
 [[journey.step]]
 do = "See how far it is"
 only_the_picture = "the picture tells"
-hover = { name = "About: The upload review", role = "button" }
+hover = { name = "About: The upload review", pt = "Sobre: A revisão do envio", role = "button" }
 evidence = [{ check = "S10.46" }]
 
 [[journey.step]]
@@ -179,7 +179,7 @@ until = [
 [[journey.step]]
 do = "See the draft"
 only_the_picture = "the picture tells"
-hover = { name = "About: The upload review", role = "button" }
+hover = { name = "About: The upload review", pt = "Sobre: A revisão do envio", role = "button" }
 evidence = [{ check = "S10.46", expect = [{ asked = "tiktok-upload-too-late", times = 1 }] }]
 
 [[journey.step]]

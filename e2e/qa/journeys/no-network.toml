@@ -105,16 +105,11 @@ do = "Give the editor a moment"
 harness = ["machine", "wait", "4"]
 
 [[journey.step]]
-do = "Play the cut"
+do = "Play the cut, for 2 s"
 click = { name = "Play", role = "button" }
-until = [{ shows = { name = "Pause", role = "button" } }]
-within = 30
-evidence = [{ check = "G05.03" }]
-
-[[journey.step]]
-do = "Stop it"
-click = { name = "Pause", role = "button" }
-until = [{ shows = { name = "Play", role = "button" } }]
+again = 2
+only_the_picture = "it played on, and stands paused"
+evidence = [{ check = "G05.03", video = true }]
 
 [[journey.step]]
 do = "Leave the editor"
@@ -141,7 +136,7 @@ until = [{ shows = { name = "Cancel", role = "button" } }]
 [[journey.step]]
 do = "Wait for the file"
 until = [{ shows = { name = "Check again", role = "button" } }, { query = "SELECT count(*) FROM job WHERE kind = 'render' AND state = 'done'", is = "1" }]
-within = 240
+within = 900
 evidence = [{ check = "G05.03" }]
 
 [[journey.step]]

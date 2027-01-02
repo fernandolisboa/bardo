@@ -69,7 +69,7 @@ const USAGE: &str = "usage: bardo-e2e <state | save-keys [app | but <provider>..
                      | connect <all | network...> \
                      | journeys <plan <out.json> <pass> [--bardo <mark> [--after <rounds>]] <folder>... | report <folder>> \
                      | seed-library | start-over | seed-release <version> [sql]... | set <sql> \
-                     | machine <forget-key | keys | rows | job-times | look-in | search | edge-debugging | recycle-bin | recycled | bin-list | bin-restore | sign-in | claude-launcher | drive | move | remove | copy | write> ... \
+                     | machine <forget-key | keys | rows | job-times | look-in | search | edge-debugging | recycle-bin | recycled | bin-list | bin-restore | bin-empty | sign-in | claude-launcher | drive | move | remove | copy | write> ... \
                      | review <deal <run> <out> | again <out> | tally <out> | score <out>> \
                      | clock <+3d2h|time> | consent <allow|deny> \
                      | timezone <zone> | hold-port <port> | free-port <port> | delete-files <pattern> \

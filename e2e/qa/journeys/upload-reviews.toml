@@ -67,7 +67,7 @@ until = [{ hides = { name = "Save", role = "button" } }]
 [[journey.step]]
 do = "See the review with the new title"
 only_the_picture = "the picture tells"
-hover = { name = "About: The upload review", role = "button" }
+hover = { name = "About: The upload review", pt = "Sobre: A revisão do envio", role = "button" }
 evidence = [{ check = "S10.02" }]
 
 [[journey]]
@@ -183,7 +183,7 @@ until = [
 [[journey.step]]
 do = "See the draft"
 only_the_picture = "the picture tells"
-hover = { name = "About: The upload review", role = "button" }
+hover = { name = "About: The upload review", pt = "Sobre: A revisão do envio", role = "button" }
 evidence = [{ check = "S10.49", expect = [{ query = "SELECT upload_status FROM publication WHERE network = 'tiktok' AND upload_status IS NOT NULL ORDER BY rowid DESC LIMIT 1", is = "draft_sent" }] }, { check = "S5.35" }, { check = "S10.45" }]
 
 [[journey.step]]
@@ -255,7 +255,7 @@ evidence = [{ check = "S10.56" }]
 
 [[journey.step]]
 do = "Open what the price is"
-click = { name = "About: The post on the Costs screen", role = "button" }
+click = { name = "About: The post on the Costs screen", pt = "Sobre: O post na tela Custos", role = "button" }
 until = [{ shows = { name = "More in the guide", role = "hyperlink", nth = 2 } }]
 evidence = [{ check = "S10.56" }]
 

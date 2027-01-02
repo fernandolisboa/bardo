@@ -136,6 +136,9 @@ fn look(pass: usize, n: usize, about: About) -> Look {
     if about == About::Narrow {
         facets.push("narrow");
     }
+    if let About::Interface(size) = about {
+        facets.push(size.code());
+    }
     Look {
         name,
         theme: theme.code(),

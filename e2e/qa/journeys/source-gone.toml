@@ -88,7 +88,7 @@ within = 20
 [[journey.step]]
 do = "Wait for the file"
 until = [{ query = "SELECT state FROM job WHERE kind = 'render' ORDER BY rowid DESC LIMIT 1", is = "done" }, { shows = { name = "Check again", role = "button" } }]
-within = 240
+within = 900
 evidence = [{ check = "Q709.06" }]
 
 [[journey.step]]

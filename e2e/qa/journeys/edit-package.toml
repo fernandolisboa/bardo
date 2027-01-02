@@ -379,7 +379,7 @@ harness = ["wait", "8"]
 [[journey.step]]
 do = "Select the excerpt"
 click = { name = "The long watch (1968).mp4", role = "listitem", at = [0.5, 0.5] }
-until = [{ shows = { name = "Take off the cut", above = { name = "About: Someone else's material", role = "button" }, role = "button" } }]
+until = [{ shows = { name = "Take off the cut", above = { name = "About: Someone else's material", pt = "Sobre: Material de terceiros", role = "button" }, role = "button" } }]
 evidence = [
     { check = "Q752.06", expect = [{ query = "SELECT sound FROM commentary_excerpt WHERE project_id=(SELECT id FROM video_project WHERE title='The probe that never came back') AND 1 ORDER BY rowid DESC LIMIT 1", is = "1" }] },
 ]

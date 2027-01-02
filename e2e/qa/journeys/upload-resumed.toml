@@ -78,7 +78,7 @@ evidence = [{ check = "S10.59" }]
 [[journey.step]]
 do = "See the post up"
 only_the_picture = "the picture tells"
-hover = { name = "About: The upload review", role = "button" }
+hover = { name = "About: The upload review", pt = "Sobre: A revisão do envio", role = "button" }
 evidence = [{ check = "S10.59" }]
 
 [[journey]]
@@ -178,7 +178,7 @@ until = [
 [[journey.step]]
 do = "See that the render changed"
 only_the_picture = "the picture tells"
-hover = { name = "About: The upload review", role = "button" }
+hover = { name = "About: The upload review", pt = "Sobre: A revisão do envio", role = "button" }
 evidence = [{ check = "S10.06" }]
 
 [[journey.step]]
@@ -353,7 +353,7 @@ until = [{ shows = { name = "Check again", role = "button" } }]
 [[journey.step]]
 do = "See that it still processes"
 only_the_picture = "the picture tells"
-hover = { name = "About: The upload review", role = "button" }
+hover = { name = "About: The upload review", pt = "Sobre: A revisão do envio", role = "button" }
 evidence = [{ check = "S10.07" }]
 
 [[journey.step]]
@@ -367,7 +367,7 @@ evidence = [{ check = "S10.07" }]
 [[journey.step]]
 do = "See it up"
 only_the_picture = "the picture tells"
-hover = { name = "About: The upload review", role = "button" }
+hover = { name = "About: The upload review", pt = "Sobre: A revisão do envio", role = "button" }
 evidence = [{ check = "S10.07" }]
 
 [[journey]]
@@ -420,7 +420,7 @@ until = [
 [[journey.step]]
 do = "See the draft sent"
 only_the_picture = "the picture tells"
-hover = { name = "About: The upload review", role = "button" }
+hover = { name = "About: The upload review", pt = "Sobre: A revisão do envio", role = "button" }
 evidence = [
     { check = "S10.47", expect = [{ query = "SELECT attempts FROM job WHERE kind = 'upload' ORDER BY rowid DESC LIMIT 1", is = "1" }] },
 ]

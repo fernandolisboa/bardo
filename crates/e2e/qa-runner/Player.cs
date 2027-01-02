@@ -232,7 +232,7 @@ sealed class Player(Run run, Stage stage, string evidenceTo, string harnessTo)
     /// Waits until the picture holds still; what moves for good (a job's
     /// circle) is given up on. Whether it changed from `before`, which a busy
     /// machine may take seconds to show: that is waited for `patience` long.
-    bool Still(byte[]? before = null, int atMost = 4000, int patience = 10_000)
+    bool Still(byte[]? before = null, int atMost = 4000, int patience = 10_000, byte[]? blinked = null)
     {
         var clock = Stopwatch.StartNew();
         var changed = before is null;
@@ -247,7 +247,7 @@ sealed class Player(Run run, Stage stage, string evidenceTo, string harnessTo)
             }
             else
             {
-                if (!changed && Differ(before!, now))
+                if (!changed && (Differ(before!, now) || blinked is not null && Differ(blinked, now)))
                 {
                     changed = true;
                     clock.Restart();
@@ -597,6 +597,14 @@ sealed class Player(Run run, Stage stage, string evidenceTo, string harnessTo)
         var held = acts && !lives && step.Beside is null ? step.Until.Count(condition => Read(condition).Holds) : 0;
         if (held > 0 && held == step.Until.Count) throw new Stop("what it waits for held before it: it would prove nothing");
         var before = lives ? null : Pixels();
+        // A key may move the caret alone: to tell it from one that blinks, the
+        // picture from before it is known with the caret shown and with it hidden.
+        byte[]? blinked = null;
+        if (step.OnlyThePicture is not null && step.Press is not null)
+        {
+            Thread.Sleep(550);
+            blinked = Pixels();
+        }
         var stood = step.NothingHappens is null ? null : Standing();
         var note = Act(step);
         if (held > 0) note = $"{held} of {step.Until.Count} held before it{(note is null ? "" : $"; {note}")}";
@@ -618,7 +626,7 @@ sealed class Player(Run run, Stage stage, string evidenceTo, string harnessTo)
             // What only passes by (a job at work) is enough to go on.
             if (step.Evidence.Count == 0) return note;
             // A job at work may end while its picture is waited for.
-            var passing = step.Until.Any(one => one.Is is "running" or "queued");
+            var passing = step.Passes || step.Until.Any(one => one.Is is "running" or "queued");
             // What is saved is known here before the screen hears of it.
             if (!passing && step.Until.Any(one => one.Query is not null || one.Asked is not null || one.File is not null)) Thread.Sleep(2000);
             Still(atMost: passing ? 1000 : 4000);
@@ -626,7 +634,7 @@ sealed class Player(Run run, Stage stage, string evidenceTo, string harnessTo)
             return note;
         }
         // What a hover shows may stand in view already: no long wait for it.
-        var changed = Still(step.OnlyThePicture is null ? null : before, patience: step.Hover is null ? 10_000 : 2000);
+        var changed = Still(step.OnlyThePicture is null ? null : before, patience: step.Hover is null ? 10_000 : 2000, blinked: blinked);
         // `hover` brings into view what a picture has to show: what stood there
         // already, in a look that does not light it, changes nothing.
         if (step.OnlyThePicture is not null && !changed)

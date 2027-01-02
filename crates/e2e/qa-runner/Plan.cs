@@ -17,7 +17,7 @@ record InFile(string Holds, string Is);
 
 record Step(
     [property: JsonPropertyName("do")] string What,
-    Target? Click, Target? DoubleClick, Target? RightClick, Target? ShiftClick, Target? Hover, int[]? Away, double? Again, Drag? Drag, Wheel? Wheel, string? Press,
+    Target? Click, Target? DoubleClick, Target? RightClick, Target? ShiftClick, Target? Hover, int[]? Away, double? Again, bool Passes, Drag? Drag, Wheel? Wheel, string? Press,
     [property: JsonPropertyName("type")] string? Text,
     Fill? Fill, List<string>? Places, string? ChooseFile, string? Bardo, List<string>? Harness, List<string>? Beside, int[]? Resize,
     List<Condition> Until, string? OnlyThePicture, string? NothingHappens, int Within, List<Evidence> Evidence);

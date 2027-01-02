@@ -77,7 +77,7 @@ evidence = [
 do = "It writes the story bible"
 press = "shift"
 until = [{ query = "SELECT COUNT(*) FROM job WHERE kind = 'dossier_research' AND state = 'running' AND payload LIKE '%\"bible\":true%'", is = "1" }, { shows = { name = "Story bible", role = "progressbar" } }]
-within = 60
+within = 400
 evidence = [{ check = "Q506.01" }]
 
 [[journey.step]]
@@ -92,14 +92,14 @@ evidence = [
 do = "It writes the script"
 press = "shift"
 until = [{ query = "SELECT COUNT(*) FROM job WHERE kind = 'script_generation' AND state = 'running'", is = "1" }, { shows = { name = "Script generation", role = "progressbar" } }]
-within = 60
+within = 400
 evidence = [{ check = "Q506.01" }]
 
 [[journey.step]]
 do = "It reached Script"
 press = "shift"
 until = [{ query = "SELECT state FROM run_ahead ORDER BY started_at DESC LIMIT 1", is = "reached" }, { hides = { name = "Script generation", role = "progressbar" } }]
-within = 60
+within = 400
 evidence = [{ check = "Q506.01" }]
 
 [[journey.step]]
@@ -167,7 +167,7 @@ until = [{ chosen = { name = "I accept these risks", role = "checkbox" } }]
 do = "Start it"
 click = { name = "Start", role = "button" }
 until = [{ hides = { name = "Start", role = "button" } }, { query = "SELECT state FROM run_ahead ORDER BY started_at DESC LIMIT 1", is = "halted" }]
-within = 60
+within = 400
 
 [[journey.step]]
 do = "Read why"
@@ -222,7 +222,7 @@ until = [{ chosen = { name = "I accept these risks", role = "checkbox" } }]
 do = "Start it"
 click = { name = "Start", role = "button" }
 until = [{ hides = { name = "Start", role = "button" } }, { query = "SELECT state FROM run_ahead ORDER BY started_at DESC LIMIT 1", is = "reached" }]
-within = 60
+within = 400
 
 [[journey.step]]
 do = "Open what was not seen"

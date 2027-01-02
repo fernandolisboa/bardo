@@ -454,7 +454,7 @@ until = [{ hides = { name = "Acknowledge all", role = "button" } }]
 [[journey.step]]
 do = "Export for ads"
 click = { name = "Export for ads", role = "button" }
-within = 240
+within = 900
 until = [
     { query = "SELECT count(*) FROM ad_export WHERE project_id=(SELECT id FROM video_project WHERE title='The lamp that makes your desk a set')", is = "3" },
 ]

@@ -80,7 +80,7 @@ evidence = [{ check = "S12.484" }]
 
 [[journey.step]]
 do = "Ask about it"
-click = { name = "About: The learned look", role = "button" }
+click = { name = "About: The learned look", pt = "Sobre: O visual aprendido", role = "button" }
 only_the_picture = "it says"
 evidence = [{ check = "S12.484" }]
 

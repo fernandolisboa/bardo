@@ -161,10 +161,10 @@ until = [
 ]
 
 [[journey.step]]
-do = "Pick the scene with the product in use"
-click = { starts = "2 · Turn", pt = "2 · Turn", role = "listitem" }
-until = [{ chosen = { starts = "2 · Turn", pt = "2 · Turn", role = "listitem" } }]
-evidence = [{ check = "S12.989" }]
+do = "See the scene with the product in use, which waits for its check"
+hover = { starts = "2 · Turn", pt = "2 · Turn", role = "listitem" }
+only_the_picture = "the scene stands chosen, its product beside the real one"
+evidence = [{ check = "S12.989", expect = [{ chosen = { starts = "2 · Turn", pt = "2 · Turn", role = "listitem" } }] }]
 
 [[journey.step]]
 do = "Say that the product is right"
@@ -227,7 +227,7 @@ until = [{ shows = { name = "Render now", role = "button" } }]
 [[journey.step]]
 do = "Render"
 click = { name = "Render now", role = "button" }
-within = 240
+within = 900
 until = [
     { query = "SELECT count(*) FROM render", is = "5" },
     { query = "SELECT count(*) FROM job WHERE state IN ('queued','running')", is = "0" },

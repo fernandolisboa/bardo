@@ -199,7 +199,7 @@ until = [{ chosen = { name = "X", role = "listitem" } }]
 [[journey.step]]
 do = "See the one that missed its time"
 only_the_picture = "the picture tells"
-hover = { name = "About: The upload review", role = "button" }
+hover = { name = "About: The upload review", pt = "Sobre: A revisão do envio", role = "button" }
 evidence = [
     { check = "S10.30", expect = [{ shows = { name = "Post now", role = "button" } }, { shows = { name = "New time", role = "button" } }, { shows = { name = "Cancel post", role = "button" } }] },
 ]
@@ -329,5 +329,5 @@ until = [{ chosen = { name = "Instagram Reels", role = "listitem" } }]
 [[journey.step]]
 do = "See the Reel up"
 only_the_picture = "the picture tells"
-hover = { name = "About: The upload review", role = "button" }
+hover = { name = "About: The upload review", pt = "Sobre: A revisão do envio", role = "button" }
 evidence = [{ check = "S10.30", expect = [{ asked = "instagram-upload", times = 1 }] }]

@@ -67,7 +67,7 @@ until = [
 [[journey.step]]
 do = "Start it"
 click = { name = "Start", pt = "Começar", role = "button" }
-within = 60
+within = 400
 until = [
     { hides = { name = "Start", pt = "Começar", role = "button" } },
     { query = "SELECT state FROM run_ahead WHERE project_id = (SELECT id FROM video_project WHERE title = 'The probe that never came back') ORDER BY started_at DESC LIMIT 1", is = "halted" },
@@ -75,7 +75,7 @@ until = [
 
 [[journey.step]]
 do = "The draft arrives in TikTok"
-within = 60
+within = 400
 until = [
     { query = "SELECT group_concat(network || ' ' || upload_status, ', ') FROM (SELECT network, upload_status FROM publication WHERE kind = 'uploaded' ORDER BY network)", is = "tiktok draft_sent, youtube failed" },
 ]

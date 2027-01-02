@@ -346,7 +346,7 @@ fn too_many_journeys_make_longer_jobs() {
 #[test]
 fn the_longest_job_starts_first() {
     let names = Names::read(root()).unwrap();
-    let long = PALETTE.replace("seed = ", "minutes = 40\nseed = ");
+    let long = PALETTE.replace("seed = ", "minutes = 60\nseed = ");
     let once = |text: &str| {
         let mut one = file(text);
         (one.every_look, one.first_look) = (false, true);
@@ -358,8 +358,9 @@ fn the_longest_job_starts_first() {
     let files = [once(PALETTE), once(&long), once(&long)];
     let plan = plan(&files, 0, &names).unwrap();
     let shares: Vec<_> = plan.shards.iter().map(|shard| shard.runs.len()).collect();
-    assert_eq!(shares, [2, 1]);
-    assert_eq!(plan.shard_names(), ["01", "02"]);
+    // Each of the long ones has a job to itself, before the others.
+    assert_eq!(shares, [1, 1, 1]);
+    assert_eq!(plan.shard_names(), ["02", "03", "01"]);
     let files = [once(&long), once(PALETTE), once(&long), once(&long)];
     let plan = self::plan(&files, 0, &names).unwrap();
     assert_eq!(plan.shard_names()[0], "01");

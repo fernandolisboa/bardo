@@ -51,7 +51,7 @@ until = [
 [[journey.step]]
 do = "See what YouTube says: the sign-in no longer holds"
 only_the_picture = "the picture tells"
-hover = { name = "About: The upload review", role = "button" }
+hover = { name = "About: The upload review", pt = "Sobre: A revisão do envio", role = "button" }
 evidence = [{ check = "G02.02" }]
 
 [[journey.step]]
@@ -76,7 +76,7 @@ until = [
 [[journey.step]]
 do = "See what Instagram Reels says: the sign-in no longer holds"
 only_the_picture = "the picture tells"
-hover = { name = "About: The upload review", role = "button" }
+hover = { name = "About: The upload review", pt = "Sobre: A revisão do envio", role = "button" }
 evidence = [{ check = "G02.02" }]
 
 [[journey.step]]
@@ -101,7 +101,7 @@ until = [
 [[journey.step]]
 do = "See what TikTok says: the sign-in no longer holds"
 only_the_picture = "the picture tells"
-hover = { name = "About: The upload review", role = "button" }
+hover = { name = "About: The upload review", pt = "Sobre: A revisão do envio", role = "button" }
 evidence = [{ check = "S10.49", expect = [{ query = "SELECT upload_status FROM publication WHERE network = 'tiktok' AND upload_status IS NOT NULL ORDER BY rowid DESC LIMIT 1", is = "failed" }] }, { check = "G02.02" }]
 
 [[journey.step]]
@@ -131,7 +131,7 @@ until = [
 [[journey.step]]
 do = "See what X says: the sign-in no longer holds"
 only_the_picture = "the picture tells"
-hover = { name = "About: The upload review", role = "button" }
+hover = { name = "About: The upload review", pt = "Sobre: A revisão do envio", role = "button" }
 evidence = [{ check = "G02.02" }]
 
 [[journey]]
@@ -186,7 +186,7 @@ until = [
 [[journey.step]]
 do = "See what YouTube says: the permission is missing"
 only_the_picture = "the picture tells"
-hover = { name = "About: The upload review", role = "button" }
+hover = { name = "About: The upload review", pt = "Sobre: A revisão do envio", role = "button" }
 evidence = [{ check = "G02.02" }]
 
 [[journey.step]]
@@ -218,7 +218,7 @@ until = [
 [[journey.step]]
 do = "See what Instagram Reels says: the permission is missing"
 only_the_picture = "the picture tells"
-hover = { name = "About: The upload review", role = "button" }
+hover = { name = "About: The upload review", pt = "Sobre: A revisão do envio", role = "button" }
 evidence = [{ check = "G02.02" }]
 
 [[journey.step]]
@@ -250,7 +250,7 @@ until = [
 [[journey.step]]
 do = "See what TikTok says: the permission is missing"
 only_the_picture = "the picture tells"
-hover = { name = "About: The upload review", role = "button" }
+hover = { name = "About: The upload review", pt = "Sobre: A revisão do envio", role = "button" }
 evidence = [{ check = "G02.02" }]
 
 [[journey.step]]
@@ -287,7 +287,7 @@ until = [
 [[journey.step]]
 do = "See what X says: the permission is missing"
 only_the_picture = "the picture tells"
-hover = { name = "About: The upload review", role = "button" }
+hover = { name = "About: The upload review", pt = "Sobre: A revisão do envio", role = "button" }
 evidence = [{ check = "G02.02" }]
 
 [[journey]]
@@ -342,7 +342,7 @@ until = [
 [[journey.step]]
 do = "See what YouTube says: the file is refused"
 only_the_picture = "the picture tells"
-hover = { name = "About: The upload review", role = "button" }
+hover = { name = "About: The upload review", pt = "Sobre: A revisão do envio", role = "button" }
 evidence = [{ check = "G02.02" }]
 
 [[journey.step]]
@@ -374,7 +374,7 @@ until = [
 [[journey.step]]
 do = "See what Instagram Reels says: the file is refused"
 only_the_picture = "the picture tells"
-hover = { name = "About: The upload review", role = "button" }
+hover = { name = "About: The upload review", pt = "Sobre: A revisão do envio", role = "button" }
 evidence = [{ check = "G02.02" }]
 
 [[journey.step]]
@@ -406,7 +406,7 @@ until = [
 [[journey.step]]
 do = "See what TikTok says: the file is refused"
 only_the_picture = "the picture tells"
-hover = { name = "About: The upload review", role = "button" }
+hover = { name = "About: The upload review", pt = "Sobre: A revisão do envio", role = "button" }
 evidence = [{ check = "G02.02" }]
 
 [[journey.step]]
@@ -443,5 +443,5 @@ until = [
 [[journey.step]]
 do = "See what X says: the file is refused"
 only_the_picture = "the picture tells"
-hover = { name = "About: The upload review", role = "button" }
+hover = { name = "About: The upload review", pt = "Sobre: A revisão do envio", role = "button" }
 evidence = [{ check = "G02.02" }]

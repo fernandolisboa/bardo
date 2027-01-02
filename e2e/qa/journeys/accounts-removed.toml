@@ -306,7 +306,7 @@ until = [
 [[journey.step]]
 do = "See why it failed"
 only_the_picture = "the reason is on screen"
-hover = { name = "About: The upload review", role = "button" }
+hover = { name = "About: The upload review", pt = "Sobre: A revisão do envio", role = "button" }
 evidence = [
     { check = "S10.14", expect = [{ query = "SELECT state FROM job WHERE kind = 'upload' ORDER BY rowid DESC LIMIT 1", is = "failed" }, { query = "SELECT status FROM network_connection JOIN network_account ON network_account.id = network_connection.account_id WHERE network_account.network = 'youtube'", is = "reconnect_needed" }] },
 ]

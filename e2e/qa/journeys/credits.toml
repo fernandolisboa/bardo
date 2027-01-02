@@ -296,7 +296,7 @@ evidence = [
 [[journey.step]]
 do = "Roll down the post"
 only_the_picture = "only the picture tells"
-wheel = { over = { name = "About: The upload review", role = "button" }, notches = -10 }
+wheel = { over = { name = "About: The upload review", pt = "Sobre: A revisão do envio", role = "button" }, notches = -10 }
 
 [[journey.step]]
 do = "See what the credits say"
@@ -317,7 +317,7 @@ until = [{ hides = { name = "Revert", role = "button" } }]
 [[journey.step]]
 do = "See it ready again"
 only_the_picture = "hovering changes nothing but the view"
-hover = { name = "About: The upload review", role = "button" }
+hover = { name = "About: The upload review", pt = "Sobre: A revisão do envio", role = "button" }
 evidence = [
     { check = "S12.539", expect = [{ shows = { name = "Review upload", role = "button" } }] },
 ]

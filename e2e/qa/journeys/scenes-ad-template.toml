@@ -72,7 +72,7 @@ until = [{ chosen = { starts = "1 · Your desk", pt = "1 · Your desk", role = "
 
 [[journey.step]]
 do = "Ask about the kinds"
-click = { name = "About: The scenes of an ad", role = "button" }
+click = { name = "About: The scenes of an ad", pt = "Sobre: As cenas de um anúncio", role = "button" }
 until = [{ shows = { name = "More in the guide", role = "hyperlink" } }]
 
 [[journey.step]]

@@ -374,20 +374,14 @@ press = "escape"
 evidence = [{ check = "Q1016.02" }]
 
 [[journey.step]]
-do = "Press Space"
+do = "Press Space, and again 2 s later"
+only_the_picture = "it played on, and stands paused"
 press = "space"
-until = [{ shows = { name = "Pause", role = "button" } }]
-evidence = [{ check = "Q1016.02", expect = [{ shows = { name = "Pause", role = "button" } }] }]
-
-[[journey.step]]
-do = "Let it play for 1 s"
-harness = ["wait", "1"]
-
-[[journey.step]]
-do = "Press Space again"
-press = "space"
-until = [{ shows = { name = "Play", role = "button" } }]
-evidence = [{ check = "Q1016.02", expect = [{ shows = { name = "Play", role = "button" } }] }]
+again = 2
+evidence = [
+    { check = "Q1016.02", expect = [{ shows = { name = "Play", role = "button" } }] },
+    { check = "Q1016.02", video = true },
+]
 
 [[journey.step]]
 do = "One frame ahead"
@@ -407,15 +401,14 @@ only_the_picture = "it goes off"
 click = { name = "Snap to words", role = "button" }
 
 [[journey.step]]
-do = "Press Space"
+do = "Press Space, and again 2 s later"
+only_the_picture = "it played on, and stands paused"
 press = "space"
-until = [{ shows = { name = "Pause", role = "button" } }]
-evidence = [{ check = "Q1016.02", expect = [{ shows = { name = "Pause", role = "button" } }] }]
-
-[[journey.step]]
-do = "Press Space again"
-press = "space"
-until = [{ shows = { name = "Play", role = "button" } }]
+again = 2
+evidence = [
+    { check = "Q1016.02", expect = [{ shows = { name = "Play", role = "button" } }] },
+    { check = "Q1016.02", video = true },
+]
 
 [[journey.step]]
 do = "Select the caption “It crossed the orbit of Mars”"

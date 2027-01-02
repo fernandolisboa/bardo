@@ -49,7 +49,7 @@ until = [{ hides = { name = "Start", role = "button" } }, { query = "SELECT stat
 do = "It halts at the track"
 press = "shift"
 until = [{ query = "SELECT state FROM run_ahead ORDER BY started_at DESC LIMIT 1", is = "halted" }]
-within = 240
+within = 900
 
 [[journey.step]]
 do = "Open what it says"
@@ -85,14 +85,14 @@ until = [{ query = "SELECT state FROM run_ahead ORDER BY started_at DESC LIMIT 1
 do = "It halts at the thumbnail's background"
 press = "shift"
 until = [{ query = "SELECT state FROM run_ahead ORDER BY started_at DESC LIMIT 1", is = "halted" }, { shows = { name = "Continue", role = "button" } }]
-within = 240
+within = 900
 evidence = [{ check = "Q865.04" }]
 
 [[journey.step]]
 do = "Go on again"
 click = { name = "Continue", role = "button" }
 until = [{ query = "SELECT state FROM run_ahead ORDER BY started_at DESC LIMIT 1", is = "reached" }]
-within = 60
+within = 400
 
 [[journey.step]]
 do = "Open what it says now"

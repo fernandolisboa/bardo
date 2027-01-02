@@ -410,7 +410,7 @@ until = [
 
 [[journey.step]]
 do = "Wait for its light copies"
-within = 300
+within = 900
 until = [{ hides = { starts = "Light copies ", pt = "Cópias leves ", role = "button" } }]
 
 [[journey.step]]
@@ -637,7 +637,7 @@ until = [{ shows = { name = "Overview", role = "tabitem" } }]
 
 [[journey.step]]
 do = "Wait for its jobs"
-within = 300
+within = 900
 until = [{ shows = { name = "No jobs in progress", role = "button" } }]
 
 [[journey.step]]

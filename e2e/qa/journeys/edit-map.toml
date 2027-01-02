@@ -152,6 +152,11 @@ only_the_picture = "the edge has the keyboard"
 click = { starts = "Drag to make the timeline taller", pt = "Arraste para deixar a linha", role = "button" }
 
 [[journey.step]]
+do = "The first arrow shows where the keyboard is"
+only_the_picture = "the edge is ringed, after a click of the mouse"
+press = "up"
+
+[[journey.step]]
 do = "With the up arrow"
 only_the_picture = "the timeline is taller"
 press = "up"

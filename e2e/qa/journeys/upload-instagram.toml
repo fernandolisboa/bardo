@@ -56,7 +56,7 @@ until = [
 [[journey.step]]
 do = "See the warning"
 only_the_picture = "the picture tells"
-hover = { name = "About: The upload review", role = "button" }
+hover = { name = "About: The upload review", pt = "Sobre: A revisão do envio", role = "button" }
 evidence = [{ check = "S10.24" }]
 
 [[journey]]
@@ -116,7 +116,7 @@ until = [
 [[journey.step]]
 do = "See it up"
 only_the_picture = "the picture tells"
-hover = { name = "About: The upload review", role = "button" }
+hover = { name = "About: The upload review", pt = "Sobre: A revisão do envio", role = "button" }
 evidence = [
     { check = "S10.26", expect = [{ query = "SELECT count(*) FROM job WHERE kind = 'upload' AND state = 'done'", is = "2" }] },
 ]
@@ -178,7 +178,7 @@ until = [
 [[journey.step]]
 do = "See it up, with no link"
 only_the_picture = "the picture tells"
-hover = { name = "About: The upload review", role = "button" }
+hover = { name = "About: The upload review", pt = "Sobre: A revisão do envio", role = "button" }
 evidence = [{ check = "S10.26" }]
 
 [[journey]]
@@ -315,7 +315,7 @@ until = [{ hides = { name = "Search or go to…", role = "edit" } }]
 [[journey.step]]
 do = "See why it did not go"
 only_the_picture = "the picture tells"
-hover = { name = "About: The upload review", role = "button" }
+hover = { name = "About: The upload review", pt = "Sobre: A revisão do envio", role = "button" }
 evidence = [
     { check = "S10.25", expect = [{ query = "SELECT upload_status FROM publication WHERE network = 'instagram_reels' AND upload_status IS NOT NULL ORDER BY rowid DESC LIMIT 1", is = "failed" }] },
 ]

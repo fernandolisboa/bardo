@@ -103,7 +103,7 @@ evidence = [{ check = "Q965.02", look = true }]
 do = "Roll the networks back"
 only_the_picture = "the picture tells"
 wheel = { over = { name = "X", role = "listitem" }, notches = 8 }
-only_in = ["narrow"]
+only_in = ["narrow", "125"]
 
 [[journey.step]]
 do = "Roll to TikTok"

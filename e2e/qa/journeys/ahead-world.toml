@@ -44,7 +44,7 @@ until = [{ chosen = { name = "I accept these risks", role = "checkbox" } }]
 do = "Start it: it halts before it draws"
 click = { name = "Start", role = "button" }
 until = [{ query = "SELECT state FROM run_ahead ORDER BY started_at DESC LIMIT 1", is = "halted" }, { query = "SELECT COUNT(*) FROM reference_picture WHERE character_id = '5b1f0c52-6f0e-4c0b-9b53-3f0a7f1c2d11'", is = "0" }, { shows = { starts = "Unseen: ", role = "button" } }]
-within = 60
+within = 400
 evidence = [{ check = "Q507.06" }]
 
 [[journey.step]]
@@ -86,7 +86,7 @@ until = [{ shows = { name = "Continue", role = "button" } }]
 do = "Go on, through Scenes"
 click = { name = "Continue", role = "button" }
 until = [{ query = "SELECT state FROM run_ahead ORDER BY started_at DESC LIMIT 1", is = "reached" }, { query = "SELECT COUNT(*) FROM reference_picture WHERE character_id = '5b1f0c52-6f0e-4c0b-9b53-3f0a7f1c2d11'", is = "1" }, { hides = { name = "Continue", role = "button" } }]
-within = 60
+within = 400
 evidence = [{ check = "Q507.06" }]
 
 [[journey.step]]

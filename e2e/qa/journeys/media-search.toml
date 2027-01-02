@@ -137,7 +137,7 @@ evidence = [{ check = "S12.547" }, { check = "S12.527" }]
 
 [[journey.step]]
 do = "Open its information"
-click = { name = "About: Reviewing the candidates", role = "button" }
+click = { name = "About: Reviewing the candidates", pt = "Sobre: Revisar os candidatos", role = "button" }
 only_the_picture = "A card opens"
 evidence = [{ check = "S12.547" }, { check = "S12.785" }]
 

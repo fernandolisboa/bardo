@@ -51,7 +51,7 @@ only_the_picture = "the stage is open"
 
 [[journey.step]]
 do = "Look at YouTube's upload"
-hover = { name = "About: The upload review", role = "button" }
+hover = { name = "About: The upload review", pt = "Sobre: A revisão do envio", role = "button" }
 only_the_picture = "what it waits for is there"
 evidence = [{ check = "S12.687" }, { check = "S12.431" }]
 

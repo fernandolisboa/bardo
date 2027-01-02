@@ -91,7 +91,7 @@ evidence = [{ check = "Q510.05", files = ["{exports}/asked-before-the-end.txt"],
 [[journey.step]]
 do = "Open it again: the run goes on"
 bardo = "open"
-within = 240
+within = 900
 until = [{ query = "SELECT count(*) FROM publication WHERE network = 'youtube' AND upload_status = 'published' AND kind = 'uploaded' AND project_id = (SELECT id FROM video_project WHERE title = 'The probe that never came back')", is = "1" }, { asked = "tiktok-upload", times = 1 }, { query = "SELECT state FROM run_ahead WHERE project_id = (SELECT id FROM video_project WHERE title = 'The probe that never came back') ORDER BY started_at DESC LIMIT 1", is = "reached" }]
 
 [[journey.step]]

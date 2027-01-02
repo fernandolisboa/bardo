@@ -100,7 +100,7 @@ until = [
 
 [[journey.step]]
 do = "Wait for the files"
-within = 240
+within = 900
 until = [
     { query = "SELECT count(*) FROM render WHERE project_id=(SELECT id FROM video_project WHERE title='Ahead to YouTube and Kick')", is = "2" },
     { shows = { name = "Go to Publish", role = "button" } },

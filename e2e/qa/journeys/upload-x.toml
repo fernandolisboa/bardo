@@ -56,7 +56,7 @@ until = [
 [[journey.step]]
 do = "See that X asks for credits"
 only_the_picture = "the picture tells"
-hover = { name = "About: The upload review", role = "button" }
+hover = { name = "About: The upload review", pt = "Sobre: A revisão do envio", role = "button" }
 evidence = [
     { check = "S10.61", expect = [{ query = "SELECT count(*) || ' ' || coalesce(sum(amount_micros), 0) FROM cost_record WHERE provider = 'x'", is = "0 0" }] },
 ]
@@ -72,7 +72,7 @@ until = [
 [[journey.step]]
 do = "See the post up"
 only_the_picture = "the picture tells"
-hover = { name = "About: The upload review", role = "button" }
+hover = { name = "About: The upload review", pt = "Sobre: A revisão do envio", role = "button" }
 evidence = [
     { check = "Q984.03" },
     { check = "S10.57", expect = [{ query = "SELECT url FROM publication WHERE network = 'x' AND url IS NOT NULL", holds = "x.com/i/status/" }] },
@@ -151,7 +151,7 @@ until = [
 [[journey.step]]
 do = "See what X says"
 only_the_picture = "the picture tells"
-hover = { name = "About: The upload review", role = "button" }
+hover = { name = "About: The upload review", pt = "Sobre: A revisão do envio", role = "button" }
 evidence = [
     { check = "S10.81", expect = [{ query = "SELECT count(*) || ' ' || coalesce(sum(amount_micros), 0) FROM cost_record WHERE provider = 'x'", is = "1 15000" }, { query = "SELECT state FROM job WHERE kind = 'upload' ORDER BY rowid DESC LIMIT 1", is = "failed" }] },
 ]
@@ -226,7 +226,7 @@ until = [
 [[journey.step]]
 do = "See what Bardo says of it"
 only_the_picture = "the picture tells"
-hover = { name = "About: The upload review", role = "button" }
+hover = { name = "About: The upload review", pt = "Sobre: A revisão do envio", role = "button" }
 evidence = [
     { check = "S10.82", expect = [{ query = "SELECT state FROM job WHERE kind = 'upload' ORDER BY rowid DESC LIMIT 1", is = "failed" }] },
     { check = "G02.02", expect = [{ query = "SELECT state FROM job WHERE kind = 'upload' ORDER BY rowid DESC LIMIT 1", is = "failed" }] },
@@ -242,7 +242,7 @@ until = [
 [[journey.step]]
 do = "See it up"
 only_the_picture = "the picture tells"
-hover = { name = "About: The upload review", role = "button" }
+hover = { name = "About: The upload review", pt = "Sobre: A revisão do envio", role = "button" }
 evidence = [
     { check = "S10.82", expect = [{ query = "SELECT count(*) FROM cost_record WHERE provider = 'x'", is = "2" }] },
 ]
@@ -337,7 +337,7 @@ until = [
 [[journey.step]]
 do = "See it up too"
 only_the_picture = "the picture tells"
-hover = { name = "About: The upload review", role = "button" }
+hover = { name = "About: The upload review", pt = "Sobre: A revisão do envio", role = "button" }
 evidence = [
     { check = "S10.62", expect = [{ query = "SELECT count(*) FROM cost_record WHERE provider = 'x'", is = "3" }] },
 ]

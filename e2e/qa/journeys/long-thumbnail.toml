@@ -284,7 +284,7 @@ click = { name = "Save thumbnail", role = "button" }
 [[journey.step]]
 do = "See the export out of date"
 only_the_picture = "hovering changes nothing but the view"
-hover = { name = "About: The upload review", role = "button" }
+hover = { name = "About: The upload review", pt = "Sobre: A revisão do envio", role = "button" }
 evidence = [{ check = "S10.78" }]
 
 [[journey.step]]
@@ -361,7 +361,7 @@ click = { name = "Upload", role = "button" }
 [[journey.step]]
 do = "See that it asks for a new review"
 only_the_picture = "the picture tells"
-hover = { name = "About: The upload review", role = "button" }
+hover = { name = "About: The upload review", pt = "Sobre: A revisão do envio", role = "button" }
 evidence = [
     { check = "S10.76", expect = [{ query = "SELECT count(*) FROM job WHERE kind = 'upload'", is = "0" }] },
 ]
@@ -392,7 +392,7 @@ until = [
 [[journey.step]]
 do = "See the post"
 only_the_picture = "the picture tells"
-hover = { name = "About: The upload review", role = "button" }
+hover = { name = "About: The upload review", pt = "Sobre: A revisão do envio", role = "button" }
 evidence = [{ check = "S10.76", expect = [{ asked = "youtube-thumbnail", times = 1 }] }]
 
 [[journey]]
@@ -458,5 +458,5 @@ until = [
 [[journey.step]]
 do = "See what YouTube did not take"
 only_the_picture = "the picture tells"
-hover = { name = "About: The upload review", role = "button" }
+hover = { name = "About: The upload review", pt = "Sobre: A revisão do envio", role = "button" }
 evidence = [{ check = "S10.77", expect = [{ asked = "youtube-thumbnail-refused", times = 1 }] }]

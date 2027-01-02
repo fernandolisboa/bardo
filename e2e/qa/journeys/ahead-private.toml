@@ -125,5 +125,5 @@ evidence = [
 [[journey.step]]
 do = "See the texts that went"
 only_the_picture = "it comes into view"
-hover = { name = "About: The upload review", role = "button" }
+hover = { name = "About: The upload review", pt = "Sobre: A revisão do envio", role = "button" }
 evidence = [{ check = "Q510.08" }]

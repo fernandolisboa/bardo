@@ -503,7 +503,7 @@ until = [{ chosen = { name = "Products", role = "tabitem" } }]
 
 [[journey.step]]
 do = "Open the sign of The logo"
-click = { name = "About: The logo", role = "button" }
+click = { name = "About: The logo", pt = "Sobre: O logo", role = "button" }
 until = [{ shows = { name = "More in the guide", nth = 2, role = "hyperlink" } }]
 
 [[journey.step]]

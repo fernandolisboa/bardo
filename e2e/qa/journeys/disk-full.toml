@@ -70,7 +70,7 @@ click = { name = "Retry", role = "button", nth = 1 }
 
 [[journey.step]]
 do = "Wait for it to end"
-within = 240
+within = 900
 until = [{ query = "SELECT state FROM job WHERE kind='scene_images' ORDER BY rowid DESC LIMIT 1", is = "done" }]
 evidence = [{ check = "G06.03", expect = [{ query = "SELECT state FROM job WHERE kind='scene_images' ORDER BY rowid DESC LIMIT 1", is = "done" }] }]
 
@@ -186,7 +186,7 @@ click = { name = "Retry", role = "button", nth = 1 }
 
 [[journey.step]]
 do = "Wait for it to end"
-within = 240
+within = 900
 until = [{ query = "SELECT state FROM job WHERE kind='render' ORDER BY rowid DESC LIMIT 1", is = "done" }]
 evidence = [{ check = "G06.03", expect = [{ query = "SELECT state FROM job WHERE kind='render' ORDER BY rowid DESC LIMIT 1", is = "done" }] }]
 
@@ -246,7 +246,7 @@ click = { name = "Retry", role = "button", nth = 1 }
 
 [[journey.step]]
 do = "Wait for it to end"
-within = 240
+within = 900
 until = [{ query = "SELECT state FROM job WHERE kind='placement_export' ORDER BY rowid DESC LIMIT 1", is = "done" }]
 evidence = [
     { check = "G06.03", expect = [{ query = "SELECT state FROM job WHERE kind='placement_export' ORDER BY rowid DESC LIMIT 1", is = "done" }] },

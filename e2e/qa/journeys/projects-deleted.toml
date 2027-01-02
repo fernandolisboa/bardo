@@ -159,6 +159,10 @@ id = "project-for-good"
 about = "Deletes a project and its folder permanently"
 
 [[journey.step]]
+do = "Empty the Recycle Bin of what came before"
+harness = ["machine", "bin-empty"]
+
+[[journey.step]]
 do = "Open the project switcher"
 click = { name = "Switch project", role = "button" }
 until = [{ shows = { name = "New project…", role = "button" } }]

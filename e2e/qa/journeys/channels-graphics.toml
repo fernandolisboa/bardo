@@ -173,12 +173,6 @@ until = [{ hides = { name = "Bold", pt = "Grossa", role = "text" } }]
 evidence = [{ check = "Q504.01", look = true }, { check = "Q504.01", video = true }]
 
 [[journey.step]]
-do = "Roll to the colours"
-only_the_picture = "the form rolls"
-not_in = ["narrow"]
-wheel = { over = { name = "Start from", pt = "Começar de", role = "combobox" }, notches = -3 }
-
-[[journey.step]]
 do = "Type #1f7a4d in Accent"
 only_the_picture = "the sample is a picture"
 fill = { field = { name = "Accent", pt = "Destaque", role = "edit" }, text = "#1f7a4d" }

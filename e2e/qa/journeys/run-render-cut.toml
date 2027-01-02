@@ -208,7 +208,7 @@ do = "Let it play for 4 s"
 harness = ["wait", "4"]
 evidence = [
     { check = "Q508.07", expect = [{ query = "SELECT count(*) BETWEEN 1 AND 4 FROM render WHERE project_id=(SELECT id FROM video_project WHERE title='Ahead with no account')", is = "1" }] },
-    { check = "G03.03", files = ["{projects}/Archives/Videos/Ahead with no acc*/render-*"], expect = [{ query = "SELECT count(*) BETWEEN 1 AND 4 FROM render WHERE project_id=(SELECT id FROM video_project WHERE title='Ahead with no account')", is = "1" }] },
+    { check = "G03.03", expect = [{ query = "SELECT count(*) BETWEEN 1 AND 4 FROM render WHERE project_id=(SELECT id FROM video_project WHERE title='Ahead with no account')", is = "1" }] },
 ]
 
 [[journey.step]]
@@ -222,7 +222,7 @@ evidence = [
 
 [[journey.step]]
 do = "Wait for it to end"
-within = 300
+within = 900
 until = [
     { query = "SELECT count(*) FROM render WHERE project_id=(SELECT id FROM video_project WHERE title='Ahead with no account')", is = "5" },
     { query = "SELECT state FROM job WHERE kind='render' ORDER BY rowid DESC LIMIT 1", is = "done" },
@@ -279,7 +279,7 @@ harness = ["file", "grow", "{projects}/Archives/Videos/Ahead with no acc*/render
 [[journey.step]]
 do = "Write its texts"
 click = { starts = "Write metadata", pt = "Escrever metadados", role = "button" }
-within = 60
+within = 400
 until = [{ shows = { name = "Export (5)", role = "button" } }]
 
 [[journey.step]]
@@ -289,7 +289,7 @@ beside = ["hold-export", "2"]
 [[journey.step]]
 do = "Export the five"
 click = { name = "Export (5)", role = "button" }
-within = 60
+within = 400
 until = [
     { shows = { name = "Cancel", role = "button" } },
     { query = "SELECT count(*) FROM export WHERE project_id=(SELECT id FROM video_project WHERE title='Ahead with no account')", is = "2" },

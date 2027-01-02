@@ -90,7 +90,7 @@ within = 40
 do = "The job's time comes and passes with only the agent there"
 harness = ["query", "SELECT 1"]
 until = [{ query = "SELECT strftime('%s', 'now') * 1000 > retry_at + 15000 FROM job WHERE kind = 'theme_suggestion' ORDER BY rowid DESC LIMIT 1", is = "1" }]
-within = 300
+within = 900
 
 [[journey.step]]
 do = "Read how the job stands"

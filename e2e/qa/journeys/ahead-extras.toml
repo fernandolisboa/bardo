@@ -54,7 +54,7 @@ until = [{ chosen = { name = "Jobs", role = "tabitem" } }]
 do = "It reached Publish"
 press = "shift"
 until = [{ query = "SELECT state FROM run_ahead ORDER BY started_at DESC LIMIT 1", is = "reached" }, { query = "SELECT state FROM job WHERE kind = 'export' AND run_ahead_id IS NOT NULL ORDER BY rowid DESC LIMIT 1", is = "done" }]
-within = 240
+within = 900
 evidence = [{ check = "Q865.02" }]
 
 [[journey.step]]

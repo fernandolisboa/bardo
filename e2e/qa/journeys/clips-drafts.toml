@@ -32,7 +32,7 @@ until = [{ chosen = { starts = "1 ·", pt = "1 ·", role = "listitem" } }]
 [[journey.step]]
 do = "The prices of both ways"
 only_the_picture = "the buttons are scrolled into view"
-hover = { name = "About: Drafts and finals", role = "button" }
+hover = { name = "About: Drafts and finals", pt = "Sobre: Rascunhos e finais", role = "button" }
 evidence = [{ check = "Q730.03", expect = [{ shows = { starts = "Animate as a draft", role = "button" } }] }]
 
 [[journey.step]]

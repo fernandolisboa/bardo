@@ -111,7 +111,7 @@ until = [{ hides = { name = "Close the map", role = "button" } }]
 
 [[journey.step]]
 do = "Tick the sentence that comments on it"
-click = { name = "It crossed the orbit of Mars within a year.", above = { name = "About: Someone else's material", role = "button" }, role = "button" }
+click = { name = "It crossed the orbit of Mars within a year.", above = { name = "About: Someone else's material", pt = "Sobre: Material de terceiros", role = "button" }, role = "button" }
 until = [
     { query = "SELECT ties LIKE '%orbit%' FROM commentary_excerpt WHERE project_id=(SELECT id FROM video_project WHERE title='The probe that never came back') AND 1 ORDER BY rowid DESC LIMIT 1", is = "1" },
 ]

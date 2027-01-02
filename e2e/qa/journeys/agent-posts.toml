@@ -120,7 +120,7 @@ until = [
 [[journey.step]]
 do = "See it published"
 only_the_picture = "hovering changes nothing but the view"
-hover = { name = "About: The upload review", role = "button" }
+hover = { name = "About: The upload review", pt = "Sobre: A revisão do envio", role = "button" }
 evidence = [
     { check = "S10.40", expect = [{ query = "SELECT count(*) FROM publication WHERE upload_status = 'published'", is = "1" }, { asked = "instagram-upload-scheduled", times = 1 }], files = ["{logs}/agent.log", "{logs}/bardo.log"] },
 ]
@@ -259,7 +259,7 @@ until = [{ chosen = { name = "Instagram Reels", role = "listitem" } }]
 [[journey.step]]
 do = "See what the agent posted"
 only_the_picture = "hovering changes nothing but the view"
-hover = { name = "About: The upload review", role = "button" }
+hover = { name = "About: The upload review", pt = "Sobre: A revisão do envio", role = "button" }
 evidence = [
     { check = "S10.39", expect = [{ query = "SELECT count(*) FROM job WHERE kind = 'upload' AND state = 'done'", is = "2" }] },
     { check = "S10.40", expect = [{ query = "SELECT strftime('%Y-%m-%d', upload_publish_at / 1000, 'unixepoch') FROM publication WHERE upload_status = 'published' AND network = 'instagram_reels'", is = "2028-03-22" }, { asked = "instagram-upload-scheduled", times = 1 }], files = ["{logs}/agent.log", "{logs}/bardo.log"] },

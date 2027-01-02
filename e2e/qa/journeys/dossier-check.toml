@@ -267,7 +267,7 @@ until = [{ chosen = { starts = "Script · ", pt = "Roteiro · ", role = "tabitem
 
 [[journey.step]]
 do = "Show what writing again costs"
-wheel = { over = { name = "About: The script check", role = "button" }, notches = -30 }
+wheel = { over = { name = "About: The script check", pt = "Sobre: A revisão do roteiro", role = "button" }, notches = -30 }
 only_the_picture = "The page rolls"
 evidence = [{ check = "S12.499" }]
 

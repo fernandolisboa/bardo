@@ -81,7 +81,7 @@ until = [
 
 [[journey.step]]
 do = "Wait for the files"
-within = 240
+within = 900
 until = [
     { query = "SELECT count(*) FROM render WHERE project_id=(SELECT id FROM video_project WHERE title='Ahead to YouTube and Kick')", is = "2" },
     { shows = { name = "Go to Publish", role = "button" } },
@@ -116,7 +116,7 @@ evidence = [{ check = "Q968.02", expect = [{ chosen = { starts = "Publish · ", 
 [[journey.step]]
 do = "Write its texts"
 click = { starts = "Write metadata", pt = "Escrever metadados", role = "button" }
-within = 60
+within = 400
 until = [{ shows = { name = "YouTube", role = "checkbox" } }]
 
 [[journey]]
@@ -648,7 +648,7 @@ evidence = [
 
 [[journey.step]]
 do = "Wait for the file"
-within = 240
+within = 900
 until = [
     { query = "SELECT state FROM job WHERE kind='render' ORDER BY rowid DESC LIMIT 1", is = "done" },
     { shows = { name = "Play", role = "button" } },
@@ -730,7 +730,7 @@ evidence = [
 [[journey.step]]
 do = "Export"
 click = { name = "Export (1)", role = "button" }
-within = 60
+within = 400
 until = [{ file = "{exports}/Ahead to YouTube*/Kick/*.mp4" }]
 evidence = [
     { check = "Q962.01", expect = [{ file = "{exports}/Ahead to YouTube*/Kick/*.mp4" }, { shows = { name = "Open Render", role = "button" } }] },
@@ -789,7 +789,7 @@ until = [
 
 [[journey.step]]
 do = "Wait for the file"
-within = 240
+within = 900
 until = [
     { query = "SELECT state FROM job WHERE kind='render' ORDER BY rowid DESC LIMIT 1", is = "done" },
     { shows = { name = "Go to Publish", role = "button" } },

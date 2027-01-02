@@ -375,10 +375,10 @@ click = { name = "Kling 2.5 Turbo 1080p", above = { name = "Split (S)", role = "
 until = [{ chosen = { name = "Kling 2.5 Turbo 1080p", above = { name = "Split (S)", role = "button" }, role = "radiobutton" } }]
 
 [[journey.step]]
-do = "Write “Slow pan to the Side, Steady”"
-fill = { field = { name = "Note for the model (optional)", above = { name = "Split (S)", role = "button" }, role = "edit" }, text = "Slow pan to the Side, Steady" }
+do = "Write “Slow pan to the Side, Steady and low”"
+fill = { field = { name = "Note for the model (optional)", above = { name = "Split (S)", role = "button" }, role = "edit" }, text = "Slow pan to the Side, Steady and low" }
 until = [
-    { field = { name = "Note for the model (optional)", above = { name = "Split (S)", role = "button" }, role = "edit" }, is = "Slow pan to the Side, Steady" },
+    { field = { name = "Note for the model (optional)", above = { name = "Split (S)", role = "button" }, role = "edit" }, is = "Slow pan to the Side, Steady and low" },
 ]
 
 [[journey.step]]

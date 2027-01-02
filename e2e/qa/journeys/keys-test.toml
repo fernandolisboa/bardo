@@ -29,13 +29,8 @@ until = [{ shows = { name = "Back to Keys and plans", role = "button" } }]
 evidence = [{ check = "S3.04" }]
 
 [[journey.step]]
-do = "Go to the field"
-click = { name = "Claude", role = "edit" }
-only_the_picture = "the caret is in it"
-
-[[journey.step]]
 do = "Write a key"
-type = "sk-ant-api03-qa-claude-0000000000001234"
+fill = { field = { name = "Claude", role = "edit" }, text = "sk-ant-api03-qa-claude-0000000000001234" }
 only_the_picture = "the key is hidden by dots"
 
 [[journey.step]]
@@ -86,13 +81,8 @@ click = { name = "Back to Keys and plans", role = "button" }
 until = [{ hides = { name = "Back to Keys and plans", role = "button" } }]
 
 [[journey.step]]
-do = "Go to the empty field"
-click = { nth = 2, role = "edit" }
-only_the_picture = "the caret shows"
-
-[[journey.step]]
 do = "Write a key"
-type = "sk-proj-qa-openai-0000000000001234"
+fill = { field = { nth = 2, role = "edit" }, text = "sk-proj-qa-openai-0000000000001234" }
 only_the_picture = "the key is hidden by dots"
 
 [[journey.step]]

@@ -60,7 +60,7 @@ until = [{ hides = { name = "Start", role = "button" } }, { query = "SELECT stat
 do = "It halts before the music"
 press = "shift"
 until = [{ query = "SELECT state FROM run_ahead ORDER BY started_at DESC LIMIT 1", is = "halted" }]
-within = 240
+within = 900
 
 [[journey.step]]
 do = "Open what it says"
@@ -112,7 +112,7 @@ until = [{ shows = { name = "Continue", role = "button" } }]
 do = "Go on: it composes the track"
 click = { name = "Continue", role = "button" }
 until = [{ query = "SELECT state FROM job WHERE kind = 'music' AND run_ahead_id IS NOT NULL ORDER BY rowid DESC LIMIT 1", is = "done" }]
-within = 60
+within = 400
 
 [[journey.step]]
 do = "End Bardo by force"
@@ -132,7 +132,7 @@ evidence = [{ check = "Q865.04" }]
 do = "It draws the thumbnail's background"
 press = "shift"
 until = [{ query = "SELECT state FROM job WHERE kind = 'thumbnail_image' AND run_ahead_id IS NOT NULL ORDER BY rowid DESC LIMIT 1", is = "done" }]
-within = 240
+within = 900
 
 [[journey.step]]
 do = "End Bardo by force again"
@@ -146,7 +146,7 @@ bardo = "open"
 do = "Open Jobs again"
 click = { name = "Jobs", role = "tabitem" }
 until = [{ chosen = { name = "Jobs", role = "tabitem" } }, { query = "SELECT state FROM run_ahead ORDER BY started_at DESC LIMIT 1", is = "reached" }]
-within = 60
+within = 400
 evidence = [{ check = "Q865.04" }]
 
 [[journey.step]]

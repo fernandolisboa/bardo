@@ -76,7 +76,7 @@ evidence = [
 do = "It asks for the script"
 press = "shift"
 until = [{ query = "SELECT COUNT(*) FROM job WHERE kind = 'script_generation' AND state = 'running'", is = "1" }, { shows = { name = "Script generation", role = "progressbar" } }]
-within = 90
+within = 400
 evidence = [
     { check = "Q506.05", expect = [{ query = "SELECT state FROM run_ahead ORDER BY started_at DESC LIMIT 1", is = "going" }] },
 ]

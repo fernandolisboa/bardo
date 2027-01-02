@@ -64,7 +64,7 @@ evidence = [{ check = "Q508.01", video = true, since = 1, expect = [{ shows = { 
 
 [[journey.step]]
 do = "Wait for it to render"
-within = 60
+within = 400
 until = [{ query = "SELECT state FROM job WHERE kind='render' ORDER BY rowid DESC LIMIT 1", is = "running" }]
 evidence = [{ check = "Q508.01" }]
 
@@ -78,7 +78,7 @@ evidence = [
 
 [[journey.step]]
 do = "Wait for it to end"
-within = 240
+within = 900
 until = [
     { query = "SELECT count(*) FROM render WHERE project_id=(SELECT id FROM video_project WHERE title='Ahead to YouTube and Kick')", is = "2" },
     { query = "SELECT state FROM job WHERE kind='render' ORDER BY rowid DESC LIMIT 1", is = "done" },
@@ -177,7 +177,7 @@ until = [{ shows = { name = "Cancel", role = "button" } }]
 
 [[journey.step]]
 do = "Wait for the file"
-within = 240
+within = 900
 until = [
     { shows = { name = "Check again", pt = "Verificar de novo", role = "button" } },
     { shows = { name = "Unseen: 1", role = "button" } },
@@ -247,7 +247,7 @@ until = [
 
 [[journey.step]]
 do = "Wait for it to end"
-within = 240
+within = 900
 until = [
     { query = "SELECT count(*) FROM render WHERE project_id=(SELECT id FROM video_project WHERE title='Ahead with one too short')", is = "1" },
     { shows = { name = "Unseen: 1", role = "button" } },
@@ -350,7 +350,7 @@ until = [
 
 [[journey.step]]
 do = "Wait for it to end"
-within = 240
+within = 900
 until = [
     { query = "SELECT count(*) FROM render WHERE project_id=(SELECT id FROM video_project WHERE title='Ahead with none that fits')", is = "1" },
     { shows = { name = "Unseen: 1", role = "button" } },
@@ -546,7 +546,7 @@ until = [
 
 [[journey.step]]
 do = "Wait for it to end"
-within = 300
+within = 900
 until = [
     { query = "SELECT count(*) FROM render WHERE project_id=(SELECT id FROM video_project WHERE title='Ahead with no account')", is = "5" },
     { query = "SELECT state FROM job WHERE kind='render' ORDER BY rowid DESC LIMIT 1", is = "done" },

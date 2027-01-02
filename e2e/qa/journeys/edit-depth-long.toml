@@ -67,7 +67,7 @@ until = [
 
 [[journey.step]]
 do = "Wait for its light copies"
-within = 300
+within = 900
 until = [{ hides = { starts = "Light copies ", pt = "Cópias leves ", role = "button" } }]
 
 [[journey.step]]

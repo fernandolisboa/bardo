@@ -218,11 +218,11 @@ until = [
 [[journey.step]]
 do = "Select the excerpt"
 click = { name = "The long watch (1968).mp4", role = "listitem", at = [0.5, 0.5] }
-until = [{ shows = { name = "Take off the cut", above = { name = "About: Someone else's material", role = "button" }, role = "button" } }]
+until = [{ shows = { name = "Take off the cut", above = { name = "About: Someone else's material", pt = "Sobre: Material de terceiros", role = "button" }, role = "button" } }]
 
 [[journey.step]]
 do = "Turn its sound off"
-click = { name = "Play its sound", above = { name = "About: Someone else's material", role = "button" }, role = "button" }
+click = { name = "Play its sound", above = { name = "About: Someone else's material", pt = "Sobre: Material de terceiros", role = "button" }, role = "button" }
 until = [
     { query = "SELECT sound FROM commentary_excerpt WHERE project_id=(SELECT id FROM video_project WHERE title='The probe that never came back') AND 1 ORDER BY rowid DESC LIMIT 1", is = "0" },
 ]
@@ -256,11 +256,11 @@ until = [
 [[journey.step]]
 do = "Select the excerpt"
 click = { name = "The long watch (1968).mp4", role = "listitem", at = [0.5, 0.5] }
-until = [{ shows = { name = "Take off the cut", above = { name = "About: Someone else's material", role = "button" }, role = "button" } }]
+until = [{ shows = { name = "Take off the cut", above = { name = "About: Someone else's material", pt = "Sobre: Material de terceiros", role = "button" }, role = "button" } }]
 
 [[journey.step]]
 do = "Turn its sound on again"
-click = { name = "Play its sound", above = { name = "About: Someone else's material", role = "button" }, role = "button" }
+click = { name = "Play its sound", above = { name = "About: Someone else's material", pt = "Sobre: Material de terceiros", role = "button" }, role = "button" }
 until = [
     { query = "SELECT sound FROM commentary_excerpt WHERE project_id=(SELECT id FROM video_project WHERE title='The probe that never came back') AND 1 ORDER BY rowid DESC LIMIT 1", is = "1" },
 ]
@@ -291,11 +291,11 @@ until = [
 [[journey.step]]
 do = "Select the excerpt"
 click = { name = "The long watch (1968).mp4", role = "listitem", at = [0.5, 0.5] }
-until = [{ shows = { name = "Take off the cut", above = { name = "About: Someone else's material", role = "button" }, role = "button" } }]
+until = [{ shows = { name = "Take off the cut", above = { name = "About: Someone else's material", pt = "Sobre: Material de terceiros", role = "button" }, role = "button" } }]
 
 [[journey.step]]
 do = "Lower its level"
-click = { name = "Level: less", above = { name = "About: Someone else's material", role = "button" }, role = "button" }
+click = { name = "Level: less", above = { name = "About: Someone else's material", pt = "Sobre: Material de terceiros", role = "button" }, role = "button" }
 until = [
     { query = "SELECT sound_gain_tenths<0 FROM commentary_excerpt WHERE project_id=(SELECT id FROM video_project WHERE title='The probe that never came back') AND 1 ORDER BY rowid DESC LIMIT 1", is = "1" },
 ]
@@ -327,11 +327,11 @@ until = [
 [[journey.step]]
 do = "Select the excerpt"
 click = { name = "The long watch (1968).mp4", role = "listitem", at = [0.5, 0.5] }
-until = [{ shows = { name = "Take off the cut", above = { name = "About: Someone else's material", role = "button" }, role = "button" } }]
+until = [{ shows = { name = "Take off the cut", above = { name = "About: Someone else's material", pt = "Sobre: Material de terceiros", role = "button" }, role = "button" } }]
 
 [[journey.step]]
 do = "Bring its level back"
-click = { name = "Level: more", above = { name = "About: Someone else's material", role = "button" }, role = "button" }
+click = { name = "Level: more", above = { name = "About: Someone else's material", pt = "Sobre: Material de terceiros", role = "button" }, role = "button" }
 until = [
     { query = "SELECT sound_gain_tenths FROM commentary_excerpt WHERE project_id=(SELECT id FROM video_project WHERE title='The probe that never came back') AND 1 ORDER BY rowid DESC LIMIT 1", is = "0" },
 ]

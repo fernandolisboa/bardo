@@ -274,11 +274,6 @@ until = [
 ]
 
 [[journey.step]]
-do = "Go back to the start"
-only_the_picture = "the playhead is at the start"
-press = "home"
-
-[[journey.step]]
 do = "Let the preview get ready"
 harness = ["wait", "1"]
 
@@ -376,7 +371,7 @@ until = [
 
 [[journey.step]]
 do = "Wait for the files"
-within = 240
+within = 900
 until = [{ shows = { name = "Check again", role = "button" } }]
 
 [[journey.step]]
@@ -440,7 +435,7 @@ until = [
 
 [[journey.step]]
 do = "Wait for the files"
-within = 240
+within = 900
 until = [{ shows = { name = "Check again", role = "button" } }]
 
 [[journey.step]]
@@ -741,11 +736,6 @@ until = [
     { shows = { name = "Review & render", role = "button" } },
     { hides = { starts = "Publish · ", pt = "Publicação · ", role = "tabitem" } },
 ]
-
-[[journey.step]]
-do = "Go back to the start"
-only_the_picture = "the playhead is at the start"
-press = "home"
 
 [[journey.step]]
 do = "Let the preview get ready"

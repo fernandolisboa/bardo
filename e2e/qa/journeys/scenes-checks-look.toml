@@ -36,7 +36,7 @@ until = [{ shows = { starts = "Check the pictures · about", pt = "Pedir revisã
 [[journey.step]]
 do = "Roll the card to its second check"
 only_the_picture = "the card rolls"
-wheel = { over = { name = "About: The scene plan check", role = "button" }, notches = -12 }
+wheel = { over = { name = "About: The scene plan check", pt = "Sobre: A revisão do plano de cenas", role = "button" }, notches = -12 }
 only_in = ["narrow"]
 not_in = ["bancada", "palco"]
 
@@ -65,7 +65,7 @@ until = [
 [[journey.step]]
 do = "Roll the card back"
 only_the_picture = "the card rolls"
-wheel = { over = { name = "About: The picture check", role = "button" }, notches = 12 }
+wheel = { over = { name = "About: The picture check", pt = "Sobre: A revisão das imagens", role = "button" }, notches = 12 }
 only_in = ["narrow"]
 not_in = ["bancada", "palco"]
 

@@ -56,7 +56,7 @@ evidence = [{ check = "S12.120", expect = [{ query = "SELECT COUNT(*) FROM job W
 [[journey.step]]
 do = "Open the sign of the section"
 only_the_picture = "what it is opens beside the sign"
-click = { name = "About: A concept image for an idea", role = "button" }
+click = { name = "About: A concept image for an idea", pt = "Sobre: Uma imagem de conceito para uma ideia", role = "button" }
 evidence = [{ check = "S12.124" }]
 
 [[journey.step]]

@@ -97,7 +97,7 @@ until = [{ hides = { name = "Start", role = "button" } }, { query = "SELECT stat
 do = "It halts at the track"
 press = "shift"
 until = [{ query = "SELECT state FROM run_ahead ORDER BY started_at DESC LIMIT 1", is = "halted" }, { asked = "elevenlabs-music-not-allowed" }]
-within = 240
+within = 900
 evidence = [{ check = "Q865.03" }]
 
 [[journey.step]]
@@ -161,7 +161,7 @@ only_the_picture = "the music is open"
 do = "Compose a track by hand"
 click = { starts = "Generate music", role = "button" }
 until = [{ shows = { name = "Use this track", role = "button" } }]
-within = 60
+within = 400
 evidence = [{ check = "Q865.03" }]
 
 [[journey.step]]
@@ -304,7 +304,7 @@ until = [{ shows = { name = "Music prompt", role = "edit" } }]
 do = "Compose a track by hand"
 click = { starts = "Generate music", role = "button" }
 until = [{ shows = { name = "Use this track", role = "button" } }]
-within = 60
+within = 400
 
 [[journey.step]]
 do = "Use it"

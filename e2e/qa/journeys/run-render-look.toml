@@ -65,7 +65,7 @@ until = [{ hides = { name = "Start", pt = "Começar", role = "button" } }]
 
 [[journey.step]]
 do = "Wait for its file"
-within = 240
+within = 900
 until = [
     { query = "SELECT count(*) FROM render WHERE project_id=(SELECT id FROM video_project WHERE title='Ahead with two left out')", is = "1" },
     { shows = { name = "Unseen: 1", role = "button" } },
@@ -130,7 +130,7 @@ until = [
 
 [[journey.step]]
 do = "Wait for its files"
-within = 300
+within = 900
 until = [
     { query = "SELECT count(*) FROM render WHERE project_id=(SELECT id FROM video_project WHERE title='Ahead with no account')", is = "5" },
     { shows = { name = "Unseen: 5", role = "button" } },

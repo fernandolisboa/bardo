@@ -231,6 +231,7 @@ pub fn machine(what: &[String]) -> anyhow::Result<Value> {
         ["running", to, ref names @ ..] => write(to, &accounts::running(names)?)?,
         ["bin-list", to] => write(to, &binned()?)?,
         ["bin-restore", name] => restore_from_bin(name)?,
+        ["bin-empty"] => trash::os_limited::purge_all(trash::os_limited::list()?)?,
         _ => bail!("no such change: machine {}", words.join(" ")),
     }
     Ok(json!({ "done": words.join(" ") }))
@@ -809,17 +810,14 @@ fn binned() -> anyhow::Result<String> {
     ))
 }
 
-/// *Restore* in the Recycle Bin, of what has this name there.
+/// *Restore* in the Recycle Bin, of what went there last with this name: the
+/// journeys before this one leave theirs.
 fn restore_from_bin(name: &str) -> anyhow::Result<()> {
-    let items: Vec<_> = (trash::os_limited::list()?.into_iter())
+    let last = (trash::os_limited::list()?.into_iter())
         .filter(|item| item.name.to_string_lossy() == name)
-        .collect();
-    ensure!(
-        items.len() == 1,
-        "{} of {name} in the Recycle Bin",
-        items.len()
-    );
-    Ok(trash::os_limited::restore_all(items)?)
+        .max_by_key(|item| item.time_deleted)
+        .with_context(|| format!("no {name} in the Recycle Bin"))?;
+    Ok(trash::os_limited::restore_all([last])?)
 }
 
 /// A second drive, in a file of its own: a disk of Windows', not a folder
@@ -834,7 +832,20 @@ fn add_drive(letter: &str, megabytes: u32) -> anyhow::Result<()> {
         folder.join(format!("qa-drive-{letter}.vhdx")),
         folder.join(format!("qa-drive-{letter}.txt")),
     );
-    ensure!(!disk.exists(), "{letter}: is there already");
+    // One of a run before it, which stopped: this one begins with an empty one.
+    if disk.exists() {
+        let undo = folder.join(format!("qa-drive-{letter}-off.txt"));
+        std::fs::write(
+            &undo,
+            format!(
+                "select vdisk file=\"{}\"\r\ndetach vdisk\r\n",
+                disk.display()
+            ),
+        )?;
+        // It may stand detached already.
+        command("diskpart", &["/s", &undo.to_string_lossy()]).ok();
+        std::fs::remove_file(&disk)?;
+    }
     std::fs::write(
         &script,
         format!(

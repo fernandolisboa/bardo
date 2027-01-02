@@ -68,7 +68,7 @@ until = [{ chosen = { name = "I accept that Bardo posts this video without my re
 [[journey.step]]
 do = "Start it: the files are checked"
 click = { name = "Start", role = "button" }
-within = 90
+within = 400
 until = [{ asked = "reels-room-slow", times = 1 }, { hides = { name = "Start", role = "button" } }]
 evidence = [{ check = "Q510.05", expect = [{ query = "SELECT count(*) FROM publication WHERE kind = 'uploaded' AND project_id = (SELECT id FROM video_project WHERE title = 'The probe that never came back')", is = "0" }] }]
 
@@ -86,13 +86,13 @@ until = [{ closed = true }]
 [[journey.step]]
 do = "Open it again: the run goes on"
 bardo = "open"
-within = 240
+within = 900
 until = [{ asked = "youtube-upload", times = 1 }, { asked = "instagram-upload", times = 1 }, { query = "SELECT count(*) FROM publication WHERE network = 'youtube' AND upload_status = 'published' AND kind = 'uploaded' AND project_id = (SELECT id FROM video_project WHERE title = 'The probe that never came back')", is = "1" }]
 
 [[journey.step]]
 do = "Open Jobs: both uploads end"
 click = { name = "Jobs", role = "tabitem" }
-within = 240
+within = 900
 until = [{ chosen = { name = "Jobs", role = "tabitem" } }, { query = "SELECT count(*) FROM job WHERE kind = 'upload' AND state = 'done' AND video_title = 'The probe that never came back'", is = "2" }]
 evidence = [{ check = "Q510.05" }]
 

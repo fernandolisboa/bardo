@@ -169,10 +169,10 @@ click = { name = "Excerpt 1", role = "hyperlink" }
 within = 30
 until = [
     { shows = { name = "Review & render", role = "button" } },
-    { shows = { name = "Take off the cut", above = { name = "About: Someone else's material", role = "button" }, role = "button" } },
+    { shows = { name = "Take off the cut", above = { name = "About: Someone else's material", pt = "Sobre: Material de terceiros", role = "button" }, role = "button" } },
 ]
 evidence = [
-    { check = "Q479.06", expect = [{ shows = { name = "Take off the cut", above = { name = "About: Someone else's material", role = "button" }, role = "button" } }] },
+    { check = "Q479.06", expect = [{ shows = { name = "Take off the cut", above = { name = "About: Someone else's material", pt = "Sobre: Material de terceiros", role = "button" }, role = "button" } }] },
 ]
 
 [[journey.step]]

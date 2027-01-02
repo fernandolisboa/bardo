@@ -190,7 +190,7 @@ until = [{ hides = { name = "Render now", role = "button" } }]
 
 [[journey.step]]
 do = "Wait for the file"
-within = 300
+within = 900
 until = [{ query = "SELECT count(*) FROM render WHERE project_id=(SELECT id FROM video_project WHERE title='How long a signal lasts')", is = "1" }]
 
 [[journey.step]]

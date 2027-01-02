@@ -256,7 +256,7 @@ until = [{ hides = { name = "Upload", role = "button" } }, { asked = "youtube-up
 [[journey.step]]
 do = "See it sent"
 only_the_picture = "it comes into view"
-hover = { name = "About: The upload review", role = "button" }
+hover = { name = "About: The upload review", pt = "Sobre: A revisão do envio", role = "button" }
 evidence = [
     { check = "Q509.07", expect = [{ query = "SELECT group_concat(kind) FROM (SELECT kind FROM unseen WHERE kind LIKE 'post_text%' AND seen_at IS NULL ORDER BY kind)", is = "post_text_youtube" }, { query = "SELECT count(*) FROM publication WHERE kind = 'uploaded'", is = "1" }] },
 ]

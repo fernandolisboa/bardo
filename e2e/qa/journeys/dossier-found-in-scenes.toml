@@ -147,7 +147,7 @@ until = [
     { query = "SELECT count(*) FROM job WHERE kind = 'render' AND state = 'done'", is = "2" },
     { shows = { starts = "Render · Files: 4", role = "tabitem" } },
 ]
-within = 240
+within = 900
 evidence = [{ check = "Q479.08" }]
 
 [[journey]]

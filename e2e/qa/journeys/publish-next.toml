@@ -198,7 +198,7 @@ evidence = [
 [[journey.step]]
 do = "See what leads its post"
 only_the_picture = "the picture tells"
-hover = { name = "About: The upload review", role = "button" }
+hover = { name = "About: The upload review", pt = "Sobre: A revisão do envio", role = "button" }
 evidence = [
     { check = "Q984.01", look = true },
 ]

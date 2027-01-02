@@ -46,7 +46,7 @@ until = [{ chosen = { name = "Instagram Reels", role = "listitem" } }]
 [[journey.step]]
 do = "See that the review stays closed"
 only_the_picture = "the picture tells"
-hover = { name = "About: The upload review", role = "button" }
+hover = { name = "About: The upload review", pt = "Sobre: A revisão do envio", role = "button" }
 evidence = [{ check = "S10.18" }]
 
 [[journey]]
@@ -311,7 +311,7 @@ until = [
 [[journey.step]]
 do = "See that a sixth may not go yet"
 only_the_picture = "the picture tells"
-hover = { name = "About: The upload review", role = "button" }
+hover = { name = "About: The upload review", pt = "Sobre: A revisão do envio", role = "button" }
 evidence = [{ check = "S10.48" }]
 
 [[journey]]

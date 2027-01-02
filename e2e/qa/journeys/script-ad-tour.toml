@@ -107,7 +107,7 @@ until = [
 
 [[journey.step]]
 do = "See what the card says of itself"
-click = { name = "About: The claims check", role = "button", nth = 1 }
+click = { name = "About: The claims check", pt = "Sobre: A checagem de afirmações", role = "button", nth = 1 }
 until = [{ shows = { name = "More in the guide", role = "hyperlink" } }]
 evidence = [{ check = "S12.97" }]
 

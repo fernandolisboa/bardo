@@ -58,7 +58,7 @@ within = 20
 
 [[journey.step]]
 do = "Pick its file"
-choose_file = "{work}/Elsewhere/bardo-project.json"
+choose_file = "{work}/Elsewhere"
 until = [{ query = "SELECT COUNT(*) FROM project WHERE folder LIKE '%Elsewhere%'", is = "1" }, { query = "SELECT state FROM job WHERE kind = 'script_generation' ORDER BY rowid DESC LIMIT 1", is = "done" }]
 within = 60
 evidence = [{ check = "S12.169" }]

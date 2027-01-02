@@ -109,7 +109,7 @@ evidence = [{ check = "Q710.06", expect = [{ query = "SELECT count(*) FROM piece
 
 [[journey.step]]
 do = "The open editor takes the windows"
-within = 240
+within = 900
 until = [{ query = "SELECT looked FROM piece_faces", is = "1" }]
 evidence = [{ check = "Q710.06", expect = [{ chosen = { name = "Automatic", role = "radiobutton" } }] }]
 

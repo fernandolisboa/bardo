@@ -47,7 +47,7 @@ until = [{ hides = { name = "Upload", role = "button" } }, { asked = "youtube-up
 [[journey.step]]
 do = "See that YouTube is tried again"
 only_the_picture = "the picture tells"
-hover = { name = "About: The upload review", role = "button" }
+hover = { name = "About: The upload review", pt = "Sobre: A revisão do envio", role = "button" }
 evidence = [{ check = "S10.05" }, { check = "G02.02" }]
 
 [[journey.step]]
@@ -71,7 +71,7 @@ until = [
 [[journey.step]]
 do = "See that Instagram Reels is tried again"
 only_the_picture = "the picture tells"
-hover = { name = "About: The upload review", role = "button" }
+hover = { name = "About: The upload review", pt = "Sobre: A revisão do envio", role = "button" }
 evidence = [{ check = "G02.02" }, { check = "S10.21" }]
 
 [[journey.step]]
@@ -95,7 +95,7 @@ until = [
 [[journey.step]]
 do = "See that TikTok is tried again"
 only_the_picture = "the picture tells"
-hover = { name = "About: The upload review", role = "button" }
+hover = { name = "About: The upload review", pt = "Sobre: A revisão do envio", role = "button" }
 evidence = [{ check = "G02.02" }]
 
 [[journey.step]]
@@ -124,7 +124,7 @@ until = [
 [[journey.step]]
 do = "See that X is tried again"
 only_the_picture = "the picture tells"
-hover = { name = "About: The upload review", role = "button" }
+hover = { name = "About: The upload review", pt = "Sobre: A revisão do envio", role = "button" }
 evidence = [{ check = "G02.02" }]
 
 [[journey.step]]
@@ -162,7 +162,7 @@ until = [{ chosen = { name = "Instagram Reels", role = "listitem" } }]
 [[journey.step]]
 do = "See the Reel up"
 only_the_picture = "the picture tells"
-hover = { name = "About: The upload review", role = "button" }
+hover = { name = "About: The upload review", pt = "Sobre: A revisão do envio", role = "button" }
 evidence = [{ check = "G02.02" }, { check = "S10.21" }]
 
 [[journey.step]]
@@ -173,7 +173,7 @@ until = [{ chosen = { name = "YouTube", role = "listitem" } }]
 [[journey.step]]
 do = "See the video up"
 only_the_picture = "the picture tells"
-hover = { name = "About: The upload review", role = "button" }
+hover = { name = "About: The upload review", pt = "Sobre: A revisão do envio", role = "button" }
 evidence = [{ check = "S10.05" }, { check = "G02.02" }]
 
 [[journey]]
@@ -276,7 +276,7 @@ until = [{ shows = { starts = "Export (", pt = "Exportar (", role = "button" } }
 [[journey.step]]
 do = "See the video up"
 only_the_picture = "the picture tells"
-hover = { name = "About: The upload review", role = "button" }
+hover = { name = "About: The upload review", pt = "Sobre: A revisão do envio", role = "button" }
 evidence = [
     { check = "S10.05", expect = [{ query = "SELECT count(*) FROM publication WHERE network = 'youtube' AND upload_status IS NOT NULL", is = "1" }] },
 ]

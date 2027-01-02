@@ -63,7 +63,7 @@ until = [
 [[journey.step]]
 do = "See that YouTube kept it private"
 only_the_picture = "the picture tells"
-hover = { name = "About: The upload review", role = "button" }
+hover = { name = "About: The upload review", pt = "Sobre: A revisão do envio", role = "button" }
 evidence = [
     { check = "S5.36", expect = [{ query = "SELECT state FROM job WHERE kind = 'upload'", is = "done" }] },
 ]
@@ -166,7 +166,7 @@ until = [
 [[journey.step]]
 do = "See how far it is"
 only_the_picture = "the picture tells"
-hover = { name = "About: The upload review", role = "button" }
+hover = { name = "About: The upload review", pt = "Sobre: A revisão do envio", role = "button" }
 evidence = [{ check = "S10.04" }]
 
 [[journey.step]]
@@ -190,7 +190,7 @@ evidence = [{ check = "S10.04", video = true }]
 [[journey.step]]
 do = "See it uploaded"
 only_the_picture = "the picture tells"
-hover = { name = "About: The upload review", role = "button" }
+hover = { name = "About: The upload review", pt = "Sobre: A revisão do envio", role = "button" }
 evidence = [
     { check = "S10.04", expect = [{ query = "SELECT state FROM job WHERE kind = 'upload' ORDER BY rowid DESC LIMIT 1", is = "done" }, { asked = "youtube-upload-in-pieces", times = 1 }] },
 ]

@@ -42,7 +42,7 @@ until = [{ chosen = { name = "Instagram Reels", role = "listitem" } }]
 [[journey.step]]
 do = "See what comes next"
 only_the_picture = "the picture tells"
-hover = { name = "About: The upload review", role = "button" }
+hover = { name = "About: The upload review", pt = "Sobre: A revisão do envio", role = "button" }
 evidence = [{ check = "Q984.03" }]
 
 [[journey.step]]
@@ -95,7 +95,7 @@ until = [
 [[journey.step]]
 do = "See the Reel up"
 only_the_picture = "the picture tells"
-hover = { name = "About: The upload review", role = "button" }
+hover = { name = "About: The upload review", pt = "Sobre: A revisão do envio", role = "button" }
 evidence = [{ check = "S10.19" }, { check = "Q984.03" }]
 
 [[journey]]
@@ -173,7 +173,7 @@ until = [
 [[journey.step]]
 do = "See when it goes"
 only_the_picture = "the picture tells"
-hover = { name = "About: The upload review", role = "button" }
+hover = { name = "About: The upload review", pt = "Sobre: A revisão do envio", role = "button" }
 evidence = [{ check = "S10.27", expect = [{ asked = "instagram-upload-scheduled", times = 1 }] }]
 
 [[journey.step]]
@@ -185,7 +185,7 @@ until = [{ shows = { name = "Change time", role = "button" } }]
 [[journey.step]]
 do = "See it wait for its time"
 only_the_picture = "the picture tells"
-hover = { name = "About: The upload review", role = "button" }
+hover = { name = "About: The upload review", pt = "Sobre: A revisão do envio", role = "button" }
 evidence = [{ check = "S10.27" }, { check = "Q984.03" }]
 
 [[journey.step]]
@@ -199,7 +199,7 @@ until = [
 [[journey.step]]
 do = "See the Reel up"
 only_the_picture = "the picture tells"
-hover = { name = "About: The upload review", role = "button" }
+hover = { name = "About: The upload review", pt = "Sobre: A revisão do envio", role = "button" }
 evidence = [
     { check = "S10.27", expect = [{ query = "SELECT count(*) FROM job WHERE kind = 'upload' AND state = 'done'", is = "2" }] },
 ]
@@ -355,7 +355,7 @@ until = [{ shows = { name = "Check again", role = "button" } }]
 [[journey.step]]
 do = "See that it still processes"
 only_the_picture = "the picture tells"
-hover = { name = "About: The upload review", role = "button" }
+hover = { name = "About: The upload review", pt = "Sobre: A revisão do envio", role = "button" }
 evidence = [{ check = "S10.22" }]
 
 [[journey.step]]
@@ -369,7 +369,7 @@ until = [
 [[journey.step]]
 do = "See the Reel up"
 only_the_picture = "the picture tells"
-hover = { name = "About: The upload review", role = "button" }
+hover = { name = "About: The upload review", pt = "Sobre: A revisão do envio", role = "button" }
 evidence = [
     { check = "S10.22", expect = [{ asked = "instagram-upload-long-processing", times = 1 }] },
 ]

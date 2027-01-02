@@ -157,7 +157,7 @@ evidence = [{ check = "Q508.05" }]
 
 [[journey.step]]
 do = "Wait for it to end"
-within = 240
+within = 900
 until = [
     { query = "SELECT count(*) FROM render WHERE project_id=(SELECT id FROM video_project WHERE title='Ahead to YouTube and Kick')", is = "2" },
     { query = "SELECT state FROM job WHERE kind='render' ORDER BY rowid DESC LIMIT 1", is = "done" },
@@ -240,7 +240,7 @@ until = [
 
 [[journey.step]]
 do = "Wait for it to end"
-within = 300
+within = 900
 until = [
     { query = "SELECT count(*) FROM export WHERE project_id=(SELECT id FROM video_project WHERE title='Ahead with a long one')", is = "5" },
     { hides = { name = "Stop", role = "button" } },

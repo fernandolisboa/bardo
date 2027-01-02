@@ -869,7 +869,9 @@ impl Stage<'_> {
             )?;
             // A box no player reads, for the weight of an hour of film.
             let padding: u32 = 300 << 20;
-            let mut film = std::fs::OpenOptions::new().append(true).open(&file)?;
+            // Windows lets a file opened to append grow by what is written only.
+            let mut film = std::fs::OpenOptions::new().write(true).open(&file)?;
+            std::io::Seek::seek(&mut film, std::io::SeekFrom::End(0))?;
             std::io::Write::write_all(&mut film, &padding.to_be_bytes())?;
             std::io::Write::write_all(&mut film, b"free")?;
             let length = film.metadata()?.len();

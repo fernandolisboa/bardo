@@ -158,6 +158,10 @@ pub struct Step {
     /// The same click or key once more after so many seconds, with no look at
     /// the screen between: what plays is paused where the journey says.
     pub again: Option<f64>,
+    /// What it waits for passes by (a job at work): its picture is taken at
+    /// once, not when the screen stands still.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub passes: bool,
     pub drag: Option<Drag>,
     pub wheel: Option<Wheel>,
     /// `ctrl+k`, `enter`, `shift+tab`.
@@ -392,9 +396,9 @@ fn read_file(path: &Path) -> anyhow::Result<File> {
 }
 
 /// What a step may be kept to or left out of.
-pub const LOOKS: [&str; 10] = [
-    "bancada", "palco", "caderno", "light", "dark", "terminal", "contrast", "narrow", "en-US",
-    "pt-BR",
+pub const LOOKS: [&str; 12] = [
+    "bancada", "palco", "caderno", "light", "dark", "terminal", "contrast", "narrow", "90", "125",
+    "en-US", "pt-BR",
 ];
 
 const ROLES: [&str; 28] = [
@@ -631,6 +635,9 @@ impl Step {
         }
         if self.away.is_some() && self.click.is_none() && self.hover.is_none() {
             found.push("`away` goes with a `click` or a `hover`".to_owned());
+        }
+        if self.passes && (self.until.is_empty() || self.evidence.is_empty()) {
+            found.push("`passes` goes with `until` and `evidence`".to_owned());
         }
         if self.again.is_some()
             && ((self.click.is_none() && self.press.is_none()) || self.only_the_picture.is_none())

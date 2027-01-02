@@ -392,7 +392,7 @@ until = [{ query = "SELECT count(file) FROM thumbnail", is = "1" }]
 [[journey.step]]
 do = "See that nothing is asked for any more"
 only_the_picture = "the picture tells"
-hover = { name = "About: The upload review", role = "button" }
+hover = { name = "About: The upload review", pt = "Sobre: A revisão do envio", role = "button" }
 evidence = [
     { check = "Q856.02" },
 ]

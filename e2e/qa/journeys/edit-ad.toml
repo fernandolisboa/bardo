@@ -321,11 +321,6 @@ do = "Let it play for 2 s"
 harness = ["wait", "2"]
 
 [[journey.step]]
-do = "Roll up to the picture"
-only_the_picture = "the picture shows"
-wheel = { over = { name = "End card", role = "button" }, notches = 12 }
-
-[[journey.step]]
 do = "Let it play for 0.5 s"
 harness = ["wait", "0.5"]
 evidence = [

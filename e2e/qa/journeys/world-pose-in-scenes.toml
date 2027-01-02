@@ -334,7 +334,7 @@ click = { name = "Export (1)", role = "button" }
 [[journey.step]]
 do = "See it exported"
 only_the_picture = "the page is at rest"
-hover = { name = "About: The upload review", role = "button" }
+hover = { name = "About: The upload review", pt = "Sobre: A revisão do envio", role = "button" }
 evidence = [{ check = "Q825.03" }]
 
 [[journey.step]]

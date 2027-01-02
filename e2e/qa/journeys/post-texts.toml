@@ -47,7 +47,7 @@ until = [
 [[journey.step]]
 do = "See a Short with its texts"
 only_the_picture = "the picture tells"
-hover = { name = "About: The upload review", role = "button" }
+hover = { name = "About: The upload review", pt = "Sobre: A revisão do envio", role = "button" }
 evidence = [
     { check = "Q856.02" },
     { check = "Q861.04" },

@@ -80,7 +80,7 @@ until = [
 [[journey.step]]
 do = "See when it goes"
 only_the_picture = "the picture tells"
-hover = { name = "About: The upload review", role = "button" }
+hover = { name = "About: The upload review", pt = "Sobre: A revisão do envio", role = "button" }
 evidence = [
     { check = "S10.63", expect = [{ asked = "x-upload-waits", times = 1 }, { asked = "x-post-created", times = 0 }] },
     { check = "Q879.35", expect = [{ asked = "x-upload-waits", times = 1 }, { asked = "x-post-created", times = 0 }] },
@@ -142,7 +142,7 @@ until = [
 [[journey.step]]
 do = "See the new time"
 only_the_picture = "the picture tells"
-hover = { name = "About: The upload review", role = "button" }
+hover = { name = "About: The upload review", pt = "Sobre: A revisão do envio", role = "button" }
 evidence = [{ check = "Q879.35" }]
 
 [[journey.step]]
@@ -208,7 +208,7 @@ until = [{ chosen = { name = "X", role = "listitem" } }]
 [[journey.step]]
 do = "See it posted"
 only_the_picture = "the picture tells"
-hover = { name = "About: The upload review", role = "button" }
+hover = { name = "About: The upload review", pt = "Sobre: A revisão do envio", role = "button" }
 evidence = [
     { check = "S10.63", expect = [{ asked = "x-post-created", times = 1 }, { query = "SELECT count(*) FROM publication WHERE network = 'x' AND upload_status = 'published'", is = "1" }] },
     { check = "Q879.35", expect = [{ asked = "x-post-created", times = 1 }, { query = "SELECT count(*) FROM publication WHERE network = 'x' AND upload_status = 'published'", is = "1" }] },
@@ -347,7 +347,7 @@ until = [{ chosen = { name = "X", role = "listitem" } }]
 [[journey.step]]
 do = "See the one that missed its time"
 only_the_picture = "the picture tells"
-hover = { name = "About: The upload review", role = "button" }
+hover = { name = "About: The upload review", pt = "Sobre: A revisão do envio", role = "button" }
 evidence = [{ check = "S10.63" }, { check = "Q984.03" }]
 
 [[journey]]
@@ -422,7 +422,7 @@ until = [
 [[journey.step]]
 do = "See what X says"
 only_the_picture = "the picture tells"
-hover = { name = "About: The upload review", role = "button" }
+hover = { name = "About: The upload review", pt = "Sobre: A revisão do envio", role = "button" }
 evidence = [
     { check = "S10.60", expect = [{ query = "SELECT state FROM job WHERE kind = 'upload' ORDER BY rowid DESC LIMIT 1", is = "failed" }] },
     { check = "Q984.03", expect = [{ query = "SELECT state FROM job WHERE kind = 'upload' ORDER BY rowid DESC LIMIT 1", is = "failed" }] },

@@ -94,7 +94,7 @@ until = [
 [[journey.step]]
 do = "See its schedule"
 only_the_picture = "the picture tells"
-hover = { name = "About: The upload review", role = "button" }
+hover = { name = "About: The upload review", pt = "Sobre: A revisão do envio", role = "button" }
 evidence = [{ check = "S10.12" }]
 
 [[journey.step]]
@@ -114,7 +114,7 @@ until = [
 [[journey.step]]
 do = "See it private with no time"
 only_the_picture = "the picture tells"
-hover = { name = "About: The upload review", role = "button" }
+hover = { name = "About: The upload review", pt = "Sobre: A revisão do envio", role = "button" }
 evidence = [
     { check = "S10.12", expect = [{ query = "SELECT coalesce(datetime(upload_publish_at / 1000, 'unixepoch'), 'none') FROM publication WHERE kind = 'uploaded' AND upload_status IS NOT NULL ORDER BY rowid DESC LIMIT 1", is = "none" }] },
 ]
@@ -186,7 +186,7 @@ until = [
 [[journey.step]]
 do = "See when it goes public"
 only_the_picture = "the picture tells"
-hover = { name = "About: The upload review", role = "button" }
+hover = { name = "About: The upload review", pt = "Sobre: A revisão do envio", role = "button" }
 evidence = [{ check = "S5.37" }]
 
 [[journey.step]]
@@ -313,5 +313,5 @@ until = [
 [[journey.step]]
 do = "See that it was kept private, with no time"
 only_the_picture = "the picture tells"
-hover = { name = "About: The upload review", role = "button" }
+hover = { name = "About: The upload review", pt = "Sobre: A revisão do envio", role = "button" }
 evidence = [{ check = "S5.37" }]

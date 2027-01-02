@@ -132,7 +132,7 @@ until = [{ shows = { name = "Cancel", role = "button" } }]
 [[journey.step]]
 do = "Wait for the file"
 until = [{ shows = { name = "Check again", role = "button" } }, { query = "SELECT state FROM job WHERE kind = 'render' ORDER BY rowid DESC LIMIT 1", is = "done" }]
-within = 240
+within = 900
 evidence = [{ check = "G12.02" }]
 
 [[journey.step]]

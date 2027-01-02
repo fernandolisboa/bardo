@@ -145,13 +145,13 @@ until = [
 [[journey.step]]
 do = "See what to turn on in the app before posting the draft"
 only_the_picture = "the picture tells"
-hover = { name = "About: The upload review", role = "button" }
+hover = { name = "About: The upload review", pt = "Sobre: A revisão do envio", role = "button" }
 evidence = [{ check = "S12.135" }]
 
 [[journey.step]]
 do = "See every item acknowledged"
 only_the_picture = "hovering changes nothing but the view"
-hover = { name = "About: Before an ad goes out", role = "button" }
+hover = { name = "About: Before an ad goes out", pt = "Sobre: Antes de um anúncio ir ao ar", role = "button" }
 evidence = [{ check = "S12.132" }]
 
 [[journey.step]]
@@ -227,7 +227,7 @@ until = [
 [[journey.step]]
 do = "See Meta's own reason"
 only_the_picture = "the picture tells"
-hover = { name = "About: The upload review", role = "button" }
+hover = { name = "About: The upload review", pt = "Sobre: A revisão do envio", role = "button" }
 evidence = [
     { check = "S7.215", expect = [{ query = "SELECT count(*) FROM publication WHERE network = 'instagram_reels' AND upload_status = 'published'", is = "0" }] },
 ]
@@ -273,7 +273,7 @@ until = [
 [[journey.step]]
 do = "See the Reel up with the label asked for"
 only_the_picture = "the picture tells"
-hover = { name = "About: The upload review", role = "button" }
+hover = { name = "About: The upload review", pt = "Sobre: A revisão do envio", role = "button" }
 evidence = [{ check = "S7.214", expect = [{ asked = "instagram-branded", times = 1 }] }]
 
 [[journey]]

@@ -156,7 +156,7 @@ click = { name = "Import a project package…", role = "text" }
 do = "Choose the package"
 choose_file = "{work}/archives.bardo"
 within = 30
-until = [{ shows = { name = "Import", role = "button" } }]
+until = [{ shows = { name = "Teal", role = "radiobutton" } }]
 evidence = [{ check = "Q708.08" }]
 
 [[journey.step]]
@@ -291,7 +291,7 @@ until = [
 
 [[journey.step]]
 do = "Wait for the files"
-within = 240
+within = 900
 until = [{ shows = { name = "Check again", role = "button" } }]
 
 [[journey.step]]

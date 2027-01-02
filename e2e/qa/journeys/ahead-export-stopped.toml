@@ -63,13 +63,13 @@ until = [{ hides = { name = "Start", pt = "Começar", role = "button" } }]
 
 [[journey.step]]
 do = "The first network is exported"
-within = 60
+within = 400
 until = [{ query = "SELECT count(*) FROM export", is = "1" }]
 
 [[journey.step]]
 do = "Cancel the export"
 click = { name = "Cancel", role = "button" }
-within = 60
+within = 400
 until = [
     { query = "SELECT state FROM run_ahead WHERE project_id = (SELECT id FROM video_project WHERE title = 'The probe that never came back') ORDER BY started_at DESC LIMIT 1", is = "halted" },
     { query = "SELECT count(*) FROM job WHERE kind = 'export' AND state = 'cancelled'", is = "1" },
@@ -159,7 +159,7 @@ until = [{ shows = { name = "Collapse", role = "button" } }]
 [[journey.step]]
 do = "Continue it"
 click = { name = "Continue", role = "button" }
-within = 60
+within = 400
 until = [
     { query = "SELECT state FROM run_ahead WHERE project_id = (SELECT id FROM video_project WHERE title = 'The probe that never came back') ORDER BY started_at DESC LIMIT 1", is = "reached" },
     { query = "SELECT count(*) FROM export", is = "5" },

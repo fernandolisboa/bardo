@@ -65,7 +65,7 @@ until = [
 [[journey.step]]
 do = "See it uploaded"
 only_the_picture = "the picture tells"
-hover = { name = "About: The upload review", role = "button" }
+hover = { name = "About: The upload review", pt = "Sobre: A revisão do envio", role = "button" }
 evidence = [
     { check = "S10.03", expect = [{ query = "SELECT upload_visibility FROM publication WHERE kind = 'uploaded'", is = "private" }] },
     { check = "S10.79", expect = [{ query = "SELECT upload_visibility FROM publication WHERE kind = 'uploaded'", is = "private" }] },
@@ -74,7 +74,7 @@ evidence = [
 [[journey.step]]
 do = "Open Performance"
 click = { name = "Performance", role = "tabitem" }
-until = [{ hides = { name = "About: The upload review", role = "button" } }]
+until = [{ hides = { name = "About: The upload review", pt = "Sobre: A revisão do envio", role = "button" } }]
 
 [[journey.step]]
 do = "Sync"
@@ -151,7 +151,7 @@ until = [
 [[journey.step]]
 do = "See it uploaded"
 only_the_picture = "the picture tells"
-hover = { name = "About: The upload review", role = "button" }
+hover = { name = "About: The upload review", pt = "Sobre: A revisão do envio", role = "button" }
 evidence = [
     { check = "S10.03", expect = [{ query = "SELECT upload_visibility FROM publication WHERE kind = 'uploaded' AND upload_status IS NOT NULL", is = "unlisted" }] },
 ]
@@ -212,7 +212,7 @@ until = [
 [[journey.step]]
 do = "See it uploaded"
 only_the_picture = "the picture tells"
-hover = { name = "About: The upload review", role = "button" }
+hover = { name = "About: The upload review", pt = "Sobre: A revisão do envio", role = "button" }
 evidence = [
     { check = "S10.03", expect = [{ query = "SELECT upload_visibility FROM publication WHERE kind = 'uploaded' AND upload_status IS NOT NULL", is = "public" }] },
 ]
@@ -220,7 +220,7 @@ evidence = [
 [[journey.step]]
 do = "Open Performance"
 click = { name = "Performance", role = "tabitem" }
-until = [{ hides = { name = "About: The upload review", role = "button" } }]
+until = [{ hides = { name = "About: The upload review", pt = "Sobre: A revisão do envio", role = "button" } }]
 
 [[journey.step]]
 do = "Sync"

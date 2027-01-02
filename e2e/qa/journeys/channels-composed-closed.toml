@@ -87,7 +87,7 @@ evidence = [{ check = "Q504.07", expect = [{ query = "SELECT COUNT(*) > 0 FROM s
 
 [[journey.step]]
 do = "Wait for the rest"
-within = 300
+within = 900
 until = [
     { query = "SELECT COUNT(*) FROM job WHERE state IN ('queued', 'running')", is = "0" },
     { query = "SELECT COUNT(*) FROM scene s JOIN scene_plan p ON p.id = s.plan_id JOIN video_project v ON v.id = p.project_id WHERE v.title LIKE 'The cosmonaut%' AND s.kind = 'composed' AND s.composed_file IS NULL", is = "0" },

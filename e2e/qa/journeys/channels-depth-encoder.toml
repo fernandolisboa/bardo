@@ -79,7 +79,7 @@ until = [{ shows = { name = "Cancel", role = "button" } }, { hides = { name = "C
 
 [[journey.step]]
 do = "Wait for the files"
-within = 300
+within = 900
 until = [
     { shows = { name = "Check again", role = "button" } },
     { query = "SELECT count(*) FROM render WHERE project_id=(SELECT id FROM video_project WHERE title='Three photographs with depth')", is = "1" },
@@ -175,7 +175,7 @@ until = [{ shows = { name = "Cancel", role = "button" } }, { hides = { name = "C
 
 [[journey.step]]
 do = "Wait for the file"
-within = 300
+within = 900
 until = [
     { shows = { name = "Check again", role = "button" } },
     { query = "SELECT count(*) FROM job WHERE kind='render' AND state='done' AND video_title='Three photographs with depth'", is = "2" },

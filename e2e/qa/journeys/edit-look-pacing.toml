@@ -54,7 +54,7 @@ evidence = [{ check = "Q475.08", look = true }]
 [[journey.step]]
 do = "Bring the last of eight in sight"
 only_the_picture = "the list rolls"
-hover = { name = "Show all (12)", pt = "Mostrar todos (12)", above = { name = "Split (S)", role = "button" }, role = "button" }
+wheel = { over = { name = "About: Pacing check", role = "button" }, notches = -8 }
 evidence = [{ check = "Q475.08", look = true }]
 
 [[journey.step]]

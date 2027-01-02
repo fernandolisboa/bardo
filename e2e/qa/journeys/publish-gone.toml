@@ -50,7 +50,7 @@ click = { starts = "Export (", pt = "Exportar (", role = "button" }
 [[journey.step]]
 do = "See that a file is gone"
 only_the_picture = "the picture tells"
-hover = { name = "About: The upload review", role = "button" }
+hover = { name = "About: The upload review", pt = "Sobre: A revisão do envio", role = "button" }
 evidence = [
     { check = "Q962.02", expect = [{ query = "SELECT count(*) FROM job WHERE kind IN ('export', 'upload')", is = "0" }] },
 ]

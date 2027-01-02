@@ -92,7 +92,7 @@ until = [{ shows = { name = "Cancel", role = "button" } }, { hides = { name = "C
 
 [[journey.step]]
 do = "Wait for the files"
-within = 300
+within = 900
 until = [
     { shows = { name = "Check again", role = "button" } },
     { query = "SELECT count(*) FROM render WHERE project_id=(SELECT id FROM video_project WHERE title='Two stills that stand too long')", is = "1" },

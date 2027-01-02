@@ -56,34 +56,9 @@ fill = { field = { name = "Description", role = "edit" }, text = "The talk, from
 until = [{ shows = { name = "Save", role = "button" } }]
 
 [[journey.step]]
-do = "Start a line for “0:00 Opening”"
-only_the_picture = "the cursor goes down"
-press = "enter"
-
-[[journey.step]]
-do = "Type “0:00 Opening”"
-only_the_picture = "the line shows"
-type = "0:00 Opening"
-
-[[journey.step]]
-do = "Start a line for “0:10 The signal”"
-only_the_picture = "the cursor goes down"
-press = "enter"
-
-[[journey.step]]
-do = "Type “0:10 The signal”"
-only_the_picture = "the line shows"
-type = "0:10 The signal"
-
-[[journey.step]]
-do = "Start a line for “0:20 The room stands up”"
-only_the_picture = "the cursor goes down"
-press = "enter"
-
-[[journey.step]]
-do = "Type “0:20 The room stands up”"
-only_the_picture = "the line shows"
-type = "0:20 The room stands up"
+do = "Type the lines of three chapters under it"
+only_the_picture = "the lines show"
+type = "\n0:00 Opening\n0:10 The signal\n0:20 The room stands up"
 evidence = [{ check = "Q909.01" }]
 
 [[journey.step]]

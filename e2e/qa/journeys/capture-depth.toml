@@ -213,7 +213,7 @@ until = [{ query = "SELECT set_source FROM capture_take WHERE position = 1", is 
 
 [[journey.step]]
 do = "Wait for the new control video"
-within = 300
+within = 900
 until = [
     { shows = { name = "Play", role = "button", within = { name = "Take 2", role = "group" } } },
     { query = "SELECT state FROM job WHERE kind = 'control_video' ORDER BY rowid DESC LIMIT 1", is = "done" },
@@ -247,7 +247,7 @@ until = [{ query = "SELECT set_source FROM capture_take WHERE position = 1", is 
 
 [[journey.step]]
 do = "Wait for the new control video"
-within = 300
+within = 900
 until = [
     { shows = { name = "Play", role = "button", within = { name = "Take 2", role = "group" } } },
     { query = "SELECT state FROM job WHERE kind = 'control_video' ORDER BY rowid DESC LIMIT 1", is = "done" },

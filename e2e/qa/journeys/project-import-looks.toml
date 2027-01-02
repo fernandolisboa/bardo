@@ -43,7 +43,7 @@ within = 20
 [[journey.step]]
 do = "Pick the package"
 choose_file = "{work}/Archives.bardo-project"
-until = [{ shows = { name = "Import", role = "button" } }, { shows = { name = "Name", role = "edit" } }]
+until = [{ shows = { name = "Teal", pt = "Verde-azulado", role = "radiobutton" } }]
 within = 30
 evidence = [{ check = "S12.240", look = true }]
 

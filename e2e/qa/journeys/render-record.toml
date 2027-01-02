@@ -248,12 +248,12 @@ until = [
 [[journey.step]]
 do = "Select the excerpt"
 click = { name = "The long watch (1968).mp4", role = "listitem", at = [0.5, 0.5] }
-until = [{ shows = { name = "Take off the cut", above = { name = "About: Someone else's material", role = "button" }, role = "button" } }]
+until = [{ shows = { name = "Take off the cut", above = { name = "About: Someone else's material", pt = "Sobre: Material de terceiros", role = "button" }, role = "button" } }]
 evidence = [{ check = "Q479.07" }]
 
 [[journey.step]]
 do = "Turn its sound off"
-click = { name = "Play its sound", above = { name = "About: Someone else's material", role = "button" }, role = "button" }
+click = { name = "Play its sound", above = { name = "About: Someone else's material", pt = "Sobre: Material de terceiros", role = "button" }, role = "button" }
 until = [
     { query = "SELECT sound FROM commentary_excerpt WHERE project_id=(SELECT id FROM video_project WHERE title='The probe that never came back') AND sound=0 AND placing='in-pause' ORDER BY rowid DESC LIMIT 1", is = "0" },
 ]
@@ -318,7 +318,7 @@ until = [
 
 [[journey.step]]
 do = "Wait for the file"
-within = 240
+within = 900
 until = [{ shows = { name = "Check again", pt = "Verificar de novo", role = "button" } }]
 
 [[journey.step]]
@@ -387,7 +387,7 @@ until = [
 [[journey.step]]
 do = "Select the excerpt"
 click = { name = "The long watch (1968).mp4", role = "listitem", at = [0.5, 0.5] }
-until = [{ shows = { name = "Take off the cut", above = { name = "About: Someone else's material", role = "button" }, role = "button" } }]
+until = [{ shows = { name = "Take off the cut", above = { name = "About: Someone else's material", pt = "Sobre: Material de terceiros", role = "button" }, role = "button" } }]
 
 [[journey.step]]
 do = "Roll to its purpose"
@@ -396,7 +396,7 @@ wheel = { over = { role = "window", at = [0.9, 0.5] }, notches = -6 }
 
 [[journey.step]]
 do = "Say its purpose"
-click = { name = "A historical sequence", above = { name = "About: Someone else's material", role = "button" }, role = "radiobutton" }
+click = { name = "A historical sequence", above = { name = "About: Someone else's material", pt = "Sobre: Material de terceiros", role = "button" }, role = "radiobutton" }
 until = [
     { query = "SELECT purpose FROM commentary_excerpt WHERE project_id=(SELECT id FROM video_project WHERE title='The probe that never came back') AND placing='in-pause' ORDER BY rowid DESC LIMIT 1", is = "historical" },
 ]
@@ -435,22 +435,22 @@ until = [
 [[journey.step]]
 do = "Select the excerpt"
 click = { name = "The long watch (1968).mp4", role = "listitem", at = [0.5, 0.5] }
-until = [{ shows = { name = "Take off the cut", above = { name = "About: Someone else's material", role = "button" }, role = "button" } }]
+until = [{ shows = { name = "Take off the cut", above = { name = "About: Someone else's material", pt = "Sobre: Material de terceiros", role = "button" }, role = "button" } }]
 
 [[journey.step]]
 do = "Take it off the cut"
-click = { name = "Take off the cut", above = { name = "About: Someone else's material", role = "button" }, role = "button" }
-until = [{ hides = { name = "Take off the cut", above = { name = "About: Someone else's material", role = "button" }, role = "button" } }]
+click = { name = "Take off the cut", above = { name = "About: Someone else's material", pt = "Sobre: Material de terceiros", role = "button" }, role = "button" }
+until = [{ hides = { name = "Take off the cut", above = { name = "About: Someone else's material", pt = "Sobre: Material de terceiros", role = "button" }, role = "button" } }]
 
 [[journey.step]]
 do = "Select the other"
 click = { name = "Silent reel (1921).mp4", role = "listitem" }
-until = [{ shows = { name = "Take off the cut", above = { name = "About: Someone else's material", role = "button" }, role = "button" } }]
+until = [{ shows = { name = "Take off the cut", above = { name = "About: Someone else's material", pt = "Sobre: Material de terceiros", role = "button" }, role = "button" } }]
 
 [[journey.step]]
 do = "Take it off the cut"
-click = { name = "Take off the cut", above = { name = "About: Someone else's material", role = "button" }, role = "button" }
-until = [{ hides = { name = "Take off the cut", above = { name = "About: Someone else's material", role = "button" }, role = "button" } }]
+click = { name = "Take off the cut", above = { name = "About: Someone else's material", pt = "Sobre: Material de terceiros", role = "button" }, role = "button" }
+until = [{ hides = { name = "Take off the cut", above = { name = "About: Someone else's material", pt = "Sobre: Material de terceiros", role = "button" }, role = "button" } }]
 evidence = [{ check = "Q479.07" }]
 
 [[journey.step]]
@@ -497,7 +497,7 @@ until = [
 
 [[journey.step]]
 do = "Wait for the file"
-within = 240
+within = 900
 until = [{ shows = { name = "Check again", pt = "Verificar de novo", role = "button" } }]
 
 [[journey.step]]

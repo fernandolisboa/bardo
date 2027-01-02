@@ -207,7 +207,7 @@ until = [{ chosen = { starts = "Scenes · ", pt = "Cenas · ", role = "tabitem" 
 
 [[journey.step]]
 do = "Pick ~4 · Engineers"
-click = { starts = "4 · Engineers", pt = "4 · Engineers", role = "listitem" }
+click = { starts = "4 · Engineers", pt = "4 · Engineers", role = "listitem", at = [0.2, 0.5] }
 until = [{ chosen = { starts = "4 · Engineers", pt = "4 · Engineers", role = "listitem" } }]
 
 [[journey.step]]

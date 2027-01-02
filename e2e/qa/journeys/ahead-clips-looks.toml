@@ -155,21 +155,21 @@ evidence = [{ check = "Q507.08", look = true }]
 do = "See them as Gallery"
 click = { name = "Scenes view: Gallery", pt = "Visualização das cenas: Galeria", role = "button" }
 until = [{ chosen = { name = "Scenes view: Gallery", pt = "Visualização das cenas: Galeria", role = "button" } }]
-not_in = ["palco", "narrow"]
+not_in = ["palco", "narrow", "125"]
 evidence = [{ check = "Q507.08", look = true }]
 
 [[journey.step]]
 do = "See them as Table"
 click = { name = "Scenes view: Table", pt = "Visualização das cenas: Tabela", role = "button" }
 until = [{ chosen = { name = "Scenes view: Table", pt = "Visualização das cenas: Tabela", role = "button" } }]
-not_in = ["bancada", "narrow"]
+not_in = ["bancada", "narrow", "125"]
 evidence = [{ check = "Q507.08", look = true }]
 
 [[journey.step]]
 do = "See them as Reading"
 click = { name = "Scenes view: Reading", pt = "Visualização das cenas: Leitura", role = "button" }
 until = [{ chosen = { name = "Scenes view: Reading", pt = "Visualização das cenas: Leitura", role = "button" } }]
-not_in = ["caderno", "narrow"]
+not_in = ["caderno", "narrow", "125"]
 evidence = [{ check = "Q507.08", look = true }]
 
 [[journey.step]]

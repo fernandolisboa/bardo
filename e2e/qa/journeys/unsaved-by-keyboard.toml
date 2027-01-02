@@ -222,9 +222,14 @@ click = { name = "Instructions", role = "edit" }
 only_the_picture = "the caret is in the text"
 
 [[journey.step]]
+do = "Go to its end"
+press = "ctrl+end"
+only_the_picture = "the text rolls to its end"
+
+[[journey.step]]
 do = "Go to its start"
 press = "ctrl+home"
-only_the_picture = "the caret moves to the start"
+only_the_picture = "the text rolls back to its start"
 
 [[journey.step]]
 do = "Go down a page"
